@@ -1,14 +1,13 @@
 # Coordination state
 
-Kept by the coordinator session ("Game"). Last updated 2026-12-08 02:40. Read this first after a compaction, or if you take over from the coordinator.
+Kept by the coordinator session ("Game"). Last updated 2026-12-08 04:15. Read this first after a compaction, or if you take over from the coordinator.
 
 ## Running now
 
 | What | Where | Does | Waits for | When it ends |
 |---|---|---|---|---|
-| Spec fix, workflow `wf_b8536d56-b7a` (mvp-spec-to-ultimate, all Opus 5.5 max) | Coordinator | 6 proposers write `docs/research/parity/fix/<part>.md`, then 1 editor applies them to `docs/MVP.md`, 4 checkers attack the result, and 1 fixer finishes. The scope-rest proposer also edits `docs/COMBAT.md` and `docs/research/smash_ultimate.md` §11. | Nothing | The coordinator sends `mvp-build` its go, with the fixer's open questions. Then it backs up `docs/` (named paths only). |
-| Rig, workflow `wf_53bece62-1c8` (base-fighter-rig, resumed on Opus max) | Coordinator | 4 reviewers check the 15 attack animations, then "gait" remakes walk and run so the feet plant at game speed and adds "Playback speed" to `docs/art/animation_guide.md`, then "verify" does a coverage check against `docs/MVP.md` §8.6. Files: `tools/art/`, `art/anims/`, `art/parts/`, `art/rig.json`, `view/doll*.gd`, `view/move_viewer.gd`, `tests/view/test_doll*.gd`. | Nothing | The coordinator backs up its code and docs, not binaries. Track D reads the playback rule. |
-| Session `mvp-build` (local_b0ae8169-1e8a-4d44-ba23-4937d0df52ba) | Its own | Idle, waiting. On the go it tells the owner the size, then runs `tools/agents/mvp_build.js` (12 agents at Opus max, several hours). It never runs git. | The coordinator's go message, after the spec fix | It reports to the owner (play-test stills, KO GIF, `docs/handoff/mvp-build.md`). The coordinator backs up. |
+| Spec fix, workflow `wf_b8536d56-b7a` (mvp-spec-to-ultimate, all Opus 5.5 max) | Coordinator | 6 proposers write `docs/research/parity/fix/<part>.md`, then 1 editor applies them to `docs/MVP.md`, 4 checkers attack the result, and 1 fixer finishes. The scope-rest proposer also edits `docs/COMBAT.md` and `docs/research/smash_ultimate.md` §11. At 04:03, five of the six proposers had finished; scope-rest was still running, and the editor had not started, so `docs/MVP.md` was untouched. At 04:10 the coordinator corrected the walk and run facts in `fix/movement-ledge.md`, because the rig run had already redrawn both cycles. The original is in the scratchpad as `movement-ledge.orig.md`. | Nothing | The coordinator sends `mvp-build` its go, with the fixer's open questions. Then it backs up `docs/` (named paths only). |
+| Session `mvp-build` (local_b0ae8169-1e8a-4d44-ba23-4937d0df52ba) | Its own | Idle, waiting. On the go it tells the owner the size, then runs `tools/agents/mvp_build.js` (12 agents at Opus max, several hours). It never runs git. | The coordinator's go message, after the spec fix. The go also carries the rig's four items for Track D (`docs/handoff/rig.md`, "For the view"). | It reports to the owner (play-test stills, KO GIF, `docs/handoff/mvp-build.md`). The coordinator backs up. |
 | Session `gladiator-3d` (local_0b1952c0-2a1c-406d-8b04-0ca6aa60ec63) | Its own | Gladiator 3D sample (workflow `wf_d246d56b-e5b`) and the 14-warrior models (`wf_a6950481-9c6`). The owner had the supervisor stop its turn at 02:16 (666.5 credits spent). The supervisor's P1 (`docs/supervision/AGENT_PROMPTS.md`) runs there next. | The supervisor and the owner | It never runs git. Its `.glb` files and pictures wait for the owner's storage decision. |
 | Session supervisor (local_9d70c827-d0f0-4af6-b8e4-099c8b8ab00d) | Its own | The owner's supervision: rules P0 to P7 in `docs/supervision/AGENT_PROMPTS.md`, and stall checks. | The owner | |
 
@@ -16,6 +15,7 @@ Kept by the coordinator session ("Game"). Last updated 2026-12-08 02:40. Read th
 
 - `wf_d6ccfc1e-de9` (ultimate-parity-research): its 11 research files in `docs/research/parity/` are done. Its correct and check steps died on the Fable limit at 01:19. **`wf_b8536d56-b7a` replaces them.**
 - `wf_2cbe1206-393` (wave2-parity-spec): all 9 agents died on the Fable limit at 01:17, and none had finished. **Parked until the MVP is built.** It then runs in a new session on Opus. A run can only be resumed in the session that started it, and nothing in this one finished, so a fresh run loses nothing. Script: `C:\Users\netac\.claude\projects\C--Users-netac-WastelandTheme\8dfc1bfc-9396-4a73-bd04-573c620b67ef\workflows\scripts\wave2-parity-spec-wf_2cbe1206-393.js`. Change `FABLE` to `opus` there, and since `docs/MVP.md` will be final, drop its "being corrected right now" lines.
+- `wf_53bece62-1c8` (base-fighter-rig): finished at about 04:00 and backed up in 4e8d519. It reviewed the 15 attacks and remade walk and run so the feet plant at game speed. The hand-off is `docs/handoff/rig.md`. Its four items for the view go to `mvp-build` with the go.
 - `wf_7567b85c-686` (trial-3d-to-pixels): finished. The verdict is in `art/previews/trial3d/VERDICT.md`.
 
 ## If a usage limit stops a run
@@ -27,7 +27,7 @@ Status at 02:33: the 5-hour window was 52% used (it resets at 05:40), the weekly
 
 ## Backups
 
-The private repo `netacj-ops/RelicBrawl` (branch `master`). Only the coordinator runs git. It stages named paths only, never `-A`, and every message says everything the commit holds. No more `.glb` files or pictures are pushed until the owner decides how they are stored. The record so far is in `docs/handoff/github-backup-and-split.md`.
+The private repo `netacj-ops/RelicBrawl` (branch `master`). Only the coordinator runs git. It stages named paths only, never `-A`, and every message says everything the commit holds. No more `.glb` files or pictures are pushed until the owner decides how they are stored. The record so far is in `docs/handoff/github-backup-and-split.md`. Later backups: 4e8d519 (the rig run) and c04a4fe (the supervisor's files and the 3D session's code and notes, without models or pictures).
 
 ## Owner's open questions
 
