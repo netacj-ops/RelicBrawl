@@ -14,7 +14,7 @@ Words used: **sim** = the simulation in `core/`. **view** = everything in `view/
 
 Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; the research is in `docs/research/parity/`). What waits for wave 2 is in §1.2. What changes in the code that is already built is in §1.3.
 
-- One fighter for every player: the Gladiator, weapon class `short_sword`, with numbers inside Ultimate's sword fighters' band (§3.2, §3.3).
+- One fighter for every player: the Gladiator, weapon class `short_sword`, with numbers inside Ultimate's sword fighters' band (§3.2, §3.3), except the two that §1.3 names: `jab1`'s FAF and `walk_speed`, the owner's slower pick.
 - All 15 normal attacks, from data: `jab1`, `jab2`, `jab3`, `ftilt`, `utilt`, `dtilt`, `dash_attack`, `fsmash`, `usmash`, `dsmash` (with charge), `nair`, `fair`, `bair`, `uair`, `dair` (with landing lag and auto-cancel).
 - Ultimate's controls (§2): its gamepad layout (shield on the triggers, grab on the bumpers; grab does nothing until wave 2). Smash attacks by Ultimate's flick rule and Ultimate's right stick; on a keyboard the Smash key works as the right stick (§2.3). Stick jump on for gamepads (F9 turns it off), the short hop by two jump buttons, every stick action at Ultimate's threshold and window, and the hold buffer.
 - Movement, ledges and respawn by Ultimate's rules (§4.7): the walk by the stick, the standing turn, the dash and the dash back, the run, the skid and the run turnaround; crouch, teeter, and which states stop at an edge; the jump's sideways speed, drift, the fast fall, falling through thin platforms, light and heavy landings; the ledge grab, the regrab timings and the getup decay, the lockouts, the hang timeout and the tap-up ledge jump; the respawn platform and the invincibility after it.
@@ -175,7 +175,7 @@ The owner can do all of this without reading code:
 10. Always know where his fighter is: an arrow in the player's colour sits at the screen edge while that fighter is off screen.
 11. Set the CPU to stand still or to hold its shield (F6) and practise on it; set it to fight and finish a 3-Life match in about 2 to 4 minutes.
 12. On a gamepad, push the right stick and see a smash; tap up on the left stick and see a jump (F9 turns it off).
-13. Play side by side with Ultimate (Mario or Marth, same controller, as COMBAT §7 describes): every difference he notices is either fixed or a line in §1.2.
+13. Play side by side with Ultimate (Mario or Marth, same controller, as COMBAT §7 describes): every difference he notices is either fixed, a line in §1.2, or a decision of §1.3 (the owner's slower walk is one).
 
 The playtest numbers that say whether it is **fun** are in §14.
 
@@ -876,7 +876,7 @@ One list for the whole spec. Each line is a tunable starting value, or one place
 - Where the ledge drop sits in the options order. Ours: last.
 - Whether a ledge climb or drop spends the stick's flick. Ours: yes.
 - Whether `airtime` counts while hanging. Ours: yes, as today.
-- The sword fighters' bands for the walk, dash and run speeds, the walk and run acceleration, traction, gravity, air speed, air acceleration and air friction were not read. Ours (`walk_speed`, `walk_accel_*`, `dash_speed`, `run_speed`, `run_accel_*`, `traction`, `gravity`, `air_speed`, `air_accel_*`, `air_friction`, all P) are today's values or the cast medians. `walk_speed` is the owner's 256 instead (O, §1.3).
+- The sword fighters' bands for the walk, dash and run speeds, the walk and run acceleration, traction, gravity, air speed, air acceleration and air friction were not read. Ours (`walk_accel_*`, `dash_speed`, `run_speed`, `run_accel_*`, `traction`, `gravity`, `air_speed`, `air_accel_*`, `air_friction`, all P) are today's values or the cast medians. `walk_speed` waits for no band: it is the owner's 256 (O, §1.3).
 - A run's minimum time before a run turnaround. Ultimate has a run timer here (07 N2, LIKELY); its length, and how it gates the skid's turnaround, were not found. Wave 1 lets a run turn at once.
 - The sword fighters' ledge-jump rise. Ours: 38.165 u. The ledge grab box (`GRAB_FRONT`, `GRAB_TOP`, `GRAB_BOTTOM`): today's, not checked.
 - No aerial for 2 frames after a ledge jump (`cliff_jump_disable_attack_frame`). Not modelled: LEDGE_JUMP allows nothing for its 14 frames, as today.
@@ -2209,7 +2209,7 @@ The 15 move names are `jab1 jab2 jab3 ftilt utilt dtilt dash_attack fsmash usmas
   - On a switch the view keeps `phase / old frames` as the fraction of the new cycle.
 - **The rig check.** (As of 2026-12-08, after the rig run `wf_53bece62-1c8`.)
   - At full speed the game moves the walker 256 × 2 / 256 = 2.0 art px a frame (4.83 at the old 618), and the runner 943 × 2 / 256 = 7.37.
-  - The rig run has redrawn the Gladiator's `walk` (20 frames, `P` = 4.83) and `run` (14 frames, `P` = 7.37) in `art/anims/gladiator/stance.json`, so both stay planted at full speed with this rule. `tools/art/gait.py` works the cycles out from `core/fighter.gd`; after a speed change, running it again keeps them planted. With 26 px legs that walk, drawn for 618, is a jog: both feet leave the ground between steps. It is only the fallback, and is not redrawn for 256.
+  - The rig run has redrawn the Gladiator's `walk` (20 frames, `P` = 4.83) and `run` (14 frames, `P` = 7.37) in `art/anims/gladiator/stance.json`, so both stay planted at full speed with this rule. `tools/art/gait.py` works the cycles out from `core/fighter.gd`'s `WALK_SPEED` and `RUN_SPEED`, so running it after §3.4 step 2 would redraw the doll's `walk` for 256 (`P` 2.0); the doll's `P` below must then change with it. With 26 px legs that walk, drawn for 618, is a jog: both feet leave the ground between steps. It is only the fallback, and is not redrawn for 256.
   - `docs/art/animation_guide.md` ("Playback speed") already gives this rule for today's cycles: advance `abs(vx) / 618` frames a game frame for `walk` and `abs(vx) / 943` for `run` (also DASH, 1.10 at 1037), a float frame per fighter that starts at 0 when the cycle begins, carries on from DASH into RUN, and wraps at `len`. The divisor is the speed the cycle was drawn for (`P` × 128), not the tuned value.
   - (Before the rig run, the drawn walk was planted for 0.83 and the run for 3.33. The 3D trial's are planted for 1.44 and 3.68.)
   - **Owner decision, 2026-12-08** (relayed by the supervisor session at about 04:16): "yes finish the mvp but use the complete 3d higsfeild ones for it". The MVP's Gladiator is the 3D Higgsfield model. The 3D session renders the §8.6 set into `art/frames/gladiator/` in the existing frames format, the view shows those frames first, and the paper doll is only a fallback. So the cycles players see are the 3D session's `walk` and `run`, played by this rule with their own `P`, which that session records as a `"ground"` field (px a frame, in the frame's own px; the view draws frames 1:1) in `art/frames/gladiator/gladiator.json`. The doll's `walk` and `run` above are the fallback. A drawn cycle without `"ground"` plays one frame per game frame, as today.
@@ -2644,7 +2644,7 @@ Files that **nobody** edits in the MVP: `art/anims/timings.json`, `project.godot
 
 **Files:** `content/moves/short_sword.json`, `content/tuning.json`, `tests/core/test_content.gd`.
 
-**Delivers:** both files exactly as §3 says (the 15 moves of §3.2 in the format of §3.1, every hitbox with its `id` and `flip`; every entry of §3.3, in table order), and the Track B tests. The static tests (they only read the files, §12.2 step 3) pass as soon as Track A's contract step (§12.2 step 1) exists. The sim-driven ones, the KO test and §14's A checks of targets 1, 2, 4, 5 and 6, pass once Track A's behaviour step (§12.2 step 4) is done.
+**Delivers:** both files exactly as §3 says (the 15 moves of §3.2 in the format of §3.1, every hitbox with its `id` and `flip`; every entry of §3.3, in table order), and the Track B tests. The static tests (they only read the files, §12.2 step 3) pass as soon as Track A's contract step (§12.2 step 1) exists, except `test_tuning_defaults_equal_the_code`: until the movement step (§12.2 step 2) `Tuning` holds today's values for the seven keys that step changes (§3.4 step 2.1, `walk_speed` 618 among them). The sim-driven ones, the KO test and §14's A checks of targets 1, 2, 4, 5 and 6, pass once Track A's behaviour step (§12.2 step 4) is done.
 
 ### Track C: the rig and the animations
 
@@ -2737,6 +2737,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | A run off an edge now flies far: above the stick's speed only `air_friction` (5 a frame) slows it | Ultimate's rule ([07] N7). `air_friction` is on the panel. An owner decision |
 | Holding down to fast fall now also falls through thin platforms | Ultimate's rule. `fall_through_stick` is on the panel. An owner decision |
 | The walk and run skate until the art is redrawn | The §8.6 rule plants the feet at any speed. Until the 3D walk for 2.0 lands, the walk is a slow-motion jog (§8.6). Track C has the numbers |
+| The owner's slower walk (§1.3(a)) makes the CPU's walk-in 2.4 times slower: §9 rule 17 walks at stick 80, now 161 sub-px (0.63 px) a frame, so bot matches may run long | If `test_a_bot_match_ends_with_a_winner` runs past its 3 minutes, Track D lowers rule 17's run distance (120 px) by 20 px at a time, not below 60, until it passes, and lists the change. `walk_speed` stays the owner's |
 | Some edge classes are our guess | One table (§4.7.5) to change |
 | Our hurtbox sizes are not Ultimate's (its data was not found) | Standing, their union is the old box. Exact sizes are wave 2 |
 | The drawn sword does not follow several hitboxes | The data follows Ultimate's bands; the art follows the data after the art rework (PLAN §3: boxes never come from the drawing). The list is in `docs/research/parity/fix/boxes-data.md`, D.6 |
