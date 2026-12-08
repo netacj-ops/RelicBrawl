@@ -86,41 +86,41 @@
    ],
    "bones": {
     "hips": [
-     -22,
+     -26,
      0,
-     6
+     10
     ],
-    "spine": -10,
+    "spine": -12,
     "chest": [
-     -8,
+     -10,
      0,
-     -8
+     -4
     ],
     "neck": 4,
     "head": [
-     35.26,
-     -5.5,
-     21.67
+     43.51,
+     -0.33,
+     11.8
     ],
     "upperarm.R": [
-     40,
-     20,
+     -45,
+     24,
      0
     ],
-    "forearm.R": 70,
+    "forearm.R": 40,
     "hand.R": [
-     -90,
+     -7,
      0,
      -40
     ],
     "upperarm.L": [
-     30,
-     22,
+     65,
+     18,
      0
     ],
-    "forearm.L": 50,
+    "forearm.L": 20,
     "hand.L": [
-     44,
+     47,
      12,
      0
     ],
@@ -156,41 +156,41 @@
    ],
    "bones": {
     "hips": [
-     -22,
+     -30,
      0,
-     4
+     10
     ],
-    "spine": -10,
+    "spine": -14,
     "chest": [
-     -8,
+     -12,
      0,
-     -14
+     -10
     ],
-    "neck": 8,
+    "neck": 10,
     "head": [
-     30.31,
-     -10.44,
-     30.36
+     45.12,
+     -6.96,
+     19.81
     ],
     "upperarm.R": [
-     128,
-     14,
-     0
-    ],
-    "forearm.R": 4,
-    "hand.R": [
-     -92,
-     0,
-     0
-    ],
-    "upperarm.L": [
-     10,
+     -55,
      26,
      0
     ],
-    "forearm.L": 60,
+    "forearm.R": 35,
+    "hand.R": [
+     6,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     85,
+     16,
+     0
+    ],
+    "forearm.L": 5,
     "hand.L": [
-     50,
+     56,
      12,
      0
     ],
@@ -226,41 +226,41 @@
    ],
    "bones": {
     "hips": [
-     -24,
+     -30,
      0,
-     4
+     10
     ],
-    "spine": -10,
+    "spine": -14,
     "chest": [
-     -8,
+     -12,
      0,
-     -14
+     -10
     ],
-    "neck": 8,
+    "neck": 10,
     "head": [
-     32.26,
-     -10.95,
-     30.68
+     45.12,
+     -6.96,
+     19.81
     ],
     "upperarm.R": [
-     132,
-     14,
-     0
-    ],
-    "forearm.R": 2,
-    "hand.R": [
-     -90,
-     0,
-     0
-    ],
-    "upperarm.L": [
-     8,
+     -55,
      26,
      0
     ],
-    "forearm.L": 60,
+    "forearm.R": 35,
+    "hand.R": [
+     6,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     88,
+     16,
+     0
+    ],
+    "forearm.L": 5,
     "hand.L": [
-     54,
+     55,
      12,
      0
     ],
@@ -296,41 +296,41 @@
    ],
    "bones": {
     "hips": [
+     -24,
+     0,
+     10
+    ],
+    "spine": -12,
+    "chest": [
      -10,
      0,
-     6
+     -6
     ],
-    "spine": -2,
-    "chest": [
-     -2,
-     0,
-     -8
-    ],
-    "neck": 4,
+    "neck": 8,
     "head": [
-     9.44,
-     -2.51,
-     20.17
+     37.47,
+     -2.38,
+     14.37
     ],
     "upperarm.R": [
-     104,
-     16,
+     -50,
+     24,
      0
     ],
-    "forearm.R": 8,
+    "forearm.R": 40,
     "hand.R": [
-     -98,
+     -9,
      0,
-     0
+     -40
     ],
     "upperarm.L": [
-     -20,
-     30,
+     70,
+     18,
      0
     ],
-    "forearm.L": 40,
+    "forearm.L": 15,
     "hand.L": [
-     64,
+     49,
      12,
      0
     ],
@@ -365,33 +365,48 @@
     -13.2
    ],
    "bones": {
-    "forearm.L": [
-     57.0,
+    "toe.R": [
+     17.5,
+     0.0,
+     0.0
+    ],
+    "chest": [
+     -7.0,
+     0.0,
+     3.0
+    ],
+    "hand.L": [
+     26.5,
+     12.0,
+     0.0
+    ],
+    "upperarm.R": [
+     -28.0,
+     20.0,
+     0.0
+    ],
+    "spine": [
+     -8.0,
      0.0,
      0.0
     ],
     "forearm.R": [
-     37.0,
+     53.0,
      0.0,
      0.0
     ],
-    "spine": [
-     -3.0,
-     0.0,
+    "upperarm.L": [
+     42.0,
+     20.0,
      0.0
+    ],
+    "hips": [
+     -12.0,
+     0.0,
+     10.0
     ],
     "neck": [
-     4.0,
-     0.0,
-     0.0
-    ],
-    "hand.R": [
-     -91.5,
-     0.0,
-     -20.0
-    ],
-    "toe.R": [
-     17.5,
+     6.0,
      0.0,
      0.0
     ],
@@ -400,30 +415,15 @@
      15.0,
      0.0
     ],
-    "chest": [
-     -3.0,
+    "forearm.L": [
+     44.5,
      0.0,
-     2.0
-    ],
-    "upperarm.L": [
-     -3.0,
-     26.0,
      0.0
     ],
-    "upperarm.R": [
-     49.0,
-     16.0,
-     0.0
-    ],
-    "hand.L": [
-     34.0,
-     12.0,
-     0.0
-    ],
-    "hips": [
-     -5.0,
+    "hand.R": [
+     -47.0,
      0.0,
-     8.0
+     -40.0
     ],
     "foot.L": [
      0.0,
@@ -431,9 +431,9 @@
      0.0
     ],
     "head": [
-     6.75,
-     -0.59,
-     8.02
+     20.58,
+     1.88,
+     4.75
     ]
    },
    "ik": {
@@ -549,7 +549,7 @@
    "pose": "guard"
   }
  ],
- "_note": "Made by tools/art/model3d/make_mvp.py. A running thrust: the sword whips forward past the hip and is driven straight out at chest height, near shoulder leading, as the front foot plants; he skids leaning back, blade level.",
+ "_note": "Made by tools/art/model3d/make_mvp.py. A running shield charge, body low behind the shield.",
  "roles": [
   "windup",
   "swing",

@@ -329,8 +329,7 @@ def dizzy():
 FOOT_BALL, FOOT_HEEL = (7.0, -2.8), (-3.0, -4.05)     # the trial foot's ball joint and heel end from its ankle
 UPPER_BODY = ("hips", "spine", "chest", "neck", "upperarm.R", "forearm.R", "hand.R", "upperarm.L", "forearm.L",
               "hand.L", "foot.R", "foot.L")
-GAIT = {"walk": dict(n=20, strike_x=23, off_x=-28, strike=14, toe_off=-30, lift=2.4, kick=1.5, reach=1, low=-8.5, high=-7,
-                     walk=True),        # long low steps, the foot skimming the ground: see guard_walk
+GAIT = {"walk": dict(n=20, strike_x=15, off_x=-15, strike=12, toe_off=-35, lift=6, kick=8, reach=2, low=-6, high=-3),
         "run": dict(n=14, strike_x=10, off_x=-14, strike=8, toe_off=-45, lift=7, kick=14, reach=2, low=-4, high=0)}
 
 
@@ -348,7 +347,7 @@ def step(phi, g, P, fac):
     up on the ball (toes kept flat), the part on the ground moving back P screen px a frame: a leg's x shows on screen
     times fac, the leg plane's foreshortening this frame (0.848 at hips twist 0, as K's). In the air: it folds up
     behind, swings through and reaches before the next strike (tools/art/gait.py's step path)."""
-    A0, A1, n, walk = g["strike_x"], g["off_x"], g["n"], g.get("walk")
+    A0, A1, n = g["strike_x"], g["off_x"], g["n"]
     st = (A0 - A1) * SX / (P * n)
     if phi < st:
         u = phi / st
@@ -356,11 +355,7 @@ def step(phi, g, P, fac):
         return ankle((A0 * SX - P * phi * n) / fac, 0.0, a), r(max(0.0, -a))
     u = (phi - st) / (1 - st)
     A = A1 + (A0 - A1) * gait.smooth(u) + g["reach"] * math.sin(math.pi * u ** 3)
-    if walk:    # on the stance's scale, so the foot leaves and lands where it is planted; skimming: a flat-topped lift
-        A, rise = A * SX / fac, math.sqrt(math.sin(math.pi * u))      # keeps it over 1 px (planted below) to the strike
-    else:
-        rise = math.sin(math.pi * u)
-    lift = g["lift"] * rise + g["kick"] * math.sin(math.pi * min(1.0, u / 0.6)) * (1 - u)
+    lift = g["lift"] * math.sin(math.pi * u) + g["kick"] * math.sin(math.pi * min(1.0, u / 0.6)) * (1 - u)
     a = g["toe_off"] + (g["strike"] - g["toe_off"]) * gait.smooth(min(1.0, u / 0.7))
     return ankle(A, lift, a), r(max(0.0, -a) * (1 - u))
 
@@ -381,13 +376,9 @@ def cycle(name, old, note):
     n, down = g["n"], 2 * (g["strike_x"] - g["off_x"]) * SX / (P * g["n"])     # the part of a step a foot is down
     seq = []
     for f in range(n):
-        ph, s = f / n, (2 * f / n) % 1.0
-        if g.get("walk"):           # highest over the planted foot, lowest between steps: a walk's vault
-            up = round(g["low"] + (g["high"] - g["low"]) * (1 + math.cos(2 * math.pi * (s - down / 2))) / 2)
-            b = guard_walk(ph)
-        else:                       # lowest mid-stance, highest in the flight: a run's bounce
-            up = round(g["low"] + (g["high"] - g["low"]) * (1 - math.cos(2 * math.pi * (s - down / 2))) / 2)
-            b = sample(old, ph * old["len"])        # the near leg strikes at 0 in both, the far leg half a cycle on
+        ph = f / n
+        up = round(g["low"] + (g["high"] - g["low"]) * (1 - math.cos(2 * math.pi * ((2 * ph) % 1.0 - down / 2))) / 2)
+        b = sample(old, ph * old["len"])            # the near leg strikes at 0 in both, the far leg half a cycle on
         b["head"] = ma.head_for(b, TARGET)
         tw = math.radians(b["hips"][2])
         fac = SX * math.cos(tw) - SY * math.sin(tw)                     # K's denominator, at this hips twist
@@ -396,35 +387,19 @@ def cycle(name, old, note):
         seq.append((f"f{f:02d}", {"root": ma.root_px(0, up), "bones": b, "ik": {"leg.R": aR, "leg.L": aL}}, None))
     a = move(name, n, seq, loop=True, at=list(range(n)), note=(
         f"Made for the game's full speed: a planted foot moves back {P} px a frame (the \"ground\" the view plays it "
-        f"by, docs/MVP.md 8.6), one drawing a frame, a foot down {down:.2f} of each step. Legs on step paths (heel "
-        f"strike, flat, up on the ball; fold, swing, reach). " + note))
+        f"by, docs/MVP.md 8.6), one drawing a frame, a foot down {down:.2f} of each step, both off the ground between "
+        f"steps. Legs on step paths (heel strike, flat, up on the ball; fold, swing, reach), the body lowest mid-stance; "
+        f"the upper body is make_anims.py's {name} at the same phase. " + note))
     a["ground"] = P
     return a
 
 
-def guard_walk(ph):
-    """The walk's upper body: the guard's (shield up, sword low), leaning in a little, the pelvis turning with the legs
-    (the near hip forward as the near foot strikes) about -6 instead of the guard's 10, so the legs swing nearer the
-    picture plane and a step shows longer on screen, the chest turned back to the guard's 22 and swinging 3 against
-    the pelvis, the sword arm swinging against the near leg."""
-    c = math.cos(2 * math.pi * ph)
-    tw = -6 - 5 * c
-    b = copy.deepcopy(G)
-    b.update({"hips": [-4, 0, r(tw)], "spine": -6, "chest": [-4, 0, r(22 + 3 * c - tw)],
-              "upperarm.R": [r(-6 - 10 * c), 16, 0], "upperarm.L": [r(14 + 2 * c), 22, 0]})
-    return b
-
-
 def walk():
-    return cycle("walk", None, (
-        "A guarded advance: shield up and sword low as in the guard. The game's full walk speed is a run's for his "
-        "size, so the steps are long and low instead: a foot is down 0.45 of the cycle, the swinging foot skims 1 to "
-        "2.5 px over the ground, and the body is highest over the planted foot, so it reads as a walk."))
+    return cycle("walk", ma.walk(), "A jogging walk: the game's full walk speed is too fast for a foot always down.")
 
 
 def run():
-    return cycle("run", ma.run(), "A sprint with a high back kick. The upper body is make_anims.py's run at the same "
-                                  "phase; the body is lowest mid-stance, both feet off the ground between steps.")
+    return cycle("run", ma.run(), "A sprint with a high back kick.")
 
 
 # ---------------------------------------------------------------- dodges
@@ -481,14 +456,13 @@ def air_dodge():
 
 # ---------------------------------------------------------------- being hit
 def hit():
-    a = pose(rt(-5, -4), ik=feet(rt(-5, -4)), hips=[22, 0, 6], spine=14, chest=[14, 0, 18], neck=-8,
-             head=[16, 0, 12], sword=(-85, 25, -110, 48), shield=(95, 10, -55, 40))
-    b = pose(rt(-4, -6), ik=feet(rt(-4, -6)), hips=[10, 0, 8], spine=6, chest=[6, 0, 18], neck=-4,
-             head=[8, 0, 6], sword=(-60, 35, -60, 38), shield=(65, 25, -35, 32))
-    c = mix(b, GUARD, 0.45, root=rt(-2, -5), ik=feet(rt(-2, -5)))
+    a = pose(rt(-3, -3), ik=feet(rt(-3, -3)), hips=[16, 0, 10], spine=12, chest=[10, 0, 22], neck=-6,
+             head=[12, 0, 10], sword=(-70, 30, -30, 40), shield=(70, 15, -40, 35))
+    b = pose(rt(-3, -4), ik=feet(rt(-3, -4)), hips=[12, 0, 10], spine=9, chest=[8, 0, 20], neck=-4,
+             head=[6, 0, 6], sword=(-60, 35, -30, 38), shield=(60, 20, -30, 32))
+    c = mix(b, GUARD, 0.4, root=rt(-2, -4), ik=feet(rt(-2, -4)))
     return move("hit", 14, [("snap", a, None), ("reel", b, None), ("steady", c, None)], at=[0, 4, 9],
-                note="Snapped back hard by the hit (body bent back, head back, sword flung out low, shield knocked "
-                     "up), sags into a recoil, then steadies (held for the rest of the hitstun).")
+                note="Head and arms thrown back by the hit, then he steadies (held for the rest of the hitstun).")
 
 
 def tumble():
@@ -672,21 +646,18 @@ def dash_attack():
     W = pose(rt(-2, -8), ik={"leg.R": [-12, 4.1, 0], "leg.L": [16, 4.1, 0]}, hips=[-20, 0, 10], spine=-10,
              chest=[-8, 0, 4], sword=(-30, 50, -50, 20), shield=(40, 50, -6, 22))
     push = lambda root, L: {"leg.R": [r(-17 - K * root[0]), 7.3, -35], "leg.L": [r(L - K * root[0]), 4.6, 0]}
-    # sword=(arm, elbow, blade): the arm's world angle is its own plus the torso's lean (0 down, 90 level forward)
-    S = pose(rt(4, -8), ik={**push(rt(4, -8), 0), "leg.L": [22, 6, 0]}, toR=35, hips=[-22, 0, 6], spine=-10,
-             chest=[-8, 0, -8], sword=(40, 70, -20, 20), shield=(30, 50, -6, 22))
-    H1 = pose(rt(10, -10), ik=push(rt(10, -10), 27), toR=35, hips=[-22, 0, 4], spine=-10, chest=[-8, 0, -14],
-              neck=8, sword=(128, 4, 0, 14, 0), shield=(10, 60, -10, 26))
-    H2 = pose(rt(12, -11), ik=push(rt(12, -11), 27), toR=35, hips=[-24, 0, 4], spine=-10, chest=[-8, 0, -14],
-              neck=8, sword=(132, 2, 2, 14, 0), shield=(8, 60, -10, 26))
-    F = pose(rt(11, -11), ik=push(rt(11, -11), 27), toR=35, hips=[-10, 0, 6], spine=-2, chest=[-2, 0, -8],
-             neck=4, sword=(104, 8, 0, 16, 0), shield=(-20, 40, -20, 30))     # leaning back, blade still level
+    S = pose(rt(4, -8), ik={**push(rt(4, -8), 0), "leg.L": [22, 6, 0]}, toR=35, hips=[-26, 0, 10], spine=-12,
+             chest=[-10, 0, -4], sword=(-45, 40, -60, 24), shield=(65, 20, -6, 18))
+    H1 = pose(rt(10, -10), ik=push(rt(10, -10), 27), toR=35, hips=[-30, 0, 10],
+              spine=-14, chest=[-12, 0, -10], neck=10, sword=(-55, 35, -70, 26), shield=(85, 5, 0, 16))
+    H2 = pose(rt(12, -11), ik=push(rt(12, -11), 27), toR=35, hips=[-30, 0, 10],
+              spine=-14, chest=[-12, 0, -10], neck=10, sword=(-55, 35, -70, 26), shield=(88, 5, 2, 16))
+    F = pose(rt(11, -11), ik=push(rt(11, -11), 27), toR=35, hips=[-24, 0, 10],
+             spine=-12, chest=[-10, 0, -6], neck=8, sword=(-50, 40, -65, 24), shield=(70, 15, -2, 18))
     R = mix(F, GUARD, 0.5, root=rt(6, -8), ik={"leg.R": [-14, 4.1, 0], "leg.L": [24, 7.6, 0]})  # front foot lifted, stepping home
     return move("dash_attack", 36, [("crouch", W, "windup"), ("launch", S, "swing"), ("bash", H1, "hit"),
                                     ("drive", H2, "hit"), ("slide", F, "follow"), ("rise", R, "recover"),
-                                    ("guard", GUARD, "ready")],
-                note="A running thrust: the sword whips forward past the hip and is driven straight out at chest "
-                     "height, near shoulder leading, as the front foot plants; he skids leaning back, blade level.")
+                                    ("guard", GUARD, "ready")], note="A running shield charge, body low behind the shield.")
 
 
 def usmash():
@@ -740,18 +711,14 @@ AIR = dict(hips=[-6, 0, 10], spine=-4, chest=[-4, 0, 12])
 def nair():
     base = pose([0, 2], legs=TUCK, shield=(35, 60, -6), sword=(30, 110, 170, 20), **AIR)
     seq = [("coil", base, "windup")]
-    T = torso(base["bones"])                                    # AIR leans 14 forward: arm angle = world - T
-    # in front the near shoulder leads (chest turned -20, world -10: the arm near the picture plane, so the blade
-    # shows its length; at the guard's 22 a level arm points at the camera); behind, the guard's chest
-    for k, (arm, blade, tw, side) in enumerate(((90, 0, -20, 0), (30, -60, -20, 0), (-30, -120, 12, 22),
-                                                (-90, -180, 12, 22))):
-        seq.append((f"cut{k}", pose([0, 2], legs=TUCK, sword=(r(arm - T), 0, blade, side, 0), shield=(35, 60, -6),
-                                    **{**AIR, "chest": [-4, 0, tw]}), "hit"))
-    half = tuple(r((x + y) / 2) for x, y in zip(TUCK, (-8, -30, 28, -45, -20, -12)))
-    seq.append(("rise", pose([0, 1], legs=half, sword=(150, 20, 110, 20, 0), shield=(40, 50, -6), **AIR), "follow"))
+    for k, tw in enumerate((10, 100, 190, 280)):
+        p = pose([0, 2], legs=TUCK, sword=(90, 0, -8, 45), shield=(35, 60, -6), **AIR)
+        p["bones"]["hips"] = [-6, 0, tw]
+        p["bones"]["head"] = [4, 0, -4]                        # spins with him
+        seq.append((f"spin{k}", p, "hit"))
+    seq.append(("open", mix(base, FALL, 0.5), "follow"))
     seq.append(("fall", FALL, "recover"))
-    return move("nair", 40, seq, note="Tucked, facing forward: the straight sword arm sweeps the blade level in "
-                                      "front, down past the feet and level behind, then up over the shoulder.")
+    return move("nair", 40, seq, note="A full spin with the sword held out.")
 
 
 def fair():
