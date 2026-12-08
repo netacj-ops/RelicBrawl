@@ -37,12 +37,12 @@ Size: 12 agents at max effort (contract 1, behaviour 3, data, view and panel 3, 
 
 ## Unfinished
 
-- **3D binaries.** No more `.glb` models or pictures are pushed until the owner decides how they are stored (plain git, Git LFS, or kept out of git). `.git` is 285 MB now.
+- **3D binaries.** Answered on 2026-12-08 at about 06:10: the owner said "git", so models and pictures go in plain git like any other file (each under 50 MB). All 46 models are in 4f49ed7.
 - **Spec fix.** The workflow correcting `docs/MVP.md` to Smash Ultimate is still running in this session. When it ends, this session tells `mvp-build` to start the build.
 - **Rig reviews.** The review of the 15 attack animations, plus the walk and run remade for game speed, is still running in this session.
 - **Sample gate.** The 14-warrior 3D batch started before the Gladiator sample was shown to the owner moving. The owner had asked for every model ("make all the models for every character and use higgsfeild to the best you can") and later for all background work to resume. The gate in PLAN §2.4 and the supervisor's P0 rule 6 was still skipped. The supervisor's P1 asks the 3D session about it.
 
 ## Questions for the owner
 
-1. How should the 3D models and reference pictures be backed up: plain git (simple; about 0.5 to 0.6 GB when all 15 warriors are done), Git LFS (needs history rewritten), or out of git?
+1. Answered: plain git ("git"; see "3D binaries" above).
 2. Once Fable is back (after 5pm), should Fable re-review the combat core that Opus built?

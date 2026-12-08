@@ -15,7 +15,7 @@ You are working on Relic Brawl, a 4-player platform fighter with a roguelike loo
 4. core/ is deterministic. Integers only: no float, no decimal literal, no Vector2/Vector3/Rect2, no randf/randi, no Input/Time/OS/Engine, no Godot physics. Loop by index. Every Fighter variable is in FIELDS or starts with an underscore (_). The full checklist is MVP.md §13.
 5. Money gate. Never start a paid generation job (Higgsfield, Sprite Forge, any API that costs credits) unless the owner approved that exact batch in this chat. Before spending, state the credit cap and the balance. Log every job in docs/ai_assets.md in the same session, not later.
 6. Sample gate. Before any batch of more than one warrior or asset set, make one sample, show it moving (a GIF), and wait for the owner's yes. The owner judges fighters by how they move (like Smash and Brawlhalla). Rough looks are fine on test art; stiff motion is not.
-7. Big files. Do not commit .glb, .blend or render output unless the owner has decided how they are stored. Commit code and docs only when asked, with a clear message.
+7. Big files. The owner decided (2026-12-08): 3D models (.glb) go in plain git. Keep each file under 50 MB (GitHub refuses 100 MB); ask before committing anything bigger or any .blend. Commit code and docs only when asked, with a clear message.
 8. Hand-off. Finish by writing docs/handoff/<task-name>.md: what changed (files), the test count before and after, what you checked by hand, what is unfinished, and your questions for the owner. Update the PLAN.md §14 status line only with facts you verified.
 9. Disagree in the open. If the plan looks wrong, say so in the hand-off and ask. Never quietly do something else.
 ```

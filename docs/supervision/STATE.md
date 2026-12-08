@@ -27,3 +27,4 @@ The owner asked for supervision of the Relic Brawl agents ("make sure there are 
 How to store the 3D files; a Fable re-review after 5pm; a credit cap for the next warriors; PLAN's stale art lines (P6 not sent).
 
 - 05:40 MVP.md review (owner said ok): 2814 lines/325 KB, 0 repeated lines; growth is concrete Ultimate numbers and test cases (e.g. Track A 170 test rows with exact frames). Verdict: real rules, not padding; no tightening needed.
+- 06:10 Owner decided 3D storage: "git" (plain git). 46 GLBs, 107 MB, none over 50 MB. Relayed to Game; P0 rule 7 and audit updated.

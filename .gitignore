@@ -10,3 +10,7 @@ __pycache__/
 probe_*/
 /0_r0_*.png
 /0_r0_*.png.import
+# Godot's import of the 3D models: it remakes these from the .glb files, and nothing in the game loads them
+art/models/**/*.import
+art/models/**/*_0.png
+art/models/**/*_0.jpg

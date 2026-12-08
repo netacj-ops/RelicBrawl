@@ -117,8 +117,8 @@ if base and base != head:
     for line in git('log', '--numstat', '--format=%h %s', f'{base}..HEAD').splitlines():
         if line.startswith('-\t-\t') and re.search(r'\.(glb|blend|png|gif|zip|wav|ogg)$', line):
             big.append(line.split('\t')[2])
-    if any(p.endswith(('.glb', '.blend')) for p in big):
-        add('MED', 'Git', f'{sum(p.endswith((".glb", ".blend")) for p in big)} 3D binaries committed since the last audit, with no storage decision (P0 rule 7)')
+    if any(p.endswith('.blend') for p in big):  # owner 2026-12-08: .glb goes in plain git
+        add('MED', 'Git', f'{sum(p.endswith(".blend") for p in big)} .blend files committed since the last audit (P0 rule 7: ask first)')
     commits = git('log', '--format=%h %s', f'{base}..HEAD').strip()
     if commits:
         add('OK', 'Git', 'New commits: ' + ' | '.join(commits.splitlines()[:8]))
