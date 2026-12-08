@@ -103,7 +103,8 @@ def mix(a, b, t, root=None, ik=None):
     def m(x, y):
         x, y = ma.vec(x), ma.vec(y)
         return [r(x[i] + (y[i] - x[i]) * t) for i in range(3)]
-    bones = {k: m(a["bones"].get(k, 0), b["bones"].get(k, 0)) for k in set(a["bones"]) | set(b["bones"]) if k != "head"}
+    # a's bones in a's order, then b's others: a set's order changes every Python run and rewrote 17 unchanged files
+    bones = {k: m(a["bones"].get(k, 0), b["bones"].get(k, 0)) for k in {**a["bones"], **b["bones"]} if k != "head"}
     root = root or [r(a["root"][i] + (b["root"][i] - a["root"][i]) * t) for i in (0, 1)]
     if ik is None and "ik" in a and "ik" in b:
         ik = {s: [r(a["ik"][s][i] + (b["ik"][s][i] - a["ik"][s][i]) * t) for i in range(3)] for s in a["ik"]}
