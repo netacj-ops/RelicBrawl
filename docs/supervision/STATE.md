@@ -30,3 +30,4 @@ How to store the 3D files; a Fable re-review after 5pm; a credit cap for the nex
 - 06:10 Owner decided 3D storage: "git" (plain git). 46 GLBs, 107 MB, none over 50 MB. Relayed to Game; P0 rule 7 and audit updated.
 - 07:35 Owner: "If u need higs for MVP just use it". Credits pre-approved for the MVP Gladiator refinement (gladiator-3d) only; relayed. Audit: a rise in credits from gladiator jobs is approved; any other warrior is not.
 - 08:20 Owner rejected the Gladiator quality pass ("no just use the old ones"). The 37 anims stay as committed in fa66403. Do not redo it without a new ask.
+- 08:30 Owner: "Slow it to fit". walk_speed 618 -> ~256 subpx (2 px/frame) for a real walk; departs from Ultimate parity by choice. Relayed to Game (spec, new walk strip, build).
