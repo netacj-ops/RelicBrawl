@@ -1,0 +1,64 @@
+{
+ "warrior": "gladiator",
+ "cell": [
+  192,
+  160
+ ],
+ "anchor": [
+  96,
+  144
+ ],
+ "anims": {
+  "run": {
+   "png": "run.png",
+   "frames": 8,
+   "at": [
+    0,
+    2,
+    5,
+    8,
+    10,
+    12,
+    15,
+    18
+   ],
+   "len": 20,
+   "loop": true,
+   "art_source": "higgsfield gpt_image_2_6 sheet (job 347cf62a-0065-4f28-8896-e8719c12a05d), re-pixelled and aligned by tools/art/frames.py"
+  },
+  "fsmash": {
+   "png": "fsmash.png",
+   "frames": 8,
+   "at": [
+    0,
+    2,
+    7,
+    12,
+    14,
+    21,
+    29,
+    42
+   ],
+   "len": 46,
+   "loop": false,
+   "active": [
+    [
+     14,
+     17
+    ]
+   ],
+   "charge": 6,
+   "roles": [
+    "ready",
+    "windup",
+    "windup",
+    "swing",
+    "hit",
+    "follow",
+    "recover",
+    "ready"
+   ],
+   "art_source": "higgsfield gpt_image_2_6 sheet (job 554f9434-7cce-4340-a2ae-202893d52753), re-pixelled and aligned by tools/art/frames.py"
+  }
+ }
+}
