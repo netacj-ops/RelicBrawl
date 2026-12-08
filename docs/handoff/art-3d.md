@@ -3,6 +3,8 @@
 Written 2026-12-08, about 05:45, by the session that ran the Higgsfield runs. Replaces the 02:35 version.
 Updated about 06:20: walk and run were re-made at the game's speeds, with `"ground"` (the coordinator's request). The task,
 relayed by the supervisor from the owner: "yes finish the mvp but use the complete 3d higsfeild ones for it".
+Updated about 08:15: a quality pass on all 37 moves was tried as a sample and turned down by the owner; the frames
+stay as they are (decision 3 below).
 
 ## Where things stand
 
@@ -118,3 +120,19 @@ Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 4.82812
    models (4f49ed7), the game frames with `_drawn_backup/` (fa66403), and the tools and notes (ab1a5c1).
 2. **Still open: the other warriors stay stopped** (11 have models, unchecked, 647.5 credits). They resume only when
    you say which warriors are next and set a credit cap for that batch.
+3. **Quality pass: tried, then turned down at about 08:15. The 37 moves stay as committed (fa66403).** The owner:
+   "no just use the old ones". The task, relayed by the supervisor: refine all of his cycles and animations, sample
+   first. Two samples were shown at game speed, next to the shipped versions:
+   - First: the walk as a low guarded advance, keeping a foot on the ground; dash_attack as a running thrust; nair
+     with the blade in view through the whole sweep; a stronger hit reaction. The owner: "still not as fluid as i
+     would like".
+   - Second: the same three attacks with a drawing on every game frame, eased between the key poses (dash_attack
+     7 to 33 drawings, nair 7 to 31, hit 3 to 10). Timing, active frames and the feet checks all held. This is the
+     one the owner turned down.
+
+   Nothing reached `art/frames/`. The previews in `art/previews/model3d/mvp/` match the game strips again, byte for
+   byte. The first sample's code is in git history (7420559). The coordinator restored make_mvp.py and `anims/`
+   from ab1a5c1, the code behind the game's frames, in fdc6edc. The second sample's make_mvp.py, its four action
+   files and both GIFs are kept outside the repo, in the coordinator's shared session notes (`rejected_refine/`). Do not offer frame-by-frame in-betweens of these moves
+   again unless the owner asks. Before another motion pass, ask what "fluid" should look like, for example with a
+   reference clip.
