@@ -1,0 +1,23 @@
+[
+ {
+  "file": "art/reference/huscarl/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_huscarl + bare_huscarl)",
+  "job_id": "290217c1-07a2-40ce-a445-3a1beef30816",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet or mail hood (shaggy reddish-brown hair, full reddish-brown beard), no axe or weapon; dark slate-blue long-sleeved tunic, grey ring-mail shirt with short sleeves to mid-thigh, brown studded belt with iron buckle, loose charcoal trousers, brown leg wraps, dark brown shoes, shaggy brown fur cloak over both shoulders hanging down his back to mid-thigh (arms and mail front free), round iron brooch on his right shoulder; plain light grey background, even light, no shadow. Submitted"
+ },
+ {
+  "file": "art/reference/huscarl/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_huscarl)",
+  "job_id": "95e0ca56-e0ac-42b0-aff1-be6c9f9e351c",
+  "credits": 1.25,
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: rounded dark iron domed bowl, riveted brow band, spectacle-like face guard (eye rims joined to a short nose guard), grey ring-mail curtain hanging at the sides and back to shoulder level, open at the front; empty (no head), three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "(none: refused by the safety filter)",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_huscarl)",
+  "job_id": "04315174-7fc2-4117-ae4d-e02413cc22bd",
+  "credits": 0.0,
+  "prompt_short": "Only his long axe as a fantasy game prop: long two-handed Norse axe, plain brown wooden handle, iron butt cap, broad thin crescent blade with a long lower point (bearded), polished edge; upright, slight three-quarter view; plain light grey background. Flagged by Higgsfield's safety filter, no picture; 1.25 refunded"
+ }
+]

@@ -1,0 +1,42 @@
+{
+ "item": "hair_celtic_champion",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 90933d84-2bc6-4f58-b061-71748f229986), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_celtic_champion_head.png",
+   "pivot": [
+    15,
+    31
+   ],
+   "size": [
+    24,
+    27
+   ]
+  }
+ },
+ "palette": [
+  "#d29d79",
+  "#706e4c",
+  "#372b2b",
+  "#a56b4e",
+  "#c28663",
+  "#d19670",
+  "#6f4539",
+  "#ce956f",
+  "#a19377",
+  "#d5ccaf",
+  "#a87856",
+  "#ce926c",
+  "#d29973",
+  "#e5e6ce",
+  "#d1966d",
+  "#d8b288",
+  "#d3976f",
+  "#996244",
+  "#9f654a",
+  "#b4c068",
+  "#88563e",
+  "#5f3e35"
+ ]
+}

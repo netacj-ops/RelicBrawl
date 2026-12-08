@@ -1,0 +1,369 @@
+{
+ "_note": "Written by tools/art/registry.py from art/parts; do not edit by hand. full = the warrior as drawn; bare + hair + armour + main + off = the same warrior as separate loot items. anims = the warrior's own animation library (art/anims/<name>); with another weapon class he uses that class's lead warrior's library (anims_fallback of a warrior of that class).",
+ "warriors": {
+  "gladiator": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "short sword",
+   "off_hand": "tall curved rectangular shield",
+   "style": "an arena showman: confident and flashy, quick stabbing combos, shield bashes, flourishes that play to the crowd",
+   "full": [
+    "gladiator",
+    "gladiator_main",
+    "gladiator_off"
+   ],
+   "bare": "bare_gladiator",
+   "hair": null,
+   "armour": {
+    "helmet": "gladiator_helmet",
+    "body": "gladiator_body",
+    "legs": "gladiator_legs"
+   },
+   "main": "gladiator_main",
+   "off": "gladiator_off",
+   "anims": "gladiator",
+   "anims_fallback": "gladiator"
+  },
+  "ronin": {
+   "class": "katana",
+   "two_hand": true,
+   "weapon": "katana",
+   "off_hand": null,
+   "style": "an iaido master: still and precise, explosive single cuts from low stances, drawing motions, no wasted movement",
+   "full": [
+    "ronin",
+    "ronin_main"
+   ],
+   "bare": "bare_ronin",
+   "hair": "hair_ronin",
+   "armour": {
+    "helmet": "ronin_helmet",
+    "body": "ronin_body",
+    "legs": "ronin_legs"
+   },
+   "main": "ronin_main",
+   "off": null,
+   "anims": "ronin",
+   "anims_fallback": "ronin"
+  },
+  "huscarl": {
+   "class": "great_axe",
+   "two_hand": true,
+   "weapon": "long two-handed axe",
+   "off_hand": null,
+   "style": "a berserker: heavy and wild, full-body axe swings whose momentum carries him, roaring",
+   "full": [
+    "huscarl",
+    "huscarl_main"
+   ],
+   "bare": "bare_huscarl",
+   "hair": "hair_huscarl",
+   "armour": {
+    "helmet": "huscarl_helmet",
+    "body": "huscarl_body",
+    "legs": "huscarl_legs"
+   },
+   "main": "huscarl_main",
+   "off": null,
+   "anims": "huscarl",
+   "anims_fallback": "huscarl"
+  },
+  "knight": {
+   "class": "longsword",
+   "two_hand": true,
+   "weapon": "longsword",
+   "off_hand": null,
+   "style": "a trained knight: disciplined fencing guards, powerful two-handed cuts, half-sword thrusts, the weight of plate armour",
+   "full": [
+    "knight",
+    "knight_main"
+   ],
+   "bare": "bare_knight",
+   "hair": "hair_knight",
+   "armour": {
+    "helmet": "knight_helmet",
+    "body": "knight_body",
+    "legs": "knight_legs"
+   },
+   "main": "knight_main",
+   "off": null,
+   "anims": "knight",
+   "anims_fallback": "knight"
+  },
+  "hoplite": {
+   "class": "spear",
+   "two_hand": false,
+   "weapon": "long spear",
+   "off_hand": "round bronze shield",
+   "style": "a phalanx fighter: compact and braced, shield always forward, short powerful overhand spear thrusts from a low stance",
+   "full": [
+    "hoplite",
+    "hoplite_main",
+    "hoplite_off"
+   ],
+   "bare": "bare_hoplite",
+   "hair": "hair_hoplite",
+   "armour": {
+    "helmet": "hoplite_helmet",
+    "body": "hoplite_body",
+    "legs": "hoplite_legs"
+   },
+   "main": "hoplite_main",
+   "off": "hoplite_off",
+   "anims": "hoplite",
+   "anims_fallback": "hoplite"
+  },
+  "shinobi": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "straight short sword",
+   "off_hand": "folding war fan",
+   "style": "acrobatic and sly: low crouching stances, reverse-grip sword slashes, flips and spins, the war fan used to block and slap",
+   "full": [
+    "shinobi",
+    "shinobi_main",
+    "shinobi_off"
+   ],
+   "bare": "bare_shinobi",
+   "hair": "hair_shinobi",
+   "armour": {
+    "helmet": "shinobi_helmet",
+    "body": "shinobi_body",
+    "legs": "shinobi_legs"
+   },
+   "main": "shinobi_main",
+   "off": "shinobi_off",
+   "anims": "shinobi",
+   "anims_fallback": "gladiator"
+  },
+  "horse_archer": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "curved sabre",
+   "off_hand": "short recurve bow",
+   "style": "a nimble steppe raider: light on his feet, quick sabre cuts, strikes with the bow limb, leaning and twisting as if still in the saddle",
+   "full": [
+    "horse_archer",
+    "horse_archer_main",
+    "horse_archer_off"
+   ],
+   "bare": "bare_horse_archer",
+   "hair": "hair_horse_archer",
+   "armour": {
+    "helmet": "horse_archer_helmet",
+    "body": "horse_archer_body",
+    "legs": "horse_archer_legs"
+   },
+   "main": "horse_archer_main",
+   "off": "horse_archer_off",
+   "anims": "horse_archer",
+   "anims_fallback": "gladiator"
+  },
+  "jaguar": {
+   "class": "mace",
+   "two_hand": false,
+   "weapon": "wooden war club edged with dark stone blades",
+   "off_hand": "round woven shield",
+   "style": "feral and explosive: low prowling crouches, pouncing leaps, wide raking club swings like a big cat's claws",
+   "full": [
+    "jaguar",
+    "jaguar_main",
+    "jaguar_off"
+   ],
+   "bare": "bare_jaguar",
+   "hair": "hair_jaguar",
+   "armour": {
+    "helmet": "jaguar_helmet",
+    "body": "jaguar_body",
+    "legs": "jaguar_legs"
+   },
+   "main": "jaguar_main",
+   "off": "jaguar_off",
+   "anims": "jaguar",
+   "anims_fallback": "jaguar"
+  },
+  "medjay": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "bronze sickle-sword (khopesh)",
+   "off_hand": "tall cowhide shield",
+   "style": "a fast desert guard: hooking cuts with the sickle-sword, spinning steps, shoves with the tall shield",
+   "full": [
+    "medjay",
+    "medjay_main",
+    "medjay_off"
+   ],
+   "bare": "bare_medjay",
+   "hair": "hair_medjay",
+   "armour": {
+    "helmet": "medjay_helmet",
+    "body": "medjay_body",
+    "legs": "medjay_legs"
+   },
+   "main": "medjay_main",
+   "off": "medjay_off",
+   "anims": "medjay",
+   "anims_fallback": "gladiator"
+  },
+  "immortal": {
+   "class": "spear",
+   "two_hand": false,
+   "weapon": "spear with a round counterweight at its butt",
+   "off_hand": "tall woven wicker shield",
+   "style": "a disciplined royal guard: upright posture, precise drilled spear thrusts, strikes with both ends of the spear, braced behind the shield",
+   "full": [
+    "immortal",
+    "immortal_main",
+    "immortal_off"
+   ],
+   "bare": "bare_immortal",
+   "hair": "hair_immortal",
+   "armour": {
+    "helmet": "immortal_helmet",
+    "body": "immortal_body",
+    "legs": "immortal_legs"
+   },
+   "main": "immortal_main",
+   "off": "immortal_off",
+   "anims": "immortal",
+   "anims_fallback": "hoplite"
+  },
+  "celtic_champion": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "long iron sword",
+   "off_hand": "tall oval wooden shield",
+   "style": "a wild champion: huge two-step swings, leaping overhead chops, shield punches, all power and fury",
+   "full": [
+    "celtic_champion",
+    "celtic_champion_main",
+    "celtic_champion_off"
+   ],
+   "bare": "bare_celtic_champion",
+   "hair": "hair_celtic_champion",
+   "armour": {
+    "body": "celtic_champion_body",
+    "legs": "celtic_champion_legs"
+   },
+   "main": "celtic_champion_main",
+   "off": "celtic_champion_off",
+   "anims": "celtic_champion",
+   "anims_fallback": "gladiator"
+  },
+  "iklwa": {
+   "class": "spear",
+   "two_hand": false,
+   "weapon": "short stabbing spear",
+   "off_hand": "tall oval cowhide shield",
+   "style": "a close-quarters fighter: hooks the guard aside with the shield edge, then short underarm stabs, always stepping forward",
+   "full": [],
+   "bare": "bare_iklwa",
+   "hair": null,
+   "armour": {},
+   "main": null,
+   "off": null,
+   "anims": "iklwa",
+   "anims_fallback": "hoplite"
+  },
+  "varangian": {
+   "class": "great_axe",
+   "two_hand": true,
+   "weapon": "long two-handed axe",
+   "off_hand": null,
+   "style": "an imperial bodyguard: heavy, measured and controlled, the axe often resting on his shoulder, wide stance, decisive chops",
+   "full": [],
+   "bare": "bare_varangian",
+   "hair": null,
+   "armour": {},
+   "main": null,
+   "off": null,
+   "anims": "varangian",
+   "anims_fallback": "huscarl"
+  },
+  "janissary": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "curved sabre",
+   "off_hand": null,
+   "style": "an elite fencer: sweeping curved-sabre arcs, quick footwork, free hand held back for balance, figure-eight cuts",
+   "full": [],
+   "bare": "bare_janissary",
+   "hair": null,
+   "armour": {},
+   "main": null,
+   "off": null,
+   "anims": "janissary",
+   "anims_fallback": "gladiator"
+  },
+  "han_swordsman": {
+   "class": "short_sword",
+   "two_hand": false,
+   "weapon": "straight double-edged sword",
+   "off_hand": null,
+   "style": "an elegant classical swordsman: flowing one-handed forms, a two-finger sword gesture with the free hand, light precise thrusts, long balanced stances",
+   "full": [],
+   "bare": null,
+   "hair": null,
+   "armour": {},
+   "main": null,
+   "off": null,
+   "anims": "han_swordsman",
+   "anims_fallback": "gladiator"
+  }
+ },
+ "classes": {
+  "short_sword": {
+   "lead": "gladiator",
+   "two_hand": false,
+   "rest_angle": 23.2,
+   "weapons": [
+    "celtic_champion_main",
+    "gladiator_main",
+    "horse_archer_main",
+    "medjay_main",
+    "shinobi_main"
+   ]
+  },
+  "katana": {
+   "lead": "ronin",
+   "two_hand": true,
+   "rest_angle": 19.7,
+   "weapons": [
+    "ronin_main"
+   ]
+  },
+  "longsword": {
+   "lead": "knight",
+   "two_hand": true,
+   "rest_angle": 23.6,
+   "weapons": [
+    "knight_main"
+   ]
+  },
+  "great_axe": {
+   "lead": "huscarl",
+   "two_hand": true,
+   "rest_angle": 18.8,
+   "weapons": [
+    "huscarl_main"
+   ]
+  },
+  "spear": {
+   "lead": "hoplite",
+   "two_hand": false,
+   "rest_angle": 21.0,
+   "weapons": [
+    "hoplite_main",
+    "immortal_main"
+   ]
+  },
+  "mace": {
+   "lead": "jaguar",
+   "two_hand": false,
+   "rest_angle": 22.2,
+   "weapons": [
+    "jaguar_main"
+   ]
+  }
+ }
+}

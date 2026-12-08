@@ -1,0 +1,152 @@
+{
+ "item": "bare_jaguar",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 9f9a1881-b5b2-444b-9cf8-13aabbb7dddb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_jaguar_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    14
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_jaguar_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_jaguar_head.png",
+   "pivot": [
+    9,
+    21
+   ],
+   "size": [
+    17,
+    23
+   ]
+  },
+  "farm_b": {
+   "png": "bare_jaguar_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    12,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_jaguar_uarm_b.png",
+   "pivot": [
+    13,
+    6
+   ],
+   "size": [
+    19,
+    23
+   ]
+  },
+  "pelvis": {
+   "png": "bare_jaguar_pelvis.png",
+   "pivot": [
+    13,
+    7
+   ],
+   "size": [
+    24,
+    19
+   ]
+  },
+  "shin_f": {
+   "png": "bare_jaguar_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_jaguar_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    14,
+    24
+   ]
+  },
+  "shin_b": {
+   "png": "bare_jaguar_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_jaguar_thigh_b.png",
+   "pivot": [
+    10,
+    5
+   ],
+   "size": [
+    15,
+    25
+   ]
+  },
+  "torso": {
+   "png": "bare_jaguar_torso.png",
+   "pivot": [
+    12,
+    26
+   ],
+   "size": [
+    26,
+    32
+   ]
+  }
+ },
+ "palette": [
+  "#ce926a",
+  "#915d47",
+  "#b77f5d",
+  "#d6c8ab",
+  "#9c6348",
+  "#a89980",
+  "#6e4339",
+  "#cf956e",
+  "#c88d68",
+  "#593b36",
+  "#d1936b",
+  "#7f533f",
+  "#ad7251",
+  "#3b2a28",
+  "#ceaa87",
+  "#49342f",
+  "#d2946d",
+  "#cf946c",
+  "#93846c",
+  "#a4684b",
+  "#cc926c",
+  "#d3956e"
+ ]
+}

@@ -1,0 +1,187 @@
+{"moves": {
+
+"walk": {"motion": "A steady, guarded fighting walk to the right, two full steps: the first four frames step with the near leg leading, the last four with the far leg leading; the near leg is always drawn whole in front and the far leg behind it a shade darker, both legs complete from hip to foot and never tangled; the weapon and the off-hand stay at waist height or above, clear of the legs",
+ "frames": [
+  {"pose": "Widest stride: near leg straight out in front, heel touching down; far leg stretched behind on its toes, an open upside-down V; weapon level at the waist, off-hand guarding chest."},
+  {"pose": "Lowest point: weight sinks onto the bent near leg, foot flat in front; far leg trails behind, heel lifted; torso upright; weapon level at the waist, off-hand guarding the chest."},
+  {"pose": "Passing: standing tall on the straight near leg; far leg bent behind it, knees side by side, far foot lifted behind the near heel; weapon at waist, off-hand at chest."},
+  {"pose": "Highest point: up on the ball of the near foot, behind the hips; far knee lifted ahead, far foot reaching forward; weapon drawn back at the waist, off-hand guarding chest."},
+  {"pose": "Widest stride: far leg straight out in front, heel touching down; near leg stretched behind on its toes, an open upside-down V; weapon drawn back at waist, off-hand pushed forward."},
+  {"pose": "Lowest point: weight sinks onto the bent far leg, foot flat in front; near leg trails behind, heel lifted; torso upright; weapon back at the waist, off-hand guarding the chest."},
+  {"pose": "Passing: standing tall on the straight far leg; near leg bent in front, knees side by side, near foot lifted behind the far heel; weapon at waist, off-hand at chest."},
+  {"pose": "Highest point: up on the ball of the far foot, behind the hips; near knee lifted ahead, near foot reaching forward; weapon level at the waist, off-hand guarding chest."}
+ ],
+ "anchor": "body", "air": false, "loop": true, "len": 36},
+
+"run": {"motion": "A flat-out sprint to the right, torso leaning far forward, two full strides: the first four frames land and push off on the near leg, the last four on the far leg; the two legs are always wide apart and never overlap, the near leg drawn whole in front and the far leg a shade darker behind, both complete from hip to foot; the weapon trails behind at waist height and the off-hand stays at chest height, both clear of the legs",
+ "frames": [
+  {"pose": "Sprinting, torso leaning far forward: near leg reaches ahead, landing on its toes; far leg kicked up behind, heel high; weapon trailing behind at waist height, off-hand tucked at chest."},
+  {"pose": "Sprinting, leaning forward: weight crushes onto the bent near leg under the hips; far leg folded behind, heel near the buttock; weapon trailing behind at waist height, off-hand at chest."},
+  {"pose": "Sprinting, leaning forward: near leg pushes off, stretched straight behind the hips; far knee drives high ahead, legs scissored wide; weapon trailing behind at waist height, off-hand at chest."},
+  {"pose": "Sprint in mid-air, both feet off the ground, leaning forward: far leg stretched forward, near leg stretched back, a wide split; weapon trailing behind at waist height, off-hand at chest."},
+  {"pose": "Sprinting, torso leaning far forward: far leg reaches ahead, landing on its toes; near leg kicked up behind, heel high; weapon trailing behind at waist height, off-hand pumping forward."},
+  {"pose": "Sprinting, leaning forward: weight crushes onto the bent far leg under the hips; near leg folded behind, heel near the buttock; weapon trailing behind at waist height, off-hand at chest."},
+  {"pose": "Sprinting, leaning forward: far leg pushes off, stretched straight behind the hips; near knee drives high ahead, legs scissored wide; weapon trailing behind at waist height, off-hand at chest."},
+  {"pose": "Sprint in mid-air, both feet off the ground, leaning forward: near leg stretched forward, far leg stretched back, a wide split; weapon trailing behind at waist height, off-hand at chest."}
+ ],
+ "anchor": "body", "air": false, "loop": true, "len": 20},
+
+"jumpsquat": {"motion": "The instant before a jump: the fighter drops into a deep, loaded crouch.",
+ "frames": [
+  {"pose": "Deep crouch about to spring: both knees bent sharply, heels down, hips low, torso folded forward, head up; weapon cocked back low at far hip, off-hand pulled in tight."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 3},
+
+"jump": {"motion": "A jump straight up: an explosive stretched push-off, then a compact rising tuck.",
+ "frames": [
+  {"pose": "Push-off, body stretched tall and straight: legs fully extended, toes pointing down just off the ground, chest lifted, head up; weapon trailing down beside far thigh, off-hand raised at chest."},
+  {"pose": "Rising, tucked: both knees pulled up toward the chest, near knee higher, feet under the hips, torso upright, eyes ahead; weapon held out low behind, off-hand in front of chest."}
+ ],
+ "anchor": "body", "air": true, "loop": false, "len": 14},
+
+"double_jump": {"motion": "A second jump in mid-air: one quick, tight forward flip, head going over forward toward the right, opening out upright at the end.",
+ "frames": [
+  {"pose": "Airborne, starting a forward flip: knees snapping up to the chest, chin tucking down, back rounding forward; weapon hugged along the far side, off-hand pulled in tight to the chest."},
+  {"pose": "Mid forward flip, a tight ball fully upside down: head pointing at the ground, knees at the chest, feet overhead; weapon and off-hand hugged tight against the body."},
+  {"pose": "Late forward flip, a tight ball lying back: back toward the ground, head to the left, knees and feet pointing up-right; weapon and off-hand hugged tight to the body."},
+  {"pose": "Opening out of a flip, upright in the air: legs kicking down and apart, chest lifting, head up looking right; weapon swinging out behind, off-hand thrown forward for balance."}
+ ],
+ "anchor": "centre", "air": true, "loop": false, "len": 24},
+
+"fall": {"motion": "Falling under control, upright, limbs and loose gear lifted by the rushing air.",
+ "frames": [
+  {"pose": "Falling upright: knees slightly bent, feet apart reaching down, head looking down ahead; weapon lifted out behind at shoulder height, off-hand raised in front at shoulder height."},
+  {"pose": "Falling upright, air rushing past: knees bent a little more, feet apart, elbows lifted higher; weapon raised above shoulder height behind, off-hand raised in front at head height."}
+ ],
+ "anchor": "body", "air": true, "loop": true, "len": 30},
+
+"land": {"motion": "Landing from a fall: a deep impact squash on both feet, then rising back toward the stance.",
+ "frames": [
+  {"pose": "Deep landing squash: both feet flat and wide, knees fully bent, hips almost on the heels, torso pitched forward, head down; weapon tip low behind, off-hand braced in front."},
+  {"pose": "Rising from a landing: knees half bent, hips lifting, torso straightening, head up looking ahead; weapon coming up to the far hip, off-hand returning to guard the chest."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 8},
+
+"crouch": {"motion": "Ducking down from the stance into a low, compact crouch that is held.",
+ "frames": [
+  {"pose": "Going down into a crouch: knees half bent, hips sinking back, torso leaning forward, head level; weapon lowering beside the far knee, off-hand held in front of the chest."},
+  {"pose": "Held low crouch: sitting on the heels, knees fully bent pointing forward, back rounded, head ducked, eyes ahead; weapon low and level beside the far shin, off-hand covering the knees."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 6},
+
+"skid": {"motion": "Slamming on the brakes out of a run, leaning back hard with the heels dug in.",
+ "frames": [
+  {"pose": "Braking hard from a run: body leaning steeply back, both legs thrust forward, heels dug in, near leg leading and straight; weapon flung back for balance, off-hand thrown forward."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 12},
+
+"shield": {"motion": "A braced defensive guard held low and still with a small breathing change: the fighter hides behind the off-hand item raised in front, or, if he carries no off-hand item, behind the weapon held upright before his face",
+ "frames": [
+  {"pose": "Braced guard, feet wide, knees bent, chin tucked: off-hand item raised in front and weapon cocked at far hip, or with no off-hand item the weapon upright before the face."},
+  {"pose": "Braced guard breathing out, knees sunk deeper, shoulders hunched: off-hand item raised in front, weapon cocked at far hip, or with no off-hand item the weapon upright before the face."}
+ ],
+ "anchor": "body", "air": false, "loop": true, "len": 40},
+
+"roll_f": {"motion": "A dodge roll forward along the ground to the right: tuck, tumble over the shoulders in a tight ball, and rise facing right.",
+ "frames": [
+  {"pose": "Diving into a forward roll: knees bent deep, body pitching forward and down, chin tucked, near shoulder dropping toward the ground; weapon flat along far side, off-hand pulled to chest."},
+  {"pose": "Forward roll, tight ball upside down on the ground: upper back on the ground, hips and feet overhead, knees at the chest; weapon and off-hand hugged tight against the body."},
+  {"pose": "Forward roll, tight ball coming around: seated on the ground, back rounded, knees at chest, feet about to touch down in front, head low; weapon and off-hand hugged tight."},
+  {"pose": "Rising from a roll: low crouch on both feet, near foot forward, hips lifting, head coming up to look right; weapon swinging out to far hip, off-hand raised in front."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 30},
+
+"roll_b": {"motion": "A dodge roll backward along the ground to the left, the fighter still facing right at the start and the end: sit back, tumble over the shoulders in a tight ball, and rise.",
+ "frames": [
+  {"pose": "Starting a backward roll, facing right: sitting back onto the heels, hips falling backward, back rounding, chin tucked; weapon drawn in along the far side, off-hand pulled to the chest."},
+  {"pose": "Backward roll, tight ball rolled onto the rounded back: knees at the chest, feet in the air pointing straight up, chin tucked; weapon and off-hand hugged tight to the body."},
+  {"pose": "Backward roll, tight ball upside down: shoulders on the ground, hips directly overhead, feet coming down to the left behind the head; weapon and off-hand hugged tight to the body."},
+  {"pose": "Finishing a backward roll, facing right: low crouch, far foot back, near knee close to the ground, head up looking right; weapon out at far hip, off-hand raised in front."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 30},
+
+"spot_dodge": {"motion": "A dodge on the spot: a quick sidestep away from the viewer into the background, body turned narrow, then a step back into the fight line.",
+ "frames": [
+  {"pose": "Sidestep into the background begins: weight on the far back foot, torso leaning back and turning toward the viewer, head looking right; weapon pulled to far hip, off-hand across chest."},
+  {"pose": "Fully sidestepped, turned three-quarters toward the viewer: body narrow and upright, feet close together, shoulders drawn back, head looking right; weapon held down along far leg, off-hand tight to chest."},
+  {"pose": "Stepping back into the fight line: near foot planting forward, torso leaning forward and turning side-on to face right; weapon returning to far hip, off-hand pushing out in front."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 26},
+
+"air_dodge": {"motion": "A dodge in mid-air: the body snaps into a compact twist away from the viewer, holds, then opens out again facing right.",
+ "frames": [
+  {"pose": "Airborne dodge begins: body snapping into a tuck, knees up, shoulders hunched, head ducked, chest turning toward the viewer; weapon pulled in at far side, off-hand wrapped across chest."},
+  {"pose": "Airborne dodge held: body turned three-quarters toward the viewer, compact, knees bent, feet tucked under the hips; weapon held down along the far thigh, off-hand tight on the chest."},
+  {"pose": "Airborne dodge ending: body opening out, legs extending down and apart, torso side-on facing right, head up; weapon swinging out low behind, off-hand coming forward to guard."}
+ ],
+ "anchor": "body", "air": true, "loop": false, "len": 40},
+
+"hit": {"motion": "Taking a blow to the chest from the front: the torso arches backward with the head snapping back, then the fighter reels away off balance.",
+ "frames": [
+  {"pose": "Struck in the chest: torso arched backward, head snapped back with chin up, knocked onto the heels with toes lifting; weapon arm flung out behind, off-hand knocked up and wide."},
+  {"pose": "Reeling backward: staggering onto the far foot behind, near foot lifted off the ground ahead, torso bent back, head rolling forward; weapon hanging low behind, off-hand dropped loose in front."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 14},
+
+"tumble": {"motion": "Launched and spinning helplessly through the air, rotating backward a quarter turn each frame, limbs sprawled and loose.",
+ "frames": [
+  {"pose": "Tumbling in the air, upright but flung open: back arched, legs sprawled apart, head thrown back; weapon at arm's length up behind, off-hand flung up in front."},
+  {"pose": "Tumbling in the air, flat on the back: face and belly up, head to the left, legs kicking loosely up-right; weapon dangling below the far hand, off-hand flailing above."},
+  {"pose": "Tumbling in the air, upside down: head pointing at the ground, legs sprawled apart overhead, back arched; weapon trailing at arm's length to the left, off-hand flung out right."},
+  {"pose": "Tumbling in the air, flat and face down: head to the right, belly toward the ground, legs trailing up-left, knees bent; weapon flung out ahead, off-hand hanging below."}
+ ],
+ "anchor": "centre", "air": true, "loop": true, "len": 32},
+
+"ledge_hang": {"motion": "Hanging by one hand from the edge of an unseen ledge above at the right, body dangling straight down.",
+ "frames": [
+  {"pose": "Hanging by the near hand from an unseen ledge above: near arm straight up, body dangling full length, legs loose; weapon low in far hand, off-hand item on near forearm."}
+ ],
+ "anchor": "body", "air": true, "loop": true, "len": 60},
+
+"ledge_climb": {"motion": "Climbing up from a hang onto an unseen ledge at the right: pull up, haul the chest over, kneel on top, stand up facing right.",
+ "frames": [
+  {"pose": "Pulling up on an unseen ledge: near arm bent, chin level with the gripping near hand, knees rising, feet dangling; weapon low in far hand, off-hand item on near forearm."},
+  {"pose": "Hauling over an unseen ledge: chest above the edge, pressing down on the straight near arm, far knee swinging up onto it; weapon reaching forward, off-hand item on near forearm."},
+  {"pose": "On top of the ledge: kneeling on the near knee, far foot planted ahead, torso leaning forward, near hand pushing off the ground; weapon at far hip, off-hand rising."},
+  {"pose": "Standing up from a kneel: both feet planted, knees half bent, torso rising upright, head up looking right; weapon at the far hip, off-hand raised to guard the chest."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 34},
+
+"ledge_roll": {"motion": "Getting up from a hang on an unseen ledge at the right with a roll: heave up and over the edge, dive straight into a forward roll along the ground, and rise facing right.",
+ "frames": [
+  {"pose": "Heaving over an unseen ledge: chest above the edge, near arm pressing down straight, head low, knees drawing up; weapon thrust forward low, off-hand item on near forearm."},
+  {"pose": "Diving forward over the edge into a roll: head tucked, near shoulder touching the ground, hips high, legs pushing off behind; weapon hugged along far side, off-hand pulled to chest."},
+  {"pose": "Forward roll, tight ball on the ground: rounded back on the ground, knees at the chest, feet overhead coming around rightward; weapon and off-hand hugged tight against the body."},
+  {"pose": "Rising from a roll: low crouch on both feet, near foot forward, hips lifting, head up looking right; weapon swinging out to the far hip, off-hand raised in front."}
+ ],
+ "anchor": "body", "air": false, "loop": false, "len": 45},
+
+"helpless": {"motion": "Falling limp and spent after a recovery move, unable to act, the body slack and drifting.",
+ "frames": [
+  {"pose": "Falling limp and spent: body upright, slack, head hanging forward, shoulders slumped, knees loosely bent, feet dangling; weapon hanging straight down from the far hand, off-hand drooping at near side."},
+  {"pose": "Falling limp, drifting: body slack and tilted slightly back, head lolling, elbows lifted by the air, feet dangling apart; weapon dangling behind the far hip, off-hand drooping, slightly lifted."}
+ ],
+ "anchor": "body", "air": true, "loop": true, "len": 40},
+
+"dizzy": {"motion": "Guard broken and stunned: the fighter wobbles round and round on buckled knees with both feet planted, tipping back, collapsing forward, heaving upright again, weapon and off-hand hanging useless.",
+ "frames": [
+  {"pose": "Stunned, tipping backward: feet planted apart, knees buckled inward, weight on the heels, torso tipped back, head lolling back; weapon hanging limp from far hand, off-hand dropped at near side."},
+  {"pose": "Stunned, collapsing forward: feet planted apart, knees buckled deepest, torso folded forward over the toes, head hanging down; weapon tip dragging on the ground ahead, off-hand hanging loose in front."},
+  {"pose": "Stunned, heaving back upright: feet planted apart, knees half bent, torso swaying up straight, head rolled onto one shoulder; weapon swinging limp beside the far leg, off-hand lifted for balance."}
+ ],
+ "anchor": "body", "air": false, "loop": true, "len": 80},
+
+"teeter": {"motion": "Caught off balance with the toes on the very edge of an unseen drop at the right, tipping out over it and rocking back, arms windmilling to keep from falling.",
+ "frames": [
+  {"pose": "Teetering forward on the near foot's toes: far leg kicked up behind, torso and head tipping out over the drop; weapon arm windmilling up and back, off-hand flung forward."},
+  {"pose": "Teetering, rocked back: both heels down, feet together, torso thrown back upright, back arched, head up; weapon arm windmilling forward and down, off-hand flung up and back overhead."}
+ ],
+ "anchor": "front_foot", "air": false, "loop": true, "len": 40},
+
+"grabbed": {"motion": "Held up by the collar by an unseen hand from the front, body slack and feet dangling.",
+ "frames": [
+  {"pose": "Held up by the collar by an unseen hand in front: slack body, shoulders hunched to the ears, head tipped back, legs dangling; weapon dangling from far hand, off-hand limp."}
+ ],
+ "anchor": "body", "air": true, "loop": true, "len": 30}
+
+}}

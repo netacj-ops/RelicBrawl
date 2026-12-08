@@ -1,0 +1,42 @@
+{
+ "item": "huscarl_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "huscarl_helmet_head.png",
+   "pivot": [
+    12,
+    26
+   ],
+   "size": [
+    21,
+    29
+   ]
+  }
+ },
+ "palette": [
+  "#b6bbbd",
+  "#553c2c",
+  "#5c4334",
+  "#969695",
+  "#222530",
+  "#372621",
+  "#96684a",
+  "#6d4c38",
+  "#2e1f1e",
+  "#606063",
+  "#4c3627",
+  "#453025",
+  "#3e2a23",
+  "#848485",
+  "#282023",
+  "#cc9775",
+  "#525355",
+  "#32201f",
+  "#717173",
+  "#313035",
+  "#3b3f47",
+  "#76553d"
+ ]
+}

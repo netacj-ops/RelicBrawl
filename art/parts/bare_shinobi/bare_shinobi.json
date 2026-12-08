@@ -1,0 +1,152 @@
+{
+ "item": "bare_shinobi",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job b3221eda-12be-45cf-8108-4508a0a74161), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_shinobi_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    14
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_shinobi_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_shinobi_head.png",
+   "pivot": [
+    10,
+    20
+   ],
+   "size": [
+    18,
+    20
+   ]
+  },
+  "farm_b": {
+   "png": "bare_shinobi_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    12,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_shinobi_uarm_b.png",
+   "pivot": [
+    13,
+    6
+   ],
+   "size": [
+    16,
+    21
+   ]
+  },
+  "pelvis": {
+   "png": "bare_shinobi_pelvis.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    25,
+    21
+   ]
+  },
+  "shin_f": {
+   "png": "bare_shinobi_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_shinobi_thigh_f.png",
+   "pivot": [
+    6,
+    4
+   ],
+   "size": [
+    15,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "bare_shinobi_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_shinobi_thigh_b.png",
+   "pivot": [
+    10,
+    5
+   ],
+   "size": [
+    16,
+    24
+   ]
+  },
+  "torso": {
+   "png": "bare_shinobi_torso.png",
+   "pivot": [
+    13,
+    26
+   ],
+   "size": [
+    27,
+    31
+   ]
+  }
+ },
+ "palette": [
+  "#d29772",
+  "#9f6249",
+  "#a5684d",
+  "#988872",
+  "#9b624e",
+  "#b0a087",
+  "#6c4139",
+  "#d0956f",
+  "#cf9776",
+  "#593b37",
+  "#bd8465",
+  "#daa882",
+  "#ad7054",
+  "#3b2825",
+  "#7f5747",
+  "#76463a",
+  "#d3966f",
+  "#623934",
+  "#d6c8ac",
+  "#cc926f",
+  "#f9f8f6",
+  "#915946"
+ ]
+}

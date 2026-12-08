@@ -1,0 +1,39 @@
+{
+ "_note": "The Gladiator's own stance set (idle, walk, run, taunt, victory): an arena showman, chest out behind the tall shield, blade low and forward. idle key 0 is his ready stance (legs as at rest); his attacks start from it and return to it.",
+ "anims": {
+  "idle": {"len": 72, "loop": true, "keys": [
+   {"f": 0, "ease": "inout", "pose": {"torso": -3, "head": 2, "uarm_b": 10.3, "farm_b": -22.9, "main": 8.4, "uarm_f": -6.9, "farm_f": 8.3, "off": 1.7}},
+   {"f": 14, "ease": "inout", "root": [-0.2, 0], "pose": {"torso": -3.8, "head": 2.8, "uarm_b": 16.7, "farm_b": -29.7, "main": 3.6, "uarm_f": -5.0, "farm_f": -1.1, "off": 8.4}},
+   {"f": 36, "ease": "inout", "root": [0.8, 1.6], "pose": {"torso": -0.5, "uarm_b": 5.7, "farm_b": -18.9, "main": 14.5, "uarm_f": -1.8, "farm_f": -7.3, "off": 11.1, "thigh_f": -39.9, "shin_f": 68.7, "thigh_b": -26.2, "shin_b": 57.7}},
+   {"f": 56, "ease": "inout", "root": [0.3, 0.5], "pose": {"torso": -2.4, "head": 1.4, "uarm_b": 8.6, "farm_b": -21.1, "main": 11.7, "uarm_f": -6.3, "farm_f": 6.5, "off": 2.7, "thigh_f": -16.0, "shin_f": 27.5, "thigh_b": -10.5, "shin_b": 23.1}}
+  ]},
+  "walk": {"len": 36, "loop": true, "keys": [
+   {"f": 0, "ease": "linear", "root": [0, 3], "pose": {"torso": 1.7, "head": -1.3, "uarm_b": -1.0, "farm_b": -22.0, "main": 7.1, "uarm_f": 9.5, "farm_f": -22.7, "off": 10.1, "thigh_f": -3.3, "shin_f": -23.7, "thigh_b": -6.9, "shin_b": 39.4}},
+   {"f": 4, "ease": "linear", "root": [0, 3], "pose": {"torso": 1.5, "head": -1.1, "uarm_b": -0.1, "farm_b": -20.1, "main": 5.8, "uarm_f": 7.4, "farm_f": -20.4, "off": 10.3, "thigh_f": 3.7, "shin_f": -23.7, "thigh_b": -15.9, "shin_b": 59.9}},
+   {"f": 9, "ease": "linear", "root": [0, 1], "pose": {"torso": 0.5, "head": -0.5, "uarm_b": 1.9, "farm_b": -9.8, "main": -0.8, "uarm_f": -1.1, "farm_f": -9.0, "off": 9.7, "thigh_f": 15.7, "shin_f": -23.7, "thigh_b": -35.9, "shin_b": 64.9}},
+   {"f": 13, "ease": "linear", "root": [0, 1], "pose": {"torso": -0.3, "head": 0.1, "uarm_b": 8.5, "farm_b": -9.4, "main": -2.8, "uarm_f": -9.9, "farm_f": 4.7, "off": 6.6, "thigh_f": 24.7, "shin_f": -23.7, "thigh_b": -47.9, "shin_b": 42.9}},
+   {"f": 18, "ease": "linear", "root": [0, 3], "pose": {"torso": -0.7, "head": 0.3, "uarm_b": 10.8, "farm_b": -8.3, "main": -4.1, "uarm_f": -14.5, "farm_f": 12.6, "off": 4.0, "thigh_f": 34.7, "shin_f": 27.8, "thigh_b": -44.9, "shin_b": 57.9}},
+   {"f": 22, "ease": "linear", "root": [0, 3], "pose": {"torso": -0.5, "head": 0.1, "uarm_b": 9.3, "farm_b": -9.1, "main": -3.2, "uarm_f": -11.3, "farm_f": 7.1, "off": 5.9, "thigh_f": 25.7, "shin_f": 36.3, "thigh_b": -37.9, "shin_b": 62.4}},
+   {"f": 27, "ease": "linear", "root": [0, 1], "pose": {"torso": 0.5, "head": -0.5, "uarm_b": 1.9, "farm_b": -9.8, "main": -0.8, "uarm_f": -1.1, "farm_f": -9.0, "off": 9.7, "thigh_f": 5.7, "shin_f": 41.3, "thigh_b": -25.9, "shin_b": 38.9}},
+   {"f": 31, "ease": "linear", "root": [0, 1], "pose": {"torso": 1.3, "head": -1.1, "uarm_b": 0.3, "farm_b": -19.1, "main": 5.0, "uarm_f": 6.4, "farm_f": -19.1, "off": 10.3, "thigh_f": -6.3, "shin_f": 19.3, "thigh_b": -16.9, "shin_b": 41.4}}
+  ]},
+  "run": {"len": 20, "loop": true, "keys": [
+   {"f": 0, "ease": "linear", "root": [2, 3.0], "pose": {"pelvis": 4, "torso": 13.5, "head": -10, "uarm_b": 8.3, "farm_b": -60.5, "main": 5.5, "uarm_f": 2.8, "farm_f": -78.6, "off": 64.3, "thigh_f": -21.3, "shin_f": 13.3, "thigh_b": -10.9, "shin_b": 109.9}},
+   {"f": 3, "ease": "linear", "root": [2, -2.0], "pose": {"pelvis": 4, "torso": 12.6, "head": -10, "uarm_b": 11.7, "farm_b": -51.8, "main": 1.5, "uarm_f": -2.7, "farm_f": -72.3, "off": 66.1, "thigh_f": -3.3, "shin_f": 29.3, "thigh_b": -48.9, "shin_b": 114.9}},
+   {"f": 6, "ease": "linear", "root": [2, 0.0], "pose": {"pelvis": 4, "torso": 12.9, "head": -10, "uarm_b": 9.5, "farm_b": -27.5, "main": -8.9, "uarm_f": -11.5, "farm_f": -65.1, "off": 70.5, "thigh_f": 30.7, "shin_f": 3.3, "thigh_b": -73.9, "shin_b": 84.9}},
+   {"f": 8, "ease": "linear", "root": [2, 0.0], "pose": {"pelvis": 4, "torso": 13.5, "head": -10, "uarm_b": 4.4, "farm_b": -11.6, "main": -15.5, "uarm_f": -15.1, "farm_f": -63.2, "off": 72.7, "thigh_f": 34.7, "shin_f": 41.3, "thigh_b": -62.9, "shin_b": 54.9}},
+   {"f": 10, "ease": "linear", "root": [2, 1.0], "pose": {"pelvis": 4, "torso": 13.5, "head": -10, "uarm_b": 4.4, "farm_b": -11.6, "main": -15.5, "uarm_f": -15.1, "farm_f": -63.2, "off": 72.7, "thigh_f": 12.7, "shin_f": 86.3, "thigh_b": -44.9, "shin_b": 36.9}},
+   {"f": 13, "ease": "linear", "root": [2, 2.0], "pose": {"pelvis": 4, "torso": 12.6, "head": -10, "uarm_b": 11.1, "farm_b": -33.9, "main": -6.2, "uarm_f": -9.7, "farm_f": -66.0, "off": 69.3, "thigh_f": -25.3, "shin_f": 91.3, "thigh_b": -26.9, "shin_b": 52.9}},
+   {"f": 16, "ease": "linear", "root": [2, 5.0], "pose": {"pelvis": 4, "torso": 12.9, "head": -10, "uarm_b": 10.8, "farm_b": -55.0, "main": 2.9, "uarm_f": -0.9, "farm_f": -74.5, "off": 65.6, "thigh_f": -50.3, "shin_f": 61.3, "thigh_b": 7.1, "shin_b": 26.9}},
+   {"f": 18, "ease": "linear", "root": [2, 1.0], "pose": {"pelvis": 4, "torso": 13.5, "head": -10, "uarm_b": 8.3, "farm_b": -60.5, "main": 5.5, "uarm_f": 2.8, "farm_f": -78.6, "off": 64.3, "thigh_f": -39.3, "shin_f": 31.3, "thigh_b": 11.1, "shin_b": 64.9}}
+  ]},
+  "taunt": {"len": 96, "keys": [
+   {"f": 0, "ease": "out", "pose": {"torso": -3, "head": 2, "uarm_b": 10.3, "farm_b": -22.9, "main": 8.4, "uarm_f": -6.9, "farm_f": 8.3, "off": 1.7}},
+   {"f": 95, "pose": {"torso": -3, "head": 2, "uarm_b": 10.3, "farm_b": -22.9, "main": 8.4, "uarm_f": -6.9, "farm_f": 8.3, "off": 1.7}}
+  ]},
+  "victory": {"len": 120, "keys": [
+   {"f": 0, "ease": "out", "pose": {"torso": -3, "head": 2, "uarm_b": 10.3, "farm_b": -22.9, "main": 8.4, "uarm_f": -6.9, "farm_f": 8.3, "off": 1.7}},
+   {"f": 119, "pose": {"torso": -3, "head": 2, "uarm_b": 10.3, "farm_b": -22.9, "main": 8.4, "uarm_f": -6.9, "farm_f": 8.3, "off": 1.7}}
+  ]}
+ }
+}

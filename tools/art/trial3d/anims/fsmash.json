@@ -1,0 +1,202 @@
+{
+ "_note": "Off-round ik x values are nudged so planted soles keep their pixels: apply.py's leg IK solves in the side plane, so with the hips twisted 10 a root move drags the feet up to 1.5 px (README limits). The follow and recover1 sword arm is raised so the longer gear B axe clears the floor (its lowest point: 1.8 px in follow, 1.4 px in recover2); the gladius tip then ends the follow-through about 10 px up.",
+ "name": "fsmash",
+ "len": 46,
+ "loop": false,
+ "active": [[14, 17]],
+ "charge": 6,
+ "poses": {
+  "guard": {
+   "root": [0, -5.5],
+   "bones": {
+    "hips": [0, 0, 10],
+    "spine": -4,
+    "chest": [-4, 0, 12],
+    "neck": 4,
+    "head": [4, 0, -4],
+    "upperarm.R": [-6, 16, 0],
+    "forearm.R": 66,
+    "hand.R": [-85, 0, -40],
+    "upperarm.L": [14, 22, 0],
+    "forearm.L": 74,
+    "hand.L": [4, 12, 0],
+    "foot.R": [0, 15, 0],
+    "foot.L": [0, 5, 0]
+   },
+   "ik": {
+    "leg.R": [-14, 4.1, 0],
+    "leg.L": [15, 4.1, 0]
+   }
+  },
+  "windup": {
+   "from": "guard",
+   "root": [-3, -7],
+   "bones": {
+    "hips": [4, 0, 10],
+    "spine": [2, 0, 8],
+    "chest": [4, 0, 26],
+    "neck": 0,
+    "head": [-4, 0, -26],
+    "upperarm.R": [0, 30, 0],
+    "forearm.R": 135,
+    "hand.R": [0, 0, 40],
+    "upperarm.L": [40, 22, 0],
+    "forearm.L": 60,
+    "hand.L": [-6, 12, 0]
+   }
+  },
+  "charge": {
+   "from": "guard",
+   "root": [-6, -9],
+   "bones": {
+    "hips": [8, 0, 10],
+    "spine": [4, 0, 10],
+    "chest": [6, 0, 18],
+    "neck": -4,
+    "head": [-6, 0, -20],
+    "upperarm.R": [178, 4, 0],
+    "forearm.R": 10,
+    "hand.R": [-60, 0, 40],
+    "upperarm.L": [60, 22, 0],
+    "forearm.L": 40,
+    "hand.L": [-28, 12, 0],
+    "toe.L": 25
+   },
+   "ik": {
+    "leg.R": [-14, 4.1, 0],
+    "leg.L": [16.9, 6.8, -25]
+   }
+  },
+  "swing": {
+   "from": "guard",
+   "root": [6, -11],
+   "bones": {
+    "hips": [-6, 0, 10],
+    "spine": [-6, 0, -10],
+    "chest": [-8, 0, -10],
+    "neck": 4,
+    "head": [6, 0, 28],
+    "upperarm.R": [181, 4, 0],
+    "forearm.R": -1,
+    "hand.R": [-103, 0, -31],
+    "upperarm.L": [35, 22, 0],
+    "forearm.L": 50,
+    "hand.L": [25, -30, 0]
+   },
+   "ik": {
+    "leg.R": [-15.3, 4.1, 0],
+    "leg.L": [26, 4.6, 0]
+   }
+  },
+  "hit": {
+   "from": "guard",
+   "root": [13, -12],
+   "bones": {
+    "hips": [-12, 0, 10],
+    "spine": [-12, 0, -14],
+    "chest": [-14, 0, -18],
+    "neck": 4,
+    "head": [18, 0, 40],
+    "upperarm.R": [117, 23, 0],
+    "forearm.R": 10,
+    "hand.R": [-125, 0, -25],
+    "upperarm.L": [-10, 22, 0],
+    "forearm.L": 90,
+    "hand.L": [48, -45, 0],
+    "toe.R": 30
+   },
+   "ik": {
+    "leg.R": [-12.6, 7.1, -30],
+    "leg.L": [26, 4.6, 0]
+   }
+  },
+  "hit2": {
+   "from": "hit",
+   "root": [13.5, -13.5],
+   "bones": {
+    "spine": [-14, 0, -14],
+    "upperarm.R": [116, 22, 0],
+    "forearm.R": 10,
+    "hand.R": [-131, 0, -22]
+   },
+   "ik": {
+    "leg.R": [-12.9, 7.1, -30]
+   }
+  },
+  "follow": {
+   "from": "hit",
+   "root": [12, -13],
+   "bones": {
+    "hips": [-12, 0, 10],
+    "spine": [-10, 0, -16],
+    "chest": [-12, 0, -20],
+    "neck": 0,
+    "head": [-4, 0, 44],
+    "upperarm.L": [10, 22, 0],
+    "forearm.L": 76,
+    "hand.L": [38, -45, 0],
+    "upperarm.R": [102, 30, 0],
+    "forearm.R": 4,
+    "hand.R": [-116, 0, -27]
+   },
+   "ik": {
+    "leg.R": [-13.3, 7.1, -30]
+   }
+  },
+  "recover1": {
+   "from": "guard",
+   "root": [9, -12],
+   "bones": {
+    "hips": [-6, 0, 10],
+    "spine": [-6, 0, -6],
+    "chest": [-6, 0, 6],
+    "neck": 4,
+    "head": [4, 0, 8],
+    "upperarm.R": [34, 34, 0],
+    "forearm.R": 50,
+    "hand.R": [-80, 0, -11],
+    "upperarm.L": [10, 22, 0],
+    "forearm.L": 70,
+    "hand.L": [4, 12, 0],
+    "toe.R": 15
+   },
+   "ik": {
+    "leg.R": [-14.7, 5.7, -15],
+    "leg.L": [26, 4.6, 0]
+   }
+  },
+  "recover2": {
+   "from": "guard",
+   "root": [4, -7],
+   "bones": {
+    "upperarm.R": [0, 14, 0],
+    "forearm.R": 60,
+    "hand.R": [-90, 0, -40]
+   },
+   "ik": {
+    "leg.R": [-14, 4.1, 0],
+    "leg.L": [21, 4.6, 0]
+   }
+  },
+  "windup0": {
+   "mix": [
+    "guard",
+    "windup",
+    0.5
+   ]
+  }
+ },
+ "drawings": [
+  {"at": 0, "pose": "guard"},
+  {"at": 2, "pose": "windup0"},
+  {"at": 4, "pose": "windup"},
+  {"at": 6, "pose": "charge"},
+  {"at": 13, "pose": "swing"},
+  {"at": 14, "pose": "hit"},
+  {"at": 16, "pose": "hit2"},
+  {"at": 18, "pose": "follow"},
+  {"at": 26, "pose": "recover1"},
+  {"at": 34, "pose": "recover2"},
+  {"at": 40, "pose": "guard"}
+ ]
+}

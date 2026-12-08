@@ -1,0 +1,37 @@
+{
+  "_note": "Relic Brawl shared palette (PLAN §2): 48 colours plus 4 reserved player colours. Items never use player_* as a main colour. 'shade' maps each colour to the one used on far-side limbs.",
+  "colors": {
+    "ink": "#1b1421", "ink_soft": "#3a2a35",
+    "skin1_hi": "#f4c49a", "skin1": "#dc966c", "skin1_lo": "#a8604a",
+    "skin2_hi": "#c68c5e", "skin2": "#98603e", "skin2_lo": "#6a3e2a",
+    "skin3_hi": "#8c5a3c", "skin3": "#64402a", "skin3_lo": "#44291c",
+    "hair_black": "#2a1c18", "hair_brown": "#5a3822", "hair_blond": "#c89048", "hair_grey": "#b8b0a4",
+    "bronze_hi": "#f2c66a", "bronze": "#cc9440", "bronze_lo": "#8e5c28", "bronze_dk": "#5a3618",
+    "iron_hi": "#eef2f2", "iron": "#b2bcc2", "iron_lo": "#78848e", "iron_dk": "#48525c",
+    "leather_hi": "#c48a52", "leather": "#8e5a34", "leather_lo": "#603a22", "leather_dk": "#3e2416",
+    "linen_hi": "#f0e6c8", "linen": "#ccb88e", "linen_lo": "#9c8660",
+    "oxblood_hi": "#a8423a", "oxblood": "#74242a", "oxblood_lo": "#4a161c",
+    "wood_hi": "#b0935e", "wood": "#826a40", "wood_lo": "#564428",
+    "indigo_hi": "#5c6290", "indigo": "#3a3e66", "indigo_lo": "#262842",
+    "olive_hi": "#8a8a48", "olive": "#62622e", "olive_lo": "#42421e",
+    "fur_hi": "#a09080", "fur": "#706050", "fur_lo": "#4a3c32",
+    "gold_hi": "#fff0a0", "bone": "#e8e0d0", "slate": "#2e3a3e"
+  },
+  "player": {"p1": "#d94040", "p2": "#4070d9", "p3": "#e0c030", "p4": "#40b050"},
+  "shade": {
+    "skin1_hi": "skin1", "skin1": "skin1_lo", "skin1_lo": "skin2_lo",
+    "skin2_hi": "skin2", "skin2": "skin2_lo", "skin2_lo": "skin3_lo",
+    "skin3_hi": "skin3", "skin3": "skin3_lo", "skin3_lo": "ink_soft",
+    "hair_brown": "hair_black", "hair_blond": "hair_brown", "hair_grey": "fur_hi",
+    "bronze_hi": "bronze", "bronze": "bronze_lo", "bronze_lo": "bronze_dk", "bronze_dk": "leather_dk",
+    "iron_hi": "iron", "iron": "iron_lo", "iron_lo": "iron_dk", "iron_dk": "slate",
+    "leather_hi": "leather", "leather": "leather_lo", "leather_lo": "leather_dk", "leather_dk": "ink_soft",
+    "linen_hi": "linen", "linen": "linen_lo", "linen_lo": "wood",
+    "oxblood_hi": "oxblood", "oxblood": "oxblood_lo", "oxblood_lo": "ink_soft",
+    "wood_hi": "wood", "wood": "wood_lo", "wood_lo": "leather_dk",
+    "indigo_hi": "indigo", "indigo": "indigo_lo", "indigo_lo": "ink",
+    "olive_hi": "olive", "olive": "olive_lo", "olive_lo": "ink_soft",
+    "fur_hi": "fur", "fur": "fur_lo", "fur_lo": "ink_soft",
+    "gold_hi": "bronze_hi", "bone": "linen", "slate": "ink"
+  }
+}

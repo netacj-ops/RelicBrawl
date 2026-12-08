@@ -1,0 +1,44 @@
+[
+ {
+  "file": "art/reference/ronin/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_ronin + bare_ronin)",
+  "job_id": "b03eb472-8c53-400e-b7b4-34a45d2ed9a3",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet or face mask (black top knot, short black beard), no sword or scabbard; dark grey laced plate chest armour over a dark brown robe, laced shoulder guards, brown sleeves, iron forearm guards, light brown sash knotted at the front, laced plate skirt to mid-thigh, slate-grey trousers, iron shin guards, straw sandals; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: five fingers and toes, open empty hands, no weapon"
+ },
+ {
+  "file": "art/reference/ronin/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_ronin)",
+  "job_id": "12adcfe4-c1b7-4f85-ae4a-e996db5e41b2",
+  "credits": 1.25,
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: dark grey lacquered iron, laced with tan cords, rounded riveted bowl, flared bell-shaped neck guard of laced plates, small turned-back side flaps, crescent crest of two curved brass horns, dark iron half face mask below the eyes tied on; empty (no head), three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take; adds two small cord tassels under the chin"
+ },
+ {
+  "file": "art/reference/ronin/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_ronin)",
+  "job_id": "6c0384c2-6569-4ef5-9e26-d30c186277fc",
+  "credits": 1.25,
+  "prompt_short": "Only his sword as a fantasy game prop, same style: Japanese-style long sword, long gently curved single-edged polished steel blade with a pale wavy edge line and angled point, small round dark iron guard, long grip wrapped in black cord in a diamond pattern, dark iron end cap; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take; the blade is a little more curved than a real one"
+ },
+ {
+  "file": "art/models/ronin/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "2fc0f2e2-8e38-466e-8f0c-a3e52597890d",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. Result (4.9 MB): one mesh, 20000 triangles, one 2048 x 2048 texture, the 24-bone humanoid rig, 1.7 m, one-frame clip, plus the usual stray Icosphere. Limbs bend separately in an arm/thigh test and a stride test (plate skirt stays on the hips, no tearing). Accepted on the first take"
+ },
+ {
+  "file": "art/models/ronin/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "6814e47e-c244-41c5-9a06-e1c79f2cd470",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\". Result (2.0 MB): 28778 triangles, 1024 texture, no rig, 1 unit wide; bowl, horns, side flaps, neck guard and the face mask with its cords all there (back invented). Accepted on the first take"
+ },
+ {
+  "file": "art/models/ronin/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "7330e63c-fe6d-48ca-ad54-b540a0405902",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"sword\". Result (1.0 MB): 932 triangles, 1024 texture, no rig, 1 unit long; curved blade, round guard, wrapped grip, end cap. Accepted on the first take"
+ }
+]

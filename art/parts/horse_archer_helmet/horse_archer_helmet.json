@@ -1,0 +1,42 @@
+{
+ "item": "horse_archer_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "horse_archer_helmet_head.png",
+   "pivot": [
+    13,
+    28
+   ],
+   "size": [
+    24,
+    31
+   ]
+  }
+ },
+ "palette": [
+  "#504032",
+  "#5c4f42",
+  "#4c4239",
+  "#473229",
+  "#63615d",
+  "#33201f",
+  "#53382d",
+  "#613730",
+  "#282421",
+  "#3c3936",
+  "#392322",
+  "#865f46",
+  "#624534",
+  "#c48e69",
+  "#c0bfbb",
+  "#2f2b29",
+  "#8d7356",
+  "#412925",
+  "#704e38",
+  "#878480",
+  "#79533d",
+  "#524840"
+ ]
+}

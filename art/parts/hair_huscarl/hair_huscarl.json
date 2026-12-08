@@ -1,0 +1,42 @@
+{
+ "item": "hair_huscarl",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 8cc7c199-ff1f-420f-9309-3c7814ef5562), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_huscarl_head.png",
+   "pivot": [
+    11,
+    24
+   ],
+   "size": [
+    21,
+    17
+   ]
+  }
+ },
+ "palette": [
+  "#ce916c",
+  "#c18568",
+  "#9c634e",
+  "#8d7d69",
+  "#683f3a",
+  "#d8caae",
+  "#9f9079",
+  "#7f4634",
+  "#a76a50",
+  "#6e331f",
+  "#d19671",
+  "#daab86",
+  "#a2654c",
+  "#a95f34",
+  "#8f5847",
+  "#3a2b29",
+  "#cf9776",
+  "#cc9372",
+  "#b6a78e",
+  "#ae745a",
+  "#d2956f",
+  "#d49671"
+ ]
+}

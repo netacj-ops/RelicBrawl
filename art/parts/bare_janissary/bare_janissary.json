@@ -1,0 +1,152 @@
+{
+ "item": "bare_janissary",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 0fb9d12e-b8c0-415d-bd11-538403df6783), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_janissary_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    21,
+    15
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_janissary_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_janissary_head.png",
+   "pivot": [
+    14,
+    23
+   ],
+   "size": [
+    23,
+    26
+   ]
+  },
+  "farm_b": {
+   "png": "bare_janissary_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    16,
+    22
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_janissary_uarm_b.png",
+   "pivot": [
+    13,
+    4
+   ],
+   "size": [
+    21,
+    19
+   ]
+  },
+  "pelvis": {
+   "png": "bare_janissary_pelvis.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    22,
+    23
+   ]
+  },
+  "shin_f": {
+   "png": "bare_janissary_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_janissary_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    14,
+    23
+   ]
+  },
+  "shin_b": {
+   "png": "bare_janissary_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_janissary_thigh_b.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    17,
+    26
+   ]
+  },
+  "torso": {
+   "png": "bare_janissary_torso.png",
+   "pivot": [
+    12,
+    22
+   ],
+   "size": [
+    26,
+    27
+   ]
+  }
+ },
+ "palette": [
+  "#cf956e",
+  "#8c7e6a",
+  "#452f29",
+  "#99614b",
+  "#9f644a",
+  "#7f5141",
+  "#b17758",
+  "#a76e52",
+  "#955d47",
+  "#5b3b36",
+  "#cc936d",
+  "#a2684d",
+  "#8b5745",
+  "#3b2926",
+  "#8e614f",
+  "#6f4238",
+  "#d7a680",
+  "#c68e6b",
+  "#d5c8ac",
+  "#a0927b",
+  "#cb9573",
+  "#b6a78e"
+ ]
+}

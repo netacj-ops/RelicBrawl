@@ -1,0 +1,86 @@
+{
+ "item": "celtic_champion_legs",
+ "slot": "legs",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "pelvis": {
+   "png": "celtic_champion_legs_pelvis.png",
+   "pivot": [
+    4,
+    -8
+   ],
+   "size": [
+    11,
+    4
+   ]
+  },
+  "thigh_f": {
+   "png": "celtic_champion_legs_thigh_f.png",
+   "pivot": [
+    7,
+    7
+   ],
+   "size": [
+    16,
+    26
+   ]
+  },
+  "thigh_b": {
+   "png": "celtic_champion_legs_thigh_b.png",
+   "pivot": [
+    10,
+    8
+   ],
+   "size": [
+    19,
+    28
+   ]
+  },
+  "shin_f": {
+   "png": "celtic_champion_legs_shin_f.png",
+   "pivot": [
+    5,
+    3
+   ],
+   "size": [
+    17,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "celtic_champion_legs_shin_b.png",
+   "pivot": [
+    8,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  }
+ },
+ "palette": [
+  "#c29b5a",
+  "#8c623d",
+  "#452d23",
+  "#50372b",
+  "#986f3e",
+  "#4b4e53",
+  "#694630",
+  "#676a63",
+  "#7e8385",
+  "#dfe1d3",
+  "#865e37",
+  "#a6aeaf",
+  "#563a29",
+  "#d8a578",
+  "#3b2521",
+  "#b7c669",
+  "#3b3e47",
+  "#5e4129",
+  "#a97653",
+  "#2c2526",
+  "#98a0a2",
+  "#744e35"
+ ]
+}

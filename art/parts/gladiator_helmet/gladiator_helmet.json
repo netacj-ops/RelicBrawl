@@ -1,0 +1,42 @@
+{
+ "item": "gladiator_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "gladiator_helmet_head.png",
+   "pivot": [
+    16,
+    33
+   ],
+   "size": [
+    30,
+    36
+   ]
+  }
+ },
+ "palette": [
+  "#d6a660",
+  "#d89a71",
+  "#663e26",
+  "#2d2228",
+  "#7b4c2f",
+  "#5d4d3a",
+  "#70422c",
+  "#7c7c7b",
+  "#a26248",
+  "#8f7d5b",
+  "#b4823a",
+  "#462a22",
+  "#da9f77",
+  "#79684c",
+  "#e4e4e4",
+  "#9b692f",
+  "#b2b2ae",
+  "#45211e",
+  "#5b3725",
+  "#ad936e",
+  "#56565b",
+  "#c0b087"
+ ]
+}

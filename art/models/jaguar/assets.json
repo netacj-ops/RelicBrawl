@@ -1,0 +1,58 @@
+[
+ {
+  "file": "art/reference/jaguar/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_jaguar + bare_jaguar)",
+  "job_id": "e60d6fed-fe8e-4241-b519-d99cdc981de4",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet, animal head or feathers (own short dark brown hair, short trimmed beard), no club, shield or weapon; long-sleeved golden-ochre tunic with dark brown jaguar rosette spots to mid-thigh, split at the front over a cream cloth flap to above the knees, bare knees, cream shin wrappings, brown strap sandals; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: five fingers, five toes, open empty hands, bare head, no weapon; adds a brown belt and brown trim on the tunic"
+ },
+ {
+  "file": "art/reference/jaguar/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_jaguar)",
+  "job_id": "4a3903b1-3fc5-4078-bdab-89e63a11f0b6",
+  "credits": 1.25,
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: a jaguar's head of golden-ochre spotted fur, ears, amber eyes, short muzzle, upper jaw with white fangs arching over the face opening, short spotted hood down the sides and back, tall crest of cream feathers with brown tips fanning up and back; empty (no person), three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take: empty, open jaws with two big fangs, cream-trimmed hood, 11 feathers; seen from the front-right"
+ },
+ {
+  "file": "art/reference/jaguar/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_jaguar)",
+  "job_id": "63bd60ef-ed32-4a14-83dd-b467b5ed811a",
+  "credits": 1.25,
+  "prompt_short": "Only his war club as a fantasy game prop, same style: flat wooden club about an arm long, broad flat paddle of reddish-brown wood with small black glassy stone chips set into both long edges, leather-wrapped round grip, small round knob at the handle end; upright, handle down, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take: 7 dark stone chips on each edge, wrapped grip, faceted knob; nearly front-on"
+ },
+ {
+  "file": "art/reference/jaguar/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_jaguar)",
+  "job_id": "db6140cc-743b-44de-a464-effedc6f5306",
+  "credits": 1.25,
+  "prompt_short": "Only his shield as a fantasy game prop, same style: round flat shield of tightly woven tan reeds in a basket-weave pattern, darker brown woven rim, fringe of long cream feathers with brown tips hanging from the bottom edge; front face in three-quarter view, slightly above; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take: diagonal reed weave, bound brown rim, 8 hanging feathers"
+ },
+ {
+  "file": "art/models/jaguar/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "ae1677b6-cb4e-4872-8a2f-6afe8fad7cf1",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png"
+ },
+ {
+  "file": "art/models/jaguar/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "466b008a-dd0a-4d11-9bc6-f1d7690849c5",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\""
+ },
+ {
+  "file": "art/models/jaguar/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "ac31760e-d22e-4cd0-aeaf-025674099b7c",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"club\""
+ },
+ {
+  "file": "art/models/jaguar/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "4067ed9b-37af-40c4-893e-75ec23091317",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\""
+ }
+]

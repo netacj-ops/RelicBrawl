@@ -1,0 +1,102 @@
+{
+ "name": "idle",
+ "len": 48,
+ "loop": true,
+ "poses": {
+  "ready": {
+   "root": [
+    0,
+    -5.5
+   ],
+   "bones": {
+    "hips": [
+     0,
+     0,
+     10
+    ],
+    "spine": -4,
+    "chest": [
+     -4,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     4,
+     0,
+     -4
+    ],
+    "upperarm.R": [
+     -6,
+     16,
+     0
+    ],
+    "forearm.R": 66,
+    "hand.R": [
+     -85,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     14,
+     22,
+     0
+    ],
+    "forearm.L": 74,
+    "hand.L": [
+     4,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15,
+     4.1,
+     0
+    ]
+   }
+  },
+  "breathe": {
+   "from": "ready",
+   "root": [
+    0,
+    -6.5
+   ],
+   "bones": {
+    "chest": [
+     -6,
+     0,
+     12
+    ],
+    "forearm.R": 70,
+    "forearm.L": 76
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "ready"
+  },
+  {
+   "at": 24,
+   "pose": "breathe"
+  }
+ ]
+}

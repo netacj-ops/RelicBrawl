@@ -1,0 +1,152 @@
+{
+ "item": "bare_iklwa",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 edit of warrior_iklwa onto the base body (job 1b3091c2-3afb-4ba1-9ff6-4a12dd5f13c1), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_iklwa_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    15
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_iklwa_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_iklwa_head.png",
+   "pivot": [
+    14,
+    23
+   ],
+   "size": [
+    22,
+    26
+   ]
+  },
+  "farm_b": {
+   "png": "bare_iklwa_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    16,
+    22
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_iklwa_uarm_b.png",
+   "pivot": [
+    13,
+    4
+   ],
+   "size": [
+    21,
+    19
+   ]
+  },
+  "pelvis": {
+   "png": "bare_iklwa_pelvis.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    22,
+    23
+   ]
+  },
+  "shin_f": {
+   "png": "bare_iklwa_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_iklwa_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    14,
+    23
+   ]
+  },
+  "shin_b": {
+   "png": "bare_iklwa_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_iklwa_thigh_b.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    17,
+    26
+   ]
+  },
+  "torso": {
+   "png": "bare_iklwa_torso.png",
+   "pivot": [
+    12,
+    22
+   ],
+   "size": [
+    26,
+    27
+   ]
+  }
+ },
+ "palette": [
+  "#4f2e26",
+  "#84553d",
+  "#361f20",
+  "#7e5039",
+  "#7f513a",
+  "#ddceb2",
+  "#523127",
+  "#80513a",
+  "#694230",
+  "#2a2328",
+  "#3a2723",
+  "#5a352a",
+  "#553128",
+  "#513027",
+  "#553329",
+  "#482b26",
+  "#764a35",
+  "#81523b",
+  "#ad9f83",
+  "#986f50",
+  "#926448",
+  "#7c4e38"
+ ]
+}

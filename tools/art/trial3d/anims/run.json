@@ -1,0 +1,47 @@
+{
+ "name": "run", "len": 20, "loop": true, "active": [], "charge": null,
+ "_note": "Run in place: 8 drawings in 20 frames, per step contact 3, down (swing knee passing under the body) 3, push + knee drive 2, flight 2; the swing foot moves about 12 px per drawing (-16, -4, 8, 18) (R = near leg lands at frame 0). Planted feet move back 3.684 screen px per game frame = RUN_SPEED, so they hold their spot on the ground. The ik numbers are worked out for render.py's camera (AZIM 32, ELEV 5) with each planted sole nudged onto the ground row: redo them if the camera changes. Against flicker: every root offset lands on whole screen px (x = n / cos 32 deg, z corrected for the 5 deg look-down: contact 3 px down, down 5, push 2 right 2 down, flight 1 right) and the head's side/twist hold the helmet at one world orientation while the leaning chest counter-turns, so the helmet only ever moves by whole pixels.",
+ "poses": {
+  "contact_R": {
+   "root": [0, -3.0115],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 27.0], "neck": 4, "head": [14, 0, -9], "upperarm.R": [-40.0, 16, 0], "forearm.R": 90.0, "hand.R": [-26.0, 0, -40], "upperarm.L": [24.0, 22, 0], "forearm.L": 71.0, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0]},
+   "ik": {"leg.R": [8.41, 4.2, 8], "leg.L": [-16.0, 21.88, -60]}
+  },
+  "down_R": {
+   "root": [0, -5.0191],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 24.9], "neck": 4, "head": [13.99, -0.67, -6.84], "upperarm.R": [-25.6, 16, 0], "forearm.R": 85.9, "hand.R": [-36.3, 0, -40], "upperarm.L": [20.7, 22, 0], "forearm.L": 73.1, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0]},
+   "ik": {"leg.R": [-4.03, 4.04, 0], "leg.L": [-4.0, 19.0, -45]}
+  },
+  "push_R": {
+   "root": [2.3584, -1.8983],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 20.5], "neck": 4, "head": [13.88, -2.07, -2.32], "upperarm.R": [5.8, 16, 0], "forearm.R": 76.9, "hand.R": [-58.7, 0, -40], "upperarm.L": [13.5, 22, 0], "forearm.L": 77.5, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0], "toe.R": 45},
+   "ik": {"leg.R": [-13.03, 7.57, -45], "leg.L": [8.0, 17.0, -10]}
+  },
+  "flight_R": {
+   "root": [1.1792, 0.0547],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 18.0], "neck": 4, "head": [13.78, -2.85, 0.25], "upperarm.R": [23.3, 16, 0], "forearm.R": 71.9, "hand.R": [-71.2, 0, -40], "upperarm.L": [9.5, 22, 0], "forearm.L": 80.0, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0]},
+   "ik": {"leg.R": [-21.0, 14.56, -45], "leg.L": [18.0, 10.46, 5]}
+  },
+  "contact_L": {
+   "root": [0, -3.0115],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 17.0], "neck": 4, "head": [13.72, -3.17, 1.27], "upperarm.R": [30.0, 16, 0], "forearm.R": 70.0, "hand.R": [-76.0, 0, -40], "upperarm.L": [8.0, 22, 0], "forearm.L": 81.0, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0]},
+   "ik": {"leg.R": [-16.0, 22.8, -60], "leg.L": [8.41, 3.77, 8]}
+  },
+  "down_L": {
+   "root": [0, -5.0191],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 19.1], "neck": 4, "head": [13.83, -2.51, -0.88], "upperarm.R": [15.6, 16, 0], "forearm.R": 74.1, "hand.R": [-65.7, 0, -40], "upperarm.L": [11.3, 22, 0], "forearm.L": 78.9, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0]},
+   "ik": {"leg.R": [-4.0, 19.9, -45], "leg.L": [-4.03, 3.49, 0]}
+  },
+  "push_L": {
+   "root": [2.3584, -1.8983],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 23.5], "neck": 4, "head": [13.97, -1.11, -5.4], "upperarm.R": [-15.8, 16, 0], "forearm.R": 83.1, "hand.R": [-43.3, 0, -40], "upperarm.L": [18.5, 22, 0], "forearm.L": 74.5, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0], "toe.L": 45},
+   "ik": {"leg.R": [8.0, 17.91, -10], "leg.L": [-13.03, 7.0, -45]}
+  },
+  "flight_L": {
+   "root": [1.1792, 0.0547],
+   "bones": {"hips": [-10, 0, 0], "spine": -7, "chest": [-7, 0, 26.0], "neck": 4, "head": [14, -0.32, -7.97], "upperarm.R": [-33.3, 16, 0], "forearm.R": 88.1, "hand.R": [-30.8, 0, -40], "upperarm.L": [22.5, 22, 0], "forearm.L": 72.0, "hand.L": [4, 12, 0], "foot.R": [0, 8, 0], "foot.L": [0, 5, 0]},
+   "ik": {"leg.R": [18.0, 11.37, 5], "leg.L": [-21.0, 13.65, -45]}
+  }
+ },
+ "drawings": [{"at": 0, "pose": "contact_R"}, {"at": 3, "pose": "down_R"}, {"at": 6, "pose": "push_R"}, {"at": 8, "pose": "flight_R"}, {"at": 10, "pose": "contact_L"}, {"at": 13, "pose": "down_L"}, {"at": 16, "pose": "push_L"}, {"at": 18, "pose": "flight_L"}]
+}

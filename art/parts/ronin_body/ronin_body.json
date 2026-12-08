@@ -1,0 +1,86 @@
+{
+ "item": "ronin_body",
+ "slot": "body",
+ "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "torso": {
+   "png": "ronin_body_torso.png",
+   "pivot": [
+    12,
+    30
+   ],
+   "size": [
+    26,
+    34
+   ]
+  },
+  "uarm_f": {
+   "png": "ronin_body_uarm_f.png",
+   "pivot": [
+    3,
+    9
+   ],
+   "size": [
+    11,
+    23
+   ]
+  },
+  "uarm_b": {
+   "png": "ronin_body_uarm_b.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    18,
+    24
+   ]
+  },
+  "farm_f": {
+   "png": "ronin_body_farm_f.png",
+   "pivot": [
+    1,
+    10
+   ],
+   "size": [
+    18,
+    14
+   ]
+  },
+  "farm_b": {
+   "png": "ronin_body_farm_b.png",
+   "pivot": [
+    6,
+    1
+   ],
+   "size": [
+    11,
+    20
+   ]
+  }
+ },
+ "palette": [
+  "#47362e",
+  "#27252b",
+  "#b2825a",
+  "#312a29",
+  "#c69469",
+  "#8e6c4d",
+  "#6d5440",
+  "#bdbdba",
+  "#3e3530",
+  "#272325",
+  "#817c72",
+  "#545550",
+  "#413f3c",
+  "#392e2a",
+  "#91908a",
+  "#7f5a43",
+  "#77736b",
+  "#484744",
+  "#2c2626",
+  "#5c4030",
+  "#5f5d57",
+  "#313338"
+ ]
+}

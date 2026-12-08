@@ -1,0 +1,152 @@
+{
+ "item": "hoplite",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hoplite_head.png",
+   "pivot": [
+    16,
+    33
+   ],
+   "size": [
+    26,
+    35
+   ]
+  },
+  "torso": {
+   "png": "hoplite_torso.png",
+   "pivot": [
+    12,
+    27
+   ],
+   "size": [
+    26,
+    31
+   ]
+  },
+  "pelvis": {
+   "png": "hoplite_pelvis.png",
+   "pivot": [
+    14,
+    7
+   ],
+   "size": [
+    28,
+    20
+   ]
+  },
+  "uarm_f": {
+   "png": "hoplite_uarm_f.png",
+   "pivot": [
+    3,
+    3
+   ],
+   "size": [
+    10,
+    17
+   ]
+  },
+  "uarm_b": {
+   "png": "hoplite_uarm_b.png",
+   "pivot": [
+    13,
+    4
+   ],
+   "size": [
+    15,
+    19
+   ]
+  },
+  "farm_f": {
+   "png": "hoplite_farm_f.png",
+   "pivot": [
+    4,
+    1
+   ],
+   "size": [
+    19,
+    10
+   ]
+  },
+  "farm_b": {
+   "png": "hoplite_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    13,
+    20
+   ]
+  },
+  "thigh_f": {
+   "png": "hoplite_thigh_f.png",
+   "pivot": [
+    3,
+    3
+   ],
+   "size": [
+    13,
+    20
+   ]
+  },
+  "thigh_b": {
+   "png": "hoplite_thigh_b.png",
+   "pivot": [
+    10,
+    3
+   ],
+   "size": [
+    15,
+    22
+   ]
+  },
+  "shin_f": {
+   "png": "hoplite_shin_f.png",
+   "pivot": [
+    5,
+    3
+   ],
+   "size": [
+    17,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "hoplite_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  }
+ },
+ "palette": [
+  "#29282a",
+  "#cb9557",
+  "#383737",
+  "#462a1f",
+  "#9a5d46",
+  "#42271e",
+  "#303031",
+  "#744c36",
+  "#666561",
+  "#8e8a88",
+  "#b67951",
+  "#4d2f22",
+  "#5e3a26",
+  "#774b2a",
+  "#484642",
+  "#966430",
+  "#a26e35",
+  "#643f25",
+  "#d49870",
+  "#553423",
+  "#875434",
+  "#6c4427"
+ ]
+}

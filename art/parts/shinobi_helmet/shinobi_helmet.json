@@ -1,0 +1,54 @@
+{
+ "item": "shinobi_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "shinobi_helmet_head.png",
+   "pivot": [
+    11,
+    26
+   ],
+   "size": [
+    20,
+    26
+   ]
+  }
+ },
+ "palette": [
+  "#555653",
+  "#554c41",
+  "#38383c",
+  "#262527",
+  "#25252b",
+  "#585957",
+  "#242329",
+  "#817e79",
+  "#312624",
+  "#28282e",
+  "#9e9c97",
+  "#69645a",
+  "#5d5d59",
+  "#27272c",
+  "#2c2b2f",
+  "#d4d2ce",
+  "#ca9870",
+  "#202026",
+  "#4e4f4f",
+  "#625548",
+  "#313033",
+  "#88755d",
+  "#44332c",
+  "#1c1b22",
+  "#40403f",
+  "#464646",
+  "#4b4b4b",
+  "#3c3c3e",
+  "#503c34",
+  "#2a292e",
+  "#775c49",
+  "#221f20",
+  "#343438",
+  "#3c3834"
+ ]
+}

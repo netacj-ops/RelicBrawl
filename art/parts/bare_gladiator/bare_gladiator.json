@@ -1,0 +1,152 @@
+{
+ "item": "bare_gladiator",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 edit of the style key (job bc95a045), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_gladiator_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    15
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_gladiator_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_gladiator_head.png",
+   "pivot": [
+    14,
+    23
+   ],
+   "size": [
+    22,
+    26
+   ]
+  },
+  "farm_b": {
+   "png": "bare_gladiator_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    16,
+    22
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_gladiator_uarm_b.png",
+   "pivot": [
+    13,
+    4
+   ],
+   "size": [
+    21,
+    19
+   ]
+  },
+  "pelvis": {
+   "png": "bare_gladiator_pelvis.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    22,
+    23
+   ]
+  },
+  "shin_f": {
+   "png": "bare_gladiator_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_gladiator_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    14,
+    23
+   ]
+  },
+  "shin_b": {
+   "png": "bare_gladiator_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_gladiator_thigh_b.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    17,
+    26
+   ]
+  },
+  "torso": {
+   "png": "bare_gladiator_torso.png",
+   "pivot": [
+    12,
+    22
+   ],
+   "size": [
+    26,
+    27
+   ]
+  }
+ },
+ "palette": [
+  "#d29973",
+  "#955b47",
+  "#a06349",
+  "#623b35",
+  "#d2966e",
+  "#b8aa8f",
+  "#6b4038",
+  "#9b614b",
+  "#a2937b",
+  "#593a35",
+  "#d59971",
+  "#ae7052",
+  "#a6684d",
+  "#3d2827",
+  "#deae86",
+  "#754539",
+  "#d59b75",
+  "#b87a58",
+  "#d8ccb0",
+  "#c98f6b",
+  "#8e7f69",
+  "#895442"
+ ]
+}

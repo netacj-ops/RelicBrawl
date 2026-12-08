@@ -1,0 +1,42 @@
+{
+ "item": "ronin_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "ronin_helmet_head.png",
+   "pivot": [
+    15,
+    28
+   ],
+   "size": [
+    26,
+    28
+   ]
+  }
+ },
+ "palette": [
+  "#47362e",
+  "#27252b",
+  "#b2825a",
+  "#312a29",
+  "#c69469",
+  "#8e6c4d",
+  "#6d5440",
+  "#bdbdba",
+  "#3e3530",
+  "#272325",
+  "#817c72",
+  "#545550",
+  "#413f3c",
+  "#392e2a",
+  "#91908a",
+  "#7f5a43",
+  "#77736b",
+  "#484744",
+  "#2c2626",
+  "#5c4030",
+  "#5f5d57",
+  "#313338"
+ ]
+}

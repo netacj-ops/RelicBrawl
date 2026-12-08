@@ -1,0 +1,42 @@
+{
+ "item": "hair_jaguar",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 9f9a1881-b5b2-444b-9cf8-13aabbb7dddb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_jaguar_head.png",
+   "pivot": [
+    11,
+    23
+   ],
+   "size": [
+    19,
+    16
+   ]
+  }
+ },
+ "palette": [
+  "#ce926a",
+  "#915d47",
+  "#b77f5d",
+  "#d6c8ab",
+  "#9c6348",
+  "#a89980",
+  "#6e4339",
+  "#cf956e",
+  "#c88d68",
+  "#593b36",
+  "#d1936b",
+  "#7f533f",
+  "#ad7251",
+  "#3b2a28",
+  "#ceaa87",
+  "#49342f",
+  "#d2946d",
+  "#cf946c",
+  "#93846c",
+  "#a4684b",
+  "#cc926c",
+  "#d3956e"
+ ]
+}

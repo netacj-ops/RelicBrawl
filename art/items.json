@@ -1,0 +1,952 @@
+{
+ "_note": "Written by tools/art/registry.py: every cut item in art/parts.",
+ "items": {
+  "bare_celtic_champion": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 90933d84-2bc6-4f58-b061-71748f229986), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_gladiator": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 edit of the style key (job bc95a045), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_hoplite": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 edit of warrior_hoplite + base (job 32a8171b-de73-4a0a-854a-cbf1f9a53bf0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_horse_archer": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job f23a445d-2c31-42cd-95e1-11714f880fcb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_huscarl": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8cc7c199-ff1f-420f-9309-3c7814ef5562), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_iklwa": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 edit of warrior_iklwa onto the base body (job 1b3091c2-3afb-4ba1-9ff6-4a12dd5f13c1), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_immortal": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fe502f16-93e7-4b82-9470-e7d6245a6a56), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_jaguar": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9f9a1881-b5b2-444b-9cf8-13aabbb7dddb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_janissary": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 0fb9d12e-b8c0-415d-bd11-538403df6783), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_knight": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job a6abb838-b12e-494e-8ccd-c5a03ad030a8), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_medjay": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 0dde221a-e55b-464a-9a43-d24fa52a6fb6), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_ronin": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job c1103a6a-915f-4846-a6b4-da3dd2913217), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_shinobi": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job b3221eda-12be-45cf-8108-4508a0a74161), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "bare_varangian": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 4c8d0f70-8a86-41b6-9c1c-7e91bbee1b53), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "celtic_champion": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "celtic_champion_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "celtic_champion_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "celtic_champion_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "short_sword"
+  },
+  "celtic_champion_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "gladiator": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "foot_b",
+    "foot_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "gladiator_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "gladiator_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "gladiator_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "gladiator_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "short_sword"
+  },
+  "gladiator_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 concept (job ff6c142b), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_celtic_champion": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 90933d84-2bc6-4f58-b061-71748f229986), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_hoplite": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 edit of warrior_hoplite + base (job 32a8171b-de73-4a0a-854a-cbf1f9a53bf0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_horse_archer": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job f23a445d-2c31-42cd-95e1-11714f880fcb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_huscarl": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8cc7c199-ff1f-420f-9309-3c7814ef5562), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_immortal": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fe502f16-93e7-4b82-9470-e7d6245a6a56), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_jaguar": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9f9a1881-b5b2-444b-9cf8-13aabbb7dddb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_knight": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job a6abb838-b12e-494e-8ccd-c5a03ad030a8), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_medjay": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 0dde221a-e55b-464a-9a43-d24fa52a6fb6), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_ronin": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job c1103a6a-915f-4846-a6b4-da3dd2913217), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hair_shinobi": {
+   "slot": "hair",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job b3221eda-12be-45cf-8108-4508a0a74161), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hoplite": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hoplite_body": {
+   "slot": "body",
+   "parts": [
+    "farm_f",
+    "pelvis",
+    "torso"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hoplite_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hoplite_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "hoplite_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "spear"
+  },
+  "hoplite_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "horse_archer": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "horse_archer_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "horse_archer_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "horse_archer_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "horse_archer_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "short_sword"
+  },
+  "horse_archer_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "huscarl": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "huscarl_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "huscarl_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "huscarl_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "huscarl_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "great_axe"
+  },
+  "immortal": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "immortal_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "immortal_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "immortal_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "immortal_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "spear"
+  },
+  "immortal_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "jaguar": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "jaguar_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "pelvis",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "jaguar_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "jaguar_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "jaguar_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "mace"
+  },
+  "jaguar_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "knight": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "knight_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "pelvis",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "knight_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "knight_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "knight_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "longsword"
+  },
+  "medjay": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "medjay_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "torso",
+    "uarm_b"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "medjay_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "hides_hair": false
+  },
+  "medjay_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "medjay_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "short_sword"
+  },
+  "medjay_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "ronin": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "ronin_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "ronin_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "ronin_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "ronin_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "katana"
+  },
+  "shinobi": {
+   "slot": "body_base",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "head",
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "shinobi_body": {
+   "slot": "body",
+   "parts": [
+    "farm_b",
+    "farm_f",
+    "torso",
+    "uarm_b",
+    "uarm_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "shinobi_helmet": {
+   "slot": "helmet",
+   "parts": [
+    "head"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "shinobi_legs": {
+   "slot": "legs",
+   "parts": [
+    "pelvis",
+    "shin_b",
+    "shin_f",
+    "thigh_b",
+    "thigh_f"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  },
+  "shinobi_main": {
+   "slot": "main",
+   "parts": [
+    "main"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+   "class": "short_sword"
+  },
+  "shinobi_off": {
+   "slot": "off",
+   "parts": [
+    "off"
+   ],
+   "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py"
+  }
+ }
+}

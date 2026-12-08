@@ -1,0 +1,152 @@
+{
+ "item": "bare_immortal",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fe502f16-93e7-4b82-9470-e7d6245a6a56), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_immortal_farm_f.png",
+   "pivot": [
+    3,
+    2
+   ],
+   "size": [
+    23,
+    14
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_immortal_uarm_f.png",
+   "pivot": [
+    2,
+    4
+   ],
+   "size": [
+    8,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_immortal_head.png",
+   "pivot": [
+    11,
+    23
+   ],
+   "size": [
+    19,
+    21
+   ]
+  },
+  "farm_b": {
+   "png": "bare_immortal_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    13,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_immortal_uarm_b.png",
+   "pivot": [
+    14,
+    5
+   ],
+   "size": [
+    18,
+    22
+   ]
+  },
+  "pelvis": {
+   "png": "bare_immortal_pelvis.png",
+   "pivot": [
+    12,
+    7
+   ],
+   "size": [
+    24,
+    19
+   ]
+  },
+  "shin_f": {
+   "png": "bare_immortal_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_immortal_thigh_f.png",
+   "pivot": [
+    4,
+    6
+   ],
+   "size": [
+    13,
+    24
+   ]
+  },
+  "shin_b": {
+   "png": "bare_immortal_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_immortal_thigh_b.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    17,
+    27
+   ]
+  },
+  "torso": {
+   "png": "bare_immortal_torso.png",
+   "pivot": [
+    12,
+    27
+   ],
+   "size": [
+    26,
+    32
+   ]
+  }
+ },
+ "palette": [
+  "#d0966f",
+  "#887a65",
+  "#573a32",
+  "#9d8f77",
+  "#a3694d",
+  "#cc9670",
+  "#5d3f39",
+  "#825241",
+  "#905b47",
+  "#62473f",
+  "#d3966e",
+  "#d1956c",
+  "#c9906a",
+  "#3b2926",
+  "#d7a881",
+  "#73463a",
+  "#af7657",
+  "#b2a48a",
+  "#d5c7aa",
+  "#683f38",
+  "#9b634a",
+  "#ce946d"
+ ]
+}

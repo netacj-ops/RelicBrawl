@@ -1,0 +1,50 @@
+{
+ "_note": "Paper-doll rig (PLAN §2), written by tools/art/cut_doll.py from art/cuts/gladiator.json. Rest pose = the Gladiator style key's stance, so idle needs no rotation and looks exactly like the key. Units are native art pixels (fighters about 90 px tall). y down; offset = joint relative to the parent's joint; angles in degrees clockwise (Godot), relative to rest. _b = far side, _f = near side. In poses, main/off turn the wrist. origin = the ground point under the pelvis in every 100 x 100 reference (all references share the style key's stance). layers = draw order of the slots on one bone (z = bone z x 8 + layer).",
+ "origin": [49, 94],
+ "layers": {
+  "body_base": 0,
+  "hair": 1,
+  "legs": 2,
+  "body": 3,
+  "helmet": 4,
+  "main": 5,
+  "off": 6
+ },
+ "bones": {
+  "pelvis": {"parent": null, "offset": [0, -34], "z": 40},
+  "torso": {"parent": "pelvis", "offset": [0, -4], "z": 20},
+  "head": {"parent": "torso", "offset": [3, -19], "z": 60},
+  "uarm_b": {"parent": "torso", "offset": [-9, -18], "z": 50},
+  "farm_b": {"parent": "uarm_b", "offset": [-7, 11], "z": 51},
+  "thigh_b": {"parent": "pelvis", "offset": [-6, 4], "z": 10},
+  "shin_b": {"parent": "thigh_b", "offset": [-4, 15], "z": 11},
+  "thigh_f": {"parent": "pelvis", "offset": [7, 3], "z": 30},
+  "shin_f": {"parent": "thigh_f", "offset": [2, 13], "z": 31},
+  "uarm_f": {"parent": "torso", "offset": [10, -16], "z": 70},
+  "farm_f": {"parent": "uarm_f", "offset": [1, 10], "z": 71},
+  "foot_f": {"parent": "shin_f", "turn": "pelvis", "offset": [2.0, 13.0], "z": 32},
+  "foot_b": {"parent": "shin_b", "turn": "pelvis", "offset": [-3.0, 10.0], "z": 12}
+ },
+ "hands": {
+  "main": {"bone": "farm_b", "offset": [0, 14], "z": 45},
+  "off": {"bone": "farm_f", "offset": [6, 5], "z": 80}
+ },
+ "slots": {
+  "body_base": ["head", "torso", "pelvis", "uarm_f", "uarm_b", "farm_f", "farm_b", "thigh_f", "thigh_b", "shin_f", "shin_b", "foot_f", "foot_b"],
+  "hair": ["head"],
+  "helmet": ["head"],
+  "body": ["torso", "uarm_f", "uarm_b", "farm_f", "farm_b"],
+  "legs": ["pelvis", "thigh_f", "thigh_b", "shin_f", "shin_b"],
+  "main": ["main"],
+  "off": ["off"]
+ },
+ "poses": {
+  "rest": {},
+  "windup": {"torso": 4, "head": -4, "uarm_b": 150, "farm_b": -25, "main": -20, "uarm_f": -15, "farm_f": -10, "off": 21, "thigh_f": -6, "shin_f": 4, "thigh_b": 6, "shin_b": -2},
+  "thrust": {"torso": 10, "head": -10, "uarm_b": -132, "farm_b": 32, "main": 69, "uarm_f": 15, "farm_f": -5, "off": -20, "thigh_f": -22, "shin_f": 14, "thigh_b": 20, "shin_b": 4}
+ },
+ "sole": {
+  "foot_f": {"heel": [-4.5, 4.0], "toe": [8.5, 4.0]},
+  "foot_b": {"heel": [-4.5, 6.0], "toe": [3.5, 6.0]}
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "_note": "Generic special-move bodies (ability_anims) that every warrior plays the same way: they start and end at the rest pose (special_charge loops). Worked out on the Gladiator with tools/art/pose_tool.py against the guard sheets, panels 9 to 16.",
+ "anims": {
+  "special_throw": {"len": 40, "active": [[14, 14]], "trail": [], "keys": [
+   {"f": 0, "ease": "out", "pose": {}},
+   {"f": 9, "ease": "inout", "root": [-3, 2], "pose": {"torso": -12, "head": 7, "uarm_b": -101, "farm_b": 32.4, "main": 62.4, "uarm_f": 163.1, "farm_f": -18.3, "off": -182.8, "thigh_f": -24.2, "shin_f": 27.9, "thigh_b": -33.6, "shin_b": 61.2}},
+   {"f": 13, "ease": "linear", "root": [-5, 3], "pose": {"torso": -17, "head": 10, "uarm_b": -106.3, "farm_b": 32.4, "main": 65.6, "uarm_f": 156.1, "farm_f": 14.9, "off": -216.1, "thigh_f": -31.7, "shin_f": 33.4, "thigh_b": -42.2, "shin_b": 70.5}},
+   {"f": 14, "ease": "linear", "root": [5, 3], "pose": {"torso": 18, "head": -12, "uarm_b": 6.6, "farm_b": 32.4, "main": 69.7, "uarm_f": 241.6, "farm_f": 9.3, "off": -260.9, "thigh_f": -29.8, "shin_f": 40, "thigh_b": -13.7, "shin_b": 53.7}},
+   {"f": 17, "ease": "out", "root": [7, 4], "pose": {"torso": 26, "head": -16, "uarm_b": 16.7, "farm_b": 32.4, "main": 71.7, "uarm_f": 315.2, "farm_f": -72.8, "off": -233.3, "thigh_f": -32.4, "shin_f": 50.7, "thigh_b": -10.1, "shin_b": 55.5}},
+   {"f": 23, "ease": "inout", "root": [6, 4], "pose": {"torso": 22, "head": -13, "uarm_b": 10.1, "farm_b": 32.4, "main": 62.2, "uarm_f": 349.4, "farm_f": -43.2, "off": -298.2, "thigh_f": -33.9, "shin_f": 49.7, "thigh_b": -13.9, "shin_b": 59.6}},
+   {"f": 39, "pose": {"uarm_f": 360, "off": -360}}
+  ]},
+  "special_dash": {"len": 40, "active": [[8, 20]], "keys": [
+   {"f": 0, "ease": "in", "pose": {}},
+   {"f": 2, "ease": "out", "root": [-3, 3], "pose": {"torso": 7, "head": -4, "uarm_b": 18.2, "farm_b": -24.3, "main": -12.2, "uarm_f": 8.3, "farm_f": -57, "off": 41.6, "thigh_f": -29.8, "shin_f": 40, "thigh_b": -38.9, "shin_b": 70.2}},
+   {"f": 5, "ease": "out", "root": [-5, 6], "pose": {"torso": 14, "head": -8, "uarm_b": 35.8, "farm_b": -42.9, "main": -35.2, "uarm_f": 8.8, "farm_f": -97.8, "off": 75, "thigh_f": -51.4, "shin_f": 65.6, "thigh_b": -55.2, "shin_b": 97.2}},
+   {"f": 7, "ease": "linear", "root": [-7, 8], "pose": {"torso": 18, "head": -11, "uarm_b": 32.9, "farm_b": -34.1, "main": -43, "uarm_f": -11.9, "farm_f": -108.3, "off": 106.2, "thigh_f": -62, "shin_f": 73, "thigh_b": -65.6, "shin_b": 107.5}},
+   {"f": 8, "ease": "linear", "root": [6, 9], "pose": {"torso": 38, "head": -26, "uarm_b": -142.5, "farm_b": 0.9, "main": 80.4, "uarm_f": 71.3, "farm_f": -59.4, "off": -17.9, "thigh_f": -72.4, "shin_f": 91.8, "thigh_b": 19.9, "shin_b": 41.1}},
+   {"f": 14, "ease": "linear", "root": [8, 10], "pose": {"torso": 41, "head": -28, "uarm_b": -143.9, "farm_b": 1, "main": 80.7, "uarm_f": 66.1, "farm_f": -40.6, "off": -30.5, "thigh_f": -74.9, "shin_f": 98.1, "thigh_b": 36.7, "shin_b": 15}},
+   {"f": 20, "ease": "out", "root": [9, 10], "pose": {"torso": 42, "head": -28, "uarm_b": -140.7, "farm_b": -3, "main": 82.5, "uarm_f": 66.7, "farm_f": -41, "off": -29.7, "thigh_f": -73, "shin_f": 99.5, "thigh_b": 36.7, "shin_b": 15}},
+   {"f": 27, "ease": "in", "root": [5, 5], "pose": {"torso": 16, "head": -10, "uarm_b": -61.1, "farm_b": -36.5, "main": 80.3, "uarm_f": 40.1, "farm_f": -86.9, "off": 38.9, "thigh_f": -45.8, "shin_f": 61, "thigh_b": -13.5, "shin_b": 64.3}},
+   {"f": 33, "ease": "out", "root": [2.5, 2.5], "pose": {"torso": 8, "head": -5, "uarm_b": -13.7, "farm_b": -44.6, "main": 40, "uarm_f": 21.8, "farm_f": -52.6, "off": 26.9, "thigh_f": -31.3, "shin_f": 45.7, "thigh_b": -18.6, "shin_b": 55.4}},
+   {"f": 39, "pose": {}}
+  ]},
+  "special_counter": {"len": 40, "keys": [
+   {"f": 0, "ease": "out", "pose": {}},
+   {"f": 4, "ease": "inout", "root": [-2, 2], "pose": {"torso": -4, "head": 2, "uarm_b": -104.3, "farm_b": -15.8, "main": 25.9, "uarm_f": 7.7, "farm_f": -39, "off": 35.3, "thigh_f": -23.6, "shin_f": 30.1, "thigh_b": -28.5, "shin_b": 59.1}},
+   {"f": 14, "ease": "inout", "root": [-2, 3], "pose": {"torso": -3, "head": 1, "uarm_b": -103.3, "farm_b": -19.1, "main": 30.2, "uarm_f": 8.4, "farm_f": -41.9, "off": 37.5, "thigh_f": -29.8, "shin_f": 40, "thigh_b": -32.6, "shin_b": 68.1}},
+   {"f": 24, "ease": "inout", "root": [-2, 2], "pose": {"torso": -4, "head": 2, "uarm_b": -104.3, "farm_b": -15.8, "main": 25.9, "uarm_f": 7.7, "farm_f": -39, "off": 35.3, "thigh_f": -23.6, "shin_f": 30.1, "thigh_b": -28.5, "shin_b": 59.1}},
+   {"f": 39, "pose": {}}
+  ]},
+  "special_counter_hit": {"len": 36, "active": [[5, 8]], "keys": [
+   {"f": 0, "ease": "out", "pose": {}},
+   {"f": 4, "ease": "linear", "root": [-3, 2], "pose": {"torso": -10, "head": 6, "uarm_b": -117.7, "farm_b": -0.5, "main": 10, "uarm_f": -8.5, "farm_f": -18.8, "off": 33.4, "thigh_f": -24.2, "shin_f": 27.9, "thigh_b": -33.6, "shin_b": 61.2}},
+   {"f": 5, "ease": "linear", "root": [5, 2], "pose": {"torso": 14, "head": -10, "uarm_b": -120.3, "farm_b": 8.1, "main": 80, "uarm_f": 19.5, "farm_f": -49, "off": 21.5, "thigh_f": -24.2, "shin_f": 27.9, "thigh_b": -8.1, "shin_b": 41.1}},
+   {"f": 8, "ease": "out", "root": [7, 3], "pose": {"torso": 20, "head": -14, "uarm_b": -88.9, "farm_b": -6.6, "main": 94.3, "uarm_f": 23.4, "farm_f": -46.6, "off": 13.2, "thigh_f": -28.7, "shin_f": 41.5, "thigh_b": -5.3, "shin_b": 44}},
+   {"f": 12, "ease": "inout", "root": [8, 4], "pose": {"torso": 23, "head": -16, "uarm_b": -69, "farm_b": -7, "main": 91.9, "uarm_f": 30.3, "farm_f": -52.9, "off": 11.6, "thigh_f": -32.4, "shin_f": 50.7, "thigh_b": -5.8, "shin_b": 50.5}},
+   {"f": 22, "ease": "inout", "root": [4, 2], "pose": {"torso": 10, "head": -7, "uarm_b": -38.2, "farm_b": -0.4, "main": 50.4, "uarm_f": 16.4, "farm_f": -38.6, "off": 16.2, "thigh_f": -22.6, "shin_f": 31.8, "thigh_b": -12.4, "shin_b": 46}},
+   {"f": 35, "pose": {}}
+  ]},
+  "special_charge": {"len": 40, "loop": true, "keys": [
+   {"f": 0, "ease": "inout", "root": [0, 10], "shake": 1, "pose": {"torso": 22, "head": -14, "uarm_b": 28, "farm_b": 12.9, "main": 118.8, "uarm_f": 25.5, "farm_f": -105.2, "off": 62.7, "thigh_f": -68.2, "shin_f": 87.1, "thigh_b": -35, "shin_b": 107.9}},
+   {"f": 20, "ease": "inout", "root": [-1, 13], "shake": 1, "pose": {"torso": 27, "head": -18, "uarm_b": 20.6, "farm_b": 32.4, "main": 110.8, "uarm_f": 25.3, "farm_f": -116.2, "off": 72.9, "thigh_f": -82.3, "shin_f": 99, "thigh_b": -41.1, "shin_b": 123.2}}
+  ]},
+  "special_leap": {"len": 40, "air": true, "active": [[4, 16]], "keys": [
+   {"f": 0, "ease": "out", "pose": {}},
+   {"f": 3, "ease": "linear", "root": [0, 8], "pose": {"torso": 18, "head": -8, "uarm_b": -22.2, "farm_b": 32.4, "main": -21.5, "uarm_f": 20, "farm_f": -50.1, "off": 18.1, "thigh_f": -47.2, "shin_f": 76.9, "thigh_b": -46.6, "shin_b": 100.7}},
+   {"f": 4, "ease": "linear", "root": [1, -4], "pose": {"pelvis": 9, "torso": 10, "head": -16, "uarm_b": -186.3, "farm_b": 26.1, "main": 50, "uarm_f": 23.8, "farm_f": 9.1, "off": -35.9, "thigh_f": -50, "shin_f": 75, "thigh_b": 12, "shin_b": 10}},
+   {"f": 10, "ease": "linear", "root": [1, -5], "pose": {"pelvis": 6, "torso": 8, "head": -16, "uarm_b": -190.5, "farm_b": 32.4, "main": 46.9, "uarm_f": 10.1, "farm_f": 44.4, "off": -56.5, "thigh_f": -38, "shin_f": 60, "thigh_b": 18, "shin_b": 16}},
+   {"f": 16, "ease": "out", "root": [0, -4], "pose": {"pelvis": 3, "torso": 6, "head": -14, "uarm_b": -187.3, "farm_b": 32.4, "main": 42.6, "uarm_f": 4.8, "farm_f": 44.4, "off": -50.3, "thigh_f": -28, "shin_f": 48, "thigh_b": 22, "shin_b": 24}},
+   {"f": 26, "ease": "inout", "root": [0, -3], "pose": {"torso": 4, "head": -6, "uarm_b": -84.4, "farm_b": -40.3, "main": 67.5, "uarm_f": 0.7, "farm_f": 8.2, "off": -10.9, "thigh_f": -48, "shin_f": 66, "thigh_b": 6, "shin_b": 44}},
+   {"f": 39, "pose": {}}
+  ]},
+  "special_buff": {"len": 50, "keys": [
+   {"f": 0, "ease": "in", "pose": {}},
+   {"f": 4, "ease": "out", "root": [0, 3.5], "pose": {"torso": 8, "head": 5, "uarm_b": 16.4, "farm_b": -66.1, "main": 19, "uarm_f": 26.4, "farm_f": -84.2, "off": 52.9, "thigh_f": -35.5, "shin_f": 53.9, "thigh_b": -33.5, "shin_b": 77.5}},
+   {"f": 8, "ease": "in3", "root": [0, 7], "pose": {"torso": 16, "head": 10, "uarm_b": -24.3, "farm_b": -103.1, "main": 38.2, "uarm_f": 100, "farm_f": -135.5, "off": 25.6, "thigh_f": -57, "shin_f": 79.8, "thigh_b": -39.1, "shin_b": 102}},
+   {"f": 12, "ease": "out", "root": [0, 4], "shake": 1, "pose": {"torso": -10, "head": -16, "uarm_b": 14, "farm_b": 122.5, "main": 92.3, "uarm_f": -94.2, "farm_f": 44.4, "off": 49.8, "thigh_f": -37.1, "shin_f": 44.9, "thigh_b": -21, "shin_b": 66.3}},
+   {"f": 18, "ease": "inout", "root": [0, 3], "shake": 1, "pose": {"torso": -13, "head": -20, "uarm_b": 25.5, "farm_b": 115.9, "main": 84.3, "uarm_f": -95.8, "farm_f": 44.4, "off": 50.4, "thigh_f": -31.4, "shin_f": 36.1, "thigh_b": -17.3, "shin_b": 57.3}},
+   {"f": 28, "ease": "inout", "root": [0, 4], "shake": 1, "pose": {"torso": -10, "head": -16, "uarm_b": 14, "farm_b": 122.5, "main": 92.3, "uarm_f": -94.2, "farm_f": 44.4, "off": 49.8, "thigh_f": -37.1, "shin_f": 44.9, "thigh_b": -21, "shin_b": 66.3}},
+   {"f": 36, "ease": "inout", "root": [0, 3], "pose": {"torso": -13, "head": -20, "uarm_b": 25.5, "farm_b": 115.9, "main": 84.3, "uarm_f": -95.8, "farm_f": 44.4, "off": 50.4, "thigh_f": -31.4, "shin_f": 36.1, "thigh_b": -17.3, "shin_b": 57.3}},
+   {"f": 49, "pose": {}}
+  ]}
+ }
+}

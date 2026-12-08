@@ -1,0 +1,30 @@
+[
+ {
+  "file": "art/reference/horse_archer/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_horse_archer + bare_horse_archer)",
+  "job_id": "def08923-106c-442d-8360-402ce1f7e1c2",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet, fur hood or neck flaps (short dark brown hair, short full beard); no sabre, scabbard, bow, quiver or bag; brown laced lamellar coat, plate skirt to above the knees split front and sides, plate shoulder guards, olive collar and padded sleeves, charcoal sash, olive-grey trousers, tall brown riding boots; plain light grey background, even light, no shadow. (submitted, waiting)"
+ },
+ {
+  "file": "art/reference/horse_archer/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_horse_archer)",
+  "job_id": "e23e533b-aeb1-4a33-934d-e349c6593c90",
+  "credits": 1.25,
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: pointed conical polished steel helmet with a short top spike, thick rolled tan-brown fur brim, long padded brown leather flaps down the sides and back, open face; empty (no head), three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. (submitted, waiting)"
+ },
+ {
+  "file": "art/reference/horse_archer/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_horse_archer)",
+  "job_id": "adf96758-41f2-4292-b7bd-3e3b86edf526",
+  "credits": 1.25,
+  "prompt_short": "Only his sword as a fantasy game prop, same style: curved cavalry sabre, single-edged steel blade curving gently back and widening a little to the point, small straight dark iron cross-guard, dark brown leather grip, dark iron pommel cap; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text. (submitted, waiting)"
+ },
+ {
+  "file": "art/reference/horse_archer/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_horse_archer)",
+  "job_id": "6c70fb61-36e6-4434-86ef-cfe65d2f4cda",
+  "credits": 1.25,
+  "prompt_short": "Only his bow as a fantasy game prop, same style: short composite recurve bow, strung, brown horn-and-wood limbs with tips curving forward, darker tips, dark brown leather grip, one thin pale straight string; no arrow, hands or quiver; upright, from the side with a slight three-quarter turn, background clear between string and bow; plain light grey background, no shadow, no text. (submitted, waiting)"
+ }
+]

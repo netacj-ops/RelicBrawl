@@ -1,0 +1,152 @@
+{
+ "item": "bare_hoplite",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 edit of warrior_hoplite + base (job 32a8171b-de73-4a0a-854a-cbf1f9a53bf0), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_hoplite_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    14
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_hoplite_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_hoplite_head.png",
+   "pivot": [
+    9,
+    18
+   ],
+   "size": [
+    17,
+    18
+   ]
+  },
+  "farm_b": {
+   "png": "bare_hoplite_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    12,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_hoplite_uarm_b.png",
+   "pivot": [
+    13,
+    5
+   ],
+   "size": [
+    16,
+    20
+   ]
+  },
+  "pelvis": {
+   "png": "bare_hoplite_pelvis.png",
+   "pivot": [
+    13,
+    8
+   ],
+   "size": [
+    24,
+    20
+   ]
+  },
+  "shin_f": {
+   "png": "bare_hoplite_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_hoplite_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    14,
+    23
+   ]
+  },
+  "shin_b": {
+   "png": "bare_hoplite_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_hoplite_thigh_b.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    17,
+    26
+   ]
+  },
+  "torso": {
+   "png": "bare_hoplite_torso.png",
+   "pivot": [
+    12,
+    27
+   ],
+   "size": [
+    26,
+    32
+   ]
+  }
+ },
+ "palette": [
+  "#cf946e",
+  "#706151",
+  "#9d6348",
+  "#d2c5a7",
+  "#bc8361",
+  "#b5a68c",
+  "#663e37",
+  "#734537",
+  "#965f47",
+  "#583a33",
+  "#855440",
+  "#ad7151",
+  "#ce9772",
+  "#3d2a27",
+  "#8f5844",
+  "#a3684b",
+  "#d6a780",
+  "#cf946b",
+  "#d6cbaf",
+  "#a0927a",
+  "#8f816b",
+  "#cb916b"
+ ]
+}

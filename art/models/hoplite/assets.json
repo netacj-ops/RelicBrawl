@@ -1,0 +1,30 @@
+[
+ {
+  "file": "art/reference/hoplite/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_hoplite + bare_hoplite)",
+  "job_id": "b782a915-a946-4cf5-8a1c-01d942d371b7",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet or crest (short cropped dark brown hair, clean-shaven), no spear, shield or weapon; sleeveless bronze muscled breastplate, short dark charcoal tunic, skirt of brown leather strips with bronze studs to mid-thigh, bare arms and knees, bronze greaves, brown strap sandals; plain light grey background, even light, no shadow. Submitted"
+ },
+ {
+  "file": "art/reference/hoplite/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_hoplite)",
+  "job_id": "6ece8772-e910-4c3c-8891-86b628338d87",
+  "credits": 1.25,
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: polished bronze, encloses head and face, rounded dome, narrow T-shaped eye and mouth opening, nose guard, long curved cheek guards, short flared neck guard; tall black horsehair crest on a low bronze holder from brow to back, tail hanging behind the neck; empty, three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "art/reference/hoplite/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_hoplite)",
+  "job_id": "8070ba97-97ef-4213-a5b9-556c70e8b517",
+  "credits": 1.25,
+  "prompt_short": "Only his spear as a fantasy game prop, same style: long straight spear, smooth round warm brown wooden shaft, dark iron leaf-shaped head with a middle ridge on a short socket, dark leather grip band near the middle, short bronze butt spike; upright, point up, whole spear in view, three-quarter view; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "art/reference/hoplite/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_hoplite)",
+  "job_id": "ab7c2475-2423-4d33-a5fe-3e9c32e0af0b",
+  "credits": 1.25,
+  "prompt_short": "Only his shield as a fantasy game prop, same style: large round gently domed shield, plain dark brown face with no emblem, wide flat polished bronze rim; upright, slight three-quarter view (about 30 deg), slightly above; plain light grey background, no shadow, no text. Submitted"
+ }
+]

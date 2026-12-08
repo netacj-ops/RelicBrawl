@@ -1,0 +1,28 @@
+{
+ "_note": "Bare Medjay (no armour, no weapon; loincloth, sandals, own hair and beard): the body his armour overlay sits on. Polygons start from art/cuts/bare_gladiator.json and are moved to his body. Parts are listed front to back: the first polygon that holds a pixel takes it. The hair item is everything outside the skull polygon (face, beard, neck, a cropped scalp).",
+ "src": "art/reference/native/bare_medjay.png",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 0dde221a-e55b-464a-9a43-d24fa52a6fb6), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "colours": 22,
+ "joint_radius": 2,
+ "items": {"bare_medjay": ["farm_f", "uarm_f", "head", "farm_b", "uarm_b", "pelvis", "shin_f", "thigh_f", "shin_b", "thigh_b", "torso"]},
+ "slots": {"bare_medjay": "body_base"},
+ "hair": {"item": "hair_medjay", "skull": [[47, 12], [50, 11], [55, 11], [56, 13], [56, 28], [57, 29], [57, 40], [45, 40], [45, 29], [46, 28], [46, 14]]},
+ "parts": {
+  "farm_f": {"z": 71, "poly": [[57, 49], [80, 49], [80, 62], [70, 62], [58, 51], [57, 51]]},
+  "uarm_f": {"z": 70, "poly": [[59, 32], [66, 32], [66, 50], [56, 50], [56, 45], [57, 41], [59, 37]],
+   "fill": [[[57, 49], [64, 49], [64, 53], [57, 53]]]},
+  "head": {"z": 60, "poly": [[36, 2], [67, 2], [67, 28], [55, 28], [55, 30], [47, 30], [47, 28], [36, 28]]},
+  "farm_b": {"z": 51, "poly": [[25, 49], [38, 49], [38, 58], [36, 60], [36, 68], [25, 68]]},
+  "uarm_b": {"z": 50, "poly": [[26, 30], [38, 30], [38, 31], [39, 32], [40, 33], [41, 34], [41, 41], [40, 42], [40, 45], [38, 48], [37, 50], [26, 50]],
+   "fill": [[[28, 49], [37, 49], [37, 53], [28, 53]]]},
+  "pelvis": {"z": 40, "poly": [[40, 54], [59, 54], [59, 58], [58, 60], [56, 60], [56, 71], [47, 71], [47, 60], [46, 60], [44, 59], [40, 58]]},
+  "shin_f": {"z": 31, "poly": [[53, 76], [72, 76], [72, 96], [53, 96]]},
+  "thigh_f": {"z": 30, "poly": [[52, 58], [64, 58], [64, 76], [52, 76]],
+   "fill": [[[52, 58], [61, 58], [61, 66], [52, 66]]]},
+  "shin_b": {"z": 11, "poly": [[27, 79], [45, 79], [45, 96], [27, 96]]},
+  "thigh_b": {"z": 10, "poly": [[32, 58], [49, 58], [49, 79], [32, 79]],
+   "fill": [[[37, 56], [47, 56], [47, 70], [37, 70]]]},
+  "torso": {"z": 20, "poly": [[30, 28], [66, 28], [66, 60], [30, 60]],
+   "fill": [[[40, 50], [58, 50], [58, 59], [40, 59]], [[36, 32], [42, 32], [42, 46], [38, 46]], [[56, 33], [60, 33], [60, 50], [56, 50]], [[47, 28], [55, 28], [55, 30], [47, 30]]]}
+ }
+}

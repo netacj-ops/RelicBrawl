@@ -1,0 +1,42 @@
+{
+ "item": "jaguar_off",
+ "slot": "off",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 84233a8d-ae88-4eb4-b5b6-e17ddf293dc7), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "off": {
+   "png": "jaguar_off_off.png",
+   "pivot": [
+    2,
+    19
+   ],
+   "size": [
+    18,
+    42
+   ]
+  }
+ },
+ "palette": [
+  "#b49467",
+  "#734b2e",
+  "#9c7f58",
+  "#8c7151",
+  "#825137",
+  "#cb9445",
+  "#472c23",
+  "#dfd2b6",
+  "#9f8b6e",
+  "#634835",
+  "#dcb169",
+  "#d3c5a8",
+  "#c1a579",
+  "#7d6246",
+  "#a6723c",
+  "#bc863e",
+  "#3a2313",
+  "#be7e58",
+  "#c6b08a",
+  "#976633",
+  "#e1cea4",
+  "#5d3b27"
+ ]
+}

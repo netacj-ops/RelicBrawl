@@ -1,0 +1,152 @@
+{
+ "item": "horse_archer",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "horse_archer_head.png",
+   "pivot": [
+    13,
+    28
+   ],
+   "size": [
+    24,
+    31
+   ]
+  },
+  "torso": {
+   "png": "horse_archer_torso.png",
+   "pivot": [
+    12,
+    26
+   ],
+   "size": [
+    26,
+    29
+   ]
+  },
+  "pelvis": {
+   "png": "horse_archer_pelvis.png",
+   "pivot": [
+    12,
+    9
+   ],
+   "size": [
+    34,
+    28
+   ]
+  },
+  "uarm_f": {
+   "png": "horse_archer_uarm_f.png",
+   "pivot": [
+    3,
+    5
+   ],
+   "size": [
+    13,
+    20
+   ]
+  },
+  "uarm_b": {
+   "png": "horse_archer_uarm_b.png",
+   "pivot": [
+    13,
+    6
+   ],
+   "size": [
+    18,
+    23
+   ]
+  },
+  "farm_f": {
+   "png": "horse_archer_farm_f.png",
+   "pivot": [
+    3,
+    1
+   ],
+   "size": [
+    23,
+    11
+   ]
+  },
+  "farm_b": {
+   "png": "horse_archer_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    14,
+    20
+   ]
+  },
+  "thigh_f": {
+   "png": "horse_archer_thigh_f.png",
+   "pivot": [
+    5,
+    9
+   ],
+   "size": [
+    17,
+    27
+   ]
+  },
+  "thigh_b": {
+   "png": "horse_archer_thigh_b.png",
+   "pivot": [
+    17,
+    11
+   ],
+   "size": [
+    26,
+    31
+   ]
+  },
+  "shin_f": {
+   "png": "horse_archer_shin_f.png",
+   "pivot": [
+    7,
+    3
+   ],
+   "size": [
+    19,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "horse_archer_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    17,
+    18
+   ]
+  }
+ },
+ "palette": [
+  "#504032",
+  "#5c4f42",
+  "#4c4239",
+  "#473229",
+  "#63615d",
+  "#33201f",
+  "#53382d",
+  "#613730",
+  "#282421",
+  "#3c3936",
+  "#392322",
+  "#865f46",
+  "#624534",
+  "#c48e69",
+  "#c0bfbb",
+  "#2f2b29",
+  "#8d7356",
+  "#412925",
+  "#704e38",
+  "#878480",
+  "#79533d",
+  "#524840"
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "item": "immortal_legs",
+ "slot": "legs",
+ "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "pelvis": {
+   "png": "immortal_legs_pelvis.png",
+   "pivot": [
+    14,
+    9
+   ],
+   "size": [
+    29,
+    30
+   ]
+  },
+  "thigh_f": {
+   "png": "immortal_legs_thigh_f.png",
+   "pivot": [
+    11,
+    3
+   ],
+   "size": [
+    21,
+    21
+   ]
+  },
+  "thigh_b": {
+   "png": "immortal_legs_thigh_b.png",
+   "pivot": [
+    12,
+    4
+   ],
+   "size": [
+    25,
+    21
+   ]
+  },
+  "shin_f": {
+   "png": "immortal_legs_shin_f.png",
+   "pivot": [
+    7,
+    3
+   ],
+   "size": [
+    19,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "immortal_legs_shin_b.png",
+   "pivot": [
+    9,
+    3
+   ],
+   "size": [
+    15,
+    20
+   ]
+  }
+ },
+ "palette": [
+  "#311f1e",
+  "#895d3d",
+  "#3f2521",
+  "#8f613b",
+  "#2d252a",
+  "#715f49",
+  "#644131",
+  "#8e6230",
+  "#714b2e",
+  "#a6916d",
+  "#7b5639",
+  "#a7773c",
+  "#341a36",
+  "#53443e",
+  "#cd9468",
+  "#94836b",
+  "#42312d",
+  "#635040",
+  "#4c2b43",
+  "#976051",
+  "#82725c",
+  "#c2b394"
+ ]
+}

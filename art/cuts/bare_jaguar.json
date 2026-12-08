@@ -1,0 +1,29 @@
+{
+ "_note": "Bare body of the Aztec Jaguar Warrior (Higgsfield job 9f9a1881): loincloth, sandals, own head, short hair and beard. Higgsfield art cut by tools/art/cut_doll.py, no pixel drawn by hand. Polygons start from art/cuts/bare_gladiator.json (same stance), tightened to his body: the loincloth knots stay on the pelvis, the thighs start at the hip. bg is the grey trapped between the far arm and the torso (193,193,193 here), so one stray near-grey pixel at (35,51) counts as background.",
+ "src": "art/reference/native/bare_jaguar.png",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 9f9a1881-b5b2-444b-9cf8-13aabbb7dddb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "colours": 22,
+ "bg": [193, 193, 193],
+ "joint_radius": 2,
+ "items": {"bare_jaguar": ["farm_f", "uarm_f", "head", "farm_b", "uarm_b", "pelvis", "shin_f", "thigh_f", "shin_b", "thigh_b", "torso"]},
+ "slots": {"bare_jaguar": "body_base"},
+ "hair": {"item": "hair_jaguar", "skull": [[46, 17], [54, 17], [55, 18], [56, 19], [57, 20], [67, 20], [67, 40], [38, 40], [38, 30], [44, 30], [44, 20], [45, 19], [45, 18]]},
+ "parts": {
+  "farm_f": {"z": 71, "poly": [[57, 49], [80, 49], [80, 62], [60, 62], [60, 54], [58, 54], [58, 51], [57, 51]]},
+  "uarm_f": {"z": 70, "poly": [[57, 37], [64, 37], [64, 50], [57, 50]],
+   "fill": [[[57, 47], [63, 47], [63, 50], [61, 52], [59, 52], [57, 50]]]},
+  "head": {"z": 60, "poly": [[38, 2], [67, 2], [67, 34], [56, 34], [56, 35], [54, 35], [54, 37], [49, 37], [49, 34], [46, 34], [46, 33], [44, 33], [44, 32], [38, 32]]},
+  "farm_b": {"z": 51, "poly": [[26, 49], [36, 49], [36, 68], [26, 68]]},
+  "uarm_b": {"z": 50, "poly": [[26, 33], [44, 33], [44, 39], [42, 39], [42, 42], [40, 42], [40, 43], [39, 43], [39, 46], [38, 46], [38, 50], [26, 50]],
+   "fill": [[[28, 47], [36, 47], [36, 50], [34, 53], [30, 53], [28, 50]]]},
+  "pelvis": {"z": 40, "poly": [[38, 54], [44, 54], [44, 55], [55, 55], [55, 54], [57, 54], [57, 59], [58, 59], [58, 62], [54, 62], [54, 66], [53, 66], [53, 68], [52, 68], [52, 70], [47, 70], [47, 66], [46, 66], [46, 63], [45, 63], [45, 62], [41, 62], [41, 63], [37, 63], [37, 59], [38, 59]]},
+  "shin_f": {"z": 31, "poly": [[53, 76], [72, 76], [72, 96], [53, 96]]},
+  "thigh_f": {"z": 30, "poly": [[52, 58], [64, 58], [64, 76], [52, 76]],
+   "fill": [[[52, 58], [60, 58], [60, 68], [52, 68]], [[54, 74], [63, 74], [63, 79], [54, 79]]]},
+  "shin_b": {"z": 11, "poly": [[27, 79], [45, 79], [45, 96], [27, 96]]},
+  "thigh_b": {"z": 10, "poly": [[32, 58], [49, 58], [49, 79], [32, 79]],
+   "fill": [[[38, 62], [40, 60], [45, 60], [46, 62], [46, 70], [38, 70]], [[34, 77], [43, 77], [43, 82], [34, 82]]]},
+  "torso": {"z": 20, "poly": [[34, 30], [64, 30], [64, 60], [34, 60]],
+   "fill": [[[40, 52], [57, 52], [57, 60], [40, 60]], [[39, 34], [45, 34], [45, 50], [38, 50], [38, 44]], [[54, 36], [60, 36], [60, 52], [54, 52]], [[44, 31], [57, 31], [57, 38], [44, 38]]]}
+ }
+}

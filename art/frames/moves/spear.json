@@ -1,0 +1,169 @@
+{
+  "class": "spear",
+  "moves": {
+    "jab1": {
+      "motion": "A quick short overhand thrust of the weapon at chest height from behind the shield, the first hit of a three-hit combo; both feet stay planted wide apart with the near leg in front.",
+      "frames": [
+        {"role": "windup", "pose": "Feet planted wide, near leg in front, far leg behind, weight on the far back leg, the weapon cocked back beside the ear, point forward, shield held out in front."},
+        {"role": "hit", "pose": "Far arm snapped straight forward, the weapon level at chest height, point far out in front, weight on the bent near front knee, far back leg straight, shield at chest."},
+        {"role": "recover", "pose": "Torso upright over feet planted wide, near leg in front, the weapon arm bent and drawing the weapon back to shoulder height, point still forward, shield swinging back in front."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "jab2": {
+      "motion": "The second hit of the combo: a quick low underhand thrust at belly height, the body dipping at the knees while the shield lifts to cover the head; both feet stay planted.",
+      "frames": [
+        {"role": "windup", "pose": "Knees bent deep, near leg in front, far leg behind, the weapon drawn back low beside the far hip, underhand grip, point forward, shield raised to cover the face."},
+        {"role": "hit", "pose": "Underhand thrust at belly height, far arm straight, the weapon's point far out in front, torso over the bent near front knee, far back leg straight, shield beside the head."},
+        {"role": "recover", "pose": "Rising from the dip with feet planted wide, near leg in front, the weapon sliding back toward the far hip with its point forward, shield lowering to chest height."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "jab3": {
+      "motion": "The combo finisher: a long lunging thrust with a big step of the near front foot, the whole body stretched in a line behind the weapon while the far back foot stays planted.",
+      "frames": [
+        {"role": "windup", "pose": "Weight rocked onto the bent far back leg, near front foot lifted off the ground ahead, the weapon drawn far back past the head, torso twisted away, shield thrust forward."},
+        {"role": "hit", "pose": "Deep lunge, near front foot stepped far forward, far back leg straight, far arm extended, the weapon level at chest height, point far ahead, shield swept back beside the hip."},
+        {"role": "recover", "pose": "Pushing off the near front foot back toward the stance, torso upright, legs apart, far leg behind, the weapon drawn halfway back at shoulder height, shield returning in front."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "ftilt": {
+      "motion": "A committed level thrust at full reach: hips and shoulders whip from side-on to square as the weapon shoots forward at shoulder height, the near front foot sliding a half step while the far back foot stays planted.",
+      "frames": [
+        {"role": "windup", "pose": "Shoulders turned away, weight on the bent far back leg, near front leg straight ahead, the weapon pulled back level beside the far shoulder, elbow high, shield forward."},
+        {"role": "swing", "pose": "Hips driving forward, weight shifting onto the near front leg, far back leg pushing behind, the weapon halfway out and streaking forward at shoulder height, shield starting to pull back."},
+        {"role": "hit", "pose": "Near front foot slid a half step forward, knee bent, far back leg straight, far arm locked, the weapon level at shoulder height, point far ahead, shield at the hip."},
+        {"role": "follow", "pose": "Overreached past the target, torso leaning far over the near front knee, the weapon still extended with its point dipping, far back heel lifted, head down, shield trailing behind."},
+        {"role": "recover", "pose": "Weight rocking back to centre, feet planted wide with the near leg in front, the weapon drawn back to shoulder height on a bent arm, shield coming forward again."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "utilt": {
+      "motion": "An anti-air thrust: he dips at the knees, then drives the weapon vertically straight up above his head and lets it tip back; both feet stay planted.",
+      "frames": [
+        {"role": "windup", "pose": "Slight crouch, near leg in front, far leg behind, the weapon held low and upright beside the far hip, point up, head tilted up, shield tight to the chest."},
+        {"role": "hit", "pose": "Legs straightened, feet flat and apart, far arm punched straight up, the weapon vertical, its point high above his head, face turned up, shield braced in front of the chest."},
+        {"role": "follow", "pose": "Up on his toes, back arched, legs apart, the weapon tipped back over his head so its point leans behind him, shield arm swung low in front for balance."},
+        {"role": "recover", "pose": "Heels back down, knees soft, near leg in front and far leg behind, the weapon lowered diagonally to shoulder height with its point forward again, shield returning in front."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "dtilt": {
+      "motion": "A low poke: he drops into a deep crouch behind the shield and slides the weapon forward just above the ground at ankle height; both feet stay planted.",
+      "frames": [
+        {"role": "windup", "pose": "Deep crouch, near front knee up, far back knee almost on the ground behind, the weapon drawn back low beside the hip, parallel to the floor, shield covering the body."},
+        {"role": "hit", "pose": "Deep crouch, far arm extended low, the weapon level just above the ground, point far ahead of the near front foot, far back knee low, head behind the shield rim."},
+        {"role": "follow", "pose": "Still crouched, chest down on the near front thigh, the weapon's point dug into the ground far ahead, its butt end raised, far back leg stretched behind, shield swung back."},
+        {"role": "recover", "pose": "Half risen from the crouch, near leg in front and far leg behind, the weapon pulled back and lifting toward shoulder height, shield in front of the chest."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "dash_attack": {
+      "motion": "A running charge: from a full sprint he levels the weapon and rams it forward in a running lunge, then skids to a stop.",
+      "frames": [
+        {"role": "windup", "pose": "Mid-sprint, body leaning forward, near leg driving forward and far leg pushing off behind, the weapon cocked back at shoulder height, point forward, shield tucked against the chest."},
+        {"role": "swing", "pose": "Last long stride, near front foot reaching ahead and still off the ground, far leg pushing behind, the weapon dropping level and starting forward, shield braced at the near shoulder."},
+        {"role": "hit", "pose": "Running lunge, near front foot slammed down, body one straight leaning line from far back heel to the weapon's point, the weapon level at full reach, shield at the chest."},
+        {"role": "follow", "pose": "Skidding to a stop, near front heel dug in, body leaning back, far back leg trailing wide behind, the weapon still extended past the target, shield flung out behind."},
+        {"role": "recover", "pose": "Upright after the skid, feet wide apart with the near leg in front, knees bent, the weapon pulled back to shoulder height, shield swinging in front again."}
+      ],
+      "anchor": "body", "air": false, "loop": false
+    },
+    "fsmash": {
+      "motion": "The KO thrust: he coils far back behind the shield, sitting on the far back leg, then explodes into a huge lunging thrust at full stretch, near front knee deeply bent and far back leg straight.",
+      "frames": [
+        {"role": "windup", "pose": "Leaning back, weight moving onto the bending far back leg, near leg in front, the weapon drawing back level past the far shoulder, shield pushed out in front."},
+        {"role": "windup", "pose": "Fully coiled, sitting deep on the bent far back leg, near front leg straight ahead, torso twisted away, the weapon pulled level far behind his head, shield thrust forward."},
+        {"role": "swing", "pose": "Exploding forward off the far back leg, near front foot stepping out and off the ground, hips uncoiling, the weapon streaking forward past the shield rim at chest height."},
+        {"role": "hit", "pose": "Huge lunge, near front knee deeply bent, far back leg straight, torso and far arm in one line, the weapon level at chest height, point far ahead, shield flung behind."},
+        {"role": "follow", "pose": "Carried past the target, chest almost on the near front thigh, the weapon still extended with its point dipping low, far back heel lifted, head down, shield arm trailing behind."},
+        {"role": "recover", "pose": "Pushing back off the near front leg, torso rising, legs still wide, the weapon pulled halfway back with the elbow bent, shield arm swinging forward from behind."},
+        {"role": "recover", "pose": "Near front foot drawn back to a shoulder-wide stance, far leg behind, knees soft, the weapon back at shoulder height pointing forward, shield in front."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "usmash": {
+      "motion": "The KO anti-air: he crouches as low as he can to load his legs, then springs up onto his toes driving the weapon straight up overhead, his whole body one vertical line.",
+      "frames": [
+        {"role": "windup", "pose": "Sinking at the knees, near leg in front, far leg behind, the weapon lowered and turning upright beside the far hip, shield raised above his head like a roof."},
+        {"role": "windup", "pose": "Crouched as low as he can, heels down, feet apart, the weapon upright at his far side, point up, weapon hand at knee height, shield tight over his head."},
+        {"role": "swing", "pose": "Legs driving up, hips rising, feet apart, the weapon shooting upward past his face, far arm half extended, shield pulled down to the chest, eyes on the sky."},
+        {"role": "hit", "pose": "Stretched tall on his toes, legs apart, far arm locked straight up, the weapon vertical, its point far above his head, face to the sky, shield low beside the hip."},
+        {"role": "follow", "pose": "Still on his toes, legs apart, whole body arched backward, the weapon tipped back over his head with its point behind him, shield arm thrown forward for balance."},
+        {"role": "recover", "pose": "Heels dropping and knees bending, near leg in front, the weapon lowering in front on a diagonal with its point up and forward, shield arm coming back across the body."},
+        {"role": "recover", "pose": "Standing stance, near leg in front and far leg behind, the weapon levelled at shoulder height pointing forward, shield in front, shoulders settling."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "dsmash": {
+      "motion": "A short spear throw: he rears up with the weapon overhead, hurls it point-first into the ground one stride ahead of his front foot, then leans in and wrenches it free; both feet stay planted.",
+      "frames": [
+        {"role": "windup", "pose": "Rising tall, near leg in front, far leg behind, the weapon lifted above the far shoulder in an overhand throwing grip, point tilting down ahead, shield lowered in front."},
+        {"role": "windup", "pose": "Reared back at full height, weight on the far back leg, far arm cocked high behind the head, the weapon aimed steeply down at the ground ahead, shield thrust forward."},
+        {"role": "swing", "pose": "Body snapping forward at the waist, far arm whipping over and down, the weapon still gripped and angled steeply at the ground, near front knee bending hard, shield sweeping back."},
+        {"role": "hit", "pose": "The weapon thrown, stuck point-first in the ground one stride ahead of the bent near front knee, far arm stretched toward it, hand empty, far back leg straight, shield behind."},
+        {"role": "follow", "pose": "Empty-handed, chest down on the near front thigh, far arm swung through past the knee, the weapon standing stuck in the ground one stride ahead, shield arm flung high behind."},
+        {"role": "recover", "pose": "Leaning forward on the bent near front knee, far back leg straight, far hand gripping the stuck weapon's shaft and wrenching it out of the ground, shield coming forward."},
+        {"role": "recover", "pose": "Upright in the stance, near leg in front and far leg behind, the weapon back in the far hand at shoulder height pointing forward, shield in front."}
+      ],
+      "anchor": "back_foot", "air": false, "loop": false
+    },
+    "nair": {
+      "motion": "A tucked mid-air twirl: knees pulled up, he spins the weapon by its middle like a propeller beside his body, its two ends sweeping a full circle around him.",
+      "frames": [
+        {"role": "windup", "pose": "In mid-air, knees pulling up, the weapon gripped at its middle and held upright beside the far shoulder, point up, shield hugged to the chest, body curling in."},
+        {"role": "hit", "pose": "In mid-air, knees tucked, the weapon gripped by its middle at the far hip and level, point far out in front, butt end far out behind, shield at the chest."},
+        {"role": "hit", "pose": "In mid-air, knees tucked, the weapon spun to a steep diagonal, point low in front below his feet, butt end high behind his head, shield at the chest."},
+        {"role": "hit", "pose": "In mid-air, legs opening downward and apart, the weapon spun on to the opposite diagonal, butt end high in front above his head, point low behind him, shield swinging wide."},
+        {"role": "recover", "pose": "In mid-air, falling upright with legs hanging apart, near leg slightly ahead, the weapon caught at shoulder height pointing forward again, shield returning in front."}
+      ],
+      "anchor": "body", "air": true, "loop": false
+    },
+    "fair": {
+      "motion": "A mid-air overhand stab: he arches back with the weapon high behind his head, then crunches forward driving the point diagonally down in front of him.",
+      "frames": [
+        {"role": "windup", "pose": "In mid-air, body arched back, knees tucked, the weapon raised high above and behind the head in an overhand grip, point aimed down and forward, shield held forward."},
+        {"role": "swing", "pose": "In mid-air, torso crunching forward, far arm driving over the shoulder, the weapon slanting down past the shield rim, knees still tucked, eyes on the target below."},
+        {"role": "hit", "pose": "In mid-air, far arm extended diagonally down and forward, the weapon in one line with it, point low in front below knee height, legs kicked back, shield at the chest."},
+        {"role": "follow", "pose": "In mid-air, body folded forward, the weapon carried down so its point hangs almost straight below him, legs trailing behind and apart, head down, shield arm swung back."},
+        {"role": "recover", "pose": "In mid-air, torso upright again, legs hanging apart beneath him, the weapon pulled back to shoulder height pointing forward, shield in front."}
+      ],
+      "anchor": "body", "air": true, "loop": false
+    },
+    "bair": {
+      "motion": "A mid-air backward butt strike: still facing right, he looks back over his shoulder and rams the weapon's butt end straight out behind him to the left as his legs kick forward.",
+      "frames": [
+        {"role": "windup", "pose": "In mid-air, facing right, head turned to look back over the shoulder, the weapon pulled forward across the chest with its butt end aimed behind, knees tucked, shield close."},
+        {"role": "swing", "pose": "In mid-air, facing right, far elbow driving backward past the ribs, the weapon sliding level toward the rear, legs starting to kick forward, shield pushing out in front."},
+        {"role": "hit", "pose": "In mid-air, facing right, looking back, far arm thrust straight behind, the weapon level, its butt end at full reach to the left, legs kicked forward, shield out front."},
+        {"role": "follow", "pose": "In mid-air, facing right, torso tipped forward, the weapon still extended behind him with its butt end drooping, legs apart beneath him, head turning forward, shield at the chest."},
+        {"role": "recover", "pose": "In mid-air, facing right, the weapon swung back up to shoulder height with its point forward, shield in front, legs hanging apart."}
+      ],
+      "anchor": "body", "air": true, "loop": false
+    },
+    "uair": {
+      "motion": "A mid-air thrust straight up: he gathers the weapon low at his hip, then stabs it vertically above his head with his legs dangling.",
+      "frames": [
+        {"role": "windup", "pose": "In mid-air, body curled slightly, knees bent, the weapon held low and upright beside the far hip, point up, head tilted to look up, shield at the chest."},
+        {"role": "swing", "pose": "In mid-air, torso straightening, the weapon rising vertically past his face, far arm half extended, shield dropping below the chest, legs beginning to straighten."},
+        {"role": "hit", "pose": "In mid-air, body stretched in one vertical line, far arm locked straight up, the weapon vertical, its point far above his head, legs dangling straight and slightly apart, shield low."},
+        {"role": "follow", "pose": "In mid-air, back arched, the weapon tipped back above the head so its point leans behind him, chest lifted, near knee raised, shield arm swung forward."},
+        {"role": "recover", "pose": "In mid-air, the weapon lowered diagonally to the shoulder with its point forward, shield back in front, legs hanging apart."}
+      ],
+      "anchor": "body", "air": true, "loop": false
+    },
+    "dair": {
+      "motion": "A mid-air plunging stab: he raises the weapon overhead point-down, pulls his knees up, and drives it straight down below his feet.",
+      "frames": [
+        {"role": "windup", "pose": "In mid-air, the weapon lifted in front of him and turning point-down, weapon hand rising past the face, knees starting to pull up, eyes looking down, shield arm spread wide."},
+        {"role": "windup", "pose": "In mid-air, the weapon held vertical high overhead in a reversed grip, point aimed straight down, knees pulled up to the chest, body compact, shield at his side."},
+        {"role": "swing", "pose": "In mid-air, far arm driving downward in front of the body, the weapon vertical with its point passing the knees, shoulders hunching over it, shield arm flung up."},
+        {"role": "hit", "pose": "In mid-air, far arm fully extended down, the weapon vertical with its point far below his feet, knees pulled up and apart, head looking down, shield raised behind."},
+        {"role": "follow", "pose": "In mid-air, body stretched long above the downward thrust, legs extended up and back behind him, the weapon still pointing straight down beneath him, shield arm out for balance."},
+        {"role": "recover", "pose": "In mid-air, the weapon drawn back up to shoulder height and turned point forward, legs dropping beneath him and apart, shield in front."}
+      ],
+      "anchor": "body", "air": true, "loop": false
+    }
+  }
+}

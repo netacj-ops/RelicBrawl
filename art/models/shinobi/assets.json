@@ -1,0 +1,58 @@
+[
+ {
+  "file": "art/reference/shinobi/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_shinobi + bare_shinobi)",
+  "job_id": "82b73025-b9cc-4c33-8983-3431cc79b2ee",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no hood or face mask (own short cropped dark brown hair, clean-shaven), no sword, fan or weapon; dark charcoal jacket with crossed collar, dark brown sleeveless vest, dark grey sash knotted at the front with olive-khaki ends, brown criss-cross forearm bracers, bare hands, baggy dark grey trousers, olive-brown shin wraps, dark grey split-toe shoes; plain light grey background, even light, no shadow. Result 1744 x 2336. Accepted on the first take: his face and short dark brown hair from the bare picture, clean-shaven; A-pose with straight arms well clear of the body, five fingers on each open empty hand, background between the legs; no hood, mask or weapon; every outfit piece there (the jacket collar came out as a high wrapped neck scarf)"
+ },
+ {
+  "file": "art/reference/shinobi/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_shinobi)",
+  "job_id": "f6e9ad0b-41a4-4b00-98f7-887ecf630439",
+  "credits": 1.25,
+  "prompt_short": "Only his hood and face mask as a clean stylized-realistic 3D game asset render: close-fitting dark charcoal cloth hood over head and neck with a short neck drape, same-cloth mask over nose, mouth and chin, wide eye opening; empty (no head) but keeping a head's rounded shape; three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Result 1024 x 1024. Accepted on the first take: one dark charcoal cloth hood and mask piece holding a head's shape, wide dark eye opening, neck drape; seen from the front-right"
+ },
+ {
+  "file": "art/reference/shinobi/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_shinobi)",
+  "job_id": "4c9a5c73-f14a-4160-9709-14c96966b50d",
+  "credits": 1.25,
+  "prompt_short": "Only his short sword as a fantasy game prop, same style: straight single-edged short sword, straight polished steel blade with a pale edge line and angled point, small square dark iron guard, long grip wrapped in black cord in a diamond pattern, dark iron end cap; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text. Result 688 x 1024. Accepted on the first take: straight blade with angled point, square dark iron guard, black diamond-wrapped grip, end cap; the blade is a little broader than in the pixel art"
+ },
+ {
+  "file": "art/reference/shinobi/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_shinobi)",
+  "job_id": "f4e29447-c51c-4b8f-af25-dbe6776380a5",
+  "credits": 1.25,
+  "prompt_short": "Only his folding war fan as a fantasy game prop, same style: opened partway into a quarter-circle wedge, grey-silver pleated leaves between thin dark ribs, two thick dark brown outer guard ribs, dark iron pivot rivet; three-quarter view, slightly above; plain light grey background, no shadow, no text. Result 1024 x 1024. Accepted on the first take: fan opened into a quarter circle, grey-silver pleated leaves, thin dark ribs, thick brown outer guards, iron pivot rivet; seen almost face-on"
+ },
+ {
+  "file": "art/models/shinobi/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "a8bd3df6-3649-4da0-934a-9dba2ed148d5",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. (submitted; result pending)"
+ },
+ {
+  "file": "art/models/shinobi/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "b9d7e23f-2108-433e-bc06-26153803119c",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"hood\". (submitted; result pending)"
+ },
+ {
+  "file": "art/models/shinobi/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "3d2a6a52-bcd8-41d0-bda5-7432b2a1b52d",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"sword\". (submitted; result pending)"
+ },
+ {
+  "file": "art/models/shinobi/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "575c5d9f-431c-41a4-bec7-5fa0e8f5b2ca",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"fan\". (submitted; result pending)"
+ }
+]

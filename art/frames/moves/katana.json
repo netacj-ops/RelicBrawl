@@ -1,0 +1,173 @@
+{
+ "_note": "Move breakdowns for the katana class (two-handed curved sword). One drawn frame per entry; a later script turns them into image prompts. Fighter faces right, both hands on the grip. Legs: the near leg (toward the viewer) is always the front leg and the far leg is the back leg; every pose names them so the legs never cross. len comes from art/anims/timings.json.",
+ "class": "katana",
+ "moves": {
+  "jab1": {
+   "motion": "A quick two-handed thrust straight forward at chest height from the ready stance, both feet planted.",
+   "frames": [
+    {"role": "windup", "pose": "Wide stance, weight sunk on the bent back far leg, front near leg straight, both hands pulling the hilt back to the far hip, blade level, point forward."},
+    {"role": "hit", "pose": "Weight driven onto the bent front near knee, back far leg straight, both arms punched out straight, blade level at chest height, its point at full reach ahead."},
+    {"role": "recover", "pose": "Torso upright, weight centred, near foot planted well ahead of the far foot, elbows bent drawing the hilt to the belly, blade angled up and forward before the chest."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "jab2": {
+   "motion": "A quick rising backhand cut across the body, from low beside the far hip up to head height in front.",
+   "frames": [
+    {"role": "windup", "pose": "Knees bent in a wide stance, near foot in front, shoulders turned away, both hands dropped beside the far hip, blade pointing down and back behind him, head forward."},
+    {"role": "hit", "pose": "Shoulders snapped square, weight on the bent front near leg, back far leg straight, both arms stretched up and forward, blade pointing diagonally up, tip above head height in front."},
+    {"role": "recover", "pose": "Weight centred in a wide stance, near foot ahead of the far foot, hilt lowered to chest height close to the body, blade upright and tilted slightly forward, calm eyes."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "jab3": {
+   "motion": "The combo finisher: a long step in and a strong downward diagonal slash that ends extended forward at waist height.",
+   "frames": [
+    {"role": "windup", "pose": "Weight rocked onto the bent back far leg, front near foot light on its toes, blade raised high over the far shoulder, tip pointing up and back, chest lifted."},
+    {"role": "hit", "pose": "Front near foot stepped a long stride forward, knee bent deep, back far leg straight and planted, torso leaning in, arms straight, blade slashed down to waist height pointing forward."},
+    {"role": "recover", "pose": "Front near foot drawn half-way back, still well ahead of the far foot, body rising, weight centring, both hands lifting the blade from low in front toward a calm guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "ftilt": {
+   "motion": "A level two-handed slash forward at chest height, drawn from over the rear shoulder, the weight moving from the back foot to the front foot.",
+   "frames": [
+    {"role": "windup", "pose": "Weight on the bent back far leg, front near leg stretched almost straight ahead, shoulders turned away, blade drawn back over the rear shoulder pointing behind him, eyes forward."},
+    {"role": "swing", "pose": "Hips already turned to the front, front near knee bending, back far leg pushing, both hands leading past the chest while the blade trails level behind his shoulders."},
+    {"role": "hit", "pose": "Weight fully on the bent front near leg, back far leg straight with its foot planted, far shoulder leading, both arms extended, blade level at chest height pointing straight ahead."},
+    {"role": "follow", "pose": "Feet still wide apart, front near knee bent, torso twisted far round with the head still forward, blade carried past the target, pointing down and back beside the near hip."},
+    {"role": "recover", "pose": "Torso unwinding to face forward, weight centring in a wide stance, near foot ahead of the far foot, blade swinging up in front toward a low guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "utilt": {
+   "motion": "An arcing slash from low in front, up over the head and down behind him, both feet planted.",
+   "frames": [
+    {"role": "windup", "pose": "Crouched with both knees bent, near foot planted ahead of the far foot, back rounded, both hands low before the knees, blade pointing forward and down, eyes looking up."},
+    {"role": "hit", "pose": "Legs pushing up from a wide stance, near foot in front, both arms swung up and forward, blade pointing steeply up and forward, tip above head height, head tilted up."},
+    {"role": "hit", "pose": "Standing tall, legs straight, feet planted wide with the near foot in front, both arms fully extended overhead, blade pointing straight up above his head, face turned up."},
+    {"role": "follow", "pose": "Back arched and hips pushed forward, feet still planted wide with the near foot in front, arms carried over behind the head, blade pointing up and back behind him."},
+    {"role": "recover", "pose": "Knees bending again in the wide stance, near foot in front, arms bringing the blade forward over the head and down before the chest, settling toward a low guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "dtilt": {
+   "motion": "A low crouching draw cut that sweeps the blade forward along the ground at ankle height.",
+   "frames": [
+    {"role": "windup", "pose": "Deep crouch, near foot planted ahead of the far foot, torso twisted away, hilt pulled back to the far hip, blade pointing low behind him, eyes on the ground ahead."},
+    {"role": "hit", "pose": "Very low lunge, front near knee bent deep, back far leg stretched straight behind, torso leaning forward, arms extended low, blade level just above the ground, point at full reach."},
+    {"role": "follow", "pose": "Still low on the bent front near knee, back far leg stretched behind, torso lifting upright, the cut carried up, blade pointing forward and up, tip at chest height."},
+    {"role": "recover", "pose": "Half risen from the crouch, weight centred between wide feet, near foot in front, hilt drawn back to the belly, blade angled forward and down toward a low guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "dash_attack": {
+   "motion": "Out of a full run, a lunging thrust that drives the blade ahead at chest height, then a skid to a stop.",
+   "frames": [
+    {"role": "windup", "pose": "Running hard, body leaning far forward, near leg reaching ahead, far leg kicked up behind, legs wide apart, both hands holding the hilt at the far hip, tip trailing behind."},
+    {"role": "swing", "pose": "Near foot landing far ahead, far leg pushing off straight behind, body low and driving forward, both hands shooting forward from the hip, blade level at waist height, elbows bent."},
+    {"role": "hit", "pose": "Deep running lunge, front near knee bent hard, back far leg stretched straight behind, torso stretched forward, both arms straight, blade level at chest height thrust ahead at full reach."},
+    {"role": "follow", "pose": "Skidding to a stop on the front near heel, front leg braced straight, back far leg bent behind, torso leaning back to brake, blade still extended forward, tip dipping."},
+    {"role": "recover", "pose": "Standing upright, back far foot brought up to a normal wide stance behind the near foot, arms relaxing, both hands lowering the blade in front toward a low guard."}
+   ],
+   "anchor": "body", "air": false, "loop": false
+  },
+  "fsmash": {
+   "motion": "The forward finishing blow: a deep coil with the blade raised behind the head, a long step in, and a huge downward chop in front with the whole body committed.",
+   "frames": [
+    {"role": "windup", "pose": "Weight sinking onto the back far leg, front near heel lifting, both hands swinging the blade up from a low guard past the far shoulder, shoulders starting to turn away."},
+    {"role": "windup", "pose": "Deep coil: back far knee bent carrying all the weight, front near leg stretched straight ahead, blade raised high behind his head pointing down his back, elbows up, glaring forward."},
+    {"role": "swing", "pose": "Front near foot striding far forward, back far foot planted and pushing, body rising tall, both arms driving overhead, blade pointing straight up at the top of its arc."},
+    {"role": "hit", "pose": "Front near knee deeply bent, back far leg straight and planted, torso thrown forward, arms locked straight, blade chopped down in front pointing forward and down, tip at shin height."},
+    {"role": "follow", "pose": "Body folded low over the bent front near knee, back far leg stretched behind, head down, blade carried past the front shin, pointing down and back, tip near the ground."},
+    {"role": "recover", "pose": "Pushing up off the front near leg, torso straightening, weight returning to centre, front foot sliding back but still ahead of the far foot, blade lifting to waist height."},
+    {"role": "ready", "pose": "Relaxed ready stance, feet wide with the near foot in front, knees bent, back straight, both hands holding the blade low in front pointing forward and slightly up, calm gaze."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "usmash": {
+   "motion": "The upward finishing blow: a very low crouch with the blade at the hip, then an explosive rising slash straight above the head, up on the toes.",
+   "frames": [
+    {"role": "windup", "pose": "Knees bending, hips sinking in a wide stance, near foot in front, shoulders turning away, both hands bringing the blade down beside the far hip, tip pointing back and down."},
+    {"role": "windup", "pose": "Crouched very low on wide feet, near foot in front, back rounded, blade held low by the far hip pointing behind him, body coiled like a spring, eyes straight up."},
+    {"role": "swing", "pose": "Legs driving up out of the crouch, feet wide with the near foot in front, hips thrusting forward, both arms sweeping up, blade pointing forward and up at head height."},
+    {"role": "hit", "pose": "Stretched to full height on the toes of both feet, near foot in front, one straight line from toes to blade tip, both arms locked overhead, blade pointing straight up."},
+    {"role": "follow", "pose": "Heels dropping to the ground, feet apart with the near foot in front, back arched, chest out, arms carried back over the head, blade pointing up and back behind him."},
+    {"role": "recover", "pose": "Flat on wide feet, near foot in front, knees bending to absorb the landing, arms bringing the blade forward and down before the chest, head lowering to look ahead."},
+    {"role": "ready", "pose": "Relaxed ready stance, feet wide with the near foot in front, knees bent, back straight, both hands holding the blade low in front pointing forward and slightly up, calm gaze."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "dsmash": {
+   "motion": "The low finishing blow: from a very low wide stance, a sweeping cut at shin height in front with the weight on the front leg, then the weight thrown onto the back leg for a cut at shin height behind him, the back foot never moving.",
+   "frames": [
+    {"role": "windup", "pose": "Front near foot sliding forward into a wider stance, hips dropping, both hands bringing the hilt to the far hip, blade level and pointing behind him, head forward."},
+    {"role": "windup", "pose": "Very low wide stance, thighs level, near foot in front, torso twisted away from the target, shoulders hunched, blade held level at the far hip pointing behind him, eyes ahead."},
+    {"role": "hit", "pose": "Low wide stance, weight on the deeply bent front near knee, back far leg straight, torso lunging forward, arms straight, blade level at shin height, point at full reach ahead."},
+    {"role": "swing", "pose": "Low wide stance, near foot in front, weight in the middle, both knees bent, torso turning toward the viewer, elbows pulling the blade level before the knees, head turning behind."},
+    {"role": "hit", "pose": "Low wide stance, weight thrown onto the bent back far knee, front near leg straight, torso turned to the rear, arms straight, blade level at shin height pointing behind him."},
+    {"role": "follow", "pose": "Still low, weight on the bent back far knee, front near leg straight, head looking behind, the cut carried up, blade pointing back and up behind him at chest height."},
+    {"role": "recover", "pose": "Rising from the low stance, torso turning to face right, front near foot sliding in to a normal width, both hands bringing the blade round in front at waist height."},
+    {"role": "ready", "pose": "Relaxed ready stance, feet wide with the near foot in front, knees bent, back straight, both hands holding the blade low in front pointing forward and slightly up, calm gaze."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "nair": {
+   "motion": "A tucked mid-air spin with the blade held out level, cutting all the way around him.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air, both knees tucking up together toward the chest, torso twisted away, both hands at the far hip, blade level pointing behind him, head forward."},
+    {"role": "hit", "pose": "In mid-air facing right, both knees tucked tight together under him, both arms straight out, blade level at chest height, its point at full reach ahead."},
+    {"role": "hit", "pose": "In mid-air half-way through the spin, seen from behind, knees still tucked together, both arms straight out, blade level at chest height pointing behind him to the left."},
+    {"role": "hit", "pose": "In mid-air finishing the spin, facing right again, legs opening apart below him, both arms extended, blade sweeping low in front, pointing forward and down at knee height."},
+    {"role": "follow", "pose": "In mid-air, legs unfolding apart with the near leg ahead, torso still turning past the front, arms relaxing, blade carried round beside the near hip pointing down and back."},
+    {"role": "recover", "pose": "In mid-air and upright, legs hanging apart ready to land, near leg ahead of the far leg, both hands bringing the blade back to a low guard in front."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "fair": {
+   "motion": "A mid-air downward arcing cut in front, from high behind the head down past the knees.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air, back arched and chest out, both knees bent with heels trailing behind, blade raised high above and behind his head pointing back, eyes on the target ahead."},
+    {"role": "swing", "pose": "In mid-air, body starting to curl forward, near knee lifting ahead and far leg trailing behind, both arms straight overhead, blade pointing up and slightly forward."},
+    {"role": "hit", "pose": "In mid-air, body curled forward, near knee tucked up in front, far leg trailing behind, both arms locked straight, blade pointing forward and slightly down at shoulder height, full reach."},
+    {"role": "follow", "pose": "In mid-air, folded forward over both tucked knees, head lowered, both arms carried down, blade pointing down and slightly back below his shins."},
+    {"role": "recover", "pose": "In mid-air, body opening upright, legs extending down and apart to land with the near leg ahead, both hands lifting the blade to a low guard before the waist."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "bair": {
+   "motion": "A mid-air backward cut: still facing right, he twists at the waist and slashes over his shoulder to strike behind him.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air facing right, knees slightly bent, legs apart with the near leg ahead, head turned to look back over his shoulder, blade cocked upright before the chest, elbows tight."},
+    {"role": "swing", "pose": "In mid-air, legs still pointing right, waist twisting backward, both arms swinging up over the near shoulder, blade pointing straight up, head looking behind him."},
+    {"role": "hit", "pose": "In mid-air, legs kicked forward to the right, torso twisted fully backward and leaning back, both arms straight, blade level at shoulder height pointing behind him to the left."},
+    {"role": "follow", "pose": "In mid-air, torso still twisted back, head looking behind, blade carried down behind him pointing down and back below hip height, legs apart and swung forward as a counterweight."},
+    {"role": "recover", "pose": "In mid-air, torso unwinding to face right again, legs hanging apart with the near leg ahead, blade swinging forward past the hip to a low guard in front."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "uair": {
+   "motion": "A mid-air rising cut that arcs from low in front to straight above the head and over behind.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air, body compact, both knees bent with the near knee ahead, both hands low at the far hip, blade pointing forward and down, head tilted up."},
+    {"role": "swing", "pose": "In mid-air, body lengthening, both arms sweeping up before the face, blade pointing up and forward at a steep angle, legs starting to dangle apart."},
+    {"role": "hit", "pose": "In mid-air, body stretched long and straight, legs dangling apart with the near leg ahead, both arms locked overhead, blade pointing straight up far above his head, face turned up."},
+    {"role": "follow", "pose": "In mid-air, back arched, both arms carried back behind the head, blade pointing up and back behind him, legs apart and swinging slightly forward, chin up."},
+    {"role": "recover", "pose": "In mid-air, body relaxing upright, knees bent, legs apart with the near leg ahead, arms bringing the blade forward and down to a low guard before the waist."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "dair": {
+   "motion": "A mid-air downward stab: the blade is turned point-down overhead, then driven straight down below the feet with the knees pulled up.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air, both knees starting to pull up together, both hands lifting the hilt before the face, blade turning to point down, head bowed to look below."},
+    {"role": "windup", "pose": "In mid-air, both knees tucked high together, hilt raised in both hands high above his head, blade pointing straight down before the chest, eyes fixed below."},
+    {"role": "swing", "pose": "In mid-air, both arms driving down past the chest, hilt at belly height, blade pointing straight down in front of the tucked knees, shoulders hunched over it."},
+    {"role": "hit", "pose": "In mid-air, body upright like a nail, both knees pulled up together, both arms locked straight down, blade pointing straight down, its tip far below his feet."},
+    {"role": "follow", "pose": "In mid-air, the stab spent: elbows bending to pull the hilt up to the chest, blade still pointing down, tip level with the feet, legs unfolding apart, head lifting."},
+    {"role": "recover", "pose": "In mid-air, hilt pulled back to the waist, blade swinging forward to a low guard, legs extended down and apart ready to land, near leg ahead."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  }
+ }
+}

@@ -1,0 +1,2740 @@
+{
+ "_note": "Each warrior's idle, taunt, victory and his own three smash finishers. Legs: the near leg (toward the viewer) is always the front leg and the far leg is the back leg; poses name them so the legs never cross or overlap, and no pose stands with the feet together (one leg would hide the other). In a turn or a hit behind him only the torso twists: the feet stay where they are. A 'ready' frame is the warrior's idle frame 1, word for word.",
+ "warriors": {
+  "gladiator": {
+   "idle": {
+    "motion": "His ready stance breathing: a showman's easy bounce behind the tall shield, sword twitching at his hip.",
+    "frames": [
+     {
+      "pose": "Fighting stance, near leg forward and far leg back, knees bent, tall shield upright in front on the near arm, short sword low beside the far hip, chin up."
+     },
+     {
+      "pose": "Knees sinking a little deeper, shoulders dropping, the tall shield lowered a hand's width, short sword tip dipping toward the ground, head steady."
+     },
+     {
+      "pose": "Weight rocked onto the back far foot, chest swelling proudly, short sword rolled in his wrist so its tip points up beside his hip, shield steady in front."
+     },
+     {
+      "pose": "Rising onto the front near foot, chest lifted, tall shield nudged forward, short sword level and pointing ahead, helmet crest swaying."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He straightens up, lowers the shield and thrusts his sword high to an unseen crowd, then points it at his opponent.",
+    "frames": [
+     {
+      "pose": "Straightening up out of his stance, tall shield swinging down to his near side, short sword starting to lift, head turning up toward the stands."
+     },
+     {
+      "pose": "Standing tall with feet apart, shield lowered at arm's length beside his near leg, short sword thrust high overhead on a straight far arm, chest out."
+     },
+     {
+      "pose": "Leaning back with the short sword pumped even higher overhead, chin raised to the crowd, shield hanging low at his near side, back far knee bent."
+     },
+     {
+      "pose": "Short sword swept down in a wide showman's arc to point straight forward at shoulder height, shield lifting on the near arm, front near foot stamping."
+     },
+     {
+      "pose": "Knees bending, tall shield upright in front, short sword dropping to the far hip, settling into his fighting stance."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He opens his arms to the crowd, beats sword on shield, then thrusts the sword skyward and holds it.",
+    "frames": [
+     {
+      "pose": "Arms spread wide, feet planted apart, short sword out behind him in the far hand, tall shield swung open on the near arm, chest bared, head thrown back."
+     },
+     {
+      "pose": "Knees bent, the flat of the short sword struck against the face of the tall shield held at his chest, head forward."
+     },
+     {
+      "pose": "Standing proud and still, short sword thrust skyward on a straight far arm, tall shield resting on his near hip, chin high, chest out."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A showman's finishing blow: he throws his shield wide to bare his chest and brings the short sword down in a huge stepping overhead slash.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Fighting stance, near leg forward and far leg back, knees bent, tall shield upright in front on the near arm, short sword low beside the far hip, chin up."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight thrown onto the bent back far leg, torso twisted away, short sword raised high behind his helmet crest, tall shield pulled in across his chest."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot lifting into a long step, hips starting to turn forward, shield swinging open to bare his chest, short sword cocked high behind his head."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot stamping down far ahead, shoulders whipping round, short sword overhead mid-arc with its tip pointing straight up, shield flung out behind."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep lunge on the bent front near knee, back far leg straight, far arm fully extended, short sword slashed down to waist height pointing straight ahead, shield trailing behind."
+      },
+      {
+       "role": "follow",
+       "pose": "Short sword carried past the target until its tip nearly touches the ground ahead, torso folded over the front near thigh, back far leg straight, shield trailing behind him."
+      },
+      {
+       "role": "recover",
+       "pose": "Pushing up off the front near foot and drawing it back, shield swinging round to the front, short sword pulled in toward the far hip, head rising."
+      },
+      {
+       "role": "ready",
+       "pose": "Fighting stance, near leg forward and far leg back, knees bent, tall shield upright in front on the near arm, short sword low beside the far hip, chin up."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He coils behind his shield, then rips the short sword from the ground to the sky in a rising slash, ending on his toes like a victor.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping his weight with knees bending deep, tall shield pulled tight to his chest, short sword sinking low beside the far knee, head ducked."
+      },
+      {
+       "role": "windup",
+       "pose": "Coiled in a deep crouch on both feet, torso bent forward, short sword tip touching the ground in front of his toes, shield hugged close, eyes turned upward."
+      },
+      {
+       "role": "swing",
+       "pose": "Legs driving upward, short sword ripping up past the front of the shield at chest height, edge leading, shoulders opening, head tipping back."
+      },
+      {
+       "role": "hit",
+       "pose": "Stretched tall on his toes, far arm straight up, short sword vertical high above his crest, shield thrown wide to the near side, chest bared."
+      },
+      {
+       "role": "follow",
+       "pose": "Short sword carried over and back behind his head, back arched, heels dropping to the ground, shield arm swinging down at his near side."
+      },
+      {
+       "role": "recover",
+       "pose": "Knees bending as he drops, short sword circling down behind the far shoulder to his hip, shield coming round to the front."
+      },
+      {
+       "role": "ready",
+       "pose": "Fighting stance, near leg forward and far leg back, knees bent, tall shield upright in front on the near arm, short sword low beside the far hip, chin up."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "Low and flashy: a sword slash along the ground in front, then he twists and slams the bottom rim of his tall shield down behind him.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping low with feet wide apart, tall shield planted upright in front, short sword drawn back across his belly toward the near hip, blade flat."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched very low in a wide stance, short sword cocked far back beside his rear hip with its tip pointing behind, shield forward, shoulders twisted away."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, short sword slashed flat along the ground in front at ankle height, far arm at full reach forward, shield swung open to the near side."
+      },
+      {
+       "role": "swing",
+       "pose": "Low wide stance, torso twisting hard to the rear, head snapping to look behind, tall shield lifted high on the near arm above his back shoulder, sword low in front."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, feet planted, upper body twisted to the rear, the tall shield's bottom rim slammed onto the ground behind his back far heel, sword arm flung forward."
+      },
+      {
+       "role": "follow",
+       "pose": "Leaning over the grounded shield behind him, back far knee deeply bent, short sword raised level in front for balance, head looking back over the shield."
+      },
+      {
+       "role": "recover",
+       "pose": "Hauling the shield round to the front as he rises from the wide stance, short sword dropping to the far hip, head turning forward."
+      },
+      {
+       "role": "ready",
+       "pose": "Fighting stance, near leg forward and far leg back, knees bent, tall shield upright in front on the near arm, short sword low beside the far hip, chin up."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "ronin": {
+   "idle": {
+    "motion": "His ready stance breathing: almost motionless, only the katana's tip and his shoulders moving.",
+    "frames": [
+     {
+      "pose": "Low still stance, near leg forward and bent, far leg back, katana in both hands, hilt at his near hip, blade angled low forward, head level."
+     },
+     {
+      "pose": "Low stance, shoulders settling on a slow breath out, katana tip sinking toward the ground in front, knees a touch deeper, eyes fixed ahead."
+     },
+     {
+      "pose": "Low stance, weight eased onto the back far leg, katana lifted in both hands until its tip points at throat height, back straight, chin tucked."
+     },
+     {
+      "pose": "Low stance, front near foot slid a little forward, katana lowered to waist height pointing ahead, elbows relaxed, horned helmet perfectly level."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He flicks the blade clean, slides the katana slowly into the scabbard at his hip with his head bowed, then draws again.",
+    "frames": [
+     {
+      "pose": "Standing up from his stance with feet apart, katana held out ahead in the far hand at waist height with the blade level, near hand moving to his scabbard."
+     },
+     {
+      "pose": "Upright, a sharp wrist flick snapping the katana's blade downward beside his front near leg as if shaking it clean, head turned toward the blade."
+     },
+     {
+      "pose": "Standing with feet apart, far hand pushed out in front holding the hilt, the katana's tip at the mouth of the scabbard at his near hip, near hand gripping it."
+     },
+     {
+      "pose": "Standing with feet apart, katana half sheathed, sliding backward into the scabbard at his near hip, far hand drawing the hilt toward his belly, head starting to bow."
+     },
+     {
+      "pose": "Katana fully sheathed, both hands resting on hilt and scabbard at his near hip, feet a short step apart with the near foot ahead, head bowed low, perfectly still."
+     },
+     {
+      "pose": "Front near foot sliding out, knees bending, katana drawn halfway out of the scabbard in the far hand, head lifting, eyes back on the opponent."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 110
+   },
+   "victory": {
+    "motion": "One slow last cut, a flick of the blade, and he stands calm and upright with the katana resting on his shoulder.",
+    "frames": [
+     {
+      "pose": "Front near knee bent, a slow level cut finishing with the katana held out ahead at arm's length in the far hand, blade level, head following the blade."
+     },
+     {
+      "pose": "Rising upright, katana flicked downward beside his far leg in one hand, near hand resting on his scabbard, face turned forward and calm."
+     },
+     {
+      "pose": "Feet settling a short step apart with the near foot ahead, katana lifted in a lazy arc toward his far shoulder with the edge up, chest relaxed."
+     },
+     {
+      "pose": "Standing calm and upright, the katana's spine resting on his far shoulder with the blade pointing up behind him, near hand on his hip, head level."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "An iaido draw cut: he hides the katana at his hip like a sheathed blade, holds utterly still, then explodes into one flat cut at full lunge.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Low still stance, near leg forward and bent, far leg back, katana in both hands, hilt at his near hip, blade angled low forward, head level."
+      },
+      {
+       "role": "windup",
+       "pose": "Sunk very low on the bent back far leg, torso twisted away, katana drawn back flat along his near hip like a sheathed blade, tip pointing behind, eyes locked forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot slid a long half step forward, torso pitching over it, back far leg loaded, katana held at the near hip with its hilt pushed toward the target."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot driving into a long lunge, katana whipping out from the hip halfway through a flat arc at waist height, arms uncoiling, blade angled forward."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep front lunge, back far leg straight, both arms fully extended forward, katana level at chest height pointing straight ahead at the end of a horizontal cut."
+      },
+      {
+       "role": "follow",
+       "pose": "Katana carried round past the target until the blade points back over his far shoulder, torso fully turned, front near knee deeply bent, back far heel raised."
+      },
+      {
+       "role": "recover",
+       "pose": "Drawing the front near foot back, katana lowering slowly in both hands to the centre line, body rising a little, gaze unbroken."
+      },
+      {
+       "role": "ready",
+       "pose": "Low still stance, near leg forward and bent, far leg back, katana in both hands, hilt at his near hip, blade angled low forward, head level."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "From one knee he cuts straight up, rising to his full height with the katana vertical overhead.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Sinking down with the back far knee dropping toward the ground, katana lowered in both hands so the blade points down and back beside his back far leg."
+      },
+      {
+       "role": "windup",
+       "pose": "Kneeling low on the back far knee, torso bent forward, katana held low behind his rear hip with the edge turned up, tip on the ground behind, eyes raised."
+      },
+      {
+       "role": "swing",
+       "pose": "Surging up off the back far knee, katana slicing upward in front of his body at chest height, edge leading, tip trailing low, elbows tight."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall on straight legs with heels lifted, both arms stretched overhead, katana vertical with its tip at the highest point above his horned helmet."
+      },
+      {
+       "role": "follow",
+       "pose": "Katana tipped back past vertical behind his head, elbows high and wide, chest open, weight settling onto both heels, face lifted."
+      },
+      {
+       "role": "recover",
+       "pose": "Katana brought down slowly in front to chest height in both hands, knees bending, back far foot sliding out behind."
+      },
+      {
+       "role": "ready",
+       "pose": "Low still stance, near leg forward and bent, far leg back, katana in both hands, hilt at his near hip, blade angled low forward, head level."
+      }
+     ],
+     "anchor": "front_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "No wasted movement: a flat cut along the ground in front, then without turning his feet he reverses the katana and thrusts it straight behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping into a low wide stance, katana drawn back to the near hip in both hands, blade level and pointing behind him."
+      },
+      {
+       "role": "windup",
+       "pose": "Very low wide stance, weight centred, katana cocked at the near hip with its tip far behind, shoulders turned away, chin tucked, eyes on the ground ahead."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, katana slashed flat across the front at shin height, both arms extended forward and down, blade pointing ahead just above the ground."
+      },
+      {
+       "role": "swing",
+       "pose": "Low wide stance with feet unmoved, katana flipped to point backward with the hilt pulled in to his far hip, head turning over his rear shoulder."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, both hands thrusting the katana straight behind him past his rear hip at knee height, blade fully extended backward, eyes over his shoulder."
+      },
+      {
+       "role": "follow",
+       "pose": "Low wide stance, katana drawn back out of the rear thrust with the blade sliding forward along his hip, head turning to the front."
+      },
+      {
+       "role": "recover",
+       "pose": "Rising from the wide stance, front near foot drawing in, katana circling to the front in both hands with its tip low."
+      },
+      {
+       "role": "ready",
+       "pose": "Low still stance, near leg forward and bent, far leg back, katana in both hands, hilt at his near hip, blade angled low forward, head level."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "huscarl": {
+   "idle": {
+    "motion": "His ready stance breathing: a heaving, growling hunch, the long axe never still.",
+    "frames": [
+     {
+      "pose": "Heavy hunched stance, feet wide with the near leg in front, long axe across his body in both hands, axe head low by his front near knee, head lowered, glaring."
+     },
+     {
+      "pose": "Hunched stance, chest heaving up on a big breath, long axe lifted across his body to hip height in both hands, shoulders rising, beard jutting."
+     },
+     {
+      "pose": "Hunched stance, weight rolled onto the back far foot, long axe head swinging back beside his back far knee, front shoulder dropped, teeth bared."
+     },
+     {
+      "pose": "Hunched stance, weight lurching onto the front near foot, long axe head swinging forward past his front near shin, fur cloak swaying, head thrust out."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He rears up and roars with the axe held overhead in both hands, then slams its butt on the ground.",
+    "frames": [
+     {
+      "pose": "Rearing up from his hunch with feet wide, long axe hauled upward in both hands past his chest, head tipping back, mouth opening."
+     },
+     {
+      "pose": "Standing tall with feet wide, long axe held level overhead on two straight arms, head thrown back in a full roar, red beard jutting."
+     },
+     {
+      "pose": "Leaning far back with knees bent, long axe shaken overhead in both hands, chest thrust out, fur cloak flaring behind him, roaring."
+     },
+     {
+      "pose": "Leaning forward over the bent front near knee, the long axe's butt slammed onto the ground in front of him, both hands on the upright haft, snarling at the opponent."
+     },
+     {
+      "pose": "Long axe dragged back across his body in both hands, shoulders hunching, head lowering into his heavy stance."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 110
+   },
+   "victory": {
+    "motion": "He drops the axe head to the ground, leans on the upright haft and laughs with his head thrown back.",
+    "frames": [
+     {
+      "pose": "Long axe swung down in his far hand and planted head-down on the ground beside his front near foot, haft upright, chest heaving, grinning."
+     },
+     {
+      "pose": "Standing with feet apart, far forearm leaning on top of the upright axe haft, hips cocked, near fist on his hip, shoulders shaking as a laugh starts."
+     },
+     {
+      "pose": "Head thrown back in a booming laugh, feet planted apart, weight leaning on the upright long axe, near hand slapping his belly, fur cloak hanging open."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A berserker's haymaker: he winds the axe far behind him and hurls it round in a level full-body swing that drags him past the target.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Heavy hunched stance, feet wide with the near leg in front, long axe across his body in both hands, axe head low by his front near knee, head lowered, glaring."
+      },
+      {
+       "role": "windup",
+       "pose": "Body wound far round to the rear, weight on the bent back far leg, long axe pulled back behind him at shoulder height in both hands, teeth bared."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot stepping out wide, hips starting to whip forward while the long axe lags far behind his back shoulder, cloak swinging, mouth open in a roar."
+      },
+      {
+       "role": "swing",
+       "pose": "Shoulders hurling round, long axe halfway through a level swing, its head passing in front of his chest toward the target, weight crashing onto the front near foot."
+      },
+      {
+       "role": "hit",
+       "pose": "Front near knee bent, back far leg straight, both arms fully extended forward, long axe horizontal at chest height with its head far out in front, roaring."
+      },
+      {
+       "role": "follow",
+       "pose": "Long axe carried on round past the target until its head points behind him over his far shoulder, torso over-rotated, back far heel lifted, fur cloak whipping round."
+      },
+      {
+       "role": "recover",
+       "pose": "Staggering to a stop over the front near foot, long axe head thudding onto the ground beside him, shoulders heaving, head hanging."
+      },
+      {
+       "role": "ready",
+       "pose": "Heavy hunched stance, feet wide with the near leg in front, long axe across his body in both hands, axe head low by his front near knee, head lowered, glaring."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He lets the axe head drop to the ground, then heaves it straight up overhead with his whole body, its weight bending him over backward.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Hunching forward, long axe head dropped to the ground in front of his toes, both hands low on the haft, knees bending."
+      },
+      {
+       "role": "windup",
+       "pose": "Deep squat with a rounded back, long axe head resting on the ground out in front, arms straight down gripping the haft end, head down, snarling."
+      },
+      {
+       "role": "swing",
+       "pose": "Legs exploding upward, long axe heaved up in front of him with its head at face height, arms straightening, back beginning to arch."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing at full stretch with his back arched, both arms locked overhead, long axe vertical with its head at the very top, mouth wide in a roar."
+      },
+      {
+       "role": "follow",
+       "pose": "Long axe carried over behind his head with the haft across his upper back, elbows high, belly thrust forward, heels digging in."
+      },
+      {
+       "role": "follow",
+       "pose": "Bent over backward under the weight, long axe head hanging down behind his knees, face to the sky, feet wide to keep his balance."
+      },
+      {
+       "role": "recover",
+       "pose": "Feet wide, long axe heaved back over his far shoulder and down across his body, shoulders hunching forward, knees bending, chest heaving."
+      },
+      {
+       "role": "ready",
+       "pose": "Heavy hunched stance, feet wide with the near leg in front, long axe across his body in both hands, axe head low by his front near knee, head lowered, glaring."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "One wild whirl of the axe with his feet planted wide: it scythes along the ground in front and its momentum wrenches his torso round to scythe behind him.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Squatting low with feet wide, long axe swung back to his rear side in both hands, axe head low behind his back far foot."
+      },
+      {
+       "role": "windup",
+       "pose": "Low wide squat, torso twisted fully to the rear, long axe held out behind him just above the ground at arm's length, face snarling forward over his shoulder."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide squat, long axe scything along the ground in front at ankle height, both arms fully extended, axe head far ahead of his front near foot."
+      },
+      {
+       "role": "swing",
+       "pose": "Low squat with feet planted wide, near leg in front, torso wrenching round to the rear, long axe sweeping low behind his legs, fur cloak flying, head leading the turn."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide squat, torso wrenched round to the rear, long axe at full stretch along the ground behind him, axe head far behind his back far foot."
+      },
+      {
+       "role": "follow",
+       "pose": "Pulled off balance backward, long axe swinging up behind him to waist height, one hand loosening on the haft, front near heel sliding."
+      },
+      {
+       "role": "recover",
+       "pose": "Feet planted wide, long axe hauled back across his body to the front as he rises from the squat, chest heaving."
+      },
+      {
+       "role": "ready",
+       "pose": "Heavy hunched stance, feet wide with the near leg in front, long axe across his body in both hands, axe head low by his front near knee, head lowered, glaring."
+      }
+     ],
+     "anchor": "body",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "knight": {
+   "idle": {
+    "motion": "His ready stance breathing: a disciplined guard shifting by inches under the weight of plate.",
+    "frames": [
+     {
+      "pose": "Upright guard, feet a stride apart, near leg in front with the knee bent, longsword in both hands at his hip, point forward and low, great helm level."
+     },
+     {
+      "pose": "Upright guard, near leg in front, longsword point raised to face height in both hands, hilt at his hip, armoured shoulders squared, white surcoat hanging straight."
+     },
+     {
+      "pose": "Upright guard, weight settled onto the back far leg, longsword point lowered toward the ground ahead, front near heel lifted slightly, helm tilted down."
+     },
+     {
+      "pose": "Upright guard, weight pressed onto the front near knee, longsword hilt pushed a hand forward at waist height with the point level, surcoat swaying."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "A formal salute: he stands to attention with the hilt before his visor and the blade pointing up, then sweeps it down.",
+    "frames": [
+     {
+      "pose": "Standing up straight, front near foot drawn back to a short step ahead of the far foot, longsword lifting in both hands before his chest, point rising."
+     },
+     {
+      "pose": "At attention with feet a short step apart, longsword held upright before his face with the cross-guard at his visor, blade pointing straight up, elbows in."
+     },
+     {
+      "pose": "At attention with feet a short step apart, great helm bowed forward behind the upright longsword, hilt lowered to his chest, blade vertical, surcoat hanging straight."
+     },
+     {
+      "pose": "Standing tall with feet a short step apart, longsword swept down in the far hand to point at the ground just ahead of him, arm straight, helm raised proudly."
+     },
+     {
+      "pose": "Front near foot stepping out, knees bending, longsword returned to both hands at his hip with the point forward and low."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He raises the longsword, reverses it and plants it point-down in front of him, both hands on the pommel.",
+    "frames": [
+     {
+      "pose": "Standing tall with feet apart, longsword raised high overhead in both hands with the point to the sky, great helm tilted up."
+     },
+     {
+      "pose": "Standing with feet apart, longsword reversed and lowered point-down in front of him, both hands on the grip at chest height, blade vertical, helm looking down."
+     },
+     {
+      "pose": "Knees bending slightly as he drives the longsword's point into the ground between his feet, both hands pushing down on the hilt."
+     },
+     {
+      "pose": "Standing tall and still with feet apart, longsword upright point-down in front of him, both gauntlets resting on the pommel at his belt, helm level."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A knight's wrath cut: from a high guard over the rear shoulder he takes one heavy step and cleaves down two-handed.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Upright guard, feet a stride apart, near leg in front with the knee bent, longsword in both hands at his hip, point forward and low, great helm level."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight on the back far leg, longsword raised in both hands over his rear shoulder with the blade angled back and down behind him, front shoulder toward the target."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot lifting into a heavy step, hips turning forward, longsword held high above his helm with the point aimed behind, elbows wide."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot landing far ahead, longsword cleaving down from overhead with the blade diagonal in front of his visor, armoured shoulders driving forward."
+      },
+      {
+       "role": "hit",
+       "pose": "Long forward stance, front near knee bent, back far leg straight, both arms extended, longsword cut down to waist height in front with the point far forward."
+      },
+      {
+       "role": "follow",
+       "pose": "Longsword carried on down until its point hangs just above the ground ahead, torso leaning over the front near knee, surcoat swinging forward."
+      },
+      {
+       "role": "recover",
+       "pose": "Straightening under the weight of his armour, front near foot drawing back, longsword pulled in to his hip with the point rising."
+      },
+      {
+       "role": "ready",
+       "pose": "Upright guard, feet a stride apart, near leg in front with the knee bent, longsword in both hands at his hip, point forward and low, great helm level."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "A half-sword thrust: he grips the blade with his near hand like a short spear and drives the point straight up.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Near hand leaving the grip and clamping onto the middle of the longsword's blade, the sword turning point-up in front of his chest, knees bending."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched with knees deeply bent, longsword gripped like a short spear, far hand on the hilt low at his hip, near hand on the mid-blade, point aimed straight up."
+      },
+      {
+       "role": "swing",
+       "pose": "Legs pushing up, both hands driving the half-gripped longsword upward past his visor, point leading, elbows rising."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing at full height on his toes, both arms thrust overhead, longsword vertical with its point at the highest above his helm, near hand on the mid-blade."
+      },
+      {
+       "role": "follow",
+       "pose": "Heels landing with feet apart, half-gripped longsword drawn down in front of his helm to chest height, point skyward, elbows bent wide, helm tipped back."
+      },
+      {
+       "role": "recover",
+       "pose": "Near hand sliding off the blade back to the grip, longsword lowering in front with the point forward, knees flexing."
+      },
+      {
+       "role": "ready",
+       "pose": "Upright guard, feet a stride apart, near leg in front with the knee bent, longsword in both hands at his hip, point forward and low, great helm level."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "A low sweep along the ground in front, then he half-swords the blade and thrusts it straight behind him without turning.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees bending into a wide braced stance, longsword swung back to his rear side in both hands with the point low behind him."
+      },
+      {
+       "role": "windup",
+       "pose": "Low wide stance, near leg in front, longsword held back beside his far hip with its point low behind him just off the ground, great helm fixed ahead."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, longsword swept flat along the ground in front at shin height, both arms extended forward and down, point far ahead."
+      },
+      {
+       "role": "swing",
+       "pose": "Low wide stance, near hand grabbing the mid-blade, longsword reversed so its point aims behind with the hilt by his far hip, helm turning to look back."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, feet planted, the half-gripped longsword thrust straight behind him at knee height, point far past his back far heel, helm looking over his shoulder."
+      },
+      {
+       "role": "follow",
+       "pose": "Leaning back over the bent back far leg behind the thrust, front near leg nearly straight, longsword pushed a hand further behind, surcoat twisted."
+      },
+      {
+       "role": "recover",
+       "pose": "Rising from the wide stance, longsword pulled back to the front, near hand returning to the grip, body straightening, helm turning forward."
+      },
+      {
+       "role": "ready",
+       "pose": "Upright guard, feet a stride apart, near leg in front with the knee bent, longsword in both hands at his hip, point forward and low, great helm level."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "hoplite": {
+   "idle": {
+    "motion": "His ready stance breathing: braced behind the round shield, the spear point hunting over its rim.",
+    "frames": [
+     {
+      "pose": "Low braced stance, near leg forward and far leg back, round bronze shield covering his front, long spear held overhand at shoulder height, pointing forward over the shield rim."
+     },
+     {
+      "pose": "Low braced stance, sunk deeper behind the round bronze shield until only his crest and eyes show, long spear drawn back a hand overhand."
+     },
+     {
+      "pose": "Low braced stance, round bronze shield nudged forward at arm's length, long spear point dipped below the rim, weight on the front near foot."
+     },
+     {
+      "pose": "Low braced stance, body raised slightly, long spear tip lifted above head height overhand, shield pulled to his chest, crest swaying."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He beats the spear shaft against his shield, then thrusts the point skyward with a shout.",
+    "frames": [
+     {
+      "pose": "Standing taller, round bronze shield turned face-forward at his chest, long spear lowered to an underarm grip with the shaft level beside it."
+     },
+     {
+      "pose": "Far arm drawn back with the long spear's shaft held level away from the shield, about to strike, chin raised, feet planted wide."
+     },
+     {
+      "pose": "Feet planted wide, long spear's shaft cracked against the bronze shield's face at chest height, both arms tense, head thrust forward, shouting."
+     },
+     {
+      "pose": "Standing tall with feet wide, long spear thrust point-first toward the sky on a straight far arm, shield held at his chest, head back in a war shout."
+     },
+     {
+      "pose": "Knees bending behind the shield, long spear turned overhand at shoulder height with the point forward."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He strikes shield with spear, then raises the spear high with the shield held forward and his chin up.",
+    "frames": [
+     {
+      "pose": "Front near foot stamping, the long spear's shaft struck once against the round bronze shield, body upright, head high."
+     },
+     {
+      "pose": "Long spear swinging up past his far shoulder with the point rising, round bronze shield pushed out in front, feet apart with the near leg ahead, chest swelling."
+     },
+     {
+      "pose": "Standing proud with feet apart, long spear raised high overhead at full arm's length with the point angled skyward, round bronze shield held forward, chin up."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A phalanx killing thrust: coiled behind the shield, he steps in and drives the spear overhand over the rim at full reach.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees sinking behind the round bronze shield, near leg in front, long spear lifted overhand above his far shoulder with the shaft level, point just past the shield rim."
+      },
+      {
+       "role": "windup",
+       "pose": "Low and coiled behind the shield, weight on the back far foot, far arm cocked far back with the long spear overhand beside his ear, point aimed over the rim."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot stepping forward behind the shield, far shoulder snapping round, long spear driving forward and slightly down past his helmet crest."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep braced lunge, back far leg straight, far arm fully extended overhand, long spear angled slightly down with its point far in front at chest height, shield tight below."
+      },
+      {
+       "role": "follow",
+       "pose": "Whole body leaning onto the front near knee, far shoulder dropped past the shield rim, long spear at full reach, its point dipped to knee height, back far heel raised."
+      },
+      {
+       "role": "recover",
+       "pose": "Long spear hauled back overhand along his shoulder, front near foot withdrawing behind the round shield, crest rising."
+      },
+      {
+       "role": "ready",
+       "pose": "Low braced stance, near leg forward and far leg back, round bronze shield covering his front, long spear held overhand at shoulder height, pointing forward over the shield rim."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He ducks under his shield and punches the spear straight up from a crouch, the shield never leaving his front.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees bending, he ducks behind the round bronze shield and lowers the long spear, turning its point upward beside his far hip."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched low behind his shield, long spear held vertical close to his far side with the hand low on the shaft, point aimed at the sky, eyes up."
+      },
+      {
+       "role": "swing",
+       "pose": "Legs straightening, far arm punching the long spear upward with the shaft sliding past his crest, shield braced in front of his chest."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall on his toes, far arm locked straight up, long spear vertical with its point high above his crest, round bronze shield held firm in front."
+      },
+      {
+       "role": "follow",
+       "pose": "Far arm overhead twisting the raised long spear, heels dropping to the ground, shield lifted toward his chin, head tipped back."
+      },
+      {
+       "role": "recover",
+       "pose": "Long spear sliding down through his far hand to shoulder height with the point tipping forward, knees bending behind the shield."
+      },
+      {
+       "role": "ready",
+       "pose": "Low braced stance, near leg forward and far leg back, round bronze shield covering his front, long spear held overhand at shoulder height, pointing forward over the shield rim."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "He hurls the spear down over his shield into the ground just ahead, then wrenches it out again.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Rising from his crouch, long spear lifted high overhand above his head with the point tipping down toward the ground ahead, shield lowered to his front near knee."
+      },
+      {
+       "role": "windup",
+       "pose": "Leaning back on the back far leg, far arm stretched high and back with the long spear in a throwing grip, point aimed down at the ground ahead, shield forward."
+      },
+      {
+       "role": "swing",
+       "pose": "Body snapping forward over the shield onto the front near foot, far arm whipping down, long spear leaving his fingers point-first at a steep downward angle."
+      },
+      {
+       "role": "hit",
+       "pose": "Bent forward over the front near knee, far hand empty and open at knee height, the long spear stuck upright in the ground just ahead of his front near foot."
+      },
+      {
+       "role": "follow",
+       "pose": "Reaching over the shield rim, far hand closing on the shaft of the long spear planted in the ground ahead, shield raised as cover, back far heel lifted."
+      },
+      {
+       "role": "follow",
+       "pose": "Leaning back onto the back far leg and wrenching the long spear out of the ground with a heave of the far arm, point coming free, shield in front."
+      },
+      {
+       "role": "recover",
+       "pose": "Settling back behind the round shield with knees bent, near leg in front, long spear turned overhand and lifted to shoulder height."
+      },
+      {
+       "role": "ready",
+       "pose": "Low braced stance, near leg forward and far leg back, round bronze shield covering his front, long spear held overhand at shoulder height, pointing forward over the shield rim."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "shinobi": {
+   "idle": {
+    "motion": "His ready stance breathing: a coiled crouch, eyes over the fan, never quite still.",
+    "frames": [
+     {
+      "pose": "Low crouch, near leg forward and far leg back, straight short sword in reverse grip behind his far hip, folded war fan raised in the near hand before his face."
+     },
+     {
+      "pose": "Low crouch sunk deeper, folded war fan lowered to chin height so his eyes show above it, reverse-grip short sword tucked along his far forearm."
+     },
+     {
+      "pose": "Low crouch, weight slipped onto the back far foot, war fan flicked half open in front of his chest, short sword tip twitching out behind his hip."
+     },
+     {
+      "pose": "Low crouch, risen slightly onto his toes, folded war fan pointed forward at arm's length, reverse-grip short sword drawn up behind his far shoulder."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He tucks the fan away, drops onto his back knee and raises a two-finger hand sign at his chest, staring his opponent down.",
+    "frames": [
+     {
+      "pose": "War fan snapped shut and slipped into the sash at his waist with the near hand, body low with the near leg forward, short sword held behind his far hip."
+     },
+     {
+      "pose": "Kneeling on the back far knee with the front near foot flat, reverse-grip short sword pointing back along the ground, near hand rising before his chest, head bowed."
+     },
+     {
+      "pose": "Kneeling on the back far knee, near hand raised at his chest with two fingers upright in a hand sign, masked face snapped up to stare ahead, sword low behind."
+     },
+     {
+      "pose": "Rising to his low stance with the near leg forward, near hand pulling the folded war fan from his sash and raising it before his face, sword behind his hip."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He rises from a crouch, lowers his sword and snaps the war fan open beside his face.",
+    "frames": [
+     {
+      "pose": "Kneeling on the back far knee, front near foot flat, reverse-grip short sword held across his back, folded war fan pointing at the ground, head lowered."
+     },
+     {
+      "pose": "Rising smoothly to stand with feet apart, straight short sword lowered point-down beside his far leg, near hand lifting the folded war fan to shoulder height."
+     },
+     {
+      "pose": "Standing upright and relaxed with feet apart, war fan fully open and held up beside his masked face in the near hand, straight short sword lowered at his far side."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "From a low crouch with the fan held open as a screen, he whips round into a low lunging slash with the reverse-grip sword, legs wide apart throughout.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Low crouch, near leg forward and far leg back, straight short sword in reverse grip behind his far hip, folded war fan raised in the near hand before his face."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched low on the back far leg, body wound away from the target, reverse-grip short sword cocked behind his far hip, open war fan held in front as a screen."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot sliding forward low along the ground, hips starting to unwind, war fan snapping shut and sweeping aside, short sword hidden behind his back."
+      },
+      {
+       "role": "swing",
+       "pose": "Torso whipping round low over wide-planted legs, near leg in front and far leg behind, reverse-grip short sword slicing level past his far hip, fan arm trailing behind."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep low lunge on the bent front near knee, back far leg stretched straight, far fist at full reach ahead at chest height, the reverse-grip blade pointing forward beyond it."
+      },
+      {
+       "role": "follow",
+       "pose": "Low over the bent front near knee, far arm wrapped across his chest with the short sword's blade behind his near shoulder, body twisted, fan arm thrown out for balance."
+      },
+      {
+       "role": "recover",
+       "pose": "Springing lightly back onto the back far foot, front near foot drawing in, short sword returning behind his hip, folded fan rising."
+      },
+      {
+       "role": "ready",
+       "pose": "Low crouch, near leg forward and far leg back, straight short sword in reverse grip behind his far hip, folded war fan raised in the near hand before his face."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "A springing rising slash: from a deep squat he leaps straight up, cutting upward with the reverse-grip sword to its peak overhead, and lands back in a crouch.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping into a tight crouch, folded war fan tucked to his chest, reverse-grip short sword lowered beside his far ankle."
+      },
+      {
+       "role": "windup",
+       "pose": "Coiled in a deep squat on both feet, back rounded, reverse-grip short sword held low behind his heels, fan arm swung back, masked face turned up to the sky."
+      },
+      {
+       "role": "swing",
+       "pose": "Springing straight up with both feet just leaving the ground, legs apart, reverse-grip short sword ripping upward in front of his chest, fan arm thrown down behind."
+      },
+      {
+       "role": "hit",
+       "pose": "At the top of a short leap, body arched backward, near knee tucked high and far leg trailing below, far arm fully extended overhead, short sword at the highest point."
+      },
+      {
+       "role": "follow",
+       "pose": "Dropping feet first with legs apart reaching for the ground, short sword carried over and back behind his head, fan arm flung out in front for balance."
+      },
+      {
+       "role": "recover",
+       "pose": "Landing softly in a deep crouch, near foot ahead and far foot behind, near hand touching the ground, short sword swept back behind his far hip."
+      },
+      {
+       "role": "ready",
+       "pose": "Low crouch, near leg forward and far leg back, straight short sword in reverse grip behind his far hip, folded war fan raised in the near hand before his face."
+      }
+     ],
+     "anchor": "body",
+     "air": true,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "Flat to the ground: the reverse-grip sword scythes at ankle height in front, then the war fan snaps open and slaps low behind him.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Sinking almost to the ground with legs spread wide, reverse-grip short sword drawn across his body to the near hip, fan arm lifting behind."
+      },
+      {
+       "role": "windup",
+       "pose": "Flattened low in a wide split stance, torso twisted to the rear, reverse-grip short sword cocked back at his near hip, folded war fan raised high behind him."
+      },
+      {
+       "role": "hit",
+       "pose": "Low split stance, reverse-grip short sword scything across the ground in front at ankle height, far arm at full reach forward, blade skimming the dirt."
+      },
+      {
+       "role": "swing",
+       "pose": "Low split stance with feet planted wide, near leg in front, torso twisting to the rear, head snapping back, war fan flicking open as his near arm whips round behind."
+      },
+      {
+       "role": "hit",
+       "pose": "Low split stance, upper body turned to the rear, the open war fan slapped down flat at ankle height behind his back far foot, near arm fully extended backward."
+      },
+      {
+       "role": "follow",
+       "pose": "Low with feet wide, open war fan swept on upward behind him, body untwisting, short sword held on guard in front of his chest, eyes back over his shoulder."
+      },
+      {
+       "role": "recover",
+       "pose": "Rising to a low crouch with the near leg in front, war fan snapping shut and coming round to the front, short sword slipping behind his far hip."
+      },
+      {
+       "role": "ready",
+       "pose": "Low crouch, near leg forward and far leg back, straight short sword in reverse grip behind his far hip, folded war fan raised in the near hand before his face."
+      }
+     ],
+     "anchor": "body",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "horse_archer": {
+   "idle": {
+    "motion": "His ready stance breathing: light on his feet, swaying like a rider on a moving horse.",
+    "frames": [
+     {
+      "pose": "Light springy stance, near leg forward and far leg back, torso leaning back as if in a saddle, curved sabre forward at waist height, short recurve bow raised on guard."
+     },
+     {
+      "pose": "Springy stance, heels lifted off the ground, curved sabre tip circled up to chest height, short recurve bow lowered to his hip, weight forward."
+     },
+     {
+      "pose": "Springy stance, weight swayed onto the back far foot, torso leaning well back, curved sabre drawn in to his far hip, bow pushed out in front."
+     },
+     {
+      "pose": "Springy stance, knees dipped, torso swayed forward over the front near foot, curved sabre lowered toward the ground ahead, bow raised beside his head."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He leans back like a rider and draws his empty bow at the sky, then lets the string snap.",
+    "frames": [
+     {
+      "pose": "Straightening up, short recurve bow swung up in the near hand toward the sky ahead, curved sabre dropping point-down beside his far leg."
+     },
+     {
+      "pose": "Near arm pushed out straight holding the bow aimed high, far hand hooking the string with two fingers, the sabre gripped in that fist and hanging point-down, feet apart."
+     },
+     {
+      "pose": "Leaning back from the waist like a rider, feet apart, bow fully drawn at the sky with the far hand at his cheek, sabre hanging below it."
+     },
+     {
+      "pose": "Empty string snapped forward, far hand flung back behind him with the sabre swinging out, bow held high in front, feet apart, head back laughing."
+     },
+     {
+      "pose": "Short recurve bow lowering to guard height in front, curved sabre circling forward to his waist, knees bending."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "A sabre flourish, then he punches the bow overhead and holds it there with the sabre lowered.",
+    "frames": [
+     {
+      "pose": "Knees springy, curved sabre whirled once beside his far shoulder in a quick flourish, short recurve bow held at his chest."
+     },
+     {
+      "pose": "Short recurve bow swinging up past his face in the near hand, curved sabre sweeping down toward his far side, knees straightening, mouth open in a whoop."
+     },
+     {
+      "pose": "Standing with feet apart, short recurve bow raised high overhead on a straight near arm, curved sabre lowered point-down at his far side, bearded face lifted."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A rider's cut: he sways far back, then leans right out over his front leg and brings the sabre down in a wide twisting cut.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Light springy stance, near leg forward and far leg back, torso leaning back as if in a saddle, curved sabre forward at waist height, short recurve bow raised on guard."
+      },
+      {
+       "role": "windup",
+       "pose": "Leaning far back over the bent back far leg, torso twisted away, curved sabre drawn back high with the hilt by his near ear, bow arm stretched forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot skipping forward, hips swinging round, bow pulled in to his chest, curved sabre lagging behind his head with the blade pointing back."
+      },
+      {
+       "role": "swing",
+       "pose": "Torso whipping forward and leaning out over the front near leg like a rider cutting from the saddle, curved sabre mid-arc high in front, edge leading downward."
+      },
+      {
+       "role": "hit",
+       "pose": "Leaning deep over the bent front near knee, far arm at full stretch, curved sabre cut down and forward to hip height ahead of him, bow arm thrown back behind."
+      },
+      {
+       "role": "follow",
+       "pose": "Curved sabre swept on past the target and low across to his near side, torso twisted right round over the front near thigh, back far heel lifted, head down."
+      },
+      {
+       "role": "recover",
+       "pose": "Swaying upright with a light hop of the front near foot backward, curved sabre circling up to waist height, bow coming forward."
+      },
+      {
+       "role": "ready",
+       "pose": "Light springy stance, near leg forward and far leg back, torso leaning back as if in a saddle, curved sabre forward at waist height, short recurve bow raised on guard."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He whirls the sabre up from his hip in a rising backhand arc that peaks directly overhead, leaning back from the waist.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees dipping, curved sabre dropped low across his body to the near hip with the blade pointing back, bow tucked against his chest."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched and leaning back, weight on the back far foot, curved sabre wound far back behind his near hip with the far arm across his belly, eyes on the sky."
+      },
+      {
+       "role": "swing",
+       "pose": "Rising fast off bent knees, far arm sweeping the curved sabre up past his face in a rising backhand arc, blade diagonal in front, bow arm dropping low."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall and leaning back from the waist, far arm straight overhead, curved sabre at the top of its arc directly above his helmet, blade curving upward."
+      },
+      {
+       "role": "follow",
+       "pose": "Curved sabre whirled on over and behind his head with the blade pointing back, far elbow bent high, bow arm lifted for balance, heels down."
+      },
+      {
+       "role": "recover",
+       "pose": "Curved sabre spiralling down past his far shoulder to waist height in front, knees softening, bow rising to guard."
+      },
+      {
+       "role": "ready",
+       "pose": "Light springy stance, near leg forward and far leg back, torso leaning back as if in a saddle, curved sabre forward at waist height, short recurve bow raised on guard."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "A low twist with his feet planted wide: the sabre sweeps the ground in front, and as his shoulders turn the limb of his bow sweeps the ground behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping low with knees wide, curved sabre drawn back across his body to the near hip, short recurve bow lifted out behind him."
+      },
+      {
+       "role": "windup",
+       "pose": "Low wide crouch, torso twisted to the rear, curved sabre cocked back at his near hip with the blade pointing behind, bow arm stretched out behind, head turned forward."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide crouch, curved sabre sweeping flat along the ground in front at ankle height, far arm at full reach forward, bow arm trailing straight out behind."
+      },
+      {
+       "role": "swing",
+       "pose": "Low crouch with feet planted wide, near leg in front, torso twisting to the rear, sabre folded to his chest, bow swinging round behind at knee height, head whipping back."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide crouch, upper body turned to the rear, the short recurve bow's upper limb slashed along the ground behind his back far foot, near arm fully extended backward."
+      },
+      {
+       "role": "follow",
+       "pose": "Bow carried on upward behind him as the turn slows, curved sabre held out in front for balance, weight settling on the back far leg."
+      },
+      {
+       "role": "recover",
+       "pose": "Bouncing up from the crouch, bow swinging forward to guard, curved sabre levelling at his waist, feet drawing in to a stride apart with the near leg in front."
+      },
+      {
+       "role": "ready",
+       "pose": "Light springy stance, near leg forward and far leg back, torso leaning back as if in a saddle, curved sabre forward at waist height, short recurve bow raised on guard."
+      }
+     ],
+     "anchor": "body",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "jaguar": {
+   "idle": {
+    "motion": "His ready stance breathing: a prowling cat's crouch, shifting from paw to paw.",
+    "frames": [
+     {
+      "pose": "Crouched low like a prowling cat, near leg forward and far leg back, back hunched, bladed war club up beside his far shoulder, round woven shield forward at knee height."
+     },
+     {
+      "pose": "Prowling crouch sunk lower, head jutting forward past the round woven shield, bladed war club tipped back behind his far shoulder, rump raised."
+     },
+     {
+      "pose": "Prowling crouch, weight crept onto the front near foot, round woven shield lifted to chest height, war club lowered beside his far hip, shoulders rolling."
+     },
+     {
+      "pose": "Prowling crouch, weight rocked onto the back far foot, bladed war club raised high beside his head, shield dropped to shin height, teeth bared."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He drops low like a cat about to spring, then screams a war cry with the club raised and smashes it on the ground.",
+    "frames": [
+     {
+      "pose": "Dropped very low with knees wide, near fist and shield rim touching the ground in front, war club laid back along his spine, head down like a cat."
+     },
+     {
+      "pose": "Crouched low with knees wide, bladed war club thrust up and back above his far shoulder, round woven shield at his knee, head thrown forward in a screaming war cry."
+     },
+     {
+      "pose": "Half risen on bent knees with his back arched, bladed war club shaken high overhead, shield flung out to the near side, face to the sky, roaring."
+     },
+     {
+      "pose": "Hunched forward, bladed war club smashed down onto the ground in front of his feet, shield tucked to his chest, snarling over the club."
+     },
+     {
+      "pose": "Rocking back onto his haunches, war club lifted beside his far shoulder, round woven shield forward at knee height."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He rises from his crouch to full height, club thrust high and shield lifted, roaring.",
+    "frames": [
+     {
+      "pose": "Wide stance with knees bent, bladed war club low beside his far knee, round woven shield out in front, head thrown back."
+     },
+     {
+      "pose": "Half risen with knees bent and feet wide, bladed war club swinging up past his far shoulder, round woven shield lifting at his near side, headdress flaring."
+     },
+     {
+      "pose": "Standing tall with feet wide, bladed war club raised high overhead, round woven shield lifted beside him, chest out, roaring proudly."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A pounce: he coils flat like a cat, springs through the air with the club overhead and lands crushing it down in front.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Crouched low like a prowling cat, near leg forward and far leg back, back hunched, bladed war club up beside his far shoulder, round woven shield forward at knee height."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched almost flat on the back far leg like a cat about to spring, bladed war club raised high behind his head, round woven shield tucked to his chest."
+      },
+      {
+       "role": "windup",
+       "pose": "Pushing off with both legs, body stretched low and long, toes on the ground, bladed war club trailing far back behind his head, shield arm reaching forward."
+      },
+      {
+       "role": "swing",
+       "pose": "In mid-pounce just above the ground, both knees tucked with the near knee ahead, back arched, bladed war club swinging over the top of his head, shield arm thrown wide."
+      },
+      {
+       "role": "hit",
+       "pose": "Landed in a deep crouch on both feet, torso thrown forward, far arm fully extended, the bladed war club smashed down onto the ground in front of him."
+      },
+      {
+       "role": "follow",
+       "pose": "Dropped onto his near fist and shield rim beside the grounded war club, hips high, back far leg stretched out behind, front near knee bent, snarling ahead."
+      },
+      {
+       "role": "recover",
+       "pose": "Rocking back onto his heels, war club dragged back along the ground toward his far foot, shield lifting to knee height, back rounding."
+      },
+      {
+       "role": "ready",
+       "pose": "Crouched low like a prowling cat, near leg forward and far leg back, back hunched, bladed war club up beside his far shoulder, round woven shield forward at knee height."
+      }
+     ],
+     "anchor": "body",
+     "air": true,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He sinks onto his haunches and springs up with a clawing uppercut of the club that ends high overhead.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Sinking onto his haunches, war club dropped low between his knees with its head near the ground, round woven shield pulled back to his near hip."
+      },
+      {
+       "role": "windup",
+       "pose": "Deep squat with heels down, back rounded, bladed war club hanging low behind his far heel, shield arm cocked back, face turned upward with bared teeth."
+      },
+      {
+       "role": "swing",
+       "pose": "Legs exploding upward, bladed war club raking up in front of his body at chest height like a clawing paw, far elbow leading, shield arm swinging down."
+      },
+      {
+       "role": "hit",
+       "pose": "Stretched tall on his toes with his back arched, far arm straight overhead, the bladed war club at the top of its uppercut high above his headdress."
+      },
+      {
+       "role": "follow",
+       "pose": "War club carried over behind his head, far elbow bent high, chest thrust up, heels dropping, shield arm flung out to the near side."
+      },
+      {
+       "role": "recover",
+       "pose": "Dropping back onto bent knees, war club swinging down past his far shoulder, round woven shield coming forward, back hunching."
+      },
+      {
+       "role": "ready",
+       "pose": "Crouched low like a prowling cat, near leg forward and far leg back, back hunched, bladed war club up beside his far shoulder, round woven shield forward at knee height."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "Two raking claw swipes from a flat crouch: the club rakes the ground in front, then loops over to rake the ground behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping almost onto all fours with knees wide, near fist and shield rim on the ground, bladed war club drawn back low beside his far hip."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched flat with knees wide, weight on the near fist, bladed war club cocked far back behind his rear hip at ground level, shoulders twisted away, eyes forward."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide crouch, the bladed war club raked along the ground in front at ankle height, far arm at full reach forward, body nearly flat."
+      },
+      {
+       "role": "swing",
+       "pose": "Low crouch with knees wide and feet planted, near leg in front, weight on his near fist, bladed war club looping over his head toward the rear, face twisting back."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide crouch, torso turned to the rear, the bladed war club raked down along the ground behind his back far foot, far arm at full reach backward."
+      },
+      {
+       "role": "follow",
+       "pose": "Hips low over wide knees, war club clawing on through the dirt behind him, round woven shield lifted in front, head looking back with teeth bared."
+      },
+      {
+       "role": "recover",
+       "pose": "Springing up onto his feet in a low hunch, war club pulled up to his far shoulder, shield swinging forward."
+      },
+      {
+       "role": "ready",
+       "pose": "Crouched low like a prowling cat, near leg forward and far leg back, back hunched, bladed war club up beside his far shoulder, round woven shield forward at knee height."
+      }
+     ],
+     "anchor": "body",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "medjay": {
+   "idle": {
+    "motion": "His ready stance breathing: light on his feet behind the tall shield, the sickle-sword rolling in his wrist.",
+    "frames": [
+     {
+      "pose": "Alert upright stance, near leg forward and far leg back, tall cowhide shield upright in front, bronze sickle-sword raised beside his far shoulder, curved blade hooking forward."
+     },
+     {
+      "pose": "Alert stance, knees dipped, bronze sickle-sword tipped forward over the top of the tall cowhide shield with its hook pointing ahead, heels raised."
+     },
+     {
+      "pose": "Alert stance, sickle-sword rolled in his wrist to point straight back over his far shoulder, tall cowhide shield nudged forward, weight on the back far foot."
+     },
+     {
+      "pose": "Alert stance, risen onto his toes, sickle-sword lowered to his far hip with the hook turned up, tall shield lifted a hand higher."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He rests his shield on the ground and spins the sickle-sword in his hand, catching it upright.",
+    "frames": [
+     {
+      "pose": "Standing easy, tall cowhide shield resting on the ground at his near side, bronze sickle-sword held out in front at chest height, wrist loose."
+     },
+     {
+      "pose": "Standing easy, sickle-sword spun by a wrist flick so its curved blade points straight down, fingers open around the grip, shield planted beside him."
+     },
+     {
+      "pose": "Standing easy, sickle-sword spun on so its blade points back at his far shoulder, far elbow raised, head cocked to one side."
+     },
+     {
+      "pose": "Standing easy with feet apart, grip caught with a snap, sickle-sword blade upright before his face, chin lifted, near hand resting on the planted shield's top."
+     },
+     {
+      "pose": "Tall cowhide shield lifted off the ground to the front, sickle-sword rising to his far shoulder, knees flexing."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He spins the blade, plants his shield beside him and raises the sickle-sword high.",
+    "frames": [
+     {
+      "pose": "Feet stepping apart, sickle-sword spun once beside his far hip with the blade tilted, tall cowhide shield lowered at his near side."
+     },
+     {
+      "pose": "Bottom of the tall cowhide shield slammed onto the ground beside his near foot, near hand on its top edge, sickle-sword swinging upward."
+     },
+     {
+      "pose": "Standing tall, bronze sickle-sword raised high overhead on a straight far arm, tall cowhide shield planted upright on the ground beside him, head lifted, shouting."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A backhand hook cut: he winds the sickle-sword behind his neck and unwinds with his whole body, the hook leading.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Alert upright stance, near leg forward and far leg back, tall cowhide shield upright in front, bronze sickle-sword raised beside his far shoulder, curved blade hooking forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight on the bent back far leg, body wound across to the near side, sickle-sword drawn far back over his near shoulder, hook pointing behind, tall shield pulled close."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot stepping out wide, hips beginning to whip round, tall shield swinging open to the near side, sickle-sword coiled behind his neck, eyes over his shoulder."
+      },
+      {
+       "role": "swing",
+       "pose": "Body unwinding fast, front near foot planted wide ahead, far arm lashing out backhand, sickle-sword mid-arc before his chest with the blade pointing up and forward, shield flung behind."
+      },
+      {
+       "role": "hit",
+       "pose": "Front near knee bent, back far leg straight, far arm fully extended forward at shoulder height, sickle-sword level with its curved hook far out in front, chest open."
+      },
+      {
+       "role": "follow",
+       "pose": "Sickle-sword carried on round until its blade points back past his far shoulder, torso twisted open, shield arm folded over his chest, back far heel lifted."
+      },
+      {
+       "role": "recover",
+       "pose": "Front near foot skipping back, sickle-sword circling up to his far shoulder, tall cowhide shield returning to the front."
+      },
+      {
+       "role": "ready",
+       "pose": "Alert upright stance, near leg forward and far leg back, tall cowhide shield upright in front, bronze sickle-sword raised beside his far shoulder, curved blade hooking forward."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He hooks the sickle-sword straight up from a crouch behind his shield, then rips it down as if tearing something from the air.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees dipping, tall cowhide shield pulled across his body, sickle-sword lowered point-down beside his far knee with the hook facing forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Crouched low behind the tall shield, weight on both bent legs, sickle-sword held low behind his far hip with the hook turned upward, head tilted to look up."
+      },
+      {
+       "role": "swing",
+       "pose": "Driving up from his legs, sickle-sword hooking upward in front of the shield at chest height, far elbow bent, the blade's curve leading."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall on his toes, far arm straight overhead, sickle-sword at full height with its curved hook reaching above his head, shield lowered at his near side."
+      },
+      {
+       "role": "follow",
+       "pose": "Hooked blade ripped down and back behind his far shoulder as if tearing something from the air, torso leaning back, heels landing."
+      },
+      {
+       "role": "recover",
+       "pose": "Sickle-sword rolling over in his wrist to rest by his far shoulder, tall cowhide shield lifting to the front, knees soft."
+      },
+      {
+       "role": "ready",
+       "pose": "Alert upright stance, near leg forward and far leg back, tall cowhide shield upright in front, bronze sickle-sword raised beside his far shoulder, curved blade hooking forward."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "Two reaping hook cuts at ankle height: one along the ground in front, then a turn of the shoulders and a backhand reap behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Dropping low on bent knees behind the tall cowhide shield, sickle-sword drawn back across his belly to the near hip with the hook pointing behind."
+      },
+      {
+       "role": "windup",
+       "pose": "Low wide stance, knees deeply bent, sickle-sword cocked back beside his rear hip with the blade low to the ground, shield forward, shoulders turned away."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, sickle-sword reaping along the ground in front at ankle height, far arm at full reach, curved hook far ahead of his front near foot, shield lifted aside."
+      },
+      {
+       "role": "swing",
+       "pose": "Low wide stance, shoulders turning to the rear, tall shield swinging across his front, sickle-sword looping up past his far shoulder, head turning back."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, torso turned to the rear, sickle-sword reaping backhand along the ground behind his back far foot, far arm at full reach backward, hook leading."
+      },
+      {
+       "role": "follow",
+       "pose": "Low wide stance, leaning away to the front as the hook drags in toward his back far heel, tall shield held out in front for balance, eyes behind."
+      },
+      {
+       "role": "recover",
+       "pose": "Shoulders turning forward as he rises from the wide stance, sickle-sword swinging up to his far shoulder, tall cowhide shield squared in front."
+      },
+      {
+       "role": "ready",
+       "pose": "Alert upright stance, near leg forward and far leg back, tall cowhide shield upright in front, bronze sickle-sword raised beside his far shoulder, curved blade hooking forward."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "immortal": {
+   "idle": {
+    "motion": "His ready stance breathing: parade-ground stillness, the levelled spear moving by inches.",
+    "frames": [
+     {
+      "pose": "Upright drilled stance, near leg a stride ahead of the far leg, tall wicker shield square in front, spear levelled underarm at hip height pointing forward, round counterweight behind him."
+     },
+     {
+      "pose": "Upright stance, knees dipped a little, spear point lowered to knee height ahead, counterweight raised behind his far elbow, tall wicker shield square."
+     },
+     {
+      "pose": "Upright stance, spear slid back through his far hand so only the point passes the shield's edge, counterweight far behind, weight on the back far foot."
+     },
+     {
+      "pose": "Upright stance, back very straight, spear point raised to chest height, tall wicker shield lifted a hand higher, chin level."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He comes to attention and raps the spear's counterweight on the ground, then tilts the point at his opponent.",
+    "frames": [
+     {
+      "pose": "Coming to attention, front near foot drawn back to a short step ahead of the far foot, spear swung upright beside his far foot, tall wicker shield at his side."
+     },
+     {
+      "pose": "Standing tall with feet a short step apart, upright spear hoisted high in his far fist, round counterweight hanging at knee height, chin raised."
+     },
+     {
+      "pose": "Round counterweight struck down on the ground beside his far foot, spear shaft vertical, far arm straight, body rigid at attention, staring ahead."
+     },
+     {
+      "pose": "Standing tall, spear tilted forward so its point aims at the opponent in a slow formal challenge, counterweight on the ground, shield held square."
+     },
+     {
+      "pose": "Front near foot stepping out, spear lowering underarm to hip height, tall wicker shield squared in front."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "One drilled turn of the spear, then he stands at attention with it upright and his shield beside him.",
+    "frames": [
+     {
+      "pose": "Standing with feet apart, spear turned once in front of him with the shaft diagonal and the counterweight swinging up, tall wicker shield lowered to his near side."
+     },
+     {
+      "pose": "Spear brought down upright with its counterweight thudding on the ground by his far foot, feet a short step apart, back straight."
+     },
+     {
+      "pose": "Standing at attention, spear upright in his far hand with the point high above his head, tall wicker shield resting on the ground beside him, head proud."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A drilled killing thrust: he draws the spear back through his hand, steps once and drives it dead level, body upright throughout.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Standing square behind the tall wicker shield, spear sliding back through his far hand until the point is just past the shield's edge."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight settled on the back far foot, back straight, spear drawn far back underarm with the round counterweight high behind him, point just past the shield, eyes level."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot stepping forward in a measured stride, far arm driving the spear forward along the shield's edge, shaft level at chest height."
+      },
+      {
+       "role": "hit",
+       "pose": "Long upright lunge, front near knee bent, back far leg straight, far arm fully extended, spear perfectly level at chest height with its point far ahead, shield square."
+      },
+      {
+       "role": "follow",
+       "pose": "Spear point dipped to knee height ahead at full reach, far shoulder rolled forward and down, tall wicker shield lifted to cover his chest, back far heel raised."
+      },
+      {
+       "role": "recover",
+       "pose": "Spear snapped straight back through his hand, front near foot returning with a drill step, tall wicker shield unmoved."
+      },
+      {
+       "role": "ready",
+       "pose": "Upright drilled stance, near leg a stride ahead of the far leg, tall wicker shield square in front, spear levelled underarm at hip height pointing forward, round counterweight behind him."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He reverses the spear and swings its round counterweight up from the ground to strike directly overhead.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Standing behind the shield, spear flipped in his far hand so the counterweight end points forward and down, the point up behind his shoulder."
+      },
+      {
+       "role": "windup",
+       "pose": "Knees bent with a straight back, spear held reversed and low, round counterweight near the ground in front of his feet, far arm drawn down and back, eyes up."
+      },
+      {
+       "role": "swing",
+       "pose": "Rising off bent knees, far arm swinging the reversed spear up in front of the shield, round counterweight arcing upward at chest height, shaft diagonal."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing at full height, far arm straight overhead, spear vertical with the round counterweight at the very top above his head, tall wicker shield square in front."
+      },
+      {
+       "role": "follow",
+       "pose": "Round counterweight tipped over behind his head, spear shaft sloping back across his far shoulder, body upright, heels down, shield steady."
+      },
+      {
+       "role": "recover",
+       "pose": "Spear spun back point-forward and lowered underarm to his hip, knees flexing behind the tall wicker shield."
+      },
+      {
+       "role": "ready",
+       "pose": "Upright drilled stance, near leg a stride ahead of the far leg, tall wicker shield square in front, spear levelled underarm at hip height pointing forward, round counterweight behind him."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "He raises the spear vertical and point-down, then rams it into the ground just ahead of his shield like a pile driver.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Feet a stride apart, near leg in front, spear turned point-down in his far hand and raised with the shaft vertical before his far shoulder, tall wicker shield set square."
+      },
+      {
+       "role": "windup",
+       "pose": "Standing tall on his toes, far arm stretched high holding the spear vertical and point-down above the ground ahead, counterweight at the top, shield braced, eyes down."
+      },
+      {
+       "role": "swing",
+       "pose": "Weight dropping, far arm ramming the vertical spear downward past the shield's edge, knees bending, shoulders hunching into it."
+      },
+      {
+       "role": "hit",
+       "pose": "Knees bent, leaning over the front near foot, spear driven point-first into the ground just ahead of the shield, far hand low on the upright shaft, counterweight above."
+      },
+      {
+       "role": "follow",
+       "pose": "Spear shaft levered back to a slant with the point buried in the ground, far hand high on the shaft by his shoulder, knees straightening, shield lifting off the ground."
+      },
+      {
+       "role": "recover",
+       "pose": "Spear pulled up out of the ground in one clean lift, knees and back straightening, near leg in front, point turning forward."
+      },
+      {
+       "role": "ready",
+       "pose": "Upright drilled stance, near leg a stride ahead of the far leg, tall wicker shield square in front, spear levelled underarm at hip height pointing forward, round counterweight behind him."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "celtic_champion": {
+   "idle": {
+    "motion": "His ready stance breathing: a furious rocking stance, shield punching forward, sword twitching overhead.",
+    "frames": [
+     {
+      "pose": "Wide aggressive stance, near leg forward and far leg back, leaning forward, tall oval wooden shield thrust out in front, long iron sword held high back over his far shoulder."
+     },
+     {
+      "pose": "Wide stance bounced lower, long iron sword hitched higher above his far shoulder with the point up, tall oval shield at his chest, snarling."
+     },
+     {
+      "pose": "Wide stance rocked forward onto the front near foot, tall oval shield punched a hand further out, long iron sword tipped back behind his head, mouth open."
+     },
+     {
+      "pose": "Wide stance rocked onto the back far foot, tall oval shield pulled in to his shoulder, long iron sword tip circling above his head, hair shaking."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He roars and beats the flat of his sword against his shield, twice, leaning toward his opponent.",
+    "frames": [
+     {
+      "pose": "Feet planted wide, tall oval shield squared in front of his chest, long iron sword swung out wide behind him."
+     },
+     {
+      "pose": "Feet wide, flat of the long iron sword clanged against the face of the oval shield at chest height, body hunched behind it, mouth open in a roar."
+     },
+     {
+      "pose": "Feet wide, long iron sword flung out wide behind him, shield thrust forward at arm's length, chest heaving, head thrown back roaring at the sky."
+     },
+     {
+      "pose": "Leaning far forward over the shield toward the opponent, sword's flat slammed across it, front near foot stamping, hair flying, bellowing."
+     },
+     {
+      "pose": "Tall oval shield pushed forward, long iron sword swinging back over his far shoulder, weight sinking into his wide stance."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He stamps forward yelling, then sweeps the sword up and thrusts it at the sky.",
+    "frames": [
+     {
+      "pose": "Front near foot stamped forward, tall oval shield punched out to the front, long iron sword low behind him, mouth wide open in a yell."
+     },
+     {
+      "pose": "Body rising on straightening legs, long iron sword swept up from behind in a big arc past his far shoulder, shield dropping to his near hip."
+     },
+     {
+      "pose": "Standing with feet wide, long iron sword thrust straight up at the sky, tall oval wooden shield held at his near side, head back, shouting in triumph."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A leaping overhead chop: roaring with the sword overhead, he jumps and crashes down with all his weight behind the blade.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Wide aggressive stance, near leg forward and far leg back, leaning forward, tall oval wooden shield thrust out in front, long iron sword held high back over his far shoulder."
+      },
+      {
+       "role": "windup",
+       "pose": "Knees deeply bent and coiled to jump, long iron sword raised straight overhead with the blade tipping back behind him, shield pulled in, mouth wide in a roar."
+      },
+      {
+       "role": "windup",
+       "pose": "Springing upward with toes pushing off the ground, long iron sword stretched high and far back behind his head, shield arm swinging up, hair streaming."
+      },
+      {
+       "role": "swing",
+       "pose": "In the air with both knees tucked, near knee ahead of the far knee, body bowed backward, long iron sword whipping over the top of his head, shield flung wide."
+      },
+      {
+       "role": "hit",
+       "pose": "Crashed down into a deep wide crouch, near leg in front, far arm fully extended, long iron sword chopped down to knee height in front, body folded forward, hair flying."
+      },
+      {
+       "role": "follow",
+       "pose": "Deep wide crouch, long iron sword's edge bitten into the ground ahead, shield rim on the ground for balance, shoulders heaving."
+      },
+      {
+       "role": "recover",
+       "pose": "Long iron sword wrenched free as he rises from the crouch, near leg in front, tall oval shield hauled round to the front, face snarling."
+      },
+      {
+       "role": "ready",
+       "pose": "Wide aggressive stance, near leg forward and far leg back, leaning forward, tall oval wooden shield thrust out in front, long iron sword held high back over his far shoulder."
+      }
+     ],
+     "anchor": "body",
+     "air": true,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He drags the sword's point on the ground behind him, then heaves it up in one enormous rising swing to the sky.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Lurching low, long iron sword swung down and back so its point hangs just above the ground behind his back far foot, tall oval shield forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Bent low over the front near knee, long iron sword held far behind and below him at full arm's length, point just off the ground, shield tucked in, teeth bared."
+      },
+      {
+       "role": "swing",
+       "pose": "Heaving upward with his whole body, long iron sword tearing up past his front near knee and shield in a rising arc, edge leading, hair flying."
+      },
+      {
+       "role": "hit",
+       "pose": "Stretched tall on his toes, far arm straight up, long iron sword vertical high above his head at the top of the swing, shield punched out in front."
+      },
+      {
+       "role": "follow",
+       "pose": "Long iron sword carried over and far behind his back, body arched backward, heels stamping down, shield arm thrown wide."
+      },
+      {
+       "role": "recover",
+       "pose": "Weight lurching forward onto the front near foot, long iron sword dropping to his far shoulder, tall oval shield swinging to the front."
+      },
+      {
+       "role": "ready",
+       "pose": "Wide aggressive stance, near leg forward and far leg back, leaning forward, tall oval wooden shield thrust out in front, long iron sword held high back over his far shoulder."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "All fury: he hacks the sword into the ground in front, rips it free and swings it backhand along the ground behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Hips dropping in a wide stance, long iron sword hoisted up over his far shoulder, tall oval shield lowered to his front near knee."
+      },
+      {
+       "role": "windup",
+       "pose": "Wide low stance, long iron sword cocked high behind his far shoulder with the blade pointing back, torso leaning away, shield at his knee, glaring at the ground ahead."
+      },
+      {
+       "role": "hit",
+       "pose": "Wide low stance, torso thrown forward, long iron sword hacked down into the ground just ahead of his front near foot, far arm straight, shield swung aside."
+      },
+      {
+       "role": "swing",
+       "pose": "Wide low stance, long iron sword ripped free and swinging back low past his far leg, torso twisting to the rear, shield arm folded to his chest, head turning back."
+      },
+      {
+       "role": "hit",
+       "pose": "Wide low stance, upper body twisted to the rear, long iron sword swung backhand along the ground behind his back far foot, far arm at full reach backward."
+      },
+      {
+       "role": "follow",
+       "pose": "Pulled round by the wild swing, long iron sword pointing up behind him at waist height, front near heel lifting, shield thrown out for balance."
+      },
+      {
+       "role": "recover",
+       "pose": "Shoulders hauled forward over the wide stance, long iron sword lifting to his far shoulder, tall oval shield pushed out in front."
+      },
+      {
+       "role": "ready",
+       "pose": "Wide aggressive stance, near leg forward and far leg back, leaning forward, tall oval wooden shield thrust out in front, long iron sword held high back over his far shoulder."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "iklwa": {
+   "idle": {
+    "motion": "His ready stance breathing: always creeping forward behind the shield, the short spear coiled at his hip.",
+    "frames": [
+     {
+      "pose": "Forward-leaning stance, near leg forward and far leg back, tall oval cowhide shield held ahead, short stabbing spear gripped underarm low at his far hip, point forward."
+     },
+     {
+      "pose": "Forward-leaning stance sunk lower, short stabbing spear drawn back behind his far hip, tall oval cowhide shield tilted forward, eyes over its edge."
+     },
+     {
+      "pose": "Forward-leaning stance, shield's leading edge jabbed a hand forward, front near foot inched ahead on its toes, short stabbing spear level at his hip."
+     },
+     {
+      "pose": "Forward-leaning stance, risen slightly, shoulders loose, short stabbing spear tip lifted to chest height beside the shield, back far heel raised."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "He drums the spear shaft on his shield in rhythm with a stamping knee.",
+    "frames": [
+     {
+      "pose": "Standing tall, tall oval cowhide shield turned face-out at his chest, short stabbing spear lifted sideways beside it."
+     },
+     {
+      "pose": "Knees bent, short stabbing spear's shaft rapped against the cowhide shield's face, head nodding forward."
+     },
+     {
+      "pose": "Short stabbing spear drawn wide behind him, front near knee lifted high in a stamp step, standing on the back far leg, shield forward, chest out."
+     },
+     {
+      "pose": "Front near foot stamped down ahead, spear shaft struck across the shield, body low and forward, mouth open in a chant."
+     },
+     {
+      "pose": "Tall oval cowhide shield pushed ahead, short stabbing spear dropping underarm to his far hip, leaning into his stance."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "A hard stamp, then he springs up with the spear raised high and one knee lifted, shouting.",
+    "frames": [
+     {
+      "pose": "Front near foot stamped down hard, body low behind the tall oval cowhide shield, short stabbing spear drawn back at his far hip."
+     },
+     {
+      "pose": "Springing upright off the front near foot, short stabbing spear sweeping up past his far shoulder, shield swinging open to the near side, head lifting in a shout."
+     },
+     {
+      "pose": "Balanced on the back far leg with the front near knee lifted high, short stabbing spear raised overhead, tall oval cowhide shield held out beside him, shouting."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "He hooks his shield's edge forward as if catching a guard, wrenches it aside, and lunges into the gap with an underarm stab.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Leaning in on the front near foot, edge of the oval cowhide shield hooked forward and across as if catching a guard, short stabbing spear low at his far hip."
+      },
+      {
+       "role": "windup",
+       "pose": "Shield wrenched wide open to the near side, body coiled low over bent legs, short stabbing spear cocked far back underarm behind his far hip, eyes on the gap."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot driving a long step forward, far arm punching the short stabbing spear forward and upward from the hip, shoulder dropping in behind it."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep forward lunge, back far leg straight, far arm fully extended underarm, short stabbing spear angled slightly upward with its broad blade at belly height far in front."
+      },
+      {
+       "role": "follow",
+       "pose": "Short stabbing spear shoved deeper with his far shoulder past the front near knee, shield arm flung behind for balance, back far heel off the ground, head low."
+      },
+      {
+       "role": "recover",
+       "pose": "Short stabbing spear yanked back to his far hip with a twist, shield swinging round to the front, front near foot easing back."
+      },
+      {
+       "role": "ready",
+       "pose": "Forward-leaning stance, near leg forward and far leg back, tall oval cowhide shield held ahead, short stabbing spear gripped underarm low at his far hip, point forward."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He ducks under his shield held like a roof, then tilts it aside and stabs straight up.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Ducking low on bent knees under the tall oval cowhide shield raised flat above his head like a roof, short stabbing spear held low by his far ankle."
+      },
+      {
+       "role": "windup",
+       "pose": "Deep crouch beneath the raised shield, weight on both bent legs, short stabbing spear pointing straight up from beside his far knee, arm coiled low, eyes upward."
+      },
+      {
+       "role": "swing",
+       "pose": "Surging up off both legs, shield tilted aside to the near side, short stabbing spear driven upward past its edge, far elbow snapping straight."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall on his toes, far arm straight overhead, short stabbing spear vertical with its broad blade high above his head, shield swung down to the near side."
+      },
+      {
+       "role": "follow",
+       "pose": "Far arm overhead twisting the raised short spear and starting to pull it down, heels landing, knees bending, shield lifting toward the front."
+      },
+      {
+       "role": "recover",
+       "pose": "Short stabbing spear dropping to an underarm grip at his far hip, tall oval cowhide shield out in front, knees bending forward."
+      },
+      {
+       "role": "ready",
+       "pose": "Forward-leaning stance, near leg forward and far leg back, tall oval cowhide shield held ahead, short stabbing spear gripped underarm low at his far hip, point forward."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "A stamp and a plunge: he rears up with one knee high, stamps forward and drives the short spear down into the ground ahead, never letting go.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Rising tall on both legs, short stabbing spear flipped to an overhand grip with the blade pointing down, lifted beside his far ear, shield edge dipping forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Rearing up on the back far leg with the front near knee raised high, stabbing spear held overhand above his head, blade aimed at the ground ahead, shield swung aside."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot stamping down ahead, torso dropping, far arm plunging the short stabbing spear downward with its blade just above the ground."
+      },
+      {
+       "role": "hit",
+       "pose": "Kneeling on the back far knee, front near foot flat, far arm straight down, stabbing spear driven blade-first into the ground just ahead of that foot, shield planted beside it."
+      },
+      {
+       "role": "follow",
+       "pose": "Rising off the back far knee, short stabbing spear twisted and tilted back with its blade in the ground, far elbow bent high, shield swung up to cover his front."
+      },
+      {
+       "role": "recover",
+       "pose": "Short stabbing spear jerked out of the ground as he rises off the knee, grip rolling back to underarm, shield lifting."
+      },
+      {
+       "role": "ready",
+       "pose": "Forward-leaning stance, near leg forward and far leg back, tall oval cowhide shield held ahead, short stabbing spear gripped underarm low at his far hip, point forward."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "varangian": {
+   "idle": {
+    "motion": "His ready stance breathing: slow and unhurried, the long axe riding on his shoulder.",
+    "frames": [
+     {
+      "pose": "Wide steady stance, near leg in front and far leg behind, long axe resting on his far shoulder, axe head behind him, both hands on the haft at his chest."
+     },
+     {
+      "pose": "Wide steady stance, chest risen on a slow breath, long axe lifted a hand's width off his far shoulder in both hands, chin raised."
+     },
+     {
+      "pose": "Wide steady stance, weight settled onto the back far leg, long axe haft slid forward through his hands so the axe head rests against his shoulder blade."
+     },
+     {
+      "pose": "Wide steady stance, knees eased down, chin lowered, long axe heavy on his far shoulder, hands low on the haft at his belt, cloak hanging still."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "With the axe resting on his shoulder he holds out his free hand and beckons his opponent in.",
+    "frames": [
+     {
+      "pose": "Standing easy, long axe on his far shoulder held by the far hand alone, near hand dropping open at his side."
+     },
+     {
+      "pose": "Wide stance, near arm extended forward at chest height with the palm up and fingers open toward the opponent, long axe resting on his far shoulder, head tilted back."
+     },
+     {
+      "pose": "Near fingers curled in toward himself in a beckoning motion, forearm raised, leaning back on his heels, long axe on his shoulder, chin up."
+     },
+     {
+      "pose": "Wide stance, long axe shrugged higher on his far shoulder, neck rolled to one side, near fist closed at chest height."
+     },
+     {
+      "pose": "Near hand returning to the haft in front of his chest, feet settling wide, steady stare forward."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "He grounds the axe, then lifts it high overhead in both hands and holds it there.",
+    "frames": [
+     {
+      "pose": "Feet wide, long axe swung down from his shoulder and its butt planted on the ground in front, both hands on the haft, head bowed a moment."
+     },
+     {
+      "pose": "Feet wide, long axe heaved upward in both hands past his chest, back straightening, cloak swinging open."
+     },
+     {
+      "pose": "Standing with feet wide, long axe lifted high overhead in both hands with the haft level, bearded face raised, cloak spread behind him."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A bodyguard's decisive chop: the axe lifts off his shoulder, he takes one deliberate step and chops diagonally down.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Wide steady stance, near leg in front and far leg behind, long axe resting on his far shoulder, axe head behind him, both hands on the haft at his chest."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight sunk onto the back far leg, long axe lifted off his shoulder and raised high behind it in both hands, axe head far back, front shoulder toward the target."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot stepping out in one deliberate stride, hips squaring forward, long axe poised at its highest behind his far shoulder, arms about to pull."
+      },
+      {
+       "role": "swing",
+       "pose": "Weight driving onto the front near foot, both arms hauling down, long axe chopping diagonally from above his far shoulder, axe head at head height in front."
+      },
+      {
+       "role": "hit",
+       "pose": "Wide braced stance, front near knee bent, both arms extended down and forward, long axe head at waist height far in front at the end of a diagonal chop."
+      },
+      {
+       "role": "follow",
+       "pose": "Long axe head sunk to the ground beside his front near foot, haft diagonal across his thighs, shoulders rounded over it, cloak settling."
+      },
+      {
+       "role": "recover",
+       "pose": "Long axe lifted with a measured heave back up across his body toward his far shoulder, front near foot drawing in."
+      },
+      {
+       "role": "ready",
+       "pose": "Wide steady stance, near leg in front and far leg behind, long axe resting on his far shoulder, axe head behind him, both hands on the haft at his chest."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "He stands the axe upright in front of him, bends his knees and rams the axe head straight up like a battering ram.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Long axe slid off his shoulder and lowered upright in front of his body, both hands on the haft, knees starting to bend."
+      },
+      {
+       "role": "windup",
+       "pose": "Wide stance with knees bent, long axe vertical with its butt near the ground between his feet, both hands low on the haft, axe head at chest height, eyes up."
+      },
+      {
+       "role": "swing",
+       "pose": "Legs driving straight, both hands ramming the upright long axe skyward, axe head rising past his helmet."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall in a wide stance, both arms locked overhead, long axe vertical with its head thrust to the highest point above him, haft butt at his brow."
+      },
+      {
+       "role": "follow",
+       "pose": "Axe head hooked back and pulled down behind his far shoulder, elbows bending, chest lifted, feet unmoved."
+      },
+      {
+       "role": "recover",
+       "pose": "Long axe settling onto his far shoulder, hands sliding to their resting grip on the haft, knees easing."
+      },
+      {
+       "role": "ready",
+       "pose": "Wide steady stance, near leg in front and far leg behind, long axe resting on his far shoulder, axe head behind him, both hands on the haft at his chest."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "Two measured chops without moving his feet: one onto the ground in front, then over his shoulder onto the ground behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees bending in a wide stance, long axe lifted off his shoulder to above his head in both hands."
+      },
+      {
+       "role": "windup",
+       "pose": "Wide low stance, long axe held high overhead in both hands with the axe head tipped back, torso upright, eyes down on the ground in front."
+      },
+      {
+       "role": "hit",
+       "pose": "Wide low stance, bent forward at the waist, long axe chopped straight down onto the ground just ahead of his front near foot, both arms extended."
+      },
+      {
+       "role": "swing",
+       "pose": "Wide low stance, shoulders turning to the rear, long axe swung up over his far shoulder in both hands, head turning to look behind."
+      },
+      {
+       "role": "hit",
+       "pose": "Wide low stance, torso turned to the rear, long axe chopped down onto the ground just behind his back far foot, both arms extended, cloak swept aside."
+      },
+      {
+       "role": "follow",
+       "pose": "Wide low stance, long axe head levered up to knee height behind him, haft across his far hip, knees straightening a little, head turning to the front."
+      },
+      {
+       "role": "recover",
+       "pose": "Shoulders turning forward over the wide stance, long axe drawn up across his body and back toward his far shoulder."
+      },
+      {
+       "role": "ready",
+       "pose": "Wide steady stance, near leg in front and far leg behind, long axe resting on his far shoulder, axe head behind him, both hands on the haft at his chest."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "janissary": {
+   "idle": {
+    "motion": "His ready stance breathing: a fencer's restless guard, the sabre tip drawing small circles.",
+    "frames": [
+     {
+      "pose": "Side-on fencer's stance, near leg forward with the knee bent, far leg back, curved sabre extended ahead at chest height, empty near hand held back behind his hip."
+     },
+     {
+      "pose": "Fencer's stance sunk a little, curved sabre tip circled down to waist height, empty near hand lifted out behind him for balance, front near heel raised."
+     },
+     {
+      "pose": "Fencer's stance, weight drawn onto the back far leg, curved sabre tip raised to eye height with the hilt pulled in to his chest, near hand low behind."
+     },
+     {
+      "pose": "Fencer's stance, weight pressed onto the front near knee, curved sabre reaching a hand further forward at chest height, near hand high behind his shoulder."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "A formal salute: sabre upright before his face, then swept down to the side with a twirl.",
+    "frames": [
+     {
+      "pose": "Standing straight, front near foot drawn back to a short step ahead of the far foot, curved sabre lifting in front of him, empty near hand settling on his hip."
+     },
+     {
+      "pose": "At attention with feet a short step apart, curved sabre held upright before his face, hilt at his chin, blade curving skyward, near hand behind his back."
+     },
+     {
+      "pose": "Standing tall with feet a short step apart, curved sabre swept down in the far hand to point at the ground just ahead of him, arm straight, head proud."
+     },
+     {
+      "pose": "Weight on the back far foot, curved sabre twirled up in a loop beside his far shoulder, near fist on his hip, moustache bristling."
+     },
+     {
+      "pose": "Front near foot stepping out, knees bending, curved sabre extending forward, empty near hand going back behind his hip."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 100
+   },
+   "victory": {
+    "motion": "A figure-eight flourish, then the sabre sweeps up high and his free fist goes to his hip.",
+    "frames": [
+     {
+      "pose": "Body upright, curved sabre crossing low in front of his knees in a figure-eight flourish, empty near hand out for balance."
+     },
+     {
+      "pose": "Curved sabre sweeping up past his far shoulder, feet drawing to a short step apart, near fist going to his hip."
+     },
+     {
+      "pose": "Standing proud, curved sabre raised high overhead on a straight far arm with the blade curving back, near fist planted on his hip, chin up."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A figure-eight finisher: the sabre loops behind his shoulder, then sweeps down in a long fencing lunge and on across his body.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Side-on fencer's stance, near leg forward with the knee bent, far leg back, curved sabre extended ahead at chest height, empty near hand held back behind his hip."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight on the bent back far leg, torso turned away, curved sabre swept high behind his head with the blade hanging down his back, empty near hand reaching forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot gliding forward in a fencer's advance, curved sabre looping down behind his far shoulder with its point toward the ground, near hand pulling back to his hip."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot landing far ahead, shoulders snapping round, curved sabre sweeping down diagonally from high behind, blade in front of his face, edge leading."
+      },
+      {
+       "role": "hit",
+       "pose": "Long fencing lunge, front near knee bent, back far leg straight, far arm fully extended, curved sabre cut down to waist height in front, near hand thrown straight back."
+      },
+      {
+       "role": "follow",
+       "pose": "Curved sabre swept on low across his front and up to the near side, completing the figure-eight, torso turned with it, back far foot up on its toe."
+      },
+      {
+       "role": "recover",
+       "pose": "Recovering from the lunge with the front near foot drawn back, curved sabre rolling in his wrist up to chest height, near hand behind his hip."
+      },
+      {
+       "role": "ready",
+       "pose": "Side-on fencer's stance, near leg forward with the knee bent, far leg back, curved sabre extended ahead at chest height, empty near hand held back behind his hip."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "A rainbow cut: from the ground in front the sabre sweeps up and over his head in one tall arc.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Knees bending, curved sabre dropped low in front with its point by his front near foot, empty near hand lifting for balance."
+      },
+      {
+       "role": "windup",
+       "pose": "Low fencer's crouch, weight on the back far leg, curved sabre held down and forward with its tip near the ground, far arm straight, near hand high behind, eyes up."
+      },
+      {
+       "role": "swing",
+       "pose": "Rising onto the front near foot, curved sabre sweeping upward in front of his body, blade vertical at face height, edge forward."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall on his toes, far arm straight overhead, curved sabre at the top of a rainbow arc above his tall cap, blade curving backward, near hand low behind."
+      },
+      {
+       "role": "follow",
+       "pose": "Curved sabre carried down behind him with the blade pointing back at shoulder height, chest opened to the sky, weight on the back far heel."
+      },
+      {
+       "role": "recover",
+       "pose": "Wrist rolling, curved sabre brought round past his far hip to the front, knees bending, near hand settling back."
+      },
+      {
+       "role": "ready",
+       "pose": "Side-on fencer's stance, near leg forward with the knee bent, far leg back, curved sabre extended ahead at chest height, empty near hand held back behind his hip."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "A low figure-eight: the sabre cuts along the ground in front, loops over, and cuts along the ground behind.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Sinking into a low wide fencer's stance, curved sabre lifted beside his far ear with the blade pointing back, empty near hand forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Low wide stance, curved sabre cocked high behind his far shoulder with the blade hanging down his back, torso leaning away, near hand stretched forward, eyes on the ground ahead."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, curved sabre cut flat along the ground in front at ankle height, far arm at full reach forward, near hand thrown back."
+      },
+      {
+       "role": "swing",
+       "pose": "Low wide stance, wrist rolling through a figure-eight, curved sabre looping up past his chest and over toward the rear, head turning to look behind."
+      },
+      {
+       "role": "hit",
+       "pose": "Low wide stance, upper body turned to the rear, curved sabre cut flat along the ground behind his back far foot, far arm at full reach backward, near hand forward."
+      },
+      {
+       "role": "follow",
+       "pose": "Hips low, curved sabre curling upward behind him at the end of the loop, chest turned out, weight shifting to the front near leg."
+      },
+      {
+       "role": "recover",
+       "pose": "Turning forward and rising from the wide stance, curved sabre circling over his head and down to chest height in front, near hand behind his hip."
+      },
+      {
+       "role": "ready",
+       "pose": "Side-on fencer's stance, near leg forward with the knee bent, far leg back, curved sabre extended ahead at chest height, empty near hand held back behind his hip."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  },
+  "han_swordsman": {
+   "idle": {
+    "motion": "His ready stance breathing: a slow flowing sway between the legs, sword and fingers tracing small circles.",
+    "frames": [
+     {
+      "pose": "Long balanced stance, near leg forward with the knee bent, far leg back, straight sword forward at chest height, near hand raised beside his shoulder in a two-finger sword gesture."
+     },
+     {
+      "pose": "Long stance sunk lower, straight sword tip dipped to waist height, near hand's two fingers lowered to touch his sword wrist, back upright."
+     },
+     {
+      "pose": "Long stance, weight flowed back onto the back far leg, straight sword tip raised to eye height, near hand's two fingers extended forward beside the blade."
+     },
+     {
+      "pose": "Long stance, weight flowed forward over the front near knee, straight sword level and reaching ahead, near hand's two fingers drawn back above his head."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": true,
+    "len": 60
+   },
+   "taunt": {
+    "motion": "A flowing flourish: the sword wheels overhead and down, ending swept behind his back with two fingers pointing ahead.",
+    "frames": [
+     {
+      "pose": "Risen onto the back far leg, straight sword circling up overhead, near hand's two fingers tracing along the blade, sleeves trailing."
+     },
+     {
+      "pose": "Body turned side-on with knees bending, straight sword wheeling down in front in a wide circle, near hand sweeping up behind."
+     },
+     {
+      "pose": "Deep forward stance, straight sword swept down and back behind him pointing at the ground to the rear, near hand thrust forward with two fingers raised."
+     },
+     {
+      "pose": "Deep forward stance, sword held behind his back, head turned calmly to the opponent, near hand's two fingers curled in a small beckon."
+     },
+     {
+      "pose": "Front near foot drawing back into his long stance, straight sword circling forward to chest height, near hand returning beside his shoulder."
+     }
+    ],
+    "anchor": "back_foot",
+    "air": false,
+    "loop": false,
+    "len": 110
+   },
+   "victory": {
+    "motion": "A last flowing sweep, then he draws his feet in and holds the sword upright in a formal salute.",
+    "frames": [
+     {
+      "pose": "Long stance with the near leg forward, straight sword swept level out ahead at shoulder height, near hand's two fingers pointing straight behind, head following the blade."
+     },
+     {
+      "pose": "Feet drawing to a short step apart, straight sword circling in toward his chest, near hand rising to meet the hilt."
+     },
+     {
+      "pose": "Standing upright with feet a short step apart, straight sword held vertical before his chest in the far hand, near hand flat beside the blade in a formal salute."
+     }
+    ],
+    "anchor": "body",
+    "air": false,
+    "loop": false,
+    "len": 120
+   },
+   "overrides": {
+    "fsmash": {
+     "motion": "A classical lunging thrust: he gathers on the back leg with two fingers marking the target, then glides into a deep stance, arm and sword one line.",
+     "frames": [
+      {
+       "role": "ready",
+       "pose": "Long balanced stance, near leg forward with the knee bent, far leg back, straight sword forward at chest height, near hand raised beside his shoulder in a two-finger sword gesture."
+      },
+      {
+       "role": "windup",
+       "pose": "Weight drawn onto the bent back far leg, front near foot resting on its toe, straight sword pulled back beside his far ear pointing forward, near two fingers aimed ahead."
+      },
+      {
+       "role": "windup",
+       "pose": "Front near foot gliding forward low over the ground, hips turning, straight sword coiled at his far ear, near hand's two fingers reaching out ahead."
+      },
+      {
+       "role": "swing",
+       "pose": "Front near foot landing in a long step, far arm shooting forward, straight sword level at shoulder height halfway to full reach, near hand sweeping back."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep long stance on the bent front near knee, back far leg straight, far arm and straight sword one level line ahead at chest height, near two fingers pointing behind."
+      },
+      {
+       "role": "follow",
+       "pose": "Torso leaning far forward along the blade, straight sword's point dipped to waist height at full reach, back far heel peeled off the ground, near hand flung high behind."
+      },
+      {
+       "role": "recover",
+       "pose": "Flowing backward with the front near foot withdrawing, straight sword circling down and up to chest height, near hand arcing forward to his shoulder."
+      },
+      {
+       "role": "ready",
+       "pose": "Long balanced stance, near leg forward with the knee bent, far leg back, straight sword forward at chest height, near hand raised beside his shoulder in a two-finger sword gesture."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "usmash": {
+     "motion": "A crane's thrust: he gathers low, then rises onto one leg and spears the sword straight up, two fingers pointing down.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Sinking low on both legs, straight sword circled down beside his far hip with its point turning upward, near fingers at his sword wrist."
+      },
+      {
+       "role": "windup",
+       "pose": "Low gathered crouch, weight on the back far leg, straight sword held point-up close beside his far hip, near hand's two fingers touching the wrist, face tilted to the sky."
+      },
+      {
+       "role": "swing",
+       "pose": "Rising on the back far leg with the front near knee lifting, straight sword spearing upward past his face, near hand pressing down toward his waist."
+      },
+      {
+       "role": "hit",
+       "pose": "Standing tall on the back far leg with the front near knee raised like a crane, far arm straight overhead, straight sword vertical, point highest, near two fingers pointing down."
+      },
+      {
+       "role": "follow",
+       "pose": "Front near foot lowered to the ground, straight sword tipping back over his head in a flowing arc, near hand rising in front of his chest."
+      },
+      {
+       "role": "recover",
+       "pose": "Straight sword wheeling down behind his far shoulder and forward to chest height, knees bending, near hand lifting beside his shoulder."
+      },
+      {
+       "role": "ready",
+       "pose": "Long balanced stance, near leg forward with the knee bent, far leg back, straight sword forward at chest height, near hand raised beside his shoulder in a two-finger sword gesture."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    },
+    "dsmash": {
+     "motion": "A low form with both feet planted: squatting on the back leg he slices along the ground in front, then shifts forward and thrusts the sword low behind him.",
+     "frames": [
+      {
+       "role": "windup",
+       "pose": "Straight sword lifted in a circle above his head as he begins to sink onto the back far leg, near hand's two fingers pointing forward."
+      },
+      {
+       "role": "windup",
+       "pose": "Squatting deep on the back far leg, front near leg stretched straight along the ground, straight sword cocked high behind his far shoulder, near two fingers aimed ahead."
+      },
+      {
+       "role": "hit",
+       "pose": "Deep squat on the back far leg, front near leg extended, straight sword sliced flat along the ground at ankle height beyond that foot, far arm at full reach."
+      },
+      {
+       "role": "swing",
+       "pose": "Weight shifting toward the front near leg, straight sword reversed to point behind with the hilt at his far hip, near fingers rising overhead, head turning back."
+      },
+      {
+       "role": "hit",
+       "pose": "Low stance, weight on the bent front near leg, feet planted, straight sword thrust backward at knee height past his back far foot, far arm straight behind, near fingers high."
+      },
+      {
+       "role": "follow",
+       "pose": "Low stance held in one long line, sword behind and two fingers ahead like a drawn bow, eyes returning forward, sleeves settling."
+      },
+      {
+       "role": "recover",
+       "pose": "Standing up into his long stance, straight sword wheeling over to the front, near hand settling beside his shoulder."
+      },
+      {
+       "role": "ready",
+       "pose": "Long balanced stance, near leg forward with the knee bent, far leg back, straight sword forward at chest height, near hand raised beside his shoulder in a two-finger sword gesture."
+      }
+     ],
+     "anchor": "back_foot",
+     "air": false,
+     "loop": false
+    }
+   }
+  }
+ }
+}

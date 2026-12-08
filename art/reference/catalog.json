@@ -1,0 +1,983 @@
+{
+ "_note": "Higgsfield reference stills (PLAN §2.4). model nano_banana_2_1, 1k, 1.5 credits each, 2026-12-07. 'from' = the image each was edited from: style_key = gladiator concept B (job ff6c142b), base = bare base body edit (job bc95a045). Full prompts are kept with each job on Higgsfield. Downloaded 2026-12-07: raw/ = the 1024 px image, native/ = its 100 x 100 grid (tools/art/depixelate.py); rejected tries are kept in raw/rejected and native/rejected.",
+ "style_key": {
+  "concept_a": "4f4ac6fa-47da-47e6-9f66-01846d4685dd",
+  "concept_b": "ff6c142b-a8ab-4fe7-9ac7-4fe225c5eafe",
+  "base_nano": "bc95a045-cefd-45d3-9597-e491ab8a20dd",
+  "base_seedream": "b70ff434-4a88-4ee7-a795-dd96f4600e03"
+ },
+ "refs": [
+  {
+   "i": 1,
+   "id": "warrior_ronin",
+   "from": "style_key",
+   "job": "ab02dc00-5105-4363-ad7b-999d778946a4",
+   "what": "Ronin (Japan), katana; wears Japan tier-1 set",
+   "raw": "art/reference/raw/warrior_ronin.png",
+   "native": "art/reference/native/warrior_ronin.png"
+  },
+  {
+   "i": 2,
+   "id": "warrior_huscarl",
+   "from": "style_key",
+   "job": "9930b0ca-11e5-4ce3-9e7d-b556ba50bc5e",
+   "what": "Huscarl (Norse), Dane axe; wears Norse tier-1 set",
+   "raw": "art/reference/raw/warrior_huscarl.png",
+   "native": "art/reference/native/warrior_huscarl.png"
+  },
+  {
+   "i": 3,
+   "id": "warrior_knight",
+   "from": "bare_knight + the first knight",
+   "job": "8027875f-21a0-4d88-9088-3447bca03baf",
+   "what": "Knight (Medieval Europe), longsword; wears Europe tier-1 set. Redone from his bare body so the stance fits the rig",
+   "raw": "art/reference/raw/warrior_knight.png",
+   "native": "art/reference/native/warrior_knight.png",
+   "rejected": [
+    {
+     "job": "94b325b4-ac48-4773-8c2c-e37a188381ec",
+     "why": "wide stance: legs did not fit the shared rig; kept as raw/rejected/warrior_knight_wide_stance.png"
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "id": "warrior_hoplite",
+   "from": "style_key",
+   "job": "03a9fa8a-8fbe-462d-82d9-eee5cd746dfd",
+   "what": "Hoplite (Sparta), dory and aspis; wears Greece tier-1 set",
+   "raw": "art/reference/raw/warrior_hoplite.png",
+   "native": "art/reference/native/warrior_hoplite.png"
+  },
+  {
+   "i": 5,
+   "id": "warrior_shinobi",
+   "from": "style_key",
+   "job": "84398033-94d0-4e9c-88a0-5a70586b6be0",
+   "what": "Later warrior: Shinobi",
+   "raw": "art/reference/raw/warrior_shinobi.png",
+   "native": "art/reference/native/warrior_shinobi.png"
+  },
+  {
+   "i": 6,
+   "id": "warrior_horse_archer",
+   "from": "style_key",
+   "job": "fcbb6e7d-93a0-4310-bce1-d3678e4cdb15",
+   "what": "Later warrior: Mongol Horse Archer",
+   "raw": "art/reference/raw/warrior_horse_archer.png",
+   "native": "art/reference/native/warrior_horse_archer.png"
+  },
+  {
+   "i": 7,
+   "id": "warrior_jaguar",
+   "from": "style_key",
+   "job": "84233a8d-ae88-4eb4-b5b6-e17ddf293dc7",
+   "what": "Later warrior: Aztec Jaguar Warrior",
+   "rejected": [
+    {
+     "job": "14daa648-c2cc-46db-9c83-907269a598cb",
+     "why": "blocked by Higgsfield's content filter; reworded"
+    }
+   ],
+   "raw": "art/reference/raw/warrior_jaguar.png",
+   "native": "art/reference/native/warrior_jaguar.png"
+  },
+  {
+   "i": 8,
+   "id": "warrior_medjay",
+   "from": "style_key",
+   "job": "162187a8-d4af-4320-b89c-49e08657b9bb",
+   "what": "Later warrior: Egyptian Medjay",
+   "raw": "art/reference/raw/warrior_medjay.png",
+   "native": "art/reference/native/warrior_medjay.png"
+  },
+  {
+   "i": 9,
+   "id": "warrior_immortal",
+   "from": "style_key",
+   "job": "edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e",
+   "what": "Later warrior: Persian Immortal",
+   "raw": "art/reference/raw/warrior_immortal.png",
+   "native": "art/reference/native/warrior_immortal.png"
+  },
+  {
+   "i": 10,
+   "id": "warrior_celtic_champion",
+   "from": "style_key",
+   "job": "5aec63e2-7c03-478b-a646-2eb0ae85a27e",
+   "what": "Later warrior: Celtic Champion",
+   "raw": "art/reference/raw/warrior_celtic_champion.png",
+   "native": "art/reference/native/warrior_celtic_champion.png"
+  },
+  {
+   "i": 11,
+   "id": "warrior_iklwa",
+   "from": "style_key",
+   "job": "875a207a-17f9-432d-8f1a-bbd0f63d9852",
+   "what": "Later warrior: Zulu Iklwa Warrior",
+   "raw": "art/reference/raw/warrior_iklwa.png",
+   "native": "art/reference/native/warrior_iklwa.png"
+  },
+  {
+   "i": 12,
+   "id": "warrior_varangian",
+   "from": "style_key",
+   "job": "06fa892d-01c7-41d6-ab78-b03179af8cac",
+   "what": "Later warrior: Byzantine Varangian",
+   "raw": "art/reference/raw/warrior_varangian.png",
+   "native": "art/reference/native/warrior_varangian.png"
+  },
+  {
+   "i": 13,
+   "id": "warrior_janissary",
+   "from": "style_key",
+   "job": "e2785086-7d9f-4e7e-8568-329b02f55f86",
+   "what": "Later warrior: Ottoman Janissary",
+   "raw": "art/reference/raw/warrior_janissary.png",
+   "native": "art/reference/native/warrior_janissary.png"
+  },
+  {
+   "i": 14,
+   "id": "warrior_han_swordsman",
+   "from": "style_key",
+   "job": "5992f024-adfe-4ae4-8db5-0b4eafec4c54",
+   "what": "Later warrior: Chinese Han Swordsman",
+   "raw": "art/reference/raw/warrior_han_swordsman.png",
+   "native": "art/reference/native/warrior_han_swordsman.png"
+  },
+  {
+   "i": 21,
+   "id": "armour_rome_t2",
+   "from": "base",
+   "job": "caaf485b-3772-44a0-ad21-b8048bd91549",
+   "what": "Rome tier 2 (Praetorian): helmet, segmented plate, studded skirt, greaves",
+   "raw": "art/reference/raw/armour_rome_t2.png",
+   "native": "art/reference/native/armour_rome_t2.png"
+  },
+  {
+   "i": 22,
+   "id": "armour_japan_t2",
+   "from": "base",
+   "job": "75114e4e-379c-4623-9575-bc58f7777a3f",
+   "what": "Japan tier 2 (Daimyo great armour)",
+   "raw": "art/reference/raw/armour_japan_t2.png",
+   "native": "art/reference/native/armour_japan_t2.png"
+  },
+  {
+   "i": 23,
+   "id": "armour_norse_t2",
+   "from": "base",
+   "job": "96607a1a-70a4-48aa-9a08-771fea4df4bc",
+   "what": "Norse tier 2 (Jarl's war gear)",
+   "raw": "art/reference/raw/armour_norse_t2.png",
+   "native": "art/reference/native/armour_norse_t2.png"
+  },
+  {
+   "i": 24,
+   "id": "armour_europe_t2",
+   "from": "base",
+   "job": "672555e0-9a45-4729-8ac2-31a61daf4700",
+   "what": "Europe tier 2 (fluted Gothic plate)",
+   "raw": "art/reference/raw/armour_europe_t2.png",
+   "native": "art/reference/native/armour_europe_t2.png"
+  },
+  {
+   "i": 25,
+   "id": "armour_greece_t2",
+   "from": "base",
+   "job": "ee1f0738-c9ee-4267-b8cd-aa5011d13926",
+   "what": "Greece tier 2 (Strategos)",
+   "raw": "art/reference/raw/armour_greece_t2.png",
+   "native": "art/reference/native/armour_greece_t2.png"
+  },
+  {
+   "i": 31,
+   "id": "unique_set_a",
+   "from": "base",
+   "job": "129faca0-2103-4e09-8656-70a4ed3b0e8a",
+   "what": "Uniques: Sun-Priest Mask (helmet), Gilded Scale Coat (body), Colossus Greaves (legs)",
+   "rejected": [
+    {
+     "job": "dc9c1bd0-02e4-4096-b999-38759d86ef1a",
+     "why": "drawn at half scale on a 200 px grid"
+    }
+   ],
+   "raw": "art/reference/raw/unique_set_a.png",
+   "native": "art/reference/native/unique_set_a.png"
+  },
+  {
+   "i": 32,
+   "id": "unique_set_b",
+   "from": "base",
+   "job": "f83f7cf6-ee64-470e-8d86-27e857f92a57",
+   "what": "Uniques: Wolf-Pelt Hood (helmet), Lion-Pelt Mantle (body), Bearskin Leggings (legs)",
+   "raw": "art/reference/raw/unique_set_b.png",
+   "native": "art/reference/native/unique_set_b.png"
+  },
+  {
+   "i": 33,
+   "id": "unique_set_c",
+   "from": "base",
+   "job": "b40cd3fd-c279-4c62-a259-75f528eadfef",
+   "what": "Uniques: Hound-Snout Bascinet (helmet), Centurion's Medal Harness (body), Black-Iron Haidate (legs)",
+   "raw": "art/reference/raw/unique_set_c.png",
+   "native": "art/reference/native/unique_set_c.png"
+  },
+  {
+   "i": 34,
+   "id": "unique_set_d",
+   "from": "base",
+   "job": "c5955caf-0cf7-4030-834c-ab84ee22d617",
+   "what": "Unique: Dragon-Crest Kabuto (helmet)",
+   "raw": "art/reference/raw/unique_set_d.png",
+   "native": "art/reference/native/unique_set_d.png"
+  },
+  {
+   "i": 41,
+   "id": "weapons_short_sword",
+   "from": "style_key",
+   "job": "d1c8b8a3-82c6-42ea-a9fe-e8600e3686ec",
+   "what": "Short swords C/R/E/L: Rusty Gladius, Legion Gladius, Centurion's Gladius, Champion's Gladius",
+   "raw": "art/reference/raw/weapons_short_sword.png",
+   "native": "art/reference/native/weapons_short_sword.png"
+  },
+  {
+   "i": 42,
+   "id": "weapons_katana",
+   "from": "style_key",
+   "job": "3898e2af-2675-41c7-a656-8922cf677728",
+   "what": "Katanas C/R/E/L: Notched, Ronin's, Moonlit, Dragon-Guard",
+   "rejected": [
+    {
+     "job": "d13138cf-0e27-413f-ab1b-a60b3db8a2b0",
+     "why": "drawn at half scale on a 200 px grid"
+    }
+   ],
+   "raw": "art/reference/raw/weapons_katana.png",
+   "native": "art/reference/native/weapons_katana.png"
+  },
+  {
+   "i": 43,
+   "id": "weapons_longsword",
+   "from": "style_key",
+   "job": "3787a268-0fe4-45ec-86c8-66b86026996b",
+   "what": "Longswords C/R/E/L: Plain, Knight's, Engraved Bastard Sword, Winged Lion",
+   "raw": "art/reference/raw/weapons_longsword.png",
+   "native": "art/reference/native/weapons_longsword.png"
+  },
+  {
+   "i": 44,
+   "id": "weapons_great_axe",
+   "from": "style_key",
+   "job": "ac219571-5825-4b35-9eeb-6308b85e3d25",
+   "what": "Great axes C/R/E/L: Woodsman's, Huscarl's, Jarl's Runed, Frost Crescent",
+   "raw": "art/reference/raw/weapons_great_axe.png",
+   "native": "art/reference/native/weapons_great_axe.png"
+  },
+  {
+   "i": 45,
+   "id": "weapons_spear",
+   "from": "style_key",
+   "job": "ae6c9b44-b2fb-4ba1-a031-08b7c1e3938c",
+   "what": "Spears C/R/E/L: Ash Spear, Hoplite Dory, Winged Spear, Sun Spear",
+   "raw": "art/reference/raw/weapons_spear.png",
+   "native": "art/reference/native/weapons_spear.png"
+  },
+  {
+   "i": 46,
+   "id": "weapons_mace",
+   "from": "style_key",
+   "job": "1d0a9fa2-5944-4456-a5ba-53157bfeb0b2",
+   "what": "Maces C/R/E/L: Flanged Mace, Knight's War Hammer, Morning Star, Anvil-Lion Hammer",
+   "raw": "art/reference/raw/weapons_mace.png",
+   "native": "art/reference/native/weapons_mace.png"
+  },
+  {
+   "i": 51,
+   "id": "offhands_a",
+   "from": "style_key",
+   "job": "d066a682-7f79-48d2-9d1c-f871c1ba802e",
+   "what": "Off-hands: Scutum, Aspis, Norse round shield, Heater shield",
+   "raw": "art/reference/raw/offhands_a.png",
+   "native": "art/reference/native/offhands_a.png"
+  },
+  {
+   "i": 52,
+   "id": "offhands_b",
+   "from": "style_key",
+   "job": "12f1570e-b0e5-415c-9461-e48db623f83a",
+   "what": "Off-hands: Buckler, Kite shield, Persian wicker shield, Parrying dagger",
+   "raw": "art/reference/raw/offhands_b.png",
+   "native": "art/reference/native/offhands_b.png"
+  },
+  {
+   "i": 61,
+   "id": "bare_ronin",
+   "from": "warrior_ronin + base",
+   "job": "c1103a6a-915f-4846-a6b4-da3dd2913217",
+   "what": "Ronin without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_ronin.png",
+   "native": "art/reference/native/bare_ronin.png"
+  },
+  {
+   "i": 62,
+   "id": "bare_huscarl",
+   "from": "warrior_huscarl + base",
+   "job": "8cc7c199-ff1f-420f-9309-3c7814ef5562",
+   "what": "Huscarl without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_huscarl.png",
+   "native": "art/reference/native/bare_huscarl.png"
+  },
+  {
+   "i": 63,
+   "id": "bare_knight",
+   "from": "warrior_knight + base",
+   "job": "a6abb838-b12e-494e-8ccd-c5a03ad030a8",
+   "what": "Knight without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_knight.png",
+   "native": "art/reference/native/bare_knight.png"
+  },
+  {
+   "i": 64,
+   "id": "bare_hoplite",
+   "from": "warrior_hoplite + base",
+   "job": "32a8171b-de73-4a0a-854a-cbf1f9a53bf0",
+   "what": "Hoplite without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_hoplite.png",
+   "native": "art/reference/native/bare_hoplite.png"
+  },
+  {
+   "i": 65,
+   "id": "bare_shinobi",
+   "from": "warrior_shinobi + base",
+   "job": "b3221eda-12be-45cf-8108-4508a0a74161",
+   "what": "Shinobi without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_shinobi.png",
+   "native": "art/reference/native/bare_shinobi.png"
+  },
+  {
+   "i": 66,
+   "id": "bare_horse_archer",
+   "from": "warrior_horse_archer + base",
+   "job": "f23a445d-2c31-42cd-95e1-11714f880fcb",
+   "what": "Horse Archer without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_horse_archer.png",
+   "native": "art/reference/native/bare_horse_archer.png"
+  },
+  {
+   "i": 67,
+   "id": "bare_jaguar",
+   "from": "warrior_jaguar + base",
+   "job": "9f9a1881-b5b2-444b-9cf8-13aabbb7dddb",
+   "what": "Jaguar without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_jaguar.png",
+   "native": "art/reference/native/bare_jaguar.png"
+  },
+  {
+   "i": 68,
+   "id": "bare_medjay",
+   "from": "warrior_medjay + base",
+   "job": "0dde221a-e55b-464a-9a43-d24fa52a6fb6",
+   "what": "Medjay without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_medjay.png",
+   "native": "art/reference/native/bare_medjay.png"
+  },
+  {
+   "i": 69,
+   "id": "bare_immortal",
+   "from": "warrior_immortal + base",
+   "job": "fe502f16-93e7-4b82-9470-e7d6245a6a56",
+   "what": "Immortal without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_immortal.png",
+   "native": "art/reference/native/bare_immortal.png"
+  },
+  {
+   "i": 70,
+   "id": "bare_celtic_champion",
+   "from": "warrior_celtic_champion + base",
+   "job": "90933d84-2bc6-4f58-b061-71748f229986",
+   "what": "Celtic Champion without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_celtic_champion.png",
+   "native": "art/reference/native/bare_celtic_champion.png"
+  },
+  {
+   "i": 71,
+   "id": "bare_iklwa",
+   "from": "warrior_iklwa + base",
+   "job": "1b3091c2-3afb-4ba1-9ff6-4a12dd5f13c1",
+   "what": "Iklwa without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_iklwa.png",
+   "native": "art/reference/native/bare_iklwa.png"
+  },
+  {
+   "i": 72,
+   "id": "bare_varangian",
+   "from": "warrior_varangian + base",
+   "job": "4c8d0f70-8a86-41b6-9c1c-7e91bbee1b53",
+   "what": "Varangian without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_varangian.png",
+   "native": "art/reference/native/bare_varangian.png"
+  },
+  {
+   "i": 73,
+   "id": "bare_janissary",
+   "from": "warrior_janissary + base",
+   "job": "0fb9d12e-b8c0-415d-bd11-538403df6783",
+   "what": "Janissary without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_janissary.png",
+   "native": "art/reference/native/bare_janissary.png"
+  },
+  {
+   "i": 74,
+   "id": "bare_han_swordsman",
+   "from": "warrior_han_swordsman + base",
+   "job": "861f25b0-a2cb-4b0d-a4c6-8566fbf62b3a",
+   "what": "Han Swordsman without armour: loincloth and sandals, own head and hair, the base body's exact pose (the body armour overlays sit on)",
+   "raw": "art/reference/raw/bare_han_swordsman.png",
+   "native": "art/reference/native/bare_han_swordsman.png"
+  }
+ ],
+ "poses": {
+  "_note": "Higgsfield key-pose reference sheets, 5 per warrior (PLAN §2.4): ground attacks, smashes + aerials + grab, movement + taunt + victory, wind-ups and follow-throughs (flow), defence and special-move bodies (guard). Model gpt_image_2_6, 16:9, each made from the warrior's own reference image (media role image_references). Made 2026-12-07. Sheets 1 to 13 are 2k medium (2 credits; the ronin ground sheet is the 1.75-credit test), 14 to 60 are 1k medium (1 credit), 61 to 75 are 1k low (0.75). Prompts: tools/art/pose_prompts.py writes them; sheets 1 to 13 went out before the per-warrior style lines were added. For matching by eye only: never traced, never shipped. Files: art/reference/poses/<sheet>.png; contact sheets in art/reference/poses/contact/.",
+  "rejected": [
+   {
+    "job": "344a6cd0-0743-46db-9334-092db67dccc1",
+    "why": "the same ronin ground sheet on nano_banana_2_1 as a comparison: stiffer poses and a missing katana, so gpt_image_2_6 was used"
+   }
+  ],
+  "sheets": {
+   "gladiator_ground": {
+    "index": 1,
+    "job": "52dc6052-5f05-41a1-a8db-528597a4d526",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "gladiator_air": {
+    "index": 2,
+    "job": "ebdd6908-608d-4baa-b247-ca29bf76c42e",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "gladiator_move": {
+    "index": 3,
+    "job": "d3cbe7ca-8e7f-407d-8973-e0fdce880cf0",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "ronin_ground": {
+    "index": 4,
+    "job": "a8e11383-d4b5-4d63-9e03-5fc6c850efa4",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "ronin_air": {
+    "index": 5,
+    "job": "f8d063ee-3815-4c70-b1b0-ad5b3eb06299",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "ronin_move": {
+    "index": 6,
+    "job": "b966a947-6b14-46ed-bb53-d5a66a37dc71",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "huscarl_ground": {
+    "index": 7,
+    "job": "26722c8e-eb2a-4968-b129-0cbf7e3ba10d",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "huscarl_air": {
+    "index": 8,
+    "job": "44e95520-4207-41bd-9429-d9e36aebcb1e",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "huscarl_move": {
+    "index": 9,
+    "job": "6b06cc9e-ac5a-423e-ad81-46ef9ae2aa74",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "knight_ground": {
+    "index": 10,
+    "job": "cfffb1ce-df19-4ad1-9f7a-6ea8b4092f17",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "knight_air": {
+    "index": 11,
+    "job": "b5e0e7e3-a41f-4c79-8da3-0406d32be50d",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "knight_move": {
+    "index": 12,
+    "job": "5fb00e23-edb7-47cd-8adf-e75da1e41ff1",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "hoplite_ground": {
+    "index": 13,
+    "job": "34cba1c1-84c6-47b0-b01b-37b475c68f2a",
+    "model": "gpt_image_2_6",
+    "size": "2k",
+    "quality": "medium"
+   },
+   "hoplite_air": {
+    "index": 14,
+    "job": "7a6d7972-0340-41c9-acf2-898c5d16b899",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "hoplite_move": {
+    "index": 15,
+    "job": "63526ba6-b908-4136-b897-7e1a0b4074cb",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "shinobi_ground": {
+    "index": 16,
+    "job": "1772717c-d465-400d-ac8d-994ed70e2dd5",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "shinobi_air": {
+    "index": 17,
+    "job": "068ee56a-443e-4eba-ac07-4ba8ecf9aa6a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "shinobi_move": {
+    "index": 18,
+    "job": "f83f3d15-7722-452a-aeb8-de6f8f0b0e29",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "horse_archer_ground": {
+    "index": 19,
+    "job": "c8fc494b-199f-4558-b20e-a7977426c37a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "horse_archer_air": {
+    "index": 20,
+    "job": "88fe141f-742d-40ec-8957-4c27fce7d79d",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "horse_archer_move": {
+    "index": 21,
+    "job": "dda687ea-9728-406c-b6b8-c616fce7c161",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "jaguar_ground": {
+    "index": 22,
+    "job": "e4909608-776a-43d3-bd33-d405386910d5",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "jaguar_air": {
+    "index": 23,
+    "job": "b751dab4-b89d-4fb9-9da0-9282a8cdc547",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "jaguar_move": {
+    "index": 24,
+    "job": "7ba12df7-2ac0-4a1e-8809-3d6c660fe0f2",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "medjay_ground": {
+    "index": 25,
+    "job": "3f70bcb1-71ac-468b-8482-32c90f1d863b",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "medjay_air": {
+    "index": 26,
+    "job": "6d32b090-8f4c-4acd-8e22-967580369ee1",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "medjay_move": {
+    "index": 27,
+    "job": "574c731e-ae74-4aa7-aa10-a250352e006a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "immortal_ground": {
+    "index": 28,
+    "job": "6da0574c-a235-407a-bb83-8f332a9a4760",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "immortal_air": {
+    "index": 29,
+    "job": "a39b7c4c-1261-4b0a-bd73-9d4b8f457b47",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "immortal_move": {
+    "index": 30,
+    "job": "5fb98094-b93f-40e0-809c-78fcaf18a4a1",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "celtic_champion_ground": {
+    "index": 31,
+    "job": "2d84a696-1080-496e-8e43-0dce35e6fe22",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "celtic_champion_air": {
+    "index": 32,
+    "job": "07b7f228-f83b-4e07-9a2a-d6f6a8508e6f",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "celtic_champion_move": {
+    "index": 33,
+    "job": "e48a2b97-904e-4f82-bd13-ada1aba1d654",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "iklwa_ground": {
+    "index": 34,
+    "job": "4ce05e4f-6620-4e4d-b051-3776d1b41d03",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "iklwa_air": {
+    "index": 35,
+    "job": "21833196-389a-40b7-8f38-0d9103907b6c",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "iklwa_move": {
+    "index": 36,
+    "job": "c9d13585-dfe7-4a1e-9d7d-52a25928fa28",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "varangian_ground": {
+    "index": 37,
+    "job": "42fd7a3d-1a07-41e5-bc9b-2dc402fdc552",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "varangian_air": {
+    "index": 38,
+    "job": "f177015e-c829-4ac8-88ea-ce5e3baf816a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "varangian_move": {
+    "index": 39,
+    "job": "0047a561-d01b-4c1b-b85d-fe7afa7ab6b2",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "janissary_ground": {
+    "index": 40,
+    "job": "a9018793-7418-4490-b204-ddf4ac1ccc6e",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "janissary_air": {
+    "index": 41,
+    "job": "6e45670a-59bc-4d0c-81af-574bc690dece",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "janissary_move": {
+    "index": 42,
+    "job": "ae66479b-8381-401b-ba51-dec961360434",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "han_swordsman_ground": {
+    "index": 43,
+    "job": "57c8a3e2-41dd-48f4-9045-62916680f985",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "han_swordsman_air": {
+    "index": 44,
+    "job": "ed3122f8-f041-43e1-b434-eae04660df2f",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "han_swordsman_move": {
+    "index": 45,
+    "job": "37eea12a-87b7-4b26-b76f-f63e4174d3fc",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "gladiator_flow": {
+    "index": 46,
+    "job": "69107dfb-b46c-4797-9526-f3cf847867be",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "ronin_flow": {
+    "index": 47,
+    "job": "ccc5845b-1fb1-4db6-84bc-6749343fccd5",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "huscarl_flow": {
+    "index": 48,
+    "job": "c1a865f8-11e5-4f4c-988d-cd3749af9d3a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "knight_flow": {
+    "index": 49,
+    "job": "20d034e1-cee7-40fe-8adc-9cedefba08fe",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "hoplite_flow": {
+    "index": 50,
+    "job": "502ef102-2d5c-4625-be87-44f92268524c",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "shinobi_flow": {
+    "index": 51,
+    "job": "381b8340-2e26-4544-b50f-6412fbfc6d47",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "horse_archer_flow": {
+    "index": 52,
+    "job": "ac82a5cd-1e86-40fb-a60f-8ec5c82e68e6",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "jaguar_flow": {
+    "index": 53,
+    "job": "e477eaac-04c6-4f32-9942-78c4bf94401c",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "medjay_flow": {
+    "index": 54,
+    "job": "fab9980c-d811-4ceb-bbe3-6ce9e197ca35",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "immortal_flow": {
+    "index": 55,
+    "job": "8a7b461d-e602-490a-b5f2-012a8ef2285b",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "celtic_champion_flow": {
+    "index": 56,
+    "job": "77bf4615-01a8-4e62-be4c-d82a505d2f28",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "iklwa_flow": {
+    "index": 57,
+    "job": "50a466fe-373e-4c0d-bb2c-dea4430268c1",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "varangian_flow": {
+    "index": 58,
+    "job": "23cc68e9-f182-4d80-b050-5db0c30d6122",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "janissary_flow": {
+    "index": 59,
+    "job": "71cbbec2-7b82-4901-8419-a81225af984b",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "han_swordsman_flow": {
+    "index": 60,
+    "job": "a700f815-9cc2-4479-93af-a4b982a276d4",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "medium"
+   },
+   "gladiator_guard": {
+    "index": 61,
+    "job": "17e9f5ad-7d16-41cc-90ab-c14ffa5de15b",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "ronin_guard": {
+    "index": 62,
+    "job": "5758fc21-5fc5-4f51-96e0-95ee7cffcb40",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "huscarl_guard": {
+    "index": 63,
+    "job": "b4326e5a-845a-46c4-bf81-ee2b6d1f57d0",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "knight_guard": {
+    "index": 64,
+    "job": "7b8a22e3-39e8-433f-b8c0-c59997cc6386",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "hoplite_guard": {
+    "index": 65,
+    "job": "fd45c388-7d15-46d7-b932-5b1a9d3f8b14",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "shinobi_guard": {
+    "index": 66,
+    "job": "a1c53a47-ab44-4dc0-9e32-daf969e43d0c",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "horse_archer_guard": {
+    "index": 67,
+    "job": "badd5fc3-334b-4a86-8887-de5990928ce5",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "jaguar_guard": {
+    "index": 68,
+    "job": "98d59ea4-f107-436a-bdaf-f94330a22d3a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "medjay_guard": {
+    "index": 69,
+    "job": "a16844b6-db4f-4a73-a121-b8ba05c6aa38",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "immortal_guard": {
+    "index": 70,
+    "job": "bde0973e-0176-4960-8235-3f9dcb2a7f58",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "celtic_champion_guard": {
+    "index": 71,
+    "job": "0316e55c-bf16-49f1-8512-2e22acc5ce4b",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "iklwa_guard": {
+    "index": 72,
+    "job": "32575af7-9b6c-423a-a1dd-2b318c3fe982",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "varangian_guard": {
+    "index": 73,
+    "job": "8b0564e6-ec68-45d2-8323-82b6f120ef3a",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "janissary_guard": {
+    "index": 74,
+    "job": "ea4f77bf-efb4-499e-9cb1-416cee62de82",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   },
+   "han_swordsman_guard": {
+    "index": 75,
+    "job": "69f69906-913b-41ef-a12d-daafb7193b63",
+    "model": "gpt_image_2_6",
+    "size": "1k",
+    "quality": "low"
+   }
+  }
+ },
+ "frames_test": {
+  "_note": "Trial of frame-by-frame drawn animation (2026-12-07, after the owner said the puppet run looked simulated). Higgsfield gpt_image_2_6, 1k medium, 16:9, 1 credit each, from the Gladiator style key (job ff6c142b). 8 frames per sheet in a 4 x 2 grid. Not in the build.",
+  "sheets": {
+   "gladiator_run_8f": "347cf62a-0065-4f28-8896-e8719c12a05d",
+   "gladiator_fsmash_8f": "554f9434-7cce-4340-a2ae-202893d52753"
+  }
+ }
+}

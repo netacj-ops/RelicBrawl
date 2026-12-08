@@ -1,0 +1,152 @@
+{
+ "item": "bare_horse_archer",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job f23a445d-2c31-42cd-95e1-11714f880fcb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_horse_archer_farm_f.png",
+   "pivot": [
+    2,
+    1
+   ],
+   "size": [
+    22,
+    13
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_horse_archer_uarm_f.png",
+   "pivot": [
+    2,
+    5
+   ],
+   "size": [
+    10,
+    21
+   ]
+  },
+  "head": {
+   "png": "bare_horse_archer_head.png",
+   "pivot": [
+    11,
+    19
+   ],
+   "size": [
+    20,
+    22
+   ]
+  },
+  "farm_b": {
+   "png": "bare_horse_archer_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    12,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_horse_archer_uarm_b.png",
+   "pivot": [
+    14,
+    6
+   ],
+   "size": [
+    18,
+    23
+   ]
+  },
+  "pelvis": {
+   "png": "bare_horse_archer_pelvis.png",
+   "pivot": [
+    12,
+    7
+   ],
+   "size": [
+    24,
+    19
+   ]
+  },
+  "shin_f": {
+   "png": "bare_horse_archer_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_horse_archer_thigh_f.png",
+   "pivot": [
+    5,
+    5
+   ],
+   "size": [
+    14,
+    24
+   ]
+  },
+  "shin_b": {
+   "png": "bare_horse_archer_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_horse_archer_thigh_b.png",
+   "pivot": [
+    10,
+    5
+   ],
+   "size": [
+    16,
+    26
+   ]
+  },
+  "torso": {
+   "png": "bare_horse_archer_torso.png",
+   "pivot": [
+    12,
+    24
+   ],
+   "size": [
+    26,
+    30
+   ]
+  }
+ },
+ "palette": [
+  "#9e654c",
+  "#cb916d",
+  "#7b4c3e",
+  "#d7c9ac",
+  "#6d433b",
+  "#a09178",
+  "#3a2925",
+  "#a96d51",
+  "#8e5a46",
+  "#523933",
+  "#cc9672",
+  "#b1775a",
+  "#ac7255",
+  "#ce936c",
+  "#cf946f",
+  "#bb8160",
+  "#9c6852",
+  "#a3694f",
+  "#a4957c",
+  "#c18868",
+  "#d0956d",
+  "#daaa82"
+ ]
+}

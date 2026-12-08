@@ -1,0 +1,164 @@
+{
+ "item": "shinobi",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 84398033-94d0-4e9c-88a0-5a70586b6be0), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "shinobi_head.png",
+   "pivot": [
+    11,
+    26
+   ],
+   "size": [
+    20,
+    26
+   ]
+  },
+  "torso": {
+   "png": "shinobi_torso.png",
+   "pivot": [
+    15,
+    28
+   ],
+   "size": [
+    29,
+    32
+   ]
+  },
+  "pelvis": {
+   "png": "shinobi_pelvis.png",
+   "pivot": [
+    14,
+    12
+   ],
+   "size": [
+    29,
+    24
+   ]
+  },
+  "uarm_f": {
+   "png": "shinobi_uarm_f.png",
+   "pivot": [
+    3,
+    5
+   ],
+   "size": [
+    10,
+    19
+   ]
+  },
+  "uarm_b": {
+   "png": "shinobi_uarm_b.png",
+   "pivot": [
+    13,
+    7
+   ],
+   "size": [
+    17,
+    22
+   ]
+  },
+  "farm_f": {
+   "png": "shinobi_farm_f.png",
+   "pivot": [
+    4,
+    3
+   ],
+   "size": [
+    18,
+    18
+   ]
+  },
+  "farm_b": {
+   "png": "shinobi_farm_b.png",
+   "pivot": [
+    7,
+    3
+   ],
+   "size": [
+    13,
+    22
+   ]
+  },
+  "thigh_f": {
+   "png": "shinobi_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    16,
+    23
+   ]
+  },
+  "thigh_b": {
+   "png": "shinobi_thigh_b.png",
+   "pivot": [
+    10,
+    6
+   ],
+   "size": [
+    17,
+    25
+   ]
+  },
+  "shin_f": {
+   "png": "shinobi_shin_f.png",
+   "pivot": [
+    4,
+    3
+   ],
+   "size": [
+    16,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "shinobi_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  }
+ },
+ "palette": [
+  "#555653",
+  "#554c41",
+  "#38383c",
+  "#262527",
+  "#25252b",
+  "#585957",
+  "#242329",
+  "#817e79",
+  "#312624",
+  "#28282e",
+  "#9e9c97",
+  "#69645a",
+  "#5d5d59",
+  "#27272c",
+  "#2c2b2f",
+  "#d4d2ce",
+  "#ca9870",
+  "#202026",
+  "#4e4f4f",
+  "#625548",
+  "#313033",
+  "#88755d",
+  "#44332c",
+  "#1c1b22",
+  "#40403f",
+  "#464646",
+  "#4b4b4b",
+  "#3c3c3e",
+  "#503c34",
+  "#2a292e",
+  "#775c49",
+  "#221f20",
+  "#343438",
+  "#3c3834"
+ ]
+}

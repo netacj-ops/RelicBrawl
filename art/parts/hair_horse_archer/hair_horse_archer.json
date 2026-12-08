@@ -1,0 +1,42 @@
+{
+ "item": "hair_horse_archer",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job f23a445d-2c31-42cd-95e1-11714f880fcb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_horse_archer_head.png",
+   "pivot": [
+    11,
+    23
+   ],
+   "size": [
+    19,
+    12
+   ]
+  }
+ },
+ "palette": [
+  "#9e654c",
+  "#cb916d",
+  "#7b4c3e",
+  "#d7c9ac",
+  "#6d433b",
+  "#a09178",
+  "#3a2925",
+  "#a96d51",
+  "#8e5a46",
+  "#523933",
+  "#cc9672",
+  "#b1775a",
+  "#ac7255",
+  "#ce936c",
+  "#cf946f",
+  "#bb8160",
+  "#9c6852",
+  "#a3694f",
+  "#a4957c",
+  "#c18868",
+  "#d0956d",
+  "#daaa82"
+ ]
+}

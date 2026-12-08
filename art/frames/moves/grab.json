@@ -1,0 +1,138 @@
+{
+ "_note": "Grab, pummel, the four throws and the special-move bodies, drawn the same way for every warrior. The near hand grabs and throws; the weapon stays in the far hand (two-handed weapons are held in the far hand alone while the near hand grabs, holds or throws). The held victim is never drawn. The near leg is always the front leg and the far leg the back leg, and the legs never cross. pummel's last frame is the holding pose (the pose to rest on while a victim is held); the throws start from it. In the special moves 'the off-hand' is the shield or other item on the near arm, or the near hand itself, which stays on the grip of a two-handed weapon.",
+ "moves": {
+  "grab": {
+   "motion": "a quick lunging grab: the near hand shoots out open to seize an opponent at chest height while the weapon stays low behind in the far hand alone (an off-hand item stays strapped to the near forearm, the hand opening past its rim); the near leg is the front leg throughout and the legs never cross",
+   "frames": [
+    {"role": "windup", "pose": "Weight dropped onto the bent back far leg, front near foot light on its toes, torso leaning back, the open near hand cocked beside the ribs, the weapon low behind."},
+    {"role": "hit", "pose": "Deep lunge, front near foot stepped far forward, back far leg straight, torso pitched forward, the near arm thrust straight ahead at chest height, fingers spread, the weapon trailing behind."},
+    {"role": "follow", "pose": "Deep lunge on the bent front near leg, the near hand snapped shut on empty air and curling back toward the chest, head dipped, shoulders hunched, the weapon low behind."},
+    {"role": "recover", "pose": "Front near foot drawn back to a shoulder-width stance, torso rising upright, the near hand returning before the chest, the weapon swinging forward from behind to guard, knees bent."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 30, "active": [[6, 8]]
+  },
+  "pummel": {
+   "motion": "a quick knee strike with the front near leg while the near hand holds a seized opponent at arm's length; the opponent is not drawn, the near fist grips empty air, the weapon stays low in the far hand",
+   "frames": [
+    {"role": "windup", "pose": "The near fist, clenched as if gripping a collar, yanked in toward the chest, weight shifting onto the back far leg, front near heel lifting, the weapon low behind."},
+    {"role": "hit", "pose": "The front near knee driven up to waist height, the clenched near fist pulled down beside it, torso leaning back over the planted back far leg, the weapon low behind."},
+    {"role": "recover", "pose": "Front near foot set down a pace ahead of the back far foot, the clenched near fist held out at chest height, arm nearly straight, the weapon low behind."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 16, "active": [[4, 5]]
+  },
+  "fthrow": {
+   "motion": "a forward throw: the fighter hauls a held opponent back with the near hand, then whips round and hurls them forward; the opponent is not drawn, the near hand grips empty air, the near leg stays in front and the legs never cross",
+   "frames": [
+    {"role": "windup", "pose": "The near fist, clenched as if gripping a collar, hauled back past the near hip, torso twisted away, weight sunk on the bent back far leg, the weapon low behind."},
+    {"role": "swing", "pose": "Hips and shoulders whipping round to the front, the clenched near fist sweeping forward at waist height, weight pouring onto the front near foot, the weapon low behind."},
+    {"role": "hit", "pose": "The near arm flung straight forward and up, hand springing open at head height, chest over the deeply bent front near knee, back far leg straight, the weapon trailing behind."},
+    {"role": "recover", "pose": "Torso straightening, the open near arm dropping to waist height, weight settling between the front near foot and back far foot, the weapon coming forward to guard, eyes far ahead."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 30, "active": [[13, 14]]
+  },
+  "bthrow": {
+   "motion": "a back throw: the fighter twists round toward the viewer on planted feet and flings a held opponent away behind, to the left, with the near hand; the feet never move or cross, the opponent is not drawn, the near hand grips empty air",
+   "frames": [
+    {"role": "windup", "pose": "The near fist, clenched as if gripping a collar, pulled in to the chest, body sunk low over the bent front near leg, head glancing back left, the weapon low."},
+    {"role": "swing", "pose": "Twisting on planted, wide-apart feet, chest turned toward the viewer, the near fist sweeping overhead from right to left, weight passing onto the back far leg, the weapon tucked low."},
+    {"role": "hit", "pose": "Feet planted wide, toes pointing right, upper body twisted left over the bent back far leg, the near arm flung out left at shoulder height, hand open, the weapon low."},
+    {"role": "recover", "pose": "Untwisting to face right, the near arm swinging down across the body, weight centred between front near foot and back far foot, knees bent, the weapon lifting to guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 36, "active": [[16, 17]]
+  },
+  "uthrow": {
+   "motion": "an up throw: the fighter squats under a held opponent and heaves them straight up overhead with the near hand; the feet stay planted apart, the opponent is not drawn, the near hand grips empty air",
+   "frames": [
+    {"role": "windup", "pose": "Deep squat, front near foot and back far foot wide apart, back bowed forward, the near fist clenched low before the knees, head down, the weapon out behind."},
+    {"role": "swing", "pose": "Legs driving upward, half risen, feet apart, the clenched near fist hauled up past the chest, elbow high, back straightening, chin lifting, the weapon low at the far side."},
+    {"role": "hit", "pose": "Stretched tall on the toes of both feet, legs straight and apart, the near arm thrust straight up overhead, hand open, head tipped back, the weapon hanging low."},
+    {"role": "recover", "pose": "Heels back on the ground, knees softly bent, feet apart, the open near hand lowering in front of the face, eyes looking upward, the weapon rising toward guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 34, "active": [[14, 15]]
+  },
+  "dthrow": {
+   "motion": "a down throw: the fighter dips, hoists a held opponent high overhead with the near hand and slams them into the ground at the front foot; the opponent is not drawn, the near hand grips empty air",
+   "frames": [
+    {"role": "windup", "pose": "Knees dipping, weight on the bent back far leg, the near fist, clenched as if gripping a collar, dragged down to the near hip, shoulders hunched, the weapon low behind."},
+    {"role": "windup", "pose": "Risen tall on straight legs, feet apart, the clenched near fist heaved high above the head, back arched, chest open, head up, the weapon held out low behind."},
+    {"role": "hit", "pose": "Folded forward over the bent front near leg, back far leg extended, the near arm rammed straight down, palm on the ground by the front foot, the weapon raised behind."},
+    {"role": "recover", "pose": "Pushing up out of the crouch, the near hand lifted to knee height, torso half risen, head lifting to look forward, feet apart, the weapon swinging round to guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 36, "active": [[18, 19]]
+  },
+  "special_throw": {
+   "motion": "an overhand throw of a small throwing weapon with the near hand while the main weapon stays low in the far hand (an off-hand item stays strapped to the near forearm); the thrown weapon is gone from the hand after the release and is not drawn in the air",
+   "frames": [
+    {"role": "windup", "pose": "Standing with knees bent, near leg in front, the near hand reaching down to the near hip to draw a small throwing weapon, the main weapon lowered behind, eyes forward."},
+    {"role": "windup", "pose": "Fully coiled: torso leaning far back over the bent back far leg, the near hand cocked far behind the head with the throwing weapon, front near leg straight, toes lifted."},
+    {"role": "swing", "pose": "Hips snapping forward, front near foot planted flat, the near elbow leading past the ear, throwing hand trailing behind it, back far heel peeling up, the main weapon low."},
+    {"role": "hit", "pose": "The near arm fully extended forward and slightly downward, fingers open and empty, torso thrown over the bent front near knee, back far leg straight, the main weapon low behind."},
+    {"role": "follow", "pose": "The empty near hand swung down across the body past the front near knee, shoulders rotated through, head low, back far knee dipping, the main weapon lifting behind."},
+    {"role": "recover", "pose": "Pushing back upright off the front near leg, the empty near hand rising to chest height, weight centring between both feet, set apart, the main weapon coming forward to guard."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 40, "active": [[14, 16]]
+  },
+  "special_dash": {
+   "motion": "a lunging dash strike: the fighter coils like a sprinter, bursts forward low and drives the weapon straight ahead at full reach, then skids to a stop with the feet wide apart",
+   "frames": [
+    {"role": "windup", "pose": "Crouched low like a sprinter, weight loaded on the bent back far leg, torso leaning forward, the weapon drawn back beside the far hip, pointing forward, off-hand tucked, head low."},
+    {"role": "swing", "pose": "Exploding forward off the back far foot, body stretched long and low, front near knee driving ahead, back far leg pushing straight, the weapon starting forward from the hip."},
+    {"role": "hit", "pose": "Full lunge: front near knee deeply bent, back far leg trailing straight, torso flat over the front thigh, the weapon driven level straight ahead at chest height at full reach."},
+    {"role": "follow", "pose": "Skidding to a halt with both feet flat and wide apart, front near leg braced straight ahead, torso rearing upright, the weapon arm out ahead but sinking to waist height."},
+    {"role": "recover", "pose": "Standing up out of the lunge, feet apart under the shoulders, knees bent, the weapon drawn back to the far hip, the off-hand returning in front, eyes forward."}
+   ],
+   "anchor": "body", "air": false, "loop": false, "len": 40, "active": [[10, 16]]
+  },
+  "special_counter": {
+   "motion": "a counter stance: the fighter rocks back to invite the blow, snaps forward into a braced parry and holds it, waiting to be struck, then lets the guard drop when nothing comes; both feet stay planted apart",
+   "frames": [
+    {"role": "windup", "pose": "Weight rocked back onto the bent back far leg, front near heel lifted, shoulders drawn back, the weapon pulled in close across the chest, chin down, eyes fixed forward."},
+    {"role": "hit", "pose": "Braced parry: feet planted apart, knees bent deep, weight low and forward, the weapon held upright before the face and chest like a wall, the off-hand braced behind it."},
+    {"role": "follow", "pose": "The guard opening: the weapon tipping forward and down to waist height, shoulders dropping, torso easing upright, weight drifting onto the back far leg, head lifting, feet planted apart."},
+    {"role": "recover", "pose": "Feet at shoulder width with the near leg in front, knees straightening a little, the weapon lowered to the far hip, the off-hand loose in front, shoulders slack, eyes forward."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 40, "active": [[5, 25]]
+  },
+  "special_counter_hit": {
+   "motion": "the riposte after a successful counter: the fighter whips the weapon back level behind the shoulder and steps in with one fast flat cut that sweeps through full reach in front and carries on across the body",
+   "frames": [
+    {"role": "windup", "pose": "The weapon whipped back level behind the far shoulder, pointing backward, torso twisted away from the target, weight dropped onto the bent back far leg, eyes locked forward."},
+    {"role": "swing", "pose": "Front near foot stepping forward, hips turning into the blow, the weapon halfway through a flat cut at shoulder height, trailing behind the leading shoulder, the off-hand pulling back."},
+    {"role": "hit", "pose": "Stepped-in lunge on the bent front near knee, back far leg straight, torso upright, the weapon swept flat round to point straight ahead at shoulder height, arm at full reach."},
+    {"role": "follow", "pose": "The weapon carried on past the target and across the body to low beside the near hip, shoulders turned fully through, weight on the front near leg, head following it."},
+    {"role": "recover", "pose": "Front near foot pulled back to shoulder width, torso unwinding upright, the weapon returning to the far hip, the off-hand coming forward, knees bent, eyes forward."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 36, "active": [[6, 9]]
+  },
+  "special_charge": {
+   "motion": "gathering power in a wide low crouch with the feet planted, the whole body tensing and swelling in a slow pulse",
+   "frames": [
+    {"pose": "Deepest crouch, feet planted apart with the near leg in front, shoulders hunched, the weapon held low at the far hip pointing down, off-hand fist before the chest, head lowered."},
+    {"pose": "Wide crouch, feet planted apart, hips risen slightly, chest swelled, shoulders pulled back, the weapon lifted to waist height angled upward, off-hand fist out at the side, head raised."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": true, "len": 40
+  },
+  "special_leap": {
+   "motion": "a rising leap strike: the fighter springs straight up off the ground, cutting the weapon upward ahead and thrusting it overhead at the top, then falls; in the air the near knee is raised and the far leg trails, never crossed",
+   "frames": [
+    {"role": "windup", "pose": "On the ground in a deep squat, knees fully bent, feet apart, torso folded over the thighs, the weapon low behind the back far hip pointing down, eyes looking up."},
+    {"role": "swing", "pose": "Springing off the ground, both legs straightening with the toes just leaving it, the weapon sweeping up from low in front of the knees, chest lifting, head tipped up."},
+    {"role": "hit", "pose": "Airborne in a long rising diagonal, the weapon arm at full reach ahead of the face, the weapon pointing up and forward, front near knee raised, back far leg trailing."},
+    {"role": "hit", "pose": "At the top of the leap, the weapon thrust straight up overhead at full reach, back arched, head tipped back, front near knee tucked high, back far leg hanging straight."},
+    {"role": "follow", "pose": "Past the top and starting to drop, the weapon carried over behind the head, torso curling forward, front near knee drawn up, back far leg bent behind, head looking down."},
+    {"role": "recover", "pose": "Falling upright, legs loose and apart beneath the body, the weapon lowered at the far side pointing down, the off-hand out ahead for balance, eyes on the ground."}
+   ],
+   "anchor": "body", "air": true, "loop": false, "len": 40, "active": [[8, 20]]
+  },
+  "special_buff": {
+   "motion": "a war cry that powers the fighter up: clenching down into a tight crouch, then bursting upright in a roar with the weapon raised high and settling into a proud stance; the feet stay planted apart",
+   "frames": [
+    {"role": "windup", "pose": "Deep crouch, feet planted wide, back rounded, head bowed toward the knees, both arms pulled tight across the belly, the weapon pointing down past the front near knee, body clenched."},
+    {"role": "follow", "pose": "Burst upright on straight legs, feet wide, chest thrust out, head thrown back in a roar, the weapon thrust high overhead, the off-hand fist flung out low behind."},
+    {"role": "follow", "pose": "Standing tall, feet wide, the weapon swept down to point at the ground ahead on a straight arm, the off-hand fist clenched at the near hip, chin lowered, glaring forward."},
+    {"role": "recover", "pose": "Settling into the fighting stance, near leg in front, knees bent, the weapon lowering to the far hip, the off-hand returning before the chest, shoulders loose, eyes forward."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false, "len": 50, "active": []
+  }
+ }
+}

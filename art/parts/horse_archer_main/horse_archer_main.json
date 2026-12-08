@@ -1,0 +1,51 @@
+{
+ "item": "horse_archer_main",
+ "slot": "main",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "class": "short_sword",
+ "parts": {
+  "main": {
+   "png": "horse_archer_main_main.png",
+   "pivot": [
+    10,
+    5
+   ],
+   "size": [
+    45,
+    19
+   ],
+   "tip": [
+    41,
+    14
+   ],
+   "trail": [
+    0.3,
+    1.0
+   ]
+  }
+ },
+ "palette": [
+  "#504032",
+  "#5c4f42",
+  "#4c4239",
+  "#473229",
+  "#63615d",
+  "#33201f",
+  "#53382d",
+  "#613730",
+  "#282421",
+  "#3c3936",
+  "#392322",
+  "#865f46",
+  "#624534",
+  "#c48e69",
+  "#c0bfbb",
+  "#2f2b29",
+  "#8d7356",
+  "#412925",
+  "#704e38",
+  "#878480",
+  "#79533d",
+  "#524840"
+ ]
+}

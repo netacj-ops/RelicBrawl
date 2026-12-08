@@ -1,0 +1,12 @@
+.godot/
+*.tmp
+# Remade by the tools from what is kept, so left out to keep the backup small:
+art/previews/
+*.blend
+*.blend1
+__pycache__/
+*.pyc
+# Temporary reviewer probes and stray test captures
+probe_*/
+/0_r0_*.png
+/0_r0_*.png.import

@@ -1,0 +1,42 @@
+{
+ "item": "hair_ronin",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job c1103a6a-915f-4846-a6b4-da3dd2913217), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_ronin_head.png",
+   "pivot": [
+    12,
+    25
+   ],
+   "size": [
+    20,
+    17
+   ]
+  }
+ },
+ "palette": [
+  "#ce9470",
+  "#c8926f",
+  "#cb906a",
+  "#d4c7ab",
+  "#925e48",
+  "#714539",
+  "#9f917b",
+  "#97634e",
+  "#4b4643",
+  "#2a2527",
+  "#a77155",
+  "#b98261",
+  "#8a7c69",
+  "#483430",
+  "#9c6247",
+  "#815443",
+  "#a2694c",
+  "#d7a580",
+  "#b4a68c",
+  "#cd926c",
+  "#603c36",
+  "#c68c67"
+ ]
+}

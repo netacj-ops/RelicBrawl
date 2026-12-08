@@ -1,0 +1,86 @@
+{
+ "item": "knight_legs",
+ "slot": "legs",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "pelvis": {
+   "png": "knight_legs_pelvis.png",
+   "pivot": [
+    -1,
+    4
+   ],
+   "size": [
+    10,
+    15
+   ]
+  },
+  "thigh_f": {
+   "png": "knight_legs_thigh_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    14,
+    21
+   ]
+  },
+  "thigh_b": {
+   "png": "knight_legs_thigh_b.png",
+   "pivot": [
+    9,
+    5
+   ],
+   "size": [
+    17,
+    24
+   ]
+  },
+  "shin_f": {
+   "png": "knight_legs_shin_f.png",
+   "pivot": [
+    4,
+    3
+   ],
+   "size": [
+    17,
+    21
+   ]
+  },
+  "shin_b": {
+   "png": "knight_legs_shin_b.png",
+   "pivot": [
+    10,
+    2
+   ],
+   "size": [
+    16,
+    19
+   ]
+  }
+ },
+ "palette": [
+  "#e9e2c8",
+  "#2f2f35",
+  "#5b5f64",
+  "#beb29a",
+  "#515256",
+  "#3a3d44",
+  "#7b7d80",
+  "#acaeb1",
+  "#8e806e",
+  "#999da1",
+  "#ebe2cb",
+  "#c0c3c7",
+  "#83888b",
+  "#676b6f",
+  "#cbced2",
+  "#b5b8bc",
+  "#cfc3ac",
+  "#b1a58e",
+  "#46494f",
+  "#413737",
+  "#d3d5d9",
+  "#8c9297"
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "item": "celtic_champion_body",
+ "slot": "body",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "pelvis": {
+   "png": "celtic_champion_body_pelvis.png",
+   "pivot": [
+    12,
+    10
+   ],
+   "size": [
+    26,
+    20
+   ]
+  },
+  "head": {
+   "png": "celtic_champion_body_head.png",
+   "pivot": [
+    12,
+    9
+   ],
+   "size": [
+    6,
+    5
+   ]
+  },
+  "torso": {
+   "png": "celtic_champion_body_torso.png",
+   "pivot": [
+    12,
+    30
+   ],
+   "size": [
+    26,
+    34
+   ]
+  },
+  "uarm_f": {
+   "png": "celtic_champion_body_uarm_f.png",
+   "pivot": [
+    3,
+    8
+   ],
+   "size": [
+    9,
+    23
+   ]
+  },
+  "uarm_b": {
+   "png": "celtic_champion_body_uarm_b.png",
+   "pivot": [
+    13,
+    7
+   ],
+   "size": [
+    16,
+    24
+   ]
+  },
+  "farm_f": {
+   "png": "celtic_champion_body_farm_f.png",
+   "pivot": [
+    3,
+    2
+   ],
+   "size": [
+    15,
+    11
+   ]
+  },
+  "farm_b": {
+   "png": "celtic_champion_body_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    13,
+    20
+   ]
+  }
+ },
+ "palette": [
+  "#c29b5a",
+  "#8c623d",
+  "#452d23",
+  "#50372b",
+  "#986f3e",
+  "#4b4e53",
+  "#694630",
+  "#676a63",
+  "#7e8385",
+  "#dfe1d3",
+  "#865e37",
+  "#a6aeaf",
+  "#563a29",
+  "#d8a578",
+  "#3b2521",
+  "#b7c669",
+  "#3b3e47",
+  "#5e4129",
+  "#a97653",
+  "#2c2526",
+  "#98a0a2",
+  "#744e35"
+ ]
+}

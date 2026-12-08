@@ -1,0 +1,50 @@
+{
+ "_note": "Persian Immortal (dressed, spear in the far hand, wicker shield in the near hand). Polygons start from art/cuts/gladiator.json and are moved onto his own outlines. Head = turban, face and the scarf round the neck. The tunic skirt is split three ways so the legs can move: its top and a centre strip stay on the pelvis, the left and right panels go with the thighs. The spear is claimed by 'first' polygons (its colours are too close to the tunic's for 'only' to separate them): the butt and shaft left of the fist, then a stair-stepped band from the fist to the tip. Parts are listed front to back.",
+ "src": "art/reference/native/warrior_immortal.png",
+ "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "colours": 22,
+ "joint_radius": 2,
+ "items": {
+  "immortal": ["head", "torso", "pelvis", "uarm_f", "uarm_b", "farm_f", "farm_b", "thigh_f", "thigh_b", "shin_f", "shin_b"],
+  "immortal_main": ["main"],
+  "immortal_off": ["off"]
+ },
+ "slots": {"immortal": "body_base", "immortal_main": "main", "immortal_off": "off"},
+ "meta": {"immortal_main": {"class": "spear", "tip": [65, 76], "trail": [0.8, 1.0]}},
+ "parts": {
+  "off": {"z": 80, "poly": [[65, 31], [78, 31], [78, 80], [65, 80]]},
+  "farm_f": {"z": 71, "poly": [[58, 49], [64, 49], [64, 57], [63, 56], [62, 55], [61, 54], [60, 53], [58, 52]],
+   "fill": [[[64, 49], [69, 49], [69, 58], [64, 58]]]},
+  "uarm_f": {"z": 70, "poly": [[58, 32], [65, 32], [65, 48], [58, 48]],
+   "fill": [[[58, 48], [64, 48], [64, 52], [58, 52]]]},
+  "head": {"z": 60, "poly": [[36, 10], [60, 10], [60, 31], [58, 32], [57, 33], [56, 34], [55, 35], [50, 35], [49, 34], [48, 34], [47, 33], [46, 33], [45, 32], [45, 31], [43, 31], [43, 30], [36, 30]]},
+  "farm_b": {"z": 51, "poly": [[26, 47], [31, 47], [33, 48], [33, 49], [37, 49], [37, 58], [36, 59], [36, 61], [33, 62], [33, 64], [34, 65], [33, 66], [30, 66], [28, 64], [28, 61], [29, 60], [29, 59], [26, 58]]},
+  "uarm_b": {"z": 50, "poly": [[18, 31], [41, 31], [42, 32], [43, 33], [43, 41], [42, 42], [41, 42], [40, 43], [39, 44], [39, 47], [37, 48], [18, 48]],
+   "fill": [[[27, 46], [37, 46], [37, 52], [27, 52]]]},
+  "main": {"z": 45, "poly": [[12, 52], [20, 52], [22, 56], [25, 58], [28, 60], [27, 61], [27, 63], [12, 63]],
+   "only": ["#714b2e", "#a7773c", "#cd9468", "#8e6230", "#644131", "#3f2521", "#7b5639", "#635040", "#311f1e"],
+   "first": [
+    [[12, 52], [20, 52], [22, 56], [25, 58], [28, 60], [27, 61], [27, 63], [12, 63]],
+    [[34, 62], [34, 64], [35, 64], [35, 65], [38, 65], [38, 66], [40, 66], [40, 67], [42, 67], [42, 68], [45, 68], [45, 69], [47, 69], [47, 70], [49, 70], [49, 71], [52, 71], [52, 72], [54, 72], [54, 73], [56, 73], [56, 74], [57, 74], [57, 75], [59, 75], [59, 76], [61, 76], [61, 77], [65, 77], [66, 76], [65, 75], [64, 74], [63, 73], [61, 73], [61, 72], [60, 71], [54, 71], [54, 70], [52, 70], [52, 69], [49, 69], [49, 68], [48, 67], [45, 67], [45, 66], [43, 66], [43, 65], [40, 65], [40, 64], [38, 64], [38, 63], [35, 63], [35, 62]],
+    [[57, 70], [58, 70], [58, 70], [57, 70]]
+   ],
+   "fill": [[[28, 61], [30, 61], [33, 62], [33, 63], [31, 63], [28, 62]]]},
+  "pelvis": {"z": 40, "poly": [[40, 52], [43, 52], [44, 53], [46, 53], [47, 54], [55, 54], [56, 53], [64, 53], [64, 65], [54, 65], [54, 70], [51, 70], [51, 77], [49, 77], [49, 79], [46, 79], [46, 68], [40, 65], [36, 64], [36, 54], [40, 54]],
+   "fill": [[[40, 64], [45, 66], [53, 69], [53, 73], [49, 72], [45, 70], [40, 67]]]},
+  "shin_f": {"z": 31, "poly": [[52, 76], [70, 76], [70, 96], [52, 96]]},
+  "thigh_f": {"z": 30, "poly": [[50, 60], [66, 60], [66, 79], [50, 79]],
+   "fill": [[[54, 61], [62, 61], [63, 66], [63, 77], [62, 79], [54, 79], [46, 77], [46, 66], [54, 66]]]},
+  "shin_b": {"z": 11, "poly": [[28, 77], [34, 77], [34, 78], [37, 78], [37, 79], [41, 79], [41, 80], [45, 80], [45, 96], [28, 96]]},
+  "thigh_b": {"z": 10, "poly": [[30, 62], [50, 62], [50, 80], [30, 80]],
+   "fill": [[[37, 61], [46, 61], [54, 66], [54, 70], [51, 70], [51, 79], [46, 79], [46, 70], [37, 67]]]},
+  "torso": {"z": 20, "poly": [[36, 28], [60, 28], [60, 56], [36, 56]],
+   "fill": [[[40, 52], [58, 52], [58, 58], [40, 58]], [[39, 33], [44, 33], [44, 47], [39, 47]], [[57, 33], [60, 33], [60, 50], [57, 50]], [[44, 29], [58, 29], [58, 36], [44, 36]]]}
+ },
+ "overlay": {"base": "art/reference/native/bare_immortal.png", "check_with": ["bare_immortal"], "cross": ["bare_gladiator"], "tol": 60, "min_px": 4,
+  "keep": [[[0, 0], [99, 0], [99, 99], [0, 99]]],
+  "items": {
+   "immortal_helmet": {"slot": "helmet", "parts": ["head"]},
+   "immortal_body": {"slot": "body", "parts": ["torso", "uarm_f", "uarm_b", "farm_f", "farm_b"]},
+   "immortal_legs": {"slot": "legs", "parts": ["pelvis", "thigh_f", "thigh_b", "shin_f", "shin_b"]}
+  }}
+}

@@ -1,0 +1,174 @@
+{
+ "class": "great_axe",
+ "moves": {
+  "jab1": {
+   "motion": "A short, blunt shove: he rams the upright haft of the weapon straight forward at chest height with both arms, feet planted wide apart, near leg in front and far leg behind.",
+   "frames": [
+    {"role": "windup", "pose": "He hugs the upright haft tight against his chest, weapon head above his far shoulder, elbows pulled back, weight sunk on the bent far rear leg, chin tucked."},
+    {"role": "hit", "pose": "Both arms punch straight out, shoving the upright haft a full arm's length ahead of his chest, weapon head on top, near front knee bent, far rear leg straight."},
+    {"role": "recover", "pose": "Arms half bent, the haft drawn back to slant diagonally across his body, torso upright again, weight even on both wide-set feet, near leg in front, head low."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "jab2": {
+   "motion": "A quick short chop: the weapon head snaps up above his far shoulder and drops to waist height in front, feet planted wide apart, near leg in front and far leg behind.",
+   "frames": [
+    {"role": "windup", "pose": "He snatches the weapon head up above his far shoulder, haft slanting up and back, elbows bent high, weight rocking onto the far rear foot, eyes on the target."},
+    {"role": "hit", "pose": "A short chop stopped dead: arms out in front, haft slanting forward and down, weapon head at waist height an arm's length ahead, shoulders over the bent near knee."},
+    {"role": "recover", "pose": "He drags the weapon head back toward his near front hip, haft level at his waist pointing forward, torso rising, weight settling between both wide-set feet, glaring forward."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "jab3": {
+   "motion": "The combo finisher: a heavy rising swing that scoops from low behind him up to above head height in front, the weapon's weight pulling him onto his near front leg, feet planted wide apart.",
+   "frames": [
+    {"role": "windup", "pose": "He drops the weapon behind him, its head at knee height behind his far rear leg, haft slanting down and back, torso twisted away, far knee deeply bent."},
+    {"role": "hit", "pose": "The rising swing ends with both arms fully extended up and forward, weapon head above head height in front, weight over the near front leg, far rear leg straight."},
+    {"role": "recover", "pose": "The weapon has swung over to rest on his far shoulder, its head behind his neck, he rocks back onto the bent far rear leg, near front leg straight."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "ftilt": {
+   "motion": "A heavy level swing: the weapon is dragged back beside his far rear hip, sweeps flat around at chest height to full reach in front as the near front foot steps in, and its weight carries it on round past the target.",
+   "frames": [
+    {"role": "windup", "pose": "The weapon is pulled back beside his far rear hip, its head trailing behind him at hip height, shoulders twisted away, weight on the bent far rear leg."},
+    {"role": "swing", "pose": "Hips and shoulders whip toward the target, near front foot stepping forward, the weapon head sweeping low past his near thigh, haft slanting down across his hips."},
+    {"role": "hit", "pose": "The level swing at full reach: both arms straight out in front at chest height, haft horizontal, weapon head far ahead, near front knee bent, far rear leg straight."},
+    {"role": "follow", "pose": "The weapon's weight carries it past the target and up over his far shoulder, its head behind his neck, weight on the bent near front leg, far rear heel lifted."},
+    {"role": "recover", "pose": "He hauls the weapon back down diagonally across his body, drawing the near front foot back under him, feet still apart, knees bent, shoulders slumped, eyes forward."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "utilt": {
+   "motion": "He heaves the weapon in a tall arc from low in front, up past his face, straight overhead and down behind his back, both feet planted flat and wide apart, near leg in front.",
+   "frames": [
+    {"role": "windup", "pose": "Slightly crouched, he holds the weapon low in front with its head at shin height ahead of his near front foot, arms long, shoulders rounded, eyes turned upward."},
+    {"role": "hit", "pose": "Legs pushing up, the weapon swings up in front of him, haft slanting up and forward, its head at head height an arm's length ahead, feet flat and apart."},
+    {"role": "hit", "pose": "Standing tall with arms locked straight above his head, haft vertical, the weapon head directly overhead at its highest point, face tilted up, feet flat and wide apart."},
+    {"role": "follow", "pose": "The weapon swings on over and behind him, its head dropping down behind his shoulder blades, spine arched, hips pushed forward, elbows pointing skyward, feet flat and apart."},
+    {"role": "recover", "pose": "He pulls the weapon forward over his far shoulder and down across his body, knees bending to take its weight, torso bowed forward, feet wide apart, head low."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "dtilt": {
+   "motion": "From a deep crouch with the near leg in front and the far leg behind, he sweeps the weapon low along the ground to full reach in front, a long ankle-height scythe that swings up off the ground as it finishes.",
+   "frames": [
+    {"role": "windup", "pose": "Dropping into a deep crouch, he draws the weapon back beside his far rear hip, its head behind him at hip height, shoulders turned away, eyes on the ground ahead."},
+    {"role": "hit", "pose": "Deep crouch, both arms fully extended forward and down, the weapon lying almost flat along the ground, its head at ankle height far in front of his near front foot."},
+    {"role": "follow", "pose": "Still crouched deep, the sweep's momentum swings the weapon head up off the ground to shoulder height in front, haft slanting up and forward, far rear heel lifting."},
+    {"role": "recover", "pose": "Rising halfway out of the crouch, he drags the weapon back in across his thighs, haft level, weight shifting to the far rear foot, feet apart, head lifting."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "dash_attack": {
+   "motion": "Out of a full sprint he swings the weapon in a big low arc, scooping from behind him past his feet to full reach in front, then skids to a stop as it carries upward; one leg is clearly ahead and one clearly behind in every frame.",
+   "frames": [
+    {"role": "windup", "pose": "Running hard, body leaning far forward, near leg reaching ahead and far leg kicked up behind, the weapon pulled back with its head trailing high behind his far shoulder."},
+    {"role": "swing", "pose": "His near front foot slams down in a long stride as the weapon scoops down beside him, its head skimming the ground behind his hips, far leg trailing."},
+    {"role": "hit", "pose": "A deep running lunge, near front knee bent, far rear leg stretched out behind, both arms straight forward, the weapon at full reach, its head at knee height ahead."},
+    {"role": "follow", "pose": "Skidding to a stop leaning back, near leg braced straight ahead, far leg bent behind, heels dug in, the weapon carried on upward, its head high up ahead of him."},
+    {"role": "recover", "pose": "Standing up out of the skid with feet wide apart, near leg in front, he lets the weapon drop back diagonally across his body, knees bent, chest heaving, eyes forward."}
+   ],
+   "anchor": "body", "air": false, "loop": false
+  },
+  "fsmash": {
+   "motion": "The big finisher: he heaves the weapon high behind his head, stomps the near front foot forward and brings a massive overhead chop down into the ground in front, his whole body crashing after it; the far rear foot never moves.",
+   "frames": [
+    {"role": "windup", "pose": "He heaves the weapon up past his far shoulder, haft rising to vertical with the head on top, weight shifting onto the far rear foot, near front heel lifting."},
+    {"role": "windup", "pose": "Full wind-up: the weapon raised high behind his head in both hands, its head hanging behind his back to waist height, spine arched, weight sunk on the bent far leg."},
+    {"role": "windup", "pose": "Still coiled with the weapon behind his head, he rises tall on the far rear leg and lifts his near knee high to stomp forward, leaning back, elbows pointing skyward."},
+    {"role": "swing", "pose": "The near front foot slams down far ahead as the weapon whips over the top, haft vertical above his head, weapon head leading forward, torso snapping forward."},
+    {"role": "hit", "pose": "The overhead chop lands: weapon head driven into the ground far ahead of his near front foot, arms straight, torso folded over the deeply bent near knee, far leg straight."},
+    {"role": "follow", "pose": "Momentum folds him over the buried weapon: chest down on his near front thigh, shoulders lower than his hips, far rear leg stretched long behind, head hanging between his arms."},
+    {"role": "recover", "pose": "He wrenches the weapon head up out of the ground to knee height, leaning back with both knees bent, weight returning to the far rear foot, eyes forward."},
+    {"role": "recover", "pose": "Nearly upright, near front foot drawn back to a wide stance, the weapon hauled up diagonally across his body with its head by his far shoulder, shoulders heaving, head low."}
+   ],
+   "anchor": "back_foot", "air": false, "loop": false
+  },
+  "usmash": {
+   "motion": "He sinks into a deep crouch with the weapon low behind him, then explodes upward, swinging it up in front and straight overhead with his whole body before its weight drags it down behind his back; both feet stay planted wide apart, near leg in front.",
+   "frames": [
+    {"role": "windup", "pose": "He drops his hips and swings the weapon down and back past his far rear hip, haft slanting down behind him, knees bending deep, shoulders hunching, eyes lifting skyward."},
+    {"role": "windup", "pose": "Crouched as low as he can on wide feet, the weapon low beside his far rear leg, its head resting on the ground behind him, back rounded, face tilted up."},
+    {"role": "swing", "pose": "Legs exploding up out of the crouch, the weapon scoops forward and up, its head rising past knee height in front of him, arms long, back straightening, feet apart."},
+    {"role": "hit", "pose": "Legs straight, the weapon swings up in front of him, haft slanting up and forward, its head just above head height an arm's length ahead, chest thrown open, feet apart."},
+    {"role": "hit", "pose": "Full stretch on his toes, feet apart: arms locked straight above his head, haft vertical, the weapon head at the very top high overhead, body one long line, face up."},
+    {"role": "follow", "pose": "The weapon's weight carries it back over his head, its head dropping behind his shoulders, spine arched hard, hips thrust forward, heels back on the ground, chin up."},
+    {"role": "recover", "pose": "He drags the weapon forward off his far shoulder and down in front, knees bending deep to absorb it, shoulders slumped forward, feet wide apart, head low."},
+    {"role": "recover", "pose": "Nearly upright in a wide stance, near leg in front, the weapon settling diagonally across his body with its head by his far shoulder, chest heaving, eyes forward."}
+   ],
+   "anchor": "front_foot", "air": false, "loop": false
+  },
+  "dsmash": {
+   "motion": "In a low wide stance that never shifts its feet, near leg in front and far leg behind, he scythes the weapon along the ground in front of him, then wrenches it back round and scythes it along the ground behind him.",
+   "frames": [
+    {"role": "windup", "pose": "He drops into a low wide stance, both knees bent deep, near leg in front, swinging the weapon up beside his far shoulder, shoulders starting to turn away."},
+    {"role": "windup", "pose": "Low wide stance held taut, the weapon across his body with its head cocked back behind his far rear hip at waist height, torso twisted hard away, eyes forward."},
+    {"role": "swing", "pose": "Staying low, hips unwinding first, the weapon scythes down and forward past his near front knee, haft slanting down, its head a hand above the ground, arms straightening."},
+    {"role": "hit", "pose": "Low wide stance, arms fully extended forward and down, the weapon skimming the ground with its head at ankle height far in front of his near front foot, eyes forward."},
+    {"role": "swing", "pose": "Still low, feet planted wide, he wrenches the weapon back round on his near side, haft level across his thighs, chest toward the viewer, head turned to look behind."},
+    {"role": "hit", "pose": "Low wide stance, torso twisted right around to look behind, arms fully extended backward, the weapon skimming the ground, its head at ankle height far behind his far rear foot."},
+    {"role": "follow", "pose": "Rising from the low sweep, the weapon swings up from behind him toward his far shoulder, knees still bent, feet wide apart, torso untwisting, head turning forward."},
+    {"role": "recover", "pose": "A half crouch facing forward, feet still wide apart, near leg in front, the weapon coming down diagonally across his body in both hands, shoulders heaving, eyes forward."}
+   ],
+   "anchor": "body", "air": false, "loop": false
+  },
+  "nair": {
+   "motion": "A tucked spin in mid-air with the weapon held out at full reach, sweeping all the way around him: in front, behind, and in front again.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air he tucks his knees up and winds the weapon back around his far side, haft level, shoulders twisted away from the target, chin over his near shoulder."},
+    {"role": "hit", "pose": "Airborne with knees tucked, he whips the weapon around level, arms straight, its head at full reach in front of him at chest height, torso turning with it."},
+    {"role": "hit", "pose": "Mid-spin in the air with his back turned to the viewer, knees still tucked, the weapon at full reach behind him to the left, haft level at chest height."},
+    {"role": "hit", "pose": "The spin comes back around to face right, legs opening apart, the weapon at full reach in front again but angled downward, its head at knee height."},
+    {"role": "follow", "pose": "Airborne, the spin's momentum drags the weapon on past his near hip to trail behind him, torso over-rotated, legs splayed apart for balance, head forward."},
+    {"role": "recover", "pose": "Falling upright in the air, knees slightly bent and legs apart, he gathers the weapon diagonally across his chest, eyes looking down toward the landing."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "fair": {
+   "motion": "In mid-air he rears back with the weapon high behind his head and brings a big downward arcing chop through in front of him, curling over it as it swings under his feet.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air, the weapon raised high above and behind his head in both hands, spine arched, chest out, knees bent with heels kicked up behind, eyes on the target ahead."},
+    {"role": "swing", "pose": "Airborne, his body crunches forward as the weapon whips over the top, haft vertical above his head with the head leading forward, knees pulling up toward his chest."},
+    {"role": "hit", "pose": "Airborne with knees tucked, arms straight out in front, haft slanting forward and down, the weapon head at full reach ahead of him at knee height, torso folded forward."},
+    {"role": "follow", "pose": "Airborne, the chop swings on through beneath him, the weapon head passing under his lifted feet toward the back, body curled over it, head down."},
+    {"role": "recover", "pose": "Falling in the air, he uncurls upright with legs apart reaching for the ground, pulling the weapon back up across his chest, head lifting to look forward."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "bair": {
+   "motion": "In mid-air, hips and feet still facing right, he twists his torso and heaves the weapon over his shoulder to strike at full reach behind him, to the left.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air facing right, he cocks the weapon forward across his chest, haft pointing ahead and up, head turned to look back over his far shoulder, knees tucked."},
+    {"role": "swing", "pose": "Airborne, hips still facing right, his torso twists backward as the weapon swings up over his far shoulder, haft vertical above his head, legs kicking forward."},
+    {"role": "hit", "pose": "Airborne, hips and legs still pointing right, torso twisted to look back, both arms thrown straight behind him, the weapon level at full reach to the left at shoulder height."},
+    {"role": "follow", "pose": "Airborne, the backward swing carries on downward behind him, the weapon head dropping below the level of his feet at the rear, torso twisted far around, legs trailing right."},
+    {"role": "recover", "pose": "Falling in the air, he untwists to face right again, bringing the weapon forward diagonally across his chest, knees bent, legs apart, eyes forward."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "uair": {
+   "motion": "In mid-air he swings the weapon from low in front of his knees up past his face to strike straight overhead, body stretched long, before it carries over behind his back.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air, the weapon held low in front of his knees, arms straight down, shoulders hunched, knees tucked up, face tilted up at the target above."},
+    {"role": "swing", "pose": "Airborne, the weapon sweeps up in front of him, haft slanting up and forward, its head at head height ahead and rising, legs beginning to straighten downward."},
+    {"role": "hit", "pose": "Airborne, arms locked straight above his head, haft vertical, the weapon head directly overhead at its highest point, body stretched long, legs dangling straight down, face up."},
+    {"role": "follow", "pose": "Airborne, the weapon carries on over and behind his head, its head dropping behind his shoulders, spine arched, chest out, knees bending, feet swinging forward."},
+    {"role": "recover", "pose": "Falling in the air, he pulls the weapon forward over his far shoulder and down across his chest, knees bent, legs apart, eyes looking down for the ground."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  },
+  "dair": {
+   "motion": "In mid-air he hoists the weapon straight overhead, pulls his knees up and smashes it straight down below his feet with all his weight.",
+   "frames": [
+    {"role": "windup", "pose": "In mid-air he hoists the weapon up past his far shoulder, haft slanting up and back, legs hanging loose and apart, body upright, eyes dropping to the ground below."},
+    {"role": "windup", "pose": "Airborne, the weapon raised straight overhead in both hands with its head pointing skyward, arms locked, spine arched, knees pulled up tight toward his chest."},
+    {"role": "swing", "pose": "Airborne, he heaves the weapon forward and down in front of his body, its head at chest height and plunging, shoulders driving downward, knees still held high."},
+    {"role": "hit", "pose": "Airborne, the weapon driven straight down, haft vertical in front of his tucked shins, its head well below his feet, arms locked downward, body hunched over it."},
+    {"role": "follow", "pose": "Airborne, the downward blow swings on backward beneath him, the weapon head trailing behind and below his feet, body tipped forward, legs unfolding apart."},
+    {"role": "recover", "pose": "Falling in the air, he straightens upright with legs apart, drawing the weapon back up diagonally across his chest, knees soft, eyes on the ground."}
+   ],
+   "anchor": "body", "air": true, "loop": false
+  }
+ }
+}

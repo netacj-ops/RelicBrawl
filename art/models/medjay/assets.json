@@ -1,0 +1,51 @@
+[
+ {
+  "file": "art/reference/medjay/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_medjay + bare_medjay)",
+  "job_id": "11ae5866-2f2b-4267-8373-cedfba64c1d0",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no headband (own black curly locks to the jaw), clean-shaven (bare ref's beard ignored), no sword or shield; wide checkered cream/gold/brown beaded collar, checkered arm band on his right upper arm only, tan leather bracers on both forearms, brown belt with round bronze disc, cream pleated linen kilt to mid-thigh with a longer front panel, brown strap sandals; plain light grey background, even light, no shadow. Submitted"
+ },
+ {
+  "file": "art/reference/medjay/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_medjay)",
+  "job_id": "b6c1ec35-8eb0-46aa-a172-696320aa384e",
+  "credits": 1.25,
+  "prompt_short": "Only his sword as a fantasy game prop, same style: ancient Egyptian khopesh, bronze sickle-sword: short dark-brown leather-wrapped grip, small round bronze pommel, straight bronze neck, long crescent blade curving into a hook, edge on the outer curve; no scabbard; upright, grip down, three-quarter view, slightly above; plain light grey background, no shadow, no text. (688 x 1024). Accepted on the first take: bronze crescent-hook blade, straight neck, leather-wrapped grip, round pommel"
+ },
+ {
+  "file": "art/reference/medjay/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_medjay)",
+  "job_id": "fa69fddb-5c4d-4e47-92e0-30f8ebfdfac1",
+  "credits": 1.25,
+  "prompt_short": "Only his headband, same style: closed ring of woven cloth band two fingers wide, checkered cream and golden-tan squares between thin dark brown edges; empty (no head, no mannequin), round as if worn, three-quarter view from slightly above; plain light grey background, no shadow, no text. (1024 x 1024). Accepted on the first take: closed round ring, checkered band, dark brown piping, tan inner lining"
+ },
+ {
+  "file": "art/reference/medjay/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_medjay)",
+  "job_id": "d176e620-ef7e-4130-b312-c2a86eae6a1a",
+  "credits": 1.25,
+  "prompt_short": "Only his shield as a fantasy game prop, same style: tall shield ~2.5x as tall as wide, straight sides, rounded arched top, flat bottom, slightly curved wooden board covered in dark brown cowhide with large irregular cream patches, light tan wooden rim; upright, front face in three-quarter view, slightly above; plain light grey background, no shadow, no text. (688 x 1024). Accepted on the first take: tall arched-top board, red-brown and cream cowhide, tan wooden rim (the board is flat, not curved)"
+ },
+ {
+  "file": "art/models/medjay/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "72407f50-be39-4cd6-b1d4-0ca1da83c634",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"sword\". Submitted"
+ },
+ {
+  "file": "art/models/medjay/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "48139344-d1ed-439d-93d5-e218d42cb161",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"headband\". Submitted"
+ },
+ {
+  "file": "art/models/medjay/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "67a319d7-0865-4ba7-96c1-dbcb82114b88",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\". Submitted"
+ }
+]

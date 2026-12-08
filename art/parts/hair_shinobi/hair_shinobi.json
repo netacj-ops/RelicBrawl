@@ -1,0 +1,42 @@
+{
+ "item": "hair_shinobi",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job b3221eda-12be-45cf-8108-4508a0a74161), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_shinobi_head.png",
+   "pivot": [
+    11,
+    23
+   ],
+   "size": [
+    19,
+    14
+   ]
+  }
+ },
+ "palette": [
+  "#d29772",
+  "#9f6249",
+  "#a5684d",
+  "#988872",
+  "#9b624e",
+  "#b0a087",
+  "#6c4139",
+  "#d0956f",
+  "#cf9776",
+  "#593b37",
+  "#bd8465",
+  "#daa882",
+  "#ad7054",
+  "#3b2825",
+  "#7f5747",
+  "#76463a",
+  "#d3966f",
+  "#623934",
+  "#d6c8ac",
+  "#cc926f",
+  "#f9f8f6",
+  "#915946"
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "item": "horse_archer_body",
+ "slot": "body",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "torso": {
+   "png": "horse_archer_body_torso.png",
+   "pivot": [
+    12,
+    26
+   ],
+   "size": [
+    26,
+    29
+   ]
+  },
+  "uarm_f": {
+   "png": "horse_archer_body_uarm_f.png",
+   "pivot": [
+    3,
+    5
+   ],
+   "size": [
+    13,
+    20
+   ]
+  },
+  "uarm_b": {
+   "png": "horse_archer_body_uarm_b.png",
+   "pivot": [
+    13,
+    6
+   ],
+   "size": [
+    18,
+    23
+   ]
+  },
+  "farm_f": {
+   "png": "horse_archer_body_farm_f.png",
+   "pivot": [
+    2,
+    1
+   ],
+   "size": [
+    22,
+    11
+   ]
+  },
+  "farm_b": {
+   "png": "horse_archer_body_farm_b.png",
+   "pivot": [
+    6,
+    1
+   ],
+   "size": [
+    12,
+    20
+   ]
+  }
+ },
+ "palette": [
+  "#504032",
+  "#5c4f42",
+  "#4c4239",
+  "#473229",
+  "#63615d",
+  "#33201f",
+  "#53382d",
+  "#613730",
+  "#282421",
+  "#3c3936",
+  "#392322",
+  "#865f46",
+  "#624534",
+  "#c48e69",
+  "#c0bfbb",
+  "#2f2b29",
+  "#8d7356",
+  "#412925",
+  "#704e38",
+  "#878480",
+  "#79533d",
+  "#524840"
+ ]
+}

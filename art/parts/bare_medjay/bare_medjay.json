@@ -1,0 +1,152 @@
+{
+ "item": "bare_medjay",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 0dde221a-e55b-464a-9a43-d24fa52a6fb6), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_medjay_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    14
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_medjay_uarm_f.png",
+   "pivot": [
+    4,
+    8
+   ],
+   "size": [
+    11,
+    20
+   ]
+  },
+  "head": {
+   "png": "bare_medjay_head.png",
+   "pivot": [
+    7,
+    27
+   ],
+   "size": [
+    13,
+    22
+   ]
+  },
+  "farm_b": {
+   "png": "bare_medjay_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    12,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_medjay_uarm_b.png",
+   "pivot": [
+    13,
+    8
+   ],
+   "size": [
+    16,
+    25
+   ]
+  },
+  "pelvis": {
+   "png": "bare_medjay_pelvis.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    21,
+    20
+   ]
+  },
+  "shin_f": {
+   "png": "bare_medjay_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_medjay_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    13,
+    23
+   ]
+  },
+  "shin_b": {
+   "png": "bare_medjay_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_medjay_thigh_b.png",
+   "pivot": [
+    10,
+    9
+   ],
+   "size": [
+    16,
+    28
+   ]
+  },
+  "torso": {
+   "png": "bare_medjay_torso.png",
+   "pivot": [
+    14,
+    29
+   ],
+   "size": [
+    28,
+    34
+   ]
+  }
+ },
+ "palette": [
+  "#341c1b",
+  "#3d201d",
+  "#3f211d",
+  "#3e1f1b",
+  "#3b1f1c",
+  "#5d3326",
+  "#563024",
+  "#36241c",
+  "#5d3728",
+  "#252627",
+  "#43241f",
+  "#391d1b",
+  "#492e22",
+  "#5a3326",
+  "#613527",
+  "#5e3426",
+  "#633e2b",
+  "#ae9b7b",
+  "#ddcfad",
+  "#48261e",
+  "#815640",
+  "#5f3525"
+ ]
+}

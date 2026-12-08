@@ -1,0 +1,86 @@
+{
+ "item": "immortal_body",
+ "slot": "body",
+ "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "torso": {
+   "png": "immortal_body_torso.png",
+   "pivot": [
+    12,
+    28
+   ],
+   "size": [
+    26,
+    32
+   ]
+  },
+  "uarm_f": {
+   "png": "immortal_body_uarm_f.png",
+   "pivot": [
+    2,
+    9
+   ],
+   "size": [
+    9,
+    23
+   ]
+  },
+  "uarm_b": {
+   "png": "immortal_body_uarm_b.png",
+   "pivot": [
+    14,
+    8
+   ],
+   "size": [
+    19,
+    24
+   ]
+  },
+  "farm_f": {
+   "png": "immortal_body_farm_f.png",
+   "pivot": [
+    3,
+    2
+   ],
+   "size": [
+    14,
+    12
+   ]
+  },
+  "farm_b": {
+   "png": "immortal_body_farm_b.png",
+   "pivot": [
+    8,
+    3
+   ],
+   "size": [
+    14,
+    22
+   ]
+  }
+ },
+ "palette": [
+  "#311f1e",
+  "#895d3d",
+  "#3f2521",
+  "#8f613b",
+  "#2d252a",
+  "#715f49",
+  "#644131",
+  "#8e6230",
+  "#714b2e",
+  "#a6916d",
+  "#7b5639",
+  "#a7773c",
+  "#341a36",
+  "#53443e",
+  "#cd9468",
+  "#94836b",
+  "#42312d",
+  "#635040",
+  "#4c2b43",
+  "#976051",
+  "#82725c",
+  "#c2b394"
+ ]
+}

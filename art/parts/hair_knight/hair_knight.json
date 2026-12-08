@@ -1,0 +1,42 @@
+{
+ "item": "hair_knight",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job a6abb838-b12e-494e-8ccd-c5a03ad030a8), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_knight_head.png",
+   "pivot": [
+    11,
+    23
+   ],
+   "size": [
+    19,
+    16
+   ]
+  }
+ },
+ "palette": [
+  "#d49670",
+  "#9c634b",
+  "#67413a",
+  "#5f3b35",
+  "#d1956f",
+  "#d8cbae",
+  "#72433b",
+  "#945d48",
+  "#a99a81",
+  "#583c37",
+  "#daaa83",
+  "#a0654a",
+  "#a86b4e",
+  "#3d2a28",
+  "#c18866",
+  "#7b4f40",
+  "#d29772",
+  "#a3674c",
+  "#c0b195",
+  "#af7355",
+  "#93846d",
+  "#885745"
+ ]
+}

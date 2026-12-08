@@ -1,0 +1,55 @@
+{
+ "item": "knight_main",
+ "slot": "main",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 8027875f-21a0-4d88-9088-3447bca03baf), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "class": "longsword",
+ "parts": {
+  "main": {
+   "png": "knight_main_main.png",
+   "pivot": [
+    11,
+    5
+   ],
+   "size": [
+    46,
+    22
+   ],
+   "tip": [
+    43,
+    19
+   ],
+   "grip2": [
+    5,
+    3
+   ],
+   "trail": [
+    0.3,
+    1.0
+   ]
+  }
+ },
+ "palette": [
+  "#e9e2c8",
+  "#2f2f35",
+  "#5b5f64",
+  "#beb29a",
+  "#515256",
+  "#3a3d44",
+  "#7b7d80",
+  "#acaeb1",
+  "#8e806e",
+  "#999da1",
+  "#ebe2cb",
+  "#c0c3c7",
+  "#83888b",
+  "#676b6f",
+  "#cbced2",
+  "#b5b8bc",
+  "#cfc3ac",
+  "#b1a58e",
+  "#46494f",
+  "#413737",
+  "#d3d5d9",
+  "#8c9297"
+ ]
+}

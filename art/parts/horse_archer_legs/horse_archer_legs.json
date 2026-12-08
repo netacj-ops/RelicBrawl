@@ -1,0 +1,86 @@
+{
+ "item": "horse_archer_legs",
+ "slot": "legs",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fcbb6e7d-93a0-4310-bce1-d3678e4cdb15), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "pelvis": {
+   "png": "horse_archer_legs_pelvis.png",
+   "pivot": [
+    11,
+    9
+   ],
+   "size": [
+    33,
+    28
+   ]
+  },
+  "thigh_f": {
+   "png": "horse_archer_legs_thigh_f.png",
+   "pivot": [
+    5,
+    9
+   ],
+   "size": [
+    17,
+    27
+   ]
+  },
+  "thigh_b": {
+   "png": "horse_archer_legs_thigh_b.png",
+   "pivot": [
+    17,
+    11
+   ],
+   "size": [
+    26,
+    31
+   ]
+  },
+  "shin_f": {
+   "png": "horse_archer_legs_shin_f.png",
+   "pivot": [
+    7,
+    3
+   ],
+   "size": [
+    19,
+    20
+   ]
+  },
+  "shin_b": {
+   "png": "horse_archer_legs_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    17,
+    17
+   ]
+  }
+ },
+ "palette": [
+  "#504032",
+  "#5c4f42",
+  "#4c4239",
+  "#473229",
+  "#63615d",
+  "#33201f",
+  "#53382d",
+  "#613730",
+  "#282421",
+  "#3c3936",
+  "#392322",
+  "#865f46",
+  "#624534",
+  "#c48e69",
+  "#c0bfbb",
+  "#2f2b29",
+  "#8d7356",
+  "#412925",
+  "#704e38",
+  "#878480",
+  "#79533d",
+  "#524840"
+ ]
+}

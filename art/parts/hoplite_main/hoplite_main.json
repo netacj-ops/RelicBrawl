@@ -1,0 +1,51 @@
+{
+ "item": "hoplite_main",
+ "slot": "main",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "class": "spear",
+ "parts": {
+  "main": {
+   "png": "hoplite_main_main.png",
+   "pivot": [
+    28,
+    12
+   ],
+   "size": [
+    83,
+    35
+   ],
+   "tip": [
+    80,
+    32
+   ],
+   "trail": [
+    0.8,
+    1.0
+   ]
+  }
+ },
+ "palette": [
+  "#29282a",
+  "#cb9557",
+  "#383737",
+  "#462a1f",
+  "#9a5d46",
+  "#42271e",
+  "#303031",
+  "#744c36",
+  "#666561",
+  "#8e8a88",
+  "#b67951",
+  "#4d2f22",
+  "#5e3a26",
+  "#774b2a",
+  "#484642",
+  "#966430",
+  "#a26e35",
+  "#643f25",
+  "#d49870",
+  "#553423",
+  "#875434",
+  "#6c4427"
+ ]
+}

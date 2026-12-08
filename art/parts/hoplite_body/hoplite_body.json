@@ -1,0 +1,64 @@
+{
+ "item": "hoplite_body",
+ "slot": "body",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 03a9fa8a-8fbe-462d-82d9-eee5cd746dfd), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "pelvis": {
+   "png": "hoplite_body_pelvis.png",
+   "pivot": [
+    11,
+    7
+   ],
+   "size": [
+    21,
+    9
+   ]
+  },
+  "torso": {
+   "png": "hoplite_body_torso.png",
+   "pivot": [
+    12,
+    27
+   ],
+   "size": [
+    26,
+    31
+   ]
+  },
+  "farm_f": {
+   "png": "hoplite_body_farm_f.png",
+   "pivot": [
+    -2,
+    1
+   ],
+   "size": [
+    13,
+    10
+   ]
+  }
+ },
+ "palette": [
+  "#29282a",
+  "#cb9557",
+  "#383737",
+  "#462a1f",
+  "#9a5d46",
+  "#42271e",
+  "#303031",
+  "#744c36",
+  "#666561",
+  "#8e8a88",
+  "#b67951",
+  "#4d2f22",
+  "#5e3a26",
+  "#774b2a",
+  "#484642",
+  "#966430",
+  "#a26e35",
+  "#643f25",
+  "#d49870",
+  "#553423",
+  "#875434",
+  "#6c4427"
+ ]
+}

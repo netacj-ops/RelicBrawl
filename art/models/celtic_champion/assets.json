@@ -1,0 +1,23 @@
+[
+ {
+  "file": "art/reference/celtic_champion/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_celtic_champion + bare_celtic_champion)",
+  "job_id": "19ff9865-1cbc-434c-abf7-8c8aa6bac4ca",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); spiky pale cream-green hair, long drooping pale moustache; no helmet, no sword, scabbard or shield; twisted gold torc, long-sleeved grey mail shirt to the top of the thighs with brown leather wrist and hem bands, brown belt with a square woven bronze plate, brown-and-tan checked trousers, brown ankle boots; plain light grey background, even light, no shadow. Submitted"
+ },
+ {
+  "file": "art/reference/celtic_champion/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_celtic_champion)",
+  "job_id": "157c1b9a-66f3-4079-8d61-af688bcf9551",
+  "credits": 1.25,
+  "prompt_short": "Only his sword as a fantasy game prop, same style: long straight double-edged grey iron blade about an arm long with a faint middle ridge and a rounded point, short straight bronze crossguard, dark brown leather grip, small round bronze pommel; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "art/reference/celtic_champion/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_celtic_champion)",
+  "job_id": "320175d8-354b-4be4-8b1c-15f333e2f667",
+  "credits": 1.25,
+  "prompt_short": "Only his shield as a fantasy game prop, same style: tall narrow oval wooden shield about twice as tall as wide, slightly curved, vertical warm-brown planks, thin light bronze rim, narrow raised light-brown spine top to bottom, round domed bronze boss in the centre; upright, three-quarter view from the front, slightly above; plain light grey background, no shadow, no text. Submitted"
+ }
+]

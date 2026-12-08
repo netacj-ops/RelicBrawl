@@ -1,0 +1,1107 @@
+{
+ "_note": "Drawn-frame sheets (PLAN 2.4). Written by tools/art/frame_prompts.py; tools/art/frames.py cuts the sheets into art/frames/shinobi/.",
+ "warrior": "shinobi",
+ "ref": "art/reference/native/warrior_shinobi.png",
+ "class": "short_sword",
+ "px": 3.4,
+ "sheets": {
+  "s01_walk": {
+   "src": "art/reference/frames/shinobi_s01_walk.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "walk",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 36,
+     "loop": true
+    }
+   ]
+  },
+  "s02_run": {
+   "src": "art/reference/frames/shinobi_s02_run.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "run",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 20,
+     "loop": true
+    }
+   ]
+  },
+  "s03_fsmash": {
+   "src": "art/reference/frames/shinobi_s03_fsmash.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "fsmash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "ready",
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover",
+      "ready"
+     ]
+    }
+   ]
+  },
+  "s04_dsmash": {
+   "src": "art/reference/frames/shinobi_s04_dsmash.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dsmash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "windup",
+      "hit",
+      "swing",
+      "hit",
+      "follow",
+      "recover",
+      "ready"
+     ]
+    }
+   ]
+  },
+  "s05_usmash_jumpsquat": {
+   "src": "art/reference/frames/shinobi_s05_usmash_jumpsquat.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "usmash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover",
+      "ready"
+     ],
+     "air": true
+    },
+    {
+     "name": "jumpsquat",
+     "cells": [
+      7
+     ],
+     "anchor": "body",
+     "len": 3
+    }
+   ]
+  },
+  "s06_nair_jump": {
+   "src": "art/reference/frames/shinobi_s06_nair_jump.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "nair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "hit",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "jump",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 14,
+     "air": true
+    }
+   ]
+  },
+  "s07_dair_fall": {
+   "src": "art/reference/frames/shinobi_s07_dair_fall.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "fall",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 30,
+     "loop": true,
+     "air": true
+    }
+   ]
+  },
+  "s08_special_throw_land": {
+   "src": "art/reference/frames/shinobi_s08_special_throw_land.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_throw",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "active": [
+      [
+       14,
+       16
+      ]
+     ]
+    },
+    {
+     "name": "land",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 8
+    }
+   ]
+  },
+  "s09_special_leap_crouch": {
+   "src": "art/reference/frames/shinobi_s09_special_leap_crouch.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_leap",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "air": true,
+     "active": [
+      [
+       8,
+       20
+      ]
+     ]
+    },
+    {
+     "name": "crouch",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 6
+    }
+   ]
+  },
+  "s10_ftilt_victory": {
+   "src": "art/reference/frames/shinobi_s10_ftilt_victory.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "ftilt",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "victory",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 120
+    }
+   ]
+  },
+  "s11_utilt_jab1": {
+   "src": "art/reference/frames/shinobi_s11_utilt_jab1.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "utilt",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "jab1",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s12_dash_attack_jab2": {
+   "src": "art/reference/frames/shinobi_s12_dash_attack_jab2.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dash_attack",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "jab2",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s13_fair_jab3": {
+   "src": "art/reference/frames/shinobi_s13_fair_jab3.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "fair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "jab3",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s14_bair_spot_dodge": {
+   "src": "art/reference/frames/shinobi_s14_bair_spot_dodge.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "bair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "spot_dodge",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 26
+    }
+   ]
+  },
+  "s15_uair_air_dodge": {
+   "src": "art/reference/frames/shinobi_s15_uair_air_dodge.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "uair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "air_dodge",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 40,
+     "air": true
+    }
+   ]
+  },
+  "s16_special_dash_dizzy": {
+   "src": "art/reference/frames/shinobi_s16_special_dash_dizzy.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_dash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "active": [
+      [
+       10,
+       16
+      ]
+     ]
+    },
+    {
+     "name": "dizzy",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 80,
+     "loop": true
+    }
+   ]
+  },
+  "s17_special_counter_hit_pummel": {
+   "src": "art/reference/frames/shinobi_s17_special_counter_hit_pummel.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_counter_hit",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 36,
+     "active": [
+      [
+       6,
+       9
+      ]
+     ]
+    },
+    {
+     "name": "pummel",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ],
+     "len": 16,
+     "active": [
+      [
+       4,
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  "s18_idle_taunt": {
+   "src": "art/reference/frames/shinobi_s18_idle_taunt.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "idle",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "len": 60,
+     "loop": true
+    },
+    {
+     "name": "taunt",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "len": 100
+    }
+   ]
+  },
+  "s19_dtilt_double_jump": {
+   "src": "art/reference/frames/shinobi_s19_dtilt_double_jump.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dtilt",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "double_jump",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "centre",
+     "len": 24,
+     "air": true
+    }
+   ]
+  },
+  "s20_roll_f_roll_b": {
+   "src": "art/reference/frames/shinobi_s20_roll_f_roll_b.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "roll_f",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "body",
+     "len": 30
+    },
+    {
+     "name": "roll_b",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 30
+    }
+   ]
+  },
+  "s21_tumble_ledge_climb": {
+   "src": "art/reference/frames/shinobi_s21_tumble_ledge_climb.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "tumble",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "centre",
+     "len": 32,
+     "loop": true,
+     "air": true
+    },
+    {
+     "name": "ledge_climb",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 34
+    }
+   ]
+  },
+  "s22_ledge_roll_grab": {
+   "src": "art/reference/frames/shinobi_s22_ledge_roll_grab.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "ledge_roll",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "body",
+     "len": 45
+    },
+    {
+     "name": "grab",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 30,
+     "active": [
+      [
+       6,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  "s23_fthrow_bthrow": {
+   "src": "art/reference/frames/shinobi_s23_fthrow_bthrow.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "fthrow",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "recover"
+     ],
+     "len": 30,
+     "active": [
+      [
+       13,
+       14
+      ]
+     ]
+    },
+    {
+     "name": "bthrow",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "recover"
+     ],
+     "len": 36,
+     "active": [
+      [
+       16,
+       17
+      ]
+     ]
+    }
+   ]
+  },
+  "s24_uthrow_dthrow": {
+   "src": "art/reference/frames/shinobi_s24_uthrow_dthrow.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "uthrow",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "recover"
+     ],
+     "len": 34,
+     "active": [
+      [
+       14,
+       15
+      ]
+     ]
+    },
+    {
+     "name": "dthrow",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "windup",
+      "hit",
+      "recover"
+     ],
+     "len": 36,
+     "active": [
+      [
+       18,
+       19
+      ]
+     ]
+    }
+   ]
+  },
+  "s25_special_counter_special_buff": {
+   "src": "art/reference/frames/shinobi_s25_special_counter_special_buff.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_counter",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "active": [
+      [
+       5,
+       25
+      ]
+     ]
+    },
+    {
+     "name": "special_buff",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "follow",
+      "follow",
+      "recover"
+     ],
+     "len": 50,
+     "active": []
+    }
+   ]
+  },
+  "s26_shield_hit_helpless_teeter": {
+   "src": "art/reference/frames/shinobi_s26_shield_hit_helpless_teeter.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "shield",
+     "cells": [
+      0,
+      1
+     ],
+     "anchor": "body",
+     "len": 40,
+     "loop": true
+    },
+    {
+     "name": "hit",
+     "cells": [
+      2,
+      3
+     ],
+     "anchor": "body",
+     "len": 14
+    },
+    {
+     "name": "helpless",
+     "cells": [
+      4,
+      5
+     ],
+     "anchor": "body",
+     "len": 40,
+     "loop": true,
+     "air": true
+    },
+    {
+     "name": "teeter",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "front_foot",
+     "len": 40,
+     "loop": true
+    }
+   ]
+  },
+  "s27_special_charge_skid_ledge_hang_grabbed": {
+   "src": "art/reference/frames/shinobi_s27_special_charge_skid_ledge_hang_grabbed.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_charge",
+     "cells": [
+      0,
+      1
+     ],
+     "anchor": "back_foot",
+     "len": 40,
+     "loop": true
+    },
+    {
+     "name": "skid",
+     "cells": [
+      2
+     ],
+     "anchor": "body",
+     "len": 12
+    },
+    {
+     "name": "ledge_hang",
+     "cells": [
+      3
+     ],
+     "anchor": "body",
+     "len": 60,
+     "loop": true,
+     "air": true
+    },
+    {
+     "name": "grabbed",
+     "cells": [
+      4
+     ],
+     "anchor": "body",
+     "len": 30,
+     "loop": true,
+     "air": true
+    }
+   ]
+  }
+ }
+}

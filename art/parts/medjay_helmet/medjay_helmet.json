@@ -1,0 +1,43 @@
+{
+ "item": "medjay_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 162187a8-d4af-4320-b89c-49e08657b9bb), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "hides_hair": false,
+ "parts": {
+  "head": {
+   "png": "medjay_helmet_head.png",
+   "pivot": [
+    10,
+    25
+   ],
+   "size": [
+    16,
+    6
+   ]
+  }
+ },
+ "palette": [
+  "#3f221b",
+  "#c2915b",
+  "#3e1e1c",
+  "#e0d1b0",
+  "#a08869",
+  "#38201c",
+  "#331e19",
+  "#cebe9e",
+  "#865938",
+  "#9e6f45",
+  "#41241d",
+  "#4e2d22",
+  "#3e231d",
+  "#27282a",
+  "#3b1c1b",
+  "#5c3225",
+  "#381a1a",
+  "#b29c7b",
+  "#c7aa83",
+  "#6f4830",
+  "#ddceab",
+  "#43211d"
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "item": "hair_immortal",
+ "slot": "hair",
+ "art_source": "higgsfield nano_banana_2_1 reference (job fe502f16-93e7-4b82-9470-e7d6245a6a56), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "hair_immortal_head.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    10,
+    5
+   ]
+  }
+ },
+ "palette": [
+  "#d0966f",
+  "#887a65",
+  "#573a32",
+  "#9d8f77",
+  "#a3694d",
+  "#cc9670",
+  "#5d3f39",
+  "#825241",
+  "#905b47",
+  "#62473f",
+  "#d3966e",
+  "#d1956c",
+  "#c9906a",
+  "#3b2926",
+  "#d7a881",
+  "#73463a",
+  "#af7657",
+  "#b2a48a",
+  "#d5c7aa",
+  "#683f38",
+  "#9b634a",
+  "#ce946d"
+ ]
+}

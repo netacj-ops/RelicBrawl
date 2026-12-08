@@ -1,0 +1,1108 @@
+{
+ "_note": "Drawn-frame sheets (PLAN 2.4). Written by tools/art/frame_prompts.py; tools/art/frames.py cuts the sheets into art/frames/celtic_champion/.",
+ "warrior": "celtic_champion",
+ "ref": "art/reference/native/warrior_celtic_champion.png",
+ "class": "short_sword",
+ "px": 3.4,
+ "sheets": {
+  "s01_walk": {
+   "src": "art/reference/frames/celtic_champion_s01_walk.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "walk",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 36,
+     "loop": true
+    }
+   ]
+  },
+  "s02_run": {
+   "src": "art/reference/frames/celtic_champion_s02_run.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "run",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 20,
+     "loop": true
+    }
+   ]
+  },
+  "s03_fsmash": {
+   "src": "art/reference/frames/celtic_champion_s03_fsmash.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "fsmash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "roles": [
+      "ready",
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover",
+      "ready"
+     ],
+     "air": true
+    }
+   ]
+  },
+  "s04_dsmash": {
+   "src": "art/reference/frames/celtic_champion_s04_dsmash.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dsmash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "windup",
+      "hit",
+      "swing",
+      "hit",
+      "follow",
+      "recover",
+      "ready"
+     ]
+    }
+   ]
+  },
+  "s05_usmash_jumpsquat": {
+   "src": "art/reference/frames/celtic_champion_s05_usmash_jumpsquat.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "usmash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover",
+      "ready"
+     ]
+    },
+    {
+     "name": "jumpsquat",
+     "cells": [
+      7
+     ],
+     "anchor": "body",
+     "len": 3
+    }
+   ]
+  },
+  "s06_nair_jump": {
+   "src": "art/reference/frames/celtic_champion_s06_nair_jump.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "nair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "hit",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "jump",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 14,
+     "air": true
+    }
+   ]
+  },
+  "s07_dair_fall": {
+   "src": "art/reference/frames/celtic_champion_s07_dair_fall.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "fall",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 30,
+     "loop": true,
+     "air": true
+    }
+   ]
+  },
+  "s08_special_throw_land": {
+   "src": "art/reference/frames/celtic_champion_s08_special_throw_land.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_throw",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "active": [
+      [
+       14,
+       16
+      ]
+     ]
+    },
+    {
+     "name": "land",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 8
+    }
+   ]
+  },
+  "s09_special_leap_crouch": {
+   "src": "art/reference/frames/celtic_champion_s09_special_leap_crouch.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_leap",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "air": true,
+     "active": [
+      [
+       8,
+       20
+      ]
+     ]
+    },
+    {
+     "name": "crouch",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 6
+    }
+   ]
+  },
+  "s10_taunt_victory": {
+   "src": "art/reference/frames/celtic_champion_s10_taunt_victory.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "taunt",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "len": 100
+    },
+    {
+     "name": "victory",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 120
+    }
+   ]
+  },
+  "s11_ftilt_jab1": {
+   "src": "art/reference/frames/celtic_champion_s11_ftilt_jab1.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "ftilt",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "jab1",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s12_utilt_jab2": {
+   "src": "art/reference/frames/celtic_champion_s12_utilt_jab2.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "utilt",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "jab2",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s13_dash_attack_jab3": {
+   "src": "art/reference/frames/celtic_champion_s13_dash_attack_jab3.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dash_attack",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    },
+    {
+     "name": "jab3",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s14_fair_spot_dodge": {
+   "src": "art/reference/frames/celtic_champion_s14_fair_spot_dodge.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "fair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "spot_dodge",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 26
+    }
+   ]
+  },
+  "s15_bair_air_dodge": {
+   "src": "art/reference/frames/celtic_champion_s15_bair_air_dodge.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "bair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "air_dodge",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 40,
+     "air": true
+    }
+   ]
+  },
+  "s16_uair_dizzy": {
+   "src": "art/reference/frames/celtic_champion_s16_uair_dizzy.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "uair",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "hit",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "air": true
+    },
+    {
+     "name": "dizzy",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 80,
+     "loop": true
+    }
+   ]
+  },
+  "s17_special_dash_pummel": {
+   "src": "art/reference/frames/celtic_champion_s17_special_dash_pummel.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_dash",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "body",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "active": [
+      [
+       10,
+       16
+      ]
+     ]
+    },
+    {
+     "name": "pummel",
+     "cells": [
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "recover"
+     ],
+     "len": 16,
+     "active": [
+      [
+       4,
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  "s18_special_counter_hit_shield_skid": {
+   "src": "art/reference/frames/celtic_champion_s18_special_counter_hit_shield_skid.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_counter_hit",
+     "cells": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 36,
+     "active": [
+      [
+       6,
+       9
+      ]
+     ]
+    },
+    {
+     "name": "shield",
+     "cells": [
+      5,
+      6
+     ],
+     "anchor": "body",
+     "len": 40,
+     "loop": true
+    },
+    {
+     "name": "skid",
+     "cells": [
+      7
+     ],
+     "anchor": "body",
+     "len": 12
+    }
+   ]
+  },
+  "s19_idle_dtilt": {
+   "src": "art/reference/frames/celtic_champion_s19_idle_dtilt.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "idle",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "len": 60,
+     "loop": true
+    },
+    {
+     "name": "dtilt",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "follow",
+      "recover"
+     ]
+    }
+   ]
+  },
+  "s20_double_jump_roll_f": {
+   "src": "art/reference/frames/celtic_champion_s20_double_jump_roll_f.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "double_jump",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "centre",
+     "len": 24,
+     "air": true
+    },
+    {
+     "name": "roll_f",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 30
+    }
+   ]
+  },
+  "s21_roll_b_tumble": {
+   "src": "art/reference/frames/celtic_champion_s21_roll_b_tumble.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "roll_b",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "body",
+     "len": 30
+    },
+    {
+     "name": "tumble",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "centre",
+     "len": 32,
+     "loop": true,
+     "air": true
+    }
+   ]
+  },
+  "s22_ledge_climb_ledge_roll": {
+   "src": "art/reference/frames/celtic_champion_s22_ledge_climb_ledge_roll.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "ledge_climb",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "body",
+     "len": 34
+    },
+    {
+     "name": "ledge_roll",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 45
+    }
+   ]
+  },
+  "s23_grab_fthrow": {
+   "src": "art/reference/frames/celtic_champion_s23_grab_fthrow.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "grab",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 30,
+     "active": [
+      [
+       6,
+       8
+      ]
+     ]
+    },
+    {
+     "name": "fthrow",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "recover"
+     ],
+     "len": 30,
+     "active": [
+      [
+       13,
+       14
+      ]
+     ]
+    }
+   ]
+  },
+  "s24_bthrow_uthrow": {
+   "src": "art/reference/frames/celtic_champion_s24_bthrow_uthrow.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "bthrow",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "recover"
+     ],
+     "len": 36,
+     "active": [
+      [
+       16,
+       17
+      ]
+     ]
+    },
+    {
+     "name": "uthrow",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "swing",
+      "hit",
+      "recover"
+     ],
+     "len": 34,
+     "active": [
+      [
+       14,
+       15
+      ]
+     ]
+    }
+   ]
+  },
+  "s25_dthrow_special_counter": {
+   "src": "art/reference/frames/celtic_champion_s25_dthrow_special_counter.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "dthrow",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "windup",
+      "hit",
+      "recover"
+     ],
+     "len": 36,
+     "active": [
+      [
+       18,
+       19
+      ]
+     ]
+    },
+    {
+     "name": "special_counter",
+     "cells": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "hit",
+      "follow",
+      "recover"
+     ],
+     "len": 40,
+     "active": [
+      [
+       5,
+       25
+      ]
+     ]
+    }
+   ]
+  },
+  "s26_special_buff_hit_helpless": {
+   "src": "art/reference/frames/celtic_champion_s26_special_buff_hit_helpless.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "special_buff",
+     "cells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "roles": [
+      "windup",
+      "follow",
+      "follow",
+      "recover"
+     ],
+     "len": 50,
+     "active": []
+    },
+    {
+     "name": "hit",
+     "cells": [
+      4,
+      5
+     ],
+     "anchor": "body",
+     "len": 14
+    },
+    {
+     "name": "helpless",
+     "cells": [
+      6,
+      7
+     ],
+     "anchor": "body",
+     "len": 40,
+     "loop": true,
+     "air": true
+    }
+   ]
+  },
+  "s27_teeter_special_charge_ledge_hang_grabbed": {
+   "src": "art/reference/frames/celtic_champion_s27_teeter_special_charge_ledge_hang_grabbed.png",
+   "grid": [
+    4,
+    2
+   ],
+   "anims": [
+    {
+     "name": "teeter",
+     "cells": [
+      0,
+      1
+     ],
+     "anchor": "front_foot",
+     "len": 40,
+     "loop": true
+    },
+    {
+     "name": "special_charge",
+     "cells": [
+      2,
+      3
+     ],
+     "anchor": "back_foot",
+     "len": 40,
+     "loop": true
+    },
+    {
+     "name": "ledge_hang",
+     "cells": [
+      4
+     ],
+     "anchor": "body",
+     "len": 60,
+     "loop": true,
+     "air": true
+    },
+    {
+     "name": "grabbed",
+     "cells": [
+      5
+     ],
+     "anchor": "body",
+     "len": 30,
+     "loop": true,
+     "air": true
+    }
+   ]
+  }
+ }
+}

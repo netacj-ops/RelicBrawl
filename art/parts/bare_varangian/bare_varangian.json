@@ -1,0 +1,152 @@
+{
+ "item": "bare_varangian",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 4c8d0f70-8a86-41b6-9c1c-7e91bbee1b53), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_varangian_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    22,
+    15
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_varangian_uarm_f.png",
+   "pivot": [
+    3,
+    4
+   ],
+   "size": [
+    9,
+    18
+   ]
+  },
+  "head": {
+   "png": "bare_varangian_head.png",
+   "pivot": [
+    14,
+    23
+   ],
+   "size": [
+    22,
+    26
+   ]
+  },
+  "farm_b": {
+   "png": "bare_varangian_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    16,
+    22
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_varangian_uarm_b.png",
+   "pivot": [
+    13,
+    4
+   ],
+   "size": [
+    21,
+    19
+   ]
+  },
+  "pelvis": {
+   "png": "bare_varangian_pelvis.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    22,
+    23
+   ]
+  },
+  "shin_f": {
+   "png": "bare_varangian_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_varangian_thigh_f.png",
+   "pivot": [
+    5,
+    6
+   ],
+   "size": [
+    14,
+    23
+   ]
+  },
+  "shin_b": {
+   "png": "bare_varangian_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_varangian_thigh_b.png",
+   "pivot": [
+    10,
+    7
+   ],
+   "size": [
+    17,
+    26
+   ]
+  },
+  "torso": {
+   "png": "bare_varangian_torso.png",
+   "pivot": [
+    12,
+    22
+   ],
+   "size": [
+    26,
+    27
+   ]
+  }
+ },
+ "palette": [
+  "#cd926b",
+  "#975f48",
+  "#b3a58a",
+  "#d6c8ab",
+  "#a4694d",
+  "#734438",
+  "#d8a981",
+  "#cf946d",
+  "#cf946f",
+  "#d7b068",
+  "#a57741",
+  "#d2946d",
+  "#a29379",
+  "#956535",
+  "#653e32",
+  "#b07a58",
+  "#55352a",
+  "#8d7e68",
+  "#885643",
+  "#9e654a",
+  "#d9cbb1",
+  "#c28866"
+ ]
+}

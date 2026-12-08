@@ -1,0 +1,65 @@
+{
+ "_note": "Frame timings of every weapon class's normal attacks (60 fps, frames count from 0). Every warrior's own animation of a move uses its weapon class's numbers here, so one set of move data (PLAN 12.4) fits every warrior who holds that class. len = total frames, active = hitbox windows [first, last], charge = the frame a smash holds while charging. These are starting values inside Ultimate's sword-fighter bands (PLAN 3.6): tune them in M2, here first, then re-time the animations. tools/art/anim_preview.py checks every warrior animation against this file.",
+ "leads": {"short_sword": "gladiator", "katana": "ronin", "longsword": "knight", "great_axe": "huscarl", "spear": "hoplite", "mace": "jaguar"},
+ "classes": {
+  "short_sword": {
+   "jab1": {"len": 18, "active": [[4, 5]]}, "jab2": {"len": 20, "active": [[4, 5]]}, "jab3": {"len": 30, "active": [[5, 7]]},
+   "ftilt": {"len": 30, "active": [[8, 10]]}, "utilt": {"len": 28, "active": [[6, 10]]}, "dtilt": {"len": 24, "active": [[6, 8]]},
+   "dash_attack": {"len": 36, "active": [[8, 11]]},
+   "fsmash": {"len": 46, "active": [[14, 17]], "charge": 6}, "usmash": {"len": 44, "active": [[11, 15]], "charge": 5},
+   "dsmash": {"len": 46, "active": [[8, 10], [16, 18]], "charge": 4},
+   "nair": {"len": 40, "active": [[5, 20]]}, "fair": {"len": 36, "active": [[7, 10]]}, "bair": {"len": 36, "active": [[8, 11]]},
+   "uair": {"len": 34, "active": [[6, 10]]}, "dair": {"len": 46, "active": [[12, 16]]}
+  },
+  "katana": {
+   "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 32, "active": [[6, 8]]},
+   "ftilt": {"len": 32, "active": [[9, 11]]}, "utilt": {"len": 30, "active": [[7, 11]]}, "dtilt": {"len": 24, "active": [[7, 9]]},
+   "dash_attack": {"len": 38, "active": [[9, 12]]},
+   "fsmash": {"len": 48, "active": [[15, 17]], "charge": 7}, "usmash": {"len": 46, "active": [[12, 16]], "charge": 6},
+   "dsmash": {"len": 48, "active": [[9, 11], [18, 20]], "charge": 5},
+   "nair": {"len": 42, "active": [[6, 20]]}, "fair": {"len": 38, "active": [[8, 11]]}, "bair": {"len": 38, "active": [[9, 12]]},
+   "uair": {"len": 36, "active": [[7, 11]]}, "dair": {"len": 48, "active": [[13, 17]]}
+  },
+  "longsword": {
+   "jab1": {"len": 24, "active": [[6, 7]]}, "jab2": {"len": 26, "active": [[6, 8]]}, "jab3": {"len": 36, "active": [[8, 11]]},
+   "ftilt": {"len": 38, "active": [[11, 14]]}, "utilt": {"len": 36, "active": [[9, 14]]}, "dtilt": {"len": 28, "active": [[8, 10]]},
+   "dash_attack": {"len": 42, "active": [[11, 15]]},
+   "fsmash": {"len": 54, "active": [[18, 21]], "charge": 8}, "usmash": {"len": 50, "active": [[14, 19]], "charge": 7},
+   "dsmash": {"len": 54, "active": [[11, 13], [21, 23]], "charge": 6},
+   "nair": {"len": 46, "active": [[7, 22]]}, "fair": {"len": 42, "active": [[10, 14]]}, "bair": {"len": 42, "active": [[11, 14]]},
+   "uair": {"len": 40, "active": [[9, 13]]}, "dair": {"len": 52, "active": [[15, 19]]}
+  },
+  "great_axe": {
+   "jab1": {"len": 26, "active": [[7, 8]]}, "jab2": {"len": 30, "active": [[8, 10]]}, "jab3": {"len": 42, "active": [[10, 13]]},
+   "ftilt": {"len": 44, "active": [[13, 16]]}, "utilt": {"len": 42, "active": [[11, 16]]}, "dtilt": {"len": 34, "active": [[10, 13]]},
+   "dash_attack": {"len": 48, "active": [[13, 17]]},
+   "fsmash": {"len": 64, "active": [[24, 27]], "charge": 10}, "usmash": {"len": 60, "active": [[18, 23]], "charge": 9},
+   "dsmash": {"len": 62, "active": [[14, 17], [26, 29]], "charge": 8},
+   "nair": {"len": 50, "active": [[9, 24]]}, "fair": {"len": 48, "active": [[13, 17]]}, "bair": {"len": 48, "active": [[14, 17]]},
+   "uair": {"len": 44, "active": [[11, 15]]}, "dair": {"len": 58, "active": [[18, 22]]}
+  },
+  "spear": {
+   "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 34, "active": [[7, 9]]},
+   "ftilt": {"len": 34, "active": [[10, 12]]}, "utilt": {"len": 32, "active": [[8, 11]]}, "dtilt": {"len": 26, "active": [[7, 9]]},
+   "dash_attack": {"len": 40, "active": [[10, 14]]},
+   "fsmash": {"len": 50, "active": [[17, 19]], "charge": 8}, "usmash": {"len": 46, "active": [[13, 16]], "charge": 6},
+   "dsmash": {"len": 56, "active": [[15, 18]], "charge": 7, "_note": "the thrown spear: the spear leaves the hand on the first active frame (hide main) and is back in hand by frame 44"},
+   "nair": {"len": 42, "active": [[6, 20]]}, "fair": {"len": 38, "active": [[9, 12]]}, "bair": {"len": 40, "active": [[10, 13]]},
+   "uair": {"len": 36, "active": [[7, 11]]}, "dair": {"len": 48, "active": [[14, 18]]}
+  },
+  "mace": {
+   "jab1": {"len": 24, "active": [[6, 7]]}, "jab2": {"len": 26, "active": [[6, 8]]}, "jab3": {"len": 38, "active": [[9, 12]]},
+   "ftilt": {"len": 40, "active": [[12, 15]]}, "utilt": {"len": 38, "active": [[10, 14]]}, "dtilt": {"len": 30, "active": [[9, 11]]},
+   "dash_attack": {"len": 44, "active": [[12, 16]]},
+   "fsmash": {"len": 58, "active": [[21, 24]], "charge": 9}, "usmash": {"len": 54, "active": [[16, 20]], "charge": 8},
+   "dsmash": {"len": 58, "active": [[12, 15], [23, 26]], "charge": 7},
+   "nair": {"len": 46, "active": [[8, 22]]}, "fair": {"len": 44, "active": [[12, 15]]}, "bair": {"len": 44, "active": [[12, 15]]},
+   "uair": {"len": 42, "active": [[10, 14]]}, "dair": {"len": 54, "active": [[16, 20]]}
+  }
+ },
+ "warrior_anims": ["idle", "walk", "run", "taunt", "victory", "jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dash_attack", "fsmash", "usmash", "dsmash", "nair", "fair", "bair", "uair", "dair"],
+ "air": ["nair", "fair", "bair", "uair", "dair"],
+ "shared_anims": ["jumpsquat", "jump", "double_jump", "fall", "land", "crouch", "skid", "shield", "roll_f", "roll_b", "spot_dodge", "air_dodge", "hit", "tumble", "ledge_hang", "ledge_climb", "ledge_roll", "helpless", "dizzy", "teeter", "grabbed", "knockdown", "getup", "shield_break", "landing_lag"],
+ "grab_anims": ["grab", "pummel", "fthrow", "bthrow", "uthrow", "dthrow"],
+ "ability_anims": ["special_throw", "special_dash", "special_counter", "special_counter_hit", "special_charge", "special_leap", "special_buff"]
+}

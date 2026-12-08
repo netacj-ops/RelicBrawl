@@ -1,0 +1,152 @@
+{
+ "item": "ronin",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job ab02dc00-5105-4363-ad7b-999d778946a4), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "ronin_head.png",
+   "pivot": [
+    15,
+    28
+   ],
+   "size": [
+    26,
+    28
+   ]
+  },
+  "torso": {
+   "png": "ronin_torso.png",
+   "pivot": [
+    12,
+    30
+   ],
+   "size": [
+    26,
+    34
+   ]
+  },
+  "pelvis": {
+   "png": "ronin_pelvis.png",
+   "pivot": [
+    16,
+    9
+   ],
+   "size": [
+    33,
+    21
+   ]
+  },
+  "uarm_f": {
+   "png": "ronin_uarm_f.png",
+   "pivot": [
+    3,
+    9
+   ],
+   "size": [
+    12,
+    23
+   ]
+  },
+  "uarm_b": {
+   "png": "ronin_uarm_b.png",
+   "pivot": [
+    13,
+    9
+   ],
+   "size": [
+    18,
+    24
+   ]
+  },
+  "farm_f": {
+   "png": "ronin_farm_f.png",
+   "pivot": [
+    1,
+    12
+   ],
+   "size": [
+    19,
+    16
+   ]
+  },
+  "farm_b": {
+   "png": "ronin_farm_b.png",
+   "pivot": [
+    6,
+    1
+   ],
+   "size": [
+    11,
+    20
+   ]
+  },
+  "thigh_f": {
+   "png": "ronin_thigh_f.png",
+   "pivot": [
+    5,
+    5
+   ],
+   "size": [
+    15,
+    24
+   ]
+  },
+  "thigh_b": {
+   "png": "ronin_thigh_b.png",
+   "pivot": [
+    10,
+    6
+   ],
+   "size": [
+    17,
+    26
+   ]
+  },
+  "shin_f": {
+   "png": "ronin_shin_f.png",
+   "pivot": [
+    6,
+    4
+   ],
+   "size": [
+    18,
+    22
+   ]
+  },
+  "shin_b": {
+   "png": "ronin_shin_b.png",
+   "pivot": [
+    9,
+    5
+   ],
+   "size": [
+    14,
+    22
+   ]
+  }
+ },
+ "palette": [
+  "#47362e",
+  "#27252b",
+  "#b2825a",
+  "#312a29",
+  "#c69469",
+  "#8e6c4d",
+  "#6d5440",
+  "#bdbdba",
+  "#3e3530",
+  "#272325",
+  "#817c72",
+  "#545550",
+  "#413f3c",
+  "#392e2a",
+  "#91908a",
+  "#7f5a43",
+  "#77736b",
+  "#484744",
+  "#2c2626",
+  "#5c4030",
+  "#5f5d57",
+  "#313338"
+ ]
+}

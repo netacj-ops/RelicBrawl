@@ -1,0 +1,30 @@
+[
+ {
+  "file": "art/reference/immortal/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_immortal + bare_immortal)",
+  "job_id": "6f9f7fb5-3805-42c1-aded-6be6e540abd1",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no head wrap, hood or scarf (short dark curly hair, short full beard, bare neck), no spear, shield or weapon; plum-purple tunic with an ochre-gold meander pattern, long sleeves, round neckline, skirt to above the knees split at the front; sleeveless vest of olive-grey and khaki bronze scales with ochre trim; dark brown belt; ochre-brown trousers; brown mid-calf boots; plain light grey background, even light, no shadow. Submitted"
+ },
+ {
+  "file": "art/reference/immortal/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_immortal)",
+  "job_id": "be22efc9-35bf-4d18-8aae-e90215a18201",
+  "credits": 1.25,
+  "prompt_short": "Only his cloth head wrap as a clean stylized-realistic 3D game asset render: cream linen with thin brown stripes, hood wound in layered folds like a turban, face opening brows to chin, the long end wound under the chin and round the neck into a short draped collar; empty and hollow (no head, no person); three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "art/reference/immortal/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_immortal)",
+  "job_id": "2eece43d-3f2b-4b65-98d7-70e4ff805e1d",
+  "credits": 1.25,
+  "prompt_short": "Only his spear as a fantasy game prop, same style: long straight warm brown polished wooden shaft, long leaf-shaped polished steel head on a short socket, a round polished bronze ball the size of a small apple capping the butt as a counterweight; upright, point up, whole spear in view, three-quarter view; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "art/reference/immortal/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_immortal)",
+  "job_id": "43efde54-24b6-4141-ab1c-7e7e67a1d765",
+  "credits": 1.25,
+  "prompt_short": "Only his shield as a fantasy game prop, same style: tall rectangular tightly woven wicker shield, about 2.5 times as tall as wide, gently curved side to side, fine olive-khaki and dark brown checker weave, smooth golden-ochre wooden rim all round; upright, three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+ }
+]

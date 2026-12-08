@@ -1,0 +1,42 @@
+{
+ "item": "immortal_helmet",
+ "slot": "helmet",
+ "art_source": "higgsfield nano_banana_2_1 reference (job edcabb99-7aa6-4cd9-8cec-0fd9638b3e5e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "head": {
+   "png": "immortal_helmet_head.png",
+   "pivot": [
+    14,
+    26
+   ],
+   "size": [
+    22,
+    26
+   ]
+  }
+ },
+ "palette": [
+  "#311f1e",
+  "#895d3d",
+  "#3f2521",
+  "#8f613b",
+  "#2d252a",
+  "#715f49",
+  "#644131",
+  "#8e6230",
+  "#714b2e",
+  "#a6916d",
+  "#7b5639",
+  "#a7773c",
+  "#341a36",
+  "#53443e",
+  "#cd9468",
+  "#94836b",
+  "#42312d",
+  "#635040",
+  "#4c2b43",
+  "#976051",
+  "#82725c",
+  "#c2b394"
+ ]
+}

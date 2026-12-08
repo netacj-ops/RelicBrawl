@@ -1,0 +1,51 @@
+[
+ {
+  "file": "art/reference/knight/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_knight + bare_knight)",
+  "job_id": "2a243dfc-40fc-4e12-80b4-4e13f76555fa",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet (own short dark brown hair, clean-shaven), no sword, scabbard or shield; mail collar, rounded steel shoulder plates, steel arm plates with round elbow plates, steel gauntlets, mail shirt under a sleeveless cream-white surcoat to mid-thigh split at the front over a mail skirt, brown leather belt, steel thigh, knee and shin plates, steel shoes; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: thumb and four separated fingers on each gauntlet, open empty hands, arms clear of the body, legs apart below the surcoat, no weapon"
+ },
+ {
+  "file": "art/reference/knight/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_knight)",
+  "job_id": "ca8aa095-a11a-4e40-b2e6-2d61bdc3bb50",
+  "credits": 1.25,
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: medieval great helm of polished grey steel, flat-topped barrel shape, horizontal eye slit split by a vertical strip, small breathing holes below, riveted seams, raised rim round the flat top; empty (no head), no mail, no plume; three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take: 3 x 3 breathing holes, riveted bands"
+ },
+ {
+  "file": "art/reference/knight/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_knight)",
+  "job_id": "58b9bb65-d5fa-4138-a649-e570455da28e",
+  "credits": 1.25,
+  "prompt_short": "Only his sword as a fantasy game prop, same style: medieval European longsword, long straight double-edged polished steel blade with a shallow central groove and tapered point, simple straight steel cross-guard, two-hand grip wrapped in dark brown leather, round steel pommel; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take; the fuller is drawn as a dark line"
+ },
+ {
+  "file": "art/models/knight/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "0668b1d2-257a-4033-ad03-b0458b267abb",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+ },
+ {
+  "file": "(none: job failed)",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "8344a39c-760d-4b3f-97f4-aa5823d3f295",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\". Failed on the server (\"Something went wrong. Please try again\"); no model. Counted as spent unless the refund is confirmed"
+ },
+ {
+  "file": "art/models/knight/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "3e266936-b617-4ace-9214-9c4b5b61c1be",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"sword\". Submitted"
+ },
+ {
+  "file": "art/models/knight/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "7e8ee49c-d7d1-4df1-b4f6-7c087766010f",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\" (resubmitted unchanged after the failed job). Submitted"
+ }
+]

@@ -1,0 +1,152 @@
+{
+ "item": "bare_celtic_champion",
+ "slot": "body_base",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 90933d84-2bc6-4f58-b061-71748f229986), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "farm_f": {
+   "png": "bare_celtic_champion_farm_f.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "size": [
+    24,
+    14
+   ]
+  },
+  "uarm_f": {
+   "png": "bare_celtic_champion_uarm_f.png",
+   "pivot": [
+    3,
+    7
+   ],
+   "size": [
+    9,
+    22
+   ]
+  },
+  "head": {
+   "png": "bare_celtic_champion_head.png",
+   "pivot": [
+    9,
+    21
+   ],
+   "size": [
+    17,
+    17
+   ]
+  },
+  "farm_b": {
+   "png": "bare_celtic_champion_farm_b.png",
+   "pivot": [
+    7,
+    1
+   ],
+   "size": [
+    12,
+    21
+   ]
+  },
+  "uarm_b": {
+   "png": "bare_celtic_champion_uarm_b.png",
+   "pivot": [
+    13,
+    7
+   ],
+   "size": [
+    16,
+    23
+   ]
+  },
+  "pelvis": {
+   "png": "bare_celtic_champion_pelvis.png",
+   "pivot": [
+    11,
+    7
+   ],
+   "size": [
+    21,
+    19
+   ]
+  },
+  "shin_f": {
+   "png": "bare_celtic_champion_shin_f.png",
+   "pivot": [
+    5,
+    1
+   ],
+   "size": [
+    17,
+    19
+   ]
+  },
+  "thigh_f": {
+   "png": "bare_celtic_champion_thigh_f.png",
+   "pivot": [
+    7,
+    7
+   ],
+   "size": [
+    16,
+    25
+   ]
+  },
+  "shin_b": {
+   "png": "bare_celtic_champion_shin_b.png",
+   "pivot": [
+    9,
+    1
+   ],
+   "size": [
+    14,
+    18
+   ]
+  },
+  "thigh_b": {
+   "png": "bare_celtic_champion_thigh_b.png",
+   "pivot": [
+    10,
+    8
+   ],
+   "size": [
+    19,
+    28
+   ]
+  },
+  "torso": {
+   "png": "bare_celtic_champion_torso.png",
+   "pivot": [
+    13,
+    30
+   ],
+   "size": [
+    27,
+    34
+   ]
+  }
+ },
+ "palette": [
+  "#d29d79",
+  "#706e4c",
+  "#372b2b",
+  "#a56b4e",
+  "#c28663",
+  "#d19670",
+  "#6f4539",
+  "#ce956f",
+  "#a19377",
+  "#d5ccaf",
+  "#a87856",
+  "#ce926c",
+  "#d29973",
+  "#e5e6ce",
+  "#d1966d",
+  "#d8b288",
+  "#d3976f",
+  "#996244",
+  "#9f654a",
+  "#b4c068",
+  "#88563e",
+  "#5f3e35"
+ ]
+}

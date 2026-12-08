@@ -1,0 +1,42 @@
+{
+ "item": "celtic_champion_off",
+ "slot": "off",
+ "art_source": "higgsfield nano_banana_2_1 reference (job 5aec63e2-7c03-478b-a646-2eb0ae85a27e), native pixels recovered, quantized and cut by tools/art/cut_doll.py",
+ "parts": {
+  "off": {
+   "png": "celtic_champion_off_off.png",
+   "pivot": [
+    4,
+    26
+   ],
+   "size": [
+    23,
+    51
+   ]
+  }
+ },
+ "palette": [
+  "#c29b5a",
+  "#8c623d",
+  "#452d23",
+  "#50372b",
+  "#986f3e",
+  "#4b4e53",
+  "#694630",
+  "#676a63",
+  "#7e8385",
+  "#dfe1d3",
+  "#865e37",
+  "#a6aeaf",
+  "#563a29",
+  "#d8a578",
+  "#3b2521",
+  "#b7c669",
+  "#3b3e47",
+  "#5e4129",
+  "#a97653",
+  "#2c2526",
+  "#98a0a2",
+  "#744e35"
+ ]
+}
