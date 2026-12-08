@@ -10,11 +10,12 @@ gear GLBs (SAM 3: textured, centred, longest side 1 unit, front toward glTF +Z =
 2. The mesh is turned and scaled into the trial space: 1 unit = 1 px, facing +X, up +Z, his right side -Y, soles on
    z = 0, top of the head at HEIGHT, the ground point (origin) under his hip joints.
 3. The trial armature (tools/art/trial3d/build.py BONES: same names, parents and rest directions, local X = -Y) is
-   built with every joint moved onto his posed joint; his vertex groups are merged into its bones (MAP) and an
-   Armature modifier binds the mesh to it. His texture stays (m["tex"]; render_hf.py turns it into light bands).
+   built with every joint moved onto his posed joint; his vertex groups are merged into its bones (MAP), the shin's
+   share of his heel fades out toward the sole, and an Armature modifier binds the mesh to it. His texture stays (m["tex"]; render_hf.py turns it into light bands).
 4. Each gear model goes where the trial's scripted piece is (measured from build.py's gear() at run time): sword and
    axe along the weapon bone over the same length, shields on the offhand bone as tall as the trial's with the face
-   as far from the fist, helmets on the head bone, sized to his head. Each carries obj["gear"] = "A" or "B".
+   as far from the fist (shield A slimmer, SLIM), helmets on the head bone, sized to his head and then grown about
+   his neck (HELM_MORE). Each carries obj["gear"] = "A" or "B".
 render_hf.py reads rig["foot.R"] and rig["foot.L"] (his ankle height and sole points) for the leg IK.
 """
 import bpy, bmesh, math, pathlib, sys
@@ -34,6 +35,13 @@ GEAR = {"helmet_A": ("A", "head"), "sword_A": ("A", "weapon"), "shield_A": ("A",
 RIM = {"helmet_A": 0.0, "helmet_B": -0.05}   # model height of the brim (A) and the band (B), read off a slice of each
 HELM_GROW = 1.14              # as build.py HELM: helmets a size big, for a heroic read at 90 px
 BROW = 0.42                   # a helmet's rim sits this share of his head's height below its top
+# then each helmet grows this much more about his neck (the head bone's base): at x1.14 alone helmet A was 21 x 18 px
+# (the trial's 36 x 28, the reference's about 31 x 29) and read as a cap, helmet B 18 x 12 (the trial's 23 x 19)
+HELM_MORE = {"helmet_A": 1.5, "helmet_B": 1.3}
+# shield -> (width px, share of the trial piece's height) instead of its own shape at the trial's height: the scutum
+# model was 26.2 px wide there and covered 37 to 45 % of him (the trial's 23 to 29 %). 22 = the trial scutum's
+# width (build.py scutum W, measured along its curve)
+SLIM = {"shield_A": (22.0, 0.9)}
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 # his vertex groups -> trial bones; the shoulder (clavicle) and the extra head bones go into their parents
@@ -240,6 +248,11 @@ def bind(ob, arm):
         for g in v.groups:
             w[MAP[names[g.group]]] = w.get(MAP[names[g.group]], 0.0) + g.weight
         acc.append(w)
+    for s in "RL":      # his heel carries up to a third of the shin: fade that out toward the sole, so a planted sole
+        top = arm.data.bones[f"foot.{s}"].head_local.z      # moves with the foot alone (as the trial's rigid foot)
+        for v, w in zip(ob.data.vertices, acc):
+            if w.get(f"foot.{s}") and f"shin.{s}" in w:
+                w[f"shin.{s}"] *= min(max((v.co.z - 1.0) / (top - 1.0), 0.0), 1.0)
     ob.vertex_groups.clear()
     groups = {b: ob.vertex_groups.new(name=b) for b in sorted(set(MAP.values()))}
     for i, w in enumerate(acc):
@@ -282,10 +295,11 @@ def fit_weapon(ob, lo, hi, w0):
                       @ Matrix.Translation(-Vector((ax.x, ax.y, zlo))))
 
 
-def fit_shield(ob, lo, hi, face, fist):
+def fit_shield(ob, lo, hi, face, fist, slim=None):
     """Lay a shield (height along the model's Z, face toward -Y) under the left fist like the trial's: top toward +X,
     face along the offhand bone (-Z at rest), as tall as the trial piece, its face as far from the fist. A round trial
-    piece gets a round shield: the model's width is stretched to its height."""
+    piece gets a round shield: the model's width is stretched to its height. With `slim` = (width, share) the shield
+    is that wide and `share` times as tall (its thickness keeps the old scale)."""
     me = ob.data
     l, h = box(v.co for v in me.vertices)
     c = (l + h) / 2
@@ -295,13 +309,15 @@ def fit_shield(ob, lo, hi, face, fist):
     fy = p.y + tree(ob).ray_cast(p, Y)[3]                              # the face, off the boss
     R = Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # model (x, y, z) -> (z, x, y): face -Y -> -Z
     s = (hi.x - lo.x) / (h.z - l.z)
+    sx, sz = (slim[0] / (h.x - l.x), slim[1] * s) if slim else (s, s)       # width, height (model x, z)
     at = fist + Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, -face))
-    me.transform(Matrix.Translation(at) @ Matrix.Scale(s, 4) @ R @ Matrix.Translation(-Vector((c.x, fy, c.z))))
+    me.transform(Matrix.Translation(at) @ R @ Matrix.Diagonal((sx, s, sz, 1)) @ Matrix.Translation(-Vector((c.x, fy, c.z))))
 
 
-def fit_helmet(ob, rim, head):
+def fit_helmet(ob, rim, head, neck, more):
     """Put a helmet on his head: facing +X, scaled so its inside at the rim (brim or band) is HELM_GROW times his
-    head's width and depth, the middle of that inside over his head, the rim at his brow."""
+    head's width and depth, the middle of that inside over his head, the rim at his brow; then grown by `more` about
+    `neck`, the head bone's base, so it grows up and out rather than down over his face."""
     t = tree(ob)
     l, h = box(v.co for v in ob.data.vertices)
     c = Vector(((l.x + h.x) / 2, (l.y + h.y) / 2, rim))
@@ -311,8 +327,8 @@ def fit_helmet(ob, rim, head):
     hl, hh = head
     s = HELM_GROW * max((hh.y - hl.y) / (d["+x"] + d["-x"]), (hh.x - hl.x) / (d["+y"] + d["-y"]))
     at = Vector(((hl.x + hh.x) / 2, (hl.y + hh.y) / 2, hh.z - BROW * (hh.z - hl.z)))
-    ob.data.transform(Matrix.Translation(at) @ Matrix.Scale(s, 4) @ Matrix.Rotation(math.pi / 2, 4, "Z")
-                      @ Matrix.Translation(-inside))
+    ob.data.transform(Matrix.Translation(neck) @ Matrix.Scale(more, 4) @ Matrix.Translation(at - neck)
+                      @ Matrix.Scale(s, 4) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Translation(-inside))
 
 
 def smooth(me, angle=math.radians(40)):
@@ -360,9 +376,9 @@ def main():
         if bone == "weapon":
             fit_weapon(gob, lo, hi, bones["weapon"])
         elif bone == "offhand":
-            fit_shield(gob, lo, hi, face, bones["offhand"])
+            fit_shield(gob, lo, hi, face, bones["offhand"], SLIM.get(piece))
         else:
-            fit_helmet(gob, RIM[piece], head)
+            fit_helmet(gob, RIM[piece], head, bones["head"], HELM_MORE[piece])
         smooth(gob.data)
         textured(gob, piece)
         attach(arm, gob, bone, g)

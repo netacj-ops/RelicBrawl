@@ -1,0 +1,598 @@
+{
+ "name": "run",
+ "len": 20,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "_note": "Made by tools/art/model3d/make_anims.py from tools/art/trial3d/anims/run.json: same planted legs, root bob and timing (planted feet move back 3.684 screen px per game frame); a longer, higher flight, a high knee drive, a pumping sword arm, counter-turning shoulders and a lower, near edge-on shield. Run in place: 8 drawings in 20 frames, per step contact 3, down (swing knee passing under the body) 3, push + knee drive 2, flight 2; the swing foot moves about 12 px per drawing (-16, -4, 8, 18) (R = near leg lands at frame 0). Planted feet move back 3.684 screen px per game frame = RUN_SPEED, so they hold their spot on the ground. The ik numbers are worked out for render.py's camera (AZIM 32, ELEV 5) with each planted sole nudged onto the ground row: redo them if the camera changes. Against flicker: every root offset lands on whole screen px (x = n / cos 32 deg, z corrected for the 5 deg look-down: contact 3 px down, down 5, push 2 right 2 down, flight 1 right) and the head's side/twist hold the helmet at one world orientation while the leaning chest counter-turns, so the helmet only ever moves by whole pixels.",
+ "poses": {
+  "contact_R": {
+   "root": [
+    0,
+    -3.0115
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     -3.0
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     0.0,
+     34.0
+    ],
+    "neck": 4,
+    "head": [
+     13.56,
+     1.9,
+     -13.15
+    ],
+    "upperarm.R": [
+     -50.0,
+     16,
+     0
+    ],
+    "forearm.R": 55.0,
+    "hand.R": [
+     19.0,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     27.0,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     25.0,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     8.41,
+     4.2,
+     8
+    ],
+    "leg.L": [
+     -16.0,
+     21.88,
+     -60
+    ]
+   }
+  },
+  "down_R": {
+   "root": [
+    0,
+    -5.0191
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     -1.76
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     2.43,
+     29.05
+    ],
+    "neck": 4,
+    "head": [
+     14.97,
+     -1.69,
+     -9.16
+    ],
+    "upperarm.R": [
+     -29.39,
+     16,
+     0
+    ],
+    "forearm.R": 63.24,
+    "hand.R": [
+     -9.86,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     22.05,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     29.95,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -4.03,
+     4.04,
+     0
+    ],
+    "leg.L": [
+     -4.0,
+     19.0,
+     -45
+    ]
+   }
+  },
+  "push_R": {
+   "root": [
+    2.3584,
+    -1.8983
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     0.93
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     2.85,
+     18.29
+    ],
+    "neck": 4,
+    "head": [
+     14.78,
+     -5.45,
+     -0.76
+    ],
+    "upperarm.R": [
+     15.45,
+     16,
+     0
+    ],
+    "forearm.R": 81.18,
+    "hand.R": [
+     -72.63,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     11.29,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     40.71,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ],
+    "toe.R": 45
+   },
+   "ik": {
+    "leg.R": [
+     -13.03,
+     7.57,
+     -45
+    ],
+    "leg.L": [
+     10.0,
+     19.0,
+     -10
+    ]
+   }
+  },
+  "flight_R": {
+   "root": [
+    1.1792,
+    1.0585
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     2.43
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     1.76,
+     12.29
+    ],
+    "neck": 4,
+    "head": [
+     14.08,
+     -6.21,
+     3.78
+    ],
+    "upperarm.R": [
+     40.45,
+     16,
+     0
+    ],
+    "forearm.R": 91.18,
+    "hand.R": [
+     -107.63,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     5.29,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     46.71,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -23.0,
+     15.62,
+     -50
+    ],
+    "leg.L": [
+     21.0,
+     11.52,
+     8
+    ]
+   }
+  },
+  "contact_L": {
+   "root": [
+    0,
+    -3.0115
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     3.0
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     0.0,
+     10.0
+    ],
+    "neck": 4,
+    "head": [
+     13.6,
+     -5.14,
+     5.42
+    ],
+    "upperarm.R": [
+     50.0,
+     16,
+     0
+    ],
+    "forearm.R": 95.0,
+    "hand.R": [
+     -121.0,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     3.0,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     49.0,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -16.0,
+     22.8,
+     -60
+    ],
+    "leg.L": [
+     8.41,
+     3.77,
+     8
+    ]
+   }
+  },
+  "down_L": {
+   "root": [
+    0,
+    -5.0191
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     1.76
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     -2.43,
+     14.95
+    ],
+    "neck": 4,
+    "head": [
+     13.21,
+     -1.29,
+     1.44
+    ],
+    "upperarm.R": [
+     29.39,
+     16,
+     0
+    ],
+    "forearm.R": 86.76,
+    "hand.R": [
+     -92.14,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     7.95,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     44.05,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -4.0,
+     19.9,
+     -45
+    ],
+    "leg.L": [
+     -4.03,
+     3.49,
+     0
+    ]
+   }
+  },
+  "push_L": {
+   "root": [
+    2.3584,
+    -1.8983
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     -0.93
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     -2.85,
+     25.71
+    ],
+    "neck": 4,
+    "head": [
+     12.66,
+     2.1,
+     -6.89
+    ],
+    "upperarm.R": [
+     -15.45,
+     16,
+     0
+    ],
+    "forearm.R": 68.82,
+    "hand.R": [
+     -29.37,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     18.71,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     33.29,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ],
+    "toe.L": 45
+   },
+   "ik": {
+    "leg.R": [
+     10.0,
+     19.91,
+     -10
+    ],
+    "leg.L": [
+     -13.03,
+     7.0,
+     -45
+    ]
+   }
+  },
+  "flight_L": {
+   "root": [
+    1.1792,
+    1.0585
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     -2.43
+    ],
+    "spine": -7,
+    "chest": [
+     -7,
+     -1.76,
+     31.71
+    ],
+    "neck": 4,
+    "head": [
+     12.77,
+     2.76,
+     -11.46
+    ],
+    "upperarm.R": [
+     -40.45,
+     16,
+     0
+    ],
+    "forearm.R": 58.82,
+    "hand.R": [
+     5.63,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     24.71,
+     18,
+     32
+    ],
+    "forearm.L": 38,
+    "hand.L": [
+     27.29,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     8,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     21.0,
+     12.43,
+     8
+    ],
+    "leg.L": [
+     -23.0,
+     14.71,
+     -50
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "contact_R"
+  },
+  {
+   "at": 3,
+   "pose": "down_R"
+  },
+  {
+   "at": 6,
+   "pose": "push_R"
+  },
+  {
+   "at": 8,
+   "pose": "flight_R"
+  },
+  {
+   "at": 10,
+   "pose": "contact_L"
+  },
+  {
+   "at": 13,
+   "pose": "down_L"
+  },
+  {
+   "at": 16,
+   "pose": "push_L"
+  },
+  {
+   "at": 18,
+   "pose": "flight_L"
+  }
+ ]
+}

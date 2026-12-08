@@ -74,6 +74,14 @@ stride test bends the legs apart with the skirt staying on the hips. Name each o
 "the same on both sides" works for a symmetric outfit. The armour is part of the body model; only the helmet,
 weapon and off-hand are separate.
 
+Jaguar (2026-12-08): sam fails within seconds ("Something went wrong", refunded in a few seconds) when its text
+hint does not find the object in the picture, and the same picture fails again on resubmit. Unusual pieces need
+`detection_threshold` 0.1 (a sam field; lower finds more) and a noun that covers the whole piece: the woven
+shield with a feather fringe ("shield") and the paddle club ("wooden club") came out at 0.1. The jaguar-head
+helmet with a feather crest failed as "helmet" even at 0.1; "headdress" at 0.1 gave the whole piece (head, hood
+and feathers), while "jaguar head" left the feathers out. When a piece is unusual, send `detection_threshold` 0.1
+on the first try, and two different nouns at once if unsure (1 credit each).
+
 ## Cost per warrior
 
 About 2 + 44 + 3 x (1.25 + 1) = 53 credits with three gear pieces (the Ronin, with no off-hand: 50.5). Spend the

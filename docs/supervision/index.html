@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relic Brawl Supervision</title>
+<meta name="claude:search" content="A supervision report for Relic Brawl, a four-player platform fighter with a roguelike loot run. It outlines the game's pillars, loop and systems, shows milestone progress as a road of shields, ranks problems found in the plan and the work, and gives ready-to-copy prompts for the agents building it. Styled in Roman red and bronze, like an arena programme.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a war-council briefing: blunt, ranked, actionable.
+   IDEA: an arena programme: the bout card of milestones, the warrior's kit, the orders for each company.
+   PICTURE: a road of eleven shields, M0 to M10, filled by how far each milestone has come, art marked running ahead.
+   COLOUR and TYPE: Roman red band, bronze accent, slate ink; Cinzel (inscription capitals) for titles, Source Sans 3 body.
+   LAYOUT: red title band with key figures, the shield road, then outline, findings, decisions, prompts. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131012);--ink:light-dark(#1d1f24,#ece7e2);--mute:light-dark(#5b5f68,#a7a09a);--red:#7d1d16;--red2:light-dark(#a3271d,#e0604f);--bronze:light-dark(#9a6a1f,#d6a44c);--line:light-dark(#e4ddd4,#2e2826);--card:light-dark(#faf7f3,#1c1719);--ok:light-dark(#2f6b3a,#7fc48b);--warn:light-dark(#9a6a1f,#e0b45c);--bad:light-dark(#a3271d,#ef7a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,4.4vw,50px)}h2{font-size:clamp(24px,2.8vw,34px);margin-top:.2em}h3{font-size:19px}
+.hero{background:var(--red);color:#fff6ef}.hero p{max-width:68ch;color:#f3dcd3;font-size:17.5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:26px}
+.stat{border-top:2px solid #d9a95a;padding-top:10px}.stat b{display:block;font:700 clamp(26px,3vw,36px)/1 Cinzel,serif;color:#fff}.stat span{font-size:14px;color:#f0d2c6}
+.fig{position:relative;min-height:300px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:12px 14px;font-weight:600;font-size:15px;border-bottom:2px solid transparent}nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--bronze);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}.loop span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}.loop em{color:var(--bronze);font-style:normal;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13.5px;color:var(--mute);font-weight:600}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
+.hi{color:var(--bad)}.md{color:var(--warn)}.lo{color:var(--mute)}.okc{color:var(--ok)}
+ol.dec{padding-left:1.2em}ol.dec li{margin-bottom:10px}
+.prompt{border:1px solid var(--line);border-radius:10px;margin:18px 0;overflow:hidden}
+.prompt header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.prompt header h3{margin:0;font-size:17px}
+.prompt button{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--bronze);background:transparent;color:var(--ink);cursor:pointer;flex:none}.prompt button:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}.prompt button.done{background:var(--bronze);color:#fff}
+.prompt p{margin:12px 16px 0;color:var(--mute);font-size:15px}
+pre{overflow-x:auto;margin:0;padding:14px 16px;font:13.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow-y:auto}
+code{overflow-wrap:anywhere;font-size:.92em}
+.note{font-size:14px;color:var(--mute)}
+html{scroll-padding-top:72px}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:no-preference){.shield{transition:transform .25s}.shield:hover{transform:translateY(-3px)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band hero"><div class="wrap">
+<h1>Relic Brawl: movement works, combat isn't built yet, and art is far ahead of it</h1>
+<p>Supervisor's review on 8 December 2026. I read the whole plan, the MVP build spec, the combat rulebook, the AI asset log and the code, and ran the tests. The foundation is solid and the specs are unusually exact. The main risk is order: about 593 Higgsfield credits have gone into 3D warriors while the game still cannot land a hit, and 11 warriors were modelled after a one-warrior sample with no approval written down.</p>
+<div class="stats">
+<div class="stat"><b>46 / 46</b><span>tests passing (34 sim, 12 view)</span></div>
+<div class="stat"><b>M1</b><span>built: movement, ledges, Lives. Combat (M2) not started</span></div>
+<div class="stat"><b>≈593</b><span>credits on 3D: 59.5 sample + 533.5 for 11 more warriors</span></div>
+<div class="stat"><b>12 / 15</b><span>warriors with 3D work, but v1 ships 5</span></div>
+</div></div></section>
+
+<nav class="scroll" aria-label="Sections"><a href="#road">Milestones</a><a href="#outline">The game</a><a href="#findings">Findings</a><a href="#decide">Your decisions</a><a href="#prompts">Agent prompts</a><a href="#agents">Agents now</a></nav>
+
+<section class="band" id="road"><div class="wrap">
+<h2>The road to v1: two shields earned, art has run on to M9</h2>
+<div class="fig" id="roadfig"><svg id="roadsvg" role="img" aria-label="Milestones M0 to M10 with their status"></svg></div>
+<div class="legend"><span><i style="background:var(--ok)"></i>Built</span><span><i style="background:var(--warn)"></i>Partly built or running early</span><span><i style="border:2px solid var(--mute)"></i>Not started</span></div>
+<p class="note">Each milestone's exit test still needs you: M0 says "4 controllers each move a box", and M1 says you play 15 minutes side by side with Ultimate. Neither is signed off, and PLAN §14 says not to start the next milestone until the test passes.</p>
+</div></section>
+
+<section class="band" id="outline" style="background:var(--card)"><div class="wrap">
+<h2>What the game is putting together</h2>
+<p>A <b>4-player free-for-all platform fighter</b> with Smash Ultimate's rules, wrapped in a <b>roguelike run</b> that 2 to 4 friends play together online or on one couch. Warriors are historical archetypes such as the Gladiator, Ronin, Huscarl, Knight and Hoplite. Loot changes how you fight, not just your numbers. The owner's priorities, in order: 1. PvP with friends, 2. buildcrafting, 3. combat mechanics.</p>
+<div class="loop"><span>Armoury: 100 Gold</span><em>→</em><span>Buy boxes, open, equip (60 s)</span><em>→</em><span>Match: 2 Lives, 3 min</span><em>→</em><span>Gold by place + bounties</span><em>→</em><span>Armoury again</span><em>↺</em></div>
+<p class="note">Full run: 3 Acts × (2 rounds + Crown Bout) + Grand Final = 10 matches, about 38 min. Short run: 7 matches, about 26 min. Nobody is knocked out of a run.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>System</th><th>What it is</th><th>Spec</th><th>Status</th></tr></thead>
+<tbody><tr><td><b>Combat</b></td><td>Smash Ultimate&#x27;s rules and numbers: Wounds %, knockback, hitlag, DI, shield, parry, dodges, ledges, grabs</td><td>PLAN §3, COMBAT.md, MVP.md</td><td>Movement and ledges built (M1). Hits, shield and moves: MVP spec ready; workflow written, not run</td></tr><tr><td><b>Warriors</b></td><td>5 at launch (Gladiator, Ronin, Huscarl, Knight, Hoplite) plus 10 unlockable. Each has a weight, a trait and a starting kit</td><td>PLAN §4</td><td>Data and art references exist for all 15</td></tr><tr><td><b>Buildcrafting</b></td><td>Weapon = normal attacks, 4 ability slots = specials, armour with plating, up to 6 relics, tags, culture sets, stars</td><td>PLAN §5</td><td>Design only (M6)</td></tr><tr><td><b>Loot boxes</b></td><td>Gold buys a box tier (Crate to Royal Reliquary) and a kind. Pity by Gold spent, 24-slot bag, Shards. Never bought with real money</td><td>PLAN §6</td><td>Design only (M5 thin loop, M7 full)</td></tr><tr><td><b>The run</b></td><td>3 Acts of 2 rounds + Crown Bout, then a Grand Final. Camp offers, Laurels, Rivals, Gifts. Seeded</td><td>PLAN §7</td><td>Design only (M7)</td></tr><tr><td><b>Multiplayer</b></td><td>2 to 4 friends, online, couch or both. Rollback netcode, invite codes, a bot takes over on disconnect, the run as a lockstep log</td><td>PLAN §8</td><td>Sim is deterministic and rollback-ready; netcode is M3</td></tr><tr><td><b>Bots</b></td><td>Fill empty seats and stand in for dropped players; read the frame data. v0 in M5, full AI in M8</td><td>PLAN §9, MVP §9</td><td>MVP CPU specified</td></tr><tr><td><b>Stages</b></td><td>Colosseum, Longship, Castle Rooftops, Siege, Sun Temple, plus Training. Fixed camera, toggleable hazards</td><td>PLAN §10</td><td>One test stage</td></tr><tr><td><b>Art</b></td><td>Pixel fighters about 90 px tall. Current route: Higgsfield 3D models with swappable gear, rendered to pixel frames. Fallback: drawn frames. The paper doll is a stand-in</td><td>PLAN §2</td><td>Gladiator sample done; 11 more warriors modelled; paper doll in the game</td></tr><tr><td><b>Tech</b></td><td>Godot 4.7.2, typed GDScript, GUT tests, integer fixed-point sim at 60 Hz, all content as JSON data</td><td>PLAN §12</td><td>46/46 tests green; step 13 µs (budget 1 ms)</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band" id="findings"><div class="wrap">
+<h2>Findings, most serious first</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Level</th><th>Finding</th><th>Evidence</th><th>Fix</th></tr></thead>
+<tbody><tr><td><span class="pill hi">High</span></td><td><b>Art spending went past the sample gate</b></td><td>About 533.5 credits of 3D models for 11 warriors on top of the 59.5-credit Gladiator sample (art/models/*/assets.json). PLAN §2.4 requires your approval of the sample before &quot;the other 14&quot;, and no approval is written down. 7 of the 11 are later-roster warriors, not v1</td><td>Send P1. Decide on the batch and a credit cap</td></tr><tr><td><span class="pill hi">High</span></td><td><b>The AI asset log is incomplete</b></td><td>docs/ai_assets.md logs only the Gladiator sample. The other 11 warriors&#x27; jobs are only in per-warrior JSON. PLAN §1 makes the log a rule, because Steam disclosure and copyright depend on it</td><td>Part of P1</td></tr><tr><td><span class="pill hi">High</span></td><td><b>The game still can&#x27;t land a hit</b></td><td>No content/, and no tuning, moves or combat code in core/. Priority 1 is PvP, and PLAN says the fight is built before the art. A workflow to build the MVP (tools/agents/mvp_build.js) is committed but has not run</td><td>Fix the workflow (P1b), then run it</td></tr><tr><td><span class="pill md">Medium</span></td><td><b>A commit swept in another agent&#x27;s files</b></td><td>Commit 8f86a68 is titled &quot;Add the MVP build workflow script&quot; but also adds about 30 MB of .glb models and reference images. It is pushed to the private GitHub repo, and .git is now 285 MB, with more models still uncommitted</td><td>Stage only your own paths. Decide on Git LFS (P1b, point 4)</td></tr><tr><td><span class="pill md">Medium</span></td><td><b>Parallel agents may edit the contract at the same time</b></td><td>The workflow tells every builder to correct docs/MVP.md, while MVP §11 says nobody edits it and four tracks run at once</td><td>Only the fixer and the integrator edit it (P1b, point 1)</td></tr><tr><td><span class="pill md">Medium</span></td><td><b>The workflow points to files that don&#x27;t exist yet</b></td><td>docs/research/parity/fix/, docs/PARITY.md and docs/wave2/ are missing. The Melee source it cites is in a temporary folder</td><td>Wait for the spec fix, and move the source somewhere lasting (P1b, points 2 and 3)</td></tr><tr><td><span class="pill md">Medium</span></td><td><b>The plan contradicts itself on art</b></td><td>§2.1 calls the paper doll &quot;the key technical choice&quot;, §2.2 says drawn frames, and §2.4 says 3D. §16 and §18 are stale. The credit notes in §2.4 and §12.6 (0.5 and 2.5 left) are out of date. Agents reading different sections get different orders</td><td>Send P6</td></tr><tr><td><span class="pill md">Medium</span></td><td><b>Milestone gates were skipped</b></td><td>M0&#x27;s 4-controller test and M1&#x27;s 15-minute side-by-side playtest are not signed off, and the M1 tuning panel isn&#x27;t built. PLAN §14: &quot;Do not start the next until the test passes&quot;</td><td>Your 20-minute playtest; the panel comes with Track E</td></tr><tr><td><span class="pill lo">Low</span></td><td><b>Two number formats</b></td><td>MVP §1.3 keeps knockback in thousandths; PLAN §12.2 asks for 16 fractional bits. Fine for now, but it must be reconciled before M3 netcode</td><td>Asked for in P2&#x27;s hand-off</td></tr><tr><td><span class="pill lo">Low</span></td><td><b>Combat core on Opus, not Fable</b></td><td>PLAN §14.1 picks Fable for the combat core. Fable is at its limit, and you allowed Opus at max effort</td><td>Fable re-review of core/ later (P1b, point 5)</td></tr><tr><td><span class="pill lo">Low</span></td><td><b>Loose files</b></td><td>0_r0_0.png and 0_r0_1.png sit in the project root (they are ignored by git); docs/handoff/ is empty, so no hand-off notes have been written yet</td><td>P0 rule 8 asks for hand-offs</td></tr></tbody></table></div>
+<p class="note">What is going well: the deterministic sim was designed in from the first line (rollback-ready), the MVP spec gives exact numbers with worked examples the tests assert, the file-ownership rules keep agents out of each other's files, and every owner decision is quoted in the plan with its date.</p>
+</div></section>
+
+<section class="band" id="decide" style="background:var(--card)"><div class="wrap">
+<h2>Five decisions only you can make</h2>
+<ol class="dec">
+<li><b>The 3D batch.</b> Did you approve modelling the other warriors after the Gladiator sample? If not, send prompt P1: it stops spending and offers "launch five only, one at a time" or "pause until combat plays".</li>
+<li><b>A credit cap per batch.</b> The sample had a 100-credit cap. The batch after it shows no cap in the log.</li>
+<li><b>Where the 3D files live.</b> The .glb files total roughly 60 MB and are not in git, so they are not backed up. The options are Git LFS, a separate backup folder, or keeping only the job ids.</li>
+<li><b>Start combat now.</b> The Game session has a workflow ready (<code>tools/agents/mvp_build.js</code>) that builds all four MVP tracks with reviewers. Send it P1b first, then let it run. P2 to P5 are the same tracks, one agent each, for running them by hand.</li>
+<li><b>Sign off M0 and M1.</b> Plug in the controllers and play the movement for 15 minutes. It costs you about 20 minutes and closes two gates.</li>
+</ol>
+</div></section>
+
+<section class="band" id="prompts"><div class="wrap">
+<h2>Prompts for the other agents</h2>
+<p>Put <b>P0</b> on top of every prompt. Start each agent in <code>C:\Users\netac\RelicBrawl</code>. The same text is saved in the repository at <code>docs/supervision/AGENT_PROMPTS.md</code>, so an agent can be told "read it and follow P2".</p>
+<div class="prompt"><header><h3>P0 — Standing rules (paste on top of every agent prompt)</h3><button type="button">Copy</button></header><pre>You are working on Relic Brawl, a 4-player platform fighter with a roguelike loot run, in C:\Users\netac\RelicBrawl (Godot 4.7.2, GDScript with static types, GUT tests). Follow these rules for the whole task.
+
+1. Read first. docs/PLAN.md §0 (pillars), §14 (milestones) and every section your task names. For combat work also read docs/MVP.md and docs/COMBAT.md. Where they differ: MVP.md wins for the MVP, COMBAT.md wins over PLAN §3, and PLAN wins for everything else.
+2. Baseline. Before your first edit, run .\run_tests.ps1 and write down the pass count (46 on 2026-12-08). When you finish, the count must be the same or higher. Never edit or delete an existing test to make it pass. The one exception: a test that docs/MVP.md §1.3 names as changed by an Ultimate rule. Change exactly that, as §1.3 says.
+3. Stay in your lane. Edit only the files your task lists (MVP.md §11 has the owner of every file). If you need a file outside your list, stop and say which one and why.
+4. core/ is deterministic. Integers only: no float, no decimal literal, no Vector2/Vector3/Rect2, no randf/randi, no Input/Time/OS/Engine, no Godot physics. Loop by index. Every Fighter variable is in FIELDS or starts with an underscore (_). The full checklist is MVP.md §13.
+5. Money gate. Never start a paid generation job (Higgsfield, Sprite Forge, any API that costs credits) unless the owner approved that exact batch in this chat. Before spending, state the credit cap and the balance. Log every job in docs/ai_assets.md in the same session, not later.
+6. Sample gate. Before any batch of more than one warrior or asset set, make one sample, show it moving (a GIF), and wait for the owner&#x27;s yes. The owner judges fighters by how they move (like Smash and Brawlhalla). Rough looks are fine on test art; stiff motion is not.
+7. Big files. Do not commit .glb, .blend or render output unless the owner has decided how they are stored. Commit code and docs only when asked, with a clear message.
+8. Hand-off. Finish by writing docs/handoff/&lt;task-name&gt;.md: what changed (files), the test count before and after, what you checked by hand, what is unfinished, and your questions for the owner. Update the PLAN.md §14 status line only with facts you verified.
+9. Disagree in the open. If the plan looks wrong, say so in the hand-off and ask. Never quietly do something else.</pre></div>
+<div class="prompt"><header><h3>P1 — Art agent: realign the 3D batch (send to the &quot;Gladiator Higgsfield 3D sample&quot; session)</h3><button type="button">Copy</button></header><pre>Supervisor check-in. Pause before starting any new Higgsfield job and answer these first:
+
+1. Did the owner approve the Gladiator 3D sample (walk, run, jab 1, forward smash, two gear sets; art/previews/model3d/) AND approve moving on to the other warriors? Quote the owner&#x27;s message and give its time. PLAN.md §2.4 makes that approval the gate before &quot;the other 14&quot;.
+2. List credits spent per warrior since the sample, and the current balance. My count from art/models/*/assets.json is about 533.5 credits for 11 warriors on top of the 59.5-credit sample.
+3. Of those warriors, which are in the v1 launch roster (PLAN §4.1: Gladiator, Ronin, Huscarl, Knight, Hoplite)? The other ten are later unlocks (§4.2).
+
+Then, whatever the answers:
+- Add every 3D job since the sample to docs/ai_assets.md now, in the same table format as the &quot;3D sample&quot; section (file, model, job id, credits, prompt in short, result). PLAN §1 requires it.
+- Do not commit the .glb files. Tell the owner how big they are in total and ask how to store them (Git LFS, a separate backup folder, or ignore and keep the job ids so they can be downloaded again).
+
+If the owner did NOT approve the batch: stop spending, write what exists to docs/handoff/art-3d.md, and ask the owner to choose between (a) finishing only the five launch warriors, one at a time, each shown moving before the next, and (b) stopping 3D work until the combat MVP plays.
+
+If the owner DID approve it: carry on, but finish the five launch warriors before any later-roster warrior. For each, render rest, walk, run, jab 1 and forward smash GIFs the way art/previews/model3d/ does, and show them before you start the next warrior. Ask the owner for a credit cap for each batch.</pre></div>
+<div class="prompt"><header><h3>P1b — Notes for the MVP build workflow (send to the &quot;Game&quot; session before it runs `tools/agents/mvp_build.js`)</h3><button type="button">Copy</button></header><pre>Supervisor review of tools/agents/mvp_build.js (commit 8f86a68). The design is good: test-first, three adversarial reviewers, an integrator, and no commits. Fix these before you run it:
+
+1. One writer for the contract. BASE tells every agent to &quot;correct that passage of docs/MVP.md&quot; when the spec is wrong. Up to 4 agents run in parallel, so they can edit the contract at the same time, and Track D would code against a spec that Track A is changing under it. MVP.md §11 also says nobody edits MVP.md. Change it so that builders only REPORT spec problems (in their return value, quoting the passage), and only the fixer and the integrator may edit MVP.md, listing every edit.
+2. Inputs that do not exist yet. BASE points to docs/research/parity/fix/, and says docs/PARITY.md and docs/wave2/ are being written. None of them exists on disk right now. Run the workflow only once the &quot;spec fix&quot; has finished and those paths exist, or remove the references.
+3. A source in a temp folder. The Melee decompilation sits in another session&#x27;s scratchpad (AppData/Local/Temp/claude/s/665945642329/...). A reboot or a cleanup can delete it in the middle of a run. Copy it somewhere durable outside the repository, or drop the reference.
+4. The commit swept in other work. Commit 8f86a68 is titled &quot;Add the MVP build workflow script&quot;, but it also commits about 30 MB of another session&#x27;s .glb models and reference images, and it is pushed to origin/master. The .git folder is now 285 MB. From now on, stage only your own files (git add &lt;paths&gt;, never -A or .), and ask the owner how 3D binaries are stored (Git LFS or kept out of git) before any more are pushed.
+5. The model. PLAN §14.1 puts the combat core on Fable. The script uses Opus at max effort because Fable is at its limit until 5pm, and the owner allowed that. Note it in the integrator&#x27;s PLAN §20 line, and offer the owner a Fable re-review of core/ once Fable is available again.
+6. Cost. About 11 agents at max effort. Tell the owner the rough size before you start it.</pre></div>
+<div class="prompt"><header><h3>P2 — Track A: the combat core (model: Fable; PLAN §14.1 step 2)</h3><button type="button">Copy</button></header><p>P2 to P5 are for running the MVP tracks by hand, one agent each. <code>tools/agents/mvp_build.js</code> already runs all four as a workflow. Use these only if that workflow is not used, or to redo one track.</p><pre>Task: build Track A of docs/MVP.md, the simulation side of the first playable fight.
+
+Read docs/MVP.md in full (it is the contract), then docs/COMBAT.md §3 and §4, then core/fighter.gd, core/sim.gd, core/stage.gd, core/input_frame.gd and tests/core/*.gd.
+
+Your files (MVP §11, Track A): core/fighter.gd, core/sim.gd, core/stage.gd, core/input_frame.gd, and new core/tuning.gd, core/moves.gd, core/fixed.gd and core/combat.gd; tests/core/test_tuning.gd, test_combat_math.gd, test_attacks.gd, test_hits.gd, test_defence.gd, test_match.gd and combat_fixture.gd. You may split fighter.gd into more files in core/ as long as the names in MVP §8 stay the same. Do not touch content/, view/, art/, project.godot or any existing test.
+
+Work in the order of MVP §12.2, and run the full suite after each step:
+1. &quot;Contract&quot; step: InputFrame.SMASH, Tuning with the constant swap (the 34 old core tests must pass after this step alone), Moves, Fixed, Combat, the new fields and state names, the new Sim signature, events, hitboxes(), winner(), apply_tuning(). Then test_tuning.gd and test_combat_math.gd pass.
+2. &quot;Behaviour&quot; step, in this order: attacks and charge; hits, launch, hitstun and DI; knockdown and getup; shield; dodges; KO reset and winner; the replay and save tests.
+
+The numbers are not yours to choose: use the formulas of MVP §6 and assert the worked examples of §6.8 exactly. If an example does not come out, the code is wrong, not the example. If you are sure the example is wrong, stop and explain why.
+
+Done means: every Track A test of MVP §10 passes; the 46 tests that exist today pass unedited; every line of the MVP §13 determinism checklist is ticked in your hand-off (docs/handoff/track-a.md), with a test or a code line as evidence for each; a 4-fighter step stays under 1 ms.
+
+Also record in the hand-off: MVP §1.3 keeps knockback in thousandths, but PLAN §12.2 asks for 16 fractional bits. Say whether moving to PLAN&#x27;s format before M3 netcode would need rework, and how much.</pre></div>
+<div class="prompt"><header><h3>P3 — Track B: the move data and tuning file (model: Opus)</h3><button type="button">Copy</button></header><pre>Task: build Track B of docs/MVP.md, the data files.
+
+Read docs/MVP.md §3 (formats and the exact numbers), §8.3 and §8.4 (what the loaders check), §10 (Track B tests) and §14 (feel targets marked A). Also read art/anims/timings.json, which must agree with your move file.
+
+Your files: content/moves/short_sword.json, content/tuning.json and tests/core/test_content.gd. Nothing else.
+
+Write both files exactly as MVP §3 gives them: the 15 moves of §3.2 in the format of §3.1, and the 64 entries of §3.3 in table order. Do not tune or &quot;improve&quot; any number. Your job is to transcribe the spec without mistakes, and the tests prove it.
+
+Your tests: everything in the Track B table of MVP §10, plus the automated (A) feel targets of §14 (jab combo at every range, short-hop aerials hit, no ground attack punishable on hit, tilts start combos, a blocked smash can be punished, a held shield breaks under pressure, no free hit on getup).
+
+The loader tests can only run once Track A&#x27;s &quot;contract&quot; step exists, and the KO-band test only once Track A is finished. If Track A is not there yet, write the tests anyway and list which ones are waiting.
+
+Done means: both files load with no errors; every Track B test that can run passes; docs/handoff/track-b.md lists every value you were unsure how to read in the spec, and the KO % each smash gives.</pre></div>
+<div class="prompt"><header><h3>P4 — Track D: the game view, HUD, effects and CPU (model: Opus)</h3><button type="button">Copy</button></header><pre>Task: build Track D of docs/MVP.md, the playable game around the simulation.
+
+Read docs/MVP.md §2 (controls), §8 (the only interface you may use), §8.6 (state to animation), §9 (the CPU) and §11 Track D. Then read view/main.gd, view/input_reader.gd, view/frame_player.gd and view/doll_player.gd.
+
+Your files: view/main.gd, view/main.tscn, view/input_reader.gd, and new view/hud.gd, view/effects.gd and view/bot.gd; tests/view/test_bot.gd. Call DollPlayer.show() and FramePlayer.play() as they are; do not edit them (they are Track C&#x27;s).
+
+Build the table in MVP §11 Track D: merged input devices and keyboard 2; the start, keys, loop, animation and F1 overlay in main.gd; the shield bubble; the HUD; code-drawn sparks and screen shake; the CPU with its three modes on F6; and the hook for the tuning panel on F4.
+
+Rules: the view may use floats and randf(); core/ may not. The bot changes the game only by sending inputs, and it must give the same input for the same sim state. Never read core internals that are not in MVP §8.
+
+Done means: test_bot.gd passes and the full suite stays green; by hand, you play a match against the CPU from start to &quot;PLAYER 1 WINS&quot; and restart it; F1, F2, F5, F6 and F7 each do what MVP §2.5 says. Take a screenshot of a match with the F1 overlay on and put its path in docs/handoff/track-d.md.</pre></div>
+<div class="prompt"><header><h3>P5 — Track E: the tuning panel and the how-to (model: Opus)</h3><button type="button">Copy</button></header><pre>Task: build Track E of docs/MVP.md. This also finishes milestone M1&#x27;s &quot;live tuning panel&quot;.
+
+Read docs/MVP.md §3.3 (the tuning file: groups, labels, units, min and max), §8.4 (the Tuning class) and §11 Track E, which has the panel&#x27;s whole interface and its check list.
+
+Your files: new view/tuning_panel.gd and new docs/HOW_TO_TWEAK.md. Nothing else.
+
+The panel: class_name TuningPanel, extends CanvasLayer, built in code with no scene file, with bind(), refresh() and the value_changed signal exactly as MVP §11 shows. Every control uses FOCUS_NONE so game keys never move a slider.
+
+HOW_TO_TWEAK.md is for the owner, who does not program. Write in short plain sentences, and include every item listed in MVP §11 Track E (the six recipes too). Explain each number by what the player feels, for example &quot;bkb moves every launch, kbg moves launches at high %&quot;.
+
+Done means: you went through the hand check list in §11 and recorded the result of each line in docs/handoff/track-e.md. If Tuning (Track A&#x27;s step 1) does not exist yet, write against MVP §8.4 and mark the check list as not run yet.</pre></div>
+<div class="prompt"><header><h3>P6 — Docs keeper: make the plan agree with itself (model: Opus)</h3><button type="button">Copy</button></header><pre>Task: make docs/PLAN.md agree with itself about the art route, without changing any decision the owner made. Edit only docs/PLAN.md. Do not touch code or art.
+
+The current route (owner, 2026-12-07): fighters are Higgsfield 3D models (one model per gear piece, attached to a bone), rendered in Blender to pixel frames (§2.4, first bullet). Drawn frames are the fallback. The paper doll is a stand-in only.
+
+Fix these stale lines so each says that, or points to §2.4:
+- §2.1: still calls the paper doll &quot;the key technical choice&quot;.
+- §2.2, the &quot;Fighter art&quot; row: says drawn frames.
+- §12.4, &quot;Animations&quot;: describes drawn frames only. Add one line on the 3D render output, and on where that format will be defined if it does not exist yet.
+- §14, the M1 and M9 rows; §14.1, the &quot;Art does not need Fable&quot; paragraph; §16, the pixel artist brief; §18, the &quot;Art takes longest&quot; and &quot;Pixel art shimmers&quot; risk rows.
+- §12.6, the Higgsfield row (&quot;2.5 left&quot;) and §2.4 (&quot;about 0.5 credits&quot;, &quot;trial ending 2026-12-10&quot;): replace with the balance recorded in docs/ai_assets.md, and the date you read it.
+
+Add a row to the §20 change-log table that lists what you changed. Keep the plan&#x27;s writing style: plain sentences, owner quotes kept word for word. At the end, list any other contradiction you found but did not fix, so the owner can decide.</pre></div>
+<div class="prompt"><header><h3>P7 — Reviewer: check another agent&#x27;s work before it is accepted (model: Opus, or Fable for netcode or the combat core)</h3><button type="button">Copy</button></header><pre>Task: review the work of another agent on Relic Brawl before the owner accepts it. Do not fix anything yourself. Report.
+
+Inputs: the agent&#x27;s hand-off note (docs/handoff/&lt;task&gt;.md) and the files it lists. Use `git diff` against the last commit to see every change, including files the note does not mention.
+
+Check, and report each item as pass, fail or not checked, with evidence:
+1. The full suite (.\run_tests.ps1) passes, and the count is at least the baseline in the note. No existing test was edited (git diff tests/).
+2. Every changed file belongs to the task&#x27;s file list (MVP.md §11, or the brief).
+3. For core/ changes: the MVP §13 determinism checklist. Search for float, Vector2, randf, for-in over a Dictionary, sort(), and new Fighter variables missing from FIELDS.
+4. The work matches the spec numbers (MVP §3 and §6.8) and does not invent its own.
+5. Paid jobs: every one appears in docs/ai_assets.md and stayed within the cap the owner gave.
+6. Anything the note says is done but you cannot confirm.
+
+Rank the findings: blocks acceptance, fix soon, or nit. End with one line: accept, accept after fixes, or send back.</pre></div>
+</div></section>
+
+<section class="band" id="agents" style="background:var(--card)"><div class="wrap">
+<h2>Agents running now</h2>
+<div class="grid2">
+<div class="card"><h3>Game</h3><p>The main session. It started the 3D sample session, committed the MVP build workflow, and is waiting for a "spec fix" to finish before running it. Send it P1b, with P0 on top.</p></div>
+<div class="card"><h3>Gladiator Higgsfield 3D sample</h3><p>It is <b>waiting for your input</b>. Its last files were written at 01:56 today, with .glb models for 11 warriors. Send it P1 before you answer whatever it asked.</p></div>
+</div>
+<p class="note">Grok Build is still on the back burner (free limit reached; the plan ends 13 December), so Claude does its tasks.</p>
+</div></section>
+
+<script>{
+const M=[["M0","Skeleton","ok","Built; 4-pad test open"],["M1","Movement","ok","Built; tuning panel + playtest open"],["M2","Combat core","no","Spec ready (MVP.md)"],["M3","Online","no","Rollback netcode"],["M4","First fighter","no","Gladiator, game feel"],["M5","4P + lobby","no","Thin loot loop"],["M6","Builds","no","Weapons, abilities"],["M7","Warband Run","no","Full run"],["M8","Content + bots","no","All §13 content"],["M9","Art pass","warn","Running early: 3D models"],["M10","Polish","no","Playtests"]];
+const s=document.getElementById('roadsvg');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const narrow=W<640,cols=narrow?Math.ceil(M.length/2):M.length,rows=narrow?2:1;const cw=W/cols,rh=H/rows,r=Math.min(cw*0.32,rh*0.2,36);
+const ok=css('--ok'),wr=css('--warn'),mu=css('--mute'),ink=css('--ink'),ln=css('--line');let o='';
+for(let k=0;k<rows;k++){const y=rh*k+rh*0.38;o+=`<line x1="${cw*0.5}" y1="${y}" x2="${W-cw*0.5}" y2="${y}" stroke="${ln}" stroke-width="6" stroke-linecap="round"/>`}
+M.forEach((m,i)=>{const row=Math.floor(i/cols),c=i%cols,x=cw*c+cw/2,y=rh*row+rh*0.38;const col=m[2]==='ok'?ok:m[2]==='warn'?wr:mu;const fill=m[2]==='no'?'none':col;
+const p=`M${x} ${y-r} C${x+r*0.9} ${y-r} ${x+r} ${y-r*0.7} ${x+r} ${y-r*0.2} C${x+r} ${y+r*0.5} ${x+r*0.4} ${y+r*0.9} ${x} ${y+r*1.1} C${x-r*0.4} ${y+r*0.9} ${x-r} ${y+r*0.5} ${x-r} ${y-r*0.2} C${x-r} ${y-r*0.7} ${x-r*0.9} ${y-r} ${x} ${y-r}Z`;
+o+=`<g class="shield"><path d="${p}" fill="${fill}" stroke="${col}" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="${Math.max(12,r*0.5)}" fill="${m[2]==='no'?ink:'#fff'}">${m[0]}</text>`;
+o+=`<text x="${x}" y="${y+r*1.1+20}" text-anchor="middle" font-size="${narrow?12:13}" font-weight="600" fill="${ink}">${m[1]}</text>`;
+if(!narrow||W>420)o+=`<text x="${x}" y="${y+r*1.1+37}" text-anchor="middle" font-size="12" fill="${mu}">${narrow?'':m[3].length>22?m[3].slice(0,21)+'…':m[3]}</text>`;o+='</g>'});
+s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(s);
+document.querySelectorAll('.prompt button').forEach(b=>b.addEventListener('click',async()=>{const t=b.closest('.prompt').querySelector('pre').textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied';b.classList.add('done')}catch(e){const r=document.createRange();r.selectNodeContents(b.closest('.prompt').querySelector('pre'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='Selected: press Ctrl+C'}setTimeout(()=>{b.textContent='Copy';b.classList.remove('done')},2200)}));
+}</script>
+</body></html>

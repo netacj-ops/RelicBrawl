@@ -5,18 +5,24 @@ and apply.py from there, so the camera cannot drift from the trial's).
   "$B" -b tools/art/model3d/gladiator_hf.blend --factory-startup --python tools/art/model3d/render_hf.py -- \
       --anim tools/art/trial3d/anims/walk.json --gear A --out art/previews/model3d/raw [--only 0 3]
 
-Two things are new, both because his body is a textured model:
+Three things are new, all because his body and gear are textured models and his feet are his own:
 - toon_tex: his texture colour times a constant light band (BAND), picked by the angle between the surface and
   render.LIGHT at the trial's cuts (render.BANDS). No lights, so no shadow noise; pixelize.py then votes the colours
   onto his palette.
-- solve_leg: the action files place the trial's ankle, 4 px above its sole. His ankle sits higher above a longer
-  foot, so each target is moved to put his sole where the trial's was (see solve_leg).
+- solve_leg (with reach and build_action): the action files place the trial's ankle, 4 px above its sole. His ankle
+  sits higher above a differently shaped foot, so each target is moved to put his sole where the trial's was, a
+  planted sole is set onto the ground row, and a leg stretches a little where that is past his reach.
+- snap_head_gear: each drawing, the helmet is moved under half a pixel so it lands on whole game pixels (his
+  textured helmet flickered under sub-pixel head motion, the trial's flat one did not).
+The timing json also names the action file used ("action"), so check_hf.py probes what was rendered.
 """
 import argparse, json, math, pathlib, sys
 sys.dont_write_bytecode = True                  # no __pycache__ in the trial folder
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "trial3d"))
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Vector
 import render, apply                            # tools/art/trial3d: camera, settings, depth pass; action files
 
 BAND = (0.8, 1.0, 1.45)         # the dark, mid and light band: graded texture colour x this (cuts: render.BANDS)
@@ -24,10 +30,16 @@ CAP = 215 / 255                 # the light band brightens a colour only until i
 # per model (saturation, gain), so his main colours land on the matching palette tones after pixelize.py's vote:
 # skin #8f593d/#a36248/#d99b72, quilt #96805d/#c3aa7b/#c1b699, bronze #70442b/#906536/#a26b39, shield red #43211e,
 # steel #5a5d63/#8a8d92/#c9cac9. The gear textures are more saturated than his palette (bronze has almost no blue).
-GRADE = {"hf_body": (1.0, 0.78), "hf_helmet_A": (0.7, 1.15), "hf_sword_A": (0.7, 1.1), "hf_shield_A": (1.0, 0.85),
-         "hf_helmet_B": (0.7, 1.0), "hf_axe_B": (0.7, 1.0), "hf_shield_B": (0.85, 1.1)}
-TRIAL_ANKLE = 4.05              # build.py: the ankle 4 px up, sole bottom at -0.05; heel end x -3.0, ball x 7.0
-TRIAL_PIVOT = {"heel": (-3.0, -TRIAL_ANKLE), "ball": (7.0, -TRIAL_ANKLE)}
+# Helmet A and shield A are kept dark: at gain 1.15 the helmet's bronze voted onto the light skin and light bronze
+# (one tone) and he read bare-headed; at 0.85 the shield's face split into three browns and read as striped wood.
+# Helmet B too: at (0.7, 1.0) its dark steel came out light grey and tan, the tone of his quilted sleeve, and in the
+# forward smash swing, with the sleeve in front of it, the helmet did not read.
+GRADE = {"hf_body": (1.0, 0.78), "hf_helmet_A": (0.7, 0.72), "hf_sword_A": (0.7, 1.1), "hf_shield_A": (1.0, 0.6),
+         "hf_helmet_B": (0.5, 0.75), "hf_axe_B": (0.7, 1.0), "hf_shield_B": (0.85, 1.1)}
+TRIAL_ANKLE = 4.05              # build.py: the ankle 4 px up, sole bottom at -0.05; heel end x -3.0, ball joint (7, 1.2)
+TRIAL_PIVOT = {"heel": (-3.0, -TRIAL_ANKLE), "ball": (7.0, 1.2 - 4.0)}     # from the trial's ankle
+GROUND_Y = 571.6 / 4            # the lowest point of every planted trial sole on screen (the anims' hand-set ik heights):
+                                # the 4x vote puts the sole on row 142 and pixelize.py's outline on row 143
 
 
 def toon_tex(m):
@@ -77,23 +89,94 @@ def toon_tex(m):
     m.surface_render_method = "DITHERED"        # opaque: the model's alpha is not used
 
 
-_solve_leg = apply.solve_leg
+_solve_leg, _build_action = apply.solve_leg, apply.build_action
+FOOT = {}                                       # side -> his foot and toe vertex indices, filled on first use
+
+
+def foot_low(s):
+    """His skinned foot in the current pose: its lowest point on screen (game px from the cell top) and lowest z."""
+    body, sc = bpy.data.objects["body"], bpy.context.scene
+    if s not in FOOT:
+        names = [g.name for g in body.vertex_groups]
+        FOOT[s] = [v.index for v in body.data.vertices
+                   if v.groups and names[max(v.groups, key=lambda g: g.weight).group] in (f"foot.{s}", f"toe.{s}")]
+    bpy.context.view_layer.update()
+    ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    pts = [body.matrix_world @ ev.data.vertices[i].co for i in FOOT[s]]
+    return max((1 - world_to_camera_view(sc, sc.camera, p).y) * render.CELL[1] for p in pts), min(p.z for p in pts)
+
+
+def reach(rig, s, x, z):
+    """Stretch the thigh along its length (the shin follows, the foot keeps its shape) if the ankle target (x, z) is
+    past his straight leg. His ball joint is 3.3 px nearer his ankle than the trial's, so in the trial's deepest
+    push-offs (heel up 45 to 55 degrees, back leg straight) his ankle must go up to 1.35 px lower: 3.8 % at most."""
+    th, sh = rig.pose.bones[f"thigh.{s}"], rig.pose.bones[f"shin.{s}"]
+    rig.data.bones[f"foot.{s}"].inherit_scale = "NONE"
+    th.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    hip = rig.matrix_world @ th.head
+    th.scale = (1, max(1.0, math.hypot(x - hip.x, z - hip.z) / (th.bone.length + sh.bone.length)), 1)
 
 
 def solve_leg(rig, pose, s, target):
     """apply.py's leg IK for his foot. A target [x, z, foot] puts the trial's ankle at (x, z), 4.05 px above its sole.
     His sole must land where the trial's lands: raise the ankle by the difference in ankle height and, for a tilted
-    foot, turn his foot about the same point the trial's turns about (the heel when the toe is up, the ball when the
-    heel is up): ankle += (R(foot) - I)(trial pivot - his pivot), both pivots measured from their ankles."""
+    foot, turn his foot about the same point the trial's turns about (the heel's bottom end when the toe is up; the
+    ball joint when the heel is up, as the action files were written, so toes bent back flat stay put):
+    ankle += (R(foot) - I)(trial pivot - his pivot), both pivots measured from their ankles. That keeps planted feet
+    where the trial's are along the ground. Their height on screen is then set as the trial's were set by hand: a
+    planted foot (lowest point under 1 px; in the trial's actions a foot is either under 0.6 or over 2.6) is moved
+    up or down until its lowest point is on GROUND_Y."""
     x, z, foot = target
     ankle, heel, ball = rig[f"foot.{s}"]
-    (tx, tz), hx = (TRIAL_PIVOT["heel"], heel) if foot > 0 else (TRIAL_PIVOT["ball"], ball)
-    dx, dz = tx - hx, tz + ankle
+    (tx, tz), (hx, hz) = ((TRIAL_PIVOT["heel"], (heel, -ankle)) if foot > 0 else
+                          (TRIAL_PIVOT["ball"], (ball, rig.data.bones[f"toe.{s}"].head_local.z - ankle)))
+    dx, dz = tx - hx, tz - hz
     c, si = math.cos(math.radians(foot)), math.sin(math.radians(foot))
-    return _solve_leg(rig, pose, s, (x + dx * c - dz * si - dx, z + ankle - TRIAL_ANKLE + dx * si + dz * c - dz, foot))
+    x, z = x + dx * c - dz * si - dx, z + ankle - TRIAL_ANKLE + dx * si + dz * c - dz
+    reach(rig, s, x, z); _solve_leg(rig, pose, s, (x, z, foot))
+    y, low = foot_low(s)
+    if low < 1.0:
+        z += (y - GROUND_Y) / math.cos(math.radians(render.ELEV))
+        reach(rig, s, x, z); _solve_leg(rig, pose, s, (x, z, foot))
 
 
-apply.solve_leg = solve_leg                     # apply.set_pose looks it up at call time
+def build_action(rig, path):
+    """apply.build_action, plus a key per drawing on each thigh's scale (reach), which apply.py does not key."""
+    anim, timing = _build_action(rig, path)
+    for (i, at, hold), d in zip(timing, sorted(anim["drawings"], key=lambda d: d["at"])):
+        for s in "RL":
+            rig.pose.bones[f"thigh.{s}"].scale = (1, 1, 1)
+        apply.set_pose(rig, apply.resolve(anim["poses"], d["pose"]))
+        for s in "RL":
+            rig.pose.bones[f"thigh.{s}"].keyframe_insert("scale", frame=at)
+    return anim, timing
+
+
+apply.solve_leg, apply.build_action = solve_leg, build_action      # apply.set_pose looks solve_leg up at call time
+
+
+HOME = {}                                       # helmet name -> its own transform, before any snap
+
+
+def snap_head_gear():
+    """Move each helmet by minus the sub-pixel remainder of its box centre on screen, so it lands on whole game px
+    in every drawing. Its fine texture aliased under the head's sub-pixel moves: up to 20 % of helmet A's pixels
+    changed colour per walk drawing, against at most 3 % on the trial's flat banded helmet. Moves it 0.5 px at most."""
+    sc = bpy.context.scene
+    cam = sc.camera.matrix_world.to_3x3()
+    right, up = (cam @ Vector((1, 0, 0))).normalized(), (cam @ Vector((0, 1, 0))).normalized()   # 1 unit = 1 game px
+    for ob in bpy.data.objects:
+        if "gear" in ob and ob.parent_bone == "head":
+            ob.matrix_basis = HOME.setdefault(ob.name, ob.matrix_basis.copy())
+            bpy.context.view_layer.update()
+            c = sum((ob.matrix_world @ Vector(p) for p in ob.bound_box), Vector()) / 8
+            v = world_to_camera_view(sc, sc.camera, c)
+            x, y = v.x * render.CELL[0], (1 - v.y) * render.CELL[1]                  # game px, y down
+            m = ob.matrix_world.copy()
+            m.translation += right * (round(x) - x) - up * (round(y) - y)
+            ob.matrix_world = m
+    bpy.context.view_layer.update()
 
 
 def main():
@@ -121,10 +204,13 @@ def main():
         vl.material_override = override
         for i, at, hold in todo:
             sc.frame_set(at)
+            snap_head_gear()
             sc.render.filepath = str(out / f"{name}_{a.gear}_{i}{suffix}.png")
             bpy.ops.render.render(write_still=True)
     vl.material_override = None
-    meta = {"anim": name, "gear": a.gear, "len": anim["len"], "loop": anim.get("loop", False), "scale": render.SCALE,
+    act, root = pathlib.Path(a.anim).resolve(), HERE.parents[2]
+    meta = {"anim": name, "gear": a.gear, "action": (act.relative_to(root) if act.is_relative_to(root) else act).as_posix(),
+            "len": anim["len"], "loop": anim.get("loop", False), "scale": render.SCALE,
             "cell": list(render.CELL), "ground_row": render.GROUND_ROW, "depth_span": render.DEPTH_SPAN,
             "active": anim.get("active", []), "charge": anim.get("charge"),
             "drawings": [{"i": i, "at": at, "hold": hold, "file": f"{name}_{a.gear}_{i}.png"} for i, at, hold in timing]}
