@@ -31,3 +31,4 @@ How to store the 3D files; a Fable re-review after 5pm; a credit cap for the nex
 - 07:35 Owner: "If u need higs for MVP just use it". Credits pre-approved for the MVP Gladiator refinement (gladiator-3d) only; relayed. Audit: a rise in credits from gladiator jobs is approved; any other warrior is not.
 - 08:20 Owner rejected the Gladiator quality pass ("no just use the old ones"). The 37 anims stay as committed in fa66403. Do not redo it without a new ask.
 - 08:30 Owner: "Slow it to fit". walk_speed 618 -> ~256 subpx (2 px/frame) for a real walk; departs from Ultimate parity by choice. Relayed to Game (spec, new walk strip, build).
+- 13:40 Owner approved the 2 px walk ("yes"); relayed to gladiator-3d to write art/frames.

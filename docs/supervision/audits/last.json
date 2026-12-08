@@ -1,13 +1,13 @@
 {
  "tests": 46,
  "credits": 652.5,
- "head": "eedf9772409bd8f7c65f642eef63039d086925d7",
+ "head": "8a8fb8d9cc0f6384bd9acd7d5c5a869934d29ab4",
  "git_mb": 335,
  "mvp": {
-  "A sim": 0,
-  "B data": 0,
-  "D view": 0,
-  "E tweak": 0
+  "A sim": 10,
+  "B data": 3,
+  "D view": 4,
+  "E tweak": 2
  },
  "handoffs": [
   "art-3d.md",
@@ -21,5 +21,5 @@
   "wf_53bece62-1c8",
   "wf_d6ccfc1e-de9"
  ],
- "stamp": "2026-12-08_0933"
+ "stamp": "2026-12-08_1333"
 }
