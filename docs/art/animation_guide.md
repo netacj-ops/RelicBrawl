@@ -58,7 +58,7 @@ A leg is a thigh, a shin and a foot, each a part with round ends so a bent knee 
 
 **The ground.** A foot target's y = 0 stands the foot as at rest, where the near sole is 1 px above the ground line and the far sole 1 px below it (the style key's stance). Use y = 0 for a planted foot. For feet that travel over the ground (walk, run, a crossing step) use y = 1 near and y = -1 far: both soles then run on one line.
 
-**Two legs, not one.** The near hip is 13 px ahead of the far hip (the body is three-quarter on), so each foot has its own track, with the middle of its path under its own hip: in the walk the near foot goes from x = -1 to 18 and the far foot from x = -16 to 4. A far foot sent ahead of the near foot hides behind the near leg; a near foot sent behind the far foot makes an X. When the legs must cross (a turn, a crossover step), do it in 2 or 3 frames, with the passing knee lifted so a gap shows between the legs.
+**Two legs, not one.** The near hip is 13 px ahead of the far hip (the body is three-quarter on), so each foot has its own track around its own hip: in the walk the near foot goes from x = 1 to 20 and the far foot from x = -21 to -2, so the near foot is always ahead of the far foot. A far foot sent ahead of the near foot hides behind the near leg; a near foot sent behind the far foot makes an X. As the near foot leaves the ground it kicks up high, knee forward, so it passes over the far leg instead of through it. When the legs must cross (a turn, a crossover step), do it in 2 or 3 frames, with the passing knee lifted so a gap shows between the legs.
 
 ## Tools
 
@@ -81,9 +81,9 @@ python tools/art/gait.py gladiator --out art/previews/rig --dry   # the same pic
 python tools/art/gait.py gladiator --out art/previews/rig --game  # also walk_game_speed.gif and run_game_speed.gif: the ground at the game's speed
 ```
 
-Each foot follows a step path: heel strike, flat while the body passes over it, toe-off, swing. The numbers for a warrior (stride, how long a foot is down, lift, body drop and bob, arm swing) are one line per cycle in `GAITS` at the top of `tools/art/gait.py`; a new warrior gets his own entry there. It prints how far a planted foot slides and leaves the ground (keep both under 0.5 px), whether a leg is out of reach (keep 0) and how much ground the cycle covers: 0.83 px a frame for the Gladiator's walk, 3.33 for his run. The weapon and the shield hold the angles of key 0 of his `idle`.
+Each foot follows a step path: heel strike, flat while the body passes over it, toe-off, swing. The numbers for a warrior (stride, lift and kick, body drop and bob, arm swing) are one line per cycle in `GAITS` at the top of `tools/art/gait.py`; a new warrior gets his own entry there. How long a foot is down is worked out so the cycle covers the game's own full speed (`core/fighter.gd` `WALK_SPEED` and `RUN_SPEED`, times the view's 2): the Gladiator's 20-frame walk covers 4.83 px a frame and his 14-frame run 7.37, and when those speeds change, running the script again is all it takes. It prints that ground speed, how far a planted foot slides and leaves the ground (keep both under 0.5 px) and whether a leg is out of reach (keep 0). The weapon and the shield hold the angles of key 0 of his `idle`. The game plays the cycles at the fighter's speed: see "Playback speed" below.
 
-The feet plant against that ground speed, not against the game's. Today the game moves a walking fighter about 4.8 px a frame and a running one 7.4 (`core/fighter.gd` `WALK_SPEED` and `RUN_SPEED`, times the view's 2) and plays one animation frame per game frame, so in a match the feet still slide over the stage (the tool prints by how much, and `--game` draws it). Legs 26 px long can put at most about 24 px of ground under a planted foot, so no 40-frame walk can cover that distance: closing the gap is a game decision (the speeds, or how fast the view plays the cycle), not a keying one.
+Legs 26 px long put at most about 24 px of ground under a planted foot, so at 4.83 px a frame a foot is down 5 frames at most (4 in the Gladiator's walk): the full-speed walk is a jog, with both feet off the ground between steps (`anim_preview.py` notes it). A walk that always has a foot down covers about 1.5 px a frame at most, at a brisk 4 steps a second.
 
 After a new cut of the Gladiator's body, `python tools/art/legs.py` rebuilds his legs with feet and puts the foot bones back into `art/rig.json` (`--undo` restores the first cut's legs; `art/previews/rig/stress.png` shows the legs in eight extreme poses).
 
@@ -98,6 +98,22 @@ python tools/art/anim_preview.py ronin --match fsmash:6=ronin_ground:10 fsmash:1
 It writes one strip per animation (every frame; red bar = active, blue = the charge frame, yellow dot = a key) and `qa.json`, and prints the problems: a missing animation, a `len`, `active` or `charge` that differs from the class timings, the body sinking below the ground, an attack that starts or ends more than 30 degrees off the warrior's idle stance, a weapon tip that moves less than 5 px a frame while active. With `--anims` it draws and checks only those animations, so you can get one move to 0 problems while the rest of the library is still unwritten. `--match` puts frames beside reference panels. Read the strips with the Read tool; they are the only way to know what an animation looks like.
 
 In the engine: `godot --path . res://view/move_viewer.tscn` plays everything at game speed (keys on screen).
+
+## Playback speed
+
+A walk or run cycle plants its feet only while the stage passes under the fighter as fast as the cycle's own ground. So the game view does not play these cycles one animation frame per game frame. Like Smash Ultimate, whose walk plays faster or slower with the walk speed, each game frame it advances
+
+animation frames = the fighter's ground speed / the cycle's ground distance per animation frame
+
+The ground speed is `abs(vx)` in view px a frame (`abs(vx) / 256 * 2`: sub-pixels to world px, times `VIEW_SCALE`). The view keeps the frame as a float per fighter, starts it at 0 when the cycle begins (from DASH into RUN it carries on, as both play `run`), adds the advance every game frame (the speed changes while he speeds up and slows down) and wraps it at the cycle's `len` (docs/MVP.md §8.6).
+
+| State | Cycle | Ground per animation frame | Advance per game frame |
+|---|---|---|---|
+| WALK | `walk`, 20 frames | 4.83 px (`WALK_SPEED` 618 sub-px) | `abs(vx) / 618`: 1.00 at full tilt, 0.50 at half tilt |
+| RUN | `run`, 14 frames | 7.37 px (`RUN_SPEED` 943) | `abs(vx) / 943`: 1.00 |
+| DASH | `run` | 7.37 px | `abs(vx) / 943`: 1.10 at `DASH_SPEED` 1037 |
+
+`gait.py` makes each cycle cover its full speed, so the divisor is the `Fighter` constant (the default), not the tuned value from `content/tuning.json`: a walk tuned faster plays faster and still plants. The script prints each cycle's ground per frame.
 
 ## The pose references
 

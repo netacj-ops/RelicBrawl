@@ -10,9 +10,10 @@ counter the legs, and the weapon and the shield hold the angles of the warrior's
 The legs are solved with doll.solve(), the same solver as tools/art/pose_tool.py --foot-f / --foot-b.
 With --out it draws <anim>.gif and <anim>_strip.png there: the ground ticks slide at the stride's own speed.
 
-The game moves a fighter at its own speed (core/fighter.gd WALK_SPEED, RUN_SPEED) and plays one animation frame
-per game frame, so the feet only plant in a match when the cycle covers the same ground: the script prints both
-speeds and the slide. --game also draws <anim>_game_speed.gif, with the ground at the game's speed.
+Each cycle covers the ground the game moves a fighter at full speed (core/fighter.gd WALK_SPEED, RUN_SPEED, times
+view/main.gd VIEW_SCALE): a gait that leaves out "stance" gets the one that does, so after a speed change running the
+script again is all it takes. The view plays a cycle at the fighter's speed over the cycle's (docs/art/animation_guide.md,
+"Playback speed"). --game also draws <anim>_game_speed.gif, with the ground at the game's speed.
 """
 import argparse, json, math, pathlib, re, sys
 from PIL import Image, ImageDraw
@@ -20,13 +21,17 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import doll
 
-# stride: how far a foot goes in front of and behind its middle (px). stance: the part of the cycle a foot is down.
-# strike / toe_off: foot pitch when it lands / leaves (+ = heel up). flat: the parts of the stance where the foot
-# has come down flat and where its heel starts to rise. lift, kick: how high the swinging foot goes, and how far
-# it folds up behind first. mid: the middle of each foot's path (near, far): keep each near its own hip (near hip
-# x = 7, far hip x = -6). The body is drawn three-quarter on, so the feet run on two tracks: when the far foot
-# leads, it lands beside the near foot, not across it, and the legs never make an X. reach: how far each foot
-# (near, far) swings out ahead before it comes back to strike (a run: it shows the far leg in the air). drop, bob, low: how far the body
+# stride: how far a foot goes in front of and behind its middle (px). stance: the part of the cycle a foot is down;
+# left out, it is the one that makes the cycle cover the game's speed (2 x stride / (speed x len)), so a planted foot
+# keeps pace with the stage. Legs 26 px long put at most about 24 px of ground under a planted foot, so at the game's
+# walk speed (4.8 px a frame) a foot is down 5 frames at most (4 here): the full-speed walk is a jog, both feet off the ground
+# between steps. strike / toe_off: foot pitch when it lands / leaves (+ = heel up). flat: the parts of the stance where
+# the foot has come down flat and where its heel starts to rise. lift: how high the swinging foot goes. kick (near,
+# far): how far each foot folds up behind as it leaves: the near foot kicks high, knee forward, so it passes over
+# the far leg, and the far foot trails low behind like a stride. mid: the middle of each foot's path (near, far),
+# near its own hip (near hip x = 7, far hip x = -6). The body is drawn three-quarter on, so the feet run on two
+# tracks: with the middles a little more than 2 x stride apart the near foot is always ahead of the far foot and the
+# legs never make an X. reach: how far each foot (near, far) swings out ahead before it comes back to strike. drop, bob, low: how far the body
 # sits, how much it bobs, and the phase after a strike at which it is lowest. A leg is 26 px and nearly straight
 # at rest, so 1 px of drop bends a knee a lot: sit only as low as the stride needs (the script prints a leg that
 # cannot reach), or the walk turns into a crouch. lean: forward lean (degrees).
@@ -35,10 +40,10 @@ import doll
 # trails behind and the weapon points down (a run). every: frames between keys.
 GAITS = {
     "gladiator": {
-        "walk": dict(len=40, every=2, stride=10.0, stance=0.6, strike=-16, toe_off=34, flat=(0.14, 0.62), lift=2.4, kick=1.0,
-                     mid=(8.5, -6.0), drop=1.05, bob=0.9, low=0.05, lean=4, arm=13, shield=4, elbow=6, blade=5, carry=8),
-        "run": dict(len=20, every=1, stride=12.0, stance=0.36, strike=-6, toe_off=26, flat=(0.2, 0.45), lift=4.0, kick=9.0,
-                    mid=(1.0, -7.5), reach=(2.0, 8.0), drop=1.4, bob=1.6, low=0.2, lean=22, arm=14, shield=6, elbow=15, blade=8, carry=6, arm_back=25, blade_down=20),
+        "walk": dict(len=20, every=1, stride=9.5, strike=-12, toe_off=30, flat=(0.2, 0.7), lift=3.0, kick=(12.0, 4.0),
+                     mid=(10.5, -11.5), drop=2.6, bob=1.0, low=0.1, lean=8, arm=22, shield=4, elbow=25, blade=5, carry=30),
+        "run": dict(len=14, every=1, stride=10.0, strike=-8, toe_off=30, flat=(0.2, 0.7), lift=3.0, kick=(12.0, 6.0),
+                    mid=(11.0, -11.0), drop=3.0, bob=0.6, low=0.1, lean=28, arm=16, shield=6, elbow=20, blade=8, carry=20, arm_back=25, blade_down=20),
     },
 }
 FEET = (("f", 0.0), ("b", 0.5))  # the near foot strikes at phase 0, the far foot half a cycle later
@@ -49,9 +54,9 @@ def smooth(u):
     return u * u * (3 - 2 * u)
 
 
-def step(phi, g, mid, reach=0.0):
+def step(phi, g, mid, reach=0.0, kick=0.0):
     """Foot target (x, y, pitch: see doll.ankle_for) at step phase phi, 0 = the strike. reach = how far the foot
-    swings out ahead of where it will land before it comes back to strike."""
+    swings out ahead of where it will land before it comes back to strike; kick = how far it folds up as it leaves."""
     S, st = g["stride"], g["stance"]
     if phi < st:  # down: the ground carries it back at a steady speed
         u = phi / st
@@ -59,7 +64,7 @@ def step(phi, g, mid, reach=0.0):
         pitch = g["strike"] * (1 - u / a) if u < a else 0.0 if u < b else g["toe_off"] * smooth((u - b) / (1 - b))
         return mid + S * (1 - 2 * u), 0.0, pitch
     u = (phi - st) / (1 - st)  # in the air: fold up behind, swing through, reach
-    y = -(g["lift"] * math.sin(math.pi * u) + g["kick"] * math.sin(math.pi * min(1.0, u / 0.6)) * (1 - u))
+    y = -(g["lift"] * math.sin(math.pi * u) + kick * math.sin(math.pi * min(1.0, u / 0.6)) * (1 - u))
     return mid + S * (2 * smooth(u) - 1) + reach * math.sin(math.pi * u ** 3), y, g["toe_off"] + (g["strike"] - g["toe_off"]) * smooth(min(1.0, u / 0.7))
 
 
@@ -80,7 +85,7 @@ def make(items, stance, g):
                      "uarm_f": stance.get("uarm_f", 0) - lean * 0.6 - g["carry"] + g["shield"] * sw,       # the shield arm a little back with it
                      "farm_f": stance.get("farm_f", 0) - g["elbow"] * 0.8})
         pose["head"] = stance.get("head", 0) - (pose["pelvis"] + pose["torso"] - stance.get("torso", 0)) * 0.75  # eyes on the enemy
-        targets = {side: step((ph + off) % 1.0, g, g["mid"][i], g.get("reach", (0, 0))[i]) for i, (side, off) in enumerate(FEET)}
+        targets = {side: step((ph + off) % 1.0, g, g["mid"][i], g.get("reach", (0, 0))[i], g["kick"][i]) for i, (side, off) in enumerate(FEET)}
         targets = {side: (x, y + GROUND[side], pitch) for side, (x, y, pitch) in targets.items()}
         root = (0.0, g["drop"] + g["bob"] * math.cos(4 * math.pi * (ph - g["low"])))
         pose, miss = doll.solve(items, pose, root, blade=guard_blade + lean * 0.4 + g.get("blade_down", 0) - g["blade"] * sw, shield=guard_shield + lean * 0.35 + 2 * sw,
@@ -162,14 +167,20 @@ def main():
     data = json.loads(path.read_text(encoding="utf-8"))
     stance = data["anims"]["idle"]["keys"][0].get("pose", {})
     for name, g in GAITS[a.warrior].items():
+        gv = game_speed(name)
+        if "stance" not in g:
+            if not gv:
+                sys.exit(f"{name}: cannot read {name.upper()}_SPEED from core/fighter.gd (or VIEW_SCALE from view/main.gd): give the gait a stance")
+            g = dict(g, stance=2 * g["stride"] / (gv * g["len"]))
         anim, miss = make(items, stance, g)
         data["anims"][name] = anim
         dx, dy = slip(anim, g)
-        v, gv = 2 * g["stride"] / (g["stance"] * g["len"]), game_speed(name)
-        print(f"{name}: {len(anim['keys'])} keys, {v:.2f} px a frame over the ground; "
+        v = 2 * g["stride"] / (g["stance"] * g["len"])
+        print(f"{name}: {len(anim['keys'])} keys, {v:.2f} px a frame over the ground, a foot down {g['stance']:.3f} of the cycle; "
               f"a planted foot slides {dx:.2f} px and leaves the ground by {dy:.2f} px at worst; legs out of reach by {miss} px")
         if gv:
-            print(f"  the game moves him {gv:.2f} px a frame: in a match his feet slide {abs(gv - v):.2f} px a frame")
+            print(f"  the game moves him {gv:.2f} px a frame at full speed: the view plays {gv / v:.2f} animation frames a game frame there "
+                  f"(his ground speed / {v:.2f})")
         if a.out:
             pathlib.Path(a.out).mkdir(parents=True, exist_ok=True)
             draw(items, name, anim, v, pathlib.Path(a.out), 2 if g["len"] <= 24 else 4)

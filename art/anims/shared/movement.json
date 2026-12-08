@@ -1,5 +1,5 @@
 {
- "_note": "Shared movement: jumpsquat, jump, double_jump, fall, land, crouch, skid, shield, roll_f, roll_b, spot_dodge, air_dodge. Played by every warrior from the plain rest pose (all joints 0), so nothing here leans on a shield or a weapon to read. Planted-feet poses were solved with the pose tool's maths on the gladiator; in the rolls the root keeps the tucked body on the ground while the pelvis turns a full circle. The airborne ones (jump, double_jump, fall, air_dodge; ledge_hang, helpless, grabbed and the lifted foot of teeter in reactions.json) key foot_f / foot_b so the feet hang with their toes down: a foot that no key turns lies level, which in the air reads as standing on something (docs/art/animation_guide.md, Legs and feet). double_jump ends on the last pose of jump, the one the rise holds.",
+ "_note": "Shared movement: jumpsquat, jump, double_jump, fall, land, crouch, skid, shield, roll_f, roll_b, spot_dodge, air_dodge. Played by every warrior from the plain rest pose (all joints 0), so nothing here leans on a shield or a weapon to read. Planted-feet poses were solved with the pose tool's maths on the gladiator; in the rolls the root keeps the tucked body on the ground while the pelvis turns a full circle. The airborne ones (jump, double_jump, fall, air_dodge; ledge_hang, helpless, grabbed and the lifted foot of teeter in reactions.json) key foot_f / foot_b so the feet hang with their toes down: a foot that no key turns lies level, which in the air reads as standing on something (docs/art/animation_guide.md, Legs and feet). double_jump ends on the last pose of jump, the one the rise holds. roll_f, roll_b, spot_dodge and air_dodge last exactly as long as their states (docs/MVP.md 4.2: 29, 34, 25 and 52 frames; the 76-frame directional air dodge holds the last frame): the roll spins on frames 3-25 while the sim moves the fighter on frames 0-19, then gets up, and the air dodge stays tucked through its safe frames 2-28.",
  "anims": {
   "jumpsquat": {"len": 3, "keys": [
    {"f": 0, "ease": "linear", "pose": {}},
@@ -54,7 +54,7 @@
    {"f": 0, "ease": "inout", "root": [0, 6], "pose": {"torso": 10, "head": -6, "uarm_b": 24, "farm_b": -30, "main": -4, "uarm_f": -73, "farm_f": -52, "off": 115, "thigh_f": -41.7, "shin_f": 78.3, "thigh_b": -25.2, "shin_b": 77.6}},
    {"f": 20, "ease": "inout", "root": [0, 7], "pose": {"torso": 12, "head": -7, "uarm_b": 26, "farm_b": -33, "main": -4, "uarm_f": -77, "farm_f": -54, "off": 120, "thigh_f": -45.6, "shin_f": 84.9, "thigh_b": -26.3, "shin_b": 84.2}}
   ]},
-  "roll_f": {"len": 30, "keys": [
+  "roll_f": {"len": 29, "keys": [
    {"f": 0, "ease": "linear", "pose": {}},
    {"f": 1, "ease": "linear", "root": [1, 4], "pose": {"torso": 14, "head": 3, "uarm_b": -8, "farm_b": -20, "main": 5, "uarm_f": -8, "farm_f": -20, "off": 8, "thigh_f": -31.4, "shin_f": 64.9, "thigh_b": -18.2, "shin_b": 59.7}},
    {"f": 2, "ease": "linear", "root": [3, 9], "pose": {"torso": 34, "head": 8, "uarm_b": -20, "farm_b": -50, "main": 12, "uarm_f": -20, "farm_f": -50, "off": 20, "thigh_f": -44.3, "shin_f": 99.3, "thigh_b": -24.1, "shin_b": 98, "foot_b": 18}},
@@ -81,12 +81,11 @@
    {"f": 23, "ease": "linear", "root": [-10, 18], "pose": {"thigh_f": -109, "uarm_b": -17, "off": 4, "uarm_f": 46, "shin_b": 133, "main": 16, "farm_b": -66, "farm_f": -104, "pelvis": 340, "thigh_b": -98, "torso": 41, "head": 15, "shin_f": 120}},
    {"f": 24, "ease": "linear", "root": [-8, 15], "pose": {"thigh_f": -99, "uarm_b": -3, "off": 30, "uarm_f": 8, "shin_b": 132, "main": 8, "farm_b": -48, "farm_f": -77, "pelvis": 350, "thigh_b": -90, "torso": 33, "head": 1, "shin_f": 111}},
    {"f": 25, "ease": "linear", "root": [-7, 15], "pose": {"pelvis": 360, "torso": 24, "head": -12, "uarm_b": 10, "farm_b": -30, "uarm_f": -30, "farm_f": -50, "off": 56, "thigh_f": -90, "shin_f": 107.5, "thigh_b": -82.6, "shin_b": 137.9, "foot_b": 38}},
-   {"f": 26, "ease": "linear", "root": [-5, 10], "pose": {"pelvis": 360, "torso": 17, "head": -8, "uarm_b": 7, "farm_b": -21, "uarm_f": -21, "farm_f": -35, "off": 39, "thigh_f": -66.4, "shin_f": 91.5, "thigh_b": -57.4, "shin_b": 115.8, "foot_b": 21}},
-   {"f": 27, "ease": "linear", "root": [-3, 6], "pose": {"pelvis": 360, "torso": 10, "head": -5, "uarm_b": 4, "farm_b": -12, "uarm_f": -12, "farm_f": -20, "off": 22, "thigh_f": -46.9, "shin_f": 72.7, "thigh_b": -38.6, "shin_b": 87, "foot_b": 7}},
-   {"f": 28, "ease": "linear", "root": [-1, 2], "pose": {"pelvis": 360, "torso": 4, "head": -2, "uarm_b": 2, "farm_b": -4, "uarm_f": -4, "farm_f": -8, "off": 8, "thigh_f": -24.3, "shin_f": 42.5, "thigh_b": -19.5, "shin_b": 46.7}},
-   {"f": 29, "pose": {"pelvis": 360}}
+   {"f": 26, "ease": "linear", "root": [-4.3, 8.7], "pose": {"pelvis": 360, "torso": 14.7, "head": -7, "uarm_b": 6, "farm_b": -18, "uarm_f": -18, "farm_f": -30, "off": 33.3, "thigh_f": -59.9, "shin_f": 85.2, "thigh_b": -51.1, "shin_b": 106.2, "foot_b": 16.3}},
+   {"f": 27, "ease": "linear", "root": [-1.7, 3.3], "pose": {"pelvis": 360, "torso": 6, "head": -3, "uarm_b": 2.7, "farm_b": -6.7, "uarm_f": -6.7, "farm_f": -12, "off": 12.7, "thigh_f": -31.8, "shin_f": 52.6, "thigh_b": -25.9, "shin_b": 60.1, "foot_b": 2.3}},
+   {"f": 28, "pose": {"pelvis": 360}}
   ]},
-  "roll_b": {"len": 30, "keys": [
+  "roll_b": {"len": 34, "keys": [
    {"f": 0, "ease": "linear", "pose": {}},
    {"f": 1, "ease": "linear", "root": [-3, 5], "pose": {"torso": 9, "head": 4, "uarm_b": -4, "farm_b": -20, "main": 5, "uarm_f": -8, "farm_f": -20, "off": 8, "thigh_f": -42.4, "shin_f": 65.4, "thigh_b": -35.5, "shin_b": 78.7, "foot_b": 4}},
    {"f": 2, "ease": "linear", "root": [-7, 12], "pose": {"torso": 22, "head": 10, "uarm_b": -10, "farm_b": -50, "main": 12, "uarm_f": -20, "farm_f": -50, "off": 20, "thigh_f": -76.8, "shin_f": 94.8, "thigh_b": -72, "shin_b": 125, "foot_b": 28}},
@@ -113,25 +112,29 @@
    {"f": 23, "ease": "linear", "root": [-14, 12], "pose": {"thigh_f": -109, "uarm_b": -17, "off": 4, "uarm_f": 46, "shin_b": 133, "main": 16, "farm_b": -66, "farm_f": -104, "pelvis": -340, "thigh_b": -98, "torso": 41, "head": 15, "shin_f": 120}},
    {"f": 24, "ease": "linear", "root": [-11, 13], "pose": {"thigh_f": -99, "uarm_b": -3, "off": 30, "uarm_f": 8, "shin_b": 132, "main": 8, "farm_b": -48, "farm_f": -77, "pelvis": -350, "thigh_b": -90, "torso": 33, "head": 1, "shin_f": 111}},
    {"f": 25, "ease": "linear", "root": [-7, 15], "pose": {"pelvis": -360, "torso": 24, "head": -12, "uarm_b": 10, "farm_b": -30, "uarm_f": -30, "farm_f": -50, "off": 56, "thigh_f": -90, "shin_f": 107.5, "thigh_b": -82.6, "shin_b": 137.9, "foot_b": 38}},
-   {"f": 26, "ease": "linear", "root": [-5, 10], "pose": {"pelvis": -360, "torso": 17, "head": -8, "uarm_b": 7, "farm_b": -21, "uarm_f": -21, "farm_f": -35, "off": 39, "thigh_f": -66.4, "shin_f": 91.5, "thigh_b": -57.4, "shin_b": 115.8, "foot_b": 21}},
-   {"f": 27, "ease": "linear", "root": [-3, 6], "pose": {"pelvis": -360, "torso": 10, "head": -5, "uarm_b": 4, "farm_b": -12, "uarm_f": -12, "farm_f": -20, "off": 22, "thigh_f": -46.9, "shin_f": 72.7, "thigh_b": -38.6, "shin_b": 87, "foot_b": 7}},
-   {"f": 28, "ease": "linear", "root": [-1, 2], "pose": {"pelvis": -360, "torso": 4, "head": -2, "uarm_b": 2, "farm_b": -4, "uarm_f": -4, "farm_f": -8, "off": 8, "thigh_f": -24.3, "shin_f": 42.5, "thigh_b": -19.5, "shin_b": 46.7}},
-   {"f": 29, "pose": {"pelvis": -360}}
+   {"f": 26, "ease": "linear", "root": [-6, 12.5], "pose": {"pelvis": -360, "torso": 20.5, "head": -10, "uarm_b": 8.5, "farm_b": -25.5, "uarm_f": -25.5, "farm_f": -42.5, "off": 47.5, "thigh_f": -78.2, "shin_f": 99.5, "thigh_b": -70, "shin_b": 126.8, "foot_b": 29.5}},
+   {"f": 27, "ease": "linear", "root": [-5, 10], "pose": {"pelvis": -360, "torso": 17, "head": -8, "uarm_b": 7, "farm_b": -21, "uarm_f": -21, "farm_f": -35, "off": 39, "thigh_f": -66.4, "shin_f": 91.5, "thigh_b": -57.4, "shin_b": 115.8, "foot_b": 21}},
+   {"f": 28, "ease": "linear", "root": [-4, 8], "pose": {"pelvis": -360, "torso": 13.5, "head": -6.5, "uarm_b": 5.5, "farm_b": -16.5, "uarm_f": -16.5, "farm_f": -27.5, "off": 30.5, "thigh_f": -56.7, "shin_f": 82.1, "thigh_b": -48, "shin_b": 101.4, "foot_b": 14}},
+   {"f": 29, "ease": "linear", "root": [-3, 6], "pose": {"pelvis": -360, "torso": 10, "head": -5, "uarm_b": 4, "farm_b": -12, "uarm_f": -12, "farm_f": -20, "off": 22, "thigh_f": -46.9, "shin_f": 72.7, "thigh_b": -38.6, "shin_b": 87, "foot_b": 7}},
+   {"f": 30, "ease": "linear", "root": [-2, 4], "pose": {"pelvis": -360, "torso": 7, "head": -3.5, "uarm_b": 3, "farm_b": -8, "uarm_f": -8, "farm_f": -14, "off": 15, "thigh_f": -35.6, "shin_f": 57.6, "thigh_b": -29.1, "shin_b": 66.8, "foot_b": 3.5}},
+   {"f": 31, "ease": "linear", "root": [-1, 2], "pose": {"pelvis": -360, "torso": 4, "head": -2, "uarm_b": 2, "farm_b": -4, "uarm_f": -4, "farm_f": -8, "off": 8, "thigh_f": -24.3, "shin_f": 42.5, "thigh_b": -19.5, "shin_b": 46.7}},
+   {"f": 32, "ease": "linear", "root": [-0.5, 1], "pose": {"pelvis": -360, "torso": 2, "head": -1, "uarm_b": 1, "farm_b": -2, "uarm_f": -2, "farm_f": -4, "off": 4, "thigh_f": -12.2, "shin_f": 21.2, "thigh_b": -9.8, "shin_b": 23.4}},
+   {"f": 33, "pose": {"pelvis": -360}}
   ]},
-  "spot_dodge": {"len": 26, "keys": [
+  "spot_dodge": {"len": 25, "keys": [
    {"f": 0, "ease": "linear", "pose": {}},
    {"f": 2, "ease": "out", "root": [-6, 3], "pose": {"pelvis": -6, "torso": -20, "head": 12, "uarm_b": 35, "farm_b": -29, "main": -6, "uarm_f": 26, "farm_f": -65, "off": 53, "thigh_f": -20.2, "shin_f": 25.4, "foot_f": 6, "thigh_b": -32.3, "shin_b": 68.4, "foot_b": 6}},
    {"f": 5, "ease": "inout", "root": [-9, 5], "pose": {"pelvis": -10, "torso": -30, "head": 18, "uarm_b": 54, "farm_b": -44, "main": -10, "uarm_f": 40, "farm_f": -100, "off": 81, "thigh_f": -24.3, "shin_f": 27.1, "foot_f": 10, "thigh_b": -41.8, "shin_b": 85.9, "foot_b": 10}},
    {"f": 16, "ease": "in", "root": [-8, 5], "pose": {"pelvis": -8, "torso": -25, "head": 15, "uarm_b": 46, "farm_b": -38, "main": -8, "uarm_f": 32, "farm_f": -90, "off": 75, "thigh_f": -30, "shin_f": 37.7, "foot_f": 8, "thigh_b": -40.9, "shin_b": 84.9, "foot_b": 8}},
-   {"f": 21, "ease": "out", "root": [-4, 2], "pose": {"pelvis": -4, "torso": -12, "head": 8, "uarm_b": 23, "farm_b": -19, "main": -4, "uarm_f": 16, "farm_f": -45, "off": 37, "thigh_f": -17.2, "shin_f": 24.4, "foot_f": 4, "thigh_b": -25.5, "shin_b": 56.3, "foot_b": 4}},
-   {"f": 25, "pose": {}}
+   {"f": 20, "ease": "out", "root": [-4, 2], "pose": {"pelvis": -4, "torso": -12, "head": 8, "uarm_b": 23, "farm_b": -19, "main": -4, "uarm_f": 16, "farm_f": -45, "off": 37, "thigh_f": -17.2, "shin_f": 24.4, "foot_f": 4, "thigh_b": -25.5, "shin_b": 56.3, "foot_b": 4}},
+   {"f": 24, "pose": {}}
   ]},
-  "air_dodge": {"len": 40, "air": true, "keys": [
+  "air_dodge": {"len": 52, "air": true, "keys": [
    {"f": 0, "ease": "snap", "pose": {"foot_f": 25, "foot_b": 25}},
    {"f": 6, "ease": "inout", "root": [-3, 4], "pose": {"pelvis": -30, "torso": 40, "head": 16, "thigh_f": -104, "shin_f": 118, "thigh_b": -80, "shin_b": 126, "uarm_b": 34, "farm_b": -92, "main": 10, "uarm_f": -8, "farm_f": -100, "off": 64, "foot_f": 50, "foot_b": 65}},
-   {"f": 24, "ease": "in", "root": [-4, 1], "pose": {"pelvis": -16, "torso": 32, "head": 12, "thigh_f": -90, "shin_f": 108, "thigh_b": -66, "shin_b": 114, "uarm_b": 30, "farm_b": -80, "main": 8, "uarm_f": -10, "farm_f": -90, "off": 60, "foot_f": 40, "foot_b": 60}},
-   {"f": 32, "ease": "inout", "root": [0, -1], "pose": {"pelvis": 4, "torso": -4, "head": 2, "thigh_f": -22, "shin_f": 30, "thigh_b": 14, "shin_b": 22, "uarm_b": 46, "farm_b": -20, "main": -8, "uarm_f": -44, "farm_f": -20, "off": 54, "foot_f": 30, "foot_b": 45}},
-   {"f": 39, "pose": {"foot_f": 25, "foot_b": 25}}
+   {"f": 28, "ease": "in", "root": [-4, 1], "pose": {"pelvis": -16, "torso": 32, "head": 12, "thigh_f": -90, "shin_f": 108, "thigh_b": -66, "shin_b": 114, "uarm_b": 30, "farm_b": -80, "main": 8, "uarm_f": -10, "farm_f": -90, "off": 60, "foot_f": 40, "foot_b": 60}},
+   {"f": 40, "ease": "inout", "root": [0, -1], "pose": {"pelvis": 4, "torso": -4, "head": 2, "thigh_f": -22, "shin_f": 30, "thigh_b": 14, "shin_b": 22, "uarm_b": 46, "farm_b": -20, "main": -8, "uarm_f": -44, "farm_f": -20, "off": 54, "foot_f": 30, "foot_b": 45}},
+   {"f": 51, "pose": {"foot_f": 25, "foot_b": 25}}
   ]}
  }
 }
