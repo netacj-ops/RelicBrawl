@@ -1,10 +1,10 @@
 {
  "tests": 46,
  "credits": 652.5,
- "head": "8a8fb8d9cc0f6384bd9acd7d5c5a869934d29ab4",
+ "head": "78180efa71f45a26ff1ad7230412a1deaed96fb7",
  "git_mb": 335,
  "mvp": {
-  "A sim": 10,
+  "A sim": 11,
   "B data": 3,
   "D view": 4,
   "E tweak": 2
@@ -21,5 +21,5 @@
   "wf_53bece62-1c8",
   "wf_d6ccfc1e-de9"
  ],
- "stamp": "2026-12-08_1333"
+ "stamp": "2026-12-08_1833"
 }
