@@ -1,8 +1,8 @@
 {
  "tests": 46,
  "credits": 652.5,
- "head": "19ee64bd9e93691708ed8103c49e271e4a483578",
- "git_mb": 294,
+ "head": "d10a3f5aaad1f19aac30b4704c041d4e9e76128c",
+ "git_mb": 295,
  "mvp": {
   "A sim": 0,
   "B data": 0,
@@ -12,11 +12,13 @@
  "handoffs": [
   "art-3d.md",
   "coordination.md",
-  "github-backup-and-split.md"
+  "github-backup-and-split.md",
+  "rig.md"
  ],
  "wf_reported": [
   "wf_2cbe1206-393",
+  "wf_53bece62-1c8",
   "wf_d6ccfc1e-de9"
  ],
- "stamp": "2026-12-08_0403"
+ "stamp": "2026-12-08_0533"
 }

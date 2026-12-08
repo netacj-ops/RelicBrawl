@@ -201,7 +201,9 @@ for j in glob.glob(os.path.join(WF, '*', '*', 'subagents', 'workflows', '*', 'jo
             started[e['key']] = e.get('label', '?')
         elif e.get('type') == 'result':
             done.add(e['key'])
-    open_steps = sorted({v for k, v in started.items() if k not in done})
+    # A step retried under a new key (a resumed run with an edited script) counts as done once any try has a result.
+    done_labels = {v for k, v in started.items() if k in done}
+    open_steps = sorted({v for k, v in started.items() if k not in done and v not in done_labels})
     if not open_steps:
         continue
     wid = os.path.basename(d)
