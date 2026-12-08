@@ -7,46 +7,46 @@
  "poses": {
   "snap": {
    "root": [
-    -3.54,
-    -8.68
+    -5.9,
+    -9.79
    ],
    "bones": {
     "hips": [
+     22,
+     0,
+     6
+    ],
+    "spine": 14,
+    "chest": [
+     14,
+     0,
+     18
+    ],
+    "neck": -8,
+    "head": [
      16,
      0,
-     10
-    ],
-    "spine": 12,
-    "chest": [
-     10,
-     0,
-     22
-    ],
-    "neck": -6,
-    "head": [
-     12,
-     0,
-     10
+     12
     ],
     "upperarm.R": [
-     -70,
-     40,
+     -85,
+     48,
      0
     ],
-    "forearm.R": 30,
+    "forearm.R": 25,
     "hand.R": [
-     -28,
+     -100,
      0,
      -40
     ],
     "upperarm.L": [
-     70,
-     35,
+     95,
+     40,
      0
     ],
-    "forearm.L": 15,
+    "forearm.L": 10,
     "hand.L": [
-     -73,
+     -120,
      12,
      0
     ],
@@ -63,12 +63,12 @@
    },
    "ik": {
     "leg.R": [
-     -13.5,
+     -13.17,
      4.1,
      0
     ],
     "leg.L": [
-     15.5,
+     15.83,
      4.1,
      0
     ]
@@ -76,24 +76,24 @@
   },
   "reel": {
    "root": [
-    -3.54,
-    -9.68
+    -4.72,
+    -11.74
    ],
    "bones": {
     "hips": [
-     12,
+     10,
      0,
-     10
+     8
     ],
-    "spine": 9,
+    "spine": 6,
     "chest": [
-     8,
+     6,
      0,
-     20
+     18
     ],
     "neck": -4,
     "head": [
-     6,
+     8,
      0,
      6
     ],
@@ -104,18 +104,18 @@
     ],
     "forearm.R": 35,
     "hand.R": [
-     -34,
+     -57,
      0,
      -40
     ],
     "upperarm.L": [
-     60,
+     65,
      32,
      0
     ],
-    "forearm.L": 20,
+    "forearm.L": 25,
     "hand.L": [
-     -49,
+     -57,
      12,
      0
     ],
@@ -132,12 +132,12 @@
    },
    "ik": {
     "leg.R": [
-     -13.5,
+     -13.33,
      4.1,
      0
     ],
     "leg.L": [
-     15.5,
+     15.67,
      4.1,
      0
     ]
@@ -146,63 +146,63 @@
   "steady": {
    "root": [
     -2.36,
-    -9.62
+    -10.63
    ],
    "bones": {
-    "chest": [
-     3.2,
-     0.0,
-     16.8
-    ],
-    "hand.L": [
-     -27.8,
-     12.0,
-     0.0
-    ],
-    "upperarm.R": [
-     -38.4,
-     29.2,
-     0.0
-    ],
-    "spine": [
-     3.8,
+    "forearm.L": [
+     47.05,
      0.0,
      0.0
     ],
     "forearm.R": [
-     47.4,
+     48.95,
      0.0,
      0.0
     ],
-    "upperarm.L": [
-     41.6,
-     28.0,
-     0.0
-    ],
-    "hips": [
-     7.2,
+    "spine": [
+     1.5,
      0.0,
-     10.0
+     0.0
     ],
     "neck": [
-     -0.8,
+     -0.4,
      0.0,
      0.0
+    ],
+    "hand.R": [
+     -69.6,
+     0.0,
+     -40.0
     ],
     "foot.R": [
      0.0,
      15.0,
      0.0
     ],
-    "forearm.L": [
-     41.6,
+    "chest": [
+     1.5,
      0.0,
+     15.3
+    ],
+    "upperarm.L": [
+     42.05,
+     27.5,
      0.0
     ],
-    "hand.R": [
-     -54.4,
+    "upperarm.R": [
+     -35.7,
+     28.1,
+     0.0
+    ],
+    "hand.L": [
+     -29.55,
+     12.0,
+     0.0
+    ],
+    "hips": [
+     5.5,
      0.0,
-     -40.0
+     8.9
     ],
     "foot.L": [
      0.0,
@@ -210,9 +210,9 @@
      0.0
     ],
     "head": [
-     -11.97,
-     -7.03,
-     -9.88
+     -7.26,
+     -4.73,
+     -6.74
     ]
    },
    "ik": {
@@ -243,5 +243,5 @@
    "pose": "steady"
   }
  ],
- "_note": "Made by tools/art/model3d/make_mvp.py. Head and arms thrown back by the hit, then he steadies (held for the rest of the hitstun)."
+ "_note": "Made by tools/art/model3d/make_mvp.py. Snapped back hard by the hit (body bent back, head back, sword flung out low, shield knocked up), sags into a recoil, then steadies (held for the rest of the hitstun)."
 }

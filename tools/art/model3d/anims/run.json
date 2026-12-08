@@ -1282,6 +1282,6 @@
    "pose": "f13"
   }
  ],
- "_note": "Made by tools/art/model3d/make_mvp.py. Made for the game's full speed: a planted foot moves back 7.3671875 px a frame (the \"ground\" the view plays it by, docs/MVP.md 8.6), one drawing a frame, a foot down 0.39 of each step, both off the ground between steps. Legs on step paths (heel strike, flat, up on the ball; fold, swing, reach), the body lowest mid-stance; the upper body is make_anims.py's run at the same phase. A sprint with a high back kick.",
+ "_note": "Made by tools/art/model3d/make_mvp.py. Made for the game's full speed: a planted foot moves back 7.3671875 px a frame (the \"ground\" the view plays it by, docs/MVP.md 8.6), one drawing a frame, a foot down 0.39 of each step. Legs on step paths (heel strike, flat, up on the ball; fold, swing, reach). A sprint with a high back kick. The upper body is make_anims.py's run at the same phase; the body is lowest mid-stance, both feet off the ground between steps.",
  "ground": 7.3671875
 }
