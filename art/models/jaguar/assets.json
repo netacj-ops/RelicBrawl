@@ -35,24 +35,52 @@
   "prompt_short": "No text prompt (image only): body_front.png"
  },
  {
-  "file": "art/models/jaguar/headgear.glb",
+  "file": "(none: failed) art/models/jaguar/headgear.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "466b008a-dd0a-4d11-9bc6-f1d7690849c5",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\""
+  "prompt_short": "Text hint \"helmet\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment. Counted as spent unless a refund is confirmed"
  },
  {
-  "file": "art/models/jaguar/weapon.glb",
+  "file": "(none: failed) art/models/jaguar/weapon.glb",
   "model": "sam_3_3d (export_textured_glb; input weapon.png)",
   "job_id": "ac31760e-d22e-4cd0-aeaf-025674099b7c",
   "credits": 1.0,
-  "prompt_short": "Text hint \"club\""
+  "prompt_short": "Text hint \"club\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment. Counted as spent unless a refund is confirmed"
  },
  {
-  "file": "art/models/jaguar/offhand.glb",
+  "file": "(none: failed) art/models/jaguar/offhand.glb",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "4067ed9b-37af-40c4-893e-75ec23091317",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\""
+  "prompt_short": "Text hint \"shield\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment. Counted as spent unless a refund is confirmed"
+ },
+ {
+  "file": "(none: failed) art/models/jaguar/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png) - retry 1",
+  "job_id": "9db1129e-0874-45c2-85ab-b8083cd869e9",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\" (same as the failed job). FAILED again (\"Something went wrong\"), no file. Counted as spent unless a refund is confirmed"
+ },
+ {
+  "file": "art/models/jaguar/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input headgear.png) - retry 2",
+  "job_id": "6aa019a1-0dea-46ff-b3fc-6cb17a34d131",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\", detection_threshold 0.1 (the default threshold seemed not to find a jaguar-head helmet)"
+ },
+ {
+  "file": "art/models/jaguar/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input weapon.png) - retry 1",
+  "job_id": "759f3914-17d9-4ceb-be8b-7f53f5418604",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"wooden club\", detection_threshold 0.1"
+ },
+ {
+  "file": "art/models/jaguar/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input offhand.png) - retry 1",
+  "job_id": "ffafd069-7364-4f5e-a975-929e47f0c8e2",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\", detection_threshold 0.1"
  }
 ]

@@ -19,5 +19,26 @@
   "job_id": "04315174-7fc2-4117-ae4d-e02413cc22bd",
   "credits": 0.0,
   "prompt_short": "Only his long axe as a fantasy game prop: long two-handed Norse axe, plain brown wooden handle, iron butt cap, broad thin crescent blade with a long lower point (bearded), polished edge; upright, slight three-quarter view; plain light grey background. Flagged by Higgsfield's safety filter, no picture; 1.25 refunded"
+ },
+ {
+  "file": "art/models/huscarl/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "584e192d-82d1-4f70-a47c-52cc2129f097",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+ },
+ {
+  "file": "art/models/huscarl/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "8ee4b3c5-cdce-417a-8797-6dc61e2f231e",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\". Submitted"
+ },
+ {
+  "file": "art/reference/huscarl/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_huscarl)",
+  "job_id": "39597091-3003-48e3-bd88-836ddff26b0e",
+  "credits": 1.25,
+  "prompt_short": "Retake, reworded as a fantasy game prop and as 'the long-handled axe by the man's feet': long-handled medieval axe, straight plain light-brown wooden handle as long as a broom, small dark iron butt cap, broad thin dark iron head with one wide crescent blade whose lower corner sweeps down in a long curved point (bearded), lighter polished rim; upright, head at the top, almost side-on, turned slightly; plain light grey background, no shadow, no text. Submitted"
  }
 ]

@@ -4,27 +4,69 @@
   "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_immortal + bare_immortal)",
   "job_id": "6f9f7fb5-3805-42c1-aded-6be6e540abd1",
   "credits": 2.0,
-  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no head wrap, hood or scarf (short dark curly hair, short full beard, bare neck), no spear, shield or weapon; plum-purple tunic with an ochre-gold meander pattern, long sleeves, round neckline, skirt to above the knees split at the front; sleeveless vest of olive-grey and khaki bronze scales with ochre trim; dark brown belt; ochre-brown trousers; brown mid-calf boots; plain light grey background, even light, no shadow. Submitted"
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no head wrap, hood or scarf (short dark curly hair, short full beard, bare neck), no spear, shield or weapon; plum-purple tunic with an ochre-gold meander pattern, long sleeves, round neckline, skirt to above the knees split at the front; sleeveless vest of olive-grey and khaki bronze scales with ochre trim; dark brown belt; ochre-brown trousers; brown mid-calf boots; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: arms well clear of the body, open empty hands with five fingers, legs apart below the split tunic skirt, boots a little taller than asked (to below the knee)"
  },
  {
   "file": "art/reference/immortal/3d/headgear.png",
   "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_immortal)",
   "job_id": "be22efc9-35bf-4d18-8aae-e90215a18201",
   "credits": 1.25,
-  "prompt_short": "Only his cloth head wrap as a clean stylized-realistic 3D game asset render: cream linen with thin brown stripes, hood wound in layered folds like a turban, face opening brows to chin, the long end wound under the chin and round the neck into a short draped collar; empty and hollow (no head, no person); three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+  "prompt_short": "Only his cloth head wrap as a clean stylized-realistic 3D game asset render: cream linen with thin brown stripes, hood wound in layered folds like a turban, face opening brows to chin, the long end wound under the chin and round the neck into a short draped collar; empty and hollow (no head, no person); three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take: turban-like wound hood, open face hole, scarf wound round the neck into a short collar with two thin brown stripes on its hem"
  },
  {
   "file": "art/reference/immortal/3d/weapon.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_immortal)",
   "job_id": "2eece43d-3f2b-4b65-98d7-70e4ff805e1d",
   "credits": 1.25,
-  "prompt_short": "Only his spear as a fantasy game prop, same style: long straight warm brown polished wooden shaft, long leaf-shaped polished steel head on a short socket, a round polished bronze ball the size of a small apple capping the butt as a counterweight; upright, point up, whole spear in view, three-quarter view; plain light grey background, no shadow, no text. Submitted"
+  "prompt_short": "Only his spear as a fantasy game prop, same style: long straight warm brown polished wooden shaft, long leaf-shaped polished steel head on a short socket, a round polished bronze ball the size of a small apple capping the butt as a counterweight; upright, point up, whole spear in view, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take: leaf-shaped steel head on a socket, brass collars, straight wooden shaft, bronze ball butt"
  },
  {
   "file": "art/reference/immortal/3d/offhand.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_immortal)",
   "job_id": "43efde54-24b6-4141-ab1c-7e7e67a1d765",
   "credits": 1.25,
-  "prompt_short": "Only his shield as a fantasy game prop, same style: tall rectangular tightly woven wicker shield, about 2.5 times as tall as wide, gently curved side to side, fine olive-khaki and dark brown checker weave, smooth golden-ochre wooden rim all round; upright, three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+  "prompt_short": "Only his shield as a fantasy game prop, same style: tall rectangular tightly woven wicker shield, about 2.5 times as tall as wide, gently curved side to side, fine olive-khaki and dark brown checker weave, smooth golden-ochre wooden rim all round; upright, three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take: tall curved rectangle, khaki and brown basket weave, golden wooden rim; quite deeply curved"
+ },
+ {
+  "file": "art/models/immortal/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "3411ae85-cdde-43cf-b926-d604d1d7f912",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+ },
+ {
+  "file": "art/models/immortal/headgear.glb (failed try 1)",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "41313e82-3cdf-4f85-ab71-4648ba049d00",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"hood\". Failed at once with the generic error \"Something went wrong\"; refunded in full (transactions). Other runs' sam jobs failed the same way at the same time"
+ },
+ {
+  "file": "art/models/immortal/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "991c9fbe-02dc-4513-a11e-5b1cbccf1461",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"spear\". Result (0.9 MB): 1 unit long; leaf-shaped steel head on a socket, brass collars, straight wooden shaft, bronze ball butt; thin blade from the side. Accepted on the first take"
+ },
+ {
+  "file": "art/models/immortal/offhand.glb (failed try 1)",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "b75b6178-534a-41ed-953a-b64cfc189c73",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\". Failed at once with the generic error \"Something went wrong\"; refunded in full (transactions)"
+ },
+ {
+  "file": "art/models/immortal/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "34b74282-c1b7-40c2-9454-15381d49c348",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"hood\" (resubmitted after the failed try). Submitted"
+ },
+ {
+  "file": "art/models/immortal/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "1dc1be87-a9ee-4301-8d6c-63d963b78eea",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\" (resubmitted after the failed try). Submitted"
  }
 ]

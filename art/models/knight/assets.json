@@ -39,13 +39,20 @@
   "model": "sam_3_3d (export_textured_glb; input weapon.png)",
   "job_id": "3e266936-b617-4ace-9214-9c4b5b61c1be",
   "credits": 1.0,
-  "prompt_short": "Text hint \"sword\". Submitted"
+  "prompt_short": "Text hint \"sword\". Result (1.0 MB): 1 unit long; straight blade with fuller ridge, straight cross-guard, brown leather grip, round pommel, thin in profile. Accepted on the first take"
+ },
+ {
+  "file": "(none: job failed)",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "7e8ee49c-d7d1-4df1-b4f6-7c087766010f",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\", resubmitted unchanged. Failed again on the server (\"Something went wrong. Please try again, or change your input files or prompt\"); no model. Counted as spent unless the refund is confirmed"
  },
  {
   "file": "art/models/knight/headgear.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
-  "job_id": "7e8ee49c-d7d1-4df1-b4f6-7c087766010f",
+  "job_id": "d7a4abe2-7bc3-4ed2-ae10-7b99102699da",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\" (resubmitted unchanged after the failed job). Submitted"
+  "prompt_short": "Text hint \"knight helmet\" (changed after two failures with \"helmet\"). Submitted"
  }
 ]

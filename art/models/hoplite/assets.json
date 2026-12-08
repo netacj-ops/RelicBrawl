@@ -4,27 +4,55 @@
   "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_hoplite + bare_hoplite)",
   "job_id": "b782a915-a946-4cf5-8a1c-01d942d371b7",
   "credits": 2.0,
-  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet or crest (short cropped dark brown hair, clean-shaven), no spear, shield or weapon; sleeveless bronze muscled breastplate, short dark charcoal tunic, skirt of brown leather strips with bronze studs to mid-thigh, bare arms and knees, bronze greaves, brown strap sandals; plain light grey background, even light, no shadow. Submitted"
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet or crest (short cropped dark brown hair, clean-shaven), no spear, shield or weapon; sleeveless bronze muscled breastplate, short dark charcoal tunic, skirt of brown leather strips with bronze studs to mid-thigh, bare arms and knees, bronze greaves, brown strap sandals; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: face and hair match the bare reference, five toes, open empty hands (fingers together, thumbs apart), arms about 30 deg out with background between arms and body and between the legs; the dark tunic hem shows below the leather strips"
  },
  {
   "file": "art/reference/hoplite/3d/headgear.png",
   "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_hoplite)",
   "job_id": "6ece8772-e910-4c3c-8891-86b628338d87",
   "credits": 1.25,
-  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: polished bronze, encloses head and face, rounded dome, narrow T-shaped eye and mouth opening, nose guard, long curved cheek guards, short flared neck guard; tall black horsehair crest on a low bronze holder from brow to back, tail hanging behind the neck; empty, three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. Submitted"
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: polished bronze, encloses head and face, rounded dome, narrow T-shaped eye and mouth opening, nose guard, long curved cheek guards, short flared neck guard; tall black horsehair crest on a low bronze holder from brow to back, tail hanging behind the neck; empty, three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take"
  },
  {
   "file": "art/reference/hoplite/3d/weapon.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_hoplite)",
   "job_id": "8070ba97-97ef-4213-a5b9-556c70e8b517",
   "credits": 1.25,
-  "prompt_short": "Only his spear as a fantasy game prop, same style: long straight spear, smooth round warm brown wooden shaft, dark iron leaf-shaped head with a middle ridge on a short socket, dark leather grip band near the middle, short bronze butt spike; upright, point up, whole spear in view, three-quarter view; plain light grey background, no shadow, no text. Submitted"
+  "prompt_short": "Only his spear as a fantasy game prop, same style: long straight spear, smooth round warm brown wooden shaft, dark iron leaf-shaped head with a middle ridge on a short socket, dark leather grip band near the middle, short bronze butt spike; upright, point up, whole spear in view, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take; shown nearly straight on, spear fills the height"
  },
  {
   "file": "art/reference/hoplite/3d/offhand.png",
   "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_hoplite)",
   "job_id": "ab7c2475-2423-4d33-a5fe-3e9c32e0af0b",
   "credits": 1.25,
-  "prompt_short": "Only his shield as a fantasy game prop, same style: large round gently domed shield, plain dark brown face with no emblem, wide flat polished bronze rim; upright, slight three-quarter view (about 30 deg), slightly above; plain light grey background, no shadow, no text. Submitted"
+  "prompt_short": "Only his shield as a fantasy game prop, same style: large round gently domed shield, plain dark brown face with no emblem, wide flat polished bronze rim; upright, slight three-quarter view (about 30 deg), slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take; turned nearer 45 deg than 30 (face looks oval, rim thickness shows)"
+ },
+ {
+  "file": "art/models/hoplite/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "ded9c36c-57b1-4f9c-8bb8-ebb7e5cbb8f3",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+ },
+ {
+  "file": "art/models/hoplite/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "d2bc4868-319e-42bf-8da9-5810299c9051",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\". Submitted"
+ },
+ {
+  "file": "art/models/hoplite/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "eacfb653-d0ef-42fc-84b7-f5e3f4f8e066",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"spear\". Submitted"
+ },
+ {
+  "file": "art/models/hoplite/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "a5148715-99f4-4ef9-992a-f0bb38ef7f55",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\". Submitted"
  }
 ]

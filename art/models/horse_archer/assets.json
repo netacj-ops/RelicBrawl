@@ -4,27 +4,62 @@
   "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_horse_archer + bare_horse_archer)",
   "job_id": "def08923-106c-442d-8360-402ce1f7e1c2",
   "credits": 2.0,
-  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet, fur hood or neck flaps (short dark brown hair, short full beard); no sabre, scabbard, bow, quiver or bag; brown laced lamellar coat, plate skirt to above the knees split front and sides, plate shoulder guards, olive collar and padded sleeves, charcoal sash, olive-grey trousers, tall brown riding boots; plain light grey background, even light, no shadow. (submitted, waiting)"
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no helmet, fur hood or neck flaps (short dark brown hair, short full beard); no sabre, scabbard, bow, quiver or bag; brown laced lamellar coat, plate skirt to above the knees split front and sides, plate shoulder guards, olive collar and padded sleeves, charcoal sash, olive-grey trousers, tall brown riding boots; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: open empty hands (seen edge-on, thumb apart), no weapon, his bare reference's face, hair and beard, background clear between arms, body and legs"
  },
  {
   "file": "art/reference/horse_archer/3d/headgear.png",
   "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_horse_archer)",
   "job_id": "e23e533b-aeb1-4a33-934d-e349c6593c90",
   "credits": 1.25,
-  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: pointed conical polished steel helmet with a short top spike, thick rolled tan-brown fur brim, long padded brown leather flaps down the sides and back, open face; empty (no head), three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text. (submitted, waiting)"
+  "prompt_short": "Only his helmet as a clean stylized-realistic 3D game asset render: pointed conical polished steel helmet with a short top spike, thick rolled tan-brown fur brim, long padded brown leather flaps down the sides and back, open face; empty (no head), three-quarter view from the front-left, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take; adds riveted bands on the cone and stitched quilting on the flaps"
  },
  {
-  "file": "art/reference/horse_archer/3d/weapon.png",
+  "file": "art/reference/horse_archer/3d/weapon_take1.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_horse_archer)",
   "job_id": "adf96758-41f2-4292-b7bd-3e3b86edf526",
   "credits": 1.25,
-  "prompt_short": "Only his sword as a fantasy game prop, same style: curved cavalry sabre, single-edged steel blade curving gently back and widening a little to the point, small straight dark iron cross-guard, dark brown leather grip, dark iron pommel cap; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text. (submitted, waiting)"
+  "prompt_short": "Only his sword as a fantasy game prop, same style: curved cavalry sabre, single-edged steel blade curving gently back and widening a little to the point, small straight dark iron cross-guard, dark brown leather grip, dark iron pommel cap; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). REJECTED: the blade came out S-shaped (reverse bend near the tip, a fantasy scimitar), not his gently curved sabre broadening near the tip; not used"
  },
  {
   "file": "art/reference/horse_archer/3d/offhand.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_horse_archer)",
   "job_id": "6c70fb61-36e6-4434-86ef-cfe65d2f4cda",
   "credits": 1.25,
-  "prompt_short": "Only his bow as a fantasy game prop, same style: short composite recurve bow, strung, brown horn-and-wood limbs with tips curving forward, darker tips, dark brown leather grip, one thin pale straight string; no arrow, hands or quiver; upright, from the side with a slight three-quarter turn, background clear between string and bow; plain light grey background, no shadow, no text. (submitted, waiting)"
+  "prompt_short": "Only his bow as a fantasy game prop, same style: short composite recurve bow, strung, brown horn-and-wood limbs with tips curving forward, darker tips, dark brown leather grip, one thin pale straight string; no arrow, hands or quiver; upright, from the side with a slight three-quarter turn, background clear between string and bow; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take: wood limbs with cream horn bands, dark curled tips, brass-ringed leather grip, string bound at both tips"
+ },
+ {
+  "file": "art/reference/horse_archer/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_horse_archer)",
+  "job_id": "4f305a09-80b3-4857-a650-271a6f6393ef",
+  "credits": 1.25,
+  "prompt_short": "Retake of the sabre picture, same settings: steppe cavalry sabre as a fantasy game prop, blade in ONE smooth even gentle curve like a shallow crescent (no S-bend, no reverse curve), edge on the convex side, last third a little broader with a clipped back edge at the point; small straight dark iron cross-guard, dark brown leather grip, dark iron pommel cap; no scabbard; upright, point up, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted: one even curve, broader last third, clipped point"
+ },
+ {
+  "file": "art/models/horse_archer/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "bb1c8169-46c1-4c12-b3ae-0887f7b1611a",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. (submitted, waiting)"
+ },
+ {
+  "file": "art/models/horse_archer/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "0c5380c4-e7a2-4894-bde8-b3ff634fd2ab",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\". (submitted, waiting)"
+ },
+ {
+  "file": "art/models/horse_archer/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "2d529b13-bac9-4949-84fa-6b54f5d93e00",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"bow\". (submitted, waiting)"
+ },
+ {
+  "file": "art/models/horse_archer/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "dabaf780-fe51-494c-ae8f-ecfccfffac6e",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"sword\". (submitted, waiting)"
  }
 ]

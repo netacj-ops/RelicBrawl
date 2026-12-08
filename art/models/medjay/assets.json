@@ -4,7 +4,7 @@
   "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_medjay + bare_medjay)",
   "job_id": "11ae5866-2f2b-4267-8373-cedfba64c1d0",
   "credits": 2.0,
-  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no headband (own black curly locks to the jaw), clean-shaven (bare ref's beard ignored), no sword or shield; wide checkered cream/gold/brown beaded collar, checkered arm band on his right upper arm only, tan leather bracers on both forearms, brown belt with round bronze disc, cream pleated linen kilt to mid-thigh with a longer front panel, brown strap sandals; plain light grey background, even light, no shadow. Submitted"
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no headband (own black curly locks to the jaw), clean-shaven (bare ref's beard ignored), no sword or shield; wide checkered cream/gold/brown beaded collar, checkered arm band on his right upper arm only, tan leather bracers on both forearms, brown belt with round bronze disc, cream pleated linen kilt to mid-thigh with a longer front panel, brown strap sandals; plain light grey background, even light, no shadow. (1744 x 2336). Accepted on the first take: thumb and four fingers on each open empty hand, five toes per foot, armband on the right arm only, clean-shaven"
  },
  {
   "file": "art/reference/medjay/3d/weapon.png",
@@ -42,10 +42,24 @@
   "prompt_short": "Text hint \"headband\". Submitted"
  },
  {
-  "file": "art/models/medjay/offhand.glb",
+  "file": "(failed, no file)",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "67a319d7-0865-4ba7-96c1-dbcb82114b88",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\". Submitted"
+  "prompt_short": "Text hint \"shield\". FAILED on the server: 'Something went wrong. Please try again, or change your input files or prompt.' Retaken with the same input"
+ },
+ {
+  "file": "art/models/medjay/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "118f8a60-1a4b-4900-8eaa-7afe5172f42b",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+ },
+ {
+  "file": "art/models/medjay/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "fc3fad42-2882-4a24-9854-c032cbb7de4a",
+  "credits": 1.0,
+  "prompt_short": "Retake of the failed shield job, same input, text hint \"shield\". Submitted"
  }
 ]

@@ -1,1 +1,30 @@
-[]
+[
+ {
+  "file": "art/reference/iklwa/3d/body_front.png",
+  "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_iklwa + bare_iklwa)",
+  "job_id": "16bef9bf-2e27-4422-8419-4ef555a0d003",
+  "credits": 2.0,
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no headband (short tightly curled black hair, short black beard from the bare ref), no spear or shield; shaggy cream-white fur bands round both upper arms and below both knees, short kilt of tan and light brown fur strips on a dark leather waist cord, otherwise bare, bare feet; plain light grey background, even light, no shadow. (submitted, result pending)"
+ },
+ {
+  "file": "art/reference/iklwa/3d/headgear.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_iklwa)",
+  "job_id": "af42a3de-5290-4cfd-82b2-3382b1c4c5b9",
+  "credits": 1.25,
+  "prompt_short": "Only his headband as a clean stylized-realistic 3D game asset render: thick padded ring of rolled spotted fur in tan, cream and dark brown (leopard-like), short fur flap hanging at each side over the ears; empty (no head), three-quarter view, slightly above; plain light grey background, no shadow, no text. (submitted, result pending)"
+ },
+ {
+  "file": "art/reference/iklwa/3d/weapon.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_iklwa)",
+  "job_id": "4c7e5a90-7b2e-4eba-a798-4aa376d9c452",
+  "credits": 1.25,
+  "prompt_short": "Only his short spear as a fantasy game prop, same style: a little longer than an arm, long broad leaf-shaped polished iron blade (a third of its length) with a centre ridge, straight dark brown wooden shaft, joint bound with brown hide, rounded butt; upright, blade up, three-quarter view; plain light grey background, no shadow, no text. (submitted, result pending)"
+ },
+ {
+  "file": "art/reference/iklwa/3d/offhand.png",
+  "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_iklwa)",
+  "job_id": "fa3c329c-cf52-4435-a7b8-5125810cea9f",
+  "credits": 1.25,
+  "prompt_short": "Only his shield as a fantasy game prop, same style: tall narrow oval of stiff hair-on cowhide in big dark brown and cream-white patches, a vertical double row of dark hide strips woven through slits down the middle, a wooden stick down the back sticking out above (with a small wrapped fur tuft) and below; upright, three-quarter view from the front; plain light grey background, no shadow, no text. (submitted, result pending)"
+ }
+]
