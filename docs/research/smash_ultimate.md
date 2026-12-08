@@ -234,21 +234,54 @@ No hitbox display: we add one (COMBAT.md §6).
 
 ## 11. Still missing (looked for, not found)
 
+Round 8 (`docs/research/parity/`, files 01 to 09, 2026-12-07) found most of this list. A struck line was found; the file named after it has the answer and its sources. Where a parity file and this reference differ, the parity file wins.
+
 - Stage sizes and blast zones in units.
 - Fighter height in units.
-- Hurtbox sizes.
-- Floor (getup) attack frame data; which actions cancel a spot dodge.
+- Hurtbox sizes. Still not published (09 §1.2).
+- ~~Floor (getup) attack frame data; which actions cancel a spot dodge.~~ Found: the getup attack is 45 frames with two 7 % hits (05 §1.4); a spot dodge is cancelled from frame 21 by any ground attack but a grab or a dash attack (03 §1.9).
 - Marth's up special intangibility (ufd and SmashWiki disagree).
-- Trump and regrab timers from a non-mod source (the built values come from mod changelogs).
-- Hang time above 100 %.
-- Missed-tech timings, and tech and tech-roll frames.
-- Rehit timers (`/Rehit_rate` is a 404).
+- ~~Trump and regrab timers from a non-mod source (the built values come from mod changelogs).~~ Found in the param dumps: 28, 0.9, 44 and 30 (06 §1.4).
+- ~~Hang time above 100 %.~~ Found: 6.5 s at any % (06 §1.2).
+- ~~Missed-tech timings, and tech and tech-roll frames.~~ Found (05 §1.2 to §1.4).
+- Rehit timers: the rule is found (per hitbox, in frames; 0 = once; 09 §1.4). How the game keeps count is still missing.
 - ECB shape and behaviour (`/ECB` and `/Size` are 404s).
-- Respawn delay.
-- The tumble knockback threshold of 90 (HDR).
-- Stick dead zone and the dash, walk and flick thresholds (SmashWiki has none; ours are our own values).
+- ~~Respawn delay.~~ Found: 60 frames gone, then a 60-frame descent (08 #14, #15; LIKELY).
+- ~~The tumble knockback threshold of 90 (HDR).~~ Tumble starts at KB 80 (02 §1.3; LIKELY). What HDR's 90 means is still unknown.
+- Stick thresholds: ~~the dash, walk and flick thresholds~~ are in the param dumps (01 §1.3). Still missing: the dead zone, and the forward smash's sideways threshold.
 - **Stopped looking (round 6):** stage widths and blast zones. No source has Ultimate's; our stage's blast zones get tuned by the KO % test (PLAN §3.4) instead.
-- Shield-break launch.
-- Tech window and lockout (11 and 40 on SmashWiki, 12 and 28 in mod changelogs).
+- ~~Shield-break launch.~~ Found: straight up to a height per fighter, Mario 44.1 units (03 §1.7). How the height becomes a speed is still UNSURE.
+- ~~Tech window and lockout (11 and 40 on SmashWiki, 12 and 28 in mod changelogs).~~ Found: 12 and 28 in the game's params (05 §1.1).
+
+**New gaps from round 8:**
+- The curve of the respawn invincibility between 60 and 120 frames (08 #18).
+- Whether a fighter can leave the respawn platform while it comes down (08 #15).
+- Which speed the top blast line compares with 2.4 units/frame (08 #20).
+- The time from the last KO to "GAME!" (08 #35).
+- The screen-shake sizes, and whether 50 and 70 count frames of hitstun (08 #27, #29).
+- What sets a heavy landing (07 §1.8).
+- The jump momentum formulas, such as the double jump's sideways speed (07 §1.6).
+- Ultimate's order for several hits on one target in one frame (the MVP uses Melee's).
+- Whether a hit on an invincible target enters the stale-move queue.
+
+**Corrections from round 8.** These rows above still hold the old text:
+
+| Row | Correction | File |
+|---|---|---|
+| §2 Edge cancel | Landing lag is never edge-cancelled: not aerials, special-fall landings or air dodges. Only a short list of specials can be | 06 §1.8 |
+| §3 Getup intangibility | The ×0.8, ×0.5, 0 decay applies to every ledge grab, not only tethers | 06 §1.8 |
+| §5 Hitlag | The squeeze above 15 frames happens only with the Spirits rule on, so a 30 % hit freezes 25 frames. The minimum of 5 has one source (UNSURE). The cap of 30 comes before the player-count factor (20 for a crouch-cancelling victim) | 02 §1.4 |
+| §5 Tumble | KB 80 and up: ⌊0.4 × KB⌋ ≥ 32, counted before the −1 (LIKELY) | 02 §1.3 |
+| §5 Screen shake | From 50 and 70 frames of hitstun, tumbling launches only; 85 and 95 are wrong (values LIKELY, unit UNSURE) | 08 #27, N3 |
+| §5 Tech | A 12-frame window and a 28-frame lockout. Once hitstun is over, a held shield techs a floor landing | 05 §1.1 |
+| §5 Priority (clanking) | On the clank frame only the two clankers can't hit each other. The rebound uses the stronger hit's damage for both. Aerials do clank with projectiles | 09 §1.6 |
+| §6 Shield break | The 3 and 5.4 mash values are SURE for Ultimate. The flight is a height per fighter (Mario 44.1 units) | 03 §1.7 |
+| §7 Grab | Against airborne targets the grab box is half as thick, not half as long | 04 §1.3 |
+| §7 Grab vs grab | 1 % each (SURE); the 1.2 % is probably 1 % × the 1-on-1 multiplier | 04 §1.4 |
+| §7 Throws | The thrower is invincible, not intangible | 04 §1.7 |
+| §7 Hitting the grabber | The extra 3 % comes whenever the grabber and/or the victim enter knockback. A third fighter's hits on the victim are armoured up to 10 % | 04 §1.9 |
+| §8 After leaving | Invincible, not intangible; 60 to 120 frames; the curve wasn't found | 08 #18, 09 §1.3 |
+| §8 Delay before appearing | 60 frames, then a 60-frame descent (LIKELY) | 08 #14, #15 |
+| §9 Angle 0 | Below 120 KB, a 0° hit on a grounded target always slides him and never tumbles, whatever the hitstun | 02 §1.7 |
 
 Each gets looked up again, with other sources, before the system that needs it is built; the research loop (PLAN §20) carries this list.
