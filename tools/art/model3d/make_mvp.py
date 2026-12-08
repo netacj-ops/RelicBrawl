@@ -322,14 +322,19 @@ def dizzy():
 # The view plays a cycle at the fighter's ground speed over the cycle's "ground" (docs/MVP.md 8.6), and it reads as
 # planted only between 0.75x and 1.25x its drawn rate, so each cycle is made for the game's full speed: P =
 # core/fighter.gd WALK_SPEED or RUN_SPEED x 2 / 256 px a frame, one drawing a frame (a held drawing would slide P a
-# frame). A planted foot moves back P a frame; at these speeds both feet leave the ground between steps (a jog, as the
-# doll's). Per cycle: the flat-foot ankle x at the strike and at toe-off (the stance covers the difference at P), the
-# foot's angle there (+ toe up), the swinging foot's lift, back kick and reach, and the body's lowest (mid-stance) and
-# highest (mid-flight) height in whole screen px.
+# frame). A planted foot moves back P a frame. The run: both feet leave the ground between steps, the body lowest
+# mid-stance. The walk, at 2 px a frame (the owner: "Slow it to fit"): a foot always down, both at each change of step,
+# the body highest over the planted leg. Per cycle: the flat-foot ankle x at the strike and at toe-off (the stance
+# covers the difference at P), the foot's angle there (+ toe up), the swinging foot's lift, back kick and reach, and the
+# body's lowest and highest height in whole screen px.
 FOOT_BALL, FOOT_HEEL = (7.0, -2.8), (-3.0, -4.05)     # the trial foot's ball joint and heel end from its ankle
 UPPER_BODY = ("hips", "spine", "chest", "neck", "upperarm.R", "forearm.R", "hand.R", "upperarm.L", "forearm.L",
               "hand.L", "foot.R", "foot.L")
-GAIT = {"walk": dict(n=20, strike_x=15, off_x=-15, strike=12, toe_off=-35, lift=6, kick=8, reach=2, low=-6, high=-3),
+# The walk (WALK_SPEED 256 since the owner's "Slow it to fit": P = 2.0): a foot down 13 of the 20 drawings (strike to
+# toe-off 26 screen px at P), so toe-off falls on a drawing and no foot leaves the ground between two; its sole is held
+# level on screen (level, see step()). Another walk speed needs strike_x and off_x fitted again.
+GAIT = {"walk": dict(n=20, strike_x=15.33, off_x=-15.33, strike=12, toe_off=-35, lift=3.5, kick=2.5,
+                     reach=1.5, low=-5, high=-3, level=True),
         "run": dict(n=14, strike_x=10, off_x=-14, strike=8, toe_off=-45, lift=7, kick=14, reach=2, low=-4, high=0)}
 
 
@@ -349,9 +354,14 @@ def step(phi, g, P, fac):
     behind, swings through and reaches before the next strike (tools/art/gait.py's step path)."""
     A0, A1, n = g["strike_x"], g["off_x"], g["n"]
     st = (A0 - A1) * SX / (P * n)
+    # level: the camera's 5 degree tilt shows a world-flat sole 0.6 px lower at the toe, so the renderer's ground snap
+    # (lowest point on the ground row) dropped the heel half a pixel when the foot flattened; toe up this much, the
+    # sole lies along the row
+    flat = math.degrees(math.atan2(ma.SIN_EL_AZ, ma.COS_EL)) if g.get("level") else 0.0
     if phi < st:
         u = phi / st
-        a = g["strike"] * (1 - u / 0.2) if u < 0.2 else 0.0 if u < 0.55 else g["toe_off"] * gait.smooth((u - 0.55) / 0.45)
+        a = (g["strike"] + (flat - g["strike"]) * u / 0.2 if u < 0.2 else flat if u < 0.55 else
+             flat + (g["toe_off"] - flat) * gait.smooth((u - 0.55) / 0.45))
         return ankle((A0 * SX - P * phi * n) / fac, 0.0, a), r(max(0.0, -a))
     u = (phi - st) / (1 - st)
     A = A1 + (A0 - A1) * gait.smooth(u) + g["reach"] * math.sin(math.pi * u ** 3)
@@ -377,7 +387,9 @@ def cycle(name, old, note):
     seq = []
     for f in range(n):
         ph = f / n
-        up = round(g["low"] + (g["high"] - g["low"]) * (1 - math.cos(2 * math.pi * ((2 * ph) % 1.0 - down / 2))) / 2)
+        mid = (1 + math.cos(2 * math.pi * ((2 * ph) % 1.0 - down / 2))) / 2     # 1 at mid-stance
+        mid = mid if down > 1 else 1 - mid      # a walk (feet down together) vaults over the planted leg; a run sinks
+        up = round(g["low"] + (g["high"] - g["low"]) * mid)
         b = sample(old, ph * old["len"])            # the near leg strikes at 0 in both, the far leg half a cycle on
         b["head"] = ma.head_for(b, TARGET)
         tw = math.radians(b["hips"][2])
@@ -387,15 +399,22 @@ def cycle(name, old, note):
         seq.append((f"f{f:02d}", {"root": ma.root_px(0, up), "bones": b, "ik": {"leg.R": aR, "leg.L": aL}}, None))
     a = move(name, n, seq, loop=True, at=list(range(n)), note=(
         f"Made for the game's full speed: a planted foot moves back {P} px a frame (the \"ground\" the view plays it "
-        f"by, docs/MVP.md 8.6), one drawing a frame, a foot down {down:.2f} of each step, both off the ground between "
-        f"steps. Legs on step paths (heel strike, flat, up on the ball; fold, swing, reach), the body lowest mid-stance; "
-        f"the upper body is make_anims.py's {name} at the same phase. " + note))
+        f"by, docs/MVP.md 8.6), one drawing a frame, a foot down {down:.2f} of each step, "
+        + ("both down at each change of step" if down > 1 else "both off the ground between steps") +
+        ". Legs on step paths (heel strike, flat, up on the ball; fold, swing, reach), the body "
+        + ("highest" if down > 1 else "lowest") +
+        f" mid-stance; the upper body is make_anims.py's {name} at the same phase. " + note))
     a["ground"] = P
     return a
 
 
 def walk():
-    return cycle("walk", ma.walk(), "A jogging walk: the game's full walk speed is too fast for a foot always down.")
+    old = ma.walk()
+    for p in old["poses"].values():     # hips held square, their swing moved to the chest: a planted foot turning
+        b = p["bones"]                  # with them slid 0.5 px at the toe
+        h, c = ma.vec(b["hips"]), ma.vec(b["chest"])
+        b["hips"], b["chest"] = [h[0], h[1], 0], [c[0], c[1], r(c[2] + h[2])]
+    return cycle("walk", old, "A walk: short quick steps, low over the ground, a foot always down.")
 
 
 def run():

@@ -194,7 +194,7 @@ neck, it reaches up behind the raised arm. More of it shows in pixels all the sa
 
 ### The MVP set (make_mvp.py, mvp_frames.py)
 
-- **Walk and run at the game's speeds.** At full speed the game moves him 4.83 px a frame walking and 7.37 running
+- **Walk and run at the game's speeds.** At full speed the game moves him 2.0 px a frame walking and 7.37 running
   (`tools/art/gait.py` `game_speed()`, from core/fighter.gd and view/main.gd). make_mvp.py draws the walk (20
   drawings) and run (14) at those speeds, one drawing per game frame. Their files carry `"ground"`: how far a planted
   foot moves back per animation frame, in frame px. The game uses it to play a cycle at the rate it was drawn at any
@@ -202,8 +202,11 @@ neck, it reaches up behind the raised arm. More of it shows in pixels all the sa
   upper body is make_anims.py's walk and run, sampled at the same point of the cycle.
 - **A leg's x is foreshortened on screen.** It shows at 0.848 at hips twist 0 and at less as the hips twist. So each
   planted foot moves back `P / fac` in the action file to move P px on screen (`fac` from the frame's hips twist).
-- **The walk is a jog.** At 4.83 px a frame, a foot can stay down only about 5 drawings of the 20 before the leg is
-  out of reach, so both feet leave the ground twice per cycle. A walk with a foot always down needs a slower game walk.
+- **The walk keeps a foot down.** At 2.0 px a frame (WALK_SPEED 256, the owner's "Slow it to fit") a foot is down
+  13 of the 20 drawings, both at each change of step. The body is highest over the planted leg (2 px bob), the hips
+  are held square (their swing goes to the chest), and the sole lies level on screen (`level`: toe up 2.7 degrees
+  against the camera's 5-degree tilt). Another walk speed needs `strike_x` and `off_x` fitted again: about 26 px of
+  planted travel is all his legs reach. At the old 4.83 px a frame the walk was a jog.
 
 - **Fitted numbers.** `BALL_O` (where the tucked ball's middle sits), the roll heights (`ROLL_F_DZ`, `ROLL_B_DZ`,
   `LEDGE_ROLL_DZ`), `REACH_FIX` and `PALM` (the sword palm on the ledge corner) were measured on this model's

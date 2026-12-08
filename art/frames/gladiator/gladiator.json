@@ -66,7 +66,7 @@
    ],
    "len": 20,
    "loop": true,
-   "ground": 4.828125,
+   "ground": 2.0,
    "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/walk.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
   },
   "run": {

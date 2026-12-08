@@ -3,6 +3,7 @@
 Written 2026-12-08, about 05:45, by the session that ran the Higgsfield runs. Replaces the 02:35 version.
 Updated about 06:20: walk and run were re-made at the game's speeds, with `"ground"` (the coordinator's request). The task,
 relayed by the supervisor from the owner: "yes finish the mvp but use the complete 3d higsfeild ones for it".
+Updated about 14:00: a new walk for the slower walk speed (the owner: "Slow it to fit", then "yes" to the sample).
 Updated about 08:15: a quality pass on all 37 moves was tried as a sample and turned down by the owner; the frames
 stay as they are (decision 3 below).
 
@@ -14,8 +15,9 @@ stay as they are (decision 3 below).
   (96, 144); each move has png, frames, at, len, loop, plus active, charge and roles where timings.json has them).
   Every entry's `art_source` starts with "3D:".
 - **Walk and run play at the game's speeds.** They are cycles of 20 and 14 drawings, one per game frame at full
-  speed. Their manifest entries carry `"ground": 4.828125` and `"ground": 7.3671875`: how far the planted foot moves
-  back per animation frame, in the frame's own px, which are the game's full walk and run speeds. A game that steps a
+  speed. Their manifest entries carry `"ground": 2.0` and `"ground": 7.3671875`: how far the planted foot moves
+  back per animation frame, in the frame's own px, which are the game's full walk and run speeds (walk_speed 256
+  since the owner's "Slow it to fit"; it was 618, 4.83 px a frame). A game that steps a
   cycle by ground speed plays them at the rate they were drawn. `view/frame_player.gd` does not read `ground` yet; at
   full speed, one drawing per frame, it plays them right anyway.
 - **Replaced:** the drawn run and forward smash. Copies of their strips and manifest entries are in
@@ -43,9 +45,20 @@ Every move is timed from `art/anims/timings.json`: the attacks from `classes.sho
 The charge frame of each smash shows a wind-up drawing. dsmash sweeps the ground in front (8-10) and then the ground
 behind him (16-18), as `art/frames/moves/short_sword.json` describes.
 
-Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 4.828125 and 7.3671875.
+Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 2.0 and 7.3671875.
 
 ## Checks (all passed again at about 06:15, after the new walk and run)
+
+- **Again at about 14:00, after the 2 px walk:**
+  - Only `walk.png` and the walk entry's `ground` changed; the other 36 strips and entries are byte for byte as in
+    fa66403.
+  - Walk feet: a sole on row 143 in all 20 drawings; slide at most 0.45 px. On the render, planted feet move back
+    2.02 px a frame on average.
+  - The full foot check passes (24 moves, 0 failing, nothing clipped).
+  - The move viewer plays all 37 moves (walk 20 of 20, 0 problems).
+  - Tests: 214 of 215. The suite has grown since the 46. The one failure, `tests/view/test_bot.gd`
+    `test_the_bot_does_not_walk_off_the_stage` ("the CPU lost no Life", 2 against 3), only runs the sim and loads
+    no art. It came after the build's change to core/fighter.gd (WALK_SPEED 256), not after the new walk files.
 
 - **Tests:** 46 of 46 (the baseline), `tests/view/test_frame_player.gd` included. `run_tests.ps1` imported the new
   strips first.
@@ -70,9 +83,9 @@ Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 4.82812
 
 ## Known limits (test art)
 
-- **The walk is a jog.** At the game's walk speed (4.83 px a frame, 290 px a second) a 20-drawing cycle lets a foot
-  stay down only about 5 drawings before the leg is out of reach. So both feet leave the ground twice per cycle. A
-  walk with a foot always down needs a slower walk speed in the game.
+- **The walk's steps are quick.** At 2 px a frame he takes about 6 steps a second (a 20-drawing cycle), because
+  his legs reach only about 26 px of planted travel. Slower steps would need a longer cycle and a slower walk still.
+  (At the old 4.83 px a frame a foot could stay down only about 5 of 20 drawings: a jog.)
 
 - The forward roll's last three drawings are flipped left to right, because MVP.md has ROLL_F end in IDLE "facing
   turned around". If the sim turns him at the end of the roll as specified, he faces the same way before and after
@@ -97,6 +110,12 @@ Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 4.82812
 
 ## What changed (since 02:35)
 
+- Since 08:15, the walk at 2 px a frame (make_mvp.py `GAIT` and `step()`, only `anims/walk.json` changed):
+  - A foot is down 13 of 20 drawings and both are down at each change of step. The body is highest over the planted
+    leg, with a 2 px bob.
+  - The sole is held level on screen: toe up 2.7 degrees, against the camera's tilt. Before, the ground snap dropped
+    the heel half a pixel when the foot flattened.
+  - The hips are held square and their swing goes to the chest, so a planted foot no longer turns with them.
 - Since 05:45:
   - make_mvp.py now makes walk and run, at the game's speeds (`GAIT`), with `ground`.
   - make_anims.py writes only jab1 and fsmash.
