@@ -2,8 +2,8 @@
 
 The same job as the free trial (`tools/art/trial3d/`, plain shapes on a skeleton), with his body as a textured,
 auto-rigged Higgsfield model (Meshy 7) and his two gear sets as Higgsfield models (SAM 3), so the owner can put the two
-side by side. Everything the trial fixed stays fixed: the same skeleton, the trial's action files for rest, walk and
-run (`tools/art/trial3d/anims`, unchanged; jab1 and fsmash are his own, made from the trial's, see below), the same
+side by side. Everything the trial fixed stays fixed: the same skeleton, the trial's action file for rest
+(`tools/art/trial3d/anims`, unchanged; walk, run, jab1 and fsmash are his own, see below), the same
 camera, cell, ground point and pixel step (`tools/art/trial3d/pixelize.py`, called through `pixelize_hf.py`, not
 copied). Both gear sets play the same action file for every move. Nothing in `tools/art/trial3d/` or
 `art/previews/trial3d/` is written.
@@ -25,14 +25,15 @@ The steps it runs (from the project root; `B` is Blender 5.3):
     python -B tools/art/model3d/pixelize_hf.py --raw art/previews/model3d/raw --anim walk --gear A --out art/previews/model3d
     python -B tools/art/model3d/compare_hf.py
 
-walk, run, jab1 and fsmash are rendered with `--anim tools/art/model3d/anims/<move>.json` (run_hf.sh `OWN`); `python
-tools/art/model3d/make_anims.py` writes those files from the trial's.
+walk, run, jab1 and fsmash are rendered with `--anim tools/art/model3d/anims/<move>.json` (run_hf.sh `OWN`).
+`make_anims.py` writes jab1 and fsmash from the trial's, and `make_mvp.py` writes the walk and run the game plays. The
+A/B previews here show the earlier walk and run until run_hf.sh is run again.
 
 **The MVP set** (gear A only, every move the game plays, in the game's own frame format; about 4 min):
 
-    python -B tools/art/model3d/make_mvp.py              # the other 33 action files (anims/<move>.json)
+    python -B tools/art/model3d/make_mvp.py              # the other 35 action files (anims/<move>.json)
     python -B tools/art/model3d/mvp_frames.py            # render all 37 (4 at a time) -> art/previews/model3d/mvp,
-                                                         # then art/frames/gladiator, the sheet and the attacks GIF
+                                                         # then art/frames/gladiator, the sheet and the GIFs
     python -B tools/art/model3d/mvp_frames.py check      # check_hf.py on the standing moves + no clipped drawing
     python -B tools/art/model3d/mvp_frames.py render jab2 nair && python -B tools/art/model3d/mvp_frames.py game
                                                          # after changing some moves: re-render them, re-write the game files
@@ -46,10 +47,10 @@ are imported.
 | `gladiator_hf.blend` | Its output (13 MB, textures packed). |
 | `render_hf.py` | `tools/art/trial3d/render.py` for a textured model: imports render.py and apply.py (camera, settings, depth pass, action files, so nothing can drift) and adds the textured toon shader, his foot in the leg IK and the helmet on whole pixels (below). Same raw file names and timing json as the trial, plus `"action"`: the action file it played. |
 | `pixelize_hf.py` | `tools/art/trial3d/pixelize.py` (imported and run) with one more step after its despeckle, `calm`: a pixel more than 30 (summed RGB) from all 8 neighbours, with at least 5 opaque ones, takes their most common colour. Same arguments and files. |
-| `make_anims.py`, `anims/` | His own action files, made from the trial's: `walk.json` and `run.json` (a looser upper body and a real run, after the owner's "Fix motion first"), `jab1.json` (a short forward cut, for the sword and the axe alike) and `fsmash.json` (the swing drawing changed, and the front foot lifted in `recover2` so it steps home), all played by run_hf.sh (`OWN`) and by mvp_frames.py. |
-| `make_mvp.py` | The other 33 MVP action files in `anims/` (idle to dair): poses built from a few helpers (sword and shield by their angle in the picture, planted feet kept in place when the root moves, the head held level, an arm reach for the ledge), attack drawings timed by `tools/art/frames.py` `timing()` from `art/anims/timings.json` (`short_sword`) so the hit drawings sit on the active frames. Each file also carries `roles`. |
-| `mvp_frames.py` | Renders every MVP move with gear A (render_hf, pixelize_hf) into `art/previews/model3d/mvp`, writes `art/frames/gladiator/<move>.png` and `gladiator.json` in the format `tools/art/frames.py` writes (checks the hit and charge drawings as `tests/view/test_frame_player.gd` does), keeps the drawn frames it replaced in `art/frames/_drawn_backup/`, and makes `gladiator_mvp.png` and `gladiator_mvp_attacks.gif`. `check` runs check_hf.py on it. |
-| `check_hf.py` | The step-3 checks: planted feet against the moving ground, lowest row of every pixel drawing, palms and head against the bones the gear rides on. Runs itself inside Blender once per move and gear set on the action file the render played, then reads the pixel frames. A pair of drawings that moves a foot more than 4 px is a step (a lunge, a roll's foot touching down) and only that pair is let off. `--dir` (default `art/previews/model3d`) and `--gears` (default `AB`) pick the renders. Exit 1 if anything fails. |
+| `make_anims.py`, `anims/` | His own action files, made from the trial's: `jab1.json` (a short forward cut, for the sword and the axe alike) and `fsmash.json` (the swing drawing changed, and the front foot lifted in `recover2` so it steps home), played by run_hf.sh (`OWN`) and by mvp_frames.py. Its `walk()` and `run()` (a looser upper body and a real run, after the owner's "Fix motion first") are no longer written to files. make_mvp.py's walk and run take their upper body from them. |
+| `make_mvp.py` | The other 35 MVP action files in `anims/` (idle to dair): poses built from a few helpers (sword and shield by their angle in the picture, planted feet kept in place when the root moves, the head held level, an arm reach for the ledge), attack drawings timed by `tools/art/frames.py` `timing()` from `art/anims/timings.json` (`short_sword`) so the hit drawings sit on the active frames. Each file also carries `roles`. walk and run are cycles at the game's full speeds (`GAIT`, see "The MVP set") and carry `ground`. |
+| `mvp_frames.py` | Renders every MVP move with gear A (render_hf, pixelize_hf) into `art/previews/model3d/mvp`, writes `art/frames/gladiator/<move>.png` and `gladiator.json` in the format `tools/art/frames.py` writes (checks the hit and charge drawings as `tests/view/test_frame_player.gd` does), keeps the drawn frames it replaced in `art/frames/_drawn_backup/`, and makes `gladiator_mvp.png`, `gladiator_mvp_attacks.gif` and `gladiator_mvp_cycles.gif` (walk and run over ground ticks moving back their `ground` a frame). An action file's `ground` goes into its manifest entry. `check` runs check_hf.py on it. |
+| `check_hf.py` | The step-3 checks: planted feet against the moving ground, lowest row of every pixel drawing, palms and head against the bones the gear rides on. Runs itself inside Blender once per move and gear set on the action file the render played, then reads the pixel frames. A pair of drawings that moves a foot more than 4 px is a step (a lunge, a roll's foot touching down) and only that pair is let off. The ground moves back the action file's `ground` per drawing, or the trial's 1.442 and 3.684 px a frame for a walk or run file without one. `--dir` (default `art/previews/model3d`) and `--gears` (default `AB`) pick the renders. Exit 1 if anything fails. |
 | `compare_hf.py` | The owner's side by side: `compare_<move>.gif` and `compare_rest.png`. Reuses `tools/art/trial3d/compare.py` (cells, labels, 20 ms GIF timing). |
 | `sheet_ab.py` | The owner's overview from the pixel frames: `gladiator_AB.gif` (walk, run, jab 1 and forward smash, gear A above gear B, 3x, game speed) and `gladiator_AB.png` (every drawing at 2x, hit drawings underlined in red); while `art/previews/model3d/before/` (the first renders' frames and timing) exists, also `before_after_<walk|run|jab1>.gif`. Run it after run_hf.sh. |
 | `run_hf.sh` | build_hf, render_hf, pixelize_hf and compare_hf, in order (not make_anims.py, not sheet_ab.py, not the checks); stops at the first step that does not print its OK line. |
@@ -135,7 +136,8 @@ from here.
 
 All pass (exit 0), gear A and B alike, re-run after the review fixes (jab1 and fsmash on his own action files; only
 the jab1 numbers changed, as it is now a cut). The free test's numbers in brackets were measured the same way on
-`tools/art/trial3d/gladiator.blend` (the heel and toe ends of its soles), with a one-off script.
+`tools/art/trial3d/gladiator.blend` (the heel and toe ends of its soles), with a one-off script. The walk and run here are the sample's. The game's walk and run (make_mvp.py) are checked by
+`mvp_frames.py check`.
 
 | | walk | run | jab1 | fsmash |
 |---|---|---|---|---|
@@ -191,6 +193,17 @@ neck, it reaches up behind the raised arm. More of it shows in pixels all the sa
 - In the run's first flight drawing his lowest pixel is one row higher than the free test's (137 against 138).
 
 ### The MVP set (make_mvp.py, mvp_frames.py)
+
+- **Walk and run at the game's speeds.** At full speed the game moves him 4.83 px a frame walking and 7.37 running
+  (`tools/art/gait.py` `game_speed()`, from core/fighter.gd and view/main.gd). make_mvp.py draws the walk (20
+  drawings) and run (14) at those speeds, one drawing per game frame. Their files carry `"ground"`: how far a planted
+  foot moves back per animation frame, in frame px. The game uses it to play a cycle at the rate it was drawn at any
+  speed. The legs follow `GAIT`, the step path of gait.py: heel strike, flat, up on the ball, fold, swing, reach. The
+  upper body is make_anims.py's walk and run, sampled at the same point of the cycle.
+- **A leg's x is foreshortened on screen.** It shows at 0.848 at hips twist 0 and at less as the hips twist. So each
+  planted foot moves back `P / fac` in the action file to move P px on screen (`fac` from the frame's hips twist).
+- **The walk is a jog.** At 4.83 px a frame, a foot can stay down only about 5 drawings of the 20 before the leg is
+  out of reach, so both feet leave the ground twice per cycle. A walk with a foot always down needs a slower game walk.
 
 - **Fitted numbers.** `BALL_O` (where the tucked ball's middle sits), the roll heights (`ROLL_F_DZ`, `ROLL_B_DZ`,
   `LEDGE_ROLL_DZ`), `REACH_FIX` and `PALM` (the sword palm on the ledge corner) were measured on this model's

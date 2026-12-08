@@ -19,7 +19,8 @@ ROOT = HERE.parents[2]
 RAW, OUT, TRIAL = ROOT / "art/previews/model3d/raw", ROOT / "art/previews/model3d", ROOT / "art/previews/trial3d"
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"
 GROUND = 143                    # last row a planted sole (with its outline) may reach
-SPEED = {"walk": 1.442, "run": 3.684}   # screen px a planted foot moves back per game frame (the anims' _note)
+SPEED = {"walk": 1.442, "run": 3.684}   # px a planted foot moves back a frame in the trial's walk and run, which
+                                        # have no "ground" (an action file's own "ground" comes first)
 
 
 # ---------------------------------------------------------------- inside Blender: measure one action, one gear set
@@ -85,7 +86,7 @@ def checks(name, gear):
         all(r == GROUND for r, p in zip(rows, planted) if p) and not any(f[GROUND + 1:].any() for f in frames))
     if trial:
         rep("  the trial's lowest rows", [low(f) for f in trial])
-    v = SPEED.get(name, 0.0)
+    v = json.loads((ROOT / meta["action"]).read_text(encoding="utf-8")).get("ground", SPEED.get(name, 0.0))
     # a point is down when its foot is planted (lowest under 1 px, as render_hf.py) and it is within 0.5 px of the
     # foot's lowest point; a down point keeps its screen row and moves back with the ground, v px a game frame
     down = lambda r, k: r["feet"][k]["z"] < 1.0 and r["feet"][k]["z"] - min(r["feet"][f"{k[0]}.{e}"]["z"] for e in ("heel", "ball", "toe")) < 0.5

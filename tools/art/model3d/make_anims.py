@@ -165,7 +165,7 @@ def fsmash():
 
 def main():
     OUT.mkdir(exist_ok=True)
-    for name, a in (("walk", walk()), ("run", run()), ("jab1", jab1()), ("fsmash", fsmash())):
+    for name, a in (("jab1", jab1()), ("fsmash", fsmash())):    # walk and run: make_mvp.py (their upper body from here)
         (OUT / f"{name}.json").write_text(json.dumps(a, indent=1), encoding="utf-8")
         print(f"ANIMS OK {name}: {len(a['drawings'])} drawings -> {OUT / (name + '.json')}")
 

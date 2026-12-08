@@ -1,6 +1,7 @@
 # Hand-off: 3D art route (the Gladiator's MVP frames)
 
-Written 2026-12-08, about 05:45, by the session that ran the Higgsfield runs. Replaces the 02:35 version. The task,
+Written 2026-12-08, about 05:45, by the session that ran the Higgsfield runs. Replaces the 02:35 version.
+Updated about 06:20: walk and run were re-made at the game's speeds, with `"ground"` (the coordinator's request). The task,
 relayed by the supervisor from the owner: "yes finish the mvp but use the complete 3d higsfeild ones for it".
 
 ## Where things stand
@@ -10,11 +11,18 @@ relayed by the supervisor from the owner: "yes finish the mvp but use the comple
   `art/frames/gladiator/gladiator.json` in the existing format (PLAN §12.4: 192 x 160 cells, ground point
   (96, 144); each move has png, frames, at, len, loop, plus active, charge and roles where timings.json has them).
   Every entry's `art_source` starts with "3D:".
+- **Walk and run play at the game's speeds.** They are cycles of 20 and 14 drawings, one per game frame at full
+  speed. Their manifest entries carry `"ground": 4.828125` and `"ground": 7.3671875`: how far the planted foot moves
+  back per animation frame, in the frame's own px, which are the game's full walk and run speeds. A game that steps a
+  cycle by ground speed plays them at the rate they were drawn. `view/frame_player.gd` does not read `ground` yet; at
+  full speed, one drawing per frame, it plays them right anyway.
 - **Replaced:** the drawn run and forward smash. Copies of their strips and manifest entries are in
   `art/frames/_drawn_backup/`. The paper doll (`art/parts/gladiator/`) stays only as the fallback.
 - **To look at:** `art/previews/model3d/gladiator_mvp.png` shows every drawing of every move, with the game frames
   each one is on and a red bar under the hit drawings. `art/previews/model3d/gladiator_mvp_attacks.gif` plays the 15
-  attacks side by side at game speed, with a red bar while each one is active.
+  attacks side by side at game speed, with a red bar while each one is active. `gladiator_mvp_cycles.gif` plays the
+  walk and run over ground ticks that move back their `ground` each frame, so a planted foot keeps still on the ticks.
+  Its frames are 20 ms, the fastest a GIF plays, which is 5/6 of game speed.
 - **Credits:** none spent on this. No Higgsfield job has started since 02:10. Balance 2293.
 
 ## Timing
@@ -33,15 +41,19 @@ Every move is timed from `art/anims/timings.json`: the attacks from `classes.sho
 The charge frame of each smash shows a wind-up drawing. dsmash sweeps the ground in front (8-10) and then the ground
 behind him (16-18), as `art/frames/moves/short_sword.json` describes.
 
-## Checks (all passed, about 05:50, on the final files)
+Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 4.828125 and 7.3671875.
+
+## Checks (all passed again at about 06:15, after the new walk and run)
 
 - **Tests:** 46 of 46 (the baseline), `tests/view/test_frame_player.gd` included. `run_tests.ps1` imported the new
   strips first.
 - **Move viewer:** `view/move_viewer.tscn` was run headless with the gladiator selected. Each of the 37 moves played
-  for its full length, and every drawing was shown, inside its strip, with the doll hidden. 0 problems.
+  for its full length, and every drawing was shown, inside its strip, with the doll hidden (walk 20 of 20, run 14 of
+  14). 0 problems.
 - **Feet:** `python -B tools/art/model3d/mvp_frames.py check` covers the 24 standing moves. In every drawing with a
   foot down, the lowest sole is on row 143 (the row above the ground point) with nothing below it. A planted heel,
-  ball or toe moves at most 1 px between drawings (walk and run measured against the moving ground). Only a real
+  ball or toe moves at most 1 px between drawings (walk and run measured against ground moving back their own `ground` each drawing: at most 0.42 px in the walk and
+  0.58 px in the run). Only a real
   step is let off: a pair of drawings moving a foot more than 4 px, as when a roll's foot touches down.
   - The check used to let a whole foot off if any one pair was a step. It now lets off only that pair. Two kinds
     of foot-skating were found and fixed (the second showed only under the stricter rule):
@@ -52,9 +64,13 @@ behind him (16-18), as `art/frames/moves/short_sword.json` describes.
     lifted 3 px in the recovery drawing, so it steps home. The full check passes under the stricter rule.
 - **No drawing is clipped** by its cell's edge.
 - **The manifest** was checked as the test checks it: strip width = frames x 192, hit on every active frame, a
-  wind-up on the charge frame.
+  wind-up on the charge frame. Walk and run carry `ground`; run and fsmash are still in it.
 
 ## Known limits (test art)
+
+- **The walk is a jog.** At the game's walk speed (4.83 px a frame, 290 px a second) a 20-drawing cycle lets a foot
+  stay down only about 5 drawings before the leg is out of reach. So both feet leave the ground twice per cycle. A
+  walk with a foot always down needs a slower walk speed in the game.
 
 - The forward roll's last three drawings are flipped left to right, because MVP.md has ROLL_F end in IDLE "facing
   turned around". If the sim turns him at the end of the roll as specified, he faces the same way before and after
@@ -72,12 +88,18 @@ behind him (16-18), as `art/frames/moves/short_sword.json` describes.
 
 ## How to make them again
 
-    python -B tools/art/model3d/make_mvp.py              # 33 action files; walk, run, jab1, fsmash come from make_anims.py
-    python -B tools/art/model3d/mvp_frames.py            # render all 37, write art/frames/gladiator, sheet and GIF (~4 min)
+    python -B tools/art/model3d/make_mvp.py              # 35 action files; jab1 and fsmash come from make_anims.py
+    python -B tools/art/model3d/mvp_frames.py            # render all 37, write art/frames/gladiator, sheet and GIFs (~4 min)
     python -B tools/art/model3d/mvp_frames.py check      # the feet, ground and clip checks
     python -B tools/art/model3d/mvp_frames.py render dsmash && python -B tools/art/model3d/mvp_frames.py game sheet
 
 ## What changed (since 02:35)
+
+- Since 05:45:
+  - make_mvp.py now makes walk and run, at the game's speeds (`GAIT`), with `ground`.
+  - make_anims.py writes only jab1 and fsmash.
+  - mvp_frames.py puts `ground` in the manifest and makes `gladiator_mvp_cycles.gif`.
+  - check_hf.py measures a cycle against its own `ground`.
 
 - New: `tools/art/model3d/make_mvp.py`, `tools/art/model3d/mvp_frames.py`, and 33 action files in
   `tools/art/model3d/anims/`.

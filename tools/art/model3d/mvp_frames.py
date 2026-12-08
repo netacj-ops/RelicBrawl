@@ -8,13 +8,14 @@ view/frame_player.gd plays them with no code change.
                                                                 drawn frames these replace go to art/frames/_drawn_backup)
   python -B tools/art/model3d/mvp_frames.py sheet               art/previews/model3d/gladiator_mvp.png (every drawing, 2x,
                                                                 hit drawings underlined in red, ground or ledge drawn in)
-                                                                and gladiator_mvp_attacks.gif (the 15 attacks, game speed)
+                                                                and gladiator_mvp_attacks.gif (the 15 attacks, game speed),
+                                                                gladiator_mvp_cycles.gif (walk and run on moving ground)
   python -B tools/art/model3d/mvp_frames.py check               check_hf.py on the moves he stands in (planted feet, the
                                                                 ground row), then no drawing may touch its cell's edge
 With no step: render, game, sheet. Action files: tools/art/model3d/anims/<move>.json (make_anims.py: walk run jab1
 fsmash; make_mvp.py: the rest). Needs tools/art/model3d/gladiator_hf.blend (run_hf.sh builds it).
 """
-import concurrent.futures as cf, json, pathlib, shutil, subprocess, sys
+import concurrent.futures as cf, json, math, pathlib, shutil, subprocess, sys
 
 sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent
@@ -99,7 +100,8 @@ def entry(m):
     t = CLS.get(m, {})
     e = {"png": f"{m}.png", "frames": len(at), "at": at, "len": meta["len"], "loop": meta["loop"],
          **({"active": t["active"]} if "active" in t else {}), **({"charge": t["charge"]} if "charge" in t else {}),
-         **({"roles": act.get("roles") or ROLES[m]} if t else {}), "art_source": SOURCE.format(m)}
+         **({"roles": act.get("roles") or ROLES[m]} if t else {}), **({"ground": act["ground"]} if "ground" in act else {}),
+         "art_source": SOURCE.format(m)}
     if t:
         assert e["len"] == t["len"] and len(e["roles"]) == len(at), m
         for lo, hi in t["active"]:
@@ -203,10 +205,39 @@ def attacks_gif(seqs, path, s=2, cols=5, bar=6, pause=20):
     print(f"{path.name}: {len(frames)} frames, {sum(durations)} ms a loop")
 
 
+def cycles_gif(seqs, path, s=3, tick=3, top=20):
+    """The walk and run at full speed: one drawing a game frame over ground ticks moving back their "ground" px a
+    frame, so a planted foot keeps still on the ticks. 20 ms a frame, the fastest a GIF plays (the game: 60 a second)."""
+    bx = sa.box(list(seqs.values()))
+    bx = (*bx[:3], max(bx[3], 144 + tick + 2))                                                 # room for the ticks
+    cw, ch = (bx[2] - bx[0]) * s, (bx[3] - bx[1]) * s
+    gr = {n: json.loads((HERE / "anims" / f"{n}.json").read_text(encoding="utf-8"))["ground"] for n in seqs}
+    gap = {n: m["len"] * gr[n] / round(m["len"] * gr[n] / 24) for n, (m, _) in seqs.items()}    # ticks loop each cycle
+    frames = []
+    for t in range(math.lcm(*(m["len"] for m, _ in seqs.values()))):
+        img = Image.new("RGBA", (cw * len(seqs), top + ch), sa.BG)
+        dr = ImageDraw.Draw(img)
+        for k, (n, (m, ims)) in enumerate(seqs.items()):
+            i = max(j for j, d in enumerate(m["drawings"]) if d["at"] <= t % m["len"])
+            sa.text(img, (k * cw + 6, 2), f"{n}: ground {gr[n]:.2f} px a frame")
+            img.paste(tile(ims[i], bx, s, scenery(n, m, m["drawings"][i], bx)), (k * cw, top))
+            x, y = (-gr[n] * t) % gap[n], top + (144 - bx[1]) * s
+            while x < bx[2] - bx[0]:
+                dr.rectangle((k * cw + round(x * s), y, k * cw + round(x * s) + s - 1, y + tick * s), fill=GROUND)
+                x += gap[n]
+        frames.append(img.convert("RGB"))
+    pal = Image.new("P", (1, 1))
+    pal.putpalette([v for c in sorted({c for f in frames for _, c in f.getcolors(1 << 16)}) for v in c])
+    frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=20, loop=0, disposal=1, optimize=False)
+    print(f"{path.name}: {len(frames)} frames, {20 * len(frames)} ms a loop")
+
+
 def sheets():
     seqs = {m: sa.load(str(MVP), m, "A") for m in MOVES}
     sheet(seqs, PREV / "gladiator_mvp.png")
     attacks_gif({m: seqs[m] for m in ATTACKS}, PREV / "gladiator_mvp_attacks.gif")
+    cycles_gif({m: seqs[m] for m in ("walk", "run")}, PREV / "gladiator_mvp_cycles.gif")
 
 
 def check():

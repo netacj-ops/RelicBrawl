@@ -1,5 +1,5 @@
 """The Higgsfield Gladiator's other MVP moves as action files (docs/MVP.md 8.6): every move the game plays except
-walk, run, jab1 and fsmash, which make_anims.py writes. Gear A (sword and tall shield), the short_sword class.
+jab1 and fsmash, which make_anims.py writes. Gear A (sword and tall shield), the short_sword class.
 
   python tools/art/model3d/make_mvp.py        writes tools/art/model3d/anims/<move>.json
   python tools/art/model3d/mvp_frames.py      renders every MVP move to the game's frames (art/frames/gladiator)
@@ -27,8 +27,9 @@ import copy, json, math, pathlib, sys
 sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
-import make_anims as ma                 # rig maths: rot, chain, head_for, root_px
+import make_anims as ma                 # rig maths: rot, chain, head_for, root_px; the old walk and run
 import frames as drawn                  # tools/art/frames.py: timing() places drawings on a move's frame data
+import gait                             # tools/art/gait.py: game_speed() (core/fighter.gd), smooth()
 
 ROOT = HERE.parents[2]
 CLS = json.loads((ROOT / "art/anims/timings.json").read_text(encoding="utf-8"))["classes"]["short_sword"]
@@ -315,6 +316,90 @@ def dizzy():
             (rt(0, -6), -8, [-6, -7, 12], [-14, -10, 4]), (rt(-1, -5), -5, [-4, 0, 12], [-8, 2, -6])]):
         seq.append((f"sway{i}", pose(root, ik=feet(root), spine=spine, chest=chest, head=head, **base), None))
     return move("dizzy", 80, seq, loop=True, at=[0, 20, 40, 60], note="Swaying, head lolling, sword and shield drooping.")
+
+
+# ---------------------------------------------------------------- walk and run: step paths at the game's own speed
+# The view plays a cycle at the fighter's ground speed over the cycle's "ground" (docs/MVP.md 8.6), and it reads as
+# planted only between 0.75x and 1.25x its drawn rate, so each cycle is made for the game's full speed: P =
+# core/fighter.gd WALK_SPEED or RUN_SPEED x 2 / 256 px a frame, one drawing a frame (a held drawing would slide P a
+# frame). A planted foot moves back P a frame; at these speeds both feet leave the ground between steps (a jog, as the
+# doll's). Per cycle: the flat-foot ankle x at the strike and at toe-off (the stance covers the difference at P), the
+# foot's angle there (+ toe up), the swinging foot's lift, back kick and reach, and the body's lowest (mid-stance) and
+# highest (mid-flight) height in whole screen px.
+FOOT_BALL, FOOT_HEEL = (7.0, -2.8), (-3.0, -4.05)     # the trial foot's ball joint and heel end from its ankle
+UPPER_BODY = ("hips", "spine", "chest", "neck", "upperarm.R", "forearm.R", "hand.R", "upperarm.L", "forearm.L",
+              "hand.L", "foot.R", "foot.L")
+GAIT = {"walk": dict(n=20, strike_x=15, off_x=-15, strike=12, toe_off=-35, lift=6, kick=8, reach=2, low=-6, high=-3),
+        "run": dict(n=14, strike_x=10, off_x=-14, strike=8, toe_off=-45, lift=7, kick=14, reach=2, low=-4, high=0)}
+
+
+def ankle(A, lift, a):
+    """Ankle target [x, z, foot] for a foot whose flat ankle would be at x = A, lifted `lift`, turned `a` degrees
+    (+ toe up about the heel's end, - heel up about the ball joint, the points render_hf turns his foot about), so the
+    part still on the ground stays where the flat foot's is."""
+    px, pz = FOOT_HEEL if a > 0 else FOOT_BALL
+    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    return [r(A + px - px * c + pz * s), r(4.1 + lift + pz - px * s - pz * c), r(a)]
+
+
+def step(phi, g, P, fac):
+    """One foot at step phase phi (0 = heel strike): its ankle target and toe ccw. Down: heel strike toe up, flat, then
+    up on the ball (toes kept flat), the part on the ground moving back P screen px a frame: a leg's x shows on screen
+    times fac, the leg plane's foreshortening this frame (0.848 at hips twist 0, as K's). In the air: it folds up
+    behind, swings through and reaches before the next strike (tools/art/gait.py's step path)."""
+    A0, A1, n = g["strike_x"], g["off_x"], g["n"]
+    st = (A0 - A1) * SX / (P * n)
+    if phi < st:
+        u = phi / st
+        a = g["strike"] * (1 - u / 0.2) if u < 0.2 else 0.0 if u < 0.55 else g["toe_off"] * gait.smooth((u - 0.55) / 0.45)
+        return ankle((A0 * SX - P * phi * n) / fac, 0.0, a), r(max(0.0, -a))
+    u = (phi - st) / (1 - st)
+    A = A1 + (A0 - A1) * gait.smooth(u) + g["reach"] * math.sin(math.pi * u ** 3)
+    lift = g["lift"] * math.sin(math.pi * u) + g["kick"] * math.sin(math.pi * min(1.0, u / 0.6)) * (1 - u)
+    a = g["toe_off"] + (g["strike"] - g["toe_off"]) * gait.smooth(min(1.0, u / 0.7))
+    return ankle(A, lift, a), r(max(0.0, -a) * (1 - u))
+
+
+def sample(old, t):
+    """The upper body of an action file at frame t: a straight blend of the two drawings around it (looping)."""
+    ds, L = sorted(old["drawings"], key=lambda d: d["at"]), old["len"]
+    t %= L
+    i = max(k for k, d in enumerate(ds) if d["at"] <= t)
+    a, b = ds[i], ds[(i + 1) % len(ds)]
+    w = (t - a["at"]) / ((b["at"] - a["at"]) % L or L)
+    pa, pb = old["poses"][a["pose"]]["bones"], old["poses"][b["pose"]]["bones"]
+    return {k: [r(x + (y - x) * w) for x, y in zip(ma.vec(pa.get(k, 0)), ma.vec(pb.get(k, 0)))] for k in UPPER_BODY}
+
+
+def cycle(name, old, note):
+    g, P = GAIT[name], gait.game_speed(name)
+    n, down = g["n"], 2 * (g["strike_x"] - g["off_x"]) * SX / (P * g["n"])     # the part of a step a foot is down
+    seq = []
+    for f in range(n):
+        ph = f / n
+        up = round(g["low"] + (g["high"] - g["low"]) * (1 - math.cos(2 * math.pi * ((2 * ph) % 1.0 - down / 2))) / 2)
+        b = sample(old, ph * old["len"])            # the near leg strikes at 0 in both, the far leg half a cycle on
+        b["head"] = ma.head_for(b, TARGET)
+        tw = math.radians(b["hips"][2])
+        fac = SX * math.cos(tw) - SY * math.sin(tw)                     # K's denominator, at this hips twist
+        (aR, toR), (aL, toL) = step(ph, g, P, fac), step((ph + 0.5) % 1.0, g, P, fac)
+        b.update({"toe.R": toR, "toe.L": toL})
+        seq.append((f"f{f:02d}", {"root": ma.root_px(0, up), "bones": b, "ik": {"leg.R": aR, "leg.L": aL}}, None))
+    a = move(name, n, seq, loop=True, at=list(range(n)), note=(
+        f"Made for the game's full speed: a planted foot moves back {P} px a frame (the \"ground\" the view plays it "
+        f"by, docs/MVP.md 8.6), one drawing a frame, a foot down {down:.2f} of each step, both off the ground between "
+        f"steps. Legs on step paths (heel strike, flat, up on the ball; fold, swing, reach), the body lowest mid-stance; "
+        f"the upper body is make_anims.py's {name} at the same phase. " + note))
+    a["ground"] = P
+    return a
+
+
+def walk():
+    return cycle("walk", ma.walk(), "A jogging walk: the game's full walk speed is too fast for a foot always down.")
+
+
+def run():
+    return cycle("run", ma.run(), "A sprint with a high back kick.")
 
 
 # ---------------------------------------------------------------- dodges
@@ -703,7 +788,7 @@ def dair():
                 note="Sword raised high, then stabbed straight down between his knees.")
 
 
-MOVES = [idle, victory, crouch, jumpsquat, jump, fall, double_jump, land, skid, shield_hold, dizzy, roll_f, roll_b,
+MOVES = [idle, victory, walk, run, crouch, jumpsquat, jump, fall, double_jump, land, skid, shield_hold, dizzy, roll_f, roll_b,
          spot_dodge, air_dodge, hit, tumble, ledge_hang, ledge_climb, ledge_roll,
          jab2, jab3, ftilt, utilt, dtilt, dash_attack, usmash, dsmash, nair, fair, bair, uair, dair]
 
