@@ -42,11 +42,11 @@
   "prompt_short": "No text prompt (image only): body_front.png. (submitted, waiting)"
  },
  {
-  "file": "art/models/horse_archer/headgear.glb",
+  "file": "art/reference/horse_archer/3d/headgear_take1_sam.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "0c5380c4-e7a2-4894-bde8-b3ff634fd2ab",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\". (submitted, waiting)"
+  "prompt_short": "Text hint \"helmet\". REJECTED (kept for the record, not used): SAM lifted only the riveted steel cone with its spike (0.97 x 1.0 x 0.83); the fur brim and the padded leather neck flaps, his helmet's most visible parts, are missing. Retaken with Meshy 7 (next entry)"
  },
  {
   "file": "art/models/horse_archer/offhand.glb",
@@ -61,5 +61,12 @@
   "job_id": "dabaf780-fe51-494c-ae8f-ecfccfffac6e",
   "credits": 1.0,
   "prompt_short": "Text hint \"sword\". (submitted, waiting)"
+ },
+ {
+  "file": "art/models/horse_archer/headgear.glb",
+  "model": "meshy_v7_image_to_3d (textured, no rig, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input headgear.png)",
+  "job_id": "adfdc5d5-7505-4384-bbc0-e16b9f9a9c0f",
+  "credits": 38.0,
+  "prompt_short": "Retake of the helmet model (the recipe's retake for a broken SAM piece), image only: headgear.png. (submitted, waiting)"
  }
 ]

@@ -40,5 +40,12 @@
   "job_id": "39597091-3003-48e3-bd88-836ddff26b0e",
   "credits": 1.25,
   "prompt_short": "Retake, reworded as a fantasy game prop and as 'the long-handled axe by the man's feet': long-handled medieval axe, straight plain light-brown wooden handle as long as a broom, small dark iron butt cap, broad thin dark iron head with one wide crescent blade whose lower corner sweeps down in a long curved point (bearded), lighter polished rim; upright, head at the top, almost side-on, turned slightly; plain light grey background, no shadow, no text. Submitted"
+ },
+ {
+  "file": "art/models/huscarl/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "ffd92cd5-6ecd-4f8d-8139-8a60815fa6b6",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"axe\". Submitted"
  }
 ]

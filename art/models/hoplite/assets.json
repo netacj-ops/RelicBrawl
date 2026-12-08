@@ -32,27 +32,27 @@
   "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
   "job_id": "ded9c36c-57b1-4f9c-8bb8-ebb7e5cbb8f3",
   "credits": 44.0,
-  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+  "prompt_short": "No text prompt (image only): body_front.png. Result (4.6 MB): one mesh, 20000 triangles, one 2048 x 2048 texture, the 24-bone humanoid rig, 1.7 m, one-frame clip, plus the usual stray Icosphere (left in the file; still.py skips it). Breastplate, leather strips, dark tunic hem, greaves and sandals all textured like the picture. Arm/thigh bend test and a stride test (one thigh forward, one back with the knee bent, arms lowered, both elbows bent): limbs move separately, the strip skirt stays on the hips, the breastplate keeps its shape, no tearing. Accepted on the first take"
  },
  {
   "file": "art/models/hoplite/headgear.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "d2bc4868-319e-42bf-8da9-5810299c9051",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\". Submitted"
+  "prompt_short": "Text hint \"helmet\". Result (1.6 MB): 15340 triangles, 1024 texture, no rig, 1 unit tall with the crest (0.44 wide, 0.71 deep), face toward glTF +Z; dome, brow band, T-shaped opening, nose and cheek guards, flared neck guard, hollow inside, black crest as a thin fin from brow to back with its tail behind the neck. Accepted on the first take"
  },
  {
   "file": "art/models/hoplite/weapon.glb",
   "model": "sam_3_3d (export_textured_glb; input weapon.png)",
   "job_id": "eacfb653-d0ef-42fc-84b7-f5e3f4f8e066",
   "credits": 1.0,
-  "prompt_short": "Text hint \"spear\". Submitted"
+  "prompt_short": "Text hint \"spear\". Result (0.9 MB): 1052 triangles, 1024 texture, no rig, 1 unit long along Z; iron head, socket ring, wooden shaft, leather grip band, bronze butt spike. The head came out four-sided (diamond section, the same from front and side) rather than a flat leaf, which still reads as a spearhead. Accepted on the first take"
  },
  {
   "file": "art/models/hoplite/offhand.glb",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "a5148715-99f4-4ef9-992a-f0bb38ef7f55",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\". Submitted"
+  "prompt_short": "Text hint \"shield\". Result (1.4 MB): 6478 triangles, 1024 texture, no rig, 1 unit tall, 0.88 wide (slightly oval from the picture's angle; scale X by 1.14 to make it round), 0.22 deep. The domed brown outer face with the bronze rim faces glTF -Z (back); the inside, with an invented bent hand grip, faces +Z (so the still's front view shows the inside). Accepted on the first take"
  }
 ]

@@ -56,17 +56,45 @@
   "prompt_short": "Text hint \"shield\". Failed at once with the generic error \"Something went wrong\"; refunded in full (transactions)"
  },
  {
-  "file": "art/models/immortal/headgear.glb",
+  "file": "art/models/immortal/headgear.glb (failed try 2)",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "34b74282-c1b7-40c2-9454-15381d49c348",
   "credits": 1.0,
-  "prompt_short": "Text hint \"hood\" (resubmitted after the failed try). Submitted"
+  "prompt_short": "Text hint \"hood\", same settings. Failed again with the generic error; refunded"
  },
  {
-  "file": "art/models/immortal/offhand.glb",
+  "file": "art/models/immortal/offhand.glb (failed try 2)",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "1dc1be87-a9ee-4301-8d6c-63d963b78eea",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\" (resubmitted after the failed try). Submitted"
+  "prompt_short": "Text hint \"shield\", same settings. Failed again with the generic error; refunded"
+ },
+ {
+  "file": "art/models/immortal/headgear.glb (failed try 3)",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.2; input headgear.png)",
+  "job_id": "1b90dfce-cf9a-4592-8e61-c6731ee74537",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"hood\", detection threshold 0.2. Failed again at once with the generic error; refunded"
+ },
+ {
+  "file": "art/models/immortal/offhand.glb (failed try 3)",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.2; input offhand.png)",
+  "job_id": "efe8ee1e-9957-4d7b-8f95-d0eff587fdd3",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\", detection threshold 0.2. Failed again at once with the generic error; refunded"
+ },
+ {
+  "file": "art/models/immortal/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input headgear.png)",
+  "job_id": "7cf82e83-03c1-48e6-98b9-00dcdb0513ba",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"headscarf\", detection threshold 0.1 (try 4). Submitted"
+ },
+ {
+  "file": "art/models/immortal/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input offhand.png)",
+  "job_id": "84685820-06af-4a25-ab9c-3bfda3de90ab",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"wicker shield\", detection threshold 0.1 (try 4). Submitted"
  }
 ]

@@ -4,27 +4,83 @@
   "model": "gpt_image_2_6 (high, 2k, 3:4; refs warrior_iklwa + bare_iklwa)",
   "job_id": "16bef9bf-2e27-4422-8419-4ef555a0d003",
   "credits": 2.0,
-  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no headband (short tightly curled black hair, short black beard from the bare ref), no spear or shield; shaggy cream-white fur bands round both upper arms and below both knees, short kilt of tan and light brown fur strips on a dark leather waist cord, otherwise bare, bare feet; plain light grey background, even light, no shadow. (submitted, result pending)"
+  "prompt_short": "The same man as a clean stylized-realistic 3D character render (not pixel art), front, A-pose (arms ~40 deg out, legs a little apart, open empty hands); no headband (short tightly curled black hair, short black beard from the bare ref), no spear or shield; shaggy cream-white fur bands round both upper arms and below both knees, short kilt of tan and light brown fur strips on a dark leather waist cord, otherwise bare, bare feet; plain light grey background, even light, no shadow (1744 x 2336). Accepted on the first take: clean A-pose, gaps at the arms and legs, five toes each foot, open relaxed hands, no weapon; the waist cord came out as a twisted rope"
  },
  {
   "file": "art/reference/iklwa/3d/headgear.png",
   "model": "gpt_image_2_6 (high, 1k, 1:1; ref warrior_iklwa)",
   "job_id": "af42a3de-5290-4cfd-82b2-3382b1c4c5b9",
   "credits": 1.25,
-  "prompt_short": "Only his headband as a clean stylized-realistic 3D game asset render: thick padded ring of rolled spotted fur in tan, cream and dark brown (leopard-like), short fur flap hanging at each side over the ears; empty (no head), three-quarter view, slightly above; plain light grey background, no shadow, no text. (submitted, result pending)"
+  "prompt_short": "Only his headband as a clean stylized-realistic 3D game asset render: thick padded ring of rolled spotted fur in tan, cream and dark brown (leopard-like), short fur flap hanging at each side over the ears; empty (no head), three-quarter view, slightly above; plain light grey background, no shadow, no text (1024 x 1024). Accepted on the first take: a leopard-spotted fur ring with two hanging side flaps"
  },
  {
   "file": "art/reference/iklwa/3d/weapon.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_iklwa)",
   "job_id": "4c7e5a90-7b2e-4eba-a798-4aa376d9c452",
   "credits": 1.25,
-  "prompt_short": "Only his short spear as a fantasy game prop, same style: a little longer than an arm, long broad leaf-shaped polished iron blade (a third of its length) with a centre ridge, straight dark brown wooden shaft, joint bound with brown hide, rounded butt; upright, blade up, three-quarter view; plain light grey background, no shadow, no text. (submitted, result pending)"
+  "prompt_short": "Only his short spear as a fantasy game prop, same style: a little longer than an arm, long broad leaf-shaped polished iron blade (a third of its length) with a centre ridge, straight dark brown wooden shaft, joint bound with brown hide, rounded butt; upright, blade up, three-quarter view; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take (shown nearly face-on rather than three-quarter); passed the safety filter"
  },
  {
   "file": "art/reference/iklwa/3d/offhand.png",
   "model": "gpt_image_2_6 (high, 1k, 2:3; ref warrior_iklwa)",
   "job_id": "fa3c329c-cf52-4435-a7b8-5125810cea9f",
   "credits": 1.25,
-  "prompt_short": "Only his shield as a fantasy game prop, same style: tall narrow oval of stiff hair-on cowhide in big dark brown and cream-white patches, a vertical double row of dark hide strips woven through slits down the middle, a wooden stick down the back sticking out above (with a small wrapped fur tuft) and below; upright, three-quarter view from the front; plain light grey background, no shadow, no text. (submitted, result pending)"
+  "prompt_short": "Only his shield as a fantasy game prop, same style: tall narrow oval of stiff hair-on cowhide in big dark brown and cream-white patches, a vertical double row of dark hide strips woven through slits down the middle, a wooden stick down the back sticking out above (with a small wrapped fur tuft) and below; upright, three-quarter view from the front; plain light grey background, no shadow, no text (688 x 1024). Accepted on the first take (shown face-on rather than three-quarter; strips in two groups of six, rim laced)"
+ },
+ {
+  "file": "art/models/iklwa/body.glb",
+  "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
+  "job_id": "f3cf86d7-d541-48a9-a08a-f71bd6b600e9",
+  "credits": 44.0,
+  "prompt_short": "No text prompt (image only): body_front.png. (submitted, result pending)"
+ },
+ {
+  "file": "(none: failed)",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "531af242-773a-428f-95db-58fe5d424513",
+  "credits": 0.0,
+  "prompt_short": "Text hint \"headband\". Failed after about 5 s with \"Something went wrong\"; the 1 credit was refunded (transactions). Resubmitted unchanged"
+ },
+ {
+  "file": "art/models/iklwa/weapon.glb",
+  "model": "sam_3_3d (export_textured_glb; input weapon.png)",
+  "job_id": "a93db136-f123-4b77-8615-f3496f5014dd",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"spear\". (submitted, result pending)"
+ },
+ {
+  "file": "(none: failed)",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "53352820-b483-4ae5-af37-ece4eae1a82d",
+  "credits": 0.0,
+  "prompt_short": "Text hint \"shield\". Failed after about 5 s with \"Something went wrong\"; the 1 credit was refunded (transactions). Resubmitted unchanged"
+ },
+ {
+  "file": "(none: failed)",
+  "model": "sam_3_3d (export_textured_glb; input headgear.png)",
+  "job_id": "56903b44-c8b2-483a-bbd8-e11b436dcd4e",
+  "credits": 0.0,
+  "prompt_short": "Text hint \"headband\" (resubmission of the failed 531af242). Failed again within seconds (\"Something went wrong\"); refunded"
+ },
+ {
+  "file": "(none: failed)",
+  "model": "sam_3_3d (export_textured_glb; input offhand.png)",
+  "job_id": "926fff4e-9174-4586-8c2a-7a968a922206",
+  "credits": 0.0,
+  "prompt_short": "Text hint \"shield\" (resubmission of the failed 53352820). Failed again within seconds (\"Something went wrong\"); refunded"
+ },
+ {
+  "file": "art/models/iklwa/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.2; input headgear.png)",
+  "job_id": "eba7df43-de0f-451f-b895-37769dd38313",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"headband\", detection threshold lowered to 0.2 after two fast failures. (submitted, result pending)"
+ },
+ {
+  "file": "art/models/iklwa/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.2; input offhand.png)",
+  "job_id": "2dea1338-082f-4b3c-885e-12ed6b02db54",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"shield\", detection threshold lowered to 0.2 after two fast failures. (submitted, result pending)"
  }
 ]

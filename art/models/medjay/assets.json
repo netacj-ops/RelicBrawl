@@ -56,10 +56,17 @@
   "prompt_short": "No text prompt (image only): body_front.png. Submitted"
  },
  {
-  "file": "art/models/medjay/offhand.glb",
+  "file": "(failed, no file)",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "fc3fad42-2882-4a24-9854-c032cbb7de4a",
   "credits": 1.0,
-  "prompt_short": "Retake of the failed shield job, same input, text hint \"shield\". Submitted"
+  "prompt_short": "Retake of the failed shield job, same input, text hint \"shield\". FAILED again with the same server error"
+ },
+ {
+  "file": "art/models/medjay/offhand.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.15; input offhand.png)",
+  "job_id": "9eb8f933-642c-4fb1-b115-176ae0d4d1b1",
+  "credits": 1.0,
+  "prompt_short": "Third try at the shield: same input, text hint \"shield\", detection_threshold lowered to 0.15 (the two quick failures looked like the detector not finding a 'shield' in a framed hide with no boss or grip). Submitted"
  }
 ]

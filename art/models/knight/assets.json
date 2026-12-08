@@ -25,7 +25,7 @@
   "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
   "job_id": "0668b1d2-257a-4033-ad03-b0458b267abb",
   "credits": 44.0,
-  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+  "prompt_short": "No text prompt (image only): body_front.png. Result (5.2 MB): one mesh, 20000 triangles, one 2048 x 2048 texture, the 24-bone humanoid rig, 1.7 m, one-frame clip, plus the usual stray Icosphere. Arm/thigh bend test and stride test clean: legs part, surcoat and mail skirt stay on the hips with no tearing, shoulder plates follow the arms. Accepted on the first take"
  },
  {
   "file": "(none: job failed)",
@@ -49,10 +49,31 @@
   "prompt_short": "Text hint \"helmet\", resubmitted unchanged. Failed again on the server (\"Something went wrong. Please try again, or change your input files or prompt\"); no model. Counted as spent unless the refund is confirmed"
  },
  {
-  "file": "art/models/knight/headgear.glb",
+  "file": "(none: job failed)",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "d7a4abe2-7bc3-4ed2-ae10-7b99102699da",
   "credits": 1.0,
-  "prompt_short": "Text hint \"knight helmet\" (changed after two failures with \"helmet\"). Submitted"
+  "prompt_short": "Text hint \"knight helmet\". Failed a third time within seconds with the generic error; no model. SAM failures were refunded account-wide (transactions); counted as spent here"
+ },
+ {
+  "file": "(none: job failed)",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input headgear.png)",
+  "job_id": "979bfdf9-2722-4ce6-af62-fafc61e46f8e",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"helmet\", detection_threshold 0.1 (candidate 4a). Failed within seconds with the generic error; no model. Counted as spent"
+ },
+ {
+  "file": "(none: job failed)",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.05; input headgear.png)",
+  "job_id": "1d83d981-7b1c-4719-8f42-e0c6f93c2084",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"metal helmet\", detection_threshold 0.05 (candidate 4b). Queued about 4 minutes, then failed with the generic error; no model. Counted as spent"
+ },
+ {
+  "file": "art/models/knight/headgear.glb",
+  "model": "meshy_v7_image_to_3d (textured, no rig, triangle, target_polycount 10000, symmetry auto, remesh, no animation; input headgear.png)",
+  "job_id": "3efb1875-0760-498e-9a11-bafe4b9d2f5d",
+  "credits": 38.0,
+  "prompt_short": "No text prompt (image only): headgear.png. The recipe's retake model, used because sam_3_3d failed five times on this picture (hints helmet / knight helmet / metal helmet, thresholds default, 0.1, 0.05). Submitted"
  }
 ]

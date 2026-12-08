@@ -25,20 +25,20 @@
   "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
   "job_id": "1a61c791-8a5f-46ca-abb0-a09763f0da2e",
   "credits": 44.0,
-  "prompt_short": "No text prompt (image only): body_front.png. Submitted"
+  "prompt_short": "No text prompt (image only): body_front.png. Result (6.5 MB): one mesh, 20000 triangles, one 2048 x 2048 texture, the 24-bone humanoid rig, 1.7 m, one-frame clip, plus the usual stray Icosphere. Hair spikes, moustache, torc, mail shirt, belt plate, checked trousers and boots all there. Limbs bend separately in an arm/thigh test and a stride test (one thigh forward, one back, a knee and an elbow bent): the mail-shirt hem stays on the hips, no tearing. Accepted on the first take"
  },
  {
   "file": "art/models/celtic_champion/weapon.glb",
   "model": "sam_3_3d (export_textured_glb; input weapon.png)",
   "job_id": "d0257927-9ae8-476a-934f-052aefdf781e",
   "credits": 1.0,
-  "prompt_short": "Text hint \"sword\". Submitted"
+  "prompt_short": "Text hint \"sword\". Result (0.8 MB): 1158 triangles, 1024 texture, no rig, 1 unit long; ridged blade, straight bronze crossguard, leather grip, round pommel. Accepted on the first take"
  },
  {
   "file": "art/models/celtic_champion/offhand.glb",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "54a6b187-d806-4eb6-b29a-e6495a09d31e",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\". Submitted"
+  "prompt_short": "Text hint \"shield\". Result (1.4 MB): 5982 triangles, 1024 texture, no rig, 1 unit tall, 0.43 wide; oval plank face, bronze rim, spine and domed boss, slightly curved; SAM added a hand-grip loop on the back. Accepted on the first take"
  }
 ]

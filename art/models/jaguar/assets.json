@@ -32,55 +32,69 @@
   "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
   "job_id": "ae1677b6-cb4e-4872-8a2f-6afe8fad7cf1",
   "credits": 44.0,
-  "prompt_short": "No text prompt (image only): body_front.png"
+  "prompt_short": "No text prompt (image only): body_front.png. Result (4.9 MB): one mesh, 20000 triangles, one 2048 x 2048 texture, the 24-bone humanoid rig, 1.7 m, one-frame clip, plus the usual stray Icosphere; matches the picture (tunic spots, belt, cream flap, shin wraps, sandals, hair and beard). Stride test (thighs apart, a knee and an elbow bent): legs separate cleanly, the front flap and tunic skirt follow without tearing. Accepted on the first take"
  },
  {
   "file": "(none: failed) art/models/jaguar/headgear.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "466b008a-dd0a-4d11-9bc6-f1d7690849c5",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment. Counted as spent unless a refund is confirmed"
+  "prompt_short": "Text hint \"helmet\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment; refunded in full (+1 at 06:46:34 UTC), so it cost nothing net"
  },
  {
   "file": "(none: failed) art/models/jaguar/weapon.glb",
   "model": "sam_3_3d (export_textured_glb; input weapon.png)",
   "job_id": "ac31760e-d22e-4cd0-aeaf-025674099b7c",
   "credits": 1.0,
-  "prompt_short": "Text hint \"club\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment. Counted as spent unless a refund is confirmed"
+  "prompt_short": "Text hint \"club\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment; refunded in full (+1 at 06:46:36 UTC), so it cost nothing net"
  },
  {
   "file": "(none: failed) art/models/jaguar/offhand.glb",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "4067ed9b-37af-40c4-893e-75ec23091317",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment. Counted as spent unless a refund is confirmed"
+  "prompt_short": "Text hint \"shield\". FAILED within seconds (\"Something went wrong\"), no file; SAM 3 was failing for every agent at that moment; refunded in full (+1 at 06:46:47 UTC), so it cost nothing net"
  },
  {
   "file": "(none: failed) art/models/jaguar/headgear.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png) - retry 1",
   "job_id": "9db1129e-0874-45c2-85ab-b8083cd869e9",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\" (same as the failed job). FAILED again (\"Something went wrong\"), no file. Counted as spent unless a refund is confirmed"
+  "prompt_short": "Text hint \"helmet\" (same as the failed job). FAILED again (\"Something went wrong\"), no file; refunded in full (+1 at 06:50:14 UTC), so it cost nothing net"
  },
  {
-  "file": "art/models/jaguar/headgear.glb",
+  "file": "(none: failed) art/models/jaguar/headgear.glb",
   "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input headgear.png) - retry 2",
   "job_id": "6aa019a1-0dea-46ff-b3fc-6cb17a34d131",
   "credits": 1.0,
-  "prompt_short": "Text hint \"helmet\", detection_threshold 0.1 (the default threshold seemed not to find a jaguar-head helmet)"
+  "prompt_short": "Text hint \"helmet\", detection_threshold 0.1 (the default threshold seemed not to find a jaguar-head helmet). FAILED a third time (\"Something went wrong\"), no file; refunded in full (+1 at 06:55:13 UTC), so it cost nothing net"
  },
  {
   "file": "art/models/jaguar/weapon.glb",
   "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input weapon.png) - retry 1",
   "job_id": "759f3914-17d9-4ceb-be8b-7f53f5418604",
   "credits": 1.0,
-  "prompt_short": "Text hint \"wooden club\", detection_threshold 0.1"
+  "prompt_short": "Text hint \"wooden club\", detection_threshold 0.1. Result (1.0 MB): flat paddle club, 8 dark stone chips on each edge, wrapped grip, round knob, 2882 triangles, 1024 texture, no rig, 1 unit long. Accepted"
  },
  {
   "file": "art/models/jaguar/offhand.glb",
   "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input offhand.png) - retry 1",
   "job_id": "ffafd069-7364-4f5e-a975-929e47f0c8e2",
   "credits": 1.0,
-  "prompt_short": "Text hint \"shield\", detection_threshold 0.1"
+  "prompt_short": "Text hint \"shield\", detection_threshold 0.1. Result (1.6 MB): round woven shield, bound brown rim, 5 hanging feathers (the picture has 8), weave a little softer than the picture, 6992 triangles, 1024 texture, no rig, 1 unit tall. Accepted"
+ },
+ {
+  "file": "art/models/jaguar/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input headgear.png) - retry 3a",
+  "job_id": "8b41ce1d-7328-4978-aa7a-bb683bcacc4b",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"headdress\", detection_threshold 0.1 (\"helmet\" failed three times on this picture). Result kept (2.1 MB): jaguar head with ears, eyes, fangs, open jaws, spotted hood and the whole feather crest fanned up and back, 24890 triangles, 1024 texture, no rig, 1 unit tall (back invented); hollow: open jaws about 3/4 of its depth deep, open neck, so his head fits inside"
+ },
+ {
+  "file": "(not kept: no feathers) art/models/jaguar/headgear.glb",
+  "model": "sam_3_3d (export_textured_glb, detection_threshold 0.1; input headgear.png) - retry 3b",
+  "job_id": "b9e7b9b6-d60b-4a5a-afe2-a9887235aeb8",
+  "credits": 1.0,
+  "prompt_short": "Text hint \"jaguar head\", detection_threshold 0.1 (sent with 3a, the better one is kept). Result not kept: clean jaguar head and hood but the feather crest was left out"
  }
 ]

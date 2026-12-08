@@ -32,27 +32,27 @@
   "model": "meshy_v7_image_to_3d (textured, rigged, pose_mode a-pose, triangle, target_polycount 20000, symmetry auto, remesh, no animation; input body_front.png)",
   "job_id": "a8bd3df6-3649-4da0-934a-9dba2ed148d5",
   "credits": 44.0,
-  "prompt_short": "No text prompt (image only): body_front.png. (submitted; result pending)"
+  "prompt_short": "No text prompt (image only): body_front.png. Result (4.4 MB): one mesh, 20000 triangles, one 2048 x 2048 texture, the 24-bone humanoid rig, 1.7 m, one-frame clip, plus the usual stray Icosphere. Looks like the picture (face, hair, crossed collar, vest, sash with olive ends, bracers, baggy trousers, shin wraps, split-toe shoes). Arm/thigh bend test and a stride test (one thigh forward, one back, one knee and one elbow bent): limbs move apart cleanly, trousers and sash ends follow with no tearing. Accepted on the first take"
  },
  {
   "file": "art/models/shinobi/headgear.glb",
   "model": "sam_3_3d (export_textured_glb; input headgear.png)",
   "job_id": "b9d7e23f-2108-433e-bc06-26153803119c",
   "credits": 1.0,
-  "prompt_short": "Text hint \"hood\". (submitted; result pending)"
+  "prompt_short": "Text hint \"hood\". Result (2.0 MB): 34974 triangles, 1024 texture, no rig, 1 unit tall; hood, face mask and neck drape in one piece, back invented smooth. A hollow shell: the eye opening is a real hole (rays pass through the front and hit only the inner back wall), so his own eyes can show through. Accepted on the first take"
  },
  {
   "file": "art/models/shinobi/weapon.glb",
   "model": "sam_3_3d (export_textured_glb; input weapon.png)",
   "job_id": "3d2a6a52-bcd8-41d0-bda5-7432b2a1b52d",
   "credits": 1.0,
-  "prompt_short": "Text hint \"sword\". (submitted; result pending)"
+  "prompt_short": "Text hint \"sword\". Result (1.0 MB): 1440 triangles, 1024 texture, no rig, 1 unit long, grip down, flat of the blade to the front; straight blade with angled point, square guard, wrapped grip, end cap. Accepted on the first take"
  },
  {
   "file": "art/models/shinobi/offhand.glb",
   "model": "sam_3_3d (export_textured_glb; input offhand.png)",
   "job_id": "575c5d9f-431c-41a4-bec7-5fa0e8f5b2ca",
   "credits": 1.0,
-  "prompt_short": "Text hint \"fan\". (submitted; result pending)"
+  "prompt_short": "Text hint \"fan\". Result (1.5 MB): 9198 triangles, 1024 texture, no rig, 1 unit wide; quarter-circle fan with pleated leaves, brown outer guards and pivot rivet (back invented dark; a little crumpled near the pivot). SAM laid it flat (face up), so it was stood upright like the other gear with one glTF node rotation (180 deg about glTF (0,1,1): face to glTF +Z, pivot down; mesh and texture untouched). Accepted on the first take"
  }
 ]
