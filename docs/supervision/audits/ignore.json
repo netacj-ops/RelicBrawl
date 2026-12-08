@@ -3,5 +3,6 @@
  "wf_c98563bc-0c9": "relic-brawl-animate (paper-doll keyframes), stopped by the user 2026-12-07 15:21; superseded by the rig rebuild wf_53bece62",
  "wf_a6950481-9c6": "3D warrior model batch, stopped at the owner's word 2026-12-08 02:09 (only the MVP); Varangian, Janissary and Han Swordsman never ran",
  "wf_d6ccfc1e-de9": "ultimate-parity-research: research done; its correct/check steps died on the Fable limit 01:19 and wf_b8536d56 replaces them (docs/handoff/coordination.md)",
- "wf_2cbe1206-393": "wave2-parity-spec: died on the Fable limit 01:17; parked until after the MVP, then a fresh Opus run (docs/handoff/coordination.md)"
+ "wf_2cbe1206-393": "wave2-parity-spec: died on the Fable limit 01:17; parked until after the MVP, then a fresh Opus run (docs/handoff/coordination.md)",
+ "wf_11d1ffd1": "MVP build paused at 07:04 for the second spec fix; it restarts fresh (Game, 07:04)"
 }

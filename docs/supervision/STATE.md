@@ -28,3 +28,5 @@ How to store the 3D files; a Fable re-review after 5pm; a credit cap for the nex
 
 - 05:40 MVP.md review (owner said ok): 2814 lines/325 KB, 0 repeated lines; growth is concrete Ultimate numbers and test cases (e.g. Track A 170 test rows with exact frames). Verdict: real rules, not padding; no tightening needed.
 - 06:10 Owner decided 3D storage: "git" (plain git). 46 GLBs, 107 MB, none over 50 MB. Relayed to Game; P0 rule 7 and audit updated.
+- 07:35 Owner: "If u need higs for MVP just use it". Credits pre-approved for the MVP Gladiator refinement (gladiator-3d) only; relayed. Audit: a rise in credits from gladiator jobs is approved; any other warrior is not.
+- 08:20 Owner rejected the Gladiator quality pass ("no just use the old ones"). The 37 anims stay as committed in fa66403. Do not redo it without a new ask.

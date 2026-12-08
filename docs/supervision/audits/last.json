@@ -1,8 +1,8 @@
 {
  "tests": 46,
  "credits": 652.5,
- "head": "d221b86163124a05930f9000af4f02db7f2328c7",
- "git_mb": 295,
+ "head": "7420559051fe572b1a3bcfca313c497363fad31f",
+ "git_mb": 335,
  "mvp": {
   "A sim": 0,
   "B data": 0,
@@ -16,9 +16,10 @@
   "rig.md"
  ],
  "wf_reported": [
+  "wf_11d1ffd1-590",
   "wf_2cbe1206-393",
   "wf_53bece62-1c8",
   "wf_d6ccfc1e-de9"
  ],
- "stamp": "2026-12-08_0603"
+ "stamp": "2026-12-08_0803"
 }
