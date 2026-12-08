@@ -1,72 +1,368 @@
 extends Node2D
-## M1 test scene: runs the Sim at a fixed 60 Hz and draws it: the stage as boxes, fighters as drawn animation
-## frames (view/frame_player.gd), or the paper doll (view/doll.gd) for a move that has no drawn frames yet. F1 toggles the training overlay with hurtboxes (PLAN §12.5, COMBAT.md §5), F11 fullscreen.
-## Keyboard: WASD, Space jump, L shield, Shift walk.
+## The game (MVP §2, §8, §11 Track D): runs the Sim at a fixed 60 Hz and draws it: the stage as boxes, the
+## fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for anything not drawn yet,
+## the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the tuning panel.
+## Keys (MVP §2.5): F1 boxes, F2 pause, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data and
+## restart, F6 CPU mode, F7 fighters, F9 pad stick jump, Enter restart after a win, F11 fullscreen.
+## Command line, after "--" (for test runs and recordings):
+##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1
+##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
+##   players=N   2 to 4 fighters (F7 changes it)
+##   lives=N     Lives each, instead of the tuning's
+##   seed=N      the sim's seed (12345)
+##   overlay=1   start with the F1 overlay on
 
-const PLAYERS := 4
 const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
-const SCREEN := Vector2(480, 270)  # world size in sim pixels
-const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the doll art at its native size (PLAN §2.2)
+const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
-## Fighter state -> animation (art/anims; attacks arrive with M2). AIR picks jump or fall by the fall speed.
-const ANIMS: Dictionary = {Fighter.State.IDLE: "idle", Fighter.State.WALK: "walk", Fighter.State.DASH: "run", Fighter.State.RUN: "run",
-	Fighter.State.RUN_TURN: "skid", Fighter.State.CROUCH: "crouch", Fighter.State.JUMPSQUAT: "jumpsquat", Fighter.State.LANDING: "land",
-	Fighter.State.TRUMPED: "tumble", Fighter.State.LEDGE_HANG: "ledge_hang", Fighter.State.LEDGE_CLIMB: "ledge_climb",
-	Fighter.State.LEDGE_ROLL: "ledge_roll", Fighter.State.LEDGE_JUMP: "jump", Fighter.State.RESPAWN: "idle"}
+const MAX_PLAYERS := 4
+const HINT_FRAMES := 600  # the key hint shows for the first 10 s
+const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
+const S := Fighter.State
+## The doll's walk and run cycles were drawn for 618 and RUN_SPEED sub-px a frame: art px a frame at 1x, the
+## planted speed P of MVP §8.6. Not Fighter.WALK_SPEED: the drawn cycle does not change when the walk does.
+const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 / 256.0}
+## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
+const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID: "skid", S.TEETER: "teeter",
+	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
+	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
+	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.KNOCKDOWN: "knockdown"}
 
-var sim := Sim.new(PLAYERS, 12345, 99)
+var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
+var moves: Moves
+var sim: Sim
+var count := 2
+var seed_value := 12345
+var lives_arg := 0  # 0 = the tuning's
+var cpu_mode: int = Bot.Mode.FIGHT
+var cpu_args: Array[int] = []
+var paused := false
+var overlay_on := false
+var use_doll := false
+var pad_stick_jump := true
 var inputs := PackedInt32Array()
-var debug_visible := true
-var players: Array[DollPlayer] = []
+var panel := TuningPanel.new()
+var hud := Hud.new()
+var effects := Effects.new()
+var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
+var dolls: Array[DollPlayer] = []
 var frames: Array[FramePlayer] = []
+var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
+var _cycle := PackedStringArray()
+var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
+var _air_from := PackedInt32Array()
+var _won_at := -1
+var _ticks := 0
 
 
 func _ready() -> void:
-	inputs.resize(PLAYERS)
-	for i in PLAYERS:
-		var player := DollPlayer.new(WARRIOR)
-		player.doll.z_index = Doll.Z_SPAN * (i + 1)
-		add_child(player.doll)
-		players.append(player)
+	_read_args()
+	tuning = Tuning.from_file()
+	moves = Moves.from_file()
+	_set_errors(tuning.errors, moves.errors)
+	if cpu_args.is_empty() and Input.get_connected_joypads().size() >= 2:
+		cpu_mode = Bot.Mode.OFF  # a second gamepad: a friend plays fighter 2 (MVP §9)
+	for i in MAX_PLAYERS:
+		var doll := DollPlayer.new(WARRIOR)
+		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
+		add_child(doll.doll)
+		dolls.append(doll)
 		var drawn := FramePlayer.new(WARRIOR)
 		drawn.z_index = Doll.Z_SPAN * (i + 1)
 		add_child(drawn)
 		frames.append(drawn)
-	_place_dolls()
+	over.z_index = Doll.Z_SPAN * (MAX_PLAYERS + 1)
+	over.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
+	over.draw.connect(_draw_over)
+	add_child(over)
+	effects.z_index = over.z_index + 1
+	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
+	effects.colours = PLAYER_COLOURS
+	add_child(effects)
+	hud.colours = PLAYER_COLOURS
+	add_child(hud)
+	add_child(panel)
+	panel.bind(tuning)
+	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
+	_restart()
+
+
+func _read_args() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var kv := arg.split("=")
+		if kv.size() != 2:
+			continue
+		match kv[0]:
+			"cpu":
+				for n in kv[1].split(","):
+					cpu_args.append(int(n) - 1)
+			"players":
+				count = clampi(int(kv[1]), 2, MAX_PLAYERS)
+			"lives":
+				lives_arg = maxi(int(kv[1]), 1)
+			"seed":
+				seed_value = int(kv[1])
+			"overlay":
+				overlay_on = kv[1] == "1"
+
+
+func _restart() -> void:
+	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves)
+	inputs.resize(count)
+	_phase.resize(count)
+	_phase.fill(0.0)
+	_cycle.resize(count)
+	_cycle.fill("")
+	_air_anim.resize(count)
+	_air_anim.fill("")
+	_air_from.resize(count)
+	_won_at = -1
+	effects.clear()
+	position = Vector2.ZERO
+	hud.sim = sim
+	hud.reset()
+
+
+func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
+	hud.errors = a + b
+
+
+## F5: both data files again, then a restart. A file with errors keeps the old data, and its errors stay on
+## screen until the next F5 (Tuning.load_file() changes nothing on an error).
+func _reload() -> void:
+	tuning.load_file()
+	var fresh := Moves.from_file()
+	if fresh.errors.is_empty():
+		moves = fresh
+	_set_errors(tuning.errors, fresh.errors)
+	panel.refresh()
+	_restart()
+
+
+## Fighter 2 unless the CPU is OFF, fighters 3 and 4 without a gamepad, and any named by cpu= (MVP §9).
+func _is_cpu(i: int) -> bool:
+	if cpu_mode == Bot.Mode.OFF:
+		return false
+	return i == 1 or i in cpu_args or (i >= 2 and not InputReader.has_pad(i))
 
 
 func _physics_process(_delta: float) -> void:
-	for i in PLAYERS:
-		inputs[i] = InputReader.read(i)
-	sim.step(inputs)
-	_place_dolls()
+	_ticks += 1
+	if not paused:
+		_advance()
+	for i in MAX_PLAYERS:
+		_place(i)
+	var labels := PackedStringArray()
+	for i in count:
+		labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
+	hud.labels = labels
+	hud.hint = paused or _ticks < HINT_FRAMES
+	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
+	hud.tick()
 	queue_redraw()
+	over.queue_redraw()
 
 
-func _place_dolls() -> void:
-	var sub := float(Fighter.SUB)
-	for i in sim.fighters.size():
-		var f: Fighter = sim.fighters[i]
-		var anim: String = ("jump" if f.vy < 0 else "fall") if f.state == Fighter.State.AIR else ANIMS.get(f.state, "idle")
-		var drawn := frames[i]
-		drawn.position = Vector2(f.x / sub, f.y / sub) * VIEW_SCALE
-		var has_frames := drawn.play(anim, f.state_frame)
-		var doll := players[i].doll
-		for node: Node2D in [drawn, doll]:
-			node.position = Vector2(f.x / sub, f.y / sub) * VIEW_SCALE
-			node.scale.x = f.facing
-			node.modulate.a = 0.45 if f.intangible() and (sim.frame / 3) % 2 == 0 else 1.0
-		drawn.visible = has_frames and f.state != Fighter.State.OUT
-		doll.visible = not has_frames and f.state != Fighter.State.OUT
-		if not has_frames:
-			players[i].show(anim, f.state_frame)
+## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.
+func _advance() -> void:
+	var ended: bool = sim.winner() != -1
+	for i in count:
+		if ended:
+			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1); step() only counts frames
+		elif _is_cpu(i):
+			inputs[i] = Bot.think(sim, i, cpu_mode)
+		else:
+			inputs[i] = InputReader.read(i, pad_stick_jump)
+	sim.step(inputs)
+	if _won_at < 0 and sim.winner() != -1:
+		_won_at = sim.frame
+	position = (effects.step(sim.events) * VIEW_SCALE).round()
+	for i in count:
+		_advance_phase(i)
+
+
+## The walk and run rule of MVP §8.6: the phase moves by the ground covered over the cycle's planted speed P,
+## so the planted foot does not slide. It holds while the fighter does not move forward.
+func _advance_phase(i: int) -> void:
+	var f: Fighter = sim.fighters[i]
+	var c := ""
+	if f.state == S.WALK:
+		c = _walk_name(i, f)
+	elif f.state == S.RUN or (f.state == S.DASH and not _has(i, "dash")):
+		c = "run"
+	var old: String = _cycle[i]
+	if c != old:
+		if c.begins_with("walk") and old.begins_with("walk"):
+			_phase[i] = _phase[i] / _cycle_frames(i, old) * _cycle_frames(i, c)
+		else:
+			_phase[i] = 0.0  # a new cycle; DASH into RUN keeps "run" and never gets here
+		_cycle[i] = c
+	if c != "" and f.vx * f.facing > 0 and _ground(i, c) > 0.0:
+		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
+
+
+## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
+func _walk_name(i: int, f: Fighter) -> String:
+	var v: int = absi(f.vx)
+	var w: int = sim.tuning.walk_speed
+	var want: String = "walk_slow" if v * 3 < w else ("walk_middle" if v * 4 < w * 3 else "walk")
+	return want if _has(i, want) else "walk"
+
+
+func _drawn(i: int, anim: String) -> bool:
+	return not use_doll and frames[i].anims.has(anim)
+
+
+func _has(i: int, anim: String) -> bool:
+	return _drawn(i, anim) or not dolls[i].find(anim).is_empty()
+
+
+## The animation's length in game frames, from whichever shows it.
+func _len(i: int, anim: String) -> int:
+	if _drawn(i, anim):
+		return int(frames[i].anims[anim].len)
+	return maxi(int(dolls[i].find(anim).get("len", 1)), 1)
+
+
+## A cycle's frame count and its planted speed P (0 = unknown: it plays one frame per game frame).
+func _cycle_frames(i: int, anim: String) -> int:
+	return int(frames[i].anims[anim].frames) if _drawn(i, anim) else _len(i, anim)
+
+
+func _ground(i: int, anim: String) -> float:
+	if _drawn(i, anim):
+		return float(frames[i].anims[anim].get("ground", 0.0))
+	return float(DOLL_GROUND.get(anim, 0.0))
+
+
+func _cycle_t(i: int, anim: String, f: Fighter) -> float:
+	if _ground(i, anim) <= 0.0:
+		return float(f.state_frame)
+	var k: int = int(_phase[i]) % _cycle_frames(i, anim)
+	return float(frames[i].anims[anim].at[k]) if _drawn(i, anim) else float(k)
+
+
+## [animation, frame, facing, shakes in hitlag]: the table of MVP §8.6.
+func _anim(i: int, f: Fighter) -> Array:
+	var t := float(f.state_frame)
+	var face: int = f.facing
+	if f.state != S.AIR:
+		_air_anim[i] = ""
+	if sim.winner() == i:
+		return ["victory", float(sim.frame - _won_at), face, false]
+	match f.state:
+		S.WALK:
+			var walk := _walk_name(i, f)
+			return [walk, _cycle_t(i, walk, f), face, false]
+		S.RUN:
+			return ["run", _cycle_t(i, "run", f), face, false]
+		S.DASH:
+			return ["dash", t, face, false] if _has(i, "dash") else ["run", _cycle_t(i, "run", f), face, false]
+		S.TURN:
+			return ["turn", t * _len(i, "turn") / sim.tuning.turn_frames, face, false] if _has(i, "turn") else ["idle", t, face, false]
+		S.TURN_DASH:
+			return ["turn_dash", t, face, false] if _has(i, "turn_dash") else ["run", 0.0, face, false]
+		S.RUN_TURN:
+			if _has(i, "turn_run"):
+				return ["turn_run", t, face, false]
+			return ["skid", t, -face if f.vx * f.facing < 0 else face, false]
+		S.AIR:
+			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 else "jump")
+			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
+				_air_anim[i] = air
+				_air_from[i] = sim.frame
+			return [air, float(sim.frame - _air_from[i]), face, false]
+		S.LANDING:
+			var land: String = "landing_lag" if f.land_lag > sim.tuning.heavy_landing_frames else "land"
+			return [land, t * _len(i, land) / maxi(f.land_lag, 1), face, false]
+		S.LEDGE_JUMP:
+			return ["ledge_jump" if _has(i, "ledge_jump") else "jump", t, face, false]
+		S.ATTACK, S.AIR_ATTACK:
+			return [Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "idle", t, face, false]
+		S.SHIELD_BREAK:
+			return ["shield_break", float(mini(f.state_frame, 39)), face, false]
+		S.BREAK_DOWN:
+			if f.state_frame < 25:
+				return ["knockdown", minf(t * _len(i, "knockdown") / 25.0, _len(i, "knockdown") - 1), face, false]
+			return ["getup", (t - 25.0) * _len(i, "getup") / maxi(sim.tuning.break_stand_frames, 1), face, false]
+		S.HITSTUN:
+			return ["hit", t, face, true]
+		S.TUMBLE:
+			return ["tumble", t, face, true]
+		S.DOWN_DAMAGE:
+			return ["knockdown", float(_len(i, "knockdown") - 1), face, true]
+		S.GETUP:
+			return ["getup", t * 30.0 / sim.tuning.getup_frames, face, false]
+	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
+
+
+## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
+func _place(i: int) -> void:
+	var drawn: FramePlayer = frames[i]
+	var doll: Doll = dolls[i].doll
+	drawn.visible = false
+	doll.visible = false
+	if i >= count:
+		return
+	var f: Fighter = sim.fighters[i]
+	if f.state == S.OUT or (f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
+		return
+	var a: Array = _anim(i, f)
+	var anim: String = a[0]
+	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
+	if f.state == S.RESPAWN:
+		pos.y -= _respawn_lift(f)
+	pos *= VIEW_SCALE
+	if a[3] and f.hitlag > 0:
+		pos.x += 1.0 if sim.frame % 2 == 0 else -1.0  # the hit shake, 1 px side to side
+	var node: Node2D = doll
+	if _drawn(i, anim):
+		node = drawn
+		drawn.position = pos  # before play(): it adds the charge tremble
+		drawn.play(anim, int(a[1]), f.charging())
+	else:
+		doll.position = pos
+		dolls[i].show(anim, a[1], f.charging())
+	node.visible = true
+	node.scale.x = a[2]
+	node.modulate.a = 0.5 if f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+
+
+## World px the respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
+static func _respawn_lift(f: Fighter) -> float:
+	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_F1:
-			debug_visible = not debug_visible
-		elif event.physical_keycode == KEY_F11:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_F1:
+			overlay_on = not overlay_on
+		KEY_F2:
+			paused = not paused
+		KEY_PERIOD:
+			paused = true
+			_advance()
+		KEY_F3:
+			use_doll = not use_doll
+		KEY_F4:
+			panel.visible = not panel.visible
+		KEY_F5:
+			_reload()
+		KEY_F6:
+			cpu_mode = (cpu_mode + 1) % MODE_NAMES.size()
+		KEY_F7:
+			count = 2 if count == MAX_PLAYERS else count + 1
+			_restart()
+		KEY_F9:
+			pad_stick_jump = not pad_stick_jump
+			hud.show_message("Stick jump on" if pad_stick_jump else "Stick jump off")
+		KEY_ENTER, KEY_KP_ENTER:
+			if sim.winner() != -1:
+				_restart()
+		KEY_F11:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
@@ -79,30 +375,67 @@ func _draw() -> void:
 	draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, 2), Color("a08a68"))
 	for p in st.platforms:
 		draw_rect(Rect2(p.x / sub, p.z / sub, (p.y - p.x) / sub, 3), Color("8a7558"))
-	for i in sim.fighters.size():
+	for i in count:
 		var f: Fighter = sim.fighters[i]
-		if f.state == Fighter.State.OUT:
+		if f.state == S.OUT or (f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 			continue
 		var feet := Vector2(f.x / sub, f.y / sub)
-		if f.state == Fighter.State.RESPAWN:
+		if f.state == S.RESPAWN:
+			feet.y -= _respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
 		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
-		if debug_visible:  # hurtbox
-			draw_rect(Rect2(feet.x - Fighter.WIDTH_PX / 2.0, feet.y - Fighter.HEIGHT_PX, Fighter.WIDTH_PX, Fighter.HEIGHT_PX), PLAYER_COLOURS[i], false, 0.5)
-		var centre := feet - Vector2(0, Fighter.HEIGHT_PX / 2.0)
-		if not Rect2(Vector2.ZERO, SCREEN).has_point(centre):  # off screen: marker at the edge (PLAN §3.1)
-			draw_circle(centre.clamp(Vector2(5, 5), SCREEN - Vector2(5, 5)), 4, PLAYER_COLOURS[i])
-	if debug_visible:
-		_draw_debug()
 
 
-func _draw_debug() -> void:
-	var font: Font = ThemeDB.fallback_font
-	var lines: PackedStringArray = ["frame %d  checksum %08x  (F1 hides)" % [sim.frame, sim.checksum()]]
-	for i in sim.fighters.size():
+## Over the fighters, in world px: the shield bubbles, and with F1 the hurtboxes and hitboxes.
+func _draw_over() -> void:
+	var sub := float(Fighter.SUB)
+	for i in count:
 		var f: Fighter = sim.fighters[i]
-		lines.append("P%d %-8s %-11s %3d  x %4d y %4d  vx %5.2f vy %5.2f" % [i + 1, InputReader.device_name(i),
-			Fighter.State.keys()[f.state], f.state_frame, f.x / Fighter.SUB, f.y / Fighter.SUB,
-			f.vx / float(Fighter.SUB), f.vy / float(Fighter.SUB)])
-	for n in lines.size():
-		draw_string(font, Vector2(4, 10 + n * 9), lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 1, 1, 0.85))
+		if f.state == S.OUT:
+			continue
+		if f.shielding():
+			var c: Vector3i = f.shield_circle()
+			var centre := Vector2(c.x, c.y) / sub
+			over.draw_circle(centre, c.z / sub, Color(PLAYER_COLOURS[i], 0.35))
+			over.draw_arc(centre, c.z / sub, 0.0, TAU, 32, PLAYER_COLOURS[i].lightened(0.5), -1.0)
+		if not overlay_on:
+			continue
+		for h in f.hurtboxes():
+			var col: Color = PLAYER_COLOURS[i]
+			if h[6] == 2:
+				col = Color(0.35, 0.6, 1.0)  # intangible: blue, as in Ultimate's training mode
+			elif h[6] == 1:
+				col = Color(0.35, 1.0, 0.45)  # invincible: green
+			_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, col, false)
+		for b in sim.hitboxes(i):
+			_capsule(Vector2(b[0], b[1]) / sub, Vector2(b[2], b[3]) / sub, b[4] / sub, Color(1.0, 0.15, 0.1), true)
+
+
+func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> void:
+	if r <= 0.0:
+		return
+	var ang: float = (b - a).angle()
+	var pts := PackedVector2Array()
+	for k in 9:
+		pts.append(b + Vector2.from_angle(ang - PI / 2.0 + PI * k / 8.0) * r)
+	for k in 9:
+		pts.append(a + Vector2.from_angle(ang + PI / 2.0 + PI * k / 8.0) * r)
+	if filled:
+		over.draw_colored_polygon(pts, Color(colour, 0.35))
+	pts.append(pts[0])
+	over.draw_polyline(pts, colour, -1.0)
+
+
+func _overlay_text() -> PackedStringArray:
+	var sub := float(Fighter.SUB)
+	var lines := PackedStringArray(["frame %d  checksum %08x%s  (F1 hides)" % [sim.frame, sim.checksum(), "  PAUSED" if paused else ""]])
+	for i in count:
+		var f: Fighter = sim.fighters[i]
+		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
+		var mv: String = Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "-"
+		lines.append("P%d %s  %s %d  %s  move %s  hitlag %d  stun %d" % [i + 1, who, S.keys()[f.state],
+			f.state_frame, Hud.percent_text(f.percent), mv, f.hitlag, f.stun])
+		lines.append("      shield %.1f%s  launch %.2f  guard_hits %d  dodge_stale %d  locks %d  invincible %d" % [
+			f.shield_hp / 1000.0, " (up)" if f.shielding() else "", f.kb_speed / sub, f.guard_hits, f.dodge_stale,
+			f.locks, f.invincibility])
+	return lines

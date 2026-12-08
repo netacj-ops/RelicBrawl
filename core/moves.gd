@@ -1,0 +1,232 @@
+class_name Moves
+extends RefCounted
+## One class's moves (MVP §3.1, §8.3), loaded once and never changed after: several sims may share one.
+## The loader checks everything a formula of §5 or §6 relies on, so no file can crash or overflow the sim.
+## Any problem: `errors` says which move and field, in plain English, and `list` stays empty.
+
+const PATH := "res://content/moves/short_sword.json"
+const NAMES: PackedStringArray = ["jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dash_attack",
+	"fsmash", "usmash", "dsmash", "nair", "fair", "bair", "uair", "dair"]  # the index is the move id
+const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial"]  # in Kind order
+const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
+
+enum Kind { JAB, TILT, DASH, SMASH, AERIAL }
+enum Flip { F, B, POS }
+
+var list: Array[Move] = []  # by id, or empty
+var errors := PackedStringArray()  # empty = good
+
+
+class Move:
+	var id: int
+	var name: String
+	var kind: int
+	var len: int
+	var iasa: int
+	var charge := -1             # the frame a smash waits on while charging; -1 if none
+	var next := -1               # move id, -1 if none
+	var next_from := -1          # after this jab hit a fighter or a shield
+	var next_from_whiff := -1    # after a miss; equals next_from when the file has none
+	var landing_lag := 0
+	var autocancel_before := 0
+	var autocancel_from := 0
+	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
+	var movement: Array[Vector3i] = []  # (from, to, vx)
+
+
+class Hitbox:
+	var id: int                  # 0 to 7; the lowest wins; repeats for a late hit
+	var first: int               # "from" in the file
+	var last: int                # "to" in the file
+	var x: int
+	var y: int
+	var r: int
+	var x2: int                  # the second centre of a stretched hitbox; equal to x, y if none
+	var y2: int
+	var damage: int
+	var angle: int
+	var bkb: int
+	var kbg: int
+	var hitlag: int
+	var flip: int                # Flip
+	var tags := PackedStringArray()
+
+
+## Never crashes: a missing or broken file gives an empty list and the problem in `errors`.
+static func from_file(path: String = PATH) -> Moves:
+	var m := Moves.new()
+	if not FileAccess.file_exists(path):
+		m.errors.append("%s was not found." % path)
+		return m
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		m.errors.append("%s, line %d: %s" % [path.get_file(), json.get_error_line() + 1, json.get_error_message()])
+		return m
+	if typeof(json.data) != TYPE_DICTIONARY:
+		m.errors.append("%s is not a moves file." % path.get_file())
+		return m
+	return from_dict(json.data)
+
+
+## The parsed JSON. Tests build theirs in code.
+static func from_dict(data: Dictionary) -> Moves:
+	var m := Moves.new()
+	var moves: Variant = data.get("moves")
+	if typeof(moves) != TYPE_DICTIONARY:
+		m.errors.append("There is no \"moves\" list.")
+		return m
+	for key: Variant in moves:
+		if not str(key).begins_with("_") and id_of(str(key)) < 0:
+			m.errors.append("\"%s\" is not one of the 15 moves (%s)." % [str(key), ", ".join(NAMES)])
+	var found: Array[Move] = []
+	for id in NAMES.size():
+		if not moves.has(NAMES[id]):
+			m.errors.append("%s is missing." % NAMES[id])
+		elif typeof(moves[NAMES[id]]) != TYPE_DICTIONARY:
+			m.errors.append("%s is not written as { ... }." % NAMES[id])
+		else:
+			found.append(_read_move(id, moves[NAMES[id]], m.errors))
+	if m.errors.is_empty():
+		m.list = found
+	return m
+
+
+static func id_of(move_name: String) -> int:
+	return NAMES.find(move_name)
+
+
+func is_empty() -> bool:
+	return list.is_empty()
+
+
+func get_move(id: int) -> Move:
+	return list[id] if id >= 0 and id < list.size() else null
+
+
+static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Move:
+	var mv := Move.new()
+	mv.id = id
+	mv.name = NAMES[id]
+	var at: String = mv.name
+	var before: int = errors.size()
+	mv.kind = KIND_NAMES.find(str(d.get("kind", "")))
+	if mv.kind < 0:
+		errors.append("%s: \"kind\" must be one of %s." % [at, ", ".join(KIND_NAMES)])
+	mv.len = _num(d, "len", 1, 300, at, errors)
+	mv.iasa = _num(d, "iasa", 0, 300, at, errors)
+	var boxes: Variant = d.get("hitboxes")
+	if typeof(boxes) != TYPE_ARRAY or boxes.is_empty():
+		errors.append("%s: \"hitboxes\" must be a list with at least one hitbox." % at)
+	if errors.size() > before:
+		return mv  # the rest is checked against len and the hitboxes
+	var first_frame: int = mv.len
+	var last_frame := 0
+	for i in boxes.size():
+		var h := _read_hitbox(boxes[i], mv.len, "%s, hitbox %d" % [at, i + 1], errors)
+		if h == null:
+			continue
+		if not mv.hitboxes.is_empty():
+			var p: Hitbox = mv.hitboxes.back()
+			if h.id < p.id or (h.id == p.id and h.first < p.first):
+				errors.append("%s, hitbox %d: the list must be in id order, and by \"from\" within one id." % [at, i + 1])
+			elif h.id == p.id and h.first <= p.last:
+				errors.append("%s, hitbox %d: two hitboxes with id %d cannot share a frame." % [at, i + 1, h.id])
+		first_frame = mini(first_frame, h.first)
+		last_frame = maxi(last_frame, h.last)
+		mv.hitboxes.append(h)
+	if mv.iasa <= last_frame or mv.iasa > mv.len:
+		errors.append("%s: \"iasa\" is %d, but it must come after the last hitbox frame (%d) and be at most len (%d)."
+				% [at, mv.iasa, last_frame, mv.len])
+	if d.has("charge"):
+		mv.charge = _num(d, "charge", 0, first_frame - 1, at, errors)
+	if d.has("next"):
+		mv.next = id_of(str(d["next"]))
+		if mv.next < 0:
+			errors.append("%s: \"next\" is \"%s\", which is not a move." % [at, str(d["next"])])
+		mv.next_from = _num(d, "next_from", 0, mv.iasa - 1, at, errors)
+		mv.next_from_whiff = mv.next_from
+		if d.has("next_from_whiff"):
+			mv.next_from_whiff = _num(d, "next_from_whiff", mv.next_from, mv.iasa - 1, at, errors)
+	elif d.has("next_from_whiff"):
+		errors.append("%s: \"next_from_whiff\" needs a \"next\"." % at)
+	if mv.kind == Kind.AERIAL:
+		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
+		mv.autocancel_before = _num(d, "autocancel_before", 0, mv.len, at, errors)
+		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
+	if d.has("movement"):
+		_read_movement(mv, d["movement"], errors)
+	return mv
+
+
+static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedStringArray) -> Hitbox:
+	if typeof(v) != TYPE_DICTIONARY:
+		errors.append("%s is not written as { ... }." % at)
+		return null
+	var d: Dictionary = v
+	var h := Hitbox.new()
+	h.id = _num(d, "id", 0, 7, at, errors)
+	h.first = _num(d, "from", 0, move_len - 1, at, errors)
+	h.last = _num(d, "to", h.first, move_len - 1, at, errors)
+	h.x = _num(d, "x", -200, 200, at, errors)
+	h.y = _num(d, "y", -200, 200, at, errors)
+	h.r = _num(d, "r", 1, 100, at, errors)
+	h.x2 = h.x
+	h.y2 = h.y
+	if d.has("x2") != d.has("y2"):
+		errors.append("%s: \"x2\" and \"y2\" come together, or not at all." % at)
+	elif d.has("x2"):
+		h.x2 = _num(d, "x2", -200, 200, at, errors)
+		h.y2 = _num(d, "y2", -200, 200, at, errors)
+		if h.x2 == h.x and h.y2 == h.y:
+			errors.append("%s: \"x2\" and \"y2\" are the same point as \"x\" and \"y\"; leave them out." % at)
+	h.damage = _num(d, "damage", 0, 999, at, errors)
+	h.angle = _num(d, "angle", 0, 361, at, errors)
+	if h.angle == 360:
+		errors.append("%s: \"angle\" must be 0 to 359, or 361." % at)
+	h.bkb = _num(d, "bkb", 0, 300, at, errors)
+	h.kbg = _num(d, "kbg", 0, 300, at, errors)
+	h.hitlag = _num(d, "hitlag", 0, 300, at, errors)
+	h.flip = FLIP_NAMES.find(str(d.get("flip", "")))
+	if h.flip < 0:
+		errors.append("%s: \"flip\" must be \"F\", \"B\" or \"POS\"." % at)
+	var tags: Variant = d.get("tags", [])
+	if typeof(tags) != TYPE_ARRAY:
+		errors.append("%s: \"tags\" must be a list of words." % at)
+	else:
+		for tag: Variant in tags:
+			h.tags.append(str(tag))
+	return h
+
+
+static func _read_movement(mv: Move, v: Variant, errors: PackedStringArray) -> void:
+	if typeof(v) != TYPE_ARRAY:
+		errors.append("%s: \"movement\" must be a list." % mv.name)
+		return
+	for i in v.size():
+		var at := "%s, movement %d" % [mv.name, i + 1]
+		if typeof(v[i]) != TYPE_DICTIONARY:
+			errors.append("%s is not written as { ... }." % at)
+			continue
+		var from := _num(v[i], "from", 0, mv.len - 1, at, errors)
+		var to := _num(v[i], "to", from, mv.len - 1, at, errors)
+		mv.movement.append(Vector3i(from, to, _num(v[i], "vx", -4000, 4000, at, errors)))
+
+
+## A whole number from d[field] within lo to hi. A problem goes in errors, naming the place and the field.
+static func _num(d: Dictionary, field: String, lo: int, hi: int, at: String, errors: PackedStringArray) -> int:
+	if not d.has(field):
+		errors.append("%s: \"%s\" is missing." % [at, field])
+		return lo
+	var v: Variant = d[field]
+	if not _whole(v):
+		errors.append("%s: \"%s\" must be a whole number (it is %s)." % [at, field, str(v)])
+		return lo
+	var n := int(v)
+	if n < lo or n > hi:
+		errors.append("%s: \"%s\" is %d, but it must be %d to %d." % [at, field, n, lo, hi])
+	return n
+
+
+## JSON hands every number over as a float, also 150.
+static func _whole(v: Variant) -> bool:
+	return typeof(v) == TYPE_INT or (typeof(v) == TYPE_FLOAT and v == int(v))

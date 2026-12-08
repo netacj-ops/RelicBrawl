@@ -1,0 +1,256 @@
+class_name Combat
+extends RefCounted
+## Every formula of MVP §5 and §6, in integers and in the order written there. No state.
+## Units: % and damage in thousandths, knockback (KB) in thousandths, angles in hundredths of a degree,
+## trig in ten-thousandths, stale and rage factors in hundred-thousandths, speeds in sub-pixels per frame.
+
+# Ultimate's fixed rules (MVP §3.3, "Not tunable").
+const STALE: Array[int] = [9000, 8545, 7635, 6790, 5945, 5035, 4255, 3345, 2500]
+const FRESH := 105000
+const STALE_BITS := (1 << 54) - 1  # 9 slots of 6 bits
+const KB_CAP := 2500000
+const HITLAG_CAP := 30
+const HITLAG_CAP_CROUCH := 20     # for a crouch-cancelling victim
+const SHIELDSTUN_CAP := 60
+const STICK_DEAD := 24            # DI, LSI and SDI read an axis as 0 below this ...
+const STICK_FULL := 120           # ... and as full above this
+const SDI_PUSH := 1071            # 2 u, whatever the tilt
+const GLANCE := 54                # a touch shallower than 0.1 u is a glancing blow: no touch
+
+
+## B: the hitbox's damage (tenths of a %) in thousandths of a %, after the charge and the short-hop x0.85.
+## Pass charge 0 for a move that does not charge and short_hop true only for an aerial out of a short hop.
+static func charged(damage: int, charge: int, short_hop: bool, t: Tuning) -> int:
+	var b: int = damage * 100
+	var c: int = mini(charge, t.charge_max)
+	b = b * (t.charge_max * 1000 + c * (t.charge_mult - 1000)) / (t.charge_max * 1000)
+	if short_hop:
+		b = b * 85 / 100
+	return b
+
+
+## S: 105000 if the move is not in the queue, else 100000 less its slots' weights (x0.85 for a shield entry).
+## skip_newest leaves out slot 0, which holds this very use once it has connected.
+static func stale_factor(queue: int, move: int, skip_newest: bool) -> int:
+	var sum := 0
+	var found := false
+	for slot in range(1 if skip_newest else 0, STALE.size()):
+		var entry: int = (queue >> (6 * slot)) & 63
+		if (entry & 31) == move + 1:
+			found = true
+			sum += STALE[slot] * 85 / 100 if (entry & 32) != 0 else STALE[slot]
+	return 100000 - sum if found else FRESH
+
+
+static func push_stale(queue: int, move: int, on_shield: bool) -> int:
+	var entry: int = (move + 1) | (32 if on_shield else 0)
+	return ((queue << 6) | entry) & STALE_BITS
+
+
+## D = B * S / 100000.
+static func staled(b: int, s: int) -> int:
+	return b * s / 100000
+
+
+## d: the damage with only 0.3 of the stale or fresh change, for knockback.
+static func kb_damage(b: int, s: int) -> int:
+	return b * (700000 + 3 * s) / 1000000
+
+
+## x1.0 at 35 % or less, x1.1 at 150 % or more.
+static func rage(attacker_percent: int) -> int:
+	return 100000 + (clampi(attacker_percent, 35000, 150000) - 35000) * 10000 / 115000
+
+
+## KB after launch_rate, crouch cancel and rage, capped. p: the target's % after this frame's hits (no 1v1 x1.2).
+static func knockback(p: int, d: int, kbg: int, bkb: int, crouch: bool, rage: int, t: Tuning) -> int:
+	var inner: int = p * (2000 + d) * 14 / (1000 * (t.weight + 100))
+	var kb: int = (inner + 18000) * kbg / 100 + bkb * 1000
+	kb = kb * t.launch_rate / 100
+	if crouch:
+		kb = kb * 85 / 100
+	kb = kb * rage / 100000
+	return mini(kb, KB_CAP)
+
+
+## The Sakurai angle (361), decided by the victim.
+static func sakurai(kb: int, grounded: bool) -> int:
+	if not grounded:
+		return 3800
+	if kb <= 60000:
+		return 0
+	if kb >= 88000:
+		return 3800
+	return (kb - 60000) * 3800 / 28000
+
+
+## The JSON angle (degrees, or 361) in hundredths, before the flip.
+static func launch_angle(angle: int, kb: int, grounded: bool) -> int:
+	if angle == 361:
+		return sakurai(kb, grounded)
+	if angle == 0 and kb >= 120000:
+		return 3200
+	return angle * 100
+
+
+## To world space. side = signi(T.x - A.x), read only by a POS flip; 0 means A's facing.
+static func world_angle(angle: int, flip: int, facing: int, side: int) -> int:
+	var s: int = facing
+	if flip == Moves.Flip.B:
+		s = -facing
+	elif flip == Moves.Flip.POS and side != 0:
+		s = side
+	return posmod(angle if s > 0 else 18000 - angle, 36000)  # a 360 from the file is 0
+
+
+static func launch_speed(kb: int, t: Tuning) -> int:
+	return kb * t.launch_speed / 1000000
+
+
+static func hitstun(kb: int, t: Tuning) -> int:
+	return maxi(kb * t.hitstun_factor / 1000000, 5) - 1
+
+
+## The speed-up's rate in thousandths of a frame, for a tumble of F = f0 frames at progress f (thousandths).
+static func balloon_rate(f0: int, f: int) -> int:
+	var mag: int = 1000 + 100 * clampi(f0 - 30, 0, 50)
+	return mag * clampi(f - 300 * f0, 0, 700 * f0) / (700 * f0)
+
+
+## A tumble's hitstun after the speed-up: Ultimate's routine, run to its end.
+static func balloon_hitstun(f: int) -> int:
+	var left: int = f * 1000
+	var n := 0
+	var m: int = 1000 + 100 * clampi(f - 30, 0, 50)
+	while m > 1000:
+		m = balloon_rate(f, left)
+		left -= maxi(m, 1000)
+		n += 1
+	return n + (left + 999) / 1000 - 1
+
+
+## The freeze, the same for both fighters but for the crouch-cancel cap. d: D, staled, no 1v1 x1.2.
+## players: fighters at the start of the match. mult: the hitbox's hitlag in hundredths.
+static func hitlag(d: int, mult: int, on_shield: bool, players: int, crouch: bool, victim: bool, t: Tuning) -> int:
+	var m: int = maxi(mult, 100) if on_shield else mult
+	var s: int = 67 if on_shield else 100
+	var h: int = (d * 65 + 600000) * m * s / 1000000000
+	h = mini(h, HITLAG_CAP_CROUCH if crouch and victim else HITLAG_CAP)
+	if h > 10:
+		var pc: int = 1000 if players <= 2 else (925 if players == 3 else 862)
+		h = h * (20000 - (h - 10) * (1000 - pc)) / 20000
+	if crouch:
+		h = h * 67 / 100
+	return h * t.hitlag_scale / 100
+
+
+## Frames of shieldstun, at most 60. kind: Moves.Kind (an aerial means a hitbox of AIR_ATTACK).
+static func shieldstun(d: int, kind: int, t: Tuning) -> int:
+	return mini((_shield_s(d, kind, t) + 2000) / 1000, SHIELDSTUN_CAP)
+
+
+## The defender's pushback speed, away from the attacker.
+static func shield_push(d: int, kind: int, t: Tuning) -> int:
+	return mini((_shield_s(d, kind, t) + 3000) * t.shield_push / 1000, t.shield_push_max)
+
+
+## The attacker's pushback speed; the caller gives it the sign (away from the defender).
+static func shield_rebound(d: int, t: Tuning) -> int:
+	return d * t.shield_rebound / 10000 + t.shield_rebound_add
+
+
+## A dodge's length at stale level `stale`, rounded up. rate: % slower per level.
+static func dodge_frames(base: int, rate: int, stale: int) -> int:
+	return (base * (100 + rate * stale) + 99) / 100
+
+
+## The launch angle bent by the victim's stick, at most di_max either way.
+static func di(angle: int, sx: int, sy: int, t: Tuning) -> int:
+	var x: int = _axis(sx)
+	var y: int = _axis(-sy)
+	var cross: int = (y * Fixed.icos(angle) - x * Fixed.isin(angle)) / 10000
+	cross = clampi(cross, -1000, 1000)
+	return posmod(angle + t.di_max * cross / 1000, 36000)
+
+
+## The launch speed after LSI: up to x1.095 with the stick up, down to x0.92 with it down. Not near vertical.
+static func lsi(speed: int, angle: int, sy: int) -> int:
+	if (angle >= 6500 and angle <= 11500) or (angle >= 24500 and angle <= 29500):
+		return speed
+	var y: int = _axis(-sy)
+	if y > 0:
+		return speed * (1000 + 95 * y / 1000) / 1000
+	if y < 0:
+		return speed * (1000 - 80 * (0 - y) / 1000) / 1000
+	return speed
+
+
+## One SDI push in sub-pixels, screen y (down is +): always 2 u along the stick.
+static func sdi(sx: int, sy: int) -> Vector2i:
+	var x: int = _axis(sx)
+	var y: int = _axis(sy)
+	var l: int = Fixed.isqrt(x * x + y * y)
+	if l == 0:
+		return Vector2i.ZERO
+	x = x * 1000 / l
+	y = y * 1000 / l
+	return Vector2i(SDI_PUSH * x / 1000, SDI_PUSH * y / 1000)
+
+
+## The touch test of §5: hit = [ax, ay, bx, by, r, ...], hurt = [ax, ay, bx, by, r, ...], capsules in sub-pixels.
+## A touch shallower than GLANCE is a glancing blow: no touch.
+static func touches(hit: PackedInt32Array, hurt: PackedInt32Array) -> bool:
+	var hr: int = hit[4]
+	var tr: int = hurt[4]
+	if mini(hit[0], hit[2]) - hr > maxi(hurt[0], hurt[2]) + tr or mini(hurt[0], hurt[2]) - tr > maxi(hit[0], hit[2]) + hr:
+		return false
+	if mini(hit[1], hit[3]) - hr > maxi(hurt[1], hurt[3]) + tr or mini(hurt[1], hurt[3]) - tr > maxi(hit[1], hit[3]) + hr:
+		return false
+	if hr + tr <= GLANCE:
+		return false
+	# Relative to the hurtbox's first point, in units of 8 sub-pixels, so no product passes 10^18.
+	var r: int = (hr + tr - GLANCE) / 8
+	var r2: int = r * r
+	var ax: int = (hit[0] - hurt[0]) / 8
+	var ay: int = (hit[1] - hurt[1]) / 8
+	var bx: int = (hit[2] - hurt[0]) / 8
+	var by: int = (hit[3] - hurt[1]) / 8
+	var cx: int = (hurt[2] - hurt[0]) / 8
+	var cy: int = (hurt[3] - hurt[1]) / 8
+	if _side(0, 0, cx, cy, ax, ay) * _side(0, 0, cx, cy, bx, by) < 0 and _side(ax, ay, bx, by, 0, 0) * _side(ax, ay, bx, by, cx, cy) < 0:
+		return true
+	return (_within(ax, ay, 0, 0, cx, cy, r2) or _within(bx, by, 0, 0, cx, cy, r2)
+			or _within(0, 0, ax, ay, bx, by, r2) or _within(cx, cy, ax, ay, bx, by, r2))
+
+
+static func _shield_s(d: int, kind: int, t: Tuning) -> int:  # shieldstun in thousandths of a frame
+	var tk: int = 725 if kind == Moves.Kind.SMASH else (330 if kind == Moves.Kind.AERIAL else 1000)
+	return d * t.shieldstun_factor * tk / 1000000
+
+
+static func _axis(v: int) -> int:  # thousandths
+	if absi(v) < STICK_DEAD:
+		return 0
+	if absi(v) > STICK_FULL:
+		return 1000 * signi(v)
+	return v * 1000 / STICK_FULL
+
+
+## Which side of the line a to b the point p is on: -1, 0 or 1.
+static func _side(ax: int, ay: int, bx: int, by: int, px: int, py: int) -> int:
+	return signi((bx - ax) * (py - ay) - (by - ay) * (px - ax))
+
+
+## Whether p is within sqrt(r2) of the line a to b. No division, no root.
+static func _within(px: int, py: int, ax: int, ay: int, bx: int, by: int, r2: int) -> bool:
+	var dx: int = bx - ax
+	var dy: int = by - ay
+	var wx: int = px - ax
+	var wy: int = py - ay
+	var t: int = wx * dx + wy * dy
+	var l2: int = dx * dx + dy * dy
+	if l2 == 0 or t <= 0:
+		return wx * wx + wy * wy <= r2
+	if t >= l2:
+		return (px - bx) * (px - bx) + (py - by) * (py - by) <= r2
+	return (wx * wx + wy * wy) * l2 - t * t <= r2 * l2

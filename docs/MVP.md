@@ -251,9 +251,9 @@ The sim decides the move on the frame an Attack or Smash press is used (§4.5). 
 | Forward smash | sideways past `fsmash_stick` (102) | `smash_window_side` (6) | `dash_s4_frame` (the window) | window SURE, threshold unverified |
 | Neutral air | inside 51 (0.4) on both axes | | `attack_air_neutral_x`, `attack_air_neutral_y` | LIKELY |
 
-- **A flick is spent when it is used.** When a rule with a window fires, set that axis's age to `AGE_CAP` (`x_age` for sideways, `y_age` for up and down). It stays spent until the axis goes back to neutral or crosses to the other side (`_stick_age()` already does this). So one flick never gives two actions: a drop through a platform is not also a fast fall. This is Ultimate's `reset_flick_x` and `reset_flick_y` (LIKELY). It replaces today's "first frame at HARD" test. `HARD` and `FLICK` are no longer used by any rule.
+- **A flick is spent when it is used.** When a rule with a window fires, set that axis's age to `AGE_CAP` (`x_age` for sideways, `y_age` for up and down) and empty that axis's dodge-flick slots (§4.5). It stays spent until the axis goes back to neutral or crosses to the other side (`_stick_age()` already does this). So one flick never gives two actions: a drop through a platform is not also a fast fall. This is Ultimate's `reset_flick_x` and `reset_flick_y` (LIKELY). It replaces today's "first frame at HARD" test. `HARD` and `FLICK` are no longer used by any rule.
 - The window counts the frame the axis left neutral as 1. So "within 6" means the action may come on that frame or up to 5 frames later. (Ultimate's own compare, < or ≤, is unverified.)
-- **Diagonals:** up or down wins when it is at least as far as sideways (|y| ≥ |x|). Ultimate's split is unverified.
+- **Diagonals:** up or down wins when it is at least as far as sideways (|y| ≥ |x|). Ultimate's split is unverified. This holds for every up and down smash flick, also the up smash out of DASH, RUN, SKID and RUN_TURN.
 
 **The right stick** (Ultimate's default mode: smash attacks). On a gamepad the right stick, and on a keyboard the Smash key, hold the `SMASH` bit on while pushed and give a direction: up, down, left, right, or none (the Smash key alone). A **Smash press** is the frame `SMASH` comes on. It:
 - is never used on its own frame: a right-stick smash comes out 1 frame later than flick + Attack (SURE);
@@ -282,7 +282,7 @@ Rules 4 and 6 need |y| ≥ |x|. Rules 4 and 5 spend their axis.
 | # | Input | Move |
 |---|---|---|
 | 1 | Smash press up, or Attack with the stick up past 91 and `y_age` ≤ `smash_window_updown` | `usmash`, on any dash frame |
-| 2 | Smash press down, or Attack with the stick down past 91 and `y_age` ≤ `smash_window_updown` | Nothing yet: the press waits (§4.5). No down smash in the initial dash (LIKELY) |
+| 2 | Smash press down, or Attack with the stick down past 91 and `y_age` ≤ `smash_window_updown` | Nothing yet: the press waits (§4.5) and the flick is not spent. No down smash in the initial dash (LIKELY) |
 | 3 | `state_frame` 0 to 5: Attack, or a Smash press left, right or with no direction | `fsmash`, facing the dash (a Smash press: facing its side). The dash stops (`vx = 0`) |
 | 4 | `state_frame` 6 on: Attack with the stick toward the dash past 23, or a Smash press toward the dash or with no direction | `dash_attack`, facing the dash |
 | 5 | `state_frame` 12 on: the ground table | |
@@ -296,7 +296,7 @@ Ultimate: forward smash only in the dash's first 6 frames (`dash_s4_frame` 6; SU
 |---|---|---|
 | 1 | Smash press up, or Attack with the stick up past 91 and `y_age` ≤ `smash_window_updown` | `usmash` |
 | 2 | Attack (anything else), or a Smash press toward the run or with no direction | `dash_attack` |
-| 3 | Smash press down, or away from the run | Nothing yet: the press waits (§4.5) |
+| 3 | Smash press down, or away from the run | Nothing yet: the press waits (§4.5) and the flick is not spent |
 
 The jab, the tilts, `dsmash` and the backward `fsmash` come out of a run by letting go of the stick: the run goes into SKID (§4.7.4), and the SKID table gives the ground table from `skid_act_frame`. Ultimate: any ground attack can come out of a run (SURE); the run's own exits are only the up smash and the dash attack, and the rest come through its skid (07 N2, N3, LIKELY).
 
@@ -311,7 +311,7 @@ The jab, the tilts, `dsmash` and the backward `fsmash` come out of a run by lett
 
 Ultimate: up smash and dash attack at once, the other ground attacks behind a gate; once they open they come before the dash attack (07 N3; LIKELY, the gate's frame unverified).
 
-**Jab combo:** during `jab1`, from move frame `next_from` (8), or from `next_from_whiff` (13) while `jab1` has hit nothing (`hit_mask == 0`, §3.1), a waiting Attack or Smash press (§4.5), or Attack held, starts `jab2`. During `jab2` the same starts `jab3`. So J, J, J and holding J both give the whole combo (Ultimate: a press in the window or holding attack, SURE; a smash press also continues a jab, LIKELY). Starting the next jab uses up the waiting press. After `jab3`, a held Attack starts nothing: its press was used.
+**Jab combo:** during `jab1`, from move frame `next_from` (8), or from `next_from_whiff` (13) while `jab1` has hit nothing (`hit_mask == 0`, §3.1), a waiting Attack or Smash press (§4.5), or Attack held, starts `jab2`. During `jab2` the same starts `jab3`. So holding J or mashing it gives the whole combo, and so do three taps that each wait in their window (Ultimate: a press in the window or holding attack, SURE; a smash press also continues a jab, LIKELY). Three even taps give it when they are 11 to 25 frames apart on a hit and 9 to 18 on a whiff: a third J made before `jab2` starts is the same waiting press as the second (a button has one age), and one made early in `jab2` ages through its hitlag (§4.5) and runs out before `next_from`, so `jab3` then needs a fourth J. That is Ultimate's plain buffer; whether its jab keeps an early press was not found (§12.1). Starting the next jab uses up the waiting press. After `jab3`, a held Attack starts nothing: its press was used.
 
 **Charge:** hold Attack, or keep `SMASH` held. A smash waits on its charge frame while either is held, for at most `charge_max` + `charge_hold` frames (60 + 120). Full charge (×1.4 damage) comes at `charge_max`; the frames after it add nothing. Then the smash goes off by itself. (Ultimate: full at 60, then 2 s more for no gain, SURE; the release at the end, LIKELY.)
 
@@ -344,18 +344,18 @@ A Smash press never turns the fighter and never changes the drift or the fast fa
 
 | Want | Do |
 |---|---|
-| Jab combo | J, J, J. Or hold J |
-| Side tilt | Hold Shift, hold A or D, press J |
+| Jab combo | Hold J, or mash it. Three single taps: 11 to 25 frames apart on a hit (§2.3) |
+| Side tilt | Hold Shift first, then A or D (or both on one frame), then press J. A or D before Shift starts a dash, so a J soon after is a forward smash (DASH rule 3) |
 | Up or down tilt | Hold W or S for 4 frames or more, then J. Or Shift + W or S + J |
 | Smash | U with a direction (U alone = forward smash). Or a direction, then J within 5 frames (3 for up or down). Hold to charge |
 | Dash attack | Run (hold A or D), press J |
-| Aerials | Jump, then J alone or with a direction. Or U with a direction: it does not turn you or change your drift |
-| Short-hop aerial (the main way in) | Space and J together, with a direction if you want one |
+| Aerials | Jump, then J alone or with a direction. Or, after take-off, U with a direction: it does not turn you. U alone keeps your drift; U with A or D drifts that way, as A or D does (§2.2) |
+| Short-hop aerial (the main way in) | Space and J on the same frame, with a direction if you want one. For an up air with W: Space, J and W on one frame, or J after take-off. W held with J a frame or two after Space is the up smash out of jumpsquat |
 | Fast fall | Tap S while falling |
 | Shield | Hold L |
 | Roll | Hold L, tap A or D |
 | Spot dodge | Hold L, tap S |
-| Air dodge | L in the air, with a direction to move |
+| Air dodge | In the air, a direction then L, or both on one frame. L a frame before the direction is a dodge in place |
 
 **On a gamepad:** Ultimate's layout (§2.2). Tilt the left stick part-way + Attack = tilt. Flick it + Attack = smash. The right stick = smash on the ground, aerial in the air; hold it to charge. Up on the left stick jumps (stick jump; F9 turns it off for every gamepad).
 
@@ -364,25 +364,28 @@ A Smash press never turns the fighter and never changes the drift or the fast fa
 - The direction must come first: it may lead J by up to 5 frames (3 for up or down). J and then a direction is a jab, as in Ultimate. U is the sure smash: it takes its direction up to a frame after U.
 - On a thin platform a tap of S drops you through it (Ultimate). For a down tilt up there, hold Shift first: Shift + S is a crouch, not a drop. For a down smash up there, press U + S.
 - If smashes come out when a tilt was meant, set `smash_window_side` to 5 and `smash_window_updown` to 3 (Ultimate's "low" stick sensitivity) on the tuning panel (F4, group Input). Or use Shift.
+- **Shift first.** Shift, then A or D (or both on one frame), is a walk push, so J gives the side tilt. A or D a frame before Shift has already started a dash, and J in its first 6 frames is a forward smash.
+- **Short hops.** Space and J on one frame. With W held, J a frame or two after Space is Ultimate's up smash out of jumpsquat, on the ground: for a short-hop up air press Space, J and W together, or J after take-off. The take-off aerial reads the move keys, but W and S read as no direction while U is held (§2.2): U + W or U + S in jumpsquat gives a neutral air. U aims aerials after take-off.
+- **Air dodge: the direction first,** or on the same frame as L. The dodge's first frame decides (§2.4), so L a frame early is a dodge in place.
 
 ### 2.4 Shield and dodge inputs
 
 These are Ultimate's rules (research 03; the stick values are from 01). Stick values are out of 127, after the dead zone: 0.7 of a full push is 89, and 0.66 is 84.
 
 - **Shield** is held, not pressed. It comes up on the first frame you are free and holding Shield (§4.4 lists the states). It stays up at least 3 frames.
-- **The dodge flick.** The stick reaches 89 sideways, or 89 down, within 4 frames of leaving neutral on that axis (`x_age` or `y_age` ≤ 4 on the frame it reaches 89). The flick is recorded on that frame. Then it waits like a button press (§4.5): for `buffer` frames, and after that for as long as the stick stays past 89 on that side.
+- **The dodge flick.** The stick reaches 89 sideways, or 89 down, within 4 frames of leaving neutral on that axis (`x_age` or `y_age` ≤ 4 on the frame it reaches 89). The flick is recorded on that frame. Then it waits like a button press (§4.5): for `buffer` frames, and after that for as long as the stick stays past 89 on that side, unless another rule spends that axis's flick first (§2.3). So the dash's own flick never rolls out of the run's shield.
 - **Roll** = Shield held while a sideways dodge flick waits. It is a forward roll if the flick points the way you face, a back roll if not. **Spot dodge** = Shield held while a down dodge flick waits. If both wait, the roll wins. Shield and the flick may come in either order. A dodge needs Shield held, not a waiting Shield press: it uses up the flick, and also the Shield press if one waits (§4.5).
 - **Where they start.** Straight out of IDLE, WALK and CROUCH, with no frame of shield first, and out of SHIELD. RUN gives the shield first (it slides), and the roll or spot dodge can follow from the shield. DASH and RUN_TURN: see **Dash** below.
-- **A slower push only tilts the shield.** The bubble moves toward the stick (§6.6). Holding Special or Grab while shielding locks the shield: the stick then only tilts it (no dodge flick, no tap jump). (Ultimate also locks it while both shield buttons are held: wave 2, §1.2.)
-- **Out of shield.** In SHIELD, and on the frame shieldstun ends, in this order:
+- **A slower push only tilts the shield.** The bubble moves toward the stick (§6.6). Holding Special or Grab while shielding locks the shield: the left stick then only tilts it (no dodge flick, no tap jump). The right stick's dodges and the up-smash flick still work. The lock applies only while shielding. (Ultimate also locks it while both shield buttons are held: wave 2, §1.2.)
+- **Out of shield.** In SHIELD from its second step (on its first step only the holding runs: tilt, traction, drain, the break test), and on the frame shieldstun ends, in this order:
   1. Jump and Attack together: the short-hop aerial of §2.3, through JUMPSQUAT.
-  2. A roll or spot dodge. The right stick (the Smash key on a keyboard) also does them: sideways = roll, down = spot dodge. The Smash key with no direction = a forward roll.
+  2. A roll or spot dodge. The right stick (the Smash key on a keyboard) also does them: sideways = roll, down = spot dodge. The Smash key with no direction = a forward roll. These need Shield held too, and, like every Smash press, moves (with `moves` null a Smash press never waits, §8.2).
   3. Up smash: Attack with the up-smash flick of §2.3, or the right stick (Smash key) up. There is no drop.
-  4. Any other Attack press: it is used up and nothing happens. (It is the shield grab, which comes in wave 2.)
+  4. Any other Attack press: it is used up and nothing happens. (It is the shield grab, which comes in wave 2.) It wins its step: no jump or drop that step, but the shield still tilts and drains.
   5. Jump (the button, or a tap-jump flick when tap jump is on): JUMPSQUAT. No drop lag.
   6. Shield let go (once the 3 frames are over): the 11-frame drop. Jump and up smash cut the drop at any frame. Shield and dodges stay locked until it ends.
 - **In shieldstun** nothing comes out, and the bubble's tilt stays where it was. Presses and flicks made during it wait in the buffer and come out on the frame it ends. After 10 blocked hits in a row without the shield going down, a roll or spot dodge cuts the shieldstun at once. That dodge is intangible from its first frame.
-- **Dash.** No shield in DASH. Shield held in its first `dash_roll_frames` frames (5: `state_frame` 0 to 4) gives a forward roll in the dash direction. Shield with a back dodge flick gives a back roll while DASH still allows a dash back (`state_frame` 0 to 5, and from 12: §4.7.3). RUN_TURN ignores Shield alone; Shield with a back dodge flick gives a back roll there too.
+- **Dash.** No shield in DASH. Shield held in its first `dash_roll_frames` frames (5: `state_frame` 0 to 4) gives a forward roll in the dash direction. Shield with a back dodge flick gives a back roll while DASH still allows a dash back (`state_frame` 0 to 5, and from 12: §4.7.3). RUN_TURN ignores Shield alone; Shield with a back dodge flick gives a back roll there too. The forward roll uses up the waiting dash flick, so he does not roll again when it ends. In `state_frame` 0 to 4 with Shield held and a back flick waiting, the back roll wins. Shield on the dash's first step (`state_frame` 0, the flick's own step) gives the standing rule's roll.
 - **Air dodge.** Shield through the buffer (§4.5) in AIR, in TUMBLE once hitstun is over or cancelled (§6.5), and in AIR_ATTACK from `iasa`. Once per airtime. The stick on the frame it starts decides: 84 or more from the centre (`sx × sx + sy × sy ≥ 84 × 84`) gives an air dodge in exactly that direction; less gives a neutral air dodge.
 - **Dodges go stale.** Each roll, spot dodge or air dodge makes the next ones slower or safe for fewer frames, for a few seconds (§6.6). Ledge rolls do not count.
 - Forward and back are relative to your facing.
@@ -417,6 +420,8 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | F11 | Fullscreen (exists today) | Already F11 |
 
 Keys used by the game today: W A S D, Space, J K L I T, Shift, F1, F11. None of the new keys clash.
+
+**Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed, default 12345), `overlay=1` (start with F1 on). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
 
 **Key hint** (Track D, drawn with the HUD, no key of its own). Two lines of small text at the top of the screen, shown for the first 10 seconds after the game starts and whenever the game is paused (F2):
 
@@ -614,7 +619,7 @@ Every number the owner may tweak. One entry per number:
 | `key` | The name the sim uses. Lower case |
 | `value` | What the game uses. The owner changes this |
 | `default` | The value this spec ships. The panel's Reset uses it. Never edited by hand |
-| `min`, `max`, `step` | The slider's range and step. `min ≤ value ≤ max` |
+| `min`, `max`, `step` | The slider's range and step. `min ≤ value ≤ max`. A value need not sit on the step grid: 15 defaults and 10 maxima are Ultimate's exact numbers between steps (for example `run_speed` 943 with `min` 300 and `step` 8). The panel shows the exact number with the knob on the nearest step; dragging gives step values, − and + move one step from the exact value, and Reset gives the exact default back |
 | `label` | Plain English, shown on the panel |
 | `group` | The panel's section |
 | `unit` | `subpx` (sub-pixels per frame, 256 = 1 px per frame), `frames`, `px`, `percent`, `x1000` (thousandths), `x100` (hundredths), `count`, `hp` (thousandths of a shield point), `stick` (a stick value out of 127) |
@@ -1003,7 +1008,7 @@ Add to the end of `Fighter.State`, in this order, after `OUT`: `ATTACK, AIR_ATTA
 | SPOT_DODGE | §2.4 | 25 (up to 33) | IDLE. A ground attack from `state_frame` 20 (§6.6) | 2 to 16 (as above) |
 | AIR_DODGE | Shield through the buffer in AIR, in AIR_ATTACK from `iasa`, or in TUMBLE once hitstun is over or by the hitstun cancel, if `dodged` is 0. Sets `dodged` to 1 (no direction) or 2 (with a direction) | `airdodge_frames` (1); 71 to 115 by direction (2) (§6.6) | AIR (never helpless). LANDING on landing. With a direction, a ledge grab from `state_frame` 23 | 2 to 28 (1); 2 to 20 (2); §6.6 when stale |
 | HITSTUN | A hit whose hitstun is under `tumble_frames` (§6.5); every ground slide (§6.3) whatever its hitstun; a downward hit on a standing fighter that does not tumble | `stun` frames (§4.1) | IDLE on the ground or AIR in the air, on the step `stun` is 0. LANDING if he lands with `stun` left (§4.3). A new hit | none |
-| TUMBLE | A hit whose hitstun is `tumble_frames` or more, unless it is a ground slide (§6.3). Always in the air | `stun` frames with no control (after the speed-up, §6.5); then until he acts, lands or grabs a ledge | Once `stun` is 0: AIR by a jump (if one is left), AIR_ATTACK, AIR_DODGE (if `dodged` is 0), LEDGE_HANG. **Hitstun cancel** while `stun > 0` ([02] SURE): AIR_DODGE from `state_frame` 39 if `kb_speed < 1339` (2.5 u), AIR_ATTACK from `state_frame` 44 if `kb_speed < 1071` (2.0 u); either sets `stun = 0`. Landing: a floor bounce keeps TUMBLE, anything else is KNOCKDOWN (§4.3). No sideways flick out of TUMBLE: Ultimate lists none ([02] row 20) | none |
+| TUMBLE | A hit whose hitstun is `tumble_frames` or more, unless it is a ground slide (§6.3). Always in the air | `stun` frames with no control (after the speed-up, §6.5); then until he acts, lands or grabs a ledge | Once `stun` is 0: AIR by a jump (if one is left), AIR_ATTACK, AIR_DODGE (if `dodged` is 0), LEDGE_HANG. **Hitstun cancel** while `stun > 0` ([02] SURE): AIR_DODGE from `state_frame` 39 if `kb_speed < 1339` (2.5 u), AIR_ATTACK from `state_frame` 44 if `kb_speed < 1071` (2.0 u); either sets `stun = 0`. The step it cancels into an aerial also drifts (AIR_ATTACK has normal drift). Landing: a floor bounce keeps TUMBLE, anything else is KNOCKDOWN (§4.3). No sideways flick out of TUMBLE: Ultimate lists none ([02] row 20) | none |
 | KNOCKDOWN | Landing in TUMBLE with no floor bounce | `down_frames` (220), counted in `stun`. The first 25 are the bound | GETUP by itself. DOWN_DAMAGE on a locking hit; HITSTUN or TUMBLE on any other hit (§6.6). AIR if it slides off an edge | none |
 | DOWN_DAMAGE | A locking hit in KNOCKDOWN or DOWN_DAMAGE (§6.6) | `lock_frames` | KNOCKDOWN at `state_frame` 25, or GETUP if the down timer is out. TUMBLE (`stun` 0) if it slides off an edge | none |
 | GETUP | From KNOCKDOWN or DOWN_DAMAGE | `getup_frames` (29) | IDLE. AIR if it slides off an edge | 0 to `getup_invuln` − 1 (0 to 21) |
@@ -1049,7 +1054,7 @@ The launch (`kb_speed`) is added in **every** state while it is above 0, and slo
 Every landing also does what a landing does today (jumps back, `ledge_grabs = 0`, `airtime = 0`), sets `top_fall = 0` and `short_hop = 0`, sets `dodged = 0` (read it for the landing lag first), and sets `kb_speed = 0` except the HITSTUN case. A floor bounce is not a landing. Landing is tested with the frame's **total** movement (own speed plus launch): the test runs when `y - py >= 0`, where `py` is `y` before this step's move. Today's code tests `vy >= 0`. The two are the same whenever `kb_speed` is 0, so plain movement does not change.
 
 **Other rules:**
-- Being pushed out of the main platform's side or underside sets `kb_speed = 0`, except a TUMBLE fighter's wall or ceiling bounce (§6.3).
+- Being pushed out of the main platform's side or underside sets `kb_speed = 0`, except a TUMBLE fighter's wall or ceiling bounce (§6.3). A fighter who was already inside it before the move (`px` and `py` inside: only a ledge getup's feet get there, §4.7.8) is put on its top instead, and his launch goes on: a hit on a getup's open frames launches him from the stage, never out through its side (our pick: how Ultimate's getups collide is not in the research).
 - While `kb_speed > 0`, air friction does not slow `vx` ([02] LIKELY).
 - Edges: one table for every state, the classes of §4.7.5. A state that **stops at an edge** has `x` set to the end of its surface and `vx = 0`, and stays on the ground. Sliding off in HITSTUN keeps HITSTUN, now in the air. DOWN_DAMAGE gives TUMBLE with `stun` 0.
 - The ledge grab test is §4.7.8: AIR, or TUMBLE with `stun == 0`, moving down (`y - py > 0`); or a directional AIR_DODGE from `state_frame` 23, moving any way. Down under 84. The launch not carrying him upward (`ldy <= 0`) except in that air dodge. Never while `ledge_cooldown > 0`.
@@ -1067,7 +1072,7 @@ Every landing also does what a landing does today (jumps back, `ledge_grabs = 0`
 | RUN | §2.3, RUN table | yes | from the shield | yes |
 | DASH, TURN_DASH | §2.3, DASH table | no | forward roll: Shield in `state_frame` 0 to `dash_roll_frames` − 1; back roll (Shield with a back dodge flick) while a dash back is allowed (§4.7.3) | yes |
 | SKID | §2.3, SKID table: `usmash` and `dash_attack` at once, the ground table from `skid_act_frame` | from `skid_act_frame` | from `skid_act_frame` | yes |
-| RUN_TURN | `usmash` only. The other ground attacks are off (07 N4: off at its start, LIKELY; that they stay off to its end is unverified) | no: Shield alone is ignored (Ultimate) | back roll: Shield with a back dodge flick (§2.4) | yes |
+| RUN_TURN | `usmash` only. The other ground attacks are off (07 N4: off at its start, LIKELY; that they stay off to its end is unverified) | no: Shield alone is ignored (Ultimate) | back roll: Shield with a back dodge flick (§2.4). The run turnaround has already turned him, so "back" is against the new facing: a flick the way he was running | yes |
 | JUMPSQUAT | an Attack press made during it with the stick up past 91: `usmash` at once; any other press waits and becomes a short-hop aerial at take-off (§2.3) | no | no | |
 | AIR, TUMBLE after hitstun | aerials (§2.3, air table) | | air dodge, once | if a jump is left (the stick jump too) |
 | TUMBLE while `stun > 0` | an aerial, from `state_frame` 44 if `kb_speed < 1071` | | an air dodge, from `state_frame` 39 if `kb_speed < 1339` and `dodged` is 0 | no |
@@ -1081,7 +1086,7 @@ Every landing also does what a landing does today (jumps back, `ledge_grabs = 0`
 | Everything else | no | no | no | no |
 
 Order when several inputs are ready on the same frame. First that fits wins:
-- **Standing** (IDLE, WALK, CROUCH, TEETER, TURN, the step a landing ends, ATTACK from `iasa`): 1. A Jump press and an Attack press (or a usable Smash press) both waiting: short-hop aerial (§2.3). 2. Dodge: Shield with a waiting dodge flick (§2.4). 3. Attack: a usable Smash press, then an Attack press. 4. Jump: a Jump press, then the stick jump. 5. Shield. 6. Platform drop, then movement (§4.7). This is Ultimate's standing check with its item, grab and special slots left out until wave 2 (01 §1.8, LIKELY). TURN locks walk, dash, turn and rolls, except the dash flick toward the new facing.
+- **Standing** (IDLE, WALK, CROUCH, TEETER, TURN, the step a landing ends, ATTACK from `iasa`): 1. A Jump press and an Attack press (or a usable Smash press) both waiting: short-hop aerial (§2.3). 2. Dodge: Shield with a waiting dodge flick (§2.4). 3. Attack: a usable Smash press, then an Attack press. 4. Jump: a Jump press, then the stick jump. 5. Shield. 6. Platform drop, then movement (§4.7). This is Ultimate's standing check with its item, grab and special slots left out until wave 2 (01 §1.8, LIKELY). TURN locks walk, dash, turn and rolls until the step it ends on (`state_frame` ≥ `turn_frames`, §4.7.2), except the dash flick toward the new facing.
 - **DASH and TURN_DASH** (07 N1, LIKELY): jump and attack together; the forward roll and the back roll; the DASH table; dash back and a new dash (movement); jump; run.
 - **RUN** (07 N2, LIKELY): jump and attack together; shield; the RUN table; jump; the run turnaround; under 95, SKID.
 - **SKID** (07 N3, LIKELY): 1. Jump and attack together. 2. Shield and dodges (from `skid_act_frame`). 3. The SKID table of §2.3 (`usmash` and `dash_attack` at once, the ground table from `skid_act_frame`). 4. Jump. 5. Run turnaround. 6. A new dash (from `skid_dash_frame`). 7. At `vx == 0`: TEETER or IDLE.
@@ -1099,7 +1104,7 @@ Jump is no longer first. Both of Ultimate's orders put an attack ahead of a lone
 - **A used press is never pressed again by holding.** `_use()` sets the age to `NO_PRESS`, and the hold rule leaves it there. So holding Jump through a full hop gives no double jump, as today, and holding Attack after `jab3` starts nothing.
 - **Every action started by a button uses up that button's waiting press**, also when the action itself reads the held button: the ground shield (§2.4) and a jab continued by holding Attack. Otherwise a shield held on the ground would air-dodge the moment you jump out of it. (In Ultimate a status that starts from a command uses that command, LIKELY.)
 - 7 buttons are buffered: the 6 of today and `SMASH` (bits 0 to 6). `JUMP_BOTH` and `TAP_JUMP` are not. `BUFFER_EMPTY` becomes `0xFFFFFFF` and the loop runs 7 times.
-- **Dodge flicks wait too** (§2.4). The saved field `flicks` (§7) holds three 4-bit ages: left (bits 0 to 3), right (4 to 7) and down (8 to 11); `FLICKS_EMPTY := 0xFFF`. Each step, after the stick ages: a slot is set to 0 when the stick is past 89 that way and that axis's age (`x_age` or `y_age`) is 1 to 4; otherwise it grows by 1, up to `NO_PRESS`. A slot counts like a press (age below `buffer`), and the hold rule applies to it, "held" meaning the stick is still past 89 that way. `_use_flick(slot)` makes the `_use()` test, sets the slot to `NO_PRESS` and spends that axis (its age becomes `AGE_CAP`), so one flick gives one dodge. The slots grow in hitlag like the button ages. The bookkeeping is ours: how Ultimate buffers stick commands was not decoded (§3.3, "Still unverified").
+- **Dodge flicks wait too** (§2.4). The saved field `flicks` (§7) holds three 4-bit ages: left (bits 0 to 3), right (4 to 7) and down (8 to 11); `FLICKS_EMPTY := 0xFFF`. Each step, after the stick ages: a slot is set to 0 when the stick is past 89 that way and that axis's age (`x_age` or `y_age`) is 1 to 4; otherwise it grows by 1, up to `NO_PRESS`. A slot counts like a press (age below `buffer`), and the hold rule applies to it, "held" meaning the stick is still past 89 that way. `_use_flick(slot)` makes the `_use()` test and spends that axis. Spending an axis, here or by any rule with a window (§2.3), sets its age to `AGE_CAP` and its slots to `NO_PRESS` (sideways: left and right; up and down: down), so one flick gives one action. The slots grow in hitlag like the button ages. The bookkeeping is ours: how Ultimate buffers stick commands was not decoded (§3.3, "Still unverified").
 - **A Smash press cannot be used on its own frame:** `_use(SMASH)` fails while `InputFrame.pressed(input, prev_input, SMASH)` is true. So it counts from 1 to `buffer` − 1 frames after the press (the right stick is 1 frame slower, §2.3).
 - `_waiting(button)` makes the same test as `_use()` without using the press. The short-hop rules use it.
 - Presses made in any state wait. A tapped press in the last 9 frames of an attack, a landing, hitstun, a roll or a getup comes out on the first free frame. A held one comes out however early it was pressed: a smash held through a fall starts charging on landing (Ultimate's own example).
@@ -1136,7 +1141,7 @@ Jump is no longer first. Both of Ultimate's orders put an attack ahead of a lone
      3. `x += (vx + ldx) * r / 1000 + rebound`, `y += (vy - ldy) * r / 1000`.
      4. The boost's bookkeeping, as today.
      5. The landing test, if `y - py >= 0`. A fighter in AIR holding down ≥ `fall_through_stick` lands only on the main platform (`Stage.landing(…, thin = false)`, §4.7.6). A landing follows the table of §4.3 (a plain landing's `land_lag` is §4.7.7's) and ends the physics for this step (today's `return`). A TUMBLE fighter may bounce instead (§4.3, `_bounce = 0`): then he stays in the air and the physics go on.
-     6. The push out of the main platform, as today, with `px` and `py`. A TUMBLE fighter may bounce off its side or underside (§6.3, `_bounce` = 1 or 2). Any other push that moved the fighter sets `kb_speed = 0`.
+     6. The push out of the main platform, as today, with `px` and `py`. A TUMBLE fighter may bounce off its side or underside (§6.3, `_bounce` = 1 or 2). A fighter who started the step inside it goes up onto its top and keeps `kb_speed` (§4.3). Any other push that moved the fighter sets `kb_speed = 0`.
      7. The ledge grab test of §4.7.8.
    - **Ground physics** for every other state with `ground >= 0`: `x += vx + ldx + rebound`, then the edge classes of §4.7.5. `r` is always 1000 here.
    - **No physics** for LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL and RESPAWN. `kb_speed` and `rebound` are always 0 there. LEDGE_HANG sets `x` and `y` in its own logic on the grab step and the next (the snap, §4.7.8).
@@ -1155,7 +1160,7 @@ These are Ultimate's rules (PLAN §3) for the states wave 1 has, with the sword-
 - `walk_t = _sx * walk_speed / 127`, `walk_a = walk_accel_base + walk_accel_add * absi(_sx) / 127`.
 - `run_t = facing * run_speed * maxi(_sx * facing, 0) / 127`, `run_a = run_accel_base + run_accel_add * maxi(_sx * facing, 0) / 127`.
 - `Stage.surface_end(g, dir)` (new, `core/stage.gd`): the x of surface `g`'s left end (`dir` < 0) or right end (`dir` > 0), in sub-pixels.
-- The ground order of §4.4 runs first: jump, attacks, shield, dodges, then the platform drop. This section is its last slot, **movement**, state by state. A change "acts on that step" when the new state's movement runs in the same step (§4.1).
+- The ground order of §4.4 runs first, in each state's own list there (the standing states: jump, attacks, shield, dodges, then the platform drop; DASH, TURN_DASH, RUN, SKID and RUN_TURN as their §4.4 entries say). This section is its last slot, **movement**, state by state. A change "acts on that step" when the new state's movement runs in the same step (§4.1).
 - `_landed_now` is a scratch flag. It is false at the start of every step, and true on the step a LANDING ends.
 
 #### 4.7.2 Standing, walking and turning (IDLE, WALK, CROUCH, TEETER, TURN)
@@ -1171,7 +1176,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
 - **TURN** (07 §1.2, N5; R, LIKELY).
   - On entry `facing = -facing`. Ultimate flips the facing after the turn's first frame, and a jump before the flip still flips it, so the result is the same.
   - Each step, the entry step included: `_drive(walk_t, walk_a * 3 / 10, traction)` (`turn_speed_mul` 0.3).
-  - Until `state_frame >= turn_frames` (8, *unverified*), walking, dashing, turning again and rolls are locked. Attacks, shield, spot dodge and jump are open (§4.4).
+  - Until `state_frame >= turn_frames` (8, *unverified*), walking, dashing, turning again and rolls are locked. Attacks, shield, spot dodge and jump are open (§4.4). Crouch is neither: holding down does nothing until the turn ends, then IDLE's rule 2 crouches on that step.
   - A dash flick toward the new facing during TURN gives DASH.
   - At `turn_frames`: IDLE, acting on that step.
   - Example: walking right at stick 64 (`vx` 129), the player pushes to −64. TURN, facing −1, `vx` 101, 73, 45, 17, −11, −39, −67, −95. On the 9th step: WALK, `vx` −129.
@@ -1198,7 +1203,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
   - On entry `facing = -facing` and `vx = 0`.
   - `vx = 0` on each of its `TURN_DASH_FRAMES` (2) steps. On the step its `state_frame` reaches 2 it becomes DASH at `state_frame` 0, acting on that step.
   - So a dash back stands still for 3 frames in all, 2 more than a forward dash. C and W: SURE that it is longer; LIKELY that it is 3.
-  - It allows what DASH allows (§4.4).
+  - It allows what DASH allows (§4.4), by its own `state_frame`: the dash rolls too.
 - **Out of a landing.** A dash started on the step a LANDING ends (`_landed_now`) begins at `state_frame` 5. It has no still frame and no early dash back, and it ends 5 frames sooner (07 §1.3; R; LIKELY).
 - There is no crouch and no platform drop in DASH or TURN_DASH (R; LIKELY).
 - Example: from standing, the player flicks the stick back and holds it. TURN_DASH on frames 1 and 2. DASH with `vx` 0 on frame 3, `vx` −1037 on frame 4, RUN on frame 13.
@@ -1236,7 +1241,7 @@ Ground physics is `x += vx + ldx + rebound` (§4.6 C7). If the fighter is then o
 | Class | States | What happens | Conf. |
 |---|---|---|---|
 | Stop | IDLE, CROUCH, TURN, TURN_DASH, DASH, SKID, TEETER, JUMPSQUAT, LANDING, ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, ROLL_F, ROLL_B, SPOT_DODGE | `x = surface_end(ground, signi(vx + ldx + rebound))`, `vx = 0`. He stays in his state; an attack plays on to its end. A SKID then ends in TEETER | ATTACK, DASH, SKID, JUMPSQUAT and LANDING LIKELY (06 §1.5: jabs, tilts, smashes, the dash attack, the initial dash, the run brake, jumpsquat and landings stop; no edge cancel on a landing, 07 §1.8). The shield and the dodges LIKELY (03: the pushback never pushes a shield off; a roll stops at the edge). The rest UNSURE: our pick |
-| Teeter | WALK | Forward under `teeter_stick` (95, *unverified*): stop as above, and TEETER. Otherwise off | LIKELY (W, all games) |
+| Teeter | WALK | Forward under `teeter_stick` (95, *unverified*): stop as above. TEETER only if it was moving the way it faces (`vx * facing > 0` before the stop); otherwise it stays in WALK with `vx` 0. Otherwise off | LIKELY (W, all games) |
 | Off | RUN, RUN_TURN, BREAK_DOWN, DIZZY, DIZZY_END, KNOCKDOWN, GETUP | AIR, keeping `vx`, as today. The state ends | RUN LIKELY (W, 06 §1.5). The rest UNSURE: our pick |
 | Off, stunned | HITSTUN, DOWN_DAMAGE | HITSTUN stays HITSTUN, now in the air. DOWN_DAMAGE becomes TUMBLE with `stun` 0 | That grounded hitstun slides off is LIKELY (06 §1.5). Staying in HITSTUN in the air is our pick: Ultimate's edge slip is wave 2 (§1.2) |
 
@@ -1264,7 +1269,7 @@ A landing next to an edge never starts a teeter.
   - `vy < _t.fast_fall`;
   - §2.3's fast-fall stick: down ≥ 84 with `y_age <= 4`.
 
-  While `ledge_cooldown > 0`, he needs §2.3's "just after a ledge drop" stick instead: down ≥ 108 with `y_age <= 2` (06; LIKELY). Using the lockout to mean "just after a drop" is *unverified*.
+  While `ledge_cooldown > 0`, he needs §2.3's "just after a ledge drop" stick instead: down ≥ 108 with `y_age <= 2` (06; LIKELY). Using the lockout to mean "just after a drop" is *unverified*. Every hit also sets `ledge_cooldown` (§5), so for 30 frames after any hit a fast fall needs this harder flick too. Built as written; whether to keep that is an owner question (docs/handoff/mvp-build.md).
 
   There is never a fast fall in TUMBLE or HITSTUN (07 §1.7; LIKELY). Starting an aerial ends a fast fall: `fast_fall = 0`, `vy = mini(vy, fall_max)`. A new fast fall can follow (W; SURE).
 - **Thin platforms.** In AIR, a fighter holding down ≥ `fall_through_stick` passes through thin platforms; the landing test sees only the main platform (W; LIKELY). The value 87 is *unverified*. This does not apply in AIR_ATTACK (W) or in TUMBLE.
@@ -1316,7 +1321,7 @@ A landing next to an edge never starts a teeter.
    5. A drop. The stick is away from the stage or down ≥ `ledge_stick`, pushed in the same way. It spends the flick, so a drop by down does not also fast fall (*unverified*). `_let_go()` works as today: AIR, `ledge_cooldown = 44`, `invuln = 0` (SURE). Where the drop sits in this order is UNSURE; one rebuild checks it last, as here.
 
 **Getup intangibility on regrabs** (SURE).
-- `getup_decay(frames, ledge_grabs) = frames * GETUP_DECAY[mini(ledge_grabs, 4) - 1] / 10`, with `GETUP_DECAY = [10, 8, 5, 0]`.
+- `getup_decay(frames, ledge_grabs) = frames * GETUP_DECAY[clampi(ledge_grabs, 1, 4) - 1] / 10`, with `GETUP_DECAY = [10, 8, 5, 0]`. `ledge_wait` clamps the same way, to 1 to 6. The count is 0 only when a test puts a fighter in LEDGE_HANG directly; `mini(ledge_grabs, 4) - 1` would read index −1 there, which GDScript takes as the last entry.
 - Climb: 33, 26, 16, 0. Roll: 25, 20, 12, 0. Ledge jump: 12, 9, 6, 0.
 
 **The ledge jump** (06 §1.3).
@@ -1344,7 +1349,7 @@ The trump itself is unchanged: 28 frames of TRUMPED, a push of 0.9 u, and no gra
   - From `RESPAWN_WAIT` (120): any stick or new press drops him into AIR.
   - At `RESPAWN_MAX` (360) he drops anyway.
 - **Leaving:** `invincibility = respawn_invincibility(state_frame)` and `invuln = 0`.
-  - `respawn_invincibility(f) = 120 - 60 * mini(maxi(f - 120, 0), 240) / 240`. The 120s are `RESPAWN_INVULN` and `RESPAWN_WAIT`; 240 is `RESPAWN_MAX - RESPAWN_WAIT`.
+  - `respawn_invincibility(f) = 120 - 60 * mini(maxi(f - 120, 0), 240) / 240`. The 120s are `RESPAWN_INVULN` and `RESPAWN_WAIT`; 240 is `RESPAWN_MAX - RESPAWN_WAIT`. The 60 (the second it loses over the whole wait) has no name: the code writes it as a number, so the formula stays one division (§13).
   - He gets 120 frames when he leaves at once, and 60 when he is forced off. The range is SURE. The straight line between them is *unverified*, and so is counting from the platform's arrival.
 - **Invincible is not intangible** (SURE). A hit on him connects and the attacker gets hitlag, but he takes no damage, launch or hitstun (§5). `intangible()` is false once he has left. The view makes him blink (§8.6).
 
@@ -1733,13 +1738,13 @@ rebound   = -side * (D * shield_rebound / 10000 + shield_rebound_add)   # A's; w
 
 - `s` keeps the fraction. The shieldstun cuts it: Ultimate's ⌊0.8 × d × t + 2⌋, at most 60. The pushback uses it whole, plus 3, as Ultimate does: (0.8 × d × t + 3) × 0.09 u a frame, at most 1.3 u.
 - `t`: the aerial value is for hitboxes of AIR_ATTACK. (Ultimate does not use it for a landing hitbox; none of our moves has one.)
-- Both fighters get the shield hitlag (§6.5): each `hitlag` is set to it, as for any hit (§5 step 6). This also holds when the hit breaks the shield.
+- Both fighters get the shield hitlag (§6.5): each `hitlag` is set to it, as for any hit (§5 step 6). This also holds when the hit breaks the shield, but that freeze has no SDI: `break_shield()` sets `sdi_wait = −1` (our pick: shield SDI is a shieldstun rule, and full SDI in the air could carry a fighter off the stage before his break flight).
 - T enters SHIELD_STUN with `state_frame` 0 and the `stun` and `vx` above, and `guard_hits = mini(guard_hits + 1, 10)`.
 - A hit on a later frame, while T is still in SHIELD_STUN, replaces `stun` and `vx` (unverified).
 - **Several shield hits on T in one frame.** Each one takes its shield damage. T keeps the `stun` and `vx` of the hit with the largest shieldstun (the earlier record on a tie). The Sim keeps "the largest shieldstun on each target this frame" in a local variable of `step()`, like the largest knockback (§5). It is not state.
 - A blocked hit stales the move, at 0.85 of its slot (§6.1).
 - **Shield SDI** ([03] SURE). The shield hit sets T's `sdi_wait = 1` and `sdi_buf = 0`, as a body hit does. While frozen in that hitlag, T can SDI sideways only. Each nudge is × 66 / 100, and there is no 4-frame wait (§6.7).
-- **The attacker's rebound.** On every step A is not frozen, `rebound` moves him (§4.6 C7), in any state, on the ground or in the air. After the move it slows toward 0 (never past it): by `traction * 110 / 100` on the ground (Ultimate's traction × 1.1), and by `shield_rebound_air_brake` in the air (unverified). A real hit on A, a ledge grab or a KO sets it to 0. A blocked hit's rebound is written in §5 step 6, after every target is applied, so it does not depend on player numbers.
+- **The attacker's rebound.** On every step A is not frozen, `rebound` moves him (§4.6 C7), in any state, on the ground or in the air. After the move it slows toward 0 (never past it): by `traction * 110 / 100` on the ground (Ultimate's traction × 1.1), and by `shield_rebound_air_brake` in the air (unverified). A real hit on A, a ledge grab or a KO sets it to 0. A blocked hit's rebound is written in §5 step 6, after every target is applied, so the order the targets are applied in changes nothing. Ties still go by record order, so by player number (§13): A's rebound from two shields with equal shieldstun is the lower target's, T keeps the push of the lower attacker on a tie, and when two attackers' records empty one shield, the one before the break gives a rebound and the breaking one none.
 
 **Holding and regrowth.** On every step that is not frozen (§4.6 C2), before the state's own logic:
 
@@ -1758,7 +1763,7 @@ This runs before the state logic, so on the step the shield is let go it still s
 
 In SHIELD's own logic, on every step that is not frozen and on which it stays in SHIELD (also its first): `shield_hp -= shield_drain`, then the break test. There is no drain in SHIELD_STUN (unverified). A full shield held untouched breaks on its 334th frame (`state_frame` 333).
 
-**Shield break**, from a hit or from holding: `shield_hp = shield_reset`, `kb_speed = 0`, `rebound = 0`, `stun = 0`, `ground = −1`, `vx = 0`, `vy = −shield_break_pop`, enter SHIELD_BREAK. No damage. A `shield_break` event is added, and no `shield_hit` event for that hit. Other records against him on the same frame do nothing (§5). Then comes Ultimate's chain (the chain is SURE; the lengths in step 2 are not):
+**Shield break**, from a hit or from holding: `shield_hp = shield_reset`, `kb_speed = 0`, `rebound = 0`, `stun = 0`, `ground = −1`, `vx = 0`, `vy = −shield_break_pop`, enter SHIELD_BREAK. No damage. A `shield_break` event is added, and no `shield_hit` event for that hit. Other records against him later on the same frame do nothing (§5); records applied before the break stay. A break from holding starts its flight on the same step, so its SHIELD_BREAK is one frame shorter than after a hit. Then comes Ultimate's chain (the chain is SURE; the lengths in step 2 are not):
 
 1. **SHIELD_BREAK**: straight up, then down. Gravity only (the fall speed is capped as usual), no drift, no fast fall, no control, no ledge grab. Intangible on `state_frame` 0 to 299. With `shield_break_pop` 1400 the flight lasts 63 frames. Landing: BREAK_DOWN, `vx = 0`.
 2. **BREAK_DOWN**: the 25-frame knockdown (`DOWN_BOUND`), then the stand-up of `break_stand_frames` (31). The knockdown part can be hit; the stand-up is intangible (both unverified). Then DIZZY.
@@ -1790,7 +1795,7 @@ These are Ultimate's values (Mario's, which are also the cast's usual ones for r
 - **Rolls.** `m = frames * 2 / 3` (19 for a fresh forward roll). While `state_frame < m`: `vx = dir * (roll_distance * 256 * (state_frame + 1) / m - roll_distance * 256 * state_frame / m)`. Then `vx = 0`. So the roll covers exactly `roll_distance`, evenly, in its first two thirds (the real curve is unverified). ROLL_F: `dir` is the facing at the start, and the facing turns around when it ends. ROLL_B: `dir = −facing`. A roll stops at an edge.
 - **Spot dodge.** From its frame 21 (`state_frame` 20; when stale, `(20 * (100 + 6 * n) + 99) / 100`), an Attack or Smash press starts a ground attack by the rules of §2.3, except `dash_attack`. That ends the dodge.
 - **Out of shieldstun** (after 10 blocked hits): the roll or spot dodge also sets `invuln = first − 1`, so it is intangible from its first frame.
-- **Neutral air dodge.** Keeps `vx` and `vy`. Normal gravity, no drift, no fast fall, no ledge grab. Landing lag `airdodge_land_lag`.
+- **Neutral air dodge.** Keeps `vx` and `vy`, and a fast fall or a full hop's boost already running. Normal gravity, no drift, no new fast fall, no ledge grab. Landing lag `airdodge_land_lag`.
 - **Air dodge with a direction.**
   - Direction: `kb_angle = Fixed.iatan2(-_sy, _sx)`, in hundredths of a degree (§6.4).
   - Length. `el` is the angle above (+) or below (−) the horizontal: `kb_angle` up to 9000, `18000 − kb_angle` up to 27000, `kb_angle − 36000` above 27000. Then:
@@ -1812,7 +1817,7 @@ These are Ultimate's values (Mario's, which are also the cast's usual ones for r
 - **KNOCKDOWN**, on every step that is not frozen: `stun -= 1`; at 0 or less, GETUP on this step. So he gets up by himself after `down_frames` (220) frames. He can be hit the whole time.
 - **A real hit on a lying fighter** is first worked out as on a standing fighter (§6.2, §6.3, with `ground >= 0`). Then:
   1. If §6.3 turned a flat angle into 3200 (14800 when mirrored: a hitbox angle of 0 with KB 120000 or more on a fighter on the ground), it is a normal hit: he is launched.
-  2. Otherwise, if the hit **locks** and `locks < 2`. It locks when its world angle is 0 or 18000, or from 23000 to 31000 with a hitstun under `tumble_frames`. Then: DOWN_DAMAGE, `state_frame` 0, `locks += 1`. Damage, hitlag and the event are as for any hit. `stun` (the down timer) is **not** changed. The launch keeps only its sideways part: `c = kb_speed * icos(kb_angle) / 10000`, `kb_speed = mini(absi(c), 4445)` (the slide cap of §6.3), `kb_angle = 0 if c >= 0 else 18000`, and `kb_from` = the attacker's number + 1, as a new launch sets it (so stacking, §5, compares with the locker). Traction slows it (§4.6 C8). He stays on the ground. No DI.
+  2. Otherwise, if the hit **locks** and `locks < 2`. It locks when its world angle is 0 or 18000, or from 23000 to 31000 when it does not tumble (§6.5: `hitstun + 1 < tumble_frames`, as in §6.3). Then: DOWN_DAMAGE, `state_frame` 0, `locks += 1`. Damage, hitlag and the event are as for any hit. `stun` (the down timer) is **not** changed. The launch keeps only its sideways part: `c = kb_speed * icos(kb_angle) / 10000`, `kb_speed = mini(absi(c), 4445)` (the slide cap of §6.3), `kb_angle = 0 if c > 0 else 18000` (at `c` = 0 the speed is 0 and the angle is never read), and `kb_from` = the attacker's number + 1, as a new launch sets it (so stacking, §5, compares with the locker). Traction slows it (§4.6 C8). He stays on the ground. No DI.
   3. Otherwise it is a normal hit (§5). A flat weak hit after two locks gives a slide in HITSTUN: he is up at once, flinching.
 - **DOWN_DAMAGE** lasts `lock_frames` (unverified). The down timer counts in it too: `stun = maxi(stun - 1, 0)` on every step that is not frozen. At its end: GETUP if `stun` is 0, otherwise KNOCKDOWN with `state_frame = 25` (lying, so every wave-2 option is open). Sliding off an edge in it gives TUMBLE with `stun = 0`.
 - **GETUP** lasts `getup_frames` (29). Intangible on `state_frame` 0 to `getup_invuln` − 1 (0 to 21). Its last 7 frames can be hit, as in Ultimate. Then IDLE.
@@ -1846,7 +1851,7 @@ Y < 0:  kb_speed = kb_speed * (1000 - 80 * (0 - Y) / 1000) / 1000  # down to × 
 
 **SDI** [02] SURE for 2 u per push and the 4 frames, LIKELY for the 0.7 line; from the second frozen frame ([02], smash_ultimate.md, SmashWiki). On frozen steps with `sdi_wait >= 0` (§4.6 B.3). A hit sets `sdi_wait = 1` and `sdi_buf = 0` on its victim, on his body or his shield (§6.6); an attacker's freeze and a bounce hold set `sdi_wait = −1`.
 
-1. A **push** is this step's stick at 89 or more (`sx * sx + sy * sy >= 7921`, the 0.7 line) when, against the previous step's stick (`prev_input`), it has just crossed that line from inside, or either axis now points a way it did not point before. An axis points a way when it is 24 or more from the centre (right or left, up or down); 0 is no way. So rolling the stick along the rim from straight right to down-right is a push (y now points down), and from down-right back to straight right is not (SmashWiki: a new direction on either axis counts, a diagonal back to a straight line does not). On a push: `sdi_buf = input`.
+1. A **push** is this step's raw stick (before the dead zone) at 89 or more (`sx * sx + sy * sy >= 7921`, the 0.7 line) when, against the previous step's stick (`prev_input`), it has just crossed that line from inside, or either axis now points a way it did not point before. An axis points a way when, after the dead zone, it is 24 or more from the centre (right or left, up or down); 0 is no way. So rolling the stick along the rim from straight right to down-right is a push (y now points down), and from down-right back to straight right is not (SmashWiki: a new direction on either axis counts, a diagonal back to a straight line does not). On a push: `sdi_buf = input`.
 2. If `sdi_wait > 0`: `sdi_wait -= 1`. Else, if `sdi_buf != 0`: move by the push in `sdi_buf`, then `sdi_buf = 0`, and `sdi_wait = 3`, or `sdi_wait = 0` in SHIELD_STUN (shield SDI has no wait, [03] SURE).
 
 So the first push can act on the second frozen step and the next one 4 steps later, and a push made while waiting acts when the wait ends (the latest push wins). In shieldstun every push after the first frozen step acts on its own step. `sdi_buf` holds a whole input, which is never 0 (§8.7: the stick bytes are offset by 128).
@@ -1934,7 +1939,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `shield_hp` | 50000 | Shield strength in thousandths |
 | `dodged` | 0 | 0 = no air dodge used. 1 = a plain air dodge, 2 = one with a direction. Kept until landing, a ledge grab or being hit. In AIR_DODGE it says which kind is running |
 | `land_lag` | 2 | How long the current LANDING lasts |
-| `guard_hits` | 0 | Hits blocked in a row since the shield last went down, 0 to 10 (§6.6) |
+| `guard_hits` | 0 | Hits blocked in a row since the shield last went down, 0 to 10 (§6.6). Each blocked record counts |
 | `shield_wait` | 0 | Frames left before the shield starts to regrow |
 | `rebound` | 0 | The attacker's shield pushback, sub-pixels per frame, signed. It moves him in any state until it is 0 |
 | `tilt_x` | 0 | The bubble's offset from the body's middle, sub-pixels |
@@ -1957,7 +1962,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 
 - `spawn()` resets all 31 to the start values (`shield_hp` to `shield_max`, `land_lag` to `landing_frames`, `sdi_wait` to −1, `flicks` to `FLICKS_EMPTY`). So a KO clears the %, the freeze, the launch and the stale queue, as in Ultimate. A test that wants a damaged fighter sets `percent` after `spawn()`.
 - The declared defaults are literals (`var shield_hp := 50000`, `var land_lag := 2`, `var sdi_wait := -1`, `var flicks := 0xFFF`); `spawn()` then sets them from the tuning.
-- `stun`, `charge`, `hit_mask`, `kb_angle`, `kb_from`, `fly_f0`, `sdi_buf`, `tilt_x`, `tilt_y`, `locks` and `guard_hits` may hold an old value while they mean nothing (for example `stun` after sliding off an edge while dizzy, or `hit_mask` after a trade). That is allowed: they are saved, so both peers hold the same old value, and every state that reads one sets it on entry (`tilt_x` and `tilt_y` on each SHIELD step, `locks` on entering KNOCKDOWN, `guard_hits` in §4.6 C2).
+- `stun`, `charge`, `hit_mask`, `kb_angle`, `kb_from`, `fly_f0`, `sdi_buf`, `tilt_x`, `tilt_y`, `locks` and `guard_hits` may hold an old value while they mean nothing (for example `stun` after sliding off an edge while dizzy, or `hit_mask` after a trade). That is allowed: they are saved, so both peers hold the same old value, and every state that reads one sets it on entry (`tilt_x` and `tilt_y` on each SHIELD step, `locks` on entering KNOCKDOWN, `guard_hits` in §4.6 C2). `fly_f` is not one of them: it is set to 0 when a TUMBLE lands.
 - Anything else that sets `kb_speed` (a directional air dodge) sets `kb_from = 0`, so stacking never compares a hit with an air dodge's slide.
 - A push onto the stale queue: `stale = ((stale << 6) | entry) & ((1 << 54) - 1)`. Slot i: `(stale >> (6 * i)) & 63`. This is bit work, not division (§13).
 - The smash charge: while in ATTACK with a `charge` frame C, if `state_frame` has just become C + 1, Attack or Smash is held and `charge < charge_max + charge_hold`: set `state_frame = C` and `charge += 1`. So an uncharged smash shows frame C once.
@@ -2013,9 +2018,9 @@ Events. Positions are sub-pixels. `x`, `y` of a hit = the hitbox's centre now, c
 
 | `type` | Other keys |
 |---|---|
-| `"hit"` | `attacker`, `target` (player numbers from 0), `x`, `y`, `part` (0 body, 1 legs, 2 head), `damage` (thousandths of a %: what was added to his %; 0 on an invincible target), `kb` (whole points, `KB / 1000`; 0 on an invincible target), `angle` (world, hundredths, at the hit, before DI), `hitlag`, `tumble` (bool), `move` (id), `n` (the hitbox's index in `Move.hitboxes`, as in `hitboxes()`), `tags` (PackedStringArray) |
+| `"hit"` | `attacker`, `target` (player numbers from 0), `x`, `y`, `part` (0 body, 1 legs, 2 head), `damage` (thousandths of a %: what was added to his %; 0 on an invincible target), `kb` (whole points, `KB / 1000`; 0 on an invincible target), `angle` (world, hundredths, at the hit, before DI and before the ground cases of §6.3: a grounded tumbling spike shows 27000, not its bounced 9000), `hitlag` (the victim's freeze for this record), `tumble` (bool), `move` (id), `n` (the hitbox's index in `Move.hitboxes`, as in `hitboxes()`), `tags` (PackedStringArray) |
 | `"shield_hit"` | `attacker`, `target`, `x`, `y`, `damage` (thousandths), `hitlag` |
-| `"shield_break"` | `target`, `x`, `y` |
+| `"shield_break"` | `target`, `x`, `y`: for a break by a hit, the touch point; for a break by holding, the centre of `shield_circle()` after that step |
 | `"bounce"` | `player`, `x`, `y`, `surface` (0 floor, 1 wall, 2 ceiling). A tumbling fighter bounced off a surface (§6.3). The view draws a puff of dust, as Ultimate does |
 | `"ko"` | `player`, `x`, `y`, `lives` (left) |
 
@@ -2137,7 +2142,7 @@ static func touches(hit: PackedInt32Array, hurt: PackedInt32Array) -> bool   # t
 
 ### 8.6 State to animation
 
-Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_anims`). The frame to show is `state_frame` unless noted. A missing animation shows the rest pose, as today. "frames" is the animation's frame count. A wanted name is not in `timings.json`, which nobody edits in the MVP, so the view uses the fallback until Track C delivers it.
+Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_anims`). The frame to show is `state_frame` unless noted. AIR is noted: a double jump does not restart its `state_frame`, so the view times `jump`, `double_jump` and `fall` from the frame each began (view only). A missing animation shows the rest pose, as today. "frames" is the animation's frame count. A wanted name is not in `timings.json`, which nobody edits in the MVP, so the view uses the fallback until Track C delivers it.
 
 | State | Animation | Note |
 |---|---|---|
@@ -2165,7 +2170,7 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 | SHIELD, SHIELD_STUN | `shield` | Plus the shield bubble (§11, Track D) |
 | SHIELD_DROP | `idle` | |
 | SHIELD_BREAK | `shield_break` | Frame = `mini(state_frame, 39)`: its last frame, a limp hang, holds until he lands |
-| BREAK_DOWN | `knockdown`, then `getup` | `knockdown` over its first 25 frames, held on its last frame; `getup` spread over the `break_stand_frames` after |
+| BREAK_DOWN | `knockdown`, then `getup` | `knockdown`'s whole strip stretched over its first 25 frames, then held on its last frame; `getup` spread over the `break_stand_frames` after |
 | DIZZY | `dizzy` | Looped |
 | DIZZY_END | `dizzy` | Played on. A wake-up animation is wanted later |
 | ROLL_F | `roll_f` | |
@@ -2246,7 +2251,7 @@ const C_RIGHT := 4
 const NEUTRAL := (128 << 8) | (128 << 16)
 
 static func pack(buttons: int, stick_x: int, stick_y: int, c_dir: int = C_NONE, tap_jump: bool = false) -> int
-static func c_dir(frame: int) -> int    # (frame >> 24) & 7
+static func c_dir(frame: int) -> int    # (frame >> 24) & 7; 5 to 7 (a raw frame from the network) read as C_NONE
 # buttons(), stick_x(), stick_y(), held(), pressed() as today. held(frame, TAP_JUMP) reads the flag.
 ```
 
@@ -2294,7 +2299,7 @@ static func think(sim: Sim, me: int, mode: int) -> int
 - **To run** the stick must go from neutral past 108 within 2 frames (§2.3). So "run toward" means: in DASH or RUN, hold the stick fully toward. In any other state, push it fresh (neutral on 4 frames of every 8). Holding a full stick out of a walk never starts a dash. In SKID a fresh push toward the target dashes again from `skid_dash_frame`, and a push away gives the run turnaround. A fresh push toward a target behind the CPU gives the 3-frame dash back; a walk push toward a target behind it turns it first (TURN, 8 frames), then walks.
 - **Its stick values stay clear of Ultimate's thresholds** (§2.3): tilts at 60 or 80 (past 32, under the smashes' 91 and 102, under the crouch's 84); the walk at 80 (under the dash's 108 and under `teeter_stick` 95, so a walk never dashes and stops at an edge by itself); a drop as a fresh full push down (87 within 6).
 
-Who the CPU plays: fighter 2 unless the mode is OFF; fighters 3 and 4 when they have no gamepad. It starts in FIGHT, or in OFF when a second gamepad is plugged in. F6 cycles OFF, STAND, SHIELD, FIGHT.
+Who the CPU plays: fighter 2 unless the mode is OFF; fighters 3 and 4 when they have no gamepad. It starts in FIGHT, or in OFF when a second gamepad is plugged in and no `cpu=` word is given. F6 cycles OFF, STAND, SHIELD, FIGHT for every CPU at once. In OFF, fighters 3 and 4 without a gamepad get no input and stand still.
 
 What each mode is for:
 
@@ -2323,10 +2328,10 @@ FIGHT is a sparring partner, not an opponent to beat the owner. It never rolls, 
 | 10 | In IDLE, WALK, CROUCH, TURN, TEETER or RUN, target is attacking, `abs(dx) < 60`, `abs(dy) < 40`, dice < 35 | Hold Shield. (Not in DASH, where Shield rolls, nor in RUN_TURN, where it does nothing) |
 | 11 | On the ground, target is above (`dy < −30`) and `abs(dx) < 30` | dice < 50: Smash with the right stick up (`C_UP`, `usmash`) if the target's % is 90.0 or more, else stick up at 80 + Attack (`utilt`). dice 50 or more: Jump, and while in JUMPSQUAT hold Jump on every frame. Held, it is a full hop (about 70 px): with an aerial's reach (about 34 px, rule 13) it reaches a fighter on any platform, the top one 96 px up included. A tapped Jump is a short hop (about 33 px): the CPU would hop under the platform for ever |
 | 12 | On the ground, `abs(dx) <= 34`, `abs(dy) <= 30` | dice 0 to 34: Attack, stick neutral (jab; keeps pressing for the combo). 35 to 54: stick toward at 60 + Attack (`ftilt`). 55 to 64: stick down at 80 + Attack (`dtilt`). 65 to 84: if the target's % is 80.0 or more, Smash with the right stick toward the target (`fsmash`); else jab. **85 to 99: neutral. It waits.** This pause is the opening a new player needs; without it the CPU jabs on the first possible frame, for ever. If I face away from the target, the three attack bands all give the `ftilt` |
-| 13 | In the air over the stage, `abs(dx) <= 34`, `abs(dy) <= 34` | Attack with the stick fully toward the target (`fair` or `bair`; `nair` when `dx` is 0) |
+| 13 | In the air over the stage, `abs(dx) <= 34`, `abs(dy) <= 34`, and 64 px or more from the main platform's edge on the target's side (`AERIAL_ROOM`: an aerial carries the CPU about 60 px; nearer the edge it flew off and fell under the stage) | Attack with the stick fully toward the target (`fair` or `bair`; `nair` when `dx` is 0) |
 | 14 | On the ground, target is off the stage, and I am within 16 px of that edge | Neutral (wait at the edge; never walk off) |
 | 15 | In IDLE, WALK, CROUCH or TEETER on a thin platform (`ground > 0`), target is lower (`dy > 30`) | A fresh push fully down: it drops through the platform (Ultimate drops only from standing, walking or crouching). Without this rule a CPU on a platform stands over a target under it for ever, and two CPUs can stall a match |
-| 16 | On the ground and not in JUMPSQUAT, `40 <= abs(dx) <= 80`, `abs(dy) <= 30`, dice 75 or more | Jump + Attack on the same frame, stick fully toward: a short-hop `fair`. It gives the player something to shield or to hit out of the air |
+| 16 | On the ground and not in JUMPSQUAT, `40 <= abs(dx) <= 80`, `abs(dy) <= 30`, dice 75 or more, and 64 px or more from the main platform's edge on the target's side (as rule 13) | Jump + Attack on the same frame, stick fully toward: a short-hop `fair`. It gives the player something to shield or to hit out of the air |
 | 17 | Otherwise | Toward the target: run (see above) when `abs(dx) > 120`, stick at 80 (walk) when nearer |
 
 Ranges, so the numbers above make sense: a jab reaches 35 px, `ftilt` 41, `dtilt` 39, `fsmash` 45, a short-hop `fair` 40 plus its drift (§3.2, with the capsules and the glancing blow of §5; if the data's reaches change, change these bands with them).
@@ -2469,12 +2474,12 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_shield_drains_and_regrows` | (a) T holds Shield from full, untouched. (b) T at `shield_hp` 40000 lets go. (c) T blocks one hit | (a) SHIELD shows `state_frame` 0 to 332, and the next step is SHIELD_BREAK. (b) `shield_hp` stays 40000 on the steps that show SHIELD_DROP's `state_frame` 0 to 9, is 40080 on its `state_frame` 10, then rises 80 a step and never passes 50000. (c) During the shieldstun `shield_hp` does not change |
 | `test_shield_breaks_into_dizzy` | T at 50.0 % holds Shield with `shield_hp` 1000; A's `ftilt` breaks it | A `shield_break` event and no `shield_hit`; T's % unchanged. SHIELD_BREAK shows `state_frame` 0 to 62, `intangible()` on all of them. BREAK_DOWN shows 0 to 55: `intangible()` false on 0 to 24, true on 25 to 55. DIZZY shows 0 to 349 with no input. DIZZY_END shows 0 to 32. Then IDLE. `shield_hp` is 37500 from the break to the last DIZZY frame |
 | `test_mashing_shortens_dizziness` | T dizzy at 0.0 % | No input: DIZZY shows `state_frame` 0 to 399. Attack pressed on its odd `state_frame`s and let go on the even ones: 0 to 108. The stick swapped between full left and full right every step: 0 to 99. At 400.0 %: no DIZZY frame (BREAK_DOWN goes on to DIZZY_END) |
-| `test_rolls_take_ultimates_frames` | A fresh fighter in IDLE, 100 px from both edges; Shield and a sideways flick | ROLL_F shows `state_frame` 0 to 28, then IDLE facing the other way; `intangible()` exactly on 3 to 14; `x` moves exactly 16 896 (66 px) over `state_frame` 0 to 18 and not after. ROLL_B: 0 to 33, safe on 4 to 15, 16 896 back over 0 to 21. A forward roll started 30 px from an edge ends with `x` on the edge, on the ground |
+| `test_rolls_take_ultimates_frames` | A fresh fighter in IDLE, at least 100 px from both edges (exactly 100 from both is impossible on the 300 px floor; the test starts at 240 px); Shield and a sideways flick | ROLL_F shows `state_frame` 0 to 28, then IDLE facing the other way; `intangible()` exactly on 3 to 14; `x` moves exactly 16 896 (66 px) over `state_frame` 0 to 18 and not after. ROLL_B: 0 to 33, safe on 4 to 15, 16 896 back over 0 to 21. A forward roll started 30 px from an edge ends with `x` on the edge, on the ground |
 | `test_spot_dodge_takes_ultimates_frames` | Shield and a down flick, the stick back to neutral; Attack pressed on `state_frame` 15 | SPOT_DODGE shows `state_frame` 0 to 19, then `jab1` on the next step; safe on 2 to 16. Without the press: 0 to 24, then IDLE |
 | `test_dodges_go_stale_and_recover` | Five spot dodges in a row, each on the first free step, then standing still | Lengths 25, 27, 28, 30, 31. If the fifth started on step S: `dodge_stale` is 5 on S + 31 to S + 90, 4 on S + 91 to S + 119, 3 from S + 120, 2 from S + 240, 1 from S + 360, 0 from S + 480. A sixth spot dodge started at once instead lasts 33 and is safe on `state_frame` 5 to 16. From level 0, a sideways air dodge started on step S, the first step after `f.spawn(470, -50)` (off the right side, nothing under him), with the stick at (127, 0) on that step and neutral after it (so he does not drift into the right blast line): `dodge_stale` is 1 on S + 86 to S + 119 and 0 from S + 120 (the 120 frames count from the dodge's start). `Combat.dodge_frames` gives 29, 31, 33, 35, 36, 38 (forward roll) and 34, 38, 41, 45, 48, 51 (back roll) for levels 0 to 5 |
 | `test_air_dodge_once_per_airtime` | | A second Shield press in the same airtime does nothing. It works again after landing, after a ledge grab and after being hit |
 | `test_directional_air_dodge_moves_and_has_more_landing_lag` | High in the air, fresh; the stick at (127, 0) when Shield is pressed | `kb_angle` 0. On `state_frame` 0 to 3 `x` moves −128 a step and `y` not at all. On 4 to 10 `x` moves 2249, 2009, 1769, 1529, 1289, 1049, 809, and `y` not at all. From 11 `kb_speed` is 0 and he falls. With `dodge_stale` set to 5 first, the slide moves 7133 in all. Started 4 px above the floor with the stick at (127, 127): lands on `state_frame` 4 with `land_lag` 19 and `vx` 1071. With the stick at (0, 127): `land_lag` 19 and `vx` 0. A neutral air dodge's landing: `land_lag` 10 |
-| `test_directional_air_dodge_grabs_a_ledge_from_frame_24` | Placed so the ledge grab test would pass on every frame from `state_frame` 15 | He grabs on `state_frame` 23, not before. With a neutral air dodge in the same place he grabs only after it ends |
+| `test_directional_air_dodge_grabs_a_ledge_from_frame_24` | Placed so the ledge grab test would pass on every frame from `state_frame` 15 | He grabs on `state_frame` 23, not before. With a neutral air dodge from its own spot, (80, 93) px, he grabs only after it ends (a neutral dodge falls about 144 px, so the directional spot cannot work) |
 | `test_a_dash_shield_rolls` | Shield pressed on DASH's `state_frame` 0, …, 6, one run each | On 0 to 4: ROLL_F in the dash direction on that step. On 5 and 6: still DASH, no shield |
 | `test_jump_out_of_shield` | | A Jump press in SHIELD gives JUMPSQUAT on that step. A Jump press on SHIELD_DROP's `state_frame` 5 gives JUMPSQUAT on that step. Jump and Attack together in SHIELD give a short-hop aerial |
 | `test_up_smash_out_of_shield` | | The up-smash input of §2.4 in SHIELD and on SHIELD_DROP's `state_frame` 5 gives `usmash` on that step. A plain Attack press in SHIELD changes nothing |
@@ -2488,8 +2493,8 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_two_shield_hits_on_one_frame_keep_the_larger_shieldstun` | Three fighters: player 0's `jab1` and player 2's `ftilt` reach player 1's shield on the same frame | `shield_hp` fell by both `damage × 119 / 100` and that frame's drain. `stun` and `vx` are the `ftilt`'s (`Combat.shieldstun`, `Combat.shield_push`, its side) |
 | `test_a_hit_attacker_gets_no_rebound` | Three fighters, set directly, the frame before both hits. (a) Player 1 in SHIELD at (285, 200) facing left, full shield, Shield held; player 2 at (240, 200) facing right, in `ftilt` at `state_frame` 7; player 0 at (225, 200) facing right, in `jab1` at `state_frame` 3 (its reach stops short of the bubble). (b) The same with players 0 and 2 swapped | On the next step the `ftilt` lands on player 1's shield and the `jab1` hits the `ftilt`'s attacker. (a) Player 2 is in HITSTUN with `rebound` 0. (b) Player 0 is in HITSTUN with `rebound` 0, whatever the order the targets are applied in |
 | `test_the_shield_does_not_slide_off_an_edge` | T shields 2 px from the edge; A's `fsmash` pushes him toward it | T stays on the ground in SHIELD_STUN with `x` on the edge |
-| `test_a_lying_fighter_is_locked_twice_then_hit_normally` | T in KNOCKDOWN (as in `test_lying_lasts_220_frames_then_gets_up`) at `state_frame` 10; A's jab combo | `jab1`: DOWN_DAMAGE, `locks` 1, still on the ground, `stun` (the down timer) not reset. `jab2`: DOWN_DAMAGE, `locks` 2. `jab3`: not a lock (HITSTUN or TUMBLE). With no third hit, DOWN_DAMAGE ends in KNOCKDOWN at `state_frame` 25 |
-| `test_a_strong_flat_hit_on_a_lying_fighter_launches_at_32` | T in KNOCKDOWN at 150.0 %; a copy of the fixture with `fsmash`'s angle set to 0; check first that `Combat.knockback` gives 120000 or more | T is in TUMBLE, off the ground, with `kb_angle` 3200 (14800 when A faces left) |
+| `test_a_lying_fighter_is_locked_twice_then_hit_normally` | T in KNOCKDOWN (as in `test_lying_lasts_220_frames_then_gets_up`) at `state_frame` 10; A's jab combo, from a copy of the fixture with the jab hitboxes at y −6: the shipped ones (y −24, lowest point 16 px up) pass over the Lie hurtbox, whose top is 12 px up (§12.1) | `jab1`: DOWN_DAMAGE, `locks` 1, still on the ground, `stun` (the down timer) not reset. `jab2`: DOWN_DAMAGE, `locks` 2. `jab3`: not a lock (HITSTUN or TUMBLE). With no third hit, DOWN_DAMAGE ends in KNOCKDOWN at `state_frame` 25 |
+| `test_a_strong_flat_hit_on_a_lying_fighter_launches_at_32` | T in KNOCKDOWN at 150.0 %; a copy of the fixture with `fsmash`'s angle set to 0 and its hitboxes at y −6 (the shipped ones, lowest point 13 px up, pass over a lying fighter); check first that `Combat.knockback` gives 120000 or more | T is in TUMBLE, off the ground, with `kb_angle` 3200 (14800 when A faces left) |
 
 **`test_movement_parity.gd`** (new). It uses the same `before_each` and helpers as `test_movement.gd`: `Sim.new(1, 1, 99)`, then `_hold(N, 10)`, so the fighter stands at x 150 facing 1. Copy the helpers `_in`, `_hold`, `_wait_for`, `_jump_arc` and `_hang_left`. `(sx, sy)` below means `_in(0, sx, sy)` held for one frame unless a count is given.
 
@@ -2666,13 +2671,13 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | `main.gd`: overlay (F1) | Hurtboxes from `hurtboxes()` as capsules: outlined in the player's colour, blue when intangible, green when invincible (Ultimate's training colours). Hitboxes from `sim.hitboxes(i)` as red capsules, so a sweep shows as a band. The shield state and the bubble's outline. Per fighter: device, state, frame, %, move name, hitlag, stun, shield HP, launch speed, `guard_hits`, `dodge_stale`, `locks` |
 | Shield bubble | A circle from `shield_circle()` in the player's colour, while `shielding()`. It moves with the stick and shrinks as the shield wears down, exactly where hits are blocked |
 | `hud.gd` | Per fighter, bottom of the screen, on its own CanvasLayer so it does not shake: the player's colour, "P1" or "CPU", the % with one decimal from `percent` in thousandths (`percent / 100` tenths, cut: `78.9%`; never above `999.0%`). Its colour goes from white through red to maroon, darkest at 300 % (Ultimate's meter), and the number shakes for a moment when its fighter is hit. The Lives as icons; above 5, one icon and "×N". A banner "PLAYER 2 WINS - press Enter" from `sim.winner()`, or "DRAW - press Enter" for −2 |
-| `effects.gd` | From events, drawn in code only: a spark burst at each `hit` (bigger with `kb`, which is in whole points; a small one for `damage` 0, a hit on an invincible fighter; a different shape for `meteor`), a ring at each `shield_hit`, a flash at `shield_break`, a puff of dust at each `bounce`, a burst in the player's colour at each `ko`. Screen shake only on hits that tumble: medium (2 px for 6 frames) from 125 KB, large (5 px for 12 frames) from 175 KB, Ultimate's 50 and 70 frames of hitstun. A 2-frame white flash on any hit of 160 KB or more. A KO shakes 6 px for 18 frames. The thresholds are Ultimate's (LIKELY); the sizes and lengths are ours (Ultimate's not found). The view may use floats and `randf()` |
+| `effects.gd` | From events, drawn in code only: a spark burst at each `hit` (bigger with `kb`, which is in whole points; a small one for `damage` 0, a hit on an invincible fighter; a different shape for `meteor`), a ring at each `shield_hit`, a flash at `shield_break`, a puff of dust at each `bounce`, a burst in the player's colour at each `ko`. Screen shake only on hits that tumble: medium (2 px for 6 frames) from 125 KB, large (5 px for 12 frames) from 175 KB, Ultimate's 50 and 70 frames of hitstun. A 2-frame white flash on any hit of 160 KB or more. A KO shakes 6 px for 18 frames. The shake sizes are world px (twice that on screen). The thresholds are Ultimate's (LIKELY); the sizes and lengths are ours (Ultimate's not found). The view may use floats and `randf()` |
 | `bot.gd` | §9 |
 | Panel hook | Make a `TuningPanel` (§8.8), call `bind(tuning)`, toggle it with F4, and on `value_changed` call `sim.apply_tuning()` |
 
 ### Track E: tweaking
 
-**Files:** new `view/tuning_panel.gd`, new `docs/HOW_TO_TWEAK.md`.
+**Files:** new `view/tuning_panel.gd`, new `docs/HOW_TO_TWEAK.md`, new `play.cmd` (starts Godot 4.7.2 from winget's install folder on this project, passes its words on, and says how to install Godot if it is missing).
 
 **Delivers the panel**, with exactly the API of §8.8:
 
@@ -2680,7 +2685,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 - One foldable section per `group`, in file order. One row per entry: the `label`, a slider (`min`, `max`, `step`), "−" and "+" buttons, the value, a reset button.
 - Show the value in the owner's terms by `unit`: `subpx` also as px per frame (value / 256, two decimals); `x1000` and `hp` divided by 1000; `x100` divided by 100; the rest as they are.
 - A change calls `tuning.set_value()` at once and emits `value_changed`. The game keeps running.
-- Buttons at the top: **Save** (writes every `value` back to the file, keeping all other fields and the order), **Reset all** (every value to its `default`), **Reload** (same as `refresh()`).
+- Buttons at the top: **Save** (writes every `value` back to the file, keeping all other fields and the order), **Reset all** (every value to its `default`), **Reload** (same as `refresh()`: the file's labels, ranges and groups again, with the game's current values; only F5 reads the file's values).
 - Every control has `focus_mode = FOCUS_NONE`: mouse only. Game keys must never move a slider.
 - If the file is missing or broken: show the error text in the panel and no rows.
 
@@ -2708,6 +2713,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 |---|---|
 | **A missed tech leaves a fighter lying up to 220 frames (3.7 s) with nothing to do.** Teching and the getup options are wave 2, and he can be hit all that time | The biggest feel risk of wave 1: Ultimate's missed tech without its answers. The owner decides: keep 220, bring Ultimate's neutral getup by input into wave 1 (recommended), or lower `down_frames` (on the panel) for playtests |
 | **No parry.** A hit in the first 5 frames of SHIELD_DROP hits the body; in Ultimate it is parried (no shield damage, a longer freeze for the attacker, a free drop cancel; [03] §1.6, SURE) | Parry is wave 2 by name (§1.3). The owner decides: keep it there, or bring it into wave 1 (it touches only SHIELD_DROP and the shield-hit maths) |
+| **Three even J taps under 11 frames apart give `jab1` and `jab2` on a hit** (under 9 on a whiff); `jab3` then needs a fourth J. Holding or mashing J is not affected (§2.3) | Ultimate's plain buffer: presses age in hitlag (§4.5, LIKELY). Whether Ultimate's jab keeps an early press was not found. It puts the P checks of §14 targets 1 and 3 (J J J) at risk. The owner decides: keep it; or let a jab keep an Attack or Smash press made after it started until its `next_from`; or stop a fighter's presses ageing in his own hitlag. Either change is a §4.5 rule. `test_even_jab_taps_and_the_hitlag` pins today's rule |
 | `jab1`'s FAF is 19, one frame under the sword fighters' lowest (20) | A named exception (§1.3). `timings.json` fixes its `len` at 18, and nobody edits that file in the MVP. The owner decides: allow `len` 20 (two more animation frames, `iasa` 19), or keep 19 |
 | The movement rewrite changes how the game feels from one day to the next | §3.4 step 2 is Track A's own step, right after the swap, with its nine test edits listed. The owner plays that build before attacks land |
 | The tuning swap changes movement by accident | It is Track A's first step, alone. The 34 old core tests run unedited before anything else is added, and again after every new state (with the nine edits from the movement step on) |
@@ -2752,10 +2758,13 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | The four tracks disagree on a name | §8 is the only interface. Nothing outside it may be used across tracks |
 | Events fire twice when rollback re-runs frames | Not a problem yet. Written here for M3: the view must skip events of re-run frames |
 | The hold buffer fires a held button long after it was pressed: a shield held through hitstun air-dodges the frame it ends, a held Attack fires off a ledge | That is Ultimate ([01] §1.4, a known complaint). Not capped: the 24-frame cap is a mod's. Two tests lock it (§10) |
-| Keyboard: J a frame before the direction gives a jab (the chord rule is gone) | U is the keyboard's sure smash; it takes its direction a frame late. `HOW_TO_TWEAK.md` says "direction first" |
+| Keyboard: J a frame before the direction gives a jab (the chord rule is gone). By the same order rule, A or D a frame before Shift starts a dash (J then gives a forward smash), and L a frame before the direction gives an air dodge in place | U is the keyboard's sure smash; it takes its direction a frame late. `HOW_TO_TWEAK.md` says "direction first" and "Shift first" (§2.3) |
+| Keyboard: with W held, J a frame or two after Space gives a grounded up smash, not a short-hop up air | Ultimate's up smash out of jumpsquat (§2.3, LIKELY). §2.3's keyboard rows say: Space, J and W on one frame, or J after take-off. The owner decides: keep it, or allow that up smash only when the stick went up after the jump began (`y_age` ≤ `state_frame`). That leaves a pad's tap-jump up smash, but it departs from Ultimate and from `test_up_smash_out_of_jumpsquat` (a) |
 | Ultimate's pad layout moves Attack to the right face button | The owner decides (§1.3). It is one line in `input_reader.gd` |
 | Stick jump on by default surprises a pad player | F9 turns it off; the screen says which |
 | The forward-smash threshold is not Ultimate's confirmed value | `fsmash_stick` is on the panel (Input), marked unverified |
+| No jab lock with the shipped moves: `jab1` to `jab3`, `ftilt`, `utilt`, `fsmash` and `usmash` pass over a lying fighter (the Lie hurtbox's top is 12 px up; the jabs' lowest point is 16 px up). Of the ground moves only `dtilt`, `dash_attack` and `dsmash` reach him; aerials can, from low enough. Ultimate has jab locks | The lock rule is built and tested with low copies of the hitboxes (§10). The owner decides: lower the jabs' hitboxes, raise the Lie capsule, or accept |
+| The CPU's aerials near an edge carried it off the stage, under the main platform, to its death (found by the integrator's recordings) | Rules 13 and 16 of §9 need 64 px of room toward the target's side (`AERIAL_ROOM` in `view/bot.gd`) |
 
 ### 12.2 Order
 
@@ -2821,7 +2830,7 @@ Rollback and replays (PLAN §8.3, M3) only work if the same state and the same i
 - [ ] DIZZY's mashing reads only this step's input, `prev_input`, `x_age` and `y_age`.
 - [ ] `_use()` is called only where the action then certainly happens.
 - [ ] The hold rule runs inside `_read()`, after the ages grow and before any `_use()` of the step, on frozen steps too.
-- [ ] A flick is spent only by writing `AGE_CAP` into `x_age` or `y_age` (and, for a dodge flick, `NO_PRESS` into its slot of `flicks`), which are saved. Nothing else remembers it.
+- [ ] A flick is spent only by writing `AGE_CAP` into `x_age` or `y_age` and `NO_PRESS` into that axis's slots of `flicks`, which are saved. Nothing else remembers it.
 
 **Outside world**
 - [ ] `core/` never touches `Input`, `Time`, `OS`, `Engine`, the scene tree, a `Node`, a signal, `await`, a file (except the two loaders, at load time), an animation or anything in `view/`.
@@ -2843,7 +2852,7 @@ Rollback and replays (PLAN §8.3, M3) only work if the same state and the same i
 - [ ] Every hitbox and hurtbox point is `x + facing × dx`. The POS flip uses the attacker's facing when both fighters stand at the same `x`.
 - [ ] The right-stick direction is left or right in world terms. Forward and back come from `facing`, as for the left stick, so a mirrored input gives the mirrored move.
 - [ ] Track A runs mirrored copies of the dash-back, skid, run-turnaround and teeter tests, facing left.
-- [ ] The only things that do not mirror are the tie-breaks by player number (equal KB on one target in §5, and today's ledge trump) and the one centre-line case in `_push_out_of_main_platform` that exists today.
+- [ ] The only things that do not mirror are the tie-breaks by player number: equal KB on one target (§5), today's ledge trump, and the record-order ties of shield records (equal shieldstun, and which record breaks a shield; §5 steps 5 and 6, §6.6). The centre-line test in `_push_out_of_main_platform` no longer meets a fighter at the centre: one who starts a move inside the main platform goes up onto its top (§4.3), and one who falls onto it lands unless his centre is past an edge, so it mirrors.
 
 ---
 

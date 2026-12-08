@@ -1,5 +1,5 @@
 extends GutTest
-## PLAN §3.2 and COMBAT.md §7: M1 movement matches Smash Ultimate's (Mario's jump and run timings) and its rules.
+## PLAN §3.2 and COMBAT.md §7: M1 movement matches Smash Ultimate's (sword-fighter numbers, our pick (MVP §3.3)) and its rules.
 
 const N := InputFrame.NEUTRAL
 const J := InputFrame.JUMP
@@ -61,7 +61,7 @@ func _hang_left() -> void:
 	_hold(N, Fighter.LEDGE_WAIT)
 
 
-# --- Ultimate's timings (ultimateframedata.com/stats, Mario: FH 56, SH 40, SHFF 28, FHFF 39) ---
+# --- Ultimate's timings (our pick inside the sword fighters' band (§3.3): in the air FH 53, SH 39, SHFF 27, FHFF 38 frames) ---
 
 func test_run_across_the_main_platform_in_about_81_frames() -> void:
 	f.spawn(90, 200)
@@ -75,13 +75,13 @@ func test_run_across_the_main_platform_in_about_81_frames() -> void:
 
 func test_full_hop_is_about_two_body_heights() -> void:
 	var arc := _jump_arc(10)
-	assert_between(arc.x, 74, 78, "rise in px")
-	assert_between(arc.y, 54, 59, "frames in the air")
+	assert_between(arc.x, 69, 72, "rise in px")
+	assert_between(arc.y, 52, 57, "frames in the air")
 
 
 func test_short_hop_when_jump_is_let_go_during_jumpsquat() -> void:
 	var arc := _jump_arc(Fighter.JUMPSQUAT_FRAMES)  # released on the take-off frame
-	assert_between(arc.x, 35, 38, "rise in px")
+	assert_between(arc.x, 33, 35, "rise in px")
 	assert_between(arc.y, 38, 43, "frames in the air")
 
 
@@ -100,7 +100,7 @@ func test_one_air_jump_as_high_as_a_full_hop_then_no_more() -> void:
 	while f.vy < 0:
 		_hold(N)
 		top = mini(top, f.y)
-	assert_between((y0 - top) / Fighter.SUB, 74, 78, "air jump rise in px")
+	assert_between((y0 - top) / Fighter.SUB, 69, 72, "air jump rise in px")
 	var vy_before := f.vy
 	_hold(_in(J))
 	assert_gt(f.vy, vy_before, "no third jump")
@@ -113,8 +113,13 @@ func test_dash_dance() -> void:
 	assert_eq(f.state, S.DASH)
 	assert_gt(f.vx, 0)
 	_hold(_in(0, -127))
-	assert_eq(f.state, S.DASH, "flicking back during the dash starts a new dash")
+	assert_eq(f.state, S.TURN_DASH, "a dash back stands still first")
 	assert_eq(f.facing, -1)
+	assert_eq(f.vx, 0)
+	_hold(_in(0, -127), 2)
+	assert_eq(f.state, S.DASH)
+	assert_eq(f.vx, 0)
+	_hold(_in(0, -127))
 	assert_lt(f.vx, 0)
 
 
@@ -123,7 +128,7 @@ func test_run_turn_skids_then_runs_the_other_way() -> void:
 	assert_eq(f.state, S.RUN)
 	_hold(_in(0, -127))
 	assert_eq(f.state, S.RUN_TURN)
-	assert_eq(f.facing, 1, "still facing forward while skidding")
+	assert_eq(f.facing, -1, "the facing turns on the first frame")
 	_hold(_in(0, -127), 15)
 	assert_eq(f.state, S.RUN)
 	assert_eq(f.facing, -1)
@@ -132,7 +137,7 @@ func test_run_turn_skids_then_runs_the_other_way() -> void:
 func test_walk_speed_follows_the_stick() -> void:
 	_hold(_in(0, 45), 20)
 	assert_eq(f.state, S.WALK)
-	assert_eq(f.vx, Fighter.WALK_SPEED * 45 / Fighter.FULL_TILT)
+	assert_eq(f.vx, Fighter.WALK_SPEED * 45 / 127)
 	_hold(N, 30)
 	for v in [40, 70, 95]:  # pushed slowly to the edge: a walk, not a dash
 		_hold(_in(0, v))
@@ -196,8 +201,8 @@ func test_jump_pressed_just_before_landing_comes_out_after_landing_lag() -> void
 		sim.load_state(saved)
 		_hold(N, to_land - early - 1)
 		_hold(_in(J))
-		_hold(N, early + Fighter.LANDING_FRAMES)
-		if early + Fighter.LANDING_FRAMES < Fighter.BUFFER:
+		_hold(N, early + Fighter.HEAVY_LANDING_FRAMES)
+		if early + Fighter.HEAVY_LANDING_FRAMES < Fighter.BUFFER:
 			assert_eq(f.state, S.JUMPSQUAT, "pressed %d frames early: buffered" % early)
 		else:
 			assert_ne(f.state, S.JUMPSQUAT, "pressed %d frames early: too early, dropped" % early)
@@ -265,12 +270,14 @@ func test_holding_down_does_not_grab() -> void:
 func test_regrab_without_landing_gives_no_intangibility_and_six_grabs_is_the_limit() -> void:
 	_hang_left()
 	for grab in range(2, Fighter.LEDGE_GRABS_MAX + 1):
-		_hold(_in(J))  # ledge jump straight up, fall back onto the same ledge
-		assert_true(_wait_for(S.LEDGE_HANG, 90), "regrab %d" % grab)
+		_hold(_in(0, -127))  # drop
+		_hold(_in(J))  # double jump straight up, fall back onto the same ledge
+		assert_true(_wait_for(S.LEDGE_HANG, 120), "regrab %d" % grab)
 		assert_eq(f.invuln, 0, "no intangibility on regrab %d" % grab)
-		_hold(N, Fighter.LEDGE_WAIT)
+		_hold(N, 25)  # the slowest grab animation (§4.7.8)
+	_hold(_in(0, -127))
 	_hold(_in(J))
-	assert_false(_wait_for(S.LEDGE_HANG, 90), "a 7th grab without landing doesn't catch")
+	assert_false(_wait_for(S.LEDGE_HANG, 120), "a 7th grab without landing doesn't catch")
 
 
 func test_dropping_ends_intangibility_and_stops_an_instant_regrab() -> void:
@@ -324,9 +331,10 @@ func test_lives_respawn_and_out() -> void:
 	var waited := f.state_frame + 1
 	_hold(_in(0, 127))
 	assert_eq(f.state, S.AIR)
-	assert_eq(f.invuln, Fighter.respawn_intangibility(waited))
-	assert_eq(Fighter.respawn_intangibility(0), 120, "leave at once: 2 s")
-	assert_eq(Fighter.respawn_intangibility(Fighter.RESPAWN_MAX), 60, "wait the full 5 s: 1 s")
+	assert_eq(f.invincibility, Fighter.respawn_invincibility(waited))
+	assert_eq(f.invuln, 0, "invincible, not intangible")
+	assert_eq(Fighter.respawn_invincibility(Fighter.RESPAWN_WAIT), 120, "leave at once: 2 s")
+	assert_eq(Fighter.respawn_invincibility(Fighter.RESPAWN_MAX), 60, "stay the full 4 s: 1 s")
 	f.spawn(240, 290)
 	_hold(N, 60)
 	assert_eq(f.lives, 0)

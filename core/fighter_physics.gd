@@ -1,0 +1,294 @@
+extends "res://core/fighter_ledge.gd"
+## Fighter, part 4 (core/fighter.gd lists the parts): being hit and moving. The launch (MVP §5, §6.3), SDI (§6.5),
+## ground and air physics with the edges, landings and bounces (§4.6 C7, §4.7).
+
+
+## What the winning hit of this frame does to him (MVP §5 step 5): a lock if he lies (§6.6), stacking on another
+## player's launch, or a new launch with the ground cases of §6.3. kb and angle (world) are the winner's; from is its
+## attacker's number + 1; toward the side the attacker is on; lag his hitlag from this frame's hits.
+func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
+	var v: int = Combat.launch_speed(kb, _t)
+	var hs: int = Combat.hitstun(kb, _t)
+	var tumble: bool = hs + 1 >= _t.tumble_frames
+	var flat: bool = angle == 0 or angle == 18000
+	if (state == State.KNOCKDOWN or state == State.DOWN_DAMAGE) and locks < 2 and (flat
+			or (angle >= 23000 and angle <= 31000 and not tumble)):
+		_enter(State.DOWN_DAMAGE)  # a lock: he stays lying, the down timer runs on, no DI
+		locks += 1
+		_slide(v * Fixed.icos(angle) / 10000)
+		kb_from = from
+	elif kb_speed > 0 and kb_from != 0 and kb_from != from and v * 10 < kb_speed * 9:
+		if v * 10 >= kb_speed * 5:  # stacking: the launch turns to the sum of both
+			kb_angle = Fixed.iatan2(kb_speed * Fixed.isin(kb_angle) / 10000 + v * Fixed.isin(angle) / 10000,
+				kb_speed * Fixed.icos(kb_angle) / 10000 + v * Fixed.icos(angle) / 10000)
+	else:
+		var s: int = State.TUMBLE if tumble else State.HITSTUN
+		kb_speed = v
+		kb_angle = angle
+		if ground >= 0 and (flat or (angle > 18000 and not tumble)):
+			s = State.HITSTUN  # a slide: he stays on the ground
+			_slide(v * Fixed.icos(angle) / 10000)
+		elif ground >= 0:
+			ground = -1
+			if angle > 18000:  # a tumbling spike bounces off the floor
+				kb_angle = 36000 - angle
+				kb_speed = v * _t.ground_bounce / 1000
+		_enter(s)
+		fly_f0 = hs + 1
+		fly_f = fly_f0 * 1000 if s == State.TUMBLE else 0
+		stun = Combat.balloon_hitstun(fly_f0) if s == State.TUMBLE else hs
+		kb_from = from
+		vx = 0
+		vy = 0
+		fast_fall = 0
+		boost = 0
+		charge = 0
+		invuln = 0
+		short_hop = 0
+		ledge = -1
+		facing = toward
+		if lag == 0 and s == State.TUMBLE:
+			launch_start(false)
+	ledge_cooldown = HIT_LEDGE_LOCKOUT
+	ledge_grabs = 0
+	dodged = 0
+	top_fall = 0
+	rebound = 0
+	sdi_wait = 1
+	sdi_buf = 0
+
+
+## The launch start (MVP §6.3), TUMBLE only: DI and LSI from this step's stick (not when it runs at the hit), the
+## gravity boost off the vertical band, and the 15 u cap on the vertical part.
+func launch_start(with_di: bool) -> void:
+	if with_di:
+		kb_angle = Combat.di(kb_angle, _sx, _sy, _t)
+		kb_speed = Combat.lsi(kb_speed, kb_angle, _sy)
+	var lx: int = kb_speed * Fixed.icos(kb_angle) / 10000
+	var ly0: int = kb_speed * Fixed.isin(kb_angle) / 10000
+	var ly: int = ly0
+	if kb_angle < VERTICAL_LO or kb_angle > VERTICAL_HI:
+		ly += 5 * (_t.gravity * 1000 - BOOST_BASE) / 1000
+	ly = clampi(ly, -LAUNCH_CAP, LAUNCH_CAP)
+	if ly != ly0:
+		kb_speed = Fixed.isqrt(lx * lx + ly * ly)
+		kb_angle = Fixed.iatan2(ly, lx)
+
+
+## Own speed, the launch's slide and the shield rebound (MVP §4.6 C7), then the edge classes.
+func _ground_physics(stage: Stage, ldx: int) -> void:
+	var dx: int = vx + ldx + rebound
+	x += dx
+	if not stage.on_surface(ground, x):
+		_off_edge(stage, dx)
+	if ground >= 0 and vx == 0:
+		if state == State.SKID:
+			_enter(State.TEETER if x == stage.surface_end(ground, facing) else State.IDLE)
+		elif state == State.RUN_TURN:
+			_enter(State.RUN if _sx * facing >= RUN_STICK else State.IDLE)
+
+
+## The edge classes (MVP §4.7.5): what each state does when a move of `dx` took him off his surface.
+func _off_edge(stage: Stage, dx: int) -> void:
+	match state:
+		State.RUN, State.RUN_TURN, State.BREAK_DOWN, State.DIZZY, State.DIZZY_END, State.KNOCKDOWN, State.GETUP:
+			ground = -1
+			_enter(State.AIR)
+		State.HITSTUN:
+			ground = -1
+		State.DOWN_DAMAGE:
+			ground = -1
+			stun = 0
+			_enter(State.TUMBLE)
+		State.WALK:
+			if _sx * facing >= _t.teeter_stick:
+				ground = -1
+				_enter(State.AIR)
+			else:
+				var toward_facing: bool = dx * facing > 0  # TEETER only at an edge he faces (MVP §4.2)
+				_stop_at_edge(stage, dx)
+				if toward_facing:
+					_enter(State.TEETER)
+		_:
+			_stop_at_edge(stage, dx)
+
+
+func _stop_at_edge(stage: Stage, dx: int) -> void:
+	x = stage.surface_end(ground, signi(dx))
+	vx = 0
+
+
+## MVP §4.6 C7: vy, the move by own speed and launch at the speed-up's rate r, the landing table or a floor bounce,
+## the push out of the main platform, the ledge grab.
+func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
+	var g: int = _t.gravity
+	var cap: int = _t.fall_max
+	if state == State.TUMBLE and _stunned and kb_angle >= VERTICAL_LO and kb_angle <= VERTICAL_HI:
+		g = (42000 + 336 * _t.weight) * 535552 / 1000000000  # Ultimate's 0.042 + 0.000336 x weight u (MVP §6.3)
+		cap = VERTICAL_FALL_MAX
+	if boost > 0:
+		vy = -_t.full_hop_boost
+	elif fast_fall == 1:
+		vy = _t.fast_fall
+	elif state == State.AIR_DODGE and dodged == 2 and (state_frame < AIR_DODGE_PULL or kb_speed > 0):
+		pass  # the pull and the slide set their own speed
+	else:
+		var gs: int = g * r / 1000
+		vy = maxi(vy - gs, cap) if vy > cap else mini(vy + gs, cap)  # faster than the cap: slow down to it
+	top_fall = mini(top_fall + 1, AGE_CAP) if vy >= _t.fall_max else 0
+	var px := x
+	var py := y
+	x += (vx + ldx) * r / 1000 + rebound
+	y += (vy - ldy) * r / 1000
+	if boost > 0:
+		boost -= 1
+		if boost == 0:
+			vy = -_t.full_hop_rise  # gravity takes over from here next frame
+	if y - py >= 0:
+		var s: int = stage.landing(x, py, y, not (state == State.AIR and _sy >= _t.fall_through_stick))
+		if s >= 0 and state == State.TUMBLE and state_frame >= BOUNCE_FROM and _stunned and kb_speed >= FLOOR_BOUNCE_SPEED:
+			if Fixed.isin(kb_angle) < 0:
+				kb_angle = posmod(36000 - kb_angle, 36000)  # a launch into the floor turns back up
+			kb_speed = kb_speed * 9 / 10
+			stun = stun * 8 / 10
+			vy = 0
+			y = stage.surface_y(s)
+			_bounce = 0
+		elif s >= 0:
+			_land(stage, s)
+			return
+	_push_out_of_main_platform(stage, px, py, true)
+	var falling: bool = (state == State.AIR or (state == State.TUMBLE and stun == 0)) and y - py > 0 and ldy <= 0
+	var dodging: bool = state == State.AIR_DODGE and dodged == 2 and state_frame >= AIR_DODGE_LEDGE  # moving any way
+	if (falling or dodging) and ledge_cooldown == 0 and _sy < GRAB_REFUSE_STICK and ledge_grabs < LEDGE_GRABS_MAX:
+		_try_grab(stage)
+
+
+## SDI on a frozen step (MVP §6.7): a push waits in sdi_buf; one moves him 2 u, then SDI_WAIT frozen steps pass
+## before the next. It never moves him through the stage and never touches the launch.
+func _sdi(stage: Stage) -> void:
+	var sx: int = InputFrame.stick_x(_input)
+	var sy: int = InputFrame.stick_y(_input)
+	var psx: int = InputFrame.stick_x(prev_input)
+	var psy: int = InputFrame.stick_y(prev_input)
+	if sx * sx + sy * sy >= SDI_LINE and (psx * psx + psy * psy < SDI_LINE or _new_way(_sx, psx) or _new_way(_sy, psy)):
+		sdi_buf = _input
+	if sdi_wait > 0:
+		sdi_wait -= 1
+		return
+	if sdi_buf == 0:
+		return
+	var d: Vector2i = Combat.sdi(InputFrame.stick_x(sdi_buf), InputFrame.stick_y(sdi_buf))
+	sdi_buf = 0
+	sdi_wait = SDI_WAIT
+	if state == State.SHIELD_STUN:  # shield SDI (MVP §6.6)
+		d = Vector2i(d.x * SHIELD_SDI / 100, 0)
+		sdi_wait = 0
+	if ground >= 0:
+		x += d.x
+		if not stage.on_surface(ground, x):
+			_off_edge(stage, d.x)
+		return
+	var px := x
+	var py := y
+	x += d.x
+	y += d.y
+	var s: int = stage.landing(x, py, y) if y - py >= 0 else -1
+	if s >= 0:
+		y = stage.surface_y(s)  # on top, still in the air
+	_push_out_of_main_platform(stage, px, py, false)
+
+
+## An axis points a way it did not point before: `now` is past the dead zone, on another side than `before` (raw).
+static func _new_way(now: int, before: int) -> bool:
+	return now != 0 and signi(now) != signi(_deadzone(before))
+
+
+## The landing table of MVP §4.3. Every landing gives the jumps back and clears what the air left.
+func _land(stage: Stage, g: int) -> void:
+	y = stage.surface_y(g)
+	vy = 0
+	ground = g
+	fast_fall = 0
+	jumps_left = _t.air_jumps
+	ledge_grabs = 0
+	airtime = 0
+	var heavy: bool = top_fall >= _t.heavy_landing_after
+	top_fall = 0
+	short_hop = 0
+	var dodge: int = dodged if state == State.AIR_DODGE else 0
+	dodged = 0
+	if state == State.SHIELD_BREAK:
+		vx = 0
+		kb_speed = 0
+		_enter(State.BREAK_DOWN)
+		return
+	if state == State.TUMBLE:  # no floor bounce: he lies down (MVP §6.6)
+		vx = 0
+		stun = _t.down_frames
+		locks = 0
+		fly_f = 0
+		kb_speed = 0
+		_enter(State.KNOCKDOWN)
+		return
+	if state == State.HITSTUN:
+		land_lag = stun + 1  # he acts on the step HITSTUN would have freed him
+		_slide(kb_speed * Fixed.icos(kb_angle) / 10000)
+	else:
+		if dodge == 2:  # the waveland
+			vx = clampi((vx + kb_speed * Fixed.icos(kb_angle) / 10000) * WAVELAND_KEEP / 100, -WAVELAND_MAX, WAVELAND_MAX)
+		kb_speed = 0
+		land_lag = _t.heavy_landing_frames if heavy else _t.landing_frames
+		if state == State.AIR_ATTACK:
+			var mv: Moves.Move = _moves.get_move(move)
+			var cancelled: bool = state_frame < mv.autocancel_before or state_frame >= mv.autocancel_from
+			land_lag = _t.heavy_landing_frames if cancelled else mv.landing_lag
+		elif dodge == 1:
+			land_lag = _t.airdodge_land_lag
+		elif dodge == 2:
+			var frames: int = _air_dodge_length()
+			land_lag = _t.airdodge_dir_land_lag + (_t.airdodge_dir_land_lag_max - _t.airdodge_dir_land_lag) * (frames - state_frame) / frames
+	_enter(State.LANDING)
+
+
+## A launch kept as a slide along the ground, its sideways part only (MVP §6.3).
+func _slide(c: int) -> void:
+	kb_speed = mini(absi(c), SLIDE_MAX)
+	kb_angle = 0 if c > 0 else 18000
+
+
+## The main platform is solid: bump your head on it, slide down its sides. A push stops the launch, except that a
+## TUMBLE launch bounces off (MVP §6.3, `_bounce` 1 a side, 2 the underside). SDI passes `launch` false: it never
+## touches the launch. A fighter who was already inside (a ledge getup's feet are) goes up onto its top: no wall, so
+## the launch goes on.
+func _push_out_of_main_platform(stage: Stage, px: int, py: int, launch: bool) -> void:
+	if x + HALF_W <= stage.floor_left or x - HALF_W >= stage.floor_right or y <= stage.floor_y or y - HEIGHT >= stage.floor_bottom:
+		return
+	var from_left: bool = px + HALF_W <= stage.floor_left
+	var from_right: bool = px - HALF_W >= stage.floor_right
+	var surface := 1
+	if not from_left and not from_right and py - HEIGHT >= stage.floor_bottom:
+		y = stage.floor_bottom + HEIGHT
+		vy = maxi(vy, 0)
+		surface = 2
+	elif not from_left and not from_right and py > stage.floor_y:
+		y = stage.floor_y
+		vy = mini(vy, 0)
+		return
+	elif from_left or (not from_right and x < (stage.floor_left + stage.floor_right) / 2):
+		x = stage.floor_left - HALF_W
+		vx = mini(vx, 0)
+	else:
+		x = stage.floor_right + HALF_W
+		vx = maxi(vx, 0)
+	if not launch:
+		return
+	if state == State.TUMBLE and state_frame >= BOUNCE_FROM and kb_speed >= WALL_BOUNCE_SPEED:
+		kb_angle = posmod((18000 if surface == 1 else 36000) - kb_angle, 36000)
+		kb_speed = kb_speed * 95 / 100
+		stun = stun * 8 / 10
+		hitlag = _t.bounce_hold  # held against it
+		sdi_wait = -1
+		_bounce = surface
+	else:
+		kb_speed = 0

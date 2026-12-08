@@ -1,0 +1,246 @@
+extends "res://core/fighter_shield.gd"
+## Fighter, part 8 (core/fighter.gd lists the parts): the ground states. Their order of MVP §4.4 and the movement
+## of §4.7: the walk, the standing turn, the dash and the dash back, the run, the skid and the run turnaround.
+
+
+## The ground states' logic: the orders of MVP §4.4, the attacks of §2.3, the shield and dodges (§2.4, §6.6), lying
+## (§6.6) and movement (§4.7).
+func _ground_control() -> void:
+	if state == State.LANDING:
+		if state_frame < land_lag:
+			vx = _approach(vx, 0, _t.traction)
+			return
+		_landed_now = true
+		_enter(State.IDLE)
+	match state:
+		State.JUMPSQUAT:
+			_jumpsquat()
+		State.IDLE, State.WALK, State.CROUCH, State.TEETER, State.TURN:
+			_standing()
+		State.DASH:
+			_dash()
+		State.TURN_DASH:
+			_turn_dash()
+		State.RUN:  # the RUN table is _up_smash() then _dash_attack(true); a Smash press down or back waits
+			if not (_jump_attack() or _ground_shield() or _up_smash() or _dash_attack(true) or _ground_jump()):
+				_run()
+		State.SKID:
+			var act: bool = state_frame >= _t.skid_act_frame
+			if not (_jump_attack() or (act and (_ground_dodge(true) or _ground_shield())) or _skid_table() or _ground_jump()):
+				_skid()
+		State.RUN_TURN:
+			if not (_jump_attack() or _back_roll() or _up_smash() or _ground_jump()):
+				_run_turn()
+		State.ATTACK:
+			_attack()
+		State.SHIELD:
+			_shield()
+		State.SHIELD_STUN:
+			_shield_stun()
+		State.SHIELD_DROP:
+			_shield_drop()
+		State.ROLL_F, State.ROLL_B:
+			_roll()
+		State.SPOT_DODGE:
+			_spot_dodge()
+		State.BREAK_DOWN:
+			if state_frame >= DOWN_BOUND + _t.break_stand_frames:
+				_enter(State.DIZZY)
+				stun = maxi(_t.dizzy_frames * 10 - percent / 100, 0)  # tenths of a frame: 400 - % frames
+				if stun == 0:
+					_enter(State.DIZZY_END)
+			vx = _approach(vx, 0, _t.traction)
+		State.DIZZY:
+			_dizzy()
+		State.DIZZY_END:
+			if state_frame >= DIZZY_END_FRAMES:
+				_enter(State.IDLE)
+				_standing()
+			else:
+				vx = _approach(vx, 0, _t.traction)
+		State.KNOCKDOWN:
+			stun -= 1
+			if stun <= 0:
+				_enter(State.GETUP)
+			vx = _approach(vx, 0, _t.traction)
+		State.DOWN_DAMAGE:
+			stun = maxi(stun - 1, 0)
+			if state_frame >= _t.lock_frames:
+				_enter(State.GETUP if stun == 0 else State.KNOCKDOWN)
+				if state == State.KNOCKDOWN:
+					state_frame = DOWN_BOUND  # lying, past the bound
+			vx = _approach(vx, 0, _t.traction)
+		State.GETUP:
+			if state_frame >= _t.getup_frames:
+				_enter(State.IDLE)
+				_standing()
+			else:
+				vx = _approach(vx, 0, _t.traction)
+		_:
+			vx = _approach(vx, 0, _t.traction)  # MVP §4.3
+
+
+## The standing order (MVP §4.4): IDLE, WALK, CROUCH, TEETER, TURN, the step a landing ends, ATTACK from iasa.
+## TURN locks the rolls until the step it ends on.
+func _standing() -> void:
+	var rolls: bool = state != State.TURN or state_frame >= _t.turn_frames
+	if _jump_attack() or _ground_dodge(rolls) or _ground_attack() or _ground_jump() or _ground_shield() or _drop():
+		return
+	if state == State.TURN:
+		_turn()
+	else:
+		_stand()
+
+
+## Down past 87 within 6 frames on a thin platform drops through it.
+func _drop() -> bool:
+	if ground <= 0 or not _flick_y(1, DROP_STICK, DROP_FLICK):
+		return false
+	y += 1  # just below the thin platform, so it doesn't catch us again
+	ground = -1
+	_enter(State.AIR)
+	return true
+
+
+## IDLE, WALK, CROUCH and TEETER (MVP §4.7.2): the first rule that fits wins.
+func _stand() -> void:
+	var fwd: int = _sx * facing
+	var crouched: bool = state == State.CROUCH and _sy >= CROUCH_STICK
+	if not crouched and _flick_x(facing, DASH_STICK, DASH_FLICK):
+		_start_dash()
+	elif not crouched and _flick_x(-facing, DASH_STICK, DASH_FLICK):
+		_start_turn_dash()
+	elif _sy >= CROUCH_STICK:
+		_become(State.CROUCH)  # the stick does not turn a crouching fighter
+		vx = _approach(vx, 0, _t.traction)
+	elif fwd <= -TURN_STICK:
+		_start_turn()
+	elif fwd > 0 and state == State.TEETER and fwd < _t.teeter_stick:
+		vx = 0
+	elif fwd > 0:
+		_become(State.WALK)
+		_drive(_sx * _t.walk_speed / 127, _walk_accel(), _t.traction)
+	else:
+		if state != State.TEETER:
+			_become(State.IDLE)
+		vx = _approach(vx, 0, _t.traction)
+
+
+func _walk_accel() -> int:
+	return _t.walk_accel_base + _t.walk_accel_add * absi(_sx) / 127
+
+
+func _start_turn() -> void:
+	facing = -facing
+	_enter(State.TURN)
+	_turn()
+
+
+## TURN (MVP §4.7.2): walking, dashing and turning again wait for turn_frames, except a dash flick toward
+## the new facing.
+func _turn() -> void:
+	if _flick_x(facing, DASH_STICK, DASH_FLICK):
+		_start_dash()
+	elif state_frame >= _t.turn_frames:
+		_enter(State.IDLE)
+		_stand()
+	else:
+		_drive(_sx * _t.walk_speed / 127, _walk_accel() * 3 / 10, _t.traction)
+
+
+## A dash stands still on its first frame, unless it comes out of a landing (MVP §4.7.3).
+func _start_dash() -> void:
+	_enter(State.DASH)
+	if _landed_now:
+		state_frame = LANDING_DASH
+	_dash_speed()
+
+
+func _start_turn_dash() -> void:
+	facing = -facing
+	vx = 0
+	_enter(State.TURN_DASH)
+
+
+## DASH (MVP §4.7.3 and its order in §4.4): jump and attack together, the DASH table, dash back, a new dash, the
+## jump, then the run or the end.
+func _dash() -> void:
+	if _jump_attack() or _dash_roll() or _dash_table():
+		return
+	if (state_frame <= DASH_BACK_LAST or state_frame >= DASH_BACK_AGAIN) and _flick_x(-facing, DASH_STICK, DASH_FLICK):
+		_start_turn_dash()
+	elif state_frame >= DASH_BACK_AGAIN and _sx * facing <= -TURN_STICK:
+		_start_turn()
+	elif state_frame >= REDASH and _flick_x(facing, DASH_STICK, DASH_FLICK):
+		_start_dash()
+	elif _ground_jump():
+		return
+	elif state_frame < _t.dash_frames:
+		_dash_speed()
+	elif _sx * facing >= RUN_STICK:
+		_enter(State.RUN)  # it acts on this step: its shield is the one rule of its order not tried above
+		if not _ground_shield():
+			_run()
+	else:
+		_enter(State.IDLE)
+		_standing()
+
+
+func _dash_speed() -> void:
+	if state_frame == 0:
+		vx = 0
+	elif state_frame <= DASH_KEEP:
+		vx = facing * _t.dash_speed  # whatever the stick
+	else:
+		_run_drive()
+	vx = clampi(vx, -GROUND_SPEED_MAX, GROUND_SPEED_MAX)
+
+
+## A dash back stands still, then dashes (MVP §4.7.3). It allows what DASH allows.
+func _turn_dash() -> void:
+	if state_frame >= TURN_DASH_FRAMES:
+		_enter(State.DASH)
+		_dash()
+	elif not (_jump_attack() or _dash_roll() or _dash_table() or _ground_jump()):
+		vx = 0
+
+
+## RUN (MVP §4.7.4). There is no crouch from a run.
+func _run() -> void:
+	var fwd: int = _sx * facing
+	if fwd <= -RUN_TURN_STICK:
+		_start_run_turn()
+	elif fwd < RUN_STICK:
+		_enter(State.SKID)
+		_skid()
+	else:
+		_run_drive()
+
+
+func _run_drive() -> void:
+	var push: int = maxi(_sx * facing, 0)
+	_drive(facing * _t.run_speed * push / 127, _t.run_accel_base + _t.run_accel_add * push / 127, _t.traction)
+	vx = clampi(vx, -GROUND_SPEED_MAX, GROUND_SPEED_MAX)
+
+
+## SKID, the run's brake (MVP §4.7.4). It ends in ground physics, on the step vx reaches 0.
+func _skid() -> void:
+	if _sx * facing <= -RUN_TURN_STICK:
+		_start_run_turn()
+	elif state_frame >= _t.skid_dash_frame and _flick_x(facing, DASH_STICK, DASH_FLICK):
+		_start_dash()
+	else:
+		vx = _approach(vx, 0, _t.traction)
+
+
+## The run turnaround faces the new way at once and brakes from the dash speed in the old direction.
+func _start_run_turn() -> void:
+	facing = -facing
+	vx = -facing * _t.dash_speed
+	_enter(State.RUN_TURN)
+	_run_turn()
+
+
+## It ends in ground physics, on the step vx reaches 0.
+func _run_turn() -> void:
+	vx = _approach(vx, 0, _t.traction * _t.run_turn_brake / 100)

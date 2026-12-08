@@ -1,0 +1,121 @@
+class_name Bot
+extends RefCounted
+## The CPU (MVP §9): reads the sim and returns one packed input. A pure function of the sim's state: it keeps
+## no memory, never writes to the sim and never uses its rng. A sparring partner, not an opponent to beat.
+
+enum Mode { OFF, STAND, SHIELD, FIGHT }
+
+const S := Fighter.State
+const SUB := Fighter.SUB
+const N := InputFrame.NEUTRAL
+const CENTRE_X := 240  # px; no respawn point is on it, so the way home always has a side
+const RUN_FROM := 120  # px: farther runs, nearer walks. MVP §12.1 may lower it 20 at a time, never below 60
+const AERIAL_ROOM := 64  # px: a short-hop aerial carries the CPU about 60 px, so nearer an edge it flies off (rules 13, 16)
+const ACT_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TURN, S.TEETER, S.RUN]  # rule 10: may shield
+const DROP_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TEETER]  # rule 15: may drop through
+
+
+static func think(sim: Sim, me: int, mode: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	var t: int = _target(sim, me)
+	if mode == Mode.OFF or f.state == S.OUT or t < 0:
+		return N
+	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY:
+		return N
+	var press: bool = sim.frame % 2 == 0  # every press is a tap, so the hold buffer never keeps one alive
+	var fresh: bool = sim.frame % 8 < 4
+	var st: Stage = sim.stage
+	var home: int = signi(CENTRE_X * SUB - f.x)
+	if f.state == S.RESPAWN:
+		return InputFrame.pack(0, 127 * home, 0)
+	if f.state == S.LEDGE_HANG:
+		return InputFrame.pack(0, 127 * st.ledge_side(f.ledge), 0) if fresh else N
+	var air: bool = f.ground < 0
+	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
+		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
+		return InputFrame.pack(InputFrame.JUMP if jump else 0, 127 * home, 0)
+	if f.state == S.TUMBLE:  # its stun is over (rule 2)
+		if f.jumps_left > 0:
+			return _tap(press, InputFrame.JUMP, 0, 0)
+		return InputFrame.pack(0, 127 * home, 0)
+	if mode == Mode.STAND:
+		return N
+	if mode == Mode.SHIELD:
+		return N if air else InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	return _fight(sim, f, sim.fighters[t], _dice(sim.frame, me), press, fresh)
+
+
+## Rules 9 to 17 of MVP §9, first that fits.
+static func _fight(sim: Sim, f: Fighter, t: Fighter, dice: int, press: bool, fresh: bool) -> int:
+	var st: Stage = sim.stage
+	var dx: int = (t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	var c_toward: int = InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT
+	var ground: bool = f.ground >= 0
+	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB  # to the edge it would drift to
+	if ground and t.state == S.DIZZY and absi(dx) <= 40 and absi(dy) <= 30:
+		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished
+	if f.state in ACT_STATES and t.attacking() and absi(dx) < 60 and absi(dy) < 40 and dice < 35:
+		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	if ground and dy < -30 and absi(dx) < 30:
+		if dice < 50:
+			if t.percent >= 90000:
+				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+			return _tap(press, InputFrame.ATTACK, 0, -80)
+		if f.state == S.JUMPSQUAT:
+			return InputFrame.pack(InputFrame.JUMP, 0, 0)  # held through the squat: a full hop reaches the top platform
+		return _tap(press, InputFrame.JUMP, 0, 0)
+	if ground and absi(dx) <= 34 and absi(dy) <= 30:
+		if dice >= 85:
+			return N  # the pause a new player needs to get a move in
+		if dx * f.facing < 0 or (dice >= 35 and dice < 55):
+			return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
+		if dice >= 55 and dice < 65:
+			return _tap(press, InputFrame.ATTACK, 0, 80)
+		if dice >= 65 and t.percent >= 80000:
+			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
+		return _tap(press, InputFrame.ATTACK, 0, 0)
+	if not ground and absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM:
+		return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
+	var near_left: bool = t.x < st.floor_left and f.x - st.floor_left <= 16 * SUB
+	var near_right: bool = t.x > st.floor_right and st.floor_right - f.x <= 16 * SUB
+	if ground and (near_left or near_right):
+		return N  # never chases off stage
+	if f.ground > 0 and f.state in DROP_STATES and dy > 30:
+		return InputFrame.pack(0, 0, 127) if fresh else N
+	if (ground and f.state != S.JUMPSQUAT and absi(dx) >= 40 and absi(dx) <= 80 and absi(dy) <= 30 and dice >= 75
+			and room >= AERIAL_ROOM):
+		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * toward, 0)
+	if absi(dx) > RUN_FROM:
+		# A dash needs the stick from neutral past 108 within 2 frames, so outside a run it pushes fresh.
+		var hold: bool = f.state == S.DASH or f.state == S.RUN
+		return InputFrame.pack(0, 127 * signi(dx), 0) if hold or fresh else N
+	return InputFrame.pack(0, 80 * signi(dx), 0)
+
+
+static func _tap(press: bool, buttons: int, sx: int, sy: int, c_dir: int = InputFrame.C_NONE) -> int:
+	return InputFrame.pack(buttons, sx, sy, c_dir) if press else N
+
+
+## The nearest other fighter that is not OUT, by sideways distance; a tie goes to the lower number. -1 if none.
+static func _target(sim: Sim, me: int) -> int:
+	var best := -1
+	var best_d := 0
+	for i in sim.fighters.size():
+		var o: Fighter = sim.fighters[i]
+		if i == me or o.state == S.OUT:
+			continue
+		var d: int = absi(o.x - sim.fighters[me].x)
+		if best < 0 or d < best_d:
+			best = i
+			best_d = d
+	return best
+
+
+## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).
+static func _dice(frame: int, me: int) -> int:
+	var h: int = (frame / 16) * 73856093 + me * 19349663
+	h = (h ^ (h >> 13)) & 0xFFFFF
+	h = (h * 1274126177) & 0x7FFFFFFF
+	return (h ^ (h >> 16)) % 100

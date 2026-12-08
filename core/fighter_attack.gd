@@ -1,0 +1,169 @@
+extends "res://core/fighter_air.gd"
+## Fighter, part 6 (core/fighter.gd lists the parts): jumps and ground attacks. JUMPSQUAT and the take-off, and
+## the attack tables of MVP §2.3 with ATTACK itself: the charge, the jab chain and iasa.
+
+
+## A Jump press and an Attack press (or a usable Smash press) both waiting: the jump, and the attack press stays for
+## the short-hop aerial (MVP §2.3).
+func _jump_attack() -> bool:
+	return _waiting(InputFrame.JUMP) and (_waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH)) and _ground_jump()
+
+
+## A Jump press, then the stick jump unless `stick` is false (a locked shield, MVP §2.4).
+func _ground_jump(stick: bool = true) -> bool:
+	if not (_use(InputFrame.JUMP) or (stick and _stick_jump())):
+		return false
+	_enter(State.JUMPSQUAT)
+	vx = _approach(vx, 0, _t.traction)
+	return true
+
+
+## JUMPSQUAT (MVP §2.3): the up smash out of it; at take-off the short-hop aerial, else the jump.
+func _jumpsquat() -> void:
+	if state_frame >= _t.jumpsquat_frames:
+		if _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH):
+			_take_off(false)  # always a short hop, the aerial by the left stick
+			if not _use(InputFrame.ATTACK):
+				_use(InputFrame.SMASH)
+			_start_aerial(_air_move())
+		else:
+			_take_off(not InputFrame.held(_input, InputFrame.JUMP_BOTH) and (InputFrame.held(_input, InputFrame.JUMP)
+				or (InputFrame.held(_input, InputFrame.TAP_JUMP) and _sy <= -JUMP_HOLD_STICK)))
+	elif _waiting(InputFrame.ATTACK) and (buffer & NO_PRESS) < state_frame and _sy <= -SMASH_STICK:
+		_use(InputFrame.ATTACK)  # pressed after the jump began, the stick up: no flick needed
+		_start_attack(Moves.id_of("usmash"), facing)
+	else:
+		vx = _approach(vx, 0, _t.traction)
+
+
+## The ground table, rules 1 to 8.
+func _ground_attack() -> bool:
+	if _use(InputFrame.SMASH):
+		var c: int = smash_dir
+		if c == InputFrame.C_UP or c == InputFrame.C_DOWN:
+			_start_attack(Moves.id_of("usmash" if c == InputFrame.C_UP else "dsmash"), facing)
+		else:
+			_start_attack(Moves.id_of("fsmash"), _smash_side())
+		return true
+	if not _use(InputFrame.ATTACK):
+		return false
+	var y_flick: int = _smash_flick_y()
+	if y_flick != 0:
+		_spend_y()
+		_start_attack(Moves.id_of("usmash" if y_flick < 0 else "dsmash"), facing)
+	elif absi(_sx) >= _t.fsmash_stick and x_age <= _t.smash_window_side:
+		_spend_x()
+		_start_attack(Moves.id_of("fsmash"), signi(_sx))
+	elif absi(_sy) >= absi(_sx) and absi(_sy) >= TILT_STICK:
+		_start_attack(Moves.id_of("utilt" if _sy < 0 else "dtilt"), facing)
+	elif absi(_sx) >= TILT_STICK:
+		_start_attack(Moves.id_of("ftilt"), signi(_sx))
+	else:
+		_start_attack(Moves.id_of("jab1"), facing)
+	return true
+
+
+## Rule 1 of the DASH, RUN and SKID tables, and RUN_TURN's only attack: a Smash press up, or Attack with an up flick.
+func _up_smash() -> bool:
+	if _waiting(InputFrame.SMASH) and smash_dir == InputFrame.C_UP:
+		_use(InputFrame.SMASH)
+	elif _waiting(InputFrame.ATTACK) and _smash_flick_y() < 0:
+		_use(InputFrame.ATTACK)
+		_spend_y()
+	else:
+		return false
+	_start_attack(Moves.id_of("usmash"), facing)
+	return true
+
+
+## dash_attack by a Smash press forward or with no direction, or by Attack with the stick forward (any Attack when
+## `any_attack`): DASH rule 4, SKID rule 3, RUN rule 2.
+func _dash_attack(any_attack: bool) -> bool:
+	if _waiting(InputFrame.SMASH) and _smash_side() == facing:
+		_use(InputFrame.SMASH)
+	elif not ((any_attack or _sx * facing > 0) and _use(InputFrame.ATTACK)):
+		return false
+	_start_attack(Moves.id_of("dash_attack"), facing)
+	return true
+
+
+## The DASH table (DASH and TURN_DASH). False: nothing yet, the presses wait.
+func _dash_table() -> bool:
+	if _up_smash():
+		return true
+	var smash: bool = _waiting(InputFrame.SMASH)
+	if (smash and smash_dir == InputFrame.C_DOWN) or (_waiting(InputFrame.ATTACK) and _smash_flick_y() > 0):
+		return false  # no down smash in the initial dash
+	if state_frame <= DASH_FSMASH_LAST and (smash or _waiting(InputFrame.ATTACK)):
+		var side: int = facing
+		if smash:
+			_use(InputFrame.SMASH)
+			side = _smash_side()
+		else:
+			_use(InputFrame.ATTACK)
+		vx = 0  # the dash stops
+		_start_attack(Moves.id_of("fsmash"), side)
+		return true
+	if state_frame >= DASH_ATTACK_FROM and _dash_attack(false):
+		return true
+	return state_frame >= DASH_GROUND_TABLE and _ground_attack()
+
+
+## The SKID table: up smash at once, the ground table from skid_act_frame, before it dash_attack.
+func _skid_table() -> bool:
+	if _up_smash():
+		return true
+	if state_frame >= _t.skid_act_frame:
+		return _ground_attack()
+	return _dash_attack(false)
+
+
+func _start_attack(id: int, dir: int) -> void:
+	facing = dir
+	_enter(State.ATTACK)
+	move = id
+	hit_mask = 0
+	charge = 0
+	_attack_vx()
+
+
+## ATTACK's vx (MVP §4.3): facing x the movement entry's vx on its frames, else traction.
+func _attack_vx() -> void:
+	for m in _moves.get_move(move).movement:
+		if state_frame >= m.x and state_frame <= m.y:
+			vx = facing * m.z
+			return
+	vx = _approach(vx, 0, _t.traction)
+
+
+## ATTACK (MVP §4.2, §2.3): the charge, the next jab, IDLE at len or at iasa with an action, then vx.
+func _attack() -> void:
+	var mv: Moves.Move = _moves.get_move(move)
+	var held: bool = InputFrame.held(_input, InputFrame.ATTACK) or InputFrame.held(_input, InputFrame.SMASH)
+	if mv.charge >= 0 and state_frame == mv.charge + 1 and held and charge < _t.charge_max + _t.charge_hold:
+		state_frame = mv.charge  # it waits on its charge frame
+		charge += 1
+	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.ATTACK)
+			or _use(InputFrame.SMASH) or InputFrame.held(_input, InputFrame.ATTACK)):
+		_start_attack(mv.next, facing)
+	elif state_frame >= mv.len or (state_frame >= mv.iasa and _wants_to_act()):
+		_enter(State.IDLE)
+		_standing()
+	else:
+		_attack_vx()
+
+
+## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, Shield held, or the stick out of its dead
+## zone (which covers the stick jump).
+func _wants_to_act() -> bool:
+	return (_waiting(InputFrame.JUMP) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH)
+		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0)
+
+
+func _take_off(full: bool) -> void:
+	vy = -_t.short_hop
+	boost = _t.boost_frames if full else 0
+	short_hop = 0 if full else 1
+	vx = clampi(vx * _t.jump_speed_x_mul / 100 + _sx * _t.jump_speed_x / 127, -_t.jump_speed_x_max, _t.jump_speed_x_max)
+	ground = -1
+	_enter(State.AIR)

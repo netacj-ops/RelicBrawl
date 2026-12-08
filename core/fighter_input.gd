@@ -1,0 +1,157 @@
+extends "res://core/fighter.gd"
+## Fighter, part 2 (core/fighter.gd lists the parts): reading the input. The press buffer, the stick's ages and
+## flicks, and what a stick or a Smash press means (MVP §2.3, §2.4, §4.5).
+
+
+func _read(input: int) -> void:
+	_input = input
+	_sx = _deadzone(InputFrame.stick_x(input))
+	_sy = _deadzone(InputFrame.stick_y(input))
+	var psx: int = _deadzone(InputFrame.stick_x(prev_input))
+	var psy: int = _deadzone(InputFrame.stick_y(prev_input))
+	x_age = _stick_age(_sx, psx, x_age)
+	y_age = _stick_age(_sy, psy, y_age)
+	var out := 0
+	for slot in BUFFERED:
+		var age: int = (buffer >> (slot * 4)) & NO_PRESS
+		if InputFrame.pressed(input, prev_input, 1 << slot):
+			age = 0
+		elif age < NO_PRESS:
+			age += 1
+		out |= _held_age(age, InputFrame.held(input, 1 << slot)) << (slot * 4)
+	buffer = out
+	_read_flicks()
+	var c: int = InputFrame.c_dir(input)
+	if InputFrame.pressed(input, prev_input, InputFrame.SMASH) or (InputFrame.held(input, InputFrame.SMASH) and c != InputFrame.C_NONE):
+		smash_dir = c
+
+
+## The dodge flicks wait like presses (MVP §4.5): the stick past 89 within 4 frames of leaving neutral.
+func _read_flicks() -> void:
+	var out := 0
+	for slot in 3:
+		var past: bool
+		match slot:
+			FLICK_LEFT:
+				past = _sx <= -DODGE_STICK
+			FLICK_RIGHT:
+				past = _sx >= DODGE_STICK
+			_:
+				past = _sy >= DODGE_STICK
+		var axis_age: int = y_age if slot == FLICK_DOWN else x_age
+		var age: int = (flicks >> (slot * 4)) & NO_PRESS
+		if past and axis_age >= 1 and axis_age <= DODGE_FLICK:
+			age = 0
+		elif age < NO_PRESS:
+			age += 1
+		out |= _held_age(age, past) << (slot * 4)
+	flicks = out
+
+
+## The hold rule: a press that still counts never runs out while its button is held.
+func _held_age(age: int, held: bool) -> int:
+	if held and age < _t.buffer:
+		return mini(age, maxi(_t.buffer - HOLD_LIFE, 0))
+	return age
+
+
+## True if a press of `button` waits in the buffer. A Smash press waits from the frame after it. With no moves,
+## Attack and Smash presses never wait: they do nothing at all (MVP §8.2), and no attack rule spends a flick.
+func _waiting(button: int) -> bool:
+	if button == InputFrame.SMASH and InputFrame.pressed(_input, prev_input, button):
+		return false
+	if (button == InputFrame.ATTACK or button == InputFrame.SMASH) and _moves.is_empty():
+		return false
+	return ((buffer >> _slot_shift(button)) & NO_PRESS) < _t.buffer
+
+
+## True, and used up, if a press of `button` waits. A used press is never pressed again by holding.
+func _use(button: int) -> bool:
+	if not _waiting(button):
+		return false
+	buffer |= NO_PRESS << _slot_shift(button)
+	return true
+
+
+## True, and used up, if a dodge flick waits in `slot`. It spends that stick axis: one flick, one dodge.
+func _use_flick(slot: int) -> bool:
+	if ((flicks >> (slot * 4)) & NO_PRESS) >= _t.buffer:
+		return false
+	if slot == FLICK_DOWN:
+		_spend_y()
+	else:
+		_spend_x()
+	return true
+
+
+## True, and spent, if the stick is `stick` or more toward `dir` (1 right, -1 left) within `window` frames of
+## leaving neutral (MVP §2.3). A spent flick gives no second action until the stick goes back to neutral.
+func _flick_x(dir: int, stick: int, window: int) -> bool:
+	if _sx * dir < stick or x_age > window:
+		return false
+	_spend_x()
+	return true
+
+
+## The same up and down: `dir` 1 down, -1 up.
+func _flick_y(dir: int, stick: int, window: int) -> bool:
+	if _sy * dir < stick or y_age > window:
+		return false
+	_spend_y()
+	return true
+
+
+## Spends the sideways flick: the axis's age and any dodge flick waiting on it, so one flick gives one action.
+func _spend_x() -> void:
+	x_age = AGE_CAP
+	flicks |= (NO_PRESS << (FLICK_LEFT * 4)) | (NO_PRESS << (FLICK_RIGHT * 4))
+
+
+## The same up and down.
+func _spend_y() -> void:
+	y_age = AGE_CAP
+	flicks |= NO_PRESS << (FLICK_DOWN * 4)
+
+
+static func _slot_shift(button: int) -> int:
+	var shift := 0
+	while (1 << shift) < button:
+		shift += 1
+	return shift * 4
+
+
+static func _deadzone(v: int) -> int:
+	return 0 if absi(v) < DEADZONE else v
+
+
+static func _stick_age(v: int, prev: int, age: int) -> int:
+	if v == 0:
+		return 0
+	if prev == 0 or signi(prev) != signi(v):
+		return 1
+	return mini(age + 1, AGE_CAP)
+
+
+## With TAP_JUMP set, the stick up past 89 within 3 frames is a jump (MVP §2.3). Not buffered; it spends the flick.
+func _stick_jump() -> bool:
+	return InputFrame.held(_input, InputFrame.TAP_JUMP) and _flick_y(-1, JUMP_STICK, JUMP_FLICK)
+
+
+## -1 up, 1 down: the stick up or down past 91 within smash_window_updown and at least as far as sideways; else 0.
+## Not spent here.
+func _smash_flick_y() -> int:
+	if absi(_sy) < absi(_sx) or absi(_sy) < SMASH_STICK or y_age > _t.smash_window_updown:
+		return 0
+	return signi(_sy)
+
+
+## Which way the Smash press points: -1 left, 1 right, forward with no direction, 0 up or down.
+func _smash_side() -> int:
+	match smash_dir:
+		InputFrame.C_LEFT:
+			return -1
+		InputFrame.C_RIGHT:
+			return 1
+		InputFrame.C_NONE:
+			return facing
+	return 0

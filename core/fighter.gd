@@ -1,44 +1,72 @@
-class_name Fighter
 extends RefCounted
-## One fighter's movement: a state machine on integers, in sub-pixels (PLAN §3.2, docs/COMBAT.md §3).
-## Rules follow Smash Ultimate (COMBAT.md §0). The vars named in FIELDS are the whole state: save, load and
-## checksum go through them, so rollback (PLAN §8.3) copies nothing else.
+## A fighter: a state machine on integers, in sub-pixels (PLAN §3.2, docs/COMBAT.md §3). Rules follow Smash
+## Ultimate (COMBAT.md §0, MVP §4.7). The vars named in FIELDS are the whole state: save, load and checksum go
+## through them, so rollback (PLAN §8.3) copies nothing else.
+## The class is split over nine files, each extending the one before (MVP §11): this one (the constants, the
+## states, every variable and FIELDS, spawn and KO, what the Sim and the view read, the shared helpers), then
+## fighter_input, fighter_ledge, fighter_physics, fighter_air, fighter_attack, fighter_shield, fighter_move, and last
+## fighter_step.gd, which is `class_name Fighter`. Only this file declares variables.
 
 const SUB := 256  # sub-pixels per pixel
 
-# Smash Ultimate's Mario (an average fighter), converted at 2.092 px per Ultimate unit so a full hop is
-# 76 px, 2 body heights (COMBAT.md §0, docs/research/smash_ultimate.md). Sub-pixels per frame (px x 256).
-const WALK_SPEED := 618       # 1.155 u at full tilt
-const WALK_ACCEL := 51        # placeholder
+# The sword fighters' numbers, our pick inside their band (MVP §3.3), at 2.092 px per Ultimate unit (u), so a
+# full hop is 70 px. Sub-pixels per frame (px x 256). The code reads the tunable ones from _t; these are their
+# defaults.
+const WALK_SPEED := 256       # the owner's pick, not Ultimate's (MVP §1.3)
+const WALK_ACCEL_BASE := 56   # walk acceleration, plus
+const WALK_ACCEL_ADD := 80    # this at full stick
 const DASH_SPEED := 1037      # 1.936 u initial dash
 const RUN_SPEED := 943        # 1.76 u
+const RUN_ACCEL_BASE := 24
+const RUN_ACCEL_ADD := 59
 const TRACTION := 55          # 0.102 u
-const SHORT_HOP := 963        # rises 17.54 u
-const FULL_HOP_BOOST := 2675  # a full hop's first 4 frames cover 55 % of its height (Ultimate's sped-up start)
-const FULL_HOP_RISE := 930    # then it rises normally to 36.33 u
+const SHORT_HOP := 928        # rises 16.25 u
+const FULL_HOP_BOOST := 2479  # a full hop's first 4 frames (Ultimate's sped-up start)
+const FULL_HOP_RISE := 897    # then it rises normally, to 33.66 u
 const BOOST_FRAMES := 4
-const AIR_JUMP := 1376        # rises 36.33 u, no boost
+const AIR_JUMP := 1325        # rises 33.64 u, no boost
 const AIR_JUMPS := 1
+const JUMP_SPEED_X := 509     # take-off: sideways speed from the stick,
+const JUMP_SPEED_X_MUL := 80  # plus this % of the ground speed,
+const JUMP_SPEED_X_MAX := 696 # up to this
+const AIR_JUMP_X := 90        # a double jump's sideways speed, % of the air speed
 const GRAVITY := 47           # 0.087 u
-const FALL_MAX := 803         # 1.5 u
-const FAST_FALL := 1285       # 2.4 u
+const FALL_MAX := 846         # 1.58 u
+const FAST_FALL := 1354       # 2.528 u
 const AIR_SPEED := 647        # 1.208 u
 const AIR_ACCEL_BASE := 5     # 0.01 u, plus
 const AIR_ACCEL_ADD := 37     # 0.07 u at full tilt
-const AIR_FRICTION := 5       # stick in neutral (placeholder)
+const AIR_FRICTION := 5       # with the stick at rest, or when faster than the stick asks
 const TRUMP_PUSH := 482   # 0.9 units/frame (vanilla value in mod changelogs), a trumped fighter is pushed away from the stage
+const GROUND_SPEED_MAX := 1607  # 3 u
+const AIR_SPEED_MAX := 1339     # 2.5 u
+const LEDGE_JUMP_RISE := 1410   # rises 38.165 u
+const LEDGE_JUMP_X := 321       # 0.6 u toward the stage, on every frame of a ledge jump
 
-# Frames. Ultimate's value where it has one (COMBAT.md §4).
+# Frames. Ultimate's value where it has one (COMBAT.md §4, MVP §4.7).
 const JUMPSQUAT_FRAMES := 3
-const LANDING_FRAMES := 2     # light landing; aerial landing lag comes with attacks (M2)
+const LANDING_FRAMES := 2       # light landing
+const HEAVY_LANDING_FRAMES := 4 # heavy landing, after falling at top speed
+const HEAVY_LANDING_AFTER := 4  # for this many frames
 const DASH_FRAMES := 10       # initial dash
+const DASH_KEEP := 5          # the dash holds its speed to here (dash_speed_keep_frame 6)
+const LANDING_DASH := 5       # a dash started as a landing ends starts on this frame
+const DASH_BACK_LAST := 5     # a dash back fits in the dash's frames 0 to 5 (Ultimate's 1 to 6),
+const DASH_BACK_AGAIN := 12   # and again from here (retry_turn_dash_frame 13)
+const REDASH := 14            # a new forward dash from here (re_dash_frame 15)
+const TURN_DASH_FRAMES := 2   # a dash back stands still this much longer than a dash
+const TURN_FRAMES := 8        # standing turn
+const RUN_TURN_BRAKE := 200   # a run turnaround brakes at this many hundredths of the traction
+const SKID_ACT_FRAME := 3     # a skid's attacks, shield and dodges open here
+const SKID_DASH_FRAME := 6    # a new dash out of a skid opens here
 const BUFFER := 9             # a press still counts this many frames later
-const FLICK := 3              # stick from neutral to HARD within this many frames = dash, fast fall, drop
 const LEDGE_WAIT := 19        # ledge grab animation: options from the 20th frame
-const LEDGE_MAX := 390        # 6.5 s hanging, then you drop
+const LEDGE_WAITS: Array[int] = [19, 19, 20, 22, 23, 25]  # the same for grabs 1 to 6 since landing
+const LEDGE_MAX := 390        # 6.5 s hanging, then you tumble off
 const LEDGE_VULNERABLE := 2   # the first frames of a grab are not intangible yet (the "2-frame" punish)
 const LEDGE_GRABS_MAX := 6    # grabs allowed without landing or being hit
-const LEDGE_REGRAB := 44      # frames after dropping before you can grab again (vanilla value in two mod changelogs)
+const LEDGE_REGRAB := 44      # frames after a drop, a timeout or a trump before you can grab again
+const LEDGE_JUMP_LOCKOUT := 0 # the same after a ledge jump
 const TRUMP_FRAMES := 28      # a trumped fighter acts on this frame (vanilla value in two mod changelogs)
 const CLIMB_FRAMES := 34      # ledge getups (Ultimate, Mario): neutral 34 frames, intangible 1-33
 const CLIMB_INVULN := 33
@@ -46,15 +74,33 @@ const ROLL_FRAMES := 45       # roll 45, intangible 1-25
 const ROLL_INVULN := 25
 const LEDGE_JUMP_FRAMES := 14 # ledge jump 14, intangible 1-12; acts on frame 15
 const LEDGE_JUMP_INVULN := 12
-const RESPAWN_WAIT := 30
-const RESPAWN_MAX := 300
-const RESPAWN_INVULN := 120   # after leaving the platform: 2 s, shrinking to 1 s the longer you waited (Ultimate)
+const GETUP_DECAY: Array[int] = [10, 8, 5, 0]  # tenths of a getup's intangibility on grabs 1, 2, 3 and 4 on
+const RESPAWN_GONE := 60      # the view shows a respawning fighter from here (MVP §8.1)
+const RESPAWN_WAIT := 120     # the platform is down: any input drops him from here
+const RESPAWN_MAX := 360      # here he drops anyway
+const RESPAWN_INVULN := 120   # invincible 2 s after leaving at once, down to 1 s when forced off (Ultimate)
 
-# Stick values, out of 127.
+# Stick values, out of 127. Ultimate's thresholds; a window counts the frames since the axis left neutral (MVP §2.3).
 const DEADZONE := 24
-const FULL_TILT := 90   # walk speed peaks here (keyboard Shift gives 90)
-const PUSH := 64        # crouch; ledge options; holding down stops a ledge grab
-const HARD := 100       # a flick must reach this
+const DASH_STICK := 108       # a dash flick reaches this within DASH_FLICK frames
+const DASH_FLICK := 2
+const RUN_STICK := 95         # keeps a run going
+const TURN_STICK := 25        # back this far turns a standing fighter
+const RUN_TURN_STICK := 76    # back this far turns a run around
+const CROUCH_STICK := 84
+const JUMP_STICK := 89        # a tap up within JUMP_FLICK frames: a ledge jump
+const JUMP_FLICK := 3
+const JUMP_HOLD_STICK := 95   # a stick jump held up this far at take-off stays a full hop
+const DIVE_STICK := 84        # a fast fall: down this far within DIVE_FLICK frames
+const DIVE_FLICK := 4
+const LEDGE_DIVE_STICK := 108 # ... just after a ledge drop
+const LEDGE_DIVE_FLICK := 2
+const DROP_STICK := 87        # drop through a thin platform
+const DROP_FLICK := 6
+const GRAB_REFUSE_STICK := 84 # holding down this far refuses a ledge grab
+const TEETER_STICK := 95      # walking into an edge: this far walks off it
+const FALL_THROUGH_STICK := 87  # holding down this far in the air passes thin platforms
+const LEDGE_STICK := 64       # climbs or drops from the ledge
 
 # Body and ledge geometry.
 const WIDTH_PX := 14
@@ -72,9 +118,84 @@ const ROLL_X := 48 * SUB
 
 const AGE_CAP := 999
 const NO_PRESS := 15
-const BUFFER_EMPTY := 0xFFFFFF  # six 4-bit button ages, all NO_PRESS
+const BUFFERED := 7               # buttons with an age in `buffer`: bits 0 to 6 of the input, Smash included
+const BUFFER_EMPTY := 0xFFFFFFF   # seven 4-bit button ages, all NO_PRESS
+const HOLD_LIFE := 2              # a held press stays this many frames short of running out (MVP §4.5)
+const FLICKS_EMPTY := 0xFFF       # three 4-bit dodge flick ages, all NO_PRESS
+const FLICK_LEFT := 0             # dodge flick slots in `flicks`
+const FLICK_RIGHT := 1
+const FLICK_DOWN := 2
+const DODGE_STICK := 89           # a dodge flick reaches this far (0.7 of a full push, MVP §2.4)
+const DODGE_FLICK := 4            # ... within this many frames of leaving neutral
+const SMASH_STICK := 91           # Attack with the stick up or down this far, within smash_window_updown: a smash
+const TILT_STICK := 32
+const NAIR_STICK := 51            # inside this on both axes: nair
+const DASH_FSMASH_LAST := 5       # the DASH table (MVP §2.3): fsmash on state_frame 0 to 5,
+const DASH_ATTACK_FROM := 6       # dash_attack from 6,
+const DASH_GROUND_TABLE := 12     # the ground table from 12
 
-enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT }
+# Launches, bounces and lying (MVP §6.3, §6.6), Ultimate's fixed values.
+const SLIDE_MAX := 4445           # 8.3 u: a slide on the ground
+const LAUNCH_CAP := 8033          # 15 u: the vertical part of a launch at its start
+const BOOST_BASE := 40166         # 0.075 u in thousandths: the gravity boost is 5 x (gravity - this)
+const VERTICAL_LO := 7000         # a launch from 70 to 110 degrees is vertical:
+const VERTICAL_HI := 11000
+const VERTICAL_FALL_MAX := 964    # 1.8 u, its fall cap on hitstun steps
+const BOUNCE_FROM := 3            # bounces from this state_frame
+const FLOOR_BOUNCE_SPEED := 428   # 0.8 u
+const WALL_BOUNCE_SPEED := 536    # 1 u
+const CANCEL_ATTACK_FROM := 44    # the hitstun cancel by an aerial: from this state_frame,
+const CANCEL_ATTACK_SPEED := 1071 # under this launch speed (2.0 u)
+const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
+const SDI_LINE := 7921            # 89 squared: an SDI push crosses the 0.7 line
+const SDI_WAIT := 3               # frozen steps between SDI pushes
+const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
+
+# The shield and dodges (MVP §2.4, §6.6), Ultimate's values.
+const SHIELD_MIN := 3             # the shield stays up at least this many frames
+const SHIELD_DROP_FRAMES := 11
+const SHIELD_SDI := 66            # a shield SDI nudge: sideways only, this % of a body one, and no wait
+const GUARD_CANCEL := 10          # blocked hits in a row that let a dodge cut the shieldstun
+const BREAK_FLIGHT_SAFE := 300    # the shield-break flight is intangible on state_frame 0 to 299
+const DIZZY_END_FRAMES := 33
+const DIZZY_STEP := 10            # DIZZY counts tenths of a frame: 1 frame a step, 5.4 a new press, 3 a stick push
+const DIZZY_PRESS := 54
+const DIZZY_STICK := 30
+const MASH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SPECIAL, InputFrame.JUMP, InputFrame.SHIELD, InputFrame.GRAB]
+const DODGE_ROLL_F_FRAMES := 29
+const DODGE_ROLL_B_FRAMES := 34
+const DODGE_SPOT_FRAMES := 25
+const DODGE_ROLL_F_RATE := 6      # % slower per staling level
+const DODGE_ROLL_B_RATE := 10
+const DODGE_SPOT_RATE := 6
+const DODGE_SPOT_ATTACK := 20     # a fresh spot dodge's attacks open on this state_frame
+const DODGE_STALE_MAX := 5
+const DODGE_STALE_TICK := 120     # a level comes back this long after each dodge starts,
+const DODGE_STALE_REST := 60      # and one more this long after it ends
+# Intangible frames in Ultimate's count (state_frame + 1): first and last fresh, then first and last at level 5.
+const DODGE_SAFE_ROLL_F: Array[int] = [4, 15, 8, 14]
+const DODGE_SAFE_ROLL_B: Array[int] = [5, 16, 9, 14]
+const DODGE_SAFE_SPOT: Array[int] = [3, 17, 6, 17]
+const DODGE_SAFE_AIR: Array[int] = [3, 29, 6, 27]
+const DODGE_SAFE_AIR_DIR: Array[int] = [3, 21, 6, 20]
+const AIR_DODGE_STICK := 84       # the stick this far from the centre: an air dodge with a direction
+const AIR_DODGE_PULL := 4         # its pull is state_frame 0 to 3, its slide starts on 4
+const AIR_DODGE_LEDGE := 23       # it can grab a ledge from this state_frame
+const AIR_DODGE_STALE := 15       # its speed and brake are x (15 - dodge_stale) / 15
+const WAVELAND_KEEP := 85         # % of the speed a waveland keeps,
+const WAVELAND_MAX := 1071        # up to 2 u
+const CANCEL_DODGE_FROM := 39     # the hitstun cancel by an air dodge: from this state_frame,
+const CANCEL_DODGE_SPEED := 1339  # under this launch speed (2.5 u)
+
+# Hurtboxes (MVP §5), our pick: body, legs, head as ax, ay, bx, by in px from the feet (x forward), then the radius.
+const HURT_STAND: Array[int] = [0, -14, 0, -26, 0, -7, 0, -14, 0, -26, 0, -33, 7]
+const HURT_CROUCH: Array[int] = [0, -11, 0, -20, 0, -7, 0, -11, 0, -20, 0, -25, 7]
+const HURT_LIE: Array[int] = [-9, -6, 4, -6, 4, -6, 15, -6, -17, -6, -9, -6, 6]
+const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of the body (our pick)
+
+enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
+	ATTACK, AIR_ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, SHIELD_BREAK, BREAK_DOWN, DIZZY, DIZZY_END, ROLL_F, ROLL_B,
+	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER }
 
 var x := 0             # feet, centre
 var y := 0
@@ -90,39 +211,125 @@ var boost := 0         # frames left of a full hop's fast start
 var ledge := -1        # the ledge this fighter hangs from or is getting up from
 var ledge_cooldown := 0
 var ledge_grabs := 0   # grabs since last landing; only the first gives intangibility
-var airtime := 0       # frames since last landing, for ledge intangibility
+var airtime := 0       # frames in the air since last landing, for ledge intangibility
 var invuln := 0
 var lives := 2
 var buffer := BUFFER_EMPTY  # frames since each button was pressed, 4 bits each
 var x_age := 0         # frames since the stick left neutral
 var y_age := 0
 var prev_input := InputFrame.NEUTRAL
+# Combat (MVP §7). spawn() resets all of them; these literals are only the start before it.
+var percent := 0       # thousandths of a %
+var move := -1         # the move's id in ATTACK and AIR_ATTACK, else -1
+var charge := 0        # frames this smash has charged
+var hit_mask := 0      # one bit per player this move has hit
+var hitlag := 0        # frozen frames left
+var stun := 0          # hitstun or shieldstun left; DIZZY: tenths of a frame; lying: the down timer
+var kb_speed := 0      # launch speed along kb_angle
+var kb_angle := 0      # hundredths of a degree, world
+var shield_hp := 50000 # thousandths
+var dodged := 0        # 0 no air dodge used, 1 a plain one, 2 one with a direction
+var land_lag := 2      # how long this LANDING lasts
+var guard_hits := 0    # hits blocked in a row, 0 to 10
+var shield_wait := 0   # frames before the shield regrows
+var rebound := 0       # the attacker's shield pushback, signed
+var tilt_x := 0        # the bubble's offset, sub-pixels
+var tilt_y := 0
+var dodge_stale := 0   # 0 to 5
+var dodge_tick := 0
+var dodge_rest := 0
+var locks := 0         # locks since this knockdown began
+var kb_from := 0       # who launched him: player number + 1, 0 = not a hit
+var fly_f0 := 0        # the tumble's F, for the speed-up
+var fly_f := 0         # the speed-up's progress, thousandths of a frame
+var sdi_wait := -1     # -1 = no SDI in this freeze
+var sdi_buf := 0       # the input of the waiting SDI push
+var short_hop := 0     # 1 from a short hop's take-off until he lands
+var stale := 0         # stale queue: 9 slots of 6 bits, newest in bits 0 to 5
+var smash_dir := 0     # InputFrame.C_* of the last Smash press
+var flicks := 0xFFF    # frames since each dodge flick, 4 bits each
+var top_fall := 0      # frames in a row at top fall speed
+var invincibility := 0 # frames of respawn invincibility left
 
 const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_frame", &"facing", &"ground",
 	&"jumps_left", &"fast_fall", &"boost", &"ledge", &"ledge_cooldown", &"ledge_grabs", &"airtime", &"invuln", &"lives",
-	&"buffer", &"x_age", &"y_age", &"prev_input"]
+	&"buffer", &"x_age", &"y_age", &"prev_input",
+	&"percent", &"move", &"charge", &"hit_mask", &"hitlag", &"stun", &"kb_speed", &"kb_angle", &"shield_hp", &"dodged",
+	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
+	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
+	&"smash_dir", &"flicks", &"top_fall", &"invincibility"]
+
+# Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
+var _t: Tuning
+var _moves: Moves
+
+# Scratch, written first in every step (MVP §4.6 step 0): where the step began, for the hitboxes' sweep (MVP §5),
+# and this step's flags.
+var _x0 := 0
+var _y0 := 0
+var _f0 := 0
+var _move0 := -1
+var _facing0 := 1
+var _stunned := false
+var _landed_now := false
+var _bounce := -1
 
 # This frame's input, read once in step(). Not state: it comes from the input.
 var _input := 0
 var _sx := 0
 var _sy := 0
-var _flick_x := false
-var _flick_down := false
+
+
+func _init() -> void:
+	_t = Tuning.new()
+	_moves = Moves.new()
+	_move0 = -1
 
 
 func spawn(px: int, py: int) -> void:
+	_enter(State.AIR)  # first, so leaving a dodge here stales nothing: the reset below wins
 	x = px * SUB
 	y = py * SUB
 	vx = 0
 	vy = 0
 	ground = -1
 	ledge = -1
-	jumps_left = AIR_JUMPS
+	jumps_left = _t.air_jumps
 	fast_fall = 0
 	boost = 0
 	ledge_grabs = 0
 	airtime = 0
-	_enter(State.AIR)
+	percent = 0
+	move = -1
+	charge = 0
+	hit_mask = 0
+	hitlag = 0
+	stun = 0
+	kb_speed = 0
+	kb_angle = 0
+	shield_hp = _t.shield_max
+	dodged = 0
+	land_lag = _t.landing_frames
+	guard_hits = 0
+	shield_wait = 0
+	rebound = 0
+	tilt_x = 0
+	tilt_y = 0
+	dodge_stale = 0
+	dodge_tick = 0
+	dodge_rest = 0
+	locks = 0
+	kb_from = 0
+	fly_f0 = 0
+	fly_f = 0
+	sdi_wait = -1
+	sdi_buf = 0
+	short_hop = 0
+	stale = 0
+	smash_dir = 0
+	flicks = FLICKS_EMPTY
+	top_fall = 0
+	invincibility = 0
 
 
 ## Called by the Sim when this fighter leaves the blast zone.
@@ -134,394 +341,128 @@ func ko(respawn_px: Vector2i) -> void:
 
 
 func intangible() -> bool:
-	if state == State.RESPAWN:
+	if state == State.RESPAWN or (state == State.GETUP and state_frame < _t.getup_invuln):
 		return true
+	if (state == State.SHIELD_BREAK and state_frame < BREAK_FLIGHT_SAFE) or (state == State.BREAK_DOWN and state_frame >= DOWN_BOUND):
+		return true
+	if _dodging():
+		var w: Vector2i = _dodge_window()
+		if state_frame >= w.x and state_frame <= w.y:
+			return true
 	return invuln > 0 and not (state == State.LEDGE_HANG and state_frame < LEDGE_VULNERABLE)
 
 
-func step(input: int, stage: Stage) -> void:
-	if state != State.OUT:
-		state_frame += 1
-		invuln = maxi(invuln - 1, 0)
-		ledge_cooldown = maxi(ledge_cooldown - 1, 0)
-		airtime = mini(airtime + 1, AGE_CAP)
-		_read(input)
-		match state:
-			State.RESPAWN:
-				_respawn()
-			State.LEDGE_HANG:
-				_hang(stage)
-			State.LEDGE_CLIMB, State.LEDGE_ROLL:
-				_getup(stage)
-			State.AIR:
-				_air()
-			State.TRUMPED:
-				if state_frame >= TRUMP_FRAMES:
-					_enter(State.AIR)
-					_air()
-			State.LEDGE_JUMP:
-				if state_frame >= LEDGE_JUMP_FRAMES:
-					_enter(State.AIR)
-					_air()
-			_:
-				_ground_control()
-		if state == State.AIR or state == State.TRUMPED or state == State.LEDGE_JUMP:
-			_air_physics(stage)
-		elif ground >= 0:
-			_ground_physics(stage)
-	prev_input = input
+## Hits connect on him and do nothing else (MVP §5).
+func invincible() -> bool:
+	return invincibility > 0
 
 
-# --- input ---
-
-func _read(input: int) -> void:
-	_input = input
-	_sx = _deadzone(InputFrame.stick_x(input))
-	_sy = _deadzone(InputFrame.stick_y(input))
-	var psx: int = _deadzone(InputFrame.stick_x(prev_input))
-	var psy: int = _deadzone(InputFrame.stick_y(prev_input))
-	x_age = _stick_age(_sx, psx, x_age)
-	y_age = _stick_age(_sy, psy, y_age)
-	_flick_x = absi(_sx) >= HARD and x_age <= FLICK and not (absi(psx) >= HARD and signi(psx) == signi(_sx))
-	_flick_down = _sy >= HARD and y_age <= FLICK and psy < HARD
-	var out := 0
-	for slot in 6:
-		var age: int = (buffer >> (slot * 4)) & NO_PRESS
-		if InputFrame.pressed(input, prev_input, 1 << slot):
-			age = 0
-		elif age < NO_PRESS:
-			age += 1
-		out |= age << (slot * 4)
-	buffer = out
+func shielding() -> bool:
+	return state == State.SHIELD or state == State.SHIELD_STUN
 
 
-## True, and used up, if `button` was pressed within the last BUFFER frames. Held buttons don't re-buffer.
-func _use(button: int) -> bool:
-	var shift := 0
-	while (1 << shift) != button:
-		shift += 1
-	shift *= 4
-	if ((buffer >> shift) & NO_PRESS) >= BUFFER:
-		return false
-	buffer |= NO_PRESS << shift
-	return true
+## The bubble: centre x, centre y and radius, sub-pixels, world space (MVP §6.6). It shrinks to 15 % of
+## shield_size as the shield empties.
+func shield_circle() -> Vector3i:
+	var r: int = _t.shield_size * SUB * (shield_hp * 85 / _t.shield_max + 15) / 100
+	return Vector3i(x + tilt_x, y - SHIELD_Y + tilt_y, r)
 
 
-static func _deadzone(v: int) -> int:
-	return 0 if absi(v) < DEADZONE else v
+func attacking() -> bool:
+	return state == State.ATTACK or state == State.AIR_ATTACK
 
 
-static func _stick_age(v: int, prev: int, age: int) -> int:
-	if v == 0:
-		return 0
-	if prev == 0 or signi(prev) != signi(v):
-		return 1
-	return mini(age + 1, AGE_CAP)
+## A smash waits on its charge frame right now.
+func charging() -> bool:
+	var mv: Moves.Move = _moves.get_move(move) if state == State.ATTACK else null
+	return mv != null and charge > 0 and state_frame == mv.charge
 
 
-# --- ground ---
+## Body, legs and head as [ax, ay, bx, by, r, part, status], sub-pixels, world space. part 0 body, 1 legs,
+## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
+func hurtboxes() -> Array[PackedInt32Array]:
+	var p: Array[int] = HURT_STAND
+	if state == State.CROUCH:
+		p = HURT_CROUCH
+	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
+		p = HURT_LIE
+	var status: int = 2 if intangible() else (1 if invincible() else 0)
+	var out: Array[PackedInt32Array] = []
+	for part in 3:
+		var i: int = part * 4
+		out.append(PackedInt32Array([x + facing * p[i] * SUB, y + p[i + 1] * SUB, x + facing * p[i + 2] * SUB,
+			y + p[i + 3] * SUB, p[12] * SUB, part, status]))
+	return out
 
-func _ground_control() -> void:
-	if state == State.LANDING and state_frame >= LANDING_FRAMES:
-		_enter(State.IDLE)
-	if state == State.JUMPSQUAT:
-		if state_frame >= JUMPSQUAT_FRAMES:
-			_take_off(InputFrame.held(_input, InputFrame.JUMP))  # let go during jumpsquat: short hop
-		else:
-			vx = _approach(vx, 0, TRACTION)
-		return
-	if state == State.LANDING:
-		vx = _approach(vx, 0, TRACTION)
-		return
-	if _use(InputFrame.JUMP):
-		_enter(State.JUMPSQUAT)
-		vx = _approach(vx, 0, TRACTION)
-		return
-	if _flick_down and ground > 0:
-		y += 1  # just below the thin platform, so it doesn't catch us again
-		ground = -1
-		_enter(State.AIR)
-		return
+
+func _dodging() -> bool:
+	return state == State.ROLL_F or state == State.ROLL_B or state == State.SPOT_DODGE or state == State.AIR_DODGE
+
+
+## The dodge's length at its staling level; an air dodge's does not stale.
+func _dodge_frames() -> int:
 	match state:
-		State.DASH:
-			_dash()
-		State.RUN:
-			_run()
-		State.RUN_TURN:
-			_run_turn()
-		_:
-			_stand()
+		State.ROLL_F:
+			return Combat.dodge_frames(DODGE_ROLL_F_FRAMES, DODGE_ROLL_F_RATE, dodge_stale)
+		State.ROLL_B:
+			return Combat.dodge_frames(DODGE_ROLL_B_FRAMES, DODGE_ROLL_B_RATE, dodge_stale)
+		State.SPOT_DODGE:
+			return Combat.dodge_frames(DODGE_SPOT_FRAMES, DODGE_SPOT_RATE, dodge_stale)
+	return _air_dodge_length() if dodged == 2 else _t.airdodge_frames
 
 
-func _stand() -> void:
-	if _flick_x:
-		_start_dash(signi(_sx))
-	elif _sy >= PUSH:
-		if state != State.CROUCH:
-			_enter(State.CROUCH)
-		vx = _approach(vx, 0, TRACTION)
-	elif _sx == 0:
-		if state != State.IDLE:
-			_enter(State.IDLE)
-		vx = _approach(vx, 0, TRACTION)
-	else:
-		if state != State.WALK:
-			_enter(State.WALK)
-		facing = signi(_sx)
-		vx = _approach(vx, clampi(_sx, -FULL_TILT, FULL_TILT) * WALK_SPEED / FULL_TILT, WALK_ACCEL)
+## The dodge's intangible state_frames at its staling level, first to last (MVP §6.6).
+func _dodge_window() -> Vector2i:
+	var s: Array[int] = DODGE_SAFE_AIR_DIR if dodged == 2 else DODGE_SAFE_AIR
+	match state:
+		State.ROLL_F:
+			s = DODGE_SAFE_ROLL_F
+		State.ROLL_B:
+			s = DODGE_SAFE_ROLL_B
+		State.SPOT_DODGE:
+			s = DODGE_SAFE_SPOT
+	var n: int = dodge_stale
+	return Vector2i(s[0] - 1 + (s[2] - s[0]) * n / DODGE_STALE_MAX, s[1] - 1 + (s[3] - s[1]) * n / DODGE_STALE_MAX)
 
 
-func _start_dash(dir: int) -> void:
-	facing = dir
-	vx = dir * DASH_SPEED
-	_enter(State.DASH)
+## The directional air dodge's length, blended by how far its angle is above or below the horizontal.
+func _air_dodge_length() -> int:
+	var el: int = kb_angle if kb_angle <= 9000 else (18000 - kb_angle if kb_angle <= 27000 else kb_angle - 36000)
+	if el >= 0:
+		return _t.airdodge_dir_frames + (_t.airdodge_up_frames - _t.airdodge_dir_frames) * el / 9000
+	return _t.airdodge_dir_frames + (_t.airdodge_down_frames - _t.airdodge_dir_frames) * (0 - el) / 9000
 
 
-func _dash() -> void:
-	if _flick_x and signi(_sx) != facing:
-		_start_dash(signi(_sx))  # dash dance
-	elif state_frame >= DASH_FRAMES:
-		if _sx * facing > 0:
-			_enter(State.RUN)
-			vx = facing * RUN_SPEED
-		else:
-			_enter(State.IDLE)
-			vx = _approach(vx, 0, TRACTION)
-	elif _sx * facing > 0:
-		vx = facing * DASH_SPEED
-	else:
-		vx = _approach(vx, 0, TRACTION)
-
-
-func _run() -> void:
-	if _sy >= PUSH:
-		_enter(State.CROUCH)
-		vx = _approach(vx, 0, TRACTION)
-	elif _sx * facing < 0:
-		_enter(State.RUN_TURN)
-		_run_turn()
-	elif _sx == 0:
-		_enter(State.IDLE)
-		vx = _approach(vx, 0, TRACTION)
-	else:
-		vx = facing * RUN_SPEED
-
-
-func _run_turn() -> void:
-	vx = _approach(vx, 0, TRACTION * 2)  # skid, then face the other way
-	if vx == 0:
-		facing = -facing
-		_enter(State.RUN if _sx * facing > 0 else State.IDLE)
-
-
-func _take_off(full: bool) -> void:
-	vy = -SHORT_HOP
-	boost = BOOST_FRAMES if full else 0
-	vx = _jump_vx(vx)
-	ground = -1
-	_enter(State.AIR)
-
-
-## The stick picks the jump's direction, unless you already move faster that way.
-func _jump_vx(from: int) -> int:
-	var v: int = clampi(from, -AIR_SPEED, AIR_SPEED)
-	var target: int = _sx * AIR_SPEED / 127
-	if target != 0 and (v * target <= 0 or absi(target) > absi(v)):
-		v = target
-	return v
-
-
-func _ground_physics(stage: Stage) -> void:
-	x += vx
-	if not stage.on_surface(ground, x):
-		ground = -1  # walked or slid off the edge
-		_enter(State.AIR)
-
-
-# --- air ---
-
-func _air() -> void:
-	if jumps_left > 0 and _use(InputFrame.JUMP):
-		jumps_left -= 1
-		vy = -AIR_JUMP
-		vx = _sx * AIR_SPEED / 127
-		fast_fall = 0
-		boost = 0
-	elif _flick_down and vy >= 0:
-		fast_fall = 1
-	if _sx != 0:
-		vx = _approach(vx, _sx * AIR_SPEED / 127, AIR_ACCEL_BASE + AIR_ACCEL_ADD * absi(_sx) / 127)
-	else:
-		vx = _approach(vx, 0, AIR_FRICTION)
-
-
-func _air_physics(stage: Stage) -> void:
-	if boost > 0:
-		vy = -FULL_HOP_BOOST
-	elif fast_fall == 1:
-		vy = FAST_FALL
-	else:
-		vy = mini(vy + GRAVITY, FALL_MAX)
-	var px := x
-	var py := y
-	x += vx
-	y += vy
-	if boost > 0:
-		boost -= 1
-		if boost == 0:
-			vy = -FULL_HOP_RISE  # gravity takes over from here next frame
-	var g: int = stage.landing(x, py, y) if vy >= 0 else -1
-	if g >= 0:
-		y = stage.surface_y(g)
-		vy = 0
-		ground = g
-		fast_fall = 0
-		jumps_left = AIR_JUMPS
-		ledge_grabs = 0
-		airtime = 0
-		_enter(State.LANDING)
-		return
-	_push_out_of_main_platform(stage, px, py)
-	if state == State.AIR and vy >= 0 and ledge_cooldown == 0 and _sy < PUSH and ledge_grabs < LEDGE_GRABS_MAX:
-		_try_grab(stage)
-
-
-## The main platform is solid: bump your head on it, slide down its sides.
-func _push_out_of_main_platform(stage: Stage, px: int, py: int) -> void:
-	if x + HALF_W <= stage.floor_left or x - HALF_W >= stage.floor_right or y <= stage.floor_y or y - HEIGHT >= stage.floor_bottom:
-		return
-	var from_left: bool = px + HALF_W <= stage.floor_left
-	var from_right: bool = px - HALF_W >= stage.floor_right
-	if not from_left and not from_right and py - HEIGHT >= stage.floor_bottom:
-		y = stage.floor_bottom + HEIGHT
-		vy = maxi(vy, 0)
-	elif from_left or (not from_right and x < (stage.floor_left + stage.floor_right) / 2):
-		x = stage.floor_left - HALF_W
-		vx = mini(vx, 0)
-	else:
-		x = stage.floor_right + HALF_W
-		vx = maxi(vx, 0)
-
-
-# --- ledges ---
-
-func _try_grab(stage: Stage) -> void:
-	for i in 2:
-		var lx: int = stage.ledge_x(i)
-		var side: int = stage.ledge_side(i)
-		var off: int = (lx - x) * side  # how far off stage the fighter is
-		var below: int = y - stage.floor_y
-		var reach: int = GRAB_FRONT if facing == side else GRAB_BACK
-		if off >= 0 and off <= reach and below >= GRAB_TOP and below <= GRAB_BOTTOM:
-			ledge = i
-			facing = side
-			x = lx - side * HANG_X
-			y = stage.floor_y + HANG_Y
-			vx = 0
-			vy = 0
-			fast_fall = 0
-			jumps_left = AIR_JUMPS
-			invuln = ledge_intangibility(0, airtime) if ledge_grabs == 0 else 0  # M2 passes Wounds %
-			ledge_grabs += 1
-			_enter(State.LEDGE_HANG)
-			return
-
-
-## Ultimate's grab intangibility: more after a long time in the air, less at high %. 23 to 123 frames.
-static func ledge_intangibility(percent: int, frames_in_air: int) -> int:
-	return clampi(LEDGE_WAIT + 44 - 44 * mini(percent, 120) / 120 + 60 * mini(frames_in_air, 300) / 300, 23, 123)
-
-
-func _hang(stage: Stage) -> void:
-	if state_frame >= LEDGE_MAX:
-		_let_go()
-		return
-	if state_frame < LEDGE_WAIT:
-		return
-	var side: int = stage.ledge_side(ledge)
-	# A held stick only counts if it was pushed after the grab, so drifting in doesn't climb by itself.
-	var x_new: bool = x_age <= state_frame + 1
-	var y_new: bool = y_age <= state_frame + 1
-	if _use(InputFrame.JUMP):
-		ledge = -1
-		vy = -AIR_JUMP
-		vx = _sx * AIR_SPEED / 127
-		invuln = LEDGE_JUMP_INVULN
-		_enter(State.LEDGE_JUMP)
-	elif _use(InputFrame.SHIELD):
-		invuln = ROLL_INVULN
-		_enter(State.LEDGE_ROLL)
-	elif (x_new and _sx * side >= PUSH) or (y_new and _sy <= -PUSH):
-		invuln = CLIMB_INVULN
-		_enter(State.LEDGE_CLIMB)
-	elif (x_new and _sx * side <= -PUSH) or (y_new and _sy >= PUSH):
-		_let_go()
-
-
-func _let_go() -> void:
-	ledge = -1
-	ledge_cooldown = LEDGE_REGRAB
-	invuln = 0  # dropping ends ledge intangibility at once
-	vx = 0
-	vy = 0
-	_enter(State.AIR)
-
-
-## Called by the Sim when a newer grab takes this fighter's ledge (ledge trump).
-func trumped(stage: Stage) -> void:
-	var side: int = stage.ledge_side(ledge)
-	_let_go()
-	ledge_cooldown = TRUMP_FRAMES
-	vx = -side * TRUMP_PUSH
-	_enter(State.TRUMPED)
-
-
-func _getup(stage: Stage) -> void:
-	var frames: int = CLIMB_FRAMES if state == State.LEDGE_CLIMB else ROLL_FRAMES
-	var side: int = stage.ledge_side(ledge)
-	var lx: int = stage.ledge_x(ledge)
-	var hx: int = lx - side * HANG_X
-	var hy: int = stage.floor_y + HANG_Y
-	var tx: int = lx + side * (CLIMB_X if state == State.LEDGE_CLIMB else ROLL_X)
-	if state_frame >= frames:
-		x = tx
-		y = stage.floor_y
-		ground = 0
-		ledge = -1
-		ledge_grabs = 0
-		airtime = 0
-		_enter(State.IDLE)
-		_ground_control()  # the last frame counted is the first you can act on, as in Ultimate's frame data
-	else:
-		x = hx + (tx - hx) * state_frame / frames
-		y = hy + (stage.floor_y - hy) * state_frame / frames
-
-
-# --- respawn ---
-
-func _respawn() -> void:
-	var acted: bool = _sx != 0 or _sy != 0 or (InputFrame.buttons(_input) & ~InputFrame.buttons(prev_input)) != 0
-	if state_frame >= RESPAWN_MAX or (state_frame >= RESPAWN_WAIT and acted):
-		invuln = respawn_intangibility(state_frame)
-		_enter(State.AIR)
-
-
-## Ultimate: 120 frames, shrinking in proportion to time spent on the platform, to 60 at its 5 s limit.
-static func respawn_intangibility(frames_waited: int) -> int:
-	return RESPAWN_INVULN - RESPAWN_INVULN / 2 * mini(frames_waited, RESPAWN_MAX) / RESPAWN_MAX
-
-
-# --- helpers ---
-
+## Leaving a dodge by any route stales the next ones (MVP §6.6).
 func _enter(s: int) -> void:
+	if _dodging():
+		dodge_stale = mini(dodge_stale + 1, DODGE_STALE_MAX)
+		dodge_rest = DODGE_STALE_REST
 	state = s
 	state_frame = 0
+	if s != State.ATTACK and s != State.AIR_ATTACK:
+		move = -1
+
+
+## Enters `s` unless already in it, so a state held from step to step keeps counting its frames.
+func _become(s: int) -> void:
+	if state != s:
+		_enter(s)
 
 
 static func _approach(value: int, target: int, amount: int) -> int:
 	if value < target:
 		return mini(value + amount, target)
 	return maxi(value - amount, target)
+
+
+## Ultimate's control (MVP §4.7.1): speed up by `a` toward a target not reached yet; slow by `b` with the
+## stick at rest or when faster than the target.
+func _drive(t: int, a: int, b: int) -> void:
+	if t != 0 and (vx * t <= 0 or absi(vx) < absi(t)):
+		vx = _approach(vx, t, a)
+	else:
+		vx = _approach(vx, t, b)
 
 
 func write_state(out: PackedInt64Array, at: int) -> void:
@@ -532,3 +473,10 @@ func write_state(out: PackedInt64Array, at: int) -> void:
 func read_state(src: PackedInt64Array, at: int) -> void:
 	for i in FIELDS.size():
 		set(FIELDS[i], src[at + i])
+	_move0 = -1  # no sweep until the next step
+
+
+## Free on the ground (MVP §4.4). The real one is in core/fighter_move.gd; this one is here so the parts before it
+## can end a state in it (a script may only call what it or the scripts it extends declare).
+func _standing() -> void:
+	pass

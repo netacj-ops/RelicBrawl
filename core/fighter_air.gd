@@ -1,0 +1,161 @@
+extends "res://core/fighter_physics.gd"
+## Fighter, part 5 (core/fighter.gd lists the parts): the air states. AIR with drift, the fast fall and the
+## aerials (MVP §2.3, §4.7), AIR_ATTACK, the air dodge (§6.6), and HITSTUN and TUMBLE with their cancels (§6.5).
+
+
+## Shield through the buffer, once per airtime: neutral below AIR_DODGE_STICK, else exactly the stick's way.
+func _start_air_dodge() -> bool:
+	if dodged != 0 or not _use(InputFrame.SHIELD):
+		return false
+	_enter(State.AIR_DODGE)
+	dodge_tick = 0
+	dodge_rest = 0
+	dodged = 1  # a neutral one keeps vx, vy and the fall it started in
+	if _sx * _sx + _sy * _sy >= AIR_DODGE_STICK * AIR_DODGE_STICK:
+		dodged = 2
+		kb_angle = Fixed.iatan2(-_sy, _sx)
+		vx = 0
+		vy = 0
+		fast_fall = 0
+		boost = 0
+		kb_speed = 0
+		kb_from = 0  # the slide is not a launch: nothing stacks on it
+	_air_dodge()
+	return true
+
+
+## AIR_DODGE: AIR at its end. With a direction, the pull on state_frame 0 to 3, then the slide from 4 (MVP §6.6).
+func _air_dodge() -> void:
+	if state_frame >= _dodge_frames():
+		_enter(State.AIR)
+		_air()
+		return
+	if dodged != 2 or state_frame > AIR_DODGE_PULL:
+		return
+	if state_frame == AIR_DODGE_PULL:
+		vx = 0
+		vy = 0
+		kb_speed = _t.airdodge_speed * (AIR_DODGE_STALE - dodge_stale) / AIR_DODGE_STALE
+		return
+	var p: int = _t.airdodge_pull * SUB
+	var q: int = p * (state_frame + 1) / AIR_DODGE_PULL - p * state_frame / AIR_DODGE_PULL
+	vx = -q * Fixed.icos(kb_angle) / 10000
+	vy = q * Fixed.isin(kb_angle) / 10000
+
+
+## MVP §4.6 C8 for a directional air dodge: its own brake in place of launch_decay, and a stop under its end speed.
+func _brake_air_dodge() -> void:
+	if kb_speed == 0:
+		return
+	var k: int = AIR_DODGE_STALE - dodge_stale
+	kb_speed -= _t.airdodge_brake * k / AIR_DODGE_STALE
+	if kb_speed < _t.airdodge_end_speed * k / AIR_DODGE_STALE:
+		kb_speed = 0
+
+
+## The air order (MVP §4.4) for AIR, TUMBLE once its stun is over, and AIR_ATTACK from iasa: the air dodge, the
+## aerial, the jump, then fast fall (not in TUMBLE) and drift.
+func _air() -> void:
+	if _start_air_dodge():
+		return
+	if _aerial():
+		pass
+	elif jumps_left > 0 and (_use(InputFrame.JUMP) or _stick_jump()):
+		jumps_left -= 1
+		vy = -_t.air_jump
+		vx = _sx * _t.air_speed * _t.air_jump_x / 12700  # it never turns the fighter
+		fast_fall = 0
+		boost = 0
+		short_hop = 0
+		_become(State.AIR)
+	elif state != State.TUMBLE and _fast_fall_starts():
+		fast_fall = 1
+	_drift()
+
+
+## Air drift; air friction does not slow a fighter the launch still carries (MVP §4.3).
+func _drift() -> void:
+	_drive(_sx * _t.air_speed / 127, _t.air_accel_base + _t.air_accel_add * absi(_sx) / 127, _t.air_friction if kb_speed == 0 else 0)
+	vx = clampi(vx, -AIR_SPEED_MAX, AIR_SPEED_MAX)
+
+
+## The air table (MVP §2.3): a usable Smash press by its direction, then an Attack press by the left stick. The
+## aerial never turns the fighter.
+func _aerial() -> bool:
+	if _use(InputFrame.SMASH):
+		if smash_dir == InputFrame.C_UP or smash_dir == InputFrame.C_DOWN:
+			_start_aerial(Moves.id_of("uair" if smash_dir == InputFrame.C_UP else "dair"))
+		else:
+			_start_aerial(Moves.id_of("fair" if _smash_side() == facing else "bair"))
+	elif _use(InputFrame.ATTACK):
+		_start_aerial(_air_move())
+	else:
+		return false
+	return true
+
+
+## The air table's Attack rows, by the left stick.
+func _air_move() -> int:
+	if absi(_sx) < NAIR_STICK and absi(_sy) < NAIR_STICK:
+		return Moves.id_of("nair")
+	if absi(_sy) >= absi(_sx):
+		return Moves.id_of("uair" if _sy < 0 else "dair")
+	return Moves.id_of("fair" if _sx * facing > 0 else "bair")
+
+
+## Starting an aerial ends a fast fall (MVP §4.3).
+func _start_aerial(id: int) -> void:
+	_enter(State.AIR_ATTACK)
+	move = id
+	hit_mask = 0
+	charge = 0
+	fast_fall = 0
+	vy = mini(vy, _t.fall_max)
+
+
+## AIR_ATTACK (MVP §4.2, §4.3): AIR at len; from iasa the air order; before it, fast fall and drift only.
+func _air_attack() -> void:
+	var mv: Moves.Move = _moves.get_move(move)
+	if state_frame >= mv.len:
+		_enter(State.AIR)
+		_air()
+	elif state_frame >= mv.iasa:
+		_air()
+	else:
+		if _fast_fall_starts():
+			fast_fall = 1
+		_drift()
+
+
+## HITSTUN and TUMBLE (MVP §4.1 to §4.3): the stun counter and the hitstun cancel by an air dodge or an aerial;
+## once the stun is over, HITSTUN acts as IDLE or AIR and TUMBLE as AIR.
+func _hitstun() -> void:
+	if stun > 0:
+		stun -= 1
+		_stunned = true
+		if state == State.TUMBLE and state_frame >= CANCEL_DODGE_FROM and kb_speed < CANCEL_DODGE_SPEED and _start_air_dodge():
+			stun = 0
+		elif state == State.TUMBLE and state_frame >= CANCEL_ATTACK_FROM and kb_speed < CANCEL_ATTACK_SPEED and _aerial():
+			stun = 0
+			_drift()
+		elif ground >= 0:
+			vx = _approach(vx, 0, _t.traction)
+		elif kb_speed == 0:
+			vx = _approach(vx, 0, _t.air_friction)
+	elif state == State.TUMBLE:
+		_air()
+	elif ground >= 0:
+		_enter(State.IDLE)
+		_standing()
+	else:
+		_enter(State.AIR)
+		_air()
+
+
+## Only while falling and slower than a fast fall, on a down flick; a harder one just after a ledge drop.
+func _fast_fall_starts() -> bool:
+	if fast_fall != 0 or vy <= 0 or vy >= _t.fast_fall:
+		return false
+	if ledge_cooldown > 0:
+		return _flick_y(1, LEDGE_DIVE_STICK, LEDGE_DIVE_FLICK)
+	return _flick_y(1, DIVE_STICK, DIVE_FLICK)

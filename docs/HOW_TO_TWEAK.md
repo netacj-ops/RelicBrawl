@@ -1,0 +1,256 @@
+# How to play and tweak Relic Brawl
+
+No programming needed. Every number you may change sits in two text files in `content/`. The game reads them when it starts and when you press F5. The tuning panel (F4) changes the ones in `tuning.json` while you play.
+
+## 1. Start the game
+
+- **Double-click `play.cmd`** in the project folder. A black window opens next to the game and shows Godot's messages. It closes with the game; if the game cannot start, it stays open so you can read why. It needs Godot 4.7.2 (`winget install GodotEngine.GodotEngine`).
+- **Or open the project in Godot** and press **F5** (Run Project). Inside the game window F5 means "reload the data" instead (section 4).
+
+**Options.** Open a command window in the project folder (type `cmd` in Explorer's address bar and press Enter) and put words after `--`:
+
+```
+play.cmd -- cpu=1,2 lives=1 overlay=1
+```
+
+| Word | Does |
+|---|---|
+| `cpu=1,2` | These players are played by the CPU, in fight mode. Players count from 1, so `cpu=1,2` lets you watch two CPUs |
+| `players=3` | Number of fighters, 2 to 4 |
+| `lives=1` | Lives per player |
+| `seed=7` | The match's random seed |
+| `overlay=1` | Start with the hitbox overlay on, as if you had pressed F1 |
+
+## 2. Who plays whom
+
+| Player | Played with |
+|---|---|
+| 1 (you) | Keyboard 1 and the first gamepad, both at once: use either |
+| 2 | Keyboard 2 and the second gamepad. Or the CPU: it plays player 2 from the start (fight mode), unless a second gamepad is plugged in. F6 changes its mode |
+| 3, 4 | The third and fourth gamepad. Without one, the CPU plays them |
+
+A match has 2 fighters. F7 makes it 3 or 4.
+
+**Use gamepads for more than one human.** Two players on one keyboard lose key presses: most keyboards cannot report many keys held at once. Keyboard 2 also needs a number pad.
+
+## 3. Controls
+
+| Action | Keyboard 1 | Keyboard 2 | Gamepad (Ultimate's layout) |
+|---|---|---|---|
+| Move | A, D | Left, Right | Left stick |
+| Up, down (aim, crouch, fast fall, drop through) | W, S | Up, Down | Left stick |
+| Part-way push (walk, tilts, crouch without dropping) | hold Shift | hold Ctrl | Push the stick part-way |
+| Jump | Space | Numpad 0 | Top or left face button (X or Y on a Switch pad, Y or X on an Xbox pad). Both together = short hop. Up on the left stick too (stick jump) |
+| Attack | J | Numpad 1 | Right face button (A on Switch, B on Xbox) |
+| Smash (the right stick) | U, aimed with W A S D | Numpad 4, aimed with the arrows | Right stick |
+| Shield | L | Numpad 3 | Either trigger, past half |
+| Special (nothing yet) | K | Numpad 2 | Bottom face button (B on Switch, A on Xbox) |
+| Grab (nothing yet) | I | Numpad 5 | Either bumper |
+| Taunt (nothing yet) | T | | D-pad |
+| Stick jump | off | off | on. **F9** turns it off or on for every gamepad; the screen says which |
+
+**On a gamepad:** tilt the left stick part-way + Attack = tilt. Flick it + Attack = smash. The right stick = a smash on the ground, an aerial in the air (it never turns you or changes your drift); hold it to charge.
+
+**On a keyboard:**
+
+| Want | Do |
+|---|---|
+| Jab combo | Hold J, or mash it. Three single taps work only when they are 11 to 25 frames apart (a fifth to two fifths of a second) and the jabs hit |
+| Side tilt | Hold Shift first, then A or D (or both on the same frame), then press J. A or D before Shift starts a dash, and J soon after that is a forward smash |
+| Up or down tilt | Hold W or S for 4 frames or more, then J. Or Shift + W or S + J |
+| Smash | U with a direction (U alone = forward smash). Or a direction, then J within 5 frames (3 for up or down). Hold to charge |
+| Dash attack | Run (hold A or D), press J |
+| Aerials | Jump, then J alone or with a direction. Or, after take-off, U with a direction: it does not turn you. U alone keeps your drift; U with A or D drifts that way |
+| Short-hop aerial (the main way in) | Space and J on the same frame, with a direction if you want one. For an up air: Space, J and W on the same frame, or J after take-off. W held and J a frame or two after Space gives an up smash on the ground instead (Ultimate's up smash out of a jump) |
+| Fast fall | Tap S while falling |
+| Shield | Hold L |
+| Roll | Hold L, tap A or D |
+| Spot dodge | Hold L, tap S |
+| Air dodge | In the air, a direction then L, or both on the same frame. L a frame before the direction is a dodge in place |
+
+**What a keyboard player should know:**
+- A key is all or nothing, so A or D alone always starts a dash. That gives three moves without Shift: **J alone = jab, a direction then J = smash, J while running = dash attack.** The side tilt is the only move that needs Shift.
+- **Direction first.** The direction may lead J by up to 5 frames (3 for up or down). J and then a direction is a jab, as in Ultimate. U is the sure smash: it takes its direction up to a frame after U.
+- On a thin platform a tap of S drops you through it. For a down tilt up there, hold Shift first: Shift + S crouches without dropping. For a down smash up there, press U + S.
+- **Shift first.** Shift, then A or D, is a walk, so J gives the side tilt. A or D a frame before Shift has already started a dash, and J in its first 6 frames is a forward smash.
+- **Short hops:** Space and J on the same frame. While U is held, W and S only aim U, so U + W or U + S during the jump's first 3 frames gives a neutral air; U aims aerials after take-off.
+- **Air dodge: the direction first,** or on the same frame as L. The dodge's first frame decides, so L a frame early is a dodge in place.
+- If smashes come out when you meant a tilt, set `smash_window_side` to 5 and `smash_window_updown` to 3 on the panel (F4, group Input): Ultimate's "low" stick sensitivity. Or use Shift.
+- A held button keeps waiting until it can act (Ultimate's hold buffer): a shield held through hitstun air-dodges the moment the hitstun ends, and a held J attacks the moment you let go of a ledge.
+
+## 4. Debug keys
+
+| Key | Does |
+|---|---|
+| F1 | Hitbox overlay on or off: hitboxes and hurtboxes (blue = intangible, green = invincible) |
+| F2 | Pause or resume |
+| . (period) | Step one frame (pauses first) |
+| F3 | Drawn frames or the paper doll |
+| F4 | Tuning panel on or off |
+| F5 | Read both data files again and restart the match |
+| F6 | CPU mode: off, stand, shield, fight. The screen shows it next to "CPU" |
+| F7 | Number of fighters: 2, 3, 4 (restarts) |
+| F9 | Stick jump on or off for every gamepad |
+| Enter | Restart, once someone has won |
+| F11 | Fullscreen |
+
+The keys are also written at the top of the screen for the first 10 seconds and whenever the game is paused.
+
+## 5. What changed from M1
+
+Everything here is Ultimate's rule, except the walk speed, which is the owner's pick.
+
+| Before (M1) | Now |
+|---|---|
+| A fast walk | A slow walk: `walk_speed` 256, 1 px a frame, about a quarter of the run |
+| Instant turns | Turning while standing takes 8 frames (`turn_frames`) |
+| A dash that moved at once and restarted on any back flick | A dash stands still for 1 frame. A dash back stands still for 3, and works only in the dash's first 6 frames (or right at its end) |
+| Letting go of a run stopped you at once | You skid. Attacks, shield and dodges open on skid frame 3, a new dash on frame 6 |
+| Crouch at a light push, also out of a run; drops from a run | Crouch needs the stick 84 of 127 down. Neither a crouch nor a platform drop comes out of a dash or run: let go first (you skid) |
+| Holding down landed on thin platforms | A quick flick down (87 of 127, within 6 frames) drops through. Holding down while falling also falls through (`fall_through_stick`) |
+| Walking off every edge | Walking into an edge teeters. You walk off only with the stick past 95 (`teeter_stick`). A run still flies off, and far |
+| Up on the ledge climbed | A tap up (or Jump) is a ledge jump; a slower push up or toward the stage climbs. Climbs and drops are no longer buffered from the grab |
+| Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. After it you are invincible for 1 to 2 s: hits connect and freeze the attacker but do nothing to you |
+| Gamepad: shield on the bumpers, Attack on the bottom button | Ultimate's layout (section 3), the right stick, stick jump |
+
+## 6. Two ways to tweak
+
+### The panel (F4)
+
+Press F4 during a match. A column opens on the right with one section per group; click a title to open it. Each row shows a number's name and value, then **−**, a slider, **+** and **Reset**.
+
+- A change works at once and the game keeps running. It also works while paused (F2), so you can pause, change, then step with ".".
+- It is mouse only: no game key ever moves a slider, so you can play with it open.
+- Hover over a slider to see the number's name in the file and its range.
+- Sliders move in steps (often 8). Some defaults sit between two steps, because they are Ultimate's exact numbers: dragging snaps to the steps, **+** and **−** move one step from the exact value, and **Reset** gives it back exactly.
+- A value the game refuses (a weight of 0, say) is not taken. The panel says why.
+
+| Button | Does |
+|---|---|
+| **Save** | Writes the values the game uses now into `content/tuning.json`. Only the number after each `"value"` changes; everything else in the file stays as it is |
+| **Reset all** | Every value back to its default (the shipped value). Press Save to keep that |
+| **Reload** | Reads the file's names, ranges and groups again. F5 also reads its values |
+
+Changes you do not save last until F5 or until you close the game. **F5 throws them away**, because it reads the file again.
+
+**Try it:** press F4, open Air, drag Gravity to about half (47 to 23) and jump: it floats at once. Press its Reset. Change something, press Save, close the game and start it again: the value is kept.
+
+### A text editor and F5
+
+1. Open `content/tuning.json` or `content/moves/short_sword.json` in Notepad (or any text editor).
+2. Change a number and save the file.
+3. Press F5 in the game. Both files are read again and the match restarts.
+
+In `tuning.json`, change only `value`. `default` is the shipped value that Reset uses: never edit it by hand. `min` and `max` are the slider's ends, `step` its step. In both files every number is whole (no `12.5`), and a field whose name starts with `_` is a note. After editing a file by hand, press F5 before you use the panel's Save, or Save writes the game's older values over your edits.
+
+### What the panel shows
+
+| `unit` | Shown as | Example |
+|---|---|---|
+| `subpx` | Pixels per frame, then the number in the file (256 sub-pixels = 1 px) | `1.00 px/frame (256)` |
+| `frames` | Frames (60 a second) | `10 frames` |
+| `px` | Pixels | `66 px` |
+| `percent` | Percent (100 = normal) | `100 %` |
+| `x1000` | The number ÷ 1000 | `16.067` |
+| `hp` | Shield points (the number ÷ 1000) | `50.0 HP` |
+| `x100` | The number ÷ 100 | `1.19` |
+| `stick` | Out of 127, a full push | `95 of 127` |
+| `count` | As it is | `3` |
+
+## 7. The tuning groups
+
+| Group | What it changes |
+|---|---|
+| Ground | Walking, dashing, running, turning and skidding; grip; walking into an edge |
+| Jump | The crouch before a jump, short hop, full hop and double jump, how much sideways speed a jump keeps, landing lag |
+| Air | Gravity, falling and fast-fall speed, sideways speed and control in the air, falling through thin platforms |
+| Ledge | How far to push the stick to climb or drop, and the wait after a ledge jump before you can grab again |
+| Body | Weight: heavier fighters are launched less |
+| Input | How early a press still counts (the buffer), and how quickly direction + Attack must come for a smash |
+| Launch | How far and how fast hits send fighters, hitstun, the freeze on hit, how much the victim can bend a launch, bounces |
+| Smash | How long a smash charges, how long a full charge can be held, and how much stronger it hits |
+| Shield | Shield strength, drain, regrowth, the damage hits do to it, its size, shieldstun, pushback, and what a shield break does |
+| Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, landing lag |
+| Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames |
+| Match | Lives |
+| Stage | Where the four KO lines are |
+
+## 8. Reading a move
+
+`content/moves/short_sword.json` has the 15 moves of the short sword. Here is the forward smash:
+
+```json
+"fsmash": {
+  "kind": "smash", "len": 46, "iasa": 44, "charge": 6,
+  "hitboxes": [
+    {"id": 0, "from": 14, "to": 17, "x": 30, "y": -22, "r": 9, "damage": 150, "angle": 361, "bkb": 30, "kbg": 58, "hitlag": 100, "flip": "F", "tags": ["sweetspot"]},
+    {"id": 1, "from": 14, "to": 17, "x": 15, "y": -22, "r": 9, "damage": 120, "angle": 361, "bkb": 45, "kbg": 44, "hitlag": 100, "flip": "F", "tags": ["sourspot"]}
+  ]
+}
+```
+
+In words: the move lasts 46 frames. It waits on frame 6 while you charge. On frames 14 to 17 two circles hit. You can act again on frame 44.
+
+**Where a hitbox is.** Picture the fighter facing right with his feet on the point (0, 0). `x` counts pixels forward, in front of him (it flips when he faces left). `y` counts pixels down, so `-22` is 22 px above his feet, about chest height on a 40 px fighter. `r` is the circle's radius. So id 0 is a circle of radius 9 px, its centre 30 px in front at chest height: the sword's tip. Id 1 is the same circle 15 px in front: near the hilt. A hitbox with `x2` and `y2` is stretched: it covers everything within `r` of the line from (`x`, `y`) to (`x2`, `y2`), like a sausage. That is Ultimate's stretched hitbox; no move uses one yet.
+
+| Field | Means |
+|---|---|
+| `kind` | `jab`, `tilt`, `dash`, `smash` or `aerial` |
+| `len` | Frames the move lasts. Frames count from 0, so `len` 46 shows frames 0 to 45. Ultimate counts from 1: our frame 14 is its frame 15 |
+| `iasa` | The first frame you can act again. Ultimate's "first actionable frame" (FAF) is `iasa` + 1 |
+| `charge` | Smashes: the frame the move waits on while you charge |
+| `next`, `next_from`, `next_from_whiff` | Jabs: the next jab, and the frame from which J starts it after a hit. `next_from_whiff` is that frame when the jab has hit nothing: Ultimate opens the combo later after a miss |
+| `landing_lag`, `autocancel_before`, `autocancel_from` | Aerials: the lag when you land during the move. Landing before the first frame, or from the second on, gives only a plain landing (`heavy_landing_frames`, 4) |
+| `movement` | Frames on which the fighter slides forward at `vx` (256 = 1 px a frame) |
+| `id` | 0 to 7. When several hitboxes touch one fighter on the same frame, the lowest `id` wins. Repeat an `id` on later frames for a late hit: the same hitbox, changed (usually weaker) |
+| `from`, `to` | The first and last frame the hitbox is out |
+| `damage` | Tenths of a percent: 150 = 15.0 % |
+| `angle` | The launch direction in degrees: 0 forward, 90 up, 180 back, 270 down. 361 is Ultimate's "Sakurai angle": 38° up against someone in the air; flat along the floor on weak hits against someone standing, rising to 38° on strong ones |
+| `bkb` | Base knockback. **bkb moves every launch**, at any % |
+| `kbg` | Knockback growth. **kbg moves launches at high %**: it decides from what % the move KOs |
+| `hitlag` | The freeze when it hits, in hundredths: 100 = normal |
+| `flip` | Which way "forward" is for `angle`. `F`: the way the attacker faces. `B`: the other way. `POS`: away from the attacker, by where the two stand |
+| `tags` | Words for the pictures only (`sweetspot`, `late`, ...). The fight ignores them |
+
+**Stay inside the sword bands.** Every number sits inside the range of Ultimate's 20 sword fighters for that move (the table "The bands" in `docs/MVP.md`, section 10). The test `test_moves_sit_in_the_sword_bands` fails if one leaves, and names the move and the number.
+
+**Leave the timings alone.** The animations were drawn to `art/anims/timings.json`, so three things must match it: `len`, the frames the hitboxes cover all together (their `from` to `to`), and `charge`. The test `test_every_move_agrees_with_timings_json` checks this. You may split a hit into an early and a late part (same `id`) as long as together they cover the same frames. The numbers to play with are `damage`, `angle`, `bkb`, `kbg`, `hitlag`, `x`, `y`, `r` and `iasa`, inside the bands (`iasa` stays after the last hitbox frame and at most `len`).
+
+**Running the tests.** In the project folder, in PowerShell: `.\run_tests.ps1`. Or in a command window: `play.cmd --headless -s res://addons/gut/gut_cmdln.gd`. The last lines count what passed; a failing test prints its name and why. Your tweaks can make some tests in `tests/core/test_content.gd` fail: that is their job. They are the alarms for the targets (a forward smash KOs between 90 and 140 %, the jab combo connects, and so on).
+
+## 9. When the game shows an error
+
+If a file has a mistake, the game keeps playing with the last good numbers and shows a message on screen. The message names the file, the move or key, and the field. When `tuning.json` is the broken one, the tuning panel shows the same message instead of its sliders. Fix the file, save it, and press F5. (The panel's Reload brings its sliders back too, but only F5 gives the game the fixed numbers.)
+
+| Message (examples) | Means |
+|---|---|
+| `tuning.json, line 33: Expected ','` | A typo: here a missing comma; often a quote or bracket. Look at that line and the lines just before and after it |
+| `tuning.json: "gravity": value must be a whole number (it is 12.5).` | Whole numbers only |
+| `tuning.json: "gravity" is 500, outside its own range 10 to 200.` | Keep `value` between `min` and `max` |
+| `fsmash, hitbox 2: "flip" must be "F", "B" or "POS".` | A word that is not allowed there |
+| `res://content/tuning.json was not found.` | The file was moved or renamed (`res://` is the project folder) |
+
+## 10. Six recipes
+
+Change one thing at a time, play, then Save or Reset. Turn on F1 and set the CPU to stand (F6) to see exactly what happens.
+
+| Problem | Try |
+|---|---|
+| **KOs come too early or too late** | `launch_rate` (Launch) changes how far every hit launches. Or move the KO lines (Stage) out or in. For one move only: its `kbg`, then its `bkb`, inside its band |
+| **The fight feels floaty or heavy** | `gravity`, `fall_max` and `fast_fall` (Air): lower is floatier. Jump heights are in Jump (`short_hop`, `full_hop_rise`, `air_jump`). Gravity also changes when fighters die |
+| **Hits feel weak** | `hitlag_scale` (Launch) makes every hit freeze longer. For one move: its `hitlag`, `damage` or `kbg`, inside its band |
+| **Shields are too strong** | `shield_damage` up (119 to 150), `shield_regen` down, `shield_drain` up (all in Shield) |
+| **A move is too good** | Lower its `damage`, `bkb`, `kbg` or `r`, or raise its `iasa` (more ending lag), inside its band |
+| **Combos drop** | The first hit sends too far: lower its `kbg` or `bkb`, or turn its `angle` toward 90 (straight up keeps the target near you). `hitstun_factor` (Launch) changes the stun after every hit. For the jab combo: `next_from` and `next_from_whiff` |
+
+## 11. Where things are
+
+| Where | What |
+|---|---|
+| `content/` | The numbers: `tuning.json` (the panel's numbers) and `moves/short_sword.json` (the moves) |
+| `art/` | The pictures: drawn frames, the paper doll, and `anims/timings.json` (when each animation hits) |
+| `docs/` | The plan and the guides: `MVP.md` (this build's plan), `COMBAT.md`, `PLAN.md`, and this file |
+| `core/` | The fight rules (code) |
+| `view/` | What you see, the controls, the CPU and the tuning panel (code) |
+| `tests/` | The automatic checks; `run_tests.ps1` runs them |
+| `play.cmd` | Starts the game |
