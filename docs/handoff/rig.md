@@ -2,6 +2,8 @@
 
 Workflow `wf_53bece62-1c8` (base-fighter-rig), run by the coordinator session. It finished on 2026-12-08 at about 04:00. It used 11 agents: the leg rebuild ran on Fable, and the reviews, the gait step and the final check ran on Opus 5.5 at max effort after Fable hit its limit. The backups are 3987e55 (the leg rebuild, part of the first backup) and 4e8d519 (everything after it).
 
+**Since then, 2026-12-08 at about 04:16:** the owner decided "yes finish the mvp but use the complete 3d higsfeild ones for it". The MVP shows the 3D Higgsfield Gladiator from `art/frames/gladiator/`, and the paper doll below is a fallback only, with no new doll work. The art items under "Unfinished" therefore wait unless the owner asks for them.
+
 ## What it did
 
 - **Feet.** It rebuilt the Gladiator's legs with separate feet (`tools/art/legs.py`; the foot bones and `"sole"` are in `art/rig.json`). `view/doll.gd` and `view/doll_anim.gd` use the same maths as the tools. A foot hangs from the ankle and turns with the pelvis, not the shin. Keys `foot_f` and `foot_b` add a pitch: positive raises the heel, negative raises the toe.
@@ -32,7 +34,7 @@ Workflow `wf_53bece62-1c8` (base-fighter-rig), run by the coordinator session. I
 ## For the view (MVP build, Track D, `view/main.gd`)
 
 1. **Playback rate.** The view still plays `walk` and `run` one frame per game frame (`state_frame`). It must use the playback rule instead. The frames to advance each game frame are `abs(vx) / 618` for `walk` and `abs(vx) / 943` for `run` and DASH. The frame is a float kept per fighter: it starts at 0, carries on from DASH into RUN, and wraps at `len`. The divisors are the `Fighter` constants, not the tuned values. Until the view does this, the feet slide.
-2. **Drawn frames.** The view and the move viewer show the drawn frames in `art/frames/gladiator` for `run` and `fsmash`, not the doll. The drawn run (20 frames from 8 drawings) has no ground speed of its own, so its feet would slide under the rule. Play the doll's `run`, or give the drawn run its own ground speed.
+2. **Drawn frames.** The view and the move viewer show the drawn frames in `art/frames/gladiator`, not the doll, and after the owner's 3D decision that is what players see. A drawn cycle needs its own ground speed for the rule: the 3D session records it as a `"ground"` field (px a frame, in the frame's own px) for `walk` and `run` in `art/frames/gladiator/gladiator.json`. A drawn cycle without it plays one frame per game frame, as today.
 3. **Victory.** The view never switches to `victory`. When it does, it should start the animation at frame 0.
 4. **Shared animations.** `art/anims/shared/mvp.json` has `knockdown`, `getup`, `shield_break` and `landing_lag`, but the view still plays `crouch`, `land` and `tumble` for those states (MVP.md §8.6).
 

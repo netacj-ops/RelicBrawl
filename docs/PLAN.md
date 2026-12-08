@@ -807,6 +807,8 @@ The plan is checked by a review and research loop. Each round's notes, with sour
 
 **Changes from the 2026-12-07 drawn-frames decision** (the owner saw the paper-doll run, said "it needs a walk animation not a simulated walk" and "each thing is an animation with a hit box like smash or brawlhalla", then chose drawn frames after a two-sheet trial): fighters are drawn frame by frame from Higgsfield sheets, the paper doll is only a stand-in (§2.2, §2.4); the frames format, tool and player (§12.4); the armour and weapon question it opens (§19 question 8); the tools research the owner asked for is in `docs/research/anim_tools.md`.
 
+**Changes from the 2026-12-08 3D decision** (the owner, through the supervisor session: "yes finish the mvp but use the complete 3d higsfeild ones for it"): the MVP's Gladiator is the 3D Higgsfield model, gear set A. The 3D session renders the §8.6 set (the movement, defence and reaction animations and the 15 attacks) into `art/frames/gladiator/` in the existing frames format, with no new credits. The view shows those frames first and the paper doll only for an animation that has none yet; there is no new paper-doll work. The MVP build lines hitboxes up to the 3D frames only, never to the doll (`tools/agents/mvp_build.js`, the integrator's step 2). A walk or run cycle records its ground per frame (`"ground"` in the frames manifest) so the view can plant its feet at every speed (`docs/art/animation_guide.md`, "Playback speed").
+
 **The loop continues** until the owner stops it: each round researches what the game needs next and how to make it, then revises and refines this plan and the docs it links to.
 
 | Round | Date | Found | Changed |
