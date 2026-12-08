@@ -153,9 +153,13 @@ def fsmash():
     was = blade(swing)
     swing.update({"chest": [-8, 0, 10], "upperarm.R": [195, 4, 0], "hand.R": [-117, 0, -31]})
     assert blade(swing) == was == 77                             # the blade keeps its angle
+    back = a["poses"]["recover2"]["ik"]
+    assert back["leg.L"] == [21, 4.6, 0]
+    back["leg.L"] = [21, 7.6, 0]            # the front foot lifted as it steps home: on the ground it dragged 4 px
     a["_note"] = ("Made by tools/art/model3d/make_anims.py from tools/art/trial3d/anims/fsmash.json: only the swing "
                   "pose differs (chest turned toward the camera, sword arm 14 degrees higher, hand 14 back), so his arm "
-                  "clears his face; the same for both gear sets. " + a["_note"])
+                  "clears his face; the same for both gear sets. In recover2 the front foot is lifted 3 px, stepping "
+                  "home. " + a["_note"])
     return a
 
 

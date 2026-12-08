@@ -8,7 +8,8 @@ All images below: **Higgsfield, model Nano Banana 2.1** (one image on Seedream 5
 
 | Asset | Source job | What was changed | Human pass |
 |---|---|---|---|
-| Gladiator body, gladius, scutum (`art/parts/gladiator/`, `gladius/`, `scutum/`) | Style key, concept B `ff6c142b-a8ab-4fe7-9ac7-4fe225c5eafe` | Native 100 x 100 pixels recovered (`tools/art/depixelate.py`); colours reduced to 22 plus outline; cut into 13 parts with pivots and layers, hidden areas filled from each part's own colours (`tools/art/cut_doll.py`). No pixels drawn by hand. | Not yet: needed before shipping |
+| Gladiator body, gladius, scutum (`art/parts/gladiator/`, `gladius/`, `scutum/`) | Style key, concept B `ff6c142b-a8ab-4fe7-9ac7-4fe225c5eafe` | Native 100 x 100 pixels recovered (`tools/art/depixelate.py`); colours reduced to 22 plus outline; cut into 13 parts with pivots and layers, hidden areas filled from each part's own colours (`tools/art/cut_doll.py`). No pixels drawn by hand. | Not yet: needed before shipping. Now the fallback only (the paper doll) |
+| Gladiator's MVP animations, 37 moves (`art/frames/gladiator/<move>.png`, `gladiator.json`, 2026-12-08) | The 3D sample, gear set A: body `99677e19-501c-40ff-86fc-b0cc2faf9e76`, helmet `77123f64-29d4-4d45-b570-794e09fdd91d`, sword `22e98303-198a-4ca5-8872-97ba3174caf7`, shield `c384950f-ec66-46c7-b5ef-84a5a45546b8` (see "3D sample" below) | Posed by code on the trial's armature (`tools/art/model3d/make_mvp.py`, `make_anims.py`; no AI in the posing), rendered in Blender, toon-shaded and pixelled into 192 x 160 cells on the free test's palette (`tools/art/model3d/mvp_frames.py`, `render_hf.py`, `pixelize_hf.py`). 0 credits. No pixels drawn by hand. They replace the drawn run and fsmash, kept in `art/frames/_drawn_backup/` | Not yet: needed before shipping |
 
 ## References (not in the build)
 
@@ -71,7 +72,7 @@ The paid route-D sample (PLAN §2.4): the Gladiator's body as a textured, auto-r
 
 Credits for the sample: 59.5 (balance 3000 -> 2940.5): body picture 2, body model 44 (Meshy 7, textured + rigged), six gear pictures 7.5 (1.25 each; one more was refused by the safety filter and refunded), six gear models 6 (SAM 3 3D Objects, 1 each). No retakes of a 3D model were needed. The SAM 3 gear GLBs come centred on the origin and scaled so their longest side is 1 unit, front toward glTF +Z.
 
-Renders from these models (2026-12-08), made on this PC in Blender with no Higgsfield job (0 credits): `tools/art/model3d/gladiator_hf.blend` and, in `art/previews/model3d/`, rest, walk, run, jab1 and fsmash with gear A and B (`<move>_<gear>.png`, `_x3.gif`, `_sheet.png`, `frames/`, `raw/`), `compare_<move>.gif` and `compare_rest.png`. How: `tools/art/model3d/README.md`.
+Renders from these models (2026-12-08), made on this PC in Blender with no Higgsfield job (0 credits): `tools/art/model3d/gladiator_hf.blend` and, in `art/previews/model3d/`, rest, walk, run, jab1 and fsmash with gear A and B (`<move>_<gear>.png`, `_x3.gif`, `_sheet.png`, `frames/`, `raw/`), `compare_<move>.gif` and `compare_rest.png`. How: `tools/art/model3d/README.md`. Then the MVP set with gear A: all 37 moves the MVP plays, in `art/previews/model3d/mvp/`, `gladiator_mvp.png` and `gladiator_mvp_attacks.gif`, and as the game's frames ("In the build" above).
 
 ## 3D models, other warriors (2026-12-08, stopped early)
 

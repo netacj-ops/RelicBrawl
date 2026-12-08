@@ -1,0 +1,235 @@
+{
+ "name": "idle",
+ "len": 64,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "ready": {
+   "root": [
+    0,
+    -5.5
+   ],
+   "bones": {
+    "hips": [
+     0,
+     0,
+     10
+    ],
+    "spine": -4,
+    "chest": [
+     -4,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     4.0,
+     -0.0,
+     -4.0
+    ],
+    "upperarm.R": [
+     -6,
+     16,
+     0
+    ],
+    "forearm.R": 66,
+    "hand.R": [
+     -85,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     14,
+     22,
+     0
+    ],
+    "forearm.L": 74,
+    "hand.L": [
+     4,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "down": {
+   "root": [
+    0.0,
+    -6.5
+   ],
+   "bones": {
+    "hips": [
+     0,
+     0,
+     10
+    ],
+    "spine": -5,
+    "chest": [
+     -5,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     5.96,
+     0.41,
+     -3.98
+    ],
+    "upperarm.R": [
+     -5,
+     16,
+     0
+    ],
+    "forearm.R": 69,
+    "hand.R": [
+     -88,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     15,
+     22,
+     0
+    ],
+    "forearm.L": 75,
+    "hand.L": [
+     4,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "low": {
+   "root": [
+    0.0,
+    -7.51
+   ],
+   "bones": {
+    "hips": [
+     0,
+     0,
+     10
+    ],
+    "spine": -6,
+    "chest": [
+     -6,
+     0,
+     12
+    ],
+    "neck": 5,
+    "head": [
+     6.91,
+     0.82,
+     -3.96
+    ],
+    "upperarm.R": [
+     -4,
+     16,
+     0
+    ],
+    "forearm.R": 72,
+    "hand.R": [
+     -92,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     16,
+     22,
+     0
+    ],
+    "forearm.L": 76,
+    "hand.L": [
+     4,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "ready"
+  },
+  {
+   "at": 16,
+   "pose": "down"
+  },
+  {
+   "at": 32,
+   "pose": "low"
+  },
+  {
+   "at": 48,
+   "pose": "down"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Breathing guard: the body sinks 2 px and rises, the helmet steady."
+}

@@ -1,0 +1,158 @@
+{
+ "name": "shield",
+ "len": 40,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "block": {
+   "root": [
+    0.0,
+    -12.53
+   ],
+   "bones": {
+    "hips": [
+     -8,
+     0,
+     10
+    ],
+    "spine": -6,
+    "chest": [
+     -4,
+     0,
+     6
+    ],
+    "neck": 6,
+    "head": [
+     11.64,
+     1.58,
+     1.94
+    ],
+    "upperarm.R": [
+     -28,
+     18,
+     0
+    ],
+    "forearm.R": 72,
+    "hand.R": [
+     -56,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     58,
+     24,
+     0
+    ],
+    "forearm.L": 28,
+    "hand.L": [
+     18,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "brace": {
+   "root": [
+    0.0,
+    -13.53
+   ],
+   "bones": {
+    "hips": [
+     -8,
+     0,
+     10
+    ],
+    "spine": -7,
+    "chest": [
+     -5,
+     0,
+     6
+    ],
+    "neck": 6,
+    "head": [
+     13.63,
+     1.8,
+     1.9
+    ],
+    "upperarm.R": [
+     -27,
+     18,
+     0
+    ],
+    "forearm.R": 74,
+    "hand.R": [
+     -58,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     57,
+     24,
+     0
+    ],
+    "forearm.L": 29,
+    "hand.L": [
+     20,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "block"
+  },
+  {
+   "at": 20,
+   "pose": "brace"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Crouched behind the shield held out in front, sword back."
+}

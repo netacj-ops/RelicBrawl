@@ -1,0 +1,207 @@
+{
+ "name": "jump",
+ "len": 14,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "off": {
+   "root": [
+    0,
+    3
+   ],
+   "bones": {
+    "hips": [
+     4,
+     0,
+     10
+    ],
+    "spine": 2,
+    "chest": [
+     2,
+     0,
+     12
+    ],
+    "neck": 2,
+    "head": [
+     -9.43,
+     -4.04,
+     -4.66
+    ],
+    "upperarm.R": [
+     70,
+     20,
+     0
+    ],
+    "forearm.R": 45,
+    "hand.R": [
+     -88,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     50,
+     22,
+     0
+    ],
+    "forearm.L": 40,
+    "hand.L": [
+     -12,
+     12,
+     0
+    ],
+    "foot.R": [
+     -35,
+     15,
+     0
+    ],
+    "foot.L": [
+     -30,
+     5,
+     0
+    ],
+    "thigh.R": -6,
+    "shin.R": -6,
+    "thigh.L": 8,
+    "shin.L": -14
+   }
+  },
+  "rise": {
+   "root": [
+    0,
+    1
+   ],
+   "bones": {
+    "hips": [
+     0,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     0,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -3.82,
+     -1.66,
+     -4.23
+    ],
+    "upperarm.R": [
+     45,
+     18,
+     0
+    ],
+    "forearm.R": 60,
+    "hand.R": [
+     -95,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     40,
+     22,
+     0
+    ],
+    "forearm.L": 50,
+    "hand.L": [
+     -4,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -15,
+     5,
+     0
+    ],
+    "thigh.R": 30,
+    "shin.R": -55,
+    "thigh.L": 48,
+    "shin.L": -70
+   }
+  },
+  "tuck": {
+   "root": [
+    0,
+    2
+   ],
+   "bones": {
+    "hips": [
+     -6,
+     0,
+     10
+    ],
+    "spine": -4,
+    "chest": [
+     -2,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     7.61,
+     1.83,
+     -4.06
+    ],
+    "upperarm.R": [
+     25,
+     18,
+     0
+    ],
+    "forearm.R": 70,
+    "hand.R": [
+     -93,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     32,
+     22,
+     0
+    ],
+    "forearm.L": 58,
+    "hand.L": [
+     8,
+     12,
+     0
+    ],
+    "foot.R": [
+     -10,
+     15,
+     0
+    ],
+    "foot.L": [
+     -5,
+     5,
+     0
+    ],
+    "thigh.R": 55,
+    "shin.R": -95,
+    "thigh.L": 75,
+    "shin.L": -110
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "off"
+  },
+  {
+   "at": 3,
+   "pose": "rise"
+  },
+  {
+   "at": 7,
+   "pose": "tuck"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Push off with the arms swinging up, knees come up, tucked while rising."
+}

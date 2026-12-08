@@ -1,0 +1,402 @@
+{
+ "name": "double_jump",
+ "len": 24,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "tuck": {
+   "root": [
+    -7.06,
+    4.99
+   ],
+   "bones": {
+    "hips": [
+     -8,
+     0,
+     10
+    ],
+    "spine": -6,
+    "chest": [
+     -6,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     40,
+     20,
+     0
+    ],
+    "forearm.R": 95,
+    "hand.R": [
+     -105,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     45,
+     22,
+     0
+    ],
+    "forearm.L": 55,
+    "hand.L": [
+     0,
+     12,
+     0
+    ],
+    "foot.R": [
+     -15,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 85,
+    "shin.R": -125,
+    "thigh.L": 95,
+    "shin.L": -130
+   }
+  },
+  "flip1": {
+   "root": [
+    2.18,
+    21.87
+   ],
+   "bones": {
+    "hips": [
+     -98,
+     0,
+     10
+    ],
+    "spine": -6,
+    "chest": [
+     -6,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     40,
+     20,
+     0
+    ],
+    "forearm.R": 95,
+    "hand.R": [
+     -105,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     45,
+     22,
+     0
+    ],
+    "forearm.L": 55,
+    "hand.L": [
+     0,
+     12,
+     0
+    ],
+    "foot.R": [
+     -10,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 80,
+    "shin.R": -120,
+    "thigh.L": 95,
+    "shin.L": -125
+   }
+  },
+  "flip2": {
+   "root": [
+    19.06,
+    12.63
+   ],
+   "bones": {
+    "hips": [
+     -188,
+     0,
+     10
+    ],
+    "spine": -6,
+    "chest": [
+     -6,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     40,
+     20,
+     0
+    ],
+    "forearm.R": 95,
+    "hand.R": [
+     -105,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     45,
+     22,
+     0
+    ],
+    "forearm.L": 55,
+    "hand.L": [
+     0,
+     12,
+     0
+    ],
+    "foot.R": [
+     -10,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 80,
+    "shin.R": -120,
+    "thigh.L": 95,
+    "shin.L": -125
+   }
+  },
+  "flip3": {
+   "root": [
+    9.82,
+    -4.25
+   ],
+   "bones": {
+    "hips": [
+     -278,
+     0,
+     10
+    ],
+    "spine": -6,
+    "chest": [
+     -6,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     40,
+     20,
+     0
+    ],
+    "forearm.R": 95,
+    "hand.R": [
+     -105,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     45,
+     22,
+     0
+    ],
+    "forearm.L": 55,
+    "hand.L": [
+     0,
+     12,
+     0
+    ],
+    "foot.R": [
+     -10,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 80,
+    "shin.R": -120,
+    "thigh.L": 95,
+    "shin.L": -125
+   }
+  },
+  "out": {
+   "root": [
+    0,
+    3
+   ],
+   "bones": {
+    "hips": [
+     -4,
+     0,
+     10
+    ],
+    "spine": -2,
+    "chest": [
+     -2,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     3.8,
+     0.67,
+     -4.03
+    ],
+    "upperarm.R": [
+     30,
+     24,
+     0
+    ],
+    "forearm.R": 70,
+    "hand.R": [
+     -92,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     45,
+     22,
+     0
+    ],
+    "forearm.L": 45,
+    "hand.L": [
+     2,
+     12,
+     0
+    ],
+    "foot.R": [
+     -15,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 40,
+    "shin.R": -70,
+    "thigh.L": 60,
+    "shin.L": -80
+   }
+  },
+  "open": {
+   "root": [
+    0,
+    1
+   ],
+   "bones": {
+    "hips": [
+     2,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     0,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -5.67,
+     -2.42,
+     -4.35
+    ],
+    "upperarm.R": [
+     -25,
+     40,
+     0
+    ],
+    "forearm.R": 40,
+    "hand.R": [
+     -57,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     55,
+     22,
+     0
+    ],
+    "forearm.L": 35,
+    "hand.L": [
+     -6,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -12,
+     5,
+     0
+    ],
+    "thigh.R": -5,
+    "shin.R": -25,
+    "thigh.L": 25,
+    "shin.L": -40
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "tuck"
+  },
+  {
+   "at": 3,
+   "pose": "flip1"
+  },
+  {
+   "at": 6,
+   "pose": "flip2"
+  },
+  {
+   "at": 9,
+   "pose": "flip3"
+  },
+  {
+   "at": 12,
+   "pose": "out"
+  },
+  {
+   "at": 17,
+   "pose": "open"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. A front flip, tucked round his middle, then the legs open."
+}

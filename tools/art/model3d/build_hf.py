@@ -35,12 +35,12 @@ GEAR = {"helmet_A": ("A", "head"), "sword_A": ("A", "weapon"), "shield_A": ("A",
 RIM = {"helmet_A": 0.0, "helmet_B": -0.05}   # model height of the brim (A) and the band (B), read off a slice of each
 HELM_GROW = 1.14              # as build.py HELM: helmets a size big, for a heroic read at 90 px
 BROW = 0.42                   # a helmet's rim sits this share of his head's height below its top
-# then each helmet grows this much more about his neck (the head bone's base): at x1.14 alone helmet A was 21 x 18 px
-# (the trial's 36 x 28, the reference's about 31 x 29) and read as a cap, helmet B 18 x 12 (the trial's 23 x 19)
+# then each helmet grows this much more about his neck (the head bone's base): at x1.14 alone helmet A was 18 px wide
+# and 21 tall (the trial's 28 and 36) and read as a cap, helmet B 12 wide and 18 tall (the trial's 19 and 23)
 HELM_MORE = {"helmet_A": 1.5, "helmet_B": 1.3}
 # shield -> (width px, share of the trial piece's height) instead of its own shape at the trial's height: the scutum
-# model was 26.2 px wide there and covered 37 to 45 % of him (the trial's 23 to 29 %). 22 = the trial scutum's
-# width (build.py scutum W, measured along its curve)
+# model was 26.2 px wide there and hid his belt, chest and lead arm. 22 = the trial scutum's width (build.py scutum W,
+# measured along its curve)
 SLIM = {"shield_A": (22.0, 0.9)}
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 

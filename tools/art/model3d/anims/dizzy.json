@@ -1,0 +1,304 @@
+{
+ "name": "dizzy",
+ "len": 80,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "sway0": {
+   "root": [
+    0.0,
+    -11.52
+   ],
+   "bones": {
+    "hips": [
+     -4,
+     0,
+     10
+    ],
+    "spine": -8,
+    "chest": [
+     -6,
+     7,
+     12
+    ],
+    "neck": 8,
+    "head": [
+     -14,
+     10,
+     6
+    ],
+    "upperarm.R": [
+     -4,
+     12,
+     0
+    ],
+    "forearm.R": 14,
+    "hand.R": [
+     -67,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     6,
+     18,
+     0
+    ],
+    "forearm.L": 46,
+    "hand.L": [
+     21,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "sway1": {
+   "root": [
+    1.18,
+    -13.48
+   ],
+   "bones": {
+    "hips": [
+     -4,
+     0,
+     10
+    ],
+    "spine": -12,
+    "chest": [
+     -8,
+     0,
+     12
+    ],
+    "neck": 8,
+    "head": [
+     -24,
+     0,
+     12
+    ],
+    "upperarm.R": [
+     -4,
+     12,
+     0
+    ],
+    "forearm.R": 14,
+    "hand.R": [
+     -61,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     6,
+     18,
+     0
+    ],
+    "forearm.L": 46,
+    "hand.L": [
+     27,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.17,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     14.83,
+     4.1,
+     0
+    ]
+   }
+  },
+  "sway2": {
+   "root": [
+    0.0,
+    -11.52
+   ],
+   "bones": {
+    "hips": [
+     -4,
+     0,
+     10
+    ],
+    "spine": -8,
+    "chest": [
+     -6,
+     -7,
+     12
+    ],
+    "neck": 8,
+    "head": [
+     -14,
+     -10,
+     4
+    ],
+    "upperarm.R": [
+     -4,
+     12,
+     0
+    ],
+    "forearm.R": 14,
+    "hand.R": [
+     -67,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     6,
+     18,
+     0
+    ],
+    "forearm.L": 46,
+    "hand.L": [
+     21,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "sway3": {
+   "root": [
+    -1.18,
+    -10.57
+   ],
+   "bones": {
+    "hips": [
+     -4,
+     0,
+     10
+    ],
+    "spine": -5,
+    "chest": [
+     -4,
+     0,
+     12
+    ],
+    "neck": 8,
+    "head": [
+     -8,
+     2,
+     -6
+    ],
+    "upperarm.R": [
+     -4,
+     12,
+     0
+    ],
+    "forearm.R": 14,
+    "hand.R": [
+     -72,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     6,
+     18,
+     0
+    ],
+    "forearm.L": 46,
+    "hand.L": [
+     16,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -13.83,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.17,
+     4.1,
+     0
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "sway0"
+  },
+  {
+   "at": 20,
+   "pose": "sway1"
+  },
+  {
+   "at": 40,
+   "pose": "sway2"
+  },
+  {
+   "at": 60,
+   "pose": "sway3"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Swaying, head lolling, sword and shield drooping."
+}

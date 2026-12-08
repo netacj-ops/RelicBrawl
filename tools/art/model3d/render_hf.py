@@ -161,8 +161,9 @@ HOME = {}                                       # helmet name -> its own transfo
 
 def snap_head_gear():
     """Move each helmet by minus the sub-pixel remainder of its box centre on screen, so it lands on whole game px
-    in every drawing. Its fine texture aliased under the head's sub-pixel moves: up to 20 % of helmet A's pixels
-    changed colour per walk drawing, against at most 3 % on the trial's flat banded helmet. Moves it 0.5 px at most."""
+    in every drawing. Its fine texture aliased under the head's sub-pixel moves: up to 17 % of helmet A's pixels
+    changed colour per walk drawing, against at most 3 % on the trial's flat banded helmet. Moves it 0.5 px at most
+    on each screen axis."""
     sc = bpy.context.scene
     cam = sc.camera.matrix_world.to_3x3()
     right, up = (cam @ Vector((1, 0, 0))).normalized(), (cam @ Vector((0, 1, 0))).normalized()   # 1 unit = 1 game px

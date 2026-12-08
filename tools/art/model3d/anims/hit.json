@@ -1,0 +1,247 @@
+{
+ "name": "hit",
+ "len": 14,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "snap": {
+   "root": [
+    -3.54,
+    -8.68
+   ],
+   "bones": {
+    "hips": [
+     16,
+     0,
+     10
+    ],
+    "spine": 12,
+    "chest": [
+     10,
+     0,
+     22
+    ],
+    "neck": -6,
+    "head": [
+     12,
+     0,
+     10
+    ],
+    "upperarm.R": [
+     -70,
+     40,
+     0
+    ],
+    "forearm.R": 30,
+    "hand.R": [
+     -28,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     70,
+     35,
+     0
+    ],
+    "forearm.L": 15,
+    "hand.L": [
+     -73,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -13.5,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.5,
+     4.1,
+     0
+    ]
+   }
+  },
+  "reel": {
+   "root": [
+    -3.54,
+    -9.68
+   ],
+   "bones": {
+    "hips": [
+     12,
+     0,
+     10
+    ],
+    "spine": 9,
+    "chest": [
+     8,
+     0,
+     20
+    ],
+    "neck": -4,
+    "head": [
+     6,
+     0,
+     6
+    ],
+    "upperarm.R": [
+     -60,
+     38,
+     0
+    ],
+    "forearm.R": 35,
+    "hand.R": [
+     -34,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     60,
+     32,
+     0
+    ],
+    "forearm.L": 20,
+    "hand.L": [
+     -49,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -13.5,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.5,
+     4.1,
+     0
+    ]
+   }
+  },
+  "steady": {
+   "root": [
+    -2.36,
+    -9.62
+   ],
+   "bones": {
+    "hand.L": [
+     -27.8,
+     12.0,
+     0.0
+    ],
+    "forearm.L": [
+     41.6,
+     0.0,
+     0.0
+    ],
+    "hips": [
+     7.2,
+     0.0,
+     10.0
+    ],
+    "upperarm.R": [
+     -38.4,
+     29.2,
+     0.0
+    ],
+    "forearm.R": [
+     47.4,
+     0.0,
+     0.0
+    ],
+    "hand.R": [
+     -54.4,
+     0.0,
+     -40.0
+    ],
+    "foot.R": [
+     0.0,
+     15.0,
+     0.0
+    ],
+    "spine": [
+     3.8,
+     0.0,
+     0.0
+    ],
+    "neck": [
+     -0.8,
+     0.0,
+     0.0
+    ],
+    "chest": [
+     3.2,
+     0.0,
+     16.8
+    ],
+    "upperarm.L": [
+     41.6,
+     28.0,
+     0.0
+    ],
+    "foot.L": [
+     0.0,
+     5.0,
+     0.0
+    ],
+    "head": [
+     -11.97,
+     -7.03,
+     -9.88
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -13.67,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.33,
+     4.1,
+     0
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "snap"
+  },
+  {
+   "at": 4,
+   "pose": "reel"
+  },
+  {
+   "at": 9,
+   "pose": "steady"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Head and arms thrown back by the hit, then he steadies (held for the rest of the hitstun)."
+}

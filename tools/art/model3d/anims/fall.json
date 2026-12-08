@@ -1,0 +1,142 @@
+{
+ "name": "fall",
+ "len": 30,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "fall": {
+   "root": [
+    0,
+    0
+   ],
+   "bones": {
+    "hips": [
+     2,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     0,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -5.67,
+     -2.42,
+     -4.35
+    ],
+    "upperarm.R": [
+     -25,
+     40,
+     0
+    ],
+    "forearm.R": 40,
+    "hand.R": [
+     -57,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     55,
+     22,
+     0
+    ],
+    "forearm.L": 35,
+    "hand.L": [
+     -6,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -12,
+     5,
+     0
+    ],
+    "thigh.R": -8,
+    "shin.R": -30,
+    "thigh.L": 28,
+    "shin.L": -45
+   }
+  },
+  "flutter": {
+   "root": [
+    0,
+    0
+   ],
+   "bones": {
+    "hips": [
+     2,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     0,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -5.67,
+     -2.42,
+     -4.35
+    ],
+    "upperarm.R": [
+     -20,
+     42,
+     0
+    ],
+    "forearm.R": 44,
+    "hand.R": [
+     -62,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     60,
+     22,
+     0
+    ],
+    "forearm.L": 32,
+    "hand.L": [
+     -8,
+     12,
+     0
+    ],
+    "foot.R": [
+     -22,
+     15,
+     0
+    ],
+    "foot.L": [
+     -14,
+     5,
+     0
+    ],
+    "thigh.R": -12,
+    "shin.R": -36,
+    "thigh.L": 34,
+    "shin.L": -52
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "fall"
+  },
+  {
+   "at": 15,
+   "pose": "flutter"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Legs apart, arms out for balance, a slow flutter."
+}

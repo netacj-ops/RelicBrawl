@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")/../../.."
 B="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
 M=tools/art/model3d; T=tools/art/trial3d; OUT=art/previews/model3d; RAW=$OUT/raw
-OWN=" jab1 fsmash "   # moves played from his own action file in $M/anims (make_anims.py; both gear sets); the rest: the trial's
+OWN=" walk run jab1 fsmash "   # moves played from his own action file in $M/anims (make_anims.py; both gear sets); the rest: the trial's
 
 blend() {   # run Blender; show its OK and error lines; stop the run when the OK line is missing
   log=$("$B" -b "$@" 2>&1) || true

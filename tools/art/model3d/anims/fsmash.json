@@ -1,5 +1,5 @@
 {
- "_note": "Made by tools/art/model3d/make_anims.py from tools/art/trial3d/anims/fsmash.json: only the swing pose differs (chest turned toward the camera, sword arm 14 degrees higher, hand 14 back), so his arm clears his face; the same for both gear sets. Off-round ik x values are nudged so planted soles keep their pixels: apply.py's leg IK solves in the side plane, so with the hips twisted 10 a root move drags the feet up to 1.5 px (README limits). The follow and recover1 sword arm is raised so the longer gear B axe clears the floor (its lowest point: 1.8 px in follow, 1.4 px in recover2); the gladius tip then ends the follow-through about 10 px up.",
+ "_note": "Made by tools/art/model3d/make_anims.py from tools/art/trial3d/anims/fsmash.json: only the swing pose differs (chest turned toward the camera, sword arm 14 degrees higher, hand 14 back), so his arm clears his face; the same for both gear sets. In recover2 the front foot is lifted 3 px, stepping home. Off-round ik x values are nudged so planted soles keep their pixels: apply.py's leg IK solves in the side plane, so with the hips twisted 10 a root move drags the feet up to 1.5 px (README limits). The follow and recover1 sword arm is raised so the longer gear B axe clears the floor (its lowest point: 1.8 px in follow, 1.4 px in recover2); the gladius tip then ends the follow-through about 10 px up.",
  "name": "fsmash",
  "len": 46,
  "loop": false,
@@ -509,7 +509,7 @@
     ],
     "leg.L": [
      21,
-     4.6,
+     7.6,
      0
     ]
    }

@@ -14,6 +14,7 @@ Everything, from scratch (about 5 min: build 20 s, then 15 to 30 s per move and 
 
     sh tools/art/model3d/run_hf.sh               # build, rest walk run jab1 fsmash with gear A and B, compare files
     sh tools/art/model3d/run_hf.sh walk jab1     # build, only these moves, compare files (all moves rendered once)
+    python -B tools/art/model3d/sheet_ab.py      # then the owner's A/B overview (run_hf.sh does not run it)
     python tools/art/model3d/check_hf.py         # the checks below (needs the renders; 75 s)
 
 The steps it runs (from the project root; `B` is Blender 5.3):
@@ -24,8 +25,17 @@ The steps it runs (from the project root; `B` is Blender 5.3):
     python -B tools/art/model3d/pixelize_hf.py --raw art/previews/model3d/raw --anim walk --gear A --out art/previews/model3d
     python -B tools/art/model3d/compare_hf.py
 
-jab1 and fsmash are rendered with `--anim tools/art/model3d/anims/<move>.json` (run_hf.sh `OWN`); `python
+walk, run, jab1 and fsmash are rendered with `--anim tools/art/model3d/anims/<move>.json` (run_hf.sh `OWN`); `python
 tools/art/model3d/make_anims.py` writes those files from the trial's.
+
+**The MVP set** (gear A only, every move the game plays, in the game's own frame format; about 4 min):
+
+    python -B tools/art/model3d/make_mvp.py              # the other 33 action files (anims/<move>.json)
+    python -B tools/art/model3d/mvp_frames.py            # render all 37 (4 at a time) -> art/previews/model3d/mvp,
+                                                         # then art/frames/gladiator, the sheet and the attacks GIF
+    python -B tools/art/model3d/mvp_frames.py check      # check_hf.py on the standing moves + no clipped drawing
+    python -B tools/art/model3d/mvp_frames.py render jab2 nair && python -B tools/art/model3d/mvp_frames.py game
+                                                         # after changing some moves: re-render them, re-write the game files
 
 `-B` (and `sys.dont_write_bytecode` in the scripts) keeps `__pycache__` out of the trial's folder when its modules
 are imported.
@@ -36,10 +46,13 @@ are imported.
 | `gladiator_hf.blend` | Its output (13 MB, textures packed). |
 | `render_hf.py` | `tools/art/trial3d/render.py` for a textured model: imports render.py and apply.py (camera, settings, depth pass, action files, so nothing can drift) and adds the textured toon shader, his foot in the leg IK and the helmet on whole pixels (below). Same raw file names and timing json as the trial, plus `"action"`: the action file it played. |
 | `pixelize_hf.py` | `tools/art/trial3d/pixelize.py` (imported and run) with one more step after its despeckle, `calm`: a pixel more than 30 (summed RGB) from all 8 neighbours, with at least 5 opaque ones, takes their most common colour. Same arguments and files. |
-| `make_anims.py`, `anims/` | His own action files, made from the trial's: `jab1.json` (a short forward cut, for the sword and the axe alike) and `fsmash.json` (one drawing changed) are played by run_hf.sh (`OWN`). It also writes `walk.json` and `run.json` (a looser upper body, after the owner's "Fix motion first"); run_hf.sh does not play those yet, so walk and run are the trial's. |
-| `check_hf.py` | The step-3 checks: planted feet against the moving ground, lowest row of every pixel drawing, palms and head against the bones the gear rides on. Runs itself inside Blender once per move and gear set on the action file the render played, then reads the pixel frames. Exit 1 if anything fails. |
+| `make_anims.py`, `anims/` | His own action files, made from the trial's: `walk.json` and `run.json` (a looser upper body and a real run, after the owner's "Fix motion first"), `jab1.json` (a short forward cut, for the sword and the axe alike) and `fsmash.json` (the swing drawing changed, and the front foot lifted in `recover2` so it steps home), all played by run_hf.sh (`OWN`) and by mvp_frames.py. |
+| `make_mvp.py` | The other 33 MVP action files in `anims/` (idle to dair): poses built from a few helpers (sword and shield by their angle in the picture, planted feet kept in place when the root moves, the head held level, an arm reach for the ledge), attack drawings timed by `tools/art/frames.py` `timing()` from `art/anims/timings.json` (`short_sword`) so the hit drawings sit on the active frames. Each file also carries `roles`. |
+| `mvp_frames.py` | Renders every MVP move with gear A (render_hf, pixelize_hf) into `art/previews/model3d/mvp`, writes `art/frames/gladiator/<move>.png` and `gladiator.json` in the format `tools/art/frames.py` writes (checks the hit and charge drawings as `tests/view/test_frame_player.gd` does), keeps the drawn frames it replaced in `art/frames/_drawn_backup/`, and makes `gladiator_mvp.png` and `gladiator_mvp_attacks.gif`. `check` runs check_hf.py on it. |
+| `check_hf.py` | The step-3 checks: planted feet against the moving ground, lowest row of every pixel drawing, palms and head against the bones the gear rides on. Runs itself inside Blender once per move and gear set on the action file the render played, then reads the pixel frames. A pair of drawings that moves a foot more than 4 px is a step (a lunge, a roll's foot touching down) and only that pair is let off. `--dir` (default `art/previews/model3d`) and `--gears` (default `AB`) pick the renders. Exit 1 if anything fails. |
 | `compare_hf.py` | The owner's side by side: `compare_<move>.gif` and `compare_rest.png`. Reuses `tools/art/trial3d/compare.py` (cells, labels, 20 ms GIF timing). |
-| `run_hf.sh` | All of the above but the checks, in order; stops at the first step that does not print its OK line. |
+| `sheet_ab.py` | The owner's overview from the pixel frames: `gladiator_AB.gif` (walk, run, jab 1 and forward smash, gear A above gear B, 3x, game speed) and `gladiator_AB.png` (every drawing at 2x, hit drawings underlined in red); while `art/previews/model3d/before/` (the first renders' frames and timing) exists, also `before_after_<walk|run|jab1>.gif`. Run it after run_hf.sh. |
+| `run_hf.sh` | build_hf, render_hf, pixelize_hf and compare_hf, in order (not make_anims.py, not sheet_ab.py, not the checks); stops at the first step that does not print its OK line. |
 | `.gdignore` | Keeps Godot from importing the .blend. |
 
 Not part of this pipeline (from the buy step and the batch after it): `RECIPE.md` (the Higgsfield recipe),
@@ -50,7 +63,9 @@ Output in `art/previews/model3d/`, as the trial's: `<move>_<gear>.png` (strip, 1
 renders, depth passes, timing json, `*_probe_hf.json` from check_hf.py), for rest, walk, run, jab1 and fsmash, gear A
 and B. From compare_hf.py: `compare_walk.gif`, `compare_run.gif`, `compare_jab1.gif`, `compare_fsmash.gif` (columns
 "free test" and "Higgsfield model", both gear A, 3x, real game speed) and `compare_rest.png` (native reference, free
-test, his rest with gear A and with gear B, feet on one row, heights in the labels). `warriors/` is not from here.
+test, his rest with gear A and with gear B, feet on one row, heights in the labels). From sheet_ab.py:
+`gladiator_AB.gif` and `gladiator_AB.png`. `VERDICT.md`: the owner's summary, written by hand. `warriors/` is not
+from here.
 
 ## What was done differently from the plan, and why
 
@@ -103,8 +118,8 @@ test, his rest with gear A and with gear B, feet on one row, heights in the labe
 - **Weapons and shields.** Sword and axe lie along the weapon bone over the trial piece's length, the grip end
   where the trial's is; shields stand on the offhand bone as tall as the trial's, the face as far from the fist. The
   round shield (B) was stretched from 0.87 to 1 wide. Shield A gets the trial scutum's width, 22 px (build.py
-  `scutum` W), and 0.9 of its height (`SLIM`): with the model's own shape it was 26 px wide and covered 37 to 45 % of
-  him, hiding his belt, chest and lead arm.
+  `scutum` W), and 0.9 of its height (`SLIM`): with the model's own shape it was 26 px wide and hid his belt, chest
+  and lead arm.
 - **His own jab1 and fsmash** (`make_anims.py`). The trial's jab1 is a thrust, which with the axe was a straight
   poke; his is a short downward cut ending forward, the same for the sword and the axe (the trial's guard, recover
   and timing, hit on frame 4). In the trial's fsmash swing drawing (#4, frame 13) his straight-up sword arm crossed
@@ -118,25 +133,46 @@ test, his rest with gear A and with gear B, feet on one row, heights in the labe
 
 ## Checks (check_hf.py, after the fixes above)
 
-All pass (exit 0), gear A and B alike. The free test's numbers in brackets were measured the same way on
+All pass (exit 0), gear A and B alike, re-run after the review fixes (jab1 and fsmash on his own action files; only
+the jab1 numbers changed, as it is now a cut). The free test's numbers in brackets were measured the same way on
 `tools/art/trial3d/gladiator.blend` (the heel and toe ends of its soles), with a one-off script.
 
 | | walk | run | jab1 | fsmash |
 |---|---|---|---|---|
 | lowest row of each pixel drawing | 143 in all 8 (same) | 143 with a foot down; 137 and 138 in the two flight drawings (138, 138) | 143 in all 6 (same) | 143 in all 11 (same) |
-| planted foot: worst move between two drawings once the ground's own move (1.442 and 3.684 px a frame) is taken off, game px | heel 0.54, ball 0.45, toe 0.23 (heel 0.71, toe 0.15) | heel 0.64, ball 0.69, toe 0.28 (heel 0.84, toe 0.12) | 0.41 (0.30) | back foot 0.77 (0.54); the lead foot's lunge step of 5 to 9 px is the move's own (same) |
-| palm against the weapon or shield bone, head against the helmet's, game px | 0.13 at most | 0.12 | 0.13 | 0.15 |
+| planted foot: worst move between two drawings once the ground's own move (1.442 and 3.684 px a frame) is taken off, game px | heel 0.54, ball 0.45, toe 0.23 (heel 0.71, toe 0.15) | heel 0.64, ball 0.69, toe 0.28 (heel 0.84, toe 0.12) | 0.54 (the free test's thrust: 0.30) | back foot 0.77 (0.54); the lead foot's lunge step of 5 to 9 px is the move's own (same) |
+| palm against the weapon or shield bone, head against the helmet's, game px | 0.13 at most | 0.12 | 0.15 | 0.15 |
 
 The heels move most where the foot rolls from heel strike to flat, as the free test's do. Tearing, collapse and
 candy-wrapper twists were looked for by eye on the 4x renders of every drawing (shoulders with the sword or axe
 overhead in the fsmash wind-up, elbows in jab1, hips and knees in the run and the lunge, ankles in push-offs): none.
 
+## Pixel measures after the review fixes (2026-12-08)
+
+Measured with one-off scripts on the pixel frames and on part-ID renders (body, helmet, shield, weapon in flat
+colours, posed as render_hf.py poses them), the free test's measured the same way. Before = the renders the review
+saw.
+
+| | before | now | free test |
+|---|---|---|---|
+| standing height, gear A / B (compare_rest.png) | 77 / 76 px | 86 / 81 | 89 / 76 |
+| helmet A at rest: size, share in light skin + light bronze (they read as bare skin) | 18 x 21 px, 189 px, 57 % | 27 x 32, 424 px, 5 % (mostly #a26b39, #70442b, #906536) | 28 x 36, 583 px |
+| helmet B at rest | 12 x 18 px (review) | 15 x 22, 181 px, 55 % steel greys | 19 x 23 (review) |
+| shield A: width; share of his pixels, walk / run | 24 to 31 px; 32 to 39 % / - | 20 to 27 and 16 to 21; 23 to 30 % / 23 to 29 % | 20 to 28 and 15 to 19; 20 to 25 % / 20 to 24 % |
+| shield A face at rest | #43211e, #492620, #643b27 almost even | #43211e 341 px of 664 (the rest: rim and boss) | |
+| helmet pixels that change colour per walk drawing (best whole-pixel shift), A | up to 17 % | 2 to 7 % (2 to 4 % where the helmet shows in both drawings; the rest is shield A's edge crossing it) | 2 to 3 % |
+| the same, run A / walk B / run B | up to 12 % / 11 to 12 % / 11 to 12 % (review) | 1 to 4 % / 0 to 1 % / 0 to 2 % | B: 3 to 5 % (review) |
+| lone pixels per drawing (more than 30 from all 8 neighbours), walk / run / fsmash, gear A | 88-113 / 79-101 / 93-122 | 38-55 / 48-67 / 49-71 | 50-75 / 46-70 / 45-85 |
+| helmet seen in the fsmash swing drawing (#4), 4x, A / B | 44 % / 37 % | 77 % / 75 % | A: 67 % (review) |
+
+Helmet B shows less of itself in the swing than with the new pose on the old helmet (88 %): grown x1.3 about his
+neck, it reaches up behind the raised arm. More of it shows in pixels all the same (138 game px).
+
 ## Limits left
 
-- **Smaller and slimmer than the free test.** Standing he is 77 px to the top of helmet A and 76 with helmet B
-  (free test 89 and 76, reference 90), about a fifth fewer pixels. His height is set by `HEIGHT` = 74 (soles to the
-  top of his head, as the trial's head bone), so the difference is his leaner build and helmet A's small crest; the
-  shields keep the free test's size and look bigger on him. Making him bigger is one number, but it changes his size
+- **Slimmer than the free test.** Standing he is 86 px to the top of helmet A and 81 with helmet B (free test 89
+  and 76, reference 90), with about a sixth fewer pixels: his body is leaner. His height is set by `HEIGHT` = 74
+  (soles to the top of his head, as the trial's head bone); making him bigger is one number, but it changes his size
   against the other fighters.
 - **Open hands.** The Meshy rig has no finger bones, so his fingers stay straight around the sword, axe and shield
   grips. Plain in the 4x renders, about a pixel at game size.
@@ -148,6 +184,28 @@ overhead in the fsmash wind-up, elbows in jab1, hips and knees in the run and th
   saturated bronze: the quilt and the bronze come out a step darker and browner than his texture. `GRADE` and `CAP`
   are tuned by hand for this palette.
 - **Not run on him:** the trial's attack checks (`check_attack.py`: swing speed, arcs, pixel flicker on planted soles
-  and the helmet). The moves are the trial's own files, so timing and arcs are the same; his pixels were not tested
-  for flicker.
+  and the helmet). Rest, walk and run are the trial's own files; jab1 keeps the trial's timing but is a cut, not a
+  thrust, and fsmash has its own swing drawing, so `compare_jab1.gif` and `compare_fsmash.gif` set slightly different
+  moves side by side. The helmet's flicker and the lone pixels were measured (above); the soles' were not.
+- **Helmet off his head by up to half a pixel** (`snap_head_gear`), on purpose: it lands on whole pixels.
 - In the run's first flight drawing his lowest pixel is one row higher than the free test's (137 against 138).
+
+### The MVP set (make_mvp.py, mvp_frames.py)
+
+- **Fitted numbers.** `BALL_O` (where the tucked ball's middle sits), the roll heights (`ROLL_F_DZ`, `ROLL_B_DZ`,
+  `LEDGE_ROLL_DZ`), `REACH_FIX` and `PALM` (the sword palm on the ledge corner) were measured on this model's
+  renders. Measure them again if the body, the rig or the camera changes.
+- **Mirrored drawings.** The forward roll's last three drawings (up, rise, end) are flipped left to right by
+  mvp_frames.py (`"mirror": true` in the action file): he comes up facing back, because MVP.md has ROLL_F end in
+  IDLE "facing turned around". Turning his hips 180 in 3D does not work: the leg IK bends the knees towards +x. The
+  `_x3.gif` and 4x sheet in `mvp/` show those drawings unflipped; the strips and the contact sheet show them flipped.
+- **Heel crease.** In a deep crouch his skinned heel creases back about 0.2 px for every px of depth. So going
+  between the crouch and the guard takes a half-crouch drawing (`HALF`, also used in the rolls and the down smash's
+  recovery), or the planted heel moves more than 1 px.
+- **Ledge moves.** Posed against the corner where the sim puts it (16 px ahead and 64 px up at the start, then a
+  straight line). The sword palm lands within about 1.5 px of the corner. The shield pressed to the wall overlaps
+  the wall's face (the camera is at 32 degrees), and he slides along the sim's straight line.
+- **Blade turned by the wrist.** To point the blade backwards low (the down smash's back hit), the hand's twist is
+  180. Bending the hand round instead tips the blade into the depth, where it shows at half its length.
+- **Chest twist and the shield.** A chest twist towards the camera shows a blade pointing back at full length, but
+  turns the shield edge-on (the down smash's back hit and follow).

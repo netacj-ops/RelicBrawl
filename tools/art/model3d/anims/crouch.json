@@ -1,0 +1,174 @@
+{
+ "name": "crouch",
+ "len": 6,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "half": {
+   "root": [
+    0.0,
+    -11.52
+   ],
+   "bones": {
+    "hand.L": [
+     18.0,
+     12.0,
+     0.0
+    ],
+    "forearm.L": [
+     63.0,
+     0.0,
+     0.0
+    ],
+    "hips": [
+     -7.0,
+     0.0,
+     10.0
+    ],
+    "upperarm.R": [
+     4.0,
+     17.0,
+     0.0
+    ],
+    "forearm.R": [
+     63.0,
+     0.0,
+     0.0
+    ],
+    "hand.R": [
+     -78.5,
+     0.0,
+     -40.0
+    ],
+    "foot.R": [
+     0.0,
+     15.0,
+     0.0
+    ],
+    "spine": [
+     -7.0,
+     0.0,
+     0.0
+    ],
+    "neck": [
+     5.0,
+     0.0,
+     0.0
+    ],
+    "chest": [
+     -6.0,
+     0.0,
+     13.0
+    ],
+    "upperarm.L": [
+     24.0,
+     22.0,
+     0.0
+    ],
+    "foot.L": [
+     0.0,
+     5.0,
+     0.0
+    ],
+    "head": [
+     14.31,
+     4.04,
+     -5.3
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "crouch": {
+   "root": [
+    0.0,
+    -16.54
+   ],
+   "bones": {
+    "hips": [
+     -14,
+     0,
+     10
+    ],
+    "spine": -10,
+    "chest": [
+     -8,
+     0,
+     14
+    ],
+    "neck": 6,
+    "head": [
+     24.43,
+     8.81,
+     -7.51
+    ],
+    "upperarm.R": [
+     14,
+     18,
+     0
+    ],
+    "forearm.R": 60,
+    "hand.R": [
+     -72,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     34,
+     22,
+     0
+    ],
+    "forearm.L": 52,
+    "hand.L": [
+     32,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "half"
+  },
+  {
+   "at": 2,
+   "pose": "crouch"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Down into a deep crouch behind the planted shield, then held (KNOCKDOWN holds it too)."
+}

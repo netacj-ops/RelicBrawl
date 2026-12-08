@@ -1,0 +1,272 @@
+{
+ "name": "tumble",
+ "len": 32,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "spin0": {
+   "root": [
+    2.05,
+    1.17
+   ],
+   "bones": {
+    "hips": [
+     20,
+     0,
+     10
+    ],
+    "spine": 4,
+    "chest": [
+     6,
+     0,
+     16
+    ],
+    "neck": -4,
+    "head": [
+     10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     -90,
+     40,
+     0
+    ],
+    "forearm.R": 30,
+    "hand.R": [
+     -60,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     100,
+     30,
+     0
+    ],
+    "forearm.L": 20,
+    "hand.L": [
+     -30,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -20,
+     5,
+     0
+    ],
+    "thigh.R": 30,
+    "shin.R": -60,
+    "thigh.L": -20,
+    "shin.L": -30
+   }
+  },
+  "spin1": {
+   "root": [
+    5.64,
+    8.86
+   ],
+   "bones": {
+    "hips": [
+     110,
+     0,
+     10
+    ],
+    "spine": 4,
+    "chest": [
+     6,
+     0,
+     16
+    ],
+    "neck": -4,
+    "head": [
+     10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     -90,
+     40,
+     0
+    ],
+    "forearm.R": 30,
+    "hand.R": [
+     -60,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     100,
+     30,
+     0
+    ],
+    "forearm.L": 20,
+    "hand.L": [
+     -30,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -20,
+     5,
+     0
+    ],
+    "thigh.R": 30,
+    "shin.R": -60,
+    "thigh.L": -20,
+    "shin.L": -30
+   }
+  },
+  "spin2": {
+   "root": [
+    -2.05,
+    12.45
+   ],
+   "bones": {
+    "hips": [
+     200,
+     0,
+     10
+    ],
+    "spine": 4,
+    "chest": [
+     6,
+     0,
+     16
+    ],
+    "neck": -4,
+    "head": [
+     10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     -90,
+     40,
+     0
+    ],
+    "forearm.R": 30,
+    "hand.R": [
+     -60,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     100,
+     30,
+     0
+    ],
+    "forearm.L": 20,
+    "hand.L": [
+     -30,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -20,
+     5,
+     0
+    ],
+    "thigh.R": 30,
+    "shin.R": -60,
+    "thigh.L": -20,
+    "shin.L": -30
+   }
+  },
+  "spin3": {
+   "root": [
+    -5.64,
+    4.76
+   ],
+   "bones": {
+    "hips": [
+     290,
+     0,
+     10
+    ],
+    "spine": 4,
+    "chest": [
+     6,
+     0,
+     16
+    ],
+    "neck": -4,
+    "head": [
+     10,
+     0,
+     0
+    ],
+    "upperarm.R": [
+     -90,
+     40,
+     0
+    ],
+    "forearm.R": 30,
+    "hand.R": [
+     -60,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     100,
+     30,
+     0
+    ],
+    "forearm.L": 20,
+    "hand.L": [
+     -30,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -20,
+     5,
+     0
+    ],
+    "thigh.R": 30,
+    "shin.R": -60,
+    "thigh.L": -20,
+    "shin.L": -30
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "spin0"
+  },
+  {
+   "at": 8,
+   "pose": "spin1"
+  },
+  {
+   "at": 16,
+   "pose": "spin2"
+  },
+  {
+   "at": 24,
+   "pose": "spin3"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Spinning backward, limbs flung out."
+}

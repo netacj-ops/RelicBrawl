@@ -1,0 +1,142 @@
+{
+ "name": "ledge_hang",
+ "len": 60,
+ "loop": true,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "hang": {
+   "root": [
+    6.87,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -6,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     2,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     20.44,
+     7.17,
+     -5.03
+    ],
+    "upperarm.R": [
+     99.94,
+     12,
+     0
+    ],
+    "forearm.R": 44.55,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -15,
+     14,
+     0
+    ],
+    "forearm.L": 15,
+    "hand.L": [
+     94,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25,
+     15,
+     0
+    ],
+    "foot.L": [
+     -25,
+     5,
+     0
+    ],
+    "thigh.R": 40,
+    "shin.R": -100,
+    "thigh.L": 45,
+    "shin.L": -105
+   }
+  },
+  "sway": {
+   "root": [
+    6.87,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -6,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     2,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     18.59,
+     6.35,
+     -4.81
+    ],
+    "upperarm.R": [
+     99.94,
+     12,
+     0
+    ],
+    "forearm.R": 44.55,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -15,
+     14,
+     0
+    ],
+    "forearm.L": 15,
+    "hand.L": [
+     94,
+     12,
+     0
+    ],
+    "foot.R": [
+     -22,
+     15,
+     0
+    ],
+    "foot.L": [
+     -28,
+     5,
+     0
+    ],
+    "thigh.R": 36,
+    "shin.R": -96,
+    "thigh.L": 48,
+    "shin.L": -108
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "hang"
+  },
+  {
+   "at": 30,
+   "pose": "sway"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. One-arm hang, sword hand on the ledge, knees against the wall, looking up."
+}

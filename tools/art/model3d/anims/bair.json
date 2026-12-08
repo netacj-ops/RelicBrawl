@@ -1,0 +1,415 @@
+{
+ "name": "bair",
+ "len": 36,
+ "loop": false,
+ "active": [
+  [
+   8,
+   11
+  ]
+ ],
+ "charge": null,
+ "poses": {
+  "draw": {
+   "root": [
+    0,
+    2
+   ],
+   "bones": {
+    "hips": [
+     4,
+     0,
+     10
+    ],
+    "spine": 2,
+    "chest": [
+     0,
+     0,
+     30
+    ],
+    "neck": 4,
+    "head": [
+     -8.09,
+     -5.14,
+     -22.76
+    ],
+    "upperarm.R": [
+     30,
+     16,
+     0
+    ],
+    "forearm.R": 110,
+    "hand.R": [
+     29,
+     0,
+     0
+    ],
+    "upperarm.L": [
+     30,
+     22,
+     0
+    ],
+    "forearm.L": 60,
+    "hand.L": [
+     -12,
+     12,
+     0
+    ],
+    "foot.R": [
+     -15,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 40,
+    "shin.R": -80,
+    "thigh.L": 70,
+    "shin.L": -110
+   }
+  },
+  "swing": {
+   "root": [
+    0,
+    2
+   ],
+   "bones": {
+    "hips": [
+     0,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     0,
+     0,
+     20
+    ],
+    "neck": 4,
+    "head": [
+     -3.59,
+     -1.62,
+     -12.22
+    ],
+    "upperarm.R": [
+     -40,
+     24,
+     0
+    ],
+    "forearm.R": 40,
+    "hand.R": [
+     170,
+     0,
+     0
+    ],
+    "upperarm.L": [
+     30,
+     22,
+     0
+    ],
+    "forearm.L": 60,
+    "hand.L": [
+     -6,
+     12,
+     0
+    ],
+    "foot.R": [
+     -15,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 40,
+    "shin.R": -80,
+    "thigh.L": 70,
+    "shin.L": -110
+   }
+  },
+  "thrust": {
+   "root": [
+    0,
+    2
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     10
+    ],
+    "spine": -8,
+    "chest": [
+     -6,
+     0,
+     8
+    ],
+    "neck": 4,
+    "head": [
+     19.43,
+     3.47,
+     -0.46
+    ],
+    "upperarm.R": [
+     -66,
+     20,
+     0
+    ],
+    "forearm.R": 0,
+    "hand.R": [
+     270,
+     0,
+     0
+    ],
+    "upperarm.L": [
+     30,
+     22,
+     0
+    ],
+    "forearm.L": 60,
+    "hand.L": [
+     18,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": -30,
+    "shin.R": -40,
+    "thigh.L": 60,
+    "shin.L": -100
+   }
+  },
+  "reach": {
+   "root": [
+    0,
+    2
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     10
+    ],
+    "spine": -8,
+    "chest": [
+     -6,
+     0,
+     8
+    ],
+    "neck": 4,
+    "head": [
+     19.43,
+     3.47,
+     -0.46
+    ],
+    "upperarm.R": [
+     -68,
+     20,
+     0
+    ],
+    "forearm.R": 0,
+    "hand.R": [
+     274,
+     0,
+     0
+    ],
+    "upperarm.L": [
+     30,
+     22,
+     0
+    ],
+    "forearm.L": 60,
+    "hand.L": [
+     18,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": -32,
+    "shin.R": -38,
+    "thigh.L": 60,
+    "shin.L": -100
+   }
+  },
+  "back": {
+   "root": [
+    0,
+    2
+   ],
+   "bones": {
+    "hips": [
+     -6,
+     0,
+     10
+    ],
+    "spine": -4,
+    "chest": [
+     -4,
+     0,
+     10
+    ],
+    "neck": 4,
+    "head": [
+     9.63,
+     1.78,
+     -2.08
+    ],
+    "upperarm.R": [
+     -50,
+     22,
+     0
+    ],
+    "forearm.R": 15,
+    "hand.R": [
+     249,
+     0,
+     0
+    ],
+    "upperarm.L": [
+     30,
+     22,
+     0
+    ],
+    "forearm.L": 60,
+    "hand.L": [
+     8,
+     12,
+     0
+    ],
+    "foot.R": [
+     -15,
+     15,
+     0
+    ],
+    "foot.L": [
+     -10,
+     5,
+     0
+    ],
+    "thigh.R": 40,
+    "shin.R": -80,
+    "thigh.L": 70,
+    "shin.L": -110
+   }
+  },
+  "fall": {
+   "root": [
+    0,
+    0
+   ],
+   "bones": {
+    "hips": [
+     2,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     0,
+     0,
+     12
+    ],
+    "neck": 4,
+    "head": [
+     -5.67,
+     -2.42,
+     -4.35
+    ],
+    "upperarm.R": [
+     -25,
+     40,
+     0
+    ],
+    "forearm.R": 40,
+    "hand.R": [
+     -57,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     55,
+     22,
+     0
+    ],
+    "forearm.L": 35,
+    "hand.L": [
+     -6,
+     12,
+     0
+    ],
+    "foot.R": [
+     -20,
+     15,
+     0
+    ],
+    "foot.L": [
+     -12,
+     5,
+     0
+    ],
+    "thigh.R": -8,
+    "shin.R": -30,
+    "thigh.L": 28,
+    "shin.L": -45
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "draw"
+  },
+  {
+   "at": 6,
+   "pose": "swing"
+  },
+  {
+   "at": 8,
+   "pose": "thrust"
+  },
+  {
+   "at": 10,
+   "pose": "reach"
+  },
+  {
+   "at": 15,
+   "pose": "back"
+  },
+  {
+   "at": 23,
+   "pose": "fall"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Sword drawn across his front, then thrust straight behind him, a leg kicked back.",
+ "roles": [
+  "windup",
+  "swing",
+  "hit",
+  "hit",
+  "follow",
+  "recover"
+ ]
+}

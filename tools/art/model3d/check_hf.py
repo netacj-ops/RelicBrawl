@@ -1,6 +1,8 @@
 """Step-3 checks for the Higgsfield Gladiator's renders: planted feet, the ground row, gear in the hands and on the head.
 
-  python tools/art/model3d/check_hf.py [anim ...]      (default: walk run jab1 fsmash; render them first with run_hf.sh)
+  python tools/art/model3d/check_hf.py [--dir FOLDER] [--gears AB] [anim ...]
+      (default: art/previews/model3d, both gear sets, walk run jab1 fsmash; render them first with run_hf.sh;
+       mvp_frames.py check runs it on art/previews/model3d/mvp, gear A)
 
 Runs this same file inside Blender once per action and gear set (as tools/art/trial3d/check_attack.py does; the
 action file is the one the render used, as raw/<move>_<gear>.json names it) to
@@ -21,7 +23,7 @@ SPEED = {"walk": 1.442, "run": 3.684}   # screen px a planted foot moves back pe
 
 
 # ---------------------------------------------------------------- inside Blender: measure one action, one gear set
-def probe(anim_path, gear):
+def probe(anim_path, gear, raw):
     import bpy
     from bpy_extras.object_utils import world_to_camera_view as w2c
     sys.path.insert(0, str(HERE))
@@ -59,7 +61,7 @@ def probe(anim_path, gear):
         feet = {k: {"px": px(p), "z": round(p.z, 2)} for k in pts if k[2:] in ("heel", "ball", "toe") for p in [mean(co, pts[k])]}
         gear_off = {k: round((mean(co, pts[k]) - bone_m(b) @ home[k]).length, 2) for k, b in ride.items()}
         rows.append({"i": i, "at": at, "hold": hold, "feet": feet, "gear": gear_off})
-    (RAW / f"{anim['name']}_{gear}_probe_hf.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    (pathlib.Path(raw) / f"{anim['name']}_{gear}_probe_hf.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     print("PROBE OK")
 
 
@@ -91,10 +93,12 @@ def checks(name, gear):
         moves = [float(np.hypot(b["feet"][k]["px"][0] - a["feet"][k]["px"][0] + v * (b["at"] - a["at"]),
                                 b["feet"][k]["px"][1] - a["feet"][k]["px"][1]))
                  for a, b in zip(pr, pr[1:]) if down(a, k) and down(b, k)]
-        mv = max(moves, default=0.0)
-        step = mv > 4                           # a real step (the lunge) is the move's own, not a slide
+        # a pair moving more than 4 px is a real step (the lunge, a roll's foot touching down), the move's own, not a
+        # slide; only that pair is let off, so a small slide of the same foot elsewhere still shows
+        steps = sum(m > 4 for m in moves)
+        mv = max((m for m in moves if m <= 4), default=0.0)
         # band as check_attack.py's; the free test, measured this way, moves its heels up to 0.84 (heel strike to flat)
-        rep(f"planted {k}: drawing pairs on the ground, max slide px (<= 1)", f"{len(moves)}, {mv:.2f}" + (" (a step)" if step else ""), mv <= 1 or step)
+        rep(f"planted {k}: drawing pairs on the ground, max slide px (<= 1)", f"{len(moves)}, {mv:.2f}" + (f" ({steps} step{'s' * (steps > 1)} let off)" if steps else ""), mv <= 1)
     for k in pr[0]["gear"]:
         mx = max(r["gear"][k] for r in pr)
         rep(f"{k} off its gear bone, max px over the drawings (<= 1)", f"{mx:.2f}", mx <= 1)
@@ -102,13 +106,21 @@ def checks(name, gear):
 
 
 def main():
-    names = sys.argv[1:] or ["walk", "run", "jab1", "fsmash"]
+    global RAW, OUT
+    args, gears = sys.argv[1:], "AB"
+    while args and args[0] in ("--dir", "--gears"):
+        if args[0] == "--dir":
+            OUT = pathlib.Path(args[1]).resolve(); RAW = OUT / "raw"
+        else:
+            gears = args[1]
+        args = args[2:]
+    names = args or ["walk", "run", "jab1", "fsmash"]
     failed = 0
     for name in names:
-        for gear in "AB":
+        for gear in gears:
             action = json.loads((RAW / f"{name}_{gear}.json").read_text(encoding="utf-8"))["action"]   # what was rendered
             r = subprocess.run([BLENDER, "-b", str(HERE / "gladiator_hf.blend"), "--factory-startup", "--python", __file__, "--",
-                                str(ROOT / action), gear], capture_output=True, text=True)
+                                str(ROOT / action), gear, str(RAW)], capture_output=True, text=True)
             assert "PROBE OK" in r.stdout, r.stdout[-2000:] + r.stderr[-2000:]
             out, fails = checks(name, gear)
             print(f"{name} gear {gear}: {len(fails)} failing")
@@ -119,6 +131,6 @@ def main():
 
 if __name__ == "__main__":
     if "--" in sys.argv:                        # inside Blender
-        probe(*sys.argv[sys.argv.index("--") + 1:][:2])
+        probe(*sys.argv[sys.argv.index("--") + 1:][:3])
     else:
         sys.exit(main())

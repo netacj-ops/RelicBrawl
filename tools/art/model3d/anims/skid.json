@@ -1,0 +1,235 @@
+{
+ "name": "skid",
+ "len": 12,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "brake": {
+   "root": [
+    -3.54,
+    -9.68
+   ],
+   "bones": {
+    "hips": [
+     10,
+     0,
+     10
+    ],
+    "spine": 6,
+    "chest": [
+     4,
+     0,
+     16
+    ],
+    "neck": 0,
+    "head": [
+     -18.2,
+     -9.15,
+     -10.03
+    ],
+    "upperarm.R": [
+     -55,
+     30,
+     0
+    ],
+    "forearm.R": 30,
+    "hand.R": [
+     -75,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     45,
+     22,
+     0
+    ],
+    "forearm.L": 40,
+    "hand.L": [
+     -30,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -8.5,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     23.5,
+     5.5,
+     22
+    ]
+   }
+  },
+  "dig": {
+   "root": [
+    -4.72,
+    -11.74
+   ],
+   "bones": {
+    "hips": [
+     14,
+     0,
+     10
+    ],
+    "spine": 8,
+    "chest": [
+     4,
+     0,
+     16
+    ],
+    "neck": 0,
+    "head": [
+     -23.61,
+     -11.88,
+     -11.24
+    ],
+    "upperarm.R": [
+     -60,
+     32,
+     0
+    ],
+    "forearm.R": 25,
+    "hand.R": [
+     -76,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     50,
+     22,
+     0
+    ],
+    "forearm.L": 35,
+    "hand.L": [
+     -39,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -8.33,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     23.67,
+     5.5,
+     22
+    ]
+   }
+  },
+  "turn": {
+   "root": [
+    -3.54,
+    -10.68
+   ],
+   "bones": {
+    "hips": [
+     8,
+     0,
+     10
+    ],
+    "spine": [
+     4,
+     0,
+     21
+    ],
+    "chest": [
+     2,
+     0,
+     46
+    ],
+    "neck": 0,
+    "head": [
+     -4.21,
+     -14.55,
+     -14.92
+    ],
+    "upperarm.R": [
+     -30,
+     25,
+     0
+    ],
+    "forearm.R": 60,
+    "hand.R": [
+     -104,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     40,
+     22,
+     0
+    ],
+    "forearm.L": 45,
+    "hand.L": [
+     -19,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -8.5,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     23.5,
+     5.5,
+     22
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "brake"
+  },
+  {
+   "at": 4,
+   "pose": "dig"
+  },
+  {
+   "at": 8,
+   "pose": "turn"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Leaning back on the front heel, the body starts to turn (RUN_TURN; the sim flips him at the end)."
+}

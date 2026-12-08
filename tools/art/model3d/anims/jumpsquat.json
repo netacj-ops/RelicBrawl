@@ -1,0 +1,158 @@
+{
+ "name": "jumpsquat",
+ "len": 3,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "dip": {
+   "root": [
+    0.0,
+    -11.52
+   ],
+   "bones": {
+    "hips": [
+     -10,
+     0,
+     10
+    ],
+    "spine": -8,
+    "chest": [
+     -6,
+     0,
+     14
+    ],
+    "neck": 4,
+    "head": [
+     18.93,
+     5.97,
+     -6.78
+    ],
+    "upperarm.R": [
+     -20,
+     20,
+     0
+    ],
+    "forearm.R": 50,
+    "hand.R": [
+     -56,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     20,
+     22,
+     0
+    ],
+    "forearm.L": 64,
+    "hand.L": [
+     24,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  },
+  "squat": {
+   "root": [
+    0.0,
+    -15.54
+   ],
+   "bones": {
+    "hips": [
+     -16,
+     0,
+     10
+    ],
+    "spine": -10,
+    "chest": [
+     -8,
+     0,
+     14
+    ],
+    "neck": 4,
+    "head": [
+     28.21,
+     9.95,
+     -8.25
+    ],
+    "upperarm.R": [
+     -45,
+     22,
+     0
+    ],
+    "forearm.R": 45,
+    "hand.R": [
+     -26,
+     0,
+     -40
+    ],
+    "upperarm.L": [
+     0,
+     22,
+     0
+    ],
+    "forearm.L": 70,
+    "hand.L": [
+     54,
+     12,
+     0
+    ],
+    "foot.R": [
+     0,
+     15,
+     0
+    ],
+    "foot.L": [
+     0,
+     5,
+     0
+    ]
+   },
+   "ik": {
+    "leg.R": [
+     -14.0,
+     4.1,
+     0
+    ],
+    "leg.L": [
+     15.0,
+     4.1,
+     0
+    ]
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "dip"
+  },
+  {
+   "at": 1,
+   "pose": "squat"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/make_mvp.py. Squat, arms back."
+}
