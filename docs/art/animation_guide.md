@@ -115,6 +115,8 @@ The ground speed is `abs(vx)` in view px a frame (`abs(vx) / 256 * 2`: sub-pixel
 
 `gait.py` makes each cycle cover its full speed, so the divisor is the `Fighter` constant (the default), not the tuned value from `content/tuning.json`: a walk tuned faster plays faster and still plants. The script prints each cycle's ground per frame.
 
+The table is for the paper doll. Drawn frames (`art/frames/<warrior>/`), which the game shows first, give a walk or run cycle's ground per animation frame as `"ground"` in the warrior's manifest, in the frame's own px (the view draws frames 1:1), and the view divides by that. A drawn cycle without `"ground"` plays one frame per game frame, and its feet slide.
+
 ## The pose references
 
 `art/reference/poses/<warrior>_<sheet>.png`: Higgsfield key-pose sheets of each warrior in his own style, five per warrior. They are references to match by eye, never traced and never shipped. Panels count left to right, top to bottom.
