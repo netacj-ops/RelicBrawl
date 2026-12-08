@@ -112,15 +112,9 @@ Walk and run: 20 and 14 frames, looping, one drawing per frame, `ground` 4.82812
   rendered from the logged 3D sample.
 - Nothing in `core/`, `content/`, `view/` or `tests/` was touched. No git was run.
 
-## Questions for the owner (still open)
+## The owner's decisions and open questions
 
-1. **How to store the 3D files?** 46 GLB models, 106.3 MB in all (largest 6.2 MB), plus 78 MB of their input
-   pictures in `art/reference/*/3d/`. The choices:
-   - Git LFS: versioned with the code but kept out of the normal history.
-   - A separate backup folder outside the repo.
-   - Not stored at all: every job id is in `docs/ai_assets.md`, and Higgsfield keeps the results for download while
-     the account has them.
-
-   31 of the 46 GLBs are already in the GitHub backup as plain files. The coordinator acts on your choice.
-2. **The other warriors stay stopped** (11 have models, unchecked, 647.5 credits). They resume only when you say
-   which warriors are next and set a credit cap for that batch.
+1. **Storing the 3D files: decided at about 06:10, plain git** (the owner: "git"). The coordinator committed the
+   models (4f49ed7), the game frames with `_drawn_backup/` (fa66403), and the tools and notes (ab1a5c1).
+2. **Still open: the other warriors stay stopped** (11 have models, unchecked, 647.5 credits). They resume only when
+   you say which warriors are next and set a credit cap for that batch.
