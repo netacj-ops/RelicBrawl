@@ -32,12 +32,15 @@ await new Promise((r) => (ws.onopen = r));
 let id = 0;
 const waiting = new Map();
 const lines = [];
+const heard = {}; // seat -> when its newest frame line came, ms
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m.result || {}); waiting.delete(m.id); }
   if (m.method === "Runtime.consoleAPICalled") {
     const text = m.params.args.map((a) => a.value ?? a.description ?? "").join(" ");
     if (/^(NET|DESYNC)|ERROR/.test(text)) { lines.push(text); console.log(text.slice(0, 200)); }
+    const seat = text.match(/^NET seat (\d) frame/);
+    if (seat) heard[seat[1]] = Date.now();
   }
 };
 const call = (method, params = {}, sessionId) => new Promise((r) => {
@@ -110,6 +113,8 @@ for (let i = 0; i < live; i++) {
 }
 const shot = await call("Page.captureScreenshot", { format: "png" }, games[0].sessionId);
 if (shot.data) writeFileSync(join(tmpdir(), "rb-two-tab.png"), Buffer.from(shot.data, "base64"));
+// A game that stopped stepping prints no frame line (one comes every 5 s). In a drop run the closed game is the one that may.
+const stalled = Object.keys(heard).filter((seat) => Date.now() - heard[seat] > 15000);
 browser.kill();
 // Every seat prints the checksum of the same confirmed frames: all that printed a frame must agree on it.
 const sums = {}, last = {};
@@ -125,10 +130,12 @@ for (const l of lines) {
 const shared = Object.values(sums).filter((s) => Object.keys(s).length >= 2);
 const bad = shared.filter((s) => new Set(Object.values(s)).size > 1);
 const desync = lines.filter((l) => l.startsWith("DESYNC")).length;
+const errors = lines.filter((l) => !/^(NET|DESYNC)/.test(l)).length; // a game's script or engine ERROR lines
 const seats = Object.keys(last).length;
 const stages = lines.map((l) => l.match(/^NET seat \d stage (\w+)/)).filter(Boolean).map((m) => m[1]);
 const stageOk = !process.env.STAGE || (stages.length >= n && stages.every((s) => s === process.env.STAGE));
 console.log(`stages: ${stages.join(" ")}`);
 console.log(`screenshot (the host's game): ${join(tmpdir(), "rb-two-tab.png")}`);
-console.log(`seats playing: ${seats}/${n}, check frames compared: ${shared.length}, mismatches: ${bad.length}, rollbacks: ${rollbacks}, cpus: ${cpus}, desync lines: ${desync}`);
-process.exit(seats === n && shared.length >= 2 && bad.length === 0 && desync === 0 && cpus === (drop ? 1 : 0) && stageOk ? 0 : 1);
+console.log(`seats playing: ${seats}/${n}, check frames compared: ${shared.length}, mismatches: ${bad.length}, rollbacks: ${rollbacks}, cpus: ${cpus}, desync lines: ${desync}, error lines: ${errors}, seats that stopped: ${stalled.join(" ") || "none"}`);
+process.exit(seats === n && shared.length >= 2 && bad.length === 0 && desync === 0 && errors === 0 && stalled.length === (drop ? 1 : 0)
+  && cpus === (drop ? 1 : 0) && stageOk ? 0 : 1);

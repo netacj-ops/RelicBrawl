@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Exports the online preview build to build/online/web (docs/net/DESIGN.md, docs/handoff/web-release.md).
-# Run in Git Bash from the repo root. Deploy after it with:  cd build/online && cf deploy web
+# The one web export recipe (docs/net/DESIGN.md, docs/handoff/web-release.md). Run in Git Bash from the repo root:
+#   bash tools/net/export_web.sh              the online preview build, to build/online/web
+#   bash tools/net/export_web.sh build/web    the main link's build
+# Deploy after it with:  cd build/online && cf deploy web   (or: cd build && cf deploy web)
 set -euo pipefail
+OUT="${1:-build/online/web}"
 G="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe"
-# The same-build check hashes this: the commit, plus "+" when there are uncommitted changes.
-echo "{\"commit\": \"$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +$(date +%s))\"}" > build_id.json
-rm -rf build/online/web && mkdir -p build/online/web
-echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json
-"$G" --headless --path . --export-release "Web" build/online/web/index.html
-gzip -9 -f build/online/web/index.wasm   # Cloudflare's 25 MiB file limit (web-release.md)
+# The same-build check hashes this: the commit and the time of this export. Same build means same export, so an
+# old open tab is told to refresh after every deploy (the commit alone misses uncommitted and untracked changes).
+echo "{\"commit\": \"$(git rev-parse --short HEAD)+$(date +%s)\"}" > build_id.json
+rm -rf "$OUT" && mkdir -p "$OUT"
+# The folder above names the Worker: the preview's is written here, the main link's build/package.json is kept.
+[ "$OUT" != build/online/web ] || echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json
+"$G" --headless --path . --export-release "Web" "$OUT/index.html"
+gzip -9 -f "$OUT/index.wasm"   # Cloudflare's 25 MiB file limit (web-release.md)
 # Several games in one tab, for testing alone: a hidden tab stops running, frames in one tab do not.
 # two.html?n=3 makes 3 (2 to 4); other words (rooms=...) pass through to the games.
-cat > build/online/web/two.html <<'HTML'
+cat > "$OUT/two.html" <<'HTML'
 <!doctype html><title>Relic Brawl: several players, one tab</title>
 <body style="margin:0;background:#111;display:flex;flex-wrap:wrap">
 <script>
@@ -28,4 +33,4 @@ frames[0].src = q + "host=1";               // the host tells this page its room
 addEventListener("message", e => frames.slice(1).forEach(f => f.src = q + "join=" + e.data), { once: true });
 </script>
 HTML
-ls -la build/online/web
+ls -la "$OUT"

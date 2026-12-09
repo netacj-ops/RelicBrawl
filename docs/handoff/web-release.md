@@ -27,18 +27,27 @@ Run in Git Bash from the repo root. Export templates for 4.7.2.stable are alread
 `%APPDATA%\Godot\export_templates\4.7.2.stable`.
 
 ```bash
-G="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe"
-rm -rf build/web && mkdir -p build/web
-"$G" --headless --path . --export-release "Web" build/web/index.html
-gzip -9 -f build/web/index.wasm          # leaves index.wasm.gz, removes index.wasm
+bash tools/net/export_web.sh build/web    # writes build_id.json, exports, gzips the wasm (leaves index.wasm.gz)
 cd build && cf deploy web                 # same link; friends just refresh
 ```
+
+Use the script, not Godot's export by hand: it writes `build_id.json`, which the online same-build check hashes
+(`net/build_id.gd`). An export without it gets the same id as every other build with the same two data files, and
+an old open tab is then let into a match with the new code (the full audit's WEB-6).
 
 - `cf auth whoami` checks the sign-in; `cf auth login` if it has expired (the owner signs in).
 - If `build/package.json` is gone, recreate it with the line above, or the Worker gets named "web"
   and you get a different link.
 - To test locally first: `cd build/web && python -m http.server 8765`, open http://127.0.0.1:8765.
 - To take it down: `cf workers delete relic-brawl-mvp`.
+
+## Online play
+
+- The menu's "Host online" and "Join" work in the browser build only. They need the rooms Worker,
+  `relic-brawl-rooms` (`net/worker/`, its own deploy: `cd net/worker && npm install && cf deploy`; its tests:
+  `npm test`). Its secrets `TURN_KEY_ID` and `TURN_TOKEN` turn the relay on (docs/net/DESIGN.md §3.0, §6).
+- Every export gets a new build id, so after a deploy friends with an old tab are told
+  "Different game version: both of you refresh the page". Everyone in a room must be on the same export.
 
 ## What friends should know
 
