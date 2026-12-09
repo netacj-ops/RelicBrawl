@@ -34,3 +34,21 @@ func test_an_online_match_fights_with_the_files_values() -> void:
 	assert_eq(game.sim.tuning.gravity, other, "the slider reaches the local fight")
 	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
 	assert_eq(game.net._tuning.gravity, file, "online: the file's gravity")
+
+
+## Online, a win can be a guess that the next packets take back (docs/net/DESIGN.md §3). The victory animation counts
+## from the win that stands, not from the guess.
+func test_the_victory_counts_from_the_win_that_stands() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	game.sim.fighters[1].lives = 0
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game._won_at, game.sim.frame, "the win's frame")
+	game.sim.fighters[1].lives = 1  # what a rollback does: the win is gone
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game._won_at, -1, "no win, no clock")
+	game._physics_process(1.0 / 60.0)
+	game.sim.fighters[1].lives = 0
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game._won_at, game.sim.frame, "the real win starts the victory from its first frame")

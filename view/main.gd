@@ -405,7 +405,9 @@ func _advance() -> void:
 
 ## After a new frame: the win's frame, the step's events to the effects, the cycles' phases.
 func _after_step() -> void:
-	if _won_at < 0 and sim.winner() != -1:
+	if sim.winner() == -1:
+		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
+	elif _won_at < 0:
 		_won_at = sim.frame
 	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
 	for i in count:
