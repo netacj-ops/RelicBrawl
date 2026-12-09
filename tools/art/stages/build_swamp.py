@@ -21,7 +21,7 @@ def keyed(name):
     """The picture with its magenta background made transparent."""
     a = np.array(Image.open(RAW / name if isinstance(name, str) else name).convert("RGB")).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    alpha = ~((r - g > 45) & (b - g > 45) & (r + b > 300))        # magenta and its purple fringe; no stone, moss or glow is that
+    alpha = ~((r - g > 45) & (b - g > 45))        # magenta and its purple fringe; no stone, moss or glow is that
     return np.dstack([a, alpha * 255]).astype(np.uint8)
 
 
