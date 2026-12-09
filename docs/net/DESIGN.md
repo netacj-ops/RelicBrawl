@@ -73,7 +73,7 @@ device or the network, so the test harness can drive two of them exactly.
   the match; a fighter's number is his seat's place in that list.
 - **In charge:** the lowest seat still playing. It starts matches and rematches and settles drops, so the
   session survives the host leaving.
-- **A drop** (the room says he left, his connection closed, or 5 s without a packet): the player in charge asks
+- **A drop** (the room says he left, his connection closed, or 5 s of real time without a packet): the player in charge asks
   every other player how many of the dropped player's inputs he holds (`drop` / `have`), takes the newest, and
   tells everyone that frame with those inputs (`bot`). From the next frame the CPU's brain (`Bot.think`, a
   pure function of the sim) plays his fighter. Every peer works its inputs out itself on every step, re-steps
@@ -137,7 +137,8 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
 - The game keeps the WebSocket open for the whole session (hibernating, it costs nothing), so a player who
   closes the tab is known at once.
 - First message from each client: `{"hello": build_id}`. The DO refuses a build that differs from the host's
-  ("different version: refresh the page"), a full room (4 seats) and a room whose match has started (the host
+  ("different version: refresh the page"), a full room (the host's hello says how many seats his build plays with, 4 now; a build that does not say gets 2, so the
+  stage 2 build keeps working on the same Worker) and a room whose match has started (the host
   sends `{"lock": 1}` at the first start).
 - The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, and tells everyone who joined or left.
   No game data goes through Cloudflare; once the data channels are open the WebSocket can close.
@@ -165,9 +166,11 @@ the Worker and none in the game (the Worker already sends the ICE server list to
   equal a plain `Sim` stepped straight with the same inputs; rollbacks really happened; a forced wrong input
   on one side is reported as a desync at the right check frame.
 - Packet round trip, the delay table, the 8-frame stall.
-- `tools/net/two_tab_test.mjs`: two real games in one headless Edge page (`two.html`, two frames: a hidden tab
-  stops running, so two tabs cannot test alone), over real WebRTC and the rooms Worker. Both print the checksum
-  of the same confirmed frames every 5 s (`NET ...` in the browser console); the script fails on any mismatch.
+- `tools/net/two_tab_test.mjs`: 2 to 4 real games in headless Edge, each in its own window (so its own thread,
+  like separate machines), over real WebRTC and the rooms Worker; "drop" closes one halfway. Every game prints
+  the checksum of the same confirmed frames every 5 s (`NET ...` in the browser console); the script fails on
+  any mismatch. `two.html?n=3` puts several games in one tab for a person testing alone (a hidden tab stops
+  running); with 4 they share one thread and starve each other of network messages, so the script does not use it.
   Chrome's network throttling does not touch WebRTC, so bad networks are tested in the loopback harness only.
 - **Needs a human:** a real gamepad (desktop and browser); two different home networks; a strict NAT.
 
@@ -192,7 +195,8 @@ cd build/online && cf deploy web          # Worker relic-brawl-online; build/onl
 cd net/worker && npm install && cf deploy  # Worker relic-brawl-rooms; cf dev --port 8787 runs it locally
 # 2 to 4 games against each other, headless: [page URL] [seconds] [players] [drop]
 cd build/online && python -m http.server 8765 --bind 127.0.0.1 --directory web
-node tools/net/two_tab_test.mjs "" 120 3 drop   # 3 games, the third closes halfway; "" = the local servers
+node tools/net/two_tab_test.mjs "" 60 4 drop    # 4 games, the last closes halfway; "" = the local servers,
+                                               # or pass https://relic-brawl-online...workers.dev/index.html
 ```
 
 Page words: `?join=CODE` joins at once (the host's "press C" link), `?host=1` hosts at once,

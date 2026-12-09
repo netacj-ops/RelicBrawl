@@ -69,7 +69,7 @@ func _poll_room() -> void:
 	var state: int = _ws.get_ready_state()
 	if state == WebSocketPeer.STATE_OPEN and not _hello:
 		_hello = true
-		_ws.send_text(JSON.stringify({"hello": _build}))
+		_ws.send_text(JSON.stringify({"hello": _build, "seats": 4}))
 	if state == WebSocketPeer.STATE_CLOSED and me < 0 and error == "":
 		error = "Could not reach the room server"
 	while _ws.get_available_packet_count() > 0:

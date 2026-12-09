@@ -3,7 +3,7 @@
 // and ICE candidates between seats. No game data passes through here.
 import { DurableObject } from "cloudflare:workers";
 
-const SEATS = 4;
+const SEATS = 4; // the most a room can hold; the host's hello says how many his build plays with (2 if it does not say)
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
@@ -38,7 +38,7 @@ export class Room extends DurableObject {
     if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
     else if (seated.some((a) => a.locked)) refuse = "That match has already started";
-    else if (taken.length >= SEATS) refuse = "That room is full";
+    else if (taken.length >= (seated.find((a) => a.seat === 0)?.seats || SEATS)) refuse = "That room is full";
     if (refuse) {
       pair[1].accept();
       pair[1].send(JSON.stringify({ error: refuse }));
@@ -71,6 +71,7 @@ export class Room extends DurableObject {
         return ws.close(1000, "build");
       }
       me.build = msg.hello;
+      if (me.seat === 0) me.seats = Math.min(Math.max(msg.seats | 0, 2), SEATS);
       ws.serializeAttachment(me);
       const ready = others.filter(([, a]) => a.build);
       ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice: ICE }));

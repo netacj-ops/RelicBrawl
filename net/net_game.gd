@@ -7,7 +7,8 @@ extends RefCounted
 ## matches and settles who dropped.
 
 const ROOMS := "wss://relic-brawl-rooms.scratch-2026-11-27-0a6e7c.workers.dev"
-const TIMEOUT_TICKS := 300  # 5 s without a packet from a player: he dropped
+const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped. Real time, not ticks: after a
+# hitch the game runs several ticks a frame to catch up, and they must not count as silence
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
 const PING := 2
 const PONG := 3
@@ -27,11 +28,13 @@ var _gone: Dictionary = {}  # seat -> true: dropped in this match, the CPU plays
 var _frozen: Dictionary = {}  # seat -> true: being dropped, his packets are no longer taken
 var _drops: Dictionary = {}  # in charge only: seat being dropped -> {seat: [known, tail]} answers so far
 var _told: Dictionary = {}  # frozen seat -> the seat in charge that was told about it
-var _quiet: Dictionary = {}  # seat -> ticks since his last packet
+var _heard: Dictionary = {}  # seat -> when his last packet came, ms
 var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _host_seen := false
 var _said_ready := 0
+var _said_room := false
+var _began := 0  # when the match began, ms
 var _match := 0
 var _ticks := 0
 var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
@@ -118,6 +121,9 @@ func _lobby(others: PackedInt32Array) -> void:
 		lines.append("Waiting for friends to join (up to 4)..." if others.is_empty() else
 			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else "Connecting everyone..."))
 		status = "\n".join(lines)
+		if not _said_room:
+			_said_room = true
+			print("NET room %s" % net.code)
 		if can_start() and others.size() != _said_ready:  # for tools/net/two_tab_test.mjs, which cannot read the screen
 			_said_ready = others.size()
 			print("NET lobby %d players ready" % (others.size() + 1))
@@ -135,9 +141,9 @@ func _lobby(others: PackedInt32Array) -> void:
 
 func _play(others: PackedInt32Array, local_input: int) -> bool:
 	for seat in _live():
-		_quiet[seat] = _quiet.get(seat, 0) + 1
-		if not seat in others or _quiet[seat] > TIMEOUT_TICKS:
+		if not _frozen.has(seat) and (not seat in others or Time.get_ticks_msec() - _heard.get(seat, _began) > TIMEOUT_MS):
 			_frozen[seat] = true  # this peer stopped hearing from him
+			print("NET seat %d lost seat %d at frame %d: %s" % [net.me, seat, session.sim.frame, "silent" if seat in others else "disconnected"])
 	_settle_drops()
 	if over != "":
 		return false
@@ -249,7 +255,8 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array)
 	_frozen.clear()
 	_drops.clear()
 	_told.clear()
-	_quiet.clear()
+	_heard.clear()
+	_began = Time.get_ticks_msec()
 	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves), me, delay)
 	session.match_id = match_id
 	session.bot = _bot
@@ -262,7 +269,7 @@ func _tell(seat: int, msg: Dictionary) -> void:
 func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 	if _gone.has(seat):
 		return
-	_quiet[seat] = 0
+	_heard[seat] = Time.get_ticks_msec()
 	if reliable:
 		var msg: Variant = JSON.parse_string(data.get_string_from_utf8())
 		if msg is Dictionary:
