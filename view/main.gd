@@ -108,6 +108,8 @@ func _ready() -> void:
 	if _param("join") != "":
 		_go_online(_param("join").to_upper())
 	elif _param("host") != "":
+		if _param("stage") in StageView.IDS:
+			_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
 		_go_online("")
 	elif Array(OS.get_cmdline_user_args()).all(func(a: String) -> bool: return a.begins_with("rooms=")):
 		_open_menu()
@@ -117,19 +119,23 @@ func _open_menu() -> void:
 	_close_menu()
 	menu = Menu.new()
 	menu.local.connect(_pick_stage)
-	menu.host.connect(_go_online.bind(""))
+	menu.host.connect(_pick_stage.bind(true))
 	menu.join.connect(_go_online)
 	add_child(menu)
 
 
-## The stage select: from the menu's Local play, or Esc after a win. A pick starts a fight there; back, the menu.
-func _pick_stage() -> void:
+## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
+## hosts a room that fights there; back, the menu.
+func _pick_stage(hosting := false) -> void:
 	_close_menu()
 	picker = StageSelect.new(stage_id)
 	picker.chosen.connect(func(id: String) -> void:
 		_close_menu()
 		_set_stage(id)
-		_restart())
+		if hosting:
+			_go_online("")
+		else:
+			_restart())
 	picker.back.connect(_open_menu)
 	add_child(picker)
 
@@ -162,12 +168,13 @@ func _close_menu() -> void:
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
 func _go_online(code: String) -> void:
 	_close_menu()
-	_set_stage(StageView.IDS[0])  # shortcut: both players see the first stage until the room carries the host's pick
 	panel.visible = false
 	var rooms: String = _param("rooms")
 	var link := WebRtcTransport.new()
 	link.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
 	net = NetGame.new(tuning, moves, link, Bot.think.bind(Bot.Mode.FIGHT))
+	if code == "":
+		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
 
 ## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
