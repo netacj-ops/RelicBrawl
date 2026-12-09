@@ -16,6 +16,7 @@ const MASK := 0xFFFFFFFF
 var sim: Sim
 var local: int  # the player this peer plays
 var delay: int  # input delay in frames
+var match_id := 1  # every packet's first byte: a packet from the match before a rematch is dropped
 var stalled := false  # the last tick() did not step: the wait at MAX_ROLLBACK, or the time sync
 var rollbacks := 0  # how many times it rolled back
 var last_rollback := 0  # frames re-stepped by the newest rollback
@@ -80,7 +81,7 @@ func make_packet(peer: int) -> PackedByteArray:
 	var count: int = clampi(_known[local] - first + 1, 0, MAX_INPUTS)
 	var out := PackedByteArray()
 	out.resize(HEAD + count * 4)
-	out.encode_u8(0, 1)
+	out.encode_u8(0, match_id)
 	out.encode_u32(1, sim.frame)
 	out.encode_s32(5, _known[peer])
 	out.encode_u32(9, first)
@@ -95,7 +96,7 @@ func make_packet(peer: int) -> PackedByteArray:
 
 ## A packet from `peer`. Anything malformed is dropped whole.
 func read_packet(peer: int, data: PackedByteArray) -> void:
-	if peer < 0 or peer >= _known.size() or peer == local or data.size() < HEAD or data.decode_u8(0) != 1:
+	if peer < 0 or peer >= _known.size() or peer == local or data.size() < HEAD or data.decode_u8(0) != match_id:
 		return
 	var count: int = data.decode_u8(13)
 	if count > MAX_INPUTS or data.size() != HEAD + count * 4:

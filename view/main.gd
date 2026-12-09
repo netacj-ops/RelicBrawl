@@ -4,6 +4,8 @@ extends Node2D
 ## the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the tuning panel.
 ## Keys (MVP §2.5): F1 boxes, F2 pause, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data and
 ## restart, F6 CPU mode, F7 fighters, F9 pad stick jump, Enter restart after a win, F11 fullscreen.
+## Starts on the menu (view/menu.gd): Local play, Host online, Join. Online (docs/net/DESIGN.md) a NetGame owns the
+## sim and this only draws it; the keys that change the sim (F2, ., F4 to F7) are off, Esc leaves.
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1
 ##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
@@ -11,6 +13,10 @@ extends Node2D
 ##   lives=N     Lives each, instead of the tuning's
 ##   seed=N      the sim's seed (12345)
 ##   overlay=1   start with the F1 overlay on
+##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it)
+##   host=1      host an online room at once
+##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
+## Any word but rooms= skips the menu.
 
 const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
@@ -53,6 +59,9 @@ var _air_anim := PackedStringArray()  # the AIR animation shown and the sim fram
 var _air_from := PackedInt32Array()
 var _won_at := -1
 var _ticks := 0
+var net: NetGame = null  # an online match, or null
+var menu: Menu = null
+var _told_code := false
 
 
 func _ready() -> void:
@@ -84,6 +93,63 @@ func _ready() -> void:
 	panel.bind(tuning)
 	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
 	_restart()
+	if _param("join") != "":
+		_go_online(_param("join").to_upper())
+	elif _param("host") != "":
+		_go_online("")
+	elif Array(OS.get_cmdline_user_args()).all(func(a: String) -> bool: return a.begins_with("rooms=")):
+		menu = Menu.new()
+		menu.local.connect(_close_menu)
+		menu.host.connect(_go_online.bind(""))
+		menu.join.connect(_go_online)
+		add_child(menu)
+
+
+## A word from the page's address in a browser (?name=value), or from the command line (name=value).
+static func _param(key: String) -> String:
+	if OS.has_feature("web"):
+		var v: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % key)
+		return str(v) if v != null else ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(key + "="):
+			return arg.trim_prefix(key + "=")
+	return ""
+
+
+func _close_menu() -> void:
+	if menu != null:
+		menu.queue_free()
+		menu = null
+
+
+## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
+func _go_online(code: String) -> void:
+	_close_menu()
+	panel.visible = false
+	var rooms: String = _param("rooms")
+	net = NetGame.new(tuning, moves, code, rooms if rooms != "" else NetGame.ROOMS)
+
+
+## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
+func _net_tick() -> void:
+	var stepped: bool = net.tick(InputReader.read(0, pad_stick_jump))
+	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
+		sim = net.session.sim
+		count = 2
+		_reset_view()
+	if stepped:
+		_after_step()
+	var s: Rollback = net.session
+	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
+		s.last_rollback, s.delay, "   waiting" if s.stalled else ""]
+	hud.banner = net.over + "
+Press Enter for the menu" if net.over != "" else (net.status if s == null else "")
+	if net.hosting and s == null and net.over == "" and net.net.code != "" and OS.has_feature("web"):
+		hud.banner += "
+Or send the link: press C to copy it"
+		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
+			_told_code = true
+			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
 
 
 func _read_args() -> void:
@@ -107,6 +173,11 @@ func _read_args() -> void:
 
 func _restart() -> void:
 	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves)
+	_reset_view()
+
+
+## The view's own memory, for a new sim.
+func _reset_view() -> void:
 	inputs.resize(count)
 	_phase.resize(count)
 	_phase.fill(0.0)
@@ -151,7 +222,7 @@ func _pad_join(device: int) -> void:
 	if s < 0:
 		return
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
-	if s >= count:
+	if s >= count and net == null:
 		count = s + 1
 		_restart()
 
@@ -178,15 +249,20 @@ func _pad_hint() -> String:
 
 func _physics_process(_delta: float) -> void:
 	_ticks += 1
-	if not paused:
+	if net != null:
+		_net_tick()
+	elif not paused and menu == null:
 		_advance()
 	for i in MAX_PLAYERS:
 		_place(i)
 	var labels := PackedStringArray()
 	for i in count:
-		labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
+		if net != null:
+			labels.append("YOU" if i == net.net.me else "FRIEND")
+		else:
+			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
 	hud.labels = labels
-	hud.hint = paused or _ticks < HINT_FRAMES
+	hud.hint = (paused or _ticks < HINT_FRAMES) and menu == null
 	hud.pad_hint = _pad_hint()
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
@@ -205,6 +281,11 @@ func _advance() -> void:
 		else:
 			inputs[i] = InputReader.read(i, pad_stick_jump)
 	sim.step(inputs)
+	_after_step()
+
+
+## After a new frame: the win's frame, the step's events to the effects, the cycles' phases.
+func _after_step() -> void:
 	if _won_at < 0 and sim.winner() != -1:
 		_won_at = sim.frame
 	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
@@ -368,11 +449,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	var button := event as InputEventJoypadButton
 	if button != null and button.pressed:
 		_pad_join(button.device)
-		if button.button_index == JOY_BUTTON_START and sim.winner() != -1:
-			_restart()
+		if button.button_index == JOY_BUTTON_START:
+			_confirm()
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null or not key.pressed or key.echo or menu != null:
 		return
+	if net != null:
+		match key.physical_keycode:
+			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:
+				return  # these change the sim: both players must step the same one
+			KEY_ESCAPE:
+				_leave()
+			KEY_C:
+				if net.hosting and net.session == null and OS.has_feature("web"):
+					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
+					hud.show_message("Link copied: send it to your friend")
 	match key.physical_keycode:
 		KEY_F1:
 			overlay_on = not overlay_on
@@ -396,11 +487,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			pad_stick_jump = not pad_stick_jump
 			hud.show_message("Stick jump on" if pad_stick_jump else "Stick jump off")
 		KEY_ENTER, KEY_KP_ENTER:
-			if sim.winner() != -1:
-				_restart()
+			_confirm()
 		KEY_F11:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+## Enter or Start: after a win, again; after an online session ended, the menu.
+func _confirm() -> void:
+	if net != null and net.over != "":
+		_leave()
+	elif net != null:
+		net.again()
+	elif sim.winner() != -1 and menu == null:
+		_restart()
+
+
+## Back to the menu from online: the scene again (the gamepads keep their seats).
+func _leave() -> void:
+	net.leave()
+	get_tree().reload_current_scene()
 
 
 func _draw() -> void:
