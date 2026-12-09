@@ -36,6 +36,8 @@ func _ground_shield() -> bool:
 
 ## The out-of-shield order (MVP §2.4), then the shield's own frame: tilt, traction, drain and the break test.
 func _shield() -> void:
+	if InputFrame.held(_input, InputFrame.SHIELD):
+		_use(InputFrame.SHIELD)  # a press made with the shield up is the shield's too, or the jump out of it air-dodges
 	if _jump_attack() or _shield_dodge() or _up_smash():
 		return
 	if _use(InputFrame.ATTACK):

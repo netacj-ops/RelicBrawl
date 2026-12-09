@@ -355,3 +355,28 @@ func test_ground_shield_uses_its_press() -> void:
 			if airborne == 20:
 				break
 	assert_eq(airborne, 20)
+
+
+## A review case (the full audit's DEFENCE-1): a Shield press made while the shield is already up is the shield's too
+## (MVP §4.5): let go and pressed again inside the shield's 3-frame minimum, or in shieldstun. Held, it must not wait
+## for the jump out of shield and air-dodge on his first airborne frame.
+func test_a_shield_press_with_the_shield_up_is_used_too() -> void:
+	for stunned: bool in [false, true]:
+		_stand()
+		_hold(_in(InputFrame.SHIELD))
+		if stunned:
+			f.block(10, 0)  # a blocked hit, as the Sim calls it
+		_hold(N)
+		_hold(_in(InputFrame.SHIELD), 30)
+		assert_eq(f.state, S.SHIELD, "the same shield, or the shield again after the shieldstun")
+		_hold(_in(InputFrame.SHIELD | J))
+		assert_eq(f.state, S.JUMPSQUAT)
+		var airborne := 0
+		for k in 40:
+			_hold(_in(InputFrame.SHIELD))
+			if f.ground < 0:
+				airborne += 1
+				assert_ne(f.state, S.AIR_DODGE, "airborne frame %d (pressed again in shieldstun: %s)" % [airborne, stunned])
+				if airborne == 20:
+					break
+		assert_eq(airborne, 20)
