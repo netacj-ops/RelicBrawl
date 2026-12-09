@@ -14,3 +14,4 @@ probe_*/
 art/models/**/*.import
 art/models/**/*_0.png
 art/models/**/*_0.jpg
+build/

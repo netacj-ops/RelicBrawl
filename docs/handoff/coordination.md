@@ -1,6 +1,6 @@
 # Coordination state
 
-Kept by the coordinator session ("Game"). Last updated 2026-12-08 about 18:55. Read this first after a compaction, or if you take over from the coordinator.
+Kept by the coordinator session ("Game"). Last updated 2026-12-08 about 19:15. Read this first after a compaction, or if you take over from the coordinator.
 
 ## Owner decisions in force
 
@@ -37,6 +37,8 @@ Status at about 09:24: the 5-hour window 21% used (it resets at 10:39), the week
 ## Backups
 
 The private repo `netacj-ops/RelicBrawl` (branch `master`). Only the coordinator runs git. It stages named paths only, never `-A`, and every message says everything the commit holds. 3D models and pictures go in plain git (the owner's "git", above). Godot's import by-products in `art/models/` (the `.import` files and the textures it pulls out of the models) are git-ignored, since Godot remakes them and nothing in the game loads them. The record so far is in `docs/handoff/github-backup-and-split.md`. Later backups: 4e8d519 (the rig run) c04a4fe (the supervisor's files and the 3D session's code and notes, without models or pictures), 5eff78c (the 3D session's code and notes for the MVP frames, without the frames) and 05c7f67 (the supervisor's state and audits), 4f49ed7 (all 46 3D models, their job records and two reference files), 6a7bd9c (the storage decision recorded, by-products ignored, the supervisor's rule 7) fa66403 (the Gladiator's 37 MVP frame strips and manifest), and at about 09:40 the corrected `docs/MVP.md` with the walk change (before its check), the build script's 24 edits and PLAN's hitbox note (8c4c1fc), the supervisor's audits (c8bc363), and at about 10:05 the walk check's fixes, the script's two follow-ups and the supervisor's 09:33 audit (f45423f), and at about 10:10 the build session's 4 script edits (8a8fb8d), the new walk (7e0db45), the supervisor's state and audits from 10:03 to 13:33 (c950218), the 3D tool's fixed bone order (78180ef), and at about 18:55 the MVP build (the commit with this update) and the supervisor's audits from 14:03 to 18:33.
+
+- Playable builds are not in git (`build/` is ignored). No export templates are installed, so `export_presets.cfg` is used for the data pack only: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-pack "Windows Desktop" build/RelicBrawl/RelicBrawl.pck`. `build/RelicBrawl_MVP.zip` (83 MiB) puts Godot's own exe beside the pack, renamed `RelicBrawl.exe` so it finds the pack, with Godot's license. `build/RelicBrawl_MVP_small.zip` (1 MB) holds the pack and a `play.cmd` that installs Godot 4.7.2 with winget the first time. Remote Control takes files up to 30 MiB, so the owner got the small one at about 19:10. Both were checked by recording frames of a fight.
 
 ## Owner's open questions
 
