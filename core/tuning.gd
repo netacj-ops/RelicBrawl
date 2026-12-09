@@ -60,11 +60,11 @@ var skid_dash_frame: int = 6
 var teeter_stick: int = 95
 # Jump
 var jumpsquat_frames: int = 3
-var short_hop: int = 928
+var short_hop: int = 977
 var full_hop_boost: int = 2479
 var boost_frames: int = 4
-var full_hop_rise: int = 897
-var air_jump: int = 1325
+var full_hop_rise: int = 944
+var air_jump: int = 1395
 var air_jumps: int = 1
 var landing_frames: int = 2
 var heavy_landing_frames: int = 4
@@ -74,9 +74,9 @@ var jump_speed_x_mul: int = 80
 var jump_speed_x_max: int = 696
 var air_jump_x: int = 90
 # Air
-var gravity: int = 47
-var fall_max: int = 846
-var fast_fall: int = 1354
+var gravity: int = 52
+var fall_max: int = 900
+var fast_fall: int = 1440
 var air_speed: int = 647
 var air_accel_base: int = 5
 var air_accel_add: int = 37
@@ -121,7 +121,7 @@ var shield_push_max: int = 696
 var shield_rebound: int = 214
 var shield_rebound_add: int = 13
 var shield_rebound_air_brake: int = 27
-var shield_break_pop: int = 1400
+var shield_break_pop: int = 1474
 var break_stand_frames: int = 31
 var dizzy_frames: int = 400
 # Dodge

@@ -640,7 +640,7 @@ func test_the_ledge_lockout_after_a_hit_keeps_the_normal_fast_fall() -> void:
 
 func test_grab_only_while_moving_down() -> void:
 	f.spawn(82, 230)
-	f.vy = -470
+	f.vy = -520
 	_hold(N, 10)
 	assert_eq(f.state, S.AIR, "the 10th frame has vy 0 and does not move")
 	_hold(N)
@@ -747,7 +747,7 @@ func test_ledge_jump_rises_its_own_height_and_lands_on_the_stage() -> void:
 			assert_eq(f.vx, Fighter.LEDGE_JUMP_X, "ledge jump state_frame %d" % f.state_frame)
 			over_the_floor += 1
 	assert_eq(over_the_floor, 8, "his feet are below the floor for the first 6 of its 14 frames")
-	assert_eq(lowest, sim.stage.floor_y + Fighter.HANG_Y - 20445)
+	assert_eq(lowest, sim.stage.floor_y + Fighter.HANG_Y - 20440)
 	assert_eq(f.ground, 0)
 
 

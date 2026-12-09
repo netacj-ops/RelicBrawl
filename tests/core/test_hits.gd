@@ -87,6 +87,8 @@ static func _example_2_moves() -> Moves:
 ## Steps to the hit and returns its event. A third fighter, if any, stands far away.
 func _example_1(n: int = 2) -> Dictionary:
 	_setup(n)
+	sim.tuning.gravity = 47  # Example 1 is worked at the gravity and fall before the owner's "less floaty" (MVP §6)
+	sim.tuning.fall_max = 846
 	_stand(0, 215, 1)
 	_stand(1, 240, -1)
 	if n > 2:
@@ -657,7 +659,7 @@ func test_a_floor_bounce_keeps_a_launch_that_points_up() -> void:
 	assert_eq([v.kb_angle, v.kb_speed, v.stun, v.y, v.vy], [1000, 873, 15, sim.stage.floor_y, 0])
 	_step()
 	assert_eq(_events("bounce").size(), 0)
-	assert_eq([v.state, v.y, v.kb_speed], [S.TUMBLE, sim.stage.floor_y - 104, 846])
+	assert_eq([v.state, v.y, v.kb_speed], [S.TUMBLE, sim.stage.floor_y - 99, 846])
 	_setup()
 	_stand(0, 215)
 	v = _stand(1, 240, -1)

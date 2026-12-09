@@ -266,7 +266,7 @@ func test_shield_breaks_into_dizzy() -> void:
 		if row[0] == S.SHIELD_BREAK or row[0] == S.BREAK_DOWN or row[0] == S.DIZZY:
 			assert_eq(row[3], 37500, "shield_hp")
 	assert_eq(order, [S.SHIELD_BREAK, S.BREAK_DOWN, S.DIZZY, S.DIZZY_END, S.IDLE] as Array[int])
-	assert_eq(_shown(rows, S.SHIELD_BREAK), _seq(0, 62), "SHIELD_BREAK")
+	assert_eq(_shown(rows, S.SHIELD_BREAK), _seq(0, 58), "SHIELD_BREAK")
 	assert_eq(_shown(rows, S.BREAK_DOWN), _seq(0, 55), "BREAK_DOWN")
 	assert_eq(_shown(rows, S.DIZZY), _seq(0, 349), "DIZZY at 50 %")
 	assert_eq(_shown(rows, S.DIZZY_END), _seq(0, 32), "DIZZY_END")
@@ -497,7 +497,7 @@ func test_directional_air_dodge_moves_and_has_more_landing_lag() -> void:
 	var slide: Array[Vector2i] = [Vector2i(2249, 0), Vector2i(2009, 0), Vector2i(1769, 0), Vector2i(1529, 0),
 		Vector2i(1289, 0), Vector2i(1049, 0), Vector2i(809, 0)]
 	assert_eq(moves.slice(4, 11), slide, "the slide")
-	assert_eq(moves[11], Vector2i(0, 47), "then he falls from a standstill")
+	assert_eq(moves[11], Vector2i(0, 52), "then he falls from a standstill")
 	# Fully stale.
 	f = _alone()
 	f.spawn(240, -40)
@@ -546,7 +546,7 @@ func test_directional_air_dodge_grabs_a_ledge_from_frame_24() -> void:
 	assert_eq(f.state, S.LEDGE_HANG, "a grab on state_frame 23")
 	# Neutral, falling into the box near the dodge's end: no grab until it is over.
 	f = _alone(100)
-	f.spawn(80, 93)
+	f.spawn(80, 83)
 	f.facing = 1
 	_step([_in(SH)])
 	assert_eq([f.state, f.dodged], [S.AIR_DODGE, 1])

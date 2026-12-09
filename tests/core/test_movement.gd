@@ -77,18 +77,18 @@ func test_run_across_the_main_platform_in_about_81_frames() -> void:
 func test_full_hop_is_about_two_body_heights() -> void:
 	var arc := _jump_arc(10)
 	assert_between(arc.x, 69, 72, "rise in px")
-	assert_between(arc.y, 52, 57, "frames in the air")
+	assert_between(arc.y, 50, 55, "frames in the air")
 
 
 func test_short_hop_when_jump_is_let_go_during_jumpsquat() -> void:
 	var arc := _jump_arc(Fighter.JUMPSQUAT_FRAMES)  # released on the take-off frame
 	assert_between(arc.x, 33, 35, "rise in px")
-	assert_between(arc.y, 38, 43, "frames in the air")
+	assert_between(arc.y, 36, 41, "frames in the air")
 
 
 func test_fast_fall_times_match_ultimate() -> void:
-	assert_between(_jump_arc(Fighter.JUMPSQUAT_FRAMES, true).y, 26, 31, "short hop, fast fall")
-	assert_between(_jump_arc(10, true).y, 37, 42, "full hop, fast fall")
+	assert_between(_jump_arc(Fighter.JUMPSQUAT_FRAMES, true).y, 25, 30, "short hop, fast fall")
+	assert_between(_jump_arc(10, true).y, 35, 40, "full hop, fast fall")
 
 
 func test_one_air_jump_as_high_as_a_full_hop_then_no_more() -> void:
