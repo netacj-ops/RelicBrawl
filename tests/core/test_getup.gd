@@ -306,6 +306,21 @@ func test_a_lock_ends_into_a_getup_option_on_the_same_step() -> void:
 		assert_eq([f.state, f.state_frame], [c[1], 0], "the option on the step the lock ends")
 
 
+## The same step with a new Smash press and a push (keyboard 1's RMB with D): the press waits its one step for its
+## direction, as on any lying step, and the getup attack follows. The push gives no roll first.
+func test_a_smash_press_on_the_step_a_lock_ends_is_the_getup_attack_a_step_later() -> void:
+	for sx: int in [0, 127]:
+		var f := _lying(30)
+		f.state = S.DOWN_DAMAGE
+		f.state_frame = sim.tuning.lock_frames - 1
+		f.locks = 1
+		var smash := _in(InputFrame.SMASH, sx, 0, InputFrame.C_RIGHT)
+		_step(smash)
+		assert_eq(f.state, S.KNOCKDOWN, "push %d: still lying on the step the lock ends" % sx)
+		_step(smash)
+		assert_eq([f.state, _move_name(f)], [S.ATTACK, "getup_attack"], "push %d: then the getup attack" % sx)
+
+
 func test_a_getup_roll_stops_at_the_edge() -> void:
 	var f := _lying(30)
 	var end: int = sim.stage.surface_end(0, 1)

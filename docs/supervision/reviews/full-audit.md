@@ -1,6 +1,6 @@
 # Full audit: the whole game
 
-2026-12-09. Code as of master `75c40e1`. Fixes are on the branch `audit-fixes` (worktree `C:\Users\netac\RelicBrawl-audit`), 31 commits, rebased onto the `controls` branch (`4568cc6`) at Game's request, not pushed and not merged. Nothing in the main checkout was edited.
+2026-12-09. Code as of master `75c40e1`. Fixes are on the branch `audit-fixes` (worktree `C:\Users\netac\RelicBrawl-audit`), 33 commits, rebased onto master `1b5f66d` (the `controls` merge) at Game's request, not pushed and not merged. Nothing in the main checkout was edited.
 
 The owner's words: "start a full fable max audit the whole game for bugs and possible improvments any fixes you find do them you dont need permision".
 
@@ -17,7 +17,7 @@ The owner's words: "start a full fable max audit the whole game for bugs and pos
 
 Of the fixed ones 3 were rated high and 18 medium; the rest are low or improvements.
 
-Suite: 410 of 410 on `audit-fixes` after the rebase onto `controls` (365 there; 45 new tests, no existing test edited or deleted). Before the rebase, on master `75c40e1`: 382 of 382. With the `players` branch (`22b227b`) merged on the pre-rebase branch: 422 of 422 after the conflicts below were resolved (see "Merging").
+Suite: 412 of 412 on `audit-fixes` after the rebase onto master `1b5f66d` (366 there; 46 new tests, no existing test edited or deleted). Before the rebase, on master `75c40e1`: 382 of 382. With the `players` branch (`22b227b`) merged on the pre-rebase branch: 422 of 422 after the conflicts below were resolved (see "Merging").
 
 ## How it was done
 
@@ -181,7 +181,7 @@ Not doing: DATA-6 (`test_rng.gd` makes 71,027 of the suite's asserts; it is an e
 
 ## Merging
 
-- Branch `audit-fixes`, 31 commits, each one fix with its test, rebased onto `controls` (`4568cc6`): a fast-forward once master is there. One conflict in the rebase (`docs/MVP.md`, two jab lines: the `controls` wording with 37 px). The branch as it was on master `75c40e1` is kept as `audit-fixes-before-rebase` (`0784b97`); the commit ids in this file are from before the rebase, the subjects are the same.
+- Branch `audit-fixes`, 33 commits, each one fix with its test, rebased onto master `1b5f66d`: a fast-forward. The last commit adds a test that a Smash press on the step a lock ends still gives the getup attack a step later (the `controls` Smash hold next to DEFENCE-5). One conflict in the rebase (`docs/MVP.md`, two jab lines: the `controls` wording with 37 px). The branch as it was on master `75c40e1` is kept as `audit-fixes-before-rebase` (`0784b97`); the commit ids in this file are from before the rebase, the subjects are the same.
 - Commit trailers say `Co-Authored-By: Claude Fable 5.2`, as the harness asked (the brief said Opus 5.5).
 - `50395a2` (the launch at the stage's corner) and `4504fe1` (the start facing) are the two core commits a player can see. Each stands alone and can be left out.
 - A new saved Fighter field, `launched` (`62f2be8`): old and new builds do not match online, as with any sim change. Every export now gets a new build id (`d5829ad`), so they refuse each other cleanly.
