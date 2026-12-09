@@ -242,6 +242,20 @@ func test_the_hit_event_names_the_part() -> void:
 		assert_eq(e.get("n", -1), 0)
 
 
+## A review case (the Fable audit's L3): the hit event's `tumble` is the target's state after the hit (MVP §11). A
+## flat hit strong enough to tumble (KB 100) slides a standing fighter on his feet in HITSTUN: no tumble. The same
+## hit at 45 degrees launches him into TUMBLE.
+func test_the_hit_event_says_tumble_only_when_he_tumbles() -> void:
+	for c: Array in [[0, S.HITSTUN, false], [45, S.TUMBLE, true]]:
+		_setup(2, _jab1([{"angle": c[0], "bkb": 100, "kbg": 0}]))
+		_stand(0, 220, 1)
+		var t := _stand(1, 240, -1)
+		_set_into(0, "jab1")
+		var e := _until_hit(10)
+		assert_false(e.is_empty(), "angle %d hits" % c[0])
+		assert_eq([t.state, e.get("tumble")], [c[1], c[2]], "angle %d" % c[0])
+
+
 func test_hurtboxes_follow_the_posture() -> void:
 	var f := Fighter.new()
 	f.spawn(100, 200)
@@ -510,6 +524,30 @@ func test_a_hit_during_hitlag_sets_the_new_freeze() -> void:
 		assert_eq(hits.size(), 1, "%s on his 5th frozen step" % c[0])
 		assert_eq([t.percent, t.kb_speed, t.kb_angle, t.stun, t.kb_from, t.state, t.state_frame, t.hitlag],
 			[c[2], c[3], c[4], c[5], c[6], c[7], 0, c[8]], c[0])
+
+
+## A review case (the Fable audit's M1): stacking needs hitstun left (MVP §5 step 5). Once his hitstun is over he
+## still drifts while kb_speed decays, and another player's weaker hit (KB 40 against a leftover 2600) is then a new
+## launch, not damage and a freeze with nothing else. In hitstun the same hit stacks: the launch stays.
+func test_stacking_needs_hitstun_left() -> void:
+	# [state, stun, a new launch?]. A hitstun landing's LANDING keeps the stun left (MVP §4.3): he cannot act yet.
+	for c: Array in [[S.TUMBLE, 10, false], [S.TUMBLE, 0, true], [S.AIR, 0, true], [S.LANDING, 10, false],
+			[S.LANDING, 0, true]]:
+		var t := Fighter.new()
+		t.spawn(240, 100)
+		t.state = c[0]
+		t.stun = c[1]
+		t.kb_speed = 2600
+		t.kb_angle = 4500
+		t.kb_from = 1
+		t.take_hit(40000, 4500, 3, -1, 11)
+		var at := "state %d, stun %d" % [c[0], c[1]]
+		if c[2]:
+			assert_eq([t.state, t.kb_from], [S.HITSTUN, 3], at + ": a new launch")
+			assert_gt(t.stun, 0, at)
+			assert_between(t.kb_speed, 1, 2599, at)
+		else:
+			assert_eq([t.state, t.stun, t.kb_speed, t.kb_angle, t.kb_from], [c[0], 10, 2600, 4500, 1], at + ": it stacks")
 
 
 func test_spike_bounces_off_the_ground() -> void:
@@ -852,6 +890,39 @@ func test_one_use_is_not_staled_by_itself() -> void:
 	assert_eq(_events("hit").size(), 1)
 	assert_eq(c.percent, 15750, "not staled by its own first hit")
 	assert_eq(a.stale, Combat.push_stale(0, Moves.id_of("fsmash"), false), "one entry")
+
+
+## A review case (the Fable audit's L2): a record voided by a shield broken earlier in the same frame leaves nothing
+## in its attacker's stale queue (MVP §5), so the swing's first real hit, a frame later, is still its first
+## connection: it enters the queue then, and its damage counts the queue as it is (one earlier use of the move:
+## x0.91, not a fresh x1.05). A big jab1 breaks a 30 % shield; player 4 then walks into player 3's hitbox.
+func test_a_void_record_is_not_the_swings_first_connection() -> void:
+	var sh := InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	_setup(4, _jab1([{"x": 20, "y": -20, "r": 30, "damage": 300}]))
+	_stand(0, 200, 1)
+	var b := _stand(1, 240, -1)
+	b.state = S.SHIELD
+	b.state_frame = 10
+	b.shield_hp = 30000
+	var c := _stand(2, 280, -1)
+	var d := _stand(3, 100)
+	var jab1 := Moves.id_of("jab1")
+	var one_use := Combat.push_stale(0, jab1, false)
+	c.stale = one_use
+	_set_into(0, "jab1", 4)
+	_set_into(2, "jab1", 4)
+	_step([N, sh, N, N])
+	assert_eq(_events("shield_break").size(), 1, "player 1's jab breaks it")
+	assert_eq(_events("shield_hit").size() + _events("hit").size(), 0, "player 3's record is void")
+	assert_eq([c.hitlag, c.stale], [0, one_use], "no freeze and no entry for it")
+	d.x = 275 * SUB
+	_step()
+	var hits := _events("hit")
+	assert_eq(hits.size(), 1, "player 3's swing hits player 4")
+	if hits.size() == 1:
+		assert_eq([hits[0].attacker, hits[0].target], [2, 3])
+	assert_eq(d.percent, 27300, "staled by the earlier use")
+	assert_eq(c.stale, Combat.push_stale(one_use, jab1, false), "this use enters the queue now")
 
 
 func test_crouch_cancel() -> void:

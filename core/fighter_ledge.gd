@@ -104,6 +104,7 @@ func _ledge_jump() -> void:
 func _let_go() -> void:
 	ledge = -1
 	ledge_cooldown = LEDGE_REGRAB
+	ledge_drop = LEDGE_REGRAB  # as long as the regrab lockout (unverified)
 	invuln = 0  # dropping ends ledge intangibility at once
 	vx = 0
 	vy = 0

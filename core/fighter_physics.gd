@@ -17,7 +17,8 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 		locks += 1
 		_slide(v * Fixed.icos(angle) / 10000)
 		kb_from = from
-	elif kb_speed > 0 and kb_from != 0 and kb_from != from and v * 10 < kb_speed * 9:
+	elif (kb_speed > 0 and kb_from != 0 and kb_from != from and v * 10 < kb_speed * 9 and stun > 0
+			and (state == State.HITSTUN or state == State.TUMBLE or state == State.LANDING)):  # hitstun left (Fable M1)
 		if v * 10 >= kb_speed * 5:  # stacking: the launch turns to the sum of both
 			kb_angle = Fixed.iatan2(kb_speed * Fixed.isin(kb_angle) / 10000 + v * Fixed.isin(angle) / 10000,
 				kb_speed * Fixed.icos(kb_angle) / 10000 + v * Fixed.icos(angle) / 10000)

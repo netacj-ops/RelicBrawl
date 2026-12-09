@@ -168,7 +168,7 @@ Then I found the blade's pixels in each frame by the palette's steel colours. Fo
     `test_even_jab_taps_and_the_hitlag` pins today's rule.
 12. **The up smash out of jumpsquat** (#11). With W held, J a frame or two after Space gives a grounded up smash, not a short-hop up air. Keep Ultimate's rule, or add the `y_age` gate?
 13. **#7's open case.** A stick held from the air into a landing, with Shield held, still rolls. It was left because §10's test (b) wants a held flick to dodge.
-14. **The fast fall after any hit.** Every hit sets the ledge lockout (`ledge_cooldown`). The fast-fall rule reads that lockout as "just after a ledge drop", so for 30 frames after any hit a fast fall needs the harder flick (MVP §4.7.6). Keep it, or give the ledge drop its own timer?
+14. **The fast fall after any hit.** Every hit sets the ledge lockout (`ledge_cooldown`). The fast-fall rule reads that lockout as "just after a ledge drop", so for 30 frames after any hit a fast fall needs the harder flick (MVP §4.7.6). Keep it, or give the ledge drop its own timer? **Answered 2026-12-08:** its own timer, `ledge_drop` (the Fable audit's L1; the owner's "Yes, fix them", relayed by the supervisor session).
 15. **No jab lock.** jab1 to jab3, ftilt, utilt, fsmash and usmash pass over a lying fighter: the Lie hurtbox's top is 12 px up, and the jabs' lowest point is 16 px up. Ultimate has jab locks. Lower the jabs' boxes, raise the Lie capsule, or accept it (MVP §12.1)?
 16. **Telling four players apart.** All four are the same Gladiator; only a thin bar under the feet and the shield bubble show the player's colour. Add a tint or an outline per player?
 17. **A Fable re-review of `core/`** once Fable is back? This is question 2 in `docs/handoff/coordination.md`.
@@ -218,7 +218,7 @@ Then I found the blade's pixels in each frame by the palette's steel colours. Fo
 31. §4.7.2, line 1179 (A movement #6): crouch is not open during TURN; IDLE's rule crouches on the step the turn ends.
 32. §4.7.3, line 1206 (A shield #16): TURN_DASH allows the dash rolls, by its own `state_frame`.
 33. §4.7.5, line 1244 (A movement #3): a walk stopped at an edge teeters only if it was moving the way it faces; otherwise it stays in WALK with `vx` 0.
-34. §4.7.6, line 1272 (A attacks #12): every hit also sets `ledge_cooldown`, so for 30 frames after any hit a fast fall needs the harder flick. Built as written; this is question 14.
+34. §4.7.6, line 1272 (A attacks #12): every hit also sets `ledge_cooldown`, so for 30 frames after any hit a fast fall needs the harder flick. Built as written; this is question 14, now answered (the drop has its own timer).
 35. §4.7.8, line 1324 (A movement #11): `getup_decay` and `ledge_wait` clamp the grab count with `clampi(ledge_grabs, 1, 4) - 1`, not `mini(...) - 1`, which would read index −1.
 36. §4.7.9, line 1352 (A movement #12): the 60 in the respawn formula has no name; the code writes it as a number.
 37. §6.6, line 1766 (A shield #10, #13): records applied before a break stay. A break from holding starts its flight on the same step, so its SHIELD_BREAK is one frame shorter.

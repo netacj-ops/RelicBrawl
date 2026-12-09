@@ -150,6 +150,20 @@ func test_a_ko_takes_a_life_and_clears_percent() -> void:
 	assert_eq([f.stale, f.kb_from, f.fly_f, f.short_hop, f.sdi_buf, f.sdi_wait], [0, 0, 0, 0, 0, -1])
 
 
+## The Fable audit's L6: a KO also clears the ledge lockout, the waiting presses and the ledge drop's harder
+## fast-fall flick (spawn(), MVP §7). The stick's ages and prev_input go on: they follow the hand, and an age set back
+## to 0 under a held stick would read as a new flick.
+func test_a_ko_clears_the_ledge_lockout_and_the_presses() -> void:
+	var sim := Sim.new(2, 1, 3, Tuning.new(), Fixture.moves())
+	var f: Fighter = sim.fighters[0]
+	f.ledge_cooldown = 25
+	f.ledge_drop = 9
+	f.buffer = 0
+	f.x_age = 3
+	f.ko(Vector2i(240, 100))
+	assert_eq([f.ledge_cooldown, f.ledge_drop, f.buffer, f.x_age], [0, 0, Fighter.BUFFER_EMPTY, 3])
+
+
 func test_last_fighter_standing_wins() -> void:
 	var sim := Sim.new(3, 1, 1)
 	_neutral(sim, 10)

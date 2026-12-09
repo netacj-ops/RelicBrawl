@@ -101,7 +101,7 @@ func _find_hits() -> Array[Dictionary]:
 			var h: Moves.Hitbox = mv.hitboxes[box[5]]
 			var b: int = Combat.charged(h.damage, f.charge if mv.kind == Moves.Kind.SMASH else 0,
 				f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, tuning)
-			var s: int = Combat.stale_factor(f.stale, f.move, f.hit_mask != 0)
+			var s: int = Combat.stale_factor(f.stale, f.move, f.hit_mask & Fighter.QUEUED != 0)
 			var shield: bool = hurt[5] < 0
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
@@ -110,7 +110,7 @@ func _find_hits() -> Array[Dictionary]:
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
 			out.append({"a": a, "t": t, "h": h, "n": box[5], "b": b, "s": s, "d": Combat.staled(b, s),
 				"a_percent": f.percent, "a_facing": f.facing, "a_x": f.x, "move": f.move, "kind": mv.kind,
-				"first": f.hit_mask == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false})
+				"first": f.hit_mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false})
 	return out
 
 
@@ -194,7 +194,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		else:
 			events.append({"type": "hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
 				"damage": r.shown, "kb": r.kb / 1000, "angle": r.angle, "hitlag": r.lag,
-				"tumble": Combat.hitstun(r.kb, tuning) + 1 >= tuning.tumble_frames, "move": r.move, "n": r.n, "tags": r.h.tags})
+				"tumble": fighters[r.t].state == Fighter.State.TUMBLE, "move": r.move, "n": r.n, "tags": r.h.tags})
 	for i in n:
 		if victim_lag[i] >= 0:
 			fighters[i].hitlag = victim_lag[i]
@@ -214,6 +214,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 					first = r
 		if not first.is_empty():
 			fighters[a].stale = Combat.push_stale(fighters[a].stale, first.move, on_shield)
+			fighters[a].hit_mask |= Fighter.QUEUED  # not set by a void record: that leaves nothing (the Fable audit's L2)
 
 
 ## The shield records on target t, in record order (MVP §5, §6.6): shield damage, the shield hitlag, shield SDI, and

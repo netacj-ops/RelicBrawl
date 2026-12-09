@@ -75,6 +75,71 @@ func test_the_bot_does_not_walk_off_the_stage() -> void:
 	assert_eq(sim.fighters[1].lives, 3, "the CPU lost no Life")
 
 
+## MVP §9 rule 14, directly (the Fable audit's M3): on the ground within 16 px of an edge, with the target off the
+## stage past it, the CPU waits: a neutral input. Each edge, standing, walking and running toward it.
+func test_rule_14_waits_at_the_edge_while_the_target_is_off_stage() -> void:
+	for side in [1, -1]:
+		for state: int in [S.IDLE, S.WALK, S.RUN]:
+			var sim := _sim()
+			var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+			_on_floor(sim.fighters[1], edge - side * 10, side).state = state
+			sim.fighters[0].spawn(edge + side * 80, 100)
+			assert_eq(Bot.think(sim, 1, FIGHT), N, "side %d, state %d" % [side, state])
+
+
+## Rule 14 with the movement (the audit's M3): 10 px from the edge, moving toward it at a walk or a run, at several
+## walk and run speeds, with the target 160 px away off the stage (rule 17 would run at him), the CPU stops at the
+## edge and stays on the stage. Not tied to today's tuning.
+func test_rule_14_keeps_the_cpu_on_the_stage_at_any_speed() -> void:
+	# [state, walk_speed, run_speed]
+	for c: Array in [[S.WALK, 256, 943], [S.WALK, 618, 943], [S.WALK, 1000, 943], [S.RUN, 618, 943], [S.RUN, 618, 1500]]:
+		for side in [1, -1]:
+			var tuning := Tuning.new()
+			tuning.walk_speed = c[1]
+			tuning.run_speed = c[2]
+			var sim := Sim.new(2, 1, 3, tuning, Fixture.moves())
+			var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+			var me := _on_floor(sim.fighters[1], edge - side * 10, side)
+			me.state = c[0]
+			me.vx = side * (c[1] if c[0] == S.WALK else c[2])
+			sim.fighters[0].spawn(edge + side * 150, 100)
+			var at := "%s at %d, side %d" % ["walk" if c[0] == S.WALK else "run", absi(me.vx), side]
+			var off := 0
+			for n in 60:
+				_step(sim, OFF, FIGHT)
+				off += 1 if me.ground < 0 else 0
+			assert_eq([off, me.lives], [0, 3], at)
+
+
+## MVP §9 rule 16, directly (the audit's M3): a short-hop fair from 40 to 80 px only with 64 px or more to the edge
+## on the target's side; nearer the edge it walks (rule 17). On a frame whose dice is 75 or more, and a press.
+func test_rule_16_jumps_in_only_with_room_to_land() -> void:
+	var sim := _sim()
+	var k := 0
+	while Bot._dice(k, 1) < 75 or k % 2 != 0:
+		k += 1
+	sim.frame = k
+	for side in [1, -1]:
+		var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+		_on_floor(sim.fighters[1], edge - side * 100, side)
+		_on_floor(sim.fighters[0], edge - side * 40, -side)
+		assert_eq(Bot.think(sim, 1, FIGHT), InputFrame.pack(InputFrame.JUMP | InputFrame.ATTACK, 127 * side, 0),
+			"100 px of room, side %d" % side)
+		_on_floor(sim.fighters[1], edge - side * 60, side)
+		_on_floor(sim.fighters[0], edge - side * 20, -side)
+		assert_eq(Bot.think(sim, 1, FIGHT), InputFrame.pack(0, 80 * side, 0), "60 px: it walks, side %d" % side)
+
+
+## Fighter f standing on the main platform at px, facing `facing` ("set directly", MVP §10).
+func _on_floor(f: Fighter, px: int, facing: int) -> Fighter:
+	f.spawn(px, 200)
+	f.ground = 0
+	f.state = S.IDLE
+	f.state_frame = 0
+	f.facing = facing
+	return f
+
+
 func test_the_bot_comes_back_from_off_stage() -> void:
 	# Off the left edge; 5 px inside the side blast zone at ledge height; 100 px out and 40 px under the ledge.
 	for start: Vector2i in [Vector2i(60, 150), Vector2i(-55, 200), Vector2i(-10, 240)]:

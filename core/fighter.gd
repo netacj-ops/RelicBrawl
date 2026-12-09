@@ -150,6 +150,7 @@ const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
 const SDI_LINE := 7921            # 89 squared: an SDI push crosses the 0.7 line
 const SDI_WAIT := 3               # frozen steps between SDI pushes
 const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
+const QUEUED := 1 << 30           # hit_mask's flag: this use of the move is in the stale queue (MVP §5)
 
 # The shield and dodges (MVP §2.4, §6.6), Ultimate's values.
 const SHIELD_MIN := 3             # the shield stays up at least this many frames
@@ -210,6 +211,7 @@ var fast_fall := 0
 var boost := 0         # frames left of a full hop's fast start
 var ledge := -1        # the ledge this fighter hangs from or is getting up from
 var ledge_cooldown := 0
+var ledge_drop := 0     # frames left of the harder fast-fall flick after letting go of a ledge
 var ledge_grabs := 0   # grabs since last landing; only the first gives intangibility
 var airtime := 0       # frames in the air since last landing, for ledge intangibility
 var invuln := 0
@@ -222,7 +224,7 @@ var prev_input := InputFrame.NEUTRAL
 var percent := 0       # thousandths of a %
 var move := -1         # the move's id in ATTACK and AIR_ATTACK, else -1
 var charge := 0        # frames this smash has charged
-var hit_mask := 0      # one bit per player this move has hit
+var hit_mask := 0      # one bit per player this move has hit, and QUEUED
 var hitlag := 0        # frozen frames left
 var stun := 0          # hitstun or shieldstun left; DIZZY: tenths of a frame; lying: the down timer
 var kb_speed := 0      # launch speed along kb_angle
@@ -252,8 +254,8 @@ var top_fall := 0      # frames in a row at top fall speed
 var invincibility := 0 # frames of respawn invincibility left
 
 const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_frame", &"facing", &"ground",
-	&"jumps_left", &"fast_fall", &"boost", &"ledge", &"ledge_cooldown", &"ledge_grabs", &"airtime", &"invuln", &"lives",
-	&"buffer", &"x_age", &"y_age", &"prev_input",
+	&"jumps_left", &"fast_fall", &"boost", &"ledge", &"ledge_cooldown", &"ledge_drop", &"ledge_grabs", &"airtime",
+	&"invuln", &"lives", &"buffer", &"x_age", &"y_age", &"prev_input",
 	&"percent", &"move", &"charge", &"hit_mask", &"hitlag", &"stun", &"kb_speed", &"kb_angle", &"shield_hp", &"dodged",
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
@@ -294,6 +296,9 @@ func spawn(px: int, py: int) -> void:
 	vy = 0
 	ground = -1
 	ledge = -1
+	ledge_cooldown = 0
+	ledge_drop = 0
+	buffer = BUFFER_EMPTY  # prev_input stays: a button held through the KO is no new press
 	jumps_left = _t.air_jumps
 	fast_fall = 0
 	boost = 0

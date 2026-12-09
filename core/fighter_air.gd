@@ -156,6 +156,6 @@ func _hitstun() -> void:
 func _fast_fall_starts() -> bool:
 	if fast_fall != 0 or vy <= 0 or vy >= _t.fast_fall:
 		return false
-	if ledge_cooldown > 0:
+	if ledge_drop > 0:
 		return _flick_y(1, LEDGE_DIVE_STICK, LEDGE_DIVE_FLICK)
 	return _flick_y(1, DIVE_STICK, DIVE_FLICK)

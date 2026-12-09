@@ -29,6 +29,7 @@ func step(input: int, stage: Stage) -> void:
 	invuln = maxi(invuln - 1, 0)
 	invincibility = maxi(invincibility - 1, 0)
 	ledge_cooldown = maxi(ledge_cooldown - 1, 0)
+	ledge_drop = maxi(ledge_drop - 1, 0)
 	if ground < 0:
 		airtime = mini(airtime + 1, AGE_CAP)
 	_recover_dodges()
