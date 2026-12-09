@@ -73,6 +73,7 @@ var controls: ControlsScreen = null
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
 var _told_code := false
+static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
 
 
 func _ready() -> void:
@@ -113,14 +114,28 @@ func _ready() -> void:
 	_restart()
 	if _param("norender") != "":
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
-	if _param("join") != "":
-		_go_online(_param("join").to_upper())
-	elif _param("host") != "":
-		if _param("stage") in StageView.IDS:
-			_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
-		_go_online("")
-	elif Array(OS.get_cmdline_user_args()).all(func(a: String) -> bool: return a.begins_with("rooms=")):
-		_open_menu()
+	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
+		"join":
+			_go_online(_param("join").to_upper())
+		"host":
+			if _param("stage") in StageView.IDS:
+				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
+			_go_online("")
+		"menu":
+			_open_menu()
+
+
+## What the game opens on: "join" or "host" from the link or the command line, "menu", or "" (the fight at once, for
+## test runs). `left`: an online session was left in this run, so the link's room is behind him and he gets the menu;
+## joining it again would only be refused again, with no way out.
+static func _opening(join: String, host: String, words: PackedStringArray, left: bool) -> String:
+	if left:
+		return "menu"
+	if join != "":
+		return "join"
+	if host != "":
+		return "host"
+	return "menu" if Array(words).all(func(a: String) -> bool: return a.begins_with("rooms=")) else ""
 
 
 func _open_menu() -> void:
@@ -647,6 +662,7 @@ func _try_pause() -> bool:
 ## Back to the menu from online: the scene again (the gamepads keep their seats).
 func _leave() -> void:
 	net.leave()
+	_left = true
 	get_tree().reload_current_scene()
 
 
