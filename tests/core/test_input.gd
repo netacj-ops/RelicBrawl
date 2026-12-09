@@ -380,3 +380,11 @@ func test_a_shield_press_with_the_shield_up_is_used_too() -> void:
 				if airborne == 20:
 					break
 		assert_eq(airborne, 20)
+
+
+## A review case (the full audit's MOVE-7): pack() keeps the sticks in -127..127, but a raw frame from another
+## machine can hold the byte 0. It reads as -127, never -128, which every stick rule would take as 1/127 over full.
+func test_a_raw_stick_byte_of_zero_reads_as_full_tilt() -> void:
+	var raw: int = N & ~0xFFFF00  # both stick bytes 0
+	assert_eq([InputFrame.stick_x(raw), InputFrame.stick_y(raw)], [-127, -127])
+	assert_eq([InputFrame.stick_x(InputFrame.pack(0, -500, 500)), InputFrame.stick_y(InputFrame.pack(0, -500, 500))], [-127, 127])

@@ -244,7 +244,7 @@ Notes for Track D:
 
 ### 2.3 How each move is entered
 
-The sim decides the move on the frame an Attack or Smash press is used (§4.5). "Stick" means the left stick after the dead zone (24). Stick values are out of 127, y is positive downward, and "past N" means N or more. `x_age` and `y_age` are the frames since that axis left neutral (1 on the first pushed frame; they exist today).
+The sim decides the move on the frame an Attack or Smash press is used (§4.5). "Stick" means the left stick after the dead zone (24). Stick values are out of 127 (a raw input frame's stick byte 0 reads as −127, never −128: the full audit's MOVE-7), y is positive downward, and "past N" means N or more. `x_age` and `y_age` are the frames since that axis left neutral (1 on the first pushed frame; they exist today).
 
 **How the stick is read.** Each action has Ultimate's own threshold. An action that needs a flick also has a window: the stick must be past the threshold while that axis's age is at most the window. Each number is Ultimate's value (out of 1) × 127, rounded. This is the one table for every part: §2.4 and the movement code take their rows from here.
 
@@ -1394,8 +1394,8 @@ The trump itself is unchanged: 28 frames of TRUMPED, a push of 0.9 u, and no gra
 #### 4.7.9 Respawn (08 N1)
 
 - On the KO the fighter is put on his respawn point in RESPAWN, intangible, as today.
-- Timing (LIKELY: 60, 60 and 240 frames in the parameter tables):
 - At the start of a match every fighter faces the middle of the stage (`facing = 1` left of x 240, −1 right of it): the stage is its own mirror, so the start is too. Before, all four faced right and player 2 needed a dash back, 2 frames, to run at player 1 (the full audit's MOVE-6). A respawn keeps the facing he had (§7).
+- Timing (LIKELY: 60, 60 and 240 frames in the parameter tables):
   - `state_frame` 0 to 59: he is gone; the view hides him.
   - 60 to 119: the platform comes down. The view draws it; the sim does not move him.
   - From `RESPAWN_WAIT` (120): any stick or new press drops him into AIR.
@@ -2481,6 +2481,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_hold_buffer_keeps_an_unused_press_while_held` | As `test_jump_pressed_just_before_landing_comes_out_after_landing_lag`, with `early` = 20 | Jump pressed 20 frames before landing and held for `early + HEAVY_LANDING_FRAMES + 1` frames: JUMPSQUAT. Held 10 frames, then neutral: not JUMPSQUAT. Tapped: not JUMPSQUAT. While held, the Jump age `(f.buffer >> 8) & 15` is `mini(k, 7)` k frames after the press |
 | `test_holding_never_presses_again` | No moves, centre stage | Jump held 60 frames: one full hop, `jumps_left == AIR_JUMPS` on every airborne frame |
 | `test_ground_shield_uses_its_press` | Standing | Shield pressed and held: SHIELD. 5 frames later Jump pressed, Shield still held: JUMPSQUAT, then AIR; for 20 airborne frames `state != AIR_DODGE` and `dodged == 0` |
+| `test_a_raw_stick_byte_of_zero_reads_as_full_tilt` | A raw frame with both stick bytes 0; `pack(0, −500, 500)` | `stick_x` and `stick_y` −127 and −127; −127 and 127 (the full audit's MOVE-7) |
 | `test_a_shield_press_with_the_shield_up_is_used_too` | Standing, two runs. Shield for 1 frame; in the second run `block(10, 0)` (a blocked hit) here; Shield let go for 1 frame, then pressed again and held 30 frames; then Jump with Shield held | SHIELD after the 30 frames, JUMPSQUAT on the Jump, and for 20 airborne frames `state != AIR_DODGE` (the full audit's DEFENCE-1) |
 | `test_ground_and_air_order` | | During `ftilt`, Jump pressed 3 frames before `iasa` and Attack 2 frames before: at `iasa` JUMPSQUAT, at take-off AIR_ATTACK `nair`. During `ftilt`, Jump pressed 2 frames before `iasa` with Shield held: JUMPSQUAT at `iasa`. In `nair`, Shield and Attack pressed before `iasa`, both still counting: AIR_DODGE at `iasa`. In AIR with a jump left, Jump and Attack on one frame: AIR_ATTACK, `jumps_left` unchanged on that step |
 
@@ -2613,17 +2614,17 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_ledge_jump_rises_its_own_height_and_lands_on_the_stage` | `_hang_left()`, `_in(J)`, neutral 60 | The lowest `f.y` seen is `sim.stage.floor_y + Fighter.HANG_Y - 20440` exactly. After each LEDGE_JUMP frame with `f.y <= floor_y`, `vx` is 321 (lower, the stage's side holds him: §4.7.8). `ground` 0 at the end |
 | `test_trump_lockout_is_44_frames` | `_hang_left()`, `f.trumped(sim.stage)` | `ledge_cooldown == Fighter.LEDGE_REGRAB` (44) |
 | `test_respawn_waits_for_the_platform_and_gives_invincibility` | `Sim.new(1, 1, 3)`, `f.spawn(240, 290)`, neutral until RESPAWN. (a) Then (0, 127) held. (b) Again, neutral throughout | (a) RESPAWN at `state_frame` 119; AIR at 120 with `invincibility` 120, `invuln` 0, `intangible()` false, `invincible()` true. (b) RESPAWN at 359; AIR at 360 with `invincibility` 60 |
+| `test_the_respawn_platform_does_not_count_as_airtime` | `Sim.new(1, 1, 3)`, `f.spawn(240, 290)`, neutral until RESPAWN, then 360 neutral frames | AIR with `airtime` 0 on his first frame off the platform, 5 after 5 more (the full audit's MOVE-3) |
 
 **`test_match.gd`**
-| `test_the_respawn_platform_does_not_count_as_airtime` | `Sim.new(1, 1, 3)`, `f.spawn(240, 290)`, neutral until RESPAWN, then 360 neutral frames | AIR with `airtime` 0 on his first frame off the platform, 5 after 5 more (the full audit's MOVE-3) |
 
 | Test | Proves |
 |---|---|
 | `test_a_ko_takes_a_life_and_clears_percent` | Also a `ko` event with the old position. `hitlag`, `kb_speed`, `stun` and `invincibility` are 0 after it; `stale`, `kb_from`, `fly_f`, `short_hop` and `sdi_buf` are 0 and `sdi_wait` is −1 |
+| `test_every_fighter_starts_facing_the_middle` | `Sim.new(4, …)`; then `Sim.new(2, …)`, 30 neutral frames, both sticks pushed toward the other from the same frame | `facing` 1, −1, 1, −1 (players 1 to 4 at 150, 330, 210, 270 px); both reach dash speed on the same step (the full audit's MOVE-6) |
 | `test_a_ko_clears_the_ledge_lockout_and_the_presses` | After `ko()`: `ledge_cooldown` 0, `ledge_drop` 0, `buffer` `BUFFER_EMPTY`; `x_age` is kept |
 | `test_last_fighter_standing_wins` | `winner()` is −1, then the survivor; −2 on a double KO (the stand-in for Sudden Death, §1.3); −1 for ever with one fighter |
 | `test_the_match_ends_at_the_last_ko` (replaces `test_the_winner_stays_the_winner`) | `Sim.new(2, 1, 1)`, no moves, 10 neutral steps. `fighters[0].spawn(560, 100)` (past the right line), one neutral step: a `ko` event for player 0, and `winner() == 1`. Then `s = save_state()`, and 60 steps of random inputs (every button bit, both sticks): on every step `events` is empty and `winner() == 1`; at the end `save_state()` equals `s` except index 0, which is `s[0] + 60` |
-| `test_every_fighter_starts_facing_the_middle` | `Sim.new(4, …)`; then `Sim.new(2, …)`, 30 neutral frames, both sticks pushed toward the other from the same frame | `facing` 1, −1, 1, −1 (players 1 to 4 at 150, 330, 210, 270 px); both reach dash speed on the same step (the full audit's MOVE-6) |
 | `test_events_are_cleared_every_step_and_not_saved` | A's `jab1` on a standing victim (the common setup). On the hit step `events` holds its `hit` event; after the next step (both frozen, nothing new) it is empty. `save_state()` on the hit step equals `save_state()` taken again after `events.clear()`. After `load_state()`, `events` is empty |
 | `test_replay_with_attacks_gives_the_same_checksum_twice` | 1800 frames of seeded random inputs on **every button bit** (`JUMP_BOTH` included), both sticks and the right-stick direction, with `TAP_JUMP` on for fighters 0 and 2; 4 fighters, Lives 9, the fixture moveset, run twice: same checksum and state. The four start within 40 px of each other, and the test first asserts that the script really fights: at least 10 `hit` events, 1 `shield_hit` and 1 `ko` (choose the seed and the press rates so it does). This is "the fight script" below |
 | `test_rollback_on_every_frame` | The fight script, 600 frames. Every frame: save, step, note the checksum, load, step again with the same input: the same checksum. This is rollback at its worst |

@@ -36,11 +36,11 @@ static func buttons(frame: int) -> int:
 
 
 static func stick_x(frame: int) -> int:
-	return ((frame >> 8) & 0xFF) - 128
+	return maxi(((frame >> 8) & 0xFF) - 128, -127)  # a raw frame's byte 0 is full tilt, not one past it
 
 
 static func stick_y(frame: int) -> int:
-	return ((frame >> 16) & 0xFF) - 128
+	return maxi(((frame >> 16) & 0xFF) - 128, -127)
 
 
 ## The right stick's direction: C_NONE, C_UP, C_DOWN, C_LEFT or C_RIGHT. A raw frame's 5 to 7 reads as C_NONE.
