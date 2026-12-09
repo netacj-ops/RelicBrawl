@@ -21,3 +21,16 @@ func test_a_link_joins_or_hosts_once_then_the_menu() -> void:
 	assert_eq(Main._opening("", "", none, false), "menu", "no word: the menu")
 	assert_eq(Main._opening("", "", PackedStringArray(["rooms=ws://127.0.0.1:8787"]), false), "menu", "rooms= keeps the menu")
 	assert_eq(Main._opening("", "", PackedStringArray(["cpu=1,2"]), false), "", "any other word: straight into the fight")
+
+
+## The F4 panel changes the live tuning, and the build id that lets two games into one room hashes the files. So an
+## online match fights with the files' values: with the panel's, the two games differ and stop as a desync.
+func test_an_online_match_fights_with_the_files_values() -> void:
+	var game := _game()
+	var row: TuningPanel.Row = game.panel._rows[&"gravity"]
+	var file: int = Tuning.from_file().gravity
+	var other: int = row.hi if file != row.hi else row.lo
+	game.panel._change(row, other)
+	assert_eq(game.sim.tuning.gravity, other, "the slider reaches the local fight")
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	assert_eq(game.net._tuning.gravity, file, "online: the file's gravity")

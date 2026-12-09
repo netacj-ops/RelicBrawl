@@ -217,13 +217,17 @@ func _close_menu() -> void:
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
-func _go_online(code: String) -> void:
+## `link` is a test's pretend network; without one, the rooms server.
+func _go_online(code: String, link: Transport = null) -> void:
 	_close_menu()
 	panel.visible = false
-	var rooms: String = _param("rooms")
-	var link := WebRtcTransport.new()
-	link.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
-	net = NetGame.new(tuning, moves, link, Bot.think.bind(Bot.Mode.FIGHT))
+	if link == null:
+		var rooms: String = _param("rooms")
+		var web := WebRtcTransport.new()
+		web.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
+		link = web
+	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
+	net = NetGame.new(Tuning.from_file(), Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
