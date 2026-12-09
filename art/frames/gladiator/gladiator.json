@@ -25,7 +25,7 @@
    ],
    "len": 64,
    "loop": true,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/idle.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/idle.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "victory": {
    "png": "victory.png",
@@ -83,7 +83,7 @@
    ],
    "len": 120,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/victory.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/victory.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "walk": {
    "png": "walk.png",
@@ -117,7 +117,7 @@
    "len": 24,
    "loop": true,
    "ground": 4.828125,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/walk.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/walk.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "run": {
    "png": "run.png",
@@ -147,7 +147,7 @@
    "len": 20,
    "loop": true,
    "ground": 7.3671875,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/run.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/run.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "skid": {
    "png": "skid.png",
@@ -165,7 +165,7 @@
    ],
    "len": 12,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/skid.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/skid.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "crouch": {
    "png": "crouch.png",
@@ -179,7 +179,7 @@
    ],
    "len": 6,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/crouch.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/crouch.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "jumpsquat": {
    "png": "jumpsquat.png",
@@ -191,7 +191,7 @@
    ],
    "len": 3,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/jumpsquat.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/jumpsquat.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "jump": {
    "png": "jump.png",
@@ -214,7 +214,7 @@
    ],
    "len": 14,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/jump.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/jump.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "fall": {
    "png": "fall.png",
@@ -235,7 +235,7 @@
    ],
    "len": 24,
    "loop": true,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/fall.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/fall.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "double_jump": {
    "png": "double_jump.png",
@@ -264,7 +264,7 @@
    ],
    "len": 24,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/double_jump.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/double_jump.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "land": {
    "png": "land.png",
@@ -281,7 +281,7 @@
    ],
    "len": 8,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/land.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/land.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "tumble": {
    "png": "tumble.png",
@@ -322,7 +322,7 @@
    ],
    "len": 32,
    "loop": true,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/tumble.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/tumble.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "ledge_hang": {
    "png": "ledge_hang.png",
@@ -335,7 +335,7 @@
    ],
    "len": 60,
    "loop": true,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/ledge_hang.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/ledge_hang.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "ledge_climb": {
    "png": "ledge_climb.png",
@@ -369,7 +369,7 @@
    ],
    "len": 34,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/ledge_climb.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/ledge_climb.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "ledge_roll": {
    "png": "ledge_roll.png",
@@ -412,7 +412,7 @@
    ],
    "len": 45,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/ledge_roll.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/ledge_roll.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "shield": {
    "png": "shield.png",
@@ -425,7 +425,7 @@
    ],
    "len": 40,
    "loop": true,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/shield.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/shield.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "dizzy": {
    "png": "dizzy.png",
@@ -457,7 +457,7 @@
    ],
    "len": 80,
    "loop": true,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/dizzy.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/dizzy.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "roll_f": {
    "png": "roll_f.png",
@@ -489,7 +489,7 @@
    ],
    "len": 29,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/roll_f.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/roll_f.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "roll_b": {
    "png": "roll_b.png",
@@ -523,7 +523,7 @@
    ],
    "len": 34,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/roll_b.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/roll_b.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "spot_dodge": {
    "png": "spot_dodge.png",
@@ -553,7 +553,7 @@
    ],
    "len": 25,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/spot_dodge.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/spot_dodge.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "air_dodge": {
    "png": "air_dodge.png",
@@ -598,7 +598,7 @@
    ],
    "len": 52,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/air_dodge.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/air_dodge.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "hit": {
    "png": "hit.png",
@@ -620,7 +620,7 @@
    ],
    "len": 14,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/hit.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/hit.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "jab1": {
    "png": "jab1.png",
@@ -667,7 +667,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/jab1.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/jab1.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "jab2": {
    "png": "jab2.png",
@@ -718,7 +718,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/jab2.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/jab2.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "jab3": {
    "png": "jab3.png",
@@ -791,7 +791,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/jab3.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/jab3.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "ftilt": {
    "png": "ftilt.png",
@@ -862,7 +862,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/ftilt.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/ftilt.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "utilt": {
    "png": "utilt.png",
@@ -929,7 +929,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/utilt.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/utilt.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "dtilt": {
    "png": "dtilt.png",
@@ -984,7 +984,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/dtilt.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/dtilt.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "dash_attack": {
    "png": "dash_attack.png",
@@ -1059,7 +1059,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/dash_attack.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/dash_attack.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "fsmash": {
    "png": "fsmash.png",
@@ -1157,7 +1157,7 @@
     "recover",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/fsmash.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/fsmash.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "usmash": {
    "png": "usmash.png",
@@ -1247,7 +1247,7 @@
     "recover",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/usmash.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/usmash.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "dsmash": {
    "png": "dsmash.png",
@@ -1361,7 +1361,7 @@
     "ready",
     "ready"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/dsmash.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/dsmash.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "nair": {
    "png": "nair.png",
@@ -1440,7 +1440,7 @@
     "recover",
     "recover"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/nair.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/nair.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "fair": {
    "png": "fair.png",
@@ -1501,7 +1501,7 @@
     "recover",
     "recover"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/fair.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/fair.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "bair": {
    "png": "bair.png",
@@ -1560,7 +1560,7 @@
     "recover",
     "recover"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/bair.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/bair.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "uair": {
    "png": "uair.png",
@@ -1619,7 +1619,7 @@
     "recover",
     "recover"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/uair.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/uair.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "dair": {
    "png": "dair.png",
@@ -1692,7 +1692,7 @@
     "recover",
     "recover"
    ],
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/dair.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/dair.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "turn": {
    "png": "turn.png",
@@ -1709,7 +1709,7 @@
    ],
    "len": 8,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/turn.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/turn.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "turn_run": {
    "png": "turn_run.png",
@@ -1730,7 +1730,7 @@
    ],
    "len": 12,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/turn_run.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/turn_run.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "dash": {
    "png": "dash.png",
@@ -1750,7 +1750,7 @@
    "len": 10,
    "loop": false,
    "ground": 7.3671875,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/dash.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/dash.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   },
   "landing_lag": {
    "png": "landing_lag.png",
@@ -1775,7 +1775,259 @@
    ],
    "len": 16,
    "loop": false,
-   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims/landing_lag.json, rendered and pixelled by tools/art/model3d/mvp_frames.py"
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/landing_lag.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "knockdown": {
+   "png": "knockdown.png",
+   "frames": 22,
+   "at": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    22
+   ],
+   "len": 25,
+   "loop": false,
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/knockdown.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "down_wait": {
+   "png": "down_wait.png",
+   "frames": 14,
+   "at": [
+    0,
+    12,
+    17,
+    21,
+    25,
+    30,
+    36,
+    40,
+    52,
+    57,
+    61,
+    65,
+    70,
+    76
+   ],
+   "len": 80,
+   "loop": true,
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/down_wait.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "getup": {
+   "png": "getup.png",
+   "frames": 24,
+   "at": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "len": 29,
+   "loop": false,
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/getup.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "getup_roll_f": {
+   "png": "getup_roll_f.png",
+   "frames": 30,
+   "at": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+   ],
+   "len": 35,
+   "loop": false,
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/getup_roll_f.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "getup_roll_b": {
+   "png": "getup_roll_b.png",
+   "frames": 30,
+   "at": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+   ],
+   "len": 35,
+   "loop": false,
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/getup_roll_b.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "getup_attack": {
+   "png": "getup_attack.png",
+   "frames": 33,
+   "at": [
+    0,
+    4,
+    5,
+    6,
+    7,
+    8,
+    15,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44
+   ],
+   "len": 45,
+   "loop": false,
+   "active": [
+    [
+     19,
+     20
+    ],
+    [
+     24,
+     25
+    ]
+   ],
+   "roles": [
+    "ready",
+    "ready",
+    "ready",
+    "ready",
+    "ready",
+    "windup",
+    "windup",
+    "windup",
+    "windup",
+    "hit",
+    "hit",
+    "swing",
+    "swing",
+    "swing",
+    "hit",
+    "hit",
+    "follow",
+    "follow",
+    "follow",
+    "follow",
+    "follow",
+    "follow",
+    "recover",
+    "recover",
+    "recover",
+    "recover",
+    "recover",
+    "recover",
+    "recover",
+    "recover",
+    "ready",
+    "ready",
+    "ready"
+   ],
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/getup_attack.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   }
  }
 }

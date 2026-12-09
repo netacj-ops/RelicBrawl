@@ -10,6 +10,14 @@ Updated that evening, by the coordinator: the owner said "bring the old speed ba
 Updated about 08:15: a quality pass on all 37 moves was tried as a sample and turned down by the owner; the frames
 stay as they are (decision 3 below).
 
+> **Read first.** Everything from "Where things stand" down describes the set before the refine pass and is kept
+> as history. It is out of date on these points: the walk is now 24 drawings made for walk_speed 618 (a light jog:
+> at 4.83 px a frame a foot cannot stay down through a step), not the 20-drawing or the 2 px walk; `mvp_frames.py
+> game` would write the pre-refine set, with make_mvp.py's 2 px gait stretched to 4.83, so use `refine_frames.py
+> game`; `art/previews/model3d/mvp/` is the pre-refine set (its walk is 7e0db45's 2 px walk), the current previews
+> are in `art/previews/model3d/refine/`; and the cycles' `ground` is read by view/main.gd, which steps a cycle by
+> speed over ground (MVP §8.6).
+
 ## The refine pass (2026-12-08, evening): all 37 re-animated, blade x1.2
 
 The owner: "use fable to refine the movment and animations looking and working at a high quality. also make his

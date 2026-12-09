@@ -331,6 +331,8 @@ def dizzy():
 FOOT_BALL, FOOT_HEEL = (7.0, -2.8), (-3.0, -4.05)     # the trial foot's ball joint and heel end from its ankle
 UPPER_BODY = ("hips", "spine", "chest", "neck", "upperarm.R", "forearm.R", "hand.R", "upperarm.L", "forearm.L",
               "hand.L", "foot.R", "foot.L")
+# NOT the game's walk any more: WALK_SPEED is 618 again and the game's walk is refine.py's (24 drawings). This gait
+# was fitted to 2 px a frame; at 618 it comes out at 4.83 px a frame, which is neither walk. Kept as history.
 # The walk (WALK_SPEED 256 since the owner's "Slow it to fit": P = 2.0): a foot down 13 of the 20 drawings (strike to
 # toe-off 26 screen px at P), so toe-off falls on a drawing and no foot leaves the ground between two; its sole is held
 # level on screen (level, see step()). Another walk speed needs strike_x and off_x fitted again.

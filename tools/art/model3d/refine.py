@@ -605,6 +605,96 @@ def retime(a, roles=None, deg=2.0):
     return out
 
 
+# ---------------------------------------------------------------- knocked down, and getting up
+# The owner: "the nocked out resting thing when you get hit hard is kind aclunky". Ultimate's set (docs/research/
+# parity/05_knockdown_tech.md): a 25-frame bound, lying, then a getup (29), a getup roll either way (35) or a getup
+# attack (45, hits behind on 19-20 and in front on 24-25). Key poses here, played through retime() like the rolls.
+# He lies face up, head behind him. Lying and rolling drawings are put on the ground row by refine_frames.py.
+def lie(root=(0, -35), legs=(6, -10, -8, -6, -40, -40), hips=90, spine=0, chest=0, neck=0, head=6,
+        sword=(25, 20, -4, 30), shield=(8, 25, 90)):
+    return mm.pose(list(root), legs=legs, hips=[hips, 0, 10], spine=spine, chest=[chest, 0, 12], neck=neck,
+                   head=[head, 0, 0], sword=sword, shield=shield)
+
+
+LIE = lie()
+SIT = lie((-4, -30), (75, -95, 55, -75, -10, -10), 45, -12, -12, -6, -10, (10, 60, 10, 24), (-30, 30, 60))
+SQUAT_FK = lie((2, -22), (100, -125, 95, -120, -15, -10), -10, -12, -10, 0, 4, (14, 60, -30, 18), (34, 52, -4))
+UP = [("up", mm.CROUCH), ("rise", mm.HALF), ("guard", mm.GUARD)]
+
+
+def floor_move(name, length, keys, note, loop=False, roles=None, active=(), deg=2.0, mirror=()):
+    """keys: [(frame, pose name, pose)]."""
+    a = mm.move(name, length, [(n, p, None) for _, n, p in keys], loop=loop, at=[f for f, _, _ in keys], note=note,
+                mirror=mirror)
+    a["_note"] = a["_note"].replace("make_mvp.py", "refine.py")
+    if roles:
+        a["roles"], a["active"] = roles, [list(x) for x in active]
+    return retime(a, deg=deg)
+
+
+def knockdown():
+    """25 frames (the bound). He lands flat on his back: the legs and arms are thrown up by the hit with the
+    ground, the shoulders lift, then everything drops, the heels bounce once and he is still. The last drawing is
+    the lying pose."""
+    return floor_move("knockdown", 25, [
+        (0, "slam", lie((0, -33), (55, -35, 35, -25, -30, -30), 84, 6, 6, 8, 14, (95, 15, 100, 30), (45, 40, 95))),
+        (4, "bound", lie((0, -29), (78, -25, 58, -18, -30, -30), 78, 10, 10, 10, 18, (125, 20, 125, 34), (70, 40, 100))),
+        (10, "drop", lie(legs=(15, -22, 0, -12, -40, -40), spine=2, sword=(50, 20, 40, 30), shield=(30, 35, 92))),
+        (14, "heels", lie((0, -34), (16, -20, -2, -12, -40, -40), sword=(40, 20, 20, 30))),
+        (20, "lie", LIE)], knockdown.__doc__)
+
+
+def down_wait():
+    """A loop of 80 frames, lying: he breathes, the chest and the arms on it rising a little."""
+    return floor_move("down_wait", 80, [
+        (0, "lie", LIE), (40, "in", lie(spine=-3, chest=-4, head=9, sword=(29, 20, 0, 30), shield=(11, 27, 90)))],
+        down_wait.__doc__, loop=True, deg=1.0)
+
+
+def getup():
+    """29 frames. He sits up, pushing off the shield arm, gets his feet under him and stands into the guard."""
+    return floor_move("getup", 29, [(0, "lie", LIE), (6, "sit", SIT), (11, "squat", SQUAT_FK),
+                                    *[(f, n, p) for f, (n, p) in zip((14, 19, 24), UP)]], getup.__doc__)
+
+
+def getup_roll(name, angles, x, note):
+    tuck = mm.pose([0, 0], hips=[-6, 0, 10], spine=-12, chest=[-10, 0, 12], neck=-10, head=[-20, 0, 0],
+                   uR=[40, 20, 0], fR=100, hR=[-150, 0, -40], uL=[50, 22, 0], fL=60, hL=[-20, 12, 0])   # make_mvp's
+    balls = [(f, f"roll{k}", mm.ball(tuck, a, (x, mm.ROLL_Z))) for k, (f, a) in enumerate(zip((5, 9, 13, 17), angles))]
+    return floor_move(name, 35, [(0, "lie", LIE), *balls, *[(f, n, p) for f, (n, p) in zip((21, 26, 30), UP)]], note)
+
+
+def getup_roll_f():
+    """35 frames. He throws himself up and over forward, tucked, and comes out of the roll in a crouch, facing the
+    way he faced (the sim moves him; the roll is drawn in place)."""
+    return getup_roll("getup_roll_f", (-30, -120, -210, -300), 4, getup_roll_f.__doc__)
+
+
+def getup_roll_b():
+    """35 frames. He pulls his knees over his head and rolls backward, tucked, and comes out of the roll in a
+    crouch, facing the way he faced (the sim moves him; the roll is drawn in place)."""
+    return getup_roll("getup_roll_b", (174, 264, 354, 444), 4, getup_roll_b.__doc__)
+
+
+def getup_attack():
+    """45 frames, active 19-20 (behind him) and 24-25 (in front). He sits up winding the sword across his body,
+    whips round on one knee and cuts down behind him (drawn mirrored: struck with the far arm facing forward, the
+    blade is hidden by his body and shield), turns back with the sword over his head and cuts down in front, then
+    stands into the guard."""
+    kneel = (80, -110, 15, -100, -10, -40)
+    over = lie((0, -25), kneel, 14, 0, 4, 0, -6, (150, 20, 110, 24), (30, 55, 10))
+    front = lie((2, -25), kneel, -8, -8, -12, 4, 6, (96, 6, -8, 23), (10, 70, 0))
+    return floor_move("getup_attack", 45, [
+        (0, "lie", LIE),
+        (8, "prop", lie((-4, -30), (75, -95, 55, -75, -10, -10), 50, -10, -8, -4, -6, (70, 80, 40, 24), (-30, 30, 60))),
+        (15, "over_b", over), (19, "back", front), (21, "over", over), (24, "front", front),
+        (26, "through", lie((2, -25), kneel, -10, -9, -14, 4, 6, (84, 6, -24, 26), (14, 68, 0))),
+        (32, "squat", SQUAT_FK), *[(f, n, p) for f, (n, p) in zip((35, 39, 42), UP)]],
+        getup_attack.__doc__, mirror=("over_b", "back"),
+        roles=["ready", "windup", "windup", "hit", "swing", "hit", "follow", "recover", "recover", "recover", "ready"],
+        active=[(19, 20), (24, 25)])
+
+
 def jab1():
     a = ma.jab1()
     a["roles"] = ["ready", "windup", "hit", "follow", "recover", "ready"]     # mvp_frames.ROLES
@@ -612,8 +702,11 @@ def jab1():
 
 
 OWN = {"walk": walk, "run": run, "fsmash": fsmash, "hit": hit, "fall": fall, "jump": jump, "tumble": tumble,
-       "turn": turn, "turn_run": turn_run, "dash": dash, "land": land, "landing_lag": landing_lag}
-EXTRA = ["turn", "turn_run", "dash", "landing_lag"]      # more than the first 37: states that had a stand-in       # animated here, on tracks
+       "turn": turn, "turn_run": turn_run, "dash": dash, "land": land, "landing_lag": landing_lag,
+       "knockdown": knockdown, "down_wait": down_wait, "getup": getup, "getup_roll_f": getup_roll_f,
+       "getup_roll_b": getup_roll_b, "getup_attack": getup_attack}
+FLOOR = ["knockdown", "down_wait", "getup", "getup_roll_f", "getup_roll_b", "getup_attack"]     # lying and getting up
+EXTRA = ["turn", "turn_run", "dash", "landing_lag"]      # more than the first 37: states that had a stand-in
 KEPT = {f.__name__.replace("shield_hold", "shield"): f for f in mm.MOVES}
 KEPT["jab1"] = jab1
 
@@ -652,7 +745,7 @@ def selfcheck():
 if __name__ == "__main__":
     selfcheck()
     OUT.mkdir(exist_ok=True)
-    assert len(NAMES) == 37 + len(EXTRA)
+    assert len(NAMES) == 37 + len(EXTRA) + len(FLOOR)
     for name in sys.argv[1:] or NAMES:
         a = make(name)
         (OUT / f"{name}.json").write_text(json.dumps(a, indent=1), encoding="utf-8")

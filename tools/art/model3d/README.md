@@ -232,3 +232,5 @@ The game's frames now come from these two, not from make_mvp.py and mvp_frames.p
 the pass). `python -B tools/art/model3d/refine.py` writes `anims_refine/<move>.json` for all 37; then
 `refine_frames.py render | check | game | sheet | reach`. The blade is 1.2x (`refine_frames.BLADE`). What each does
 and what changed: docs/handoff/art-3d.md, "The refine pass".
+The walk described above (2.0 px a frame at WALK_SPEED 256, a foot always down) is make_mvp.py's old walk, not
+the game's: WALK_SPEED is 618 again and the game's walk is refine.py's 24 drawings.

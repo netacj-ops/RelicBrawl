@@ -23,11 +23,15 @@ import refine
 ROOT = HERE.parents[2]
 NEW, ANIMS, GAME_ANIMS = mf.PREV / "refine", HERE / "anims_refine", mf.ANIMS
 OLD = NEW / "before"             # the game's renders before this pass (a copy of art/previews/model3d/mvp)
-mf.MOVES, mf.STANDING = mf.MOVES + refine.EXTRA, mf.STANDING + refine.EXTRA
+mf.SOURCE = ("3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/{}.json "
+             "(refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py")
+mf.MOVES, mf.STANDING = mf.MOVES + refine.EXTRA + refine.FLOOR, mf.STANDING + refine.EXTRA
+# not in content/ yet: the art sets its hit frames (docs/handoff/knockdown-frames.md), and entry() checks them
+mf.CLS["getup_attack"] = {"len": 45, "active": [[19, 20], [24, 25]]}
 mf.MVP, mf.ANIMS = NEW, ANIMS    # mvp_frames' game, sheet and check steps then work on the refined set
 BLADE = 1.2                     # the blade's new length against the bought model's (the owner: "a little longer")
 SAMPLE = ["walk", "run", "fsmash", "hit"]
-SOLE, ROLLS = 143, ("roll_f", "roll_b")   # the row a planted sole is on (check_hf.py); the moves that roll on the ground
+SOLE, ROLLS = 143, ("roll_f", "roll_b", *refine.FLOOR)   # the row a planted sole is on (check_hf.py); the moves that roll on the ground
 STEEL = [(138, 141, 146, 255), (201, 202, 201, 255), (236, 238, 232, 255)]     # the swoosh, oldest to newest
 S = 3
 
@@ -42,6 +46,8 @@ def trail(m):
     """Draw each swing drawing's swoosh under him: the outer part of the blade's path since the drawing before, widest
     and brightest where the blade is now, thinning to its tip where it was. Then rebuild the strip."""
     meta = json.loads((NEW / "raw" / f"{m}_A.json").read_text(encoding="utf-8"))
+    flipped = {d["at"]: bool(d.get("mirror")) for d in
+               json.loads((ANIMS / f"{m}.json").read_text(encoding="utf-8"))["drawings"]}
     for d in meta["drawings"]:
         if "trail" not in d:
             continue
@@ -49,6 +55,8 @@ def trail(m):
         im = Image.open(f).convert("RGBA")
         under = Image.new("RGBA", im.size)
         dr, path = ImageDraw.Draw(under), d["trail"]
+        if flipped[d["at"]]:                    # a drawing shown mirrored: its swoosh goes with it
+            path = [(191 - p[0], p[1], 191 - p[2], p[3]) for p in path]
         n = len(path) - 1
         inner = lambda p, k: (p[0] + (p[2] - p[0]) * k, p[1] + (p[3] - p[1]) * k)
         for i in range(n):
@@ -105,7 +113,7 @@ def ground_of(folder, m):
 def before_after(m, pause=30):
     """Both versions at game speed, side by side. A cycle plays as view/main.gd plays it at the game's full speed
     (the phase moves by speed / the cycle's own "ground" a frame) over ground ticks moving at that speed."""
-    sides = [("now in the game", OLD), (f"refined, blade x{BLADE}", NEW)]
+    sides = [("before the refine pass", OLD), (f"refined, blade x{BLADE}", NEW)]
     seqs = [sa.load(str(d), m, "A") for _, d in sides]
     bx = sa.box(seqs)
     bx = (bx[0], bx[1], bx[2], max(bx[3], 150))
