@@ -737,6 +737,21 @@ func test_rising_through_the_box_never_grabs() -> void:
 			assert_true(f.y <= py, "step %d: in the box's height but not moving down, so no grab" % k)
 	assert_eq(grabbed, 18, "caught on the first step down")
 
+## Shield with a direction held through a ledge roll (keyboard 1's Space with A, D or S): the roll spends the push
+## (MVP §4.7.8, §4.5), so it ends in a shield, not a second dodge.
+func test_a_ledge_roll_spends_the_push_held_with_shield() -> void:
+	for push: Vector2i in [Vector2i(127, 0), Vector2i(-127, 0), Vector2i(0, 127)]:
+		_hang_left()
+		var held := _in(InputFrame.SHIELD, push.x, push.y)
+		_hold(held)
+		assert_eq(f.state, S.LEDGE_ROLL, "%s: Shield rolls" % push)
+		for k in Fighter.ROLL_FRAMES + 4:
+			if f.state != S.LEDGE_ROLL:
+				break
+			_hold(held)
+		assert_eq(f.state, S.SHIELD, "%s: the roll ends in a shield, not a second dodge" % push)
+
+
 func test_the_grab_snaps_over_two_frames() -> void:
 	f.spawn(80, 205)
 	assert_true(_wait_for(S.LEDGE_HANG, 30))

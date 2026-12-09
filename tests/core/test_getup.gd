@@ -218,6 +218,24 @@ func test_a_getup_roll_spends_its_flick() -> void:
 	assert_eq(f.state, S.SHIELD, "the roll ends in a shield, not a second roll from the same flick (MVP §4.5)")
 
 
+## Keyboard 1's RMB with A or D on one step (MVP §6.6 rule 1): the Smash press waits a step for its direction (§4.5),
+## and its push must not roll first. Held on, the used press makes no smash after the getup attack.
+func test_a_smash_press_with_a_push_is_the_getup_attack_a_step_later() -> void:
+	for sx: int in [127, -127]:
+		var f := _lying(30)
+		var held := _in(InputFrame.SMASH, sx, 0, InputFrame.C_RIGHT if sx > 0 else InputFrame.C_LEFT)
+		_step(held)
+		assert_eq([f.state, f.state_frame], [S.KNOCKDOWN, 30], "push %d: still lying on the press's step" % sx)
+		_step(held)
+		assert_eq([f.state, _move_name(f), f.facing], [S.ATTACK, "getup_attack", 1], "push %d: then the getup attack" % sx)
+		var more: Array = []
+		for k in 60:
+			_step(held)
+			if f.state == S.ATTACK and _move_name(f) != "getup_attack":
+				more.append(_move_name(f))
+		assert_eq(more, [], "push %d: held on, no smash after it" % sx)
+
+
 func test_an_option_on_the_timers_last_frame_beats_the_forced_getup() -> void:
 	var at: int = Fighter.DOWN_BOUND + Tuning.new().down_frames  # 245: the step where the timer runs out
 	var f := _lying(at)

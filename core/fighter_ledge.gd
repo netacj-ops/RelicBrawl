@@ -72,6 +72,7 @@ func _hang(stage: Stage) -> void:
 	if _use(InputFrame.JUMP) or _flick_y(-1, JUMP_STICK, JUMP_FLICK):
 		_ledge_jump()
 	elif _use(InputFrame.SHIELD):
+		_spend(true, true)  # one push, one action (MVP §4.5): a direction held with Shield gives no second dodge after it
 		invuln = getup_decay(ROLL_INVULN, ledge_grabs)
 		_enter(State.LEDGE_ROLL)
 	elif toward or up:

@@ -82,12 +82,15 @@ func _ground_control() -> void:
 			vx = _approach(vx, 0, _t.traction)  # MVP §4.3
 
 
-## Lying past the bound (MVP §6.6): Ultimate's choices, in its order. True if one started on this step. Shield and
+## Lying past the bound (MVP §6.6): Ultimate's choices, in its order. True if one started on this step, or a new Smash
+## press holds them for a step. Shield and
 ## Jump do nothing here, as in Ultimate; Grab does nothing either (UNSURE: Ultimate's grab button may count as Attack).
 func _down_option() -> bool:
 	if _use(InputFrame.ATTACK) or _use(InputFrame.SPECIAL) or _use(InputFrame.SMASH):
 		_start_attack(Moves.id_of("getup_attack"), facing)
 		invuln = GETUP_ATTACK_INVULN
+	elif InputFrame.pressed(_input, prev_input, InputFrame.SMASH) and not _moves.is_empty():
+		vx = _approach(vx, 0, _t.traction)  # a Smash press waits a step for its direction (§4.5): rule 1 then, no roll from its push first
 	elif absi(_sx) >= GETUP_STICK:
 		_spend_x()  # one flick, one action (MVP §4.5): no shield roll from it when the getup roll ends
 		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
