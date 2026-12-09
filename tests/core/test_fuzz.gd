@@ -1,0 +1,78 @@
+extends GutTest
+## Random fights that must keep the rules, from the full audit (FUZZ-4; the gaps COMBAT-4, DATA-4 and DEFENCE-6 name).
+## Two seeds of the pressure mix on the real content with every invariant of fuzz_lib.gd's Checker and its rest
+## check; one rollback pass (wrong guesses, then a load and a re-step, on the same Sim and on a fresh one) through
+## states the hand-written rollback tests never save: the ledge, lying, the lock, a broken shield; and a 2-player
+## world fed mirrored inputs that must stay its own mirror. About 7 s. A failure prints the kind, the frame and the
+## seed; fuzz_lib.gd's replay() and shrink() turn that into a short input script.
+
+const Lib := preload("res://tests/core/fuzz_lib.gd")
+
+
+func test_invariants_two_seeds() -> void:
+	var hits := 0
+	for sd in [1, 2]:
+		var r: Dictionary = Lib.run_match(Lib.Mix.PRESSURE, 4 if sd == 1 else 3, sd, 1400, 1600, true, 99)
+		var c = r.checker
+		if c.count > 0:
+			gut.p(c.report())
+		assert_eq(c.count, 0, c.label)
+		hits += c.hits
+	assert_gt(hits, 10, "the matches really fight")
+
+
+func test_rollback_one_seed() -> void:
+	var players := 3
+	var frames := 700
+	var sim: Sim = Lib.make_sim(players, 99, true)
+	var gen = Lib.Gen.new(Lib.Mix.BIASED, players, 7)
+	gen.survive = 900
+	var script: Array[PackedInt32Array] = []
+	var states: Array[PackedInt64Array] = []
+	var events := PackedStringArray()
+	for f in frames:
+		states.append(sim.save_state())
+		script.append(gen.next(sim))
+		sim.step(script[f])
+		events.append(str(sim.events))
+	states.append(sim.save_state())
+	var b: Sim = Lib.make_sim(players, 99, true)
+	var r := Rng.new(99)
+	var f := 0
+	var bad := 0
+	while f < frames and bad == 0:
+		var n: int = mini(r.range_int(1, 8), frames - f)
+		var saved: PackedInt64Array = b.save_state()
+		for k in n:  # wrong guesses: every player repeats the input of the frame before the rollback
+			b.step(script[maxi(f - 1, 0)])
+		b.load_state(saved)
+		var fresh: Sim = Lib.make_sim(players, 99, true, 4242)
+		fresh.load_state(saved)
+		for k in n:
+			b.step(script[f + k])
+			fresh.step(script[f + k])
+			if b.save_state() != states[f + k + 1] or fresh.save_state() != states[f + k + 1] or str(b.events) != events[f + k]:
+				bad += 1
+				gut.p("rollback mismatch: loaded at frame %d, re-step %d" % [f, f + k])
+				break
+		f += n
+	assert_eq(bad, 0, "a load and a re-step give the straight run's states and events")
+
+
+func test_a_two_player_world_is_its_own_mirror() -> void:
+	var sim: Sim = Lib.make_sim(2, 99, true)
+	var gen = Lib.Gen.new(Lib.Mix.BIASED, 2, 5)
+	gen.survive = 900
+	var hits := 0
+	for f in 1500:
+		var inputs: PackedInt32Array = gen.next(sim)
+		inputs[0] = Lib.norm(inputs[0])
+		inputs[1] = Lib.mirror_input(inputs[0])
+		sim.step(inputs)
+		for e: Dictionary in sim.events:
+			hits += 1 if e.type == "hit" else 0
+		var d: String = Lib.compare(sim, sim, true)
+		if d != "":
+			fail_test("frame %d: %s" % [f, d])
+			return
+	assert_gt(hits, 4, "they traded hits")
