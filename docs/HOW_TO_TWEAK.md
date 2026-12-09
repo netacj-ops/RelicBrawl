@@ -7,7 +7,13 @@ No programming needed. Every number you may change sits in two text files in `co
 - **Double-click `play.cmd`** in the project folder. A black window opens next to the game and shows Godot's messages. It closes with the game; if the game cannot start, it stays open so you can read why. It needs Godot 4.7.2 (`winget install GodotEngine.GodotEngine`).
 - **Or open the project in Godot** and press **F5** (Run Project). Inside the game window F5 means "reload the data" instead (section 4).
 
-**Local play** opens the stage select, as in Smash: six stages and Random. Move with the arrows, WASD, the d-pad or the stick, fight with Enter, a click, a keyboard's Attack key or the gamepad's right face button, go back with Esc or Special. After a win, Enter is a rematch on the same stage and Esc goes back to the stage select. During a fight, Esc (or a gamepad's Start) pauses it. **Controls**, on the menu and on that pause panel, changes your keys and buttons (section 3).
+**Local play** opens the Players screen, as in Smash: a card for each of P1 to P4, in his colour. Click a card's type to change it: HMN (a human), CPU or OFF. P1 is always you. P2 is a human on keyboard 2 (and a gamepad, if one sits there) or the CPU. P3 and P4 are the CPU or off, and a human once a gamepad sits there. With a gamepad or the arrows, move to a type and press the right face button (Space on the keys).
+
+**To play 3 or 4 players on one PC:** on the Players screen, press a button on each friend's gamepad: it takes the card that says "Press a button on a gamepad to join" and makes it a human. Or turn P3 and P4 on as CPUs. A human card's "Gamepad" line hands a gamepad to that card: click it to go through the connected ones. Your choices stay until you close the game or go online.
+
+Then **Fight** (or Enter, or Start) opens the stage select: six stages and Random. Move with the arrows, WASD, the d-pad or the stick, fight with Enter, a click, a keyboard's Attack key or the gamepad's right face button, go back with Esc or Special (to the Players screen; Esc there goes back to the menu). After a win, Enter is a rematch on the same stage and Esc goes back to the stage select. During a fight, Esc (or a gamepad's Start) pauses it. **Controls**, on the menu and on that pause panel, changes your keys and buttons (section 3).
+
+**To play online, 2 to 4 players:** pick **Host online**, then a stage. The lobby shows a room code: send it to your friends (in a browser, C copies a link to send instead). Each friend picks **Join** and types the code. The lobby lists everyone, P1 (the host) to P4, with "connecting..." until that player has reached everyone. Once every row is ready, the host presses **Start** (or Enter). 3 and 4 players online is still in testing: it may drop players. Esc or **Leave** leaves the room.
 
 **Options.** Open a command window in the project folder (type `cmd` in Explorer's address bar and press Enter) and put words after `--`:
 
@@ -18,7 +24,7 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 | Word | Does |
 |---|---|
 | `cpu=1,2` | These players are played by the CPU, in fight mode. Players count from 1, so `cpu=1,2` lets you watch two CPUs |
-| `players=3` | Number of fighters, 2 to 4 |
+| `players=3` | Number of fighters, 2 to 4: the extra ones are CPUs |
 | `lives=1` | Lives per player |
 | `seed=7` | The match's random seed |
 | `overlay=1` | Start with the hitbox overlay on, as if you had pressed F1 |
@@ -28,13 +34,13 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 
 | Player | Played with |
 |---|---|
-| 1 (you) | Keyboard 1 and the first gamepad to join, both at once: use either |
-| 2 | The second gamepad to join, or keyboard 2 (press F6 until the CPU is off). Without a gamepad the CPU plays player 2 (fight mode). F6 changes its mode |
-| 3, 4 | The third and fourth gamepad to join (the match restarts with one more fighter). Without one, the CPU plays them |
+| 1 (you) | Keyboard 1, the mouse and a gamepad, all at once: use any of them |
+| 2 | HMN on the Players screen: keyboard 2 and a gamepad. CPU: the CPU (fight mode; F6 changes its mode) |
+| 3, 4 | HMN: a gamepad each. CPU: the CPU. OFF: not in the fight |
 
-**A gamepad joins when you press any button on it.** The first to press is player 1, the next player 2, and so on; the top bar says who holds which. Unplugging one moves nobody else: plug it back in and press a button to get the seat back. Start pauses a fight, and after a win it is a rematch. In a browser, click the game first: a browser only shows a gamepad to the page after a button press.
+**A gamepad joins when you press any button on it.** It takes the first player that has no gamepad and no one on a keyboard. Once you have used keyboard 1 or the mouse, P1 is yours, so friends' gamepads go to P2, P3 and P4; if you start on a gamepad before touching a key or the mouse, it is P1's. P2 counts as keyboard 2's while the Players screen has him HMN, or once keyboard 2 has played him. The joining player becomes a human (the match restarts if he is a new fighter), and the top bar says who holds which. Unplugging one moves nobody else: the CPU plays that fighter until a gamepad joins there again. Start pauses a fight, and after a win it is a rematch. In a browser, click the game first: a browser only shows a gamepad to the page after a button press. That click counts as the mouse, so a gamepad then goes to P2: on the Players screen, P1's "Gamepad" line takes it back.
 
-A match has 2 fighters. F7 makes it 3 or 4.
+A match has the fighters the Players screen has on, 2 to 4 (P1 and a CPU at first). F7 in a fight adds one more, a CPU, and after 4 goes back to 2.
 
 **Use gamepads for more than one human.** Two players on one keyboard lose key presses: most keyboards cannot report many keys held at once. Keyboard 2 also needs a number pad.
 
@@ -114,8 +120,8 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 | F3 | Drawn frames or the paper doll |
 | F4 | Tuning panel on or off |
 | F5 | Read both data files again and restart the match |
-| F6 | CPU mode: off, stand, shield, fight. The screen shows it next to "CPU" |
-| F7 | Number of fighters: 2, 3, 4 (restarts) |
+| F6 | CPU mode: off, stand, shield, fight. The screen shows it next to "CPU". Off: no CPU at all, every player plays with his keys or gamepad |
+| F7 | One more fighter, a CPU, up to 4, then back to 2 (restarts). The Players screen is the proper way to pick them |
 | F9 | Stick jump on or off for every gamepad (saved with your controls) |
 | Enter | A rematch on the same stage, once someone has won (a gamepad's Start too) |
 | Esc | During a fight: the pause panel, with Resume, Controls and Menu (a gamepad's Start too). Once someone has won: back to the stage select (a gamepad's Back too) |

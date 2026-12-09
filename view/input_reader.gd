@@ -2,10 +2,11 @@ class_name InputReader
 extends RefCounted
 ## Turns real devices into InputFrame ints (MVP §2.1, §2.2), through each player's controls (view/bindings.gd). Lives
 ## outside core/: the sim never touches devices, and a remap never changes what an InputFrame means.
-## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 and 4 = the
-## third and fourth. A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
-## (leave()), so plugging one in or out never moves another player, and a device that only looks like a gamepad
-## never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
+## Player 1 = keyboard 1 and the mouse, player 2 = keyboard 2, each with the gamepad in his seat; players 3 and 4 = the
+## gamepads in theirs. A gamepad joins with its first button press (join(), by free_seat()'s rule) and keeps its seat
+## until it is unplugged (leave()), so plugging one in or out never moves another player, and a device that only looks
+## like a gamepad never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the
+## pad on a tie.
 
 const MODIFIER := 86  # the walk modifier and light attack: both axes, past crouch (84), under platform drop (87) and the dodges (89)
 const RIGHT_PUSHED := 64  # the right stick counts as pushed past 0.5 (Ultimate's own value is unverified)
@@ -18,16 +19,52 @@ static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each pl
 static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
 static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
+static var keys_used: Array[bool] = [false, false]  # keyboard 1 (with the mouse), keyboard 2: used this session (note_keys)
+static var keyboard_2 := false  # P2 is a human on keyboard 2, picked on the Players screen (view/players_screen.gd)
 
 
-## Seats a gamepad at the lowest free seat. Returns the seat, or -1 if it already has one or all four are taken.
+## Seats a gamepad at free_seat(). Returns the seat, or -1 if it already has one or all four are taken.
 static func join(device: int) -> int:
 	if device in seats:
 		return -1
-	var s: int = seats.find(-1)
+	var s: int = free_seat()
 	if s >= 0:
 		seats[s] = device
 	return s
+
+
+## Where the next gamepad to join sits (MVP §2.1): the lowest seat with no gamepad and no keyboard player (on_keys), so
+## a friend's pad never lands on the owner's mouse and keyboard; if every seat is taken that way, the lowest with no
+## gamepad. -1 when all four have one.
+static func free_seat() -> int:
+	for s in seats.size():
+		if seats[s] < 0 and not on_keys(s):
+			return s
+	return seats.find(-1)
+
+
+## True while a keyboard player has this seat: P1 once keyboard 1 or the mouse has been used, P2 while the Players
+## screen has him on keyboard 2 or once keyboard 2 has played him.
+static func on_keys(player: int) -> bool:
+	return player < Bindings.KEYBOARDS and (keys_used[player] or (player == 1 and keyboard_2))
+
+
+## Notes the keyboards in use (free_seat), from `down(code)`, whether a key or mouse button is held (_down on the real
+## devices): keyboard 1 once any input it binds is held, on any screen; keyboard 2 once one of its keys is held while it
+## plays P2 (`plays_2`: a local fight, P2 not a CPU), so the arrows that move a menu's focus do not count. view/main.gd
+## calls it every frame: a poll, because the stage select takes W A S D and K before main.gd's _input sees them.
+static func note_keys(plays_2: bool, down: Callable) -> void:
+	# shortcut: a press shorter than a physics frame (a touchpad tap) is missed; note the events too if that shows up
+	for p in Bindings.KEYBOARDS:
+		if not keys_used[p] and (p == 0 or plays_2):
+			for codes: Array in Bindings.device(p, "keys").binds.values():
+				keys_used[p] = keys_used[p] or codes.any(down)
+
+
+## Whether a key or mouse button is held, on any screen: unlike _held, a click on a menu counts.
+static func _down(code: String) -> bool:
+	var n: int = int(code.get_slice(":", 1))
+	return Input.is_physical_key_pressed(n as Key) if code.begins_with("key:") else Input.is_mouse_button_pressed(n as MouseButton)
 
 
 ## Frees an unplugged gamepad's seat. Returns the seat it had, or -1.
@@ -54,9 +91,10 @@ static func has_pad(player: int) -> bool:
 	return _pad(player) >= 0
 
 
-## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged.
-static func read(player: int) -> int:
-	var pad: int = _pad(player)
+## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged. `seat`: whose
+## gamepad, if not his own (online the one player here has the first gamepad seated, view/main.gd).
+static func read(player: int, seat := -1) -> int:
+	var pad: int = _pad(seat if seat >= 0 else player)
 	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2) if player < Bindings.KEYBOARDS else -1
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL

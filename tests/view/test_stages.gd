@@ -1,8 +1,9 @@
 extends GutTest
 ## The stages (view/stage_view.gd) and the stage select (view/stage_select.gd): every art/stages/<id>/stage.json loads
 ## with its layers and keeps core/stage.gd's one layout; the select moves, picks and goes back by keys, pad, stick and
-## mouse; and view/main.gd goes menu, stage select, fight, rematch, stage select, menu. The keyboards' confirm and back
-## keys are their Attack and Special bindings (view/bindings.gd): the defaults here, never the owner's saved file.
+## mouse; and view/main.gd goes menu, Players, stage select, fight, rematch, stage select, Players, menu. The keyboards'
+## confirm and back keys are their Attack and Special bindings (view/bindings.gd): the defaults here, never the owner's
+## saved file.
 
 var _controls_path := ""
 
@@ -194,7 +195,10 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	assert_not_null(game.menu, "no command-line words: the menu")
 	game.menu.local.emit()
 	assert_null(game.menu)
-	assert_not_null(game.picker, "Local play opens the stage select")
+	assert_not_null(game.players, "Local play opens the Players screen")
+	game.players.fight.emit()
+	assert_null(game.players)
+	assert_not_null(game.picker, "Fight: the stage select")
 	var frame: int = game.sim.frame
 	for n in 3:
 		game._physics_process(1.0 / 60.0)
@@ -227,4 +231,7 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	assert_eq(game.picker.cursor, StageView.IDS.find("castle"), "on the stage just played")
 	game.picker.back.emit()
 	assert_null(game.picker)
-	assert_not_null(game.menu, "back from the stage select: the menu")
+	assert_not_null(game.players, "back from the stage select: the Players screen")
+	game.players.back.emit()
+	assert_null(game.players)
+	assert_not_null(game.menu, "and back from it, the menu")
