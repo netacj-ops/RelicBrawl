@@ -19,7 +19,7 @@
     {"key": "jumpsquat_frames", "value": 3, "default": 3, "min": 1, "max": 10, "step": 1, "unit": "frames", "group": "Jump", "label": "Crouch before a jump"},
     {"key": "short_hop", "value": 977, "default": 977, "min": 300, "max": 2500, "step": 8, "unit": "subpx", "group": "Jump", "label": "Short hop strength"},
     {"key": "full_hop_boost", "value": 2479, "default": 2479, "min": 500, "max": 5000, "step": 8, "unit": "subpx", "group": "Jump", "label": "Full hop: speed of its fast start"},
-    {"key": "boost_frames", "value": 4, "default": 4, "min": 0, "max": 10, "step": 1, "unit": "frames", "group": "Jump", "label": "Full hop: length of its fast start"},
+    {"key": "boost_frames", "value": 4, "default": 4, "min": 1, "max": 10, "step": 1, "unit": "frames", "group": "Jump", "label": "Full hop: length of its fast start"},
     {"key": "full_hop_rise", "value": 944, "default": 944, "min": 300, "max": 2500, "step": 8, "unit": "subpx", "group": "Jump", "label": "Full hop: speed after the fast start"},
     {"key": "air_jump", "value": 1395, "default": 1395, "min": 300, "max": 3000, "step": 8, "unit": "subpx", "group": "Jump", "label": "Double jump strength"},
     {"key": "air_jumps", "value": 1, "default": 1, "min": 0, "max": 5, "step": 1, "unit": "count", "group": "Jump", "label": "Jumps in the air"},

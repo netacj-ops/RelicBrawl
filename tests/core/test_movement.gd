@@ -342,3 +342,28 @@ func test_lives_respawn_and_out() -> void:
 	_hold(N, 60)
 	assert_eq(f.lives, 0)
 	assert_eq(f.state, S.OUT)
+
+
+## A review case (the full audit's MOVE-4): the full hop's own rise starts when its boost runs out, so with
+## `boost_frames` 0 it never started and every full hop was a short hop. The F4 panel's lowest value is 1: there a
+## held Jump still rises higher than a tapped one.
+func test_the_shortest_boost_keeps_the_full_hop() -> void:
+	var lowest := 0
+	for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://content/tuning.json")).entries:
+		if entry.key == "boost_frames":
+			lowest = int(entry.min)
+	assert_eq(lowest, 1, "the file's lowest boost_frames")
+	var rises: Array[int] = []
+	for held: int in [80, 2]:
+		var t := Tuning.new()
+		t.set_value(&"boost_frames", lowest)
+		sim = Sim.new(1, 1, 3, t)
+		f = sim.fighters[0]
+		_hold(N, 10)
+		var y0: int = f.y
+		var top: int = f.y
+		for n in 80:
+			_hold(InputFrame.pack(J, 0, 0) if n < held else N)
+			top = mini(top, f.y)
+		rises.append(y0 - top)
+	assert_gt(rises[0], rises[1] * 6 / 5, "full hop %d, short hop %d (sub-pixels)" % [rises[0], rises[1]])

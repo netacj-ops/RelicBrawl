@@ -707,7 +707,7 @@ Every number the owner may tweak. One entry per number:
 | Jump | jumpsquat_frames | 3 | 1 | 10 | 1 | frames | Crouch before a jump | U |
 | Jump | short_hop | 977 | 300 | 2500 | 8 | subpx | Short hop strength | P |
 | Jump | full_hop_boost | 2479 | 500 | 5000 | 8 | subpx | Full hop: speed of its fast start | P |
-| Jump | boost_frames | 4 | 0 | 10 | 1 | frames | Full hop: length of its fast start | U |
+| Jump | boost_frames | 4 | 1 | 10 | 1 | frames | Full hop: length of its fast start (at 0 the full hop's own rise never started and it was a short hop: the full audit's MOVE-4) | U |
 | Jump | full_hop_rise | 944 | 300 | 2500 | 8 | subpx | Full hop: speed after the fast start | P |
 | Jump | air_jump | 1395 | 300 | 3000 | 8 | subpx | Double jump strength | P |
 | Jump | air_jumps | 1 | 0 | 5 | 1 | count | Jumps in the air | P |
@@ -986,6 +986,7 @@ In step 1, `Tuning` has every key of §3.3, all 94, and `KEYS` lists them. The 2
 |---|---|---|
 | `test_full_hop_is_about_two_body_heights` | `assert_between(arc.x, 74, 78, …)` → `69, 72`; `assert_between(arc.y, 54, 59, …)` → `52, 57` | The full hop rises 33.66 u (70 px) in 53 frames. Since the owner's "less floaty" (§1.3): 33.64 u in 51 frames, the window `50, 55` |
 | `test_short_hop_when_jump_is_let_go_during_jumpsquat` | `assert_between(arc.x, 35, 38, …)` → `33, 35` | It rises 16.25 u (8702 sub-px: 33 px, as the test cuts it). Its 39 frames still fit 38 to 43. Since the owner's "less floaty" (§1.3): 16.23 u in 37 frames, the window `36, 41` |
+| `test_the_shortest_boost_keeps_the_full_hop` (new) | `content/tuning.json`'s lowest `boost_frames` is 1; with it, Jump held 80 frames against 2 | The full hop rises more than 6/5 of the short hop (the full audit's MOVE-4) |
 | `test_one_air_jump_as_high_as_a_full_hop_then_no_more` | `assert_between(…, 74, 78, "air jump rise in px")` → `69, 72` | The double jump rises 33.64 u (70 px) |
 | `test_dash_dance` | After `_hold(_in(0, -127))`: `assert_eq(f.state, S.TURN_DASH, "a dash back stands still first")`, `assert_eq(f.facing, -1)`, `assert_eq(f.vx, 0)`. Then add `_hold(_in(0, -127), 2)`, `assert_eq(f.state, S.DASH)`, `assert_eq(f.vx, 0)`, `_hold(_in(0, -127))`, `assert_lt(f.vx, 0)` | A dash back stands still 3 frames (§4.7.3). The first half, a forward dash moving by frame 4, still passes |
 | `test_run_turn_skids_then_runs_the_other_way` | `assert_eq(f.facing, 1, "still facing forward while skidding")` → `assert_eq(f.facing, -1, "the facing turns on the first frame")` | Ultimate turns at once (§4.7.4). The rest passes: RUN again after 10 frames |
