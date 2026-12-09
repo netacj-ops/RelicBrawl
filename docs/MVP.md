@@ -14,7 +14,7 @@ Words used: **sim** = the simulation in `core/`. **view** = everything in `view/
 
 Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; the research is in `docs/research/parity/`). What waits for wave 2 is in §1.2. What changes in the code that is already built is in §1.3.
 
-- One fighter for every player: the Gladiator, weapon class `short_sword`, with numbers inside Ultimate's sword fighters' band (§3.2, §3.3), except the two that §1.3 names: `jab1`'s FAF and `walk_speed`, the owner's slower pick.
+- One fighter for every player: the Gladiator, weapon class `short_sword`, with numbers inside Ultimate's sword fighters' band (§3.2, §3.3), except the one that §1.3 names: `jab1`'s FAF.
 - All 15 normal attacks, from data: `jab1`, `jab2`, `jab3`, `ftilt`, `utilt`, `dtilt`, `dash_attack`, `fsmash`, `usmash`, `dsmash` (with charge), `nair`, `fair`, `bair`, `uair`, `dair` (with landing lag and auto-cancel).
 - Ultimate's controls (§2): its gamepad layout (shield on the triggers, grab on the bumpers; grab does nothing until wave 2). Smash attacks by Ultimate's flick rule and Ultimate's right stick; on a keyboard the Smash key works as the right stick (§2.3). Stick jump on for gamepads (F9 turns it off), the short hop by two jump buttons, every stick action at Ultimate's threshold and window, and the hold buffer.
 - Movement, ledges and respawn by Ultimate's rules (§4.7): the walk by the stick, the standing turn, the dash and the dash back, the run, the skid and the run turnaround; crouch, teeter, and which states stop at an edge; the jump's sideways speed, drift, the fast fall, falling through thin platforms, light and heavy landings; the ledge grab, the regrab timings and the getup decay, the lockouts, the hang timeout and the tap-up ledge jump; the respawn platform and the invincibility after it.
@@ -111,7 +111,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Wave 1 takes all of Ultimate's rules for the states it has. Everything else is wave 2: one line each in §1.2 and in `docs/PARITY.md`. Three rules of wave-1 states wait for wave 2 by name, as the wave split for this spec sets them: the parry (the first 5 frames of SHIELD_DROP), teching, and the getup options while lying (the neutral getup by input included; wave 1 keeps the forced getup). Four more wait because each needs a new state or a new input bit, and their §1.2 lines say so: the 2 frames after a platform drop, a slow tumble's stop against a wall, the edge slip and the both-shields lock | The owner's rule (PLAN §3): combat parallels Ultimate, with no stand-ins. The three named rules are owner questions (§12.1): each can move into wave 1, as [03] §1.6 and [05] §1.3 give them |
 | A value Ultimate's sources give (SURE or LIKELY in the research) is used as it is. A value or rule nobody found is a tunable starting value or our pick, marked `unverified` in §3.3 and listed under "Still unverified" | So every number is Ultimate's, or visibly waiting for Ultimate's |
 | Per-fighter numbers sit inside Ultimate's sword fighters' band, marked P (our pick) in §3.3. Fall 1.58 u, fast fall 2.528 u, short hop 16.25 u, full hop 33.66 u, double jump 33.64 u. Gravity stays 0.087 u | PLAN §3. Today's fall, fast fall and heights are the reference fighter's (Mario), outside the band. Gravity is kept so the KO numbers of §3.2 stay. This is option A; the owner may pick B instead (one sword fighter's whole set, gravity included) |
-| `walk_speed` is 256, the owner's pick: "Slow it to fit" (2026-12-08, relayed by the supervisor session at about 08:30). Full stick walks 0.478 u (2.0 art px) a frame, about 27 % of the run (943); today's 618 is 66 %. The walk acceleration does not change (§3.3), so the walk reaches full speed on its 2nd frame | The owner's choice, made on purpose against PLAN §3's rule for this one number, so that the Gladiator's legs fit the walk (§8.6). It is a tuning value: the panel (§8.8) changes it |
+| `walk_speed` is 618 again, its value before the change (src P, §3.3). The owner picked 256 on the morning of 2026-12-08 ("Slow it to fit", relayed by the supervisor session at about 08:30) and took it back that evening ("bring the old speed back", relayed by the supervisor session). Full stick walks 1.15 u (4.83 art px) a frame, 66 % of the run (943) | The owner's choice. The 3D `walk` is again the one drawn for 618 (`"ground"` 4.83, §8.6) until a refine pass remakes it. It is a tuning value: the panel (§8.8) changes it |
 | Knockback in thousandths, % and damage in thousandths of a %, angles in hundredths of a degree, trig as the 91-entry ×10000 table read with straight steps between whole degrees (PLAN §12.2 says 16 fractional bits) | Exact, and Ultimate's 9.74° DI, the ×1.05 fresh bonus and the five-decimal stale factors fit |
 | `jab1`'s FAF stays 19, one frame under the sword fighters' lowest (20): a named exception to PLAN §3 | `timings.json` fixes its `len` at 18, nobody edits that file in the MVP, and `iasa` cannot pass `len`. The owner decides: allow `len` 20 (two more animation frames), or keep 19 (§12.1) |
 | Move data is a flat list of hitboxes with `from` and `to` frames (PLAN §12.4 says windows) | The animations are already timed by `art/anims/timings.json`; windows add nothing yet |
@@ -137,7 +137,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 
 | Area | Built today | Wave 1 (Ultimate) | Source, confidence | Existing tests that change |
 |---|---|---|---|---|
-| Ground movement | Walk at full speed from a push of 90; instant turns; a dash that moves on frame 1 and restarts on any back flick; full run speed at any push; a run let go stops at once; the run turnaround turns at its end; crouch at 64, also out of a run; every ground state slides off every edge | The walk by the stick, at the owner's slower 256 (§1.3(a)); the standing turn; a dash that stands still 1 frame, a dash back that stands still 3, in its windows; the skid; the run turnaround turning at once; crouch at 84, never out of a dash or run; teeter, and edges that stop most ground states | [07], [06] §1.5: SURE / LIKELY; turn and skid gates unverified | `test_dash_dance`, `test_run_turn_skids_then_runs_the_other_way`, `test_walk_speed_follows_the_stick` |
+| Ground movement | Walk at full speed from a push of 90; instant turns; a dash that moves on frame 1 and restarts on any back flick; full run speed at any push; a run let go stops at once; the run turnaround turns at its end; crouch at 64, also out of a run; every ground state slides off every edge | The walk by the stick; the standing turn; a dash that stands still 1 frame, a dash back that stands still 3, in its windows; the skid; the run turnaround turning at once; crouch at 84, never out of a dash or run; teeter, and edges that stop most ground states | [07], [06] §1.5: SURE / LIKELY; turn and skid gates unverified | `test_dash_dance`, `test_run_turn_skids_then_runs_the_other_way`, `test_walk_speed_follows_the_stick` |
 | Air movement and landings | The jump keeps the ground speed capped at air speed; drift above the stick's target is pulled back at full acceleration; a fast fall from the peak; holding down lands on thin platforms; every landing 2 frames | The jump's sideways speed formula; above the target only air friction slows; the fast fall only while falling, never in tumble, ended by an aerial; holding down falls through thin platforms; light 2 and heavy 4 landings | [07]: LIKELY; the jump formulas unverified | `test_jump_pressed_just_before_landing_comes_out_after_landing_lag` |
 | Heights and fall speeds | Mario's: fall 1.5 u, fast fall 2.4 u, short hop 17.54 u, full hop 36.33 u | The sword fighters' band: 1.58 u, 2.528 u, 16.25 u, 33.66 u (double jump 33.64 u). Gravity kept | UFD, P (our pick) | `test_full_hop_is_about_two_body_heights`, `test_short_hop_when_jump_is_let_go_during_jumpsquat`, `test_one_air_jump_as_high_as_a_full_hop_then_no_more` |
 | Ledges | Grab also at zero vertical speed, veto at 64; options from frame 19 on every grab; a hang timeout drops into AIR; the ledge jump is the double jump's; stick up climbs; climb and drop buffered from the grab; 28 frames after a trump | Grab only while moving down, veto at 84, a 2-frame snap; regrab timings 19 to 25 and the getup decay; a timeout tumbles; the ledge jump's own rise and push toward the stage, and a tap up as a ledge jump; climb and drop not buffered; 44 after a trump; 30 after every hit | [06]: SURE / LIKELY | `test_regrab_without_landing_gives_no_intangibility_and_six_grabs_is_the_limit` |
@@ -175,7 +175,7 @@ The owner can do all of this without reading code:
 10. Always know where his fighter is: an arrow in the player's colour sits at the screen edge while that fighter is off screen.
 11. Set the CPU to stand still or to hold its shield (F6) and practise on it; set it to fight and finish a 3-Life match in about 2 to 4 minutes.
 12. On a gamepad, push the right stick and see a smash; tap up on the left stick and see a jump (F9 turns it off).
-13. Play side by side with Ultimate (Mario or Marth, same controller, as COMBAT §7 describes): every difference he notices is either fixed, a line in §1.2, or a decision of §1.3 (the owner's slower walk is one).
+13. Play side by side with Ultimate (Mario or Marth, same controller, as COMBAT §7 describes): every difference he notices is either fixed, a line in §1.2, or a decision of §1.3.
 
 The playtest numbers that say whether it is **fun** are in §14.
 
@@ -631,7 +631,7 @@ Every number the owner may tweak. One entry per number:
   "version": 1,
   "_note": "value is what the game uses. default is the shipped value. Whole numbers only. F5 in the game reloads this file.",
   "entries": [
-    {"key": "walk_speed", "value": 256, "default": 256, "min": 200, "max": 1500, "step": 8, "unit": "subpx", "group": "Ground", "label": "Walk speed (at full stick)"},
+    {"key": "walk_speed", "value": 618, "default": 618, "min": 200, "max": 1500, "step": 8, "unit": "subpx", "group": "Ground", "label": "Walk speed (at full stick)"},
     {"key": "launch_rate", "value": 100, "default": 100, "min": 50, "max": 200, "step": 5, "unit": "percent", "group": "Launch", "label": "How far every hit launches (100 = normal)"},
     {"key": "blast_right", "value": 540, "default": 540, "min": 480, "max": 900, "step": 5, "unit": "px", "group": "Stage", "label": "Right KO line"}
   ]
@@ -643,11 +643,10 @@ Every number the owner may tweak. One entry per number:
 - P = our pick: Ultimate's value differs per fighter, and this one sits inside the sword fighters' band (PLAN §3). The notes say where it comes from.
 - unverified = Ultimate's value or rule was not found, so the number is a tunable starting value. Each one is in "Still unverified" below.
 - E = today's constant in `core/stage.gd`. Only the blast lines: they belong to our stage, not to Ultimate.
-- O = the owner's pick, against PLAN §3 on purpose (§1.3). Only `walk_speed`.
 
 | group | key | default | min | max | step | unit | label | src |
 |---|---|---|---|---|---|---|---|---|
-| Ground | walk_speed | 256 | 200 | 1500 | 8 | subpx | Walk speed (at full stick) | O |
+| Ground | walk_speed | 618 | 200 | 1500 | 8 | subpx | Walk speed (at full stick) | P |
 | Ground | walk_accel_base | 56 | 0 | 300 | 1 | subpx | Walk acceleration: base | P |
 | Ground | walk_accel_add | 80 | 0 | 300 | 1 | subpx | Walk acceleration: extra at full stick | P |
 | Ground | dash_speed | 1037 | 300 | 2500 | 8 | subpx | Dash speed (the first burst; never above 1607) | P |
@@ -881,7 +880,7 @@ One list for the whole spec. Each line is a tunable starting value, or one place
 - Where the ledge drop sits in the options order. Ours: last.
 - Whether a ledge climb or drop spends the stick's flick. Ours: yes.
 - Whether `airtime` counts while hanging. Ours: yes, as today.
-- The sword fighters' bands for the walk, dash and run speeds, the walk and run acceleration, traction, gravity, air speed, air acceleration and air friction were not read. Ours (`walk_accel_*`, `dash_speed`, `run_speed`, `run_accel_*`, `traction`, `gravity`, `air_speed`, `air_accel_*`, `air_friction`, all P) are today's values or the cast medians. `walk_speed` waits for no band: it is the owner's 256 (O, §1.3).
+- The sword fighters' bands for the walk, dash and run speeds, the walk and run acceleration, traction, gravity, air speed, air acceleration and air friction were not read. Ours (`walk_speed`, `walk_accel_*`, `dash_speed`, `run_speed`, `run_accel_*`, `traction`, `gravity`, `air_speed`, `air_accel_*`, `air_friction`, all P) are today's values or the cast medians.
 - A run's minimum time before a run turnaround. Ultimate has a run timer here (07 N2, LIKELY); its length, and how it gates the skid's turnaround, were not found. Wave 1 lets a run turn at once.
 - The sword fighters' ledge-jump rise. Ours: 38.165 u. The ledge grab box (`GRAB_FRONT`, `GRAB_TOP`, `GRAB_BOTTOM`): today's, not checked.
 - No aerial for 2 frames after a ledge jump (`cliff_jump_disable_attack_frame`). Not modelled: LEDGE_JUMP allows nothing for its 14 frames, as today.
@@ -914,7 +913,7 @@ In step 1, `Tuning` has every key of §3.3, all 94, and `KEYS` lists them. The 2
 **Step 2: Ultimate's movement, ledges and respawn (§4.7).** This step changes built behaviour on purpose (§1.3). It does three things, then the suite is green again.
 
 1. **Constants** in `fighter.gd`:
-   - New values: `WALK_SPEED` 256 (the owner's, §1.3), `SHORT_HOP` 928, `FULL_HOP_BOOST` 2479, `FULL_HOP_RISE` 897, `AIR_JUMP` 1325, `FALL_MAX` 846, `FAST_FALL` 1354, `RESPAWN_WAIT` 120, `RESPAWN_MAX` 360.
+   - New values: `SHORT_HOP` 928, `FULL_HOP_BOOST` 2479, `FULL_HOP_RISE` 897, `AIR_JUMP` 1325, `FALL_MAX` 846, `FAST_FALL` 1354, `RESPAWN_WAIT` 120, `RESPAWN_MAX` 360.
    - Removed: `WALK_ACCEL`, `FULL_TILT`, `PUSH`. (`HARD` and `FLICK` go with the stick table of §2.3.)
    - New, one per movement key of §3.3 that has no constant yet (18), named as the key in capitals, holding the table's default:
      - `WALK_ACCEL_BASE`, `WALK_ACCEL_ADD`, `RUN_ACCEL_BASE`, `RUN_ACCEL_ADD`;
@@ -942,7 +941,7 @@ In step 1, `Tuning` has every key of §3.3, all 94, and `KEYS` lists them. The 2
 | `test_one_air_jump_as_high_as_a_full_hop_then_no_more` | `assert_between(…, 74, 78, "air jump rise in px")` → `69, 72` | The double jump rises 33.64 u (70 px) |
 | `test_dash_dance` | After `_hold(_in(0, -127))`: `assert_eq(f.state, S.TURN_DASH, "a dash back stands still first")`, `assert_eq(f.facing, -1)`, `assert_eq(f.vx, 0)`. Then add `_hold(_in(0, -127), 2)`, `assert_eq(f.state, S.DASH)`, `assert_eq(f.vx, 0)`, `_hold(_in(0, -127))`, `assert_lt(f.vx, 0)` | A dash back stands still 3 frames (§4.7.3). The first half, a forward dash moving by frame 4, still passes |
 | `test_run_turn_skids_then_runs_the_other_way` | `assert_eq(f.facing, 1, "still facing forward while skidding")` → `assert_eq(f.facing, -1, "the facing turns on the first frame")` | Ultimate turns at once (§4.7.4). The rest passes: RUN again after 10 frames |
-| `test_walk_speed_follows_the_stick` | `Fighter.WALK_SPEED * 45 / Fighter.FULL_TILT` → `Fighter.WALK_SPEED * 45 / 127` | Full walk speed only at 127 (90 here, with step 2's `WALK_SPEED` 256). The slow push to 127 still ends in WALK at `WALK_SPEED` |
+| `test_walk_speed_follows_the_stick` | `Fighter.WALK_SPEED * 45 / Fighter.FULL_TILT` → `Fighter.WALK_SPEED * 45 / 127` | Full walk speed only at 127 (218 here). The slow push to 127 still ends in WALK at `WALK_SPEED` |
 | `test_jump_pressed_just_before_landing_comes_out_after_landing_lag` | Both `Fighter.LANDING_FRAMES` → `Fighter.HEAVY_LANDING_FRAMES` | Its 80 px fall ends 16 frames at top speed, so the landing is heavy (§4.7.7) |
 | `test_regrab_without_landing_gives_no_intangibility_and_six_grabs_is_the_limit` | The body below | The ledge jump now lands on the stage (§4.7.8). So each regrab is a drop, then a double jump straight up. Measured: back on the ledge 54 frames after the drop, after the 44-frame lockout, feet 19 px below the ledge |
 | `test_lives_respawn_and_out` | `assert_eq(f.invuln, Fighter.respawn_intangibility(waited))` → `assert_eq(f.invincibility, Fighter.respawn_invincibility(waited))` and `assert_eq(f.invuln, 0, "invincible, not intangible")`. `respawn_intangibility(0)` → `respawn_invincibility(Fighter.RESPAWN_WAIT)` (120, "leave at once: 2 s"). `respawn_intangibility(Fighter.RESPAWN_MAX)` → `respawn_invincibility(Fighter.RESPAWN_MAX)` (60, "stay the full 4 s: 1 s") | §4.7.9. Its waits still fit: it pushes the stick at about `state_frame` 160 |
@@ -1172,14 +1171,14 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
 4. Forward (any `_sx` past the dead zone, so 24 or more; Ultimate's walk starts at 23): WALK, `_drive(walk_t, walk_a, traction)`. In TEETER, forward under `teeter_stick` keeps TEETER with `vx = 0`.
 5. Otherwise IDLE (TEETER stays TEETER), `vx = _approach(vx, 0, traction)`.
 
-- **Walk** (07 §1.2; LIKELY). Full walk speed comes only at 127. At stick 64 the walk speeds up by 96 a frame, to 129, which it reaches on the 2nd frame. Shift (86) walks at 173. The facing never changes in WALK.
+- **Walk** (07 §1.2; LIKELY). Full walk speed comes only at 127. At stick 64 the walk speeds up by 96 a frame, to 311. Shift (86) walks at 418. The facing never changes in WALK.
 - **TURN** (07 §1.2, N5; R, LIKELY).
   - On entry `facing = -facing`. Ultimate flips the facing after the turn's first frame, and a jump before the flip still flips it, so the result is the same.
   - Each step, the entry step included: `_drive(walk_t, walk_a * 3 / 10, traction)` (`turn_speed_mul` 0.3).
   - Until `state_frame >= turn_frames` (8, *unverified*), walking, dashing, turning again and rolls are locked. Attacks, shield, spot dodge and jump are open (§4.4). Crouch is neither: holding down does nothing until the turn ends, then IDLE's rule 2 crouches on that step.
   - A dash flick toward the new facing during TURN gives DASH.
   - At `turn_frames`: IDLE, acting on that step.
-  - Example: walking right at stick 64 (`vx` 129), the player pushes to −64. TURN, facing −1, `vx` 101, 73, 45, 17, −11, −39, −67, −95. On the 9th step: WALK, `vx` −129.
+  - Example: walking right at stick 64 (`vx` 311), the player pushes to −64. TURN, facing −1, `vx` 283, 255, … 87. On the 9th step: WALK, `vx` −9.
 
 #### 4.7.3 Dash and dash back (DASH, TURN_DASH)
 
@@ -2083,7 +2082,7 @@ A `Moves` object never changes after it is loaded. Several sims may share one.
 class_name Tuning
 const PATH := "res://content/tuning.json"
 const KEYS: Array[StringName]     # the 94 keys, in the table's order
-var walk_speed: int = 256         # ... one int per key, its §3.3 default as a literal (§3.4 step 1 keeps today's 618)
+var walk_speed: int = 618         # ... one int per key, default written as a literal
 var errors: PackedStringArray
 
 static func from_file(path: String = PATH) -> Tuning    # defaults for anything missing or wrong; problems in errors
@@ -2213,19 +2212,19 @@ The 15 move names are `jab1 jab2 jab3 ftilt utilt dtilt dash_attack fsmash usmas
   - WALK picks `walk_slow` while `absi(vx) × 3 < tuning.walk_speed`, `walk_middle` while `absi(vx) × 4 < tuning.walk_speed × 3`, else `walk` (`tuning` is the Sim's live `Tuning`, §8.2). These switch points are ours (UNSURE).
   - On a switch the view keeps `phase / old frames` as the fraction of the new cycle.
 - **The rig check.** (As of 2026-12-08, after the rig run `wf_53bece62-1c8`.)
-  - At full speed the game moves the walker 256 × 2 / 256 = 2.0 art px a frame (4.83 at the old 618), and the runner 943 × 2 / 256 = 7.37.
-  - The rig run has redrawn the Gladiator's `walk` (20 frames, `P` = 4.83) and `run` (14 frames, `P` = 7.37) in `art/anims/gladiator/stance.json`, so both stay planted at full speed with this rule. `tools/art/gait.py` works the cycles out from `core/fighter.gd`'s `WALK_SPEED` and `RUN_SPEED`, so running it after §3.4 step 2 would redraw the doll's `walk` for 256 (`P` 2.0); the doll's `P` below must then change with it. With 26 px legs that walk, drawn for 618, is a jog: both feet leave the ground between steps. It is only the fallback, and is not redrawn for 256.
+  - At full speed the game moves the walker 618 × 2 / 256 = 4.83 art px a frame, and the runner 943 × 2 / 256 = 7.37.
+  - The rig run has redrawn the Gladiator's `walk` (20 frames, `P` = 4.83) and `run` (14 frames, `P` = 7.37) in `art/anims/gladiator/stance.json`, so both stay planted at full speed with this rule. `tools/art/gait.py` works the cycles out from `core/fighter.gd`'s `WALK_SPEED` and `RUN_SPEED`; after a speed change, running it again keeps them planted. With 26 px legs that walk is a jog: both feet leave the ground between steps. It is only the fallback.
   - `docs/art/animation_guide.md` ("Playback speed") already gives this rule for today's cycles: advance `abs(vx) / 618` frames a game frame for `walk` and `abs(vx) / 943` for `run` (also DASH, 1.10 at 1037), a float frame per fighter that starts at 0 when the cycle begins, carries on from DASH into RUN, and wraps at `len`. The divisor is the speed the cycle was drawn for (`P` × 128), not the tuned value.
   - (Before the rig run, the drawn walk was planted for 0.83 and the run for 3.33. The 3D trial's are planted for 1.44 and 3.68.)
   - **Owner decision, 2026-12-08** (relayed by the supervisor session at about 04:16): "yes finish the mvp but use the complete 3d higsfeild ones for it". The MVP's Gladiator is the 3D Higgsfield model. The 3D session renders the §8.6 set into `art/frames/gladiator/` in the existing frames format, the view shows those frames first, and the paper doll is only a fallback. So the cycles players see are the 3D session's `walk` and `run`, played by this rule with their own `P`, which that session records as a `"ground"` field (px a frame, in the frame's own px; the view draws frames 1:1) in `art/frames/gladiator/gladiator.json`. The doll's `walk` and `run` above are the fallback. A drawn cycle without `"ground"` plays one frame per game frame, as today.
-  - **Owner decision, 2026-12-08** (relayed by the supervisor session at about 08:30): "Slow it to fit". `walk_speed` is 256 (§1.3), so the full-speed walk moves 2.0 art px a frame. The 3D session is redrawing the 3D `walk` as 20 frames with `"ground"` 2.0, for the owner's OK. Until it lands, the 3D `walk` (`"ground"` 4.83) plays at 0.41× its drawn rate: planted, but a slow-motion jog.
+  - **Owner decisions, 2026-12-08** (relayed by the supervisor session): "Slow it to fit" (about 08:30) made `walk_speed` 256, and the 3D `walk` was redrawn for `"ground"` 2.0 (7e0db45). "bring the old speed back" (that evening) made it 618 again (§1.3), so the 3D `walk` is again the one drawn for 618 (`"ground"` 4.83, as in fa66403) until a refine pass remakes it.
   - So today's `walk` is the fast walk (for the doll; the 3D cycles are being made), and Track C owes only the slower two:
 
     | Cycle | Planted speed (art px a frame) | Covers | Status |
     |---|---|---|---|
-    | `walk_slow` | about 0.4 | 0 to 0.67 | wanted |
-    | `walk_middle` | about 1.1 | 0.67 to 1.5 | wanted |
-    | `walk` (fast) | 2.0 | 1.5 to 2.0 | 3D, 20 frames, being redrawn for 2.0 (today's is 4.83) |
+    | `walk_slow` | about 1.0 | 0 to 1.6 | wanted |
+    | `walk_middle` | about 2.6 | 1.6 to 3.6 | wanted |
+    | `walk` (fast) | 4.83 | 3.6 to 4.83 | 3D, 20 frames, drawn for 618 |
     | `run` | 7.37 | | 3D, 14 frames |
 
   - For the 3D frames `P` is the manifest's `"ground"`. For the doll's `walk` and `run` it is 4.83 and 7.37: the speeds they were drawn for (618 and 943) × 2 / 256, as the guide says. Track C records `P` for each new cycle. A cycle played between 0.75× and 1.25× of its drawn rate reads as planted.
@@ -2500,8 +2499,8 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 
 | Test | Setup | Exact assertion |
 |---|---|---|
-| `test_walk_speeds_up_by_how_far_the_stick_is_pushed` | (64, 0) held 4 frames | `vx` after frames 1 to 4: 96, 129, 129, 129. State WALK, `facing` 1 |
-| `test_standing_turn_takes_8_frames_at_30_percent_accel` | (64, 0) 6 frames, then (−64, 0) held | Frames 1 to 8 of the turn: TURN, `facing` −1, `vx` 101, 73, 45, 17, −11, −39, −67, −95. Frame 9: WALK, `vx` −129 |
+| `test_walk_speeds_up_by_how_far_the_stick_is_pushed` | (64, 0) held 4 frames | `vx` after frames 1 to 4: 96, 192, 288, 311. State WALK, `facing` 1 |
+| `test_standing_turn_takes_8_frames_at_30_percent_accel` | (64, 0) 6 frames, then (−64, 0) held | Frames 1 to 8 of the turn: TURN, `facing` −1, `vx` 283, 255, 227, 199, 171, 143, 115, 87. Frame 9: WALK, `vx` −9 |
 | `test_a_dash_flick_during_a_turn_dashes` | (−50, 0), then (−127, 0) twice | After the first: TURN, `facing` −1. After the second: DASH, `vx` 0. After the third: `vx` −1037 |
 | `test_dash_back_stands_still_three_frames` | (−127, 0) held 13 frames | Frames 1 and 2: TURN_DASH, `vx` 0, `facing` −1. Frame 3: DASH, `vx` 0. Frame 4: `vx` −1037. Frame 12: DASH. Frame 13: RUN |
 | `test_dash_back_windows` | (a) (127, 0) 4 frames, then (−127, 0): the back flick lands on the dash's `state_frame` 4. (b) (127, 0) 5 frames, then (−127, 0): on `state_frame` 5, the window's last frame. (c) (127, 0) 6 frames, then (−127, 0) held 5 frames: pushed on `state_frame` 6. (d) (127, 0) 6 frames, neutral 4, then (−127, 0): a fresh flick on `state_frame` 10 | (a) TURN_DASH. (b) TURN_DASH. (c) DASH on the dash's `state_frame` 6 to 9; TURN on its `state_frame` 10 (the dash ends; the old push is no flick). (d) DASH through `state_frame` 9; TURN_DASH on `state_frame` 10 |
@@ -2514,7 +2513,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_a_jump_keeps_part_of_the_run` | Run; then (a) `_in(J)`, neutral 3. (b) `_in(J, 127, 0)`, (127, 0) 3 | (a) AIR, `vx` 622. (b) AIR, `vx` 696 |
 | `test_double_jump_takes_90_percent_of_the_air_speed` | J 4 frames, neutral 10, then `_in(J, -127, 0)` | That frame: `vx` −624 (−582 from the jump, then one frame of drift), `facing` 1, `jumps_left` 0 |
 | `test_drift_above_the_target_slows_only_by_air_friction` | `f.spawn(250, 200)`, neutral 10, (127, 0) held until AIR, then neutral 3 | `vx` after the neutral frames: 938, 933, 928 |
-| `test_a_slow_walk_teeters_at_the_edge` | `f.spawn(370, 200)`, neutral 10, (64, 0) 50 frames; then (94, 0) 10 frames; then (95, 0) | After the 50 (he reaches the edge on the 40th): TEETER, `x == sim.stage.floor_right`, `vx` 0. After the 10: TEETER. After (95, 0): AIR |
+| `test_a_slow_walk_teeters_at_the_edge` | `f.spawn(370, 200)`, neutral 10, (64, 0) 30 frames; then (94, 0) 10 frames; then (95, 0) | After the 30 (he reaches the edge on the 18th): TEETER, `x == sim.stage.floor_right`, `vx` 0. After the 10: TEETER. After (95, 0): AIR |
 | `test_a_dash_and_a_landing_stop_at_the_edge` | (a) `f.spawn(370, 200)`, neutral 10, (127, 0) held. (b) `f.spawn(350, 196)`, `f.vx = 1000`, neutral 40 | (a) On the dash's `state_frame` 9: DASH, `x == floor_right`, `vx` 0. On its `state_frame` 10: AIR (the run goes off). (b) `ground` 0, `x == floor_right`, `vx` 0, IDLE |
 | `test_states_that_slide_off_an_edge` | Set directly, one run per state: on the floor (`ground` 0), `x` = `floor_right` − 256, `vx` 512, `state_frame` 0, then one neutral step. KNOCKDOWN (`stun` 100), DIZZY (`stun` 1000), BREAK_DOWN, DIZZY_END, GETUP; HITSTUN with `stun` 10; DOWN_DAMAGE (`stun` 100); ATTACK with `move` `ftilt` (a sim made with the fixture moves) | The first five: AIR, `ground` −1, `vx` 457 (512 less traction). HITSTUN: still HITSTUN, `ground` −1, `stun` 9. DOWN_DAMAGE: TUMBLE, `ground` −1, `stun` 0. ATTACK: still ATTACK, `ground` 0, `x == floor_right`, `vx` 0 |
 | `test_crouch_needs_84_and_never_comes_from_a_run` | (0, 83); (0, 84). Then run, and (127, 127) | (0, 83): IDLE. (0, 84): CROUCH. (127, 127) in RUN: RUN |
@@ -2649,7 +2648,7 @@ Files that **nobody** edits in the MVP: `art/anims/timings.json`, `project.godot
 
 **Files:** `content/moves/short_sword.json`, `content/tuning.json`, `tests/core/test_content.gd`.
 
-**Delivers:** both files exactly as §3 says (the 15 moves of §3.2 in the format of §3.1, every hitbox with its `id` and `flip`; every entry of §3.3, in table order), and the Track B tests. The static tests (they only read the files, §12.2 step 3) pass as soon as Track A's contract step (§12.2 step 1) exists, except `test_tuning_defaults_equal_the_code`: until the movement step (§12.2 step 2) `Tuning` holds today's values for the seven keys that step changes (§3.4 step 2.1, `walk_speed` 618 among them). The sim-driven ones, the KO test and §14's A checks of targets 1, 2, 4, 5 and 6, pass once Track A's behaviour step (§12.2 step 4) is done.
+**Delivers:** both files exactly as §3 says (the 15 moves of §3.2 in the format of §3.1, every hitbox with its `id` and `flip`; every entry of §3.3, in table order), and the Track B tests. The static tests (they only read the files, §12.2 step 3) pass as soon as Track A's contract step (§12.2 step 1) exists, except `test_tuning_defaults_equal_the_code`: until the movement step (§12.2 step 2) `Tuning` holds today's values for the six keys that step changes (§3.4 step 2.1). The sim-driven ones, the KO test and §14's A checks of targets 1, 2, 4, 5 and 6, pass once Track A's behaviour step (§12.2 step 4) is done.
 
 ### Track C: the rig and the animations
 
@@ -2695,7 +2694,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 - how to start the game;
 - the controls of §2 as one table, with the gamepad layout, the right stick, stick jump and F9;
 - the debug keys;
-- what changed from M1 for anyone used to it: the slower walk (the owner's 256), the walk turns, the dash back, the skid, crouch and platform drops, teeter, the tap-up ledge jump, the longer respawn (§1.3);
+- what changed from M1 for anyone used to it: the walk turns, the dash back, the skid, crouch and platform drops, teeter, the tap-up ledge jump, the longer respawn (§1.3);
 - the two ways to tweak: the panel, and a text editor plus F5;
 - what every tuning group does, in a sentence;
 - how to read one move in `short_sword.json`, with a picture in words of `x`, `y`, `r`, `x2`, `y2` (a stretched hitbox). What `damage`, `angle`, `bkb`, `kbg` do ("bkb moves every launch, kbg moves launches at high %"). Also `id` (the lowest wins; repeat it for a late hit), `flip` (F, B, POS) and `next_from_whiff`. Every number should stay inside the sword bands: `test_moves_sit_in_the_sword_bands` names the one that left;
@@ -2742,8 +2741,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | An upward air dodge from the top platform can pass the top line at 2249 sub-px a frame, and it shares `kb_speed` with a launch | §5's KO step skips a directional air dodge |
 | A run off an edge now flies far: above the stick's speed only `air_friction` (5 a frame) slows it | Ultimate's rule ([07] N7). `air_friction` is on the panel. An owner decision |
 | Holding down to fast fall now also falls through thin platforms | Ultimate's rule. `fall_through_stick` is on the panel. An owner decision |
-| The walk and run skate until the art is redrawn | The §8.6 rule plants the feet at any speed. Until the 3D walk for 2.0 lands, the walk is a slow-motion jog (§8.6). Track C has the numbers |
-| The owner's slower walk (§1.3(a)) makes the CPU's walk-in 2.4 times slower: §9 rule 17 walks at stick 80, now 161 sub-px (0.63 px) a frame, so bot matches may run long | If `test_a_bot_match_ends_with_a_winner` runs past its 3 minutes, Track D lowers rule 17's run distance (120 px) by 20 px at a time, not below 60, until it passes, and lists the change. `walk_speed` stays the owner's |
+| The walk and run skate until the art is redrawn | The §8.6 rule plants the feet at any speed. Track C has the numbers |
 | Some edge classes are our guess | One table (§4.7.5) to change |
 | Our hurtbox sizes are not Ultimate's (its data was not found) | Standing, their union is the old box. Exact sizes are wave 2 |
 | The drawn sword does not follow several hitboxes | The data follows Ultimate's bands; the art follows the data after the art rework (PLAN §3: boxes never come from the drawing). The list is in `docs/research/parity/fix/boxes-data.md`, D.6 |

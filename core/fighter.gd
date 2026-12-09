@@ -12,7 +12,7 @@ const SUB := 256  # sub-pixels per pixel
 # The sword fighters' numbers, our pick inside their band (MVP §3.3), at 2.092 px per Ultimate unit (u), so a
 # full hop is 70 px. Sub-pixels per frame (px x 256). The code reads the tunable ones from _t; these are their
 # defaults.
-const WALK_SPEED := 256       # the owner's pick, not Ultimate's (MVP §1.3)
+const WALK_SPEED := 618       # 1.155 u at full tilt (the owner took back the slower 256, MVP §1.3)
 const WALK_ACCEL_BASE := 56   # walk acceleration, plus
 const WALK_ACCEL_ADD := 80    # this at full stick
 const DASH_SPEED := 1037      # 1.936 u initial dash

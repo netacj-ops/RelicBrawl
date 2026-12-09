@@ -98,11 +98,10 @@ The keys are also written at the top of the screen for the first 10 seconds and 
 
 ## 5. What changed from M1
 
-Everything here is Ultimate's rule, except the walk speed, which is the owner's pick.
+Everything here is Ultimate's rule.
 
 | Before (M1) | Now |
 |---|---|
-| A fast walk | A slow walk: `walk_speed` 256, 1 px a frame, about a quarter of the run |
 | Instant turns | Turning while standing takes 8 frames (`turn_frames`) |
 | A dash that moved at once and restarted on any back flick | A dash stands still for 1 frame. A dash back stands still for 3, and works only in the dash's first 6 frames (or right at its end) |
 | Letting go of a run stopped you at once | You skid. Attacks, shield and dodges open on skid frame 3, a new dash on frame 6 |

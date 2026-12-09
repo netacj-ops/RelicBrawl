@@ -2,7 +2,7 @@
   "version": 1,
   "_note": "value is what the game uses. default is the shipped value. Whole numbers only. F5 in the game reloads this file.",
   "entries": [
-    {"key": "walk_speed", "value": 256, "default": 256, "min": 200, "max": 1500, "step": 8, "unit": "subpx", "group": "Ground", "label": "Walk speed (at full stick)"},
+    {"key": "walk_speed", "value": 618, "default": 618, "min": 200, "max": 1500, "step": 8, "unit": "subpx", "group": "Ground", "label": "Walk speed (at full stick)"},
     {"key": "walk_accel_base", "value": 56, "default": 56, "min": 0, "max": 300, "step": 1, "unit": "subpx", "group": "Ground", "label": "Walk acceleration: base"},
     {"key": "walk_accel_add", "value": 80, "default": 80, "min": 0, "max": 300, "step": 1, "unit": "subpx", "group": "Ground", "label": "Walk acceleration: extra at full stick"},
     {"key": "dash_speed", "value": 1037, "default": 1037, "min": 300, "max": 2500, "step": 8, "unit": "subpx", "group": "Ground", "label": "Dash speed (the first burst; never above 1607)"},

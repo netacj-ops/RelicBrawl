@@ -99,7 +99,7 @@ func test_walk_speeds_up_by_how_far_the_stick_is_pushed() -> void:
 	for i in 4:
 		_hold(_in(0, 64))
 		speeds.append(f.vx)
-	assert_eq(speeds, [96, 129, 129, 129] as Array[int])
+	assert_eq(speeds, [96, 192, 288, 311] as Array[int])
 	assert_eq(f.state, S.WALK)
 	assert_eq(f.facing, 1)
 
@@ -112,10 +112,10 @@ func test_standing_turn_takes_8_frames_at_30_percent_accel() -> void:
 		assert_eq(f.state, S.TURN, "turn frame %d" % (i + 1))
 		assert_eq(f.facing, -1, "turn frame %d" % (i + 1))
 		speeds.append(f.vx)
-	assert_eq(speeds, [101, 73, 45, 17, -11, -39, -67, -95] as Array[int])
+	assert_eq(speeds, [283, 255, 227, 199, 171, 143, 115, 87] as Array[int])
 	_hold(_in(0, -64))
 	assert_eq(f.state, S.WALK, "frame 9")
-	assert_eq(f.vx, -129)
+	assert_eq(f.vx, -9)
 
 
 func test_a_dash_flick_during_a_turn_dashes() -> void:
@@ -358,11 +358,11 @@ func test_a_slow_walk_teeters_at_the_edge_facing_left() -> void:
 
 func _a_slow_walk_teeters() -> void:
 	_stand_at(370)
-	_hold(_st(64), 39)
-	assert_eq(f.state, S.WALK, "not at the edge after 39")
+	_hold(_st(64), 17)
+	assert_eq(f.state, S.WALK, "not at the edge after 17")
 	_hold(_st(64))
-	assert_eq(f.state, S.TEETER, "he reaches the edge on the 40th")
-	_hold(_st(64), 10)
+	assert_eq(f.state, S.TEETER, "he reaches the edge on the 18th")
+	_hold(_st(64), 12)
 	assert_eq(f.state, S.TEETER)
 	assert_eq(f.x, _mx(sim.stage.floor_right))
 	assert_eq(f.vx, 0)

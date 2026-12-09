@@ -44,7 +44,7 @@ const AIR_DODGE_LONGEST := 119  # so dodge staling cannot change during a dodge 
 const BUFFER_LONGEST := 14      # button ages are stored in 4 bits
 
 # Ground
-var walk_speed: int = 256
+var walk_speed: int = 618
 var walk_accel_base: int = 56
 var walk_accel_add: int = 80
 var dash_speed: int = 1037
