@@ -154,3 +154,22 @@ func test_the_guests_get_the_hosts_stage_and_refuse_one_they_do_not_know() -> vo
 	assert_eq(_games[1].stage_id, "castle")
 	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "stage": "moon"})
 	assert_eq(_games[1].stage_id, StageView.IDS[0], "an unknown stage becomes the first one")
+
+
+## The full audit's NET-3. A friend who had his seat in the room but was still connecting when the host started is
+## not in the match, and the host dropped his messages: he read "Waiting for the host to start..." for ever.
+func test_a_friend_linked_only_after_the_start_is_told_it_began_without_him() -> void:
+	_open(2)
+	_run(60)
+	_games[0].confirm()
+	_run(30)
+	assert_not_null(_games[1].session, "the two play")
+	# The third friend had his seat in the room before the start; his links to the others open only now.
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT)))
+	_run(300)
+	assert_null(_games[2].session, "he is not in the match")
+	assert_string_contains(_games[2].over, "started without you", "and he is told so, not left waiting for the host")
+	_run(300)
+	var playing: Array[NetGame] = [_games[0], _games[1]]
+	_assert_same(playing, 5)
+	assert_eq(Array(_games[0].net.peers()), [1], "he closed: the host no longer sees him")

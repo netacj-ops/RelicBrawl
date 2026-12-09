@@ -322,10 +322,14 @@ func _control(seat: int, msg: Dictionary) -> void:
 	if session == null:
 		if net.me == 0 and msg.get("links") is float:
 			_links[seat] = int(msg.links)
+		elif seat == 0 and msg.has("started"):
+			_end("The match started without you")  # his link opened after the host pressed start
 		elif seat == 0:
 			_take_start(msg)
 		return
 	if not seat in _seats:
+		if msg.has("links"):
+			_tell(seat, {"started": 1})  # still in the lobby: told, or he waits for the host for ever
 		return
 	var who := -1  # the seat a drop message is about
 	for key: String in ["lost", "drop", "have", "bot"]:

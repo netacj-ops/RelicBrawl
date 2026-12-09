@@ -44,7 +44,7 @@ device or the network, so the test harness can drive two of them exactly.
   lobby, by PLAN §8.3's table: 0 frames up to 100 ms, 1 up to 180 ms, 2 above, plus 1 with 3 or 4 peers. The
   host picks it and sends it in the start message, so both peers use the same value.
 - **Prediction:** a remote input that has not arrived is taken to be that player's last known input.
-- **Rollback:** the session keeps the saved state at the start of each of the last 9 frames and every input.
+- **Rollback:** the session keeps the saved state at the start of each of the last 10 frames (`RING`) and every input.
   When a real input arrives that differs from what was predicted for frame `f`, the next tick loads the state
   of the earliest such `f` and re-steps to the present with the corrected inputs. An input that matches the
   prediction costs nothing.
@@ -113,7 +113,7 @@ One kind of packet, sent every tick, little-endian:
 |---|---|---|
 | match | u8 | the match's number, 1 to 255: a packet from before a rematch is dropped |
 | frame | u32 | the sender's current frame (for time sync) |
-| ack | u32 | the newest of the receiver's frames whose input the sender has |
+| ack | s32 | the newest of the receiver's frames whose input the sender has (−1 before the first) |
 | first | u32 | the frame of the first input below |
 | count | u8 | inputs that follow: every one not yet acked, 32 at most |
 | inputs | count × u32 | the sender's inputs for `first`, `first + 1`, ... |
@@ -128,7 +128,8 @@ It is read once per tick, so it shows up to about 2 frames (33 ms) more than the
 
 Control messages go on a second, reliable channel, as JSON: `{start: seed, delay, match, seats}` from the player
 in charge, `{again: 1}` (a rematch after a win; answered with a new start), in the lobby each guest's
-`{links: n}` (how many players he is connected to: the host can start once everyone reaches everyone), and the
+`{links: n}` (how many players he is connected to: the host can start once everyone reaches everyone; a guest whose
+link opened only after the start gets `{started: 1}` back and reads "The match started without you"), and the
 drop messages of §3.1: `lost`, `drop`, `have`, `bot`.
 
 ## 5. Transport (`net/transport.gd`)
@@ -240,7 +241,7 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
 - Browser only. Desktop shows "Online play works in the browser version only" (needs webrtc-native, §5).
 - Two players whose networks block each other go through the TURN relay (§3.0); if that fails too, the one who
   joined later is told why after 25 s.
-- A hidden or minimised tab stops running; the other player sees "waiting", then "Connection lost" after 5 s
+- A hidden or minimised tab stops running; the other players see "waiting", then "Player N left: the CPU plays on" after 5 s
   without packets. Keep the game's tab in front.
 - One local player per browser online. Rooms hold 4. No spectators, no late joining, no reconnect: a dropped
   player's fighter goes to the CPU for the rest of that match. A player whose tab is hidden for 5 s is dropped.
