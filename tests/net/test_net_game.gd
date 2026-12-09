@@ -113,3 +113,14 @@ func test_a_guest_whose_host_leaves_the_lobby_is_told() -> void:
 	_games[0].leave()
 	_run(10)
 	assert_eq(_games[1].over, "The host left the room")
+
+
+func test_the_guests_get_the_hosts_stage_and_refuse_one_they_do_not_know() -> void:
+	_open(2)
+	_run(60)
+	_games[0].stage_id = "castle"
+	_games[0].confirm()
+	_run(30)
+	assert_eq(_games[1].stage_id, "castle")
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "stage": "moon"})
+	assert_eq(_games[1].stage_id, StageView.IDS[0], "an unknown stage becomes the first one")

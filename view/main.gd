@@ -175,6 +175,7 @@ func _net_tick() -> void:
 	var stepped: bool = net.tick(InputReader.read(0, pad_stick_jump))
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
 		sim = net.session.sim
+		_set_stage(net.stage_id)
 		count = sim.fighters.size()
 		_reset_view()
 	if net.notice != "":

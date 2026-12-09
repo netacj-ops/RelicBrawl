@@ -17,6 +17,7 @@ var net: Transport
 var session: Rollback = null  # null until the match starts; a new one for each rematch
 var me := -1  # this player's number in the match
 var status := ""  # what the lobby is doing, for the screen
+var stage_id: String = StageView.IDS[0]  ## the host sets his pick before the start; guests get it in the start message. View only: every stage has one layout
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
 var ping_ms := -1  # the worst round trip among the players
@@ -250,7 +251,7 @@ func _start(others: PackedInt32Array) -> void:
 		_end("Everyone else left the game")
 		return
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": Rollback.delay_for(maxi(ping_ms, 0), seats.size()),
-		"match": _match % 255 + 1, "seats": seats}
+		"match": _match % 255 + 1, "seats": seats, "stage": stage_id}
 	for seat in others:
 		_tell(seat, start)
 	_begin(start.start, start.delay, start.match, PackedInt32Array(seats))
@@ -344,6 +345,7 @@ func _take_start(msg: Dictionary) -> void:
 			return
 	if seats.size() < 2 or not net.me in seats:
 		return
+	stage_id = msg.stage if msg.get("stage") is String and msg.stage in StageView.IDS else StageView.IDS[0]
 	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats)
 
 
