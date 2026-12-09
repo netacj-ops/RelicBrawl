@@ -173,3 +173,26 @@ func test_a_friend_linked_only_after_the_start_is_told_it_began_without_him() ->
 	var playing: Array[NetGame] = [_games[0], _games[1]]
 	_assert_same(playing, 5)
 	assert_eq(Array(_games[0].net.peers()), [1], "he closed: the host no longer sees him")
+
+
+## The full audit's NET-1. DESIGN 3.1: a player who cannot hear one other player tells the one in charge; he never decides alone. So one
+## broken link between two guests costs one player, and the rest play on.
+func test_a_broken_link_between_two_guests_costs_one_player() -> void:
+	for n: int in [3, 4]:
+		_open(n)
+		_run(60)
+		_games[0].confirm()
+		_run(200)
+		_games[n - 2].net.drop(n - 1)  # the last two guests lose each other; both still reach everyone else
+		_games[n - 1].net.drop(n - 2)
+		_run(700)
+		var host: NetGame = _games[0]
+		assert_eq(host.over, "", "%d players: the host, who hears everyone, plays on" % n)
+		assert_true(host.is_bot(n - 2) != host.is_bot(n - 1), "%d players: one of the two became a CPU, not both" % n)
+		var left: Array[NetGame] = []
+		for g in _games:
+			if not host.is_bot(g.me):
+				left.append(g)
+		assert_eq(left.size(), n - 1, "%d players: the rest play on" % n)
+		_assert_same(left, 30)
+		assert_gt(host.session.sim.frame, 700, "the match went on")

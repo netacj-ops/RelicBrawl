@@ -98,12 +98,13 @@ device or the network, so the test harness can drive two of them exactly.
   tells everyone that frame with those inputs (`bot`). From the next frame the CPU's brain (`Bot.think`, a
   pure function of the sim) plays his fighter. Every peer works its inputs out itself on every step, re-steps
   included, so nothing more is sent for him. A player who cannot hear one other player tells the one in charge
-  (`lost`); he never decides alone.
+  (`lost`); he never decides alone. A `lost` from a player who is himself being dropped is ignored: when one link
+  between two guests breaks, both report, the first report wins, and one of them goes, not both.
 - A dropped player does not come back in that match. A rematch is for the players still there. When nobody
   else is left: "Everyone else left the game".
-- `shortcut:` if two players each lose the other but both still reach the rest, both may try to settle it and
-  the rest can be told two different frames. The sync check then stops the match with DESYNC. Upgrade to a vote
-  if this shows in play.
+- `shortcut:` if the player in charge and one other lose each other but both still reach the rest, each thinks he
+  is in charge and both try to settle it. As measured with 3 players, every game then ends with "Everyone else
+  left the game" (not DESYNC, as this note said before). Upgrade to a vote if this shows in play.
 
 ## 4. Packets (unreliable channel)
 

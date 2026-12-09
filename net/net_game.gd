@@ -215,7 +215,8 @@ func _in_charge() -> int:
 ## holds, and every player is told that same frame and given those inputs (PLAN §8.2), so all step the same thing.
 ## Anyone not in charge tells the one who is.
 ## shortcut: if two players each think they are in charge (each lost the other but not the rest), the rest may be
-## told two different frames; the sync check then ends the match. Upgrade to a vote if that shows in play.
+## told two different frames. As measured (the full audit's NET-1 probe, 3 players, the host-guest link cut) every
+## game then ends with "Everyone else left the game". Upgrade to a vote if that shows in play.
 func _settle_drops() -> void:
 	var boss: int = _in_charge()
 	for seat: int in _frozen.keys():
@@ -345,7 +346,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 		return
 	elif msg.has("lost"):
 		# He cannot hear `who`. If that is this player, he is the one who goes: the rest still hear both.
-		_frozen[seat if who == net.me else who] = true
+		if not _frozen.has(seat):  # he is being dropped himself (the other end of his broken link told first): one goes, not both
+			_frozen[seat if who == net.me else who] = true
 	elif who == net.me:
 		_end("You lost the connection to the other players")
 	elif msg.has("drop"):
