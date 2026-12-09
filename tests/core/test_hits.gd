@@ -727,6 +727,74 @@ func test_lying_lasts_the_bound_and_220_frames_then_gets_up() -> void:
 	assert_eq(v.state, S.IDLE)
 
 
+## A review case (the full audit's FUZZ-1 and BOT-3). Example 2's jab (MVP §6.8: a slide of 462) on a victim 1 px
+## from the stage's end, both sides: he slides off in HITSTUN (§4.7.5) and the launch goes on. His 14 px body still
+## overlaps the corner he just left, but the stage's own corner is no wall for a launch that points away from it.
+func test_a_slide_off_the_edge_keeps_its_launch() -> void:
+	for side: int in [1, -1]:
+		_setup(2, _example_2_moves())
+		var edge: int = sim.stage.floor_right if side == 1 else sim.stage.floor_left
+		_stand(0, edge / SUB - 21 * side, side)
+		var v := _stand(1, edge / SUB - 1 * side, -side)
+		_set_into(0, "jab1")
+		_until_hit(10)
+		assert_eq([v.state, v.ground, v.kb_speed], [S.HITSTUN, 0, 462], "side %d: the hit" % side)
+		for k in 7:
+			_step()  # frozen
+		_step()
+		assert_eq([v.state, v.ground, v.kb_speed, (v.x - edge) * side], [S.HITSTUN, -1, 435, 206], "side %d: off the edge, in the air" % side)
+		_step()
+		assert_eq([v.state, v.kb_speed], [S.HITSTUN, 408], "side %d: the launch goes on past the corner, less launch_decay" % side)
+		var x := v.x
+		_step()
+		assert_eq((v.x - x) * side, 408, "side %d: and carries him on, away from the stage" % side)
+
+
+## The same for a locked fighter's slide (MVP §4.7.5: DOWN_DAMAGE becomes TUMBLE with `stun` 0).
+func test_a_lock_slide_off_the_edge_keeps_its_launch() -> void:
+	_setup()
+	var v := _stand(0, sim.stage.floor_left / SUB + 2, 1)
+	v.state = S.DOWN_DAMAGE
+	v.state_frame = 0
+	v.stun = 100
+	v.kb_speed = 800
+	v.kb_angle = 18000
+	for k in 5:
+		if v.ground < 0:
+			break
+		_step()
+	assert_eq([v.state, v.ground, v.stun], [S.TUMBLE, -1, 0])
+	var was: int = v.kb_speed
+	assert_gt(was, 0)
+	_step()
+	assert_eq(v.kb_speed, was - sim.tuning.launch_decay, "the launch goes on")
+
+
+## In TUMBLE 1 sub-pixel outside the corner and under 1 px above the top, launched up and AWAY from the stage, his
+## own fall taking him down past the corner (the audit's fuzz reached this by real inputs). He is put beside the
+## wall, and that is all: no wall was hit, so no bounce turns him back at the stage.
+func test_a_launch_away_from_the_stage_does_not_bounce_off_its_corner() -> void:
+	for side: int in [-1, 1]:
+		_setup()
+		var v: Fighter = sim.fighters[1]
+		var edge: int = sim.stage.floor_left if side == -1 else sim.stage.floor_right
+		v.spawn(0, 0)
+		v.x = edge + side
+		v.y = sim.stage.floor_y - 233
+		v.vy = 900
+		v.state = S.TUMBLE
+		v.state_frame = 19
+		v.stun = 12
+		v.kb_speed = 796
+		v.kb_angle = 15012 if side == -1 else 2988
+		v.fly_f = 0
+		_step()
+		assert_eq(v.x, edge + side * Fighter.HALF_W, "side %d: beside the wall" % side)
+		assert_eq(_events("bounce").size(), 0, "side %d: no wall was hit" % side)
+		assert_eq([v.kb_angle, v.kb_speed, v.stun, v.hitlag], [15012 if side == -1 else 2988, 769, 11, 0],
+			"side %d: the launch goes on, away from the stage" % side)
+
+
 func test_wall_bounce() -> void:
 	for c in [[2000, 18000, 1873, 15, 2, -1], [500, 0, 0, 19, 0, 1]]:
 		_setup()

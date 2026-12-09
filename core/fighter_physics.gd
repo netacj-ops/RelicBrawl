@@ -263,7 +263,8 @@ func _slide(c: int) -> void:
 ## The main platform is solid: bump your head on it, slide down its sides. A push stops the launch, except that a
 ## TUMBLE launch bounces off (MVP §6.3, `_bounce` 1 a side, 2 the underside). SDI passes `launch` false: it never
 ## touches the launch. A fighter who was already inside (a ledge getup's feet are) goes up onto its top: no wall, so
-## the launch goes on.
+## the launch goes on. Nor is a side a wall to a launch that points away from it: the 14 px body of a fighter who
+## slid off the top still overlaps the corner he left.
 func _push_out_of_main_platform(stage: Stage, px: int, py: int, launch: bool) -> void:
 	if x + HALF_W <= stage.floor_left or x - HALF_W >= stage.floor_right or y <= stage.floor_y or y - HEIGHT >= stage.floor_bottom:
 		return
@@ -286,6 +287,8 @@ func _push_out_of_main_platform(stage: Stage, px: int, py: int, launch: bool) ->
 		vx = maxi(vx, 0)
 	if not launch:
 		return
+	if surface == 1 and Fixed.icos(kb_angle) * (1 if x < (stage.floor_left + stage.floor_right) / 2 else -1) <= 0:
+		return  # the launch points away from this side, or along it: no wall was hit (he slid off the top past the corner)
 	if state == State.TUMBLE and state_frame >= BOUNCE_FROM and kb_speed >= WALL_BOUNCE_SPEED:
 		kb_angle = posmod((18000 if surface == 1 else 36000) - kb_angle, 36000)
 		kb_speed = kb_speed * 95 / 100
