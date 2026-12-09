@@ -25,6 +25,18 @@ FX = {
 }
 
 
+TINTED = ("shield_ring", "ko_burst")       # view/effects.gd multiplies these by the player's colour
+
+
+def neutral(sheet):
+    """Greyscale with the alpha kept, the brightest pixel white: a multiply tint then shows the player's colour
+    itself (the drawn light blue and orange mixed with it into grey)."""
+    l = sheet.convert("L")
+    top = max(v for v, a in zip(l.getdata(), sheet.getchannel("A").getdata()) if a)
+    l = l.point(lambda v: min(255, round(v * 255 / top)))
+    return Image.merge("RGBA", (l, l, l, sheet.getchannel("A")))
+
+
 def build():
     OUT.mkdir(exist_ok=True)
     man = {"_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px "
@@ -39,6 +51,8 @@ def build():
         for i, im in enumerate(ims):
             assert im.size == (w, h)
             sheet.paste(im, (w * i, 0))
+        if n in TINTED:
+            sheet = neutral(sheet)
         sheet.save(OUT / f"{n}.png")
         ax, ay = meta["effect"]["anchor"]
         if n == "ko_burst":
