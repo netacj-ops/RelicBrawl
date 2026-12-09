@@ -14,7 +14,7 @@ Words used: **sim** = the simulation in `core/`. **view** = everything in `view/
 
 Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; the research is in `docs/research/parity/`). What waits for wave 2 is in §1.2. What changes in the code that is already built is in §1.3.
 
-- One fighter for every player: the Gladiator, weapon class `short_sword`, with numbers inside Ultimate's sword fighters' band (§3.2, §3.3), except what §1.3 names: `jab1`'s FAF and, once it lands, the longer sword's reach.
+- One fighter for every player: the Gladiator, weapon class `short_sword`, with numbers inside Ultimate's sword fighters' band (§3.2, §3.3), except what §1.3 names: `jab1`'s FAF and the longer sword's reach.
 - All 15 normal attacks, from data: `jab1`, `jab2`, `jab3`, `ftilt`, `utilt`, `dtilt`, `dash_attack`, `fsmash`, `usmash`, `dsmash` (with charge), `nair`, `fair`, `bair`, `uair`, `dair` (with landing lag and auto-cancel).
 - Ultimate's controls (§2): its gamepad layout (shield on the triggers, grab on the bumpers; grab does nothing until wave 2). Smash attacks by Ultimate's flick rule and Ultimate's right stick; on a keyboard the Smash key works as the right stick (§2.3). Stick jump on for gamepads (F9 turns it off), the short hop by two jump buttons, every stick action at Ultimate's threshold and window, and the hold buffer.
 - Movement, ledges and respawn by Ultimate's rules (§4.7): the walk by the stick, the standing turn, the dash and the dash back, the run, the skid and the run turnaround; crouch, teeter, and which states stop at an edge; the jump's sideways speed, drift, the fast fall, falling through thin platforms, light and heavy landings; the ledge grab, the regrab timings and the getup decay, the lockouts, the hang timeout and the tap-up ledge jump; the respawn platform and the invincibility after it.
@@ -112,7 +112,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | A value Ultimate's sources give (SURE or LIKELY in the research) is used as it is. A value or rule nobody found is a tunable starting value or our pick, marked `unverified` in §3.3 and listed under "Still unverified" | So every number is Ultimate's, or visibly waiting for Ultimate's |
 | Per-fighter numbers sit inside Ultimate's sword fighters' band, marked P (our pick) in §3.3. Fall 1.58 u, fast fall 2.528 u, short hop 16.25 u, full hop 33.66 u, double jump 33.64 u. Gravity stays 0.087 u | PLAN §3. Today's fall, fast fall and heights are the reference fighter's (Mario), outside the band. Gravity is kept so the KO numbers of §3.2 stay. This is option A; the owner may pick B instead (one sword fighter's whole set, gravity included) |
 | `walk_speed` is 618 again, its value before the change (src P, §3.3). The owner picked 256 on the morning of 2026-12-08 ("Slow it to fit", relayed by the supervisor session at about 08:30) and took it back that evening ("bring the old speed back", relayed by the supervisor session). Full stick walks 1.15 u (4.83 art px) a frame, 66 % of the run (943) | The owner's choice. The 3D `walk` is again the one drawn for 618 (`"ground"` 4.83, §8.6) until a refine pass remakes it. It is a tuning value: the panel (§8.8) changes it |
-| The Gladiator's sword gets a little longer, and so does its reach. The owner (2026-12-08, relayed by the supervisor session): "make his sword a little longer so it look better" (about 19:15), then "Reach farther too" over "Look only" (about 19:25). `fable-refine` makes the longer blade and proposes the matching hitbox changes as a table. Once the owner OKs its sample, the coordinator writes the new reach into the move data (§3.2 and `content/moves/short_sword.json`), and the art follows the data (§12.1) | The owner's choice, made knowing it is a gameplay change: more range than §3.2's numbers, which may leave Ultimate's sword fighters' band. Until it lands, every hitbox stays as §3.2 says |
+| The Gladiator's sword gets a little longer, and so does its reach. The owner (2026-12-08, relayed by the supervisor session): "make his sword a little longer so it look better" (about 19:15), then "Reach farther too" over "Look only" (about 19:25). `fable-refine` makes the longer blade and proposes the matching hitbox changes as a table. Once the owner OKs its sample, the coordinator writes the new reach into the move data (§3.2 and `content/moves/short_sword.json`), and the art follows the data (§12.1) | The owner's choice, made knowing it is a gameplay change: more range than §3.2's numbers, which may leave Ultimate's sword fighters' band. The owner OK'd the sample ("Yes, do all 37"), and the reach landed with `fable-refine`'s strips: 15 hitboxes of 13 moves in §3.2, each sword move's far hitbox about 2 game px further out along the blade (`dtilt`'s and `dsmash`'s also 1 px lower) and `nair`'s radius 2 larger. The near hitboxes, and `jab2` and `dash_attack` (shield bashes), are unchanged |
 | Knockback in thousandths, % and damage in thousandths of a %, angles in hundredths of a degree, trig as the 91-entry ×10000 table read with straight steps between whole degrees (PLAN §12.2 says 16 fractional bits) | Exact, and Ultimate's 9.74° DI, the ×1.05 fresh bonus and the five-decimal stale factors fit |
 | `jab1`'s FAF stays 19, one frame under the sword fighters' lowest (20): a named exception to PLAN §3 | `timings.json` fixes its `len` at 18, nobody edits that file in the MVP, and `iasa` cannot pass `len`. The owner decides: allow `len` 20 (two more animation frames), or keep 19 (§12.1) |
 | Move data is a flat list of hitboxes with `from` and `to` frames (PLAN §12.4 says windows) | The animations are already timed by `art/anims/timings.json`; windows add nothing yet |
@@ -560,33 +560,33 @@ Hitboxes, in file order. `hitlag` is 100 for all but `jab3` (150). The last two 
 | Move | id | from-to | x | y | r | damage | angle | bkb | kbg | hitlag | flip | tags | KB at 0 / 50 / 100 % (rounded) | KO % centre / ledge |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | jab1 | 0 | 4-5 | 12 | -24 | 8 | 25 | 361 | 25 | 15 | 100 | F | | 28 / 30 / 33 | never |
-| jab1 | 1 | 4-5 | 22 | -24 | 7 | 25 | 180 | 25 | 15 | 100 | F | | 28 / 30 / 33 | never |
+| jab1 | 1 | 4-5 | 24 | -24 | 7 | 25 | 180 | 25 | 15 | 100 | F | | 28 / 30 / 33 | never |
 | jab2 | 0 | 4-5 | 9 | -24 | 9 | 25 | 361 | 25 | 15 | 100 | F | | 28 / 30 / 33 | never |
 | jab2 | 1 | 4-5 | 20 | -24 | 8 | 25 | 180 | 25 | 15 | 100 | F | | 28 / 30 / 33 | never |
 | jab3 | 0 | 5-7 | 10 | -24 | 10 | 50 | 361 | 50 | 55 | 150 | F | | 61 / 75 / 89 | 292 / 146 |
-| jab3 | 1 | 5-7 | 25 | -24 | 8 | 50 | 361 | 50 | 55 | 150 | F | | 61 / 75 / 89 | 292 / 146 |
-| ftilt | 0 | 8-10 | 27 | -22 | 8 | 90 | 361 | 40 | 55 | 100 | F | | 54 / 75 / 97 | 203 / 110 |
+| jab3 | 1 | 5-7 | 27 | -24 | 8 | 50 | 361 | 50 | 55 | 150 | F | | 61 / 75 / 89 | 292 / 146 |
+| ftilt | 0 | 8-10 | 29 | -22 | 8 | 90 | 361 | 40 | 55 | 100 | F | | 54 / 75 / 97 | 203 / 110 |
 | ftilt | 1 | 8-10 | 13 | -22 | 8 | 90 | 361 | 40 | 55 | 100 | F | | 54 / 75 / 97 | 203 / 110 |
-| utilt | 0 | 6-10 | 4 | -46 | 10 | 65 | 88 | 48 | 70 | 100 | POS | | 63 / 85 / 106 | 257 (top) |
+| utilt | 0 | 6-10 | 4 | -48 | 10 | 65 | 88 | 48 | 70 | 100 | POS | | 63 / 85 / 106 | 257 (top) |
 | utilt | 1 | 6-8 | 14 | -32 | 8 | 65 | 88 | 48 | 70 | 100 | POS | | 63 / 85 / 106 | 257 (top) |
 | dtilt | 0 | 6-8 | 13 | -6 | 7 | 60 | 70 | 40 | 60 | 100 | POS | | 53 / 70 / 87 | 371 (top) / 298 |
-| dtilt | 1 | 6-8 | 26 | -5 | 7 | 60 | 70 | 40 | 60 | 100 | POS | | 53 / 70 / 87 | 371 (top) / 298 |
+| dtilt | 1 | 6-8 | 28 | -4 | 7 | 60 | 70 | 40 | 60 | 100 | POS | | 53 / 70 / 87 | 371 (top) / 298 |
 | dash_attack | 0 | 8-9 | 18 | -20 | 10 | 90 | 55 | 60 | 50 | 100 | F | | 73 / 92 / 112 | 237 / 117 |
 | dash_attack | 0 | 10-11 | 18 | -20 | 9 | 60 | 60 | 40 | 50 | 100 | F | late | 51 / 65 / 79 | 445 / 269 |
-| fsmash | 0 | 14-17 | 30 | -22 | 9 | 150 | 361 | 30 | 58 | 100 | F | sweetspot | 51 / 86 / 121 | **128 / 71** |
+| fsmash | 0 | 14-17 | 32 | -22 | 9 | 150 | 361 | 30 | 58 | 100 | F | sweetspot | 51 / 86 / 121 | **128 / 71** |
 | fsmash | 1 | 14-17 | 15 | -22 | 9 | 120 | 361 | 45 | 44 | 100 | F | sourspot | 58 / 80 / 102 | 189 / 98 |
-| usmash | 0 | 11-15 | 5 | -46 | 13 | 130 | 88 | 40 | 80 | 100 | POS | sweetspot | 66 / 109 / 151 | **125 (top, anywhere)** |
+| usmash | 0 | 11-15 | 5 | -48 | 13 | 130 | 88 | 40 | 80 | 100 | POS | sweetspot | 66 / 109 / 151 | **125 (top, anywhere)** |
 | usmash | 1 | 11-13 | 16 | -28 | 9 | 110 | 80 | 45 | 75 | 100 | POS | sourspot | 66 / 101 / 136 | 155 (top) |
-| dsmash | 0 | 8-10 | 22 | -6 | 9 | 110 | 30 | 50 | 52 | 100 | POS | | 65 / 89 / 113 | 145 / 66 |
-| dsmash | 1 | 16-18 | -22 | -6 | 9 | 120 | 30 | 50 | 50 | 100 | POS | back | 65 / 90 / 115 | 140 / 63 |
-| nair | 0 | 5-8 | 0 | -20 | 16 | 80 | 361 | 30 | 60 | 100 | POS | | 44 / 66 / 87 | 227 / 134 |
-| nair | 0 | 9-20 | 0 | -20 | 14 | 50 | 361 | 20 | 50 | 100 | POS | late | 30 / 43 / 55 | 447 / 286 |
-| fair | 0 | 7-10 | 24 | -16 | 12 | 95 | 361 | 30 | 65 | 100 | F | | 47 / 73 / 100 | 178 / 103 |
+| dsmash | 0 | 8-10 | 24 | -5 | 9 | 110 | 30 | 50 | 52 | 100 | POS | | 65 / 89 / 113 | 145 / 66 |
+| dsmash | 1 | 16-18 | -24 | -5 | 9 | 120 | 30 | 50 | 50 | 100 | POS | back | 65 / 90 / 115 | 140 / 63 |
+| nair | 0 | 5-8 | 0 | -20 | 18 | 80 | 361 | 30 | 60 | 100 | POS | | 44 / 66 / 87 | 227 / 134 |
+| nair | 0 | 9-20 | 0 | -20 | 16 | 50 | 361 | 20 | 50 | 100 | POS | late | 30 / 43 / 55 | 447 / 286 |
+| fair | 0 | 7-10 | 26 | -16 | 12 | 95 | 361 | 30 | 65 | 100 | F | | 47 / 73 / 100 | 178 / 103 |
 | fair | 1 | 7-10 | 11 | -22 | 9 | 95 | 361 | 30 | 65 | 100 | F | | 47 / 73 / 100 | 178 / 103 |
-| bair | 0 | 8-11 | -24 | -15 | 12 | 110 | 38 | 30 | 72 | 100 | B | | 51 / 84 / 117 | 136 / 76 |
+| bair | 0 | 8-11 | -26 | -15 | 12 | 110 | 38 | 30 | 72 | 100 | B | | 51 / 84 / 117 | 136 / 76 |
 | bair | 1 | 8-11 | -11 | -22 | 9 | 110 | 38 | 30 | 72 | 100 | B | | 51 / 84 / 117 | 136 / 76 |
-| uair | 0 | 6-10 | 2 | -48 | 11 | 80 | 85 | 30 | 75 | 100 | POS | | 48 / 75 / 101 | 234 (top) |
-| dair | 0 | 12-13 | 4 | 6 | 9 | 120 | 270 | 20 | 80 | 100 | POS | meteor | 44 / 84 / 124 | spikes off stage from about 40 (not rerun); a standing fighter is bounced up, top KO at 214 |
+| uair | 0 | 6-10 | 2 | -50 | 11 | 80 | 85 | 30 | 75 | 100 | POS | | 48 / 75 / 101 | 234 (top) |
+| dair | 0 | 12-13 | 4 | 8 | 9 | 120 | 270 | 20 | 80 | 100 | POS | meteor | 44 / 84 / 124 | spikes off stage from about 40 (not rerun); a standing fighter is bounced up, top KO at 214 |
 | dair | 1 | 12-16 | 4 | -2 | 9 | 90 | 60 | 30 | 70 | 100 | POS | | 48 / 75 / 102 | 237 / 145 |
 
 What this gives in play (every figure is from the reference model; §14 lists the ones a playtest checks):
@@ -2148,12 +2148,12 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 |---|---|---|
 | IDLE | `idle` | |
 | WALK | `walk_slow` and `walk_middle` (wanted), and `walk`, the fast walk (drawn). Until the slower two exist: `walk` at every speed | Frame by distance (rule below), not `state_frame` |
-| DASH | `dash` (wanted). Until then: `run` | `dash` by `state_frame`; `run` by the walk and run rule below, carried on into RUN |
+| DASH | `dash` (drawn: 10 frames, the length of `dash_frames`). Without it: `run` | `dash` by `state_frame`; RUN then starts `run` at phase 0, and the dash's last drawing leads into the run's first. Without `dash`: `run` by the walk and run rule below, carried on into RUN |
 | RUN | `run` | Frame by distance |
-| TURN | `turn` (wanted). Until then: `idle` | Frame = `state_frame × frames / turn_frames` |
+| TURN | `turn` (drawn: 8 frames, facing the new way, its first drawings mirrored). Without it: `idle` | Frame = `state_frame × frames / turn_frames` |
 | TURN_DASH | `turn_dash` (wanted). Until then: `run`, frame 0 | |
 | SKID | `skid` | |
-| RUN_TURN | `turn_run` (wanted). Until then: `skid`, drawn facing `-facing` while `vx × facing < 0` | |
+| RUN_TURN | `turn_run` (drawn: 12 frames, facing the new way, its first drawings mirrored). Without it: `skid`, drawn facing `-facing` while `vx × facing < 0` | `turn_run` by `state_frame` |
 | TEETER | `teeter` | A loop |
 | CROUCH | `crouch` | |
 | JUMPSQUAT | `jumpsquat` | |
@@ -2218,15 +2218,15 @@ The 15 move names are `jab1 jab2 jab3 ftilt utilt dtilt dash_attack fsmash usmas
   - `docs/art/animation_guide.md` ("Playback speed") already gives this rule for today's cycles: advance `abs(vx) / 618` frames a game frame for `walk` and `abs(vx) / 943` for `run` (also DASH, 1.10 at 1037), a float frame per fighter that starts at 0 when the cycle begins, carries on from DASH into RUN, and wraps at `len`. The divisor is the speed the cycle was drawn for (`P` × 128), not the tuned value.
   - (Before the rig run, the drawn walk was planted for 0.83 and the run for 3.33. The 3D trial's are planted for 1.44 and 3.68.)
   - **Owner decision, 2026-12-08** (relayed by the supervisor session at about 04:16): "yes finish the mvp but use the complete 3d higsfeild ones for it". The MVP's Gladiator is the 3D Higgsfield model. The 3D session renders the §8.6 set into `art/frames/gladiator/` in the existing frames format, the view shows those frames first, and the paper doll is only a fallback. So the cycles players see are the 3D session's `walk` and `run`, played by this rule with their own `P`, which that session records as a `"ground"` field (px a frame, in the frame's own px; the view draws frames 1:1) in `art/frames/gladiator/gladiator.json`. The doll's `walk` and `run` above are the fallback. A drawn cycle without `"ground"` plays one frame per game frame, as today.
-  - **Owner decisions, 2026-12-08** (relayed by the supervisor session): "Slow it to fit" (about 08:30) made `walk_speed` 256, and the 3D `walk` was redrawn for `"ground"` 2.0 (7e0db45). "bring the old speed back" (that evening) made it 618 again (§1.3), so the 3D `walk` is again the one drawn for 618 (`"ground"` 4.83, as in fa66403) until a refine pass remakes it.
+  - **Owner decisions, 2026-12-08** (relayed by the supervisor session): "Slow it to fit" (about 08:30) made `walk_speed` 256, and the 3D `walk` was redrawn for `"ground"` 2.0 (7e0db45). "bring the old speed back" (that evening) made it 618 again (§1.3), so the 3D `walk` is again the one drawn for 618 (`"ground"` 4.83, as in fa66403). Then `fable-refine`'s pass ("Yes, do all 37") remade every strip with the longer blade, `walk` with 24 drawings and `run` with 20 at the same `"ground"`, and drew `dash`, `turn`, `turn_run` and `landing_lag`.
   - So today's `walk` is the fast walk (for the doll; the 3D cycles are being made), and Track C owes only the slower two:
 
     | Cycle | Planted speed (art px a frame) | Covers | Status |
     |---|---|---|---|
     | `walk_slow` | about 1.0 | 0 to 1.6 | wanted |
     | `walk_middle` | about 2.6 | 1.6 to 3.6 | wanted |
-    | `walk` (fast) | 4.83 | 3.6 to 4.83 | 3D, 20 frames, drawn for 618 |
-    | `run` | 7.37 | | 3D, 14 frames |
+    | `walk` (fast) | 4.83 | 3.6 to 4.83 | 3D, 24 frames, drawn for 618 |
+    | `run` | 7.37 | | 3D, 20 frames |
 
   - For the 3D frames `P` is the manifest's `"ground"`. For the doll's `walk` and `run` it is 4.83 and 7.37: the speeds they were drawn for (618 and 943) × 2 / 256, as the guide says. Track C records `P` for each new cycle. A cycle played between 0.75× and 1.25× of its drawn rate reads as planted.
 

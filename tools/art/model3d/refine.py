@@ -28,10 +28,8 @@ import make_mvp as mm
 
 OUT = HERE / "anims_refine"
 r = mm.r
-# The game's full walk and run speeds in art px a frame: sub-px x 2 / 256 (docs/MVP.md 8.6). The walk is 618 again
-# (the owner: "bring the old speed back"); core/fighter.gd still says 256 until the coordinator changes it, so the
-# numbers are here and not read from core.
-SPEED = {"walk": 618 * 2 / 256, "run": 943 * 2 / 256}
+# The game's full walk and run speeds in art px a frame (core/fighter.gd x 2 / 256, docs/MVP.md 8.6).
+SPEED = {n: mm.gait.game_speed(n) for n in ("walk", "run")}
 
 
 # ---------------------------------------------------------------- tracks
@@ -82,9 +80,13 @@ class Tracks:
 def build(v):
     """A pose from one frame's part values. root = whole screen px (sx, sup) from the guard's; feet = (R x, L x, R z,
     L z, R angle, L angle) as make_mvp.feet takes them; toes = (R, L)."""
-    root = mm.rt(round(v["root"][0]), round(v["root"][1]))
     kw = {k: [r(x) for x in v[k]] for k in ("hips", "chest") if k in v}
     kw.update({k: r(v[k][0]) for k in ("spine", "neck") if k in v})
+    if "legs" in v:                     # in the air: no foot planted, root = world px, legs = make_mvp's air legs
+        return mm.pose([r(x) for x in v["root"]], legs=tuple(r(x) for x in v["legs"]),
+                       sword=tuple(r(x) for x in v["sword"]), shield=tuple(r(x) for x in v["shield"]),
+                       look=r(v.get("look", (0,))[0]), **kw)
+    root = mm.rt(round(v["root"][0]), round(v["root"][1]))
     fR, fL, zR, zL, aR, aL = v.get("feet", (*mm.FEET, 4.1, 4.1, 0, 0))
     toR, toL = v.get("toes", (0, 0))
     return mm.pose(root, ik=mm.feet(root, R=fR, L=fL, zR=r(zR), zL=r(zL), aR=r(aR), aL=r(aL)),
@@ -99,7 +101,8 @@ def thin(T, n, must=(), deg=2.0):
     frames, last = [], None
     for f in range(n):
         v = T.at(f)
-        v = {**v, "root": tuple(round(x) for x in v["root"])}
+        if "legs" not in v:
+            v = {**v, "root": tuple(round(x) for x in v["root"])}
         moved = last is None or any(abs(a - b) * scale.get(k, 1.0) > deg for k in v for a, b in zip(v[k], last[k]))
         if f in must or moved:
             frames.append(f)
@@ -279,7 +282,347 @@ def run():
     return cycle("run", "A sprint: leaning in, long flights, the heel kicked up behind, the sword arm pumping with the blade a beat late.")
 
 
-MOVES = [walk, run, fsmash, hit]
+# ---------------------------------------------------------------- in the air
+# The owner: "look at smash ult to add better motion animations where they are lacking like falling". What that
+# game's falls, jumps and tumbles do, in general terms, and these now do too: the limbs trail behind the body's
+# motion (up, in a fall), a jump stretches on take-off and opens out at the top so the fall follows on from it, and a
+# tumbling body's arms and legs flail instead of turning as one stiff shape.
+def wave(f, n, lag=0.0, k=1):
+    return math.sin(2 * math.pi * k * (f / n - lag))
+
+
+def fall():
+    """A loop of 24 frames on twos. Knees bent and feet trailing, both arms lifted out by the air, the blade and
+    the shield a beat behind the arms; the legs pedal slowly and the arms rock twice a loop."""
+    n, seq, at = 24, [], list(range(0, 24, 2))
+    for f in at:
+        w = lambda lag=0.0, k=1: wave(f, n, lag, k)
+        seq.append((f"f{f:02d}", mm.pose(
+            [0, 0], legs=(r(12 + 7 * w()), r(-66 - 8 * w(0.1)), r(40 - 7 * w()), r(-78 + 8 * w(0.1)), -28, -20),
+            hips=[r(6 + 1.5 * w(0, 2)), 0, 10], spine=2, chest=[3, 0, r(12 + 3 * w(0.05))],
+            sword=(r(58 + 6 * w(0.1, 2)), r(44 + 8 * w(0.18, 2)), r(66 + 10 * w(0.26, 2)), 50, -40),
+            shield=(r(80 + 5 * w(0.12, 2)), r(30 - 5 * w(0.2, 2)), r(14 + 4 * w(0.28, 2)), 30), look=-8), None))
+    a = mm.move("fall", n, seq, loop=True, at=at, note=fall.__doc__.split(". ", 1)[1])
+    a["_note"] = a["_note"].replace("make_mvp.py", "refine.py")
+    return a
+
+
+def jump():
+    """14 frames, the last drawing held while he rises. Stretched out on take-off, the arms still going up as the
+    knees come up, then he opens out into the fall's pose, so the change to the fall at the top is small."""
+    T = Tracks()
+    T.key(0, root=(0, 3), legs=(-6, -6, 8, -14, -35, -30), hips=(4, 0, 10), spine=2, chest=(2, 0, 12), neck=2,
+          sword=(70, 45, 35, 20, -40), shield=(50, 40, -4, 22, 0), look=4)
+    T.key(3, "out", root=(0, 2), legs=(20, -40, 40, -60, -25, -20), hips=(2, 0, 10),
+          sword=(110, 30, 60, 24, -40), shield=(60, 34, -2, 24, 0))
+    T.key(8, "io", legs=(40, -80, 62, -96, -15, -10), hips=(-4, 0, 10), spine=-2, chest=(0, 0, 12),
+          sword=(40, 60, 24, 30, -40), shield=(55, 40, -2, 26, 0), look=0)
+    T.key(13, "io", root=(0, 1), legs=(12, -66, 40, -78, -28, -20), hips=(6, 0, 10), spine=2, chest=(3, 0, 12),
+          sword=(58, 44, 66, 50, -40), shield=(80, 30, 14, 30, 0), look=-8)
+    return acted("jump", 14, T, [(0, None)], jump.__doc__.split(". ", 1)[1])
+
+
+def tumble():
+    """A loop of 32 frames. The game's tumble pose turning backward once a loop, about his middle, while the arms
+    and legs flail twice a loop, each joint a little behind the one above it."""
+    import copy
+    base, n, seq = mm.tumble()["poses"]["spin0"], 32, []
+    for f in range(n):
+        w = lambda lag=0.0: wave(f, n, lag, 2)
+        p, a = copy.deepcopy(base), 20 + 360 * f / n
+        o = mm.rot2((0, 6), a)
+        p["root"] = [r(-o[0]), r(50 - mm.HIPS[1] - o[1])]
+        p["bones"].update({
+            "hips": [r(a), 0, 10], "head": [r(10 + 6 * w(0.15)), 0, 0],
+            "thigh.R": r(30 + 14 * w()), "shin.R": r(-60 - 12 * w(0.1)),
+            "thigh.L": r(-20 - 14 * w()), "shin.L": r(-30 + 12 * w(0.1)),
+            "upperarm.R": [r(-90 + 16 * w(0.1)), 40, 0], "forearm.R": r(30 + 14 * w(0.2)),
+            "upperarm.L": [r(100 - 16 * w(0.1)), 30, 0], "forearm.L": r(20 + 12 * w(0.2))})
+        seq.append((f"f{f:02d}", p, None))
+    a = mm.move("tumble", n, seq, loop=True, at=list(range(n)), note=tumble.__doc__.split(". ", 1)[1])
+    a["_note"] = a["_note"].replace("make_mvp.py", "refine.py")
+    return a
+
+
+# ---------------------------------------------------------------- turning, starting a dash, landing
+# The states the view showed with a stand-in until now (view/main.gd plays these names when the manifest has
+# them). The sim turns him at once, so a turn's first drawings are drawn mirrored: him still facing the old way.
+HOME = dict(root=(0, 0), hips=(0, 0, 10), spine=-4, chest=(-4, 0, 12), neck=4, look=0, sword=GUARD_SW,
+            shield=GUARD_SH, feet=(-14, 15, 4.1, 4.1, 0, 0), toes=(0, 0))
+SQUAT = dict(root=(0, -10), hips=(-16, 0, 10), spine=-10, chest=(-8, 0, 14), sword=(15, 30, -55, 30, -40),
+             shield=(25, 55, 0, 22, 0))                    # make_mvp.land's impact
+
+
+def mirrored(a, before):
+    for d in a["drawings"]:
+        if d["at"] < before:
+            d["mirror"] = True
+    return a
+
+
+def turn():
+    """8 frames (TURN). He dips and winds toward the viewer, still facing the old way for 4 frames (drawn
+    mirrored), then comes out of the wind facing the new way, the sword arm last."""
+    T = Tracks()
+    T.key(0, **HOME)
+    T.key(3, "in", root=(1, -3), hips=(4, 0, 50), spine=0, chest=(0, 0, 62), sword=(-30, 50, -50, 24, -40),
+          shield=(30, 60, -8, 26, 0))
+    T.key(4, "lin", root=(-1, -3), hips=(4, 0, 46), chest=(0, 0, 56))
+    T.key(6, "out", sword=(-20, 60, -40, 20, -40))
+    T.key(7, "out", **HOME)
+    return mirrored(acted("turn", 8, T, [(0, None)], turn.__doc__.split(". ", 1)[1], deg=1.0), 4)
+
+
+def turn_run():
+    """12 frames (RUN_TURN: about 10 at the run turnaround's brake). 3 frames still facing the old way, back on
+    the front heel (the skid's pose, drawn mirrored), then he is round and low, driving into the new direction
+    while his feet slide, and rises toward the run."""
+    T = Tracks()
+    T.key(0, root=(-3, -4), hips=(10, 0, 10), spine=6, chest=(4, 0, 16), neck=0, look=0,
+          sword=(-55, 30, -80, 30, -40), shield=(45, 40, -15, 22, 0), feet=(-9, 23, 4.1, 5.5, 0, 22), toes=(0, 0))
+    T.key(2, "in", root=(-4, -6), hips=(14, 0, 40), chest=(4, 0, 56))
+    T.key(3, "hold", root=(4, -9), hips=(-16, 0, 40), spine=-8, chest=(-10, 0, 50), neck=6,
+          sword=(-50, 40, -70, 30, -40), shield=(40, 50, -4, 24, 0), feet=(-20, 12, 4.1, 4.1, 0, 0))
+    T.key(6, "out", root=(5, -10), hips=(-20, 0, 12), spine=-10, chest=(-12, 0, 16), sword=(-64, 30, -84, 30, -40))
+    T.key(11, "io", root=(3, -6), hips=(-12, 0, 10), spine=-8, chest=(-8, 0, 14), sword=(-30, 56, -40, 20, -40),
+          shield=(30, 60, -4, 22, 0))
+    return mirrored(acted("turn_run", 12, T, [(0, None)], turn_run.__doc__.split(". ", 1)[1], deg=1.0), 3)
+
+
+def lerp_pose(a, b, t):
+    a, b = resolved({}, a), resolved({}, b)
+    mix = lambda x, y: [r(u + (v - u) * t) for u, v in zip(ma.vec(x), ma.vec(y))]
+    return {"root": mix(a["root"], b["root"]), "ik": {k: mix(a["ik"][k], b["ik"][k]) for k in a["ik"]},
+            "bones": {k: mix(a["bones"].get(k, 0), b["bones"].get(k, 0)) for k in {**a["bones"], **b["bones"]}}}
+
+
+def dash():
+    """10 frames (DASH), then the run starts on its first drawing. The run's last 10 drawings, so the run follows on
+    without a jump, coming out of a low launch: thrown forward over the front foot, the sword arm left behind."""
+    run_ = run()
+    P, n = run_["ground"], run_["len"]
+    start = build(Tracks().key(0, **{**HOME, "root": (3, -9), "hips": (-24, 0, 10), "spine": -12, "chest": (-14, 0, 20),
+                                     "neck": 10, "sword": (-70, 24, -86, 30, -40), "shield": (44, 44, 0, 22, 0)}).at(0))
+    seq = []
+    for f, w in zip(range(10), (1.0, 0.75, 0.45, 0.2, 0.05, 0, 0, 0, 0, 0)):
+        to = run_["poses"][f"f{n - 10 + f:02d}"]
+        seq.append((f"f{f:02d}", lerp_pose(to, start, w) if w else to, None))
+    a = mm.move("dash", 10, seq, at=list(range(10)), note=dash.__doc__.split(". ", 1)[1])
+    a["_note"] = a["_note"].replace("make_mvp.py", "refine.py")
+    a["ground"] = P            # for check_hf.py: his planted foot moves back with the ground, as in the run
+    return a
+
+
+def land():
+    """8 frames, played over the landing's 2 frames (4 when heavy): the squat is as deep on the drawing shown second
+    as on the first, so it is seen; the arms keep going down a frame after the body stops."""
+    T = Tracks()
+    T.key(0, **{**HOME, **SQUAT})
+    T.key(1, "out", root=(0, -11))
+    T.key(2, "out", sword=(4, 24, -66, 34, -40), shield=(16, 60, 4, 24, 0))
+    T.key(5, "io", root=(0, -9), hips=(-14, 0, 10))
+    T.key(7, "io", root=(0, -5), hips=(-8, 0, 10), spine=-7, chest=(-6, 0, 13), sword=(4, 48, -44, 22, -40),
+          shield=(20, 64, -2, 22, 0))
+    return acted("land", 8, T, [(0, None)], land.__doc__, deg=1.0)
+
+
+def landing_lag():
+    """16 frames, played over an air attack's landing lag. He hits the ground in the deep squat, sinks a little
+    more as the arms come down after the body, holds, then stands up into the guard, the sword arm last."""
+    T = Tracks()
+    T.key(0, **{**HOME, **SQUAT})
+    T.key(2, "out", root=(0, -12), hips=(-20, 0, 10), spine=-12)
+    T.key(3, "out", sword=(0, 22, -70, 36, -40), shield=(12, 62, 6, 24, 0), chest=(-12, 0, 14))
+    T.key(7, "io", root=(0, -10), hips=(-16, 0, 10), spine=-10, chest=(-8, 0, 14))
+    T.key(12, "io", root=(0, -3), hips=(-4, 0, 10), spine=-5, chest=(-5, 0, 12), shield=GUARD_SH)
+    T.key(13, "io", sword=(8, 44, -48, 22, -40))
+    T.key(15, "out", **HOME)
+    return acted("landing_lag", 16, T, [(0, None)], landing_lag.__doc__, deg=1.0)
+
+
+# ---------------------------------------------------------------- every other move: the game's poses, re-timed
+# The other 33 moves keep the key poses the game has (make_mvp.py, make_anims.py jab1) and are played the way the
+# sample's forward smash is: parts arrive one after another, a hit is reached in two frames and passed, slow parts
+# hold. A part = one of these groups; LAG = how many frames later than the hips it gets to each key.
+LAG = {"body": 0, "torso": 1, "armR": 1, "blade": 2, "armL": 2}
+TRAVEL = {"hit": 2, "swing": 2, "windup": 5}    # frames a part takes to get to a key of this role (others: the gap)
+EASE = {"hit": "lin", "swing": "in", "windup": "out"}
+PASS = {1: 0.12, 2: 0.04}                       # how far past the hit pose the sword arm and chest go, frames after it
+BASH = ("jab2", "dash_attack")                  # shield bashes: no swoosh
+PIVOT = {"tumble": (0, 6)}                      # what a body with no foot down turns about, from his hips joint
+
+
+def group(bone):
+    return ("torso" if bone in ("spine", "chest", "neck", "head") else "blade" if bone == "hand.R" else
+            "armR" if bone in ("upperarm.R", "forearm.R") else
+            "armL" if bone in ("upperarm.L", "forearm.L", "hand.L") else "body")
+
+
+def resolved(poses, p):
+    """apply.resolve (which needs Blender): a pose by name, with "from" and "mix" worked out."""
+    p = poses[p] if isinstance(p, str) else p
+    if "mix" in p:
+        a, b, t = p["mix"]
+        a, b = resolved(poses, a), resolved(poses, b)
+        lerp = lambda x, y: [u + (v - u) * t for u, v in zip(x, y)]
+        return {"root": lerp(a["root"], b["root"]), "ik": {k: lerp(a["ik"][k], b["ik"][k]) for k in a["ik"]},
+                "bones": {k: lerp(a["bones"].get(k, [0, 0, 0]), b["bones"].get(k, [0, 0, 0])) for k in {**a["bones"], **b["bones"]}}}
+    out = resolved(poses, p["from"]) if p.get("from") else {"root": [0, 0], "bones": {}, "ik": {}}
+    out = {"root": list(p.get("root", out["root"])), "bones": dict(out["bones"]), "ik": dict(out["ik"])}
+    out["bones"].update({k: ma.vec(v) for k, v in p.get("bones", {}).items()})
+    out["ik"].update({k: ma.vec(v) for k, v in p.get("ik", {}).items()})
+    return out
+
+
+class Retimed:
+    """One of the game's actions as something that can be asked for its pose on any frame (fractions too)."""
+
+    def __init__(self, a, roles=None):
+        self.a, self.n, self.loop = a, a["len"], a["loop"]
+        ds = sorted(a["drawings"], key=lambda d: d["at"])
+        self.t = [d["at"] for d in ds]
+        self.roles = list(roles or a.get("roles") or [None] * len(ds))
+        self.mirror = [bool(d.get("mirror")) for d in ds]
+        self.keys = [resolved(a["poses"], d["pose"]) for d in ds]
+        if self.loop:                           # the first key again, a cycle later
+            self.t.append(self.n); self.roles.append(self.roles[0]); self.mirror.append(self.mirror[0])
+            self.keys.append(self.keys[0])
+        self.bones = sorted({b for k in self.keys for b in k["bones"]})
+        self.v = [{b: ma.vec(k["bones"].get(b, 0)) for b in self.bones} for k in self.keys]
+        for i in range(1, len(self.v)):         # a spinning body goes on round: 290 -> 380, not back to 20
+            self.v[i]["hips"] = [x + round((y - x) / 360) * 360 if j != 1 else x
+                                 for j, (x, y) in enumerate(zip(self.v[i]["hips"], self.v[i - 1]["hips"]))]
+        O = PIVOT.get(a["name"], mm.BALL_O)
+        self.O = O
+        self.pivot = [None if k["ik"] else self.turn_point(k["root"], v["hips"][0]) for k, v in zip(self.keys, self.v)]
+        hit = [i for i, ro in enumerate(self.roles) if ro == "hit"]
+        self.first_hit = hit[0] if hit else None
+
+    def turn_point(self, root, angle):
+        o = mm.rot2(self.O, angle)
+        return (root[0] + mm.HIPS[0] + o[0], root[1] + mm.HIPS[1] + o[1])
+
+    def hard(self, i):
+        """No way from key i - 1 to key i but a cut: a foot is planted in one and not in the other, or one is drawn
+        mirrored."""
+        return set(self.keys[i]["ik"]) != set(self.keys[i - 1]["ik"]) or self.mirror[i] != self.mirror[i - 1]
+
+    def times(self, lag):
+        """When a part with this lag gets to each key."""
+        if self.loop:
+            return list(self.t)
+        t = [0] * len(self.t)
+        for i in range(len(self.t) - 1, 0, -1):
+            late = 0 if self.roles[i] == "hit" or self.hard(i) or (i + 1 < len(self.t) and self.hard(i + 1)) else lag
+            cap = (t[i + 1] - 1 if i + 1 < len(self.t) else self.n - 1)
+            t[i] = max(self.t[i], min(self.t[i] + late, cap))
+        return t
+
+    def where(self, f, lag):
+        """(key before, key after, how far between them) for a part at frame f."""
+        if self.loop:
+            f = (f - lag) % self.n
+        t = self.times(lag)
+        i = max(k for k in range(len(t)) if t[k] <= f)
+        if i == len(t) - 1:
+            return i, i, 0.0
+        j, ro = i + 1, self.roles[i + 1]
+        if self.hard(j):
+            return i, i, 0.0
+        gap = t[j] - t[i]
+        spin = not self.keys[i]["ik"] and abs(self.v[j]["hips"][0] - self.v[i]["hips"][0]) >= 45
+        both_hit = ro == "hit" and self.roles[i] == "hit"
+        d = gap if spin or both_hit else min(gap, TRAVEL.get(ro, gap))
+        u = max(0.0, (f - (t[j] - d)) / d)
+        return i, j, ease(u, "lin" if spin or both_hit else EASE.get(ro, "io"))
+
+    def at(self, f):
+        bones = {}
+        for b in self.bones:
+            g = group(b)
+            i, j, w = self.where(f, LAG[g])
+            v = [x + (y - x) * w for x, y in zip(self.v[i][b], self.v[j][b])]
+            h = self.first_hit
+            if h and not self.loop and (g in ("armR", "blade") or b == "chest"):
+                k = round(f) - self.t[h]
+                nxt = self.t[h + 1] if h + 1 < len(self.t) else self.n
+                if k in PASS and f < nxt:       # past the hit pose, the way it came, and back
+                    v = [x + max(-8.0, min(8.0, PASS[k] * (y - z))) for x, y, z in zip(v, self.v[h][b], self.v[h - 1][b])]
+            bones[b] = [r(x) for x in v]
+        i, j, w = self.where(f, 0)
+        A, B = self.keys[i], self.keys[j]
+        ik = {}
+        for s in A["ik"]:
+            x, z, a = (p + (q - p) * w for p, q in zip(A["ik"][s], B["ik"][s]))
+            if abs(B["ik"][s][0] - A["ik"][s][0]) > 3:          # a step: the foot comes off the ground on its way
+                z += 3.0 * math.sin(math.pi * w)
+            ik[s] = [r(x), r(z), r(a)]
+        if self.pivot[i] and self.pivot[j]:     # no foot down: he turns about his middle, not his ground point
+            c = [p + (q - p) * w for p, q in zip(self.pivot[i], self.pivot[j])]
+            o = mm.rot2(self.O, self.v[i]["hips"][0] + (self.v[j]["hips"][0] - self.v[i]["hips"][0]) * w)
+            root = [c[0] - mm.HIPS[0] - o[0], c[1] - mm.HIPS[1] - o[1]]
+        else:                                   # feet down: the root in whole screen px from the guard's, as make_mvp.rt
+            x, z = (p + (q - p) * w for p, q in zip(A["root"], B["root"]))
+            x, z = x - mm.G_ROOT[0], z - mm.G_ROOT[1]
+            dx, dz = ma.root_px(round(ma.COS_AZ * x), round(ma.COS_EL * z - ma.SIN_EL_AZ * x))
+            root = [mm.G_ROOT[0] + dx, mm.G_ROOT[1] + dz]
+        p = {"root": [r(root[0]), r(root[1])], "bones": bones}
+        if ik:
+            p["ik"] = ik
+        return p, self.mirror[i], [ro for t, ro in zip(self.t, self.roles) if t <= f][-1]
+
+
+def retime(a, roles=None, deg=2.0):
+    """The game's action a, re-timed: a drawing on every frame where something moved more than `deg` since the last
+    drawing, and on every frame one of its own drawings started on."""
+    R = Retimed(a, roles)
+    flat = lambda p: [x for b in sorted(p["bones"]) for x in p["bones"][b]] + [4 * x for x in p["root"]] + \
+        [4 * x for s in sorted(p.get("ik", {})) for x in p["ik"][s][:2]]
+    out = {**a, "poses": {}, "drawings": [], "_note": a["_note"].split(" Re-timed")[0] + " Re-timed by refine.py: "
+           "its parts get to each pose one after another, a hit is reached in two frames and passed."}
+    h = R.first_hit
+    hits = [t for t, ro in zip(R.t, R.roles) if ro == "hit"]
+    trails = set() if h is None or a["name"] in BASH else set(range(hits[0] - 1, hits[-1] + 2))
+    last, roles_out = None, []
+    for f in range(R.n):
+        p, mirror, role = R.at(f)
+        v = flat(p)
+        if not (last is None or f in R.t or f in trails or f + 1 in trails
+                or any(abs(x - y) > deg for x, y in zip(v, last))):
+            continue
+        last, pn = v, f"f{f:02d}"
+        out["poses"][pn] = p
+        d = {"at": f, "pose": pn, **({"mirror": True} if mirror else {})}
+        if f in trails and f >= 2:
+            d["trail"] = []
+            for j in range(1, 8):
+                out["poses"][f"t{f:02d}_{j}"] = R.at(f - 2 + j / 4)[0]
+                d["trail"].append(f"t{f:02d}_{j}")
+        out["drawings"].append(d)
+        roles_out.append(role)
+    if any(roles_out):
+        out["roles"] = roles_out
+    return out
+
+
+def jab1():
+    a = ma.jab1()
+    a["roles"] = ["ready", "windup", "hit", "follow", "recover", "ready"]     # mvp_frames.ROLES
+    return a
+
+
+OWN = {"walk": walk, "run": run, "fsmash": fsmash, "hit": hit, "fall": fall, "jump": jump, "tumble": tumble,
+       "turn": turn, "turn_run": turn_run, "dash": dash, "land": land, "landing_lag": landing_lag}
+EXTRA = ["turn", "turn_run", "dash", "landing_lag"]      # more than the first 37: states that had a stand-in       # animated here, on tracks
+KEPT = {f.__name__.replace("shield_hold", "shield"): f for f in mm.MOVES}
+KEPT["jab1"] = jab1
+
+
+def make(name):
+    return OWN[name]() if name in OWN else retime(KEPT[name]())
+
+
+NAMES = sorted(set(OWN) | set(KEPT))
 
 
 def selfcheck():
@@ -294,14 +637,23 @@ def selfcheck():
     assert abs((x(0) - x(1 / g["n"])) * fac - P) < 0.02
     assert abs((hermite(2, 9, 1, -3, 1) - hermite(2, 9, 1, -3, 1 - 1e-6)) / 1e-6 + 3) < 1e-3    # lands at the speed asked
     assert st < 0.5
+    # a re-timed move keeps the game's poses on the frames they started on (hips: no lag), its length and its hit frames
+    old = mm.ftilt()
+    R = Retimed(old)
+    for d in old["drawings"]:
+        assert R.at(d["at"])[0]["bones"]["hips"] == [r(x) for x in ma.vec(old["poses"][d["pose"]]["bones"]["hips"])]
+    new = retime(old)
+    at = [d["at"] for d in new["drawings"]]
+    shown = lambda f: new["roles"][max(i for i, t in enumerate(at) if t <= f)]
+    assert new["len"] == 30 and all(shown(f) == "hit" for f in range(8, 11)) and at[0] == 0
+    assert Retimed(mm.tumble()).v[-1]["hips"][0] == 380            # the spin goes on round
 
 
 if __name__ == "__main__":
     selfcheck()
     OUT.mkdir(exist_ok=True)
-    for fn in MOVES:
-        if sys.argv[1:] and fn.__name__ not in sys.argv[1:]:
-            continue
-        a = fn()
-        (OUT / f"{a['name']}.json").write_text(json.dumps(a, indent=1), encoding="utf-8")
-        print(f"REFINE OK {a['name']}: {len(a['drawings'])} drawings at {[d['at'] for d in a['drawings']]}")
+    assert len(NAMES) == 37 + len(EXTRA)
+    for name in sys.argv[1:] or NAMES:
+        a = make(name)
+        (OUT / f"{name}.json").write_text(json.dumps(a, indent=1), encoding="utf-8")
+        print(f"REFINE OK {name}: {len(a['drawings'])} drawings at {[d['at'] for d in a['drawings']]}")

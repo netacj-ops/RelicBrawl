@@ -1,0 +1,117 @@
+{
+ "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Made by tools/art/fx/build_fx.py.",
+ "fx": {
+  "hit_weak": {
+   "file": "hit_weak.png",
+   "cell": [
+    22,
+    23
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    11,
+    12
+   ],
+   "use": "hit with kb under 60, or 0 damage: at the hit point"
+  },
+  "hit_medium": {
+   "file": "hit_medium.png",
+   "cell": [
+    38,
+    39
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    19,
+    20
+   ],
+   "use": "hit with kb 60 to 119: at the hit point"
+  },
+  "hit_strong": {
+   "file": "hit_strong.png",
+   "cell": [
+    62,
+    64
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    31,
+    32
+   ],
+   "use": "hit with kb 120 or more: at the hit point"
+  },
+  "shield_ring": {
+   "file": "shield_ring.png",
+   "cell": [
+    54,
+    54
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    27,
+    27
+   ],
+   "use": "shield_hit: at the hit point"
+  },
+  "clank": {
+   "file": "clank.png",
+   "cell": [
+    42,
+    42
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    21,
+    21
+   ],
+   "use": "clank (no event yet in effects.gd): between the two hitboxes"
+  },
+  "ko_burst": {
+   "file": "ko_burst.png",
+   "cell": [
+    122,
+    115
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    0,
+    58
+   ],
+   "use": "ko: at the blast line, turned to point into the screen (drawn pointing right)"
+  },
+  "land_dust": {
+   "file": "land_dust.png",
+   "cell": [
+    66,
+    22
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    33,
+    21
+   ],
+   "use": "landing and bounce: at the feet"
+  },
+  "dash_dust": {
+   "file": "dash_dust.png",
+   "cell": [
+    46,
+    19
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    45,
+    18
+   ],
+   "use": "dash start and skid: at the back foot, flipped with facing (drawn for facing right)"
+  }
+ }
+}

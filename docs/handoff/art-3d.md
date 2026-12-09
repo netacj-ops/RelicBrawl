@@ -10,6 +10,44 @@ Updated that evening, by the coordinator: the owner said "bring the old speed ba
 Updated about 08:15: a quality pass on all 37 moves was tried as a sample and turned down by the owner; the frames
 stay as they are (decision 3 below).
 
+## The refine pass (2026-12-08, evening): all 37 re-animated, blade x1.2
+
+The owner: "use fable to refine the movment and animations looking and working at a high quality. also make his
+sword a little longer", then on the four-move sample "Yes, do all 37", and "look at smash ult to add better motion
+animations where they are lacking like falling and others".
+
+- `art/frames/gladiator/` now comes from `tools/art/model3d/refine.py` (action files in `anims_refine/`) and
+  `refine_frames.py` (render, pixel step, checks, game frames), not from `make_mvp.py` + `anims/`. `anims/` and
+  `mvp_frames.py` still make the set as it was before this pass (and `refine_frames.py reach` reads it as "old").
+- Make them again: `python -B tools/art/model3d/refine.py`, then `refine_frames.py render`, `check`, `game`, `sheet`,
+  `reach` (same script, one step each). About 15 minutes for the render.
+- Animated on tracks in refine.py (each part has its own keys): walk (24 drawings, ground 4.828125 = walk_speed 618),
+  run (20, ground 7.3671875), fsmash, hit, fall (a 24-frame loop on twos, was 30), jump, tumble.
+- The other 30 keep the game's key poses and are re-timed by `refine.retime`: the torso gets to a pose 1 frame after
+  the hips, the sword arm 1, the blade and the shield arm 2; a hit pose is reached in 2 frames and passed by 12% the
+  frame after; a drawing is made on every frame where something moved more than 2 degrees. Attacks get a swoosh under
+  the blade on the frames round the hit (not the two shield bashes).
+- The blade is 1.2x long from the guard, stretched at render time (`render_hf.py --blade`, set by
+  `refine_frames.BLADE`); the bought model and `gladiator_hf.blend` are unchanged.
+- len, active and charge are unchanged; every active frame shows a hit drawing; cells 192x160, ground point (96,144),
+  same manifest format. Checks: `refine_frames.py check` 0 failing on all standing moves, no clipped cell; the
+  game's tests 266 of 266.
+- Two pixel-step fixes (refine_frames.trail): a blade tip or swoosh under the ground line is cut at the line (land,
+  skid, dizzy, dsmash: 1 to 5 px of tip); the in-between drawings of roll_f and roll_b are moved so the ball stays
+  on the ground.
+- Reach: `art/previews/model3d/refine/reach.md` has the tip per attack, old and new, and a per-hitbox proposal
+  (the far hitbox of each sword move 2 sim px further out, nair's radius +2, shield bashes the same). The
+  coordinator applies it to content/.
+- Four more animations (the owner: "Yes to both"), 41 in the manifest: `turn` (8 frames), `dash` (10, the run's last
+  10 drawings out of a low launch, so the run follows on), `turn_run` (12), `landing_lag` (16). The view already
+  played these names. A turn's first drawings are drawn mirrored (him still facing the old way), since the sim
+  turns him at once. `land` is re-animated: the squat is held on the drawings the game shows in a 2- or 4-frame
+  landing. `refine.EXTRA` lists the four.
+- check_hf.py's 1 px planted-foot rule fails on turn (3.5 px), turn_run (3.6 px) and dash (2.5 px): his feet pivot
+  or slide in these on purpose. The other 38 pass. Tests 278 of 278.
+- Previews: `art/previews/model3d/refine/gladiator_all37.gif`, `gladiator_mvp.png`, `<move>_sheet.png`;
+  `refine/before/` is the set as it was.
+
 ## Where things stand
 
 - **Done: the MVP fighter's frames come from the 3D Gladiator, gear set A** (short sword and tall shield, the

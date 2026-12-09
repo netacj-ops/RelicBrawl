@@ -29,6 +29,7 @@ import frames as drawn                  # tools/art/frames.py frame_at(): as vie
 ROOT = HERE.parents[2]
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"
 PREV = ROOT / "art/previews/model3d"
+ANIMS = HERE / "anims"                  # the action files (refine_frames.py points this at anims_refine)
 MVP, FR, BK = PREV / "mvp", ROOT / "art/frames/gladiator", ROOT / "art/frames/_drawn_backup"
 CLS = json.loads((ROOT / "art/anims/timings.json").read_text(encoding="utf-8"))["classes"]["short_sword"]
 ATTACKS = ["jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dash_attack", "fsmash", "usmash", "dsmash",
@@ -56,7 +57,7 @@ def run(cmd, ok, what):
 def render(moves):
     def one(m):
         run([BLENDER, "-b", HERE / "gladiator_hf.blend", "--factory-startup", "--python-exit-code", "1",
-             "--python", HERE / "render_hf.py", "--", "--anim", HERE / "anims" / f"{m}.json", "--gear", "A",
+             "--python", HERE / "render_hf.py", "--", "--anim", ANIMS / f"{m}.json", "--gear", "A",
              "--out", MVP / "raw"], "RENDER OK", m)
         run([sys.executable, "-B", HERE / "pixelize_hf.py", "--raw", MVP / "raw", "--anim", m, "--gear", "A",
              "--out", MVP], "PIXELIZE OK", m)
@@ -78,7 +79,7 @@ def mirror(m):
     """Flip the drawings the action file marks "mirror" left to right about the ground point (the cell's middle, as
     the game flips a fighter facing left), then rebuild the strip. The x3 GIF and 4x sheet pixelize wrote stay as
     rendered."""
-    act = json.loads((HERE / "anims" / f"{m}.json").read_text(encoding="utf-8"))
+    act = json.loads((ANIMS / f"{m}.json").read_text(encoding="utf-8"))
     flip = [i for i, d in enumerate(sorted(act["drawings"], key=lambda d: d["at"])) if d.get("mirror")]
     if not flip:
         return
@@ -94,7 +95,7 @@ def mirror(m):
 def entry(m):
     """His game-frames entry for move m, as tools/art/frames.py writes one; checks the hit and charge drawings."""
     meta = json.loads((MVP / "raw" / f"{m}_A.json").read_text(encoding="utf-8"))
-    act = json.loads((HERE / "anims" / f"{m}.json").read_text(encoding="utf-8"))
+    act = json.loads((ANIMS / f"{m}.json").read_text(encoding="utf-8"))
     at = [d["at"] for d in meta["drawings"]]
     assert Image.open(MVP / f"{m}_A.png").size == (192 * len(at), 160), m
     t = CLS.get(m, {})
@@ -211,7 +212,7 @@ def cycles_gif(seqs, path, s=3, tick=3, top=20):
     bx = sa.box(list(seqs.values()))
     bx = (*bx[:3], max(bx[3], 144 + tick + 2))                                                 # room for the ticks
     cw, ch = (bx[2] - bx[0]) * s, (bx[3] - bx[1]) * s
-    gr = {n: json.loads((HERE / "anims" / f"{n}.json").read_text(encoding="utf-8"))["ground"] for n in seqs}
+    gr = {n: json.loads((ANIMS / f"{n}.json").read_text(encoding="utf-8"))["ground"] for n in seqs}
     gap = {n: m["len"] * gr[n] / round(m["len"] * gr[n] / 24) for n, (m, _) in seqs.items()}    # ticks loop each cycle
     frames = []
     for t in range(math.lcm(*(m["len"] for m, _ in seqs.values()))):

@@ -21,9 +21,13 @@ import sheet_ab as sa
 import refine
 
 ROOT = HERE.parents[2]
-OLD, NEW, ANIMS = mf.MVP, mf.PREV / "refine", HERE / "anims_refine"
+NEW, ANIMS, GAME_ANIMS = mf.PREV / "refine", HERE / "anims_refine", mf.ANIMS
+OLD = NEW / "before"             # the game's renders before this pass (a copy of art/previews/model3d/mvp)
+mf.MOVES, mf.STANDING = mf.MOVES + refine.EXTRA, mf.STANDING + refine.EXTRA
+mf.MVP, mf.ANIMS = NEW, ANIMS    # mvp_frames' game, sheet and check steps then work on the refined set
 BLADE = 1.2                     # the blade's new length against the bought model's (the owner: "a little longer")
 SAMPLE = ["walk", "run", "fsmash", "hit"]
+SOLE, ROLLS = 143, ("roll_f", "roll_b")   # the row a planted sole is on (check_hf.py); the moves that roll on the ground
 STEEL = [(138, 141, 146, 255), (201, 202, 201, 255), (236, 238, 232, 255)]     # the swoosh, oldest to newest
 S = 3
 
@@ -54,6 +58,20 @@ def trail(m):
         under.alpha_composite(im)
         under.save(f)
     files = [NEW / "frames" / d["file"] for d in meta["drawings"]]
+    act = json.loads((ANIMS / f"{m}.json").read_text(encoding="utf-8"))
+    planted = {d["at"]: bool(act["poses"][d["pose"]].get("ik")) for d in act["drawings"]}
+    for d, f in zip(meta["drawings"], files):
+        im = Image.open(f).convert("RGBA")
+        low = im.getbbox()[3] - 1
+        if planted[d["at"]] and low > SOLE:
+            # shortcut: the longer blade's tip and a swoosh that dip under the ground are cut at the ground line (he
+            # stabs the dirt), not re-posed; re-pose the sword if a move ever shows more than its tip there
+            im.paste((0, 0, 0, 0), (0, SOLE + 1, 192, 160))
+        elif m in ROLLS and not planted[d["at"]] and low != SOLE:
+            im = im.transform(im.size, Image.Transform.AFFINE, (1, 0, 0, 0, 1, low - SOLE))   # a roll stays on the ground
+        else:
+            continue
+        im.save(f)
     strip = Image.new("RGBA", (192 * len(files), 160))
     for i, f in enumerate(files):
         strip.paste(Image.open(f), (192 * i, 0))
@@ -65,6 +83,7 @@ def render(moves):
         blender(ANIMS / f"{m}.json", NEW / "raw", BLADE)
         mf.run([sys.executable, "-B", HERE / "pixelize_hf.py", "--raw", NEW / "raw", "--anim", m, "--gear", "A",
                 "--out", NEW], "PIXELIZE OK", m)
+        mf.mirror(m)
         trail(m)
         return m
     import concurrent.futures as cf
@@ -79,7 +98,7 @@ def shown(meta, t):
 
 
 def ground_of(folder, m):
-    act = json.loads(((ANIMS if folder == NEW else HERE / "anims") / f"{m}.json").read_text(encoding="utf-8"))
+    act = json.loads(((ANIMS if folder == NEW else GAME_ANIMS) / f"{m}.json").read_text(encoding="utf-8"))
     return act.get("ground")
 
 
@@ -150,6 +169,29 @@ def sheet(m):
     print(f"{m}_sheet.png: {len(ims)} drawings")
 
 
+def all_gif(cols=8, s=2, total=120):
+    """Every move at once at game speed (5 game frames in 6): loops loop, the others play, hold and start again."""
+    seqs = {m: sa.load(str(NEW), m, "A") for m in mf.MOVES}
+    bx = sa.box(list(seqs.values()))
+    cw, ch, top = (bx[2] - bx[0]) * s, (bx[3] - bx[1]) * s, 14
+    tiles = {m: [mf.tile(im, bx, s, mf.scenery(m, meta, d, bx)) for d, im in zip(meta["drawings"], ims)]
+             for m, (meta, ims) in seqs.items()}
+    frames = []
+    for k in range(total * 5 // 6):
+        t = k * 6 // 5
+        img = Image.new("RGBA", (cw * cols, -(-len(seqs) // cols) * (top + ch)), sa.BG)
+        for n, (m, (meta, _)) in enumerate(seqs.items()):
+            x, y = n % cols * cw, n // cols * (top + ch)
+            tt = t % meta["len"] if meta["loop"] else min(t % (meta["len"] + 24), meta["len"] - 1)
+            img.paste(tiles[m][shown(meta, tt)], (x, y + top))
+            sa.text(img, (x + 4, y), m)
+        frames.append(img.convert("RGB"))
+    pal = frames[0].quantize(255, dither=Image.Dither.NONE)
+    frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    frames[0].save(NEW / "gladiator_all37.gif", save_all=True, append_images=frames[1:], duration=20, loop=0)
+    print(f"gladiator_all37.gif: {len(frames)} frames, {frames[0].size}")
+
+
 # ---------------------------------------------------------------- the blade's reach against the hitboxes
 def reach():
     """For every attack as the game plays it now (tools/art/model3d/anims): where the blade's tip is in the drawings
@@ -159,10 +201,12 @@ def reach():
     for k in (1.0, BLADE):
         d = NEW / f"probe_{k}"
         for m in mf.ATTACKS:
-            src = HERE / "anims" / f"{m}.json"
+            src = GAME_ANIMS / f"{m}.json"
             if not (d / f"{m}_A.json").exists() or (d / f"{m}_A.json").stat().st_mtime < src.stat().st_mtime:
                 blender(src, d, k, only=[])                             # no drawing rendered: the blade's places only
         out[k] = {m: json.loads((d / f"{m}_A.json").read_text(encoding="utf-8")) for m in mf.ATTACKS}
+    if (NEW / "raw" / "dair_A.json").exists():      # the new tip: where the refined drawings put it
+        out[BLADE] = {m: json.loads((NEW / "raw" / f"{m}_A.json").read_text(encoding="utf-8")) for m in mf.ATTACKS}
     moves = json.loads((ROOT / "content/moves/short_sword.json").read_text(encoding="utf-8"))["moves"]
     rows = ["| Move | Hitbox (id, frames) | Hitbox middle, art px | Hitbox far edge, art px | Old tip | New tip | Tip to far edge, old / new | Reach grows, art px (sim px) |",
             "|---|---|---|---|---|---|---|---|"]
@@ -189,6 +233,27 @@ def reach():
                         f"({tips[0][0]:.0f}, {tips[0][1]:.0f}) | ({tips[1][0]:.0f}, {tips[1][1]:.0f}) | "
                         f"{gap[0]:+.0f} / {gap[1]:+.0f} | " + ("0 (a shield bash)" if m in ("jab2", "dash_attack") else
                                                                f"{grow:.1f} ({grow / 2:.1f})") + " |")
+    # The proposal for content/moves/short_sword.json (sim px, y up negative): in every sword move the hitbox furthest
+    # out in each frame window goes OUT sim px further along its own direction from his middle; the neutral air, one
+    # ring round him, grows by OUT instead. The shield bashes stay.
+    OUT = 2
+    rows += ["", "| Move | Hitbox id | Frames | x, y, r now | x, y, r new |", "|---|---|---|---|---|"]
+    for m in mf.ATTACKS:
+        hbs = moves[m]["hitboxes"]
+        for hb in hbs:
+            ux, uy = hb["x"], hb["y"] + 20
+            n = math.hypot(ux, uy) or 1.0
+            far = lambda h: (h["x"] * ux + (h["y"] + 20) * uy) / n + h["r"]
+            same = [h for h in hbs if h["from"] <= hb["to"] and h["to"] >= hb["from"]]
+            new = (hb["x"], hb["y"], hb["r"])
+            if m in ("jab2", "dash_attack"):
+                pass
+            elif m == "nair":
+                new = (hb["x"], hb["y"], hb["r"] + OUT)
+            elif far(hb) == max(far(h) for h in same):
+                new = (round(hb["x"] + OUT * ux / n), round(hb["y"] + OUT * uy / n), hb["r"])
+            rows.append(f"| {m} | {hb['id']} | {hb['from']}-{hb['to']} | {hb['x']}, {hb['y']}, {hb['r']} | "
+                        + ("same" if new == (hb["x"], hb["y"], hb["r"]) else f"{new[0]}, {new[1]}, {new[2]}") + " |")
     (NEW / "reach.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
     print("\n".join(rows))
 
@@ -197,10 +262,20 @@ if __name__ == "__main__":
     step, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("all", [])
     NEW.mkdir(exist_ok=True)
     if step in ("all", "render"):
-        render(rest or SAMPLE)
+        render(rest or refine.NAMES)
     if step in ("all", "show"):
         for m in rest or SAMPLE:
             before_after(m)
             sheet(m)
+    if step == "pixel":         # the swoosh and ground fixes again on frames already rendered
+        for m in rest or refine.NAMES:
+            trail(m)
     if step == "reach":
         reach()
+    if step == "check":         # the feet, ground row and clip checks on the refined set
+        sys.exit(mf.check())
+    if step == "game":          # art/frames/gladiator/<move>.png and gladiator.json from the refined set
+        mf.game()
+    if step == "sheet":         # gladiator_mvp.png, the attack and cycle GIFs, and every move in one GIF
+        mf.sheets()
+        all_gif()

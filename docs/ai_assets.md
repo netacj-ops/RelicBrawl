@@ -257,3 +257,18 @@ Credits: 647.5 for 11 warriors (balance 2940.5 -> 2293). Failed SAM 3 jobs were 
 | (none: failed) | sam_3_3d (export_textured_glb; input offhand.png) | `926fff4e-9174-4586-8c2a-7a968a922206` | 0 (refunded) | Text hint "shield" (resubmission of the failed 53352820). Failed again within seconds ("Something went wrong"); refunded |
 | `art/models/iklwa/headgear.glb` (1.6 MB) | sam_3_3d (export_textured_glb, detection_threshold 0.2; input headgear.png) | `eba7df43-de0f-451f-b895-37769dd38313` | 1 | Text hint "headband", detection threshold lowered to 0.2 after two fast failures. (submitted, result pending). Finished after the run was stopped; downloaded then. Not yet checked by eye |
 | `art/models/iklwa/offhand.glb` (1.4 MB) | sam_3_3d (export_textured_glb, detection_threshold 0.2; input offhand.png) | `2dea1338-082f-4b3c-885e-12ed6b02db54` | 1 | Text hint "shield", detection threshold lowered to 0.2 after two fast failures. (submitted, result pending) |
+
+## Hit and impact effects (art/fx/, 2026-12-09)
+
+The owner: "use the pixle vfx skill for the hits and stuff". Skill: agent-sprite-forge generate2dsprite, its FX route B (an image sheet, then `generate2dsprite.py process` and `hibit_fx.py pixelize`). Its own image route (Grok CLI) was out of credits and pixelfx is not installed, so the eight 2x2 sheets were made on **Higgsfield, model gpt_image_2_6** (the default), 1:1, 0.75 credits each, 6 credits in all (balance 2293 before). Claude wrote the prompts (`art/previews/fx/prompts/`); they describe plain effect shapes and colours and name no game. Sheets and manifest: `tools/art/fx/build_fx.py`. Not wired into the game yet.
+
+| Effect | Job id |
+|---|---|
+| hit_weak | `5529d23a-93d2-44d6-8a3c-94ec53f37096` |
+| hit_medium | `eee627ca-e175-4133-93ce-0d93ae6562a3` |
+| hit_strong | `6d7a6678-f133-488b-a76a-4a928e7aef5a` |
+| shield_ring | `baf8a75a-6b5f-485b-a545-e23757e3c1a5` |
+| clank | `f56172da-63fc-4ad4-bf95-e467c47821db` |
+| ko_burst | `867cbce0-be76-4776-9317-295922682355` |
+| land_dust | `4bcfa77c-c29b-424f-b8da-4d574e762ab5` |
+| dash_dust | `9f4268f7-465a-4ca5-8b11-a384c392ef1c` |

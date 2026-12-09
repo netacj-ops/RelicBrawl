@@ -225,3 +225,10 @@ neck, it reaches up behind the raised arm. More of it shows in pixels all the sa
   180. Bending the hand round instead tips the blade into the depth, where it shows at half its length.
 - **Chest twist and the shield.** A chest twist towards the camera shows a blade pointing back at full length, but
   turns the shield edge-on (the down smash's back hit and follow).
+
+### The refine pass (refine.py, refine_frames.py)
+
+The game's frames now come from these two, not from make_mvp.py and mvp_frames.py (which still make the set before
+the pass). `python -B tools/art/model3d/refine.py` writes `anims_refine/<move>.json` for all 37; then
+`refine_frames.py render | check | game | sheet | reach`. The blade is 1.2x (`refine_frames.BLADE`). What each does
+and what changed: docs/handoff/art-3d.md, "The refine pass".
