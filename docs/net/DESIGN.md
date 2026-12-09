@@ -92,7 +92,7 @@ device or the network, so the test harness can drive two of them exactly.
   the match; a fighter's number is his seat's place in that list.
 - **In charge:** the lowest seat still playing. It starts matches and rematches and settles drops, so the
   session survives the host leaving.
-- **A drop** (the room says he left, his connection closed, or 5 s of real time without a packet; a game that itself stood
+- **A drop** (his connection closed, or 5 s of real time without a packet; the room's word that he left counts only before the start, in a match it may just be his room socket closing; a game that itself stood
   still for over 1 s starts that count again, so its own hitch is not read as everyone else's silence): the player in charge asks
   every other player how many of the dropped player's inputs he holds (`drop` / `have`), takes the newest, and
   tells everyone that frame with those inputs (`bot`). From the next frame the CPU's brain (`Bot.think`, a
@@ -163,7 +163,7 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
   stage 2 build keeps working on the same Worker) and a room whose match has started (the host
   sends `{"lock": 1}` at the first start).
 - The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, and tells everyone who joined or left.
-  No game data goes through Cloudflare; once the data channels are open the WebSocket can close.
+  No game data goes through Cloudflare; once the match has started the WebSocket can close (before that, a guest whose host left is told "The host left the room", and a host who lost the room server is told so).
 - **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the moves file and the `build_id.json`
   the export step writes (the git commit), plus the net protocol version. PLAN §8.2's rule.
 - Free plan room: 100,000 DO requests a day; a room uses about 30. Codes die when the room empties.

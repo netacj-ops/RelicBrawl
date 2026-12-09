@@ -113,7 +113,6 @@ func confirm() -> void:
 		return
 	if session == null:
 		if can_start():
-			net.lock()
 			_start(net.peers())
 	elif session.decided():  # not sim.winner(): that can be a guess, and a rematch would end a live match for all
 		if _in_charge() == net.me:
@@ -283,6 +282,7 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array)
 	_told.clear()
 	_heard.clear()
 	_began = Time.get_ticks_msec()
+	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s" % [net.me, stage_id])
 	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves), me, delay)
 	session.match_id = match_id

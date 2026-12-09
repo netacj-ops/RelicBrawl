@@ -8,12 +8,14 @@ extends Transport
 var _ws := WebSocketPeer.new()
 var _build := ""
 var _hello := false
-var _locked := false  # the host started the match: the room server is no longer needed
+var _locked := false  # the match started: the room server is no longer needed, the players' own links say who left
 var _ice: Array = []
 var _links: Dictionary = {}  # seat -> [WebRTCPeerConnection, inputs channel, control channel]
 var _due: Dictionary = {}  # seat -> when a connection to him was first expected, ms; gone once it is open
 var _seen: Dictionary = {}  # seat -> the kinds of ICE candidates so far, {"mine relay": 2, "his host": 1, ...}
+var _elders: Dictionary = {}  # seat -> true: in the room before me. Seats are handed out again, so not just the lower ones
 var _opened := 0
+var _polled := 0  # when poll() last ran (at first: when the room was opened), ms
 var _asked := 0
 
 const ROOM_MS := 10000  # this long without a seat from the room server: give up and say so
@@ -32,8 +34,17 @@ const SPY := """(() => { if (window.rbPcs) return; const O = RTCPeerConnection; 
 
 
 func open(url: String, build: String) -> void:
+	if not OS.has_feature("web") and ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty():
+		error = "Online play works in the browser version only"  # said before a room is made that nobody can connect to
+		return
+	_connect(url, build)
+
+
+## open() without its check: the room's WebSocket alone works on any build (the tests use it).
+func _connect(url: String, build: String) -> void:
 	_build = build
 	_opened = Time.get_ticks_msec()
+	_polled = _opened
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(SPY, true)
 	if _ws.connect_to_url(url) != OK:
@@ -55,7 +66,7 @@ func drop(peer: int) -> void:
 
 func lock() -> void:
 	_locked = true
-	if _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	if me == 0 and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_ws.send_text(JSON.stringify({"lock": 1}))
 
 
@@ -66,6 +77,13 @@ func send(peer: int, data: PackedByteArray, reliable := false) -> void:
 
 
 func poll() -> Array:
+	var now := Time.get_ticks_msec()
+	if now - _polled > 1000:
+		# This game itself stood still (a hidden tab, a busy PC): that is not the room's or the players' silence.
+		_opened += now - _polled
+		for seat: int in _due:
+			_due[seat] += now - _polled
+	_polled = now
 	_poll_room()
 	_check_links()
 	var out: Array = []
@@ -105,26 +123,12 @@ func _poll_room() -> void:
 			_on_room(msg)
 
 
-## A message from the room. It is another machine's text: every field is checked before use.
+## A message from the room. It is another machine's text: every field is checked before use. One with "from" is a
+## player's words, relayed: it is read first, so it is never taken for the room's own.
 func _on_room(msg: Dictionary) -> void:
-	if msg.get("error") is String:
-		error = msg.error
-	elif msg.get("you") is float and msg.get("code") is String and msg.get("ice") is Array:
-		me = int(msg.you)
-		code = msg.code
-		_ice = msg.ice
-		print("NET ice servers: %d, relay offered: %s" % [_ice.size(), JSON.stringify(_ice).contains("turn:")])
-		if msg.get("peers") is Array:
-			for seat: Variant in msg.peers:
-				if seat is float:
-					_due[int(seat)] = Time.get_ticks_msec()
-	elif msg.get("joined") is float:
-		_due[int(msg.joined)] = Time.get_ticks_msec()
-		_link(int(msg.joined), true)  # the peer already in the room makes the offer
-	elif msg.get("left") is float:
-		_due.erase(int(msg.left))
-		drop(int(msg.left))
-	elif msg.get("from") is float:
+	if msg.has("from"):
+		if not msg.from is float:
+			return
 		var seat := int(msg.from)
 		if msg.get("sdp") is String and msg.get("type") is String:
 			var link: Array = _links[seat] if _links.has(seat) else _link(seat, false)
@@ -133,6 +137,33 @@ func _on_room(msg: Dictionary) -> void:
 		elif msg.get("ice") is String and msg.get("mid") is String and msg.get("index") is float and _links.has(seat):
 			_note(seat, "his", msg.ice)
 			_links[seat][0].add_ice_candidate(msg.mid, int(msg.index), msg.ice)
+	elif msg.get("error") is String:
+		error = msg.error
+	elif msg.get("you") is float and msg.get("code") is String and msg.get("ice") is Array:
+		# The code goes on screen, into the join link and into the page's script: only a real one is kept.
+		if me >= 0 or int(msg.you) < 0 or int(msg.you) > 3 or RegEx.create_from_string("^[A-Z0-9]{3,8}$").search(msg.code) == null:
+			return
+		me = int(msg.you)
+		code = msg.code
+		_ice = msg.ice
+		print("NET ice servers: %d, relay offered: %s" % [_ice.size(), JSON.stringify(_ice).contains("turn:")])
+		if msg.get("peers") is Array:
+			for seat: Variant in msg.peers:
+				if seat is float:
+					_due[int(seat)] = Time.get_ticks_msec()
+					_elders[int(seat)] = true
+	elif msg.get("joined") is float:
+		_due[int(msg.joined)] = Time.get_ticks_msec()
+		_link(int(msg.joined), true)  # the peer already in the room makes the offer
+	elif msg.get("left") is float:
+		var seat := int(msg.left)
+		_due.erase(seat)
+		_elders.erase(seat)
+		if _locked:
+			return  # in a match his own link says if he left: this may only be his room socket closing, which costs nothing
+		drop(seat)
+		if seat == 0 and me > 0:
+			error = "The host left the room"  # also before the two were connected: joining never waits for ever
 
 
 ## Counts a candidate by its kind: host (same network), srflx (through the router, found by STUN), relay (TURN).
@@ -164,7 +195,7 @@ func _check_links() -> void:
 				why = "your two networks block each other" + ("" if seen.has("mine relay") else ", and no relay was offered")
 			print("NET link to seat %d failed after %d ms, state %d, candidates %s" % [seat, now - _due[seat], state, seen])
 			_due.erase(seat)
-			if seat < me:
+			if _elders.has(seat):
 				error = "Could not connect to player %d: %s" % [seat + 1, why]  # he was here first: I am the one who cannot get in
 			else:
 				drop(seat)  # a newcomer who cannot reach me: the room goes on without him

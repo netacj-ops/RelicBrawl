@@ -28,7 +28,7 @@ func drop(_peer: int) -> void:
 	pass
 
 
-## The match began: the room takes no more players.
+## The match began: the room takes no more players, and is no longer needed.
 func lock() -> void:
 	pass
 

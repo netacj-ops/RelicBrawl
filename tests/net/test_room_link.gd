@@ -1,7 +1,8 @@
 extends GutTest
 ## The game's side of the room server's WebSocket (net/webrtc_transport.gd), against a pretend room server on this
 ## PC: a WebSocket that seats the game as the host, as net/worker's Room does. No WebRTC is made, so it runs on
-## desktop too.
+## desktop too: the tests use _connect(), which is open() without its "browser only" check, and hand the room's
+## messages to _on_room() where no socket is needed.
 
 var _server := TCPServer.new()
 var _port := 0
@@ -43,7 +44,7 @@ func _until(link: WebRtcTransport, room: Array, done: Callable) -> void:
 func _host(room: Array) -> WebRtcTransport:
 	assert_gt(_port, 0, "a free port for the pretend room server")
 	var link := WebRtcTransport.new()
-	link.open("ws://127.0.0.1:%d/room/new" % _port, "build")
+	link._connect("ws://127.0.0.1:%d/room/new" % _port, "build")
 	_until(link, room, func() -> bool: return link.me == 0)
 	assert_eq([link.me, link.code, link.error], [0, "TEST", ""], "seated as the host")
 	return link
@@ -69,3 +70,108 @@ func test_losing_the_room_server_after_the_start_is_no_error() -> void:
 	assert_eq(link._ws.get_ready_state(), WebSocketPeer.STATE_CLOSED, "the room server is gone")
 	link.poll()
 	assert_eq(link.error, "", "the match goes on")
+
+
+## A stand-in for a WebRTC connection to another player: drop() closes it.
+class FakeLink:
+	var closed := false
+	func close() -> void:
+		closed = true
+
+
+## A game in seat `seat` of room TEST, as the room's {you} seats it; `peers` are the seats already there.
+func _seated(seat: int, peers: Array = []) -> WebRtcTransport:
+	var link := WebRtcTransport.new()
+	link._on_room({"you": float(seat), "code": "TEST", "peers": peers, "ice": []})
+	assert_eq([link.me, link.code, link.error], [seat, "TEST", ""], "seated")
+	return link
+
+
+## docs/net/DESIGN.md §11: online is browser only. A desktop host must hear it before he is given a room code that
+## no friend can ever connect to (the full audit's WEB-4).
+func test_a_build_without_webrtc_is_told_so_and_opens_no_room() -> void:
+	if not ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty():
+		pending("this build has WebRTC")
+		return
+	var link := WebRtcTransport.new()
+	link.open("ws://127.0.0.1:%d/room/new" % _port, "build")
+	assert_eq(link.error, "Online play works in the browser version only")
+	for t in 40:
+		link.poll()
+		OS.delay_msec(5)
+	assert_false(_server.is_connection_available(), "no room is asked for")
+
+
+## "Joining never waits for ever" (DESIGN §3.0): a guest whose host goes before the two are connected is told, not
+## left on "Joining room..." (the full audit's WEB-3).
+func test_a_guest_is_told_when_the_host_leaves_the_lobby() -> void:
+	var link := _seated(1, [0.0])
+	link._on_room({"left": 0.0})
+	assert_eq(link.error, "The host left the room")
+
+
+## Once the match runs the players' own links say who left (NetGame's 5 s of silence). The room's {left} then only
+## means that player's room socket closed, which costs nothing: his link is kept, and a host's is no error (the full
+## audit's WEB-8). Before the start the room's word is the only news there is, so the link is dropped.
+func test_in_a_match_the_rooms_word_drops_nobody() -> void:
+	for started: bool in [false, true]:
+		var link := _seated(1, [0.0])
+		var pcs: Array = [FakeLink.new(), FakeLink.new()]
+		link._links = {0: [pcs[0], null, null], 2: [pcs[1], null, null]}
+		if started:
+			link.lock()
+		link._on_room({"left": 2.0})
+		link._on_room({"left": 0.0})
+		assert_eq([pcs[0].closed, pcs[1].closed, link._links.size()], [false, false, 2] if started else [true, true, 0], "started: %s" % started)
+		assert_eq(link.error, "" if started else "The host left the room", "started: %s" % started)
+		link._links.clear()
+
+
+## The room relays what the players send each other with {from: seat}. Such a message is another player's words and
+## never the room's own: it cannot move a seat, rename the room, hand over ICE servers or end the session (the full
+## audit's WEB-9).
+func test_a_relayed_message_is_never_the_rooms_own() -> void:
+	var link := _seated(1, [0.0])
+	link._on_room({"you": 3.0, "code": "EVIL9", "ice": [{"urls": ["turn:evil.example"]}], "from": 2.0})
+	link._on_room({"error": "Your account is banned", "from": 2.0})
+	link._on_room({"left": 0.0, "from": 2.0})
+	assert_eq([link.me, link.code, link._ice, link.error], [1, "TEST", [], ""])
+
+
+## The room's code goes on screen, into the join link and into the page's script: only a real code is kept (the full
+## audit's WEB-5). Nor a seat outside the room's four.
+func test_only_a_real_seat_and_room_code_are_taken() -> void:
+	for msg: Dictionary in [{"you": 0.0, "code": "');alert(document.domain);('", "ice": []}, {"you": 0.0, "code": "ab", "ice": []},
+			{"you": 9.0, "code": "TEST", "ice": []}, {"you": -2.0, "code": "TEST", "ice": []}]:
+		var link := WebRtcTransport.new()
+		link._on_room(msg)
+		assert_eq([link.me, link.code], [-1, ""], str(msg))
+
+
+## A page that was not running (a join link opened in a background tab) must not count that time as the room
+## server's silence: the answer that waited is read, not "Could not reach the room server" (the full audit's WEB-11).
+func test_time_the_game_stood_still_is_not_the_room_servers_silence() -> void:
+	var room: Array = []
+	var link := WebRtcTransport.new()
+	link._connect("ws://127.0.0.1:%d/room/new" % _port, "build")
+	link.poll()
+	link._opened -= 20000  # as if the last poll was 20 s ago
+	link.set("_polled", Time.get_ticks_msec() - 20000)
+	link._due[1] = Time.get_ticks_msec() - 40000  # and a player was expected 20 s before that
+	_until(link, room, func() -> bool: return link.me == 0 or link.error != "")
+	assert_eq([link.me, link.error], [0, ""], "seated once it runs again")
+	assert_true(link._due.has(1), "and the wait for a player has 5 s left")
+
+
+## "The one who joined later is the one who leaves" (DESIGN §3.0). A freed seat is handed out again, so a lower
+## seat is not always an older player: the seats the room listed in my {you} were there first, a {joined} one came
+## after me (the full audit's WEB-13).
+func test_the_later_joiner_is_the_one_who_leaves() -> void:
+	var late: int = Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000
+	var link := _seated(2, [0.0])
+	link._due = {1: late}  # seat 1 was freed and taken again after me: he cannot reach me
+	link._check_links()
+	assert_eq(link.error, "", "the room goes on without the newcomer")
+	link._due = {0: late}  # the host was here first: I cannot get in
+	link._check_links()
+	assert_string_contains(link.error, "Could not connect to player 1")
