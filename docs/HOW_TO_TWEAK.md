@@ -7,6 +7,8 @@ No programming needed. Every number you may change sits in two text files in `co
 - **Double-click `play.cmd`** in the project folder. A black window opens next to the game and shows Godot's messages. It closes with the game; if the game cannot start, it stays open so you can read why. It needs Godot 4.7.2 (`winget install GodotEngine.GodotEngine`).
 - **Or open the project in Godot** and press **F5** (Run Project). Inside the game window F5 means "reload the data" instead (section 4).
 
+**Local play** opens the stage select, as in Smash: six stages and Random. Move with the arrows, WASD, the d-pad or the stick, fight with Enter or Attack (J, or the gamepad's right face button), go back with Esc or Special. After a win, Enter is a rematch on the same stage and Esc goes back to the stage select.
+
 **Options.** Open a command window in the project folder (type `cmd` in Explorer's address bar and press Enter) and put words after `--`:
 
 ```
@@ -20,6 +22,7 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 | `lives=1` | Lives per player |
 | `seed=7` | The match's random seed |
 | `overlay=1` | Start with the hitbox overlay on, as if you had pressed F1 |
+| `stage=fjord` | Fight on that stage, skipping the menu: `swamp`, `colosseum`, `fjord`, `temple`, `pyramid` or `castle` |
 
 ## 2. Who plays whom
 
@@ -93,7 +96,8 @@ A match has 2 fighters. F7 makes it 3 or 4.
 | F6 | CPU mode: off, stand, shield, fight. The screen shows it next to "CPU" |
 | F7 | Number of fighters: 2, 3, 4 (restarts) |
 | F9 | Stick jump on or off for every gamepad |
-| Enter | Restart, once someone has won |
+| Enter | A rematch on the same stage, once someone has won (a gamepad's Start too) |
+| Esc | Back to the stage select, once someone has won (a gamepad's Back too) |
 | F11 | Fullscreen |
 
 The keys are also written at the top of the screen for the first 10 seconds and whenever the game is paused.

@@ -23,6 +23,7 @@ var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to 
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's or the ending's lines, mid-screen
+var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
 var _canvas := Node2D.new()
 var _font: Font = ThemeDB.fallback_font
@@ -116,9 +117,10 @@ func _paint() -> void:
 		_text_centred(Vector2(VIEW.x / 2, 110), _message, 20, Color.WHITE)
 	var w: int = sim.winner()
 	if w != -1 and banner == "":
-		_band(Rect2(0, 200, VIEW.x, 70), 0.6)
-		var won: String = "DRAW - press Enter" if w == -2 else "PLAYER %d WINS - press Enter" % (w + 1)
+		_band(Rect2(0, 200, VIEW.x, 100), 0.6)
+		var won: String = "DRAW" if w == -2 else "PLAYER %d WINS" % (w + 1)
 		_text_centred(Vector2(VIEW.x / 2, 248), won, 36, Color.WHITE if w < 0 else colours[w].lightened(0.35))
+		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Color(0.85, 0.85, 0.85))
 
 
 func _meter(i: int) -> void:

@@ -1,13 +1,16 @@
 extends Node2D
-## The game (MVP §2, §8, §11 Track D): runs the Sim at a fixed 60 Hz and draws it: the stage as boxes, the
-## fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for anything not drawn yet,
-## the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the tuning panel.
-## Keys (MVP §2.5): F1 boxes, F2 pause, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data and
-## restart, F6 CPU mode, F7 fighters, F9 pad stick jump, Enter restart after a win, F11 fullscreen.
-## Starts on the menu (view/menu.gd): Local play, Host online, Join. Online (docs/net/DESIGN.md) a NetGame owns the
-## sim and this only draws it; the keys that change the sim (F2, ., F4 to F7) are off, Esc leaves.
+## The game (MVP §2, §8, §11 Track D): runs the Sim at a fixed 60 Hz and draws it: the stage's art
+## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
+## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
+## tuning panel. Keys (MVP §2.5): F1 boxes, F2 pause, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
+## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 fullscreen; after a win Enter or Start is a rematch
+## on the same stage, and Esc or the pad's Back goes to the stage select.
+## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join.
+## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
+## to F7) are off, Esc leaves.
 ## Command line, after "--" (for test runs and recordings):
-##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1
+##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
+##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
 ##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
 ##   players=N   2 to 4 fighters (F7 changes it)
 ##   lives=N     Lives each, instead of the tuning's
@@ -61,6 +64,9 @@ var _won_at := -1
 var _ticks := 0
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
+var picker: StageSelect = null
+var stage := StageView.new()
+var stage_id: String = StageView.IDS[0]
 var _told_code := false
 
 
@@ -70,6 +76,9 @@ func _ready() -> void:
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
 	Input.joy_connection_changed.connect(_on_pad)
+	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
+	add_child(stage)
+	_set_stage(stage_id)
 	for i in MAX_PLAYERS:
 		var doll := DollPlayer.new(WARRIOR)
 		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
@@ -98,11 +107,33 @@ func _ready() -> void:
 	elif _param("host") != "":
 		_go_online("")
 	elif Array(OS.get_cmdline_user_args()).all(func(a: String) -> bool: return a.begins_with("rooms=")):
-		menu = Menu.new()
-		menu.local.connect(_close_menu)
-		menu.host.connect(_go_online.bind(""))
-		menu.join.connect(_go_online)
-		add_child(menu)
+		_open_menu()
+
+
+func _open_menu() -> void:
+	_close_menu()
+	menu = Menu.new()
+	menu.local.connect(_pick_stage)
+	menu.host.connect(_go_online.bind(""))
+	menu.join.connect(_go_online)
+	add_child(menu)
+
+
+## The stage select: from the menu's Local play, or Esc after a win. A pick starts a fight there; back, the menu.
+func _pick_stage() -> void:
+	_close_menu()
+	picker = StageSelect.new(stage_id)
+	picker.chosen.connect(func(id: String) -> void:
+		_close_menu()
+		_set_stage(id)
+		_restart())
+	picker.back.connect(_open_menu)
+	add_child(picker)
+
+
+func _set_stage(id: String) -> void:
+	stage_id = id
+	stage.show_stage(id)
 
 
 ## A word from the page's address in a browser (?name=value), or from the command line (name=value).
@@ -116,15 +147,19 @@ static func _param(key: String) -> String:
 	return ""
 
 
+## Closes the menu and the stage select.
 func _close_menu() -> void:
-	if menu != null:
-		menu.queue_free()
-		menu = null
+	for screen: CanvasLayer in [menu, picker]:
+		if screen != null:
+			screen.queue_free()
+	menu = null
+	picker = null
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
 func _go_online(code: String) -> void:
 	_close_menu()
+	_set_stage(StageView.IDS[0])  # shortcut: both players see the first stage until the room carries the host's pick
 	panel.visible = false
 	var rooms: String = _param("rooms")
 	net = NetGame.new(tuning, moves, code, rooms if rooms != "" else NetGame.ROOMS)
@@ -169,6 +204,9 @@ func _read_args() -> void:
 				seed_value = int(kv[1])
 			"overlay":
 				overlay_on = kv[1] == "1"
+			"stage":
+				if kv[1] in StageView.IDS:
+					stage_id = kv[1]
 
 
 func _restart() -> void:
@@ -190,6 +228,7 @@ func _reset_view() -> void:
 	effects.clear()
 	position = Vector2.ZERO
 	hud.sim = sim
+	hud.after_win = "Enter: again      Esc: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
 	hud.reset()
 
 
@@ -251,8 +290,9 @@ func _physics_process(_delta: float) -> void:
 	_ticks += 1
 	if net != null:
 		_net_tick()
-	elif not paused and menu == null:
+	elif not paused and menu == null and picker == null:
 		_advance()
+	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
 	var labels := PackedStringArray()
@@ -455,8 +495,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pad_join(button.device)
 		if button.button_index == JOY_BUTTON_START:
 			_confirm()
+		elif button.button_index == JOY_BUTTON_BACK:
+			_back()
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or menu != null:
+	if key == null or not key.pressed or key.echo or menu != null or picker != null:
 		return
 	if net != null:
 		match key.physical_keycode:
@@ -492,19 +534,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_message("Stick jump on" if pad_stick_jump else "Stick jump off")
 		KEY_ENTER, KEY_KP_ENTER:
 			_confirm()
+		KEY_ESCAPE:
+			_back()
 		KEY_F11:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
-## Enter or Start: after a win, again; after an online session ended, the menu.
+## Enter or Start: after a win, again on the same stage; after an online session ended, the menu.
 func _confirm() -> void:
 	if net != null and net.over != "":
 		_leave()
 	elif net != null:
 		net.again()
-	elif sim.winner() != -1 and menu == null:
+	elif sim.winner() != -1 and menu == null and picker == null:
 		_restart()
+
+
+## Esc or the pad's Back, after a local win: the stage select. (Online, Esc leaves: _unhandled_input.)
+func _back() -> void:
+	if net == null and sim.winner() != -1 and menu == null and picker == null:
+		_pick_stage()
 
 
 ## Back to the menu from online: the scene again (the gamepads keep their seats).
@@ -517,10 +567,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(VIEW_SCALE, VIEW_SCALE))  # everything below in world pixels
 	var st: Stage = sim.stage
 	var sub := float(Fighter.SUB)
-	draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, (st.floor_bottom - st.floor_y) / sub), Color("6b5a44"))
-	draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, 2), Color("a08a68"))
-	for p in st.platforms:
-		draw_rect(Rect2(p.x / sub, p.z / sub, (p.y - p.x) / sub, 3), Color("8a7558"))
+	if stage.get_child_count() == 0:  # no stage art could be read: the boxes
+		draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, (st.floor_bottom - st.floor_y) / sub), Color("6b5a44"))
+		draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, 2), Color("a08a68"))
+		for p in st.platforms:
+			draw_rect(Rect2(p.x / sub, p.z / sub, (p.y - p.x) / sub, 3), Color("8a7558"))
 	for i in count:
 		var f: Fighter = sim.fighters[i]
 		if f.state == S.OUT or (f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):

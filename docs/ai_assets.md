@@ -272,3 +272,57 @@ The owner: "use the pixle vfx skill for the hits and stuff". Skill: agent-sprite
 | ko_burst | `867cbce0-be76-4776-9317-295922682355` |
 | land_dust | `4bcfa77c-c29b-424f-b8da-4d574e762ab5` |
 | dash_dust | `9f4268f7-465a-4ca5-8b11-a384c392ef1c` |
+
+## The swamp stage (art/stages/swamp/, 2026-12-09)
+
+The owner: "use higs to create the first map for the game it should be a swamp". Three pictures on **Higgsfield, model gpt_image_2_6**, 16:9, 0.75 credits each, 2.25 in all (balance 2284.75 after). Claude wrote the prompts; they describe a swamp with sunk arena ruins and two stone platform pieces, and name no game. The owner then dropped the thin platforms ("also no more platforms"), so the beam picture is unused. `tools/art/stages/build_swamp.py` resizes and palettes them and fits the platforms to core/stage.gd. A sample only so far; not in the game.
+
+| Picture | Job id |
+|---|---|
+| background | `62103196-61a1-4c44-963b-ae212a2c3d51` |
+| main platform (stone slab) | `c2da48a0-cd40-44e3-94d2-1a927ae84dc8` |
+| thin platform (stone beam) | `00c861e4-2bda-4f4b-9a9c-f57c329dc97f` |
+
+Main-platform options (the owner: "make sure the base platform is cooler looking"), same model and price, 2.25 credits more:
+
+| Option | Job id |
+|---|---|
+| A, carved gladiator frieze with lion-head corners | `0e547f3b-bc28-4585-9265-05442862184e` |
+| B, root-bound slab with glowing mushrooms | `d37c4217-ee9b-4dc7-ac1c-531ef5df605e` |
+| C, bronze-banded lintel with a shield emblem, columns and chains under it | `5a18cac2-86f7-4474-a5d4-a87ca54cca1c` |
+
+The owner picked option B. Parallax layers, same model and price, 4 pictures, 3 credits (one near-layer picture came back unkeyable and was redone):
+
+| Picture | Job id |
+|---|---|
+| far (sky, mist, ruins, water) | `8b61f532-987f-4f3e-a084-8e05443992ac` |
+| mid (row of cypress trees) | `d43d32ff-9fea-45f2-b7fd-29e5eed484ea` |
+| near (two framing trees), unused: no keyable background | `5e864e44-156a-4a41-be32-9c2fee90b5bf` |
+| near, redone | `2a98e08a-b24b-4b3f-9672-0b9407a703d9` |
+
+In the stage: far.png, mid.png (recoloured grey-teal by the script), near.png (darkened), main.png (option B) and main_glow.png (its lit pixels). mist.png and fireflies0/1.png are drawn by `tools/art/stages/build_swamp.py`, no image model. The first background, the plain slab, the beam and options A and C are unused. Swamp stage total: 10 pictures, 7.5 credits.
+
+## Five more stages, sample (2026-12-09)
+
+The owner: "also make 5 more maps with higs". One background and one main-platform picture each, gpt_image_2_6, 16:9, 0.75 credits each, 7.5 credits. Raw pictures: `art/previews/stages/<name>/raw/`. Sample only so far (`tools/art/stages/build_stages.py`); nothing is in `art/stages/` yet.
+
+| Stage | Background job | Platform job |
+|---|---|---|
+| colosseum | `9bbdde1c-523a-4ae3-94d4-017c33f79dc8` | `9e9b86ec-b9aa-4ddc-b4f1-81fb5259ed75` |
+| fjord | `ac616374-5725-4f3d-8441-1679d1711163` | `36eb8cee-ed4e-414d-8c9d-6c5f482f3004` |
+| temple | `4cce9018-4229-4db2-8623-d26b04eb4ffb` | `76c9f166-2d0d-4233-9ac8-02bc7e8108e1` |
+| castle | `88e39f98-f4cf-4ec7-af06-44a79e48f9da` | `213ae860-2a7e-400e-9482-f2f3495bf0f6` |
+| pyramid | `b36992d3-52f8-43cd-9ccc-92550c230fa7` | `cfd32c08-c85b-4e45-a788-80fe36376f9e` |
+
+The owner: "Yes, with both fixes" (a darker Temple background, done in the script with no new picture; a Castle platform away from the Gladiator's reds and golds). Six more pictures, same model and price, 4.5 credits:
+
+| Picture | Job id |
+|---|---|
+| castle platform, black lacquer, teal and silver (the red one is kept as `slab_red.png`, unused) | `00642570-d926-4db4-9471-3f1b32d61918` |
+| colosseum near layer | `a31d3f21-050f-4f37-b33b-8f60dec9437c` |
+| fjord near layer | `b68c7cbd-9cde-4b02-aacc-8051a8e64090` |
+| temple near layer | `b436d36c-6989-450f-ba83-94b92554be74` |
+| castle near layer | `71f8a487-c08c-4a3b-85c3-02bf95b8eab4` |
+| pyramid near layer | `4617e35f-f1a8-43b0-bf6b-51754d90d475` |
+
+In the game's folders now: `art/stages/{colosseum,fjord,temple,castle,pyramid}/` (far.png, near.png, main.png, thumb.png, stage.json; the particle tile in each is drawn by `tools/art/stages/build_stages.py`, no image model). Five stages total: 16 pictures, 12 credits. All six stages: 26 pictures, 19.5 credits.

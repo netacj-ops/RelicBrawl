@@ -24,6 +24,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 - Shield (§2.4, §6.6): hold, 50 HP, drain, regrowth after a 10-frame wait, a bubble that shrinks and can be poked through, tilt and lock, shield damage, shieldstun and its cancel after 10 blocked hits, pushback on both fighters, the 11-frame drop, jump and up smash out of shield (both also cut the drop short), and the whole break chain (flight, knockdown, dizzy with mashing, wake-up).
 - Dodges: forward and back roll, the spot dodge and its attack cancel, the neutral and the directional air dodge with its waveland and its ledge grab, and dodge staling.
 - KO at the blast lines (the top one only for a fast upward launch), 3 Lives, the match ending at the last KO, a draw, restart.
+- Six stages, each its own picture over `core/stage.gd`'s one layout (`fable-refine`'s art in `art/stages/`), and Ultimate's stage select before a local fight, with a Random tile; after a win, a rematch on the same stage or back to the stage select (§2.5, §11 Track D). The owner (2026-12-08, relayed by the supervisor): "also make 5 more maps with higs and b4 the game starts i want you to be able to select one linke in smash".
 - A simple CPU opponent that is also the training dummy (stand still, hold shield, or fight: §9).
 - HUD: each player's % with one decimal (to 999.0), turning from white through red to maroon as in Ultimate; the Lives (one icon and ×N above 5); an arrow at the screen edge for a fighter who is off screen but not yet KO'd; and a key hint (§2.5). Hit sparks, shield rings, dust and KO bursts from drawn sheets (`art/fx/`), and screen shake and flash at Ultimate's thresholds.
 - Tuning from two data files with a reload key, and an in-game tuning panel.
@@ -87,7 +88,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Rollback netcode, online play, SyncTest | M3 |
 | Gold, results screen, lobby, a real bot | M5 |
 | Loot, relics, more weapon classes, the Armoury | M5 (thin loop), M6, M7 |
-| More warriors, real stages, hazards | M5, M8, M9 |
+| More warriors, stage layouts other than the one (the six stages share it), hazards | M5, M8, M9 |
 | Move editor, replay files, training speeds | M2, M5, M10 |
 | Sound and music. The MVP is silent: hits are carried by the freeze, the sparks and the shake | M4 (feel checklist, PLAN §3.7) |
 | A key to set a fighter's % for testing | M2 (training mode). Until then: hit the standing dummy up to the % you want |
@@ -192,9 +193,13 @@ All tests pass, including the 46 that exist today (34 in `tests/core/`, which Tr
 
 | Player | Driven by |
 |---|---|
-| 1 | Keyboard 1 and the first gamepad, both at once (either works) |
-| 2 | Keyboard 2 and the second gamepad, both at once. Or the CPU (F6) |
-| 3, 4 | Third and fourth gamepad. Without a gamepad the CPU plays them |
+| 1 | Keyboard 1 and the gamepad in seat 1, both at once (either works) |
+| 2 | Keyboard 2 and the gamepad in seat 2, both at once. The CPU plays fighter 2 while seat 2 has no gamepad (F6 sets its mode, or OFF for keyboard 2) |
+| 3, 4 | The gamepads in seats 3 and 4. Without one the CPU plays them |
+
+A gamepad takes the lowest free seat with its first button press, any button (`InputReader.join`); the HUD says "Gamepad joined: P2", and a seat past the fighters on screen adds fighters, which restarts the match. An unplugged gamepad frees its seat; plugged in again, a button press seats it again. In a browser a gamepad shows up only once a button is pressed on it, so that press is its join. The HUD's hint line names who holds which gamepad, or says how to join.
+
+The game opens on a menu (`view/menu.gd`): Local play, which leads to the stage select (§11 Track D), Host online, and Join with a friend's code (`docs/net/DESIGN.md`). Any command-line word except `rooms=` skips it (§2.5).
 
 This replaces today's rule in `view/input_reader.gd` ("pads first, then the keyboard"). Reason: the owner is always player 1, whatever he holds. When both devices give input, buttons are OR-ed and the left stick with the larger push wins: the larger `sx × sx + sy × sy`, and the gamepad on a tie. The right stick works the same way: the gamepad's right stick if it is pushed, otherwise the keyboard's Smash key. `TAP_JUMP` is set when the device whose left stick won has stick jump on (a tie goes to the gamepad). `JUMP_BOTH` is set when one gamepad holds both of its jump buttons.
 
@@ -419,12 +424,13 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | F6 | CPU mode: off, stand, shield, fight (§9). The HUD shows the mode next to "CPU" | Free |
 | F7 | Number of fighters: 2, 3, 4 (restarts) | Free |
 | F9 | Stick jump on or off for every gamepad (starts on, §2.2). The HUD shows "Stick jump on" or "Stick jump off" for 2 seconds | Free |
-| Enter | Restart, when someone has won | Free |
+| Enter | After a win: a rematch on the same stage (the pad's Start too). Online: the same, and the menu once the session has ended | Free |
+| Esc | After a local win: the stage select (the pad's Back too). Online: leave | Free |
 | F11 | Fullscreen (exists today) | Already F11 |
 
 Keys used by the game today: W A S D, Space, J K L I T, Shift, F1, F11. None of the new keys clash.
 
-**Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed, default 12345), `overlay=1` (start with F1 on). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
+**Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed, default 12345), `overlay=1` (start with F1 on), `stage=ID` (fight on that stage: `swamp`, the first, `colosseum`, `fjord`, `temple`, `pyramid` or `castle`). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
 
 **Key hint** (Track D, drawn with the HUD, no key of its own). Two lines of small text at the top of the screen, shown for the first 10 seconds after the game starts and whenever the game is paused (F2):
 
@@ -2647,6 +2653,16 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_a_landing_a_dash_and_a_skid_raise_dust_once` | The first step only notes the states. AIR to LANDING: one `land_dust` under the feet, and no more while LANDING goes on. TURN_DASH: none. DASH facing left: `dash_dust` 3 px behind, mirrored. SKID: another. DASH again from `state_frame` 0 (a re-dash): another; a frozen DASH: none. DOWN_DAMAGE, then KNOCKDOWN (a jab lock's end): no `land_dust`. After `clear()`, with the state changed to LANDING, the first step only notes the states again |
 | | `test_a_fast_fall_starts_a_glint` | A fighter in AIR; `fast_fall` 0 on one step, 1 on the next two | One `glint`, `GLINT_UP` (24) px above his feet; no more while the fast fall goes on |
 
+| tests/view/test_stages.gd | `test_every_stage_keeps_the_one_layout` | Each of `StageView.IDS`: a `name`, a 160 × 90 `thumb`, and a `geometry` equal to `Stage.new()`'s main platform, its two ledges and no thin platforms (the shortcut in §11's `stage_view.gd` row holds while this passes) |
+| | `test_every_stage_draws_its_layers` | Each stage: one node a layer, every picture loads; a second `show_stage()` replaces the first one's layers |
+| | `test_pulse_and_scroll_follow_the_game_frame` | The swamp at frame 30: `fireflies0`'s alpha 0.5 + 0.5 sin(2π × 0.2), `main_glow`'s 0.9 and added, `main` opaque; at frame 100 the mist is 15 px across and none down. The pyramid's rain at frame 1: (957, 10); at frame 54 its 540 px down wraps to 0 |
+| | `test_the_select_moves_and_wraps` | From fjord: right, down, down to the short last row's Random, down wraps to the top, up wraps to Random, across on Random stays, a release moves nothing |
+| | `test_the_select_picks_on_the_confirm_release` | A release with no press picks nothing; Enter picks on its release, not its press; the d-pad and the right face button pick temple; Numpad 1 on Random picks one of the six |
+| | `test_the_select_goes_back_on_special_or_esc` | Esc, K and the bottom face button go back, once each; nothing is picked |
+| | `test_one_stick_push_moves_one_tile` | Pushed past 0.6: one tile; held, with another pad's idle stick between: no more; back to the centre and pushed again: the next tile; down: the row below |
+| | `test_the_mouse_points_and_clicks` | Pointing at a tile moves the cursor there; a click on it picks it |
+| | `test_the_game_goes_menu_select_fight_rematch_and_back` | `main.tscn` with no command-line words: the menu; Local play: the stage select, and the sim waits; castle: its layers and a new fight; Esc mid-fight: nothing; after a win, Enter: a new sim on castle; Esc: the stage select on castle; back: the menu |
+
 `tests/view/test_bot.gd` uses `Tuning.new()` and the fixture moveset too (`preload("res://tests/core/combat_fixture.gd").moves()`), so the owner's tweaks cannot break it.
 
 Track E has no automated test; its check list is in §11.
@@ -2685,7 +2701,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 
 ### Track D: the game view
 
-**Files:** `view/main.gd`, `view/main.tscn`, new `view/hud.gd`, `view/effects.gd`, `view/bot.gd`; `view/input_reader.gd`; `tests/view/test_bot.gd`, `tests/view/test_effects.gd`.
+**Files:** `view/main.gd`, `view/main.tscn`, new `view/hud.gd`, `view/effects.gd`, `view/bot.gd`, `view/stage_view.gd`, `view/stage_select.gd`; `view/input_reader.gd`; `tests/view/test_bot.gd`, `tests/view/test_effects.gd`, `tests/view/test_stages.gd`.
 
 **Delivers:**
 
@@ -2698,9 +2714,12 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | `main.gd`: animation | The table of §8.6, the walk and run rule under it, the respawn drawing (hidden, then the platform coming down) and the blink while `invincible()` |
 | `main.gd`: overlay (F1) | Hurtboxes from `hurtboxes()` as capsules: outlined in the player's colour, blue when intangible, green when invincible (Ultimate's training colours). Hitboxes from `sim.hitboxes(i)` as red capsules, so a sweep shows as a band. The shield state and the bubble's outline. Per fighter: device, state, frame, %, move name, hitlag, stun, shield HP, launch speed, `guard_hits`, `dodge_stale`, `locks` |
 | Shield bubble | A circle from `shield_circle()` in the player's colour, while `shielding()`. It moves with the stick and shrinks as the shield wears down, exactly where hits are blocked |
-| `hud.gd` | Per fighter, bottom of the screen, on its own CanvasLayer so it does not shake: the player's colour, "P1" or "CPU", the % with one decimal from `percent` in thousandths (`percent / 100` tenths, cut: `78.9%`; never above `999.0%`). Its colour goes from white through red to maroon, darkest at 300 % (Ultimate's meter), and the number shakes for a moment when its fighter is hit. The Lives as icons; above 5, one icon and "×N". A banner "PLAYER 2 WINS - press Enter" from `sim.winner()`, or "DRAW - press Enter" for −2 |
+| `hud.gd` | Per fighter, bottom of the screen, on its own CanvasLayer so it does not shake: the player's colour, "P1" or "CPU", the % with one decimal from `percent` in thousandths (`percent / 100` tenths, cut: `78.9%`; never above `999.0%`). Its colour goes from white through red to maroon, darkest at 300 % (Ultimate's meter), and the number shakes for a moment when its fighter is hit. The Lives as icons; above 5, one icon and "×N". A banner "PLAYER 2 WINS" from `sim.winner()`, or "DRAW" for −2, over a smaller line of the keys that come next (`after_win`, set by `main.gd`: a rematch, or the stage select; online, leave) |
 | `effects.gd` | From events, with `fable-refine`'s sheets in `art/fx/` (`fx.json`: 4 cells of 3 game frames each, drawn at 1 art px a screen px, which is 0.5 world px). At each `hit`: `hit_weak` under 60 `kb` (which is in whole points) or for `damage` 0 (a hit on an invincible fighter), `hit_medium` under 120, else `hit_strong` (the bands are ours); a `meteor` hit keeps its code drawing. `shield_ring` in the shielder's colour, lightened, at each `shield_hit`. The code flash at `shield_break`. `land_dust` at each `bounce`, turned away from the side wall or down off the underside (there at his head). `ko_burst` at each `ko`, on the screen's edge, turned to point into the screen, in the player's colour, lightened. From state changes the sim sends no event for (view only): `land_dust` under the feet on entering LANDING, KNOCKDOWN or BREAK_DOWN (every way into them is a landing, but DOWN_DAMAGE to KNOCKDOWN, a jab lock's end), and `dash_dust` behind the back foot on entering DASH or SKID or on DASH starting again (a re-dash), mirrored for a fighter facing left. A pale blue-violet four-point glint (code drawing) `GLINT_UP` (24) px above the feet for 10 frames when `fast_fall` goes from 0 to 1, left where he was: Ultimate shows a small blue-purple twinkle as a fast fall starts (LIKELY; its size, length and place are not known, so ours are ours). `clank` waits for wave 2's clanks. A missing sheet falls back to the code drawing. Screen shake only on hits that tumble: medium (2 px for 6 frames) from 125 KB, large (5 px for 12 frames) from 175 KB, Ultimate's 50 and 70 frames of hitstun. A 2-frame white flash on any hit of 160 KB or more. A KO shakes 6 px for 18 frames. The shake sizes are world px (twice that on screen). The thresholds are Ultimate's (LIKELY); the sizes and lengths are ours (Ultimate's not found). The view may use floats and `randf()` |
 | `bot.gd` | §9 |
+| `stage_view.gd` | A stage's art from `art/stages/<id>/stage.json` (`fable-refine`'s format; `docs/handoff/stages-wiring.md`): its layers in order, at art px, behind everything (`show_behind_parent`). A `pulse` sets the alpha by the sim's frame, so a pause stops it; `blend` "add" adds; a layer with `scroll` or `scroll_y` wraps on the axes it moves; the far plate is drawn 5 % larger round its centre, so the screen shake shows no edge; `parallax` waits for a camera. A picture that will not load is left out. Shortcut: every `geometry` is `core/stage.gd`'s one layout, so the stage never reaches the sim; `test_every_stage_keeps_the_one_layout` fails the day one differs, and then the Sim takes the geometry and the online room sends the id |
+| `stage_select.gd` | Ultimate's stage select, before a local fight: the six thumbs and a Random tile in two columns, the stage's name, a big preview that plays. Arrows, WASD, the d-pad or the left stick (one tile a push) move; Enter, Attack (J, Numpad 1, the right face button) or Start pick, on the release, so the button is up on the fight's first frame; Esc or Special (K, Numpad 2, the bottom face button) go back; the mouse points and clicks |
+| `main.gd`: stages | Menu, Local play, the stage select, the fight. After a win: Enter or Start, a rematch on the same stage; Esc or Back, the stage select, and from there back to the menu. `stage=ID` on the command line. Online both players see the first stage until the room carries the host's pick (`online-play`'s part, `net/`) |
 | Panel hook | Make a `TuningPanel` (§8.8), call `bind(tuning)`, toggle it with F4, and on `value_changed` call `sim.apply_tuning()` |
 
 ### Track E: tweaking

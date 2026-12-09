@@ -1,0 +1,114 @@
+{
+ "_note": "The swamp stage. Layers in draw order, all behind the fighters and the effects. `at` is art px on the 960x540 view (2 a world px). `parallax` is the share of a camera move the layer follows (1 = fixed to the stage; the view has no camera yet, mid and near have 48 px to spare each side). `scroll` is art px a game frame sideways, wrapping. `pulse` is the layer's alpha as min + (max - min) * (0.5 + 0.5 * sin(2 pi (frame / period + phase))). Made by tools/art/stages/build_swamp.py from Higgsfield pictures (docs/ai_assets.md); the mist and the fireflies are drawn by that script. `name` and `thumb` (160x90) are for stage select; `geometry` is core/stage.gd's layout in world px.",
+ "name": "Glowroot Swamp",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   90,
+   200,
+   390,
+   240
+  ],
+  "ledges": [
+   [
+    90,
+    200
+   ],
+   [
+    390,
+    200
+   ]
+  ],
+  "platforms": []
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "mid.png",
+   "at": [
+    -48,
+    147
+   ],
+   "parallax": 0.3
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    330
+   ],
+   "parallax": 0.4,
+   "scroll": 0.15
+  },
+  {
+   "file": "near.png",
+   "at": [
+    -48,
+    -51
+   ],
+   "parallax": 0.6
+  },
+  {
+   "file": "fireflies0.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "pulse": {
+    "period": 150,
+    "min": 0.0,
+    "max": 1.0,
+    "phase": 0.0
+   }
+  },
+  {
+   "file": "fireflies1.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "pulse": {
+    "period": 190,
+    "min": 0.0,
+    "max": 1.0,
+    "phase": 0.5
+   }
+  },
+  {
+   "file": "main.png",
+   "at": [
+    180,
+    400
+   ],
+   "parallax": 1.0
+  },
+  {
+   "file": "main_glow.png",
+   "at": [
+    180,
+    400
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 120,
+    "min": 0.0,
+    "max": 0.9,
+    "phase": 0.0
+   },
+   "blend": "add"
+  }
+ ]
+}

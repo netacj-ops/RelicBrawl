@@ -1,0 +1,182 @@
+class_name StageSelect
+extends CanvasLayer
+## Stage select (MVP §11), before a local fight as on Ultimate: a tile for each stage and a Random tile, the name, and
+## a big preview that plays. Arrows, WASD, the d-pad or the left stick move; Enter, Attack (J, Numpad 1, the pad's
+## right face button) or Start fight there; Esc or Special (K, Numpad 2, the pad's bottom button) go back. The mouse
+## works too. The fight starts on the confirm's release, so the button is up again on its first frame.
+
+signal chosen(id: String)
+signal back
+
+const RANDOM := "random"
+const COLUMNS := 2
+const TILE := Vector2(160, 90)
+const GRID := Vector2(580, 84)  # the first tile's corner
+const STEP := Vector2(184, 106)  # from a tile to the next one across, and down
+const PREVIEW := Rect2(40, 84, 480, 270)
+const STICK := 0.6  # the left stick moves one tile each time it is pushed past this
+const MOVES := {KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,
+	KEY_UP: Vector2i.UP, KEY_W: Vector2i.UP, KEY_DOWN: Vector2i.DOWN, KEY_S: Vector2i.DOWN}
+const PAD_MOVES := {JOY_BUTTON_DPAD_LEFT: Vector2i.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2i.RIGHT,
+	JOY_BUTTON_DPAD_UP: Vector2i.UP, JOY_BUTTON_DPAD_DOWN: Vector2i.DOWN}
+const CONFIRM_KEYS := [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_KP_1]
+const BACK_KEYS := [KEY_ESCAPE, KEY_K, KEY_KP_2]
+const CONFIRM_BUTTONS := [JOY_BUTTON_B, JOY_BUTTON_START]  # Attack is the right face button (MVP §2.2)
+const BACK_BUTTONS := [JOY_BUTTON_A]  # Special, the bottom one
+
+var cursor := 0
+var _ids := PackedStringArray(StageView.IDS)
+var _names := PackedStringArray()
+var _thumbs: Array[Texture2D] = []
+var _frame := 0
+var _armed := false  # a confirm pressed here: its release picks the stage
+var _sticks := {}  # each pad's left stick, from its own motion events
+var _aims := {}  # the way each pad's stick last pointed, so one push moves one tile
+var _canvas := Control.new()
+var _clip := Control.new()
+var _preview := StageView.new()
+var _font: Font = ThemeDB.fallback_font
+
+
+func _init(current: String) -> void:
+	layer = 10
+	for id in StageView.IDS:
+		var d: Dictionary = StageView.info(id)
+		_names.append(String(d.get("name", id)))
+		_thumbs.append(load(StageView.DIR % id + String(d.get("thumb", "thumb.png"))))
+	_ids.append(RANDOM)
+	_names.append("Random")
+	cursor = maxi(_ids.find(current), 0)
+	_canvas.size = StageView.SCREEN
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_screen)
+	add_child(_canvas)
+	_clip.position = PREVIEW.position
+	_clip.size = PREVIEW.size
+	_clip.clip_contents = true  # the far plate's overscan and the wide layers stay inside the frame
+	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview.scale = PREVIEW.size / StageView.SCREEN
+	_clip.add_child(_preview)
+	add_child(_clip)
+	_show()
+
+
+func _physics_process(_delta: float) -> void:
+	_frame += 1
+	_preview.at_frame(_frame)
+
+
+## The stage under the cursor: Random picks one of the six.
+func confirm() -> void:
+	_armed = false
+	var id: String = _ids[cursor]
+	if id == RANDOM:
+		id = StageView.IDS[randi() % StageView.IDS.size()]
+	chosen.emit(id)
+
+
+## Moves the cursor a tile; it wraps, and the short last row takes the tile nearest.
+func move(dx: int, dy: int) -> void:
+	var rows: int = (_ids.size() + COLUMNS - 1) / COLUMNS
+	var k: int = posmod(cursor / COLUMNS + dy, rows) * COLUMNS + posmod(cursor % COLUMNS + dx, COLUMNS)
+	cursor = mini(k, _ids.size() - 1)
+	_show()
+
+
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null:
+		var k: int = key.physical_keycode
+		if not key.echo and (MOVES.has(k) or k in CONFIRM_KEYS or k in BACK_KEYS):
+			get_viewport().set_input_as_handled()
+			_act(key.pressed, MOVES.get(k, Vector2i.ZERO), k in CONFIRM_KEYS, k in BACK_KEYS)
+		return
+	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
+	if button != null:
+		var b: int = button.button_index
+		_act(button.pressed, PAD_MOVES.get(b, Vector2i.ZERO), b in CONFIRM_BUTTONS, b in BACK_BUTTONS)
+		return
+	var motion := event as InputEventJoypadMotion
+	if motion != null and motion.axis <= JOY_AXIS_LEFT_Y:
+		var v: Vector2 = _sticks.get(motion.device, Vector2.ZERO)
+		v[motion.axis] = motion.axis_value
+		_sticks[motion.device] = v
+		var aim := Vector2i.ZERO
+		if absf(v.x) > STICK and absf(v.x) >= absf(v.y):
+			aim.x = 1 if v.x > 0.0 else -1
+		elif absf(v.y) > STICK:
+			aim.y = 1 if v.y > 0.0 else -1
+		if aim != Vector2i.ZERO and aim != _aims.get(motion.device, Vector2i.ZERO):
+			move(aim.x, aim.y)
+		_aims[motion.device] = aim
+		return
+	var mouse := event as InputEventMouse
+	if mouse != null:
+		var k := _tile_at(mouse.position)
+		if k >= 0 and k != cursor:
+			cursor = k
+			_show()
+		var click := event as InputEventMouseButton
+		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
+			_act(click.pressed, Vector2i.ZERO, k >= 0, false)
+
+
+## One press or release: a move or back on the press; a confirm on the release of a confirm pressed here.
+func _act(pressed: bool, dir: Vector2i, ok: bool, cancel: bool) -> void:
+	if not pressed:
+		if ok and _armed:
+			confirm()
+		return
+	if dir != Vector2i.ZERO:
+		move(dir.x, dir.y)
+	_armed = _armed or ok
+	if cancel:
+		back.emit()
+
+
+func _show() -> void:
+	var random: bool = _ids[cursor] == RANDOM
+	_clip.visible = not random
+	if not random:
+		_preview.show_stage(_ids[cursor])
+		_preview.at_frame(_frame)
+	_canvas.queue_redraw()
+
+
+func _tile(k: int) -> Rect2:
+	return Rect2(GRID + STEP * Vector2(k % COLUMNS, k / COLUMNS), TILE)
+
+
+func _tile_at(p: Vector2) -> int:
+	for k in _ids.size():
+		if _tile(k).has_point(p):
+			return k
+	return -1
+
+
+func _draw_screen() -> void:
+	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(0.06, 0.06, 0.09))
+	_canvas.draw_string(_font, Vector2(40, 60), "CHOOSE A STAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
+	_canvas.draw_rect(PREVIEW.grow(3), Color(0.78, 0.74, 0.66))  # the preview's frame
+	if _ids[cursor] == RANDOM:
+		_canvas.draw_rect(PREVIEW, Color(0.13, 0.13, 0.17))
+		_centred(PREVIEW.get_center() + Vector2(0, 30), "?", 96)
+	_canvas.draw_string(_font, Vector2(40, PREVIEW.end.y + 46), _names[cursor].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
+	for k in _ids.size():
+		var r := _tile(k)
+		if k == cursor:
+			_canvas.draw_rect(r.grow(4), Color.WHITE)
+		if k < _thumbs.size() and _thumbs[k] != null:
+			_canvas.draw_texture_rect(_thumbs[k], r, false)
+		else:
+			_canvas.draw_rect(r, Color(0.2, 0.2, 0.26))
+			_centred(r.get_center() + Vector2(0, 14), "?", 40)
+		if k != cursor:
+			_canvas.draw_rect(r, Color(0, 0, 0, 0.35))  # the others dim
+	_canvas.draw_string(_font, Vector2(40, 520), "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.75, 0.75, 0.8))
+
+
+func _centred(at: Vector2, text: String, size: int) -> void:
+	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_canvas.draw_string(_font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)

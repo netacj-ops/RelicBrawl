@@ -1,0 +1,215 @@
+extends GutTest
+## The stages (view/stage_view.gd) and the stage select (view/stage_select.gd): every art/stages/<id>/stage.json loads
+## with its layers and keeps core/stage.gd's one layout; the select moves, picks and goes back by keys, pad, stick and
+## mouse; and view/main.gd goes menu, stage select, fight, rematch, stage select, menu.
+
+
+func _press(sel: StageSelect, event: InputEvent) -> void:
+	sel._input(event)
+
+
+func _key(sel: StageSelect, code: Key, pressed := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = pressed
+	_press(sel, e)
+
+
+func _button(sel: StageSelect, b: JoyButton, pressed := true) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	e.pressed = pressed
+	_press(sel, e)
+
+
+func _stick(sel: StageSelect, device: int, axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = device
+	e.axis = axis
+	e.axis_value = value
+	_press(sel, e)
+
+
+func _select(current := "swamp") -> StageSelect:
+	var sel := StageSelect.new(current)
+	add_child_autofree(sel)
+	watch_signals(sel)
+	return sel
+
+
+func test_every_stage_keeps_the_one_layout() -> void:
+	var st := Stage.new()
+	var sub: int = Stage.SUB
+	var main := PackedInt32Array([st.floor_left / sub, st.floor_y / sub, st.floor_right / sub, st.floor_bottom / sub])
+	for id in StageView.IDS:
+		var d: Dictionary = StageView.info(id)
+		assert_false(String(d.get("name", "")).is_empty(), "%s has a name" % id)
+		var thumb: Texture2D = load(StageView.DIR % id + String(d.get("thumb", "")))
+		assert_eq(thumb.get_size() if thumb != null else Vector2.ZERO, StageSelect.TILE, "%s: a 160 x 90 thumb" % id)
+		var g: Dictionary = d.get("geometry", {})
+		assert_eq(PackedInt32Array(g.get("main", [])), main, "%s: core/stage.gd's main platform" % id)
+		var ledges: Array = g.get("ledges", [])
+		assert_eq(ledges.size(), 2, "%s: two ledges" % id)
+		if ledges.size() == 2:
+			assert_eq(PackedInt32Array(ledges[0]), PackedInt32Array([main[0], main[1]]), "%s: the left ledge" % id)
+			assert_eq(PackedInt32Array(ledges[1]), PackedInt32Array([main[2], main[1]]), "%s: the right ledge" % id)
+		assert_eq(Array(g.get("platforms", [null])).size(), st.platforms.size(), "%s: no thin platforms" % id)
+
+
+func test_every_stage_draws_its_layers() -> void:
+	for id in StageView.IDS:
+		var view: StageView = autofree(StageView.new())
+		view.show_stage(id)
+		var layers: Array = StageView.info(id).get("layers", [])
+		assert_gt(layers.size(), 0, id)
+		assert_eq(view.get_child_count(), layers.size(), "%s: one node a layer" % id)
+		for c in view.get_children():
+			assert_not_null((c as StageView.Layer).tex, "%s: every picture loads" % id)
+	var view: StageView = autofree(StageView.new())
+	view.show_stage("swamp")
+	view.show_stage("fjord")
+	assert_eq(view.get_child_count(), StageView.info("fjord").layers.size(), "a new stage replaces the old layers")
+
+
+func test_pulse_and_scroll_follow_the_game_frame() -> void:
+	var view: StageView = autofree(StageView.new())
+	view.show_stage("swamp")  # far, mid, mist, near, fireflies0, fireflies1, main, main_glow
+	view.at_frame(30)
+	var fly: StageView.Layer = view.get_child(4)  # period 150, alpha 0 to 1, phase 0
+	assert_almost_eq(fly.modulate.a, 0.5 + 0.5 * sin(TAU * 0.2), 0.0001)
+	var glow: StageView.Layer = view.get_child(7)  # period 120, alpha 0 to 0.9: a quarter period in, the top
+	assert_almost_eq(glow.modulate.a, 0.9, 0.0001)
+	assert_eq((glow.material as CanvasItemMaterial).blend_mode, CanvasItemMaterial.BLEND_MODE_ADD)
+	assert_eq(view.get_child(6).modulate.a, 1.0, "a layer without pulse stays opaque")
+	view.at_frame(100)
+	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
+	assert_almost_eq(mist._shift.x, 15.0, 0.001)
+	assert_eq(mist._shift.y, 0.0)
+	view.show_stage("pyramid")  # far, near, rain, main
+	view.at_frame(1)
+	var rain: StageView.Layer = view.get_child(2)  # 3 px left and 10 down a frame, on a 960 x 540 tile
+	assert_almost_eq(rain._shift.x, 957.0, 0.001)
+	assert_almost_eq(rain._shift.y, 10.0, 0.001)
+	view.at_frame(54)
+	assert_almost_eq(rain._shift.y, 0.0, 0.001, "540 px down wraps to the start")
+
+
+func test_the_select_moves_and_wraps() -> void:
+	var sel := _select("fjord")  # 2 columns: swamp colosseum / fjord temple / pyramid castle / Random
+	assert_eq(sel.cursor, 2, "it opens on the last stage played")
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 3, "right: temple")
+	_key(sel, KEY_S)
+	assert_eq(sel.cursor, 5, "down: castle")
+	_button(sel, JOY_BUTTON_DPAD_DOWN)
+	assert_eq(sel.cursor, 6, "down from castle: the short last row's Random")
+	_key(sel, KEY_DOWN)
+	assert_eq(sel.cursor, 0, "down from the last row: the top")
+	_key(sel, KEY_W)
+	assert_eq(sel.cursor, 6, "up from the top: the last row")
+	_key(sel, KEY_LEFT)
+	assert_eq(sel.cursor, 6, "across on the one-tile row stays")
+	_key(sel, KEY_RIGHT, false)
+	assert_eq(sel.cursor, 6, "a release moves nothing")
+
+
+func test_the_select_picks_on_the_confirm_release() -> void:
+	var sel := _select("colosseum")
+	_key(sel, KEY_J, false)
+	assert_signal_not_emitted(sel, "chosen", "a release with no press here (J held from the fight) picks nothing")
+	_key(sel, KEY_ENTER)
+	assert_signal_not_emitted(sel, "chosen", "not on the press, so the button is up when the fight starts")
+	_key(sel, KEY_ENTER, false)
+	assert_signal_emitted_with_parameters(sel, "chosen", ["colosseum"])
+	_button(sel, JOY_BUTTON_DPAD_RIGHT)
+	_button(sel, JOY_BUTTON_DPAD_LEFT)
+	_button(sel, JOY_BUTTON_DPAD_DOWN)
+	_button(sel, JOY_BUTTON_B)  # Attack, the right face button
+	_button(sel, JOY_BUTTON_B, false)
+	assert_signal_emitted_with_parameters(sel, "chosen", ["temple"])
+	assert_signal_emit_count(sel, "chosen", 2)
+	sel.cursor = 6
+	_key(sel, KEY_KP_1)  # keyboard 2's Attack
+	_key(sel, KEY_KP_1, false)
+	var params: Array = get_signal_parameters(sel, "chosen")
+	assert_true(StageView.IDS.has(params[0]), "Random picks one of the six, got %s" % params[0])
+
+
+func test_the_select_goes_back_on_special_or_esc() -> void:
+	var sel := _select()
+	_key(sel, KEY_ESCAPE)
+	_key(sel, KEY_K)
+	_button(sel, JOY_BUTTON_A)  # Special, the bottom button
+	assert_signal_emit_count(sel, "back", 3)
+	assert_signal_not_emitted(sel, "chosen")
+
+
+func test_one_stick_push_moves_one_tile() -> void:
+	var sel := _select()
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
+	assert_eq(sel.cursor, 1, "pushed right: one tile")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 1.0)
+	_stick(sel, 1, JOY_AXIS_LEFT_X, 0.02)  # another pad's idle stick
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.95)
+	assert_eq(sel.cursor, 1, "held: still one tile, whatever another pad sends")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.1)
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
+	assert_eq(sel.cursor, 0, "back to the centre and pushed again: the next tile (wrapping)")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
+	_stick(sel, 0, JOY_AXIS_LEFT_Y, 0.8)
+	assert_eq(sel.cursor, 2, "pushed down: the row below")
+
+
+func test_the_mouse_points_and_clicks() -> void:
+	var sel := _select()
+	var hover := InputEventMouseMotion.new()
+	hover.position = sel._tile(4).get_center()
+	_press(sel, hover)
+	assert_eq(sel.cursor, 4, "pointing at pyramid's tile")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = hover.position
+	click.pressed = true
+	_press(sel, click)
+	click.pressed = false
+	_press(sel, click)
+	assert_signal_emitted_with_parameters(sel, "chosen", ["pyramid"])
+
+
+func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	assert_not_null(game.menu, "no command-line words: the menu")
+	game.menu.local.emit()
+	assert_null(game.menu)
+	assert_not_null(game.picker, "Local play opens the stage select")
+	var frame: int = game.sim.frame
+	for n in 3:
+		game._physics_process(1.0 / 60.0)
+	assert_eq(game.sim.frame, frame, "the fight waits while the stage select is open")
+	game.picker.chosen.emit("castle")
+	assert_null(game.picker)
+	assert_eq(game.stage_id, "castle")
+	assert_eq(game.stage.get_child_count(), StageView.info("castle").layers.size(), "the castle's layers draw")
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game.sim.frame, 1, "a new fight runs")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	game._unhandled_input(esc)
+	assert_null(game.picker, "Esc in the middle of a fight does nothing")
+	game.sim.fighters[1].lives = 0  # player 1 wins
+	assert_string_contains(game.hud.after_win, "choose a stage")
+	var first: Sim = game.sim
+	var enter := InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	enter.pressed = true
+	game._unhandled_input(enter)
+	assert_ne(game.sim, first, "Enter after a win: a rematch")
+	assert_eq(game.stage_id, "castle", "on the same stage")
+	game.sim.fighters[1].lives = 0
+	game._unhandled_input(esc)
+	assert_not_null(game.picker, "Esc after a win: the stage select")
+	assert_eq(game.picker.cursor, StageView.IDS.find("castle"), "on the stage just played")
+	game.picker.back.emit()
+	assert_null(game.picker)
+	assert_not_null(game.menu, "back from the stage select: the menu")

@@ -1,0 +1,64 @@
+{
+ "_note": "Layers in draw order, all behind the fighters and the effects; same format as art/stages/swamp/stage.json. `scroll` and `scroll_y` are art px a game frame sideways and down, wrapping both ways (the tile is the view's size). Made by tools/art/stages/build_stages.py from Higgsfield pictures (docs/ai_assets.md); the particle tile is drawn by that script.",
+ "name": "Colosseum at Sunset",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   90,
+   200,
+   390,
+   240
+  ],
+  "ledges": [
+   [
+    90,
+    200
+   ],
+   [
+    390,
+    200
+   ]
+  ],
+  "platforms": []
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "near.png",
+   "at": [
+    -48,
+    -51
+   ],
+   "parallax": 0.6
+  },
+  {
+   "file": "embers.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": 0.15,
+   "scroll_y": -0.4
+  },
+  {
+   "file": "main.png",
+   "at": [
+    180,
+    400
+   ],
+   "parallax": 1.0
+  }
+ ]
+}
