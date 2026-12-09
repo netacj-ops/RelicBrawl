@@ -1,0 +1,202 @@
+class_name Rollback
+extends RefCounted
+## One peer's rollback session (docs/net/DESIGN.md §3, §4; PLAN §8.3). It owns a Sim, every player's inputs and the
+## last few saved states. Local inputs go in with a delay, remote ones arrive in packets; missing ones are
+## predicted (the player's last known input) and a wrong guess is rolled back and re-stepped. Integers only, no
+## clock, no devices, no network: the caller ticks it and carries its packets, so two of them can be tested exactly.
+
+const MAX_ROLLBACK := 8  # frames (PLAN §8.3): past this the game waits
+const RING := MAX_ROLLBACK + 2  # saved states kept
+const CHECK_EVERY := 30  # frames between sync checks
+const MAX_INPUTS := 32  # inputs in one packet
+const HEAD := 22  # packet bytes before the inputs
+const INPUT_MASK := 0x0FFFFFFF  # bits 28 to 31 of an input are always 0 (MVP §8.7)
+const MASK := 0xFFFFFFFF
+
+var sim: Sim
+var local: int  # the player this peer plays
+var delay: int  # input delay in frames
+var stalled := false  # the last tick() did not step: the wait at MAX_ROLLBACK, or the time sync
+var rollbacks := 0  # how many times it rolled back
+var last_rollback := 0  # frames re-stepped by the newest rollback
+var desync: Dictionary = {}  # empty, or {frame, mine, theirs, peer}: the first failed sync check
+var sums: Dictionary = {}  # check frame -> this peer's checksum of the confirmed state at its start
+var _inputs: Array[PackedInt32Array] = []  # per player, by frame: the input used (real up to _known, else predicted)
+var _known := PackedInt32Array()  # per player: the newest frame whose real input is here
+var _acked := PackedInt32Array()  # per player: the newest of our frames that peer has
+var _their_frame := PackedInt32Array()  # per player: that peer's frame and lag, from its newest packet
+var _their_lag := PackedInt32Array()
+var _their_sums: Array[Dictionary] = []
+var _states: Array[PackedInt64Array] = []
+var _dirty := -1  # the earliest frame stepped with a wrong guess, -1 = none
+var _next_check := CHECK_EVERY
+var _ticks := 0
+
+
+func _init(sim: Sim, local: int, delay: int) -> void:
+	self.sim = sim
+	self.local = local
+	self.delay = delay
+	_states.resize(RING)
+	for p in sim.fighters.size():
+		_inputs.append(PackedInt32Array())
+		_known.append(-1)
+		_acked.append(-1)
+		_their_frame.append(0)
+		_their_lag.append(0)
+		_their_sums.append({})
+	for f in delay:  # the frames before the first delayed input: neutral
+		_inputs[local].append(InputFrame.NEUTRAL)
+	_known[local] = delay - 1
+
+
+## The newest frame with every player's real input: the state up to its end is final on every peer.
+func confirmed() -> int:
+	var c: int = _known[0]
+	for k in _known:
+		c = mini(c, k)
+	return c
+
+
+## One 60 Hz tick: fix any wrong guesses, then step one frame with this peer's input. False if it waited instead
+## (no input was taken): the peers are MAX_ROLLBACK frames apart, or this one is ahead and lets the other catch up.
+func tick(local_input: int) -> bool:
+	_ticks += 1
+	_resim()
+	_check()
+	stalled = sim.frame - confirmed() > MAX_ROLLBACK or (_ahead() and _ticks % 8 == 0)
+	if stalled or not desync.is_empty():
+		return false
+	_inputs[local].append(local_input & INPUT_MASK)  # for frame sim.frame + delay
+	_known[local] += 1
+	_step()
+	return true
+
+
+## The packet for `peer`, to send every tick (DESIGN §4): our frame, what we have of theirs, every input of ours
+## they have not acked (MAX_INPUTS at most), and our newest checksum.
+func make_packet(peer: int) -> PackedByteArray:
+	var first: int = _acked[peer] + 1
+	var count: int = clampi(_known[local] - first + 1, 0, MAX_INPUTS)
+	var out := PackedByteArray()
+	out.resize(HEAD + count * 4)
+	out.encode_u8(0, 1)
+	out.encode_u32(1, sim.frame)
+	out.encode_s32(5, _known[peer])
+	out.encode_u32(9, first)
+	out.encode_u8(13, count)
+	var check: int = _next_check - CHECK_EVERY
+	out.encode_u32(14, check if sums.has(check) else 0)
+	out.encode_u32(18, sums.get(check, 0))
+	for i in count:
+		out.encode_u32(HEAD + i * 4, _inputs[local][first + i])
+	return out
+
+
+## A packet from `peer`. Anything malformed is dropped whole.
+func read_packet(peer: int, data: PackedByteArray) -> void:
+	if peer < 0 or peer >= _known.size() or peer == local or data.size() < HEAD or data.decode_u8(0) != 1:
+		return
+	var count: int = data.decode_u8(13)
+	if count > MAX_INPUTS or data.size() != HEAD + count * 4:
+		return
+	var frame: int = data.decode_u32(1)
+	var ack: int = data.decode_s32(5)
+	var first: int = data.decode_u32(9)
+	if ack > _known[local] or first > _known[peer] + 1:
+		return  # an ack for an input never sent, or a gap: not from an honest peer
+	if frame >= _their_frame[peer]:  # packets arrive in any order: only the newest tells the time
+		_their_frame[peer] = frame
+		_their_lag[peer] = frame - ack
+	_acked[peer] = maxi(_acked[peer], ack)
+	for i in count:
+		var f: int = first + i
+		if f == _known[peer] + 1:
+			_add_remote(peer, f, data.decode_u32(HEAD + i * 4) & INPUT_MASK)
+	var check: int = data.decode_u32(14)
+	if check > 0:
+		_their_sums[peer][check] = data.decode_u32(18)
+		_compare(check)
+
+
+func _add_remote(p: int, f: int, input: int) -> void:
+	if f < _inputs[p].size():
+		if f < sim.frame and _inputs[p][f] != input:
+			_dirty = f if _dirty < 0 else mini(_dirty, f)
+		_inputs[p][f] = input
+	else:
+		_inputs[p].append(input)
+	_known[p] = f
+
+
+## True when this peer runs ahead of another: our view of them is at least 2 frames staler than theirs of us.
+func _ahead() -> bool:
+	for p in _known.size():
+		if p != local and _their_frame[p] > 0 and (sim.frame - _known[p]) - _their_lag[p] >= 2:
+			return true
+	return false
+
+
+func _step() -> void:
+	var f: int = sim.frame
+	_states[f % RING] = sim.save_state()
+	var inputs := PackedInt32Array()
+	for p in _known.size():
+		if f > _known[p]:  # a guess: his last known input, written down so a late real one can be compared
+			var guess: int = _inputs[p][_known[p]] if _known[p] >= 0 else InputFrame.NEUTRAL
+			if f < _inputs[p].size():
+				_inputs[p][f] = guess
+			else:
+				_inputs[p].append(guess)
+		inputs.append(_inputs[p][f])
+	sim.step(inputs)
+
+
+func _resim() -> void:
+	if _dirty < 0:
+		return
+	var target: int = sim.frame
+	sim.load_state(_states[_dirty % RING])
+	rollbacks += 1
+	last_rollback = target - _dirty
+	_dirty = -1
+	while sim.frame < target:
+		_step()
+
+
+## Takes the checksum of each check frame once the frames before it are confirmed.
+func _check() -> void:
+	while _next_check <= sim.frame and confirmed() >= _next_check - 1:
+		var state: PackedInt64Array = sim.save_state() if _next_check == sim.frame else _states[_next_check % RING]
+		sums[_next_check] = checksum(state)
+		_compare(_next_check)
+		_next_check += CHECK_EVERY
+
+
+func _compare(check: int) -> void:
+	if not sums.has(check) or not desync.is_empty():
+		return
+	for p in _their_sums.size():
+		if _their_sums[p].has(check) and _their_sums[p][check] != sums[check]:
+			desync = {"frame": check, "mine": sums[check], "theirs": _their_sums[p][check], "peer": p}
+			return
+		_their_sums[p].erase(check)
+
+
+## Sim.checksum() for a saved state: FNV-1a over its 32-bit words.
+static func checksum(state: PackedInt64Array) -> int:
+	var h: int = Sim.FNV_OFFSET
+	for v in state:
+		h = ((h ^ (v & MASK)) * Sim.FNV_PRIME) & MASK
+		h = ((h ^ ((v >> 32) & MASK)) * Sim.FNV_PRIME) & MASK
+	return h
+
+
+## Input delay from the round trip in ms (PLAN §8.3, GGXX's table), plus 1 with 3 or 4 peers.
+static func delay_for(ping_ms: int, players: int) -> int:
+	return (0 if ping_ms <= 100 else (1 if ping_ms <= 180 else 2)) + (1 if players > 2 else 0)
+
+
+## The match so far as text, for a desync report: seed + inputs is a full replay (PLAN §12.2).
+func replay() -> Dictionary:
+	return {"frame": sim.frame, "confirmed": confirmed(), "inputs": _inputs}
