@@ -61,12 +61,13 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB  # to the edge it would drift to
 	if ground and t.state == S.DIZZY and absi(dx) <= 40 and absi(dy) <= 30:
 		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished
+	var safe: bool = t.state == S.RESPAWN or t.invincible()  # nothing can hurt him: no attack is started at him
 	var threat: bool = t.attacking() and absi(dx) < 60 and absi(dy) < 40
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
-	if ground and dy < -30 and absi(dx) < 30:
+	if not safe and ground and dy < -30 and absi(dx) < 30:
 		if dice < 50:
 			if t.percent >= 90000:
 				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
@@ -74,11 +75,16 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if f.state == S.JUMPSQUAT:
 			return InputFrame.pack(InputFrame.JUMP, 0, 0)  # held through the squat: a full hop reaches the top platform
 		return _tap(press, InputFrame.JUMP, 0, 0)
-	if ground and absi(dx) <= 34 and absi(dy) <= 30:
+	if not safe and ground and absi(dx) <= 34 and absi(dy) <= 30:
 		if dice >= 85:
 			return N  # the pause a new player needs to get a move in
-		if dx * f.facing < 0 or (dice >= 35 and dice < 55):
+		var lying: bool = t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE
+		if dx * f.facing < 0 or (dice >= 35 and dice < 55 and not lying):
 			return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
+		if lying:  # jabs, the side tilt and the side smash pass over him (MVP §12.1)
+			if dice >= 65 and t.percent >= 80000:
+				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
+			return _tap(press, InputFrame.ATTACK, 0, 80)
 		if dice >= 55 and dice < 65:
 			return _tap(press, InputFrame.ATTACK, 0, 80)
 		if dice >= 65 and t.percent >= 80000:
@@ -86,7 +92,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return _tap(press, InputFrame.ATTACK, 0, 0)
 	if not ground:
 		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
-		if absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
+		if not safe and absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
 			return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
 		if (t.x < st.floor_left or t.x > st.floor_right) and room < AERIAL_ROOM:
 			return InputFrame.pack(0, 127 * signi(CENTRE_X * SUB - f.x), 0)  # never chases off stage, in the air either
@@ -96,9 +102,11 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return N  # never chases off stage
 	if f.ground > 0 and f.state in DROP_STATES and dy > 30:
 		return InputFrame.pack(0, 0, 127) if fresh else N
-	if (ground and f.state != S.JUMPSQUAT and absi(dx) >= 40 and absi(dx) <= 80 and absi(dy) <= 30 and dice >= 75
+	if (not safe and ground and f.state != S.JUMPSQUAT and absi(dx) >= 40 and absi(dx) <= 80 and absi(dy) <= 30 and dice >= 75
 			and room >= AERIAL_ROOM):
 		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * toward, 0)
+	if safe and absi(dx) <= 60:
+		return N  # it waits for him, just out of his reach
 	if absi(dx) > RUN_FROM:
 		# A dash needs the stick from neutral past 108 within 2 frames, so outside a run it pushes fresh.
 		var hold: bool = f.state == S.DASH or f.state == S.RUN
@@ -136,7 +144,7 @@ static func _target(sim: Sim, me: int) -> int:
 		var o: Fighter = sim.fighters[i]
 		if i == me or o.state == S.OUT:
 			continue
-		var d: int = absi(o.x - sim.fighters[me].x)
+		var d: int = absi(o.x - sim.fighters[me].x) + (1 << 40 if o.state == S.RESPAWN else 0)  # on the platform: the last choice
 		if best < 0 or d < best_d:
 			best = i
 			best_d = d

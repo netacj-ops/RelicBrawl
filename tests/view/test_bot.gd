@@ -400,3 +400,65 @@ func test_the_bot_starts_no_aerial_while_drifting_out_over_a_near_edge() -> void
 			var input := Bot.think(sim, 1, FIGHT)
 			assert_eq(InputFrame.held(input, InputFrame.ATTACK), not out,
 				"an aerial, side %d, drifting %s" % [side, "out" if out else "in"])
+
+
+## The full audit's BOT-4: nothing can hurt a fighter on the respawn platform or in the invincible frames after it,
+## so the CPU starts no attack and no jump at him; it waits. Vulnerable again, he is attacked.
+func test_the_bot_starts_nothing_at_a_fighter_nothing_can_hurt() -> void:
+	var sim := _settled()
+	var target: Fighter = sim.fighters[0]
+	_on_floor(sim.fighters[1], target.x / SUB + 24, -1)
+	var starts := InputFrame.ATTACK | InputFrame.SMASH | InputFrame.SPECIAL | InputFrame.JUMP
+	for safe: bool in [true, false]:
+		target.invincibility = 100 if safe else 0
+		var pressed := 0
+		for k in 64:
+			sim.frame = k
+			pressed += int(InputFrame.buttons(Bot.think(sim, 1, FIGHT)) & starts != 0)
+		if safe:
+			assert_eq(pressed, 0, "frames of 64 with a button pressed at an invincible fighter")
+		else:
+			assert_gt(pressed, 0, "he can be hit again: it attacks")
+
+
+## BOT-4, with 3 fighters: a fighter on the respawn platform is not the target while another can be fought, however
+## near he is; alone, he is (the CPU walks to him and waits).
+func test_the_bot_does_not_pick_a_respawning_fighter_over_one_it_can_hit() -> void:
+	var sim := Sim.new(3, 1, 3, Tuning.new(), Fixture.moves())
+	for n in 30:
+		sim.step(PackedInt32Array([N, N, N]))
+	assert_eq(Bot._target(sim, 0), 2, "the nearest: fighter 3, 60 px away")
+	sim.fighters[2].state = S.RESPAWN
+	assert_eq(Bot._target(sim, 0), 1, "he is on the respawn platform: fighter 2")
+	sim.fighters[1].state = S.OUT
+	assert_eq(Bot._target(sim, 0), 2, "nobody else is left")
+
+
+## The full audit's BOT-5: jabs, the side tilt and the side smash pass over a lying fighter (MVP §12.1). At one the
+## CPU uses the down tilt, or from 80 % on the dice of its smash the down smash, and it lands.
+func test_the_bot_hits_a_lying_fighter_with_moves_that_reach_him() -> void:
+	var sim := _settled()
+	var target: Fighter = sim.fighters[0]
+	_on_floor(sim.fighters[1], target.x / SUB + 24, -1)
+	target.state = S.KNOCKDOWN
+	target.state_frame = Fighter.DOWN_BOUND + 10
+	var dtilt := InputFrame.pack(InputFrame.ATTACK, 0, 80)
+	var dsmash := InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
+	for percent: int in [0, 100000]:
+		target.percent = percent
+		var wrong := PackedStringArray()
+		for k in range(0, 640, 2):  # the press frames
+			sim.frame = k
+			var dice: int = Bot._dice(k, 1)
+			var want: int = N if dice >= 85 else (dsmash if dice >= 65 and percent >= 80000 else dtilt)
+			if Bot.think(sim, 1, FIGHT) != want:
+				wrong.append("frame %d, dice %d" % [k, dice])
+		assert_eq(", ".join(wrong), "", "at %d %%" % (percent / 1000))
+	target.percent = 0
+	sim.frame = 0
+	var hits := 0
+	for n in 120:
+		_step(sim, OFF, FIGHT)
+		for e in sim.events:
+			hits += int(e.type == "hit" and e.target == 0)
+	assert_gt(hits, 0, "and a lying fighter who does nothing is hit")
