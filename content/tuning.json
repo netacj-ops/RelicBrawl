@@ -11,7 +11,7 @@
     {"key": "run_accel_add", "value": 59, "default": 59, "min": 0, "max": 200, "step": 1, "unit": "subpx", "group": "Ground", "label": "Run acceleration: extra at full stick"},
     {"key": "traction", "value": 55, "default": 55, "min": 5, "max": 300, "step": 1, "unit": "subpx", "group": "Ground", "label": "Grip: how fast you stop"},
     {"key": "dash_frames", "value": 10, "default": 10, "min": 4, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Dash length before it becomes a run"},
-    {"key": "turn_frames", "value": 8, "default": 8, "min": 1, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Standing turn length"},
+    {"key": "turn_frames", "value": 4, "default": 4, "min": 1, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Standing turn length"},
     {"key": "run_turn_brake", "value": 200, "default": 200, "min": 100, "max": 400, "step": 10, "unit": "x100", "group": "Ground", "label": "Run turnaround braking (× grip)"},
     {"key": "skid_act_frame", "value": 3, "default": 3, "min": 0, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Skid: frame attacks, shield and dodges open"},
     {"key": "skid_dash_frame", "value": 6, "default": 6, "min": 0, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Skid: frame a new dash opens"},

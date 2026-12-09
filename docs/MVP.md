@@ -114,6 +114,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | `walk_speed` is 618 again, its value before the change (src P, §3.3). The owner picked 256 on the morning of 2026-12-08 ("Slow it to fit", relayed by the supervisor session at about 08:30) and took it back that evening ("bring the old speed back", relayed by the supervisor session). Full stick walks 1.15 u (4.83 art px) a frame, 66 % of the run (943) | The owner's choice. The 3D `walk` is again the one drawn for 618 (`"ground"` 4.83, §8.6) until a refine pass remakes it. It is a tuning value: the panel (§8.8) changes it |
 | The Gladiator's sword gets a little longer, and so does its reach. The owner (2026-12-08, relayed by the supervisor session): "make his sword a little longer so it look better" (about 19:15), then "Reach farther too" over "Look only" (about 19:25). `fable-refine` makes the longer blade and proposes the matching hitbox changes as a table. Once the owner OKs its sample, the coordinator writes the new reach into the move data (§3.2 and `content/moves/short_sword.json`), and the art follows the data (§12.1) | The owner's choice, made knowing it is a gameplay change: more range than §3.2's numbers, which may leave Ultimate's sword fighters' band. The owner OK'd the sample ("Yes, do all 37"), and the reach landed with `fable-refine`'s strips: 15 hitboxes of 13 moves in §3.2, each sword move's far hitbox about 2 game px further out along the blade (`dtilt`'s and `dsmash`'s also 1 px lower) and `nair`'s radius 2 larger. The near hitboxes, and `jab2` and `dash_attack` (shield bashes), are unchanged |
 | No thin platforms: the stage is the main platform alone, as on Ultimate's Final Destination. The owner (2026-12-08, relayed by the supervisor session): "also no more platforms" | The owner's pick. The thin-platform rules stay (§4.7.6, and the CPU's rule 15 in §9) for the stages that will have platforms. Their tests put the three old platforms back (`tests/core/stage_fixture.gd`, §10) |
+| The standing turn lasts 4 frames (`turn_frames`; it was 8). The owner (2026-12-08, relayed by the supervisor session): "also starting to walk from complete stop feels delayed" | The owner's pick, and it leaves Ultimate's turn: its sword fighters turn for at least 10 to 15 frames (sound cues in their turn scripts; the exact lengths were not found), walking locked as here. Measured from standing, a walk forward already moved on its first frame (the first whole pixel on frame 2) and reached full speed on frame 4, where Ultimate's walk takes 9 frames or more; a dash moves from frame 2, as on Ultimate. Only a walk the other way waited, for the turn: its walk drawing came on frame 9 and full speed on frame 10, now on 5 and 7. A dash back also shows the turn drawing while it stands still (§11) |
 | Knockback in thousandths, % and damage in thousandths of a %, angles in hundredths of a degree, trig as the 91-entry ×10000 table read with straight steps between whole degrees (PLAN §12.2 says 16 fractional bits) | Exact, and Ultimate's 9.74° DI, the ×1.05 fresh bonus and the five-decimal stale factors fit |
 | `jab1`'s FAF stays 19, one frame under the sword fighters' lowest (20): a named exception to PLAN §3 | `timings.json` fixes its `len` at 18, nobody edits that file in the MVP, and `iasa` cannot pass `len`. The owner decides: allow `len` 20 (two more animation frames), or keep 19 (§12.1) |
 | Move data is a flat list of hitboxes with `from` and `to` frames (PLAN §12.4 says windows) | The animations are already timed by `art/anims/timings.json`; windows add nothing yet |
@@ -657,7 +658,7 @@ Every number the owner may tweak. One entry per number:
 | Ground | run_accel_add | 59 | 0 | 200 | 1 | subpx | Run acceleration: extra at full stick | P |
 | Ground | traction | 55 | 5 | 300 | 1 | subpx | Grip: how fast you stop | P |
 | Ground | dash_frames | 10 | 4 | 20 | 1 | frames | Dash length before it becomes a run | P |
-| Ground | turn_frames | 8 | 1 | 20 | 1 | frames | Standing turn length | unverified |
+| Ground | turn_frames | 4 | 1 | 20 | 1 | frames | Standing turn length | the owner's pick (§1.3) |
 | Ground | run_turn_brake | 200 | 100 | 400 | 10 | x100 | Run turnaround braking (× grip) | unverified |
 | Ground | skid_act_frame | 3 | 0 | 20 | 1 | frames | Skid: frame attacks, shield and dodges open | unverified |
 | Ground | skid_dash_frame | 6 | 0 | 20 | 1 | frames | Skid: frame a new dash opens | unverified |
@@ -871,7 +872,7 @@ One list for the whole spec. Each line is a tunable starting value, or one place
 - Target 2's reach (§14): modelled with the short hop of §4.7 and its take-off drift, whose formula is unverified (Movement, below).
 
 **Movement, ledges and respawn (§4.7):**
-- `turn_frames` 8: the turn's length.
+- `turn_frames` 4: the turn's length, the owner's pick (§1.3; it was 8). Ultimate's sword fighters turn for at least 10 to 15 frames (sound cues; the exact lengths were not found).
 - `run_turn_brake` 200: when Ultimate doubles the turnaround brake.
 - `skid_act_frame` 3 and `skid_dash_frame` 6: the skid's gates (a mod changelog says 5 for the dash).
 - A back dash flick made on a dash's `state_frame` 6 to 9: ours, the dash back from the buffer when the dash ends (§4.7.3); a standing turn is the other reading. 07 §1.3 (SURE) calls the pivot at a dash's end tightly timed, and §4.7.10's source has it needing a fresh flick there: both fit the standing turn better. Kept with the owner's "Ultimate's buffer"; for the tight pivot, `_dash()` would drop the back slot on `state_frame` 6 to 9.
@@ -1182,7 +1183,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
 - **TURN** (07 §1.2, N5; R, LIKELY).
   - On entry `facing = -facing`. Ultimate flips the facing after the turn's first frame, and a jump before the flip still flips it, so the result is the same.
   - Each step, the entry step included: `_drive(walk_t, walk_a * 3 / 10, traction)` (`turn_speed_mul` 0.3).
-  - Until `state_frame >= turn_frames` (8, *unverified*), walking, dashing, turning again and rolls are locked. Attacks, shield, spot dodge and jump are open (§4.4). Crouch is neither: holding down does nothing until the turn ends, then IDLE's rule 2 crouches on that step.
+  - Until `state_frame >= turn_frames` (4, the owner's pick, §1.3), walking, dashing, turning again and rolls are locked. Attacks, shield, spot dodge and jump are open (§4.4). Crouch is neither: holding down does nothing until the turn ends, then IDLE's rule 2 crouches on that step.
   - A dash flick toward the new facing during TURN, or one still waiting in the dash buffer (§4.5), gives DASH.
   - At `turn_frames`: IDLE, acting on that step. A push held through the turn walks: only a dash flick waiting in the buffer dashes (Ultimate: a held stick never dashes after a standing turn, LIKELY).
   - Example: walking right at stick 64 (`vx` 311), the player pushes to −64. TURN, facing −1, `vx` 283, 255, … 87. On the 9th step: WALK, `vx` −9.
@@ -2158,8 +2159,8 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 | WALK | `walk_slow` and `walk_middle` (wanted), and `walk`, the fast walk (drawn). Until the slower two exist: `walk` at every speed | Frame by distance (rule below), not `state_frame` |
 | DASH | `dash` (drawn: 10 frames, the length of `dash_frames`). Without it: `run` | `dash` by `state_frame`; RUN then starts `run` at phase 0, and the dash's last drawing leads into the run's first. Without `dash`: `run` by the walk and run rule below, carried on into RUN |
 | RUN | `run` | Frame by distance |
-| TURN | `turn` (drawn: 8 frames, facing the new way, its first drawings mirrored). Without it: `idle` | Frame = `state_frame × frames / turn_frames` |
-| TURN_DASH | `turn_dash` (wanted). Until then: `run`, frame 0 | |
+| TURN | `turn` (drawn: 8 frames, facing the new way, its first drawings mirrored). Without it: `idle` | Frame = `state_frame × frames / turn_frames` (8 drawings in the 4-frame turn) |
+| TURN_DASH | `turn_dash` (wanted). Until then: `turn`; without it, `run` frame 0 | `turn`: frame = `state_frame × frames / TURN_DASH_FRAMES`, so he turns while he stands still |
 | SKID | `skid` | |
 | RUN_TURN | `turn_run` (drawn: 12 frames, facing the new way, its first drawings mirrored). Without it: `skid`, drawn facing `-facing` while `vx × facing < 0` | `turn_run` by `state_frame` |
 | TEETER | `teeter` | A loop |
@@ -2512,7 +2513,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | Test | Setup | Exact assertion |
 |---|---|---|
 | `test_walk_speeds_up_by_how_far_the_stick_is_pushed` | (64, 0) held 4 frames | `vx` after frames 1 to 4: 96, 192, 288, 311. State WALK, `facing` 1 |
-| `test_standing_turn_takes_8_frames_at_30_percent_accel` | (64, 0) 6 frames, then (−64, 0) held | Frames 1 to 8 of the turn: TURN, `facing` −1, `vx` 283, 255, 227, 199, 171, 143, 115, 87. Frame 9: WALK, `vx` −9 |
+| `test_standing_turn_takes_4_frames_at_30_percent_accel` | (64, 0) 6 frames, then (−64, 0) held | Frames 1 to 4 of the turn: TURN, `facing` −1, `vx` 283, 255, 227, 199. Frame 5: WALK, `vx` 103 (still braking) |
 | `test_a_dash_flick_during_a_turn_dashes` | (−50, 0), then (−127, 0) twice | After the first: TURN, `facing` −1. After the second: DASH, `vx` 0. After the third: `vx` −1037 |
 | `test_dash_back_stands_still_three_frames` | (−127, 0) held 13 frames | Frames 1 and 2: TURN_DASH, `vx` 0, `facing` −1. Frame 3: DASH, `vx` 0. Frame 4: `vx` −1037. Frame 12: DASH. Frame 13: RUN |
 | `test_dash_back_windows` | (a) (127, 0) 4 frames, then (−127, 0): the back flick lands on the dash's `state_frame` 4. (b) (127, 0) 5 frames, then (−127, 0): on `state_frame` 5, the window's last frame. (c) (127, 0) 6 frames, then (−127, 0) held 5 frames: pushed on `state_frame` 6. (d) (127, 0) 6 frames, then (−50, 0), (−80, 0) and (−127, 0) 3 frames: 108 reached on `x_age` 3, no dash flick. (e) (127, 0) 6 frames, neutral 4, then (−127, 0): a fresh flick on `state_frame` 10 | (a) TURN_DASH. (b) TURN_DASH. (c) DASH on the dash's `state_frame` 6 to 9; TURN_DASH on its `state_frame` 10 (the dash ends; the flick waited in the dash buffer, §4.5). (d) DASH on 6 to 9; TURN on 10 (no flick waiting). (e) DASH through `state_frame` 9; TURN_DASH on `state_frame` 10 |

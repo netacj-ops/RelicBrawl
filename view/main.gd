@@ -372,8 +372,12 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["dash", t, face, false] if _has(i, "dash") else ["run", _cycle_t(i, "run", f), face, false]
 		S.TURN:
 			return ["turn", t * _len(i, "turn") / sim.tuning.turn_frames, face, false] if _has(i, "turn") else ["idle", t, face, false]
-		S.TURN_DASH:
-			return ["turn_dash", t, face, false] if _has(i, "turn_dash") else ["run", 0.0, face, false]
+		S.TURN_DASH:  # until a turn_dash is drawn, he turns while he stands still
+			if _has(i, "turn_dash"):
+				return ["turn_dash", t, face, false]
+			if _has(i, "turn"):
+				return ["turn", t * _len(i, "turn") / Fighter.TURN_DASH_FRAMES, face, false]
+			return ["run", 0.0, face, false]
 		S.RUN_TURN:
 			if _has(i, "turn_run"):
 				return ["turn_run", t, face, false]

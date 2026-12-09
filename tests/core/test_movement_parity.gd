@@ -105,18 +105,18 @@ func test_walk_speeds_up_by_how_far_the_stick_is_pushed() -> void:
 	assert_eq(f.facing, 1)
 
 
-func test_standing_turn_takes_8_frames_at_30_percent_accel() -> void:
+func test_standing_turn_takes_4_frames_at_30_percent_accel() -> void:
 	_hold(_in(0, 64), 6)
 	var speeds: Array[int] = []
-	for i in 8:
+	for i in 4:
 		_hold(_in(0, -64))
 		assert_eq(f.state, S.TURN, "turn frame %d" % (i + 1))
 		assert_eq(f.facing, -1, "turn frame %d" % (i + 1))
 		speeds.append(f.vx)
-	assert_eq(speeds, [283, 255, 227, 199, 171, 143, 115, 87] as Array[int])
+	assert_eq(speeds, [283, 255, 227, 199] as Array[int])
 	_hold(_in(0, -64))
-	assert_eq(f.state, S.WALK, "frame 9")
-	assert_eq(f.vx, -9)
+	assert_eq(f.state, S.WALK, "frame 5")
+	assert_eq(f.vx, 103)
 
 
 func test_a_dash_flick_during_a_turn_dashes() -> void:
