@@ -180,11 +180,41 @@ def snap_head_gear():
     bpy.context.view_layer.update()
 
 
+BLADE_FROM = 6.8                # sword_A at rest: the blade starts here (x from the ground point; the guard ends at 6.8)
+
+
+def blade(k):
+    """The sword's blade made k times as long (the owner: "make his sword a little longer"): its vertices past the
+    guard are moved out along the weapon bone. Returns the object and its (guard, tip) points for blade_px()."""
+    ob = bpy.data.objects["sword_A"]
+    M = ob.matrix_world.copy()                  # the file is saved at rest: world = rest space
+    for v in ob.data.vertices:
+        w = M @ v.co
+        if w.x > BLADE_FROM:
+            w.x = BLADE_FROM + (w.x - BLADE_FROM) * k
+            v.co = M.inverted() @ w
+    W = [M @ v.co for v in ob.data.vertices]
+    tip = max(W, key=lambda w: w.x)
+    return ob, (M.inverted() @ Vector((BLADE_FROM, tip.y, tip.z)), M.inverted() @ tip)
+
+
+def blade_px(sword):
+    """[guard x, guard y, tip x, tip y] in the cell's game px (y down) in the current pose."""
+    ob, ends = sword
+    bpy.context.view_layer.update()
+    sc, out = bpy.context.scene, []
+    for p in ends:
+        v = world_to_camera_view(sc, sc.camera, ob.matrix_world @ p)
+        out += [round(v.x * render.CELL[0], 2), round((1 - v.y) * render.CELL[1], 2)]
+    return out
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--anim", required=True); ap.add_argument("--gear", default="A", choices=["A", "B"])
     ap.add_argument("--out", required=True); ap.add_argument("--only", type=int, nargs="*")
+    ap.add_argument("--blade", type=float, default=1.0)
     a = ap.parse_args(argv)
     out = pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
     rig = bpy.data.objects["rig"]
@@ -196,8 +226,18 @@ def main():
             toon_tex(m)
         elif "bands" in m:                      # a scripted trial piece (build.py), if one is ever used
             render.toon(m)
+    sword = blade(a.blade)
     render.settings(); dist = render.camera()
     anim, timing = apply.build_action(rig, a.anim)
+    # where the blade is in each drawing, and in the poses a drawing lists as its "trail" (the blade's path since
+    # the drawing before, oldest first; trail.py draws the swoosh from them)
+    ds, px = sorted(anim["drawings"], key=lambda d: d["at"]), {}
+    for (i, at, hold), d in zip(timing, ds):
+        path = []
+        for p in d.get("trail", []) + [d["pose"]]:
+            apply.set_pose(rig, apply.resolve(anim["poses"], p))
+            path.append(blade_px(sword))
+        px[i] = {"blade": path[-1], **({"trail": path} if len(path) > 1 else {})}
     name = anim.get("name", pathlib.Path(a.anim).stem)
     todo = [t for t in timing if a.only is None or t[0] in a.only]
     sc, vl = bpy.context.scene, bpy.context.view_layer
@@ -214,7 +254,9 @@ def main():
             "len": anim["len"], "loop": anim.get("loop", False), "scale": render.SCALE,
             "cell": list(render.CELL), "ground_row": render.GROUND_ROW, "depth_span": render.DEPTH_SPAN,
             "active": anim.get("active", []), "charge": anim.get("charge"),
-            "drawings": [{"i": i, "at": at, "hold": hold, "file": f"{name}_{a.gear}_{i}.png"} for i, at, hold in timing]}
+            "blade_len": a.blade,
+            "drawings": [{"i": i, "at": at, "hold": hold, "file": f"{name}_{a.gear}_{i}.png", **px[i]}
+                         for i, at, hold in timing]}
     (out / f"{name}_{a.gear}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(f"RENDER OK {name} gear {a.gear}: {len(todo)} drawings -> {out}")
 
