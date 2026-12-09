@@ -1,0 +1,10 @@
+{
+  "name": "relic-brawl-rooms",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.1",
+    "cf": "*",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,94 @@
+// Relic Brawl rooms: WebRTC signalling only (docs/net/DESIGN.md §6). A host opens /room/new and gets a short
+// code; friends open /room/CODE. The Durable Object checks the build, hands out seats and relays offers, answers
+// and ICE candidates between seats. No game data passes through here.
+import { DurableObject } from "cloudflare:workers";
+
+const SEATS = 2; // stage 2: 1v1. Stage 3 raises this to 4.
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
+const MAX_MESSAGE = 16384;
+const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
+
+export default {
+  async fetch(request, env) {
+    const m = new URL(request.url).pathname.match(/^\/room\/([A-Za-z0-9]{3,8})$/);
+    if (!m) return new Response("Relic Brawl rooms", { status: 404 });
+    if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
+    const host = m[1] === "new";
+    let code = m[1].toUpperCase();
+    if (host) {
+      const r = crypto.getRandomValues(new Uint8Array(5));
+      code = Array.from(r, (b) => LETTERS[b % 32]).join("");
+    }
+    const url = new URL(request.url);
+    url.pathname = "/" + code;
+    url.search = host ? "?host=1" : "";
+    return env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request(url, request));
+  },
+};
+
+export class Room extends DurableObject {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const host = url.searchParams.has("host");
+    const taken = this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment().seat);
+    const pair = new WebSocketPair();
+    // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
+    let refuse = "";
+    if (host && taken.length > 0) refuse = "Could not make a room: try again";
+    else if (!host && !taken.includes(0)) refuse = "No room with that code";
+    else if (taken.length >= SEATS) refuse = "That room is full";
+    if (refuse) {
+      pair[1].accept();
+      pair[1].send(JSON.stringify({ error: refuse }));
+      pair[1].close(1000, "refused");
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    let seat = 0;
+    while (taken.includes(seat)) seat++;
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ seat, code: url.pathname.slice(1), build: "" });
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  webSocketMessage(ws, text) {
+    if (typeof text !== "string" || text.length > MAX_MESSAGE) return ws.close(1009, "too big");
+    let msg;
+    try {
+      msg = JSON.parse(text);
+    } catch {
+      return ws.close(1003, "not JSON");
+    }
+    const me = ws.deserializeAttachment();
+    const others = this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]);
+    if (!me.build) {
+      // The first message: {"hello": build}. Everyone must run the host's build (PLAN §8.2).
+      if (typeof msg.hello !== "string" || !msg.hello || msg.hello.length > 100) return ws.close(1003, "hello first");
+      const hostSeat = me.seat === 0 ? me : (others.find(([, a]) => a.seat === 0) || [])[1];
+      if (!hostSeat || (me.seat !== 0 && hostSeat.build !== msg.hello)) {
+        ws.send(JSON.stringify({ error: "Different game version: both of you refresh the page" }));
+        return ws.close(1000, "build");
+      }
+      me.build = msg.hello;
+      ws.serializeAttachment(me);
+      const ready = others.filter(([, a]) => a.build);
+      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice: ICE }));
+      for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
+      return;
+    }
+    // After hello: only relays, {"to": seat, "sdp" | "ice": ...}.
+    const to = others.find(([, a]) => a.seat === msg.to && a.build);
+    if (to) to[0].send(JSON.stringify({ ...msg, to: undefined, from: me.seat }));
+  }
+
+  webSocketClose(ws) {
+    const me = ws.deserializeAttachment();
+    if (!me.build) return; // never got past hello: nobody was told he joined
+    for (const o of this.ctx.getWebSockets()) {
+      if (o !== ws) o.send(JSON.stringify({ left: me.seat }));
+    }
+  }
+
+  webSocketError(ws) {
+    this.webSocketClose(ws);
+  }
+}

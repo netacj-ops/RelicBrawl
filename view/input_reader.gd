@@ -1,8 +1,10 @@
 class_name InputReader
 extends RefCounted
 ## Turns real devices into InputFrame ints (MVP §2.1, §2.2). Lives outside core/: the sim never touches devices.
-## Player 1 = keyboard 1 and the first gamepad, player 2 = keyboard 2 and the second, players 3 and 4 = the third
-## and fourth gamepads. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
+## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 and 4 = the
+## third and fourth. A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
+## (leave()), so plugging one in or out never moves another player, and a device that only looks like a gamepad
+## never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
 
 const MODIFIER := 86  # Shift / Ctrl: both axes, past crouch (84), under platform drop (87) and the dodges (89)
 const RIGHT_PUSHED := 64  # the right stick counts as pushed past 0.5 (Ultimate's own value is unverified)
@@ -16,6 +18,26 @@ const KEYBOARDS: Array[Dictionary] = [
 ]
 const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "shield": InputFrame.SHIELD,
 	"special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
+
+static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
+
+
+## Seats a gamepad at the lowest free seat. Returns the seat, or -1 if it already has one or all four are taken.
+static func join(device: int) -> int:
+	if device in seats:
+		return -1
+	var s: int = seats.find(-1)
+	if s >= 0:
+		seats[s] = device
+	return s
+
+
+## Frees an unplugged gamepad's seat. Returns the seat it had, or -1.
+static func leave(device: int) -> int:
+	var s: int = seats.find(device)
+	if s >= 0:
+		seats[s] = -1
+	return s
 
 
 ## Which devices drive this player, e.g. "keys 1 + pad 0", "pad 2" or "none".
@@ -58,8 +80,7 @@ static func merge(keys: int, pad: int) -> int:
 
 
 static func _pad(player: int) -> int:
-	var pads: Array[int] = Input.get_connected_joypads()
-	return pads[player] if player < pads.size() else -1
+	return seats[player] if player < seats.size() else -1
 
 
 static func _read_keys(k: Dictionary) -> int:

@@ -19,8 +19,11 @@ var sim: Sim
 var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
 var hint := false
+var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
+var banner := ""  # online: the lobby's or the ending's lines, mid-screen
+var corner := ""  # online: ping and rollback, top right
 var _canvas := Node2D.new()
 var _font: Font = ThemeDB.fallback_font
 var _message := ""
@@ -83,10 +86,11 @@ func _paint() -> void:
 		_meter(i)
 	var top := 6.0
 	if hint:
-		_band(Rect2(0, 0, VIEW.x, 34))
+		_band(Rect2(0, 0, VIEW.x, 49))
 		for n in HINT.size():
 			_text(Vector2(10, 14 + n * 15), HINT[n], 12, Color(1, 1, 1, 0.9))
-		top = 40.0
+		_text(Vector2(10, 14 + HINT.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
+		top = 55.0
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
 		for n in overlay.size():
@@ -101,13 +105,20 @@ func _paint() -> void:
 		_band(Rect2(0, top, VIEW.x, lines.size() * 15 + 6), 0.7)
 		for n in lines.size():
 			_text(Vector2(10, top + 14 + n * 15), lines[n], 12, Color(1, 0.55, 0.45))
+	if corner != "":
+		_text(Vector2(VIEW.x - 8 - _font.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, top + 8), corner, 11, Color(0.7, 1, 0.7))
+	if banner != "":
+		var rows: PackedStringArray = banner.split("\n")
+		_band(Rect2(0, 150, VIEW.x, rows.size() * 30 + 20), 0.7)
+		for n in rows.size():
+			_text_centred(Vector2(VIEW.x / 2, 185 + n * 30), rows[n], 22, Color.WHITE)
 	if _message_left > 0:
 		_text_centred(Vector2(VIEW.x / 2, 110), _message, 20, Color.WHITE)
 	var w: int = sim.winner()
-	if w != -1:
+	if w != -1 and banner == "":
 		_band(Rect2(0, 200, VIEW.x, 70), 0.6)
-		var banner: String = "DRAW - press Enter" if w == -2 else "PLAYER %d WINS - press Enter" % (w + 1)
-		_text_centred(Vector2(VIEW.x / 2, 248), banner, 36, Color.WHITE if w < 0 else colours[w].lightened(0.35))
+		var won: String = "DRAW - press Enter" if w == -2 else "PLAYER %d WINS - press Enter" % (w + 1)
+		_text_centred(Vector2(VIEW.x / 2, 248), won, 36, Color.WHITE if w < 0 else colours[w].lightened(0.35))
 
 
 func _meter(i: int) -> void:
