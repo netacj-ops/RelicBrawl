@@ -49,7 +49,7 @@ func _init(current: String) -> void:
 	_names.append("Random")
 	cursor = maxi(_ids.find(current), 0)
 	_canvas.size = StageView.SCREEN
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP  # a full screen: no click reaches the F4 panel under it
 	_canvas.draw.connect(_draw_screen)
 	add_child(_canvas)
 	_clip.position = PREVIEW.position

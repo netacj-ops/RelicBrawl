@@ -228,3 +228,61 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	game.picker.back.emit()
 	assert_null(game.picker)
 	assert_not_null(game.menu, "back from the stage select: the menu")
+
+
+## One left click at `at`, through the viewport as a real click goes: every _input first, then the GUI.
+func _click(view: Viewport, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = at
+		e.global_position = at
+		e.pressed = pressed
+		view.push_input(e)
+
+
+## The full audit's VIEW-2: the stage select covers the screen, so a click on a tile is the select's alone. Before, it
+## also pressed whatever the F4 panel had under that point, and the next fight ran with a changed number.
+func test_a_click_on_a_tile_moves_no_slider_of_the_tuning_panel_left_open_under_the_select() -> void:
+	var view := SubViewport.new()  # the game's own viewport: GUT's window would take the click
+	view.size = Vector2i(StageView.SCREEN)
+	add_child_autofree(view)
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	view.add_child(game)
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	var f4 := InputEventKey.new()
+	f4.physical_keycode = KEY_F4
+	f4.pressed = true
+	game._unhandled_input(f4)
+	assert_true(game.panel.visible, "F4 in the fight: the panel is open")
+	for section: FoldableContainer in game.panel._sections.get_children():
+		section.folded = false  # the owner was tuning: the groups are open
+	game.sim.fighters[1].lives = 0  # player 1 wins
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	game._unhandled_input(esc)
+	assert_not_null(game.picker, "Esc after the win: the stage select, over the panel")
+	await wait_process_frames(2)  # the panel lays its rows out
+	var sel: StageSelect = game.picker
+	var at := Vector2.ZERO
+	var tile := -1
+	for row: TuningPanel.Row in game.panel._rows.values():
+		var p: Vector2 = row.plus.get_global_rect().get_center()
+		if tile < 0 and sel._tile_at(p) >= 0 and game.tuning.get_value(row.key) < row.hi:
+			at = p
+			tile = sel._tile_at(p)
+	assert_gt(tile, -1, "a row's + button lies under a stage tile")
+	var before := PackedInt32Array()
+	for key in Tuning.KEYS:
+		before.append(game.tuning.get_value(key))
+	var fight: Sim = game.sim
+	_click(view, at)
+	assert_null(game.picker, "the click picks the tile")
+	assert_ne(game.sim, fight, "and starts a fight")
+	var changed := PackedStringArray()
+	for i in Tuning.KEYS.size():
+		if game.tuning.get_value(Tuning.KEYS[i]) != before[i]:
+			changed.append("%s %d -> %d" % [Tuning.KEYS[i], before[i], game.tuning.get_value(Tuning.KEYS[i])])
+	assert_eq(", ".join(changed), "", "and changes no tuning value")
