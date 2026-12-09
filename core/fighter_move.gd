@@ -71,6 +71,8 @@ func _ground_control() -> void:
 				_enter(State.GETUP if stun == 0 else State.KNOCKDOWN)
 				if state == State.KNOCKDOWN:
 					state_frame = DOWN_BOUND  # lying, past the bound
+					if _down_option():  # and acting on this same step (MVP §4.1)
+						return
 			vx = _approach(vx, 0, _t.traction)
 		State.GETUP:
 			if state_frame >= _t.getup_frames:

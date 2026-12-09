@@ -291,6 +291,21 @@ func test_a_lock_leaves_every_option_open() -> void:
 	assert_eq([f.state, f.state_frame], [S.GETUP_ROLL_B, 0], "a push rolls at once")
 
 
+## A review case (the full audit's DEFENCE-5): the step a lock ends on is already lying past the bound, so it reads
+## the getup options itself (MVP §4.1: he leaves and acts on that same step). A waiting Attack press or a held stick
+## does not cost one more frame on the floor.
+func test_a_lock_ends_into_a_getup_option_on_the_same_step() -> void:
+	# [the input on the step the lock ends, his state after it]
+	for c: Array in [[_in(InputFrame.ATTACK), S.ATTACK], [_in(0, 127), S.GETUP_ROLL_F], [_in(0, -127), S.GETUP_ROLL_B],
+			[_in(0, 0, -127), S.GETUP]]:
+		var f := _lying(30)
+		f.state = S.DOWN_DAMAGE
+		f.state_frame = sim.tuning.lock_frames - 1
+		f.locks = 1
+		_step(c[0])
+		assert_eq([f.state, f.state_frame], [c[1], 0], "the option on the step the lock ends")
+
+
 func test_a_getup_roll_stops_at_the_edge() -> void:
 	var f := _lying(30)
 	var end: int = sim.stage.surface_end(0, 1)
