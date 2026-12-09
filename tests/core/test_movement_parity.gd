@@ -737,6 +737,7 @@ func test_rising_through_the_box_never_grabs() -> void:
 			assert_true(f.y <= py, "step %d: in the box's height but not moving down, so no grab" % k)
 	assert_eq(grabbed, 18, "caught on the first step down")
 
+
 ## Shield with a direction held through a ledge roll (keyboard 1's Space with A, D or S): the roll spends the push
 ## (MVP §4.7.8, §4.5), so it ends in a shield, not a second dodge.
 func test_a_ledge_roll_spends_the_push_held_with_shield() -> void:

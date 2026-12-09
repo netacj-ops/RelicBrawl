@@ -632,6 +632,9 @@ func test_an_online_stall_leaves_light_attacks_memory_and_a_step_ages_it() -> vo
 	for g: NetGame in [net[1], net[2]]:
 		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
 	_net_step(net, game, [])  # main.gd takes the match's sim
+	var f1 := "
+".join(game._overlay_text())
+	assert_true(f1.contains("P1 YOU") and f1.contains("P2 online"), "F1 names the players as the HUD does: %s" % f1)
 	_net_step(net, game, [MOUSE_BUTTON_LEFT])  # a one-tick click
 	assert_eq(InputReader._attack.get(0), [0, true], "the click was taken")
 	var host: NetGame = net[1]
@@ -693,6 +696,26 @@ func test_lmb_held_across_an_online_rematch_never_smashes() -> void:
 	assert_eq(smashes, PackedStringArray(), "LMB held across the rematch, then D: never a smash (firsts %s)" % firsts)
 	assert_gt(firsts.size() - (1 if firsts.has("") else 0), 0, "the click came out as an attack")
 	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans
+
+
+## A local restart (F7 here; F5, a rematch and a pad's join restart the same way) has fresh fighters, so light attack's
+## memory starts again with them: LMB held across it is a fresh press to the reader, as to the new sim.
+func test_a_local_restart_starts_light_attacks_memory_again() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	game._close_menu()  # the fight at once
+	InputReader.mouse_down.append(MOUSE_BUTTON_LEFT)
+	for t in 10:
+		game._advance()
+	assert_true(InputReader._attack.has(0), "LMB held: the reader remembers its press")
+	var f7 := InputEventKey.new()
+	f7.physical_keycode = KEY_F7
+	f7.pressed = true
+	game._unhandled_input(f7)
+	assert_eq(InputReader._attack, {}, "F7's restart: fresh fighters, a fresh memory")
+	game._advance()
+	assert_eq(InputReader._attack.get(0), [0, true], "LMB still held: a fresh press, as the new sim sees it")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
 
 
 ## Keyboard 1's LMB attacks only when the click went to the fight: not on the tuning panel, and not when it was held

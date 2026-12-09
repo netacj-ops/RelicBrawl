@@ -207,15 +207,16 @@ func test_a_push_of_exactly_getup_stick_acts() -> void:
 
 
 func test_a_getup_roll_spends_its_flick() -> void:
-	var f := _lying(30)
-	var held := _in(InputFrame.SHIELD, 127)
-	_step(held)
-	assert_eq(f.state, S.GETUP_ROLL_F, "Shield does nothing while lying; the push rolls")
-	for k in Fighter.GETUP_ROLL_FRAMES + 4:
-		if f.state != S.GETUP_ROLL_F:
-			break
+	for sy: int in [0, 127]:  # sideways, or down and forward (keyboard 1's S and D with Space)
+		var f := _lying(30)
+		var held := _in(InputFrame.SHIELD, 127, sy)
 		_step(held)
-	assert_eq(f.state, S.SHIELD, "the roll ends in a shield, not a second roll from the same flick (MVP §4.5)")
+		assert_eq(f.state, S.GETUP_ROLL_F, "sy %d: Shield does nothing while lying; the push rolls" % sy)
+		for k in Fighter.GETUP_ROLL_FRAMES + 4:
+			if f.state != S.GETUP_ROLL_F:
+				break
+			_step(held)
+		assert_eq(f.state, S.SHIELD, "sy %d: the roll ends in a shield, not a second roll or a spot dodge (MVP §4.5)" % sy)
 
 
 ## Keyboard 1's RMB with A or D on one step (MVP §6.6 rule 1): the Smash press waits a step for its direction (§4.5),
@@ -244,6 +245,13 @@ func test_an_option_on_the_timers_last_frame_beats_the_forced_getup() -> void:
 	f = _lying(at)
 	_step()
 	assert_eq([f.state, f.state_frame], [S.GETUP, 0], "nothing pressed: the forced getup")
+	for sx: int in [0, 127]:  # a new Smash press, alone or with a push (keyboard 1's RMB, with D)
+		f = _lying(at)
+		var smash := _in(InputFrame.SMASH, sx, 0, InputFrame.C_RIGHT)
+		_step(smash)
+		assert_eq([f.state, f.state_frame], [S.KNOCKDOWN, at], "push %d: still lying on that step (rule 1)" % sx)
+		_step(smash)
+		assert_eq([f.state, _move_name(f)], [S.ATTACK, "getup_attack"], "push %d: then the getup attack, not GETUP" % sx)
 
 
 func test_with_no_moves_attack_special_and_smash_do_nothing() -> void:

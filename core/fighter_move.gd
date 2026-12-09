@@ -92,7 +92,7 @@ func _down_option() -> bool:
 	elif InputFrame.pressed(_input, prev_input, InputFrame.SMASH) and not _moves.is_empty():
 		vx = _approach(vx, 0, _t.traction)  # a Smash press waits a step for its direction (§4.5): rule 1 then, no roll from its push first
 	elif absi(_sx) >= GETUP_STICK:
-		_spend_x()  # one flick, one action (MVP §4.5): no shield roll from it when the getup roll ends
+		_spend(true, true)  # one push, one action (MVP §4.5): no shield roll or spot dodge from it when the getup roll ends
 		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
 		invuln = GETUP_ROLL_F_INVULN if state == State.GETUP_ROLL_F else GETUP_ROLL_B_INVULN
 		_roll()

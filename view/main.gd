@@ -716,6 +716,8 @@ func _overlay_text() -> PackedStringArray:
 	for i in count:
 		var f: Fighter = sim.fighters[i]
 		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
+		if net != null:  # as the HUD's labels: the other players are not on this PC
+			who = "YOU" if i == net.me else ("CPU" if net.is_bot(i) else "online")
 		var mv: String = Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "-"
 		lines.append("P%d %s  %s %d  %s  move %s  hitlag %d  stun %d" % [i + 1, who, S.keys()[f.state],
 			f.state_frame, Hud.percent_text(f.percent), mv, f.hitlag, f.stun])

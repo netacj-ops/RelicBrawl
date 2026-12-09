@@ -22,8 +22,10 @@ func test_pads_take_the_lowest_free_seat_once() -> void:
 func test_unplugging_one_pad_moves_nobody_else() -> void:
 	for d in [0, 1, 2]:
 		InputReader.join(d)
+	InputReader._attack[3] = [2, true]  # player 2's pad held Attack (light attack's memory: slot seat * 2 + 1)
 	assert_eq(InputReader.leave(1), 1)
 	assert_eq(InputReader.leave(1), -1)
+	assert_false(InputReader._attack.has(3), "its light-attack memory went with it: the next pad there starts fresh")
 	assert_eq(InputReader.seats, [0, -1, 2, -1] as Array[int], "players 1 and 3 keep their pads")
 	assert_eq(InputReader.join(5), 1, "the pad that comes back takes the free seat")
 

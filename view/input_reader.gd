@@ -35,6 +35,7 @@ static func leave(device: int) -> int:
 	var s: int = seats.find(device)
 	if s >= 0:
 		seats[s] = -1
+		_attack.erase(s * 2 + 1)  # light attack's memory goes with the pad: the next one to sit here starts fresh
 	return s
 
 
