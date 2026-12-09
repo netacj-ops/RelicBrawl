@@ -82,7 +82,7 @@ await until(new RegExp(`lobby ${n} players ready`), 180);
 for (let i = 0; i < 20 && !find(/^NET seat \d frame/); i++) {
   click(games[0]); key(games[0], "keyDown", "Enter"); await sleep(80); key(games[0], "keyUp", "Enter"); await sleep(1500);
 }
-// Every game walks about and attacks.
+// Every game walks about and uses Special (K: bound on every keyboard layout; Attack moved to the mouse).
 games.forEach(click);
 let live = n;
 for (let t = 0; t < seconds * 2; t++) {
@@ -97,9 +97,9 @@ for (let t = 0; t < seconds * 2; t++) {
   }
   for (let i = 0; i < live; i++) key(games[i], "keyDown", (t + i) % 6 < 4 ? "d" : "a");
   for (let k = 0; k < 3; k++) {
-    for (let i = 0; i < live; i++) key(games[i], "keyDown", "j");
+    for (let i = 0; i < live; i++) key(games[i], "keyDown", "k");
     await sleep(60);
-    for (let i = 0; i < live; i++) key(games[i], "keyUp", "j");
+    for (let i = 0; i < live; i++) key(games[i], "keyUp", "k");
     await sleep(90);
   }
   for (let i = 0; i < live; i++) { key(games[i], "keyUp", "a"); key(games[i], "keyUp", "d"); }
