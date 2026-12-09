@@ -74,7 +74,8 @@ const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
 
 // The host opens a room and prints its code; the rest join it; the host says when all are connected; Enter starts.
-await open("norender=1&host=1"); // no game draws: software rendering starves the page of network messages
+await open("norender=1&host=1" + (process.env.STAGE ? "&stage=" + process.env.STAGE : "")); // STAGE=temple: the host's pick must reach every guest
+// // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
 for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
 await until(new RegExp(`lobby ${n} players ready`), 180);
@@ -125,6 +126,9 @@ const shared = Object.values(sums).filter((s) => Object.keys(s).length >= 2);
 const bad = shared.filter((s) => new Set(Object.values(s)).size > 1);
 const desync = lines.filter((l) => l.startsWith("DESYNC")).length;
 const seats = Object.keys(last).length;
+const stages = lines.map((l) => l.match(/^NET seat \d stage (\w+)/)).filter(Boolean).map((m) => m[1]);
+const stageOk = !process.env.STAGE || (stages.length >= n && stages.every((s) => s === process.env.STAGE));
+console.log(`stages: ${stages.join(" ")}`);
 console.log(`screenshot (the host's game): ${join(tmpdir(), "rb-two-tab.png")}`);
 console.log(`seats playing: ${seats}/${n}, check frames compared: ${shared.length}, mismatches: ${bad.length}, rollbacks: ${rollbacks}, cpus: ${cpus}, desync lines: ${desync}`);
-process.exit(seats === n && shared.length >= 2 && bad.length === 0 && desync === 0 && cpus === (drop ? 1 : 0) ? 0 : 1);
+process.exit(seats === n && shared.length >= 2 && bad.length === 0 && desync === 0 && cpus === (drop ? 1 : 0) && stageOk ? 0 : 1);

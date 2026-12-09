@@ -75,6 +75,7 @@ func test_a_dropped_player_becomes_a_cpu_for_everyone() -> void:
 func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_open(3, 1)
 	_run(60)
+	_games[0].stage_id = "temple"
 	_games[0].confirm()
 	_run(200)
 	_games[0].leave()
@@ -93,6 +94,7 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	assert_eq(left[0].session.sim.fighters.size(), 2, "a new match for the two")
 	assert_eq(left[1].session.sim.fighters.size(), 2)
 	assert_eq(left[1].me, 1)
+	assert_eq([left[0].stage_id, left[1].stage_id], ["temple", "temple"], "the rematch keeps the stage, even with the host gone")
 	_run(300)
 	_assert_same(left, 5)
 

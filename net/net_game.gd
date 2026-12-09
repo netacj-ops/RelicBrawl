@@ -269,6 +269,7 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array)
 	_told.clear()
 	_heard.clear()
 	_began = Time.get_ticks_msec()
+	print("NET seat %d stage %s" % [net.me, stage_id])
 	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves), me, delay)
 	session.match_id = match_id
 	session.bot = _bot
