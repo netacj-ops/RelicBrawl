@@ -26,9 +26,22 @@ func _read(input: int) -> void:
 		smash_dir = c
 
 
-## The dodge flicks wait like presses (MVP §4.5): the stick past 89 within 4 frames of leaving neutral.
+## The dodge flicks wait like presses (MVP §4.5): the stick past 89 within 4 frames of leaving neutral. The dash
+## flicks (past 108 within 2) wait DASH_BUFFER frames and the hold rule does not keep them; a push the other way,
+## a flick or not, drops one.
 func _read_flicks() -> void:
 	var out := 0
+	var dash: int = signi(_sx) if absi(_sx) >= DASH_STICK and x_age >= 1 and x_age <= DASH_FLICK else 0
+	for slot in range(DASH_LEFT, DASH_RIGHT + 1):
+		var dir: int = 1 if slot == DASH_RIGHT else -1
+		var age: int = (flicks >> (slot * 4)) & NO_PRESS
+		if dash == dir:
+			age = 0
+		elif signi(_sx) == -dir:
+			age = NO_PRESS
+		elif age < NO_PRESS:
+			age += 1
+		out |= age << (slot * 4)
 	for slot in 3:
 		var past: bool
 		match slot:
@@ -84,16 +97,8 @@ func _use_flick(slot: int) -> bool:
 	return true
 
 
-## True, and spent, if the stick is `stick` or more toward `dir` (1 right, -1 left) within `window` frames of
-## leaving neutral (MVP §2.3). A spent flick gives no second action until the stick goes back to neutral.
-func _flick_x(dir: int, stick: int, window: int) -> bool:
-	if _sx * dir < stick or x_age > window:
-		return false
-	_spend_x()
-	return true
-
-
-## The same up and down: `dir` 1 down, -1 up.
+## True, and spent, if the stick is `stick` or more toward `dir` (1 down, -1 up) within `window` frames of leaving
+## neutral (MVP §2.3). A spent flick gives no second action until the stick goes back to neutral.
 func _flick_y(dir: int, stick: int, window: int) -> bool:
 	if _sy * dir < stick or y_age > window:
 		return false
@@ -101,10 +106,26 @@ func _flick_y(dir: int, stick: int, window: int) -> bool:
 	return true
 
 
-## Spends the sideways flick: the axis's age and any dodge flick waiting on it, so one flick gives one action.
+## True, and the sideways flick spent, if a dash flick toward `dir` (1 right, -1 left) came in the last DASH_BUFFER
+## frames: the dash rules' test (MVP §4.5, §4.7).
+func _dash_flick(dir: int) -> bool:
+	if ((flicks >> ((DASH_RIGHT if dir > 0 else DASH_LEFT) * 4)) & NO_PRESS) >= DASH_BUFFER:
+		return false
+	_spend_x()
+	return true
+
+
+## True while a dash flick either way waits in the buffer (MVP §4.5): an action at iasa (§4.4).
+func _dash_waiting() -> bool:
+	return (((flicks >> (DASH_LEFT * 4)) & NO_PRESS) < DASH_BUFFER
+		or ((flicks >> (DASH_RIGHT * 4)) & NO_PRESS) < DASH_BUFFER)
+
+
+## Spends the sideways flick: the axis's age and any dodge or dash flick waiting on it, so one flick gives one action.
 func _spend_x() -> void:
 	x_age = AGE_CAP
 	flicks |= (NO_PRESS << (FLICK_LEFT * 4)) | (NO_PRESS << (FLICK_RIGHT * 4))
+	flicks |= (NO_PRESS << (DASH_LEFT * 4)) | (NO_PRESS << (DASH_RIGHT * 4))
 
 
 ## The same up and down.

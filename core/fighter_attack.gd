@@ -153,11 +153,11 @@ func _attack() -> void:
 		_attack_vx()
 
 
-## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, Shield held, or the stick out of its dead
-## zone (which covers the stick jump).
+## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, a waiting dash flick, Shield held, or the
+## stick out of its dead zone (which covers the stick jump).
 func _wants_to_act() -> bool:
 	return (_waiting(InputFrame.JUMP) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH)
-		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0)
+		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0 or _dash_waiting())
 
 
 func _take_off(full: bool) -> void:

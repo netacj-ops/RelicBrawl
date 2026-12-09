@@ -181,7 +181,14 @@ func _dash_back_windows() -> void:
 		_hold(_st(-127))
 		assert_eq(f.state, S.DASH, "pushed back on state_frame 6: still dashing on %d" % dash_frame)
 	_hold(_st(-127))
-	assert_eq(f.state, S.TURN, "state_frame 10: the dash ends and the old push is no flick")
+	assert_eq(f.state, S.TURN_DASH, "state_frame 10: the dash ends; the flick of state_frame 6 waited in the buffer")
+	_stand_at(150)
+	_hold(_st(127), 6)
+	for sx in [-50, -80, -127, -127]:  # 108 reached on x_age 3: no dash flick
+		_hold(_st(sx))
+		assert_eq(f.state, S.DASH, "a slow push back from state_frame 6: still dashing")
+	_hold(_st(-127))
+	assert_eq(f.state, S.TURN, "state_frame 10: the dash ends, and a push with no flick waiting turns")
 	_stand_at(150)
 	_hold(_st(127), 6)
 	_hold(N, 4)
@@ -216,6 +223,31 @@ func test_a_dash_out_of_a_landing_skips_five_frames() -> void:
 	assert_eq(f.state, S.DASH)
 	_hold(_in(0, 127))
 	assert_eq(f.state, S.RUN, "5 frames later")
+
+
+## A dash flick waits DASH_BUFFER (6) frames, 7 if the stick is still past 108 on its second frame, and holding
+## keeps it no longer (Ultimate's dash buffer, MVP §4.5). Each flick here comes k steps before a long landing ends.
+func test_a_dash_flick_waits_6_frames_7_when_held() -> void:
+	assert_eq(_flick_before_landing_ends(5, false), S.DASH, "tapped 5 steps before the landing ends")
+	assert_eq(f.state_frame, Fighter.LANDING_DASH, "a dash out of a landing")
+	assert_eq(_flick_before_landing_ends(6, false), S.IDLE, "tapped 6 steps before: it has run out")
+	assert_eq(_flick_before_landing_ends(6, true), S.DASH, "pushed 6 steps before and held")
+	assert_eq(_flick_before_landing_ends(7, true), S.WALK, "pushed 7 steps before and held: a held stick walks")
+
+
+## A landing made 20 frames long. The stick goes to (127, 0) k steps before the step the landing ends on, then is
+## held, or let go after 1 frame. Returns the state on that step.
+func _flick_before_landing_ends(k: int, held: bool) -> int:
+	f.spawn(150, 150)
+	assert_true(_wait_for(S.LANDING, 30), "landed")
+	f.land_lag = 20
+	while f.state_frame < 19 - k:
+		_hold(N)
+	_hold(_in(0, 127))
+	for i in k:
+		_hold(_in(0, 127) if held else N)
+	assert_ne(f.state, S.LANDING, "the landing has ended")
+	return f.state
 
 
 # --- run, skid and run turnaround (§4.7.4) ---
@@ -260,6 +292,92 @@ func _a_skid_allows_a_new_dash() -> void:
 	assert_eq(f.state, S.SKID, "state_frame 5")
 	_hold(_st(127))
 	assert_eq(f.state, S.DASH, "state_frame 6, x_age 2: still a flick")
+
+
+func test_a_press_in_the_skids_lockout_dashes_when_it_opens() -> void:
+	_a_press_in_the_skids_lockout_dashes()
+
+
+func test_a_press_in_the_skids_lockout_dashes_when_it_opens_facing_left() -> void:
+	side = -1
+	_a_press_in_the_skids_lockout_dashes()
+
+
+## Pressed again on the skid's state_frame 1, held or tapped, the dash flick waits in the dash buffer (MVP §4.5) and
+## dashes on state_frame 6, where a skid first allows a dash (Ultimate's run brake lockout).
+func _a_press_in_the_skids_lockout_dashes() -> void:
+	for held in [true, false]:
+		_run()
+		_hold(N)
+		assert_eq([f.state, f.state_frame], [S.SKID, 0])
+		_hold(_st(127))
+		for frame in range(2, 6):
+			_hold(_st(127) if held else N)
+			assert_eq(f.state, S.SKID, "state_frame %d: the dash waits (held: %s)" % [frame, held])
+		_hold(_st(127) if held else N)
+		assert_eq([f.state, f.state_frame, f.facing], [S.DASH, 0, side], "state_frame 6 (held: %s)" % held)
+
+
+## The buffered dash spends its flick (MVP §2.3): the same press gives no forward roll out of the run's shield.
+func test_a_buffered_dash_spends_its_flick() -> void:
+	_run()
+	_hold(N)
+	_hold(_in(0, 127), 6)
+	assert_eq([f.state, f.state_frame], [S.DASH, 0], "pressed on the skid's state_frame 1, dashed on its state_frame 6")
+	_hold(_in(0, 127), 10)
+	assert_eq(f.state, S.RUN)
+	_hold(_in(InputFrame.SHIELD, 127))
+	assert_eq(f.state, S.SHIELD, "the run's shield")
+	_hold(_in(InputFrame.SHIELD, 127))
+	assert_eq(f.state, S.SHIELD, "no forward roll: that flick was the dash's")
+
+
+## The dash buffer's review: a dash flick waiting is an action at iasa (MVP §4.4), so a tap before iasa dashes there.
+func test_a_tapped_dash_flick_ends_an_attack_at_iasa() -> void:
+	sim = Sim.new(1, 1, 99, null, Fixture.moves())
+	f = sim.fighters[0]
+	_hold(N, 10)
+	_hold(_in(InputFrame.ATTACK, 101, 0))
+	assert_eq([f.state, f.move], [S.ATTACK, Moves.id_of("ftilt")], "ftilt: iasa 26, len 30")
+	while f.state_frame < 22:
+		_hold(N)
+	_hold(_in(0, 127))
+	_hold(N, 3)
+	assert_eq([f.state, f.state_frame], [S.DASH, 0], "at iasa, 3 frames after the tap")
+
+
+## The review: a push the other way, a flick or not, drops a waiting dash flick; of two flicks the newest counts.
+func test_a_push_the_other_way_drops_a_waiting_dash() -> void:
+	f.spawn(150, 150)
+	f.facing = 1
+	assert_true(_wait_for(S.LANDING, 30), "landed")
+	f.land_lag = 20
+	while f.state_frame < 16:
+		_hold(N)
+	_hold(_in(0, 127))
+	_hold(_in(0, -60), 3)
+	assert_eq(f.state, S.TURN, "the landing ends with the stick back: a turn, no dash")
+	f.spawn(150, 150)
+	f.facing = 1
+	assert_true(_wait_for(S.LANDING, 30), "landed")
+	f.land_lag = 20
+	while f.state_frame < 15:
+		_hold(N)
+	_hold(_in(0, 127))
+	_hold(N)
+	_hold(_in(0, -127))
+	_hold(N, 2)
+	assert_eq(f.state, S.TURN_DASH, "right, then left: the newest flick")
+
+
+## The review: a run turnaround spends its flick, so even a short one does not dash by itself after it.
+func test_a_run_turnaround_spends_its_flick() -> void:
+	sim.tuning.run_turn_brake = 1000
+	_run()
+	_hold(_in(0, -127))
+	assert_eq([f.state, f.facing], [S.RUN_TURN, -1])
+	_hold(N, 8)
+	assert_eq(f.state, S.IDLE, "no dash: the flick was the turnaround's")
 
 
 func test_run_turnaround_turns_at_once_and_jumps_backward() -> void:

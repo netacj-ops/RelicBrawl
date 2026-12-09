@@ -252,7 +252,7 @@ The sim decides the move on the frame an Attack or Smash press is used (§4.5). 
 | Forward smash | sideways past `fsmash_stick` (102) | `smash_window_side` (6) | `dash_s4_frame` (the window) | window SURE, threshold unverified |
 | Neutral air | inside 51 (0.4) on both axes | | `attack_air_neutral_x`, `attack_air_neutral_y` | LIKELY |
 
-- **A flick is spent when it is used.** When a rule with a window fires, set that axis's age to `AGE_CAP` (`x_age` for sideways, `y_age` for up and down) and empty that axis's dodge-flick slots (§4.5). It stays spent until the axis goes back to neutral or crosses to the other side (`_stick_age()` already does this). So one flick never gives two actions: a drop through a platform is not also a fast fall. This is Ultimate's `reset_flick_x` and `reset_flick_y` (LIKELY). It replaces today's "first frame at HARD" test. `HARD` and `FLICK` are no longer used by any rule.
+- **A flick is spent when it is used.** When a rule with a window fires, set that axis's age to `AGE_CAP` (`x_age` for sideways, `y_age` for up and down) and empty that axis's dodge and dash flick slots (§4.5). It stays spent until the axis goes back to neutral or crosses to the other side (`_stick_age()` already does this). So one flick never gives two actions: a drop through a platform is not also a fast fall. This is Ultimate's `reset_flick_x` and `reset_flick_y` (LIKELY). It replaces today's "first frame at HARD" test. `HARD` and `FLICK` are no longer used by any rule.
 - The window counts the frame the axis left neutral as 1. So "within 6" means the action may come on that frame or up to 5 frames later. (Ultimate's own compare, < or ≤, is unverified.)
 - **Diagonals:** up or down wins when it is at least as far as sideways (|y| ≥ |x|). Ultimate's split is unverified. This holds for every up and down smash flick, also the up smash out of DASH, RUN, SKID and RUN_TURN.
 
@@ -790,6 +790,7 @@ Notes:
 - the 25-frame knockdown after a shield break (the missed tech's bound; Ultimate's length was not found);
 - the ledge jump's rise (`LEDGE_JUMP_RISE`, Mario's 38.165 u) and the ledge grab box (`GRAB_FRONT`, `GRAB_TOP`, `GRAB_BOTTOM`: today's, not checked, 06 §3);
 - `HOLD_LIFE` 2 (vanilla's held-command lifetime, LIKELY; what happens after the release is not known).
+- `DASH_BUFFER` 6, the dash buffer (§4.5): player guides give 6 frames (7 when held 2 frames or more) or 7 (LIKELY).
 
 #### Still unverified
 
@@ -812,6 +813,7 @@ One list for the whole spec. Each line is a tunable starting value, or one place
 - RUN_TURN keeps every ground attack but `usmash` off for its whole length. Ultimate turns them off at its start (07 N4, LIKELY) and lets any ground move cancel a run turnaround (SmashWiki, SURE); the frame they come back was not found (`run_turn_cancel_enable_frame` 10 and `turn_run_back_cancel_enable_frame` 11 are not decoded).
 - The air order (we use Smash 4's).
 - A dodge flick waits like a press (§4.5, `flicks`): the bookkeeping is ours; Ultimate buffers stick commands in a way not decoded.
+- The dash buffer (§4.5): its length, 6 (the 7 when held comes from the flick's 2-frame window); that a buffered dash comes out with the stick let go; that a new dash flick drops the other way's (ours). How Ultimate makes and keeps its dash commands was not decoded.
 
 **Hits (§5, §6):**
 - `ground_bounce` 800 (×0.8; SmashWiki suggests ×0.95, the in-flight floor bounce is ×0.9).
@@ -871,6 +873,7 @@ One list for the whole spec. Each line is a tunable starting value, or one place
 - `turn_frames` 8: the turn's length.
 - `run_turn_brake` 200: when Ultimate doubles the turnaround brake.
 - `skid_act_frame` 3 and `skid_dash_frame` 6: the skid's gates (a mod changelog says 5 for the dash).
+- A back dash flick made on a dash's `state_frame` 6 to 9: ours, the dash back from the buffer when the dash ends (§4.7.3); a standing turn is the other reading.
 - `teeter_stick` 95: the stick needed to walk off an edge.
 - Which ground states stop at an edge (§4.7.5). [06] §1.5 (LIKELY) settles ATTACK, DASH, SKID, JUMPSQUAT, LANDING, the shield and the dodges (stop) and RUN and HITSTUN (off). Our picks: IDLE, CROUCH, TURN, TURN_DASH and TEETER stop; RUN_TURN and the dizzy and lying states go off; HITSTUN goes on in the air (Ultimate's edge slip is wave 2).
 - `heavy_landing_after` 4: what `landing_heavy_frame` means.
@@ -1096,7 +1099,7 @@ Order when several inputs are ready on the same frame. First that fits wins:
 
 Jump is no longer first. Both of Ultimate's orders put an attack ahead of a lone jump.
 
-"Any action" at `iasa` means: a waiting Jump, Attack or Smash press (a held one counts, §4.5), the stick jump, Shield held, or the stick out of its dead zone. With none of those the move plays to `len`.
+"Any action" at `iasa` means: a waiting Jump, Attack or Smash press (a held one counts, §4.5), a dash flick waiting in the dash buffer (§4.5), the stick jump, Shield held, or the stick out of its dead zone. With none of those the move plays to `len`.
 
 ### 4.5 The buffer
 
@@ -1105,7 +1108,8 @@ Jump is no longer first. Both of Ultimate's orders put an attack ahead of a lone
 - **A used press is never pressed again by holding.** `_use()` sets the age to `NO_PRESS`, and the hold rule leaves it there. So holding Jump through a full hop gives no double jump, as today, and holding Attack after `jab3` starts nothing.
 - **Every action started by a button uses up that button's waiting press**, also when the action itself reads the held button: the ground shield (§2.4) and a jab continued by holding Attack. Otherwise a shield held on the ground would air-dodge the moment you jump out of it. (In Ultimate a status that starts from a command uses that command, LIKELY.)
 - 7 buttons are buffered: the 6 of today and `SMASH` (bits 0 to 6). `JUMP_BOTH` and `TAP_JUMP` are not. `BUFFER_EMPTY` becomes `0xFFFFFFF` and the loop runs 7 times.
-- **Dodge flicks wait too** (§2.4). The saved field `flicks` (§7) holds three 4-bit ages: left (bits 0 to 3), right (4 to 7) and down (8 to 11); `FLICKS_EMPTY := 0xFFF`. Each step, after the stick ages: a slot is set to 0 when the stick is past 89 that way and that axis's age (`x_age` or `y_age`) is 1 to 4; otherwise it grows by 1, up to `NO_PRESS`. A slot counts like a press (age below `buffer`), and the hold rule applies to it, "held" meaning the stick is still past 89 that way. `_use_flick(slot)` makes the `_use()` test and spends that axis. Spending an axis, here or by any rule with a window (§2.3), sets its age to `AGE_CAP` and its slots to `NO_PRESS` (sideways: left and right; up and down: down), so one flick gives one action. The slots grow in hitlag like the button ages. The bookkeeping is ours: how Ultimate buffers stick commands was not decoded (§3.3, "Still unverified").
+- **Dodge flicks wait too** (§2.4). The saved field `flicks` (§7) holds five 4-bit ages: the dodge flicks left (bits 0 to 3), right (4 to 7) and down (8 to 11), and the two dash flicks of the next item; `FLICKS_EMPTY := 0xFFFFF`. Each step, after the stick ages: a slot is set to 0 when the stick is past 89 that way and that axis's age (`x_age` or `y_age`) is 1 to 4; otherwise it grows by 1, up to `NO_PRESS`. A slot counts like a press (age below `buffer`), and the hold rule applies to it, "held" meaning the stick is still past 89 that way. `_use_flick(slot)` makes the `_use()` test and spends that axis. Spending an axis, here or by any rule with a window (§2.3), sets its age to `AGE_CAP` and its slots to `NO_PRESS` (sideways: the dodge and dash slots left and right; up and down: down), so one flick gives one action. The slots grow in hitlag like the button ages. The bookkeeping is ours: how Ultimate buffers stick commands was not decoded (§3.3, "Still unverified").
+- **Dash flicks wait too, but holding keeps them no longer** (Ultimate: a dash buffers for 6 frames, 7 if the stick is held 2 frames or more, and dashes cannot be hold-buffered; LIKELY, player guides, §3.3). The owner chose this for the Fable audit's M2 (2026-12-08, "Ultimate's buffer"). Two more slots of `flicks`: dash left (bits 12 to 15) and dash right (16 to 19). Each step, after the stick ages: a dash slot is set to 0 when the stick is past 108 that way and `x_age` is 1 or 2 (the dash flick of §2.3), and to `NO_PRESS` when the stick is pushed the other way, a flick or not (ours: the newest flick wins, and a waiting dash never goes against the stick); otherwise it grows by 1, up to `NO_PRESS`. The hold rule does not apply. A dash slot counts while its age is below `DASH_BUFFER` (6). A stick still past 108 on the flick's second frame sets the slot to 0 again, which gives Ultimate's 7. `_dash_flick(dir)` is the test of every dash rule (§4.7.2 to §4.7.4): true, and the sideways axis spent, if the slot that way counts. So a dash flick tapped up to 5 frames before a dash is allowed, or pushed up to 6 frames before and held, dashes on the first frame a dash is allowed, even if the stick has been let go: out of a landing, an attack (at `iasa` a waiting dash flick is an action, §4.4), a skid's lockout (§4.7.4) or a dash's end (§4.7.3; a forward flick still held there runs instead). A run turnaround spends the flick that started it. A stick held from earlier never dashes: it walks or turns. The slots grow in hitlag like the button ages.
 - **A Smash press cannot be used on its own frame:** `_use(SMASH)` fails while `InputFrame.pressed(input, prev_input, SMASH)` is true. So it counts from 1 to `buffer` − 1 frames after the press (the right stick is 1 frame slower, §2.3).
 - `_waiting(button)` makes the same test as `_use()` without using the press. The short-hop rules use it.
 - Presses made in any state wait. A tapped press in the last 9 frames of an attack, a landing, hitstun, a roll or a getup comes out on the first free frame. A held one comes out however early it was pressed: a smash held through a fall starts charging on landing (Ultimate's own example).
@@ -1122,7 +1126,7 @@ Jump is no longer first. Both of Ultimate's orders put an attack ahead of a lone
 **A. OUT:** `prev_input = input`. Nothing else.
 
 **B. Frozen** (`hitlag > 0` when the step starts):
-1. Read the input exactly as on any other step (§4.5): the stick, the stick ages, the button ages and dodge flicks (they grow), the hold rule, `smash_dir`.
+1. Read the input exactly as on any other step (§4.5): the stick, the stick ages, the button ages and the dodge and dash flicks (they grow), the hold rule, `smash_dir`.
 2. `hitlag -= 1`.
 3. SDI, if `sdi_wait >= 0` (§6.7). It may move the fighter a little. On the ground its edge classes may change his state at once (§6.7, §4.7.5).
 4. If `hitlag` is now 0, `state_frame == 0`, the state is TUMBLE and `stun > 0`: **the launch starts** (§6.3), with DI and LSI from this step's stick. (`stun > 0` leaves out a TUMBLE entered with `stun` 0 by sliding off an edge in DOWN_DAMAGE during the freeze: a lock's slide takes no DI.)
@@ -1131,7 +1135,7 @@ Jump is no longer first. Both of Ultimate's orders put an attack ahead of a lone
 **C. Otherwise:**
 1. `state_frame += 1`; `invuln`, `invincibility`, `ledge_cooldown` and `ledge_drop` count down; `airtime` counts up only while `ground == -1` (today it also counts on the ground). Dodge staling recovers (§6.6).
 2. Shield regrowth, its wait and `guard_hits` (§6.6, the block under "Holding and regrowth").
-3. Read the input (§4.5: 7 buttons, the hold rule, the dodge flicks, `smash_dir`).
+3. Read the input (§4.5: 7 buttons, the hold rule, the dodge and dash flicks, `smash_dir`).
 4. The state's own logic: the `stun` counter (it sets `_stunned` when it runs), the hitstun cancel, the charge, the exits, and the control of `vx` and `vy` (§4.4, §4.7). It may change the state. When LANDING ends here (`state_frame` reaches `land_lag`), it first sets `_landed_now = true`, before the ground order and movement of that step run (the dash out of a landing, §4.7.3).
 5. **The speed-up rate** `r`, in thousandths: if the state is TUMBLE and `fly_f > 0`: `m = Combat.balloon_rate(fly_f0, fly_f)`, `r = maxi(m, 1000)`, `fly_f -= r`, and `fly_f = 0` if `m <= 1000`. Otherwise `r = 1000`.
 6. The launch for this step, from the values as they are now: `ldx = kb_speed * icos(kb_angle) / 10000`, `ldy = kb_speed * isin(kb_angle) / 10000`. Both are 0 when `kb_speed` is 0.
@@ -1167,7 +1171,7 @@ These are Ultimate's rules (PLAN §3) for the states wave 1 has, with the sword-
 #### 4.7.2 Standing, walking and turning (IDLE, WALK, CROUCH, TEETER, TURN)
 
 Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
-1. A dash flick (108 within 2) forward: DASH (§4.7.3). A dash flick back: TURN_DASH. Neither in CROUCH while down ≥ 84.
+1. A dash flick (108 within 2, now or waiting in the dash buffer of §4.5) forward: DASH (§4.7.3). A dash flick back: TURN_DASH. Neither in CROUCH while down ≥ 84.
 2. Down ≥ 84: CROUCH, `vx = _approach(vx, 0, traction)`. The stick does not turn a crouching fighter (07 §1.5; the value SURE, its use LIKELY).
 3. Back ≥ 25: TURN. It acts on that step.
 4. Forward (any `_sx` past the dead zone, so 24 or more; Ultimate's walk starts at 23): WALK, `_drive(walk_t, walk_a, traction)`. In TEETER, forward under `teeter_stick` keeps TEETER with `vx = 0`.
@@ -1178,8 +1182,8 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
   - On entry `facing = -facing`. Ultimate flips the facing after the turn's first frame, and a jump before the flip still flips it, so the result is the same.
   - Each step, the entry step included: `_drive(walk_t, walk_a * 3 / 10, traction)` (`turn_speed_mul` 0.3).
   - Until `state_frame >= turn_frames` (8, *unverified*), walking, dashing, turning again and rolls are locked. Attacks, shield, spot dodge and jump are open (§4.4). Crouch is neither: holding down does nothing until the turn ends, then IDLE's rule 2 crouches on that step.
-  - A dash flick toward the new facing during TURN gives DASH.
-  - At `turn_frames`: IDLE, acting on that step.
+  - A dash flick toward the new facing during TURN, or one still waiting in the dash buffer (§4.5), gives DASH.
+  - At `turn_frames`: IDLE, acting on that step. A push held through the turn walks: only a dash flick waiting in the buffer dashes (Ultimate: a held stick never dashes after a standing turn, LIKELY).
   - Example: walking right at stick 64 (`vx` 311), the player pushes to −64. TURN, facing −1, `vx` 283, 255, … 87. On the 9th step: WALK, `vx` −9.
 
 #### 4.7.3 Dash and dash back (DASH, TURN_DASH)
@@ -1189,7 +1193,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
   - 1 to 5: `vx = facing * dash_speed`, whatever the stick (`dash_speed_keep_frame` 6; LIKELY).
   - From 6: `_drive(run_t, run_a, traction)`.
   - Always `vx = clampi(vx, -1607, 1607)` (3 u, `ground_speed_limit`; SURE).
-- **Dash back** (07 §1.3, N1; the windows and their frames SURE). First that fits, before the speed:
+- **Dash back** (07 §1.3, N1; the windows and their frames SURE). First that fits, before the speed (a dash flick is one made now or waiting in the dash buffer, §4.5):
   1. `state_frame` 0 to 5 (Ultimate's frames 1 to 6): a back dash flick gives TURN_DASH.
   2. `state_frame >= 12` (`retry_turn_dash_frame` 13): a back dash flick gives TURN_DASH. Back ≥ 25 gives TURN.
   3. `state_frame >= 14` (`re_dash_frame` 15): a forward dash flick starts a new DASH at `state_frame` 0.
@@ -1197,7 +1201,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
      - Forward ≥ 95: RUN.
      - Otherwise IDLE.
 
-     Each acts on that step. So a fresh back dash flick on that step gives TURN_DASH through IDLE's rule 1 (Ultimate's tightly timed pivot at the end of a dash, 07 §1.3, SURE), and a back push held from earlier gives TURN. There is no skid out of a dash (R; LIKELY).
+     Each acts on that step. So a back dash flick on that step gives TURN_DASH through IDLE's rule 1 (Ultimate's pivot at the end of a dash, 07 §1.3, SURE). So does one made on `state_frame` 6 to 9, between the windows: it waits in the dash buffer, which makes the pivot a 5-frame window (`state_frame` 6 to 10). Ultimate Frame Data calls those frames a buffer window; that they give a dash back rather than a standing turn is unverified. A back push with no dash flick waiting gives TURN. There is no skid out of a dash (R; LIKELY).
 
   With `dash_frames` 10, rules 2 and 3 never fire. They matter only if the dash is tuned to 13 frames or more.
 - **TURN_DASH.**
@@ -1219,7 +1223,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
   There is no crouch from a run (LIKELY).
 - **SKID**, Ultimate's run brake (07 N3; LIKELY). Each step, the entry step included, first that fits:
   - Back ≥ 76: RUN_TURN.
-  - A forward dash flick with `state_frame >= skid_dash_frame`: DASH. The value 6 is Ultimate's frame 7 (*unverified*; a mod changelog says 5).
+  - A forward dash flick with `state_frame >= skid_dash_frame`: DASH. The value 6 is Ultimate's frame 7 (*unverified*; a mod changelog says 5). The flick may wait in the dash buffer (§4.5), so a dash flick made in the skid's lockout dashes on `state_frame` 6 (Ultimate: a dash pressed again during the run brake's lockout comes out when it ends, LIKELY). A push held from the run never dashes: the skid ends in IDLE and he walks.
   - Otherwise `vx = _approach(vx, 0, traction)`.
 
   On the step `vx` reaches 0, the state becomes TEETER if `x == surface_end(ground, facing)`, else IDLE, at the end of that step. It acts in that state from the next step.
@@ -1957,14 +1961,14 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `short_hop` | 0 | 1 from a short hop's take-off until he lands, is hit, grabs a ledge or jumps in the air (the air jump: unverified). His aerials deal ×0.85 (§6.1) |
 | `stale` | 0 | His stale queue: 9 slots of 6 bits, slot 0 (newest) in bits 0 to 5. In each slot, bits 0 to 4 = move id + 1 (0 = empty) and bit 5 = the entry came from a shield hit |
 | `smash_dir` | 0 | Direction of the last Smash press: 0 none (forward), 1 up, 2 down, 3 left, 4 right (`InputFrame.C_*`). Set on the frame of a Smash press, and on every later frame `SMASH` is still held with a direction |
-| `flicks` | 0xFFF | The waiting dodge flicks: three 4-bit ages, left (bits 0 to 3), right (4 to 7) and down (8 to 11), `NO_PRESS` = none (§4.5) |
+| `flicks` | 0xFFFFF | The waiting dodge and dash flicks: five 4-bit ages, dodge left (bits 0 to 3), right (4 to 7) and down (8 to 11), dash left (12 to 15) and right (16 to 19), `NO_PRESS` = none (§4.5) |
 | `top_fall` | 0 | Frames in a row the fighter has fallen at `fall_max` or faster (a fast fall counts). 0 on the ground, on a ledge and after a hit. Decides a heavy landing (§4.7.7) |
 | `invincibility` | 0 | Frames left of respawn invincibility: hits connect but do nothing (§4.7.9, §5). Counts down like `invuln`, stands still while frozen |
 
 - `spawn()` resets all 31 to the start values (`shield_hp` to `shield_max`, `land_lag` to `landing_frames`, `sdi_wait` to −1, `flicks` to `FLICKS_EMPTY`). So a KO clears the %, the freeze, the launch and the stale queue, as in Ultimate. A test that wants a damaged fighter sets `percent` after `spawn()`.
 - `spawn()` also clears `ledge_cooldown`, `ledge_drop` and the button `buffer` (the Fable audit's L6). The stick's ages, `prev_input` and `facing` stay: the ages and `prev_input` follow the hand, so a button or stick held through the KO is no new press.
 - One movement field was added after the 31: `ledge_drop` (start 0, after `ledge_cooldown` in `FIELDS`), the frames left of a ledge drop's harder fast-fall flick (§4.7.6).
-- The declared defaults are literals (`var shield_hp := 50000`, `var land_lag := 2`, `var sdi_wait := -1`, `var flicks := 0xFFF`); `spawn()` then sets them from the tuning.
+- The declared defaults are literals (`var shield_hp := 50000`, `var land_lag := 2`, `var sdi_wait := -1`, `var flicks := 0xFFFFF`); `spawn()` then sets them from the tuning.
 - `stun`, `charge`, `hit_mask`, `kb_angle`, `kb_from`, `fly_f0`, `sdi_buf`, `tilt_x`, `tilt_y`, `locks` and `guard_hits` may hold an old value while they mean nothing (for example `stun` after sliding off an edge while dizzy, or `hit_mask` after a trade). That is allowed: they are saved, so both peers hold the same old value, and every state that reads one sets it on entry (`tilt_x` and `tilt_y` on each SHIELD step, `locks` on entering KNOCKDOWN, `guard_hits` in §4.6 C2). `fly_f` is not one of them: it is set to 0 when a TUMBLE lands.
 - Anything else that sets `kb_speed` (a directional air dodge) sets `kb_from = 0`, so stacking never compares a hit with an air dodge's slide.
 - A push onto the stale queue: `stale = ((stale << 6) | entry) & ((1 << 54) - 1)`. Slot i: `(stale >> (6 * i)) & 63`. This is bit work, not division (§13).
@@ -2510,11 +2514,17 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_standing_turn_takes_8_frames_at_30_percent_accel` | (64, 0) 6 frames, then (−64, 0) held | Frames 1 to 8 of the turn: TURN, `facing` −1, `vx` 283, 255, 227, 199, 171, 143, 115, 87. Frame 9: WALK, `vx` −9 |
 | `test_a_dash_flick_during_a_turn_dashes` | (−50, 0), then (−127, 0) twice | After the first: TURN, `facing` −1. After the second: DASH, `vx` 0. After the third: `vx` −1037 |
 | `test_dash_back_stands_still_three_frames` | (−127, 0) held 13 frames | Frames 1 and 2: TURN_DASH, `vx` 0, `facing` −1. Frame 3: DASH, `vx` 0. Frame 4: `vx` −1037. Frame 12: DASH. Frame 13: RUN |
-| `test_dash_back_windows` | (a) (127, 0) 4 frames, then (−127, 0): the back flick lands on the dash's `state_frame` 4. (b) (127, 0) 5 frames, then (−127, 0): on `state_frame` 5, the window's last frame. (c) (127, 0) 6 frames, then (−127, 0) held 5 frames: pushed on `state_frame` 6. (d) (127, 0) 6 frames, neutral 4, then (−127, 0): a fresh flick on `state_frame` 10 | (a) TURN_DASH. (b) TURN_DASH. (c) DASH on the dash's `state_frame` 6 to 9; TURN on its `state_frame` 10 (the dash ends; the old push is no flick). (d) DASH through `state_frame` 9; TURN_DASH on `state_frame` 10 |
+| `test_dash_back_windows` | (a) (127, 0) 4 frames, then (−127, 0): the back flick lands on the dash's `state_frame` 4. (b) (127, 0) 5 frames, then (−127, 0): on `state_frame` 5, the window's last frame. (c) (127, 0) 6 frames, then (−127, 0) held 5 frames: pushed on `state_frame` 6. (d) (127, 0) 6 frames, then (−50, 0), (−80, 0) and (−127, 0) 3 frames: 108 reached on `x_age` 3, no dash flick. (e) (127, 0) 6 frames, neutral 4, then (−127, 0): a fresh flick on `state_frame` 10 | (a) TURN_DASH. (b) TURN_DASH. (c) DASH on the dash's `state_frame` 6 to 9; TURN_DASH on its `state_frame` 10 (the dash ends; the flick waited in the dash buffer, §4.5). (d) DASH on 6 to 9; TURN on 10 (no flick waiting). (e) DASH through `state_frame` 9; TURN_DASH on `state_frame` 10 |
 | `test_dash_holds_its_speed_then_eases_to_the_run` | (127, 0) held 11 frames | `vx` by the dash's `state_frame`: 0 → 0; 1 to 5 → 1037; 6 → 982; 7 to 9 → 943. Frame 11: RUN, `vx` 943 |
 | `test_a_dash_out_of_a_landing_skips_five_frames` | `f.spawn(150, 150)`. Neutral until LANDING. Neutral `f.land_lag - 1` frames, then (127, 0) | That frame: DASH, `state_frame` 5, `vx` 1037. 5 frames later: RUN (stick held) |
+| `test_a_dash_flick_waits_6_frames_7_when_held` | `f.spawn(150, 150)`, neutral until LANDING, then `f.land_lag = 20`. (127, 0) k steps before the step the landing ends on, then held, or neutral after 1 frame: (a) tapped, k = 5. (b) tapped, k = 6. (c) held, k = 6. (d) held, k = 7 | On that step: (a) DASH, `state_frame` 5 (out of a landing). (b) IDLE. (c) DASH. (d) WALK: a held stick walks |
 | `test_letting_go_of_a_run_skids_17_frames` | (127, 0) 15 frames (RUN). (a) (95, 0) once. (b) Again from a fresh run: neutral 18 frames | (a) RUN. (b) After 17: SKID, `vx` 8. After 18: IDLE, `vx` 0 |
 | `test_a_skid_allows_a_new_dash_from_its_7th_frame` | Run, neutral 5 frames (SKID `state_frame` 0 to 4), then (127, 0) held | `state_frame` 5: SKID. `state_frame` 6 (`x_age` 2, still a flick): DASH |
+| `test_a_press_in_the_skids_lockout_dashes_when_it_opens` | Run, neutral once (SKID `state_frame` 0), (127, 0) on `state_frame` 1, then (a) held, (b) neutral | `state_frame` 2 to 5: SKID. `state_frame` 6: DASH at `state_frame` 0, the run's facing |
+| `test_a_buffered_dash_spends_its_flick` | Run, neutral once, (127, 0) 6 frames, 10 more, then Shield with (127, 0) twice | DASH at `state_frame` 0 (from the skid's `state_frame` 6), then RUN, SHIELD, and SHIELD again: no forward roll |
+| `test_a_tapped_dash_flick_ends_an_attack_at_iasa` | With moves: (101, 0) and Attack from standing (`ftilt`: `iasa` 26, `len` 30); neutral until `state_frame` 22, (127, 0) once, neutral 3 | DASH at `state_frame` 0: at `iasa` the waiting dash flick is an action (§4.4) |
+| `test_a_push_the_other_way_drops_a_waiting_dash` | `f.spawn(150, 150)` facing right, neutral until LANDING, `f.land_lag = 20`. (a) Neutral until `state_frame` 16, (127, 0) once, then (−60, 0) 3 steps. (b) Neutral until `state_frame` 15, (127, 0), neutral, (−127, 0), neutral 2 | (a) TURN when the landing ends: the push back dropped the dash. (b) TURN_DASH: the newest flick |
+| `test_a_run_turnaround_spends_its_flick` | `run_turn_brake` 1000 (a 2-frame turnaround). Run, (−127, 0) once, neutral 8 | RUN_TURN facing −1, then IDLE: no dash |
 | `test_run_turnaround_turns_at_once_and_jumps_backward` | Run; (−127, 0); `_in(J)`; neutral 3 | After (−127, 0): RUN_TURN, `facing` −1, `vx` 927. After J: JUMPSQUAT. After 3: AIR, `facing` −1, `vx` 609 |
 | `test_run_turnaround_brakes_to_zero_then_runs` | Run; (−127, 0) held 11 frames | Frame 9: RUN_TURN, `vx` 47. Frame 10: RUN, `vx` 0. Frame 11: `vx` −83 |
 | `test_a_jump_keeps_part_of_the_run` | Run; then (a) `_in(J)`, neutral 3. (b) `_in(J, 127, 0)`, (127, 0) 3 | (a) AIR, `vx` 622. (b) AIR, `vx` 696 |
@@ -2818,7 +2828,7 @@ Rollback and replays (PLAN §8.3, M3) only work if the same state and the same i
 - [ ] Every `Fighter` variable is in `FIELDS` or starts with `_`. `test_every_public_fighter_variable_is_a_saved_field` passes.
 - [ ] Every `_` variable is written in a step before it is read in that step, and none carries anything to the next step. The sweep's `_x0`, `_y0`, `_f0`, `_move0`, `_facing0` are written in §4.6 step 0, before the OUT and frozen branches, and read only by `hitboxes()` later in the same `Sim.step()` (and by the view after it); `_init()` and `load_state()` set `_move0 = −1`. `_landed_now` is set to false at the top of every step before anything reads it. `_stunned` is written in C4 before C7 reads it.
 - [ ] No sweep when the two centres are more than `SWEEP_MAX` (128 px) apart on either axis.
-- [ ] Every value a rule must remember from one frame to the next is a saved field of §7: the stale queue, dodge staling, `invincibility`, `top_fall`, the down timer and `locks`, the launch's source and speed-up, `smash_dir`, the dodge flicks (`flicks`). None lives in a `_` variable or on the Sim.
+- [ ] Every value a rule must remember from one frame to the next is a saved field of §7: the stale queue, dodge staling, `invincibility`, `top_fall`, the down timer and `locks`, the launch's source and speed-up, `smash_dir`, the dodge and dash flicks (`flicks`). None lives in a `_` variable or on the Sim.
 - [ ] `Sim` has no variables beyond `frame`, `rng`, `stage`, `fighters`, `events`, `tuning`, `moves`. No `static var` in `core/`. (Two shield records on one target in one frame, and each attacker's rebound, use local variables of `step()`, §5.)
 - [ ] `winner()` is worked out from the fighters' Lives each time it is called. It is never stored.
 - [ ] Nothing in `core/` reads `events`. `load_state()` empties them.

@@ -106,9 +106,9 @@ func _drop() -> bool:
 func _stand() -> void:
 	var fwd: int = _sx * facing
 	var crouched: bool = state == State.CROUCH and _sy >= CROUCH_STICK
-	if not crouched and _flick_x(facing, DASH_STICK, DASH_FLICK):
+	if not crouched and _dash_flick(facing):
 		_start_dash()
-	elif not crouched and _flick_x(-facing, DASH_STICK, DASH_FLICK):
+	elif not crouched and _dash_flick(-facing):
 		_start_turn_dash()
 	elif _sy >= CROUCH_STICK:
 		_become(State.CROUCH)  # the stick does not turn a crouching fighter
@@ -139,7 +139,7 @@ func _start_turn() -> void:
 ## TURN (MVP §4.7.2): walking, dashing and turning again wait for turn_frames, except a dash flick toward
 ## the new facing.
 func _turn() -> void:
-	if _flick_x(facing, DASH_STICK, DASH_FLICK):
+	if _dash_flick(facing):
 		_start_dash()
 	elif state_frame >= _t.turn_frames:
 		_enter(State.IDLE)
@@ -167,11 +167,11 @@ func _start_turn_dash() -> void:
 func _dash() -> void:
 	if _jump_attack() or _dash_roll() or _dash_table():
 		return
-	if (state_frame <= DASH_BACK_LAST or state_frame >= DASH_BACK_AGAIN) and _flick_x(-facing, DASH_STICK, DASH_FLICK):
+	if (state_frame <= DASH_BACK_LAST or state_frame >= DASH_BACK_AGAIN) and _dash_flick(-facing):
 		_start_turn_dash()
 	elif state_frame >= DASH_BACK_AGAIN and _sx * facing <= -TURN_STICK:
 		_start_turn()
-	elif state_frame >= REDASH and _flick_x(facing, DASH_STICK, DASH_FLICK):
+	elif state_frame >= REDASH and _dash_flick(facing):
 		_start_dash()
 	elif _ground_jump():
 		return
@@ -227,7 +227,7 @@ func _run_drive() -> void:
 func _skid() -> void:
 	if _sx * facing <= -RUN_TURN_STICK:
 		_start_run_turn()
-	elif state_frame >= _t.skid_dash_frame and _flick_x(facing, DASH_STICK, DASH_FLICK):
+	elif state_frame >= _t.skid_dash_frame and _dash_flick(facing):
 		_start_dash()
 	else:
 		vx = _approach(vx, 0, _t.traction)
@@ -235,6 +235,7 @@ func _skid() -> void:
 
 ## The run turnaround faces the new way at once and brakes from the dash speed in the old direction.
 func _start_run_turn() -> void:
+	_spend_x()  # the back flick is the turnaround's: it does not wait to dash too
 	facing = -facing
 	vx = -facing * _t.dash_speed
 	_enter(State.RUN_TURN)
