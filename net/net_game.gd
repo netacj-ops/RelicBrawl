@@ -115,7 +115,7 @@ func confirm() -> void:
 		if can_start():
 			net.lock()
 			_start(net.peers())
-	elif session.sim.winner() != -1:
+	elif session.decided():  # not sim.winner(): that can be a guess, and a rematch would end a live match for all
 		if _in_charge() == net.me:
 			_start(_live())
 		else:
@@ -330,7 +330,7 @@ func _control(seat: int, msg: Dictionary) -> void:
 		if msg.get(key) is float:
 			who = int(msg[key])
 	if msg.has("again"):
-		if _in_charge() == net.me and session.sim.winner() != -1:
+		if _in_charge() == net.me and session.decided():
 			_start(_live())
 	elif msg.has("start"):
 		if seat == _in_charge():

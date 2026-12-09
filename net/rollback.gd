@@ -32,6 +32,7 @@ var _states: Array[PackedInt64Array] = []
 var bot: Callable  # func(sim, player) -> input: plays a dropped player's fighter; a pure function of the sim
 var _bot_from := PackedInt32Array()  # per player: the first frame the CPU plays him, -1 = a human
 var _dirty := -1  # the earliest frame stepped with a wrong guess, -1 = none
+var _won := -1  # the frame the winner first showed, as this peer steps it now; -1 = no winner
 var _next_check := CHECK_EVERY
 var _ticks := 0
 
@@ -61,6 +62,12 @@ func confirmed() -> int:
 		if _bot_from[p] < 0:  # a CPU's inputs are never waited for
 			c = mini(c, _known[p])
 	return c
+
+
+## True once the result is final on every peer: every real input up to the frame the winner showed is here.
+## sim.winner() alone can be a guess that a late packet takes back.
+func decided() -> bool:
+	return _won >= 0 and confirmed() >= _won - 1
 
 
 ## One 60 Hz tick: fix any wrong guesses, then step one frame with this peer's input. False if it waited instead
@@ -161,6 +168,10 @@ func _step() -> void:
 				_inputs[p].append(guess)
 		inputs.append(_inputs[p][f])
 	sim.step(inputs)
+	if sim.winner() == -1:
+		_won = -1
+	elif _won < 0:
+		_won = sim.frame
 
 
 func _resim() -> void:
@@ -168,6 +179,8 @@ func _resim() -> void:
 		return
 	var target: int = sim.frame
 	sim.load_state(_states[_dirty % RING])
+	if _won > _dirty:
+		_won = -1  # the win came after the wrong guess: the re-stepped frames say whether, and when
 	rollbacks += 1
 	last_rollback = target - _dirty
 	_dirty = -1
