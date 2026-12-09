@@ -70,19 +70,23 @@ One kind of packet, sent every tick, little-endian:
 
 | Field | Size | Meaning |
 |---|---|---|
-| kind | u8 | 1 = inputs |
+| match | u8 | the match's number, 1 to 255: a packet from before a rematch is dropped |
 | frame | u32 | the sender's current frame (for time sync) |
 | ack | u32 | the newest of the receiver's frames whose input the sender has |
 | first | u32 | the frame of the first input below |
 | count | u8 | inputs that follow: every one not yet acked, 32 at most |
 | inputs | count × u32 | the sender's inputs for `first`, `first + 1`, ... |
 | sum_frame, sum | u32, u32 | the latest sync-check frame and its checksum (0, 0 = none yet) |
-| ping_id, pong_id | u8, u8 | for the ping: the receiver echoes `ping_id` back as `pong_id` |
 
 Redundancy is the resend: every packet carries all inputs the other side has not acked, so a lost packet is
 covered by the next one 16 ms later, with no retransmit timer. About 40 bytes a packet, 60 a second.
+A packet that is malformed, acks an input never sent or leaves a gap is dropped whole.
 
-Control messages (ready, start with seed / lives / delay, rematch, bye) go on a second, reliable channel.
+The ping is its own 5-byte packet twice a second (kind 2 out, kind 3 back, with the sender's clock in ms).
+It is read once per tick, so it shows up to about 2 frames (33 ms) more than the wire's round trip.
+
+Control messages go on a second, reliable channel, as JSON: the host's `{start: seed, delay, match}` and the
+guest's `{again: 1}` (a rematch after a win; the host answers with a new start).
 
 ## 5. Transport (`net/transport.gd`)
 
@@ -107,6 +111,8 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
   (available on the Workers Free plan), WebSockets with the Hibernation API so an idle room costs nothing.
 - **Host** opens `wss://…/room/new`: the Worker makes a 5-letter code (no I, O, 0, 1) and routes to the DO
   named by it. **Join** opens `wss://…/room/CODE`.
+- The game keeps the WebSocket open for the whole session (hibernating, it costs nothing), so a player who
+  closes the tab is known at once.
 - First message from each client: `{"hello": build_id}`. The DO refuses a build that differs from the host's
   ("different version: refresh the page") and a full room (2 seats in stage 2, 4 in stage 3).
 - The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, and tells everyone who joined or left.
@@ -133,13 +139,47 @@ the Worker and none in the game (the Worker already sends the ICE server list to
   equal a plain `Sim` stepped straight with the same inputs; rollbacks really happened; a forced wrong input
   on one side is reported as a desync at the right check frame.
 - Packet round trip, the delay table, the 8-frame stall.
-- Two browser tabs on the preview Worker (stage 2), with Chrome's network throttling.
+- `tools/net/two_tab_test.mjs`: two real games in one headless Edge page (`two.html`, two frames: a hidden tab
+  stops running, so two tabs cannot test alone), over real WebRTC and the rooms Worker. Both print the checksum
+  of the same confirmed frames every 5 s (`NET ...` in the browser console); the script fails on any mismatch.
+  Chrome's network throttling does not touch WebRTC, so bad networks are tested in the loopback harness only.
 - **Needs a human:** a real gamepad (desktop and browser); two different home networks; a strict NAT.
 
 ## 9. Stages
 
 1. Controllers and this note. **Done.**
-2. 1v1 between two browsers, on a preview Worker (`relic-brawl-online`), not the main link. Stop; owner tries it.
+2. 1v1 between two browsers, on a preview Worker (`relic-brawl-online`), not the main link. **Done 2026-12-08**:
+   https://relic-brawl-online.scratch-2026-11-27-0a6e7c.workers.dev . The owner tries it before the main link changes.
 3. 3 to 4 players: full mesh (each pair has its own connection), `+1` delay frame, the room takes 4 seats, a
    bot takes over a dropped player (PLAN §8.2). The session is written per player from the start, so this is
    lobby and mesh work, not a rewrite.
+
+## 10. Run, test, deploy
+
+```bash
+# Unit tests (rollback harness included): 277+
+./run_tests.ps1
+# The preview build (writes build_id.json, exports to build/online/web, gzips the wasm, adds two.html)
+bash tools/net/export_web.sh
+cd build/online && cf deploy web          # Worker relic-brawl-online; build/online/package.json names it
+# The rooms Worker
+cd net/worker && npm install && cf deploy  # Worker relic-brawl-rooms; cf dev --port 8787 runs it locally
+# Two games against each other, headless (local servers, or pass the live two.html URL)
+cd build/online && python -m http.server 8765 --bind 127.0.0.1 --directory web
+node tools/net/two_tab_test.mjs            # or: node tools/net/two_tab_test.mjs https://relic-brawl-online...workers.dev/two.html
+```
+
+Page words: `?join=CODE` joins at once (the host's "press C" link), `?host=1` hosts at once,
+`?rooms=ws://localhost:8787` uses a local rooms server. On screen online: `ping N ms  rollback N  delay N` top right.
+To move online to the main link later: `NetGame.ROOMS` stays, and the main build is exported from a commit with `net/`.
+
+## 11. Known limits (stage 2)
+
+- Browser only. Desktop shows "Online play works in the browser version only" (needs webrtc-native, §5).
+- No TURN (§7): two players who are both behind strict NATs stay on "Connected"-less "Joining room...".
+- A hidden or minimised tab stops running; the other player sees "waiting", then "Connection lost" after 5 s
+  without packets. Keep the game's tab in front.
+- One local player per browser online. Rooms hold 2. No spectators, no reconnect: a drop ends the session.
+- Hit effects are not rolled back (§3). The online match uses the host's and guest's own `content/` data,
+  which the build check proves equal; the tuning panel is off online.
+- Never tried: two different networks, a real gamepad, Firefox or Safari (tested in headless Edge/Chromium only).

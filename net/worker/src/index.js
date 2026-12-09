@@ -82,6 +82,7 @@ export class Room extends DurableObject {
 
   webSocketClose(ws) {
     const me = ws.deserializeAttachment();
+    if (!me.build) return; // never got past hello: nobody was told he joined
     for (const o of this.ctx.getWebSockets()) {
       if (o !== ws) o.send(JSON.stringify({ left: me.seat }));
     }

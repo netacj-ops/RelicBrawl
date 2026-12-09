@@ -40,7 +40,7 @@ const click = (x, y) => {
   send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
 };
 const key = (type, k) => send("Input.dispatchKeyEvent", { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) });
-await sleep(15000); // load both games, connect, start
+for (let i = 0; i < 120 && lines.length === 0; i++) await sleep(1000); // both games load, connect and start: the first NET line
 // Each game in turn gets the keyboard for a moment: walk at the other fighter and attack.
 const plan = [[480, "d"], [1450, "a"]];
 for (let t = 0; t < seconds * 2; t++) {

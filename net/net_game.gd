@@ -22,6 +22,7 @@ var _peer := -1
 var _match := 0
 var _ticks := 0
 var _quiet := 0
+var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
 
 
 ## code "" = host a new room; else join that room.
@@ -61,11 +62,15 @@ func tick(local_input: int) -> bool:
 	_quiet += 1
 	if _quiet > TIMEOUT_TICKS:
 		return _end("Connection lost")
+	var began: int = Time.get_ticks_usec()
 	var stepped: bool = session.tick(local_input)
+	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
 	net.send(_peer, session.make_packet(_peer))
 	if stepped and session.sim.frame % 300 == 0:  # a line every 5 s for bug reports: both players' lines must agree
 		var at: int = session.sums.keys().max() if not session.sums.is_empty() else 0
-		print("NET seat %d frame %d  check %d %08x  ping %d  rollbacks %d" % [net.me, session.sim.frame, at, session.sums.get(at, 0), ping_ms, session.rollbacks])
+		print("NET seat %d frame %d  check %d %08x  ping %d  rollbacks %d  slowest tick %d us" % [net.me, session.sim.frame, at,
+			session.sums.get(at, 0), ping_ms, session.rollbacks, _slowest])
+		_slowest = 0
 	if not session.desync.is_empty():
 		var d: Dictionary = session.desync
 		print("DESYNC ", JSON.stringify({"desync": d, "seat": net.me, "build": BuildId.value(), "seed": session.sim.rng.state, "replay": session.replay()}))
