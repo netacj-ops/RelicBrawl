@@ -84,8 +84,12 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if dice >= 65 and t.percent >= 80000:
 			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
 		return _tap(press, InputFrame.ATTACK, 0, 0)
-	if not ground and absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM:
-		return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
+	if not ground:
+		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
+		if absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
+			return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
+		if (t.x < st.floor_left or t.x > st.floor_right) and room < AERIAL_ROOM:
+			return InputFrame.pack(0, 127 * signi(CENTRE_X * SUB - f.x), 0)  # never chases off stage, in the air either
 	var near_left: bool = t.x < st.floor_left and f.x - st.floor_left <= 16 * SUB
 	var near_right: bool = t.x > st.floor_right and st.floor_right - f.x <= 16 * SUB
 	if ground and (near_left or near_right):

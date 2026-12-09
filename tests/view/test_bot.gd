@@ -347,3 +347,56 @@ func test_rule_10_keeps_the_shield_up_while_the_attack_is_out() -> void:
 		assert_true(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "Shield held on frame %d" % frame)
 		target.hit_mask = 2  # his move has touched fighter 2 (the shield)
 		assert_false(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "let go once it has come, frame %d" % frame)
+
+
+## MVP §9 rule 13a (the full audit's BOT-2): "never chases off stage" holds in the air too. In the air over the stage,
+## under 64 px from an edge, with the target off the stage past that edge, the stick goes toward centre stage and no
+## button is pressed, on every frame of the 8-frame cycle, whether rule 17 would walk or run at him.
+func test_in_the_air_the_bot_does_not_follow_a_target_off_the_stage() -> void:
+	for side in [1, -1]:
+		var sim := _sim()
+		var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+		sim.fighters[1].spawn(edge - side * 20, 170)
+		for out: int in [10, 70, 140]:
+			sim.fighters[0].spawn(edge + side * out, 180)
+			var wrong := 0
+			for k in 8:
+				sim.frame = k
+				var input := Bot.think(sim, 1, FIGHT)
+				if signi(InputFrame.stick_x(input)) != -side or InputFrame.buttons(input) != 0:
+					wrong += 1
+			assert_eq(wrong, 0, "frames of 8 not steering home: side %d, target %d px past the edge" % [side, out])
+
+
+## Rule 13a with the movement: in the air 12 px inside an edge, a full hop up, with its target far off the stage past
+## that edge and coming back (STAND), the CPU stays over the stage (before, it drifted out and spent its double jump).
+func test_in_the_air_the_bot_stays_over_the_stage_while_its_target_is_off_it() -> void:
+	for side in [1, -1]:
+		var sim := _sim()
+		var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+		var me: Fighter = sim.fighters[1]
+		me.spawn(edge - side * 12, 130)
+		sim.fighters[0].spawn(edge + side * 140, 100)
+		var off := 0
+		for n in 150:
+			_step(sim, STAND, FIGHT)
+			off += 1 if me.x < sim.stage.floor_left or me.x > sim.stage.floor_right else 0
+		assert_eq([off, me.lives], [0, 3], "frames outside the stage's width and Lives, side %d" % side)
+
+
+## MVP §9 rule 13 (the full audit's BOT-2): the 64 px of room also count on the side the CPU is moving to. Drifting
+## out toward an edge 7 px away, with the target 4 px behind it on the stage, it starts no aerial (the aerial locks
+## out its jump until it ends, under the stage). Drifting back in from the same spot, it may.
+func test_the_bot_starts_no_aerial_while_drifting_out_over_a_near_edge() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	sim.frame = 100
+	for side in [1, -1]:
+		var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+		_on_floor(sim.fighters[0], edge - side * 11, side)
+		for out in [true, false]:
+			me.spawn(edge - side * 7, 175)
+			me.vx = side * 400 if out else -side * 400
+			var input := Bot.think(sim, 1, FIGHT)
+			assert_eq(InputFrame.held(input, InputFrame.ATTACK), not out,
+				"an aerial, side %d, drifting %s" % [side, "out" if out else "in"])
