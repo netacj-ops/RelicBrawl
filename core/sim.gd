@@ -35,6 +35,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 		f._moves = self.moves
 		f.lives = lives
 		f.spawn(stage.spawns_px[i].x, stage.spawns_px[i].y)
+		f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
 		fighters.append(f)
 
 

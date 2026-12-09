@@ -119,6 +119,25 @@ static func _axis(r: Rng) -> int:
 
 # --- KO and the end of the match (§5 steps 1 and 8) ---
 
+## A review case (the full audit's MOVE-6): the stage is its own mirror, so the start must be too. Every fighter
+## starts facing the middle; before, all faced right, and player 2 needed a dash back (2 frames) to run at player 1.
+func test_every_fighter_starts_facing_the_middle() -> void:
+	var s4 := Sim.new(4, 1, 3, Tuning.new(), Fixture.moves())
+	var mid: int = (s4.stage.floor_left + s4.stage.floor_right) / 2
+	for i in 4:
+		assert_eq(s4.fighters[i].facing, 1 if s4.fighters[i].x < mid else -1, "player %d at %d px" % [i + 1, s4.fighters[i].x / SUB])
+	var s2 := Sim.new(2, 1, 3, Tuning.new(), Fixture.moves())
+	for i in 30:
+		s2.step(PackedInt32Array([N, N]))
+	var first: Array[int] = [-1, -1]  # the step each reaches dash speed on, both pushing toward the other
+	for n in 10:
+		s2.step(PackedInt32Array([InputFrame.pack(0, 127, 0), InputFrame.pack(0, -127, 0)]))
+		for i in 2:
+			if first[i] < 0 and absi(s2.fighters[i].vx) >= 1000:
+				first[i] = n + 1
+	assert_eq(first[1], first[0], "both dash at the other on the same frame")
+
+
 func test_a_ko_takes_a_life_and_clears_percent() -> void:
 	var sim := Sim.new(2, 1, 3, Tuning.new(), Fixture.moves())
 	var f: Fighter = sim.fighters[0]

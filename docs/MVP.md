@@ -1394,6 +1394,7 @@ The trump itself is unchanged: 28 frames of TRUMPED, a push of 0.9 u, and no gra
 
 - On the KO the fighter is put on his respawn point in RESPAWN, intangible, as today.
 - Timing (LIKELY: 60, 60 and 240 frames in the parameter tables):
+- At the start of a match every fighter faces the middle of the stage (`facing = 1` left of x 240, −1 right of it): the stage is its own mirror, so the start is too. Before, all four faced right and player 2 needed a dash back, 2 frames, to run at player 1 (the full audit's MOVE-6). A respawn keeps the facing he had (§7).
   - `state_frame` 0 to 59: he is gone; the view hides him.
   - 60 to 119: the platform comes down. The view draws it; the sim does not move him.
   - From `RESPAWN_WAIT` (120): any stick or new press drops him into AIR.
@@ -2620,6 +2621,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_a_ko_clears_the_ledge_lockout_and_the_presses` | After `ko()`: `ledge_cooldown` 0, `ledge_drop` 0, `buffer` `BUFFER_EMPTY`; `x_age` is kept |
 | `test_last_fighter_standing_wins` | `winner()` is −1, then the survivor; −2 on a double KO (the stand-in for Sudden Death, §1.3); −1 for ever with one fighter |
 | `test_the_match_ends_at_the_last_ko` (replaces `test_the_winner_stays_the_winner`) | `Sim.new(2, 1, 1)`, no moves, 10 neutral steps. `fighters[0].spawn(560, 100)` (past the right line), one neutral step: a `ko` event for player 0, and `winner() == 1`. Then `s = save_state()`, and 60 steps of random inputs (every button bit, both sticks): on every step `events` is empty and `winner() == 1`; at the end `save_state()` equals `s` except index 0, which is `s[0] + 60` |
+| `test_every_fighter_starts_facing_the_middle` | `Sim.new(4, …)`; then `Sim.new(2, …)`, 30 neutral frames, both sticks pushed toward the other from the same frame | `facing` 1, −1, 1, −1 (players 1 to 4 at 150, 330, 210, 270 px); both reach dash speed on the same step (the full audit's MOVE-6) |
 | `test_events_are_cleared_every_step_and_not_saved` | A's `jab1` on a standing victim (the common setup). On the hit step `events` holds its `hit` event; after the next step (both frozen, nothing new) it is empty. `save_state()` on the hit step equals `save_state()` taken again after `events.clear()`. After `load_state()`, `events` is empty |
 | `test_replay_with_attacks_gives_the_same_checksum_twice` | 1800 frames of seeded random inputs on **every button bit** (`JUMP_BOTH` included), both sticks and the right-stick direction, with `TAP_JUMP` on for fighters 0 and 2; 4 fighters, Lives 9, the fixture moveset, run twice: same checksum and state. The four start within 40 px of each other, and the test first asserts that the script really fights: at least 10 `hit` events, 1 `shield_hit` and 1 `ko` (choose the seed and the press rates so it does). This is "the fight script" below |
 | `test_rollback_on_every_frame` | The fight script, 600 frames. Every frame: save, step, note the checksum, load, step again with the same input: the same checksum. This is rollback at its worst |
