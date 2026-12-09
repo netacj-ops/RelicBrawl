@@ -1,0 +1,256 @@
+// Tests for net/worker/src/index.js (the rooms Worker), from the full audit. Run:  npm test   (or: node test/rooms.test.mjs)
+// It loads the Worker's real source and runs it against a small stand-in for the Durable Object runtime (no
+// network, no Cloudflare): WebSocketPair, ctx.acceptWebSocket / getWebSockets, attachments, and a fake TURN API.
+// Each check prints PASS or FAIL; any FAIL exits 1. The Date in the Worker is the real clock, moved by clock.skip.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+let src = readFileSync(join(here, "..", "src", "index.js"), "utf8");
+src = src.replace(/^import \{ DurableObject \} from "cloudflare:workers";/m,
+  "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }");
+if (src.includes("cloudflare:workers")) throw new Error("the import line changed: fix the probe");
+
+// ---- the stand-in runtime ----
+class Sock {
+  constructor() { this.out = []; this.attachment = undefined; this.closedByServer = null; this.gone = false; this.hibernating = false; }
+  accept() {}
+  send(text) { if (this.closedByServer || this.gone) throw new TypeError("WebSocket send() after close"); this.out.push(JSON.parse(text)); }
+  close(code, reason) { this.closedByServer = { code, reason }; if (this.autoAck) this.gone = true; }
+  serializeAttachment(a) { this.attachment = structuredClone(a); }
+  deserializeAttachment() { return structuredClone(this.attachment); }
+}
+let autoAck = true; // a browser answers the server's close at once
+globalThis.WebSocketPair = function () { const a = new Sock(), b = new Sock(); a.autoAck = b.autoAck = autoAck; a.peer = b; b.peer = a; return [a, b]; };
+globalThis.Response = class { constructor(body, init = {}) { this.body = body; this.status = init.status ?? 200; this.webSocket = init.webSocket; } };
+globalThis.Request = class { constructor(url, init) { this.url = String(url); this.headers = init.headers; } };
+let turn = { calls: 0, mode: "ok" };
+globalThis.fetch = async (url, init) => {
+  turn.calls++;
+  turn.lastInit = init;
+  if (turn.mode === "hang") return new Promise((_, no) => init.signal?.addEventListener("abort", () => no(init.signal.reason)));
+  if (turn.mode === "slow") await new Promise((r) => setTimeout(r, 50));
+  if (turn.mode === "fail") throw new Error("network");
+  return { ok: true, json: async () => ({ iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.cloudflare.com:53"] },
+    { urls: ["turn:turn.cloudflare.com:3478?transport=udp", "turn:turn.cloudflare.com:53?transport=udp"], username: "u" + turn.calls, credential: "secret" + turn.calls }] }) };
+};
+
+// The Worker's clocks, made quick: its 3 s limit on the TURN API call is 30 ms here, and skip moves its Date.
+const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+AbortSignal.timeout = (ms) => realTimeout(ms / 100);
+const clock = { skip: 0 };
+const realNow = Date.now.bind(Date);
+Date.now = () => realNow() + clock.skip;
+
+const mod = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
+const { Room } = mod;
+
+function world(secrets = true) {
+  const rooms = new Map();
+  const env = {
+    ...(secrets ? { TURN_KEY_ID: "key", TURN_TOKEN: "token" } : {}),
+    ROOM: {
+      idFromName: (n) => n,
+      get: (n) => {
+        if (!rooms.has(n)) {
+          const ctx = { socks: [], acceptWebSocket(ws) { ws.hibernating = true; this.socks.push(ws); }, getWebSockets() { return this.socks.filter((s) => !s.gone); } };
+          rooms.set(n, new Room(ctx, env));
+        }
+        return rooms.get(n);
+      },
+    },
+  };
+  // A client: connect(path) -> {msgs, say(obj|text), leave(), server}
+  const connect = async (path, headers = {}) => {
+    const h = { upgrade: "websocket", ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) };
+    const res = await mod.default.fetch({ url: "https://rooms.test" + path, headers: { get: (k) => h[k.toLowerCase()] ?? null } }, env);
+    if (!res.webSocket) return { status: res.status };
+    const server = res.webSocket.peer; // pair[1], the Worker's end
+    const room = [...rooms.values()].find((r) => r.ctx.socks.includes(server));
+    return {
+      server, room, status: res.status,
+      get msgs() { return server.out; },
+      get closed() { return server.closedByServer; },
+      say: (m) => (room ? room.webSocketMessage(server, typeof m === "string" ? m : JSON.stringify(m)) : undefined), // refused sockets have no room
+      leave: () => { server.gone = true; return room.webSocketClose(server, 1001, "", true); },
+    };
+  };
+  return { env, rooms, connect };
+}
+
+let fails = 0;
+const check = (name, ok, detail = "") => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail && !ok ? "\n      " + detail : ""}`); };
+const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
+
+// 1. TURN credentials: who gets them.
+{
+  turn = { calls: 0, mode: "ok" };
+  const w = world();
+  const anyone = await w.connect("/room/new", { Origin: "https://evil.example" });
+  await anyone.say({ hello: "not-a-real-build" });
+  const you = last(anyone, "you");
+  const cred = you && you.ice.find((s) => s.credential);
+  // Known and left to the owner (the full audit's WEB-2, parts 3 to 5): no Origin allow-list and no rate limit yet.
+  console.log(`INFO  a stranger (another site's Origin, a made-up build id) who hosts a room gets a TURN login: ${!!cred}`);
+  const before = turn.calls;
+  const wrong = await w.connect("/room/" + you.code);
+  await wrong.say({ hello: "another-build" });
+  check("WEB-TURN a guest refused for his build does not cost a TURN API call", turn.calls === before,
+    `TURN API called ${turn.calls - before} time(s) for a hello that was then refused: ${JSON.stringify(wrong.msgs)}`);
+  check("WEB-TURN the TURN API call has a time limit (AbortSignal)", !!turn.lastInit?.signal, "fetch() is called with no signal: a hung API call holds every hello");
+  // One socket, five hellos sent before the first is answered (the room takes other messages while the API call
+  // waits, index.js:88): one login each?
+  turn = { calls: 0, mode: "slow" };
+  const w5 = world();
+  const spam = await w5.connect("/room/new");
+  await Promise.all([1, 2, 3, 4, 5].map(() => spam.say({ hello: "b", seats: 4 })));
+  check("WEB-TURN one socket gets one TURN login, however many hellos it sends", turn.calls === 1,
+    `${turn.calls} TURN API calls and ${spam.msgs.filter((m) => "you" in m).length} {you} answers for one socket: index.js:85 tests me.build, which is set only after the await at line 89`);
+  turn = { calls: 0, mode: "ok" };
+  // port 53 is filtered, the rest kept
+  check("port 53 urls are removed, the others kept", JSON.stringify(you.ice).includes(":3478") && !JSON.stringify(you.ice).includes(":53"));
+}
+
+// 2. A hung TURN API: does hello still get an answer?
+{
+  turn = { calls: 0, mode: "hang" };
+  const w = world();
+  const host = await w.connect("/room/new");
+  host.say({ hello: "b1", seats: 4 }); // never resolves
+  await new Promise((r) => setTimeout(r, 300));
+  check("WEB-TURN a hung TURN API does not hold the seat message", !!last(host, "you"), "no {you} after 300 ms: the game gives up at 10 s with 'Could not reach the room server'");
+  check("and it is STUN only", JSON.stringify(last(host, "you")?.ice) === JSON.stringify([{ urls: ["stun:stun.cloudflare.com:3478"] }]));
+  turn = { calls: 0, mode: "fail" };
+  const w2 = world();
+  const h2 = await w2.connect("/room/new");
+  await h2.say({ hello: "b1", seats: 4 });
+  check("a failed TURN API call falls back to STUN only", JSON.stringify(last(h2, "you")?.ice) === JSON.stringify([{ urls: ["stun:stun.cloudflare.com:3478"] }]));
+  const w3 = world(false);
+  const h3 = await w3.connect("/room/new");
+  await h3.say({ hello: "b1", seats: 4 });
+  check("missing secrets: STUN only, no API call", turn.calls === 1 && JSON.stringify(last(h3, "you")?.ice) === JSON.stringify([{ urls: ["stun:stun.cloudflare.com:3478"] }]));
+}
+
+// 3. Relaying: can a member forge the room's own messages?
+{
+  turn = { calls: 0, mode: "ok" };
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  const guest = await w.connect("/room/" + code); await guest.say({ hello: "b1", seats: 4 });
+  const n = host.msgs.length;
+  await guest.say({ to: 0, error: "Your account is banned" });
+  await guest.say({ to: 0, left: 1, joined: 3 });
+  await guest.say({ to: 0, you: 3, code: "');alert(1);('", ice: [{ urls: ["turn:evil.example"] }] });
+  const got = host.msgs.slice(n);
+  check("WEB-RELAY the room relays only sdp / ice fields between seats", got.every((m) => !("error" in m) && !("left" in m) && !("you" in m) && !("joined" in m)),
+    `the host received from seat 1: ${JSON.stringify(got)}`);
+  await guest.say({ to: 0, from: 2, type: "offer", sdp: "x" });
+  check("a seat cannot spoof another seat's number", host.msgs.at(-1).from === 1);
+  await guest.say({ to: 0, mid: "0", index: 0, ice: "candidate:1 1 udp 1 192.0.2.1 9 typ host", error: "x" });
+  check("an ICE candidate is relayed, with its own fields only", JSON.stringify(host.msgs.at(-1)) === JSON.stringify({ from: 1, mid: "0", index: 0, ice: "candidate:1 1 udp 1 192.0.2.1 9 typ host" }));
+  const m = host.msgs.length;
+  await guest.say({ to: 7, sdp: "x" }); await guest.say({ to: "0", sdp: "x" }); await guest.say({ to: 1, sdp: "x" });
+  check("a relay to a seat that does not exist, a string seat, or himself goes nowhere", host.msgs.length === m && guest.closed === null);
+}
+
+// 4. Client data that is not an object.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  for (const text of ["null", "5", "[1]", '"x"', "true"]) {
+    const g = await w.connect("/room/" + last(host, "you").code); await g.say({ hello: "b1" });
+    let threw = "";
+    try { await g.say(text); } catch (e) { threw = String(e); }
+    check(`JSON ${text} does not throw, and closes the socket unless it is an object`, !threw && (text === "[1]") === (g.closed === null), threw);
+    await g.leave();
+  }
+  const big = await w.connect("/room/" + last(host, "you").code);
+  await big.say("x".repeat(16385));
+  check("a 16 KiB+ message closes the socket", big.closed?.code === 1009);
+  const bin = await w.connect("/room/" + last(host, "you").code);
+  await bin.room.webSocketMessage(bin.server, new ArrayBuffer(4));
+  check("a binary message closes the socket", bin.closed?.code === 1009);
+}
+
+// 5. The lock: a friend whose socket opened before the start and whose hello comes after it.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  const g1 = await w.connect("/room/" + code); await g1.say({ hello: "b1", seats: 4 });
+  const late = await w.connect("/room/" + code); // accepted: not locked yet
+  await host.say({ lock: 1 });
+  await late.say({ hello: "b1", seats: 4 });
+  check("WEB-LOCK a hello that arrives after the lock is refused", !last(late, "you") && !!last(late, "error"),
+    `the late friend got ${JSON.stringify(late.msgs.at(-1))} and the players got ${JSON.stringify(host.msgs.at(-1))}: he sits in a started match's room`);
+  const after = await w.connect("/room/" + code);
+  check("a socket opened after the lock is refused", after.msgs[0]?.error === "That match has already started");
+}
+
+// 6. Seats: reuse after a leave, the full room, squatting without hello.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  const b = await w.connect("/room/" + code); await b.say({ hello: "b1", seats: 4 });
+  const c = await w.connect("/room/" + code); await c.say({ hello: "b1", seats: 4 });
+  await b.leave();
+  check("the others are told who left", last(host, "left")?.left === 1 && last(c, "left")?.left === 1);
+  const d = await w.connect("/room/" + code); await d.say({ hello: "b1", seats: 4 });
+  const you = last(d, "you");
+  console.log(`INFO  seat reuse: the newcomer got seat ${you.you} with peers ${JSON.stringify(you.peers)}; seat 2 (older) was told ${JSON.stringify(c.msgs.at(-1))}`);
+  check("WEB-SEAT (info) a freed seat is reused, so a newcomer can have a LOWER seat than an older player", you.you === 1 && you.peers.includes(2));
+  const e = await w.connect("/room/" + code); await e.say({ hello: "b1", seats: 4 });
+  const f = await w.connect("/room/" + code);
+  check("a fifth player is refused", f.msgs[0]?.error === "That room is full");
+  await host.leave();
+  const g = await w.connect("/room/" + code);
+  check("a room whose host left takes nobody", g.msgs[0]?.error === "No room with that code");
+  // squatting
+  const w2 = world();
+  const h2 = await w2.connect("/room/new"); await h2.say({ hello: "b1", seats: 4 });
+  const code2 = last(h2, "you").code;
+  const silent = [];
+  for (let i = 0; i < 3; i++) silent.push(await w2.connect("/room/" + code2)); // never say hello
+  const early = await w2.connect("/room/" + code2);
+  check("a room full of sockets that have not said hello yet is full", early.msgs[0]?.error === "That room is full");
+  clock.skip += 16000;
+  const friend = await w2.connect("/room/" + code2);
+  check("WEB-SQUAT sockets that never say hello do not hold seats for ever", friend.msgs[0]?.error !== "That room is full",
+    `3 silent sockets fill the room: the friend is told ${JSON.stringify(friend.msgs[0])}; nothing times a silent socket out`);
+  await friend.say({ hello: "b1" });
+  check("the friend gets a freed seat", last(friend, "you")?.you === 1 && silent.every((x) => x.closed?.reason === "no hello"));
+  autoAck = false; // a socket whose close was not answered yet can still send
+  const w3 = world();
+  const h3 = await w3.connect("/room/new"); await h3.say({ hello: "b1", seats: 4 });
+  const ghost = await w3.connect("/room/" + last(h3, "you").code);
+  clock.skip += 16000;
+  const taker = await w3.connect("/room/" + last(h3, "you").code); await taker.say({ hello: "b1" });
+  await ghost.say({ hello: "b1" });
+  check("a closed silent socket's late hello seats nobody twice", last(taker, "you")?.you === 1 && !last(ghost, "you") && !h3.msgs.slice(1).some((m) => m.joined !== 1));
+  await taker.leave();
+  check("and does not stop the others being told who left", last(h3, "left")?.left === 1);
+  autoAck = true;
+}
+
+// 7. Codes and routing.
+{
+  const w = world();
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) { const h = await w.connect("/room/new"); await h.say({ hello: "b", seats: 4 }); seen.add(last(h, "you").code); }
+  check("room codes: 5 letters, none of I O 0 1", [...seen].every((c) => /^[A-HJ-NP-Z2-9]{5}$/.test(c)) && seen.size > 290);
+  check("no upgrade header: 426", (await mod.default.fetch({ url: "https://rooms.test/room/new", headers: { get: () => null } }, w.env)).status === 426);
+  check("another path: 404", (await mod.default.fetch({ url: "https://rooms.test/x", headers: { get: () => "websocket" } }, w.env)).status === 404);
+  const lower = await w.connect("/room/abcde");
+  check("a join of a room that does not exist is refused", lower.msgs[0]?.error === "No room with that code");
+  const h = await w.connect("/room/new"); await h.say({ hello: "b1", seats: 99 });
+  check("the host's seats are clamped to 4", h.server.deserializeAttachment().seats === 4);
+  const first = await w.connect("/room/" + last(h, "you").code);
+  await first.say({ to: 0, sdp: "x" });
+  check("a message before hello closes the socket", first.closed?.reason === "hello first");
+}
+
+console.log(fails === 0 ? "\nall checks passed" : `\n${fails} check(s) FAILED`);
+process.exit(fails === 0 ? 0 : 1);

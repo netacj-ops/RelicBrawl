@@ -162,7 +162,14 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
   ("different version: refresh the page"), a full room (the host's hello says how many seats his build plays with, 4 now; a build that does not say gets 2, so the
   stage 2 build keeps working on the same Worker) and a room whose match has started (the host
   sends `{"lock": 1}` at the first start).
-- The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, and tells everyone who joined or left.
+- The lock is checked again at the hello (a socket opened before the start cannot be seated after it). A hello is
+  refused before the TURN login is fetched, one hello a socket is answered, and the TURN call has a 3 s limit (then
+  STUN only). A socket that has not said hello for 15 s gives its seat back when the next player joins.
+- The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, those fields only (a player's message
+  can never read as the room's own), and tells everyone who joined or left.
+- `net/worker/test/rooms.test.mjs` (`npm test` in `net/worker`) runs the Worker's source against a stand-in for
+  the Durable Object runtime: no network, no Cloudflare. Not done yet, the owner's call (full audit, WEB-2): an
+  Origin allow-list, a per-IP rate limit and a billing alert, so a stranger who hosts a room still gets a TURN login.
   No game data goes through Cloudflare; once the match has started the WebSocket can close (before that, a guest whose host left is told "The host left the room", and a host who lost the room server is told so).
 - **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the moves file and the `build_id.json`
   the export step writes (the git commit), plus the net protocol version. PLAN §8.2's rule.

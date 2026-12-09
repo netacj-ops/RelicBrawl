@@ -6,6 +6,7 @@ import { DurableObject } from "cloudflare:workers";
 const SEATS = 4; // the most a room can hold; the host's hello says how many his build plays with (2 if it does not say)
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
+const SILENT_MS = 15000; // a socket this old that never said hello gives its seat back (the game itself gives up at 10 s)
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 
 // STUN, plus Cloudflare's TURN relay for players whose routers block a direct connection (two homes often do).
@@ -18,11 +19,12 @@ async function iceServers(env) {
       method: "POST",
       headers: { Authorization: `Bearer ${env.TURN_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({ ttl: 14400 }),
+      signal: AbortSignal.timeout(3000), // a hung call must not hold the hello: the game gives up on the room at 10 s
     });
     const list = (await r.json()).iceServers;
     if (!r.ok || !Array.isArray(list)) return ICE;
-    // Browsers refuse port 53.
-    return list.map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)) }));
+    // Browsers refuse port 53, and a whole list that has a server with no address left.
+    return list.map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)) })).filter((s) => s.urls.length);
   } catch {
     return ICE;
   }
@@ -50,7 +52,18 @@ export class Room extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     const host = url.searchParams.has("host");
-    const seated = this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment());
+    const seated = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (a.seat < 0) continue; // closed below, on an earlier join
+      if (a.build || !(Date.now() - a.at > SILENT_MS)) {
+        seated.push(a);
+        continue;
+      }
+      // A hidden tab, or someone holding seats: it never said hello, so nobody was told about it.
+      ws.serializeAttachment({ ...a, seat: -1 });
+      ws.close(1000, "no hello");
+    }
     const taken = seated.map((a) => a.seat);
     const pair = new WebSocketPair();
     // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
@@ -68,7 +81,7 @@ export class Room extends DurableObject {
     let seat = 0;
     while (taken.includes(seat)) seat++;
     this.ctx.acceptWebSocket(pair[1]);
-    pair[1].serializeAttachment({ seat, code: url.pathname.slice(1), build: "" });
+    pair[1].serializeAttachment({ seat, code: url.pathname.slice(1), build: "", at: Date.now() });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -80,18 +93,34 @@ export class Room extends DurableObject {
     } catch {
       return ws.close(1003, "not JSON");
     }
+    if (msg === null || typeof msg !== "object") return ws.close(1003, "not an object");
     const me = ws.deserializeAttachment();
-    let others = this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]);
+    if (me.seat < 0) return; // closed for never saying hello: its seat may be someone else's by now
+    const seats = () => this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]).filter(([, a]) => a.seat >= 0);
+    let others = seats();
     if (!me.build) {
       // The first message: {"hello": build}. Everyone must run the host's build (PLAN §8.2).
       if (typeof msg.hello !== "string" || !msg.hello || msg.hello.length > 100) return ws.close(1003, "hello first");
-      // Fetched before anyone is told he is here: the room can take other messages while this waits.
-      const ice = await iceServers(this.env);
-      others = this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]);
-      const hostSeat = me.seat === 0 ? me : (others.find(([, a]) => a.seat === 0) || [])[1];
-      if (!hostSeat || (me.seat !== 0 && hostSeat.build !== msg.hello)) {
-        ws.send(JSON.stringify({ error: "Different game version: both of you refresh the page" }));
-        return ws.close(1000, "build");
+      if (me.asked) return; // one hello a socket: each one costs a TURN login
+      // Why this hello is refused, if it is: the match started (his socket was opened before the lock), or his build is not the host's.
+      const refusal = () => {
+        if (others.some(([, a]) => a.locked)) return "That match has already started";
+        const host = me.seat === 0 ? me : (others.find(([, a]) => a.seat === 0) || [])[1];
+        return !host || (me.seat !== 0 && host.build !== msg.hello) ? "Different game version: both of you refresh the page" : "";
+      };
+      let refuse = refusal(); // before the TURN login is paid for
+      let ice;
+      if (!refuse) {
+        me.asked = true;
+        ws.serializeAttachment(me);
+        // Fetched before anyone is told he is here: the room can take other messages while this waits.
+        ice = await iceServers(this.env);
+        others = seats();
+        refuse = refusal(); // the host may have left or started during the wait
+      }
+      if (refuse) {
+        ws.send(JSON.stringify({ error: refuse }));
+        return ws.close(1000, "refused");
       }
       me.build = msg.hello;
       if (me.seat === 0) me.seats = Math.min(Math.max(msg.seats | 0, 2), SEATS);
@@ -106,16 +135,24 @@ export class Room extends DurableObject {
       me.locked = true;
       return ws.serializeAttachment(me);
     }
-    // After hello: only relays, {"to": seat, "sdp" | "ice": ...}.
+    // After hello: only relays, {"to": seat, "sdp" | "ice": ...}, and only those fields: a player's message must
+    // never read as the room's own ({"error"}, {"you"}, {"left"}).
     const to = others.find(([, a]) => a.seat === msg.to && a.build);
-    if (to) to[0].send(JSON.stringify({ ...msg, to: undefined, from: me.seat }));
+    if (!to) return;
+    if (typeof msg.sdp === "string" && typeof msg.type === "string") to[0].send(JSON.stringify({ from: me.seat, type: msg.type, sdp: msg.sdp }));
+    else if (typeof msg.ice === "string" && typeof msg.mid === "string" && typeof msg.index === "number") {
+      to[0].send(JSON.stringify({ from: me.seat, mid: msg.mid, index: msg.index, ice: msg.ice }));
+    }
   }
 
   webSocketClose(ws) {
     const me = ws.deserializeAttachment();
     if (!me.build) return; // never got past hello: nobody was told he joined
     for (const o of this.ctx.getWebSockets()) {
-      if (o !== ws) o.send(JSON.stringify({ left: me.seat }));
+      if (o === ws) continue;
+      try {
+        o.send(JSON.stringify({ left: me.seat }));
+      } catch {} // a socket this room closed whose close is not answered yet: the rest must still be told
     }
   }
 

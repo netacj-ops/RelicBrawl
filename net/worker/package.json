@@ -2,6 +2,9 @@
   "name": "relic-brawl-rooms",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node test/rooms.test.mjs"
+  },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.1",
     "cf": "*",
