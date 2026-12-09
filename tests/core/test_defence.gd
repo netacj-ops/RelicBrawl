@@ -760,6 +760,27 @@ func test_a_locked_shield_only_tilts() -> void:
 		assert_eq(t.state, S.SHIELD, at + ", the next step")
 
 
+## A review case (the full audit's DEFENCE-3): a flick made under the lock does not wait for the lock to open (MVP
+## §2.4: the stick then only tilts, "no dodge flick"). Special let go with Shield and the stick still held, in the
+## shield or in shieldstun: no roll, the shield stays.
+func test_a_flick_under_the_lock_does_not_roll_when_the_lock_opens() -> void:
+	for stunned: bool in [false, true]:
+		var t := _defence(100, 240)
+		t.facing = 1
+		var states: Array[int] = []
+		for k in 6:
+			_step([N, _in(SH | InputFrame.SPECIAL)])
+		if stunned:
+			t.block(12, 0)  # a blocked hit, as the Sim calls it
+		for k in 6:
+			_step([N, _in(SH | InputFrame.SPECIAL, 127, 0)])  # the flick, locked
+		for k in 20:
+			_step([N, _in(SH, 127, 0)])  # the lock opens; in the second run the shieldstun ends 6 steps later
+			states.append(t.state)
+		assert_false(states.has(S.ROLL_F), "no roll when the lock opens (in shieldstun: %s)" % stunned)
+		assert_eq([t.state, t.tilt_x], [S.SHIELD, 2048], "the shield, tilted")
+
+
 func test_the_right_stick_dodges_out_of_shield() -> void:
 	for c in [[InputFrame.C_RIGHT, S.ROLL_F], [InputFrame.C_LEFT, S.ROLL_B], [InputFrame.C_DOWN, S.SPOT_DODGE],
 			[InputFrame.C_NONE, S.ROLL_F], [InputFrame.C_UP, S.ATTACK]]:

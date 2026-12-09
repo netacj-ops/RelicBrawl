@@ -65,9 +65,19 @@ func _shield_locked() -> bool:
 	return InputFrame.held(_input, InputFrame.SPECIAL) or InputFrame.held(_input, InputFrame.GRAB)
 
 
+## True under the lock, where no dodge flick waits (MVP §2.4): one made or still held then gives no roll when the
+## lock opens.
+func _lock_flicks() -> bool:
+	if not _shield_locked():
+		return false
+	flicks |= (NO_PRESS << (FLICK_LEFT * 4)) | (NO_PRESS << (FLICK_RIGHT * 4)) | (NO_PRESS << (FLICK_DOWN * 4))
+	return true
+
+
 ## SHIELD_STUN: nothing comes out, the tilt stays; SHIELD on the step it ends, acting at once (MVP §4.2). After
 ## GUARD_CANCEL blocked hits in a row a dodge cuts it, intangible from its first frame.
 func _shield_stun() -> void:
+	_lock_flicks()
 	if stun == 0:
 		_enter(State.SHIELD)
 		state_frame = SHIELD_MIN  # its 3 frames are long over
@@ -94,7 +104,7 @@ func _shield_drop() -> void:
 ## Out-of-shield rule 2: a left-stick dodge unless the shield is locked, or a right-stick one (a Smash press not up:
 ## sideways a roll that way, down a spot dodge, no direction a forward roll). Both need Shield held.
 func _shield_dodge() -> bool:
-	if not _shield_locked() and _ground_dodge(true):
+	if not _lock_flicks() and _ground_dodge(true):
 		return true
 	if not InputFrame.held(_input, InputFrame.SHIELD) or not _waiting(InputFrame.SMASH) or smash_dir == InputFrame.C_UP:
 		return false
