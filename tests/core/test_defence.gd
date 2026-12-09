@@ -528,7 +528,7 @@ func test_directional_air_dodge_moves_and_has_more_landing_lag() -> void:
 
 
 func test_directional_air_dodge_grabs_a_ledge_from_frame_24() -> void:
-	# Toward the stage from 40 px off the left ledge, 18 px below its top: in the grab box from state_frame 8.
+	# Toward the stage from 40 px off the left ledge, 18 px below its top: in the grab box long before state_frame 23.
 	var f := _alone(100)
 	f.spawn(40, 218)
 	f.facing = 1

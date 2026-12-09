@@ -659,6 +659,84 @@ func test_grab_only_while_moving_down() -> void:
 	assert_eq(f.state, S.LEDGE_HANG)
 
 
+
+## Steps neutral until LEDGE_HANG, at most `limit` steps. Returns the step he grabbed on, or 0.
+func _grab_step(limit: int) -> int:
+	for k in range(1, limit + 1):
+		_hold(N)
+		if f.state == S.LEDGE_HANG:
+			return k
+	return 0
+
+
+## Falls from rest, feet 30 px above the left ledge's top, `out` px off its corner, facing `face` (1 faces the
+## stage). Returns the step he grabbed on, or 0.
+func _fall_beside(out: int, face: int) -> int:
+	f.spawn(sim.stage.ledge_x(0) / Fighter.SUB - out, sim.stage.floor_y / Fighter.SUB - 30)
+	f.facing = face
+	return _grab_step(60)
+
+
+# The owner: "the ledge grab and snap doesnt feel like it grabs well enough". Ultimate's cliff_hang_data for Mario
+# and Marth: the corner may be 16 u (33.47 px) in front of his centre and 9.6 u (20.08 px) behind it.
+func test_the_reach_is_16_u_in_front_and_9_6_u_behind() -> void:
+	assert_eq([_fall_beside(33, 1), _fall_beside(34, 1)], [22, 0], "facing the stage: 33 px out grabs, 34 misses")
+	assert_eq([_fall_beside(20, -1), _fall_beside(21, -1)], [22, 0], "facing away: 20 px out grabs, 21 misses")
+	_fall_beside(20, -1)
+	assert_eq(f.facing, 1, "a grab from behind turns him to the stage")
+
+
+func test_from_above_he_is_caught_as_his_feet_pass_16_px_below_the_ledge() -> void:
+	f.spawn(sim.stage.ledge_x(0) / Fighter.SUB - 30, sim.stage.floor_y / Fighter.SUB - 30)
+	f.facing = 1
+	var before := 0
+	for k in 60:
+		before = f.y
+		_hold(N)
+		if f.state == S.LEDGE_HANG:
+			break
+	assert_eq(f.state, S.LEDGE_HANG)
+	assert_lt(before - sim.stage.floor_y, Fighter.GRAB_TOP, "the step before, his feet were above the box")
+
+
+func test_from_below_a_double_jump_that_peaks_in_the_box_grabs_on_its_way_down() -> void:
+	for start: int in [110, 116, 118, 122]:  # feet this far below the ledge top; the last one peaks under the box
+		f.spawn(sim.stage.ledge_x(0) / Fighter.SUB - 30, sim.stage.floor_y / Fighter.SUB + start)
+		f.facing = 1
+		_hold(_in(J))
+		var apex := f.y
+		var apex_k := 0
+		var grabbed := 0
+		for k in range(1, 40):  # the apex is step 25; 40 ends before a miss falls to the blast line
+			_hold(N)
+			if f.state == S.LEDGE_HANG:
+				grabbed = k
+				break
+			if f.y < apex:
+				apex = f.y
+				apex_k = k
+		if apex - sim.stage.floor_y <= Fighter.GRAB_BOTTOM:
+			assert_between(grabbed - apex_k, 1, 2, "%d px below: caught on the way down at once" % start)
+		else:
+			assert_eq(grabbed, 0, "%d px below: the apex is under the box" % start)
+
+
+func test_rising_through_the_box_never_grabs() -> void:
+	f.spawn(sim.stage.ledge_x(0) / Fighter.SUB - 20, sim.stage.floor_y / Fighter.SUB + 58)
+	f.facing = 1
+	f.vy = -900
+	var grabbed := 0
+	for k in range(1, 60):
+		var py := f.y
+		_hold(N)
+		if f.state == S.LEDGE_HANG:
+			grabbed = k
+			break
+		var below: int = f.y - sim.stage.floor_y
+		if below >= Fighter.GRAB_TOP and below <= Fighter.GRAB_BOTTOM:
+			assert_true(f.y <= py, "step %d: in the box's height but not moving down, so no grab" % k)
+	assert_eq(grabbed, 18, "caught on the first step down")
+
 func test_the_grab_snaps_over_two_frames() -> void:
 	f.spawn(80, 205)
 	assert_true(_wait_for(S.LEDGE_HANG, 30))

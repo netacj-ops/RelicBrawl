@@ -20,6 +20,7 @@ Parameter dumps:
 - P4: param field names: https://github.com/ultimate-research/skyline-smash/blob/master/src/params/common.rs
 - P5: vanilla per-fighter params (`cliff_jump_y`, `cliff_jump_x_speed`): https://github.com/fudgepop01/amiibo_research/blob/master/research/paramDecoding/common/param/fighter_param.xml
 - P6: Pikachu's vl params (`cliff_hang_data`): https://github.com/fudgepop01/amiibo_research/blob/master/research/paramDecoding/pikachu/vl.xml
+- P7: every fighter's vl params (`cliff_hang_data`), flat dump: https://github.com/PropaSmike/clone_pack_workbench/blob/main/clone_pack_gui/data/params/vl.tsv
 
 Move scripts and frame data:
 - A1: vanilla move scripts (ACMD dumps): https://github.com/WuBoytH/SSBU-Dumped-Scripts/tree/main/smashline. Folders used: `mario/mario`, `marth/marth`, `ike/ike`, `fox/fox`.
@@ -65,7 +66,7 @@ Melee decompilation:
 | Direction of travel | Normal air statuses can grab only while moving down. Zero vertical speed is not enough: HDR lists allowing it as one of its own changes | [C4] | LIKELY |
 | Holding down blocks the grab | The grab is blocked when stick y is below −0.66 (about 84/127) | [P1] `cliff_catch_cancel_stick_y`, [C7] | Value SURE. How it is used: LIKELY |
 | Reach behind | 0.6 × the reach in front, which is 40 % shorter | [P1] `cliff_back_range_x_mul`, [W1] | SURE |
-| Reach in front, above and below | Set per fighter in `cliff_hang_data`. Not decoded (§3) | [P6] | — |
+| Reach in front, above and below | Set per fighter in `cliff_hang_data`: the ledge corner must lie in the box from p2 to p1, x forward from his position, y up from his feet. Mario: (16, 21) and (−9.6, 7.5) u. Marth and Lucina: (16, 24) and (−9.6, 8) u. The 20 sword fighters: front 15 to 18 u, back 9 to 11 u, bottom 7 to 11 u, top 21 to 26.5 u | [P6], [P7] | Values SURE. Meaning LIKELY (read from the dump and the 0.6 back multiplier, not engine code) |
 | Grab limit | 6 grabs. Landing or being hit resets the count | [P1] `cliff_max_count`, [W3] | SURE |
 | Aerial attacks | No grab until the aerial's animation is over. HDR adds grabbing from 5 frames after the first actionable frame as its own change | [C4] | LIKELY |
 | Directional air dodge | Can grab from frame 24 to the end of the dodge, for every fighter, moving up or down. Its ledge check is set to "always" | [A1] `EscapeAirSlide`, [W4] | SURE |
@@ -197,7 +198,7 @@ These gaps are in the code, not in MVP.md. But the MVP keeps today's ledge code,
 | `ledge_intangibility()` | Truncates each term | Float maths, so ours can be one frame long |
 
 Already matching:
-- the back reach (12 = 0.6 × 20);
+- the reach, since the ledge-feel fix: 16 u (33.47 px, `GRAB_FRONT` 8569) in front and 9.6 u (20.08 px, `GRAB_BACK` 5141) behind, Mario's and Marth's `cliff_hang_data` [P7]. Before it, the front reach was 20 px, Ultimate's back reach;
 - 6 grabs;
 - no ledge intangibility on a regrab;
 - the 44-frame drop lockout;
@@ -246,7 +247,7 @@ Checked and matching Ultimate:
 - The teeter's stick threshold and how long it lasts.
 
 **Ledge geometry and motion**
-- The grab box for a reference fighter. Pikachu's raw `cliff_hang_data` points are (16, 21) and (−11, 5) u, meaning not decoded. So `GRAB_FRONT`, `GRAB_TOP` and `GRAB_BOTTOM` cannot be checked.
+- The grab box's height. `cliff_hang_data` is decoded now (see the table; meaning LIKELY), but its height is per fighter (Mario 7.5 to 21 u, Marth 8 to 24 u), and none is ours. `GRAB_TOP` and `GRAB_BOTTOM` (16 to 48 px, 7.65 to 22.94 u) stay our pick inside the sword band.
 - What `cliff_robbed_speed_y` = 20 does to the trump's vertical motion.
 - The distances moved by the ledge roll and the climb.
 - Drift and fast fall during the ledge jump.
