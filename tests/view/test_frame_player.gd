@@ -82,3 +82,44 @@ func test_a_ledge_grab_plays_the_catch_then_the_hang() -> void:
 	f.state_frame = 5
 	assert_eq(game._anim(0, f).slice(0, 2), ["ledge_hang", 5.0])
 
+
+## The full audit's ANIM-2. MVP §8.6: a roll's or spot dodge's strip is stretched to the dodge's length (Ultimate slows a staled roll's animation, research
+## 03 §1.11), so no drawing is held after the strip is over. Six rolls in a row, by Shield and a flick to the centre.
+func test_a_staled_roll_plays_its_strip_over_its_whole_length() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	var f: Fighter = game.sim.fighters[0]
+	var S := Fighter.State
+	var none := InputFrame.NEUTRAL
+	var shield: int = InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	for k in 20:
+		game.sim.step(PackedInt32Array([none, none]))
+	var lengths: Array[int] = []
+	var held: Array[int] = []  # game frames on which the strip was already over
+	var ends: Array[bool] = []  # the roll's last frame shows the strip's last drawing
+	for roll in 6:
+		for k in 6:
+			game.sim.step(PackedInt32Array([shield, none]))
+		var to_centre: int = 127 if f.x < 240 * Fighter.SUB else -127
+		game.sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SHIELD, to_centre, 0), none]))
+		var st: int = f.state
+		assert_true(st == S.ROLL_F or st == S.ROLL_B, "roll %d began" % roll)
+		if st != S.ROLL_F and st != S.ROLL_B:
+			return
+		var entry: Dictionary = game.frames[0].anims[game.ANIMS[st]]
+		var frames := 0
+		var over := 0
+		var shown := -1
+		while f.state == st and frames < 200:
+			var a: Array = game._anim(0, f)
+			if roll == 0:
+				assert_eq(a[1], float(f.state_frame), "a fresh roll plays one strip frame a game frame")
+			over += int(int(a[1]) >= int(entry.len))
+			shown = FramePlayer.frame_at(entry, int(a[1]))
+			frames += 1
+			game.sim.step(PackedInt32Array([shield, none]))
+		lengths.append(frames)
+		held.append(over)
+		ends.append(shown == int(entry.frames) - 1)
+	assert_eq(lengths.max(), 38, "the sixth is a fully stale forward roll: %s" % [lengths])
+	assert_eq(held, [0, 0, 0, 0, 0, 0], "frames each roll (%s long) held its last drawing after its strip was over" % [lengths])
+	assert_eq(ends, [true, true, true, true, true, true], "each roll ends on its strip's last drawing")

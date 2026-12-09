@@ -2233,10 +2233,10 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 | BREAK_DOWN | `knockdown`, then `getup` | `knockdown`'s whole strip stretched over its first 25 frames, then held on its last frame; `getup` spread over the `break_stand_frames` after |
 | DIZZY | `dizzy` | Looped |
 | DIZZY_END | `dizzy` | Played on. A wake-up animation is wanted later |
-| ROLL_F | `roll_f` | |
-| ROLL_B | `roll_b` | |
-| SPOT_DODGE | `spot_dodge` | |
-| AIR_DODGE | `air_dodge` | |
+| ROLL_F | `roll_f` | Frame = `state_frame` × the strip's length / the dodge's length (§6.6): a stale dodge is longer and its strip slows with it, as Ultimate's does ([03] §1.11), so no recovered-looking last drawing is held while he still cannot act (the full audit's ANIM-2). A fresh one plays frame for frame |
+| ROLL_B | `roll_b` | As ROLL_F |
+| SPOT_DODGE | `spot_dodge` | As ROLL_F |
+| AIR_DODGE | `air_dodge` | Not stretched yet: an air dodge with a direction lasts 71 to 115 frames against the strip's 52, so its last drawing is held (7 to 18 frames in common cases). Stretching it plays the tuck at about half speed: the owner's call on a moving sample (ANIM-2) |
 | HITSTUN | `hit` | While `hitlag > 0`, shake the sprite 1 px side to side |
 | TUMBLE | `tumble` | Same shake |
 | KNOCKDOWN | `knockdown`, then `down_wait` | `knockdown` (25 frames) over the bound, then `down_wait` looped from `state_frame` 25. Without a `down_wait` drawing, `knockdown` plays on |

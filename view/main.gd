@@ -527,6 +527,9 @@ func _anim(i: int, f: Fighter) -> Array:
 			if f.state_frame < 25:
 				return ["knockdown", minf(t * _len(i, "knockdown") / 25.0, _len(i, "knockdown") - 1), face, false]
 			return ["getup", (t - 25.0) * _len(i, "getup") / maxi(sim.tuning.break_stand_frames, 1), face, false]
+		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6)
+			var dodge: String = ANIMS[f.state]
+			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
 		S.HITSTUN:
 			return ["hit", t, face, true]
 		S.TUMBLE:
