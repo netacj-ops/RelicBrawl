@@ -2245,7 +2245,7 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 | GETUP_ROLL_F, GETUP_ROLL_B | `getup_roll_f`, `getup_roll_b` | By `state_frame`: 35 frames each, drawn in place (the sim moves him) |
 | Any state | | While `invincibility > 0`: drawn at half alpha when `(invincibility / 4) % 2 == 1` |
 
-Once `sim.winner()` is not −1 the fight has stopped wherever the winner is: he shows `victory` in any state.
+Once `sim.winner()` is not −1 the fight has stopped wherever the winner is: he shows `victory` in any state. His fields are frozen with the fight, so the view does not read them for him: a winner who was respawning is shown at his point (not hidden, not lifted), fully opaque, with no charge tremble and no shield bubble (the full audit's ANIM-1).
 
 Wave 2 states will show:
 

@@ -554,12 +554,13 @@ func _place(i: int) -> void:
 	if i >= count:
 		return
 	var f: Fighter = sim.fighters[i]
-	if f.state == S.OUT or (f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
+	var won: bool = sim.winner() == i  # the fight stopped on its last KO: his fields are frozen, his victory is not (MVP §8.6)
+	if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 		return
 	var a: Array = _anim(i, f)
 	var anim: String = a[0]
 	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
-	if f.state == S.RESPAWN:
+	if f.state == S.RESPAWN and not won:
 		pos.y -= _respawn_lift(f)
 	pos *= VIEW_SCALE
 	if a[3] and f.hitlag > 0:
@@ -568,13 +569,13 @@ func _place(i: int) -> void:
 	if _drawn(i, anim):
 		node = drawn
 		drawn.position = pos  # before play(): it adds the charge tremble
-		drawn.play(anim, int(a[1]), f.charging())
+		drawn.play(anim, int(a[1]), f.charging() and not won)
 	else:
 		doll.position = pos
-		dolls[i].show(anim, a[1], f.charging())
+		dolls[i].show(anim, a[1], f.charging() and not won)
 	node.visible = true
 	node.scale.x = a[2]
-	node.modulate.a = 0.5 if f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 
 
 ## World px the respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
@@ -686,11 +687,12 @@ func _draw() -> void:
 			draw_rect(Rect2(p.x / sub, p.z / sub, (p.y - p.x) / sub, 3), Color("8a7558"))
 	for i in count:
 		var f: Fighter = sim.fighters[i]
-		if f.state == S.OUT or (f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
+		var won: bool = sim.winner() == i  # as in _place(): the winner stands at his point
+		if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 			continue
 		var feet := Vector2(f.x / sub, f.y / sub)
 		if f.state == S.RESPAWN:
-			feet.y -= _respawn_lift(f)
+			feet.y -= 0.0 if won else _respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
 		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
 
@@ -702,7 +704,7 @@ func _draw_over() -> void:
 		var f: Fighter = sim.fighters[i]
 		if f.state == S.OUT:
 			continue
-		if f.shielding():
+		if f.shielding() and sim.winner() == -1:
 			var c: Vector3i = f.shield_circle()
 			var centre := Vector2(c.x, c.y) / sub
 			over.draw_circle(centre, c.z / sub, Color(PLAYER_COLOURS[i], 0.35))
