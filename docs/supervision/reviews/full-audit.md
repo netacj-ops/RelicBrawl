@@ -1,6 +1,6 @@
 # Full audit: the whole game
 
-2026-12-09. Code as of master `75c40e1`. Fixes are on the branch `audit-fixes` (worktree `C:\Users\netac\RelicBrawl-audit`), 31 commits on top of `75c40e1`, not pushed and not merged. Nothing in the main checkout was edited.
+2026-12-09. Code as of master `75c40e1`. Fixes are on the branch `audit-fixes` (worktree `C:\Users\netac\RelicBrawl-audit`), 31 commits, rebased onto the `controls` branch (`4568cc6`) at Game's request, not pushed and not merged. Nothing in the main checkout was edited.
 
 The owner's words: "start a full fable max audit the whole game for bugs and possible improvments any fixes you find do them you dont need permision".
 
@@ -17,7 +17,7 @@ The owner's words: "start a full fable max audit the whole game for bugs and pos
 
 Of the fixed ones 3 were rated high and 18 medium; the rest are low or improvements.
 
-Suite: 382 of 382 on `audit-fixes` (337 on master; 45 new tests, no existing test edited or deleted). With the `players` branch (`22b227b`, which holds `controls`) merged on top: 422 of 422 after four small conflicts and two test lines (see "Merging").
+Suite: 410 of 410 on `audit-fixes` after the rebase onto `controls` (365 there; 45 new tests, no existing test edited or deleted). Before the rebase, on master `75c40e1`: 382 of 382. With the `players` branch (`22b227b`) merged on the pre-rebase branch: 422 of 422 after the conflicts below were resolved (see "Merging").
 
 ## How it was done
 
@@ -181,10 +181,10 @@ Not doing: DATA-6 (`test_rng.gd` makes 71,027 of the suite's asserts; it is an e
 
 ## Merging
 
-- Branch `audit-fixes`, 31 commits, each one fix with its test, based on master `75c40e1`. A rebase is a no-op while master stays there.
+- Branch `audit-fixes`, 31 commits, each one fix with its test, rebased onto `controls` (`4568cc6`): a fast-forward once master is there. One conflict in the rebase (`docs/MVP.md`, two jab lines: the `controls` wording with 37 px). The branch as it was on master `75c40e1` is kept as `audit-fixes-before-rebase` (`0784b97`); the commit ids in this file are from before the rebase, the subjects are the same.
 - Commit trailers say `Co-Authored-By: Claude Fable 5.2`, as the harness asked (the brief said Opus 5.5).
 - `50395a2` (the launch at the stage's corner) and `4504fe1` (the start facing) are the two core commits a player can see. Each stands alone and can be left out.
 - A new saved Fighter field, `launched` (`62f2be8`): old and new builds do not match online, as with any sim change. Every export now gets a new build id (`d5829ad`), so they refuse each other cleanly.
 - `.import` files show as changed in the worktree (line endings): none is committed.
-- With `players` (`22b227b`): four conflicts. `view/main.gd`: keep their comment and this branch's `_go_online(code, link)` signature. `tests/view/test_stages.gd`: their file, then this branch's `_click` helper and click test, with `game.players.fight.emit()` added before `game.picker.chosen.emit("swamp")`. `tests/view/test_game_flow.gd`: the same one line in `test_the_victory_counts_from_the_win_that_stands`. `docs/MVP.md`: their two jab lines with 35 px changed to 37. The resolved files are in the shared notes folder under `full-audit-merge/`; the combined tree passed 422 of 422.
+- With `players` (`22b227b`), after the rebase: two conflicts. `view/main.gd`: keep their comment and this branch's `_go_online(code, link)` signature. `tests/view/test_stages.gd`: their file, then this branch's `_click` helper and click test, with `game.players.fight.emit()` added before `game.picker.chosen.emit("swamp")`. One more line, no conflict but a failing test without it: the same `game.players.fight.emit()` in `test_the_victory_counts_from_the_win_that_stands` (`tests/view/test_game_flow.gd`). The resolved files are in the shared notes folder under `full-audit-merge/`; the combined tree passed 422 of 422 (measured before the rebase).
 - `online-rollback` (`f59fa9d`) merges with no conflict.
