@@ -1333,7 +1333,7 @@ A landing next to an edge never starts a teeter.
   - The 4 frames at top speed are `landing_heavy_frame` 4 (43 of 83 fighters), whose meaning is *unverified*.
   - A short hop lands light. A full hop, a fall from a platform's height and every fast fall land heavy.
 - **An auto-cancelled aerial** lands heavy: `heavy_landing_frames` (W; LIKELY).
-- **`airtime`** counts only while `ground == -1` (§4.6). Today it also counts on the ground. So a fighter who stood still, walked off and grabbed the ledge got the full air bonus.
+- **`airtime`** counts only while `ground == -1` (§4.6). Today it also counts on the ground. So a fighter who stood still, walked off and grabbed the ledge got the full air bonus. Leaving the respawn platform sets `airtime = 0`: the wait on it (120 to 360 frames with `ground == -1`) is not time in the air either (the full audit's MOVE-3).
 
 #### 4.7.8 Ledges
 
@@ -2614,6 +2614,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | `test_respawn_waits_for_the_platform_and_gives_invincibility` | `Sim.new(1, 1, 3)`, `f.spawn(240, 290)`, neutral until RESPAWN. (a) Then (0, 127) held. (b) Again, neutral throughout | (a) RESPAWN at `state_frame` 119; AIR at 120 with `invincibility` 120, `invuln` 0, `intangible()` false, `invincible()` true. (b) RESPAWN at 359; AIR at 360 with `invincibility` 60 |
 
 **`test_match.gd`**
+| `test_the_respawn_platform_does_not_count_as_airtime` | `Sim.new(1, 1, 3)`, `f.spawn(240, 290)`, neutral until RESPAWN, then 360 neutral frames | AIR with `airtime` 0 on his first frame off the platform, 5 after 5 more (the full audit's MOVE-3) |
 
 | Test | Proves |
 |---|---|

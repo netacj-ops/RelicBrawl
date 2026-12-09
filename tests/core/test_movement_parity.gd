@@ -866,6 +866,19 @@ func test_trump_lockout_is_44_frames() -> void:
 
 # --- respawn (§4.7.9) ---
 
+## A review case (the full audit's MOVE-3): the wait on the respawn platform is not time in the air. `airtime`
+## (§4.7.7) starts when he leaves it, so his next ledge grab does not get the long-fall intangibility for free.
+func test_the_respawn_platform_does_not_count_as_airtime() -> void:
+	sim = Sim.new(1, 1, 3)
+	f = sim.fighters[0]
+	f.spawn(240, 290)
+	assert_true(_wait_for(S.RESPAWN, 60), "KO'd under the stage")
+	_hold(N, 360)
+	assert_eq([f.state, f.airtime], [S.AIR, 0], "forced off at 360: his first frame in the air")
+	_hold(N, 5)
+	assert_eq(f.airtime, 5)
+
+
 func test_respawn_waits_for_the_platform_and_gives_invincibility() -> void:
 	for pushed in [true, false]:
 		sim = Sim.new(1, 1, 3)

@@ -146,6 +146,7 @@ func _respawn() -> void:
 	if state_frame >= RESPAWN_MAX or (state_frame >= RESPAWN_WAIT and acted):
 		invincibility = respawn_invincibility(state_frame)
 		invuln = 0
+		airtime = 0  # the wait on the platform is not time in the air (the ledge's intangibility reads it)
 		_enter(State.AIR)
 
 
