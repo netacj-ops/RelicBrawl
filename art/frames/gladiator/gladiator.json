@@ -2030,6 +2030,27 @@
     "ready"
    ],
    "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/getup_attack.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
+  },
+  "ledge_catch": {
+   "png": "ledge_catch.png",
+   "frames": 12,
+   "at": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "len": 12,
+   "loop": false,
+   "art_source": "3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/ledge_catch.json (refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py"
   }
  }
 }

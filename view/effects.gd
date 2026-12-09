@@ -118,9 +118,9 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 	return true
 
 
-## Dust and the fast-fall glint for changes the sim sends no event for: under the feet on a landing (every way into LANDING, KNOCKDOWN
-## and BREAK_DOWN is one, but a jab lock's end), behind the back foot when a dash starts moving (a re-dash too) or a
-## skid starts.
+## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: under the feet on a landing (every way
+## into LANDING, KNOCKDOWN and BREAK_DOWN is one, but a jab lock's end), behind the back foot when a dash starts moving (a
+## re-dash too) or a skid starts, and on the ledge's corner once a grab's hand is on it.
 func _dust(fighters: Array) -> void:
 	if _was.size() != fighters.size():
 		_was.resize(fighters.size())
@@ -140,6 +140,9 @@ func _dust(fighters: Array) -> void:
 						_sheet("land_dust", feet)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
+		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
+			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
+			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
 		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
 			_spawn("glint", Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP), 10, 9.0, GLINT_COLOUR)
 		_was[i] = f.state

@@ -326,3 +326,7 @@ The owner: "Yes, with both fixes" (a darker Temple background, done in the scrip
 | pyramid near layer | `4617e35f-f1a8-43b0-bf6b-51754d90d475` |
 
 In the game's folders now: `art/stages/{colosseum,fjord,temple,castle,pyramid}/` (far.png, near.png, main.png, thumb.png, stage.json; the particle tile in each is drawn by `tools/art/stages/build_stages.py`, no image model). Five stages total: 16 pictures, 12 credits. All six stages: 26 pictures, 19.5 credits.
+
+## Ledge catch effect (2026-12-09)
+
+The owner: "yes to both" (a ledge-catch drawing and a hand effect). One 2x2 sheet, gpt_image_2_6, 1:1, 0.75 credits, job `afeabaaa-6126-462d-8fc4-4eee5a279863`: a small star flash with impact lines and two dust puffs. Same route as the other effects (`generate2dsprite.py process`, `hibit_fx.py pixelize --target-px 28 --colors 4 --anchor center`), then greyscale in `tools/art/fx/build_fx.py` -> `art/fx/ledge_catch.png`. The catch drawing itself is posed and rendered from the 3D model, no image model.

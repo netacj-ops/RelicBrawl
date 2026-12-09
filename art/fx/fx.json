@@ -112,6 +112,20 @@
     18
    ],
    "use": "dash start and skid: at the back foot, flipped with facing (drawn for facing right)"
+  },
+  "ledge_catch": {
+   "file": "ledge_catch.png",
+   "cell": [
+    30,
+    23
+   ],
+   "frames": 4,
+   "ticks": 3,
+   "anchor": [
+    15,
+    12
+   ],
+   "use": "a ledge grab, from LEDGE_HANG's state_frame 1: at the ledge corner (greyscale: tint it or not)"
   }
  }
 }

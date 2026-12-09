@@ -23,7 +23,7 @@ func _kinds(fx: Effects) -> Array:
 
 func test_every_sheet_is_whole_cells_in_a_row() -> void:
 	var sheets := Effects.load_sheets(Effects.FX_DIR)
-	assert_eq(sheets.size(), 8, "fx.json's 8 sheets")
+	assert_eq(sheets.size(), 9, "fx.json's 9 sheets")
 	for fx_name: String in sheets:
 		var s: Dictionary = sheets[fx_name]
 		assert_not_null(s.tex, fx_name)
@@ -126,4 +126,34 @@ func test_a_fast_fall_starts_a_glint() -> void:
 	assert_eq(fx._fx[0].at, Vector2(200, 100 - Effects.GLINT_UP), "at his chest")
 	fx.step(none, fighters)
 	assert_eq(_kinds(fx), ["glint"], "once: the fast fall goes on")
+	await wait_process_frames(2)  # _draw runs with it
+
+
+## MVP §11: a grab flashes once on the ledge's corner, when the snap ends with his hand on it.
+func test_a_ledge_grab_flashes_once_on_the_corner() -> void:
+	var fx := _effects()
+	var none: Array[Dictionary] = []
+	var f := Fighter.new()
+	f.spawn(200, 100)
+	f.state = S.AIR
+	var fighters: Array = [f]
+	fx.step(none, fighters)
+	f.state = S.LEDGE_HANG
+	f.state_frame = 0
+	f.facing = -1  # on the right ledge, facing the stage
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), [], "the grab step: halfway, the hand not home yet")
+	f.state_frame = 1
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["ledge_catch"])
+	assert_eq(fx._fx[0].at, Vector2(192, 68), "on the corner: HANG_X toward the stage, HANG_Y above his feet")
+	f.state_frame = 2
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["ledge_catch"], "once: the hang goes on")
+	f.state = S.LEDGE_CLIMB
+	fx.step(none, fighters)
+	f.state = S.LEDGE_HANG
+	f.state_frame = 2  # a step that skips frame 1 still flashes
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["ledge_catch", "ledge_catch"], "every grab flashes")
 	await wait_process_frames(2)  # _draw runs with it

@@ -695,6 +695,37 @@ def getup_attack():
         active=[(18, 19), (23, 24)])
 
 
+# ---------------------------------------------------------------- catching the ledge
+def ledge_catch():
+    """12 frames, on LEDGE_HANG's first frames (he cannot act before the 20th), then the hang loop from its first
+    drawing. Frame 0 is the reach: the sim draws him halfway to the hang point there, so the arm is at full stretch
+    and the hand not yet home, the body still coming in from outside with the legs trailing. From frame 1 the palm
+    is on the corner: the body swings in under the ledge, back out a little, and settles into the hang's pose."""
+    N = 12
+    T = Tracks()
+    T.key(0, root=(-13, -74), legs=(-26, -20, -6, -36, -35, -30), hips=12, spine=6, chest=6, look=34,
+          shield=(70, 30, 0, 22))
+    T.key(1, "lin", root=(-12.5, -72.5))
+    T.key(4, "out", root=(-10.5, -72), legs=(76, -70, 82, -78, -10, -15), hips=-22, spine=-6, chest=-4, look=8)
+    T.key(5, "out", shield=(-40, 20, 0, 14))
+    T.key(8, "io", root=(-12.5, -72), legs=(24, -92, 30, -98, -25, -25), hips=0, spine=2, chest=3, look=22,
+          shield=(-2, 15, 0, 14))
+    T.key(11, "io", root=(-12, -72), legs=(40, -100, 45, -105, -25, -25), hips=-6, spine=0, chest=2, look=18,
+          shield=(-15, 15, 0, 14))                                         # make_mvp.hang_pose: the loop's first drawing
+    seq, c = [], mm.corner(0, 1, 0)
+    frames = thin(T, N, must={N - 1}, deg=1.5)
+    for f in frames:
+        v = T.at(f)
+        p = mm.pose(list(v["root"]), legs=tuple(r(x) for x in v["legs"]), hips=[r(v["hips"][0]), 0, 10],
+                    spine=r(v["spine"][0]), chest=[r(v["chest"][0]), 0, 12], neck=0, look=r(v["look"][0]),
+                    shield=tuple(r(x) for x in v["shield"]))
+        mm.reach(p["root"], p["bones"], (mm.PALM, 0.5))
+        seq.append((f"f{f:02d}", mm.at_ledge(p, c), None))
+    a = mm.move("ledge_catch", N, seq, at=frames, note=ledge_catch.__doc__)
+    a["_note"] = a["_note"].replace("make_mvp.py", "refine.py")
+    return a
+
+
 def jab1():
     a = ma.jab1()
     a["roles"] = ["ready", "windup", "hit", "follow", "recover", "ready"]     # mvp_frames.ROLES
@@ -704,7 +735,8 @@ def jab1():
 OWN = {"walk": walk, "run": run, "fsmash": fsmash, "hit": hit, "fall": fall, "jump": jump, "tumble": tumble,
        "turn": turn, "turn_run": turn_run, "dash": dash, "land": land, "landing_lag": landing_lag,
        "knockdown": knockdown, "down_wait": down_wait, "getup": getup, "getup_roll_f": getup_roll_f,
-       "getup_roll_b": getup_roll_b, "getup_attack": getup_attack}
+       "getup_roll_b": getup_roll_b, "getup_attack": getup_attack, "ledge_catch": ledge_catch}
+HANG = ["ledge_catch"]          # at the ledge, with make_mvp.ledge_hang's corner
 FLOOR = ["knockdown", "down_wait", "getup", "getup_roll_f", "getup_roll_b", "getup_attack"]     # lying and getting up
 EXTRA = ["turn", "turn_run", "dash", "landing_lag"]      # more than the first 37: states that had a stand-in
 KEPT = {f.__name__.replace("shield_hold", "shield"): f for f in mm.MOVES}
@@ -745,7 +777,7 @@ def selfcheck():
 if __name__ == "__main__":
     selfcheck()
     OUT.mkdir(exist_ok=True)
-    assert len(NAMES) == 37 + len(EXTRA) + len(FLOOR)
+    assert len(NAMES) == 37 + len(EXTRA) + len(FLOOR) + len(HANG)
     for name in sys.argv[1:] or NAMES:
         a = make(name)
         (OUT / f"{name}.json").write_text(json.dumps(a, indent=1), encoding="utf-8")

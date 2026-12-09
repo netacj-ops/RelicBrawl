@@ -22,10 +22,11 @@ FX = {
     "ko_burst": "ko: at the blast line, turned to point into the screen (drawn pointing right)",
     "land_dust": "landing and bounce: at the feet",
     "dash_dust": "dash start and skid: at the back foot, flipped with facing (drawn for facing right)",
+    "ledge_catch": "a ledge grab, from LEDGE_HANG's state_frame 1: at the ledge corner (greyscale: tint it or not)",
 }
 
 
-TINTED = ("shield_ring", "ko_burst")       # view/effects.gd multiplies these by the player's colour
+TINTED = ("shield_ring", "ko_burst", "ledge_catch")       # greyscale: view/effects.gd can multiply these by the player's colour
 
 
 def neutral(sheet):
@@ -84,6 +85,8 @@ def preview(man, s=3):
              "land_dust": (176, gy), "dash_dust": (56, gy)}
     frames = []
     for n, m in man["fx"].items():
+        if n not in where:              # not a fight effect (the ledge catch has its own sample)
+            continue
         sheet = Image.open(OUT / m["file"])
         w, h = m["cell"]
         for t in range(m["frames"] * m["ticks"] + 8):

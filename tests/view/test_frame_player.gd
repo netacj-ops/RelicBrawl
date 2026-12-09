@@ -55,3 +55,17 @@ func test_lying_and_getting_up_show_their_drawings() -> void:
 	f.state_frame = 18
 	assert_eq(game._anim(0, f).slice(0, 2), ["getup_attack", 18.0])
 
+
+## MVP §8.6: a grab plays the catch (its frame 0 is the snap's halfway point), then the hang from its first drawing.
+func test_a_ledge_grab_plays_the_catch_then_the_hang() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	var f: Fighter = game.sim.fighters[0]
+	f.state = Fighter.State.LEDGE_HANG
+	assert_eq(game._len(0, "ledge_catch"), 12, "fable-refine's 12 drawings")
+	for c: Array in [[0, "ledge_catch", 0.0], [11, "ledge_catch", 11.0], [12, "ledge_hang", 0.0], [40, "ledge_hang", 28.0]]:
+		f.state_frame = c[0]
+		assert_eq(game._anim(0, f).slice(0, 2), [c[1], c[2]], "state_frame %d" % c[0])
+	game.use_doll = true  # the doll has no catch: the hang from the grab
+	f.state_frame = 5
+	assert_eq(game._anim(0, f).slice(0, 2), ["ledge_hang", 5.0])
+

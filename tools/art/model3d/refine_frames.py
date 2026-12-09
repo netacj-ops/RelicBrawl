@@ -25,7 +25,8 @@ NEW, ANIMS, GAME_ANIMS = mf.PREV / "refine", HERE / "anims_refine", mf.ANIMS
 OLD = NEW / "before"             # the game's renders before this pass (a copy of art/previews/model3d/mvp)
 mf.SOURCE = ("3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/{}.json "
              "(refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py")
-mf.MOVES, mf.STANDING = mf.MOVES + refine.EXTRA + refine.FLOOR, mf.STANDING + refine.EXTRA
+mf.MOVES, mf.STANDING = mf.MOVES + refine.EXTRA + refine.FLOOR + refine.HANG, mf.STANDING + refine.EXTRA
+mf.LEDGE.update({m: 0 for m in refine.HANG})
 mf.MVP, mf.ANIMS = NEW, ANIMS    # mvp_frames' game, sheet and check steps then work on the refined set
 BLADE = 1.2                     # the blade's new length against the bought model's (the owner: "a little longer")
 SAMPLE = ["walk", "run", "fsmash", "hit"]

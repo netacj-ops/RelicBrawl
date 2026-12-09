@@ -81,6 +81,7 @@ Melee decompilation:
 |---|---|---|---|
 | Snap | The fighter moves to the hang point over 2 frames (`cliff_catch_move_frame` 2) and can be hit during them. This is the two-frame punish, present since SSB4 | [P1], [W1] | Value SURE. Meaning LIKELY |
 | Grab animation | 19 frames. The first option is on frame 20 | [W1], [A1] `CliffCatch` (it sets a flag on frame 20) | SURE |
+| The catch's look | The catch animation; the `sys_cliff_catch` effect on the hand on frame 2; the catch sound on frame 3; rumble. Ours: `fable-refine`'s 12-frame `ledge_catch` drawing from the grab and the `ledge_catch` effect on the corner from `state_frame` 1 (Ultimate's frame 2); no sound or rumble | [A1] `CliffCatch` | LIKELY |
 | Grab animation on repeated grabs | Plays at rates 1, 1, 0.9375, 0.875, 0.8125, 0.75, 0.75, 0.75 by grab number. That is about 19, 19, 20, 22, 23, 25, 25 and 25 frames | [P2], [P3] `cliff_catch_motion_rate` | Values SURE. Meaning LIKELY |
 | Ledge intangibility | 4 to 104 frames on top of the 19-frame grab, so 23 to 123 frames in all. The formula is in §1.6 | [C5], [P1], [W1] | SURE |
 | Who gets it | Only the first grab since landing or being hit. A regrab gets none | [W1], [W3] | SURE |

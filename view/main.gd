@@ -446,6 +446,11 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.LANDING:
 			var land: String = "landing_lag" if f.land_lag > sim.tuning.heavy_landing_frames else "land"
 			return [land, t * _len(i, land) / maxi(f.land_lag, 1), face, false]
+		S.LEDGE_HANG:  # the catch on the grab's first frames, then the hang from its first drawing
+			var catch_len: int = _len(i, "ledge_catch") if _has(i, "ledge_catch") else 0
+			if f.state_frame < catch_len:
+				return ["ledge_catch", t, face, false]
+			return ["ledge_hang", t - catch_len, face, false]
 		S.LEDGE_JUMP:
 			return ["ledge_jump" if _has(i, "ledge_jump") else "jump", t, face, false]
 		S.ATTACK, S.AIR_ATTACK:
