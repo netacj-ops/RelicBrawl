@@ -8,6 +8,7 @@ extends Transport
 var _ws := WebSocketPeer.new()
 var _build := ""
 var _hello := false
+var _locked := false  # the host started the match: the room server is no longer needed
 var _ice: Array = []
 var _links: Dictionary = {}  # seat -> [WebRTCPeerConnection, inputs channel, control channel]
 var _due: Dictionary = {}  # seat -> when a connection to him was first expected, ms; gone once it is open
@@ -53,6 +54,7 @@ func drop(peer: int) -> void:
 
 
 func lock() -> void:
+	_locked = true
 	if _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_ws.send_text(JSON.stringify({"lock": 1}))
 
@@ -94,6 +96,9 @@ func _poll_room() -> void:
 		_ws.send_text(JSON.stringify({"hello": _build, "seats": 4}))
 	if me < 0 and error == "" and (state == WebSocketPeer.STATE_CLOSED or Time.get_ticks_msec() - _opened > ROOM_MS):
 		error = "Could not reach the room server: check your internet and try again"
+	elif me == 0 and not _locked and error == "" and state == WebSocketPeer.STATE_CLOSED:
+		# The server holds a room only while its host's WebSocket is open: friends now get "No room with that code".
+		error = "Lost the room server, so nobody can join this room: make a new one"
 	while _ws.get_available_packet_count() > 0:
 		var msg: Variant = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
 		if msg is Dictionary:
