@@ -45,10 +45,24 @@ const call = (method, params = {}, sessionId) => new Promise((r) => {
   ws.send(JSON.stringify({ id, method, params, sessionId }));
 });
 const games = []; // {targetId, sessionId}
+// ICE=host in the environment: the games get no STUN server, so same-PC browsers talk directly instead of out
+// through the router and back. The page's connections are kept in __pcs so their path can be read afterwards.
+const spy = `(() => { const O = RTCPeerConnection; window.__pcs = [];
+  window.RTCPeerConnection = function (cfg, ...r) { if (${process.env.ICE === "host"}) cfg = { ...cfg, iceServers: [] };
+    const pc = new O(cfg, ...r); __pcs.push(pc); return pc; };
+  window.RTCPeerConnection.prototype = O.prototype; })()`;
+const paths = `Promise.all(__pcs.map(async (pc) => { const st = [...(await pc.getStats()).values()];
+  const p = st.find((s) => s.type === "candidate-pair" && s.nominated && s.state === "succeeded");
+  const kind = (id) => (st.find((s) => s.id === id) || {}).candidateType;
+  const dc = st.filter((s) => s.type === "data-channel").map((s) => s.messagesSent + "/" + s.messagesReceived).join(" ");
+  return pc.connectionState + "/" + pc.iceConnectionState + (p ? " " + kind(p.localCandidateId) + ">" + kind(p.remoteCandidateId) + " rtt " + p.currentRoundTripTime + " req " + p.requestsSent + "/" + p.responsesReceived + " msgs " + dc : ""); })).then((a) => a.join(" | "))`;
 const open = async (word) => {
-  const { targetId } = await call("Target.createTarget", { url: page(word), newWindow: true });
+  const { targetId } = await call("Target.createTarget", { url: "about:blank", newWindow: true });
   const { sessionId } = await call("Target.attachToTarget", { targetId, flatten: true });
   await call("Runtime.enable", {}, sessionId);
+  await call("Page.enable", {}, sessionId);
+  await call("Page.addScriptToEvaluateOnNewDocument", { source: spy }, sessionId);
+  await call("Page.navigate", { url: page(word) }, sessionId);
   games.push({ targetId, sessionId });
 };
 const key = (g, type, k) => call("Input.dispatchKeyEvent", k === "Enter" ? { type, key: k, code: k, windowsVirtualKeyCode: 13 }
@@ -59,9 +73,9 @@ const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
 
 // The host opens a room and prints its code; the rest join it; the host says when all are connected; Enter starts.
-await open("host=1");
+await open("norender=1&host=1"); // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
-for (let i = 1; i < n; i++) await open("join=" + room[1]);
+for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
 await until(new RegExp(`lobby ${n} players ready`), 180);
 for (let i = 0; i < 20 && !find(/^NET seat \d frame/); i++) {
   click(games[0]); key(games[0], "keyDown", "Enter"); await sleep(80); key(games[0], "keyUp", "Enter"); await sleep(1500);
@@ -75,6 +89,10 @@ for (let t = 0; t < seconds * 2; t++) {
     await call("Target.closeTarget", { targetId: games[live].targetId });
     console.log("-- closed game " + (live + 1));
   }
+  if (process.env.STATS && t % 8 === 0) {
+    const r = await call("Runtime.evaluate", { expression: paths, awaitPromise: true, returnByValue: true }, games[1].sessionId);
+    console.log(`t${t / 2} game 2: ${r.result?.value}`);
+  }
   for (let i = 0; i < live; i++) key(games[i], "keyDown", (t + i) % 6 < 4 ? "d" : "a");
   for (let k = 0; k < 3; k++) {
     for (let i = 0; i < live; i++) key(games[i], "keyDown", "j");
@@ -83,6 +101,10 @@ for (let t = 0; t < seconds * 2; t++) {
     await sleep(90);
   }
   for (let i = 0; i < live; i++) { key(games[i], "keyUp", "a"); key(games[i], "keyUp", "d"); }
+}
+for (let i = 0; i < live; i++) {
+  const r = await call("Runtime.evaluate", { expression: paths, awaitPromise: true, returnByValue: true }, games[i].sessionId);
+  console.log(`game ${i + 1} connections: ${r.result?.value}`);
 }
 const shot = await call("Page.captureScreenshot", { format: "png" }, games[0].sessionId);
 if (shot.data) writeFileSync(join(tmpdir(), "rb-two-tab.png"), Buffer.from(shot.data, "base64"));

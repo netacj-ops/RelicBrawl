@@ -18,6 +18,7 @@ extends Node2D
 ##   overlay=1   start with the F1 overlay on
 ##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it)
 ##   host=1      host an online room at once
+##   norender=1  draw nothing (tools/net/two_tab_test.mjs: several games on one PC)
 ##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
 ## Any word but rooms= skips the menu.
 
@@ -102,6 +103,8 @@ func _ready() -> void:
 	panel.bind(tuning)
 	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
 	_restart()
+	if _param("norender") != "":
+		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 	if _param("join") != "":
 		_go_online(_param("join").to_upper())
 	elif _param("host") != "":

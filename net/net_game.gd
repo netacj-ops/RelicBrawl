@@ -35,6 +35,7 @@ var _host_seen := false
 var _said_ready := 0
 var _said_room := false
 var _began := 0  # when the match began, ms
+var _ticked := 0  # when this game last ticked, ms
 var _match := 0
 var _ticks := 0
 var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
@@ -52,6 +53,14 @@ func _init(tuning: Tuning, moves: Moves, net_: Transport, bot: Callable) -> void
 func tick(local_input: int) -> bool:
 	if over != "":
 		return false
+	var now: int = Time.get_ticks_msec()
+	if _ticked > 0 and now - _ticked > 1000:
+		# This game itself stood still (a hidden tab, a busy PC): that is not the others' silence.
+		print("NET seat %d stood still for %d ms" % [net.me, now - _ticked])
+		for seat: int in _heard:
+			_heard[seat] = now
+		_began = now
+	_ticked = now
 	for m: Array in net.poll():
 		_read(m[0], m[1], m[2])
 	if net.error != "":

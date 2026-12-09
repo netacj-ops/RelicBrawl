@@ -73,7 +73,8 @@ device or the network, so the test harness can drive two of them exactly.
   the match; a fighter's number is his seat's place in that list.
 - **In charge:** the lowest seat still playing. It starts matches and rematches and settles drops, so the
   session survives the host leaving.
-- **A drop** (the room says he left, his connection closed, or 5 s of real time without a packet): the player in charge asks
+- **A drop** (the room says he left, his connection closed, or 5 s of real time without a packet; a game that itself stood
+  still for over 1 s starts that count again, so its own hitch is not read as everyone else's silence): the player in charge asks
   every other player how many of the dropped player's inputs he holds (`drop` / `have`), takes the newest, and
   tells everyone that frame with those inputs (`bot`). From the next frame the CPU's brain (`Bot.think`, a
   pure function of the sim) plays his fighter. Every peer works its inputs out itself on every step, re-steps
@@ -169,7 +170,9 @@ the Worker and none in the game (the Worker already sends the ICE server list to
 - `tools/net/two_tab_test.mjs`: 2 to 4 real games in headless Edge, each in its own window (so its own thread,
   like separate machines), over real WebRTC and the rooms Worker; "drop" closes one halfway. Every game prints
   the checksum of the same confirmed frames every 5 s (`NET ...` in the browser console); the script fails on
-  any mismatch. `two.html?n=3` puts several games in one tab for a person testing alone (a hidden tab stops
+  any mismatch. The test games run with `?norender=1`: headless Edge draws in software, and a page that cannot
+  keep up with its drawing gets no network messages for seconds (seen as every player losing every other).
+  `STATS=1` prints each connection's state and message counts; `ICE=host` gives the games no STUN server. `two.html?n=3` puts several games in one tab for a person testing alone (a hidden tab stops
   running); with 4 they share one thread and starve each other of network messages, so the script does not use it.
   Chrome's network throttling does not touch WebRTC, so bad networks are tested in the loopback harness only.
 - **Needs a human:** a real gamepad (desktop and browser); two different home networks; a strict NAT.
