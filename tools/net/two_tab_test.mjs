@@ -45,10 +45,11 @@ const call = (method, params = {}, sessionId) => new Promise((r) => {
   ws.send(JSON.stringify({ id, method, params, sessionId }));
 });
 const games = []; // {targetId, sessionId}
-// ICE=host in the environment: the games get no STUN server, so same-PC browsers talk directly instead of out
+// ICE=relay: only the TURN relay may be used (proves the relay works). ICE=host in the environment: the games get no STUN server, so same-PC browsers talk directly instead of out
 // through the router and back. The page's connections are kept in __pcs so their path can be read afterwards.
 const spy = `(() => { const O = RTCPeerConnection; window.__pcs = [];
   window.RTCPeerConnection = function (cfg, ...r) { if (${process.env.ICE === "host"}) cfg = { ...cfg, iceServers: [] };
+    if (${process.env.ICE === "relay"}) cfg = { ...cfg, iceTransportPolicy: "relay" };
     const pc = new O(cfg, ...r); __pcs.push(pc); return pc; };
   window.RTCPeerConnection.prototype = O.prototype; })()`;
 const paths = `Promise.all(__pcs.map(async (pc) => { const st = [...(await pc.getStats()).values()];

@@ -8,6 +8,26 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 
+// STUN, plus Cloudflare's TURN relay for players whose routers block a direct connection (two homes often do).
+// The login is made here, lasts 4 hours and is all the game ever sees: the key stays in the Worker's secrets
+// (TURN_KEY_ID, TURN_TOKEN). Without them, or if the call fails, the game gets STUN only.
+async function iceServers(env) {
+  if (!env.TURN_KEY_ID || !env.TURN_TOKEN) return ICE;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.TURN_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: 14400 }),
+    });
+    const list = (await r.json()).iceServers;
+    if (!r.ok || !Array.isArray(list)) return ICE;
+    // Browsers refuse port 53.
+    return list.map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)) }));
+  } catch {
+    return ICE;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const m = new URL(request.url).pathname.match(/^\/room\/([A-Za-z0-9]{3,8})$/);
@@ -52,7 +72,7 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  webSocketMessage(ws, text) {
+  async webSocketMessage(ws, text) {
     if (typeof text !== "string" || text.length > MAX_MESSAGE) return ws.close(1009, "too big");
     let msg;
     try {
@@ -61,10 +81,13 @@ export class Room extends DurableObject {
       return ws.close(1003, "not JSON");
     }
     const me = ws.deserializeAttachment();
-    const others = this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]);
+    let others = this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]);
     if (!me.build) {
       // The first message: {"hello": build}. Everyone must run the host's build (PLAN §8.2).
       if (typeof msg.hello !== "string" || !msg.hello || msg.hello.length > 100) return ws.close(1003, "hello first");
+      // Fetched before anyone is told he is here: the room can take other messages while this waits.
+      const ice = await iceServers(this.env);
+      others = this.ctx.getWebSockets().filter((o) => o !== ws).map((o) => [o, o.deserializeAttachment()]);
       const hostSeat = me.seat === 0 ? me : (others.find(([, a]) => a.seat === 0) || [])[1];
       if (!hostSeat || (me.seat !== 0 && hostSeat.build !== msg.hello)) {
         ws.send(JSON.stringify({ error: "Different game version: both of you refresh the page" }));
@@ -74,7 +97,7 @@ export class Room extends DurableObject {
       if (me.seat === 0) me.seats = Math.min(Math.max(msg.seats | 0, 2), SEATS);
       ws.serializeAttachment(me);
       const ready = others.filter(([, a]) => a.build);
-      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice: ICE }));
+      ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice }));
       for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
       return;
     }

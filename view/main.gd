@@ -183,8 +183,8 @@ func _net_tick() -> void:
 	if stepped:
 		_after_step()
 	var s: Rollback = net.session
-	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
-		s.last_rollback, s.delay, "   waiting" if s.stalled else ""]
+	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
+		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
 	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else "")
 	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
 		hud.banner += "\nSend friends the code, or press C to copy a link"

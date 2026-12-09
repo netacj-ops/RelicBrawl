@@ -6,6 +6,7 @@ extends RefCounted
 var me := -1  # this peer's seat, once the room gave one
 var code := ""  # the room's code
 var error := ""  # set once when the network fails for good
+var route := ""  # "direct", "relay" or "" (not known): how the players' packets travel
 
 
 func send(_peer: int, _data: PackedByteArray, _reliable := false) -> void:

@@ -10,10 +10,31 @@ var _build := ""
 var _hello := false
 var _ice: Array = []
 var _links: Dictionary = {}  # seat -> [WebRTCPeerConnection, inputs channel, control channel]
+var _due: Dictionary = {}  # seat -> when a connection to him was first expected, ms; gone once it is open
+var _seen: Dictionary = {}  # seat -> the kinds of ICE candidates so far, {"mine relay": 2, "his host": 1, ...}
+var _opened := 0
+var _asked := 0
+
+const ROOM_MS := 10000  # this long without a seat from the room server: give up and say so
+const LINK_MS := 25000  # this long without a connection to a player: give up and say why
+## The browser's own report: does any connection go through the relay? Godot keeps its RTCPeerConnections to
+## itself, so the page keeps a list of them as they are made. Web only; elsewhere route stays "".
+const SPY := """(() => { if (window.rbPcs) return; const O = RTCPeerConnection; window.rbPcs = []; window.rbRoute = '';
+	window.RTCPeerConnection = function (...a) { const pc = new O(...a); rbPcs.push(pc); return pc; };
+	window.RTCPeerConnection.prototype = O.prototype;
+	setInterval(async () => { let relay = false, any = false;
+		for (const pc of rbPcs) { if (pc.connectionState !== 'connected') continue;
+			const st = [...(await pc.getStats()).values()];
+			const p = st.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded'); if (!p) continue;
+			any = true; relay = relay || [p.localCandidateId, p.remoteCandidateId].some((id) => (st.find((s) => s.id === id) || {}).candidateType === 'relay'); }
+		window.rbRoute = any ? (relay ? 'relay' : 'direct') : ''; }, 2000); })()"""
 
 
 func open(url: String, build: String) -> void:
 	_build = build
+	_opened = Time.get_ticks_msec()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval(SPY, true)
 	if _ws.connect_to_url(url) != OK:
 		error = "Could not reach the room server"
 
@@ -44,6 +65,7 @@ func send(peer: int, data: PackedByteArray, reliable := false) -> void:
 
 func poll() -> Array:
 	_poll_room()
+	_check_links()
 	var out: Array = []
 	for seat: int in _links:
 		var link: Array = _links[seat]
@@ -70,8 +92,8 @@ func _poll_room() -> void:
 	if state == WebSocketPeer.STATE_OPEN and not _hello:
 		_hello = true
 		_ws.send_text(JSON.stringify({"hello": _build, "seats": 4}))
-	if state == WebSocketPeer.STATE_CLOSED and me < 0 and error == "":
-		error = "Could not reach the room server"
+	if me < 0 and error == "" and (state == WebSocketPeer.STATE_CLOSED or Time.get_ticks_msec() - _opened > ROOM_MS):
+		error = "Could not reach the room server: check your internet and try again"
 	while _ws.get_available_packet_count() > 0:
 		var msg: Variant = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
 		if msg is Dictionary:
@@ -86,9 +108,16 @@ func _on_room(msg: Dictionary) -> void:
 		me = int(msg.you)
 		code = msg.code
 		_ice = msg.ice
+		print("NET ice servers: %d, relay offered: %s" % [_ice.size(), JSON.stringify(_ice).contains("turn:")])
+		if msg.get("peers") is Array:
+			for seat: Variant in msg.peers:
+				if seat is float:
+					_due[int(seat)] = Time.get_ticks_msec()
 	elif msg.get("joined") is float:
+		_due[int(msg.joined)] = Time.get_ticks_msec()
 		_link(int(msg.joined), true)  # the peer already in the room makes the offer
 	elif msg.get("left") is float:
+		_due.erase(int(msg.left))
 		drop(int(msg.left))
 	elif msg.get("from") is float:
 		var seat := int(msg.from)
@@ -97,7 +126,43 @@ func _on_room(msg: Dictionary) -> void:
 			if not link.is_empty():
 				link[0].set_remote_description(msg.type, msg.sdp)
 		elif msg.get("ice") is String and msg.get("mid") is String and msg.get("index") is float and _links.has(seat):
+			_note(seat, "his", msg.ice)
 			_links[seat][0].add_ice_candidate(msg.mid, int(msg.index), msg.ice)
+
+
+## Counts a candidate by its kind: host (same network), srflx (through the router, found by STUN), relay (TURN).
+func _note(seat: int, whose: String, candidate: String) -> void:
+	var at := candidate.find(" typ ")
+	var key := "%s %s" % [whose, candidate.substr(at + 5).get_slice(" ", 0) if at >= 0 else "?"]
+	var seen: Dictionary = _seen.get_or_add(seat, {})
+	seen[key] = int(seen.get(key, 0)) + 1
+
+
+## A connection that opens is logged and no longer watched. One that does not open in time is given up, with the
+## reason on screen: joining must never wait for ever.
+func _check_links() -> void:
+	var now := Time.get_ticks_msec()
+	if OS.has_feature("web") and now - _asked > 1000:
+		_asked = now
+		route = str(JavaScriptBridge.eval("window.rbRoute || ''", true))
+	var open_now := peers()
+	for seat: int in _due.keys():
+		var pc: WebRTCPeerConnection = _links[seat][0] if _links.has(seat) else null
+		var state: int = pc.get_connection_state() if pc != null else -1
+		if seat in open_now:
+			print("NET link to seat %d open after %d ms, candidates %s" % [seat, now - _due[seat], _seen.get(seat, {})])
+			_due.erase(seat)
+		elif now - _due[seat] > LINK_MS or state == WebRTCPeerConnection.STATE_FAILED:
+			var seen: Dictionary = _seen.get(seat, {})
+			var why := "that game is not answering. Is its tab hidden or closed?"
+			if seen.keys().any(func(k: String) -> bool: return k.begins_with("his")):
+				why = "your two networks block each other" + ("" if seen.has("mine relay") else ", and no relay was offered")
+			print("NET link to seat %d failed after %d ms, state %d, candidates %s" % [seat, now - _due[seat], state, seen])
+			_due.erase(seat)
+			if seat < me:
+				error = "Could not connect to player %d: %s" % [seat + 1, why]  # he was here first: I am the one who cannot get in
+			else:
+				drop(seat)  # a newcomer who cannot reach me: the room goes on without him
 
 
 func _link(seat: int, offer: bool) -> Array:
@@ -127,4 +192,5 @@ func _on_sdp(type: String, sdp: String, seat: int) -> void:
 
 
 func _on_ice(mid: String, index: int, candidate: String, seat: int) -> void:
+	_note(seat, "mine", candidate)
 	_ws.send_text(JSON.stringify({"to": seat, "mid": mid, "index": index, "ice": candidate}))

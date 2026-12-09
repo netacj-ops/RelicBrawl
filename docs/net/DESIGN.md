@@ -64,6 +64,20 @@ device or the network, so the test harness can drive two of them exactly.
 - **Settings are locked online:** the tuning panel (F4), F5 reload, F7, pause and frame step are off, so both
   peers step the same `Tuning` and `Moves`.
 
+### 3.0 Getting connected: STUN, the TURN relay, and giving up (2026-12-09)
+
+- The rooms Worker gives each player the ICE servers when he joins: Cloudflare STUN, and a Cloudflare TURN login
+  that lasts 4 hours. The browser tries a direct connection first and uses the relay only when the two routers
+  block each other (two homes often do). The TURN key is in the Worker's secrets (`TURN_KEY_ID`, `TURN_TOKEN`,
+  set with `cf workers secrets update`); it is never in the game files. Cost: 1,000 GB a month free, then
+  $0.05 per GB; a match sends about 10 MB an hour per pair.
+- Joining never waits for ever: 10 s without a seat from the room server, or 25 s without a connection to a
+  player, ends it with the reason on screen (the other game is not answering / the networks block each other).
+  The one who joined later is the one who leaves; the room goes on.
+- The browser console logs `NET ice servers`, and per player `NET link to seat N open|failed ... candidates`
+  with the kinds seen (host, srflx, relay). The corner of the screen says `direct` or `relay`.
+- `ICE=relay node tools/net/two_tab_test.mjs <link>/index.html 30 2` plays a match through the relay only.
+
 ### 3.1 Three and four players, and a player who drops (stage 3)
 
 - **Mesh:** every pair of players has its own connection. Each sends its own inputs to each other player. A
