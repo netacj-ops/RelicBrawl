@@ -528,6 +528,33 @@ func test_a_hit_during_hitlag_sets_the_new_freeze() -> void:
 			[c[2], c[3], c[4], c[5], c[6], c[7], 0, c[8]], c[0])
 
 
+## A review case (the full audit's COMBAT-1): another player's weaker hit on the victim's last frozen step, the step
+## his launch starts on (MVP §4.6 B.4), stacks and freezes him again. When that freeze ends the launch does not start
+## a second time: one DI, one LSI and one gravity boost (§6.3, §6.7), as for the same hit one step earlier.
+func test_a_stacked_hit_on_the_last_frozen_step_starts_the_launch_once() -> void:
+	# [the victim's stick on every step, kb_angle and kb_speed as the launch starts]
+	for c: Array in [[N, 3971, 1536], [InputFrame.pack(0, 0, -127), 4706, 1684]]:
+		for wait: int in [9, 10]:  # jab1 connects on his 14th frozen step, then on his 15th and last
+			_setup(3)
+			_stand(0, 215, 1)
+			_stand(1, 266, -1)
+			var t := _stand(2, 240, -1)
+			t.percent = 60000
+			_set_into(0, "fsmash")
+			_until_hit(20)
+			assert_eq(t.hitlag, 15)
+			for k in wait:
+				_step([N, N, c[0]])
+			_set_into(1, "jab1")
+			for k in 5:
+				_step([N, N, c[0]])
+			assert_eq([_events("hit").size(), t.state, t.state_frame, t.hitlag], [1, S.TUMBLE, 0, 7], "jab1 froze him again")
+			for k in 7:
+				_step([N, N, c[0]])
+			assert_eq([t.kb_angle, t.kb_speed, t.state_frame, t.hitlag], [c[1], c[2], 0, 0],
+				"jab1 on his frozen step %d" % (wait + 5))
+
+
 ## A review case (the Fable audit's M1): stacking needs hitstun left (MVP §5 step 5). Once his hitstun is over he
 ## still drifts while kb_speed decays, and another player's weaker hit (KB 40 against a leftover 2600) is then a new
 ## launch, not damage and a freeze with nothing else. In hitstun the same hit stacks: the launch stays.

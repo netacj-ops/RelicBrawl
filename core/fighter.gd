@@ -252,6 +252,7 @@ var dodge_tick := 0
 var dodge_rest := 0
 var locks := 0         # locks since this knockdown began
 var kb_from := 0       # who launched him: player number + 1, 0 = not a hit
+var launched := 0      # 1 once this launch has started: a later freeze does not start it again
 var fly_f0 := 0        # the tumble's F, for the speed-up
 var fly_f := 0         # the speed-up's progress, thousandths of a frame
 var sdi_wait := -1     # -1 = no SDI in this freeze
@@ -269,7 +270,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"percent", &"move", &"charge", &"hit_mask", &"hitlag", &"stun", &"kb_speed", &"kb_angle", &"shield_hp", &"dodged",
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
-	&"smash_dir", &"flicks", &"top_fall", &"invincibility"]
+	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -335,6 +336,7 @@ func spawn(px: int, py: int) -> void:
 	dodge_rest = 0
 	locks = 0
 	kb_from = 0
+	launched = 0
 	fly_f0 = 0
 	fly_f = 0
 	sdi_wait = -1

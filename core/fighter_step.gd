@@ -21,7 +21,7 @@ func step(input: int, stage: Stage) -> void:
 		hitlag -= 1
 		if sdi_wait >= 0:
 			_sdi(stage)
-		if hitlag == 0 and state_frame == 0 and state == State.TUMBLE and stun > 0:
+		if hitlag == 0 and state_frame == 0 and state == State.TUMBLE and stun > 0 and launched == 0:
 			launch_start(true)
 		prev_input = input
 		return

@@ -39,6 +39,7 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 		fly_f = fly_f0 * 1000 if s == State.TUMBLE else 0
 		stun = Combat.balloon_hitstun(fly_f0) if s == State.TUMBLE else hs
 		kb_from = from
+		launched = 0
 		vx = 0
 		vy = 0
 		fast_fall = 0
@@ -62,6 +63,7 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 ## The launch start (MVP §6.3), TUMBLE only: DI and LSI from this step's stick (not when it runs at the hit), the
 ## gravity boost off the vertical band, and the 15 u cap on the vertical part.
 func launch_start(with_di: bool) -> void:
+	launched = 1
 	if with_di:
 		kb_angle = Combat.di(kb_angle, _sx, _sy, _t)
 		kb_speed = Combat.lsi(kb_speed, kb_angle, _sy)
