@@ -75,6 +75,31 @@ func test_a_dropped_player_becomes_a_cpu_for_everyone() -> void:
 	assert_gt(left[0].session.sim.frame, 700, "the match went on")
 
 
+## In a match the room's word that a player left is a hint, not a verdict (the full audit's WEB-8): it may only be
+## his room socket closing. With it, 1 s of silence on his own link drops him (a closed tab is not waited on for the
+## full 5 s); a player whose packets keep coming stays, whatever the room said.
+func test_the_rooms_word_drops_a_player_only_if_his_link_is_silent_too() -> void:
+	# [the room says seat 2 left, seat 2 goes on playing, he is dropped]
+	for c: Array in [[true, false, true], [false, false, false], [true, true, false]]:
+		_open(3)
+		_run(60)
+		_games[0].confirm()
+		_run(100)
+		var all: Array[NetGame] = _games.duplicate()
+		if not c[1]:
+			_games.remove_at(2)  # his game stops (a closed tab), with his link not yet seen as closed
+		for g in _games:
+			if c[0]:
+				g.net.left[2] = true
+		for k in 15:  # 1.5 s of real time, 300 ticks
+			_run(20)
+			OS.delay_msec(100)
+		for g: NetGame in [all[0], all[1]]:
+			assert_eq(g.is_bot(2), c[2], "seat %d, the room said he left: %s, he plays on: %s" % [g.net.me, c[0], c[1]])
+		for g in all:
+			g.leave()
+
+
 func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_open(3, 1)
 	_run(60)

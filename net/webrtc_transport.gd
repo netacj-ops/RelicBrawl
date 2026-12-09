@@ -160,7 +160,8 @@ func _on_room(msg: Dictionary) -> void:
 		_due.erase(seat)
 		_elders.erase(seat)
 		if _locked:
-			return  # in a match his own link says if he left: this may only be his room socket closing, which costs nothing
+			left[seat] = true  # in a match his own link says if he left (NetGame): this may only be his room socket closing
+			return
 		drop(seat)
 		if seat == 0 and me > 0:
 			error = "The host left the room"  # also before the two were connected: joining never waits for ever

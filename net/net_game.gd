@@ -9,6 +9,7 @@ extends RefCounted
 const ROOMS := "wss://relic-brawl-rooms.scratch-2026-11-27-0a6e7c.workers.dev"
 const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped. Real time, not ticks: after a
 # hitch the game runs several ticks a frame to catch up, and they must not count as silence
+const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
 const PING := 2
 const PONG := 3
@@ -166,7 +167,8 @@ func _lobby(others: PackedInt32Array) -> void:
 
 func _play(others: PackedInt32Array, local_input: int) -> bool:
 	for seat in _live():
-		if not _frozen.has(seat) and (not seat in others or Time.get_ticks_msec() - _heard.get(seat, _began) > TIMEOUT_MS):
+		var silence: int = Time.get_ticks_msec() - _heard.get(seat, _began)
+		if not _frozen.has(seat) and (not seat in others or silence > (LEFT_MS if net.left.has(seat) else TIMEOUT_MS)):
 			_frozen[seat] = true  # this peer stopped hearing from him
 			print("NET seat %d lost seat %d at frame %d: %s" % [net.me, seat, session.sim.frame, "silent" if seat in others else "disconnected"])
 	_settle_drops()

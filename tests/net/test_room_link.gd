@@ -124,6 +124,7 @@ func test_in_a_match_the_rooms_word_drops_nobody() -> void:
 		link._on_room({"left": 0.0})
 		assert_eq([pcs[0].closed, pcs[1].closed, link._links.size()], [false, false, 2] if started else [true, true, 0], "started: %s" % started)
 		assert_eq(link.error, "" if started else "The host left the room", "started: %s" % started)
+		assert_eq(link.left.keys(), [2, 0] if started else [], "in a match it is kept as a hint for NetGame")
 		link._links.clear()
 
 
