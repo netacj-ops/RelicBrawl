@@ -47,6 +47,9 @@ func test_the_host_starts_a_four_player_match() -> void:
 	assert_null(_games[1].session, "a guest cannot start")
 	assert_true(_games[0].can_start())
 	assert_string_contains(_games[0].status, "Press Enter to start with 4 players")
+	assert_eq(_games[0].players().map(func(p: Dictionary) -> int: return p.seat), [0, 1, 2, 3])
+	assert_true(_games[0].players().all(func(p: Dictionary) -> bool: return p.ready), "the host sees everyone ready")
+	assert_eq(_games[2].players().filter(func(p: Dictionary) -> bool: return p.you).size(), 1)
 	_games[0].confirm()
 	_run(600)
 	for seat in 4:

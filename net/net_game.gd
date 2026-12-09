@@ -93,6 +93,20 @@ func can_start() -> bool:
 	return true
 
 
+## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
+## Seat 0 is the host. On the host, ready means that player has reached everyone; a guest only sees who it reached.
+func players() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if net.me < 0:
+		return out
+	var others: PackedInt32Array = net.peers()
+	var seats: Array = Array(others) + [net.me]
+	seats.sort()
+	for seat: int in seats:
+		out.append({"seat": seat, "you": seat == net.me, "ready": seat == net.me or net.me != 0 or _links.get(seat, -1) == others.size()})
+	return out
+
+
 ## Enter or Start: in the lobby the host starts the match; after a win anyone asks for another.
 func confirm() -> void:
 	if over != "":
