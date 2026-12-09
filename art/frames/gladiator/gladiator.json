@@ -1944,7 +1944,7 @@
   },
   "getup_attack": {
    "png": "getup_attack.png",
-   "frames": 33,
+   "frames": 34,
    "at": [
     0,
     4,
@@ -1952,7 +1952,8 @@
     6,
     7,
     8,
-    15,
+    14,
+    16,
     17,
     18,
     19,
@@ -1984,12 +1985,12 @@
    "loop": false,
    "active": [
     [
-     19,
-     20
+     18,
+     19
     ],
     [
-     24,
-     25
+     23,
+     24
     ]
    ],
    "roles": [
@@ -2009,6 +2010,7 @@
     "swing",
     "hit",
     "hit",
+    "follow",
     "follow",
     "follow",
     "follow",

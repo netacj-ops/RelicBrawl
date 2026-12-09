@@ -9,16 +9,18 @@
    "fsmash": {"len": 46, "active": [[14, 17]], "charge": 6}, "usmash": {"len": 44, "active": [[11, 15]], "charge": 5},
    "dsmash": {"len": 46, "active": [[8, 10], [16, 18]], "charge": 4},
    "nair": {"len": 40, "active": [[5, 20]]}, "fair": {"len": 36, "active": [[7, 10]]}, "bair": {"len": 36, "active": [[8, 11]]},
-   "uair": {"len": 34, "active": [[6, 10]]}, "dair": {"len": 46, "active": [[12, 16]]}
+   "uair": {"len": 34, "active": [[6, 10]]}, "dair": {"len": 46, "active": [[12, 16]]},
+   "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}
   },
   "katana": {
-   "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 32, "active": [[6, 8]]},
-   "ftilt": {"len": 32, "active": [[9, 11]]}, "utilt": {"len": 30, "active": [[7, 11]]}, "dtilt": {"len": 24, "active": [[7, 9]]},
-   "dash_attack": {"len": 38, "active": [[9, 12]]},
-   "fsmash": {"len": 48, "active": [[15, 17]], "charge": 7}, "usmash": {"len": 46, "active": [[12, 16]], "charge": 6},
-   "dsmash": {"len": 48, "active": [[9, 11], [18, 20]], "charge": 5},
-   "nair": {"len": 42, "active": [[6, 20]]}, "fair": {"len": 38, "active": [[8, 11]]}, "bair": {"len": 38, "active": [[9, 12]]},
-   "uair": {"len": 36, "active": [[7, 11]]}, "dair": {"len": 48, "active": [[13, 17]]}
+   "jab1": {"len": 20, "active": [[4, 5]]}, "jab2": {"len": 22, "active": [[4, 5]]}, "jab3": {"len": 34, "active": [[6, 7]]},
+   "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 32, "active": [[6, 9]]}, "dtilt": {"len": 24, "active": [[6, 7]]},
+   "dash_attack": {"len": 40, "active": [[9, 11]]},
+   "fsmash": {"len": 50, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 48, "active": [[11, 13]], "charge": 5},
+   "dsmash": {"len": 52, "active": [[7, 8], [17, 18]], "charge": 3},
+   "nair": {"len": 40, "active": [[5, 7], [9, 11]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 38, "active": [[7, 9]]},
+   "uair": {"len": 36, "active": [[5, 8]]}, "dair": {"len": 50, "active": [[11, 14]]},
+   "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}
   },
   "longsword": {
    "jab1": {"len": 24, "active": [[6, 7]]}, "jab2": {"len": 26, "active": [[6, 8]]}, "jab3": {"len": 36, "active": [[8, 11]]},

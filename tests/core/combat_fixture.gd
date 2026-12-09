@@ -1,5 +1,5 @@
 extends RefCounted
-## The core tests' moveset: a frozen copy of MVP §3.2, all 15 moves (MVP §10). Nobody keeps it in step with
+## The core tests' moveset: a frozen copy of MVP §3.2, all 16 moves (MVP §10). Nobody keeps it in step with
 ## content/: that is the point, so the owner's tweaks cannot break a core test. No test_ prefix, so GUT skips it.
 ## Use: const Fixture := preload("res://tests/core/combat_fixture.gd"), then Fixture.moves(), or
 ## Fixture.DATA.duplicate(true) to change a copy.
@@ -67,6 +67,10 @@ const DATA: Dictionary = {
 		"dair": {"kind": "aerial", "len": 46, "iasa": 44, "landing_lag": 14, "autocancel_before": 6, "autocancel_from": 36, "hitboxes": [
 			{"id": 0, "from": 12, "to": 13, "x": 4, "y": 6, "r": 9, "damage": 120, "angle": 270, "bkb": 20, "kbg": 80, "hitlag": 100, "flip": "POS", "tags": ["meteor"]},
 			{"id": 1, "from": 12, "to": 16, "x": 4, "y": -2, "r": 9, "damage": 90, "angle": 60, "bkb": 30, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": []},
+		]},
+		"getup_attack": {"kind": "getup", "len": 45, "iasa": 45, "hitboxes": [
+			{"id": 0, "from": 18, "to": 19, "x": -25, "y": -10, "x2": -8, "y2": -10, "r": 10, "damage": 70, "angle": 48, "bkb": 80, "kbg": 48, "hitlag": 100, "flip": "POS", "tags": ["back"]},
+			{"id": 1, "from": 23, "to": 24, "x": 8, "y": -10, "x2": 25, "y2": -10, "r": 10, "damage": 70, "angle": 48, "bkb": 80, "kbg": 48, "hitlag": 100, "flip": "POS", "tags": []},
 		]},
 	},
 }

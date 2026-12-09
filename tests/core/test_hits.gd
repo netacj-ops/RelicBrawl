@@ -676,7 +676,7 @@ func test_a_floor_bounce_keeps_a_launch_that_points_up() -> void:
 	assert_eq(v.state, S.KNOCKDOWN)
 
 
-func test_lying_lasts_220_frames_then_gets_up() -> void:
+func test_lying_lasts_the_bound_and_220_frames_then_gets_up() -> void:
 	_setup()
 	var v: Fighter = sim.fighters[1]
 	_tumbling(v, 5, 0, 0, 0)
@@ -687,7 +687,7 @@ func test_lying_lasts_220_frames_then_gets_up() -> void:
 			break
 	assert_eq([v.state, v.state_frame, v.vx, v.ground], [S.KNOCKDOWN, 0, 0, 0], "dropped from 20 px, he lands lying")
 	var wrong: Array = []
-	for k in range(1, 220):
+	for k in range(1, Fighter.DOWN_BOUND + 220):  # Ultimate's 220-frame timer starts after the bound (research)
 		_step()
 		if [v.state, v.state_frame, v.vx] != [S.KNOCKDOWN, k, 0]:
 			wrong.append([k, v.state, v.state_frame, v.vx])
@@ -695,7 +695,7 @@ func test_lying_lasts_220_frames_then_gets_up() -> void:
 		_step()
 		if [v.state, v.state_frame, v.intangible()] != [S.GETUP, k, k < 22]:
 			wrong.append([k, v.state, v.state_frame, v.intangible()])
-	assert_eq(wrong, [], "KNOCKDOWN 0 to 219 with vx 0, then GETUP 0 to 28, intangible on 0 to 21")
+	assert_eq(wrong, [], "KNOCKDOWN 0 to 244 with vx 0, then GETUP 0 to 28, intangible on 0 to 21")
 	_step()
 	assert_eq(v.state, S.IDLE)
 

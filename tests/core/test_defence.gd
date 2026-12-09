@@ -33,7 +33,7 @@ func _setup(moves: Moves, a_px: int, facing: int) -> Fighter:
 	var t := _place(1, 240, -facing)
 	t.state = S.KNOCKDOWN
 	t.state_frame = 5
-	t.stun = sim.tuning.down_frames - 5
+	t.stun = sim.tuning.down_frames  # in the bound: Ultimate's down timer starts after it (§6.6)
 	t.locks = 0
 	return t
 
@@ -972,7 +972,7 @@ func test_a_lying_fighter_is_locked_twice_then_hit_normally() -> void:
 			if _hits() > 0:
 				seen.append([Moves.NAMES[a.move], t.state, t.locks, t.ground, t.state_frame])
 				if seen.size() == 1:
-					assert_eq(t.stun, sim.tuning.down_frames - 10, "jab1 lands on KNOCKDOWN's state_frame 10 and keeps the down timer")
+					assert_eq(t.stun, sim.tuning.down_frames, "jab1 lands on KNOCKDOWN's state_frame 10, in the bound: the timer has not started")
 			if not third and seen.size() == 2 and t.state != S.DOWN_DAMAGE:
 				break
 		assert_eq(seen.slice(0, 2), [["jab1", S.DOWN_DAMAGE, 1, 0, 0], ["jab2", S.DOWN_DAMAGE, 2, 0, 0]], "two locks")

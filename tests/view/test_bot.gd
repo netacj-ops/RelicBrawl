@@ -236,3 +236,53 @@ func test_the_bot_starts_no_aerial_toward_a_near_edge() -> void:
 		target.x = (at - 10) * SUB
 		var input := Bot.think(sim, 1, FIGHT)
 		assert_eq(InputFrame.held(input, InputFrame.ATTACK), at == 240, "an aerial toward the target from x %d px" % at)
+
+
+## Rule 8a (MVP §9): lying, it waits a moment after the bound, then takes one of the getup options: the getup attack
+## only with its target near; a roll away from a near target or toward the centre from a far one, the other way when
+## under GETUP_ROOM px of stage is on that side; never the forced getup at the end of the down timer.
+func test_a_lying_cpu_gets_up_with_an_option() -> void:
+	var used := {}
+	var rolls := {}
+	for start in 8:
+		for where: String in ["near", "far", "edge"]:
+			var near: bool = where != "far"
+			var sim := _settled()
+			var me: Fighter = sim.fighters[1]
+			var t: Fighter = sim.fighters[0]
+			if where == "edge":
+				t.x = sim.stage.floor_right - 60 * SUB  # it lies 30 px from the right edge, its target 30 px to its left
+			me.x = t.x + (30 if near else 150) * SUB
+			me.facing = -1
+			me.state = S.KNOCKDOWN
+			me.state_frame = 0
+			me.stun = sim.tuning.down_frames
+			me.locks = 0
+			sim.frame = start * 16
+			var took := -1
+			for n in 60:
+				_step(sim, OFF, FIGHT)
+				if me.state != S.KNOCKDOWN:
+					took = n + 1
+					break
+			var how: String = "attack" if me.state == S.ATTACK else ("roll" if me.state in [S.GETUP_ROLL_F, S.GETUP_ROLL_B]
+					else ("getup" if me.state == S.GETUP else "none"))
+			var at := "dice window %d, %s" % [start, where]
+			assert_between(took, Fighter.DOWN_BOUND + 1, Fighter.DOWN_BOUND + 18, at + ": up soon after the bound")
+			assert_ne(how, "none", at)
+			if how == "attack":
+				assert_true(near, at + ": the getup attack only with the target near")
+				assert_eq(Moves.NAMES[me.move], "getup_attack", at)
+			if how == "roll":
+				var dir: int = me.facing * (1 if me.state == S.GETUP_ROLL_F else -1)
+				assert_eq(dir, {"near": 1, "far": -1, "edge": -1}[where],
+						at + ": away from a near target, home from afar, and not off a short side")
+				rolls[where] = true
+			used[how] = true
+	assert_eq(used.size(), 3, "it uses all three kinds of option: %s" % [used.keys()])
+	assert_eq(rolls.size(), 3, "it rolled near, far and by the edge: %s" % [rolls.keys()])
+	var sim := _settled()
+	sim.fighters[1].state = S.DOWN_DAMAGE
+	sim.fighters[1].state_frame = 3
+	assert_eq(Bot.think(sim, 1, FIGHT), N, "locked (DOWN_DAMAGE), it presses nothing")
+

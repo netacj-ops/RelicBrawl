@@ -69,11 +69,11 @@ func _held_age(age: int, held: bool) -> int:
 
 
 ## True if a press of `button` waits in the buffer. A Smash press waits from the frame after it. With no moves,
-## Attack and Smash presses never wait: they do nothing at all (MVP §8.2), and no attack rule spends a flick.
+## Attack, Special and Smash presses never wait: they do nothing at all (MVP §8.2), and no attack rule spends a flick.
 func _waiting(button: int) -> bool:
 	if button == InputFrame.SMASH and InputFrame.pressed(_input, prev_input, button):
 		return false
-	if (button == InputFrame.ATTACK or button == InputFrame.SMASH) and _moves.is_empty():
+	if (button == InputFrame.ATTACK or button == InputFrame.SPECIAL or button == InputFrame.SMASH) and _moves.is_empty():
 		return false
 	return ((buffer >> _slot_shift(button)) & NO_PRESS) < _t.buffer
 

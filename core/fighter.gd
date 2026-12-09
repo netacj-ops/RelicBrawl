@@ -150,6 +150,12 @@ const WALL_BOUNCE_SPEED := 536    # 1 u
 const CANCEL_ATTACK_FROM := 44    # the hitstun cancel by an aerial: from this state_frame,
 const CANCEL_ATTACK_SPEED := 1071 # under this launch speed (2.0 u)
 const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
+# Lying's getup options (MVP §6.6; Ultimate, Mario face up).
+const GETUP_STICK := 25           # a push this far gets him up: Ultimate's 0.2, as TURN_STICK
+const GETUP_ROLL_FRAMES := 35     # a getup roll: 35 frames, intangible 1-21 forward and 1-22 back
+const GETUP_ROLL_F_INVULN := 21
+const GETUP_ROLL_B_INVULN := 22
+const GETUP_ATTACK_INVULN := 25   # the getup attack: intangible 1-25, through its last hit
 const SDI_LINE := 7921            # 89 squared: an SDI push crosses the 0.7 line
 const SDI_WAIT := 3               # frozen steps between SDI pushes
 const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
@@ -199,7 +205,8 @@ const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of 
 
 enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
 	ATTACK, AIR_ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, SHIELD_BREAK, BREAK_DOWN, DIZZY, DIZZY_END, ROLL_F, ROLL_B,
-	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER }
+	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER, GETUP_ROLL_F,
+	GETUP_ROLL_B }
 
 var x := 0             # feet, centre
 var y := 0

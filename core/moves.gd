@@ -6,11 +6,11 @@ extends RefCounted
 
 const PATH := "res://content/moves/short_sword.json"
 const NAMES: PackedStringArray = ["jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dash_attack",
-	"fsmash", "usmash", "dsmash", "nair", "fair", "bair", "uair", "dair"]  # the index is the move id
-const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial"]  # in Kind order
+	"fsmash", "usmash", "dsmash", "nair", "fair", "bair", "uair", "dair", "getup_attack"]  # the index is the move id
+const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial", "getup"]  # in Kind order
 const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
 
-enum Kind { JAB, TILT, DASH, SMASH, AERIAL }
+enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP }
 enum Flip { F, B, POS }
 
 var list: Array[Move] = []  # by id, or empty
@@ -77,7 +77,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		return m
 	for key: Variant in moves:
 		if not str(key).begins_with("_") and id_of(str(key)) < 0:
-			m.errors.append("\"%s\" is not one of the 15 moves (%s)." % [str(key), ", ".join(NAMES)])
+			m.errors.append("\"%s\" is not one of the %d moves (%s)." % [str(key), NAMES.size(), ", ".join(NAMES)])
 	var found: Array[Move] = []
 	for id in NAMES.size():
 		if not moves.has(NAMES[id]):

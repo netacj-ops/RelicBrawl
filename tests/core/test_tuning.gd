@@ -164,11 +164,11 @@ func _write(path: String, data: Dictionary) -> void:
 func test_fixture_moves_load_and_a_broken_file_names_the_move_and_field() -> void:
 	var moves: Moves = Fixture.moves()
 	assert_eq(moves.errors.size(), 0, ", ".join(moves.errors))
-	assert_eq(moves.list.size(), 15)
+	assert_eq(moves.list.size(), 16, "the 15 normal attacks and the getup attack")
 	for id in moves.list.size():
 		assert_eq(moves.get_move(id).name, Moves.NAMES[id])
 		assert_eq(moves.get_move(id).id, id)
-	assert_null(moves.get_move(15))
+	assert_null(moves.get_move(16))
 	var jab1: Moves.Move = moves.get_move(Moves.id_of("jab1"))
 	assert_eq([jab1.kind, jab1.next, jab1.next_from, jab1.next_from_whiff, jab1.charge], [Moves.Kind.JAB, 1, 8, 13, -1])
 	var h: Moves.Hitbox = moves.get_move(Moves.id_of("fsmash")).hitboxes[0]

@@ -10,8 +10,9 @@ const TIMINGS := "res://art/anims/timings.json"
 
 # In Moves.NAMES order: each move's kind, and the flip Ultimate gives every one of its hitboxes.
 const KINDS: PackedStringArray = ["jab", "jab", "jab", "tilt", "tilt", "tilt", "dash", "smash", "smash", "smash",
-	"aerial", "aerial", "aerial", "aerial", "aerial"]
-const FLIPS: PackedStringArray = ["F", "F", "F", "F", "POS", "POS", "F", "F", "POS", "POS", "POS", "F", "B", "POS", "POS"]
+	"aerial", "aerial", "aerial", "aerial", "aerial", "getup"]
+const FLIPS: PackedStringArray = ["F", "F", "F", "F", "POS", "POS", "F", "F", "POS", "POS", "POS", "F", "B", "POS", "POS",
+	"POS"]
 
 # §10's sword bands, in the table's columns: first hit, FAF, damage, bkb, kbg, hitlag, r, angles (whole angles or
 # [lo, hi]; empty = any), hold (smashes), autocancel before + 1 and from + 1 (aerials). Both ends are inside.
@@ -31,6 +32,7 @@ const BANDS := {
 	"bair": [[6, 19], [25, 55], [40, 150], [10, 80], [60, 198], [70, 200], [3, 17], [[28, 72], 361], [], [[0, 7], [26, 47]]],
 	"uair": [[5, 16], [27, 60], [40, 160], [10, 90], [60, 143], [70, 200], [4, 14], [[50, 106]], [], [[2, 11], [16, 56]]],
 	"dair": [[4, 22], [28, 80], [60, 190], [0, 97], [55, 108], [70, 150], [5, 14], [], [], [[2, 13], [26, 65]]],
+	"getup_attack": [[18, 20], [45, 47], [70, 70], [80, 80], [48, 48], [100, 100], [10, 11], [48], [], []],
 }
 
 # §10 target 2's cases: the aerial, the left stick's x on frames 1 to 4, where the target stands (px; behind < 0).
@@ -51,7 +53,7 @@ func before_all() -> void:
 # --- the files ---
 
 func test_moves_file_loads_without_errors() -> void:
-	assert_true(_moves_loaded(), "all 15 moves loaded")
+	assert_true(_moves_loaded(), "all 16 moves loaded")
 
 
 func test_every_move_agrees_with_timings_json() -> void:

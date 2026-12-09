@@ -26,8 +26,6 @@ OLD = NEW / "before"             # the game's renders before this pass (a copy o
 mf.SOURCE = ("3D: Higgsfield body and gear A (docs/ai_assets.md), posed by tools/art/model3d/anims_refine/{}.json "
              "(refine.py), rendered and pixelled by tools/art/model3d/refine_frames.py")
 mf.MOVES, mf.STANDING = mf.MOVES + refine.EXTRA + refine.FLOOR, mf.STANDING + refine.EXTRA
-# not in content/ yet: the art sets its hit frames (docs/handoff/knockdown-frames.md), and entry() checks them
-mf.CLS["getup_attack"] = {"len": 45, "active": [[19, 20], [24, 25]]}
 mf.MVP, mf.ANIMS = NEW, ANIMS    # mvp_frames' game, sheet and check steps then work on the refined set
 BLADE = 1.2                     # the blade's new length against the bought model's (the owner: "a little longer")
 SAMPLE = ["walk", "run", "fsmash", "hit"]

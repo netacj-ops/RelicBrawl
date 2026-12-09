@@ -49,7 +49,7 @@ A match has 2 fighters. F7 makes it 3 or 4.
 | Attack | J | Numpad 1 | Right face button (A on Switch, B on Xbox) |
 | Smash (the right stick) | U, aimed with W A S D | Numpad 4, aimed with the arrows | Right stick |
 | Shield | L | Numpad 3 | Either trigger, past half |
-| Special (nothing yet) | K | Numpad 2 | Bottom face button (B on Switch, A on Xbox) |
+| Special (the getup attack while lying; nothing else yet) | K | Numpad 2 | Bottom face button (B on Switch, A on Xbox) |
 | Grab (nothing yet) | I | Numpad 5 | Either bumper |
 | Taunt (nothing yet) | T | | D-pad |
 | Stick jump | off | off | on. **F9** turns it off or on for every gamepad; the screen says which |
@@ -177,13 +177,13 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Smash | How long a smash charges, how long a full charge can be held, and how much stronger it hits |
 | Shield | Shield strength, drain, regrowth, the damage hits do to it, its size, shieldstun, pushback, and what a shield break does |
 | Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, landing lag |
-| Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames |
+| Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames. `down_frames` is only for a fighter who presses nothing, and counts after the 25-frame bound: from frame 26 Attack, Special or Smash is the getup attack, a sideways push a getup roll, up the getup |
 | Match | Lives |
 | Stage | Where the four KO lines are |
 
 ## 8. Reading a move
 
-`content/moves/short_sword.json` has the 15 moves of the short sword. Here is the forward smash:
+`content/moves/short_sword.json` has the 16 moves of the short sword: the 15 attacks and the getup attack. Here is the forward smash:
 
 ```json
 "fsmash": {
@@ -197,11 +197,11 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 
 In words: the move lasts 46 frames. It waits on frame 6 while you charge. On frames 14 to 17 two circles hit. You can act again on frame 44.
 
-**Where a hitbox is.** Picture the fighter facing right with his feet on the point (0, 0). `x` counts pixels forward, in front of him (it flips when he faces left). `y` counts pixels down, so `-22` is 22 px above his feet, about chest height on a 40 px fighter. `r` is the circle's radius. So id 0 is a circle of radius 9 px, its centre 30 px in front at chest height: the sword's tip. Id 1 is the same circle 15 px in front: near the hilt. A hitbox with `x2` and `y2` is stretched: it covers everything within `r` of the line from (`x`, `y`) to (`x2`, `y2`), like a sausage. That is Ultimate's stretched hitbox; no move uses one yet.
+**Where a hitbox is.** Picture the fighter facing right with his feet on the point (0, 0). `x` counts pixels forward, in front of him (it flips when he faces left). `y` counts pixels down, so `-22` is 22 px above his feet, about chest height on a 40 px fighter. `r` is the circle's radius. So id 0 is a circle of radius 9 px, its centre 30 px in front at chest height: the sword's tip. Id 1 is the same circle 15 px in front: near the hilt. A hitbox with `x2` and `y2` is stretched: it covers everything within `r` of the line from (`x`, `y`) to (`x2`, `y2`), like a sausage. That is Ultimate's stretched hitbox; the getup attack's two kicks use one each.
 
 | Field | Means |
 |---|---|
-| `kind` | `jab`, `tilt`, `dash`, `smash` or `aerial` |
+| `kind` | `jab`, `tilt`, `dash`, `smash`, `aerial` or `getup` |
 | `len` | Frames the move lasts. Frames count from 0, so `len` 46 shows frames 0 to 45. Ultimate counts from 1: our frame 14 is its frame 15 |
 | `iasa` | The first frame you can act again. Ultimate's "first actionable frame" (FAF) is `iasa` + 1 |
 | `charge` | Smashes: the frame the move waits on while you charge |

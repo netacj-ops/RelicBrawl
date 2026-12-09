@@ -36,7 +36,8 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID: "skid", S.TEETER: "teeter",
 	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
 	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
-	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.KNOCKDOWN: "knockdown"}
+	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
+	S.GETUP_ROLL_B: "getup_roll_b"}
 
 var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
 var moves: Moves
@@ -459,10 +460,14 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["hit", t, face, true]
 		S.TUMBLE:
 			return ["tumble", t, face, true]
+		S.KNOCKDOWN:  # the bound, then lying
+			if f.state_frame >= Fighter.DOWN_BOUND and _has(i, "down_wait"):
+				return ["down_wait", t - Fighter.DOWN_BOUND, face, false]
+			return ["knockdown", t, face, false]
 		S.DOWN_DAMAGE:
 			return ["knockdown", float(_len(i, "knockdown") - 1), face, true]
 		S.GETUP:
-			return ["getup", t * 30.0 / sim.tuning.getup_frames, face, false]
+			return ["getup", t * _len(i, "getup") / sim.tuning.getup_frames, face, false]
 	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
 
 

@@ -158,9 +158,11 @@ func _start_dodge(s: int) -> void:
 		_roll()
 
 
-## ROLL_F and ROLL_B: roll_distance, evenly over the first two thirds; a forward roll ends turned around.
+## ROLL_F and ROLL_B: roll_distance, evenly over the first two thirds; a forward roll ends turned around. The getup
+## rolls (MVP §6.6) the same over GETUP_ROLL_FRAMES, facing kept.
 func _roll() -> void:
-	var frames: int = _dodge_frames()
+	var getup: bool = state == State.GETUP_ROLL_F or state == State.GETUP_ROLL_B
+	var frames: int = GETUP_ROLL_FRAMES if getup else _dodge_frames()
 	if state_frame >= frames:
 		if state == State.ROLL_F:
 			facing = -facing
@@ -169,7 +171,7 @@ func _roll() -> void:
 		return
 	var m: int = frames * 2 / 3
 	var d: int = _t.roll_distance * SUB
-	var dir: int = facing if state == State.ROLL_F else -facing
+	var dir: int = facing if state == State.ROLL_F or state == State.GETUP_ROLL_F else -facing
 	vx = dir * (d * (state_frame + 1) / m - d * state_frame / m) if state_frame < m else 0
 
 

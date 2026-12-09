@@ -608,7 +608,7 @@ def retime(a, roles=None, deg=2.0):
 # ---------------------------------------------------------------- knocked down, and getting up
 # The owner: "the nocked out resting thing when you get hit hard is kind aclunky". Ultimate's set (docs/research/
 # parity/05_knockdown_tech.md): a 25-frame bound, lying, then a getup (29), a getup roll either way (35) or a getup
-# attack (45, hits behind on 19-20 and in front on 24-25). Key poses here, played through retime() like the rolls.
+# attack (45, hits behind on 18-19 and in front on 23-24, counted from 0). Key poses here, played through retime() like the rolls.
 # He lies face up, head behind him. Lying and rolling drawings are put on the ground row by refine_frames.py.
 def lie(root=(0, -35), legs=(6, -10, -8, -6, -40, -40), hips=90, spine=0, chest=0, neck=0, head=6,
         sword=(25, 20, -4, 30), shield=(8, 25, 90)):
@@ -677,7 +677,7 @@ def getup_roll_b():
 
 
 def getup_attack():
-    """45 frames, active 19-20 (behind him) and 24-25 (in front). He sits up winding the sword across his body,
+    """45 frames, active 18-19 (behind him) and 23-24 (in front), counted from 0. He sits up winding the sword across his body,
     whips round on one knee and cuts down behind him (drawn mirrored: struck with the far arm facing forward, the
     blade is hidden by his body and shield), turns back with the sword over his head and cuts down in front, then
     stands into the guard."""
@@ -687,12 +687,12 @@ def getup_attack():
     return floor_move("getup_attack", 45, [
         (0, "lie", LIE),
         (8, "prop", lie((-4, -30), (75, -95, 55, -75, -10, -10), 50, -10, -8, -4, -6, (70, 80, 40, 24), (-30, 30, 60))),
-        (15, "over_b", over), (19, "back", front), (21, "over", over), (24, "front", front),
-        (26, "through", lie((2, -25), kneel, -10, -9, -14, 4, 6, (84, 6, -24, 26), (14, 68, 0))),
+        (14, "over_b", over), (18, "back", front), (20, "over", over), (23, "front", front),
+        (25, "through", lie((2, -25), kneel, -10, -9, -14, 4, 6, (84, 6, -24, 26), (14, 68, 0))),
         (32, "squat", SQUAT_FK), *[(f, n, p) for f, (n, p) in zip((35, 39, 42), UP)]],
         getup_attack.__doc__, mirror=("over_b", "back"),
         roles=["ready", "windup", "windup", "hit", "swing", "hit", "follow", "recover", "recover", "recover", "ready"],
-        active=[(19, 20), (24, 25)])
+        active=[(18, 19), (23, 24)])
 
 
 def jab1():

@@ -13,6 +13,8 @@ const RUN_FROM := 120  # px: farther runs, nearer walks (MVP §9 rule 17)
 const AERIAL_ROOM := 64  # px: a short-hop aerial carries the CPU about 60 px, so nearer an edge it flies off (rules 13, 16)
 const ACT_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TURN, S.TEETER, S.RUN]  # rule 10: may shield
 const DROP_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TEETER]  # rule 15: may drop through
+const GETUP_NEAR := 48  # px: a target this near gets the getup attack or a roll away (rule 8a)
+const GETUP_ROOM := 72  # px: a roll needs this much stage on its side, or it goes the other way
 
 
 static func think(sim: Sim, me: int, mode: int) -> int:
@@ -45,9 +47,11 @@ static func think(sim: Sim, me: int, mode: int) -> int:
 	return _fight(sim, f, sim.fighters[t], _dice(sim.frame, me), press, fresh)
 
 
-## Rules 9 to 17 of MVP §9, first that fits.
+## Rules 8a to 17 of MVP §9, first that fits.
 static func _fight(sim: Sim, f: Fighter, t: Fighter, dice: int, press: bool, fresh: bool) -> int:
 	var st: Stage = sim.stage
+	if f.state == S.KNOCKDOWN or f.state == S.DOWN_DAMAGE:
+		return _get_up(st, f, t, dice, press)
 	var dx: int = (t.x - f.x) / SUB
 	var dy: int = (t.y - f.y) / SUB
 	var toward: int = signi(dx) if dx != 0 else f.facing
@@ -92,6 +96,24 @@ static func _fight(sim: Sim, f: Fighter, t: Fighter, dice: int, press: bool, fre
 		var hold: bool = f.state == S.DASH or f.state == S.RUN
 		return InputFrame.pack(0, 127 * signi(dx), 0) if hold or fresh else N
 	return InputFrame.pack(0, 80 * signi(dx), 0)
+
+
+## Rule 8a: lying, it waits up to 15 frames after the bound, then takes a getup option: with the target near, the
+## getup attack (dice 0 to 39), a roll away (40 to 74) or the getup; far, a roll home (0 to 34) or the getup.
+static func _get_up(st: Stage, f: Fighter, t: Fighter, dice: int, press: bool) -> int:
+	if f.state == S.DOWN_DAMAGE or f.state_frame < Fighter.DOWN_BOUND + dice % 16:
+		return N
+	var dx: int = (t.x - f.x) / SUB
+	var near: bool = absi(dx) <= GETUP_NEAR
+	if near and dice < 40:
+		return _tap(press, InputFrame.ATTACK, 0, 0)
+	if dice < (75 if near else 35):
+		var away: int = -signi(dx) if dx != 0 else -f.facing
+		var home: int = signi(CENTRE_X * SUB - f.x) if f.x != CENTRE_X * SUB else f.facing
+		var dir: int = away if near else home
+		var room: int = (st.floor_right - f.x if dir > 0 else f.x - st.floor_left) / SUB
+		return InputFrame.pack(0, 127 * (dir if room >= GETUP_ROOM else -dir), 0)
+	return InputFrame.pack(0, 0, -127)
 
 
 static func _tap(press: bool, buttons: int, sx: int, sy: int, c_dir: int = InputFrame.C_NONE) -> int:

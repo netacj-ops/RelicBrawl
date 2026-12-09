@@ -34,3 +34,24 @@ func test_a_warrior_without_frames_plays_nothing() -> void:
 	var p := FramePlayer.new("nobody")
 	add_child_autofree(p)
 	assert_false(p.play("run", 0))
+
+
+## MVP §8.6: the bound, lying, the lock and every getup show their own drawings (the owner's "kind aclunky").
+func test_lying_and_getting_up_show_their_drawings() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	var f: Fighter = game.sim.fighters[0]
+	var S := Fighter.State
+	var getup_at: float = 7.0 * game._len(0, "getup") / game.sim.tuning.getup_frames  # the strip stretched to the getup
+	var cases := [[S.KNOCKDOWN, 10, "knockdown", 10.0], [S.KNOCKDOWN, 30, "down_wait", 5.0],
+		[S.DOWN_DAMAGE, 4, "knockdown", float(game._len(0, "knockdown") - 1)], [S.GETUP, 7, "getup", getup_at],
+		[S.GETUP_ROLL_F, 12, "getup_roll_f", 12.0], [S.GETUP_ROLL_B, 3, "getup_roll_b", 3.0]]
+	for c: Array in cases:
+		f.state = c[0]
+		f.state_frame = c[1]
+		var a: Array = game._anim(0, f)
+		assert_eq([a[0], a[1]], [c[2], c[3]], "state %d, frame %d" % [c[0], c[1]])
+	f.state = S.ATTACK
+	f.move = Moves.id_of("getup_attack")
+	f.state_frame = 18
+	assert_eq(game._anim(0, f).slice(0, 2), ["getup_attack", 18.0])
+

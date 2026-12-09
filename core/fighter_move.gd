@@ -39,7 +39,7 @@ func _ground_control() -> void:
 			_shield_stun()
 		State.SHIELD_DROP:
 			_shield_drop()
-		State.ROLL_F, State.ROLL_B:
+		State.ROLL_F, State.ROLL_B, State.GETUP_ROLL_F, State.GETUP_ROLL_B:
 			_roll()
 		State.SPOT_DODGE:
 			_spot_dodge()
@@ -59,10 +59,12 @@ func _ground_control() -> void:
 			else:
 				vx = _approach(vx, 0, _t.traction)
 		State.KNOCKDOWN:
-			stun -= 1
-			if stun <= 0:
-				_enter(State.GETUP)
-			vx = _approach(vx, 0, _t.traction)
+			if state_frame > DOWN_BOUND:
+				stun -= 1  # Ultimate's down timer runs while he lies, after the bound: 245 frames from the landing
+			if state_frame < DOWN_BOUND or not _down_option():
+				if stun <= 0:
+					_enter(State.GETUP)
+				vx = _approach(vx, 0, _t.traction)
 		State.DOWN_DAMAGE:
 			stun = maxi(stun - 1, 0)
 			if state_frame >= _t.lock_frames:
@@ -78,6 +80,25 @@ func _ground_control() -> void:
 				vx = _approach(vx, 0, _t.traction)
 		_:
 			vx = _approach(vx, 0, _t.traction)  # MVP §4.3
+
+
+## Lying past the bound (MVP §6.6): Ultimate's choices, in its order. True if one started on this step. Shield and
+## Jump do nothing here, as in Ultimate; Grab does nothing either (UNSURE: Ultimate's grab button may count as Attack).
+func _down_option() -> bool:
+	if _use(InputFrame.ATTACK) or _use(InputFrame.SPECIAL) or _use(InputFrame.SMASH):
+		_start_attack(Moves.id_of("getup_attack"), facing)
+		invuln = GETUP_ATTACK_INVULN
+	elif absi(_sx) >= GETUP_STICK:
+		_spend_x()  # one flick, one action (MVP §4.5): no shield roll from it when the getup roll ends
+		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
+		invuln = GETUP_ROLL_F_INVULN if state == State.GETUP_ROLL_F else GETUP_ROLL_B_INVULN
+		_roll()
+	elif _sy <= -GETUP_STICK:
+		_enter(State.GETUP)
+		vx = _approach(vx, 0, _t.traction)
+	else:
+		return false
+	return true
 
 
 ## The standing order (MVP §4.4): IDLE, WALK, CROUCH, TEETER, TURN, the step a landing ends, ATTACK from iasa.
