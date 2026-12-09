@@ -58,7 +58,7 @@ There is no git in this step. The lists come from the tracks' reports and the fi
 | 8 | The key hint on screen at the start and while paused | Yes | Recording: the hint shows for the first 10 s, then goes. Code: `hud.hint = paused or _ticks < HINT_FRAMES` (600) |
 | 9 | Three Js land all three jabs; Jump + J hits a standing fighter; hold U for a charged smash | Yes, by test | `test_jab_combo_connects_at_every_range` (J held) and `test_even_jab_taps_and_the_hitlag` (three taps work 11 to 25 frames apart; question 11). Also `test_short_hop_aerials_hit_a_standing_fighter` and `test_smash_charge_holds_120_more_frames_then_releases` |
 | 10 | An arrow at the screen edge while a fighter is off screen | Yes | Recording: a red arrow at the right edge just before the first KO, and a blue one at the top before Player 2's last KO. Code: `_arrow()` in `view/hud.gd` |
-| 11 | CPU stand and shield modes (F6); a 3-Life match against the fighting CPU in 2 to 4 minutes | Yes for CPU against CPU | F6 cycling: code. Stand mode: `test_stand_mode_does_nothing_on_stage`. Shield mode: code only. The 3-Life CPU matches ended at 2 min 14 s (2 players) and 2 min 28 s (4 players). Nobody timed a human against the CPU |
+| 11 | CPU stand and shield modes (F6); a 3-Life match against the fighting CPU in 2 to 4 minutes | At walk 618: yes for 4 CPUs, no for 2 | F6 cycling: code. Stand mode: `test_stand_mode_does_nothing_on_stage`. Shield mode: code only. At walk 256 the 3-Life CPU matches ended at 2 min 14 s (2 players) and 2 min 28 s (4 players); replayed at 618 with the same seed, at 1 min 21 s (4 KOs) and 2 min 16 s (11 KOs). Nobody timed a human against the CPU |
 | 12 | Right stick smashes; tap up jumps; F9 turns it off | Yes, by test and code | `test_right_stick_smash_comes_out_one_frame_later`, `test_the_bot_smashes_with_the_right_stick` and the stick-jump tests. F9 and its message: code. No pad here |
 | 13 | Side by side with Ultimate | Not checked | Only the owner can do this |
 | - | All tests pass, including the 46 | Yes | Section 1 |
@@ -78,6 +78,8 @@ There is no git in this step. The lists come from the tracks' reports and the fi
 ## 4. The play-test recordings
 
 I recorded two CPU matches from the real game (`--write-movie`, 60 fps): 3 Lives, seed 12345, every CPU fighting. Then I replayed each one headless with the same seed and logged every hit, KO and state change, so the numbers below are exact.
+
+These recordings are from `walk_speed` 256, before the owner took the slow walk back. Replayed headless at 618 with the same seed and Lives: 2 players, Player 1 wins at frame 4,857 (1 min 21 s) after 4 KOs; 4 players, Player 4 wins at frame 8,149 (2 min 16 s) after 11 KOs (the walk-618 check, about 20:00). The KO lists and hit counts below are the 256 matches'.
 
 - **2 players, F1 on** (8,400 frames). Player 2 wins at frame 8,033 (2 min 14 s). The banner says "PLAYER 2 WINS - press Enter", and Player 1's meter says OUT. There were 5 KOs, each after a launch:
   - Player 1 off the right (P2's fsmash at 110 %);

@@ -102,6 +102,7 @@ Everything here is Ultimate's rule.
 
 | Before (M1) | Now |
 |---|---|
+| The walk reached full speed at a push of 90, and Shift + A or D gave 90 | The walk follows the stick: full walk speed (`walk_speed` 618, 2.4 game px a frame) only at a full push. Shift gives 86, a walk at 418 (1.6 px a frame), about two thirds of M1's. For the full walk on keys, hold Shift, press A or D, then let go of Shift and keep A or D held; A or D pressed alone starts a dash |
 | Instant turns | Turning while standing takes 8 frames (`turn_frames`) |
 | A dash that moved at once and restarted on any back flick | A dash stands still for 1 frame. A dash back stands still for 3, and works only in the dash's first 6 frames (or right at its end) |
 | Letting go of a run stopped you at once | You skid. Attacks, shield and dodges open on skid frame 3, a new dash on frame 6 |
