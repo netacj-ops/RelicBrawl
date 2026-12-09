@@ -4,6 +4,7 @@ extends GutTest
 const N := InputFrame.NEUTRAL
 const J := InputFrame.JUMP
 const S := Fighter.State
+const StageFixture := preload("res://tests/core/stage_fixture.gd")
 
 var sim: Sim
 var f: Fighter
@@ -167,6 +168,7 @@ func test_fast_fall_needs_a_down_flick_after_the_peak() -> void:
 
 
 func test_jump_up_through_a_platform_and_land_on_it() -> void:
+	StageFixture.add_thin_platforms(sim.stage)
 	f.spawn(160, 200)
 	_hold(N, 10)
 	_hold(_in(J), 10)
@@ -176,6 +178,7 @@ func test_jump_up_through_a_platform_and_land_on_it() -> void:
 
 
 func test_flick_down_drops_through_a_platform_but_crouches_on_the_main_one() -> void:
+	StageFixture.add_thin_platforms(sim.stage)
 	f.spawn(160, 140)
 	_hold(N, 20)
 	assert_eq(f.ground, 1)

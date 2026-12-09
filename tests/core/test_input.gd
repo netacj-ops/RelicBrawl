@@ -4,6 +4,7 @@ extends GutTest
 ## the ground and air orders.
 
 const Fixture := preload("res://tests/core/combat_fixture.gd")
+const StageFixture := preload("res://tests/core/stage_fixture.gd")
 const S := Fighter.State
 const N := InputFrame.NEUTRAL
 const A := InputFrame.ATTACK
@@ -188,6 +189,7 @@ func test_stick_table_thresholds() -> void:
 
 func test_one_flick_gives_one_action() -> void:
 	_stand(null, 160)
+	StageFixture.add_thin_platforms(sim.stage)
 	f.spawn(160, 140)
 	_hold(N, 20)
 	assert_eq(f.ground, 1, "on the left thin platform")

@@ -1,7 +1,7 @@
 class_name Stage
 extends RefCounted
-## M1 test stage (PLAN §10): a solid main platform with a ledge at each top corner, three thin platforms,
-## blast zones just off the fixed 480 x 270 screen. All in sub-pixels. G6 builds the real stages.
+## M1 test stage (PLAN §10): a solid main platform with a ledge at each top corner and no thin platforms (the owner's
+## pick, MVP §1.3), blast zones just off the fixed 480 x 270 screen. All in sub-pixels. G6 builds the real stages.
 
 const SUB := Fighter.SUB
 const TOP_KO_SPEED := 1285  # 2.4 u: the top line KOs only a launch rising faster than this (MVP §5 step 8)
@@ -10,9 +10,9 @@ var floor_y: int = 200 * SUB
 var floor_left: int = 90 * SUB   # the main platform is 300 px wide and 40 px deep
 var floor_right: int = 390 * SUB
 var floor_bottom: int = 240 * SUB
-## Thin platforms as (left, right, top): jump up through them, land on top, flick down to drop through.
-var platforms: Array[Vector3i] = [Vector3i(120 * SUB, 200 * SUB, 152 * SUB), Vector3i(280 * SUB, 360 * SUB, 152 * SUB),
-	Vector3i(200 * SUB, 280 * SUB, 104 * SUB)]  # products in plain int, never inside a Vector3i (MVP §13)
+## Thin platforms as (left, right, top): jump up through them, land on top, flick down to drop through. None here
+## (MVP §1.3); the platform tests add the old three (tests/core/stage_fixture.gd).
+var platforms: Array[Vector3i] = []  # products in plain int, never inside a Vector3i (MVP §13)
 # The M2 KO % test tunes these so side and top KOs come at similar % (PLAN §3.4).
 var blast_left: int = -60 * SUB
 var blast_right: int = 540 * SUB

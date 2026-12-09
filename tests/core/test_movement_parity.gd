@@ -7,6 +7,7 @@ const N := InputFrame.NEUTRAL
 const J := InputFrame.JUMP
 const S := Fighter.State
 const Fixture := preload("res://tests/core/combat_fixture.gd")
+const StageFixture := preload("res://tests/core/stage_fixture.gd")
 
 var sim: Sim
 var f: Fighter
@@ -577,12 +578,14 @@ func test_platform_drop_needs_87_within_6_frames() -> void:
 
 
 func _on_the_left_platform() -> void:
+	StageFixture.add_thin_platforms(sim.stage)
 	f.spawn(160, 140)
 	_hold(N, 20)
 	assert_eq(f.ground, 1, "standing on the left platform")
 
 
 func test_holding_down_falls_through_thin_platforms() -> void:
+	StageFixture.add_thin_platforms(sim.stage)
 	f.spawn(160, 120)
 	_hold(_in(0, 0, 127), 40)
 	assert_eq(f.ground, 0, "127 passes through")
