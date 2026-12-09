@@ -6,10 +6,9 @@ extends CanvasLayer
 
 const VIEW := Vector2(960, 540)
 const WORLD_SCALE := 2.0  # view px per world px (main.gd VIEW_SCALE)
-const HINT: PackedStringArray = [
-	"Move A D   Jump Space   Attack J   Smash U + direction   Shield L   Tilt: hold Shift   Fast fall: tap S",
-	"F1 boxes   F2 pause   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   Enter restart",
-]
+## The hint's second line; the first is keyboard 1's controls (Bindings.hint), the third the gamepads (pad_hint).
+const DEBUG_KEYS := "F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   Esc pause   Enter restart"
+const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and the pads only to a page that was clicked
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
@@ -20,6 +19,7 @@ var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
 var hint := false
 var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
+var online := false  # no debug keys line then: Esc leaves, Enter starts, the F keys do nothing
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's or the ending's lines, mid-screen
@@ -88,9 +88,10 @@ func _paint() -> void:
 	var top := 6.0
 	if hint:
 		_band(Rect2(0, 0, VIEW.x, 49))
-		for n in HINT.size():
-			_text(Vector2(10, 14 + n * 15), HINT[n], 12, Color(1, 1, 1, 0.9))
-		_text(Vector2(10, 14 + HINT.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
+		var lines := PackedStringArray([_keys_hint()] if online else [_keys_hint(), DEBUG_KEYS])
+		for n in lines.size():
+			_text(Vector2(10, 14 + n * 15), lines[n], 12, Color(1, 1, 1, 0.9))
+		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
 		top = 55.0
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
@@ -121,6 +122,15 @@ func _paint() -> void:
 		var won: String = "DRAW" if w == -2 else "PLAYER %d WINS" % (w + 1)
 		_text_centred(Vector2(VIEW.x / 2, 248), won, 36, Color.WHITE if w < 0 else colours[w].lightened(0.35))
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Color(0.85, 0.85, 0.85))
+
+
+## Keyboard 1's controls, as they are bound now; in a browser with the mouse in them, the click it needs if it fits.
+func _keys_hint() -> String:
+	var line: String = Bindings.hint(0)
+	var mouse: bool = "mouse:" in str(Bindings.device(0, "keys").binds)
+	if OS.has_feature("web") and mouse and _font.get_string_size(line + WEB_CLICK, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < VIEW.x - 20:
+		line += WEB_CLICK
+	return line
 
 
 func _meter(i: int) -> void:

@@ -1,6 +1,19 @@
 extends GutTest
 ## Drawn animation frames (view/frame_player.gd, made by tools/art/frames.py).
 
+var _controls_path := ""
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	Bindings.path = "user://test_frame_player_no_controls_%d.json" % OS.get_process_id()  # main.gd loads it: missing, the defaults
+	Bindings.players = Bindings.defaults()
+
+
+func after_all() -> void:
+	Bindings.path = _controls_path
+
+
 
 func test_frame_at_holds_each_drawn_frame_until_the_next_one_starts() -> void:
 	var smash := {"at": [0, 2, 7, 12, 14, 21, 29, 42], "len": 46, "loop": false}

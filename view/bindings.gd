@@ -1,0 +1,249 @@
+class_name Bindings
+extends RefCounted
+## Every player's controls (MVP §2.2): which keys, mouse buttons, pad buttons or triggers do each action, and two
+## switches per device. Static, like InputReader.seats. The controls screen (view/controls_screen.gd) changes them,
+## user://controls.json keeps them (IndexedDB in a browser) and view/input_reader.gd reads them. Local only: online
+## play sends the same InputFrame whatever the keys.
+## A code is "key:<physical keycode>", "mouse:<MouseButton>", "joy:<JoyButton>" or "axis:<JoyAxis>" (a trigger, held
+## past InputReader.TRIGGER). A device is {"binds": {action: [codes]}, "tap_jump": bool, "light_attack": bool}:
+## tap_jump = up on the stick (or the up key) jumps; light_attack = while Attack is held, and while the sim may still
+## use its press, the stick stays at InputReader.MODIFIER, so Attack never smashes or jumps (the owner's pick, MVP §1.3).
+
+const VERSION := 1
+const KEYBOARDS := 2  # players 1 and 2 have a keyboard (MVP §2.1); every player has a pad device
+const ACTIONS: PackedStringArray = ["left", "right", "up", "down", "mod", "jump", "attack", "smash", "shield",
+	"special", "grab", "taunt"]
+const ACTION_NAMES := {"mod": "Walk modifier"}  # the others are their own word, capitalised
+## Keyboard 1: the owner's layout (MVP §1.3). Keyboard 2: as it always was.
+const KEYS_DEFAULT: Array[Dictionary] = [
+	{"left": ["key:%d" % KEY_A], "right": ["key:%d" % KEY_D], "up": ["key:%d" % KEY_W], "down": ["key:%d" % KEY_S],
+		"mod": ["key:%d" % KEY_SHIFT], "jump": [], "attack": ["mouse:%d" % MOUSE_BUTTON_LEFT],
+		"smash": ["mouse:%d" % MOUSE_BUTTON_RIGHT], "shield": ["key:%d" % KEY_SPACE], "special": ["key:%d" % KEY_K],
+		"grab": ["key:%d" % KEY_I], "taunt": ["key:%d" % KEY_T]},
+	{"left": ["key:%d" % KEY_LEFT], "right": ["key:%d" % KEY_RIGHT], "up": ["key:%d" % KEY_UP],
+		"down": ["key:%d" % KEY_DOWN], "mod": ["key:%d" % KEY_CTRL], "jump": ["key:%d" % KEY_KP_0],
+		"attack": ["key:%d" % KEY_KP_1], "smash": ["key:%d" % KEY_KP_4], "shield": ["key:%d" % KEY_KP_3],
+		"special": ["key:%d" % KEY_KP_2], "grab": ["key:%d" % KEY_KP_5], "taunt": []},
+]
+## Ultimate's Pro Controller layout by position (MVP §2.2). The left stick moves (not rebindable) and the right stick
+## always smashes, so Smash has no button.
+const PAD_DEFAULT := {"jump": ["joy:%d" % JOY_BUTTON_Y, "joy:%d" % JOY_BUTTON_X], "attack": ["joy:%d" % JOY_BUTTON_B],
+	"smash": [], "shield": ["axis:%d" % JOY_AXIS_TRIGGER_LEFT, "axis:%d" % JOY_AXIS_TRIGGER_RIGHT],
+	"special": ["joy:%d" % JOY_BUTTON_A], "grab": ["joy:%d" % JOY_BUTTON_LEFT_SHOULDER, "joy:%d" % JOY_BUTTON_RIGHT_SHOULDER],
+	"taunt": ["joy:%d" % JOY_BUTTON_DPAD_UP, "joy:%d" % JOY_BUTTON_DPAD_DOWN, "joy:%d" % JOY_BUTTON_DPAD_LEFT,
+		"joy:%d" % JOY_BUTTON_DPAD_RIGHT]}
+const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "Middle mouse",
+	MOUSE_BUTTON_XBUTTON1: "Mouse 4", MOUSE_BUTTON_XBUTTON2: "Mouse 5"}
+const PAD_NAMES := {JOY_BUTTON_A: "Bottom button", JOY_BUTTON_B: "Right button", JOY_BUTTON_X: "Left button",
+	JOY_BUTTON_Y: "Top button", JOY_BUTTON_LEFT_STICK: "L stick press", JOY_BUTTON_RIGHT_STICK: "R stick press",
+	JOY_BUTTON_LEFT_SHOULDER: "L bumper", JOY_BUTTON_RIGHT_SHOULDER: "R bumper", JOY_BUTTON_DPAD_UP: "D-pad up",
+	JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right",
+	JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Back", JOY_BUTTON_GUIDE: "Guide"}
+const TRIGGER_NAMES := {JOY_AXIS_TRIGGER_LEFT: "L trigger", JOY_AXIS_TRIGGER_RIGHT: "R trigger"}
+
+static var path := "user://controls.json"  # tests point it elsewhere
+static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
+
+
+static func defaults() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in 4:
+		var player := {}
+		if p < KEYBOARDS:
+			player["keys"] = {"binds": KEYS_DEFAULT[p].duplicate(true), "tap_jump": p == 0, "light_attack": p == 0}
+		player["pad"] = {"binds": PAD_DEFAULT.duplicate(true), "tap_jump": true, "light_attack": false}
+		out.append(player)
+	return out
+
+
+## The player's "keys" or "pad" device; empty for a player without a keyboard.
+static func device(player: int, kind: String) -> Dictionary:
+	return players[player].get(kind, {})
+
+
+## Reads `path` at start. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
+## version, a wrong shape, an unknown action, a bad or reserved code): the defaults and the message returned for the
+## HUD. Else "".
+static func load_file() -> String:
+	players = defaults()
+	if not FileAccess.file_exists(path):
+		return ""
+	var json := JSON.new()
+	var got: Variant = _parse(json.data) if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	if got == null:
+		return "Could not read the saved controls: back to the defaults"
+	players = got
+	return ""
+
+
+## Writes every player's controls to `path`. A browser keeps the file in IndexedDB once it is closed.
+static func save_file() -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"version": VERSION, "players": players}, "\t"))
+	file.close()
+	return true
+
+
+## The saved players, or null when anything in them is not what defaults() makes.
+static func _parse(data: Variant) -> Variant:
+	if typeof(data) != TYPE_DICTIONARY or typeof(data.get("players")) != TYPE_ARRAY:
+		return null
+	if typeof(data.get("version")) != TYPE_FLOAT or data.version != VERSION:  # JSON hands every number over as a float
+		return null
+	var out := defaults()
+	if data.players.size() != out.size():
+		return null
+	for p in out.size():
+		var saved: Variant = data.players[p]
+		if typeof(saved) != TYPE_DICTIONARY or saved.size() != out[p].size():
+			return null
+		for kind: String in out[p]:
+			if not _read_device(saved.get(kind), out[p][kind], kind):
+				return null
+	return out
+
+
+## Copies a saved device into `into` (a default one) if it has the same fields and actions, and only good codes.
+static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool:
+	if typeof(saved) != TYPE_DICTIONARY or saved.size() != into.size() or typeof(saved.get("binds")) != TYPE_DICTIONARY:
+		return false
+	if typeof(saved.get("tap_jump")) != TYPE_BOOL or typeof(saved.get("light_attack")) != TYPE_BOOL:
+		return false
+	var binds: Dictionary = saved.binds
+	if binds.size() != into.binds.size():
+		return false
+	for action: Variant in binds:
+		if not into.binds.has(action) or typeof(binds[action]) != TYPE_ARRAY:
+			return false
+		for code: Variant in binds[action]:
+			if typeof(code) != TYPE_STRING or not fits(code, kind):
+				return false
+		into.binds[action] = binds[action]
+	into.tap_jump = saved.tap_jump
+	into.light_attack = saved.light_attack
+	return true
+
+
+## True for a well-formed code this kind of device can have, and not reserved: keys and the screen's mouse buttons
+## on "keys", pad buttons and the two triggers on "pad". Godot keeps a pad's device from bit 20 of a button's number
+## on, so a button past JOY_BUTTON_MAX could read another pad.
+static func fits(code: String, kind: String) -> bool:
+	var parts := code.split(":")
+	if parts.size() != 2 or parts[1].length() > 10 or not parts[1].is_valid_int():  # more digits overflow int()
+		return false
+	var n: int = int(parts[1])
+	if str(n) != parts[1] or reserved(code):
+		return false
+	match parts[0]:
+		"key":
+			return kind == "keys" and n > 0 and n <= KEY_CODE_MASK  # past it are modifier bits: no key reports them
+		"mouse":
+			return kind == "keys" and MOUSE_NAMES.has(n)
+		"joy":
+			return kind == "pad" and n >= 0 and n < JOY_BUTTON_MAX
+		"axis":
+			return kind == "pad" and TRIGGER_NAMES.has(n)
+	return false
+
+
+## Never bound: Escape, Enter, F1 to F12 and "." run the game (MVP §2.5); Start, Back and Guide its menus.
+static func reserved(code: String) -> bool:
+	var n: int = int(code.get_slice(":", 1))
+	if code.begins_with("key:"):
+		return n in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_PERIOD] or (n >= KEY_F1 and n <= KEY_F12)
+	return code.begins_with("joy:") and n in [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
+
+
+## A code as the screen and the hint show it: "A", "Numpad 1", "LMB", "Right button", "L trigger".
+static func code_name(code: String) -> String:
+	var n: int = int(code.get_slice(":", 1))
+	match code.get_slice(":", 0):
+		"key":
+			return OS.get_keycode_string(n as Key).replace("Kp ", "Numpad ")
+		"mouse":
+			return MOUSE_NAMES.get(n, "Mouse %d" % n)
+		"joy":
+			return PAD_NAMES.get(n, "Button %d" % n)
+		"axis":
+			return TRIGGER_NAMES.get(n, "Axis %d" % n)
+	return code
+
+
+## An action's codes for the screen: "Top button / Left button", or "none".
+static func codes_name(codes: Array, between := " / ") -> String:
+	var names := PackedStringArray()
+	for code: String in codes:
+		names.append(code_name(code))
+	return between.join(names) if not names.is_empty() else "none"
+
+
+static func action_name(action: String) -> String:
+	return ACTION_NAMES.get(action, action.capitalize())
+
+
+## The action of this device that holds `code`, or "".
+static func action_of(dev: Dictionary, code: String) -> String:
+	for action: String in dev.binds:
+		if code in dev.binds[action]:
+			return action
+	return ""
+
+
+## `action` gets just `code`. An action that held it swaps: it keeps its other codes and takes `action`'s old ones.
+## Returns that action, or "".
+static func assign(dev: Dictionary, action: String, code: String) -> String:
+	var other: String = action_of(dev, code)
+	var old: Array = dev.binds[action]
+	dev.binds[action] = [code]
+	if other == "" or other == action:
+		return ""
+	var kept: Array = dev.binds[other].filter(func(c: String) -> bool: return c != code)
+	dev.binds[other] = kept + old.filter(func(c: String) -> bool: return not c in kept)
+	return other
+
+
+## The action keyboard `1 - player` has on `code`, or "": two players on one keyboard should not share a key.
+static func other_keyboard(player: int, code: String) -> String:
+	return action_of(device(1 - player, "keys"), code) if player < KEYBOARDS else ""
+
+
+## Reset to defaults: both of this player's devices.
+static func reset(player: int) -> void:
+	players[player] = defaults()[player]
+
+
+## F9 (MVP §2.5): every pad's tap jump on or off together, the opposite of player 1's. Saved. Returns the new setting.
+static func flip_pad_tap_jump() -> bool:
+	var on: bool = not players[0].pad.tap_jump
+	for player in players:
+		player.pad.tap_jump = on
+	save_file()
+	return on
+
+
+## The physical keycodes of `action` on both keyboards: the stage select's Attack (confirm) and Special (back) keys.
+static func keys_of(action: String) -> Array[int]:
+	var out: Array[int] = []
+	for p in KEYBOARDS:
+		for code: String in device(p, "keys").binds[action]:
+			if code.begins_with("key:"):
+				out.append(int(code.get_slice(":", 1)))
+	return out
+
+
+## The HUD's first hint line, from this player's keyboard (MVP §2.5), e.g. "Move A D   Jump W (tap: short hop)
+## Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S".
+static func hint(player: int) -> String:
+	var dev: Dictionary = device(player, "keys")
+	if dev.is_empty():
+		return ""
+	var b: Dictionary = dev.binds
+	var parts := PackedStringArray()
+	for row: Array in [["Move %s", b.left + b.right, " "], ["Jump %s (tap: short hop)", b.jump + (b.up if dev.tap_jump else []), "/"],
+			["Attack %s", b.attack, "/"], ["Smash %s + direction", b.smash, "/"], ["Shield/dodge %s", b.shield, "/"],
+			[("Walk" if dev.light_attack else "Tilt") + ": hold %s", b.mod, "/"], ["Fast fall: tap %s", b.down, "/"]]:
+		if not row[1].is_empty():
+			parts.append(row[0] % codes_name(row[1], row[2]))
+	return "   ".join(parts)

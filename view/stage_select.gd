@@ -1,9 +1,10 @@
 class_name StageSelect
 extends CanvasLayer
 ## Stage select (MVP §11), before a local fight as on Ultimate: a tile for each stage and a Random tile, the name, and
-## a big preview that plays. Arrows, WASD, the d-pad or the left stick move; Enter, Attack (J, Numpad 1, the pad's
-## right face button) or Start fight there; Esc or Special (K, Numpad 2, the pad's bottom button) go back. The mouse
-## works too. The fight starts on the confirm's release, so the button is up again on its first frame.
+## a big preview that plays. Arrows, WASD, the d-pad or the left stick move; Enter, a keyboard's Attack key (as bound,
+## view/bindings.gd), the pad's right face button or Start fight there; Esc, a keyboard's Special key or the pad's
+## bottom button go back. The mouse points and clicks. The fight starts on the confirm's release, so the button is up
+## again on its first frame.
 
 signal chosen(id: String)
 signal back
@@ -19,8 +20,8 @@ const MOVES := {KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT, KEY_RIGHT: Vector
 	KEY_UP: Vector2i.UP, KEY_W: Vector2i.UP, KEY_DOWN: Vector2i.DOWN, KEY_S: Vector2i.DOWN}
 const PAD_MOVES := {JOY_BUTTON_DPAD_LEFT: Vector2i.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2i.RIGHT,
 	JOY_BUTTON_DPAD_UP: Vector2i.UP, JOY_BUTTON_DPAD_DOWN: Vector2i.DOWN}
-const CONFIRM_KEYS := [KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_KP_1]
-const BACK_KEYS := [KEY_ESCAPE, KEY_K, KEY_KP_2]
+const CONFIRM_KEYS := [KEY_ENTER, KEY_KP_ENTER]  # and the keyboards' Attack keys
+const BACK_KEYS := [KEY_ESCAPE]  # and the keyboards' Special keys
 const CONFIRM_BUTTONS := [JOY_BUTTON_B, JOY_BUTTON_START]  # Attack is the right face button (MVP §2.2)
 const BACK_BUTTONS := [JOY_BUTTON_A]  # Special, the bottom one
 
@@ -87,9 +88,11 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null:
 		var k: int = key.physical_keycode
-		if not key.echo and (MOVES.has(k) or k in CONFIRM_KEYS or k in BACK_KEYS):
+		var ok: bool = k in CONFIRM_KEYS or k in Bindings.keys_of("attack")
+		var cancel: bool = k in BACK_KEYS or k in Bindings.keys_of("special")
+		if not key.echo and (MOVES.has(k) or ok or cancel):
 			get_viewport().set_input_as_handled()
-			_act(key.pressed, MOVES.get(k, Vector2i.ZERO), k in CONFIRM_KEYS, k in BACK_KEYS)
+			_act(key.pressed, MOVES.get(k, Vector2i.ZERO), ok, cancel)
 		return
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
 	if button != null:

@@ -1,0 +1,631 @@
+extends GutTest
+## The controls (MVP §2.2, §1.3): view/bindings.gd's defaults and saved file, view/input_reader.gd's frames from fake
+## devices, the moves the owner's mouse and keyboard layout gives in the real sim, a rebind and a swap, the hint, the
+## controls screen and the pause panel by injected events. Everything saves to this test's own file, never the owner's
+## user://controls.json.
+
+const Fixture := preload("res://tests/core/combat_fixture.gd")
+const S := Fighter.State
+const KA := "key:%d" % KEY_A
+const KD := "key:%d" % KEY_D
+const KW := "key:%d" % KEY_W
+const KS := "key:%d" % KEY_S
+const KJ := "key:%d" % KEY_J
+const SHIFT := "key:%d" % KEY_SHIFT
+const SPACE := "key:%d" % KEY_SPACE
+const LMB := "mouse:%d" % MOUSE_BUTTON_LEFT
+const RMB := "mouse:%d" % MOUSE_BUTTON_RIGHT
+const LT := "axis:%d" % JOY_AXIS_TRIGGER_LEFT
+const RT := "axis:%d" % JOY_AXIS_TRIGGER_RIGHT
+const OWNER_HINT := "Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S"
+
+var path := "user://test_controls_%d.json" % OS.get_process_id()
+var _real_path := ""
+var sim: Sim
+var f: Fighter
+
+
+func before_all() -> void:
+	_real_path = Bindings.path
+	Bindings.path = path
+
+
+func before_each() -> void:
+	Bindings.players = Bindings.defaults()
+	InputReader._attack.clear()
+	InputReader.tuning = null  # main.tscn sets the owner's: these sims use Tuning.new(), so does the reader then
+
+
+func after_each() -> void:
+	InputReader.seats.fill(-1)
+	InputReader.mouse_down.clear()
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
+func after_all() -> void:
+	Bindings.path = _real_path
+	Bindings.players = Bindings.defaults()
+
+
+static func _k(key: Key) -> String:
+	return "key:%d" % key
+
+
+static func _j(button: JoyButton) -> String:
+	return "joy:%d" % button
+
+
+## Keyboard 1's frame (or keyboard 2's) with these codes held.
+func _keys(held: Array, player := 0) -> int:
+	return InputReader.keys_frame(Bindings.device(player, "keys"), func(code: String) -> bool: return code in held)
+
+
+## Player 1's gamepad frame with these codes held and these stick axes (JoyAxis -> -127..127).
+func _pad(held: Array, sticks := {}) -> int:
+	return InputReader.pad_frame(Bindings.device(0, "pad"), func(code: String) -> bool: return code in held,
+		func(axis: int) -> int: return sticks.get(axis, 0))
+
+
+# --- defaults and the reader ---
+
+func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> void:
+	var p1: Dictionary = Bindings.device(0, "keys")
+	assert_eq(p1.binds, {"left": [KA], "right": [KD], "up": [KW], "down": [KS], "mod": [SHIFT], "jump": [],
+		"attack": [LMB], "smash": [RMB], "shield": [SPACE], "special": [_k(KEY_K)], "grab": [_k(KEY_I)],
+		"taunt": [_k(KEY_T)]}, "keyboard 1 is the owner's mouse and keyboard layout")
+	assert_true(p1.tap_jump and p1.light_attack, "W jumps, and Attack never smashes")
+	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_CTRL, "jump": KEY_KP_0,
+		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5}  # its old KEYBOARDS[1]
+	var p2: Dictionary = Bindings.device(1, "keys")
+	for action in Bindings.ACTIONS:
+		assert_eq(p2.binds[action], [_k(old[action])] if old.has(action) else [], "keyboard 2's %s as before" % action)
+	assert_false(p2.tap_jump or p2.light_attack, "keyboard 2's switches off, as before")
+	var pad := {"jump": [_j(JOY_BUTTON_Y), _j(JOY_BUTTON_X)], "attack": [_j(JOY_BUTTON_B)], "smash": [], "shield": [LT, RT],
+		"special": [_j(JOY_BUTTON_A)], "grab": [_j(JOY_BUTTON_LEFT_SHOULDER), _j(JOY_BUTTON_RIGHT_SHOULDER)],
+		"taunt": [_j(JOY_BUTTON_DPAD_UP), _j(JOY_BUTTON_DPAD_DOWN), _j(JOY_BUTTON_DPAD_LEFT), _j(JOY_BUTTON_DPAD_RIGHT)]}
+	for p in 4:
+		assert_eq(Bindings.device(p, "pad"), {"binds": pad, "tap_jump": true, "light_attack": false},
+			"P%d's pad: Ultimate's layout, stick jump on" % (p + 1))
+	assert_true(Bindings.device(2, "keys").is_empty(), "players 3 and 4 have no keyboard")
+
+
+func test_the_owners_keys_give_their_frames() -> void:
+	var NONE := InputFrame.C_NONE
+	assert_eq(_keys([KW]), InputFrame.pack(0, 0, -127, NONE, true), "W alone: the stick up, stick jump on")
+	assert_eq(_keys([KW, LMB]), InputFrame.pack(InputFrame.ATTACK, 0, -86, NONE, true),
+		"W + LMB: Attack with the stick held at 86, past a tilt (32), under a jump (89) and a smash (91)")
+	assert_eq(_keys([RMB, KW]), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP, true), "RMB + W: up smash, W only aims")
+	assert_eq(_keys([RMB]), InputFrame.pack(InputFrame.SMASH, 0, 0, NONE, true), "RMB alone: Smash with no direction")
+	assert_eq(_keys([SPACE]), InputFrame.pack(InputFrame.SHIELD, 0, 0, NONE, true), "Space: Shield")
+	assert_eq(_keys([SHIFT, KD]), InputFrame.pack(0, 86, 0, NONE, true), "Shift + D: the walk push")
+	assert_eq(_keys([LMB, KD, KS]), InputFrame.pack(InputFrame.ATTACK, 86, 86, NONE, true), "light attack holds both axes")
+
+
+func test_keyboard_2_and_the_pad_read_as_before() -> void:
+	# Each want is what the old reader gave for the same held inputs, worked out by hand from its code.
+	var k2 := func(held: Array) -> int: return _keys(held, 1)
+	assert_eq(k2.call([_k(KEY_LEFT), _k(KEY_CTRL), _k(KEY_KP_1)]), InputFrame.pack(InputFrame.ATTACK, -86, 0), "Ctrl: 86")
+	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_UP), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_UP),
+		"Numpad 4 aimed up, the arrow still moves")
+	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_LEFT), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT),
+		"left before right")
+	assert_eq(k2.call([_k(KEY_KP_0), _k(KEY_DOWN), _k(KEY_KP_3), _k(KEY_KP_5)]),
+		InputFrame.pack(InputFrame.JUMP | InputFrame.SHIELD | InputFrame.GRAB, 0, 127), "no stick jump, no light attack")
+	var all := [_j(JOY_BUTTON_B), _j(JOY_BUTTON_A), _j(JOY_BUTTON_Y), _j(JOY_BUTTON_X), LT, _j(JOY_BUTTON_RIGHT_SHOULDER),
+		_j(JOY_BUTTON_DPAD_LEFT)]
+	var b := InputFrame.ATTACK | InputFrame.SPECIAL | InputFrame.JUMP | InputFrame.JUMP_BOTH | InputFrame.SHIELD | InputFrame.GRAB | InputFrame.TAUNT
+	assert_eq(_pad(all, {JOY_AXIS_LEFT_X: 40, JOY_AXIS_LEFT_Y: -100}), InputFrame.pack(b, 40, -100, InputFrame.C_NONE, true),
+		"every pad button, both jump buttons = JUMP_BOTH, the stick as it is")
+	assert_eq(_pad([_j(JOY_BUTTON_X)], {JOY_AXIS_RIGHT_X: -80, JOY_AXIS_RIGHT_Y: 30}),
+		InputFrame.pack(InputFrame.JUMP | InputFrame.SMASH, 0, 0, InputFrame.C_LEFT, true), "the right stick's larger axis")
+	assert_eq(_pad([], {JOY_AXIS_RIGHT_X: 70, JOY_AXIS_RIGHT_Y: -70}), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP, true),
+		"a tie is up")
+	assert_eq(_pad([], {JOY_AXIS_RIGHT_X: 63, JOY_AXIS_LEFT_Y: 127}), InputFrame.pack(0, 0, 127, InputFrame.C_NONE, true),
+		"under 64 the right stick is not pushed")
+
+
+func test_a_pad_button_bound_to_smash_aims_with_the_left_stick() -> void:
+	Bindings.device(0, "pad").binds.smash = [_j(JOY_BUTTON_RIGHT_STICK)]
+	assert_eq(_pad([_j(JOY_BUTTON_RIGHT_STICK)], {JOY_AXIS_LEFT_X: 20, JOY_AXIS_LEFT_Y: 100}),
+		InputFrame.pack(InputFrame.SMASH, 20, 0, InputFrame.C_DOWN, true), "like the keyboard's Smash key: down aims, y reads 0")
+	assert_eq(_pad([_j(JOY_BUTTON_RIGHT_STICK)], {JOY_AXIS_LEFT_X: 30}), InputFrame.pack(InputFrame.SMASH, 30, 0, InputFrame.C_NONE, true),
+		"a small push gives no direction (forward)")
+
+
+func test_a_rebind_changes_the_frame_and_a_clash_swaps() -> void:
+	var keys: Dictionary = Bindings.device(0, "keys")
+	assert_eq(Bindings.assign(keys, "attack", KJ), "", "J was free")
+	assert_true(InputFrame.held(_keys([KJ]), InputFrame.ATTACK), "J attacks")
+	assert_eq(_keys([LMB]), InputFrame.pack(0, 0, 0, InputFrame.C_NONE, true), "LMB no longer does anything")
+	Bindings.players = Bindings.defaults()
+	keys = Bindings.device(0, "keys")
+	assert_eq(Bindings.assign(keys, "attack", SPACE), "shield", "Space was Shield's")
+	assert_eq([keys.binds.attack, keys.binds.shield], [[SPACE], [LMB]], "a swap: Shield gets LMB")
+	assert_eq([InputFrame.buttons(_keys([SPACE])), InputFrame.buttons(_keys([LMB]))], [InputFrame.ATTACK, InputFrame.SHIELD])
+	var pad: Dictionary = Bindings.device(0, "pad")
+	assert_eq(Bindings.assign(pad, "special", _j(JOY_BUTTON_Y)), "jump")
+	assert_eq([pad.binds.special, pad.binds.jump], [[_j(JOY_BUTTON_Y)], [_j(JOY_BUTTON_X), _j(JOY_BUTTON_A)]],
+		"Jump keeps its other button and takes Special's")
+	assert_eq(Bindings.other_keyboard(0, _k(KEY_KP_1)), "attack", "keyboard 2's Attack: the screen warns")
+
+
+func test_the_hint_follows_the_bindings() -> void:
+	assert_eq(Bindings.hint(0), OWNER_HINT)
+	assert_eq(Bindings.hint(1), "Move Left Right   Jump Numpad 0 (tap: short hop)   Attack Numpad 1   Smash Numpad 4 + direction   Shield/dodge Numpad 3   Tilt: hold Ctrl   Fast fall: tap Down")
+	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
+	Bindings.device(0, "keys").tap_jump = false
+	assert_eq(Bindings.hint(0), "Move A D   Attack J   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S",
+		"J attacks, and with tap jump off nothing jumps")
+	assert_eq(Bindings.hint(2), "", "no keyboard, no line")
+
+
+# --- through the real sim ---
+
+## One fighter standing at 150 px (or in the air at 60 px), facing `facing`, and keyboard 1's light attack memory
+## empty.
+func _fight(facing := 1, air := false) -> void:
+	sim = Sim.new(1, 1, 9, Tuning.new(), Fixture.moves())
+	f = sim.fighters[0]
+	f.spawn(150, 60 if air else 200)
+	if not air:
+		f.ground = 0
+		f.state = S.IDLE
+		f.state_frame = 0
+	f.facing = facing
+	InputReader._attack.clear()
+
+
+## Steps with keyboard 1's frames as the game reads them, frame after frame (its light attack memory, slot 0).
+func _step(held: Array, frames := 1) -> void:
+	for i in frames:
+		var down := func(code: String) -> bool: return code in held
+		sim.step(PackedInt32Array([InputReader.keys_frame(Bindings.device(0, "keys"), down, 0)]))
+
+
+func _move() -> String:
+	return Moves.NAMES[f.move] if f.move >= 0 else ""
+
+
+func test_w_with_lmb_is_an_up_tilt_or_up_air_never_a_jump() -> void:
+	_fight()
+	_step([KW, LMB])
+	assert_eq([f.state, _move()], [S.ATTACK, "utilt"], "W + LMB on one frame: up tilt (Ultimate: attack before jump)")
+	_fight()
+	_step([KW], 8)
+	assert_eq(f.state, S.AIR, "W held: a jump")
+	_step([KW, LMB])
+	assert_eq([f.state, _move()], [S.AIR_ATTACK, "uair"], "then LMB with W: up air")
+	_fight()
+	_step([SHIFT, KW], 5)
+	_step([SHIFT, KW, LMB])
+	assert_eq([f.state, _move()], [S.ATTACK, "utilt"], "Shift + W held, then LMB at any time: up tilt (no jump at 86)")
+
+
+## The sim keeps a press up to `buffer` frames and uses it when the fighter can act, with the stick as it is then.
+## Light attack holds the stick until then, not only while LMB is down: a click in lag is still a tilt.
+func test_a_click_in_lag_is_still_a_tilt_when_it_comes_out() -> void:
+	var smashes := []
+	var tilts := 0
+	for key: String in [KD, KA, KW, KS]:
+		for click: int in range(1, 7):
+			for early: int in range(1, 10):  # the key and LMB go down this many frames before the lag's last frame
+				_fight()
+				f.state = S.LANDING
+				f.land_lag = 12
+				for i in 20:
+					var held := []
+					if i >= 12 - early:
+						held = [key, LMB] if i < 12 - early + click else [key]
+					_step(held)
+					if f.state != S.LANDING:
+						break
+				if _move().ends_with("smash"):
+					smashes.append("%s + LMB for %d, %d early: %s" % [Bindings.code_name(key), click, early, _move()])
+				tilts += 1 if _move().ends_with("tilt") else 0
+	assert_eq(smashes, [], "never a smash")
+	assert_gt(tilts, 100, "the kept clicks come out as tilts")
+	_fight()
+	_step([KW])
+	_step([KW, LMB])
+	_step([KW], 4)
+	assert_eq([f.state, _move()], [S.AIR_ATTACK, "uair"], "a one-frame click in the jumpsquat, W held: the short-hop up air, not the up smash out of it")
+
+
+## Light attack holds W under the stick jump while LMB is down; a press that was held long runs out a frame after it
+## is let go (the hold rule), so W jumps again at once.
+func test_w_jumps_again_once_lmb_is_let_go() -> void:
+	_fight(1, true)
+	f.spawn(150, -40)
+	_step([LMB], 45)  # a neutral air, then LMB held on
+	var jumps: int = f.jumps_left
+	_step([KW, LMB], 3)
+	assert_eq(f.jumps_left, jumps, "W while LMB is held: no jump (86 is under the stick jump's 89)")
+	_step([], 1)
+	_step([KW], 3)
+	assert_eq(f.jumps_left, jumps - 1, "LMB let go, W a frame later: the double jump (a long-held press runs out a frame after it is let go)")
+
+
+func test_a_tapped_w_is_a_short_hop_and_a_held_w_a_full_hop() -> void:
+	var peaks := []
+	for held: int in [2, 70]:
+		_fight()
+		var top: int = f.y
+		for i in 70:
+			_step([KW] if i < held else [])
+			top = mini(top, f.y)
+		peaks.append((200 * Fighter.SUB - top) / Fighter.SUB)
+	assert_gt(peaks[0], 10, "the tap jumps")
+	assert_gt(peaks[1], peaks[0] * 3 / 2, "held, it goes clearly higher: %s px" % [peaks])
+
+
+func test_rmb_smashes_by_its_direction() -> void:
+	_fight()
+	_step([RMB, KS], 2)
+	assert_eq([f.state, _move()], [S.ATTACK, "dsmash"], "RMB + S: down smash")
+	_fight()
+	_step([RMB])
+	_step([RMB, KW])
+	assert_eq([f.state, _move()], [S.ATTACK, "usmash"], "RMB a frame before W: still the up smash (a Smash press waits a frame)")
+	_fight(-1)
+	_step([RMB], 2)
+	assert_eq([f.state, _move(), f.facing], [S.ATTACK, "fsmash", -1], "RMB alone: forward smash, facing as he was")
+	for facing: int in [1, -1]:
+		_fight(facing, true)
+		_step([RMB, KD], 2)
+		assert_eq([f.state, _move(), f.facing], [S.AIR_ATTACK, "fair" if facing == 1 else "bair", facing],
+			"RMB + D in the air, facing %d: the aerial that way, no turn" % facing)
+
+
+func test_lmb_with_a_direction_is_a_tilt() -> void:
+	_fight()
+	_step([LMB, KD])
+	assert_eq([f.state, _move(), f.facing], [S.ATTACK, "ftilt", 1], "LMB + D: forward tilt, not a forward smash")
+	_fight()
+	_step([LMB, KS])
+	assert_eq([f.state, _move()], [S.ATTACK, "dtilt"], "LMB + S: down tilt, not a down smash")
+
+
+func test_space_shields_rolls_spot_dodges_and_air_dodges() -> void:
+	_fight()
+	_step([SPACE, KD])
+	assert_eq(f.state, S.ROLL_F, "Space + D on one frame: a roll")
+	_fight()
+	_step([SPACE, KS])
+	assert_eq(f.state, S.SPOT_DODGE, "Space + S: a spot dodge")
+	_fight()
+	_step([SPACE], 2)
+	assert_eq(f.state, S.SHIELD, "Space alone: the shield")
+	_fight(1, true)
+	_step([SPACE])
+	assert_eq(f.state, S.AIR_DODGE, "Space in the air: an air dodge")
+
+
+# --- the saved file ---
+
+func _write(text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+## The good file's data, to break one thing in.
+func _good() -> Dictionary:
+	return {"version": 1, "players": Bindings.defaults()}
+
+
+func test_saved_controls_load_back() -> void:
+	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
+	Bindings.device(1, "keys").light_attack = true
+	Bindings.device(3, "pad").tap_jump = false
+	Bindings.assign(Bindings.device(2, "pad"), "smash", RT)
+	var changed: Array[Dictionary] = Bindings.players.duplicate(true)
+	assert_true(Bindings.save_file())
+	Bindings.players = Bindings.defaults()
+	assert_eq(Bindings.load_file(), "", "no message")
+	assert_eq(Bindings.players, changed, "every change is back")
+
+
+func test_no_file_or_a_bad_one_gives_the_defaults() -> void:
+	Bindings.device(0, "keys").tap_jump = false
+	assert_eq(Bindings.load_file(), "", "no file: no message")
+	assert_eq(Bindings.players, Bindings.defaults(), "and the defaults")
+	var bad := {}
+	bad["garbage"] = "{ not json"
+	var d := _good()
+	d.version = 2
+	bad["another version"] = JSON.stringify(d)
+	bad["players not a list"] = JSON.stringify({"version": 1, "players": "P1"})
+	d = _good()
+	d.players.pop_back()
+	bad["three players"] = JSON.stringify(d)
+	d = _good()
+	d.players[0]["keys"].tap_jump = "yes"
+	bad["a switch not true or false"] = JSON.stringify(d)
+	d = _good()
+	d.players[1]["keys"].binds.erase("taunt")
+	d.players[1]["keys"].binds["dance"] = []
+	bad["an unknown action"] = JSON.stringify(d)
+	d = _good()
+	d.players[0]["keys"].binds.attack = ["key:J"]
+	bad["a malformed code"] = JSON.stringify(d)
+	d = _good()
+	d.players[0].pad.binds.attack = [KJ]
+	bad["a key on a pad"] = JSON.stringify(d)
+	d = _good()
+	d.players[0]["keys"].binds.attack = [_k(KEY_ESCAPE)]
+	bad["a reserved key"] = JSON.stringify(d)
+	for code: String in ["key:0", "mouse:%d" % MOUSE_BUTTON_WHEEL_UP, "key:99999999999999999999", "key:9999999999",
+			"key:%d" % (KEY_ESCAPE | KEY_MASK_SHIFT)]:  # the last two: past KEY_CODE_MASK, no key reports them
+		d = _good()
+		d.players[0]["keys"].binds.attack = [code]
+		bad["no such input: " + code] = JSON.stringify(d)
+	d = _good()
+	d.players[0].pad.binds.attack = ["joy:%d" % (JOY_BUTTON_A | (1 << 20))]  # Godot keeps the pad's device from bit 20 on
+	bad["another pad's button"] = JSON.stringify(d)
+	for why: String in bad:
+		_write(bad[why])
+		Bindings.device(0, "keys").tap_jump = false
+		assert_ne(Bindings.load_file(), "", why + ": a message")
+		assert_eq(Bindings.players, Bindings.defaults(), why + ": the defaults")
+	_write(JSON.stringify(_good()))
+	assert_eq(Bindings.load_file(), "", "the good file itself loads")
+
+
+# --- the screens ---
+
+func _screen() -> ControlsScreen:
+	var screen := ControlsScreen.new()
+	add_child_autofree(screen)
+	watch_signals(screen)
+	return screen
+
+
+static func _key(node: Node, code: Key, pressed := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = pressed
+	node._input(e)
+
+
+static func _button(node: Node, b: JoyButton, pressed := true) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	e.pressed = pressed
+	node._input(e)
+
+
+static func _motion(node: Node, axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	node._input(e)
+
+
+static func _click(node: Node, mouse: MouseButton) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = mouse
+	e.pressed = true
+	node._input(e)
+
+
+static func _find(node: Node, text: String) -> BaseButton:
+	for b: BaseButton in node.find_children("*", "BaseButton", true, false):
+		if b.text == text:
+			return b
+	return null
+
+
+func test_the_screen_takes_a_key_cancels_and_refuses_a_reserved_one() -> void:
+	var screen := _screen()
+	var keys: Dictionary = Bindings.device(0, "keys")
+	assert_eq(screen._rows["attack"].text, "LMB", "P1's keyboard first")
+	screen._rows["attack"].pressed.emit()  # a click (or Enter) on Attack's row
+	assert_eq(screen.capturing, "attack")
+	assert_string_contains(screen.message.text, "Press a key or mouse button")
+	_key(screen, KEY_ESCAPE)
+	assert_eq([screen.capturing, keys.binds.attack], ["", [LMB]], "Esc cancels and changes nothing")
+	assert_signal_not_emitted(screen, "back", "Esc while capturing does not leave the screen")
+	screen._rows["attack"].pressed.emit()
+	_key(screen, KEY_F5)
+	assert_eq(screen.capturing, "attack", "F5 is the game's: refused, still waiting")
+	assert_string_contains(screen.message.text, "F5")
+	_key(screen, KEY_J, false)
+	assert_eq(screen.capturing, "attack", "a release is not a press")
+	_key(screen, KEY_J)
+	assert_eq([screen.capturing, keys.binds.attack, screen._rows["attack"].text], ["", [KJ], "J"], "J attacks now")
+	assert_true(FileAccess.file_exists(path), "saved at once")
+	screen._rows["special"].pressed.emit()  # the first click of a double click, on its release
+	var second := InputEventMouseButton.new()
+	second.button_index = MOUSE_BUTTON_LEFT
+	second.pressed = true
+	second.double_click = true
+	screen._input(second)
+	assert_eq([screen.capturing, keys.binds.special], ["special", [_k(KEY_K)]], "the double click's second press binds nothing")
+	screen._rows["smash"].pressed.emit()
+	_click(screen, MOUSE_BUTTON_LEFT)
+	assert_eq(keys.binds.smash, [LMB], "a mouse button")
+	screen._rows["shield"].pressed.emit()
+	_key(screen, KEY_KP_1)
+	assert_string_contains(screen.message.text, "P2's Attack", "keyboard 2's key: a warning")
+	assert_eq(Bindings.device(1, "keys").binds.attack, [_k(KEY_KP_1)], "and no swap with another player")
+
+
+func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
+	var screen := _screen()
+	screen._kinds["pad"].pressed.emit()
+	assert_eq(screen._rows["left"].text, "Left stick", "the pad moves with its left stick")
+	assert_true(screen._rows["left"].disabled)
+	screen._rows["smash"].grab_focus()
+	_button(screen, JOY_BUTTON_B)
+	assert_eq(screen.capturing, "", "the right face button confirms on its release")
+	_button(screen, JOY_BUTTON_B, false)
+	assert_eq(screen.capturing, "smash")
+	assert_string_contains(screen.message.text, "pad button or trigger")
+	_button(screen, JOY_BUTTON_START)
+	assert_eq(screen.capturing, "smash", "Start is the game's: refused")
+	_motion(screen, JOY_AXIS_LEFT_X, 0.9)
+	_motion(screen, JOY_AXIS_TRIGGER_LEFT, 0.3)
+	assert_eq(screen.capturing, "smash", "a stick, or a trigger under half, is not taken")
+	_motion(screen, JOY_AXIS_TRIGGER_LEFT, 0.8)
+	var pad: Dictionary = Bindings.device(0, "pad")
+	assert_eq([pad.binds.smash, pad.binds.shield], [[LT], [RT]], "the left trigger smashes, Shield keeps the right one")
+	assert_string_contains(screen.message.text, "Swapped with Shield")
+	screen._rows["grab"].pressed.emit()
+	_button(screen, JOY_BUTTON_BACK)
+	assert_eq(screen.capturing, "", "Back cancels")
+	assert_signal_not_emitted(screen, "back")
+
+
+func test_reset_switches_players_and_back() -> void:
+	var screen := _screen()
+	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
+	screen._tap.button_pressed = false
+	assert_false(Bindings.device(0, "keys").tap_jump, "the switch turns tap jump off")
+	_find(screen, "Reset to defaults").pressed.emit()
+	assert_eq(Bindings.players[0], Bindings.defaults()[0], "P1's two devices are the defaults again")
+	assert_true(screen._tap.button_pressed, "and the screen shows it")
+	screen._players[2].pressed.emit()
+	assert_eq([screen.player, screen.kind, screen._kinds["keys"].visible], [2, "pad", false], "P3: only a gamepad")
+	screen._rows["attack"].grab_focus()
+	_button(screen, JOY_BUTTON_A)
+	assert_signal_emitted(screen, "back", "the bottom face button goes back (Ultimate's B)")
+	assert_eq(screen.capturing, "", "and does not also press the focused row")
+	_key(screen, KEY_ESCAPE)
+	_button(screen, JOY_BUTTON_BACK)
+	_find(screen, "Back").pressed.emit()
+	assert_signal_emit_count(screen, "back", 4, "Esc, Back and the Back button too")
+
+
+func test_the_menu_has_controls_and_the_right_face_button_confirms() -> void:
+	var menu := Menu.new()
+	add_child_autofree(menu)
+	watch_signals(menu)
+	var b := _find(menu, "Controls")
+	assert_not_null(b, "a Controls entry")
+	b.grab_focus()
+	_button(menu, JOY_BUTTON_B)
+	assert_signal_not_emitted(menu, "controls", "not on the press")
+	_button(menu, JOY_BUTTON_B, false)
+	assert_signal_emitted(menu, "controls", "on the release")
+
+
+func test_the_stage_select_confirms_with_a_keyboards_attack_as_bound() -> void:
+	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
+	Bindings.assign(Bindings.device(0, "keys"), "special", _k(KEY_L))
+	var sel := StageSelect.new("fjord")
+	add_child_autofree(sel)
+	watch_signals(sel)
+	_key(sel, KEY_L)
+	assert_signal_emitted(sel, "back", "Special, moved to L, goes back")
+	_key(sel, KEY_J)
+	_key(sel, KEY_J, false)
+	assert_signal_emitted_with_parameters(sel, "chosen", ["fjord"])  # Attack, moved to J, picks
+
+
+func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	game._physics_process(1.0 / 60.0)
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	game._unhandled_input(esc)
+	assert_not_null(game.pause, "Esc in a running fight: the pause panel")
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game.sim.frame, 1, "the fight waits")
+	assert_true(game.hud.hint, "with the key hint")
+	game.pause._input(esc)
+	assert_null(game.pause, "Esc again: back to the fight")
+	var start := InputEventJoypadButton.new()
+	start.device = 7
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	game._unhandled_input(start)
+	assert_not_null(game.pause, "the pad's Start pauses too")
+	game.pause.controls.emit()
+	assert_not_null(game.controls, "Controls from the pause panel")
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game.sim.frame, 1, "the fight waits under the controls screen")
+	game.controls.back.emit()
+	assert_not_null(game.pause, "its Back: the pause panel again")
+	game.pause.menu.emit()
+	assert_not_null(game.menu, "Menu: the main menu")
+	game.menu.controls.emit()
+	game.controls.back.emit()
+	assert_not_null(game.menu, "the menu's Controls goes back to the menu")
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	var f2 := InputEventKey.new()
+	f2.physical_keycode = KEY_F2
+	f2.pressed = true
+	game._unhandled_input(f2)
+	assert_true(game.paused and game.pause == null, "F2 is still the debug freeze, without the panel")
+
+
+## A gamepad that joins with Start past the fighters on screen restarts the fight for one more: it runs, unpaused.
+func test_a_pad_joining_with_start_starts_a_bigger_fight_unpaused() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	InputReader.join(5)
+	InputReader.join(6)  # players 1 and 2 hold gamepads
+	var start := InputEventJoypadButton.new()
+	start.device = 7
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	game._unhandled_input(start)
+	assert_eq([game.count, game.sim.fighters.size()], [3, 3], "a third pad's Start: a fight for three")
+	assert_null(game.pause, "and it runs: the joining Start does not pause it")
+
+
+static func _mouse_at(box: SubViewport, at: Vector2, pressed := true) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = at
+	e.global_position = at
+	box.push_input(e)
+
+
+## Keyboard 1's LMB attacks only when the click went to the fight: not on the tuning panel, and not when it was held
+## across the pause panel.
+## Online, a read the session does not take (the lobby, a stall) never reaches the sim, so light attack's memory
+## must not age for it: a click kept in lag would stop holding the stick at 86 a frame early and could smash.
+func test_an_online_read_the_session_drops_leaves_light_attacks_memory() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	var alone := LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0)
+	game.net = NetGame.new(Tuning.new(), Fixture.moves(), alone, Bot.think.bind(Bot.Mode.FIGHT))
+	InputReader.mouse_down.append(MOUSE_BUTTON_LEFT)
+	game._net_tick()  # alone in the room: the lobby takes no input
+	assert_eq(InputReader._attack, {}, "a click in the lobby: the memory is as it was")
+	assert_true(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "the click itself still reads")
+	assert_eq(InputReader._attack.keys(), [0], "and a read that is used does age it")
+
+
+func test_a_click_attacks_only_on_the_fight() -> void:
+	var box := SubViewport.new()  # the game in a viewport of its own: clicks go through its GUI as a player's do
+	box.size = Vector2i(960, 540)
+	add_child_autofree(box)
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	box.add_child(game)
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	game.panel.visible = true
+	await wait_process_frames(2)  # the menu and the stage select are gone
+	_mouse_at(box, Vector2(950, 530))  # the panel is the right 300 px
+	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "a click on the tuning panel is the panel's")
+	_mouse_at(box, Vector2(950, 530), false)
+	_mouse_at(box, Vector2(300, 300))
+	assert_true(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "a click on the fight is P1's Attack")
+	_mouse_at(box, Vector2(300, 300), false)
+	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "let go")
+	_mouse_at(box, Vector2(300, 300))
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	game._unhandled_input(esc)
+	game.pause.resume.emit()
+	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "held across the pause panel: it needs a new click")

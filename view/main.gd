@@ -2,10 +2,12 @@ extends Node2D
 ## The game (MVP §2, §8, §11 Track D): runs the Sim at a fixed 60 Hz and draws it: the stage's art
 ## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
 ## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
-## tuning panel. Keys (MVP §2.5): F1 boxes, F2 pause, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
-## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 fullscreen; after a win Enter or Start is a rematch
-## on the same stage, and Esc or the pad's Back goes to the stage select.
-## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join.
+## tuning panel. Keys (MVP §2.5): F1 boxes, F2 freeze, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
+## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 fullscreen; Esc or Start in a local fight opens the
+## pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc or the pad's
+## Back goes to the stage select.
+## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
+## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
 ## to F7) are off, Esc leaves.
 ## Command line, after "--" (for test runs and recordings):
@@ -50,7 +52,6 @@ var cpu_args: Array[int] = []
 var paused := false
 var overlay_on := false
 var use_doll := false
-var pad_stick_jump := true
 var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
@@ -67,6 +68,8 @@ var _ticks := 0
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
 var picker: StageSelect = null
+var pause: PausePanel = null
+var controls: ControlsScreen = null
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
 var _told_code := false
@@ -75,8 +78,12 @@ var _told_code := false
 func _ready() -> void:
 	_read_args()
 	tuning = Tuning.from_file()
+	InputReader.tuning = tuning
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
+	var bad_controls: String = Bindings.load_file()
+	if bad_controls != "":
+		hud.show_message(bad_controls, 300)
 	Input.joy_connection_changed.connect(_on_pad)
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
 	add_child(stage)
@@ -122,7 +129,31 @@ func _open_menu() -> void:
 	menu.local.connect(_pick_stage)
 	menu.host.connect(_pick_stage.bind(true))
 	menu.join.connect(_go_online)
+	menu.controls.connect(_open_controls.bind(_open_menu))
 	add_child(menu)
+
+
+## The pause panel: Esc or Start in a running local fight (MVP §2.5).
+func _open_pause() -> void:
+	_close_menu()
+	pause = PausePanel.new()
+	pause.resume.connect(_close_menu)
+	pause.controls.connect(_open_controls.bind(_open_pause))
+	pause.menu.connect(_open_menu)
+	add_child(pause)
+
+
+## The controls screen, from the menu or the pause panel; its back opens `back_to` again.
+func _open_controls(back_to: Callable) -> void:
+	_close_menu()
+	controls = ControlsScreen.new()
+	controls.back.connect(back_to)
+	add_child(controls)
+
+
+## True while a screen is open over the fight: it does not step, and its keys wait.
+func _screen_open() -> bool:
+	return menu != null or picker != null or pause != null or controls != null
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
@@ -157,13 +188,17 @@ static func _param(key: String) -> String:
 	return ""
 
 
-## Closes the menu and the stage select.
+## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
+## needs a new click on the fight.
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker]:
+	for screen: CanvasLayer in [menu, picker, pause, controls]:
 		if screen != null:
 			screen.queue_free()
 	menu = null
 	picker = null
+	pause = null
+	controls = null
+	InputReader.mouse_down.clear()
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
@@ -180,7 +215,10 @@ func _go_online(code: String) -> void:
 
 ## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
 func _net_tick() -> void:
-	var stepped: bool = net.tick(InputReader.read(0, pad_stick_jump))
+	var memory: Dictionary = InputReader._attack.duplicate()
+	var stepped: bool = net.tick(InputReader.read(0))
+	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
+		InputReader._attack = memory
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
 		sim = net.session.sim
 		_set_stage(net.stage_id)
@@ -270,15 +308,17 @@ func _is_cpu(i: int) -> bool:
 	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i))
 
 
-## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart).
-func _pad_join(device: int) -> void:
+## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart, then true).
+func _pad_join(device: int) -> bool:
 	var s: int = InputReader.join(device)
 	if s < 0:
-		return
+		return false
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null:
 		count = s + 1
 		_restart()
+		return true
+	return false
 
 
 func _on_pad(device: int, connected: bool) -> void:
@@ -305,7 +345,7 @@ func _physics_process(_delta: float) -> void:
 	_ticks += 1
 	if net != null:
 		_net_tick()
-	elif not paused and menu == null and picker == null:
+	elif not paused and not _screen_open():
 		_advance()
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
@@ -317,7 +357,8 @@ func _physics_process(_delta: float) -> void:
 		else:
 			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
 	hud.labels = labels
-	hud.hint = (paused or _ticks < HINT_FRAMES) and menu == null
+	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
+	hud.online = net != null
 	hud.pad_hint = _pad_hint()
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
@@ -334,7 +375,7 @@ func _advance() -> void:
 		elif _is_cpu(i):
 			inputs[i] = Bot.think(sim, i, cpu_mode)
 		else:
-			inputs[i] = InputReader.read(i, pad_stick_jump)
+			inputs[i] = InputReader.read(i)
 	sim.step(inputs)
 	_after_step()
 
@@ -513,16 +554,26 @@ static func _respawn_lift(f: Fighter) -> float:
 	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
 
 
+## Every mouse release, before a control can take it: that button no longer counts for the fight.
+func _input(event: InputEvent) -> void:
+	var mouse := event as InputEventMouseButton
+	if mouse != null and not mouse.pressed:
+		InputReader.mouse_down.erase(mouse.button_index)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	var mouse := event as InputEventMouseButton  # no control took it: a click on the fight
+	if mouse != null and mouse.pressed and not mouse.button_index in InputReader.mouse_down:
+		InputReader.mouse_down.append(mouse.button_index)
 	var button := event as InputEventJoypadButton
 	if button != null and button.pressed:
-		_pad_join(button.device)
-		if button.button_index == JOY_BUTTON_START:
+		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
+		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause():
 			_confirm()
 		elif button.button_index == JOY_BUTTON_BACK:
 			_back()
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or menu != null or picker != null:
+	if key == null or not key.pressed or key.echo or _screen_open():
 		return
 	if net != null:
 		match key.physical_keycode:
@@ -554,12 +605,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			count = 2 if count == MAX_PLAYERS else count + 1
 			_restart()
 		KEY_F9:
-			pad_stick_jump = not pad_stick_jump
-			hud.show_message("Stick jump on" if pad_stick_jump else "Stick jump off")
+			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")
 		KEY_ENTER, KEY_KP_ENTER:
 			_confirm()
 		KEY_ESCAPE:
-			_back()
+			if not _try_pause():
+				_back()
 		KEY_F11:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -571,14 +622,22 @@ func _confirm() -> void:
 		_leave()
 	elif net != null:
 		net.confirm()
-	elif sim.winner() != -1 and menu == null and picker == null:
+	elif sim.winner() != -1 and not _screen_open():
 		_restart()
 
 
 ## Esc or the pad's Back, after a local win: the stage select. (Online, Esc leaves: _unhandled_input.)
 func _back() -> void:
-	if net == null and sim.winner() != -1 and menu == null and picker == null:
+	if net == null and sim.winner() != -1 and not _screen_open():
 		_pick_stage()
+
+
+## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
+func _try_pause() -> bool:
+	if net != null or sim.winner() != -1 or _screen_open():
+		return false
+	_open_pause()
+	return true
 
 
 ## Back to the menu from online: the scene again (the gamepads keep their seats).

@@ -1,25 +1,23 @@
 class_name InputReader
 extends RefCounted
-## Turns real devices into InputFrame ints (MVP §2.1, §2.2). Lives outside core/: the sim never touches devices.
+## Turns real devices into InputFrame ints (MVP §2.1, §2.2), through each player's controls (view/bindings.gd). Lives
+## outside core/: the sim never touches devices, and a remap never changes what an InputFrame means.
 ## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 and 4 = the
 ## third and fourth. A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
 ## (leave()), so plugging one in or out never moves another player, and a device that only looks like a gamepad
 ## never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
 
-const MODIFIER := 86  # Shift / Ctrl: both axes, past crouch (84), under platform drop (87) and the dodges (89)
+const MODIFIER := 86  # the walk modifier and light attack: both axes, past crouch (84), under platform drop (87) and the dodges (89)
 const RIGHT_PUSHED := 64  # the right stick counts as pushed past 0.5 (Ultimate's own value is unverified)
 const TRIGGER := 0.5  # shield past half
 
-const KEYBOARDS: Array[Dictionary] = [
-	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S, "mod": KEY_SHIFT, "jump": KEY_SPACE,
-		"attack": KEY_J, "smash": KEY_U, "shield": KEY_L, "special": KEY_K, "grab": KEY_I, "taunt": KEY_T},
-	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_CTRL, "jump": KEY_KP_0,
-		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5},
-]
-const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "shield": InputFrame.SHIELD,
-	"special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
+const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "smash": InputFrame.SMASH,
+	"shield": InputFrame.SHIELD, "special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
 
 static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
+static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
+static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
+static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
 
 
 ## Seats a gamepad at the lowest free seat. Returns the seat, or -1 if it already has one or all four are taken.
@@ -44,7 +42,7 @@ static func leave(device: int) -> int:
 static func device_name(player: int) -> String:
 	var pad: int = _pad(player)
 	var names := PackedStringArray()
-	if player < KEYBOARDS.size():
+	if player < Bindings.KEYBOARDS:
 		names.append("keys %d" % (player + 1))
 	if pad >= 0:
 		names.append("pad %d" % pad)
@@ -56,12 +54,13 @@ static func has_pad(player: int) -> bool:
 	return _pad(player) >= 0
 
 
-static func read(player: int, pad_stick_jump := true) -> int:
+## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged.
+static func read(player: int) -> int:
 	var pad: int = _pad(player)
-	var keys: int = _read_keys(KEYBOARDS[player]) if player < KEYBOARDS.size() else -1
+	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2) if player < Bindings.KEYBOARDS else -1
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
-	var from_pad: int = _read_pad(pad, pad_stick_jump)
+	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1)
 	return from_pad if keys < 0 else merge(keys, from_pad)
 
 
@@ -74,7 +73,7 @@ static func merge(keys: int, pad: int) -> int:
 	var py: int = InputFrame.stick_y(pad)
 	var pad_wins: bool = px * px + py * py >= kx * kx + ky * ky
 	var c: int = InputFrame.c_dir(pad) if InputFrame.held(pad, InputFrame.SMASH) else InputFrame.c_dir(keys)
-	var tap: bool = pad_wins and InputFrame.held(pad, InputFrame.TAP_JUMP)
+	var tap: bool = InputFrame.held(pad if pad_wins else keys, InputFrame.TAP_JUMP)
 	var b: int = InputFrame.buttons(keys) | InputFrame.buttons(pad)
 	return InputFrame.pack(b, px if pad_wins else kx, py if pad_wins else ky, c, tap)
 
@@ -83,58 +82,102 @@ static func _pad(player: int) -> int:
 	return seats[player] if player < seats.size() else -1
 
 
-static func _read_keys(k: Dictionary) -> int:
-	var b: int = 0
-	for action: String in BUTTON_KEYS:
-		if k.has(action) and Input.is_physical_key_pressed(k[action]):
-			b |= BUTTON_KEYS[action]
-	var left: bool = Input.is_physical_key_pressed(k.left)
-	var right: bool = Input.is_physical_key_pressed(k.right)
-	var up: bool = Input.is_physical_key_pressed(k.up)
-	var down: bool = Input.is_physical_key_pressed(k.down)
-	var m: int = MODIFIER if Input.is_physical_key_pressed(k.mod) else 127
+## A keyboard's frame (MVP §2.2); `down(code)` says whether a key or mouse button is held. Smash is the keyboard's
+## right stick: aimed by up, then down, then left, then right, and while it is held the stick's y reads 0 (W and S
+## only aim: no drop, no crouch). `slot` is the device's light attack memory (_attack_waits), read() gives
+## player * 2; -1 (one frame on its own) holds the stick only while Attack is held.
+static func keys_frame(dev: Dictionary, down: Callable, slot := -1) -> int:
+	var b: int = _buttons(dev, down)
+	var left: bool = dev.binds.left.any(down)
+	var right: bool = dev.binds.right.any(down)
+	var up: bool = dev.binds.up.any(down)
+	var dn: bool = dev.binds.down.any(down)
+	var m: int = MODIFIER if dev.binds.mod.any(down) else 127
 	var sx: int = (m if right else 0) - (m if left else 0)
-	var sy: int = (m if down else 0) - (m if up else 0)
+	var sy: int = (m if dn else 0) - (m if up else 0)
 	var c: int = InputFrame.C_NONE
-	if Input.is_physical_key_pressed(k.smash):
-		# The keyboard's right stick: the move keys aim it, and W and S only aim (no drop, no crouch).
-		b |= InputFrame.SMASH
-		c = InputFrame.C_UP if up else (InputFrame.C_DOWN if down else (InputFrame.C_LEFT if left else (InputFrame.C_RIGHT if right else InputFrame.C_NONE)))
+	if b & InputFrame.SMASH:
+		c = InputFrame.C_UP if up else (InputFrame.C_DOWN if dn else (InputFrame.C_LEFT if left else (InputFrame.C_RIGHT if right else InputFrame.C_NONE)))
 		sy = 0
-	return InputFrame.pack(b, sx, sy, c)
+	return _pack(dev, b, sx, sy, c, slot)
 
 
-## Ultimate's default Pro Controller layout, by button position (MVP §2.2).
-static func _read_pad(device: int, stick_jump: bool) -> int:
-	var b: int = 0
-	if Input.is_joy_button_pressed(device, JOY_BUTTON_B):
-		b |= InputFrame.ATTACK
-	if Input.is_joy_button_pressed(device, JOY_BUTTON_A):
-		b |= InputFrame.SPECIAL
-	var top: bool = Input.is_joy_button_pressed(device, JOY_BUTTON_Y)
-	var left: bool = Input.is_joy_button_pressed(device, JOY_BUTTON_X)
-	if top or left:
-		b |= InputFrame.JUMP
-	if top and left:
-		b |= InputFrame.JUMP_BOTH
-	if Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT) >= TRIGGER or Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT) >= TRIGGER:
-		b |= InputFrame.SHIELD
-	if Input.is_joy_button_pressed(device, JOY_BUTTON_LEFT_SHOULDER) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_SHOULDER):
-		b |= InputFrame.GRAB
-	for d in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
-		if Input.is_joy_button_pressed(device, d):
-			b |= InputFrame.TAUNT
-	var rx: int = _axis(device, JOY_AXIS_RIGHT_X)
-	var ry: int = _axis(device, JOY_AXIS_RIGHT_Y)
+## A gamepad's frame (MVP §2.2): its buttons, the left stick, and the right stick as Smash (pushed past RIGHT_PUSHED,
+## its larger axis, a tie up or down). A button bound to Smash works as the keyboard's Smash key, aimed with the left
+## stick. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a stick axis as -127..127.
+## `slot` as for keys_frame (read() gives player * 2 + 1).
+static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1) -> int:
+	var b: int = _buttons(dev, down)
+	var sx: int = axis.call(JOY_AXIS_LEFT_X)
+	var sy: int = axis.call(JOY_AXIS_LEFT_Y)
+	var rx: int = axis.call(JOY_AXIS_RIGHT_X)
+	var ry: int = axis.call(JOY_AXIS_RIGHT_Y)
 	var c: int = InputFrame.C_NONE
 	if maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED:
 		b |= InputFrame.SMASH
-		if absi(ry) >= absi(rx):  # a tie is up or down
-			c = InputFrame.C_UP if ry < 0 else InputFrame.C_DOWN
-		else:
-			c = InputFrame.C_LEFT if rx < 0 else InputFrame.C_RIGHT
-	return InputFrame.pack(b, _axis(device, JOY_AXIS_LEFT_X), _axis(device, JOY_AXIS_LEFT_Y), c, stick_jump)
+		c = _aim(rx, ry)
+	elif b & InputFrame.SMASH:
+		c = _aim(sx, sy) if maxi(absi(sx), absi(sy)) >= RIGHT_PUSHED else InputFrame.C_NONE
+		sy = 0
+	return _pack(dev, b, sx, sy, c, slot)
 
 
-static func _axis(device: int, axis: JoyAxis) -> int:
-	return roundi(Input.get_joy_axis(device, axis) * 127.0)
+## The bound buttons held, and JUMP_BOTH while two jump inputs are (a short hop).
+static func _buttons(dev: Dictionary, down: Callable) -> int:
+	var b: int = 0
+	for action: String in BUTTON_KEYS:
+		if dev.binds[action].any(down):
+			b |= BUTTON_KEYS[action]
+	if dev.binds.jump.filter(down).size() >= 2:
+		b |= InputFrame.JUMP_BOTH
+	return b
+
+
+## The device's switches: light attack keeps the stick at MODIFIER while an Attack press may still be used (so Attack
+## never smashes or jumps), tap jump sets TAP_JUMP.
+static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int) -> int:
+	var attack: bool = (b & InputFrame.ATTACK) != 0
+	if dev.light_attack and (_attack_waits(slot, attack) if slot >= 0 else attack):
+		sx = clampi(sx, -MODIFIER, MODIFIER)
+		sy = clampi(sy, -MODIFIER, MODIFIER)
+	return InputFrame.pack(b, sx, sy, c, dev.tap_jump)
+
+
+## True while the device's last Attack press may still be used by the sim: its age counted as core/fighter_input.gd
+## counts it (a held press stays HOLD_LIFE short of running out), under the buffer. Not only while it is held: the
+## sim keeps a click made in lag and uses it later, with the stick as it is then (MVP §2.2, light attack).
+static func _attack_waits(slot: int, held: bool) -> bool:
+	var buffer: int = tuning.buffer if tuning != null else Fighter.BUFFER
+	var last: Array = _attack.get(slot, [Fighter.NO_PRESS, false])
+	var age: int = 0 if held and not last[1] else mini(last[0] + 1, Fighter.NO_PRESS)
+	if held and age < buffer:
+		age = mini(age, maxi(buffer - Fighter.HOLD_LIFE, 0))
+	_attack[slot] = [age, held]
+	return age < buffer
+
+
+## The larger axis's direction; a tie is up or down.
+static func _aim(x: int, y: int) -> int:
+	if absi(y) >= absi(x):
+		return InputFrame.C_UP if y < 0 else InputFrame.C_DOWN
+	return InputFrame.C_LEFT if x < 0 else InputFrame.C_RIGHT
+
+
+## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:" and "axis:" codes. A mouse
+## button counts only when its press went to the fight (mouse_down).
+static func _held(code: String, pad: int) -> bool:
+	var n: int = int(code.get_slice(":", 1))
+	match code.get_slice(":", 0):
+		"key":
+			return Input.is_physical_key_pressed(n as Key)
+		"mouse":
+			return n in mouse_down
+		"joy":
+			return Input.is_joy_button_pressed(pad, n as JoyButton)
+		"axis":
+			return Input.get_joy_axis(pad, n as JoyAxis) >= TRIGGER
+	return false
+
+
+static func _stick(axis: int, pad: int) -> int:
+	return roundi(Input.get_joy_axis(pad, axis as JoyAxis) * 127.0)

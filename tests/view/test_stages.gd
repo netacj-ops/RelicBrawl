@@ -1,7 +1,20 @@
 extends GutTest
 ## The stages (view/stage_view.gd) and the stage select (view/stage_select.gd): every art/stages/<id>/stage.json loads
 ## with its layers and keeps core/stage.gd's one layout; the select moves, picks and goes back by keys, pad, stick and
-## mouse; and view/main.gd goes menu, stage select, fight, rematch, stage select, menu.
+## mouse; and view/main.gd goes menu, stage select, fight, rematch, stage select, menu. The keyboards' confirm and back
+## keys are their Attack and Special bindings (view/bindings.gd): the defaults here, never the owner's saved file.
+
+var _controls_path := ""
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	Bindings.path = "user://test_stages_no_controls_%d.json" % OS.get_process_id()  # main.gd loads it: missing, the defaults
+	Bindings.players = Bindings.defaults()
+
+
+func after_all() -> void:
+	Bindings.path = _controls_path
 
 
 func _press(sel: StageSelect, event: InputEvent) -> void:
@@ -115,8 +128,8 @@ func test_the_select_moves_and_wraps() -> void:
 
 func test_the_select_picks_on_the_confirm_release() -> void:
 	var sel := _select("colosseum")
-	_key(sel, KEY_J, false)
-	assert_signal_not_emitted(sel, "chosen", "a release with no press here (J held from the fight) picks nothing")
+	_key(sel, KEY_KP_1, false)
+	assert_signal_not_emitted(sel, "chosen", "a release with no press here (keyboard 2's Attack held from the fight) picks nothing")
 	_key(sel, KEY_ENTER)
 	assert_signal_not_emitted(sel, "chosen", "not on the press, so the button is up when the fight starts")
 	_key(sel, KEY_ENTER, false)
@@ -138,7 +151,7 @@ func test_the_select_picks_on_the_confirm_release() -> void:
 func test_the_select_goes_back_on_special_or_esc() -> void:
 	var sel := _select()
 	_key(sel, KEY_ESCAPE)
-	_key(sel, KEY_K)
+	_key(sel, KEY_K)  # keyboard 1's Special
 	_button(sel, JOY_BUTTON_A)  # Special, the bottom button
 	assert_signal_emit_count(sel, "back", 3)
 	assert_signal_not_emitted(sel, "chosen")
@@ -196,7 +209,9 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true
 	game._unhandled_input(esc)
-	assert_null(game.picker, "Esc in the middle of a fight does nothing")
+	assert_null(game.picker, "Esc in the middle of a fight: no stage select")
+	assert_not_null(game.pause, "but the pause panel (MVP §2.5)")
+	game.pause.resume.emit()
 	game.sim.fighters[1].lives = 0  # player 1 wins
 	assert_string_contains(game.hud.after_win, "choose a stage")
 	var first: Sim = game.sim
