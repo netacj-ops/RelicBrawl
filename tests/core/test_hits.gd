@@ -244,7 +244,7 @@ func test_the_hit_event_names_the_part() -> void:
 		assert_eq(e.get("n", -1), 0)
 
 
-## A review case (the Fable audit's L3): the hit event's `tumble` is the target's state after the hit (MVP §11). A
+## A review case (the Fable audit's L3): the hit event's `tumble` is the target's state after the hit (MVP §8.2). A
 ## flat hit strong enough to tumble (KB 100) slides a standing fighter on his feet in HITSTUN: no tumble. The same
 ## hit at 45 degrees launches him into TUMBLE.
 func test_the_hit_event_says_tumble_only_when_he_tumbles() -> void:
@@ -534,7 +534,7 @@ func test_a_hit_during_hitlag_sets_the_new_freeze() -> void:
 func test_stacking_needs_hitstun_left() -> void:
 	# [state, stun, a new launch?]. A hitstun landing's LANDING keeps the stun left (MVP §4.3): he cannot act yet.
 	for c: Array in [[S.TUMBLE, 10, false], [S.TUMBLE, 0, true], [S.AIR, 0, true], [S.LANDING, 10, false],
-			[S.LANDING, 0, true]]:
+			[S.LANDING, 0, true], [S.DOWN_DAMAGE, 10, true]]:
 		var t := Fighter.new()
 		t.spawn(240, 100)
 		t.state = c[0]

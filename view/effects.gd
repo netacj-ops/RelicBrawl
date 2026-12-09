@@ -19,6 +19,7 @@ var flash := 0  # frames of white screen flash left
 var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from art/fx/fx.json; {} without it
 var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a landing, a dash or a skid is no event
+var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _shake_px := 0.0
 var _shake_left := 0
 
@@ -60,6 +61,8 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 			"shield_break":
 				_spawn("flash", at, 20, 50.0, Color.WHITE)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
+				if int(e.surface) == 2:
+					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
 				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
 				if not _sheet("land_dust", at, Color.WHITE, turn):
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
@@ -113,22 +116,27 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 
 
 ## Dust for state changes the sim sends no event for: under the feet on a landing (every way into LANDING, KNOCKDOWN
-## and BREAK_DOWN is one), behind the back foot when a dash starts moving or a skid starts.
+## and BREAK_DOWN is one, but a jab lock's end), behind the back foot when a dash starts moving (a re-dash too) or a
+## skid starts.
 func _dust(fighters: Array) -> void:
 	if _was.size() != fighters.size():
 		_was.resize(fighters.size())
+		_was_f.resize(fighters.size())
 		for i in fighters.size():
 			_was[i] = fighters[i].state
+			_was_f[i] = fighters[i].state_frame
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
-		if f.state != _was[i]:
+		if f.state != _was[i] or (f.state == Fighter.State.DASH and f.state_frame < _was_f[i]):
 			var feet := Vector2(f.x, f.y) / Fighter.SUB
 			match f.state:
 				Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN:
-					_sheet("land_dust", feet)
+					if _was[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
+						_sheet("land_dust", feet)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		_was[i] = f.state
+		_was_f[i] = f.state_frame
 
 
 func _shake(px: float, frames: int) -> void:

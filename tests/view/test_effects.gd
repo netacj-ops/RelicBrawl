@@ -36,7 +36,7 @@ func test_every_sheet_is_whole_cells_in_a_row() -> void:
 func test_a_hit_starts_the_sheet_for_its_knockback() -> void:
 	var fx := _effects()
 	# [kb, damage, sheet]: 0 damage is a hit on an invincible fighter; the bands 60 and 120 are fable-refine's (ours)
-	for c: Array in [[30, 0, "hit_weak"], [59, 40, "hit_weak"], [60, 40, "hit_medium"], [119, 40, "hit_medium"],
+	for c: Array in [[150, 0, "hit_weak"], [59, 40, "hit_weak"], [60, 40, "hit_medium"], [119, 40, "hit_medium"],
 			[120, 40, "hit_strong"], [200, 40, "hit_strong"]]:
 		fx.clear()
 		fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": c[1], "kb": c[0]}))
@@ -55,6 +55,9 @@ func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	fx.step(_one({"type": "bounce", "player": 0, "x": 80 * Fighter.SUB, "y": 200 * Fighter.SUB, "surface": 1}))
 	assert_eq(fx._fx[0].kind, "land_dust")
 	assert_almost_eq(float(fx._fx[0].angle), -PI / 2.0, 0.001, "off the stage's left side: it puffs out to the left")
+	fx.clear()
+	fx.step(_one({"type": "bounce", "player": 0, "x": 240 * Fighter.SUB, "y": 280 * Fighter.SUB, "surface": 2}))
+	assert_eq(fx._fx[0].at, Vector2(240, 240), "off the underside: at his head, under the stage")
 	fx.clear()
 	fx.step(_one({"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2}))
 	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(0, 135)], "on the screen's edge")
@@ -89,7 +92,21 @@ func test_a_landing_a_dash_and_a_skid_raise_dust_once() -> void:
 	f.state = S.SKID
 	fx.step(none, fighters)
 	assert_eq(_kinds(fx), ["land_dust", "dash_dust", "dash_dust"])
+	f.state = S.DASH
+	f.state_frame = 6
+	fx.step(none, fighters)
+	f.state_frame = 0
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx).count("dash_dust"), 4, "a re-dash: DASH again from state_frame 0")
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx).count("dash_dust"), 4, "a frozen DASH keeps its state_frame: no more")
+	f.state = S.DOWN_DAMAGE
+	fx.step(none, fighters)
+	f.state = S.KNOCKDOWN
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx).count("land_dust"), 1, "a jab lock ends lying: no landing")
 	await wait_process_frames(2)  # _draw runs with the mirrored sheet
 	fx.clear()
+	f.state = S.LANDING
 	fx.step(none, fighters)
-	assert_eq(_kinds(fx), [], "after clear() the first step only notes the states again")
+	assert_eq(_kinds(fx), [], "after clear() the first step only notes the states again, even a changed one")

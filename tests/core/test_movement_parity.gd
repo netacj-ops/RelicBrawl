@@ -638,11 +638,12 @@ func test_a_fast_fall_needs_a_fall() -> void:
 
 
 ## The Fable audit's L1: only a ledge drop asks for the harder flick (MVP §4.7.6). A hit leaves the ledge lockout
-## running for 30 frames (§5 step 6), and a down push of 100 at once still fast-falls through it.
+## running for 30 frames (§5 step 5.6), and a down push of 100 at once still fast-falls through it.
 func test_the_ledge_lockout_after_a_hit_keeps_the_normal_fast_fall() -> void:
 	f.spawn(240, 100)
 	_hold(N, 2)
 	f.ledge_cooldown = 30
+	f.ledge_drop = 1  # a ledge drop's harder flick runs out on this step
 	_hold(_in(0, 0, 100))
 	assert_eq(f.fast_fall, 1, "84 within 4 is enough")
 
