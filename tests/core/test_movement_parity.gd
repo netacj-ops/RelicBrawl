@@ -292,7 +292,7 @@ func _a_skid_allows_a_new_dash() -> void:
 	_hold(_st(127))
 	assert_eq(f.state, S.SKID, "state_frame 5")
 	_hold(_st(127))
-	assert_eq(f.state, S.DASH, "state_frame 6, x_age 2: still a flick")
+	assert_eq(f.state, S.DASH, "state_frame 6: the lockout ends and the flick still waits")
 
 
 func test_a_press_in_the_skids_lockout_dashes_when_it_opens() -> void:
@@ -347,7 +347,8 @@ func test_a_tapped_dash_flick_ends_an_attack_at_iasa() -> void:
 	assert_eq([f.state, f.state_frame], [S.DASH, 0], "at iasa, 3 frames after the tap")
 
 
-## The review: a push the other way, a flick or not, drops a waiting dash flick; of two flicks the newest counts.
+## The review: a push the other way drops a waiting dash flick on its second frame, a dash flick at once (the newest
+## counts); a one-frame snap-back past the centre keeps it.
 func test_a_push_the_other_way_drops_a_waiting_dash() -> void:
 	f.spawn(150, 150)
 	f.facing = 1
@@ -369,6 +370,16 @@ func test_a_push_the_other_way_drops_a_waiting_dash() -> void:
 	_hold(_in(0, -127))
 	_hold(N, 2)
 	assert_eq(f.state, S.TURN_DASH, "right, then left: the newest flick")
+	f.spawn(150, 150)
+	f.facing = 1
+	assert_true(_wait_for(S.LANDING, 30), "landed")
+	f.land_lag = 20
+	while f.state_frame < 16:
+		_hold(N)
+	_hold(_in(0, 127))
+	_hold(_in(0, -30))
+	_hold(N, 2)
+	assert_eq([f.state, f.facing], [S.DASH, 1], "a one-frame snap-back past the centre keeps the dash")
 
 
 ## The review: a run turnaround spends its flick, so even a short one does not dash by itself after it.

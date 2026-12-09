@@ -27,8 +27,8 @@ func _read(input: int) -> void:
 
 
 ## The dodge flicks wait like presses (MVP §4.5): the stick past 89 within 4 frames of leaving neutral. The dash
-## flicks (past 108 within 2) wait DASH_BUFFER frames and the hold rule does not keep them; a push the other way,
-## a flick or not, drops one.
+## flicks (past 108 within 2) wait DASH_BUFFER frames and the hold rule does not keep them. A dash flick the other way
+## drops one at once, any other push the other way on its second frame: a pad's snap-back past the centre lasts one.
 func _read_flicks() -> void:
 	var out := 0
 	var dash: int = signi(_sx) if absi(_sx) >= DASH_STICK and x_age >= 1 and x_age <= DASH_FLICK else 0
@@ -37,7 +37,7 @@ func _read_flicks() -> void:
 		var age: int = (flicks >> (slot * 4)) & NO_PRESS
 		if dash == dir:
 			age = 0
-		elif signi(_sx) == -dir:
+		elif dash == -dir or (signi(_sx) == -dir and x_age >= 2):
 			age = NO_PRESS
 		elif age < NO_PRESS:
 			age += 1
