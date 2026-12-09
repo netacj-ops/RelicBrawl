@@ -61,8 +61,13 @@ device or the network, so the test harness can drive two of them exactly.
 - **Events under rollback:** hit effects and sounds play from a frame's first (predicted) simulation and are not
   replayed on a re-step. A mispredicted hit can flash an effect that did not happen; the sim itself is right.
   `shortcut:` fine at 8 frames; upgrade to confirmed-only effects for KOs if phantom KOs show in play.
+- **A guessed win decides nothing:** a predicted fall past the blast line can show a winner for a few frames.
+  `Rollback.decided()` is true once every real input up to the frame the winner showed is here; the rematch
+  (Enter, and a guest's `again`) asks it, not `sim.winner()`. The winner's banner and his victory animation still
+  follow the guess, like the other effects.
 - **Settings are locked online:** the tuning panel (F4), F5 reload, F7, pause and frame step are off, so both
-  peers step the same `Tuning` and `Moves`.
+  peers step the same `Tuning` and `Moves`. A match loads both data files afresh when it goes online, so values
+  the panel changed in a local fight before never reach it: the build check (§6) hashes the files.
 
 ### 3.0 Getting connected: STUN, the TURN relay, and giving up (2026-12-09)
 
@@ -150,18 +155,20 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
 - **Host** opens `wss://…/room/new`: the Worker makes a 5-letter code (no I, O, 0, 1) and routes to the DO
   named by it. **Join** opens `wss://…/room/CODE`.
 - The game keeps the WebSocket open for the whole session (hibernating, it costs nothing), so a player who
-  closes the tab is known at once.
+  closes the tab is known at once. The room lives only while its host's WebSocket is open: a host who loses it
+  in the lobby is told ("Lost the room server..."), since his friends now get "No room with that code". After
+  the start it is no longer needed.
 - First message from each client: `{"hello": build_id}`. The DO refuses a build that differs from the host's
   ("different version: refresh the page"), a full room (the host's hello says how many seats his build plays with, 4 now; a build that does not say gets 2, so the
   stage 2 build keeps working on the same Worker) and a room whose match has started (the host
   sends `{"lock": 1}` at the first start).
 - The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, and tells everyone who joined or left.
   No game data goes through Cloudflare; once the data channels are open the WebSocket can close.
-- **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the move files and a `build_id.txt`
+- **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the moves file and the `build_id.json`
   the export step writes (the git commit), plus the net protocol version. PLAN §8.2's rule.
 - Free plan room: 100,000 DO requests a day; a room uses about 30. Codes die when the room empties.
 
-## 7. TURN: needs the owner's OK (not used yet)
+## 7. TURN (in use since 2026-12-09: §3.0; the note below is the decision as it stood before)
 
 Cloudflare has its own TURN (Realtime TURN, `turn.cloudflare.com`). Its docs say: a free tier of 1,000 GB,
 then $0.05 per GB relayed; a TURN key is made in the dashboard (Realtime > TURN Server) or by API, and the
@@ -203,7 +210,7 @@ the Worker and none in the game (the Worker already sends the ICE server list to
 ## 10. Run, test, deploy
 
 ```bash
-# Unit tests (rollback harness included): 277+
+# Unit tests (rollback harness included): 340+
 ./run_tests.ps1
 # The preview build (writes build_id.json, exports to build/online/web, gzips the wasm, adds two.html)
 bash tools/net/export_web.sh
@@ -216,14 +223,16 @@ node tools/net/two_tab_test.mjs "" 60 4 drop    # 4 games, the last closes halfw
                                                # or pass https://relic-brawl-online...workers.dev/index.html
 ```
 
-Page words: `?join=CODE` joins at once (the host's "press C" link), `?host=1` hosts at once,
+Page words: `?join=CODE` joins at once (the host's "press C" link), `?host=1` hosts at once (each once: after
+leaving, or a refusal, the page opens the menu, not the same room again),
 `?rooms=ws://localhost:8787` uses a local rooms server. On screen online: `ping N ms  rollback N  delay N` top right.
 To move online to the main link later: `NetGame.ROOMS` stays, and the main build is exported from a commit with `net/`.
 
 ## 11. Known limits (stage 2)
 
 - Browser only. Desktop shows "Online play works in the browser version only" (needs webrtc-native, §5).
-- No TURN (§7): two players who are both behind strict NATs stay on "Connected"-less "Joining room...".
+- Two players whose networks block each other go through the TURN relay (§3.0); if that fails too, the one who
+  joined later is told why after 25 s.
 - A hidden or minimised tab stops running; the other player sees "waiting", then "Connection lost" after 5 s
   without packets. Keep the game's tab in front.
 - One local player per browser online. Rooms hold 4. No spectators, no late joining, no reconnect: a dropped
