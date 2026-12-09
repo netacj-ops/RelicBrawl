@@ -25,9 +25,11 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 
 | Player | Played with |
 |---|---|
-| 1 (you) | Keyboard 1 and the first gamepad, both at once: use either |
-| 2 | Keyboard 2 and the second gamepad. Or the CPU: it plays player 2 from the start (fight mode), unless a second gamepad is plugged in. F6 changes its mode |
-| 3, 4 | The third and fourth gamepad. Without one, the CPU plays them |
+| 1 (you) | Keyboard 1 and the first gamepad to join, both at once: use either |
+| 2 | The second gamepad to join, or keyboard 2 (press F6 until the CPU is off). Without a gamepad the CPU plays player 2 (fight mode). F6 changes its mode |
+| 3, 4 | The third and fourth gamepad to join (the match restarts with one more fighter). Without one, the CPU plays them |
+
+**A gamepad joins when you press any button on it.** The first to press is player 1, the next player 2, and so on; the top bar says who holds which. Unplugging one moves nobody else: plug it back in and press a button to get the seat back. Start restarts after a win. In a browser, click the game first: a browser only shows a gamepad to the page after a button press.
 
 A match has 2 fighters. F7 makes it 3 or 4.
 

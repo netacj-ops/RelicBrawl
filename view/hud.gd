@@ -19,6 +19,7 @@ var sim: Sim
 var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
 var hint := false
+var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
 var _canvas := Node2D.new()
@@ -83,10 +84,11 @@ func _paint() -> void:
 		_meter(i)
 	var top := 6.0
 	if hint:
-		_band(Rect2(0, 0, VIEW.x, 34))
+		_band(Rect2(0, 0, VIEW.x, 49))
 		for n in HINT.size():
 			_text(Vector2(10, 14 + n * 15), HINT[n], 12, Color(1, 1, 1, 0.9))
-		top = 40.0
+		_text(Vector2(10, 14 + HINT.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
+		top = 55.0
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
 		for n in overlay.size():

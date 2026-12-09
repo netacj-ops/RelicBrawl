@@ -60,8 +60,7 @@ func _ready() -> void:
 	tuning = Tuning.from_file()
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
-	if cpu_args.is_empty() and Input.get_connected_joypads().size() >= 2:
-		cpu_mode = Bot.Mode.OFF  # a second gamepad: a friend plays fighter 2 (MVP §9)
+	Input.joy_connection_changed.connect(_on_pad)
 	for i in MAX_PLAYERS:
 		var doll := DollPlayer.new(WARRIOR)
 		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
@@ -139,11 +138,42 @@ func _reload() -> void:
 	_restart()
 
 
-## Fighter 2 unless the CPU is OFF, fighters 3 and 4 without a gamepad, and any named by cpu= (MVP §9).
+## Fighters 2 to 4 without a gamepad unless the CPU is OFF, and any named by cpu= (MVP §9).
 func _is_cpu(i: int) -> bool:
 	if cpu_mode == Bot.Mode.OFF:
 		return false
-	return i == 1 or i in cpu_args or (i >= 2 and not InputReader.has_pad(i))
+	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i))
+
+
+## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart).
+func _pad_join(device: int) -> void:
+	var s: int = InputReader.join(device)
+	if s < 0:
+		return
+	hud.show_message("Gamepad joined: P%d" % (s + 1))
+	if s >= count:
+		count = s + 1
+		_restart()
+
+
+func _on_pad(device: int, connected: bool) -> void:
+	if not connected:
+		var s: int = InputReader.leave(device)
+		if s >= 0:
+			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
+	elif OS.has_feature("web"):
+		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
+
+
+## The hint's gamepad line: who holds which pad, or how to join.
+func _pad_hint() -> String:
+	var who := PackedStringArray()
+	for i in MAX_PLAYERS:
+		if InputReader.has_pad(i):
+			who.append("P%d %s" % [i + 1, Input.get_joy_name(InputReader.seats[i])])
+	if not who.is_empty():
+		return "Gamepads: " + ",  ".join(who) + "   (another joins with any button; Start restarts after a win)"
+	return "Gamepad: " + ("click the game, then " if OS.has_feature("web") else "") + "press any button on it to join"
 
 
 func _physics_process(_delta: float) -> void:
@@ -157,6 +187,7 @@ func _physics_process(_delta: float) -> void:
 		labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
 	hud.labels = labels
 	hud.hint = paused or _ticks < HINT_FRAMES
+	hud.pad_hint = _pad_hint()
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
 	queue_redraw()
@@ -334,6 +365,11 @@ static func _respawn_lift(f: Fighter) -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var button := event as InputEventJoypadButton
+	if button != null and button.pressed:
+		_pad_join(button.device)
+		if button.button_index == JOY_BUTTON_START and sim.winner() != -1:
+			_restart()
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
