@@ -1,6 +1,6 @@
 # Coordination state
 
-Kept by the coordinator session ("Game"). Last updated 2026-12-08 about 22:48. Read this first after a compaction, or if you take over from the coordinator.
+Kept by the coordinator session ("Game"). Last updated 2026-12-08 about 22:49. Read this first after a compaction, or if you take over from the coordinator.
 
 ## Owner decisions in force
 
@@ -20,6 +20,7 @@ Kept by the coordinator session ("Game"). Last updated 2026-12-08 about 22:48. R
 - **2026-12-08, by about 22:00, relayed by the supervisor:** "also no more platforms". The stage is the main platform alone, as on Ultimate's Final Destination: `core/stage.gd` has no thin platforms. Their rules stay (MVP §4.7.6, and the CPU's rule 15 in §9), and their tests put the three old platforms back with `tests/core/stage_fixture.gd`. Recorded in MVP §1.3(a), in the commit that adds this line. `fable-refine`'s six stages have none either.
 - **2026-12-08, by about 22:00, relayed by the supervisor:** "also he feels a little to floaty in his jump and air time", then "not by much". Gravity 47 → 52 and fall speed 846 → 900, fast fall 1354 → 1440 (1.6 × the fall speed, as on Ultimate); the jump speeds go up so every height stays within 0.1 px (short hop 928 → 977, full hop rise 897 → 944, double jump 1325 → 1395, ledge jump 1410 → 1484, shield-break pop 1400 → 1474). Air time, before → after: full hop 53 → 51 frames, short hop 39 → 37, full hop + fast fall 38 → 36, short hop + fast fall 27 → 26, full hop + double jump 75 → 71. Landing lag is unchanged; the launch's gravity boost goes 34 → 59; the lowest KO % moves only for forward smash (128 → 127). Example 1's tests keep gravity 47 and fall 846, the values it is worked at. Recorded in MVP §1.3(a) and §3.3, in the commit that adds this line.
 - **2026-12-08, by about 22:00, relayed by the supervisor:** "also starting to walk from complete stop feels delayed". Measured from standing: a walk forward moves on its first frame and is at full speed on frame 4 (Ultimate's walk takes 9 frames or more), and a dash moves from frame 2, as on Ultimate. Only a walk the other way waited, for the 8-frame standing turn (Ultimate's sword fighters turn for 10 to 15 frames or more, walking locked). The owner's pick: `turn_frames` 8 → 4, so that walk's drawing comes on frame 5 (was 9) and its full speed on frame 7 (was 10); a dash back shows the turn drawing while it stands still, not a frozen run drawing. Recorded in MVP §1.3(a), in the commit that adds this line.
+- **2026-12-08, by about 22:00, relayed by the supervisor:** "also the fast fall doest seem snappy like smash". Our rules already match Ultimate's (research `wf_c429f650-0d2`): only while falling, the stick down past 84 within 4 frames of leaving neutral (Ultimate's 0.66 and 4), no buffer, and the speed snaps to full on that frame. The less-floaty change made it faster (1354 → 1440, 1.6 × the fall speed). What was missing is Ultimate's cue, a small blue-violet twinkle as the fast fall starts: now in `view/effects.gd` (MVP §11), in the commit that adds this line.
 
 ## Running now
 

@@ -13,6 +13,8 @@ const ART := 0.5  # world px per art px: the world is drawn at VIEW_SCALE 2, the
 const MEDIUM_KB := 60  # hit_medium from here, hit_strong from STRONG_KB (fable-refine's bands, ours)
 const STRONG_KB := 120
 const BACK_FOOT := 3.0  # world px behind the ground point, where a dash or a skid kicks up dust (ours)
+const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at his chest (ours)
+const GLINT_COLOUR := Color(0.78, 0.72, 1.0)  # pale blue-violet like Ultimate's twinkle, no player's colour
 
 var colours: Array[Color] = []  # player colours, set by main.gd
 var flash := 0  # frames of white screen flash left
@@ -20,6 +22,7 @@ var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from a
 var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a landing, a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
+var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
 var _shake_px := 0.0
 var _shake_left := 0
 
@@ -115,16 +118,18 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 	return true
 
 
-## Dust for state changes the sim sends no event for: under the feet on a landing (every way into LANDING, KNOCKDOWN
+## Dust and the fast-fall glint for changes the sim sends no event for: under the feet on a landing (every way into LANDING, KNOCKDOWN
 ## and BREAK_DOWN is one, but a jab lock's end), behind the back foot when a dash starts moving (a re-dash too) or a
 ## skid starts.
 func _dust(fighters: Array) -> void:
 	if _was.size() != fighters.size():
 		_was.resize(fighters.size())
 		_was_f.resize(fighters.size())
+		_was_ff.resize(fighters.size())
 		for i in fighters.size():
 			_was[i] = fighters[i].state
 			_was_f[i] = fighters[i].state_frame
+			_was_ff[i] = fighters[i].fast_fall
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		if f.state != _was[i] or (f.state == Fighter.State.DASH and f.state_frame < _was_f[i]):
@@ -135,8 +140,11 @@ func _dust(fighters: Array) -> void:
 						_sheet("land_dust", feet)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
+		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
+			_spawn("glint", Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP), 10, 9.0, GLINT_COLOUR)
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
+		_was_ff[i] = f.fast_fall
 
 
 func _shake(px: float, frames: int) -> void:
@@ -176,6 +184,11 @@ func _draw() -> void:
 					var dir := Vector2.from_angle(deg_to_rad(50.0 + 20.0 * k))
 					draw_line(at + dir * s * 0.2, at + dir * s * (0.6 + u), c, 2.0)
 				draw_arc(at, s * 0.4 * (0.5 + u), 0.0, TAU, 16, c, 1.5)
+			"glint":  # a four-point star that flares and fades
+				var r: float = s * (0.6 + 0.4 * sin(PI * u))
+				_rays(at, 4, r, 0.0, 0.0, c, 1.5)
+				_rays(at, 4, r * 0.45, 0.0, PI / 4.0, c, 1.0)
+				draw_circle(at, 1.5, c)
 			"small":
 				_rays(at, 4, s * (0.6 + u), 1.0, PI / 4.0, c, 1.0)
 			"ring":

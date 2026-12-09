@@ -110,3 +110,20 @@ func test_a_landing_a_dash_and_a_skid_raise_dust_once() -> void:
 	f.state = S.LANDING
 	fx.step(none, fighters)
 	assert_eq(_kinds(fx), [], "after clear() the first step only notes the states again, even a changed one")
+
+
+func test_a_fast_fall_starts_a_glint() -> void:
+	var fx := _effects()
+	var none: Array[Dictionary] = []
+	var f := Fighter.new()
+	f.spawn(200, 100)
+	f.state = S.AIR
+	var fighters: Array = [f]
+	fx.step(none, fighters)
+	f.fast_fall = 1
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["glint"])
+	assert_eq(fx._fx[0].at, Vector2(200, 100 - Effects.GLINT_UP), "at his chest")
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["glint"], "once: the fast fall goes on")
+	await wait_process_frames(2)  # _draw runs with it
