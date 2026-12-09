@@ -44,11 +44,12 @@ static func think(sim: Sim, me: int, mode: int) -> int:
 		return N
 	if mode == Mode.SHIELD:
 		return N if air else InputFrame.pack(InputFrame.SHIELD, 0, 0)
-	return _fight(sim, f, sim.fighters[t], _dice(sim.frame, me), press, fresh)
+	return _fight(sim, me, sim.fighters[t], _dice(sim.frame, me), press, fresh)
 
 
 ## Rules 8a to 17 of MVP §9, first that fits.
-static func _fight(sim: Sim, f: Fighter, t: Fighter, dice: int, press: bool, fresh: bool) -> int:
+static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh: bool) -> int:
+	var f: Fighter = sim.fighters[me]
 	var st: Stage = sim.stage
 	if f.state == S.KNOCKDOWN or f.state == S.DOWN_DAMAGE:
 		return _get_up(st, f, t, dice, press)
@@ -60,8 +61,11 @@ static func _fight(sim: Sim, f: Fighter, t: Fighter, dice: int, press: bool, fre
 	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB  # to the edge it would drift to
 	if ground and t.state == S.DIZZY and absi(dx) <= 40 and absi(dy) <= 30:
 		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished
-	if f.state in ACT_STATES and t.attacking() and absi(dx) < 60 and absi(dy) < 40 and dice < 35:
+	var threat: bool = t.attacking() and absi(dx) < 60 and absi(dy) < 40
+	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0:
+		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
 	if ground and dy < -30 and absi(dx) < 30:
 		if dice < 50:
 			if t.percent >= 90000:

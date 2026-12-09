@@ -286,3 +286,64 @@ func test_a_lying_cpu_gets_up_with_an_option() -> void:
 	sim.fighters[1].state_frame = 3
 	assert_eq(Bot.think(sim, 1, FIGHT), N, "locked (DOWN_DAMAGE), it presses nothing")
 
+
+## An odd frame from which fighter `me`'s dice stays under 35 (rule 10's band) for `frames` frames. Odd, so the CPU
+## presses nothing itself on the frame the attack starts.
+func _shield_frame(me: int, frames: int) -> int:
+	var k := 1
+	while true:
+		var ok := true
+		for j in range(k, k + frames):
+			ok = ok and Bot._dice(j, me) < 35
+		if ok:
+			return k
+		k += 2
+	return -1
+
+
+## MVP §9 rule 10 and the mode table ("shields about a third of the attacks it sees"), the full audit's BOT-1: on a
+## dice under 35 the CPU raises its shield against an attack started in range and keeps it up until the attack has
+## come, so it blocks it. Before, it let go the next frame and was hit in the shield's 11 open frames.
+func test_rule_10_blocks_the_attack_it_shields() -> void:
+	# [move, the attacker's one-frame input, px between them]. 40 px is outside rule 12, so the CPU walks in.
+	for c: Array in [["jab1", InputFrame.pack(InputFrame.ATTACK, 0, 0), 24], ["ftilt", InputFrame.pack(InputFrame.ATTACK, 60, 0), 24],
+			["dtilt", InputFrame.pack(InputFrame.ATTACK, 0, 80), 24],
+			["fsmash", InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 40]]:
+		var sim := _settled()
+		var me: Fighter = sim.fighters[1]
+		me.x = sim.fighters[0].x + c[2] * SUB
+		me.facing = -1
+		sim.frame = _shield_frame(1, 48)
+		var raised := false
+		var blocked := 0
+		for n in 36:
+			sim.step(PackedInt32Array([c[1] if n == 0 else N, Bot.think(sim, 1, FIGHT)]))
+			raised = raised or me.state == S.SHIELD
+			for e in sim.events:
+				if e.type == "shield_hit" and e.target == 1:
+					blocked += 1
+		assert_true(raised, c[0] + ": the CPU raised its shield")
+		assert_gt(blocked, 0, c[0] + ": the shield blocked it")
+		assert_eq(me.percent, 0, c[0] + ": the CPU took no damage")
+
+
+## Rule 10, directly: already in SHIELD, with the target's attack still out in range and not yet on the shield, the
+## CPU keeps holding Shield, on an odd and an even frame. Once the move has touched the shield it lets go.
+func test_rule_10_keeps_the_shield_up_while_the_attack_is_out() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	me.x = target.x + 24 * SUB
+	me.facing = -1
+	me.state = S.SHIELD
+	me.state_frame = 1
+	target.state = S.ATTACK
+	target.move = Moves.NAMES.find("ftilt")
+	target.state_frame = 2
+	var k := _shield_frame(1, 16)
+	for frame: int in [k, k + 1]:
+		sim.frame = frame
+		target.hit_mask = 0
+		assert_true(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "Shield held on frame %d" % frame)
+		target.hit_mask = 2  # his move has touched fighter 2 (the shield)
+		assert_false(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "let go once it has come, frame %d" % frame)
