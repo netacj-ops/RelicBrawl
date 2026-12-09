@@ -218,6 +218,34 @@ func test_jab_combo_connects_at_every_range() -> void:
 	assert_true(bad.is_empty(), "held Attack should hit with jab1, jab2, jab3:\n" + "\n".join(bad))
 
 
+## The full audit's DATA-5: the test above stops at 35 px, from before the longer sword. This one finds the farthest
+## distance at which jab1 touches a standing fighter (37 px with the shipped data) and checks the combo there and
+## 1 px nearer, so a change of reach cannot leave the far end unchecked.
+func test_jab_combo_connects_at_the_longest_reach() -> void:
+	if not _moves_loaded():
+		return
+	var reach := -1
+	var hits_at := {}  # [d, p] -> the moves that hit
+	for d in range(30, 46):
+		for p in [0, 60, 120, 180]:
+			var sim := _fight(200, 200 + d)
+			sim.fighters[1].percent = p * 1000
+			var hits := []
+			for frame in 120:
+				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 60 else N, N)
+				var hit := _victim_event(sim, "hit")
+				if not hit.is_empty():
+					hits.append(Moves.NAMES[hit.move])
+			hits_at[[d, p]] = hits
+			if not hits.is_empty() and hits[0] == "jab1":  # past it only jab3, which steps in, touches
+				reach = d
+	assert_gt(reach, 35, "jab1 reaches past the old test's last distance")
+	for d: int in [reach - 1, reach]:
+		for p in [0, 60, 120, 180]:
+			assert_eq(hits_at[[d, p]], ["jab1", "jab2", "jab3"], "%d px, %d %%" % [d, p])
+
+
+
 ## Target 2.
 func test_short_hop_aerials_hit_a_standing_fighter() -> void:
 	if not _moves_loaded():

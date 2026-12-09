@@ -130,11 +130,11 @@ Everything here is Ultimate's rule.
 | Before (M1) | Now |
 |---|---|
 | The walk reached full speed at a push of 90, and Shift + A or D gave 90 | The walk follows the stick: full walk speed (`walk_speed` 618, 2.4 game px a frame) only at a full push. Shift gives 86, a walk at 418 (1.6 px a frame), about two thirds of M1's. For the full walk on keys, hold Shift, press A or D, then let go of Shift and keep A or D held; A or D pressed alone starts a dash |
-| Instant turns | Turning while standing takes 8 frames (`turn_frames`) |
+| Instant turns | Turning while standing takes 4 frames (`turn_frames`) |
 | A dash that moved at once and restarted on any back flick | A dash stands still for 1 frame. A dash back stands still for 3, and works only in the dash's first 6 frames (or right at its end) |
 | Letting go of a run stopped you at once | You skid. Attacks, shield and dodges open on skid frame 3, a new dash on frame 6 |
 | Crouch at a light push, also out of a run; drops from a run | Crouch needs the stick 84 of 127 down. Neither a crouch nor a platform drop comes out of a dash or run: let go first (you skid) |
-| Holding down landed on thin platforms | A quick flick down (87 of 127, within 6 frames) drops through. Holding down while falling also falls through (`fall_through_stick`) |
+| Holding down landed on thin platforms | A quick flick down (87 of 127, within 6 frames) drops through. Holding down while falling also falls through (`fall_through_stick`). No stage has a thin platform now, so this cannot be tried |
 | Walking off every edge | Walking into an edge teeters. You walk off only with the stick past 95 (`teeter_stick`). A run still flies off, and far |
 | Up on the ledge climbed | A tap up (or Jump) is a ledge jump; a slower push up or toward the stage climbs. Climbs and drops are no longer buffered from the grab |
 | Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. After it you are invincible for 1 to 2 s: hits connect and freeze the attacker but do nothing to you |
@@ -160,7 +160,7 @@ Press F4 during a match. A column opens on the right with one section per group;
 
 Changes you do not save last until F5 or until you close the game. **F5 throws them away**, because it reads the file again.
 
-**Try it:** press F4, open Air, drag Gravity to about half (47 to 23) and jump: it floats at once. Press its Reset. Change something, press Save, close the game and start it again: the value is kept.
+**Try it:** press F4, open Air, drag Gravity to about half (52 to 26) and jump: it floats at once. Press its Reset. Change something, press Save, close the game and start it again: the value is kept.
 
 ### A text editor and F5
 
@@ -190,7 +190,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 |---|---|
 | Ground | Walking, dashing, running, turning and skidding; grip; walking into an edge |
 | Jump | The crouch before a jump, short hop, full hop and double jump, how much sideways speed a jump keeps, landing lag |
-| Air | Gravity, falling and fast-fall speed, sideways speed and control in the air, falling through thin platforms |
+| Air | Gravity, falling and fast-fall speed, sideways speed and control in the air, falling through thin platforms (no stage has one now) |
 | Ledge | How far to push the stick to climb or drop, and the wait after a ledge jump before you can grab again |
 | Body | Weight: heavier fighters are launched less |
 | Input | How early a press still counts (the buffer), and how quickly direction + Attack must come for a smash |
@@ -210,7 +210,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 "fsmash": {
   "kind": "smash", "len": 46, "iasa": 44, "charge": 6,
   "hitboxes": [
-    {"id": 0, "from": 14, "to": 17, "x": 30, "y": -22, "r": 9, "damage": 150, "angle": 361, "bkb": 30, "kbg": 58, "hitlag": 100, "flip": "F", "tags": ["sweetspot"]},
+    {"id": 0, "from": 14, "to": 17, "x": 32, "y": -22, "r": 9, "damage": 150, "angle": 361, "bkb": 30, "kbg": 58, "hitlag": 100, "flip": "F", "tags": ["sweetspot"]},
     {"id": 1, "from": 14, "to": 17, "x": 15, "y": -22, "r": 9, "damage": 120, "angle": 361, "bkb": 45, "kbg": 44, "hitlag": 100, "flip": "F", "tags": ["sourspot"]}
   ]
 }
@@ -218,7 +218,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 
 In words: the move lasts 46 frames. It waits on frame 6 while you charge. On frames 14 to 17 two circles hit. You can act again on frame 44.
 
-**Where a hitbox is.** Picture the fighter facing right with his feet on the point (0, 0). `x` counts pixels forward, in front of him (it flips when he faces left). `y` counts pixels down, so `-22` is 22 px above his feet, about chest height on a 40 px fighter. `r` is the circle's radius. So id 0 is a circle of radius 9 px, its centre 30 px in front at chest height: the sword's tip. Id 1 is the same circle 15 px in front: near the hilt. A hitbox with `x2` and `y2` is stretched: it covers everything within `r` of the line from (`x`, `y`) to (`x2`, `y2`), like a sausage. That is Ultimate's stretched hitbox; the getup attack's two kicks use one each.
+**Where a hitbox is.** Picture the fighter facing right with his feet on the point (0, 0). `x` counts pixels forward, in front of him (it flips when he faces left). `y` counts pixels down, so `-22` is 22 px above his feet, about chest height on a 40 px fighter. `r` is the circle's radius. So id 0 is a circle of radius 9 px, its centre 32 px in front at chest height: the sword's tip. Id 1 is the same circle 15 px in front: near the hilt. A hitbox with `x2` and `y2` is stretched: it covers everything within `r` of the line from (`x`, `y`) to (`x2`, `y2`), like a sausage. That is Ultimate's stretched hitbox; the getup attack's two kicks use one each.
 
 | Field | Means |
 |---|---|
