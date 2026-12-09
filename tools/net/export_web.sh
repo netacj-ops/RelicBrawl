@@ -9,16 +9,23 @@ rm -rf build/online/web && mkdir -p build/online/web
 echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json
 "$G" --headless --path . --export-release "Web" build/online/web/index.html
 gzip -9 -f build/online/web/index.wasm   # Cloudflare's 25 MiB file limit (web-release.md)
-# Two games side by side in one tab, for testing alone: a hidden tab stops running, two frames do not.
+# Several games in one tab, for testing alone: a hidden tab stops running, frames in one tab do not.
+# two.html?n=3 makes 3 (2 to 4); other words (rooms=...) pass through to the games.
 cat > build/online/web/two.html <<'HTML'
-<!doctype html><title>Relic Brawl: two players, one tab</title>
-<body style="margin:0;background:#111;display:flex;gap:4px">
-<iframe id="a" style="flex:1;height:100vh;border:0" allow="gamepad"></iframe>
-<iframe id="b" style="flex:1;height:100vh;border:0" allow="gamepad"></iframe>
+<!doctype html><title>Relic Brawl: several players, one tab</title>
+<body style="margin:0;background:#111;display:flex;flex-wrap:wrap">
 <script>
-const q = location.search;                    // e.g. ?rooms=ws://127.0.0.1:8787
-a.src = "index.html" + (q ? q + "&" : "?") + "host=1";
-addEventListener("message", e => { b.src = "index.html" + (q ? q + "&" : "?") + "join=" + e.data; });
+const p = new URLSearchParams(location.search), n = Math.min(Math.max(+p.get("n") || 2, 2), 4);
+p.delete("n");
+const q = "index.html?" + (p.toString() ? p + "&" : ""), frames = [];
+for (let i = 0; i < n; i++) {
+  const f = document.createElement("iframe");
+  f.allow = "gamepad";
+  f.style = `width:50%;height:${n > 2 ? 50 : 100}vh;border:0`;
+  frames.push(document.body.appendChild(f));
+}
+frames[0].src = q + "host=1";               // the host tells this page its room code, the rest join it
+addEventListener("message", e => frames.slice(1).forEach(f => f.src = q + "join=" + e.data), { once: true });
 </script>
 HTML
 ls -la build/online/web

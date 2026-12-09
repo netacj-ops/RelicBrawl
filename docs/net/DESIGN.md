@@ -64,6 +64,27 @@ device or the network, so the test harness can drive two of them exactly.
 - **Settings are locked online:** the tuning panel (F4), F5 reload, F7, pause and frame step are off, so both
   peers step the same `Tuning` and `Moves`.
 
+### 3.1 Three and four players, and a player who drops (stage 3)
+
+- **Mesh:** every pair of players has its own connection. Each sends its own inputs to each other player. A
+  frame is confirmed when every human's input for it is here. The delay is the table's value for the worst ping
+  plus 1 (PLAN §8.3).
+- **Seats and players:** a seat is a place in the room (0 = the host). The start message lists the seats in
+  the match; a fighter's number is his seat's place in that list.
+- **In charge:** the lowest seat still playing. It starts matches and rematches and settles drops, so the
+  session survives the host leaving.
+- **A drop** (the room says he left, his connection closed, or 5 s without a packet): the player in charge asks
+  every other player how many of the dropped player's inputs he holds (`drop` / `have`), takes the newest, and
+  tells everyone that frame with those inputs (`bot`). From the next frame the CPU's brain (`Bot.think`, a
+  pure function of the sim) plays his fighter. Every peer works its inputs out itself on every step, re-steps
+  included, so nothing more is sent for him. A player who cannot hear one other player tells the one in charge
+  (`lost`); he never decides alone.
+- A dropped player does not come back in that match. A rematch is for the players still there. When nobody
+  else is left: "Everyone else left the game".
+- `shortcut:` if two players each lose the other but both still reach the rest, both may try to settle it and
+  the rest can be told two different frames. The sync check then stops the match with DESYNC. Upgrade to a vote
+  if this shows in play.
+
 ## 4. Packets (unreliable channel)
 
 One kind of packet, sent every tick, little-endian:
@@ -85,8 +106,10 @@ A packet that is malformed, acks an input never sent or leaves a gap is dropped 
 The ping is its own 5-byte packet twice a second (kind 2 out, kind 3 back, with the sender's clock in ms).
 It is read once per tick, so it shows up to about 2 frames (33 ms) more than the wire's round trip.
 
-Control messages go on a second, reliable channel, as JSON: the host's `{start: seed, delay, match}` and the
-guest's `{again: 1}` (a rematch after a win; the host answers with a new start).
+Control messages go on a second, reliable channel, as JSON: `{start: seed, delay, match, seats}` from the player
+in charge, `{again: 1}` (a rematch after a win; answered with a new start), in the lobby each guest's
+`{links: n}` (how many players he is connected to: the host can start once everyone reaches everyone), and the
+drop messages of §3.1: `lost`, `drop`, `have`, `bot`.
 
 ## 5. Transport (`net/transport.gd`)
 
@@ -114,7 +137,8 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
 - The game keeps the WebSocket open for the whole session (hibernating, it costs nothing), so a player who
   closes the tab is known at once.
 - First message from each client: `{"hello": build_id}`. The DO refuses a build that differs from the host's
-  ("different version: refresh the page") and a full room (2 seats in stage 2, 4 in stage 3).
+  ("different version: refresh the page"), a full room (4 seats) and a room whose match has started (the host
+  sends `{"lock": 1}` at the first start).
 - The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, and tells everyone who joined or left.
   No game data goes through Cloudflare; once the data channels are open the WebSocket can close.
 - **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the move files and a `build_id.txt`
@@ -133,6 +157,8 @@ the Worker and none in the game (the Worker already sends the ICE server list to
 
 ## 8. Tests
 
+- `tests/net/test_net_game.gd`: whole sessions over the loopback: the 4-player lobby and start, a guest dropping,
+  the host dropping (the next seat takes charge and starts the rematch), 1v1 ending when the friend leaves.
 - `tests/net/test_rollback.gd`, headless and deterministic: two sessions over the loopback transport with
   latency, jitter, loss and reordering from a seeded Rng, both driven by scripted and bot inputs through a real
   fight. Asserted: every confirmed frame's checksum is equal on both peers; the final states are equal; both
@@ -150,7 +176,7 @@ the Worker and none in the game (the Worker already sends the ICE server list to
 1. Controllers and this note. **Done.**
 2. 1v1 between two browsers, on a preview Worker (`relic-brawl-online`), not the main link. **Done 2026-12-08**:
    https://relic-brawl-online.scratch-2026-11-27-0a6e7c.workers.dev . The owner tries it before the main link changes.
-3. 3 to 4 players: full mesh (each pair has its own connection), `+1` delay frame, the room takes 4 seats, a
+3. **Done 2026-12-08, on the preview link.** 3 to 4 players: full mesh (each pair has its own connection), `+1` delay frame, the room takes 4 seats, a
    bot takes over a dropped player (PLAN §8.2). The session is written per player from the start, so this is
    lobby and mesh work, not a rewrite.
 
@@ -164,9 +190,9 @@ bash tools/net/export_web.sh
 cd build/online && cf deploy web          # Worker relic-brawl-online; build/online/package.json names it
 # The rooms Worker
 cd net/worker && npm install && cf deploy  # Worker relic-brawl-rooms; cf dev --port 8787 runs it locally
-# Two games against each other, headless (local servers, or pass the live two.html URL)
+# 2 to 4 games against each other, headless: [page URL] [seconds] [players] [drop]
 cd build/online && python -m http.server 8765 --bind 127.0.0.1 --directory web
-node tools/net/two_tab_test.mjs            # or: node tools/net/two_tab_test.mjs https://relic-brawl-online...workers.dev/two.html
+node tools/net/two_tab_test.mjs "" 120 3 drop   # 3 games, the third closes halfway; "" = the local servers
 ```
 
 Page words: `?join=CODE` joins at once (the host's "press C" link), `?host=1` hosts at once,
@@ -179,7 +205,8 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
 - No TURN (§7): two players who are both behind strict NATs stay on "Connected"-less "Joining room...".
 - A hidden or minimised tab stops running; the other player sees "waiting", then "Connection lost" after 5 s
   without packets. Keep the game's tab in front.
-- One local player per browser online. Rooms hold 2. No spectators, no reconnect: a drop ends the session.
+- One local player per browser online. Rooms hold 4. No spectators, no late joining, no reconnect: a dropped
+  player's fighter goes to the CPU for the rest of that match. A player whose tab is hidden for 5 s is dropped.
 - Hit effects are not rolled back (§3). The online match uses the host's and guest's own `content/` data,
   which the build check proves equal; the tuning panel is off online.
 - Never tried: two different networks, a real gamepad, Firefox or Safari (tested in headless Edge/Chromium only).

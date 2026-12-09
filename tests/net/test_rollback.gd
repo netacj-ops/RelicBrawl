@@ -7,7 +7,9 @@ const N := InputFrame.NEUTRAL
 
 
 func _session(local: int, delay: int, players := 2) -> Rollback:
-	return Rollback.new(Sim.new(players, 5, 3, Tuning.new(), Fixture.moves()), local, delay)
+	var r := Rollback.new(Sim.new(players, 5, 3, Tuning.new(), Fixture.moves()), local, delay)
+	r.bot = Bot.think.bind(Bot.Mode.FIGHT)
+	return r
 
 
 ## Runs the peers for `ticks`, each fighting with the CPU's brain on its own (predicted) sim. Peer k starts
@@ -134,3 +136,37 @@ func test_checksum_and_delay_table() -> void:
 	assert_eq(Rollback.checksum(sim.save_state()), sim.checksum())
 	assert_eq([Rollback.delay_for(40, 2), Rollback.delay_for(100, 2), Rollback.delay_for(101, 2), Rollback.delay_for(180, 2),
 		Rollback.delay_for(181, 2), Rollback.delay_for(60, 4)], [0, 0, 1, 1, 2, 1], "PLAN §8.3's table")
+
+
+func test_the_cpu_takes_over_a_dropped_player_the_same_on_every_peer() -> void:
+	# Three play; player 3 vanishes at tick 300. The others agree on his last real frame (the newest input either
+	# holds), the one with fewer gets the rest, and from the next frame the CPU's brain plays him on both.
+	var peers: Array[Rollback] = [_session(0, 1, 3), _session(1, 1, 3), _session(2, 1, 3)]
+	var hub := LoopbackTransport.hub(21, 3, 2, 100)
+	_play(peers, hub, 300, PackedInt32Array([0, 0, 0]))
+	hub.wire.clear()
+	hub.ids.clear()
+	var left: Array[Rollback] = [peers[0], peers[1]]
+	var most: Rollback = left[0] if left[0].known(2) >= left[1].known(2) else left[1]
+	var last: int = most.known(2)
+	for r in left:
+		assert_true(r.set_bot(2, last, most.tail(2, 40)))
+	_play(left, hub, 900, PackedInt32Array([0, 0]))
+	var a: Rollback = left[0]
+	var upto: int = mini(mini(a.confirmed(), left[1].confirmed()), mini(a.sim.frame, left[1].sim.frame) - 1)
+	assert_gt(upto, last + 600, "they played on")
+	assert_true(a.desync.is_empty() and left[1].desync.is_empty(), "no desync")
+	var straight := Sim.new(3, 5, 3, Tuning.new(), Fixture.moves())
+	var checks := 0
+	for f in upto + 1:
+		if f > last:
+			assert_eq(a._inputs[2][f], Bot.think(straight, 2, Bot.Mode.FIGHT), "frame %d is the CPU's own input" % f)
+		for r in left:
+			assert_eq(r._inputs[2][f], a._inputs[2][f])
+			if f % Rollback.CHECK_EVERY == 0 and r.sums.has(f):
+				checks += 1
+				assert_eq(r.sums[f], straight.checksum(), "peer %d at frame %d" % [r.local, f])
+		straight.step(PackedInt32Array([a._inputs[0][f], a._inputs[1][f], a._inputs[2][f]]))
+	assert_gt(checks, 40)
+	assert_false(a.set_bot(2, last, PackedInt32Array()), "not twice")
+	assert_false(a.set_bot(1, a.known(1) - 1, PackedInt32Array()), "never before an input this peer already has")

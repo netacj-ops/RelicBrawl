@@ -162,7 +162,9 @@ func _go_online(code: String) -> void:
 	_set_stage(StageView.IDS[0])  # shortcut: both players see the first stage until the room carries the host's pick
 	panel.visible = false
 	var rooms: String = _param("rooms")
-	net = NetGame.new(tuning, moves, code, rooms if rooms != "" else NetGame.ROOMS)
+	var link := WebRtcTransport.new()
+	link.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
+	net = NetGame.new(tuning, moves, link, Bot.think.bind(Bot.Mode.FIGHT))
 
 
 ## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
@@ -170,18 +172,19 @@ func _net_tick() -> void:
 	var stepped: bool = net.tick(InputReader.read(0, pad_stick_jump))
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
 		sim = net.session.sim
-		count = 2
+		count = sim.fighters.size()
 		_reset_view()
+	if net.notice != "":
+		hud.show_message(net.notice, 240)
+		net.notice = ""
 	if stepped:
 		_after_step()
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   waiting" if s.stalled else ""]
-	hud.banner = net.over + "
-Press Enter for the menu" if net.over != "" else (net.status if s == null else "")
-	if net.hosting and s == null and net.over == "" and net.net.code != "" and OS.has_feature("web"):
-		hud.banner += "
-Or send the link: press C to copy it"
+	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else "")
+	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
+		hud.banner += "\nSend friends the code, or press C to copy a link"
 		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
 			_told_code = true
 			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
@@ -298,7 +301,7 @@ func _physics_process(_delta: float) -> void:
 	var labels := PackedStringArray()
 	for i in count:
 		if net != null:
-			labels.append("YOU" if i == net.net.me else "FRIEND")
+			labels.append("YOU" if i == net.me else ("CPU" if net.is_bot(i) else "P%d" % (i + 1)))
 		else:
 			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
 	hud.labels = labels
@@ -507,7 +510,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				_leave()
 			KEY_C:
-				if net.hosting and net.session == null and OS.has_feature("web"):
+				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
 					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
 					hud.show_message("Link copied: send it to your friend")
 	match key.physical_keycode:
@@ -546,7 +549,7 @@ func _confirm() -> void:
 	if net != null and net.over != "":
 		_leave()
 	elif net != null:
-		net.again()
+		net.confirm()
 	elif sim.winner() != -1 and menu == null and picker == null:
 		_restart()
 

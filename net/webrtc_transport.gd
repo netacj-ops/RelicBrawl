@@ -5,9 +5,6 @@ extends Transport
 ## players. Each peer has two channels: unordered with no resends (inputs) and reliable (control).
 ## The web export uses the browser's WebRTC. Desktop needs the webrtc-native extension, which is not installed.
 
-var me := -1  # this peer's seat, from the room
-var code := ""  # the room's code
-var error := ""  # set once when the room or WebRTC fails
 var _ws := WebSocketPeer.new()
 var _build := ""
 var _hello := false
@@ -26,6 +23,17 @@ func close() -> void:
 	for seat: int in _links:
 		_links[seat][0].close()
 	_links.clear()
+
+
+func drop(peer: int) -> void:
+	if _links.has(peer):
+		_links[peer][0].close()
+		_links.erase(peer)
+
+
+func lock() -> void:
+	if _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_ws.send_text(JSON.stringify({"lock": 1}))
 
 
 func send(peer: int, data: PackedByteArray, reliable := false) -> void:
@@ -81,9 +89,7 @@ func _on_room(msg: Dictionary) -> void:
 	elif msg.get("joined") is float:
 		_link(int(msg.joined), true)  # the peer already in the room makes the offer
 	elif msg.get("left") is float:
-		if _links.has(int(msg.left)):
-			_links[int(msg.left)][0].close()
-			_links.erase(int(msg.left))
+		drop(int(msg.left))
 	elif msg.get("from") is float:
 		var seat := int(msg.from)
 		if msg.get("sdp") is String and msg.get("type") is String:

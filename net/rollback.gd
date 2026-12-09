@@ -29,6 +29,8 @@ var _their_frame := PackedInt32Array()  # per player: that peer's frame and lag,
 var _their_lag := PackedInt32Array()
 var _their_sums: Array[Dictionary] = []
 var _states: Array[PackedInt64Array] = []
+var bot: Callable  # func(sim, player) -> input: plays a dropped player's fighter; a pure function of the sim
+var _bot_from := PackedInt32Array()  # per player: the first frame the CPU plays him, -1 = a human
 var _dirty := -1  # the earliest frame stepped with a wrong guess, -1 = none
 var _next_check := CHECK_EVERY
 var _ticks := 0
@@ -46,6 +48,7 @@ func _init(sim: Sim, local: int, delay: int) -> void:
 		_their_frame.append(0)
 		_their_lag.append(0)
 		_their_sums.append({})
+		_bot_from.append(-1)
 	for f in delay:  # the frames before the first delayed input: neutral
 		_inputs[local].append(InputFrame.NEUTRAL)
 	_known[local] = delay - 1
@@ -53,9 +56,10 @@ func _init(sim: Sim, local: int, delay: int) -> void:
 
 ## The newest frame with every player's real input: the state up to its end is final on every peer.
 func confirmed() -> int:
-	var c: int = _known[0]
-	for k in _known:
-		c = mini(c, k)
+	var c: int = _known[local]
+	for p in _known.size():
+		if _bot_from[p] < 0:  # a CPU's inputs are never waited for
+			c = mini(c, _known[p])
 	return c
 
 
@@ -96,7 +100,7 @@ func make_packet(peer: int) -> PackedByteArray:
 
 ## A packet from `peer`. Anything malformed is dropped whole.
 func read_packet(peer: int, data: PackedByteArray) -> void:
-	if peer < 0 or peer >= _known.size() or peer == local or data.size() < HEAD or data.decode_u8(0) != match_id:
+	if peer < 0 or peer >= _known.size() or peer == local or _bot_from[peer] >= 0 or data.size() < HEAD or data.decode_u8(0) != match_id:
 		return
 	var count: int = data.decode_u8(13)
 	if count > MAX_INPUTS or data.size() != HEAD + count * 4:
@@ -133,7 +137,7 @@ func _add_remote(p: int, f: int, input: int) -> void:
 ## True when this peer runs ahead of another: our view of them is at least 2 frames staler than theirs of us.
 func _ahead() -> bool:
 	for p in _known.size():
-		if p != local and _their_frame[p] > 0 and (sim.frame - _known[p]) - _their_lag[p] >= 2:
+		if p != local and _bot_from[p] < 0 and _their_frame[p] > 0 and (sim.frame - _known[p]) - _their_lag[p] >= 2:
 			return true
 	return false
 
@@ -143,7 +147,13 @@ func _step() -> void:
 	_states[f % RING] = sim.save_state()
 	var inputs := PackedInt32Array()
 	for p in _known.size():
-		if f > _known[p]:  # a guess: his last known input, written down so a late real one can be compared
+		if _bot_from[p] >= 0 and f >= _bot_from[p]:  # the CPU: worked out again on every step, re-steps too
+			var think: int = int(bot.call(sim, p)) & INPUT_MASK
+			if f < _inputs[p].size():
+				_inputs[p][f] = think
+			else:
+				_inputs[p].append(think)
+		elif f > _known[p]:  # a guess: his last known input, written down so a late real one can be compared
 			var guess: int = _inputs[p][_known[p]] if _known[p] >= 0 else InputFrame.NEUTRAL
 			if f < _inputs[p].size():
 				_inputs[p][f] = guess
@@ -182,6 +192,30 @@ func _compare(check: int) -> void:
 			desync = {"frame": check, "mine": sums[check], "theirs": _their_sums[p][check], "peer": p}
 			return
 		_their_sums[p].erase(check)
+
+
+## The newest frame whose real input from player p is here.
+func known(p: int) -> int:
+	return _known[p]
+
+
+## Player p's last real inputs, `count` at most, ending at known(p).
+func tail(p: int, count: int) -> PackedInt32Array:
+	return _inputs[p].slice(maxi(_known[p] + 1 - count, 0), _known[p] + 1)
+
+
+## Player p dropped: his real inputs end at frame `last` and the CPU plays him from the next (PLAN §8.2). Every
+## peer must be given the same `last`; `inputs` are his real ones ending at `last`, for a peer that has fewer.
+## False if this peer cannot get there (it has inputs past `last`, or `inputs` leaves a gap): it is out of sync.
+func set_bot(p: int, last: int, inputs: PackedInt32Array) -> bool:
+	if p < 0 or p >= _known.size() or p == local or _bot_from[p] >= 0 or _known[p] > last or last - inputs.size() > _known[p]:
+		return false
+	while _known[p] < last:
+		_add_remote(p, _known[p] + 1, inputs[inputs.size() - 1 - (last - _known[p] - 1)] & INPUT_MASK)
+	_bot_from[p] = last + 1
+	if last + 1 < sim.frame:
+		_dirty = last + 1 if _dirty < 0 else mini(_dirty, last + 1)
+	return true
 
 
 ## Sim.checksum() for a saved state: FNV-1a over its 32-bit words.

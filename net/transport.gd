@@ -3,6 +3,10 @@ extends RefCounted
 ## What a match needs from a network (docs/net/DESIGN.md §5). WebRTC and the test loopback implement it; ENet and
 ## Steam can later. A peer's id is the player number he plays.
 
+var me := -1  # this peer's seat, once the room gave one
+var code := ""  # the room's code
+var error := ""  # set once when the network fails for good
+
 
 func send(_peer: int, _data: PackedByteArray, _reliable := false) -> void:
 	pass
@@ -16,3 +20,17 @@ func poll() -> Array:
 ## The peers that are connected now.
 func peers() -> PackedInt32Array:
 	return PackedInt32Array()
+
+
+## Stops talking to one peer (he dropped).
+func drop(_peer: int) -> void:
+	pass
+
+
+## The match began: the room takes no more players.
+func lock() -> void:
+	pass
+
+
+func close() -> void:
+	pass

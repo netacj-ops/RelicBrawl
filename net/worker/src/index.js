@@ -3,7 +3,7 @@
 // and ICE candidates between seats. No game data passes through here.
 import { DurableObject } from "cloudflare:workers";
 
-const SEATS = 2; // stage 2: 1v1. Stage 3 raises this to 4.
+const SEATS = 4;
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
@@ -30,12 +30,14 @@ export class Room extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     const host = url.searchParams.has("host");
-    const taken = this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment().seat);
+    const seated = this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment());
+    const taken = seated.map((a) => a.seat);
     const pair = new WebSocketPair();
     // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
     let refuse = "";
     if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
+    else if (seated.some((a) => a.locked)) refuse = "That match has already started";
     else if (taken.length >= SEATS) refuse = "That room is full";
     if (refuse) {
       pair[1].accept();
@@ -74,6 +76,11 @@ export class Room extends DurableObject {
       ws.send(JSON.stringify({ you: me.seat, code: me.code, peers: ready.map(([, a]) => a.seat), ice: ICE }));
       for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
       return;
+    }
+    if (msg.lock && me.seat === 0) {
+      // The host started the match: nobody else comes in.
+      me.locked = true;
+      return ws.serializeAttachment(me);
     }
     // After hello: only relays, {"to": seat, "sdp" | "ice": ...}.
     const to = others.find(([, a]) => a.seat === msg.to && a.build);

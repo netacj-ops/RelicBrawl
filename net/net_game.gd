@@ -1,36 +1,48 @@
 class_name NetGame
 extends RefCounted
-## One online 1v1 (docs/net/DESIGN.md): the room, the start, a Rollback session ticked at 60 Hz, the ping and the
-## rematch. view/main.gd calls tick() every physics frame and draws `session.sim`; this never draws.
-## The host (seat 0) picks the seed and the input delay and sends them in the start message.
+## One online session for 2 to 4 players (docs/net/DESIGN.md): the lobby, the start, a Rollback session ticked at
+## 60 Hz, the ping, the rematch, and a CPU taking over a player who drops. view/main.gd calls tick() every physics
+## frame and draws `session.sim`; this never draws. A seat is a place in the room (0 = the host); a player is a
+## fighter's number in the match (the seats in order). The lowest seat still playing is in charge: it starts
+## matches and settles who dropped.
 
 const ROOMS := "wss://relic-brawl-rooms.scratch-2026-11-27-0a6e7c.workers.dev"
-const LOBBY_TICKS := 90  # connected this long before the start, to measure the ping
-const TIMEOUT_TICKS := 300  # 5 s without a packet: the connection is lost
+const TIMEOUT_TICKS := 300  # 5 s without a packet from a player: he dropped
+const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
 const PING := 2
 const PONG := 3
 
-var net := WebRtcTransport.new()
+var net: Transport
 var session: Rollback = null  # null until the match starts; a new one for each rematch
+var me := -1  # this player's number in the match
 var status := ""  # what the lobby is doing, for the screen
-var over := ""  # why the session ended (an error, a disconnect, a desync); empty while it is alive
-var ping_ms := -1
-var hosting := false
+var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
+var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
+var ping_ms := -1  # the worst round trip among the players
 var _tuning: Tuning
 var _moves: Moves
-var _peer := -1
+var _bot: Callable
+var _seats := PackedInt32Array()  # the match's seats, in player order
+var _gone: Dictionary = {}  # seat -> true: dropped in this match, the CPU plays him
+var _frozen: Dictionary = {}  # seat -> true: being dropped, his packets are no longer taken
+var _drops: Dictionary = {}  # in charge only: seat being dropped -> {seat: [known, tail]} answers so far
+var _told: Dictionary = {}  # frozen seat -> the seat in charge that was told about it
+var _quiet: Dictionary = {}  # seat -> ticks since his last packet
+var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
+var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
+var _host_seen := false
+var _said_ready := 0
 var _match := 0
 var _ticks := 0
-var _quiet := 0
 var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
 
 
-## code "" = host a new room; else join that room.
-func _init(tuning: Tuning, moves: Moves, code: String, rooms := ROOMS) -> void:
+## `net` is already opening its room. `bot` is func(sim, player) -> input, for a dropped player's fighter.
+func _init(tuning: Tuning, moves: Moves, net_: Transport, bot: Callable) -> void:
 	_tuning = tuning
 	_moves = moves
-	hosting = code == ""
-	net.open("%s/room/%s" % [rooms, "new" if hosting else code], BuildId.value())
+	net = net_
+	_bot = bot
 
 
 ## One 60 Hz tick with this player's input. True when the sim stepped a new frame (its events are fresh).
@@ -41,51 +53,51 @@ func tick(local_input: int) -> bool:
 		_read(m[0], m[1], m[2])
 	if net.error != "":
 		return _end(net.error)
+	if over != "":
+		return false
 	if net.me < 0:
 		status = "Connecting to the room..."
 		return false
 	var others: PackedInt32Array = net.peers()
-	if others.is_empty():
-		if _peer >= 0:
-			return _end("Your friend left the game")
-		status = "Room code:  %s\nWaiting for your friend to join..." % net.code if hosting else "Joining room %s..." % net.code
-		return false
-	_peer = others[0]
 	_ticks += 1
 	if _ticks % 30 == 1:
-		net.send(_peer, _stamp(PING, Time.get_ticks_msec()))
+		for seat in others:
+			net.send(seat, _stamp(PING, Time.get_ticks_msec()))
 	if session == null:
-		status = "Connected! The fight starts..."
-		if hosting and _ticks == LOBBY_TICKS:
-			_host_start()
+		_lobby(others)
 		return false
-	_quiet += 1
-	if _quiet > TIMEOUT_TICKS:
-		return _end("Connection lost")
-	var began: int = Time.get_ticks_usec()
-	var stepped: bool = session.tick(local_input)
-	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
-	net.send(_peer, session.make_packet(_peer))
-	if stepped and session.sim.frame % 300 == 0:  # a line every 5 s for bug reports: both players' lines must agree
-		var at: int = session.sums.keys().max() if not session.sums.is_empty() else 0
-		print("NET seat %d frame %d  check %d %08x  ping %d  rollbacks %d  slowest tick %d us" % [net.me, session.sim.frame, at,
-			session.sums.get(at, 0), ping_ms, session.rollbacks, _slowest])
-		_slowest = 0
-	if not session.desync.is_empty():
-		var d: Dictionary = session.desync
-		print("DESYNC ", JSON.stringify({"desync": d, "seat": net.me, "build": BuildId.value(), "seed": session.sim.rng.state, "replay": session.replay()}))
-		return _end("DESYNC at frame %d (mine %08x, theirs %08x)\nThe games disagree: please report this" % [d.frame, d.mine, d.theirs])
-	return stepped
+	return _play(others, local_input)
 
 
-## After a win: play again. The host starts it; the guest asks the host.
-func again() -> void:
-	if session == null or session.sim.winner() == -1:
+## True when the host may start: someone joined, and every guest says he is connected to everyone.
+func can_start() -> bool:
+	var others: PackedInt32Array = net.peers()
+	if net.me != 0 or session != null or others.is_empty():
+		return false
+	for seat in others:
+		if _links.get(seat, -1) != others.size():
+			return false
+	return true
+
+
+## Enter or Start: in the lobby the host starts the match; after a win anyone asks for another.
+func confirm() -> void:
+	if over != "":
 		return
-	if hosting:
-		_host_start()
-	else:
-		net.send(_peer, JSON.stringify({"again": 1}).to_utf8_buffer(), true)
+	if session == null:
+		if can_start():
+			net.lock()
+			_start(net.peers())
+	elif session.sim.winner() != -1:
+		if _in_charge() == net.me:
+			_start(_live())
+		else:
+			_tell(_in_charge(), {"again": 1})
+
+
+## Is this player's fighter played by the CPU now (he dropped)?
+func is_bot(player: int) -> bool:
+	return player >= 0 and player < _seats.size() and _gone.has(_seats[player])
 
 
 func leave() -> void:
@@ -98,38 +110,232 @@ func _end(why: String) -> bool:
 	return false
 
 
-func _host_start() -> void:
-	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": Rollback.delay_for(maxi(ping_ms, 0), 2), "match": _match % 255 + 1}
-	net.send(_peer, JSON.stringify(start).to_utf8_buffer(), true)
-	_begin(start)
+func _lobby(others: PackedInt32Array) -> void:
+	if net.me == 0:
+		var lines := PackedStringArray(["Room code:  %s" % net.code])
+		for seat in others:
+			lines.append("Player %d %s" % [seat + 1, "is in" if _links.get(seat, -1) == others.size() else "is connecting..."])
+		lines.append("Waiting for friends to join (up to 4)..." if others.is_empty() else
+			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else "Connecting everyone..."))
+		status = "\n".join(lines)
+		if can_start() and others.size() != _said_ready:  # for tools/net/two_tab_test.mjs, which cannot read the screen
+			_said_ready = others.size()
+			print("NET lobby %d players ready" % (others.size() + 1))
+		return
+	if 0 in others:
+		_host_seen = true
+		if _ticks % 30 == 2:
+			_tell(0, {"links": others.size()})
+		status = "In room %s with %d players\nWaiting for the host to start..." % [net.code, others.size() + 1]
+	elif _host_seen:
+		_end("The host left the room")
+	else:
+		status = "Joining room %s..." % net.code
 
 
-func _begin(start: Dictionary) -> void:
-	_match = start.match
-	session = Rollback.new(Sim.new(2, start.start, _tuning.lives, _tuning, _moves), net.me, start.delay)
-	session.match_id = _match
-	_quiet = 0
+func _play(others: PackedInt32Array, local_input: int) -> bool:
+	for seat in _live():
+		_quiet[seat] = _quiet.get(seat, 0) + 1
+		if not seat in others or _quiet[seat] > TIMEOUT_TICKS:
+			_frozen[seat] = true  # this peer stopped hearing from him
+	_settle_drops()
+	if over != "":
+		return false
+	if _live().is_empty():
+		return _end("Everyone else left the game")
+	var began: int = Time.get_ticks_usec()
+	var stepped: bool = session.tick(local_input)
+	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
+	for seat in _live():
+		net.send(seat, session.make_packet(_seats.find(seat)))
+	if stepped and session.sim.frame % 300 == 0:  # a line every 5 s for bug reports: every player's lines must agree
+		var at: int = session.sums.keys().max() if not session.sums.is_empty() else 0
+		print("NET seat %d frame %d  check %d %08x  ping %d  rollbacks %d  slowest tick %d us  cpus %d" % [net.me, session.sim.frame,
+			at, session.sums.get(at, 0), ping_ms, session.rollbacks, _slowest, _gone.size()])
+		_slowest = 0
+	if not session.desync.is_empty():
+		var d: Dictionary = session.desync
+		print("DESYNC ", JSON.stringify({"desync": d, "seat": net.me, "build": BuildId.value(), "replay": session.replay()}))
+		return _end("DESYNC at frame %d (mine %08x, theirs %08x)\nThe games disagree: please report this" % [d.frame, d.mine, d.theirs])
+	return stepped
 
 
-func _read(peer: int, data: PackedByteArray, reliable: bool) -> void:
-	_quiet = 0
+## The seats still played by people, without this one.
+func _live() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for seat in _seats:
+		if seat != net.me and not _gone.has(seat):
+			out.append(seat)
+	return out
+
+
+## The lowest seat still playing and not being dropped: it starts matches and settles drops.
+func _in_charge() -> int:
+	for seat in _seats:
+		if seat == net.me or not (_gone.has(seat) or _frozen.has(seat)):
+			return seat
+	return net.me
+
+
+## Players this peer stopped hearing from (frozen). Whoever is in charge asks every other player how many of the
+## dropped player's inputs he has; once all have answered, the CPU takes over after the newest real input anyone
+## holds, and every player is told that same frame and given those inputs (PLAN §8.2), so all step the same thing.
+## Anyone not in charge tells the one who is.
+## shortcut: if two players each think they are in charge (each lost the other but not the rest), the rest may be
+## told two different frames; the sync check then ends the match. Upgrade to a vote if that shows in play.
+func _settle_drops() -> void:
+	var boss: int = _in_charge()
+	for seat: int in _frozen.keys():
+		if boss != net.me:
+			if _told.get(seat, -1) != boss:
+				_told[seat] = boss
+				_tell(boss, {"lost": seat})
+			continue
+		if not _drops.has(seat):
+			_drops[seat] = {}
+			for other in _live():
+				if not _frozen.has(other):
+					_tell(other, {"drop": seat})
+		var answers: Dictionary = _drops[seat]
+		var index: int = _seats.find(seat)
+		var waiting := false
+		for other in _live():
+			waiting = waiting or (not _frozen.has(other) and not answers.has(other))
+		if waiting:
+			continue
+		var last: int = session.known(index)
+		var inputs: PackedInt32Array = session.tail(index, TAIL)
+		for other: int in answers:
+			if not _frozen.has(other) and answers[other][0] > last:
+				last = answers[other][0]
+				inputs = answers[other][1]
+		for other in _live():
+			if not _frozen.has(other):
+				_tell(other, {"bot": seat, "last": last, "tail": Array(inputs)})
+		_take_over(seat, last, inputs)
+		if over != "":
+			return
+
+
+func _take_over(seat: int, last: int, inputs: PackedInt32Array) -> void:
+	if not session.set_bot(_seats.find(seat), last, inputs):
+		_end("Lost sync when a player left")
+		return
+	_gone[seat] = true
+	_frozen.erase(seat)
+	_drops.erase(seat)
+	net.drop(seat)
+	notice = "Player %d left: the CPU plays on" % (_seats.find(seat) + 1)
+
+
+func _start(others: PackedInt32Array) -> void:
+	var seats: Array = Array(others) + [net.me]
+	seats.sort()
+	if seats.size() < 2:
+		_end("Everyone else left the game")
+		return
+	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": Rollback.delay_for(maxi(ping_ms, 0), seats.size()),
+		"match": _match % 255 + 1, "seats": seats}
+	for seat in others:
+		_tell(seat, start)
+	_begin(start.start, start.delay, start.match, PackedInt32Array(seats))
+
+
+func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array) -> void:
+	_seats = seats
+	me = seats.find(net.me)
+	_match = match_id
+	_gone.clear()
+	_frozen.clear()
+	_drops.clear()
+	_told.clear()
+	_quiet.clear()
+	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves), me, delay)
+	session.match_id = match_id
+	session.bot = _bot
+
+
+func _tell(seat: int, msg: Dictionary) -> void:
+	net.send(seat, JSON.stringify(msg).to_utf8_buffer(), true)
+
+
+func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
+	if _gone.has(seat):
+		return
+	_quiet[seat] = 0
 	if reliable:
 		var msg: Variant = JSON.parse_string(data.get_string_from_utf8())
-		if not msg is Dictionary:
-			return
-		if hosting and msg.has("again") and session != null and session.sim.winner() != -1:
-			_host_start()
-		elif not hosting and peer == 0 and msg.get("start") is float and msg.get("delay") is float and msg.get("match") is float:
-			_begin({"start": int(msg.start) & 0x7FFFFFFF, "delay": clampi(int(msg.delay), 0, 4), "match": clampi(int(msg.match), 1, 255)})
+		if msg is Dictionary:
+			_control(seat, msg)
 	elif data.size() == 5:
 		if data.decode_u8(0) == PING:
-			net.send(peer, _stamp(PONG, data.decode_u32(1)))
+			net.send(seat, _stamp(PONG, data.decode_u32(1)))
 		elif data.decode_u8(0) == PONG:
 			var rtt: int = (Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF
 			if rtt < 5000:
-				ping_ms = rtt if ping_ms < 0 else (ping_ms * 3 + rtt) / 4
-	elif session != null:
-		session.read_packet(peer, data)
+				_pings[seat] = rtt if not _pings.has(seat) else (_pings[seat] * 3 + rtt) / 4
+				ping_ms = 0
+				for other in net.peers():
+					ping_ms = maxi(ping_ms, _pings.get(other, 0))
+	elif session != null and not _frozen.has(seat) and seat in _seats:
+		session.read_packet(_seats.find(seat), data)
+
+
+## A control message from another player's machine: every field is checked before use.
+func _control(seat: int, msg: Dictionary) -> void:
+	if session == null:
+		if net.me == 0 and msg.get("links") is float:
+			_links[seat] = int(msg.links)
+		elif seat == 0:
+			_take_start(msg)
+		return
+	if not seat in _seats:
+		return
+	var who := -1  # the seat a drop message is about
+	for key: String in ["lost", "drop", "have", "bot"]:
+		if msg.get(key) is float:
+			who = int(msg[key])
+	if msg.has("again"):
+		if _in_charge() == net.me and session.sim.winner() != -1:
+			_start(_live())
+	elif msg.has("start"):
+		if seat == _in_charge():
+			_take_start(msg)
+	elif not who in _seats or who == seat or _gone.has(who):
+		return
+	elif msg.has("lost"):
+		# He cannot hear `who`. If that is this player, he is the one who goes: the rest still hear both.
+		_frozen[seat if who == net.me else who] = true
+	elif who == net.me:
+		_end("You lost the connection to the other players")
+	elif msg.has("drop"):
+		_frozen[who] = true
+		var index: int = _seats.find(who)
+		_tell(seat, {"have": who, "known": session.known(index), "tail": Array(session.tail(index, TAIL))})
+	elif msg.has("have"):
+		if _drops.has(who) and msg.get("known") is float and msg.get("tail") is Array:
+			_drops[who][seat] = [int(msg.known), _ints(msg.tail)]
+	elif msg.has("bot") and msg.get("last") is float and msg.get("tail") is Array:
+		_take_over(who, int(msg.last), _ints(msg.tail))
+
+
+func _take_start(msg: Dictionary) -> void:
+	if not (msg.get("start") is float and msg.get("delay") is float and msg.get("match") is float and msg.get("seats") is Array):
+		return
+	var seats: PackedInt32Array = _ints(msg.seats)
+	for i in seats.size():
+		if seats[i] < 0 or seats[i] > 3 or (i > 0 and seats[i] <= seats[i - 1]):
+			return
+	if seats.size() < 2 or not net.me in seats:
+		return
+	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats)
+
+
+static func _ints(list: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for v: Variant in list.slice(0, 64):
+		out.append(int(v) if v is float else 0)
+	return out
 
 
 static func _stamp(kind: int, msec: int) -> PackedByteArray:

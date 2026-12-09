@@ -1,0 +1,115 @@
+extends GutTest
+## The online session (net/net_game.gd) over the pretend network: the lobby, the host's start, a match for 2 to 4,
+## a player dropping (the CPU takes over, the same on every peer) and the rematch. docs/net/DESIGN.md §8.
+
+const Fixture := preload("res://tests/core/combat_fixture.gd")
+
+var _hub: Dictionary
+var _games: Array[NetGame] = []
+
+
+func _open(n: int, lives := 3) -> void:
+	_hub = LoopbackTransport.hub(31, 2, 2, 50)
+	_games.clear()
+	for seat in n:
+		var tuning := Tuning.new()
+		tuning.lives = lives
+		_games.append(NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, seat), Bot.think.bind(Bot.Mode.FIGHT)))
+
+
+## Ticks every game still alive, each fighting with the CPU's brain as its player.
+func _run(ticks: int) -> void:
+	for t in ticks:
+		LoopbackTransport.step(_hub)
+		for g in _games:
+			if g.over == "":
+				g.tick(Bot.think(g.session.sim, g.me, Bot.Mode.FIGHT) if g.session != null else InputFrame.NEUTRAL)
+
+
+## Every check frame two live games both took must match.
+func _assert_same(games: Array[NetGame], more_than: int) -> void:
+	var same := 0
+	for g in games:
+		assert_eq(g.over, "", "seat %d is still playing" % g.net.me)
+		for f: int in g.session.sums:
+			if games[0].session.sums.has(f):
+				same += 1
+				assert_eq(g.session.sums[f], games[0].session.sums[f], "seat %d at frame %d" % [g.net.me, f])
+	assert_gt(same, more_than, "sync checks were compared")
+
+
+func test_the_host_starts_a_four_player_match() -> void:
+	_open(4)
+	_run(1)
+	assert_false(_games[0].can_start(), "not before every guest says he is connected to everyone")
+	_games[1].confirm()
+	_run(60)
+	assert_null(_games[1].session, "a guest cannot start")
+	assert_true(_games[0].can_start())
+	assert_string_contains(_games[0].status, "Press Enter to start with 4 players")
+	_games[0].confirm()
+	_run(600)
+	for seat in 4:
+		assert_eq(_games[seat].me, seat)
+		assert_eq(_games[seat].session.sim.fighters.size(), 4)
+		assert_eq(_games[seat].session.delay, 1, "3 or 4 players: one more frame of delay (PLAN 8.3)")
+	_assert_same(_games, 40)
+
+
+func test_a_dropped_player_becomes_a_cpu_for_everyone() -> void:
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(200)
+	_games[2].leave()  # a guest closes his tab
+	_run(700)
+	var left: Array[NetGame] = [_games[0], _games[1]]
+	for g in left:
+		assert_true(g.is_bot(2), "seat %d sees the CPU in his place" % g.net.me)
+		assert_string_contains(g.notice, "Player 3 left")
+	assert_eq(left[0].session._bot_from[2], left[1].session._bot_from[2], "from the same frame")
+	_assert_same(left, 30)
+	assert_gt(left[0].session.sim.frame, 700, "the match went on")
+
+
+func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
+	_open(3, 1)
+	_run(60)
+	_games[0].confirm()
+	_run(200)
+	_games[0].leave()
+	_run(700)
+	var left: Array[NetGame] = [_games[1], _games[2]]
+	assert_true(left[0].is_bot(0) and left[1].is_bot(0))
+	_assert_same(left, 30)
+	# The match ends at some point; then seat 1, now in charge, starts the next one for the two who are left.
+	var waited := 0
+	while waited < 200 and (left[0].session.sim.winner() == -1 or left[1].session.sim.winner() == -1):
+		waited += 1
+		_run(60)
+	assert_lt(waited, 200, "somebody won")
+	left[1].confirm()  # the guest asks
+	_run(40)
+	assert_eq(left[0].session.sim.fighters.size(), 2, "a new match for the two")
+	assert_eq(left[1].session.sim.fighters.size(), 2)
+	assert_eq(left[1].me, 1)
+	_run(300)
+	_assert_same(left, 5)
+
+
+func test_one_on_one_ends_when_the_friend_leaves() -> void:
+	_open(2)
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	_games[1].leave()
+	_run(400)
+	assert_eq(_games[0].over, "Everyone else left the game")
+
+
+func test_a_guest_whose_host_leaves_the_lobby_is_told() -> void:
+	_open(2)
+	_run(40)
+	_games[0].leave()
+	_run(10)
+	assert_eq(_games[1].over, "The host left the room")
