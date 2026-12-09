@@ -128,8 +128,10 @@ func _lobby(others: PackedInt32Array) -> void:
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
 		for seat in others:
 			lines.append("Player %d %s" % [seat + 1, "is in" if _links.get(seat, -1) == others.size() else "is connecting..."])
-		lines.append("Waiting for friends to join (up to 4)..." if others.is_empty() else
+		lines.append("Waiting for a friend to join..." if others.is_empty() else
 			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else "Connecting everyone..."))
+		if others.size() > 1:
+			lines.append("3 and 4 players is in testing: it may drop players")
 		status = "\n".join(lines)
 		if not _said_room:
 			_said_room = true
