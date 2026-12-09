@@ -38,6 +38,8 @@ func before_each() -> void:
 
 func after_each() -> void:
 	InputReader.seats.fill(-1)
+	InputReader.keys_used.fill(false)  # where a pad joins (InputReader.free_seat)
+	InputReader.keyboard_2 = false
 	InputReader.mouse_down.clear()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -526,6 +528,7 @@ func test_the_stage_select_confirms_with_a_keyboards_attack_as_bound() -> void:
 func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.menu.local.emit()
+	game.players.fight.emit()
 	game.picker.chosen.emit("swamp")
 	game._physics_process(1.0 / 60.0)
 	var esc := InputEventKey.new()
@@ -556,6 +559,7 @@ func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 	game.controls.back.emit()
 	assert_not_null(game.menu, "the menu's Controls goes back to the menu")
 	game.menu.local.emit()
+	game.players.fight.emit()
 	game.picker.chosen.emit("swamp")
 	var f2 := InputEventKey.new()
 	f2.physical_keycode = KEY_F2
@@ -568,6 +572,7 @@ func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 func test_a_pad_joining_with_start_starts_a_bigger_fight_unpaused() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.menu.local.emit()
+	game.players.fight.emit()
 	game.picker.chosen.emit("swamp")
 	InputReader.join(5)
 	InputReader.join(6)  # players 1 and 2 hold gamepads
@@ -727,9 +732,10 @@ func test_a_click_attacks_only_on_the_fight() -> void:
 	var game: Node2D = load("res://view/main.tscn").instantiate()
 	box.add_child(game)
 	game.menu.local.emit()
+	game.players.fight.emit()
 	game.picker.chosen.emit("swamp")
 	game.panel.visible = true
-	await wait_process_frames(2)  # the menu and the stage select are gone
+	await wait_process_frames(2)  # the menu, the Players screen and the stage select are gone
 	_mouse_at(box, Vector2(950, 530))  # the panel is the right 300 px
 	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "a click on the tuning panel is the panel's")
 	_mouse_at(box, Vector2(950, 530), false)

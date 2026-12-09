@@ -6,15 +6,16 @@ extends Node2D
 ## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 fullscreen; Esc or Start in a local fight opens the
 ## pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc or the pad's
 ## Back goes to the stage select.
-## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
-## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
-## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
-## to F7) are off, Esc leaves.
+## Starts on the menu (view/menu.gd): Local play (then the Players screen, view/players_screen.gd, and the stage
+## select, view/stage_select.gd), Host online, Join, Controls (view/controls_screen.gd, also from the pause panel). The
+## controls are loaded at start (view/bindings.gd). The Players screen's slots say who fights: `count` and the CPUs.
+## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it, under the lobby panel
+## (view/lobby_panel.gd) until the match starts; the keys that change the sim (F2, ., F4 to F7) are off, Esc leaves.
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
 ##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
 ##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
-##   players=N   2 to 4 fighters (F7 changes it)
+##   players=N   2 to 4 fighters, P3 and P4 CPUs (the Players screen and F7 change it)
 ##   lives=N     Lives each, instead of the tuning's
 ##   seed=N      the sim's seed (12345)
 ##   overlay=1   start with the F1 overlay on
@@ -44,7 +45,8 @@ const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID:
 var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
 var moves: Moves
 var sim: Sim
-var count := 2
+var count := 2  # the fighters: the slots that are on, at the last restart (online: the match's)
+var slots: Array[String] = [PlayersScreen.HMN, PlayersScreen.CPU, PlayersScreen.OFF, PlayersScreen.OFF]  # the Players screen's
 var seed_value := 12345
 var lives_arg := 0  # 0 = the tuning's
 var cpu_mode: int = Bot.Mode.FIGHT
@@ -70,6 +72,8 @@ var menu: Menu = null
 var picker: StageSelect = null
 var pause: PausePanel = null
 var controls: ControlsScreen = null
+var players: PlayersScreen = null
+var lobby: LobbyPanel = null
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
 var _told_code := false
@@ -78,6 +82,10 @@ static var _left := false  # an online session was left in this run; kept across
 
 func _ready() -> void:
 	_read_args()
+	InputReader.keyboard_2 = false  # P2 starts a CPU
+	for i in MAX_PLAYERS:  # gamepads keep their seats across a reload (back from online): their slots are humans
+		if InputReader.has_pad(i):
+			PlayersScreen.set_slot(slots, i, PlayersScreen.HMN)
 	tuning = Tuning.from_file()
 	InputReader.tuning = tuning
 	moves = Moves.from_file()
@@ -141,7 +149,7 @@ static func _opening(join: String, host: String, words: PackedStringArray, left:
 func _open_menu() -> void:
 	_close_menu()
 	menu = Menu.new()
-	menu.local.connect(_pick_stage)
+	menu.local.connect(_open_players)
 	menu.host.connect(_pick_stage.bind(true))
 	menu.join.connect(_go_online)
 	menu.controls.connect(_open_controls.bind(_open_menu))
@@ -166,13 +174,23 @@ func _open_controls(back_to: Callable) -> void:
 	add_child(controls)
 
 
+## The Players screen, from Local play and back from the stage select: on to the stage select; back, the menu.
+func _open_players() -> void:
+	_close_menu()
+	players = PlayersScreen.new(slots, PLAYER_COLOURS)
+	players.fight.connect(_pick_stage)
+	players.back.connect(_open_menu)
+	players.joined.connect(_pad_join)
+	add_child(players)
+
+
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
-	return menu != null or picker != null or pause != null or controls != null
+	return menu != null or picker != null or pause != null or controls != null or players != null or lobby != null
 
 
-## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
-## hosts a room that fights there; back, the menu.
+## The stage select: from the Players screen or Host online, or Esc after a win. A pick starts a fight there, or
+## hosts a room that fights there; back, the Players screen (the menu when hosting).
 func _pick_stage(hosting := false) -> void:
 	_close_menu()
 	picker = StageSelect.new(stage_id)
@@ -183,7 +201,7 @@ func _pick_stage(hosting := false) -> void:
 			_go_online("")
 		else:
 			_restart())
-	picker.back.connect(_open_menu)
+	picker.back.connect(_open_menu if hosting else _open_players)
 	add_child(picker)
 
 
@@ -203,21 +221,23 @@ static func _param(key: String) -> String:
 	return ""
 
 
-## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
-## needs a new click on the fight.
+## Closes the menu, the stage select, the pause panel, the controls screen, the Players screen and the lobby. A mouse
+## button held across a screen needs a new click on the fight.
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker, pause, controls]:
+	for screen: CanvasLayer in [menu, picker, pause, controls, players, lobby]:
 		if screen != null:
 			screen.queue_free()
 	menu = null
 	picker = null
 	pause = null
 	controls = null
+	players = null
+	lobby = null
 	InputReader.mouse_down.clear()
 
 
-## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
-## `link` is a test's pretend network; without one, the rooms server.
+## Hosts a new room (code "") or joins one. The local fight stays behind the lobby panel, frozen, until the match
+## starts. `link` is a test's pretend network; without one, the rooms server.
 func _go_online(code: String, link: Transport = null) -> void:
 	_close_menu()
 	panel.visible = false
@@ -230,12 +250,22 @@ func _go_online(code: String, link: Transport = null) -> void:
 	net = NetGame.new(Tuning.from_file(), Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
+	_open_lobby()
 
 
-## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
+## The lobby panel, over the frozen fight until the match starts or the session ends (_net_tick closes it).
+func _open_lobby() -> void:
+	lobby = LobbyPanel.new(net, PLAYER_COLOURS)
+	lobby.leave.connect(_leave)
+	lobby.joined.connect(_pad_join)
+	add_child(lobby)
+
+
+## One online tick: this player's input always comes from keyboard 1 and the first gamepad seated, in whatever seat
+## join() put it, whichever fighter he is.
 func _net_tick() -> void:
 	var memory: Dictionary = InputReader._attack.duplicate()
-	var stepped: bool = net.tick(InputReader.read(0))
+	var stepped: bool = net.tick(InputReader.read(0, InputReader.seats.find_custom(func(d: int) -> bool: return d >= 0)))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
@@ -254,12 +284,12 @@ func _net_tick() -> void:
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
-	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else "")
-	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
-		hud.banner += "\nSend friends the code, or press C to copy a link"
-		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
-			_told_code = true
-			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
+	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else ""  # the lobby panel shows the lobby
+	if lobby != null and (s != null or net.over != ""):
+		_close_menu()
+	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web") and not _told_code:
+		_told_code = true  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
+		JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
 
 
 func _read_args() -> void:
@@ -271,8 +301,10 @@ func _read_args() -> void:
 			"cpu":
 				for n in kv[1].split(","):
 					cpu_args.append(int(n) - 1)
-			"players":
-				count = clampi(int(kv[1]), 2, MAX_PLAYERS)
+			"players":  # 2 to 4 slots on, the new ones CPUs
+				var on: int = clampi(int(kv[1]), 2, MAX_PLAYERS)
+				for i in range(2, MAX_PLAYERS):
+					slots[i] = PlayersScreen.CPU if i < on else PlayersScreen.OFF
 			"lives":
 				lives_arg = maxi(int(kv[1]), 1)
 			"seed":
@@ -285,6 +317,7 @@ func _read_args() -> void:
 
 
 func _restart() -> void:
+	count = slots.size() - slots.count(PlayersScreen.OFF)
 	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves)
 	_reset_view()
 
@@ -324,21 +357,25 @@ func _reload() -> void:
 	_restart()
 
 
-## Fighters 2 to 4 without a gamepad unless the CPU is OFF, and any named by cpu= (MVP §9).
+## The slots' CPUs (the Players screen), a human slot left without its device (a P3 or P4 gamepad unplugged: the CPU
+## plays on until it is back) and any named by cpu=; none while F6 has the CPU OFF (MVP §9).
 func _is_cpu(i: int) -> bool:
 	if cpu_mode == Bot.Mode.OFF:
 		return false
-	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i))
+	return i in cpu_args or slots[i] == PlayersScreen.CPU or not PlayersScreen.has_device(i)
 
 
-## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart, then true).
+## A gamepad's first button press seats it (InputReader.join's rule) and, locally, makes its slot a human; a slot past
+## the fighters on screen adds fighters (a restart, then true).
 func _pad_join(device: int) -> bool:
 	var s: int = InputReader.join(device)
 	if s < 0:
 		return false
-	hud.show_message("Gamepad joined: P%d" % (s + 1))
-	if s >= count and net == null:
-		count = s + 1
+	hud.show_message("Gamepad joined" if net != null else "Gamepad joined: P%d" % (s + 1))
+	if net != null:
+		return false
+	PlayersScreen.set_slot(slots, s, PlayersScreen.HMN)
+	if s >= count:
 		_restart()
 		return true
 	return false
@@ -366,6 +403,7 @@ func _pad_hint() -> String:
 
 func _physics_process(_delta: float) -> void:
 	_ticks += 1
+	InputReader.note_keys(net == null and not paused and not _screen_open() and not _is_cpu(1), InputReader._down)
 	if net != null:
 		_net_tick()
 	elif not paused and not _screen_open():
@@ -610,10 +648,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				return  # these change the sim: both players must step the same one
 			KEY_ESCAPE:
 				_leave()
-			KEY_C:
-				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
-					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
-					hud.show_message("Link copied: send it to your friend")
 	match key.physical_keycode:
 		KEY_F1:
 			overlay_on = not overlay_on
@@ -630,8 +664,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_reload()
 		KEY_F6:
 			cpu_mode = (cpu_mode + 1) % MODE_NAMES.size()
-		KEY_F7:
-			count = 2 if count == MAX_PLAYERS else count + 1
+		KEY_F7:  # one more fighter, a CPU (a human where a gamepad is seated), or back to 2
+			if count < MAX_PLAYERS:
+				PlayersScreen.set_slot(slots, count, PlayersScreen.HMN if InputReader.has_pad(count) else PlayersScreen.CPU)
+			else:
+				PlayersScreen.set_slot(slots, 2, PlayersScreen.OFF)
 			_restart()
 		KEY_F9:
 			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")

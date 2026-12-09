@@ -4,6 +4,8 @@ extends GutTest
 
 func before_each() -> void:
 	InputReader.seats.fill(-1)
+	InputReader.keys_used.fill(false)  # no keyboard used: a pad takes the lowest free seat (InputReader.free_seat)
+	InputReader.keyboard_2 = false
 
 
 func after_all() -> void:
