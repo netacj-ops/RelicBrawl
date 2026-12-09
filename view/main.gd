@@ -220,10 +220,13 @@ func _net_tick() -> void:
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
+		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
 		_set_stage(net.stage_id)
 		count = sim.fighters.size()
 		_reset_view()
+		for slot: int in first:  # so a held Attack is a fresh press to its fighters, as to the sim (MVP §2.2)
+			InputReader._attack[slot] = [0, true] if first[slot][1] else [Fighter.NO_PRESS, false]
 	if net.notice != "":
 		hud.show_message(net.notice, 240)
 		net.notice = ""
@@ -269,6 +272,7 @@ func _restart() -> void:
 
 ## The view's own memory, for a new sim.
 func _reset_view() -> void:
+	InputReader._attack.clear()  # fresh fighters: the next read is their first (online, _net_tick knows if it was this one)
 	inputs.resize(count)
 	_phase.resize(count)
 	_phase.fill(0.0)

@@ -8,6 +8,7 @@ const VIEW := Vector2(960, 540)
 const WORLD_SCALE := 2.0  # view px per world px (main.gd VIEW_SCALE)
 ## The hint's second line; the first is keyboard 1's controls (Bindings.hint), the third the gamepads (pad_hint).
 const DEBUG_KEYS := "F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   Esc pause   Enter restart"
+const ONLINE_KEYS := "F1 boxes   F9 pad stick jump   Esc leave"  # online F2, the period and F4 to F7 do nothing
 const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and the pads only to a page that was clicked
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
@@ -19,7 +20,7 @@ var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
 var hint := false
 var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
-var online := false  # no debug keys line then: Esc leaves, Enter starts, the F keys do nothing
+var online := false  # the second line is ONLINE_KEYS then
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's or the ending's lines, mid-screen
@@ -88,7 +89,7 @@ func _paint() -> void:
 	var top := 6.0
 	if hint:
 		_band(Rect2(0, 0, VIEW.x, 49))
-		var lines := PackedStringArray([_keys_hint()] if online else [_keys_hint(), DEBUG_KEYS])
+		var lines := PackedStringArray([_keys_hint(), ONLINE_KEYS if online else DEBUG_KEYS])
 		for n in lines.size():
 			_text(Vector2(10, 14 + n * 15), lines[n], 12, Color(1, 1, 1, 0.9))
 		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))

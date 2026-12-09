@@ -589,8 +589,6 @@ static func _mouse_at(box: SubViewport, at: Vector2, pressed := true) -> void:
 	box.push_input(e)
 
 
-## Keyboard 1's LMB attacks only when the click went to the fight: not on the tuning panel, and not when it was held
-## across the pause panel.
 ## Online, a read the session does not take (the lobby, a stall) never reaches the sim, so light attack's memory
 ## must not age for it: a click kept in lag would stop holding the stick at 86 a frame early and could smash.
 func test_an_online_read_the_session_drops_leaves_light_attacks_memory() -> void:
@@ -605,6 +603,100 @@ func test_an_online_read_the_session_drops_leaves_light_attacks_memory() -> void
 	assert_eq(InputReader._attack.keys(), [0], "and a read that is used does age it")
 
 
+## Host and guest NetGames over a perfect pretend network, in a match from the start. The host plays through main.gd.
+func _online_pair(game: Node2D, guest_tuning: Tuning) -> Array:
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	var host := NetGame.new(game.tuning, game.moves, LoopbackTransport.new(hub, 0), Bot.think.bind(Bot.Mode.FIGHT))
+	var guest := NetGame.new(guest_tuning, Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	game.net = host
+	return [hub, host, guest]
+
+
+## One tick of both, keyboard 1 holding these mouse buttons; the guest stays silent unless `guest_ticks`.
+func _net_step(net: Array, game: Node2D, held: Array, guest_ticks := true) -> void:
+	InputReader.mouse_down.clear()
+	for b: int in held:
+		InputReader.mouse_down.append(b)
+	LoopbackTransport.step(net[0])
+	game._net_tick()
+	if guest_ticks:
+		(net[2] as NetGame).tick(InputFrame.NEUTRAL)
+
+
+## The same through real stalls: the guest goes silent, so the host steps MAX_ROLLBACK frames ahead and then waits.
+## A click's age counts the steps only: a stalled tick leaves the memory as it was, a step makes it a frame older.
+func test_an_online_stall_leaves_light_attacks_memory_and_a_step_ages_it() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	var net := _online_pair(game, Tuning.from_file())
+	for g: NetGame in [net[1], net[2]]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	_net_step(net, game, [])  # main.gd takes the match's sim
+	_net_step(net, game, [MOUSE_BUTTON_LEFT])  # a one-tick click
+	assert_eq(InputReader._attack.get(0), [0, true], "the click was taken")
+	var host: NetGame = net[1]
+	var age := 0
+	var stalls := 0
+	var steps := 0
+	for t in 40:
+		var before: Dictionary = InputReader._attack.duplicate()
+		_net_step(net, game, [], t >= 20)  # the guest is silent for 20 ticks
+		if host.session.stalled:
+			stalls += 1
+			assert_eq(InputReader._attack, before, "tick %d stalled: the memory is as it was" % t)
+		else:
+			steps += 1
+			age = mini(age + 1, Fighter.NO_PRESS)
+			assert_eq(InputReader._attack.get(0), [age, false], "tick %d stepped: a frame older" % t)
+	assert_gt(stalls, 0, "the silent guest stalled the host")
+	assert_gt(steps, 10, "and the host stepped before and after")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
+## A new online match (or a rematch) has fresh fighters that take the next read as their first, so light attack's
+## memory starts again with them: LMB held across the start must not stop holding the stick early, so LMB, then D,
+## is never a smash, even when the click waits out a long landing lag (6 frames) behind the input delay.
+func test_lmb_held_across_an_online_rematch_never_smashes() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	Bindings.device(0, "keys").binds.right = ["mouse:%d" % MOUSE_BUTTON_XBUTTON1]  # D, held through mouse_down here
+	var guest_tuning := Tuning.from_file()
+	for t: Tuning in [game.tuning, guest_tuning]:
+		t.landing_frames = 6
+	var net := _online_pair(game, guest_tuning)
+	var host: NetGame = net[1]
+	var smashes := PackedStringArray()
+	var firsts := {}
+	var id := 0
+	for delay: int in [1, 2]:
+		for d_at in range(1, 14):
+			id += 2
+			for g: NetGame in [net[1], net[2]]:
+				g._begin(id, delay, id, PackedInt32Array([0, 1]))
+			for t in 20:  # LMB held through the match's last 10 ticks
+				_net_step(net, game, [MOUSE_BUTTON_LEFT] if t >= 10 else [])
+			for g: NetGame in [net[1], net[2]]:
+				g._begin(id + 1, delay, id + 1, PackedInt32Array([0, 1]))  # the rematch, as _start and _take_start begin it
+			var first := ""
+			for t in 30:
+				var held := [MOUSE_BUTTON_LEFT] if t < 1 else []
+				if t >= d_at:
+					held.append(MOUSE_BUTTON_XBUTTON1)
+				_net_step(net, game, held)
+				var f: Fighter = host.session.sim.fighters[0]
+				if first == "" and (f.state == S.ATTACK or f.state == S.AIR_ATTACK):
+					first = Moves.NAMES[f.move]
+			firsts[first] = firsts.get(first, 0) + 1
+			if first.ends_with("smash"):
+				smashes.append("delay %d, D at %d: %s" % [delay, d_at, first])
+	assert_eq(host.over, "", "the games stayed in step")
+	assert_eq(smashes, PackedStringArray(), "LMB held across the rematch, then D: never a smash (firsts %s)" % firsts)
+	assert_gt(firsts.size() - (1 if firsts.has("") else 0), 0, "the click came out as an attack")
+	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans
+
+
+## Keyboard 1's LMB attacks only when the click went to the fight: not on the tuning panel, and not when it was held
+## across the pause panel.
 func test_a_click_attacks_only_on_the_fight() -> void:
 	var box := SubViewport.new()  # the game in a viewport of its own: clicks go through its GUI as a player's do
 	box.size = Vector2i(960, 540)
