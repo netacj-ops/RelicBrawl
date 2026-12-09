@@ -1,8 +1,8 @@
 {
  "tests": 46,
  "credits": 652.5,
- "head": "28158cf9095b2e192dad7eb6ef1d120beaf5d461",
- "git_mb": 336,
+ "head": "9245af69b1b5a4481ad87734fc42e67f02afb7af",
+ "git_mb": 339,
  "mvp": {
   "A sim": 11,
   "B data": 3,
@@ -23,5 +23,5 @@
   "wf_53bece62-1c8",
   "wf_d6ccfc1e-de9"
  ],
- "stamp": "2026-12-08_1933"
+ "stamp": "2026-12-08_2103"
 }
