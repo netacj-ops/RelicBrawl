@@ -176,7 +176,7 @@ func _advance() -> void:
 	sim.step(inputs)
 	if _won_at < 0 and sim.winner() != -1:
 		_won_at = sim.frame
-	position = (effects.step(sim.events) * VIEW_SCALE).round()
+	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
 	for i in count:
 		_advance_phase(i)
 

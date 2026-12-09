@@ -1,23 +1,49 @@
 class_name Effects
 extends Node2D
-## Hit sparks, shield rings, flashes, dust and KO bursts from the sim's events, drawn in code, and the screen
-## shake (MVP §11 Track D). The shake thresholds are Ultimate's (LIKELY); the sizes and lengths are ours.
+## Hit sparks, shield rings, flashes, dust and KO bursts from the sim's events, and the screen shake (MVP §11
+## Track D). The drawn sheets of art/fx/ show where they exist; code draws a meteor hit, a shield break and any
+## sheet that is missing. The shake thresholds are Ultimate's (LIKELY); the sizes and lengths are ours.
 ## Draws in world px: main.gd scales this node by VIEW_SCALE. View only, so floats and randf() are fine.
 
 const SCREEN := Rect2(0, 0, 480, 270)
 const SPARK := Color("fff4c0")
 const METEOR := Color("c060ff")
+const FX_DIR := "res://art/fx/"
+const ART := 0.5  # world px per art px: the world is drawn at VIEW_SCALE 2, the art at 1 (MVP §8.6)
+const MEDIUM_KB := 60  # hit_medium from here, hit_strong from STRONG_KB (fable-refine's bands, ours)
+const STRONG_KB := 120
+const BACK_FOOT := 3.0  # world px behind the ground point, where a dash or a skid kicks up dust (ours)
 
 var colours: Array[Color] = []  # player colours, set by main.gd
 var flash := 0  # frames of white screen flash left
-var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle}
+var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from art/fx/fx.json; {} without it
+var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}
+var _was: PackedInt32Array = []  # each fighter's state at the last step: a landing, a dash or a skid is no event
 var _shake_px := 0.0
 var _shake_left := 0
 
 
-## Once per sim step: ages the effects, adds this step's events and returns this frame's shake, in world px.
-## New effects show from their first frame, so the 2-frame flash shows twice.
-func step(events: Array[Dictionary]) -> Vector2:
+func _init() -> void:
+	sheets = load_sheets(FX_DIR)
+
+
+## fx.json's sheets: each is `frames` cells of `cell` art px in a row, `anchor` (art px in the cell) goes on the
+## effect's point, and each cell shows for `ticks` game frames.
+static func load_sheets(dir: String) -> Dictionary:
+	var out := {}
+	if not FileAccess.file_exists(dir + "fx.json"):
+		return out
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fx.json"))
+	for fx_name: String in man.fx:
+		var e: Dictionary = man.fx[fx_name]
+		out[fx_name] = {tex = load(dir + String(e.file)), cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
+			ticks = int(e.ticks), anchor = Vector2(e.anchor[0], e.anchor[1])}
+	return out
+
+
+## Once per sim step: ages the effects, adds this step's events and the fighters' dust, and returns this frame's
+## shake, in world px. New effects show from their first frame, so the 2-frame flash shows twice.
+func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 	for fx in _fx:
 		fx.age += 1
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
@@ -28,14 +54,21 @@ func step(events: Array[Dictionary]) -> Vector2:
 			"hit":
 				_hit(e, at)
 			"shield_hit":
-				_spawn("ring", at, 10, 10.0, colours[int(e.target)].lightened(0.5))
+				var ring: Color = colours[int(e.target)].lightened(0.5)
+				if not _sheet("shield_ring", at, ring):
+					_spawn("ring", at, 10, 10.0, ring)
 			"shield_break":
 				_spawn("flash", at, 20, 50.0, Color.WHITE)
-			"bounce":
-				_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
-			"ko":
-				_spawn("ko", at.clamp(SCREEN.position, SCREEN.end), 36, 90.0, colours[int(e.player)])
+			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
+				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
+				if not _sheet("land_dust", at, Color.WHITE, turn):
+					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
+			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
+				var edge: Vector2 = at.clamp(SCREEN.position, SCREEN.end)
+				if not _sheet("ko_burst", edge, colours[int(e.player)].lightened(0.3), (SCREEN.get_center() - edge).angle()):
+					_spawn("ko", edge, 36, 90.0, colours[int(e.player)])
 				_shake(6.0, 18)
+	_dust(fighters)
 	queue_redraw()
 	if _shake_left <= 0:
 		return Vector2.ZERO
@@ -46,11 +79,15 @@ func step(events: Array[Dictionary]) -> Vector2:
 func _hit(e: Dictionary, at: Vector2) -> void:
 	var kb: int = int(e.kb)
 	if int(e.damage) == 0:
-		_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
+		if not _sheet("hit_weak", at):
+			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
 		return
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
-	var size: float = minf(8.0 + kb / 8.0, 36.0)
-	_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK, randf() * TAU)
+	var sheet: String = "hit_weak" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_strong")
+	if tags.has("meteor") or not _sheet(sheet, at):
+		var size: float = minf(8.0 + kb / 8.0, 36.0)
+		_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK,
+			randf() * TAU)
 	if e.get("tumble", false):  # Ultimate's 50 and 70 frames of hitstun
 		if kb >= 175:
 			_shake(5.0, 12)
@@ -64,6 +101,36 @@ func _spawn(kind: String, at: Vector2, life: int, size: float, colour: Color, an
 	_fx.append({kind = kind, at = at, age = 0, life = life, size = size, colour = colour, angle = angle})
 
 
+## Starts a drawn sheet with its anchor on `at`, turned by `angle` (radians) and mirrored when `flip` is −1.
+## False when there is no such sheet, so the caller draws its code effect instead.
+func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, flip := 1.0) -> bool:
+	if not sheets.has(fx_name):
+		return false
+	var s: Dictionary = sheets[fx_name]
+	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, size = 0.0, colour = colour, angle = angle,
+		flip = flip})
+	return true
+
+
+## Dust for state changes the sim sends no event for: under the feet on a landing (every way into LANDING, KNOCKDOWN
+## and BREAK_DOWN is one), behind the back foot when a dash starts moving or a skid starts.
+func _dust(fighters: Array) -> void:
+	if _was.size() != fighters.size():
+		_was.resize(fighters.size())
+		for i in fighters.size():
+			_was[i] = fighters[i].state
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		if f.state != _was[i]:
+			var feet := Vector2(f.x, f.y) / Fighter.SUB
+			match f.state:
+				Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN:
+					_sheet("land_dust", feet)
+				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
+					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
+		_was[i] = f.state
+
+
 func _shake(px: float, frames: int) -> void:
 	_shake_px = maxf(_shake_px if _shake_left > 0 else 0.0, px)
 	_shake_left = maxi(_shake_left, frames)
@@ -71,6 +138,7 @@ func _shake(px: float, frames: int) -> void:
 
 func clear() -> void:
 	_fx.clear()
+	_was.clear()
 	flash = 0
 	_shake_left = 0
 	queue_redraw()
@@ -78,6 +146,14 @@ func clear() -> void:
 
 func _draw() -> void:
 	for fx in _fx:
+		if sheets.has(fx.kind):  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
+			var s: Dictionary = sheets[fx.kind]
+			var cell: Vector2 = s.cell
+			var k: int = mini(int(fx.age) / int(s.ticks), int(s.frames) - 1)
+			draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART))
+			draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), Rect2(cell.x * k, 0.0, cell.x, cell.y), fx.colour)
+			draw_set_transform(Vector2.ZERO)
+			continue
 		var u: float = float(fx.age) / float(fx.life)  # 0 to 1 over its life
 		var c: Color = fx.colour
 		c.a = 1.0 - u * u

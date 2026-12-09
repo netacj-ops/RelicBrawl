@@ -1,0 +1,95 @@
+extends GutTest
+## The hit effects (view/effects.gd): which of art/fx/'s sheets each event, landing, dash and skid starts.
+
+const S := Fighter.State
+
+
+func _effects() -> Effects:
+	var fx := Effects.new()
+	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	fx.colours = colours
+	add_child_autofree(fx)
+	return fx
+
+
+func _one(e: Dictionary) -> Array[Dictionary]:
+	var events: Array[Dictionary] = [e]
+	return events
+
+
+func _kinds(fx: Effects) -> Array:
+	return fx._fx.map(func(e: Dictionary) -> String: return e.kind)
+
+
+func test_every_sheet_is_whole_cells_in_a_row() -> void:
+	var sheets := Effects.load_sheets(Effects.FX_DIR)
+	assert_eq(sheets.size(), 8, "fx.json's 8 sheets")
+	for fx_name: String in sheets:
+		var s: Dictionary = sheets[fx_name]
+		assert_not_null(s.tex, fx_name)
+		if s.tex != null:
+			assert_eq(Vector2(s.tex.get_width(), s.tex.get_height()), Vector2(s.cell.x * s.frames, s.cell.y), fx_name)
+		assert_true(s.frames > 0 and s.ticks > 0, fx_name)
+		assert_true(Rect2(Vector2.ZERO, s.cell).grow(1.0).has_point(s.anchor), fx_name + ": the anchor is on the cell")
+
+
+func test_a_hit_starts_the_sheet_for_its_knockback() -> void:
+	var fx := _effects()
+	# [kb, damage, sheet]: 0 damage is a hit on an invincible fighter; the bands 60 and 120 are fable-refine's (ours)
+	for c: Array in [[30, 0, "hit_weak"], [59, 40, "hit_weak"], [60, 40, "hit_medium"], [119, 40, "hit_medium"],
+			[120, 40, "hit_strong"], [200, 40, "hit_strong"]]:
+		fx.clear()
+		fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": c[1], "kb": c[0]}))
+		assert_eq(_kinds(fx), [c[2]], "kb %d, damage %d" % [c[0], c[1]])
+	fx.clear()
+	fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150,
+		"tags": PackedStringArray(["meteor"])}))
+	assert_eq(_kinds(fx), ["meteor"], "a meteor hit keeps its code drawing")
+
+
+func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
+	var fx := _effects()
+	fx.step(_one({"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300}))
+	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_ring", Color.BLUE.lightened(0.5)], "the shielder's colour")
+	fx.clear()
+	fx.step(_one({"type": "bounce", "player": 0, "x": 80 * Fighter.SUB, "y": 200 * Fighter.SUB, "surface": 1}))
+	assert_eq(fx._fx[0].kind, "land_dust")
+	assert_almost_eq(float(fx._fx[0].angle), -PI / 2.0, 0.001, "off the stage's left side: it puffs out to the left")
+	fx.clear()
+	fx.step(_one({"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2}))
+	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(0, 135)], "on the screen's edge")
+	assert_almost_eq(float(fx._fx[0].angle), 0.0, 0.001, "from the left it points right, into the screen")
+	await wait_process_frames(2)  # _draw runs with the turned sheets
+	assert_eq(_kinds(fx).size(), 1)
+
+
+func test_a_landing_a_dash_and_a_skid_raise_dust_once() -> void:
+	var fx := _effects()
+	var none: Array[Dictionary] = []
+	var f := Fighter.new()
+	f.spawn(200, 100)
+	f.state = S.AIR
+	var fighters: Array = [f]
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), [], "the first step only notes the states")
+	f.state = S.LANDING
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["land_dust"])
+	assert_eq(fx._fx[0].at, Vector2(200, 100), "under his feet")
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["land_dust"], "once: LANDING goes on")
+	f.state = S.TURN_DASH
+	f.facing = -1
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["land_dust"], "a dash back stands still first")
+	f.state = S.DASH
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["land_dust", "dash_dust"])
+	assert_eq([fx._fx[1].at, fx._fx[1].flip], [Vector2(203, 100), -1.0], "behind his back foot, mirrored to face left")
+	f.state = S.SKID
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), ["land_dust", "dash_dust", "dash_dust"])
+	await wait_process_frames(2)  # _draw runs with the mirrored sheet
+	fx.clear()
+	fx.step(none, fighters)
+	assert_eq(_kinds(fx), [], "after clear() the first step only notes the states again")

@@ -25,7 +25,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 - Dodges: forward and back roll, the spot dodge and its attack cancel, the neutral and the directional air dodge with its waveland and its ledge grab, and dodge staling.
 - KO at the blast lines (the top one only for a fast upward launch), 3 Lives, the match ending at the last KO, a draw, restart.
 - A simple CPU opponent that is also the training dummy (stand still, hold shield, or fight: §9).
-- HUD: each player's % with one decimal (to 999.0), turning from white through red to maroon as in Ultimate; the Lives (one icon and ×N above 5); an arrow at the screen edge for a fighter who is off screen but not yet KO'd; and a key hint (§2.5). Hit sparks, and screen shake and flash at Ultimate's thresholds, drawn by code.
+- HUD: each player's % with one decimal (to 999.0), turning from white through red to maroon as in Ultimate; the Lives (one icon and ×N above 5); an arrow at the screen edge for a fighter who is off screen but not yet KO'd; and a key hint (§2.5). Hit sparks, shield rings, dust and KO bursts from drawn sheets (`art/fx/`), and screen shake and flash at Ultimate's thresholds.
 - Tuning from two data files with a reload key, and an in-game tuning panel.
 - A debug overlay that shows hitboxes and hurtboxes (blue = intangible, green = invincible: Ultimate's training colours).
 
@@ -2629,6 +2629,10 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_a_bot_match_ends_with_a_winner` | Two FIGHT bots, Lives 1: `winner()` is not −1 within 3 minutes of frames (0, 1, or −2 for a same-frame double KO) |
 | | `test_the_bot_is_neutral_while_frozen_stunned_or_dizzy` | FIGHT, fighter 2 next to a standing target: `think()` returns `InputFrame.NEUTRAL` with `hitlag` 5 set on fighter 2; in HITSTUN with `stun` 10; in TUMBLE with `stun` 10; in DIZZY |
 | | `test_the_bot_smashes_with_the_right_stick` | FIGHT, fighter 2 on the ground, its target DIZZY 20 px to its right, an even frame: `think()` has `SMASH` set, `c_dir == C_RIGHT`, the left stick at 0, 0 |
+| tests/view/test_effects.gd | `test_every_sheet_is_whole_cells_in_a_row` | `fx.json`'s 8 sheets load; each texture is `frames` cells of `cell` in a row, and its anchor is on the cell |
+| | `test_a_hit_starts_the_sheet_for_its_knockback` | `kb` 30 with `damage` 0, and `kb` 59: `hit_weak`; 60 and 119: `hit_medium`; 120 and 200: `hit_strong`; a `meteor` hit: the code drawing |
+| | `test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets` | `shield_ring` in the shielder's colour lightened by 0.5; a side bounce left of the stage's middle: `land_dust` turned −90°; a KO at x −100: `ko_burst` at (0, 135), turned 0. `_draw` runs |
+| | `test_a_landing_a_dash_and_a_skid_raise_dust_once` | The first step only notes the states. AIR to LANDING: one `land_dust` under the feet, and no more while LANDING goes on. TURN_DASH: none. DASH facing left: `dash_dust` 3 px behind, mirrored. SKID: another. After `clear()` the first step only notes the states again |
 
 `tests/view/test_bot.gd` uses `Tuning.new()` and the fixture moveset too (`preload("res://tests/core/combat_fixture.gd").moves()`), so the owner's tweaks cannot break it.
 
@@ -2668,7 +2672,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 
 ### Track D: the game view
 
-**Files:** `view/main.gd`, `view/main.tscn`, new `view/hud.gd`, `view/effects.gd`, `view/bot.gd`; `view/input_reader.gd`; `tests/view/test_bot.gd`.
+**Files:** `view/main.gd`, `view/main.tscn`, new `view/hud.gd`, `view/effects.gd`, `view/bot.gd`; `view/input_reader.gd`; `tests/view/test_bot.gd`, `tests/view/test_effects.gd`.
 
 **Delivers:**
 
@@ -2682,7 +2686,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | `main.gd`: overlay (F1) | Hurtboxes from `hurtboxes()` as capsules: outlined in the player's colour, blue when intangible, green when invincible (Ultimate's training colours). Hitboxes from `sim.hitboxes(i)` as red capsules, so a sweep shows as a band. The shield state and the bubble's outline. Per fighter: device, state, frame, %, move name, hitlag, stun, shield HP, launch speed, `guard_hits`, `dodge_stale`, `locks` |
 | Shield bubble | A circle from `shield_circle()` in the player's colour, while `shielding()`. It moves with the stick and shrinks as the shield wears down, exactly where hits are blocked |
 | `hud.gd` | Per fighter, bottom of the screen, on its own CanvasLayer so it does not shake: the player's colour, "P1" or "CPU", the % with one decimal from `percent` in thousandths (`percent / 100` tenths, cut: `78.9%`; never above `999.0%`). Its colour goes from white through red to maroon, darkest at 300 % (Ultimate's meter), and the number shakes for a moment when its fighter is hit. The Lives as icons; above 5, one icon and "×N". A banner "PLAYER 2 WINS - press Enter" from `sim.winner()`, or "DRAW - press Enter" for −2 |
-| `effects.gd` | From events, drawn in code only: a spark burst at each `hit` (bigger with `kb`, which is in whole points; a small one for `damage` 0, a hit on an invincible fighter; a different shape for `meteor`), a ring at each `shield_hit`, a flash at `shield_break`, a puff of dust at each `bounce`, a burst in the player's colour at each `ko`. Screen shake only on hits that tumble: medium (2 px for 6 frames) from 125 KB, large (5 px for 12 frames) from 175 KB, Ultimate's 50 and 70 frames of hitstun. A 2-frame white flash on any hit of 160 KB or more. A KO shakes 6 px for 18 frames. The shake sizes are world px (twice that on screen). The thresholds are Ultimate's (LIKELY); the sizes and lengths are ours (Ultimate's not found). The view may use floats and `randf()` |
+| `effects.gd` | From events, with `fable-refine`'s sheets in `art/fx/` (`fx.json`: 4 cells of 3 game frames each, drawn at 1 art px a screen px, which is 0.5 world px). At each `hit`: `hit_weak` under 60 `kb` (which is in whole points) or for `damage` 0 (a hit on an invincible fighter), `hit_medium` under 120, else `hit_strong` (the bands are ours); a `meteor` hit keeps its code drawing. `shield_ring` in the shielder's colour, lightened, at each `shield_hit`. The code flash at `shield_break`. `land_dust` at each `bounce`, turned away from the side wall or down off the underside. `ko_burst` at each `ko`, on the screen's edge, turned to point into the screen, in the player's colour, lightened. From state changes the sim sends no event for (view only): `land_dust` under the feet on entering LANDING, KNOCKDOWN or BREAK_DOWN (every way into them is a landing), and `dash_dust` behind the back foot on entering DASH or SKID, mirrored for a fighter facing left. `clank` waits for wave 2's clanks. A missing sheet falls back to the code drawing. Screen shake only on hits that tumble: medium (2 px for 6 frames) from 125 KB, large (5 px for 12 frames) from 175 KB, Ultimate's 50 and 70 frames of hitstun. A 2-frame white flash on any hit of 160 KB or more. A KO shakes 6 px for 18 frames. The shake sizes are world px (twice that on screen). The thresholds are Ultimate's (LIKELY); the sizes and lengths are ours (Ultimate's not found). The view may use floats and `randf()` |
 | `bot.gd` | §9 |
 | Panel hook | Make a `TuningPanel` (§8.8), call `bind(tuning)`, toggle it with F4, and on `value_changed` call `sim.apply_tuning()` |
 
