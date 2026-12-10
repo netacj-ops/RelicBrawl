@@ -2800,11 +2800,12 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_unplugging_one_pad_moves_nobody_else` | An unplugged pad frees its seat only, and its light attack memory goes with it; the next pad takes the free seat |
 | | `test_a_fifth_pad_gets_no_seat` | Four seats: a fifth pad gets none |
 | | `test_no_pad_reads_as_keys_or_neutral` | Player 4, with no pad and no keyboard, reads `NEUTRAL` |
-| | `test_keyboard_1s_real_keys_give_its_frames` | Real key presses (`Input.parse_input_event()`) through `read()`: keyboard 1's Space, K, I and T; W a stick jump; D 127, Shift + D 86, Shift on both axes, A and D together no push; keyboard 2 sees none of them (the full audit's VIEW-11) |
+| | `test_keyboard_1s_real_keys_give_its_frames` | Real key presses (`Input.parse_input_event()`, by the key's place alone: `physical_keycode`, no letter) through `read()`: keyboard 1's Space, K, I and T; W a stick jump; D 127, Shift + D 86, Shift on both axes, A and D together no push; keyboard 2 sees none of them (the full audit's VIEW-11) |
 | | `test_keyboard_2s_real_keys_give_its_frames` | The same for keyboard 2: Numpad 0 to 5, Numpad Add 86 on both axes, Numpad 4 aimed up with Left still moving, left before right; keyboard 1 sees none |
 | | `test_a_real_pads_buttons_triggers_and_sticks` | A real pad (button and axis events) in seat 1: idle with and without stick jump, every button of Ultimate's layout, Start and Back none, both jump buttons `JUMP_BOTH`, a trigger from 0.5, the left stick, the right stick from 64 and a tie up |
 | | `test_real_keys_and_a_real_pad_merge` | Real keys and a real pad at once: buttons OR-ed, the larger push wins with its stick jump, the pad's right stick beats Numpad 4's aim, a pad in seat 2 drives player 2 only |
 | | `test_a_key_tapped_inside_one_drawn_frame_counts_for_one_tick` | `main.tscn`: K (keyboard 1's Special) and Numpad 1 (keyboard 2's Attack), each pressed and let go with no tick between, are in the next tick's input and not the one after (the full audit's VIEW-10) |
+| | `test_an_online_tap_counts_for_one_tick` | Two `NetGame`s over the pretend network, the host through `main.tscn`'s own tick: K pressed and let go with no tick between is in the host's next read and not the one after |
 
 `tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd`, `test_frame_player.gd`, `test_game_flow.gd` and `test_input_reader.gd` point `Bindings.path` at a missing file, so none of them reads or writes the owner's `user://controls.json`.
 

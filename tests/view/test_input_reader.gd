@@ -2,7 +2,7 @@ extends GutTest
 ## view/input_reader.gd. Gamepad seats: a pad joins with a button press and keeps its seat through hot-plugs. Then
 ## real devices through InputReader.read() (MVP §2.1, §2.2): each press goes through Input.parse_input_event(), so
 ## read() polls the same key, button and axis state it polls in play (the full audit's VIEW-11). Last, a key tapped
-## inside one drawn frame, in main.tscn (VIEW-10).
+## inside one drawn frame, in main.tscn, in a local fight and online (VIEW-10).
 
 const PAD := 5  # a device number no real pad on the test PC is likely to have
 
@@ -72,11 +72,11 @@ func test_no_pad_reads_as_keys_or_neutral() -> void:
 
 # --- real devices (VIEW-11) ---
 
-## Presses or lets go of a key on the real keyboard state, as a player does.
+## Presses or lets go of a key on the real keyboard state, as a player does. By its place only (physical_keycode, MVP
+## §2.2): no letter, as on a layout that types another one there, so a read by letter (keycode) sees nothing.
 func _key(code: Key, pressed := true) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = code
-	e.keycode = code
 	e.pressed = pressed
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
@@ -256,3 +256,30 @@ func test_a_key_tapped_inside_one_drawn_frame_counts_for_one_tick() -> void:
 		assert_eq(InputFrame.buttons(game.inputs[tap[1]]), tap[2], "%s tapped: the next tick has it" % key)
 		game._physics_process(1.0 / 60.0)
 		assert_eq(InputFrame.buttons(game.inputs[tap[1]]), 0, "%s: that tick only" % key)
+
+
+## Online the tap is the one read the session takes that tick (MVP §2.2), then gone: the host through main.tscn's own
+## tick, the guest a bare NetGame, over a perfect pretend network.
+func test_an_online_tap_counts_for_one_tick() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._close_menu()  # as _go_online() closes it
+	await wait_process_frames(2)
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	var host := NetGame.new(game.tuning, game.moves, LoopbackTransport.new(hub, 0), Bot.think.bind(Bot.Mode.FIGHT))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	game.net = host
+	for g: NetGame in [host, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	var tick := func() -> int:  # one tick of both; the host's read it took
+		LoopbackTransport.step(hub)
+		game._physics_process(1.0 / 60.0)
+		guest.tick(InputFrame.NEUTRAL)
+		var sent: PackedInt32Array = host.session._inputs[host.session.local]
+		return sent[sent.size() - 1]
+	tick.call()  # main.gd takes the match's sim
+	_key(KEY_K)
+	_key(KEY_K, false)  # no tick between the two: one drawn frame
+	assert_eq(InputFrame.buttons(tick.call()), InputFrame.SPECIAL, "K tapped: the next online read has it")
+	assert_eq(InputFrame.buttons(tick.call()), 0, "that read only")
+	assert_eq(host.over, "", "the games stayed in step")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
