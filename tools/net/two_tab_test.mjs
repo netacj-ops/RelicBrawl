@@ -73,6 +73,12 @@ const key = (g, type, k) => call("Input.dispatchKeyEvent", k === "Enter" ? { typ
   : { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) }, g.sessionId);
 const click = (g) => ["mousePressed", "mouseReleased"].forEach((type) =>
   call("Input.dispatchMouseEvent", { type, x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId));
+// A held click: a press and release in one frame can be gone before the game reads it.
+const hold = async (g) => {
+  call("Input.dispatchMouseEvent", { type: "mousePressed", x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId);
+  await sleep(120);
+  call("Input.dispatchMouseEvent", { type: "mouseReleased", x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId);
+};
 const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
 
@@ -81,7 +87,17 @@ await open("norender=1&host=1" + (process.env.STAGE ? "&stage=" + process.env.ST
 // // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
 for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
-await until(new RegExp(`lobby ${n} players ready`), 180);
+// A guest opens on the fighter select: Attack (a click) picks the fighter under the cursor, the Gladiator; Enter
+// goes on to the room. Repeated until the host says all are in, since a game may still be loading.
+const ready = new RegExp(`lobby ${n} players ready`);
+for (let t = 0; t < 90 && !find(ready); t++) {
+  for (const g of games.slice(1)) {
+    await hold(g);
+    key(g, "keyDown", "Enter"); await sleep(60); key(g, "keyUp", "Enter");
+  }
+  await sleep(1500);
+}
+await until(ready, 60);
 for (let i = 0; i < 20 && !find(/^NET seat \d frame/); i++) {
   click(games[0]); key(games[0], "keyDown", "Enter"); await sleep(80); key(games[0], "keyUp", "Enter"); await sleep(1500);
 }
