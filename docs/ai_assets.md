@@ -894,3 +894,14 @@ Second sample (the owner: "the new look is good but make them more refined nice 
 Third sample (the owner: "use pixle fx on all fx"): the effects are code-drawn by pixelfx (https://github.com/patch-gg/pixelfx, v0.3.1, commit 5294518, MIT, by Patch; its NOTICE credits Sprite Fusion's pixel-art VFX by Hugo Duprez and Hollow Crown by rehan-remade, both MIT), rendered by agent-sprite-forge's `fx_pixelfx.py render` with no image model and no credits. Its CREDITS.txt sits beside each render in `art/previews/fx/pfx/<name>/` and will ship with the game's frames. Sample: medium hit = impacts/hit-spark, strong hit = impacts/crit-hit (both `--ramp` and `--snap` to the UI's ember palette), shield = impacts/parry (greyscale ramp, for the player tint), landing dust = impacts/heavy-landing (sand ramp). The Ronin keeps the code-drawn crescent (`tools/art/fx/ronin_slash.py`): pixelfx's slashes are drawn round its own stand-in and do not follow his blade out to his hitboxes.
 
 Full set (the owner: "those look great do that for the whole game"): `tools/art/fx/build_pfx.py` renders all 12 sheets with pixelfx: hit_weak and hit_medium impacts/hit-spark, hit_strong impacts/crit-hit (ember), hit_meteor impacts/crit-hit (the UI's storm ramp), shield_ring impacts/parry and shield_break impacts/crit-hit (greyscale, tinted), clank impacts/parry (ember), ko_burst explosions/plasma-explosion (greyscale, its forward half), land_dust and dash_dust impacts/heavy-landing (sand; dash keeps its back half), ledge_catch pickups/collect-burst (greyscale), fastfall_glint pickups/collect-burst (pale violet). Code-drawn by pixelfx (MIT): `art/fx/CREDITS_pixelfx.txt` ships with them. No credits spent. The Ronin's 16 slash arcs: `tools/art/fx/ronin_slash.py`, code-drawn. Hand-off: `docs/handoff/fx-pixelfx.md`.
+
+## Menu transitions (2026-12-10)
+
+The owner: "have higs make the transitions". Four pictures, gpt_image_2_6, 16:9, 0.75 credits each, 3 credits. Raw: `art/ui/raw/transition/`. `tools/art/ui/transition_art.py` makes the game files in `art/ui/transition/`: `cover.png`, the storm the veil is made of (480 x 270, toned to the UI's plum, 32 colours), and `maps.png`, the three greyscale maps of where the veil clears first (160 x 90, one 6 px block a pixel, equalized), used by `view/transition.gd`.
+
+| Picture | Job id |
+|---|---|
+| cover: dusk storm clouds | `ee08ed57-38e6-4bec-9db4-63e98725d4d7` |
+| sweep: a storm front, left to right | `8ffb8554-07cf-46bc-abb0-879bad090714` |
+| bloom: an ink drop opening from the middle | `b29fffd5-18b3-4920-863c-eb9ff7a478fb` |
+| rain: a rain curtain, top to bottom | `4dd61b49-a811-41f3-afa3-1b233e9149ba` |

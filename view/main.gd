@@ -77,6 +77,7 @@ var _stalled := 0  # online: ticks in a row the match has stood still (the other
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
+var _top := ""  # the screen on top last frame (_process)
 var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
@@ -88,6 +89,29 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _told_code := false
 static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
+
+
+## A pixel transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
+## the veil is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
+func _process(_delta: float) -> void:
+	var top: String = _top_screen()
+	if top != _top and _top != "" and top != "results":  # the results fade in on their own
+		var style := Transition.Style.DISSOLVE
+		if _top == "title":
+			style = Transition.Style.RAIN
+		elif top == "fight":
+			style = Transition.Style.EMBER
+		add_child(Transition.new(style))
+	_top = top
+
+
+func _top_screen() -> String:
+	if title != null:
+		return "title"
+	for pair: Array in [[menu, "menu"], [controls, "controls"], [chooser, "fighters"], [picker, "stages"], [results, "results"]]:
+		if pair[0] != null:
+			return pair[1]
+	return "fight"
 
 
 func _ready() -> void:

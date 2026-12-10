@@ -6,6 +6,7 @@ class_name Tempest
 
 const BODY: Font = preload("res://art/ui/fonts/alegreya/Alegreya.ttf")
 const HEAD: Font = preload("res://art/ui/tempest_head.tres")  # Cinzel at its bold weight
+const CINZEL: FontFile = preload("res://art/ui/fonts/cinzel/Cinzel.ttf")  # the variable font under HEAD
 const MENU_BG: Texture2D = preload("res://art/ui/bg/menu.png")
 const TITLE_BG: Texture2D = preload("res://art/ui/bg/title_plate.png")
 const RAIN: Texture2D = preload("res://art/stages/causeway/rain.png")  # pixelfx weather/rain, as on the causeway
@@ -37,21 +38,43 @@ static func backdrop(screen: CanvasLayer, shade := 0.0) -> void:
 
 ## "BLOODLINES" over "THE TEMPEST" between two rules, centred in a column.
 static func logo(parent: Node, size := 44) -> void:
+	var wide := FontVariation.new()  # the title card's logo: Cinzel Bold, letter-spaced wide like carved capitals
+	wide.base_font = CINZEL
+	wide.variation_opentype = {2003265652: 700}  # wght: a variation of a variation loses its weight
+	wide.spacing_glyph = roundi(size * 0.24)
 	var name := Label.new()
 	name.text = "BLOODLINES"
-	name.add_theme_font_override("font", HEAD)
+	name.add_theme_font_override("font", wide)
 	name.add_theme_font_size_override("font_size", size)
 	name.add_theme_color_override("font_color", CREAM)
 	name.add_theme_constant_override("outline_size", 0)
+	name.add_theme_color_override("font_shadow_color", Color(0.08, 0.05, 0.07, 0.55))
+	name.add_theme_constant_override("shadow_offset_x", 2)
+	name.add_theme_constant_override("shadow_offset_y", 3)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(name)
+	var row := HBoxContainer.new()  # THE TEMPEST between two long thin rules
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", roundi(size * 0.5))
+	var spaced := FontVariation.new()
+	spaced.base_font = CINZEL
+	spaced.variation_opentype = {2003265652: 600}
+	spaced.spacing_glyph = roundi(size * 0.1)
 	var sub := Label.new()
-	sub.text = "—   T H E   T E M P E S T   —"
-	sub.add_theme_font_override("font", HEAD)
+	sub.text = "THE TEMPEST"
+	sub.add_theme_font_override("font", spaced)
 	sub.add_theme_font_size_override("font_size", maxi(12, size * 3 / 10))
 	sub.add_theme_color_override("font_color", MUTED)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(sub)
+	for k in 3:
+		if k == 1:
+			row.add_child(sub)
+			continue
+		var rule := ColorRect.new()
+		rule.color = Color(MUTED, 0.7)
+		rule.custom_minimum_size = Vector2(roundi(size * 1.2), 1)
+		rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(rule)
+	parent.add_child(row)
 
 
 ## A heading in Cinzel, for a screen's title.
