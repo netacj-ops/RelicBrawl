@@ -29,7 +29,7 @@
   {
    "file": "far.png",
    "at": [
-    0,
+    -128,
     0
    ],
    "parallax": 0.1
@@ -47,7 +47,7 @@
   {
    "file": "main.png",
    "at": [
-    0,
+    -128,
     373
    ],
    "parallax": 1.0
@@ -67,5 +67,9 @@
   "feet_dark": 0.14,
   "shade": 0.2,
   "contact": 0.45
+ },
+ "wide": {
+  "art_px_each_side": 128,
+  "note": "far and main reach WIDE art px past both screen edges; the floor (geometry.main) is unchanged and the bridge breaks off just past its ends"
  }
 }
