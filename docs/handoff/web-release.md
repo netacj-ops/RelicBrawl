@@ -1,7 +1,7 @@
 # Web release (browser link for friends)
 
 Live link: https://relic-brawl-mvp.scratch-2026-11-27-0a6e7c.workers.dev
-First deployed 2026-12-08 from commit c5a6e41 (walk_speed 618). Anyone with the link can play.
+First deployed 2026-12-08 from commit c5a6e41; since then re-deployed from a clean worktree of each pushed commit with tools/net/export_web.sh, see below. Anyone with the link can play.
 
 ## What it is
 
@@ -10,7 +10,7 @@ First deployed 2026-12-08 from commit c5a6e41 (walk_speed 618). Anyone with the 
   renderer automatically; the game draws the same as on desktop.
 - Hosted on Cloudflare as an assets-only Worker named `relic-brawl-mvp`, deployed with the `cf` CLI.
   `build/package.json` (`{"name":"relic-brawl-mvp","private":true}`) is what gives the Worker its name.
-- Download: about 13.3 MB (index.wasm.gz 10.1 MB, index.pck 3.1 MB, the rest small).
+- Download: about 16 MB at 1b5f66d (index.wasm.gz 10.1 MB, index.pck 5.8 MB, the rest small).
 
 ## The 25 MiB limit and the gzip trick
 
@@ -24,11 +24,19 @@ If you ever see a stuck loading bar, check that `index.wasm.gz` exists and `inde
 ## Re-export and re-deploy (after a game change)
 
 Run in Git Bash from the repo root. Export templates for 4.7.2.stable are already installed in
-`%APPDATA%\Godot\export_templates\4.7.2.stable`.
+`%APPDATA%\Godot\export_templates\4.7.2.stable`. Always build a pushed commit from a clean copy:
+the working folder often has other sessions' uncommitted changes, and online play only matches
+players whose builds share the same build_id.json.
 
 ```bash
-bash tools/net/export_web.sh build/web    # writes build_id.json, exports, gzips the wasm (leaves index.wasm.gz)
-cd build && cf deploy web                 # same link; friends just refresh
+C=6c4d30a                                  # the commit to ship (pushed)
+S="$TEMP/rb-$C"; git worktree remove --force "$S" 2>/dev/null; git worktree add --detach "$S" $C   # a clean checkout
+G="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe"
+"$G" --headless --path "$S" --import
+(cd "$S" && bash tools/net/export_web.sh out)   # build_id.json (commit + export time), export, gzip, two.html
+rm -rf build/web && cp -r "$S/out" build/web
+git worktree remove --force "$S"
+cd build && cf deploy web                 # same link; prints the version id. Friends refresh.
 ```
 
 Use the script, not Godot's export by hand: it writes `build_id.json`, which the online same-build check hashes
@@ -51,8 +59,13 @@ an old open tab is then let into a match with the new code (the full audit's WEB
 
 ## What friends should know
 
-- Desktop browser with a keyboard. Click the game once if keys do nothing (focus).
-- Keys: A/D move, Space jump, J attack (full list in the top bar). F6 turns the CPU on/off.
+- Desktop browser with a keyboard and mouse. Click the game once if keys do nothing (focus).
+- Keyboard 1: A/D move, W jump (a tap is a short hop), S down, Space shield and dodge,
+  left mouse button attack, right mouse button smash (aimed with W A S D), K special, I grab.
+  Keyboard 2 keeps its arrows-and-numpad layout. F6 turns the CPU on/off.
+- Every key and button can be remapped on the menu's Controls screen (also from the Esc pause
+  panel); the choice is saved in that browser.
+- Right click on the game is the smash, so the browser's right-click menu is blocked there.
 - Gamepads: browsers only expose a pad after a button is pressed while the page is focused;
   this was not tested (no pad in the test browser).
 - Phones and tablets: no touch controls, so not playable.
