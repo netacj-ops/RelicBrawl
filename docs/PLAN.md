@@ -613,7 +613,7 @@ All content is data, so adding an item never needs code (except for unique legen
 
 ### 12.5 Other systems
 
-- **Camera:** Ultimate's (changed 2026-12-09; the owner: "it should be like the smash ultimate camera"; MVP §1.3). It pans and zooms, up to 1.5 ×, to keep every fighter on screen with room round him, and eases there; its widest view frames the stage's whole playfield and is its range. It was fixed because a smooth zoom on a 960 x 540 pixel-art image gives uneven pixels; the art is now drawn sharp bilinear, so each pixel stays an even square at any zoom. The stage's layers follow it by their parallax. Off-screen fighters get an edge marker (§3.1); KO hits get flash and shake instead of a punch-zoom.
+- **Camera:** Ultimate's (changed 2026-12-09; the owner: "it should be like the smash ultimate camera"; MVP §1.3). It pans and zooms, up to 1.5 ×, to keep every fighter on screen with room round him, and eases there; its widest view frames the stage's whole playfield and is its range. It was fixed because a smooth zoom on a 960 x 540 pixel-art image gives uneven pixels; the stage's art and the drawn fighters are now drawn sharp bilinear, so each of their pixels stays an even square at any zoom (the paper doll and the effects are still nearest). The stage's layers follow it by their parallax. Off-screen fighters get an edge marker (§3.1); KO hits get flash and shake instead of a punch-zoom.
 - **Save:** profiles, settings, meta unlocks, and a mid-run save at every Armoury (JSON in `user://`).
 - **Debug overlay (F1):** hitboxes, hurtboxes, ECB, state name, frame counter, frame advance (F2), input display.
 
@@ -759,7 +759,7 @@ Claude Opus 5.5 is the default. **Claude Fable 5.2** is Anthropic's most capable
 | Scope creep | §13 is the v1 limit; new ideas go to `docs/later.md` |
 | Runs take too long | Shape and timers set from computed estimates (§7.1); M5 measures real match lengths and §7.1 is retuned from them |
 | A float or bone lookup slips into the sim and desyncs online play | Fixed-point maths, baked move data, SyncTest in the test suite (§12.2, §12.4) |
-| Pixel art shimmers | Sharp bilinear drawing under the camera's zoom, so pixels stay even (§12.5); M4 rig test with real parts (§2.4) |
+| Pixel art shimmers | Sharp bilinear drawing of the stage and the drawn fighters under the camera's zoom, so their pixels stay even (§12.5; the paper doll and the effects not yet); M4 rig test with real parts (§2.4) |
 | Grok unavailable | Claude does its tasks; the briefs stay ready if it comes back (§17) |
 | AI asset rights or store rules | AI asset log, a human pass on every AI asset, no AI music (§1, §12.6) |
 

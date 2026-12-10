@@ -17,10 +17,15 @@ const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at 
 const GLINT_COLOUR := Color(0.78, 0.72, 1.0)  # pale blue-violet like Ultimate's twinkle, no player's colour
 
 var colours: Array[Color] = []  # player colours, set by main.gd
-var view := SCREEN  # the camera's view in world px (main.gd): a KO bursts on its edge
+var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
+	set(v):
+		view = v
+		for fx in _fx:
+			if fx.has("blast"):
+				_on_edge(fx)
 var flash := 0  # frames of white screen flash left
 var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from art/fx/fx.json; {} without it
-var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}
+var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}; a KO's also its blast point
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a landing, a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
@@ -71,10 +76,10 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 				if not _sheet("land_dust", at, Color.WHITE, turn):
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
-				var edge: Vector2 = at.clamp(view.position, view.end)
-				var inward: float = (view.get_center() - edge).angle()
-				if not _sheet("ko_burst", edge, colours[int(e.player)].lightened(0.3), inward):
-					_spawn("ko", edge, 36, 90.0, colours[int(e.player)], inward)
+				if not _sheet("ko_burst", at, colours[int(e.player)].lightened(0.3)):
+					_spawn("ko", at, 36, 90.0, colours[int(e.player)])
+				_fx[-1].blast = at
+				_on_edge(_fx[-1])
 				_shake(6.0, 18)
 	_dust(fighters)
 	queue_redraw()
@@ -107,6 +112,12 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 
 func _spawn(kind: String, at: Vector2, life: int, size: float, colour: Color, angle := 0.0) -> void:
 	_fx.append({kind = kind, at = at, age = 0, life = life, size = size, colour = colour, angle = angle})
+
+
+## A KO burst on the camera's view's edge nearest its blast point, pointing at the view's centre.
+func _on_edge(fx: Dictionary) -> void:
+	fx.at = (fx.blast as Vector2).clamp(view.position, view.end)
+	fx.angle = (view.get_center() - fx.at).angle()
 
 
 ## Starts a drawn sheet with its anchor on `at`, turned by `angle` (radians) and mirrored when `flip` is −1.

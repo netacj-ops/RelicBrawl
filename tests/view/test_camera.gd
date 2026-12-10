@@ -210,6 +210,9 @@ func test_a_ko_bursts_on_the_edge_of_the_cameras_view() -> void:
 	fx.step(events)
 	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(160, 135)], "on the view's left edge, level with him")
 	assert_almost_eq(float(fx._fx[0].angle), (Vector2(320, 180) - Vector2(160, 135)).angle(), 0.001, "pointing into the view")
+	fx.view = Rect2(200, 100, 240, 135)  # the camera moves in, as it does after a KO: the burst keeps to its edge
+	assert_eq(fx._fx[0].at, Vector2(200, 135), "still on the view's left edge, level with him")
+	assert_almost_eq(float(fx._fx[0].angle), (Vector2(320, 167.5) - Vector2(200, 135)).angle(), 0.001, "still pointing into it")
 
 
 func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
@@ -255,3 +258,47 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	assert_eq(game.sim.save_state(), bare.save_state(), "and the same saved state at the end")
 	assert_gt(kos, 0, "a KO and a respawn on the way")
 	assert_lt(nearest, FRAME.size.x, "the camera zoomed in on the way")
+
+
+func test_the_game_shows_the_cameras_view() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	game.cpu_mode = Bot.Mode.OFF  # nobody moves but as set here
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	var cam: FightCamera = game.camera
+	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a new match starts on its framing")
+	var flier: Fighter = game.sim.fighters[1]
+	flier.x = 440 * Fighter.SUB
+	game._physics_process(1.0 / 60.0)
+	assert_true(cam.view.grow(0.001).encloses(_body(flier)), "a step moves it: he is in view")
+	_assert_shown(game, "after a step")
+	game._set_stage("temple")  # a host's pick: his lobby keeps the fight on screen, on the new stage
+	_assert_shown(game, "a new stage")
+	flier.x = -100 * Fighter.SUB  # past the left blast line: KO'd on the next step, and the view leaves him
+	for k in 4:
+		game._physics_process(1.0 / 60.0)
+		var burst: Array = game.effects._fx.filter(func(fx: Dictionary) -> bool: return fx.kind == "ko_burst")
+		assert_eq(burst.size(), 1, "frame %d: the KO burst" % k)
+		if burst.size() == 1:
+			assert_almost_eq(float(burst[0].at.x), cam.view.position.x, 0.001, "frame %d: on the moving view's left edge" % k)
+	assert_gt((game.position - cam.transform().origin).length(), 6.0, "the KO's shake on top of the camera's place")
+	cam.view = FRAME
+	game._restart()  # a rematch
+	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a rematch starts on its framing again")
+
+
+## The world node, the HUD's arrows, the KO bursts and the stage's layers all show the camera's view.
+func _assert_shown(game: Node2D, when: String) -> void:
+	var cam: FightCamera = game.camera
+	var t: Transform2D = cam.transform()
+	assert_true(game.scale.is_equal_approx(t.get_scale() / 2.0), "%s: the world zoomed by it" % when)
+	assert_true(game.position.is_equal_approx(t.origin.round()), "%s: and moved by it" % when)
+	assert_true(game.hud.world.is_equal_approx(t), "%s: the arrows from its view" % when)
+	assert_true(game.effects.view.is_equal_approx(cam.view), "%s: the KO bursts on its edges" % when)
+	var placed: StageView = autofree(StageView.new())
+	placed.show_stage(game.stage_id)
+	placed.look(Rect2(cam.view.position * 2.0, cam.view.size * 2.0))
+	for n in placed.get_child_count():
+		assert_true((game.stage.get_child(n) as Node2D).transform.is_equal_approx((placed.get_child(n) as Node2D).transform),
+			"%s: layer %d by its parallax" % [when, n])
