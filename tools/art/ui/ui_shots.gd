@@ -48,5 +48,5 @@ func _run() -> void:
 	game.hud.banner = ""
 	game.sim.fighters[1].lives = 0
 	game.sim.fighters[1].state = Fighter.State.OUT
-	await _shot("9_winner", 30)
+	await _shot("9_winner", 240)  # the results open a second after the last KO
 	quit()

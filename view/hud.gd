@@ -19,6 +19,8 @@ var sim: Sim
 var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
 var hint := false
+var results := false  # the results screen is up (view/results_screen.gd): no winner band then
+var debug := false  # the F1 overlay is on: the hint shows the keys and the dev keys too
 var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
 var online := false  # the second line is ONLINE_KEYS then
 var errors := PackedStringArray()
@@ -88,13 +90,16 @@ func _paint() -> void:
 		_arrow(i)
 		_meter(i)
 	var top := 6.0
-	if hint:
+	if hint and debug:  # the keys and the dev keys: only with the F1 overlay on, not on the player's screen
 		_band(Rect2(0, 0, VIEW.x, 49))
 		var lines := PackedStringArray([_keys_hint(), ONLINE_KEYS if online else DEBUG_KEYS])
 		for n in lines.size():
 			_text(Vector2(10, 14 + n * 15), lines[n], 12, Color(1, 1, 1, 0.9))
-		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
+		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, 12, Color(Tempest.GOLD, 0.9))
 		top = 55.0
+	elif hint and pad_hint != "":  # just the gamepads' line, small and quiet
+		_text(Vector2(10, 16), pad_hint, 11, Color(Tempest.MUTED, 0.85))
+		top = 24.0
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
 		for n in overlay.size():
@@ -112,18 +117,39 @@ func _paint() -> void:
 	if corner != "":
 		_text(Vector2(VIEW.x - 8 - _font.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, top + 8), corner, 11, Color(0.7, 1, 0.7))
 	if banner != "":
-		var rows: PackedStringArray = banner.split("\n")
-		_band(Rect2(0, 150, VIEW.x, rows.size() * 30 + 20), 0.75)
-		for n in rows.size():
-			_text_centred(Vector2(VIEW.x / 2, 185 + n * 30), rows[n], 22 if n == 0 else 18, Tempest.CREAM if n == 0 else Tempest.MUTED, n == 0)
-	if _message_left > 0:
-		_text_centred(Vector2(VIEW.x / 2, 110), _message, 20, Color.WHITE)
+		_card(banner.split("\n"))
+	if _message_left > 0:  # a short note on a small plate
+		var mw: float = _font.get_string_size(_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 40
+		_plate(Rect2(VIEW.x / 2 - mw / 2, 90, mw, 32))
+		_text_centred(Vector2(VIEW.x / 2, 112), _message, 18, Tempest.CREAM)
 	var w: int = sim.winner()
-	if w != -1 and banner == "":
+	if w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
 		var won: String = "DRAW" if w == -2 else "PLAYER %d WINS" % (w + 1)
 		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else colours[w].lightened(0.45), true)
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
+
+
+## The online lobby's and ending's lines as a composed card, like the title: the fight dimmed, a framed plate, the
+## first line in Cinzel between thin rules, the rest in Alegreya.
+func _card(rows: PackedStringArray) -> void:
+	_canvas.draw_rect(Rect2(Vector2.ZERO, VIEW), Color(Tempest.INK, 0.55))
+	var r := Rect2(VIEW.x / 2 - 300, 150, 600, 70 + rows.size() * 28)
+	_plate(r)
+	var head: String = rows[0].to_upper()
+	var hw: float = _head.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	_text_centred(Vector2(VIEW.x / 2, r.position.y + 46), head, 26, Tempest.CREAM, true)
+	for side: float in [-1.0, 1.0]:  # thin rules either side of the heading, as around THE TEMPEST
+		var x0: float = VIEW.x / 2 + side * (hw / 2 + 14)
+		_canvas.draw_rect(Rect2(minf(x0, x0 + side * 40), r.position.y + 37, 40, 1), Color(Tempest.BRONZE, 0.9))
+	for n in range(1, rows.size()):
+		_text_centred(Vector2(VIEW.x / 2, r.position.y + 50 + n * 28), rows[n], 18, Tempest.MUTED)
+
+
+## A plum plate with a bronze frame (the theme's panel).
+func _plate(r: Rect2) -> void:
+	_canvas.draw_rect(r, Tempest.PANEL)
+	_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.85), false, 1.0)
 
 
 ## Keyboard 1's controls, as they are bound now; in a browser with the mouse in them, the click it needs if it fits.

@@ -7,7 +7,7 @@ extends Node2D
 # shortcut: the stage id never reaches the sim, since every layout is the same; when one differs, the Sim takes its
 # geometry (and an online room sends the id) before that test is changed.
 
-const IDS: PackedStringArray = ["swamp", "colosseum", "fjord", "temple", "pyramid", "castle"]  # the stage select's order
+const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "swamp"]  # the stage select's order: the Tempest's maps first, then the original (Game adds the causeway with its walk-off floor)
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
 const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much larger, so the 12 px shake shows no edge

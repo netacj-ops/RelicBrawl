@@ -17,3 +17,22 @@ Branch `ui-tempest`; master is merged in. The look is the owner's direction B, m
 - **Screenshots:** `godot --path . -s res://tools/art/ui/ui_shots.gd -- out=<folder>` saves every screen from the real game.
 - **Tests:** all 432 pass. One test was updated for the new pyramid layers (`test_stages.gd`, its rain is layer 1 now).
 - **Fonts:** Cinzel and Alegreya, from Google Fonts, OFL; the licence sits beside each in `art/ui/fonts/`. **pixelfx:** MIT, `art/ui/fx/pixelfx_CREDITS.txt`.
+
+## Every screen and overlay, and its theme (checked from the running game with tools/art/ui/ui_shots.gd)
+
+| Screen or overlay | Where | Themed |
+|---|---|---|
+| Title (logo, both fighters, PRESS START) | view/title_screen.gd | yes |
+| Main menu | view/menu.gd | yes |
+| Controls (rebinding) | view/controls_screen.gd | yes |
+| Fighter select | view/fighter_select.gd | yes: centred cards sized to the players in the fight, each fighter's idle, names in Cinzel, a colour slot per player, a gold cursor that breathes |
+| Stage select | view/stage_select.gd | yes: the new maps first, the swamp last; the thumbnails are the platform and landmark, at the painting's own light |
+| Fight HUD (damage cards, stocks, off-screen arrows) | view/hud.gd | yes |
+| Gamepad join line | view/hud.gd | yes: small and quiet; the key list and dev keys show only with the F1 overlay |
+| Short messages (pad joined, link copied, stick jump) | view/hud.gd `show_message` | yes: a small framed plate |
+| Pause | view/menu.gd (pause panel) | yes |
+| Online lobby, online ending, error and disconnect lines | view/hud.gd `banner` → `_card` | yes: a framed card over the dimmed fight, the first line in Cinzel between thin rules |
+| Results and rematch | view/results_screen.gd | yes: a second after the last KO; the winner large in his victory pose, his name in his colour, places with stocks and falls, Again and Choose a stage (online: Leave) as themed buttons |
+| Data-file load errors, F1 overlay, F4 tuning panel | view/hud.gd, tuning panel | dev only; left plain on purpose |
+
+There are no countdown, GO or KO callouts in the game yet. When they're added, draw them with Tempest.HEAD and the palette.

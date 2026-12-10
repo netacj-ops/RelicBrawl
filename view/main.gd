@@ -67,6 +67,7 @@ var _won_at := -1
 var _ticks := 0
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
+var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
 var chooser: FighterSelect = null
@@ -341,6 +342,9 @@ func _reset_view() -> void:
 	_air_anim.fill("")
 	_air_from.resize(count)
 	_won_at = -1
+	if results != null:
+		results.queue_free()
+		results = null
 	effects.clear()
 	position = Vector2.ZERO
 	hud.sim = sim
@@ -436,10 +440,31 @@ func _physics_process(_delta: float) -> void:
 	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
+	hud.debug = overlay_on
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
+	_show_results()
 	queue_redraw()
 	over.queue_redraw()
+
+
+## The results a second after the last KO (the winner's victory pose plays first); gone if the win is taken back
+## (online, a guess: docs/net/DESIGN.md §3) or a new fight starts.
+func _show_results() -> void:
+	var won: bool = sim.winner() != -1 and _won_at >= 0
+	hud.results = results != null
+	if won and results == null and sim.frame - _won_at >= 60 and not _screen_open():
+		results = ResultsScreen.new(sim, PLAYER_COLOURS, lives_arg if lives_arg > 0 else tuning.lives, net != null)
+		results.again.connect(_confirm)
+		results.back.connect(func() -> void:
+			if net != null:
+				_leave()
+			else:
+				_back())
+		add_child(results)
+	elif (not won or _screen_open()) and results != null:  # a new fight, a taken-back win, or the stage select over it
+		results.queue_free()
+		results = null
 
 
 ## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.

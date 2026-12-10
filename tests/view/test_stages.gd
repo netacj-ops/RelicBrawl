@@ -43,7 +43,7 @@ func _stick(sel: StageSelect, device: int, axis: JoyAxis, value: float) -> void:
 	_press(sel, e)
 
 
-func _select(current := "swamp") -> StageSelect:
+func _select(current := "colosseum") -> StageSelect:
 	var sel := StageSelect.new(current)
 	add_child_autofree(sel)
 	watch_signals(sel)
@@ -108,14 +108,14 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("fjord")  # 2 columns: swamp colosseum / fjord temple / pyramid castle / Random
+	var sel := _select("temple")  # 2 columns: colosseum fjord / temple castle / pyramid swamp / Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 3, "right: temple")
+	assert_eq(sel.cursor, 3, "right: castle")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 5, "down: castle")
+	assert_eq(sel.cursor, 5, "down: swamp")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 6, "down from castle: the short last row's Random")
+	assert_eq(sel.cursor, 6, "down from swamp: the short last row's Random")
 	_key(sel, KEY_DOWN)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 	_key(sel, KEY_W)
