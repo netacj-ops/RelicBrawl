@@ -5,7 +5,9 @@ extends Sprite2D
 ## holds its poses the way its frame data says. The node's position is the fighter's ground point. View only.
 
 const PATH := "res://art/frames/%s/%s"
+const STAND_IN := "gladiator"
 
+var warrior := ""  # the name asked for, even when the stand-in shows
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
 var _cell := Vector2i(192, 160)
 var _strips: Dictionary = {}
@@ -15,6 +17,9 @@ func _init(warrior: String) -> void:
 	centered = false
 	region_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	self.warrior = warrior
+	if not FileAccess.file_exists(PATH % [warrior, warrior + ".json"]) and FileAccess.file_exists(Sim.FIGHTERS_DIR + warrior + ".json"):
+		warrior = STAND_IN  # a fighter whose drawings are not in yet
 	var path := PATH % [warrior, warrior + ".json"]
 	if not FileAccess.file_exists(path):
 		return

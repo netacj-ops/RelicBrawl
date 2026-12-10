@@ -41,6 +41,7 @@ func test_an_online_match_fights_with_the_files_values() -> void:
 func test_the_victory_counts_from_the_win_that_stands() -> void:
 	var game := _game()
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	game.sim.fighters[1].lives = 0
 	game._physics_process(1.0 / 60.0)

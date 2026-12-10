@@ -49,6 +49,13 @@ func test_a_warrior_without_frames_plays_nothing() -> void:
 	assert_false(p.play("run", 0))
 
 
+func test_a_fighter_shows_his_own_frames_or_the_stand_in() -> void:
+	var p := FramePlayer.new("ronin")
+	add_child_autofree(p)
+	assert_eq(p.warrior, "ronin")
+	assert_true(p.play("run", 0), "art/frames/ronin/, or the Gladiator's until those are in")
+
+
 ## MVP §8.6: the bound, lying, the lock and every getup show their own drawings (the owner's "kind aclunky").
 func test_lying_and_getting_up_show_their_drawings() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())

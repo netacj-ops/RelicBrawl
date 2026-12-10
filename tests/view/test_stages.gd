@@ -193,8 +193,9 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	assert_not_null(game.menu, "no command-line words: the menu")
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	assert_null(game.menu)
-	assert_not_null(game.picker, "Local play opens the stage select")
+	assert_not_null(game.picker, "Local play opens the fighter select, then the stage select")
 	var frame: int = game.sim.frame
 	for n in 3:
 		game._physics_process(1.0 / 60.0)
@@ -250,6 +251,7 @@ func test_a_click_on_a_tile_moves_no_slider_of_the_tuning_panel_left_open_under_
 	var game: Node2D = load("res://view/main.tscn").instantiate()
 	view.add_child(game)
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	var f4 := InputEventKey.new()
 	f4.physical_keycode = KEY_F4

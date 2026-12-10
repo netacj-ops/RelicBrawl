@@ -526,6 +526,7 @@ func test_the_stage_select_confirms_with_a_keyboards_attack_as_bound() -> void:
 func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	game._physics_process(1.0 / 60.0)
 	var esc := InputEventKey.new()
@@ -556,6 +557,7 @@ func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 	game.controls.back.emit()
 	assert_not_null(game.menu, "the menu's Controls goes back to the menu")
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	var f2 := InputEventKey.new()
 	f2.physical_keycode = KEY_F2
@@ -568,6 +570,7 @@ func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 func test_a_pad_joining_with_start_starts_a_bigger_fight_unpaused() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	InputReader.join(5)
 	InputReader.join(6)  # players 1 and 2 hold gamepads
@@ -727,6 +730,7 @@ func test_a_click_attacks_only_on_the_fight() -> void:
 	var game: Node2D = load("res://view/main.tscn").instantiate()
 	box.add_child(game)
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	game.panel.visible = true
 	await wait_process_frames(2)  # the menu and the stage select are gone

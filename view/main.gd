@@ -68,10 +68,12 @@ var _ticks := 0
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
 var picker: StageSelect = null
+var chooser: FighterSelect = null
 var pause: PausePanel = null
 var controls: ControlsScreen = null
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
+var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _told_code := false
 static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
 
@@ -141,9 +143,9 @@ static func _opening(join: String, host: String, words: PackedStringArray, left:
 func _open_menu() -> void:
 	_close_menu()
 	menu = Menu.new()
-	menu.local.connect(_pick_stage)
-	menu.host.connect(_pick_stage.bind(true))
-	menu.join.connect(_go_online)
+	menu.local.connect(_pick_fighters.bind(_pick_stage))
+	menu.host.connect(_pick_fighters.bind(_pick_stage.bind(true), true))
+	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
 	menu.controls.connect(_open_controls.bind(_open_menu))
 	add_child(menu)
 
@@ -168,7 +170,7 @@ func _open_controls(back_to: Callable) -> void:
 
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
-	return menu != null or picker != null or pause != null or controls != null
+	return menu != null or picker != null or pause != null or controls != null or chooser != null
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
@@ -185,6 +187,26 @@ func _pick_stage(hosting := false) -> void:
 			_restart())
 	picker.back.connect(_open_menu)
 	add_child(picker)
+
+
+## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going
+## online, where only player 1 picks). Back, the menu.
+func _pick_fighters(then: Callable, online := false) -> void:
+	_close_menu()
+	var who := func() -> Array[bool]:
+		var cpu: Array[bool] = []
+		for i in (1 if online else count):
+			cpu.append(not online and _is_cpu(i))
+		return cpu
+	chooser = FighterSelect.new(picks, who)
+	chooser.colours = PLAYER_COLOURS
+	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
+		for i in chose.size():
+			picks[i] = chose[i]
+		_close_menu()
+		then.call())
+	chooser.back.connect(_open_menu)
+	add_child(chooser)
 
 
 func _set_stage(id: String) -> void:
@@ -206,11 +228,12 @@ static func _param(key: String) -> String:
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
 ## needs a new click on the fight.
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker, pause, controls]:
+	for screen: CanvasLayer in [menu, picker, pause, controls, chooser]:
 		if screen != null:
 			screen.queue_free()
 	menu = null
 	picker = null
+	chooser = null
 	pause = null
 	controls = null
 	InputReader.mouse_down.clear()
@@ -228,6 +251,7 @@ func _go_online(code: String, link: Transport = null) -> void:
 		link = web
 	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
 	net = NetGame.new(Tuning.from_file(), Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
+	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
@@ -285,7 +309,7 @@ func _read_args() -> void:
 
 
 func _restart() -> void:
-	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves)
+	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count))
 	_reset_view()
 
 
@@ -304,8 +328,21 @@ func _reset_view() -> void:
 	effects.clear()
 	position = Vector2.ZERO
 	hud.sim = sim
+	_show_fighters()
 	hud.after_win = "Enter: again      Esc: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
 	hud.reset()
+
+
+## Each player's drawn frames follow his fighter in the sim (a stand-in until his are drawn: view/frame_player.gd).
+func _show_fighters() -> void:
+	for i in sim.fighters.size():
+		var fighter: String = sim.fighter_names[i] if not sim.fighter_names.is_empty() else WARRIOR
+		if frames[i].warrior != fighter:
+			var drawn := FramePlayer.new(fighter)
+			drawn.z_index = frames[i].z_index
+			add_child(drawn)
+			frames[i].queue_free()
+			frames[i] = drawn
 
 
 func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
@@ -437,7 +474,7 @@ func _advance_phase(i: int) -> void:
 ## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
 func _walk_name(i: int, f: Fighter) -> String:
 	var v: int = absi(f.vx)
-	var w: int = sim.tuning.walk_speed
+	var w: int = sim.fighters[i]._t.walk_speed
 	var want: String = "walk_slow" if v * 3 < w else ("walk_middle" if v * 4 < w * 3 else "walk")
 	return want if _has(i, want) else "walk"
 
