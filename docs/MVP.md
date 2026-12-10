@@ -202,7 +202,7 @@ All tests pass, including the 46 that exist today (34 in `tests/core/`, which Tr
 | 2 | Keyboard 2 and the gamepad in seat 2, both at once. The CPU plays fighter 2 while seat 2 has no gamepad (F6 sets its mode, or OFF for keyboard 2) |
 | 3, 4 | The gamepads in seats 3 and 4. Without one the CPU plays them |
 
-A gamepad takes the lowest free seat with its first button press, any button (`InputReader.join`); the HUD says "Gamepad joined: P2", and a seat past the fighters on screen adds fighters, which restarts the match. An unplugged gamepad frees its seat; plugged in again, a button press seats it again. In a browser a gamepad shows up only once a button is pressed on it, so that press is its join. The HUD's hint line names who holds which gamepad, or says how to join.
+A gamepad takes the lowest free seat with its first button press, any button (`InputReader.join`); the HUD says "Gamepad joined: P2", and a seat past the fighters on screen adds fighters, which restarts the match. An unplugged gamepad frees its seat; plugged in again, a button press seats it again. After an online session the gamepads keep their seats, each with its fighter, and F6's CPU mode stays. In a browser a gamepad shows up only once a button is pressed on it, so that press is its join. The HUD's hint line names who holds which gamepad, or says how to join.
 
 The game opens on a menu (`view/menu.gd`): Local play, which leads to the stage select (§11 Track D), Host online, which leads to the stage select too (the room then fights on the host's pick), Join with a friend's code (`docs/net/DESIGN.md`), and Controls (§2.2). Any command-line word except `rooms=` skips it (§2.5).
 
@@ -2792,6 +2792,8 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_a_click_attacks_only_on_the_fight` | `main.tscn` in a SubViewport with the tuning panel open, clicks pushed through its GUI: one on the panel is not P1's Attack; one on the fight is, until its release; one held across the pause panel needs a new click |
 | tests/view/test_game_flow.gd | `test_the_key_hint_counts_only_the_fights_frames` | `main.tscn`: 600 ticks on the menu and 60 on the stage select, then a fight: the key hint shows on its 1st and 599th frame, and is gone on its 600th (DATA-2) |
 | | `test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online` | F2, then a win: Enter's rematch steps; F2, a win, Esc and a stage pick: that fight steps; F2, then `_go_online()`: `paused` is false (VIEW-3) |
+| | `test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay` | Pads in seats 1 to 3, F6 and F9 pressed, then a new `main.tscn` (what `_leave()`'s reload makes): 3 fighters, the CPU mode OFF, the stick jump as F9 left it (VIEW-4) |
+| | `test_after_a_win_the_menu_shows_a_fresh_fight_behind_it` | A local win, Esc, then back from the stage select: the menu, over a sim with no winner (VIEW-6) |
 
 `tests/view/test_controls.gd` and `test_game_flow.gd` save to their own `user://test_controls_<process id>.json` and `user://test_game_flow_<process id>.json`, and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
 

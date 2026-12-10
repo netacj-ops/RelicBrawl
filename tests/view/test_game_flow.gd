@@ -121,3 +121,32 @@ func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
 	_key(game, KEY_F2)
 	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
 	assert_false(game.paused, "online, where F2 is off, nothing stays frozen")
+
+
+## The full audit's VIEW-4. Leaving an online session loads the scene again (_leave()). The gamepads keep their seats
+## (InputReader.seats is static), so each must keep a fighter: a pad in seat 3 had none, and a seated pad cannot join
+## again. F6's CPU mode stays too, as F9's stick jump does (saved with the controls).
+func test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay() -> void:
+	InputReader.seats.assign([10, 11, 12, -1])
+	var game := _game()
+	game._close_menu()
+	_key(game, KEY_F6)  # FIGHT to OFF
+	var stick_jump: bool = Bindings.flip_pad_tap_jump()  # F9
+	var again := _game()  # what _leave()'s reload makes
+	assert_eq([again.count, again.sim.fighters.size()], [3, 3], "a fighter for the pad in seat 3")
+	assert_eq(again.cpu_mode, Bot.Mode.OFF, "F6's CPU mode stays")
+	assert_eq(Bindings.players[0].pad.tap_jump, stick_jump, "F9's stick jump stays")
+	again.cpu_mode = Bot.Mode.FIGHT
+
+
+## The full audit's VIEW-6. After a win, Esc and then back from the stage select: the menu showed the last fight with
+## its win banner ("PLAYER 1 WINS", "Enter or Start: again") across its buttons. Now a fresh fight, as at the start.
+func test_after_a_win_the_menu_shows_a_fresh_fight_behind_it() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	game.sim.fighters[1].lives = 0  # player 1 wins
+	_key(game, KEY_ESCAPE)
+	game.picker.back.emit()
+	assert_not_null(game.menu)
+	assert_eq(game.sim.winner(), -1, "no winner behind the menu, so no win banner")

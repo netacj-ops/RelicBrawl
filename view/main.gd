@@ -47,7 +47,7 @@ var sim: Sim
 var count := 2
 var seed_value := 12345
 var lives_arg := 0  # 0 = the tuning's
-var cpu_mode: int = Bot.Mode.FIGHT
+static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
 var cpu_args: Array[int] = []
 var paused := false
 var overlay_on := false
@@ -78,6 +78,9 @@ static var _left := false  # an online session was left in this run; kept across
 
 func _ready() -> void:
 	_read_args()
+	for s in MAX_PLAYERS:
+		if InputReader.has_pad(s):
+			count = maxi(count, s + 1)  # after _leave() the pads keep their seats: each keeps a fighter
 	tuning = Tuning.from_file()
 	InputReader.tuning = tuning
 	moves = Moves.from_file()
@@ -140,6 +143,8 @@ static func _opening(join: String, host: String, words: PackedStringArray, left:
 
 func _open_menu() -> void:
 	_close_menu()
+	if sim.winner() != -1:
+		_restart()  # a fresh fight behind the menu, as at the start, not the last one's win banner
 	menu = Menu.new()
 	menu.local.connect(_pick_stage)
 	menu.host.connect(_pick_stage.bind(true))
