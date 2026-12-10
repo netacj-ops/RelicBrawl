@@ -2110,3 +2110,13 @@ The owner chose to widen the Drowned Causeway ("yesfix ALL"). One picture, gpt_i
 | Picture | Job id |
 |---|---|
 | causeway, widened with broken bridge ends | `220d9ed5-05e5-4551-a4eb-f602a538e355` |
+
+## Getup attack back sweep (2026-12-10, owner-approved hitbox-audit pick 1, cap 25 credits, balance 126.5 before)
+
+The back hit (frames 18-19) was not drawn: both drawings showed the blade in front. One edit job per fighter,
+from the game cell scaled x4 nearest (no other reference), gpt_image_2_6 high 1k 1:1.
+
+| Job id | Model | Credits | File | Note |
+|---|---|---|---|---|
+| 0f254c49-8caf-4885-90cb-9e7899078249 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/getup_back/draw_back_1.png` | Gladiator getup_attack cell 5: sword arm back, blade low behind him |
+| 44d2e671-df38-41c6-a7d2-d3da0b153ced | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_back/draw_back_1.png` | Ronin getup_attack cell 6: two-handed katana low behind him |

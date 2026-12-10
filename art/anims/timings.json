@@ -4,22 +4,22 @@
  "classes": {
   "short_sword": {
    "jab1": {"len": 18, "active": [[4, 5]]}, "jab2": {"len": 20, "active": [[4, 5]]}, "jab3": {"len": 30, "active": [[5, 7]]},
-   "ftilt": {"len": 30, "active": [[8, 10]]}, "utilt": {"len": 28, "active": [[6, 10]]}, "dtilt": {"len": 24, "active": [[6, 8]]},
-   "dash_attack": {"len": 36, "active": [[8, 11]]},
-   "fsmash": {"len": 46, "active": [[14, 17]], "charge": 6}, "usmash": {"len": 44, "active": [[11, 15]], "charge": 5},
-   "dsmash": {"len": 46, "active": [[8, 10], [16, 18]], "charge": 4},
-   "nair": {"len": 40, "active": [[5, 20]]}, "fair": {"len": 36, "active": [[7, 10]]}, "bair": {"len": 36, "active": [[8, 11]]},
-   "uair": {"len": 34, "active": [[6, 10]]}, "dair": {"len": 46, "active": [[12, 16]]},
+   "ftilt": {"len": 37, "active": [[8, 10]]}, "utilt": {"len": 36, "active": [[6, 10]]}, "dtilt": {"len": 24, "active": [[6, 8]]},
+   "dash_attack": {"len": 47, "active": [[12, 15]]},
+   "fsmash": {"len": 53, "active": [[14, 17]], "charge": 6}, "usmash": {"len": 60, "active": [[11, 15]], "charge": 5},
+   "dsmash": {"len": 59, "active": [[8, 10], [16, 18]], "charge": 4},
+   "nair": {"len": 47, "active": [[5, 20]]}, "fair": {"len": 36, "active": [[7, 10]]}, "bair": {"len": 36, "active": [[8, 11]]},
+   "uair": {"len": 45, "active": [[6, 10]]}, "dair": {"len": 53, "active": [[12, 16]]},
    "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}
   },
   "katana": {
    "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 34, "active": [[6, 7]]},
-   "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 32, "active": [[6, 9]]}, "dtilt": {"len": 24, "active": [[6, 7]]},
-   "dash_attack": {"len": 40, "active": [[9, 11]]},
-   "fsmash": {"len": 50, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 48, "active": [[11, 13]], "charge": 5},
-   "dsmash": {"len": 50, "active": [[7, 8], [14, 15]], "charge": 3},
-   "nair": {"len": 40, "active": [[5, 7], [9, 11]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 40, "active": [[8, 10]]},
-   "uair": {"len": 36, "active": [[5, 8]]}, "dair": {"len": 50, "active": [[11, 14]]},
+   "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 37, "active": [[6, 9]]}, "dtilt": {"len": 24, "active": [[6, 7]]},
+   "dash_attack": {"len": 48, "active": [[12, 14]]},
+   "fsmash": {"len": 54, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 61, "active": [[11, 13]], "charge": 5},
+   "dsmash": {"len": 64, "active": [[7, 8], [14, 15]], "charge": 3},
+   "nair": {"len": 49, "active": [[5, 7], [9, 11]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 40, "active": [[8, 12]]},
+   "uair": {"len": 45, "active": [[5, 8]]}, "dair": {"len": 55, "active": [[11, 14]]},
    "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}
   },
   "longsword": {

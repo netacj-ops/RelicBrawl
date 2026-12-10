@@ -37,7 +37,8 @@ const BANDS := {
 
 # §10 target 2's cases: the aerial, the left stick's x on frames 1 to 4, where the target stands (px; behind < 0).
 const SHORT_HOPS := [["nair", 0, 0], ["nair", 0, 20], ["nair", 0, -20], ["fair", 64, 10], ["fair", 64, 25],
-	["fair", 64, 40], ["bair", -64, -15], ["bair", -64, -25], ["bair", -64, -40]]
+	["fair", 64, 40], ["bair", -64, -15], ["bair", -64, -25]]  # -40 left out: the bair is fitted to the drawn
+# chest-high thrust (the owner's hitbox-audit pick 3), which passes over a target that far behind
 
 const ENTRY_FIELDS: PackedStringArray = ["key", "value", "default", "min", "max", "step", "unit", "group", "label"]
 
@@ -196,7 +197,7 @@ func test_tuning_defaults_equal_the_code() -> void:
 func test_forward_smash_kos_between_90_and_140_at_centre_stage() -> void:
 	if not _moves_loaded():
 		return
-	assert_between(_lowest_ko(200, InputFrame.C_RIGHT), 90, 140,
+	assert_between(_lowest_ko(215, InputFrame.C_RIGHT), 90, 140,  # 25 px: inside the drawn stab (hitbox pick 2)
 			"fsmash's lowest KO % at centre stage (the model: 128; -1 = none up to 200)")
 
 
@@ -309,8 +310,9 @@ func test_no_ground_attack_is_punishable_on_hit() -> void:
 				bad.append("%s: at no distance from 0 to 80 px is it the first hit" % at)
 				continue
 			var d: int = closest[side][n]
-			# fsmash at 0 and 5 % waits for the owner's decision (§14 target 4).
-			var percents: Array = [10, 15, 20, 25, 30, 60, 100, 150] if mv.name == "fsmash" else [0, 30, 60, 100, 150]
+			# fsmash at 0 to 10 % waits for the owner's decision (§14 target 4; 10 % since hitbox pick 2's shorter reach,
+			# which sends him less far: a higher bkb would fix it).
+			var percents: Array = [15, 20, 25, 30, 60, 100, 150] if mv.name == "fsmash" else [0, 30, 60, 100, 150]
 			for p: int in percents:
 				var r := _punish(mv.id, side * d, p)
 				if r.ko:
@@ -549,7 +551,7 @@ func _punish(id: int, d: int, p: int) -> Dictionary:
 			if not _victim_event(sim, "hit").is_empty():
 				hit_step = step
 				hit_x = vic.x
-				r.a = step + att.hitlag + moves.get_move(id).iasa - att.state_frame
+				r.a = step + att.hitlag + moves.get_move(id).iasa_hit - att.state_frame  # a hit ends at iasa_hit
 			elif not att.attacking():
 				return r  # the move ended without a hit
 		elif r.v < 0 and _acts(vic, began, began_stun):
@@ -578,3 +580,28 @@ static func _repeats_earlier(mv: Moves.Move, n: int) -> bool:
 		if e != h and e.id == h.id and (e.damage == h.damage or h.tags.has("late")) and e.last < h.first:
 			return true
 	return false
+
+
+## The owner's hitbox-audit pick 4: a whiff plays the slower ending, a hit on a body ends at iasa_hit, and a hit on a
+## shield counts as a whiff (Ultimate's shield safety uses the move's whole ending).
+func test_a_hit_ends_the_move_sooner_than_a_whiff_or_a_shield() -> void:
+	if not _moves_loaded():
+		return
+	var mv := moves.get_move(Moves.id_of("fsmash"))
+	assert_lt(mv.iasa_hit, mv.iasa, "fsmash has a shorter ending on hit")
+	for shielding in [false, true]:
+		var sim := _fight(200, 215)
+		var att: Fighter = sim.fighters[0]
+		_set_into(att, mv.id)
+		var held: int = InputFrame.pack(InputFrame.SHIELD, 0, 0) if shielding else N
+		for k in 6:
+			_step(sim, N, held)  # the shield is up before the hit
+		var steps := 0
+		while att.state == S.ATTACK and steps < 200:
+			_step(sim, N, held)
+			steps += 1
+		assert_eq(att.hit_mask & Fighter.LANDED != 0, not shielding, "LANDED only on a body hit")
+		assert_eq(att.state_frame if att.state == S.ATTACK else -1, -1, "the move ended")
+		var cut: int = att._hit_cut(mv)
+		assert_eq(cut, 0 if shielding else mv.iasa - mv.iasa_hit, "the shield keeps the whole ending")
+

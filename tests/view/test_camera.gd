@@ -259,7 +259,7 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	var same := true
 	var kos := 0
 	var nearest := FRAME.size.x
-	for k in 1800:
+	for k in 3000:  # long enough for a KO with the slower whiff endings (hitbox pick 4)
 		var inputs := PackedInt32Array([Bot.think(bare, 0, Bot.Mode.FIGHT), Bot.think(bare, 1, Bot.Mode.FIGHT)])
 		bare.step(inputs)
 		game.sim.step(inputs)

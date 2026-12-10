@@ -24,6 +24,7 @@ class Move:
 	var kind: int
 	var len: int
 	var iasa: int
+	var iasa_hit := -1    # on a hit the move may end this soon (the whiff keeps iasa); -1 = iasa
 	var charge := -1             # the frame a smash waits on while charging; -1 if none
 	var next := -1               # move id, -1 if none
 	var next_from := -1          # after this jab hit a fighter or a shield
@@ -178,6 +179,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 		errors.append("%s: \"kind\" must be one of %s." % [at, ", ".join(KIND_NAMES)])
 	mv.len = _num(d, "len", 1, 300, at, errors)
 	mv.iasa = _num(d, "iasa", 0, 300, at, errors)
+	mv.iasa_hit = _num(d, "iasa_hit", 0, mv.iasa, at, errors) if d.has("iasa_hit") else mv.iasa
 	var boxes: Variant = d.get("hitboxes")
 	if typeof(boxes) != TYPE_ARRAY or boxes.is_empty():
 		errors.append("%s: \"hitboxes\" must be a list with at least one hitbox." % at)

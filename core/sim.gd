@@ -356,7 +356,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		for r in found:
 			if r.t != t or r.shield:
 				continue
-			fighters[r.a].hit_mask |= 1 << t
+			fighters[r.a].hit_mask |= (1 << t) | Fighter.LANDED
 			if broken:
 				r.voided = true  # the shield broke this frame: the mask bit and nothing else
 				continue

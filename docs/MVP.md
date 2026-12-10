@@ -507,6 +507,7 @@ Rules for both files:
 | `kind` | move | `"jab"`, `"tilt"`, `"dash"`, `"smash"`, `"aerial"` or `"getup"`. Decides ground or air, and the shieldstun factor |
 | `len` | move | Total frames. The move shows frames 0 to `len − 1` |
 | `iasa` | move | The first frame on which you can act instead. After the last hitbox frame, at most `len`. Ultimate's first actionable frame (FAF) is `iasa + 1` |
+| `iasa_hit` | move | Optional, at most `iasa`: a move that hit a body ends here (and `len` as much earlier); a whiff or a hit only on a shield plays the whole `iasa`. The owner's hitbox-audit pick 4 (2026-12-10): whiffs got the sword fighters' longer endings, hits kept the old ones |
 | `hitboxes` | move | A list, in `id` order, and by `from` within one `id` |
 | `charge` | smash only | The frame the move waits on while charging. Before the first hitbox frame |
 | `next`, `next_from` | jab1, jab2 | The move that a waiting Attack or Smash press, or Attack held, starts, and from which frame, once this jab has hit a fighter or a shield |

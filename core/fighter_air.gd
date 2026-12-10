@@ -136,10 +136,10 @@ func _start_aerial(id: int) -> void:
 ## AIR_ATTACK (MVP §4.2, §4.3): AIR at len; from iasa the air order; before it, fast fall and drift only.
 func _air_attack() -> void:
 	var mv: Moves.Move = _moves.get_move(move)
-	if state_frame >= mv.len:
+	if state_frame >= mv.len - _hit_cut(mv):
 		_enter(State.AIR)
 		_air()
-	elif state_frame >= mv.iasa:
+	elif state_frame >= mv.iasa - _hit_cut(mv):
 		_air()
 	else:
 		if _fast_fall_starts():
@@ -179,3 +179,9 @@ func _fast_fall_starts() -> bool:
 	if ledge_drop > 0:
 		return _flick_y(1, LEDGE_DIVE_STICK, LEDGE_DIVE_FLICK)
 	return _flick_y(1, DIVE_STICK, DIVE_FLICK)
+
+
+## Frames a hit takes off the move's ending: a whiff or a shield keeps the whole iasa (Ultimate's shield safety), a hit
+## on a body ends at iasa_hit (the owner's hitbox-audit pick 4). 1 << 29 is Fighter.LANDED.
+func _hit_cut(mv: Moves.Move) -> int:
+	return mv.iasa - mv.iasa_hit if hit_mask & (1 << 29) != 0 else 0

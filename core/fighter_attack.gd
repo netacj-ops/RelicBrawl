@@ -149,7 +149,7 @@ func _attack() -> void:
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.ATTACK)
 			or _use(InputFrame.SMASH) or _use(InputFrame.GRAB) or InputFrame.held(_input, InputFrame.ATTACK)):  # Grab continues a jab
 		_start_attack(mv.next, facing)
-	elif state_frame >= mv.len or (state_frame >= mv.iasa and _wants_to_act()):
+	elif state_frame >= mv.len - _hit_cut(mv) or (state_frame >= mv.iasa - _hit_cut(mv) and _wants_to_act()):
 		_enter(State.IDLE)
 		_standing()
 	else:

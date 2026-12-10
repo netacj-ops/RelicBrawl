@@ -429,7 +429,8 @@ func _punish(a: Def, b: Def, id: int, d: int, p: int) -> Dictionary:
 		if hit_step == 0:
 			if not _victim_event(sim, "hit").is_empty():
 				hit_step = step
-				r.a = step + att.hitlag + a.moves.get_move(id).iasa - att.state_frame
+				var hmv: Moves.Move = a.moves.get_move(id)
+				r.a = step + att.hitlag + (hmv.get("iasa_hit") if "iasa_hit" in hmv else hmv.iasa) - att.state_frame  # a hit may end sooner than a whiff (iasa_hit)
 			elif not att.attacking():
 				return r
 		elif r.v < 0 and _acts(vic, began, began_stun):

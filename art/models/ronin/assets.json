@@ -6081,5 +6081,12 @@
   "job_id": "34ee2496-af1f-42bf-81cf-cff1c077071c",
   "credits": 1.25,
   "prompt_short": "Dense redraw (batch 2, smashes, bair spike, air dodge, teeter, shield_break): shield_break drawing 34"
+ },
+ {
+  "file": "art/reference/ronin/getup_back/draw_back_1.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; ref: the getup_attack game cell x4)",
+  "job_id": "44d2e671-df38-41c6-a7d2-d3da0b153ced",
+  "credits": 1.25,
+  "prompt_short": "Getup attack back sweep (hitbox audit pick 1): cell 6 with the blade low behind him"
  }
 ]

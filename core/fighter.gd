@@ -161,6 +161,7 @@ const SDI_LINE := 7921            # 89 squared: an SDI push crosses the 0.7 line
 const SDI_WAIT := 3               # frozen steps between SDI pushes
 const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
 const QUEUED := 1 << 30           # hit_mask's flag: this use of the move is in the stale queue (MVP §5)
+const LANDED := 1 << 29           # hit_mask's flag: it hit a body, not only a shield (ends at iasa_hit)
 
 # The shield and dodges (MVP §2.4, §6.6), Ultimate's values.
 const SHIELD_MIN := 3             # the shield stays up at least this many frames
