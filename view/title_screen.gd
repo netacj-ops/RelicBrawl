@@ -23,6 +23,10 @@ var _duel: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DUEL))  
 const DUEL := "res://art/ui/title/duel.json"
 const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
 const SEAM := 24  # frames of fade out and in where the recording loops
+## Only the duel's opening 20 s loop (the owner: "the title screen has an artifact that flys across for no reason"):
+## after tick 1235 the Ronin is launched off the top, later KO'd off the side, and respawns sliding down out of the
+## sky in his idle pose across the logo. Up to here both stay on the bridge, on screen.
+const LOOP := 1230
 var _gone := false
 
 
@@ -82,8 +86,9 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var ticks: Array = _duel.ticks
-	var n: int = int(_t * 60.0) % ticks.size()
-	var fade: float = clampf(minf(n, ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0)
+	var count: int = mini(LOOP, ticks.size())
+	var n: int = int(_t * 60.0) % count
+	var fade: float = clampf(minf(n, count - 1 - n) / float(SEAM), 0.0, 1.0)
 	for k in _fighters.size():
 		var f: FramePlayer = _fighters[k]
 		var row: Array = ticks[n][k]  # [anim, anim frame, facing, x, y (world px x10), shake]
