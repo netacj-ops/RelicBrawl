@@ -94,16 +94,16 @@
   "clank": {
    "file": "clank.png",
    "cell": [
-    150,
-    73
+    122,
+    72
    ],
-   "frames": 16,
+   "frames": 12,
    "ticks": 2,
    "anchor": [
-    77,
-    42
+    61,
+    41
    ],
-   "use": "clank (no event yet in effects.gd): between the two hitboxes",
+   "use": "clank: where the two hitboxes meet",
    "source": "pixelfx impacts/parry"
   },
   "ko_burst": {
@@ -180,6 +180,96 @@
    ],
    "use": "a fast fall's start, in place of the code-drawn twinkle: at his chest, GLINT_UP above the feet (new)",
    "source": "pixelfx pickups/collect-burst"
+  },
+  "rebound": {
+   "file": "rebound.png",
+   "cell": [
+    56,
+    39
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    22,
+    23
+   ],
+   "use": "rebound: at the attacker's hitbox, after a clank",
+   "source": "pixelfx impacts/hit-spark"
+  },
+  "footstool_puff": {
+   "file": "footstool_puff.png",
+   "cell": [
+    129,
+    42
+   ],
+   "frames": 14,
+   "ticks": 2,
+   "anchor": [
+    64,
+    28
+   ],
+   "use": "footstool: under the jumper's feet",
+   "source": "pixelfx impacts/heavy-landing"
+  },
+  "footstool_hit": {
+   "file": "footstool_hit.png",
+   "cell": [
+    65,
+    44
+   ],
+   "frames": 7,
+   "ticks": 2,
+   "anchor": [
+    22,
+    26
+   ],
+   "use": "footstool: on the stooled fighter's head",
+   "source": "pixelfx impacts/hit-spark"
+  },
+  "edge_slip": {
+   "file": "edge_slip.png",
+   "cell": [
+    65,
+    42
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    0,
+    28
+   ],
+   "use": "edge slip (teeter fall): at the ledge corner, flipped with facing (drawn for facing right)",
+   "source": "pixelfx impacts/heavy-landing"
+  },
+  "parry": {
+   "file": "parry.png",
+   "cell": [
+    54,
+    63
+   ],
+   "frames": 9,
+   "ticks": 2,
+   "anchor": [
+    25,
+    33
+   ],
+   "use": "parry: at the parrying fighter's chest",
+   "source": "pixelfx pickups/collect-burst"
+  },
+  "grab_catch": {
+   "file": "grab_catch.png",
+   "cell": [
+    57,
+    39
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    22,
+    23
+   ],
+   "use": "grab: at the grab box, tinted with the grabber's colour",
+   "source": "pixelfx impacts/hit-spark"
   }
  }
 }

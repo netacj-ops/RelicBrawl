@@ -23,7 +23,7 @@ func _kinds(fx: Effects) -> Array:
 
 func test_every_sheet_is_whole_cells_in_a_row() -> void:
 	var sheets := Effects.load_sheets(Effects.FX_DIR)
-	assert_eq(sheets.size(), 12, "fx.json's 12 sheets")
+	assert_eq(sheets.size(), 18, "fx.json's 18 sheets")
 	for fx_name: String in sheets:
 		var s: Dictionary = sheets[fx_name]
 		assert_not_null(s.tex, fx_name)
@@ -68,6 +68,10 @@ func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	fx.clear()
 	fx.step(_one({"type": "shield_break", "target": 1, "x": 0, "y": 0}))
 	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_break", Color.BLUE.lightened(0.5)], "tinted like the ring")
+	fx.clear()
+	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20}))
+	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["parry", Color.WHITE], "the parry's gold glint, untinted")
+	assert_gt(fx.flash, 0, "and a short screen flash")
 	fx.clear()
 	fx.step(_one({"type": "bounce", "player": 0, "x": 80 * Fighter.SUB, "y": 200 * Fighter.SUB, "surface": 1}))
 	assert_eq(fx._fx[0].kind, "land_dust")

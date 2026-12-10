@@ -24,6 +24,8 @@ EMBER = "#6e1a1a,#d2462a,#f5a03c,#ffe08a,#ffffff"          # the UI's ember.json
 GREY = "#2a2a2a,#555555,#808080,#aaaaaa,#d4d4d4,#ffffff"   # for the sheets the view tints
 SAND = "#4e4436,#6e604e,#a89478,#d4c3a2,#efe4c8"
 STORM = "#2e2070,#6a52e0,#a99cff,#dfe4ff,#ffffff"          # the UI's storm.json: the meteor hit
+STEEL = "#3a4250,#7a8494,#b8c2d0,#e8eef6,#ffffff"          # metal on metal: clank, rebound, footstool
+GOLD = "#6a4a18,#c08a30,#f0cc70,#fff2c8,#ffffff"           # the parry glint
 GLINT = "#3a3070,#7a6ad0,#b8b0ff,#e4e0ff,#ffffff"          # pale blue-violet, like Ultimate's twinkle
 TICKS = 2
 # name: pixelfx id, ramp, snap to ember.json, more options, drawings kept, anchor (flash: the first drawing's centre,
@@ -39,8 +41,6 @@ SPEC = {
     "shield_ring": ("impacts/parry", GREY, False, {}, 20, "flash", None, True, "shield_hit: at the hit point"),
     "shield_break": ("impacts/crit-hit", GREY, False, {}, 22, "flash", None, True,
                      "shield_break, in place of the code-drawn flash: at the event point, tinted (new)"),
-    "clank": ("impacts/parry", EMBER, True, {}, 16, "flash", None, False,
-              "clank (no event yet in effects.gd): between the two hitboxes"),
     "ko_burst": ("explosions/plasma-explosion", GREY, False, {"accent": ["#202020", "#505050", "#909090", "#d0d0d0",
                  "#ffffff"]}, 26, "flash", "right", True,
                  "ko: at the blast line, turned to point into the screen (drawn pointing right)"),
@@ -52,6 +52,19 @@ SPEC = {
                     "a ledge grab, from LEDGE_HANG's state_frame 1: at the ledge corner (greyscale: tint it or not)"),
     "fastfall_glint": ("pickups/collect-burst", GLINT, False, {}, 8, "flash", None, False,
               "a fast fall's start, in place of the code-drawn twinkle: at his chest, GLINT_UP above the feet (new)"),
+    # the owner: "add edge slip and clanks and footstool all with pixlefx" (sample: tools/art/fx/fx_moves_sample.py)
+    "clank": ("impacts/parry", STEEL, False, {}, 12, "flash", None, False, "clank: where the two hitboxes meet"),
+    "rebound": ("impacts/hit-spark", STEEL, False, {"height": 8}, 6, "flash", None, False,
+                "rebound: at the attacker's hitbox, after a clank"),
+    "footstool_puff": ("impacts/heavy-landing", SAND, False, {"stone": "#6e604e"}, 14, "pivot", None, False,
+                       "footstool: under the jumper's feet"),
+    "footstool_hit": ("impacts/hit-spark", STEEL, False, {"height": 14}, 7, "flash", None, False,
+                      "footstool: on the stooled fighter's head"),
+    "edge_slip": ("impacts/heavy-landing", SAND, False, {"stone": "#6e604e"}, 18, "pivot", "right", False,
+                  "edge slip (teeter fall): at the ledge corner, flipped with facing (drawn for facing right)"),
+    "parry": ("pickups/collect-burst", GOLD, False, {}, 9, "flash", None, False, "parry: at the parrying fighter's chest"),
+    "grab_catch": ("impacts/hit-spark", GREY, False, {"height": 10}, 6, "flash", None, True,
+                   "grab: at the grab box, tinted with the grabber's colour"),
 }
 
 
