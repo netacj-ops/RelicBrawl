@@ -29,6 +29,7 @@ const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
+const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
@@ -63,6 +64,7 @@ var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
+var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
 var frames: Array[FramePlayer] = []
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
@@ -119,6 +121,17 @@ func _ready() -> void:
 	over.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	over.draw.connect(_draw_over)
 	add_child(over)
+	for i in MAX_PLAYERS:
+		var b := ColorRect.new()
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.visible = false
+		var m := ShaderMaterial.new()
+		m.shader = BUBBLE
+		var c: Color = PLAYER_COLOURS[i]
+		m.set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
+		b.material = m
+		over.add_child(b)
+		bubbles.append(b)
 	effects.z_index = over.z_index + 1
 	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	effects.colours = PLAYER_COLOURS
@@ -827,15 +840,23 @@ func _draw() -> void:
 ## Over the fighters, in world px: the shield bubbles, and with F1 the hurtboxes and hitboxes.
 func _draw_over() -> void:
 	var sub := float(Fighter.SUB)
+	for b: ColorRect in bubbles:  # hidden unless shielding below: OUT, past `count` and after the win too
+		b.visible = false
 	for i in count:
 		var f: Fighter = sim.fighters[i]
 		if f.state == S.OUT:
 			continue
-		if f.shielding() and sim.winner() == -1:
+		if f.shielding() and sim.winner() == -1:  # the owner: "also the bubble shield looks bad"; on fable-refine's sample: "Yes, wire it"
 			var c: Vector3i = f.shield_circle()
-			var centre := Vector2(c.x, c.y) / sub
-			over.draw_circle(centre, c.z / sub, Color(PLAYER_COLOURS[i], 0.35))
-			over.draw_arc(centre, c.z / sub, 0.0, TAU, 32, PLAYER_COLOURS[i].lightened(0.5), -1.0)
+			var px: float = roundf(4.0 * c.z / sub + 2.0)  # art px across: the diameter at 2 art px a world px, plus 2
+			var b: ColorRect = bubbles[i]
+			b.visible = true
+			b.size = Vector2(px, px) / VIEW_SCALE
+			b.position = Vector2(c.x, c.y) / sub - b.size / 2.0
+			var m := b.material as ShaderMaterial
+			m.set_shader_parameter("px", px)
+			m.set_shader_parameter("health", float(f.shield_hp) / maxi(sim.tuning.shield_max, 1))  # here, not in core/: core is integers only
+			m.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)  # cosmetic pulse: wall clock, outside the sim
 		if not overlay_on:
 			continue
 		for h in f.hurtboxes():
