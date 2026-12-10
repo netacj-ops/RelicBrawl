@@ -1,0 +1,131 @@
+class_name ResultsScreen
+extends CanvasLayer
+## The results (the owner: "the rest of the ui like this player wins needs to be in our theme"): over the frozen fight,
+## a slow plum fade; the winner large, in his victory pose, graded into the dusk; his name in Cinzel in his colour
+## between thin rules, like THE TEMPEST; every player's place, stocks left and falls; and two themed buttons:
+## again (Enter or Start) and choose a stage (Esc or Back) — online, again and leave. view/main.gd opens it a second
+## after the last KO and acts on its signals. Calm: a fade and the light rain, nothing loud.
+
+signal again
+signal back
+
+const GRADE := Color(0.9, 0.85, 0.9)
+
+var _figure: FramePlayer
+var _t := 0.0
+var _armed: BaseButton = null
+
+
+## sim: the ended match; colours: the players'; start_lives: each one's stocks at the start; online: the buttons say
+## leave, not choose a stage.
+func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool) -> void:
+	layer = 8  # over the HUD (5), under the menus (10)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.modulate.a = 0.0
+	add_child(root)
+	create_tween().tween_property(root, "modulate:a", 1.0, 0.6)
+	var dim := ColorRect.new()
+	dim.color = Color(Tempest.INK, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var rain := Tempest.Rain.new()
+	rain.alpha = 0.18
+	root.add_child(rain)
+	var w: int = sim.winner()
+	if w >= 0:  # the winner, twice his size, on a soft shadow
+		var shadow := Panel.new()
+		var oval := StyleBoxFlat.new()
+		oval.bg_color = Color(0, 0, 0, 0.28)
+		oval.set_corner_radius_all(8)
+		shadow.add_theme_stylebox_override("panel", oval)
+		shadow.position = Vector2(196, 438)
+		shadow.size = Vector2(128, 12)
+		root.add_child(shadow)
+		var name: String = sim.fighter_names[w] if not sim.fighter_names.is_empty() else "gladiator"
+		_figure = FramePlayer.new(name)
+		_figure.position = Vector2(260, 446)
+		_figure.scale = Vector2(2, 2)
+		_figure.modulate = GRADE
+		var holder := Node2D.new()
+		holder.add_child(_figure)
+		root.add_child(holder)
+	var col := VBoxContainer.new()
+	col.position = Vector2(470, 70)
+	col.size = Vector2(440, 0)
+	col.add_theme_constant_override("separation", 6)
+	root.add_child(col)
+	var who := Tempest.heading("DRAW" if w < 0 else "PLAYER %d" % (w + 1), 48)
+	if w >= 0:
+		who.add_theme_color_override("font_color", colours[w].lightened(0.45))
+	col.add_child(who)
+	var sub := Tempest.heading("—   V I C T O R Y   —" if w >= 0 else "—   N O   V I C T O R   —", 14)
+	sub.add_theme_color_override("font_color", Tempest.MUTED)
+	col.add_child(sub)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 18)
+	col.add_child(gap)
+	for row: Array in placings(sim, start_lives):
+		col.add_child(_row(row, colours))
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(0, 22)
+	col.add_child(gap2)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 14)
+	col.add_child(buttons)
+	var first: Button = Menu.add_button(buttons, "Again", again.emit)
+	Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)
+	first.grab_focus.call_deferred()
+
+
+## [place, player index, stocks left, falls], the winner first, then by stocks left, then by player.
+static func placings(sim: Sim, start_lives: int) -> Array:
+	var rows: Array = []
+	for i in sim.fighters.size():
+		var left: int = maxi(sim.fighters[i].lives, 0)
+		rows.append([0, i, left, maxi(start_lives - left, 0)])
+	var w: int = sim.winner()
+	rows.sort_custom(func(a: Array, b: Array) -> bool:
+		if (a[1] == w) != (b[1] == w):
+			return a[1] == w
+		if a[2] != b[2]:
+			return a[2] > b[2]
+		return a[1] < b[1])
+	for k in rows.size():
+		rows[k][0] = k + 1
+	return rows
+
+
+func _row(row: Array, colours: Array[Color]) -> Control:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	var chip := ColorRect.new()
+	chip.color = colours[row[1]]
+	chip.custom_minimum_size = Vector2(4, 26)
+	line.add_child(chip)
+	var place := Label.new()
+	place.text = ["1st", "2nd", "3rd", "4th"][row[0] - 1]
+	place.add_theme_font_override("font", Tempest.HEAD)
+	place.add_theme_color_override("font_color", Tempest.GOLD if row[0] == 1 else Tempest.CREAM)
+	place.custom_minimum_size = Vector2(60, 0)
+	line.add_child(place)
+	var name := Label.new()
+	name.text = "Player %d" % (row[1] + 1)
+	name.custom_minimum_size = Vector2(130, 0)
+	line.add_child(name)
+	var stats := Label.new()
+	stats.text = "Stocks %d     Falls %d" % [row[2], row[3]]
+	stats.add_theme_color_override("font_color", Tempest.MUTED)
+	line.add_child(stats)
+	return line
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _figure != null and not _figure.play("victory", int(_t * 60.0)):
+		_figure.play("idle", int(_t * 60.0))
+
+
+func _input(event: InputEvent) -> void:
+	_armed = Menu.pad_confirm(event, get_viewport(), _armed)

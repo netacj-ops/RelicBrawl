@@ -36,7 +36,7 @@ var _aims := {}  # the way each pad's stick last pointed, so one push moves one 
 var _canvas := Control.new()
 var _clip := Control.new()
 var _preview := StageView.new()
-var _font: Font = ThemeDB.fallback_font
+var _font: Font = Tempest.BODY
 
 
 func _init(current: String) -> void:
@@ -158,28 +158,30 @@ func _tile_at(p: Vector2) -> int:
 
 
 func _draw_screen() -> void:
-	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(0.06, 0.06, 0.09))
-	_canvas.draw_string(_font, Vector2(40, 60), "CHOOSE A STAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
-	_canvas.draw_rect(PREVIEW.grow(3), Color(0.78, 0.74, 0.66))  # the preview's frame
+	_canvas.draw_texture(Tempest.MENU_BG, Vector2.ZERO)  # the Tempest backdrop, dimmed under the choices
+	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.62))
+	_canvas.draw_string(Tempest.HEAD, Vector2(40, 60), "CHOOSE A STAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tempest.CREAM)
+	_canvas.draw_rect(Rect2(40, 72, 300, 1), Color(Tempest.BRONZE, 0.8))
+	_canvas.draw_rect(PREVIEW.grow(2), Tempest.BRONZE)  # the preview's frame
 	if _ids[cursor] == RANDOM:
-		_canvas.draw_rect(PREVIEW, Color(0.13, 0.13, 0.17))
+		_canvas.draw_rect(PREVIEW, Color(Tempest.INK, 0.9))
 		_centred(PREVIEW.get_center() + Vector2(0, 30), "?", 96)
-	_canvas.draw_string(_font, Vector2(40, PREVIEW.end.y + 46), _names[cursor].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
+	_canvas.draw_string(Tempest.HEAD, Vector2(40, PREVIEW.end.y + 46), _names[cursor].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Tempest.CREAM)
 	for k in _ids.size():
 		var r := _tile(k)
 		if k == cursor:
-			_canvas.draw_rect(r.grow(4), Color.WHITE)
+			_canvas.draw_rect(r.grow(3), Tempest.GOLD)
 		if k < _thumbs.size() and _thumbs[k] != null:
 			_canvas.draw_texture_rect(_thumbs[k], r, false)
 		else:
-			_canvas.draw_rect(r, Color(0.2, 0.2, 0.26))
+			_canvas.draw_rect(r, Color(Tempest.INK, 0.9))
 			_centred(r.get_center() + Vector2(0, 14), "?", 40)
 		if k != cursor:
-			_canvas.draw_rect(r, Color(0, 0, 0, 0.35))  # the others dim
+			_canvas.draw_rect(r, Color(Tempest.INK, 0.4))  # the others dim
 	_canvas.draw_string(_font, Vector2(40, 520), "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.75, 0.75, 0.8))
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
 
 
 func _centred(at: Vector2, text: String, size: int) -> void:
 	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	_canvas.draw_string(_font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+	_canvas.draw_string(_font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Tempest.CREAM)
