@@ -385,3 +385,22 @@ The owner picked B: "two warriors one causeway looks suer good but enhance its f
 - transitions/blinds: between screens
 
 The composition is `tools/art/ui/title_b.py`; its GIFs and stills are in `art/ui/board/b/` (GIFs not in git). UI total so far: 12.75 credits.
+
+### Fonts (2026-12-09)
+
+The owner: "yes u can get fonts". Two fonts, both SIL Open Font License 1.1, downloaded from the official google/fonts repository. Not AI.
+- **Cinzel** (`art/ui/fonts/cinzel/Cinzel.ttf`, licence `OFL.txt` beside it): Roman inscription capitals, for the name and headings.
+- **Alegreya** (`art/ui/fonts/alegreya/Alegreya.ttf`, licence `OFL.txt` beside it): a book serif that reads well small, for menus and body text.
+
+## Stages in the owner's chosen look: sample (2026-12-09)
+
+The owner: "also i want the newmaps to look like that with that semi 3d stage look that it had make that causeway one a new map too". On the B title card: "this is th eperspective and feel i want the maps to have". And: "the 2d guy on the 3d ish platform is nice looking it gives depth". Sample first: a new causeway stage and the colosseum restyled. **Higgsfield GPT Image 2.6**, with the B plate (`387855b0-…`) and the old colosseum far (`art/stages/colosseum/far.png`) as references. 4 images at 0.75 credits each, **3 credits**. Raw files go to `art/previews/stages_v2/raw/` (git-ignored, like the other stages' raws). The build script is `tools/art/stages/build_stages_v2.py`. Mist and rain tiles are pixelfx frames, not AI.
+
+| Picture | Job |
+|---|---|
+| Causeway far: the sea and sky, distant broken piers | `1511b4d8-af1e-4218-beac-e49d476a92a0` |
+| Causeway main: one bridge span, three arches | `56ccb064-9981-42f7-98e6-acfd8c69d0b2` |
+| Colosseum far: the arena wall across a misty plain | `be05ff42-ad7c-4bea-8379-96c8d6f93ef5` |
+| Colosseum main: a raised travertine dais | `9ca4e259-95fd-47eb-b023-7ed4e9dd248f` |
+
+Credits so far: UI 12.75, stages 3.

@@ -1,0 +1,178 @@
+"""build_stages_v2.py: stages in the owner's chosen look ("this is th eperspective and feel i want the maps to have":
+the direction B title card). Side-on at eye level, a low horizon, a big dusk sky, haze between the layers, and a
+platform with 3D volume (its top seen slightly from above, a deep front face) under the flat 2D fighters.
+
+Same format and geometry as tools/art/stages/build_stages.py (docs/handoff/stages-wiring.md); art only, no rule
+changes. One difference: the platform's top surface has depth, so main.png starts `lift` px above the collision
+line (art y 400) and the fighters stand mid-deck, not on its back edge. stage.json gives that as main's `at`.
+
+Pictures: art/previews/stages_v2/raw/ (Higgsfield, docs/ai_assets.md). Mist and rain tiles: pixelfx (MIT,
+art/ui/fx/pixelfx_CREDITS.txt) weather/fog and weather/rain frames from art/previews/ui/pfx/.
+Usage: python -B tools/art/stages/build_stages_v2.py <out_root> <ronin_frames_dir>   (out_root: art/stages for real)
+"""
+import json
+import os
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageEnhance, ImageOps
+
+sys.path.insert(0, str(Path(__file__).parent))
+import build_swamp as bs  # noqa: E402
+
+ROOT = bs.ROOT
+RAW = ROOT / "art/previews/stages_v2/raw"
+PFX = ROOT / "art/previews/ui/pfx"
+W, H = 960, 540
+X0, TOP = bs.MAIN[0] * bs.S, bs.MAIN[1] * bs.S  # 180, 400: the collision line's left end, art px
+WIDTH = (bs.MAIN[2] - bs.MAIN[0]) * bs.S  # 600
+# name, the far plate's brightness, how far into the deck top the fighters stand (0 back edge, 1 front edge;
+# a whole number is art px below the deck's back edge, where the lip finder misses),
+# the particle layer (file, from) and its scroll
+STAGES = {
+    "causeway": ("The Drowned Causeway", 0.92, 0.6, ("rain", "pixelfx"), (-0.6, 9.0)),
+    "colosseum": ("Colosseum at Sunset", 0.92, 11, ("embers", ROOT / "art/stages/colosseum/embers.png"), (0.15, -0.4)),
+}
+
+
+def deck_top(a):
+    """The rows of the platform's top surface: from its first solid row down to where the front face's lip starts,
+    found as the first row after the top whose brightness drops (the lip's shadow)."""
+    al = a[..., 3] > 0
+    rows = np.where(al.mean(axis=1) > 0.8)[0]
+    t = rows[0]
+    lum = (a[..., :3].astype(int).sum(axis=2) * al).sum(axis=1) / np.maximum(al.sum(axis=1), 1)
+    for y in range(t + 3, t + a.shape[0] // 3):
+        if lum[y] < 0.8 * lum[t + 1:y].mean():
+            return t, y
+    return t, t + a.shape[0] // 8
+
+
+def platform(name, stand):
+    """main.png at true scale, 600 px wide, and its lift above the collision line."""
+    a = bs.keyed(RAW / f"{name}_main.png")
+    box = Image.fromarray(a).getbbox()
+    a = a[box[1]:box[3], box[0]:box[2]]
+    im = Image.fromarray(a)
+    h = round(im.height * WIDTH / im.width)
+    im = bs.pixels(im.resize((WIDTH, h), Image.BOX), 48)
+    t, lip = deck_top(np.array(im))
+    lift = t + stand if isinstance(stand, int) else round(t + (lip - t) * stand)
+    return im.crop((0, int(t), WIDTH, h)), int(lift - t)
+
+
+def plate(name, bright):
+    im = Image.open(RAW / f"{name}_far.png").convert("RGB").resize((W, H), Image.LANCZOS)
+    im = ImageEnhance.Brightness(im).enhance(bright)
+    return im.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+
+
+def frames(name):
+    d = PFX / name / "frames"
+    return [Image.open(d / f).convert("RGBA") for f in sorted(os.listdir(d))]
+
+
+def fade(im, a):
+    im = im.copy()
+    im.putalpha(im.getchannel("A").point(lambda v: int(v * a)))
+    return im
+
+
+def mist():
+    """A 960-wide band of pixelfx fog: one frame's bank, tiled three times (it wraps at its 320 px)."""
+    bank = fade(frames("fog")[0].crop((0, 96, 320, 180)), 0.5)
+    out = Image.new("RGBA", (W, bank.height))
+    for i in range(3):
+        out.alpha_composite(bank, (i * 320, 0))
+    return out
+
+
+def rain():
+    """A 960 x 540 tile of pixelfx rain streaks (its falling layer, not its floor), softened."""
+    fs = frames("rain")
+    out = Image.new("RGBA", (W, H))
+    for i in range(3):
+        for j in range(5):
+            out.alpha_composite(fade(fs[(i * 37 + j * 61) % len(fs)].crop((0, 0, 320, 112)), 0.7), (i * 320, j * 108))
+    return out
+
+
+def build(out_root, name):
+    title, bright, stand, (pname, psrc), (sx, sy) = STAGES[name]
+    out = Path(out_root) / name
+    out.mkdir(parents=True, exist_ok=True)
+    plate(name, bright).save(out / "far.png")
+    mist().save(out / "mist.png")
+    if psrc == "pixelfx":
+        rain().save(out / f"{pname}.png")
+    else:
+        Image.open(psrc).save(out / f"{pname}.png")
+    main, lift = platform(name, stand)
+    main.save(out / "main.png")
+    man = {"_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). "
+                    "Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y "
+                    "is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
+           "name": title, "thumb": "thumb.png", "size": [W, H], "geometry": bs.geometry(),
+           "layers": [{"file": "far.png", "at": [0, 0], "parallax": 0.1},
+                      {"file": "mist.png", "at": [0, 336], "parallax": 0.4, "scroll": 0.12},
+                      {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy},
+                      {"file": "main.png", "at": [X0, TOP - lift], "parallax": 1.0}],
+           "lift": lift}
+    (out / "stage.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
+    scene(out, man, 0).convert("RGB").resize((160, 90), Image.LANCZOS).save(out / "thumb.png")
+    return out, man
+
+
+def scene(out, man, t, fighters=None):
+    """The stage at game frame t as the view draws it (layers in order; scrolling tiles wrap)."""
+    im = Image.new("RGBA", (W, H))
+    for L in man["layers"]:
+        src = Image.open(out / L["file"]).convert("RGBA")
+        x, y = L["at"]
+        if "scroll" in L:
+            dx, dy = round(L.get("scroll", 0) * t) % src.width, round(L.get("scroll_y", 0) * t) % src.height
+            for ox in (dx - src.width, dx):
+                for oy in ((dy - src.height, dy) if "scroll_y" in L else (0,)):
+                    im.alpha_composite(src, (x + ox, y + oy))
+        else:
+            im.alpha_composite(src, (x, y))
+        if L["file"] == "main.png" and fighters:
+            for img, (fx, fy) in fighters(t):
+                im.alpha_composite(img, (fx, fy))
+    return im
+
+
+def fighter(dir_, name, flip=False):
+    meta = json.loads((Path(dir_) / f"{name}.json").read_text(encoding="utf-8"))
+    a, (cw, ch) = meta["anims"]["idle"], meta["cell"]
+    sheet = Image.open(Path(dir_) / a["png"]).convert("RGBA")
+    cells = [sheet.crop((cw * i, 0, cw * i + cw, ch)) for i in range(a["frames"])]
+    if flip:
+        cells = [ImageOps.mirror(c) for c in cells]
+    ax = cw - meta["anchor"][0] if flip else meta["anchor"][0]
+    seq = [cells[max(i for i, s in enumerate(a["at"]) if s <= f)] for f in range(a["len"])]
+    return seq, (ax, meta["anchor"][1])
+
+
+def sample(out, man, ronin_dir, notes):
+    g, ga = fighter(ROOT / "art/frames/gladiator", "gladiator")
+    r, ra = fighter(ronin_dir, "ronin", flip=True)
+    feet = TOP
+
+    def both(t):
+        return [(g[t % len(g)], (390 - ga[0], feet - ga[1])), (r[(t + 23) % len(r)], (570 - ra[0], feet - ra[1]))]
+
+    shots = [scene(out, man, t, both).convert("RGB") for t in range(0, 150, 2)]  # 2.5 s at 30 fps
+    shots[0].save(Path(notes) / f"stage_{out.name}.png")
+    shots[0].save(Path(notes) / f"stage_{out.name}.gif", save_all=True, append_images=shots[1:], duration=33, loop=0,
+                  optimize=True)
+
+
+if __name__ == "__main__":
+    root, ronin = sys.argv[1], sys.argv[2]
+    notes = sys.argv[3] if len(sys.argv) > 3 else root
+    for n in STAGES:
+        o, m = build(root, n)
+        assert m["geometry"]["main"] == [90, 200, 390, 240] and m["lift"] >= 0, m
+        sample(o, m, ronin, notes)
+        print(n, "lift", m["lift"], "main", Image.open(o / "main.png").size)
