@@ -358,3 +358,18 @@ The owner, relayed by the supervisor: "make sure the UI is animated with pixle e
 | burst (confirm) | `64284f87-efb5-4adf-ad28-48f1cb8c9d46` | 4, 112 x 59 |
 
 UI total so far: 7.5 credits.
+
+### Style board v2: title card and menu background, three directions (2026-12-09)
+
+The owner on the first board, relayed by the supervisor: "also the title card and all the ui backround images are cheesey and not a nice matching art style". The first board's key art, logos and kit (above) are set aside. New pictures: **Higgsfield, GPT Image 2.6**, 16:9, with the stages' own pictures as references (`art/stages/colosseum/far.png`, `art/stages/castle/far.png`) and a Gladiator idle frame for direction B. 0.75 credits each, 6 images, **4.5 credits**. They are cut to 960 x 540 at 1 art px per screen px with a 64-colour palette and no dithering, like the stages (`tools/art/ui/board_v2.py`). The name is plain spaced type, no AI logo. Raw files: `art/ui/raw/v2/`. Board: `art/ui/board/style_board_v2.png`.
+
+| Picture | Job |
+|---|---|
+| A title: the arena floor in the rain | `a2535cef-05cf-4a8e-95a6-719f281ab13c` |
+| A menu: a passage under the stands | `c0127ddf-d1cc-43ef-a708-6f64dd4a1914` |
+| B title: Gladiator and samurai on a causeway | `42576fd1-ec89-4d26-931b-be83193fc07a` |
+| B menu: the empty causeway | `5717bb33-87fe-447e-bacc-2eee20c25b2d` |
+| C title: a valley where the eras meet | `3793ed2c-7302-4a8d-923a-22e907dd966a` |
+| C menu: a standing stone on a hillside | `e8b8a199-aedb-49d3-94d8-e17fb7a29721` |
+
+UI total so far: 12 credits.
