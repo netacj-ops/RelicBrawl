@@ -2795,6 +2795,14 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_a_code_the_room_server_would_refuse_is_not_tried_and_the_menu_says_why` | `main.tscn`: no code, 2 and 9 letters, a dash, a space, and a link's underscore: no `NetGame`, the menu stays, and its line says what is wrong; the field shows the code read (the full audit's G4) |
 | | `test_an_online_match_fights_with_the_files_values` | The F4 panel's gravity reaches the local fight; `_go_online()` gives the `NetGame` the file's gravity |
 | | `test_the_victory_counts_from_the_win_that_stands` | The victory counts from the win's frame; a win taken back (as a rollback does) stops it, and the real win starts it from its own frame |
+| tests/view/test_input_reader.gd | `test_pads_take_the_lowest_free_seat_once` | Pads join at the lowest free seat, whatever their device number, once; `has_pad()` and `device_name()` follow |
+| | `test_unplugging_one_pad_moves_nobody_else` | An unplugged pad frees its seat only, and its light attack memory goes with it; the next pad takes the free seat |
+| | `test_a_fifth_pad_gets_no_seat` | Four seats: a fifth pad gets none |
+| | `test_no_pad_reads_as_keys_or_neutral` | Player 4, with no pad and no keyboard, reads `NEUTRAL` |
+| | `test_keyboard_1s_real_keys_give_its_frames` | Real key presses (`Input.parse_input_event()`) through `read()`: keyboard 1's Space, K, I and T; W a stick jump; D 127, Shift + D 86, Shift on both axes, A and D together no push; keyboard 2 sees none of them (the full audit's VIEW-11) |
+| | `test_keyboard_2s_real_keys_give_its_frames` | The same for keyboard 2: Numpad 0 to 5, Numpad Add 86 on both axes, Numpad 4 aimed up with Left still moving, left before right; keyboard 1 sees none |
+| | `test_a_real_pads_buttons_triggers_and_sticks` | A real pad (button and axis events) in seat 1: idle with and without stick jump, every button of Ultimate's layout, Start and Back none, both jump buttons `JUMP_BOTH`, a trigger from 0.5, the left stick, the right stick from 64 and a tie up |
+| | `test_real_keys_and_a_real_pad_merge` | Real keys and a real pad at once: buttons OR-ed, the larger push wins with its stick jump, the pad's right stick beats Numpad 4's aim, a pad in seat 2 drives player 2 only |
 
 `tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd`, `test_frame_player.gd` and `test_game_flow.gd` point `Bindings.path` at a missing file, so none of them reads or writes the owner's `user://controls.json`.
 

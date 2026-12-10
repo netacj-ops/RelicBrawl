@@ -1,13 +1,34 @@
 extends GutTest
-## Gamepad seats (view/input_reader.gd): a pad joins with a button press and keeps its seat through hot-plugs.
+## view/input_reader.gd. Gamepad seats: a pad joins with a button press and keeps its seat through hot-plugs. Then
+## real devices through InputReader.read() (MVP §2.1, §2.2): each press goes through Input.parse_input_event(), so
+## read() polls the same key, button and axis state it polls in play (the full audit's VIEW-11).
+
+const PAD := 5  # a device number no real pad on the test PC is likely to have
+
+var _down: Array[Key] = []  # pressed by the test: let go after it, so no later test finds them held
+var _buttons: Array[JoyButton] = []
 
 
 func before_each() -> void:
 	InputReader.seats.fill(-1)
+	Bindings.players = Bindings.defaults()
+	InputReader._attack.clear()
+
+
+func after_each() -> void:
+	for code: Key in _down.duplicate():
+		_key(code, false)
+	for b: JoyButton in _buttons.duplicate():
+		_btn(b, false)
+	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_AXIS_TRIGGER_LEFT,
+			JOY_AXIS_TRIGGER_RIGHT]:
+		_axis(axis, 0.0)
 
 
 func after_all() -> void:
+	Bindings.players = Bindings.defaults()
 	InputReader.seats.fill(-1)
+	InputReader._attack.clear()
 
 
 func test_pads_take_the_lowest_free_seat_once() -> void:
@@ -38,3 +59,170 @@ func test_a_fifth_pad_gets_no_seat() -> void:
 
 func test_no_pad_reads_as_keys_or_neutral() -> void:
 	assert_eq(InputReader.read(3), InputFrame.NEUTRAL, "players 3 and 4 have no keyboard")
+
+
+# --- real devices (VIEW-11) ---
+
+## Presses or lets go of a key on the real keyboard state, as a player does.
+func _key(code: Key, pressed := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = pressed
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	if pressed:
+		_down.append(code)
+	else:
+		_down.erase(code)
+
+
+## The same for a button of the pad with device PAD.
+func _btn(b: JoyButton, pressed := true) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = PAD
+	e.button_index = b
+	e.pressed = pressed
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	if pressed:
+		_buttons.append(b)
+	else:
+		_buttons.erase(b)
+
+
+func _axis(axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = PAD
+	e.axis = axis
+	e.axis_value = value
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## Keyboard 1's default keys (the owner's layout). Its mouse buttons count through InputReader.mouse_down, which
+## view/main.gd fills (tests/view/test_controls.gd).
+func test_keyboard_1s_real_keys_give_its_frames() -> void:
+	var NONE := InputFrame.C_NONE
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 0, NONE, true), "nothing held: stick jump on, so TAP_JUMP")
+	var buttons := {KEY_SPACE: InputFrame.SHIELD, KEY_K: InputFrame.SPECIAL, KEY_I: InputFrame.GRAB, KEY_T: InputFrame.TAUNT}
+	for code: Key in buttons:
+		_key(code)
+		assert_eq(InputReader.read(0), InputFrame.pack(buttons[code], 0, 0, NONE, true), OS.get_keycode_string(code))
+		assert_eq(InputReader.read(1), InputFrame.NEUTRAL, "%s: keyboard 2 does not see it" % OS.get_keycode_string(code))
+		_key(code, false)
+	_key(KEY_W)
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, -127, NONE, true), "W: the stick up, a stick jump")
+	_key(KEY_W, false)
+	_key(KEY_D)
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 127, 0, NONE, true), "D: a full push right")
+	_key(KEY_SHIFT)
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 86, 0, NONE, true), "Shift + D: 86, the walk")
+	_key(KEY_S)
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 86, 86, NONE, true), "Shift: 86 on both axes (MVP §2.2)")
+	_key(KEY_A)
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 86, NONE, true), "A and D together: no push")
+
+
+## Keyboard 2's default keys: no stick jump, no light attack.
+func test_keyboard_2s_real_keys_give_its_frames() -> void:
+	var buttons := {KEY_KP_0: InputFrame.JUMP, KEY_KP_1: InputFrame.ATTACK, KEY_KP_3: InputFrame.SHIELD,
+		KEY_KP_2: InputFrame.SPECIAL, KEY_KP_5: InputFrame.GRAB}
+	for code: Key in buttons:
+		_key(code)
+		assert_eq(InputReader.read(1), InputFrame.pack(buttons[code], 0, 0), OS.get_keycode_string(code))
+		assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 0, InputFrame.C_NONE, true),
+			"%s: keyboard 1 does not see it" % OS.get_keycode_string(code))
+		_key(code, false)
+	_key(KEY_LEFT)
+	_key(KEY_KP_ADD)
+	_key(KEY_UP)
+	assert_eq(InputReader.read(1), InputFrame.pack(0, -86, -86), "Numpad Add + Left + Up: 86 on both axes")
+	_key(KEY_KP_ADD, false)
+	_key(KEY_KP_4)
+	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, -127, 0, InputFrame.C_UP),
+		"Numpad 4 + Left + Up: aimed up, the stick's y reads 0, Left still moves")
+	_key(KEY_UP, false)
+	_key(KEY_RIGHT)
+	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT), "Left and Right: left first")
+
+
+## A gamepad in player 1's seat: Ultimate's layout (MVP §2.2), the triggers from half way, both sticks.
+func test_a_real_pads_buttons_triggers_and_sticks() -> void:
+	assert_eq(InputReader.join(PAD), 0)
+	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 0, InputFrame.C_NONE, true), "an idle pad: stick jump on")
+	Bindings.device(0, "pad").tap_jump = false
+	assert_eq(InputReader.read(0), InputFrame.NEUTRAL, "stick jump off (F9): no TAP_JUMP, the pad wins a tie with the keys")
+	var buttons := {JOY_BUTTON_B: InputFrame.ATTACK, JOY_BUTTON_A: InputFrame.SPECIAL, JOY_BUTTON_Y: InputFrame.JUMP,
+		JOY_BUTTON_X: InputFrame.JUMP, JOY_BUTTON_LEFT_SHOULDER: InputFrame.GRAB, JOY_BUTTON_RIGHT_SHOULDER: InputFrame.GRAB,
+		JOY_BUTTON_DPAD_UP: InputFrame.TAUNT, JOY_BUTTON_DPAD_DOWN: InputFrame.TAUNT, JOY_BUTTON_DPAD_LEFT: InputFrame.TAUNT,
+		JOY_BUTTON_DPAD_RIGHT: InputFrame.TAUNT}
+	for b: JoyButton in buttons:
+		_btn(b)
+		assert_eq(InputFrame.buttons(InputReader.read(0)), buttons[b], "pad button %d" % b)
+		_btn(b, false)
+	_btn(JOY_BUTTON_START)
+	_btn(JOY_BUTTON_BACK)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), 0, "Start and Back are no fight buttons")
+	_btn(JOY_BUTTON_START, false)
+	_btn(JOY_BUTTON_BACK, false)
+	_btn(JOY_BUTTON_X)
+	_btn(JOY_BUTTON_Y)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), InputFrame.JUMP | InputFrame.JUMP_BOTH, "both jump buttons: JUMP_BOTH")
+	_btn(JOY_BUTTON_X, false)
+	_btn(JOY_BUTTON_Y, false)
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.49)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), 0, "a trigger under half: no shield")
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.5)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), InputFrame.SHIELD, "half: shield")
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), InputFrame.SHIELD, "the left trigger too")
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	_axis(JOY_AXIS_LEFT_X, 1.0)
+	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	var f: int = InputReader.read(0)
+	assert_eq([InputFrame.stick_x(f), InputFrame.stick_y(f)], [127, -127], "the left stick, up is negative")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+	_axis(JOY_AXIS_RIGHT_X, 0.49)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), 0, "the right stick at 62 of 127: not pushed")
+	_axis(JOY_AXIS_RIGHT_X, 0.51)
+	f = InputReader.read(0)
+	assert_eq([InputFrame.buttons(f), InputFrame.c_dir(f)], [InputFrame.SMASH, InputFrame.C_RIGHT], "at 65: a smash, right")
+	_axis(JOY_AXIS_RIGHT_Y, -0.51)
+	assert_eq(InputFrame.c_dir(InputReader.read(0)), InputFrame.C_UP, "a tie is up or down")
+
+
+## Keys and a pad at once (MVP §2.1): buttons OR-ed, the larger left-stick push wins with its TAP_JUMP, the pad's
+## right stick beats the keyboard's Smash aim; a pad drives only the player in its seat.
+func test_real_keys_and_a_real_pad_merge() -> void:
+	InputReader.join(PAD)
+	_key(KEY_K)
+	_btn(JOY_BUTTON_B)
+	assert_eq(InputFrame.buttons(InputReader.read(0)), InputFrame.ATTACK | InputFrame.SPECIAL, "K and the pad's Attack: OR-ed")
+	_key(KEY_K, false)
+	_btn(JOY_BUTTON_B, false)
+	Bindings.device(0, "pad").tap_jump = false
+	_key(KEY_D)
+	_axis(JOY_AXIS_LEFT_X, -0.5)
+	var f: int = InputReader.read(0)
+	assert_eq(InputFrame.stick_x(f), 127, "the larger push wins: D's 127 over the pad's 64")
+	assert_true(InputFrame.held(f, InputFrame.TAP_JUMP), "with the keyboard's stick jump (on)")
+	_key(KEY_D, false)
+	f = InputReader.read(0)
+	assert_eq(InputFrame.stick_x(f), -64, "the pad alone")
+	assert_false(InputFrame.held(f, InputFrame.TAP_JUMP), "with the pad's (off here)")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	InputReader.seats.fill(-1)
+	InputReader.seats[1] = PAD
+	_btn(JOY_BUTTON_B)
+	assert_eq(InputFrame.buttons(InputReader.read(1)), InputFrame.ATTACK, "the pad in seat 2 drives player 2")
+	assert_eq(InputFrame.buttons(InputReader.read(0)), 0, "and not player 1")
+	_btn(JOY_BUTTON_B, false)
+	_key(KEY_KP_4)
+	_key(KEY_UP)
+	_axis(JOY_AXIS_RIGHT_X, -1.0)
+	assert_eq(InputFrame.c_dir(InputReader.read(1)), InputFrame.C_LEFT, "the pad's right stick beats Numpad 4's aim")
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+	assert_eq(InputFrame.c_dir(InputReader.read(1)), InputFrame.C_UP, "not pushed: Numpad 4 aimed by Up")
