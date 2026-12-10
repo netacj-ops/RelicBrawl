@@ -1,7 +1,10 @@
 class_name FighterSelect
 extends CanvasLayer
-## Fighter select, before the stage select as on Ultimate: a tile for each fighter (content/fighters) and a Random
-## tile, and a card for each player in his colour. Each person picks with his own controls (view/input_reader.gd:
+## Fighter select, before the stage select, laid out as a roster (the owner: "the choose your fighter should look like
+## the smash roster"): a row of square portrait tiles across the top (each fighter in content/fighters, locked "?"
+## slots, Random at the end), each player's coin over the tile he is on (it drops when he picks), and a card for each of
+## the four seats along the bottom in his colour, his fighter standing out of its frame; empty seats say "Press to
+## join". When everyone has picked, READY TO FIGHT sweeps across; a click on it goes on. Each person picks with his own controls (view/input_reader.gd:
 ## keyboard 1, keyboard 2, the gamepads in their seats): left and right move his cursor, Attack picks, Special takes
 ## the pick back (or, with nothing picked, goes back). When every person has picked, Attack, Enter or Start goes on.
 ## CPU players show Random; a click on a CPU's card cycles his fighter. The mouse also picks for player 1.
@@ -11,10 +14,13 @@ signal chosen(picks: PackedStringArray)
 signal back
 
 const RANDOM := "random"
-const TILE := Vector2(150, 64)
-const TILES_Y := 90.0
-const CARDS := Rect2(30, 160, 900, 330)
-const CARD_W := 220.0  # a card's width at most: two players get two big cards in the middle, not four slots
+const SLOTS := 8  # the roster's row: the fighters, locked slots, Random last
+const TILE := 92.0
+const GAP := 8.0
+const TILES_Y := 66.0
+const CARDS := Rect2(24, 262, 912, 246)  # the four seats
+const BANNER := Rect2(0, 178, 960, 52)
+const PORTRAIT := "res://art/ui/portraits/%s.png"
 const PUSH := 64  # the stick moves the cursor once each time it is pushed past this
 
 var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]  # the game's (view/main.gd)
@@ -29,7 +35,16 @@ var _edit: LineEdit = null  # typing a name; the player it is for is _edit_for
 var _edit_for := -1
 var _canvas := Control.new()
 var _font: Font = Tempest.BODY
+var _large: StyleBoxTexture = Tempest.frame_box()
+var _outline: StyleBoxTexture = Tempest.frame_box()  # the frame alone, over the card's colour
 var _t := 0  # frames since the screen opened: the previews' idles and the cursor's slow breath
+var _portraits: Array[Texture2D] = []
+var _coins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where each coin is drawn now
+var _dropped := PackedInt32Array([-99, -99, -99, -99])  # the frame each coin last dropped: its ring
+var _was_picked: Array[bool] = [false, false, false, false]
+var _ready_at := -1  # the frame everyone was ready: the banner's sweep
+var _figures := Node2D.new()  # the card renders, under the banner
+var _top := Control.new()  # the names, the coins and the banner, over the renders
 
 
 ## `picks`: the fighters picked last time, so the cursors start there.
@@ -39,15 +54,36 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_ids.append(RANDOM)
 	for p in 4:
 		cursor[p] = maxi(_ids.find(picks[p]), 0)
+		_coins[p] = _coin_at(p)
+	for id in _ids:
+		_portraits.append(load(PORTRAIT % id) if ResourceLoader.exists(PORTRAIT % id) else null)
 	_canvas.size = StageView.SCREEN
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP  # a full screen: no click reaches the F4 panel under it
 	_canvas.draw.connect(_draw_screen)
 	add_child(_canvas)
+	add_child(Tempest.Embers.new())
+	add_child(_figures)
+	_top.size = StageView.SCREEN
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.draw.connect(_draw_top)
+	_outline.texture = Tempest.FRAME_O
+	add_child(_top)
 	_refresh()
 
 
 func _physics_process(_delta: float) -> void:
 	_t += 1
+	for p in 4:  # the coins glide to their tiles; a pick drops them
+		_coins[p] = _coins[p].lerp(_coin_at(p), 0.35)
+		var on: bool = p < _cpu.size() and picked[p]
+		if on and not _was_picked[p]:
+			_dropped[p] = _t
+		_was_picked[p] = on
+	var ready := all_ready()
+	if ready and _ready_at < 0:
+		_ready_at = _t
+	elif not ready:
+		_ready_at = -1
 	_refresh()
 	if _edit != null:
 		return  # the keys are typing a name, not moving cursors
@@ -164,6 +200,9 @@ func _input(event: InputEvent) -> void:
 		return
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		if all_ready() and BANNER.has_point(click.position):
+			confirm()
+			return
 		var k := _tile_at(click.position)
 		if k >= 0 and not _cpu.is_empty() and not _cpu[0]:
 			cursor[0] = k
@@ -185,19 +224,31 @@ func _show() -> void:
 			_previews[p] = null
 		if want != "" and _previews[p] == null:
 			_previews[p] = FramePlayer.new(want)
-			_previews[p].scale = Vector2(2, 2)
-			add_child(_previews[p])
+			_previews[p].scale = Vector2(3, 3)  # big, his head standing out over the card's top edge
+			_figures.add_child(_previews[p])
 		if _previews[p] != null:
 			var r := _card(p)
-			_previews[p].position = Vector2(r.get_center().x, r.end.y - 58)
+			_previews[p].position = Vector2(r.get_center().x - 6, r.end.y - 66)
 			_previews[p].play("idle", _t)
 			_previews[p].modulate = Color(0.95, 0.92, 0.96) if picked[p] else Color(0.7, 0.66, 0.74)
 	_canvas.queue_redraw()
+	_top.queue_redraw()
 
 
+## Fighter k's tile: the fighters from the left, Random in the last slot.
 func _tile(k: int) -> Rect2:
-	var left: float = (StageView.SCREEN.x - _ids.size() * (TILE.x + 20) + 20) / 2.0
-	return Rect2(Vector2(left + k * (TILE.x + 20), TILES_Y), TILE)
+	return _slot(SLOTS - 1 if _ids[k] == RANDOM else k)
+
+
+func _slot(n: int) -> Rect2:
+	var left: float = (StageView.SCREEN.x - SLOTS * (TILE + GAP) + GAP) / 2.0
+	return Rect2(Vector2(left + n * (TILE + GAP), TILES_Y), Vector2(TILE, TILE))
+
+
+## Where player p's coin rests: a corner of his tile, so four coins on one tile do not hide each other.
+func _coin_at(p: int) -> Vector2:
+	var r := _tile(cursor[p])
+	return r.position + Vector2(22 + (p % 2) * 48, 54 - (p / 2) * 32)  # over the lower corners, the face clear
 
 
 func _tile_at(p: Vector2) -> int:
@@ -207,17 +258,16 @@ func _tile_at(p: Vector2) -> int:
 	return -1
 
 
+## Seat p's card: always four along the bottom, as on the roster screen.
 func _card(p: int) -> Rect2:
-	var n: int = maxi(_cpu.size(), 1)
-	var w: float = minf(CARDS.size.x / n, CARD_W + 24)
-	var left: float = CARDS.position.x + (CARDS.size.x - n * w) / 2.0
-	return Rect2(Vector2(left + p * w + 12, CARDS.position.y), Vector2(w - 24, CARDS.size.y))
+	var w: float = CARDS.size.x / 4.0
+	return Rect2(Vector2(CARDS.position.x + p * w + 6, CARDS.position.y), Vector2(w - 12, CARDS.size.y))
 
 
 ## Where a person's name sits on his card: a click there types it.
 func _name_rect(p: int) -> Rect2:
 	var r := _card(p)
-	return Rect2(r.position + Vector2(8, 54), Vector2(r.size.x - 16, 24))
+	return Rect2(Vector2(r.position.x + 14, r.end.y - 32), Vector2(r.size.x - 28, 22))
 
 
 func _name(k: int) -> String:
@@ -226,60 +276,172 @@ func _name(k: int) -> String:
 
 func _draw_screen() -> void:
 	_canvas.draw_texture(Tempest.MENU_BG, Vector2.ZERO)  # the Tempest backdrop, dimmed under the choices
-	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.55))
-	_centred(Vector2(StageView.SCREEN.x / 2, 50), "CHOOSE YOUR FIGHTER", 28, Tempest.CREAM, Tempest.HEAD)
-	_rules(Vector2(StageView.SCREEN.x / 2, 41), Tempest.HEAD.get_string_size("CHOOSE YOUR FIGHTER", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x)
-	var breath: float = 0.75 + 0.25 * cos(_t / 60.0 * TAU / 2.4)  # the cursor's slow breath, as PRESS START
-	for k in _ids.size():
-		var r := _tile(k)
+	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.58))
+	_canvas.draw_texture_rect(Tempest.STONE, Rect2(Vector2.ZERO, StageView.SCREEN), true, Color(1, 1, 1, 0.2))
+	_centred(Vector2(StageView.SCREEN.x / 2, 34), "CHOOSE YOUR FIGHTER", 24, Tempest.GOLD.lerp(Tempest.CREAM, 0.5), Tempest.HEAD)
+	_canvas.draw_texture(Tempest.DIVIDER, Vector2(StageView.SCREEN.x / 2 - Tempest.DIVIDER.get_width() / 2.0, 40))
+	var breath: float = 0.75 + 0.25 * cos(_t / 60.0 * TAU / 2.4)  # the hovered tile's slow breath, as PRESS START
+	for n in SLOTS:
+		var k: int = n if n < _ids.size() - 1 else (_ids.size() - 1 if n == SLOTS - 1 else -1)
+		var r := _slot(n)
+		if k < 0:  # a locked slot: dark stone, a faint "?"
+			_canvas.draw_rect(r, Color(Tempest.INK, 0.85))
+			_canvas.draw_texture_rect(Tempest.STONE, r, true, Color(1, 1, 1, 0.35))
+			_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.3), false, 1.0)
+			_centred(r.get_center() + Vector2(0, 12), "?", 34, Color(Tempest.MUTED, 0.25), Tempest.HEAD)
+			continue
 		var on := false
 		for p in _cpu.size():
-			on = on or (cursor[p] == k and not _cpu[p])
-		_canvas.draw_rect(r, Tempest.PANEL)
-		_canvas.draw_rect(r, Color(Tempest.GOLD, breath) if on else Color(Tempest.BRONZE, 0.6), false, 1.0)
-		_centred(r.get_center() + Vector2(0, 7), _name(k).to_upper(), 17, Tempest.CREAM if on else Tempest.MUTED, Tempest.HEAD)
-		var m := 0
-		for p in _cpu.size():  # each person's marker on the tile his cursor is on: a chip in his colour
-			if cursor[p] == k and not _cpu[p]:
-				var at := r.position + Vector2(6 + m * 34, -17)
-				_canvas.draw_rect(Rect2(at, Vector2(30, 14)), colours[p].darkened(0.15))
-				_canvas.draw_string(_font, at + Vector2(6, 12), "P%d" % (p + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Tempest.CREAM)
-				m += 1
-	for p in _cpu.size():
+			on = on or (cursor[p] == k and not _cpu[p] and not picked[p])
+		if on:  # the hovered tile lifts and glows
+			r.position.y -= 4
+			for g in 3:
+				_canvas.draw_rect(r.grow(2 + g * 2), Color(Tempest.GOLD, (0.13 - g * 0.035) * breath))
+		_canvas.draw_rect(Rect2(r.position + Vector2(0, 6 if on else 3), r.size), Color(0, 0, 0, 0.45))  # its shadow
+		if _portraits[k] != null:
+			_canvas.draw_texture_rect(_portraits[k], r, false, Color.WHITE if on else Color(0.78, 0.74, 0.8))
+		else:  # Random: a gilt "?" on plum
+			_canvas.draw_rect(r, Color(0.16, 0.11, 0.15))
+			_centred(r.get_center() + Vector2(0, 12), "?", 50, Tempest.GOLD if on else Tempest.MUTED, Tempest.HEAD)
+		var plate := Rect2(r.position.x, r.end.y - 20, r.size.x, 20)  # the name plate along the foot
+		_canvas.draw_rect(plate, Color(Tempest.INK, 0.82))
+		_canvas.draw_rect(Rect2(plate.position, Vector2(plate.size.x, 1)), Color(Tempest.BRONZE, 0.7))
+		_centred(plate.get_center() + Vector2(0, 5), _name(k).to_upper(), 13, Tempest.CREAM if on else Tempest.MUTED, Tempest.HEAD)
+		_frame_over(r, on, breath)
+	for p in 4:
+		_draw_card(p)
+	var line := "Move: fighter     Up / down or a click: name     Attack: pick     Special: back     Click a CPU to change him"
+	if all_ready():
+		line = "Attack, Enter, Start or a click on the banner: choose a stage"
+	_centred(Vector2(StageView.SCREEN.x / 2, 530), line, 14, Tempest.MUTED)
+
+
+## A tile's bronze edge: lit along the top, gold while someone is on it, small gilt studs at the corners.
+func _frame_over(r: Rect2, on: bool, breath: float) -> void:
+	_canvas.draw_rect(r.grow(1), Color(Tempest.GOLD, breath) if on else Color(Tempest.BRONZE, 0.85), false, 2.0)
+	_canvas.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color(1, 0.94, 0.8, 0.35))
+	for c in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+		_canvas.draw_rect(Rect2(c - Vector2(2, 2), Vector2(4, 4)), Tempest.GOLD if on else Tempest.BRONZE)
+
+
+## Seat p's card: his colour behind his fighter, CPU or HMN; the names go on _top, over the render.
+func _draw_card(p: int) -> void:
+	var r := _card(p)
+	if p >= _cpu.size():  # an empty seat
+		_canvas.draw_rect(r, Color(Tempest.INK, 0.6))
+		_canvas.draw_texture_rect(Tempest.STONE, r, true, Color(1, 1, 1, 0.25))
+		_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.35), false, 1.0)
+		var a: float = 0.45 + 0.25 * sin(_t / 60.0 * TAU / 2.0)
+		_centred(r.get_center() + Vector2(0, -2), "PRESS", 18, Color(Tempest.MUTED, a), Tempest.HEAD)
+		_centred(r.get_center() + Vector2(0, 20), "TO JOIN", 18, Color(Tempest.MUTED, a), Tempest.HEAD)
+		return
+	var colour: Color = colours[p] if not _cpu[p] else Color(0.45, 0.42, 0.48)
+	var steps := 16
+	for k in steps:  # his colour, deep at the top, into ink at the foot
+		var y0: float = r.position.y + r.size.y * k / steps
+		var c: Color = colour.darkened(0.5).lerp(Tempest.INK, float(k) / steps * 0.85)
+		_canvas.draw_rect(Rect2(r.position.x, y0, r.size.x, r.size.y / steps + 1), Color(c, 0.92))
+	for k in 5:  # faint diagonal bands, the card's grain
+		var x0: float = r.position.x + 10 + k * 44
+		var top: float = r.position.y + 40
+		_canvas.draw_colored_polygon(PackedVector2Array([Vector2(x0, r.end.y - 8), Vector2(x0 + 16, r.end.y - 8),
+			Vector2(minf(x0 + 96, r.end.x - 8), top), Vector2(minf(x0 + 80, r.end.x - 8), top)]), Color(1, 1, 1, 0.03))
+	_canvas.draw_style_box(_outline, r)
+	if picked[p] and not _cpu[p]:
+		_canvas.draw_rect(r.grow(2), Color(Tempest.GOLD, 0.9), false, 1.0)
+	if _ids[cursor[p]] == RANDOM:
+		_centred(r.get_center() + Vector2(0, -6), "?", 80, Color(Tempest.CREAM, 0.5), Tempest.HEAD)
+	var plate := Rect2(r.position.x + 6, r.end.y - 76, r.size.x - 12, 70)  # the name: a dark plate over his feet
+	_canvas.draw_rect(plate, Color(Tempest.INK, 0.72))
+	_canvas.draw_rect(Rect2(plate.position, Vector2(plate.size.x, 1)), Color(Tempest.BRONZE, 0.8))
+
+
+func _draw_top() -> void:
+	for p in _cpu.size():  # the fighter's name in gilt and the person's tag, over the render's feet
 		var r := _card(p)
-		var colour: Color = colours[p]
-		_canvas.draw_rect(r, Tempest.PANEL)
-		_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), colour.darkened(0.15))  # the player's colour slot
-		_canvas.draw_rect(Rect2(r.position.x + 12, r.end.y - 52, r.size.x - 24, 1), Color(Tempest.BRONZE, 0.7))
-		_canvas.draw_rect(r, Color(Tempest.GOLD, 0.9) if picked[p] else Color(Tempest.BRONZE, 0.55), false, 1.0)
-		var who: String = "CPU" if _cpu[p] else "P%d" % (p + 1)
-		_canvas.draw_string(Tempest.HEAD, r.position + Vector2(12, 28), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, colour.lightened(0.45))
+		var colour: Color = colours[p] if not _cpu[p] else Color(0.45, 0.42, 0.48)
+		var chip := Rect2(r.position + Vector2(10, 10), Vector2(46, 20))  # P1 or CPU, then HMN or CPU
+		_top.draw_rect(chip, colour.darkened(0.15))
+		_top.draw_rect(chip, Color(1, 1, 1, 0.25), false, 1.0)
+		_centred_on(_top, chip.get_center() + Vector2(0, 6), "CPU" if _cpu[p] else "P%d" % (p + 1), 14, Tempest.CREAM, Tempest.HEAD, false)
 		if not _cpu[p]:
-			_canvas.draw_string(_font, r.position + Vector2(12, 46), InputReader.device_name(p), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 13, Tempest.MUTED)
+			_top.draw_string(_font, chip.position + Vector2(0, 36), "HMN", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Tempest.MUTED)
+			_top.draw_string(_font, chip.position + Vector2(0, 50), InputReader.device_name(p), HORIZONTAL_ALIGNMENT_LEFT, 80, 12, Tempest.MUTED)
+		_centred_on(_top, Vector2(r.get_center().x, r.end.y - 42), _name(cursor[p]).to_upper(), 26, Tempest.GOLD.lerp(Tempest.CREAM, 0.35), Tempest.HEAD, true)
 		if not _cpu[p] and p != _edit_for:
 			var nr := _name_rect(p)
-			_canvas.draw_rect(nr, Color(Tempest.INK, 0.7))  # a field, like the theme's LineEdit: a bronze underline
-			_canvas.draw_rect(Rect2(nr.position.x, nr.end.y - 1, nr.size.x, 1), Color(Tempest.BRONZE, 0.8))
-			_canvas.draw_string(_font, nr.position + Vector2(6, 17), PlayerNames.shown(p), HORIZONTAL_ALIGNMENT_LEFT, nr.size.x - 12, 15, Tempest.CREAM)
-		if _ids[cursor[p]] == RANDOM:
-			_centred(r.get_center() + Vector2(0, 10), "?", 72, Tempest.MUTED, Tempest.HEAD)
-		_centred(Vector2(r.get_center().x, r.end.y - 20), _name(cursor[p]).to_upper(), 22, Tempest.CREAM, Tempest.HEAD)
+			_top.draw_rect(Rect2(nr.position.x, nr.end.y - 1, nr.size.x, 1), Color(Tempest.BRONZE, 0.6))
+			_centred_on(_top, nr.get_center() + Vector2(0, 5), PlayerNames.shown(p), 15, Tempest.CREAM, _font, false)
 		if picked[p] and not _cpu[p]:
-			_centred(Vector2(r.end.x - 44, r.position.y + 28), "READY", 13, Tempest.GOLD, Tempest.HEAD)
-	var line := "Left / right: fighter     Up / down or a click: name     Attack: pick     Special: back     Click a CPU to change him"
-	if all_ready():
-		line = "Everyone is ready:  Attack, Enter or Start to choose a stage"
-	_centred(Vector2(StageView.SCREEN.x / 2, 522), line, 15, Tempest.MUTED)
+			_centred_on(_top, Vector2(r.end.x - 34, r.position.y + 26), "READY", 13, Tempest.GOLD, Tempest.HEAD, false)
+	for p in range(_cpu.size() - 1, -1, -1):  # the coins, P1 on top
+		_coin(p)
+	if _ready_at >= 0:
+		_banner(float(_t - _ready_at) / 60.0)
+
+
+## Player p's coin: his colour in a bronze rim. It floats over the tile while he chooses and drops when he picks,
+## with a ring going out.
+func _coin(p: int) -> void:
+	var at: Vector2 = _coins[p]
+	var down: bool = picked[p]
+	var lift: float = 0.0 if down else 7.0 + 2.0 * sin(_t / 60.0 * TAU / 1.6 + p)
+	var colour: Color = colours[p] if not _cpu[p] else Color(0.55, 0.52, 0.58)
+	_top.draw_circle(at + Vector2(2, 3), 15.0 if down else 11.0, Color(0, 0, 0, 0.45 if down else 0.3))  # its shadow
+	var c := at - Vector2(0, lift)
+	_top.draw_circle(c, 16.0, Color(0.16, 0.1, 0.06))
+	_top.draw_circle(c, 14.5, Tempest.BRONZE)
+	_top.draw_circle(c, 12.0, colour.darkened(0.25))
+	_top.draw_circle(c - Vector2(0, 1), 10.5, colour)
+	_top.draw_arc(c, 13.2, PI * 1.1, PI * 1.6, 8, Color(1, 0.95, 0.8, 0.7), 1.5)  # the rim's light
+	var tag: String = "CPU" if _cpu[p] else "P%d" % (p + 1)
+	_centred_on(_top, c + Vector2(0, 5), tag, 13 if tag.length() < 3 else 10, Color.WHITE, Tempest.HEAD, true)
+	var since: int = _t - _dropped[p]
+	if down and since < 24:
+		var k: float = since / 24.0
+		_top.draw_arc(at, 16.0 + 18.0 * k, 0.0, TAU, 24, Color(colour.lightened(0.4), 0.8 * (1.0 - k)), 2.0)
+
+
+## READY TO FIGHT: a band sweeps in from the left, a light passes along it now and then, the words in gilt between
+## the flourishes.
+func _banner(s: float) -> void:
+	var w: float = BANNER.size.x * clampf(s / 0.28, 0.0, 1.0)
+	var band := Rect2(BANNER.position, Vector2(w, BANNER.size.y))
+	_top.draw_rect(Rect2(band.position - Vector2(0, 4), band.size + Vector2(0, 8)), Color(0, 0, 0, 0.35))
+	_top.draw_rect(band, Color(0.42, 0.11, 0.08, 0.94))
+	_top.draw_rect(Rect2(band.position + Vector2(0, 6), Vector2(w, band.size.y - 12)), Color(0.56, 0.17, 0.1, 0.9))
+	for y in [band.position.y, band.end.y - 2]:  # gilt rules top and foot
+		_top.draw_rect(Rect2(band.position.x, y, w, 2), Tempest.GOLD)
+	var sweep: float = fmod(s, 2.6) / 0.7
+	if sweep < 1.0:
+		var x: float = lerpf(-80.0, BANNER.size.x + 80.0, sweep)
+		for k in 6:
+			var half: float = 50.0 - k * 8.0
+			var left: float = maxf(x - half, 0.0)
+			var a := Rect2(left, band.position.y + 2, minf(x + half, w) - left, band.size.y - 4)
+			if a.size.x > 0:
+				_top.draw_rect(a, Color(1, 0.9, 0.7, 0.035))
+	if s < 0.18:
+		return
+	var a2: float = clampf((s - 0.18) / 0.2, 0.0, 1.0)
+	var mid := BANNER.get_center()
+	var dw: float = Tempest.DIVIDER.get_width()
+	var dy: float = mid.y - Tempest.DIVIDER.get_height() / 2.0
+	var text_w: float = Tempest.HEAD.get_string_size("READY TO FIGHT", HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	_top.draw_texture(Tempest.DIVIDER, Vector2(mid.x - text_w / 2 - dw - 12, dy), Color(1, 1, 1, a2))
+	_top.draw_texture(Tempest.DIVIDER, Vector2(mid.x + text_w / 2 + 12, dy), Color(1, 1, 1, a2))
+	var grow: float = 1.0 + 0.25 * (1.0 - a2)  # the words settle in from a little larger
+	_centred_on(_top, mid + Vector2(0, 12 * grow), "READY TO FIGHT", roundi(34 * grow), Color(Tempest.GOLD.lerp(Color.WHITE, 0.3), a2), Tempest.HEAD, true)
+
+
+func _centred_on(on: CanvasItem, at: Vector2, text: String, size: int, colour: Color, font: Font, shadow: bool) -> void:
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if shadow:
+		on.draw_string(font, at - Vector2(w / 2.0, -2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.7 * colour.a))
+	on.draw_string(font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
 
 func _centred(at: Vector2, text: String, size: int, colour := Tempest.CREAM, font: Font = null) -> void:
 	var f: Font = font if font != null else _font
 	var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	_canvas.draw_string(f, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
-
-
-## The thin bronze rules either side of a centred heading, as around THE TEMPEST.
-func _rules(mid: Vector2, text_w: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		var x0: float = mid.x + side * (text_w / 2 + 16)
-		_canvas.draw_rect(Rect2(minf(x0, x0 + side * 50), mid.y, 50, 1), Color(Tempest.BRONZE, 0.9))

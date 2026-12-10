@@ -10,6 +10,30 @@ const CINZEL: FontFile = preload("res://art/ui/fonts/cinzel/Cinzel.ttf")  # the 
 const MENU_BG: Texture2D = preload("res://art/ui/bg/menu.png")
 const TITLE_BG: Texture2D = preload("res://art/ui/bg/title_plate.png")
 const RAIN: Texture2D = preload("res://art/stages/causeway/rain.png")  # pixelfx weather/rain, as on the causeway
+## The depth pieces (art/ui/orn/, tools/art/ui/ornament_art.py; frame, stone and divider from Higgsfield art).
+const FRAME_L: Texture2D = preload("res://art/ui/orn/frame_l.png")  # bronze filigree frame, 9-slice margins 24
+const FRAME_S: Texture2D = preload("res://art/ui/orn/frame_s.png")  # the same, small: margins 12
+const FRAME_O: Texture2D = preload("res://art/ui/orn/frame_o.png")  # its outline alone, over a picture: margins 24
+const STONE: Texture2D = preload("res://art/ui/orn/stone.png")  # dark stone, tiled faintly
+const DIVIDER: Texture2D = preload("res://art/ui/orn/divider.png")  # the gilt flourish under headings
+const GILT_SHADER := """
+shader_type canvas_item;
+// Gilt type: the light glyphs shade from pale gold at the cap line to bronze at the foot; the dark shadow and
+// outline passes are left as they are, so the letters read as embossed metal.
+uniform float height = 40.0;
+varying float ly;
+void vertex() { ly = VERTEX.y; }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	float lum = max(c.r, max(c.g, c.b));
+	if (lum > 0.45) {
+		float k = clamp((ly / height - 0.28) / 0.5, 0.0, 1.0);
+		vec3 gold = mix(vec3(1.0, 0.94, 0.78), vec3(0.8, 0.58, 0.3), k);
+		c.rgb = gold * (0.82 + 0.18 * lum);
+	}
+	COLOR = c;
+}
+"""
 
 const INK := Color("17121b")  # the darkest plum, behind panels
 const PANEL := Color(0.09, 0.07, 0.11, 0.78)
@@ -34,6 +58,53 @@ static func backdrop(screen: CanvasLayer, shade := 0.0) -> void:
 		dim.color = Color(INK, shade)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		screen.add_child(dim)
+		stone(screen, shade * 0.35)
+	screen.add_child(Embers.new())
+
+
+## The dark stone laid faintly over a dimmed screen, so it reads as a surface, not a flat fill.
+static func stone(parent: Node, alpha: float) -> void:
+	var tex := TextureRect.new()
+	tex.texture = STONE
+	tex.stretch_mode = TextureRect.STRETCH_TILE
+	tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tex.modulate.a = alpha
+	parent.add_child(tex)
+
+
+## The bronze filigree frame as a 9-slice style box: the theme's panel, and the custom-drawn screens' cards.
+static func frame_box(small := false) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = FRAME_S if small else FRAME_L
+	var m := 12.0 if small else 24.0
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		box.set_texture_margin(side, m)
+	return box
+
+
+## The gilt flourish, centred under a heading (a Control, so it sits in a column).
+static func divider(width := 200) -> TextureRect:
+	var d := TextureRect.new()
+	d.texture = DIVIDER
+	d.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	d.custom_minimum_size = Vector2(width, DIVIDER.get_height())
+	d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return d
+
+
+## Gilt type for a heading Label (GILT_SHADER), with a dark emboss shadow under it.
+static func gild(label: Label) -> void:
+	var shader := Shader.new()
+	shader.code = GILT_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	label.material = mat
+	label.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.05, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 2)
+	label.resized.connect(func() -> void: mat.set_shader_parameter("height", label.size.y))
 
 
 ## "BLOODLINES" over "THE TEMPEST" between two rules, centred in a column.
@@ -85,6 +156,7 @@ static func heading(text: String, size: int) -> Label:
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", CREAM)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gild(label)
 	return label
 
 
@@ -108,3 +180,78 @@ class Rain:
 		for x in [off.x - tile.x, off.x]:
 			for y in [off.y - tile.y, off.y]:
 				draw_texture(RAIN, Vector2(x, y), Color(1, 1, 1, alpha))
+
+
+## Embers drifting up through the dusk, few and faint: the menus' idle motion. Each one is a 2 px speck (one world
+## pixel) that rises, sways and flickers out, then comes round again from below.
+class Embers:
+	extends Control
+	const COUNT := 22
+	var _t := 0.0
+
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		for k in COUNT:
+			var seed := float(k) * 12.9898
+			var life := 9.0 + fmod(seed * 3.7, 6.0)  # seconds to rise across the screen
+			var p := fposmod(_t / life + fmod(seed * 0.618, 1.0), 1.0)
+			var x := fmod(seed * 97.3, 960.0) + sin(_t * 0.7 + seed) * 14.0
+			var y := 560.0 - p * 600.0
+			var a := sin(p * PI) * (0.35 + 0.25 * sin(_t * 5.0 + seed))  # in, flicker, out
+			var c: Color = EMBER.lerp(GOLD, fmod(seed, 1.0))
+			draw_rect(Rect2(Vector2(roundf(x / 2.0) * 2.0, roundf(y / 2.0) * 2.0), Vector2(2, 2)), Color(c, maxf(a, 0.0) * 0.8))
+
+
+## The selection sweep (one for every screen; view/main.gd adds it): a soft band of light passes across whichever
+## button has the focus, once as it takes the focus and then every few seconds, under the theme's gold glow.
+class FocusSweep:
+	extends Control
+	const EVERY := 3.2
+	const PASS := 0.55
+	var _t := 0.0
+	var _on: Control = null
+
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		var now := get_viewport().gui_get_focus_owner()
+		if now != _on:
+			_on = now
+			_t = 0.0
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if not is_instance_valid(_on):  # its screen closed
+			return
+		var b := _on as BaseButton
+		if b == null or not b.is_visible_in_tree():
+			return
+		var r := b.get_global_rect()
+		var p := fmod(_t, EVERY) / PASS
+		if p > 1.0:
+			return
+		var w := 46.0
+		var cx: float = lerpf(r.position.x - w, r.end.x + w, p)
+		var left := maxf(cx - w, r.position.x + 1)
+		var right := minf(cx + w, r.end.x - 1)
+		if right <= left:
+			return
+		var top := r.position.y + 1
+		var bot := r.end.y - 1
+		var mid := clampf(cx, left, right)
+		var hi := Color(1.0, 0.93, 0.75, 0.16)
+		var lo := Color(1.0, 0.93, 0.75, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(mid, top), Vector2(mid, bot), Vector2(left, bot)]),
+			PackedColorArray([lo, hi, hi, lo]))
+		draw_polygon(PackedVector2Array([Vector2(mid, top), Vector2(right, top), Vector2(right, bot), Vector2(mid, bot)]),
+			PackedColorArray([hi, lo, lo, hi]))

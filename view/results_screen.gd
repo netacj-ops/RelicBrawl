@@ -32,11 +32,28 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	dim.color = Color(Tempest.INK, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
+	Tempest.stone(root, 0.18)
 	var rain := Tempest.Rain.new()
 	rain.alpha = 0.18
 	root.add_child(rain)
 	var w: int = sim.winner()
-	if w >= 0:  # the winner, twice his size, on a soft shadow
+	if w >= 0:  # the winner, twice his size, in a soft pool of warm light, on a soft shadow
+		var glow := TextureRect.new()
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(Tempest.GOLD, 0.16))
+		ramp.set_color(1, Color(Tempest.GOLD, 0.0))
+		var light := GradientTexture2D.new()
+		light.gradient = ramp
+		light.fill = GradientTexture2D.FILL_RADIAL
+		light.fill_from = Vector2(0.5, 0.5)
+		light.fill_to = Vector2(0.5, 0.0)
+		light.width = 64
+		light.height = 64
+		glow.texture = light
+		glow.stretch_mode = TextureRect.STRETCH_SCALE
+		glow.position = Vector2(80, 180)
+		glow.size = Vector2(360, 330)
+		root.add_child(glow)
 		var shadow := Panel.new()
 		var oval := StyleBoxFlat.new()
 		oval.bg_color = Color(0, 0, 0, 0.28)
@@ -53,19 +70,22 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		var holder := Node2D.new()
 		holder.add_child(_figure)
 		root.add_child(holder)
+	var plate := PanelContainer.new()  # the filigree frame round the places (the theme's panel)
+	plate.position = Vector2(452, 56)
+	plate.custom_minimum_size = Vector2(476, 0)
+	root.add_child(plate)
 	var col := VBoxContainer.new()
-	col.position = Vector2(470, 70)
-	col.size = Vector2(440, 0)
 	col.add_theme_constant_override("separation", 6)
-	root.add_child(col)
+	plate.add_child(col)
 	var title: String = "DRAW" if w < 0 else "%s WINS" % _name(w).to_upper()
 	var who := Tempest.heading(title, 48 if title.length() <= 12 else 36)  # a 10-letter name still fits the column
 	if w >= 0:
+		who.material = null  # his colour, not gilt: the emboss shadow stays
 		who.add_theme_color_override("font_color", colours[w].lightened(0.45))
 	col.add_child(who)
-	var sub := Tempest.heading("—   V I C T O R Y   —" if w >= 0 else "—   N O   V I C T O R   —", 14)
-	sub.add_theme_color_override("font_color", Tempest.MUTED)
+	var sub := Tempest.heading("V I C T O R Y" if w >= 0 else "N O   V I C T O R", 14)
 	col.add_child(sub)
+	col.add_child(Tempest.divider(220))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 18)
 	col.add_child(gap)
@@ -81,6 +101,11 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var first: Button = Menu.add_button(buttons, "Again", again.emit)
 	Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)
 	first.grab_focus.call_deferred()
+	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the buttons
+	for k in col.get_child_count():
+		var part: Control = col.get_child(k)
+		part.modulate.a = 0.0
+		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
 
 
 ## [place, player index, stocks left, falls], the winner first, then by stocks left, then by player.

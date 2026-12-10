@@ -118,6 +118,10 @@ func _top_screen() -> String:
 
 
 func _ready() -> void:
+	var sweep_layer := CanvasLayer.new()  # the selection sweep over the focused button, on every screen
+	sweep_layer.layer = 55
+	sweep_layer.add_child(Tempest.FocusSweep.new())
+	add_child(sweep_layer)
 	_read_args()
 	for s in MAX_PLAYERS:
 		if InputReader.has_pad(s):

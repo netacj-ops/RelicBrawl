@@ -2083,3 +2083,22 @@ Also in `art/models/gladiator/assets.json` and `art/models/ronin/assets.json`. B
 | 707bc507-b1cf-411e-8fa2-37c57a355025 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dense/shield_break/draw_29.png` | Dense redraw (batch 2, smashes, bair spike, air dodge, teeter, shield_break): shield_break drawing 29 |
 | 94558b8c-44fa-446e-a8f4-a2a08281943e | gpt_image_2_6 | 1.25 | `art/reference/ronin/dense/shield_break/draw_32.png` | Dense redraw (batch 2, smashes, bair spike, air dodge, teeter, shield_break): shield_break drawing 32 |
 | 34ee2496-af1f-42bf-81cf-cff1c077071c | gpt_image_2_6 | 1.25 | `art/reference/ronin/dense/shield_break/draw_34.png` | Dense redraw (batch 2, smashes, bair spike, air dodge, teeter, shield_break): shield_break drawing 34 |
+
+## UI depth pieces (2026-12-10)
+
+The owner: "go through the game and enhance the UI it looks kinda flat and bland". Three pictures, gpt_image_2_6, 0.75 credits each, 2.25 credits. Raw: `art/ui/raw/ornament/`. `tools/art/ui/ornament_art.py` keys out the magenta and pixels them to game scale in `art/ui/orn/`: `frame_l.png`, `frame_s.png` and `frame_o.png` (the bronze filigree frame, 9-slice), `stone.png` (tiled faintly under screens) and `divider.png` (the gilt flourish under headings). The bevelled button plates (`btn_*.png`, `field.png`) are drawn by the same script, no model.
+
+| Picture | Job id |
+|---|---|
+| frame: bronze filigree square frame | `6743a560-25b8-4c63-8768-3a23ad99bc52` |
+| stone: dark plum stone texture | `bc7b9570-e2f0-4d6a-bcb1-fbd8ed20c8fe` |
+| divider: gilt heading flourish | `12771e8a-096a-49f3-8ce3-376a84faaebd` |
+
+## Roster portraits (2026-12-10)
+
+The owner: "the choose your fighter should look like the smash roster". Two painted busts, gpt_image_2_6, 1:1, 0.75 credits each, 1.5 credits. Each was made from that fighter's idle sprite (6x, as a reference). Raw: `art/ui/raw/portraits/`. `tools/art/ui/portrait_art.py` crops and pixels them to `art/ui/portraits/<fighter>.png` (96 x 96, 48 colours) for the roster tiles in `view/fighter_select.gd`.
+
+| Picture | Job id |
+|---|---|
+| gladiator bust | `0010b363-7643-451f-9c32-eca2d620867d` |
+| ronin bust | `e4859124-919c-43e8-95b3-e71b93948c26` |

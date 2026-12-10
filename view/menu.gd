@@ -52,7 +52,12 @@ static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0
 	screen.add_child(centre)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
-	centre.add_child(box)
+	if title == "" or not art:  # the menu and the pause sit on the framed panel; the tall Controls column does not
+		var frame := PanelContainer.new()
+		centre.add_child(frame)
+		frame.add_child(box)
+	else:
+		centre.add_child(box)
 	if title == "":
 		Tempest.logo(box, font_size)
 		var gap := Control.new()  # air between the logo and the buttons
@@ -60,6 +65,8 @@ static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0
 		box.add_child(gap)
 	else:
 		box.add_child(Tempest.heading(title, font_size))
+		if not art:  # the tall Controls column has no room for it
+			box.add_child(Tempest.divider(220))
 	return box
 
 
