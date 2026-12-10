@@ -230,11 +230,20 @@ class FocusSweep:
 		_t += delta
 		queue_redraw()
 
+	## True when an opaque screen (group "cover": the title) sits on a higher layer than the button's: the menu
+	## waits under the title with a focused button, whose sweep showed as a grey box in the title's sky.
+	static func covered(b: Control) -> bool:
+		var own: CanvasLayer = b.get_canvas_layer_node()
+		for c: Node in b.get_tree().get_nodes_in_group(&"cover"):
+			if c is CanvasLayer and (c as CanvasLayer).visible and own != null and (c as CanvasLayer).layer > own.layer:
+				return true
+		return false
+
 	func _draw() -> void:
 		if not is_instance_valid(_on):  # its screen closed
 			return
 		var b := _on as BaseButton
-		if b == null or not b.is_visible_in_tree():
+		if b == null or not b.is_visible_in_tree() or covered(b):
 			return
 		var r := b.get_global_rect()
 		var p := fmod(_t, EVERY) / PASS

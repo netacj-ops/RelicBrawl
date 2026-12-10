@@ -32,6 +32,7 @@ var _gone := false
 
 func _init() -> void:
 	layer = 10
+	add_to_group(&"cover")  # the focus sweep stays off the menu waiting under it (Tempest.FocusSweep.covered)
 	var bg := TextureRect.new()
 	bg.texture = Tempest.TITLE_BG
 	add_child(bg)
