@@ -30,6 +30,8 @@ OPACITY = 0.6     # a light trace behind the blade, not a bright shape
 TAIL = 8          # path samples kept behind the head (ronin_slash's 14): a shorter arc
 FADE = 4          # game frames after the last active frame (ronin_slash's 6): a quicker fade
 ECHO = (0.62, 0.35, 2)
+REACH = False     # no straight reach spokes to off-arc hitbox centres: under the zoomed camera they read as glitches
+                  # (owner screenshot art/reference/bug_camera_3.png); the trail follows the blade arc only
 MINL = 18         # px: a short or foreshortened blade still gets a crescent this deep (the Gladiator's gladius)   # the echo: inset and width as shares of WIDTH, and frames behind
 
 
@@ -84,7 +86,7 @@ def glint(img, x, y, r, ramp, a):
                     img[py, px] = (*(np.array(c if k else ramp[-1]) / 255), f)
 
 
-def cells(blades, at, active, length, size, ramp, move=None):
+def cells(blades, at, active, length, size, ramp, move=None, body=None):
     """One RGBA cell a game frame from `start`: the trail of every active range (blades: {hilt, tip} or None a drawing)."""
     start = max(0, active[0][0] - rs.LEAD)
     end = min(length - 1, active[-1][1] + FADE)
@@ -115,13 +117,19 @@ def cells(blades, at, active, length, size, ramp, move=None):
             for a0, a1 in active:
                 if a0 <= g <= a1:
                     pts, idx = rs.path(blades, rs.drawing_at(at, max(0, a0 - rs.LEAD)), rs.drawing_at(at, a1))
-                    tip = pts[idx[rs.drawing_at(at, g) - rs.drawing_at(at, max(0, a0 - rs.LEAD))]][0]
+                    tip = pts[idx[rs.drawing_at(at, g) - rs.drawing_at(at, max(0, a0 - rs.LEAD))]][0] if pts else None
+                    me = body[rs.drawing_at(at, g)] if body is not None else None
                     for c in rs.centres(move, g):
-                        if rs.nearest(Image.fromarray(cell), c, blades[rs.drawing_at(at, g)]) > rs.GAP:
+                        src = tip
+                        if src is None and me is not None:   # no sword found in this swing: from his nearest drawn pixel
+                            ys, xs = np.nonzero(me[..., 3])
+                            k = int(np.hypot(xs - c[0], ys - c[1]).argmin())
+                            src = np.array([xs[k], ys[k]], float)
+                        if src is not None and rs.nearest(Image.fromarray(cell), c, blades[rs.drawing_at(at, g)]) > rs.GAP:
                             lay = Image.new("RGBA", size)
-                            rs.reach(ImageDraw.Draw(lay), tip, c, 0.6)
+                            rs.reach(ImageDraw.Draw(lay), src, c, 0.4)
                             la = np.array(lay)
-                            la[..., 3] = (la[..., 3] * OPACITY * 0.8).astype(np.uint8)
+                            la[..., 3] = (la[..., 3] * OPACITY * 0.5).astype(np.uint8)   # fainter than the crescent: a hint
                             cell = over(cell, la)
                         if rs.nearest(Image.fromarray(cell), c, blades[rs.drawing_at(at, g)]) > rs.GAP + 0.5:
                             MISSES.append((g, c.tolist()))
@@ -134,34 +142,30 @@ MISSES = []
 
 def build():
     """All moves: art/fx/<fighter>/<move>.png + slash.json (the Ronin's replaces ronin_slash.py's arcs; the Gladiator's
-    is new), and art/frames/gladiator/<move>.png without his baked swoosh."""
-    scratch = pathlib.Path("D:/RelicBrawl-work/scratch/fable-refine/pfx")
+    is new). Optional argv[2]: a folder with katana.json and short_sword.json (proposed hitboxes) instead of content/moves."""
     note = ("{}'s weapon trails, one sheet a move: `frames` cells of `cell` in a row, drawn in his own cell (anchor on "
             "his ground point, facing right; flip with facing), one cell a game frame (`ticks`) from the move's "
             "state_frame `start`. Over his frame, under the hit effects. Made by tools/art/fx/pfx_trail.py: pixelfx's "
             "sword-slash crescent (MIT) laid along his drawn blade.")
-    katana = json.loads((ROOT / "content/moves/katana.json").read_text(encoding="utf-8"))["moves"]
-    for who in ("ronin", "gladiator"):
+    mv = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "content/moves"   # a folder: katana.json, short_sword.json
+    hits = {"ronin": json.loads((mv / "katana.json").read_text(encoding="utf-8"))["moves"],
+            "gladiator": json.loads((mv / "short_sword.json").read_text(encoding="utf-8"))["moves"]}
+    for who in sys.argv[3:] or ("ronin", "gladiator"):
         out = ROOT / "art/fx" / who
         out.mkdir(parents=True, exist_ok=True)
-        if who == "ronin":
-            names = list(json.loads(rs.BLADES.read_text(encoding="utf-8"))["moves"])
-        else:
-            names = [m for m in sorted(p.stem[:-2] for p in (REF / "raw").glob("*_A.json"))
-                     if any("trail" in d for d in json.loads((REF / "raw" / f"{m}_A.json").read_text())["drawings"])]
-            names.append("jab2")   # no baked swoosh, but a swing: the owner OK'd its trail in the sample
+        names = list(json.loads(rs.BLADES.read_text(encoding="utf-8"))["moves"])   # the 16 attacks, both fighters
         man = {"_note": note.format("The " + who.capitalize()), "slash": {}}
         for m in names:
             blades, at, active, length, size = (ronin if who == "ronin" else gladiator)(m)
             MISSES.clear()
+            strip = np.array(Image.open(ROOT / f"art/frames/{who}/{m}.png").convert("RGBA"))
+            body = [strip[:, 256 * i:256 * (i + 1)] for i in range(strip.shape[1] // 256)]
             start, cs = cells(blades, at, active, length, size, STEEL_BLUE if who == "ronin" else BRONZE,
-                              katana[m] if who == "ronin" else None)
+                              hits[who][m] if REACH else None, body)
             assert not MISSES, (who, m, MISSES)
             Image.fromarray(np.concatenate(cs, 1)).save(out / f"{m}.png")
-            man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [size[0] // 2 - (16 if who == "ronin" else 0), 144],
+            man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [112, 144],
                                "frames": len(cs), "ticks": 1, "start": start}
-            if who == "gladiator" and m != "jab2":
-                Image.fromarray(gladiator_clean(m, scratch)).save(ROOT / f"art/frames/gladiator/{m}.png")
         for f in out.glob("*.png"):
             if f.stem not in man["slash"]:
                 f.unlink()
@@ -179,7 +183,44 @@ REF = ROOT / "art/previews/model3d/refine"
 STEEL = [(138, 141, 146), (201, 202, 201), (236, 238, 232)]   # refine_frames.py's baked swoosh colours
 
 
+def gsword(a):
+    """The Gladiator's gladius in a cell: the most elongated bright grey run (his shield rim, skin and sleeves are
+    coloured or compact). (hilt, tip) as (x, y), or None where it is edge-on or hidden."""
+    from scipy import ndimage
+    rgb = a[..., :3].astype(int)
+    grey = (a[..., 3] > 0) & (rgb.max(-1) - rgb.min(-1) < 34) & (rgb.sum(-1) / 3 > 95)
+    lab, n = ndimage.label(grey, np.ones((3, 3)))
+    body = np.argwhere(a[..., 3] > 0).mean(0)
+    best = None
+    for k in range(1, n + 1):
+        p = np.argwhere(lab == k).astype(float)
+        if len(p) < 6:
+            continue
+        c = p.mean(0)
+        w, v = np.linalg.eigh(np.cov((p - c).T) + np.eye(2) * 1e-6)
+        u = v[:, -1]
+        al = (p - c) @ u
+        length, el = al.max() - al.min(), np.sqrt(w[-1] / max(w[0], 1e-3))
+        if length >= 12 and el >= 3 and (best is None or length * el > best[0]):
+            if (body - c) @ u > 0:
+                u, al = -u, -al
+            best = (length * el, c + u * al.min(), c + u * al.max())
+    return None if best is None else (best[1][::-1], best[2][::-1])
+
+
 def gladiator(move):
+    """His dense-redraw strips (art/frames/gladiator, 256x160 cells, anchor 112,144), the blade measured in each."""
+    e = json.loads((ROOT / "art/frames/gladiator/gladiator.json").read_text(encoding="utf-8"))["anims"][move]
+    strip = np.array(Image.open(ROOT / "art/frames/gladiator" / e["png"]).convert("RGBA"))
+    blades = []
+    for i in range(e["frames"]):
+        r = gsword(strip[:, 256 * i:256 * (i + 1)])
+        blades.append({"hilt": [float(r[0][0]), float(r[0][1])], "tip": [float(r[1][0]), float(r[1][1])]} if r else None)
+    return blades, e["at"], e["active"], e["len"], (256, 160)
+
+
+def gladiator_old(move):
+    """The old 3D-render strips (192 cells), for the first samples."""
     meta = json.loads((REF / "raw" / f"{move}_A.json").read_text(encoding="utf-8"))
     mirror = {d["at"]: bool(d.get("mirror")) for d in json.loads(
         (ROOT / "tools/art/model3d/anims_refine" / f"{move}.json").read_text(encoding="utf-8"))["drawings"]}

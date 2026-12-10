@@ -260,6 +260,14 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
 - In the lobby, a friend whose connection opened but whose game then stopped (a tab hidden at once, before it
   said `links`) holds the host's start with no time limit: the lobby has no silence timeout. The host can leave
   and make a new room. Found by the NET-3 review on 169c5ea; not fixed yet.
+- A very slow device can drop everyone at once. When each frame takes far longer than its 16 ms (measured: about
+  200 ms), the browser runs frames back to back and stops handing the data channels' messages to the game, so the
+  game reads nothing while the messages pile up in the browser, and after 5 s (TIMEOUT_MS) every player drops every
+  other. The "stood still" guard misses it: the game still ticks, it just hears nothing. Found in the headless test,
+  where software WebGL made every drawn circle cost that much (fixed there by drawing nothing under `?norender=1`,
+  master a13f573); real players' GPUs make those calls cheap. Not fixed for players yet. Capping catch-up ticks at
+  2 a frame did not cure it. Ideas: count silence only while this game itself received anything, or ease the
+  drawing when frames run slow.
 - Browser only. Desktop shows "Online play works in the browser version only" (needs webrtc-native, §5).
 - Two players whose networks block each other go through the TURN relay (§3.0); if that fails too, the one who
   joined later is told why after 25 s.

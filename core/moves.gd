@@ -14,6 +14,7 @@ enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP }
 enum Flip { F, B, POS }
 
 var list: Array[Move] = []  # by id, or empty
+var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
 
 
@@ -32,6 +33,20 @@ class Move:
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
 	var movement: Array[Vector3i] = []  # (from, to, vx)
+
+
+## The grab, its pummel and the four throws (research [04]). Frames are state_frame (Ultimate's frame minus 1),
+## distances px in front of his centre (negative: behind), damage in tenths of a %, angles in degrees as a hitbox's
+## (from his facing: a back throw is past 90).
+class Grab:
+	# stand, dash, pivot: [first, last, len, x, x2, y, r]. Marth's: 6/9/10 out, 34/42/37 long, 23/26/35 px reach.
+	var boxes: Array[PackedInt32Array] = [PackedInt32Array([5, 6, 34, 8, 16, -17, 7]),
+		PackedInt32Array([8, 9, 42, 8, 20, -15, 6]), PackedInt32Array([9, 10, 37, -8, -28, -15, 7])]
+	var pummel := PackedInt32Array([13, 6, 210])  # [damage, len after its hitlag, hitlag %]: Marth's 1.3 %
+	# forward, back, up, down: [release, len, damage, angle, bkb, kbg]. Marth's.
+	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50]),
+		PackedInt32Array([18, 44, 40, 140, 80, 60]), PackedInt32Array([12, 44, 50, 93, 70, 102]),
+		PackedInt32Array([19, 46, 40, 100, 95, 57])]
 
 
 class Hitbox:
@@ -86,9 +101,58 @@ static func from_dict(data: Dictionary) -> Moves:
 			m.errors.append("%s is not written as { ... }." % NAMES[id])
 		else:
 			found.append(_read_move(id, moves[NAMES[id]], m.errors))
+	if data.has("grab"):
+		_read_grab(m.grab, data.grab, m.errors)
 	if m.errors.is_empty():
 		m.list = found
 	return m
+
+
+const GRAB_KINDS: PackedStringArray = ["stand", "dash", "pivot"]
+const THROW_DIRS: PackedStringArray = ["f", "b", "u", "d"]
+
+
+## The "grab" section: every part it names replaces the default; a part it leaves out keeps it.
+static func _read_grab(g: Grab, v: Variant, errors: PackedStringArray) -> void:
+	if typeof(v) != TYPE_DICTIONARY:
+		errors.append("grab is not written as { ... }.")
+		return
+	var d: Dictionary = v
+	for k in GRAB_KINDS.size():
+		var b: Variant = d.get(GRAB_KINDS[k])
+		if b == null:
+			continue
+		var at := "grab.%s" % GRAB_KINDS[k]
+		if typeof(b) != TYPE_DICTIONARY:
+			errors.append("%s is not written as { ... }." % at)
+			continue
+		var length: int = _num(b, "len", 2, 120, at, errors)
+		var first: int = _num(b, "from", 0, length - 1, at, errors)
+		g.boxes[k] = PackedInt32Array([first, _num(b, "to", first, length - 1, at, errors), length,
+			_num(b, "x", -100, 100, at, errors), _num(b, "x2", -100, 100, at, errors), _num(b, "y", -100, 0, at, errors),
+			_num(b, "r", 1, 40, at, errors)])
+	var pm: Variant = d.get("pummel")
+	if typeof(pm) == TYPE_DICTIONARY:
+		g.pummel = PackedInt32Array([_num(pm, "damage", 0, 200, "grab.pummel", errors), _num(pm, "len", 1, 60, "grab.pummel", errors),
+			_num(pm, "hitlag", 0, 300, "grab.pummel", errors)])
+	elif pm != null:
+		errors.append("grab.pummel is not written as { ... }.")
+	var th: Variant = d.get("throws", {})
+	if typeof(th) != TYPE_DICTIONARY:
+		errors.append("grab.throws is not written as { ... }.")
+		return
+	for k in THROW_DIRS.size():
+		var w: Variant = th.get(THROW_DIRS[k])
+		if w == null:
+			continue
+		var at := "grab.throws.%s" % THROW_DIRS[k]
+		if typeof(w) != TYPE_DICTIONARY:
+			errors.append("%s is not written as { ... }." % at)
+			continue
+		var length: int = _num(w, "len", 2, 120, at, errors)
+		g.throws[k] = PackedInt32Array([_num(w, "release", 0, length - 1, at, errors), length,
+			_num(w, "damage", 0, 400, at, errors), _num(w, "angle", 0, 361, at, errors), _num(w, "bkb", 0, 300, at, errors),
+			_num(w, "kbg", 0, 300, at, errors)])
 
 
 static func id_of(move_name: String) -> int:

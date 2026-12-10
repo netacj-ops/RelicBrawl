@@ -143,7 +143,7 @@ func test_tuning_file_has_every_key_once() -> void:
 			var v := int(e.get(field, 0))
 			if v < int(e.get("min", 0)) or v > int(e.get("max", 0)):
 				bad.append("%s: \"%s\" %d is outside min %s to max %s" % [key, field, v, e.get("min"), e.get("max")])
-	assert_eq(Tuning.KEYS.size(), 94, "Tuning.KEYS has §3.3's 94 keys")
+	assert_eq(Tuning.KEYS.size(), 95, "Tuning.KEYS has §3.3's 95 keys")
 	for key in Tuning.KEYS:
 		if keys.count(String(key)) != 1:
 			bad.append("%s is in the file %d times" % [key, keys.count(String(key))])
@@ -172,15 +172,15 @@ func test_tuning_defaults_equal_the_code() -> void:
 func test_forward_smash_kos_between_90_and_140_at_centre_stage() -> void:
 	if not _moves_loaded():
 		return
-	assert_between(_lowest_ko(215, InputFrame.C_RIGHT), 90, 140,
+	assert_between(_lowest_ko(200, InputFrame.C_RIGHT), 90, 140,
 			"fsmash's lowest KO % at centre stage (the model: 128; -1 = none up to 200)")
 
 
 func test_other_kill_moves_ko_in_their_bands() -> void:
 	if not _moves_loaded():
 		return
-	assert_between(_lowest_ko(230, InputFrame.C_UP), 115, 130, "usmash's lowest KO % (the model: 125; -1 = none)")
-	assert_between(_lowest_ko(215, InputFrame.C_DOWN), 135, 155, "dsmash's lowest KO % (the model: 145; -1 = none)")
+	assert_between(_lowest_ko(236, InputFrame.C_UP), 115, 130, "usmash's lowest KO % (the model: 125; -1 = none)")
+	assert_between(_lowest_ko(210, InputFrame.C_DOWN), 135, 155, "dsmash's lowest KO % (the model: 145; -1 = none)")
 	assert_between(_lowest_ko(215, InputFrame.C_LEFT, true), 135, 155,
 			"bair's lowest KO % from the air (the model: 136; -1 = none)")
 
@@ -280,6 +280,8 @@ func test_no_ground_attack_is_punishable_on_hit() -> void:
 			var side: int = -1 if mv.hitboxes[n].x < 0 else 1
 			var at := "%s hitbox %d" % [mv.name, n]
 			if not closest[side].has(n):
+				if _repeats_earlier(mv, n):
+					continue  # a later window of the same hit that reaches no further: it only hits a late arrival
 				bad.append("%s: at no distance from 0 to 80 px is it the first hit" % at)
 				continue
 			var d: int = closest[side][n]
@@ -543,3 +545,12 @@ static func _acts(f: Fighter, began: int, began_stun: int) -> bool:
 	if f.state == S.ATTACK or f.state == S.AIR_ATTACK:
 		return true
 	return f.state == S.LANDING and (began == S.TUMBLE or (began == S.HITSTUN and began_stun == 0))
+
+
+## Hitbox n is a later window of an earlier entry with the same id and damage.
+static func _repeats_earlier(mv: Moves.Move, n: int) -> bool:
+	var h: Moves.Hitbox = mv.hitboxes[n]
+	for e in mv.hitboxes:
+		if e != h and e.id == h.id and e.damage == h.damage and e.last < h.first:
+			return true
+	return false

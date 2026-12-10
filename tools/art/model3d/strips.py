@@ -25,11 +25,22 @@ from redraw import sword  # noqa: E402
 ROOT = Path(__file__).resolve().parents[3]
 CELL, ANCHOR, MAX_W = (256, 160), (112, 144), 8192
 # moves that start in the stance and were not given their own first drawing
-SAME = {**{m: "idle" for m in ("jab2", "jab3", "ftilt", "utilt", "dtilt", "usmash", "dsmash")},
+SAME = {**{m: "idle" for m in ("jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "usmash", "dsmash")},
         **{m: "nair" for m in ("fair", "bair", "uair", "dair")}}
 # moves that end standing on the stage: the last drawing is moved down onto the floor, the two before it part of the way,
 # so the next animation does not drop him (audit ANIM-6)
 LAND = ("ledge_climb", "ledge_roll")
+EXTRA = ("teeter", "shield_break")   # drawn after the Gladiator's first strips, so not in its old manifest
+
+
+def source(fighter, name):
+    """The drawings' folder and its action: art/reference/<fighter>/dense/<name>/ with its action.json when the dense
+    redraw made one, else <name>_a/ with tools/art/model3d/anims_<fighter>/<name>.json."""
+    dense = ROOT / "art/reference" / fighter / "dense" / name
+    if (dense / "action.json").exists():
+        return dense, json.loads((dense / "action.json").read_text("utf-8"))
+    return (ROOT / "art/reference" / fighter / f"{name}_a",
+            json.loads((ROOT / f"tools/art/model3d/anims_{fighter}/{name}.json").read_text("utf-8")))
 
 
 TRAIL = ((150, 170, 190, 255), (235, 240, 245, 255))   # edge, core: pale steel, flat colours like the drawings
@@ -78,13 +89,13 @@ def trails(strip, a, moves):
 
 def build(fighter, moves_path=None):
     ref, out = ROOT / "art/reference" / fighter, ROOT / "art/frames" / fighter
-    names = json.loads((ROOT / "art/frames/gladiator/gladiator.json").read_text("utf-8"))["anims"].keys()
+    names = dict.fromkeys([*json.loads((ROOT / "art/frames/gladiator/gladiator.json").read_text("utf-8"))["anims"], *EXTRA])
     anims, strips = {}, {}
     for name in names:
-        act = json.loads((ROOT / f"tools/art/model3d/anims_{fighter}/{name}.json").read_text("utf-8"))
-        cells = {int(re.findall(r"cell_(\d+)\.png", p)[0]): p for p in glob.glob(f"{ref}/{name}_a/cell_*.png")}
+        folder, act = source(fighter, name)
+        cells = {int(re.findall(r"cell_(\d+)\.png", p)[0]): p for p in glob.glob(f"{folder}/cell_*.png")}
         if 0 not in cells and name in SAME:
-            cells[0] = f"{ref}/{SAME[name]}_a/cell_00.png"
+            cells[0] = f"{source(fighter, SAME[name])[0]}/cell_00.png"
         ns = sorted(cells)
         assert ns and ns[0] == 0, f"{name}: no first drawing"
         assert CELL[0] * len(ns) <= MAX_W, f"{name}: {len(ns)} drawings make a strip wider than {MAX_W}"

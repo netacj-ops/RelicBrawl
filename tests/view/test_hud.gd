@@ -100,6 +100,20 @@ func test_a_respawning_fighters_tag_rides_his_platform() -> void:
 	assert_false(hud.tag_tip(0).is_finite(), "out: no tag")
 
 
+## Under the camera (main.gd sets `world`) the tag stays over his head: the merge of names and the camera put it where
+## the fixed screen would have had him.
+func test_a_tag_follows_the_cameras_view() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[0]
+	f.x = 240 * Fighter.SUB
+	f.y = 220 * Fighter.SUB
+	hud.world = Transform2D(0.0, Vector2(3, 3), 0.0, Vector2(-240, -258))  # zoom 1.5 on the middle, as FightCamera gives
+	var head: Vector2 = hud.world * Vector2(240, 220 - 40)
+	assert_eq(hud.tag_tip(0), Vector2(head.x, head.y - Hud.TAG_LIFT), "over his head in the zoomed view")
+	f.x = 60 * Fighter.SUB  # off the zoomed view's left edge: the arrow's turn, no tag
+	assert_false(hud.tag_tip(0).is_finite())
+
+
 ## His tag shows exactly while he has no arrow: his head above the top of the screen, it waits 22 px under the top.
 func test_a_tag_stays_on_screen_at_the_top() -> void:
 	var hud := _hud(2)
@@ -133,3 +147,23 @@ func test_the_hint_is_gone_after_the_first_seconds_unless_f1_is_on() -> void:
 		hud.calls.clear()
 		hud._paint()
 		assert_eq(hud.calls.filter(func(c: Array) -> bool: return c[0] == "text").size(), case[2], str(case))
+
+
+## The owner's screenshot: "CPU" and "P1" overlapped with the fighters together. A later tag that would overlap an
+## earlier one goes up past it.
+func test_tags_of_fighters_together_do_not_overlap() -> void:
+	var hud: Hud = autofree(Hud.new())
+	add_child(hud)
+	hud.sim = Sim.new(3, 1, 3)
+	for i in 3:
+		var f: Fighter = hud.sim.fighters[i]
+		f.spawn(240 + i * 4, 220)
+		f.state = Fighter.State.IDLE
+	hud.world = Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)
+	hud.tags = PackedStringArray(["P1", "CPU", "P3"])
+	for i in 3:
+		for j in i:
+			assert_false(hud.tag_plate(i).intersects(hud.tag_plate(j)), "tags %d and %d" % [j, i])
+	assert_lt(hud.tag_plate(2).position.y, hud.tag_plate(1).position.y, "stacked upward")
+	remove_child(hud)
+

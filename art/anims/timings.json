@@ -18,7 +18,7 @@
    "dash_attack": {"len": 40, "active": [[9, 11]]},
    "fsmash": {"len": 50, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 48, "active": [[11, 13]], "charge": 5},
    "dsmash": {"len": 50, "active": [[7, 8], [14, 15]], "charge": 3},
-   "nair": {"len": 40, "active": [[5, 7], [9, 11]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 38, "active": [[7, 9]]},
+   "nair": {"len": 40, "active": [[5, 7], [9, 11]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 40, "active": [[8, 10]]},
    "uair": {"len": 36, "active": [[5, 8]]}, "dair": {"len": 50, "active": [[11, 14]]},
    "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}
   },

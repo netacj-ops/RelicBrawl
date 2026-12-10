@@ -41,7 +41,7 @@ func test_each_fighter_has_his_own_moves_and_tuning() -> void:
 	var jab := Moves.id_of("jab1")
 	assert_ne(g._moves, r._moves)
 	assert_eq(g._moves.get_move(jab).hitboxes[1].x, Moves.from_file(Sim.MOVES_DIR + "short_sword.json").get_move(jab).hitboxes[1].x)
-	assert_eq(r._moves.get_move(jab).hitboxes[1].x, 30, "katana.json's jab tip")
+	assert_eq(r._moves.get_move(jab).hitboxes[1].x, 35, "katana.json's jab tip (scaled x1.15 with his drawing)")
 
 
 func test_two_ronins_share_one_moves_file() -> void:

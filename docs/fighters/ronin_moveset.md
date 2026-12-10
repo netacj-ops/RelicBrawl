@@ -45,7 +45,7 @@ tip range: 21 to 19 for the Ronin. Every rule the Gladiator's moves must pass, t
 | Down smash | A low sweep in front, then behind | The fastest smash (frame 7). The back hit is the stronger one |
 | Neutral air | Two quick cuts, front then back | Covers both sides while he jumps in or out |
 | Forward air | A falling cut in front of him | His main air poke, tip 11 % |
-| Back air | A turning cut behind him | His best air finisher (tip KOs at 117 %) |
+| Back air | A turning cut behind him; proposed (2026-12-10, owner-approved design): a downward cut behind him | His best air finisher (tip KOs at 117 %); proposed: the tip spikes (meteor, angle 280, frames 8-9), the blade sends at 40. Data waits for Game: `katana.json` proposal and fighter_check report in the hand-off notes |
 | Up air | An arc above his head | Keeps a launched fighter in the air |
 | Down air | A stab straight down | Slow. The very tip, on its first two frames, spikes downward |
 | Getup attack | A cut behind, then in front, as he rises | Same timing as the Gladiator's (a shared rule) |

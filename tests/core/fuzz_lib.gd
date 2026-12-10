@@ -929,12 +929,21 @@ class Checker:
 					_event_player(e, "target")
 					if e.attacker == e.target or e.damage < 0 or e.kb < 0 or e.hitlag < 0 or e.part < 0 or e.part > 2:
 						bad("hit_event", int(e.target), "a hit event with wrong numbers: %s" % [e])
-				"shield_hit":
+				"shield_hit", "parry":
 					shield_hits += 1
 					_event_player(e, "attacker")
 					_event_player(e, "target")
 				"shield_break":
 					_event_player(e, "target")
+				"damage":
+					_event_player(e, "target")
+				"rebound", "edge_slip":
+					_event_player(e, "player")
+				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool":  # research [04], [09], [07]
+					_event_player(e, "attacker")
+					_event_player(e, "target")
+					if e.attacker == e.target:
+						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
 				"bounce":
 					_event_player(e, "player")
 					if int(e.surface) == 1:  # a side: only a launch that pointed INTO that side met a wall
@@ -957,7 +966,7 @@ class Checker:
 		for i in n:  # the hit events' damage is exactly what the % rose by (a KO this step aside)
 			var dealt := 0
 			for e: Dictionary in sim.events:
-				if e.type == "hit" and e.target == i:
+				if e.type in ["hit", "pummel", "throw", "damage"] and e.target == i:
 					dealt += int(e.damage)
 			if sim.fighters[i].lives == _lives[i] and sim.fighters[i].percent != mini(_ppct[i] + dealt, 999000):
 				bad("percent_and_events", i, "percent went %d -> %d but the hit events say +%d" % [_ppct[i], sim.fighters[i].percent, dealt])

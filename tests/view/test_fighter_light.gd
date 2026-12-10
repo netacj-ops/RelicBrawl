@@ -12,14 +12,19 @@ func test_a_stage_light_sets_the_shader_and_none_clears_it() -> void:
 	assert_eq(m.get_shader_parameter("ambient"), Color("#925c3b"))
 	assert_eq(m.get_shader_parameter("rim_dir"), Vector2(0.28, -0.75))
 	assert_almost_eq(float(m.get_shader_parameter("exposure")), 0.92, 0.001)
-	assert_eq(m.get_shader_parameter("cell"), Vector2(192, 160), "the Gladiator's cell, for the shade and the shadow")
-	assert_eq(m.get_shader_parameter("anchor"), Vector2(96, 144))
+	assert_eq(m.get_shader_parameter("cell"), Vector2(256, 160), "the Gladiator's cell, for the shade and the shadow")
+	assert_eq(m.get_shader_parameter("anchor"), Vector2(112, 144))
 	p.set_grounded(true)
 	assert_eq(float(m.get_shader_parameter("grounded")), 1.0, "the contact shadow shows on the ground")
 	p.set_grounded(false)
 	assert_eq(float(m.get_shader_parameter("grounded")), 0.0, "and not in the air")
 	p.set_light({})
-	assert_null(p.material, "a stage with no light draws him unlit")
+	m = p.material as ShaderMaterial
+	assert_not_null(m, "a stage with no light keeps the shader: it also samples sharp under the camera's zoom")
+	assert_eq(m.shader, FramePlayer.LIGHT)
+	assert_null(m.get_shader_parameter("ambient_strength"), "unlit: the shader's neutral defaults (strengths 0)")
+	assert_null(m.get_shader_parameter("rim_strength"))
+	assert_eq(p.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR, "filtered linearly, for the shader's sharp sample")
 
 
 func test_every_stage_light_is_gentle() -> void:

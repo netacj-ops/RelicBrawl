@@ -22,6 +22,8 @@ static func think(sim: Sim, me: int, mode: int) -> int:
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
 		return N
+	if f.state == S.HELD:  # mash to get out (research [04] 1.5: a high-level CPU presses every 2 to 3 frames)
+		return InputFrame.pack(InputFrame.ATTACK if sim.frame % 2 == 0 else 0, 0, 0)
 	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY:
 		return N
 	var press: bool = sim.frame % 2 == 0  # every press is a tap, so the hold buffer never keeps one alive
@@ -65,8 +67,14 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var threat: bool = t.attacking() and absi(dx) < 60 and absi(dy) < 40
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(t) in [1, 2, 3]:
+		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
 	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
+	if f.state == S.GRAB_HOLD:
+		return _hold(f, t, dice, press)
+	if ground and f.state in ACT_STATES and t.shielding() and f.facing == toward and absi(dx) <= 22 and absi(dy) <= 20 and dice < 60:
+		return _tap(press, InputFrame.GRAB, 0, 0)  # the answer to a shield: grab it
 	if not safe and ground and dy < -30 and absi(dx) < 30:
 		if dice < 50:
 			if t.percent >= 90000:
@@ -149,6 +157,27 @@ static func _target(sim: Sim, me: int) -> int:
 			best = i
 			best_d = d
 	return best
+
+
+## Holding him: a pummel or two while the hold lasts, then a throw: back at high % (the Gladiator's kill throw), else
+## up (the Ronin's combo throw).
+static func _hold(f: Fighter, t: Fighter, dice: int, press: bool) -> int:
+	if dice < 40 and t.hold > 60000:
+		return _tap(press, InputFrame.ATTACK, 0, 0)
+	if t.percent >= 100000:
+		return InputFrame.pack(0, -127 * f.facing, 0)
+	return InputFrame.pack(0, 0, -127)
+
+
+## Frames until fighter t's move puts out its first hitbox (0 or less once it has, 99 with no move).
+static func _hit_in(t: Fighter) -> int:
+	var mv: Moves.Move = t._moves.get_move(t.move) if t.attacking() else null
+	if mv == null or mv.hitboxes.is_empty():
+		return 99
+	var first: int = mv.hitboxes[0].first
+	for h in mv.hitboxes:
+		first = mini(first, h.first)
+	return first - t.state_frame
 
 
 ## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).

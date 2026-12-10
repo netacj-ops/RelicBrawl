@@ -9,6 +9,7 @@ const PATH := "res://art/frames/%s/%s"
 const STAND_IN := "gladiator"
 const SLASH_PATH := "res://art/fx/%s/%s"
 const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
+const SHARP := preload("res://view/sharp_pixels.gdshader")  # the slash arcs: even pixels under the camera's zoom
 
 var warrior := ""  # the name asked for, even when the stand-in shows
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
@@ -48,11 +49,17 @@ func _init(warrior: String) -> void:
 
 
 ## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
+## For the fight only: the fighter select and the move viewer leave him nearest, with no material.
 ## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
 func set_light(light: Dictionary) -> void:
-	if light.is_empty():
-		material = null
-		return
+	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
+	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if slash != null:
+		var s := ShaderMaterial.new()
+		s.shader = SHARP
+		slash.material = s
+		slash.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var m := ShaderMaterial.new()
 	m.shader = LIGHT
 	for key: String in light:

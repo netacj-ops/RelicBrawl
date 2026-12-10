@@ -475,6 +475,8 @@ func test_jab_slide_matches_example_2() -> void:
 	assert_eq(v.x - x, 2178)
 
 
+## Two grounded attacks whose hitboxes touch clank ([09] N1): ftilt and jab1 are within 9 %, so both rebound and
+## nobody is hit. (Before clanks this was a trade: 11.34 % and 3.15 %.)
 func test_trade_both_get_hit() -> void:
 	_setup()
 	var p0 := _stand(0, 210, 1)
@@ -482,9 +484,9 @@ func test_trade_both_get_hit() -> void:
 	_set_into(0, "ftilt", 8)
 	_set_into(1, "jab1", 4)
 	_step()
-	assert_eq(_events("hit").size(), 2, "both hits")
-	assert_eq([p1.percent, p1.state, p1.ground, p1.kb_angle, p1.kb_speed, p1.hitlag], [11340, S.HITSTUN, 0, 0, 866, 12])
-	assert_eq([p0.percent, p0.state, p0.ground, p0.kb_angle, p0.kb_speed, p0.hitlag], [3150, S.HITSTUN, 0, 0, 447, 7])
+	assert_eq([_events("hit").size(), _events("clank").size()], [0, 1], "a clank, no hits")
+	assert_eq([p0.state, p1.state, p0.percent, p1.percent], [S.REBOUND, S.REBOUND, 0, 0])
+	assert_eq(p0.stun, p1.stun, "one rebound length, the stronger hit's")
 
 
 func test_two_attackers_one_target_on_the_same_frame() -> void:
@@ -541,6 +543,7 @@ func test_a_stacked_hit_on_the_last_frozen_step_starts_the_launch_once() -> void
 			var t := _stand(2, 240, -1)
 			t.percent = 60000
 			_set_into(0, "fsmash")
+			sim.fighters[0].hit_mask |= 1 << 1  # the fsmash and the jab would clank ([09]); this test is about stacking
 			_until_hit(20)
 			assert_eq(t.hitlag, 15)
 			for k in wait:
@@ -742,9 +745,9 @@ func test_a_slide_off_the_edge_keeps_its_launch() -> void:
 		for k in 7:
 			_step()  # frozen
 		_step()
-		assert_eq([v.state, v.ground, v.kb_speed, (v.x - edge) * side], [S.HITSTUN, -1, 435, 206], "side %d: off the edge, in the air" % side)
+		assert_eq([v.state, v.ground, v.kb_speed, (v.x - edge) * side], [S.EDGE_SLIP, -1, 435, 206], "side %d: off the edge with his back to it: the edge slip [06]" % side)
 		_step()
-		assert_eq([v.state, v.kb_speed], [S.HITSTUN, 408], "side %d: the launch goes on past the corner, less launch_decay" % side)
+		assert_eq([v.state, v.kb_speed], [S.EDGE_SLIP, 408], "side %d: the launch goes on past the corner, less launch_decay" % side)
 		var x := v.x
 		_step()
 		assert_eq((v.x - x) * side, 408, "side %d: and carries him on, away from the stage" % side)
@@ -1008,6 +1011,7 @@ func test_a_void_record_is_not_the_swings_first_connection() -> void:
 	c.stale = one_use
 	_set_into(0, "jab1", 4)
 	_set_into(2, "jab1", 4)
+	sim.fighters[0].hit_mask |= 1 << 2  # the two 30 px jabs would clank ([09]); this test is about the void record
 	_step([N, sh, N, N])
 	assert_eq(_events("shield_break").size(), 1, "player 1's jab breaks it")
 	assert_eq(_events("shield_hit").size() + _events("hit").size(), 0, "player 3's record is void")

@@ -99,6 +99,10 @@ func _off_edge(stage: Stage, dx: int) -> void:
 			_enter(State.AIR)
 		State.HITSTUN:
 			ground = -1
+			if dx * facing < 0:  # the edge slip [06]: his back to the edge, the slip takes over from the hitstun
+				stun = 0
+				vy = 0
+				_enter(State.EDGE_SLIP)
 		State.DOWN_DAMAGE:
 			ground = -1
 			stun = 0
@@ -226,7 +230,7 @@ func _land(stage: Stage, g: int) -> void:
 		kb_speed = 0
 		_enter(State.BREAK_DOWN)
 		return
-	if state == State.TUMBLE:  # no floor bounce: he lies down (MVP §6.6)
+	if state == State.TUMBLE or state == State.TREAD_FALL:  # no floor bounce: he lies down (MVP §6.6; [07] 1.10)
 		vx = 0
 		stun = _t.down_frames
 		locks = 0

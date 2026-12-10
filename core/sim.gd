@@ -20,6 +20,7 @@ var moves: Moves
 var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning)
 var _overrides: Array[Dictionary] = []  # per fighter: his tuning values that differ from `tuning` (content/fighters)
 var events: Array[Dictionary] = []  # this step's events, for the view only: nothing in core/ reads them back
+var _clanked: Array[int] = []  # this step: bit t of _clanked[a] when a and t clanked (they can't hit each other)
 
 
 ## No tuning = the defaults in code, never the file (MVP §3.4). No moves, or moves with errors = no moves:
@@ -114,6 +115,8 @@ func step(inputs: PackedInt32Array) -> void:
 		return
 	var held_to_break: Array[bool] = []  # a shield that holding emptied this step: hits break shields only below
 	for i in fighters.size():
+		fighters[i]._stool = _stool_target(i)
+	for i in fighters.size():
 		var was: bool = fighters[i].state == Fighter.State.SHIELD_BREAK
 		fighters[i].step(inputs[i], stage)
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
@@ -121,17 +124,115 @@ func step(inputs: PackedInt32Array) -> void:
 		var f: Fighter = fighters[i]
 		if f._bounce >= 0:
 			events.append({"type": "bounce", "player": i, "x": f.x, "y": f.y, "surface": f._bounce})
+		if f.state == Fighter.State.EDGE_SLIP and f.state_frame == 0:
+			events.append({"type": "edge_slip", "player": i, "x": f.x, "y": f.y, "facing": f.facing})
+		if f._stooled >= 0:
+			_footstool(i, f._stooled)
 		if held_to_break[i]:
 			var c: Vector3i = f.shield_circle()
 			events.append({"type": "shield_break", "target": i, "x": c.x, "y": c.y})
 	_resolve_ledges()
+	var catches: Array[int] = _find_grabs()  # before the hits: a hit on the grabber this frame beats his grab
+	_resolve_clanks()
 	_resolve_hits(_find_hits())
+	_resolve_grabs(catches)
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and stage.outside_blast_zone(f):
 			events.append({"type": "ko", "player": i, "x": f.x, "y": f.y, "lives": f.lives - 1})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold and KO credit come later (PLAN §3.1)
 	frame += 1
+
+
+## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up.
+func _extra(t: int, d: int) -> void:
+	fighters[t].percent = mini(fighters[t].percent + d, 999000)
+	events.append({"type": "damage", "target": t, "damage": d, "x": fighters[t].x, "y": fighters[t].y})
+
+
+## [09] N1: two grounded attacks whose hitboxes touch clank. Damage within 9 % (before the 1v1 x1.2): both moves end
+## and both rebound; else the weaker one does. Both freeze for the stronger hit's hitlag and can't hit each other
+## this frame. Aerials never clank; nothing here yet is transcendent or a projectile.
+func _resolve_clanks() -> void:
+	_clanked.resize(fighters.size())
+	_clanked.fill(0)
+	for a in fighters.size():
+		for t in range(a + 1, fighters.size()):
+			var f: Fighter = fighters[a]
+			var g: Fighter = fighters[t]
+			if f.state != Fighter.State.ATTACK or g.state != Fighter.State.ATTACK or f.hitlag > 0 or g.hitlag > 0 or f.ground < 0 or g.ground < 0 					or (f.hit_mask >> t) & 1 != 0 or (g.hit_mask >> a) & 1 != 0:
+				continue
+			var touch: Array[PackedInt32Array] = []
+			for ha in hitboxes(a):
+				for ht in hitboxes(t):
+					if touch.is_empty() and Combat.touches(ha, ht):
+						touch = [ha, ht]
+			if touch.is_empty():
+				continue
+			var da: int = _clank_damage(f, touch[0][5])
+			var dt: int = _clank_damage(g, touch[1][5])
+			var top: int = maxi(da, dt)
+			var hs: Moves.Hitbox = f._moves.get_move(f.move).hitboxes[touch[0][5]] if da >= dt 				else g._moves.get_move(g.move).hitboxes[touch[1][5]]
+			var lag: int = Combat.hitlag(top, hs.hitlag, false, fighters.size(), false, false, tuning)
+			var frames: int = mini((top + 4000) * 15 / 8000, Fighter.REBOUND_MAX)
+			_clanked[a] |= 1 << t
+			_clanked[t] |= 1 << a
+			events.append({"type": "clank", "attacker": a, "target": t, "x": (touch[0][0] + touch[1][0]) / 2,
+				"y": (touch[0][1] + touch[1][1]) / 2})
+			for pair in [[f, a, da, dt], [g, t, dt, da]]:
+				var k: Fighter = pair[0]
+				k.hitlag = maxi(k.hitlag, lag)
+				if pair[2] - pair[3] <= Fighter.CLANK_RANGE:  # it lost, or tied: the move ends, he rebounds
+					k._enter(Fighter.State.REBOUND)
+					k.stun = frames
+					events.append({"type": "rebound", "player": pair[1], "x": k.x, "y": k.y - 20 * Fighter.SUB})
+
+
+## A clanking hitbox's damage as a hit would deal it: charged, staled, before the 1v1 x1.2.
+func _clank_damage(f: Fighter, n: int) -> int:
+	var mv: Moves.Move = f._moves.get_move(f.move)
+	var b: int = Combat.charged(mv.hitboxes[n].damage, f.charge if mv.kind == Moves.Kind.SMASH else 0, false, tuning)
+	return Combat.staled(b, Combat.stale_factor(f.stale, f.move, f.hit_mask & Fighter.QUEUED != 0))
+
+
+## The fighter whose head fighter i's feet are over, near enough to footstool ([07] 1.10), or -1. Only in the air
+## states that take a jump.
+func _stool_target(i: int) -> int:
+	var f: Fighter = fighters[i]
+	if f.ground >= 0 or (f.state != Fighter.State.AIR and f.state != Fighter.State.TUMBLE):
+		return -1
+	var best := -1
+	var near: int = Fighter.STOOL_W * Fighter.SUB + 1
+	for t in fighters.size():
+		var g: Fighter = fighters[t]
+		if t == i or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN or g.intangible() or g.partner != 0:
+			continue
+		var top: int = g.y - 40 * Fighter.SUB
+		if f.y <= top and f.y >= top - Fighter.STOOL_H * Fighter.SUB and absi(f.x - g.x) < near:
+			near = absi(f.x - g.x)
+			best = t
+	return best
+
+
+## Fighter a jumped off t's head. A move in progress carries on (the "phantom footstool"); a grounded fighter is
+## frozen briefly; one in the air falls, able to act from frame 36, and lies down if he lands before.
+func _footstool(a: int, t: int) -> void:
+	var g: Fighter = fighters[t]
+	events.append({"type": "footstool", "attacker": a, "target": t, "x": g.x, "y": g.y - 40 * Fighter.SUB,
+		"feet_x": fighters[a].x, "feet_y": fighters[a].y})
+	if g.attacking() or g.invincible() or g.hitlag > 0:
+		return
+	if g.ground >= 0:
+		if g.state in [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH, Fighter.State.RUN, Fighter.State.CROUCH,
+				Fighter.State.TURN, Fighter.State.SKID, Fighter.State.TEETER, Fighter.State.LANDING, Fighter.State.SHIELD]:
+			g._enter(Fighter.State.STOOLED)
+			g.stun = Fighter.STOOL_GROUND
+			g.vx = 0
+	elif g.state == Fighter.State.AIR or g.state == Fighter.State.TUMBLE:
+		g.stun = 0
+		g.kb_speed = 0
+		g.vy = tuning.short_hop  # shortcut: the TreadFall push's speed was not found; a short hop's, downward
+		g._enter(Fighter.State.TREAD_FALL)
 
 
 ## MVP §5 step 4: every hit this frame, attacker by attacker, then target by target. Changes nothing. A record keeps
@@ -146,10 +247,10 @@ func _find_hits() -> Array[Dictionary]:
 		var mv: Moves.Move = f._moves.get_move(f.move)
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == a or (f.hit_mask >> t) & 1 != 0 or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == a or (f.hit_mask >> t) & 1 != 0 or (_clanked[a] >> t) & 1 != 0 or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
-			if g.shielding():  # the bubble is tried first, hitbox by hitbox (part -1)
+			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
 				hurts.push_front(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
 			var touch: Array[PackedInt32Array] = _first_touch(boxes, hurts)
@@ -161,7 +262,7 @@ func _find_hits() -> Array[Dictionary]:
 			var b: int = Combat.charged(h.damage, f.charge if mv.kind == Moves.Kind.SMASH else 0,
 				f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, tuning)
 			var s: int = Combat.stale_factor(f.stale, f.move, f.hit_mask & Fighter.QUEUED != 0)
-			var shield: bool = hurt[5] < 0
+			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
 			if not shield:
@@ -169,7 +270,8 @@ func _find_hits() -> Array[Dictionary]:
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
 			out.append({"a": a, "t": t, "h": h, "n": box[5], "b": b, "s": s, "d": Combat.staled(b, s),
 				"a_percent": f.percent, "a_facing": f.facing, "a_x": f.x, "move": f.move, "kind": mv.kind,
-				"first": f.hit_mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false})
+				"first": f.hit_mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
+				"parry": false, "broke": false})
 	return out
 
 
@@ -214,6 +316,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			if r.t == t and not r.shield:
 				p += r.d
 		var best: Dictionary = {}
+		var dealt := 0  # the damage shown on him this frame: a held fighter's armour counts it
 		for r in found:
 			if r.t != t or r.shield:
 				continue
@@ -232,12 +335,22 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				continue
 			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
 			target.percent = mini(target.percent + r.shown, 999000)
+			dealt += r.shown
 			r.kb = Combat.knockback(p, Combat.kb_damage(r.b, r.s), h.kbg, h.bkb, crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning)
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
 			if best.is_empty() or r.kb > best.kb:  # a tie keeps the lower attacker number
 				best = r
+		if not best.is_empty() and target.state == Fighter.State.HELD:
+			target.hold_armour += dealt  # held, he takes up to 10 % from others unmoved (research [04] 1.9)
+			took_hit[t] = true
+			if target.hold_armour < Fighter.HOLD_ARMOUR:
+				best = {}
+			else:  # launched: the hold breaks, with its 3 %; his grabber lets go in _resolve_grabs
+				_extra(t, Fighter.GRAB_BREAK_DAMAGE)
+				target.partner = 0
+				target.grab_immune = Fighter.GRAB_IMMUNE
 		if not best.is_empty():
 			var toward: int = signi(best.a_x - target.x)
 			target.take_hit(best.kb, best.angle, best.a + 1, toward if toward != 0 else -best.a_facing, victim_lag[t])
@@ -245,7 +358,9 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 	for r in found:
 		if r.voided:
 			continue
-		if r.shield and r.broke:
+		if r.shield and r.parry:
+			events.append({"type": "parry", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "hitlag": r.lag})
+		elif r.shield and r.broke:
 			events.append({"type": "shield_break", "target": r.t, "x": r.x, "y": r.y})
 		elif r.shield:
 			events.append({"type": "shield_hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "damage": r.d,
@@ -292,9 +407,25 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			r.voided = true
 			continue
 		var h: Moves.Hitbox = r.h
-		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning)
+		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
+		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
-		attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning))
+		attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
+			+ (Fighter.PARRY_LAG_ATTACKER if r.parry else 0))
+		if r.parry:  # no shield damage, no break, no guard count (research [03] 1.6)
+			var pside: int = signi(target.x - r.a_x)
+			if pside == 0:
+				pside = r.a_facing
+			r.stun = Combat.shieldstun(r.d, r.kind, tuning)
+			r.push = Combat.shield_push(r.d, r.kind, tuning) * pside
+			r.rebound = -pside * Combat.shield_rebound(r.d, tuning)
+			target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x the shieldstun (research [04] 1.4)
+			target.no_grab_wait = Fighter.NO_GRAB_RATE * r.stun / 10
+			if kept.is_empty() or r.stun > kept.stun:
+				kept = r
+			if rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun:
+				rebound_from[r.a] = r
+			continue
 		target.shield_hp -= r.d * tuning.shield_damage / 100
 		target.sdi_wait = 1
 		target.sdi_buf = 0
@@ -309,14 +440,200 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			side = r.a_facing
 		r.stun = Combat.shieldstun(r.d, r.kind, tuning)
 		r.push = Combat.shield_push(r.d, r.kind, tuning) * side
+		target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x (shieldstun + the 11-frame drop)
+		target.no_grab_wait = Fighter.NO_GRAB_RATE * (r.stun + Fighter.SHIELD_DROP_FRAMES) / 10
 		r.rebound = -side * Combat.shield_rebound(r.d, tuning)
 		if kept.is_empty() or r.stun > kept.stun:
 			kept = r
 		if rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun:
 			rebound_from[r.a] = r
 	if not broken and not kept.is_empty():
-		target.block(kept.stun, kept.push)
+		if kept.parry:
+			target.parry(kept.stun, kept.push)
+		else:
+			target.block(kept.stun, kept.push)
 	return broken
+
+
+## The grabs (research [04] 1.10 step 2): for each fighter, whom his grab box catches this frame, or -1. The
+## nearest on its side; the box against a grounded target, half its radius against an airborne one; shields ignored.
+func _find_grabs() -> Array[int]:
+	var n: int = fighters.size()
+	var out: Array[int] = []
+	out.resize(n)
+	out.fill(-1)
+	for a in n:
+		var f: Fighter = fighters[a]
+		if f.state != Fighter.State.GRAB or f.hitlag > 0:
+			continue
+		var b: PackedInt32Array = f._moves.grab.boxes[f.grab_kind]
+		if f.state_frame < b[0] or f.state_frame > b[1]:
+			continue
+		var reach: int = f.facing * signi(b[4])  # the side the box reaches: behind him for a pivot grab
+		var best_d := -1
+		for t in n:
+			var g: Fighter = fighters[t]
+			if t == a or not _grabbable(g, a) or signi(g.x - f.x) == -reach:
+				continue
+			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
+			var box := PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
+				f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r])
+			for hurt in g.hurtboxes():
+				if Combat.touches(box, hurt):
+					var d: int = absi(g.x - f.x)
+					if best_d < 0 or d < best_d:  # a tie keeps the lower player number
+						best_d = d
+						out[a] = t
+					break
+	return out
+
+
+## Fighter g can be grabbed by player a: not out or respawning, lying, intangible or invincible, in a grab already,
+## immune after a release or a throw, nor locked against a after blocking his hit.
+func _grabbable(g: Fighter, a: int) -> bool:
+	match g.state:
+		Fighter.State.OUT, Fighter.State.RESPAWN, Fighter.State.KNOCKDOWN, Fighter.State.DOWN_DAMAGE, Fighter.State.BREAK_DOWN:
+			return false
+	return (not g.intangible() and not g.invincible() and g.partner == 0 and g.grab_immune == 0
+		and not (g.no_grab_from == a + 1 and g.no_grab_wait > 0))
+
+
+## After the hits (research [04] 1.10 steps 3 to 8): the catches (a grabber hit this frame lost his grab, and the
+## fighter he reached takes 3 %; two grabs that catch each other clash), then each hold: the pummel's hit, the throw's
+## release, the hold running out, and a hold broken by a hit.
+func _resolve_grabs(catches: Array[int]) -> void:
+	var n: int = fighters.size()
+	for a in n:
+		var t: int = catches[a]
+		if t < 0:
+			continue
+		var f: Fighter = fighters[a]
+		var g: Fighter = fighters[t]
+		if catches[t] == a and t < a:
+			continue  # the clash below, settled on the lower player's turn
+		if f.state != Fighter.State.GRAB:  # hit as his grab connected: the hit wins
+			if g.partner == 0:
+				_extra(t, _shown(Fighter.GRAB_BREAK_DAMAGE))
+			continue
+		if catches[t] == a and g.state == Fighter.State.GRAB:
+			if a < t:  # grab against grab: 1 % each and both rebound
+				for k: int in [a, t]:
+					var h: Fighter = fighters[k]
+					_extra(k, _shown(Fighter.GRAB_CLASH_DAMAGE))
+					h.release(Fighter.GRAB_CLASH_FRAMES, 0, false)
+				events.append({"type": "grab_clash", "attacker": a, "target": t, "x": (f.x + g.x) / 2,
+					"y": f.y - Fighter.HEIGHT / 2})
+			continue
+		if g.partner != 0 or g.state == Fighter.State.HITSTUN or g.state == Fighter.State.TUMBLE or not _grabbable(g, a):
+			continue  # held by a lower player number this frame, or launched by this frame's hits
+		_catch(a, t)
+	for a in n:
+		var f: Fighter = fighters[a]
+		if not f.holding():
+			continue
+		var t: int = f.partner - 1
+		var g: Fighter = fighters[t]
+		if g.state != Fighter.State.HELD or g.partner != a + 1:  # launched out of his hold
+			f.release(Fighter.RELEASE_FRAMES, 0, false)
+			continue
+		_hold_at(f, g)
+		if f.state == Fighter.State.THROW:
+			if f.state_frame == f._moves.grab.throws[f.grab_kind][0] and f.hitlag == 0:
+				_throw_release(a, t)
+		elif f.state == Fighter.State.GRAB_PUMMEL and f.hit_mask == 0:
+			_pummel_hit(a, t)
+		elif g.hold <= 0 and g.state_frame >= Fighter.HOLD_MIN and f.hitlag == 0:
+			var away: int = signi(g.x - f.x) if g.x != f.x else f.facing
+			var air: bool = f.state != Fighter.State.GRAB_PUMMEL and (InputFrame.held(g._input, InputFrame.JUMP)
+				or g._sy <= -Fighter.TILT_STICK)  # jump or up held: the air release (W Grab release)
+			f.release(Fighter.RELEASE_FRAMES, 0, false)
+			g.release(Fighter.RELEASE_FRAMES, away, air)
+			g.grab_immune = Fighter.GRAB_IMMUNE
+			events.append({"type": "release", "attacker": a, "target": t, "x": g.x, "y": g.y, "air": air})
+	for t in n:  # a held fighter whose grabber was launched: let go, with the 3 %
+		var g: Fighter = fighters[t]
+		if g.state != Fighter.State.HELD:
+			continue
+		var f: Fighter = fighters[g.partner - 1] if g.partner > 0 else null
+		if f == null or not f.holding() or f.partner != t + 1:
+			_extra(t, _shown(Fighter.GRAB_BREAK_DAMAGE))
+			g.release(Fighter.RELEASE_FRAMES, signi(g.x - f.x) if f != null else 0, false)
+			g.grab_immune = Fighter.GRAB_IMMUNE
+	for f in fighters:  # a launched grabber or victim keeps no partner
+		if f.partner != 0 and not f.holding() and f.state != Fighter.State.HELD:
+			f.partner = 0
+
+
+## A grab's catch: he holds the target in front of him, facing him; the hold is 90 + 1.7 x his % frames.
+func _catch(a: int, t: int) -> void:
+	var f: Fighter = fighters[a]
+	var g: Fighter = fighters[t]
+	if g.x != f.x:
+		f.facing = signi(g.x - f.x)
+	f._enter(Fighter.State.GRAB_HOLD)
+	f.partner = t + 1
+	f.vx = 0
+	g._enter(Fighter.State.HELD)
+	g.partner = a + 1
+	g.hold = Fighter.HOLD_BASE + g.percent * 17 / 10
+	g.hold_armour = 0
+	g.vx = 0
+	g.vy = 0
+	g.kb_speed = 0
+	g.rebound = 0
+	g.stun = 0
+	_hold_at(f, g)
+	events.append({"type": "grab", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2})
+
+
+## The held fighter stands HOLD_X in front of his grabber, facing him, on his ground.
+func _hold_at(f: Fighter, g: Fighter) -> void:
+	g.x = f.x + f.facing * Fighter.HOLD_X * Fighter.SUB
+	g.y = f.y
+	g.ground = f.ground
+	g.facing = -f.facing
+
+
+## The pummel's one hit (research [04] 1.6): its damage, and its hitlag on both. shortcut: not staled, as Ultimate's
+## pummels are; add it with the stale queue's grab entries.
+func _pummel_hit(a: int, t: int) -> void:
+	var f: Fighter = fighters[a]
+	var g: Fighter = fighters[t]
+	var pm: PackedInt32Array = f._moves.grab.pummel
+	f.hit_mask = 1
+	var d: int = pm[0] * 100
+	g.percent = mini(g.percent + _shown(d), 999000)
+	var lag: int = Combat.hitlag(d, pm[2], false, fighters.size(), false, true, tuning)
+	f.hitlag = lag
+	g.hitlag = lag
+	events.append({"type": "pummel", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2,
+		"damage": _shown(d), "hitlag": lag})
+
+
+## The throw lets go (research [04] 1.7): its damage, and a launch by its angle from the thrower's facing, with his
+## weight and no hitlag. He can't be grabbed for 60 frames. shortcut: throws are not staled.
+func _throw_release(a: int, t: int) -> void:
+	var f: Fighter = fighters[a]
+	var g: Fighter = fighters[t]
+	var w: PackedInt32Array = f._moves.grab.throws[f.grab_kind]
+	var d: int = w[2] * 100
+	var p: int = g.percent + d
+	g.percent = mini(g.percent + _shown(d), 999000)
+	f.partner = 0
+	g.partner = 0
+	var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
+	var kb: int = Combat.knockback(p, Combat.kb_damage(d, 100000), w[5], w[4], false, Combat.rage(f.percent), g._t)
+	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
+	g.hitlag = 0
+	g.take_hit(kb, angle, a + 1, -side, 0)
+	g.grab_immune = Fighter.GRAB_IMMUNE
+	events.append({"type": "throw", "attacker": a, "target": t, "dir": f.grab_kind, "x": f.x - f.facing * 8 * Fighter.SUB,
+		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing})
+
+
+## Damage as shown: the 1v1 x1.2.
+func _shown(d: int) -> int:
+	return d * 12 / 10 if fighters.size() == 2 else d
 
 
 ## Fighter i's hitboxes out now, in file order: [ax, ay, bx, by, r, n], sub-pixels, world space (MVP §5).

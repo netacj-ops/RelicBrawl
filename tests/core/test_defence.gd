@@ -856,11 +856,8 @@ func test_up_smash_out_of_shield() -> void:
 	for k in 4:
 		_step([_in(SH)])
 	_step([_in(SH | InputFrame.ATTACK)])
-	assert_eq([f.state, f.state_frame], [S.SHIELD, 4], "a plain Attack press")
-	assert_eq(f.buffer & 15, Fighter.NO_PRESS, "is used up")
-	for k in 12:
-		_step([_in(SH)])
-	assert_eq(f.state, S.SHIELD, "and changes nothing")
+	assert_eq([f.state, f.state_frame, f.grab_kind], [S.GRAB, 0, 0], "a plain Attack press is a shield grab (research [04] 1.1)")
+	assert_eq(f.buffer & 15, Fighter.NO_PRESS, "its press is used up")
 
 
 func test_a_hit_that_misses_the_bubble_hits_the_body() -> void:
@@ -907,7 +904,7 @@ func test_the_shield_tilts_but_not_in_shieldstun() -> void:
 
 func test_a_locked_shield_only_tilts() -> void:
 	# [held with Shield, the stick's push, TAP_JUMP]
-	for c in [[InputFrame.SPECIAL, Vector2i(127, 0), false], [InputFrame.GRAB, Vector2i(127, 0), false],
+	for c in [[InputFrame.SPECIAL, Vector2i(127, 0), false],  # not Grab: Grab in the shield is the shield grab
 			[InputFrame.SPECIAL, Vector2i(0, -127), true], [0, Vector2i(127, 0), false]]:
 		var t := _defence(100, 240)
 		t.facing = 1
@@ -1037,6 +1034,7 @@ func test_two_shield_hits_on_one_frame_keep_the_larger_shieldstun() -> void:
 		_step([N, SH, N])
 	_set_into(0, "jab1", 4)
 	_set_into(2, "ftilt", 8)
+	sim.fighters[0].hit_mask |= 1 << 2  # the jab and the ftilt would clank ([09]); this test is about the shield
 	var hp := t.shield_hp
 	_step([N, SH, N])
 	var hits := _events("shield_hit")
@@ -1062,6 +1060,7 @@ func test_a_hit_attacker_gets_no_rebound() -> void:
 		_set_into(tilter, "ftilt", 8)
 		_place(jabber, 225, 1)
 		_set_into(jabber, "jab1", 4)
+		sim.fighters[tilter].hit_mask |= 1 << jabber  # no clank ([09]): the jab still hits him, from behind
 		_step([N, SH, N])
 		var at := "player %d's ftilt" % tilter
 		var blocked := _events("shield_hit")

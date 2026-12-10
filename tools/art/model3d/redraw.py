@@ -2,12 +2,13 @@
 
   python redraw.py poses <big_dir> <anim> <out_dir> [<drawing> ...]
       crop 12x renders (render_hf.py at scale 12) to square pose pictures to send to the image model
-  python redraw.py cells <big_dir> <anim> <draw_dir> <reference.png> [height] [blade=1.15]
+  python redraw.py cells <big_dir> <anim> <draw_dir> <reference.png> [height] [blade=1.15] [size=1.15]
       draw_dir/draw_NN.png (the model's drawings) -> draw_dir/cell_NN.png at game size:
       cut out, sized and placed by best overlap with the 3D pose's silhouette, colours snapped to the reference.
       With "height" the size is the pose's exact height instead: for loops (a run), where a 5% size change between
       drawings shows as a pop. Only for moves whose sword stays between head and feet.
       blade=F makes the sword F times as long, measured from the hands (the owner: "make his sword slightly longer").
+      size=F draws the figure F times as large about the ground point (the Ronin: 1.15, to stand as tall as the Gladiator).
 
 Cells are CELL_W x 160 with the ground point at (GROUND_X, 143): wider than the 192 px game cell so a lunge fits.
 """
@@ -21,7 +22,7 @@ from PIL import Image
 
 SCALE = 12                       # the big renders' pixels per art pixel
 BOX = (588, 347, 2016, 1775)     # one window for every pose picture, so the figure's size in frame never changes
-CELL_W, GROUND_X, PAD = 256, 112, 16
+CELL_W, GROUND_X, GROUND_Y, PAD = 256, 112, 144, 16
 Q = 4                            # silhouettes are compared at 4x art size
 BLADE_LUM = 105                  # brighter than this is sword steel (the Ronin's palette; sandals and hands are darker)
 
@@ -141,7 +142,7 @@ def lengthen(a, f):
     return out
 
 
-def cells(big_dir, anim, draw_dir, reference, by_height=False, blade=1.0):
+def cells(big_dir, anim, draw_dir, reference, by_height=False, blade=1.0, size=1.0):
     ref = np.array(Image.open(reference).convert("RGBA"))
     px = ref[ref[..., 3] > 200][:, :3]
     pal = Image.fromarray(px.reshape(-1, 1, 3)).quantize(32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
@@ -151,6 +152,7 @@ def cells(big_dir, anim, draw_dir, reference, by_height=False, blade=1.0):
         pose_mask = np.array(pose.resize((pose.width * Q // SCALE, pose.height * Q // SCALE), Image.BOX)) > 127
         d = cut(Image.open(path))
         iou, k, x, bottom = fit(pose_mask, d, by_height)
+        k, x, bottom = k * size, GROUND_X - PAD + (x + PAD - GROUND_X) * size, GROUND_Y + (bottom - GROUND_Y) * size
         w, h = max(1, round(d.width * k)), max(1, round(d.height * k))
         a = np.array(d).astype(float)
         a[..., :3] *= a[..., 3:] / 255          # premultiplied, so the shrink does not pull in background colour
@@ -159,6 +161,9 @@ def cells(big_dir, anim, draw_dir, reference, by_height=False, blade=1.0):
         rgb = np.where(al[..., None] > 0, s[..., :3] * 255 / np.maximum(al[..., None], 1), 0).clip(0, 255).astype(np.uint8)
         q = np.array(Image.fromarray(rgb).quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB"))
         cell = Image.new("RGBA", (CELL_W, 160))
+        x0, y0 = round(x) + PAD, round(bottom) - h
+        if x0 < 0 or y0 < 0 or x0 + w > CELL_W or y0 + h > 160:
+            print(f"{anim} {n:2d}: CLIPPED at the cell edge ({x0},{y0},{x0 + w},{y0 + h})")
         cell.alpha_composite(Image.fromarray(np.dstack([q, np.where(al > 127, 255, 0).astype(np.uint8)])), (round(x) + PAD, round(bottom) - h))
         if blade != 1:
             try:
@@ -174,4 +179,5 @@ if __name__ == "__main__":
     if cmd == "poses":
         poses(big_dir, anim, where, [int(v) for v in sys.argv[5:]])
     else:
-        cells(big_dir, anim, where, sys.argv[5], "height" in sys.argv[6:], next((float(v[6:]) for v in sys.argv[6:] if v.startswith("blade=")), 1.0))
+        cells(big_dir, anim, where, sys.argv[5], "height" in sys.argv[6:], next((float(v[6:]) for v in sys.argv[6:] if v.startswith("blade=")), 1.0),
+              next((float(v[5:]) for v in sys.argv[6:] if v.startswith("size=")), 1.0))

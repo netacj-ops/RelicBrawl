@@ -10,6 +10,8 @@ extends Node2D
 ## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
 ## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
+## The camera (view/fight_camera.gd) moves and zooms this node, so the world moves under it, and the HUD and the
+## screens, on their own canvas layers, do not.
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
 ##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
@@ -43,7 +45,7 @@ const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID:
 	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
 	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
 	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
-	S.GETUP_ROLL_B: "getup_roll_b"}
+	S.GETUP_ROLL_B: "getup_roll_b", S.EDGE_SLIP: "tumble", S.TREAD_FALL: "tumble", S.STOOLED: "crouch", S.REBOUND: "hit"}
 
 ## A state with no drawing of its own shows the fighter's nearest one (the owner: the Ronin "turns into the gladiator").
 const STAND_FOR: Dictionary = {"teeter": "idle", "shield_break": "tumble"}
@@ -63,6 +65,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var camera := FightCamera.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
 var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
@@ -132,6 +135,10 @@ func _ready() -> void:
 	if bad_controls != "":
 		hud.show_message(bad_controls, 300)
 	Input.joy_connection_changed.connect(_on_pad)
+	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
+	pixels.shader = preload("res://view/sharp_pixels.gdshader")
+	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
+	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
 	add_child(stage)
 	_set_stage(stage_id)
@@ -172,6 +179,8 @@ func _ready() -> void:
 	_restart()
 	if _param("norender") != "":
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
+		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
+		hud.visible = false  # polygon as it is drawn, even with the render loop off, and in software GL that ate the frame
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
 			_open_menu()
@@ -286,8 +295,10 @@ func _pick_fighters(then: Callable, online := false) -> void:
 func _set_stage(id: String) -> void:
 	stage_id = id
 	stage.show_stage(id)
+	camera.span = StageView.span(id)  # the causeway's art reaches 64 px past each side (the owner's option B)
 	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
 		drawn.set_light(StageView.info(id).get("light", {}))
+	_look()  # the new layers take the camera's view
 
 
 ## A word from the page's address in a browser (?name=value), or from the command line (name=value).
@@ -413,7 +424,8 @@ func _reset_view() -> void:
 		results.queue_free()
 		results = null
 	effects.clear()
-	position = Vector2.ZERO
+	camera.reset(sim)
+	_look()
 	hud.sim = sim
 	_show_fighters()
 	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
@@ -552,16 +564,30 @@ func _advance() -> void:
 	_after_step()
 
 
-## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the cycles' phases.
+## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the camera, the cycles' phases.
 func _after_step() -> void:
 	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
 	elif _won_at < 0:
 		_won_at = sim.frame
-	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
+	var shake: Vector2 = effects.step(sim.events, sim.fighters) * VIEW_SCALE
+	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
+	_look(shake)
 	for i in count:
 		_advance_phase(i)
+
+
+## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
+## arrows and the KO bursts take its edges. `shake` is the screen shake in view px. Not rounded, and the project does
+## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
+func _look(shake := Vector2.ZERO) -> void:
+	var t: Transform2D = camera.transform()
+	scale = t.get_scale() / VIEW_SCALE
+	position = t.origin + shake
+	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
+	hud.world = t
+	effects.view = camera.view
 
 
 ## The walk and run rule of MVP §8.6: the phase moves by the ground covered over the cycle's planted speed P,
@@ -694,6 +720,19 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["knockdown", float(_len(i, "knockdown") - 1), face, true]
 		S.GETUP:
 			return ["getup", t * _len(i, "getup") / sim.tuning.getup_frames, face, false]
+		# The grab's placeholder poses (the owner): the grab a jab1 frame, held idle, the throws the nearest attack.
+		S.GRAB:  # a pivot grab reaches behind his facing: he is drawn turned that way
+			return ["jab1", minf(t, _len(i, "jab1") - 1), -face if f.grab_kind == 2 else face, false]
+		S.GRAB_HOLD, S.GRAB_PUMMEL:
+			return ["jab1", float(mini(5 + (f.state_frame if f.state == S.GRAB_PUMMEL else 0), _len(i, "jab1") - 1)), face, false]
+		S.THROW:
+			var throw: String = ["ftilt", "ftilt", "utilt", "dtilt"][f.grab_kind]
+			var w: PackedInt32Array = f._moves.grab.throws[f.grab_kind]
+			return [throw, t * _len(i, throw) / maxi(w[1], 1), -face if f.grab_kind == 1 else face, false]
+		S.HELD:
+			return ["idle", 0.0, face, false]
+		S.GRAB_RELEASE:
+			return ["hit", t, face, false]
 	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
 
 
@@ -732,7 +771,19 @@ func _place(i: int) -> void:
 		dolls[i].show(anim, a[1], f.charging() and not won)
 	node.visible = true
 	node.scale.x = a[2]
+	node.modulate = alt_tint(i)
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+
+
+## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player
+## on the same fighter has him washed toward the player's colour, so a mirror match reads at a glance.
+func alt_tint(i: int) -> Color:
+	if sim.fighter_names.is_empty():
+		return Color.WHITE
+	for j in i:
+		if sim.fighter_names[j] == sim.fighter_names[i]:
+			return Color.WHITE.lerp(PLAYER_COLOURS[i], 0.45)
+	return Color.WHITE
 
 
 ## Every mouse release, before a control can take it: that button no longer counts for the fight.

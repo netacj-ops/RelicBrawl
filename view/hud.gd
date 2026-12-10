@@ -31,6 +31,7 @@ var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's, a stalled match's or the ending's lines, mid-screen
 var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
+var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var _canvas := Node2D.new()
 var _font: Font = Tempest.BODY
 var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
@@ -233,13 +234,28 @@ func _tag(i: int) -> void:
 	var tip: Vector2 = tag_tip(i)
 	if i >= tags.size() or not tip.is_finite():
 		return
-	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
-	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
+	var plate: Rect2 = tag_plate(i)
 	var colour: Color = colours[i]
 	_canvas.draw_rect(plate, Tempest.PANEL)  # the theme's plum plate, the player's colour along its foot and in the point
 	_canvas.draw_rect(Rect2(plate.position.x, plate.end.y - 2, plate.size.x, 2), colour)
 	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), colour)
 	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Tempest.CREAM)
+
+
+## His tag's plate in view px: over the point, nudged up past a lower player's plate it would overlap, as Ultimate
+## stacks tags that meet. Only for a fighter whose tag_tip is finite.
+func tag_plate(i: int) -> Rect2:
+	var tip: Vector2 = tag_tip(i)
+	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
+	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
+	var moved := true
+	while moved:
+		moved = false
+		for j in i:
+			if j < tags.size() and tag_tip(j).is_finite() and plate.intersects(tag_plate(j)):
+				plate.position.y = tag_plate(j).position.y - plate.size.y - 1.0
+				moved = true
+	return plate
 
 
 ## Where his tag points, in view px; INF = no tag. Exactly when he has no arrow (his body's middle on screen), held
@@ -251,10 +267,10 @@ func tag_tip(i: int) -> Vector2:
 	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE) or sim.winner() != -1:  # no tags over the victory poses
 		return Vector2.INF
 	var feet := Vector2(f.x, f.y) / float(Fighter.SUB)
-	if not Rect2(Vector2.ZERO, VIEW).has_point((feet - Vector2(0, Fighter.HEIGHT_PX / 2.0)) * WORLD_SCALE):
+	if not Rect2(Vector2.ZERO, VIEW).has_point(world * (feet - Vector2(0, Fighter.HEIGHT_PX / 2.0))):  # the camera's view
 		return Vector2.INF
-	var top: float = (feet.y - Fighter.HEIGHT_PX - (respawn_lift(f) if lifted else 0.0)) * WORLD_SCALE - TAG_LIFT
-	return Vector2(feet.x * WORLD_SCALE, maxf(top, 22.0))
+	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0)))
+	return Vector2(head.x, maxf(head.y - TAG_LIFT, 22.0))
 
 
 ## World px a respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
@@ -264,18 +280,26 @@ static func respawn_lift(f: Fighter) -> float:
 
 ## A fighter who is alive and off screen gets a triangle at the nearest edge, pointing at him (MVP §2.5).
 func _arrow(i: int) -> void:
+	var tri: PackedVector2Array = arrow(i)
+	if tri.is_empty():
+		return
+	_canvas.draw_colored_polygon(tri, colours[i])
+	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
+
+
+## Fighter i's arrow in view px, or none: he is OUT, respawning (gone, or on a platform the camera brings into view),
+## or his centre is in the camera's view.
+func arrow(i: int) -> PackedVector2Array:
 	var f: Fighter = sim.fighters[i]
-	if f.state == Fighter.State.OUT:
-		return
-	var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB) * WORLD_SCALE
+	if f.state == Fighter.State.OUT or f.state == Fighter.State.RESPAWN:
+		return PackedVector2Array()
+	var body: Vector2 = world * (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB))
 	if Rect2(Vector2.ZERO, VIEW).has_point(body):
-		return
+		return PackedVector2Array()
 	var edge := body.clamp(Vector2(14, 14), VIEW - Vector2(14, 14))
 	var dir := (body - edge).normalized()
 	var side := dir.orthogonal() * 9.0
-	var tri := PackedVector2Array([edge + dir * 13.0, edge - dir * 5.0 + side, edge - dir * 5.0 - side])
-	_canvas.draw_colored_polygon(tri, colours[i])
-	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
+	return PackedVector2Array([edge + dir * 13.0, edge - dir * 5.0 + side, edge - dir * 5.0 - side])
 
 
 func _band(r: Rect2, alpha := 0.5) -> void:

@@ -2,8 +2,9 @@ class_name StageView
 extends Node2D
 ## A stage's art (MVP §11): art/stages/<id>/stage.json in `fable-refine`'s format (its `_note`), its layers in order, in
 ## view px, behind the fighters and the effects. A layer with `scroll` or `scroll_y` moves that many px a game frame and
-## wraps; `pulse` sets its alpha; `blend` "add" adds its light. `parallax` waits for a camera. The fight's layout is
-## core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal (tests/view/test_stages.gd).
+## wraps; `pulse` sets its alpha; `blend` "add" adds its light; `parallax` is its share of the camera's move and zoom
+## (look()). The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
+## (tests/view/test_stages.gd).
 
 const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp"]  # the stage select's order: the Tempest's maps first, then the original
 const DIR := "res://art/stages/%s/"
@@ -15,6 +16,12 @@ const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much lar
 static func info(id: String) -> Dictionary:
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR % id + "stage.json"))
 	return v if v is Dictionary else {}
+
+
+## World px stage `id`'s camera may show: the screen, widened by its art's "wide" (art px each side, 2 a world px).
+static func span(id: String) -> Rect2:
+	var each: float = float(info(id).get("wide", {}).get("art_px_each_side", 0)) / 2.0
+	return FightCamera.FRAME.grow_individual(each, 0.0, each, 0.0)
 
 
 ## Replaces the layers with stage `id`'s.
@@ -33,6 +40,8 @@ func show_stage(id: String) -> void:
 			var add := CanvasItemMaterial.new()
 			add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 			layer.material = add
+		else:
+			layer.use_parent_material = true  # main.gd's even pixels under the camera's zoom; the stage select has none
 		add_child(layer)
 	at_frame(0)
 
@@ -43,12 +52,26 @@ func at_frame(f: int) -> void:
 		(c as Layer).at_frame(f)
 
 
+## Places the layers for the camera's view (view/fight_camera.gd), `view` in view px of the fixed screen: each layer
+## takes its `parallax` share of the camera's move and of its zoom, so one that covers the fixed screen never shows an
+## edge. main.gd's node moves and zooms the world; a layer's transform is relative to it.
+func look(view: Rect2) -> void:
+	var zoom: float = SCREEN.x / view.size.x
+	for c in get_children():
+		var layer := c as Layer
+		var z: float = 1.0 + (zoom - 1.0) * layer.parallax
+		var centre: Vector2 = SCREEN / 2.0 + (view.get_center() - SCREEN / 2.0) * layer.parallax
+		layer.scale = Vector2(z, z) / zoom
+		layer.position = view.get_center() - centre * z / zoom
+
+
 class Layer extends Node2D:
 	var tex: Texture2D
 	var at: Vector2
 	var move: Vector2  # px a game frame
 	var pulse: Dictionary
 	var plate: bool
+	var parallax: float  # 1 moves with the stage, 0 stays on the screen
 	var _shift := Vector2.ZERO
 
 	func _init(t: Texture2D, l: Dictionary, first: bool) -> void:
@@ -57,6 +80,9 @@ class Layer extends Node2D:
 		move = Vector2(l.get("scroll", 0.0), l.get("scroll_y", 0.0))
 		pulse = l.get("pulse", {})
 		plate = first
+		# The plate is painted with the stage block in it (the approved map's look): it moves and zooms with the world,
+		# so the block and the gameplay platform stay one image. The owner: "the stage is doubled".
+		parallax = 1.0 if first else float(l.get("parallax", 1.0))
 
 	func at_frame(f: int) -> void:
 		if not pulse.is_empty():
@@ -67,9 +93,11 @@ class Layer extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
-		if plate:
-			var s: Vector2 = SCREEN * OVERSCAN
-			draw_texture_rect(tex, Rect2(at - (s - SCREEN) / 2.0, s), false)
+		if plate:  # true size, so its painted block sits under the platform layer; a larger copy under it fills the shake's edges
+			var size0: Vector2 = tex.get_size()
+			var s: Vector2 = size0 * OVERSCAN
+			draw_texture_rect(tex, Rect2(at - (s - size0) / 2.0, s), false)
+			draw_texture(tex, at)
 			return
 		var size: Vector2 = tex.get_size()
 		for ox: float in ([0.0, -size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn again a tile back

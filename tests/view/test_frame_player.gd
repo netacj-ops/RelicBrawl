@@ -35,7 +35,7 @@ func test_gladiator_frames_load_and_the_hit_pose_covers_the_active_frames() -> v
 		var e: Dictionary = p.anims[anim]
 		assert_true(p.play(anim, 0), anim)
 		assert_not_null(p.texture, anim)
-		assert_eq(p.texture.get_width(), int(e.frames) * 192, anim + ": one cell per drawn frame")
+		assert_eq(p.texture.get_width(), int(e.frames) * 256, anim + ": one cell per drawn frame")
 		assert_eq((e.at as Array).size(), int(e.frames), anim)
 		for win: Array in e.get("active", []):
 			for f in range(int(win[0]), int(win[1]) + 1):
