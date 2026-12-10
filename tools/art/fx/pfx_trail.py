@@ -11,6 +11,7 @@ at the tip as the edge arrives. Timed like ronin_slash (LEAD frames before the f
   python -B tools/art/fx/pfx_trail.py sample   art/previews/fx/pfx_trail_sample.gif (+ .png): current trail vs this
 """
 import json
+import os
 import pathlib
 import sys
 
@@ -23,12 +24,13 @@ import ronin_slash as rs  # noqa: E402
 rs.BLADES = rs.ROOT / "tools/art/fx/ronin_blades.json"   # ronin_slash reads argv[1] as its blades file
 
 ROOT = rs.ROOT
-STEEL_BLUE = [(33, 44, 74), (52, 82, 128), (84, 122, 172), (132, 168, 208), (188, 208, 232), (232, 241, 252), (255, 255, 255)]
-BRONZE = [(70, 26, 20), (110, 46, 26), (164, 84, 36), (210, 140, 60), (245, 190, 110), (255, 226, 150), (255, 255, 240)]
-WIDTH = 0.12      # the crescent's widest, as a share of the blade from the tip in (the owner: "make them less prominent")
-OPACITY = 0.6     # a light trace behind the blade, not a bright shape
-TAIL = 8          # path samples kept behind the head (ronin_slash's 14): a shorter arc
-FADE = 4          # game frames after the last active frame (ronin_slash's 6): a quicker fade
+# the owner: "also subtle sword trails": the blade's own steel and bronze, no white top, a faint smear not a shape
+STEEL_BLUE = [(44, 50, 62), (60, 68, 82), (78, 88, 104), (98, 108, 124), (118, 128, 144), (136, 146, 162), (152, 162, 178)]
+BRONZE = [(64, 38, 24), (84, 52, 30), (106, 68, 38), (128, 86, 48), (148, 104, 60), (166, 120, 72), (180, 134, 84)]
+WIDTH = 0.08      # the crescent's widest, as a share of the blade from the tip in (the owner: "make them less prominent")
+OPACITY = 0.42    # a light trace behind the blade, not a bright shape
+TAIL = 5          # path samples kept behind the head (ronin_slash's 14): a shorter arc
+FADE = 3          # game frames after the last active frame (ronin_slash's 6): a quicker fade
 ECHO = (0.62, 0.35, 2)
 REACH = False     # no straight reach spokes to off-arc hitbox centres: under the zoomed camera they read as glitches
                   # (owner screenshot art/reference/bug_camera_3.png); the trail follows the blade arc only
@@ -109,9 +111,6 @@ def cells(blades, at, active, length, size, ramp, move=None, body=None):
                 seg = pts[tail:head + 1]
                 crescent(img, [p[0] for p in seg], [p[1] for p in seg], wid * (1 - fade * 0.55), age, rmp, alpha,
                          inset)
-            if g == a0:                                          # the edge arrives: a small glint at the tip, one frame
-                tip = pts[idx[rs.drawing_at(at, min(g, a1)) - first]][0]
-                glint(img, int(tip[0]), int(tip[1]), 1, ramp, 0.6)
         cell = (np.clip(img, 0, 1) * 255).astype(np.uint8)
         if move is not None:          # the Ronin: a hitbox centre the trail and blade miss gets a faint thin reach (ANIM-7)
             for a0, a1 in active:
@@ -151,9 +150,10 @@ def build():
     hits = {"ronin": json.loads((mv / "katana.json").read_text(encoding="utf-8"))["moves"],
             "gladiator": json.loads((mv / "short_sword.json").read_text(encoding="utf-8"))["moves"]}
     for who in sys.argv[3:] or ("ronin", "gladiator"):
-        out = ROOT / "art/fx" / who
+        out = pathlib.Path(os.environ.get("TRAIL_OUT", ROOT / "art/fx")) / who   # TRAIL_OUT: a scratch folder for samples
         out.mkdir(parents=True, exist_ok=True)
         names = list(json.loads(rs.BLADES.read_text(encoding="utf-8"))["moves"])   # the 16 attacks, both fighters
+        names = [m for m in names if m in os.environ.get("TRAIL_MOVES", m).split(",")]   # TRAIL_MOVES: a sample's few
         man = {"_note": note.format("The " + who.capitalize()), "slash": {}}
         for m in names:
             blades, at, active, length, size = (ronin if who == "ronin" else gladiator)(m)

@@ -66,7 +66,7 @@ func test_a_warrior_with_slash_sheets_draws_his_moves_slash_over_his_frame() -> 
 	if p.slash == null:
 		return
 	assert_eq(p.slash.get_parent(), p, "a child: drawn after his frame, moved and blinked with him")
-	for c: Array in [["jab1", 0], ["ftilt", 0], ["ftilt", 5], ["fsmash", 9], ["dair", 11], ["getup_attack", 3]]:
+	for c: Array in [["jab1", 0], ["ftilt", 0], ["ftilt", 5], ["fsmash", 8], ["dair", 10], ["getup_attack", 3]]:
 		var s: Dictionary = man[c[0]]
 		var what: String = "%s cell %d" % c
 		assert_true(p.play(c[0], int(s.start) + c[1]), what)
