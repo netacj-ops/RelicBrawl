@@ -153,7 +153,7 @@ def scene_plate(name, main, lift):
     """The owner: "remake all maps" (after "this looks wrong use gis for the maps"): each stage is one Higgsfield
     painting with its platform inside it (<name>_scene.png, painted over a guide of far + main). The painter moves the
     platform a little, so find the shift that best lines its edges up with the guide's platform, apply it (rows it
-    uncovers take the nearest row), and cut main.png from the painting with the platform's own shape."""
+    uncovers are mirrored), and cut main.png from the painting with the platform's own shape."""
     sc = Image.open(RAW / f"{name}_scene.png").convert("RGB").resize((W, H), Image.LANCZOS)
     guide = Image.new("RGB", (W, H))
     guide.paste(Image.open(RAW / f"{name}_far.png").convert("RGB").resize((W, H), Image.LANCZOS))
@@ -168,9 +168,17 @@ def scene_plate(name, main, lift):
                 for dy in range(-12, 61, 2) for dx in range(-16, 17, 4)))
     _, dx, dy = best
     arr = np.asarray(sc)
-    ys = np.clip(np.arange(H) - dy, 0, H - 1)
-    xs = np.clip(np.arange(W) - dx, 0, W - 1)
+    ys = np.abs(np.arange(H) - dy)  # rows the shift uncovers at the top: the sky above them, mirrored
+    ys = np.where(ys > H - 1, 2 * (H - 1) - ys, ys)
+    xs = np.abs(np.arange(W) - dx)
+    xs = np.where(xs > W - 1, 2 * (W - 1) - xs, xs)
     far = Image.fromarray(arr[ys][:, xs])
+    if dy > 0:  # soften the mirror's seam: blur the uncovered band, fading back to sharp sky below it
+        from PIL import ImageFilter
+        band = dy + 16
+        soft = far.crop((0, 0, W, band)).filter(ImageFilter.GaussianBlur(5))
+        ramp = Image.linear_gradient("L").resize((W, band)).point(lambda v: 255 - v)
+        far.paste(soft, (0, 0), ramp)
     far = far.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
     m = far.crop((X0, TOP - lift, X0 + WIDTH, TOP - lift + main.height)).convert("RGBA")
     m.putalpha(main.getchannel("A"))

@@ -452,3 +452,24 @@ On the pyramid: "also this looks wrong use gis for the maps", then "remake all m
 | Pyramid | `05744f7f-a10f-44df-acf7-8f2171e9c241` |
 
 Credits so far: UI 12.75, stages 16.5.
+
+### Stages: each its own weather (2026-12-09)
+
+Asked whether every map should share one sky, the owner said: "its own weather". The other five are repainted from the same uploaded guides. Each painting above serves as the style reference, with its own light:
+- colosseum: warm late-afternoon dust
+- fjord: cold blue-grey with snow
+- temple: hot pale gold with blown sand
+- castle: a moonlit night with blossom drift
+- pyramid: a wet green-grey downpour
+
+The causeway stays the title-card scene, as the owner asked. The dusk paintings moved to `raw/old/*_scene_dusk.png`. **Higgsfield GPT Image 2.6**, 5 images at 0.75 credits each, **3.75 credits**.
+
+| Painting | Job |
+|---|---|
+| Colosseum, late afternoon | `afda2032-1987-4102-8beb-55812b33adc0` |
+| Fjord, snow | `839cc4ae-4883-4c96-bf94-9264ea827518` |
+| Temple, desert glare | `54f796b9-0701-4b2e-8e34-c4c700306f32` |
+| Castle, moonlit night | `f5cdca0d-c733-4c47-88c4-db47f827e74a` |
+| Pyramid, downpour | `3e23d084-ff17-4823-934e-5a7699b43832` |
+
+Credits so far: UI 12.75, stages 20.25.
