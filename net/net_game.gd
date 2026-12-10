@@ -130,12 +130,12 @@ func confirm() -> void:
 			_tell(_in_charge(), {"again": 1})
 
 
-## Is this player's fighter played by the CPU now (he dropped)?
 ## What player i is called in this match: his name, or "P1" to "P4".
 func name_of(player: int) -> String:
 	return names[player] if player >= 0 and player < names.size() and names[player] != "" else "P%d" % (player + 1)
 
 
+## Is this player's fighter played by the CPU now (he dropped)?
 func is_bot(player: int) -> bool:
 	return player >= 0 and player < _seats.size() and _gone.has(_seats[player])
 

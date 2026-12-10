@@ -15,7 +15,7 @@ static var list := PackedStringArray(["", "", "", ""])
 ## Letters, digits and single spaces, at most MAX, trimmed. Anything else is dropped, so nothing odd ever shows.
 static func clean(text: String) -> String:
 	var out := ""
-	for c in text:
+	for c in text.left(MAX * 8):  # a name of megabytes from another machine costs no more than a short one
 		var ok: bool = (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == " "
 		if ok and not (c == " " and (out == "" or out.ends_with(" "))):
 			out += c
