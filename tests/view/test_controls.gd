@@ -724,7 +724,7 @@ func test_a_local_restart_starts_light_attacks_memory_again() -> void:
 
 
 ## Keyboard 1's LMB attacks only when the click went to the fight: not on the tuning panel, and not when it was held
-## across the pause panel.
+## across the pause panel. A click let go in the drawn frame it went down in attacks on the next tick (VIEW-10).
 func test_a_click_attacks_only_on_the_fight() -> void:
 	var box := SubViewport.new()  # the game in a viewport of its own: clicks go through its GUI as a player's do
 	box.size = Vector2i(960, 540)
@@ -740,8 +740,15 @@ func test_a_click_attacks_only_on_the_fight() -> void:
 	_mouse_at(box, Vector2(950, 530), false)
 	_mouse_at(box, Vector2(300, 300))
 	assert_true(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "a click on the fight is P1's Attack")
+	game._physics_process(1.0 / 60.0)  # a tick while it is held: from then on only the held button counts
 	_mouse_at(box, Vector2(300, 300), false)
 	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "let go")
+	_mouse_at(box, Vector2(300, 300))
+	_mouse_at(box, Vector2(300, 300), false)  # down and up with no tick between: one drawn frame
+	game._physics_process(1.0 / 60.0)
+	assert_true(InputFrame.held(game.inputs[0], InputFrame.ATTACK), "a click inside one drawn frame: the next tick attacks")
+	game._physics_process(1.0 / 60.0)
+	assert_false(InputFrame.held(game.inputs[0], InputFrame.ATTACK), "that tick only")
 	_mouse_at(box, Vector2(300, 300))
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE

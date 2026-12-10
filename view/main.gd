@@ -206,7 +206,7 @@ static func _param(key: String) -> String:
 
 
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
-## needs a new click on the fight.
+## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
 func _close_menu() -> void:
 	for screen: CanvasLayer in [menu, picker, pause, controls]:
 		if screen != null:
@@ -216,6 +216,7 @@ func _close_menu() -> void:
 	pause = null
 	controls = null
 	InputReader.mouse_down.clear()
+	InputReader.taps.clear()
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
@@ -372,6 +373,7 @@ func _physics_process(_delta: float) -> void:
 		_net_tick()
 	elif not paused and not _screen_open():
 		_advance()
+	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
@@ -596,6 +598,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouseButton  # no control took it: a click on the fight
 	if mouse != null and mouse.pressed and not mouse.button_index in InputReader.mouse_down:
 		InputReader.mouse_down.append(mouse.button_index)
+		InputReader.taps.append("mouse:%d" % mouse.button_index)
 	var button := event as InputEventJoypadButton
 	if button != null and button.pressed:
 		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
@@ -606,6 +609,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or _screen_open():
 		return
+	InputReader.taps.append("key:%d" % key.physical_keycode)  # held for the next tick, even if let go before it
 	if net != null:
 		match key.physical_keycode:
 			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:

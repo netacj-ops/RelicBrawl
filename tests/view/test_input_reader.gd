@@ -1,12 +1,19 @@
 extends GutTest
 ## view/input_reader.gd. Gamepad seats: a pad joins with a button press and keeps its seat through hot-plugs. Then
 ## real devices through InputReader.read() (MVP §2.1, §2.2): each press goes through Input.parse_input_event(), so
-## read() polls the same key, button and axis state it polls in play (the full audit's VIEW-11).
+## read() polls the same key, button and axis state it polls in play (the full audit's VIEW-11). Last, a key tapped
+## inside one drawn frame, in main.tscn (VIEW-10).
 
 const PAD := 5  # a device number no real pad on the test PC is likely to have
 
+var _controls_path := ""
 var _down: Array[Key] = []  # pressed by the test: let go after it, so no later test finds them held
 var _buttons: Array[JoyButton] = []
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	Bindings.path = "user://test_input_reader_no_controls_%d.json" % OS.get_process_id()  # main.tscn loads it: missing, the defaults
 
 
 func before_each() -> void:
@@ -23,9 +30,11 @@ func after_each() -> void:
 	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_AXIS_TRIGGER_LEFT,
 			JOY_AXIS_TRIGGER_RIGHT]:
 		_axis(axis, 0.0)
+	InputReader.taps.clear()
 
 
 func after_all() -> void:
+	Bindings.path = _controls_path
 	Bindings.players = Bindings.defaults()
 	InputReader.seats.fill(-1)
 	InputReader._attack.clear()
@@ -226,3 +235,24 @@ func test_real_keys_and_a_real_pad_merge() -> void:
 	assert_eq(InputFrame.c_dir(InputReader.read(1)), InputFrame.C_LEFT, "the pad's right stick beats Numpad 4's aim")
 	_axis(JOY_AXIS_RIGHT_X, 0.0)
 	assert_eq(InputFrame.c_dir(InputReader.read(1)), InputFrame.C_UP, "not pushed: Numpad 4 aimed by Up")
+
+
+# --- a tap inside one drawn frame (VIEW-10) ---
+
+## The devices are read once a tick, after the drawn frame's events, so a key let go in the frame it went down in (a
+## quick tap while the frame rate dips) never reached the sim. view/main.gd keeps it in InputReader.taps: the next
+## tick reads it as held, that tick only.
+func test_a_key_tapped_inside_one_drawn_frame_counts_for_one_tick() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	game.cpu_mode = Bot.Mode.OFF  # player 2 is keyboard 2
+	await wait_process_frames(2)  # the closed screens are freed: until then they still take key events
+	for tap: Array in [[KEY_K, 0, InputFrame.SPECIAL], [KEY_KP_1, 1, InputFrame.ATTACK]]:  # keyboard 1's Special, 2's Attack
+		_key(tap[0])
+		_key(tap[0], false)  # no tick between the two: one drawn frame
+		game._physics_process(1.0 / 60.0)
+		var key: String = OS.get_keycode_string(tap[0])
+		assert_eq(InputFrame.buttons(game.inputs[tap[1]]), tap[2], "%s tapped: the next tick has it" % key)
+		game._physics_process(1.0 / 60.0)
+		assert_eq(InputFrame.buttons(game.inputs[tap[1]]), 0, "%s: that tick only" % key)
