@@ -235,10 +235,10 @@ func tag_tip(i: int) -> Vector2:
 	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE) or sim.winner() != -1:  # no tags over the victory poses
 		return Vector2.INF
 	var feet := Vector2(f.x, f.y) / float(Fighter.SUB)
-	if not Rect2(Vector2.ZERO, VIEW).has_point((feet - Vector2(0, Fighter.HEIGHT_PX / 2.0)) * WORLD_SCALE):
+	if not Rect2(Vector2.ZERO, VIEW).has_point(world * (feet - Vector2(0, Fighter.HEIGHT_PX / 2.0))):  # the camera's view
 		return Vector2.INF
-	var top: float = (feet.y - Fighter.HEIGHT_PX - (respawn_lift(f) if lifted else 0.0)) * WORLD_SCALE - TAG_LIFT
-	return Vector2(feet.x * WORLD_SCALE, maxf(top, 22.0))
+	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0)))
+	return Vector2(head.x, maxf(head.y - TAG_LIFT, 22.0))
 
 
 ## World px a respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
