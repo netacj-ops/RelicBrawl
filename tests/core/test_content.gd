@@ -551,6 +551,6 @@ static func _acts(f: Fighter, began: int, began_stun: int) -> bool:
 static func _repeats_earlier(mv: Moves.Move, n: int) -> bool:
 	var h: Moves.Hitbox = mv.hitboxes[n]
 	for e in mv.hitboxes:
-		if e != h and e.id == h.id and e.damage == h.damage and e.last < h.first:
+		if e != h and e.id == h.id and (e.damage == h.damage or h.tags.has("late")) and e.last < h.first:
 			return true
 	return false

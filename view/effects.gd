@@ -46,7 +46,10 @@ static func load_sheets(dir: String) -> Dictionary:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fx.json"))
 	for fx_name: String in man.fx:
 		var e: Dictionary = man.fx[fx_name]
-		out[fx_name] = {tex = load(dir + String(e.file)), cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
+		var tex: Texture2D = load(dir + String(e.file))
+		if tex == null:  # not imported (a fresh clone run headless): its code effect draws instead (attack audit #55)
+			continue
+		out[fx_name] = {tex = tex, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
 			ticks = int(e.ticks), anchor = Vector2(e.anchor[0], e.anchor[1])}
 	return out
 
@@ -79,6 +82,10 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 			"throw":  # dust at the thrower's back foot, turned with him
 				if not _sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1)))):  # as the dash puffs it
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"))
+				var t: int = int(e.get("target", -1))  # and the hit on him: spark, shake and flash as any hit (attack audit #39)
+				if t >= 0 and t < fighters.size():
+					var g: Fighter = fighters[t]
+					_hit(e, Vector2(float(g.x), float(g.y - Fighter.HEIGHT / 2)) / Fighter.SUB)
 			"clank":
 				if not _sheet("clank", at, Color.WHITE):
 					_spawn("small", at, 8, 8.0, Color.WHITE)
@@ -123,14 +130,16 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 func _hit(e: Dictionary, at: Vector2) -> void:
 	var angle: int = int(e.get("angle", 0))
 	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
+	# turned along the launch (attack audit #60): world angles go up, the screen's y down; a mirrored sheet already points left
+	var turn: float = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
 	var kb: int = int(e.kb)
 	if int(e.damage) == 0:
-		if not _sheet("hit_weak", at, Color.WHITE, 0.0, flip):
+		if not _sheet("hit_weak", at, Color.WHITE, turn, flip):
 			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
 		return
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var sheet: String = "hit_weak" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_strong")
-	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, 0.0, flip):
+	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, turn, flip):
 		var size: float = minf(8.0 + kb / 8.0, 36.0)
 		_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK,
 			randf() * TAU)
@@ -201,6 +210,16 @@ func _dust(fighters: Array) -> void:
 func _shake(px: float, frames: int) -> void:
 	_shake_px = maxf(_shake_px if _shake_left > 0 else 0.0, px)
 	_shake_left = maxi(_shake_left, frames)
+
+
+## Paused or on a screen: no flash, no shake. True when there was one to drop, so the caller re-places the camera.
+func calm() -> bool:
+	var had: bool = flash > 0 or _shake_left > 0
+	flash = 0
+	_shake_left = 0
+	if had:
+		queue_redraw()
+	return had
 
 
 func clear() -> void:

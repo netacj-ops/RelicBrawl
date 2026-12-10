@@ -2257,7 +2257,7 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 | ROLL_F | `roll_f` | Frame = `state_frame` × the strip's length / the dodge's length (§6.6): a stale dodge is longer and its strip slows with it, as Ultimate's does ([03] §1.11), so no recovered-looking last drawing is held while he still cannot act (the full audit's ANIM-2). A fresh one plays frame for frame |
 | ROLL_B | `roll_b` | As ROLL_F |
 | SPOT_DODGE | `spot_dodge` | As ROLL_F |
-| AIR_DODGE | `air_dodge` | Not stretched yet: an air dodge with a direction lasts 64 to 103 frames against the strip's 52, so its last drawing is held to the end (12 to 51 frames when it runs its whole length), now while he glides on the speed it carries (§6.6). Stretching it plays the tuck at about half speed: the owner's call on a moving sample (ANIM-2) |
+| AIR_DODGE | `air_dodge` | Stretched to the dodge's own length (47 frames neutral, 64 to 103 with a direction), like the rolls (attack audit #59) |
 | HITSTUN | `hit` | While `hitlag > 0`, shake the sprite 1 px side to side |
 | TUMBLE | `tumble` | Same shake |
 | KNOCKDOWN | `knockdown`, then `down_wait` | `knockdown` (25 frames) over the bound, then `down_wait` looped from `state_frame` 25. Without a `down_wait` drawing, `knockdown` plays on |

@@ -171,6 +171,10 @@ func _ready() -> void:
 		over.add_child(b)
 		bubbles.append(b)
 	effects.z_index = over.z_index + 1
+	var sharp := ShaderMaterial.new()  # even pixels at the camera's fractional zoom (attack audit #38)
+	sharp.shader = preload("res://view/sharp_pixels.gdshader")
+	effects.material = sharp
+	effects.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	effects.colours = PLAYER_COLOURS
 	add_child(effects)
@@ -530,6 +534,8 @@ func _physics_process(_delta: float) -> void:
 		_net_tick()
 	elif not paused and not _screen_open():
 		_advance()
+	elif effects.calm():  # paused or a screen: the flash and shake would freeze on (attack audit #61)
+		_look()
 	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
@@ -727,7 +733,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			if f.state_frame < 25:
 				return ["knockdown", minf(t * _len(i, "knockdown") / 25.0, _len(i, "knockdown") - 1), face, false]
 			return ["getup", (t - 25.0) * _len(i, "getup") / maxi(sim.tuning.break_stand_frames, 1), face, false]
-		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6)
+		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE, S.AIR_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6); an air dodge's strip spans its own length (47 neutral, 64-103 with a direction)
 			var dodge: String = ANIMS[f.state]
 			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
 		S.HITSTUN:
@@ -786,7 +792,7 @@ func _place(i: int) -> void:
 	if _drawn(i, anim):
 		node = drawn
 		drawn.position = pos  # before play(): it adds the charge tremble
-		drawn.play(anim, int(a[1]), f.charging() and not won)
+		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking())
 		drawn.set_grounded(f.ground >= 0)
 	else:
 		doll.position = pos

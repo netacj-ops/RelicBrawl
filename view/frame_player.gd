@@ -92,7 +92,9 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 
 ## Show game frame t of an animation; false when this warrior has no drawn frames for it.
 ## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles).
-func play(anim: String, t: int, charging := false) -> bool:
+## `with_slash`: only a real move (ATTACK, AIR_ATTACK) not charging shows its slash; the grab, hold, pummel and throw
+## borrow jab1 and the tilts' frames, and a held smash charge would freeze a cell (attack audit #24, #54).
+func play(anim: String, t: int, charging := false, with_slash := true) -> bool:
 	if not anims.has(anim):
 		return false
 	var entry: Dictionary = anims[anim]
@@ -102,7 +104,7 @@ func play(anim: String, t: int, charging := false) -> bool:
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(anim, {})
 		var k: int = t - int(s.get("start", 0))
-		slash.visible = not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
+		slash.visible = with_slash and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
 		if slash.visible:
 			slash.texture = s.tex
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))

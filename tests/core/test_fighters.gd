@@ -41,7 +41,7 @@ func test_each_fighter_has_his_own_moves_and_tuning() -> void:
 	var jab := Moves.id_of("jab1")
 	assert_ne(g._moves, r._moves)
 	assert_eq(g._moves.get_move(jab).hitboxes[1].x, Moves.from_file(Sim.MOVES_DIR + "short_sword.json").get_move(jab).hitboxes[1].x)
-	assert_eq(r._moves.get_move(jab).hitboxes[1].x, 35, "katana.json's jab tip (scaled x1.15 with his drawing)")
+	assert_eq(r._moves.get_move(jab).hitboxes[2].x, 35, "katana.json's jab tip on its first frame (on the drawn blade)")
 
 
 func test_two_ronins_share_one_moves_file() -> void:
@@ -83,9 +83,11 @@ func test_his_jab_swings_his_own_hitboxes() -> void:
 		sim.step(PackedInt32Array([N, N]))
 		for p in 2:
 			seen[p] = maxi(seen[p], sim.hitboxes(p).size())
-	assert_eq(seen[1], sim.fighters[1]._moves.get_move(Moves.id_of("jab1")).hitboxes.size())
-	var g: Moves.Move = sim.fighters[0]._moves.get_move(Moves.id_of("jab1"))
-	assert_eq(seen[0], g.hitboxes.size())
+	for p in 2:  # one box a hit id at a time: a box that follows the drawn blade is one entry a drawing
+		var ids := {}
+		for h: Moves.Hitbox in sim.fighters[p]._moves.get_move(Moves.id_of("jab1")).hitboxes:
+			ids[h.id] = true
+		assert_eq(seen[p], ids.size())
 
 
 ## The victim's weight sets the launch: the lighter Ronin flies faster from the same hit.

@@ -52,7 +52,7 @@ def scratch() -> Path:
     (out / "project.godot").write_text('config_version=5\n\n[application]\n\nconfig/name="fighter_check"\n', "utf-8")
     for path, old, new in PATCHES:
         text = (out / path).read_text("utf-8")
-        if text.count(new) == 1 and old not in text:
+        if new in text and old not in text:
             continue  # core/ already does this
         assert text.count(old) == 1, f"{path}: expected exactly one {old!r} (found {text.count(old)}); see PATCHES"
         (out / path).write_text(text.replace(old, new), "utf-8", newline="\n")
