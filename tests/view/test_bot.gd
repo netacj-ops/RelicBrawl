@@ -305,10 +305,11 @@ func _shield_frame(me: int, frames: int) -> int:
 ## dice under 35 the CPU raises its shield against an attack started in range and keeps it up until the attack has
 ## come, so it blocks it. Before, it let go the next frame and was hit in the shield's 11 open frames.
 func test_rule_10_blocks_the_attack_it_shields() -> void:
-	# [move, the attacker's one-frame input, px between them]. 40 px is outside rule 12, so the CPU walks in.
+	# [move, the attacker's one-frame input, px between them]. 44 px is inside his fsmash's reach (46 px) and outside
+	# the CPU's ftilt's (42 px, rule 12b), so the CPU walks in.
 	for c: Array in [["jab1", InputFrame.pack(InputFrame.ATTACK, 0, 0), 24], ["ftilt", InputFrame.pack(InputFrame.ATTACK, 60, 0), 24],
 			["dtilt", InputFrame.pack(InputFrame.ATTACK, 0, 80), 24],
-			["fsmash", InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 40]]:
+			["fsmash", InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 44]]:
 		var sim := _settled()
 		var me: Fighter = sim.fighters[1]
 		me.x = sim.fighters[0].x + c[2] * SUB
@@ -462,3 +463,79 @@ func test_the_bot_hits_a_lying_fighter_with_moves_that_reach_him() -> void:
 		for e in sim.events:
 			hits += int(e.type == "hit" and e.target == 0)
 	assert_gt(hits, 0, "and a lying fighter who does nothing is hit")
+
+
+## MVP §9 rule 12b (the full audit's BOT-6), directly: past rule 12's 34 px the CPU attacks when its move reaches him
+## from where its walk would stop (a walk at stick 80, 389 subpx a frame, slides 5 px more). The fixture's reaches:
+## `ftilt` 42 px, `fsmash` 46. On every press frame of 640 with dice under 85: the `ftilt`, or on dice 65 to 84 with his
+## % at 80 or more the `fsmash`, and neither past their reach. A move of his still to come that would reach it, it
+## lets pass (neutral); once the move's hitboxes are over it punishes. Against his move, dice under 35 are rule 10's.
+func test_rule_12b_attacks_from_its_moves_reach() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	var ftilt := InputFrame.pack(InputFrame.ATTACK, -60, 0)
+	var fsmash := InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT)
+	# [px from him, my speed toward him (subpx), his %, his ftilt's state_frame (-1: he stands), what it does]
+	for c: Array in [[35, 0, 0, -1, "ftilt"], [41, 0, 0, -1, "ftilt"], [42, 0, 0, -1, "no attack"],
+			[45, 0, 100, -1, "fsmash"], [46, 0, 100, -1, "no attack"], [46, 389, 0, -1, "ftilt"], [47, 389, 0, -1, "no attack"],
+			[46, 389, 0, 3, "wait"], [46, 389, 0, 11, "ftilt"]]:
+		_on_floor(me, target.x / SUB + c[0], -1)
+		me.state = S.WALK if c[1] != 0 else S.IDLE
+		me.vx = -c[1]
+		target.percent = c[2] * 1000
+		target.state = S.ATTACK if c[3] >= 0 else S.IDLE
+		target.move = Moves.id_of("ftilt") if c[3] >= 0 else -1
+		target.state_frame = maxi(c[3], 0)
+		var wrong := PackedStringArray()
+		for k in range(0, 640, 2):  # the press frames
+			sim.frame = k
+			var dice: int = Bot._dice(k, 1)
+			if dice >= 85 or (c[3] >= 0 and dice < 35):
+				continue
+			var input := Bot.think(sim, 1, FIGHT)
+			var ok: bool = input not in [ftilt, fsmash]
+			match c[4]:
+				"ftilt":
+					ok = input == ftilt
+				"fsmash":
+					ok = input == fsmash if dice >= 65 else ok
+				"wait":
+					ok = input == N
+			if not ok:
+				wrong.append("dice %d: %d" % [dice, input])
+		assert_eq(", ".join(wrong), "", "%d px, %d subpx a frame toward him, %d %%, his state_frame %d: %s" % c)
+
+
+## A player who taps one move toward the CPU whenever he stands on the ground with it within `near` px; else he does
+## what the STAND dummy does (MVP §9 rules 3 to 7: off the respawn platform, back to the stage, up from the ledge).
+func _repeat(sim: Sim, i: int, move: String, near: int) -> int:
+	var f: Fighter = sim.fighters[i]
+	var dx: int = (sim.fighters[1 - i].x - f.x) / SUB
+	if f.ground < 0 or absi(dx) > near or sim.frame % 2 != 0:
+		return Bot.think(sim, i, STAND)
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	if move == "ftilt":
+		return InputFrame.pack(InputFrame.ATTACK, 60 * toward, 0)
+	return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
+
+
+## The full audit's BOT-6: one move repeated whenever the CPU comes near no longer beats it. The side tilt within
+## 45 px (just past its reach: it hits a CPU walking in) and the side smash within 60 px, 10 one-Life matches each:
+## both seats, starting 0, 7, 40, 100 and 333 frames in. The CPU wins at least 6 of each 10 (before rule 12b: 2 and 1).
+func test_a_repeated_side_tilt_or_side_smash_does_not_beat_the_bot() -> void:
+	for c: Array in [["ftilt", 45], ["fsmash", 60]]:
+		var won := 0
+		for seat in 2:
+			for wait: int in [0, 7, 40, 100, 333]:
+				var sim := _sim(1)
+				for n in wait:
+					_step(sim, OFF, OFF)
+				for n in 3 * 60 * 60:
+					if sim.winner() != -1:
+						break
+					var him := _repeat(sim, seat, c[0], c[1])
+					var cpu := Bot.think(sim, 1 - seat, FIGHT)
+					sim.step(PackedInt32Array([him, cpu] if seat == 0 else [cpu, him]))
+				won += int(sim.winner() == 1 - seat)
+		assert_gt(won, 5, "%s within %d px: matches of 10 the CPU won" % c)

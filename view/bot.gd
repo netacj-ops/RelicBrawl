@@ -90,6 +90,16 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if dice >= 65 and t.percent >= 80000:
 			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
 		return _tap(press, InputFrame.ATTACK, 0, 0)
+	if not safe and ground and absi(dy) <= 30 and f.state in ACT_STATES and f.state != S.RUN:  # rule 12b
+		# px apart once its walk has slid to a stop (vx² / 2 traction): about where its hitbox will come out
+		var gap: int = absi(dx) - toward * f.vx * absi(f.vx) / (2 * maxi(sim.tuning.traction, 1) * SUB)
+		if t.attacking() and t.state_frame <= _last_frame(sim, t.move) and gap <= _reach(sim, t.move):
+			return N  # his move is still to come and would reach it: it lets it pass, then punishes
+		if dice < 85 and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE:
+			if dice >= 65 and t.percent >= 80000 and gap < _reach(sim, Moves.id_of("fsmash")):
+				return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
+			if gap < _reach(sim, Moves.id_of("ftilt")):
+				return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
 	if not ground:
 		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
 		if not safe and absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
@@ -130,6 +140,27 @@ static func _get_up(st: Stage, f: Fighter, t: Fighter, dice: int, press: bool) -
 		var room: int = (st.floor_right - f.x if dir > 0 else f.x - st.floor_left) / SUB
 		return InputFrame.pack(0, 127 * (dir if room >= GETUP_ROOM else -dir), 0)
 	return InputFrame.pack(0, 0, -127)
+
+
+## How far in front (or behind) a move touches a standing fighter, px: its farthest hitbox centre plus that hitbox's
+## radius plus the standing hurtbox's (MVP §5). A distance under it touches. 0 for a move with no data.
+static func _reach(sim: Sim, move: int) -> int:
+	var mv: Moves.Move = sim.moves.get_move(move)
+	var best := 0
+	if mv != null:
+		for h: Moves.Hitbox in mv.hitboxes:
+			best = maxi(best, maxi(absi(h.x), absi(h.x2)) + h.r + Fighter.HURT_STAND[12])
+	return best
+
+
+## The move's last hitbox frame (`state_frame`), -1 for a move with no data.
+static func _last_frame(sim: Sim, move: int) -> int:
+	var mv: Moves.Move = sim.moves.get_move(move)
+	var last := -1
+	if mv != null:
+		for h: Moves.Hitbox in mv.hitboxes:
+			last = maxi(last, h.last)
+	return last
 
 
 static func _tap(press: bool, buttons: int, sx: int, sy: int, c_dir: int = InputFrame.C_NONE) -> int:
