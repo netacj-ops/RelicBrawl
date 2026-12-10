@@ -17,34 +17,91 @@ var fighters: Array[Fighter] = []
 # Settings, not state: like the stage, they are not saved. The panel may change the tuning between steps.
 var tuning: Tuning
 var moves: Moves
+var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning)
+var _overrides: Array[Dictionary] = []  # per fighter: his tuning values that differ from `tuning` (content/fighters)
 var events: Array[Dictionary] = []  # this step's events, for the view only: nothing in core/ reads them back
 
 
 ## No tuning = the defaults in code, never the file (MVP §3.4). No moves, or moves with errors = no moves:
 ## Attack and Smash do nothing.
-func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: Tuning = null, moves: Moves = null) -> void:
+## `names`: one fighter per player (content/fighters/<name>.json): his own moves file and tuning overrides.
+## Without names every player uses `moves` and `tuning`.
+func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: Tuning = null, moves: Moves = null,
+		names := PackedStringArray()) -> void:
 	assert(player_count >= 1 and player_count <= 4)
+	assert(names.is_empty() or names.size() == player_count)
 	self.tuning = tuning if tuning != null else Tuning.new()
 	self.moves = moves if moves != null else Moves.new()
+	fighter_names = names
 	rng = Rng.new(seed_value)
 	stage = Stage.new()
-	apply_tuning()
+	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
 		var f := Fighter.new()
-		f._t = self.tuning  # before spawn(), which reads it
 		f._moves = self.moves
+		var over := {}
+		if not names.is_empty():
+			var def: Dictionary = fighter_def(names[i])
+			if def.is_empty():
+				push_error("Unknown fighter \"%s\": he uses the default moves" % names[i])
+			else:
+				if not loaded.has(def.moves):
+					loaded[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
+				f._moves = loaded[def.moves]
+				over = def.tuning
+		_overrides.append(over)
+		fighters.append(f)
+	apply_tuning()  # gives each fighter his _t, before spawn(), which reads it
+	for i in player_count:
+		var f: Fighter = fighters[i]
 		f.lives = lives
 		f.spawn(stage.spawns_px[i].x, stage.spawns_px[i].y)
 		f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
-		fighters.append(f)
 
 
-## Copies the blast lines into the stage: the tuning has px, the stage keeps sub-pixels. Call after changing one.
+## Copies the blast lines into the stage (the tuning has px, the stage keeps sub-pixels) and gives each fighter his
+## tuning: `tuning` itself, or a copy with his overrides on top. Call after changing one.
 func apply_tuning() -> void:
 	stage.blast_left = tuning.blast_left * Fighter.SUB
 	stage.blast_right = tuning.blast_right * Fighter.SUB
 	stage.blast_top = tuning.blast_top * Fighter.SUB
 	stage.blast_bottom = tuning.blast_bottom * Fighter.SUB
+	for i in fighters.size():
+		if _overrides[i].is_empty():
+			fighters[i]._t = tuning  # shared, so a change to `tuning` reaches him at once
+			continue
+		var t := Tuning.new()
+		for key: StringName in Tuning.KEYS:
+			t.set(key, tuning.get(key))
+		for key: String in _overrides[i]:
+			t.set_value(StringName(key), int(_overrides[i][key]))
+		if not t.errors.is_empty():
+			push_error("Fighter %s's tuning: %s" % [fighter_names[i], "; ".join(t.errors)])
+		fighters[i]._t = t
+
+
+const FIGHTERS_DIR := "res://content/fighters/"
+const MOVES_DIR := "res://content/moves/"
+
+
+## The fighters there are, by file name, sorted: ["gladiator", "ronin"].
+static func fighter_list() -> PackedStringArray:
+	var out := PackedStringArray()
+	for file in DirAccess.get_files_at(FIGHTERS_DIR):
+		if file.ends_with(".json"):
+			out.append(file.get_basename())
+	out.sort()
+	return out
+
+
+## content/fighters/<name>.json as {"moves": String, "tuning": Dictionary}, or {} if it is missing or wrong.
+static func fighter_def(fighter: String) -> Dictionary:
+	if not fighter.is_valid_filename() or not FileAccess.file_exists(FIGHTERS_DIR + fighter + ".json"):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIGHTERS_DIR + fighter + ".json"))
+	if not (data is Dictionary and data.get("moves") is String and data.get("tuning", {}) is Dictionary):
+		return {}
+	return {"moves": data.moves, "tuning": data.get("tuning", {})}
 
 
 ## One frame, in the order of MVP §5.
@@ -85,7 +142,7 @@ func _find_hits() -> Array[Dictionary]:
 		var boxes := hitboxes(a)
 		if boxes.is_empty():
 			continue
-		var mv: Moves.Move = moves.get_move(f.move)
+		var mv: Moves.Move = f._moves.get_move(f.move)
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
 			if t == a or (f.hit_mask >> t) & 1 != 0 or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
@@ -174,7 +231,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				continue
 			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
 			target.percent = mini(target.percent + r.shown, 999000)
-			r.kb = Combat.knockback(p, Combat.kb_damage(r.b, r.s), h.kbg, h.bkb, crouch, Combat.rage(r.a_percent), tuning)
+			r.kb = Combat.knockback(p, Combat.kb_damage(r.b, r.s), h.kbg, h.bkb, crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning)
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
@@ -267,7 +324,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 func hitboxes(i: int) -> Array[PackedInt32Array]:
 	var out: Array[PackedInt32Array] = []
 	var f: Fighter = fighters[i]
-	var mv: Moves.Move = moves.get_move(f.move) if f.attacking() else null
+	var mv: Moves.Move = f._moves.get_move(f.move) if f.attacking() else null
 	if mv == null:
 		return out
 	var sweeps: bool = f._move0 == f.move and (f.state_frame == f._f0 or f.state_frame == f._f0 + 1)
