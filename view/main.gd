@@ -28,7 +28,7 @@ const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
-const HINT_FRAMES := 600  # the key hint shows for the first 10 s
+const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
@@ -354,6 +354,7 @@ func _pad_join(device: int) -> bool:
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null:
 		count = s + 1
+		paused = false  # the new fight runs, as Enter's rematch does (after a win this Start is the rematch)
 		_restart()
 		return true
 	return false

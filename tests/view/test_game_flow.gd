@@ -108,8 +108,9 @@ func test_the_key_hint_counts_only_the_fights_frames() -> void:
 	assert_false(game.hud.hint, "10 s into the fight it goes")
 
 
-## The full audit's VIEW-3. F2's freeze was never undone: a rematch or a fight on a new stage started frozen, and a
-## freeze taken online, where F2 is off, kept the key hint up for the whole session.
+## The full audit's VIEW-3. F2's freeze was never undone: a rematch (Enter's, or the restart a new pad's Start makes
+## after a win) or a fight on a new stage started frozen, and a freeze taken online, where F2 is off, kept the key
+## hint up for the whole session.
 func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
 	var game := _game()
 	game.menu.local.emit()
@@ -125,6 +126,12 @@ func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
 	game.picker.chosen.emit("fjord")
 	_tick(game)
 	assert_eq(game.sim.frame, 1, "so does a fight on a stage picked after Esc")
+	_key(game, KEY_F2)
+	game.sim.fighters[1].lives = 0
+	InputReader.seats.assign([10, 11, -1, -1])  # two pads seated: a third one's Start joins seat 3, past the fighters
+	_pad(game, JOY_BUTTON_START)
+	_tick(game)
+	assert_eq([game.sim.fighters.size(), game.sim.frame], [3, 1], "so does the rematch a new pad's Start makes, with its fighter")
 	_key(game, KEY_F2)
 	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
 	assert_false(game.paused, "online, where F2 is off, nothing stays frozen")
@@ -219,6 +226,27 @@ func test_online_esc_or_back_asks_then_a_second_press_leaves() -> void:
 	await wait_process_frames(2)
 	var now: Node = get_tree().current_scene
 	assert_true(now != null and now.get_instance_id() != first and now.menu != null and now.net == null, "the scene again, on the menu")
+	if now != null:
+		now.queue_free()
+	get_tree().current_scene = null
+	Main._left = false
+	await wait_process_frames(1)
+
+
+## The full audit's G3, once the session has ended ("Everyone else left the game", "Press Enter for the menu"): there is
+## nothing left to ask about, so the pad's Back leaves at once, as Enter and Start do. Run as the tree's current scene.
+func test_once_the_session_has_ended_one_back_leaves() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	get_tree().root.add_child(game)
+	get_tree().current_scene = game
+	await wait_process_frames(1)
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	game.net._end("Everyone else left the game")
+	var first: int = game.get_instance_id()
+	_pad(game, JOY_BUTTON_BACK)
+	await wait_process_frames(2)
+	var now: Node = get_tree().current_scene
+	assert_true(now != null and now.get_instance_id() != first and now.menu != null and now.net == null, "one Back: the scene again, on the menu")
 	if now != null:
 		now.queue_free()
 	get_tree().current_scene = null

@@ -448,7 +448,7 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | Key | Does | Clash check |
 |---|---|---|
 | F1 | Debug overlay on or off (exists today; now also draws hitboxes and hurtboxes) | Already F1 |
-| F2 | Freeze or resume, with no panel: the debug pause, for stepping with . A rematch, a fight on a newly picked stage and going online start unfrozen | Free |
+| F2 | Freeze or resume, with no panel: the debug pause, for stepping with . A rematch (Enter's, or the restart a new gamepad's Start makes after a win), a fight on a newly picked stage and going online start unfrozen | Free |
 | . (period) | Step one frame (pauses first if running) | Free in the game. `view/move_viewer.tscn` uses it too, but that is another scene |
 | F3 | Drawn frames or the paper doll | Free |
 | F4 | Tuning panel on or off | Free |
@@ -2792,13 +2792,14 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_a_local_restart_starts_light_attacks_memory_again` | `main.tscn`, LMB held 10 steps, then F7: the restart clears `InputReader._attack`, and the next step's read is a fresh press, `[0, true]` |
 | | `test_a_click_attacks_only_on_the_fight` | `main.tscn` in a SubViewport with the tuning panel open, clicks pushed through its GUI: one on the panel is not P1's Attack; one on the fight is, until its release; one held across the pause panel needs a new click |
 | tests/view/test_game_flow.gd | `test_the_key_hint_counts_only_the_fights_frames` | `main.tscn`: 600 ticks on the menu and 60 on the stage select, then a fight: the key hint shows on its 1st and 599th frame, and is gone on its 600th (DATA-2) |
-| | `test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online` | F2, then a win: Enter's rematch steps; F2, a win, Esc and a stage pick: that fight steps; F2, then `_go_online()`: `paused` is false (VIEW-3) |
+| | `test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online` | F2, then a win: Enter's rematch steps; F2, a win, Esc and a stage pick: that fight steps; F2, a win and a third gamepad's Start: that fight, with 3 fighters, steps; F2, then `_go_online()`: `paused` is false (VIEW-3) |
 | | `test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay` | Pads in seats 1 to 3, F6 and F9 pressed, then a new `main.tscn` (what `_leave()`'s reload makes): 3 fighters, the CPU mode OFF, the stick jump as F9 left it (VIEW-4) |
 | | `test_after_a_win_the_menu_shows_a_fresh_fight_behind_it` | A local win, Esc, then back from the stage select: the menu, over a sim with no winner (VIEW-6) |
 | | `test_f11_is_in_the_hint_and_works_on_every_screen` | Both key bars name "F11 full screen"; `main.tscn` in a `Window` of its own: F11 on the menu makes it full screen, on the stage select windowed, in the fight full screen again (WEB-7) |
 | | `test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers` | `project.godot`: `scale_mode` is `integer`, and `scale_mode.web` (the web build's) `fractional` (WEB-7, the owner's pick in §1.3) |
 | | `test_the_web_page_leaves_f5_to_the_browser` | `export_presets.cfg`'s Web preset: its `html/head_include` has the window's capturing `keydown` listener that stops F5 before the game's canvas (WEB-10) |
 | | `test_online_esc_or_back_asks_then_a_second_press_leaves` | `main.tscn` as the tree's current scene, hosting a room over the pretend network: Esc keeps it in the room and says "Press Esc or Back again to leave"; 120 ticks later the pad's Back asks again; Back again leaves the room, and the scene loads again on the menu (G2, G3) |
+| | `test_once_the_session_has_ended_one_back_leaves` | `main.tscn` as the tree's current scene, hosting over the pretend network, the session ended ("Everyone else left the game"): one press of the pad's Back, with no question, and the scene loads again on the menu (G3) |
 | | `test_a_match_that_stands_still_says_so_and_how_to_leave` | Host (`main.tscn`) and guest over the pretend network, the guest silent on ticks 20 to 79: each tick the banner is "Waiting for the other players..." over "Esc or Back: leave" from the 30th stalled tick in a row, else empty; nobody is dropped (NET-6) |
 | | `test_online_the_reader_keeps_a_press_as_long_as_the_online_sim` | `main.tscn`: the F4 panel moves `buffer` off the file's value, and the reader counts with it; after `_go_online()` the reader's `buffer` is the online sim's (G5) |
 | tests/view/test_hud.gd | `test_the_arrows_are_drawn_over_the_meters` | A `Hud` that writes its drawing calls down, 4 fighters: every meter, then every arrow (VIEW-5) |
