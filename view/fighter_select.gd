@@ -380,13 +380,10 @@ func _draw_top() -> void:
 	for p in _cpu.size():  # the fighter's name in gilt and the person's tag, over the render's feet
 		var r := _card(p)
 		var colour: Color = colours[p] if not _cpu[p] else Color(0.45, 0.42, 0.48)
-		var chip := _chip(p)  # P1 or CPU, then HMN: a click switches seats 2-4 between CPU and person
+		var chip := _chip(p)  # P1 or CPU: a click switches seats 2-4 between CPU and person
 		_top.draw_rect(chip, colour.darkened(0.15))
 		_top.draw_rect(chip, Color(1, 1, 1, 0.25), false, 1.0)
 		_centred_on(_top, chip.get_center() + Vector2(0, 6), "CPU" if _cpu[p] else "P%d" % (p + 1), 14, Tempest.CREAM, Tempest.HEAD, false)
-		if not _cpu[p]:
-			_top.draw_string(_font, chip.position + Vector2(0, 36), "HMN", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Tempest.MUTED)
-			_top.draw_string(_font, chip.position + Vector2(0, 50), InputReader.device_name(p), HORIZONTAL_ALIGNMENT_LEFT, 80, 12, Tempest.MUTED)
 		_centred_on(_top, Vector2(r.get_center().x, r.end.y - 42), _name(cursor[p]).to_upper(), 26, Tempest.GOLD.lerp(Tempest.CREAM, 0.35), Tempest.HEAD, true)
 		if not _cpu[p] and p != _edit_for:
 			var nr := _name_rect(p)

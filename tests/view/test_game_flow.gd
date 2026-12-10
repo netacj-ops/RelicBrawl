@@ -340,16 +340,25 @@ func test_online_the_reader_keeps_a_press_as_long_as_the_online_sim() -> void:
 
 ## The owner (via the review): the winner's name on the results screen and the placings by name.
 func test_the_results_name_the_players() -> void:
-	var sim := Sim.new(2, 1, 3)
+	var sim := Sim.new(2, 1, 3, null, null, PackedStringArray(["ronin", "gladiator"]))
 	sim.fighters[1].lives = 0
 	sim.fighters[1].state = Fighter.State.OUT
 	var colours: Array[Color] = [Color.RED, Color.BLUE]
 	var screen := ResultsScreen.new(sim, colours, 3, false, PackedStringArray(["Neta", "CPU"]))
 	add_child_autofree(screen)
 	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_has(texts, "NETA WINS")
-	assert_has(texts, "Neta")
-	assert_has(texts, "CPU")
+	assert_has(texts, "RONIN WINS", "the fighter, as on Ultimate")
+	assert_has(texts, "Ronin · Neta")
+	assert_has(texts, "Gladiator · CPU 2", "a CPU by his port: two CPUs read apart")
+	var twins := Sim.new(2, 1, 3, null, null, PackedStringArray(["ronin", "ronin"]))
+	twins.fighters[1].lives = 0
+	twins.fighters[1].state = Fighter.State.OUT
+	var mirror := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["CPU", "CPU"]))
+	add_child_autofree(mirror)
+	assert_has(mirror.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "P1 RONIN WINS")
+	sim = Sim.new(2, 1, 3)
+	sim.fighters[1].lives = 0
+	sim.fighters[1].state = Fighter.State.OUT
 	var old := ResultsScreen.new(sim, colours, 3, false)
 	add_child_autofree(old)
 	assert_has(old.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "PLAYER 1 WINS", "no names: as before")

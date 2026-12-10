@@ -539,7 +539,8 @@ func _physics_process(_delta: float) -> void:
 	for i in count:
 		var bot: bool = net.is_bot(i) if net != null else _is_cpu(i)
 		tags.append("CPU" if bot else (net.name_of(i) if net != null else PlayerNames.shown(i)))
-		labels.append("CPU %s" % MODE_NAMES[cpu_mode] if bot and net == null else tags[i])
+		var who: String = sim.fighter_names[i].to_upper() if i < sim.fighter_names.size() else ""
+		labels.append("%s  %s" % [who, "CPU" if bot else tags[i]])  # as on Ultimate: the fighter, then who plays him
 	hud.labels = labels
 	hud.tags = tags
 	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
