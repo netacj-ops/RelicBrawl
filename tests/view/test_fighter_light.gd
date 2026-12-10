@@ -19,7 +19,12 @@ func test_a_stage_light_sets_the_shader_and_none_clears_it() -> void:
 	p.set_grounded(false)
 	assert_eq(float(m.get_shader_parameter("grounded")), 0.0, "and not in the air")
 	p.set_light({})
-	assert_null(p.material, "a stage with no light draws him unlit")
+	m = p.material as ShaderMaterial
+	assert_not_null(m, "a stage with no light keeps the shader: it also samples sharp under the camera's zoom")
+	assert_eq(m.shader, FramePlayer.LIGHT)
+	assert_null(m.get_shader_parameter("ambient_strength"), "unlit: the shader's neutral defaults (strengths 0)")
+	assert_null(m.get_shader_parameter("rim_strength"))
+	assert_eq(p.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR, "filtered linearly, for the shader's sharp sample")
 
 
 func test_every_stage_light_is_gentle() -> void:
