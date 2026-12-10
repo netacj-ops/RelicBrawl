@@ -56,14 +56,16 @@
  "lift": 15,
  "light": {
   "ambient": "#576286",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.42,
   "exposure": 0.92,
-  "rim": "#d1d1dd",
-  "rim_strength": 0.5,
+  "rim": "#c1c1d1",
+  "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
-   -0.75
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  }
 }
