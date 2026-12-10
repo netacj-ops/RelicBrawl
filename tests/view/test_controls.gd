@@ -75,8 +75,8 @@ func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> v
 		"attack": [LMB], "smash": [RMB], "shield": [SPACE], "special": [_k(KEY_K)], "grab": [_k(KEY_I)],
 		"taunt": [_k(KEY_T)]}, "keyboard 1 is the owner's mouse and keyboard layout")
 	assert_true(p1.tap_jump and p1.light_attack, "W jumps, and Attack never smashes")
-	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_CTRL, "jump": KEY_KP_0,
-		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5}  # its old KEYBOARDS[1]
+	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_KP_ADD, "jump": KEY_KP_0,
+		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5}  # its old KEYBOARDS[1], Numpad Add for Ctrl
 	var p2: Dictionary = Bindings.device(1, "keys")
 	for action in Bindings.ACTIONS:
 		assert_eq(p2.binds[action], [_k(old[action])] if old.has(action) else [], "keyboard 2's %s as before" % action)
@@ -105,7 +105,7 @@ func test_the_owners_keys_give_their_frames() -> void:
 func test_keyboard_2_and_the_pad_read_as_before() -> void:
 	# Each want is what the old reader gave for the same held inputs, worked out by hand from its code.
 	var k2 := func(held: Array) -> int: return _keys(held, 1)
-	assert_eq(k2.call([_k(KEY_LEFT), _k(KEY_CTRL), _k(KEY_KP_1)]), InputFrame.pack(InputFrame.ATTACK, -86, 0), "Ctrl: 86")
+	assert_eq(k2.call([_k(KEY_LEFT), _k(KEY_KP_ADD), _k(KEY_KP_1)]), InputFrame.pack(InputFrame.ATTACK, -86, 0), "Numpad Add: 86")
 	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_UP), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_UP),
 		"Numpad 4 aimed up, the arrow still moves")
 	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_LEFT), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT),
@@ -152,7 +152,7 @@ func test_a_rebind_changes_the_frame_and_a_clash_swaps() -> void:
 
 func test_the_hint_follows_the_bindings() -> void:
 	assert_eq(Bindings.hint(0), OWNER_HINT)
-	assert_eq(Bindings.hint(1), "Move Left Right   Jump Numpad 0 (tap: short hop)   Attack Numpad 1   Smash Numpad 4 + direction   Shield/dodge Numpad 3   Tilt: hold Ctrl   Fast fall: tap Down")
+	assert_eq(Bindings.hint(1), "Move Left Right   Jump Numpad 0 (tap: short hop)   Attack Numpad 1   Smash Numpad 4 + direction   Shield/dodge Numpad 3   Tilt: hold Numpad Add   Fast fall: tap Down")
 	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
 	Bindings.device(0, "keys").tap_jump = false
 	assert_eq(Bindings.hint(0), "Move A D   Attack J   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S",
@@ -324,6 +324,11 @@ func test_saved_controls_load_back() -> void:
 	Bindings.players = Bindings.defaults()
 	assert_eq(Bindings.load_file(), "", "no message")
 	assert_eq(Bindings.players, changed, "every change is back")
+	var old := _good()
+	old.players[1].keys.binds.mod = [_k(KEY_CTRL)]  # keyboard 2 walked with Ctrl until Numpad Add took its place
+	_write(JSON.stringify(old))
+	assert_eq(Bindings.load_file(), "", "a file saved with keyboard 2's Ctrl: no message")
+	assert_eq(Bindings.device(1, "keys").binds.mod, [_k(KEY_CTRL)], "and the player keeps the Ctrl he saved")
 
 
 func test_no_file_or_a_bad_one_gives_the_defaults() -> void:
@@ -722,7 +727,7 @@ func test_a_local_restart_starts_light_attacks_memory_again() -> void:
 
 
 ## Keyboard 1's LMB attacks only when the click went to the fight: not on the tuning panel, and not when it was held
-## across the pause panel.
+## across the pause panel. A click let go in the drawn frame it went down in attacks on the next tick (VIEW-10).
 func test_a_click_attacks_only_on_the_fight() -> void:
 	var box := SubViewport.new()  # the game in a viewport of its own: clicks go through its GUI as a player's do
 	box.size = Vector2i(960, 540)
@@ -739,8 +744,15 @@ func test_a_click_attacks_only_on_the_fight() -> void:
 	_mouse_at(box, Vector2(950, 530), false)
 	_mouse_at(box, Vector2(300, 300))
 	assert_true(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "a click on the fight is P1's Attack")
+	game._physics_process(1.0 / 60.0)  # a tick while it is held: from then on only the held button counts
 	_mouse_at(box, Vector2(300, 300), false)
 	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "let go")
+	_mouse_at(box, Vector2(300, 300))
+	_mouse_at(box, Vector2(300, 300), false)  # down and up with no tick between: one drawn frame
+	game._physics_process(1.0 / 60.0)
+	assert_true(InputFrame.held(game.inputs[0], InputFrame.ATTACK), "a click inside one drawn frame: the next tick attacks")
+	game._physics_process(1.0 / 60.0)
+	assert_false(InputFrame.held(game.inputs[0], InputFrame.ATTACK), "that tick only")
 	_mouse_at(box, Vector2(300, 300))
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE

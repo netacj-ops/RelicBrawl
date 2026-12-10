@@ -14,14 +14,15 @@ const KEYBOARDS := 2  # players 1 and 2 have a keyboard (MVP §2.1); every playe
 const ACTIONS: PackedStringArray = ["left", "right", "up", "down", "mod", "jump", "attack", "smash", "shield",
 	"special", "grab", "taunt"]
 const ACTION_NAMES := {"mod": "Walk modifier"}  # the others are their own word, capitalised
-## Keyboard 1: the owner's layout (MVP §1.3). Keyboard 2: as it always was.
+## Keyboard 1: the owner's layout (MVP §1.3). Keyboard 2: as it always was, but it walks with Numpad Add, not Ctrl: in
+## a browser Ctrl with W or T closes or opens a tab. VERSION stays, so a file saved with Ctrl keeps it.
 const KEYS_DEFAULT: Array[Dictionary] = [
 	{"left": ["key:%d" % KEY_A], "right": ["key:%d" % KEY_D], "up": ["key:%d" % KEY_W], "down": ["key:%d" % KEY_S],
 		"mod": ["key:%d" % KEY_SHIFT], "jump": [], "attack": ["mouse:%d" % MOUSE_BUTTON_LEFT],
 		"smash": ["mouse:%d" % MOUSE_BUTTON_RIGHT], "shield": ["key:%d" % KEY_SPACE], "special": ["key:%d" % KEY_K],
 		"grab": ["key:%d" % KEY_I], "taunt": ["key:%d" % KEY_T]},
 	{"left": ["key:%d" % KEY_LEFT], "right": ["key:%d" % KEY_RIGHT], "up": ["key:%d" % KEY_UP],
-		"down": ["key:%d" % KEY_DOWN], "mod": ["key:%d" % KEY_CTRL], "jump": ["key:%d" % KEY_KP_0],
+		"down": ["key:%d" % KEY_DOWN], "mod": ["key:%d" % KEY_KP_ADD], "jump": ["key:%d" % KEY_KP_0],
 		"attack": ["key:%d" % KEY_KP_1], "smash": ["key:%d" % KEY_KP_4], "shield": ["key:%d" % KEY_KP_3],
 		"special": ["key:%d" % KEY_KP_2], "grab": ["key:%d" % KEY_KP_5], "taunt": []},
 ]
