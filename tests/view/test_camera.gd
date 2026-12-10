@@ -234,8 +234,10 @@ func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
 	var game: Node2D = load("res://view/main.tscn").instantiate()
 	add_child_autofree(game)
 	var shader: Shader = load("res://view/sharp_pixels.gdshader")
-	for drawn: FramePlayer in game.frames:
-		assert_eq([(drawn.material as ShaderMaterial).shader, drawn.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
+	for drawn: FramePlayer in game.frames:  # fable-refine's light shader, which also samples sharp bilinear
+		assert_eq([(drawn.material as ShaderMaterial).shader, drawn.texture_filter], [FramePlayer.LIGHT, CanvasItem.TEXTURE_FILTER_LINEAR])
+		if drawn.slash != null:
+			assert_eq([(drawn.slash.material as ShaderMaterial).shader, drawn.slash.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
 	assert_eq([(game.stage.material as ShaderMaterial).shader, game.stage.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
 	for layer: CanvasItem in game.stage.get_children():
 		var light := layer.material as CanvasItemMaterial
@@ -280,6 +282,7 @@ func test_the_game_shows_the_cameras_view() -> void:
 	add_child_autofree(game)
 	game.cpu_mode = Bot.Mode.OFF  # nobody moves but as set here
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	var cam: FightCamera = game.camera
 	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a new match starts on its framing")
