@@ -41,8 +41,8 @@
     0
    ],
    "parallax": 0.8,
-   "scroll": 1.6,
-   "scroll_y": 0.1
+   "scroll": 0.8,
+   "scroll_y": 0.15
   },
   {
    "file": "main.png",

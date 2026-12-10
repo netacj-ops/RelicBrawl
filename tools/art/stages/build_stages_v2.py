@@ -35,8 +35,9 @@ STAGES = {
     "causeway": ("The Drowned Causeway", 1.0, None, ("rain", "pixelfx"), (-0.6, 9.0)),
     "colosseum": ("Colosseum at Sunset", 0.95, 11, ("embers", ROOT / "art/stages/colosseum/embers.png"), (0.15, -0.4)),
     "fjord": ("Frozen Fjord", 0.95, 0.5, ("snow", ROOT / "art/stages/fjord/snow.png"), (-0.3, 0.8)),
-    "temple": ("Temple of the Sun", 0.95, 0.5, ("sand", ROOT / "art/stages/temple/sand.png"), (1.6, 0.1)),
-    "castle": ("Castle of Blossoms", 0.95, 0.5, ("petals", ROOT / "art/stages/castle/petals.png"), (-0.5, 0.6)),
+    # the old sand and petal tiles drew as dash marks across the sky; pixelfx weather instead
+    "temple": ("Temple of the Sun", 0.95, 0.5, ("sand", ("sand", 0.55)), (0.8, 0.15)),
+    "castle": ("Castle of Blossoms", 0.95, 0.5, ("petals", ("petals", 0.7)), (-0.3, 0.5)),
     "pyramid": ("Serpent Pyramid", 0.95, 0.5, ("rain", "pixelfx"), (-0.6, 9.0)),  # the old blocky rain "looks wrong"
 }
 
@@ -185,6 +186,32 @@ def scene_plate(name, main, lift):
     return far, m, (dx, dy)
 
 
+def specks(im):
+    """Only the small specks of a frame: a pixel stays when its 5 x 5 neighbourhood holds at most 3 solid pixels
+    (pixelfx snow recoloured to sand keeps its grains and drops its big star-shaped flakes)."""
+    a = np.asarray(im).copy()
+    on = (a[..., 3] > 0).astype(int)
+    p = np.pad(on, 2)
+    n = sum(p[y:y + on.shape[0], x:x + on.shape[1]] for y in range(5) for x in range(5))
+    a[..., 3] = np.where(n <= 3, a[..., 3], 0)
+    return Image.fromarray(a)
+
+
+def pfx_tile(name, alpha):
+    """A 960 x 540 tile of a pixelfx weather render (its falling layer, not the pile on its floor): 3 x 4 crops of
+    different frames, faded."""
+    fs = frames(name)
+    if name == "sand":
+        fs = [specks(f) for f in fs[::25]]
+    out = Image.new("RGBA", (W, H))
+    for i in range(3):
+        for j in range(4):
+            if name == "petals" and (i + j) % 2:  # half the tiles: a light drift, not a flurry
+                continue
+            out.alpha_composite(fade(fs[(i * 37 + j * 61) % len(fs)].crop((0, 0, 320, 135)), alpha), (i * 320, j * 135))
+    return out
+
+
 def build(out_root, name):
     title, bright, stand, (pname, psrc), (sx, sy) = STAGES[name]
     out = Path(out_root) / name
@@ -196,6 +223,8 @@ def build(out_root, name):
         plate(name, bright).save(out / "far.png")
     if psrc == "pixelfx":
         rain().save(out / f"{pname}.png")
+    elif isinstance(psrc, tuple):
+        pfx_tile(*psrc).save(out / f"{pname}.png")
     elif psrc == "ash":  # the colosseum's embers, greyed and faded into drifting ash
         e = Image.open(ROOT / "art/stages/colosseum/embers.png").convert("RGBA")
         g = ImageOps.grayscale(e.convert("RGB")).point(lambda v: 150 + v // 3).convert("RGBA")
