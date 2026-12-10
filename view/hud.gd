@@ -14,10 +14,13 @@ const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
 const SHAKE_FRAMES := 12
+const TAG_SIZE := 11  # the name tag's font size: very small, as asked
+const TAG_LIFT := 42.0  # view px from the top of his body box to the tag's point: above the drawn head and crest
 
 var sim: Sim
 var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
+var tags := PackedStringArray()  # the name over each fighter's head (view/player_names.gd), "CPU" for a bot
 var hint := false
 var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
 var online := false  # the second line is ONLINE_KEYS then
@@ -85,6 +88,8 @@ func _paint() -> void:
 		return
 	for i in sim.fighters.size():
 		_meter(i)
+	for i in sim.fighters.size():
+		_tag(i)
 	for i in sim.fighters.size():
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
@@ -175,6 +180,25 @@ func _lives(lives: int, at: Vector2, colour: Color) -> void:
 		_canvas.draw_arc(c, 4.5, 0.0, TAU, 12, Color(1, 1, 1, 0.8), 1.0)
 	if lives > 5:
 		_text(at + Vector2(-44, 5), "×%d" % lives, 13, Color.WHITE)
+
+
+## Ultimate's name tag: a small plate in his colour with a point down at his head. It stays on screen near an edge;
+## off screen his arrow shows instead.
+func _tag(i: int) -> void:
+	var f: Fighter = sim.fighters[i]
+	if i >= tags.size() or f.state == Fighter.State.OUT:
+		return
+	var head := Vector2(f.x, f.y - Fighter.HEIGHT) / float(Fighter.SUB) * WORLD_SCALE - Vector2(0, TAG_LIFT)
+	if not Rect2(Vector2.ZERO, VIEW).has_point(head + Vector2(0, TAG_LIFT)):
+		return
+	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
+	var tip := Vector2(head.x, maxf(head.y, 22.0))
+	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
+	var colour: Color = colours[i]
+	_canvas.draw_rect(plate, Color(colour.darkened(0.45), 0.85))
+	_canvas.draw_rect(plate, colour, false, 1.0)
+	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), colour)
+	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Color.WHITE)
 
 
 ## A fighter who is alive and off screen gets a triangle at the nearest edge, pointing at him (MVP §2.5).

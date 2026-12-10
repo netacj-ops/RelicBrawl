@@ -92,6 +92,7 @@ func _ready() -> void:
 	InputReader.tuning = tuning
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
+	PlayerNames.load_file()
 	var bad_controls: String = Bindings.load_file()
 	if bad_controls != "":
 		hud.show_message(bad_controls, 300)
@@ -268,6 +269,7 @@ func _go_online(code: String, link: Transport = null) -> void:
 	InputReader.tuning = files  # light attack's memory keeps a click as long as this sim's buffer (_leave() reloads the panel's)
 	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
+	net.player_name = PlayerNames.list[0]  # and his name, the same way
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
@@ -431,12 +433,13 @@ func _physics_process(_delta: float) -> void:
 	for i in MAX_PLAYERS:
 		_place(i)
 	var labels := PackedStringArray()
+	var tags := PackedStringArray()
 	for i in count:
-		if net != null:
-			labels.append("YOU" if i == net.me else ("CPU" if net.is_bot(i) else "P%d" % (i + 1)))
-		else:
-			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
+		var bot: bool = net.is_bot(i) if net != null else _is_cpu(i)
+		tags.append("CPU" if bot else (net.name_of(i) if net != null else PlayerNames.shown(i)))
+		labels.append("CPU %s" % MODE_NAMES[cpu_mode] if bot and net == null else tags[i])
 	hud.labels = labels
+	hud.tags = tags
 	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
