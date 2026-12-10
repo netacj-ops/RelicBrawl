@@ -114,15 +114,21 @@ func test_a_tag_follows_the_cameras_view() -> void:
 	assert_false(hud.tag_tip(0).is_finite())
 
 
-## His tag shows exactly while he has no arrow: his head above the top of the screen, it waits 22 px under the top.
-func test_a_tag_stays_on_screen_at_the_top() -> void:
+## His tag shows exactly while he has no arrow: once any part of his body box leaves the view, the arrow (the visual
+## audit: half off the edge with no marker).
+func test_a_tag_shows_exactly_while_his_body_is_in_view() -> void:
 	var hud := _hud(2)
 	var f: Fighter = hud.sim.fighters[1]
 	f.x = 100 * Fighter.SUB
-	f.y = 30 * Fighter.SUB  # body's middle 20 px down the screen, head 20 px above it
-	assert_eq(hud.tag_tip(1), Vector2(200, 22))
-	f.y = 15 * Fighter.SUB  # middle off the top: the arrow instead
+	f.y = 60 * Fighter.SUB  # the body box's top 8 px down the screen
+	assert_true(hud.tag_tip(1).is_finite())
+	assert_eq(hud.arrow(1).size(), 0)
+	f.y = 30 * Fighter.SUB  # his middle on screen, the top of his box above it
 	assert_false(hud.tag_tip(1).is_finite())
+	assert_eq(hud.arrow(1).size(), 3, "the arrow as soon as part of him is off")
+	f.y = 60 * Fighter.SUB
+	f.x = 470 * Fighter.SUB  # half off the right edge
+	assert_eq(hud.arrow(1).size(), 3)
 
 
 ## The owner: hide the tags during the victory poses.
@@ -168,15 +174,20 @@ func test_tags_of_fighters_together_do_not_overlap() -> void:
 	remove_child(hud)
 
 
-## Attack audit #36: the respawn platform comes down inside the screen. From a spawn point 56 px down, his head is
-## never drawn above the screen's top, and he still comes down onto his point.
+## Attack audit #36 and the visual audit: the respawn platform comes down inside the screen, with room for his tag
+## and a margin. From a spawn point 56 px down, his head never rises within RESPAWN_HEADROOM of the top, and he still
+## comes down onto his point.
 func test_the_respawn_platform_comes_down_on_screen() -> void:
 	var f := Fighter.new()
 	f.y = 56 * Fighter.SUB
 	f.state = Fighter.State.RESPAWN
 	for sf in range(Fighter.RESPAWN_GONE, Fighter.RESPAWN_WAIT + 1):
 		f.state_frame = sf
-		assert_gte(56.0 - Hud.respawn_lift(f) - Fighter.HEIGHT_PX, 4.0, "frame %d: his head on screen" % sf)
+		assert_gte(56.0 - Hud.respawn_lift(f) - Fighter.HEIGHT_PX, 0.0, "frame %d: his head on screen" % sf)
+	f.y = 120 * Fighter.SUB
+	for sf in range(Fighter.RESPAWN_GONE, Fighter.RESPAWN_WAIT + 1):
+		f.state_frame = sf
+		assert_gte(120.0 - Hud.respawn_lift(f) - Fighter.HEIGHT_PX, Hud.RESPAWN_HEADROOM, "frame %d: room for the tag" % sf)
 	assert_eq(Hud.respawn_lift(f), 0.0, "down on his point")
 	f.state_frame = Fighter.RESPAWN_WAIT - 3
 	assert_gt(Hud.respawn_lift(f), 0.0, "still coming down just before")

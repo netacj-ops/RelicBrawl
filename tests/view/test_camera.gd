@@ -147,7 +147,9 @@ func test_a_respawning_fighters_platform_is_framed() -> void:
 	cam.view = alone
 	cam.follow(sim)
 	var step := Rect2(alone.position.lerp(goal.position, FightCamera.FOLLOW), alone.size.lerp(goal.size, FightCamera.FOLLOW))
-	assert_true(cam.view.is_equal_approx(step), "eased toward, not a jump")
+	var a: Vector2 = (cam.view.position - step.position).abs().max((cam.view.end - step.end).abs())
+	var moved: float = maxf(a.x, a.y)
+	assert_lte(moved, FightCamera.CATCH_UP + 0.01, "eased toward, then widened at most CATCH_UP for his platform and tag: never a jump")
 	for k in Fighter.RESPAWN_WAIT - Fighter.RESPAWN_GONE:  # the platform's descent
 		cam.follow(sim)
 	assert_true(cam.view.grow(1.0).encloses(_room(spot)), "framed by the time it lands")
@@ -382,4 +384,19 @@ func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
 	for pad: Array in main_layer.pads():
 		sides.append((pad[0] as Rect2).size)
 	assert_eq(sides.size(), 3, "left, right and bottom: the bridge's picture reaches all three")
+
+
+## The visual audit: a respawning fighter and his tag are framed where he is drawn, the platform up high, with the
+## margin over the tag inside the camera's goal.
+func test_the_camera_frames_the_respawn_platform_and_his_tag() -> void:
+	var sim := _sim([Vector2(240, 200), Vector2(300, 200)])
+	var f: Fighter = sim.fighters[0]
+	f.ko(Vector2(160, 120))
+	f.state_frame = Fighter.RESPAWN_GONE
+	var lift: float = Hud.respawn_lift(f)
+	assert_gt(lift, 0.0, "still high up")
+	var head_y: float = 120.0 - lift - Fighter.HEIGHT_PX
+	var cam := FightCamera.new()
+	var goal: Rect2 = cam.framing(sim)
+	assert_lte(goal.position.y, head_y - Hud.RESPAWN_HEADROOM + 0.01, "his head, tag and margin in the goal")
 

@@ -23,7 +23,7 @@ var blast_right: int = 540 * SUB
 var blast_top: int = -70 * SUB
 var blast_bottom: int = 330 * SUB
 var spawns_px: Array[Vector2i] = [Vector2i(150, 200), Vector2i(330, 200), Vector2i(210, 200), Vector2i(270, 200)]
-var respawns_px: Array[Vector2i] = [Vector2i(150, 56), Vector2i(330, 56), Vector2i(215, 40), Vector2i(265, 40)]
+var respawns_px: Array[Vector2i] = [Vector2i(150, 76), Vector2i(330, 76), Vector2i(215, 76), Vector2i(265, 76)]  # 76: his head, tag and a margin fit under the top (the visual audit)
 ## The main platform's ends are no ledges: a walk goes off them, none is grabbed, and the side blast lines move out
 ## with them (Sim.apply_tuning).
 var walk_off := false

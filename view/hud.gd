@@ -15,6 +15,7 @@ const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
 const SHAKE_FRAMES := 12
 const TAG_SIZE := 11  # the name tag's font size: very small, as asked
+const RESPAWN_HEADROOM := 36.0  # world px over a respawning head: his tag (~22) and a 12 px (24 view px) margin
 const TAG_LIFT := 24.0  # view px from the top of his body box to the tag's point: clear of the head in tall poses (the Ronin's fall)
 
 var sim: Sim
@@ -267,16 +268,17 @@ func tag_tip(i: int) -> Vector2:
 	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE) or sim.winner() != -1:  # no tags over the victory poses
 		return Vector2.INF
 	var feet := Vector2(f.x, f.y) / float(Fighter.SUB)
-	if not Rect2(Vector2.ZERO, VIEW).has_point(world * (feet - Vector2(0, Fighter.HEIGHT_PX / 2.0))):  # the camera's view
+	if not lifted and not on_screen(f):  # his arrow instead
 		return Vector2.INF
 	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0)))
 	return Vector2(head.x, maxf(head.y - TAG_LIFT, 22.0))
 
 
 ## World px a respawning fighter is drawn above his point: the platform coming down (MVP §8.6), held so his head
-## stays 4 px inside the top of the screen (it came down off screen for most of its descent, attack audit #36).
+## stays RESPAWN_HEADROOM under the top of the world, room for his tag and a 24 view px margin (attack audit #36; the
+## visual audit: the crest was cut and the tag pressed onto his head). The camera frames him where he is drawn.
 static func respawn_lift(f: Fighter) -> float:
-	var room: float = maxf(f.y / float(Fighter.SUB) - Fighter.HEIGHT_PX - 4.0, 0.0)
+	var room: float = maxf(f.y / float(Fighter.SUB) - Fighter.HEIGHT_PX - RESPAWN_HEADROOM, 0.0)
 	return minf(maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0, room)
 
 
@@ -289,6 +291,14 @@ func _arrow(i: int) -> void:
 	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
 
 
+## Whether his whole body box (FightCamera.BODY round his middle) is in the camera's view. Once any part leaves it, his
+## arrow shows and his tag goes (the visual audit: half off the edge with no marker).
+func on_screen(f: Fighter) -> bool:
+	var mid := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)
+	var box := Rect2(world * (mid + FightCamera.BODY.position), world.basis_xform(FightCamera.BODY.size))
+	return Rect2(Vector2.ZERO, VIEW).grow(0.5).encloses(box)
+
+
 ## Fighter i's arrow in view px, or none: he is OUT, respawning (gone, or on a platform the camera brings into view),
 ## or his centre is in the camera's view.
 func arrow(i: int) -> PackedVector2Array:
@@ -296,7 +306,7 @@ func arrow(i: int) -> PackedVector2Array:
 	if f.state == Fighter.State.OUT or f.state == Fighter.State.RESPAWN:
 		return PackedVector2Array()
 	var body: Vector2 = world * (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB))
-	if Rect2(Vector2.ZERO, VIEW).has_point(body):
+	if on_screen(f):
 		return PackedVector2Array()
 	var edge := body.clamp(Vector2(14, 14), VIEW - Vector2(14, 14))
 	var dir := (body - edge).normalized()

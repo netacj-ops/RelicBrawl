@@ -31,8 +31,13 @@ func follow(sim: Sim) -> void:
 	view = Rect2(view.position.lerp(goal.position, FOLLOW), view.size.lerp(goal.size, FOLLOW))
 	var held := view
 	for i in sim.fighters.size():
-		if _shown(sim, i) and sim.fighters[i].state != Fighter.State.RESPAWN:  # a platform coming down is eased to
-			var body := Rect2(_centre(sim, i) + BODY.position, BODY.size).intersection(span)
+		if _shown(sim, i):
+			var lift: float = _lift(sim, i)
+			var body := Rect2(_centre(sim, i) - Vector2(0, lift) + BODY.position, BODY.size)
+			if lift > 0.0:  # a respawn platform: his tag and its margin too (the visual audit: the crest was cut)
+				var head_y: float = sim.fighters[i].y / float(Fighter.SUB) - lift - Fighter.HEIGHT_PX
+				body = body.merge(Rect2(body.position.x, head_y - Hud.RESPAWN_HEADROOM, body.size.x, 1.0))
+			body = body.intersection(span)
 			if not view.encloses(body):
 				held = held.merge(body)
 	if held != view:
@@ -47,7 +52,7 @@ func framing(sim: Sim) -> Rect2:
 	var box := Rect2()
 	for i in sim.fighters.size():
 		if _shown(sim, i):
-			var room := Rect2(_centre(sim, i) + ROOM.position, ROOM.size)
+			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
 			box = box.merge(room) if box.has_area() else room
 	return _fit(box.intersection(span) if box.has_area() else FRAME)
 
@@ -71,6 +76,12 @@ static func _shown(sim: Sim, i: int) -> bool:
 	if f.state == Fighter.State.OUT:
 		return false
 	return f.state != Fighter.State.RESPAWN or f.state_frame >= Fighter.RESPAWN_GONE or sim.winner() == i
+
+
+## World px fighter i is drawn above his point: a respawn platform still coming down (view/hud.gd).
+static func _lift(sim: Sim, i: int) -> float:
+	var f: Fighter = sim.fighters[i]
+	return Hud.respawn_lift(f) if f.state == Fighter.State.RESPAWN and sim.winner() != i else 0.0
 
 
 ## Fighter i's centre in world px, held inside span: one past its edge is framed at the edge.
