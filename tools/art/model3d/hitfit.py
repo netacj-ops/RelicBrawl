@@ -3,7 +3,8 @@
   python tools/art/model3d/hitfit.py ronin content/moves/katana.json [--fit] [--sheet out.png]
 
 For every hitbox and every game frame it is active, takes the drawing on screen that frame (art/frames/<fighter>) and
-measures, in art pixels, how far each hitbox centre is from the nearest drawn pixel. A centre more than GAP off the
+measures, in art pixels, how far each hitbox centre is from the nearest drawn pixel (with the move's slash-effect
+sheet from art/fx/<fighter>/slash.json laid over it, if it has one). A centre more than GAP off the
 drawing is reported; exit code 1 if any. Hitbox numbers are game px from the feet, y up negative, 2 art px each.
 --sheet writes one picture per drawing that is on screen while a hitbox is out, with the hitboxes drawn on it, to look at.
 --fit first pulls each off-drawing centre just onto the drawing (see fit).
@@ -90,12 +91,20 @@ def main(fighter, moves_path, sheet=None):
     man = json.loads((frames / f"{fighter}.json").read_text("utf-8"))
     (cw, ch), (ax, ay) = man["cell"], man["anchor"]
     moves = json.loads((ROOT / moves_path).read_text("utf-8"))["moves"]
+    fxj = ROOT / "art/fx" / fighter / "slash.json"       # slash-effect sheets drawn over the frames count as drawn
+    fx = json.loads(fxj.read_text("utf-8"))["slash"] if fxj.exists() else {}
     bad, shots = 0, {}
     for name, mv in moves.items():
         strip = Image.open(frames / man["anims"][name]["png"]).convert("RGBA")
         for hb in mv.get("hitboxes", []):
             for f in range(hb["from"], hb["to"] + 1):
                 i, cell = drawing(man, strip, f, name)
+                e = fx.get(name)
+                if e and 0 <= (f - e["start"]) // e["ticks"] < e["frames"]:
+                    k = (f - e["start"]) // e["ticks"]
+                    fxs = Image.open(fxj.parent / e["file"]).convert("RGBA")
+                    cell = cell.copy()
+                    cell.alpha_composite(fxs.crop((cw * k, 0, cw * k + cw, ch)))
                 ys, xs = np.nonzero(np.array(cell)[..., 3])
                 pts = [(hb["x"], hb["y"])] + ([(hb["x2"], hb["y2"])] if "x2" in hb else [])
                 shot = shots.setdefault((name, i), (cell.copy(), f))

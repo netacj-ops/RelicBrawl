@@ -16,6 +16,7 @@ const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "sma
 
 static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
 static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
+static var taps: Array[String] = []  # codes pressed on the fight since the last tick, held or let go already (view/main.gd)
 static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
 
@@ -165,8 +166,12 @@ static func _aim(x: int, y: int) -> int:
 
 
 ## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:" and "axis:" codes. A mouse
-## button counts only when its press went to the fight (mouse_down).
+## button counts only when its press went to the fight (mouse_down). A key or click pressed since the last tick counts
+## too (taps): the devices are read once a tick, after the drawn frame's events, so a tap let go in the frame it went
+## down in would never reach the sim.
 static func _held(code: String, pad: int) -> bool:
+	if code in taps:
+		return true
 	var n: int = int(code.get_slice(":", 1))
 	match code.get_slice(":", 0):
 		"key":

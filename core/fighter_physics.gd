@@ -162,7 +162,7 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 			return
 	_push_out_of_main_platform(stage, px, py, true)
 	var falling: bool = (state == State.AIR or (state == State.TUMBLE and stun == 0)) and y - py > 0 and ldy <= 0
-	var dodging: bool = state == State.AIR_DODGE and dodged == 2 and state_frame >= AIR_DODGE_LEDGE  # moving any way
+	var dodging: bool = state == State.AIR_DODGE and dodged == 2 and state_frame >= AIR_DODGE_CONTROL  # moving any way
 	if (falling or dodging) and ledge_cooldown == 0 and _sy < GRAB_REFUSE_STICK and ledge_grabs < LEDGE_GRABS_MAX:
 		_try_grab(stage)
 
@@ -239,6 +239,9 @@ func _land(stage: Stage, g: int) -> void:
 		_slide(kb_speed * Fixed.icos(kb_angle) / 10000)
 	else:
 		if dodge == 2:  # the waveland
+			if state_frame < AIR_DODGE_PULL:  # landed in the wind-up: the slide it was winding up for, not the wind-up
+				vx = 0
+				kb_speed = _t.airdodge_speed * (AIR_DODGE_STALE - dodge_stale) / AIR_DODGE_STALE
 			vx = clampi((vx + kb_speed * Fixed.icos(kb_angle) / 10000) * WAVELAND_KEEP / 100, -WAVELAND_MAX, WAVELAND_MAX)
 		kb_speed = 0
 		land_lag = _t.heavy_landing_frames if heavy else _t.landing_frames

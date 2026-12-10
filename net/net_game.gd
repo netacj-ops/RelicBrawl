@@ -21,6 +21,8 @@ var status := ""  # what the lobby is doing, for the screen
 var stage_id: String = StageView.IDS[0]  ## the host sets his pick before the start; guests get it in the start message. View only: every stage has one layout
 var fighter := "gladiator"  ## this player's pick (content/fighters): guests tell the host, whose start message carries every seat's
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
+var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
+var names := PackedStringArray()  # the last start's, one per seat, each cleaned ("" = the default)
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
 var ping_ms := -1  # the worst round trip among the players
@@ -36,6 +38,7 @@ var _heard: Dictionary = {}  # seat -> when his last packet came, ms
 var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
+var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
 var _host_seen := false
 var _said_ready := 0
 var _said_room := false
@@ -128,6 +131,11 @@ func confirm() -> void:
 
 
 ## Is this player's fighter played by the CPU now (he dropped)?
+## What player i is called in this match: his name, or "P1" to "P4".
+func name_of(player: int) -> String:
+	return names[player] if player >= 0 and player < names.size() and names[player] != "" else "P%d" % (player + 1)
+
+
 func is_bot(player: int) -> bool:
 	return player >= 0 and player < _seats.size() and _gone.has(_seats[player])
 
@@ -164,7 +172,7 @@ func _lobby(others: PackedInt32Array) -> void:
 	if 0 in others:
 		_host_seen = true
 		if _ticks % 30 == 2:
-			_tell(0, {"links": others.size(), "fighter": fighter})
+			_tell(0, {"links": others.size(), "fighter": fighter, "name": player_name})
 		status = "In room %s with %d players\nWaiting for the host to start..." % [net.code, others.size() + 1]
 	elif _host_seen:
 		_end("The host left the room")
@@ -275,21 +283,26 @@ func _start(others: PackedInt32Array) -> void:
 	if seats.size() < 2:
 		_end("Everyone else left the game")
 		return
-	var names := PackedStringArray()  # mine, else the last match's (a rematch, maybe without the host), else his lobby pick
+	var picks := PackedStringArray()  # mine, else the last match's (a rematch, maybe without the host), else his lobby pick
+	var called := PackedStringArray()  # the names, the same way
 	for seat: int in seats:
 		var last: int = _seats.find(seat)
-		names.append(fighter if seat == net.me else (fighters[last] if last >= 0 and last < fighters.size() else
-			_picks.get(seat, "gladiator")))
+		var again: bool = last >= 0 and last < fighters.size()
+		picks.append(fighter if seat == net.me else (fighters[last] if again else _picks.get(seat, "gladiator")))
+		called.append(PlayerNames.clean(player_name) if seat == net.me else (names[last] if again and last < names.size() else
+			_names.get(seat, "")))
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": Rollback.delay_for(maxi(ping_ms, 0), seats.size()),
-		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(names)}
+		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called)}
 	for seat in others:
 		_tell(seat, start)
-	_begin(start.start, start.delay, start.match, PackedInt32Array(seats), names)
+	_begin(start.start, start.delay, start.match, PackedInt32Array(seats), picks, called)
 
 
-func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array, names := PackedStringArray()) -> void:
+func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array, picks := PackedStringArray(),
+		called := PackedStringArray()) -> void:
 	_seats = seats
-	fighters = names
+	fighters = picks
+	names = called
 	me = seats.find(net.me)
 	_match = match_id
 	_gone.clear()
@@ -299,8 +312,8 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_heard.clear()
 	_began = Time.get_ticks_msec()
 	net.lock()  # every player's game: from here its own links say who left, not the room
-	print("NET seat %d stage %s" % [net.me, stage_id])
-	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, names), me, delay)
+	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
+	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, picks), me, delay)
 	session.match_id = match_id
 	session.bot = _bot
 
@@ -338,6 +351,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 			_links[seat] = int(msg.links)
 			if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
 				_picks[seat] = msg.fighter
+			if msg.get("name") is String:
+				_names[seat] = PlayerNames.clean(msg.name)
 		elif seat == 0 and msg.has("started"):
 			_end("The match started without you")  # his link opened after the host pressed start
 		elif seat == 0:
@@ -385,14 +400,22 @@ func _take_start(msg: Dictionary) -> void:
 			return
 	if seats.size() < 2 or not net.me in seats:
 		return
-	var names := PackedStringArray()  # every seat's fighter; none at all (an older host) = all Gladiators
+	var picks := PackedStringArray()  # every seat's fighter; none at all (an older host) = all Gladiators
 	var known: PackedStringArray = Sim.fighter_list()
-	for name: Variant in msg.get("fighters", Array(seats).map(func(_s: int) -> String: return "gladiator")):
-		names.append(name if name is String and name in known else "")
-	if names.size() != seats.size() or "" in names:
+	var listed: Variant = msg.get("fighters", Array(seats).map(func(_s: int) -> String: return "gladiator"))
+	if not listed is Array:
 		return
+	for pick: Variant in listed:
+		picks.append(pick if pick is String and pick in known else "")
+	if picks.size() != seats.size() or "" in picks:
+		return
+	var called := PackedStringArray()  # every seat's name, cleaned here: it came from another player's machine.
+	var told: Variant = msg.get("names")  # labels only, never in the sim: a bad list means the defaults, not a refusal
+	for i in seats.size():
+		var text: Variant = told[i] if told is Array and told.size() == seats.size() else ""
+		called.append(PlayerNames.clean(text) if text is String else "")
 	stage_id = msg.stage if msg.get("stage") is String and msg.stage in StageView.IDS else StageView.IDS[0]
-	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, names)
+	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, picks, called)
 
 
 static func _ints(list: Array) -> PackedInt32Array:

@@ -24,13 +24,21 @@ func _start_air_dodge() -> bool:
 	return true
 
 
-## AIR_DODGE: AIR at its end. With a direction, the pull on state_frame 0 to 3, then the slide from 4 (MVP §6.6).
+## AIR_DODGE: AIR at its end (MVP §6.6). A neutral one drifts from AIR_DODGE_FALL. With a direction: the pull on
+## state_frame 0 to 3, the slide from 4, then the speed it hands on, under air friction, and drift from AIR_DODGE_CONTROL.
 func _air_dodge() -> void:
 	if state_frame >= _dodge_frames():
 		_enter(State.AIR)
 		_air()
 		return
-	if dodged != 2 or state_frame > AIR_DODGE_PULL:
+	if state_frame >= (AIR_DODGE_CONTROL if dodged == 2 else AIR_DODGE_FALL):
+		_drift()
+		return
+	if dodged != 2:
+		return
+	if state_frame > AIR_DODGE_PULL:
+		if kb_speed == 0:  # handed on: the stick does nothing yet
+			vx = _approach(vx, 0, _t.air_friction)
 		return
 	if state_frame == AIR_DODGE_PULL:
 		vx = 0
@@ -38,19 +46,23 @@ func _air_dodge() -> void:
 		kb_speed = _t.airdodge_speed * (AIR_DODGE_STALE - dodge_stale) / AIR_DODGE_STALE
 		return
 	var p: int = _t.airdodge_pull * SUB
-	var q: int = p * (state_frame + 1) / AIR_DODGE_PULL - p * state_frame / AIR_DODGE_PULL
+	var q: int = _eased(state_frame + 1, 0, AIR_DODGE_PULL, p) - _eased(state_frame, 0, AIR_DODGE_PULL, p)
 	vx = -q * Fixed.icos(kb_angle) / 10000
 	vy = q * Fixed.isin(kb_angle) / 10000
 
 
-## MVP §4.6 C8 for a directional air dodge: its own brake in place of launch_decay, and a stop under its end speed.
+## MVP §4.6 C8 for a directional air dodge: its own brake in place of launch_decay. Under its end speed the slide
+## hands that speed on to vx and vy, and gravity takes over.
 func _brake_air_dodge() -> void:
 	if kb_speed == 0:
 		return
 	var k: int = AIR_DODGE_STALE - dodge_stale
+	var e: int = _t.airdodge_end_speed * k / AIR_DODGE_STALE
 	kb_speed -= _t.airdodge_brake * k / AIR_DODGE_STALE
-	if kb_speed < _t.airdodge_end_speed * k / AIR_DODGE_STALE:
+	if kb_speed < e:
 		kb_speed = 0
+		vx = e * Fixed.icos(kb_angle) / 10000
+		vy = -e * Fixed.isin(kb_angle) / 10000
 
 
 ## The air order (MVP §4.4) for AIR, TUMBLE once its stun is over, and AIR_ATTACK from iasa: the air dodge, the

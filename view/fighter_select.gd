@@ -5,6 +5,7 @@ extends CanvasLayer
 ## keyboard 1, keyboard 2, the gamepads in their seats): left and right move his cursor, Attack picks, Special takes
 ## the pick back (or, with nothing picked, goes back). When every person has picked, Attack, Enter or Start goes on.
 ## CPU players show Random; a click on a CPU's card cycles his fighter. The mouse also picks for player 1.
+## Names (view/player_names.gd): up and down step through ready-made names; a click on a person's name types one.
 
 signal chosen(picks: PackedStringArray)
 signal back
@@ -24,6 +25,8 @@ var _ids := Sim.fighter_list()
 var _cpu: Array[bool] = []
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 var _previews: Array[FramePlayer] = [null, null, null, null]
+var _edit: LineEdit = null  # typing a name; the player it is for is _edit_for
+var _edit_for := -1
 var _canvas := Control.new()
 var _font: Font = Tempest.BODY
 var _t := 0  # frames since the screen opened: the previews' idles and the cursor's slow breath
@@ -46,6 +49,8 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 func _physics_process(_delta: float) -> void:
 	_t += 1
 	_refresh()
+	if _edit != null:
+		return  # the keys are typing a name, not moving cursors
 	for p in _cpu.size():
 		if not _cpu[p]:
 			feed(p, InputReader.read(p))
@@ -71,6 +76,10 @@ func feed(p: int, input: int) -> void:
 	var x_was: int = InputFrame.stick_x(was)
 	if not picked[p] and absi(x) > PUSH and (absi(x_was) <= PUSH or signi(x) != signi(x_was)):
 		move(p, 1 if x > 0 else -1)
+	var y: int = InputFrame.stick_y(input)
+	var y_was: int = InputFrame.stick_y(was)
+	if not picked[p] and absi(y) > PUSH and absi(x) <= PUSH and (absi(y_was) <= PUSH or signi(y) != signi(y_was)):
+		PlayerNames.cycle(p, 1 if y > 0 else -1)
 	if InputFrame.pressed(input, was, InputFrame.ATTACK):
 		if picked[p] and all_ready():
 			confirm()
@@ -102,11 +111,45 @@ func confirm() -> void:
 	for p in _cpu.size():
 		var id: String = _ids[cursor[p]]
 		out.append(id if id != RANDOM else _ids[randi() % (_ids.size() - 1)])
+	PlayerNames.save_file()
 	chosen.emit(out)
+
+
+## Types player p's name in a box over his card: Enter keeps it, Esc or a click elsewhere drops it.
+func edit_name(p: int) -> void:
+	_close_edit()
+	_edit_for = p
+	_edit = LineEdit.new()
+	_edit.max_length = PlayerNames.MAX
+	_edit.text = PlayerNames.list[p]
+	_edit.placeholder_text = PlayerNames.shown(p)
+	_edit.position = _name_rect(p).position
+	_edit.size = _name_rect(p).size
+	_edit.text_submitted.connect(func(text: String) -> void:
+		PlayerNames.rename(p, text)
+		PlayerNames.save_file()
+		_close_edit())
+	_edit.focus_exited.connect(_close_edit.call_deferred)
+	add_child(_edit)
+	_edit.grab_focus()
+	_edit.select_all()
+
+
+func _close_edit() -> void:
+	if _edit != null:
+		_edit.queue_free()
+	_edit = null
+	_edit_for = -1
+	_show()
 
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
+	if _edit != null:
+		if key != null and key.pressed and key.physical_keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_close_edit()
+		return  # the name box takes the keys and its own clicks
 	if key != null and key.pressed and not key.echo:
 		if key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and all_ready():
 			get_viewport().set_input_as_handled()
@@ -126,6 +169,9 @@ func _input(event: InputEvent) -> void:
 			cursor[0] = k
 			picked[0] = true
 		for p in _cpu.size():
+			if not _cpu[p] and _name_rect(p).has_point(click.position):
+				edit_name(p)
+				return
 			if _cpu[p] and _card(p).has_point(click.position):
 				move(p, 1)
 		_show()
@@ -168,6 +214,12 @@ func _card(p: int) -> Rect2:
 	return Rect2(Vector2(left + p * w + 12, CARDS.position.y), Vector2(w - 24, CARDS.size.y))
 
 
+## Where a person's name sits on his card: a click there types it.
+func _name_rect(p: int) -> Rect2:
+	var r := _card(p)
+	return Rect2(r.position + Vector2(8, 54), Vector2(r.size.x - 16, 24))
+
+
 func _name(k: int) -> String:
 	return _ids[k].capitalize()
 
@@ -204,12 +256,16 @@ func _draw_screen() -> void:
 		_canvas.draw_string(Tempest.HEAD, r.position + Vector2(12, 28), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, colour.lightened(0.45))
 		if not _cpu[p]:
 			_canvas.draw_string(_font, r.position + Vector2(12, 46), InputReader.device_name(p), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 13, Tempest.MUTED)
+		if not _cpu[p] and p != _edit_for:
+			var nr := _name_rect(p)
+			_canvas.draw_rect(nr, Color(Tempest.INK, 0.6))
+			_canvas.draw_string(_font, nr.position + Vector2(6, 17), PlayerNames.shown(p), HORIZONTAL_ALIGNMENT_LEFT, nr.size.x - 12, 15, Tempest.CREAM)
 		if _ids[cursor[p]] == RANDOM:
 			_centred(r.get_center() + Vector2(0, 10), "?", 72, Tempest.MUTED, Tempest.HEAD)
 		_centred(Vector2(r.get_center().x, r.end.y - 20), _name(cursor[p]).to_upper(), 22, Tempest.CREAM, Tempest.HEAD)
 		if picked[p] and not _cpu[p]:
 			_centred(Vector2(r.end.x - 44, r.position.y + 28), "READY", 13, Tempest.GOLD, Tempest.HEAD)
-	var line := "Left / right: choose      Attack: pick      Special: undo or back      Click a CPU card to change it"
+	var line := "Left / right: fighter     Up / down or a click: name     Attack: pick     Special: back     Click a CPU to change him"
 	if all_ready():
 		line = "Everyone is ready:  Attack, Enter or Start to choose a stage"
 	_centred(Vector2(StageView.SCREEN.x / 2, 522), line, 15, Tempest.MUTED)

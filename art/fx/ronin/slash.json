@@ -1,0 +1,229 @@
+{
+ "_note": "The Ronin's slash arcs, one sheet a move: `frames` cells of `cell` in a row, drawn in his own cell (anchor on his ground point, facing right; flip with facing), one cell a game frame (`ticks`) from the move's state_frame `start`. Over his frame, under the hit effects. Made by tools/art/fx/ronin_slash.py (code-drawn, fitted to his drawn blade, reaching every hitbox centre).",
+ "slash": {
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 1
+  },
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 1
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 2
+  },
+  "ftilt": {
+   "file": "ftilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 4
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 2
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 2
+  },
+  "dash_attack": {
+   "file": "dash_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 5
+  },
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 9
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 7
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 19,
+   "ticks": 1,
+   "start": 3
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 1
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 2
+  },
+  "bair": {
+   "file": "bair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 3
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 1
+  },
+  "dair": {
+   "file": "dair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 7
+  },
+  "getup_attack": {
+   "file": "getup_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 14
+  }
+ }
+}

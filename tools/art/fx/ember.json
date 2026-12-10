@@ -1,0 +1,21 @@
+{
+ "schema": "generate2dsprite.palette.v1",
+ "name": "tempest_ui_ember",
+ "colors": [
+  {
+   "hex": "#ffffff"
+  },
+  {
+   "hex": "#ffe08a"
+  },
+  {
+   "hex": "#f5a03c"
+  },
+  {
+   "hex": "#d2462a"
+  },
+  {
+   "hex": "#6e1a1a"
+  }
+ ]
+}

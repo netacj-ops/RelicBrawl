@@ -895,3 +895,55 @@ func test_respawn_waits_for_the_platform_and_gives_invincibility() -> void:
 		assert_eq(f.invuln, 0)
 		assert_false(f.intangible(), "invincible, not intangible")
 		assert_true(f.invincible())
+
+
+## KO'd under the stage, then neutral until the platform is down: RESPAWN, free to leave on the next step.
+func _on_the_respawn_platform(moves: Moves = null) -> void:
+	sim = Sim.new(1, 1, 3, null, moves)
+	f = sim.fighters[0]
+	f.spawn(240, 290)
+	assert_true(_wait_for(S.RESPAWN, 60), "KO'd under the stage")
+	_hold(N, Fighter.RESPAWN_WAIT)
+	assert_eq(f.state, S.RESPAWN, "the platform is down: he waits")
+
+
+## The full audit's MOVE-2: the Jump press that takes him off the respawn platform is a jump of its own (the owner's
+## pick, §1.3). He rises on that step at the double jump's speed and keeps his air jump. A tap up with stick jump
+## on is the same jump, and so is Jump with a tap up on one frame (a gamepad's jump up): one jump, not two.
+func test_a_jump_off_the_respawn_platform_keeps_the_air_jump() -> void:
+	var tap_up: int = InputFrame.pack(0, 0, -127, InputFrame.C_NONE, true)
+	var both: int = InputFrame.pack(J, 0, -127, InputFrame.C_NONE, true)
+	for leave_by in [_in(J), tap_up, both]:
+		for held in [1, 12]:
+			var what: String = "%s held %d" % [{_in(J): "Jump", tap_up: "tap up", both: "Jump and tap up"}[leave_by], held]
+			_on_the_respawn_platform()
+			var rise: int = -sim.tuning.air_jump + sim.tuning.gravity  # an air jump's speed after its first step
+			_hold(leave_by)
+			assert_eq([f.state, f.vy, f.jumps_left], [S.AIR, rise, sim.tuning.air_jumps], what)
+			_hold(leave_by, held - 1)
+			_hold(N, 12 - held + 1)  # past the buffer
+			assert_eq([f.state, f.jumps_left], [S.AIR, sim.tuning.air_jumps], what + ": the air jump is still his")
+			_hold(_in(J))
+			assert_eq([f.vy, f.jumps_left], [rise, sim.tuning.air_jumps - 1], what + ": the next press is the air jump")
+
+
+## MOVE-2, Ultimate's other inputs: the step he leaves on is his first in the air (the air order of §4.4 runs on
+## it). Attack is the aerial at once, Shield the air dodge at once (his one until he lands, §6.6), and a push drifts.
+## None of them spends the air jump.
+func test_a_press_off_the_respawn_platform_acts_on_the_step_he_leaves() -> void:
+	_on_the_respawn_platform(Fixture.moves())
+	_hold(_in(InputFrame.ATTACK))
+	assert_eq([f.state, f.state_frame, f.move, f.jumps_left], [S.AIR_ATTACK, 0, Moves.id_of("nair"), sim.tuning.air_jumps], "Attack")
+	_on_the_respawn_platform()
+	_hold(_in(InputFrame.SHIELD))
+	assert_eq([f.state, f.state_frame, f.dodged, f.jumps_left], [S.AIR_DODGE, 0, 1, sim.tuning.air_jumps], "Shield")
+	_on_the_respawn_platform()
+	_hold(_in(0, 127))
+	assert_eq([f.state, f.vx, f.jumps_left], [S.AIR, sim.tuning.air_accel_base + sim.tuning.air_accel_add, sim.tuning.air_jumps], "a push")
+
+
+## Ultimate's respawn invincibility (the SP verification wiki): 120 frames while he leaves within 120 frames of the
+## platform's arrival, then 1 frame less for every 2 more he waits, down to 60 when he is forced off, 240 after it.
+func test_respawn_invincibility_loses_a_frame_for_every_two_waited_past_120() -> void:
+	for c in [[0, 120], [120, 120], [121, 119], [122, 119], [123, 118], [180, 90], [239, 60], [240, 60]]:
+		assert_eq(Fighter.respawn_invincibility(Fighter.RESPAWN_WAIT + c[0]), c[1], "left %d frames after the arrival" % c[0])

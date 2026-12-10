@@ -1,8 +1,8 @@
 class_name Effects
 extends Node2D
 ## Hit sparks, shield rings, flashes, dust and KO bursts from the sim's events, and the screen shake (MVP §11
-## Track D). The drawn sheets of art/fx/ show where they exist; code draws a meteor hit, a shield break and any
-## sheet that is missing. The shake thresholds are Ultimate's (LIKELY); the sizes and lengths are ours.
+## Track D). The drawn sheets of art/fx/ (code-drawn by pixelfx) show where they exist; code draws any sheet that
+## is missing. The shake thresholds are Ultimate's (LIKELY); the sizes and lengths are ours.
 ## Draws in world px: main.gd scales this node by VIEW_SCALE. View only, so floats and randf() are fine.
 
 const SCREEN := Rect2(0, 0, 480, 270)
@@ -62,7 +62,8 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 				if not _sheet("shield_ring", at, ring):
 					_spawn("ring", at, 10, 10.0, ring)
 			"shield_break":
-				_spawn("flash", at, 20, 50.0, Color.WHITE)
+				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
+					_spawn("flash", at, 20, 50.0, Color.WHITE)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
 				if int(e.surface) == 2:
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
@@ -82,15 +83,19 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 	return Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).normalized() * _shake_px
 
 
+## The sparks are drawn with their long ray pointing right, along the blow: mirrored when the event's world `angle`
+## (centidegrees) sends him leftward, which a bair does with the attacker facing right.
 func _hit(e: Dictionary, at: Vector2) -> void:
+	var angle: int = int(e.get("angle", 0))
+	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
 	var kb: int = int(e.kb)
 	if int(e.damage) == 0:
-		if not _sheet("hit_weak", at):
+		if not _sheet("hit_weak", at, Color.WHITE, 0.0, flip):
 			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
 		return
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var sheet: String = "hit_weak" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_strong")
-	if tags.has("meteor") or not _sheet(sheet, at):
+	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, 0.0, flip):
 		var size: float = minf(8.0 + kb / 8.0, 36.0)
 		_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK,
 			randf() * TAU)
@@ -144,7 +149,9 @@ func _dust(fighters: Array) -> void:
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
 		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
-			_spawn("glint", Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP), 10, 9.0, GLINT_COLOUR)
+			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
+			if not _sheet("fastfall_glint", glint_at):  # drawn pale violet: untinted
+				_spawn("glint", glint_at, 10, 9.0, GLINT_COLOUR)
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
 		_was_ff[i] = f.fast_fall

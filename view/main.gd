@@ -3,13 +3,13 @@ extends Node2D
 ## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
 ## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
 ## tuning panel. Keys (MVP §2.5): F1 boxes, F2 freeze, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
-## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 fullscreen; Esc or Start in a local fight opens the
-## pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc or the pad's
-## Back goes to the stage select.
+## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
+## fight opens the pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc
+## or the pad's Back goes to the stage select.
 ## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
 ## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
-## to F7) are off, Esc leaves.
+## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
 ##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
@@ -18,7 +18,8 @@ extends Node2D
 ##   lives=N     Lives each, instead of the tuning's
 ##   seed=N      the sim's seed (12345)
 ##   overlay=1   start with the F1 overlay on
-##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it)
+##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it), or
+##               the menu, saying what is wrong with the code (view/menu.gd)
 ##   host=1      host an online room at once
 ##   norender=1  draw nothing (tools/net/two_tab_test.mjs: several games on one PC)
 ##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
@@ -28,7 +29,9 @@ const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
-const HINT_FRAMES := 600  # the key hint shows for the first 10 s
+const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
+const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
+const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
 const S := Fighter.State
 ## The doll's walk and run cycles were drawn for 618 and RUN_SPEED sub-px a frame: art px a frame at 1x, the
@@ -47,7 +50,7 @@ var sim: Sim
 var count := 2
 var seed_value := 12345
 var lives_arg := 0  # 0 = the tuning's
-var cpu_mode: int = Bot.Mode.FIGHT
+static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
 var cpu_args: Array[int] = []
 var paused := false
 var overlay_on := false
@@ -65,6 +68,8 @@ var _air_anim := PackedStringArray()  # the AIR animation shown and the sim fram
 var _air_from := PackedInt32Array()
 var _won_at := -1
 var _ticks := 0
+var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
+var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
 var results: ResultsScreen = null  # after a win (view/results_screen.gd)
@@ -82,10 +87,14 @@ static var _left := false  # an online session was left in this run; kept across
 
 func _ready() -> void:
 	_read_args()
+	for s in MAX_PLAYERS:
+		if InputReader.has_pad(s):
+			count = maxi(count, s + 1)  # after _leave() the pads keep their seats: each keeps a fighter
 	tuning = Tuning.from_file()
 	InputReader.tuning = tuning
 	moves = Moves.from_file()
 	_set_errors(tuning.errors, moves.errors)
+	PlayerNames.load_file()
 	var bad_controls: String = Bindings.load_file()
 	if bad_controls != "":
 		hud.show_message(bad_controls, 300)
@@ -120,7 +129,8 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
-			_go_online(_param("join").to_upper())
+			_open_menu()
+			menu.join_code(_param("join"))  # a good code goes online at once; a bad one stays on the menu, which says why
 		"host":
 			if _param("stage") in StageView.IDS:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
@@ -158,6 +168,8 @@ func _open_title() -> void:
 
 func _open_menu() -> void:
 	_close_menu()
+	if sim.winner() != -1:
+		_restart()  # a fresh fight behind the menu, as at the start, not the last one's win banner
 	menu = Menu.new()
 	menu.local.connect(_pick_fighters.bind(_pick_stage))
 	menu.host.connect(_pick_fighters.bind(_pick_stage.bind(true), true))
@@ -196,6 +208,7 @@ func _pick_stage(hosting := false) -> void:
 	picker = StageSelect.new(stage_id)
 	picker.chosen.connect(func(id: String) -> void:
 		_close_menu()
+		paused = false
 		_set_stage(id)
 		if hosting:
 			_go_online("")
@@ -242,7 +255,7 @@ static func _param(key: String) -> String:
 
 
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
-## needs a new click on the fight.
+## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
 func _close_menu() -> void:
 	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title]:
 		if screen != null:
@@ -254,6 +267,7 @@ func _close_menu() -> void:
 	pause = null
 	controls = null
 	InputReader.mouse_down.clear()
+	InputReader.taps.clear()
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
@@ -261,14 +275,18 @@ func _close_menu() -> void:
 func _go_online(code: String, link: Transport = null) -> void:
 	_close_menu()
 	panel.visible = false
+	paused = false  # online F2 is off: nothing could undo it
 	if link == null:
 		var rooms: String = _param("rooms")
 		var web := WebRtcTransport.new()
 		web.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
 		link = web
 	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
-	net = NetGame.new(Tuning.from_file(), Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
+	var files := Tuning.from_file()
+	InputReader.tuning = files  # light attack's memory keeps a click as long as this sim's buffer (_leave() reloads the panel's)
+	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
+	net.player_name = PlayerNames.list[0]  # and his name, the same way
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
@@ -295,7 +313,9 @@ func _net_tick() -> void:
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
-	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else "")
+	_stalled = _stalled + 1 if s != null and s.stalled else 0
+	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
+		("Waiting for the other players...\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else ""))
 	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
 		hud.banner += "\nSend friends the code, or press C to copy a link"
 		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
@@ -349,7 +369,7 @@ func _reset_view() -> void:
 	position = Vector2.ZERO
 	hud.sim = sim
 	_show_fighters()
-	hud.after_win = "Enter: again      Esc: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
+	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
 	hud.reset()
 
 
@@ -396,6 +416,7 @@ func _pad_join(device: int) -> bool:
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null:
 		count = s + 1
+		paused = false  # the new fight runs, as Enter's rematch does (after a win this Start is the rematch)
 		_restart()
 		return true
 	return false
@@ -422,21 +443,23 @@ func _pad_hint() -> String:
 
 
 func _physics_process(_delta: float) -> void:
-	_ticks += 1
+	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
 	elif not paused and not _screen_open():
 		_advance()
+	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
 	var labels := PackedStringArray()
+	var tags := PackedStringArray()
 	for i in count:
-		if net != null:
-			labels.append("YOU" if i == net.me else ("CPU" if net.is_bot(i) else "P%d" % (i + 1)))
-		else:
-			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
+		var bot: bool = net.is_bot(i) if net != null else _is_cpu(i)
+		tags.append("CPU" if bot else (net.name_of(i) if net != null else PlayerNames.shown(i)))
+		labels.append("CPU %s" % MODE_NAMES[cpu_mode] if bot and net == null else tags[i])
 	hud.labels = labels
+	hud.tags = tags
 	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
@@ -481,8 +504,9 @@ func _advance() -> void:
 	_after_step()
 
 
-## After a new frame: the win's frame, the step's events to the effects, the cycles' phases.
+## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the cycles' phases.
 func _after_step() -> void:
+	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
 	elif _won_at < 0:
@@ -672,6 +696,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouseButton  # no control took it: a click on the fight
 	if mouse != null and mouse.pressed and not mouse.button_index in InputReader.mouse_down:
 		InputReader.mouse_down.append(mouse.button_index)
+		InputReader.taps.append("mouse:%d" % mouse.button_index)
 	var button := event as InputEventJoypadButton
 	if button != null and button.pressed:
 		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
@@ -680,14 +705,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif button.button_index == JOY_BUTTON_BACK:
 			_back()
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or _screen_open():
+	if key == null or not key.pressed or key.echo:
 		return
+	if key.physical_keycode == KEY_F11:  # full screen on every screen, the menu and the stage select too
+		var w := get_window()
+		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		return
+	if _screen_open():
+		return
+	InputReader.taps.append("key:%d" % key.physical_keycode)  # held for the next tick, even if let go before it
 	if net != null:
 		match key.physical_keycode:
 			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:
 				return  # these change the sim: both players must step the same one
-			KEY_ESCAPE:
-				_leave()
 			KEY_C:
 				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
 					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
@@ -718,9 +748,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if not _try_pause():
 				_back()
-		KEY_F11:
-			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 ## Enter or Start: after a win, again on the same stage; after an online session ended, the menu.
@@ -730,13 +757,26 @@ func _confirm() -> void:
 	elif net != null:
 		net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
+		paused = false
 		_restart()
 
 
-## Esc or the pad's Back, after a local win: the stage select. (Online, Esc leaves: _unhandled_input.)
+## Esc or the pad's Back: online, leave (asked first); after a local win, the stage select.
 func _back() -> void:
-	if net == null and sim.winner() != -1 and not _screen_open():
+	if net != null:
+		_ask_leave()
+	elif sim.winner() != -1 and not _screen_open():
 		_pick_stage()
+
+
+## Online, Esc or Back: one press by mistake would end the session, so the first asks and a second within 2 s leaves.
+## Once the session has ended, the first leaves.
+func _ask_leave() -> void:
+	if net.over != "" or _leave_asked > 0:
+		_leave()
+		return
+	_leave_asked = ASK_FRAMES
+	hud.show_message("Press Esc or Back again to leave", ASK_FRAMES)
 
 
 ## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
@@ -747,7 +787,7 @@ func _try_pause() -> bool:
 	return true
 
 
-## Back to the menu from online: the scene again (the gamepads keep their seats).
+## Back to the menu from online: the scene again (the gamepads keep their seats, each with a fighter, and F6 its mode).
 func _leave() -> void:
 	net.leave()
 	_left = true

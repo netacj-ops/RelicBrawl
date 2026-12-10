@@ -7,7 +7,7 @@ No programming needed. Every number you may change sits in two text files in `co
 - **Double-click `play.cmd`** in the project folder. A black window opens next to the game and shows Godot's messages. It closes with the game; if the game cannot start, it stays open so you can read why. It needs Godot 4.7.2 (`winget install GodotEngine.GodotEngine`).
 - **Or open the project in Godot** and press **F5** (Run Project). Inside the game window F5 means "reload the data" instead (section 4).
 
-**Local play** opens the stage select, as in Smash: six stages and Random. Move with the arrows, WASD, the d-pad or the stick, fight with Enter, a click, a keyboard's Attack key or the gamepad's right face button, go back with Esc or Special. After a win, Enter is a rematch on the same stage and Esc goes back to the stage select. During a fight, Esc (or a gamepad's Start) pauses it. **Controls**, on the menu and on that pause panel, changes your keys and buttons (section 3).
+**Local play** opens the stage select, as in Smash: six stages and Random. Move with the arrows, WASD, the d-pad or the stick, fight with Enter, a click, a keyboard's Attack key or the gamepad's right face button, go back with Esc or Special. After a win, Enter is a rematch on the same stage and Esc goes back to the stage select. During a fight, Esc (or a gamepad's Start) pauses it. **Host online** opens the stage select too, then a room that fights on your pick: the screen shows its code for up to three friends (in a browser, C copies a link to send them), and Enter starts the match once they are in. **Join**: type a friend's code in the box next to it, then press Enter or click Join. Online, Esc leaves the room: press it twice, as the screen asks. **Controls**, on the menu and on that pause panel, changes your keys and buttons (section 3).
 
 **Options.** Open a command window in the project folder (type `cmd` in Explorer's address bar and press Enter) and put words after `--`:
 
@@ -44,7 +44,7 @@ A match has 2 fighters. F7 makes it 3 or 4.
 |---|---|---|---|
 | Move | A, D | Left, Right | Left stick |
 | Up, down (aim, crouch, fast fall, drop through) | W, S | Up, Down | Left stick |
-| Part-way push (walk, tilts, crouch without dropping) | hold Shift | hold Ctrl | Push the stick part-way |
+| Part-way push (walk, tilts, crouch without dropping) | hold Shift | hold Numpad Add | Push the stick part-way |
 | Jump | W: a tap is a short hop, held a full hop | Numpad 0 | Top or left face button (X or Y on a Switch pad, Y or X on an Xbox pad). Both together = short hop. Up on the left stick too (stick jump) |
 | Attack | Left mouse button (LMB) | Numpad 1 | Right face button (A on Switch, B on Xbox) |
 | Smash (the right stick) | Right mouse button (RMB), aimed with W A S D | Numpad 4, aimed with the arrows | Right stick |
@@ -81,7 +81,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 - **LMB never smashes** (light attack; unless `fsmash_stick` on the tuning panel is set to 86 or less, from its 102): while LMB is held, and for the few frames after a click that the game may still keep it, the move keys count as a part-way push, as with Shift (a click made while you cannot act yet still comes out as a tilt). So LMB alone = jab, a direction + LMB = tilt, LMB while running = dash attack. Smashes are RMB. One exception, Ultimate's: A or D alone starts a dash, and LMB in the dash's first 6 frames is a forward smash.
 - **W is up and jump** (Ultimate's tap jump). So an up tilt needs W and LMB on the same frame (or Shift + W first, then LMB), and an up smash needs RMB on the same frame as W or one frame before it.
 - **Let go of LMB to jump.** While LMB is held (and for a few frames after a click), W does not jump or double jump, Space + A or D does not roll, A or D walks instead of dashing, S does not drop through a platform, and you walk and drift at about two thirds of the speed.
-- On a thin platform a tap of S drops you through it. For a down tilt up there, S and LMB on the same frame, or Shift + S first. For a down smash up there, RMB + S.
+- No stage has a thin platform now. On one, a tap of S would drop you through it: for a down tilt up there, S and LMB on the same frame, or Shift + S first; for a down smash, RMB + S.
 - While RMB is held, W and S only aim it, so RMB + W or RMB + S during the jump's first 3 frames gives a neutral air; RMB aims aerials after take-off.
 - **Air dodge: the direction first,** or on the same frame as Space. The dodge's first frame decides, so Space a frame early is a dodge in place.
 - A held button keeps waiting until it can act (Ultimate's hold buffer): a shield held through hitstun air-dodges the moment the hitstun ends, and a held LMB attacks the moment you let go of a ledge.
@@ -89,7 +89,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 - **Knocked down:** click LMB late in the bounce, or hold LMB, A, D or W until he gets up; a click early in the bounce, or an A, D or W let go before he can act, is lost. For the getup attack with RMB, press it before or with A or D: A or D first rolls (an RMB click in the roll's first steps is then ignored, so no smash comes after it).
 - Falling past a ledge with S held does not grab it (Ultimate): let go of S near the ledge.
 
-**On keyboard 2** (and keyboard 1 with light attack off) Attack can smash, as a flicked stick does: Numpad 1 alone = jab, an arrow then Numpad 1 within 5 frames (3 for up or down) = smash, Numpad 1 while running = dash attack. A key is all or nothing, so an arrow alone starts a dash: for a side tilt hold Ctrl first, then the arrow, then Numpad 1 (an arrow before Ctrl has started a dash, and Numpad 1 in its first 6 frames is a forward smash). Up or down tilt: hold the arrow for 4 frames or more, then Numpad 1. Numpad 0 and Numpad 1 on the same frame = short-hop aerial; with Up held, Numpad 1 a frame or two after Numpad 0 is an up smash on the ground instead (Ultimate's up smash out of a jump). If smashes come out when you meant a tilt, set `smash_window_side` to 5 and `smash_window_updown` to 3 on the panel (F4, group Input): Ultimate's "low" stick sensitivity. Or use Ctrl.
+**On keyboard 2** (and keyboard 1 with light attack off) Attack can smash, as a flicked stick does: Numpad 1 alone = jab, an arrow then Numpad 1 within 5 frames (3 for up or down) = smash, Numpad 1 while running = dash attack. A key is all or nothing, so an arrow alone starts a dash: for a side tilt hold Numpad Add first, then the arrow, then Numpad 1 (an arrow before Numpad Add has started a dash, and Numpad 1 in its first 6 frames is a forward smash). Up or down tilt: hold the arrow for 4 frames or more, then Numpad 1. Numpad 0 and Numpad 1 on the same frame = short-hop aerial; with Up held, Numpad 1 a frame or two after Numpad 0 is an up smash on the ground instead (Ultimate's up smash out of a jump). If smashes come out when you meant a tilt, set `smash_window_side` to 5 and `smash_window_updown` to 3 on the panel (F4, group Input): Ultimate's "low" stick sensitivity. Or use Numpad Add.
 
 ### Your own controls
 
@@ -109,19 +109,19 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 | Key | Does |
 |---|---|
 | F1 | Hitbox overlay on or off: hitboxes and hurtboxes (blue = intangible, green = invincible) |
-| F2 | Freeze or resume (the debug pause, no panel, for stepping with .) |
+| F2 | Freeze or resume (the debug pause, no panel, for stepping with .). A rematch, a new stage or going online runs again |
 | . (period) | Step one frame (pauses first) |
 | F3 | Drawn frames or the paper doll |
 | F4 | Tuning panel on or off |
-| F5 | Read both data files again and restart the match |
+| F5 | Read both data files again and restart the match. In a browser F5 refreshes the page |
 | F6 | CPU mode: off, stand, shield, fight. The screen shows it next to "CPU" |
 | F7 | Number of fighters: 2, 3, 4 (restarts) |
 | F9 | Stick jump on or off for every gamepad (saved with your controls) |
 | Enter | A rematch on the same stage, once someone has won (a gamepad's Start too) |
-| Esc | During a fight: the pause panel, with Resume, Controls and Menu (a gamepad's Start too). Once someone has won: back to the stage select (a gamepad's Back too) |
-| F11 | Fullscreen |
+| Esc | During a fight: the pause panel, with Resume, Controls and Menu (a gamepad's Start too). Once someone has won: back to the stage select (a gamepad's Back too). Online: leave the room (a gamepad's Back too), pressed twice as the screen asks |
+| F11 | Full screen on or off, on every screen (the menu too). In a browser the game fills the window |
 
-The keys are also written at the top of the screen for the first 10 seconds and whenever the game is paused. The first line shows keyboard 1's keys as they are now, so it follows your changes.
+The keys are also written at the top of the screen for the first 10 seconds of fighting and whenever the game is paused. The first line shows keyboard 1's keys as they are now, so it follows your changes.
 
 ## 5. What changed from M1
 
@@ -137,7 +137,7 @@ Everything here is Ultimate's rule.
 | Holding down landed on thin platforms | A quick flick down (87 of 127, within 6 frames) drops through. Holding down while falling also falls through (`fall_through_stick`). No stage has a thin platform now, so this cannot be tried |
 | Walking off every edge | Walking into an edge teeters. You walk off only with the stick past 95 (`teeter_stick`). A run still flies off, and far |
 | Up on the ledge climbed | A tap up (or Jump) is a ledge jump; a slower push up or toward the stage climbs. Climbs and drops are no longer buffered from the grab |
-| Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. After it you are invincible for 1 to 2 s: hits connect and freeze the attacker but do nothing to you |
+| Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. The press acts as you leave: Jump jumps and you keep your double jump (the owner's pick), Attack is an aerial, Shield your air dodge. After it you are invincible for 2 s if you left within 2 s, then less the longer you waited, down to 1 s: hits connect and freeze the attacker but do nothing to you |
 | Gamepad: shield on the bumpers, Attack on the bottom button | Ultimate's layout (section 3), the right stick, stick jump |
 
 ## 6. Two ways to tweak
@@ -197,7 +197,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Launch | How far and how fast hits send fighters, hitstun, the freeze on hit, how much the victim can bend a launch, bounces |
 | Smash | How long a smash charges, how long a full charge can be held, and how much stronger it hits |
 | Shield | Shield strength, drain, regrowth, the damage hits do to it, its size, shieldstun, pushback, and what a shield break does |
-| Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, landing lag |
+| Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, the speed an air dodge carries on after its slide, landing lag |
 | Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames. `down_frames` is only for a fighter who presses nothing, and counts after the 25-frame bound: from frame 26 Attack, Special or Smash is the getup attack, a sideways push a getup roll, up the getup |
 | Match | Lives |
 | Stage | Where the four KO lines are |

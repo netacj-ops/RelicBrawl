@@ -1,13 +1,51 @@
 extends GutTest
-## view/main.gd's own decisions that the walk through the screens in tests/view/test_stages.gd does not reach: what
-## the game opens on, the data an online match fights with, and the victory's clock
-## (docs/supervision/reviews/full-audit.md).
+## view/main.gd's own decisions that the walk through the screens in tests/view/test_stages.gd does not reach, from
+## the full audit (docs/supervision/reviews/full-audit.md): what the game opens on, the data an online match fights
+## with, the victory's clock, the key hint's clock, F2 and F11, the scene after leaving online, the web page and window,
+## and leaving or waiting online. The controls are this test's own file, never the owner's user://controls.json.
 
 const Main := preload("res://view/main.gd")
+
+var _controls_path := ""
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	Bindings.path = "user://test_game_flow_%d.json" % OS.get_process_id()
+
+
+func after_each() -> void:
+	InputReader.seats.fill(-1)
+
+
+func after_all() -> void:
+	if FileAccess.file_exists(Bindings.path):
+		DirAccess.remove_absolute(Bindings.path)
+	Bindings.path = _controls_path
+	Bindings.players = Bindings.defaults()
 
 
 func _game() -> Node2D:
 	return add_child_autofree(load("res://view/main.tscn").instantiate())
+
+
+func _key(game: Node, code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = true
+	game._unhandled_input(e)
+
+
+func _pad(game: Node, button: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = true
+	game._unhandled_input(e)
+
+
+func _tick(game: Node, frames := 1) -> void:
+	for k in frames:
+		game._physics_process(1.0 / 60.0)
 
 
 ## A friend's link (?join=CODE) joins once. When he leaves, or the room refuses him, the scene loads again with the
@@ -21,6 +59,43 @@ func test_a_link_joins_or_hosts_once_then_the_menu() -> void:
 	assert_eq(Main._opening("", "", none, false), "menu", "no word: the menu")
 	assert_eq(Main._opening("", "", PackedStringArray(["rooms=ws://127.0.0.1:8787"]), false), "menu", "rooms= keeps the menu")
 	assert_eq(Main._opening("", "", PackedStringArray(["cpu=1,2"]), false), "", "any other word: straight into the fight")
+
+
+## The full audit's VIEW-7: the Join field kept 5 characters, so the host's link pasted into it (C copies one) joined
+## room "HTTPS". A pasted link joins its own code; a typed code joins as the room server takes it.
+func test_the_join_field_takes_a_code_or_a_pasted_link() -> void:
+	var menu: Menu = add_child_autofree(Menu.new())
+	watch_signals(menu)
+	menu._code.insert_text_at_caret("https://example.test/play/?join=qwert#top")  # what a paste does
+	menu._code.text_submitted.emit(menu._code.text)  # Enter in the field
+	assert_eq(get_signal_parameters(menu, "join"), ["QWERT"], "the pasted link's room")
+	menu._code.text = "http://127.0.0.1:8060/?rooms=ws://127.0.0.1:8787&join=AB2CD&x=1"
+	for b: Button in menu.find_children("*", "Button", true, false):
+		if b.text == "Join":
+			b.pressed.emit()
+	assert_eq(get_signal_parameters(menu, "join"), ["AB2CD"], "the Join button: a link with other words in it")
+	for typed: String in [" abc ", "ABCDEFGH"]:
+		menu._code.text_submitted.emit(typed)
+		assert_eq(get_signal_parameters(menu, "join"), [typed.strip_edges().to_upper()], "3 and 8 letters: the room server takes them")
+
+
+## The full audit's G4: a code the room server cannot take (3 to 8 letters or digits) went online anyway and ended as
+## "Could not reach the room server". It is not tried: the menu stays, and says what is wrong. A link's ?join= code
+## goes the same way (view/main.gd).
+func test_a_code_the_room_server_would_refuse_is_not_tried_and_the_menu_says_why() -> void:
+	var game := _game()
+	var why := {"": "Type a code", "AB": "Too short", "ABCDEFGHI": "Too long", "AB-CD": "no \"-\"", "qw rt": "no \" \"",
+		"https://example.test/?join=AB_CD": "no \"_\""}
+	assert_false(game.menu._why.visible, "no line for it before a code is refused")
+	for typed: String in why:
+		game.menu._code.text_submitted.emit(typed)
+		assert_null(game.net, "'%s': no room is tried" % typed)
+		assert_not_null(game.menu, "'%s': the menu stays" % typed)
+		if game.menu == null:
+			return
+		assert_string_contains(game.menu._why.text, why[typed], "'%s': it says why" % typed)
+	assert_true(game.menu._why.visible, "the line is shown")
+	assert_eq(game.menu._code.text, "AB_CD", "the field shows the code it read")
 
 
 ## The F4 panel changes the live tuning, and the build id that lets two games into one room hashes the files. So an
@@ -53,3 +128,209 @@ func test_the_victory_counts_from_the_win_that_stands() -> void:
 	game.sim.fighters[1].lives = 0
 	game._physics_process(1.0 / 60.0)
 	assert_eq(game._won_at, game.sim.frame, "the real win starts the victory from its first frame")
+
+
+## The full audit's DATA-2. The key hint is for the first 10 s of fighting (MVP §2.5). It used to count from the
+## scene's start, so a new player who spent 10 s on the menu and the stage select, which cover it, never saw it.
+func test_the_key_hint_counts_only_the_fights_frames() -> void:
+	var game := _game()
+	_tick(game, Main.HINT_FRAMES)  # 10 s on the menu
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
+	_tick(game, 60)  # and 1 on the stage select
+	game.picker.chosen.emit("swamp")
+	_tick(game)
+	assert_true(game.hud.hint, "the fight's first frame: the key hint")
+	_tick(game, Main.HINT_FRAMES - 2)
+	assert_true(game.hud.hint, "and its 599th")
+	_tick(game)
+	assert_false(game.hud.hint, "10 s into the fight it goes")
+
+
+## The full audit's VIEW-3. F2's freeze was never undone: a rematch (Enter's, or the restart a new pad's Start makes
+## after a win) or a fight on a new stage started frozen, and a freeze taken online, where F2 is off, kept the key
+## hint up for the whole session.
+func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
+	game.picker.chosen.emit("swamp")
+	_key(game, KEY_F2)
+	game.sim.fighters[1].lives = 0  # frozen, and won (as by stepping with the period)
+	_key(game, KEY_ENTER)
+	_tick(game)
+	assert_eq(game.sim.frame, 1, "Enter's rematch runs")
+	_key(game, KEY_F2)
+	game.sim.fighters[1].lives = 0
+	_key(game, KEY_ESCAPE)
+	game.picker.chosen.emit("fjord")
+	_tick(game)
+	assert_eq(game.sim.frame, 1, "so does a fight on a stage picked after Esc")
+	_key(game, KEY_F2)
+	game.sim.fighters[1].lives = 0
+	InputReader.seats.assign([10, 11, -1, -1])  # two pads seated: a third one's Start joins seat 3, past the fighters
+	_pad(game, JOY_BUTTON_START)
+	_tick(game)
+	assert_eq([game.sim.fighters.size(), game.sim.frame], [3, 1], "so does the rematch a new pad's Start makes, with its fighter")
+	_key(game, KEY_F2)
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	assert_false(game.paused, "online, where F2 is off, nothing stays frozen")
+
+
+## The full audit's VIEW-4. Leaving an online session loads the scene again (_leave()). The gamepads keep their seats
+## (InputReader.seats is static), so each must keep a fighter: a pad in seat 3 had none, and a seated pad cannot join
+## again. F6's CPU mode stays too, as F9's stick jump does (saved with the controls).
+func test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay() -> void:
+	InputReader.seats.assign([10, 11, 12, -1])
+	var game := _game()
+	game._close_menu()
+	_key(game, KEY_F6)  # FIGHT to OFF
+	var stick_jump: bool = Bindings.flip_pad_tap_jump()  # F9
+	var again := _game()  # what _leave()'s reload makes
+	assert_eq([again.count, again.sim.fighters.size()], [3, 3], "a fighter for the pad in seat 3")
+	assert_eq(again.cpu_mode, Bot.Mode.OFF, "F6's CPU mode stays")
+	assert_eq(Bindings.players[0].pad.tap_jump, stick_jump, "F9's stick jump stays")
+	again.cpu_mode = Bot.Mode.FIGHT
+
+
+## The full audit's VIEW-6. After a win, Esc and then back from the stage select: the menu showed the last fight with
+## its win banner ("PLAYER 1 WINS", "Enter or Start: again") across its buttons. Now a fresh fight, as at the start.
+func test_after_a_win_the_menu_shows_a_fresh_fight_behind_it() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
+	game.picker.chosen.emit("swamp")
+	game.sim.fighters[1].lives = 0  # player 1 wins
+	_key(game, KEY_ESCAPE)
+	game.picker.back.emit()
+	assert_not_null(game.menu)
+	assert_eq(game.sim.winner(), -1, "no winner behind the menu, so no win banner")
+
+
+## The full audit's WEB-7: F11 (full screen) was not in the key hint, and did nothing on the menu and the stage select,
+## which hold the fight's keys back. The game runs in a window of its own here, whose mode a test can read.
+func test_f11_is_in_the_hint_and_works_on_every_screen() -> void:
+	assert_string_contains(Hud.DEBUG_KEYS, "F11 full screen")
+	assert_string_contains(Hud.ONLINE_KEYS, "F11 full screen")
+	var box := Window.new()
+	add_child_autofree(box)
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	box.add_child(game)
+	_key(game, KEY_F11)
+	assert_eq(box.mode, Window.MODE_FULLSCREEN, "on the menu")
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
+	_key(game, KEY_F11)
+	assert_eq(box.mode, Window.MODE_WINDOWED, "on the stage select")
+	game.picker.chosen.emit("swamp")
+	_key(game, KEY_F11)
+	assert_eq(box.mode, Window.MODE_FULLSCREEN, "in the fight")
+
+
+## The owner's pick on the full audit's WEB-7 (MVP §1.3): in a browser the game fills the window, by fractions of a
+## pixel when the window is not a whole multiple of 960 x 540; the desktop build keeps whole-number scaling (PLAN §2.2).
+func test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers() -> void:
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "integer", "the desktop build")
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode.web", ""), "fractional", "the web build")
+
+
+## The full audit's WEB-10. Godot's page cancels every key the game gets, so F5 could not refresh the page, which the
+## rooms server asks for when two builds differ. The page keeps F5 from the game, so the browser refreshes.
+func test_the_web_page_leaves_f5_to_the_browser() -> void:
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK)
+	var head := ""
+	for section in presets.get_sections():
+		if presets.get_value(section, "platform", "") == "Web":
+			head = presets.get_value(section + ".options", "html/head_include", "")
+	assert_string_contains(head, "addEventListener('keydown',function(e){if(e.code==='F5'){e.stopPropagation();}},true)")
+
+
+## The full audit's G2 and G3. Online, one Esc by mistake ended the session at once, and a gamepad's Back did nothing,
+## so a pad-only player could not leave after a win. Either now asks first, and a second press within 2 s leaves: the
+## scene loads again, on the menu. Run as the tree's current scene, so that reload is real.
+func test_online_esc_or_back_asks_then_a_second_press_leaves() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	get_tree().root.add_child(game)
+	get_tree().current_scene = game
+	await wait_process_frames(1)
+	var hub := LoopbackTransport.hub(1, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var first: int = game.get_instance_id()
+	_key(game, KEY_ESCAPE)
+	assert_true(hub.ids.has(0), "one Esc: still in the room")
+	assert_eq(game.hud._message, "Press Esc or Back again to leave")
+	_tick(game, 120)
+	_pad(game, JOY_BUTTON_BACK)
+	assert_true(hub.ids.has(0), "the pad's Back, 2 s later: asks again")
+	_pad(game, JOY_BUTTON_BACK)
+	assert_false(hub.ids.has(0), "Back again: left the room")
+	await wait_process_frames(2)
+	var now: Node = get_tree().current_scene
+	assert_true(now != null and now.get_instance_id() != first and now.menu != null and now.net == null, "the scene again, on the menu")
+	if now != null:
+		now.queue_free()
+	get_tree().current_scene = null
+	Main._left = false
+	await wait_process_frames(1)
+
+
+## The full audit's G3, once the session has ended ("Everyone else left the game", "Press Enter for the menu"): there is
+## nothing left to ask about, so the pad's Back leaves at once, as Enter and Start do. Run as the tree's current scene.
+func test_once_the_session_has_ended_one_back_leaves() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	get_tree().root.add_child(game)
+	get_tree().current_scene = game
+	await wait_process_frames(1)
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	game.net._end("Everyone else left the game")
+	var first: int = game.get_instance_id()
+	_pad(game, JOY_BUTTON_BACK)
+	await wait_process_frames(2)
+	var now: Node = get_tree().current_scene
+	assert_true(now != null and now.get_instance_id() != first and now.menu != null and now.net == null, "one Back: the scene again, on the menu")
+	if now != null:
+		now.queue_free()
+	get_tree().current_scene = null
+	Main._left = false
+	await wait_process_frames(1)
+
+
+## The full audit's NET-6. A match that stands still (the others are silent) said only "waiting" at the end of the
+## corner's small line. From 30 stalled frames on, the middle of the screen says why and how to leave.
+func test_a_match_that_stands_still_says_so_and_how_to_leave() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	var run := 0  # stalled ticks in a row
+	var most := 0
+	var wrong := PackedStringArray()
+	for t in 100:
+		LoopbackTransport.step(hub)
+		game._physics_process(1.0 / 60.0)
+		if t < 20 or t >= 80:  # the guest is silent from tick 20 to 79
+			guest.tick(InputFrame.NEUTRAL)
+		run = run + 1 if game.net.session.stalled else 0
+		most = maxi(most, run)
+		var want: String = "Waiting for the other players...\nEsc or Back: leave" if run >= 30 else ""
+		if game.hud.banner != want:
+			wrong.append("tick %d (stalled %d): \"%s\"" % [t, run, game.hud.banner.c_escape()])
+	assert_gt(most, 40, "the silent guest stalled the match")
+	assert_eq(game.net.over, "", "and nobody was dropped")
+	assert_eq(wrong, PackedStringArray(), "the banner from the 30th stalled tick, gone once it runs")
+	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans
+
+
+## The full audit's G5. Light attack's memory (view/input_reader.gd) keeps a click as long as the sim's buffer may. An
+## online match fights with the files' values, so the reader must count with them too, not with the F4 panel's.
+func test_online_the_reader_keeps_a_press_as_long_as_the_online_sim() -> void:
+	var game := _game()
+	var row: TuningPanel.Row = game.panel._rows[&"buffer"]
+	var file: int = Tuning.from_file().buffer
+	game.panel._change(row, row.lo if file != row.lo else row.hi)
+	assert_ne(InputReader.tuning.buffer, file, "a local fight: the panel's buffer")
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	assert_eq(InputReader.tuning.buffer, game.net._tuning.buffer, "online: the online sim's")
