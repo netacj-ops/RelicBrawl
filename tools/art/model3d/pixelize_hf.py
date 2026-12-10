@@ -7,7 +7,7 @@ more than ORPHAN, summed RGB, from all 8 neighbours; a transparent neighbour cou
 the body shimmers in motion. calm() gives each such pixel with at least 5 opaque neighbours its neighbours' most
 common colour, before the inner lines and the outline. Edge pixels (fewer opaque neighbours) keep their colour.
 """
-import pathlib, sys
+import json, pathlib, sys
 sys.dont_write_bytecode = True                  # no __pycache__ in the trial folder
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "trial3d"))
 import numpy as np
@@ -50,6 +50,22 @@ def selfcheck():
     assert (b[1:4, 3, :3] == 160).all() and (b[..., 3] == 255).all()
 
 
+def own_palette(name):
+    """Another fighter's colours (--fighter <name>, fighters/<name>.json): his listed colours ("palette" "list") or a
+    median cut of his reference picture ("ref"), every colour his painted parts use ("parts", parts.py), and the
+    steel greys all gear shares."""
+    cfg = json.loads((pathlib.Path(__file__).resolve().parent / "fighters" / f"{name}.json").read_text(encoding="utf-8"))
+    P = cfg.get("palette", {})
+    hx = lambda hs: np.array([[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in hs], float).reshape(-1, 3)
+    own = [h for plist in cfg.get("parts", {}).get("models", {}).values() for p in plist for h in p["ramp"] + p.get("rows", [])]
+    base = pixelize.palette_of(P["ref"], P.get("colours", 30)) if "ref" in P else hx(P.get("list", []))
+    return lambda: np.unique(np.concatenate([base, hx(own), hx(P.get("extra", []) + pixelize.EXTRA)]), axis=0)
+
+
 if __name__ == "__main__":
     selfcheck()
+    if "--fighter" in sys.argv:                 # pixelize.main() looks palette up at call time
+        i = sys.argv.index("--fighter")
+        pixelize.palette = own_palette(sys.argv[i + 1])
+        del sys.argv[i:i + 2]
     pixelize.main()

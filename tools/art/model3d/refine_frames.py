@@ -33,12 +33,13 @@ SAMPLE = ["walk", "run", "fsmash", "hit"]
 SOLE, ROLLS = 143, ("roll_f", "roll_b", *refine.FLOOR)   # the row a planted sole is on (check_hf.py); the moves that roll on the ground
 STEEL = [(138, 141, 146, 255), (201, 202, 201, 255), (236, 238, 232, 255)]     # the swoosh, oldest to newest
 S = 3
+BLEND, FIGHTER = HERE / "gladiator_hf.blend", []    # fighter.py sets another fighter's file and ["--fighter", name]
 
 
 def blender(anim, out, blade, only=None):
-    mf.run([mf.BLENDER, "-b", HERE / "gladiator_hf.blend", "--factory-startup", "--python-exit-code", "1",
+    mf.run([mf.BLENDER, "-b", BLEND, "--factory-startup", "--python-exit-code", "1",
             "--python", HERE / "render_hf.py", "--", "--anim", anim, "--gear", "A", "--out", out, "--blade", blade,
-            *(["--only", *only] if only is not None else [])], "RENDER OK", anim)
+            *FIGHTER, *(["--only", *only] if only is not None else [])], "RENDER OK", anim)
 
 
 def trail(m):
@@ -88,7 +89,7 @@ def trail(m):
 def render(moves):
     def one(m):
         blender(ANIMS / f"{m}.json", NEW / "raw", BLADE)
-        mf.run([sys.executable, "-B", HERE / "pixelize_hf.py", "--raw", NEW / "raw", "--anim", m, "--gear", "A",
+        mf.run([sys.executable, "-B", HERE / "pixelize_hf.py", *FIGHTER, "--raw", NEW / "raw", "--anim", m, "--gear", "A",
                 "--out", NEW], "PIXELIZE OK", m)
         mf.mirror(m)
         trail(m)

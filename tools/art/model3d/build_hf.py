@@ -18,18 +18,22 @@ gear GLBs (SAM 3: textured, centred, longest side 1 unit, front toward glTF +Z =
    his neck (HELM_MORE). Each carries obj["gear"] = "A" or "B".
 render_hf.py reads rig["foot.R"] and rig["foot.L"] (his ankle height and sole points) for the leg IK.
 """
-import bpy, bmesh, math, pathlib, sys
+import bpy, bmesh, json, math, pathlib, sys
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MODELS = ROOT / "art/models/gladiator"
 BUILD = ROOT / "tools/art/trial3d/build.py"
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-OUT = pathlib.Path(argv[0]).resolve() if argv else HERE / "gladiator_hf.blend"
+CFG = {}                      # another fighter: --fighter <name> reads fighters/<name>.json over the Gladiator's numbers below
+if "--fighter" in argv:
+    CFG = json.loads((HERE / "fighters" / f"{argv[argv.index('--fighter') + 1]}.json").read_text(encoding="utf-8"))
+    del argv[argv.index("--fighter"):argv.index("--fighter") + 2]
+MODELS = ROOT / CFG.get("models", "art/models/gladiator")
+OUT = pathlib.Path(argv[0]).resolve() if argv else HERE / f"{CFG.get('name', 'gladiator')}_hf.blend"   # git ignores *.blend
 
-HEIGHT = 74.0                 # px from the soles to the top of his head (the trial's head bone ends at 73.5)
+HEIGHT = CFG.get("height", 74.0)   # px from the soles to the top of his head (the trial's head bone ends at 73.5)
 GEAR = {"helmet_A": ("A", "head"), "sword_A": ("A", "weapon"), "shield_A": ("A", "offhand"),
         "helmet_B": ("B", "head"), "axe_B": ("B", "weapon"), "shield_B": ("B", "offhand")}
 RIM = {"helmet_A": 0.0, "helmet_B": -0.05}   # model height of the brim (A) and the band (B), read off a slice of each
@@ -42,6 +46,11 @@ HELM_MORE = {"helmet_A": 1.5, "helmet_B": 1.3}
 # model was 26.2 px wide there and hid his belt, chest and lead arm. 22 = the trial scutum's width (build.py scutum W,
 # measured along its curve)
 SLIM = {"shield_A": (22.0, 0.9)}
+if CFG:                       # the same tables from the fighter's file (piece = the model file's name)
+    GEAR = {k: (v["set"], v["bone"]) for k, v in CFG["gear"].items()}
+    RIM = {k: v["rim"] for k, v in CFG["gear"].items() if v["bone"] == "head"}
+    HELM_MORE = {k: v["more"] for k, v in CFG["gear"].items() if v["bone"] == "head"}
+    SLIM = {k: tuple(v["slim"]) for k, v in CFG["gear"].items() if "slim" in v}
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 # his vertex groups -> trial bones; the shoulder (clavicle) and the extra head bones go into their parents
@@ -143,7 +152,7 @@ def pose_rest(sk, ob, dom):
 
 
 def body(T):
-    obs = import_glb("body")
+    obs = import_glb(CFG.get("body", "body"))                     # a fighter's file may name another model file
     sk = next(o for o in obs if o.type == "ARMATURE")
     ob = next(o for o in obs if o.type == "MESH" and o.parent is sk)
     for o in obs:                                                 # the stray unit Icosphere
@@ -236,6 +245,14 @@ def rig(T, J, hands, feet):
         th, sh, ft = (data.bones[f"{n}.{s}"] for n in ("thigh", "shin", "foot"))
         assert (th.tail_local - sh.head_local).length < 1e-3 and (sh.tail_local - ft.head_local).length < 1e-3, s
         arm[f"foot.{s}"] = feet[s][:3]
+    if CFG:                 # control bones: they move nothing; render_hf.py reads a pose's values for them.
+        bpy.ops.object.mode_set(mode="EDIT")                         # "blade": the weapon laid flat to the picture;
+        for name in ["blade"] + ["grip"] * ("grip" in CFG):          # "grip": the off hand on a two-handed weapon
+            eb = data.edit_bones.new(name)
+            eb.head, eb.tail, eb.parent = Vector((0, 0, 0)), Vector((0, 0, 2)), data.edit_bones["root"]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if "grip" in CFG:
+            arm["grip"] = CFG["grip"]
     return arm
 
 
@@ -279,16 +296,17 @@ def gear_object(piece):
     return ob
 
 
-def fit_weapon(ob, lo, hi, w0):
+def fit_weapon(ob, lo, hi, w0, up=False):
     """Lay a weapon (length along the model's Z, grip end down, flat toward -Y) along the weapon bone over the trial
     piece's length [lo.x, hi.x] from the fist w0: grip on the bone's line, flat toward the camera, an axe's head below
-    the haft as in the trial."""
+    the haft as in the trial. With `up`, the far end's bend goes above the bone's line instead (a katana held edge
+    down: its tip curves up)."""
     P = [v.co for v in ob.data.vertices]
     zlo, zhi = min(p.z for p in P), max(p.z for p in P)
     grip = [p for p in P if p.z < zlo + 0.2 * (zhi - zlo)]
     ax = sum(grip, Vector()) / len(grip)
     top = [p.x - ax.x for p in P if p.z > zlo + 0.7 * (zhi - zlo)]
-    flip = sum(top) / len(top) < -0.02                               # head toward -X: turn it to point down at rest
+    flip = sum(top) / len(top) * (-1 if up else 1) < -0.02           # head toward -X: turn it to point down at rest
     R = Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.pi if flip else 0, 4, "Z")   # model Z -> +X
     s = (hi.x - lo.x) / (zhi - zlo)
     ob.data.transform(Matrix.Translation(w0 + Vector((lo.x, 0, 0))) @ Matrix.Scale(s, 4) @ R
@@ -314,7 +332,7 @@ def fit_shield(ob, lo, hi, face, fist, slim=None):
     me.transform(Matrix.Translation(at) @ R @ Matrix.Diagonal((sx, s, sz, 1)) @ Matrix.Translation(-Vector((c.x, fy, c.z))))
 
 
-def fit_helmet(ob, rim, head, neck, more):
+def fit_helmet(ob, rim, head, neck, more, open_front=False):
     """Put a helmet on his head: facing +X, scaled so its inside at the rim (brim or band) is HELM_GROW times his
     head's width and depth, the middle of that inside over his head, the rim at his brow; then grown by `more` about
     `neck`, the head bone's base, so it grows up and out rather than down over his face."""
@@ -322,6 +340,8 @@ def fit_helmet(ob, rim, head, neck, more):
     l, h = box(v.co for v in ob.data.vertices)
     c = Vector(((l.x + h.x) / 2, (l.y + h.y) / 2, rim))
     d = {k: t.ray_cast(c, v)[3] for k, v in (("+x", X), ("-x", -X), ("+y", Y), ("-y", -Y))}
+    if open_front and not d["-y"]:                                   # an open face: as deep in front as behind
+        d["-y"] = d["+y"]
     assert all(d.values()), f"{ob.name}: open at the rim {d}"
     inside = c + Vector(((d["+x"] - d["-x"]) / 2, (d["+y"] - d["-y"]) / 2, 0))
     hl, hh = head
@@ -373,17 +393,27 @@ def main():
     for piece, (g, bone) in GEAR.items():
         lo, hi, face = trial[(g, bone)]
         gob = gear_object(piece)
+        own = CFG.get("gear", {}).get(piece, {})
         if bone == "weapon":
-            fit_weapon(gob, lo, hi, bones["weapon"])
+            if "span" in own:                                        # his own weapon's ends along the grip, from the fist
+                lo, hi = Vector((own["span"][0], lo.y, lo.z)), Vector((own["span"][1], hi.y, hi.z))
+            fit_weapon(gob, lo, hi, bones["weapon"], own.get("curl") == "up")
+            if "blade_from" in own:                                  # render_hf.py: where the blade starts (world x at rest)
+                gob["blade_from"] = bones["weapon"].x + own["blade_from"]
         elif bone == "offhand":
             fit_shield(gob, lo, hi, face, bones["offhand"], SLIM.get(piece))
         else:
-            fit_helmet(gob, RIM[piece], head, bones["head"], HELM_MORE[piece])
+            fit_helmet(gob, RIM[piece], head, bones["head"], HELM_MORE[piece], own.get("open_front", False))
         smooth(gob.data)
         textured(gob, piece)
         attach(arm, gob, bone, g)
         l, h = box(v.co for v in gob.data.vertices)
         print(f"GEAR {piece} on {bone}: box {tuple(round(x, 1) for x in l)} .. {tuple(round(x, 1) for x in h)}")
+    if "parts" in CFG:                                             # flat part colours and plate rows: parts.py
+        sys.path.insert(0, str(HERE))
+        import parts
+        for name, plist in CFG["parts"]["models"].items():
+            parts.paint(bpy.data.objects[name], plist, CFG["parts"], arm)
     bpy.data.orphans_purge(do_recursive=True)
     for n in ("Hips", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "RightArm", "RightForeArm", "RightHand", "Head"):
         print(f"JOINT {n:13s} " + " ".join(f"{c:6.1f}" for c in J[n]))

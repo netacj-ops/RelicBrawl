@@ -13,11 +13,11 @@
    "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}
   },
   "katana": {
-   "jab1": {"len": 20, "active": [[4, 5]]}, "jab2": {"len": 22, "active": [[4, 5]]}, "jab3": {"len": 34, "active": [[6, 7]]},
+   "jab1": {"len": 20, "active": [[5, 6]]}, "jab2": {"len": 22, "active": [[5, 6]]}, "jab3": {"len": 34, "active": [[6, 7]]},
    "ftilt": {"len": 34, "active": [[8, 9]]}, "utilt": {"len": 32, "active": [[6, 9]]}, "dtilt": {"len": 24, "active": [[6, 7]]},
    "dash_attack": {"len": 40, "active": [[9, 11]]},
    "fsmash": {"len": 50, "active": [[13, 14]], "charge": 5}, "usmash": {"len": 48, "active": [[11, 13]], "charge": 5},
-   "dsmash": {"len": 52, "active": [[7, 8], [17, 18]], "charge": 3},
+   "dsmash": {"len": 50, "active": [[7, 8], [14, 15]], "charge": 3},
    "nair": {"len": 40, "active": [[5, 7], [9, 11]]}, "fair": {"len": 36, "active": [[6, 8]]}, "bair": {"len": 38, "active": [[7, 9]]},
    "uair": {"len": 36, "active": [[5, 8]]}, "dair": {"len": 50, "active": [[11, 14]]},
    "getup_attack": {"len": 45, "active": [[18, 19], [23, 24]]}

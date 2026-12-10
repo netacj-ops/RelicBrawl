@@ -109,6 +109,7 @@ func test_the_rooms_word_drops_a_player_only_if_his_link_is_silent_too() -> void
 
 func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_open(3, 1)
+	_games[1].fighter = "ronin"
 	_run(60)
 	_games[0].stage_id = "temple"
 	_games[0].confirm()
@@ -130,6 +131,8 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	assert_eq(left[1].session.sim.fighters.size(), 2)
 	assert_eq(left[1].me, 1)
 	assert_eq([left[0].stage_id, left[1].stage_id], ["temple", "temple"], "the rematch keeps the stage, even with the host gone")
+	for g in left:
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["ronin", "gladiator"]), "and each one's fighter")
 	_run(300)
 	_assert_same(left, 5)
 
@@ -249,3 +252,27 @@ func test_a_guest_lists_only_the_players_it_reached() -> void:
 	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), guest_net, Bot.think.bind(Bot.Mode.FIGHT)))
 	_run(5)
 	assert_eq(_games[1].players().map(func(p: Dictionary) -> int: return p.seat), [0, 1])
+
+
+func test_the_start_carries_every_seats_fighter() -> void:
+	_open(3)
+	_games[0].fighter = "ronin"
+	_games[2].fighter = "ronin"
+	_run(60)
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["ronin", "gladiator", "ronin"]), "seat %d" % g.net.me)
+		assert_eq(g.session.sim.fighters[0]._t.weight, 90, "the Ronin's own tuning")
+	_run(400)
+	_assert_same(_games, 10)
+
+
+func test_a_start_with_an_unknown_fighter_is_refused_and_none_means_gladiators() -> void:
+	_open(2)
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["ronin", "nobody"]})
+	assert_null(_games[1].session, "refused whole, not guessed")
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["ronin"]})
+	assert_null(_games[1].session, "one short")
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0]})
+	assert_eq(_games[1].session.sim.fighter_names, PackedStringArray(["gladiator", "gladiator"]))

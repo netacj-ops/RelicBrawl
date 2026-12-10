@@ -1,0 +1,56 @@
+{
+  "_note": "The Ronin's art settings: every step of docs/pipeline/NEW_FIGHTER.md reads this file (python tools/art/model3d/fighter.py ronin <step>). Lengths in game art px (his body is `height` tall), angles in degrees. A new fighter: copy this file and change the values a quality gate asks for.",
+  "name": "ronin",
+  "models": "art/models/ronin",
+  "moves": "katana",
+  "height": 82.0,
+  "_height": "px from the soles to the top of the body model (the tips of his helmet's horns). The Gladiator's bare head is 74, his crest 85.",
+  "gear": {
+    "weapon": {
+      "set": "A",
+      "bone": "weapon",
+      "span": [
+        -12.0,
+        38.0
+      ],
+      "curl": "up",
+      "blade_from": 3.6
+    }
+  },
+  "_gear": "One entry per model file in `models` (<piece>.glb). head: `rim` = the model height (its own units, as inspect_glb.py prints) where the head fits, `more` = how much the helmet is grown about his neck after it is fitted, `open_front` = the face is open at the rim. weapon: `span` = where its two ends are along the hand's grip, from the fist (pommel end, tip); `curl` up = the tip bends up when the blade points forward (a katana: edge down); `blade_from` = where the blade starts, from the fist.",
+  "grip": -8.5,
+  "_grip": "Two-handed: where the off hand holds the weapon, px from the sword hand along the grip (toward the pommel < 0). A pose's `grip` (0 to 1) says how much the off hand is on it. Leave out for a one-handed fighter.",
+  "grade": {
+    "hf_body": [
+      1.0,
+      1.0
+    ],
+    "hf_weapon": [
+      1.0,
+      1.0
+    ]
+  },
+  "_grade": "Per model (saturation, gain) of the texture colour at render time. 1, 1 = the model's own colours.",
+  "previews": "art/previews/model3d/ronin",
+  "frames": "art/frames/ronin",
+  "blade": 1.15,
+  "_blade": "The blade drawn this many times its model's length (render_hf.py --blade). His reference sheets show a blade half his height.",
+  "body": "whole",
+  "_body": "The body model's file in `models` (default body). His is body_game.glb: the whole samurai in one piece (helmet, mask and neck guard included), made from a picture drawn in the game's style (art/reference/ronin/3d/game_front.png): chunky, flat colours, a few broad plate bands. The owner asked for both (2026-12-09): a helmet placed on a bare-headed body read as a separate object, and a realistic model's fine lacing turned to specks at sprite size.",
+  "palette": {
+    "ref": "art/reference/native/warrior_ronin.png",
+    "colours": 30,
+    "extra": [
+      "#010110",
+      "#c9cac9",
+      "#f0f0ee"
+    ]
+  },
+  "_palette": "The pixel step's colours: a median cut of his original sprite (ref, colours), as the Gladiator's are of his, plus the listed extras (the outline all fighters share, two light steels for his blade) and the steel greys all gear shares.",
+  "band": [
+    0.8,
+    1.0,
+    1.2
+  ],
+  "_band": "The dark, mid and light band the render multiplies his texture colour by (default 0.8, 1.0, 1.45). His plates' grey edges go white at 1.45."
+}

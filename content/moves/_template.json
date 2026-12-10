@@ -1,0 +1,321 @@
+{
+ "class": "<weapon class: a new class of the same name goes in art/anims/timings.json>",
+ "version": 1,
+ "_note": "TEMPLATE for a new fighter's move file (docs/pipeline/NEW_FIGHTER.md step 2). Not loaded by the game. Copy to content/moves/<weapon>.json and write all 16 moves: jab1 jab2 jab3 ftilt utilt dtilt dash_attack fsmash usmash dsmash nair fair bair uair dair getup_attack. One example of each kind is below, taken from katana.json. Rules: frames count from 0; damage in tenths of a percent; x forward, y up is negative, whole game pixels from the feet (2 art px each); hitboxes in id order and the lowest id wins. len, the active frames and charge must equal the class's numbers in art/anims/timings.json. Balance it with python tools/art/fighter_check/check.py <name> gladiator --matches 40, then fit the hitboxes to the drawings with python tools/art/model3d/hitfit.py <name> content/moves/<weapon>.json.",
+ "moves": {
+  "jab1": {
+   "kind": "jab",
+   "len": 20,
+   "iasa": 19,
+   "next": "jab2",
+   "next_from": 9,
+   "next_from_whiff": 14,
+   "hitboxes": [
+    {
+     "id": 0,
+     "from": 5,
+     "to": 6,
+     "x": 14,
+     "y": -24,
+     "r": 8,
+     "damage": 20,
+     "angle": 361,
+     "bkb": 25,
+     "kbg": 15,
+     "hitlag": 100,
+     "flip": "F",
+     "tags": []
+    },
+    {
+     "id": 1,
+     "from": 5,
+     "to": 6,
+     "x": 30,
+     "y": -24,
+     "r": 7,
+     "damage": 20,
+     "angle": 180,
+     "bkb": 25,
+     "kbg": 15,
+     "hitlag": 100,
+     "flip": "F",
+     "tags": []
+    }
+   ]
+  },
+  "ftilt": {
+   "kind": "tilt",
+   "len": 34,
+   "iasa": 30,
+   "movement": [
+    {
+     "from": 4,
+     "to": 7,
+     "vx": 300
+    }
+   ],
+   "hitboxes": [
+    {
+     "id": 0,
+     "from": 8,
+     "to": 9,
+     "x": 8,
+     "y": -23,
+     "x2": 25,
+     "y2": -23,
+     "r": 6,
+     "damage": 80,
+     "angle": 361,
+     "bkb": 45,
+     "kbg": 40,
+     "hitlag": 100,
+     "flip": "F",
+     "tags": []
+    },
+    {
+     "id": 1,
+     "from": 8,
+     "to": 9,
+     "x": 38,
+     "y": -23,
+     "r": 7,
+     "damage": 115,
+     "angle": 361,
+     "bkb": 40,
+     "kbg": 58,
+     "hitlag": 125,
+     "flip": "F",
+     "tags": [
+      "sweetspot"
+     ]
+    }
+   ]
+  },
+  "dash_attack": {
+   "kind": "dash",
+   "len": 40,
+   "iasa": 37,
+   "movement": [
+    {
+     "from": 0,
+     "to": 9,
+     "vx": 1000
+    }
+   ],
+   "hitboxes": [
+    {
+     "id": 0,
+     "from": 9,
+     "to": 11,
+     "x": 14,
+     "y": -20,
+     "r": 9,
+     "damage": 80,
+     "angle": 50,
+     "bkb": 60,
+     "kbg": 50,
+     "hitlag": 100,
+     "flip": "F",
+     "tags": []
+    },
+    {
+     "id": 1,
+     "from": 9,
+     "to": 10,
+     "x": 32,
+     "y": -20,
+     "r": 7,
+     "damage": 110,
+     "angle": 45,
+     "bkb": 55,
+     "kbg": 56,
+     "hitlag": 125,
+     "flip": "F",
+     "tags": [
+      "sweetspot"
+     ]
+    }
+   ]
+  },
+  "fsmash": {
+   "kind": "smash",
+   "len": 50,
+   "iasa": 47,
+   "charge": 5,
+   "movement": [
+    {
+     "from": 9,
+     "to": 12,
+     "vx": 640
+    },
+    {
+     "from": 13,
+     "to": 16,
+     "vx": 0
+    }
+   ],
+   "hitboxes": [
+    {
+     "id": 0,
+     "from": 13,
+     "to": 14,
+     "x": 2,
+     "y": -24,
+     "x2": 27,
+     "y2": -22,
+     "r": 7,
+     "damage": 120,
+     "angle": 361,
+     "bkb": 60,
+     "kbg": 48,
+     "hitlag": 100,
+     "flip": "F",
+     "tags": [
+      "sourspot"
+     ]
+    },
+    {
+     "id": 1,
+     "from": 13,
+     "to": 14,
+     "x": 38,
+     "y": -21,
+     "r": 7,
+     "damage": 160,
+     "angle": 361,
+     "bkb": 40,
+     "kbg": 58,
+     "hitlag": 150,
+     "flip": "F",
+     "tags": [
+      "sweetspot"
+     ]
+    }
+   ]
+  },
+  "nair": {
+   "kind": "aerial",
+   "len": 40,
+   "iasa": 36,
+   "landing_lag": 8,
+   "autocancel_before": 4,
+   "autocancel_from": 28,
+   "hitboxes": [
+    {
+     "id": 0,
+     "from": 5,
+     "to": 7,
+     "x": 6,
+     "y": -15,
+     "x2": 21,
+     "y2": -15,
+     "r": 7,
+     "damage": 60,
+     "angle": 361,
+     "bkb": 35,
+     "kbg": 50,
+     "hitlag": 100,
+     "flip": "POS",
+     "tags": []
+    },
+    {
+     "id": 0,
+     "from": 9,
+     "to": 11,
+     "x": -6,
+     "y": -15,
+     "x2": -21,
+     "y2": -15,
+     "r": 7,
+     "damage": 50,
+     "angle": 361,
+     "bkb": 30,
+     "kbg": 50,
+     "hitlag": 100,
+     "flip": "POS",
+     "tags": [
+      "late"
+     ]
+    },
+    {
+     "id": 1,
+     "from": 5,
+     "to": 7,
+     "x": 32,
+     "y": -15,
+     "r": 7,
+     "damage": 85,
+     "angle": 361,
+     "bkb": 30,
+     "kbg": 72,
+     "hitlag": 125,
+     "flip": "POS",
+     "tags": [
+      "sweetspot"
+     ]
+    },
+    {
+     "id": 1,
+     "from": 9,
+     "to": 11,
+     "x": -32,
+     "y": -15,
+     "r": 7,
+     "damage": 75,
+     "angle": 361,
+     "bkb": 30,
+     "kbg": 72,
+     "hitlag": 125,
+     "flip": "POS",
+     "tags": [
+      "late",
+      "sweetspot"
+     ]
+    }
+   ]
+  },
+  "getup_attack": {
+   "kind": "getup",
+   "len": 45,
+   "iasa": 45,
+   "hitboxes": [
+    {
+     "id": 0,
+     "from": 18,
+     "to": 19,
+     "x": -25,
+     "y": -10,
+     "x2": -8,
+     "y2": -10,
+     "r": 10,
+     "damage": 70,
+     "angle": 48,
+     "bkb": 80,
+     "kbg": 48,
+     "hitlag": 100,
+     "flip": "POS",
+     "tags": [
+      "back"
+     ]
+    },
+    {
+     "id": 1,
+     "from": 23,
+     "to": 24,
+     "x": 8,
+     "y": -10,
+     "x2": 25,
+     "y2": -10,
+     "r": 10,
+     "damage": 70,
+     "angle": 48,
+     "bkb": 80,
+     "kbg": 48,
+     "hitlag": 100,
+     "flip": "POS",
+     "tags": []
+    }
+   ]
+  }
+ }
+}

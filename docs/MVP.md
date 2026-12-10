@@ -140,6 +140,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | After a respawn the fighter is invincible, not intangible: a new field `invincibility` and `invincible()` (today the respawn uses intangibility, `invuln`) | Ultimate ([08] #18, #19; [09]; SURE). A hit on him connects and freezes the attacker, but does nothing to him (§5) |
 | The top blast line KOs only a fighter launched upward faster than 2.4 u a frame (§5 step 8) | Ultimate's rule ([08] #20: the rule SURE, the number LIKELY). Anyone else may go above it and come back |
 | Several hits on one target in one frame, and whether a new hit sets or keeps the hitlag, follow Melee | Ultimate's rules were not found ([MH], [ME]; unverified). Each is one place in §5 |
+| The full audit's BOT-6 (the CPU attacks from its moves' reach) and BOT-7 (matches toward 2 to 4 minutes) are dropped: the CPU keeps the rules of §9 as they are | The owner, 2026-12-09: "drop this job". Branch `picks-bot` (one commit, BOT-6) stays on GitHub unmerged |
 
 **(b) Built behaviour that changes.** Wave 1 changes the code that exists today wherever Ultimate does it differently. §4.7 gives the exact rules and §3.4 step 2 the exact test edits.
 

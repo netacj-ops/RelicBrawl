@@ -473,3 +473,400 @@ The causeway stays the title-card scene, as the owner asked. The dusk paintings 
 | Pyramid, downpour | `3e23d084-ff17-4823-934e-5a7699b43832` |
 
 Credits so far: UI 12.75, stages 20.25.
+## The Ronin as one whole model (2026-12-09)
+
+The owner, on the first Ronin sample: "why is the helmate a seprate objaect it makes it look bad" and "no make the models not have items that need to be placed like that just make a whole samuri so it look right". He approved "Yes, up to 50" (balance 2266.75) for one picture and one model. On seeing that realistic model he asked "can higs not made the modls in our style?", and on credits for a second picture and model in the game's style (balance 2220.75): "as many as u need". Claude wrote the prompts; they describe our own warrior in plain words and name no game and no person. Each job is also in `art/models/ronin/assets.json`.
+
+| Output | Model | Job id | Credits | Note |
+|---|---|---|---|---|
+| `art/reference/ronin/3d/whole_front.png` | gpt_image_2_6 (high, 2k, 3:4; refs body_front, headgear, warrior_ronin) | `ad21901c-65f9-482d-b93e-40bc56941fc5` | 2 | The body_front man wearing his helmet and mask as one piece, fists closed, A-pose. Realistic style |
+| `art/models/ronin/whole.glb` (5.0 MB) | meshy_v7_image_to_3d (recipe settings; input whole_front.png) | `dc52460f-e970-4fd8-8ff8-2129f829d65c` | 44 | One-piece realistic samurai, 20000 triangles, rigged. Not used: its fine lacing turns to specks at sprite size and its head is small |
+| `art/reference/ronin/3d/game_front.png` | gpt_image_2_6 (high, 2k, 3:4; refs whole_front, warrior_ronin) | `76043d6c-52f1-44d4-9841-c6f6945cd822` | 2 | The same samurai drawn in the game's style: chunky, flat colours, a few broad plate bands. Checked shrunk to game size before the model was paid for |
+| `art/models/ronin/body_game.glb` (4.1 MB) | meshy_v7_image_to_3d (recipe settings; input game_front.png) | `42e7bfc6-ba6d-4d84-bbfe-dcd436133544` | 44 | One-piece game-style samurai, 20000 triangles, rigged. The body the build uses |
+
+Credits: 92 (balance 2266.75 -> 2174.75). `body.glb` and `headgear.glb` from 2026-12-08 are no longer used for him; `weapon.glb` still is.
+
+## Ronin look bake-off (2026-12-09)
+
+The owner rejected the game-style model too ("the Ronin character looks terrible ... You inflated his 3D model ... it doesn't look like a samurai"; credits: "spend as many as u need"). Three routes were tried on one pose each beside the reference sprite (`art/previews/model3d/ronin/ronin_bakeoff.png`; the files are in `art/reference/ronin/bakeoff/`). Claude wrote the prompts; they name no game and no person.
+
+| Route | Model | Job ids | Credits |
+|---|---|---|---|
+| A: the image model redraws a render of our posed 3D rig in the reference sprite's style (a lunge twice, an idle) | gpt_image_2_6 (high, 1k, 1:1) | `acd89fbb-fd09-4204-abc4-f3ad362f1686`, `c108a38f-fba3-438c-a4e4-cc4dfa6cb066`, `3fe49743-0cd5-43e3-9f44-176009e1954d` | 3.75 |
+| B: one image-to-video clip of the reference sprite | seedance_2_5 (5 s) | `7d0bdaf1-2fbe-4ec8-936b-0334dc961125` | 35 |
+| C: the lean realistic model (`whole.glb`) with the reference sprite's palette | none (our own render) | | 0 |
+
+Credits: 38.75 (balance 2174.75 -> 2136). The Ronin's total on 2026-12-09: 130.75.
+
+## Ronin video-to-sprite sample (2026-12-09)
+
+The owner picked the route: "Video to sprites sounds good". One image-to-video clip per action from `art/reference/native/warrior_ronin.png`, cut back onto the sprite's own pixel grid and colours with the agent-sprite-forge `pixel_motion.py` tools (prepare, frames). The idle is that tool's breathing pair and cost nothing. Sample: `art/previews/video2d/ronin/ronin_video_sample.gif`.
+
+| Clip | Model | Job id | Credits |
+|---|---|---|---|
+| Forward smash | seedance_2_5 (6 s) | `a3376d0f-2748-4b84-90bc-04d3d4f2404c` | 42 |
+| Run | seedance_2_5 (6 s) | `74320a42-d68e-4a15-beb3-20c675e59108` | 42 |
+
+Credits: 84 (balance 2136 -> 2052). The Ronin's total on 2026-12-09: 214.75.
+
+## Ronin forward smash, redrawn poses (2026-12-09)
+
+After seeing the bake-off and the video sample the owner picked the image route: "this one looks the best" (of the row where the image model redraws each pose). Eleven key poses of the forward smash were rendered from the 3D rig (`tools/art/model3d/anims_ronin/fsmash.json`, drawings 0, 2, 5, 9, 11, 12, 13, 24, 34, 38, 42) and redrawn by gpt_image_2_6 (high, 1k, 1:1) with the reference sprite as the character and style. Drawings and their game-size cut-outs: `art/reference/ronin/fsmash_a/`. Sample: `art/previews/image2d/ronin/ronin_fsmash_sample.gif`.
+
+Job ids, in drawing order: `681cf396-c629-41ff-851c-c8dad8674265`, `42d95d76-5f55-490b-a7d0-e5034257100b`, `b42ca9f5-85c5-4732-90fa-f0baa0cb4445`, `754f4f54-3433-4383-ade9-7d722be24bbd`, `97832e0e-abf9-46ad-8500-e809e9fcb02d`, `fff174a0-c7cb-45b0-8857-02a7964df2ea`, `f2626b2d-5ba3-47a4-9932-481ef1d141c7`, `6a6c33ec-3f19-44b1-9e2a-ddd1eaf2ac47`, `22ffa40f-835c-4309-97e5-7f9cc7c57f8b`, `8183416a-3d6e-4334-9ef4-5f12c62cf43b`, `792b9ce1-026b-4327-9ca6-279faedced51`.
+
+Credits: 13.75 (11 x 1.25; balance 2052 -> 2038.25). The Ronin's total on 2026-12-09: 228.5.
+
+## Ronin idle, run and jab, redrawn poses (2026-12-09)
+
+The owner's answer to "Is this forward smash good enough to make idle, run and jab the same way?": "yes". Seventeen poses rendered from the 3D rig and redrawn by gpt_image_2_6 (high, 1k, 1:1) as before; pose pictures, drawings and game-size cells are in `art/reference/ronin/idle_a/`, `run_a_v1/` (the first run, rejected), `jab1_a/` (made by `tools/art/model3d/redraw.py`). Sample of the four moves: `art/previews/image2d/ronin/ronin_sample.gif`.
+
+| Move | Drawings | Job ids |
+|---|---|---|
+| idle | 0, 2, 4 | `2a1b13dd-765e-45aa-88bf-bbc5c18a1d27`, `b339fc62-a2d7-488c-8c19-e85160ea664f`, `4409ce31-8d18-44ff-a3e3-6a580b1ceee8` |
+| run | 0, 2, 4, 6, 8, 10, 12 | `03424d83-ba6c-45da-acbe-50f28a9d5a59`, `e291a377-6623-4a4f-82c9-b1142eff31d8`, `c792b2f3-b790-473e-8ec2-de8576bec0fb`, `4d7cecd9-a83a-4114-88e5-1e7794ff7c85`, `73fe7f7b-accf-4a04-8a19-a51992da6a4a`, `94775f52-469c-4af3-b0a7-f9a24b63fcde`, `022e7ce7-67c8-41a6-9df0-91d31d520056` |
+| jab1 | 0, 2, 4, 5, 8, 12, 16 | `c3f298ba-0b56-40f0-ae86-d16445c4776a`, `41884a54-6abc-4a2a-bf23-9255f2068187`, `f4950b08-b8c9-4b80-b497-8078e88a8de6`, `fa01eb01-57da-45ad-96ca-3ef9f8a74f8e`, `148de8df-208a-450b-9c74-3f5bb815ce07`, `fbbc0818-e099-4e1a-9e5b-4b98b9402466`, `beb3b0fc-29f5-45dd-94f0-de66bace3d52` |
+
+Credits: 21.25 (17 x 1.25; balance 2038.25 -> 2017). The Ronin's total on 2026-12-09: 249.75.
+
+## Ronin run, second version (2026-12-09)
+
+The owner on the four-move sample: "it all looks good ecept the run". The first run (14-frame cycle, 7 drawings) strobed, so the rig's run became a 20-frame cycle with longer steps and a deeper lean (`fighters/ronin_anims.py`), and ten poses (0, 2, ... 18) were redrawn with two changes to the prompt: each says which leg is forward, and the approved idle drawing is a third reference for size and look. Files: `art/reference/ronin/run_a/`; the first run is kept in `run_a_v1/`.
+
+Job ids, in drawing order: `e65d5d67-e50d-4bae-934a-f572b2cde08c`, `07a982ed-aabb-4732-88b0-26fb38235d06`, `26db04b6-cb21-4292-891b-98aec08e7256`, `9b9a34d4-8e16-4e67-9762-043668569e79`, `12688a34-3ec0-49f3-b09f-0157f82d6d88`, `f4b977a5-0f61-406d-83a9-93ee82932948`, `65b9804e-859e-4201-b2f4-6a0d831544e9`, `4001c488-29c3-48a2-8de8-b0ec5023fa2e`, `79a7b58f-85c2-4089-9eec-bb6516382d6c`, `0b92c6ee-1c0b-451d-82db-51db3f8d1d2e`.
+
+Credits: 12.5 (10 x 1.25; balance 2017 -> 2004.5). The Ronin's total on 2026-12-09: 262.25.
+
+The owner on the second run: "it looks good do a little better with the walk". No new drawings: the run's cells are now sized to the rig's exact height (`redraw.py cells ... height`), which removed a size pop of up to 9 px between drawings. 0 credits.
+
+## Ronin run, legs retake and longer sword (2026-12-10)
+
+The owner: "Redraw the legs". Run drawings 0, 8, 10 and 18 had the back leg kicked out straight where the rig tucks it; they were redrawn with the leg positions spelled out limb by limb. The replaced takes are in `art/reference/ronin/run_a/old/`. Job ids, in drawing order: `6edd2688-3976-4dcb-aaf7-ac37b89fd58d`, `9ae8f1c6-bf90-4c6a-8e83-3859827619c1`, `4ca0b827-92a9-48ef-a7e4-c093c83eaf3f`, `b3210aae-572e-448a-8a2c-c1a23c7f7efa`.
+
+The owner, same day: "make his sword slightly longer", "he needs more range". No drawings: `redraw.py cells ... blade=1.15` copies the sword's outer end further out, on every cell of idle, run, jab1 and fsmash. The hitboxes must follow when the moveset is built.
+
+Credits: 5 (4 x 1.25; balance 2004.5 -> 1999.5). The Ronin's total so far: 267.25.
+
+## Ronin full animation set (2026-12-10)
+
+The owner: "Yes, build the set", "as many as u need", "ok do what you were doing but you need to reveiw every pose to look right", "reference how a samurai might attack for  the directional poses". The supervisor relayed "Credits approved".
+
+276 drawings, one per rig pose of the 44 moves that were not in the sample (all 48 animation names are now covered), made the same way as the sample: `gpt_image_2_6`, high, 1k, 1:1, with three references (the pose picture, the owner's reference sprite, the approved idle drawing). Every job id is in `art/models/ronin/assets.json` with the file it made.
+
+What went wrong first, so the next fighter does not pay for it: the first 37 drawings (two takes of the bair and dtilt frames, two single tests, one repeat) came back in the right style but in one stock stance per move. Cause: the prompt described the move ("a low kneeling sword cut"), and the image model follows the words over the pose picture. Fix: the prompt names the move in three or four neutral words and then states this frame's own sword direction, hand count and stance, computed from the rig's render data (the blade's two end points in `<move>_A.json`). After that the drawings followed their poses. Two more frames were retaken (dtilt 02, double_jump 07). The last standing frame of roll_f, roll_b and getup_roll_b is the same pose as getup_roll_f's, so one drawing serves all four.
+
+Credits: 386.25 (309 jobs x 1.25: 276 kept, 33 replaced takes; balance 1999.5 -> 1613.25). The Ronin's total so far: 653.5.
+
+### Ronin full set: every job (from art/models/ronin/assets.json)
+
+| Job id | Model | Credits | File | What |
+|---|---|---|---|---|
+| c56ebe67-386f-4de7-a9f1-ff3699636085 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 01, not kept)` | Full set: bair drawing 01 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| bc9d5569-5a20-4396-8b34-407b9085f77b | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 02, not kept)` | Full set: bair drawing 02 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 165a0ab2-63b7-4410-a401-10ae4285c536 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 03, not kept)` | Full set: bair drawing 03 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 7d6534e1-7fd5-459f-87c6-9d8645582fd3 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 04, not kept)` | Full set: bair drawing 04 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 2da4ff25-2dad-4f5a-9d64-1bd6e223e9d1 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 05, not kept)` | Full set: bair drawing 05 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 54552c57-ecf2-4a3c-bd52-67b1660b9aae | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 06, not kept)` | Full set: bair drawing 06 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 354eed78-faac-4484-91e4-73964bb2cef7 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 07, not kept)` | Full set: bair drawing 07 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| a9af4b10-c1fe-4d1a-949e-10476db72bac | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 01, not kept)` | Full set: dtilt drawing 01 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 7f6be952-fad2-4776-8dc7-3f769e5a2978 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 02, not kept)` | Full set: dtilt drawing 02 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| a0898cd2-bfc8-45cb-9052-ee788795c485 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 03, not kept)` | Full set: dtilt drawing 03 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 347c7e70-5528-497e-a30f-2c09e8a7de10 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 04, not kept)` | Full set: dtilt drawing 04 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 22c28523-650e-4098-b98b-03f3aaa61f88 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 05, not kept)` | Full set: dtilt drawing 05 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 2b2464b1-ecd9-4aee-9210-77d94923ceec | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 01, not kept)` | Full set: bair drawing 01 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| f84124a9-5fe6-467e-aa84-6e27d0b21a79 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 02, not kept)` | Full set: bair drawing 02 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 846c8007-cde3-47b8-b48f-b6d2a3197ef0 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 03, not kept)` | Full set: bair drawing 03 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 11cca73f-3cab-4f62-a2bc-a3d76e3fd8f5 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 04, not kept)` | Full set: bair drawing 04 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| fd1fad35-abe1-46f7-ba8e-cc73dbf1d0c1 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 05, not kept)` | Full set: bair drawing 05 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 2fef82fa-31a8-4bbf-bbd1-522194ca8c09 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 06, not kept)` | Full set: bair drawing 06 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 67b5ffcd-0fbb-40d3-80d2-16d7f3bd942e | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 07, not kept)` | Full set: bair drawing 07 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 64dbdfcb-c77d-4a93-8969-056c389f81f2 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 01, not kept)` | Full set: dtilt drawing 01 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 6d09e83a-7e24-4494-b59d-f37cf8f8186f | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 02, not kept)` | Full set: dtilt drawing 02 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| f8563e68-0747-4104-9ff3-adf4195f4638 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 03, not kept)` | Full set: dtilt drawing 03 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 6c3e63bb-6db4-4974-bcf0-f6129baf1b2b | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 04, not kept)` | Full set: dtilt drawing 04 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| a454bdab-9446-463c-a728-b314555270ca | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 05, not kept)` | Full set: dtilt drawing 05 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| a4c31bc7-a423-4577-905f-e6bab55a9055 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 03, not kept)` | Full set: bair drawing 03 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 29c9903b-c765-419c-836e-41a29f73d563 | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_03.png` | Full set: bair drawing 03 |
+| a7d8d239-fc91-414d-b901-ce46737faf33 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 01, not kept)` | Full set: bair drawing 01 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 7104db3c-8af5-4285-8e9c-b99513ce1c0a | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_02.png` | Full set: bair drawing 02 |
+| 350d5b39-f1d4-4a8f-905d-fff3aec636fb | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_04.png` | Full set: bair drawing 04 |
+| 0a83b37a-346c-42dc-9e8e-6d67a4bb413e | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_05.png` | Full set: bair drawing 05 |
+| 2dbcbd3e-d161-4e1f-884c-416e4540659c | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 06, not kept)` | Full set: bair drawing 06 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| fb8679e0-e3b2-47fa-96d7-10623dc710e9 | gpt_image_2_6 | 1.25 | `(replaced take of bair drawing 07, not kept)` | Full set: bair drawing 07 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| d258708e-d9a6-4ce0-8d74-b4dd80dbac40 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 01, not kept)` | Full set: dtilt drawing 01 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 5f36dd82-162b-412f-bd93-a3c1ba89f9ce | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 02, not kept)` | Full set: dtilt drawing 02 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 74839001-3bd8-40b1-aeb8-fbe425f8a0de | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 03, not kept)` | Full set: dtilt drawing 03 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| caf4b0e0-1bdb-48c8-827b-93d9f9fecb90 | gpt_image_2_6 | 1.25 | `(replaced take of dtilt drawing 04, not kept)` | Full set: dtilt drawing 04 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| 2ba7de01-46f8-4b45-b3b3-a60edd71f13a | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_05.png` | Full set: dtilt drawing 05 |
+| cdee99b7-888f-40e4-92a5-1f50afd2bf8e | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_01.png` | Full set: bair drawing 01 |
+| 703cc399-725e-445e-a475-17ea1f584616 | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_06.png` | Full set: bair drawing 06 |
+| 4471d249-bf20-451b-8e9d-a8472077468b | gpt_image_2_6 | 1.25 | `art/reference/ronin/bair_a/draw_07.png` | Full set: bair drawing 07 |
+| 94ebbf79-272c-4410-8c4a-f8b27e2c5479 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_01.png` | Full set: dtilt drawing 01 |
+| 85922b92-d8c9-40d8-807b-71ebc5419a36 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_03.png` | Full set: dtilt drawing 03 |
+| 090ae248-5674-4258-b484-ef7a54cc9494 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_04.png` | Full set: dtilt drawing 04 |
+| a9bc5917-6342-4a3b-a25a-30faf6bf4216 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_06.png` | Full set: dtilt drawing 06 |
+| 2a922f61-989b-4efe-950d-286b25e7175a | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_07.png` | Full set: dtilt drawing 07 |
+| 489ddb02-9016-4bc0-b0a1-58ba1d1013a5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_01.png` | Full set: ftilt drawing 01 |
+| 036be0ed-0616-4457-afca-6b7c8cc6f04e | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_02.png` | Full set: ftilt drawing 02 |
+| e60eec4b-c1cd-4fdb-b1cd-249d257798d9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_03.png` | Full set: ftilt drawing 03 |
+| 991ecfa8-fc27-40b0-af56-2309a1f7dfd6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_04.png` | Full set: ftilt drawing 04 |
+| 33879da0-e31e-43cb-9981-bc2d85ff6c72 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_05.png` | Full set: ftilt drawing 05 |
+| a5bf9239-f936-4a95-bc38-9b1252ec1c70 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_06.png` | Full set: ftilt drawing 06 |
+| 9ef96660-ff63-4b7b-b599-29989783de99 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_07.png` | Full set: ftilt drawing 07 |
+| 65f3d7f9-ce40-4d83-a0e2-6cb29812379d | gpt_image_2_6 | 1.25 | `art/reference/ronin/ftilt_a/draw_08.png` | Full set: ftilt drawing 08 |
+| 115b7034-24dd-41c2-9fb2-02d331b88f66 | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_01.png` | Full set: utilt drawing 01 |
+| 2e4d982d-1df6-4730-9e6f-b3eff54fecae | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_02.png` | Full set: utilt drawing 02 |
+| 446f64d6-9574-4864-ab4b-9e9ceca34f2a | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_03.png` | Full set: utilt drawing 03 |
+| 93e774ad-b37b-43e0-8f1b-9eea62d687b7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_04.png` | Full set: utilt drawing 04 |
+| fca8b8fa-b53c-470f-aa5a-84d56e7251f2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_05.png` | Full set: utilt drawing 05 |
+| 35db7671-8a00-40b7-84a6-6b1e9ce912ea | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_06.png` | Full set: utilt drawing 06 |
+| 74fec04d-1649-4584-a45f-3a6d8b9696c4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_07.png` | Full set: utilt drawing 07 |
+| 804a91f4-0782-4059-bd83-6d11da6b75ce | gpt_image_2_6 | 1.25 | `art/reference/ronin/utilt_a/draw_08.png` | Full set: utilt drawing 08 |
+| a8b17b55-d076-419b-b215-48a21d883b3b | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_01.png` | Full set: jab2 drawing 01 |
+| a4c493b2-053f-43a3-8b37-89576927cea8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_02.png` | Full set: jab2 drawing 02 |
+| 44aa571f-0072-4c2e-b218-96fdd509a29d | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_03.png` | Full set: jab2 drawing 03 |
+| 9dd7b3ef-9780-4977-a5c3-d5407f51598e | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_04.png` | Full set: jab2 drawing 04 |
+| b51b0813-c91b-44b5-9369-18398f27e5b6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_05.png` | Full set: jab2 drawing 05 |
+| d89c2e4d-0c8e-461c-9d32-019194821f43 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_06.png` | Full set: jab2 drawing 06 |
+| 2427f183-b1e5-49e4-b10c-8e26ae0f53b9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab2_a/draw_07.png` | Full set: jab2 drawing 07 |
+| 2f4d4378-be84-45b5-a88c-563771e63e82 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_01.png` | Full set: jab3 drawing 01 |
+| c9c85bd6-01f2-4476-b983-4121798a6c2f | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_02.png` | Full set: jab3 drawing 02 |
+| f9ec40b2-20a5-4680-8b12-a89fc43fa467 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_03.png` | Full set: jab3 drawing 03 |
+| e49bbb14-96ce-4537-a32d-150aa77ebc3b | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_04.png` | Full set: jab3 drawing 04 |
+| 744e7665-f7de-4c78-9217-cf4ab0edab91 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_05.png` | Full set: jab3 drawing 05 |
+| 573c8b50-4251-45ef-a852-297de51f9bca | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_06.png` | Full set: jab3 drawing 06 |
+| e6204a68-7ea3-4779-a337-67f7abb91a9c | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_07.png` | Full set: jab3 drawing 07 |
+| 23501fcf-843c-4028-9045-70c43dbc21f9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jab3_a/draw_08.png` | Full set: jab3 drawing 08 |
+| f86d3226-ba06-42e0-bea6-016839237e45 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_00.png` | Full set: dash_attack drawing 00 |
+| f2dff39a-53f1-47bd-8b9d-af9347a82c1f | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_01.png` | Full set: dash_attack drawing 01 |
+| d9d7c678-36a3-4848-bbc4-9c9f2dc1a016 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_02.png` | Full set: dash_attack drawing 02 |
+| dc310c15-7277-453f-82cd-16de6a010ba9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_03.png` | Full set: dash_attack drawing 03 |
+| 91d2731c-77cf-4668-9c12-cd4d70c772f5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_04.png` | Full set: dash_attack drawing 04 |
+| f65e8442-b43c-4cdd-9fa2-2885a6960ea8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_05.png` | Full set: dash_attack drawing 05 |
+| 3c6e8308-f17d-4d70-857d-385062576688 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_06.png` | Full set: dash_attack drawing 06 |
+| 43fcf52a-21e3-4948-9439-3631f81ab19e | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_07.png` | Full set: dash_attack drawing 07 |
+| 3e1ce792-96ac-4bb3-b808-f8c56f0dd809 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_attack_a/draw_08.png` | Full set: dash_attack drawing 08 |
+| 24530c44-1f78-4da6-91e2-2a08f8074987 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_01.png` | Full set: usmash drawing 01 |
+| 042703ed-9412-412b-902c-7de8cb43f902 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_02.png` | Full set: usmash drawing 02 |
+| 59563ec0-620f-4dd6-9891-8f77e2ad8da7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_03.png` | Full set: usmash drawing 03 |
+| 52e793fc-0bac-44c5-b99f-3caededf88a1 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_04.png` | Full set: usmash drawing 04 |
+| 82382b67-c6cc-4a0d-8ea7-d384adac3738 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_05.png` | Full set: usmash drawing 05 |
+| cad96980-f52c-4fb5-b138-1d05a18bc36e | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_06.png` | Full set: usmash drawing 06 |
+| ead118e3-1a7d-4b71-a013-4ee57cc85c17 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_07.png` | Full set: usmash drawing 07 |
+| f9ebb97d-9139-47a6-8fbc-c84405c91113 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_08.png` | Full set: usmash drawing 08 |
+| 505b677c-c92c-4382-a5d5-846083a888a5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/usmash_a/draw_09.png` | Full set: usmash drawing 09 |
+| a29c1ef0-a860-47d0-9def-a3ddc6341205 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_01.png` | Full set: dsmash drawing 01 |
+| fdb01c90-c40c-4573-b90f-98449461e731 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_02.png` | Full set: dsmash drawing 02 |
+| 6d795b60-ae56-467d-b6b8-a8570c52a804 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_03.png` | Full set: dsmash drawing 03 |
+| 367e2ace-7cf1-4756-861c-dafc7cb77ccc | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_04.png` | Full set: dsmash drawing 04 |
+| 915555ea-fe6a-4a38-9448-7508d14307a2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_05.png` | Full set: dsmash drawing 05 |
+| bf628bb4-69a0-4afe-9339-f8486661a0e7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_06.png` | Full set: dsmash drawing 06 |
+| 93a592f7-3186-405a-82f4-5fdcd463ab04 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_07.png` | Full set: dsmash drawing 07 |
+| 56d71180-93da-4cb9-930e-9c13b48fac5b | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_08.png` | Full set: dsmash drawing 08 |
+| b2a8d98e-0254-49e1-8f0d-56af33f2aff2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_09.png` | Full set: dsmash drawing 09 |
+| dd14caaa-fdaa-4f75-9826-50401499b236 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_10.png` | Full set: dsmash drawing 10 |
+| d59ea6e8-703c-499e-b024-054de2815138 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_11.png` | Full set: dsmash drawing 11 |
+| 4efc0259-fc3e-4d98-88b1-33c7fe365f99 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dsmash_a/draw_12.png` | Full set: dsmash drawing 12 |
+| d5fe3d8b-8c12-4e76-9361-d6c067529e4f | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_00.png` | Full set: nair drawing 00 |
+| 7ebbe83f-5d9c-41f5-aee4-029e135cdeea | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_01.png` | Full set: nair drawing 01 |
+| 7b80d4a1-51dc-472c-a0d0-e2842d70677e | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_02.png` | Full set: nair drawing 02 |
+| c70b2a5b-1640-4495-b87e-feb86a1a3bd3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_03.png` | Full set: nair drawing 03 |
+| af19eb7e-8f16-4fe8-8712-5cd67bd30701 | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_04.png` | Full set: nair drawing 04 |
+| 8b93217c-ed43-439f-b6b4-c5855d73a408 | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_05.png` | Full set: nair drawing 05 |
+| 72bf2f09-1e34-4273-849f-f27de108fa3f | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_06.png` | Full set: nair drawing 06 |
+| b588905a-4507-4408-86b6-db81dca029b8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_07.png` | Full set: nair drawing 07 |
+| 12518da3-b422-4edc-ac9b-306a4b9e3172 | gpt_image_2_6 | 1.25 | `art/reference/ronin/nair_a/draw_08.png` | Full set: nair drawing 08 |
+| de080745-3fba-43c2-b5a9-e2ea5288c81b | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_01.png` | Full set: fair drawing 01 |
+| 39be9685-bb4a-4cbd-a12a-5cd2ae8bccc4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_02.png` | Full set: fair drawing 02 |
+| fe3a079c-6395-486c-baec-8ca441b7cf72 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_03.png` | Full set: fair drawing 03 |
+| 5d1603b8-659f-4b06-850a-97e93307c815 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_04.png` | Full set: fair drawing 04 |
+| 7551915f-0ab9-4eba-8814-baf98813c044 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_05.png` | Full set: fair drawing 05 |
+| 7316eb5d-fb59-4350-ab28-862c28a15e92 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_06.png` | Full set: fair drawing 06 |
+| c174e6cd-8bb4-4de5-8d8b-8ff200eadd3a | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_07.png` | Full set: fair drawing 07 |
+| 87518e7d-a61f-4f65-a59a-5a56db00b2e7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fair_a/draw_08.png` | Full set: fair drawing 08 |
+| 7531d1bb-fdbd-4e3c-ba99-09e7484d33c7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_01.png` | Full set: uair drawing 01 |
+| b5b63200-6445-4105-b6e2-62bf3e8f1f25 | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_02.png` | Full set: uair drawing 02 |
+| 0fce71c9-e329-4c27-8da6-218966703ff9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_03.png` | Full set: uair drawing 03 |
+| 213f641e-3057-4383-ba6c-11063638ad89 | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_04.png` | Full set: uair drawing 04 |
+| 8ab9c899-8541-4350-badc-141d1d7404ee | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_05.png` | Full set: uair drawing 05 |
+| 94f76399-8469-4940-a853-64afae822e73 | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_06.png` | Full set: uair drawing 06 |
+| 906332de-9484-4025-b54c-34f237b5cbdc | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_07.png` | Full set: uair drawing 07 |
+| a84da4db-4e59-4e7a-bdb3-ad325ab2dd09 | gpt_image_2_6 | 1.25 | `art/reference/ronin/uair_a/draw_08.png` | Full set: uair drawing 08 |
+| 81d34054-53d3-4a8f-be99-829417ab3a11 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_01.png` | Full set: dair drawing 01 |
+| cfc3fb19-59fd-4977-86ee-b77ef38f8f37 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_02.png` | Full set: dair drawing 02 |
+| 55909078-b548-44d7-8097-b95246319822 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_03.png` | Full set: dair drawing 03 |
+| 4ff73815-9673-4614-a74b-162c08f0b47b | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_04.png` | Full set: dair drawing 04 |
+| 75c5f5c2-dbea-47b4-9218-163b7be07346 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_05.png` | Full set: dair drawing 05 |
+| 45b0307f-7556-4c1a-8bfe-c4ca83d8e3df | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_06.png` | Full set: dair drawing 06 |
+| ed358e4b-2968-4dd9-8e06-f39f04805b67 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_07.png` | Full set: dair drawing 07 |
+| 2f479241-bbf0-4979-9895-dc8edb74a542 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dair_a/draw_08.png` | Full set: dair drawing 08 |
+| 01b8d829-b7c3-4712-9bf2-1a7f280e3500 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_00.png` | Full set: getup_attack drawing 00 |
+| e4a001f4-33de-4814-9324-be1f2e516259 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_01.png` | Full set: getup_attack drawing 01 |
+| 847f4e06-aeb0-4f50-a486-48604c148ec8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_02.png` | Full set: getup_attack drawing 02 |
+| 95f2ebfb-03d0-44b1-af02-63370ce93ef6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_03.png` | Full set: getup_attack drawing 03 |
+| 1c30bd8b-833a-4b15-a704-2d826fb5b8d5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_04.png` | Full set: getup_attack drawing 04 |
+| 4a8e0dc8-2264-4fd2-812d-ecb5ad6de5ac | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_05.png` | Full set: getup_attack drawing 05 |
+| 118f596d-7623-41b6-82a2-aab7c807365d | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_06.png` | Full set: getup_attack drawing 06 |
+| 491f2c91-5b95-462d-bdf3-fba06a9f2a00 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_07.png` | Full set: getup_attack drawing 07 |
+| f9a3cf0b-6a46-4ea8-a469-d220a5e42654 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_08.png` | Full set: getup_attack drawing 08 |
+| 43648528-be55-4faf-9354-4ab7dd5cbe26 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_attack_a/draw_09.png` | Full set: getup_attack drawing 09 |
+| 52b40ca6-e2af-4c3e-9815-f2f98b6baf23 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_00.png` | Full set: walk drawing 00 |
+| 4077eadd-a4ee-492b-916b-d662c2212628 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_01.png` | Full set: walk drawing 01 |
+| 36e79ce1-0b5f-4e78-ab05-062495b325a9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_02.png` | Full set: walk drawing 02 |
+| 305602c5-8a88-4a4e-a4ab-e9842f2a12b7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_03.png` | Full set: walk drawing 03 |
+| 8b76223a-216e-4dd9-97fd-1b6b6c247241 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_04.png` | Full set: walk drawing 04 |
+| 8c308f5f-7626-4477-913b-d9d63965fa7d | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_05.png` | Full set: walk drawing 05 |
+| 7a3216cc-3679-4972-a504-1c9a12694ce2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_06.png` | Full set: walk drawing 06 |
+| bf2dfe2b-76e8-4568-bc0c-eeee26d47fd3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_07.png` | Full set: walk drawing 07 |
+| f0d329d6-c24a-49fe-973c-8441ee3987fa | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_08.png` | Full set: walk drawing 08 |
+| b3a528cb-6f11-4570-b7b8-0dc8708a5ed0 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_09.png` | Full set: walk drawing 09 |
+| 671d1044-fda9-43a7-b944-26cecca07962 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_10.png` | Full set: walk drawing 10 |
+| 6c786771-51f7-444f-b27b-63845b7c2929 | gpt_image_2_6 | 1.25 | `art/reference/ronin/walk_a/draw_11.png` | Full set: walk drawing 11 |
+| d4b0f972-8d05-4d50-95b3-03fda4ea46ff | gpt_image_2_6 | 1.25 | `art/reference/ronin/shield_a/draw_00.png` | Full set: shield drawing 00 |
+| 5c6de594-2d44-4525-a838-9ef07f9bcbfb | gpt_image_2_6 | 1.25 | `art/reference/ronin/shield_a/draw_01.png` | Full set: shield drawing 01 |
+| e2709e4c-ae38-4523-88d9-35690501997f | gpt_image_2_6 | 1.25 | `art/reference/ronin/crouch_a/draw_00.png` | Full set: crouch drawing 00 |
+| eebee8f0-e8c0-4a20-a0d6-39b3e3bb3a15 | gpt_image_2_6 | 1.25 | `art/reference/ronin/crouch_a/draw_01.png` | Full set: crouch drawing 01 |
+| 05e0b3e8-ba1b-4b17-89e9-c9f1ffe7159c | gpt_image_2_6 | 1.25 | `art/reference/ronin/jumpsquat_a/draw_00.png` | Full set: jumpsquat drawing 00 |
+| 5fbb35ca-f227-442c-a536-8d7ccda5a720 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jumpsquat_a/draw_01.png` | Full set: jumpsquat drawing 01 |
+| d5cb6a30-b5ca-4cd1-8793-629aa3c972a6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jump_a/draw_00.png` | Full set: jump drawing 00 |
+| eee192ad-7f83-4e7b-9092-a594b0d9d301 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jump_a/draw_01.png` | Full set: jump drawing 01 |
+| 677b54bc-eb33-471f-867e-ce3fb80e3bd1 | gpt_image_2_6 | 1.25 | `art/reference/ronin/jump_a/draw_02.png` | Full set: jump drawing 02 |
+| 1fe219d9-e388-407f-a42b-4f9026591f3a | gpt_image_2_6 | 1.25 | `art/reference/ronin/jump_a/draw_03.png` | Full set: jump drawing 03 |
+| d83dbf2c-2b10-4292-b01e-f9e64eaaf680 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fall_a/draw_00.png` | Full set: fall drawing 00 |
+| fe0857ed-f743-4e0a-b690-58b03551e469 | gpt_image_2_6 | 1.25 | `art/reference/ronin/fall_a/draw_01.png` | Full set: fall drawing 01 |
+| d8154210-3f30-40eb-8c16-f470317667bd | gpt_image_2_6 | 1.25 | `art/reference/ronin/fall_a/draw_02.png` | Full set: fall drawing 02 |
+| 7467a46a-6201-4aa2-bc16-58f33b9e019c | gpt_image_2_6 | 1.25 | `art/reference/ronin/fall_a/draw_03.png` | Full set: fall drawing 03 |
+| 52d8bb8e-ce29-4893-9eb9-fdc6d89580bd | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_00.png` | Full set: double_jump drawing 00 |
+| 3d5eba05-0141-4b78-bea1-3b86a998b1d8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_01.png` | Full set: double_jump drawing 01 |
+| 96043fb0-30d1-4dbd-b1a7-482f9cf158c3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_02.png` | Full set: double_jump drawing 02 |
+| 502834e4-2352-45ef-9502-616ad82c8fd2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_03.png` | Full set: double_jump drawing 03 |
+| 08e585b0-74e1-450d-81e8-d4886fef9acd | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_04.png` | Full set: double_jump drawing 04 |
+| e9774ee8-bac2-4c27-bb66-0e42fabf9bfc | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_05.png` | Full set: double_jump drawing 05 |
+| 8e5439a4-799c-408d-a10d-5cc6482654d6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_06.png` | Full set: double_jump drawing 06 |
+| e23bc5ca-d841-419d-a7b7-a57481b97786 | gpt_image_2_6 | 1.25 | `(replaced take of double_jump drawing 07, not kept)` | Full set: double_jump drawing 07 (early take: the prompt described the move, not this frame, so the pose was not followed) |
+| e6eaa77c-76d0-44d1-bebd-9662f65b8765 | gpt_image_2_6 | 1.25 | `art/reference/ronin/land_a/draw_00.png` | Full set: land drawing 00 |
+| 603207b5-f740-42f1-a02e-d58fce16315e | gpt_image_2_6 | 1.25 | `art/reference/ronin/land_a/draw_01.png` | Full set: land drawing 01 |
+| 2e75f185-63cb-415d-bfcb-71fb65fcb5fa | gpt_image_2_6 | 1.25 | `art/reference/ronin/landing_lag_a/draw_00.png` | Full set: landing_lag drawing 00 |
+| 288d3e9e-178a-41f9-9ceb-8770d041b5ac | gpt_image_2_6 | 1.25 | `art/reference/ronin/landing_lag_a/draw_01.png` | Full set: landing_lag drawing 01 |
+| 89ea1ed7-917c-43cc-9230-aecc3e378038 | gpt_image_2_6 | 1.25 | `art/reference/ronin/landing_lag_a/draw_02.png` | Full set: landing_lag drawing 02 |
+| 2d3fe6e6-822f-4288-95d4-946b62eaf82f | gpt_image_2_6 | 1.25 | `art/reference/ronin/air_dodge_a/draw_00.png` | Full set: air_dodge drawing 00 |
+| bb0134b9-d679-457c-be66-8b7e18c37b06 | gpt_image_2_6 | 1.25 | `art/reference/ronin/air_dodge_a/draw_01.png` | Full set: air_dodge drawing 01 |
+| 5402965f-d0e1-498b-9b2c-69f7d9e49586 | gpt_image_2_6 | 1.25 | `art/reference/ronin/air_dodge_a/draw_02.png` | Full set: air_dodge drawing 02 |
+| 7204f66c-143f-40f5-aec9-2cebd00f0aff | gpt_image_2_6 | 1.25 | `art/reference/ronin/air_dodge_a/draw_03.png` | Full set: air_dodge drawing 03 |
+| 5f8feeb6-deb6-4f2f-ac49-82e75918873c | gpt_image_2_6 | 1.25 | `art/reference/ronin/air_dodge_a/draw_04.png` | Full set: air_dodge drawing 04 |
+| aad39471-10a0-436a-a540-47a1b1550749 | gpt_image_2_6 | 1.25 | `art/reference/ronin/air_dodge_a/draw_05.png` | Full set: air_dodge drawing 05 |
+| 8bb84e62-b8f6-44b7-9d51-c8bfaecd4b67 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_a/draw_00.png` | Full set: dash drawing 00 |
+| 949b35f2-fc8f-4d2a-9573-adec5ed869d9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_a/draw_01.png` | Full set: dash drawing 01 |
+| f51cd36e-60a9-4b1c-a4ec-ab328c594295 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_a/draw_02.png` | Full set: dash drawing 02 |
+| 491825e4-032f-4b96-bbdb-5eb86d1ec9ae | gpt_image_2_6 | 1.25 | `art/reference/ronin/dash_a/draw_03.png` | Full set: dash drawing 03 |
+| d1f9ac3a-cf1e-4fb3-a598-c6ef5b6c9a9e | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_a/draw_00.png` | Full set: turn drawing 00 |
+| 6ed8e44f-e270-465c-8e7f-49599b6ec2c6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_a/draw_01.png` | Full set: turn drawing 01 |
+| 346acb40-ed80-4490-a9e9-81043f57a6c4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_a/draw_02.png` | Full set: turn drawing 02 |
+| 0de797d7-038a-4cab-9039-1a2780761c8f | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_run_a/draw_00.png` | Full set: turn_run drawing 00 |
+| 208cc3f3-acb3-4723-94b7-15d1b4966429 | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_run_a/draw_01.png` | Full set: turn_run drawing 01 |
+| cc5d1c6c-06bc-422c-b9b5-9958f9f6851e | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_run_a/draw_02.png` | Full set: turn_run drawing 02 |
+| 11dc0fc2-fa79-44a3-acb4-a32e77d63b43 | gpt_image_2_6 | 1.25 | `art/reference/ronin/turn_run_a/draw_03.png` | Full set: turn_run drawing 03 |
+| 5f778c0b-1a1d-4861-81a2-d3767ca460db | gpt_image_2_6 | 1.25 | `art/reference/ronin/skid_a/draw_00.png` | Full set: skid drawing 00 |
+| 0f0b4dad-8bc7-44e3-b80b-849ea7d7db17 | gpt_image_2_6 | 1.25 | `art/reference/ronin/skid_a/draw_01.png` | Full set: skid drawing 01 |
+| 824dc085-d9b4-4523-b210-5aa65b86c62e | gpt_image_2_6 | 1.25 | `art/reference/ronin/spot_dodge_a/draw_00.png` | Full set: spot_dodge drawing 00 |
+| 297a23d3-515c-447c-9c62-9b9189417402 | gpt_image_2_6 | 1.25 | `art/reference/ronin/spot_dodge_a/draw_01.png` | Full set: spot_dodge drawing 01 |
+| 586985c0-5773-445a-be14-5101109062e3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/spot_dodge_a/draw_02.png` | Full set: spot_dodge drawing 02 |
+| 0b163bb7-8b79-4c70-80e4-8f11332b78f8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/spot_dodge_a/draw_03.png` | Full set: spot_dodge drawing 03 |
+| 6ff23bb9-b261-4972-aa44-c75b859023ba | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_00.png` | Full set: roll_f drawing 00 |
+| c64a52d1-403b-4cd0-96ec-b134b47b6da1 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_01.png` | Full set: roll_f drawing 01 |
+| 5f982dd8-b07d-4a97-8af7-8db415f28601 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_02.png` | Full set: roll_f drawing 02 |
+| fa214067-5ee5-437e-9f41-4ab814a8088d | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_03.png` | Full set: roll_f drawing 03 |
+| 595759aa-32b6-46e6-ad22-ff205a310a9d | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_04.png` | Full set: roll_f drawing 04 |
+| ad63dec2-4713-47fe-8ad5-2695ca2910a2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_05.png` | Full set: roll_f drawing 05 |
+| beb8e89f-a06b-4c5e-8925-38dbc941a365 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_06.png` | Full set: roll_f drawing 06 |
+| 98d7ef59-4a6f-4ef7-815f-6841d85347a2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_f_a/draw_07.png` | Full set: roll_f drawing 07 |
+| 262a6dad-e3a4-4cdd-ad54-038757fa85d7 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_00.png` | Full set: roll_b drawing 00 |
+| 593459d5-157f-42a4-b210-448394e0760d | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_01.png` | Full set: roll_b drawing 01 |
+| be039de6-5263-42d3-907e-56fb4dff14b3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_02.png` | Full set: roll_b drawing 02 |
+| 148ce6d1-b5f1-4ae0-81b6-34df80caa1b4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_03.png` | Full set: roll_b drawing 03 |
+| 170d0a05-adba-4c60-8342-4922a7012dc3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_04.png` | Full set: roll_b drawing 04 |
+| f70ff6e9-3552-4c3d-9d3c-c31ea63da12a | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_05.png` | Full set: roll_b drawing 05 |
+| cf6bf0ba-fd7d-4c61-b32c-366e58577304 | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_06.png` | Full set: roll_b drawing 06 |
+| 87ed9eb7-94b0-4b08-ac64-f91d60a5be9a | gpt_image_2_6 | 1.25 | `art/reference/ronin/roll_b_a/draw_07.png` | Full set: roll_b drawing 07 |
+| 0b0d8093-5c58-4845-bc7b-71d3097e81b4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/hit_a/draw_00.png` | Full set: hit drawing 00 |
+| 116a39ac-5910-457e-8cf4-5c81ba64b6cd | gpt_image_2_6 | 1.25 | `art/reference/ronin/hit_a/draw_01.png` | Full set: hit drawing 01 |
+| 02e6ac36-5e41-4f10-96f2-f866d8c94bf5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/hit_a/draw_02.png` | Full set: hit drawing 02 |
+| d99bded7-358e-4bfc-b221-74194801a3bc | gpt_image_2_6 | 1.25 | `art/reference/ronin/hit_a/draw_03.png` | Full set: hit drawing 03 |
+| 7f94d5b0-2ad5-4e4e-88b4-802696bceca9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/hit_a/draw_04.png` | Full set: hit drawing 04 |
+| a85e9bf4-340b-4e23-8711-9dd4b4e90f2d | gpt_image_2_6 | 1.25 | `art/reference/ronin/dizzy_a/draw_00.png` | Full set: dizzy drawing 00 |
+| a88c1bb1-c48e-458b-a16c-c79a28e7b95c | gpt_image_2_6 | 1.25 | `art/reference/ronin/dizzy_a/draw_01.png` | Full set: dizzy drawing 01 |
+| e4d91b1f-11d1-4640-9969-d0103af407fd | gpt_image_2_6 | 1.25 | `art/reference/ronin/dizzy_a/draw_02.png` | Full set: dizzy drawing 02 |
+| 4f832c07-47b1-4eca-8831-6ce4139866ef | gpt_image_2_6 | 1.25 | `art/reference/ronin/dizzy_a/draw_03.png` | Full set: dizzy drawing 03 |
+| 192d599a-2e6b-4109-be13-dfcb6be1321c | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_00.png` | Full set: tumble drawing 00 |
+| d6b04b2d-e9ca-4cc2-b65a-bd1c2379f780 | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_01.png` | Full set: tumble drawing 01 |
+| ead52adf-d6e3-497a-bf65-7603239f0e33 | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_02.png` | Full set: tumble drawing 02 |
+| b70e383a-afc2-465f-9838-e4c416219537 | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_03.png` | Full set: tumble drawing 03 |
+| b029e8f4-89fb-4fa3-9850-023ad142f1ee | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_04.png` | Full set: tumble drawing 04 |
+| 598cb55d-a13c-4b65-a27e-3148ca44827d | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_05.png` | Full set: tumble drawing 05 |
+| 29f02f7a-ebb8-4fa0-b738-770ccf872d6d | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_06.png` | Full set: tumble drawing 06 |
+| e445cd14-a3c1-48c5-a577-c42732c2c831 | gpt_image_2_6 | 1.25 | `art/reference/ronin/tumble_a/draw_07.png` | Full set: tumble drawing 07 |
+| 24b2bc3c-e0d7-4bed-abd4-1b037f4cc350 | gpt_image_2_6 | 1.25 | `art/reference/ronin/knockdown_a/draw_00.png` | Full set: knockdown drawing 00 |
+| 6cb96df6-5416-4993-8fc0-7a9f61a3745a | gpt_image_2_6 | 1.25 | `art/reference/ronin/knockdown_a/draw_01.png` | Full set: knockdown drawing 01 |
+| 6f52581c-812b-4e95-9e65-6dcb2f65f5c3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/knockdown_a/draw_02.png` | Full set: knockdown drawing 02 |
+| 2f88adc8-ea59-4ba3-a701-961df4e11be5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/knockdown_a/draw_03.png` | Full set: knockdown drawing 03 |
+| 3df85c65-ab5a-4563-961b-321f79e5cbc5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/knockdown_a/draw_04.png` | Full set: knockdown drawing 04 |
+| 2da95ce3-5ecf-4e3b-a108-3185a6c24a5c | gpt_image_2_6 | 1.25 | `art/reference/ronin/knockdown_a/draw_05.png` | Full set: knockdown drawing 05 |
+| 48919f64-fb78-428b-bd9b-8e4cbc0f9fd9 | gpt_image_2_6 | 1.25 | `art/reference/ronin/down_wait_a/draw_00.png` | Full set: down_wait drawing 00 |
+| 36c3e579-c4c5-4bdc-afeb-1e49c386be02 | gpt_image_2_6 | 1.25 | `art/reference/ronin/down_wait_a/draw_01.png` | Full set: down_wait drawing 01 |
+| 35f37759-ee0e-4d3b-9f5e-84bc5a7ccd70 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_a/draw_00.png` | Full set: getup drawing 00 |
+| e050924f-fac6-4a59-b358-68de40d107d0 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_a/draw_01.png` | Full set: getup drawing 01 |
+| dda63753-d46a-4806-a9f6-3d18ce2d0c91 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_a/draw_02.png` | Full set: getup drawing 02 |
+| 27363a8a-88e6-451b-b94a-0919931a3f47 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_a/draw_03.png` | Full set: getup drawing 03 |
+| 2bdc4fa2-09b9-4a04-b7f8-d93a4731b577 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_a/draw_04.png` | Full set: getup drawing 04 |
+| e2648ac7-2a24-43de-ab70-6204114561aa | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_a/draw_05.png` | Full set: getup drawing 05 |
+| 13dad12b-f0bb-48eb-8ef2-5eac0d214f20 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_00.png` | Full set: getup_roll_f drawing 00 |
+| 8d6088db-b269-40ad-8a53-760d9e36b7a5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_01.png` | Full set: getup_roll_f drawing 01 |
+| 6ad6f04b-1d6c-4575-b807-0f3d2e97965d | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_02.png` | Full set: getup_roll_f drawing 02 |
+| 4f691551-193e-4b54-8b82-0d9e779c8fe5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_03.png` | Full set: getup_roll_f drawing 03 |
+| fc3566c8-6f3f-4ea1-a08e-1a1ae4f3438e | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_04.png` | Full set: getup_roll_f drawing 04 |
+| efdc1e97-5d8d-4636-aa8f-10a94fe693db | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_05.png` | Full set: getup_roll_f drawing 05 |
+| 8a2483f5-7117-45f3-a112-ff7552a099bc | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_06.png` | Full set: getup_roll_f drawing 06 |
+| 0a456935-5650-4796-a611-77a1f4c10f9c | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_07.png` | Full set: getup_roll_f drawing 07 |
+| c1432845-74b4-4dc5-943f-33352da3ef25 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_f_a/draw_08.png` | Full set: getup_roll_f drawing 08 |
+| 43cf1d27-8511-4f02-89fb-4029580172a5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_00.png` | Full set: getup_roll_b drawing 00 |
+| bd374b41-16ac-4cf1-9d77-8528a88246dd | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_01.png` | Full set: getup_roll_b drawing 01 |
+| 89fbf015-dde4-4b25-85df-2fd1e462bdd0 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_02.png` | Full set: getup_roll_b drawing 02 |
+| e311b6d1-4e32-4556-853a-e54dc4e99352 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_03.png` | Full set: getup_roll_b drawing 03 |
+| 87eec74f-924c-492d-be4f-ede7827e8424 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_04.png` | Full set: getup_roll_b drawing 04 |
+| 3f6a860e-e70d-4336-a5bf-eec42ffef3c8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_05.png` | Full set: getup_roll_b drawing 05 |
+| b2a81d50-7b9c-4e45-924d-ae3897df287d | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_06.png` | Full set: getup_roll_b drawing 06 |
+| 51645dc3-a6bf-4d52-8b73-d670ac7322c4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_07.png` | Full set: getup_roll_b drawing 07 |
+| 534f4587-3c14-47c2-bbeb-3e5f28ef44af | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_roll_b_a/draw_08.png` | Full set: getup_roll_b drawing 08 |
+| a5cbf0ab-4194-47aa-b16b-275854686094 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_catch_a/draw_00.png` | Full set: ledge_catch drawing 00 |
+| d904e1bb-6285-4cfd-a177-dee4ae423892 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_catch_a/draw_01.png` | Full set: ledge_catch drawing 01 |
+| 7d0ae609-6328-4fc7-823e-b5ccc5d97b30 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_catch_a/draw_02.png` | Full set: ledge_catch drawing 02 |
+| a3769c4b-b67b-4a04-ae32-838690ddba54 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_catch_a/draw_03.png` | Full set: ledge_catch drawing 03 |
+| 54571459-1e93-4e35-b0b7-eebd4d9cf747 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_hang_a/draw_00.png` | Full set: ledge_hang drawing 00 |
+| ed232df9-007d-4401-bf06-1c3035b4571a | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_hang_a/draw_01.png` | Full set: ledge_hang drawing 01 |
+| 88ccd59d-b5de-4c04-bba0-187b7fdd9dfa | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_00.png` | Full set: ledge_climb drawing 00 |
+| 52830f84-ea8f-45f8-b27b-67edf13bf30b | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_01.png` | Full set: ledge_climb drawing 01 |
+| b9fd77c4-e38a-41af-8cf4-02a024ce190a | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_02.png` | Full set: ledge_climb drawing 02 |
+| 621ce327-eadb-48af-8cf6-3f4c38d64248 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_03.png` | Full set: ledge_climb drawing 03 |
+| 4649981d-ade2-4ad2-bcdc-754eeeebe1be | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_04.png` | Full set: ledge_climb drawing 04 |
+| 00aeec49-7b85-43a1-ba85-9d7e1115f22a | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_05.png` | Full set: ledge_climb drawing 05 |
+| 11a1b52d-6f25-4ddf-9f2b-be78d2f51ad4 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_climb_a/draw_06.png` | Full set: ledge_climb drawing 06 |
+| d99b29b8-270f-4778-a4e1-0c843a0e2c66 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_00.png` | Full set: ledge_roll drawing 00 |
+| 04cdeabc-7396-46bf-b4cd-578566ae5a42 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_01.png` | Full set: ledge_roll drawing 01 |
+| a83dd4ae-8e96-4019-949f-cedf78b59084 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_02.png` | Full set: ledge_roll drawing 02 |
+| 70815f22-b384-497e-8fe0-84cfb795ecf8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_03.png` | Full set: ledge_roll drawing 03 |
+| 16cb313a-5eac-4ac2-b368-d93c4afd3fe8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_04.png` | Full set: ledge_roll drawing 04 |
+| 76614a0a-16fc-4406-88f7-d4ffeb70a523 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_05.png` | Full set: ledge_roll drawing 05 |
+| bf21ca2e-532f-4bee-b90b-3fac4e8f27ea | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_06.png` | Full set: ledge_roll drawing 06 |
+| 73e20c0b-3e36-4418-a1a1-eaa781c96e4c | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_07.png` | Full set: ledge_roll drawing 07 |
+| 3fe0f78e-f3b7-4631-a689-e25769c9e57d | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_08.png` | Full set: ledge_roll drawing 08 |
+| 661c949f-e515-4c26-ab89-0d5cd2d43103 | gpt_image_2_6 | 1.25 | `art/reference/ronin/ledge_roll_a/draw_09.png` | Full set: ledge_roll drawing 09 |
+| 0f3037c3-4041-445d-97a5-e9bcaaf10777 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_00.png` | Full set: victory drawing 00 |
+| 9a3e6879-5be9-4317-b6e9-08896e005ce8 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_01.png` | Full set: victory drawing 01 |
+| a380c6f2-4b13-4687-b0c9-5d3d39c136f3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_02.png` | Full set: victory drawing 02 |
+| 3200eb96-c3f7-44a3-b008-a1cde5738025 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_03.png` | Full set: victory drawing 03 |
+| ff1c4901-2acf-4b6e-bcc8-ce1933e4a945 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_04.png` | Full set: victory drawing 04 |
+| 8a5bc80d-a2e9-4530-b9d7-c3f6472b0260 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_05.png` | Full set: victory drawing 05 |
+| 13549cec-6c07-4994-bf66-c8dd6540b0e3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_06.png` | Full set: victory drawing 06 |
+| 9c1ad44d-7c6d-4b13-aaa4-20f1392a42ff | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_07.png` | Full set: victory drawing 07 |
+| d387466d-e0d8-43f8-8103-4b0d19712b26 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_02.png` | Full set: dtilt drawing 02 |
+| 4e139795-ba72-484d-9d17-416187804c34 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_07.png` | Full set: double_jump drawing 07 |
