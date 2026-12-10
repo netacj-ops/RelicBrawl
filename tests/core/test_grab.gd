@@ -306,3 +306,47 @@ func test_save_and_load_carry_a_hold() -> void:
 	for k in 30:
 		_step([N, InputFrame.NEUTRAL | (InputFrame.JUMP if k % 3 == 0 else 0)])
 	assert_eq([t.state, t.hold, t.x, sim.checksum()], after, "a rollback re-runs the hold the same")
+
+
+## Attack audit #1: a fighter caught in the air gets what a landing gives back; nobody is grabbed from under the floor;
+## one held past the floor's end is held in the air and drops when let go, never snapped onto the stage.
+func test_an_airborne_catch_lands_him_and_the_edge_hold_stays_in_the_air() -> void:
+	var t := _setup()
+	var a: Fighter = sim.fighters[0]
+	t.state = S.AIR
+	t.ground = -1
+	t.y -= 6 * Fighter.SUB
+	t.jumps_left = 0
+	t.dodged = 1
+	t.ledge_grabs = 2
+	sim._catch(0, 1)
+	assert_eq([t.jumps_left, t.dodged, t.ledge_grabs], [t._t.air_jumps, 0, 0], "a landing's reset")
+	assert_eq(t.ground, a.ground, "held on his grabber's floor")
+	_setup()
+	a = sim.fighters[0]
+	t = sim.fighters[1]
+	t.state = S.AIR
+	t.ground = -1
+	t.y += 15 * Fighter.SUB
+	a.state = S.GRAB
+	a.state_frame = 5
+	assert_eq(sim._find_grabs()[0], -1, "15 px under the floor: out of reach")
+	_setup()
+	a = sim.fighters[0]
+	t = sim.fighters[1]
+	a.x = sim.stage.floor_left + 4 * Fighter.SUB
+	a.facing = -1
+	t.state = S.AIR
+	t.ground = -1
+	t.x = a.x - 14 * Fighter.SUB
+	sim._catch(0, 1)
+	assert_eq(t.ground, -1, "past the floor's end he is held in the air")
+	var x0: int = t.x
+	while t.state == S.HELD:
+		_step()
+	assert_eq(t.state, S.GRAB_RELEASE)
+	for k in 10:
+		_step()
+	assert_lte(t.x, x0, "no snap back onto the stage: the release only pushes him away")
+	assert_gt(t.y, a.y, "he drops")
+

@@ -278,11 +278,15 @@ func _push_out_of_main_platform(stage: Stage, px: int, py: int, launch: bool) ->
 	var from_left: bool = px + HALF_W <= stage.floor_left
 	var from_right: bool = px - HALF_W >= stage.floor_right
 	var surface := 1
-	if not from_left and not from_right and py - HEIGHT >= stage.floor_bottom:
+	var below: bool = not from_left and not from_right and py - HEIGHT >= stage.floor_bottom
+	# Rising past the underside's corner with his middle outside it a step ago: out the side, his rise kept, so he can
+	# still reach the ledge (attack audit #2). Ultimate's diamond body box only meets the underside with its top point.
+	var corner: bool = below and (px < stage.floor_left or px > stage.floor_right)
+	if below and not corner:
 		y = stage.floor_bottom + HEIGHT
 		vy = maxi(vy, 0)
 		surface = 2
-	elif not from_left and not from_right and py > stage.floor_y:
+	elif not corner and not from_left and not from_right and py > stage.floor_y:
 		y = stage.floor_y
 		vy = mini(vy, 0)
 		return

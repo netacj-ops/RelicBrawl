@@ -477,7 +477,7 @@ func _find_grabs() -> Array[int]:
 		var best_d := -1
 		for t in n:
 			var g: Fighter = fighters[t]
-			if t == a or not _grabbable(g, a) or signi(g.x - f.x) == -reach:
+			if t == a or not _grabbable(g, a) or signi(g.x - f.x) == -reach or g.y > f.y:  # never from under his floor
 				continue
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
 			var box := PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
@@ -586,15 +586,24 @@ func _catch(a: int, t: int) -> void:
 	g.kb_speed = 0
 	g.rebound = 0
 	g.stun = 0
+	if g.ground < 0:  # caught in the air: what a landing gives back (attack audit #1)
+		g.jumps_left = g._t.air_jumps
+		g.dodged = 0
+		g.ledge_grabs = 0
+		g.airtime = 0
+		g.fast_fall = 0
+		g.short_hop = 0
+		g.top_fall = 0
 	_hold_at(f, g)
 	events.append({"type": "grab", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2})
 
 
-## The held fighter stands HOLD_X in front of his grabber, facing him, on his ground.
+## The held fighter is HOLD_X in front of his grabber, facing him, at his height: on his ground, or in the air past
+## its end, so a release there drops him instead of snapping him onto the stage.
 func _hold_at(f: Fighter, g: Fighter) -> void:
 	g.x = f.x + f.facing * Fighter.HOLD_X * Fighter.SUB
 	g.y = f.y
-	g.ground = f.ground
+	g.ground = f.ground if f.ground >= 0 and stage.on_surface(f.ground, g.x) else -1
 	g.facing = -f.facing
 
 

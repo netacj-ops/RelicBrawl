@@ -120,3 +120,20 @@ func test_the_causeways_side_lines_ko_only_past_them() -> void:
 		f.x = line + side * SUB
 		_hold(N)
 		assert_eq(f.lives, 2, "side %d: past the line" % side)
+
+
+## Attack audit #2: a double jump from under the stage's corner, drifting in, used to bonk an invisible ceiling (a few
+## px of his body under the underside) and fall to a KO. Now he goes up its side and catches the ledge, as he does
+## with the stick neutral.
+func test_rising_past_the_undersides_corner_reaches_the_ledge() -> void:
+	for push: int in [127, 0]:
+		_on("colosseum")
+		f.spawn(78, 300)
+		f.facing = 1
+		f.jumps_left = 1
+		for n in 60:
+			_hold(InputFrame.pack(InputFrame.JUMP if n == 0 else 0, push, 0))
+			if f.state == S.LEDGE_HANG or f.ground >= 0:
+				break
+		assert_eq(f.state, S.LEDGE_HANG, "stick x %d" % push)
+
