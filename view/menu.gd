@@ -10,6 +10,7 @@ signal join(code: String)
 signal controls
 
 var _code := LineEdit.new()
+var _why := Label.new()  # what is wrong with a refused code
 var _armed: BaseButton = null  # the button the pad's right face button went down on
 
 
@@ -20,12 +21,12 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	_code.placeholder_text = "friend's code"
-	_code.max_length = 5
 	_code.custom_minimum_size = Vector2(150, 0)
-	_code.text_submitted.connect(func(_t: String) -> void: _join())
+	_code.text_submitted.connect(join_code)
 	row.add_child(_code)
-	add_button(row, "Join", _join).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_button(row, "Join", func() -> void: join_code(_code.text)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_button(box, "Controls", controls.emit)
+	box.add_child(_why)
 	first.grab_focus.call_deferred()
 
 
@@ -83,9 +84,21 @@ static func click(b: BaseButton) -> void:
 	b.pressed.emit()
 
 
-func _join() -> void:
-	var code: String = _code.text.strip_edges().to_upper()
-	if code.length() == 5:
+## Joins the room in `text`: a code, or the invite link the host copied (...?join=CODE). A code the room server would
+## refuse (3 to 8 letters or digits: net/worker/src/index.js, as net/webrtc_transport.gd checks it) is not tried: it
+## stays in the field, and the line under the menu says what is wrong. view/main.gd sends a link's code here too.
+func join_code(text: String) -> void:
+	var code: String = (text.get_slice("join=", 1) if text.contains("join=") else text).get_slice("&", 0).get_slice("#", 0)
+	code = code.strip_edges().to_upper()
+	var bad: RegExMatch = RegEx.create_from_string("[^A-Z0-9]").search(code)
+	if bad == null and code.length() >= 3 and code.length() <= 8:
 		join.emit(code)
+		return
+	_code.text = code
+	_code.grab_focus()
+	if code == "":
+		_why.text = "Type your friend's code, or paste his link"
+	elif bad != null:
+		_why.text = "A code has only letters and digits, no \"%s\"" % bad.get_string()
 	else:
-		_code.grab_focus()
+		_why.text = "Too %s: a code has 3 to 8 letters or digits" % ("short" if code.length() < 3 else "long")

@@ -18,7 +18,8 @@ extends Node2D
 ##   lives=N     Lives each, instead of the tuning's
 ##   seed=N      the sim's seed (12345)
 ##   overlay=1   start with the F1 overlay on
-##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it)
+##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it), or
+##               the menu, saying what is wrong with the code (view/menu.gd)
 ##   host=1      host an online room at once
 ##   norender=1  draw nothing (tools/net/two_tab_test.mjs: several games on one PC)
 ##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
@@ -116,7 +117,8 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
-			_go_online(_param("join").to_upper())
+			_open_menu()
+			menu.join_code(_param("join"))  # a good code goes online at once; a bad one stays on the menu, which says why
 		"host":
 			if _param("stage") in StageView.IDS:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
