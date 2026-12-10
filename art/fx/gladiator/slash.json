@@ -1,5 +1,5 @@
 {
- "_note": "The Gladiator's weapon trails, one sheet a move: `frames` cells of `cell` in a row, drawn in his own cell (anchor on his ground point, facing right; flip with facing), one cell a game frame (`ticks`) from the move's state_frame `start`. Over his frame, under the hit effects. Made by tools/art/fx/pfx_trail.py: pixelfx's sword-slash crescent (MIT) laid along his drawn blade.",
+ "_note": "The Gladiator's weapon trails from pixelfx's own sword-slash frames (native_slash.py); same format as pfx_trail.py's.",
  "slash": {
   "jab1": {
    "file": "jab1.png",
@@ -11,9 +11,9 @@
     112,
     144
    ],
-   "frames": 9,
+   "frames": 6,
    "ticks": 1,
-   "start": 0
+   "start": 3
   },
   "jab2": {
    "file": "jab2.png",
@@ -25,9 +25,9 @@
     112,
     144
    ],
-   "frames": 9,
+   "frames": 6,
    "ticks": 1,
-   "start": 0
+   "start": 3
   },
   "jab3": {
    "file": "jab3.png",
@@ -39,9 +39,9 @@
     112,
     144
    ],
-   "frames": 10,
+   "frames": 7,
    "ticks": 1,
-   "start": 1
+   "start": 4
   },
   "ftilt": {
    "file": "ftilt.png",
@@ -53,9 +53,9 @@
     112,
     144
    ],
-   "frames": 10,
+   "frames": 7,
    "ticks": 1,
-   "start": 4
+   "start": 7
   },
   "utilt": {
    "file": "utilt.png",
@@ -67,9 +67,9 @@
     112,
     144
    ],
-   "frames": 12,
+   "frames": 9,
    "ticks": 1,
-   "start": 2
+   "start": 5
   },
   "dtilt": {
    "file": "dtilt.png",
@@ -81,9 +81,9 @@
     112,
     144
    ],
-   "frames": 10,
+   "frames": 7,
    "ticks": 1,
-   "start": 2
+   "start": 5
   },
   "dash_attack": {
    "file": "dash_attack.png",
@@ -95,9 +95,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 8,
    "ticks": 1,
-   "start": 4
+   "start": 7
   },
   "fsmash": {
    "file": "fsmash.png",
@@ -109,9 +109,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 8,
    "ticks": 1,
-   "start": 10
+   "start": 13
   },
   "usmash": {
    "file": "usmash.png",
@@ -123,9 +123,9 @@
     112,
     144
    ],
-   "frames": 12,
+   "frames": 9,
    "ticks": 1,
-   "start": 7
+   "start": 10
   },
   "dsmash": {
    "file": "dsmash.png",
@@ -137,9 +137,9 @@
     112,
     144
    ],
-   "frames": 18,
+   "frames": 15,
    "ticks": 1,
-   "start": 4
+   "start": 7
   },
   "nair": {
    "file": "nair.png",
@@ -151,9 +151,9 @@
     112,
     144
    ],
-   "frames": 23,
+   "frames": 20,
    "ticks": 1,
-   "start": 1
+   "start": 4
   },
   "fair": {
    "file": "fair.png",
@@ -165,9 +165,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 8,
    "ticks": 1,
-   "start": 3
+   "start": 6
   },
   "bair": {
    "file": "bair.png",
@@ -179,9 +179,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 8,
    "ticks": 1,
-   "start": 4
+   "start": 7
   },
   "uair": {
    "file": "uair.png",
@@ -193,9 +193,9 @@
     112,
     144
    ],
-   "frames": 12,
+   "frames": 9,
    "ticks": 1,
-   "start": 2
+   "start": 5
   },
   "dair": {
    "file": "dair.png",
@@ -207,9 +207,9 @@
     112,
     144
    ],
-   "frames": 12,
+   "frames": 9,
    "ticks": 1,
-   "start": 8
+   "start": 11
   },
   "getup_attack": {
    "file": "getup_attack.png",
@@ -221,9 +221,9 @@
     112,
     144
    ],
-   "frames": 14,
+   "frames": 11,
    "ticks": 1,
-   "start": 14
+   "start": 17
   }
  }
 }
