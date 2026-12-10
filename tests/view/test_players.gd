@@ -70,6 +70,8 @@ func test_local_play_opens_players_in_the_player_colours() -> void:
 	assert_null(game.menu)
 	assert_null(game.picker)
 	assert_not_null(game.players, "Local play opens the Players screen")
+	game._physics_process(1.0 / 60.0)
+	assert_false(game.hud.hint, "the fight's key hint stays off it, even in the game's first 10 s")
 	for i in 4:
 		var style := game.players._cards[i].get_theme_stylebox("panel") as StyleBoxFlat
 		assert_eq(style.border_color, Main.PLAYER_COLOURS[i], "P%d's card in his colour" % (i + 1))
@@ -109,7 +111,7 @@ func test_the_types_keep_p1_two_players_and_contiguous_slots() -> void:
 	InputReader.seats[2] = 7
 	screen._types[2].pressed.emit()
 	assert_eq(slots[2], "HMN", "with a gamepad seated there, HMN too")
-	assert_eq(screen._pads[2].text, "Gamepad: 7", "and the card names it (Input.get_joy_name, or its number)")
+	assert_eq(screen._pads[2].text, "Gamepad: #8", "and the card names it (Input.get_joy_name, and its number)")
 	screen._types[2].pressed.emit()
 	assert_eq([slots[2], InputReader.seats[2]], ["CPU", -1], "a slot that stops being a human lets its pad go")
 

@@ -9,7 +9,7 @@ const WORLD_SCALE := 2.0  # view px per world px (main.gd VIEW_SCALE)
 ## The hint's second line; the first is keyboard 1's controls (Bindings.hint), the third the gamepads (pad_hint).
 const DEBUG_KEYS := "F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   Esc pause   Enter restart"
 const ONLINE_KEYS := "F1 boxes   F9 pad stick jump   Esc leave"  # online F2, the period and F4 to F7 do nothing
-const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and the pads only to a page that was clicked
+const WEB_CLICK := "   (click the game first)"  # a browser sends the keys only to a page that was clicked
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)

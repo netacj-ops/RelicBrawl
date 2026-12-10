@@ -35,6 +35,7 @@ func before_all() -> void:
 
 
 func after_each() -> void:
+	Bindings.players = Bindings.defaults()
 	InputReader.seats.fill(-1)
 	InputReader.keys_used.fill(false)
 	InputReader.keyboard_2 = false
@@ -103,6 +104,43 @@ func test_a_guest_waits_for_the_host() -> void:
 	assert_eq([panel._rows[0].text, panel._rows[1].text], ["P1 Host", "P2  (you)"])
 	assert_false(panel._start.visible, "only the host starts")
 	assert_eq(panel._hint.text, "Waiting for the host to start")
+
+
+## Each row has the number and colour its player fights with: NetGame._start numbers the seats in order, so a friend
+## who left leaves no gap. A guest who has not reached the host is still joining: no rows yet, the status.
+func test_the_rows_number_players_as_they_will_fight() -> void:
+	var net := Stub.new(2)
+	net.status = "Joining room TEST..."
+	net.rows.assign([_seat(2, true, true)])
+	var panel := _panel(net)
+	assert_false(panel._rows.any(func(r: Label) -> bool: return r.visible), "the host not reached: no rows")
+	assert_eq(panel._hint.text, "Joining room TEST...", "but the status")
+	net.rows.assign([_seat(0, false, true), _seat(2, true, true)])  # seat 1 left before the start
+	panel._show()
+	assert_eq([panel._rows[0].text, panel._rows[1].text], ["P1 Host", "P2  (you)"], "the fight's numbers")
+	assert_eq(panel._rows[1].self_modulate, Main.PLAYER_COLOURS[1], "and its colours")
+	assert_eq(panel._hint.text, "Waiting for the host to start")
+
+
+## Space is ui_accept too, and keyboard 1's Shield: a tap must not press the focused Start through the GUI.
+func test_space_does_not_start_the_match() -> void:
+	var view := SubViewport.new()  # the panel's own viewport, so the keys go through the GUI as real ones do
+	view.size = Vector2i(StageView.SCREEN)
+	add_child_autofree(view)
+	var net := Stub.new(0)
+	net.rows.assign([_seat(0, true, true), _seat(1, false, true)])
+	net.startable = true
+	var panel := LobbyPanel.new(net, Main.PLAYER_COLOURS)
+	view.add_child(panel)
+	panel._start.grab_focus()
+	for code: Key in [KEY_SPACE, KEY_ENTER]:
+		for pressed: bool in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = code
+			e.physical_keycode = code
+			e.pressed = pressed
+			view.push_input(e)
+		assert_eq(net.confirms, 0 if code == KEY_SPACE else 1, "Space starts nothing" if code == KEY_SPACE else "Enter does")
 
 
 func test_start_enter_or_the_pad_start_on_the_release_and_esc_or_back_leave() -> void:
@@ -185,7 +223,8 @@ static func _real_button(device: int, b: JoyButton, pressed: bool) -> void:
 
 
 ## Online this player plays with keyboard 1 and the first gamepad seated: once the mouse has been used the join rule
-## puts his pad at P2, and _net_tick still reads it (InputReader.read's seat).
+## puts his pad at P2, and _net_tick still reads it (InputReader.read's seat), with P2's gamepad controls, as a local
+## fight does: one pad, one set of controls.
 func test_online_the_first_seated_pad_plays_wherever_it_sits() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game._close_menu()
@@ -197,10 +236,13 @@ func test_online_the_first_seated_pad_plays_wherever_it_sits() -> void:
 		g._begin(11, 0, 1, PackedInt32Array([0, 1]))  # in a match from the start
 	InputReader.keys_used[0] = true  # the owner clicked Host online
 	assert_eq(InputReader.join(6), 1, "his pad sits at P2")
-	_real_button(6, JOY_BUTTON_B, true)  # its Attack (P1's pad controls), held
+	Bindings.assign(Bindings.device(1, "pad"), "attack", "joy:%d" % JOY_BUTTON_X)  # set on P2's Gamepad tab
+	_real_button(6, JOY_BUTTON_X, true)  # its Attack now; P1's pad controls keep X for Jump
 	LoopbackTransport.step(hub)
 	game._net_tick()
-	_real_button(6, JOY_BUTTON_B, false)
+	_real_button(6, JOY_BUTTON_X, false)
 	var s: Rollback = game.net.session
-	assert_true(InputFrame.held(s.tail(s.local, 1)[0], InputFrame.ATTACK), "the match took his pad's Attack")
+	var got: int = s.tail(s.local, 1)[0]
+	assert_true(InputFrame.held(got, InputFrame.ATTACK), "the match took his pad's Attack, by P2's gamepad controls")
+	assert_false(InputFrame.held(got, InputFrame.JUMP), "not P1's, where X jumps")
 	await wait_process_frames(1)  # the match's stage queue_free()d the old one's layers

@@ -172,15 +172,15 @@ func _show() -> void:
 		_types[i].text = slots[i]
 		_devices[i].text = DEVICES[i] if human else ""
 		_pads[i].visible = human
-		_pads[i].text = "Gamepad: " + (_pad_name(pad) if pad >= 0 else "none")
+		_pads[i].text = "Gamepad: " + (pad_name(pad) if pad >= 0 else "none")
 		_joins[i].text = JOIN if i == next else ""
 	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:
 		_fight.grab_focus()
 
 
-static func _pad_name(device: int) -> String:
+static func pad_name(device: int) -> String:
 	var n: String = Input.get_joy_name(device)
-	return n if n != "" else str(device)
+	return "%s #%d" % [n, device + 1] if n != "" else "#%d" % (device + 1)  # a browser names every standard pad alike
 
 
 func _label(parent: Node, text: String) -> Label:

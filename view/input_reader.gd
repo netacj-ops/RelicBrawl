@@ -99,7 +99,7 @@ static func read(player: int, seat := -1) -> int:
 	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2) if player < Bindings.KEYBOARDS else -1
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
-	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1)
+	var from_pad: int = pad_frame(Bindings.device(seat if seat >= 0 else player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1)
 	return from_pad if keys < 0 else merge(keys, from_pad)
 
 

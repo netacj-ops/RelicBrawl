@@ -262,7 +262,7 @@ func _open_lobby() -> void:
 
 
 ## One online tick: this player's input always comes from keyboard 1 and the first gamepad seated, in whatever seat
-## join() put it, whichever fighter he is.
+## join() put it (with that seat's gamepad controls), whichever fighter he is.
 func _net_tick() -> void:
 	var memory: Dictionary = InputReader._attack.duplicate()
 	var stepped: bool = net.tick(InputReader.read(0, InputReader.seats.find_custom(func(d: int) -> bool: return d >= 0)))
@@ -386,8 +386,8 @@ func _on_pad(device: int, connected: bool) -> void:
 		var s: int = InputReader.leave(device)
 		if s >= 0:
 			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
-	elif OS.has_feature("web"):
-		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
+	# A new pad joins with its first press, on each screen's own path. In a browser the press that shows the pad is
+	# still held when Godot first reads it, so it arrives as that press: seating it here let it act too (Back, Start).
 
 
 ## The hint's gamepad line: who holds which pad, or how to join.
@@ -395,10 +395,10 @@ func _pad_hint() -> String:
 	var who := PackedStringArray()
 	for i in MAX_PLAYERS:
 		if InputReader.has_pad(i):
-			who.append("P%d %s" % [i + 1, Input.get_joy_name(InputReader.seats[i])])
+			who.append("P%d %s" % [i + 1, PlayersScreen.pad_name(InputReader.seats[i])])
 	if not who.is_empty():
 		return "Gamepads: " + ",  ".join(who) + "   (another joins with any button; Start restarts after a win)"
-	return "Gamepad: " + ("click the game, then " if OS.has_feature("web") else "") + "press any button on it to join"
+	return "Gamepad: press any button on it to join"
 
 
 func _physics_process(_delta: float) -> void:
@@ -418,7 +418,7 @@ func _physics_process(_delta: float) -> void:
 		else:
 			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
 	hud.labels = labels
-	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
+	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and (pause != null or not _screen_open())
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()

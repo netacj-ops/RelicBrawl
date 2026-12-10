@@ -29,7 +29,7 @@ var _go := false  # Enter or Start went down here: its release confirms
 func _init(game: NetGame, colours: Array[Color]) -> void:
 	net = game
 	_colours = colours
-	var box: VBoxContainer = Menu.panel(self, "ROOM CODE", 22)
+	var box: VBoxContainer = Menu.panel(self, "ROOM CODE", 22, 0.85)  # the frozen fight behind stays out of the rows
 	_code.add_theme_font_size_override("font_size", 64)
 	_code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_code)
@@ -38,6 +38,7 @@ func _init(game: NetGame, colours: Array[Color]) -> void:
 	for _i in colours.size():
 		var row := Label.new()
 		row.add_theme_font_size_override("font_size", 22)
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(row)
 		_rows.append(row)
 	_note.text = NOTE
@@ -77,6 +78,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: here it does nothing
 		if event.is_pressed() and not event.is_echo() and button != JOY_BUTTON_A:
 			leave.emit()
+	elif code == KEY_SPACE:
+		get_viewport().set_input_as_handled()  # ui_accept too, and keyboard 1's Shield: it must not press Start
 	elif code == KEY_C and event.is_pressed() and net.net.me == 0 and OS.has_feature("web"):
 		DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
 		_copied = true
@@ -84,18 +87,21 @@ func _input(event: InputEvent) -> void:
 		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 
 
-## The lobby as NetGame has it now. Until the room gives a seat the list is empty, and the status says why.
+## The lobby as NetGame has it now. Until the room gives a seat, and a guest has reached the host, there are no
+## rows and the status says why. Each row has the number and colour its player fights with: the seats in order.
 func _show() -> void:
 	var seats: Array[Dictionary] = net.players()
+	if not seats.is_empty() and seats[0].seat != 0:
+		seats = []  # a guest who has not reached the host yet: still joining
 	var host: bool = net.net.me == 0
 	_code.text = net.net.code
+	_code.visible = _code.text != ""  # a guest's code comes with the room's answer
 	for k in _rows.size():
 		_rows[k].visible = k < seats.size()
 		if k < seats.size():
-			var seat: int = seats[k].seat
-			_rows[k].text = "P%d%s%s%s" % [seat + 1, " Host" if seat == 0 else "", "  (you)" if seats[k].you else "",
+			_rows[k].text = "P%d%s%s%s" % [k + 1, " Host" if k == 0 else "", "  (you)" if seats[k].you else "",
 				"" if seats[k].ready else "  connecting..."]
-			_rows[k].self_modulate = _colours[seat]
+			_rows[k].self_modulate = _colours[k]
 	_note.visible = seats.size() >= 3
 	_start.visible = host
 	_start.disabled = not net.can_start()

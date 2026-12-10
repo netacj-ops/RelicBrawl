@@ -10,10 +10,10 @@ Branch `online-rollback`. PLAN §8.3 and §12.2 are the rules it builds on.
   the seat until unplugged (`leave`), so hot-plugging never moves another player, and a device that only looks
   like a gamepad (some keyboards and mice do on Windows) never takes a seat. Player 1 is still keyboard 1 and
   his pad together (MVP §2.1).
-- In a browser a pad only exists for the page after a button press with the page focused. Godot then reports it
-  as connected; on web that connection is taken as the join, so the first press is not lost.
-- The top hint bar has a third line: who holds which pad (by the pad's name), or "press any button on it to
-  join" ("click the game, then..." on web). Joining and unplugging show a message.
+- In a browser a pad only exists for the page after a button press. That press is still held when Godot first
+  reads the pad, so it arrives as the joining press; the connection itself seats nothing (MVP §2.1).
+- The top hint bar has a third line: who holds which pad (by the pad's name and number), or "press any button
+  on it to join". Joining and unplugging show a message.
 - A pad in seat 3 or 4 raises the fighter count and restarts the match. Start restarts after a win.
 - **Changed from MVP §2.1 and §9:** the CPU plays fighter 2 only while no pad sits in seat 2 (before: unless a
   second pad was plugged in at start). Keyboard 2 still needs F6 to OFF.
