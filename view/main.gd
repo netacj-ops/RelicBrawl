@@ -9,7 +9,7 @@ extends Node2D
 ## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
 ## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
-## to F7) are off, Esc leaves.
+## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
 ##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
@@ -29,6 +29,8 @@ const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at it
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
 const HINT_FRAMES := 600  # the key hint shows for the first 10 s
+const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
+const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
 const S := Fighter.State
 ## The doll's walk and run cycles were drawn for 618 and RUN_SPEED sub-px a frame: art px a frame at 1x, the
@@ -65,6 +67,8 @@ var _air_anim := PackedStringArray()  # the AIR animation shown and the sim fram
 var _air_from := PackedInt32Array()
 var _won_at := -1
 var _ticks := 0
+var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
+var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
 var picker: StageSelect = null
@@ -261,7 +265,9 @@ func _net_tick() -> void:
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
-	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else "")
+	_stalled = _stalled + 1 if s != null and s.stalled else 0
+	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
+		("Waiting for the other players...\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else ""))
 	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
 		hud.banner += "\nSend friends the code, or press C to copy a link"
 		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
@@ -311,7 +317,7 @@ func _reset_view() -> void:
 	effects.clear()
 	position = Vector2.ZERO
 	hud.sim = sim
-	hud.after_win = "Enter: again      Esc: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
+	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
 	hud.reset()
 
 
@@ -372,6 +378,7 @@ func _pad_hint() -> String:
 
 
 func _physics_process(_delta: float) -> void:
+	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
 	elif not paused and not _screen_open():
@@ -621,8 +628,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.physical_keycode:
 			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:
 				return  # these change the sim: both players must step the same one
-			KEY_ESCAPE:
-				_leave()
 			KEY_C:
 				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
 					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
@@ -666,10 +671,22 @@ func _confirm() -> void:
 		_restart()
 
 
-## Esc or the pad's Back, after a local win: the stage select. (Online, Esc leaves: _unhandled_input.)
+## Esc or the pad's Back: online, leave (asked first); after a local win, the stage select.
 func _back() -> void:
-	if net == null and sim.winner() != -1 and not _screen_open():
+	if net != null:
+		_ask_leave()
+	elif sim.winner() != -1 and not _screen_open():
 		_pick_stage()
+
+
+## Online, Esc or Back: one press by mistake would end the session, so the first asks and a second within 2 s leaves.
+## Once the session has ended, the first leaves.
+func _ask_leave() -> void:
+	if net.over != "" or _leave_asked > 0:
+		_leave()
+		return
+	_leave_asked = ASK_FRAMES
+	hud.show_message("Press Esc or Back again to leave", ASK_FRAMES)
 
 
 ## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
@@ -680,7 +697,7 @@ func _try_pause() -> bool:
 	return true
 
 
-## Back to the menu from online: the scene again (the gamepads keep their seats).
+## Back to the menu from online: the scene again (the gamepads keep their seats, each with a fighter, and F6 its mode).
 func _leave() -> void:
 	net.leave()
 	_left = true

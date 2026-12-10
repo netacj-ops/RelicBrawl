@@ -36,6 +36,13 @@ func _key(game: Node, code: Key) -> void:
 	game._unhandled_input(e)
 
 
+func _pad(game: Node, button: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = true
+	game._unhandled_input(e)
+
+
 func _tick(game: Node, frames := 1) -> void:
 	for k in frames:
 		game._physics_process(1.0 / 60.0)
@@ -188,3 +195,60 @@ func test_the_web_page_leaves_f5_to_the_browser() -> void:
 		if presets.get_value(section, "platform", "") == "Web":
 			head = presets.get_value(section + ".options", "html/head_include", "")
 	assert_string_contains(head, "addEventListener('keydown',function(e){if(e.code==='F5'){e.stopPropagation();}},true)")
+
+
+## The full audit's G2 and G3. Online, one Esc by mistake ended the session at once, and a gamepad's Back did nothing,
+## so a pad-only player could not leave after a win. Either now asks first, and a second press within 2 s leaves: the
+## scene loads again, on the menu. Run as the tree's current scene, so that reload is real.
+func test_online_esc_or_back_asks_then_a_second_press_leaves() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	get_tree().root.add_child(game)
+	get_tree().current_scene = game
+	await wait_process_frames(1)
+	var hub := LoopbackTransport.hub(1, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var first: int = game.get_instance_id()
+	_key(game, KEY_ESCAPE)
+	assert_true(hub.ids.has(0), "one Esc: still in the room")
+	assert_eq(game.hud._message, "Press Esc or Back again to leave")
+	_tick(game, 120)
+	_pad(game, JOY_BUTTON_BACK)
+	assert_true(hub.ids.has(0), "the pad's Back, 2 s later: asks again")
+	_pad(game, JOY_BUTTON_BACK)
+	assert_false(hub.ids.has(0), "Back again: left the room")
+	await wait_process_frames(2)
+	var now: Node = get_tree().current_scene
+	assert_true(now != null and now.get_instance_id() != first and now.menu != null and now.net == null, "the scene again, on the menu")
+	if now != null:
+		now.queue_free()
+	get_tree().current_scene = null
+	Main._left = false
+	await wait_process_frames(1)
+
+
+## The full audit's NET-6. A match that stands still (the others are silent) said only "waiting" at the end of the
+## corner's small line. From 30 stalled frames on, the middle of the screen says why and how to leave.
+func test_a_match_that_stands_still_says_so_and_how_to_leave() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	var run := 0  # stalled ticks in a row
+	var most := 0
+	var wrong := PackedStringArray()
+	for t in 100:
+		LoopbackTransport.step(hub)
+		game._physics_process(1.0 / 60.0)
+		if t < 20 or t >= 80:  # the guest is silent from tick 20 to 79
+			guest.tick(InputFrame.NEUTRAL)
+		run = run + 1 if game.net.session.stalled else 0
+		most = maxi(most, run)
+		var want: String = "Waiting for the other players...\nEsc or Back: leave" if run >= 30 else ""
+		if game.hud.banner != want:
+			wrong.append("tick %d (stalled %d): \"%s\"" % [t, run, game.hud.banner.c_escape()])
+	assert_gt(most, 40, "the silent guest stalled the match")
+	assert_eq(game.net.over, "", "and nobody was dropped")
+	assert_eq(wrong, PackedStringArray(), "the banner from the 30th stalled tick, gone once it runs")
+	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans

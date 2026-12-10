@@ -457,7 +457,7 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | F7 | Number of fighters: 2, 3, 4 (restarts) | Free |
 | F9 | Stick jump on or off for every gamepad (starts on, §2.2), saved with the controls. The HUD shows "Stick jump on" or "Stick jump off" for 2 seconds | Free |
 | Enter | After a win: a rematch on the same stage (the pad's Start too). Online: the same, and the menu once the session has ended | Free |
-| Esc | In a running local fight: the pause panel (the pad's Start too): Resume, Controls (§2.2), Menu. Esc or Start again resumes. The fight takes no step and reads no input while the panel or the controls screen is open. After a local win: the stage select (the pad's Back too). Online: leave | Free |
+| Esc | In a running local fight: the pause panel (the pad's Start too): Resume, Controls (§2.2), Menu. Esc or Start again resumes. The fight takes no step and reads no input while the panel or the controls screen is open. After a local win: the stage select (the pad's Back too). Online, the pad's Back too: the first press asks ("Press Esc or Back again to leave") and a second within 2 s leaves; once the session has ended, the first leaves | Free |
 | F11 | Full screen on or off, on every screen: the menu, the stage select and the pause panel too | Already F11 |
 
 Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The controls screen refuses the keys of this table that run the game (Esc, Enter, ., F1 to F12) and the pad's Start, Back and Guide, so no remap can clash with them.
@@ -471,7 +471,7 @@ Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield
 F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart
 ```
 
-In a browser the first line ends with "(click the game first)" while a mouse button is bound and the line has room. Online the second line is `F1 boxes   F9 pad stick jump   F11 full screen   Esc leave`: there F2, the period and F4 to F7 do nothing and Esc leaves the room.
+In a browser the first line ends with "(click the game first)" while a mouse button is bound and the line has room. Online the second line is `F1 boxes   F9 pad stick jump   F11 full screen   Esc leave`: there F2, the period and F4 to F7 do nothing and Esc, pressed twice, leaves the room. A match that has stood still for 30 frames (the other players are silent) says so in the middle of the screen, "Waiting for the other players..." over "Esc or Back: leave", until it runs again.
 
 **Off-screen arrows** (Track D, with the HUD). The blast zones are 60 to 70 px beyond the 480 × 270 screen, so a launched fighter is often off screen and still alive. While a fighter who is not OUT is outside the screen, draw a small triangle in his colour at the nearest point of the screen edge, pointing at him, over the meters. Without it a player cannot steer his way back.
 
@@ -2798,6 +2798,8 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_f11_is_in_the_hint_and_works_on_every_screen` | Both key bars name "F11 full screen"; `main.tscn` in a `Window` of its own: F11 on the menu makes it full screen, on the stage select windowed, in the fight full screen again (WEB-7) |
 | | `test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers` | `project.godot`: `scale_mode` is `integer`, and `scale_mode.web` (the web build's) `fractional` (WEB-7, the owner's pick in §1.3) |
 | | `test_the_web_page_leaves_f5_to_the_browser` | `export_presets.cfg`'s Web preset: its `html/head_include` has the window's capturing `keydown` listener that stops F5 before the game's canvas (WEB-10) |
+| | `test_online_esc_or_back_asks_then_a_second_press_leaves` | `main.tscn` as the tree's current scene, hosting a room over the pretend network: Esc keeps it in the room and says "Press Esc or Back again to leave"; 120 ticks later the pad's Back asks again; Back again leaves the room, and the scene loads again on the menu (G2, G3) |
+| | `test_a_match_that_stands_still_says_so_and_how_to_leave` | Host (`main.tscn`) and guest over the pretend network, the guest silent on ticks 20 to 79: each tick the banner is "Waiting for the other players..." over "Esc or Back: leave" from the 30th stalled tick in a row, else empty; nobody is dropped (NET-6) |
 | tests/view/test_hud.gd | `test_the_arrows_are_drawn_over_the_meters` | A `Hud` that writes its drawing calls down, 4 fighters: every meter, then every arrow (VIEW-5) |
 | | `test_every_hint_line_fits_the_screen` | The hint with four "Nintendo Switch Pro Controller" pads (1236 px at size 12), local and online: three lines, each ending inside the 10 px margin; the two key lines at size 12 (VIEW-5) |
 
