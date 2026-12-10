@@ -161,19 +161,20 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	return line
 
 
-## A row's name: the fighter, then who played him, "Gladiator · CPU 2" (two CPUs read apart).
+## A row's name: the fighter, then who played him as the HUD tags him, "Gladiator · CPU", "Gladiator · Neta".
 func _name(i: int) -> String:
-	var who: String = _names[i] if i < _names.size() and _names[i] != "" else "Player %d" % (i + 1)
+	var who: String = _names[i] if i < _names.size() and _names[i] != "" else "P%d" % (i + 1)
 	var f: String = _sim_names[i].capitalize() if i < _sim_names.size() else "Player %d" % (i + 1)
-	return "%s · %s" % [f, "CPU %d" % (i + 1) if who == "CPU" else who]
+	return "%s · %s" % [f, who]
 
 
-## The fighter's name; in a mirror match the winner's port, "P2 Gladiator", so the banner names one.
+## The fighter's name; in a mirror match with the HUD's tag first, "CPU Gladiator" or "P1 Gladiator".
 func _fighter(i: int) -> String:
 	if i >= _sim_names.size():
 		return "Player %d" % (i + 1)
 	var f: String = _sim_names[i].capitalize()
-	return "P%d %s" % [i + 1, f] if _sim_names.count(_sim_names[i]) > 1 else f
+	var tag: String = "CPU" if i < _names.size() and _names[i] == "CPU" else "P%d" % (i + 1)
+	return "%s %s" % [tag, f] if _sim_names.count(_sim_names[i]) > 1 else f
 
 
 func _process(delta: float) -> void:

@@ -349,13 +349,25 @@ func test_the_results_name_the_players() -> void:
 	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(texts, "RONIN WINS", "the fighter, as on Ultimate")
 	assert_has(texts, "Ronin · Neta")
-	assert_has(texts, "Gladiator · CPU 2", "a CPU by his port: two CPUs read apart")
+	assert_has(texts, "Gladiator · CPU", "tagged as the HUD tags him")
 	var twins := Sim.new(2, 1, 3, null, null, PackedStringArray(["ronin", "ronin"]))
 	twins.fighters[1].lives = 0
 	twins.fighters[1].state = Fighter.State.OUT
-	var mirror := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["CPU", "CPU"]))
+	var mirror := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["", "CPU"]))
 	add_child_autofree(mirror)
-	assert_has(mirror.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "P1 RONIN WINS")
+	var mt: Array = mirror.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_has(mt, "P1 RONIN WINS", "a person by his port")
+	assert_has(mt, "Ronin · CPU", "and the loser still listed, out of all his stocks")
+	twins.fighters[0].lives = 0
+	twins.fighters[0].state = Fighter.State.OUT
+	twins.fighters[0].out_frame = 900
+	twins.fighters[1].lives = 3
+	twins.fighters[1].state = Fighter.State.IDLE
+	var cpu_won := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["", "CPU"]))
+	add_child_autofree(cpu_won)
+	var ct: Array = cpu_won.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_has(ct, "CPU RONIN WINS", "the HUD's tag, not P2")
+	assert_has(ct, "Ronin · P1", "and P1's 2nd-place row after his three falls")
 	sim = Sim.new(2, 1, 3)
 	sim.fighters[1].lives = 0
 	sim.fighters[1].state = Fighter.State.OUT
