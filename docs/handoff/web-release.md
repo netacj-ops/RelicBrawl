@@ -10,7 +10,11 @@ First deployed 2026-12-08 from commit c5a6e41; since then re-deployed from a cle
   renderer automatically; the game draws the same as on desktop.
 - Hosted on Cloudflare as an assets-only Worker named `relic-brawl-mvp`, deployed with the `cf` CLI.
   `build/package.json` (`{"name":"relic-brawl-mvp","private":true}`) is what gives the Worker its name.
-- Download: about 16 MB at 1b5f66d (index.wasm.gz 10.1 MB, index.pck 5.8 MB, the rest small).
+- Download: about 18 MB at af0ce41 (index.wasm.gz 10.1 MB, index.pck 8.0 MB, the rest small).
+  index.pck must stay under 25 MiB (only the wasm gets the gzip trick). Both presets' `exclude_filter` keep the
+  big unused folders out: `art/reference/*` (about 90 MB of redraw sources), `art/ui/raw/*` and `art/ui/board/*`
+  (UI mockups; leaving out `board` took the pck from 14.5 to 8.0 MB at af0ce41), `art/models/*` and tool files.
+  After an export, check the pck size; a sudden jump means a new folder needs excluding.
 
 ## The 25 MiB limit and the gzip trick
 
@@ -30,7 +34,7 @@ players whose builds share the same build_id.json.
 
 ```bash
 C=6c4d30a                                  # the commit to ship (pushed)
-S="$TEMP/rb-$C"; git worktree remove --force "$S" 2>/dev/null; git worktree add --detach "$S" $C   # a clean checkout
+S="/d/RelicBrawl-work/worktrees/web-$C"; git worktree remove --force "$S" 2>/dev/null; git worktree add --detach "$S" $C   # a clean checkout
 G="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path "$S" --import
 (cd "$S" && bash tools/net/export_web.sh out)   # build_id.json (commit + export time), export, gzip, two.html
@@ -46,7 +50,12 @@ an old open tab is then let into a match with the new code (the full audit's WEB
 - `cf auth whoami` checks the sign-in; `cf auth login` if it has expired (the owner signs in).
 - If `build/package.json` is gone, recreate it with the line above, or the Worker gets named "web"
   and you get a different link.
-- To test locally first: `cd build/web && python -m http.server 8765`, open http://127.0.0.1:8765.
+- To test locally first: `cd build/web && python -m http.server 8775 --bind 127.0.0.1`, open http://127.0.0.1:8775.
+  Before testing, check nothing else listens on the port (`netstat -ano | grep :8775`) and that
+  `curl -s -o /dev/null -w "%{size_download}" http://127.0.0.1:8775/index.pck` matches the export's pck size.
+  Windows lets two servers bind one port, and the older one answers: on 2026-12-10 a leftover server on 8765 made
+  several online gates test an old build.
+- Exports and clean checkouts go on D: (`D:\RelicBrawl-work\worktrees\`); C: ran out of space once.
 - To take it down: `cf workers delete relic-brawl-mvp`.
 
 ## Online play
