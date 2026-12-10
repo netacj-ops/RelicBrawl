@@ -83,7 +83,8 @@ func tick(local_input: int) -> bool:
 	return _play(others, local_input)
 
 
-## True when the host may start: someone joined, and every guest says he is connected to everyone.
+## True when the host may start: someone joined, every guest says he is connected to everyone, and nobody the room
+## seated is still connecting.
 func can_start() -> bool:
 	var others: PackedInt32Array = net.peers()
 	if net.me != 0 or session != null or others.is_empty() or not net.joining().is_empty():
@@ -101,7 +102,7 @@ func players() -> Array[Dictionary]:
 	if net.me < 0:
 		return out
 	var others: PackedInt32Array = net.peers()
-	var joining: PackedInt32Array = net.joining()
+	var joining: PackedInt32Array = net.joining() if net.me == 0 else PackedInt32Array()  # a guest lists only who it reached
 	var seats: Array = Array(others) + Array(joining) + [net.me]
 	seats.sort()
 	for seat: int in seats:

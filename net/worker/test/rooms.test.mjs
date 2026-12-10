@@ -108,6 +108,18 @@ const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
     check("WEB-RATE the third join in the limit's window is refused, by address", !last(tries[1], "error") && /wait a minute/.test(last(tries[2], "error")?.error || "") &&
       seen.every((k) => k === "203.0.113.9") && limited.rooms.size === 2, JSON.stringify([tries[2].msgs, seen, limited.rooms.size]));
   }
+  {
+    // An IPv6 address is counted by its /64, however it is written; an IPv4 address by itself.
+    const limited = world();
+    const count = {};
+    limited.env.JOINS = { limit: async ({ key }) => ({ success: (count[key] = (count[key] || 0) + 1) <= 20 }) };
+    const from = async (ip) => !last(await limited.connect("/room/new", { "CF-Connecting-IP": ip }), "error");
+    let seated = 0;
+    for (let i = 1; i <= 20; i++) seated += await from(`2001:db8:1:2::${i.toString(16)}`);
+    check("WEB-RATE 20 addresses of one IPv6 /64 are seated, the 21st is refused", seated === 20 && !(await from("2001:db8:1:2:aaaa:bbbb:cccc:dddd")), JSON.stringify(count));
+    check("WEB-RATE another /64 has its own count, written short or in full", (await from("2001:db8::7")) && (await from("2001:db8:0:0:1:2:3:4")) &&
+      count["2001:db8:0:0"] === 2 && (await from("203.0.113.5")) && count["203.0.113.5"] === 1, JSON.stringify(count));
+  }
   turn.calls = 0;
   const anyone = await w.connect("/room/new");
   await anyone.say({ hello: "not-a-real-build" });

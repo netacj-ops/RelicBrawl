@@ -225,3 +225,27 @@ func test_the_host_cannot_start_while_a_friend_in_the_room_is_still_connecting()
 	_run(60)
 	assert_true(_games[0].can_start())
 	assert_string_contains(_games[0].status, "Press Enter to start with 3 players")
+
+
+func test_the_host_alone_with_a_friend_connecting_is_not_waiting_for_a_friend() -> void:
+	_hub = LoopbackTransport.hub(31, 2, 2, 50)
+	_games.clear()
+	var host_net := Opening.new(_hub, 0)
+	host_net.opening = PackedInt32Array([1])
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), host_net, Bot.think.bind(Bot.Mode.FIGHT)))
+	_run(5)
+	assert_string_contains(_games[0].status, "Player 2 is connecting")
+	assert_string_contains(_games[0].status, "Connecting everyone...")
+	assert_eq(_games[0].status.find("Waiting for a friend"), -1)
+	assert_false(_games[0].can_start())
+
+
+func test_a_guest_lists_only_the_players_it_reached() -> void:
+	_hub = LoopbackTransport.hub(31, 2, 2, 50)
+	_games.clear()
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 0), Bot.think.bind(Bot.Mode.FIGHT)))
+	var guest_net := Opening.new(_hub, 1)
+	guest_net.opening = PackedInt32Array([2])  # a third player this guest has not reached yet
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), guest_net, Bot.think.bind(Bot.Mode.FIGHT)))
+	_run(5)
+	assert_eq(_games[1].players().map(func(p: Dictionary) -> int: return p.seat), [0, 1])

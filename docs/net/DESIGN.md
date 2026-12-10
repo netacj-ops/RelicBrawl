@@ -142,14 +142,17 @@ drop messages of §3.1: `lost`, `drop`, `have`, `bot`.
 func send(peer: int, data: PackedByteArray, reliable := false) -> void
 func poll() -> Array            # [[peer, data, reliable], ...] received since the last poll
 func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
+func joining() -> PackedInt32Array # seats the room says are here whose connection is not open yet
 ```
 
 - **WebRTC** (`webrtc_transport.gd`): one `WebRTCPeerConnection` per remote peer, two negotiated data channels:
   id 1 unordered with `maxRetransmits: 0` (inputs), id 2 reliable (control). The web export has WebRTC built
   in (the browser's). **Desktop** would need the `webrtc-native` GDExtension added to the project
-  (godotengine/webrtc-native release, one folder); the same script then works unchanged. Not installed: the
+  (godotengine/webrtc-native release, one folder); the same script then works, with one change: its room socket must send
+  an allowed Origin (`_ws.handshake_headers`; see §6 `ORIGINS`), since Godot's own WebSocket sends none and the
+  room server refuses a join without one. Not installed: the
   target is browser to browser.
-- **Later:** ENet (LAN) and Steam each implement the same three functions.
+- **Later:** ENet (LAN) and Steam each implement the same four functions.
 - **ICE:** STUN `stun.cloudflare.com:3478` (Cloudflare's, free and unlimited, no key). That connects most home
   networks. Strict or symmetric NATs (some mobile and campus networks) need a TURN relay: see §7.
 
@@ -176,9 +179,10 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
   the Durable Object runtime: no network, no Cloudflare. 
 - Who may use the rooms, and so the paid relay (full audit, WEB-2 parts 3 to 5, 2026-12-10): only a page whose
   `Origin` is the main link, the online preview link, or `http://localhost` / `127.0.0.1` on any port (a local
-  build); any other page is refused before a room is touched. A browser cannot fake its Origin, a script can, so
-  there is also a limit of 20 joins a minute from one address (the `JOINS` rate-limit binding in
-  `cloudflare.config.ts`; counted per Cloudflare location). A new link for the game must be added to `ORIGINS` in
+  build) gets a room; any other page is refused before a room is touched. So another site's page cannot use the
+  rooms. A script can fake an Origin. The limit of 20 joins a minute from one address (the `JOINS` rate-limit
+  binding in `cloudflare.config.ts`; an IPv6 address counts as its /64; counted per Cloudflare location) slows
+  it, but one TURN login lasts 4 hours, so the paid relay is still open to anyone who scripts it. A new link for the game must be added to `ORIGINS` in
   `src/index.js`, or its players read "This page may not use the Relic Brawl room server".
   No billing alert: the owner said no to one (2026-12-10; the month's relay use was about 140 MB of the free 1,000 GB).
   No game data goes through Cloudflare; once the match has started the WebSocket can close (before that, a guest whose host left is told "The host left the room", and a host who lost the room server is told so).
@@ -249,6 +253,9 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
 
 ## 11. Known limits (stage 2)
 
+- In the lobby, a friend whose connection opened but whose game then stopped (a tab hidden at once, before it
+  said `links`) holds the host's start with no time limit: the lobby has no silence timeout. The host can leave
+  and make a new room. Found by the NET-3 review on 169c5ea; not fixed yet.
 - Browser only. Desktop shows "Online play works in the browser version only" (needs webrtc-native, §5).
 - Two players whose networks block each other go through the TURN relay (§3.0); if that fails too, the one who
   joined later is told why after 25 s.

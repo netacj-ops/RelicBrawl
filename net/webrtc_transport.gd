@@ -107,7 +107,8 @@ func peers() -> PackedInt32Array:
 
 
 func joining() -> PackedInt32Array:
-	return PackedInt32Array(_due.keys())
+	var open_now := peers()  # a link that opened since the last poll() is still in _due: he is a peer, not both
+	return PackedInt32Array(_due.keys().filter(func(seat: int) -> bool: return not seat in open_now))
 
 
 func _poll_room() -> void:

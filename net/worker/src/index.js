@@ -8,9 +8,10 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const SILENT_MS = 15000; // a socket this old that never said hello gives its seat back (the game itself gives up at 10 s)
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
-// The pages that may use the rooms (and so the paid TURN relay): the game's two links, and a local build for tests.
-// A browser always sends its page's Origin, so another site's page cannot spend the relay. A script can make one up:
-// that is what the per-address limit (env.JOINS, cloudflare.config.ts) and the billing alert are for.
+// The pages that may use the rooms: the game's two links, and a local build for tests. A browser always sends its
+// page's Origin, so another site's page cannot get a room. A script can make an Origin up: the per-address limit
+// (env.JOINS, cloudflare.config.ts) slows it, but one TURN login lasts 4 hours, so the paid relay is still open to
+// anyone who scripts it. There is no billing alert (the owner's call).
 const ORIGINS = /^(https:\/\/relic-brawl-(mvp|online)\.scratch-2026-11-27-0a6e7c\.workers\.dev|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 
 // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
@@ -50,7 +51,10 @@ export default {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
     if (!ORIGINS.test(request.headers.get("Origin") || "")) return refused("This page may not use the Relic Brawl room server");
     // 20 joins a minute from one address: a few friends behind one router retrying, not a script collecting logins.
-    const from = request.headers.get("CF-Connecting-IP") || "";
+    const ip = request.headers.get("CF-Connecting-IP") || "";
+    // An IPv6 home or server picks its address from a whole /64: count the /64 (the first 4 of its 8 groups).
+    const [h, t = ""] = ip.split("::"), head = h ? h.split(":") : [], tail = t ? t.split(":") : [];
+    const from = ip.includes(":") ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail].slice(0, 4).join(":") : ip;
     if (env.JOINS && from && !(await env.JOINS.limit({ key: from })).success) return refused("Too many tries: wait a minute and try again");
     const host = m[1] === "new";
     let code = m[1].toUpperCase();

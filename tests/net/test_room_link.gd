@@ -176,3 +176,42 @@ func test_the_later_joiner_is_the_one_who_leaves() -> void:
 	link._due = {0: late}  # the host was here first: I cannot get in
 	link._check_links()
 	assert_string_contains(link.error, "Could not connect to player 1")
+
+
+class OpenChannel:
+	func get_ready_state() -> int:
+		return WebRTCDataChannel.STATE_OPEN
+
+
+class SomePc:
+	func close() -> void:
+		pass
+
+
+## joining(): the seats the room seated whose link is not open yet (the full audit's NET-3 review).
+func test_joining_through_a_seats_life() -> void:
+	var t := WebRtcTransport.new()
+	t._on_room({"you": 0.0, "code": "TEST", "peers": [], "ice": []})
+	assert_eq(Array(t.joining()), [], "the host, alone")
+	t._due[2] = Time.get_ticks_msec()  # what {joined: 2} does, without its WebRTC link (desktop has none)
+	assert_eq(Array(t.joining()), [2], "while his link is being made")
+	t._on_room({"left": 2.0})
+	assert_eq(Array(t.joining()), [], "he left or closed his tab")
+	t._due[3] = Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000
+	assert_eq(Array(t.joining()), [3])
+	t._check_links()
+	assert_eq(Array(t.joining()), [], "given up after 25 s")
+	assert_eq(t.error, "", "a newcomer given up costs the host nothing")
+	var guest := WebRtcTransport.new()
+	guest._on_room({"you": 1.0, "code": "TEST", "peers": [0.0], "ice": []})
+	assert_eq(Array(guest.joining()), [0], "a guest: the host he has not reached yet")
+
+
+## Between a link opening and the next poll() he is still in _due and already in peers(): he must be listed once.
+func test_a_link_that_opened_since_the_last_poll_is_a_peer_not_joining() -> void:
+	var t := WebRtcTransport.new()
+	t._on_room({"you": 0.0, "code": "TEST", "peers": [], "ice": []})
+	t._due[1] = Time.get_ticks_msec()
+	t._links[1] = [SomePc.new(), OpenChannel.new(), OpenChannel.new()]
+	assert_eq([Array(t.peers()), Array(t.joining())], [[1], []])
+	t._links.clear()
