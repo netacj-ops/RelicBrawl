@@ -23,7 +23,7 @@ const KEYS: Array[StringName] = [
 	&"charge_max", &"charge_hold", &"charge_mult",
 	&"shield_max", &"shield_drain", &"shield_regen", &"shield_regen_delay", &"shield_damage", &"shield_reset",
 	&"shield_size", &"shield_tilt", &"shieldstun_factor", &"shield_push", &"shield_push_max", &"shield_rebound",
-	&"shield_rebound_add", &"shield_rebound_air_brake", &"shield_break_pop", &"break_stand_frames", &"dizzy_frames",
+	&"shield_rebound_add", &"shield_rebound_air_brake", &"parry_frames", &"shield_break_pop", &"break_stand_frames", &"dizzy_frames",
 	&"dash_roll_frames", &"roll_distance", &"airdodge_frames", &"airdodge_dir_frames", &"airdodge_up_frames",
 	&"airdodge_down_frames", &"airdodge_speed", &"airdodge_brake", &"airdodge_end_speed", &"airdodge_pull",
 	&"airdodge_land_lag", &"airdodge_dir_land_lag", &"airdodge_dir_land_lag_max",
@@ -120,6 +120,7 @@ var shield_push: int = 48
 var shield_push_max: int = 696
 var shield_rebound: int = 214
 var shield_rebound_add: int = 13
+var parry_frames: int = 3  # the owner: "just make it harder to get" (Ultimate: 5)
 var shield_rebound_air_brake: int = 27
 var shield_break_pop: int = 1474
 var break_stand_frames: int = 31

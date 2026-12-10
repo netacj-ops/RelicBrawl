@@ -234,13 +234,28 @@ func _tag(i: int) -> void:
 	var tip: Vector2 = tag_tip(i)
 	if i >= tags.size() or not tip.is_finite():
 		return
-	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
-	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
+	var plate: Rect2 = tag_plate(i)
 	var colour: Color = colours[i]
 	_canvas.draw_rect(plate, Tempest.PANEL)  # the theme's plum plate, the player's colour along its foot and in the point
 	_canvas.draw_rect(Rect2(plate.position.x, plate.end.y - 2, plate.size.x, 2), colour)
 	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), colour)
 	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Tempest.CREAM)
+
+
+## His tag's plate in view px: over the point, nudged up past a lower player's plate it would overlap, as Ultimate
+## stacks tags that meet. Only for a fighter whose tag_tip is finite.
+func tag_plate(i: int) -> Rect2:
+	var tip: Vector2 = tag_tip(i)
+	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
+	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
+	var moved := true
+	while moved:
+		moved = false
+		for j in i:
+			if j < tags.size() and tag_tip(j).is_finite() and plate.intersects(tag_plate(j)):
+				plate.position.y = tag_plate(j).position.y - plate.size.y - 1.0
+				moved = true
+	return plate
 
 
 ## Where his tag points, in view px; INF = no tag. Exactly when he has no arrow (his body's middle on screen), held

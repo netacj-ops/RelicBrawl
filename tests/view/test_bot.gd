@@ -531,9 +531,9 @@ func test_the_cpu_sometimes_lets_go_to_parry() -> void:
 	var high := -1
 	for k in range(1, 4000, 2):
 		var d: int = Bot._dice(k, 1)
-		if d < 25 and low < 0:
+		if d < 6 and low < 0:
 			low = k
-		if d >= 25 and d < 35 and high < 0:
+		if d >= 6 and d < 35 and high < 0:
 			high = k
 	sim.frame = low
 	assert_false(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "a low roll lets go: a parry")

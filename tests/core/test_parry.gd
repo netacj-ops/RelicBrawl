@@ -68,12 +68,12 @@ func _land_step() -> int:
 
 func test_a_hit_in_the_first_5_frames_of_the_drop_is_parried() -> void:
 	var land := _land_step()
-	for k in Fighter.PARRY_FRAMES + 1:  # the drop's state_frame when the ftilt lands
+	for k in sim.tuning.parry_frames + 1:  # the drop's state_frame when the ftilt lands
 		var r: Array = _ftilt_on(land - k)
 		var e: Dictionary = r[1]
 		var t: Fighter = sim.fighters[1]
 		var a: Fighter = sim.fighters[0]
-		if k == Fighter.PARRY_FRAMES:
+		if k == sim.tuning.parry_frames:
 			assert_eq(e.get("type"), "hit", "drop frame %d: past the window, a hit on the body" % k)
 			continue
 		assert_eq([r[0], e.get("type")], [land, "parry"], "drop frame %d: parried" % k)
@@ -133,3 +133,27 @@ func test_the_parry_is_full_size_and_carries_through_save_and_load() -> void:
 	t.parry_lock = 0
 	sim.load_state(saved)
 	assert_eq([t.parried, t.parry_lock], [1, 2], "both new fields are in the saved state (rollback)")
+
+
+## The owner: "the perfect parry window needs to be the same as smash ult", then "just make it harder to get". A
+## shield tapped for one frame stays up SHIELD_MIN frames, then drops; the hit on drop frame d (1 = the drop's
+## first step) parries for d up to parry_frames and is a plain hit after. With Ultimate's 5, frames 1-5 parry and 6
+## does not; with the default 3, frames 1-3 and not 4.
+func test_a_tapped_shield_parries_only_inside_the_window() -> void:
+	var land := _land_step()
+	for window: int in [5, 3]:
+		for d in range(1, window + 2):
+			_setup()
+			sim.tuning.parry_frames = window
+			_step(N, N)  # as _ftilt_on, the shield not up yet
+			_start_ftilt()
+			var tap: int = land - Fighter.SHIELD_MIN - (d - 1)  # the shield goes up on this step, drops SHIELD_MIN later
+			var e := {}
+			for k in range(1, 40):
+				_step(N, SH if k == tap else N)
+				e = _event()
+				if not e.is_empty():
+					break
+			var want: String = "parry" if d <= window else "hit"
+			assert_eq(e.get("type"), want, "window %d, drop frame %d" % [window, d])
+

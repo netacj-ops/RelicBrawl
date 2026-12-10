@@ -147,3 +147,23 @@ func test_the_hint_is_gone_after_the_first_seconds_unless_f1_is_on() -> void:
 		hud.calls.clear()
 		hud._paint()
 		assert_eq(hud.calls.filter(func(c: Array) -> bool: return c[0] == "text").size(), case[2], str(case))
+
+
+## The owner's screenshot: "CPU" and "P1" overlapped with the fighters together. A later tag that would overlap an
+## earlier one goes up past it.
+func test_tags_of_fighters_together_do_not_overlap() -> void:
+	var hud: Hud = autofree(Hud.new())
+	add_child(hud)
+	hud.sim = Sim.new(3, 1, 3)
+	for i in 3:
+		var f: Fighter = hud.sim.fighters[i]
+		f.spawn(240 + i * 4, 220)
+		f.state = Fighter.State.IDLE
+	hud.world = Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)
+	hud.tags = PackedStringArray(["P1", "CPU", "P3"])
+	for i in 3:
+		for j in i:
+			assert_false(hud.tag_plate(i).intersects(hud.tag_plate(j)), "tags %d and %d" % [j, i])
+	assert_lt(hud.tag_plate(2).position.y, hud.tag_plate(1).position.y, "stacked upward")
+	remove_child(hud)
+

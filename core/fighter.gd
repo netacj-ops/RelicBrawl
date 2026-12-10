@@ -167,9 +167,8 @@ const SHIELD_MIN := 3             # the shield stays up at least this many frame
 const SHIELD_DROP_FRAMES := 11
 const SHIELD_SDI := 66            # a shield SDI nudge: sideways only, this % of a body one, and no wait
 const GUARD_CANCEL := 10          # blocked hits in a row that let a dodge cut the shieldstun
-# The parry (perfect shield, research [03] 1.6): the first PARRY_FRAMES of the drop, not within PARRY_LOCK frames of
+# The parry (perfect shield, research [03] 1.6): the first parry_frames (tuning; Ultimate 5) of the drop, not within PARRY_LOCK frames of
 # a normal block's shieldstun ending; extra hitlag for a direct melee hit; the defender's pushback x PARRY_PUSH %.
-const PARRY_FRAMES := 5           # shield_just_frame
 const PARRY_LOCK := 3             # guard_damage_just_shield_disable_frame
 const PARRY_OFF := 99             # parry_lock for a drop that began inside the lock: no parry until the shield goes up again
 const PARRY_LAG_ATTACKER := 14
@@ -443,10 +442,10 @@ func shielding() -> bool:
 	return state == State.SHIELD or state == State.SHIELD_STUN
 
 
-## The parry window: the first PARRY_FRAMES of a drop that is allowed one (research [03] 1.6). A hit on the bubble or
+## The parry window: the first `parry_frames` of a drop that is allowed one (research [03] 1.6). A hit on the bubble or
 ## the body now is parried.
 func parrying() -> bool:
-	return state == State.SHIELD_DROP and state_frame < PARRY_FRAMES and parry_lock == 0
+	return state == State.SHIELD_DROP and state_frame < _t.parry_frames and parry_lock == 0
 
 
 ## The bubble: centre x, centre y and radius, sub-pixels, world space (MVP §6.6). It shrinks to 15 % of

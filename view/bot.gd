@@ -67,7 +67,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var threat: bool = t.attacking() and absi(dx) < 60 and absi(dy) < 40
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
-	if f.state == S.SHIELD and threat and dice < 25 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(t) in [1, 2, 3]:
+	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(t) in [1, 2, 3]:
 		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
 	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop

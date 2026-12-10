@@ -770,7 +770,19 @@ func _place(i: int) -> void:
 		dolls[i].show(anim, a[1], f.charging() and not won)
 	node.visible = true
 	node.scale.x = a[2]
+	node.modulate = alt_tint(i)
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+
+
+## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player
+## on the same fighter has him washed toward the player's colour, so a mirror match reads at a glance.
+func alt_tint(i: int) -> Color:
+	if sim.fighter_names.is_empty():
+		return Color.WHITE
+	for j in i:
+		if sim.fighter_names[j] == sim.fighter_names[i]:
+			return Color.WHITE.lerp(PLAYER_COLOURS[i], 0.45)
+	return Color.WHITE
 
 
 ## Every mouse release, before a control can take it: that button no longer counts for the fight.

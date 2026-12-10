@@ -64,7 +64,7 @@ func test_bind_builds_one_row_per_entry_in_foldable_groups() -> void:
 	assert_eq(keys, Tuning.KEYS, "one row per entry, in file order")
 	var sections := panel._sections.get_children()
 	assert_eq(sections.map(func(s: FoldableContainer) -> String: return s.title), GROUPS, "one section per group")
-	assert_eq(sections.map(func(s: FoldableContainer) -> int: return s.get_child(0).get_child_count()), [32, 31, 31])
+	assert_eq(sections.map(func(s: FoldableContainer) -> int: return s.get_child(0).get_child_count()), [32, 32, 31])
 	assert_eq(sections.map(func(s: FoldableContainer) -> bool: return s.folded), [true, true, true])
 	for key in Tuning.KEYS:
 		var row: TuningPanel.Row = panel._rows[key]

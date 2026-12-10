@@ -74,7 +74,9 @@ class Layer extends Node2D:
 		move = Vector2(l.get("scroll", 0.0), l.get("scroll_y", 0.0))
 		pulse = l.get("pulse", {})
 		plate = first
-		parallax = float(l.get("parallax", 1.0))
+		# The plate is painted with the stage block in it (the approved map's look): it moves and zooms with the world,
+		# so the block and the gameplay platform stay one image. The owner: "the stage is doubled".
+		parallax = 1.0 if first else float(l.get("parallax", 1.0))
 
 	func at_frame(f: int) -> void:
 		if not pulse.is_empty():
@@ -85,9 +87,10 @@ class Layer extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
-		if plate:
+		if plate:  # true size, so its painted block sits under the platform layer; a larger copy under it fills the shake's edges
 			var s: Vector2 = SCREEN * OVERSCAN
 			draw_texture_rect(tex, Rect2(at - (s - SCREEN) / 2.0, s), false)
+			draw_texture_rect(tex, Rect2(at, SCREEN), false)
 			return
 		var size: Vector2 = tex.get_size()
 		for ox: float in ([0.0, -size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn again a tile back

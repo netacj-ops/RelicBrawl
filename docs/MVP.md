@@ -772,6 +772,7 @@ Every number the owner may tweak. One entry per number:
 | Shield | shield_push | 48 | 0 | 200 | 1 | subpx | Pushback per frame of shieldstun | U |
 | Shield | shield_push_max | 696 | 0 | 2000 | 8 | subpx | Largest pushback | U |
 | Shield | shield_rebound | 214 | 0 | 1000 | 2 | subpx | Attacker's pushback per 10 % blocked | U |
+| Shield | parry_frames | 3 | 1 | 10 | 1 | frames | Parry window: the shield drop's first frames (Ultimate 5) | owner: "just make it harder to get" |
 | Shield | shield_rebound_add | 13 | 0 | 200 | 1 | subpx | Attacker's pushback, fixed part | U |
 | Shield | shield_rebound_air_brake | 27 | 0 | 200 | 1 | subpx | How fast the attacker's pushback slows in the air | unverified |
 | Shield | shield_break_pop | 1474 | 300 | 3000 | 8 | subpx | How high a shield break throws you | P |
@@ -2162,7 +2163,7 @@ A `Moves` object never changes after it is loaded. Several sims may share one.
 ```gdscript
 class_name Tuning
 const PATH := "res://content/tuning.json"
-const KEYS: Array[StringName]     # the 94 keys, in the table's order
+const KEYS: Array[StringName]     # the 95 keys, in the table's order
 var walk_speed: int = 618         # ... one int per key, default written as a literal
 var errors: PackedStringArray
 
@@ -2714,7 +2715,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | | `test_every_move_agrees_with_timings_json` | For all 16: same `len`; hitbox frames joined = `active`; same `charge` |
 | | `test_every_move_is_well_formed` | The loader's checks of §8.3 (with `id`, `flip`, `x2`/`y2` and `next_from_whiff`), plus `kind` right for each name, aerials only in the `air` list of `timings.json`, and each move's `flip` as Ultimate sets it: `"F"` on every hitbox of `jab1`, `jab2`, `jab3`, `ftilt`, `dash_attack`, `fsmash` and `fair`; `"B"` on `bair`; `"POS"` on the rest |
 | | `test_moves_sit_in_the_sword_bands` | Every move inside its band (the table below) |
-| | `test_tuning_file_has_every_key_once` | The 94 keys of `Tuning.KEYS`, no others; every field present; `min ≤ value ≤ max`, `min ≤ default ≤ max` |
+| | `test_tuning_file_has_every_key_once` | The 95 keys of `Tuning.KEYS`, no others; every field present; `min ≤ value ≤ max`, `min ≤ default ≤ max` |
 | | `test_tuning_defaults_equal_the_code` | Each `default` = `Tuning.new()`'s value |
 | | `test_forward_smash_kos_between_90_and_140_at_centre_stage` | See below |
 | | `test_a_missed_smash_can_be_punished` | Every smash has `iasa` − last hitbox frame ≥ 20 |
