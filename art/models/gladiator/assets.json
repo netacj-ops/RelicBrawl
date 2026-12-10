@@ -4569,5 +4569,173 @@
   "job_id": "0f254c49-8caf-4885-90cb-9e7899078249",
   "credits": 1.25,
   "prompt_short": "Getup attack back sweep (hitbox audit pick 1): cell 5 with the blade low behind him"
+ },
+ {
+  "file": "art/reference/gladiator/grab_a/draw_00.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_a/pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "a7af7fb6-e24b-438f-9bbf-db6ffdf96cfa",
+  "credits": 1.25,
+  "prompt_short": "Grab sample: grab"
+ },
+ {
+  "file": "art/reference/gladiator/grab_a/draw_01.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_a/pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "e285570c-1a59-4054-9e51-df70284ed869",
+  "credits": 1.25,
+  "prompt_short": "Grab sample: hold"
+ },
+ {
+  "file": "art/reference/gladiator/grab_a/draw_02.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_a/pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "0938a22e-6b6e-47b1-8d84-a7927163d61b",
+  "credits": 1.25,
+  "prompt_short": "Grab sample: pummel"
+ },
+ {
+  "file": "art/reference/gladiator/grab_a/draw_03.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_a/pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "07f2e7e2-35ac-442d-82b1-794bf84d8098",
+  "credits": 1.25,
+  "prompt_short": "Grab sample: fthrow brace"
+ },
+ {
+  "file": "art/reference/gladiator/grab_a/draw_04.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_a/pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "05016278-9723-4966-8d4f-caf8728ada7c",
+  "credits": 1.25,
+  "prompt_short": "Grab sample: fthrow shove"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_00.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "6f89e3e7-efb6-4125-a3bf-e5f38a40cb80",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: grab_wind"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_01.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "1211627b-a301-4bf2-a02a-c11d431ce2a7",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: whiff"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_02.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "7aee9852-77c4-4078-a6ec-1367630548fd",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dash_grab"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_03.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "791be82f-dc87-43e5-a927-1d95793aad0f",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: hold"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_04.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "47e2a460-328f-46ca-88e9-6ec2d3d26c41",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: bthrow_turn"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_05.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "372406fb-7af1-4de8-9a5c-935e09fafc73",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: bthrow_heave"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_06.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "b2a8ac25-204f-4dc0-baca-955203a0e236",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: bthrow_follow"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_07.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "23ed2734-8e8c-4fee-b825-fe56fb2f82fd",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: uthrow_crouch"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_08.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "3c88d452-199b-442f-92b4-c3947356c26e",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: uthrow_launch"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_09.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "49caef2c-84be-4d0e-9a1b-db7def73986b",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: uthrow_follow"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_10.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "f18ca820-571d-4fd6-9e7b-13e6ffb27360",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dthrow_lift"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_11.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "603b90e4-98c0-47c1-856f-cb36fddb5ba8",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dthrow_slam"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_12.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "2dd46deb-0825-4c54-98e2-f5acb9576723",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dthrow_pin"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_13.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "99eabe42-b2c7-44d8-a91e-ce25a2cc5654",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: stool_jump"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_14.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "5082188c-3b2f-43c0-b279-75e3f482948f",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_grabbed"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_15.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "84de4d65-fa35-4f89-99b1-c4290ff3b510",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_pummeled"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_16.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "9f40b270-665e-47a3-90da-d3d5b4e96cf0",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_thrown"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_17.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "561caddf-9c09-47f0-be18-079514147033",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_stooled"
+ },
+ {
+  "file": "art/reference/gladiator/grab_b/draw_18.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, concept A 4f4ac6fa, the look-still 415ef8b4)",
+  "job_id": "f1ab56af-0365-4c8e-bf06-3bd6a6a9066c",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_treadfall"
  }
 ]

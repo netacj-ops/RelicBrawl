@@ -713,6 +713,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				return ["turn_run", t, face, false]
 			return ["skid", t, -face if f.vx * f.facing < 0 else face, false]
 		S.AIR:
+			if f.stool_wait > 0 and f.vy < 0 and _has(i, "footstool_jump"):  # the spring off a head, over its 8 frames
+				return ["footstool_jump", float(Fighter.STOOL_WAIT - f.stool_wait) * _len(i, "footstool_jump") / Fighter.STOOL_WAIT, face, false]
 			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 else "jump")
 			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
 				_air_anim[i] = air
@@ -753,15 +755,32 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["getup", t * _len(i, "getup") / sim.tuning.getup_frames, face, false]
 		# The grab's placeholder poses (the owner): the grab a jab1 frame, held idle, the throws the nearest attack.
 		S.GRAB:  # a pivot grab reaches behind his facing: he is drawn turned that way
+			var grab: String = ["grab", "grab_dash", "grab_pivot"][f.grab_kind]
+			if _has(i, grab):  # drawn to the grab's own len (docs/handoff/grab-anims.md)
+				return [grab, minf(t, _len(i, grab) - 1), -face if f.grab_kind == 2 else face, false]
 			return ["jab1", minf(t, _len(i, "jab1") - 1), -face if f.grab_kind == 2 else face, false]
 		S.GRAB_HOLD, S.GRAB_PUMMEL:
+			if _has(i, "grab_hold"):
+				return ["grab_pummel", minf(t, _len(i, "grab_pummel") - 1), face, false] if f.state == S.GRAB_PUMMEL else ["grab_hold", 0.0, face, false]
 			return ["jab1", float(mini(5 + (f.state_frame if f.state == S.GRAB_PUMMEL else 0), _len(i, "jab1") - 1)), face, false]
 		S.THROW:
+			var drawn: String = ["throw_f", "throw_b", "throw_u", "throw_d"][f.grab_kind]
+			if _has(i, drawn):  # already the throw's own len; the back throw's drawings turn him round themselves
+				return [drawn, minf(t, _len(i, drawn) - 1), face, false]
 			var throw: String = ["ftilt", "ftilt", "utilt", "dtilt"][f.grab_kind]
 			var w: PackedInt32Array = f._moves.grab.throws[f.grab_kind]
 			return [throw, t * _len(i, throw) / maxi(w[1], 1), -face if f.grab_kind == 1 else face, false]
 		S.HELD:
-			return ["idle", 0.0, face, false]
+			var holder: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 and f.partner <= sim.fighters.size() else null
+			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
+				return ["thrown", 0.0, face, false]
+			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
+				return ["held_hit", minf(float(holder.state_frame), _len(i, "held_hit") - 1), face, false]
+			return ["held", 0.0, face, false] if _has(i, "held") else ["idle", 0.0, face, false]
+		S.STOOLED:
+			return ["stooled", minf(t, _len(i, "stooled") - 1), face, false] if _has(i, "stooled") else ["crouch", t, face, false]
+		S.TREAD_FALL:
+			return ["tread_fall", minf(t, _len(i, "tread_fall") - 1), face, false] if _has(i, "tread_fall") else ["tumble", t, face, false]
 		S.GRAB_RELEASE:
 			return ["hit", t, face, false]
 	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle

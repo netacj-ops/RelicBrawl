@@ -2120,3 +2120,76 @@ from the game cell scaled x4 nearest (no other reference), gpt_image_2_6 high 1k
 |---|---|---|---|---|
 | 0f254c49-8caf-4885-90cb-9e7899078249 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/getup_back/draw_back_1.png` | Gladiator getup_attack cell 5: sword arm back, blade low behind him |
 | 44d2e671-df38-41c6-a7d2-d3da0b153ced | gpt_image_2_6 | 1.25 | `art/reference/ronin/getup_back/draw_back_1.png` | Ronin getup_attack cell 6: two-handed katana low behind him |
+
+## Grab sample (2026-12-10, owner: "make animations for the grab ... just like smash ult"; sample before any batch)
+
+The Gladiator's grab, pummel and forward throw, 5 drawings from new rig poses (grab-sample gs.py), refs: the pose,
+concept A 4f4ac6fa, the look-still 415ef8b4. gpt_image_2_6 high 1k 1:1.
+
+| Job id | Model | Credits | File | Note |
+|---|---|---|---|---|
+| a7af7fb6-e24b-438f-9bbf-db6ffdf96cfa | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_a/draw_00.png` | Grab sample: grab |
+| e285570c-1a59-4054-9e51-df70284ed869 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_a/draw_01.png` | Grab sample: hold |
+| 0938a22e-6b6e-47b1-8d84-a7927163d61b | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_a/draw_02.png` | Grab sample: pummel |
+| 07f2e7e2-35ac-442d-82b1-794bf84d8098 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_a/draw_03.png` | Grab sample: fthrow brace |
+| 05016278-9723-4966-8d4f-caf8728ada7c | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_a/draw_04.png` | Grab sample: fthrow shove |
+
+Result: drawings 00, 02, 03, 04 usable (shield stays in front, pummel is a hilt strike). Drawing 01 (hold) rejected: the model drew the held fighter into it; the sample GIF uses cell 03 for the hold. Cell 04 has a small dark-blue patch on the sword arm from the palette snap. Sample: `D:/RelicBrawl-work/scratch/grab-sample/gladiator_grab_sample.gif`. Not in the game.
+
+## Grab + footstool batch (2026-12-10, owner: "Yes to the grab and footstool", cap 80 credits)
+
+Rig poses: D:/RelicBrawl-work/scratch/grab-sample/gb.py (both fighters), prompts prompts.py there. gpt_image_2_6 high 1k 1:1.
+Gladiator refs: the pose, concept A 4f4ac6fa, the look-still 415ef8b4. Ronin refs: the pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd.
+Reused, not drawn: pivot grab = standing grab flipped, pummel wind-up = hold, grab release = hit; the Gladiator's grab, pummel and forward throw are the sample's (grab_a).
+
+### Gladiator (19 jobs, 23.75 credits)
+
+| Job id | Model | Credits | File | Pose |
+|---|---|---|---|---|
+| 6f89e3e7-efb6-4125-a3bf-e5f38a40cb80 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_00.png` | grab_wind |
+| 1211627b-a301-4bf2-a02a-c11d431ce2a7 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_01.png` | whiff |
+| 7aee9852-77c4-4078-a6ec-1367630548fd | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_02.png` | dash_grab |
+| 791be82f-dc87-43e5-a927-1d95793aad0f | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_03.png` | hold |
+| 47e2a460-328f-46ca-88e9-6ec2d3d26c41 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_04.png` | bthrow_turn |
+| 372406fb-7af1-4de8-9a5c-935e09fafc73 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_05.png` | bthrow_heave |
+| b2a8ac25-204f-4dc0-baca-955203a0e236 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_06.png` | bthrow_follow |
+| 23ed2734-8e8c-4fee-b825-fe56fb2f82fd | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_07.png` | uthrow_crouch |
+| 3c88d452-199b-442f-92b4-c3947356c26e | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_08.png` | uthrow_launch |
+| 49caef2c-84be-4d0e-9a1b-db7def73986b | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_09.png` | uthrow_follow |
+| f18ca820-571d-4fd6-9e7b-13e6ffb27360 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_10.png` | dthrow_lift |
+| 603b90e4-98c0-47c1-856f-cb36fddb5ba8 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_11.png` | dthrow_slam |
+| 2dd46deb-0825-4c54-98e2-f5acb9576723 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_12.png` | dthrow_pin |
+| 99eabe42-b2c7-44d8-a91e-ce25a2cc5654 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_13.png` | stool_jump |
+| 5082188c-3b2f-43c0-b279-75e3f482948f | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_14.png` | v_grabbed |
+| 84de4d65-fa35-4f89-99b1-c4290ff3b510 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_15.png` | v_pummeled |
+| 9f40b270-665e-47a3-90da-d3d5b4e96cf0 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_16.png` | v_thrown |
+| 561caddf-9c09-47f0-be18-079514147033 | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_17.png` | v_stooled |
+| f1ab56af-0365-4c8e-bf06-3bd6a6a9066c | gpt_image_2_6 | 1.25 | `art/reference/gladiator/grab_b/draw_18.png` | v_treadfall |
+
+### Ronin (23 jobs, 28.75 credits)
+
+| Job id | Model | Credits | File | Pose |
+|---|---|---|---|---|
+| 86884e96-e5b6-4754-9a2d-7d32baadea08 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_00.png` | grab_wind |
+| a6f57a93-5eff-40e6-92d8-66d93d78e7c0 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_01.png` | grab |
+| 229d984a-dbd5-4b47-956c-c9fc91fca994 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_02.png` | whiff |
+| f502efc3-bab1-41d7-8715-1355a15df583 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_03.png` | dash_grab |
+| af893bb8-6a41-4390-ab85-370cc6c7bf98 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_04.png` | hold |
+| a744036c-9404-4845-9049-42ab2496871f | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_05.png` | pummel |
+| 5dd1cdcb-6c4f-4c1e-a707-2f0d0ff68505 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_06.png` | fthrow_brace |
+| 4ca65b04-38b8-435d-ac06-cc4874542e97 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_07.png` | fthrow_push |
+| 5b691c4a-401d-44b7-b8c6-084b722520a6 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_08.png` | bthrow_turn |
+| 01275fe3-7ca8-47fb-acae-444ae85d83d5 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_09.png` | bthrow_heave |
+| c46d058d-05ec-4315-8ba0-4851c9a562b0 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_10.png` | bthrow_follow |
+| 42de1081-7714-40f9-b2e0-4617b622e19e | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_11.png` | uthrow_crouch |
+| 72cf5e4b-9502-4231-9454-dd20d6d7e350 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_12.png` | uthrow_launch |
+| e63c1395-eb87-4f22-b0b7-611b3eb46a65 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_13.png` | uthrow_follow |
+| daf30219-6a0a-4894-82ec-f39dd88a801d | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_14.png` | dthrow_lift |
+| a5f6aef1-e71f-41f9-9c87-bc8f9160524e | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_15.png` | dthrow_slam |
+| 0c8efeb7-10c2-4791-89f1-ada671f05df3 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_16.png` | dthrow_pin |
+| 2e7f26cc-36d2-4931-888d-211f31aa9868 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_17.png` | stool_jump |
+| 9e17f285-b4ad-4b5f-af26-78352fee0a7b | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_18.png` | v_grabbed |
+| daf91d62-3805-48f6-b5be-81bf0a6c464f | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_19.png` | v_pummeled |
+| 0b7333d4-da9e-4911-a8ea-3e14cf38ac10 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_20.png` | v_thrown |
+| b411c653-5c1c-4a22-8db2-67ea994033e2 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_21.png` | v_stooled |
+| 12650a9a-9135-4acc-98e2-1a0a20329900 | gpt_image_2_6 | 1.25 | `art/reference/ronin/grab_b/draw_22.png` | v_treadfall |

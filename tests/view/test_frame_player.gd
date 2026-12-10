@@ -168,3 +168,47 @@ func test_a_staled_roll_plays_its_strip_over_its_whole_length() -> void:
 	assert_eq(lengths.max(), 38, "the sixth is a fully stale forward roll: %s" % [lengths])
 	assert_eq(held, [0, 0, 0, 0, 0, 0], "frames each roll (%s long) held its last drawing after its strip was over" % [lengths])
 	assert_eq(ends, [true, true, true, true, true, true], "each roll ends on its strip's last drawing")
+
+
+## ronin-pipeline's grab and footstool drawings (docs/handoff/grab-anims.md): every grab, hold, pummel, throw, victim
+## and footstool state shows its own strip, at the engine's own timing.
+func test_grabs_throws_and_footstools_show_their_drawings() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	var S := Fighter.State
+	var f: Fighter = game.sim.fighters[0]
+	var g: Fighter = game.sim.fighters[1]
+	f.state_frame = 3
+	f.state = S.GRAB
+	for k in 3:
+		f.grab_kind = k
+		var a: Array = game._anim(0, f)
+		assert_eq(a.slice(0, 2), [["grab", "grab_dash", "grab_pivot"][k], 3.0])
+		assert_eq(a[2], -f.facing if k == 2 else f.facing, "the pivot grab is drawn turned")
+	f.state = S.GRAB_HOLD
+	assert_eq(game._anim(0, f)[0], "grab_hold")
+	f.state = S.GRAB_PUMMEL
+	assert_eq(game._anim(0, f).slice(0, 2), ["grab_pummel", 3.0])
+	f.state = S.THROW
+	for k in 4:
+		f.grab_kind = k
+		assert_eq(game._anim(0, f).slice(0, 3), [["throw_f", "throw_b", "throw_u", "throw_d"][k], 3.0, f.facing], "no flip")
+	g.state = S.HELD
+	g.partner = 1
+	assert_eq(game._anim(1, g)[0], "thrown", "his holder is throwing")
+	f.state = S.GRAB_PUMMEL
+	f.hit_mask = 0
+	assert_eq(game._anim(1, g)[0], "held", "the pummel has not hit yet")
+	f.hit_mask = 1 << 1
+	assert_eq(game._anim(1, g).slice(0, 2), ["held_hit", 3.0])
+	g.state = S.STOOLED
+	g.state_frame = 4
+	assert_eq(game._anim(1, g).slice(0, 2), ["stooled", 4.0])
+	g.state = S.TREAD_FALL
+	assert_eq(game._anim(1, g).slice(0, 2), ["tread_fall", 4.0])
+	f.state = S.AIR
+	f.vy = -100
+	f.stool_wait = Fighter.STOOL_WAIT - 4
+	assert_eq(game._anim(0, f)[0], "footstool_jump")
+	f.stool_wait = 0
+	assert_ne(game._anim(0, f)[0], "footstool_jump", "then the usual air drawing")
+

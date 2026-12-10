@@ -1673,6 +1673,171 @@
    "len": 40,
    "loop": false,
    "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/shield_break.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "grab": {
+   "png": "grab.png",
+   "frames": 3,
+   "at": [
+    0,
+    4,
+    12
+   ],
+   "len": 34,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "grab_dash": {
+   "png": "grab_dash.png",
+   "frames": 3,
+   "at": [
+    0,
+    6,
+    16
+   ],
+   "len": 42,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "grab_hold": {
+   "png": "grab_hold.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 1,
+   "loop": true,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "grab_pummel": {
+   "png": "grab_pummel.png",
+   "frames": 3,
+   "at": [
+    0,
+    1,
+    4
+   ],
+   "len": 6,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "throw_f": {
+   "png": "throw_f.png",
+   "frames": 2,
+   "at": [
+    0,
+    13
+   ],
+   "len": 32,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "throw_b": {
+   "png": "throw_b.png",
+   "frames": 3,
+   "at": [
+    0,
+    7,
+    15
+   ],
+   "len": 38,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "throw_u": {
+   "png": "throw_u.png",
+   "frames": 3,
+   "at": [
+    0,
+    11,
+    19
+   ],
+   "len": 32,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "throw_d": {
+   "png": "throw_d.png",
+   "frames": 3,
+   "at": [
+    0,
+    12,
+    17
+   ],
+   "len": 40,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "held": {
+   "png": "held.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 1,
+   "loop": true,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "held_hit": {
+   "png": "held_hit.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 6,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "thrown": {
+   "png": "thrown.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 1,
+   "loop": true,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "stooled": {
+   "png": "stooled.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 20,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "tread_fall": {
+   "png": "tread_fall.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 36,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "footstool_jump": {
+   "png": "footstool_jump.png",
+   "frames": 1,
+   "at": [
+    0
+   ],
+   "len": 10,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "grab_pivot": {
+   "png": "grab.png",
+   "frames": 3,
+   "at": [
+    0,
+    7,
+    17
+   ],
+   "len": 37,
+   "loop": false,
+   "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
   }
  }
 }

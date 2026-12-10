@@ -6088,5 +6088,166 @@
   "job_id": "44d2e671-df38-41c6-a7d2-d3da0b153ced",
   "credits": 1.25,
   "prompt_short": "Getup attack back sweep (hitbox audit pick 1): cell 6 with the blade low behind him"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_00.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "86884e96-e5b6-4754-9a2d-7d32baadea08",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: grab_wind"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_01.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "a6f57a93-5eff-40e6-92d8-66d93d78e7c0",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: grab"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_02.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "229d984a-dbd5-4b47-956c-c9fc91fca994",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: whiff"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_03.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "f502efc3-bab1-41d7-8715-1355a15df583",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dash_grab"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_04.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "af893bb8-6a41-4390-ab85-370cc6c7bf98",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: hold"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_05.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "a744036c-9404-4845-9049-42ab2496871f",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: pummel"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_06.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "5dd1cdcb-6c4f-4c1e-a707-2f0d0ff68505",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: fthrow_brace"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_07.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "4ca65b04-38b8-435d-ac06-cc4874542e97",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: fthrow_push"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_08.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "5b691c4a-401d-44b7-b8c6-084b722520a6",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: bthrow_turn"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_09.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "01275fe3-7ca8-47fb-acae-444ae85d83d5",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: bthrow_heave"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_10.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "c46d058d-05ec-4315-8ba0-4851c9a562b0",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: bthrow_follow"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_11.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "42de1081-7714-40f9-b2e0-4617b622e19e",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: uthrow_crouch"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_12.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "72cf5e4b-9502-4231-9454-dd20d6d7e350",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: uthrow_launch"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_13.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "e63c1395-eb87-4f22-b0b7-611b3eb46a65",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: uthrow_follow"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_14.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "daf30219-6a0a-4894-82ec-f39dd88a801d",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dthrow_lift"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_15.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "a5f6aef1-e71f-41f9-9c87-bc8f9160524e",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dthrow_slam"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_16.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "0c8efeb7-10c2-4791-89f1-ada671f05df3",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: dthrow_pin"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_17.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "2e7f26cc-36d2-4931-888d-211f31aa9868",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: stool_jump"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_18.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "9e17f285-b4ad-4b5f-af26-78352fee0a7b",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_grabbed"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_19.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "daf91d62-3805-48f6-b5be-81bf0a6c464f",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_pummeled"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_20.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "0b7333d4-da9e-4911-a8ea-3e14cf38ac10",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_thrown"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_21.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "b411c653-5c1c-4a22-8db2-67ea994033e2",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_stooled"
+ },
+ {
+  "file": "art/reference/ronin/grab_b/draw_22.png",
+  "model": "gpt_image_2_6 (high, 1k, 1:1; refs: grab_b pose, warrior_ronin ab02dc00, the idle drawing 2a1b13dd)",
+  "job_id": "12650a9a-9135-4acc-98e2-1a0a20329900",
+  "credits": 1.25,
+  "prompt_short": "Grab batch: v_treadfall"
  }
 ]
