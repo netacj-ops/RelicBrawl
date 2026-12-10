@@ -11,6 +11,15 @@ const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped
 # hitch the game runs several ticks a frame to catch up, and they must not count as silence
 const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
+## Physics ticks one frame may run to catch up, online (Godot's default is 8). A 4-player rollback can take most of
+## a frame (the audit's #22); 8 of them in one frame on the single-threaded web build make that frame so long that
+## the next is due at once, and the page never gets to its network messages. A late game waits for the others
+## (Rollback's time sync), so fewer catch-up ticks cost only a moment of slow motion.
+const CATCH_UP := 2
+static var _sessions := 0  # NetGames alive: the first one lowers Godot's catch-up, the last one puts it back
+static var _catch_up_before := 8
+## Shown in every lobby: a browser stops a hidden tab, and after TIMEOUT_MS the others hand his fighter to the CPU.
+const KEEP_IN_FRONT := "Keep this window in front: hidden for 5 s, you drop out"
 const PING := 2
 const PONG := 3
 
@@ -55,6 +64,17 @@ func _init(tuning: Tuning, moves: Moves, net_: Transport, bot: Callable) -> void
 	_moves = moves
 	net = net_
 	_bot = bot
+	if _sessions == 0:
+		_catch_up_before = Engine.max_physics_steps_per_frame
+		Engine.max_physics_steps_per_frame = mini(CATCH_UP, _catch_up_before)
+	_sessions += 1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_sessions -= 1
+		if _sessions == 0:
+			Engine.max_physics_steps_per_frame = _catch_up_before
 
 
 ## One 60 Hz tick with this player's input. True when the sim stepped a new frame (its events are fresh).
@@ -152,6 +172,11 @@ func _end(why: String) -> bool:
 
 func _lobby(others: PackedInt32Array) -> void:
 	if net.me == 0:
+		for seat: int in _links.keys():  # he left: the room gives his seat to the next friend, who must not get his pick
+			if not seat in others and not seat in net.joining():
+				_links.erase(seat)
+				_picks.erase(seat)
+				_names.erase(seat)
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
 		for seat in others:
 			lines.append("Player %d %s" % [seat + 1, "is in" if _links.get(seat, -1) == others.size() else "is connecting..."])
@@ -161,6 +186,7 @@ func _lobby(others: PackedInt32Array) -> void:
 			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else "Connecting everyone..."))
 		if others.size() > 1:
 			lines.append("3 and 4 players is in testing: it may drop players")
+		lines.append(KEEP_IN_FRONT)
 		status = "\n".join(lines)
 		if not _said_room:
 			_said_room = true
@@ -173,7 +199,7 @@ func _lobby(others: PackedInt32Array) -> void:
 		_host_seen = true
 		if _ticks % 30 == 2:
 			_tell(0, {"links": others.size(), "fighter": fighter, "name": player_name})
-		status = "In room %s with %d players\nWaiting for the host to start..." % [net.code, others.size() + 1]
+		status = "In room %s with %d players\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1, KEEP_IN_FRONT]
 	elif _host_seen:
 		_end("The host left the room")
 	else:

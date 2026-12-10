@@ -35,6 +35,8 @@ var _dirty := -1  # the earliest frame stepped with a wrong guess, -1 = none
 var _won := -1  # the frame the winner first showed, as this peer steps it now; -1 = no winner
 var _next_check := CHECK_EVERY
 var _ticks := 0
+var _events: Array[Dictionary] = []  # events of the frames stepped since take_events(), re-steps' too
+var _shown: Dictionary = {}  # [frame, event] -> true: events already handed out, so a re-step's copy is not
 
 
 func _init(sim: Sim, local: int, delay: int) -> void:
@@ -76,7 +78,8 @@ func tick(local_input: int) -> bool:
 	_ticks += 1
 	_resim()
 	_check()
-	stalled = sim.frame - confirmed() > MAX_ROLLBACK or (_ahead() and _ticks % 8 == 0)
+	var lead: int = _lead()  # wait more often the further ahead: 1 frame ahead every 8th tick, 4 or more every tick
+	stalled = sim.frame - confirmed() > MAX_ROLLBACK or (lead > 0 and _ticks % maxi(8 / lead, 1) == 0)
 	if stalled or not desync.is_empty():
 		return false
 	_inputs[local].append(local_input & INPUT_MASK)  # for frame sim.frame + delay
@@ -141,12 +144,14 @@ func _add_remote(p: int, f: int, input: int) -> void:
 	_known[p] = f
 
 
-## True when this peer runs ahead of another: our view of them is at least 2 frames staler than theirs of us.
-func _ahead() -> bool:
+## How many frames this peer runs ahead of the slowest other: half of how much staler our view of him is than his
+## of us. 0 = not ahead. A slow device (50 Hz against 60) keeps it up, so the wait grows with it (the audit's #21).
+func _lead() -> int:
+	var lead := 0
 	for p in _known.size():
-		if p != local and _bot_from[p] < 0 and _their_frame[p] > 0 and (sim.frame - _known[p]) - _their_lag[p] >= 2:
-			return true
-	return false
+		if p != local and _bot_from[p] < 0 and _their_frame[p] > 0:
+			lead = maxi(lead, ((sim.frame - _known[p]) - _their_lag[p]) / 2)
+	return lead
 
 
 func _step() -> void:
@@ -168,6 +173,11 @@ func _step() -> void:
 				_inputs[p].append(guess)
 		inputs.append(_inputs[p][f])
 	sim.step(inputs)
+	for e in sim.events:
+		var key: Array = [f, e]  # the frame and the whole event: the same one again is a re-step's copy
+		if not _shown.has(key):
+			_shown[key] = true
+			_events.append(e)
 	if sim.winner() == -1:
 		_won = -1
 	elif _won < 0:
@@ -186,6 +196,18 @@ func _resim() -> void:
 	_dirty = -1
 	while sim.frame < target:
 		_step()
+
+
+## The events (Sim.events) of every frame stepped since the last call, for the effects: a rollback's re-stepped
+## frames give theirs too (a KO the late input revealed), each one once. Effects of a wrong guess are not taken back.
+func take_events() -> Array[Dictionary]:
+	var out := _events
+	_events = []
+	if _shown.size() > 256:  # only frames a rollback can still reach need remembering
+		for key: Array in _shown.keys():
+			if key[0] < sim.frame - RING:
+				_shown.erase(key)
+	return out
 
 
 ## Takes the checksum of each check frame once the frames before it are confirmed.

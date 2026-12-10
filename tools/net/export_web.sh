@@ -30,7 +30,14 @@ for (let i = 0; i < n; i++) {
   frames.push(document.body.appendChild(f));
 }
 frames[0].src = q + "host=1";               // the host tells this page its room code, the rest join it
-addEventListener("message", e => frames.slice(1).forEach(f => f.src = q + "join=" + e.data), { once: true });
+addEventListener("message", function code(e) {  // only from our own game: any page can post to this one
+  if (e.origin !== location.origin || !/^[A-Z0-9]{3,8}$/.test(e.data)) return;
+  removeEventListener("message", code);
+  frames.slice(1).forEach(f => f.src = q + "join=" + e.data);
+});
 </script>
 HTML
+# No other site may put the game in a frame (Cloudflare's static assets read this file).
+echo "/*
+  Content-Security-Policy: frame-ancestors 'self'" > "$OUT/_headers"
 ls -la "$OUT"
