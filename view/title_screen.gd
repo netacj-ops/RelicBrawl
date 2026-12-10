@@ -8,6 +8,8 @@ signal start
 
 const DECK := 437.0  # the causeway's walking line on the plate, in view px
 const GRADE := Color(0.86, 0.8, 0.88)  # the fighters, toned into the dusk (the approved sample's grade)
+const SIZE := 0.85  # the fighters' size on the card (art/reference/owner_title_target.png): small, far out on the bridge
+const FOG := Color(0.31, 0.26, 0.28)  # the veil over the sea, the bridge and the fighters (measured off the target)
 
 var _t := 0.0
 var _press := Label.new()
@@ -27,28 +29,43 @@ func _init() -> void:
 	add_child(_glow)
 	var stage := Node2D.new()  # the two warriors, at their drawn size, on the deck
 	add_child(stage)
-	for spec: Array in [["gladiator", 300.0, false], ["ronin", 660.0, true]]:
+	for spec: Array in [["gladiator", 192.0, false], ["ronin", 768.0, true]]:  # clear of the middle posts
 		var f := FramePlayer.new(spec[0])
 		f.position = Vector2(spec[1], DECK)
-		if spec[2]:
-			f.scale.x = -1.0  # facing left: mirrored about the anchor (the node's position)
+		f.scale = Vector2(-SIZE if spec[2] else SIZE, SIZE)  # facing left: mirrored about the anchor (his feet)
 		f.modulate = GRADE
 		stage.add_child(f)
 		_fighters.append(f)
+	var veil := TextureRect.new()  # the fog: none in the sky, thickening down to the sea
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(FOG, 0.0))
+	ramp.set_color(1, Color(FOG, 0.34))
+	ramp.add_point(0.45, Color(FOG, 0.3))
+	var tex := GradientTexture2D.new()
+	tex.gradient = ramp
+	tex.fill_from = Vector2(0, 0.42)
+	tex.fill_to = Vector2(0, 0.72)
+	tex.width = 4
+	tex.height = 540
+	veil.texture = tex
+	veil.stretch_mode = TextureRect.STRETCH_SCALE
+	veil.size = Vector2(960, 540)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
 	var rain := Tempest.Rain.new()
 	rain.alpha = 0.3
 	add_child(rain)
 	var column := VBoxContainer.new()
-	column.position = Vector2(0, 74)
+	column.position = Vector2(0, 62)
 	column.size = Vector2(960, 0)
 	add_child(column)
-	Tempest.logo(column, 60)
+	Tempest.logo(column, 62)
 	_press.text = "P R E S S   S T A R T"
 	_press.add_theme_font_override("font", Tempest.HEAD)
 	_press.add_theme_font_size_override("font_size", 16)
 	_press.add_theme_color_override("font_color", Tempest.CREAM)
 	_press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_press.position = Vector2(0, 486)
+	_press.position = Vector2(0, 455)
 	_press.size = Vector2(960, 24)
 	add_child(_press)
 
@@ -70,9 +87,4 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton:
 		_gone = true
 		get_viewport().set_input_as_handled()
-		var fade := ColorRect.new()  # a short fade to the menu: calm, no transition effect
-		fade.color = Color(Tempest.INK, 0.0)
-		fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(fade)
-		create_tween().tween_property(fade, "color:a", 1.0, 0.25).finished.connect(start.emit)
-
+		start.emit()  # main.gd's transition (a far bolt, the veil draining like rain) takes it to the menu
