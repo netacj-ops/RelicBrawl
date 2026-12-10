@@ -65,6 +65,8 @@ func _control(stage: Stage) -> void:
 			if state == State.AIR:  # he left: the press acts from the platform on this step (Ultimate)
 				var jumps: int = jumps_left
 				_air()
+				if jumps_left < jumps:
+					_stick_jump()  # Jump and a tap up on one frame are one jump: spend the flick too
 				jumps_left = jumps  # a jump off the platform is a jump of its own: he keeps his air jump (MVP §1.3)
 		State.LEDGE_HANG:
 			_hang(stage)

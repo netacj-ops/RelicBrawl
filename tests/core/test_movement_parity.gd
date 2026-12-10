@@ -909,12 +909,13 @@ func _on_the_respawn_platform(moves: Moves = null) -> void:
 
 ## The full audit's MOVE-2: the Jump press that takes him off the respawn platform is a jump of its own (the owner's
 ## pick, §1.3). He rises on that step at the double jump's speed and keeps his air jump. A tap up with stick jump
-## on is the same jump.
+## on is the same jump, and so is Jump with a tap up on one frame (a gamepad's jump up): one jump, not two.
 func test_a_jump_off_the_respawn_platform_keeps_the_air_jump() -> void:
 	var tap_up: int = InputFrame.pack(0, 0, -127, InputFrame.C_NONE, true)
-	for leave_by in [_in(J), tap_up]:
+	var both: int = InputFrame.pack(J, 0, -127, InputFrame.C_NONE, true)
+	for leave_by in [_in(J), tap_up, both]:
 		for held in [1, 12]:
-			var what: String = "%s held %d" % ["Jump" if leave_by == _in(J) else "tap up", held]
+			var what: String = "%s held %d" % [{_in(J): "Jump", tap_up: "tap up", both: "Jump and tap up"}[leave_by], held]
 			_on_the_respawn_platform()
 			var rise: int = -sim.tuning.air_jump + sim.tuning.gravity  # an air jump's speed after its first step
 			_hold(leave_by)
