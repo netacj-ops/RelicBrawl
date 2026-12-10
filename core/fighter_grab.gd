@@ -5,13 +5,14 @@ extends "res://core/fighter_shield.gd"
 ## each fighter's own side of it.
 
 
-## A grab press: the Grab button, or Shield and Attack pressed on the same frame. Either is used up. None without moves.
+## A grab press: the Grab button, or Shield and Attack both pressed and waiting with Shield held (so the pair buffers
+## through lag like the Grab button, attack audit #15). Either is used up. None without moves.
 func _grab_press() -> bool:
 	if _moves.is_empty():
 		return false
 	if _use(InputFrame.GRAB):
 		return true
-	if InputFrame.pressed(_input, prev_input, InputFrame.SHIELD) and InputFrame.pressed(_input, prev_input, InputFrame.ATTACK):
+	if InputFrame.held(_input, InputFrame.SHIELD) and _waiting(InputFrame.SHIELD) and _waiting(InputFrame.ATTACK):
 		_use(InputFrame.SHIELD)
 		_use(InputFrame.ATTACK)
 		return true

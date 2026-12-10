@@ -55,7 +55,8 @@ func test_equal_grounded_attacks_clank_and_both_rebound() -> void:
 	assert_eq([a.state, t.state], [S.REBOUND, S.REBOUND])
 	assert_eq([a.percent, t.percent], [0, 0], "nobody was hit")
 	assert_eq(a.stun, t.stun, "one length for both: the stronger hit's")
-	assert_true(a.stun >= 13 * 15 / 8 and a.stun <= Fighter.REBOUND_MAX, "floor((d + 4) x 15/8) for a 9 % hit")
+	assert_eq(a.stun, (9450 + 4000) * 15 / 8000, "floor((d + 4) x 15/8) for a fresh 9 % hit (x1.05, 9.45 %): 25 (attack audit #45)")
+	assert_eq(a.hitlag, t.hitlag, "one freeze for both")
 	for k in a.hitlag + a.stun + 2:
 		_step()
 	assert_eq([a.state, t.state], [S.IDLE, S.IDLE], "then both act")
@@ -65,12 +66,18 @@ func test_aerials_never_clank() -> void:
 	var t := _setup(250)
 	var a: Fighter = sim.fighters[0]
 	_attack(a, "ftilt")
-	_attack(t, "ftilt")
+	_attack(t, "nair")
 	t.state = S.AIR_ATTACK
-	t.move = Moves.id_of("nair")
+	t.ground = -1  # really in the air, so his nair comes out (attack audit #43)
+	t.y -= 12 * Fighter.SUB
+	t.vy = 0
+	var hits := 0
 	for k in 20:
 		_step()
 		assert_false(_seen("clank"))
+		for e in sim.events:
+			hits += 1 if e.type == "hit" else 0
+	assert_gt(hits, 0, "the boxes met and hit: no clank")
 
 
 func test_a_weak_hit_off_an_edge_with_his_back_to_it_is_an_edge_slip() -> void:
@@ -163,4 +170,152 @@ func test_save_and_load_carry_the_footstool_wait() -> void:
 	a.stool_wait = 0
 	sim.load_state(saved)
 	assert_eq(a.stool_wait, 5)
-	assert_gt(t.x, 0)
+	assert_eq(t.stool_wait, 0)
+
+
+## A over T's head, in the air, falling no faster than 0, his air jump spent.
+func _over(t: Fighter, up_px: int) -> Fighter:
+	var a: Fighter = sim.fighters[0]
+	a.x = t.x
+	a.y = t.y - up_px * Fighter.SUB
+	a.ground = -1
+	a.state = S.AIR
+	a.vy = 0
+	a.jumps_left = 0
+	return a
+
+
+## Attack audit #7, #8, #9 and #14: a launch still flying is never cancelled by a footstool; no footstool off a
+## ledge-hanging fighter; the box sits on his body's real top (12 px up when he lies down); a tap jump footstools too.
+func test_footstool_spares_a_launch_and_a_ledge_and_takes_the_real_head_and_a_tap_jump() -> void:
+	var t := _setup()
+	t.ground = -1
+	t.state = S.TUMBLE
+	t.state_frame = 5
+	t.y -= 30 * Fighter.SUB
+	t.stun = 40
+	t.kb_speed = 2400
+	_over(t, 44)
+	_step(InputFrame.NEUTRAL | InputFrame.JUMP)
+	assert_true(_seen("footstool"), "he still jumps off")
+	assert_eq(t.state, S.TUMBLE, "the launch flies on")
+	assert_gt(t.kb_speed, 0)
+	t = _setup()
+	t.ground = -1
+	t.state = S.LEDGE_HANG
+	_over(t, 44)
+	_step(InputFrame.NEUTRAL | InputFrame.JUMP)
+	assert_false(_seen("footstool"), "not off a ledge-hanging head")
+	t = _setup()
+	t.state = S.KNOCKDOWN
+	t.stun = 60
+	_over(t, 44)
+	_step(InputFrame.NEUTRAL | InputFrame.JUMP)
+	assert_false(_seen("footstool"), "44 px over a lying fighter: clear of his body")
+	t = _setup()
+	t.state = S.KNOCKDOWN
+	t.stun = 60
+	_over(t, 16)
+	_step(InputFrame.NEUTRAL | InputFrame.JUMP)
+	assert_true(_seen("footstool"), "on his lying body's top")
+	t = _setup()
+	var a := _over(t, 44)
+	var flick := InputFrame.pack(0, 0, -127, InputFrame.C_NONE, true)
+	_step(InputFrame.pack(0, 0, 0, InputFrame.C_NONE, true))
+	_over(t, 44)
+	_step(flick)
+	assert_true(_seen("footstool"), "a tap jump over his head")
+	assert_eq(a.jumps_left, 0)
+
+
+## Attack audit #5, #12 and #45: a clank one side wins. The jab rebounds, the fsmash goes on, both freeze for the same
+## time, and the winner's still-live box never hits the loser afterwards. No SDI in the freeze.
+func test_the_clank_winner_goes_on_without_hitting_the_loser() -> void:
+	var t := _setup(250)
+	var a: Fighter = sim.fighters[0]
+	_attack(a, "fsmash")
+	a.state_frame = 13
+	_attack(t, "jab1")
+	t.state_frame = 3
+	t.sdi_wait = 1  # as if a hit had armed it before
+	_step()
+	assert_true(_seen("clank"))
+	assert_eq([a.state, t.state], [S.ATTACK, S.REBOUND], "15 % against 2.5 %: only the jab rebounds")
+	assert_eq(a.hitlag, t.hitlag)
+	var x: int = t.x
+	_step(N, InputFrame.pack(0, 127, 0))
+	assert_eq(t.x, x, "no SDI in a clank's freeze")
+	for k in 40:
+		_step()
+	assert_eq(t.percent, 0, "the frozen fsmash never hit him")
+
+
+## Attack audit #6: three ftilts meet on one frame. Every pair clanks, whatever the ports: nobody is hit.
+func test_a_three_way_clank_does_not_depend_on_ports() -> void:
+	sim = Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())
+	for i in 3:
+		var f: Fighter = sim.fighters[i]
+		f.spawn([220, 250, 221][i], 200)
+		f.ground = 0
+		f.y = sim.stage.surface_y(0)
+		f.facing = [1, -1, 1][i]
+		_attack(f, "ftilt")
+		f.state_frame = 7
+	sim.step(PackedInt32Array([N, N, N]))
+	var clanks := 0
+	for e in sim.events:
+		clanks += 1 if e.type == "clank" else 0
+	assert_eq(clanks, 3)
+	for i in 3:
+		assert_eq(sim.fighters[i].percent, 0, "player %d" % i)
+
+
+## Attack audit #46 and #47: the clank's loser still hits a bystander on the clank frame, and keeps the clank's freeze.
+func test_a_clank_loser_still_hits_a_bystander() -> void:
+	sim = Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())
+	for i in 3:
+		var f: Fighter = sim.fighters[i]
+		f.spawn([220, 250, 236][i], 200)
+		f.ground = 0
+		f.y = sim.stage.surface_y(0)
+		f.state = S.IDLE
+		f.facing = [1, -1, 1][i]
+	var a: Fighter = sim.fighters[0]
+	_attack(a, "jab1")
+	a.state_frame = 3
+	_attack(sim.fighters[1], "fsmash")
+	sim.fighters[1].state_frame = 13
+	sim.step(PackedInt32Array([N, N, N]))
+	var a_hit_b := false
+	for e in sim.events:
+		a_hit_b = a_hit_b or (e.type == "hit" and e.attacker == 0 and e.target == 2)
+	assert_true(_seen("clank"))
+	assert_true(a_hit_b, "his jab still lands on the bystander that frame")
+	assert_eq(a.state, S.REBOUND, "then he rebounds")
+	assert_gte(a.hitlag, sim._clank_lag[0], "the clank's freeze is kept")
+
+
+## Attack audit #48 and #52: an edge slip begun in a freeze shows its effect once; the footstool's fall slows in the air.
+func test_edge_slip_effect_once_and_tread_fall_air_friction() -> void:
+	var t := _setup()
+	t.ground = -1
+	t.y -= 60 * Fighter.SUB
+	t.state = S.EDGE_SLIP
+	t.state_frame = 0
+	t.hitlag = 5
+	var slips := 0
+	for k in 8:
+		_step()
+		for e in sim.events:
+			slips += 1 if e.type == "edge_slip" else 0
+	assert_eq(slips, 1)
+	t = _setup()
+	t.ground = -1
+	t.y -= 60 * Fighter.SUB
+	t.state = S.TREAD_FALL
+	t.state_frame = 0
+	t.vx = 1000
+	for k in 10:
+		_step()
+	assert_lt(t.vx, 1000, "air friction")
+

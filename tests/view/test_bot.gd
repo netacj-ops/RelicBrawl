@@ -573,4 +573,44 @@ func test_a_held_cpu_mashes() -> void:
 		if InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.ATTACK):
 			presses += 1
 	assert_eq(presses, 4, "a press every other frame")
+	for mode: int in [STAND, Bot.Mode.SHIELD]:  # the practice dummies don't mash (attack audit #28)
+		for k in 8:
+			sim.frame = k
+			assert_false(InputFrame.held(Bot.think(sim, 1, mode), InputFrame.ATTACK), "mode %d" % mode)
+
+
+## Attack audit #27: the CPU's shield is not held through a whole smash charge (it would break).
+func test_the_cpu_does_not_shield_through_a_smash_charge() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	me.x = target.x + 24 * SUB
+	me.facing = -1
+	me.state = S.SHIELD
+	me.state_frame = 1
+	target.state = S.ATTACK
+	target.move = Moves.NAMES.find("fsmash")
+	target.state_frame = 6  # held at its charge frame
+	target.charge = 30
+	assert_true(target.charging())
+	var held := 0
+	for k in 8:
+		sim.frame = k
+		held += 1 if InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD) else 0
+	assert_lt(held, 8, "the shield is let go at times while he charges")
+
+
+## Attack audit #58: from 30 px the CPU walks in on a shield and grabs it (it used to stop at 34 px, out of reach).
+func test_the_cpu_walks_in_to_grab_a_shield() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	me.x = target.x + 30 * SUB
+	me.facing = -1
+	var grabs := 0
+	for n in 600:
+		sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.SHIELD), Bot.think(sim, 1, FIGHT)]))
+		for e in sim.events:
+			grabs += 1 if e.type == "grab" and e.attacker == 1 else 0
+	assert_gt(grabs, 2, "it grabs the shield again and again")
 

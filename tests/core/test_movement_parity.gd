@@ -532,6 +532,8 @@ func test_states_that_slide_off_an_edge() -> void:
 	assert_eq(f.state, S.HITSTUN, "HITSTUN slides off in hitstun")
 	assert_eq(f.ground, -1)
 	assert_eq(f.stun, 9, "the stun counter ran once")
+	_slide_off(S.HITSTUN, 10, -1, -1)
+	assert_eq(f.state, S.EDGE_SLIP, "his back to the edge: the edge slip")
 	_slide_off(S.DOWN_DAMAGE, 100)
 	assert_eq(f.state, S.TUMBLE, "DOWN_DAMAGE slides off tumbling")
 	assert_eq(f.ground, -1)
@@ -546,9 +548,10 @@ func test_states_that_slide_off_an_edge() -> void:
 
 
 ## On the floor 1 px from its right end, sliding right at 2 px a frame in `state`; then one neutral step.
-func _slide_off(state: int, stun: int, move: int = -1) -> void:
+func _slide_off(state: int, stun: int, move: int = -1, facing: int = 1) -> void:
 	f.spawn(150, 200)
 	_hold(N, 10)
+	f.facing = facing  # 1: facing out of the right edge he slides off; -1: his back to it (attack audit #73)
 	f.state = state
 	f.state_frame = 0
 	f.stun = stun

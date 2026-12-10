@@ -394,6 +394,7 @@ func spawn(px: int, py: int) -> void:
 	sdi_wait = -1
 	sdi_buf = 0
 	short_hop = 0
+	parried = 0
 	stale = 0
 	smash_dir = 0
 	flicks = FLICKS_EMPTY

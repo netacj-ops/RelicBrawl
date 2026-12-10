@@ -22,8 +22,9 @@ static func think(sim: Sim, me: int, mode: int) -> int:
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
 		return N
-	if f.state == S.HELD:  # mash to get out (research [04] 1.5: a high-level CPU presses every 2 to 3 frames)
-		return InputFrame.pack(InputFrame.ATTACK if sim.frame % 2 == 0 else 0, 0, 0)
+	if f.state == S.HELD:  # mash to get out (research [04] 1.5: a high-level CPU presses every 2 to 3 frames); the
+		# practice dummies stay neutral (MVP §9, attack audit #28)
+		return InputFrame.pack(InputFrame.ATTACK if sim.frame % 2 == 0 and mode == Mode.FIGHT else 0, 0, 0)
 	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY:
 		return N
 	var press: bool = sim.frame % 2 == 0  # every press is a tap, so the hold buffer never keeps one alive
@@ -69,12 +70,16 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(t) in [1, 2, 3]:
 		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
-	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0:
+	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0 and not t.charging():  # not through a charge (#27)
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
 	if f.state == S.GRAB_HOLD:
 		return _hold(f, t, dice, press)
 	if ground and f.state in ACT_STATES and t.shielding() and f.facing == toward and absi(dx) <= 22 and absi(dy) <= 20 and dice < 60:
 		return _tap(press, InputFrame.GRAB, 0, 0)  # the answer to a shield: grab it
+	if ground and t.shielding() and absi(dx) <= 34 and absi(dy) <= 20 and dice < 85:  # rule 12 stopped at 34 px, out of
+		if absi(dx) <= 22 and f.facing == toward:  # grab reach, and jabbed the shield on (attack audit #58): stop jabbing,
+			return _tap(press, InputFrame.GRAB, 0, 0)  # walk in and grab (a Grab press waits for the jab's iasa)
+		return InputFrame.pack(0, toward * 64, 0)
 	if not safe and ground and dy < -30 and absi(dx) < 30:
 		if dice < 50:
 			if t.percent >= 90000:

@@ -105,12 +105,19 @@ func test_no_shield_grab_in_the_4_frames_after_shieldstun() -> void:
 	while t.state == S.SHIELD_STUN:
 		_step([N, SH])
 	assert_eq(t.state, S.SHIELD, "the stun is over")
-	for k in Fighter.SHIELD_GRAB_WAIT - 1:
-		_step([N, SH | InputFrame.ATTACK if k == 0 else SH])
-		assert_eq(t.state, S.SHIELD, "frame %d after: no grab yet" % k)
-	_step([N, SH])
-	_step([N, SH | InputFrame.GRAB])
-	assert_eq(t.state, S.GRAB, "then it comes")
+	var saved := sim.save_state()
+	for press in Fighter.SHIELD_GRAB_WAIT + 2:  # a press on each frame, from a fresh copy each time (attack audit #44)
+		for button: int in [InputFrame.ATTACK, InputFrame.GRAB]:
+			sim.load_state(saved)
+			var came := -1
+			for k in Fighter.SHIELD_GRAB_WAIT + 4:
+				_step([N, SH | (button if k == press else 0)])
+				if t.state == S.GRAB:
+					came = k
+					break
+			assert_eq(came, maxi(press, Fighter.SHIELD_GRAB_WAIT - 1),
+				"pressed %d frames after: it waits out the lock (%d frames, the stun's last one counted), then comes (audit #51)"
+				% [press, Fighter.SHIELD_GRAB_WAIT])
 
 
 func test_the_attacker_cannot_grab_the_shield_he_just_hit() -> void:
@@ -263,11 +270,33 @@ func test_a_grabber_hit_as_he_grabs_loses_the_grab() -> void:
 		_step()
 	c.state = S.ATTACK
 	c.move = Moves.id_of("jab1")
-	c.state_frame = c._moves.get_move(c.move).hitboxes[0].first - 2  # its first hitbox comes out with the grab box
+	c.state_frame = c._moves.get_move(c.move).hitboxes[0].first - 1  # its first hitbox comes out on the grab box's frame
 	c.hit_mask = 0
+	var grabbed := false
+	var hit_on := -1
 	for k in 3:
 		_step()
-	assert_ne(t.state, S.HELD, "the hit beat the grab")
+		grabbed = grabbed or not _events("grab").is_empty()
+		if hit_on < 0 and not _events("hit").is_empty():
+			hit_on = k
+	assert_false(grabbed, "the hit landed on the grab's frame and beat it (attack audit #42)")
+	assert_eq(a.state, S.HITSTUN)
+	assert_eq(t.percent, Fighter.GRAB_BREAK_DAMAGE, "the one he reached takes 3 %")
+
+
+## Attack audit #11: A catches T on the frame T catches C. T was caught, not hit: C takes nothing.
+func test_a_chain_of_grabs_on_one_frame_costs_the_last_one_nothing() -> void:
+	var t := _setup(3, 240)
+	var c: Fighter = sim.fighters[2]
+	t.facing = 1
+	c.x = t.x + 20 * Fighter.SUB
+	c.facing = -1
+	_step([G, G, N])
+	for k in 8:
+		_step()
+	assert_eq(t.state, S.HELD)
+	assert_eq(c.percent, 0, "no 3 % from nobody")
+	assert_true(_events("damage").is_empty())
 
 
 func test_jab_continues_with_grab_and_dash_and_pivot_grabs_come_out() -> void:
@@ -290,7 +319,16 @@ func test_jab_continues_with_grab_and_dash_and_pivot_grabs_come_out() -> void:
 	a.state_frame = 0
 	_step([G])
 	assert_eq([a.state, a.grab_kind], [S.GRAB, 1], "in a dash attack's first 3 frames: the boost grab")
-	assert_gt(t.x, 0)
+	_setup(2, 300)
+	a = sim.fighters[0]
+	a.state = S.ATTACK
+	a.move = Moves.id_of("jab1")
+	a.state_frame = 0
+	var jab: Moves.Move = a._moves.get_move(a.move)
+	while a.state_frame < jab.next_from_whiff:
+		_step()
+	_step([G])
+	assert_eq([a.state, a.move], [S.ATTACK, jab.next], "Grab continues a jab (attack audit #44)")
 
 
 func test_save_and_load_carry_a_hold() -> void:
@@ -349,4 +387,84 @@ func test_an_airborne_catch_lands_him_and_the_edge_hold_stays_in_the_air() -> vo
 		_step()
 	assert_lte(t.x, x0, "no snap back onto the stage: the release only pushes him away")
 	assert_gt(t.y, a.y, "he drops")
+
+
+## Attack audit #13: a throw that tumbles him is DI'd from his stick: held up, the launch angle turns.
+func test_a_throw_is_DId() -> void:
+	var angles := []
+	for sy: int in [0, -127]:
+		var t := _setup()
+		t.percent = 120000
+		_grab()
+		_step([InputFrame.pack(0, 127, 0), InputFrame.pack(0, 0, sy)])
+		while _events("throw").is_empty() and t.state == S.HELD:
+			_step([N, InputFrame.pack(0, 0, sy)])
+		assert_eq(t.state, S.TUMBLE)
+		angles.append(t.kb_angle)
+	assert_ne(angles[0], angles[1], "the stick turned the throw's launch")
+
+
+## Attack audit #15, #16, #49 and #50: Shield + Attack pressed in landing lag grabs when the lag ends; Grab grabs in a
+## skid and air-dodges in the air; Grab is an action at a move's iasa; the next pummel is not buffered in a freeze.
+func test_grab_presses_buffer_and_work_everywhere() -> void:
+	_setup(2, 300)
+	var a: Fighter = sim.fighters[0]
+	a.state = S.LANDING
+	a.land_lag = 4
+	_step([SH | InputFrame.ATTACK])
+	for k in 6:
+		_step([SH])
+		if a.state != S.LANDING:
+			break
+	assert_eq(a.state, S.GRAB, "buffered Shield + Attack: a grab")
+	_setup(2, 300)
+	a = sim.fighters[0]
+	a.state = S.SKID
+	a.state_frame = a._t.skid_act_frame
+	_step([G])
+	assert_eq(a.state, S.GRAB, "Grab in a skid")
+	_setup(2, 300)
+	a = sim.fighters[0]
+	a.ground = -1
+	a.state = S.AIR
+	a.y -= 60 * Fighter.SUB
+	_step([G])
+	assert_eq(a.state, S.AIR_DODGE, "Grab in the air: an air dodge")
+	_setup(2, 300)
+	a = sim.fighters[0]
+	a.state = S.ATTACK
+	a.move = Moves.id_of("ftilt")
+	a.state_frame = 20
+	var ft: Moves.Move = a._moves.get_move(a.move)
+	_step([G])
+	while a.state == S.ATTACK:
+		_step()
+	assert_eq(a.state, S.GRAB, "Grab waits for iasa")
+	assert_lt(a.state_frame + ft.iasa, ft.len, "and comes out there, before the move's end")
+	var t := _setup()
+	_grab()
+	a = sim.fighters[0]
+	_step([N | InputFrame.ATTACK])
+	assert_eq(a.state, S.GRAB_PUMMEL)
+	_step([N | InputFrame.ATTACK])  # pressed in the pummel's freeze
+	var pummels := 0
+	for k in 40:
+		_step()
+		pummels += _events("pummel").size()
+	assert_eq(pummels, 0, "a press in the freeze is dropped, not the next pummel")
+	assert_eq(t.state, S.HELD)
+
+
+## Attack audit #4 and #10: a parry cut short leaves nothing for the next block; a fighter in older hitstun is grabbable.
+func test_a_cut_parry_is_forgotten_and_old_hitstun_is_grabbable() -> void:
+	var t := _setup()
+	t.parry(5, 0)
+	t.break_shield()
+	t.block(5, 0)
+	assert_eq(t.parried, 0)
+	t = _setup()
+	t.state = S.HITSTUN
+	t.state_frame = 10
+	t.stun = 20
+	assert_eq(_grab(), 6, "his hitstun is from an earlier frame: caught")
 

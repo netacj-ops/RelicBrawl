@@ -27,7 +27,8 @@ func _ground_control() -> void:
 				_run()
 		State.SKID:
 			var act: bool = state_frame >= _t.skid_act_frame
-			if not (_jump_attack() or (act and (_ground_dodge(true) or _ground_shield())) or _skid_table() or _ground_jump()):
+			if not (_jump_attack() or (act and (_ground_grab(1) or _ground_dodge(true) or _ground_shield())) or _skid_table()
+					or _ground_jump()):  # a Grab press in a skid grabs (attack audit #16)
 				_skid()
 		State.RUN_TURN:
 			if not (_jump_attack() or _run_turn_grab() or _back_roll() or _up_smash() or _ground_jump()):

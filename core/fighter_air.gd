@@ -5,7 +5,7 @@ extends "res://core/fighter_physics.gd"
 
 ## Shield through the buffer, once per airtime: neutral below AIR_DODGE_STICK, else exactly the stick's way.
 func _start_air_dodge() -> bool:
-	if dodged != 0 or not _use(InputFrame.SHIELD):
+	if dodged != 0 or not (_use(InputFrame.SHIELD) or _use(InputFrame.GRAB)):  # Grab in the air: an air dodge (audit #16)
 		return false
 	_enter(State.AIR_DODGE)
 	dodge_tick = 0
@@ -72,7 +72,7 @@ func _air() -> void:
 		return
 	if _aerial():
 		pass
-	elif _stool >= 0 and stool_wait == 0 and _use(InputFrame.JUMP):  # the footstool [07] 1.10: a full jump off his head,
+	elif _stool >= 0 and stool_wait == 0 and (_use(InputFrame.JUMP) or _stick_jump()):  # the footstool [07] 1.10: a jump off his head,
 		vy = -_t.short_hop                                             # the air jump kept
 		boost = _t.boost_frames
 		short_hop = 0

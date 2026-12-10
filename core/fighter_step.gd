@@ -22,8 +22,13 @@ func step(input: int, stage: Stage) -> void:
 		hitlag -= 1
 		if state == State.HELD:
 			hold -= _mash()  # he can mash through a pummel's freeze (W Pummel)
+		elif state == State.GRAB_PUMMEL:  # the next pummel is not buffered through this one's freeze (research [04] 1.6)
+			_use(InputFrame.ATTACK)
+			_use(InputFrame.GRAB)
 		if sdi_wait >= 0:
 			_sdi(stage)
+		if hitlag == 0:
+			sdi_wait = -1  # SDI lives only in the freeze a hit or block armed, never a later clank, parry or pummel (audit #12)
 		if hitlag == 0 and state_frame == 0 and state == State.TUMBLE and stun > 0 and launched == 0:
 			launch_start(true)
 		prev_input = input
@@ -102,6 +107,8 @@ func _control(stage: Stage) -> void:
 			if state_frame >= TREAD_FALL_FRAMES:
 				_enter(State.AIR)
 				_air()
+			else:
+				vx = _approach(vx, 0, _t.air_friction)  # no control, but the air still slows him (attack audit #52)
 		State.REBOUND, State.STOOLED:  # can't act until it ends; Sim set its length in stun
 			if ground >= 0:
 				vx = _approach(vx, 0, _t.traction)

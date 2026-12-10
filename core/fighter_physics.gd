@@ -50,7 +50,7 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 		ledge = -1
 		facing = toward
 		if lag == 0 and s == State.TUMBLE:
-			launch_start(false)
+			launch_start(true)  # a throw (no hitlag) is DI'd and LSI'd from his stick now (attack audit #13)
 	ledge_cooldown = HIT_LEDGE_LOCKOUT
 	ledge_grabs = 0
 	dodged = 0

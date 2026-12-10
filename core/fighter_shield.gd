@@ -22,6 +22,7 @@ func block(shieldstun: int, push: int) -> void:
 	_enter(State.SHIELD_STUN)
 	stun = shieldstun
 	vx = push
+	parried = 0  # a parry cut short (a break, a grab, a hit) never carries into the next block (attack audit #4)
 
 
 ## Called by the Sim for a parried hit: the block's shieldstun (x1), a small push, and he acts at once when it ends.
@@ -51,8 +52,8 @@ func _shield() -> void:
 	if catch_wait == 0 and not _moves.is_empty() and (_use(InputFrame.GRAB) or _use(InputFrame.ATTACK)):
 		_start_grab(0)  # the shield grab: Attack or Grab with the shield up, no drop (research [04] 1.1)
 		return
-	if _use(InputFrame.ATTACK):
-		pass  # in the 4 frames after shieldstun: used up, and nothing else happens on this step
+	if catch_wait > 0 and _waiting(InputFrame.ATTACK):
+		pass  # in the 4 frames after shieldstun an Attack press waits, and is the shield grab when they end (audit #51)
 	elif _ground_jump(not _shield_locked()):
 		return
 	elif not InputFrame.held(_input, InputFrame.SHIELD) and state_frame >= SHIELD_MIN:

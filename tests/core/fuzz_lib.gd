@@ -808,7 +808,10 @@ class Checker:
 			elif f.stun < 0:
 				note("stale_negative_stun_in_%s" % S.keys()[s])
 			# --- speeds ---
-			_range("vx", i, f.vx, -Fighter.GROUND_SPEED_MAX, Fighter.GROUND_SPEED_MAX)
+			var vx_max: int = Fighter.GROUND_SPEED_MAX
+			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
+				vx_max = 1680  # a directional air dodge's pull (MVP §6.6): 1680 on its first frame
+			_range("vx", i, f.vx, -vx_max, vx_max)
 			_range("vy", i, f.vy, -t.full_hop_boost, t.fast_fall)
 			_range("kb_speed", i, f.kb_speed, 0, 44000)
 			_range("rebound", i, f.rebound, -600, 600)
