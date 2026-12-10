@@ -63,7 +63,7 @@ func test_every_hint_line_fits_the_screen() -> void:
 			assert_lte(right, Hud.VIEW.x - 10.0, "size %d ends at %.0f px: %s" % [c[3], right, c[2]])
 			if c[2] != FOUR_PADS:
 				assert_eq(c[3], 12, "it fits at 12: %s" % c[2])
-		assert_eq(lines, 3 if hud.debug else 1, "three lines with F1, the pad line alone without")
+		assert_eq(lines, 3 if hud.debug else 2, "keyboard 1's keys and the pads (MVP 2.5); with F1 the dev keys too")
 
 
 ## The name tags go under the meters, which a fighter low on the screen has his tag behind (asked: not over the cards).
@@ -109,3 +109,27 @@ func test_a_tag_stays_on_screen_at_the_top() -> void:
 	assert_eq(hud.tag_tip(1), Vector2(200, 22))
 	f.y = 15 * Fighter.SUB  # middle off the top: the arrow instead
 	assert_false(hud.tag_tip(1).is_finite())
+
+
+## The owner: hide the tags during the victory poses.
+func test_no_tags_once_someone_has_won() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[0]
+	f.x = 240 * Fighter.SUB
+	f.y = 220 * Fighter.SUB
+	assert_true(hud.tag_tip(0).is_finite())
+	hud.sim.fighters[1].lives = 0
+	hud.sim.fighters[1].state = Fighter.State.OUT
+	assert_eq(hud.sim.winner(), 0)
+	assert_false(hud.tag_tip(0).is_finite(), "the winner's pose shows clear")
+
+
+## The hint is for each fight's first 10 s (MVP 2.5): nothing after, unless F1 is on.
+func test_the_hint_is_gone_after_the_first_seconds_unless_f1_is_on() -> void:
+	var hud := _hud(2)
+	for case: Array in [[false, false, 0], [false, true, 3], [true, false, 2]]:  # [hint, F1, text lines]
+		hud.hint = case[0]
+		hud.debug = case[1]
+		hud.calls.clear()
+		hud._paint()
+		assert_eq(hud.calls.filter(func(c: Array) -> bool: return c[0] == "text").size(), case[2], str(case))

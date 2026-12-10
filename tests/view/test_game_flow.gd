@@ -334,3 +334,20 @@ func test_online_the_reader_keeps_a_press_as_long_as_the_online_sim() -> void:
 	assert_ne(InputReader.tuning.buffer, file, "a local fight: the panel's buffer")
 	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
 	assert_eq(InputReader.tuning.buffer, game.net._tuning.buffer, "online: the online sim's")
+
+
+## The owner (via the review): the winner's name on the results screen and the placings by name.
+func test_the_results_name_the_players() -> void:
+	var sim := Sim.new(2, 1, 3)
+	sim.fighters[1].lives = 0
+	sim.fighters[1].state = Fighter.State.OUT
+	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	var screen := ResultsScreen.new(sim, colours, 3, false, PackedStringArray(["Neta", "CPU"]))
+	add_child_autofree(screen)
+	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_has(texts, "NETA WINS")
+	assert_has(texts, "Neta")
+	assert_has(texts, "CPU")
+	var old := ResultsScreen.new(sim, colours, 3, false)
+	add_child_autofree(old)
+	assert_has(old.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "PLAYER 1 WINS", "no names: as before")

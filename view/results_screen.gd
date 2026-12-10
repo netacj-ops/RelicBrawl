@@ -12,13 +12,16 @@ signal back
 const GRADE := Color(0.9, 0.85, 0.9)
 
 var _figure: FramePlayer
+var _names := PackedStringArray()
 var _t := 0.0
 var _armed: BaseButton = null
 
 
 ## sim: the ended match; colours: the players'; start_lives: each one's stocks at the start; online: the buttons say
 ## leave, not choose a stage.
-func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool) -> void:
+## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N".
+func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray()) -> void:
+	_names = names
 	layer = 8  # over the HUD (5), under the menus (10)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -55,7 +58,8 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool) -> v
 	col.size = Vector2(440, 0)
 	col.add_theme_constant_override("separation", 6)
 	root.add_child(col)
-	var who := Tempest.heading("DRAW" if w < 0 else "PLAYER %d" % (w + 1), 48)
+	var title: String = "DRAW" if w < 0 else "%s WINS" % _name(w).to_upper()
+	var who := Tempest.heading(title, 48 if title.length() <= 12 else 36)  # a 10-letter name still fits the column
 	if w >= 0:
 		who.add_theme_color_override("font_color", colours[w].lightened(0.45))
 	col.add_child(who)
@@ -111,7 +115,7 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	place.custom_minimum_size = Vector2(60, 0)
 	line.add_child(place)
 	var name := Label.new()
-	name.text = "Player %d" % (row[1] + 1)
+	name.text = _name(row[1])
 	name.custom_minimum_size = Vector2(130, 0)
 	line.add_child(name)
 	var stats := Label.new()
@@ -119,6 +123,10 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	stats.add_theme_color_override("font_color", Tempest.MUTED)
 	line.add_child(stats)
 	return line
+
+
+func _name(i: int) -> String:
+	return _names[i] if i < _names.size() and _names[i] != "" else "Player %d" % (i + 1)
 
 
 func _process(delta: float) -> void:
