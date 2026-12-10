@@ -8,6 +8,19 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const SILENT_MS = 15000; // a socket this old that never said hello gives its seat back (the game itself gives up at 10 s)
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
+// The pages that may use the rooms (and so the paid TURN relay): the game's two links, and a local build for tests.
+// A browser always sends its page's Origin, so another site's page cannot spend the relay. A script can make one up:
+// that is what the per-address limit (env.JOINS, cloudflare.config.ts) and the billing alert are for.
+const ORIGINS = /^(https:\/\/relic-brawl-(mvp|online)\.scratch-2026-11-27-0a6e7c\.workers\.dev|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+
+// A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
+function refused(why) {
+  const pair = new WebSocketPair();
+  pair[1].accept();
+  pair[1].send(JSON.stringify({ error: why }));
+  pair[1].close(1000, "refused");
+  return new Response(null, { status: 101, webSocket: pair[0] });
+}
 
 // STUN, plus Cloudflare's TURN relay for players whose routers block a direct connection (two homes often do).
 // The login is made here, lasts 4 hours and is all the game ever sees: the key stays in the Worker's secrets
@@ -35,6 +48,10 @@ export default {
     const m = new URL(request.url).pathname.match(/^\/room\/([A-Za-z0-9]{3,8})$/);
     if (!m) return new Response("Relic Brawl rooms", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
+    if (!ORIGINS.test(request.headers.get("Origin") || "")) return refused("This page may not use the Relic Brawl room server");
+    // 20 joins a minute from one address: a few friends behind one router retrying, not a script collecting logins.
+    const from = request.headers.get("CF-Connecting-IP") || "";
+    if (env.JOINS && from && !(await env.JOINS.limit({ key: from })).success) return refused("Too many tries: wait a minute and try again");
     const host = m[1] === "new";
     let code = m[1].toUpperCase();
     if (host) {
@@ -65,19 +82,13 @@ export class Room extends DurableObject {
       ws.close(1000, "no hello");
     }
     const taken = seated.map((a) => a.seat);
-    const pair = new WebSocketPair();
-    // A refusal is sent as a message and a close: a browser cannot read the status of a failed WebSocket.
     let refuse = "";
     if (host && taken.length > 0) refuse = "Could not make a room: try again";
     else if (!host && !taken.includes(0)) refuse = "No room with that code";
     else if (seated.some((a) => a.locked)) refuse = "That match has already started";
     else if (taken.length >= (seated.find((a) => a.seat === 0)?.seats || SEATS)) refuse = "That room is full";
-    if (refuse) {
-      pair[1].accept();
-      pair[1].send(JSON.stringify({ error: refuse }));
-      pair[1].close(1000, "refused");
-      return new Response(null, { status: 101, webSocket: pair[0] });
-    }
+    if (refuse) return refused(refuse);
+    const pair = new WebSocketPair();
     let seat = 0;
     while (taken.includes(seat)) seat++;
     this.ctx.acceptWebSocket(pair[1]);

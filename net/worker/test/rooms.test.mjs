@@ -63,7 +63,7 @@ function world(secrets = true) {
   };
   // A client: connect(path) -> {msgs, say(obj|text), leave(), server}
   const connect = async (path, headers = {}) => {
-    const h = { upgrade: "websocket", ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) };
+    const h = { upgrade: "websocket", origin: "https://relic-brawl-mvp.scratch-2026-11-27-0a6e7c.workers.dev", ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) };
     const res = await mod.default.fetch({ url: "https://rooms.test" + path, headers: { get: (k) => h[k.toLowerCase()] ?? null } }, env);
     if (!res.webSocket) return { status: res.status };
     const server = res.webSocket.peer; // pair[1], the Worker's end
@@ -87,12 +87,31 @@ const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
 {
   turn = { calls: 0, mode: "ok" };
   const w = world();
-  const anyone = await w.connect("/room/new", { Origin: "https://evil.example" });
+  // WEB-2 part 3: only the game's own pages (and a local build) get a room, so only they can cost a TURN login.
+  for (const origin of ["https://evil.example", "", "https://relic-brawl-mvp.scratch-2026-11-27-0a6e7c.workers.dev.evil.example", "http://localhost.evil.example"]) {
+    const stranger = await w.connect("/room/new", { Origin: origin });
+    await stranger.say({ hello: "not-a-real-build" });
+    check(`WEB-ORIGIN a page at "${origin}" is refused and costs nothing`, !!last(stranger, "error") && !last(stranger, "you") && turn.calls === 0, JSON.stringify(stranger.msgs));
+  }
+  for (const origin of ["https://relic-brawl-online.scratch-2026-11-27-0a6e7c.workers.dev", "http://localhost:8765", "http://127.0.0.1:8765"]) {
+    const ours = await w.connect("/room/new", { Origin: origin });
+    await ours.say({ hello: "b" });
+    check(`WEB-ORIGIN the game's page at ${origin} gets a room`, !!last(ours, "you"), JSON.stringify(ours.msgs));
+  }
+  // WEB-2 part 4: the per-address limit (the JOINS binding) refuses before a room is touched.
+  {
+    const limited = world();
+    const seen = [];
+    limited.env.JOINS = { limit: async ({ key }) => { seen.push(key); return { success: seen.length <= 2 }; } };
+    const tries = [];
+    for (let i = 0; i < 3; i++) tries.push(await limited.connect("/room/new", { "CF-Connecting-IP": "203.0.113.9" }));
+    check("WEB-RATE the third join in the limit's window is refused, by address", !last(tries[1], "error") && /wait a minute/.test(last(tries[2], "error")?.error || "") &&
+      seen.every((k) => k === "203.0.113.9") && limited.rooms.size === 2, JSON.stringify([tries[2].msgs, seen, limited.rooms.size]));
+  }
+  turn.calls = 0;
+  const anyone = await w.connect("/room/new");
   await anyone.say({ hello: "not-a-real-build" });
   const you = last(anyone, "you");
-  const cred = you && you.ice.find((s) => s.credential);
-  // Known and left to the owner (the full audit's WEB-2, parts 3 to 5): no Origin allow-list and no rate limit yet.
-  console.log(`INFO  a stranger (another site's Origin, a made-up build id) who hosts a room gets a TURN login: ${!!cred}`);
   const before = turn.calls;
   const wrong = await w.connect("/room/" + you.code);
   await wrong.say({ hello: "another-build" });

@@ -90,6 +90,9 @@ device or the network, so the test harness can drive two of them exactly.
   plus 1 (PLAN §8.3).
 - **Seats and players:** a seat is a place in the room (0 = the host). The start message lists the seats in
   the match; a fighter's number is his seat's place in that list.
+- **A friend still connecting:** the room tells the host who joined before that player's connection is open
+  (`Transport.joining()`). Until it opens, or is given up after 25 s, the host reads "Player N is connecting...",
+  `can_start()` is false, Enter does nothing, and `players()` lists him as not ready.
 - **In charge:** the lowest seat still playing. It starts matches and rematches and settles drops, so the
   session survives the host leaving.
 - **A drop** (his connection closed, or 5 s of real time without a packet, or 1 s without one once the room has said he left; in a match the room's word alone drops nobody, it may just be his room socket closing; a game that itself stood
@@ -170,8 +173,14 @@ func peers() -> PackedInt32Array   # connected peer ids (seat numbers)
 - The DO then only relays: `{"to": seat, "sdp"|"ice": …}` between seats, those fields only (a player's message
   can never read as the room's own), and tells everyone who joined or left.
 - `net/worker/test/rooms.test.mjs` (`npm test` in `net/worker`) runs the Worker's source against a stand-in for
-  the Durable Object runtime: no network, no Cloudflare. Not done yet, the owner's call (full audit, WEB-2): an
-  Origin allow-list, a per-IP rate limit and a billing alert, so a stranger who hosts a room still gets a TURN login.
+  the Durable Object runtime: no network, no Cloudflare. 
+- Who may use the rooms, and so the paid relay (full audit, WEB-2 parts 3 to 5, 2026-12-10): only a page whose
+  `Origin` is the main link, the online preview link, or `http://localhost` / `127.0.0.1` on any port (a local
+  build); any other page is refused before a room is touched. A browser cannot fake its Origin, a script can, so
+  there is also a limit of 20 joins a minute from one address (the `JOINS` rate-limit binding in
+  `cloudflare.config.ts`; counted per Cloudflare location). A new link for the game must be added to `ORIGINS` in
+  `src/index.js`, or its players read "This page may not use the Relic Brawl room server".
+  No billing alert: the owner said no to one (2026-12-10; the month's relay use was about 140 MB of the free 1,000 GB).
   No game data goes through Cloudflare; once the match has started the WebSocket can close (before that, a guest whose host left is told "The host left the room", and a host who lost the room server is told so).
 - **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the moves file and the `build_id.json`
   the export step writes (the git commit), plus the net protocol version. PLAN §8.2's rule.
@@ -190,7 +199,8 @@ the Worker and none in the game (the Worker already sends the ICE server list to
 ## 8. Tests
 
 - `tests/net/test_net_game.gd`: whole sessions over the loopback: the 4-player lobby and start, a guest dropping,
-  the host dropping (the next seat takes charge and starts the rematch), 1v1 ending when the friend leaves.
+  the host dropping (the next seat takes charge and starts the rematch), 1v1 ending when the friend leaves. Also: the host cannot start while a friend who has
+  his seat is still connecting (`test_the_host_cannot_start_while_a_friend_in_the_room_is_still_connecting`).
 - `tests/net/test_rollback.gd`, headless and deterministic: two sessions over the loopback transport with
   latency, jitter, loss and reordering from a seeded Rng, both driven by scripted and bot inputs through a real
   fight. Asserted: every confirmed frame's checksum is equal on both peers; the final states are equal; both

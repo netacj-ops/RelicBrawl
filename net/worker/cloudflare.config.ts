@@ -11,6 +11,8 @@ export default defineConfig({
     },
     env: {
       ROOM: bindings.durableObject({ worker: "relic-brawl-rooms", exportName: "Room" }),
+      // Joins per address (src/index.js). The namespace is any number of our own; limits are counted per Cloudflare location.
+      JOINS: bindings.rateLimit({ namespace: "7301", simple: { limit: 20, period: 60 } }),
     },
   },
 });
