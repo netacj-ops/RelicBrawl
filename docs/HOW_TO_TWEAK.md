@@ -113,7 +113,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 | . (period) | Step one frame (pauses first) |
 | F3 | Drawn frames or the paper doll |
 | F4 | Tuning panel on or off |
-| F5 | Read both data files again and restart the match |
+| F5 | Read both data files again and restart the match. In a browser F5 refreshes the page |
 | F6 | CPU mode: off, stand, shield, fight. The screen shows it next to "CPU" |
 | F7 | Number of fighters: 2, 3, 4 (restarts) |
 | F9 | Stick jump on or off for every gamepad (saved with your controls) |

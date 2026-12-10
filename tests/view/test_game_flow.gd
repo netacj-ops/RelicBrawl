@@ -176,3 +176,15 @@ func test_f11_is_in_the_hint_and_works_on_every_screen() -> void:
 func test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers() -> void:
 	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "integer", "the desktop build")
 	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode.web", ""), "fractional", "the web build")
+
+
+## The full audit's WEB-10. Godot's page cancels every key the game gets, so F5 could not refresh the page, which the
+## rooms server asks for when two builds differ. The page keeps F5 from the game, so the browser refreshes.
+func test_the_web_page_leaves_f5_to_the_browser() -> void:
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK)
+	var head := ""
+	for section in presets.get_sections():
+		if presets.get_value(section, "platform", "") == "Web":
+			head = presets.get_value(section + ".options", "html/head_include", "")
+	assert_string_contains(head, "addEventListener('keydown',function(e){if(e.code==='F5'){e.stopPropagation();}},true)")

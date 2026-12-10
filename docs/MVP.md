@@ -452,7 +452,7 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | . (period) | Step one frame (pauses first if running) | Free in the game. `view/move_viewer.tscn` uses it too, but that is another scene |
 | F3 | Drawn frames or the paper doll | Free |
 | F4 | Tuning panel on or off | Free |
-| F5 | Reload both data files and restart the match | Free. (In the Godot editor F5 starts the game; inside the game window it is ours) |
+| F5 | Reload both data files and restart the match. In a browser F5 refreshes the page instead: the page (`export_presets.cfg`'s `html/head_include`) keeps the key from the game, whose files there cannot change anyway | Free. (In the Godot editor F5 starts the game; inside the game window it is ours) |
 | F6 | CPU mode: off, stand, shield, fight (§9). The HUD shows the mode next to "CPU" | Free |
 | F7 | Number of fighters: 2, 3, 4 (restarts) | Free |
 | F9 | Stick jump on or off for every gamepad (starts on, §2.2), saved with the controls. The HUD shows "Stick jump on" or "Stick jump off" for 2 seconds | Free |
@@ -2797,6 +2797,7 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_after_a_win_the_menu_shows_a_fresh_fight_behind_it` | A local win, Esc, then back from the stage select: the menu, over a sim with no winner (VIEW-6) |
 | | `test_f11_is_in_the_hint_and_works_on_every_screen` | Both key bars name "F11 full screen"; `main.tscn` in a `Window` of its own: F11 on the menu makes it full screen, on the stage select windowed, in the fight full screen again (WEB-7) |
 | | `test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers` | `project.godot`: `scale_mode` is `integer`, and `scale_mode.web` (the web build's) `fractional` (WEB-7, the owner's pick in §1.3) |
+| | `test_the_web_page_leaves_f5_to_the_browser` | `export_presets.cfg`'s Web preset: its `html/head_include` has the window's capturing `keydown` listener that stops F5 before the game's canvas (WEB-10) |
 | tests/view/test_hud.gd | `test_the_arrows_are_drawn_over_the_meters` | A `Hud` that writes its drawing calls down, 4 fighters: every meter, then every arrow (VIEW-5) |
 | | `test_every_hint_line_fits_the_screen` | The hint with four "Nintendo Switch Pro Controller" pads (1236 px at size 12), local and online: three lines, each ending inside the 10 px margin; the two key lines at size 12 (VIEW-5) |
 
