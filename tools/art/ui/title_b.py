@@ -5,9 +5,9 @@ At the game's own pixel size, 1 art px per screen px on 960 x 540, like the figh
 - the two warriors: the game's real idle animations (art/frames/gladiator, art/frames/ronin) at game scale and timing;
 - the weather and UI effects: pixelfx (MIT, CREDITS.txt), rendered by agent-sprite-forge fx_pixelfx.py into
   art/previews/ui/pfx/<name>/: weather/rain (its falling streaks, tiled), weather/fog (a bank over the sea),
-  weather/storm (its bolt only, far off and dimmed, with the sky lit behind it), impacts/hit-spark (focus),
-  impacts/parry (confirm) and transitions/blinds (out to the next screen; pixel-dissolve was too busy), recoloured to art/ui/palettes/.
-Type is a stand-in (Georgia) until the owner picks a font.
+  a soft swell of light in the far clouds (no bolt), and nothing else: the owner asked for "more subtle", so the focus spark,
+  the confirm star and the blinds were cut for a gliding bar, a soft brighten and a short fade, recoloured to art/ui/palettes/.
+Type: Cinzel and Alegreya (OFL, art/ui/fonts/). The fighters are graded into the dusk (grade()).
 
 Usage: python tools/art/ui/title_b.py <out_dir> <ronin_frames_dir>
 """
@@ -16,14 +16,37 @@ import math
 import os
 import sys
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[3]
 PFX = ROOT / "art/previews/ui/pfx"
 W, H, FPS = 960, 540, 25
 DECK = 437  # the causeway's walking surface on the plate
 PARCH, MUTED, BRONZE = (226, 216, 194), (160, 150, 136), (214, 172, 96)
-SERIF, SERIF_B = "C:/Windows/Fonts/georgia.ttf", "C:/Windows/Fonts/georgiab.ttf"
+FONTS = ROOT / "art/ui/fonts"  # OFL, licences beside them
+
+
+def head(size, weight="Regular"):
+    """Cinzel, the name and headings."""
+    f = ImageFont.truetype(str(FONTS / "cinzel/Cinzel.ttf"), size)
+    f.set_variation_by_name(weight)
+    return f
+
+
+def body(size):
+    """Alegreya, menus and text."""
+    return ImageFont.truetype(str(FONTS / "alegreya/Alegreya.ttf"), size)
+
+
+def grade(cell):
+    """The fighters into the dusk: a third less colour, a soft mauve multiply, alpha kept, the same every frame."""
+    a = cell.getchannel("A")
+    rgb = ImageEnhance.Color(cell.convert("RGB")).enhance(0.7)
+    r, g, b = rgb.split()
+    rgb = Image.merge("RGB", (r.point(lambda v: int(v * 0.86)), g.point(lambda v: int(v * 0.8)),
+                              b.point(lambda v: int(v * 0.88))))
+    rgb.putalpha(a)
+    return rgb
 
 
 def pfx(name, crop=None):
@@ -40,7 +63,7 @@ def fighter(dir_, name):
     meta = json.loads((Path(dir_) / f"{name}.json").read_text(encoding="utf-8"))
     a, (cw, ch) = meta["anims"]["idle"], meta["cell"]
     sheet = Image.open(Path(dir_) / a["png"]).convert("RGBA")
-    cells = [sheet.crop((cw * i, 0, cw * i + cw, ch)) for i in range(a["frames"])]
+    cells = [grade(sheet.crop((cw * i, 0, cw * i + cw, ch))) for i in range(a["frames"])]
     per_frame = [cells[max(i for i, t in enumerate(a["at"]) if t <= f)] for f in range(a["len"])]
     return per_frame, meta["anchor"]
 
@@ -127,28 +150,26 @@ class Scene:
             dst[p] = src[p]
         return out.crop(out.getbbox()) if out.getbbox() else out
 
-    def world(self, t, rain_alpha=0.75):
-        """Plate, far strike, fog, the two warriors and the rain at GIF frame t."""
+    def world(self, t, rain_alpha=0.3):
+        """Plate, a soft glow in the far clouds, fog, the two warriors and the rain at GIF frame t. Quiet: the owner
+        found the first cut "to much is going on more subtle"."""
         im = self.plate.copy()
-        k = t - 40  # the far strike, at 1.6 s
-        light = {0: 0.25, 1: 0.6, 2: 0.35, 3: 0.5, 4: 0.2, 5: 0.08}.get(k, 0.0)
-        if light:
-            im.alpha_composite(faded(self.sky, light))
-        if 0 <= k < len(self.bolts):
-            b = self.bolts[k]
-            im.alpha_composite(b, (760 - b.width // 2, 345 - b.height))
-        fog = self.fog[(t * 2) % len(self.fog)]
+        k = t - 45  # one soft swell of light inside the far clouds, no bolt; it never reaches the fighters
+        if 0 <= k < 20:
+            im.alpha_composite(faded(self.sky, 0.22 * math.sin(math.pi * k / 20)))
+        fog = self.fog[(t // 2) % len(self.fog)]  # a quarter of the speed it had
         for i in range(3):
-            im.alpha_composite(faded(fog, 0.4), (i * 320, 330))
+            im.alpha_composite(faded(fog, 0.22), (i * 320, 330))
         f = t * 60 // FPS  # game frames
         g = self.glad[f % len(self.glad)]
         im.alpha_composite(g, (300 - self.glad_at[0], DECK - self.glad_at[1]))
         r = self.ronin[(f + 23) % len(self.ronin)]
         im.alpha_composite(r, (660 - self.ronin_at[0], DECK - self.ronin_at[1]))
-        for i in range(3):
+        for i in range(3):  # sparse: every other tile of the rain, fainter
             for j in range(5):
-                drop = self.rain[(t + i * 37 + j * 61) % len(self.rain)]
-                im.alpha_composite(faded(drop, rain_alpha), (i * 320, j * 112))
+                if (i + j) % 2 == 0:
+                    drop = self.rain[(t + i * 37 + j * 61) % len(self.rain)]
+                    im.alpha_composite(faded(drop, rain_alpha), (i * 320, j * 112))
         return im
 
     def title(self, t):
@@ -157,14 +178,14 @@ class Scene:
         d = ImageDraw.Draw(layer)
         d.fontmode = "1"
         y = 112
-        spaced(d, (W / 2, y), "BLOODLINES", ImageFont.truetype(SERIF_B, 64), PARCH + (255,), 10)
-        spaced(d, (W / 2, y + 52), "THE TEMPEST", ImageFont.truetype(SERIF, 18), MUTED + (255,), 9)
+        spaced(d, (W / 2, y), "BLOODLINES", head(60, "Bold"), PARCH + (255,), 10)
+        spaced(d, (W / 2, y + 52), "THE TEMPEST", head(18), MUTED + (255,), 9)
         for side in (-1, 1):
             x0 = W / 2 + side * 140
             d.line((x0, y + 52, x0 + side * 70, y + 52), fill=MUTED, width=1)
-        a = int(255 * (0.5 + 0.5 * math.cos(t / FPS * math.tau / 1.6)))  # PRESS START breathes, 1.6 s
+        a = int(255 * (0.8 + 0.2 * math.cos(t / FPS * math.tau / 2.4)))  # PRESS START breathes gently, 2.4 s
         if a > 20:
-            spaced(d, (W / 2, 500), "PRESS START", ImageFont.truetype(SERIF, 16), PARCH + (a,), 5)
+            spaced(d, (W / 2, 500), "PRESS START", head(16), PARCH + (a,), 5)
         im.alpha_composite(layer)
         return im
 
@@ -178,26 +199,24 @@ class Menu:
         band = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(band).rectangle((0, 0, 330, H), fill=(8, 8, 12, 160))
         self.bg.alpha_composite(band)
-        self.spark = pfx("spark")
-        self.parry = pfx("parry")
-        self.dissolve = pfx("blinds")[:27]  # the slats close; the next screen opens them
 
     def draw(self, t, bar_y, focus, flash=0.0):
         im = self.bg.copy()
         for i in range(2):  # the same rain, lighter, over the menu's own causeway (not on the band)
             for j in range(5):
-                drop = self.scene.rain[(t + i * 37 + j * 61) % len(self.scene.rain)]
-                im.alpha_composite(faded(drop, 0.45), (330 + i * 320, j * 112))
+                if (i + j) % 2 == 0:
+                    drop = self.scene.rain[(t + i * 37 + j * 61) % len(self.scene.rain)]
+                    im.alpha_composite(faded(drop, 0.25), (330 + i * 320, j * 112))
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         d.fontmode = "1"
-        spaced(d, (165, 70), "BLOODLINES", ImageFont.truetype(SERIF_B, 28), PARCH + (255,), 5)
-        spaced(d, (165, 98), "THE TEMPEST", ImageFont.truetype(SERIF, 11), MUTED + (255,), 5)
+        spaced(d, (165, 70), "BLOODLINES", head(27, "Bold"), PARCH + (255,), 5)
+        spaced(d, (165, 98), "THE TEMPEST", head(11), MUTED + (255,), 5)
         y0 = round(bar_y)
         d.rectangle((40, y0 - 17, 290, y0 + 17), fill=(226, 216, 194, int(30 + 90 * flash)))
         d.rectangle((40, y0 - 17, 290, y0 + 17), outline=BRONZE)
         d.polygon([(52, y0 - 5), (60, y0), (52, y0 + 5)], fill=BRONZE)
-        f = ImageFont.truetype(SERIF, 20)
+        f = body(22)
         for n, s in enumerate(self.ITEMS):
             d.text((72, 190 + n * 44), s, font=f, fill=PARCH if n == focus else MUTED, anchor="lm")
         im.alpha_composite(layer)
@@ -210,29 +229,19 @@ class Menu:
             shots.append(self.blend(title_last, self.draw(k, ys[0], 0), k / 8))
         for t in range(10):
             shots.append(self.draw(t, ys[0], 0))
-        for step in range(1, 3):  # focus moves down twice: the bar eases over 4 frames, a spark at its marker
+        for step in range(1, 3):  # focus moves down twice: the bar glides over 5 frames, nothing else
             a, b = ys[step - 1], ys[step]
-            for k in range(14):
-                u = min(k / 4, 1.0)
+            for k in range(16):
+                u = min(k / 5, 1.0)
                 ease = 1 - (1 - u) ** 3
-                im = self.draw(10 + step * 14 + k, a + (b - a) * ease, step if k >= 2 else step - 1)
-                if k < len(self.spark) // 2:
-                    s = self.spark[k * 2]
-                    im.alpha_composite(s.resize((s.width // 2, s.height // 2), Image.NEAREST),
-                                       (56 - s.width // 4, round(b) - s.height // 4))
-                shots.append(im)
-        for k in range(14):  # confirm on Join with code: the bar flashes, the parry star rings on it
-            im = self.draw(40 + k, ys[2], 2, max(0.0, 1 - k / 6))
-            if k < len(self.parry) // 2:
-                p = self.parry[k * 2]
-                im.alpha_composite(p, (165 - p.width // 2, ys[2] - p.height // 2))
-            shots.append(im)
+                shots.append(self.draw(10 + step * 16 + k, a + (b - a) * ease, step if k >= 2 else step - 1))
+        for k in range(12):  # confirm on Join with code: the bar brightens a little and settles
+            shots.append(self.draw(44 + k, ys[2], 2, 0.4 * max(0.0, 1 - k / 8)))
         last = shots[-1]
-        for k in range(0, len(self.dissolve), 2):  # out through the pixelfx blinds
-            d = self.dissolve[k].resize((W, H), Image.NEAREST)
-            im = last.copy()
-            im.alpha_composite(d)
-            shots.append(im)
+        black = Image.new("RGBA", (W, H), (8, 7, 10, 255))
+        for k in range(1, 11):  # a short fade out to the next screen, 0.4 s
+            shots.append(Image.blend(last, black, k / 10))
+        shots += [black] * 6
         return shots
 
     @staticmethod
