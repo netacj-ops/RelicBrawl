@@ -6,7 +6,7 @@
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
 // "drop" closes the last game halfway: the others must go on, with a CPU in its place, still agreeing.
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,11 +16,25 @@ const n = Number(process.argv[4] || 2);
 const drop = process.argv[5] === "drop";
 const page = (word) => base + (base.includes("?") ? "&" : "?") + word;
 const port = 9400 + Math.floor(Math.random() * 500); // its own port: two runs at once must not attach to each other
+// Edge's profile for this run: on D: when the project's work folder is there (C: filled up with them once), deleted
+// when the run ends however it ends. RB_EDGE_PROFILES picks another folder.
+const profiles = process.env.RB_EDGE_PROFILES || (existsSync("D:/RelicBrawl-work") ? "D:/RelicBrawl-work/scratch/edge-profiles" : tmpdir());
+mkdirSync(profiles, { recursive: true });
+const profile = mkdtempSync(join(profiles, "rb-edge-"));
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const browser = spawn(edge, ["--headless=new", "--remote-debugging-port=" + port, "--window-size=980,600",
-  "--user-data-dir=" + mkdtempSync(join(tmpdir(), "rb-edge-")), "--autoplay-policy=no-user-gesture-required", "--no-first-run",
+  "--user-data-dir=" + profile, "--autoplay-policy=no-user-gesture-required", "--no-first-run",
   "--disable-extensions", "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
   "--disable-backgrounding-occluded-windows", "about:blank"]);
+// On every way out (the end, a failed check, an error, Ctrl+C): stop Edge, then delete its profile. Edge lets go of
+// its files a moment after it is killed, so the delete retries.
+process.on("exit", () => {
+  try { browser.kill(); } catch {}
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); } catch (e) { console.log(`could not delete ${profile}: ${e.message}`); }
+});
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => process.exit(130));
+process.on("uncaughtException", (e) => { console.error(e); process.exit(1); });
+process.on("unhandledRejection", (e) => { console.error(e); process.exit(1); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let version;
 for (let i = 0; i < 40 && !version; i++) {
@@ -133,12 +147,14 @@ if (shot.data) writeFileSync(join(tmpdir(), "rb-two-tab.png"), Buffer.from(shot.
 const stalled = Object.keys(heard).filter((seat) => Date.now() - heard[seat] > 15000);
 browser.kill();
 // Every seat prints the checksum of the same confirmed frames: all that printed a frame must agree on it.
-const sums = {}, last = {};
+const sums = {}, last = {}, match = {};
 let rollbacks = 0, cpus = 0;
 for (const l of lines) {
+  const begun = l.match(/^NET seat (\d) stage /); // a match or a rematch began: its frames count from 0 again
+  if (begun) match[begun[1]] = (match[begun[1]] || 0) + 1;
   const m = l.match(/^NET seat (\d) frame (\d+)\s+check (\d+) (\w+)\s+ping (-?\d+)\s+rollbacks (\d+).*cpus (\d+)/);
   if (!m || m[3] === "0") continue;
-  (sums[m[3]] ??= {})[m[1]] = m[4];
+  (sums[`${match[m[1]] || 0}:${m[3]}`] ??= {})[m[1]] = m[4]; // the same frame of the same match
   last[m[1]] = Number(m[2]);
   rollbacks = Math.max(rollbacks, Number(m[6]));
   cpus = Math.max(cpus, Number(m[7]));
