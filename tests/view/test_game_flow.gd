@@ -367,3 +367,16 @@ func test_a_click_on_seat_2s_chip_makes_it_a_person() -> void:
 	assert_false(game.chooser._cpu[1], "and the fighter select shows him")
 	game.chooser.seat_toggled.emit(1)
 	assert_true(game._is_cpu(1), "and back to the CPU")
+
+
+## The title covers the menu waiting under it: the focus sweep stays off its focused button (a grey box had slid
+## across the title's sky every 3.2 s), and comes back once the title goes.
+func test_the_focus_sweep_stays_off_the_menu_under_the_title() -> void:
+	var game := _game()
+	game._open_title()
+	await wait_physics_frames(2)
+	var b: BaseButton = game.get_viewport().gui_get_focus_owner() as BaseButton
+	assert_not_null(b, "the menu under the title has a focused button")
+	assert_true(Tempest.FocusSweep.covered(b), "under the title")
+	game.title.free()
+	assert_false(Tempest.FocusSweep.covered(b), "the title gone, the sweep shows")
