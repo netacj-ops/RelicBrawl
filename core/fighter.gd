@@ -263,6 +263,7 @@ var ledge_grabs := 0   # grabs since last landing; only the first gives intangib
 var airtime := 0       # frames in the air since last landing, for ledge intangibility
 var invuln := 0
 var lives := 2
+var out_frame := -1  # the sim frame his last life went, for the results' places (attack audit #23); -1 = still in
 var buffer := BUFFER_EMPTY  # frames since each button was pressed, 4 bits each
 var x_age := 0         # frames since the stick left neutral
 var y_age := 0
@@ -321,7 +322,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
-	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait"]
+	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning

@@ -56,6 +56,9 @@ var sim: Sim
 var count := 2
 var seed_value := 12345
 var lives_arg := 0  # 0 = the tuning's
+var _unplugged: Array[int] = []  # seats whose pad came out mid-fight: they stand idle, not the CPU, till one rejoins
+var _joining := 0  # the fighter count gamepads seated mid-fight wait for: the next match
+static var human_seats: Array[int] = []  # seats 2-4 a person took on the fighter select without a pad (audit #32)
 static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
 var cpu_args: Array[int] = []
 var paused := false
@@ -256,7 +259,7 @@ func _screen_open() -> bool:
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
-## hosts a room that fights there; back, the menu.
+## hosts a room that fights there; back, the fighter select.
 func _pick_stage(hosting := false) -> void:
 	_close_menu()
 	picker = StageSelect.new(stage_id)
@@ -268,7 +271,7 @@ func _pick_stage(hosting := false) -> void:
 			_go_online("")
 		else:
 			_restart())
-	picker.back.connect(_open_menu)
+	picker.back.connect(_pick_fighters.bind(_pick_stage.bind(hosting), hosting))  # back a step, as on Ultimate (audit #33)
 	add_child(picker)
 
 
@@ -276,6 +279,7 @@ func _pick_stage(hosting := false) -> void:
 ## online, where only player 1 picks). Back, the menu.
 func _pick_fighters(then: Callable, online := false) -> void:
 	_close_menu()
+	count = maxi(count, _joining)  # a pad seated mid-fight picks too
 	var who := func() -> Array[bool]:
 		var cpu: Array[bool] = []
 		for i in (1 if online else count):
@@ -289,6 +293,11 @@ func _pick_fighters(then: Callable, online := false) -> void:
 		_close_menu()
 		then.call())
 	chooser.back.connect(_open_menu)
+	chooser.seat_toggled.connect(func(p: int) -> void:
+		if p in human_seats:
+			human_seats.erase(p)
+		else:
+			human_seats.append(p))
 	add_child(chooser)
 
 
@@ -404,6 +413,9 @@ func _read_args() -> void:
 
 
 func _restart() -> void:
+	count = maxi(count, _joining)  # pads that joined mid-fight (_pad_join)
+	_joining = 0
+	_unplugged.clear()
 	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count), stage_id)
 	_reset_view()
 
@@ -465,16 +477,22 @@ func _reload() -> void:
 func _is_cpu(i: int) -> bool:
 	if cpu_mode == Bot.Mode.OFF:
 		return false
-	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i))
+	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i) and not i in _unplugged and not i in human_seats)
 
 
 ## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart, then true).
+## Mid-fight (or paused) the fight goes on: the seat joins the next match (attack audit #3), and its press is used up.
 func _pad_join(device: int) -> bool:
 	var s: int = InputReader.join(device)
 	if s < 0:
 		return false
+	_unplugged.erase(s)
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null:
+		if sim.winner() == -1 and (pause != null or not _screen_open()):
+			_joining = maxi(_joining, s + 1)
+			hud.show_message("Gamepad joined: P%d joins the next match" % (s + 1))
+			return true
 		count = s + 1
 		paused = false  # the new fight runs, as Enter's rematch does (after a win this Start is the rematch)
 		_restart()
@@ -487,6 +505,10 @@ func _on_pad(device: int, connected: bool) -> void:
 		var s: int = InputReader.leave(device)
 		if s >= 0:
 			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
+			if net == null and s < count and sim.winner() == -1:  # as on Ultimate: the fight pauses (audit #34)
+				if not s in _unplugged:
+					_unplugged.append(s)
+				_try_pause()
 	elif OS.has_feature("web"):
 		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
 
@@ -537,7 +559,7 @@ func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0
 	hud.results = results != null
 	if won and results == null and sim.frame - _won_at >= 60 and not _screen_open():
-		results = ResultsScreen.new(sim, PLAYER_COLOURS, lives_arg if lives_arg > 0 else tuning.lives, net != null, hud.tags)
+		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags)  # the sim's own (audit #53)
 		results.again.connect(_confirm)
 		results.back.connect(func() -> void:
 			if net != null:
@@ -554,8 +576,8 @@ func _show_results() -> void:
 func _advance() -> void:
 	var ended: bool = sim.winner() != -1
 	for i in count:
-		if ended:
-			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1); step() only counts frames
+		if ended or i in _unplugged:
+			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1), or his pad is out (audit #34)
 		elif _is_cpu(i):
 			inputs[i] = Bot.think(sim, i, cpu_mode)
 		else:

@@ -80,7 +80,10 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 
 ## The pad's right face button presses the focused button on its release, if it went down on it. Feed every event;
 ## keep what it returns as `armed`. Not marked handled: view/main.gd seats a pad on its first press.
-static func pad_confirm(event: InputEvent, viewport: Viewport, armed: BaseButton) -> BaseButton:
+## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
+static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant) -> BaseButton:
+	if not is_instance_valid(armed):
+		armed = null
 	var b := event as InputEventJoypadButton
 	if b == null or b.button_index != JOY_BUTTON_B:
 		return armed

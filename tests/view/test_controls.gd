@@ -571,8 +571,9 @@ func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 	assert_true(game.paused and game.pause == null, "F2 is still the debug freeze, without the panel")
 
 
-## A gamepad that joins with Start past the fighters on screen restarts the fight for one more: it runs, unpaused.
-func test_a_pad_joining_with_start_starts_a_bigger_fight_unpaused() -> void:
+## A gamepad that joins mid-fight does not restart it (attack audit #3): it joins the next match. After a win, its
+## Start is the rematch, for one more, unpaused.
+func test_a_pad_joining_mid_fight_waits_for_the_next_match() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.menu.local.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
@@ -583,9 +584,24 @@ func test_a_pad_joining_with_start_starts_a_bigger_fight_unpaused() -> void:
 	start.device = 7
 	start.button_index = JOY_BUTTON_START
 	start.pressed = true
+	game.sim.fighters[0].percent = 87000
 	game._unhandled_input(start)
-	assert_eq([game.count, game.sim.fighters.size()], [3, 3], "a third pad's Start: a fight for three")
-	assert_null(game.pause, "and it runs: the joining Start does not pause it")
+	assert_eq([game.count, game.sim.fighters.size()], [2, 2], "mid-fight: still two")
+	assert_eq(game.sim.fighters[0].percent, 87000, "the fight was not restarted")
+	assert_null(game.pause, "and the joining Start does not pause it")
+	game._restart()  # the next match
+	assert_eq([game.count, game.sim.fighters.size()], [3, 3], "the next match: a fight for three")
+	InputReader.leave(7)
+	game.count = 2
+	game._restart()
+	game.sim.fighters[1].lives = 0
+	game.sim.fighters[1].state = Fighter.State.OUT
+	start.device = 8
+	game._unhandled_input(start)
+	assert_true(game.sim.winner() == -1 and game.count == 3, "after a win a new pad's Start starts the bigger fight")
+	assert_null(game.pause, "unpaused")
+	for d in [5, 6, 8]:
+		InputReader.leave(d)
 
 
 static func _mouse_at(box: SubViewport, at: Vector2, pressed := true) -> void:
@@ -760,3 +776,33 @@ func test_a_click_attacks_only_on_the_fight() -> void:
 	game._unhandled_input(esc)
 	game.pause.resume.emit()
 	assert_false(InputFrame.held(InputReader.read(0), InputFrame.ATTACK), "held across the pause panel: it needs a new click")
+
+
+## Attack audit #34: a pad unplugged mid-fight pauses it, and its fighter stands idle (not the CPU) until it rejoins.
+func test_an_unplugged_pad_pauses_and_its_fighter_waits() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	InputReader.join(5)
+	InputReader.join(6)  # P1 and P2 on pads
+	game._on_pad(6, false)
+	assert_not_null(game.pause, "the fight pauses")
+	assert_false(game._is_cpu(1), "P2 is not handed to the CPU")
+	game._close_menu()
+	game._advance()
+	assert_eq(game.inputs[1], InputFrame.NEUTRAL, "he stands idle")
+	game._pad_join(6)
+	assert_false(1 in game._unplugged, "plugged back in, he plays again")
+	for d in [5, 6]:
+		InputReader.leave(d)
+
+
+## Attack audit #69: a pad's confirm holding a button freed since is dropped, not a script error on every input.
+func test_pad_confirm_drops_a_freed_button() -> void:
+	var b := Button.new()
+	b.free()
+	var up := InputEventJoypadButton.new()
+	up.button_index = JOY_BUTTON_B
+	up.pressed = false
+	assert_null(Menu.pad_confirm(up, get_viewport(), b), "dropped")

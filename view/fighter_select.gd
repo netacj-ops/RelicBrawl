@@ -12,6 +12,7 @@ extends CanvasLayer
 
 signal chosen(picks: PackedStringArray)
 signal back
+signal seat_toggled(p: int)  # keyboard 2's Attack, or a click on a seat's chip: CPU <-> person (attack audit #32)
 
 const RANDOM := "random"
 const SLOTS := 8  # the roster's row: the fighters, locked slots, Random last
@@ -90,6 +91,11 @@ func _physics_process(_delta: float) -> void:
 	for p in _cpu.size():
 		if not _cpu[p]:
 			feed(p, InputReader.read(p))
+		elif p < Bindings.KEYBOARDS and not InputReader.has_pad(p):  # a keyboard seat the CPU holds: Attack takes it
+			var input: int = InputReader.read(p)
+			if InputFrame.pressed(input, _last[p], InputFrame.ATTACK):
+				seat_toggled.emit(p)
+			_last[p] = input
 
 
 ## The players now (a gamepad may join while the screen is open); a new CPU shows Random.
@@ -100,6 +106,8 @@ func _refresh() -> void:
 			picked[p] = now[p]
 			if now[p]:
 				cursor[p] = _ids.size() - 1
+			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
+				_last[p] = InputReader.read(p)
 	_cpu = now
 	_show()
 
@@ -190,12 +198,16 @@ func _input(event: InputEvent) -> void:
 		if key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and all_ready():
 			get_viewport().set_input_as_handled()
 			confirm()
+		elif key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not _cpu.is_empty() and not _cpu[0] and not picked[0]:
+			get_viewport().set_input_as_handled()  # keyboard 1's Attack is the mouse, which this screen keeps: Enter picks (audit #31)
+			picked[0] = true
+			_show()
 		elif key.physical_keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back.emit()
 		return
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
-	if button != null and button.pressed and button.button_index == JOY_BUTTON_START and all_ready():
+	if button != null and button.pressed and button.button_index == JOY_BUTTON_START and all_ready() 			and button.device in InputReader.seats:  # a pad not yet seated is joining, not confirming (audit #30)
 		confirm()
 		return
 	var click := event as InputEventMouseButton
@@ -210,6 +222,9 @@ func _input(event: InputEvent) -> void:
 		for p in _cpu.size():
 			if not _cpu[p] and _name_rect(p).has_point(click.position):
 				edit_name(p)
+				return
+			if p > 0 and _chip(p).has_point(click.position):
+				seat_toggled.emit(p)
 				return
 			if _cpu[p] and _card(p).has_point(click.position):
 				move(p, 1)
@@ -262,6 +277,11 @@ func _tile_at(p: Vector2) -> int:
 func _card(p: int) -> Rect2:
 	var w: float = CARDS.size.x / 4.0
 	return Rect2(Vector2(CARDS.position.x + p * w + 6, CARDS.position.y), Vector2(w - 12, CARDS.size.y))
+
+
+## Seat p's chip (P2 or CPU) on his card.
+func _chip(p: int) -> Rect2:
+	return Rect2(_card(p).position + Vector2(10, 10), Vector2(46, 20))
 
 
 ## Where a person's name sits on his card: a click there types it.
@@ -360,7 +380,7 @@ func _draw_top() -> void:
 	for p in _cpu.size():  # the fighter's name in gilt and the person's tag, over the render's feet
 		var r := _card(p)
 		var colour: Color = colours[p] if not _cpu[p] else Color(0.45, 0.42, 0.48)
-		var chip := Rect2(r.position + Vector2(10, 10), Vector2(46, 20))  # P1 or CPU, then HMN or CPU
+		var chip := _chip(p)  # P1 or CPU, then HMN: a click switches seats 2-4 between CPU and person
 		_top.draw_rect(chip, colour.darkened(0.15))
 		_top.draw_rect(chip, Color(1, 1, 1, 0.25), false, 1.0)
 		_centred_on(_top, chip.get_center() + Vector2(0, 6), "CPU" if _cpu[p] else "P%d" % (p + 1), 14, Tempest.CREAM, Tempest.HEAD, false)

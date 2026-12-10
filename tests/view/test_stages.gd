@@ -92,7 +92,7 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	assert_almost_eq(fly.modulate.a, 0.5 + 0.5 * sin(TAU * 0.2), 0.0001)
 	var glow: StageView.Layer = view.get_child(7)  # period 120, alpha 0 to 0.9: a quarter period in, the top
 	assert_almost_eq(glow.modulate.a, 0.9, 0.0001)
-	assert_eq((glow.material as CanvasItemMaterial).blend_mode, CanvasItemMaterial.BLEND_MODE_ADD)
+	assert_string_contains((glow.material as ShaderMaterial).shader.code, "render_mode blend_add;")
 	assert_eq(view.get_child(6).modulate.a, 1.0, "a layer without pulse stays opaque")
 	view.at_frame(100)
 	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
@@ -228,7 +228,7 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	assert_eq(game.picker.cursor, StageView.IDS.find("castle"), "on the stage just played")
 	game.picker.back.emit()
 	assert_null(game.picker)
-	assert_not_null(game.menu, "back from the stage select: the menu")
+	assert_not_null(game.chooser, "back from the stage select: the fighter select (attack audit #33)")
 
 
 ## One left click at `at`, through the viewport as a real click goes: every _input first, then the GUI.

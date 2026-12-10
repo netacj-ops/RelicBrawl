@@ -17,6 +17,7 @@ var fighters: Array[Fighter] = []
 # Settings, not state: like the stage, they are not saved. The panel may change the tuning between steps.
 var tuning: Tuning
 var moves: Moves
+var start_lives := 2  # start state: each fighter's lives at the start (the results' falls, attack audit #53)
 var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning)
 var _overrides: Array[Dictionary] = []  # per fighter: his tuning values that differ from `tuning` (content/fighters)
 var events: Array[Dictionary] = []  # this step's events, for the view only: nothing in core/ reads them back
@@ -56,6 +57,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	for i in player_count:
 		var f: Fighter = fighters[i]
 		f.lives = lives
+		start_lives = lives
 		f.spawn(stage.spawns_px[i].x, stage.spawns_px[i].y)
 		f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
 
@@ -141,6 +143,8 @@ func step(inputs: PackedInt32Array) -> void:
 		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and stage.outside_blast_zone(f):
 			events.append({"type": "ko", "player": i, "x": f.x, "y": f.y, "lives": f.lives - 1})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold and KO credit come later (PLAN §3.1)
+			if f.lives <= 0:
+				f.out_frame = frame
 	frame += 1
 
 

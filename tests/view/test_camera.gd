@@ -240,9 +240,9 @@ func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
 			assert_eq([(drawn.slash.material as ShaderMaterial).shader, drawn.slash.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
 	assert_eq([(game.stage.material as ShaderMaterial).shader, game.stage.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
 	for layer: CanvasItem in game.stage.get_children():
-		var light := layer.material as CanvasItemMaterial
-		assert_true(layer.use_parent_material or (light != null and light.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD),
-			"every layer through the shader, but an additive light")
+		var light := layer.material as ShaderMaterial
+		assert_true(layer.use_parent_material or (light != null and "blend_add" in light.shader.code and "fwidth" in light.shader.code),
+			"every layer through the shader; an additive light through its additive copy (attack audit #63)")
 	var preview: StageView = autofree(StageView.new())  # the stage select's: no material, drawn as before
 	preview.show_stage("swamp")
 	assert_null(preview.material)
