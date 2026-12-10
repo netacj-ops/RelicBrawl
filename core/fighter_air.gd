@@ -72,6 +72,14 @@ func _air() -> void:
 		return
 	if _aerial():
 		pass
+	elif _stool >= 0 and stool_wait == 0 and _use(InputFrame.JUMP):  # the footstool [07] 1.10: a full jump off his head,
+		vy = -_t.short_hop                                             # the air jump kept
+		boost = _t.boost_frames
+		short_hop = 0
+		fast_fall = 0
+		stool_wait = STOOL_WAIT
+		_stooled = _stool
+		_become(State.AIR)
 	elif jumps_left > 0 and (_use(InputFrame.JUMP) or _stick_jump()):
 		jumps_left -= 1
 		vy = -_t.air_jump

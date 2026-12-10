@@ -935,7 +935,11 @@ class Checker:
 					_event_player(e, "target")
 				"shield_break":
 					_event_player(e, "target")
-				"grab", "pummel", "throw", "release", "grab_clash":  # research [04]
+				"damage":
+					_event_player(e, "target")
+				"rebound", "edge_slip":
+					_event_player(e, "player")
+				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool":  # research [04], [09], [07]
 					_event_player(e, "attacker")
 					_event_player(e, "target")
 					if e.attacker == e.target:
@@ -962,7 +966,7 @@ class Checker:
 		for i in n:  # the hit events' damage is exactly what the % rose by (a KO this step aside)
 			var dealt := 0
 			for e: Dictionary in sim.events:
-				if e.type == "hit" and e.target == i:
+				if e.type in ["hit", "pummel", "throw", "damage"] and e.target == i:
 					dealt += int(e.damage)
 			if sim.fighters[i].lives == _lives[i] and sim.fighters[i].percent != mini(_ppct[i] + dealt, 999000):
 				bad("percent_and_events", i, "percent went %d -> %d but the hit events say +%d" % [_ppct[i], sim.fighters[i].percent, dealt])

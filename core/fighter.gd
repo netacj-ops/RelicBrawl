@@ -182,6 +182,15 @@ const HOLD_MIN := 19              # a hold lasts at least this long
 const MASH_STICK := 8000          # capture_clatter_frame 8 a new stick direction
 const MASH_BUTTON := 14400        # 8 x 1.8 a new button press
 const RELEASE_FRAMES := 29        # a grab release: both stuck this long
+const EDGE_SLIP_FRAMES := 26   # [06]: a weak hit carries him off an edge with his back to it (24 to 30 by fighter)
+const EDGE_SLIP_DRIFT := 8     # he drifts from this frame of the slip
+const REBOUND_MAX := 58        # [09] N1: a clank's rebound, floor((d + 4) x 15/8) frames, at most 58
+const CLANK_RANGE := 9000      # two grounded hits within 9 % of each other both lose
+const STOOL_WAIT := 8          # tread_jump_disable_frame: no footstool for 8 frames after one
+const STOOL_GROUND := 20       # shortcut: "frozen briefly" (W); its length was not found, tune it in playtests
+const TREAD_FALL_FRAMES := 36  # tread_fall_recovery_frame median: the stepped-on fighter acts from here
+const STOOL_W := 12            # px either side of his head a jumper's feet may be (tread_range_w 7 + add 2, scaled)
+const STOOL_H := 10            # px above his head top (head top: 40 px over his feet)
 const GRAB_CLASH_FRAMES := 15     # catch_rebound_frame: two grabs that meet
 const GRAB_CLASH_DAMAGE := 1000   # 1 % each
 const GRAB_BREAK_DAMAGE := 3000   # the 3 % when a hold breaks by a hit
@@ -235,7 +244,7 @@ const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of 
 enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
 	ATTACK, AIR_ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, SHIELD_BREAK, BREAK_DOWN, DIZZY, DIZZY_END, ROLL_F, ROLL_B,
 	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER, GETUP_ROLL_F,
-	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE }
+	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE, EDGE_SLIP, REBOUND, STOOLED, TREAD_FALL }
 
 var x := 0             # feet, centre
 var y := 0
@@ -283,6 +292,9 @@ var no_grab_from := 0  # player number + 1 of the attacker who may not grab him 
 var no_grab_wait := 0
 var hold_armour := 0   # HELD: damage others dealt him in this hold, thousandths of a %
 var catch_wait := 0    # SHIELD: frames before a shield grab, after shieldstun
+var stool_wait := 0    # frames before he may footstool again
+var _stool := -1       # set by the Sim before each step: the fighter under his feet he may footstool, or -1
+var _stooled := -1     # this step's footstool: whom he stepped on, or -1
 var rebound := 0       # the attacker's shield pushback, signed
 var tilt_x := 0        # the bubble's offset, sub-pixels
 var tilt_y := 0
@@ -310,7 +322,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
-	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait"]
+	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -394,6 +406,7 @@ func spawn(px: int, py: int) -> void:
 	no_grab_wait = 0
 	hold_armour = 0
 	catch_wait = 0
+	stool_wait = 0
 
 
 ## Called by the Sim when this fighter leaves the blast zone.

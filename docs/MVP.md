@@ -43,14 +43,14 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Parry: its longer buffer (`just_shield_precede_extension` 20, UNSURE) [03, 01]. The parry itself is in (§2.4, `tests/core/test_parry.gd`): the first 5 frames of the drop, no shield damage, intangible, hitlag +14 attacker / +11 defender, push ×0.15, acts at once after its shieldstun, none within 3 frames of a block | wave 2, docs/PARITY.md |
 | Up special out of shield and out of the shield drop [03] | wave 2, docs/PARITY.md |
 | The shield lock by holding both shield buttons (the stick then only tilts the shield). Both triggers are Shield, and `InputFrame` has no free button bit for a second one [03, 01]. Wave 1 locks only with Special or Grab (§2.4) | wave 2, docs/PARITY.md |
-| Edge slip: a weak grounded hit that carries a fighter off an edge with his back to it gives a slip of 24 to 30 frames (Mario 26) with drift from frame 8; facing out, he acts at once [06]. It needs its own state. Wave 1 keeps HITSTUN in the air (§4.7.5). A shield never slips (§12.1) | wave 2, docs/PARITY.md |
+| Edge slip, built (EDGE_SLIP): grounded hitstun that carries a fighter off an edge with his back to it is a 26-frame slip with drift from frame 8; facing out, his hitstun goes on in the air (what Ultimate does there: UNSURE) [06]. Left: per-fighter lengths (24 to 30) | wave 2, docs/PARITY.md |
 | Projectile shieldstun (×0.29), extra shield damage, unblockable hitboxes, and hits that leave the target dizzy [03, 09] | wave 2, docs/PARITY.md |
 | A shield-break flight that is not intangible in the last 5 s of a timed match [03] | wave 2, docs/PARITY.md |
 | Teching: in place, tech rolls, wall and ceiling techs, the wall-jump tech, an air dodge that becomes a tech [05] | wave 2, docs/PARITY.md |
 | Lying face down. Wave 1 lies face up only: one pose, with Mario's face-up getup numbers [05] | wave 2, docs/PARITY.md |
 | Reeling: a looks-only tumble, 30 % of the time from 100 % (needs `sim.rng`) [02] | wave 2, docs/PARITY.md |
 | Ledge attack (Attack or Special on the ledge: 55 frames, intangible to the end of its hitbox, 9 %, 45°, BKB 90, KBG 20, does not clank) [06] | wave 2, docs/PARITY.md |
-| Footstool jump; wall jump and wall cling [06, 07] | wave 2, docs/PARITY.md |
+| Footstool, built: Jump in the air with his feet just over another fighter's head (12 px either side, 10 px above) is a full jump that keeps the air jump, 8 frames before the next; a grounded victim is frozen 20 frames (STOOLED; the length was not found), one in the air falls (TREAD_FALL), acting from frame 36 and lying down if he lands first; a move in progress carries on. Left: the short footstool, the 16-frame lock after an attack, the ledge-hanging victim, the shrinking repeats, the tech on TREAD_FALL landing. Wall jump and wall cling [06, 07] | wave 2, docs/PARITY.md |
 | Crawl (22 of 83 fighters; no sword class so far) [07] | wave 2, docs/PARITY.md |
 | Double traction (braking ×2 above some speed, in some states) [07] | wave 2, docs/PARITY.md |
 | The 2 frames after a platform drop that still allow a down smash and a jump [07]. It needs a ground-attack window in the air, back on the platform; wave 1 drops at once (§4.7.6) | wave 2, docs/PARITY.md |
@@ -74,7 +74,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Intangibility or invincibility on single parts inside a move (an intangible head in an up tilt) [09] | wave 2, docs/PARITY.md |
 | Exact hurtbox sizes per warrior, hurtboxes that follow the animation, and hitboxes that follow the weapon frame by frame (bone positions, PLAN §12.4) [09] | wave 2, docs/PARITY.md |
 | Glancing-blow sparks and sound [09] | wave 2, docs/PARITY.md |
-| Clanks and rebounds: ground attacks whose hitboxes meet, aerials against projectiles, transcendent and trample hitboxes [09]. Until then they trade (§1.3) | wave 2, docs/PARITY.md |
+| Clanks and rebounds, built for grounded attacks (`Sim._resolve_clanks`): hitboxes that touch clank, within 9 % both rebound, else the weaker; both freeze for the stronger hit's hitlag and can't hit each other that frame; rebound floor((d + 4) x 15/8) frames, at most 58. Aerials never clank. Left: projectiles, transcendent and trample hitboxes [09] | wave 2, docs/PARITY.md |
 | The 20-frame stop against a wall or ceiling for a slow tumble, and the real rule for the 2 to 20 frame bounce hold [02, 05]. The stop needs its own state; wave 1 just stops him against it (§6.3) | wave 2, docs/PARITY.md |
 | The match timer, time-out (most Lives wins, then Sudden Death), Time matches and their scoring [08] | wave 2, docs/PARITY.md |
 | Sudden Death: only the tied players, 1 Life each at 300 %, the camera closing in [08]. Wave 1 calls a same-frame last KO a draw (§1.3) | wave 2, docs/PARITY.md |
@@ -98,7 +98,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 - New states are only appended to `Fighter.State`.
 - KNOCKDOWN keeps its down timer in `stun`, so teching and the face-down getups plug into it.
 - `invincible()` and §5's invincible-target branch will also protect a thrower.
-- A clank pass will sit between "find hits" and "apply hits" (§5; [09]). Nothing in wave 1 depends on hits being applied straight after they are found.
+- The clank pass sits between "find grabs" and "find hits" (§5; [09]).
 - The `GRAB` and `SPECIAL` bits exist and are buffered.
 - Every hit already records the hurtbox part it touched.
 - `winner()` −2 is where Sudden Death will start.
@@ -170,7 +170,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 - The respawn descent is drawn by the view; the sim keeps the fighter on his respawn point.
 - No teching yet: every tumble landing is a missed tech (wave 2). Lying has Ultimate's getup options, face up only (§6.6).
 - The parry (perfect shield, [03] 1.6): a hit in the first 5 frames of a shield drop is parried; the CPU lets go to parry on a low roll (`view/bot.gd`). Its longer input buffer is still wave 2.
-- Ground attacks that meet trade where Ultimate clanks. Clanks and rebounds are wave 2.
+- Ground attacks that meet clank, as in Ultimate ([09]).
 - Three capsules sized by us where Ultimate has hurtboxes on the skeleton. Their sizes are not published and our poses are not final (§5).
 - Shields without grabs. The grab is Ultimate's answer to a shield; grabs are wave 2.
 
@@ -3007,7 +3007,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 | Shields are too strong with no grabs to beat them | Ultimate's shield numbers, the 10-frame regrowth wait, the staling of blocked moves and the long break chain (§14 target 8). `shield_damage`, `shield_regen` and `shield_drain` are on the panel. Grabs are wave 2 |
 | A weak shield lets low and high hits through (the bubble is a circle, the body is not) | That is Ultimate's shield poke. `shield_size` is on the panel |
 | The bubble's height is tied to the body | The bubble's 20 px (§6.6) is the middle of the standing body. If the hurtboxes change, change it with them |
-| Ground attacks trade where Ultimate clanks | Listed in §1.2. A trade is a fair result: both are hit |
+| Ground attacks clank as in Ultimate | Built (§1.2). Aerials still trade, as in Ultimate |
 | Several hits on one target in one frame, and the hitlag rule, follow Melee | Rare in play. Listed under "Still unverified"; each is one place in §5 |
 | The speed-up routine's exact form is LIKELY, not SURE | It meets Ultimate's known examples (§6.5); it is two small functions |
 | Respawns take 2 to 6 s instead of 0.5 to 5, so matches run longer | Ultimate's frames ([08]). `lives` is on the panel |

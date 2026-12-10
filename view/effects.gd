@@ -79,6 +79,19 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 			"throw":  # dust at the thrower's back foot, turned with him
 				if not _sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1)))):  # as the dash puffs it
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"))
+			"clank":
+				if not _sheet("clank", at, Color.WHITE):
+					_spawn("small", at, 8, 8.0, Color.WHITE)
+				flash = maxi(flash, 2)
+			"rebound":
+				_sheet("rebound", at, Color.WHITE)
+			"footstool":  # the puff under the jumper's feet, the hit on the head he used
+				_sheet("footstool_hit", at, colours[int(e.attacker)])
+				if not _sheet("footstool_puff", Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB, Color.WHITE):
+					_spawn("dust", at, 12, 8.0, Color("c8b8a0"))
+			"edge_slip":
+				if not _sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing))):
+					_spawn("dust", at, 12, 8.0, Color("c8b8a0"))
 			"grab_clash", "release":
 				if not _sheet("rebound", at, Color.WHITE):
 					_spawn("small", at, 6, 6.0, Color.WHITE)

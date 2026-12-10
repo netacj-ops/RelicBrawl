@@ -1034,6 +1034,7 @@ func test_two_shield_hits_on_one_frame_keep_the_larger_shieldstun() -> void:
 		_step([N, SH, N])
 	_set_into(0, "jab1", 4)
 	_set_into(2, "ftilt", 8)
+	sim.fighters[0].hit_mask |= 1 << 2  # the jab and the ftilt would clank ([09]); this test is about the shield
 	var hp := t.shield_hp
 	_step([N, SH, N])
 	var hits := _events("shield_hit")
@@ -1059,6 +1060,7 @@ func test_a_hit_attacker_gets_no_rebound() -> void:
 		_set_into(tilter, "ftilt", 8)
 		_place(jabber, 225, 1)
 		_set_into(jabber, "jab1", 4)
+		sim.fighters[tilter].hit_mask |= 1 << jabber  # no clank ([09]): the jab still hits him, from behind
 		_step([N, SH, N])
 		var at := "player %d's ftilt" % tilter
 		var blocked := _events("shield_hit")

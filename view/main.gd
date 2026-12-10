@@ -45,7 +45,7 @@ const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID:
 	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
 	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
 	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
-	S.GETUP_ROLL_B: "getup_roll_b"}
+	S.GETUP_ROLL_B: "getup_roll_b", S.EDGE_SLIP: "tumble", S.TREAD_FALL: "tumble", S.STOOLED: "crouch", S.REBOUND: "hit"}
 
 ## A state with no drawing of its own shows the fighter's nearest one (the owner: the Ronin "turns into the gladiator").
 const STAND_FOR: Dictionary = {"teeter": "idle", "shield_break": "tumble"}
