@@ -26,6 +26,7 @@ func after_all() -> void:
 
 func before_each() -> void:
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
+	PlayerNames._typed = PackedStringArray(["", "", "", ""])
 	cpu = [false, false, true]
 	screen = FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(screen)
@@ -109,3 +110,33 @@ func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> voi
 	click.position = FighterSelect.BANNER.get_center()
 	screen._input(click)
 	assert_signal_emitted(screen, "chosen", "READY TO FIGHT goes on")
+
+
+func test_a_typed_name_survives_the_stick_and_enter_picks_for_player_1() -> void:
+	PlayerNames.list[1] = "Max"
+	_tap(1, InputFrame.pack(0, 0, 127))
+	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[0], "down: past the typed name, round to the first preset")
+	_tap(1, InputFrame.pack(0, 0, -127))
+	assert_eq(PlayerNames.list[1], "Max", "up: the typed name again")
+	var enter := InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	enter.pressed = true
+	screen._input(enter)
+	assert_true(screen.picked[0], "Enter picks for keyboard 1")
+
+
+func test_a_pad_taking_a_cpu_seat_with_special_does_not_go_back() -> void:
+	watch_signals(screen)
+	screen._last[2] = N
+	cpu = [false, false, false]  # a pad took seat 3; the reader sees its button still held
+	screen._refresh()
+	screen._last[2] = SPECIAL  # what _refresh read from the pad
+	screen.feed(2, SPECIAL)
+	assert_signal_not_emitted(screen, "back", "the seating press is not a fresh Special")
+	var start := InputEventJoypadButton.new()
+	start.device = 42  # no seat
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	screen.picked = [true, true, true, false]
+	screen._input(start)
+	assert_signal_not_emitted(screen, "chosen", "an unseated pad's Start does not confirm")

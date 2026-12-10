@@ -203,6 +203,8 @@ func test_after_a_win_the_menu_shows_a_fresh_fight_behind_it() -> void:
 	game.sim.fighters[1].lives = 0  # player 1 wins
 	_key(game, KEY_ESCAPE)
 	game.picker.back.emit()
+	assert_not_null(game.chooser, "back from the stage select: the fighter select (attack audit #33)")
+	game.chooser.back.emit()
 	assert_not_null(game.menu)
 	assert_eq(game.sim.winner(), -1, "no winner behind the menu, so no win banner")
 
@@ -351,3 +353,17 @@ func test_the_results_name_the_players() -> void:
 	var old := ResultsScreen.new(sim, colours, 3, false)
 	add_child_autofree(old)
 	assert_has(old.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "PLAYER 1 WINS", "no names: as before")
+
+
+## Attack audit #32: a second keyboard player takes seat P2 on the fighter select (a click on its chip here), and
+## gives it back the same way.
+func test_a_click_on_seat_2s_chip_makes_it_a_person() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	assert_true(game._is_cpu(1), "seat 2: the CPU")
+	game.chooser.seat_toggled.emit(1)
+	assert_false(game._is_cpu(1), "a person now")
+	game.chooser._refresh()
+	assert_false(game.chooser._cpu[1], "and the fighter select shows him")
+	game.chooser.seat_toggled.emit(1)
+	assert_true(game._is_cpu(1), "and back to the CPU")

@@ -8,6 +8,7 @@ func before_each() -> void:
 	_real_path = PlayerNames.path
 	PlayerNames.path = "user://test_names_%d.json" % OS.get_process_id()
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
+	PlayerNames._typed = PackedStringArray(["", "", "", ""])
 
 
 func after_each() -> void:
@@ -74,4 +75,6 @@ func test_a_pad_cycles_the_presets() -> void:
 	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[PlayerNames.PRESETS.size() - 1], "it wraps")
 	PlayerNames.rename(1, "Custom")
 	PlayerNames.cycle(1, 1)
-	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[1], "a typed name steps to the first preset")
+	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[0], "a typed name steps on round to the first preset")
+	PlayerNames.cycle(1, -1)
+	assert_eq(PlayerNames.list[1], "Custom", "and back: it stays in the cycle (attack audit #67)")

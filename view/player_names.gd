@@ -11,6 +11,7 @@ const PRESETS: PackedStringArray = ["", "ACE", "BLADE", "VIPER", "TITAN", "GHOST
 
 static var path := "user://names.json"  # tests point it elsewhere
 static var list := PackedStringArray(["", "", "", ""])
+static var _typed := PackedStringArray(["", "", "", ""])  # each player's last typed name, kept in the cycle
 
 
 ## Letters, digits and single spaces, at most MAX, trimmed. Anything else is dropped, so nothing odd ever shows.
@@ -34,9 +35,14 @@ static func rename(i: int, text: String) -> void:
 
 
 ## The next or previous preset after this player's name (a pad has no keyboard).
+## A typed name stays in the cycle, after the presets (audit #67: the stick erased it).
 static func cycle(i: int, step: int) -> void:
-	var k: int = PRESETS.find(list[i])
-	list[i] = PRESETS[posmod((k if k >= 0 else 0) + step, PRESETS.size())]
+	if not list[i] in PRESETS:
+		_typed[i] = list[i]
+	var options := PRESETS.duplicate()
+	if _typed[i] != "":
+		options.append(_typed[i])
+	list[i] = options[posmod(options.find(list[i]) + step, options.size())]
 
 
 ## Reads `path`: no file or a bad one = the defaults. Every name goes through clean().

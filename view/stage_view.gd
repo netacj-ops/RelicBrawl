@@ -24,6 +24,19 @@ static func span(id: String) -> Rect2:
 	return FightCamera.FRAME.grow_individual(each, 0.0, each, 0.0)
 
 
+static var _add_shader: Shader = null
+
+
+## view/sharp_pixels.gdshader, blending by adding: an add layer cannot take its parent's material and stay additive.
+static func _sharp_add() -> Shader:
+	if _add_shader == null:
+		_add_shader = Shader.new()
+		var code: String = (load("res://view/sharp_pixels.gdshader") as Shader).code
+		_add_shader.code = code.replace("shader_type canvas_item;", "shader_type canvas_item;
+render_mode blend_add;")
+	return _add_shader
+
+
 ## Replaces the layers with stage `id`'s.
 func show_stage(id: String) -> void:
 	for c in get_children():
@@ -36,9 +49,9 @@ func show_stage(id: String) -> void:
 		if tex == null:
 			continue  # Godot has printed which file; the rest of the stage still draws
 		var layer := Layer.new(tex, l, n == 0)
-		if l.get("blend", "") == "add":
-			var add := CanvasItemMaterial.new()
-			add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		if l.get("blend", "") == "add":  # added light, with the same even pixels as the rest (attack audit #63)
+			var add := ShaderMaterial.new()
+			add.shader = _sharp_add()
 			layer.material = add
 		else:
 			layer.use_parent_material = true  # main.gd's even pixels under the camera's zoom; the stage select has none

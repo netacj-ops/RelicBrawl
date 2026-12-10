@@ -153,6 +153,8 @@ static func fits(code: String, kind: String) -> bool:
 static func reserved(code: String) -> bool:
 	var n: int = int(code.get_slice(":", 1))
 	if code.begins_with("key:"):
+		if OS.has_feature("web") and n in [KEY_CTRL, KEY_META]:
+			return true  # a browser's shortcuts: Ctrl+W would close the tab mid-match (attack audit #66)
 		return n in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_PERIOD] or (n >= KEY_F1 and n <= KEY_F12)
 	return code.begins_with("joy:") and n in [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
 

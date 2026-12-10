@@ -108,21 +108,29 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
 
 
-## [place, player index, stocks left, falls], the winner first, then by stocks left, then by player.
+## [place, player index, stocks left, falls]: the winner first, then by stocks left, then the last one out before the
+## first (attack audit #23), then by player. Fighters level on all of those share a place (a draw: a shared 1st).
 static func placings(sim: Sim, start_lives: int) -> Array:
 	var rows: Array = []
-	for i in sim.fighters.size():
-		var left: int = maxi(sim.fighters[i].lives, 0)
-		rows.append([0, i, left, maxi(start_lives - left, 0)])
 	var w: int = sim.winner()
+	for i in sim.fighters.size():
+		var f: Fighter = sim.fighters[i]
+		var left: int = maxi(f.lives, 0)
+		var out: int = f.out_frame if f.out_frame >= 0 else 1 << 30  # still in: after everyone out
+		rows.append([0, i, left, maxi(start_lives - left, 0), 1 if i == w else 0, out])
 	rows.sort_custom(func(a: Array, b: Array) -> bool:
-		if (a[1] == w) != (b[1] == w):
-			return a[1] == w
+		if a[4] != b[4]:
+			return a[4] > b[4]
 		if a[2] != b[2]:
 			return a[2] > b[2]
+		if a[5] != b[5]:
+			return a[5] > b[5]
 		return a[1] < b[1])
 	for k in rows.size():
-		rows[k][0] = k + 1
+		var tie: bool = k > 0 and rows[k].slice(4) == rows[k - 1].slice(4) and rows[k][2] == rows[k - 1][2]
+		rows[k][0] = rows[k - 1][0] if tie else k + 1
+	for r in rows:
+		r.resize(4)
 	return rows
 
 

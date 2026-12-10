@@ -80,6 +80,15 @@ func _init() -> void:
 	_press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_press.position = Vector2(0, 455)
 	_press.size = Vector2(960, 24)
+	if touch_only():  # a phone: say so before anyone tries to play with a thumb (attack audit #72)
+		var note := Label.new()
+		note.text = "Bloodlines needs a keyboard or a gamepad"
+		note.add_theme_font_size_override("font_size", 15)
+		note.add_theme_color_override("font_color", Tempest.MUTED)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.position = Vector2(0, 484)
+		note.size = Vector2(960, 20)
+		add_child(note)
 	add_child(_press)
 
 
@@ -108,7 +117,16 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _gone or not event.is_pressed() or event.is_echo():
 		return
+	if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_F11:
+		return  # full screen, main.gd's (attack audit #68)
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton:
 		_gone = true
 		get_viewport().set_input_as_handled()
 		start.emit()  # main.gd's transition (a far bolt, the veil draining like rain) takes it to the menu
+
+
+## True on a web page with a touchscreen and no fine pointer: a phone or a tablet, not a touch laptop.
+static func touch_only() -> bool:
+	if not OS.has_feature("web") or not DisplayServer.is_touchscreen_available():
+		return false
+	return bool(JavaScriptBridge.eval("window.matchMedia('(pointer: fine)').matches === false"))
