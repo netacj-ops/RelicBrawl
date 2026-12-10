@@ -463,7 +463,7 @@ Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The 
 
 **Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed, default 12345), `overlay=1` (start with F1 on), `stage=ID` (fight on that stage: `swamp`, the first, `colosseum`, `fjord`, `temple`, `pyramid` or `castle`). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
 
-**Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown for the first 10 seconds of fighting (the menu and the stage select, which cover it, do not count) and whenever the game is paused (F2 or the pause panel). The first is keyboard 1's controls as bound (`Bindings.hint(0)`), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). With the defaults:
+**Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown for the first 10 seconds of fighting (the menu and the stage select, which cover it, do not count) and whenever the game is paused (F2 or the pause panel). The first is keyboard 1's controls as bound (`Bindings.hint(0)`), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). A line too long for the screen (four long gamepad names) is drawn smaller, down to size 8. With the defaults:
 
 ```
 Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S
@@ -472,7 +472,7 @@ F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9
 
 In a browser the first line ends with "(click the game first)" while a mouse button is bound and the line has room. Online the second line is `F1 boxes   F9 pad stick jump   Esc leave`: there F2, the period and F4 to F7 do nothing and Esc leaves the room.
 
-**Off-screen arrows** (Track D, with the HUD). The blast zones are 60 to 70 px beyond the 480 × 270 screen, so a launched fighter is often off screen and still alive. While a fighter who is not OUT is outside the screen, draw a small triangle in his colour at the nearest point of the screen edge, pointing at him. Without it a player cannot steer his way back.
+**Off-screen arrows** (Track D, with the HUD). The blast zones are 60 to 70 px beyond the 480 × 270 screen, so a launched fighter is often off screen and still alive. While a fighter who is not OUT is outside the screen, draw a small triangle in his colour at the nearest point of the screen edge, pointing at him, over the meters. Without it a player cannot steer his way back.
 
 ---
 
@@ -2794,6 +2794,8 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online` | F2, then a win: Enter's rematch steps; F2, a win, Esc and a stage pick: that fight steps; F2, then `_go_online()`: `paused` is false (VIEW-3) |
 | | `test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay` | Pads in seats 1 to 3, F6 and F9 pressed, then a new `main.tscn` (what `_leave()`'s reload makes): 3 fighters, the CPU mode OFF, the stick jump as F9 left it (VIEW-4) |
 | | `test_after_a_win_the_menu_shows_a_fresh_fight_behind_it` | A local win, Esc, then back from the stage select: the menu, over a sim with no winner (VIEW-6) |
+| tests/view/test_hud.gd | `test_the_arrows_are_drawn_over_the_meters` | A `Hud` that writes its drawing calls down, 4 fighters: every meter, then every arrow (VIEW-5) |
+| | `test_every_hint_line_fits_the_screen` | The hint with four "Nintendo Switch Pro Controller" pads (1236 px at size 12), local and online: three lines, each ending inside the 10 px margin; the two key lines at size 12 (VIEW-5) |
 
 `tests/view/test_controls.gd` and `test_game_flow.gd` save to their own `user://test_controls_<process id>.json` and `user://test_game_flow_<process id>.json`, and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
 

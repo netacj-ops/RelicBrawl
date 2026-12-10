@@ -84,15 +84,16 @@ func _paint() -> void:
 	if sim == null:
 		return
 	for i in sim.fighters.size():
-		_arrow(i)
 		_meter(i)
+	for i in sim.fighters.size():
+		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
 	if hint:
 		_band(Rect2(0, 0, VIEW.x, 49))
 		var lines := PackedStringArray([_keys_hint(), ONLINE_KEYS if online else DEBUG_KEYS])
 		for n in lines.size():
-			_text(Vector2(10, 14 + n * 15), lines[n], 12, Color(1, 1, 1, 0.9))
-		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
+			_text(Vector2(10, 14 + n * 15), lines[n], _fit(lines[n]), Color(1, 1, 1, 0.9))
+		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, _fit(pad_hint), Color(1, 0.9, 0.5, 0.9))
 		top = 55.0
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
@@ -132,6 +133,15 @@ func _keys_hint() -> String:
 	if OS.has_feature("web") and mouse and _font.get_string_size(line + WEB_CLICK, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < VIEW.x - 20:
 		line += WEB_CLICK
 	return line
+
+
+## A hint line's text size: 12, or smaller for a line the screen cannot hold (four long gamepad names).
+## shortcut: never under 8, so a longer line still runs off the edge; shorten the line if pad names ever get that long.
+func _fit(s: String) -> int:
+	var size := 12
+	while size > 8 and _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > VIEW.x - 20:
+		size -= 1
+	return size
 
 
 func _meter(i: int) -> void:
