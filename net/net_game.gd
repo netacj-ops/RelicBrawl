@@ -299,7 +299,7 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_heard.clear()
 	_began = Time.get_ticks_msec()
 	net.lock()  # every player's game: from here its own links say who left, not the room
-	print("NET seat %d stage %s" % [net.me, stage_id])
+	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(names)])
 	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, names), me, delay)
 	session.match_id = match_id
 	session.bot = _bot
@@ -387,7 +387,10 @@ func _take_start(msg: Dictionary) -> void:
 		return
 	var names := PackedStringArray()  # every seat's fighter; none at all (an older host) = all Gladiators
 	var known: PackedStringArray = Sim.fighter_list()
-	for name: Variant in msg.get("fighters", Array(seats).map(func(_s: int) -> String: return "gladiator")):
+	var listed: Variant = msg.get("fighters", Array(seats).map(func(_s: int) -> String: return "gladiator"))
+	if not listed is Array:
+		return
+	for name: Variant in listed:
 		names.append(name if name is String and name in known else "")
 	if names.size() != seats.size() or "" in names:
 		return
