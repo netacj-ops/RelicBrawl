@@ -252,3 +252,15 @@ func test_a_match_that_stands_still_says_so_and_how_to_leave() -> void:
 	assert_eq(game.net.over, "", "and nobody was dropped")
 	assert_eq(wrong, PackedStringArray(), "the banner from the 30th stalled tick, gone once it runs")
 	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans
+
+
+## The full audit's G5. Light attack's memory (view/input_reader.gd) keeps a click as long as the sim's buffer may. An
+## online match fights with the files' values, so the reader must count with them too, not with the F4 panel's.
+func test_online_the_reader_keeps_a_press_as_long_as_the_online_sim() -> void:
+	var game := _game()
+	var row: TuningPanel.Row = game.panel._rows[&"buffer"]
+	var file: int = Tuning.from_file().buffer
+	game.panel._change(row, row.lo if file != row.lo else row.hi)
+	assert_ne(InputReader.tuning.buffer, file, "a local fight: the panel's buffer")
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	assert_eq(InputReader.tuning.buffer, game.net._tuning.buffer, "online: the online sim's")

@@ -238,7 +238,9 @@ func _go_online(code: String, link: Transport = null) -> void:
 		web.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
 		link = web
 	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
-	net = NetGame.new(Tuning.from_file(), Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
+	var files := Tuning.from_file()
+	InputReader.tuning = files  # light attack's memory keeps a click as long as this sim's buffer (_leave() reloads the panel's)
+	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
