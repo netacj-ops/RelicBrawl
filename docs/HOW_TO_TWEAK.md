@@ -44,7 +44,7 @@ A match has 2 fighters. F7 makes it 3 or 4.
 |---|---|---|---|
 | Move | A, D | Left, Right | Left stick |
 | Up, down (aim, crouch, fast fall, drop through) | W, S | Up, Down | Left stick |
-| Part-way push (walk, tilts, crouch without dropping) | hold Shift | hold Ctrl | Push the stick part-way |
+| Part-way push (walk, tilts, crouch without dropping) | hold Shift | hold Numpad Add | Push the stick part-way |
 | Jump | W: a tap is a short hop, held a full hop | Numpad 0 | Top or left face button (X or Y on a Switch pad, Y or X on an Xbox pad). Both together = short hop. Up on the left stick too (stick jump) |
 | Attack | Left mouse button (LMB) | Numpad 1 | Right face button (A on Switch, B on Xbox) |
 | Smash (the right stick) | Right mouse button (RMB), aimed with W A S D | Numpad 4, aimed with the arrows | Right stick |
@@ -89,7 +89,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 - **Knocked down:** click LMB late in the bounce, or hold LMB, A, D or W until he gets up; a click early in the bounce, or an A, D or W let go before he can act, is lost. For the getup attack with RMB, press it before or with A or D: A or D first rolls (an RMB click in the roll's first steps is then ignored, so no smash comes after it).
 - Falling past a ledge with S held does not grab it (Ultimate): let go of S near the ledge.
 
-**On keyboard 2** (and keyboard 1 with light attack off) Attack can smash, as a flicked stick does: Numpad 1 alone = jab, an arrow then Numpad 1 within 5 frames (3 for up or down) = smash, Numpad 1 while running = dash attack. A key is all or nothing, so an arrow alone starts a dash: for a side tilt hold Ctrl first, then the arrow, then Numpad 1 (an arrow before Ctrl has started a dash, and Numpad 1 in its first 6 frames is a forward smash). Up or down tilt: hold the arrow for 4 frames or more, then Numpad 1. Numpad 0 and Numpad 1 on the same frame = short-hop aerial; with Up held, Numpad 1 a frame or two after Numpad 0 is an up smash on the ground instead (Ultimate's up smash out of a jump). If smashes come out when you meant a tilt, set `smash_window_side` to 5 and `smash_window_updown` to 3 on the panel (F4, group Input): Ultimate's "low" stick sensitivity. Or use Ctrl.
+**On keyboard 2** (and keyboard 1 with light attack off) Attack can smash, as a flicked stick does: Numpad 1 alone = jab, an arrow then Numpad 1 within 5 frames (3 for up or down) = smash, Numpad 1 while running = dash attack. A key is all or nothing, so an arrow alone starts a dash: for a side tilt hold Numpad Add first, then the arrow, then Numpad 1 (an arrow before Numpad Add has started a dash, and Numpad 1 in its first 6 frames is a forward smash). Up or down tilt: hold the arrow for 4 frames or more, then Numpad 1. Numpad 0 and Numpad 1 on the same frame = short-hop aerial; with Up held, Numpad 1 a frame or two after Numpad 0 is an up smash on the ground instead (Ultimate's up smash out of a jump). If smashes come out when you meant a tilt, set `smash_window_side` to 5 and `smash_window_updown` to 3 on the panel (F4, group Input): Ultimate's "low" stick sensitivity. Or use Numpad Add.
 
 ### Your own controls
 
