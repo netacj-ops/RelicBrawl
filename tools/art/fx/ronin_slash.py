@@ -132,7 +132,10 @@ def sheet(name, b, move):
                     n = nearest(img, c, blades[drawing_at(at, g)])
                     if n > GAP + 0.5:
                         misses.append((name, g, c.tolist(), round(float(n), 1)))
-        cells.append(np.array(img))
+        cell = np.array(img)
+        fall = np.clip((H - 1 - np.arange(H)) / 8, 0, 1)   # fade out over the cell's last 8 rows: no hard cut at its edge
+        cell[..., 3] = (cell[..., 3] * fall[:, None]).astype(np.uint8)
+        cells.append(cell)
     Image.fromarray(np.concatenate(cells, axis=1)).save(OUT / f"{name}.png")
     return {"file": f"{name}.png", "cell": [W, H], "anchor": list(ANCHOR), "frames": len(cells), "ticks": 1,
             "start": start}, misses
