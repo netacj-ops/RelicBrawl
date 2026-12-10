@@ -181,8 +181,10 @@ func joining() -> PackedInt32Array # seats the room says are here whose connecti
   `Origin` is the main link, the online preview link, or `http://localhost` / `127.0.0.1` on any port (a local
   build) gets a room; any other page is refused before a room is touched. So another site's page cannot use the
   rooms. A script can fake an Origin. The limit of 20 joins a minute from one address (the `JOINS` rate-limit
-  binding in `cloudflare.config.ts`; an IPv6 address counts as its /64; counted per Cloudflare location) slows
-  it, but one TURN login lasts 4 hours, so the paid relay is still open to anyone who scripts it. A new link for the game must be added to `ORIGINS` in
+  binding in `cloudflare.config.ts`; an IPv6 address counts as its /64) slows
+  it, but one TURN login lasts 4 hours, so the paid relay is still open to anyone who scripts it. The limit is
+  a brake on bursts, not an exact cap: Cloudflare counts loosely and per location. Measured on the live Worker
+  (2026-12-10): 60 joins at once gave 40 seated and 20 refused; 40 joins at one a second were all seated. A new link for the game must be added to `ORIGINS` in
   `src/index.js`, or its players read "This page may not use the Relic Brawl room server".
   No billing alert: the owner said no to one (2026-12-10; the month's relay use was about 140 MB of the free 1,000 GB).
   No game data goes through Cloudflare; once the match has started the WebSocket can close (before that, a guest whose host left is told "The host left the room", and a host who lost the room server is told so).

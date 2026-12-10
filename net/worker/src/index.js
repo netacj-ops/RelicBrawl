@@ -51,6 +51,7 @@ export default {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
     if (!ORIGINS.test(request.headers.get("Origin") || "")) return refused("This page may not use the Relic Brawl room server");
     // 20 joins a minute from one address: a few friends behind one router retrying, not a script collecting logins.
+    // Cloudflare counts loosely and per location: it brakes bursts (60 at once: 40 seated), it is not an exact cap.
     const ip = request.headers.get("CF-Connecting-IP") || "";
     // An IPv6 home or server picks its address from a whole /64: count the /64 (the first 4 of its 8 groups).
     const [h, t = ""] = ip.split("::"), head = h ? h.split(":") : [], tail = t ? t.split(":") : [];
