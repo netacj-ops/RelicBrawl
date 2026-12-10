@@ -44,6 +44,9 @@ const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID:
 	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
 	S.GETUP_ROLL_B: "getup_roll_b"}
 
+## A state with no drawing of its own shows the fighter's nearest one (the owner: the Ronin "turns into the gladiator").
+const STAND_FOR: Dictionary = {"teeter": "idle", "shield_break": "tumble"}
+
 var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
 var moves: Moves
 var sim: Sim
@@ -553,7 +556,9 @@ func _drawn(i: int, anim: String) -> bool:
 
 
 func _has(i: int, anim: String) -> bool:
-	return _drawn(i, anim) or not dolls[i].find(anim).is_empty()
+	if not use_doll and not frames[i].anims.is_empty():  # his own frames only: the doll is the Gladiator's
+		return frames[i].anims.has(anim)
+	return not dolls[i].find(anim).is_empty()
 
 
 ## The animation's length in game frames, from whichever shows it.
@@ -665,6 +670,10 @@ func _place(i: int) -> void:
 		return
 	var a: Array = _anim(i, f)
 	var anim: String = a[0]
+	if not use_doll and not frames[i].anims.is_empty() and not frames[i].anims.has(anim):
+		anim = STAND_FOR.get(anim, "idle")  # his own nearest drawing, never the doll (another fighter)
+		if not frames[i].anims.has(anim):
+			anim = "idle"
 	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
 	if f.state == S.RESPAWN and not won:
 		pos.y -= Hud.respawn_lift(f)
