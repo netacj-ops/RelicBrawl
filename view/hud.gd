@@ -15,7 +15,7 @@ const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
 const SHAKE_FRAMES := 12
 const TAG_SIZE := 11  # the name tag's font size: very small, as asked
-const TAG_LIFT := 42.0  # view px from the top of his body box to the tag's point: above the drawn head and crest
+const TAG_LIFT := 10.0  # view px from the top of his body box to the tag's point: just over the drawn head and crest
 
 var sim: Sim
 var colours: Array[Color] = []
