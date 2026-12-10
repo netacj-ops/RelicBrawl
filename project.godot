@@ -28,3 +28,8 @@ common/max_physics_steps_per_frame=8
 
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
+
+[gui]
+
+theme/custom="res://art/ui/tempest_theme.tres"
+theme/custom_font="res://art/ui/fonts/alegreya/Alegreya.ttf"

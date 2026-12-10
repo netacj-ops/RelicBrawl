@@ -27,7 +27,8 @@ var banner := ""  # online: the lobby's or the ending's lines, mid-screen
 var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
 var _canvas := Node2D.new()
-var _font: Font = ThemeDB.fallback_font
+var _font: Font = Tempest.BODY
+var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
 var _message := ""
 var _message_left := 0
 var _seen := PackedInt32Array()  # each fighter's % last frame, to shake the meter on a hit
@@ -112,17 +113,17 @@ func _paint() -> void:
 		_text(Vector2(VIEW.x - 8 - _font.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, top + 8), corner, 11, Color(0.7, 1, 0.7))
 	if banner != "":
 		var rows: PackedStringArray = banner.split("\n")
-		_band(Rect2(0, 150, VIEW.x, rows.size() * 30 + 20), 0.7)
+		_band(Rect2(0, 150, VIEW.x, rows.size() * 30 + 20), 0.75)
 		for n in rows.size():
-			_text_centred(Vector2(VIEW.x / 2, 185 + n * 30), rows[n], 22, Color.WHITE)
+			_text_centred(Vector2(VIEW.x / 2, 185 + n * 30), rows[n], 22 if n == 0 else 18, Tempest.CREAM if n == 0 else Tempest.MUTED, n == 0)
 	if _message_left > 0:
 		_text_centred(Vector2(VIEW.x / 2, 110), _message, 20, Color.WHITE)
 	var w: int = sim.winner()
 	if w != -1 and banner == "":
-		_band(Rect2(0, 200, VIEW.x, 100), 0.6)
+		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
 		var won: String = "DRAW" if w == -2 else "PLAYER %d WINS" % (w + 1)
-		_text_centred(Vector2(VIEW.x / 2, 248), won, 36, Color.WHITE if w < 0 else colours[w].lightened(0.35))
-		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Color(0.85, 0.85, 0.85))
+		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else colours[w].lightened(0.45), true)
+		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
 
 
 ## Keyboard 1's controls, as they are bound now; in a browser with the mouse in them, the click it needs if it fits.
@@ -141,18 +142,20 @@ func _meter(i: int) -> void:
 	var box := Rect2(centre - METER / 2, METER)
 	var out: bool = f.state == Fighter.State.OUT
 	var dim: float = 0.4 if out else 1.0
-	_canvas.draw_rect(box, Color(0, 0, 0, 0.55))
-	_canvas.draw_rect(Rect2(box.position, Vector2(6, box.size.y)), Color(colours[i], dim))
+	_canvas.draw_rect(box, Color(Tempest.PANEL, 0.72 * (0.6 if out else 1.0)))  # a dusk plate with a bronze rule
+	_canvas.draw_rect(Rect2(box.position, Vector2(box.size.x, 1)), Color(Tempest.BRONZE, 0.8 * dim))
+	_canvas.draw_rect(Rect2(box.position + Vector2(0, box.size.y - 1), Vector2(box.size.x, 1)), Color(Tempest.BRONZE, 0.35 * dim))
+	_canvas.draw_rect(Rect2(box.position, Vector2(4, box.size.y)), Color(colours[i], dim))
 	_text(box.position + Vector2(14, 15), labels[i] if i < labels.size() else "P%d" % (i + 1), 13, Color(colours[i].lightened(0.4), dim))
 	var jiggle := Vector2.ZERO
 	if _shake.size() > i and _shake[i] > 0:
 		jiggle = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 3.0 * _shake[i] / SHAKE_FRAMES
 	var at := box.position + Vector2(14, 48) + jiggle.round()
 	if out:
-		_text(at, "OUT", 30, Color(0.6, 0.6, 0.6))
+		_text(at, "OUT", 28, Color(0.6, 0.56, 0.62), Color.BLACK, _head)
 	else:
 		var c := percent_colour(f.percent)
-		_text(at, percent_text(f.percent), 30, c, Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK)
+		_text(at, percent_text(f.percent), 28, c, Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK, _head)
 	_lives(f.lives, box.position + Vector2(box.size.x - 12, 12), colours[i])
 
 
@@ -184,15 +187,20 @@ func _arrow(i: int) -> void:
 
 
 func _band(r: Rect2, alpha := 0.5) -> void:
-	_canvas.draw_rect(r, Color(0, 0, 0, alpha))
+	_canvas.draw_rect(r, Color(Tempest.INK, alpha))
+	_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(Tempest.BRONZE, alpha * 0.8))
+	_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color(Tempest.BRONZE, alpha * 0.8))
 
 
 ## Outlined text; a dark colour (the meter near 300 %) gets a light outline so it still reads.
-func _text(at: Vector2, s: String, size: int, colour: Color, outline := Color.BLACK) -> void:
-	_canvas.draw_string_outline(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(outline, outline.a * colour.a))
-	_canvas.draw_string(_font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
+func _text(at: Vector2, s: String, size: int, colour: Color, outline := Color.BLACK, font: Font = null) -> void:
+	var f: Font = font if font != null else _font
+	_canvas.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(outline, outline.a * colour.a))
+	_canvas.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
 
-func _text_centred(at: Vector2, s: String, size: int, colour: Color) -> void:
-	var w: float = _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	_text(at - Vector2(w / 2, 0), s, size, colour)
+## head: in Cinzel (titles, the winner); else Alegreya.
+func _text_centred(at: Vector2, s: String, size: int, colour: Color, head := false) -> void:
+	var f: Font = _head if head else _font
+	var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_text(at - Vector2(w / 2, 0), s, size, colour, Color.BLACK, f)

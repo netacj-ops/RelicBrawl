@@ -25,7 +25,7 @@ var _armed: BaseButton = null
 
 
 func _init() -> void:
-	var box: VBoxContainer = Menu.panel(self, "CONTROLS", 30, 0.85)
+	var box: VBoxContainer = Menu.panel(self, "CONTROLS", 30, 0.55, true)
 	var tabs := HBoxContainer.new()
 	box.add_child(tabs)
 	for p in 4:

@@ -67,6 +67,7 @@ var _won_at := -1
 var _ticks := 0
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
+var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
 var chooser: FighterSelect = null
 var pause: PausePanel = null
@@ -124,7 +125,10 @@ func _ready() -> void:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
 			_go_online("")
 		"menu":
-			_open_menu()
+			if _left:
+				_open_menu()
+			else:
+				_open_title()
 
 
 ## What the game opens on: "join" or "host" from the link or the command line, "menu", or "" (the fight at once, for
@@ -138,6 +142,17 @@ static func _opening(join: String, host: String, words: PackedStringArray, left:
 	if host != "":
 		return "host"
 	return "menu" if Array(words).all(func(a: String) -> bool: return a.begins_with("rooms=")) else ""
+
+
+## The title screen, over the menu at the start of a run; any key, click or pad button lifts it off the menu.
+func _open_title() -> void:
+	_open_menu()
+	title = TitleScreen.new()
+	title.layer = menu.layer + 1
+	title.start.connect(func() -> void:
+		title.queue_free()
+		title = null)
+	add_child(title)
 
 
 func _open_menu() -> void:
@@ -228,9 +243,10 @@ static func _param(key: String) -> String:
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
 ## needs a new click on the fight.
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker, pause, controls, chooser]:
+	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title]:
 		if screen != null:
 			screen.queue_free()
+	title = null
 	menu = null
 	picker = null
 	chooser = null

@@ -24,7 +24,7 @@ var _cpu: Array[bool] = []
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 var _previews: Array[FramePlayer] = [null, null, null, null]
 var _canvas := Control.new()
-var _font: Font = ThemeDB.fallback_font
+var _font: Font = Tempest.BODY
 
 
 ## `picks`: the fighters picked last time, so the cursors start there.
@@ -168,11 +168,14 @@ func _name(k: int) -> String:
 
 
 func _draw_screen() -> void:
-	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(0.06, 0.06, 0.09))
-	_canvas.draw_string(_font, Vector2(40, 60), "CHOOSE YOUR FIGHTER", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
+	_canvas.draw_texture(Tempest.MENU_BG, Vector2.ZERO)  # the Tempest backdrop, dimmed under the choices
+	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.62))
+	_canvas.draw_string(Tempest.HEAD, Vector2(40, 60), "CHOOSE YOUR FIGHTER", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tempest.CREAM)
+	_canvas.draw_rect(Rect2(40, 72, 300, 1), Color(Tempest.BRONZE, 0.8))
 	for k in _ids.size():
 		var r := _tile(k)
-		_canvas.draw_rect(r, Color(0.2, 0.2, 0.26))
+		_canvas.draw_rect(r, Color(Tempest.INK, 0.85))
+		_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.7), false, 1.0)
 		_centred(r.get_center() + Vector2(0, 8), _name(k).to_upper(), 20)
 		for p in _cpu.size():  # each person's marker on the tile his cursor is on
 			if cursor[p] == k and not _cpu[p]:
@@ -182,8 +185,9 @@ func _draw_screen() -> void:
 	for p in _cpu.size():
 		var r := _card(p)
 		var colour: Color = colours[p]
-		_canvas.draw_rect(r, colour.darkened(0.6))
-		_canvas.draw_rect(r, colour if picked[p] else colour.darkened(0.3), false, 4.0)
+		_canvas.draw_rect(r, Color(Tempest.INK, 0.85))
+		_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), colour.darkened(0.2))
+		_canvas.draw_rect(r, colour if picked[p] else Color(Tempest.BRONZE, 0.6), false, 2.0 if picked[p] else 1.0)
 		var who: String = "CPU" if _cpu[p] else "P%d  %s" % [p + 1, InputReader.device_name(p)]
 		_canvas.draw_string(_font, r.position + Vector2(10, 24), who, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 15, Color.WHITE)
 		if _ids[cursor[p]] == RANDOM:
@@ -194,9 +198,9 @@ func _draw_screen() -> void:
 	var line := "Left / right: choose      Attack: pick      Special: undo or back      Click a CPU card to change it"
 	if all_ready():
 		line = "Everyone is ready:  Attack, Enter or Start to choose a stage"
-	_canvas.draw_string(_font, Vector2(40, 520), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.75, 0.75, 0.8))
+	_canvas.draw_string(_font, Vector2(40, 520), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
 
 
 func _centred(at: Vector2, text: String, size: int) -> void:
 	var w: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	_canvas.draw_string(_font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+	_canvas.draw_string(_font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Tempest.CREAM)

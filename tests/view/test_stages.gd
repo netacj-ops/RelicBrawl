@@ -98,12 +98,12 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)
 	assert_eq(mist._shift.y, 0.0)
-	view.show_stage("pyramid")  # far, near, rain, main
+	view.show_stage("pyramid")  # far, rain, main (docs/handoff/stages-v2.md)
 	view.at_frame(1)
-	var rain: StageView.Layer = view.get_child(2)  # 3 px left and 10 down a frame, on a 960 x 540 tile
-	assert_almost_eq(rain._shift.x, 957.0, 0.001)
-	assert_almost_eq(rain._shift.y, 10.0, 0.001)
-	view.at_frame(54)
+	var rain: StageView.Layer = view.get_child(1)  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
+	assert_almost_eq(rain._shift.x, 959.4, 0.001)
+	assert_almost_eq(rain._shift.y, 9.0, 0.001)
+	view.at_frame(60)
 	assert_almost_eq(rain._shift.y, 0.0, 0.001, "540 px down wraps to the start")
 
 

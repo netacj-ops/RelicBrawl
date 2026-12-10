@@ -14,7 +14,7 @@ var _armed: BaseButton = null  # the button the pad's right face button went dow
 
 
 func _init() -> void:
-	var box: VBoxContainer = panel(self, "RELIC BRAWL", 40)
+	var box: VBoxContainer = panel(self, "", 46, 0.0, true)
 	var first: Button = add_button(box, "Local play", local.emit)
 	add_button(box, "Host online  (get a code for a friend)", host.emit)
 	var row := HBoxContainer.new()
@@ -33,24 +33,31 @@ func _input(event: InputEvent) -> void:
 	_armed = pad_confirm(event, get_viewport(), _armed)
 
 
-## A dimmed screen on layer 10 with a centred column under a title: the menu, the pause panel, the controls screen.
-static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0.6) -> VBoxContainer:
+## A screen on layer 10 with a centred column under a title: the menu, the pause panel, the controls screen.
+## art: the Tempest backdrop (the causeway at dusk, light rain) under the shade; else the fight shows through it.
+## An empty title is the game's logo.
+static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0.6, art := false) -> VBoxContainer:
 	screen.layer = 10
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, shade)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(dim)
+	if art:
+		Tempest.backdrop(screen, shade)
+	else:
+		var dim := ColorRect.new()
+		dim.color = Color(Tempest.INK, shade)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		screen.add_child(dim)
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(centre)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	centre.add_child(box)
-	var label := Label.new()
-	label.text = title
-	label.add_theme_font_size_override("font_size", font_size)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(label)
+	if title == "":
+		Tempest.logo(box, font_size)
+		var gap := Control.new()  # air between the logo and the buttons
+		gap.custom_minimum_size = Vector2(0, 14)
+		box.add_child(gap)
+	else:
+		box.add_child(Tempest.heading(title, font_size))
 	return box
 
 
