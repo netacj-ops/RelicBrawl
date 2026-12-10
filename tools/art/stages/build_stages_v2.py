@@ -30,8 +30,9 @@ WIDTH = (bs.MAIN[2] - bs.MAIN[0]) * bs.S  # 600
 # a whole number is art px below the deck's back edge, where the lip finder misses),
 # the particle layer (file, from) and its scroll
 STAGES = {
-    "causeway": ("The Drowned Causeway", 0.92, 0.6, ("rain", "pixelfx"), (-0.6, 9.0)),
-    "colosseum": ("Colosseum at Sunset", 0.92, 11, ("embers", ROOT / "art/stages/colosseum/embers.png"), (0.15, -0.4)),
+    # mood (the owner, on Elden Ring): grand, ancient, deep misty depth, pale gold-grey light; inspiration only
+    "causeway": ("The Drowned Causeway", 0.95, 0.5, ("ash", "ash"), (-0.35, 0.25)),
+    "colosseum": ("Colosseum at Sunset", 0.95, 11, ("embers", ROOT / "art/stages/colosseum/embers.png"), (0.15, -0.4)),
 }
 
 
@@ -54,6 +55,10 @@ def platform(name, stand):
     box = Image.fromarray(a).getbbox()
     a = a[box[1]:box[3], box[0]:box[2]]
     im = Image.fromarray(a)
+    if name == "causeway":  # its redder stone, cooled toward the far bridge's pale grey
+        al = im.getchannel("A")
+        im = ImageEnhance.Brightness(ImageEnhance.Color(im.convert("RGB")).enhance(0.6)).enhance(0.92).convert("RGBA")
+        im.putalpha(al)
     h = round(im.height * WIDTH / im.width)
     im = bs.pixels(im.resize((WIDTH, h), Image.BOX), 48)
     t, lip = deck_top(np.array(im))
@@ -105,6 +110,11 @@ def build(out_root, name):
     mist().save(out / "mist.png")
     if psrc == "pixelfx":
         rain().save(out / f"{pname}.png")
+    elif psrc == "ash":  # the colosseum's embers, greyed and faded into drifting ash
+        e = Image.open(ROOT / "art/stages/colosseum/embers.png").convert("RGBA")
+        g = ImageOps.grayscale(e.convert("RGB")).point(lambda v: 150 + v // 3).convert("RGBA")
+        g.putalpha(e.getchannel("A").point(lambda v: v * 45 // 100))
+        g.save(out / f"{pname}.png")
     else:
         Image.open(psrc).save(out / f"{pname}.png")
     main, lift = platform(name, stand)

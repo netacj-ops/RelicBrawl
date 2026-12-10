@@ -404,3 +404,16 @@ The owner: "also i want the newmaps to look like that with that semi 3d stage lo
 | Colosseum main: a raised travertine dais | `9ca4e259-95fd-47eb-b023-7ed4e9dd248f` |
 
 Credits so far: UI 12.75, stages 3.
+
+### Stage sample, second pass (2026-12-09)
+
+The owner on the sample: "yes but make causeway like bridge of elden", then "and make the rest like that also it should be from inside the colosseum". This is inspiration for mood and scale only: a grand, ancient bridge, deep misty depth, ruins in the haze, pale gold-grey light. Nothing is copied from that game. The colosseum is now seen from the arena floor. **Higgsfield GPT Image 2.6**, with the B plate (`387855b0-…`) as the style reference. 4 images at 0.75 credits each, **3 credits**. The first-pass raws moved to `art/previews/stages_v2/raw/old/`. The causeway's particle layer is now drifting ash (the colosseum's embers, greyed) instead of rain.
+
+| Picture | Job |
+|---|---|
+| Causeway far: a tall gothic bridge over a misty chasm, ruined watchtower and fortress in the haze | `2d3a9ac5-5abe-44e0-8f17-242b064bfedc` |
+| Causeway main: a bridge section, balustrade stumps, two tall arches going down | `5d16a5c9-e2e9-404e-b3c5-35f0ff92100d` |
+| Colosseum far: inside the arena, tiers and a broken upper ring | `057d87aa-3189-43ac-85a5-ecb70ce974f6` |
+| Colosseum main: a travertine dais on the arena sand | `56729950-0c63-4f88-8940-97fb32f2f99e` |
+
+Credits so far: UI 12.75, stages 6.
