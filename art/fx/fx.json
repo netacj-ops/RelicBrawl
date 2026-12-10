@@ -1,131 +1,185 @@
 {
- "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Made by tools/art/fx/build_fx.py.",
+ "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
   "hit_weak": {
    "file": "hit_weak.png",
    "cell": [
-    22,
-    23
+    70,
+    47
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 8,
+   "ticks": 2,
    "anchor": [
-    11,
-    12
+    22,
+    28
    ],
-   "use": "hit with kb under 60, or 0 damage: at the hit point"
+   "use": "hit with kb under 60, or 0 damage: at the hit point",
+   "source": "pixelfx impacts/hit-spark"
   },
   "hit_medium": {
    "file": "hit_medium.png",
    "cell": [
-    38,
-    39
+    90,
+    57
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 12,
+   "ticks": 2,
    "anchor": [
-    19,
-    20
+    22,
+    32
    ],
-   "use": "hit with kb 60 to 119: at the hit point"
+   "use": "hit with kb 60 to 119: at the hit point",
+   "source": "pixelfx impacts/hit-spark"
   },
   "hit_strong": {
    "file": "hit_strong.png",
    "cell": [
-    62,
-    64
+    154,
+    79
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 18,
+   "ticks": 2,
    "anchor": [
-    31,
-    32
+    63,
+    52
    ],
-   "use": "hit with kb 120 or more: at the hit point"
+   "use": "hit with kb 120 or more: at the hit point",
+   "source": "pixelfx impacts/crit-hit"
+  },
+  "hit_meteor": {
+   "file": "hit_meteor.png",
+   "cell": [
+    154,
+    79
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    63,
+    52
+   ],
+   "use": "a hit tagged meteor, in place of the code-drawn one: at the hit point (new)",
+   "source": "pixelfx impacts/crit-hit"
   },
   "shield_ring": {
    "file": "shield_ring.png",
    "cell": [
-    54,
-    54
+    164,
+    73
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 20,
+   "ticks": 2,
    "anchor": [
-    27,
-    27
+    83,
+    42
    ],
-   "use": "shield_hit: at the hit point"
+   "use": "shield_hit: at the hit point",
+   "source": "pixelfx impacts/parry"
+  },
+  "shield_break": {
+   "file": "shield_break.png",
+   "cell": [
+    154,
+    79
+   ],
+   "frames": 22,
+   "ticks": 2,
+   "anchor": [
+    65,
+    51
+   ],
+   "use": "shield_break, in place of the code-drawn flash: at the event point, tinted (new)",
+   "source": "pixelfx impacts/crit-hit"
   },
   "clank": {
    "file": "clank.png",
    "cell": [
-    42,
+    150,
+    73
+   ],
+   "frames": 16,
+   "ticks": 2,
+   "anchor": [
+    77,
     42
    ],
-   "frames": 4,
-   "ticks": 3,
-   "anchor": [
-    21,
-    21
-   ],
-   "use": "clank (no event yet in effects.gd): between the two hitboxes"
+   "use": "clank (no event yet in effects.gd): between the two hitboxes",
+   "source": "pixelfx impacts/parry"
   },
   "ko_burst": {
    "file": "ko_burst.png",
    "cell": [
-    122,
-    115
+    98,
+    183
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 26,
+   "ticks": 2,
    "anchor": [
     0,
-    58
+    94
    ],
-   "use": "ko: at the blast line, turned to point into the screen (drawn pointing right)"
+   "use": "ko: at the blast line, turned to point into the screen (drawn pointing right)",
+   "source": "pixelfx explosions/plasma-explosion"
   },
   "land_dust": {
    "file": "land_dust.png",
    "cell": [
-    66,
-    22
+    135,
+    42
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 26,
+   "ticks": 2,
    "anchor": [
-    33,
-    21
+    69,
+    28
    ],
-   "use": "landing and bounce: at the feet"
+   "use": "landing and bounce: at the feet",
+   "source": "pixelfx impacts/heavy-landing"
   },
   "dash_dust": {
    "file": "dash_dust.png",
    "cell": [
-    46,
-    19
+    65,
+    39
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 16,
+   "ticks": 2,
    "anchor": [
-    45,
-    18
+    64,
+    25
    ],
-   "use": "dash start and skid: at the back foot, flipped with facing (drawn for facing right)"
+   "use": "dash start and skid: at the back foot, flipped with facing (drawn for facing right)",
+   "source": "pixelfx impacts/heavy-landing"
   },
   "ledge_catch": {
    "file": "ledge_catch.png",
    "cell": [
-    30,
-    23
+    52,
+    59
    ],
-   "frames": 4,
-   "ticks": 3,
+   "frames": 8,
+   "ticks": 2,
    "anchor": [
-    15,
-    12
+    25,
+    31
    ],
-   "use": "a ledge grab, from LEDGE_HANG's state_frame 1: at the ledge corner (greyscale: tint it or not)"
+   "use": "a ledge grab, from LEDGE_HANG's state_frame 1: at the ledge corner (greyscale: tint it or not)",
+   "source": "pixelfx pickups/collect-burst"
+  },
+  "fastfall_glint": {
+   "file": "fastfall_glint.png",
+   "cell": [
+    52,
+    59
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "anchor": [
+    25,
+    31
+   ],
+   "use": "a fast fall's start, in place of the code-drawn twinkle: at his chest, GLINT_UP above the feet (new)",
+   "source": "pixelfx pickups/collect-burst"
   }
  }
 }

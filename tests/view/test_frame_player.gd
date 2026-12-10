@@ -56,6 +56,40 @@ func test_a_fighter_shows_his_own_frames_or_the_stand_in() -> void:
 	assert_true(p.play("run", 0), "art/frames/ronin/, or the Gladiator's until those are in")
 
 
+## The Ronin's slash arcs (art/fx/ronin/, MVP §8.6): his move's sheet, cell state_frame minus the move's start, in his
+## cell with his anchor, over his frame and flipped with him. The Gladiator has no art/fx/gladiator/: no slash.
+func test_a_warrior_with_slash_sheets_draws_his_moves_slash_over_his_frame() -> void:
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/ronin/slash.json")).slash
+	var p := FramePlayer.new("ronin")
+	add_child_autofree(p)
+	assert_not_null(p.slash, "art/fx/ronin/slash.json")
+	if p.slash == null:
+		return
+	assert_eq(p.slash.get_parent(), p, "a child: drawn after his frame, moved and blinked with him")
+	for c: Array in [["jab1", 0], ["ftilt", 0], ["ftilt", 5], ["fsmash", 11], ["dair", 13], ["getup_attack", 8]]:
+		var s: Dictionary = man[c[0]]
+		var what: String = "%s cell %d" % c
+		assert_true(p.play(c[0], int(s.start) + c[1]), what)
+		assert_true(p.slash.visible, what)
+		assert_eq(p.slash.texture, load("res://art/fx/ronin/%s.png" % c[0]), what)
+		assert_eq(p.slash.region_rect, Rect2(256 * c[1], 0, 256, 160), what)
+		assert_eq(p.slash.offset, p.offset, what + ": his anchor")
+	var ftilt: Dictionary = man.ftilt
+	for t: int in [int(ftilt.start) - 1, int(ftilt.start) + int(ftilt.frames)]:
+		p.play("ftilt", t)
+		assert_false(p.slash.visible, "ftilt frame %d: before or after its slash" % t)
+	p.play("ftilt", int(ftilt.start))
+	p.play("idle", int(ftilt.start))
+	assert_false(p.slash.visible, "no slash out of a move")
+	p.scale.x = -1.0
+	assert_eq(p.slash.get_global_transform().x.x, -1.0, "flipped with his facing")
+	var g := FramePlayer.new("gladiator")
+	add_child_autofree(g)
+	assert_true(g.play("ftilt", 6))
+	assert_null(g.slash, "the Gladiator has no slash sheets")
+	assert_eq(g.get_child_count(), 0)
+
+
 ## MVP §8.6: the bound, lying, the lock and every getup show their own drawings (the owner's "kind aclunky").
 func test_lying_and_getting_up_show_their_drawings() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())

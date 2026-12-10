@@ -3,7 +3,8 @@
   python tools/art/model3d/strips.py ronin [content/moves/katana.json]
 
 With a moves file, every drawing on screen while a hitbox is out gets a slash trail from the drawing out to each hitbox
-centre that sits off it (audit ANIM-7: "Lengthen the blade's trail; do not shorten the hitboxes"). Check with hitfit.py.
+centre that sits off it (audit ANIM-7: "Lengthen the blade's trail; do not shorten the hitboxes"), except a move with
+its own slash-effect sheet in art/fx/<fighter>/<move>.png, whose effect covers the hitboxes. Check with hitfit.py.
 
 Reads tools/art/model3d/anims_<fighter>/<move>.json (timing) and art/reference/<fighter>/<move>_a/cell_NN.png (the drawn
 drawings; a move may have drawn only some of the rig's drawings). A first drawing that was not drawn because it is the
@@ -113,8 +114,10 @@ def build(fighter, moves_path=None):
                            f"(docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py")
         anims[name], strips[name] = e, strip
     if moves_path:
+        fx = ROOT / "art/fx" / fighter                   # a move with its own slash-effect sheet needs no baked trail
         for name, mv in json.loads((ROOT / moves_path).read_text("utf-8"))["moves"].items():
-            trails(strips[name], anims[name], mv)
+            if not (fx / f"{name}.png").exists():
+                trails(strips[name], anims[name], mv)
     for name in LAND:
         w = strips[name].width
         assert strips[name].crop((w - CELL[0], 0, w, CELL[1])).getbbox()[3] == ANCHOR[1], f"{name}: does not end on the floor"

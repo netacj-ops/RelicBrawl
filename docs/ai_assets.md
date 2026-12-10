@@ -728,3 +728,23 @@ Credits: 386.25 (309 jobs x 1.25: 276 kept, 33 replaced takes; balance 1999.5 ->
 | 9c1ad44d-7c6d-4b13-aaa4-20f1392a42ff | gpt_image_2_6 | 1.25 | `art/reference/ronin/victory_a/draw_07.png` | Full set: victory drawing 07 |
 | d387466d-e0d8-43f8-8103-4b0d19712b26 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_02.png` | Full set: dtilt drawing 02 |
 | 4e139795-ba72-484d-9d17-416187804c34 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_07.png` | Full set: double_jump drawing 07 |
+
+## Effects upgrade, sample (2026-12-10)
+
+The owner: "also i want higher quality effects across the board and the samuri will also need nice VFX". Sample of four effects as 3x3 sheets (9 drawings each, five-colour ramps for hits, four greys for the tinted shield ring), gpt_image_2_6, 1:1, 0.75 credits each, 3.75 credits. Same route as the first effects (`generate2dsprite.py process --rows 3 --cols 3 --pad-to-grid`, `hibit_fx.py pixelize`). Raw pictures and pixel frames: `art/previews/fx/v2/` (git-ignored pixel sources, as before); nothing is in `art/fx/` yet.
+
+| Effect | Job id |
+|---|---|
+| hit_strong | `4534ca81-a80e-4c7a-bafb-9a765fc5bbcb` |
+| hit_medium | `bf80c5bd-f5e8-49b6-a4ac-711ca0388bd5` |
+| shield_ring, unused: a solid hexagon disc filled the ring | `e482ee0a-8921-47c9-a282-ad475f3f84cf` |
+| shield_ring, redone hollow | `ede870c6-b8fa-4fed-a9ab-61fbd7583824` |
+| land_dust | `7a5e4267-d79c-4c7e-9971-14598ae53c11` |
+
+The Ronin's slash arcs (`art/fx/ronin/`) are drawn by `tools/art/fx/ronin_slash.py`, no image model.
+
+Second sample (the owner: "the new look is good but make them more refined nice but subtle"): no new pictures. The same four were pixelized smaller (strong hit 60 px, medium 44, shield 64, dust 80), the hits indexed to the UI's ember palette (`tools/art/fx/ember.json`, copied from ui-tempest), speck-only tail drawings and lone pixels dropped (7 drawings each), and the strong hit keeps one white pop drawing, not two. The Ronin's crescent is thinner, shorter and has fewer sparks.
+
+Third sample (the owner: "use pixle fx on all fx"): the effects are code-drawn by pixelfx (https://github.com/patch-gg/pixelfx, v0.3.1, commit 5294518, MIT, by Patch; its NOTICE credits Sprite Fusion's pixel-art VFX by Hugo Duprez and Hollow Crown by rehan-remade, both MIT), rendered by agent-sprite-forge's `fx_pixelfx.py render` with no image model and no credits. Its CREDITS.txt sits beside each render in `art/previews/fx/pfx/<name>/` and will ship with the game's frames. Sample: medium hit = impacts/hit-spark, strong hit = impacts/crit-hit (both `--ramp` and `--snap` to the UI's ember palette), shield = impacts/parry (greyscale ramp, for the player tint), landing dust = impacts/heavy-landing (sand ramp). The Ronin keeps the code-drawn crescent (`tools/art/fx/ronin_slash.py`): pixelfx's slashes are drawn round its own stand-in and do not follow his blade out to his hitboxes.
+
+Full set (the owner: "those look great do that for the whole game"): `tools/art/fx/build_pfx.py` renders all 12 sheets with pixelfx: hit_weak and hit_medium impacts/hit-spark, hit_strong impacts/crit-hit (ember), hit_meteor impacts/crit-hit (the UI's storm ramp), shield_ring impacts/parry and shield_break impacts/crit-hit (greyscale, tinted), clank impacts/parry (ember), ko_burst explosions/plasma-explosion (greyscale, its forward half), land_dust and dash_dust impacts/heavy-landing (sand; dash keeps its back half), ledge_catch pickups/collect-burst (greyscale), fastfall_glint pickups/collect-burst (pale violet). Code-drawn by pixelfx (MIT): `art/fx/CREDITS_pixelfx.txt` ships with them. No credits spent. The Ronin's 16 slash arcs: `tools/art/fx/ronin_slash.py`, code-drawn. Hand-off: `docs/handoff/fx-pixelfx.md`.
