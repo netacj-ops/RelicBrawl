@@ -8,6 +8,7 @@ extends Sprite2D
 const PATH := "res://art/frames/%s/%s"
 const STAND_IN := "gladiator"
 const SLASH_PATH := "res://art/fx/%s/%s"
+const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
 
 var warrior := ""  # the name asked for, even when the stand-in shows
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
@@ -45,6 +46,23 @@ func _init(warrior: String) -> void:
 	slash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
 
+
+## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
+## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
+func set_light(light: Dictionary) -> void:
+	if light.is_empty():
+		material = null
+		return
+	var m := ShaderMaterial.new()
+	m.shader = LIGHT
+	for key: String in light:
+		var v: Variant = light[key]
+		if v is String:
+			v = Color(v)
+		elif v is Array:
+			v = Vector2(v[0], v[1])
+		m.set_shader_parameter(key, v)
+	material = m
 
 ## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
 static func frame_at(entry: Dictionary, t: int) -> int:

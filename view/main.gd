@@ -106,6 +106,7 @@ func _ready() -> void:
 		dolls.append(doll)
 		var drawn := FramePlayer.new(WARRIOR)
 		drawn.z_index = Doll.Z_SPAN * (i + 1)
+		drawn.set_light(StageView.info(stage_id).get("light", {}))
 		add_child(drawn)
 		frames.append(drawn)
 	over.z_index = Doll.Z_SPAN * (MAX_PLAYERS + 1)
@@ -224,6 +225,8 @@ func _pick_fighters(then: Callable, online := false) -> void:
 func _set_stage(id: String) -> void:
 	stage_id = id
 	stage.show_stage(id)
+	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
+		drawn.set_light(StageView.info(id).get("light", {}))
 
 
 ## A word from the page's address in a browser (?name=value), or from the command line (name=value).
@@ -358,6 +361,7 @@ func _show_fighters() -> void:
 		if frames[i].warrior != fighter:
 			var drawn := FramePlayer.new(fighter)
 			drawn.z_index = frames[i].z_index
+			drawn.set_light(StageView.info(stage_id).get("light", {}))
 			add_child(drawn)
 			frames[i].queue_free()
 			frames[i] = drawn
