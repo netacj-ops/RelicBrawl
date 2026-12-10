@@ -117,6 +117,21 @@ func test_it_eases_yet_keeps_every_fighter_in_view() -> void:
 	assert_lt(most, 25.0, "the view moves with him, never in a jump (most %.1f px a frame)" % most)
 
 
+func test_a_launch_too_fast_to_follow_widens_without_a_cut() -> void:
+	var cam := FightCamera.new()
+	var sim := _sim([Vector2(190, 200), Vector2(250, 200)])
+	cam.reset(sim)  # near: they stand close together
+	var most := 0.0
+	for k in 8:  # fighter 2 flies up 56 px a frame, as a strong launch did in a CPU fight (3 CPUs, seed 1, frame 2484)
+		var before := cam.view
+		_put(sim.fighters[1], Vector2(250, 200 - 56 * (k + 1)))
+		cam.follow(sim)
+		most = maxf(most, _moved(before, cam.view))
+	assert_lt(most, FightCamera.CATCH_UP + 8.0, "the view widens fast but moves, never a cut (most %.1f px a frame)" % most)
+	assert_true(FRAME.grow(0.001).encloses(cam.view), "inside today's screen")
+	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.MAX_ZOOM + 40.0, "it has widened toward him")
+
+
 func test_a_respawning_fighters_platform_is_framed() -> void:
 	var cam := FightCamera.new()
 	var sim := _sim([Vector2(150, 200), Vector2(330, 200)])
@@ -270,8 +285,9 @@ func test_the_game_shows_the_cameras_view() -> void:
 	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a new match starts on its framing")
 	var flier: Fighter = game.sim.fighters[1]
 	flier.x = 440 * Fighter.SUB
+	var before: Rect2 = cam.view
 	game._physics_process(1.0 / 60.0)
-	assert_true(cam.view.grow(0.001).encloses(_body(flier)), "a step moves it: he is in view")
+	assert_gt(cam.view.end.x, before.end.x + 1.0, "a step moves it toward him")
 	_assert_shown(game, "after a step")
 	game._set_stage("temple")  # a host's pick: his lobby keeps the fight on screen, on the new stage
 	_assert_shown(game, "a new stage")
@@ -293,7 +309,7 @@ func _assert_shown(game: Node2D, when: String) -> void:
 	var cam: FightCamera = game.camera
 	var t: Transform2D = cam.transform()
 	assert_true(game.scale.is_equal_approx(t.get_scale() / 2.0), "%s: the world zoomed by it" % when)
-	assert_true(game.position.is_equal_approx(t.origin.round()), "%s: and moved by it" % when)
+	assert_true(game.position.is_equal_approx(t.origin), "%s: and moved by it" % when)
 	assert_true(game.hud.world.is_equal_approx(t), "%s: the arrows from its view" % when)
 	assert_true(game.effects.view.is_equal_approx(cam.view), "%s: the KO bursts on its edges" % when)
 	var placed: StageView = autofree(StageView.new())
@@ -302,3 +318,24 @@ func _assert_shown(game: Node2D, when: String) -> void:
 	for n in placed.get_child_count():
 		assert_true((game.stage.get_child(n) as Node2D).transform.is_equal_approx((placed.get_child(n) as Node2D).transform),
 			"%s: layer %d by its parallax" % [when, n])
+
+
+func test_the_layers_glide_as_the_view_pans() -> void:
+	assert_false(ProjectSettings.get_setting("rendering/2d/snap/snap_2d_transforms_to_pixel"),
+		"no snapping to whole px: in the zoomed world it rounds each layer's place in world units, so they judder")
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	var size: Vector2 = FRAME.size / FightCamera.MAX_ZOOM
+	var was: Array[float] = []
+	var back := 0
+	for k in 40:  # a slow pan right at the nearest zoom, as when the camera settles
+		game.camera.view = Rect2(Vector2(60.0 + 0.37 * k, 20.0), size)
+		game._look()
+		for n in game.stage.get_child_count():
+			var x: float = (game.stage.get_child(n) as CanvasItem).get_global_transform_with_canvas().origin.x
+			if k > 0 and x > was[n] + 0.0001:
+				back += 1
+			if k == 0:
+				was.append(x)
+			was[n] = x
+	assert_eq(back, 0, "no layer ever steps back against the pan")

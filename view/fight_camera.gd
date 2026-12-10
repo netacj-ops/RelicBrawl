@@ -11,8 +11,9 @@ const FRAME := Rect2(0, 0, 480, 270)  # world px: today's whole screen, the wide
 const VIEW := Vector2(960, 540)  # the view's px
 const MAX_ZOOM := 1.5  # the nearest view is FRAME's size / this (ours: Ultimate's per-stage distances were not found)
 const ROOM := Rect2(-64, -64, 128, 120)  # world px round a fighter's centre that the camera frames (ours)
-const BODY := Rect2(-24, -32, 48, 64)  # round his centre: once in view it stays in view, however fast he moves (ours)
+const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
 const FOLLOW := 0.08  # each frame the view goes this share of the way to its framing (ours)
+const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 
 var view := FRAME  # the world px on screen
 
@@ -22,7 +23,8 @@ func reset(sim: Sim) -> void:
 	view = framing(sim)
 
 
-## Once a sim frame: a step toward the framing, widened at once where a fighter's BODY would leave it.
+## Once a sim frame: a step toward the framing, widened where a fighter's BODY would leave it, by up to CATCH_UP. A
+## launch faster than that leaves the view, and his arrow shows (view/hud.gd).
 func follow(sim: Sim) -> void:
 	var goal := framing(sim)
 	view = Rect2(view.position.lerp(goal.position, FOLLOW), view.size.lerp(goal.size, FOLLOW))
@@ -33,7 +35,10 @@ func follow(sim: Sim) -> void:
 			if not view.encloses(body):
 				held = held.merge(body)
 	if held != view:
-		view = _fit(held)
+		var to := _fit(held)
+		var d: Vector2 = (to.position - view.position).abs().max((to.end - view.end).abs())
+		var k: float = minf(1.0, CATCH_UP / maxf(d.x, d.y))
+		view = Rect2(view.position.lerp(to.position, k), view.size.lerp(to.size, k))
 
 
 ## Where the camera heads: every fighter on show with ROOM round him, no nearer than MAX_ZOOM, inside FRAME.

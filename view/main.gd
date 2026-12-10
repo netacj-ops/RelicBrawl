@@ -428,11 +428,12 @@ func _after_step() -> void:
 
 
 ## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
-## arrows and the KO bursts take its edges. `shake` is the screen shake in view px.
+## arrows and the KO bursts take its edges. `shake` is the screen shake in view px. Not rounded, and the project does
+## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
 func _look(shake := Vector2.ZERO) -> void:
 	var t: Transform2D = camera.transform()
 	scale = t.get_scale() / VIEW_SCALE
-	position = (t.origin + shake).round()
+	position = t.origin + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	hud.world = t
 	effects.view = camera.view

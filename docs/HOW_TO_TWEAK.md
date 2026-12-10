@@ -203,7 +203,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Match | Lives |
 | Stage | Where the four KO lines are |
 
-**The camera** has no group. Its numbers are at the top of `view/fight_camera.gd`: change one, save, and start the game again (F5 reads only the data files). `MAX_ZOOM` is how near it comes: at 1.5 its nearest view is two thirds of the old screen's width. `ROOM` is the room it keeps round each fighter, in game px from his middle (left, top, width, height). `BODY` is the part of him that never leaves the view, however fast he flies. `FOLLOW` is how quickly it moves: 0.08 goes 8 % of the way each frame, 1 jumps at once. They change only what you see, never the fight. How far each picture of a stage follows the camera is its `parallax` in `art/stages/<id>/stage.json`: 1 moves with the stage, 0 stays on the screen.
+**The camera** has no group. Its numbers are at the top of `view/fight_camera.gd`: change one, save, and start the game again (F5 reads only the data files). `MAX_ZOOM` is how near it comes: at 1.5 its nearest view is two thirds of the old screen's width. `ROOM` is the room it keeps round each fighter, in game px from his middle (left, top, width, height). `BODY` is the part of him the view widens to keep in, and `CATCH_UP` how far (game px) an edge may move in a frame to do it: 12 keeps up with most launches, and the fastest leave with their arrow; a big number would make the view jump. `FOLLOW` is how quickly it moves: 0.08 goes 8 % of the way each frame, 1 jumps at once. They change only what you see, never the fight. How far each picture of a stage follows the camera is its `parallax` in `art/stages/<id>/stage.json`: 1 moves with the stage, 0 stays on the screen.
 
 ## 8. Reading a move
 
