@@ -150,7 +150,7 @@ func _respawn() -> void:
 		_enter(State.AIR)
 
 
-## Ultimate: 120 frames when he leaves as soon as he can, falling in a straight line to 60 (1 s) when he is
-## forced off.
+## Ultimate (the SP verification wiki): 120 frames while he leaves within 120 frames of the platform's arrival,
+## then 1 frame less for every 2 more he waits, down to 60 (1 s) when he is forced off, 240 after it.
 static func respawn_invincibility(frames_waited: int) -> int:
-	return RESPAWN_INVULN - 60 * mini(maxi(frames_waited - RESPAWN_WAIT, 0), RESPAWN_MAX - RESPAWN_WAIT) / (RESPAWN_MAX - RESPAWN_WAIT)
+	return RESPAWN_INVULN - maxi(frames_waited - RESPAWN_WAIT - 119, 0) / 2
