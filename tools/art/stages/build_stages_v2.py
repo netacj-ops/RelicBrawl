@@ -105,7 +105,7 @@ def plate(name, bright):
 
 def frames(name):
     d = PFX / name / "frames"
-    return [Image.open(d / f).convert("RGBA") for f in sorted(os.listdir(d))]
+    return [Image.open(d / f).convert("RGBA") for f in sorted(os.listdir(d)) if f.endswith(".png")]
 
 
 def fade(im, a):
@@ -201,8 +201,8 @@ def pfx_tile(name, alpha):
     """A 960 x 540 tile of a pixelfx weather render (its falling layer, not the pile on its floor): 3 x 4 crops of
     different frames, faded."""
     fs = frames(name)
-    if name == "sand":
-        fs = [specks(f) for f in fs[::25]]
+    if name == "sand":  # grains a shade darker than the temple's pale sky, so they read against it
+        fs = [ImageEnhance.Brightness(specks(f)).enhance(0.62) for f in fs[::25]]
     out = Image.new("RGBA", (W, H))
     for i in range(3):
         for j in range(4):

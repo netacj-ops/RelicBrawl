@@ -474,7 +474,9 @@ The causeway stays the title-card scene, as the owner asked. The dusk paintings 
 
 Then the owner, on the f530239 dusk paintings: "those look perfect". So the dusk paintings are back (`raw/scene` files restored from `raw/old/*_scene_dusk.png`), and the weather set is kept unused in `raw/old/*_scene_weather.png`. The temple's sand and the castle's petals drew as dash marks across the sky. They are now pixelfx: weather/cherry-blossoms for the petals, and weather/snow recoloured to sand with its big flakes dropped. No new images.
 
-Credits so far: UI 12.75, stages 20.25 (3.75 of it the unused weather set).
+Then, shown both, the owner said "they look so good" about the per-map weather set, and the supervisor confirmed the latest word wins. So the weather paintings (`afda2032-…` and the others above) are the final stages, with the pixelfx sand and petals carried over. The sand grains are darkened to read against the temple's pale sky. No new images.
+
+Credits so far: UI 12.75, stages 20.25.
 ## The Ronin as one whole model (2026-12-09)
 
 The owner, on the first Ronin sample: "why is the helmate a seprate objaect it makes it look bad" and "no make the models not have items that need to be placed like that just make a whole samuri so it look right". He approved "Yes, up to 50" (balance 2266.75) for one picture and one model. On seeing that realistic model he asked "can higs not made the modls in our style?", and on credits for a second picture and model in the game's style (balance 2220.75): "as many as u need". Claude wrote the prompts; they describe our own warrior in plain words and name no game and no person. Each job is also in `art/models/ronin/assets.json`.
