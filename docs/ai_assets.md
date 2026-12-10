@@ -2102,3 +2102,11 @@ The owner: "the choose your fighter should look like the smash roster". Two pain
 |---|---|
 | gladiator bust | `0010b363-7643-451f-9c32-eca2d620867d` |
 | ronin bust | `e4859124-919c-43e8-95b3-e71b93948c26` |
+
+## Causeway widened (2026-12-10)
+
+The owner chose to widen the Drowned Causeway ("yesfix ALL"). One picture, gpt_image_2_6, 21:9, 0.75 credits: the plate (far + main) set in the middle of a 1260 x 540 canvas with grey sides, painted out so that the bridge breaks off just past each end of the floor. Raw: `art/ui/raw/v2/causeway_wide.png`. `widen()` in `tools/art/stages/build_stages_v2.py` tones the sides to the plate (per channel, then row by row at each seam), pixels them with the plate's own 64-colour palette, and puts the plate back in the middle pixel for pixel. `far.png` and `main.png` are now 1216 wide, 128 art px (64 world px) past each screen edge.
+
+| Picture | Job id |
+|---|---|
+| causeway, widened with broken bridge ends | `220d9ed5-05e5-4551-a4eb-f602a538e355` |

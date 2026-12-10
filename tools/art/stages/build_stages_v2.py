@@ -150,6 +150,39 @@ def title_plate():
     return out, out.crop((0, top, W, H)).convert("RGBA"), TOP - top
 
 
+# The owner chose to widen the causeway ("yesfix ALL"): at the walk-off ends a fighter fell out of view where the
+# bridge still looked solid. causeway_wide.png (Higgsfield, docs/ai_assets.md) paints the plate out to 21:9, the
+# bridge breaking off just past each end of the floor; its sides are toned to the plate, pixelled with the plate's own
+# palette, and the plate goes back in its middle unchanged.
+WIDE = 128  # art px added on each side (64 world px)
+PAD = 150  # where the plate sat in the 1260 x 540 picture sent to be painted
+
+
+def widen(far):
+    """The plate with WIDE px of painted sea, sky and broken bridge on each side; its middle is `far`, pixel for pixel."""
+    wide = Image.open(TITLE_PLATE.parent / "causeway_wide.png").convert("RGB").resize((W + 2 * PAD, H), Image.LANCZOS)
+    a = np.asarray(wide, dtype=float)
+    ref = np.asarray(far, dtype=float)
+    mid = a[:, PAD:PAD + W]
+    for c in range(3):  # the painter's colours, matched to the plate's (mean and spread per channel)
+        a[..., c] = (a[..., c] - mid[..., c].mean()) / max(mid[..., c].std(), 1.0) * ref[..., c].std() + ref[..., c].mean()
+    band = 12  # then row by row at each seam: the painted side's edge brought to the plate's edge, easing off outward
+    for x0, side, edge in ((PAD - band, slice(0, PAD), slice(0, band)), (PAD + W, slice(PAD + W, W + 2 * PAD), slice(W - band, W))):
+        off = ref[:, edge].mean(axis=1) - a[:, x0:x0 + band].mean(axis=1)  # rows x 3
+        k = np.ones(15) / 15
+        off = np.stack([np.convolve(np.pad(off[:, c], 7, mode="edge"), k, "valid") for c in range(3)], axis=1)
+        n = side.stop - side.start
+        d = np.arange(n) if side.start > 0 else np.arange(n)[::-1]  # px from the seam
+        w = 1.0 - 0.6 * np.clip(d / n, 0, 1)
+        a[:, side] += off[:, None, :] * w[None, :, None]
+    wide = Image.fromarray(a.clip(0, 255).astype(np.uint8)).crop((PAD - WIDE, 0, PAD + W + WIDE, H))
+    pal = far.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    wide = wide.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")
+    wide.paste(far, (WIDE, 0))
+    assert np.array_equal(np.asarray(wide.crop((WIDE, 0, WIDE + W, H))), np.asarray(far))
+    return wide
+
+
 def scene_plate(name, main, lift):
     """The owner: "remake all maps" (after "this looks wrong use gis for the maps"): each stage is one Higgsfield
     painting with its platform inside it (<name>_scene.png, painted over a guide of far + main). The painter moves the
@@ -218,6 +251,8 @@ def build(out_root, name):
     out.mkdir(parents=True, exist_ok=True)
     if name == "causeway":
         far, main, lift = title_plate()
+        far = widen(far)
+        main = far.crop((0, TOP - lift, far.width, H)).convert("RGBA")
         far.save(out / "far.png")
     else:
         plate(name, bright).save(out / "far.png")
@@ -245,8 +280,13 @@ def build(out_root, name):
            "name": title, "thumb": "thumb.png", "size": [W, H], "geometry": geometry(name),
            "layers": [{"file": "far.png", "at": [0, 0], "parallax": 0.1},
                       {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy},
-                      {"file": "main.png", "at": [0 if name in FULL else X0, TOP - lift], "parallax": 1.0}],
+                      {"file": "main.png", "at": [-WIDE if name == "causeway" else 0 if name in FULL else X0, TOP - lift],
+                       "parallax": 1.0}],
            "lift": lift}
+    if name == "causeway":
+        man["layers"][0]["at"] = [-WIDE, 0]
+        man["wide"] = {"art_px_each_side": WIDE, "note": "far and main reach WIDE art px past both screen edges; the "
+                       "floor (geometry.main) is unchanged and the bridge breaks off just past its ends"}
     if name in LIGHTS:  # the fighters' light on this map (fable-refine's values, approved: "Yes, wire it")
         man["light"] = LIGHTS[name]
     (out / "stage.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
