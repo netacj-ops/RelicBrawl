@@ -1,6 +1,6 @@
 extends GutTest
 ## The stages (view/stage_view.gd) and the stage select (view/stage_select.gd): every art/stages/<id>/stage.json loads
-## with its layers and keeps core/stage.gd's one layout; the select moves, picks and goes back by keys, pad, stick and
+## with its layers and matches core/stage.gd's layout for its id; the select moves, picks and goes back by keys, pad, stick and
 ## mouse; and view/main.gd goes menu, stage select, fight, rematch, stage select, menu. The keyboards' confirm and back
 ## keys are their Attack and Special bindings (view/bindings.gd): the defaults here, never the owner's saved file.
 
@@ -50,11 +50,11 @@ func _select(current := "colosseum") -> StageSelect:
 	return sel
 
 
-func test_every_stage_keeps_the_one_layout() -> void:
-	var st := Stage.new()
+func test_every_stage_matches_its_layout_in_the_sim() -> void:
 	var sub: int = Stage.SUB
-	var main := PackedInt32Array([st.floor_left / sub, st.floor_y / sub, st.floor_right / sub, st.floor_bottom / sub])
 	for id in StageView.IDS:
+		var st := Stage.new(id)
+		var main := PackedInt32Array([st.floor_left / sub, st.floor_y / sub, st.floor_right / sub, st.floor_bottom / sub])
 		var d: Dictionary = StageView.info(id)
 		assert_false(String(d.get("name", "")).is_empty(), "%s has a name" % id)
 		var thumb: Texture2D = load(StageView.DIR % id + String(d.get("thumb", "")))
@@ -108,20 +108,20 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("temple")  # 2 columns: colosseum fjord / temple castle / pyramid swamp / Random
+	var sel := _select("temple")  # 2 columns: colosseum fjord / temple castle / pyramid causeway / swamp Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
 	assert_eq(sel.cursor, 3, "right: castle")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 5, "down: swamp")
+	assert_eq(sel.cursor, 5, "down: causeway")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 6, "down from swamp: the short last row's Random")
+	assert_eq(sel.cursor, 7, "down from causeway: Random")
 	_key(sel, KEY_DOWN)
-	assert_eq(sel.cursor, 0, "down from the last row: the top")
+	assert_eq(sel.cursor, 1, "down from the last row: the top")
 	_key(sel, KEY_W)
-	assert_eq(sel.cursor, 6, "up from the top: the last row")
+	assert_eq(sel.cursor, 7, "up from the top: the last row")
 	_key(sel, KEY_LEFT)
-	assert_eq(sel.cursor, 6, "across on the one-tile row stays")
+	assert_eq(sel.cursor, 6, "left from Random: swamp")
 	_key(sel, KEY_RIGHT, false)
 	assert_eq(sel.cursor, 6, "a release moves nothing")
 
@@ -141,11 +141,11 @@ func test_the_select_picks_on_the_confirm_release() -> void:
 	_button(sel, JOY_BUTTON_B, false)
 	assert_signal_emitted_with_parameters(sel, "chosen", ["temple"])
 	assert_signal_emit_count(sel, "chosen", 2)
-	sel.cursor = 6
+	sel.cursor = StageView.IDS.size()  # Random, after the stages
 	_key(sel, KEY_KP_1)  # keyboard 2's Attack
 	_key(sel, KEY_KP_1, false)
 	var params: Array = get_signal_parameters(sel, "chosen")
-	assert_true(StageView.IDS.has(params[0]), "Random picks one of the six, got %s" % params[0])
+	assert_true(StageView.IDS.has(params[0]), "Random picks one of the stages, got %s" % params[0])
 
 
 func test_the_select_goes_back_on_special_or_esc() -> void:

@@ -1,14 +1,18 @@
 class_name Stage
 extends RefCounted
-## M1 test stage (PLAN §10): a solid main platform with a ledge at each top corner and no thin platforms (the owner's
-## pick, MVP §1.3), blast zones just off the fixed 480 x 270 screen. All in sub-pixels. G6 builds the real stages.
+## The stage's layout (MVP §1.3, §4.7): a solid main platform with a ledge at each top corner and no thin platforms
+## (the owner's pick), blast zones just off the fixed 480 x 270 screen. All in sub-pixels. Every stage in
+## view/stage_view.gd's IDS has this layout but the causeway: its floor runs from screen edge to screen edge and its
+## ends are no ledges, a walk-off (MVP §1.3). Its art/stages/<id>/stage.json `geometry` matches (tests/view/test_stages.gd).
 
 const SUB := Fighter.SUB
 const TOP_KO_SPEED := 1285  # 2.4 u: the top line KOs only a launch rising faster than this (MVP §5 step 8)
+const FLOOR_LEFT := 90 * SUB  # the usual main platform, 300 px wide and 40 px deep: the tuning's blast lines are for it
+const FLOOR_RIGHT := 390 * SUB
 
 var floor_y: int = 200 * SUB
-var floor_left: int = 90 * SUB   # the main platform is 300 px wide and 40 px deep
-var floor_right: int = 390 * SUB
+var floor_left: int = FLOOR_LEFT
+var floor_right: int = FLOOR_RIGHT
 var floor_bottom: int = 240 * SUB
 ## Thin platforms as (left, right, top): jump up through them, land on top, flick down to drop through. None here
 ## (MVP §1.3); the platform tests add the old three (tests/core/stage_fixture.gd).
@@ -20,6 +24,17 @@ var blast_top: int = -70 * SUB
 var blast_bottom: int = 330 * SUB
 var spawns_px: Array[Vector2i] = [Vector2i(150, 200), Vector2i(330, 200), Vector2i(210, 200), Vector2i(270, 200)]
 var respawns_px: Array[Vector2i] = [Vector2i(150, 56), Vector2i(330, 56), Vector2i(215, 40), Vector2i(265, 40)]
+## The main platform's ends are no ledges: a walk goes off them, none is grabbed, and the side blast lines move out
+## with them (Sim.apply_tuning).
+var walk_off := false
+
+
+## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one.
+func _init(id := "") -> void:
+	if id == "causeway":  # the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3)
+		floor_left = 0
+		floor_right = 480 * SUB
+		walk_off = true
 
 
 ## Past the left, right or bottom line, or above the top one while launched upward faster than 2.4 u (MVP §5 step 8).

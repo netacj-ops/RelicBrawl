@@ -2,12 +2,10 @@ class_name StageView
 extends Node2D
 ## A stage's art (MVP §11): art/stages/<id>/stage.json in `fable-refine`'s format (its `_note`), its layers in order, in
 ## view px, behind the fighters and the effects. A layer with `scroll` or `scroll_y` moves that many px a game frame and
-## wraps; `pulse` sets its alpha; `blend` "add" adds its light. `parallax` waits for a camera. The fight is the same on
-## every stage: core/stage.gd's one layout, which each `geometry` must equal (tests/view/test_stages.gd).
-# shortcut: the stage id never reaches the sim, since every layout is the same; when one differs, the Sim takes its
-# geometry (and an online room sends the id) before that test is changed.
+## wraps; `pulse` sets its alpha; `blend` "add" adds its light. `parallax` waits for a camera. The fight's layout is
+## core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal (tests/view/test_stages.gd).
 
-const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "swamp"]  # the stage select's order: the Tempest's maps first, then the original (Game adds the causeway with its walk-off floor)
+const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp"]  # the stage select's order: the Tempest's maps first, then the original
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
 const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much larger, so the 12 px shake shows no edge

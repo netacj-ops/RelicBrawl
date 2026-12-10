@@ -86,7 +86,7 @@ func _ground_physics(stage: Stage, ldx: int) -> void:
 		_off_edge(stage, dx)
 	if ground >= 0 and vx == 0:
 		if state == State.SKID:
-			_enter(State.TEETER if x == stage.surface_end(ground, facing) else State.IDLE)
+			_enter(State.TEETER if x == stage.surface_end(ground, facing) and not (stage.walk_off and ground == 0) else State.IDLE)
 		elif state == State.RUN_TURN:
 			_enter(State.RUN if _sx * facing >= RUN_STICK else State.IDLE)
 
@@ -104,7 +104,7 @@ func _off_edge(stage: Stage, dx: int) -> void:
 			stun = 0
 			_enter(State.TUMBLE)
 		State.WALK:
-			if _sx * facing >= _t.teeter_stick:
+			if _sx * facing >= _t.teeter_stick or (stage.walk_off and ground == 0):  # a walk-off's end holds no one on
 				ground = -1
 				_enter(State.AIR)
 			else:

@@ -206,7 +206,9 @@ the Worker and none in the game (the Worker already sends the ICE server list to
 
 - `tests/net/test_net_game.gd`: whole sessions over the loopback: the 4-player lobby and start, a guest dropping,
   the host dropping (the next seat takes charge and starts the rematch), 1v1 ending when the friend leaves. Also: the host cannot start while a friend who has
-  his seat is still connecting (`test_the_host_cannot_start_while_a_friend_in_the_room_is_still_connecting`).
+  his seat is still connecting (`test_the_host_cannot_start_while_a_friend_in_the_room_is_still_connecting`). The
+  start message's stage builds every peer's sim (a match on the causeway stays in sync), and a start naming a stage
+  this game lacks is refused, as one naming a fighter it lacks.
 - `tests/net/test_rollback.gd`, headless and deterministic: two sessions over the loopback transport with
   latency, jitter, loss and reordering from a seeded Rng, both driven by scripted and bot inputs through a real
   fight. Asserted: every confirmed frame's checksum is equal on both peers; the final states are equal; both
