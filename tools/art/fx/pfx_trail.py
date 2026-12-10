@@ -30,6 +30,8 @@ OPACITY = 0.6     # a light trace behind the blade, not a bright shape
 TAIL = 8          # path samples kept behind the head (ronin_slash's 14): a shorter arc
 FADE = 4          # game frames after the last active frame (ronin_slash's 6): a quicker fade
 ECHO = (0.62, 0.35, 2)
+REACH = False     # no straight reach spokes to off-arc hitbox centres: under the zoomed camera they read as glitches
+                  # (owner screenshot art/reference/bug_camera_3.png); the trail follows the blade arc only
 MINL = 18         # px: a short or foreshortened blade still gets a crescent this deep (the Gladiator's gladius)   # the echo: inset and width as shares of WIDTH, and frames behind
 
 
@@ -159,7 +161,7 @@ def build():
             strip = np.array(Image.open(ROOT / f"art/frames/{who}/{m}.png").convert("RGBA"))
             body = [strip[:, 256 * i:256 * (i + 1)] for i in range(strip.shape[1] // 256)]
             start, cs = cells(blades, at, active, length, size, STEEL_BLUE if who == "ronin" else BRONZE,
-                              hits[who][m], body)
+                              hits[who][m] if REACH else None, body)
             assert not MISSES, (who, m, MISSES)
             Image.fromarray(np.concatenate(cs, 1)).save(out / f"{m}.png")
             man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [112, 144],
