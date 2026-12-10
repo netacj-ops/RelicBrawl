@@ -391,7 +391,7 @@ func _net_tick() -> void:
 		hud.banner += "\nSend friends the code, or press C to copy a link"
 		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
 			_told_code = true
-			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
+			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', location.origin)" % net.net.code)
 
 
 func _read_args() -> void:
@@ -599,7 +599,9 @@ func _after_step() -> void:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
 	elif _won_at < 0:
 		_won_at = sim.frame
-	var shake: Vector2 = effects.step(sim.events, sim.fighters) * VIEW_SCALE
+	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
+	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
+	var shake: Vector2 = effects.step(events, sim.fighters) * VIEW_SCALE
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
 	for i in count:
