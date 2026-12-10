@@ -109,7 +109,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 | Key | Does |
 |---|---|
 | F1 | Hitbox overlay on or off: hitboxes and hurtboxes (blue = intangible, green = invincible) |
-| F2 | Freeze or resume (the debug pause, no panel, for stepping with .) |
+| F2 | Freeze or resume (the debug pause, no panel, for stepping with .). A rematch, a new stage or going online runs again |
 | . (period) | Step one frame (pauses first) |
 | F3 | Drawn frames or the paper doll |
 | F4 | Tuning panel on or off |
@@ -121,7 +121,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 | Esc | During a fight: the pause panel, with Resume, Controls and Menu (a gamepad's Start too). Once someone has won: back to the stage select (a gamepad's Back too) |
 | F11 | Fullscreen |
 
-The keys are also written at the top of the screen for the first 10 seconds and whenever the game is paused. The first line shows keyboard 1's keys as they are now, so it follows your changes.
+The keys are also written at the top of the screen for the first 10 seconds of fighting and whenever the game is paused. The first line shows keyboard 1's keys as they are now, so it follows your changes.
 
 ## 5. What changed from M1
 

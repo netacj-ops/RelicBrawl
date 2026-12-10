@@ -447,7 +447,7 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | Key | Does | Clash check |
 |---|---|---|
 | F1 | Debug overlay on or off (exists today; now also draws hitboxes and hurtboxes) | Already F1 |
-| F2 | Freeze or resume, with no panel: the debug pause, for stepping with . | Free |
+| F2 | Freeze or resume, with no panel: the debug pause, for stepping with . A rematch, a fight on a newly picked stage and going online start unfrozen | Free |
 | . (period) | Step one frame (pauses first if running) | Free in the game. `view/move_viewer.tscn` uses it too, but that is another scene |
 | F3 | Drawn frames or the paper doll | Free |
 | F4 | Tuning panel on or off | Free |
@@ -463,7 +463,7 @@ Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The 
 
 **Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed, default 12345), `overlay=1` (start with F1 on), `stage=ID` (fight on that stage: `swamp`, the first, `colosseum`, `fjord`, `temple`, `pyramid` or `castle`). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
 
-**Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown for the first 10 seconds after the game starts and whenever the game is paused (F2 or the pause panel). The first is keyboard 1's controls as bound (`Bindings.hint(0)`), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). With the defaults:
+**Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown for the first 10 seconds of fighting (the menu and the stage select, which cover it, do not count) and whenever the game is paused (F2 or the pause panel). The first is keyboard 1's controls as bound (`Bindings.hint(0)`), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). With the defaults:
 
 ```
 Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S
@@ -2790,8 +2790,10 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_lmb_held_across_an_online_rematch_never_smashes` | The same pair, `landing_frames` 6, input delay 1 or 2: LMB held through a match's last 10 ticks, then a rematch with LMB held 1 tick and D from tick 1 to 13: never a smash (9 of 26 were before `_net_tick` started the memory again with each match) |
 | | `test_a_local_restart_starts_light_attacks_memory_again` | `main.tscn`, LMB held 10 steps, then F7: the restart clears `InputReader._attack`, and the next step's read is a fresh press, `[0, true]` |
 | | `test_a_click_attacks_only_on_the_fight` | `main.tscn` in a SubViewport with the tuning panel open, clicks pushed through its GUI: one on the panel is not P1's Attack; one on the fight is, until its release; one held across the pause panel needs a new click |
+| tests/view/test_game_flow.gd | `test_the_key_hint_counts_only_the_fights_frames` | `main.tscn`: 600 ticks on the menu and 60 on the stage select, then a fight: the key hint shows on its 1st and 599th frame, and is gone on its 600th (DATA-2) |
+| | `test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online` | F2, then a win: Enter's rematch steps; F2, a win, Esc and a stage pick: that fight steps; F2, then `_go_online()`: `paused` is false (VIEW-3) |
 
-`tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
+`tests/view/test_controls.gd` and `test_game_flow.gd` save to their own `user://test_controls_<process id>.json` and `user://test_game_flow_<process id>.json`, and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
 
 `tests/view/test_bot.gd` uses `Tuning.new()` and the fixture moveset too (`preload("res://tests/core/combat_fixture.gd").moves()`), so the owner's tweaks cannot break it.
 

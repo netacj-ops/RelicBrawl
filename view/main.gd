@@ -178,6 +178,7 @@ func _pick_stage(hosting := false) -> void:
 	picker = StageSelect.new(stage_id)
 	picker.chosen.connect(func(id: String) -> void:
 		_close_menu()
+		paused = false
 		_set_stage(id)
 		if hosting:
 			_go_online("")
@@ -221,6 +222,7 @@ func _close_menu() -> void:
 func _go_online(code: String, link: Transport = null) -> void:
 	_close_menu()
 	panel.visible = false
+	paused = false  # online F2 is off: nothing could undo it
 	if link == null:
 		var rooms: String = _param("rooms")
 		var web := WebRtcTransport.new()
@@ -365,7 +367,6 @@ func _pad_hint() -> String:
 
 
 func _physics_process(_delta: float) -> void:
-	_ticks += 1
 	if net != null:
 		_net_tick()
 	elif not paused and not _screen_open():
@@ -403,8 +404,9 @@ func _advance() -> void:
 	_after_step()
 
 
-## After a new frame: the win's frame, the step's events to the effects, the cycles' phases.
+## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the cycles' phases.
 func _after_step() -> void:
+	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
 	elif _won_at < 0:
@@ -652,6 +654,7 @@ func _confirm() -> void:
 	elif net != null:
 		net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
+		paused = false
 		_restart()
 
 

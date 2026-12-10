@@ -1,13 +1,44 @@
 extends GutTest
-## view/main.gd's own decisions that the walk through the screens in tests/view/test_stages.gd does not reach: what
-## the game opens on, the data an online match fights with, and the victory's clock
-## (docs/supervision/reviews/full-audit.md).
+## view/main.gd's own decisions that the walk through the screens in tests/view/test_stages.gd does not reach, from
+## the full audit (docs/supervision/reviews/full-audit.md): what the game opens on, the data an online match fights
+## with, the victory's clock, the key hint's clock, F2 and F11, the scene after leaving online, the web page and window,
+## and leaving or waiting online. The controls are this test's own file, never the owner's user://controls.json.
 
 const Main := preload("res://view/main.gd")
+
+var _controls_path := ""
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	Bindings.path = "user://test_game_flow_%d.json" % OS.get_process_id()
+
+
+func after_each() -> void:
+	InputReader.seats.fill(-1)
+
+
+func after_all() -> void:
+	if FileAccess.file_exists(Bindings.path):
+		DirAccess.remove_absolute(Bindings.path)
+	Bindings.path = _controls_path
+	Bindings.players = Bindings.defaults()
 
 
 func _game() -> Node2D:
 	return add_child_autofree(load("res://view/main.tscn").instantiate())
+
+
+func _key(game: Node, code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = true
+	game._unhandled_input(e)
+
+
+func _tick(game: Node, frames := 1) -> void:
+	for k in frames:
+		game._physics_process(1.0 / 60.0)
 
 
 ## A friend's link (?join=CODE) joins once. When he leaves, or the room refuses him, the scene loads again with the
@@ -52,3 +83,41 @@ func test_the_victory_counts_from_the_win_that_stands() -> void:
 	game.sim.fighters[1].lives = 0
 	game._physics_process(1.0 / 60.0)
 	assert_eq(game._won_at, game.sim.frame, "the real win starts the victory from its first frame")
+
+
+## The full audit's DATA-2. The key hint is for the first 10 s of fighting (MVP §2.5). It used to count from the
+## scene's start, so a new player who spent 10 s on the menu and the stage select, which cover it, never saw it.
+func test_the_key_hint_counts_only_the_fights_frames() -> void:
+	var game := _game()
+	_tick(game, Main.HINT_FRAMES)  # 10 s on the menu
+	game.menu.local.emit()
+	_tick(game, 60)  # and 1 on the stage select
+	game.picker.chosen.emit("swamp")
+	_tick(game)
+	assert_true(game.hud.hint, "the fight's first frame: the key hint")
+	_tick(game, Main.HINT_FRAMES - 2)
+	assert_true(game.hud.hint, "and its 599th")
+	_tick(game)
+	assert_false(game.hud.hint, "10 s into the fight it goes")
+
+
+## The full audit's VIEW-3. F2's freeze was never undone: a rematch or a fight on a new stage started frozen, and a
+## freeze taken online, where F2 is off, kept the key hint up for the whole session.
+func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.picker.chosen.emit("swamp")
+	_key(game, KEY_F2)
+	game.sim.fighters[1].lives = 0  # frozen, and won (as by stepping with the period)
+	_key(game, KEY_ENTER)
+	_tick(game)
+	assert_eq(game.sim.frame, 1, "Enter's rematch runs")
+	_key(game, KEY_F2)
+	game.sim.fighters[1].lives = 0
+	_key(game, KEY_ESCAPE)
+	game.picker.chosen.emit("fjord")
+	_tick(game)
+	assert_eq(game.sim.frame, 1, "so does a fight on a stage picked after Esc")
+	_key(game, KEY_F2)
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	assert_false(game.paused, "online, where F2 is off, nothing stays frozen")
