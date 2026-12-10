@@ -305,6 +305,7 @@ func test_the_game_shows_the_cameras_view() -> void:
 	cam.view = FRAME
 	game._restart()  # a rematch
 	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a rematch starts on its framing again")
+	game.cpu_mode = Bot.Mode.FIGHT  # static: it would stay OFF for the tests after this one
 
 
 ## The world node, the HUD's arrows, the KO bursts and the stage's layers all show the camera's view.
