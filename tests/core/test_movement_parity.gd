@@ -939,3 +939,10 @@ func test_a_press_off_the_respawn_platform_acts_on_the_step_he_leaves() -> void:
 	_on_the_respawn_platform()
 	_hold(_in(0, 127))
 	assert_eq([f.state, f.vx, f.jumps_left], [S.AIR, sim.tuning.air_accel_base + sim.tuning.air_accel_add, sim.tuning.air_jumps], "a push")
+
+
+## Ultimate's respawn invincibility (the SP verification wiki): 120 frames while he leaves within 120 frames of the
+## platform's arrival, then 1 frame less for every 2 more he waits, down to 60 when he is forced off, 240 after it.
+func test_respawn_invincibility_loses_a_frame_for_every_two_waited_past_120() -> void:
+	for c in [[0, 120], [120, 120], [121, 119], [122, 119], [123, 118], [180, 90], [239, 60], [240, 60]]:
+		assert_eq(Fighter.respawn_invincibility(Fighter.RESPAWN_WAIT + c[0]), c[1], "left %d frames after the arrival" % c[0])
