@@ -175,6 +175,8 @@ func _ready() -> void:
 	_restart()
 	if _param("norender") != "":
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
+		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
+		hud.visible = false  # polygon as it is drawn, even with the render loop off, and in software GL that ate the frame
 	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
 		"join":
 			_open_menu()
