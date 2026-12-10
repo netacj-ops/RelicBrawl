@@ -247,9 +247,20 @@ def build(out_root, name):
                       {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy},
                       {"file": "main.png", "at": [0 if name in FULL else X0, TOP - lift], "parallax": 1.0}],
            "lift": lift}
+    if name in LIGHTS:  # the fighters' light on this map (fable-refine's values, approved: "Yes, wire it")
+        man["light"] = LIGHTS[name]
     (out / "stage.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
-    scene(out, man, 0).convert("RGB").resize((160, 90), Image.LANCZOS).save(out / "thumb.png")
+    thumb(scene(out, man, 0)).save(out / "thumb.png")
     return out, man
+
+
+LIGHTS = json.loads((Path(__file__).parent / "fighter_lights.json").read_text(encoding="utf-8"))
+
+
+def thumb(im):
+    """The select's 160 x 90 tile: the platform and the landmark behind it (the middle of the picture), at the
+    painting's own light (the owner: "not brighter")."""
+    return im.convert("RGB").crop((140, 110, 820, 492)).resize((160, 90), Image.LANCZOS)
 
 
 def scene(out, man, t, fighters=None):

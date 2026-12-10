@@ -53,5 +53,17 @@
    "parallax": 1.0
   }
  ],
- "lift": 15
+ "lift": 15,
+ "light": {
+  "ambient": "#576286",
+  "ambient_strength": 0.22,
+  "exposure": 0.92,
+  "rim": "#d1d1dd",
+  "rim_strength": 0.5,
+  "rim_dir": [
+   -0.8,
+   -0.75
+  ],
+  "feet_dark": 0.14
+ }
 }
