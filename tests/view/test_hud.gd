@@ -19,7 +19,7 @@ class Recorder extends Hud:
 	func _band(_r: Rect2, _alpha := 0.5) -> void:
 		pass
 
-	func _text(at: Vector2, s: String, size: int, _colour: Color, _outline := Color.BLACK) -> void:
+	func _text(at: Vector2, s: String, size: int, _colour: Color, _outline := Color.BLACK, _font: Font = null) -> void:
 		calls.append(["text", at, s, size])
 
 
@@ -47,9 +47,11 @@ func test_every_hint_line_fits_the_screen() -> void:
 	var hud := _hud(4)
 	hud.hint = true
 	hud.pad_hint = FOUR_PADS
-	var font: Font = ThemeDB.fallback_font
-	for online: bool in [false, true]:
+	var font: Font = hud._font
+	for case: Array in [[false, true], [true, true], [false, false]]:  # [online, F1 on]: without F1, the pad line alone
+		var online: bool = case[0]
 		hud.online = online
+		hud.debug = case[1]
 		hud.calls.clear()
 		hud._paint()
 		var lines := 0
@@ -61,4 +63,4 @@ func test_every_hint_line_fits_the_screen() -> void:
 			assert_lte(right, Hud.VIEW.x - 10.0, "size %d ends at %.0f px: %s" % [c[3], right, c[2]])
 			if c[2] != FOUR_PADS:
 				assert_eq(c[3], 12, "it fits at 12: %s" % c[2])
-		assert_eq(lines, 3, "three lines")
+		assert_eq(lines, 3 if hud.debug else 1, "three lines with F1, the pad line alone without")

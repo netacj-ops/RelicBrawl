@@ -43,7 +43,7 @@ func _stick(sel: StageSelect, device: int, axis: JoyAxis, value: float) -> void:
 	_press(sel, e)
 
 
-func _select(current := "swamp") -> StageSelect:
+func _select(current := "colosseum") -> StageSelect:
 	var sel := StageSelect.new(current)
 	add_child_autofree(sel)
 	watch_signals(sel)
@@ -98,24 +98,24 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)
 	assert_eq(mist._shift.y, 0.0)
-	view.show_stage("pyramid")  # far, near, rain, main
+	view.show_stage("pyramid")  # far, rain, main (docs/handoff/stages-v2.md)
 	view.at_frame(1)
-	var rain: StageView.Layer = view.get_child(2)  # 3 px left and 10 down a frame, on a 960 x 540 tile
-	assert_almost_eq(rain._shift.x, 957.0, 0.001)
-	assert_almost_eq(rain._shift.y, 10.0, 0.001)
-	view.at_frame(54)
+	var rain: StageView.Layer = view.get_child(1)  # 0.6 px left and 9 down a frame, on a 960 x 540 tile
+	assert_almost_eq(rain._shift.x, 959.4, 0.001)
+	assert_almost_eq(rain._shift.y, 9.0, 0.001)
+	view.at_frame(60)
 	assert_almost_eq(rain._shift.y, 0.0, 0.001, "540 px down wraps to the start")
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("fjord")  # 2 columns: swamp colosseum / fjord temple / pyramid castle / Random
+	var sel := _select("temple")  # 2 columns: colosseum fjord / temple castle / pyramid swamp / Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 3, "right: temple")
+	assert_eq(sel.cursor, 3, "right: castle")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 5, "down: castle")
+	assert_eq(sel.cursor, 5, "down: swamp")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 6, "down from castle: the short last row's Random")
+	assert_eq(sel.cursor, 6, "down from swamp: the short last row's Random")
 	_key(sel, KEY_DOWN)
 	assert_eq(sel.cursor, 0, "down from the last row: the top")
 	_key(sel, KEY_W)

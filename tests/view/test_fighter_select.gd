@@ -10,7 +10,22 @@ var cpu: Array[bool] = [false, false, true]
 var screen: FighterSelect
 
 
+var _real_names := ""
+
+
+func before_all() -> void:
+	_real_names = PlayerNames.path
+	PlayerNames.path = "user://test_select_names_%d.json" % OS.get_process_id()  # confirm() saves the names
+
+
+func after_all() -> void:
+	DirAccess.remove_absolute(PlayerNames.path)
+	PlayerNames.path = _real_names
+	PlayerNames.list = PackedStringArray(["", "", "", ""])
+
+
 func before_each() -> void:
+	PlayerNames.list = PackedStringArray(["", "", "", ""])
 	cpu = [false, false, true]
 	screen = FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(screen)
@@ -62,3 +77,18 @@ func test_a_gamepad_joining_adds_a_player() -> void:
 	screen._refresh()
 	assert_false(screen.all_ready(), "the new person picks too")
 	assert_eq(screen._cpu.size(), 4)
+
+
+func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
+	_tap(1, InputFrame.pack(0, 0, 127))
+	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[1], "down: the next name")
+	assert_eq(screen.cursor[1], 0, "the fighter did not change")
+	_tap(1, InputFrame.pack(0, 0, -127))
+	assert_eq(PlayerNames.shown(1), "P2", "up: back to P2")
+	screen.edit_name(0)
+	screen._edit.text_submitted.emit("  Max <3  ")
+	assert_eq(PlayerNames.list[0], "Max 3", "cleaned")
+	assert_null(screen._edit, "the box closes")
+	PlayerNames.list[0] = ""
+	PlayerNames.load_file()
+	assert_eq(PlayerNames.list[0], "Max 3", "and saved")

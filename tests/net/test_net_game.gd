@@ -110,6 +110,7 @@ func test_the_rooms_word_drops_a_player_only_if_his_link_is_silent_too() -> void
 func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_open(3, 1)
 	_games[1].fighter = "ronin"
+	_games[2].player_name = "Bo"
 	_run(60)
 	_games[0].stage_id = "temple"
 	_games[0].confirm()
@@ -133,6 +134,7 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	assert_eq([left[0].stage_id, left[1].stage_id], ["temple", "temple"], "the rematch keeps the stage, even with the host gone")
 	for g in left:
 		assert_eq(g.session.sim.fighter_names, PackedStringArray(["ronin", "gladiator"]), "and each one's fighter")
+		assert_eq([g.name_of(0), g.name_of(1)], ["P1", "Bo"], "and name (numbers as in this match)")
 	_run(300)
 	_assert_same(left, 5)
 
@@ -278,3 +280,24 @@ func test_a_start_with_an_unknown_fighter_is_refused_and_none_means_gladiators()
 	assert_null(_games[1].session, "not a list")
 	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0]})
 	assert_eq(_games[1].session.sim.fighter_names, PackedStringArray(["gladiator", "gladiator"]))
+
+
+func test_the_start_carries_every_seats_name_cleaned() -> void:
+	_open(3)
+	_games[0].player_name = "Host"
+	_games[1].player_name = "<b>Evil</b> name that is long"
+	_run(60)
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq([g.name_of(0), g.name_of(1), g.name_of(2)], ["Host", "bEvilb nam", "P3"], "seat %d" % g.net.me)
+
+
+func test_a_guest_cleans_the_names_in_a_start_and_a_bad_list_means_the_defaults() -> void:
+	_open(2)
+	for bad: Variant in [["only one"], "Ann", 5.0]:
+		_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "names": bad})
+		assert_not_null(_games[1].session, "a name never refuses the start: %s" % [bad])
+		assert_eq([_games[1].name_of(0), _games[1].name_of(1)], ["P1", "P2"])
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "names": ["[img]x.png[/img]", 7.0]})
+	assert_eq([_games[1].name_of(0), _games[1].name_of(1)], ["imgxpngimg", "P2"])
