@@ -827,3 +827,13 @@ func test_smash_let_go_before_w_is_no_flick_and_pad_taps_are_their_own() -> void
 	assert_false(InputReader._held("joy:%d" % JOY_BUTTON_A, 1), "not pad 1's")
 	InputReader.taps.clear()
 
+
+## The visual audit: Jump with no key of its own showed "none", though up jumps. It names what jumps.
+func test_the_jump_row_names_the_tap_jump() -> void:
+	var screen := _screen()
+	assert_eq(screen._rows["jump"].text, "W (tap jump)", "P1's keyboard: W jumps")
+	Bindings.device(0, "keys").tap_jump = false
+	screen._show()
+	assert_eq(screen._rows["jump"].text, "none", "tap jump off: nothing jumps")
+	Bindings.device(0, "keys").tap_jump = true
+
