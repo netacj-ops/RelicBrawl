@@ -23,7 +23,7 @@ func _kinds(fx: Effects) -> Array:
 
 func test_every_sheet_is_whole_cells_in_a_row() -> void:
 	var sheets := Effects.load_sheets(Effects.FX_DIR)
-	assert_eq(sheets.size(), 9, "fx.json's 9 sheets")
+	assert_eq(sheets.size(), 12, "fx.json's 12 sheets")
 	for fx_name: String in sheets:
 		var s: Dictionary = sheets[fx_name]
 		assert_not_null(s.tex, fx_name)
@@ -42,15 +42,29 @@ func test_a_hit_starts_the_sheet_for_its_knockback() -> void:
 		fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": c[1], "kb": c[0]}))
 		assert_eq(_kinds(fx), [c[2]], "kb %d, damage %d" % [c[0], c[1]])
 	fx.clear()
-	fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150,
-		"tags": PackedStringArray(["meteor"])}))
-	assert_eq(_kinds(fx), ["meteor"], "a meteor hit keeps its code drawing")
+	var meteor := {"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150,
+		"tags": PackedStringArray(["meteor"])}
+	fx.step(_one(meteor))
+	assert_eq(_kinds(fx), ["hit_meteor"], "a meteor hit has its own sheet")
+	fx.clear()
+	var a := Fighter.new()
+	a.facing = -1
+	var fighters: Array = [a, Fighter.new()]
+	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80}), fighters)
+	assert_eq([fx._fx[0].kind, fx._fx[0].flip], ["hit_medium", -1.0], "the sparks point along the blow: mirrored")
+	fx.clear()
+	fx.sheets = {}
+	fx.step(_one(meteor))
+	assert_eq(_kinds(fx), ["meteor"], "without its sheet a meteor hit falls back to its code drawing")
 
 
 func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	var fx := _effects()
 	fx.step(_one({"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300}))
 	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_ring", Color.BLUE.lightened(0.5)], "the shielder's colour")
+	fx.clear()
+	fx.step(_one({"type": "shield_break", "target": 1, "x": 0, "y": 0}))
+	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_break", Color.BLUE.lightened(0.5)], "tinted like the ring")
 	fx.clear()
 	fx.step(_one({"type": "bounce", "player": 0, "x": 80 * Fighter.SUB, "y": 200 * Fighter.SUB, "surface": 1}))
 	assert_eq(fx._fx[0].kind, "land_dust")
@@ -122,10 +136,10 @@ func test_a_fast_fall_starts_a_glint() -> void:
 	fx.step(none, fighters)
 	f.fast_fall = 1
 	fx.step(none, fighters)
-	assert_eq(_kinds(fx), ["glint"])
+	assert_eq(_kinds(fx), ["fastfall_glint"])
 	assert_eq(fx._fx[0].at, Vector2(200, 100 - Effects.GLINT_UP), "at his chest")
 	fx.step(none, fighters)
-	assert_eq(_kinds(fx), ["glint"], "once: the fast fall goes on")
+	assert_eq(_kinds(fx), ["fastfall_glint"], "once: the fast fall goes on")
 	await wait_process_frames(2)  # _draw runs with it
 
 
