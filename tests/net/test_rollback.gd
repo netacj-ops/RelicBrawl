@@ -5,6 +5,8 @@ extends GutTest
 const Fixture := preload("res://tests/core/combat_fixture.gd")
 const N := InputFrame.NEUTRAL
 
+var _taken: Array = []  # per peer: every event its take_events() handed out in the last _play
+
 
 func _session(local: int, delay: int, players := 2) -> Rollback:
 	var r := Rollback.new(Sim.new(players, 5, 3, Tuning.new(), Fixture.moves()), local, delay)
@@ -16,8 +18,10 @@ func _session(local: int, delay: int, players := 2) -> Rollback:
 ## `late[k]` ticks after the first. Then lets the wires drain, so every frame both stepped is confirmed.
 func _play(peers: Array[Rollback], hub: Dictionary, ticks: int, late: PackedInt32Array) -> void:
 	var nets: Array[LoopbackTransport] = []
+	_taken.clear()
 	for r in peers:
 		nets.append(LoopbackTransport.new(hub, r.local))
+		_taken.append([])
 	for t in ticks + 200:
 		LoopbackTransport.step(hub)
 		for k in peers.size():
@@ -29,6 +33,7 @@ func _play(peers: Array[Rollback], hub: Dictionary, ticks: int, late: PackedInt3
 			elif t >= ticks:
 				r._resim()
 				r._check()
+			_taken[k].append_array(r.take_events())
 			for other in nets[k].peers():
 				nets[k].send(other, r.make_packet(other))
 
@@ -80,6 +85,28 @@ func test_two_peers_stay_identical_over_a_bad_network() -> void:
 	assert_gt(peers[0].rollbacks, 20, "it rolled back")
 	assert_gt(peers[1].rollbacks, 20)
 	assert_lt(absi(peers[0].sim.frame - peers[1].sim.frame), 3, "the late peer caught up (time sync)")
+
+
+func test_the_effects_get_every_event_of_the_true_match_once_rollbacks_and_all() -> void:
+	var peers: Array[Rollback] = [_session(0, 1), _session(1, 1)]
+	_play(peers, LoopbackTransport.hub(11, 4, 3, 150), 1500, PackedInt32Array([0, 5]))
+	var last: int = mini(peers[0].sim.frame, peers[1].sim.frame) - 1
+	var straight := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+	var want: Dictionary = {}  # [type, attacker, target, player] -> how many, in the match as it truly went
+	for f in last:
+		straight.step(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
+		for e in straight.events:
+			var key: Array = [e.type, e.get("attacker"), e.get("target"), e.get("player")]
+			want[key] = want.get(key, 0) + 1
+	assert_gt(want.get(["hit", 0, 1, null], 0) + want.get(["hit", 1, 0, null], 0), 3, "the script really fights")
+	for k in peers.size():
+		var got: Dictionary = {}
+		for e: Dictionary in _taken[k]:
+			var key: Array = [e.type, e.get("attacker"), e.get("target"), e.get("player")]
+			got[key] = got.get(key, 0) + 1
+		for key: Array in want:
+			assert_true(got.get(key, 0) >= want[key], "peer %d shows every %s (%d of %d)" % [k, key, got.get(key, 0), want[key]])
+	assert_gt(peers[0].rollbacks, 20, "it rolled back")
 
 
 func test_a_perfect_network_with_enough_delay_never_rolls_back() -> void:

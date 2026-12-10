@@ -51,8 +51,13 @@ device or the network, so the test harness can drive two of them exactly.
 - **Limit:** 8 frames (PLAN §8.3). If the oldest unconfirmed frame is 8 behind, the tick does not advance (the
   game waits, it never teleports).
 - **Time sync:** each packet carries the sender's frame. A peer that is more than 1 frame ahead of where the
-  other should be (its frame plus half the round trip) skips one tick in every 8 until they agree, so neither
-  peer lives permanently in the other's past.
+  other should be (its frame plus half the round trip) skips ticks until they agree, more often the further
+  ahead: 1 frame ahead, one tick in 8; 2, one in 4; 4 or more, every tick. So neither peer lives permanently in
+  the other's past, and against a slow device (50 Hz) the fast one waits instead of rolling back 7-8 frames.
+- **Catch-up:** while an online session exists, Godot runs at most 2 physics ticks a frame (`NetGame.CATCH_UP`,
+  default 8): a frame of 8 four-player rollback ticks starves the browser page. A late game is waited for.
+- **Effects:** `Rollback.take_events()` hands the view the events of every frame stepped since the last call,
+  a rollback's re-steps included, each (frame, event) once. Effects of a wrong guess stay on screen.
 - **Confirmed frame:** the newest frame for which every player's real input is known. State up to there is
   final and identical on all peers.
 - **Sync check:** every 30 frames, once that frame is confirmed, each peer sends `(frame, Sim.checksum())`. A
@@ -188,7 +193,7 @@ func joining() -> PackedInt32Array # seats the room says are here whose connecti
   `src/index.js`, or its players read "This page may not use the Relic Brawl room server".
   No billing alert: the owner said no to one (2026-12-10; the month's relay use was about 140 MB of the free 1,000 GB).
   No game data goes through Cloudflare; once the match has started the WebSocket can close (before that, a guest whose host left is told "The host left the room", and a host who lost the room server is told so).
-- **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, the moves file and the `build_id.json`
+- **Same build** (`net/build_id.gd`): SHA-256 over `content/tuning.json`, every file in `content/fighters/` and `content/moves/`, and the `build_id.json`
   the export step writes (the git commit), plus the net protocol version. PLAN §8.2's rule.
 - Free plan room: 100,000 DO requests a day; a room uses about 30. Codes die when the room empties.
 
@@ -265,14 +270,14 @@ To move online to the main link later: `NetGame.ROOMS` stays, and the main build
   game reads nothing while the messages pile up in the browser, and after 5 s (TIMEOUT_MS) every player drops every
   other. The "stood still" guard misses it: the game still ticks, it just hears nothing. Found in the headless test,
   where software WebGL made every drawn circle cost that much (fixed there by drawing nothing under `?norender=1`,
-  master a13f573); real players' GPUs make those calls cheap. Not fixed for players yet. Capping catch-up ticks at
-  2 a frame did not cure it. Ideas: count silence only while this game itself received anything, or ease the
+  master a13f573); real players' GPUs make those calls cheap. Not fixed for players yet. The catch-up cap (2 ticks a
+  frame) did not cure it in the test. Ideas: count silence only while this game itself received anything, or ease the
   drawing when frames run slow.
 - Browser only. Desktop shows "Online play works in the browser version only" (needs webrtc-native, §5).
 - Two players whose networks block each other go through the TURN relay (§3.0); if that fails too, the one who
   joined later is told why after 25 s.
 - A hidden or minimised tab stops running; the other players see "waiting", then "Player N left: the CPU plays on" after 5 s
-  without packets. Keep the game's tab in front.
+  without packets. Keep the game's tab in front; every lobby says so (`NetGame.KEEP_IN_FRONT`).
 - One local player per browser online. Rooms hold 4. No spectators, no late joining, no reconnect: a dropped
   player's fighter goes to the CPU for the rest of that match. A player whose tab is hidden for 5 s is dropped.
 - Hit effects are not rolled back (§3). The online match uses the host's and guest's own `content/` data,

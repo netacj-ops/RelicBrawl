@@ -54,6 +54,8 @@ func test_the_host_starts_a_four_player_match() -> void:
 	assert_null(_games[1].session, "a guest cannot start")
 	assert_true(_games[0].can_start())
 	assert_string_contains(_games[0].status, "Press Enter to start with 4 players")
+	for g in _games:
+		assert_string_contains(g.status, NetGame.KEEP_IN_FRONT, "seat %d is warned about a hidden tab" % g.net.me)
 	assert_eq(_games[0].players().map(func(p: Dictionary) -> int: return p.seat), [0, 1, 2, 3])
 	assert_true(_games[0].players().all(func(p: Dictionary) -> bool: return p.ready), "the host sees everyone ready")
 	assert_eq(_games[2].players().filter(func(p: Dictionary) -> bool: return p.you).size(), 1)
@@ -286,6 +288,40 @@ func test_the_start_carries_every_seats_fighter() -> void:
 		assert_eq(g.session.sim.fighters[0]._t.weight, 90, "the Ronin's own tuning")
 	_run(400)
 	_assert_same(_games, 10)
+
+
+func test_a_friend_in_a_left_guests_seat_gets_none_of_his_pick_name_or_ready() -> void:
+	_open(2)
+	_games[1].fighter = "ronin"
+	_games[1].player_name = "Old"
+	_run(60)
+	assert_true(_games[0].can_start())
+	_games[1].leave()
+	_games.remove_at(1)
+	_run(5)
+	var fresh := NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	_games.append(fresh)
+	LoopbackTransport.step(_hub)
+	_games[0].tick(InputFrame.NEUTRAL)  # his link is open, he has said nothing yet
+	assert_false(_games[0].can_start(), "not ready on the old guest's word")
+	_run(60)
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "gladiator"]), "seat %d" % g.net.me)
+		assert_eq(g.name_of(1), "P2", "seat %d" % g.net.me)
+
+
+func test_an_online_session_runs_at_most_two_catch_up_ticks_a_frame_and_puts_godots_setting_back() -> void:
+	_games.clear()
+	var before: int = Engine.max_physics_steps_per_frame
+	var a := NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(LoopbackTransport.hub(1, 1, 0, 0), 0), Bot.think.bind(Bot.Mode.FIGHT))
+	var b := NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(LoopbackTransport.hub(1, 1, 0, 0), 0), Bot.think.bind(Bot.Mode.FIGHT))
+	assert_eq(Engine.max_physics_steps_per_frame, mini(NetGame.CATCH_UP, before))
+	a = null
+	assert_eq(Engine.max_physics_steps_per_frame, mini(NetGame.CATCH_UP, before), "one session is still on")
+	b = null
+	assert_eq(Engine.max_physics_steps_per_frame, before)
 
 
 func test_a_start_with_an_unknown_fighter_is_refused_and_none_means_gladiators() -> void:
