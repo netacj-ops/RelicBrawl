@@ -244,17 +244,17 @@
   "parry": {
    "file": "parry.png",
    "cell": [
-    54,
-    63
+    123,
+    72
    ],
-   "frames": 9,
+   "frames": 12,
    "ticks": 2,
    "anchor": [
-    25,
-    33
+    62,
+    41
    ],
-   "use": "parry: at the parrying fighter's chest",
-   "source": "pixelfx pickups/collect-burst"
+   "use": "parry: at the contact point (the attacker's hitbox where it meets the parrying fighter); ticks 2",
+   "source": "pixelfx impacts/crit-hit + impacts/parry + impacts/hit-spark, layered by parry_fx.py"
   },
   "grab_catch": {
    "file": "grab_catch.png",

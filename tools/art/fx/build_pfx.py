@@ -62,7 +62,7 @@ SPEC = {
                       "footstool: on the stooled fighter's head"),
     "edge_slip": ("impacts/heavy-landing", SAND, False, {"stone": "#6e604e"}, 18, "pivot", "right", False,
                   "edge slip (teeter fall): at the ledge corner, flipped with facing (drawn for facing right)"),
-    "parry": ("pickups/collect-burst", GOLD, False, {}, 9, "flash", None, False, "parry: at the parrying fighter's chest"),
+    # "parry" is made by parry_fx.py (three pixelfx sheets layered; the owner: "make the parry pixlefx better")
     "grab_catch": ("impacts/hit-spark", GREY, False, {"height": 10}, 6, "flash", None, True,
                    "grab: at the grab box, tinted with the grabber's colour"),
 }
