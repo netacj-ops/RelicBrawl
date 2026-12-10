@@ -110,5 +110,19 @@
    },
    "blend": "add"
   }
- ]
+ ],
+ "light": {
+  "ambient": "#3d4f49",
+  "ambient_strength": 0.4,
+  "exposure": 0.9,
+  "rim": "#7f887a",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ }
 }

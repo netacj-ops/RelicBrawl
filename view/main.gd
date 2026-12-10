@@ -632,6 +632,7 @@ func _place(i: int) -> void:
 		node = drawn
 		drawn.position = pos  # before play(): it adds the charge tremble
 		drawn.play(anim, int(a[1]), f.charging() and not won)
+		drawn.set_grounded(f.ground >= 0)
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won)

@@ -62,7 +62,15 @@ func set_light(light: Dictionary) -> void:
 		elif v is Array:
 			v = Vector2(v[0], v[1])
 		m.set_shader_parameter(key, v)
+	m.set_shader_parameter("cell", Vector2(_cell))  # the shade and the contact shadow work in cell px
+	m.set_shader_parameter("anchor", -offset)
 	material = m
+
+
+## Whether he stands on something this frame: the contact shadow shows only then.
+func set_grounded(on: bool) -> void:
+	if material is ShaderMaterial:
+		(material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
 
 ## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
 static func frame_at(entry: Dictionary, t: int) -> int:
