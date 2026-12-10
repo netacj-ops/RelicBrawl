@@ -373,3 +373,15 @@ The owner on the first board, relayed by the supervisor: "also the title card an
 | C menu: a standing stone on a hillside | `e8b8a199-aedb-49d3-94d8-e17fb7a29721` |
 
 UI total so far: 12 credits.
+
+### Direction B, polished: title and menu with motion (2026-12-09)
+
+The owner picked B: "two warriors one causeway looks suer good but enhance its feel and polish i want it to feel even more like our game". One new picture: the B title plate with its two drawn figures removed, **Higgsfield GPT Image 2.6**, job `387855b0-6d69-40ce-b978-68130b6af867`, 0.75 credits (`art/ui/raw/v2/b_plate.png`). The two warriors on it are the game's own idle animations (`art/frames/gladiator`, `art/frames/ronin`) at game scale and timing, not drawn figures. The motion effects are **pixelfx** (third-party, MIT, code-drawn, no AI; credits in `art/ui/fx/pixelfx_CREDITS.txt`), rendered with agent-sprite-forge `fx_pixelfx.py` and recoloured to the UI palettes:
+- weather/rain: its falling streaks, tiled at 1:1
+- weather/fog: one bank over the sea
+- weather/storm: only its bolt, far off and dimmed, with the sky lit behind it
+- impacts/hit-spark: on focus
+- impacts/parry: on confirm
+- transitions/blinds: between screens
+
+The composition is `tools/art/ui/title_b.py`; its GIFs and stills are in `art/ui/board/b/` (GIFs not in git). UI total so far: 12.75 credits.
