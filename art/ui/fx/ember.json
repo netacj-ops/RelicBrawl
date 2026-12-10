@@ -1,0 +1,178 @@
+{
+  "schema": "generate2dsprite.hibit_fx.v1",
+  "tool": {
+    "name": "hibit_fx",
+    "version": "0.7.0"
+  },
+  "route": "image",
+  "hibit": "forge.hibit.v1",
+  "artSource": "image generation (an FX sheet from route_media.py), made pixel art by the hibit finish",
+  "effect": {
+    "name": "ui_ember",
+    "frames": 4,
+    "frameSize": [
+      9,
+      9
+    ],
+    "frameMs": 90.0,
+    "loop": false,
+    "anchor": [
+      4.5,
+      4.5
+    ],
+    "anchorAt": "center"
+  },
+  "scale": {
+    "targetPx": 7.0,
+    "axis": "w",
+    "crop": [
+      10,
+      10,
+      117,
+      118
+    ],
+    "scale": 0.06542056074766354,
+    "reduction": 15.285714285714286,
+    "size": [
+      9,
+      9
+    ]
+  },
+  "palette": {
+    "colors": [
+      "#ffffff",
+      "#ffe08a",
+      "#f5a03c",
+      "#d2462a",
+      "#6e1a1a"
+    ],
+    "given": true,
+    "coverage": 0.4
+  },
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true
+  },
+  "warnings": [],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_fx v1 (forge_hibit): union crop of every frame (alpha >= 128) and one scale; every source pixel indexed to its nearest palette colour (luminance-weighted RGB) and every output pixel the colour covering most of its cell (forge_hibit.mode_downsample, a majority vote, never a blend); forge_hibit.clean_isolated with islands kept (sparkles); binary alpha; 1 px transparent border",
+    "notProven": [
+      "That the effect reads at the game's scale and timing (look at preview.gif, then in the game).",
+      "That the frames were registered with one scale and one offset (process --scale-strategy registered); frames centred one by one jump around.",
+      "Smoothness: an image-generated 2x2 sheet has 4 frames; pixelfx effects have 16-90."
+    ],
+    "checks": [
+      {
+        "id": "frames",
+        "status": "pass",
+        "value": 4,
+        "threshold": null
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": [
+          0,
+          255
+        ],
+        "threshold": [
+          0,
+          255
+        ]
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": []
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 15.286,
+        "threshold": 3.0,
+        "note": "source px per output px; the majority vote wants about 4x or more"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../proc_ember/sheet-1.png",
+        "sha256": "3b5eeea6bcd4a0716b5fd08616ab1de5b55f97d115c4394d753e6697b016f384",
+        "bytes": 12140
+      },
+      {
+        "path": "../proc_ember/sheet-2.png",
+        "sha256": "114caa5ae4d2fc1ee6792e2b9dbdcbab97aa0a3153f23d1c0823f8f25d4a1aaf",
+        "bytes": 11662
+      },
+      {
+        "path": "../proc_ember/sheet-3.png",
+        "sha256": "5b17309dba1af9a6fa2b748a3ca64889198d749fa1a1210a924c4a588981b511",
+        "bytes": 8174
+      },
+      {
+        "path": "../proc_ember/sheet-4.png",
+        "sha256": "d8c8b2beb588596ea7d9f4507a5ced1429f6c23174723f3ca08f4ef3c1e50654",
+        "bytes": 12942
+      },
+      {
+        "path": "../../../ui/palettes/ember.json",
+        "sha256": "9349d5ceeb7c2720982c2957c5ab65d71d6e4eb53109035a16bdd6c771271f8d",
+        "bytes": 254
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/ui_ember_000.png",
+        "sha256": "27e81f4c58b6a99044a485ff6250d76e39af2838fed8edc619c1b1cb594ccb0a",
+        "bytes": 124
+      },
+      {
+        "path": "frames/ui_ember_001.png",
+        "sha256": "cb6d4ce67131975246afbd0acf8c0dc9ee58c505aacc883cacd3bf3c509bbc74",
+        "bytes": 118
+      },
+      {
+        "path": "frames/ui_ember_002.png",
+        "sha256": "5b64a0972bbc66dd73c34df51a4fe08423e1354c0e1120aba706e7276f3bf5cc",
+        "bytes": 104
+      },
+      {
+        "path": "frames/ui_ember_003.png",
+        "sha256": "f59a0969b95826d5a7898bce9cb5c2f35df3d7ba1afaea5630d50506d251ad39",
+        "bytes": 129
+      },
+      {
+        "path": "sheet.png",
+        "sha256": "32c2596e87d5bc6d8f05926a7c734444881dd3402ed4759a7def74ef4caf478f",
+        "bytes": 228
+      },
+      {
+        "path": "sheet.json",
+        "sha256": "6698e7c5eaa6dc4019ca95ad6c9506fe7d35f76384b3cbb49affcdcb96985cd6",
+        "bytes": 1860
+      },
+      {
+        "path": "preview.gif",
+        "sha256": "dc68628dad0f29ee07a756001681c22e7b15f4701e04e90c7a78959bc8677a44",
+        "bytes": 744
+      },
+      {
+        "path": "palette.json",
+        "sha256": "d11c71873226c7f8c278a8b624a93683490f9078fec8b9c825d75e12cac14dc0",
+        "bytes": 334
+      }
+    ],
+    "tool": {
+      "name": "hibit_fx",
+      "version": "0.7.0"
+    }
+  }
+}

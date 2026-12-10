@@ -157,7 +157,7 @@ def title(s, flash=0.0, start_alpha=1.0):
     return im.convert("RGB")
 
 
-def menu(s):
+def menu(s, focus=0, pressed=2, glow=1.0):
     bg = s["arena"].filter(ImageFilter.GaussianBlur(1.2))
     bg = ImageEnhance.Brightness(bg).enhance(0.55)
     im = bg.copy()
@@ -171,8 +171,8 @@ def menu(s):
     im.alpha_composite(rib, (px + (200 - rib.width) // 2, py - 18))
     layer, d = pixel_layer((W, H))
     text(d, (px + 100, py - 1), "MAIN MENU", font(FONT_HEAD, 12), GOLD, anchor="mm")
-    rows = [("Local play", 0, "btn_focus"), ("Host online", 3, "btn"), ("Join with code", 2, "btn_down"),
-            ("Controls", 4, "btn")]
+    rows = [(t, ic, "btn_focus" if k == focus else ("btn_down" if k == pressed else "btn"))
+            for k, (t, ic) in enumerate([("Local play", 0), ("Host online", 3), ("Join with code", 2), ("Controls", 4)])]
     f = font(FONT_HEAD, 12)
     for n, (label, icon, kind) in enumerate(rows):
         b = s[kind]
@@ -277,6 +277,7 @@ def main():
         label(board, (x + 8, y + 8), name)
         x2(im).save(out / f"screen_{k + 1}.png")
     board.save(out / "style_board.png")
+    return  # the title motion is tools/art/ui/motion_sample.py now
     frames = []  # the title: a lightning flash and a blinking PRESS START, 2 s at 10 fps
     for n in range(20):
         flash = {6: 0.7, 7: 0.25, 9: 0.45, 10: 0.1}.get(n, 0.0)

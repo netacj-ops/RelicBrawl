@@ -1,0 +1,200 @@
+{
+  "schema": "generate2dsprite.hibit_fx.v1",
+  "tool": {
+    "name": "hibit_fx",
+    "version": "0.7.0"
+  },
+  "route": "image",
+  "hibit": "forge.hibit.v1",
+  "artSource": "image generation (an FX sheet from route_media.py), made pixel art by the hibit finish",
+  "effect": {
+    "name": "ui_lightning",
+    "frames": 6,
+    "frameSize": [
+      70,
+      102
+    ],
+    "frameMs": 90.0,
+    "loop": false,
+    "anchor": [
+      35.0,
+      51.0
+    ],
+    "anchorAt": "center"
+  },
+  "scale": {
+    "targetPx": 100.0,
+    "axis": "h",
+    "crop": [
+      27,
+      10,
+      100,
+      118
+    ],
+    "scale": 0.9259259259259259,
+    "reduction": 1.08,
+    "size": [
+      70,
+      102
+    ]
+  },
+  "palette": {
+    "colors": [
+      "#ffffff",
+      "#dfe4ff",
+      "#a99cff",
+      "#6a52e0",
+      "#2e2070"
+    ],
+    "given": true,
+    "coverage": 0.4
+  },
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true
+  },
+  "warnings": [
+    "reduction: 1.08"
+  ],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_fx v1 (forge_hibit): union crop of every frame (alpha >= 128) and one scale; every source pixel indexed to its nearest palette colour (luminance-weighted RGB) and every output pixel the colour covering most of its cell (forge_hibit.mode_downsample, a majority vote, never a blend); forge_hibit.clean_isolated with islands kept (sparkles); binary alpha; 1 px transparent border",
+    "notProven": [
+      "That the effect reads at the game's scale and timing (look at preview.gif, then in the game).",
+      "That the frames were registered with one scale and one offset (process --scale-strategy registered); frames centred one by one jump around.",
+      "Smoothness: an image-generated 2x2 sheet has 4 frames; pixelfx effects have 16-90."
+    ],
+    "checks": [
+      {
+        "id": "frames",
+        "status": "pass",
+        "value": 6,
+        "threshold": null
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": [
+          0,
+          255
+        ],
+        "threshold": [
+          0,
+          255
+        ]
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": []
+      },
+      {
+        "id": "reduction",
+        "status": "warn",
+        "value": 1.08,
+        "threshold": 3.0,
+        "note": "source px per output px; the majority vote wants about 4x or more"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../proc_lightning/sheet-1.png",
+        "sha256": "5869a01114ee7a320be5581ebbf5afc782f5a17068969181bbcb759e45926a70",
+        "bytes": 5951
+      },
+      {
+        "path": "../proc_lightning/sheet-2.png",
+        "sha256": "ee8b23c40ac1216bcd9eb52549c443c4087bcafa562a9a9f9ec98b1781a8cc7c",
+        "bytes": 9217
+      },
+      {
+        "path": "../proc_lightning/sheet-3.png",
+        "sha256": "64871059daa6c9e1c7505b14b33558471b6ef645e8020bce6c77bcfe9ee56f0f",
+        "bytes": 14685
+      },
+      {
+        "path": "../proc_lightning/sheet-4.png",
+        "sha256": "382b85de5e37a6cc2059de87efae1ebedddb519796110ad6d33dde9e8081e8a9",
+        "bytes": 7694
+      },
+      {
+        "path": "../proc_lightning/sheet-5.png",
+        "sha256": "d204399af1bd14a976d53ca592920f081ad7c065c1c24bf666865ddf31ac6eb1",
+        "bytes": 5684
+      },
+      {
+        "path": "../proc_lightning/sheet-6.png",
+        "sha256": "f22a6ec497ff0b503f7ce98cb8eec58d2f6329cfae28bc972b44eea2526ab775",
+        "bytes": 998
+      },
+      {
+        "path": "../../../ui/palettes/storm.json",
+        "sha256": "aa4068ac9ddc79907d4a25486a635aa3da0c50148bb8f31208405a73489b786a",
+        "bytes": 254
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/ui_lightning_000.png",
+        "sha256": "d1734c85443454c24452d18703ffbc88f932ef41531ab2382c2f7170bff2466d",
+        "bytes": 811
+      },
+      {
+        "path": "frames/ui_lightning_001.png",
+        "sha256": "7fd2c73ca576876af4e0d8644aa62cc64eb310e75ca77efb55cdc7933c9284b5",
+        "bytes": 1257
+      },
+      {
+        "path": "frames/ui_lightning_002.png",
+        "sha256": "3bfd9d842e0a3b5ed072bc4cd9a2c288da4db0779a1600885f2ba7a771560ba2",
+        "bytes": 1800
+      },
+      {
+        "path": "frames/ui_lightning_003.png",
+        "sha256": "d91ad0b7be20ca978af2c23c58d4c515eac1ebf4ce02112e2619fe0d497e9217",
+        "bytes": 1146
+      },
+      {
+        "path": "frames/ui_lightning_004.png",
+        "sha256": "b892cb0e1655d4a8428840ccab9c1564305dc3606786b55a594777d666654759",
+        "bytes": 873
+      },
+      {
+        "path": "frames/ui_lightning_005.png",
+        "sha256": "7302a494c5291d61ba8636ab9ffeb704c15b1d5e2c8d3c7e883f274a0872902a",
+        "bytes": 195
+      },
+      {
+        "path": "sheet.png",
+        "sha256": "6a9ed76d1921e5c623884e4419c5f7c172bfc63ffd53e9aaecd24f8d55068b36",
+        "bytes": 4784
+      },
+      {
+        "path": "sheet.json",
+        "sha256": "370fa04a56be3f65666df9141ba891283483fe57c42c45a3a004001aa6021e13",
+        "bytes": 2684
+      },
+      {
+        "path": "preview.gif",
+        "sha256": "944182b1181a0062cd86619ae61036724f111279dfaba6e79414e87547a74d9a",
+        "bytes": 19346
+      },
+      {
+        "path": "palette.json",
+        "sha256": "e233e1966e9fc0a9b0088c00200915660c04f8fd8dd7bfc76e8a5b5beab2d144",
+        "bytes": 334
+      }
+    ],
+    "tool": {
+      "name": "hibit_fx",
+      "version": "0.7.0"
+    }
+  }
+}

@@ -345,3 +345,16 @@ The game's new name, Bloodlines: The Tempest. **Higgsfield, model GPT Image 2.6*
 | HUD kit: 4 player damage cards, stage frame, nameplate (`hud.png`) | `a8f54a2f-aa02-4475-866a-323f5df89960` | Damage cards, stage preview frame and name |
 
 The board's fonts are stand-ins: Georgia Bold and Impact (Windows fonts, not ours to ship) and VT323 (SIL OFL, may ship). Human pass: not yet.
+
+### UI pixel effects (2026-12-09)
+
+The owner, relayed by the supervisor: "make sure the UI is animated with pixle effects use the skill i have". Same route as the hit effects: agent-sprite-forge generate2dsprite FX route B. Sheets were made on **Higgsfield, GPT Image 2.6**, 0.75 credits each, 4 sheets, **3 credits**. Then `generate2dsprite.py process` (sheet mode, magenta key) and `hibit_fx.py pixelize`, indexed to the UI palettes in `art/ui/palettes/` (storm, ember, bronze, 5 colours each). Results are in `art/ui/fx/`. Motion sample: `tools/art/ui/motion_sample.py` makes `art/ui/board/title_motion.gif` and `menu_motion.gif`. The screen wipe is code (a 4 x 4 dither), not AI.
+
+| Effect | Job | Drawings, size |
+|---|---|---|
+| lightning (strike through the logo) | `a9b4e3fa-a1f4-4773-b325-e949ffa52904` | 6, 70 x 102 |
+| ember (drifting on the title) | `a0ab3cb1-c074-452c-b624-ca86d6bef7c5` | 4, 9 x 9 |
+| glint (focused button, PRESS START) | `76ed2778-e582-466c-be77-da10dc029d24` | 4, 28 x 28 |
+| burst (confirm) | `64284f87-efb5-4adf-ad28-48f1cb8c9d46` | 4, 112 x 59 |
+
+UI total so far: 7.5 credits.
