@@ -416,4 +416,6 @@ The owner on the sample: "yes but make causeway like bridge of elden", then "and
 | Colosseum far: inside the arena, tiers and a broken upper ring | `057d87aa-3189-43ac-85a5-ecb70ce974f6` |
 | Colosseum main: a travertine dais on the arena sand | `56729950-0c63-4f88-8940-97fb32f2f99e` |
 
-Credits so far: UI 12.75, stages 6.
+Then the owner: "the map should look lie the tittle card u made and like elden it should go all the way to the edge of the screen". Asked about the edges, they chose a solid floor all the way across. One more picture, a continuous bridge, **0.75 credits**, job `58f93642-6c44-4bb9-aa33-bc75319e1e44`. It is **unused**: it came back on a dark background, not magenta, so it can't be keyed (`raw/old/causeway_main_dark_unused.png`). Instead the full-width deck repeats one arch-and-pier unit of the causeway main above (`5d16a5c9-…`), with no new art.
+
+Credits so far: UI 12.75, stages 6.75.

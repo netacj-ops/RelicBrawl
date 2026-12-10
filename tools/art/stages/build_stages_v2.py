@@ -36,6 +36,17 @@ STAGES = {
 }
 
 
+# The owner, on the causeway: "it should go all the way to the edge of the screen", and chose a solid floor to both
+# edges (a wider fighting floor: a rule change for Game to wire). Its deck repeats one arch-and-pier unit, edge to edge.
+FULL = {"causeway": (147, 672)}  # raw px: the centres of two neighbouring piers
+
+
+def geometry(name):
+    if name not in FULL:
+        return bs.geometry()
+    return {"main": [0, 200, 480, 240], "ledges": [[0, 200], [480, 200]], "platforms": []}
+
+
 def deck_top(a):
     """The rows of the platform's top surface: from its first solid row down to where the front face's lip starts,
     found as the first row after the top whose brightness drops (the lip's shadow)."""
@@ -53,17 +64,27 @@ def platform(name, stand):
     """main.png at true scale, 600 px wide, and its lift above the collision line."""
     a = bs.keyed(RAW / f"{name}_main.png")
     box = Image.fromarray(a).getbbox()
+    if name in FULL:  # one unit between pier centres, at the scale the 600 px section had, tiled; a pier at mid-screen
+        k = WIDTH / (box[2] - box[0])
+        u = Image.fromarray(a[box[1]:box[3], FULL[name][0]:FULL[name][1]])
+        u = u.resize((round(u.width * k), round(u.height * k)), Image.BOX)
+        row = Image.new("RGBA", (u.width * 6, u.height))
+        for i in range(6):
+            row.paste(u, (i * u.width, 0))
+        a = np.array(row.crop((3 * u.width - W // 2, 0, 3 * u.width + W // 2, u.height)))
+        box = (0, 0, W, a.shape[0])
     a = a[box[1]:box[3], box[0]:box[2]]
     im = Image.fromarray(a)
     if name == "causeway":  # its redder stone, cooled toward the far bridge's pale grey
         al = im.getchannel("A")
         im = ImageEnhance.Brightness(ImageEnhance.Color(im.convert("RGB")).enhance(0.6)).enhance(0.92).convert("RGBA")
         im.putalpha(al)
-    h = round(im.height * WIDTH / im.width)
-    im = bs.pixels(im.resize((WIDTH, h), Image.BOX), 48)
+    w = W if name in FULL else WIDTH
+    h = round(im.height * w / im.width)
+    im = bs.pixels(im.resize((w, h), Image.BOX), 48)
     t, lip = deck_top(np.array(im))
     lift = t + stand if isinstance(stand, int) else round(t + (lip - t) * stand)
-    return im.crop((0, int(t), WIDTH, h)), int(lift - t)
+    return im.crop((0, int(t), w, h)), int(lift - t)
 
 
 def plate(name, bright):
@@ -122,11 +143,11 @@ def build(out_root, name):
     man = {"_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). "
                     "Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y "
                     "is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
-           "name": title, "thumb": "thumb.png", "size": [W, H], "geometry": bs.geometry(),
+           "name": title, "thumb": "thumb.png", "size": [W, H], "geometry": geometry(name),
            "layers": [{"file": "far.png", "at": [0, 0], "parallax": 0.1},
                       {"file": "mist.png", "at": [0, 336], "parallax": 0.4, "scroll": 0.12},
                       {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy},
-                      {"file": "main.png", "at": [X0, TOP - lift], "parallax": 1.0}],
+                      {"file": "main.png", "at": [0 if name in FULL else X0, TOP - lift], "parallax": 1.0}],
            "lift": lift}
     (out / "stage.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
     scene(out, man, 0).convert("RGB").resize((160, 90), Image.LANCZOS).save(out / "thumb.png")
@@ -183,6 +204,6 @@ if __name__ == "__main__":
     notes = sys.argv[3] if len(sys.argv) > 3 else root
     for n in STAGES:
         o, m = build(root, n)
-        assert m["geometry"]["main"] == [90, 200, 390, 240] and m["lift"] >= 0, m
+        assert m["geometry"]["main"] == ([0, 200, 480, 240] if n in FULL else [90, 200, 390, 240]) and m["lift"] >= 0, m
         sample(o, m, ronin, notes)
         print(n, "lift", m["lift"], "main", Image.open(o / "main.png").size)
