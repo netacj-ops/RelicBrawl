@@ -3,9 +3,9 @@ extends Node2D
 ## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
 ## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
 ## tuning panel. Keys (MVP §2.5): F1 boxes, F2 freeze, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
-## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 fullscreen; Esc or Start in a local fight opens the
-## pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc or the pad's
-## Back goes to the stage select.
+## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
+## fight opens the pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc
+## or the pad's Back goes to the stage select.
 ## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
 ## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
@@ -609,7 +609,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif button.button_index == JOY_BUTTON_BACK:
 			_back()
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or _screen_open():
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.physical_keycode == KEY_F11:  # full screen on every screen, the menu and the stage select too
+		var w := get_window()
+		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		return
+	if _screen_open():
 		return
 	if net != null:
 		match key.physical_keycode:
@@ -647,9 +653,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if not _try_pause():
 				_back()
-		KEY_F11:
-			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 ## Enter or Start: after a win, again on the same stage; after an online session ended, the menu.

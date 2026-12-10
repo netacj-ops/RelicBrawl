@@ -140,6 +140,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | After a respawn the fighter is invincible, not intangible: a new field `invincibility` and `invincible()` (today the respawn uses intangibility, `invuln`) | Ultimate ([08] #18, #19; [09]; SURE). A hit on him connects and freezes the attacker, but does nothing to him (§5) |
 | The top blast line KOs only a fighter launched upward faster than 2.4 u a frame (§5 step 8) | Ultimate's rule ([08] #20: the rule SURE, the number LIKELY). Anyone else may go above it and come back |
 | Several hits on one target in one frame, and whether a new hit sets or keeps the hitlag, follow Melee | Ultimate's rules were not found ([MH], [ME]; unverified). Each is one place in §5 |
+| In a browser the game is scaled by fractions to fill the window (`display/window/stretch/scale_mode.web` is `fractional` in `project.godot`), black bars only where the window's shape is not 16:9; a window that is a whole multiple of 960 × 540 (1920 × 1080, say) still gets that whole number. The desktop build keeps PLAN §2's whole-number scaling. The owner (2026-12-09), asked whether the web build should fill the window with fractional scaling and keep whole-number scaling when the window fits it exactly: "yes to both" | The owner's pick (the full audit's WEB-7). A browser window is seldom a whole multiple of 960 × 540, so whole-number scaling left wide black borders round a small game. On the desktop F11's full screen on a 1080p or 4K monitor is a whole multiple, and every art pixel stays the same size |
 
 **(b) Built behaviour that changes.** Wave 1 changes the code that exists today wherever Ultimate does it differently. §4.7 gives the exact rules and §3.4 step 2 the exact test edits.
 
@@ -457,7 +458,7 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | F9 | Stick jump on or off for every gamepad (starts on, §2.2), saved with the controls. The HUD shows "Stick jump on" or "Stick jump off" for 2 seconds | Free |
 | Enter | After a win: a rematch on the same stage (the pad's Start too). Online: the same, and the menu once the session has ended | Free |
 | Esc | In a running local fight: the pause panel (the pad's Start too): Resume, Controls (§2.2), Menu. Esc or Start again resumes. The fight takes no step and reads no input while the panel or the controls screen is open. After a local win: the stage select (the pad's Back too). Online: leave | Free |
-| F11 | Fullscreen (exists today) | Already F11 |
+| F11 | Full screen on or off, on every screen: the menu, the stage select and the pause panel too | Already F11 |
 
 Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The controls screen refuses the keys of this table that run the game (Esc, Enter, ., F1 to F12) and the pad's Start, Back and Guide, so no remap can clash with them.
 
@@ -467,10 +468,10 @@ Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The 
 
 ```
 Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S
-F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   Esc pause   Enter restart
+F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart
 ```
 
-In a browser the first line ends with "(click the game first)" while a mouse button is bound and the line has room. Online the second line is `F1 boxes   F9 pad stick jump   Esc leave`: there F2, the period and F4 to F7 do nothing and Esc leaves the room.
+In a browser the first line ends with "(click the game first)" while a mouse button is bound and the line has room. Online the second line is `F1 boxes   F9 pad stick jump   F11 full screen   Esc leave`: there F2, the period and F4 to F7 do nothing and Esc leaves the room.
 
 **Off-screen arrows** (Track D, with the HUD). The blast zones are 60 to 70 px beyond the 480 × 270 screen, so a launched fighter is often off screen and still alive. While a fighter who is not OUT is outside the screen, draw a small triangle in his colour at the nearest point of the screen edge, pointing at him, over the meters. Without it a player cannot steer his way back.
 
@@ -2794,6 +2795,8 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online` | F2, then a win: Enter's rematch steps; F2, a win, Esc and a stage pick: that fight steps; F2, then `_go_online()`: `paused` is false (VIEW-3) |
 | | `test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay` | Pads in seats 1 to 3, F6 and F9 pressed, then a new `main.tscn` (what `_leave()`'s reload makes): 3 fighters, the CPU mode OFF, the stick jump as F9 left it (VIEW-4) |
 | | `test_after_a_win_the_menu_shows_a_fresh_fight_behind_it` | A local win, Esc, then back from the stage select: the menu, over a sim with no winner (VIEW-6) |
+| | `test_f11_is_in_the_hint_and_works_on_every_screen` | Both key bars name "F11 full screen"; `main.tscn` in a `Window` of its own: F11 on the menu makes it full screen, on the stage select windowed, in the fight full screen again (WEB-7) |
+| | `test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers` | `project.godot`: `scale_mode` is `integer`, and `scale_mode.web` (the web build's) `fractional` (WEB-7, the owner's pick in §1.3) |
 | tests/view/test_hud.gd | `test_the_arrows_are_drawn_over_the_meters` | A `Hud` that writes its drawing calls down, 4 fighters: every meter, then every arrow (VIEW-5) |
 | | `test_every_hint_line_fits_the_screen` | The hint with four "Nintendo Switch Pro Controller" pads (1236 px at size 12), local and online: three lines, each ending inside the 10 px margin; the two key lines at size 12 (VIEW-5) |
 
@@ -2811,7 +2814,7 @@ Removed with the rules they tested: `test_attack_then_direction_within_3_frames_
 
 Nobody edits a file outside his list. Everybody codes against §8 and nothing else.
 
-Files that **nobody** edits in the MVP: `art/anims/timings.json`, `project.godot`, `.gutconfig.json` (it already runs every `test_*.gd` under `tests/`, sub-folders too), `run_tests.ps1`, the tests that exist today (except the nine edits of §3.4 step 2, which Track A makes), and this file. Track C's files are `view/doll.gd`, `view/doll_anim.gd`, `view/doll_player.gd`, `view/frame_player.gd`, `view/move_viewer.*` and everything under `art/`. Track D calls `DollPlayer.show(anim, t, charging)` and `FramePlayer.play(anim, t, charging)` as they are today and does not edit them. `tests/core/combat_fixture.gd` is Track A's; Track D only reads it.
+Files that **nobody** edits in the MVP: `art/anims/timings.json`, `project.godot` (but for the web build's scaling, the owner's pick in §1.3), `.gutconfig.json` (it already runs every `test_*.gd` under `tests/`, sub-folders too), `run_tests.ps1`, the tests that exist today (except the nine edits of §3.4 step 2, which Track A makes), and this file. Track C's files are `view/doll.gd`, `view/doll_anim.gd`, `view/doll_player.gd`, `view/frame_player.gd`, `view/move_viewer.*` and everything under `art/`. Track D calls `DollPlayer.show(anim, t, charging)` and `FramePlayer.play(anim, t, charging)` as they are today and does not edit them. `tests/core/combat_fixture.gd` is Track A's; Track D only reads it.
 
 ### Track A: the simulation
 

@@ -119,7 +119,7 @@ Keyboard 1 is the owner's own layout. These are the defaults: change them on the
 | F9 | Stick jump on or off for every gamepad (saved with your controls) |
 | Enter | A rematch on the same stage, once someone has won (a gamepad's Start too) |
 | Esc | During a fight: the pause panel, with Resume, Controls and Menu (a gamepad's Start too). Once someone has won: back to the stage select (a gamepad's Back too) |
-| F11 | Fullscreen |
+| F11 | Full screen on or off, on every screen (the menu too). In a browser the game fills the window |
 
 The keys are also written at the top of the screen for the first 10 seconds of fighting and whenever the game is paused. The first line shows keyboard 1's keys as they are now, so it follows your changes.
 

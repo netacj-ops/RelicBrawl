@@ -150,3 +150,29 @@ func test_after_a_win_the_menu_shows_a_fresh_fight_behind_it() -> void:
 	game.picker.back.emit()
 	assert_not_null(game.menu)
 	assert_eq(game.sim.winner(), -1, "no winner behind the menu, so no win banner")
+
+
+## The full audit's WEB-7: F11 (full screen) was not in the key hint, and did nothing on the menu and the stage select,
+## which hold the fight's keys back. The game runs in a window of its own here, whose mode a test can read.
+func test_f11_is_in_the_hint_and_works_on_every_screen() -> void:
+	assert_string_contains(Hud.DEBUG_KEYS, "F11 full screen")
+	assert_string_contains(Hud.ONLINE_KEYS, "F11 full screen")
+	var box := Window.new()
+	add_child_autofree(box)
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	box.add_child(game)
+	_key(game, KEY_F11)
+	assert_eq(box.mode, Window.MODE_FULLSCREEN, "on the menu")
+	game.menu.local.emit()
+	_key(game, KEY_F11)
+	assert_eq(box.mode, Window.MODE_WINDOWED, "on the stage select")
+	game.picker.chosen.emit("swamp")
+	_key(game, KEY_F11)
+	assert_eq(box.mode, Window.MODE_FULLSCREEN, "in the fight")
+
+
+## The owner's pick on the full audit's WEB-7 (MVP §1.3): in a browser the game fills the window, by fractions of a
+## pixel when the window is not a whole multiple of 960 x 540; the desktop build keeps whole-number scaling (PLAN §2.2).
+func test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers() -> void:
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "integer", "the desktop build")
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode.web", ""), "fractional", "the web build")
