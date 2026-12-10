@@ -24,6 +24,9 @@ func test_clean_keeps_letters_digits_and_single_spaces() -> void:
 	assert_eq(PlayerNames.clean("ÄÖ€😀"), "", "nothing outside plain letters")
 	assert_eq(PlayerNames.clean("abcdefghijklmnop"), "abcdefghij", "at most 10")
 	assert_eq(PlayerNames.clean("abcdefghi jk").length(), 9, "no space left at the end")
+	var t := Time.get_ticks_msec()
+	assert_eq(PlayerNames.clean("x".repeat(4000000)), "xxxxxxxxxx", "a huge name from another machine")
+	assert_lt(Time.get_ticks_msec() - t, 200, "and quickly")
 
 
 ## Another player's machine can send a name of any length, twice a second in the lobby: 100 000 letters took 4 s.
