@@ -7,8 +7,8 @@ extends CanvasLayer
 const VIEW := Vector2(960, 540)
 const WORLD_SCALE := 2.0  # view px per world px (main.gd VIEW_SCALE)
 ## The hint's second line; the first is keyboard 1's controls (Bindings.hint), the third the gamepads (pad_hint).
-const DEBUG_KEYS := "F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   Esc pause   Enter restart"
-const ONLINE_KEYS := "F1 boxes   F9 pad stick jump   Esc leave"  # online F2, the period and F4 to F7 do nothing
+const DEBUG_KEYS := "F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart"
+const ONLINE_KEYS := "F1 boxes   F9 pad stick jump   F11 full screen   Esc leave"  # online F2, the period and F4 to F7 do nothing
 const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and the pads only to a page that was clicked
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
@@ -23,7 +23,7 @@ var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to 
 var online := false  # the second line is ONLINE_KEYS then
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
-var banner := ""  # online: the lobby's or the ending's lines, mid-screen
+var banner := ""  # online: the lobby's, a stalled match's or the ending's lines, mid-screen
 var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
 var _canvas := Node2D.new()
@@ -84,15 +84,16 @@ func _paint() -> void:
 	if sim == null:
 		return
 	for i in sim.fighters.size():
-		_arrow(i)
 		_meter(i)
+	for i in sim.fighters.size():
+		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
 	if hint:
 		_band(Rect2(0, 0, VIEW.x, 49))
 		var lines := PackedStringArray([_keys_hint(), ONLINE_KEYS if online else DEBUG_KEYS])
 		for n in lines.size():
-			_text(Vector2(10, 14 + n * 15), lines[n], 12, Color(1, 1, 1, 0.9))
-		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, 12, Color(1, 0.9, 0.5, 0.9))
+			_text(Vector2(10, 14 + n * 15), lines[n], _fit(lines[n]), Color(1, 1, 1, 0.9))
+		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, _fit(pad_hint), Color(1, 0.9, 0.5, 0.9))
 		top = 55.0
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
@@ -132,6 +133,15 @@ func _keys_hint() -> String:
 	if OS.has_feature("web") and mouse and _font.get_string_size(line + WEB_CLICK, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < VIEW.x - 20:
 		line += WEB_CLICK
 	return line
+
+
+## A hint line's text size: 12, or smaller for a line the screen cannot hold (four long gamepad names).
+## shortcut: never under 8, so a longer line still runs off the edge; shorten the line if pad names ever get that long.
+func _fit(s: String) -> int:
+	var size := 12
+	while size > 8 and _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > VIEW.x - 20:
+		size -= 1
+	return size
 
 
 func _meter(i: int) -> void:
