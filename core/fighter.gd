@@ -2,9 +2,9 @@ extends RefCounted
 ## A fighter: a state machine on integers, in sub-pixels (PLAN §3.2, docs/COMBAT.md §3). Rules follow Smash
 ## Ultimate (COMBAT.md §0, MVP §4.7). The vars named in FIELDS are the whole state: save, load and checksum go
 ## through them, so rollback (PLAN §8.3) copies nothing else.
-## The class is split over nine files, each extending the one before (MVP §11): this one (the constants, the
+## The class is split over ten files, each extending the one before (MVP §11): this one (the constants, the
 ## states, every variable and FIELDS, spawn and KO, what the Sim and the view read, the shared helpers), then
-## fighter_input, fighter_ledge, fighter_physics, fighter_air, fighter_attack, fighter_shield, fighter_move, and last
+## fighter_input, fighter_ledge, fighter_physics, fighter_air, fighter_attack, fighter_shield, fighter_grab, fighter_move, and last
 ## fighter_step.gd, which is `class_name Fighter`. Only this file declares variables.
 
 const SUB := 256  # sub-pixels per pixel
@@ -175,6 +175,25 @@ const PARRY_OFF := 99             # parry_lock for a drop that began inside the 
 const PARRY_LAG_ATTACKER := 14
 const PARRY_LAG_DEFENDER := 11    # 3 frames fewer: the defender acts first
 const PARRY_PUSH := 15
+# The grab (research [04]), Ultimate's values unless marked. Holds and mashing count thousandths of a frame.
+const GRAB_IMMUNE := 60           # invalid_capture_frame: after a release or a throw nobody can grab him
+const HOLD_BASE := 90000          # capture_cut_frame 90, plus HOLD_PER % x 1.7 (capture_cut_frame_damage)
+const HOLD_MIN := 19              # a hold lasts at least this long
+const MASH_STICK := 8000          # capture_clatter_frame 8 a new stick direction
+const MASH_BUTTON := 14400        # 8 x 1.8 a new button press
+const RELEASE_FRAMES := 29        # a grab release: both stuck this long
+const GRAB_CLASH_FRAMES := 15     # catch_rebound_frame: two grabs that meet
+const GRAB_CLASH_DAMAGE := 1000   # 1 % each
+const GRAB_BREAK_DAMAGE := 3000   # the 3 % when a hold breaks by a hit
+const HOLD_ARMOUR := 10000        # a held fighter takes up to 10 % from others before a hit launches him
+const HOLD_X := 16                # px in front of the grabber's centre where his victim is held (ours)
+const SHIELD_GRAB_WAIT := 4       # shield_setoff_catch_frame: no shield grab for 4 frames after shieldstun
+const NO_GRAB_RATE := 8           # tenths: shield_ignore_capture_rate 0.8, the blocked attacker's lock
+const PIVOT_FRAMES := 4           # catch_turn_frame: a pivot grab from a run turnaround or a reversed dash grab
+const BOOST_GRAB_FRAMES := 3      # catch_dash_frame: a grab in a dash attack's first frames is a dash grab
+const RELEASE_SLIDE := 1017       # capture_cut_ground_speed 1.9 u, sub-px a frame (UNSURE what it moves)
+const AIR_RELEASE_X := 643        # capture_cut_speed_x 1.2 u (UNSURE)
+const AIR_RELEASE_Y := 1100       # shortcut: our pick for the air release's hop, until capture_cut_y 27 is understood
 const BREAK_FLIGHT_SAFE := 300    # the shield-break flight is intangible on state_frame 0 to 299
 const DIZZY_END_FRAMES := 33
 const DIZZY_STEP := 10            # DIZZY counts tenths of a frame: 1 frame a step, 5.4 a new press, 3 a stick push
@@ -216,7 +235,7 @@ const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of 
 enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
 	ATTACK, AIR_ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, SHIELD_BREAK, BREAK_DOWN, DIZZY, DIZZY_END, ROLL_F, ROLL_B,
 	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER, GETUP_ROLL_F,
-	GETUP_ROLL_B }
+	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE }
 
 var x := 0             # feet, centre
 var y := 0
@@ -256,6 +275,14 @@ var guard_hits := 0    # hits blocked in a row, 0 to 10
 var shield_wait := 0   # frames before the shield regrows
 var parry_lock := 0    # frames left in which a drop gives no parry (PARRY_LOCK after a block, PARRY_OFF for this drop)
 var parried := 0       # 1 from a parry to the end of its shieldstun: he then acts at once, with no drop
+var grab_kind := 0     # GRAB: 0 standing, 1 dash, 2 pivot; THROW: 0 forward, 1 back, 2 up, 3 down
+var partner := 0       # player number + 1 of the fighter he holds or is held by, 0 = none
+var hold := 0          # HELD: the hold left, thousandths of a frame
+var grab_immune := 0   # frames nobody can grab him
+var no_grab_from := 0  # player number + 1 of the attacker who may not grab him (he blocked his hit), for no_grab_wait
+var no_grab_wait := 0
+var hold_armour := 0   # HELD: damage others dealt him in this hold, thousandths of a %
+var catch_wait := 0    # SHIELD: frames before a shield grab, after shieldstun
 var rebound := 0       # the attacker's shield pushback, signed
 var tilt_x := 0        # the bubble's offset, sub-pixels
 var tilt_y := 0
@@ -282,7 +309,8 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"percent", &"move", &"charge", &"hit_mask", &"hitlag", &"stun", &"kb_speed", &"kb_angle", &"shield_hp", &"dodged",
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
-	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried"]
+	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
+	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -359,6 +387,13 @@ func spawn(px: int, py: int) -> void:
 	flicks = FLICKS_EMPTY
 	top_fall = 0
 	invincibility = 0
+	partner = 0
+	hold = 0
+	grab_immune = 0
+	no_grab_from = 0
+	no_grab_wait = 0
+	hold_armour = 0
+	catch_wait = 0
 
 
 ## Called by the Sim when this fighter leaves the blast zone.
@@ -383,7 +418,12 @@ func intangible() -> bool:
 
 ## Hits connect on him and do nothing else (MVP §5).
 func invincible() -> bool:
-	return invincibility > 0
+	return invincibility > 0 or (state == State.THROW and partner != 0)  # a thrower until his throw lets go (W Throw)
+
+
+## He holds a fighter: holding, pummelling, or throwing until the release.
+func holding() -> bool:
+	return partner != 0 and (state == State.GRAB_HOLD or state == State.GRAB_PUMMEL or state == State.THROW)
 
 
 func shielding() -> bool:
@@ -528,4 +568,14 @@ func read_state(src: PackedInt64Array, at: int) -> void:
 ## Free on the ground (MVP §4.4). The real one is in core/fighter_move.gd; this one is here so the parts before it
 ## can end a state in it (a script may only call what it or the scripts it extends declare).
 func _standing() -> void:
+	pass
+
+
+## A grab press, and the start of a grab. The real ones are in core/fighter_grab.gd; these are here for the shield
+## grab and the jab and boost grabs in the parts before it.
+func _grab_press() -> bool:
+	return false
+
+
+func _start_grab(_kind: int) -> void:
 	pass

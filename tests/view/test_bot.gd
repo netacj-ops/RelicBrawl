@@ -540,3 +540,37 @@ func test_the_cpu_sometimes_lets_go_to_parry() -> void:
 	sim.frame = high
 	assert_true(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "a high roll keeps the shield up")
 
+
+## The owner: the CPU learns "to grab shields". Fighter 1 shields (Bot SHIELD mode) 20 px from the CPU, which faces
+## him: within a few dice rolls the CPU grabs him, holds, and throws or pummels; held itself, it mashes.
+func test_the_cpu_grabs_a_shield_and_throws() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	me.x = target.x + 20 * SUB
+	me.facing = -1
+	var grabbed := false
+	var thrown := false
+	for n in 600:
+		sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.SHIELD), Bot.think(sim, 1, FIGHT)]))
+		for e in sim.events:
+			grabbed = grabbed or (e.type == "grab" and e.attacker == 1)
+			thrown = thrown or (e.type == "throw" and e.attacker == 1)
+		if thrown:
+			break
+	assert_true(grabbed, "the CPU grabbed the shield")
+	assert_true(thrown, "and threw him")
+
+
+func test_a_held_cpu_mashes() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	me.state = S.HELD
+	me.partner = 1
+	var presses := 0
+	for k in 8:
+		sim.frame = k
+		if InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.ATTACK):
+			presses += 1
+	assert_eq(presses, 4, "a press every other frame")
+

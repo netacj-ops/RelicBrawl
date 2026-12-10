@@ -1,6 +1,6 @@
 class_name Fighter
 extends "res://core/fighter_move.gd"
-## A fighter, the last of its nine files (core/fighter.gd lists them): one frame of him, step(), and the dispatch
+## A fighter, the last of its ten files (core/fighter.gd lists them): one frame of him, step(), and the dispatch
 ## to his state's logic (MVP §4.6).
 
 
@@ -19,6 +19,8 @@ func step(input: int, stage: Stage) -> void:
 	if hitlag > 0:  # frozen (MVP §4.6 B): only the input, the freeze itself, SDI and the launch start move
 		_read(input)
 		hitlag -= 1
+		if state == State.HELD:
+			hold -= _mash()  # he can mash through a pummel's freeze (W Pummel)
 		if sdi_wait >= 0:
 			_sdi(stage)
 		if hitlag == 0 and state_frame == 0 and state == State.TUMBLE and stun > 0 and launched == 0:
@@ -30,6 +32,8 @@ func step(input: int, stage: Stage) -> void:
 	invincibility = maxi(invincibility - 1, 0)
 	ledge_cooldown = maxi(ledge_cooldown - 1, 0)
 	ledge_drop = maxi(ledge_drop - 1, 0)
+	grab_immune = maxi(grab_immune - 1, 0)
+	no_grab_wait = maxi(no_grab_wait - 1, 0)
 	if ground < 0:
 		airtime = mini(airtime + 1, AGE_CAP)
 	_recover_dodges()
@@ -45,7 +49,9 @@ func step(input: int, stage: Stage) -> void:
 			fly_f = 0
 	var ldx: int = kb_speed * Fixed.icos(kb_angle) / 10000
 	var ldy: int = kb_speed * Fixed.isin(kb_angle) / 10000
-	if _uses_air_physics():
+	if state == State.HELD:
+		pass  # the Sim holds him in front of his grabber
+	elif _uses_air_physics():
 		_air_physics(stage, r, ldx, ldy)
 	elif ground >= 0:
 		_ground_physics(stage, ldx)
@@ -80,6 +86,10 @@ func _control(stage: Stage) -> void:
 			_air_dodge()
 		State.HITSTUN, State.TUMBLE:
 			_hitstun()
+		State.HELD:
+			_held()
+		State.GRAB_RELEASE:
+			_grab_release()
 		State.TRUMPED:
 			if state_frame >= TRUMP_FRAMES:
 				_enter(State.AIR)
@@ -100,6 +110,6 @@ func _uses_air_physics() -> bool:
 	match state:
 		State.AIR, State.TRUMPED, State.LEDGE_JUMP, State.AIR_ATTACK, State.AIR_DODGE, State.SHIELD_BREAK, State.TUMBLE:
 			return true
-		State.HITSTUN:
+		State.HITSTUN, State.GRAB_RELEASE:
 			return ground < 0
 	return false

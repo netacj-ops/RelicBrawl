@@ -143,8 +143,11 @@ func _attack() -> void:
 	if mv.charge >= 0 and state_frame == mv.charge + 1 and held and charge < _t.charge_max + _t.charge_hold:
 		state_frame = mv.charge  # it waits on its charge frame
 		charge += 1
+	if mv.kind == Moves.Kind.DASH and state_frame < BOOST_GRAB_FRAMES and _grab_press():
+		_start_grab(1)  # the boost grab: a dash grab that keeps the dash attack's speed
+		return
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.ATTACK)
-			or _use(InputFrame.SMASH) or InputFrame.held(_input, InputFrame.ATTACK)):
+			or _use(InputFrame.SMASH) or _use(InputFrame.GRAB) or InputFrame.held(_input, InputFrame.ATTACK)):  # Grab continues a jab
 		_start_attack(mv.next, facing)
 	elif state_frame >= mv.len or (state_frame >= mv.iasa and _wants_to_act()):
 		_enter(State.IDLE)

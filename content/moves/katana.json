@@ -2,6 +2,19 @@
   "class": "katana",
   "version": 1,
   "_note": "The Ronin's katana (docs/fighters/ronin_moveset.md). Same format and rules as short_sword.json: frames count from 0, damage in tenths of a percent, x forward, y up is negative, whole pixels from the feet, hitboxes in id order and the lowest id wins. So the blade (id 0) wins over the tip (id 1): the tip's strong hit lands only when the blade does not touch. Must agree with art/anims/timings.json, class katana.",
+  "grab": {
+    "_note": "Research [04]: Marth's grab timing and pummel, the boxes x1.15 like his hitboxes. Throws: the up throw is his combo throw (low launch, near vertical, so an up aerial follows).",
+    "stand": {"from": 5, "to": 6, "len": 34, "x": 9, "x2": 18, "y": -19, "r": 8},
+    "dash": {"from": 8, "to": 9, "len": 42, "x": 9, "x2": 23, "y": -17, "r": 7},
+    "pivot": {"from": 9, "to": 10, "len": 37, "x": -9, "x2": -32, "y": -17, "r": 8},
+    "pummel": {"damage": 13, "len": 6, "hitlag": 210},
+    "throws": {
+      "f": {"release": 13, "len": 32, "damage": 60, "angle": 40, "bkb": 70, "kbg": 55},
+      "b": {"release": 15, "len": 38, "damage": 70, "angle": 135, "bkb": 75, "kbg": 60},
+      "u": {"release": 11, "len": 32, "damage": 50, "angle": 88, "bkb": 60, "kbg": 45},
+      "d": {"release": 17, "len": 40, "damage": 40, "angle": 80, "bkb": 60, "kbg": 50}
+    }
+  },
   "moves": {
     "jab1": {
       "kind": "jab", "len": 20, "iasa": 19, "next": "jab2", "next_from": 9, "next_from_whiff": 14,

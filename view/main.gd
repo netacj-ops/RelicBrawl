@@ -719,6 +719,19 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["knockdown", float(_len(i, "knockdown") - 1), face, true]
 		S.GETUP:
 			return ["getup", t * _len(i, "getup") / sim.tuning.getup_frames, face, false]
+		# The grab's placeholder poses (the owner): the grab a jab1 frame, held idle, the throws the nearest attack.
+		S.GRAB:  # a pivot grab reaches behind his facing: he is drawn turned that way
+			return ["jab1", minf(t, _len(i, "jab1") - 1), -face if f.grab_kind == 2 else face, false]
+		S.GRAB_HOLD, S.GRAB_PUMMEL:
+			return ["jab1", float(mini(5 + (f.state_frame if f.state == S.GRAB_PUMMEL else 0), _len(i, "jab1") - 1)), face, false]
+		S.THROW:
+			var throw: String = ["ftilt", "ftilt", "utilt", "dtilt"][f.grab_kind]
+			var w: PackedInt32Array = f._moves.grab.throws[f.grab_kind]
+			return [throw, t * _len(i, throw) / maxi(w[1], 1), -face if f.grab_kind == 1 else face, false]
+		S.HELD:
+			return ["idle", 0.0, face, false]
+		S.GRAB_RELEASE:
+			return ["hit", t, face, false]
 	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
 
 

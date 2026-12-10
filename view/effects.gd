@@ -71,6 +71,17 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 				if not _sheet("parry", at, Color.WHITE):
 					_spawn("flash", at, 12, 30.0, Color.WHITE)
 				flash = maxi(flash, 4)
+			"grab":  # fable-refine's grey catch, tinted with the grabber's colour, at the grab
+				if not _sheet("grab_catch", at, colours[int(e.attacker)]):
+					_spawn("ring", at, 8, 8.0, colours[int(e.attacker)])
+			"pummel":
+				_spawn("small", at, 6, 6.0, Color.WHITE)
+			"throw":  # dust at the thrower's back foot, turned with him
+				if not _sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1)))):  # as the dash puffs it
+					_spawn("dust", at, 16, 8.0, Color("c8b8a0"))
+			"grab_clash", "release":
+				if not _sheet("rebound", at, Color.WHITE):
+					_spawn("small", at, 6, 6.0, Color.WHITE)
 			"shield_break":
 				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
 					_spawn("flash", at, 20, 50.0, Color.WHITE)

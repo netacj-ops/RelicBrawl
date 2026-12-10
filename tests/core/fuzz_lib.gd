@@ -935,6 +935,11 @@ class Checker:
 					_event_player(e, "target")
 				"shield_break":
 					_event_player(e, "target")
+				"grab", "pummel", "throw", "release", "grab_clash":  # research [04]
+					_event_player(e, "attacker")
+					_event_player(e, "target")
+					if e.attacker == e.target:
+						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
 				"bounce":
 					_event_player(e, "player")
 					if int(e.surface) == 1:  # a side: only a launch that pointed INTO that side met a wall

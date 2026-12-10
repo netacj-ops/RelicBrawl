@@ -37,6 +37,7 @@ func _ground_shield() -> bool:
 	_use(InputFrame.SHIELD)
 	_enter(State.SHIELD)
 	parry_lock = 0
+	catch_wait = 0
 	_hold_shield()
 	return true
 
@@ -47,8 +48,11 @@ func _shield() -> void:
 		_use(InputFrame.SHIELD)  # a press made with the shield up is the shield's too, or the jump out of it air-dodges
 	if _jump_attack() or _shield_dodge() or _up_smash():
 		return
+	if catch_wait == 0 and not _moves.is_empty() and (_use(InputFrame.GRAB) or _use(InputFrame.ATTACK)):
+		_start_grab(0)  # the shield grab: Attack or Grab with the shield up, no drop (research [04] 1.1)
+		return
 	if _use(InputFrame.ATTACK):
-		pass  # rule 4: the shield grab's press (wave 2) is used up, and nothing else happens on this step
+		pass  # in the 4 frames after shieldstun: used up, and nothing else happens on this step
 	elif _ground_jump(not _shield_locked()):
 		return
 	elif not InputFrame.held(_input, InputFrame.SHIELD) and state_frame >= SHIELD_MIN:
@@ -65,14 +69,15 @@ func _hold_shield() -> void:
 	tilt_y = _sy * _t.shield_tilt * SUB / 127
 	vx = _approach(vx, 0, _t.traction)
 	parry_lock = maxi(parry_lock - 1, 0)
+	catch_wait = maxi(catch_wait - 1, 0)
 	shield_hp -= _t.shield_drain
 	if shield_hp <= 0:
 		break_shield()
 
 
-## Special or Grab held: the stick only tilts the shield (no dodge flick, no stick jump).
+## Special held: the stick only tilts the shield (no dodge flick, no stick jump). Not Grab: Grab in the shield grabs.
 func _shield_locked() -> bool:
-	return InputFrame.held(_input, InputFrame.SPECIAL) or InputFrame.held(_input, InputFrame.GRAB)
+	return InputFrame.held(_input, InputFrame.SPECIAL)
 
 
 ## True under the lock, where no dodge flick waits (MVP §2.4): one made or still held then gives no roll when the
@@ -97,6 +102,7 @@ func _shield_stun() -> void:
 		_enter(State.SHIELD)
 		state_frame = SHIELD_MIN  # its 3 frames are long over
 		parry_lock = PARRY_LOCK  # held on this frame and the next two counts it to 0: a drop 3 frames after the stun ends parries
+		catch_wait = SHIELD_GRAB_WAIT
 		_shield()
 	elif guard_hits >= GUARD_CANCEL and _shield_dodge():
 		stun = 0

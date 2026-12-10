@@ -2,6 +2,19 @@
   "class": "short_sword",
   "version": 1,
   "_note": "Frames count from 0. Damage in tenths of a percent. x forward, y up is negative, whole pixels from the feet. Hitboxes in id order; the lowest id wins. Must agree with art/anims/timings.json.",
+  "grab": {
+    "_note": "Research [04]: Marth's grab boxes and pummel. Throws: Mario-like, the back throw is the kill throw (11 %, BKB 70, KBG 70). Angles from his facing: past 90 points behind him.",
+    "stand": {"from": 5, "to": 6, "len": 34, "x": 8, "x2": 16, "y": -17, "r": 7},
+    "dash": {"from": 8, "to": 9, "len": 42, "x": 8, "x2": 20, "y": -15, "r": 6},
+    "pivot": {"from": 9, "to": 10, "len": 37, "x": -8, "x2": -28, "y": -15, "r": 7},
+    "pummel": {"damage": 13, "len": 6, "hitlag": 210},
+    "throws": {
+      "f": {"release": 12, "len": 27, "damage": 80, "angle": 45, "bkb": 60, "kbg": 65},
+      "b": {"release": 26, "len": 44, "damage": 110, "angle": 135, "bkb": 70, "kbg": 70},
+      "u": {"release": 17, "len": 39, "damage": 70, "angle": 90, "bkb": 70, "kbg": 72},
+      "d": {"release": 17, "len": 39, "damage": 50, "angle": 68, "bkb": 40, "kbg": 90}
+    }
+  },
   "moves": {
     "jab1": {
       "kind": "jab", "len": 18, "iasa": 18, "next": "jab2", "next_from": 8, "next_from_whiff": 13,

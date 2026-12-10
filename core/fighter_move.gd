@@ -1,5 +1,5 @@
-extends "res://core/fighter_shield.gd"
-## Fighter, part 8 (core/fighter.gd lists the parts): the ground states. Their order of MVP §4.4 and the movement
+extends "res://core/fighter_grab.gd"
+## Fighter, part 9 (core/fighter.gd lists the parts): the ground states. Their order of MVP §4.4 and the movement
 ## of §4.7: the walk, the standing turn, the dash and the dash back, the run, the skid and the run turnaround.
 
 
@@ -18,21 +18,30 @@ func _ground_control() -> void:
 		State.IDLE, State.WALK, State.CROUCH, State.TEETER, State.TURN:
 			_standing()
 		State.DASH:
-			_dash()
+			if not _ground_grab(1):
+				_dash()
 		State.TURN_DASH:
 			_turn_dash()
 		State.RUN:  # the RUN table is _up_smash() then _dash_attack(true); a Smash press down or back waits
-			if not (_jump_attack() or _ground_shield() or _up_smash() or _dash_attack(true) or _ground_jump()):
+			if not (_jump_attack() or _ground_grab(1) or _ground_shield() or _up_smash() or _dash_attack(true) or _ground_jump()):
 				_run()
 		State.SKID:
 			var act: bool = state_frame >= _t.skid_act_frame
 			if not (_jump_attack() or (act and (_ground_dodge(true) or _ground_shield())) or _skid_table() or _ground_jump()):
 				_skid()
 		State.RUN_TURN:
-			if not (_jump_attack() or _back_roll() or _up_smash() or _ground_jump()):
+			if not (_jump_attack() or _run_turn_grab() or _back_roll() or _up_smash() or _ground_jump()):
 				_run_turn()
 		State.ATTACK:
 			_attack()
+		State.GRAB:
+			_grab()
+		State.GRAB_HOLD:
+			_hold()
+		State.GRAB_PUMMEL:
+			_pummel()
+		State.THROW:
+			_throw()
 		State.SHIELD:
 			_shield()
 		State.SHIELD_STUN:
@@ -110,7 +119,7 @@ func _down_option() -> bool:
 ## TURN locks the rolls until the step it ends on.
 func _standing() -> void:
 	var rolls: bool = state != State.TURN or state_frame >= _t.turn_frames
-	if _jump_attack() or _ground_dodge(rolls) or _ground_attack() or _ground_jump() or _ground_shield() or _drop():
+	if _jump_attack() or _ground_grab(0) or _ground_dodge(rolls) or _ground_attack() or _ground_jump() or _ground_shield() or _drop():
 		return
 	if state == State.TURN:
 		_turn()
@@ -266,6 +275,19 @@ func _start_run_turn() -> void:
 	vx = -facing * _t.dash_speed
 	_enter(State.RUN_TURN)
 	_run_turn()
+
+
+## A grab in a run turnaround: in its first PIVOT_FRAMES a pivot grab, reaching behind the run's way (he turns back
+## to it: the turnaround faced the new way at once), else a standing grab.
+func _run_turn_grab() -> bool:
+	if not _grab_press():
+		return false
+	if state_frame < PIVOT_FRAMES:
+		facing = -facing
+		_start_grab(2)
+	else:
+		_start_grab(0)
+	return true
 
 
 ## It ends in ground physics, on the step vx reaches 0.

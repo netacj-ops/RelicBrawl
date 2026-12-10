@@ -856,11 +856,8 @@ func test_up_smash_out_of_shield() -> void:
 	for k in 4:
 		_step([_in(SH)])
 	_step([_in(SH | InputFrame.ATTACK)])
-	assert_eq([f.state, f.state_frame], [S.SHIELD, 4], "a plain Attack press")
-	assert_eq(f.buffer & 15, Fighter.NO_PRESS, "is used up")
-	for k in 12:
-		_step([_in(SH)])
-	assert_eq(f.state, S.SHIELD, "and changes nothing")
+	assert_eq([f.state, f.state_frame, f.grab_kind], [S.GRAB, 0, 0], "a plain Attack press is a shield grab (research [04] 1.1)")
+	assert_eq(f.buffer & 15, Fighter.NO_PRESS, "its press is used up")
 
 
 func test_a_hit_that_misses_the_bubble_hits_the_body() -> void:
@@ -907,7 +904,7 @@ func test_the_shield_tilts_but_not_in_shieldstun() -> void:
 
 func test_a_locked_shield_only_tilts() -> void:
 	# [held with Shield, the stick's push, TAP_JUMP]
-	for c in [[InputFrame.SPECIAL, Vector2i(127, 0), false], [InputFrame.GRAB, Vector2i(127, 0), false],
+	for c in [[InputFrame.SPECIAL, Vector2i(127, 0), false],  # not Grab: Grab in the shield is the shield grab
 			[InputFrame.SPECIAL, Vector2i(0, -127), true], [0, Vector2i(127, 0), false]]:
 		var t := _defence(100, 240)
 		t.facing = 1
