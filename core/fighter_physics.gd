@@ -239,6 +239,9 @@ func _land(stage: Stage, g: int) -> void:
 		_slide(kb_speed * Fixed.icos(kb_angle) / 10000)
 	else:
 		if dodge == 2:  # the waveland
+			if state_frame < AIR_DODGE_PULL:  # landed in the wind-up: the slide it was winding up for, not the wind-up
+				vx = 0
+				kb_speed = _t.airdodge_speed * (AIR_DODGE_STALE - dodge_stale) / AIR_DODGE_STALE
 			vx = clampi((vx + kb_speed * Fixed.icos(kb_angle) / 10000) * WAVELAND_KEEP / 100, -WAVELAND_MAX, WAVELAND_MAX)
 		kb_speed = 0
 		land_lag = _t.heavy_landing_frames if heavy else _t.landing_frames

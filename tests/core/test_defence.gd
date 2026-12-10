@@ -699,6 +699,19 @@ func test_a_waveland_after_the_slide_keeps_the_speed_it_carried() -> void:
 	assert_eq([f.state, f.vx, f.x - x], [S.IDLE, 0, 1964], "the slide: 7.7 px")
 
 
+func test_a_dodge_that_lands_in_its_wind_up_slides_the_way_the_stick_points() -> void:
+	# Up and forward from 1 px over the stage: the 15 px wind-up takes him down on its first step. He wavelands the way
+	# the stick points, never back along the wind-up (the dodge review's probe: 38.8 px backward).
+	var f := _alone()
+	f.spawn(240, 199)
+	var x := f.x
+	_step([_in(SH, 90, -90)])
+	assert_eq([f.state, f.vx], [S.LANDING, Fighter.WAVELAND_MAX], "the landing: the waveland's cap, forward")
+	for k in 30:
+		_step()
+	assert_gt(f.x, x, "he slid forward")
+
+
 func test_a_neutral_air_dodge_drifts_from_frame_20() -> void:
 	# It keeps the speed it started with, then drifts and slows as in AIR from state_frame 19 (research 03).
 	# [vx at the start, the stick from the second step, vx after state_frame 17 to 22]
