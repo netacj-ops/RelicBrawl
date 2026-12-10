@@ -310,9 +310,7 @@ func test_no_ground_attack_is_punishable_on_hit() -> void:
 				bad.append("%s: at no distance from 0 to 80 px is it the first hit" % at)
 				continue
 			var d: int = closest[side][n]
-			# fsmash at 0 to 10 % waits for the owner's decision (§14 target 4; 10 % since hitbox pick 2's shorter reach,
-			# which sends him less far: a higher bkb would fix it).
-			var percents: Array = [15, 20, 25, 30, 60, 100, 150] if mv.name == "fsmash" else [0, 30, 60, 100, 150]
+			var percents: Array = [0, 5, 10, 15, 20, 25, 30, 60, 100, 150] if mv.name == "fsmash" else [0, 30, 60, 100, 150]
 			for p: int in percents:
 				var r := _punish(mv.id, side * d, p)
 				if r.ko:
