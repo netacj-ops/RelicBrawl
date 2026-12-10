@@ -330,3 +330,18 @@ In the game's folders now: `art/stages/{colosseum,fjord,temple,castle,pyramid}/`
 ## Ledge catch effect (2026-12-09)
 
 The owner: "yes to both" (a ledge-catch drawing and a hand effect). One 2x2 sheet, gpt_image_2_6, 1:1, 0.75 credits, job `afeabaaa-6126-462d-8fc4-4eee5a279863`: a small star flash with impact lines and two dust puffs. Same route as the other effects (`generate2dsprite.py process`, `hibit_fx.py pixelize --target-px 28 --colors 4 --anchor center`), then greyscale in `tools/art/fx/build_fx.py` -> `art/fx/ledge_catch.png`. The catch drawing itself is posed and rendered from the 3D model, no image model.
+
+## Title screen and UI, style board (art/ui/, 2026-12-09)
+
+The game's new name, Bloodlines: The Tempest. **Higgsfield, model GPT Image 2.6**, 16:9, 0.75 credits each, 6 images, **4.5 credits** (balance before: 1,613.25). Claude wrote the prompts; the owner approved Higgsfield credits for the UI ("make custom art from higs"). Prompts name only generic historical warriors and parts; no other game is named. Downloaded as made into `art/ui/raw/`; `tools/art/ui/style_board.py` cuts the magenta and black backgrounds, scales to the game's 480 x 270 and composes the board `art/ui/board/style_board.png` (and `title.gif`). Not in the build yet: waiting for the owner's OK on the style.
+
+| Asset | Job | Use on the board |
+|---|---|---|
+| Key art: four warriors on a storm cliff (`keyart_cliff.png`) | `b2656348-0abf-40ea-afaa-74b06746b411` | Title backdrop |
+| Key art: ruined arena under a tempest (`keyart_arena.png`) | `4dbaa753-8891-45cb-93ce-22696531c8ce` | Menu backdrop, dimmed and blurred |
+| Logo A: gold letters, sword and lightning (`logo_a.png`) | `0cb0f016-594e-43b9-86d7-4ffd7f5461d2` | Small logo on the menu |
+| Logo B: iron and crimson letters, storm cloud, ribbon (`logo_b.png`) | `5dd9b4b3-620c-4ad1-83af-6f3d175aaea3` | Title logo |
+| UI kit: 3 button states, panel frame, ribbon, 8 icons (`kit.png`) | `b39d331d-204e-4c89-b28d-faade65798ad` | Buttons, menu panel, banners, icons |
+| HUD kit: 4 player damage cards, stage frame, nameplate (`hud.png`) | `a8f54a2f-aa02-4475-866a-323f5df89960` | Damage cards, stage preview frame and name |
+
+The board's fonts are stand-ins: Georgia Bold and Impact (Windows fonts, not ours to ship) and VT323 (SIL OFL, may ship). Human pass: not yet.
