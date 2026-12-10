@@ -1,0 +1,180 @@
+{
+  "schema": "generate2dsprite.hibit_fx.v1",
+  "tool": {
+    "name": "hibit_fx",
+    "version": "0.7.0"
+  },
+  "route": "image",
+  "hibit": "forge.hibit.v1",
+  "artSource": "image generation (an FX sheet from route_media.py), made pixel art by the hibit finish",
+  "effect": {
+    "name": "ui_burst",
+    "frames": 4,
+    "frameSize": [
+      112,
+      59
+    ],
+    "frameMs": 90.0,
+    "loop": false,
+    "anchor": [
+      56.0,
+      29.5
+    ],
+    "anchorAt": "center"
+  },
+  "scale": {
+    "targetPx": 110.0,
+    "axis": "w",
+    "crop": [
+      10,
+      36,
+      118,
+      92
+    ],
+    "scale": 1.0185185185185186,
+    "reduction": 0.9818181818181817,
+    "size": [
+      112,
+      59
+    ]
+  },
+  "palette": {
+    "colors": [
+      "#ffffff",
+      "#fff2c8",
+      "#ecc46e",
+      "#b07a34",
+      "#5a3a1a"
+    ],
+    "given": true,
+    "coverage": 0.4
+  },
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true
+  },
+  "warnings": [
+    "reduction: 0.982"
+  ],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_fx v1 (forge_hibit): union crop of every frame (alpha >= 128) and one scale; every source pixel indexed to its nearest palette colour (luminance-weighted RGB) and every output pixel the colour covering most of its cell (forge_hibit.mode_downsample, a majority vote, never a blend); forge_hibit.clean_isolated with islands kept (sparkles); binary alpha; 1 px transparent border",
+    "notProven": [
+      "That the effect reads at the game's scale and timing (look at preview.gif, then in the game).",
+      "That the frames were registered with one scale and one offset (process --scale-strategy registered); frames centred one by one jump around.",
+      "Smoothness: an image-generated 2x2 sheet has 4 frames; pixelfx effects have 16-90."
+    ],
+    "checks": [
+      {
+        "id": "frames",
+        "status": "pass",
+        "value": 4,
+        "threshold": null
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": [
+          0,
+          255
+        ],
+        "threshold": [
+          0,
+          255
+        ]
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": []
+      },
+      {
+        "id": "reduction",
+        "status": "warn",
+        "value": 0.982,
+        "threshold": 3.0,
+        "note": "source px per output px; the majority vote wants about 4x or more"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../proc_burst/sheet-1.png",
+        "sha256": "4faa7f438fa392cf3bd6d4b448a9af7a4a7dcd1b61572bf9e08ede3616cbf723",
+        "bytes": 6162
+      },
+      {
+        "path": "../proc_burst/sheet-2.png",
+        "sha256": "b5687614617ec537ebf068417de37302d7138d0d2ed12c1f13de50e1673e04a7",
+        "bytes": 12579
+      },
+      {
+        "path": "../proc_burst/sheet-3.png",
+        "sha256": "03a476eb26282144b522deba0bc4ed3fed96aacb3f99d1399b0905506b3676bb",
+        "bytes": 8337
+      },
+      {
+        "path": "../proc_burst/sheet-4.png",
+        "sha256": "65342b3cb273cadf513a4190225d8e4943f58b8fe8e8e114dc8311b298640094",
+        "bytes": 4601
+      },
+      {
+        "path": "../../../ui/palettes/bronze.json",
+        "sha256": "80712907373175f63b10e3d1c6bde619122b38ba213478fdb16ed6a6ffd5ed84",
+        "bytes": 255
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/ui_burst_000.png",
+        "sha256": "7d9592afeef4f11f2d3d2d24e9ca0a965227b2241f28a23fe8643c517cf5986a",
+        "bytes": 819
+      },
+      {
+        "path": "frames/ui_burst_001.png",
+        "sha256": "39224a34174685aa85b2f26b0ae83a756560a0d01f9b0d2bcc8099b0e1c2719f",
+        "bytes": 1543
+      },
+      {
+        "path": "frames/ui_burst_002.png",
+        "sha256": "4e1166594b67b5037deb1bd00c513dd717561e6c7e7786817c475b50601e4978",
+        "bytes": 1132
+      },
+      {
+        "path": "frames/ui_burst_003.png",
+        "sha256": "375b179ec6a5e89ca2e86f806a4a6b771f2950667477f58c1059dbfff9dd5973",
+        "bytes": 690
+      },
+      {
+        "path": "sheet.png",
+        "sha256": "6f68402c55ef43fa9bbc1f5a445c6832271ce68c64d4d2edba318a7203d406ea",
+        "bytes": 3499
+      },
+      {
+        "path": "sheet.json",
+        "sha256": "3e20e2f8b69cf26fc6bbe763ed4f1c31d1c82b8a75863033143c70fa5893b9c2",
+        "bytes": 1904
+      },
+      {
+        "path": "preview.gif",
+        "sha256": "bc2a179a272f41dcc550fe9c2e3727075019bb304f2cbd3398a8b1eeb65e20d2",
+        "bytes": 12034
+      },
+      {
+        "path": "palette.json",
+        "sha256": "062e39d3934da3f725b55818d1580024837b2c82cdcdde4d9e801fa9a50b1d52",
+        "bytes": 334
+      }
+    ],
+    "tool": {
+      "name": "hibit_fx",
+      "version": "0.7.0"
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "schema": "generate2dsprite.hibit_fx.v1",
+  "tool": {
+    "name": "hibit_fx",
+    "version": "0.7.0"
+  },
+  "route": "image",
+  "hibit": "forge.hibit.v1",
+  "artSource": "image generation (an FX sheet from route_media.py), made pixel art by the hibit finish",
+  "effect": {
+    "name": "ui_glint",
+    "frames": 4,
+    "frameSize": [
+      28,
+      28
+    ],
+    "frameMs": 90.0,
+    "loop": false,
+    "anchor": [
+      14.0,
+      14.0
+    ],
+    "anchorAt": "center"
+  },
+  "scale": {
+    "targetPx": 26.0,
+    "axis": "w",
+    "crop": [
+      10,
+      10,
+      118,
+      118
+    ],
+    "scale": 0.24074074074074073,
+    "reduction": 4.153846153846154,
+    "size": [
+      28,
+      28
+    ]
+  },
+  "palette": {
+    "colors": [
+      "#ffffff",
+      "#fff2c8",
+      "#ecc46e",
+      "#b07a34",
+      "#5a3a1a"
+    ],
+    "given": true,
+    "coverage": 0.4
+  },
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true
+  },
+  "warnings": [],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_fx v1 (forge_hibit): union crop of every frame (alpha >= 128) and one scale; every source pixel indexed to its nearest palette colour (luminance-weighted RGB) and every output pixel the colour covering most of its cell (forge_hibit.mode_downsample, a majority vote, never a blend); forge_hibit.clean_isolated with islands kept (sparkles); binary alpha; 1 px transparent border",
+    "notProven": [
+      "That the effect reads at the game's scale and timing (look at preview.gif, then in the game).",
+      "That the frames were registered with one scale and one offset (process --scale-strategy registered); frames centred one by one jump around.",
+      "Smoothness: an image-generated 2x2 sheet has 4 frames; pixelfx effects have 16-90."
+    ],
+    "checks": [
+      {
+        "id": "frames",
+        "status": "pass",
+        "value": 4,
+        "threshold": null
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": [
+          0,
+          255
+        ],
+        "threshold": [
+          0,
+          255
+        ]
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": []
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 4.154,
+        "threshold": 3.0,
+        "note": "source px per output px; the majority vote wants about 4x or more"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../proc_glint/sheet-1.png",
+        "sha256": "805a209f7540f0238b0a5e3215154f6e71564a2531ff5852a6a74855b8d796a3",
+        "bytes": 9432
+      },
+      {
+        "path": "../proc_glint/sheet-2.png",
+        "sha256": "129978e9c8dc9652eb982e9fd69997c4d8ae85f6ac284ef6538ff1ced32c4976",
+        "bytes": 7626
+      },
+      {
+        "path": "../proc_glint/sheet-3.png",
+        "sha256": "d6303dcb1fdbb760ad4ef98fc3f405628c72a460aae07120730d5712e316c26a",
+        "bytes": 8749
+      },
+      {
+        "path": "../proc_glint/sheet-4.png",
+        "sha256": "ff1becb710dae13dcc53ce1da1023b7ceb8e7090220714603564e65f6417b0d4",
+        "bytes": 8796
+      },
+      {
+        "path": "../../../ui/palettes/bronze.json",
+        "sha256": "80712907373175f63b10e3d1c6bde619122b38ba213478fdb16ed6a6ffd5ed84",
+        "bytes": 255
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/ui_glint_000.png",
+        "sha256": "9f65570d1dc45cb33226b7cda40d1f05a01adc1ff01aa07babfef995294a3e8e",
+        "bytes": 223
+      },
+      {
+        "path": "frames/ui_glint_001.png",
+        "sha256": "562f4866082b03f6ae00e3606fe0b19f5e8fc8b1d17604058804b57fd355ece2",
+        "bytes": 309
+      },
+      {
+        "path": "frames/ui_glint_002.png",
+        "sha256": "6164cc512f00a9d3b9abf95e0419d7324355ccc9cdb64e15a935b146b7a41ada",
+        "bytes": 345
+      },
+      {
+        "path": "frames/ui_glint_003.png",
+        "sha256": "3feef664220683321e039e70ff237dd4e96e83c58c2badbd32e73fdd8d4b6236",
+        "bytes": 264
+      },
+      {
+        "path": "sheet.png",
+        "sha256": "76eca6b70ff21e7c30e5cf9b47be8417fe746a4a6b1d124319c9e9b75f079c19",
+        "bytes": 743
+      },
+      {
+        "path": "sheet.json",
+        "sha256": "0eceac37b1e2addb13bb923519ae9ff85dd98c0c1a24c6e68bf49b5dc72c3920",
+        "bytes": 1889
+      },
+      {
+        "path": "preview.gif",
+        "sha256": "cac866cad92c61510da85038a7c3a76700ba57eec4cb2995fa64e71870102cc9",
+        "bytes": 2784
+      },
+      {
+        "path": "palette.json",
+        "sha256": "062e39d3934da3f725b55818d1580024837b2c82cdcdde4d9e801fa9a50b1d52",
+        "bytes": 334
+      }
+    ],
+    "tool": {
+      "name": "hibit_fx",
+      "version": "0.7.0"
+    }
+  }
+}

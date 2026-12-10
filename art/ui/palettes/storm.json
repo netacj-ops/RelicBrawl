@@ -1,0 +1,21 @@
+{
+ "schema": "generate2dsprite.palette.v1",
+ "name": "tempest_ui_storm",
+ "colors": [
+  {
+   "hex": "#ffffff"
+  },
+  {
+   "hex": "#dfe4ff"
+  },
+  {
+   "hex": "#a99cff"
+  },
+  {
+   "hex": "#6a52e0"
+  },
+  {
+   "hex": "#2e2070"
+  }
+ ]
+}

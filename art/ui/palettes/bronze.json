@@ -1,0 +1,21 @@
+{
+ "schema": "generate2dsprite.palette.v1",
+ "name": "tempest_ui_bronze",
+ "colors": [
+  {
+   "hex": "#ffffff"
+  },
+  {
+   "hex": "#fff2c8"
+  },
+  {
+   "hex": "#ecc46e"
+  },
+  {
+   "hex": "#b07a34"
+  },
+  {
+   "hex": "#5a3a1a"
+  }
+ ]
+}

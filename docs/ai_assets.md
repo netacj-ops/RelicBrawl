@@ -331,6 +331,152 @@ In the game's folders now: `art/stages/{colosseum,fjord,temple,castle,pyramid}/`
 
 The owner: "yes to both" (a ledge-catch drawing and a hand effect). One 2x2 sheet, gpt_image_2_6, 1:1, 0.75 credits, job `afeabaaa-6126-462d-8fc4-4eee5a279863`: a small star flash with impact lines and two dust puffs. Same route as the other effects (`generate2dsprite.py process`, `hibit_fx.py pixelize --target-px 28 --colors 4 --anchor center`), then greyscale in `tools/art/fx/build_fx.py` -> `art/fx/ledge_catch.png`. The catch drawing itself is posed and rendered from the 3D model, no image model.
 
+## Title screen and UI, style board (art/ui/, 2026-12-09)
+
+The game's new name, Bloodlines: The Tempest. **Higgsfield, model GPT Image 2.6**, 16:9, 0.75 credits each, 6 images, **4.5 credits** (balance before: 1,613.25). Claude wrote the prompts; the owner approved Higgsfield credits for the UI ("make custom art from higs"). Prompts name only generic historical warriors and parts; no other game is named. Downloaded as made into `art/ui/raw/`; `tools/art/ui/style_board.py` cuts the magenta and black backgrounds, scales to the game's 480 x 270 and composes the board `art/ui/board/style_board.png` (and `title.gif`). Not in the build yet: waiting for the owner's OK on the style.
+
+| Asset | Job | Use on the board |
+|---|---|---|
+| Key art: four warriors on a storm cliff (`keyart_cliff.png`) | `b2656348-0abf-40ea-afaa-74b06746b411` | Title backdrop |
+| Key art: ruined arena under a tempest (`keyart_arena.png`) | `4dbaa753-8891-45cb-93ce-22696531c8ce` | Menu backdrop, dimmed and blurred |
+| Logo A: gold letters, sword and lightning (`logo_a.png`) | `0cb0f016-594e-43b9-86d7-4ffd7f5461d2` | Small logo on the menu |
+| Logo B: iron and crimson letters, storm cloud, ribbon (`logo_b.png`) | `5dd9b4b3-620c-4ad1-83af-6f3d175aaea3` | Title logo |
+| UI kit: 3 button states, panel frame, ribbon, 8 icons (`kit.png`) | `b39d331d-204e-4c89-b28d-faade65798ad` | Buttons, menu panel, banners, icons |
+| HUD kit: 4 player damage cards, stage frame, nameplate (`hud.png`) | `a8f54a2f-aa02-4475-866a-323f5df89960` | Damage cards, stage preview frame and name |
+
+The board's fonts are stand-ins: Georgia Bold and Impact (Windows fonts, not ours to ship) and VT323 (SIL OFL, may ship). Human pass: not yet.
+
+### UI pixel effects (2026-12-09)
+
+The owner, relayed by the supervisor: "make sure the UI is animated with pixle effects use the skill i have". Same route as the hit effects: agent-sprite-forge generate2dsprite FX route B. Sheets were made on **Higgsfield, GPT Image 2.6**, 0.75 credits each, 4 sheets, **3 credits**. Then `generate2dsprite.py process` (sheet mode, magenta key) and `hibit_fx.py pixelize`, indexed to the UI palettes in `art/ui/palettes/` (storm, ember, bronze, 5 colours each). Results are in `art/ui/fx/`. Motion sample: `tools/art/ui/motion_sample.py` makes `art/ui/board/title_motion.gif` and `menu_motion.gif`. The screen wipe is code (a 4 x 4 dither), not AI.
+
+| Effect | Job | Drawings, size |
+|---|---|---|
+| lightning (strike through the logo) | `a9b4e3fa-a1f4-4773-b325-e949ffa52904` | 6, 70 x 102 |
+| ember (drifting on the title) | `a0ab3cb1-c074-452c-b624-ca86d6bef7c5` | 4, 9 x 9 |
+| glint (focused button, PRESS START) | `76ed2778-e582-466c-be77-da10dc029d24` | 4, 28 x 28 |
+| burst (confirm) | `64284f87-efb5-4adf-ad28-48f1cb8c9d46` | 4, 112 x 59 |
+
+UI total so far: 7.5 credits.
+
+### Style board v2: title card and menu background, three directions (2026-12-09)
+
+The owner on the first board, relayed by the supervisor: "also the title card and all the ui backround images are cheesey and not a nice matching art style". The first board's key art, logos and kit (above) are set aside. New pictures: **Higgsfield, GPT Image 2.6**, 16:9, with the stages' own pictures as references (`art/stages/colosseum/far.png`, `art/stages/castle/far.png`) and a Gladiator idle frame for direction B. 0.75 credits each, 6 images, **4.5 credits**. They are cut to 960 x 540 at 1 art px per screen px with a 64-colour palette and no dithering, like the stages (`tools/art/ui/board_v2.py`). The name is plain spaced type, no AI logo. Raw files: `art/ui/raw/v2/`. Board: `art/ui/board/style_board_v2.png`.
+
+| Picture | Job |
+|---|---|
+| A title: the arena floor in the rain | `a2535cef-05cf-4a8e-95a6-719f281ab13c` |
+| A menu: a passage under the stands | `c0127ddf-d1cc-43ef-a708-6f64dd4a1914` |
+| B title: Gladiator and samurai on a causeway | `42576fd1-ec89-4d26-931b-be83193fc07a` |
+| B menu: the empty causeway | `5717bb33-87fe-447e-bacc-2eee20c25b2d` |
+| C title: a valley where the eras meet | `3793ed2c-7302-4a8d-923a-22e907dd966a` |
+| C menu: a standing stone on a hillside | `e8b8a199-aedb-49d3-94d8-e17fb7a29721` |
+
+UI total so far: 12 credits.
+
+### Direction B, polished: title and menu with motion (2026-12-09)
+
+The owner picked B: "two warriors one causeway looks suer good but enhance its feel and polish i want it to feel even more like our game". One new picture: the B title plate with its two drawn figures removed, **Higgsfield GPT Image 2.6**, job `387855b0-6d69-40ce-b978-68130b6af867`, 0.75 credits (`art/ui/raw/v2/b_plate.png`). The two warriors on it are the game's own idle animations (`art/frames/gladiator`, `art/frames/ronin`) at game scale and timing, not drawn figures. The motion effects are **pixelfx** (third-party, MIT, code-drawn, no AI; credits in `art/ui/fx/pixelfx_CREDITS.txt`), rendered with agent-sprite-forge `fx_pixelfx.py` and recoloured to the UI palettes:
+- weather/rain: its falling streaks, tiled at 1:1
+- weather/fog: one bank over the sea
+- weather/storm: only its bolt, far off and dimmed, with the sky lit behind it
+- impacts/hit-spark: on focus
+- impacts/parry: on confirm
+- transitions/blinds: between screens
+
+The composition is `tools/art/ui/title_b.py`; its GIFs and stills are in `art/ui/board/b/` (GIFs not in git). UI total so far: 12.75 credits.
+
+### Fonts (2026-12-09)
+
+The owner: "yes u can get fonts". Two fonts, both SIL Open Font License 1.1, downloaded from the official google/fonts repository. Not AI.
+- **Cinzel** (`art/ui/fonts/cinzel/Cinzel.ttf`, licence `OFL.txt` beside it): Roman inscription capitals, for the name and headings.
+- **Alegreya** (`art/ui/fonts/alegreya/Alegreya.ttf`, licence `OFL.txt` beside it): a book serif that reads well small, for menus and body text.
+
+## Stages in the owner's chosen look: sample (2026-12-09)
+
+The owner: "also i want the newmaps to look like that with that semi 3d stage look that it had make that causeway one a new map too". On the B title card: "this is th eperspective and feel i want the maps to have". And: "the 2d guy on the 3d ish platform is nice looking it gives depth". Sample first: a new causeway stage and the colosseum restyled. **Higgsfield GPT Image 2.6**, with the B plate (`387855b0-…`) and the old colosseum far (`art/stages/colosseum/far.png`) as references. 4 images at 0.75 credits each, **3 credits**. Raw files go to `art/previews/stages_v2/raw/` (git-ignored, like the other stages' raws). The build script is `tools/art/stages/build_stages_v2.py`. Mist and rain tiles are pixelfx frames, not AI.
+
+| Picture | Job |
+|---|---|
+| Causeway far: the sea and sky, distant broken piers | `1511b4d8-af1e-4218-beac-e49d476a92a0` |
+| Causeway main: one bridge span, three arches | `56ccb064-9981-42f7-98e6-acfd8c69d0b2` |
+| Colosseum far: the arena wall across a misty plain | `be05ff42-ad7c-4bea-8379-96c8d6f93ef5` |
+| Colosseum main: a raised travertine dais | `9ca4e259-95fd-47eb-b023-7ed4e9dd248f` |
+
+Credits so far: UI 12.75, stages 3.
+
+### Stage sample, second pass (2026-12-09)
+
+The owner on the sample: "yes but make causeway like bridge of elden", then "and make the rest like that also it should be from inside the colosseum". This is inspiration for mood and scale only: a grand, ancient bridge, deep misty depth, ruins in the haze, pale gold-grey light. Nothing is copied from that game. The colosseum is now seen from the arena floor. **Higgsfield GPT Image 2.6**, with the B plate (`387855b0-…`) as the style reference. 4 images at 0.75 credits each, **3 credits**. The first-pass raws moved to `art/previews/stages_v2/raw/old/`. The causeway's particle layer is now drifting ash (the colosseum's embers, greyed) instead of rain.
+
+| Picture | Job |
+|---|---|
+| Causeway far: a tall gothic bridge over a misty chasm, ruined watchtower and fortress in the haze | `2d3a9ac5-5abe-44e0-8f17-242b064bfedc` |
+| Causeway main: a bridge section, balustrade stumps, two tall arches going down | `5d16a5c9-e2e9-404e-b3c5-35f0ff92100d` |
+| Colosseum far: inside the arena, tiers and a broken upper ring | `057d87aa-3189-43ac-85a5-ecb70ce974f6` |
+| Colosseum main: a travertine dais on the arena sand | `56729950-0c63-4f88-8940-97fb32f2f99e` |
+
+Then the owner: "the map should look lie the tittle card u made and like elden it should go all the way to the edge of the screen". Asked about the edges, they chose a solid floor all the way across. One more picture, a continuous bridge, **0.75 credits**, job `58f93642-6c44-4bb9-aa33-bc75319e1e44`. It is **unused**: it came back on a dark background, not magenta, so it can't be keyed (`raw/old/causeway_main_dark_unused.png`). Instead the full-width deck repeats one arch-and-pier unit of the causeway main above (`5d16a5c9-…`), with no new art.
+
+Credits so far: UI 12.75, stages 6.75.
+
+### Stages: the other four (2026-12-09)
+
+The owner said "alright" to the causeway and the inside-the-arena colosseum. The other four are done in one batch, as the supervisor asked: fjord, temple, castle and pyramid, each in the same look (grand, ancient, misty depth, pale gold-grey light) and each keeping its own place. **Higgsfield GPT Image 2.6**. The far plates use the new causeway far (`2d3a9ac5-…`) as their style reference; the platforms use the causeway main (`5d16a5c9-…`). 8 images at 0.75 credits each, **6 credits**. The particle tiles (snow, sand, petals, rain) are the stages' existing ones.
+
+| Picture | Job |
+|---|---|
+| Fjord far: snowy cliffs, a ruined longhall and runestone in the mist | `dc813c3b-1407-443a-a6eb-eadfc8d5759f` |
+| Fjord main: frosted granite with a rune band and icicles | `383767e9-ed21-4225-8970-e0ef7204ea00` |
+| Temple far: colossal columns, a pylon gate, a seated statue | `aa5ba593-9b7a-41a5-93df-ed8cc370ca14` |
+| Temple main: sandstone with a hieroglyph band and a winged sun | `bd52ad9c-c579-495c-acb2-d00af753bbdc` |
+| Castle far: a tiered keep on great walls in the mist, pale moon | `40f36975-c88a-45c4-befa-bc8ccf7a7a90` |
+| Castle main: castle-wall stones under a wooden beam | `aae79431-65b9-4ff4-9fb3-3e2ebd758ed3` |
+| Pyramid far: a stepped serpent pyramid over a misty jungle | `add942c6-2735-4390-b0ed-cd969e471380` |
+| Pyramid main: mossy limestone with a feathered-serpent band | `5a752374-079e-4256-bc09-3e413b7698b4` |
+
+Credits so far: UI 12.75, stages 12.75.
+
+### Stages: remade as whole paintings (2026-12-09)
+
+On the causeway, the owner pointed at the B title card: "it should look just like this", and said it meant the causeway only. So the causeway stage is now the B title plate itself (`387855b0-…`, figures removed), raised 37 px so its deck meets the floor line. No new image.
+
+On the pyramid: "also this looks wrong use gis for the maps", then "remake all maps". Each of the other five is now one Higgsfield painting with its platform inside it. Each was painted over a guide (that stage's far + main, uploaded) in the B title plate's style. The build script finds the small shift the painter added and lines the deck back up with the floor line. The mist band is gone, and the pyramid's blocky rain is now the finer pixelfx rain. **Higgsfield GPT Image 2.6**, 5 images at 0.75 credits each, **3.75 credits**. Guide uploads: colosseum `a1e448f9-…`, fjord `cb7fc9a3-…`, temple `8bdbf9ae-…`, castle `8c994ab9-…`, pyramid `0475f2e8-…`.
+
+| Painting | Job |
+|---|---|
+| Colosseum | `58199f1d-e114-4be7-820f-85d06f76b989` |
+| Fjord | `c2f07ab3-772b-440d-8019-698409c4561f` |
+| Temple | `4380e7aa-9c7e-480a-bb14-5ea9351c0d11` |
+| Castle | `48936f2a-0f76-47c9-9cd8-17fd68a02264` |
+| Pyramid | `05744f7f-a10f-44df-acf7-8f2171e9c241` |
+
+Credits so far: UI 12.75, stages 16.5.
+
+### Stages: each its own weather (2026-12-09)
+
+Asked whether every map should share one sky, the owner said: "its own weather". The other five are repainted from the same uploaded guides. Each painting above serves as the style reference, with its own light:
+- colosseum: warm late-afternoon dust
+- fjord: cold blue-grey with snow
+- temple: hot pale gold with blown sand
+- castle: a moonlit night with blossom drift
+- pyramid: a wet green-grey downpour
+
+The causeway stays the title-card scene, as the owner asked. The dusk paintings moved to `raw/old/*_scene_dusk.png`. **Higgsfield GPT Image 2.6**, 5 images at 0.75 credits each, **3.75 credits**.
+
+| Painting | Job |
+|---|---|
+| Colosseum, late afternoon | `afda2032-1987-4102-8beb-55812b33adc0` |
+| Fjord, snow | `839cc4ae-4883-4c96-bf94-9264ea827518` |
+| Temple, desert glare | `54f796b9-0701-4b2e-8e34-c4c700306f32` |
+| Castle, moonlit night | `f5cdca0d-c733-4c47-88c4-db47f827e74a` |
+| Pyramid, downpour | `3e23d084-ff17-4823-934e-5a7699b43832` |
+
+Then the owner, on the f530239 dusk paintings: "those look perfect". So the dusk paintings are back (`raw/scene` files restored from `raw/old/*_scene_dusk.png`), and the weather set is kept unused in `raw/old/*_scene_weather.png`. The temple's sand and the castle's petals drew as dash marks across the sky. They are now pixelfx: weather/cherry-blossoms for the petals, and weather/snow recoloured to sand with its big flakes dropped. No new images.
+
+Then, shown both, the owner said "they look so good" about the per-map weather set, and the supervisor confirmed the latest word wins. So the weather paintings (`afda2032-…` and the others above) are the final stages, with the pixelfx sand and petals carried over. The sand grains are darkened to read against the temple's pale sky. No new images.
+
+Credits so far: UI 12.75, stages 20.25.
 ## The Ronin as one whole model (2026-12-09)
 
 The owner, on the first Ronin sample: "why is the helmate a seprate objaect it makes it look bad" and "no make the models not have items that need to be placed like that just make a whole samuri so it look right". He approved "Yes, up to 50" (balance 2266.75) for one picture and one model. On seeing that realistic model he asked "can higs not made the modls in our style?", and on credits for a second picture and model in the game's style (balance 2220.75): "as many as u need". Claude wrote the prompts; they describe our own warrior in plain words and name no game and no person. Each job is also in `art/models/ronin/assets.json`.

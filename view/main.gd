@@ -72,6 +72,8 @@ var _stalled := 0  # online: ticks in a row the match has stood still (the other
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
+var results: ResultsScreen = null  # after a win (view/results_screen.gd)
+var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
 var chooser: FighterSelect = null
 var pause: PausePanel = null
@@ -134,7 +136,10 @@ func _ready() -> void:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
 			_go_online("")
 		"menu":
-			_open_menu()
+			if _left:
+				_open_menu()
+			else:
+				_open_title()
 
 
 ## What the game opens on: "join" or "host" from the link or the command line, "menu", or "" (the fight at once, for
@@ -148,6 +153,17 @@ static func _opening(join: String, host: String, words: PackedStringArray, left:
 	if host != "":
 		return "host"
 	return "menu" if Array(words).all(func(a: String) -> bool: return a.begins_with("rooms=")) else ""
+
+
+## The title screen, over the menu at the start of a run; any key, click or pad button lifts it off the menu.
+func _open_title() -> void:
+	_open_menu()
+	title = TitleScreen.new()
+	title.layer = menu.layer + 1
+	title.start.connect(func() -> void:
+		title.queue_free()
+		title = null)
+	add_child(title)
 
 
 func _open_menu() -> void:
@@ -241,9 +257,10 @@ static func _param(key: String) -> String:
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
 ## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker, pause, controls, chooser]:
+	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title]:
 		if screen != null:
 			screen.queue_free()
+	title = null
 	menu = null
 	picker = null
 	chooser = null
@@ -345,6 +362,9 @@ func _reset_view() -> void:
 	_air_anim.fill("")
 	_air_from.resize(count)
 	_won_at = -1
+	if results != null:
+		results.queue_free()
+		results = null
 	effects.clear()
 	position = Vector2.ZERO
 	hud.sim = sim
@@ -443,10 +463,31 @@ func _physics_process(_delta: float) -> void:
 	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
+	hud.debug = overlay_on
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
+	_show_results()
 	queue_redraw()
 	over.queue_redraw()
+
+
+## The results a second after the last KO (the winner's victory pose plays first); gone if the win is taken back
+## (online, a guess: docs/net/DESIGN.md §3) or a new fight starts.
+func _show_results() -> void:
+	var won: bool = sim.winner() != -1 and _won_at >= 0
+	hud.results = results != null
+	if won and results == null and sim.frame - _won_at >= 60 and not _screen_open():
+		results = ResultsScreen.new(sim, PLAYER_COLOURS, lives_arg if lives_arg > 0 else tuning.lives, net != null)
+		results.again.connect(_confirm)
+		results.back.connect(func() -> void:
+			if net != null:
+				_leave()
+			else:
+				_back())
+		add_child(results)
+	elif (not won or _screen_open()) and results != null:  # a new fight, a taken-back win, or the stage select over it
+		results.queue_free()
+		results = null
 
 
 ## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.
