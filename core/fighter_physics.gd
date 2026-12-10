@@ -162,7 +162,7 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 			return
 	_push_out_of_main_platform(stage, px, py, true)
 	var falling: bool = (state == State.AIR or (state == State.TUMBLE and stun == 0)) and y - py > 0 and ldy <= 0
-	var dodging: bool = state == State.AIR_DODGE and dodged == 2 and state_frame >= AIR_DODGE_LEDGE  # moving any way
+	var dodging: bool = state == State.AIR_DODGE and dodged == 2 and state_frame >= AIR_DODGE_CONTROL  # moving any way
 	if (falling or dodging) and ledge_cooldown == 0 and _sy < GRAB_REFUSE_STICK and ledge_grabs < LEDGE_GRABS_MAX:
 		_try_grab(stage)
 

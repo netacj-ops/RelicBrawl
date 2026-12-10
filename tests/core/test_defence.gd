@@ -300,7 +300,7 @@ func test_mashing_shortens_dizziness() -> void:
 
 func test_rolls_take_ultimates_frames() -> void:
 	# [stick x, the roll, its last state_frame, safe from, safe to, x moves up to this state_frame, how far]
-	for c in [[127, S.ROLL_F, 28, 3, 14, 18, 16896], [-127, S.ROLL_B, 33, 4, 15, 21, -16896]]:
+	for c in [[127, S.ROLL_F, 28, 3, 14, 28, 16896], [-127, S.ROLL_B, 33, 4, 15, 24, -16896]]:
 		var f := _alone(240, 1)
 		var x0 := f.x
 		var frames: Array[int] = []
@@ -329,6 +329,39 @@ func test_rolls_take_ultimates_frames() -> void:
 	for k in 40:
 		_step()
 	assert_eq([f.state, f.ground, f.x], [S.IDLE, 0, sim.stage.floor_right], "30 px from the edge: it stops on it")
+
+
+func test_rolls_start_fast_and_ease_out() -> void:
+	# Ultimate's rolls (research 03): a forward roll is fastest at once and has gone 57 % of its way by frame 10, 77 %
+	# by 15, 90 % by 20 and 98 % by 25; a back roll is steady to frame 17 (48 % by 10), then slows to a stop by 25.
+	# [stick x, x moved after state_frame 4, 9, 14, 19 and 24, the state_frames it moves on]
+	for c in [[127, [5323, 9643, 12958, 15268, 16574], _seq(0, 28)], [-127, [-4022, -8045, -12068, -15638, -16896], _seq(0, 24)]]:
+		var f := _alone(240, 1)
+		var x0 := f.x
+		var at: Array[int] = []
+		var steps: Array[int] = []
+		var moving: Array[int] = []
+		var input := _in(SH, c[0])
+		for k in 40:
+			var was := f.x
+			_step([input])
+			input = N
+			if f.state != S.ROLL_F and f.state != S.ROLL_B:
+				break
+			steps.append(absi(f.x - was))
+			if steps[k] > 0:
+				moving.append(k)
+			if k % 5 == 4 and k < 25:
+				at.append(f.x - x0)
+		var label := "stick %d" % c[0]
+		assert_eq(at, c[1], label + ": how far by state_frame 4, 9, 14, 19 and 24")
+		assert_eq(moving, c[2], label + ": the state_frames it moves on")
+		for k in range(1, steps.size()):
+			assert_true(steps[k] <= steps[k - 1] + 1, label + ": never faster than the frame before (%d)" % k)
+	var f := _alone(240, 1)
+	var x0 := f.x
+	_step([_in(SH, 127)])
+	assert_gt(f.x - x0, 16896 * 19 / 290, "a forward roll's first frame: nearly twice its average")
 
 
 func test_spot_dodge_takes_ultimates_frames() -> void:
@@ -401,18 +434,18 @@ func test_dodges_go_stale_and_recover() -> void:
 			if rows[k][2]:
 				safe.append(rows[k][1])
 		assert_eq(safe, _seq(5, 16), "and is safe on 5 to 16")
-	# A directional air dodge from level 0.
+	# A directional air dodge from level 0, toward the stage: the speed it carries keeps him inside the blast lines.
 	f = _alone()
 	f.spawn(470, -50)
-	_step([_in(SH, 127, 0)])  # step S
+	_step([_in(SH, -127, 0)])  # step S
 	assert_eq([f.state, f.dodged, f.dodge_stale], [S.AIR_DODGE, 2, 0])
 	levels.clear()
 	want.clear()
 	for j in range(1, 126):
 		_step()
 		levels.append(f.dodge_stale)
-		want.append(1 if j >= 86 and j < 120 else 0)
-	assert_eq(levels, want, "the air dodge: 1 on S + 86 to S + 119, 0 from S + 120")
+		want.append(1 if j >= 79 and j < 120 else 0)
+	assert_eq(levels, want, "the air dodge: 1 on S + 79 to S + 119, 0 from S + 120")
 	var fwd: Array[int] = []
 	var back: Array[int] = []
 	for n in 6:
@@ -420,6 +453,23 @@ func test_dodges_go_stale_and_recover() -> void:
 		back.append(Combat.dodge_frames(Fighter.DODGE_ROLL_B_FRAMES, Fighter.DODGE_ROLL_B_RATE, n))
 	assert_eq(fwd, [29, 31, 33, 35, 36, 38] as Array[int], "forward roll")
 	assert_eq(back, [34, 38, 41, 45, 48, 51] as Array[int], "back roll")
+
+
+func test_staling_trims_intangibility_like_ultimate() -> void:
+	# Intangible frames (state_frame + 1), first and last, at dodge_stale 0 to 5. Ultimate moves the first frame and
+	# the count of frames each a fifth of the way per level and rounds each down (research 03: all 15 of Lucario's rows).
+	var f := _alone()
+	for c in [[S.ROLL_F, 0, [4, 15, 4, 14, 5, 14, 6, 14, 7, 14, 8, 14]], [S.ROLL_B, 0, [5, 16, 5, 14, 6, 14, 7, 14, 8, 14, 9, 14]],
+			[S.SPOT_DODGE, 0, [3, 17, 3, 16, 4, 16, 4, 16, 5, 16, 6, 17]], [S.AIR_DODGE, 1, [3, 29, 3, 28, 4, 28, 4, 27, 5, 27, 6, 27]],
+			[S.AIR_DODGE, 2, [3, 21, 3, 20, 4, 20, 4, 19, 5, 19, 6, 20]]]:
+		f.state = c[0]
+		f.dodged = c[1]
+		var got: Array[int] = []
+		for n in 6:
+			f.dodge_stale = n
+			var w: Vector2i = f._dodge_window()
+			got.append_array([w.x + 1, w.y + 1])
+		assert_eq(got, c[2] as Array[int], "%s, dodged %d" % [S.keys()[c[0]], c[1]])
 
 
 func test_air_dodge_once_per_airtime() -> void:
@@ -491,31 +541,31 @@ func test_directional_air_dodge_moves_and_has_more_landing_lag() -> void:
 		if k == 0:
 			assert_eq([f.state, f.dodged, f.kb_angle], [S.AIR_DODGE, 2, 0])
 		if k == 10:
-			assert_eq(f.kb_speed, 0, "the slide is over after state_frame 10")
-	var pull: Array[Vector2i] = [Vector2i(-128, 0), Vector2i(-128, 0), Vector2i(-128, 0), Vector2i(-128, 0)]
-	assert_eq(moves.slice(0, 4), pull, "the pull")
+			assert_eq([f.kb_speed, f.vx, f.vy], [0, 696, 0], "the slide is over after state_frame 10 and hands on 696")
+	var pull: Array[Vector2i] = [Vector2i(-1680, 0), Vector2i(-1200, 0), Vector2i(-720, 0), Vector2i(-240, 0)]
+	assert_eq(moves.slice(0, 4), pull, "the pull: 15 px, slowing")
 	var slide: Array[Vector2i] = [Vector2i(2249, 0), Vector2i(2009, 0), Vector2i(1769, 0), Vector2i(1529, 0),
 		Vector2i(1289, 0), Vector2i(1049, 0), Vector2i(809, 0)]
 	assert_eq(moves.slice(4, 11), slide, "the slide")
-	assert_eq(moves[11], Vector2i(0, 52), "then he falls from a standstill")
+	assert_eq(moves[11], Vector2i(691, 52), "then he carries 696 on, less air friction, and gravity starts")
 	# Fully stale.
 	f = _alone()
 	f.spawn(240, -40)
 	f.dodge_stale = 5
 	var x := f.x
 	_step([_in(SH, 127, 0)])
-	for k in 20:
+	for k in 10:
 		_step()
-	assert_eq(f.x - x, -512 + 7133, "the pull, then a slide of 7133")
+	assert_eq([f.x - x, f.vx], [-3840 + 7133, 464], "the pull, then a slide of 7133 that hands on 464")
 	# Landing.
 	for c in [[127, 127, 1071], [0, 127, 0]]:
 		f = _alone()
-		f.spawn(240, 196)
+		f.spawn(240, 199)
 		_step([_in(SH, c[0], c[1])])
 		assert_eq([f.state, f.dodged], [S.AIR_DODGE, 2])
-		for k in 4:
+		for k in 5:
 			_step()
-		assert_eq([f.state, f.land_lag, f.vx], [S.LANDING, 19, c[2]], "(%d, %d): lands on state_frame 4" % [c[0], c[1]])
+		assert_eq([f.state, f.land_lag, f.vx], [S.LANDING, 19, c[2]], "(%d, %d): lands on state_frame 5" % [c[0], c[1]])
 	f = _alone()
 	f.spawn(240, 196)
 	_step([_in(SH)])
@@ -527,8 +577,8 @@ func test_directional_air_dodge_moves_and_has_more_landing_lag() -> void:
 	assert_eq([f.state, f.land_lag], [S.LANDING, 10], "a neutral air dodge")
 
 
-func test_directional_air_dodge_grabs_a_ledge_from_frame_24() -> void:
-	# Toward the stage from 40 px off the left ledge, 18 px below its top: in the grab box long before state_frame 23.
+func test_directional_air_dodge_grabs_a_ledge_from_frame_25() -> void:
+	# Toward the stage from 40 px off the left ledge, 18 px below its top: in the grab box long before state_frame 24.
 	var f := _alone(100)
 	f.spawn(40, 218)
 	f.facing = 1
@@ -542,8 +592,8 @@ func test_directional_air_dodge_grabs_a_ledge_from_frame_24() -> void:
 		last = f.state_frame
 		if last >= 15:
 			assert_true(_in_grab_box(f), "state_frame %d: the grab test would pass" % last)
-	assert_eq(last, 22, "the last AIR_DODGE frame")
-	assert_eq(f.state, S.LEDGE_HANG, "a grab on state_frame 23")
+	assert_eq(last, 23, "the last AIR_DODGE frame")
+	assert_eq(f.state, S.LEDGE_HANG, "a grab on state_frame 24")
 	# Neutral, falling into the box near the dodge's end: no grab until it is over.
 	f = _alone(100)
 	f.spawn(80, 83)
@@ -560,8 +610,110 @@ func test_directional_air_dodge_grabs_a_ledge_from_frame_24() -> void:
 		if _in_grab_box(f):
 			inside += 1
 	assert_gt(inside, 0, "in the box during the dodge")
-	assert_eq(last, 51, "the whole neutral air dodge")
+	assert_eq(last, 46, "the whole neutral air dodge")
 	assert_eq(f.state, S.LEDGE_HANG, "a grab on the step it ends")
+
+
+func test_directional_air_dodge_distance_per_direction() -> void:
+	# From 240 px over the stage, each way (sub-px right and up): where the slide ends after state_frame 10, and the
+	# step he is free again, with where he is then. Sideways goes about Ultimate's 164 px by then (research 03's model).
+	# [stick x, stick y, after state_frame 10, the free step, there]
+	for c in [[127, 0, Vector2i(6863, 0), 79, Vector2i(42812, -54756)],
+			[90, -90, Vector2i(4852, 4852), 91, Vector2i(28099, -50108)],
+			[0, -127, Vector2i(0, 6863), 103, Vector2i(0, -53137)],
+			[-90, -90, Vector2i(-4852, 4852), 91, Vector2i(-28099, -50108)],
+			[-127, 0, Vector2i(-6863, 0), 79, Vector2i(-42812, -54756)],
+			[-90, 90, Vector2i(-4852, -4852), 72, Vector2i(-25591, -59252)],
+			[0, 127, Vector2i(0, -6863), 64, Vector2i(0, -55163)],
+			[90, 90, Vector2i(4852, -4852), 72, Vector2i(25591, -59252)]]:
+		var f := _alone()
+		f.spawn(240, -40)
+		var x0 := f.x
+		var y0 := f.y
+		_step([_in(SH, c[0], c[1])])
+		for k in 10:
+			_step()
+		var label := "stick (%d, %d)" % [c[0], c[1]]
+		assert_eq(Vector2i(f.x - x0, y0 - f.y), c[2], label + ": after the slide")
+		var free := 0
+		for k in range(11, 130):
+			_step()
+			if f.state != S.AIR_DODGE:
+				free = k
+				break
+		assert_eq([free, f.state, Vector2i(f.x - x0, y0 - f.y)], [c[3], S.AIR, c[4]], label + ": free again")
+
+
+func test_directional_air_dodge_has_no_gravity_until_its_slide_ends() -> void:
+	# Straight up: the pull down and the slide up move by themselves alone; then he rises on the 696 the slide hands on
+	# while gravity slows it, to Ultimate's top of about 43 px on state_frame 23 (research 03's model).
+	var f := _alone()
+	f.spawn(240, -40)
+	var y0 := f.y
+	var ups: Array[int] = []
+	var top := 0
+	var input := _in(SH, 0, -127)
+	for k in 26:
+		var was := f.y
+		_step([input])
+		input = N
+		ups.append(was - f.y)
+		if y0 - f.y > top:
+			top = y0 - f.y
+	assert_eq(ups.slice(0, 11), [-1680, -1200, -720, -240, 2249, 2009, 1769, 1529, 1289, 1049, 809] as Array[int], "the pull and the slide")
+	assert_eq(ups.slice(11), [644, 592, 540, 488, 436, 384, 332, 280, 228, 176, 124, 72, 20, -32, -84] as Array[int], "then the 696 under gravity")
+	assert_eq(top, 11179, "the top: 43.7 px")
+
+
+func test_directional_air_dodge_carries_its_end_speed() -> void:
+	# Sideways, the stick held back from state_frame 11: only air friction slows the 696 he carries until state_frame 23,
+	# and the stick drifts him from 24 (air acceleration 42 a frame against his way).
+	var f := _alone()
+	f.spawn(240, -40)
+	_step([_in(SH, 127, 0)])
+	var moves: Array[int] = []
+	for k in range(1, 28):
+		var was := f.x
+		_step([_in(0, -127) if k >= 11 else N])
+		if k >= 11:
+			moves.append(f.x - was)
+	assert_eq(moves.slice(0, 13), [691, 686, 681, 676, 671, 666, 661, 656, 651, 646, 641, 636, 631] as Array[int], "state_frame 11 to 23")
+	assert_eq(moves.slice(13), [589, 547, 505, 463] as Array[int], "drift from state_frame 24")
+	assert_eq(f.state, S.AIR_DODGE)
+
+
+func test_a_waveland_after_the_slide_keeps_the_speed_it_carried() -> void:
+	# Sideways from 50 px over the stage: he lands on state_frame 33 still dodging, keeps 85 % of the 581 he carried
+	# and slides on along the ground.
+	var f := _alone()
+	f.spawn(240, 150)
+	_step([_in(SH, 127, 0)])
+	for k in 40:
+		_step()
+		if f.state != S.AIR_DODGE:
+			break
+	assert_eq([f.state, f.land_lag, f.vx], [S.LANDING, 15, 581 * 85 / 100], "the landing")
+	var x := f.x
+	for k in 20:
+		_step()
+	assert_eq([f.state, f.vx, f.x - x], [S.IDLE, 0, 1964], "the slide: 7.7 px")
+
+
+func test_a_neutral_air_dodge_drifts_from_frame_20() -> void:
+	# It keeps the speed it started with, then drifts and slows as in AIR from state_frame 19 (research 03).
+	# [vx at the start, the stick from the second step, vx after state_frame 17 to 22]
+	for c in [[0, 127, [0, 0, 42, 84, 126, 168]], [647, 0, [647, 647, 642, 637, 632, 627]]]:
+		var f := _alone()
+		f.spawn(240, -40)
+		f.vx = c[0]
+		_step([_in(SH)])
+		assert_eq([f.state, f.dodged], [S.AIR_DODGE, 1])
+		var speeds: Array[int] = []
+		for k in range(1, 23):
+			_step([_in(0, c[1])])
+			if k >= 17:
+				speeds.append(f.vx)
+		assert_eq(speeds, c[2] as Array[int], "starting at %d, the stick at %d" % [c[0], c[1]])
 
 
 func test_a_dash_shield_rolls() -> void:

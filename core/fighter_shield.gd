@@ -170,8 +170,9 @@ func _start_dodge(s: int) -> void:
 		_roll()
 
 
-## ROLL_F and ROLL_B: roll_distance, evenly over the first two thirds; a forward roll ends turned around. The getup
-## rolls (MVP §6.6) the same over GETUP_ROLL_FRAMES, facing kept, and a Smash press new in their first steps is used up.
+## ROLL_F and ROLL_B: roll_distance, a forward roll fastest at once and slowing evenly to its end, a back roll steady
+## for half its frames and slowing to a stop at three quarters; a forward roll ends turned around. The getup rolls
+## (MVP §6.6): evenly over two thirds of GETUP_ROLL_FRAMES, facing kept; a Smash press new in their first steps is used up.
 func _roll() -> void:
 	var getup: bool = state == State.GETUP_ROLL_F or state == State.GETUP_ROLL_B
 	if getup and state_frame <= GETUP_ROLL_SMASH_FRAMES and InputFrame.pressed(_input, prev_input, InputFrame.SMASH):
@@ -183,10 +184,17 @@ func _roll() -> void:
 		_enter(State.IDLE)
 		_standing()
 		return
-	var m: int = frames * 2 / 3
+	var a: int = frames * 2 / 3
+	var b: int = a
+	if state == State.ROLL_F:
+		a = 0
+		b = frames
+	elif state == State.ROLL_B:
+		a = frames / 2
+		b = frames * 3 / 4
 	var d: int = _t.roll_distance * SUB
 	var dir: int = facing if state == State.ROLL_F or state == State.GETUP_ROLL_F else -facing
-	vx = dir * (d * (state_frame + 1) / m - d * state_frame / m) if state_frame < m else 0
+	vx = dir * (_eased(state_frame + 1, a, b, d) - _eased(state_frame, a, b, d))
 
 
 ## SPOT_DODGE: a ground attack from its attack frame (never dash_attack), IDLE at its end.

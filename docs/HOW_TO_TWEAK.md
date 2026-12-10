@@ -197,7 +197,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Launch | How far and how fast hits send fighters, hitstun, the freeze on hit, how much the victim can bend a launch, bounces |
 | Smash | How long a smash charges, how long a full charge can be held, and how much stronger it hits |
 | Shield | Shield strength, drain, regrowth, the damage hits do to it, its size, shieldstun, pushback, and what a shield break does |
-| Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, landing lag |
+| Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, the speed an air dodge carries on after its slide, landing lag |
 | Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames. `down_frames` is only for a fighter who presses nothing, and counts after the 25-frame bound: from frame 26 Attack, Special or Smash is the getup attack, a sideways push a getup roll, up the getup |
 | Match | Lives |
 | Stage | Where the four KO lines are |

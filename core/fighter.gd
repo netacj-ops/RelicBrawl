@@ -191,8 +191,9 @@ const DODGE_SAFE_AIR: Array[int] = [3, 29, 6, 27]
 const DODGE_SAFE_AIR_DIR: Array[int] = [3, 21, 6, 20]
 const AIR_DODGE_STICK := 84       # the stick this far from the centre: an air dodge with a direction
 const AIR_DODGE_PULL := 4         # its pull is state_frame 0 to 3, its slide starts on 4
-const AIR_DODGE_LEDGE := 23       # it can grab a ledge from this state_frame
-const AIR_DODGE_STALE := 15       # its speed and brake are x (15 - dodge_stale) / 15
+const AIR_DODGE_CONTROL := 24     # from this state_frame it drifts and can grab a ledge
+const AIR_DODGE_STALE := 15       # its speed, brake and end speed are x (15 - dodge_stale) / 15
+const AIR_DODGE_FALL := 19        # a neutral air dodge drifts from this state_frame
 const WAVELAND_KEEP := 85         # % of the speed a waveland keeps,
 const WAVELAND_MAX := 1071        # up to 2 u
 const CANCEL_DODGE_FROM := 39     # the hitstun cancel by an air dodge: from this state_frame,
@@ -429,7 +430,8 @@ func _dodge_frames() -> int:
 	return _air_dodge_length() if dodged == 2 else _t.airdodge_frames
 
 
-## The dodge's intangible state_frames at its staling level, first to last (MVP §6.6).
+## The dodge's intangible state_frames at its staling level, first to last (MVP §6.6): its first frame and its count
+## each go a fifth of the way to their level-5 values per level, each rounded down.
 func _dodge_window() -> Vector2i:
 	var s: Array[int] = DODGE_SAFE_AIR_DIR if dodged == 2 else DODGE_SAFE_AIR
 	match state:
@@ -440,7 +442,9 @@ func _dodge_window() -> Vector2i:
 		State.SPOT_DODGE:
 			s = DODGE_SAFE_SPOT
 	var n: int = dodge_stale
-	return Vector2i(s[0] - 1 + (s[2] - s[0]) * n / DODGE_STALE_MAX, s[1] - 1 + (s[3] - s[1]) * n / DODGE_STALE_MAX)
+	var first: int = s[0] - 1 + (s[2] - s[0]) * n / DODGE_STALE_MAX
+	var count: int = ((s[1] - s[0] + 1) * (DODGE_STALE_MAX - n) + (s[3] - s[2] + 1) * n) / DODGE_STALE_MAX
+	return Vector2i(first, first + count - 1)
 
 
 ## The directional air dodge's length, blended by how far its angle is above or below the horizontal.
@@ -472,6 +476,15 @@ static func _approach(value: int, target: int, amount: int) -> int:
 	if value < target:
 		return mini(value + amount, target)
 	return maxi(value - amount, target)
+
+
+## How far a move of `d` has gone after `t` frames: steady to frame `a`, then slowing evenly to a stop at frame `b`.
+static func _eased(t: int, a: int, b: int, d: int) -> int:
+	if t >= b:
+		return d
+	if t <= a:
+		return d * 2 * t / (a + b)
+	return d * (2 * t * (b - a) - (t - a) * (t - a)) / ((a + b) * (b - a))
 
 
 ## Ultimate's control (MVP §4.7.1): speed up by `a` toward a target not reached yet; slow by `b` with the
