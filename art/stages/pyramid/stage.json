@@ -35,23 +35,14 @@
    "parallax": 0.1
   },
   {
-   "file": "mist.png",
-   "at": [
-    0,
-    336
-   ],
-   "parallax": 0.4,
-   "scroll": 0.12
-  },
-  {
    "file": "rain.png",
    "at": [
     0,
     0
    ],
    "parallax": 0.8,
-   "scroll": -3.0,
-   "scroll_y": 10.0
+   "scroll": -0.6,
+   "scroll_y": 9.0
   },
   {
    "file": "main.png",

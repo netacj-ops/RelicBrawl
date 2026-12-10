@@ -436,3 +436,19 @@ The owner said "alright" to the causeway and the inside-the-arena colosseum. The
 | Pyramid main: mossy limestone with a feathered-serpent band | `5a752374-079e-4256-bc09-3e413b7698b4` |
 
 Credits so far: UI 12.75, stages 12.75.
+
+### Stages: remade as whole paintings (2026-12-09)
+
+On the causeway, the owner pointed at the B title card: "it should look just like this", and said it meant the causeway only. So the causeway stage is now the B title plate itself (`387855b0-…`, figures removed), raised 37 px so its deck meets the floor line. No new image.
+
+On the pyramid: "also this looks wrong use gis for the maps", then "remake all maps". Each of the other five is now one Higgsfield painting with its platform inside it. Each was painted over a guide (that stage's far + main, uploaded) in the B title plate's style. The build script finds the small shift the painter added and lines the deck back up with the floor line. The mist band is gone, and the pyramid's blocky rain is now the finer pixelfx rain. **Higgsfield GPT Image 2.6**, 5 images at 0.75 credits each, **3.75 credits**. Guide uploads: colosseum `a1e448f9-…`, fjord `cb7fc9a3-…`, temple `8bdbf9ae-…`, castle `8c994ab9-…`, pyramid `0475f2e8-…`.
+
+| Painting | Job |
+|---|---|
+| Colosseum | `58199f1d-e114-4be7-820f-85d06f76b989` |
+| Fjord | `c2f07ab3-772b-440d-8019-698409c4561f` |
+| Temple | `4380e7aa-9c7e-480a-bb14-5ea9351c0d11` |
+| Castle | `48936f2a-0f76-47c9-9cd8-17fd68a02264` |
+| Pyramid | `05744f7f-a10f-44df-acf7-8f2171e9c241` |
+
+Credits so far: UI 12.75, stages 16.5.

@@ -31,21 +31,22 @@ WIDTH = (bs.MAIN[2] - bs.MAIN[0]) * bs.S  # 600
 # the particle layer (file, from) and its scroll
 STAGES = {
     # mood (the owner, on Elden Ring): grand, ancient, deep misty depth, pale gold-grey light; inspiration only
-    "causeway": ("The Drowned Causeway", 0.95, 0.5, ("ash", "ash"), (-0.35, 0.25)),
+    # the owner, on the title card: "it should look just like this" (the causeway only): the B title plate itself
+    "causeway": ("The Drowned Causeway", 1.0, None, ("rain", "pixelfx"), (-0.6, 9.0)),
     "colosseum": ("Colosseum at Sunset", 0.95, 11, ("embers", ROOT / "art/stages/colosseum/embers.png"), (0.15, -0.4)),
     "fjord": ("Frozen Fjord", 0.95, 0.5, ("snow", ROOT / "art/stages/fjord/snow.png"), (-0.3, 0.8)),
     "temple": ("Temple of the Sun", 0.95, 0.5, ("sand", ROOT / "art/stages/temple/sand.png"), (1.6, 0.1)),
     "castle": ("Castle of Blossoms", 0.95, 0.5, ("petals", ROOT / "art/stages/castle/petals.png"), (-0.5, 0.6)),
-    "pyramid": ("Serpent Pyramid", 0.95, 0.5, ("rain", ROOT / "art/stages/pyramid/rain.png"), (-3.0, 10.0)),
+    "pyramid": ("Serpent Pyramid", 0.95, 0.5, ("rain", "pixelfx"), (-0.6, 9.0)),  # the old blocky rain "looks wrong"
 }
 
 
 # The owner, on the causeway: "it should go all the way to the edge of the screen", and chose a solid floor to both
 # edges (a wider fighting floor: a rule change for Game to wire). Its deck repeats one arch-and-pier unit, edge to edge.
-FULL = {"causeway": (147, 672)}  # raw px: the centres of two neighbouring piers
+FULL = {"causeway": None}  # its deck is the title plate's, already edge to edge
 
 
-TONE = {"causeway": (0.6, 0.92), "temple": (0.65, 0.9)}
+TONE = {"temple": (0.65, 0.9)}
 
 
 def geometry(name):
@@ -131,12 +132,60 @@ def rain():
     return out
 
 
+TITLE_PLATE = ROOT / "art/ui/raw/v2/b_plate.png"  # Higgsfield, docs/ai_assets.md (direction B, figures removed)
+PLATE_DECK, PLATE_POSTS = 437, 410  # on the plate at 960 x 540: where the title's fighters stand, the posts' tops
+
+
+def title_plate():
+    """The B title plate raised so its deck meets the collision line (art y 400); the bottom rows it leaves are
+    filled with the sea just above them, mirrored. Returns the whole picture and its deck strip (main.png)."""
+    im = Image.open(TITLE_PLATE).convert("RGB").resize((W, H), Image.LANCZOS)
+    im = im.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    d = PLATE_DECK - TOP
+    out = Image.new("RGB", (W, H))
+    out.paste(im, (0, -d))
+    out.paste(ImageOps.flip(out.crop((0, H - 2 * d, W, H - d))), (0, H - d))
+    top = PLATE_POSTS - d
+    return out, out.crop((0, top, W, H)).convert("RGBA"), TOP - top
+
+
+def scene_plate(name, main, lift):
+    """The owner: "remake all maps" (after "this looks wrong use gis for the maps"): each stage is one Higgsfield
+    painting with its platform inside it (<name>_scene.png, painted over a guide of far + main). The painter moves the
+    platform a little, so find the shift that best lines its edges up with the guide's platform, apply it (rows it
+    uncovers take the nearest row), and cut main.png from the painting with the platform's own shape."""
+    sc = Image.open(RAW / f"{name}_scene.png").convert("RGB").resize((W, H), Image.LANCZOS)
+    guide = Image.new("RGB", (W, H))
+    guide.paste(Image.open(RAW / f"{name}_far.png").convert("RGB").resize((W, H), Image.LANCZOS))
+    guide.paste(main, (X0, TOP - lift), main)
+    def edges(im):
+        g = np.asarray(im.convert("L"), dtype=float)
+        return np.abs(np.diff(g, axis=0))[:, :-1] + np.abs(np.diff(g, axis=1))[:-1]
+    eg, es = edges(guide), edges(sc)
+    y0, y1 = TOP - lift - 30, min(H - 14, TOP - lift + main.height + 10)  # room for the shifts tried
+    ref = eg[y0:y1, X0:X0 + WIDTH]
+    best = min(((np.abs(es[y0 - dy:y1 - dy, X0 - dx:X0 + WIDTH - dx] - ref).mean(), dx, dy)
+                for dy in range(-12, 61, 2) for dx in range(-16, 17, 4)))
+    _, dx, dy = best
+    arr = np.asarray(sc)
+    ys = np.clip(np.arange(H) - dy, 0, H - 1)
+    xs = np.clip(np.arange(W) - dx, 0, W - 1)
+    far = Image.fromarray(arr[ys][:, xs])
+    far = far.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    m = far.crop((X0, TOP - lift, X0 + WIDTH, TOP - lift + main.height)).convert("RGBA")
+    m.putalpha(main.getchannel("A"))
+    return far, m, (dx, dy)
+
+
 def build(out_root, name):
     title, bright, stand, (pname, psrc), (sx, sy) = STAGES[name]
     out = Path(out_root) / name
     out.mkdir(parents=True, exist_ok=True)
-    plate(name, bright).save(out / "far.png")
-    mist().save(out / "mist.png")
+    if name == "causeway":
+        far, main, lift = title_plate()
+        far.save(out / "far.png")
+    else:
+        plate(name, bright).save(out / "far.png")
     if psrc == "pixelfx":
         rain().save(out / f"{pname}.png")
     elif psrc == "ash":  # the colosseum's embers, greyed and faded into drifting ash
@@ -146,14 +195,18 @@ def build(out_root, name):
         g.save(out / f"{pname}.png")
     else:
         Image.open(psrc).copy().save(out / f"{pname}.png")
-    main, lift = platform(name, stand)
+    if name != "causeway":
+        main, lift = platform(name, stand)
+        if (RAW / f"{name}_scene.png").exists():
+            far, main, shift = scene_plate(name, main, lift)
+            far.save(out / "far.png")
+            print(name, "scene shift", shift)
     main.save(out / "main.png")
     man = {"_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). "
                     "Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y "
                     "is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
            "name": title, "thumb": "thumb.png", "size": [W, H], "geometry": geometry(name),
            "layers": [{"file": "far.png", "at": [0, 0], "parallax": 0.1},
-                      {"file": "mist.png", "at": [0, 336], "parallax": 0.4, "scroll": 0.12},
                       {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy},
                       {"file": "main.png", "at": [0 if name in FULL else X0, TOP - lift], "parallax": 1.0}],
            "lift": lift}
