@@ -16,6 +16,7 @@ const FOLLOW := 0.08  # each frame the view goes this share of the way to its fr
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 
 var view := FRAME  # the world px on screen
+var span := FRAME  # world px the view may show: FRAME, wider on a stage whose art reaches past the screen (its "wide")
 
 
 ## Jumps to the framing of sim's fighters: a new match.
@@ -31,7 +32,7 @@ func follow(sim: Sim) -> void:
 	var held := view
 	for i in sim.fighters.size():
 		if _shown(sim, i) and sim.fighters[i].state != Fighter.State.RESPAWN:  # a platform coming down is eased to
-			var body := Rect2(_centre(sim, i) + BODY.position, BODY.size).intersection(FRAME)
+			var body := Rect2(_centre(sim, i) + BODY.position, BODY.size).intersection(span)
 			if not view.encloses(body):
 				held = held.merge(body)
 	if held != view:
@@ -48,7 +49,7 @@ func framing(sim: Sim) -> Rect2:
 		if _shown(sim, i):
 			var room := Rect2(_centre(sim, i) + ROOM.position, ROOM.size)
 			box = box.merge(room) if box.has_area() else room
-	return _fit(box.intersection(FRAME) if box.has_area() else FRAME)
+	return _fit(box.intersection(span) if box.has_area() else FRAME)
 
 
 ## World px to the view's px.
@@ -57,11 +58,11 @@ func transform() -> Transform2D:
 	return Transform2D(0.0, Vector2(k, k), 0.0, -view.position * k)
 
 
-## The smallest view of the screen's shape round r, no nearer than MAX_ZOOM, moved inside FRAME.
-static func _fit(r: Rect2) -> Rect2:
+## The smallest view of the screen's shape round r, no nearer than MAX_ZOOM and no wider than FRAME, moved inside span.
+func _fit(r: Rect2) -> Rect2:
 	var w: float = clampf(maxf(r.size.x, r.size.y * VIEW.aspect()), FRAME.size.x / MAX_ZOOM, FRAME.size.x)
 	var size := Vector2(w, w / VIEW.aspect())
-	return Rect2((r.get_center() - size / 2.0).clamp(FRAME.position, FRAME.end - size), size)
+	return Rect2((r.get_center() - size / 2.0).clamp(span.position, span.end - size), size)
 
 
 ## False while main.gd hides fighter i: OUT, or gone for the first RESPAWN_GONE frames after a KO (not the winner).
@@ -72,7 +73,7 @@ static func _shown(sim: Sim, i: int) -> bool:
 	return f.state != Fighter.State.RESPAWN or f.state_frame >= Fighter.RESPAWN_GONE or sim.winner() == i
 
 
-## Fighter i's centre in world px, held inside FRAME: one past its edge is framed at the edge.
-static func _centre(sim: Sim, i: int) -> Vector2:
+## Fighter i's centre in world px, held inside span: one past its edge is framed at the edge.
+func _centre(sim: Sim, i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
-	return (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)).clamp(FRAME.position, FRAME.end)
+	return (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)).clamp(span.position, span.end)

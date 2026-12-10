@@ -295,6 +295,7 @@ func _pick_fighters(then: Callable, online := false) -> void:
 func _set_stage(id: String) -> void:
 	stage_id = id
 	stage.show_stage(id)
+	camera.span = StageView.span(id)  # the causeway's art reaches 64 px past each side (the owner's option B)
 	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
 		drawn.set_light(StageView.info(id).get("light", {}))
 	_look()  # the new layers take the camera's view

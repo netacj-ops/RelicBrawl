@@ -18,6 +18,12 @@ static func info(id: String) -> Dictionary:
 	return v if v is Dictionary else {}
 
 
+## World px stage `id`'s camera may show: the screen, widened by its art's "wide" (art px each side, 2 a world px).
+static func span(id: String) -> Rect2:
+	var each: float = float(info(id).get("wide", {}).get("art_px_each_side", 0)) / 2.0
+	return FightCamera.FRAME.grow_individual(each, 0.0, each, 0.0)
+
+
 ## Replaces the layers with stage `id`'s.
 func show_stage(id: String) -> void:
 	for c in get_children():
@@ -88,9 +94,10 @@ class Layer extends Node2D:
 
 	func _draw() -> void:
 		if plate:  # true size, so its painted block sits under the platform layer; a larger copy under it fills the shake's edges
-			var s: Vector2 = SCREEN * OVERSCAN
-			draw_texture_rect(tex, Rect2(at - (s - SCREEN) / 2.0, s), false)
-			draw_texture_rect(tex, Rect2(at, SCREEN), false)
+			var size0: Vector2 = tex.get_size()
+			var s: Vector2 = size0 * OVERSCAN
+			draw_texture_rect(tex, Rect2(at - (s - size0) / 2.0, s), false)
+			draw_texture(tex, at)
 			return
 		var size: Vector2 = tex.get_size()
 		for ox: float in ([0.0, -size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn again a tile back

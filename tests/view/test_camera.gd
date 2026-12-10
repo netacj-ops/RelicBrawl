@@ -343,3 +343,23 @@ func test_the_layers_glide_as_the_view_pans() -> void:
 				was.append(x)
 			was[n] = x
 	assert_eq(back, 0, "no layer ever steps back against the pan")
+
+
+## The owner's option B for the causeway: its art reaches 64 world px past each side, so the camera may go there,
+## and a fighter at either end of the floor is framed with room, not half off the screen. Other stages keep FRAME.
+func test_the_causeway_camera_reaches_its_wider_art() -> void:
+	assert_eq(StageView.span("causeway"), Rect2(-64, 0, 608, 270))
+	assert_eq(StageView.span("colosseum"), FRAME)
+	var sim := Sim.new(2, 1, 3)
+	for i in 2:
+		sim.fighters[i].spawn([0, 40][i], 200)
+	var cam := FightCamera.new()
+	cam.span = StageView.span("causeway")
+	cam.reset(sim)
+	assert_lt(cam.view.position.x, -20.0, "the view goes past x 0 to frame him")
+	assert_lte(cam.view.size.x, FRAME.size.x, "never wider than the screen")
+	for i in 2:
+		sim.fighters[i].spawn([440, 480][i], 200)
+	cam.reset(sim)
+	assert_gt(cam.view.end.x, 500.0, "and past x 480 on the right")
+
