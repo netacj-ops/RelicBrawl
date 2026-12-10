@@ -2796,7 +2796,7 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_an_online_match_fights_with_the_files_values` | The F4 panel's gravity reaches the local fight; `_go_online()` gives the `NetGame` the file's gravity |
 | | `test_the_victory_counts_from_the_win_that_stands` | The victory counts from the win's frame; a win taken back (as a rollback does) stops it, and the real win starts it from its own frame |
 
-`tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd` and `test_frame_player.gd` point `Bindings.path` at a missing file, so no test reads or writes the owner's `user://controls.json`.
+`tests/view/test_controls.gd` saves to its own `user://test_controls_<process id>.json` and `test_stages.gd`, `test_frame_player.gd` and `test_game_flow.gd` point `Bindings.path` at a missing file, so none of them reads or writes the owner's `user://controls.json`.
 
 `tests/view/test_bot.gd` uses `Tuning.new()` and the fixture moveset too (`preload("res://tests/core/combat_fixture.gd").moves()`), so the owner's tweaks cannot break it.
 

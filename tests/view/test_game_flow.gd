@@ -5,6 +5,17 @@ extends GutTest
 
 const Main := preload("res://view/main.gd")
 
+var _controls_path := ""
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	Bindings.path = "user://test_game_flow_no_controls_%d.json" % OS.get_process_id()  # main.gd loads it: missing, the defaults
+
+
+func after_all() -> void:
+	Bindings.path = _controls_path
+
 
 func _game() -> Node2D:
 	return add_child_autofree(load("res://view/main.tscn").instantiate())
