@@ -1,47 +1,40 @@
 class_name Transition
 extends CanvasLayer
 ## The pixel transitions between screens (the owner: "the pxle fx transitions are cool in the menues"). The new screen
-## is already there when one starts: a veil of 6 px ink blocks covers it and clears in about 0.4 s, its edge glowing.
+## is already there when one starts: a storm veil covers it and clears in 6 px blocks in about 0.4 s, its edge glowing.
 ## It never delays a screen and never takes input. view/main.gd starts one when the screen on top changes.
-##   DISSOLVE  blocks clear in a noisy sweep from the left, a bronze edge (between menus)
-##   RAIN      the veil drains down in rain-streak columns (title to menu, after a lightning flash far off)
-##   EMBER     clears from the middle out, an ember edge (into a fight)
+## The veil and the shapes it clears in are Higgsfield art (the owner: "have higs make the transitions"), pixelled.
+##   DISSOLVE  a storm front rolls off to the right, a gold edge (between menus)
+##   RAIN      it drains away in rain streaks (title to menu, after a lightning flash far off)
+##   EMBER     an ink bloom opens from the middle, an ember edge (into a fight)
 
 enum Style { DISSOLVE, RAIN, EMBER }
 
 const TIME := 0.42
 const BOLT: Texture2D = preload("res://art/ui/fx/lightning.png")  # 4 frames of 105 x 102
+const COVER: Texture2D = preload("res://art/ui/transition/cover.png")  # Higgsfield storm, pixelled (tools/art/ui/transition_art.py)
+const MAPS: Texture2D = preload("res://art/ui/transition/maps.png")  # where it clears first: R front, G bloom, B rain
 const SHADER := """
 shader_type canvas_item;
 uniform float t = 0.0;        // 0: covered, 1: clear
 uniform int style = 0;
-uniform vec4 ink : source_color;
 uniform vec4 edge : source_color;
-uniform vec2 cells = vec2(160.0, 90.0);  // 6 px blocks on the 960 x 540 view
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+uniform sampler2D cover : filter_nearest;
+uniform sampler2D maps : filter_nearest;
 
 void fragment() {
-	vec2 cell = floor(UV * cells);
-	vec2 c = (cell + 0.5) / cells;
-	float n = hash(cell);
-	float v;
-	if (style == 1) {
-		float lane = hash(vec2(cell.x, 7.0));  // each column drains at its own pace, like rain
-		v = (1.0 - c.y) * 0.55 + lane * 0.35 + n * 0.1;
-	} else if (style == 2) {
-		v = length((c - 0.5) * vec2(1.6, 1.0)) * 0.75 + n * 0.25;
-	} else {
-		v = c.x * 0.7 + (1.0 - c.y) * 0.08 + n * 0.22;
-	}
+	vec3 m = texture(maps, UV).rgb;
+	float v = style == 1 ? m.b : style == 2 ? m.g : m.r;
 	float w = 0.06;  // the glowing edge's width
 	float k = t * (1.0 + 2.0 * w) - w;
+	vec2 drift = vec2(t * 0.04, 0.0);  // the storm rolls a little as it clears
+	vec2 px = floor((UV + drift) * vec2(480.0, 270.0)) / vec2(480.0, 270.0);
 	if (v < k) {
 		COLOR = vec4(0.0);
 	} else if (v < k + w) {
 		COLOR = vec4(edge.rgb, edge.a * (1.0 - (v - k) / w * 0.6));
 	} else {
-		COLOR = ink;
+		COLOR = vec4(texture(cover, fract(px)).rgb, 1.0);
 	}
 }
 """
@@ -56,8 +49,9 @@ func _init(style: Style) -> void:
 	shader.code = SHADER
 	_mat.shader = shader
 	_mat.set_shader_parameter("style", style)
-	_mat.set_shader_parameter("ink", Tempest.INK)
-	_mat.set_shader_parameter("edge", Color(Tempest.EMBER, 0.8) if style == Style.EMBER else Color(Tempest.GOLD, 0.55) if style == Style.DISSOLVE else Color(Tempest.MUTED, 0.8))
+	_mat.set_shader_parameter("cover", COVER)
+	_mat.set_shader_parameter("maps", MAPS)
+	_mat.set_shader_parameter("edge", Color(Tempest.EMBER, 0.8) if style == Style.EMBER else Color(Tempest.GOLD, 0.55) if style == Style.DISSOLVE else Color(Tempest.MUTED, 0.5))
 	_veil.material = _mat
 	_veil.size = StageView.SCREEN
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
