@@ -18,7 +18,7 @@ var net: Transport
 var session: Rollback = null  # null until the match starts; a new one for each rematch
 var me := -1  # this player's number in the match
 var status := ""  # what the lobby is doing, for the screen
-var stage_id: String = StageView.IDS[0]  ## the host sets his pick before the start; guests get it in the start message. View only: every stage has one layout
+var stage_id: String = StageView.IDS[0]  ## the host sets his pick before the start; guests get it in the start message, and every sim is built on it
 var fighter := "gladiator"  ## this player's pick (content/fighters): guests tell the host, whose start message carries every seat's
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
@@ -300,7 +300,7 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_began = Time.get_ticks_msec()
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(names)])
-	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, names), me, delay)
+	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, names, stage_id), me, delay)
 	session.match_id = match_id
 	session.bot = _bot
 
@@ -394,7 +394,10 @@ func _take_start(msg: Dictionary) -> void:
 		names.append(name if name is String and name in known else "")
 	if names.size() != seats.size() or "" in names:
 		return
-	stage_id = msg.stage if msg.get("stage") is String and msg.stage in StageView.IDS else StageView.IDS[0]
+	var stage: Variant = msg.get("stage", StageView.IDS[0])  # none (an older host): the first; one this game lacks: refused
+	if not (stage is String and stage in StageView.IDS):
+		return
+	stage_id = stage
 	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, names)
 
 

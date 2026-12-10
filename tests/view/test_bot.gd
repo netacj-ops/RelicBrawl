@@ -155,6 +155,53 @@ func test_the_bot_comes_back_from_off_stage() -> void:
 		assert_between(frames, 1, 240, "back on the stage or the ledge from %s px" % start)
 
 
+## The causeway (MVP §1.3): a walk-off with no ledge, where a walk is no longer stopped at an end. Against a standing
+## dummy for a minute it loses no Life; 10 px from either end, walking or running toward a target off the stage, it
+## stops on the floor (rule 14), at the same walk and run speeds as test_rule_14_keeps_the_cpu_on_the_stage_at_any_speed.
+func test_on_the_causeway_the_bot_stays_on_the_floor() -> void:
+	var sim := Sim.new(2, 1, 3, Tuning.new(), Fixture.moves(), PackedStringArray(), "causeway")
+	for n in 3600:
+		_step(sim, OFF, FIGHT)
+	assert_eq(sim.fighters[1].lives, 3, "the CPU lost no Life")
+	for c: Array in [[S.WALK, 256, 943], [S.WALK, 618, 943], [S.WALK, 1000, 943], [S.RUN, 618, 943], [S.RUN, 618, 1500]]:
+		for side in [1, -1]:
+			var tuning := Tuning.new()
+			tuning.walk_speed = c[1]
+			tuning.run_speed = c[2]
+			sim = Sim.new(2, 1, 3, tuning, Fixture.moves(), PackedStringArray(), "causeway")
+			var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+			var me := _on_floor(sim.fighters[1], edge - side * 10, side)
+			me.state = c[0]
+			me.vx = side * (c[1] if c[0] == S.WALK else c[2])
+			sim.fighters[0].spawn(edge + side * 150, 100)
+			var off := 0
+			for n in 60:
+				_step(sim, OFF, FIGHT)
+				off += 1 if me.ground < 0 else 0
+			assert_eq([off, me.lives], [0, 3], "%s at %d, side %d" % ["walk" if c[0] == S.WALK else "run", absi(me.vx), side])
+
+
+## Knocked off either end of the causeway it comes back onto the floor's top, never hanging (there is no ledge): from
+## above the floor beside an end, from 120 px out at the floor's height (with no ledge to catch it, its air jump and
+## drift reach about 135 px there, MVP §1.3), and from 100 px out and 40 px under the floor's top.
+func test_on_the_causeway_the_bot_comes_back_onto_the_floor() -> void:
+	for side in [1, -1]:
+		for out: Vector2i in [Vector2i(30, 150), Vector2i(120, 200), Vector2i(100, 240)]:
+			var sim := Sim.new(2, 1, 3, Tuning.new(), Fixture.moves(), PackedStringArray(), "causeway")
+			var f: Fighter = sim.fighters[1]
+			f.spawn(240 + side * (240 + out.x), out.y)
+			var frames := -1
+			var hung := 0
+			for n in 240:
+				_step(sim, OFF, FIGHT)
+				hung += 1 if f.state == S.LEDGE_HANG else 0
+				if f.lives == 3 and f.ground == 0:
+					frames = n + 1
+					break
+			assert_between(frames, 1, 240, "back on the floor from %d px out, at %d, side %d" % [out.x, out.y, side])
+			assert_eq(hung, 0)
+
+
 func test_a_bot_match_ends_with_a_winner() -> void:
 	var sim := _sim(1)
 	for n in 3 * 60 * 60:

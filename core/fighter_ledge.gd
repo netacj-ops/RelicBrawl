@@ -4,6 +4,8 @@ extends "res://core/fighter_input.gd"
 
 
 func _try_grab(stage: Stage) -> void:
+	if stage.walk_off:  # its floor's ends are no ledges (MVP §1.3)
+		return
 	for i in 2:
 		var lx: int = stage.ledge_x(i)
 		var side: int = stage.ledge_side(i)

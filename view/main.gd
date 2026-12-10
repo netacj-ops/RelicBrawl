@@ -347,7 +347,7 @@ func _read_args() -> void:
 
 
 func _restart() -> void:
-	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count))
+	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count), stage_id)
 	_reset_view()
 
 

@@ -25,16 +25,16 @@ var events: Array[Dictionary] = []  # this step's events, for the view only: not
 ## No tuning = the defaults in code, never the file (MVP §3.4). No moves, or moves with errors = no moves:
 ## Attack and Smash do nothing.
 ## `names`: one fighter per player (content/fighters/<name>.json): his own moves file and tuning overrides.
-## Without names every player uses `moves` and `tuning`.
+## Without names every player uses `moves` and `tuning`. `stage_id`: the stage's layout (core/stage.gd).
 func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: Tuning = null, moves: Moves = null,
-		names := PackedStringArray()) -> void:
+		names := PackedStringArray(), stage_id := "") -> void:
 	assert(player_count >= 1 and player_count <= 4)
 	assert(names.is_empty() or names.size() == player_count)
 	self.tuning = tuning if tuning != null else Tuning.new()
 	self.moves = moves if moves != null else Moves.new()
 	fighter_names = names
 	rng = Rng.new(seed_value)
-	stage = Stage.new()
+	stage = Stage.new(stage_id)
 	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
 		var f := Fighter.new()
@@ -60,10 +60,11 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 
 
 ## Copies the blast lines into the stage (the tuning has px, the stage keeps sub-pixels) and gives each fighter his
-## tuning: `tuning` itself, or a copy with his overrides on top. Call after changing one.
+## tuning: `tuning` itself, or a copy with his overrides on top. Call after changing one. The tuning's side lines are
+## for the usual main platform; a longer one (the causeway) moves them out as far as its ends go (MVP §1.3).
 func apply_tuning() -> void:
-	stage.blast_left = tuning.blast_left * Fighter.SUB
-	stage.blast_right = tuning.blast_right * Fighter.SUB
+	stage.blast_left = tuning.blast_left * Fighter.SUB + stage.floor_left - Stage.FLOOR_LEFT
+	stage.blast_right = tuning.blast_right * Fighter.SUB + stage.floor_right - Stage.FLOOR_RIGHT
 	stage.blast_top = tuning.blast_top * Fighter.SUB
 	stage.blast_bottom = tuning.blast_bottom * Fighter.SUB
 	for i in fighters.size():

@@ -67,7 +67,7 @@ func _physics_process(_delta: float) -> void:
 	_preview.at_frame(_frame)
 
 
-## The stage under the cursor: Random picks one of the six.
+## The stage under the cursor: Random picks one of the stages.
 func confirm() -> void:
 	_armed = false
 	var id: String = _ids[cursor]

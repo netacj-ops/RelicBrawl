@@ -162,8 +162,26 @@ func test_the_guests_get_the_hosts_stage_and_refuse_one_they_do_not_know() -> vo
 	_games[0].confirm()
 	_run(30)
 	assert_eq(_games[1].stage_id, "castle")
-	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "stage": "moon"})
-	assert_eq(_games[1].stage_id, StageView.IDS[0], "an unknown stage becomes the first one")
+	var session: Rollback = _games[1].session
+	for stage: Variant in ["moon", 5.0]:
+		_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "stage": stage})
+		assert_eq([_games[1].stage_id, _games[1].session], ["castle", session], "%s: refused whole, not guessed" % stage)
+
+
+## The stage is the sim's too (MVP §1.3): both peers build the causeway's walk-off floor from the start message, and
+## a match on it stays in sync.
+func test_a_match_on_the_causeway_builds_it_on_every_peer_and_stays_in_sync() -> void:
+	_open(2)
+	_run(60)
+	_games[0].stage_id = "causeway"
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		var st: Stage = g.session.sim.stage
+		assert_eq([g.stage_id, st.floor_left, st.floor_right, st.walk_off, st.blast_left], ["causeway", 0, 480 * Fighter.SUB,
+			true, -150 * Fighter.SUB], "seat %d" % g.net.me)
+	_run(600)
+	_assert_same(_games, 10)
 
 
 ## The full audit's NET-3. A friend who had his seat in the room but was still connecting when the host started is

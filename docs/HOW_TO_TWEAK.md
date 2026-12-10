@@ -7,7 +7,7 @@ No programming needed. Every number you may change sits in two text files in `co
 - **Double-click `play.cmd`** in the project folder. A black window opens next to the game and shows Godot's messages. It closes with the game; if the game cannot start, it stays open so you can read why. It needs Godot 4.7.2 (`winget install GodotEngine.GodotEngine`).
 - **Or open the project in Godot** and press **F5** (Run Project). Inside the game window F5 means "reload the data" instead (section 4).
 
-**Local play** opens the stage select, as in Smash: six stages and Random. Move with the arrows, WASD, the d-pad or the stick, fight with Enter, a click, a keyboard's Attack key or the gamepad's right face button, go back with Esc or Special. After a win, Enter is a rematch on the same stage and Esc goes back to the stage select. During a fight, Esc (or a gamepad's Start) pauses it. **Host online** opens the stage select too, then a room that fights on your pick: the screen shows its code for up to three friends (in a browser, C copies a link to send them), and Enter starts the match once they are in. **Join**: type a friend's code in the box next to it, then press Enter or click Join. Online, Esc leaves the room: press it twice, as the screen asks. **Controls**, on the menu and on that pause panel, changes your keys and buttons (section 3).
+**Local play** opens the stage select, as in Smash: seven stages and Random. The Drowned Causeway is the walk-off: its floor runs to both edges of the screen with no ledge to hang on, and you walk or run off its ends. Move with the arrows, WASD, the d-pad or the stick, fight with Enter, a click, a keyboard's Attack key or the gamepad's right face button, go back with Esc or Special. After a win, Enter is a rematch on the same stage and Esc goes back to the stage select. During a fight, Esc (or a gamepad's Start) pauses it. **Host online** opens the stage select too, then a room that fights on your pick: the screen shows its code for up to three friends (in a browser, C copies a link to send them), and Enter starts the match once they are in. **Join**: type a friend's code in the box next to it, then press Enter or click Join. Online, Esc leaves the room: press it twice, as the screen asks. **Controls**, on the menu and on that pause panel, changes your keys and buttons (section 3).
 
 **Options.** Open a command window in the project folder (type `cmd` in Explorer's address bar and press Enter) and put words after `--`:
 
@@ -22,7 +22,7 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 | `lives=1` | Lives per player |
 | `seed=7` | The match's random seed |
 | `overlay=1` | Start with the hitbox overlay on, as if you had pressed F1 |
-| `stage=fjord` | Fight on that stage, skipping the menu: `swamp`, `colosseum`, `fjord`, `temple`, `pyramid` or `castle` |
+| `stage=fjord` | Fight on that stage, skipping the menu: `swamp`, `causeway`, `colosseum`, `fjord`, `temple`, `pyramid` or `castle` |
 
 ## 2. Who plays whom
 
@@ -200,7 +200,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Dodge | Rolls (and the roll out of a dash) and air dodges: length, distance, speed, the speed an air dodge carries on after its slide, landing lag |
 | Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames. `down_frames` is only for a fighter who presses nothing, and counts after the 25-frame bound: from frame 26 Attack, Special or Smash is the getup attack, a sideways push a getup roll, up the getup |
 | Match | Lives |
-| Stage | Where the four KO lines are |
+| Stage | Where the four KO lines are. On the causeway the side ones sit 90 px further out, with its longer floor |
 
 ## 8. Reading a move
 
