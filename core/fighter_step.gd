@@ -62,6 +62,10 @@ func _control(stage: Stage) -> void:
 	match state:
 		State.RESPAWN:
 			_respawn()
+			if state == State.AIR:  # he left: the press acts from the platform on this step (Ultimate)
+				var jumps: int = jumps_left
+				_air()
+				jumps_left = jumps  # a jump off the platform is a jump of its own: he keeps his air jump (MVP §1.3)
 		State.LEDGE_HANG:
 			_hang(stage)
 		State.LEDGE_CLIMB, State.LEDGE_ROLL:

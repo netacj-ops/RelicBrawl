@@ -137,7 +137,7 @@ Everything here is Ultimate's rule.
 | Holding down landed on thin platforms | A quick flick down (87 of 127, within 6 frames) drops through. Holding down while falling also falls through (`fall_through_stick`). No stage has a thin platform now, so this cannot be tried |
 | Walking off every edge | Walking into an edge teeters. You walk off only with the stick past 95 (`teeter_stick`). A run still flies off, and far |
 | Up on the ledge climbed | A tap up (or Jump) is a ledge jump; a slower push up or toward the stage climbs. Climbs and drops are no longer buffered from the grab |
-| Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. After it you are invincible for 1 to 2 s: hits connect and freeze the attacker but do nothing to you |
+| Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. The press acts as you leave: Jump jumps and you keep your double jump (the owner's pick), Attack is an aerial, Shield your air dodge. After it you are invincible for 1 to 2 s: hits connect and freeze the attacker but do nothing to you |
 | Gamepad: shield on the bumpers, Attack on the bottom button | Ultimate's layout (section 3), the right stick, stick jump |
 
 ## 6. Two ways to tweak
