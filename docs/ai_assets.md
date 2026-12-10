@@ -905,3 +905,13 @@ The owner: "have higs make the transitions". Four pictures, gpt_image_2_6, 16:9,
 | sweep: a storm front, left to right | `8ffb8554-07cf-46bc-abb0-879bad090714` |
 | bloom: an ink drop opening from the middle | `b29fffd5-18b3-4920-863c-eb9ff7a478fb` |
 | rain: a rain curtain, top to bottom | `4dd61b49-a811-41f3-afa3-1b233e9149ba` |
+
+## UI depth pieces (2026-12-10)
+
+The owner: "go through the game and enhance the UI it looks kinda flat and bland". Three pictures, gpt_image_2_6, 0.75 credits each, 2.25 credits. Raw: `art/ui/raw/ornament/`. `tools/art/ui/ornament_art.py` keys out the magenta and pixels them to game scale in `art/ui/orn/`: `frame_l.png`, `frame_s.png` and `frame_o.png` (the bronze filigree frame, 9-slice), `stone.png` (tiled faintly under screens) and `divider.png` (the gilt flourish under headings). The bevelled button plates (`btn_*.png`, `field.png`) are drawn by the same script, no model.
+
+| Picture | Job id |
+|---|---|
+| frame: bronze filigree square frame | `6743a560-25b8-4c63-8768-3a23ad99bc52` |
+| stone: dark plum stone texture | `bc7b9570-e2f0-4d6a-bcb1-fbd8ed20c8fe` |
+| divider: gilt heading flourish | `12771e8a-096a-49f3-8ce3-376a84faaebd` |

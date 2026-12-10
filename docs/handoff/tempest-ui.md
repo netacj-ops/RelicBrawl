@@ -36,3 +36,16 @@ Branch `ui-tempest`; master is merged in. The look is the owner's direction B, m
 | Data-file load errors, F1 overlay, F4 tuning panel | view/hud.gd, tuning panel | dev only; left plain on purpose |
 
 There are no countdown, GO or KO callouts in the game yet. When they're added, draw them with Tempest.HEAD and the palette.
+
+## Depth pass (2026-12-10)
+
+The owner: "enhance the UI it looks kinda flat and bland".
+
+- Theme: buttons and fields are bevelled plates (`art/ui/orn/btn_*.png`, `field.png`); focus adds a soft gold glow; panels are the bronze filigree frame (`frame_l.png`).
+- `Tempest`: `frame_box()`, `stone()`, `divider()`, `gild()` (gilt shader on every `heading()`), `Embers` (in every `backdrop()`), and `FocusSweep`, a light band over the focused button, added once by `main.gd` on layer 55.
+- Menu and pause sit in the framed panel with the divider under the title.
+- Fighter select: filigree cards and tiles, a sunk portrait well, a breathing gold glow on the cursor, stone and embers.
+- Stage select: the frame's outline (`frame_o.png`) over the preview, a gold glow on the chosen tile, lit tile edges.
+- HUD: meters are filigree plates with a bevel, a warm glow that grows with damage, a white flash and an ember edge on each hit (on top of the shake), and gem stocks. The lobby card and message plates are framed.
+- Results: a framed plate, a gilt VICTORY with the divider, a warm light pool behind the winner, and a staggered fade-in of the rows and buttons.
+- Art: `tools/art/ui/ornament_art.py`. Motion sample: `tools/art/ui/motion_shots.gd`.

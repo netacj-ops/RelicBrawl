@@ -17,7 +17,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _shot(name: String, frames := 20) -> void:
+func _shot(name: String, frames := 45) -> void:  # past the screen transition (0.42 s)
 	for i in frames:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -48,5 +48,5 @@ func _run() -> void:
 	game.hud.banner = ""
 	game.sim.fighters[1].lives = 0
 	game.sim.fighters[1].state = Fighter.State.OUT
-	await _shot("9_winner", 240)  # the results open a second after the last KO
+	await _shot("9_winner", 420)  # the results open a second after the last KO, then reveal
 	quit()

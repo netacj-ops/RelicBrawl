@@ -59,6 +59,15 @@ func _init(current: String) -> void:
 	_preview.scale = PREVIEW.size / StageView.SCREEN
 	_clip.add_child(_preview)
 	add_child(_clip)
+	var ornate := Tempest.frame_box()  # the filigree frame's outline over the preview's edge, its corners on the picture
+	ornate.texture = Tempest.FRAME_O
+	var over := Panel.new()
+	over.add_theme_stylebox_override("panel", ornate)
+	over.position = PREVIEW.position - Vector2(6, 6)
+	over.size = PREVIEW.size + Vector2(12, 12)
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(over)
+	add_child(Tempest.Embers.new())
 	_show()
 
 
@@ -160,24 +169,29 @@ func _tile_at(p: Vector2) -> int:
 func _draw_screen() -> void:
 	_canvas.draw_texture(Tempest.MENU_BG, Vector2.ZERO)  # the Tempest backdrop, dimmed under the choices
 	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.62))
-	_canvas.draw_string(Tempest.HEAD, Vector2(40, 60), "CHOOSE A STAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tempest.CREAM)
-	_canvas.draw_rect(Rect2(40, 72, 300, 1), Color(Tempest.BRONZE, 0.8))
-	_canvas.draw_rect(PREVIEW.grow(2), Tempest.BRONZE)  # the preview's frame
+	_canvas.draw_texture_rect(Tempest.STONE, Rect2(Vector2.ZERO, StageView.SCREEN), true, Color(1, 1, 1, 0.22))
+	_canvas.draw_string(Tempest.HEAD, Vector2(40, 54), "CHOOSE A STAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tempest.GOLD.lerp(Tempest.CREAM, 0.5))
+	_canvas.draw_texture(Tempest.DIVIDER, Vector2(48, 60))
 	if _ids[cursor] == RANDOM:
 		_canvas.draw_rect(PREVIEW, Color(Tempest.INK, 0.9))
 		_centred(PREVIEW.get_center() + Vector2(0, 30), "?", 96)
 	_canvas.draw_string(Tempest.HEAD, Vector2(40, PREVIEW.end.y + 46), _names[cursor].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Tempest.CREAM)
 	for k in _ids.size():
 		var r := _tile(k)
-		if k == cursor:
+		if k == cursor:  # the chosen tile: a soft gold glow round a gold edge
+			for g in 3:
+				_canvas.draw_rect(r.grow(4 + g * 2), Color(Tempest.GOLD, 0.12 - g * 0.035))
 			_canvas.draw_rect(r.grow(3), Tempest.GOLD)
 		if k < _thumbs.size() and _thumbs[k] != null:
 			_canvas.draw_texture_rect(_thumbs[k], r, false)
 		else:
 			_canvas.draw_rect(r, Color(Tempest.INK, 0.9))
 			_centred(r.get_center() + Vector2(0, 14), "?", 40)
+		_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(1, 0.94, 0.8, 0.18))  # a lit top edge
+		_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color(0, 0, 0, 0.4))
 		if k != cursor:
 			_canvas.draw_rect(r, Color(Tempest.INK, 0.4))  # the others dim
+			_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.5), false, 1.0)
 	_canvas.draw_string(_font, Vector2(40, 520), "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
 

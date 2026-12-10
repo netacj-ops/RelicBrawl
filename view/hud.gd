@@ -37,6 +37,8 @@ var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
 var _message := ""
 var _message_left := 0
 var _seen := PackedInt32Array()  # each fighter's % last frame, to shake the meter on a hit
+var _frame: StyleBoxTexture = Tempest.frame_box(true)
+var _frame_l: StyleBoxTexture = Tempest.frame_box()
 var _shake := PackedInt32Array()
 
 
@@ -139,7 +141,7 @@ func _paint() -> void:
 ## first line in Cinzel between thin rules, the rest in Alegreya.
 func _card(rows: PackedStringArray) -> void:
 	_canvas.draw_rect(Rect2(Vector2.ZERO, VIEW), Color(Tempest.INK, 0.55))
-	var r := Rect2(VIEW.x / 2 - 300, 150, 600, 70 + rows.size() * 28)
+	var r := Rect2(VIEW.x / 2 - 300, 150, 600, 88 + rows.size() * 28)
 	_plate(r)
 	var head: String = rows[0].to_upper()
 	var hw: float = _head.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
@@ -147,14 +149,14 @@ func _card(rows: PackedStringArray) -> void:
 	for side: float in [-1.0, 1.0]:  # thin rules either side of the heading, as around THE TEMPEST
 		var x0: float = VIEW.x / 2 + side * (hw / 2 + 14)
 		_canvas.draw_rect(Rect2(minf(x0, x0 + side * 40), r.position.y + 37, 40, 1), Color(Tempest.BRONZE, 0.9))
+	_canvas.draw_texture(Tempest.DIVIDER, Vector2(VIEW.x / 2 - Tempest.DIVIDER.get_width() / 2.0, r.position.y + 54))
 	for n in range(1, rows.size()):
-		_text_centred(Vector2(VIEW.x / 2, r.position.y + 50 + n * 28), rows[n], 18, Tempest.MUTED)
+		_text_centred(Vector2(VIEW.x / 2, r.position.y + 68 + n * 28), rows[n], 18, Tempest.MUTED)
 
 
 ## A plum plate with a bronze frame (the theme's panel).
 func _plate(r: Rect2) -> void:
-	_canvas.draw_rect(r, Tempest.PANEL)
-	_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.85), false, 1.0)
+	_canvas.draw_style_box(_frame_l if r.size.y > 60 else _frame, r)  # the bronze filigree frame
 
 
 ## Keyboard 1's controls, as they are bound now; in a browser with the mouse in them, the click it needs if it fits.
@@ -182,10 +184,22 @@ func _meter(i: int) -> void:
 	var box := Rect2(centre - METER / 2, METER)
 	var out: bool = f.state == Fighter.State.OUT
 	var dim: float = 0.4 if out else 1.0
-	_canvas.draw_rect(box, Color(Tempest.PANEL, 0.72 * (0.6 if out else 1.0)))  # a dusk plate with a bronze rule
-	_canvas.draw_rect(Rect2(box.position, Vector2(box.size.x, 1)), Color(Tempest.BRONZE, 0.8 * dim))
-	_canvas.draw_rect(Rect2(box.position + Vector2(0, box.size.y - 1), Vector2(box.size.x, 1)), Color(Tempest.BRONZE, 0.35 * dim))
-	_canvas.draw_rect(Rect2(box.position, Vector2(4, box.size.y)), Color(colours[i], dim))
+	var hit: float = float(_shake[i]) / SHAKE_FRAMES if _shake.size() > i else 0.0  # 1 as a hit lands, then 0
+	_canvas.draw_style_box(_frame, box)  # the bronze filigree plate (Tempest.frame_box), dimmed when he is out
+	if out:
+		_canvas.draw_rect(box.grow(-3), Color(Tempest.INK, 0.5))
+	var inner := box.grow(-5)
+	if not out:  # heat: a warm glow behind the number, growing with his damage
+		var heat: float = clampf(f.percent / 150000.0, 0.0, 1.0)  # percent is in thousandths
+		var hc: Color = percent_colour(f.percent)
+		for k in 3:
+			var g := Rect2(inner.position + Vector2(8 - k * 3, 20 - k * 3), Vector2(90 + k * 6, 26 + k * 6))
+			_canvas.draw_rect(g.intersection(inner), Color(hc, (0.05 + 0.1 * heat) * (1.0 - k * 0.3)))
+	_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x, 1)), Color(1, 0.94, 0.8, 0.08 * dim))  # bevel light
+	_canvas.draw_rect(Rect2(inner.position + Vector2(0, inner.size.y - 1), Vector2(inner.size.x, 1)), Color(0, 0, 0, 0.35))
+	_canvas.draw_rect(Rect2(box.position + Vector2(3, 6), Vector2(3, box.size.y - 12)), Color(colours[i], dim))  # his colour
+	if hit > 0.0:  # an ember edge as the hit lands
+		_canvas.draw_rect(box.grow(-2), Color(Tempest.EMBER.lightened(0.2), 0.7 * hit), false, 1.0)
 	_text(box.position + Vector2(14, 15), labels[i] if i < labels.size() else "P%d" % (i + 1), 13, Color(colours[i].lightened(0.4), dim))
 	var jiggle := Vector2.ZERO
 	if _shake.size() > i and _shake[i] > 0:
@@ -194,7 +208,7 @@ func _meter(i: int) -> void:
 	if out:
 		_text(at, "OUT", 28, Color(0.6, 0.56, 0.62), Color.BLACK, _head)
 	else:
-		var c := percent_colour(f.percent)
+		var c := percent_colour(f.percent).lerp(Color.WHITE, 0.6 * hit)  # a flash as it rises
 		_text(at, percent_text(f.percent), 28, c, Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK, _head)
 	_lives(f.lives, box.position + Vector2(box.size.x - 12, 12), colours[i])
 
@@ -203,9 +217,12 @@ func _meter(i: int) -> void:
 func _lives(lives: int, at: Vector2, colour: Color) -> void:
 	var shown: int = 1 if lives > 5 else lives
 	for k in shown:
-		var c := at - Vector2(k * 12, 0)
-		_canvas.draw_circle(c, 4.5, colour)
-		_canvas.draw_arc(c, 4.5, 0.0, TAU, 12, Color(1, 1, 1, 0.8), 1.0)
+		var c := at - Vector2(k * 12, 0)  # a small gem: dark rim, his colour, a lit facet
+		_canvas.draw_circle(c, 5.0, Color(0.12, 0.08, 0.06))
+		_canvas.draw_circle(c, 4.0, colour.darkened(0.15))
+		_canvas.draw_circle(c + Vector2(0, 1), 2.5, colour)
+		_canvas.draw_rect(Rect2(c + Vector2(-2, -3), Vector2(2, 1)), Color(1, 1, 1, 0.75))
+		_canvas.draw_arc(c, 5.0, 0.0, TAU, 14, Color(Tempest.BRONZE, 0.9), 1.0)
 	if lives > 5:
 		_text(at + Vector2(-44, 5), "×%d" % lives, 13, Color.WHITE)
 

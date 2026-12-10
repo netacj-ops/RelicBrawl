@@ -29,6 +29,8 @@ var _edit: LineEdit = null  # typing a name; the player it is for is _edit_for
 var _edit_for := -1
 var _canvas := Control.new()
 var _font: Font = Tempest.BODY
+var _small: StyleBoxTexture = Tempest.frame_box(true)
+var _large: StyleBoxTexture = Tempest.frame_box()
 var _t := 0  # frames since the screen opened: the previews' idles and the cursor's slow breath
 
 
@@ -43,6 +45,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP  # a full screen: no click reaches the F4 panel under it
 	_canvas.draw.connect(_draw_screen)
 	add_child(_canvas)
+	add_child(Tempest.Embers.new())
 	_refresh()
 
 
@@ -227,16 +230,21 @@ func _name(k: int) -> String:
 func _draw_screen() -> void:
 	_canvas.draw_texture(Tempest.MENU_BG, Vector2.ZERO)  # the Tempest backdrop, dimmed under the choices
 	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.55))
-	_centred(Vector2(StageView.SCREEN.x / 2, 50), "CHOOSE YOUR FIGHTER", 28, Tempest.CREAM, Tempest.HEAD)
-	_rules(Vector2(StageView.SCREEN.x / 2, 41), Tempest.HEAD.get_string_size("CHOOSE YOUR FIGHTER", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x)
+	_canvas.draw_texture_rect(Tempest.STONE, Rect2(Vector2.ZERO, StageView.SCREEN), true, Color(1, 1, 1, 0.2))
+	_centred(Vector2(StageView.SCREEN.x / 2, 44), "CHOOSE YOUR FIGHTER", 28, Tempest.GOLD.lerp(Tempest.CREAM, 0.5), Tempest.HEAD)
+	_canvas.draw_texture(Tempest.DIVIDER, Vector2(StageView.SCREEN.x / 2 - Tempest.DIVIDER.get_width() / 2.0, 50))
 	var breath: float = 0.75 + 0.25 * cos(_t / 60.0 * TAU / 2.4)  # the cursor's slow breath, as PRESS START
 	for k in _ids.size():
 		var r := _tile(k)
 		var on := false
 		for p in _cpu.size():
 			on = on or (cursor[p] == k and not _cpu[p])
-		_canvas.draw_rect(r, Tempest.PANEL)
-		_canvas.draw_rect(r, Color(Tempest.GOLD, breath) if on else Color(Tempest.BRONZE, 0.6), false, 1.0)
+		if on:  # the cursor's tile glows, breathing
+			for g in 3:
+				_canvas.draw_rect(r.grow(2 + g * 2), Color(Tempest.GOLD, (0.12 - g * 0.035) * breath))
+		_canvas.draw_style_box(_small, r)
+		if on:
+			_canvas.draw_rect(r.grow(1), Color(Tempest.GOLD, breath), false, 1.0)
 		_centred(r.get_center() + Vector2(0, 7), _name(k).to_upper(), 17, Tempest.CREAM if on else Tempest.MUTED, Tempest.HEAD)
 		var m := 0
 		for p in _cpu.size():  # each person's marker on the tile his cursor is on: a chip in his colour
@@ -248,10 +256,15 @@ func _draw_screen() -> void:
 	for p in _cpu.size():
 		var r := _card(p)
 		var colour: Color = colours[p]
-		_canvas.draw_rect(r, Tempest.PANEL)
-		_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), colour.darkened(0.15))  # the player's colour slot
+		_canvas.draw_style_box(_large, r)  # the filigree card
+		_canvas.draw_rect(Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 3)), colour.darkened(0.15))  # his colour slot
+		var well := Rect2(r.position.x + 12, r.position.y + 84, r.size.x - 24, r.size.y - 144)  # the portrait's sunk well
+		_canvas.draw_rect(well, Color(0, 0, 0, 0.28))
+		_canvas.draw_rect(Rect2(well.position, Vector2(well.size.x, 1)), Color(0, 0, 0, 0.5))
+		_canvas.draw_rect(Rect2(well.position + Vector2(0, well.size.y - 1), Vector2(well.size.x, 1)), Color(1, 0.94, 0.8, 0.12))
 		_canvas.draw_rect(Rect2(r.position.x + 12, r.end.y - 52, r.size.x - 24, 1), Color(Tempest.BRONZE, 0.7))
-		_canvas.draw_rect(r, Color(Tempest.GOLD, 0.9) if picked[p] else Color(Tempest.BRONZE, 0.55), false, 1.0)
+		if picked[p]:
+			_canvas.draw_rect(r.grow(2), Color(Tempest.GOLD, 0.9), false, 1.0)
 		var who: String = "CPU" if _cpu[p] else "P%d" % (p + 1)
 		_canvas.draw_string(Tempest.HEAD, r.position + Vector2(12, 28), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, colour.lightened(0.45))
 		if not _cpu[p]:
@@ -276,10 +289,3 @@ func _centred(at: Vector2, text: String, size: int, colour := Tempest.CREAM, fon
 	var f: Font = font if font != null else _font
 	var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	_canvas.draw_string(f, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
-
-
-## The thin bronze rules either side of a centred heading, as around THE TEMPEST.
-func _rules(mid: Vector2, text_w: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		var x0: float = mid.x + side * (text_w / 2 + 16)
-		_canvas.draw_rect(Rect2(minf(x0, x0 + side * 50), mid.y, 50, 1), Color(Tempest.BRONZE, 0.9))
