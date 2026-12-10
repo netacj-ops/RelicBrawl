@@ -13,6 +13,7 @@ const GRADE := Color(0.9, 0.85, 0.9)
 
 var _figure: FramePlayer
 var _names := PackedStringArray()
+var _sim_names := PackedStringArray()  # each player's fighter, "gladiator"
 var _t := 0.0
 var _armed: BaseButton = null
 
@@ -22,6 +23,8 @@ var _armed: BaseButton = null
 ## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N".
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray()) -> void:
 	_names = names
+	for n in sim.fighter_names:
+		_sim_names.append(String(n))
 	layer = 8  # over the HUD (5), under the menus (10)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -77,7 +80,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	plate.add_child(col)
-	var title: String = "DRAW" if w < 0 else "%s WINS" % _name(w).to_upper()
+	var title: String = "DRAW" if w < 0 else "%s WINS" % _fighter(w).to_upper()
 	var who := Tempest.heading(title, 48 if title.length() <= 12 else 36)  # a 10-letter name still fits the column
 	if w >= 0:
 		who.material = null  # his colour, not gilt: the emboss shadow stays
@@ -149,7 +152,7 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	line.add_child(place)
 	var name := Label.new()
 	name.text = _name(row[1])
-	name.custom_minimum_size = Vector2(130, 0)
+	name.custom_minimum_size = Vector2(170, 0)  # "Gladiator · CPU 2"
 	line.add_child(name)
 	var stats := Label.new()
 	stats.text = "Stocks %d     Falls %d" % [row[2], row[3]]
@@ -158,8 +161,19 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	return line
 
 
+## A row's name: the fighter, then who played him, "Gladiator · CPU 2" (two CPUs read apart).
 func _name(i: int) -> String:
-	return _names[i] if i < _names.size() and _names[i] != "" else "Player %d" % (i + 1)
+	var who: String = _names[i] if i < _names.size() and _names[i] != "" else "Player %d" % (i + 1)
+	var f: String = _sim_names[i].capitalize() if i < _sim_names.size() else "Player %d" % (i + 1)
+	return "%s · %s" % [f, "CPU %d" % (i + 1) if who == "CPU" else who]
+
+
+## The fighter's name; in a mirror match the winner's port, "P2 Gladiator", so the banner names one.
+func _fighter(i: int) -> String:
+	if i >= _sim_names.size():
+		return "Player %d" % (i + 1)
+	var f: String = _sim_names[i].capitalize()
+	return "P%d %s" % [i + 1, f] if _sim_names.count(_sim_names[i]) > 1 else f
 
 
 func _process(delta: float) -> void:
