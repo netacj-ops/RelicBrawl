@@ -24,6 +24,11 @@ func peers() -> PackedInt32Array:
 	return PackedInt32Array()
 
 
+## The seats the room says are here whose connection to this player is not open yet.
+func joining() -> PackedInt32Array:
+	return PackedInt32Array()
+
+
 ## Stops talking to one peer (he dropped).
 func drop(_peer: int) -> void:
 	pass

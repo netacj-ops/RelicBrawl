@@ -8,6 +8,13 @@ var _hub: Dictionary
 var _games: Array[NetGame] = []
 
 
+## A loopback whose room has seated someone whose link is not open yet (WebRtcTransport knows him from {joined}).
+class Opening extends LoopbackTransport:
+	var opening := PackedInt32Array()
+	func joining() -> PackedInt32Array:
+		return opening
+
+
 func _open(n: int, lives := 3) -> void:
 	_hub = LoopbackTransport.hub(31, 2, 2, 50)
 	_games.clear()
@@ -196,3 +203,25 @@ func test_a_broken_link_between_two_guests_costs_one_player() -> void:
 		assert_eq(left.size(), n - 1, "%d players: the rest play on" % n)
 		_assert_same(left, 30)
 		assert_gt(host.session.sim.frame, 700, "the match went on")
+
+
+func test_the_host_cannot_start_while_a_friend_in_the_room_is_still_connecting() -> void:
+	_hub = LoopbackTransport.hub(31, 2, 2, 50)
+	_games.clear()
+	var host_net := Opening.new(_hub, 0)
+	host_net.opening = PackedInt32Array([2])  # the room said seat 2 joined; the link to him is not open yet
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), host_net, Bot.think.bind(Bot.Mode.FIGHT)))
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 1), Bot.think.bind(Bot.Mode.FIGHT)))
+	_run(60)
+	assert_false(_games[0].can_start(), "not while a friend who has his seat is still connecting")
+	assert_string_contains(_games[0].status, "Player 3 is connecting")
+	assert_eq(_games[0].status.find("Press Enter"), -1, "the screen does not offer a start without him")
+	assert_eq(_games[0].players().map(func(p: Dictionary) -> Array: return [p.seat, p.ready]), [[0, true], [1, true], [2, false]])
+	_games[0].confirm()
+	_run(5)
+	assert_null(_games[0].session, "Enter does nothing yet")
+	host_net.opening = PackedInt32Array()  # his links open
+	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT)))
+	_run(60)
+	assert_true(_games[0].can_start())
+	assert_string_contains(_games[0].status, "Press Enter to start with 3 players")

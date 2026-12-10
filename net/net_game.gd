@@ -86,7 +86,7 @@ func tick(local_input: int) -> bool:
 ## True when the host may start: someone joined, and every guest says he is connected to everyone.
 func can_start() -> bool:
 	var others: PackedInt32Array = net.peers()
-	if net.me != 0 or session != null or others.is_empty():
+	if net.me != 0 or session != null or others.is_empty() or not net.joining().is_empty():
 		return false
 	for seat in others:
 		if _links.get(seat, -1) != others.size():
@@ -101,10 +101,11 @@ func players() -> Array[Dictionary]:
 	if net.me < 0:
 		return out
 	var others: PackedInt32Array = net.peers()
-	var seats: Array = Array(others) + [net.me]
+	var joining: PackedInt32Array = net.joining()
+	var seats: Array = Array(others) + Array(joining) + [net.me]
 	seats.sort()
 	for seat: int in seats:
-		out.append({"seat": seat, "you": seat == net.me, "ready": seat == net.me or net.me != 0 or _links.get(seat, -1) == others.size()})
+		out.append({"seat": seat, "you": seat == net.me, "ready": seat == net.me or (not seat in joining and (net.me != 0 or _links.get(seat, -1) == others.size()))})
 	return out
 
 
@@ -142,7 +143,9 @@ func _lobby(others: PackedInt32Array) -> void:
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
 		for seat in others:
 			lines.append("Player %d %s" % [seat + 1, "is in" if _links.get(seat, -1) == others.size() else "is connecting..."])
-		lines.append("Waiting for a friend to join..." if others.is_empty() else
+		for seat in net.joining():  # he has his seat in the room; starting now would leave him out
+			lines.append("Player %d is connecting..." % (seat + 1))
+		lines.append("Waiting for a friend to join..." if others.is_empty() and net.joining().is_empty() else
 			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else "Connecting everyone..."))
 		if others.size() > 1:
 			lines.append("3 and 4 players is in testing: it may drop players")

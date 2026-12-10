@@ -106,6 +106,10 @@ func peers() -> PackedInt32Array:
 	return out
 
 
+func joining() -> PackedInt32Array:
+	return PackedInt32Array(_due.keys())
+
+
 func _poll_room() -> void:
 	_ws.poll()
 	var state: int = _ws.get_ready_state()
