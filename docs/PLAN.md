@@ -99,7 +99,7 @@ Rules: one shared palette for every route; nothing traced from or prompted with 
 - Damage builds **Wounds %** (0 to 999). Higher % means hits launch you further. You lose a Life by leaving the **blast zone** (the stage's outer edge).
 - Respawn on a floating platform, 2 seconds of invincibility.
 - Items (dropped on stage) are off in v1. Stage hazards can be on or off.
-- A fighter outside the screen shows as a marker at the screen edge, with their colour and Wounds % (the camera is fixed, §12.5).
+- A fighter outside the screen shows as a marker at the screen edge, with their colour and Wounds % (the camera follows the fight, §12.5).
 
 ### 3.2 Movement (all values are starting points; tune in M1)
 
@@ -547,7 +547,7 @@ Each stage: main platform, 0 to 3 thin platforms, ledges, blast zones, spawn poi
 | **Steps of the Sun Temple** | Pyramid steps (sloped) | none |
 | **Shield Wall Field** (training) | Flat, no platforms | none |
 
-Size target: main platform about 300 px wide at 480 px screen width. The camera is fixed per stage (§12.5): each stage is framed to show its whole playfield. Blast zones sit just off screen, at distances set so side and vertical KOs come at similar % (the KO % test, §3.4). The M0 test stage has the top blast zone twice as far as the sides; M1 fixes it.
+Size target: main platform about 300 px wide at 480 px screen width. The camera's widest view frames each stage's whole playfield (§12.5). Blast zones sit just off that view, at distances set so side and vertical KOs come at similar % (the KO % test, §3.4). The M0 test stage has the top blast zone twice as far as the sides; M1 fixes it.
 
 ---
 
@@ -613,7 +613,7 @@ All content is data, so adding an item never needs code (except for unique legen
 
 ### 12.5 Other systems
 
-- **Camera:** fixed per stage, no zoom: a smooth zoom on a 960 x 540 pixel-art image gives uneven pixels. Each stage is framed to show its whole playfield; off-screen fighters get an edge marker (§3.1); KO hits get flash and shake instead of a punch-zoom. A wide stage may pan, never zoom.
+- **Camera:** Ultimate's (changed 2026-12-09; the owner: "it should be like the smash ultimate camera"; MVP §1.3). It pans and zooms, up to 1.5 ×, to keep every fighter on screen with room round him, and eases there; its widest view frames the stage's whole playfield and is its range. It was fixed because a smooth zoom on a 960 x 540 pixel-art image gives uneven pixels; the art is now drawn sharp bilinear, so each pixel stays an even square at any zoom. The stage's layers follow it by their parallax. Off-screen fighters get an edge marker (§3.1); KO hits get flash and shake instead of a punch-zoom.
 - **Save:** profiles, settings, meta unlocks, and a mid-run save at every Armoury (JSON in `user://`).
 - **Debug overlay (F1):** hitboxes, hurtboxes, ECB, state name, frame counter, frame advance (F2), input display.
 
@@ -759,7 +759,7 @@ Claude Opus 5.5 is the default. **Claude Fable 5.2** is Anthropic's most capable
 | Scope creep | §13 is the v1 limit; new ideas go to `docs/later.md` |
 | Runs take too long | Shape and timers set from computed estimates (§7.1); M5 measures real match lengths and §7.1 is retuned from them |
 | A float or bone lookup slips into the sim and desyncs online play | Fixed-point maths, baked move data, SyncTest in the test suite (§12.2, §12.4) |
-| Pixel art shimmers | No camera zoom; M4 rig test with real parts (§2.4, §12.5) |
+| Pixel art shimmers | Sharp bilinear drawing under the camera's zoom, so pixels stay even (§12.5); M4 rig test with real parts (§2.4) |
 | Grok unavailable | Claude does its tasks; the briefs stay ready if it comes back (§17) |
 | AI asset rights or store rules | AI asset log, a human pass on every AI asset, no AI music (§1, §12.6) |
 

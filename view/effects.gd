@@ -17,6 +17,7 @@ const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at 
 const GLINT_COLOUR := Color(0.78, 0.72, 1.0)  # pale blue-violet like Ultimate's twinkle, no player's colour
 
 var colours: Array[Color] = []  # player colours, set by main.gd
+var view := SCREEN  # the camera's view in world px (main.gd): a KO bursts on its edge
 var flash := 0  # frames of white screen flash left
 var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from art/fx/fx.json; {} without it
 var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}
@@ -70,9 +71,10 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 				if not _sheet("land_dust", at, Color.WHITE, turn):
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
-				var edge: Vector2 = at.clamp(SCREEN.position, SCREEN.end)
-				if not _sheet("ko_burst", edge, colours[int(e.player)].lightened(0.3), (SCREEN.get_center() - edge).angle()):
-					_spawn("ko", edge, 36, 90.0, colours[int(e.player)])
+				var edge: Vector2 = at.clamp(view.position, view.end)
+				var inward: float = (view.get_center() - edge).angle()
+				if not _sheet("ko_burst", edge, colours[int(e.player)].lightened(0.3), inward):
+					_spawn("ko", edge, 36, 90.0, colours[int(e.player)], inward)
 				_shake(6.0, 18)
 	_dust(fighters)
 	queue_redraw()
@@ -207,7 +209,7 @@ func _draw() -> void:
 						var p: Vector2 = at + along * k * (3.0 + n * 4.0) * (0.4 + u) - along.orthogonal() * k * u * 2.0
 						draw_circle(p, (4.5 - n * 0.9) * (1.0 - u * 0.4), Color(c, c.a * 0.85))
 			"ko":  # a fan of long rays from the blast line into the screen
-				var inward := (SCREEN.get_center() - at).normalized()
+				var inward := Vector2.from_angle(fx.angle)
 				for k in 9:
 					var dir := inward.rotated(deg_to_rad(-40.0 + 10.0 * k))
 					var reach: float = s * (0.4 + u) * (1.0 if k % 2 == 0 else 0.6)

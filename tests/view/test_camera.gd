@@ -1,0 +1,257 @@
+extends GutTest
+## The fight's camera (view/fight_camera.gd, MVP §11 Track D): Ultimate's framing of every fighter, eased, inside
+## today's fixed screen; the stage's layers by their parallax; the HUD's arrows and the KO bursts from its view; even
+## pixels when it zooms; and a sim that never knows it is there.
+
+const S := Fighter.State
+const FRAME := FightCamera.FRAME
+const SCREEN := Rect2(0, 0, 960, 540)
+
+
+## Fighters standing at these points (world px), set directly.
+func _sim(points: Array) -> Sim:
+	var sim := Sim.new(points.size(), 1, 3, Tuning.new())
+	for i in points.size():
+		_put(sim.fighters[i], points[i])
+	return sim
+
+
+func _put(f: Fighter, feet: Vector2) -> void:
+	f.x = int(feet.x) * Fighter.SUB
+	f.y = int(feet.y) * Fighter.SUB
+	f.state = S.IDLE
+
+
+## What a framing must show of a fighter standing at `feet`: ROOM round his centre, inside the screen.
+func _room(feet: Vector2) -> Rect2:
+	var centre := feet - Vector2(0, Fighter.HEIGHT_PX / 2)
+	return Rect2(centre + FightCamera.ROOM.position, FightCamera.ROOM.size).intersection(FRAME)
+
+
+## What never leaves the view once in it: his BODY, his centre held inside the screen.
+func _body(f: Fighter) -> Rect2:
+	var centre := (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)).clamp(FRAME.position, FRAME.end)
+	return Rect2(centre + FightCamera.BODY.position, FightCamera.BODY.size).intersection(FRAME)
+
+
+## The largest move of any of the view's edges from a to b.
+static func _moved(a: Rect2, b: Rect2) -> float:
+	var d: Vector2 = (a.position - b.position).abs().max((a.end - b.end).abs())
+	return maxf(d.x, d.y)
+
+
+func test_two_close_fighters_are_framed_nearer_than_two_far_ones() -> void:
+	var cam := FightCamera.new()
+	var close := [Vector2(220, 200), Vector2(260, 200)]
+	var far := [Vector2(110, 200), Vector2(370, 200)]
+	var near_view: Rect2 = cam.framing(_sim(close))
+	var far_view: Rect2 = cam.framing(_sim(far))
+	assert_almost_eq(near_view.size.x, FRAME.size.x / FightCamera.MAX_ZOOM, 0.001, "close: as near as it goes")
+	assert_gt(far_view.size.x, near_view.size.x + 50.0, "far: wider")
+	assert_lt(far_view.size.x, FRAME.size.x, "yet nearer than the whole screen")
+	for pair: Array in [[near_view, close], [far_view, far]]:
+		var view: Rect2 = pair[0]
+		assert_almost_eq(view.size.x / view.size.y, 16.0 / 9.0, 0.0001, "the screen's shape")
+		assert_true(FRAME.grow(0.001).encloses(view), "inside today's screen")
+		for feet: Vector2 in pair[1]:
+			assert_true(view.grow(0.001).encloses(_room(feet)), "%s framed with room round him" % feet)
+
+
+func test_fighters_far_apart_get_todays_whole_screen() -> void:
+	var cam := FightCamera.new()
+	for points: Array in [[Vector2(30, 200), Vector2(450, 200)], [Vector2(240, 30), Vector2(240, 262)]]:
+		cam.reset(_sim(points))
+		assert_true(cam.view.is_equal_approx(FRAME), "%s: today's framing, %s" % [points, cam.view])
+		assert_true(cam.transform().is_equal_approx(Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)),
+			"a world px is 2 view px, as on the fixed screen")
+
+
+func test_a_fighter_past_the_blast_line_or_high_above_does_not_pull_the_view_out() -> void:
+	var cam := FightCamera.new()
+	var sim := _sim([Vector2(240, 200), Vector2(300, 200)])
+	var flier: Fighter = sim.fighters[1]
+	cam.reset(sim)
+	# past the left and the right blast line, far above the top one, past a corner, below the bottom one
+	for feet: Vector2 in [Vector2(-200, 150), Vector2(700, 100), Vector2(250, -400), Vector2(-300, -300), Vector2(300, 500)]:
+		_put(flier, feet)
+		var inside := true
+		for k in 90:
+			cam.follow(sim)
+			inside = inside and FRAME.grow(0.001).encloses(cam.view)
+		assert_true(inside, "%s: every frame inside today's screen" % feet)
+		var centre := (feet - Vector2(0, Fighter.HEIGHT_PX / 2)).clamp(FRAME.position, FRAME.end)
+		var at_edge := centre + Vector2(0, Fighter.HEIGHT_PX / 2)  # his feet, were he at the screen's edge nearest him
+		var edge := _sim([Vector2(240, 200), at_edge])
+		assert_true(cam.framing(sim).is_equal_approx(cam.framing(edge)), "%s: framed as if at the edge" % feet)
+		var shown := _room(Vector2(240, 200)).merge(_room(at_edge))  # their rooms' parts on the screen
+		var need := maxf(FRAME.size.x / FightCamera.MAX_ZOOM, maxf(shown.size.x, shown.size.y * 16.0 / 9.0))
+		assert_almost_eq(cam.framing(sim).size.x, need, 0.001, "%s: as wide as the rooms' parts on the screen need" % feet)
+
+
+func test_it_eases_yet_keeps_every_fighter_in_view() -> void:
+	var cam := FightCamera.new()
+	var sim := _sim([Vector2(40, 200), Vector2(440, 200)])
+	cam.reset(sim)
+	_put(sim.fighters[0], Vector2(220, 200))  # a cut: they stand close together at once
+	_put(sim.fighters[1], Vector2(260, 200))
+	var goal := cam.framing(sim)
+	var before := cam.view
+	cam.follow(sim)
+	var step := Rect2(before.position.lerp(goal.position, FightCamera.FOLLOW), before.size.lerp(goal.size, FightCamera.FOLLOW))
+	assert_true(cam.view.is_equal_approx(step), "one FOLLOW share of the way, not a jump")
+	assert_almost_eq(_moved(before, cam.view), FightCamera.FOLLOW * _moved(before, goal), 0.01, "each edge a FOLLOW share")
+	for k in 150:
+		cam.follow(sim)
+	assert_lt(_moved(cam.view, goal), 0.01, "there in 150 frames")
+	# a launch: fighter 2 flies 10 px a frame right and 6 up, past the screen's corner, faster than the ease
+	var always := true
+	var most := 0.0
+	for k in 40:
+		before = cam.view
+		_put(sim.fighters[1], Vector2(260 + 10 * (k + 1), 200 - 6 * (k + 1)))
+		cam.follow(sim)
+		most = maxf(most, _moved(before, cam.view))
+		for f: Fighter in sim.fighters:
+			always = always and cam.view.grow(0.001).encloses(_body(f))
+	assert_true(always, "both fighters in view every frame")
+	assert_lt(most, 25.0, "the view moves with him, never in a jump (most %.1f px a frame)" % most)
+
+
+func test_a_respawning_fighters_platform_is_framed() -> void:
+	var cam := FightCamera.new()
+	var sim := _sim([Vector2(150, 200), Vector2(330, 200)])
+	var alone := cam.framing(_sim([Vector2(150, 200)]))
+	var back: Fighter = sim.fighters[1]
+	back.ko(sim.stage.respawns_px[1])  # KO'd: RESPAWN on his respawn point, his platform's spot
+	assert_eq(back.state, S.RESPAWN)
+	assert_true(cam.framing(sim).is_equal_approx(alone), "gone after the KO: the other alone is framed")
+	back.state_frame = Fighter.RESPAWN_GONE  # the platform shows, coming down to the spot
+	var spot := Vector2(sim.stage.respawns_px[1])
+	var goal := cam.framing(sim)
+	assert_true(goal.grow(0.001).encloses(_room(spot)), "his platform's spot with room round it")
+	cam.view = alone
+	cam.follow(sim)
+	var step := Rect2(alone.position.lerp(goal.position, FightCamera.FOLLOW), alone.size.lerp(goal.size, FightCamera.FOLLOW))
+	assert_true(cam.view.is_equal_approx(step), "eased toward, not a jump")
+	for k in Fighter.RESPAWN_WAIT - Fighter.RESPAWN_GONE:  # the platform's descent
+		cam.follow(sim)
+	assert_true(cam.view.grow(1.0).encloses(_room(spot)), "framed by the time it lands")
+	back.state_frame = 0  # just KO'd, and now the other loses his last life: the fight stops
+	sim.fighters[0].lives = 1
+	sim.fighters[0].ko(sim.stage.respawns_px[0])
+	assert_eq(sim.winner(), 1)
+	assert_true(cam.framing(sim).is_equal_approx(cam.framing(_sim([spot]))), "the winner, shown at his point, is framed")
+
+
+func test_the_arrows_point_from_the_cameras_view() -> void:
+	var hud: Hud = autofree(Hud.new())
+	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	hud.colours = colours
+	hud.sim = _sim([Vector2(100, 200), Vector2(380, 200)])
+	assert_eq([hud.arrow(0).size(), hud.arrow(1).size()], [0, 0], "the fixed screen shows both")
+	var cam := FightCamera.new()
+	cam.view = Rect2(160, 90, 320, 180)  # zoomed in on the right
+	hud.world = cam.transform()
+	var tri: PackedVector2Array = hud.arrow(0)
+	assert_eq(tri.size(), 3, "fighter 1 is off the camera's view, though on the fixed screen")
+	if tri.size() == 3:
+		assert_lt(tri[0].x, tri[1].x, "pointing left, at him")
+		assert_lt(tri[0].x, 14.0, "at the view's left edge")
+		assert_almost_eq(tri[0].y, (180.0 - 90.0) * 3.0, 0.01, "level with his centre on screen")
+	assert_eq(hud.arrow(1).size(), 0, "fighter 2 is in view")
+	hud.sim.fighters[0].ko(hud.sim.stage.respawns_px[0])  # respawning, his spot out of view
+	assert_eq(hud.arrow(0).size(), 0, "none for a fighter who is gone or on his platform")
+
+
+func test_the_layers_follow_by_their_parallax_and_never_show_an_edge() -> void:
+	var cam := FightCamera.new()
+	var views: Array[Rect2] = [FRAME]
+	for size: Vector2 in [FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / 1.2]:
+		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE, Vector2(0.5, 0.5)]:
+			views.append(Rect2((FRAME.size - size) * corner, size))
+	for id in StageView.IDS:
+		var stage: StageView = autofree(StageView.new())
+		stage.show_stage(id)
+		for view in views:
+			cam.view = view
+			var t: Transform2D = cam.transform()
+			var world := Transform2D(0.0, t.get_scale() / 2.0, 0.0, t.origin)  # main.gd's node: art px to view px
+			stage.look(Rect2(view.position * 2.0, view.size * 2.0))
+			for layer: StageView.Layer in stage.get_children():
+				var drawn := Rect2(layer.at, layer.tex.get_size())
+				if layer.plate:
+					drawn = Rect2(layer.at - SCREEN.size * (StageView.OVERSCAN - 1.0) / 2.0, SCREEN.size * StageView.OVERSCAN)
+				if drawn.encloses(SCREEN):  # it covers the fixed screen: it must cover every view
+					var shown: Rect2 = (world * layer.transform) * drawn
+					assert_true(shown.grow(0.01).encloses(SCREEN), "%s %s at %s: %s" % [id, layer.tex.resource_path.get_file(), view, shown])
+	# the contract: a layer takes its parallax share of the camera's move and of its zoom
+	var swamp: StageView = autofree(StageView.new())
+	swamp.show_stage("swamp")
+	cam.view = Rect2(FRAME.size - FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / FightCamera.MAX_ZOOM)  # near, bottom right
+	var t: Transform2D = cam.transform()
+	var zoom: float = t.get_scale().x / 2.0
+	swamp.look(Rect2(cam.view.position * 2.0, cam.view.size * 2.0))
+	var centre: Vector2 = cam.view.get_center() * 2.0  # in art px
+	for layer: StageView.Layer in swamp.get_children():
+		var p: float = layer.parallax
+		var z: float = 1.0 + (zoom - 1.0) * p
+		var follows := SCREEN.size / 2.0 + (centre - SCREEN.size / 2.0) * p
+		var want := Transform2D(0.0, Vector2(z, z), 0.0, SCREEN.size / 2.0 - follows * z)
+		var got: Transform2D = Transform2D(0.0, t.get_scale() / 2.0, 0.0, t.origin) * layer.transform
+		assert_true(got.is_equal_approx(want), "parallax %.1f: %s, not %s" % [p, got, want])
+
+
+func test_a_ko_bursts_on_the_edge_of_the_cameras_view() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	fx.colours = colours
+	fx.view = Rect2(160, 90, 320, 180)
+	var events: Array[Dictionary] = [{"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2}]
+	fx.step(events)
+	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(160, 135)], "on the view's left edge, level with him")
+	assert_almost_eq(float(fx._fx[0].angle), (Vector2(320, 180) - Vector2(160, 135)).angle(), 0.001, "pointing into the view")
+
+
+func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	var shader: Shader = load("res://view/sharp_pixels.gdshader")
+	for drawn: FramePlayer in game.frames:
+		assert_eq([(drawn.material as ShaderMaterial).shader, drawn.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
+	assert_eq([(game.stage.material as ShaderMaterial).shader, game.stage.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
+	for layer: CanvasItem in game.stage.get_children():
+		var light := layer.material as CanvasItemMaterial
+		assert_true(layer.use_parent_material or (light != null and light.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD),
+			"every layer through the shader, but an additive light")
+	var preview: StageView = autofree(StageView.new())  # the stage select's: no material, drawn as before
+	preview.show_stage("swamp")
+	assert_null(preview.material)
+
+
+func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)  # on the menu: the engine's frames step nothing
+	game.count = 2
+	game.lives_arg = 3
+	game.seed_value = 7
+	game._restart()
+	var bare := Sim.new(2, 7, 3, game.tuning, game.moves)
+	var same := true
+	var kos := 0
+	var nearest := FRAME.size.x
+	for k in 1800:
+		var inputs := PackedInt32Array([Bot.think(bare, 0, Bot.Mode.FIGHT), Bot.think(bare, 1, Bot.Mode.FIGHT)])
+		bare.step(inputs)
+		game.sim.step(inputs)
+		game._after_step()  # the effects and the camera
+		game._physics_process(1.0 / 60.0)  # the drawing and the HUD
+		if game.sim.checksum() != bare.checksum():
+			same = false
+			fail_test("frame %d: the sims differ" % bare.frame)
+			break
+		kos += bare.events.filter(func(e: Dictionary) -> bool: return e.type == "ko").size()
+		nearest = minf(nearest, game.camera.view.size.x)
+	assert_true(same, "the same sim, frame by frame")
+	assert_eq(game.sim.save_state(), bare.save_state(), "and the same saved state at the end")
+	assert_gt(kos, 0, "a KO and a respawn on the way")
+	assert_lt(nearest, FRAME.size.x, "the camera zoomed in on the way")
