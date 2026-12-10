@@ -2362,7 +2362,7 @@ static func think(sim: Sim, me: int, mode: int) -> int
 - **To run** the stick must go from neutral past 108 within 2 frames (§2.3). So "run toward" means: in DASH or RUN, hold the stick fully toward. In any other state, push it fresh (neutral on 4 frames of every 8). Holding a full stick out of a walk never starts a dash. In SKID a fresh push toward the target dashes again from `skid_dash_frame`, and a push away gives the run turnaround. A fresh push toward a target behind the CPU gives the 3-frame dash back; a walk push toward a target behind it turns it first (TURN, 8 frames), then walks.
 - **Its stick values stay clear of Ultimate's thresholds** (§2.3): tilts at 60 or 80 (past 32, under the smashes' 91 and 102, under the crouch's 84); the walk at 80 (under the dash's 108 and under `teeter_stick` 95, so a walk never dashes and stops at an edge by itself); a drop as a fresh full push down (87 within 6).
 
-Who the CPU plays: fighter 2 unless the mode is OFF; fighters 3 and 4 when they have no gamepad. It starts in FIGHT, or in OFF when a second gamepad is plugged in and no `cpu=` word is given. F6 cycles OFF, STAND, SHIELD, FIGHT for every CPU at once. In OFF, fighters 3 and 4 without a gamepad get no input and stand still.
+Who the CPU plays (`_is_cpu()` in `view/main.gd`): unless the mode is OFF, every fighter from 2 on whose seat has no gamepad (§2.1), and every fighter the `cpu=` word names, fighter 1 too. It starts in FIGHT, a second gamepad or not, and keeps its mode after an online session. F6 cycles OFF, STAND, SHIELD, FIGHT for every CPU at once. In OFF nobody is a CPU: fighter 2 without a gamepad reads keyboard 2, and fighters 3 and 4 without one get no input and stand still.
 
 What each mode is for:
 
