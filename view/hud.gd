@@ -90,9 +90,9 @@ func _paint() -> void:
 	if sim == null:
 		return
 	for i in sim.fighters.size():
-		_meter(i)
+		_tag(i)  # under the meters: a fighter low on the screen has his tag where they stand
 	for i in sim.fighters.size():
-		_tag(i)
+		_meter(i)
 	for i in sim.fighters.size():
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
@@ -214,20 +214,36 @@ func _lives(lives: int, at: Vector2, colour: Color) -> void:
 ## Ultimate's name tag: a small plate in his colour with a point down at his head. It stays on screen near an edge;
 ## off screen his arrow shows instead.
 func _tag(i: int) -> void:
-	var f: Fighter = sim.fighters[i]
-	if i >= tags.size() or f.state == Fighter.State.OUT:
-		return
-	var head := Vector2(f.x, f.y - Fighter.HEIGHT) / float(Fighter.SUB) * WORLD_SCALE - Vector2(0, TAG_LIFT)
-	if not Rect2(Vector2.ZERO, VIEW).has_point(head + Vector2(0, TAG_LIFT)):
+	var tip: Vector2 = tag_tip(i)
+	if i >= tags.size() or not tip.is_finite():
 		return
 	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
-	var tip := Vector2(head.x, maxf(head.y, 22.0))
 	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
 	var colour: Color = colours[i]
 	_canvas.draw_rect(plate, Color(colour.darkened(0.45), 0.85))
 	_canvas.draw_rect(plate, colour, false, 1.0)
 	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), colour)
 	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Color.WHITE)
+
+
+## Where his tag points, in view px; INF = no tag. Exactly when he has no arrow (his body's middle on screen), held
+## 22 px under the top. Respawning, it rides the platform down with him and shows only once he does, as main.gd
+## _place() draws him.
+func tag_tip(i: int) -> Vector2:
+	var f: Fighter = sim.fighters[i]
+	var lifted: bool = f.state == Fighter.State.RESPAWN and sim.winner() != i  # the winner stands at his point
+	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE):
+		return Vector2.INF
+	var feet := Vector2(f.x, f.y) / float(Fighter.SUB)
+	if not Rect2(Vector2.ZERO, VIEW).has_point((feet - Vector2(0, Fighter.HEIGHT_PX / 2.0)) * WORLD_SCALE):
+		return Vector2.INF
+	var top: float = (feet.y - Fighter.HEIGHT_PX - (respawn_lift(f) if lifted else 0.0)) * WORLD_SCALE - TAG_LIFT
+	return Vector2(feet.x * WORLD_SCALE, maxf(top, 22.0))
+
+
+## World px a respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
+static func respawn_lift(f: Fighter) -> float:
+	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
 
 
 ## A fighter who is alive and off screen gets a triangle at the nearest edge, pointing at him (MVP §2.5).

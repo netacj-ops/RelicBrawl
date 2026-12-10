@@ -2832,6 +2832,10 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_online_the_reader_keeps_a_press_as_long_as_the_online_sim` | `main.tscn`: the F4 panel moves `buffer` off the file's value, and the reader counts with it; after `_go_online()` the reader's `buffer` is the online sim's (G5) |
 | tests/view/test_hud.gd | `test_the_arrows_are_drawn_over_the_meters` | A `Hud` that writes its drawing calls down, 4 fighters: every meter, then every arrow (VIEW-5) |
 | | `test_every_hint_line_fits_the_screen` | The hint with four "Nintendo Switch Pro Controller" pads (1236 px at size 12), local and online: three lines, each ending inside the 10 px margin; the two key lines at size 12 (VIEW-5) |
+| | `test_the_tags_are_drawn_under_the_meters` | The same `Hud` that also writes its name tags down, 4 fighters: every tag, then every meter, then every arrow (a fighter low on the screen had his tag over the cards) |
+| | `test_a_respawning_fighters_tag_rides_his_platform` | A fighter at (240, 220) px: the tag points 10 px over his body box; respawning, none before `RESPAWN_GONE`, then over him on the platform `Hud.respawn_lift()` up (it stood at his landing point, shown while he was hidden); out, none |
+| | `test_a_tag_stays_on_screen_at_the_top` | Body's middle on screen with the head above the top: the tag at 22 px (it was hidden, with no arrow either); middle off the top: no tag |
+| tests/view/test_player_names.gd | `test_a_huge_name_is_cleaned_at_once` | `PlayerNames.clean()` of 100 000 letters gives 10 of them, and of 100 000 newlines then "Bo" gives "", both in under 50 ms (another player's long name took the host 4 s, twice a second; only the first `SCAN` characters are read) |
 | tests/view/test_input_reader.gd | `test_pads_take_the_lowest_free_seat_once` | Pads join at the lowest free seat, whatever their device number, once; `has_pad()` and `device_name()` follow |
 | | `test_unplugging_one_pad_moves_nobody_else` | An unplugged pad frees its seat only, and its light attack memory goes with it; the next pad takes the free seat |
 | | `test_a_fifth_pad_gets_no_seat` | Four seats: a fifth pad gets none |

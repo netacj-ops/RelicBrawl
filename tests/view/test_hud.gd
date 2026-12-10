@@ -64,3 +64,48 @@ func test_every_hint_line_fits_the_screen() -> void:
 			if c[2] != FOUR_PADS:
 				assert_eq(c[3], 12, "it fits at 12: %s" % c[2])
 		assert_eq(lines, 3 if hud.debug else 1, "three lines with F1, the pad line alone without")
+
+
+## The name tags go under the meters, which a fighter low on the screen has his tag behind (asked: not over the cards).
+class TagRecorder extends Recorder:
+	func _tag(i: int) -> void:
+		calls.append(["tag", i])
+
+
+func test_the_tags_are_drawn_under_the_meters() -> void:
+	var hud := TagRecorder.new()
+	add_child_autofree(hud)
+	hud.sim = Sim.new(4, 1, 3)
+	hud._paint()
+	var order := PackedStringArray()
+	for c: Array in hud.calls:
+		order.append(c[0])
+	assert_eq(" ".join(order), "tag tag tag tag meter meter meter meter arrow arrow arrow arrow")
+
+
+## A respawning fighter is hidden for RESPAWN_GONE frames, then drawn on his platform coming down (main.gd _place()):
+## his tag was shown all along at the point he lands on, up to 240 px under him.
+func test_a_respawning_fighters_tag_rides_his_platform() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[0]
+	f.x = 240 * Fighter.SUB
+	f.y = 220 * Fighter.SUB
+	assert_eq(hud.tag_tip(0), Vector2(480, (220 - 40) * 2 - Hud.TAG_LIFT), "standing: just over his head")
+	f.state = Fighter.State.RESPAWN
+	f.state_frame = Fighter.RESPAWN_GONE - 1
+	assert_false(hud.tag_tip(0).is_finite(), "not drawn yet: no tag")
+	f.state_frame = Fighter.RESPAWN_GONE
+	assert_eq(hud.tag_tip(0).y, (220 - 40 - Hud.respawn_lift(f)) * 2 - Hud.TAG_LIFT, "on the platform, over his head")
+	f.state = Fighter.State.OUT
+	assert_false(hud.tag_tip(0).is_finite(), "out: no tag")
+
+
+## His tag shows exactly while he has no arrow: his head above the top of the screen, it waits 22 px under the top.
+func test_a_tag_stays_on_screen_at_the_top() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[1]
+	f.x = 100 * Fighter.SUB
+	f.y = 30 * Fighter.SUB  # body's middle 20 px down the screen, head 20 px above it
+	assert_eq(hud.tag_tip(1), Vector2(200, 22))
+	f.y = 15 * Fighter.SUB  # middle off the top: the arrow instead
+	assert_false(hud.tag_tip(1).is_finite())

@@ -667,7 +667,7 @@ func _place(i: int) -> void:
 	var anim: String = a[0]
 	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
 	if f.state == S.RESPAWN and not won:
-		pos.y -= _respawn_lift(f)
+		pos.y -= Hud.respawn_lift(f)
 	pos *= VIEW_SCALE
 	if a[3] and f.hitlag > 0:
 		pos.x += 1.0 if sim.frame % 2 == 0 else -1.0  # the hit shake, 1 px side to side
@@ -683,11 +683,6 @@ func _place(i: int) -> void:
 	node.visible = true
 	node.scale.x = a[2]
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
-
-
-## World px the respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
-static func _respawn_lift(f: Fighter) -> float:
-	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
 
 
 ## Every mouse release, before a control can take it: that button no longer counts for the fight.
@@ -815,7 +810,7 @@ func _draw() -> void:
 			continue
 		var feet := Vector2(f.x / sub, f.y / sub)
 		if f.state == S.RESPAWN:
-			feet.y -= 0.0 if won else _respawn_lift(f)
+			feet.y -= 0.0 if won else Hud.respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
 		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
 

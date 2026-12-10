@@ -6,6 +6,7 @@ extends RefCounted
 ## another player online. "" = the default, "P1" to "P4".
 
 const MAX := 10
+const SCAN := 64  # clean() reads at most this many characters
 const PRESETS: PackedStringArray = ["", "ACE", "BLADE", "VIPER", "TITAN", "GHOST", "RAVEN", "STORM", "WOLF", "NOVA"]  # a pad picks from these ("" = P1...)
 
 static var path := "user://names.json"  # tests point it elsewhere
@@ -13,9 +14,10 @@ static var list := PackedStringArray(["", "", "", ""])
 
 
 ## Letters, digits and single spaces, at most MAX, trimmed. Anything else is dropped, so nothing odd ever shows.
+## Only the first SCAN characters are read: another player's name 100 000 letters long took the host 4 s, twice a second.
 static func clean(text: String) -> String:
 	var out := ""
-	for c in text:
+	for c in text.left(SCAN):
 		var ok: bool = (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == " "
 		if ok and not (c == " " and (out == "" or out.ends_with(" "))):
 			out += c
