@@ -15,7 +15,7 @@ const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
 const SHAKE_FRAMES := 12
 const TAG_SIZE := 11  # the name tag's font size: very small, as asked
-const TAG_LIFT := 10.0  # view px from the top of his body box to the tag's point: just over the drawn head and crest
+const TAG_LIFT := 24.0  # view px from the top of his body box to the tag's point: clear of the head in tall poses (the Ronin's fall)
 
 var sim: Sim
 var colours: Array[Color] = []
@@ -96,16 +96,15 @@ func _paint() -> void:
 	for i in sim.fighters.size():
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
-	if hint and debug:  # the keys and the dev keys: only with the F1 overlay on, not on the player's screen
-		_band(Rect2(0, 0, VIEW.x, 49))
-		var lines := PackedStringArray([_keys_hint(), ONLINE_KEYS if online else DEBUG_KEYS])
+	if hint or debug:  # keyboard 1's keys and the pads (MVP §2.5); with the F1 overlay the dev keys too
+		var lines := PackedStringArray([_keys_hint()])
+		if debug:
+			lines.append(ONLINE_KEYS if online else DEBUG_KEYS)
+		_band(Rect2(0, 0, VIEW.x, 19 + lines.size() * 15))
 		for n in lines.size():
 			_text(Vector2(10, 14 + n * 15), lines[n], _fit(lines[n]), Color(1, 1, 1, 0.9))
 		_text(Vector2(10, 14 + lines.size() * 15), pad_hint, _fit(pad_hint), Color(Tempest.GOLD, 0.9))
-		top = 55.0
-	elif hint and pad_hint != "":  # just the gamepads' line, small and quiet
-		_text(Vector2(10, 16), pad_hint, mini(_fit(pad_hint), 11), Color(Tempest.MUTED, 0.85))
-		top = 24.0
+		top = 25.0 + lines.size() * 15
 	if not overlay.is_empty():  # no band: respawn platforms come down behind this text
 		var colour := Color.WHITE
 		for n in overlay.size():
@@ -232,7 +231,7 @@ func _tag(i: int) -> void:
 func tag_tip(i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
 	var lifted: bool = f.state == Fighter.State.RESPAWN and sim.winner() != i  # the winner stands at his point
-	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE):
+	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE) or sim.winner() != -1:  # no tags over the victory poses
 		return Vector2.INF
 	var feet := Vector2(f.x, f.y) / float(Fighter.SUB)
 	if not Rect2(Vector2.ZERO, VIEW).has_point((feet - Vector2(0, Fighter.HEIGHT_PX / 2.0)) * WORLD_SCALE):

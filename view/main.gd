@@ -481,7 +481,7 @@ func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0
 	hud.results = results != null
 	if won and results == null and sim.frame - _won_at >= 60 and not _screen_open():
-		results = ResultsScreen.new(sim, PLAYER_COLOURS, lives_arg if lives_arg > 0 else tuning.lives, net != null)
+		results = ResultsScreen.new(sim, PLAYER_COLOURS, lives_arg if lives_arg > 0 else tuning.lives, net != null, hud.tags)
 		results.again.connect(_confirm)
 		results.back.connect(func() -> void:
 			if net != null:
