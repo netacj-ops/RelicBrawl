@@ -3,12 +3,16 @@ extends Sprite2D
 ## Shows a warrior's drawn animation frames (PLAN §2.2): art/frames/<warrior>/, one strip per animation, made by
 ## tools/art/frames.py from Higgsfield sheets. "at" lists the game frame each drawn frame starts on, so a move
 ## holds its poses the way its frame data says. The node's position is the fighter's ground point. View only.
+## A warrior with art/fx/<warrior>/slash.json also gets his attacks' slash arcs over his frame (art/fx/<warrior>/<move>.png).
 
 const PATH := "res://art/frames/%s/%s"
+const SLASH_PATH := "res://art/fx/%s/%s"
 
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
 var _cell := Vector2i(192, 160)
 var _strips: Dictionary = {}
+var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
+var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, tex}
 
 
 func _init(warrior: String) -> void:
@@ -24,6 +28,17 @@ func _init(warrior: String) -> void:
 	offset = -Vector2(float(man.anchor[0]), float(man.anchor[1]))
 	for anim: String in anims:
 		_strips[anim] = load(PATH % [warrior, anims[anim].png])
+	var slash_path := SLASH_PATH % [warrior, "slash.json"]
+	if not FileAccess.file_exists(slash_path):
+		return
+	_slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
+	for move: String in _slashes:
+		_slashes[move].tex = load(SLASH_PATH % [warrior, _slashes[move].file])
+	slash = Sprite2D.new()
+	slash.centered = false
+	slash.region_enabled = true
+	slash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
 
 
 ## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
@@ -46,4 +61,12 @@ func play(anim: String, t: int, charging := false) -> bool:
 	texture = _strips[anim]
 	region_rect = Rect2(frame_at(entry, t) * _cell.x, 0, _cell.x, _cell.y)
 	position.x = roundf(position.x) + ((1.0 if (Engine.get_physics_frames() / 2) % 2 == 0 else -1.0) if charging else 0.0)
+	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
+		var s: Dictionary = _slashes.get(anim, {})
+		var k: int = t - int(s.get("start", 0))
+		slash.visible = not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
+		if slash.visible:
+			slash.texture = s.tex
+			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
+			slash.region_rect = Rect2(k / int(s.ticks) * float(s.cell[0]), 0, float(s.cell[0]), float(s.cell[1]))
 	return true
