@@ -56,6 +56,11 @@ an old open tab is then let into a match with the new code (the full audit's WEB
   `npm test`). Its secrets `TURN_KEY_ID` and `TURN_TOKEN` turn the relay on (docs/net/DESIGN.md §3.0, §6).
 - Every export gets a new build id, so after a deploy friends with an old tab are told
   "Different game version: both of you refresh the page". Everyone in a room must be on the same export.
+- The rooms Worker only serves pages from the links in `ORIGINS` (`net/worker/src/index.js`): the main link,
+  the online preview, and localhost/127.0.0.1. Any other link (a renamed Worker, one named "web", a custom domain,
+  a per-version preview URL, a 192.168.x.x LAN address) gets "This page may not use the Relic Brawl room server":
+  add it to `ORIGINS` and redeploy the rooms Worker. Joins are limited to 20 a minute per address, so run
+  several-player browser tests against the live Worker one after another, not at once.
 
 ## What friends should know
 
