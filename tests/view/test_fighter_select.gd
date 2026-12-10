@@ -92,3 +92,20 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 	PlayerNames.list[0] = ""
 	PlayerNames.load_file()
 	assert_eq(PlayerNames.list[0], "Max 3", "and saved")
+
+
+func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> void:
+	var last: int = screen._ids.size() - 1
+	assert_eq(screen._tile(last), screen._slot(FighterSelect.SLOTS - 1), "Random in the roster's last slot")
+	assert_eq(screen._tile(0), screen._slot(0), "the first fighter in the first")
+	assert_eq(screen._tile_at(screen._tile(1).get_center()), 1, "a click finds the Ronin's tile")
+	_tap(0, ATTACK)
+	_tap(1, ATTACK)
+	assert_true(screen.all_ready())
+	watch_signals(screen)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = FighterSelect.BANNER.get_center()
+	screen._input(click)
+	assert_signal_emitted(screen, "chosen", "READY TO FIGHT goes on")

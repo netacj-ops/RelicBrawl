@@ -49,3 +49,14 @@ The owner: "enhance the UI it looks kinda flat and bland".
 - HUD: meters are filigree plates with a bevel, a warm glow that grows with damage, a white flash and an ember edge on each hit (on top of the shake), and gem stocks. The lobby card and message plates are framed.
 - Results: a framed plate, a gilt VICTORY with the divider, a warm light pool behind the winner, and a staggered fade-in of the rows and buttons.
 - Art: `tools/art/ui/ornament_art.py`. Motion sample: `tools/art/ui/motion_shots.gd`.
+
+## Roster fighter select (2026-12-10)
+
+The owner: "the choose your fighter should look like the smash roster". Its layout, in the Tempest style:
+
+- A row of 8 square tiles: the fighters' painted portraits (`art/ui/portraits/`), locked "?" slots, and Random last. A new fighter takes the next slot once he has a portrait (`tools/art/ui/portrait_art.py`); without one, his tile is plain.
+- Coins: each player's coin glides over the tiles, floats while he chooses, and drops with a ring when he picks. CPU coins are grey.
+- Four seat cards: each card is in its player's colour, with the fighter drawn 3x and standing out over the card's top edge, the fighter's name in gilt, and the player's name tag. A chip shows P1 or CPU and HMN with the device. Empty seats pulse "Press to join".
+- READY TO FIGHT sweeps across when everyone has picked; a click on it goes on, as Attack, Enter and Start do.
+- There are no CPU levels or HMN/CPU toggles yet: the game has no CPU level setting, and main.gd decides who the CPU plays.
+- `tools/net/two_tab_test.mjs` clicks the Gladiator's new tile position. Sample: `tools/art/ui/roster_shots.gd`.

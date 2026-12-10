@@ -87,9 +87,9 @@ const key = (g, type, k) => call("Input.dispatchKeyEvent", k === "Enter" ? { typ
   : { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) }, g.sessionId);
 const click = (g) => ["mousePressed", "mouseReleased"].forEach((type) =>
   call("Input.dispatchMouseEvent", { type, x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId));
-// A click on the fighter select's first tile, the Gladiator (view/fighter_select.gd: 3 tiles of 150x64, 20 apart,
-// centred, at y 90 on the 960x540 screen), which picks him at once; the page's canvas is scaled to fit, centred.
-const GLADIATOR = { x: (960 - 3 * 170 + 20) / 2 + 75, y: 90 + 32 };
+// A click on the fighter select's first tile, the Gladiator (view/fighter_select.gd: a row of 8 tiles of 92x92, 8
+// apart, centred, at y 66 on the 960x540 screen), which picks him at once; the page's canvas is scaled to fit, centred.
+const GLADIATOR = { x: (960 - 8 * 100 + 8) / 2 + 46, y: 66 + 46 };
 const hold = async (g) => {
   const box = (await call("Runtime.evaluate", { expression: "JSON.stringify(document.querySelector('canvas').getBoundingClientRect())", returnByValue: true }, g.sessionId)).result?.value;
   const r = box ? JSON.parse(box) : { x: 0, y: 0, width: 960, height: 540 };
