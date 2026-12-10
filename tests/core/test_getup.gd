@@ -237,6 +237,24 @@ func test_a_smash_press_with_a_push_is_the_getup_attack_a_step_later() -> void:
 		assert_eq(more, [], "push %d: held on, no smash after it" % sx)
 
 
+## Our rule (MVP §6.6 rule 1; the owner: "Do what you think"): RMB a step or two after A or D rolls, and the getup
+## roll uses that Smash press up, so a held RMB gives no forward smash as the roll ends. Three steps after, it waits as
+## any press does (§4.5) and comes out then.
+func test_a_smash_press_in_a_getup_rolls_first_steps_is_used_up() -> void:
+	for lead: int in [1, 2, 3]:
+		var f := _lying(30)
+		for k in lead:
+			_step(_in(0, 127))
+		assert_eq(f.state, S.GETUP_ROLL_F, "D %d step(s) first: he rolls" % lead)
+		var held := _in(InputFrame.SMASH, 127, 0, InputFrame.C_RIGHT)
+		var attacks: Array = []
+		for k in Fighter.GETUP_ROLL_FRAMES + 10:
+			_step(held)
+			if f.state == S.ATTACK and not _move_name(f) in attacks:
+				attacks.append(_move_name(f))
+		assert_eq(attacks, [] if lead <= 2 else ["fsmash"], "D %d step(s) before RMB, RMB held" % lead)
+
+
 func test_an_option_on_the_timers_last_frame_beats_the_forced_getup() -> void:
 	var at: int = Fighter.DOWN_BOUND + Tuning.new().down_frames  # 245: the step where the timer runs out
 	var f := _lying(at)

@@ -155,6 +155,7 @@ const GETUP_STICK := 25           # a push this far gets him up: Ultimate's 0.2,
 const GETUP_ROLL_FRAMES := 35     # a getup roll: 35 frames, intangible 1-21 forward and 1-22 back
 const GETUP_ROLL_F_INVULN := 21
 const GETUP_ROLL_B_INVULN := 22
+const GETUP_ROLL_SMASH_FRAMES := 2  # our rule: a Smash press new on a getup roll's state_frame 0 to 2 is used up
 const GETUP_ATTACK_INVULN := 25   # the getup attack: intangible 1-25, through its last hit
 const SDI_LINE := 7921            # 89 squared: an SDI push crosses the 0.7 line
 const SDI_WAIT := 3               # frozen steps between SDI pushes
