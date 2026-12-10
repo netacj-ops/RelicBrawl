@@ -49,9 +49,12 @@ func test_a_hit_starts_the_sheet_for_its_knockback() -> void:
 	fx.clear()
 	var a := Fighter.new()
 	a.facing = -1
-	var fighters: Array = [a, Fighter.new()]
-	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80}), fighters)
-	assert_eq([fx._fx[0].kind, fx._fx[0].flip], ["hit_medium", -1.0], "the sparks point along the blow: mirrored")
+	var fighters: Array = [Fighter.new(), a]
+	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80, "angle": 14000}), fighters)
+	assert_eq([fx._fx[0].kind, fx._fx[0].flip], ["hit_medium", -1.0], "sent left by a bair facing right: mirrored")
+	fx.clear()
+	fx.step(_one({"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 40, "kb": 80, "angle": 4000}), fighters)
+	assert_eq(fx._fx[0].flip, 1.0, "sent right by a bair facing left: as drawn")
 	fx.clear()
 	fx.sheets = {}
 	fx.step(_one(meteor))

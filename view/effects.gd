@@ -55,9 +55,8 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 	for e in events:
 		var at := Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB
 		match String(e.type):
-			"hit":  # the attacker's facing from the view's fighters: the event does not carry it
-				var a: int = int(e.get("attacker", -1))
-				_hit(e, at, fighters[a].facing if a >= 0 and a < fighters.size() else 1)
+			"hit":
+				_hit(e, at)
 			"shield_hit":
 				var ring: Color = colours[int(e.target)].lightened(0.5)
 				if not _sheet("shield_ring", at, ring):
@@ -84,16 +83,19 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 	return Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).normalized() * _shake_px
 
 
-## The sparks are drawn with their long ray pointing right, along the blow: mirrored for an attacker facing left.
-func _hit(e: Dictionary, at: Vector2, facing: int) -> void:
+## The sparks are drawn with their long ray pointing right, along the blow: mirrored when the event's world `angle`
+## (centidegrees) sends him leftward, which a bair does with the attacker facing right.
+func _hit(e: Dictionary, at: Vector2) -> void:
+	var angle: int = int(e.get("angle", 0))
+	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
 	var kb: int = int(e.kb)
 	if int(e.damage) == 0:
-		if not _sheet("hit_weak", at, Color.WHITE, 0.0, facing):
+		if not _sheet("hit_weak", at, Color.WHITE, 0.0, flip):
 			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
 		return
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var sheet: String = "hit_weak" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_strong")
-	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, 0.0, facing):
+	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, 0.0, flip):
 		var size: float = minf(8.0 + kb / 8.0, 36.0)
 		_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK,
 			randf() * TAU)
