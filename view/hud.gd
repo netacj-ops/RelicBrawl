@@ -220,10 +220,10 @@ func _tag(i: int) -> void:
 	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
 	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
 	var colour: Color = colours[i]
-	_canvas.draw_rect(plate, Color(colour.darkened(0.45), 0.85))
-	_canvas.draw_rect(plate, colour, false, 1.0)
+	_canvas.draw_rect(plate, Tempest.PANEL)  # the theme's plum plate, the player's colour along its foot and in the point
+	_canvas.draw_rect(Rect2(plate.position.x, plate.end.y - 2, plate.size.x, 2), colour)
 	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), colour)
-	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Color.WHITE)
+	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Tempest.CREAM)
 
 
 ## Where his tag points, in view px; INF = no tag. Exactly when he has no arrow (his body's middle on screen), held

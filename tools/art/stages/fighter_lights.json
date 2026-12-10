@@ -1,74 +1,100 @@
 {
  "causeway": {
   "ambient": "#695659",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.42,
   "exposure": 0.91,
-  "rim": "#afa5a6",
-  "rim_strength": 0.5,
+  "rim": "#928486",
+  "rim_strength": 0.75,
   "rim_dir": [
-   -0.18,
-   -0.75
+   -0.8,
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  },
  "colosseum": {
   "ambient": "#925c3b",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.42,
   "exposure": 0.92,
-  "rim": "#f5c9a1",
-  "rim_strength": 0.5,
+  "rim": "#f1b57f",
+  "rim_strength": 0.75,
   "rim_dir": [
-   0.28,
-   -0.75
+   0.8,
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  },
  "fjord": {
   "ambient": "#9eabba",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.42,
   "exposure": 0.97,
-  "rim": "#e8ebf0",
-  "rim_strength": 0.5,
+  "rim": "#e0e4eb",
+  "rim_strength": 0.75,
   "rim_dir": [
-   -0.08,
-   -0.75
+   -0.8,
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  },
  "temple": {
   "ambient": "#e5c19a",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.42,
   "exposure": 1.0,
-  "rim": "#fefcf2",
-  "rim_strength": 0.5,
+  "rim": "#fefbee",
+  "rim_strength": 0.75,
   "rim_dir": [
-   0.17,
-   -0.75
+   0.8,
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  },
  "castle": {
   "ambient": "#576286",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.42,
   "exposure": 0.92,
-  "rim": "#d1d1dd",
-  "rim_strength": 0.5,
+  "rim": "#c1c1d1",
+  "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
-   -0.75
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  },
  "pyramid": {
   "ambient": "#3e5854",
-  "ambient_strength": 0.22,
+  "ambient_strength": 0.32,
   "exposure": 0.9,
-  "rim": "#b6c8c1",
-  "rim_strength": 0.5,
+  "rim": "#9bb4ab",
+  "rim_strength": 0.75,
   "rim_dir": [
-   -0.25,
-   -0.75
+   -0.8,
+   -0.6
   ],
-  "feet_dark": 0.14
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "swamp": {
+  "ambient": "#3d4f49",
+  "ambient_strength": 0.4,
+  "exposure": 0.9,
+  "rim": "#7f887a",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  }
 }

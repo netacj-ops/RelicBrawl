@@ -258,7 +258,8 @@ func _draw_screen() -> void:
 			_canvas.draw_string(_font, r.position + Vector2(12, 46), InputReader.device_name(p), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 13, Tempest.MUTED)
 		if not _cpu[p] and p != _edit_for:
 			var nr := _name_rect(p)
-			_canvas.draw_rect(nr, Color(Tempest.INK, 0.6))
+			_canvas.draw_rect(nr, Color(Tempest.INK, 0.7))  # a field, like the theme's LineEdit: a bronze underline
+			_canvas.draw_rect(Rect2(nr.position.x, nr.end.y - 1, nr.size.x, 1), Color(Tempest.BRONZE, 0.8))
 			_canvas.draw_string(_font, nr.position + Vector2(6, 17), PlayerNames.shown(p), HORIZONTAL_ALIGNMENT_LEFT, nr.size.x - 12, 15, Tempest.CREAM)
 		if _ids[cursor[p]] == RANDOM:
 			_centred(r.get_center() + Vector2(0, 10), "?", 72, Tempest.MUTED, Tempest.HEAD)
