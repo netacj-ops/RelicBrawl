@@ -391,3 +391,54 @@ func test_step_with_fighting_fits_the_budget() -> void:
 	var used: int = Time.get_ticks_usec() - start
 	gut.p("sim step with fighting: %d us" % (used / FIGHT_FRAMES))
 	assert_lt(used, 1000 * FIGHT_FRAMES, "under 1 ms a step")
+
+
+## Attack audit #41: rollback through a grab, pummel and throw, a clank and a footstool. Each frame is first stepped on a
+## wrong guess of player 2's input, loaded back and stepped right; it must end exactly as a run that never guessed.
+func test_rollback_through_grabs_clanks_and_footstools() -> void:
+	var seen := {}
+	for scene in 3:
+		var sim := Sim.new(2, 1, 9, Tuning.new(), Fixture.moves())
+		var a := _stand(sim, 0, 220, 1)
+		var t := _stand(sim, 1, 240, -1)
+		var script: Array[PackedInt32Array] = []
+		for k in 60:
+			script.append(PackedInt32Array([N, N]))
+		if scene == 0:  # grab, pummel, then a forward throw
+			script[0][0] = N | InputFrame.GRAB
+			script[10][0] = N | InputFrame.ATTACK
+			for k in range(40, 56):
+				script[k][0] = InputFrame.pack(0, 127, 0)  # pushed until the pummel ends and the throw starts
+				script[k][1] = InputFrame.pack(0, 0, -127)  # DI on the throw
+		elif scene == 1:  # two ftilts meet
+			t.x = 250 * SUB
+			for f: Fighter in [a, t]:
+				f.state = S.ATTACK
+				f.move = Moves.id_of("ftilt")
+				f.state_frame = -1
+		else:  # a jump off his head
+			a.x = t.x
+			a.y = t.y - 44 * SUB
+			a.ground = -1
+			a.state = S.AIR
+			a.jumps_left = 0
+			script[0][0] = N | InputFrame.JUMP
+		var start := sim.save_state()
+		var ref := Sim.new(2, 1, 9, Tuning.new(), Fixture.moves())
+		ref.load_state(start)
+		for k in script.size():
+			ref.step(script[k])
+			for e in ref.events:
+				seen[e.type] = true
+			var s := sim.save_state()
+			var wrong := script[k].duplicate()
+			wrong[1] = N | InputFrame.SHIELD | InputFrame.JUMP
+			sim.step(wrong)
+			sim.load_state(s)
+			sim.step(script[k])
+			assert_eq(sim.checksum(), ref.checksum(), "scene %d frame %d" % [scene, k])
+			if sim.checksum() != ref.checksum():
+				break
+	for type: String in ["grab", "pummel", "throw", "clank", "rebound", "footstool"]:
+		assert_true(seen.has(type), type)
+

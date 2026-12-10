@@ -10,6 +10,7 @@ const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyram
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
 const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much larger, so the 12 px shake shows no edge
+const SHAKE_PAD := 12.0  # px the screen shake moves the world at most: a layer's screen-wide edges reach this far past
 
 
 ## Stage `id`'s stage.json, or {} if it cannot be read.
@@ -113,6 +114,23 @@ class Layer extends Node2D:
 			draw_texture(tex, at)
 			return
 		var size: Vector2 = tex.get_size()
-		for ox: float in ([0.0, -size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn again a tile back
-			for oy: float in ([0.0, -size.y] if move.y != 0.0 else [0.0]):
+		for pad: Array in pads():
+			draw_texture_rect_region(tex, pad[0], pad[1])
+		for ox: float in ([-size.x, 0.0, size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn a tile
+			for oy: float in ([-size.y, 0.0, size.y] if move.y != 0.0 else [0.0]):  # each side, so the shake finds no edge
 				draw_texture(tex, at + _shift + Vector2(ox, oy))
+
+	## A still layer's edges that reach the screen's edges, each as [where, its edge row or column of the picture]: drawn
+	## stretched SHAKE_PAD px further out, so the shake shows no notch where the picture ends (attack audit #62).
+	func pads() -> Array:
+		if move != Vector2.ZERO or plate:
+			return []
+		var size: Vector2 = tex.get_size()
+		var out := []
+		if at.x <= 0.0:
+			out.append([Rect2(at.x - SHAKE_PAD, at.y, SHAKE_PAD, size.y), Rect2(0, 0, 1, size.y)])
+		if at.x + size.x >= SCREEN.x:
+			out.append([Rect2(at.x + size.x, at.y, SHAKE_PAD, size.y), Rect2(size.x - 1, 0, 1, size.y)])
+		if at.y + size.y >= SCREEN.y:
+			out.append([Rect2(at.x, at.y + size.y, size.x, SHAKE_PAD), Rect2(0, size.y - 1, size.x, 1)])
+		return out

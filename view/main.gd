@@ -614,7 +614,7 @@ func _look(shake := Vector2.ZERO) -> void:
 	scale = t.get_scale() / VIEW_SCALE
 	position = t.origin + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
-	hud.world = t
+	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags and arrows shake with the world (attack audit #62)
 	effects.view = camera.view
 
 
@@ -814,6 +814,13 @@ func alt_tint(i: int) -> Color:
 	return Color.WHITE
 
 
+## The window lost focus: a release may never come, so no mouse button or tap stays held (attack audit #65).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		InputReader.mouse_down.clear()
+		InputReader.taps.clear()
+
+
 ## Every mouse release, before a control can take it: that button no longer counts for the fight.
 func _input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouseButton
@@ -828,6 +835,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		InputReader.taps.append("mouse:%d" % mouse.button_index)
 	var button := event as InputEventJoypadButton
 	if button != null and button.pressed:
+		if not _screen_open():  # a press shorter than a tick still reaches the sim, as keys and clicks do (audit #64)
+			InputReader.taps.append("joy:%d@%d" % [button.button_index, button.device])
 		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
 		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause():
 			_confirm()

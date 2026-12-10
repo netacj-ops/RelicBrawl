@@ -759,6 +759,13 @@ class Checker:
 				bad("respawn_place", i, "RESPAWN off its point or not intangible")
 			if (s == S.OUT) != (f.lives <= 0):
 				bad("out_and_lives", i, "state OUT %s but lives %d" % [s == S.OUT, f.lives])
+			# --- a hold pairs both ways (attack audit #41) ---
+			if s == S.HELD or s == S.GRAB_HOLD or s == S.GRAB_PUMMEL or (s == S.THROW and f.partner != 0):
+				var p: int = f.partner - 1
+				var other: Fighter = sim.fighters[p] if p >= 0 and p < sim.fighters.size() and p != i else null
+				var want: Array = [S.HELD] if s != S.HELD else [S.GRAB_HOLD, S.GRAB_PUMMEL, S.THROW]
+				if other == null or other.partner != i + 1 or not other.state in want:
+					bad("hold_pairing", i, "%s with partner %d, who does not hold him back" % [S.keys()[s], f.partner])
 			# --- counters ---
 			_range("hitlag", i, f.hitlag, 0, 30)
 			_range("invuln", i, f.invuln, 0, 123)

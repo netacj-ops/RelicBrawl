@@ -18,6 +18,7 @@ static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each pl
 static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
 static var taps: Array[String] = []  # codes pressed on the fight since the last tick, held or let go already (view/main.gd)
 static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
+static var _aimed := {}  # slot -> true while the up or down key a Smash press aimed is still held after Smash let go
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
 
 
@@ -101,6 +102,12 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1) -> int:
 	if b & InputFrame.SMASH:
 		c = InputFrame.C_UP if up else (InputFrame.C_DOWN if dn else (InputFrame.C_LEFT if left else (InputFrame.C_RIGHT if right else InputFrame.C_NONE)))
 		sy = 0
+		_aimed[slot] = up or dn
+	elif _aimed.get(slot, false):
+		if up or dn:
+			sy = 0  # Smash let go before W or S: no fresh flick, so no jump, drop or fast fall (attack audit #17)
+		else:
+			_aimed.erase(slot)
 	return _pack(dev, b, sx, sy, c, slot)
 
 
@@ -170,7 +177,7 @@ static func _aim(x: int, y: int) -> int:
 ## too (taps): the devices are read once a tick, after the drawn frame's events, so a tap let go in the frame it went
 ## down in would never reach the sim.
 static func _held(code: String, pad: int) -> bool:
-	if code in taps:
+	if code in taps or ("%s@%d" % [code, pad]) in taps:  # a gamepad's tap is its own device's (attack audit #64)
 		return true
 	var n: int = int(code.get_slice(":", 1))
 	match code.get_slice(":", 0):

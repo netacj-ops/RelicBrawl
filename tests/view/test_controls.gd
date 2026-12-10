@@ -33,6 +33,7 @@ func before_all() -> void:
 func before_each() -> void:
 	Bindings.players = Bindings.defaults()
 	InputReader._attack.clear()
+	InputReader._aimed.clear()
 	InputReader.tuning = null  # main.tscn sets the owner's: these sims use Tuning.new(), so does the reader then
 
 
@@ -174,6 +175,7 @@ func _fight(facing := 1, air := false) -> void:
 		f.state_frame = 0
 	f.facing = facing
 	InputReader._attack.clear()
+	InputReader._aimed.clear()
 
 
 ## Steps with keyboard 1's frames as the game reads them, frame after frame (its light attack memory, slot 0).
@@ -806,3 +808,22 @@ func test_pad_confirm_drops_a_freed_button() -> void:
 	up.button_index = JOY_BUTTON_B
 	up.pressed = false
 	assert_null(Menu.pad_confirm(up, get_viewport(), b), "dropped")
+
+
+## Attack audit #17: Smash let go a frame before W is no fresh flick up (no jump, drop or fast fall): the stick stays
+## at rest until W is let go too, then W is up again. #64: a gamepad button's tap counts for its own device only.
+func test_smash_let_go_before_w_is_no_flick_and_pad_taps_are_their_own() -> void:
+	InputReader._aimed.clear()
+	var dev: Dictionary = Bindings.device(0, "keys")
+	var frame := func(held: Array) -> int:
+		return InputReader.keys_frame(dev, func(code: String) -> bool: return code in held, 0)
+	assert_eq(InputFrame.stick_y(frame.call([RMB, KW])), 0, "Smash aimed up")
+	assert_eq(InputFrame.stick_y(frame.call([KW])), 0, "Smash let go, W still held: at rest")
+	assert_eq(InputFrame.stick_y(frame.call([])), 0)
+	assert_lt(InputFrame.stick_y(frame.call([KW])), 0, "a new W press is up")
+	InputReader.taps.clear()
+	InputReader.taps.append("joy:%d@%d" % [JOY_BUTTON_A, 0])
+	assert_true(InputReader._held("joy:%d" % JOY_BUTTON_A, 0), "pad 0's tap")
+	assert_false(InputReader._held("joy:%d" % JOY_BUTTON_A, 1), "not pad 1's")
+	InputReader.taps.clear()
+

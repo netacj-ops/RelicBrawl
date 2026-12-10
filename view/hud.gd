@@ -273,9 +273,11 @@ func tag_tip(i: int) -> Vector2:
 	return Vector2(head.x, maxf(head.y - TAG_LIFT, 22.0))
 
 
-## World px a respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
+## World px a respawning fighter is drawn above his point: the platform coming down (MVP §8.6), held so his head
+## stays 4 px inside the top of the screen (it came down off screen for most of its descent, attack audit #36).
 static func respawn_lift(f: Fighter) -> float:
-	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
+	var room: float = maxf(f.y / float(Fighter.SUB) - Fighter.HEIGHT_PX - 4.0, 0.0)
+	return minf(maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0, room)
 
 
 ## A fighter who is alive and off screen gets a triangle at the nearest edge, pointing at him (MVP §2.5).

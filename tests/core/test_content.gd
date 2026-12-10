@@ -43,6 +43,12 @@ const ENTRY_FIELDS: PackedStringArray = ["key", "value", "default", "min", "max"
 
 var t: Tuning
 var moves: Moves
+var weapon := "short_sword"  # timings.json's class for `moves`
+
+# katana.json's known departures from the bands, waiting on the owner (docs/handoff/hitbox-audit.md §4): the bair's
+# approved spike, and the getup attack's reach.
+const KATANA_OWNER_ITEMS: PackedStringArray = ["bair hitbox 1: angle 280 is not one of the band's [[28, 72], 361]",
+	"getup_attack hitbox 0: r is 12, outside the band 10 to 11", "getup_attack hitbox 1: r is 12, outside the band 10 to 11"]
 
 
 func before_all() -> void:
@@ -52,6 +58,18 @@ func before_all() -> void:
 
 # --- the files ---
 
+## Attack audit #57: the Ronin's katana.json gets the same file checks as short_sword.json.
+func test_the_katana_meets_the_same_checks() -> void:
+	var keep := moves
+	moves = Moves.from_file(Sim.MOVES_DIR + "katana.json")
+	weapon = "katana"
+	test_every_move_agrees_with_timings_json()
+	test_every_move_is_well_formed()
+	test_moves_sit_in_the_sword_bands()
+	moves = keep
+	weapon = "short_sword"
+
+
 func test_moves_file_loads_without_errors() -> void:
 	assert_true(_moves_loaded(), "all 16 moves loaded")
 
@@ -59,7 +77,7 @@ func test_moves_file_loads_without_errors() -> void:
 func test_every_move_agrees_with_timings_json() -> void:
 	if not _moves_loaded():
 		return
-	var timings: Dictionary = _json(TIMINGS).get("classes", {}).get("short_sword", {})
+	var timings: Dictionary = _json(TIMINGS).get("classes", {}).get(weapon, {})
 	var bad := PackedStringArray()
 	for mv in moves.list:
 		var want: Dictionary = timings.get(mv.name, {})
@@ -123,6 +141,12 @@ func test_moves_sit_in_the_sword_bands() -> void:
 			_band(bad, mv.name, "landing_lag", mv.landing_lag, [7, 14])
 			_band(bad, mv.name, "autocancel_before + 1", mv.autocancel_before + 1, b[9][0])
 			_band(bad, mv.name, "autocancel_from + 1", mv.autocancel_from + 1, b[9][1])
+	if weapon == "katana":
+		for item in KATANA_OWNER_ITEMS:
+			var at: int = bad.find(item)
+			assert_gte(at, 0, "still a departure, or take it off the list: " + item)
+			if at >= 0:
+				bad.remove_at(at)
 	assert_true(bad.is_empty(), "\n".join(bad))
 
 

@@ -363,3 +363,23 @@ func test_the_causeway_camera_reaches_its_wider_art() -> void:
 	cam.reset(sim)
 	assert_gt(cam.view.end.x, 500.0, "and past x 480 on the right")
 
+
+## Attack audit #62: the name tags and arrows shake with the world, and the causeway's bridge, which ends at the
+## picture's edges, reaches SHAKE_PAD past them, so the shake shows no notch.
+func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	game._set_stage("causeway")
+	game._look(Vector2(7, -5))
+	assert_eq(game.hud.world.origin, game.camera.transform().origin + Vector2(7, -5))
+	var main_layer: StageView.Layer = null
+	for c in game.stage.get_children():
+		var layer := c as StageView.Layer
+		if layer.tex.resource_path.ends_with("main.png"):
+			main_layer = layer
+	assert_not_null(main_layer)
+	var sides := []
+	for pad: Array in main_layer.pads():
+		sides.append((pad[0] as Rect2).size)
+	assert_eq(sides.size(), 3, "left, right and bottom: the bridge's picture reaches all three")
+

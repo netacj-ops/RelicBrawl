@@ -167,3 +167,17 @@ func test_tags_of_fighters_together_do_not_overlap() -> void:
 	assert_lt(hud.tag_plate(2).position.y, hud.tag_plate(1).position.y, "stacked upward")
 	remove_child(hud)
 
+
+## Attack audit #36: the respawn platform comes down inside the screen. From a spawn point 56 px down, his head is
+## never drawn above the screen's top, and he still comes down onto his point.
+func test_the_respawn_platform_comes_down_on_screen() -> void:
+	var f := Fighter.new()
+	f.y = 56 * Fighter.SUB
+	f.state = Fighter.State.RESPAWN
+	for sf in range(Fighter.RESPAWN_GONE, Fighter.RESPAWN_WAIT + 1):
+		f.state_frame = sf
+		assert_gte(56.0 - Hud.respawn_lift(f) - Fighter.HEIGHT_PX, 4.0, "frame %d: his head on screen" % sf)
+	assert_eq(Hud.respawn_lift(f), 0.0, "down on his point")
+	f.state_frame = Fighter.RESPAWN_WAIT - 3
+	assert_gt(Hud.respawn_lift(f), 0.0, "still coming down just before")
+
