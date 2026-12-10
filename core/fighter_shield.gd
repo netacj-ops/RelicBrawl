@@ -24,12 +24,19 @@ func block(shieldstun: int, push: int) -> void:
 	vx = push
 
 
+## Called by the Sim for a parried hit: the block's shieldstun (x1), a small push, and he acts at once when it ends.
+func parry(shieldstun: int, push: int) -> void:
+	block(shieldstun, push * PARRY_PUSH / 100)
+	parried = 1
+
+
 ## Shield held: SHIELD, using up a waiting Shield press (MVP §2.4). On this step only its holding runs.
 func _ground_shield() -> bool:
 	if not InputFrame.held(_input, InputFrame.SHIELD):
 		return false
 	_use(InputFrame.SHIELD)
 	_enter(State.SHIELD)
+	parry_lock = 0
 	_hold_shield()
 	return true
 
@@ -46,6 +53,8 @@ func _shield() -> void:
 		return
 	elif not InputFrame.held(_input, InputFrame.SHIELD) and state_frame >= SHIELD_MIN:
 		_enter(State.SHIELD_DROP)
+		if parry_lock > 0:
+			parry_lock = PARRY_OFF  # dropped too soon after a block: this drop has no parry
 		vx = _approach(vx, 0, _t.traction)
 		return
 	_hold_shield()
@@ -55,6 +64,7 @@ func _hold_shield() -> void:
 	tilt_x = _sx * _t.shield_tilt * SUB / 127
 	tilt_y = _sy * _t.shield_tilt * SUB / 127
 	vx = _approach(vx, 0, _t.traction)
+	parry_lock = maxi(parry_lock - 1, 0)
 	shield_hp -= _t.shield_drain
 	if shield_hp <= 0:
 		break_shield()
@@ -79,8 +89,14 @@ func _lock_flicks() -> bool:
 func _shield_stun() -> void:
 	_lock_flicks()
 	if stun == 0:
+		if parried == 1:  # a parry's shieldstun ends free: any action, no drop (research [03] 1.6)
+			parried = 0
+			_enter(State.IDLE)
+			_standing()
+			return
 		_enter(State.SHIELD)
 		state_frame = SHIELD_MIN  # its 3 frames are long over
+		parry_lock = PARRY_LOCK  # held on this frame and the next two counts it to 0: a drop 3 frames after the stun ends parries
 		_shield()
 	elif guard_hits >= GUARD_CANCEL and _shield_dodge():
 		stun = 0

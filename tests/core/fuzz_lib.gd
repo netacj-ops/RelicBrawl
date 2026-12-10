@@ -929,7 +929,7 @@ class Checker:
 					_event_player(e, "target")
 					if e.attacker == e.target or e.damage < 0 or e.kb < 0 or e.hitlag < 0 or e.part < 0 or e.part > 2:
 						bad("hit_event", int(e.target), "a hit event with wrong numbers: %s" % [e])
-				"shield_hit":
+				"shield_hit", "parry":
 					shield_hits += 1
 					_event_player(e, "attacker")
 					_event_player(e, "target")

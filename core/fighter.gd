@@ -167,6 +167,14 @@ const SHIELD_MIN := 3             # the shield stays up at least this many frame
 const SHIELD_DROP_FRAMES := 11
 const SHIELD_SDI := 66            # a shield SDI nudge: sideways only, this % of a body one, and no wait
 const GUARD_CANCEL := 10          # blocked hits in a row that let a dodge cut the shieldstun
+# The parry (perfect shield, research [03] 1.6): the first PARRY_FRAMES of the drop, not within PARRY_LOCK frames of
+# a normal block's shieldstun ending; extra hitlag for a direct melee hit; the defender's pushback x PARRY_PUSH %.
+const PARRY_FRAMES := 5           # shield_just_frame
+const PARRY_LOCK := 3             # guard_damage_just_shield_disable_frame
+const PARRY_OFF := 99             # parry_lock for a drop that began inside the lock: no parry until the shield goes up again
+const PARRY_LAG_ATTACKER := 14
+const PARRY_LAG_DEFENDER := 11    # 3 frames fewer: the defender acts first
+const PARRY_PUSH := 15
 const BREAK_FLIGHT_SAFE := 300    # the shield-break flight is intangible on state_frame 0 to 299
 const DIZZY_END_FRAMES := 33
 const DIZZY_STEP := 10            # DIZZY counts tenths of a frame: 1 frame a step, 5.4 a new press, 3 a stick push
@@ -246,6 +254,8 @@ var dodged := 0        # 0 no air dodge used, 1 a plain one, 2 one with a direct
 var land_lag := 2      # how long this LANDING lasts
 var guard_hits := 0    # hits blocked in a row, 0 to 10
 var shield_wait := 0   # frames before the shield regrows
+var parry_lock := 0    # frames left in which a drop gives no parry (PARRY_LOCK after a block, PARRY_OFF for this drop)
+var parried := 0       # 1 from a parry to the end of its shieldstun: he then acts at once, with no drop
 var rebound := 0       # the attacker's shield pushback, signed
 var tilt_x := 0        # the bubble's offset, sub-pixels
 var tilt_y := 0
@@ -272,7 +282,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"percent", &"move", &"charge", &"hit_mask", &"hitlag", &"stun", &"kb_speed", &"kb_angle", &"shield_hp", &"dodged",
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
-	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched"]
+	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -380,10 +390,18 @@ func shielding() -> bool:
 	return state == State.SHIELD or state == State.SHIELD_STUN
 
 
+## The parry window: the first PARRY_FRAMES of a drop that is allowed one (research [03] 1.6). A hit on the bubble or
+## the body now is parried.
+func parrying() -> bool:
+	return state == State.SHIELD_DROP and state_frame < PARRY_FRAMES and parry_lock == 0
+
+
 ## The bubble: centre x, centre y and radius, sub-pixels, world space (MVP §6.6). It shrinks to 15 % of
 ## shield_size as the shield empties.
 func shield_circle() -> Vector3i:
 	var r: int = _t.shield_size * SUB * (shield_hp * 85 / _t.shield_max + 15) / 100
+	if parrying():
+		r = _t.shield_size * SUB  # the parry is always full size
 	return Vector3i(x + tilt_x, y - SHIELD_Y + tilt_y, r)
 
 

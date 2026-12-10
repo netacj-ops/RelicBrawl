@@ -367,7 +367,7 @@ func test_rule_10_blocks_the_attack_it_shields() -> void:
 			sim.step(PackedInt32Array([c[1] if n == 0 else N, Bot.think(sim, 1, FIGHT)]))
 			raised = raised or me.state == S.SHIELD
 			for e in sim.events:
-				if e.type == "shield_hit" and e.target == 1:
+				if (e.type == "shield_hit" or e.type == "parry") and e.target == 1:  # a parry blocks it too
 					blocked += 1
 		assert_true(raised, c[0] + ": the CPU raised its shield")
 		assert_gt(blocked, 0, c[0] + ": the shield blocked it")
@@ -509,3 +509,34 @@ func test_the_bot_hits_a_lying_fighter_with_moves_that_reach_him() -> void:
 		for e in sim.events:
 			hits += int(e.type == "hit" and e.target == 0)
 	assert_gt(hits, 0, "and a lying fighter who does nothing is hit")
+
+
+## The owner: the CPU learns "to parry sometimes". Shield up past its 3 frames, the target's first hitbox 1 to 3
+## frames away: on a low roll it lets go (the hit then lands in the drop), on a high roll it keeps holding.
+func test_the_cpu_sometimes_lets_go_to_parry() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	me.x = target.x + 24 * SUB
+	me.facing = -1
+	me.state = S.SHIELD
+	me.state_frame = 5
+	target.state = S.ATTACK
+	target.move = Moves.NAMES.find("ftilt")
+	target.hit_mask = 0
+	target.state_frame = 0
+	target.state_frame = Bot._hit_in(target) - 2  # 2 frames before its first hitbox
+	assert_eq(Bot._hit_in(target), 2)
+	var low := -1
+	var high := -1
+	for k in range(1, 4000, 2):
+		var d: int = Bot._dice(k, 1)
+		if d < 25 and low < 0:
+			low = k
+		if d >= 25 and d < 35 and high < 0:
+			high = k
+	sim.frame = low
+	assert_false(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "a low roll lets go: a parry")
+	sim.frame = high
+	assert_true(InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.SHIELD), "a high roll keeps the shield up")
+

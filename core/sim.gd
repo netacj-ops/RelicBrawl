@@ -149,7 +149,7 @@ func _find_hits() -> Array[Dictionary]:
 			if t == a or (f.hit_mask >> t) & 1 != 0 or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
-			if g.shielding():  # the bubble is tried first, hitbox by hitbox (part -1)
+			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
 				hurts.push_front(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
 			var touch: Array[PackedInt32Array] = _first_touch(boxes, hurts)
@@ -161,7 +161,7 @@ func _find_hits() -> Array[Dictionary]:
 			var b: int = Combat.charged(h.damage, f.charge if mv.kind == Moves.Kind.SMASH else 0,
 				f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, tuning)
 			var s: int = Combat.stale_factor(f.stale, f.move, f.hit_mask & Fighter.QUEUED != 0)
-			var shield: bool = hurt[5] < 0
+			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
 			if not shield:
@@ -169,7 +169,8 @@ func _find_hits() -> Array[Dictionary]:
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
 			out.append({"a": a, "t": t, "h": h, "n": box[5], "b": b, "s": s, "d": Combat.staled(b, s),
 				"a_percent": f.percent, "a_facing": f.facing, "a_x": f.x, "move": f.move, "kind": mv.kind,
-				"first": f.hit_mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false})
+				"first": f.hit_mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
+				"parry": false, "broke": false})
 	return out
 
 
@@ -245,7 +246,9 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 	for r in found:
 		if r.voided:
 			continue
-		if r.shield and r.broke:
+		if r.shield and r.parry:
+			events.append({"type": "parry", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "hitlag": r.lag})
+		elif r.shield and r.broke:
 			events.append({"type": "shield_break", "target": r.t, "x": r.x, "y": r.y})
 		elif r.shield:
 			events.append({"type": "shield_hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "damage": r.d,
@@ -292,9 +295,23 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			r.voided = true
 			continue
 		var h: Moves.Hitbox = r.h
-		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning)
+		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
+		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
-		attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning))
+		attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
+			+ (Fighter.PARRY_LAG_ATTACKER if r.parry else 0))
+		if r.parry:  # no shield damage, no break, no guard count (research [03] 1.6)
+			var pside: int = signi(target.x - r.a_x)
+			if pside == 0:
+				pside = r.a_facing
+			r.stun = Combat.shieldstun(r.d, r.kind, tuning)
+			r.push = Combat.shield_push(r.d, r.kind, tuning) * pside
+			r.rebound = -pside * Combat.shield_rebound(r.d, tuning)
+			if kept.is_empty() or r.stun > kept.stun:
+				kept = r
+			if rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun:
+				rebound_from[r.a] = r
+			continue
 		target.shield_hp -= r.d * tuning.shield_damage / 100
 		target.sdi_wait = 1
 		target.sdi_buf = 0
@@ -315,7 +332,10 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		if rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun:
 			rebound_from[r.a] = r
 	if not broken and not kept.is_empty():
-		target.block(kept.stun, kept.push)
+		if kept.parry:
+			target.parry(kept.stun, kept.push)
+		else:
+			target.block(kept.stun, kept.push)
 	return broken
 
 

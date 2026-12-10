@@ -67,6 +67,10 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 				var ring: Color = colours[int(e.target)].lightened(0.5)
 				if not _sheet("shield_ring", at, ring):
 					_spawn("ring", at, 10, 10.0, ring)
+			"parry":  # the perfect shield: a white flash and a short screen flash (fable-refine's "parry" sheet when it lands)
+				if not _sheet("parry", at, Color.WHITE):
+					_spawn("flash", at, 12, 30.0, Color.WHITE)
+				flash = maxi(flash, 4)
 			"shield_break":
 				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
 					_spawn("flash", at, 20, 50.0, Color.WHITE)

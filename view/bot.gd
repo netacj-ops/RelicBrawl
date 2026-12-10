@@ -65,6 +65,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var threat: bool = t.attacking() and absi(dx) < 60 and absi(dy) < 40
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	if f.state == S.SHIELD and threat and dice < 25 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(t) in [1, 2, 3]:
+		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
 	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
 	if not safe and ground and dy < -30 and absi(dx) < 30:
@@ -149,6 +151,17 @@ static func _target(sim: Sim, me: int) -> int:
 			best = i
 			best_d = d
 	return best
+
+
+## Frames until fighter t's move puts out its first hitbox (0 or less once it has, 99 with no move).
+static func _hit_in(t: Fighter) -> int:
+	var mv: Moves.Move = t._moves.get_move(t.move) if t.attacking() else null
+	if mv == null or mv.hitboxes.is_empty():
+		return 99
+	var first: int = mv.hitboxes[0].first
+	for h in mv.hitboxes:
+		first = mini(first, h.first)
+	return first - t.state_frame
 
 
 ## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).
