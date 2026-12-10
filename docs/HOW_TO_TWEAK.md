@@ -139,6 +139,7 @@ Everything here is Ultimate's rule.
 | Up on the ledge climbed | A tap up (or Jump) is a ledge jump; a slower push up or toward the stage climbs. Climbs and drops are no longer buffered from the grab |
 | Respawn in 0.5 to 5 s, then intangible (hits pass through) | Respawn takes 2 to 6 s: 1 s gone, 1 s for the platform to come down, then leave it (move or press anything) or drop at 6 s. The press acts as you leave: Jump jumps and you keep your double jump (the owner's pick), Attack is an aerial, Shield your air dodge. After it you are invincible for 2 s if you left within 2 s, then less the longer you waited, down to 1 s: hits connect and freeze the attacker but do nothing to you |
 | Gamepad: shield on the bumpers, Attack on the bottom button | Ultimate's layout (section 3), the right stick, stick jump |
+| A fixed screen that showed the whole stage | The camera follows the fight as Ultimate's does: it zooms in, up to 1.5 ×, when the fighters are close, out to the whole stage when they are far apart, and glides between. Its widest view is the old screen. A fighter above the top or past a side still gets an arrow |
 
 ## 6. Two ways to tweak
 
@@ -201,6 +202,8 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Knockdown | Lying on the floor after a tumble: how long before getting up, the bounce when hit there, the getup and its safe frames. `down_frames` is only for a fighter who presses nothing, and counts after the 25-frame bound: from frame 26 Attack, Special or Smash is the getup attack, a sideways push a getup roll, up the getup |
 | Match | Lives |
 | Stage | Where the four KO lines are. On the causeway the side ones sit 90 px further out, with its longer floor |
+
+**The camera** has no group. Its numbers are at the top of `view/fight_camera.gd`: change one, save, and start the game again (F5 reads only the data files). `MAX_ZOOM` is how near it comes: at 1.5 its nearest view is two thirds of the old screen's width. `ROOM` is the room it keeps round each fighter, in game px from his middle (left, top, width, height). `BODY` is the part of him the view widens to keep in, and `CATCH_UP` how far (game px) an edge may move in a frame to do it: 12 keeps up with most launches, and the fastest leave with their arrow; a big number would make the view jump. `FOLLOW` is how quickly it moves: 0.08 goes 8 % of the way each frame, 1 jumps at once. They change only what you see, never the fight. How far each picture of a stage follows the camera is its `parallax` in `art/stages/<id>/stage.json`: 1 moves with the stage, 0 stays on the screen.
 
 ## 8. Reading a move
 

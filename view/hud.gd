@@ -31,6 +31,7 @@ var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's, a stalled match's or the ending's lines, mid-screen
 var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
+var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var _canvas := Node2D.new()
 var _font: Font = Tempest.BODY
 var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
@@ -247,18 +248,26 @@ static func respawn_lift(f: Fighter) -> float:
 
 ## A fighter who is alive and off screen gets a triangle at the nearest edge, pointing at him (MVP §2.5).
 func _arrow(i: int) -> void:
+	var tri: PackedVector2Array = arrow(i)
+	if tri.is_empty():
+		return
+	_canvas.draw_colored_polygon(tri, colours[i])
+	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
+
+
+## Fighter i's arrow in view px, or none: he is OUT, respawning (gone, or on a platform the camera brings into view),
+## or his centre is in the camera's view.
+func arrow(i: int) -> PackedVector2Array:
 	var f: Fighter = sim.fighters[i]
-	if f.state == Fighter.State.OUT:
-		return
-	var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB) * WORLD_SCALE
+	if f.state == Fighter.State.OUT or f.state == Fighter.State.RESPAWN:
+		return PackedVector2Array()
+	var body: Vector2 = world * (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB))
 	if Rect2(Vector2.ZERO, VIEW).has_point(body):
-		return
+		return PackedVector2Array()
 	var edge := body.clamp(Vector2(14, 14), VIEW - Vector2(14, 14))
 	var dir := (body - edge).normalized()
 	var side := dir.orthogonal() * 9.0
-	var tri := PackedVector2Array([edge + dir * 13.0, edge - dir * 5.0 + side, edge - dir * 5.0 - side])
-	_canvas.draw_colored_polygon(tri, colours[i])
-	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
+	return PackedVector2Array([edge + dir * 13.0, edge - dir * 5.0 + side, edge - dir * 5.0 - side])
 
 
 func _band(r: Rect2, alpha := 0.5) -> void:

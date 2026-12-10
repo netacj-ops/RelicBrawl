@@ -10,6 +10,8 @@ extends Node2D
 ## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
 ## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
+## The camera (view/fight_camera.gd) moves and zooms this node, so the world moves under it, and the HUD and the
+## screens, on their own canvas layers, do not.
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
 ##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
@@ -63,6 +65,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var camera := FightCamera.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
 var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
@@ -128,6 +131,10 @@ func _ready() -> void:
 	if bad_controls != "":
 		hud.show_message(bad_controls, 300)
 	Input.joy_connection_changed.connect(_on_pad)
+	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
+	pixels.shader = preload("res://view/sharp_pixels.gdshader")
+	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
+	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
 	add_child(stage)
 	_set_stage(stage_id)
@@ -284,6 +291,7 @@ func _set_stage(id: String) -> void:
 	stage.show_stage(id)
 	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
 		drawn.set_light(StageView.info(id).get("light", {}))
+	_look()  # the new layers take the camera's view
 
 
 ## A word from the page's address in a browser (?name=value), or from the command line (name=value).
@@ -409,7 +417,8 @@ func _reset_view() -> void:
 		results.queue_free()
 		results = null
 	effects.clear()
-	position = Vector2.ZERO
+	camera.reset(sim)
+	_look()
 	hud.sim = sim
 	_show_fighters()
 	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
@@ -548,16 +557,30 @@ func _advance() -> void:
 	_after_step()
 
 
-## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the cycles' phases.
+## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the camera, the cycles' phases.
 func _after_step() -> void:
 	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
 	elif _won_at < 0:
 		_won_at = sim.frame
-	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
+	var shake: Vector2 = effects.step(sim.events, sim.fighters) * VIEW_SCALE
+	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
+	_look(shake)
 	for i in count:
 		_advance_phase(i)
+
+
+## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
+## arrows and the KO bursts take its edges. `shake` is the screen shake in view px. Not rounded, and the project does
+## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
+func _look(shake := Vector2.ZERO) -> void:
+	var t: Transform2D = camera.transform()
+	scale = t.get_scale() / VIEW_SCALE
+	position = t.origin + shake
+	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
+	hud.world = t
+	effects.view = camera.view
 
 
 ## The walk and run rule of MVP §8.6: the phase moves by the ground covered over the cycle's planted speed P,
