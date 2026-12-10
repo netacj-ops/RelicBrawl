@@ -428,6 +428,80 @@ def dair():
     return attack("dair", T, dair.__doc__)
 
 
+# ---------------------------------------------------------------- smashes and bair, second design (2026-12-10)
+# The owner: "the attact for tilts and smash attack should look difrent hand have there own hitboxes they should
+# look cool and styled", and "give samuri a new back air that spikes". These replace the usmash, dsmash and bair
+# above (the fsmash keeps its overhead lunge, which is already its own swing; only its hitboxes follow the arc).
+def usmash():
+    """A heaven thrust (the up tilt is a front-to-back arc). The charge: he sinks deep, both hands at his chest,
+    the blade straight up in front of his face. Then he springs onto his toes and drives the point straight up over
+    his head at full stretch, hangs there, and the blade tips over and falls behind him as he comes down."""
+    T = Tracks().key(0, **GUARD)
+    T.key(3, "out", root=(0, -7), hips=(-12, 0, 18), spine=-6, chest=(-8, 0, 24), sword=(10, 120, 90, 10, 0),
+          shield=(14, 124, 0, 10, 0), edge=1, feet=(-13, 13, 4.1, 4.1, 0, 0))
+    T.key(5, "out", root=(0, -11), hips=(-18, 0, 18), spine=-8, chest=(-10, 0, 22), sword=(4, 128, 92, 10, 0))
+    T.key(9, "io", root=(0, -12), sword=(2, 130, 90, 10, 0))
+    T.key(10, "in", root=(0, -7), hips=(-6, 0, 14))
+    T.key(11, "lin", root=(0, 2), hips=(2, 0, 10), spine=2, chest=(4, 0, 12), sword=(150, 10, 90, 8, 0),
+          shield=(146, 14, 0, 8, 0), feet=(-9, 9, 4.1, 4.1, -24, -24), toes=(24, 24), neck=-10)
+    T.key(12, "lin", root=(0, 5), sword=(172, 2, 91, 6, 0), shield=(168, 6, 0, 6, 0))
+    T.key(13, "lin", sword=(174, 2, 92, 6, 0))
+    T.key(18, "out", root=(0, 4), sword=(176, 6, 100, 6, 0))
+    T.key(24, "io", root=(0, 0), sword=(150, 40, 150, 10, 0), feet=FEET, toes=(0, 0), neck=2)
+    T.key(32, "io", sword=(80, 70, 190, 14, 0), root=(0, -2), hips=GUARD["hips"], chest=GUARD["chest"], spine=-2,
+          shield=(60, 70, 0, 10, 0))
+    T.key(40, "io", sword=(50, 60, 60, 14, 0), shield=(40, 60, 0, 10, 0), edge=-1)
+    T.key(46, "out", sword=G_SW, shield=G_SH)
+    return attack("usmash", T, usmash.__doc__)
+
+
+def dsmash():
+    """A two-sided ground stab (the down tilt is a sweep, so this one stabs). The charge: down on one knee, both
+    hands high at his chest, the point hanging straight down. He drives the point into the floor a long step in
+    front of him, wrenches it out, spins on the knee and stabs the floor behind him in a reverse grip, the stronger
+    one."""
+    T = Tracks().key(0, **GUARD)
+    T.key(2, "out", root=(0, -8), hips=(-14, 0, 20), spine=-6, chest=(-8, 0, 30), sword=(80, 110, -90, 12, 0),
+          shield=(84, 116, 0, 12, 0), feet=(-16, 16, 4.1, 4.1, 0, 0))
+    T.key(3, "out", root=(0, -12), hips=(-18, 0, 18), feet=(-18, 14, 4.1, 0.5, 0, -30))
+    T.key(6, "in", root=(1, -12), sword=(90, 120, -92, 12, 0))
+    T.key(7, "lin", root=(5, -12), hips=(-30, 0, 8), spine=-16, chest=(-24, 0, 6), sword=(118, 4, -48, 10, 0),
+          shield=(80, 8, 0, 10, 0))
+    T.key(8, "lin", sword=(116, 2, -52, 10, 0))
+    T.key(11, "io", root=(1, -12), hips=(-16, 0, 40), chest=(-8, 0, 70), sword=(60, 90, -80, 16, 0), grip=0,
+          shield=(-6, 30, 0, 6, 0))
+    T.key(13, "in", root=(-2, -12), hips=(-16, 0, 30), chest=(-10, 0, 60), sword=(-20, 40, -100, 20, 0))
+    T.key(14, "lin", root=(-5, -12), hips=(-26, 0, 34), spine=-14, chest=(-20, 0, 66), sword=(-28, 10, -150, 20, 0), grip=0, shield=(-6, 30, 0, 6, 0))
+    T.key(15, "lin", sword=(-30, 8, -152, 20, 0))
+    T.key(20, "out", sword=(-30, 10, -150, 20, 0))
+    T.key(30, "io", root=(-2, -10), hips=(-10, 0, 30), chest=(-6, 0, 50), sword=(20, 60, -60, 16, 0))
+    T.key(38, "io", root=(0, -6), hips=(-6, 0, 30), chest=(-4, 0, 40), grip=100, sword=(40, 60, 20, 16, 0),
+          shield=G_SH, feet=FEET)
+    T.key(44, "io", root=(0, -2), hips=GUARD["hips"], chest=GUARD["chest"], spine=-2)
+    T.key(48, "out", sword=G_SW)
+    return attack("dsmash", T, dsmash.__doc__)
+
+
+def bair():
+    """A reverse crescent that spikes: he twists his chest away, the blade goes up high behind his head, point up,
+    then he whips it down behind him in a crescent to point at the ground behind, his knees tucking forward. The
+    tip early is the spike; the blade's middle and the late tip send normally."""
+    T = Tracks().key(0, **AIRG)
+    T.key(3, "out", hips=(4, 0, 30), chest=(6, 0, 60), sword=(150, 60, 120, 16, 0), shield=(140, 70, 0, 14, 0),
+          legs=(40, -85, 60, -100, -15, -10))
+    T.key(6, "in", chest=(8, 0, 80), sword=(164, 50, 140, 18, 0))
+    T.key(7, "lin", sword=(150, 30, 175, 18, 0))
+    T.key(8, "lin", hips=(-4, 0, 36), chest=(-8, 0, 70), sword=(60, 20, -130, 18, 0), shield=(60, 26, 0, 12, 0),
+          legs=(60, -110, 75, -115, -15, -10))
+    T.key(9, "lin", sword=(40, 16, -110, 18, 0))
+    T.key(10, "lin", sword=(34, 16, -104, 18, 0))
+    T.key(14, "out", sword=(32, 18, -100, 18, 0))
+    T.key(26, "io", hips=(0, 0, 24), chest=(0, 0, 36), sword=(50, 80, 60, 14, 0), shield=(40, 60, 0, 10, 0))
+    T.key(34, "io", hips=AIRG["hips"], chest=AIRG["chest"], legs=AIR_LEGS)
+    T.key(39, "out", sword=G_SW, shield=G_SH)
+    return attack("bair", T, bair.__doc__)
+
+
 # ---------------------------------------------------------------- shared moves that are his own
 # The owner, as the full set started: "make sure the moves have there own style". Their lengths are game rules; the
 # poses are his: no shield, so he blocks with the blade; he wins with a blood-flick; in the air he keeps both hands
@@ -553,7 +627,7 @@ OWN = {"lab": lab, "idle": idle, "run": run, "walk": walk, "shield": shield, "fa
 BORROWED = ["skid", "crouch", "jumpsquat", "jump", "double_jump", "land", "tumble", "ledge_hang",
             "ledge_climb", "ledge_roll", "dizzy", "roll_f", "roll_b", "spot_dodge", "air_dodge", "hit", "turn",
             "turn_run", "dash", "landing_lag", "knockdown", "down_wait", "getup", "getup_roll_f", "getup_roll_b",
-            "ledge_catch", "getup_attack"]
+            "ledge_catch", "getup_attack", "teeter", "shield_break"]
 NAMES = sorted(set(OWN) - {"lab"} | set(BORROWED))
 
 
@@ -563,7 +637,7 @@ DRAWINGS = dict(walk=12, victory=8, skid=2, crouch=2, jumpsquat=2, jump=4, fall=
                 air_dodge=6, hit=5, turn=3, turn_run=4, dash=4, landing_lag=3, knockdown=6, down_wait=2, getup=7,
                 getup_roll_f=9, getup_roll_b=9, ledge_catch=4, getup_attack=9,
                 jab2=7, jab3=8, ftilt=8, utilt=9, dtilt=7, dash_attack=9, usmash=10, dsmash=11, nair=10, fair=8, bair=8,
-                uair=8, dair=8)
+                uair=8, dair=8, teeter=12, shield_break=18)
 
 
 def fewer(a, n):

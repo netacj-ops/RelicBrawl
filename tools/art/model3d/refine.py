@@ -149,18 +149,20 @@ def fsmash():
           shield=(60, 40, 0, 22, 0), feet=(-14, 17, 4.1, 6.8, 0, -25), toes=(0, 25))
     T.key(11, "io", root=(-6, -5), hips=(10, 0, 10), chest=(8, 0, 24), sword=(184, 16, 164, 4, 40),
           shield=(64, 36, 4, 22, 0), feet=(-14, 17, 4.1, 6.8, 0, -25), toes=(0, 25), spine=4, neck=-4)
-    # the throw: the front foot leaves the ground as the hips go, the chest whips round, the blade comes over
+    # the slam (second design, 2026-12-10: the owner wanted it to stop looking like the ftilt's level thrust): the
+    # front foot stamps as the blade comes over the top and is driven down through the hit to the floor in front,
+    # the body folding deep over it, the shield flung up and back for balance
     T.key(12, "in", root=(0, -5), hips=(-2, 0, 10), feet=(-14, 22, 4.1, 8.0, 0, 8), toes=(0, 0),
-          sword=(192, 6, 118, 4, 10))
-    T.key(13, "lin", root=(6, -6), hips=(-6, 0, 10), spine=-6, chest=(-8, 0, 10), neck=4,
-          feet=(-14, 27, 4.1, 4.6, 0, 0), sword=(195, -1, 57, 4, -31), shield=(35, 50, 0, 22, 0))
-    T.key(14, "lin", root=(11, -7), hips=(-12, 0, 10), spine=-12, chest=(-14, 0, -18),
-          feet=(-13, 27, 7.1, 4.6, -30, 0), toes=(30, 0), sword=(116, 4, -6, 23, -25), shield=(-10, 90, 0, 22, 0))
-    # past the hit and back while it is live
-    T.key(15, "lin", root=(12, -8), sword=(106, 2, -20, 23, -25), chest=(-15, 0, -22))
-    T.key(17, "out", sword=(112, 6, -11, 23, -25), chest=(-14, 0, -19), shield=(-16, 88, 2, 22, 0))
-    T.key(25, "io", root=(11, -8), sword=(104, 4, -22, 30, -27), hips=(-12, 0, 10), spine=-10, neck=0,
-          chest=(-12, 0, -20), shield=(8, 78, -2, 22, 0), feet=(-13, 27, 7.1, 4.6, -30, 0), toes=(30, 0))
+          sword=(196, 6, 128, 4, 10))
+    T.key(13, "lin", root=(6, -8), hips=(-10, 0, 10), spine=-10, chest=(-10, 0, 10), neck=4,
+          feet=(-14, 27, 4.1, 4.6, 0, 0), sword=(150, 0, 60, 6, -20), shield=(90, 30, 0, 22, 0))
+    T.key(14, "lin", root=(11, -13), hips=(-22, 0, 10), spine=-20, chest=(-22, 0, 4), neck=10,
+          feet=(-13, 27, 7.1, 4.6, -30, 0), toes=(30, 0), sword=(96, 4, -10, 16, -25), shield=(140, 30, 0, 30, 0))
+    # down through the floor while it is live
+    T.key(15, "lin", root=(12, -14), sword=(92, 4, -24, 18, -25), chest=(-26, 0, 2))
+    T.key(17, "out", root=(12, -14), sword=(88, 6, -30, 20, -25), chest=(-26, 0, 0), shield=(130, 30, 0, 30, 0))
+    T.key(25, "io", root=(11, -13), sword=(86, 6, -32, 22, -25), hips=(-20, 0, 10), spine=-18, neck=6,
+          chest=(-24, 0, 0), shield=(90, 50, -2, 26, 0), feet=(-13, 27, 7.1, 4.6, -30, 0), toes=(30, 0))
     # home: the body rises first, the back heel comes down, the sword arm trails, the front foot steps back last
     T.key(33, "io", root=(5, -5), hips=(-6, 0, 10), spine=-6, neck=4, chest=(-6, 0, 6),
           feet=(-14, 27, 4.1, 4.6, 0, 0), toes=(0, 0))
@@ -728,13 +730,136 @@ def ledge_catch():
     return a
 
 
+# ---------------------------------------------------------------- up and down smash, second design (2026-12-10)
+# The owner: "the attact for tilts and smash attack should look difrent hand have there own hitboxes". His up tilt
+# is an arc over his head and his down tilt a low poke, so these two are built round his shield instead.
+def usmash():
+    """44 frames, charge on 5, active 11 to 15. A shield-and-blade uppercut: he sinks deep behind the shield with
+    the sword cocked low behind his hip (the charge holds there), then springs onto his toes and punches the shield
+    straight up over his head as the blade thrusts up beside it, point to the sky; he hangs at full stretch and
+    comes down with the blade falling back over his shoulder."""
+    T = Tracks()
+    T.key(0, root=(0, 0), hips=(0, 0, 10), spine=-4, chest=(-4, 0, 12), neck=4, look=0,
+          sword=GUARD_SW, shield=GUARD_SH, feet=(-14, 15, 4.1, 4.1, 0, 0), toes=(0, 0))
+    T.key(3, "out", root=(0, -6), hips=(-14, 0, 10), spine=-8, chest=(-8, 0, 20), sword=(-30, 60, -150, 20, 0),
+          shield=(30, 50, -10, 22, 0))
+    T.key(5, "out", root=(0, -10), hips=(-20, 0, 10), spine=-12, chest=(-10, 0, 24), sword=(-36, 64, -156, 22, 0),
+          shield=(36, 44, -12, 22, 0), feet=(-16, 17, 4.1, 4.1, 0, 0))
+    T.key(9, "io", root=(0, -11))
+    T.key(10, "in", root=(0, -6), hips=(-6, 0, 10))
+    T.key(11, "lin", root=(0, 2), hips=(4, 0, 10), spine=4, chest=(6, 0, 10), neck=-8, look=20,
+          sword=(160, 6, 88, 10, 0), shield=(150, 10, 0, 22, 0), feet=(-12, 13, 6.0, 6.0, -25, -20), toes=(25, 20))
+    T.key(12, "lin", root=(0, 5), sword=(176, 2, 90, 8, 0), shield=(170, 6, 0, 22, 0))
+    T.key(15, "out", root=(0, 5), sword=(178, 4, 94, 8, 0))
+    T.key(22, "io", root=(0, 0), sword=(170, 30, 140, 10, 0), shield=(80, 50, -6, 22, 0),
+          feet=(-14, 15, 4.1, 4.1, 0, 0), toes=(0, 0), look=6, neck=2)
+    T.key(32, "io", hips=(0, 0, 10), spine=-4, chest=(-4, 0, 12), neck=4, look=0, sword=(60, 60, 40, 20, -20),
+          shield=GUARD_SH)
+    T.key(40, "out", sword=GUARD_SW)
+    return acted("usmash", 44, T, [(0, "ready"), (1, "windup"), (10, "swing"), (11, "hit"), (16, "follow"),
+                                   (24, "recover"), (40, "ready")], usmash.__doc__.split(". ", 1)[1], trails=(11, 12))
+
+
+def dsmash():
+    """46 frames, charge on 4, active 8 to 10 and 16 to 18. A shield slam, then a stab behind: he rises with the
+    shield lifted high and the sword raised point down (the charge holds there), drops onto one knee and slams the
+    shield's rim into the floor in front of him, then twists and drives the sword point down into the floor behind
+    his back foot."""
+    T = Tracks()
+    T.key(0, root=(0, 0), hips=(0, 0, 10), spine=-4, chest=(-4, 0, 12), neck=4, look=0,
+          sword=GUARD_SW, shield=GUARD_SH, feet=(-14, 15, 4.1, 4.1, 0, 0), toes=(0, 0))
+    T.key(3, "out", root=(0, 1), hips=(4, 0, 10), spine=2, chest=(4, 0, 16), sword=(150, 40, -90, 20, 0),
+          shield=(160, 20, 0, 22, 0))
+    T.key(4, "out", root=(0, 2), sword=(156, 40, -92, 20, 0), shield=(168, 16, 0, 22, 0))
+    T.key(7, "in", root=(2, -10), hips=(-18, 0, 10), spine=-12, chest=(-14, 0, 8))
+    T.key(8, "lin", root=(3, -16), hips=(-26, 0, 10), spine=-16, chest=(-18, 0, 4), neck=8,
+          shield=(70, 10, 0, 22, 0), feet=(-16, 20, 4.1, 0.6, 0, -30))
+    T.key(10, "out", shield=(66, 12, 0, 22, 0))
+    T.key(14, "in", root=(0, -16), chest=(-10, 0, 50), sword=(120, 60, -88, 20, 0), shield=(40, 40, 0, 22, 0))
+    T.key(16, "lin", root=(-2, -16), hips=(-20, 0, 40), chest=(-16, 0, 90), sword=(-40, 40, -92, 26, 0))
+    T.key(18, "out", sword=(-44, 36, -90, 26, 0))
+    T.key(28, "io", root=(0, -10), hips=(-10, 0, 20), chest=(-8, 0, 40), sword=(20, 60, -40, 20, -20),
+          shield=(30, 60, -6, 22, 0))
+    T.key(36, "io", root=(0, 0), hips=(0, 0, 10), spine=-4, chest=(-4, 0, 12), neck=4,
+          feet=(-14, 15, 4.1, 4.1, 0, 0), shield=GUARD_SH)
+    T.key(42, "out", sword=GUARD_SW)
+    return acted("dsmash", 46, T, [(0, "ready"), (1, "windup"), (7, "swing"), (8, "hit"), (11, "follow"),
+                                   (14, "swing"), (16, "hit"), (19, "follow"), (26, "recover"), (42, "ready")],
+                 dsmash.__doc__.split(". ", 1)[1], trails=(8, 16))
+
+
+# ---------------------------------------------------------------- teeter and shield break (2026-12-10)
+# The owner: "the samuri edge wobble and when he gets poped for the daze he turns into the gladiator". The view had
+# no drawings for these two (view/main.gd STAND_FOR); the Ronin borrows both (fighters/ronin_anims.py BORROWED).
+def teeter():
+    """A loop of 48 frames, feet planted at the edge in front of him. He pitches forward over the drop looking down
+    at it, both arms flung up and wheeling forward, catches himself, rocks back upright with the arms low, and
+    pitches over again; the head and arms trail the body."""
+    T = Tracks()
+    T.key(0, root=(2, -1), hips=(-8, 0, 10), spine=-10, chest=(-12, 0, 12), neck=-12, look=-10,
+          sword=(150, 20, 120, 30, 0), shield=(100, 40, 0, 40, 0), feet=(-14, 15, 4.1, 4.1, 0, 0), toes=(0, 0))
+    T.key(12, "io", root=(4, -2), hips=(-12, 0, 10), spine=-16, chest=(-18, 0, 12), neck=-16, look=-16,
+          sword=(70, 30, 40, 34, 0), shield=(60, 40, 0, 34, 0))
+    T.key(24, "io", root=(-2, -1), hips=(2, 0, 10), spine=0, chest=(4, 0, 12), neck=4, look=0,
+          sword=(-10, 40, -60, 30, 0), shield=(0, 50, 0, 30, 0))
+    T.key(36, "io", root=(0, -1), hips=(-4, 0, 10), spine=-6, chest=(-6, 0, 12), neck=-6, look=-6,
+          sword=(100, 30, 80, 32, 0), shield=(70, 44, 0, 36, 0))
+    T.key(48, "io", root=(2, -1), hips=(-8, 0, 10), spine=-10, chest=(-12, 0, 12), neck=-12, look=-10,
+          sword=(150, 20, 120, 30, 0), shield=(100, 40, 0, 40, 0))
+    a = acted("teeter", 48, T, [(0, None)], teeter.__doc__.split(". ", 1)[1])
+    a["loop"] = True
+    return a
+
+
+def shield_break():
+    """40 frames in the air (the sim launches him; the view holds frame 39 until he lands, then BREAK_DOWN and
+    dizzy). The shield bursts: he is thrown up and back, arched, head snapped back, both arms flung wide and the
+    legs kicked out; at the top he goes limp, curls a little and starts to drop, the sword and shield dangling."""
+    T = Tracks()
+    T.key(0, root=(0, 2), legs=(-6, -6, 8, -14, -35, -30), hips=(6, 0, 10), spine=4, chest=(8, 0, 12), neck=10,
+          look=10, sword=(20, 50, -20, 30, 0), shield=(40, 40, 0, 26, 0))
+    T.key(4, "out", root=(-3, 4), legs=(-24, -20, -10, -30, -20, -10), hips=(18, 0, 10), spine=12, chest=(16, 0, 12),
+          neck=22, look=24, sword=(120, 10, 140, 60, 0), shield=(-50, 20, 0, 50, 0))
+    T.key(14, "io", root=(-4, 5), legs=(-18, -30, -4, -40, -20, -12), hips=(20, 0, 10), spine=14, chest=(18, 0, 12),
+          neck=20, look=20, sword=(140, 20, 160, 56, 0), shield=(-60, 24, 0, 54, 0))
+    T.key(26, "io", root=(-2, 3), legs=(20, -50, 36, -66, -25, -20), hips=(0, 0, 10), spine=-6, chest=(-4, 0, 12),
+          neck=-10, look=-12, sword=(30, 60, -40, 40, 0), shield=(30, 50, -20, 34, 0))
+    T.key(39, "io", root=(0, 2), legs=(10, -40, 24, -56, -28, -20), hips=(-4, 0, 10), spine=-10, chest=(-8, 0, 12),
+          neck=-16, look=-16, sword=(-10, 40, -80, 30, 0), shield=(-4, 40, -40, 30, 0))
+    return acted("shield_break", 40, T, [(0, None)], shield_break.__doc__.split(". ", 1)[1])
+
+
+def air_dodge():
+    """103 frames, the longest air dodge (up; neutral 47, side 79, down 64 stop earlier). From the fall he pulls in
+    (0-3) and snaps into a tuck turned away (4-10), then stretches out into a glide, arms and legs trailing, and
+    over the rest opens slowly back into the fall's pose, never still: the arms and legs keep drifting."""
+    T = Tracks()
+    T.key(0, root=(0, 1), legs=(12, -66, 40, -78, -28, -20), hips=(6, 0, 10), spine=2, chest=(3, 0, 12), neck=2,
+          look=-8, sword=(58, 44, 66, 50, -40), shield=(80, 30, 14, 30, 0))
+    T.key(3, "out", root=(0, 2), legs=(40, -80, 60, -96, -15, -10), hips=(-6, 0, 10), spine=-4, chest=(-4, 0, 12),
+          sword=(40, 80, -10, 20, -20), shield=(40, 55, -6, 22, 0), look=-4)
+    T.key(6, "out", root=(0, 3), legs=(75, -120, 90, -125, -15, -10), hips=(-12, 0, 10), spine=-8, chest=(-6, 0, -20),
+          neck=0, look=-10, sword=(35, 100, -20, 12, 0), shield=(30, 70, -10, 18, 0))
+    T.key(10, "io", legs=(78, -124, 92, -128, -15, -10), chest=(-8, 0, -24))
+    T.key(20, "io", root=(0, 1), legs=(-10, -20, 10, -30, -30, -25), hips=(8, 0, 10), spine=4, chest=(6, 0, 12),
+          neck=2, look=0, sword=(-40, 20, -150, 30, 0), shield=(-30, 30, 0, 30, 0))
+    T.key(36, "io", legs=(-4, -26, 14, -36, -30, -25), sword=(-30, 26, -140, 32, 0), shield=(-20, 34, 0, 30, 0))
+    T.key(60, "io", legs=(6, -50, 30, -64, -28, -20), hips=(4, 0, 10), spine=2, chest=(4, 0, 12),
+          sword=(20, 40, 20, 40, -30), shield=(50, 34, 6, 28, 0), look=-4)
+    T.key(80, "io", legs=(12, -66, 40, -78, -28, -20), hips=(6, 0, 10), chest=(3, 0, 12), look=-8,
+          sword=(58, 44, 66, 50, -40), shield=(80, 30, 14, 30, 0))
+    T.key(102, "io", legs=(16, -62, 44, -74, -28, -20), sword=(62, 40, 70, 50, -40), shield=(84, 28, 16, 30, 0))
+    return acted("air_dodge", 103, T, [(0, None)], air_dodge.__doc__.split(". ", 1)[1])
+
+
 def jab1():
     a = ma.jab1()
     a["roles"] = ["ready", "windup", "hit", "follow", "recover", "ready"]     # mvp_frames.ROLES
     return a
 
 
-OWN = {"walk": walk, "run": run, "fsmash": fsmash, "hit": hit, "fall": fall, "jump": jump, "tumble": tumble,
+OWN = {"walk": walk, "run": run, "fsmash": fsmash, "usmash": usmash, "dsmash": dsmash, "teeter": teeter,
+       "shield_break": shield_break, "air_dodge": air_dodge, "hit": hit, "fall": fall, "jump": jump, "tumble": tumble,
        "turn": turn, "turn_run": turn_run, "dash": dash, "land": land, "landing_lag": landing_lag,
        "knockdown": knockdown, "down_wait": down_wait, "getup": getup, "getup_roll_f": getup_roll_f,
        "getup_roll_b": getup_roll_b, "getup_attack": getup_attack, "ledge_catch": ledge_catch}

@@ -1,0 +1,792 @@
+{
+ "name": "ledge_catch",
+ "len": 12,
+ "loop": false,
+ "active": [],
+ "charge": null,
+ "poses": {
+  "f00": {
+   "root": [
+    5.87,
+    -10.0
+   ],
+   "bones": {
+    "hips": [
+     12,
+     0,
+     10
+    ],
+    "spine": 6,
+    "chest": [
+     6,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     8.85,
+     4.05,
+     -3.9
+    ],
+    "upperarm.R": [
+     94.99,
+     12,
+     0
+    ],
+    "forearm.R": 3.22,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     70,
+     22,
+     0
+    ],
+    "forearm.L": 30,
+    "hand.L": [
+     -34,
+     12,
+     0
+    ],
+    "foot.R": [
+     -35,
+     15,
+     0
+    ],
+    "foot.L": [
+     -30,
+     5,
+     0
+    ],
+    "thigh.R": -26,
+    "shin.R": -20,
+    "thigh.L": -6,
+    "shin.L": -36
+   }
+  },
+  "f01": {
+   "root": [
+    6.37,
+    -8.5
+   ],
+   "bones": {
+    "hips": [
+     -2.88,
+     0,
+     10
+    ],
+    "spine": 0.75,
+    "chest": [
+     1.62,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     21.46,
+     7.7,
+     -5.16
+    ],
+    "upperarm.R": [
+     111.03,
+     12,
+     0
+    ],
+    "forearm.R": 19.35,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     30.4,
+     19.12,
+     0
+    ],
+    "forearm.L": 26.4,
+    "hand.L": [
+     33.71,
+     12,
+     0
+    ],
+    "foot.R": [
+     -24.06,
+     15,
+     0
+    ],
+    "foot.L": [
+     -23.44,
+     5,
+     0
+    ],
+    "thigh.R": 18.62,
+    "shin.R": -41.88,
+    "thigh.L": 32.5,
+    "shin.L": -54.38
+   }
+  },
+  "f02": {
+   "root": [
+    7.48,
+    -8.22
+   ],
+   "bones": {
+    "hips": [
+     -13.5,
+     0,
+     10
+    ],
+    "spine": -3.0,
+    "chest": [
+     -1.5,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     30.38,
+     10.78,
+     -6.78
+    ],
+    "upperarm.R": [
+     104.21,
+     12,
+     0
+    ],
+    "forearm.R": 70.1,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -0.4,
+     16.88,
+     0
+    ],
+    "forearm.L": 23.6,
+    "hand.L": [
+     84.8,
+     12,
+     0
+    ],
+    "foot.R": [
+     -16.25,
+     15,
+     0
+    ],
+    "foot.L": [
+     -18.75,
+     5,
+     0
+    ],
+    "thigh.R": 50.5,
+    "shin.R": -57.5,
+    "thigh.L": 60.0,
+    "shin.L": -67.5
+   }
+  },
+  "f03": {
+   "root": [
+    8.15,
+    -8.06
+   ],
+   "bones": {
+    "hips": [
+     -19.88,
+     0,
+     10
+    ],
+    "spine": -5.25,
+    "chest": [
+     -3.38,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     35.68,
+     12.95,
+     -8.14
+    ],
+    "upperarm.R": [
+     112.17,
+     12,
+     0
+    ],
+    "forearm.R": 83.98,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -22.4,
+     15.28,
+     0
+    ],
+    "forearm.L": 21.6,
+    "hand.L": [
+     119.31,
+     12,
+     0
+    ],
+    "foot.R": [
+     -11.56,
+     15,
+     0
+    ],
+    "foot.L": [
+     -15.94,
+     5,
+     0
+    ],
+    "thigh.R": 69.62,
+    "shin.R": -66.88,
+    "thigh.L": 76.5,
+    "shin.L": -75.38
+   }
+  },
+  "f04": {
+   "root": [
+    8.37,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -22.0,
+     0,
+     10
+    ],
+    "spine": -6.0,
+    "chest": [
+     -4.0,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     37.44,
+     13.74,
+     -8.68
+    ],
+    "upperarm.R": [
+     115.98,
+     12,
+     0
+    ],
+    "forearm.R": 87.26,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -35.6,
+     14.32,
+     0
+    ],
+    "forearm.L": 20.4,
+    "hand.L": [
+     137.2,
+     12,
+     0
+    ],
+    "foot.R": [
+     -10.0,
+     15,
+     0
+    ],
+    "foot.L": [
+     -15.0,
+     5,
+     0
+    ],
+    "thigh.R": 76.0,
+    "shin.R": -70.0,
+    "thigh.L": 82.0,
+    "shin.L": -78.0
+   }
+  },
+  "f05": {
+   "root": [
+    8.06,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -18.56,
+     0,
+     10
+    ],
+    "spine": -4.75,
+    "chest": [
+     -2.91,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     34.08,
+     12.2,
+     -7.69
+    ],
+    "upperarm.R": [
+     109.38,
+     12,
+     0
+    ],
+    "forearm.R": 82.28,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -40.0,
+     14.0,
+     0
+    ],
+    "forearm.L": 20.0,
+    "hand.L": [
+     136.22,
+     12,
+     0
+    ],
+    "foot.R": [
+     -12.34,
+     15,
+     0
+    ],
+    "foot.L": [
+     -16.56,
+     5,
+     0
+    ],
+    "thigh.R": 67.88,
+    "shin.R": -73.44,
+    "thigh.L": 73.88,
+    "shin.L": -81.12
+   }
+  },
+  "f06": {
+   "root": [
+    7.37,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -11.0,
+     0,
+     10
+    ],
+    "spine": -2.0,
+    "chest": [
+     -0.5,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     26.63,
+     9.24,
+     -6.0
+    ],
+    "upperarm.R": [
+     100.53,
+     12,
+     0
+    ],
+    "forearm.R": 64.86,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -30.15,
+     14.0,
+     0
+    ],
+    "forearm.L": 18.7,
+    "hand.L": [
+     114.95,
+     12,
+     0
+    ],
+    "foot.R": [
+     -17.5,
+     15,
+     0
+    ],
+    "foot.L": [
+     -20.0,
+     5,
+     0
+    ],
+    "thigh.R": 50.0,
+    "shin.R": -81.0,
+    "thigh.L": 56.0,
+    "shin.L": -88.0
+   }
+  },
+  "f07": {
+   "root": [
+    6.68,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -3.44,
+     0,
+     10
+    ],
+    "spine": 0.75,
+    "chest": [
+     1.91,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     19.1,
+     6.69,
+     -4.86
+    ],
+    "upperarm.R": [
+     103.04,
+     12,
+     0
+    ],
+    "forearm.R": 32.23,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -11.85,
+     14.0,
+     0
+    ],
+    "forearm.L": 16.3,
+    "hand.L": [
+     86.33,
+     12,
+     0
+    ],
+    "foot.R": [
+     -22.66,
+     15,
+     0
+    ],
+    "foot.L": [
+     -23.44,
+     5,
+     0
+    ],
+    "thigh.R": 32.12,
+    "shin.R": -88.56,
+    "thigh.L": 38.12,
+    "shin.L": -94.88
+   }
+  },
+  "f08": {
+   "root": [
+    6.37,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     0.0,
+     0,
+     10
+    ],
+    "spine": 2.0,
+    "chest": [
+     3.0,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     15.67,
+     5.63,
+     -4.49
+    ],
+    "upperarm.R": [
+     113.21,
+     12,
+     0
+    ],
+    "forearm.R": 3.22,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -2.0,
+     14.0,
+     0
+    ],
+    "forearm.L": 15.0,
+    "hand.L": [
+     72.0,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25.0,
+     15,
+     0
+    ],
+    "foot.L": [
+     -25.0,
+     5,
+     0
+    ],
+    "thigh.R": 24.0,
+    "shin.R": -92.0,
+    "thigh.L": 30.0,
+    "shin.L": -98.0
+   }
+  },
+  "f09": {
+   "root": [
+    6.5,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -1.56,
+     0,
+     10
+    ],
+    "spine": 1.48,
+    "chest": [
+     2.74,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     16.91,
+     6.02,
+     -4.61
+    ],
+    "upperarm.R": [
+     110.52,
+     12,
+     0
+    ],
+    "forearm.R": 12.61,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -5.37,
+     14.0,
+     0
+    ],
+    "forearm.L": 15.0,
+    "hand.L": [
+     77.71,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25.0,
+     15,
+     0
+    ],
+    "foot.L": [
+     -25.0,
+     5,
+     0
+    ],
+    "thigh.R": 28.15,
+    "shin.R": -94.07,
+    "thigh.L": 33.89,
+    "shin.L": -99.81
+   }
+  },
+  "f10": {
+   "root": [
+    6.74,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -4.44,
+     0,
+     10
+    ],
+    "spine": 0.52,
+    "chest": [
+     2.26,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     19.2,
+     6.76,
+     -4.87
+    ],
+    "upperarm.R": [
+     101.54,
+     12,
+     0
+    ],
+    "forearm.R": 36.77,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -11.63,
+     14.0,
+     0
+    ],
+    "forearm.L": 15.0,
+    "hand.L": [
+     88.29,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25.0,
+     15,
+     0
+    ],
+    "foot.L": [
+     -25.0,
+     5,
+     0
+    ],
+    "thigh.R": 35.85,
+    "shin.R": -97.93,
+    "thigh.L": 41.11,
+    "shin.L": -103.19
+   }
+  },
+  "f11": {
+   "root": [
+    6.87,
+    -8.0
+   ],
+   "bones": {
+    "hips": [
+     -6,
+     0,
+     10
+    ],
+    "spine": 0,
+    "chest": [
+     2,
+     0,
+     12
+    ],
+    "neck": 0,
+    "head": [
+     20.44,
+     7.17,
+     -5.03
+    ],
+    "upperarm.R": [
+     99.94,
+     12,
+     0
+    ],
+    "forearm.R": 44.55,
+    "hand.R": [
+     0,
+     0,
+     90
+    ],
+    "upperarm.L": [
+     -15,
+     14,
+     0
+    ],
+    "forearm.L": 15,
+    "hand.L": [
+     94,
+     12,
+     0
+    ],
+    "foot.R": [
+     -25,
+     15,
+     0
+    ],
+    "foot.L": [
+     -25,
+     5,
+     0
+    ],
+    "thigh.R": 40,
+    "shin.R": -100,
+    "thigh.L": 45,
+    "shin.L": -105
+   }
+  }
+ },
+ "drawings": [
+  {
+   "at": 0,
+   "pose": "f00"
+  },
+  {
+   "at": 1,
+   "pose": "f01"
+  },
+  {
+   "at": 2,
+   "pose": "f02"
+  },
+  {
+   "at": 3,
+   "pose": "f03"
+  },
+  {
+   "at": 4,
+   "pose": "f04"
+  },
+  {
+   "at": 5,
+   "pose": "f05"
+  },
+  {
+   "at": 6,
+   "pose": "f06"
+  },
+  {
+   "at": 7,
+   "pose": "f07"
+  },
+  {
+   "at": 8,
+   "pose": "f08"
+  },
+  {
+   "at": 9,
+   "pose": "f09"
+  },
+  {
+   "at": 10,
+   "pose": "f10"
+  },
+  {
+   "at": 11,
+   "pose": "f11"
+  }
+ ],
+ "_note": "Made by tools/art/model3d/refine.py. 12 frames, on LEDGE_HANG's first frames (he cannot act before the 20th), then the hang loop from its first\n    drawing. Frame 0 is the reach: the sim draws him halfway to the hang point there, so the arm is at full stretch\n    and the hand not yet home, the body still coming in from outside with the legs trailing. From frame 1 the palm\n    is on the corner: the body swings in under the ledge, back out a little, and settles into the hang's pose."
+}

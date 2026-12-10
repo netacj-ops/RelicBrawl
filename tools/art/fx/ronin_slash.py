@@ -144,7 +144,7 @@ def sheet(name, b, move):
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     blades = json.loads(BLADES.read_text(encoding="utf-8"))["moves"]
-    moves = json.loads((ROOT / "content/moves/katana.json").read_text(encoding="utf-8"))["moves"]
+    moves = json.loads((ROOT / (sys.argv[2] if len(sys.argv) > 2 else "content/moves/katana.json")).read_text(encoding="utf-8"))["moves"]
     man = {"_note": "The Ronin's slash arcs, one sheet a move: `frames` cells of `cell` in a row, drawn in his own cell "
                     "(anchor on his ground point, facing right; flip with facing), one cell a game frame (`ticks`) from "
                     "the move's state_frame `start`. Over his frame, under the hit effects. Made by "
