@@ -245,6 +245,7 @@ func test_real_keys_and_a_real_pad_merge() -> void:
 func test_a_key_tapped_inside_one_drawn_frame_counts_for_one_tick() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	game.cpu_mode = Bot.Mode.OFF  # player 2 is keyboard 2
 	await wait_process_frames(2)  # the closed screens are freed: until then they still take key events

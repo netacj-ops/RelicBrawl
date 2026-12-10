@@ -136,6 +136,7 @@ func test_the_key_hint_counts_only_the_fights_frames() -> void:
 	var game := _game()
 	_tick(game, Main.HINT_FRAMES)  # 10 s on the menu
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	_tick(game, 60)  # and 1 on the stage select
 	game.picker.chosen.emit("swamp")
 	_tick(game)
@@ -152,6 +153,7 @@ func test_the_key_hint_counts_only_the_fights_frames() -> void:
 func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
 	var game := _game()
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	_key(game, KEY_F2)
 	game.sim.fighters[1].lives = 0  # frozen, and won (as by stepping with the period)
@@ -196,6 +198,7 @@ func test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay
 func test_after_a_win_the_menu_shows_a_fresh_fight_behind_it() -> void:
 	var game := _game()
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	game.sim.fighters[1].lives = 0  # player 1 wins
 	_key(game, KEY_ESCAPE)
@@ -216,6 +219,7 @@ func test_f11_is_in_the_hint_and_works_on_every_screen() -> void:
 	_key(game, KEY_F11)
 	assert_eq(box.mode, Window.MODE_FULLSCREEN, "on the menu")
 	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	_key(game, KEY_F11)
 	assert_eq(box.mode, Window.MODE_WINDOWED, "on the stage select")
 	game.picker.chosen.emit("swamp")
