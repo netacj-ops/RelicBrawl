@@ -192,3 +192,13 @@ func test_the_respawn_platform_comes_down_on_screen() -> void:
 	f.state_frame = Fighter.RESPAWN_WAIT - 3
 	assert_gt(Hud.respawn_lift(f), 0.0, "still coming down just before")
 
+
+## The visual audit: the win banner said "PLAYER 2 WINS" while the results said "RONIN WINS". Both name him one way.
+func test_the_win_banner_names_the_winner_as_the_results_do() -> void:
+	var names := PackedStringArray(["gladiator", "ronin"])
+	var tags := PackedStringArray(["P1", "CPU"])
+	assert_eq(ResultsScreen.fighter_name(names, tags, 1), "Ronin")
+	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["ronin", "ronin"]), tags, 1), "CPU Ronin", "a mirror match")
+	assert_eq(ResultsScreen.fighter_name(PackedStringArray(), tags, 1), "Player 2", "no fighters named: as before")
+	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["", ""]), tags, 0), "Player 1")
+

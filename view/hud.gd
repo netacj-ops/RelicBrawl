@@ -134,7 +134,7 @@ func _paint() -> void:
 	var w: int = sim.winner()
 	if w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
-		var won: String = "DRAW" if w == -2 else "PLAYER %d WINS" % (w + 1)
+		var won: String = "DRAW" if w == -2 else "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w).to_upper()  # as the results name him
 		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else colours[w].lightened(0.45), true)
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
 

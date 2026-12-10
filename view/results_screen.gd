@@ -170,11 +170,16 @@ func _name(i: int) -> String:
 
 ## The fighter's name; in a mirror match with the HUD's tag first, "CPU Gladiator" or "P1 Gladiator".
 func _fighter(i: int) -> String:
-	if i >= _sim_names.size():
+	return fighter_name(_sim_names, _names, i)
+
+
+## _fighter's rule for any screen: the HUD's win banner names him the same way.
+static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray, i: int) -> String:
+	if i >= sim_names.size() or sim_names[i] == "":  # "" = the sim's own moves: no fighter name
 		return "Player %d" % (i + 1)
-	var f: String = _sim_names[i].capitalize()
-	var tag: String = "CPU" if i < _names.size() and _names[i] == "CPU" else "P%d" % (i + 1)
-	return "%s %s" % [tag, f] if _sim_names.count(_sim_names[i]) > 1 else f
+	var f: String = sim_names[i].capitalize()
+	var tag: String = "CPU" if i < names.size() and names[i] == "CPU" else "P%d" % (i + 1)
+	return "%s %s" % [tag, f] if sim_names.count(sim_names[i]) > 1 else f
 
 
 func _process(delta: float) -> void:
