@@ -57,8 +57,9 @@ func test_the_join_field_takes_a_code_or_a_pasted_link() -> void:
 ## goes the same way (view/main.gd).
 func test_a_code_the_room_server_would_refuse_is_not_tried_and_the_menu_says_why() -> void:
 	var game := _game()
-	var why := {"": "Type your friend's code", "AB": "Too short", "ABCDEFGHI": "Too long", "AB-CD": "no \"-\"", "qw rt": "no \" \"",
+	var why := {"": "Type a code", "AB": "Too short", "ABCDEFGHI": "Too long", "AB-CD": "no \"-\"", "qw rt": "no \" \"",
 		"https://example.test/?join=AB_CD": "no \"_\""}
+	assert_false(game.menu._why.visible, "no line for it before a code is refused")
 	for typed: String in why:
 		game.menu._code.text_submitted.emit(typed)
 		assert_null(game.net, "'%s': no room is tried" % typed)
@@ -66,6 +67,7 @@ func test_a_code_the_room_server_would_refuse_is_not_tried_and_the_menu_says_why
 		if game.menu == null:
 			return
 		assert_string_contains(game.menu._why.text, why[typed], "'%s': it says why" % typed)
+	assert_true(game.menu._why.visible, "the line is shown")
 	assert_eq(game.menu._code.text, "AB_CD", "the field shows the code it read")
 
 

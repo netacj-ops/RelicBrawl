@@ -27,6 +27,7 @@ func _init() -> void:
 	add_button(row, "Join", func() -> void: join_code(_code.text)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_button(box, "Controls", controls.emit)
 	box.add_child(_why)
+	_why.visible = false  # until a code is refused: no empty line under the menu
 	first.grab_focus.call_deferred()
 
 
@@ -96,9 +97,10 @@ func join_code(text: String) -> void:
 		return
 	_code.text = code
 	_code.grab_focus()
+	_why.visible = true
 	if code == "":
-		_why.text = "Type your friend's code, or paste his link"
+		_why.text = "Type a code or paste the link"
 	elif bad != null:
-		_why.text = "A code has only letters and digits, no \"%s\"" % bad.get_string()
-	else:
-		_why.text = "Too %s: a code has 3 to 8 letters or digits" % ("short" if code.length() < 3 else "long")
+		_why.text = "Letters and digits only, no \"%s\"" % bad.get_string()
+	else:  # each line no wider than the menu's buttons
+		_why.text = "Too %s: 3 to 8 letters or digits" % ("short" if code.length() < 3 else "long")
