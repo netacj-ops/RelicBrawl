@@ -133,12 +133,14 @@ if (shot.data) writeFileSync(join(tmpdir(), "rb-two-tab.png"), Buffer.from(shot.
 const stalled = Object.keys(heard).filter((seat) => Date.now() - heard[seat] > 15000);
 browser.kill();
 // Every seat prints the checksum of the same confirmed frames: all that printed a frame must agree on it.
-const sums = {}, last = {};
+const sums = {}, last = {}, match = {};
 let rollbacks = 0, cpus = 0;
 for (const l of lines) {
+  const begun = l.match(/^NET seat (\d) stage /); // a match or a rematch began: its frames count from 0 again
+  if (begun) match[begun[1]] = (match[begun[1]] || 0) + 1;
   const m = l.match(/^NET seat (\d) frame (\d+)\s+check (\d+) (\w+)\s+ping (-?\d+)\s+rollbacks (\d+).*cpus (\d+)/);
   if (!m || m[3] === "0") continue;
-  (sums[m[3]] ??= {})[m[1]] = m[4];
+  (sums[`${match[m[1]] || 0}:${m[3]}`] ??= {})[m[1]] = m[4]; // the same frame of the same match
   last[m[1]] = Number(m[2]);
   rollbacks = Math.max(rollbacks, Number(m[6]));
   cpus = Math.max(cpus, Number(m[7]));
