@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends CanvasLayer
 ## The title (the owner's direction B, made calm: "more subtle"): the causeway at dusk, the Gladiator and the Ronin
-## in their idles facing each other, light pixelfx rain, a slow swell of light in the far clouds, the logo, and a
+## fighting on it (a recorded CPU match), light pixelfx rain, a slow swell of light in the far clouds, the logo, and a
 ## gently pulsing PRESS START. Any key, click or pad button goes on to the menu. view/main.gd opens it first.
 
 signal start
@@ -15,30 +15,14 @@ var _t := 0.0
 var _press := Label.new()
 var _glow := ColorRect.new()
 var _fighters: Array[FramePlayer] = []
-var _x := PackedFloat32Array([192.0, 768.0])  # where each one stood when this beat started, in view px
-var _beat := 0  # the duel's beat (BEATS), and the frame it started on
-var _beat_at := 0
+var _duel: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DUEL))  # {anims, ticks}
 
-## The duel behind the logo (the owner: "this should be animated where they are fighting in the backround"): their
-## real moves, scripted so it stays on the bridge and calm. [gladiator's move, his px a frame, the Ronin's, his, frames];
-## a move shorter than its beat finishes in his idle. They walk in from the reference's standoff once, then the
-## exchange (from LOOP) repeats.
-const BEATS := [
-	["idle", 0.0, "idle", 0.0, 60],
-	["walk", 1.15, "walk", -1.15, 200],
-	["idle", 0.0, "idle", 0.0, 40],
-	["ftilt", 0.0, "shield", 0.0, 44],
-	["spot_dodge", 0.0, "dash_attack", -2.0, 36],
-	["idle", 0.0, "roll_b", 2.0, 36],
-	["fsmash", 0.0, "idle", 0.0, 60],
-	["hit", -1.0, "jab1", 0.0, 24],
-	["hit", -1.0, "jab2", 0.0, 24],
-	["walk", 1.0, "idle", 0.0, 48],
-	["shield", 0.0, "fsmash", 0.0, 50],
-	["roll_b", -2.0, "idle", 0.0, 36],
-	["walk", 1.2, "idle", 0.0, 60],
-]
-const LOOP := 2
+## The fight behind the logo (the owner: "this should be animated where they are fighting in the backround", then
+## "record a real cpu fight to use"): a real CPU match, Gladiator against Ronin, recorded by tools/art/ui/record_duel.gd
+## and played back here on the bridge at the card's size. It loops, the fighters fading out and in at the seam.
+const DUEL := "res://art/ui/title/duel.json"
+const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
+const SEAM := 24  # frames of fade out and in where the recording loops
 var _gone := false
 
 
@@ -54,11 +38,10 @@ func _init() -> void:
 	var stage := Node2D.new()  # the two warriors, at their drawn size, on the deck
 	add_child(stage)
 	var light: Dictionary = StageView.info("causeway").get("light", {})
-	for spec: Array in [["gladiator", 192.0, false], ["ronin", 768.0, true]]:  # the standoff, clear of the middle posts
-		var f := FramePlayer.new(spec[0])
-		f.position = Vector2(spec[1], DECK)
+	for warrior: String in ["gladiator", "ronin"]:
+		var f := FramePlayer.new(warrior)
 		f.set_light(light)
-		f.scale = Vector2(-SIZE if spec[2] else SIZE, SIZE)  # facing left: mirrored about the anchor (his feet)
+		f.scale = Vector2(SIZE, SIZE)
 		f.modulate = GRADE
 		stage.add_child(f)
 		_fighters.append(f)
@@ -98,26 +81,20 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var frame := int(_t * 60.0)
-	var beat: Array = BEATS[_beat]
-	if frame - _beat_at >= int(beat[4]):
-		for k in 2:
-			_x[k] += float(beat[k * 2 + 1]) * int(beat[4])
-		_beat = _beat + 1 if _beat + 1 < BEATS.size() else LOOP
-		if _beat == LOOP:
-			_x = PackedFloat32Array([192.0 + 1.15 * 200, 768.0 - 1.15 * 200])  # the exchange always starts here
-		_beat_at = frame
-		beat = BEATS[_beat]
-	var t: int = frame - _beat_at
+	var ticks: Array = _duel.ticks
+	var n: int = int(_t * 60.0) % ticks.size()
+	var fade: float = clampf(minf(n, ticks.size() - 1 - n) / float(SEAM), 0.0, 1.0)
 	for k in _fighters.size():
 		var f: FramePlayer = _fighters[k]
-		var move: String = beat[k * 2]
-		f.position.x = _x[k] + float(beat[k * 2 + 1]) * t
-		var length: int = int(f.anims.get(move, {}).get("len", 0))
-		if move == "idle" or move == "walk" or move == "shield" or t < length:
-			f.play(move, t if move != "idle" else frame + k * 23)  # idles out of step, like two people
-		else:
-			f.play("idle", frame + k * 23)
+		var row: Array = ticks[n][k]  # [anim, anim frame, facing, x, y (world px x10), shake]
+		f.visible = not row.is_empty()
+		if row.is_empty():
+			continue
+		var world := Vector2(row[3], row[4]) / 10.0 - MID
+		f.position = Vector2(480, DECK) + world * 2.0 * SIZE + Vector2((1.0 if n % 2 == 0 else -1.0) * row[5], 0)
+		f.scale.x = SIZE * row[2]
+		f.modulate = Color(GRADE, fade)
+		f.play(_duel.anims[int(row[0])], int(row[1]))
 	_press.modulate.a = 0.8 + 0.2 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
 	var w := fposmod(_t, 9.0) - 6.0  # every 9 s, a 1/3 s swell of light far off
 	_glow.color.a = 0.08 * sin(PI * w / 0.33) if w >= 0.0 and w < 0.33 else 0.0

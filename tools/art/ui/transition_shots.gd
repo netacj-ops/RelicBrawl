@@ -21,7 +21,7 @@ func _run() -> void:
 	await process_frame
 	if game.title == null:
 		game._open_title()
-	await _wait(300)  # the duel behind the logo: the walk-in and the first exchange
+	await _wait(300)  # the recorded fight behind the logo
 	game.title.start.emit()
 	await _wait(24)
 	game.menu.local.emit()
