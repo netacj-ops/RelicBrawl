@@ -3,6 +3,10 @@
 Proven on the Gladiator sample (2026-12-07/08): every step below was accepted on the first take. Jobs and credits
 are in `docs/ai_assets.md` ("3D sample"). Prices are the estimate tool's, 2026-12-07.
 
+The Ronin went another way after this recipe: his 3D poses are only a guide, and an image model draws each
+frame in his sprite's style (`redraw.py`, `strips.py`, `hitfit.py`). That route, with its costs and traps, is
+`docs/pipeline/NEW_FIGHTER.md`; use it for the next fighter.
+
 ## 1. Body picture (2 credits, about 1 minute)
 
 `generate_image_batch` (or `generate_image`): model `gpt_image_2_6`, `quality` high, `resolution` 2k,

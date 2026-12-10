@@ -1,0 +1,899 @@
+{
+ "warrior": "ronin",
+ "cell": [
+  256,
+  160
+ ],
+ "anchor": [
+  112,
+  144
+ ],
+ "anims": {
+  "idle": {
+   "png": "idle.png",
+   "frames": 3,
+   "at": [
+    0,
+    28,
+    39
+   ],
+   "len": 64,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/idle.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "victory": {
+   "png": "victory.png",
+   "frames": 8,
+   "at": [
+    0,
+    6,
+    14,
+    16,
+    17,
+    18,
+    36,
+    69
+   ],
+   "len": 120,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/victory.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "walk": {
+   "png": "walk.png",
+   "frames": 12,
+   "at": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+   ],
+   "len": 24,
+   "loop": true,
+   "ground": 5.859375,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/walk.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "run": {
+   "png": "run.png",
+   "frames": 10,
+   "at": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18
+   ],
+   "len": 20,
+   "loop": true,
+   "ground": 8.7890625,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/run.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "skid": {
+   "png": "skid.png",
+   "frames": 2,
+   "at": [
+    0,
+    10
+   ],
+   "len": 12,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/skid.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "crouch": {
+   "png": "crouch.png",
+   "frames": 2,
+   "at": [
+    0,
+    4
+   ],
+   "len": 6,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/crouch.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "jumpsquat": {
+   "png": "jumpsquat.png",
+   "frames": 2,
+   "at": [
+    0,
+    2
+   ],
+   "len": 3,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/jumpsquat.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "jump": {
+   "png": "jump.png",
+   "frames": 4,
+   "at": [
+    0,
+    2,
+    6,
+    13
+   ],
+   "len": 14,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/jump.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "fall": {
+   "png": "fall.png",
+   "frames": 4,
+   "at": [
+    0,
+    6,
+    10,
+    18
+   ],
+   "len": 24,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/fall.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "double_jump": {
+   "png": "double_jump.png",
+   "frames": 8,
+   "at": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    18
+   ],
+   "len": 24,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/double_jump.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "land": {
+   "png": "land.png",
+   "frames": 2,
+   "at": [
+    0,
+    7
+   ],
+   "len": 8,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/land.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "tumble": {
+   "png": "tumble.png",
+   "frames": 8,
+   "at": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28
+   ],
+   "len": 32,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/tumble.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "ledge_hang": {
+   "png": "ledge_hang.png",
+   "frames": 2,
+   "at": [
+    0,
+    30
+   ],
+   "len": 60,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/ledge_hang.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "ledge_climb": {
+   "png": "ledge_climb.png",
+   "frames": 7,
+   "at": [
+    0,
+    5,
+    7,
+    10,
+    15,
+    19,
+    29
+   ],
+   "len": 34,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/ledge_climb.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "ledge_roll": {
+   "png": "ledge_roll.png",
+   "frames": 10,
+   "at": [
+    0,
+    5,
+    7,
+    8,
+    11,
+    13,
+    16,
+    18,
+    25,
+    37
+   ],
+   "len": 45,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/ledge_roll.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "shield": {
+   "png": "shield.png",
+   "frames": 2,
+   "at": [
+    0,
+    16
+   ],
+   "len": 40,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/shield.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "dizzy": {
+   "png": "dizzy.png",
+   "frames": 4,
+   "at": [
+    0,
+    14,
+    31,
+    53
+   ],
+   "len": 80,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/dizzy.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "roll_f": {
+   "png": "roll_f.png",
+   "frames": 8,
+   "at": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    19,
+    27
+   ],
+   "len": 29,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/roll_f.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "roll_b": {
+   "png": "roll_b.png",
+   "frames": 8,
+   "at": [
+    0,
+    3,
+    6,
+    8,
+    12,
+    15,
+    20,
+    30
+   ],
+   "len": 34,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/roll_b.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "spot_dodge": {
+   "png": "spot_dodge.png",
+   "frames": 4,
+   "at": [
+    0,
+    2,
+    13,
+    21
+   ],
+   "len": 25,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/spot_dodge.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "air_dodge": {
+   "png": "air_dodge.png",
+   "frames": 6,
+   "at": [
+    0,
+    2,
+    10,
+    22,
+    34,
+    41
+   ],
+   "len": 52,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/air_dodge.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "hit": {
+   "png": "hit.png",
+   "frames": 5,
+   "at": [
+    0,
+    1,
+    2,
+    6,
+    12
+   ],
+   "len": 14,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/hit.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "jab1": {
+   "png": "jab1.png",
+   "frames": 7,
+   "at": [
+    0,
+    2,
+    4,
+    5,
+    8,
+    12,
+    16
+   ],
+   "len": 20,
+   "loop": false,
+   "active": [
+    [
+     5,
+     6
+    ]
+   ],
+   "roles": [
+    "ready",
+    "windup",
+    "windup",
+    "hit",
+    "follow",
+    "recover",
+    "recover"
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/jab1.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "jab2": {
+   "png": "jab2.png",
+   "frames": 8,
+   "at": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    13,
+    20
+   ],
+   "len": 22,
+   "loop": false,
+   "active": [
+    [
+     5,
+     6
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/jab2.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "jab3": {
+   "png": "jab3.png",
+   "frames": 9,
+   "at": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8,
+    15,
+    23,
+    32
+   ],
+   "len": 34,
+   "loop": false,
+   "active": [
+    [
+     6,
+     7
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/jab3.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "ftilt": {
+   "png": "ftilt.png",
+   "frames": 9,
+   "at": [
+    0,
+    1,
+    2,
+    5,
+    7,
+    8,
+    13,
+    23,
+    32
+   ],
+   "len": 34,
+   "loop": false,
+   "active": [
+    [
+     8,
+     9
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/ftilt.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "utilt": {
+   "png": "utilt.png",
+   "frames": 9,
+   "at": [
+    0,
+    4,
+    5,
+    6,
+    8,
+    14,
+    19,
+    24,
+    30
+   ],
+   "len": 32,
+   "loop": false,
+   "active": [
+    [
+     6,
+     9
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/utilt.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "dtilt": {
+   "png": "dtilt.png",
+   "frames": 8,
+   "at": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    11,
+    22
+   ],
+   "len": 24,
+   "loop": false,
+   "active": [
+    [
+     6,
+     7
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/dtilt.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "dash_attack": {
+   "png": "dash_attack.png",
+   "frames": 9,
+   "at": [
+    0,
+    3,
+    5,
+    7,
+    9,
+    13,
+    20,
+    27,
+    38
+   ],
+   "len": 40,
+   "loop": false,
+   "active": [
+    [
+     9,
+     11
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/dash_attack.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "fsmash": {
+   "png": "fsmash.png",
+   "frames": 11,
+   "at": [
+    0,
+    2,
+    5,
+    9,
+    11,
+    12,
+    13,
+    24,
+    34,
+    38,
+    43
+   ],
+   "len": 50,
+   "loop": false,
+   "active": [
+    [
+     13,
+     14
+    ]
+   ],
+   "roles": [
+    "ready",
+    "windup",
+    "windup",
+    "windup",
+    "windup",
+    "windup",
+    "hit",
+    "follow",
+    "recover",
+    "recover",
+    "recover"
+   ],
+   "charge": 5,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/fsmash.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "usmash": {
+   "png": "usmash.png",
+   "frames": 10,
+   "at": [
+    0,
+    3,
+    8,
+    10,
+    11,
+    12,
+    19,
+    28,
+    36,
+    46
+   ],
+   "len": 48,
+   "loop": false,
+   "active": [
+    [
+     11,
+     13
+    ]
+   ],
+   "charge": 5,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/usmash.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "dsmash": {
+   "png": "dsmash.png",
+   "frames": 13,
+   "at": [
+    0,
+    1,
+    3,
+    6,
+    7,
+    9,
+    12,
+    13,
+    14,
+    21,
+    29,
+    38,
+    48
+   ],
+   "len": 50,
+   "loop": false,
+   "active": [
+    [
+     7,
+     8
+    ],
+    [
+     14,
+     15
+    ]
+   ],
+   "charge": 3,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/dsmash.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "nair": {
+   "png": "nair.png",
+   "frames": 9,
+   "at": [
+    0,
+    4,
+    5,
+    7,
+    8,
+    9,
+    18,
+    27,
+    38
+   ],
+   "len": 40,
+   "loop": false,
+   "active": [
+    [
+     5,
+     7
+    ],
+    [
+     9,
+     11
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/nair.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "fair": {
+   "png": "fair.png",
+   "frames": 9,
+   "at": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    20,
+    34
+   ],
+   "len": 36,
+   "loop": false,
+   "active": [
+    [
+     6,
+     8
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/fair.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "bair": {
+   "png": "bair.png",
+   "frames": 8,
+   "at": [
+    0,
+    2,
+    6,
+    7,
+    15,
+    19,
+    25,
+    36
+   ],
+   "len": 38,
+   "loop": false,
+   "active": [
+    [
+     7,
+     9
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/bair.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "uair": {
+   "png": "uair.png",
+   "frames": 9,
+   "at": [
+    0,
+    3,
+    4,
+    5,
+    6,
+    13,
+    20,
+    25,
+    34
+   ],
+   "len": 36,
+   "loop": false,
+   "active": [
+    [
+     5,
+     8
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/uair.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "dair": {
+   "png": "dair.png",
+   "frames": 9,
+   "at": [
+    0,
+    1,
+    2,
+    6,
+    9,
+    10,
+    11,
+    28,
+    48
+   ],
+   "len": 50,
+   "loop": false,
+   "active": [
+    [
+     11,
+     14
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/dair.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "turn": {
+   "png": "turn.png",
+   "frames": 3,
+   "at": [
+    0,
+    4,
+    7
+   ],
+   "len": 8,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/turn.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "turn_run": {
+   "png": "turn_run.png",
+   "frames": 4,
+   "at": [
+    0,
+    2,
+    3,
+    11
+   ],
+   "len": 12,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/turn_run.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "dash": {
+   "png": "dash.png",
+   "frames": 4,
+   "at": [
+    0,
+    3,
+    4,
+    9
+   ],
+   "len": 10,
+   "loop": false,
+   "ground": 7.3671875,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/dash.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "landing_lag": {
+   "png": "landing_lag.png",
+   "frames": 3,
+   "at": [
+    0,
+    9,
+    15
+   ],
+   "len": 16,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/landing_lag.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "knockdown": {
+   "png": "knockdown.png",
+   "frames": 6,
+   "at": [
+    0,
+    4,
+    7,
+    8,
+    10,
+    22
+   ],
+   "len": 25,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/knockdown.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "down_wait": {
+   "png": "down_wait.png",
+   "frames": 2,
+   "at": [
+    0,
+    40
+   ],
+   "len": 80,
+   "loop": true,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/down_wait.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "getup": {
+   "png": "getup.png",
+   "frames": 6,
+   "at": [
+    0,
+    3,
+    7,
+    11,
+    14,
+    25
+   ],
+   "len": 29,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/getup.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "getup_roll_f": {
+   "png": "getup_roll_f.png",
+   "frames": 9,
+   "at": [
+    0,
+    3,
+    5,
+    9,
+    12,
+    15,
+    17,
+    21,
+    32
+   ],
+   "len": 35,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/getup_roll_f.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "getup_roll_b": {
+   "png": "getup_roll_b.png",
+   "frames": 9,
+   "at": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    17,
+    21,
+    32
+   ],
+   "len": 35,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/getup_roll_b.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "getup_attack": {
+   "png": "getup_attack.png",
+   "frames": 10,
+   "at": [
+    0,
+    6,
+    14,
+    18,
+    20,
+    23,
+    27,
+    32,
+    35,
+    44
+   ],
+   "len": 45,
+   "loop": false,
+   "active": [
+    [
+     18,
+     19
+    ],
+    [
+     23,
+     24
+    ]
+   ],
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/getup_attack.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  },
+  "ledge_catch": {
+   "png": "ledge_catch.png",
+   "frames": 4,
+   "at": [
+    0,
+    2,
+    7,
+    11
+   ],
+   "len": 12,
+   "loop": false,
+   "art_source": "Redraw route: rig poses tools/art/model3d/anims_ronin/ledge_catch.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
+  }
+ }
+}

@@ -238,7 +238,8 @@ def foot(phi, g, P, fac):
     return mm.ankle(x, lift, a), r(max(0.0, -a) * (1 - u))
 
 
-def cycle(name, note):
+def cycle(name, note, arms=None):
+    """arms: another fighter's arms, a function (w, late) -> mm.pose() keywords in place of the sword and shield."""
     g, P = GAITS[name], SPEED[name]
     n = g["n"]
     down = 2 * (g["strike_x"] - g["off_x"]) * mm.SX / (P * n)   # the part of a step a foot is down
@@ -256,10 +257,11 @@ def cycle(name, note):
         hips = [hl, 0, r(-g["hips_tw"] * w())]
         tw = math.radians(hips[2])
         fac = mm.SX * math.cos(tw) - mm.SY * math.sin(tw)
+        own = arms(w, late) if arms else dict(sword=(r(a0 - a1 * w(la)), r(f0 - f1 * w(lf)), r(p0 - p1 * w(lp)), 16, -40),
+                                               shield=(r(u0 + u1 * w(0.04)), fo, r(tilt + 3 * late), side, utw))
         p = mm.pose(ma.root_px(0, up), hips=hips, spine=r(sl + 1.5 * late),
                     chest=[r(cl + 1.5 * late), r(g["rock"] * math.sin(2 * math.pi * ph)), r(22 + g["chest_tw"] * w(0.03))],
-                    sword=(r(a0 - a1 * w(la)), r(f0 - f1 * w(lf)), r(p0 - p1 * w(lp)), 16, -40),
-                    shield=(r(u0 + u1 * w(0.04)), fo, r(tilt + 3 * late), side, utw))
+                    **own)
         (aR, toR), (aL, toL) = foot(ph, g, P, fac), foot((ph + 0.5) % 1.0, g, P, fac)
         p["bones"].update({"toe.R": toR, "toe.L": toL})
         p["ik"] = {"leg.R": aR, "leg.L": aL}

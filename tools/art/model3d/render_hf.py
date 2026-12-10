@@ -22,7 +22,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "trial3d"))
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
+from mathutils import Matrix, Quaternion, Vector
 import render, apply                            # tools/art/trial3d: camera, settings, depth pass; action files
 
 BAND = (0.8, 1.0, 1.45)         # the dark, mid and light band: graded texture colour x this (cuts: render.BANDS)
@@ -154,6 +154,67 @@ def build_action(rig, path):
 
 
 apply.solve_leg, apply.build_action = solve_leg, build_action      # apply.set_pose looks solve_leg up at call time
+_set_pose = apply.set_pose
+
+
+def turn(rig, name, q):
+    """Turn one pose bone (and all below it) by the world rotation q about its head."""
+    pb, W = rig.pose.bones[name], rig.matrix_world
+    M = W @ pb.matrix
+    h = M.translation.copy()
+    pb.matrix = W.inverted() @ Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M
+    bpy.context.view_layer.update()
+
+
+def aim_blade(rig, pose):
+    """A pose's "blade" = (angle, edge, flat): the weapon turned in the fist so that it lies in the picture's plane,
+    pointing `angle` degrees on screen (0 = forward, 90 = up), full length whatever the body's turn; edge -1 = its
+    cutting edge on the clockwise side of that (down for a blade that points forward: a falling cut), +1 = the other
+    side (a rising cut), between = rolled toward the viewer; flat 0 to 1 = how much of this is done (0: the weapon
+    stays where the arm's own angles put it). Needs the scene's camera."""
+    ang, edge, flat = apply.vec(pose["bones"].get("blade", 0))
+    if flat <= 0 or "blade" not in rig.pose.bones:
+        return
+    cam = bpy.context.scene.camera.matrix_world.to_3x3()
+    R, U, N = cam @ Vector((1, 0, 0)), cam @ Vector((0, 1, 0)), cam @ Vector((0, 0, 1))
+    pb, W3 = rig.pose.bones["weapon"], rig.matrix_world.to_3x3()
+    a, k = math.radians(ang), min(flat, 1.0)
+    d = (W3 @ pb.matrix.to_3x3() @ Vector((0, 1, 0))).normalized()                  # a bone's Y = its length
+    turn(rig, "hand.R", Quaternion().slerp(d.rotation_difference(R * math.cos(a) + U * math.sin(a)), k))
+    d = (W3 @ pb.matrix.to_3x3() @ Vector((0, 1, 0))).normalized()
+    e = W3 @ pb.matrix.to_3x3() @ Vector((0, 0, -1))                                # build_hf.py: the edge side at rest
+    phi = (edge + 1) / 2 * math.pi
+    want = (R * math.sin(a) - U * math.cos(a)) * math.cos(phi) + N * math.sin(phi)
+    turn(rig, "weapon", Quaternion(d, math.atan2(d.dot(e.cross(want)), e.dot(want)) * k))
+
+
+def set_pose(rig, pose):
+    """apply.set_pose, then the blade laid flat (aim_blade), then a two-handed fighter's off hand onto the weapon
+    (build_hf.py: rig["grip"] = where along the grip, from the sword hand; the pose's "grip" bone value, 0 to 1 =
+    how much). The palm goes from where the pose's own arm angles put it toward that point, by a two-bone solve of
+    the off arm; the elbow stays on the side those angles put it, so an action file steers it with the arm's
+    angles as before. Out of reach: as near as the arm gets."""
+    _set_pose(rig, pose)
+    aim_blade(rig, pose)
+    g = apply.vec(pose["bones"].get("grip", 0))[0] if "grip" in rig else 0
+    if g <= 0:
+        return
+    pbs, W = rig.pose.bones, rig.matrix_world
+    S, E, P = W @ pbs["upperarm.L"].head, W @ pbs["forearm.L"].head, W @ pbs["offhand"].head
+    T = P.lerp(W @ (pbs["weapon"].matrix @ Vector((0, rig["grip"], 0))), min(g, 1.0))
+    L1, L2, v = (E - S).length, (P - E).length, T - S
+    d = min(max(v.length, abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3)
+    n = v.normalized()
+    a = (L1 * L1 - L2 * L2 + d * d) / (2 * d)
+    side = (E - S) - n * (E - S).dot(n)
+    if side.length < 1e-4:                      # the arm was straight at the target: bend down and out
+        side = Vector((0, 1, -1)) - n * Vector((0, 1, -1)).dot(n)
+    E2 = S + n * a + side.normalized() * math.sqrt(max(L1 * L1 - a * a, 0.0))
+    turn(rig, "upperarm.L", (E - S).rotation_difference(E2 - S))
+    turn(rig, "forearm.L", (W @ pbs["offhand"].head - E2).rotation_difference(S + n * d - E2))
+
+
+apply.set_pose = set_pose                       # apply.build_action looks set_pose up at call time
 
 
 HOME = {}                                       # helmet name -> its own transform, before any snap
@@ -185,17 +246,24 @@ BLADE_FROM = 6.8                # sword_A at rest: the blade starts here (x from
 
 def blade(k):
     """The sword's blade made k times as long (the owner: "make his sword a little longer"): its vertices past the
-    guard are moved out along the weapon bone. Returns the object and its (guard, tip) points for blade_px()."""
-    ob = bpy.data.objects["sword_A"]
+    guard are moved out along the weapon bone. Returns the object and its (guard, tip) points for blade_px().
+    Another fighter's weapon (no sword_A in the file): the shown piece on the weapon bone, its blade from the
+    "blade_from" build_hf.py stored on it, and the guard point in the blade's own middle there (a curved blade's tip
+    is not level with it)."""
+    ob = bpy.data.objects.get("sword_A") or next(o for o in bpy.data.objects if "gear" in o and o.parent_bone == "weapon"
+                                                 and not o.hide_render)
+    start = ob.get("blade_from", BLADE_FROM)
     M = ob.matrix_world.copy()                  # the file is saved at rest: world = rest space
     for v in ob.data.vertices:
         w = M @ v.co
-        if w.x > BLADE_FROM:
-            w.x = BLADE_FROM + (w.x - BLADE_FROM) * k
+        if w.x > start:
+            w.x = start + (w.x - start) * k
             v.co = M.inverted() @ w
     W = [M @ v.co for v in ob.data.vertices]
     tip = max(W, key=lambda w: w.x)
-    return ob, (M.inverted() @ Vector((BLADE_FROM, tip.y, tip.z)), M.inverted() @ tip)
+    near = [w for w in W if abs(w.x - start) < 1.5] if "blade_from" in ob else [tip]
+    mid = sum(near, Vector()) / len(near)
+    return ob, (M.inverted() @ Vector((start, mid.y, mid.z)), M.inverted() @ tip)
 
 
 def blade_px(sword):
@@ -215,14 +283,24 @@ def main():
     ap.add_argument("--anim", required=True); ap.add_argument("--gear", default="A", choices=["A", "B"])
     ap.add_argument("--out", required=True); ap.add_argument("--only", type=int, nargs="*")
     ap.add_argument("--blade", type=float, default=1.0)
+    ap.add_argument("--fighter")                # another fighter: his colour grades from fighters/<name>.json
     a = ap.parse_args(argv)
+    if a.fighter:
+        global BAND
+        cfg = json.loads((HERE / "fighters" / f"{a.fighter}.json").read_text(encoding="utf-8"))
+        GRADE.update({k: tuple(v) for k, v in cfg["grade"].items()})
+        BAND = tuple(cfg.get("band", BAND))
     out = pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
     rig = bpy.data.objects["rig"]
     for ob in bpy.data.objects:
         if "gear" in ob:
             ob.hide_render = ob["gear"] != a.gear
     for m in bpy.data.materials:
-        if "tex" in m:
+        if "parts" in m:                        # flat part colours painted at build time (parts.py)
+            sys.path.insert(0, str(HERE))
+            import parts
+            parts.shade(m, render.LIGHT, render.BANDS)
+        elif "tex" in m:
             toon_tex(m)
         elif "bands" in m:                      # a scripted trial piece (build.py), if one is ever used
             render.toon(m)
