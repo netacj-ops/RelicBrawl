@@ -33,12 +33,19 @@ STAGES = {
     # mood (the owner, on Elden Ring): grand, ancient, deep misty depth, pale gold-grey light; inspiration only
     "causeway": ("The Drowned Causeway", 0.95, 0.5, ("ash", "ash"), (-0.35, 0.25)),
     "colosseum": ("Colosseum at Sunset", 0.95, 11, ("embers", ROOT / "art/stages/colosseum/embers.png"), (0.15, -0.4)),
+    "fjord": ("Frozen Fjord", 0.95, 0.5, ("snow", ROOT / "art/stages/fjord/snow.png"), (-0.3, 0.8)),
+    "temple": ("Temple of the Sun", 0.95, 0.5, ("sand", ROOT / "art/stages/temple/sand.png"), (1.6, 0.1)),
+    "castle": ("Castle of Blossoms", 0.95, 0.5, ("petals", ROOT / "art/stages/castle/petals.png"), (-0.5, 0.6)),
+    "pyramid": ("Serpent Pyramid", 0.95, 0.5, ("rain", ROOT / "art/stages/pyramid/rain.png"), (-3.0, 10.0)),
 }
 
 
 # The owner, on the causeway: "it should go all the way to the edge of the screen", and chose a solid floor to both
 # edges (a wider fighting floor: a rule change for Game to wire). Its deck repeats one arch-and-pier unit, edge to edge.
 FULL = {"causeway": (147, 672)}  # raw px: the centres of two neighbouring piers
+
+
+TONE = {"causeway": (0.6, 0.92), "temple": (0.65, 0.9)}
 
 
 def geometry(name):
@@ -75,9 +82,10 @@ def platform(name, stand):
         box = (0, 0, W, a.shape[0])
     a = a[box[1]:box[3], box[0]:box[2]]
     im = Image.fromarray(a)
-    if name == "causeway":  # its redder stone, cooled toward the far bridge's pale grey
+    if name in TONE:  # a platform more saturated than its pale plate, toned toward it (colour, brightness)
         al = im.getchannel("A")
-        im = ImageEnhance.Brightness(ImageEnhance.Color(im.convert("RGB")).enhance(0.6)).enhance(0.92).convert("RGBA")
+        c, b = TONE[name]
+        im = ImageEnhance.Brightness(ImageEnhance.Color(im.convert("RGB")).enhance(c)).enhance(b).convert("RGBA")
         im.putalpha(al)
     w = W if name in FULL else WIDTH
     h = round(im.height * w / im.width)
@@ -137,7 +145,7 @@ def build(out_root, name):
         g.putalpha(e.getchannel("A").point(lambda v: v * 45 // 100))
         g.save(out / f"{pname}.png")
     else:
-        Image.open(psrc).save(out / f"{pname}.png")
+        Image.open(psrc).copy().save(out / f"{pname}.png")
     main, lift = platform(name, stand)
     main.save(out / "main.png")
     man = {"_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). "

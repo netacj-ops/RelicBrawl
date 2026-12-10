@@ -419,3 +419,20 @@ The owner on the sample: "yes but make causeway like bridge of elden", then "and
 Then the owner: "the map should look lie the tittle card u made and like elden it should go all the way to the edge of the screen". Asked about the edges, they chose a solid floor all the way across. One more picture, a continuous bridge, **0.75 credits**, job `58f93642-6c44-4bb9-aa33-bc75319e1e44`. It is **unused**: it came back on a dark background, not magenta, so it can't be keyed (`raw/old/causeway_main_dark_unused.png`). Instead the full-width deck repeats one arch-and-pier unit of the causeway main above (`5d16a5c9-…`), with no new art.
 
 Credits so far: UI 12.75, stages 6.75.
+
+### Stages: the other four (2026-12-09)
+
+The owner said "alright" to the causeway and the inside-the-arena colosseum. The other four are done in one batch, as the supervisor asked: fjord, temple, castle and pyramid, each in the same look (grand, ancient, misty depth, pale gold-grey light) and each keeping its own place. **Higgsfield GPT Image 2.6**. The far plates use the new causeway far (`2d3a9ac5-…`) as their style reference; the platforms use the causeway main (`5d16a5c9-…`). 8 images at 0.75 credits each, **6 credits**. The particle tiles (snow, sand, petals, rain) are the stages' existing ones.
+
+| Picture | Job |
+|---|---|
+| Fjord far: snowy cliffs, a ruined longhall and runestone in the mist | `dc813c3b-1407-443a-a6eb-eadfc8d5759f` |
+| Fjord main: frosted granite with a rune band and icicles | `383767e9-ed21-4225-8970-e0ef7204ea00` |
+| Temple far: colossal columns, a pylon gate, a seated statue | `aa5ba593-9b7a-41a5-93df-ed8cc370ca14` |
+| Temple main: sandstone with a hieroglyph band and a winged sun | `bd52ad9c-c579-495c-acb2-d00af753bbdc` |
+| Castle far: a tiered keep on great walls in the mist, pale moon | `40f36975-c88a-45c4-befa-bc8ccf7a7a90` |
+| Castle main: castle-wall stones under a wooden beam | `aae79431-65b9-4ff4-9fb3-3e2ebd758ed3` |
+| Pyramid far: a stepped serpent pyramid over a misty jungle | `add942c6-2735-4390-b0ed-cd969e471380` |
+| Pyramid main: mossy limestone with a feathered-serpent band | `5a752374-079e-4256-bc09-3e413b7698b4` |
+
+Credits so far: UI 12.75, stages 12.75.
