@@ -87,11 +87,17 @@ const key = (g, type, k) => call("Input.dispatchKeyEvent", k === "Enter" ? { typ
   : { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) }, g.sessionId);
 const click = (g) => ["mousePressed", "mouseReleased"].forEach((type) =>
   call("Input.dispatchMouseEvent", { type, x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId));
-// A held click: a press and release in one frame can be gone before the game reads it.
+// A click on the fighter select's first tile, the Gladiator (view/fighter_select.gd: 3 tiles of 150x64, 20 apart,
+// centred, at y 90 on the 960x540 screen), which picks him at once; the page's canvas is scaled to fit, centred.
+const GLADIATOR = { x: (960 - 3 * 170 + 20) / 2 + 75, y: 90 + 32 };
 const hold = async (g) => {
-  call("Input.dispatchMouseEvent", { type: "mousePressed", x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId);
+  const box = (await call("Runtime.evaluate", { expression: "JSON.stringify(document.querySelector('canvas').getBoundingClientRect())", returnByValue: true }, g.sessionId)).result?.value;
+  const r = box ? JSON.parse(box) : { x: 0, y: 0, width: 960, height: 540 };
+  const k = Math.min(r.width / 960, r.height / 540);
+  const x = r.x + (r.width - 960 * k) / 2 + GLADIATOR.x * k, y = r.y + (r.height - 540 * k) / 2 + GLADIATOR.y * k;
+  call("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }, g.sessionId);
   await sleep(120);
-  call("Input.dispatchMouseEvent", { type: "mouseReleased", x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId);
+  call("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }, g.sessionId);
 };
 const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
@@ -101,7 +107,7 @@ await open("norender=1&host=1" + (process.env.STAGE ? "&stage=" + process.env.ST
 // // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
 for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
-// A guest opens on the fighter select: Attack (a click) picks the fighter under the cursor, the Gladiator; Enter
+// A guest opens on the fighter select: a click on the Gladiator's tile picks him; Enter
 // goes on to the room. Repeated until the host says all are in, since a game may still be loading.
 const ready = new RegExp(`lobby ${n} players ready`);
 for (let t = 0; t < 90 && !find(ready); t++) {
