@@ -37,8 +37,8 @@ const BANDS := {
 
 # §10 target 2's cases: the aerial, the left stick's x on frames 1 to 4, where the target stands (px; behind < 0).
 const SHORT_HOPS := [["nair", 0, 0], ["nair", 0, 20], ["nair", 0, -20], ["fair", 64, 10], ["fair", 64, 25],
-	["fair", 64, 40], ["bair", -64, -15], ["bair", -64, -25]]  # -40 left out: the bair is fitted to the drawn
-# chest-high thrust (the owner's hitbox-audit pick 3), which passes over a target that far behind
+	["fair", 64, 40], ["bair", -64, -15], ["bair", -64, -25], ["bair", -64, -40]]  # -40: the late low hitbox under
+# the chest-high thrust reaches him (the owner: "Gladiator back air")
 
 const ENTRY_FIELDS: PackedStringArray = ["key", "value", "default", "min", "max", "step", "unit", "group", "label"]
 
