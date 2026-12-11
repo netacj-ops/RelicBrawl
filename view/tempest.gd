@@ -222,7 +222,7 @@ class Sound:
 	static var _streams := {}
 
 	static func play(kind: String) -> void:
-		if not is_instance_valid(player) or Time.get_ticks_msec() - _at < 80:
+		if not is_instance_valid(player) or not player.is_inside_tree() or Time.get_ticks_msec() - _at < 80:  # its sweep can leave the tree at a match's end (web-release, online gate)
 			return
 		if not _streams.has(kind):
 			_streams[kind] = load(FILE % kind) if ResourceLoader.exists(FILE % kind) else null

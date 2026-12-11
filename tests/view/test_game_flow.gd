@@ -420,3 +420,9 @@ func test_menu_sounds_play_once_per_press() -> void:
 	assert_eq(Tempest.Sound.player.stream, Tempest.Sound._streams["back"], "Back: the back sound")
 	Tempest.Sound.play("click")
 	assert_eq(Tempest.Sound._at, first, "a second sound in the same press: dropped")
+	var sweep: Node = Tempest.Sound.player.get_parent()  # the online gate: a press as its screen leaves the tree
+	sweep.get_parent().remove_child(sweep)
+	Tempest.Sound._at = -1000
+	Tempest.Sound.play("click")
+	assert_eq(Tempest.Sound._at, -1000, "out of the tree: silent, no error")
+	sweep.free()
