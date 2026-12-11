@@ -30,6 +30,7 @@ var cursor := PackedInt32Array([0, 0, 0, 0])  # each player's tile
 var picked: Array[bool] = [false, false, false, false]
 var _ids := Sim.fighter_list()
 var _cpu: Array[bool] = []
+var _focus: Array[int] = [-1, -1, -1, -1]  # the CPU seat each player edits by pad or keys (Shield steps it), -1 none
 static var levels: Array[int] = [9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 var _previews: Array[FramePlayer] = [null, null, null, null]
@@ -119,6 +120,9 @@ func feed(p: int, input: int) -> void:
 	_last[p] = input
 	var x: int = InputFrame.stick_x(input)
 	var x_was: int = InputFrame.stick_x(was)
+	if _edit_cpu(p, input, was):
+		_show()
+		return
 	if not picked[p] and absi(x) > PUSH and (absi(x_was) <= PUSH or signi(x) != signi(x_was)):
 		move(p, 1 if x > 0 else -1)
 	var y: int = InputFrame.stick_y(input)
@@ -136,6 +140,40 @@ func feed(p: int, input: int) -> void:
 		else:
 			back.emit()
 	_show()
+
+
+## A picked player's Shield steps through the CPU seats; on one, left and right change his fighter, up and down
+## his level, Special lets go. True when the input went to a CPU seat.
+func _edit_cpu(p: int, input: int, was: int) -> bool:
+	if _focus[p] >= 0 and (not picked[p] or _focus[p] >= _cpu.size() or not _cpu[_focus[p]]):
+		_focus[p] = -1  # unpicked, or the seat is no CPU now
+	if picked[p] and InputFrame.pressed(input, was, InputFrame.SHIELD):
+		var next := -1
+		for k in range(_focus[p] + 1, _cpu.size()):
+			if _cpu[k]:
+				next = k
+				break
+		_focus[p] = next
+		return true
+	var c: int = _focus[p]
+	if c < 0:
+		return false
+	if InputFrame.pressed(input, was, InputFrame.SPECIAL):
+		_focus[p] = -1
+		return true
+	var x: int = InputFrame.stick_x(input)
+	var x_was: int = InputFrame.stick_x(was)
+	if absi(x) > PUSH and (absi(x_was) <= PUSH or signi(x) != signi(x_was)):
+		move(c, signi(x))
+		if _ids[cursor[c]] == RANDOM:
+			move(c, signi(x))
+		return true
+	var y: int = InputFrame.stick_y(input)
+	var y_was: int = InputFrame.stick_y(was)
+	if absi(y) > PUSH and absi(x) <= PUSH and (absi(y_was) <= PUSH or signi(y) != signi(y_was)):
+		levels[c] = clampi(levels[c] + (1 if y < 0 else -1), 1, 9)  # up raises it
+		return true
+	return false
 
 
 func move(p: int, dx: int) -> void:
@@ -341,7 +379,7 @@ func _draw_screen() -> void:
 		_frame_over(r, on, breath)
 	for p in 4:
 		_draw_card(p)
-	var line := "Move: fighter     Up / down or a click: name     Attack: pick     Special: back     Click a CPU to change him"
+	var line := "Move: fighter     Up / down or a click: name     Attack: pick     Special: back     Shield or a click: change a CPU"
 	if all_ready():
 		line = "Attack, Enter, Start or a click on the banner: choose a stage"
 	_centred(Vector2(StageView.SCREEN.x / 2, 530), line, 14, Tempest.MUTED)
@@ -396,6 +434,9 @@ func _draw_top() -> void:
 		_top.draw_rect(chip, Color(1, 1, 1, 0.25), false, 1.0)
 		_centred_on(_top, chip.get_center() + Vector2(0, 6), "CPU" if _cpu[p] else "P%d" % (p + 1), 14, Tempest.CREAM, Tempest.HEAD, false)
 		_centred_on(_top, Vector2(r.get_center().x, r.end.y - 42), _name(cursor[p]).to_upper(), 26, Tempest.GOLD.lerp(Tempest.CREAM, 0.35), Tempest.HEAD, true)
+		for q in _cpu.size():  # a player editing this CPU seat: his colour round the card
+			if _focus[q] == p:
+				_top.draw_rect(r.grow(2), colours[q], false, 3.0)
 		if _cpu[p]:  # his level, Ultimate's "LV 9"; a click steps it
 			var lr := _level_rect(p)
 			_top.draw_rect(lr, Color(Tempest.INK, 0.75))
