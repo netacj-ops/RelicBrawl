@@ -17,7 +17,9 @@ const GETUP_NEAR := 48  # px: a target this near gets the getup attack or a roll
 const GETUP_ROOM := 72  # px: a roll needs this much stage on its side, or it goes the other way
 
 
-static func think(sim: Sim, me: int, mode: int) -> int:
+## level 1-9 (the fighter select's CPU level): below 9 he sits out some 8-frame windows, (9 - level) in every 9, but
+## always recovers. 9, the online CPU's, is the full bot.
+static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	var f: Fighter = sim.fighters[me]
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
@@ -43,6 +45,8 @@ static func think(sim: Sim, me: int, mode: int) -> int:
 		if f.jumps_left > 0:
 			return _tap(press, InputFrame.JUMP, 0, 0)
 		return InputFrame.pack(0, 127 * home, 0)
+	if mode == Mode.FIGHT and level < 9 and (sim.frame / 8 + me * 4) % 9 >= level:
+		return N  # a slow CPU: this window he does nothing
 	if mode == Mode.STAND:
 		return N
 	if mode == Mode.SHIELD:

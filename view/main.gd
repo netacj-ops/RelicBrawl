@@ -586,7 +586,7 @@ func _advance() -> void:
 		if ended or i in _unplugged:
 			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1), or his pad is out (audit #34)
 		elif _is_cpu(i):
-			inputs[i] = Bot.think(sim, i, cpu_mode)
+			inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 		else:
 			inputs[i] = InputReader.read(i)
 	sim.step(inputs)
