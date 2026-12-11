@@ -14,9 +14,14 @@ const ROOM := Rect2(-64, -64, 128, 120)  # world px round a fighter's centre tha
 const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
 const FOLLOW := 0.08  # each frame the view goes this share of the way to its framing (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
+const KILL_ZOOM := 2.4  # a killing blow's close-up shows FRAME's size / this, round the hit (ours, as on Ultimate)
+const KILL_IN := 0.5  # its share of the way in each frame (ours)
+const KILL_LOOK := 240  # frames a copy of the fight runs on to see if a hit KOs (ours)
 
 var view := FRAME  # the world px on screen
 var span := FRAME  # world px the view may show: FRAME, wider on a stage whose art reaches past the screen (its "wide")
+var kill_at := Vector2.ZERO  # world px of a killing blow, which the view closes on for kill_left frames
+var kill_left := 0
 
 
 ## Jumps to the framing of sim's fighters: a new match.
@@ -27,6 +32,12 @@ func reset(sim: Sim) -> void:
 ## Once a sim frame: a step toward the framing, widened where a fighter's BODY would leave it, by up to CATCH_UP. A
 ## launch faster than that leaves the view, and his arrow shows (view/hud.gd).
 func follow(sim: Sim) -> void:
+	if kill_left > 0:  # the hit's freeze: both fighters are still, so the close-up cuts no one off
+		kill_left -= 1
+		var size: Vector2 = FRAME.size / KILL_ZOOM
+		var to := Rect2((kill_at - size / 2.0).clamp(span.position, span.end - size), size)
+		view = Rect2(view.position.lerp(to.position, KILL_IN), view.size.lerp(to.size, KILL_IN))
+		return
 	var goal := framing(sim)
 	view = Rect2(view.position.lerp(goal.position, FOLLOW), view.size.lerp(goal.size, FOLLOW))
 	var held := view
@@ -55,6 +66,35 @@ func framing(sim: Sim) -> Rect2:
 			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
 			box = box.merge(room) if box.has_area() else room
 	return _fit(box.intersection(span) if box.has_area() else FRAME)
+
+
+## On a hit that launches (a "hit" event with tumble) and will KO, closes the view on it for the hit's freeze.
+func on_hit(sim: Sim, e: Dictionary) -> void:
+	if e.get("tumble", false) and kills(sim, int(e.target)):
+		kill_at = Vector2(float(e.x), float(e.y)) / Fighter.SUB
+		kill_left = int(e.hitlag)
+
+
+## True if fighter t is KO'd within KILL_LOOK frames with no one pressing anything (no DI). The view only looks: the
+## sim's state and this step's events are put back, so the fight and its rollback are the same as without it.
+static func kills(sim: Sim, t: int) -> bool:
+	var saved := sim.save_state()
+	var events := sim.events
+	var none := PackedInt32Array()
+	none.resize(sim.fighters.size())
+	none.fill(InputFrame.NEUTRAL)
+	var ko := false
+	for k in KILL_LOOK:
+		sim.step(none)
+		if sim.events.any(func(e: Dictionary) -> bool: return e.type == "ko" and int(e.player) == t):
+			ko = true
+			break
+		var f: Fighter = sim.fighters[t]
+		if f.stun == 0 and f.hitlag == 0 and f.state != Fighter.State.TUMBLE:
+			break  # he has his control back: he lives
+	sim.load_state(saved)
+	sim.events = events
+	return ko
 
 
 ## World px to the view's px.

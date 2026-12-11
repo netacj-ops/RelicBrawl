@@ -400,3 +400,24 @@ func test_the_camera_frames_the_respawn_platform_and_his_tag() -> void:
 	var goal: Rect2 = cam.framing(sim)
 	assert_lte(goal.position.y, head_y - Hud.RESPAWN_HEADROOM + 0.01, "his head, tag and margin in the goal")
 
+
+func test_a_killing_blow_is_closed_on_for_its_freeze_and_the_sim_is_untouched() -> void:
+	var sim := _sim([Vector2(380, 200), Vector2(400, 200)])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	sim.fighters[1].take_hit(30000, 4500, 1, 1, 12)
+	assert_false(FightCamera.kills(sim, 1), "a light launch: he lives")
+	sim.fighters[1].take_hit(400000, 4500, 1, 1, 12)
+	var before := sim.checksum()
+	var events: Array[Dictionary] = [{"type": "hit", "target": 1, "x": 400 * Fighter.SUB, "y": 180 * Fighter.SUB,
+		"hitlag": 12, "tumble": true}]
+	sim.events = events
+	cam.on_hit(sim, events[0])
+	assert_eq([sim.checksum(), sim.events], [before, events], "the look ahead puts the fight back as it was")
+	assert_eq(cam.kill_left, 12, "a KO: the close-up lasts the hit's freeze")
+	for k in 12:
+		cam.follow(sim)
+	assert_almost_eq(cam.view.size.x, FRAME.size.x / FightCamera.KILL_ZOOM, 1.0, "close in")
+	assert_true(cam.view.has_point(Vector2(400, 180)), "on the hit")
+	cam.follow(sim)
+	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.KILL_ZOOM + 1.0, "then it eases back out")

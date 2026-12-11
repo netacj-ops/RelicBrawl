@@ -603,6 +603,9 @@ func _after_step() -> void:
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
 	var shake: Vector2 = effects.step(events, sim.fighters) * VIEW_SCALE
+	for e in events:
+		if e.type == "hit":
+			camera.on_hit(sim, e)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
 	for i in count:
