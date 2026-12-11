@@ -34,6 +34,8 @@ var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one 
 var sfx: Dictionary = {}  # slot -> AudioStream; {} without art/sfx
 var _voices: Array[AudioStreamPlayer] = []
 var _voice := 0
+var plays := 0  # sounds started, for the tests
+var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
 var _shake_px := 0.0
 var _shake_left := 0
 
@@ -52,7 +54,10 @@ func _init() -> void:
 
 ## Plays a sound slot on the next free voice (the oldest is cut), a touch above or below pitch so repeats differ.
 func _play(slot: String, db := 0.0) -> void:
-	if not sfx.has(slot) or not is_inside_tree():  # the tests step effects outside the game
+	if not sfx.has(slot):
+		return
+	plays += 1
+	if not is_inside_tree():  # the tests step effects outside the game
 		return
 	var p: AudioStreamPlayer = _voices[_voice]
 	_voice = (_voice + 1) % VOICES
@@ -81,7 +86,7 @@ static func load_sheets(dir: String) -> Dictionary:
 
 ## Once per sim step: ages the effects, adds this step's events and the fighters' dust, and returns this frame's
 ## shake, in world px. New effects show from their first frame, so the 2-frame flash shows twice.
-func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
+func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
 	for fx in _fx:
 		fx.age += 1
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
@@ -151,7 +156,7 @@ func step(events: Array[Dictionary], fighters: Array = []) -> Vector2:
 				_fx[-1].blast = at
 				_on_edge(_fx[-1])
 				_shake(6.0, 18)
-	_dust(fighters)
+	_dust(fighters, frame)
 	queue_redraw()
 	if _shake_left <= 0:
 		return Vector2.ZERO
@@ -211,7 +216,7 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 ## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: under the feet on a landing (every way
 ## into LANDING, KNOCKDOWN and BREAK_DOWN is one, but a jab lock's end), behind the back foot when a dash starts moving (a
 ## re-dash too) or a skid starts, and on the ledge's corner once a grab's hand is on it.
-func _dust(fighters: Array) -> void:
+func _dust(fighters: Array, frame := -1) -> void:
 	if _was.size() != fighters.size():
 		_was.resize(fighters.size())
 		_was_f.resize(fighters.size())
@@ -228,11 +233,11 @@ func _dust(fighters: Array) -> void:
 				Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN:
 					if _was[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 						_sheet("land_dust", feet)
-						_play("land")
+						_play_once("land", 0.0, i, f, frame)
 				Fighter.State.JUMPSQUAT:
-					_play("jump")
+					_play_once("jump", 0.0, i, f, frame)
 				Fighter.State.ATTACK, Fighter.State.AIR_ATTACK:  # every swing whooshes; a hit adds its own sound over it
-					_play("whiff", -3.0)
+					_play_once("whiff", -3.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
@@ -245,6 +250,21 @@ func _dust(fighters: Array) -> void:
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
 		_was_ff[i] = f.fast_fall
+
+
+## A state's sound, once for fighter i entering it on a given sim frame: online a rollback re-steps the frames and
+## can show him entering it again (the events are kept to once by net/rollback.gd take_events). frame -1: always.
+func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int) -> void:
+	if frame >= 0:
+		var key := [slot, i, frame - f.state_frame]
+		if _heard.has(key):
+			return
+		_heard[key] = true
+		if _heard.size() > 256:  # only frames a rollback can still reach need remembering
+			for k: Array in _heard.keys():
+				if k[2] < frame - 120:
+					_heard.erase(k)
+	_play(slot, db)
 
 
 func _shake(px: float, frames: int) -> void:

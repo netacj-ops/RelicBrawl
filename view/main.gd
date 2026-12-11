@@ -602,7 +602,7 @@ func _after_step() -> void:
 		_won_at = sim.frame
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
-	var shake: Vector2 = effects.step(events, sim.fighters) * VIEW_SCALE
+	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	for e in events:
 		if e.type == "hit":
 			camera.on_hit(sim, e)

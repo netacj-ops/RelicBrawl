@@ -178,3 +178,27 @@ func test_a_ledge_grab_flashes_once_on_the_corner() -> void:
 	fx.step(none, fighters)
 	assert_eq(_kinds(fx), ["ledge_catch", "ledge_catch"], "every grab flashes")
 	await wait_process_frames(2)  # _draw runs with it
+
+
+## A rollback re-steps frames: a fighter shown entering his jump on frame 10, then put back to frame 9 and stepped
+## into it again on frame 10, jumps once in sound. Entering it on another frame is a new jump.
+func test_a_rollbacks_re_step_does_not_play_a_state_sound_twice() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var f := Fighter.new()
+	f.state = Fighter.State.IDLE
+	var fighters := [f]
+	var none: Array[Dictionary] = []
+	fx.step(none, fighters, 9)
+	f.state = Fighter.State.JUMPSQUAT
+	fx.step(none, fighters, 10)
+	assert_eq(fx.plays, 1, "the jump")
+	f.state = Fighter.State.IDLE  # the rollback: back to frame 9, then frame 10 again
+	fx.step(none, fighters, 9)
+	f.state = Fighter.State.JUMPSQUAT
+	fx.step(none, fighters, 10)
+	assert_eq(fx.plays, 1, "the re-step's jump is not heard again")
+	f.state = Fighter.State.IDLE
+	fx.step(none, fighters, 20)
+	f.state = Fighter.State.JUMPSQUAT
+	fx.step(none, fighters, 21)
+	assert_eq(fx.plays, 2, "a new jump is")

@@ -409,9 +409,7 @@ func test_menu_sounds_play_once_per_press() -> void:
 	var game := _game()
 	game._open_menu()
 	assert_not_null(Tempest.Sound.player, "the sweep made the player")
-	if not ResourceLoader.exists("res://art/sfx/menu_back.ogg"):
-		pending("art/sfx not committed yet")
-		return
+	assert_true(ResourceLoader.exists("res://art/sfx/menu_back.ogg"), "art/sfx is committed")
 	Tempest.Sound._at = -1000
 	var b := Button.new()
 	b.text = "Back"
