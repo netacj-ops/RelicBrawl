@@ -232,10 +232,10 @@ func _lives(lives: int, at: Vector2, colour: Color, face: Texture2D = null, head
 	var shown: int = 1 if lives > 5 else lives
 	if face != null and head.size.x > 0.0:
 		for k in shown:
-			var r := Rect2(at - Vector2(k * 15 + 6, 6), Vector2(12, 12))
+			var r := Rect2(at - Vector2(k * 18 + 8, 7), Vector2(15, 15))
+			_canvas.draw_rect(r.grow(2), colour)  # his colour round it, then a dark line, the head lifted to read
 			_canvas.draw_rect(r.grow(1), Color(0.12, 0.08, 0.06))
-			_canvas.draw_texture_rect_region(face, r, head)
-			_canvas.draw_rect(r.grow(1), colour, false, 1.0)  # his colour round it
+			_canvas.draw_texture_rect_region(face, r, head, Color(1.45, 1.38, 1.3))
 		if lives > 5:
 			_text(at + Vector2(-46, 5), "×%d" % lives, 13, Color.WHITE)
 		return

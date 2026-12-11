@@ -154,3 +154,24 @@ func test_a_cpu_seat_shows_a_fighter_and_a_level() -> void:
 	screen._input(click)
 	assert_eq(FighterSelect.levels[2], 1, "9 wraps to 1")
 	FighterSelect.levels[2] = 9
+
+
+## A pad or the keys edit a CPU seat: after his pick, Shield goes to the CPU card, the stick changes its fighter
+## (left, right) and level (up, down), Special lets go.
+func test_a_picked_player_edits_the_cpu_with_shield_and_the_stick() -> void:
+	screen._refresh()
+	_tap(0, ATTACK)  # P1 picks
+	FighterSelect.levels[2] = 5
+	_tap(0, InputFrame.pack(InputFrame.SHIELD, 0, 0))
+	assert_eq(screen._focus[0], 2, "Shield: on the CPU's card")
+	var was: int = screen.cursor[2]
+	_tap(0, InputFrame.pack(0, 127, 0))
+	assert_ne(screen.cursor[2], was, "right: his next fighter")
+	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "never Random")
+	_tap(0, InputFrame.pack(0, 0, -127))
+	assert_eq(FighterSelect.levels[2], 6, "up: a level more")
+	assert_eq(screen.cursor[0], 0, "P1's own pick stays")
+	_tap(0, InputFrame.pack(InputFrame.SPECIAL, 0, 0))
+	assert_eq(screen._focus[0], -1, "Special lets go")
+	assert_true(screen.picked[0], "and keeps his pick")
+	FighterSelect.levels[2] = 9
