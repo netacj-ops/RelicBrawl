@@ -9,8 +9,6 @@ const SCREEN := Rect2(0, 0, 480, 270)
 const SPARK := Color("fff4c0")
 const METEOR := Color("c060ff")
 const FX_DIR := "res://art/fx/"
-const SFX_DIR := "res://art/sfx/"  # fable-refine's sounds (Kenney CC0, art/sfx/SOURCES.md): one .ogg a slot
-const VOICES := 8  # sounds that can play at once
 const ART := 0.5  # world px per art px: the world is drawn at VIEW_SCALE 2, the art at 1 (MVP §8.6)
 const MEDIUM_KB := 60  # hit_medium from here, hit_strong from STRONG_KB (fable-refine's bands, ours)
 const STRONG_KB := 120
@@ -31,9 +29,9 @@ var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, fl
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a landing, a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
-var sfx: Dictionary = {}  # slot -> AudioStream; {} without art/sfx
-var _voices: Array[AudioStreamPlayer] = []
-var _voice := 0
+var sound := Sfx.new()  # the fight's sounds: takes, pitch, level and pan per play
+var names := PackedStringArray()  # who each player is, set by main.gd: the Gladiator's bronze, the Ronin's steel
+var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
 var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
 var _shake_px := 0.0
@@ -42,29 +40,23 @@ var _shake_left := 0
 
 func _init() -> void:
 	sheets = load_sheets(FX_DIR)
-	for slot in ["whiff", "hit_light", "hit_medium", "hit_heavy", "shield_block", "parry", "shield_break", "ko", "jump", "land",
-			"grab", "throw", "footstool"]:
-		if ResourceLoader.exists(SFX_DIR + slot + ".ogg"):
-			sfx[slot] = load(SFX_DIR + slot + ".ogg")
-	for k in VOICES:
-		var p := AudioStreamPlayer.new()
-		add_child(p)
-		_voices.append(p)
+	add_child(sound)
 
 
-## Plays a sound slot on the next free voice (the oldest is cut), a touch above or below pitch so repeats differ.
-func _play(slot: String, db := 0.0) -> void:
-	if not sfx.has(slot):
+## A sound slot for fighter who, panned to world point at; Sfx picks the take from the sim frame.
+func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF) -> void:
+	if not sound.takes.has(slot):
 		return
 	plays += 1
 	if not is_inside_tree():  # the tests step effects outside the game
 		return
-	var p: AudioStreamPlayer = _voices[_voice]
-	_voice = (_voice + 1) % VOICES
-	p.stream = sfx[slot]
-	p.volume_db = db
-	p.pitch_scale = randf_range(0.96, 1.04)
-	p.play()
+	var x := 0.0 if at == Vector2.INF else (at.x - view.get_center().x) / (view.size.x / 2.0)
+	sound.play(slot, who, _frame, x, db)
+
+
+## The fighter's kind for his sounds: the Gladiator until main.gd names them (WARRIOR there).
+func _kind(i: int) -> String:
+	return names[i] if i >= 0 and i < names.size() and names[i] != "" else "gladiator"
 
 
 ## fx.json's sheets: each is `frames` cells of `cell` art px in a row, `anchor` (art px in the cell) goes on the
@@ -87,6 +79,7 @@ static func load_sheets(dir: String) -> Dictionary:
 ## Once per sim step: ages the effects, adds this step's events and the fighters' dust, and returns this frame's
 ## shake, in world px. New effects show from their first frame, so the 2-frame flash shows twice.
 func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
+	_frame = frame
 	for fx in _fx:
 		fx.age += 1
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
@@ -97,24 +90,24 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"hit":
 				_hit(e, at)
 			"shield_hit":
-				_play("shield_block")
+				_play("shield_block", 0.0, int(e.target), at)
 				var ring: Color = colours[int(e.target)].lightened(0.5)
 				if not _sheet("shield_ring", at, ring):
 					_spawn("ring", at, 10, 10.0, ring)
 			"parry":  # the perfect shield: a white flash and a short screen flash (fable-refine's "parry" sheet when it lands)
-				_play("parry")
+				_play("parry", 0.0, int(e.target), at)
 				if not _sheet("parry", at, Color.WHITE):
 					_spawn("flash", at, 12, 30.0, Color.WHITE)
 				flash = maxi(flash, 4)
 			"grab":  # fable-refine's grey catch, tinted with the grabber's colour, at the grab
-				_play("grab")
+				_play("grab", 0.0, int(e.attacker), at)
 				if not _sheet("grab_catch", at, colours[int(e.attacker)]):
 					_spawn("ring", at, 8, 8.0, colours[int(e.attacker)])
 			"pummel":
-				_play("hit_light", -6.0)
+				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
 				_spawn("small", at, 6, 6.0, Color.WHITE)
 			"throw":  # dust at the thrower's back foot, turned with him
-				_play("throw")
+				_play("throw", 0.0, int(e.get("attacker", -1)), at)
 				if not _sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1)))):  # as the dash puffs it
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"))
 				var t: int = int(e.get("target", -1))  # and the hit on him: spark, shake and flash as any hit (attack audit #39)
@@ -122,14 +115,14 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					var g: Fighter = fighters[t]
 					_hit(e, Vector2(float(g.x), float(g.y - Fighter.HEIGHT / 2)) / Fighter.SUB)
 			"clank":
-				_play("parry", -5.0)
+				_play("clank", 0.0, -1, at)
 				if not _sheet("clank", at, Color.WHITE):
 					_spawn("small", at, 8, 8.0, Color.WHITE)
 				flash = maxi(flash, 2)
 			"rebound":
 				_sheet("rebound", at, Color.WHITE)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
-				_play("footstool")
+				_play("footstool", 0.0, int(e.attacker), at)
 				_sheet("footstool_hit", at, colours[int(e.attacker)])
 				if not _sheet("footstool_puff", Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB, Color.WHITE):
 					_spawn("dust", at, 12, 8.0, Color("c8b8a0"))
@@ -140,7 +133,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if not _sheet("rebound", at, Color.WHITE):
 					_spawn("small", at, 6, 6.0, Color.WHITE)
 			"shield_break":
-				_play("shield_break")
+				_play("shield_break", 0.0, int(e.target), at)
 				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
 					_spawn("flash", at, 20, 50.0, Color.WHITE)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
@@ -150,7 +143,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if not _sheet("land_dust", at, Color.WHITE, turn):
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
-				_play("ko")
+				_play("ko", 0.0, int(e.player), at)
+				_play("thump", 0.0, int(e.player), at)
 				if not _sheet("ko_burst", at, colours[int(e.player)].lightened(0.3)):
 					_spawn("ko", at, 36, 90.0, colours[int(e.player)])
 				_fx[-1].blast = at
@@ -172,7 +166,12 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 	# turned along the launch (attack audit #60): world angles go up, the screen's y down; a mirrored sheet already points left
 	var turn: float = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
 	var kb: int = int(e.kb)
-	_play("hit_light" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_heavy"), -6.0 if int(e.damage) == 0 else 0.0)
+	var who: int = int(e.get("attacker", -1))  # the hit by its strength, his blade's ring over it, a low thump under a heavy one
+	var soft := -6.0 if int(e.damage) == 0 else 0.0
+	_play("hit_light" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_heavy"), soft, who, at)
+	_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", soft - (6.0 if kb < MEDIUM_KB else 2.0), who, at)
+	if kb >= STRONG_KB:
+		_play("thump", soft, who, at)
 	if int(e.damage) == 0:
 		if not _sheet("hit_weak", at, Color.WHITE, turn, flip):
 			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
@@ -233,11 +232,11 @@ func _dust(fighters: Array, frame := -1) -> void:
 				Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN:
 					if _was[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 						_sheet("land_dust", feet)
-						_play_once("land", 0.0, i, f, frame)
+						_play_once("land" if f.state == Fighter.State.LANDING else "body_fall", 0.0, i, f, frame)
 				Fighter.State.JUMPSQUAT:
 					_play_once("jump", 0.0, i, f, frame)
 				Fighter.State.ATTACK, Fighter.State.AIR_ATTACK:  # every swing whooshes; a hit adds its own sound over it
-					_play_once("whiff", -3.0, i, f, frame)
+					_play_once("whiff_light" if _kind(i) == "gladiator" else "whiff_heavy", -3.0, i, f, frame)  # gladius, katana
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
@@ -264,7 +263,7 @@ func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int) -> void
 			for k: Array in _heard.keys():
 				if k[2] < frame - 120:
 					_heard.erase(k)
-	_play(slot, db)
+	_play(slot, db, i, Vector2(f.x, f.y) / Fighter.SUB)
 
 
 func _shake(px: float, frames: int) -> void:

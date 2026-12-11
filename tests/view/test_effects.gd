@@ -202,3 +202,13 @@ func test_a_rollbacks_re_step_does_not_play_a_state_sound_twice() -> void:
 	f.state = Fighter.State.JUMPSQUAT
 	fx.step(none, fighters, 21)
 	assert_eq(fx.plays, 2, "a new jump is")
+
+
+## The dynamic sounds (view/sfx.gd): a take from the hash, moved on one when it is the take that fighter had last.
+func test_a_sound_never_repeats_the_take_he_had_last() -> void:
+	assert_eq(Sfx.pick(7, 5, 2), 3, "7 % 5 is 2, his last: the next one")
+	assert_eq(Sfx.pick(7, 5, 0), 2, "not his last: the hash's take")
+	assert_eq(Sfx.pick(9, 1, 0), 0, "one take: it repeats")
+	var fx: Effects = autofree(Effects.new())
+	for slot: String in Sfx.SLOTS:
+		assert_gt(fx.sound.takes.get(slot, []).size(), 2, "%s has its takes" % slot)

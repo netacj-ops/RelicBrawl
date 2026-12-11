@@ -602,6 +602,7 @@ func _after_step() -> void:
 		_won_at = sim.frame
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
+	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	for e in events:
 		if e.type == "hit":

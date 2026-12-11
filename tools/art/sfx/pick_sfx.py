@@ -4,6 +4,7 @@ its slot's level and writes art/sfx/<slot>.ogg, plus art/sfx/SOURCES.md listing 
 
   python -B tools/art/sfx/pick_sfx.py [packs dir, default D:/RelicBrawl-work/scratch/sfx_src]
 """
+import json
 import pathlib
 import subprocess
 import sys
@@ -15,32 +16,56 @@ from scipy.io import wavfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SR = 44100
-PACKS = {"impact": "impact-sounds", "rpg": "rpg-audio", "ui": "interface-sounds"}
-PACK_NAME = {"impact": "Kenney Impact Sounds", "rpg": "Kenney RPG Audio", "ui": "Kenney Interface Sounds"}
+PACKS = {"impact": "impact-sounds", "rpg": "rpg-audio", "ui": "interface-sounds",
+         "oga_hits": "../sfx_src2/hits", "oga_swish": "../sfx_src2/swishes", "oga_rpg": "../sfx_src2/rpg"}
+PACK_NAME = {"impact": "Kenney Impact Sounds (kenney.nl)", "rpg": "Kenney RPG Audio (kenney.nl)",
+             "ui": "Kenney Interface Sounds (kenney.nl)",
+             "oga_hits": "37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches)",
+             "oga_swish": "Swishes Sound Pack (opengameart.org/content/swishes-sound-pack)",
+             "oga_rpg": "RPG Sound Pack, artisticdude (opengameart.org/content/rpg-sound-pack)"}
 
-# slot: (peak dBFS, [(pack, file, gain dB, delay ms, pitch)]); pitch < 1 is lower and longer
+# slot: (peak dBFS, [variant, ...]); a variant is [(pack, file, gain dB, delay ms, pitch)]; pitch < 1 is lower and longer.
+# Every fight slot has 3-5 variants: view/sfx.gd picks one per play from the sim frame and the fighter (the owner:
+# "find much better sounds and make then dynamicly added"). Weights and materials: whiff_heavy is the Ronin's katana,
+# whiff_light the Gladiator's gladius; mat_steel and mat_bronze ring quietly over a hit by who struck it.
+def V(*layers):
+    return list(layers)
+
+
+HITS = lambda names, pitch: [V(("oga_hits", f"hit{n:02d}.mp3.flac", 0, 0, pitch)) for n in names]
 RECIPE = {
-    "whiff": (-9, [("rpg", "knifeSlice.ogg", 0, 0, 1.15)]),
-    "hit_light": (-6, [("impact", "impactPunch_medium_000.ogg", 0, 0, 1.1), ("rpg", "knifeSlice2.ogg", -10, 0, 1.2)]),
-    "hit_medium": (-4, [("impact", "impactPunch_heavy_001.ogg", 0, 0, 1.0), ("rpg", "chop.ogg", -8, 5, 1.0)]),
-    "hit_heavy": (-2, [("impact", "impactPunch_heavy_003.ogg", 0, 0, 0.85), ("impact", "impactMetal_heavy_000.ogg", -9, 10, 0.9)]),
-    "shield_block": (-6, [("impact", "impactWood_heavy_000.ogg", 0, 0, 0.9), ("impact", "impactPlate_light_001.ogg", -10, 0, 1.0)]),
-    "parry": (-4, [("impact", "impactMetal_light_002.ogg", 0, 0, 1.0), ("impact", "impactBell_heavy_001.ogg", -12, 0, 1.3)]),
-    "shield_break": (-3, [("impact", "impactGlass_heavy_000.ogg", 0, 0, 0.8), ("impact", "impactPlate_heavy_000.ogg", -4, 0, 0.9)]),
-    "ko": (-1, [("impact", "impactPunch_heavy_004.ogg", 0, 0, 0.7), ("impact", "impactSoft_heavy_000.ogg", -2, 0, 0.55),
-                ("impact", "impactMetal_heavy_004.ogg", -10, 20, 0.75)]),
-    "jump": (-14, [("rpg", "cloth2.ogg", 0, 0, 1.1)]),
-    "land": (-12, [("impact", "footstep_concrete_002.ogg", 0, 0, 0.9)]),
-    "grab": (-10, [("rpg", "handleSmallLeather.ogg", 0, 0, 1.0)]),
-    "throw": (-8, [("rpg", "cloth4.ogg", 0, 0, 1.0), ("impact", "impactSoft_medium_002.ogg", -4, 60, 1.0)]),
-    "footstool": (-8, [("impact", "impactSoft_heavy_001.ogg", 0, 0, 1.1)]),
-    "menu_click": (-12, [("ui", "click_002.ogg", 0, 0, 1.0)]),
-    "menu_back": (-12, [("ui", "back_002.ogg", 0, 0, 1.0)]),
+    "hit_light": (-7, HITS([16, 23, 13, 6, 10], 1.05)),
+    "hit_medium": (-4, HITS([34, 26, 21, 37, 24], 1.0)),
+    "hit_heavy": (-2, HITS([20, 7, 2, 8, 35], 0.9)),
+    "thump": (-3, [V(("impact", f"impactSoft_heavy_00{n}.ogg", 0, 0, 0.6)) for n in range(4)]),
+    "mat_steel": (-6, [V(("impact", f"impactMetal_light_00{n}.ogg", 0, 0, 1.0)) for n in range(5)]),
+    "mat_bronze": (-6, [V(("impact", f"impactPlate_light_00{n}.ogg", 0, 0, 0.9)) for n in range(5)]),
+    "whiff_light": (-9, [V(("oga_swish", f"swish-{n}.wav", 0, 0, 1.05)) for n in (12, 10, 13, 11)]),
+    "whiff_heavy": (-7, [V(("oga_swish", f"swish-{n}.wav", 0, 0, 0.82)) for n in (2, 3, 8, 7)]),
+    "clank": (-3, [V(("impact", f"impactMetal_medium_00{n}.ogg", 0, 0, 1.0), ("oga_rpg", f"sword-unsheathe{u}.wav", -8, 0, 1.3))
+                   for n, u in ((0, ""), (1, 2), (2, 3), (3, 4))]),
+    "parry": (-3, [V(("oga_rpg", "metal-ringing.wav", 0, 0, p), ("impact", f"impactMetal_light_00{n}.ogg", -3, 0, 1.2))
+                   for n, p in ((0, 1.0), (2, 1.08), (4, 0.94))]),
+    "shield_block": (-6, [V(("impact", f"impactWood_heavy_00{n}.ogg", 0, 0, 0.85)) for n in range(4)]),
+    "shield_break": (-3, [V(("impact", f"impactGlass_heavy_00{n}.ogg", 0, 0, 0.8), ("impact", f"impactPlate_heavy_00{n}.ogg", -4, 0, 0.9))
+                          for n in range(3)]),
+    "ko": (-1, [V(("impact", f"impactPunch_heavy_00{a}.ogg", 0, 0, 0.7), ("impact", f"impactSoft_heavy_00{b}.ogg", -2, 0, 0.55),
+                  ("impact", f"impactMetal_heavy_00{c}.ogg", -10, 20, 0.75)) for a, b, c in ((4, 0, 4), (3, 1, 2), (2, 2, 0))]),
+    "body_fall": (-6, [V(("impact", f"impactSoft_heavy_00{n}.ogg", 0, 0, 0.85), ("oga_rpg", "cloth-heavy.wav", -8, 0, 1.0))
+                       for n in (1, 3, 4)]),
+    "jump": (-15, [V(("rpg", f"cloth{n}.ogg", 0, 0, 1.1)) for n in (1, 2, 3, 4)]),
+    "land": (-12, [V(("impact", f"footstep_concrete_00{n}.ogg", 0, 0, 0.9)) for n in range(5)]),
+    "grab": (-10, [V(("oga_rpg", "chainmail1.wav", 0, 0, 1.0)), V(("oga_rpg", "chainmail2.wav", 0, 0, 1.0)),
+                   V(("oga_rpg", "armor-light.wav", 0, 0, 1.0)), V(("rpg", "handleSmallLeather.ogg", 0, 0, 1.0))]),
+    "throw": (-7, [V(("oga_swish", f"swish-{n}.wav", 0, 0, 0.72), ("impact", f"impactSoft_medium_00{n % 5}.ogg", -4, 60, 1.0))
+                   for n in (4, 5, 6)]),
+    "footstool": (-8, [V(("impact", f"impactSoft_medium_00{n}.ogg", 0, 0, 1.1)) for n in range(4)]),
 }
+UI = {"menu_click": (-12, V(("ui", "click_002.ogg", 0, 0, 1.0))), "menu_back": (-12, V(("ui", "back_002.ogg", 0, 0, 1.0)))}
 
 
 def find(src, pack, name):
-    hits = list((src / PACKS[pack]).rglob(name))
+    hits = [h for h in (src / PACKS[pack]).rglob(name) if "__MACOSX" not in h.parts]
     assert len(hits) == 1, (pack, name, hits)
     return hits[0]
 
@@ -52,41 +77,56 @@ def read(path, tmp):
     return x.astype(float) / 32768
 
 
+def mixdown(src, layers, peak, tmp, slot, rows):
+    parts = []
+    for pack, name, gain, delay, pitch in layers:
+        path = find(src, pack, name)
+        x = read(path, tmp)
+        if pitch != 1.0:   # resample: lower pitch plays longer, like a tape slowed down
+            x = signal.resample(x, int(len(x) / pitch))
+        parts.append(np.concatenate([np.zeros(int(SR * delay / 1000)), x * 10 ** (gain / 20)]))
+        rows.add(f"| {slot} | {PACK_NAME[pack]} | {path.relative_to((src / PACKS[pack]).resolve() if False else src / PACKS[pack]).as_posix()} | CC0 1.0 |")
+    n = max(len(p) for p in parts)
+    x = sum(np.pad(p, (0, n - len(p))) for p in parts)
+    lead = np.argmax(np.abs(x) > 10 ** (-50 / 20))            # trim silence before and after
+    tail = len(x) - np.argmax(np.abs(x[::-1]) > 10 ** (-50 / 20))
+    x = x[lead:tail]
+    x = x / np.abs(x).max() * 10 ** (peak / 20)
+    x[-min(300, len(x)):] *= np.linspace(1, 0, min(300, len(x)))
+    assert 0.005 < len(x) / SR < 2.5 and np.isfinite(x).all(), slot
+    return x
+
+
+def write(x, tmp, dst):
+    w = tmp / (dst.stem + ".wav")
+    wavfile.write(w, SR, (x * 32767).astype(np.int16))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "5", str(dst)], check=True)
+
+
 def build(src):
     dst = ROOT / "art/sfx"
     dst.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows = set()
     with tempfile.TemporaryDirectory() as t:
         tmp = pathlib.Path(t)
-        for slot, (peak, layers) in RECIPE.items():
-            parts = []
-            for pack, name, gain, delay, pitch in layers:
-                path = find(src, pack, name)
-                x = read(path, tmp)
-                if pitch != 1.0:   # resample: lower pitch plays longer, like a tape slowed down
-                    x = signal.resample(x, int(len(x) / pitch))
-                x = np.concatenate([np.zeros(int(SR * delay / 1000)), x * 10 ** (gain / 20)])
-                parts.append(x)
-                rows.append(f"| {slot} | {PACK_NAME[pack]} | {path.relative_to(src / PACKS[pack]).as_posix()} | CC0 1.0 |")
-            n = max(len(p) for p in parts)
-            x = sum(np.pad(p, (0, n - len(p))) for p in parts)
-            lead = np.argmax(np.abs(x) > 10 ** (-50 / 20))            # trim silence before and after
-            tail = len(x) - np.argmax(np.abs(x[::-1]) > 10 ** (-50 / 20))
-            x = x[lead:tail]
-            x = x / np.abs(x).max() * 10 ** (peak / 20)
-            x[-min(300, len(x)):] *= np.linspace(1, 0, min(300, len(x)))
-            assert 0.005 < len(x) / SR < 2.5 and np.isfinite(x).all(), slot
-            w = tmp / f"_{slot}.wav"
-            wavfile.write(w, SR, (x * 32767).astype(np.int16))
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "5",
-                            str(dst / f"{slot}.ogg")], check=True)
-            print(slot, f"{len(x) / SR:.2f}s", f"{peak} dB")
+        for slot, (peak, variants) in RECIPE.items():
+            assert 3 <= len(variants) <= 5, slot
+            for k, layers in enumerate(variants):
+                write(mixdown(src, layers, peak, tmp, slot, rows), tmp, dst / f"{slot}_{k}.ogg")
+            print(slot, len(variants))
+        for slot, (peak, layers) in UI.items():
+            write(mixdown(src, layers, peak, tmp, slot, rows), tmp, dst / f"{slot}.ogg")
+    (dst / "sfx.json").write_text(json.dumps({"_note": "Fight sound slots and their variant counts: art/sfx/<slot>_<k>.ogg, "
+                                              "played by view/sfx.gd. Made by tools/art/sfx/pick_sfx.py.",
+                                              "slots": {s: len(v) for s, (p, v) in RECIPE.items()}}, indent=1) + "\n",
+                                  encoding="utf-8")
     (dst / "SOURCES.md").write_text(
-        "# Sound sources\n\nEvery sound in art/sfx is mixed by tools/art/sfx/pick_sfx.py from Kenney's audio packs "
-        "(https://kenney.nl/assets: Impact Sounds, RPG Audio, Interface Sounds). Each pack's License.txt reads "
-        "\"Creative Commons Zero, CC0\" (https://creativecommons.org/publicdomain/zero/1.0/): free to use, no credit "
-        "required. Credit, given anyway: Kenney (www.kenney.nl).\n\n| slot | pack | file | licence |\n|---|---|---|---|\n"
-        + "\n".join(rows) + "\n", encoding="utf-8")
+        "# Sound sources\n\nEvery sound in art/sfx is mixed by tools/art/sfx/pick_sfx.py from CC0 packs "
+        "(https://creativecommons.org/publicdomain/zero/1.0/: free to use, no credit required): Kenney's Impact Sounds, "
+        "RPG Audio and Interface Sounds (each License.txt reads \"Creative Commons Zero, CC0\"), and three OpenGameArt "
+        "packs whose pages list CC0: 37 hits/punches, Swishes Sound Pack, RPG Sound Pack. Credit, given anyway: Kenney "
+        "(www.kenney.nl), Independent.nu, artisticdude and the Swishes pack's author on OpenGameArt.\n\n"
+        "| slot | pack | file | licence |\n|---|---|---|---|\n" + "\n".join(sorted(rows)) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
