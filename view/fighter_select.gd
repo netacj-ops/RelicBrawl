@@ -30,6 +30,7 @@ var cursor := PackedInt32Array([0, 0, 0, 0])  # each player's tile
 var picked: Array[bool] = [false, false, false, false]
 var _ids := Sim.fighter_list()
 var _cpu: Array[bool] = []
+static var levels: Array[int] = [9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 var _previews: Array[FramePlayer] = [null, null, null, null]
 var _edit: LineEdit = null  # typing a name; the player it is for is _edit_for
@@ -98,14 +99,14 @@ func _physics_process(_delta: float) -> void:
 			_last[p] = input
 
 
-## The players now (a gamepad may join while the screen is open); a new CPU shows Random.
+## The players now (a gamepad may join while the screen is open); a new CPU gets a fighter, shown on his card.
 func _refresh() -> void:
 	var now: Array[bool] = players.call()
 	for p in now.size():
 		if p >= _cpu.size() or now[p] != _cpu[p]:
 			picked[p] = now[p]
 			if now[p]:
-				cursor[p] = _ids.size() - 1
+				cursor[p] = randi() % (_ids.size() - 1)  # a fighter, not Random: his card shows whom he plays
 			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
 				_last[p] = InputReader.read(p)
 	_cpu = now
@@ -226,8 +227,13 @@ func _input(event: InputEvent) -> void:
 			if p > 0 and _chip(p).has_point(click.position):
 				seat_toggled.emit(p)
 				return
+			if _cpu[p] and _level_rect(p).has_point(click.position):
+				levels[p] = levels[p] % 9 + 1
+				return
 			if _cpu[p] and _card(p).has_point(click.position):
 				move(p, 1)
+				if _ids[cursor[p]] == RANDOM:
+					move(p, 1)  # a CPU's card cycles the fighters
 		_show()
 
 
@@ -277,6 +283,11 @@ func _tile_at(p: Vector2) -> int:
 func _card(p: int) -> Rect2:
 	var w: float = CARDS.size.x / 4.0
 	return Rect2(Vector2(CARDS.position.x + p * w + 6, CARDS.position.y), Vector2(w - 12, CARDS.size.y))
+
+
+## Seat p's CPU level box, under his chip.
+func _level_rect(p: int) -> Rect2:
+	return Rect2(_chip(p).position + Vector2(0, 24), Vector2(46, 18))
 
 
 ## Seat p's chip (P2 or CPU) on his card.
@@ -385,6 +396,11 @@ func _draw_top() -> void:
 		_top.draw_rect(chip, Color(1, 1, 1, 0.25), false, 1.0)
 		_centred_on(_top, chip.get_center() + Vector2(0, 6), "CPU" if _cpu[p] else "P%d" % (p + 1), 14, Tempest.CREAM, Tempest.HEAD, false)
 		_centred_on(_top, Vector2(r.get_center().x, r.end.y - 42), _name(cursor[p]).to_upper(), 26, Tempest.GOLD.lerp(Tempest.CREAM, 0.35), Tempest.HEAD, true)
+		if _cpu[p]:  # his level, Ultimate's "LV 9"; a click steps it
+			var lr := _level_rect(p)
+			_top.draw_rect(lr, Color(Tempest.INK, 0.75))
+			_top.draw_rect(lr, Color(Tempest.BRONZE, 0.8), false, 1.0)
+			_centred_on(_top, lr.get_center() + Vector2(0, 5), "LV %d" % levels[p], 13, Tempest.CREAM, Tempest.HEAD, false)
 		if not _cpu[p] and p != _edit_for:
 			var nr := _name_rect(p)
 			_top.draw_rect(Rect2(nr.position.x, nr.end.y - 1, nr.size.x, 1), Color(Tempest.BRONZE, 0.6))

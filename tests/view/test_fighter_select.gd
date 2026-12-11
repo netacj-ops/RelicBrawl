@@ -46,7 +46,7 @@ func test_each_player_moves_his_own_cursor_and_picks() -> void:
 	screen.feed(1, InputFrame.pack(0, 120, 0))
 	assert_eq(screen.cursor[1], 2, "a held stick moves once")
 	_tap(1, InputFrame.pack(0, -127, 0))
-	assert_eq(screen.cursor[2], 2, "the CPU shows Random")
+	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "the CPU shows the fighter he plays")
 	assert_true(screen.picked[2], "and needs nobody")
 	_tap(0, ATTACK)
 	assert_false(screen.all_ready(), "player 2 has not picked")
@@ -140,3 +140,17 @@ func test_a_pad_taking_a_cpu_seat_with_special_does_not_go_back() -> void:
 	screen.picked = [true, true, true, false]
 	screen._input(start)
 	assert_signal_not_emitted(screen, "chosen", "an unseated pad's Start does not confirm")
+
+
+## The polish plan's item 4: a CPU card shows a fighter, not Random, and its level steps 1-9 on a click.
+func test_a_cpu_seat_shows_a_fighter_and_a_level() -> void:
+	screen._refresh()
+	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "the CPU plays a fighter")
+	FighterSelect.levels[2] = 9
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = screen._level_rect(2).get_center()
+	screen._input(click)
+	assert_eq(FighterSelect.levels[2], 1, "9 wraps to 1")
+	FighterSelect.levels[2] = 9

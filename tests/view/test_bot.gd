@@ -614,3 +614,20 @@ func test_the_cpu_walks_in_to_grab_a_shield() -> void:
 			grabs += 1 if e.type == "grab" and e.attacker == 1 else 0
 	assert_gt(grabs, 2, "it grabs the shield again and again")
 
+
+
+## The fighter select's CPU level: 9 is the full bot; level 1 sits out 8 of every 9 eight-frame windows.
+func test_a_low_level_cpu_sits_out_most_windows() -> void:
+	var sim := _sim()
+	var acted := 0
+	for k in 18:
+		sim.frame = k * 8
+		if Bot.think(sim, 1, Bot.Mode.FIGHT, 1) != InputFrame.NEUTRAL:
+			acted += 1
+	assert_lt(acted, 4, "level 1: about 2 windows in 18")
+	var full := 0
+	for k in 18:
+		sim.frame = k * 8
+		if Bot.think(sim, 1, Bot.Mode.FIGHT) == Bot.think(sim, 1, Bot.Mode.FIGHT, 9):
+			full += 1
+	assert_eq(full, 18, "level 9: the full bot")

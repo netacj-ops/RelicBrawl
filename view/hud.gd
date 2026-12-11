@@ -13,6 +13,9 @@ const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and 
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
+## The fighter select's portraits (art/ui/portraits, 96 px): a bust on each damage card and his head as a stock icon.
+const PORTRAIT := "res://art/ui/portraits/%s.png"
+const HEADS := {"gladiator": Rect2(26, 4, 38, 38), "ronin": Rect2(40, 8, 38, 38)}  # each face's square in it
 const SHAKE_FRAMES := 12
 const TAG_SIZE := 11  # the name tag's font size: very small, as asked
 const RESPAWN_HEADROOM := 36.0  # world px over a respawning head: his tag (~22) and a 12 px (24 view px) margin
@@ -34,6 +37,7 @@ var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var _canvas := Node2D.new()
+var _faces := {}  # fighter -> his portrait (or null), for the cards and the stock heads
 var _font: Font = Tempest.BODY
 var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
 var _message := ""
@@ -212,12 +216,29 @@ func _meter(i: int) -> void:
 	else:
 		var c := percent_colour(f.percent).lerp(Color.WHITE, 0.6 * hit)  # a flash as it rises
 		_text(at, percent_text(f.percent), 28, c, Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK, _head)
-	_lives(f.lives, box.position + Vector2(box.size.x - 12, 12), colours[i])
+	var who: String = String(sim.fighter_names[i]) if i < sim.fighter_names.size() else ""
+	if who != "" and not _faces.has(who):  # kept: a texture loaded in _draw is freed before the frame draws it
+		_faces[who] = load(PORTRAIT % who) if ResourceLoader.exists(PORTRAIT % who) else null
+	var face: Texture2D = _faces.get(who)
+	if face != null:  # his bust on the card's right, in a thin bronze frame
+		var bust := Rect2(box.end.x - 48, box.position.y + 8, 42, 42)
+		_canvas.draw_texture_rect_region(face, bust, Rect2(8, 0, 80, 80), Color(1, 1, 1, dim))
+		_canvas.draw_rect(bust, Color(Tempest.BRONZE, 0.8 * dim), false, 1.0)
+	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), colours[i], face, HEADS.get(who, Rect2()))
 
 
-## Lives as icons from the right; above 5, one icon and "×N".
-func _lives(lives: int, at: Vector2, colour: Color) -> void:
+## Lives as icons from the right, his head when there is a portrait, else a gem; above 5, one icon and "×N".
+func _lives(lives: int, at: Vector2, colour: Color, face: Texture2D = null, head := Rect2()) -> void:
 	var shown: int = 1 if lives > 5 else lives
+	if face != null and head.size.x > 0.0:
+		for k in shown:
+			var r := Rect2(at - Vector2(k * 15 + 6, 6), Vector2(12, 12))
+			_canvas.draw_rect(r.grow(1), Color(0.12, 0.08, 0.06))
+			_canvas.draw_texture_rect_region(face, r, head)
+			_canvas.draw_rect(r.grow(1), colour, false, 1.0)  # his colour round it
+		if lives > 5:
+			_text(at + Vector2(-46, 5), "×%d" % lives, 13, Color.WHITE)
+		return
 	for k in shown:
 		var c := at - Vector2(k * 12, 0)  # a small gem: dark rim, his colour, a lit facet
 		_canvas.draw_circle(c, 5.0, Color(0.12, 0.08, 0.06))
