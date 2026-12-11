@@ -79,6 +79,7 @@ func _physics_process(_delta: float) -> void:
 ## The stage under the cursor: Random picks one of the stages.
 func confirm() -> void:
 	_armed = false
+	Tempest.Sound.play("click")
 	var id: String = _ids[cursor]
 	if id == RANDOM:
 		id = StageView.IDS[randi() % StageView.IDS.size()]
@@ -90,6 +91,7 @@ func move(dx: int, dy: int) -> void:
 	var rows: int = (_ids.size() + COLUMNS - 1) / COLUMNS
 	var k: int = posmod(cursor / COLUMNS + dy, rows) * COLUMNS + posmod(cursor % COLUMNS + dx, COLUMNS)
 	cursor = mini(k, _ids.size() - 1)
+	Tempest.Sound.play("click")
 	_show()
 
 
@@ -143,6 +145,7 @@ func _act(pressed: bool, dir: Vector2i, ok: bool, cancel: bool) -> void:
 		move(dir.x, dir.y)
 	_armed = _armed or ok
 	if cancel:
+		Tempest.Sound.play("back")
 		back.emit()
 
 

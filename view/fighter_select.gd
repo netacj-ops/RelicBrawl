@@ -134,7 +134,9 @@ func feed(p: int, input: int) -> void:
 			confirm()
 		else:
 			picked[p] = true
+		Tempest.Sound.play("click")
 	elif InputFrame.pressed(input, was, InputFrame.SPECIAL):
+		Tempest.Sound.play("back")
 		if picked[p]:
 			picked[p] = false
 		else:
@@ -154,12 +156,14 @@ func _edit_cpu(p: int, input: int, was: int) -> bool:
 				next = k
 				break
 		_focus[p] = next
+		Tempest.Sound.play("click" if next >= 0 else "back")
 		return true
 	var c: int = _focus[p]
 	if c < 0:
 		return false
 	if InputFrame.pressed(input, was, InputFrame.SPECIAL):
 		_focus[p] = -1
+		Tempest.Sound.play("back")
 		return true
 	var x: int = InputFrame.stick_x(input)
 	var x_was: int = InputFrame.stick_x(was)
@@ -172,12 +176,14 @@ func _edit_cpu(p: int, input: int, was: int) -> bool:
 	var y_was: int = InputFrame.stick_y(was)
 	if absi(y) > PUSH and absi(x) <= PUSH and (absi(y_was) <= PUSH or signi(y) != signi(y_was)):
 		levels[c] = clampi(levels[c] + (1 if y < 0 else -1), 1, 9)  # up raises it
+		Tempest.Sound.play("click")
 		return true
 	return false
 
 
 func move(p: int, dx: int) -> void:
 	cursor[p] = posmod(cursor[p] + dx, _ids.size())
+	Tempest.Sound.play("click")
 	_show()
 
 
@@ -190,6 +196,7 @@ func all_ready() -> bool:
 
 ## Every player's fighter, Random settled now: the same names for the sim and the view.
 func confirm() -> void:
+	Tempest.Sound.play("click")
 	var out := PackedStringArray()
 	for p in _cpu.size():
 		var id: String = _ids[cursor[p]]
@@ -240,8 +247,10 @@ func _input(event: InputEvent) -> void:
 		elif key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not _cpu.is_empty() and not _cpu[0] and not picked[0]:
 			get_viewport().set_input_as_handled()  # keyboard 1's Attack is the mouse, which this screen keeps: Enter picks (audit #31)
 			picked[0] = true
+			Tempest.Sound.play("click")
 			_show()
 		elif key.physical_keycode == KEY_ESCAPE:
+			Tempest.Sound.play("back")
 			get_viewport().set_input_as_handled()
 			back.emit()
 		return

@@ -27,6 +27,7 @@ func _input(event: InputEvent) -> void:
 	if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_START):
 		get_viewport().set_input_as_handled()
 		if event.is_pressed() and not event.is_echo():
+			Tempest.Sound.play("back")
 			resume.emit()
 		return
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)

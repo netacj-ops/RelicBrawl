@@ -74,6 +74,7 @@ func _input(event: InputEvent) -> void:
 	if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
 		get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press the focused button
 		if event.is_pressed() and not event.is_echo():
+			Tempest.Sound.play("back")
 			back.emit()
 		return
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
