@@ -211,6 +211,28 @@ class Embers:
 
 ## The selection sweep (one for every screen; view/main.gd adds it): a soft band of light passes across whichever
 ## button has the focus, once as it takes the focus and then every few seconds, under the theme's gold glow.
+## The menu sounds (art/sfx, Kenney CC0, art/sfx/SOURCES.md): "click" for a move or a confirm, "back" for back.
+## One quiet player, made by FocusSweep (on every screen); a second play within 80 ms is dropped, so a press that
+## also moves the focus or closes a screen sounds once.
+class Sound:
+	const FILE := "res://art/sfx/menu_%s.ogg"
+	const BACK_TEXTS := ["Back", "Leave", "Menu"]  # buttons that go back
+	static var player: AudioStreamPlayer = null
+	static var _at := -1000
+	static var _streams := {}
+
+	static func play(kind: String) -> void:
+		if not is_instance_valid(player) or Time.get_ticks_msec() - _at < 80:
+			return
+		if not _streams.has(kind):
+			_streams[kind] = load(FILE % kind) if ResourceLoader.exists(FILE % kind) else null
+		if _streams[kind] == null:
+			return
+		_at = Time.get_ticks_msec()
+		player.stream = _streams[kind]
+		player.play()
+
+
 class FocusSweep:
 	extends Control
 	const EVERY := 3.2
@@ -221,10 +243,19 @@ class FocusSweep:
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		Sound.player = AudioStreamPlayer.new()
+		Sound.player.volume_db = -14.0  # quiet: under the fight's sounds
+		add_child(Sound.player)
+		get_tree().node_added.connect(func(n: Node) -> void:  # every button: its press clicks, or goes back
+			var b := n as BaseButton
+			if b != null:
+				b.pressed.connect(func() -> void: Sound.play("back" if (b is Button and (b as Button).text in Sound.BACK_TEXTS) else "click")))
 
 	func _process(delta: float) -> void:
 		var now := get_viewport().gui_get_focus_owner()
 		if now != _on:
+			if is_instance_valid(_on) and now != null and now.get_canvas_layer_node() == _on.get_canvas_layer_node():
+				Sound.play("click")  # a move within one screen; a new screen's first focus is silent
 			_on = now
 			_t = 0.0
 		_t += delta

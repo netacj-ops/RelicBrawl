@@ -123,6 +123,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton:
 		_gone = true
 		get_viewport().set_input_as_handled()
+		Tempest.Sound.play("click")
 		start.emit()  # main.gd's transition (a far bolt, the veil draining like rain) takes it to the menu
 
 

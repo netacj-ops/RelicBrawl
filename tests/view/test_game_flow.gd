@@ -401,3 +401,24 @@ func test_the_focus_sweep_stays_off_the_menu_under_the_title() -> void:
 	assert_true(Tempest.FocusSweep.covered(b), "under the title")
 	game.title.free()
 	assert_false(Tempest.FocusSweep.covered(b), "the title gone, the sweep shows")
+
+
+## The menu sounds (art/sfx): a button's press clicks, a Back button goes back, and a second play within 80 ms is
+## dropped, so one press never sounds twice.
+func test_menu_sounds_play_once_per_press() -> void:
+	var game := _game()
+	game._open_menu()
+	assert_not_null(Tempest.Sound.player, "the sweep made the player")
+	if not ResourceLoader.exists("res://art/sfx/menu_back.ogg"):
+		pending("art/sfx not committed yet")
+		return
+	Tempest.Sound._at = -1000
+	var b := Button.new()
+	b.text = "Back"
+	game.menu.add_child(b)
+	b.pressed.emit()
+	var first: int = Tempest.Sound._at
+	assert_gt(first, -1000, "a press plays")
+	assert_eq(Tempest.Sound.player.stream, Tempest.Sound._streams["back"], "Back: the back sound")
+	Tempest.Sound.play("click")
+	assert_eq(Tempest.Sound._at, first, "a second sound in the same press: dropped")
