@@ -206,7 +206,8 @@ func _meter(i: int) -> void:
 	_canvas.draw_rect(Rect2(box.position + Vector2(3, 6), Vector2(3, box.size.y - 12)), Color(colours[i], dim))  # his colour
 	if hit > 0.0:  # an ember edge as the hit lands
 		_canvas.draw_rect(box.grow(-2), Color(Tempest.EMBER.lightened(0.2), 0.7 * hit), false, 1.0)
-	_text(box.position + Vector2(14, 15), labels[i] if i < labels.size() else "P%d" % (i + 1), 13, Color(colours[i].lightened(0.4), dim))
+	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
+	_text(box.position + Vector2(14, 15), _clip(who_label, 13, box.size.x - 70.0), 13, Color(colours[i].lightened(0.4), dim))
 	var jiggle := Vector2.ZERO
 	if _shake.size() > i and _shake[i] > 0:
 		jiggle = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 3.0 * _shake[i] / SHAKE_FRAMES
@@ -339,6 +340,16 @@ func _band(r: Rect2, alpha := 0.5) -> void:
 	_canvas.draw_rect(r, Color(Tempest.INK, alpha))
 	_canvas.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(Tempest.BRONZE, alpha * 0.8))
 	_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color(Tempest.BRONZE, alpha * 0.8))
+
+
+## The meter name stops before the bust. A ten-letter name after the fighter is wider than that gap.
+func _clip(s: String, size: int, room: float) -> String:
+	if _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room:
+		return s
+	var cut := s
+	while cut.length() > 1 and _font.get_string_size(cut + "..", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		cut = cut.substr(0, cut.length() - 1)
+	return cut + ".."
 
 
 ## Outlined text; a dark colour (the meter near 300 %) gets a light outline so it still reads.

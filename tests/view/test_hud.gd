@@ -202,3 +202,17 @@ func test_the_win_banner_names_the_winner_as_the_results_do() -> void:
 	assert_eq(ResultsScreen.fighter_name(PackedStringArray(), tags, 1), "Player 2", "no fighters named: as before")
 	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["", ""]), tags, 0), "Player 1")
 
+
+## The meter name is drawn in the gap before the portrait. A ten-letter name after the fighter does not fit.
+func test_a_long_meter_name_stops_before_the_portrait() -> void:
+	var hud := _hud(2)
+	assert_eq(hud._fit("Jump"), 12, "the hint still picks a size")
+	var room := Hud.METER.x - 70.0
+	assert_eq(hud._clip("Gladiator  CPU", 13, room), "Gladiator  CPU", "a short card name is left whole")
+	var wide := "Gladiator  WWWWWWWWWW"
+	var cut := hud._clip(wide, 13, room)
+	assert_ne(cut, wide)
+	assert_true(cut.ends_with(".."), cut)
+	assert_lte(hud._font.get_string_size(cut, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the cut name stops before the bust")
+	assert_gt(hud._font.get_string_size(wide, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the full name would run under it")
+
