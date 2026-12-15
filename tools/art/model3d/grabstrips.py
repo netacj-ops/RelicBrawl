@@ -14,6 +14,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from strips import lift  # noqa: E402  (same folder)
+
 ROOT = Path(__file__).resolve().parents[3]
 CELL = (256, 160)
 ORDER = {  # grab_b drawing order, as gb.py built the poses
@@ -77,7 +79,7 @@ def build(fighter):
                 c = Image.open(src[pose]).convert("RGBA")
                 assert c.size == CELL and c.getbbox(), f"{src[pose]}: bad cell"
                 strip.paste(c, (CELL[0] * i, 0))
-            strip.save(out / png)
+            (lift(strip) if name == "stooled" else strip).save(out / png)   # stepped on: crumpled on the floor, not in it
         man["anims"][name] = {"png": png, "frames": len(draw), "at": at, "len": length, "loop": loop,
                               "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model "
                                             "(docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"}

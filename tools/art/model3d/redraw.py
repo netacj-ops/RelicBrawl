@@ -49,14 +49,17 @@ def poses(big_dir, anim, out, drawings):
         bg.convert("RGB").resize((1024, 1024), Image.LANCZOS).save(f"{out}/pose_{n:02d}.png")
 
 
-def cut(im):
-    """The figure without its background: the picture's own alpha, else everything not reachable from the border through background colour."""
+def cut(im, tol=40, holes=False):
+    """The figure without its background: the picture's own alpha, else everything not reachable from the border through background colour.
+    tol: how far from the background colour still counts as background. On black backgrounds use about 20, or the
+    figure's dark outline goes with it. holes: also cut thick background-coloured blobs enclosed by the figure (the gap
+    between an arm and the body); thin dark lines stay."""
     a = np.array(im.convert("RGBA")).astype(int)
     if a[..., 3].min() < 200:
         m = a[..., 3] > 150
     else:
         bg = np.median(np.concatenate([a[:8].reshape(-1, 4), a[-8:].reshape(-1, 4)]), axis=0)[:3]
-        far = np.abs(a[..., :3] - bg).sum(-1) > 40
+        far = np.abs(a[..., :3] - bg).sum(-1) > tol
         h, w = far.shape
         seen = np.zeros_like(far)
         q = deque([(0, x) for x in range(w)] + [(h - 1, x) for x in range(w)] + [(y, 0) for y in range(h)] + [(y, w - 1) for y in range(h)])
@@ -66,6 +69,10 @@ def cut(im):
                 seen[y, x] = True
                 q.extend(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
         m = ~seen
+        if holes:
+            from scipy import ndimage
+            blob = ndimage.binary_opening(~far & m, iterations=3)   # background colour at least 7 px thick
+            m &= ~blob
     a[..., 3] = np.where(m, 255, 0)
     out = Image.fromarray(a.astype(np.uint8))
     return out.crop(out.getbbox())

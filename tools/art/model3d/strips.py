@@ -30,7 +30,23 @@ SAME = {**{m: "idle" for m in ("jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt"
 # moves that end standing on the stage: the last drawing is moved down onto the floor, the two before it part of the way,
 # so the next animation does not drop him (audit ANIM-6)
 LAND = ("ledge_climb", "ledge_roll")
+# lying poses: each drawing is raised so nothing sinks under the floor (the review of 2026-12-15: knees and backs
+# were drawn 5 to 16 art px into the stage); raise only, so a bounce in the air stays in the air
+LIE = ("knockdown", "down_wait", "getup", "getup_attack", "getup_roll_f", "getup_roll_b")
+FLOOR = ANCHOR[1] - 1   # the standing feet's lowest row ends here (box bottom 143)
 EXTRA = ("teeter", "shield_break")   # drawn after the Gladiator's first strips, so not in its old manifest
+
+
+def lift(strip):
+    """Raises each cell of a strip whose drawing reaches below the floor until its lowest pixel is on the floor."""
+    out = Image.new("RGBA", strip.size)
+    for x in range(0, strip.width, CELL[0]):
+        c = strip.crop((x, 0, x + CELL[0], CELL[1]))
+        box = c.getbbox()
+        dy = min(0, FLOOR - box[3]) if box else 0
+        assert not box or box[1] + dy >= 0, "a raised drawing leaves the cell"
+        out.paste(c, (x, dy))
+    return out
 
 
 def source(fighter, name):
@@ -123,7 +139,7 @@ def build(fighter, moves_path=None):
             e["ground"] = act["ground"]
         e["art_source"] = (f"Redraw route: rig poses tools/art/model3d/anims_{fighter}/{name}.json, drawn by an image model "
                            f"(docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py")
-        anims[name], strips[name] = e, strip
+        anims[name], strips[name] = e, lift(strip) if name in LIE else strip
     if moves_path:
         fx = ROOT / "art/fx" / fighter                   # a move with its own slash-effect sheet needs no baked trail
         for name, mv in json.loads((ROOT / moves_path).read_text("utf-8"))["moves"].items():
