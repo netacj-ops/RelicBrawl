@@ -112,6 +112,12 @@ func test_lying_and_getting_up_show_their_drawings() -> void:
 	f.move = Moves.id_of("getup_attack")
 	f.state_frame = 18
 	assert_eq(game._anim(0, f).slice(0, 2), ["getup_attack", 18.0])
+	f.state = S.SHIELD_DROP
+	f.parry_lock = 0
+	f.state_frame = 0
+	assert_eq(game._anim(0, f).slice(0, 2), ["shield", 0.0], "the parry keeps the shield pose")
+	f.state_frame = game.sim.tuning.parry_frames
+	assert_eq(game._anim(0, f)[0], "idle", "after the window the shield is down")
 
 
 ## MVP §8.6: a grab plays the catch (its frame 0 is the snap's halfway point), then the hang from its first drawing.

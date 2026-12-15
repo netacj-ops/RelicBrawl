@@ -14,6 +14,7 @@ func test_every_state_draws_the_fighters_own_frames() -> void:
 		game.count = 2
 		game.picks = PackedStringArray([name, name, name, name])
 		game._restart()
+		assert_eq(game._doll_who[0], name, name + ": the paper doll is rebuilt as him, not left as the Gladiator")
 		var f: Fighter = game.sim.fighters[0]
 		for s: int in states:
 			f.state = s
@@ -23,6 +24,15 @@ func test_every_state_draws_the_fighters_own_frames() -> void:
 			assert_true(game.frames[0].visible, what + ": his drawn frames")
 			assert_false(game.dolls[0].doll.visible, what + ": not the doll")
 			assert_eq(game.frames[0].warrior, name, what)
+
+
+## A missing edge wobble is his hit flinch, not a calm idle, and a missing daze is that same flinch.
+func test_a_missing_reaction_stays_on_his_own_strip() -> void:
+	var stand: Dictionary = (load("res://view/main.gd") as GDScript).get_script_constant_map().STAND_FOR
+	assert_eq(stand.teeter, "hit", "teeter is not idle")
+	assert_eq(stand.dizzy, "hit", "dizzy is not the other fighter")
+	assert_eq(stand.shield_break, "tumble")
+	assert_eq(stand.getup, "knockdown", "getup continues the lie")
 
 
 ## Every state main.gd draws by name, plus the shield break (the "pop" before the daze) and the edge wobble.

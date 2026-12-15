@@ -47,18 +47,17 @@ RECIPE = {
     "parry": (-3, [V(("oga_rpg", "metal-ringing.wav", 0, 0, p), ("impact", f"impactMetal_light_00{n}.ogg", -3, 0, 1.2))
                    for n, p in ((0, 1.0), (2, 1.08), (4, 0.94))]),
     "shield_block": (-6, [V(("impact", f"impactWood_heavy_00{n}.ogg", 0, 0, 0.85)) for n in range(4)]),
-    "shield_break": (-3, [V(("impact", f"impactGlass_heavy_00{n}.ogg", 0, 0, 0.8), ("impact", f"impactPlate_heavy_00{n}.ogg", -4, 0, 0.9))
+    "shield_break": (-3, [V(("impact", f"impactPlate_heavy_00{n}.ogg", 0, 0, 0.9), ("impact", f"impactGlass_heavy_00{n}.ogg", -8, 0, 0.8))
                           for n in range(3)]),
-    "ko": (-1, [V(("impact", f"impactPunch_heavy_00{a}.ogg", 0, 0, 0.7), ("impact", f"impactSoft_heavy_00{b}.ogg", -2, 0, 0.55),
-                  ("impact", f"impactMetal_heavy_00{c}.ogg", -10, 20, 0.75)) for a, b, c in ((4, 0, 4), (3, 1, 2), (2, 2, 0))]),
+    "ko": (-1, [V(("impact", f"impactMetal_heavy_00{a}.ogg", 0, 0, 0.75), ("impact", f"impactSoft_heavy_00{b}.ogg", -4, 0, 0.55))
+                  for a, b in ((4, 0), (2, 1), (0, 2))]),
     "body_fall": (-6, [V(("impact", f"impactSoft_heavy_00{n}.ogg", 0, 0, 0.85), ("oga_rpg", "cloth-heavy.wav", -8, 0, 1.0))
                        for n in (1, 3, 4)]),
     "jump": (-15, [V(("rpg", f"cloth{n}.ogg", 0, 0, 1.1)) for n in (1, 2, 3, 4)]),
-    "land": (-12, [V(("impact", f"footstep_concrete_00{n}.ogg", 0, 0, 0.9)) for n in range(5)]),
+    "land": (-12, [V(("impact", f"impactSoft_medium_00{n}.ogg", 0, 0, 0.9)) for n in range(5)]),
     "grab": (-10, [V(("oga_rpg", "chainmail1.wav", 0, 0, 1.0)), V(("oga_rpg", "chainmail2.wav", 0, 0, 1.0)),
                    V(("oga_rpg", "armor-light.wav", 0, 0, 1.0)), V(("rpg", "handleSmallLeather.ogg", 0, 0, 1.0))]),
-    "throw": (-7, [V(("oga_swish", f"swish-{n}.wav", 0, 0, 0.72), ("impact", f"impactSoft_medium_00{n % 5}.ogg", -4, 60, 1.0))
-                   for n in (4, 5, 6)]),
+    "throw": (-7, [V(("impact", f"impactSoft_medium_00{n}.ogg", 0, 0, 1.0)) for n in (4, 0, 1)]),
     "footstool": (-8, [V(("impact", f"impactSoft_medium_00{n}.ogg", 0, 0, 1.1)) for n in range(4)]),
 }
 UI = {"menu_click": (-12, V(("ui", "click_002.ogg", 0, 0, 1.0))), "menu_back": (-12, V(("ui", "back_002.ogg", 0, 0, 1.0)))}

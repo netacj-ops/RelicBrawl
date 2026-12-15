@@ -47,8 +47,12 @@ const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID:
 	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
 	S.GETUP_ROLL_B: "getup_roll_b", S.EDGE_SLIP: "tumble", S.TREAD_FALL: "tumble", S.STOOLED: "crouch", S.REBOUND: "hit"}
 
-## A state with no drawing of its own shows the fighter's nearest one (the owner: the Ronin "turns into the gladiator").
-const STAND_FOR: Dictionary = {"teeter": "idle", "shield_break": "tumble"}
+## A missing reaction stays on this fighter's own strips. Teeter is not his idle, dizzy is not a calm
+## stand, and nothing here may fall through to the other fighter's paper doll (the owner: the Ronin
+## "turns into the gladiator" when he is popped into the daze).
+const STAND_FOR: Dictionary = {"teeter": "hit", "shield_break": "tumble", "dizzy": "hit",
+	"getup": "knockdown", "getup_attack": "knockdown", "getup_roll_f": "knockdown", "getup_roll_b": "knockdown",
+	"down_wait": "knockdown"}
 
 var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
 var moves: Moves
@@ -72,6 +76,7 @@ var camera := FightCamera.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
 var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
+var _doll_who := PackedStringArray()  # who each paper doll was built as; a stale one is the Gladiator
 var frames: Array[FramePlayer] = []
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
 var _cycle := PackedStringArray()
@@ -150,6 +155,7 @@ func _ready() -> void:
 		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
 		add_child(doll.doll)
 		dolls.append(doll)
+		_doll_who.append(WARRIOR)
 		var drawn := FramePlayer.new(WARRIOR)
 		drawn.z_index = Doll.Z_SPAN * (i + 1)
 		drawn.set_light(StageView.info(stage_id).get("light", {}))
@@ -448,10 +454,11 @@ func _reset_view() -> void:
 	hud.reset()
 
 
-## Each player's drawn frames follow his fighter in the sim (a stand-in until his are drawn: view/frame_player.gd).
+## Each player's drawn frames, and his paper doll, follow his fighter. The doll starts as the Gladiator;
+## leaving it there is how the Ronin turned into him whenever a reaction had no strip of its own.
 func _show_fighters() -> void:
 	for i in sim.fighters.size():
-		var fighter: String = sim.fighter_names[i] if not sim.fighter_names.is_empty() else WARRIOR
+		var fighter: String = _who(i)
 		if frames[i].warrior != fighter:
 			var drawn := FramePlayer.new(fighter)
 			drawn.z_index = frames[i].z_index
@@ -459,6 +466,17 @@ func _show_fighters() -> void:
 			add_child(drawn)
 			frames[i].queue_free()
 			frames[i] = drawn
+		if _doll_who[i] != fighter:
+			var doll := DollPlayer.new(fighter)
+			doll.doll.z_index = dolls[i].doll.z_index
+			add_child(doll.doll)
+			dolls[i].doll.queue_free()
+			dolls[i] = doll
+			_doll_who[i] = fighter
+
+
+func _who(i: int) -> String:
+	return sim.fighter_names[i] if not sim.fighter_names.is_empty() else WARRIOR
 
 
 func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
@@ -658,7 +676,7 @@ func _drawn(i: int, anim: String) -> bool:
 
 
 func _has(i: int, anim: String) -> bool:
-	if not use_doll and not frames[i].anims.is_empty():  # his own frames only: the doll is the Gladiator's
+	if not use_doll and not frames[i].anims.is_empty():  # his own strips; the doll is only the F3 stand-in
 		return frames[i].anims.has(anim)
 	return not dolls[i].find(anim).is_empty()
 
@@ -787,7 +805,11 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["tread_fall", minf(t, _len(i, "tread_fall") - 1), face, false] if _has(i, "tread_fall") else ["tumble", t, face, false]
 		S.GRAB_RELEASE:
 			return ["hit", t, face, false]
-	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
+		S.SHIELD_DROP:  # the parry is the shield pose inside the bubble; the rest of the drop is a stand
+			if f.parrying() and _has(i, "shield"):
+				return ["shield", t, face, false]
+			return ["idle", t, face, false]
+	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN and anything new: idle
 
 
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
@@ -805,7 +827,7 @@ func _place(i: int) -> void:
 	var a: Array = _anim(i, f)
 	var anim: String = a[0]
 	if not use_doll and not frames[i].anims.is_empty() and not frames[i].anims.has(anim):
-		anim = STAND_FOR.get(anim, "idle")  # his own nearest drawing, never the doll (another fighter)
+		anim = STAND_FOR.get(anim, "idle")  # his own nearest drawing, never the other fighter
 		if not frames[i].anims.has(anim):
 			anim = "idle"
 	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
@@ -815,7 +837,10 @@ func _place(i: int) -> void:
 	if a[3] and f.hitlag > 0:
 		pos.x += 1.0 if sim.frame % 2 == 0 else -1.0  # the hit shake, 1 px side to side
 	var node: Node2D = doll
-	if _drawn(i, anim):
+	# His strip wins over a doll built for someone else, including while F3 is on. That doll is the Gladiator
+	# until _show_fighters() rebuilds it, and showing it is the daze identity swap.
+	var show_frames := _drawn(i, anim) or (not frames[i].anims.is_empty() and frames[i].anims.has(anim) and _doll_who[i] != _who(i))
+	if show_frames:
 		node = drawn
 		drawn.position = pos  # before play(): it adds the charge tremble
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking())

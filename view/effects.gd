@@ -93,12 +93,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"hit":
 				_hit(e, at)
 			"shield_hit":
-				_play("shield_block", 0.0, int(e.target), at)
+				_play("shield_block", 4.5, int(e.target), at)
 				var ring: Color = colours[int(e.target)].lightened(0.5)
 				if not _sheet("shield_ring", at, ring):
 					_spawn("ring", at, 10, 10.0, ring)
 			"parry":  # the perfect shield: a white flash and a short screen flash (fable-refine's "parry" sheet when it lands)
-				_play("parry", 0.0, int(e.target), at)
+				_play("parry", 2.5, int(e.target), at)
 				if not _sheet("parry", at, Color.WHITE):
 					_spawn("flash", at, 12, 30.0, Color.WHITE)
 				flash = maxi(flash, 4)
@@ -110,7 +110,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
 				_spawn("small", at, 6, 6.0, Color.WHITE)
 			"throw":  # dust at the thrower's back foot, turned with him
-				_play("throw", 0.0, int(e.get("attacker", -1)), at)
+				_play("throw", 6.5, int(e.get("attacker", -1)), at)
 				if not _sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1)))):  # as the dash puffs it
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"))
 				var t: int = int(e.get("target", -1))  # and the hit on him: spark, shake and flash as any hit (attack audit #39)
@@ -118,14 +118,14 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					var g: Fighter = fighters[t]
 					_hit(e, Vector2(float(g.x), float(g.y - Fighter.HEIGHT / 2)) / Fighter.SUB)
 			"clank":
-				_play("clank", 0.0, -1, at)
+				_play("clank", 3.0, -1, at)
 				if not _sheet("clank", at, Color.WHITE):
 					_spawn("small", at, 8, 8.0, Color.WHITE)
 				flash = maxi(flash, 2)
 			"rebound":
 				_sheet("rebound", at, Color.WHITE)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
-				_play("footstool", 0.0, int(e.attacker), at)
+				_play("footstool", -1.0, int(e.attacker), at)
 				_sheet("footstool_hit", at, colours[int(e.attacker)])
 				var feet := Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB
 				if not _sheet("footstool_puff", feet, Color.WHITE):
@@ -137,7 +137,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if not _sheet("rebound", at, Color.WHITE):
 					_spawn("small", at, 6, 6.0, Color.WHITE)
 			"shield_break":
-				_play("shield_break", 0.0, int(e.target), at)
+				_play("shield_break", 4.0, int(e.target), at)
 				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
 					_spawn("flash", at, 20, 50.0, Color.WHITE)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
@@ -148,7 +148,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
-				_play("thump", 0.0, int(e.player), at)
+				_play("thump", 0.0, int(e.player), at)  # the owner approved the KO thump with the dynamic sounds
 				if not _sheet("ko_burst", at, colours[int(e.player)].lightened(0.3)):
 					_spawn("ko", at, 36, 90.0, colours[int(e.player)])
 				_fx[-1].blast = at
@@ -171,14 +171,16 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 	var turn: float = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
 	var kb: int = int(e.kb)
 	var who: int = int(e.get("attacker", -1))
-	var soft := -6.0 if int(e.damage) == 0 else 0.0
-	if e.has("move"):  # a sword: the swish of that move, then the bronze or the steel. No fist.
-		_play(_slash_slot(int(e.move)), soft, who, at)
-		_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", soft - 3.0, who, at)
+	var drop := 6.0 if int(e.damage) == 0 else 0.0
+	if e.has("move"):  # a sword: a quiet second swish, then the bronze or the steel. No fist.
+		var slot := _slash_slot(int(e.move))
+		var heavy := slot == "whiff_heavy"
+		_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
+		_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", (-4.0 if heavy else -4.5) - drop, who, at)
 		if kb >= STRONG_KB:  # a low thump under a strong hit (the owner approved it with the dynamic sounds)
-			_play("thump", soft, who, at)
+			_play("thump", -drop, who, at)
 	else:  # a throw's release: the body, under the throw's own sound
-		_play("thump", soft - 6.0, who, at)
+		_play("thump", -2.5 - drop, who, at)
 	if int(e.damage) == 0:
 		if not _sheet("hit_weak", at, Color.WHITE, turn, flip):
 			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
@@ -196,6 +198,27 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 			_shake(2.0, 6)
 	if kb >= 160:
 		flash = 2
+
+
+var _slash_at: Dictionary = {}  # "gladiator/jab1" -> the trail's first state_frame (art/fx/<fighter>/slash.json)
+
+
+## The frame the drawn trail starts. A move with no sheet swings on frame 0.
+func _slash_start(i: int, move_id: int) -> int:
+	if move_id < 0 or move_id >= Moves.NAMES.size():
+		return 0
+	var who := _kind(i)
+	var key := "%s/%s" % [who, Moves.NAMES[move_id]]
+	if not _slash_at.has(key):
+		var path := "res://art/fx/%s/slash.json" % who
+		if FileAccess.file_exists(path):
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if data is Dictionary:
+				for move: String in (data as Dictionary).slash:
+					_slash_at["%s/%s" % [who, move]] = int((data as Dictionary).slash[move].start)
+		if not _slash_at.has(key):
+			_slash_at[key] = 0
+	return int(_slash_at[key])
 
 
 ## Light swish, or the heavier one for a finisher, a smash, a dash attack, or a strong aerial.
@@ -246,13 +269,15 @@ func _dust(fighters: Array, frame := -1) -> void:
 				Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN:
 					if _was[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 						_sheet("land_dust", feet)
-						_play_once("land" if f.state == Fighter.State.LANDING else "body_fall", 0.0, i, f, frame)
+						_play_once("land" if f.state == Fighter.State.LANDING else "body_fall",
+							2.5 if f.state == Fighter.State.LANDING else -2.5, i, f, frame)
 				Fighter.State.JUMPSQUAT:
-					_play_once("jump", 0.0, i, f, frame)
-				Fighter.State.ATTACK, Fighter.State.AIR_ATTACK:  # the swing, by the move: a jab is light, a smash is heavy
-					_play_once(_slash_slot(f.move), -3.0, i, f, frame)
+					_play_once("jump", 3.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
+		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() and f.state_frame == _slash_start(i, f.move):
+			var slot := _slash_slot(f.move)
+			_play_once(slot, 4.0 if slot == "whiff_heavy" else 2.0, i, f, frame)  # with the trail, not as the attack is chosen
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)

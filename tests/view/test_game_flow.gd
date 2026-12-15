@@ -344,8 +344,11 @@ func test_the_results_name_the_players() -> void:
 	sim.fighters[1].lives = 0
 	sim.fighters[1].state = Fighter.State.OUT
 	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	sim.fighters[0].facing = -1
 	var screen := ResultsScreen.new(sim, colours, 3, false, PackedStringArray(["Neta", "CPU"]))
 	add_child_autofree(screen)
+	var figs: Array = screen.find_children("*", "FramePlayer", true, false)
+	assert_eq(figs[0].scale.x, -2.0, "the winner keeps the facing he won with")
 	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(texts, "RONIN WINS", "the fighter, as on Ultimate")
 	assert_has(texts, "Ronin · Neta")

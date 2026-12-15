@@ -68,7 +68,8 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		var name: String = sim.fighter_names[w] if not sim.fighter_names.is_empty() else "gladiator"
 		_figure = FramePlayer.new(name)
 		_figure.position = Vector2(260, 446)
-		_figure.scale = Vector2(2, 2)
+		var face: int = sim.fighters[w].facing
+		_figure.scale = Vector2(2.0 if face >= 0 else -2.0, 2.0)  # twice his size, turned the way he won
 		_figure.modulate = GRADE
 		var holder := Node2D.new()
 		holder.add_child(_figure)

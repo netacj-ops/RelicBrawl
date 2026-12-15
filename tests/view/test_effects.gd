@@ -236,19 +236,19 @@ func test_a_sword_hit_is_a_swish_and_metal_not_a_punch() -> void:
 	var jab := Moves.NAMES.find("jab1")
 	var smash := Moves.NAMES.find("fsmash")
 	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 30, "kb": 40, "move": jab}))
-	assert_eq(fx.heard, [["whiff_light", 0.0, 0], ["mat_bronze", -3.0, 0]], "a jab: light swish, then bronze")
+	assert_eq(fx.heard, [["whiff_light", -1.0, 0], ["mat_bronze", -4.5, 0]], "a jab: light swish, then bronze")
 	fx.heard.clear()
 	fx.step(_one({"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 80, "kb": 140, "move": smash}))
-	assert_eq(fx.heard, [["whiff_heavy", 0.0, 1], ["mat_steel", -3.0, 1], ["thump", 0.0, 1]],
+	assert_eq(fx.heard, [["whiff_heavy", -8.0, 1], ["mat_steel", -4.0, 1], ["thump", 0.0, 1]],
 		"a smash from the ronin: heavy swish, then steel, and a thump under the strong hit")
 	fx.heard.clear()
 	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 0, "kb": 0, "move": jab}))
-	assert_eq(fx.heard, [["whiff_light", -6.0, 0], ["mat_bronze", -9.0, 0]], "a hit that deals nothing is quieter")
+	assert_eq(fx.heard, [["whiff_light", -7.0, 0], ["mat_bronze", -10.5, 0]], "a hit that deals nothing is quieter")
 	for row: Array in fx.heard:
 		assert_false(String(row[0]).begins_with("hit_"), "no fist on a sword")
 
 
-func test_a_swing_starts_quieter_than_the_connect() -> void:
+func test_a_swing_plays_with_the_trail_and_a_held_smash_stays_quiet() -> void:
 	var fx := _heard()
 	var f := Fighter.new()
 	f.state = S.IDLE
@@ -258,24 +258,36 @@ func test_a_swing_starts_quieter_than_the_connect() -> void:
 	f.state = S.ATTACK
 	f.move = Moves.NAMES.find("jab1")
 	fx.step(none, fighters, 2)
-	assert_eq(fx.heard, [["whiff_light", -3.0, 0]], "the jab's swing is under the connect")
-	f.state = S.IDLE
+	assert_eq(fx.heard, [], "the jab is silent on the wind-up frame")
+	f.state_frame = _trail_start("jab1")
 	fx.step(none, fighters, 3)
+	assert_eq(fx.heard, [["whiff_light", 2.0, 0]], "the jab's swing arrives with the trail")
+	f.state = S.IDLE
+	f.state_frame = 0
+	fx.step(none, fighters, 4)
 	f.state = S.ATTACK
 	f.move = Moves.NAMES.find("fsmash")
+	f.charge = 8
+	f.state_frame = 6  # the charge frame: the sword is still held
 	fx.heard.clear()
-	fx.step(none, fighters, 4)
-	assert_eq(fx.heard, [["whiff_heavy", -3.0, 0]], "the smash's swing is the heavy swish, still under the connect")
+	fx.step(none, fighters, 5)
+	assert_eq(fx.heard, [], "a held smash does not swish")
+	f.state_frame = _trail_start("fsmash")  # the trail's first frame, after the release
+	fx.step(none, fighters, 16)
+	assert_eq(fx.heard, [["whiff_heavy", 4.0, 0]], "the smash's swing is the heavy swish, with the trail")
 
 
 func test_a_throw_is_a_throw_and_a_quiet_thump_and_a_pummel_stays_a_fist() -> void:
 	var fx := _heard()
 	var pair: Array = [Fighter.new(), Fighter.new()]
 	fx.step(_one({"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80, "facing": 1}), pair)
-	assert_eq(fx.heard, [["throw", 0.0, 0], ["thump", -6.0, 0]], "the throw, then a body thump under it")
+	assert_eq(fx.heard, [["throw", 6.5, 0], ["thump", -2.5, 0]], "the throw, then a body thump under it")
 	fx.heard.clear()
 	fx.step(_one({"type": "pummel", "attacker": 0, "target": 1, "x": 0, "y": 0}))
 	assert_eq(fx.heard, [["hit_light", -6.0, 0]], "the pummel is still the fist, and quieter")
+	fx.heard.clear()
+	fx.step(_one({"type": "ko", "player": 0, "x": 0, "y": 0, "lives": 1}))
+	assert_eq(fx.heard, [["ko", 0.0, 0], ["thump", 0.0, 0]], "the KO blast and its thump (the owner approved the thump)")
 
 
 func test_a_missing_footstool_puff_lands_on_the_jumpers_feet() -> void:
@@ -305,3 +317,8 @@ func test_a_fight_sound_sits_twelve_db_under_the_take() -> void:
 	var quiet: float = s._voices[1].volume_db
 	assert_between(quiet, Sfx.GAIN_DB - 6.0 - Sfx.LEVEL_DB, Sfx.GAIN_DB - 6.0 + Sfx.LEVEL_DB, "a -6 call is another 6 down")
 	assert_lt(quiet, loud, "the quieter call stays under the louder one")
+
+
+## art/fx/gladiator/slash.json's first trail frame for a move: the swing sound plays with it.
+func _trail_start(move: String) -> int:
+	return int(JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/gladiator/slash.json")).slash[move].start)
