@@ -190,6 +190,6 @@ func _show() -> void:
 		b.focus_mode = Control.FOCUS_NONE if stick else Control.FOCUS_ALL
 		b.text = "Left stick" if stick else ("..." if action == capturing else Bindings.codes_name(dev.binds[action]))
 		if action == "jump" and dev.binds.jump.is_empty() and dev.tap_jump and action != capturing:  # up jumps: say so
-			b.text = ("Up on the stick" if kind == "pad" else Bindings.codes_name(dev.binds.up)) + " (tap jump)"
+			b.text = ("Stick up" if kind == "pad" else Bindings.codes_name(dev.binds.up)) + " (tap jump)"
 	_tap.set_pressed_no_signal(dev.tap_jump)
 	_light.set_pressed_no_signal(dev.light_attack)

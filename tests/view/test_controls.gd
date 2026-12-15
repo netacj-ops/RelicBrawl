@@ -837,3 +837,15 @@ func test_the_jump_row_names_the_tap_jump() -> void:
 	assert_eq(screen._rows["jump"].text, "none", "tap jump off: nothing jumps")
 	Bindings.device(0, "keys").tap_jump = true
 
+
+## The default pad taunt is every d-pad direction. Naming each one is wider than the button, so the row says D-pad.
+func test_the_pad_taunt_fits_its_button() -> void:
+	assert_eq(Bindings.codes_name(Bindings.PAD_DEFAULT.taunt), "D-pad")
+	assert_eq(Bindings.codes_name(Bindings.PAD_DEFAULT.taunt.slice(0, 3)), "Up / Down / Left")
+	var screen := _screen()
+	screen._pick_kind("pad")
+	assert_eq(screen._rows["taunt"].text, "D-pad")
+	Bindings.device(0, "pad").binds.jump = []
+	screen._show()
+	assert_eq(screen._rows["jump"].text, "Stick up (tap jump)", "an empty jump list names the stick, and the words fit the button")
+

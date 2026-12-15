@@ -41,6 +41,8 @@ const PAD_NAMES := {JOY_BUTTON_A: "Bottom button", JOY_BUTTON_B: "Right button",
 	JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right",
 	JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Back", JOY_BUTTON_GUIDE: "Guide"}
 const TRIGGER_NAMES := {JOY_AXIS_TRIGGER_LEFT: "L trigger", JOY_AXIS_TRIGGER_RIGHT: "R trigger"}
+const DPAD_SHORT := {JOY_BUTTON_DPAD_UP: "Up", JOY_BUTTON_DPAD_DOWN: "Down", JOY_BUTTON_DPAD_LEFT: "Left",
+	JOY_BUTTON_DPAD_RIGHT: "Right"}
 
 static var path := "user://controls.json"  # tests point it elsewhere
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
@@ -174,12 +176,26 @@ static func code_name(code: String) -> String:
 	return code
 
 
-## An action's codes for the screen: "Top button / Left button", or "none".
+## An action's codes for the screen: "Top button / Left button", or "none". All four d-pad directions are "D-pad":
+## the long list is wider than the controls button. Three or more codes shorten each d-pad name so the row still fits.
 static func codes_name(codes: Array, between := " / ") -> String:
+	var dpad := 0
+	for code: String in codes:
+		if _dpad_short(code) != "":
+			dpad += 1
+	if dpad == DPAD_SHORT.size() and codes.size() == dpad:
+		return "D-pad"
 	var names := PackedStringArray()
 	for code: String in codes:
-		names.append(code_name(code))
+		var short := _dpad_short(code) if codes.size() >= 3 else ""
+		names.append(short if short != "" else code_name(code))
 	return between.join(names) if not names.is_empty() else "none"
+
+
+static func _dpad_short(code: String) -> String:
+	if not code.begins_with("joy:"):
+		return ""
+	return String(DPAD_SHORT.get(int(code.get_slice(":", 1)), ""))
 
 
 static func action_name(action: String) -> String:
