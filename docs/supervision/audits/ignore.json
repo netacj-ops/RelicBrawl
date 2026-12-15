@@ -4,5 +4,18 @@
  "wf_a6950481-9c6": "3D warrior model batch, stopped at the owner's word 2026-12-08 02:09 (only the MVP); Varangian, Janissary and Han Swordsman never ran",
  "wf_d6ccfc1e-de9": "ultimate-parity-research: research done; its correct/check steps died on the Fable limit 01:19 and wf_b8536d56 replaces them (docs/handoff/coordination.md)",
  "wf_2cbe1206-393": "wave2-parity-spec: died on the Fable limit 01:17; parked until after the MVP, then a fresh Opus run (docs/handoff/coordination.md)",
- "wf_11d1ffd1": "MVP build paused at 07:04 for the second spec fix; it restarts fresh (Game, 07:04)"
+ "wf_11d1ffd1-590": "MVP build paused at 07:04 for the second spec fix; it restarts fresh (Game, 07:04)",
+ "wf_09dc3506-1cc": "Game review run cut off by the PC crash at about 21:10; Game moved on and runs new reviews",
+ "wf_1ebc66fe-4c7": "Game players-ui run, killed by the 5-hour limit 2026-12-09; Game restarted it",
+ "wf_6e50cedc-84d": "full-audit review run, killed by the 5-hour limit 2026-12-09; full-audit restarted (wf_867065b3)",
+ "wf_b0d3ed80-87f": "verify run killed by the 5-hour limit 2026-12-09; its owner moved on to new runs",
+ "wf_4e09f3f6-5e1": "4-player UI review, killed by the PC crash ~15:10; Game restarted the reviews and the owner dropped the players branch",
+ "wf_2c32f52e-c4c": "killed by the Wi-Fi outage ~20:55 2026-12-09; Game relaunched it as a new run at 21:05",
+ "wf_883ccd08-68d": "killed by the Wi-Fi outage ~20:55 2026-12-09; Game relaunched it as a new run at 21:05",
+ "wf_ac69e110-506": "killed by the Wi-Fi outage ~20:55 2026-12-09; Game relaunched it as a new run at 21:05",
+ "wf_c862466a-924": "killed by the Wi-Fi outage ~20:55 2026-12-09; Game relaunched it as a new run at 21:05",
+ "wf_ec1749fa-654": "killed by the Wi-Fi outage ~20:55 2026-12-09; Game relaunched it as a new run at 21:05",
+ "wf_7aa26d82-37a": "4-player UI review, stopped; the owner dropped the players branch",
+ "wf_6bbb631b-9ef": "picks-bot dropped by the owner (\"drop this job\"); picks-move merged 890bbfb",
+ "wf_dab76d98-597": "fx build restarted lean by Game; superseded"
 }

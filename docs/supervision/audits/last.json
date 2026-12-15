@@ -1,8 +1,8 @@
 {
- "tests": 46,
- "credits": 652.5,
- "head": "9245af69b1b5a4481ad87734fc42e67f02afb7af",
- "git_mb": 339,
+ "tests": 570,
+ "credits": 2809.75,
+ "head": "80c3923d76f5caa8b983660584fbdcd2952d7af3",
+ "git_mb": 1955,
  "mvp": {
   "A sim": 11,
   "B data": 3,
@@ -12,16 +12,34 @@
  "handoffs": [
   "art-3d.md",
   "coordination.md",
+  "fighter-light.md",
+  "fx-pixelfx.md",
   "github-backup-and-split.md",
+  "grab-anims.md",
+  "hitbox-audit.md",
+  "hitbox-picks.md",
+  "knockdown-frames.md",
   "mvp-build.md",
   "rig.md",
+  "ronin-batch.md",
+  "ronin-pipeline.md",
+  "shield-bubble.md",
+  "stages-v2.md",
+  "stages-wiring.md",
+  "tempest-ui.md",
   "web-release.md"
  ],
  "wf_reported": [
   "wf_11d1ffd1-590",
+  "wf_1ebc66fe-4c7",
   "wf_2cbe1206-393",
   "wf_53bece62-1c8",
-  "wf_d6ccfc1e-de9"
+  "wf_6bbb631b-9ef",
+  "wf_6e50cedc-84d",
+  "wf_7aa26d82-37a",
+  "wf_b0d3ed80-87f",
+  "wf_d6ccfc1e-de9",
+  "wf_dab76d98-597"
  ],
- "stamp": "2026-12-08_2103"
+ "stamp": "2026-12-15_1740"
 }
