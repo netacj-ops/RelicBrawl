@@ -212,3 +212,96 @@ func test_a_sound_never_repeats_the_take_he_had_last() -> void:
 	var fx: Effects = autofree(Effects.new())
 	for slot: String in Sfx.SLOTS:
 		assert_gt(fx.sound.takes.get(slot, []).size(), 2, "%s has its takes" % slot)
+
+
+## A sword connects with its swish and the blade, never the fist recordings. A pummel stays a fist.
+class Heard extends Effects:
+	var heard: Array = []
+
+	func _play(slot: String, db := 0.0, who := -1, _at := Vector2.INF) -> void:
+		heard.append([slot, db, who])
+		super._play(slot, db, who, _at)
+
+
+func _heard() -> Heard:
+	var fx := Heard.new()
+	add_child_autofree(fx)
+	fx.colours = [Color.RED, Color.BLUE]
+	fx.names = PackedStringArray(["gladiator", "ronin"])
+	return fx
+
+
+func test_a_sword_hit_is_a_swish_and_metal_not_a_punch() -> void:
+	var fx := _heard()
+	var jab := Moves.NAMES.find("jab1")
+	var smash := Moves.NAMES.find("fsmash")
+	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 30, "kb": 40, "move": jab}))
+	assert_eq(fx.heard, [["whiff_light", 0.0, 0], ["mat_bronze", -3.0, 0]], "a jab: light swish, then bronze")
+	fx.heard.clear()
+	fx.step(_one({"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 80, "kb": 140, "move": smash}))
+	assert_eq(fx.heard, [["whiff_heavy", 0.0, 1], ["mat_steel", -3.0, 1], ["thump", 0.0, 1]],
+		"a smash from the ronin: heavy swish, then steel, and a thump under the strong hit")
+	fx.heard.clear()
+	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 0, "kb": 0, "move": jab}))
+	assert_eq(fx.heard, [["whiff_light", -6.0, 0], ["mat_bronze", -9.0, 0]], "a hit that deals nothing is quieter")
+	for row: Array in fx.heard:
+		assert_false(String(row[0]).begins_with("hit_"), "no fist on a sword")
+
+
+func test_a_swing_starts_quieter_than_the_connect() -> void:
+	var fx := _heard()
+	var f := Fighter.new()
+	f.state = S.IDLE
+	var fighters: Array = [f]
+	var none: Array[Dictionary] = []
+	fx.step(none, fighters, 1)
+	f.state = S.ATTACK
+	f.move = Moves.NAMES.find("jab1")
+	fx.step(none, fighters, 2)
+	assert_eq(fx.heard, [["whiff_light", -3.0, 0]], "the jab's swing is under the connect")
+	f.state = S.IDLE
+	fx.step(none, fighters, 3)
+	f.state = S.ATTACK
+	f.move = Moves.NAMES.find("fsmash")
+	fx.heard.clear()
+	fx.step(none, fighters, 4)
+	assert_eq(fx.heard, [["whiff_heavy", -3.0, 0]], "the smash's swing is the heavy swish, still under the connect")
+
+
+func test_a_throw_is_a_throw_and_a_quiet_thump_and_a_pummel_stays_a_fist() -> void:
+	var fx := _heard()
+	var pair: Array = [Fighter.new(), Fighter.new()]
+	fx.step(_one({"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80, "facing": 1}), pair)
+	assert_eq(fx.heard, [["throw", 0.0, 0], ["thump", -6.0, 0]], "the throw, then a body thump under it")
+	fx.heard.clear()
+	fx.step(_one({"type": "pummel", "attacker": 0, "target": 1, "x": 0, "y": 0}))
+	assert_eq(fx.heard, [["hit_light", -6.0, 0]], "the pummel is still the fist, and quieter")
+
+
+func test_a_missing_footstool_puff_lands_on_the_jumpers_feet() -> void:
+	var fx := _effects()
+	var sub := Fighter.SUB
+	var e := {"type": "footstool", "attacker": 0, "x": 100 * sub, "y": 80 * sub, "feet_x": 110 * sub, "feet_y": 140 * sub}
+	fx.step(_one(e))
+	var puff: Array = fx._fx.filter(func(item: Dictionary) -> bool: return item.kind == "footstool_puff")
+	assert_eq(puff.size(), 1, "the sheet is in the tree")
+	assert_eq(puff[0].at, Vector2(110, 140), "the puff is on the jumper's feet")
+	fx.clear()
+	fx.sheets.erase("footstool_puff")
+	fx.step(_one(e))
+	var dust: Array = fx._fx.filter(func(item: Dictionary) -> bool: return item.kind == "dust")
+	assert_eq(dust.size(), 1, "no sheet: the stand-in dust")
+	assert_eq(dust[0].at, Vector2(110, 140), "still the feet, not the victim's head at y 80")
+
+
+## The takes are full-scale. Every fight sound starts 12 dB down, and a call's own cut stays on top of that.
+func test_a_fight_sound_sits_twelve_db_under_the_take() -> void:
+	var s: Sfx = add_child_autofree(Sfx.new())
+	s.play("land", 0, 2, 0.0, 0.0)
+	assert_false(s._voices.is_empty(), "the voices exist once the node is in the tree")
+	var loud: float = s._voices[0].volume_db
+	assert_between(loud, Sfx.GAIN_DB - Sfx.LEVEL_DB, Sfx.GAIN_DB + Sfx.LEVEL_DB, "land at 0 sits on the -12 line")
+	s.play("land", 1, 3, 0.0, -6.0)
+	var quiet: float = s._voices[1].volume_db
+	assert_between(quiet, Sfx.GAIN_DB - 6.0 - Sfx.LEVEL_DB, Sfx.GAIN_DB - 6.0 + Sfx.LEVEL_DB, "a -6 call is another 6 down")
+	assert_lt(quiet, loud, "the quieter call stays under the louder one")

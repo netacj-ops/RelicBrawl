@@ -15,6 +15,9 @@ const STRONG_KB := 120
 const BACK_FOOT := 3.0  # world px behind the ground point, where a dash or a skid kicks up dust (ours)
 const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at his chest (ours)
 const GLINT_COLOUR := Color(0.78, 0.72, 1.0)  # pale blue-violet like Ultimate's twinkle, no player's colour
+## hit_light, hit_medium and hit_heavy are fist recordings. A sword connects with a swish and the blade's metal.
+const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
+	"getup_attack"]
 
 var colours: Array[Color] = []  # player colours, set by main.gd
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
@@ -124,8 +127,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
 				_play("footstool", 0.0, int(e.attacker), at)
 				_sheet("footstool_hit", at, colours[int(e.attacker)])
-				if not _sheet("footstool_puff", Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB, Color.WHITE):
-					_spawn("dust", at, 12, 8.0, Color("c8b8a0"))
+				var feet := Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB
+				if not _sheet("footstool_puff", feet, Color.WHITE):
+					_spawn("dust", feet, 12, 8.0, Color("c8b8a0"))
 			"edge_slip":
 				if not _sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing))):
 					_spawn("dust", at, 12, 8.0, Color("c8b8a0"))
@@ -166,12 +170,15 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 	# turned along the launch (attack audit #60): world angles go up, the screen's y down; a mirrored sheet already points left
 	var turn: float = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
 	var kb: int = int(e.kb)
-	var who: int = int(e.get("attacker", -1))  # the hit by its strength, his blade's ring over it, a low thump under a heavy one
+	var who: int = int(e.get("attacker", -1))
 	var soft := -6.0 if int(e.damage) == 0 else 0.0
-	_play("hit_light" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_heavy"), soft, who, at)
-	_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", soft - (6.0 if kb < MEDIUM_KB else 2.0), who, at)
-	if kb >= STRONG_KB:
-		_play("thump", soft, who, at)
+	if e.has("move"):  # a sword: the swish of that move, then the bronze or the steel. No fist.
+		_play(_slash_slot(int(e.move)), soft, who, at)
+		_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", soft - 3.0, who, at)
+		if kb >= STRONG_KB:  # a low thump under a strong hit (the owner approved it with the dynamic sounds)
+			_play("thump", soft, who, at)
+	else:  # a throw's release: the body, under the throw's own sound
+		_play("thump", soft - 6.0, who, at)
 	if int(e.damage) == 0:
 		if not _sheet("hit_weak", at, Color.WHITE, turn, flip):
 			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
@@ -189,6 +196,13 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 			_shake(2.0, 6)
 	if kb >= 160:
 		flash = 2
+
+
+## Light swish, or the heavier one for a finisher, a smash, a dash attack, or a strong aerial.
+func _slash_slot(move_id: int) -> String:
+	if move_id >= 0 and move_id < Moves.NAMES.size() and HEAVY_SLASH.has(Moves.NAMES[move_id]):
+		return "whiff_heavy"
+	return "whiff_light"
 
 
 func _spawn(kind: String, at: Vector2, life: int, size: float, colour: Color, angle := 0.0) -> void:
@@ -235,8 +249,8 @@ func _dust(fighters: Array, frame := -1) -> void:
 						_play_once("land" if f.state == Fighter.State.LANDING else "body_fall", 0.0, i, f, frame)
 				Fighter.State.JUMPSQUAT:
 					_play_once("jump", 0.0, i, f, frame)
-				Fighter.State.ATTACK, Fighter.State.AIR_ATTACK:  # every swing whooshes; a hit adds its own sound over it
-					_play_once("whiff_light" if _kind(i) == "gladiator" else "whiff_heavy", -3.0, i, f, frame)  # gladius, katana
+				Fighter.State.ATTACK, Fighter.State.AIR_ATTACK:  # the swing, by the move: a jab is light, a smash is heavy
+					_play_once(_slash_slot(f.move), -3.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):

@@ -11,6 +11,7 @@ const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "hit_medium", "hit_he
 const TAKES := 5  # at most, a slot
 const VOICES := 10  # sounds at once: the oldest is cut
 const PITCH := 0.04  # ± a play's pitch
+const GAIN_DB := -12.0  # the takes are full-scale, and a hit stacks the blow, the blade and a thump
 const LEVEL_DB := 1.5  # ± a play's level
 const PAN := 0.6  # how far left or right a sound at the screen's edge sits (1: one speaker only)
 
@@ -69,5 +70,5 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
 	_voice = (_voice + 1) % VOICES
 	p.stream = a[k]
 	p.pitch_scale = 1.0 + PITCH * (float((h >> 8) & 255) / 127.5 - 1.0)
-	p.volume_db = db + LEVEL_DB * (float((h >> 16) & 255) / 127.5 - 1.0)
+	p.volume_db = GAIN_DB + db + LEVEL_DB * (float((h >> 16) & 255) / 127.5 - 1.0)
 	p.play()
