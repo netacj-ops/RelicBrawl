@@ -1,0 +1,1931 @@
+--- a/tests/view/test_fighter_light.gd
++++ b/tests/view/test_fighter_light.gd
+@@ -1,26 +1,33 @@
+-extends GutTest
+-## The stage's light on the fighters' drawn frames (fable-refine's art/shaders/fighter_light.gdshader).
+-
+-
+-func test_a_stage_light_sets_the_shader_and_none_clears_it() -> void:
+-	var p := FramePlayer.new("gladiator")
+-	add_child_autofree(p)
+-	p.set_light({"ambient": "#925c3b", "ambient_strength": 0.42, "exposure": 0.92, "rim": "#f5c9a1",
+-		"rim_strength": 0.75, "rim_dir": [0.28, -0.75], "feet_dark": 0.14})
+-	var m := p.material as ShaderMaterial
+-	assert_not_null(m, "lit")
+-	assert_eq(m.get_shader_parameter("ambient"), Color("#925c3b"))
+-	assert_eq(m.get_shader_parameter("rim_dir"), Vector2(0.28, -0.75))
+-	assert_almost_eq(float(m.get_shader_parameter("exposure")), 0.92, 0.001)
+-	p.set_light({})
+-	assert_null(p.material, "a stage with no light draws him unlit")
+-
+-
+-func test_every_stage_light_is_gentle() -> void:
+-	for id in StageView.IDS:
+-		var light: Dictionary = StageView.info(id).get("light", {})
+-		if light.is_empty():
+-			continue
+-		assert_true(float(light.get("ambient_strength", 0.0)) <= 0.5, id + ": a clear tint, the shield still red (the owner: \"2\")")
+-		assert_true(float(light.get("exposure", 1.0)) >= 0.85, id + ": he stays readable")
+-		assert_true(float(light.get("rim_strength", 0.0)) <= 0.85, id)
++extends GutTest
++## The stage's light on the fighters' drawn frames (fable-refine's art/shaders/fighter_light.gdshader).
++
++
++func test_a_stage_light_sets_the_shader_and_none_clears_it() -> void:
++	var p := FramePlayer.new("gladiator")
++	add_child_autofree(p)
++	p.set_light({"ambient": "#925c3b", "ambient_strength": 0.42, "exposure": 0.92, "rim": "#f5c9a1",
++		"rim_strength": 0.75, "rim_dir": [0.28, -0.75], "feet_dark": 0.14})
++	var m := p.material as ShaderMaterial
++	assert_not_null(m, "lit")
++	assert_eq(m.get_shader_parameter("ambient"), Color("#925c3b"))
++	assert_eq(m.get_shader_parameter("rim_dir"), Vector2(0.28, -0.75))
++	assert_almost_eq(float(m.get_shader_parameter("exposure")), 0.92, 0.001)
++	assert_eq(m.get_shader_parameter("cell"), Vector2(192, 160), "the Gladiator's cell, for the shade and the shadow")
++	assert_eq(m.get_shader_parameter("anchor"), Vector2(96, 144))
++	p.set_grounded(true)
++	assert_eq(float(m.get_shader_parameter("grounded")), 1.0, "the contact shadow shows on the ground")
++	p.set_grounded(false)
++	assert_eq(float(m.get_shader_parameter("grounded")), 0.0, "and not in the air")
++	p.set_light({})
++	assert_null(p.material, "a stage with no light draws him unlit")
++
++
++func test_every_stage_light_is_gentle() -> void:
++	for id in StageView.IDS:
++		var light: Dictionary = StageView.info(id).get("light", {})
++		if light.is_empty():
++			continue
++		assert_true(float(light.get("ambient_strength", 0.0)) <= 0.5, id + ": a clear tint, the shield still red (the owner: \"2\")")
++		assert_true(float(light.get("exposure", 1.0)) >= 0.85, id + ": he stays readable")
++		assert_true(float(light.get("exposure", 1.0)) <= 1.0, id + ": never brighter than drawn (the owner: \"not brighter\")")
++		assert_true(float(light.get("rim_strength", 0.0)) <= 0.85, id)
+--- a/view/frame_player.gd
++++ b/view/frame_player.gd
+@@ -1,95 +1,103 @@
+-class_name FramePlayer
+-extends Sprite2D
+-## Shows a warrior's drawn animation frames (PLAN §2.2): art/frames/<warrior>/, one strip per animation, made by
+-## tools/art/frames.py from Higgsfield sheets. "at" lists the game frame each drawn frame starts on, so a move
+-## holds its poses the way its frame data says. The node's position is the fighter's ground point. View only.
+-## A warrior with art/fx/<warrior>/slash.json also gets his attacks' slash arcs over his frame (art/fx/<warrior>/<move>.png).
+-
+-const PATH := "res://art/frames/%s/%s"
+-const STAND_IN := "gladiator"
+-const SLASH_PATH := "res://art/fx/%s/%s"
+-const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
+-
+-var warrior := ""  # the name asked for, even when the stand-in shows
+-var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
+-var _cell := Vector2i(192, 160)
+-var _strips: Dictionary = {}
+-var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
+-var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, tex}
+-
+-
+-func _init(warrior: String) -> void:
+-	centered = false
+-	region_enabled = true
+-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+-	self.warrior = warrior
+-	if not FileAccess.file_exists(PATH % [warrior, warrior + ".json"]) and FileAccess.file_exists(Sim.FIGHTERS_DIR + warrior + ".json"):
+-		warrior = STAND_IN  # a fighter whose drawings are not in yet
+-	var path := PATH % [warrior, warrior + ".json"]
+-	if not FileAccess.file_exists(path):
+-		return
+-	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+-	anims = man.anims
+-	_cell = Vector2i(int(man.cell[0]), int(man.cell[1]))
+-	offset = -Vector2(float(man.anchor[0]), float(man.anchor[1]))
+-	for anim: String in anims:
+-		_strips[anim] = load(PATH % [warrior, anims[anim].png])
+-	var slash_path := SLASH_PATH % [warrior, "slash.json"]
+-	if not FileAccess.file_exists(slash_path):
+-		return
+-	_slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
+-	for move: String in _slashes:
+-		_slashes[move].tex = load(SLASH_PATH % [warrior, _slashes[move].file])
+-	slash = Sprite2D.new()
+-	slash.centered = false
+-	slash.region_enabled = true
+-	slash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+-	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
+-
+-
+-## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
+-## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
+-func set_light(light: Dictionary) -> void:
+-	if light.is_empty():
+-		material = null
+-		return
+-	var m := ShaderMaterial.new()
+-	m.shader = LIGHT
+-	for key: String in light:
+-		var v: Variant = light[key]
+-		if v is String:
+-			v = Color(v)
+-		elif v is Array:
+-			v = Vector2(v[0], v[1])
+-		m.set_shader_parameter(key, v)
+-	material = m
+-
+-## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
+-static func frame_at(entry: Dictionary, t: int) -> int:
+-	var length := int(entry.len)
+-	t = posmod(t, length) if entry.loop else clampi(t, 0, length - 1)
+-	var at: Array = entry.at
+-	var i := at.size() - 1
+-	while i > 0 and int(at[i]) > t:
+-		i -= 1
+-	return i
+-
+-
+-## Show game frame t of an animation; false when this warrior has no drawn frames for it.
+-## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles).
+-func play(anim: String, t: int, charging := false) -> bool:
+-	if not anims.has(anim):
+-		return false
+-	var entry: Dictionary = anims[anim]
+-	texture = _strips[anim]
+-	region_rect = Rect2(frame_at(entry, t) * _cell.x, 0, _cell.x, _cell.y)
+-	position.x = roundf(position.x) + ((1.0 if (Engine.get_physics_frames() / 2) % 2 == 0 else -1.0) if charging else 0.0)
+-	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
+-		var s: Dictionary = _slashes.get(anim, {})
+-		var k: int = t - int(s.get("start", 0))
+-		slash.visible = not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
+-		if slash.visible:
+-			slash.texture = s.tex
+-			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
+-			slash.region_rect = Rect2(k / int(s.ticks) * float(s.cell[0]), 0, float(s.cell[0]), float(s.cell[1]))
+-	return true
++class_name FramePlayer
++extends Sprite2D
++## Shows a warrior's drawn animation frames (PLAN §2.2): art/frames/<warrior>/, one strip per animation, made by
++## tools/art/frames.py from Higgsfield sheets. "at" lists the game frame each drawn frame starts on, so a move
++## holds its poses the way its frame data says. The node's position is the fighter's ground point. View only.
++## A warrior with art/fx/<warrior>/slash.json also gets his attacks' slash arcs over his frame (art/fx/<warrior>/<move>.png).
++
++const PATH := "res://art/frames/%s/%s"
++const STAND_IN := "gladiator"
++const SLASH_PATH := "res://art/fx/%s/%s"
++const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
++
++var warrior := ""  # the name asked for, even when the stand-in shows
++var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
++var _cell := Vector2i(192, 160)
++var _strips: Dictionary = {}
++var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
++var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, tex}
++
++
++func _init(warrior: String) -> void:
++	centered = false
++	region_enabled = true
++	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
++	self.warrior = warrior
++	if not FileAccess.file_exists(PATH % [warrior, warrior + ".json"]) and FileAccess.file_exists(Sim.FIGHTERS_DIR + warrior + ".json"):
++		warrior = STAND_IN  # a fighter whose drawings are not in yet
++	var path := PATH % [warrior, warrior + ".json"]
++	if not FileAccess.file_exists(path):
++		return
++	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
++	anims = man.anims
++	_cell = Vector2i(int(man.cell[0]), int(man.cell[1]))
++	offset = -Vector2(float(man.anchor[0]), float(man.anchor[1]))
++	for anim: String in anims:
++		_strips[anim] = load(PATH % [warrior, anims[anim].png])
++	var slash_path := SLASH_PATH % [warrior, "slash.json"]
++	if not FileAccess.file_exists(slash_path):
++		return
++	_slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
++	for move: String in _slashes:
++		_slashes[move].tex = load(SLASH_PATH % [warrior, _slashes[move].file])
++	slash = Sprite2D.new()
++	slash.centered = false
++	slash.region_enabled = true
++	slash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
++	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
++
++
++## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
++## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
++func set_light(light: Dictionary) -> void:
++	if light.is_empty():
++		material = null
++		return
++	var m := ShaderMaterial.new()
++	m.shader = LIGHT
++	for key: String in light:
++		var v: Variant = light[key]
++		if v is String:
++			v = Color(v)
++		elif v is Array:
++			v = Vector2(v[0], v[1])
++		m.set_shader_parameter(key, v)
++	m.set_shader_parameter("cell", Vector2(_cell))  # the shade and the contact shadow work in cell px
++	m.set_shader_parameter("anchor", -offset)
++	material = m
++
++
++## Whether he stands on something this frame: the contact shadow shows only then.
++func set_grounded(on: bool) -> void:
++	if material is ShaderMaterial:
++		(material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
++
++## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
++static func frame_at(entry: Dictionary, t: int) -> int:
++	var length := int(entry.len)
++	t = posmod(t, length) if entry.loop else clampi(t, 0, length - 1)
++	var at: Array = entry.at
++	var i := at.size() - 1
++	while i > 0 and int(at[i]) > t:
++		i -= 1
++	return i
++
++
++## Show game frame t of an animation; false when this warrior has no drawn frames for it.
++## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles).
++func play(anim: String, t: int, charging := false) -> bool:
++	if not anims.has(anim):
++		return false
++	var entry: Dictionary = anims[anim]
++	texture = _strips[anim]
++	region_rect = Rect2(frame_at(entry, t) * _cell.x, 0, _cell.x, _cell.y)
++	position.x = roundf(position.x) + ((1.0 if (Engine.get_physics_frames() / 2) % 2 == 0 else -1.0) if charging else 0.0)
++	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
++		var s: Dictionary = _slashes.get(anim, {})
++		var k: int = t - int(s.get("start", 0))
++		slash.visible = not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
++		if slash.visible:
++			slash.texture = s.tex
++			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
++			slash.region_rect = Rect2(k / int(s.ticks) * float(s.cell[0]), 0, float(s.cell[0]), float(s.cell[1]))
++	return true
+--- a/view/main.gd
++++ b/view/main.gd
+@@ -1,832 +1,833 @@
+-extends Node2D
+-## The game (MVP §2, §8, §11 Track D): runs the Sim at a fixed 60 Hz and draws it: the stage's art
+-## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
+-## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
+-## tuning panel. Keys (MVP §2.5): F1 boxes, F2 freeze, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
+-## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
+-## fight opens the pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc
+-## or the pad's Back goes to the stage select.
+-## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
+-## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
+-## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
+-## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
+-## Command line, after "--" (for test runs and recordings):
+-##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
+-##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
+-##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
+-##   players=N   2 to 4 fighters (F7 changes it)
+-##   lives=N     Lives each, instead of the tuning's
+-##   seed=N      the sim's seed (12345)
+-##   overlay=1   start with the F1 overlay on
+-##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it), or
+-##               the menu, saying what is wrong with the code (view/menu.gd)
+-##   host=1      host an online room at once
+-##   norender=1  draw nothing (tools/net/two_tab_test.mjs: several games on one PC)
+-##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
+-## Any word but rooms= skips the menu.
+-
+-const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
+-const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
+-const WARRIOR := "gladiator"  # until loadouts exist (M6)
+-const MAX_PLAYERS := 4
+-const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
+-const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
+-const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
+-const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
+-const S := Fighter.State
+-## The doll's walk and run cycles were drawn for 618 and RUN_SPEED sub-px a frame: art px a frame at 1x, the
+-## planted speed P of MVP §8.6. Not Fighter.WALK_SPEED: the drawn cycle does not change when the walk does.
+-const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 / 256.0}
+-## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
+-const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID: "skid", S.TEETER: "teeter",
+-	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
+-	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
+-	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
+-	S.GETUP_ROLL_B: "getup_roll_b"}
+-
+-var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
+-var moves: Moves
+-var sim: Sim
+-var count := 2
+-var seed_value := 12345
+-var lives_arg := 0  # 0 = the tuning's
+-static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
+-var cpu_args: Array[int] = []
+-var paused := false
+-var overlay_on := false
+-var use_doll := false
+-var inputs := PackedInt32Array()
+-var panel := TuningPanel.new()
+-var hud := Hud.new()
+-var effects := Effects.new()
+-var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
+-var dolls: Array[DollPlayer] = []
+-var frames: Array[FramePlayer] = []
+-var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
+-var _cycle := PackedStringArray()
+-var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
+-var _air_from := PackedInt32Array()
+-var _won_at := -1
+-var _ticks := 0
+-var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
+-var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
+-var net: NetGame = null  # an online match, or null
+-var menu: Menu = null
+-var picker: StageSelect = null
+-var chooser: FighterSelect = null
+-var pause: PausePanel = null
+-var controls: ControlsScreen = null
+-var stage := StageView.new()
+-var stage_id: String = StageView.IDS[0]
+-var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
+-var _told_code := false
+-static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
+-
+-
+-func _ready() -> void:
+-	_read_args()
+-	for s in MAX_PLAYERS:
+-		if InputReader.has_pad(s):
+-			count = maxi(count, s + 1)  # after _leave() the pads keep their seats: each keeps a fighter
+-	tuning = Tuning.from_file()
+-	InputReader.tuning = tuning
+-	moves = Moves.from_file()
+-	_set_errors(tuning.errors, moves.errors)
+-	var bad_controls: String = Bindings.load_file()
+-	if bad_controls != "":
+-		hud.show_message(bad_controls, 300)
+-	Input.joy_connection_changed.connect(_on_pad)
+-	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
+-	add_child(stage)
+-	_set_stage(stage_id)
+-	for i in MAX_PLAYERS:
+-		var doll := DollPlayer.new(WARRIOR)
+-		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
+-		add_child(doll.doll)
+-		dolls.append(doll)
+-		var drawn := FramePlayer.new(WARRIOR)
+-		drawn.z_index = Doll.Z_SPAN * (i + 1)
+-		drawn.set_light(StageView.info(stage_id).get("light", {}))
+-		add_child(drawn)
+-		frames.append(drawn)
+-	over.z_index = Doll.Z_SPAN * (MAX_PLAYERS + 1)
+-	over.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
+-	over.draw.connect(_draw_over)
+-	add_child(over)
+-	effects.z_index = over.z_index + 1
+-	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
+-	effects.colours = PLAYER_COLOURS
+-	add_child(effects)
+-	hud.colours = PLAYER_COLOURS
+-	add_child(hud)
+-	add_child(panel)
+-	panel.bind(tuning)
+-	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
+-	_restart()
+-	if _param("norender") != "":
+-		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
+-	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
+-		"join":
+-			_open_menu()
+-			menu.join_code(_param("join"))  # a good code goes online at once; a bad one stays on the menu, which says why
+-		"host":
+-			if _param("stage") in StageView.IDS:
+-				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
+-			_go_online("")
+-		"menu":
+-			_open_menu()
+-
+-
+-## What the game opens on: "join" or "host" from the link or the command line, "menu", or "" (the fight at once, for
+-## test runs). `left`: an online session was left in this run, so the link's room is behind him and he gets the menu;
+-## joining it again would only be refused again, with no way out.
+-static func _opening(join: String, host: String, words: PackedStringArray, left: bool) -> String:
+-	if left:
+-		return "menu"
+-	if join != "":
+-		return "join"
+-	if host != "":
+-		return "host"
+-	return "menu" if Array(words).all(func(a: String) -> bool: return a.begins_with("rooms=")) else ""
+-
+-
+-func _open_menu() -> void:
+-	_close_menu()
+-	if sim.winner() != -1:
+-		_restart()  # a fresh fight behind the menu, as at the start, not the last one's win banner
+-	menu = Menu.new()
+-	menu.local.connect(_pick_fighters.bind(_pick_stage))
+-	menu.host.connect(_pick_fighters.bind(_pick_stage.bind(true), true))
+-	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
+-	menu.controls.connect(_open_controls.bind(_open_menu))
+-	add_child(menu)
+-
+-
+-## The pause panel: Esc or Start in a running local fight (MVP §2.5).
+-func _open_pause() -> void:
+-	_close_menu()
+-	pause = PausePanel.new()
+-	pause.resume.connect(_close_menu)
+-	pause.controls.connect(_open_controls.bind(_open_pause))
+-	pause.menu.connect(_open_menu)
+-	add_child(pause)
+-
+-
+-## The controls screen, from the menu or the pause panel; its back opens `back_to` again.
+-func _open_controls(back_to: Callable) -> void:
+-	_close_menu()
+-	controls = ControlsScreen.new()
+-	controls.back.connect(back_to)
+-	add_child(controls)
+-
+-
+-## True while a screen is open over the fight: it does not step, and its keys wait.
+-func _screen_open() -> bool:
+-	return menu != null or picker != null or pause != null or controls != null or chooser != null
+-
+-
+-## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
+-## hosts a room that fights there; back, the menu.
+-func _pick_stage(hosting := false) -> void:
+-	_close_menu()
+-	picker = StageSelect.new(stage_id)
+-	picker.chosen.connect(func(id: String) -> void:
+-		_close_menu()
+-		paused = false
+-		_set_stage(id)
+-		if hosting:
+-			_go_online("")
+-		else:
+-			_restart())
+-	picker.back.connect(_open_menu)
+-	add_child(picker)
+-
+-
+-## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going
+-## online, where only player 1 picks). Back, the menu.
+-func _pick_fighters(then: Callable, online := false) -> void:
+-	_close_menu()
+-	var who := func() -> Array[bool]:
+-		var cpu: Array[bool] = []
+-		for i in (1 if online else count):
+-			cpu.append(not online and _is_cpu(i))
+-		return cpu
+-	chooser = FighterSelect.new(picks, who)
+-	chooser.colours = PLAYER_COLOURS
+-	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
+-		for i in chose.size():
+-			picks[i] = chose[i]
+-		_close_menu()
+-		then.call())
+-	chooser.back.connect(_open_menu)
+-	add_child(chooser)
+-
+-
+-func _set_stage(id: String) -> void:
+-	stage_id = id
+-	stage.show_stage(id)
+-	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
+-		drawn.set_light(StageView.info(id).get("light", {}))
+-
+-
+-## A word from the page's address in a browser (?name=value), or from the command line (name=value).
+-static func _param(key: String) -> String:
+-	if OS.has_feature("web"):
+-		var v: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % key)
+-		return str(v) if v != null else ""
+-	for arg in OS.get_cmdline_user_args():
+-		if arg.begins_with(key + "="):
+-			return arg.trim_prefix(key + "=")
+-	return ""
+-
+-
+-## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
+-## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
+-func _close_menu() -> void:
+-	for screen: CanvasLayer in [menu, picker, pause, controls, chooser]:
+-		if screen != null:
+-			screen.queue_free()
+-	menu = null
+-	picker = null
+-	chooser = null
+-	pause = null
+-	controls = null
+-	InputReader.mouse_down.clear()
+-	InputReader.taps.clear()
+-
+-
+-## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
+-## `link` is a test's pretend network; without one, the rooms server.
+-func _go_online(code: String, link: Transport = null) -> void:
+-	_close_menu()
+-	panel.visible = false
+-	paused = false  # online F2 is off: nothing could undo it
+-	if link == null:
+-		var rooms: String = _param("rooms")
+-		var web := WebRtcTransport.new()
+-		web.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
+-		link = web
+-	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
+-	var files := Tuning.from_file()
+-	InputReader.tuning = files  # light attack's memory keeps a click as long as this sim's buffer (_leave() reloads the panel's)
+-	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
+-	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
+-	if code == "":
+-		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
+-
+-
+-## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
+-func _net_tick() -> void:
+-	var memory: Dictionary = InputReader._attack.duplicate()
+-	var stepped: bool = net.tick(InputReader.read(0))
+-	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
+-		InputReader._attack = memory
+-	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
+-		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
+-		sim = net.session.sim
+-		_set_stage(net.stage_id)
+-		count = sim.fighters.size()
+-		_reset_view()
+-		for slot: int in first:  # so a held Attack is a fresh press to its fighters, as to the sim (MVP §2.2)
+-			InputReader._attack[slot] = [0, true] if first[slot][1] else [Fighter.NO_PRESS, false]
+-	if net.notice != "":
+-		hud.show_message(net.notice, 240)
+-		net.notice = ""
+-	if stepped:
+-		_after_step()
+-	var s: Rollback = net.session
+-	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
+-		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
+-	_stalled = _stalled + 1 if s != null and s.stalled else 0
+-	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
+-		("Waiting for the other players...\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else ""))
+-	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
+-		hud.banner += "\nSend friends the code, or press C to copy a link"
+-		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
+-			_told_code = true
+-			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
+-
+-
+-func _read_args() -> void:
+-	for arg in OS.get_cmdline_user_args():
+-		var kv := arg.split("=")
+-		if kv.size() != 2:
+-			continue
+-		match kv[0]:
+-			"cpu":
+-				for n in kv[1].split(","):
+-					cpu_args.append(int(n) - 1)
+-			"players":
+-				count = clampi(int(kv[1]), 2, MAX_PLAYERS)
+-			"lives":
+-				lives_arg = maxi(int(kv[1]), 1)
+-			"seed":
+-				seed_value = int(kv[1])
+-			"overlay":
+-				overlay_on = kv[1] == "1"
+-			"stage":
+-				if kv[1] in StageView.IDS:
+-					stage_id = kv[1]
+-
+-
+-func _restart() -> void:
+-	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count))
+-	_reset_view()
+-
+-
+-## The view's own memory, for a new sim.
+-func _reset_view() -> void:
+-	InputReader._attack.clear()  # fresh fighters: the next read is their first (online, _net_tick knows if it was this one)
+-	inputs.resize(count)
+-	_phase.resize(count)
+-	_phase.fill(0.0)
+-	_cycle.resize(count)
+-	_cycle.fill("")
+-	_air_anim.resize(count)
+-	_air_anim.fill("")
+-	_air_from.resize(count)
+-	_won_at = -1
+-	effects.clear()
+-	position = Vector2.ZERO
+-	hud.sim = sim
+-	_show_fighters()
+-	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
+-	hud.reset()
+-
+-
+-## Each player's drawn frames follow his fighter in the sim (a stand-in until his are drawn: view/frame_player.gd).
+-func _show_fighters() -> void:
+-	for i in sim.fighters.size():
+-		var fighter: String = sim.fighter_names[i] if not sim.fighter_names.is_empty() else WARRIOR
+-		if frames[i].warrior != fighter:
+-			var drawn := FramePlayer.new(fighter)
+-			drawn.z_index = frames[i].z_index
+-			drawn.set_light(StageView.info(stage_id).get("light", {}))
+-			add_child(drawn)
+-			frames[i].queue_free()
+-			frames[i] = drawn
+-
+-
+-func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
+-	hud.errors = a + b
+-
+-
+-## F5: both data files again, then a restart. A file with errors keeps the old data, and its errors stay on
+-## screen until the next F5 (Tuning.load_file() changes nothing on an error).
+-func _reload() -> void:
+-	tuning.load_file()
+-	var fresh := Moves.from_file()
+-	if fresh.errors.is_empty():
+-		moves = fresh
+-	_set_errors(tuning.errors, fresh.errors)
+-	panel.refresh()
+-	_restart()
+-
+-
+-## Fighters 2 to 4 without a gamepad unless the CPU is OFF, and any named by cpu= (MVP §9).
+-func _is_cpu(i: int) -> bool:
+-	if cpu_mode == Bot.Mode.OFF:
+-		return false
+-	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i))
+-
+-
+-## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart, then true).
+-func _pad_join(device: int) -> bool:
+-	var s: int = InputReader.join(device)
+-	if s < 0:
+-		return false
+-	hud.show_message("Gamepad joined: P%d" % (s + 1))
+-	if s >= count and net == null:
+-		count = s + 1
+-		paused = false  # the new fight runs, as Enter's rematch does (after a win this Start is the rematch)
+-		_restart()
+-		return true
+-	return false
+-
+-
+-func _on_pad(device: int, connected: bool) -> void:
+-	if not connected:
+-		var s: int = InputReader.leave(device)
+-		if s >= 0:
+-			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
+-	elif OS.has_feature("web"):
+-		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
+-
+-
+-## The hint's gamepad line: who holds which pad, or how to join.
+-func _pad_hint() -> String:
+-	var who := PackedStringArray()
+-	for i in MAX_PLAYERS:
+-		if InputReader.has_pad(i):
+-			who.append("P%d %s" % [i + 1, Input.get_joy_name(InputReader.seats[i])])
+-	if not who.is_empty():
+-		return "Gamepads: " + ",  ".join(who) + "   (another joins with any button; Start restarts after a win)"
+-	return "Gamepad: " + ("click the game, then " if OS.has_feature("web") else "") + "press any button on it to join"
+-
+-
+-func _physics_process(_delta: float) -> void:
+-	_leave_asked = maxi(_leave_asked - 1, 0)
+-	if net != null:
+-		_net_tick()
+-	elif not paused and not _screen_open():
+-		_advance()
+-	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
+-	stage.at_frame(sim.frame)
+-	for i in MAX_PLAYERS:
+-		_place(i)
+-	var labels := PackedStringArray()
+-	for i in count:
+-		if net != null:
+-			labels.append("YOU" if i == net.me else ("CPU" if net.is_bot(i) else "P%d" % (i + 1)))
+-		else:
+-			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
+-	hud.labels = labels
+-	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
+-	hud.online = net != null
+-	hud.pad_hint = _pad_hint()
+-	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
+-	hud.tick()
+-	queue_redraw()
+-	over.queue_redraw()
+-
+-
+-## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.
+-func _advance() -> void:
+-	var ended: bool = sim.winner() != -1
+-	for i in count:
+-		if ended:
+-			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1); step() only counts frames
+-		elif _is_cpu(i):
+-			inputs[i] = Bot.think(sim, i, cpu_mode)
+-		else:
+-			inputs[i] = InputReader.read(i)
+-	sim.step(inputs)
+-	_after_step()
+-
+-
+-## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the cycles' phases.
+-func _after_step() -> void:
+-	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
+-	if sim.winner() == -1:
+-		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
+-	elif _won_at < 0:
+-		_won_at = sim.frame
+-	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
+-	for i in count:
+-		_advance_phase(i)
+-
+-
+-## The walk and run rule of MVP §8.6: the phase moves by the ground covered over the cycle's planted speed P,
+-## so the planted foot does not slide. It holds while the fighter does not move forward.
+-func _advance_phase(i: int) -> void:
+-	var f: Fighter = sim.fighters[i]
+-	var c := ""
+-	if f.state == S.WALK:
+-		c = _walk_name(i, f)
+-	elif f.state == S.RUN or (f.state == S.DASH and not _has(i, "dash")):
+-		c = "run"
+-	var old: String = _cycle[i]
+-	if c != old:
+-		if c.begins_with("walk") and old.begins_with("walk"):
+-			_phase[i] = _phase[i] / _cycle_frames(i, old) * _cycle_frames(i, c)
+-		else:
+-			_phase[i] = 0.0  # a new cycle; DASH into RUN keeps "run" and never gets here
+-		_cycle[i] = c
+-	if c != "" and f.vx * f.facing > 0 and _ground(i, c) > 0.0:
+-		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
+-
+-
+-## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
+-func _walk_name(i: int, f: Fighter) -> String:
+-	var v: int = absi(f.vx)
+-	var w: int = sim.fighters[i]._t.walk_speed
+-	var want: String = "walk_slow" if v * 3 < w else ("walk_middle" if v * 4 < w * 3 else "walk")
+-	return want if _has(i, want) else "walk"
+-
+-
+-func _drawn(i: int, anim: String) -> bool:
+-	return not use_doll and frames[i].anims.has(anim)
+-
+-
+-func _has(i: int, anim: String) -> bool:
+-	return _drawn(i, anim) or not dolls[i].find(anim).is_empty()
+-
+-
+-## The animation's length in game frames, from whichever shows it.
+-func _len(i: int, anim: String) -> int:
+-	if _drawn(i, anim):
+-		return int(frames[i].anims[anim].len)
+-	return maxi(int(dolls[i].find(anim).get("len", 1)), 1)
+-
+-
+-## A cycle's frame count and its planted speed P (0 = unknown: it plays one frame per game frame).
+-func _cycle_frames(i: int, anim: String) -> int:
+-	return int(frames[i].anims[anim].frames) if _drawn(i, anim) else _len(i, anim)
+-
+-
+-func _ground(i: int, anim: String) -> float:
+-	if _drawn(i, anim):
+-		return float(frames[i].anims[anim].get("ground", 0.0))
+-	return float(DOLL_GROUND.get(anim, 0.0))
+-
+-
+-func _cycle_t(i: int, anim: String, f: Fighter) -> float:
+-	if _ground(i, anim) <= 0.0:
+-		return float(f.state_frame)
+-	var k: int = int(_phase[i]) % _cycle_frames(i, anim)
+-	return float(frames[i].anims[anim].at[k]) if _drawn(i, anim) else float(k)
+-
+-
+-## [animation, frame, facing, shakes in hitlag]: the table of MVP §8.6.
+-func _anim(i: int, f: Fighter) -> Array:
+-	var t := float(f.state_frame)
+-	var face: int = f.facing
+-	if f.state != S.AIR:
+-		_air_anim[i] = ""
+-	if sim.winner() == i:
+-		return ["victory", float(sim.frame - _won_at), face, false]
+-	match f.state:
+-		S.WALK:
+-			var walk := _walk_name(i, f)
+-			return [walk, _cycle_t(i, walk, f), face, false]
+-		S.RUN:
+-			return ["run", _cycle_t(i, "run", f), face, false]
+-		S.DASH:
+-			return ["dash", t, face, false] if _has(i, "dash") else ["run", _cycle_t(i, "run", f), face, false]
+-		S.TURN:
+-			return ["turn", t * _len(i, "turn") / sim.tuning.turn_frames, face, false] if _has(i, "turn") else ["idle", t, face, false]
+-		S.TURN_DASH:  # until a turn_dash is drawn, he turns while he stands still
+-			if _has(i, "turn_dash"):
+-				return ["turn_dash", t, face, false]
+-			if _has(i, "turn"):
+-				return ["turn", t * _len(i, "turn") / Fighter.TURN_DASH_FRAMES, face, false]
+-			return ["run", 0.0, face, false]
+-		S.RUN_TURN:
+-			if _has(i, "turn_run"):
+-				return ["turn_run", t, face, false]
+-			return ["skid", t, -face if f.vx * f.facing < 0 else face, false]
+-		S.AIR:
+-			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 else "jump")
+-			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
+-				_air_anim[i] = air
+-				_air_from[i] = sim.frame
+-			return [air, float(sim.frame - _air_from[i]), face, false]
+-		S.LANDING:
+-			var land: String = "landing_lag" if f.land_lag > sim.tuning.heavy_landing_frames else "land"
+-			return [land, t * _len(i, land) / maxi(f.land_lag, 1), face, false]
+-		S.LEDGE_HANG:  # the catch on the grab's first frames, then the hang from its first drawing
+-			var catch_len: int = _len(i, "ledge_catch") if _has(i, "ledge_catch") else 0
+-			if f.state_frame < catch_len:
+-				return ["ledge_catch", t, face, false]
+-			return ["ledge_hang", t - catch_len, face, false]
+-		S.LEDGE_JUMP:
+-			return ["ledge_jump" if _has(i, "ledge_jump") else "jump", t, face, false]
+-		S.ATTACK, S.AIR_ATTACK:
+-			return [Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "idle", t, face, false]
+-		S.SHIELD_BREAK:
+-			return ["shield_break", float(mini(f.state_frame, 39)), face, false]
+-		S.BREAK_DOWN:
+-			if f.state_frame < 25:
+-				return ["knockdown", minf(t * _len(i, "knockdown") / 25.0, _len(i, "knockdown") - 1), face, false]
+-			return ["getup", (t - 25.0) * _len(i, "getup") / maxi(sim.tuning.break_stand_frames, 1), face, false]
+-		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6)
+-			var dodge: String = ANIMS[f.state]
+-			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
+-		S.HITSTUN:
+-			return ["hit", t, face, true]
+-		S.TUMBLE:
+-			return ["tumble", t, face, true]
+-		S.KNOCKDOWN:  # the bound, then lying
+-			if f.state_frame >= Fighter.DOWN_BOUND and _has(i, "down_wait"):
+-				return ["down_wait", t - Fighter.DOWN_BOUND, face, false]
+-			return ["knockdown", t, face, false]
+-		S.DOWN_DAMAGE:
+-			return ["knockdown", float(_len(i, "knockdown") - 1), face, true]
+-		S.GETUP:
+-			return ["getup", t * _len(i, "getup") / sim.tuning.getup_frames, face, false]
+-	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
+-
+-
+-## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
+-func _place(i: int) -> void:
+-	var drawn: FramePlayer = frames[i]
+-	var doll: Doll = dolls[i].doll
+-	drawn.visible = false
+-	doll.visible = false
+-	if i >= count:
+-		return
+-	var f: Fighter = sim.fighters[i]
+-	var won: bool = sim.winner() == i  # the fight stopped on its last KO: his fields are frozen, his victory is not (MVP §8.6)
+-	if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
+-		return
+-	var a: Array = _anim(i, f)
+-	var anim: String = a[0]
+-	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
+-	if f.state == S.RESPAWN and not won:
+-		pos.y -= _respawn_lift(f)
+-	pos *= VIEW_SCALE
+-	if a[3] and f.hitlag > 0:
+-		pos.x += 1.0 if sim.frame % 2 == 0 else -1.0  # the hit shake, 1 px side to side
+-	var node: Node2D = doll
+-	if _drawn(i, anim):
+-		node = drawn
+-		drawn.position = pos  # before play(): it adds the charge tremble
+-		drawn.play(anim, int(a[1]), f.charging() and not won)
+-	else:
+-		doll.position = pos
+-		dolls[i].show(anim, a[1], f.charging() and not won)
+-	node.visible = true
+-	node.scale.x = a[2]
+-	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+-
+-
+-## World px the respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
+-static func _respawn_lift(f: Fighter) -> float:
+-	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
+-
+-
+-## Every mouse release, before a control can take it: that button no longer counts for the fight.
+-func _input(event: InputEvent) -> void:
+-	var mouse := event as InputEventMouseButton
+-	if mouse != null and not mouse.pressed:
+-		InputReader.mouse_down.erase(mouse.button_index)
+-
+-
+-func _unhandled_input(event: InputEvent) -> void:
+-	var mouse := event as InputEventMouseButton  # no control took it: a click on the fight
+-	if mouse != null and mouse.pressed and not mouse.button_index in InputReader.mouse_down:
+-		InputReader.mouse_down.append(mouse.button_index)
+-		InputReader.taps.append("mouse:%d" % mouse.button_index)
+-	var button := event as InputEventJoypadButton
+-	if button != null and button.pressed:
+-		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
+-		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause():
+-			_confirm()
+-		elif button.button_index == JOY_BUTTON_BACK:
+-			_back()
+-	var key := event as InputEventKey
+-	if key == null or not key.pressed or key.echo:
+-		return
+-	if key.physical_keycode == KEY_F11:  # full screen on every screen, the menu and the stage select too
+-		var w := get_window()
+-		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+-		return
+-	if _screen_open():
+-		return
+-	InputReader.taps.append("key:%d" % key.physical_keycode)  # held for the next tick, even if let go before it
+-	if net != null:
+-		match key.physical_keycode:
+-			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:
+-				return  # these change the sim: both players must step the same one
+-			KEY_C:
+-				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
+-					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
+-					hud.show_message("Link copied: send it to your friend")
+-	match key.physical_keycode:
+-		KEY_F1:
+-			overlay_on = not overlay_on
+-		KEY_F2:
+-			paused = not paused
+-		KEY_PERIOD:
+-			paused = true
+-			_advance()
+-		KEY_F3:
+-			use_doll = not use_doll
+-		KEY_F4:
+-			panel.visible = not panel.visible
+-		KEY_F5:
+-			_reload()
+-		KEY_F6:
+-			cpu_mode = (cpu_mode + 1) % MODE_NAMES.size()
+-		KEY_F7:
+-			count = 2 if count == MAX_PLAYERS else count + 1
+-			_restart()
+-		KEY_F9:
+-			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")
+-		KEY_ENTER, KEY_KP_ENTER:
+-			_confirm()
+-		KEY_ESCAPE:
+-			if not _try_pause():
+-				_back()
+-
+-
+-## Enter or Start: after a win, again on the same stage; after an online session ended, the menu.
+-func _confirm() -> void:
+-	if net != null and net.over != "":
+-		_leave()
+-	elif net != null:
+-		net.confirm()
+-	elif sim.winner() != -1 and not _screen_open():
+-		paused = false
+-		_restart()
+-
+-
+-## Esc or the pad's Back: online, leave (asked first); after a local win, the stage select.
+-func _back() -> void:
+-	if net != null:
+-		_ask_leave()
+-	elif sim.winner() != -1 and not _screen_open():
+-		_pick_stage()
+-
+-
+-## Online, Esc or Back: one press by mistake would end the session, so the first asks and a second within 2 s leaves.
+-## Once the session has ended, the first leaves.
+-func _ask_leave() -> void:
+-	if net.over != "" or _leave_asked > 0:
+-		_leave()
+-		return
+-	_leave_asked = ASK_FRAMES
+-	hud.show_message("Press Esc or Back again to leave", ASK_FRAMES)
+-
+-
+-## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
+-func _try_pause() -> bool:
+-	if net != null or sim.winner() != -1 or _screen_open():
+-		return false
+-	_open_pause()
+-	return true
+-
+-
+-## Back to the menu from online: the scene again (the gamepads keep their seats, each with a fighter, and F6 its mode).
+-func _leave() -> void:
+-	net.leave()
+-	_left = true
+-	get_tree().reload_current_scene()
+-
+-
+-func _draw() -> void:
+-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(VIEW_SCALE, VIEW_SCALE))  # everything below in world pixels
+-	var st: Stage = sim.stage
+-	var sub := float(Fighter.SUB)
+-	if stage.get_child_count() == 0:  # no stage art could be read: the boxes
+-		draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, (st.floor_bottom - st.floor_y) / sub), Color("6b5a44"))
+-		draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, 2), Color("a08a68"))
+-		for p in st.platforms:
+-			draw_rect(Rect2(p.x / sub, p.z / sub, (p.y - p.x) / sub, 3), Color("8a7558"))
+-	for i in count:
+-		var f: Fighter = sim.fighters[i]
+-		var won: bool = sim.winner() == i  # as in _place(): the winner stands at his point
+-		if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
+-			continue
+-		var feet := Vector2(f.x / sub, f.y / sub)
+-		if f.state == S.RESPAWN:
+-			feet.y -= 0.0 if won else _respawn_lift(f)
+-			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
+-		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
+-
+-
+-## Over the fighters, in world px: the shield bubbles, and with F1 the hurtboxes and hitboxes.
+-func _draw_over() -> void:
+-	var sub := float(Fighter.SUB)
+-	for i in count:
+-		var f: Fighter = sim.fighters[i]
+-		if f.state == S.OUT:
+-			continue
+-		if f.shielding() and sim.winner() == -1:
+-			var c: Vector3i = f.shield_circle()
+-			var centre := Vector2(c.x, c.y) / sub
+-			over.draw_circle(centre, c.z / sub, Color(PLAYER_COLOURS[i], 0.35))
+-			over.draw_arc(centre, c.z / sub, 0.0, TAU, 32, PLAYER_COLOURS[i].lightened(0.5), -1.0)
+-		if not overlay_on:
+-			continue
+-		for h in f.hurtboxes():
+-			var col: Color = PLAYER_COLOURS[i]
+-			if h[6] == 2:
+-				col = Color(0.35, 0.6, 1.0)  # intangible: blue, as in Ultimate's training mode
+-			elif h[6] == 1:
+-				col = Color(0.35, 1.0, 0.45)  # invincible: green
+-			_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, col, false)
+-		for b in sim.hitboxes(i):
+-			_capsule(Vector2(b[0], b[1]) / sub, Vector2(b[2], b[3]) / sub, b[4] / sub, Color(1.0, 0.15, 0.1), true)
+-
+-
+-func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> void:
+-	if r <= 0.0:
+-		return
+-	var ang: float = (b - a).angle()
+-	var pts := PackedVector2Array()
+-	for k in 9:
+-		pts.append(b + Vector2.from_angle(ang - PI / 2.0 + PI * k / 8.0) * r)
+-	for k in 9:
+-		pts.append(a + Vector2.from_angle(ang + PI / 2.0 + PI * k / 8.0) * r)
+-	if filled:
+-		over.draw_colored_polygon(pts, Color(colour, 0.35))
+-	pts.append(pts[0])
+-	over.draw_polyline(pts, colour, -1.0)
+-
+-
+-func _overlay_text() -> PackedStringArray:
+-	var sub := float(Fighter.SUB)
+-	var lines := PackedStringArray(["frame %d  checksum %08x%s  (F1 hides)" % [sim.frame, sim.checksum(), "  PAUSED" if paused else ""]])
+-	for i in count:
+-		var f: Fighter = sim.fighters[i]
+-		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
+-		if net != null:  # as the HUD's labels: the other players are not on this PC
+-			who = "YOU" if i == net.me else ("CPU" if net.is_bot(i) else "online")
+-		var mv: String = Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "-"
+-		lines.append("P%d %s  %s %d  %s  move %s  hitlag %d  stun %d" % [i + 1, who, S.keys()[f.state],
+-			f.state_frame, Hud.percent_text(f.percent), mv, f.hitlag, f.stun])
+-		lines.append("      shield %.1f%s  launch %.2f  guard_hits %d  dodge_stale %d  locks %d  invincible %d" % [
+-			f.shield_hp / 1000.0, " (up)" if f.shielding() else "", f.kb_speed / sub, f.guard_hits, f.dodge_stale,
+-			f.locks, f.invincibility])
+-	return lines
++extends Node2D
++## The game (MVP §2, §8, §11 Track D): runs the Sim at a fixed 60 Hz and draws it: the stage's art
++## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
++## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
++## tuning panel. Keys (MVP §2.5): F1 boxes, F2 freeze, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
++## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
++## fight opens the pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc
++## or the pad's Back goes to the stage select.
++## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
++## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
++## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
++## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
++## Command line, after "--" (for test runs and recordings):
++##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
++##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
++##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
++##   players=N   2 to 4 fighters (F7 changes it)
++##   lives=N     Lives each, instead of the tuning's
++##   seed=N      the sim's seed (12345)
++##   overlay=1   start with the F1 overlay on
++##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it), or
++##               the menu, saying what is wrong with the code (view/menu.gd)
++##   host=1      host an online room at once
++##   norender=1  draw nothing (tools/net/two_tab_test.mjs: several games on one PC)
++##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
++## Any word but rooms= skips the menu.
++
++const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
++const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
++const WARRIOR := "gladiator"  # until loadouts exist (M6)
++const MAX_PLAYERS := 4
++const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
++const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
++const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
++const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
++const S := Fighter.State
++## The doll's walk and run cycles were drawn for 618 and RUN_SPEED sub-px a frame: art px a frame at 1x, the
++## planted speed P of MVP §8.6. Not Fighter.WALK_SPEED: the drawn cycle does not change when the walk does.
++const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 / 256.0}
++## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
++const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID: "skid", S.TEETER: "teeter",
++	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
++	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
++	S.ROLL_B: "roll_b", S.SPOT_DODGE: "spot_dodge", S.AIR_DODGE: "air_dodge", S.GETUP_ROLL_F: "getup_roll_f",
++	S.GETUP_ROLL_B: "getup_roll_b"}
++
++var tuning: Tuning  # one object for the whole session, so the panel stays bound across restarts
++var moves: Moves
++var sim: Sim
++var count := 2
++var seed_value := 12345
++var lives_arg := 0  # 0 = the tuning's
++static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
++var cpu_args: Array[int] = []
++var paused := false
++var overlay_on := false
++var use_doll := false
++var inputs := PackedInt32Array()
++var panel := TuningPanel.new()
++var hud := Hud.new()
++var effects := Effects.new()
++var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
++var dolls: Array[DollPlayer] = []
++var frames: Array[FramePlayer] = []
++var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
++var _cycle := PackedStringArray()
++var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
++var _air_from := PackedInt32Array()
++var _won_at := -1
++var _ticks := 0
++var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
++var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
++var net: NetGame = null  # an online match, or null
++var menu: Menu = null
++var picker: StageSelect = null
++var chooser: FighterSelect = null
++var pause: PausePanel = null
++var controls: ControlsScreen = null
++var stage := StageView.new()
++var stage_id: String = StageView.IDS[0]
++var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
++var _told_code := false
++static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
++
++
++func _ready() -> void:
++	_read_args()
++	for s in MAX_PLAYERS:
++		if InputReader.has_pad(s):
++			count = maxi(count, s + 1)  # after _leave() the pads keep their seats: each keeps a fighter
++	tuning = Tuning.from_file()
++	InputReader.tuning = tuning
++	moves = Moves.from_file()
++	_set_errors(tuning.errors, moves.errors)
++	var bad_controls: String = Bindings.load_file()
++	if bad_controls != "":
++		hud.show_message(bad_controls, 300)
++	Input.joy_connection_changed.connect(_on_pad)
++	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
++	add_child(stage)
++	_set_stage(stage_id)
++	for i in MAX_PLAYERS:
++		var doll := DollPlayer.new(WARRIOR)
++		doll.doll.z_index = Doll.Z_SPAN * (i + 1)
++		add_child(doll.doll)
++		dolls.append(doll)
++		var drawn := FramePlayer.new(WARRIOR)
++		drawn.z_index = Doll.Z_SPAN * (i + 1)
++		drawn.set_light(StageView.info(stage_id).get("light", {}))
++		add_child(drawn)
++		frames.append(drawn)
++	over.z_index = Doll.Z_SPAN * (MAX_PLAYERS + 1)
++	over.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
++	over.draw.connect(_draw_over)
++	add_child(over)
++	effects.z_index = over.z_index + 1
++	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
++	effects.colours = PLAYER_COLOURS
++	add_child(effects)
++	hud.colours = PLAYER_COLOURS
++	add_child(hud)
++	add_child(panel)
++	panel.bind(tuning)
++	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
++	_restart()
++	if _param("norender") != "":
++		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
++	match _opening(_param("join"), _param("host"), OS.get_cmdline_user_args(), _left):
++		"join":
++			_open_menu()
++			menu.join_code(_param("join"))  # a good code goes online at once; a bad one stays on the menu, which says why
++		"host":
++			if _param("stage") in StageView.IDS:
++				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
++			_go_online("")
++		"menu":
++			_open_menu()
++
++
++## What the game opens on: "join" or "host" from the link or the command line, "menu", or "" (the fight at once, for
++## test runs). `left`: an online session was left in this run, so the link's room is behind him and he gets the menu;
++## joining it again would only be refused again, with no way out.
++static func _opening(join: String, host: String, words: PackedStringArray, left: bool) -> String:
++	if left:
++		return "menu"
++	if join != "":
++		return "join"
++	if host != "":
++		return "host"
++	return "menu" if Array(words).all(func(a: String) -> bool: return a.begins_with("rooms=")) else ""
++
++
++func _open_menu() -> void:
++	_close_menu()
++	if sim.winner() != -1:
++		_restart()  # a fresh fight behind the menu, as at the start, not the last one's win banner
++	menu = Menu.new()
++	menu.local.connect(_pick_fighters.bind(_pick_stage))
++	menu.host.connect(_pick_fighters.bind(_pick_stage.bind(true), true))
++	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
++	menu.controls.connect(_open_controls.bind(_open_menu))
++	add_child(menu)
++
++
++## The pause panel: Esc or Start in a running local fight (MVP §2.5).
++func _open_pause() -> void:
++	_close_menu()
++	pause = PausePanel.new()
++	pause.resume.connect(_close_menu)
++	pause.controls.connect(_open_controls.bind(_open_pause))
++	pause.menu.connect(_open_menu)
++	add_child(pause)
++
++
++## The controls screen, from the menu or the pause panel; its back opens `back_to` again.
++func _open_controls(back_to: Callable) -> void:
++	_close_menu()
++	controls = ControlsScreen.new()
++	controls.back.connect(back_to)
++	add_child(controls)
++
++
++## True while a screen is open over the fight: it does not step, and its keys wait.
++func _screen_open() -> bool:
++	return menu != null or picker != null or pause != null or controls != null or chooser != null
++
++
++## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
++## hosts a room that fights there; back, the menu.
++func _pick_stage(hosting := false) -> void:
++	_close_menu()
++	picker = StageSelect.new(stage_id)
++	picker.chosen.connect(func(id: String) -> void:
++		_close_menu()
++		paused = false
++		_set_stage(id)
++		if hosting:
++			_go_online("")
++		else:
++			_restart())
++	picker.back.connect(_open_menu)
++	add_child(picker)
++
++
++## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going
++## online, where only player 1 picks). Back, the menu.
++func _pick_fighters(then: Callable, online := false) -> void:
++	_close_menu()
++	var who := func() -> Array[bool]:
++		var cpu: Array[bool] = []
++		for i in (1 if online else count):
++			cpu.append(not online and _is_cpu(i))
++		return cpu
++	chooser = FighterSelect.new(picks, who)
++	chooser.colours = PLAYER_COLOURS
++	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
++		for i in chose.size():
++			picks[i] = chose[i]
++		_close_menu()
++		then.call())
++	chooser.back.connect(_open_menu)
++	add_child(chooser)
++
++
++func _set_stage(id: String) -> void:
++	stage_id = id
++	stage.show_stage(id)
++	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
++		drawn.set_light(StageView.info(id).get("light", {}))
++
++
++## A word from the page's address in a browser (?name=value), or from the command line (name=value).
++static func _param(key: String) -> String:
++	if OS.has_feature("web"):
++		var v: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % key)
++		return str(v) if v != null else ""
++	for arg in OS.get_cmdline_user_args():
++		if arg.begins_with(key + "="):
++			return arg.trim_prefix(key + "=")
++	return ""
++
++
++## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
++## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
++func _close_menu() -> void:
++	for screen: CanvasLayer in [menu, picker, pause, controls, chooser]:
++		if screen != null:
++			screen.queue_free()
++	menu = null
++	picker = null
++	chooser = null
++	pause = null
++	controls = null
++	InputReader.mouse_down.clear()
++	InputReader.taps.clear()
++
++
++## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
++## `link` is a test's pretend network; without one, the rooms server.
++func _go_online(code: String, link: Transport = null) -> void:
++	_close_menu()
++	panel.visible = false
++	paused = false  # online F2 is off: nothing could undo it
++	if link == null:
++		var rooms: String = _param("rooms")
++		var web := WebRtcTransport.new()
++		web.open("%s/room/%s" % [rooms if rooms != "" else NetGame.ROOMS, code if code != "" else "new"], BuildId.value())
++		link = web
++	# The files' values, not the F4 panel's or an older load's: the build id that lets games into one room hashes the files.
++	var files := Tuning.from_file()
++	InputReader.tuning = files  # light attack's memory keeps a click as long as this sim's buffer (_leave() reloads the panel's)
++	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
++	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
++	if code == "":
++		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
++
++
++## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
++func _net_tick() -> void:
++	var memory: Dictionary = InputReader._attack.duplicate()
++	var stepped: bool = net.tick(InputReader.read(0))
++	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
++		InputReader._attack = memory
++	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
++		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
++		sim = net.session.sim
++		_set_stage(net.stage_id)
++		count = sim.fighters.size()
++		_reset_view()
++		for slot: int in first:  # so a held Attack is a fresh press to its fighters, as to the sim (MVP §2.2)
++			InputReader._attack[slot] = [0, true] if first[slot][1] else [Fighter.NO_PRESS, false]
++	if net.notice != "":
++		hud.show_message(net.notice, 240)
++		net.notice = ""
++	if stepped:
++		_after_step()
++	var s: Rollback = net.session
++	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
++		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
++	_stalled = _stalled + 1 if s != null and s.stalled else 0
++	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
++		("Waiting for the other players...\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else ""))
++	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
++		hud.banner += "\nSend friends the code, or press C to copy a link"
++		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
++			_told_code = true
++			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', '*')" % net.net.code)
++
++
++func _read_args() -> void:
++	for arg in OS.get_cmdline_user_args():
++		var kv := arg.split("=")
++		if kv.size() != 2:
++			continue
++		match kv[0]:
++			"cpu":
++				for n in kv[1].split(","):
++					cpu_args.append(int(n) - 1)
++			"players":
++				count = clampi(int(kv[1]), 2, MAX_PLAYERS)
++			"lives":
++				lives_arg = maxi(int(kv[1]), 1)
++			"seed":
++				seed_value = int(kv[1])
++			"overlay":
++				overlay_on = kv[1] == "1"
++			"stage":
++				if kv[1] in StageView.IDS:
++					stage_id = kv[1]
++
++
++func _restart() -> void:
++	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count))
++	_reset_view()
++
++
++## The view's own memory, for a new sim.
++func _reset_view() -> void:
++	InputReader._attack.clear()  # fresh fighters: the next read is their first (online, _net_tick knows if it was this one)
++	inputs.resize(count)
++	_phase.resize(count)
++	_phase.fill(0.0)
++	_cycle.resize(count)
++	_cycle.fill("")
++	_air_anim.resize(count)
++	_air_anim.fill("")
++	_air_from.resize(count)
++	_won_at = -1
++	effects.clear()
++	position = Vector2.ZERO
++	hud.sim = sim
++	_show_fighters()
++	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
++	hud.reset()
++
++
++## Each player's drawn frames follow his fighter in the sim (a stand-in until his are drawn: view/frame_player.gd).
++func _show_fighters() -> void:
++	for i in sim.fighters.size():
++		var fighter: String = sim.fighter_names[i] if not sim.fighter_names.is_empty() else WARRIOR
++		if frames[i].warrior != fighter:
++			var drawn := FramePlayer.new(fighter)
++			drawn.z_index = frames[i].z_index
++			drawn.set_light(StageView.info(stage_id).get("light", {}))
++			add_child(drawn)
++			frames[i].queue_free()
++			frames[i] = drawn
++
++
++func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
++	hud.errors = a + b
++
++
++## F5: both data files again, then a restart. A file with errors keeps the old data, and its errors stay on
++## screen until the next F5 (Tuning.load_file() changes nothing on an error).
++func _reload() -> void:
++	tuning.load_file()
++	var fresh := Moves.from_file()
++	if fresh.errors.is_empty():
++		moves = fresh
++	_set_errors(tuning.errors, fresh.errors)
++	panel.refresh()
++	_restart()
++
++
++## Fighters 2 to 4 without a gamepad unless the CPU is OFF, and any named by cpu= (MVP §9).
++func _is_cpu(i: int) -> bool:
++	if cpu_mode == Bot.Mode.OFF:
++		return false
++	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i))
++
++
++## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart, then true).
++func _pad_join(device: int) -> bool:
++	var s: int = InputReader.join(device)
++	if s < 0:
++		return false
++	hud.show_message("Gamepad joined: P%d" % (s + 1))
++	if s >= count and net == null:
++		count = s + 1
++		paused = false  # the new fight runs, as Enter's rematch does (after a win this Start is the rematch)
++		_restart()
++		return true
++	return false
++
++
++func _on_pad(device: int, connected: bool) -> void:
++	if not connected:
++		var s: int = InputReader.leave(device)
++		if s >= 0:
++			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
++	elif OS.has_feature("web"):
++		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
++
++
++## The hint's gamepad line: who holds which pad, or how to join.
++func _pad_hint() -> String:
++	var who := PackedStringArray()
++	for i in MAX_PLAYERS:
++		if InputReader.has_pad(i):
++			who.append("P%d %s" % [i + 1, Input.get_joy_name(InputReader.seats[i])])
++	if not who.is_empty():
++		return "Gamepads: " + ",  ".join(who) + "   (another joins with any button; Start restarts after a win)"
++	return "Gamepad: " + ("click the game, then " if OS.has_feature("web") else "") + "press any button on it to join"
++
++
++func _physics_process(_delta: float) -> void:
++	_leave_asked = maxi(_leave_asked - 1, 0)
++	if net != null:
++		_net_tick()
++	elif not paused and not _screen_open():
++		_advance()
++	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
++	stage.at_frame(sim.frame)
++	for i in MAX_PLAYERS:
++		_place(i)
++	var labels := PackedStringArray()
++	for i in count:
++		if net != null:
++			labels.append("YOU" if i == net.me else ("CPU" if net.is_bot(i) else "P%d" % (i + 1)))
++		else:
++			labels.append("CPU %s" % MODE_NAMES[cpu_mode] if _is_cpu(i) else "P%d" % (i + 1))
++	hud.labels = labels
++	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
++	hud.online = net != null
++	hud.pad_hint = _pad_hint()
++	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
++	hud.tick()
++	queue_redraw()
++	over.queue_redraw()
++
++
++## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.
++func _advance() -> void:
++	var ended: bool = sim.winner() != -1
++	for i in count:
++		if ended:
++			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1); step() only counts frames
++		elif _is_cpu(i):
++			inputs[i] = Bot.think(sim, i, cpu_mode)
++		else:
++			inputs[i] = InputReader.read(i)
++	sim.step(inputs)
++	_after_step()
++
++
++## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the cycles' phases.
++func _after_step() -> void:
++	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
++	if sim.winner() == -1:
++		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
++	elif _won_at < 0:
++		_won_at = sim.frame
++	position = (effects.step(sim.events, sim.fighters) * VIEW_SCALE).round()
++	for i in count:
++		_advance_phase(i)
++
++
++## The walk and run rule of MVP §8.6: the phase moves by the ground covered over the cycle's planted speed P,
++## so the planted foot does not slide. It holds while the fighter does not move forward.
++func _advance_phase(i: int) -> void:
++	var f: Fighter = sim.fighters[i]
++	var c := ""
++	if f.state == S.WALK:
++		c = _walk_name(i, f)
++	elif f.state == S.RUN or (f.state == S.DASH and not _has(i, "dash")):
++		c = "run"
++	var old: String = _cycle[i]
++	if c != old:
++		if c.begins_with("walk") and old.begins_with("walk"):
++			_phase[i] = _phase[i] / _cycle_frames(i, old) * _cycle_frames(i, c)
++		else:
++			_phase[i] = 0.0  # a new cycle; DASH into RUN keeps "run" and never gets here
++		_cycle[i] = c
++	if c != "" and f.vx * f.facing > 0 and _ground(i, c) > 0.0:
++		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
++
++
++## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
++func _walk_name(i: int, f: Fighter) -> String:
++	var v: int = absi(f.vx)
++	var w: int = sim.fighters[i]._t.walk_speed
++	var want: String = "walk_slow" if v * 3 < w else ("walk_middle" if v * 4 < w * 3 else "walk")
++	return want if _has(i, want) else "walk"
++
++
++func _drawn(i: int, anim: String) -> bool:
++	return not use_doll and frames[i].anims.has(anim)
++
++
++func _has(i: int, anim: String) -> bool:
++	return _drawn(i, anim) or not dolls[i].find(anim).is_empty()
++
++
++## The animation's length in game frames, from whichever shows it.
++func _len(i: int, anim: String) -> int:
++	if _drawn(i, anim):
++		return int(frames[i].anims[anim].len)
++	return maxi(int(dolls[i].find(anim).get("len", 1)), 1)
++
++
++## A cycle's frame count and its planted speed P (0 = unknown: it plays one frame per game frame).
++func _cycle_frames(i: int, anim: String) -> int:
++	return int(frames[i].anims[anim].frames) if _drawn(i, anim) else _len(i, anim)
++
++
++func _ground(i: int, anim: String) -> float:
++	if _drawn(i, anim):
++		return float(frames[i].anims[anim].get("ground", 0.0))
++	return float(DOLL_GROUND.get(anim, 0.0))
++
++
++func _cycle_t(i: int, anim: String, f: Fighter) -> float:
++	if _ground(i, anim) <= 0.0:
++		return float(f.state_frame)
++	var k: int = int(_phase[i]) % _cycle_frames(i, anim)
++	return float(frames[i].anims[anim].at[k]) if _drawn(i, anim) else float(k)
++
++
++## [animation, frame, facing, shakes in hitlag]: the table of MVP §8.6.
++func _anim(i: int, f: Fighter) -> Array:
++	var t := float(f.state_frame)
++	var face: int = f.facing
++	if f.state != S.AIR:
++		_air_anim[i] = ""
++	if sim.winner() == i:
++		return ["victory", float(sim.frame - _won_at), face, false]
++	match f.state:
++		S.WALK:
++			var walk := _walk_name(i, f)
++			return [walk, _cycle_t(i, walk, f), face, false]
++		S.RUN:
++			return ["run", _cycle_t(i, "run", f), face, false]
++		S.DASH:
++			return ["dash", t, face, false] if _has(i, "dash") else ["run", _cycle_t(i, "run", f), face, false]
++		S.TURN:
++			return ["turn", t * _len(i, "turn") / sim.tuning.turn_frames, face, false] if _has(i, "turn") else ["idle", t, face, false]
++		S.TURN_DASH:  # until a turn_dash is drawn, he turns while he stands still
++			if _has(i, "turn_dash"):
++				return ["turn_dash", t, face, false]
++			if _has(i, "turn"):
++				return ["turn", t * _len(i, "turn") / Fighter.TURN_DASH_FRAMES, face, false]
++			return ["run", 0.0, face, false]
++		S.RUN_TURN:
++			if _has(i, "turn_run"):
++				return ["turn_run", t, face, false]
++			return ["skid", t, -face if f.vx * f.facing < 0 else face, false]
++		S.AIR:
++			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 else "jump")
++			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
++				_air_anim[i] = air
++				_air_from[i] = sim.frame
++			return [air, float(sim.frame - _air_from[i]), face, false]
++		S.LANDING:
++			var land: String = "landing_lag" if f.land_lag > sim.tuning.heavy_landing_frames else "land"
++			return [land, t * _len(i, land) / maxi(f.land_lag, 1), face, false]
++		S.LEDGE_HANG:  # the catch on the grab's first frames, then the hang from its first drawing
++			var catch_len: int = _len(i, "ledge_catch") if _has(i, "ledge_catch") else 0
++			if f.state_frame < catch_len:
++				return ["ledge_catch", t, face, false]
++			return ["ledge_hang", t - catch_len, face, false]
++		S.LEDGE_JUMP:
++			return ["ledge_jump" if _has(i, "ledge_jump") else "jump", t, face, false]
++		S.ATTACK, S.AIR_ATTACK:
++			return [Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "idle", t, face, false]
++		S.SHIELD_BREAK:
++			return ["shield_break", float(mini(f.state_frame, 39)), face, false]
++		S.BREAK_DOWN:
++			if f.state_frame < 25:
++				return ["knockdown", minf(t * _len(i, "knockdown") / 25.0, _len(i, "knockdown") - 1), face, false]
++			return ["getup", (t - 25.0) * _len(i, "getup") / maxi(sim.tuning.break_stand_frames, 1), face, false]
++		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6)
++			var dodge: String = ANIMS[f.state]
++			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
++		S.HITSTUN:
++			return ["hit", t, face, true]
++		S.TUMBLE:
++			return ["tumble", t, face, true]
++		S.KNOCKDOWN:  # the bound, then lying
++			if f.state_frame >= Fighter.DOWN_BOUND and _has(i, "down_wait"):
++				return ["down_wait", t - Fighter.DOWN_BOUND, face, false]
++			return ["knockdown", t, face, false]
++		S.DOWN_DAMAGE:
++			return ["knockdown", float(_len(i, "knockdown") - 1), face, true]
++		S.GETUP:
++			return ["getup", t * _len(i, "getup") / sim.tuning.getup_frames, face, false]
++	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN, SHIELD_DROP and anything new: idle
++
++
++## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
++func _place(i: int) -> void:
++	var drawn: FramePlayer = frames[i]
++	var doll: Doll = dolls[i].doll
++	drawn.visible = false
++	doll.visible = false
++	if i >= count:
++		return
++	var f: Fighter = sim.fighters[i]
++	var won: bool = sim.winner() == i  # the fight stopped on its last KO: his fields are frozen, his victory is not (MVP §8.6)
++	if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
++		return
++	var a: Array = _anim(i, f)
++	var anim: String = a[0]
++	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
++	if f.state == S.RESPAWN and not won:
++		pos.y -= _respawn_lift(f)
++	pos *= VIEW_SCALE
++	if a[3] and f.hitlag > 0:
++		pos.x += 1.0 if sim.frame % 2 == 0 else -1.0  # the hit shake, 1 px side to side
++	var node: Node2D = doll
++	if _drawn(i, anim):
++		node = drawn
++		drawn.position = pos  # before play(): it adds the charge tremble
++		drawn.play(anim, int(a[1]), f.charging() and not won)
++		drawn.set_grounded(f.ground >= 0)
++	else:
++		doll.position = pos
++		dolls[i].show(anim, a[1], f.charging() and not won)
++	node.visible = true
++	node.scale.x = a[2]
++	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
++
++
++## World px the respawning fighter is drawn above his point: the platform coming down (MVP §8.6).
++static func _respawn_lift(f: Fighter) -> float:
++	return maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0
++
++
++## Every mouse release, before a control can take it: that button no longer counts for the fight.
++func _input(event: InputEvent) -> void:
++	var mouse := event as InputEventMouseButton
++	if mouse != null and not mouse.pressed:
++		InputReader.mouse_down.erase(mouse.button_index)
++
++
++func _unhandled_input(event: InputEvent) -> void:
++	var mouse := event as InputEventMouseButton  # no control took it: a click on the fight
++	if mouse != null and mouse.pressed and not mouse.button_index in InputReader.mouse_down:
++		InputReader.mouse_down.append(mouse.button_index)
++		InputReader.taps.append("mouse:%d" % mouse.button_index)
++	var button := event as InputEventJoypadButton
++	if button != null and button.pressed:
++		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
++		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause():
++			_confirm()
++		elif button.button_index == JOY_BUTTON_BACK:
++			_back()
++	var key := event as InputEventKey
++	if key == null or not key.pressed or key.echo:
++		return
++	if key.physical_keycode == KEY_F11:  # full screen on every screen, the menu and the stage select too
++		var w := get_window()
++		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
++		return
++	if _screen_open():
++		return
++	InputReader.taps.append("key:%d" % key.physical_keycode)  # held for the next tick, even if let go before it
++	if net != null:
++		match key.physical_keycode:
++			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:
++				return  # these change the sim: both players must step the same one
++			KEY_C:
++				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
++					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
++					hud.show_message("Link copied: send it to your friend")
++	match key.physical_keycode:
++		KEY_F1:
++			overlay_on = not overlay_on
++		KEY_F2:
++			paused = not paused
++		KEY_PERIOD:
++			paused = true
++			_advance()
++		KEY_F3:
++			use_doll = not use_doll
++		KEY_F4:
++			panel.visible = not panel.visible
++		KEY_F5:
++			_reload()
++		KEY_F6:
++			cpu_mode = (cpu_mode + 1) % MODE_NAMES.size()
++		KEY_F7:
++			count = 2 if count == MAX_PLAYERS else count + 1
++			_restart()
++		KEY_F9:
++			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")
++		KEY_ENTER, KEY_KP_ENTER:
++			_confirm()
++		KEY_ESCAPE:
++			if not _try_pause():
++				_back()
++
++
++## Enter or Start: after a win, again on the same stage; after an online session ended, the menu.
++func _confirm() -> void:
++	if net != null and net.over != "":
++		_leave()
++	elif net != null:
++		net.confirm()
++	elif sim.winner() != -1 and not _screen_open():
++		paused = false
++		_restart()
++
++
++## Esc or the pad's Back: online, leave (asked first); after a local win, the stage select.
++func _back() -> void:
++	if net != null:
++		_ask_leave()
++	elif sim.winner() != -1 and not _screen_open():
++		_pick_stage()
++
++
++## Online, Esc or Back: one press by mistake would end the session, so the first asks and a second within 2 s leaves.
++## Once the session has ended, the first leaves.
++func _ask_leave() -> void:
++	if net.over != "" or _leave_asked > 0:
++		_leave()
++		return
++	_leave_asked = ASK_FRAMES
++	hud.show_message("Press Esc or Back again to leave", ASK_FRAMES)
++
++
++## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
++func _try_pause() -> bool:
++	if net != null or sim.winner() != -1 or _screen_open():
++		return false
++	_open_pause()
++	return true
++
++
++## Back to the menu from online: the scene again (the gamepads keep their seats, each with a fighter, and F6 its mode).
++func _leave() -> void:
++	net.leave()
++	_left = true
++	get_tree().reload_current_scene()
++
++
++func _draw() -> void:
++	draw_set_transform(Vector2.ZERO, 0.0, Vector2(VIEW_SCALE, VIEW_SCALE))  # everything below in world pixels
++	var st: Stage = sim.stage
++	var sub := float(Fighter.SUB)
++	if stage.get_child_count() == 0:  # no stage art could be read: the boxes
++		draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, (st.floor_bottom - st.floor_y) / sub), Color("6b5a44"))
++		draw_rect(Rect2(st.floor_left / sub, st.floor_y / sub, (st.floor_right - st.floor_left) / sub, 2), Color("a08a68"))
++		for p in st.platforms:
++			draw_rect(Rect2(p.x / sub, p.z / sub, (p.y - p.x) / sub, 3), Color("8a7558"))
++	for i in count:
++		var f: Fighter = sim.fighters[i]
++		var won: bool = sim.winner() == i  # as in _place(): the winner stands at his point
++		if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
++			continue
++		var feet := Vector2(f.x / sub, f.y / sub)
++		if f.state == S.RESPAWN:
++			feet.y -= 0.0 if won else _respawn_lift(f)
++			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
++		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
++
++
++## Over the fighters, in world px: the shield bubbles, and with F1 the hurtboxes and hitboxes.
++func _draw_over() -> void:
++	var sub := float(Fighter.SUB)
++	for i in count:
++		var f: Fighter = sim.fighters[i]
++		if f.state == S.OUT:
++			continue
++		if f.shielding() and sim.winner() == -1:
++			var c: Vector3i = f.shield_circle()
++			var centre := Vector2(c.x, c.y) / sub
++			over.draw_circle(centre, c.z / sub, Color(PLAYER_COLOURS[i], 0.35))
++			over.draw_arc(centre, c.z / sub, 0.0, TAU, 32, PLAYER_COLOURS[i].lightened(0.5), -1.0)
++		if not overlay_on:
++			continue
++		for h in f.hurtboxes():
++			var col: Color = PLAYER_COLOURS[i]
++			if h[6] == 2:
++				col = Color(0.35, 0.6, 1.0)  # intangible: blue, as in Ultimate's training mode
++			elif h[6] == 1:
++				col = Color(0.35, 1.0, 0.45)  # invincible: green
++			_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, col, false)
++		for b in sim.hitboxes(i):
++			_capsule(Vector2(b[0], b[1]) / sub, Vector2(b[2], b[3]) / sub, b[4] / sub, Color(1.0, 0.15, 0.1), true)
++
++
++func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> void:
++	if r <= 0.0:
++		return
++	var ang: float = (b - a).angle()
++	var pts := PackedVector2Array()
++	for k in 9:
++		pts.append(b + Vector2.from_angle(ang - PI / 2.0 + PI * k / 8.0) * r)
++	for k in 9:
++		pts.append(a + Vector2.from_angle(ang + PI / 2.0 + PI * k / 8.0) * r)
++	if filled:
++		over.draw_colored_polygon(pts, Color(colour, 0.35))
++	pts.append(pts[0])
++	over.draw_polyline(pts, colour, -1.0)
++
++
++func _overlay_text() -> PackedStringArray:
++	var sub := float(Fighter.SUB)
++	var lines := PackedStringArray(["frame %d  checksum %08x%s  (F1 hides)" % [sim.frame, sim.checksum(), "  PAUSED" if paused else ""]])
++	for i in count:
++		var f: Fighter = sim.fighters[i]
++		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
++		if net != null:  # as the HUD's labels: the other players are not on this PC
++			who = "YOU" if i == net.me else ("CPU" if net.is_bot(i) else "online")
++		var mv: String = Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "-"
++		lines.append("P%d %s  %s %d  %s  move %s  hitlag %d  stun %d" % [i + 1, who, S.keys()[f.state],
++			f.state_frame, Hud.percent_text(f.percent), mv, f.hitlag, f.stun])
++		lines.append("      shield %.1f%s  launch %.2f  guard_hits %d  dodge_stale %d  locks %d  invincible %d" % [
++			f.shield_hp / 1000.0, " (up)" if f.shielding() else "", f.kb_speed / sub, f.guard_hits, f.dodge_stale,
++			f.locks, f.invincibility])
++	return lines
