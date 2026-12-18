@@ -7,8 +7,8 @@ set -euo pipefail
 OUT="${1:-build/online/web}"
 G="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe"
 # The same-build check hashes this: the commit only, so the two sites built from one commit let their players meet.
-# "-dirty" marks uncommitted or untracked changes (two dirty exports of one commit still match: commit before deploying).
-echo "{\"commit\": \"$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo -dirty)\"}" > build_id.json
+# "-dirty" marks uncommitted or untracked changes other than the .import and .uid files every --import rewrites (two dirty exports of one commit still match: commit before deploying).
+echo "{\"commit\": \"$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain -- . ':!*.import' ':!*.uid')" ] || echo -dirty)\"}" > build_id.json
 rm -rf "$OUT" && mkdir -p "$OUT"
 # The folder above names the Worker: the preview's is written here, the main link's build/package.json is kept.
 [ "$OUT" != build/online/web ] || echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json

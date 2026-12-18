@@ -37,7 +37,7 @@ C=6c4d30a                                  # the commit to ship (pushed)
 S="/d/RelicBrawl-work/worktrees/web-$C"; git worktree remove --force "$S" 2>/dev/null; git worktree add --detach "$S" $C   # a clean checkout
 G="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe"
 "$G" --headless --path "$S" --import
-(cd "$S" && bash tools/net/export_web.sh out)   # build_id.json (commit + export time), export, gzip, two.html
+(cd "$S" && bash tools/net/export_web.sh out)   # build_id.json (the commit, plus "-dirty"), export, gzip, two.html
 rm -rf build/web && cp -r "$S/out" build/web
 git worktree remove --force "$S"
 cd build && cf deploy web                 # same link; prints the version id. Friends refresh.
@@ -45,7 +45,10 @@ cd build && cf deploy web                 # same link; prints the version id. Fr
 
 Use the script, not Godot's export by hand: it writes `build_id.json`, which the online same-build check hashes
 (`net/build_id.gd`). An export without it gets the same id as every other build with the same two data files, and
-an old open tab is then let into a match with the new code (the full audit's WEB-6).
+an old open tab is then let into a match with the new code (the full audit's WEB-6). The id is the commit alone,
+with "-dirty" when the checkout has changes: the import above rewrites `.import` files, so a clean worktree's
+build is always `<commit>-dirty`. Two exports of one commit match each other, so the main link and the preview
+built from one commit let their players meet.
 
 - `cf auth whoami` checks the sign-in; `cf auth login` if it has expired (the owner signs in).
 - If `build/package.json` is gone, recreate it with the line above, or the Worker gets named "web"
@@ -62,9 +65,11 @@ an old open tab is then let into a match with the new code (the full audit's WEB
 
 - The menu's "Host online" and "Join" work in the browser build only. They need the rooms Worker,
   `relic-brawl-rooms` (`net/worker/`, its own deploy: `cd net/worker && npm install && cf deploy`; its tests:
-  `npm test`). Its secrets `TURN_KEY_ID` and `TURN_TOKEN` turn the relay on (docs/net/DESIGN.md §3.0, §6).
-- Every export gets a new build id, so after a deploy friends with an old tab are told
-  "Different game version: both of you refresh the page". Everyone in a room must be on the same export.
+  `node test/rooms.test.mjs`, no packages needed). When a commit changes `net/worker/`, deploy the Worker first,
+  from the same clean worktree, then the web build: the new lobby's 20 s "ping" needs the new Worker (27fd503).
+  Its secrets `TURN_KEY_ID` and `TURN_TOKEN` turn the relay on (docs/net/DESIGN.md §3.0, §6).
+- Every commit gets a new build id, so after a deploy friends with an old tab are told
+  "Different game version: both of you refresh the page". Everyone in a room must be on the same commit.
 - The rooms Worker only serves pages from the links in `ORIGINS` (`net/worker/src/index.js`): the main link,
   the online preview, and localhost/127.0.0.1. Any other link (a renamed Worker, one named "web", a custom domain,
   a per-version preview URL, a 192.168.x.x LAN address) gets "This page may not use the Relic Brawl room server":
