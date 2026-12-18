@@ -46,9 +46,10 @@ cd build && cf deploy web                 # same link; prints the version id. Fr
 Use the script, not Godot's export by hand: it writes `build_id.json`, which the online same-build check hashes
 (`net/build_id.gd`). An export without it gets the same id as every other build with the same two data files, and
 an old open tab is then let into a match with the new code (the full audit's WEB-6). The id is the commit alone,
-with "-dirty" when the checkout has changes: the import above rewrites `.import` files, so a clean worktree's
-build is always `<commit>-dirty`. Two exports of one commit match each other, so the main link and the preview
-built from one commit let their players meet.
+with "-dirty" when the checkout has changes other than the `.import` and `.uid` files the import above
+rewrites (since 39ed4ca), so a clean worktree's build id is just the commit.
+Two exports of one commit match each other, so the main link and the preview built from one commit let their
+players meet.
 
 - `cf auth whoami` checks the sign-in; `cf auth login` if it has expired (the owner signs in).
 - If `build/package.json` is gone, recreate it with the line above, or the Worker gets named "web"
