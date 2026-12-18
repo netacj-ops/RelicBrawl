@@ -41,7 +41,7 @@ func step(input: int, stage: Stage) -> void:
 	grab_immune = maxi(grab_immune - 1, 0)
 	no_grab_wait = maxi(no_grab_wait - 1, 0)
 	stool_wait = maxi(stool_wait - 1, 0)
-	if ground < 0:
+	if ground < 0 and (state < State.LEDGE_HANG or state > State.LEDGE_ROLL):  # hanging is not air time: a long hang must not buy more intangibility
 		airtime = mini(airtime + 1, AGE_CAP)
 	_recover_dodges()
 	_regrow_shield()

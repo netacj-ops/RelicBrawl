@@ -29,6 +29,7 @@ func _try_grab(stage: Stage) -> void:
 			top_fall = 0
 			short_hop = 0
 			invuln = ledge_intangibility(percent, airtime) if ledge_grabs == 0 else 0
+			airtime = 0  # read once, here; the next grab's air time counts from this one
 			ledge_grabs += 1
 			_enter(State.LEDGE_HANG)
 			return
