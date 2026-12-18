@@ -2201,3 +2201,7 @@ Reused, not drawn: pivot grab = standing grab flipped, pummel wind-up = hold, gr
 | Asset | Source | What was changed | Human pass |
 |---|---|---|---|
 | `art/music/theme.ogg` (every screen, looping) | owner's `stage_swamp.mp3` (52 s) | `tools/art/music/make_loops.py`: the trailing silence after the song's own fade-out cut to 0.3 s so it loops whole, intro to fade-out (51.4 s); re-encoded to Ogg Vorbis q4. No notes changed | The owner chose the track; listen to the restart in a build |
+
+## Roster portraits (2026-12-18, owner: "The portraits are good")
+
+No credits spent. `art/ui/portraits/{gladiator,ronin,knight}.png` (96 x 96, 48 colours) and their 420 x 420 raws in `art/ui/raw/portraits/`, made by `tools/art/ui/portrait_art.py`. Sources: the Knight from the Grok victory pose `kn_victory.png` (knight free kit), cut to head and shoulders; the Gladiator and Ronin from busts ChatGPT drew in the Knight's style for the supervisor (`gladiator_bust_1.png`, `ronin_bust_1.png`), used full frame. Finish: the grey backdrop keyed out where it meets the edge, toned to dusk and lit from the left, set on one code-mixed plum sky with faint rain; the Ronin lifted x1.6 at 1.2 contrast, the Gladiator 13% less saturated. A reviewer subagent checked the set and the stock icons at 1x and 4x. The earlier painted Gladiator and Ronin busts are retired from the game; their history entries above stay.

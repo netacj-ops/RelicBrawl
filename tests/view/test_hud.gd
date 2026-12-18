@@ -309,3 +309,99 @@ func test_the_meter_text() -> void:
 	assert_eq(Hud.percent_text(78960), "78.9%")
 	assert_eq(Hud.percent_text(999000), "999.0%")
 	assert_eq(Hud.percent_text(1200000), "999.0%", "the cap")
+
+
+## Decision 35: a lost stock starts its animation on the lives drop, plays on stepped frames only, and the card nudges.
+func test_a_lost_stock_animates_from_the_lives_drop() -> void:
+	var hud := _hud(2)
+	hud.tick()
+	assert_gt(hud.lost_age(0), Hud.LOST_FRAMES, "nothing lost yet")
+	hud.sim.fighters[0].lives -= 1
+	hud.tick()
+	assert_eq(hud.lost_age(0), 0, "starts on the drop")
+	for k in 5:
+		hud.tick()
+	assert_eq(hud.lost_age(0), 0, "paused: held")
+	hud.sim.frame += 3
+	hud.tick()
+	assert_eq(hud.lost_age(0), 3)
+	assert_gt(hud.lost_age(1), Hud.LOST_FRAMES, "only his")
+
+
+## Online, a mispredicted KO is rolled back and his lives go back up: the falling stock stops.
+func test_a_rollback_that_gives_the_stock_back_cancels_it() -> void:
+	var hud := _hud(2)
+	hud.tick()
+	hud.sim.fighters[0].lives -= 1
+	hud.tick()
+	assert_eq(hud.lost_age(0), 0)
+	hud.sim.frame += 1
+	hud.sim.fighters[0].lives += 1
+	hud.tick()
+	assert_gt(hud.lost_age(0), Hud.LOST_FRAMES, "given back: no falling stock")
+
+
+## Decision 34: the glint goes to the ko event's `attacker` and plays on stepped frames.
+func test_the_ko_glint_goes_to_the_scorer() -> void:
+	var hud := _hud(2)
+	hud.tick()
+	hud.heard([{"type": "ko", "player": 0, "attacker": 1}] as Array[Dictionary])
+	assert_eq(hud.glint_age(1), 0, "the scorer's card glints")
+	assert_gt(hud.glint_age(0), Hud.FX_FRAMES * 4, "not the KO'd one's")
+	hud.tick()
+	assert_eq(hud.glint_age(1), 0, "paused: held")
+	hud.sim.frame += 2
+	assert_eq(hud.glint_age(1), 2)
+
+
+## Before the sim sends `attacker`, or with -1 (nobody hit him), nobody glints.
+func test_the_ko_glint_needs_an_attacker() -> void:
+	for e: Dictionary in [{"type": "ko", "player": 0}, {"type": "ko", "player": 0, "attacker": -1}]:
+		var hud := _hud(2)
+		hud.tick()
+		hud.sim.fighters[0].lives -= 1
+		hud.heard([e] as Array[Dictionary])
+		hud.tick()
+		for i in 2:
+			assert_gt(hud.glint_age(i), Hud.FX_FRAMES * 4, "%s: no credit" % e)
+
+
+## Decision 119: a card fades while a fighter stands over it, and comes back once he leaves.
+func test_a_card_fades_with_a_fighter_behind_it() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[1]
+	f.spawn(300, 200)
+	f.state = Fighter.State.IDLE
+	hud.tick()
+	var c: Vector2 = hud.card(0).get_center() / Hud.WORLD_SCALE  # world px under card 0
+	assert_eq(hud.card_alpha(0), 1.0)
+	f.x = int(c.x) * Fighter.SUB
+	f.y = int(c.y + 20) * Fighter.SUB
+	assert_eq(hud.card_alpha(0), Hud.FADED)
+	assert_eq(hud.card_alpha(1), 1.0, "the other card stays")
+	for k in 20:
+		hud.tick()
+	assert_almost_eq(hud._fade[0], Hud.FADED, 0.001, "eased down")
+	f.x = 300 * Fighter.SUB
+	f.y = 200 * Fighter.SUB
+	for k in 20:
+		hud.tick()
+	assert_eq(hud._fade[0], 1.0, "and back")
+
+
+## The real cards draw through a lost stock, its glint and a fade (the tests above stub the drawing out).
+func test_the_cards_draw_through_a_ko() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.sim = Sim.new(2, 1, 3)
+	hud.colours = [Color("d94040"), Color("4070d9")] as Array[Color]
+	hud.sim.fighter_names = PackedStringArray(["gladiator", "ronin"])
+	hud.tick()
+	hud.sim.fighters[0].lives -= 1
+	hud.heard([{"type": "ko", "player": 0, "attacker": 1}] as Array[Dictionary])
+	for k in Hud.LOST_FRAMES + 2:
+		hud.sim.frame += 1
+		hud.tick()
+		await get_tree().process_frame
+	assert_eq(hud._sheets.get("glint", []).size(), 3, "the glint sheet loaded and drew")
+	assert_eq(hud._sheets.get("burst", []).size(), 3, "the burst sheet too")
