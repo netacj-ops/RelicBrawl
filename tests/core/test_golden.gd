@@ -12,8 +12,8 @@ const DIR := "res://tests/fixtures/replays/"
 const FORMAT := 1
 const FRAMES := 2400
 const MATCHES := [
-	{"name": "ronin_ronin", "fighters": ["ronin", "ronin"], "stage": "colosseum", "seed": 11},
-	{"name": "ronin_gladiator", "fighters": ["ronin", "gladiator"], "stage": "causeway", "seed": 12},
+	{"name": "ronin_ronin", "fighters": ["ronin", "ronin"], "stage": "colosseum", "seed": 21},
+	{"name": "ronin_gladiator", "fighters": ["ronin", "gladiator"], "stage": "causeway", "seed": 31},
 	{"name": "gladiator_gladiator", "fighters": ["gladiator", "gladiator"], "stage": "swamp", "seed": 14},
 ]
 const LIVES := 3
