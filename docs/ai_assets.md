@@ -2212,3 +2212,11 @@ No credits spent here; ChatGPT images made by the supervisor's worker and approv
 
 - The nine roster busts (huscarl, hoplite, shinobi, horse_archer, jaguar, medjay, immortal, celtic_champion, iklwa): from `results/portraits/<id>_bust_1.png`, pixel-finished by `tools/art/ui/bust_raws.py` and `portrait_art.py` into `art/ui/portraits/`, `art/ui/arena/relief_*`/`tile_*` and `art/ui/portraits/hud/<id>_bust.png`.
 - `art/ui/portraits/hud/ronin_stock.png` (15 x 15): from `menu_art/ronin_stock_head.png`, with its half-transparent alpha made solid.
+
+## Web loading-screen backdrop (2026-12-18, owner: "Looks great")
+
+**ChatGPT image**, drawn by the supervisor's worker from `overhaul/art_requests/en1_layout_guide.png` (EN1-1). No Higgsfield credits. Raw 1672 x 941: `art/ui/raw/en1_backdrop.png`. It is shown on the web build's loading page only (players see it), so it needs disclosure like the rest.
+
+| Asset | Source | What was changed | Human pass |
+|---|---|---|---|
+| `tools/net/loader/loader_backdrop.png` (960 x 540, copied to the web build's `loader/` by `tools/net/export_web.sh`) | the raw above | `tools/art/ui/en1_backdrop.py`: area-averaged down to the 960 x 540 game grid, quantized without dither to 64 of its own colours (no `menu_paint.json` palette exists yet), every lone pixel folded into its neighbours; 8-bit PNG. Shown only at whole-number scale, nearest. No pixels drawn by hand | The owner approved the painting; the finished pixels need his look on a real web build |

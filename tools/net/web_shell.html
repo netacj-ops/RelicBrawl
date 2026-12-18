@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<!-- Relic Brawl's loading page (ENHANCEMENTS item 1), arena style: a carved stone plate over the painted arena at dusk,
+		     a groove that fills gold and one tip. The Godot parts are the stock 4.7.2 shell's, unchanged. -->
+		<link rel="preload" href="loader/loader_backdrop.png" as="image">
+		<link rel="preload" href="loader/loader_plate.png" as="image">
+		<link rel="preload" href="loader/Alegreya.ttf" as="font" type="font/ttf" crossorigin>
+		<style>
+@font-face { font-family: Alegreya; src: url(loader/Alegreya.ttf) format('truetype'); font-weight: 400 900; font-display: block; }
+
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #000; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+/* The loader is two 960x540 canvases (the game's own pixels), shown at a whole-number scale only, nearest-neighbour,
+   centred on black. Everything on them is drawn at 1x like the stills, so nothing is smooth browser text. */
+#status { position: fixed; inset: 0; display: grid; place-items: center; visibility: hidden; transition: opacity 0.3s ease-out; user-select: none; }
+#status.done { opacity: 0; }
+#status > div { position: relative; }
+#status canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#plate { transition: opacity 0.2s ease-out; }
+#status.leaving #plate { opacity: 0; }  /* handover: the plate and the tip (drawn on it) go together, the backdrop stays */
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status"><div><canvas id="back" width="960" height="540"></canvas><canvas id="plate" width="960" height="540"></canvas></div></div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const status = document.getElementById('status');
+	const box = status.firstElementChild;
+	const back = document.getElementById('back').getContext('2d');
+	const plate = document.getElementById('plate').getContext('2d');
+	// Game pixels, from make_loader_arena.py: the groove's fillable run and the tip's centre line.
+	const LX = 325, LY = 294, LW = 310, TIP_Y = 349;
+	// One tip a load, picked at random. Only what the game does today.
+	const TIPS = [
+		'A grab goes straight through a raised shield.',
+		'The more damage a fighter has taken, the farther a hit sends him.',
+		'Hold Shift to walk; every control can be changed from the menu.',
+		'Press F11 to play in full screen.',
+		'Right click is a smash attack: slow to start, hard to survive.',
+	];
+	const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+
+	function img(src) {
+		return new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
+	}
+	const art = Promise.all([img('loader/loader_backdrop.png'), img('loader/loader_plate.png'),
+		document.fonts.load('13px Alegreya').catch(() => {})]);
+
+	// Whole-number scale in device pixels, never below 1x.
+	function fit() {
+		const dpr = window.devicePixelRatio || 1;
+		const s = Math.max(1, Math.floor(Math.min(innerWidth * dpr / 960, innerHeight * dpr / 540)));
+		box.style.width = (960 * s / dpr) + 'px';
+		box.style.height = (540 * s / dpr) + 'px';
+	}
+	fit();
+	window.addEventListener('resize', fit);
+
+	let backImg = null, plateImg = null, lines = [tip], color = '#b3a8b8', progress = 0, failed = false;
+	function drawBack() {
+		if (!backImg) return;
+		back.drawImage(backImg, 0, 0);
+	}
+	function drawPlate() {
+		if (!plateImg) return;
+		plate.clearRect(0, 0, 960, 540);
+		plate.drawImage(plateImg, 0, 0);
+		const n = failed ? 0 : Math.round(LW * progress);
+		if (n > 0) {
+			plate.fillStyle = '#ecc46e'; plate.fillRect(LX, LY + 1, n, 1);  // 3 px: lit gold row over bronze
+			plate.fillStyle = '#be863a'; plate.fillRect(LX, LY + 2, n, 2);
+			if (n < LW) { plate.fillStyle = '#fae2a0'; plate.fillRect(LX + n - 1, LY + 1, 1, 1); }  // a still gilt head pixel
+		}
+		// The tip lives on the plate canvas so it fades out with the plate, not after it.
+		plate.font = '13px Alegreya';
+		plate.textAlign = 'center';
+		plate.textBaseline = 'middle';
+		plate.fillStyle = color;
+		lines.forEach((l, k) => plate.fillText(l, 480, TIP_Y + 2 + k * 16));  // +2: canvas 'middle' sits 2 px above Pillow's 'mm'
+	}
+	art.then(([b, p]) => { backImg = b; plateImg = p; drawBack(); drawPlate(); }, (err) => console.error('Loader art failed:', err));
+
+	let initializing = true;
+
+	function show() {
+		status.style.visibility = 'visible';
+	}
+
+	function hide() {
+		if (!initializing) {
+			return;
+		}
+		initializing = false;
+		status.classList.add('leaving');  // 0.2 s: the plate and tip fade to the backdrop
+		setTimeout(() => status.classList.add('done'), 200);  // then the 0.3 s fade to the title card
+		setTimeout(() => status.remove(), 550);
+	}
+
+	// Word-wraps to about 600 game pixels, in the same font the tip uses.
+	function wrap(text) {
+		back.font = '13px Alegreya';
+		const out = [];
+		text.split('\n').forEach((para) => {
+			let line = '';
+			para.split(' ').forEach((w) => {
+				const t = line ? line + ' ' + w : w;
+				if (line && back.measureText(t).width > 600) { out.push(line); line = w; } else { line = t; }
+			});
+			out.push(line);
+		});
+		return out;
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		let text = 'An unknown error occurred.';
+		if (err instanceof Error) {
+			text = err.message;
+		} else if (typeof err === 'string') {
+			text = err;
+		}
+		failed = true;
+		lines = wrap(text);
+		color = '#efe6d6';
+		drawBack();
+		drawPlate();
+		show();
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'This browser is missing what the game needs to run:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		show();
+		engine.startGame({
+			'onProgress': function (current, total) {
+				// Unknown size: the groove stays empty under the carved LOADING. Linear, no easing.
+				if (total > 0) {
+					progress = Math.min(1, current / total);
+					drawPlate();
+				}
+			},
+		}).then(hide, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
