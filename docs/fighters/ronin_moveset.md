@@ -28,7 +28,7 @@ at 105 %; the Gladiator's best forward smash: 120 %), poking a shield safely wit
 **Bad at:** fighting chest to chest (his near hits KO very late: forward smash 138 %), taking hits (light),
 missing (longer recovery), and his smashes are easier to punish on shield than the Gladiator's.
 
-**Balance today:** 40 CPU matches against the Gladiator ended 14 to 26. With a test CPU that also stands at
+**Balance today:** 40 CPU matches against the Gladiator ended 7 to 33. With a test CPU that also stands at
 tip range: 19 to 21. Every rule the Gladiator's moves must pass, the Ronin's pass too, but for the four below.
 
 ## His moves in plain words
@@ -53,19 +53,39 @@ tip range: 19 to 21. Every rule the Gladiator's moves must pass, the Ronin's pas
 Getting up, both getup rolls, the ledge moves, shield, rolls and dodges use the same timings as the Gladiator
 (they are game rules, not per fighter). He gets his own drawings for all of them.
 
+## Grab and throws
+
+In `katana.json` under `grab`: Marth's grab timing and pummel, the boxes a little longer than the Gladiator's.
+The up throw is his combo throw (a low, near-vertical launch an up air can follow).
+
+| Grab | Grabs on frames | Length |
+|---|---|---|
+| Standing | 5-6 | 34 |
+| Dash | 8-9 | 42 |
+| Pivot | 9-10 | 37 |
+
+Pummel: 1.3 %, 6 frames.
+
+| Throw | Damage % | Released on | Length | Launch (angle, base/growth) |
+|---|---|---|---|---|
+| Forward | 6 | 13 | 32 | 40, 70/55 |
+| Back | 7 | 15 | 38 | 135, 75/60 |
+| Up | 5 | 11 | 32 | 88, 60/45 |
+| Down | 4 | 17 | 40 | 80, 60/50 |
+
+The parry (drop the shield just as a hit lands on it) is a game rule, the same for both fighters.
+
 ## Not in this version of the game (design only, for wave 2)
 
-The MVP has no grabs, throws, specials or parry for anyone yet. So that his kit is planned as a whole:
+He has no specials and no trait yet. So that his kit is planned as a whole:
 
-- **Trait, Iaijutsu:** a perfect parry lets his next cut come out sheathed and faster. Reward for reading the
+- **Trait, Iaijutsu:** a parry lets his next cut come out sheathed and faster. Reward for reading the
   opponent, fits a counter-fighter.
 - **Neutral special, Draw cut:** hold to charge with the sword sheathed, release for one long cut. Tip only at
   full charge.
 - **Side special, Flash step:** a short dash through the opponent with a cut. His way in and his way back.
 - **Up special, Rising cut:** a climbing slash. Goes high, not far sideways.
 - **Down special, Counter stance:** he waits; if hit, he answers.
-- **Grab:** short and a little slow (starts on frame 7): he is a swordsman, not a wrestler. Throws push the
-  opponent out to tip range instead of doing damage.
 
 ## What I would like the owner to judge
 
@@ -162,18 +182,18 @@ blade and safe at the tip, his down tilt is safe, his jab 3 is 11 / 9, his forwa
 (a scratch copy with three one-line changes so each fighter reads his own moves and weight; the game itself
 cannot load a second fighter yet, see `docs/pipeline/multi_fighter_proposal.md`). It checks the move file
 against the timing bands, reach, KO percent, that no ground move is punished on hit, shield safety, the jab
-chain, short-hop aerials, and plays CPU matches. Last run: 4 checks fail (bair's
+chain, short-hop aerials, and plays CPU matches. Last run: 5 checks fail (bair's
 280 meteor angle and the getup attack's radius 12 are outside the bands the tool was written with; a short-hop fair at 40 px touches on 1 frame, because frames 6-7 draw the
-sword still raised).
+sword still raised; and the Gladiator's down smash sourspot is punished on hit by the Ronin).
 
 Not certain:
 
-1. **The game's CPU only attacks from 34 px or nearer**, where the Ronin is the weaker fighter. The 14 to 26
-   result therefore says the two are even when he fights badly spaced; the 19 to 21 row uses a simple test CPU
+1. **The game's CPU only attacks from 34 px or nearer**, where the Ronin is the weaker fighter. The 7 to 33
+   result therefore says he loses clearly when he fights badly spaced; the 19 to 21 row uses a simple test CPU
    of mine that also attacks from his tip range. A person who spaces well may do better than both. The first
    knobs to turn if he is too strong in real play: tip damage, then weight.
 2. **Hitbox positions follow the drawings.** Every hitbox centre sits on the drawn blade or its slash
    (`tools/art/model3d/hitfit.py ronin content/moves/katana.json`: 0 off), and every tip lands on its own over
    4 px or more of spacing.
 3. KO percents are without the victim steering the launch (DI), at centre stage.
-4. Grab, throws, specials and the trait are ideas only: no data, no tests.
+4. Specials and the trait are ideas only: no data, no tests.

@@ -32,10 +32,10 @@ Distance between the two fighters' centres at the start of the move, in game px 
 | dtilt | 1 | 6 | 35 | 39 | sweetspot |
 | dash_attack | 0 | 12 | 39 | 71 |  |
 | dash_attack | 1 | 12 | 72 | 93 | sweetspot |
-| fsmash | 0 | 13 | -1 | 56 | sourspot |
-| fsmash | 1 | 14 | 60 | 60 | sourspot |
-| fsmash | 2 | 13 | 57 | 59 | sweetspot |
-| fsmash | 3 | 14 | 61 | 62 | sweetspot |
+| fsmash | 0 | 13 | -1 | 54 | sourspot |
+| fsmash | 1 | 14 | | | sourspot (never the first hit on a standing fighter) |
+| fsmash | 2 | 13 | 55 | 59 | sweetspot |
+| fsmash | 3 | 14 | 60 | 62 | sweetspot |
 | usmash | 0 | 11 | -8 | 12 | sourspot |
 | usmash | 1 | 12 | -13 | 22 | sourspot |
 | usmash | 2 | 11 | | | sweetspot (never the first hit on a standing fighter) |
@@ -48,12 +48,12 @@ Distance between the two fighters' centres at the start of the move, in game px 
 | dsmash | 5 | 14 | -39 | -31 | back, sweetspot |
 | nair | 0 | 5 | 22 | 24 |  |
 | nair | 1 | 6 | | |  (never the first hit on a standing fighter) |
-| nair | 2 | 7 | 0 | 35 |  |
+| nair | 2 | 7 | 0 | 32 |  |
 | nair | 3 | 9 | -36 | -1 | late |
 | nair | 4 | 10 | | | late (never the first hit on a standing fighter) |
 | nair | 5 | 5 | | | sweetspot (never the first hit on a standing fighter) |
 | nair | 6 | 6 | | | sweetspot (never the first hit on a standing fighter) |
-| nair | 7 | 7 | | | sweetspot (never the first hit on a standing fighter) |
+| nair | 7 | 7 | 33 | 35 | sweetspot |
 | nair | 8 | 9 | -40 | -37 | late, sweetspot |
 | nair | 9 | 10 | -42 | -41 | late, sweetspot |
 | fair | 0 | 6 | -4 | 19 |  |
@@ -100,9 +100,8 @@ The opponent stands at the stage's centre with no stick input; the hitbox lands 
 | dtilt | 1 | 37 | 8.5 | 189 | sweetspot |
 | dash_attack | 0 | 55 | 8.0 | 236 |  |
 | dash_attack | 1 | 82 | 11.0 | 150 | sweetspot |
-| fsmash | 0 | 27 | 12.0 | 138 | sourspot |
-| fsmash | 2 | 58 | 16.0 | 105 | sweetspot |
-| fsmash | 1 | 60 | 12.0 | 138 | sourspot |
+| fsmash | 0 | 26 | 12.0 | 138 | sourspot |
+| fsmash | 2 | 57 | 16.0 | 105 | sweetspot |
 | fsmash | 3 | 61 | 16.0 | 105 | sweetspot |
 | usmash | 1 | 4 | 10.0 | none | sourspot |
 | usmash | 0 | 2 | 10.0 | 152 | sourspot |
@@ -113,8 +112,9 @@ The opponent stands at the stage's centre with no stick input; the hitbox lands 
 | nair | 9 | -41 | 7.5 | 193 | late, sweetspot |
 | nair | 8 | -38 | 7.5 | 193 | late, sweetspot |
 | nair | 3 | -18 | 5.0 | none | late |
-| nair | 2 | 17 | 6.0 | none |  |
+| nair | 2 | 16 | 6.0 | none |  |
 | nair | 0 | 23 | 6.0 | none |  |
+| nair | 7 | 34 | 8.5 | 173 | sweetspot |
 | fair | 1 | 17 | 7.5 | none |  |
 | fair | 0 | 7 | 7.5 | 250 |  |
 | fair | 3 | 43 | 11.0 | 140 | sweetspot |
@@ -149,7 +149,6 @@ Ground moves, each hitbox from the nearest distance at which it lands. KO = the 
 | dash_attack | 1 | +3 | +8 | +11 | +14 | +18 |
 | fsmash | 0 | -3 | -1 | +2 | +5 | +8 |
 | fsmash | 2 | -6 | -3 | +3 | +7 | KO |
-| fsmash | 1 | -2 | +0 | +3 | +6 | +9 |
 | fsmash | 3 | -5 | -2 | +4 | +8 | KO |
 | usmash | 1 | -4 | +1 | +4 | +7 | +10 |
 | usmash | 0 | -4 | +1 | +4 | +7 | +10 |
@@ -229,7 +228,7 @@ Distance between the two fighters' centres at the start of the move, in game px 
 | ftilt | 3 | 10 | | |  (never the first hit on a standing fighter) |
 | utilt | 0 | 6 | -4 | 24 |  |
 | utilt | 1 | 8 | -5 | -5 |  |
-| utilt | 2 | 10 | | |  (never the first hit on a standing fighter) |
+| utilt | 2 | 10 | -10 | -6 |  |
 | utilt | 3 | 6 | 25 | 28 |  |
 | utilt | 4 | 8 | | |  (never the first hit on a standing fighter) |
 | dtilt | 0 | 6 | 0 | 26 |  |
@@ -247,8 +246,9 @@ Distance between the two fighters' centres at the start of the move, in game px 
 | usmash | 2 | 14 | | | sweetspot (never the first hit on a standing fighter) |
 | usmash | 3 | 11 | -16 | 24 | sourspot |
 | usmash | 4 | 12 | 29 | 30 | sourspot |
-| dsmash | 0 | 8 | 15 | 45 |  |
-| dsmash | 1 | 16 | -38 | -6 | back |
+| dsmash | 0 | 8 | 3 | 33 |  |
+| dsmash | 1 | 16 | -32 | 0 | back |
+| dsmash | 2 | 18 | -36 | -33 | back |
 | nair | 0 | 5 | -15 | 23 |  |
 | nair | 1 | 6 | -22 | -16 |  |
 | nair | 2 | 8 | -23 | -23 |  |
@@ -259,20 +259,22 @@ Distance between the two fighters' centres at the start of the move, in game px 
 | nair | 7 | 16 | | | late (never the first hit on a standing fighter) |
 | nair | 8 | 18 | | | late (never the first hit on a standing fighter) |
 | nair | 9 | 20 | | | late (never the first hit on a standing fighter) |
-| fair | 0 | 7 | 8 | 44 |  |
-| fair | 1 | 7 | -4 | 7 |  |
+| fair | 0 | 7 | -2 | 34 |  |
+| fair | 1 | 8 | -3 | -3 |  |
+| fair | 2 | 9 | 35 | 38 |  |
+| fair | 3 | 10 | | |  (never the first hit on a standing fighter) |
+| fair | 4 | 7 | -4 | -4 |  |
 | bair | 0 | 8 | | |  (never the first hit on a standing fighter) |
 | bair | 1 | 8 | -29 | 6 |  |
-| bair | 2 | 8 | -36 | -30 |  |
+| bair | 2 | 8 | -34 | -30 |  |
 | uair | 0 | 6 | | |  (never the first hit on a standing fighter) |
 | uair | 1 | 8 | | |  (never the first hit on a standing fighter) |
 | uair | 2 | 10 | | |  (never the first hit on a standing fighter) |
 | dair | 0 | 12 | | | meteor (never the first hit on a standing fighter) |
-| dair | 1 | 12 | | |  (never the first hit on a standing fighter) |
-| dair | 2 | 14 | | |  (never the first hit on a standing fighter) |
-| dair | 3 | 15 | -11 | 1 |  |
+| dair | 1 | 14 | | |  (never the first hit on a standing fighter) |
+| dair | 2 | 15 | -11 | 1 |  |
 | getup_attack | 0 | 18 | -41 | 8 | back |
-| getup_attack | 1 | 23 | 9 | 41 |  |
+| getup_attack | 1 | 23 | 9 | 33 |  |
 
 ## Gladiator: lowest KO % on a Ronin at centre stage
 
@@ -289,6 +291,7 @@ The opponent stands at the stage's centre with no stick input; the hitbox lands 
 | jab3 | 2 | 39 | 5.0 | 275 |  |
 | ftilt | 2 | 2 | 9.0 | 191 |  |
 | ftilt | 0 | 24 | 9.0 | 191 |  |
+| utilt | 2 | -8 | 6.5 | 242 |  |
 | utilt | 1 | -5 | 6.5 | 242 |  |
 | utilt | 0 | 10 | 6.5 | 242 |  |
 | utilt | 3 | 26 | 6.5 | 242 |  |
@@ -304,18 +307,21 @@ The opponent stands at the stage's centre with no stick input; the hitbox lands 
 | usmash | 0 | -2 | 13.0 | 117 | sweetspot |
 | usmash | 1 | 26 | 13.0 | 117 | sweetspot |
 | usmash | 4 | 29 | 11.0 | 146 | sourspot |
-| dsmash | 1 | -22 | 12.0 | 131 | back |
-| dsmash | 0 | 30 | 11.0 | 137 |  |
+| dsmash | 2 | -34 | 12.0 | 131 | back |
+| dsmash | 1 | -16 | 12.0 | 131 | back |
+| dsmash | 0 | 18 | 11.0 | 137 |  |
 | nair | 2 | -23 | 8.0 | 214 |  |
 | nair | 1 | -19 | 8.0 | 214 |  |
 | nair | 0 | 4 | 8.0 | 214 |  |
-| fair | 1 | 1 | 9.5 | 167 |  |
-| fair | 0 | 26 | 9.5 | 167 |  |
-| bair | 2 | -33 | 11.0 | 128 |  |
+| fair | 4 | -4 | 9.5 | 167 |  |
+| fair | 1 | -3 | 9.5 | 167 |  |
+| fair | 0 | 16 | 9.5 | 167 |  |
+| fair | 2 | 36 | 9.5 | 167 |  |
+| bair | 2 | -32 | 11.0 | 128 |  |
 | bair | 1 | -11 | 11.0 | 128 |  |
-| dair | 3 | -5 | 9.0 | 223 |  |
+| dair | 2 | -5 | 9.0 | 223 |  |
 | getup_attack | 0 | -16 | 7.0 | 190 | back |
-| getup_attack | 1 | 25 | 7.0 | 190 |  |
+| getup_attack | 1 | 21 | 7.0 | 190 |  |
 
 ## Gladiator: on hit, frames the attacker is free before the Ronin can attack
 
@@ -332,6 +338,7 @@ Ground moves, each hitbox from the nearest distance at which it lands. KO = the 
 | jab3 | 2 | -1 | +3 | +6 | +8 | +11 |
 | ftilt | 2 | +3 | +9 | +12 | +17 | +21 |
 | ftilt | 0 | +3 | +9 | +12 | +17 | +21 |
+| utilt | 2 | +10 | +15 | +19 | +22 | +25 |
 | utilt | 1 | +8 | +13 | +17 | +20 | +23 |
 | utilt | 0 | +6 | +11 | +15 | +18 | +21 |
 | utilt | 3 | +6 | +11 | +15 | +18 | +21 |
@@ -347,8 +354,9 @@ Ground moves, each hitbox from the nearest distance at which it lands. KO = the 
 | usmash | 0 | -5 | +4 | +8 | +13 | KO |
 | usmash | 1 | -4 | +5 | +9 | +14 | KO |
 | usmash | 4 | -4 | +4 | +7 | +11 | KO |
-| dsmash | 1 | +0 | +4 | +9 | +12 | KO |
-| dsmash | 0 | -8 | -4 | -1 | +2 | +7 |
+| dsmash | 2 | +2 | +6 | +11 | +14 | KO |
+| dsmash | 1 | +0 | +4 | +7 | +12 | +16 |
+| dsmash | 0 | **PUNISHED** (-8) | -4 | -1 | +2 | +7 |
 | getup_attack | 0 | +7 | +9 | +10 | +12 | +14 |
 | getup_attack | 1 | +12 | +14 | +15 | +17 | +19 |
 
@@ -392,6 +400,7 @@ Frames a defender who drops his shield is free before the attacker (5 or more: a
 | usmash | 4 | 26 |
 | dsmash | 0 | 27 |
 | dsmash | 1 | 18 |
+| dsmash | 2 | 16 |
 
 ## Gladiator: jab chain and short-hop aerials on a Ronin
 
@@ -403,8 +412,8 @@ Held Attack lands jab1, jab2, jab3 from 0 to 32 px at 0, 60, 120 and 180 % (36 c
 
 | CPUs | ronin wins | gladiator wins | Draws or time | Avg length (s) | ronin: % dealt a match | gladiator: % dealt a match | ronin: avg KO % | gladiator: avg KO % | ronin tip hits |
 |---|---|---|---|---|---|---|---|---|---|
-| both plain | 14 | 26 | 0 | 108 | 277 | 331 | 119 | 122 | 103 of 1828 |
-| spaced ronin | 19 | 21 | 0 | 107 | 304 | 306 | 120 | 122 | 111 of 1894 |
+| both plain | 7 | 33 | 0 | 133 | 353 | 391 | 147 | 135 | 125 of 2282 |
+| spaced ronin | 19 | 21 | 0 | 126 | 378 | 335 | 142 | 132 | 157 of 2266 |
 
 
-CHECK FAILED 4
+CHECK FAILED 5
