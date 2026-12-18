@@ -44,8 +44,9 @@ func test_each_player_moves_his_own_cursor_and_picks() -> void:
 	assert_eq(screen.cursor[0], 0, "player 1 did not move")
 	screen.feed(1, InputFrame.pack(0, 127, 0))
 	screen.feed(1, InputFrame.pack(0, 120, 0))
-	assert_eq(screen.cursor[1], 2, "a held stick moves once")
+	assert_eq(screen._at[1], 2, "a held stick moves once")
 	_tap(1, InputFrame.pack(0, -127, 0))
+	assert_eq(screen.cursor[1], 1, "back on the Ronin")
 	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "the CPU shows the fighter he plays")
 	assert_true(screen.picked[2], "and needs nobody")
 	_tap(0, ATTACK)
@@ -81,6 +82,7 @@ func test_a_gamepad_joining_adds_a_player() -> void:
 
 
 func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
+	_tap(1, ATTACK)  # his chip is down: up and down name him now
 	_tap(1, InputFrame.pack(0, 0, 127))
 	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[1], "down: the next name")
 	assert_eq(screen.cursor[1], 0, "the fighter did not change")
@@ -97,7 +99,7 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 
 func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> void:
 	var last: int = screen._ids.size() - 1
-	assert_eq(screen._tile(last), screen._slot(FighterSelect.SLOTS - 1), "Random in the roster's last slot")
+	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own tall slot")
 	assert_eq(screen._tile(0), screen._slot(0), "the first fighter in the first")
 	assert_eq(screen._tile_at(screen._tile(1).get_center()), 1, "a click finds the Ronin's tile")
 	_tap(0, ATTACK)
@@ -114,6 +116,7 @@ func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> voi
 
 func test_a_typed_name_survives_the_stick_and_enter_picks_for_player_1() -> void:
 	PlayerNames.list[1] = "Max"
+	_tap(1, ATTACK)
 	_tap(1, InputFrame.pack(0, 0, 127))
 	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[0], "down: past the typed name, round to the first preset")
 	_tap(1, InputFrame.pack(0, 0, -127))
@@ -219,6 +222,8 @@ class Said extends FighterSelect:
 	var said := PackedStringArray()
 	func _centred(_at: Vector2, text: String, _size: int, _colour := Tempest.CREAM, _font: Font = null) -> void:
 		said.append(text)
+	func _carve(_on: CanvasItem, _at: Vector2, text: String, _size: int, _ink: Color, _under: Color) -> void:
+		said.append(text)
 
 
 ## Online only player 1 picks (view/main.gd): nobody can join the other cards, so they ask nobody to.
@@ -230,6 +235,7 @@ func test_online_the_empty_seats_do_not_ask_to_join() -> void:
 		add_child_autofree(s)
 		s.set_physics_process(false)
 		s._canvas.queue_redraw()
+		s._top.queue_redraw()
 		await wait_process_frames(2)
 		assert_eq(s.said.has("TO JOIN"), not online, "online %s" % online)
 
@@ -302,3 +308,90 @@ func test_an_added_cpu_seat_fights() -> void:
 	assert_signal_emitted(screen, "chosen")
 	var picks: PackedStringArray = get_signal_parameters(screen, "chosen")[0] if get_signal_emit_count(screen, "chosen") > 0 else PackedStringArray()
 	assert_eq(picks.size(), 3, "three fighters")
+
+
+func test_a_chip_steps_over_the_whole_wall_but_drops_only_on_a_fighter() -> void:
+	var soon: int = -1  # the first tile that is a fighter not in the game yet
+	for n in FighterSelect.RANDOM_SLOT:
+		if screen._id_at(n) < 0 and screen._grid[n] != "":
+			soon = n
+			break
+	assert_gt(soon, 0, "the roster names fighters that are not in the game yet")
+	for k in soon:
+		_tap(0, InputFrame.pack(0, 127, 0))
+	assert_eq(screen._at[0], soon, "the keys step the chip on to a relief")
+	var was: int = screen.cursor[0]
+	_tap(0, ATTACK)
+	assert_false(screen.picked[0], "it will not drop there")
+	assert_eq(screen.cursor[0], was, "and his fighter is still the last one he was over")
+	_tap(0, InputFrame.pack(0, 0, 127))
+	assert_eq(screen._at[0], soon + FighterSelect.COLS, "down: the tile under it")
+	for n in FighterSelect.RANDOM_SLOT:
+		assert_true(screen._grid[n] == "" or screen._id_at(n) >= 0 or not screen._grid[n] in Sim.fighter_list(), "no relief is a pick")
+	for k in FighterSelect.COLS - soon % FighterSelect.COLS:
+		_tap(0, InputFrame.pack(0, 127, 0))
+	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT, "the row ends at Random")
+	_tap(0, ATTACK)
+	assert_true(screen.picked[0], "Random takes a chip")
+	assert_eq(screen._ids[screen.cursor[0]], FighterSelect.RANDOM)
+
+
+func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> void:
+	InputReader.seats[1] = 77  # seat 2 has a gamepad: its chip is not on rails
+	assert_false(screen.snaps(1))
+	var from: Vector2 = screen._free[1]
+	screen.feed(1, InputFrame.pack(0, 60, 0))  # a half push: no step, a glide
+	assert_almost_eq(screen._free[1].x - from.x, FighterSelect.SPEED * 60.0 / 127.0, 0.01, "the stick's reach sets the speed")
+	for k in 40:
+		screen.feed(1, InputFrame.pack(0, 127, 0))
+	assert_eq(screen._ids[screen.cursor[1]], "ronin", "over the Ronin's tile he is the pick")
+	InputReader.seats[1] = -1
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	screen._coins[2] = screen._coin_at(2)
+	click.position = screen._coins[2]
+	screen._input(click)
+	assert_eq(screen._mouse_cpu, 2, "a click lifts the CPU's chip")
+	click.position = screen._tile(1).get_center()
+	screen._input(click)
+	assert_eq(screen._mouse_cpu, -1)
+	assert_eq(screen._ids[screen.cursor[2]], "ronin", "and the next click drops it on the Ronin")
+
+
+func test_eight_seats_fit_the_screen() -> void:
+	assert_eq(FighterSelect.SEAT_W[8] * 8 + FighterSelect.SEAT_GAP[8] * 7 <= 960.0, true, "the narrow gates fit eight across")
+	assert_lt(screen._slot(15).end.y, FighterSelect.SEAT_Y, "the wall ends above the seats")
+	assert_eq(FighterSelect.GRID.size(), 16)
+
+
+func _tex(img: Image) -> ImageTexture:
+	return ImageTexture.create_from_image(img)
+
+
+func test_a_painted_piece_may_not_cover_a_live_area() -> void:
+	var gate: Texture2D = load("res://art/ui/arena/gate_216.png")
+	var solid := Image.create(216, 290, false, Image.FORMAT_RGBA8)
+	solid.fill(Color.RED)
+	assert_string_contains(FighterSelect.painted_fault("gate_216", _tex(solid), gate), "live area", "a gate painted over its arch")
+	assert_eq(FighterSelect.painted_fault("gate_216", gate, gate), "", "the arch left clear")
+	assert_string_contains(FighterSelect.painted_fault("gate_216", _tex(Image.create(200, 290, false, Image.FORMAT_RGBA8)), gate), "size", "the wrong size")
+	var frame := Image.create(70, 70, false, Image.FORMAT_RGBA8)
+	frame.fill(Color.RED)
+	assert_string_contains(FighterSelect.painted_fault("tile_frame", _tex(frame), null), "live area", "a frame filled in over the portrait")
+	frame.fill_rect(Rect2i(3, 3, 64, 64), Color(0, 0, 0, 0))
+	assert_eq(FighterSelect.painted_fault("tile_frame", _tex(frame), null), "", "a frame with its window clear")
+	assert_eq(FighterSelect.painted_fault("bg", _tex(solid), null), "", "a backdrop covers nothing")
+
+
+func test_every_painted_piece_in_the_project_is_safe() -> void:
+	var dir := DirAccess.open("res://art/ui/painted")
+	if dir == null:
+		pass_test("no painted pieces yet")
+		return
+	for f in dir.get_files():
+		if f.begins_with("select_") and f.ends_with(".png"):
+			var name := f.trim_prefix("select_").trim_suffix(".png")
+			var twin: Texture2D = load(FighterSelect.ART % name) if ResourceLoader.exists(FighterSelect.ART % name) else null
+			assert_eq(FighterSelect.painted_fault(name, load("res://art/ui/painted/" + f), twin), "", f)
+

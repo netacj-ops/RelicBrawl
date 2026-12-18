@@ -287,7 +287,9 @@ func _open_menu() -> void:
 func _open_pause(by := -1) -> void:
 	_close_menu()
 	pause = PausePanel.new(by, range(count).filter(func(i: int) -> bool: return not _is_cpu(i)))
-	pause.resume.connect(_close_menu)
+	pause.resume.connect(func() -> void:
+		Sfx.ui("pause_out")
+		_close_menu())
 	pause.restart.connect(func() -> void:
 		_close_menu()
 		_restart())
@@ -299,6 +301,7 @@ func _open_pause(by := -1) -> void:
 	pause.controls.connect(_open_controls.bind(_open_pause.bind(by)))
 	pause.menu.connect(_open_menu)
 	add_child(pause)
+	Sfx.ui("pause_in")
 
 
 ## The controls screen, from the menu or the pause panel; its back opens `back_to` again.

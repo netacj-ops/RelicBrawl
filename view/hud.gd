@@ -13,9 +13,9 @@ const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and 
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
-## The fighter select's portraits (art/ui/portraits, 96 px): a bust on each damage card and his head as a stock icon.
-const PORTRAIT := "res://art/ui/portraits/%s.png"
-const HEADS := {"gladiator": Rect2(18, 1, 47, 47), "ronin": Rect2(25, 2, 42, 42), "knight": Rect2(16, 1, 46, 46)}  # each face's square in it
+## Each fighter's HUD bust (on his damage card) and stock head, cut 1:1 from the select's portraits by tools/art/ui/hud_heads.py.
+const BUST := "res://art/ui/portraits/hud/%s_bust.png"  # 42 x 42, drawn 1:1 (style audit #2: no scaling to mush)
+const STOCK := "res://art/ui/portraits/hud/%s_stock.png"  # 15 x 15, drawn 1:1
 const SHAKE_FRAMES := 12
 const TAG_SIZE := 11  # the name tag's font size: very small, as asked
 const RESPAWN_HEADROOM := 36.0  # world px over a respawning head: his tag (~22) and a 12 px (24 view px) margin
@@ -67,7 +67,7 @@ var corner := ""  # online: ping and rollback, top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
 var _canvas := Node2D.new()
-var _faces := {}  # fighter -> his portrait (or null), for the cards and the stock heads
+var _faces := {}  # fighter -> [his 42 px bust, his 15 px stock head] (either may be null)
 var _font: Font = Tempest.BODY
 var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
 var _message := ""
@@ -79,6 +79,8 @@ var _shake_at := PackedInt32Array()  # the sim frame each meter's shake began: i
 var _shake_p := PackedInt32Array()  # the percent that started it: a rollback that drops below it cuts the shake
 var _shake_hit := PackedInt32Array()  # the damage of the hit that started it, which sizes the pop and the shake
 var _lives_seen := PackedInt32Array()  # each fighter's lives last frame: a drop starts the lost-stock animation
+var _count_heard := ""  # the countdown step last sounded
+var _count_frame := 0  # the sim frame it was checked on
 var _lost_at := PackedInt32Array()  # the sim frame his last stock was lost, NEVER once a rollback gave it back
 var _glint_at := {}  # fighter -> the sim frame a KO he scored was heard
 var _fade := PackedFloat32Array()  # each card's alpha, easing to FADED while a fighter is behind it
@@ -120,10 +122,19 @@ func tick() -> void:
 		var l: int = sim.fighters[i].lives
 		if l < _lives_seen[i]:
 			_lost_at[i] = sim.frame
+			Sfx.ui("stock_pop")
 		elif l > _lives_seen[i]:  # a rollback took the KO back
 			_lost_at[i] = NEVER
 		_lives_seen[i] = l
 		_fade[i] = move_toward(_fade[i], card_alpha(i), 0.08)
+	if sim.frame != _count_frame:  # only a running fight counts aloud: not the one held behind the menu
+		_count_frame = sim.frame
+		var count: String = countdown(sim.start_left)[0] if COUNTDOWN else ""
+		if count != _count_heard and count != "":
+			Sfx.ui("count_go" if count == "GO" else "count_" + count)
+		_count_heard = count
+	if GAME_BEAT and game_age == GAME_AT and sim.winner() != -1:
+		Sfx.ui("game")
 	for i in n:
 		var p: int = sim.fighters[i].percent
 		if p > _seen[i]:
@@ -148,6 +159,7 @@ func heard(events: Array[Dictionary]) -> void:
 	for e in events:
 		if e.type == "ko" and int(e.get("attacker", -1)) >= 0:
 			_glint_at[int(e.attacker)] = sim.frame
+			Sfx.ui("ko_glint")
 
 
 ## Sim frames since fighter i lost a stock; huge when he has not, or a rollback gave it back. Holds while paused.
@@ -412,15 +424,16 @@ func _meter(i: int) -> void:
 			_text(at, percent_text(f.percent), 28, _a(c), line, _head)
 	var who: String = String(sim.fighter_names[i]) if i < sim.fighter_names.size() else ""
 	if who != "" and not _faces.has(who):  # kept: a texture loaded in _draw is freed before the frame draws it
-		_faces[who] = load(PORTRAIT % who) if ResourceLoader.exists(PORTRAIT % who) else null
-	var face: Texture2D = _faces.get(who)
-	var bust := Rect2(box.end.x - 46, box.position.y + 9, 40, 40)  # 80 art px at a whole 2 : 1, no dropped rows (look review #7)
+		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null]
+	var face: Texture2D = _faces[who][0] if who != "" else null
+	var head: Texture2D = _faces[who][1] if who != "" else null
+	var bust := Rect2(box.end.x - 47, box.position.y + 8, 42, 42)  # the 42 px bust at 1 : 1
 	if face != null:  # his bust on the card's right, in a thin bronze frame
-		_canvas.draw_texture_rect_region(face, bust, Rect2(8, 0, 80, 80), _a(Color(1, 1, 1, dim)))
+		_canvas.draw_texture(face, bust.position, _a(Color(1, 1, 1, dim)))
 		_canvas.draw_rect(bust, _a(Color(Tempest.BRONZE, 0.8 * dim)), false, 1.0)
 	_fx("glint", bust.position + Vector2(9, 9), glint_age(i))  # he scored a KO: a glint on the helm's corner, not his face (look review #9)
 	var ring: Color = colours[i].lerp(Color.WHITE, 0.6 * last_pulse(i))  # the last stock's ring pulses (124)
-	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, face, HEADS.get(who, Rect2()), lost)
+	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, head, Rect2(0, 0, 15, 15) if head != null else Rect2(), lost)
 	_alpha = 1.0
 
 
@@ -448,7 +461,7 @@ func _stock(k: int, at: Vector2, colour: Color, face: Texture2D, head: Rect2, pa
 		var r := Rect2(at - Vector2(k * 18 + 8, 7), Vector2(15, 15))
 		_canvas.draw_rect(r.grow(2), _a(colour))  # his colour round it, then a dark line, the head lifted to read
 		_canvas.draw_rect(r.grow(1), _a(Color(0.12, 0.08, 0.06)))
-		_canvas.draw_texture_rect_region(face, r, head, _a(Color(1.7, 1.7, 1.7) if pale else Color(1.45, 1.38, 1.3)))
+		_canvas.draw_texture_rect_region(face, r, head, _a(Color(1.25, 1.25, 1.25) if pale else Color.WHITE))  # levels baked into the 15 px head
 		return r.get_center()
 	var c := at - Vector2(k * 12, 0)  # a small gem: dark rim, his colour, a lit facet
 	_canvas.draw_circle(c, 5.0, _a(Color(0.12, 0.08, 0.06)))

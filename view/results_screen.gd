@@ -117,6 +117,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		part.modulate.a = 0.0
 		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
 	reveal.finished.connect(_unlock)
+	Sfx.ui("results_reveal")
 
 
 ## The reveal is over: the buttons work, Again has the focus.

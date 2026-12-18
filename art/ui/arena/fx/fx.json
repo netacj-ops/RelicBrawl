@@ -1,0 +1,87 @@
+{
+ "_note": "The select screen's motion. Strips are `frames` cells of `cell` in a row, `ticks` game frames a cell. Code-drawn by pixelfx (MIT, pixelfx_CREDITS.txt), cut by tools/art/ui/arena_fx.py.",
+ "fx": {
+  "gate_dust": {
+   "file": "gate_dust.png",
+   "cell": [
+    135,
+    40
+   ],
+   "frames": 12,
+   "ticks": 2,
+   "anchor": [
+    69,
+    39
+   ],
+   "use": "a fighter appears in a gate, or his chip drops: on the sand at his feet",
+   "source": "pixelfx impacts/heavy-landing"
+  },
+  "chip_drop": {
+   "file": "chip_drop.png",
+   "cell": [
+    52,
+    52
+   ],
+   "frames": 9,
+   "ticks": 2,
+   "anchor": [
+    26,
+    26
+   ],
+   "use": "a chip drops on a tile: centred on it (its first four cells alone when it lifts)",
+   "source": "pixelfx pickups/collect-burst"
+  },
+  "motes": {
+   "file": "motes.png",
+   "cell": [
+    84,
+    48
+   ],
+   "frames": 40,
+   "ticks": 6,
+   "anchor": [
+    0,
+    0
+   ],
+   "use": "looped in each gate at 2x, over the glow",
+   "source": "pixelfx weather/fireflies"
+  },
+  "torch": {
+   "levels": [
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    1,
+    2,
+    1,
+    1,
+    2,
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "ticks": 4,
+   "use": "which glow_<w>_<level>.png shows: the pixelfx torch's own rhythm, held 4 game frames a step",
+   "source": "pixelfx fire/torch"
+  }
+ }
+}

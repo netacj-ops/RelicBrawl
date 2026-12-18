@@ -414,7 +414,8 @@ func test_menu_sounds_play_once_per_press() -> void:
 	b.pressed.emit()
 	var first: int = Tempest.Sound._at
 	assert_gt(first, -1000, "a press plays")
-	assert_eq(Tempest.Sound.player.stream, Tempest.Sound._streams["back"], "Back: the back sound")
+	var back: AudioStreamPlayer = Sfx._ui[(Sfx._ui_next + Sfx.UI_VOICES - 1) % Sfx.UI_VOICES] if Sfx.UI_SOUNDS else Tempest.Sound.player
+	assert_eq(back.stream, load(Sfx.UI_DIR + "menu_back.ogg") if Sfx.UI_SOUNDS else Tempest.Sound._streams["back"], "Back: the back sound")
 	Tempest.Sound.play("click")
 	assert_eq(Tempest.Sound._at, first, "a second sound in the same press: dropped")
 	var sweep: Node = Tempest.Sound.player.get_parent()  # the online gate: a press as its screen leaves the tree

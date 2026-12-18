@@ -134,6 +134,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_hit(e, at, fighters)
 			"shield_hit":
 				_play("shield_block", 4.5, int(e.target), at)
+				if Sfx.HIT_METAL:  # a dull clank of bronze and wood under the block
+					_play("shield_clank", -2.0, int(e.target), at)
 				if _sheet("shield_ring", at, colours[int(e.target)].lightened(0.5)):
 					_sync(int(e.target), 10, lag)
 			"parry":  # the perfect shield: its own sheet, no screen flash
@@ -265,6 +267,8 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		var heavy := slot == "whiff_heavy"
 		_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
 		_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", (-4.0 if heavy else -4.5) - drop, who, at)
+		if Sfx.HIT_METAL:  # swords and metal under the blow: a steel tick, or a ring with a tail when strong (view/sfx.gd)
+			_play("metal_ring" if kb >= STRONG_KB else "metal_tick", (-5.5 if kb >= STRONG_KB else -10.0) - drop, who, at)
 		if kb >= STRONG_KB:  # a low thump under a strong hit (the owner approved it with the dynamic sounds)
 			_play("thump", -drop, who, at)
 	else:  # a throw's release: the body, under the throw's own sound

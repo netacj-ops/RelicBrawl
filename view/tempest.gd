@@ -42,6 +42,32 @@ const MUTED := Color("b3a8b8")  # quiet text, hints
 const BRONZE := Color("b07a34")  # rules and frames
 const GOLD := Color("ecc46e")  # focus and the chosen thing
 const EMBER := Color("c8503c")  # the dusk band's red, sparingly
+## The arena style (docs/ui_arena_style.md, owner-approved 2026-12-18): sandstone, bronze and crimson.
+const SANDSTONE := Color("705a44")  # a lit slab: cards, panels
+const RING := Color("a08462")  # the stone's highlight: arch rings, capitals
+const WALL := Color("342824")  # the dark arena wall, behind grids and lists
+const PANEL_OFF := Color("40332c")  # an inactive or empty panel
+const BRONZE_BRIGHT := Color("be863a")  # trim on an active thing
+const BRONZE_DARK := Color("543618")  # trim on a quiet thing
+const PLAQUE := Color("785024")  # a bronze plaque's face
+const PLAQUE_INK := Color("fadc96")  # gilt lettering on a plaque
+const PLAQUE_SHADE := Color("28180c")  # its 1 px shadow
+const CRIMSON := Color("7c1c20")  # cloth
+const CRIMSON_FOLD := Color("62141a")
+const SAND := Color("96764e")  # the arena floor
+const DUST := Color("c8ac82")  # sand in the air
+## The ordered dither everything appears and leaves by: a 4 x 4 Bayer threshold on the 320 x 180 grid (3 px blocks).
+## A block shows while its threshold is under `keep`. Always set in held steps (Motion.step_in), never tweened.
+const DITHER := """
+shader_type canvas_item;
+uniform float keep = 1.0;
+void fragment() {
+	ivec2 p = ivec2(floor(SCREEN_UV * vec2(320.0, 180.0))) % 4;
+	int b = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)[p.y * 4 + p.x];
+	COLOR = texture(TEXTURE, UV) * COLOR;
+	COLOR.a = float(b) / 16.0 < keep ? COLOR.a : 0.0;
+}
+"""
 
 
 ## The menu backdrop: the empty causeway at dusk, a dark band behind the column, and a light drift of rain.
@@ -82,6 +108,43 @@ static func frame_box(small := false) -> StyleBoxTexture:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		box.set_texture_margin(side, m)
 	return box
+
+
+## A painted piece by name, or null: art/ui/painted/<name>.png. The owner: "gpt should re make the look with art
+## later". Every screen asks here first and keeps its code-drawn piece when the file is not there, so a painted
+## plate drops in by file name with no layout change. Sizes and names: overhaul/art_requests/MENU_ART.md.
+static func painted(name: String) -> Texture2D:
+	var path := "res://art/ui/painted/%s.png" % name
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+## A full-screen painted plate (960 x 540) under a screen's Controls, when painted(name) exists. True if it was added.
+static func plate(parent: Node, name: String) -> bool:
+	var tex := painted(name)
+	if tex == null:
+		return false
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	return true
+
+
+## An arena 9-slice box (art/ui/arena/box_<kind>.png): "panel", "panel_off", "field", "button", "button_hover",
+## "button_pressed". The theme uses the same pieces; this is for the custom-drawn screens. A painted
+## art/ui/painted/box_<kind>.png (same size and margins: 24 px and 6, the panels 48 px and 8) takes its place.
+static func box(kind: String) -> StyleBoxTexture:
+	var b := StyleBoxTexture.new()
+	var paint := painted("box_" + kind)
+	b.texture = paint if paint != null else load("res://art/ui/arena/box_%s.png" % kind)
+	var slab := kind.begins_with("panel")
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		b.set_texture_margin(side, 8.0 if slab else 6.0)
+	if slab:  # the stone's grain tiles; stretched it would smear
+		b.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		b.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	return b
 
 
 ## The gilt flourish, centred under a heading (a Control, so it sits in a column).
@@ -226,17 +289,116 @@ class Sound:
 			return
 		if not _streams.has(kind):
 			_streams[kind] = load(FILE % kind) if ResourceLoader.exists(FILE % kind) else null
-		if _streams[kind] == null:
+		if _streams[kind] == null and not Sfx.UI_SOUNDS:
 			return
 		_at = Time.get_ticks_msec()
+		if Sfx.UI_SOUNDS:  # the stone and bronze set (view/sfx.gd); off: the old Kenney clicks
+			Sfx.ui({"click": "menu_confirm", "back": "menu_back", "move": "menu_move"}.get(kind, "menu_confirm"))
+			return
 		player.stream = _streams[kind]
 		player.play()
+
+
+## Pixel motion (docs/ui_arena_style.md, "Motion"): held drawings of TICKS game frames, whole pixels, an ordered
+## dither in place of every fade. Frame counts are at 60 a second.
+class Motion:
+	const TICKS := 2  # game frames a drawing is held
+	const PRESS := 6
+	const PANEL_IN := 8
+	const PANEL_OUT := 6
+	const CARD := 12
+	const DITHER := 8
+	const BLOCKS := 24
+	const IRIS := 32
+	const FOCUS := 8  # the focus sweep's whole pass
+	const SHAKE := [3, -3, 2, -2, 1, -1]  # a refusal: px, a drawing each
+	const RISE := {8: [8, 5, 3, 1, 0, 0], 6: [6, 4, 2, 1, 0, 0], 4: [4, 2, 1, 0], 0: [0]}  # px low, a drawing each
+
+	## The dither's `keep` at drawing n of `drawings`: 0.25, 0.5, 0.75, 1 for four.
+	static func keep(n: int, drawings: int) -> float:
+		return clampf(float(n + 1) / float(drawings), 0.0, 1.0)
+
+	## c appears: dithered in over `drawings` held steps, settling from rise_px low (8, 6, 4 or 0) in whole pixels.
+	## Its step is kept in its meta, so a call mid-way (or after step_out began) goes on from where it is.
+	static func step_in(c: Control, drawings := 4, rise_px := 0) -> void:
+		_run(c, drawings, rise_px, 1, Callable())
+
+	## c leaves the same way backwards, then `then` runs (free it there).
+	static func step_out(c: Control, drawings := 3, then := Callable()) -> void:
+		_run(c, drawings, 0, -1, then)
+
+	static func _run(c: Control, drawings: int, rise_px: int, dir: int, then: Callable) -> void:
+		var mat := c.material as ShaderMaterial
+		if mat == null or not c.has_meta(&"step"):
+			mat = ShaderMaterial.new()
+			mat.shader = Shader.new()
+			mat.shader.code = Tempest.DITHER
+			c.material = mat
+			c.set_meta(&"step", 0 if dir > 0 else drawings)
+			c.set_meta(&"rest", c.position)
+		var run: int = int(c.get_meta(&"run", 0)) + 1
+		c.set_meta(&"run", run)  # a newer call takes over: the older loop stops
+		var rise: Array = RISE.get(rise_px, RISE[0])
+		var n: int = clampi(int(c.get_meta(&"step")), 0, drawings)
+		while is_instance_valid(c) and int(c.get_meta(&"run")) == run:
+			n = clampi(n + dir, 0, drawings)
+			c.set_meta(&"step", n)
+			mat.set_shader_parameter(&"keep", float(n) / float(drawings))
+			if dir > 0:
+				c.position = Vector2(c.get_meta(&"rest")) + Vector2(0, rise[mini(n - 1, rise.size() - 1)])
+			if n == (drawings if dir > 0 else 0):
+				if dir > 0:
+					c.material = null  # whole again: no shader left on it
+					c.remove_meta(&"step")
+				elif then.is_valid():
+					then.call()
+				return
+			for _i in TICKS:
+				if not c.is_inside_tree():
+					return
+				await c.get_tree().process_frame
+
+	## A button's content sits 1 px lower while it is held: a pressed stone, no scale.
+	static func press(b: BaseButton) -> void:
+		b.button_down.connect(func() -> void: b.position.y += 1.0)
+		b.button_up.connect(func() -> void: b.position.y -= 1.0)
+
+
+## A sweep of arena sand across the screen: the pixelfx sheet art/ui/fx/sand.png (18 drawings of 320 x 180 in rows
+## of 4, the transitions stream's), at 3x, TICKS game frames each. It frees itself; with no sheet it does nothing.
+class Sand:
+	extends CanvasLayer
+	const SHEET := "res://art/ui/fx/sand.png"
+	const CELLS := 18
+	var _cell := AtlasTexture.new()
+	var _at := 0.0
+
+	func _init() -> void:
+		layer = 61  # over the transition
+		if not ResourceLoader.exists(SHEET):
+			queue_free.call_deferred()
+			return
+		_cell.atlas = load(SHEET)
+		var view := TextureRect.new()
+		view.texture = _cell
+		view.scale = Vector2(3, 3)
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(view)
+		_process(0.0)
+
+	func _process(delta: float) -> void:
+		var n := int(_at / Motion.TICKS)
+		_at += delta * 60.0
+		if n >= CELLS or _cell.atlas == null:
+			queue_free()
+		else:
+			_cell.region = Rect2(Vector2(n % 4, n / 4) * Vector2(320, 180), Vector2(320, 180))
 
 
 class FocusSweep:
 	extends Control
 	const EVERY := 3.2
-	const PASS := 0.55
+	const PASS := Motion.FOCUS / 60.0  # 8 frames: four held drawings
 	var _t := 0.0
 	var _on: Control = null
 
@@ -256,7 +418,7 @@ class FocusSweep:
 		var now := get_viewport().gui_get_focus_owner()
 		if now != _on:
 			if is_instance_valid(_on) and now != null and now.get_canvas_layer_node() == _on.get_canvas_layer_node():
-				Sound.play("click")  # a move within one screen; a new screen's first focus is silent
+				Sound.play("move" if Sfx.UI_SOUNDS else "click")  # a move within one screen; a new screen's first focus is silent
 			_on = now
 			_t = 0.0
 		_t += delta
@@ -278,21 +440,11 @@ class FocusSweep:
 		if b == null or not b.is_visible_in_tree() or covered(b):
 			return
 		var r := b.get_global_rect()
-		var p := fmod(_t, EVERY) / PASS
-		if p > 1.0:
+		var since := fmod(_t, EVERY)
+		if since > PASS:
 			return
-		var w := 46.0
-		var cx: float = lerpf(r.position.x - w, r.end.x + w, p)
-		var left := maxf(cx - w, r.position.x + 1)
-		var right := minf(cx + w, r.end.x - 1)
-		if right <= left:
-			return
-		var top := r.position.y + 1
-		var bot := r.end.y - 1
-		var mid := clampf(cx, left, right)
-		var hi := Color(1.0, 0.93, 0.75, 0.16)
-		var lo := Color(1.0, 0.93, 0.75, 0.0)
-		draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(mid, top), Vector2(mid, bot), Vector2(left, bot)]),
-			PackedColorArray([lo, hi, hi, lo]))
-		draw_polygon(PackedVector2Array([Vector2(mid, top), Vector2(right, top), Vector2(right, bot), Vector2(mid, bot)]),
-			PackedColorArray([hi, lo, lo, hi]))
+		# a 12 px band of light crosses the button in four held positions, whole pixels, one flat tone: no gradient
+		var n := int(since * 60.0) / Motion.TICKS
+		var w := 12.0
+		var x := roundf(r.position.x + 1 + (r.size.x - 2 - w) * n / 3.0)
+		draw_rect(Rect2(x, r.position.y + 1, w, r.size.y - 2), Color(1.0, 0.93, 0.75, 0.14))
