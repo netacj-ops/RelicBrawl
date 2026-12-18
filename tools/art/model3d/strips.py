@@ -1,6 +1,10 @@
 """Redraw route, last step: a fighter's cells (redraw.py cells) -> art/frames/<fighter>/<move>.png strips and <fighter>.json.
 
   python tools/art/model3d/strips.py ronin [content/moves/katana.json]
+  python tools/art/model3d/strips.py --wrap ronin gladiator     re-wraps the strips already in art/frames into rows
+
+A strip is a grid of COLS cells a row (the manifest's "cols"): drawing i is at column i % COLS, row i // COLS, so no
+strip passes MAX_W (4096, the size every GPU takes). A strip of COLS drawings or fewer is one row, as before.
 
 With a moves file, every drawing on screen while a hitbox is out gets a slash trail from the drawing out to each hitbox
 centre that sits off it (audit ANIM-7: "Lengthen the blade's trail; do not shorten the hitboxes"), except a move with
@@ -23,7 +27,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from redraw import sword  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
-CELL, ANCHOR, MAX_W = (256, 160), (112, 144), 8192
+CELL, ANCHOR, MAX_W = (256, 160), (112, 144), 4096
+COLS = MAX_W // CELL[0]
 # moves that start in the stance and were not given their own first drawing
 SAME = {**{m: "idle" for m in ("jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "usmash", "dsmash")},
         **{m: "nair" for m in ("fair", "bair", "uair", "dair")}}
@@ -35,6 +40,43 @@ LAND = ("ledge_climb", "ledge_roll")
 LIE = ("knockdown", "down_wait", "getup", "getup_attack", "getup_roll_f", "getup_roll_b")
 FLOOR = ANCHOR[1] - 1   # the standing feet's lowest row ends here (box bottom 143)
 EXTRA = ("teeter", "shield_break")   # drawn after the Gladiator's first strips, so not in its old manifest
+
+
+def wrap(strip, cell=CELL):
+    """One row of drawings -> rows of COLS (the game's layout). A strip of COLS drawings or fewer comes back as is."""
+    n = strip.width // cell[0]
+    if n <= COLS:
+        return strip
+    out = Image.new("RGBA", (COLS * cell[0], -(-n // COLS) * cell[1]))
+    for i in range(n):
+        out.paste(strip.crop((i * cell[0], 0, (i + 1) * cell[0], cell[1])), (i % COLS * cell[0], i // COLS * cell[1]))
+    assert out.width <= MAX_W and out.height <= MAX_W, f"{n} drawings do not fit {MAX_W} px"
+    return out
+
+
+def cell_box(man, i):
+    """Drawing i's box in its strip, for any reader: (left, top, right, bottom). Old manifests (no "cols") are one row."""
+    (cw, ch), cols = man["cell"], man.get("cols", 1 << 30)
+    return (i % cols * cw, i // cols * ch, i % cols * cw + cw, i // cols * ch + ch)
+
+
+def rewrap(fighter):
+    """Wraps art/frames/<fighter>'s strips into rows in place and writes "cols"; checks every drawing kept its pixels."""
+    out = ROOT / "art/frames" / fighter
+    man = json.loads((out / f"{fighter}.json").read_text("utf-8"))
+    assert man.get("cols", COLS) == COLS and tuple(man["cell"]) == CELL, f"{fighter}: already wrapped another way"
+    old = {**man, "cols": 1 << 30}
+    for name, e in man["anims"].items():
+        im = Image.open(out / e["png"]).convert("RGBA")
+        if im.width <= MAX_W and im.height == CELL[1]:
+            continue                                     # one row that fits: left as it is
+        new = wrap(im)
+        for i in range(e["frames"]):
+            assert new.crop(cell_box(man | {"cols": COLS}, i)).tobytes() == im.crop(cell_box(old, i)).tobytes(), (name, i)
+        new.save(out / e["png"])
+        print(f"{fighter} {name}: {im.size} -> {new.size}")
+    man = {k: man[k] for k in ("warrior", "cell", "anchor")} | {"cols": COLS} | {k: v for k, v in man.items() if k not in ("warrior", "cell", "anchor", "cols")}
+    (out / f"{fighter}.json").write_text(json.dumps(man, indent=1) + "\n", "utf-8")
 
 
 def lift(strip):
@@ -114,7 +156,7 @@ def build(fighter, moves_path=None):
             cells[0] = f"{source(fighter, SAME[name])[0]}/cell_00.png"
         ns = sorted(cells)
         assert ns and ns[0] == 0, f"{name}: no first drawing"
-        assert CELL[0] * len(ns) <= MAX_W, f"{name}: {len(ns)} drawings make a strip wider than {MAX_W}"
+        assert -(-len(ns) // COLS) * CELL[1] <= MAX_W, f"{name}: {len(ns)} drawings make a strip taller than {MAX_W}"
         at = [act["drawings"][n]["at"] for n in ns]
         assert at[0] == 0 and at == sorted(set(at)) and at[-1] < act["len"], f"{name}: bad frame starts {at}"
         strip = Image.new("RGBA", (CELL[0] * len(ns), CELL[1]))
@@ -150,10 +192,14 @@ def build(fighter, moves_path=None):
         assert strips[name].crop((w - CELL[0], 0, w, CELL[1])).getbbox()[3] == ANCHOR[1], f"{name}: does not end on the floor"
     out.mkdir(parents=True, exist_ok=True)
     for name, strip in strips.items():
-        strip.save(out / f"{name}.png")
-    (out / f"{fighter}.json").write_text(json.dumps({"warrior": fighter, "cell": list(CELL), "anchor": list(ANCHOR), "anims": anims}, indent=1) + "\n", "utf-8")
+        wrap(strip).save(out / f"{name}.png")
+    (out / f"{fighter}.json").write_text(json.dumps({"warrior": fighter, "cell": list(CELL), "anchor": list(ANCHOR), "cols": COLS, "anims": anims}, indent=1) + "\n", "utf-8")
     print(f"{fighter}: {len(anims)} strips, {sum(a['frames'] for a in anims.values())} drawings -> {out}")
 
 
 if __name__ == "__main__":
-    build(*sys.argv[1:3])
+    if sys.argv[1] == "--wrap":
+        for f in sys.argv[2:]:
+            rewrap(f)
+    else:
+        build(*sys.argv[1:3])

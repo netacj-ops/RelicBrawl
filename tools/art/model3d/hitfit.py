@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
 from redraw import sword  # noqa: E402
+from strips import cell_box  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 GAP = 5          # art px a hitbox centre may sit off the drawing (a swing's blur is not drawn)
@@ -27,7 +28,7 @@ def drawing(man, strip, f, name):
     a = man["anims"][name]
     cw, ch = man["cell"]
     i = max(k for k, t in enumerate(a["at"]) if t <= f)
-    return i, strip.crop((cw * i, 0, cw * i + cw, ch))
+    return i, strip.crop(cell_box(man, i))  # strips wrap into rows of 16 (stream 12)
 
 
 def fit(fighter, moves_path):

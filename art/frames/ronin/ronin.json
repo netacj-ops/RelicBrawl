@@ -8,6 +8,7 @@
   112,
   144
  ],
+ "cols": 16,
  "anims": {
   "idle": {
    "png": "idle.png",

@@ -48,7 +48,8 @@ func find(anim: String) -> Dictionary:
 
 
 ## Show frame t of an animation. Call once per drawn frame; charging = a smash attack held on its charge frame.
-func show(anim: String, t: float, charging := false) -> void:
+## `clock`: the sim frame the charge tremble follows (FramePlayer.tremble()); left out (-1), the count of show() calls.
+func show(anim: String, t: float, charging := false, clock := -1) -> void:
 	if anim != _name:
 		_from = _pose
 		_from_root = _root
@@ -74,7 +75,7 @@ func show(anim: String, t: float, charging := false) -> void:
 	_pose = pose
 	_root = root
 	if charging:
-		root.x += 1.0 if (_since / 2) % 2 == 0 else -1.0
+		root.x += FramePlayer.tremble(clock if clock >= 0 else _since)
 	doll.apply(pose, root, hide, trail)
 
 

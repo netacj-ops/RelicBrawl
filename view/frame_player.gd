@@ -4,6 +4,7 @@ extends Sprite2D
 ## tools/art/frames.py from Higgsfield sheets. "at" lists the game frame each drawn frame starts on, so a move
 ## holds its poses the way its frame data says. The node's position is the fighter's ground point. View only.
 ## A warrior with art/fx/<warrior>/slash.json also gets his attacks' slash arcs over his frame (art/fx/<warrior>/<move>.png).
+## A strip is a grid of "cols" cells a row (tools/art/model3d/strips.py): no strip is over 4096 px, the size every GPU takes.
 
 const PATH := "res://art/frames/%s/%s"
 const STAND_IN := "gladiator"
@@ -12,11 +13,17 @@ const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
 const SHARP := preload("res://view/sharp_pixels.gdshader")  # the slash arcs: even pixels under the camera's zoom
 
 var warrior := ""  # the name asked for, even when the stand-in shows
-var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}
+var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}; shared by every player of him
 var _cell := Vector2i(192, 160)
+var _cols := 1 << 30  # an old manifest without "cols" is one row
 var _strips: Dictionary = {}
+static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
+static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, tex}
+## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
+## it keeps the weapon's colours. Off elsewhere: the title's and results' grade and fade stay on the slash too.
+var slash_untinted := false
 
 
 func _init(warrior: String) -> void:
@@ -29,23 +36,79 @@ func _init(warrior: String) -> void:
 	var path := PATH % [warrior, warrior + ".json"]
 	if not FileAccess.file_exists(path):
 		return
-	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not _cache.has(warrior):
+		_cache[warrior] = _read(warrior, path)
+	var c: Dictionary = _cache[warrior]
+	var man: Dictionary = c.man
 	anims = man.anims
+	_strips = c.strips
+	_slashes = c.slashes
 	_cell = Vector2i(int(man.cell[0]), int(man.cell[1]))
+	_cols = int(man.get("cols", _cols))
 	offset = -Vector2(float(man.anchor[0]), float(man.anchor[1]))
-	for anim: String in anims:
-		_strips[anim] = load(PATH % [warrior, anims[anim].png])
-	var slash_path := SLASH_PATH % [warrior, "slash.json"]
-	if not FileAccess.file_exists(slash_path):
+	if _slashes.is_empty():
 		return
-	_slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
-	for move: String in _slashes:
-		_slashes[move].tex = load(SLASH_PATH % [warrior, _slashes[move].file])
 	slash = Sprite2D.new()
 	slash.centered = false
 	slash.region_enabled = true
 	slash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
+
+
+## One fighter's manifest, strips and slash sheets, read once. A broken strip is left out with a clear error.
+static func _read(folder: String, path: String) -> Dictionary:
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	loads += 1
+	var got := load_strips("res://art/frames/" + folder, man)
+	for e: String in got.errors:
+		push_error("FramePlayer: " + e)
+	for anim: String in man.anims.keys():
+		if not got.strips.has(anim):
+			man.anims.erase(anim)  # play() says false: main.gd shows his nearest drawing instead
+	var slashes: Dictionary = {}
+	var slash_path := SLASH_PATH % [folder, "slash.json"]
+	if FileAccess.file_exists(slash_path):
+		slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
+		loads += 1
+		for move: String in slashes:
+			slashes[move].tex = load(SLASH_PATH % [folder, slashes[move].file])
+			loads += 1
+	return {man = man, strips = got.strips, slashes = slashes}
+
+
+## Loads a manifest's strips from dir and checks each: {strips: anim -> texture, errors: one line per broken strip,
+## naming it}. A strip is missing, or its size is not its cell count in rows of "cols".
+static func load_strips(dir: String, man: Dictionary) -> Dictionary:
+	var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
+	var cols := int(man.get("cols", 1 << 30))
+	var strips: Dictionary = {}
+	var errors := PackedStringArray()
+	for anim: String in man.anims:
+		var e: Dictionary = man.anims[anim]
+		var file: String = dir.path_join(e.png)
+		if not ResourceLoader.exists(file):
+			errors.append("%s: strip %s is missing" % [anim, file])
+			continue
+		var tex: Texture2D = load(file)
+		loads += 1
+		var n := int(e.frames)
+		var want := Vector2i(mini(n, cols) * cell.x, ceili(float(n) / cols) * cell.y)
+		if Vector2i(tex.get_size()) != want:
+			errors.append("%s: strip %s is %s, not %d cells of %s in rows of %d (%s)" % [anim, file, Vector2i(tex.get_size()), n, cell, mini(n, cols), want])
+			continue
+		strips[anim] = tex
+	return {strips = strips, errors = errors}
+
+
+## slash_untinted: his modulate undone on the slash. Runs after main.gd sets it (in its physics step, or in its
+## _process, which runs before ours: a parent first).
+func _process(_delta: float) -> void:
+	if slash != null and slash_untinted:
+		slash.modulate = Color(_undo(modulate.r), _undo(modulate.g), _undo(modulate.b), _undo(modulate.a))
+
+
+static func _undo(v: float) -> float:
+	return 1.0 / v if v > 0.0 else 1.0  # a channel at 0 hides the slash anyway
 
 
 ## The stage's light on these frames (stage.json "light", fable-refine's art/shaders/fighter_light.gdshader): {} is unlit.
@@ -91,16 +154,18 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 
 
 ## Show game frame t of an animation; false when this warrior has no drawn frames for it.
-## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles).
+## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles). `clock`: the sim
+## frame the tremble follows, so it stops with the sim; left out (-1), the engine's physics frame as before.
 ## `with_slash`: only a real move (ATTACK, AIR_ATTACK) not charging shows its slash; the grab, hold, pummel and throw
 ## borrow jab1 and the tilts' frames, and a held smash charge would freeze a cell (attack audit #24, #54).
-func play(anim: String, t: int, charging := false, with_slash := true) -> bool:
+func play(anim: String, t: int, charging := false, with_slash := true, clock := -1) -> bool:
 	if not anims.has(anim):
 		return false
 	var entry: Dictionary = anims[anim]
 	texture = _strips[anim]
-	region_rect = Rect2(frame_at(entry, t) * _cell.x, 0, _cell.x, _cell.y)
-	position.x = roundf(position.x) + ((1.0 if (Engine.get_physics_frames() / 2) % 2 == 0 else -1.0) if charging else 0.0)
+	var i := frame_at(entry, t)
+	region_rect = Rect2(i % _cols * _cell.x, i / _cols * _cell.y, _cell.x, _cell.y)
+	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(anim, {})
 		var k: int = t - int(s.get("start", 0))
@@ -110,3 +175,8 @@ func play(anim: String, t: int, charging := false, with_slash := true) -> bool:
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
 			slash.region_rect = Rect2(k / int(s.ticks) * float(s.cell[0]), 0, float(s.cell[0]), float(s.cell[1]))
 	return true
+
+
+## The charge tremble: 1 px right for two frames, then left for two. DollPlayer uses the same.
+static func tremble(clock: int) -> float:
+	return 1.0 if (clock / 2) % 2 == 0 else -1.0
