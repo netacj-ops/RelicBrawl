@@ -17,5 +17,6 @@
  "wf_ec1749fa-654": "killed by the Wi-Fi outage ~20:55 2026-12-09; Game relaunched it as a new run at 21:05",
  "wf_7aa26d82-37a": "4-player UI review, stopped; the owner dropped the players branch",
  "wf_6bbb631b-9ef": "picks-bot dropped by the owner (\"drop this job\"); picks-move merged 890bbfb",
- "wf_dab76d98-597": "fx build restarted lean by Game; superseded"
+ "wf_dab76d98-597": "fx build restarted lean by Game; superseded",
+ "wf_3bf2f9dd-7d9": "overhaul review, stopped by the supervisor 2026-12-18 at the owner's \"use fable\"; rerun on Fable as wf_4436cf72-5b9 (done)"
 }

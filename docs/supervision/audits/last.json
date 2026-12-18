@@ -1,8 +1,8 @@
 {
  "tests": 570,
  "credits": 2809.75,
- "head": "80c3923d76f5caa8b983660584fbdcd2952d7af3",
- "git_mb": 1955,
+ "head": "08a9024894fdb493ebff9c76bce2092d683e6f61",
+ "git_mb": 1976,
  "mvp": {
   "A sim": 11,
   "B data": 3,
@@ -11,6 +11,7 @@
  },
  "handoffs": [
   "art-3d.md",
+  "art-fixes-outline-floor.md",
   "coordination.md",
   "fighter-light.md",
   "fx-pixelfx.md",
@@ -33,6 +34,7 @@
   "wf_11d1ffd1-590",
   "wf_1ebc66fe-4c7",
   "wf_2cbe1206-393",
+  "wf_3bf2f9dd-7d9",
   "wf_53bece62-1c8",
   "wf_6bbb631b-9ef",
   "wf_6e50cedc-84d",
@@ -41,5 +43,5 @@
   "wf_d6ccfc1e-de9",
   "wf_dab76d98-597"
  ],
- "stamp": "2026-12-15_1740"
+ "stamp": "2026-12-18_0440"
 }
