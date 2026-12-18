@@ -137,3 +137,27 @@ func test_rising_past_the_undersides_corner_reaches_the_ledge() -> void:
 				break
 		assert_eq(f.state, S.LEDGE_HANG, "stick x %d" % push)
 
+
+
+## Review 02: leaving the main platform's end used to pop him up to 7 px sideways on his first air step (his 14 px body
+## still overlaps the corner). Now each step moves him by his own speed, on the ground and in the air, both ways.
+func test_leaving_the_platforms_end_keeps_x_and_vx_continuous() -> void:
+	for side in [1, -1]:
+		for push in [96, 127]:  # a full walk (past the teeter stick), and a dash that stops at the end and then goes
+			_on("colosseum")
+			_near_end(side, 30)
+			var at := "stick %d, side %d" % [push, side]
+			if push < 127:
+				for n in 3:  # from 0 to the push slowly, so it walks and never dashes
+					_hold(InputFrame.pack(0, side * push * (n + 1) / 4, 0))
+			var aired := 0
+			for n in 60:
+				var px: int = f.x
+				var was_air: bool = f.ground < 0
+				_hold(InputFrame.pack(0, side * push, 0))
+				aired += 1 if f.ground < 0 else 0
+				if was_air:  # in the air nothing but his own speed moves him sideways
+					assert_eq([f.x - px, f.vx * side > 0], [f.vx, true], at + ": moved by his speed, step %d" % n)
+				if aired >= 10:
+					break
+			assert_eq(aired, 10, at + ": he went off")

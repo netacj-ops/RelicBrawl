@@ -56,7 +56,7 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 	dodged = 0
 	top_fall = 0
 	rebound = 0
-	sdi_wait = 1
+	sdi_wait = 1 if lag > 0 else -1  # a throw has no freeze, so no SDI (MVP §6.5)
 	sdi_buf = 0
 
 
@@ -196,6 +196,8 @@ func _sdi(stage: Stage) -> void:
 		if not stage.on_surface(ground, x):
 			_off_edge(stage, d.x)
 		return
+	if d.y < 0 and stage.landing(x, y, y) >= 0:
+		d.y = 0  # lifted by this hit but still on the floor: grounded SDI is sideways only (N09)
 	var px := x
 	var py := y
 	x += d.x
@@ -204,6 +206,12 @@ func _sdi(stage: Stage) -> void:
 	if s >= 0:
 		y = stage.surface_y(s)  # on top, still in the air
 	_push_out_of_main_platform(stage, px, py, false)
+
+
+## The main platform's top corner is clear of his diamond body's lower half: his centre is `o` past the end (on the
+## `out` side) by at least HALF_W x `depth` (his feet below the top) / half his height.
+static func corner_clear(o: int, depth: int, out: int) -> bool:
+	return o * out * (HEIGHT / 2) >= HALF_W * mini(depth, HEIGHT / 2)
 
 
 ## An axis points a way it did not point before: `now` is past the dead zone, on another side than `before` (raw).
@@ -282,6 +290,14 @@ func _push_out_of_main_platform(stage: Stage, px: int, py: int, launch: bool) ->
 	# Rising past the underside's corner with his middle outside it a step ago: out the side, his rise kept, so he can
 	# still reach the ledge (attack audit #2). Ultimate's diamond body box only meets the underside with its top point.
 	var corner: bool = below and (px < stage.floor_left or px > stage.floor_right)
+	var out: int = 1 if px > stage.floor_right else (-1 if px < stage.floor_left else 0)  # his centre was past an end
+	var edge: int = stage.floor_right if out == 1 else stage.floor_left
+	if out != 0 and not below and not from_left and not from_right and corner_clear(px - edge, py - stage.floor_y, out):
+		# Off the top past its end: Ultimate's diamond body slides down the corner, no 7 px pop. Its lower half keeps clear.
+		if not corner_clear(x - edge, y - stage.floor_y, out):
+			x = edge + out * ((HALF_W * mini(y - stage.floor_y, HEIGHT / 2) + HEIGHT / 2 - 1) / (HEIGHT / 2))
+			vx = 0 if vx * out < 0 else vx
+		return
 	if below and not corner:
 		y = stage.floor_bottom + HEIGHT
 		vy = maxi(vy, 0)

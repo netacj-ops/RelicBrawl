@@ -686,6 +686,9 @@ class Checker:
 			# --- nobody inside the solid stage ---
 			var inside: bool = (f.x + Fighter.HALF_W > st.floor_left and f.x - Fighter.HALF_W < st.floor_right
 				and f.y > st.floor_y and f.y - Fighter.HEIGHT < st.floor_bottom)
+			# the fall past a corner: his diamond body clears it though the 14 px box overlaps (stream 5)
+			inside = inside and not (f.x > st.floor_right and Fighter.corner_clear(f.x - st.floor_right, f.y - st.floor_y, 1)) \
+				and not (f.x < st.floor_left and Fighter.corner_clear(f.x - st.floor_left, f.y - st.floor_y, -1))
 			if inside:
 				if s == S.LEDGE_CLIMB or s == S.LEDGE_ROLL:
 					pass  # by contract: a ledge getup's feet are inside (MVP §4.3)

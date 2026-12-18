@@ -774,8 +774,8 @@ func test_a_lock_slide_off_the_edge_keeps_its_launch() -> void:
 
 
 ## In TUMBLE 1 sub-pixel outside the corner and under 1 px above the top, launched up and AWAY from the stage, his
-## own fall taking him down past the corner (the audit's fuzz reached this by real inputs). He is put beside the
-## wall, and that is all: no wall was hit, so no bounce turns him back at the stage.
+## own fall taking him down past the corner (the audit's fuzz reached this by real inputs). His launch carries him on
+## (no 7 px pop out beside the wall), and no wall was hit, so no bounce turns him back at the stage.
 func test_a_launch_away_from_the_stage_does_not_bounce_off_its_corner() -> void:
 	for side: int in [-1, 1]:
 		_setup()
@@ -792,7 +792,7 @@ func test_a_launch_away_from_the_stage_does_not_bounce_off_its_corner() -> void:
 		v.kb_angle = 15012 if side == -1 else 2988
 		v.fly_f = 0
 		_step()
-		assert_eq(v.x, edge + side * Fighter.HALF_W, "side %d: beside the wall" % side)
+		assert_eq(v.x, edge + side * 691, "side %d: moved by his launch only" % side)
 		assert_eq(_events("bounce").size(), 0, "side %d: no wall was hit" % side)
 		assert_eq([v.kb_angle, v.kb_speed, v.stun, v.hitlag], [15012 if side == -1 else 2988, 769, 11, 0],
 			"side %d: the launch goes on, away from the stage" % side)
@@ -1115,9 +1115,55 @@ func test_sdi_moves_the_frozen_victim() -> void:
 			1:
 				assert_eq(moves, [Vector2i(2, 0), Vector2i(1071, 0)] as Array[Vector2i], "held")
 			2:
-				assert_eq(moves, [Vector2i(2, 0), Vector2i(1071, 0), Vector2i(6, 0), Vector2i(757, -757)] as Array[Vector2i],
-					"rolled along the rim")
+				assert_eq(moves, [Vector2i(2, 0), Vector2i(1071, 0), Vector2i(6, 0), Vector2i(757, 0)] as Array[Vector2i],
+					"rolled along the rim: on the floor, its sideways part only")
 		assert_eq(a.x, ax, "the attacker does not move")
+
+
+## The frozen steps an SDI push lands on, through Example 1's 16-step freeze, with `input(k)` on step k.
+func _sdi_pushes(input: Callable) -> Array[Vector2i]:
+	_example_1()
+	var v: Fighter = sim.fighters[1]
+	var moves: Array[Vector2i] = []
+	for k in range(1, 17):
+		var was := Vector2i(v.x, v.y)
+		_step([N, input.call(k)])
+		if Vector2i(v.x, v.y) != was:
+			moves.append(Vector2i(k, 0))
+			moves.append(Vector2i(v.x, v.y) - was)
+	return moves
+
+
+## FEEL 3.6: a fresh direction on every frozen step still pushes only on steps 2, 6, 10 and 14 (n and n + 4).
+func test_sdi_pushes_are_four_steps_apart() -> void:
+	var p := 1071
+	assert_eq(_sdi_pushes(func(k: int) -> int: return InputFrame.pack(0, 127 if k % 2 == 0 else -127, 0)),
+		[Vector2i(2, 0), Vector2i(p, 0), Vector2i(6, 0), Vector2i(p, 0), Vector2i(10, 0), Vector2i(p, 0), Vector2i(14, 0),
+		Vector2i(p, 0)] as Array[Vector2i], "the input read on the push's own step wins")
+
+
+## N09: Example 1 lifts a standing victim. While frozen he is still on the floor, so his SDI is sideways only
+## (Ultimate's grounded rule); before this fix every tapped-up push moved him 2 u up (steps 2, 6, 10, 14).
+func test_sdi_off_a_lifting_hit_stays_on_the_floor() -> void:
+	var up := InputFrame.pack(0, 0, -127)
+	assert_eq(_sdi_pushes(func(k: int) -> int: return up if k % 2 == 1 else N), [] as Array[Vector2i], "tapped up")
+	var v: Fighter = sim.fighters[1]
+	assert_eq([v.y, v.state], [200 * SUB, S.TUMBLE], "still launched from the floor")
+
+
+## A throw has no hitlag, so it arms no SDI: a later freeze must not push him (audit: sdi_wait after a throw).
+func test_a_throw_arms_no_sdi() -> void:
+	_setup()
+	var a := _stand(0, 220, 1)
+	var t := _stand(1, 240, -1)
+	t.percent = 80000
+	_step([InputFrame.NEUTRAL | InputFrame.GRAB])
+	for k in 60:
+		_step([InputFrame.pack(0, 127, 0) if t.state == S.HELD else N])
+		if not _events("throw").is_empty():
+			break
+	assert_eq([a.state, t.state == S.TUMBLE or t.state == S.HITSTUN, t.hitlag], [S.THROW, true, 0], "thrown, no freeze")
+	assert_eq(t.sdi_wait, -1, "no SDI armed")
 
 
 func test_hitstun_cancel() -> void:
