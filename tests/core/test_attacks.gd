@@ -554,3 +554,57 @@ func test_an_auto_cancelled_aerial_lands_heavy() -> void:
 		if f.state == S.AIR_ATTACK:
 			assert_eq(_now()[1], "dair")
 	assert_eq(f.land_lag, Fighter.HEAVY_LANDING_FRAMES, "a short-hop dair lands on its state_frame 38, past 36")
+
+
+## The loader refuses what the formulas would quietly get wrong (review 03): each a clear error, no moves.
+func test_the_loader_refuses_quiet_mistakes() -> void:
+	var cases := {
+		"ftilt: \"iasa_hit\" is 10": func(m: Dictionary) -> void: m.ftilt.iasa_hit = 10,
+		"nair: \"kind\" must be \"aerial\"": func(m: Dictionary) -> void: m.nair.kind = "tilt",
+		"ftilt: only a smash has a \"charge\"": func(m: Dictionary) -> void: m.ftilt.charge = 3,
+		"fsmash, movement 1: it covers the charge frame (6)": func(m: Dictionary) -> void: m.fsmash.movement = [{"from": 4, "to": 8, "vx": 300}],
+		"\"metor\" is not a tag": func(m: Dictionary) -> void: m.dair.hitboxes[0].tags = ["metor"],
+	}
+	for want: String in cases:
+		var data: Dictionary = Fixture.DATA.duplicate(true)
+		cases[want].call(data.moves)
+		var m := Moves.from_dict(data)
+		assert_true(m.is_empty(), want)
+		assert_eq(m.errors.size(), 1, "\n".join(m.errors))
+		assert_string_contains("\n".join(m.errors), want)
+	var ok: Dictionary = Fixture.DATA.duplicate(true)
+	ok.moves.ftilt.iasa_hit = 11  # the frame after the last hitbox is allowed
+	assert_eq(Moves.from_dict(ok).errors, PackedStringArray())
+
+
+## The stale queue keeps id + 1 in 5 bits: 31 ids fit, a 32nd (and so a 33rd) is refused.
+func test_a_move_id_past_five_bits_is_refused() -> void:
+	for n: int in [31, 32, 33]:
+		var errors := PackedStringArray()
+		Moves.check_id_count(n, errors)
+		assert_eq(errors.size(), 0 if n <= 31 else 1, "%d ids" % n)
+	var errors := PackedStringArray()
+	Moves.check_id_count(33, errors)
+	assert_string_contains(errors[0], "at most 31")
+	assert_lte(Moves.NAMES.size(), Moves.MAX_IDS, "today's moves fit")
+
+
+## F5 reads the file again: an edit gives its new numbers and nothing of the old file stays.
+func test_a_reload_after_an_edit_gives_the_new_numbers() -> void:
+	var path := "user://test_reload_moves.json"
+	var data: Dictionary = Fixture.DATA.duplicate(true)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var before := Moves.from_file(path)
+	assert_eq(before.get_move(Moves.id_of("ftilt")).hitboxes.size(), 2)
+	data.moves.ftilt.hitboxes.pop_back()
+	data.moves.ftilt.hitboxes[0].damage = 120
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var after := Moves.from_file(path)
+	DirAccess.remove_absolute(path)
+	var ftilt: Moves.Move = after.get_move(Moves.id_of("ftilt"))
+	assert_eq([ftilt.hitboxes.size(), ftilt.hitboxes[0].damage], [1, 120], "the edit, and no stale hitbox")
+	assert_eq(before.get_move(Moves.id_of("ftilt")).hitboxes[0].damage, 90, "the old load is not changed")

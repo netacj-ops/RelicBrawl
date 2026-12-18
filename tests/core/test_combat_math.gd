@@ -157,6 +157,12 @@ func test_hitlag_matches_ultimate() -> void:
 	assert_eq(Combat.hitlag(15000, 50, true, 2, false, true, t), 10, "mult 50 on a shield")
 	assert_eq(Combat.hitlag(999000, 100, false, 2, true, true, t), 13, "crouch cancel, victim (cap 20)")
 	assert_eq(Combat.hitlag(999000, 100, false, 2, true, false, t), 20, "crouch cancel, attacker")
+	# Today's crouch-cancel freeze, pinned: the victim's cap 20 comes before x0.67 (so 13), the attacker's 30 cap
+	# does not. Ultimate's 20 may only be 30 x 0.67 (FINAL_PLAN N08): change it only with a source.
+	var crouch := {2500: [4, 4], 15750: [10, 10], 21000: [12, 12], 30000: [13, 16], 999000: [13, 20]}
+	for d: int in crouch:
+		assert_eq([Combat.hitlag(d, 100, false, 2, true, true, t), Combat.hitlag(d, 100, false, 2, true, false, t)],
+				crouch[d], "crouch cancel, D %d: victim, attacker" % d)
 	t.set_value(&"hitlag_scale", 0)
 	for d in [2500, 15000, 999000]:
 		assert_eq(Combat.hitlag(d, 100, false, 2, false, true, t), 0, "hitlag_scale 0, D %d" % d)

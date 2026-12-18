@@ -13,6 +13,11 @@ const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
 enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP }
 enum Flip { F, B, POS }
 
+const NAME_KINDS: Array[int] = [Kind.JAB, Kind.JAB, Kind.JAB, Kind.TILT, Kind.TILT, Kind.TILT, Kind.DASH, Kind.SMASH,
+	Kind.SMASH, Kind.SMASH, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.GETUP]  # by id
+const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back"]  # MVP §3.1
+const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale), so ids 0 to 30
+
 var list: Array[Move] = []  # by id, or empty
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
@@ -91,6 +96,7 @@ static func from_dict(data: Dictionary) -> Moves:
 	if typeof(moves) != TYPE_DICTIONARY:
 		m.errors.append("There is no \"moves\" list.")
 		return m
+	check_id_count(NAMES.size(), m.errors)
 	for key: Variant in moves:
 		if not str(key).begins_with("_") and id_of(str(key)) < 0:
 			m.errors.append("\"%s\" is not one of the %d moves (%s)." % [str(key), NAMES.size(), ", ".join(NAMES)])
@@ -156,6 +162,12 @@ static func _read_grab(g: Grab, v: Variant, errors: PackedStringArray) -> void:
 			_num(w, "kbg", 0, 300, at, errors)])
 
 
+## More ids than the stale queue's 5 bits hold would silently mix up staling: refuse them.
+static func check_id_count(count: int, errors: PackedStringArray) -> void:
+	if count > MAX_IDS:
+		errors.append("There are %d moves, but the stale queue holds ids for at most %d." % [count, MAX_IDS])
+
+
 static func id_of(move_name: String) -> int:
 	return NAMES.find(move_name)
 
@@ -177,9 +189,10 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 	mv.kind = KIND_NAMES.find(str(d.get("kind", "")))
 	if mv.kind < 0:
 		errors.append("%s: \"kind\" must be one of %s." % [at, ", ".join(KIND_NAMES)])
+	elif mv.kind != NAME_KINDS[id]:  # the kind sets landing lag, shieldstun and how it starts
+		errors.append("%s: \"kind\" must be \"%s\"." % [at, KIND_NAMES[NAME_KINDS[id]]])
 	mv.len = _num(d, "len", 1, 300, at, errors)
 	mv.iasa = _num(d, "iasa", 0, 300, at, errors)
-	mv.iasa_hit = _num(d, "iasa_hit", 0, mv.iasa, at, errors) if d.has("iasa_hit") else mv.iasa
 	var boxes: Variant = d.get("hitboxes")
 	if typeof(boxes) != TYPE_ARRAY or boxes.is_empty():
 		errors.append("%s: \"hitboxes\" must be a list with at least one hitbox." % at)
@@ -203,7 +216,11 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 	if mv.iasa <= last_frame or mv.iasa > mv.len:
 		errors.append("%s: \"iasa\" is %d, but it must come after the last hitbox frame (%d) and be at most len (%d)."
 				% [at, mv.iasa, last_frame, mv.len])
+	# An earlier end on a hit would cut the later hitboxes for every other target.
+	mv.iasa_hit = _num(d, "iasa_hit", last_frame + 1, mv.iasa, at, errors) if d.has("iasa_hit") else mv.iasa
 	if d.has("charge"):
+		if mv.kind != Kind.SMASH:
+			errors.append("%s: only a smash has a \"charge\"." % at)
 		mv.charge = _num(d, "charge", 0, first_frame - 1, at, errors)
 	if d.has("next"):
 		mv.next = id_of(str(d["next"]))
@@ -260,6 +277,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		errors.append("%s: \"tags\" must be a list of words." % at)
 	else:
 		for tag: Variant in tags:
+			if not TAGS.has(str(tag)):  # a misspelt meteor would silently lose its effect
+				errors.append("%s: \"%s\" is not a tag (%s)." % [at, str(tag), ", ".join(TAGS)])
 			h.tags.append(str(tag))
 	return h
 
@@ -275,6 +294,8 @@ static func _read_movement(mv: Move, v: Variant, errors: PackedStringArray) -> v
 			continue
 		var from := _num(v[i], "from", 0, mv.len - 1, at, errors)
 		var to := _num(v[i], "to", from, mv.len - 1, at, errors)
+		if mv.charge >= from and mv.charge <= to:  # he would slide for the whole charge
+			errors.append("%s: it covers the charge frame (%d)." % [at, mv.charge])
 		mv.movement.append(Vector3i(from, to, _num(v[i], "vx", -4000, 4000, at, errors)))
 
 

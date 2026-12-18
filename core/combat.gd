@@ -43,6 +43,7 @@ static func stale_factor(queue: int, move: int, skip_newest: bool) -> int:
 
 
 static func push_stale(queue: int, move: int, on_shield: bool) -> int:
+	assert(move >= 0 and move < Moves.MAX_IDS, "a stale id needs 5 bits beside the shield bit")
 	var entry: int = (move + 1) | (32 if on_shield else 0)
 	return ((queue << 6) | entry) & STALE_BITS
 
