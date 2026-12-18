@@ -20,7 +20,7 @@ var _strips: Dictionary = {}
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
-var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, tex}
+var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
 ## it keeps the weapon's colours. Off elsewhere: the title's and results' grade and fade stay on the slash too.
 var slash_untinted := false
@@ -173,7 +173,9 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		if slash.visible:
 			slash.texture = s.tex
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
-			slash.region_rect = Rect2(k / int(s.ticks) * float(s.cell[0]), 0, float(s.cell[0]), float(s.cell[1]))
+			var n := k / int(s.ticks)
+			var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
+			slash.region_rect = Rect2(n % cols * float(s.cell[0]), n / cols * float(s.cell[1]), float(s.cell[0]), float(s.cell[1]))
 	return true
 
 

@@ -17,6 +17,7 @@ from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_pfx as bp  # noqa: E402
 import pfx_trail as pt  # noqa: E402
+import wrap_slash  # noqa: E402
 
 FX = {  # pixelfx id: (frames while the edge is out, frames for the fade); picked per move by MOVE_FX
     "melee/sword-slash": ((1, 2, 3), (5, 7, 9)),
@@ -205,9 +206,12 @@ def build(out, moves=None):
         for m in names:
             start, cs, size = move_cells(who, m, cache)
             assert any(c[..., 3].any() for c in cs), (who, m)
-            Image.fromarray(np.concatenate(cs, 1)).save(d / f"{m}.png")
+            img, cols = wrap_slash.sheet(cs)
+            img.save(d / f"{m}.png")
             man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [112, 144], "frames": len(cs),
                                "ticks": 1, "start": start}
+            if cols:
+                man["slash"][m]["cols"] = cols
         (d / "slash.json").write_text(json.dumps(man, indent=1) + chr(10), encoding="utf-8")
         print("NATIVE SLASH OK", who, {m: e["frames"] for m, e in man["slash"].items()})
 

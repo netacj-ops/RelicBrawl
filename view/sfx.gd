@@ -49,6 +49,7 @@ func _ready() -> void:
 		_panners.append(AudioServer.get_bus_effect(bus, 0))
 		var p := AudioStreamPlayer.new()
 		p.bus = name
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # the web default, Sample, skips bus effects: no pan
 		add_child(p)
 		_voices.append(p)
 	_rank.resize(VOICES)

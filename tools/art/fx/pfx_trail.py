@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ronin_slash as rs  # noqa: E402
+import wrap_slash  # noqa: E402
 
 rs.BLADES = rs.ROOT / "tools/art/fx/ronin_blades.json"   # ronin_slash reads argv[1] as its blades file
 
@@ -163,9 +164,12 @@ def build():
             start, cs = cells(blades, at, active, length, size, STEEL_BLUE if who == "ronin" else BRONZE,
                               hits[who][m] if REACH else None, body)
             assert not MISSES, (who, m, MISSES)
-            Image.fromarray(np.concatenate(cs, 1)).save(out / f"{m}.png")
+            img, cols = wrap_slash.sheet(cs)
+            img.save(out / f"{m}.png")
             man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [112, 144],
                                "frames": len(cs), "ticks": 1, "start": start}
+            if cols:
+                man["slash"][m]["cols"] = cols
         for f in out.glob("*.png"):
             if f.stem not in man["slash"]:
                 f.unlink()
