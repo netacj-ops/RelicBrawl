@@ -30,7 +30,7 @@ var _ids := PackedStringArray(StageView.IDS)
 var _names := PackedStringArray()
 var _thumbs: Array[Texture2D] = []
 var _frame := 0
-var _armed := false  # a confirm pressed here: its release picks the stage
+var _armed := -1  # the tile a confirm was pressed on: its release picks it, if the cursor is still there
 var _sticks := {}  # each pad's left stick, from its own motion events
 var _aims := {}  # the way each pad's stick last pointed, so one push moves one tile
 var _canvas := Control.new()
@@ -78,7 +78,7 @@ func _physics_process(_delta: float) -> void:
 
 ## The stage under the cursor: Random picks one of the stages.
 func confirm() -> void:
-	_armed = false
+	_armed = -1
 	Tempest.Sound.play("click")
 	var id: String = _ids[cursor]
 	if id == RANDOM:
@@ -132,19 +132,23 @@ func _input(event: InputEvent) -> void:
 			_show()
 		var click := event as InputEventMouseButton
 		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
-			_armed = _armed and (click.pressed or k >= 0)  # let go off the tiles: no later stray release picks
+			if not click.pressed and k < 0:  # let go off the tiles: no later stray release picks
+				_armed = -1
 			_act(click.pressed, Vector2i.ZERO, k >= 0, false)
 
 
 ## One press or release: a move or back on the press; a confirm on the release of a confirm pressed here.
 func _act(pressed: bool, dir: Vector2i, ok: bool, cancel: bool) -> void:
 	if not pressed:
-		if ok and _armed:
+		if ok and _armed == cursor:
 			confirm()
+		elif ok:
+			_armed = -1
 		return
 	if dir != Vector2i.ZERO:
 		move(dir.x, dir.y)
-	_armed = _armed or ok
+	if ok and _armed < 0:
+		_armed = cursor
 	if cancel:
 		Tempest.Sound.play("back")
 		back.emit()

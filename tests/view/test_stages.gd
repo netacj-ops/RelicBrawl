@@ -62,7 +62,7 @@ func test_every_stage_matches_its_layout_in_the_sim() -> void:
 		var g: Dictionary = d.get("geometry", {})
 		assert_eq(PackedInt32Array(g.get("main", [])), main, "%s: core/stage.gd's main platform" % id)
 		var ledges: Array = g.get("ledges", [])
-		assert_eq(ledges.size(), 2, "%s: two ledges" % id)
+		assert_eq(ledges.size(), 0 if st.walk_off else 2, "%s: two ledges, or none on a walk-off" % id)
 		if ledges.size() == 2:
 			assert_eq(PackedInt32Array(ledges[0]), PackedInt32Array([main[0], main[1]]), "%s: the left ledge" % id)
 			assert_eq(PackedInt32Array(ledges[1]), PackedInt32Array([main[2], main[1]]), "%s: the right ledge" % id)
@@ -200,10 +200,22 @@ func test_a_stray_release_picks_nothing() -> void:
 	click.position = Vector2(4, 4)  # dragged off the tiles
 	click.pressed = false
 	_press(sel, click)
-	assert_false(sel._armed, "the confirm's release clears it")
+	assert_eq(sel._armed, -1, "the confirm's release clears it")
 	_key(sel, KEY_ENTER, false)  # a stray release: Enter held from before
 	_button(sel, JOY_BUTTON_B, false)
 	assert_signal_not_emitted(sel, "chosen")
+
+
+## A confirm pressed on one tile and let go after the cursor moved picks nothing: not the tile it moved to.
+func test_a_confirm_moved_off_its_tile_picks_nothing() -> void:
+	var sel := _select()
+	_key(sel, KEY_ENTER, true)
+	_key(sel, KEY_RIGHT, true)
+	_key(sel, KEY_ENTER, false)
+	assert_signal_not_emitted(sel, "chosen")
+	_key(sel, KEY_ENTER, true)
+	_key(sel, KEY_ENTER, false)
+	assert_signal_emitted_with_parameters(sel, "chosen", [sel._ids[sel.cursor]])
 
 
 func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:

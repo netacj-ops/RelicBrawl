@@ -53,7 +53,7 @@ TONE = {"temple": (0.65, 0.9)}
 def geometry(name):
     if name not in FULL:
         return bs.geometry()
-    return {"main": [0, 200, 480, 240], "ledges": [[0, 200], [480, 200]], "platforms": []}
+    return {"main": [0, 200, 480, 240], "ledges": [], "platforms": []}  # a walk-off: no ledges (core/stage.gd)
 
 
 def deck_top(a):
