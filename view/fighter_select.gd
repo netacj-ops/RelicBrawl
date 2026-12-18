@@ -26,6 +26,7 @@ const PUSH := 64  # the stick moves the cursor once each time it is pushed past 
 
 var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]  # the game's (view/main.gd)
 var players: Callable  # () -> Array[bool]: one entry per player in the fight, true = the CPU plays him
+var online := false  # only player 1 picks here (view/main.gd): nobody can join the empty seats, so they stay blank
 var cursor := PackedInt32Array([0, 0, 0, 0])  # each player's tile
 var picked: Array[bool] = [false, false, false, false]
 var _ids := Sim.fighter_list()
@@ -414,6 +415,8 @@ func _draw_card(p: int) -> void:
 		_canvas.draw_rect(r, Color(Tempest.INK, 0.6))
 		_canvas.draw_texture_rect(Tempest.STONE, r, true, Color(1, 1, 1, 0.25))
 		_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.35), false, 1.0)
+		if online:
+			return
 		var a: float = 0.45 + 0.25 * sin(_t / 60.0 * TAU / 2.0)
 		_centred(r.get_center() + Vector2(0, -2), "PRESS", 18, Color(Tempest.MUTED, a), Tempest.HEAD)
 		_centred(r.get_center() + Vector2(0, 20), "TO JOIN", 18, Color(Tempest.MUTED, a), Tempest.HEAD)

@@ -213,3 +213,22 @@ func test_a_cpu_keeps_his_fighter_when_the_screen_reopens() -> void:
 	var random := FighterSelect.new(PackedStringArray(["gladiator", "gladiator", FighterSelect.RANDOM, "gladiator"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(random)
 	assert_ne(random._ids[random.cursor[2]], FighterSelect.RANDOM, "Random settles on a fighter")
+
+## The screen with its words written down, not drawn.
+class Said extends FighterSelect:
+	var said := PackedStringArray()
+	func _centred(_at: Vector2, text: String, _size: int, _colour := Tempest.CREAM, _font: Font = null) -> void:
+		said.append(text)
+
+
+## Online only player 1 picks (view/main.gd): nobody can join the other cards, so they ask nobody to.
+func test_online_the_empty_seats_do_not_ask_to_join() -> void:
+	for online: bool in [false, true]:
+		var s := Said.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]),
+			func() -> Array[bool]: return [false] as Array[bool])
+		s.online = online
+		add_child_autofree(s)
+		s.set_physics_process(false)
+		s._canvas.queue_redraw()
+		await wait_process_frames(2)
+		assert_eq(s.said.has("TO JOIN"), not online, "online %s" % online)

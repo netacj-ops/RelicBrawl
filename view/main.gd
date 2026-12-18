@@ -84,6 +84,7 @@ var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cy
 var _cycle := PackedStringArray()
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
 var _air_from := PackedInt32Array()
+var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(): a drop is a double jump starting
 var _won_at := -1
 var _ticks := 0
 var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
@@ -302,6 +303,7 @@ func _pick_fighters(then: Callable, online := false) -> void:
 		return cpu
 	chooser = FighterSelect.new(_start_picks(), who)
 	chooser.colours = PLAYER_COLOURS
+	chooser.online = online
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
 		for i in chose.size():
 			picks[i] = chose[i]
@@ -404,7 +406,9 @@ func _net_tick() -> void:
 	if stepped:
 		_after_step()
 	if net.session != null:  # a rollback's taken-back hits leave the screen, on a tick that stepped or not
-		effects.withdraw(net.session.take_withdrawn())
+		var gone: PackedStringArray = net.session.take_withdrawn()
+		effects.withdraw(gone)
+		camera.withdraw(gone)
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
@@ -445,6 +449,8 @@ func _restart() -> void:
 	_joining = 0
 	_unplugged.clear()
 	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count), stage_id)
+	for f: Fighter in sim.fighters:
+		f.start_wait = Fighter.START_WAIT  # nobody acts under the fight's veil (net_game.gd does the same online)
 	_reset_view()
 
 
@@ -459,6 +465,8 @@ func _reset_view() -> void:
 	_air_anim.resize(count)
 	_air_anim.fill("")
 	_air_from.resize(count)
+	_jumps.resize(count)
+	_jumps.fill(0)
 	_won_at = -1
 	if results != null:
 		results.queue_free()
@@ -644,7 +652,7 @@ func _after_step() -> void:
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	for e in events:
-		if e.type == "hit":
+		if e.type == "hit" or e.type == "throw":
 			camera.on_hit(sim, e)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
@@ -732,6 +740,8 @@ func _cycle_t(i: int, anim: String, f: Fighter) -> float:
 func _anim(i: int, f: Fighter) -> Array:
 	var t := float(f.state_frame)
 	var face: int = f.facing
+	var jumped: bool = f.jumps_left < _jumps[i]  # this tick's double jump, not AIR re-entered on the rise with none left
+	_jumps[i] = f.jumps_left
 	if f.state != S.AIR:
 		_air_anim[i] = ""
 	if sim.winner() == i:
@@ -759,7 +769,7 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.AIR:
 			if f.stool_wait > 0 and f.vy < 0 and _has(i, "footstool_jump"):  # the spring off a head, over its 8 frames
 				return ["footstool_jump", float(Fighter.STOOL_WAIT - f.stool_wait) * _len(i, "footstool_jump") / Fighter.STOOL_WAIT, face, false]
-			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 else "jump")
+			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 and (jumped or _air_anim[i] == "double_jump") else "jump")
 			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
 				_air_anim[i] = air
 				_air_from[i] = sim.frame

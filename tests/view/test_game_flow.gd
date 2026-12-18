@@ -568,3 +568,32 @@ func test_a_cpu_seat_never_picked_for_starts_on_random() -> void:
 	game.menu.local.emit()
 	game.chooser.chosen.emit(PackedStringArray(["ronin", "ronin"]))
 	assert_eq(game._start_picks().slice(0, 3), PackedStringArray(["ronin", "ronin", FighterSelect.RANDOM]), "picked for: kept; P3 never was")
+
+## The fight's veil (view/transition.gd EMBER) covers the match's first frames: a local match holds every fighter
+## for Fighter.START_WAIT, which is the veil's length in frames.
+func test_a_new_match_holds_its_fighters_for_the_veil() -> void:
+	var game := _game()
+	game._restart()
+	for f: Fighter in game.sim.fighters:
+		assert_eq(f.start_wait, Fighter.START_WAIT)
+	assert_eq(Fighter.START_WAIT, ceili(Transition.TIME * Engine.physics_ticks_per_second), "the veil's frames")
+
+
+## The double jump's flip starts on the tick his jump is spent, not whenever AIR is re-entered on the rise with none
+## left (an aerial or an air dodge ending while he still rises).
+func test_the_double_jump_flip_plays_only_on_the_jump() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	var S := Fighter.State
+	f.state = S.AIR
+	f.vy = -100
+	f.jumps_left = 1
+	assert_eq(game._anim(0, f)[0], "jump")
+	f.jumps_left = 0
+	assert_eq(game._anim(0, f)[0], "double_jump", "the jump spent")
+	assert_eq(game._anim(0, f)[0], "double_jump", "and on while he rises")
+	f.state = S.AIR_ATTACK
+	f.move = Moves.id_of("nair")
+	game._anim(0, f)
+	f.state = S.AIR
+	assert_ne(game._anim(0, f)[0], "double_jump", "AIR again, still rising: no second flip")

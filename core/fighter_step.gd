@@ -14,8 +14,12 @@ func step(input: int, stage: Stage) -> void:
 	_landed_now = false
 	_bounce = -1
 	_stooled = -1
+	var held := input  # the real input, kept as prev_input: a button held through START_WAIT is no new press after it
+	if start_wait > 0:
+		start_wait -= 1
+		input = InputFrame.NEUTRAL
 	if state == State.OUT:
-		prev_input = input
+		prev_input = held
 		return
 	if hitlag > 0:  # frozen (MVP §4.6 B): only the input, the freeze itself, SDI and the launch start move
 		_read(input)
@@ -31,7 +35,7 @@ func step(input: int, stage: Stage) -> void:
 			sdi_wait = -1  # SDI lives only in the freeze a hit or block armed, never a later clank, parry or pummel (audit #12)
 		if hitlag == 0 and state_frame == 0 and state == State.TUMBLE and stun > 0 and launched == 0:
 			launch_start(true)
-		prev_input = input
+		prev_input = held
 		return
 	state_frame += 1
 	invuln = maxi(invuln - 1, 0)
@@ -67,7 +71,7 @@ func step(input: int, stage: Stage) -> void:
 	else:
 		kb_speed = maxi(kb_speed - (_t.traction if ground >= 0 else _t.launch_decay) * r / 1000, 0)
 	rebound = _approach(rebound, 0, _t.traction * 110 / 100 if ground >= 0 else _t.shield_rebound_air_brake)
-	prev_input = input
+	prev_input = held
 
 
 ## The state's own logic (MVP §4.6 C4). It may change the state.

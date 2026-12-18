@@ -722,6 +722,8 @@ func test_lmb_held_across_an_online_rematch_never_smashes() -> void:
 				_net_step(net, game, [MOUSE_BUTTON_LEFT] if t >= 10 else [])
 			for g: NetGame in [net[1], net[2]]:
 				g._begin(id + 1, delay, id + 1, PackedInt32Array([0, 1]))  # the rematch, as _start and _take_start begin it
+				for f: Fighter in g.session.sim.fighters:
+					f.start_wait = 0  # the reader's memory is under test here, not the veil's wait (tests/core/test_match_start.gd)
 			var first := ""
 			for t in 30:
 				var held := [MOUSE_BUTTON_LEFT] if t < 1 else []

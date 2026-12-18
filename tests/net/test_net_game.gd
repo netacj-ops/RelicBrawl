@@ -374,10 +374,30 @@ func test_the_desync_report_replays_to_the_same_checksum() -> void:
 	var at: int = g.session.sums.keys().max()
 	var sim := Sim.new(setup.seats.size(), int(setup.seed), int(setup.lives), Tuning.new(), Fixture.moves(),
 		PackedStringArray(setup.fighters), setup.stage)
+	for f: Fighter in sim.fighters:
+		f.start_wait = int(setup.start_wait)
 	var inputs: Array = report.replay.inputs
 	while sim.frame < at:
 		sim.step(PackedInt32Array([int(inputs[0][sim.frame]), int(inputs[1][sim.frame])]))
 	assert_eq(sim.checksum(), g.session.sums[at], "frame %d" % at)
+
+
+## The match start's wait (Fighter.START_WAIT) is sim state: every peer sets it at the agreed start, so all hold the
+## same frames, and nobody acts under the fight's veil.
+func test_every_peer_holds_the_same_start_frames() -> void:
+	_open(2)
+	_run(60)
+	_games[0].confirm()
+	var n := 0
+	while (_games[0].session == null or _games[1].session == null) and n < 120:
+		_run(1)
+		n += 1
+	for g in _games:
+		assert_not_null(g.session, "seat %d started" % g.net.me)
+		for f: Fighter in g.session.sim.fighters:
+			assert_eq(f.start_wait, maxi(Fighter.START_WAIT - g.session.sim.frame, 0), "seat %d at frame %d" % [g.net.me, g.session.sim.frame])
+	_run(300)
+	_assert_same(_games, 10)
 
 
 ## The review's delay bug: the host hears only his own links. A guest's report of a slow link to another guest
