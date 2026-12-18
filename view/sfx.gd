@@ -37,6 +37,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Music.apply_volumes()  # the saved volumes, before the first sound
 	for k in VOICES:  # a bus each, to pan it; kept by name so a new match reuses them
 		var name := "sfx%d" % k
 		var bus := AudioServer.get_bus_index(name)
@@ -44,7 +45,7 @@ func _ready() -> void:
 			bus = AudioServer.bus_count
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(bus, name)
-			AudioServer.set_bus_send(bus, "Master")
+			AudioServer.set_bus_send(bus, "SFX")  # the SFX bus: its volume is the pause panel's slider
 			AudioServer.add_bus_effect(bus, AudioEffectPanner.new())
 		_panners.append(AudioServer.get_bus_effect(bus, 0))
 		var p := AudioStreamPlayer.new()

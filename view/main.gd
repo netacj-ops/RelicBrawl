@@ -603,6 +603,7 @@ func _physics_process(_delta: float) -> void:
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
 	_show_results()
+	Music.follow(_top_screen(), sim, sim.frame if net == null or net.session == null else net.session.confirmed())
 	queue_redraw()
 	over.queue_redraw()
 

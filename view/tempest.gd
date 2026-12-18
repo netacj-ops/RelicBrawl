@@ -245,6 +245,7 @@ class FocusSweep:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		Sound.player = AudioStreamPlayer.new()
 		Sound.player.volume_db = -14.0  # quiet: under the fight's sounds
+		Sound.player.bus = &"SFX"  # menu clicks follow the Effects slider
 		add_child(Sound.player)
 		get_tree().node_added.connect(func(n: Node) -> void:  # every button: its press clicks, or goes back
 			var b := n as BaseButton

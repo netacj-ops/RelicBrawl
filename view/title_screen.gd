@@ -93,6 +93,10 @@ func _init() -> void:
 	add_child(_press)
 
 
+func _ready() -> void:
+	Music.follow("title", null, 0)  # the title theme from the first frame (view/music.gd)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	var ticks: Array = _duel.ticks
