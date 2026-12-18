@@ -269,11 +269,12 @@ func _skid() -> void:
 		vx = _approach(vx, 0, _t.traction)
 
 
-## The run turnaround faces the new way at once and brakes from the dash speed in the old direction.
+## The run turnaround faces the new way at once and brakes from the dash speed in the old direction (MVP 4.7.4); out
+## of a skid already slower than a run, from his own speed: a near-stopped turn must not speed him up.
 func _start_run_turn() -> void:
 	_spend_x()  # the back flick is the turnaround's: it does not wait to dash too
 	facing = -facing
-	vx = -facing * _t.dash_speed
+	vx = -facing * (_t.dash_speed if absi(vx) >= _t.run_speed else absi(vx))
 	_enter(State.RUN_TURN)
 	_run_turn()
 

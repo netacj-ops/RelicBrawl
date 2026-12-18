@@ -135,6 +135,23 @@ func test_run_turn_skids_then_runs_the_other_way() -> void:
 	assert_eq(f.facing, -1)
 
 
+func test_a_run_turn_from_a_near_stopped_skid_barely_moves() -> void:
+	_hold(_in(0, 127), 15)
+	assert_eq(f.state, S.RUN)
+	_hold(N)
+	for i in 30:  # let go: skid until he is nearly stopped
+		if f.state != S.SKID or f.vx <= 2 * f._t.traction:
+			break
+		_hold(N)
+	assert_eq(f.state, S.SKID)
+	var start := f.x
+	_hold(_in(0, -127))
+	assert_eq(f.facing, -1, "turned")
+	assert_true(_wait_for(S.IDLE, 30), "the turnaround ends")
+	assert_lt(absi(f.x - start), 4 * Fighter.SUB, "moves under 4 px")
+	assert_eq(f.ground, 0, "still on the main platform")
+
+
 func test_walk_speed_follows_the_stick() -> void:
 	_hold(_in(0, 45), 20)
 	assert_eq(f.state, S.WALK)

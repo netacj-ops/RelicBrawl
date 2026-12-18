@@ -1297,7 +1297,7 @@ Movement in IDLE, WALK, CROUCH and TEETER. The first rule that fits wins:
   - From the run speed (943) a skid lasts 17 frames, and the fighter is in IDLE on the 18th.
 - **RUN_TURN** (07 N4).
   - On entry `facing = -facing` (SURE: a jump straight out goes backward, the reverse aerial rush).
-  - On entry `vx = -facing * dash_speed`, the old direction (W; LIKELY).
+  - On entry `vx = -facing * dash_speed`, the old direction (W; LIKELY). Out of a skid already slower than `run_speed`, his own speed instead, so a near-stopped turn does not speed him up (ours).
   - Each step, the entry step included: `vx = _approach(vx, 0, traction * run_turn_brake / 100)`. The value 200 is `turn_run_stop_brake_mul` 2; when it applies is *unverified*.
   - On the step `vx` reaches 0, the state becomes RUN if forward ≥ 95, else IDLE, at the end of that step. It acts in that state from the next step.
   - Jump and `usmash` are open. Shield is ignored (W; SURE). The other ground attacks are off: R turns them off at the start (LIKELY); that they stay off until the turnaround ends is *unverified* (§4.4).
@@ -1436,7 +1436,7 @@ The trump itself is unchanged: 28 frames of TRUMPED, a push of 0.9 u, and no gra
 | `_stand` turning | `facing = signi(_sx)` at once | A Turn: 0.3× accel, the walk, the dash and rolls locked (07 §1.2, N5; LIKELY) | TURN | None |
 | `_start_dash`, `_dash` | Moves on frame 1. Held while forward. At 10, jumps to run speed. A back flick at any frame is a new dash that moves at once | 1 still frame. Speed held on frames 2 to 6, then eased to run speed. A dash back stands still 3 frames, in the windows 1–6 and from 13; a new forward dash from 15; a fresh flick at the dash's end (07 §1.3, UFD; windows SURE, the rest LIKELY) | §4.7.3, TURN_DASH | `test_dash_dance` |
 | `_run` | Full speed for any forward push. Neutral gives IDLE. Crouch from a run at 64 | Target × stick. Under 95 a skid, with gates. No crouch from a run (07 §1.4; LIKELY) | SKID | None (`test_run_turn…` still reaches RUN) |
-| `_run_turn` | Brakes 2× traction from the run's speed; turns at the end | Turns on frame 1 (SURE). Speed set to the dash speed in the old direction, then brakes (LIKELY) | §4.7.4 | `test_run_turn…` (facing) |
+| `_run_turn` | Brakes 2× traction from the run's speed; turns at the end | Turns on frame 1 (SURE). Speed set to the dash speed in the old direction, then brakes (LIKELY); below run speed ours keeps his speed | §4.7.4 | `test_run_turn…` (facing) |
 | Crouch | `_sy >= 64` (PUSH) | 84 (SURE) | §4.7.2 | None |
 | `_ground_physics` | Every ground state slides off every edge | A slow walk teeters, a skid ends teetering, no edge cancel on landings (W, R; LIKELY) | §4.7.5 | None |
 | `_jump_vx` | Ground `vx` capped at the air speed, replaced by the stick | `jump_speed_x`, `_mul`, `_max` (07 §1.6; UNSURE formula) | §4.7.6 | None |
