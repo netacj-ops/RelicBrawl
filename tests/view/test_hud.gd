@@ -216,3 +216,96 @@ func test_a_long_meter_name_stops_before_the_portrait() -> void:
 	assert_lte(hud._font.get_string_size(cut, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the cut name stops before the bust")
 	assert_gt(hud._font.get_string_size(wide, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the full name would run under it")
 
+
+
+## The review: a fighter whose box pokes off while his middle is 14+ px inside got a zero-area arrow, so no marker.
+func test_a_fighter_half_off_the_screen_gets_an_arrow_with_area() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[1]
+	for spot: Vector2i in [Vector2i(470, 60), Vector2i(100, 30), Vector2i(10, 200)]:  # right, top, left: middle in view
+		f.x = spot.x * Fighter.SUB
+		f.y = spot.y * Fighter.SUB
+		var tri: PackedVector2Array = hud.arrow(1)
+		assert_eq(tri.size(), 3, str(spot))
+		if tri.size() == 3:
+			var area: float = absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) / 2.0
+			assert_gt(area, 0.0, "%s: a triangle that shows" % spot)
+
+
+## The review: a tag stacked over a tag near the top went off the screen (y -12). It stacks downward there instead.
+func test_a_stacked_tag_stays_on_screen() -> void:
+	var hud := _hud(3)
+	hud.tags = PackedStringArray(["P1", "CPU", "P3"])
+	for i in 3:
+		var f: Fighter = hud.sim.fighters[i]
+		f.spawn(240 + i * 4, 60)
+		f.state = Fighter.State.IDLE
+	for i in 3:
+		assert_gte(hud.tag_plate(i).position.y, 2.0, "tag %d on screen" % i)
+		for j in i:
+			assert_false(hud.tag_plate(i).intersects(hud.tag_plate(j)), "tags %d and %d" % [j, i])
+
+
+## The meter's jiggle is a hash of the frame and the player: the same on every client and in replays, no randf.
+func test_the_percent_shake_is_the_same_every_time() -> void:
+	var hud := _hud(2)
+	hud.tick()
+	hud.sim.fighters[0].percent += 12000
+	hud.tick()
+	var a: Vector2 = hud.jiggle(0)
+	assert_ne(a, Vector2.ZERO, "a hit shakes the meter")
+	assert_lte(maxf(absf(a.x), absf(a.y)), 3.0, "up to 3 px, as before")
+	assert_eq(hud.jiggle(0), a, "the same offset twice")
+	var source: String = FileAccess.get_file_as_string("res://view/hud.gd")
+	assert_false(source.contains("randf"), "no randf in the HUD")
+
+
+## The shake plays out on frames the sim stepped: under the pause panel (tick() runs, the sim does not) it holds.
+func test_the_percent_shake_does_not_fade_while_paused() -> void:
+	var hud := _hud(2)
+	hud.tick()
+	hud.sim.fighters[0].percent += 12000
+	hud.tick()
+	assert_eq(hud.shake_left(0), Hud.SHAKE_FRAMES)
+	for k in 30:
+		hud.tick()
+	assert_eq(hud.shake_left(0), Hud.SHAKE_FRAMES, "paused: held")
+	hud.sim.frame += 1
+	hud.tick()
+	assert_eq(hud.shake_left(0), Hud.SHAKE_FRAMES - 1, "a stepped frame plays one")
+
+
+## Online, a mispredicted hit is rolled back and the percent drops below the value that started the shake: it stops.
+func test_a_rollback_that_takes_the_hit_back_stops_the_shake() -> void:
+	var hud := _hud(2)
+	hud.sim.fighters[0].percent = 20000
+	hud.tick()
+	hud.sim.fighters[0].percent = 32000
+	hud.tick()
+	assert_gt(hud.shake_left(0), 0)
+	hud.sim.frame += 1
+	hud.sim.fighters[0].percent = 20000
+	hud.tick()
+	assert_eq(hud.shake_left(0), 0, "taken back: no shake")
+	assert_eq(hud.jiggle(0), Vector2.ZERO)
+
+
+## The edge arrows are the anchor that finds a launched fighter: the screen shake main.gd puts in `world` leaves them.
+func test_the_edge_arrows_hold_still_under_the_screen_shake() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[1]
+	f.x = 520 * Fighter.SUB
+	f.y = 200 * Fighter.SUB
+	var still: PackedVector2Array = hud.arrow(1)
+	assert_eq(still.size(), 3)
+	hud.shake = Vector2(7, -5)
+	hud.world.origin += hud.shake
+	assert_eq(hud.arrow(1), still, "arrow position equal with and without a shake")
+
+
+## The meter's text: tenths cut, capped at 999.0.
+func test_the_meter_text() -> void:
+	assert_eq(Hud.percent_text(0), "0.0%")
+	assert_eq(Hud.percent_text(78960), "78.9%")
+	assert_eq(Hud.percent_text(999000), "999.0%")
+	assert_eq(Hud.percent_text(1200000), "999.0%", "the cap")

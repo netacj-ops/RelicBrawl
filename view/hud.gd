@@ -36,6 +36,7 @@ var banner := ""  # online: the lobby's, a stalled match's or the ending's lines
 var after_win := ""  # the keys under the winner's name
 var corner := ""  # online: ping and rollback, top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
+var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
 var _canvas := Node2D.new()
 var _faces := {}  # fighter -> his portrait (or null), for the cards and the stock heads
 var _font: Font = Tempest.BODY
@@ -45,7 +46,8 @@ var _message_left := 0
 var _seen := PackedInt32Array()  # each fighter's % last frame, to shake the meter on a hit
 var _frame: StyleBoxTexture = Tempest.frame_box(true)
 var _frame_l: StyleBoxTexture = Tempest.frame_box()
-var _shake := PackedInt32Array()
+var _shake_at := PackedInt32Array()  # the sim frame each meter's shake began: it plays out on stepped frames only
+var _shake_p := PackedInt32Array()  # the percent that started it: a rollback that drops below it cuts the shake
 
 
 func _init() -> void:
@@ -66,13 +68,18 @@ func tick() -> void:
 	var n: int = sim.fighters.size()
 	if _seen.size() != n:
 		_seen.resize(n)
-		_shake.resize(n)
-		_shake.fill(0)
+		_shake_at.resize(n)
+		_shake_at.fill(-SHAKE_FRAMES)
+		_shake_p.resize(n)
 		for i in n:
 			_seen[i] = sim.fighters[i].percent
 	for i in n:
 		var p: int = sim.fighters[i].percent
-		_shake[i] = SHAKE_FRAMES if p > _seen[i] else maxi(_shake[i] - 1, 0)
+		if p > _seen[i]:
+			_shake_at[i] = sim.frame
+			_shake_p[i] = p
+		elif p < _shake_p[i]:
+			_shake_at[i] = -SHAKE_FRAMES
 		_seen[i] = p
 	_canvas.queue_redraw()
 
@@ -80,6 +87,20 @@ func tick() -> void:
 ## Forget the last match's numbers (a restart).
 func reset() -> void:
 	_seen.clear()
+
+
+## Frames of meter i's shake still to play, SHAKE_FRAMES as the hit lands, then down to 0.
+func shake_left(i: int) -> int:
+	return clampi(SHAKE_FRAMES - (sim.frame - _shake_at[i]), 0, SHAKE_FRAMES) if _shake_at.size() > i else 0
+
+
+## Meter i's offset in view px: up to 3 px, fading; from a hash of the frame and the player, so replays and peers agree.
+func jiggle(i: int) -> Vector2:
+	var left: int = shake_left(i)
+	if left == 0:
+		return Vector2.ZERO
+	var h: int = hash([sim.frame, i]) & 0xffff
+	return Vector2((h & 0xff) / 127.5 - 1.0, (h >> 8) / 127.5 - 1.0) * 3.0 * left / SHAKE_FRAMES
 
 
 ## The meter's colour: white, through red, to maroon at 300 % (Ultimate's).
@@ -190,7 +211,7 @@ func _meter(i: int) -> void:
 	var box := Rect2(centre - METER / 2, METER)
 	var out: bool = f.state == Fighter.State.OUT
 	var dim: float = 0.4 if out else 1.0
-	var hit: float = float(_shake[i]) / SHAKE_FRAMES if _shake.size() > i else 0.0  # 1 as a hit lands, then 0
+	var hit: float = float(shake_left(i)) / SHAKE_FRAMES  # 1 as a hit lands, then 0
 	_canvas.draw_style_box(_frame, box)  # the bronze filigree plate (Tempest.frame_box), dimmed when he is out
 	if out:
 		_canvas.draw_rect(box.grow(-3), Color(Tempest.INK, 0.5))
@@ -208,10 +229,7 @@ func _meter(i: int) -> void:
 		_canvas.draw_rect(box.grow(-2), Color(Tempest.EMBER.lightened(0.2), 0.7 * hit), false, 1.0)
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
 	_text(box.position + Vector2(14, 15), _clip(who_label, 13, box.size.x - 70.0), 13, Color(colours[i].lightened(0.4), dim))
-	var jiggle := Vector2.ZERO
-	if _shake.size() > i and _shake[i] > 0:
-		jiggle = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 3.0 * _shake[i] / SHAKE_FRAMES
-	var at := box.position + Vector2(14, 48) + jiggle.round()
+	var at := box.position + Vector2(14, 48) + jiggle(i).round()
 	if out:
 		_text(at, "OUT", 28, Color(0.6, 0.56, 0.62), Color.BLACK, _head)
 	else:
@@ -272,11 +290,14 @@ func tag_plate(i: int) -> Rect2:
 	var w: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x + 8.0
 	var plate := Rect2(Vector2(clampf(tip.x - w / 2.0, 2.0, VIEW.x - w - 2.0), tip.y - 19.0), Vector2(w, 14))
 	var moved := true
+	var down := false  # once up would leave the top, stack below instead: each way only moves on, so it ends
 	while moved:
 		moved = false
 		for j in i:
 			if j < tags.size() and tag_tip(j).is_finite() and plate.intersects(tag_plate(j)):
-				plate.position.y = tag_plate(j).position.y - plate.size.y - 1.0
+				var other: Rect2 = tag_plate(j)
+				down = down or other.position.y - plate.size.y - 1.0 < 2.0
+				plate.position.y = other.end.y + 1.0 if down else other.position.y - plate.size.y - 1.0
 				moved = true
 	return plate
 
@@ -316,9 +337,18 @@ func _arrow(i: int) -> void:
 ## Whether his whole body box (FightCamera.BODY round his middle) is in the camera's view. Once any part leaves it, his
 ## arrow shows and his tag goes (the visual audit: half off the edge with no marker).
 func on_screen(f: Fighter) -> bool:
+	return Rect2(Vector2.ZERO, VIEW).grow(0.5).encloses(_body_box(f))
+
+
+## His body box in view px, from the camera's view without the screen shake.
+func _body_box(f: Fighter) -> Rect2:
 	var mid := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)
-	var box := Rect2(world * (mid + FightCamera.BODY.position), world.basis_xform(FightCamera.BODY.size))
-	return Rect2(Vector2.ZERO, VIEW).grow(0.5).encloses(box)
+	return Rect2(_still() * (mid + FightCamera.BODY.position), world.basis_xform(FightCamera.BODY.size))
+
+
+## `world` without the screen shake: the arrows are the anchor that finds a launched fighter, so they hold still.
+func _still() -> Transform2D:
+	return Transform2D(world.x, world.y, world.origin - shake)
 
 
 ## Fighter i's arrow in view px, or none: he is OUT, respawning (gone, or on a platform the camera brings into view),
@@ -327,11 +357,15 @@ func arrow(i: int) -> PackedVector2Array:
 	var f: Fighter = sim.fighters[i]
 	if f.state == Fighter.State.OUT or f.state == Fighter.State.RESPAWN:
 		return PackedVector2Array()
-	var body: Vector2 = world * (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB))
+	var body: Vector2 = _still() * (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB))
 	if on_screen(f):
 		return PackedVector2Array()
 	var edge := body.clamp(Vector2(14, 14), VIEW - Vector2(14, 14))
 	var dir := (body - edge).normalized()
+	if dir == Vector2.ZERO:  # his middle well in view, part of his box off: point past the side it leaves by
+		var box: Rect2 = _body_box(f)
+		dir = Vector2(maxf(box.end.x - VIEW.x, 0.0) - maxf(-box.position.x, 0.0), maxf(box.end.y - VIEW.y, 0.0) - maxf(-box.position.y, 0.0)).normalized()
+		edge = Vector2(edge.x if dir.x == 0.0 else (VIEW.x - 14.0 if dir.x > 0.0 else 14.0), edge.y if dir.y == 0.0 else (VIEW.y - 14.0 if dir.y > 0.0 else 14.0))
 	var side := dir.orthogonal() * 9.0
 	return PackedVector2Array([edge + dir * 13.0, edge - dir * 5.0 + side, edge - dir * 5.0 - side])
 
