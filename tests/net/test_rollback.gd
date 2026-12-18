@@ -165,8 +165,10 @@ func test_checksum_and_delay_table() -> void:
 	for f in 50:
 		sim.step(PackedInt32Array([N, InputFrame.pack(InputFrame.JUMP, 100, 0)]))
 	assert_eq(Rollback.checksum(sim.save_state()), sim.checksum())
-	assert_eq([Rollback.delay_for(40, 2), Rollback.delay_for(100, 2), Rollback.delay_for(101, 2), Rollback.delay_for(180, 2),
-		Rollback.delay_for(181, 2), Rollback.delay_for(60, 4)], [0, 0, 1, 1, 2, 1], "PLAN §8.3's table")
+	# decision 165: at least 1 frame above 50 ms; 3 or 4 players add 1, at most 4
+	assert_eq([Rollback.delay_for(40, 2), Rollback.delay_for(50, 2), Rollback.delay_for(51, 2), Rollback.delay_for(110, 2),
+		Rollback.delay_for(111, 2), Rollback.delay_for(180, 2), Rollback.delay_for(181, 2), Rollback.delay_for(40, 4),
+		Rollback.delay_for(60, 4), Rollback.delay_for(400, 4)], [0, 0, 1, 1, 2, 2, 3, 1, 2, 4], "the delay table")
 
 
 func test_the_cpu_takes_over_a_dropped_player_the_same_on_every_peer() -> void:
@@ -248,6 +250,8 @@ func test_a_hit_moved_by_a_pixel_or_a_knockback_point_keeps_its_key() -> void:
 		assert_ne(Rollback.event_key(40, other), Rollback.event_key(40, hit), "another %s" % change[0])
 	assert_ne(Rollback.event_key(41, hit), Rollback.event_key(40, hit), "another frame")
 	assert_eq(Rollback.event_key(9, {"type": "ko", "player": 1}), "9 ko 1 -1 -1 -1", "a player stands in for the attacker")
+	# Two KOs on one frame credited to one attacker are two KOs: the player comes before the attacker (its credit).
+	assert_ne(Rollback.event_key(9, {"type": "ko", "player": 1, "attacker": 0}), Rollback.event_key(9, {"type": "ko", "player": 2, "attacker": 0}))
 
 
 ## A guessed KO: he is guessed to fall out, but his real input jumped. The KO is never handed out; the real one later
@@ -389,3 +393,47 @@ func test_a_predicted_hold_corrected_to_released_leaves_no_action_behind() -> vo
 	his[10] = N | InputFrame.ATTACK  # one frame's press: guessed held for the next 6
 	var states: Array = _late(his, 6)
 	assert_true(Fighter.State.ATTACK in states, "the press was a jab")
+
+
+## Decision 168: he walked while guessed standing. The correction does not snap him: he is drawn from where he was
+## shown, 2/3 and 1/3 of the way back, then at his true place on the third frame. The sim is not touched.
+func test_a_remote_fighter_corrected_in_a_calm_state_eases_over_three_frames() -> void:
+	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
+	var walk: int = InputFrame.pack(0, 40, 0)
+	for f in 80:  # both land and stand
+		r._add_remote(1, f, N)
+		r.tick(N)
+	for f in 6:  # he walks, his inputs come 6 frames late: guessed standing
+		r.tick(N)
+	for f in range(80, 87):
+		r._add_remote(1, f, walk)
+	r.tick(N)
+	assert_gt(r.last_rollback, 0, "it rolled back")
+	assert_true(r.sim.fighters[1].state in Rollback.EASE_STATES, "a calm state: %d" % r.sim.fighters[1].state)
+	var d: int = r._ease[1][0]
+	assert_lt(d, 0, "he was shown left of where he truly is")
+	var shown: Array = [r.ease_offset(1).x]
+	for f in 3:
+		r._add_remote(1, r.sim.frame, walk)
+		r.tick(N)
+		shown.append(r.ease_offset(1).x)
+	assert_eq(shown, [d * 2 / 3, d / 3, 0, 0], "eased over 3 frames, then exact")
+	assert_eq(r.ease_offset(0), Vector2i.ZERO, "this player's own fighter is never eased")
+
+
+## A correction that leaves him rolling (a shield and a tilt, guessed standing) snaps: easing a dodge would lie
+## about where he can be hit.
+func test_a_correction_into_a_dodge_is_not_eased() -> void:
+	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
+	var roll: int = InputFrame.pack(InputFrame.SHIELD, 100, 0)
+	for f in 80:
+		r._add_remote(1, f, N)
+		r.tick(N)
+	for f in 6:
+		r.tick(N)
+	for f in range(80, 87):
+		r._add_remote(1, f, roll)
+	r.tick(N)
+	assert_false(r.sim.fighters[1].state in Rollback.EASE_STATES, "not calm: %d" % r.sim.fighters[1].state)
+	assert_ne(r._ease[1][0], 0, "the correction moved him")
+	assert_eq(r.ease_offset(1), Vector2i.ZERO, "snapped")

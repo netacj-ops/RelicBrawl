@@ -39,6 +39,9 @@ class Move:
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
 	var movement: Array[Vector3i] = []  # (from, to, vx)
+	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
+	var armour_to := -1
+	var armour_kb := 0           # the knockback it takes unmoved; Combat.KB_CAP's 2500 is super armour
 
 
 ## The grab, its pummel and the four throws (research [04]). Frames are state_frame (Ultimate's frame minus 1),
@@ -71,6 +74,8 @@ class Hitbox:
 	var hitlag: int
 	var flip: int                # Flip
 	var tags := PackedStringArray()
+	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
+	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 
 
 ## Never crashes: a missing or broken file gives an empty list and the problem in `errors`.
@@ -238,6 +243,14 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
 	if d.has("movement"):
 		_read_movement(mv, d["movement"], errors)
+	if d.has("armour"):
+		var ar: Variant = d["armour"]
+		if typeof(ar) != TYPE_DICTIONARY:
+			errors.append("%s: \"armour\" is not written as { ... }." % at)
+		else:
+			mv.armour_from = _num(ar, "from", 0, mv.len - 1, at + ", armour", errors)
+			mv.armour_to = _num(ar, "to", mv.armour_from, mv.len - 1, at + ", armour", errors)
+			mv.armour_kb = _num(ar, "kb", 1, Combat.KB_CAP / 1000, at + ", armour", errors)
 	return mv
 
 
@@ -280,6 +293,10 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 			if not TAGS.has(str(tag)):  # a misspelt meteor would silently lose its effect
 				errors.append("%s: \"%s\" is not a tag (%s)." % [at, str(tag), ", ".join(TAGS)])
 			h.tags.append(str(tag))
+	if d.has("set_kb"):
+		h.set_kb = _num(d, "set_kb", 1, 300, at, errors)
+	if d.has("sdi"):
+		h.sdi = _num(d, "sdi", 0, 300, at, errors)
 	return h
 
 

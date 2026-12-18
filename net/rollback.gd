@@ -13,6 +13,13 @@ const HEAD := 22  # packet bytes before the inputs
 const INPUT_MASK := 0x0FFFFFFF  # bits 28 to 31 of an input are always 0 (MVP §8.7)
 const MASK := 0xFFFFFFFF
 const LEADS := 16  # ticks of leads the time sync looks back over
+## A remote fighter moved by a correction is drawn easing from where he was shown to where he is over this many
+## frames (decision 168), in calm states only. View only: the sim is never touched. 0 = off, he snaps.
+const EASE_FRAMES := 3
+const EASE_MAX := 48 * Fighter.SUB  # a correction farther than this (a respawn, a throw) snaps: easing would lie
+const EASE_STATES := [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH, Fighter.State.RUN, Fighter.State.RUN_TURN,
+	Fighter.State.CROUCH, Fighter.State.JUMPSQUAT, Fighter.State.LANDING, Fighter.State.AIR, Fighter.State.SKID,
+	Fighter.State.TURN, Fighter.State.TURN_DASH, Fighter.State.TEETER]
 
 var sim: Sim
 var local: int  # the player this peer plays
@@ -42,6 +49,7 @@ var _held: Array[Dictionary] = []  # "ko" events made but not yet confirmed: a K
 var _withdrawn: PackedStringArray = []  # keys handed out that a re-step did not make again, for take_withdrawn()
 var _stale: Dictionary = {}  # during a re-step: keys made from the dirty frame on that it has not made again yet
 var _leads := PackedInt32Array()  # the last LEADS ticks' leads: the time sync waits on their least, not on one late packet
+var _ease: Array[PackedInt32Array] = []  # per player: [dx, dy, frames left] of his drawn offset after a correction
 
 
 func _init(sim: Sim, local: int, delay: int) -> void:
@@ -57,6 +65,7 @@ func _init(sim: Sim, local: int, delay: int) -> void:
 		_their_lag.append(0)
 		_their_sums.append({})
 		_bot_from.append(-1)
+		_ease.append(PackedInt32Array([0, 0, 0]))
 	for f in delay:  # the frames before the first delayed input: neutral
 		_inputs[local].append(InputFrame.NEUTRAL)
 	_known[local] = delay - 1
@@ -81,6 +90,8 @@ func decided() -> bool:
 ## (no input was taken): the peers are MAX_ROLLBACK frames apart, or this one is ahead and lets the other catch up.
 func tick(local_input: int) -> bool:
 	_ticks += 1
+	for p in _ease.size():
+		_ease[p][2] = maxi(_ease[p][2] - 1, 0)
 	_resim()
 	_check()
 	_leads.append(_lead())
@@ -202,6 +213,10 @@ func _resim() -> void:
 	if _dirty < 0:
 		return
 	var target: int = sim.frame
+	var shown := PackedInt32Array()  # where each fighter is drawn now, before the correction
+	for p in _ease.size():
+		var o: Vector2i = ease_offset(p)
+		shown.append_array([sim.fighters[p].x + o.x, sim.fighters[p].y + o.y])
 	sim.load_state(_states[_dirty % RING])
 	if _won > _dirty:
 		_won = -1  # the win came after the wrong guess: the re-stepped frames say whether, and when
@@ -213,6 +228,11 @@ func _resim() -> void:
 	_dirty = -1
 	while sim.frame < target:
 		_step()
+	for p in _ease.size():
+		var f: Fighter = sim.fighters[p]
+		var d := Vector2i(shown[p * 2] - f.x, shown[p * 2 + 1] - f.y)
+		var calm: bool = p != local and f.state in EASE_STATES and absi(d.x) <= EASE_MAX and absi(d.y) <= EASE_MAX
+		_ease[p] = PackedInt32Array([d.x, d.y, EASE_FRAMES - 1 if calm and EASE_FRAMES > 0 and d != Vector2i.ZERO else 0])
 	for key: String in _stale:  # made on a wrong guess only
 		_shown.erase(key)
 		var was := func(e: Dictionary) -> bool: return e.key == key
@@ -223,10 +243,17 @@ func _resim() -> void:
 	_stale.clear()
 
 
+## Where the view draws player p, in sub-pixels from his sim position: the rest of an eased correction, else 0.
+func ease_offset(p: int) -> Vector2i:
+	var e: PackedInt32Array = _ease[p]
+	return Vector2i(e[0] * e[2] / EASE_FRAMES, e[1] * e[2] / EASE_FRAMES) if e[2] > 0 else Vector2i.ZERO
+
+
 ## An event's identity across re-steps: its frame, type, who and with what, not where or how hard, so a re-step that
-## moves a hit by a pixel is the same hit.
+## moves a hit by a pixel is the same hit. The player comes first: a KO's attacker is only its credit, and two KOs
+## one frame credited to one attacker are two KOs.
 static func event_key(f: int, e: Dictionary) -> String:
-	return "%d %s %d %d %d %d" % [f, e.type, e.get("attacker", e.get("player", -1)), e.get("target", -1), e.get("move", -1),
+	return "%d %s %d %d %d %d" % [f, e.type, e.get("player", e.get("attacker", -1)), e.get("target", -1), e.get("move", -1),
 		e.get("n", -1)]
 
 
@@ -308,9 +335,10 @@ static func checksum(state: PackedInt64Array) -> int:
 	return h
 
 
-## Input delay from the round trip in ms (PLAN §8.3, GGXX's table), plus 1 with 3 or 4 peers.
+## Input delay from the round trip in ms, plus 1 with 3 or 4 peers. At least 1 frame above 50 ms (decision 165): with
+## none, every remote action start is corrected 3 or more frames late and fighters snap.
 static func delay_for(ping_ms: int, players: int) -> int:
-	return (0 if ping_ms <= 100 else (1 if ping_ms <= 180 else 2)) + (1 if players > 2 else 0)
+	return mini((0 if ping_ms <= 50 else (1 if ping_ms <= 110 else (2 if ping_ms <= 180 else 3))) + (1 if players > 2 else 0), 4)
 
 
 ## The match so far as text, for a desync report: seed + inputs is a full replay (PLAN §12.2).

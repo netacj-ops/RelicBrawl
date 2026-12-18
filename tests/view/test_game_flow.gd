@@ -511,7 +511,7 @@ func test_an_online_win_not_yet_decided_never_opens_the_results() -> void:
 		game._physics_process(1.0 / 60.0)
 		guest.tick(InputFrame.NEUTRAL)
 	game.sim.fighters[1].lives = 0  # a guess: no confirmed frame has it
-	game._won_at = game.sim.frame - 60  # and its second of victory is up
+	game._won_at = game.sim.frame - Main.RESULTS_AT  # and its GAME beat is over
 	game._show_results()
 	assert_false(game.net.session.decided())
 	assert_null(game.results, "a guessed win: no results")
@@ -523,8 +523,11 @@ func test_an_online_win_not_yet_decided_never_opens_the_results() -> void:
 	local.chooser.chosen.emit(local.picks.slice(0, local.count))
 	local.picker.chosen.emit("swamp")
 	local.sim.fighters[1].lives = 0
-	_tick(local, 61)
-	assert_not_null(local.results, "offline: the results a second after the win")
+	_tick(local, Main.RESULTS_AT)
+	assert_null(local.results, "the GAME beat first (decision 46)")
+	assert_eq(local.hud.game_age, Main.RESULTS_AT - 1, "the HUD's beat counts from the win")
+	_tick(local)
+	assert_not_null(local.results, "offline: the results 150 frames after the win")
 	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans
 
 
@@ -574,7 +577,7 @@ func test_a_new_match_starts_with_the_countdown() -> void:
 	var game := _game()
 	game._restart()
 	assert_eq(game.sim.start_left, Sim.START_COUNT)
-	assert_gt(Sim.START_COUNT - Sim.GO_FRAMES, ceili(Transition.TIME * Engine.physics_ticks_per_second), "locked past the veil")
+	assert_gt(Sim.START_COUNT - Sim.GO_FRAMES, ceili((Main.COVER_TIME + Transition.TIME) * Engine.physics_ticks_per_second), "locked past the cover and the veil")
 
 
 ## The double jump's flip starts on the tick his jump is spent, not whenever AIR is re-entered on the rise with none
@@ -595,3 +598,53 @@ func test_the_double_jump_flip_plays_only_on_the_jump() -> void:
 	game._anim(0, f)
 	f.state = S.AIR
 	assert_ne(game._anim(0, f)[0], "double_jump", "AIR again, still rising: no second flip")
+
+
+## Decision 46: Enter in the GAME beat does nothing for its first 60 frames (no rematch, no results), then brings the
+## results at once; the results never come before that or frame 150 without it.
+func test_enter_in_the_game_beat_waits_then_brings_the_results() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	game.sim.fighters[1].lives = 0
+	_tick(game, Main.SKIP_FROM)
+	_key(game, KEY_ENTER)
+	_tick(game)
+	assert_ne(game.sim.winner(), -1, "no rematch in the beat")
+	assert_null(game.results, "and no results before 60 frames")
+	assert_false(game._skip)
+	_key(game, KEY_ENTER)
+	_tick(game)
+	assert_not_null(game.results, "60 frames on: the results now")
+	await wait_process_frames(1)
+
+
+## Decision 56: the last frame of the old screen covers the veil, which waits covered, then clears.
+func test_a_screen_change_holds_the_veil_under_the_old_frame() -> void:
+	var game := _game()
+	var veil := Transition.new(Transition.Style.DISSOLVE)
+	game.add_child(veil)
+	var shot := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	var layers: int = game.find_children("*", "CanvasLayer", false, false).size()
+	game._cover(veil, shot)
+	assert_eq(veil.process_mode, Node.PROCESS_MODE_DISABLED, "the veil waits, covered")
+	assert_eq(game.find_children("*", "CanvasLayer", false, false).size(), layers + 1, "the old frame over it")
+	await wait_seconds(Main.COVER_TIME + 0.1)
+	assert_eq(veil.process_mode, Node.PROCESS_MODE_INHERIT, "then it clears")
+
+
+## Decision 123: with two CPUs each is tagged by his seat; one CPU is just "CPU".
+func test_two_cpus_are_told_apart() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	_tick(game)
+	assert_eq(game.hud.tags[1], "CPU", "one CPU")
+	game.count = 3
+	game._restart()
+	_tick(game)
+	assert_eq(game.hud.tags.slice(1), PackedStringArray(["CPU 2", "CPU 3"]))
+	assert_string_contains(game.hud.labels[2], "CPU 3")
+	await wait_process_frames(1)

@@ -1,8 +1,9 @@
 class_name PausePanel
 extends CanvasLayer
 ## The pause panel (MVP §2.5): Esc or the pad's Start during a local fight. Who paused; Resume, Restart, Change
-## fighters, Controls, Menu (a second press confirms: the fight is lost); the music and effects volumes. Esc or Start
-## resume too. The fight waits while it is open (view/main.gd). Buttons confirm on their release, so the confirming
+## fighters, Controls, Menu (a second press confirms: the fight is lost); the music and effects volumes. Esc, Start
+## or a pad's bottom button (the menus' one back, decision 152) resume too. A controls card for each person playing,
+## from view/bindings.gd, beside the column (decision 153). The fight waits while it is open (view/main.gd). Buttons confirm on their release, so the confirming
 ## press never reaches the fight.
 
 signal resume
@@ -14,14 +15,18 @@ signal volume_changed(bus: String, linear: float)  # for saving with the options
 
 const BUSES: PackedStringArray = ["Music", "SFX"]
 const MENU_SURE := "Menu: press again to leave the fight"
+const CARDS := true  # decision 153's controls cards (false: none)
+const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
+const KEYS_HINT := "Arrows: choose      Enter: confirm      Esc: resume"
+const PAD_HINT := "D-pad or stick: choose      Right button: confirm      Bottom button or Start: resume"
 
 var _armed: BaseButton = null
 var _menu_button: Button
 var sliders: Array[HSlider] = []  # one a bus in BUSES
 
 
-## `by`: the player who paused, -1 if not known.
-func _init(by := -1) -> void:
+## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
+func _init(by := -1, people: Array = []) -> void:
 	var box: VBoxContainer = Menu.panel(self, "PAUSED", 32)
 	if by >= 0:
 		var who := Label.new()
@@ -51,7 +56,54 @@ func _init(by := -1) -> void:
 		row.add_child(s)
 		box.add_child(row)
 		sliders.append(s)
+	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
+	if CARDS:
+		_add_cards(people)
 	first.grab_focus.call_deferred()
+
+
+## Player `p`'s controls card: his name and device, then a line an action. His pad if he has one, else his keyboard;
+## empty for a player with neither.
+static func card_lines(p: int) -> PackedStringArray:
+	var pad: bool = InputReader.has_pad(p)
+	if not pad and p >= Bindings.KEYBOARDS:
+		return PackedStringArray()
+	var dev: Dictionary = Bindings.device(p, "pad" if pad else "keys")
+	var b: Dictionary = dev.binds
+	var lines := PackedStringArray(["%s  (%s)" % [PlayerNames.shown(p), "pad" if pad else "keyboard %d" % (p + 1)]])
+	lines.append("Move  " + ("left stick" if pad else Bindings.codes_name(b.left + b.right + b.up + b.down, " ")))
+	for action in CARD_ACTIONS:
+		var codes: Array = b[action] + (b.up if action == "jump" and dev.tap_jump and not pad else [])
+		var shown := Bindings.codes_name(codes)
+		if pad and action == "smash":
+			shown = "right stick" if codes.is_empty() else shown + " / right stick"  # the right stick always smashes
+		lines.append("%s  %s" % [Bindings.action_name(action), shown])
+	return lines
+
+
+## The cards down the screen's sides: players 1 and 3 on the left, 2 and 4 on the right, clear of the centre column.
+func _add_cards(people: Array) -> void:
+	for side in 2:
+		var column := VBoxContainer.new()
+		column.set_anchors_preset(Control.PRESET_LEFT_WIDE if side == 0 else Control.PRESET_RIGHT_WIDE)
+		column.offset_left = 16.0 if side == 0 else -276.0
+		column.offset_right = 276.0 if side == 0 else -16.0
+		column.offset_top = 70.0
+		column.add_theme_constant_override("separation", 12)
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(column)
+		for p: int in people:
+			var lines := card_lines(p)
+			if p % 2 != side or lines.is_empty():
+				continue
+			var card := Label.new()
+			card.name = "Card%d" % (p + 1)
+			card.text = "\n".join(lines)
+			card.add_theme_font_size_override("font_size", 13)
+			card.add_theme_color_override("font_color", Tempest.CREAM)
+			var frame := PanelContainer.new()  # the theme's panel, as the centre column's
+			frame.add_child(card)
+			column.add_child(frame)
 
 
 ## Bus `bus` at `linear` (0-1); a bus not there yet (before the music stream's bus layout) is left alone.
@@ -77,9 +129,10 @@ func _input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
-	if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_START):
+	var start: bool = pad != null and pad.button_index == JOY_BUTTON_START
+	if start or (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_A):
 		get_viewport().set_input_as_handled()
-		if event.is_pressed() and not event.is_echo():
+		if (start and event.is_pressed() and not event.is_echo()) or Menu.is_back(event):
 			Tempest.Sound.play("back")
 			resume.emit()
 		return

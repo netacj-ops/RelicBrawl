@@ -80,6 +80,12 @@ func _held_age(age: int, held: bool) -> int:
 	return age
 
 
+## Drops a waiting Attack or Smash press: called as he slides off an edge without a jump, so a ground attack's press
+## does not come out as an aerial (decision 97). A run-off aerial needs its press after he leaves.
+func _drop_ground_presses() -> void:
+	buffer |= (NO_PRESS << _slot_shift(InputFrame.ATTACK)) | (NO_PRESS << _slot_shift(InputFrame.SMASH))
+
+
 ## True if a press of `button` waits in the buffer. A Smash press waits from the frame after it. With no moves,
 ## Attack, Special and Smash presses never wait: they do nothing at all (MVP §8.2), and no attack rule spends a flick.
 func _waiting(button: int) -> bool:

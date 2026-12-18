@@ -468,3 +468,56 @@ func test_a_cut_parry_is_forgotten_and_old_hitstun_is_grabbable() -> void:
 	t.stun = 20
 	assert_eq(_grab(), 6, "his hitstun is from an earlier frame: caught")
 
+
+
+## Decision 83: a stick held into the hold does not throw on its first frame; still held on the next, it throws. A
+## stick pushed fresh on the first frame throws at once (the throw tests above).
+func test_a_held_stick_does_not_throw_on_the_first_hold_frame() -> void:
+	_setup()
+	var a: Fighter = sim.fighters[0]
+	var fwd := InputFrame.pack(0, 127, 0, InputFrame.C_NONE, false)
+	_step([InputFrame.pack(InputFrame.GRAB, 127, 0, InputFrame.C_NONE, false)])
+	for k in 20:
+		_step([fwd])
+		if a.state == S.GRAB_HOLD:
+			break
+	assert_eq(a.state, S.GRAB_HOLD, "caught with the stick forward")
+	_step([fwd])
+	assert_eq([a.state, a.state_frame], [S.GRAB_HOLD, 1], "the first hold frame: no throw")
+	_step([fwd])
+	assert_eq([a.state, a.grab_kind], [S.THROW, 0], "the next: the forward throw")
+
+
+## Decision 84: the hold runs down through the pummel's freeze, a frame a frame, mashing or not.
+func test_the_hold_runs_down_in_a_pummels_freeze() -> void:
+	var t := _setup()
+	_grab()
+	var a: Fighter = sim.fighters[0]
+	_step([N | InputFrame.ATTACK])
+	assert_eq(_events("pummel").size(), 1)
+	var lag: int = t.hitlag
+	assert_gt(lag, 0)
+	var start: int = t.hold
+	for k in lag:
+		_step()
+	assert_eq([a.hitlag, t.hitlag], [0, 0])
+	assert_eq(t.hold, start - lag * 1000, "one frame of hold per frozen frame")
+
+
+## Decision 85: Shield held plus Attack grabs even when the Shield press was spent (here on the shield, before a
+## landing), where it used to jab.
+func test_shield_held_plus_attack_always_grabs() -> void:
+	_setup(2, 300)
+	var a: Fighter = sim.fighters[0]
+	for k in 5:
+		_step([SH])
+	assert_eq(a.state, S.SHIELD, "the Shield press is spent")
+	a.state = S.LANDING
+	a.state_frame = 0
+	a.land_lag = 4
+	_step([SH | InputFrame.ATTACK])
+	for k in 6:
+		_step([SH])
+		if a.state != S.LANDING:
+			break
+	assert_eq([a.state, a.grab_kind], [S.GRAB, 0], "a grab, not a jab")

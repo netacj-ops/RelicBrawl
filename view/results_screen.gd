@@ -10,6 +10,9 @@ signal again
 signal back
 
 const GRADE := Color(0.9, 0.85, 0.9)
+const FADE := 0.6  # seconds the screen fades in over the frozen fight
+const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the fade is done, so all of it is seen
+const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
 
 var _figure: FramePlayer
 var _names := PackedStringArray()
@@ -31,7 +34,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.modulate.a = 0.0
 	add_child(root)
-	create_tween().tween_property(root, "modulate:a", 1.0, 0.6)
+	create_tween().tween_property(root, "modulate:a", 1.0, FADE)
 	var dim := ColorRect.new()
 	dim.color = Color(Tempest.INK, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -155,7 +158,7 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	chip.custom_minimum_size = Vector2(4, 26)
 	line.add_child(chip)
 	var place := Label.new()
-	place.text = ["1st", "2nd", "3rd", "4th"][row[0] - 1]
+	place.text = PLACES[row[0] - 1]
 	place.add_theme_font_override("font", Tempest.HEAD)
 	place.add_theme_color_override("font_color", Tempest.GOLD if row[0] == 1 else Tempest.CREAM)
 	place.custom_minimum_size = Vector2(60, 0)
@@ -188,14 +191,20 @@ static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray,
 	if i >= sim_names.size() or sim_names[i] == "":  # "" = the sim's own moves: no fighter name
 		return "Player %d" % (i + 1)
 	var f: String = sim_names[i].capitalize()
-	var tag: String = "CPU" if i < names.size() and names[i] == "CPU" else "P%d" % (i + 1)
+	var tag: String = names[i] if i < names.size() and names[i].begins_with("CPU") else "P%d" % (i + 1)  # "CPU 3" with two CPUs
 	return "%s %s" % [tag, f] if sim_names.count(sim_names[i]) > 1 else f
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _figure != null and not _figure.play("victory", int(_t * 60.0)):
-		_figure.play("idle", int(_t * 60.0))
+	var t: int = pose_frame()
+	if _figure != null and not _figure.play("victory", t):
+		_figure.play("idle", t)
+
+
+## The frame of the winner's pose now: once in full from the end of the fade (decision 52), held on its first until then.
+func pose_frame() -> int:
+	return maxi(int((_t - (FADE if POSE_AFTER_FADE else 0.0)) * 60.0), 0)
 
 
 func _input(event: InputEvent) -> void:

@@ -161,6 +161,15 @@ export class Room extends DurableObject {
       for (const [o] of ready) o.send(JSON.stringify({ joined: me.seat }));
       return;
     }
+    if (msg.lock === 0 && me.seat === 0) {
+      // The match is decided: the room takes players again, for the rematch. Nobody pinged during the match, so
+      // every seat's clock restarts now, or the next join would free them all as dead.
+      me.locked = false;
+      me.at = Date.now();
+      ws.serializeAttachment(me);
+      for (const [o, a] of seats()) o.serializeAttachment({ ...a, at: Date.now() });
+      return;
+    }
     if (msg.lock && me.seat === 0) {
       // The host started the match: nobody else comes in.
       me.locked = true;

@@ -351,3 +351,38 @@ func test_the_stocks_picker_sets_the_lives() -> void:
 	sel.online = true
 	_key(sel, KEY_E)
 	assert_eq(sel.stocks, 1, "hosting: the room's rules")
+
+
+## Decision 147: Random never draws the stage just played, nor the one it drew last time.
+func test_random_never_repeats_a_stage() -> void:
+	var sel := _select("castle")
+	sel.cursor = StageView.IDS.size()  # Random
+	var last := "castle"
+	for n in 60:
+		sel.confirm()
+		var got: String = get_signal_parameters(sel, "chosen", n)[0]
+		assert_ne(got, last, "draw %d repeated %s" % [n, last])
+		last = got
+	StageSelect.random_pick = ""
+
+
+## Decision 147: after Random the select opens on Random again; after a stage picked by hand, on that stage.
+func test_the_select_reopens_on_random_after_random() -> void:
+	var sel := _select("castle")
+	sel.cursor = StageView.IDS.size()
+	sel.confirm()
+	var drawn: String = get_signal_parameters(sel, "chosen")[0]
+	assert_eq(_select(drawn).cursor, StageView.IDS.size(), "Random again")
+	var again := _select("castle")
+	again.confirm()
+	assert_eq(_select("castle").cursor, StageView.IDS.find("castle"), "picked by hand: that stage")
+	StageSelect.random_pick = ""
+
+
+## Decision 147: the layout tag reads the sim's own layout.
+func test_the_layout_tag_says_ledges_or_walk_off() -> void:
+	assert_string_contains(StageSelect.layout_tag("causeway"), "Walk-off")
+	assert_string_contains(StageSelect.layout_tag("colosseum"), "Ledges")
+	assert_string_contains(StageSelect.layout_tag(StageSelect.RANDOM), "just played")
+	for id in StageView.IDS:
+		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off, id)

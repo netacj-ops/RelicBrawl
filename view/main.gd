@@ -35,6 +35,10 @@ const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
+const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
+const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
+const COVER := true  # decision 56: the old screen fades into the veil over COVER_TIME before the veil clears
+const COVER_TIME := 0.2
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
 const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
 const BUDGET_MS := 1000.0 / 60.0  # the overlay's frame-time alarm
@@ -86,6 +90,7 @@ var _air_anim := PackedStringArray()  # the AIR animation shown and the sim fram
 var _air_from := PackedInt32Array()
 var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(): a drop is a double jump starting
 var _won_at := -1
+var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
 var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
@@ -116,8 +121,35 @@ func _process(_delta: float) -> void:
 			style = Transition.Style.RAIN
 		elif top == "fight":
 			style = Transition.Style.EMBER
-		add_child(Transition.new(style))
+		var veil := Transition.new(style)
+		add_child(veil)
+		if COVER and DisplayServer.get_name() != "headless":  # headless has no last frame to hold
+			_cover(veil, get_viewport().get_texture().get_image())
 	_top = top
+
+
+## Decision 56: the last drawn frame (the old screen) over the veil, fading into it in COVER_TIME; the veil, covered
+## till then, starts to clear after it. No pop between screens, and the new one is still never delayed.
+func _cover(veil: Transition, shot: Image) -> void:
+	if shot == null or shot.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = veil.layer + 1
+	var old := TextureRect.new()
+	old.texture = ImageTexture.create_from_image(shot)
+	old.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	old.stretch_mode = TextureRect.STRETCH_SCALE
+	old.set_anchors_preset(Control.PRESET_FULL_RECT)
+	old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(old)
+	add_child(layer)
+	veil.process_mode = Node.PROCESS_MODE_DISABLED  # its tween is bound to it: held covered (t = 0) under the old frame
+	var fade := layer.create_tween()
+	fade.tween_property(old, "modulate:a", 0.0, COVER_TIME)
+	fade.tween_callback(func() -> void:
+		if is_instance_valid(veil):
+			veil.process_mode = Node.PROCESS_MODE_INHERIT
+		layer.queue_free())
 
 
 func _top_screen() -> String:
@@ -475,6 +507,7 @@ func _reset_view() -> void:
 	_jumps.resize(count)
 	_jumps.fill(0)
 	_won_at = -1
+	_skip = false
 	if results != null:
 		results.queue_free()
 		results = null
@@ -596,11 +629,14 @@ func _physics_process(_delta: float) -> void:
 		_place(i)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
+	var bots: Array[bool] = []
 	for i in count:
-		var bot: bool = net.is_bot(i) if net != null else _is_cpu(i)
-		tags.append("CPU" if bot else (net.name_of(i) if net != null else PlayerNames.shown(i)))
+		bots.append(net.is_bot(i) if net != null else _is_cpu(i))
+	for i in count:
+		var cpu: String = "CPU %d" % (i + 1) if bots.count(true) > 1 else "CPU"  # two CPUs are told apart by seat (123)
+		tags.append(cpu if bots[i] else (net.name_of(i) if net != null else PlayerNames.shown(i)))
 		var who: String = sim.fighter_names[i].to_upper() if i < sim.fighter_names.size() else ""
-		labels.append("%s  %s" % [who, "CPU" if bot else tags[i]])  # as on Ultimate: the fighter, then who plays him
+		labels.append("%s  %s" % [who, tags[i]])  # as on Ultimate: the fighter, then who plays him
 	hud.labels = labels
 	hud.tags = tags
 	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null
@@ -615,12 +651,14 @@ func _physics_process(_delta: float) -> void:
 	over.queue_redraw()
 
 
-## The results a second after the last KO (the winner's victory pose plays first); online only once the win is
-## decided (no guess: docs/net/DESIGN.md §3); gone if the win is taken back or a new fight starts.
+## The results RESULTS_AT frames after the last KO, after the GAME beat (decision 46), or once a confirm skipped it;
+## online only once the win is decided (no guess: docs/net/DESIGN.md §3); gone if the win is taken back or a new
+## fight starts. The HUD's GAME beat waits for the same decided win.
 func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
-	if won and results == null and sim.frame - _won_at >= 60 and not _screen_open():
+	hud.game_age = sim.frame - _won_at if won else -1
+	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip) and not _screen_open():
 		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags)  # the sim's own (audit #53)
 		results.again.connect(_confirm)
 		results.back.connect(func() -> void:
@@ -653,6 +691,7 @@ func _after_step() -> void:
 	_ticks += 1  # fight frames only: the menu and the stage select cover the hint
 	if sim.winner() == -1:
 		_won_at = -1  # online, a guessed win can be taken back (docs/net/DESIGN.md §3)
+		_skip = false
 	elif _won_at < 0:
 		_won_at = sim.frame
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
@@ -979,10 +1018,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_back()
 
 
-## Enter or Start: after a win, again on the same stage; after an online session ended, the menu.
+## Enter or Start: in the GAME beat, the results once SKIP_FROM frames have passed (none before); after a win, again on
+## the same stage; after an online session ended, the menu. F2's freeze stops the beat, so there it is again at once.
 func _confirm() -> void:
 	if net != null and net.over != "":
 		_leave()
+	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
+		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:
 		net.confirm()
 	elif sim.winner() != -1 and not _screen_open():

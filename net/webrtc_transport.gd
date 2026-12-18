@@ -14,6 +14,7 @@ var _links: Dictionary = {}  # seat -> [WebRTCPeerConnection, inputs channel, co
 var _due: Dictionary = {}  # seat -> when a connection to him was first expected, ms; gone once it is open
 var _seen: Dictionary = {}  # seat -> the kinds of ICE candidates so far, {"mine relay": 2, "his host": 1, ...}
 var _elders: Dictionary = {}  # seat -> true: in the room before me. Seats are handed out again, so not just the lower ones
+var _retried: Dictionary = {}  # seat -> true: his link failed once and was made again (decision 167); the next failure is final
 var _opened := 0
 var _polled := 0  # when poll() last ran (at first: when the room was opened), ms
 var _asked := 0
@@ -22,6 +23,7 @@ var _pinged := 0
 
 const ROOM_MS := 10000  # this long without a seat from the room server: give up and say so
 const LINK_MS := 25000  # this long without a connection to a player: give up and say why
+const RETRY_MS := 10000  # the first try's limit: then the link is made again once, with LINK_MS more
 const PING_MS := 20000  # in the lobby the room socket is idle: a "ping" this often, which the Worker answers "pong"
 const DEAD_MS := 45000  # this long without a word from the room server: its socket is dead, though not closed
 ## The browser's own report: does any connection go through the relay? Godot keeps its RTCPeerConnections to
@@ -73,6 +75,17 @@ func lock() -> void:
 	_locked = true
 	if me == 0 and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_ws.send_text(JSON.stringify({"lock": 1}))
+
+
+## The match is decided: the room takes players again, for the rematch (decision 167). A room socket that is gone
+## stays locked: then nobody can join, and its silence must not end this game.
+func unlock() -> void:
+	if not _locked or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return
+	_locked = false
+	_heard = Time.get_ticks_msec()  # the room was not pinged during the match: its silence starts now
+	if me == 0:
+		_ws.send_text(JSON.stringify({"lock": 0}))
 
 
 func send(peer: int, data: PackedByteArray, reliable := false) -> void:
@@ -151,6 +164,10 @@ func _on_room(msg: Dictionary) -> void:
 			return
 		var seat := int(msg.from)
 		if msg.get("sdp") is String and msg.get("type") is String:
+			if msg.type == "offer" and _links.has(seat):  # he made the failed link again: so does this end, with a fresh wait
+				drop(seat)
+				_retried[seat] = true
+				_due[seat] = Time.get_ticks_msec()
 			var link: Array = _links[seat] if _links.has(seat) else _link(seat, false)
 			if not link.is_empty():
 				link[0].set_remote_description(msg.type, msg.sdp)
@@ -180,6 +197,7 @@ func _on_room(msg: Dictionary) -> void:
 		_due.erase(seat)
 		_elders.erase(seat)
 		_seen.erase(seat)  # the seat is handed out again: a new friend's candidates start at 0
+		_retried.erase(seat)  # and he gets his own retry
 		if _locked:
 			left[seat] = true  # in a match his own link says if he left (NetGame): this may only be his room socket closing
 			return
@@ -210,6 +228,14 @@ func _check_links() -> void:
 		if seat in open_now:
 			print("NET link to seat %d open after %d ms, candidates %s" % [seat, now - _due[seat], _seen.get(seat, {})])
 			_due.erase(seat)
+		elif not _retried.has(seat) and (now - _due[seat] > RETRY_MS or state == WebRTCPeerConnection.STATE_FAILED):
+			# One more try (a second ICE attempt often works): whoever offered offers again, the other waits for it.
+			print("NET link to seat %d failed after %d ms, state %d: trying once more" % [seat, now - _due[seat], state])
+			_retried[seat] = true
+			_due[seat] = now
+			drop(seat)
+			if not _elders.has(seat):
+				_link(seat, true)
 		elif now - _due[seat] > LINK_MS or state == WebRTCPeerConnection.STATE_FAILED:
 			var seen: Dictionary = _seen.get(seat, {})
 			var why := "that game is not answering. Is its tab hidden or closed?"

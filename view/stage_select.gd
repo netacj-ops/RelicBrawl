@@ -5,6 +5,8 @@ extends CanvasLayer
 ## view/bindings.gd), the pad's right face button or Start fight there; Esc, a keyboard's Special key or the pad's
 ## bottom button go back. The mouse points and clicks. The fight starts on the confirm's release, so the button is up
 ## again on its first frame. Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
+## Each tile has its name; under the preview a layout tag and the floor's outline from core/stage.gd (decision 147).
+## Random never draws the stage just played, and the select reopens on Random after Random picked.
 
 signal chosen(id: String)
 signal back
@@ -28,6 +30,13 @@ const STOCK_KEYS := {KEY_Q: -1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1, KEY_E: 1, KE
 const STOCK_BUTTONS := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
 const STOCKS := Rect2(40, 440, 200, 34)  # the stocks picker: a click on its left half takes one, the right adds one
 const STOCKS_MAX := 99  # the tuning's own limit for lives
+const INFO := true  # decision 147's look: tile names, the layout tag and the floor outline (false: as before)
+const OUTLINE := Rect2(260, 444, 260, 56)  # the floor outline's box
+const OUTLINE_WORLD := Rect2(-150, 140, 780, 168)  # world px the box shows: the widest stage's side KO lines
+const KEYS_HINT := "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back"
+const PAD_HINT := "D-pad or stick: choose      Right button or Start: fight      Bottom button: back"
+
+static var random_pick := ""  # the stage Random drew last, "" once a stage is picked by hand
 
 var cursor := 0
 var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on `chosen`
@@ -43,6 +52,8 @@ var _canvas := Control.new()
 var _clip := Control.new()
 var _preview := StageView.new()
 var _font: Font = Tempest.BODY
+var _last := ""  # the stage Random may not draw: the one just played
+var _hints := Menu.HintBar.new(KEYS_HINT, PAD_HINT)
 
 
 func _init(current: String, lives := 3) -> void:
@@ -54,7 +65,8 @@ func _init(current: String, lives := 3) -> void:
 		_thumbs.append(load(StageView.DIR % id + String(d.get("thumb", "thumb.png"))))
 	_ids.append(RANDOM)
 	_names.append("Random")
-	cursor = maxi(_ids.find(current), 0)
+	_last = current
+	cursor = _ids.find(RANDOM) if current != "" and current == random_pick else maxi(_ids.find(current), 0)
 	_canvas.size = StageView.SCREEN
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP  # a full screen: no click reaches the F4 panel under it
 	_canvas.draw.connect(_draw_screen)
@@ -75,6 +87,7 @@ func _init(current: String, lives := 3) -> void:
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(over)
 	add_child(Tempest.Embers.new())
+	add_child(_hints)
 	_show()
 
 
@@ -88,9 +101,24 @@ func confirm() -> void:
 	_armed = -1
 	Tempest.Sound.play("click")
 	var id: String = _ids[cursor]
+	random_pick = ""
 	if id == RANDOM:
-		id = StageView.IDS[randi() % StageView.IDS.size()]
+		var pool := Array(StageView.IDS).filter(func(s: String) -> bool: return s != _last)
+		id = pool[randi() % pool.size()]
+		random_pick = id
+	_last = id
 	chosen.emit(id)
+
+
+## Stage `id`'s one-line layout tag, from the sim's own layout.
+static func layout_tag(id: String) -> String:
+	if id == RANDOM:
+		return "Any stage but the one just played"
+	var s := Stage.new(id)
+	var tag: String = "Walk-off: no ledges, the floor runs off the sides" if s.walk_off else "Ledges at both ends"
+	if not s.platforms.is_empty():
+		tag += ", %d platform%s" % [s.platforms.size(), "" if s.platforms.size() == 1 else "s"]
+	return tag
 
 
 ## Moves the cursor a tile; it wraps, and the short last row takes the tile nearest.
@@ -224,13 +252,38 @@ func _draw_screen() -> void:
 		if k != cursor:
 			_canvas.draw_rect(r, Color(Tempest.INK, 0.4))  # the others dim
 			_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.5), false, 1.0)
-	var hint := "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back"
+		if INFO and k < _thumbs.size():  # its name on a dark strip along the tile's foot
+			_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 18), Vector2(r.size.x, 18)), Color(Tempest.INK, 0.75))
+			_centred(r.position + Vector2(r.size.x / 2.0, r.size.y - 5), _names[k], 13)
+	if INFO:
+		_canvas.draw_string(_font, Vector2(40, PREVIEW.end.y + 70), layout_tag(_ids[cursor]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
+		if _ids[cursor] != RANDOM:
+			_draw_outline(_ids[cursor])
 	if not online:
 		_canvas.draw_rect(STOCKS, Color(Tempest.INK, 0.8))
 		_canvas.draw_rect(STOCKS, Color(Tempest.BRONZE, 0.7), false, 1.0)
 		_centred(STOCKS.get_center() + Vector2(0, 7), "<   STOCKS  %d   >" % stocks, 20)
-		hint += "      Q / E or shoulders: stocks"
-	_canvas.draw_string(_font, Vector2(40, 520), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
+	_hints.set_texts(KEYS_HINT + ("" if online else "      Q / E: stocks"), PAD_HINT + ("" if online else "      Shoulders: stocks"))
+
+
+## Stage `id`'s floor, platforms, ledges and side KO lines, from core/stage.gd, in OUTLINE at one scale for every stage.
+func _draw_outline(id: String) -> void:
+	var s := Stage.new(id)
+	var sub := float(Stage.SUB)
+	var at := func(x: float, y: float) -> Vector2:
+		return OUTLINE.position + (Vector2(x, y) - OUTLINE_WORLD.position) * OUTLINE.size / OUTLINE_WORLD.size
+	_canvas.draw_rect(OUTLINE, Color(Tempest.INK, 0.8))
+	var shift_l: float = (s.floor_left - Stage.FLOOR_LEFT) / sub  # Sim.apply_tuning moves the side lines with the floor
+	var shift_r: float = (s.floor_right - Stage.FLOOR_RIGHT) / sub
+	for x: float in [s.blast_left / sub + shift_l, s.blast_right / sub + shift_r]:
+		_canvas.draw_line(at.call(x, OUTLINE_WORLD.position.y), at.call(x, OUTLINE_WORLD.end.y), Color(0.8, 0.25, 0.2, 0.8), 1.0)
+	var top: Vector2 = at.call(s.floor_left / sub, s.floor_y / sub)
+	_canvas.draw_rect(Rect2(top, at.call(s.floor_right / sub, s.floor_bottom / sub) - top), Tempest.BRONZE)
+	for p: Vector3i in s.platforms:  # x from, x to, y: thin lines
+		_canvas.draw_line(at.call(p.x / sub, p.z / sub), at.call(p.y / sub, p.z / sub), Tempest.CREAM, 1.0)
+	if not s.walk_off:
+		for x: int in [s.floor_left, s.floor_right]:
+			_canvas.draw_circle(at.call(x / sub, s.floor_y / sub), 2.0, Tempest.GOLD)
 
 
 func _centred(at: Vector2, text: String, size: int) -> void:

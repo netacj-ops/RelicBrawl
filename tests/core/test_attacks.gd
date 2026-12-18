@@ -235,7 +235,7 @@ func test_jab_combo_by_pressing_or_holding() -> void:
 		_hold(_in(A))
 		if f.move != was and f.move >= 0:
 			log.append(_now()[1])
-	assert_eq(log, ["jab1", "jab2", "jab3"] as Array[String], "held: never a fourth jab")
+	assert_eq(log, ["jab1", "jab2"] as Array[String], "held: the finisher needs a fresh press (decision 77)")
 	assert_eq(f.state, S.IDLE)
 	# A Smash press continues the jab.
 	_reset(150, 1, 170)
@@ -608,3 +608,28 @@ func test_a_reload_after_an_edit_gives_the_new_numbers() -> void:
 	var ftilt: Moves.Move = after.get_move(Moves.id_of("ftilt"))
 	assert_eq([ftilt.hitboxes.size(), ftilt.hitboxes[0].damage], [1, 120], "the edit, and no stale hitbox")
 	assert_eq(before.get_move(Moves.id_of("ftilt")).hitboxes[0].damage, 90, "the old load is not changed")
+
+
+## Decision 77: the jab finisher needs a fresh press. Held Attack or Grab carry jab 1 into jab 2 but never into jab 3,
+## so jab 2 leads into a grab; a fresh Attack press still gives jab 3.
+func test_the_jab_finisher_needs_a_fresh_press() -> void:
+	var jab2: Moves.Move = sim.moves.get_move(Moves.id_of("jab2"))
+	for fresh in [false, true]:
+		_reset()
+		_hold(_in(A))
+		for k in 40:
+			if f.move == Moves.id_of("jab2") and f.state_frame >= jab2.next_from_whiff:
+				break
+			_hold(_in(A))
+		assert_eq([f.state, _now()[1]], [S.ATTACK, "jab2"], "held: jab 2, waiting")
+		if fresh:
+			_hold(N)
+			_hold(_in(A))
+			assert_eq(_now()[1], "jab3", "a fresh press: the finisher")
+			continue
+		_hold(_in(A | InputFrame.GRAB))
+		for k in 30:
+			if f.state != S.ATTACK:
+				break
+			_hold(_in(A))
+		assert_eq(f.state, S.GRAB, "Attack held and a Grab press: jab 2 into a grab")

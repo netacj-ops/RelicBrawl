@@ -3,11 +3,19 @@ extends CanvasLayer
 ## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
 ## (view/controls_screen.gd). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
 ## its release, like the stage select. Its helpers below also build the pause panel and the controls screen.
+## Every menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
+## desktop only, as a browser tab cannot close itself (decision 152).
 
 signal local
 signal host
 signal join(code: String)
 signal controls
+
+const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
+const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
+const PAD_HINT := "D-pad or stick: choose      Right button: confirm"
+
+static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 
 var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code
@@ -26,8 +34,11 @@ func _init() -> void:
 	row.add_child(_code)
 	add_button(row, "Join", func() -> void: join_code(_code.text)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_button(box, "Controls", controls.emit)
+	if not web:
+		add_button(box, "Quit", func() -> void: get_tree().quit())
 	box.add_child(_why)
 	_why.visible = false  # until a code is refused: no empty line under the menu
+	add_child(HintBar.new(KEYS_HINT, PAD_HINT))
 	first.grab_focus.call_deferred()
 
 
@@ -93,6 +104,50 @@ static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant) -
 	if focused != null and focused == armed and not focused.disabled:
 		click(focused)
 	return null
+
+
+## True for a press of a menu's one back: Esc, or a pad's bottom button (Special, as the selects' back).
+static func is_back(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	if not event.is_pressed() or event.is_echo():
+		return false
+	return (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_A)
+
+
+## A line of hints along a screen's foot: `keys` until a pad is used, then `pad`, and back on a key or the mouse.
+## Hidden when HINT_BAR is off.
+class HintBar extends Label:
+	var keys := ""
+	var pad := ""
+	var on_pad := false
+
+	func _init(on_keys: String, on_pad_text: String) -> void:
+		visible = HINT_BAR
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		offset_top = -34
+		offset_bottom = -12
+		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_theme_font_override("font", Tempest.BODY)
+		add_theme_font_size_override("font_size", 15)
+		add_theme_color_override("font_color", Tempest.MUTED)
+		set_texts(on_keys, on_pad_text)
+
+	func set_texts(on_keys: String, on_pad_text: String) -> void:
+		keys = on_keys
+		pad = on_pad_text
+		text = pad if on_pad else keys
+
+	func _input(event: InputEvent) -> void:
+		var stick := event as InputEventJoypadMotion
+		if event is InputEventJoypadButton or (stick != null and absf(stick.axis_value) > 0.5):
+			on_pad = true
+		elif event is InputEventKey or event is InputEventMouseButton:
+			on_pad = false
+		else:
+			return
+		text = pad if on_pad else keys
 
 
 ## What a click does: a toggle flips (its toggled signal), then pressed.

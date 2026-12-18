@@ -15,21 +15,31 @@ const ACT_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TURN, S.TEETER, S.RU
 const DROP_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TEETER]  # rule 15: may drop through
 const GETUP_NEAR := 48  # px: a target this near gets the getup attack or a roll away (rule 8a)
 const GETUP_ROOM := 72  # px: a roll needs this much stage on its side, or it goes the other way
-const KEEP_STATES: Array[int] = [S.SHIELD, S.SHIELD_STUN, S.JUMPSQUAT, S.GRAB_HOLD]  # a sit-out would drop what is held
 const DODGE_ABOVE := 8  # px: out of jumps and falling past this far over the ledge, it air dodges at it
+const KILL_FROM := 90000  # thousandths of a %: a punish uses the side smash from here
+const COMBO_DI_BELOW := 50000  # thousandths of a %: under this (and no deadly launch) it DIs out of the follow-up
+const STEEP_COS := 3420  # cos 70°: a launch steeper than this is DI'd sideways, toward centre stage
+const REACH := 34  # px: rule 11's reach; a lower level waits until 2 px nearer per level under 9 (it is hit first)
+const EDGE_GUARD_X := 60  # px: a target this near past the edge, around ledge height, gets a short-hop aerial
 
 
-## level 1-9 (the fighter select's CPU level): below 9 he sits out some 8-frame windows, (9 - level) in every 9, but
-## always recovers. 9, the online CPU's, is the full bot.
+## level 1-9 (the fighter select's CPU level). Every level plays all the time (decision 161): a lower one reacts
+## later, spaces worse, slips into busy but useless actions, and DIs, mashes, punishes, combos and edge-guards less
+## often (_skill). Every level recovers. 9, the online CPU's, is the full bot.
 static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	var f: Fighter = sim.fighters[me]
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
 		return N
-	if f.state == S.HELD:  # mash to get out (research [04] 1.5: a high-level CPU presses every 2 to 3 frames); the
-		# practice dummies stay neutral (MVP §9, attack audit #28)
-		return InputFrame.pack(InputFrame.ATTACK if sim.frame % 2 == 0 and mode == Mode.FIGHT else 0, 0, 0)
-	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY:
+	var fight: bool = mode == Mode.FIGHT  # the practice dummies neither DI nor mash (MVP §9, attack audit #28)
+	var sure: bool = _dice(sim.frame + 8, me + 4, _salt(sim)) < _skill(level)  # a second roll: this level gets it right
+	if f.state == S.HELD and fight and f.partner > 0 and sim.fighters[f.partner - 1].state == S.THROW:
+		return _di(f, _throw_angle(sim, f), _throw_percent(sim, f) >= COMBO_DI_BELOW) if sure else N
+	if (f.state == S.HELD or f.state == S.DIZZY) and fight:
+		return _mash(sim.frame, level)  # decision 162
+	if f.hitlag > 0 and (f.state == S.HITSTUN or f.state == S.TUMBLE) and f.launched == 0 and fight and sure:
+		return _di(f, f.kb_angle, f.doomed == 1 or f.percent >= COMBO_DI_BELOW)  # held through the freeze (decision 162)
+	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY or f.state == S.HELD:
 		return N
 	var press: bool = sim.frame % 2 == 0  # every press is a tap, so the hold buffer never keeps one alive
 	var fresh: bool = sim.frame % 8 < 4
@@ -38,7 +48,7 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	if f.state == S.RESPAWN:
 		return InputFrame.pack(0, 127 * home, 0)
 	if f.state == S.LEDGE_HANG:
-		return InputFrame.pack(0, 127 * st.ledge_side(f.ledge), 0) if fresh else N
+		return _ledge(f, st, _dice(sim.frame, me, _salt(sim)) if fight else 0, press, fresh)
 	var air: bool = f.ground < 0
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
@@ -53,17 +63,18 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		if f.jumps_left > 0:
 			return _tap(press, InputFrame.JUMP, 0, 0)
 		return InputFrame.pack(0, 127 * home, 0)
-	if mode == Mode.FIGHT and level < 9 and not (f.state in KEEP_STATES) and (sim.frame / 8 + me * 4) % 9 >= level:
-		return N  # a slow CPU: this window he does nothing
 	if mode == Mode.STAND:
 		return N
 	if mode == Mode.SHIELD:
 		return N if air else InputFrame.pack(InputFrame.SHIELD, 0, 0)
-	return _fight(sim, me, sim.fighters[t], _dice(sim.frame, me, _salt(sim)), press, fresh)
+	var slip: int = _dice(sim.frame + 4, me + 2, _salt(sim))  # a third roll: under (100 - skill) / 2 this window slips
+	var blunder: int = slip % 4 if slip < (100 - _skill(level)) / 2 else -1
+	return _fight(sim, me, sim.fighters[t], _dice(sim.frame, me, _salt(sim)), press, fresh, level, sure, blunder)
 
 
-## Rules 8a to 17 of MVP §9, first that fits.
-static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh: bool) -> int:
+## Rules 8a to 17 of MVP §9, first that fits, with decisions 161 to 164 woven in.
+static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh: bool, level: int, sure: bool,
+		blunder := -1) -> int:
 	var f: Fighter = sim.fighters[me]
 	var st: Stage = sim.stage
 	if f.state == S.KNOCKDOWN or f.state == S.DOWN_DAMAGE:
@@ -76,18 +87,45 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB  # to the edge it would drift to
 	if ground and t.state == S.DIZZY and absi(dx) <= 40 and absi(dy) <= 30:
 		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished
-	var safe: bool = t.state == S.RESPAWN or t.invincible()  # nothing can hurt him: no attack is started at him
-	var near: int = _threat(sim, me)  # any opponent's attack, not only the target's
+	if blunder >= 0 and ground and f.state in ACT_STATES:  # decision 161: a lower level slips, busy but wrong
+		match blunder:
+			0:
+				return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # a shield at nothing
+			1:
+				return _tap(press, InputFrame.JUMP, 0, 0)  # a hop in place
+			2:
+				return _tap(press, InputFrame.ATTACK, -60 * toward, 0)  # a tilt the wrong way
+			_:
+				return InputFrame.pack(0, -80 * toward, 0) if room >= GETUP_ROOM else N  # a step back
+	# nothing can hurt him (the respawn, or hanging intangible on the ledge): no attack is started at him
+	var safe: bool = t.state == S.RESPAWN or t.invincible() or (t.state == S.LEDGE_HANG and t.intangible())
+	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
 	var threat: bool = near >= 0
 	var a: Fighter = sim.fighters[near] if threat else t
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	if f.state in ACT_STATES and threat and dice < 45:  # decision 164: sometimes a spot dodge or a roll away instead
+		return _dodge(st, f, a, dice) if press else N
 	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(a) in [1, 2, 3]:
 		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
 	if f.state == S.SHIELD and threat and (a.hit_mask >> me) & 1 == 0 and not a.charging():  # not through a charge (#27)
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
+	var lag: int = _lag(t) if t.x >= st.floor_left and t.x <= st.floor_right else 0  # never punished off the stage
+	if f.shielding() and lag > 0 and absi(dx) <= REACH and absi(dy) <= 30 and sure:  # decision 164: out of shield
+		return _out_of_shield(st, f, t, dx, dice, press)
 	if f.state == S.GRAB_HOLD:
-		return _hold(f, t, dice, press)
+		return _hold(st, f, t, dice, press)
+	if ground and f.state in ACT_STATES and lag > 0 and not safe and absi(dx) <= REACH + 40 and absi(dy) <= 30 and sure:
+		return _punish(f, t, dx, dice, press, lag)  # decision 163: his move is over and he is still stuck in it
+	var tumbling: bool = (t.state == S.HITSTUN or t.state == S.TUMBLE) and t.stun > 0 and t.ground < 0
+	if (ground and (f.state in ACT_STATES or f.state == S.JUMPSQUAT) and tumbling and not safe and sure and absi(dx) <= 60
+			and dy < -16 and dy > -110 and t.x >= st.floor_left and t.x <= st.floor_right and room >= AERIAL_ROOM):
+		# decision 163, a combo: he flies up out of a hit over the stage, so it jumps after him (held: a full hop)
+		return InputFrame.pack(InputFrame.JUMP, 40 * toward, 0) if f.state == S.JUMPSQUAT else _tap(press, InputFrame.JUMP, 0, 0)
+	if ground and f.state in ACT_STATES and not safe and sure and f.jumps_left > 0:
+		var guard: int = _edge_guard(st, f, t, dy, press)
+		if guard != -1:
+			return guard
 	if ground and f.state in ACT_STATES and t.shielding() and f.facing == toward and absi(dx) <= 22 and absi(dy) <= 20 and dice < 60:
 		return _tap(press, InputFrame.GRAB, 0, 0)  # the answer to a shield: grab it
 	if ground and t.shielding() and absi(dx) <= 34 and absi(dy) <= 20 and dice < 85:  # rule 12 stopped at 34 px, out of
@@ -102,7 +140,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if f.state == S.JUMPSQUAT:
 			return InputFrame.pack(InputFrame.JUMP, 0, 0)  # held through the squat: a full hop reaches the top platform
 		return _tap(press, InputFrame.JUMP, 0, 0)
-	if not safe and ground and absi(dx) <= 34 and absi(dy) <= 30:
+	if not safe and ground and absi(dx) <= REACH - (9 - level) * 2 and absi(dy) <= 30:  # a lower level walks in too close  # a lower level swings from too far
 		if f.state == S.SHIELD or f.state == S.SHIELD_STUN:  # an Attack here is a grab: only in reach, else drop the shield
 			return _tap(press, InputFrame.GRAB, 0, 0) if absi(dx) <= 22 and f.facing == toward else N
 		if dice >= 85:
@@ -122,7 +160,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if not ground:
 		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
 		if not safe and absi(dx) <= 34 and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
-			return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
+			return _aerial(dx, dy, dice, press)
+		var out: int = (t.x - (st.floor_right if toward > 0 else st.floor_left)) * toward / SUB  # px he is past that edge
+		if f.state == S.AIR_ATTACK and f.jumps_left > 0 and out > 0 and out <= EDGE_GUARD_X and sure:
+			return InputFrame.pack(0, 127 * toward, 0)  # decision 163: an edge guard's aerial carries out to him
 		if (t.x < st.floor_left or t.x > st.floor_right) and room < AERIAL_ROOM:
 			return InputFrame.pack(0, 127 * signi(CENTRE_X * SUB - f.x), 0)  # never chases off stage, in the air either
 	var near_left: bool = t.x < st.floor_left and f.x - st.floor_left <= 16 * SUB
@@ -180,28 +221,186 @@ static func _target(sim: Sim, me: int) -> int:
 	return best
 
 
-## The nearest other fighter whose attack is out within 60 px sideways and 40 px up or down, or -1.
-static func _threat(sim: Sim, me: int) -> int:
+## The nearest other fighter whose attack has been out `react` frames or more and still has a hitbox to come, within
+## 60 px sideways and 40 px up or down, or -1. A move whose hitboxes are over is no threat: it is a punish (_lag).
+static func _threat(sim: Sim, me: int, react := 0) -> int:
 	var f: Fighter = sim.fighters[me]
 	var best := -1
 	var best_d := 0
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
 		var d: int = absi((o.x - f.x) / SUB)
-		if i != me and o.attacking() and d < 60 and absi((o.y - f.y) / SUB) < 40 and (best < 0 or d < best_d):
+		if (i != me and o.attacking() and o.state_frame >= react and _lag(o) == 0 and d < 60 and absi((o.y - f.y) / SUB) < 40
+				and (best < 0 or d < best_d)):
 			best = i
 			best_d = d
 	return best
 
 
-## Holding him: a pummel or two while the hold lasts, then a throw: back at high % (the Gladiator's kill throw), else
-## up (the Ronin's combo throw).
-static func _hold(f: Fighter, t: Fighter, dice: int, press: bool) -> int:
+## Decision 161: 0 to 100, how often this level gets a hard read right (DI, punish, combo, edge guard, out of shield):
+## level 9 always, level 1 about one time in eight.
+static func _skill(level: int) -> int:
+	return 12 + (clampi(level, 1, 9) - 1) * 11
+
+
+## Decision 162, DI (MVP §6.3): the stick square to the launch, so it bends the full di_max. To live, toward straight
+## up (Ultimate's "up and in" on a side launch); else toward the flat, out of the follow-up. A launch steeper than
+## 70° either way is bent sideways toward centre stage. No buttons, so nothing is buffered out of the freeze.
+static func _di(f: Fighter, angle: int, survive: bool) -> int:
+	var c: int = Fixed.icos(angle)
+	var turn: int  # +1 bends the launch counter-clockwise
+	if absi(c) < STEEP_COS:
+		var home: int = signi(CENTRE_X * SUB - f.x) if f.x != CENTRE_X * SUB else 1
+		turn = -home if Fixed.isin(angle) > 0 else home
+	else:
+		turn = (1 if c > 0 else -1) * (1 if survive else -1)
+	var d: int = angle + turn * 9000
+	return InputFrame.pack(0, 127 * Fixed.icos(d) / 10000, -127 * Fixed.isin(d) / 10000)
+
+
+## The world angle the holder's throw will launch held fighter f at, as Sim._throw_release works it out.
+static func _throw_angle(sim: Sim, f: Fighter) -> int:
+	var h: Fighter = sim.fighters[f.partner - 1]
+	var w: PackedInt32Array = h._moves.grab.throws[h.grab_kind]
+	var kb: int = Combat.knockback(_throw_percent(sim, f), Combat.kb_damage(w[2] * 100, 100000), w[5], w[4], false,
+		Combat.rage(h.percent), f._t)
+	var side: int = signi(f.x - h.x) if f.x != h.x else h.facing
+	return Combat.world_angle(Combat.launch_angle(w[3], kb, f.ground >= 0), Moves.Flip.F, h.facing, side)
+
+
+static func _throw_percent(sim: Sim, f: Fighter) -> int:
+	var h: Fighter = sim.fighters[f.partner - 1]
+	return f.percent + h._moves.grab.throws[h.grab_kind][2] * 100
+
+
+## Decision 162, the mash (research [04] 1.5): a count every `every` frames, a fresh button then a fresh stick push the
+## other way (the core counts one a frame at most). Level 9 every frame, level 1 every 4th.
+static func _mash(frame: int, level: int) -> int:
+	var every: int = 1 + (9 - clampi(level, 1, 9)) * 3 / 8
+	if frame % every != 0:
+		return N
+	var k: int = frame / every
+	if k % 2 == 0:
+		return InputFrame.pack(InputFrame.ATTACK, 0, 0)
+	return InputFrame.pack(0, 127 if k % 4 == 1 else -127, 0)
+
+
+## Decision 164, the ledge: it hangs a varied moment (dice % 16 frames past the options' first), then climbs (dice 0 to
+## 44), ledge-jumps (45 to 69) or rolls (70 to 99). Every option is pressed fresh: the hang buffers none.
+static func _ledge(f: Fighter, st: Stage, dice: int, press: bool, fresh: bool) -> int:
+	if f.state_frame < Fighter.ledge_wait(f.ledge_grabs) + dice % 16:
+		return N
+	if dice < 45:
+		return InputFrame.pack(0, 127 * st.ledge_side(f.ledge), 0) if fresh else N
+	return _tap(press, InputFrame.JUMP if dice < 70 else InputFrame.SHIELD, 0, 0)
+
+
+## Decision 164: a spot dodge (dice under 40), or a roll away from attacker a, the other way with no room behind.
+static func _dodge(st: Stage, f: Fighter, a: Fighter, dice: int) -> int:
+	if dice < 40:
+		return InputFrame.pack(InputFrame.SHIELD, 0, 127)
+	var away: int = -signi(a.x - f.x) if a.x != f.x else -f.facing
+	var room: int = (st.floor_right - f.x if away > 0 else f.x - st.floor_left) / SUB
+	return InputFrame.pack(InputFrame.SHIELD, 127 * (away if room >= GETUP_ROOM else -away), 0)
+
+
+## Frames left in fighter t's move once all its hitboxes are over (the punish window), else 0.
+static func _lag(t: Fighter) -> int:
+	var mv: Moves.Move = t._moves.get_move(t.move) if t.attacking() else null
+	if mv == null or mv.hitboxes.is_empty():
+		return 0
+	var last: int = 0
+	for h in mv.hitboxes:
+		last = maxi(last, h.last)
+	return maxi(mv.len - t.state_frame, 0) if t.state_frame > last else 0
+
+
+## Decision 164, out of shield, his move over: a shield grab in reach (dice 0 to 39), a jump-out-of-shield aerial
+## (to 64), an up smash out of the jump squat (to 84), or a roll away.
+static func _out_of_shield(st: Stage, f: Fighter, t: Fighter, dx: int, dice: int, press: bool) -> int:
+	if not press:
+		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # held between the presses, so the shield is not dropped
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	if dice < 40 and absi(dx) <= 22 and f.facing == toward:
+		return _tap(press, InputFrame.GRAB, 0, 0)
+	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
+	if dice < 65 and room >= AERIAL_ROOM:
+		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * toward, 0)
+	if dice < 85:
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+	return _dodge(st, f, t, 99)
+
+
+## Decision 163, a punish: in reach, the side smash at kill % when his lag outlasts its start-up, a grab (dice 0 to 29),
+## or the jab (the side tilt when it faces away); out of reach, it runs in, and from a run the dash attack.
+static func _punish(f: Fighter, t: Fighter, dx: int, dice: int, press: bool, lag: int) -> int:
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	if absi(dx) > REACH:
+		if f.state == S.RUN or f.state == S.DASH:
+			return _tap(press, InputFrame.ATTACK, 127 * toward, 0)
+		return InputFrame.pack(0, 127 * toward, 0) if press else N
+	if t.percent >= KILL_FROM and lag > _startup(f, "fsmash"):
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
+	if dice < 30 and absi(dx) <= 22 and f.facing == toward:
+		return _tap(press, InputFrame.GRAB, 0, 0)
+	return _tap(press, InputFrame.ATTACK, 60 * toward if f.facing != toward else 0, 0)
+
+
+## Frames until fighter f's move `name` first hits.
+static func _startup(f: Fighter, name: String) -> int:
+	var mv: Moves.Move = f._moves.get_move(Moves.NAMES.find(name))
+	if mv == null or mv.hitboxes.is_empty():
+		return 99
+	var first: int = mv.hitboxes[0].first
+	for h in mv.hitboxes:
+		first = mini(first, h.first)
+	return first
+
+
+## Decision 163, the edge guard, from the stage: a target hanging on the ledge but not intangible (the 2-frame
+## window) gets the down smash; one off the stage, up to EDGE_GUARD_X px past the edge and between 50 px above the
+## CPU and 30 px under it, gets a short-hop aerial out at him. Only within 40 px of that edge. -1: none fits.
+static func _edge_guard(st: Stage, f: Fighter, t: Fighter, dy: int, press: bool) -> int:
+	var side: int = -1 if t.x < st.floor_left else (1 if t.x > st.floor_right else 0)
+	if side == 0:
+		return -1
+	var mine: int = (st.floor_right - f.x if side > 0 else f.x - st.floor_left) / SUB
+	var past: int = (t.x - (st.floor_right if side > 0 else st.floor_left)) * side / SUB
+	if mine > 40:
+		return -1
+	if t.state == S.LEDGE_HANG:
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN) if not t.intangible() and mine <= 24 else -1
+	if past <= EDGE_GUARD_X and dy >= -50 and dy <= 30 and t.state != S.RESPAWN:
+		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * side, 0)
+	return -1
+
+
+## Decision 164, the aerial by where he is: the up air above, the down air below (both on the right stick, so the left
+## one does not fast fall), the neutral air close in or on a low roll, else the forward or back air toward him.
+static func _aerial(dx: int, dy: int, dice: int, press: bool) -> int:
+	if absi(dx) <= 20 and dy <= -14:
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+	if absi(dx) <= 20 and dy >= 14:
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
+	if absi(dx) <= 12 or dice < 20:
+		return _tap(press, InputFrame.ATTACK, 0, 0)
+	return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
+
+
+## Decision 164, holding him: a pummel or two while the hold lasts, then a throw. At kill % toward the nearer side
+## blast line (forward or back); else up (dice 0 to 34), down (to 64), forward (to 84) or back.
+static func _hold(st: Stage, f: Fighter, t: Fighter, dice: int, press: bool) -> int:
 	if dice < 40 and t.hold > 60000:
 		return _tap(press, InputFrame.ATTACK, 0, 0)
 	if t.percent >= 100000:
-		return InputFrame.pack(0, -127 * f.facing, 0)
-	return InputFrame.pack(0, 0, -127)
+		var ahead: int = st.blast_right - f.x if f.facing > 0 else f.x - st.blast_left
+		var behind: int = f.x - st.blast_left if f.facing > 0 else st.blast_right - f.x
+		return InputFrame.pack(0, 127 * f.facing * (1 if ahead <= behind else -1), 0)
+	if dice < 35:
+		return InputFrame.pack(0, 0, -127)
+	if dice < 65:
+		return InputFrame.pack(0, 0, 127)
+	return InputFrame.pack(0, 127 * f.facing * (1 if dice < 85 else -1), 0)
 
 
 ## Frames until fighter t's move puts out its first hitbox (0 or less once it has, 99 with no move).

@@ -74,6 +74,24 @@ static func knockback(p: int, d: int, kbg: int, bkb: int, crouch: bool, rage: in
 	return mini(kb, KB_CAP)
 
 
+## Ultimate's set knockback: the formula above with the target at 10 % and d = set_kb, no rage. The same at any %.
+static func set_knockback(set_kb: int, kbg: int, bkb: int, crouch: bool, t: Tuning) -> int:
+	return knockback(10000, set_kb * 1000, kbg, bkb, crouch, 100000, t)
+
+
+## The hit path's knockback: the hitbox's set knockback if it has one, else knockback(). d: kb_damage.
+static func hit_knockback(h: Moves.Hitbox, p: int, d: int, crouch: bool, rage: int, t: Tuning) -> int:
+	if h.set_kb > 0:
+		return set_knockback(h.set_kb, h.kbg, h.bkb, crouch, t)
+	return knockback(p, d, h.kbg, h.bkb, crouch, rage, t)
+
+
+## Heavy armour: a hit on frame `frame` of the target's move `mv` whose knockback is at most the move's armour_kb
+## moves him not at all (he still takes the damage and the hitlag). mv null: he is not attacking.
+static func armoured(kb: int, mv: Moves.Move, frame: int) -> bool:
+	return mv != null and frame >= mv.armour_from and frame <= mv.armour_to and kb <= mv.armour_kb * 1000
+
+
 ## The Sakurai angle (361), decided by the victim.
 static func sakurai(kb: int, grounded: bool) -> int:
 	if not grounded:
@@ -186,8 +204,9 @@ static func lsi(speed: int, angle: int, sy: int) -> int:
 	return speed
 
 
-## One SDI push in sub-pixels, screen y (down is +): always 2 u along the stick.
-static func sdi(sx: int, sy: int) -> Vector2i:
+## One SDI push in sub-pixels, screen y (down is +): always 2 u along the stick, times the hitbox's SDI strength
+## in hundredths (shield SDI passes 100: Ultimate ignores the move's strength there).
+static func sdi(sx: int, sy: int, strength: int = 100) -> Vector2i:
 	var x: int = _axis(sx)
 	var y: int = _axis(sy)
 	var l: int = Fixed.isqrt(x * x + y * y)
@@ -195,7 +214,7 @@ static func sdi(sx: int, sy: int) -> Vector2i:
 		return Vector2i.ZERO
 	x = x * 1000 / l
 	y = y * 1000 / l
-	return Vector2i(SDI_PUSH * x / 1000, SDI_PUSH * y / 1000)
+	return Vector2i(SDI_PUSH * strength / 100 * x / 1000, SDI_PUSH * strength / 100 * y / 1000)
 
 
 ## The touch test of §5: hit = [ax, ay, bx, by, r, ...], hurt = [ax, ay, bx, by, r, ...], capsules in sub-pixels.

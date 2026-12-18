@@ -8,11 +8,13 @@ extends RefCounted
 ## past InputReader.TRIGGER). A device is {"binds": {action: [codes]}, "tap_jump": bool, "light_attack": bool}:
 ## tap_jump = up on the stick (or the up key) jumps; light_attack = while Attack is held, and while the sim may still
 ## use its press, the stick stays at InputReader.MODIFIER, so Attack never smashes or jumps (the owner's pick, MVP §1.3).
+## A pad device also has "right_stick": one of RIGHT_STICK_MODES (decision 159); a file saved before it reads "smash".
 
 const VERSION := 1
 const KEYBOARDS := 2  # players 1 and 2 have a keyboard (MVP §2.1); every player has a pad device
 const ACTIONS: PackedStringArray = ["left", "right", "up", "down", "mod", "jump", "attack", "smash", "shield",
 	"special", "grab", "taunt"]
+const RIGHT_STICK_MODES: PackedStringArray = ["smash", "tilt", "special"]  # Ultimate's C-stick setting: Smash, Tilt, Special
 const ACTION_NAMES := {"mod": "Walk modifier"}  # the others are their own word, capitalised
 ## Keyboard 1: the owner's layout (MVP §1.3). Keyboard 2: as it always was, but it walks with Numpad Add, not Ctrl: in
 ## a browser Ctrl with W or T closes or opens a tab. VERSION stays, so a file saved with Ctrl keeps it.
@@ -56,7 +58,7 @@ static func defaults() -> Array[Dictionary]:
 		var player := {}
 		if p < KEYBOARDS:
 			player["keys"] = {"binds": KEYS_DEFAULT[p].duplicate(true), "tap_jump": p == 0, "light_attack": p == 0}
-		player["pad"] = {"binds": PAD_DEFAULT.duplicate(true), "tap_jump": true, "light_attack": false}
+		player["pad"] = {"binds": PAD_DEFAULT.duplicate(true), "tap_jump": true, "light_attack": false, "right_stick": "smash"}
 		out.append(player)
 	return out
 
@@ -113,9 +115,14 @@ static func _parse(data: Variant) -> Variant:
 
 ## Copies a saved device into `into` (a default one) if it has the same fields and actions, and only good codes.
 static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool:
-	if typeof(saved) != TYPE_DICTIONARY or saved.size() != into.size() or typeof(saved.get("binds")) != TYPE_DICTIONARY:
+	if typeof(saved) != TYPE_DICTIONARY or typeof(saved.get("binds")) != TYPE_DICTIONARY:
+		return false
+	var older: int = 1 if into.has("right_stick") and not saved.has("right_stick") else 0  # saved before the right stick's mode
+	if saved.size() + older != into.size():
 		return false
 	if typeof(saved.get("tap_jump")) != TYPE_BOOL or typeof(saved.get("light_attack")) != TYPE_BOOL:
+		return false
+	if into.has("right_stick") and not str(saved.get("right_stick", "smash")) in RIGHT_STICK_MODES:
 		return false
 	var binds: Dictionary = saved.binds
 	if binds.size() != into.binds.size():
@@ -136,6 +143,8 @@ static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool
 		into.binds[action] = kept
 	into.tap_jump = saved.tap_jump
 	into.light_attack = saved.light_attack
+	if into.has("right_stick"):
+		into.right_stick = str(saved.get("right_stick", "smash"))
 	return true
 
 
@@ -230,6 +239,18 @@ static func assign(dev: Dictionary, action: String, code: String) -> String:
 		return ""
 	var kept: Array = dev.binds[other].filter(func(c: String) -> bool: return c != code)
 	dev.binds[other] = kept + old.filter(func(c: String) -> bool: return not c in kept)
+	return other
+
+
+## `action` gets `code` beside its other inputs (decision 158); an action of this device that held it loses it. Returns
+## that action, or "".
+static func add(dev: Dictionary, action: String, code: String) -> String:
+	var other: String = action_of(dev, code)
+	if other == action:
+		return ""
+	if other != "":
+		dev.binds[other].erase(code)
+	dev.binds[action].append(code)
 	return other
 
 

@@ -449,3 +449,15 @@ func test_two_jump_buttons_anywhere_in_jumpsquat_give_a_short_hop() -> void:
 	for k in 10:
 		inputs.append(_in(J))
 	assert_between(_rise(inputs), 33, 35, "both buttons on jumpsquat step 1 only")
+
+
+## Decision 97: sliding off an edge drops a waiting Attack or Smash press (the physics calls this as he leaves without
+## a jump), so a buffered jab is no aerial; other presses keep waiting.
+func test_sliding_off_drops_waiting_ground_presses() -> void:
+	_stand(Fixture.moves())
+	f._read(InputFrame.pack(A | InputFrame.SMASH | J, 0, 0))
+	f.prev_input = InputFrame.pack(A | InputFrame.SMASH | J, 0, 0)
+	f._read(N)
+	assert_eq([f._waiting(A), f._waiting(InputFrame.SMASH), f._waiting(J)], [true, true, true])
+	f._drop_ground_presses()
+	assert_eq([f._waiting(A), f._waiting(InputFrame.SMASH), f._waiting(J)], [false, false, true])

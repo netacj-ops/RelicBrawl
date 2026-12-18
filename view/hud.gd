@@ -33,6 +33,21 @@ const FX_FRAMES := 5  # sim frames per cell: the sheets' 90 ms
 const BURST_SCALE := 0.5  # the burst sheet is 112 px wide; over a 15 px head at full size it reads loud
 const FADED := 0.45  # a card's alpha with a fighter behind it
 const NEVER := -(1 << 30)
+## Match flow and the meter's feel (decisions 45, 46, 120, 123, 124): each a look the owner samples, so each has a switch.
+const COUNTDOWN := true  # 3, 2, 1, GO from the sim's start_left (45)
+const COUNT_EMBER := true  # the ember sheet behind each numeral; drop it if the sample reads loud
+const GAME_BEAT := true  # "GAME" 12 frames after the final KO, the winner's name 30 after (46); off: the old band
+const GAME_AT := 12
+const NAME_AT := 42
+const POP := 0.25  # a numeral or GAME pops in at 1.25x and settles to 1.0 over POP_FRAMES
+const POP_FRAMES := 8
+const PERCENT_FEEL := true  # the meter's pop and shake grow with the hit; the tenths and % sign smaller (120)
+const PLACE_ON_OUT := true  # an OUT card shows the place he went out in (123)
+const LAST_STOCK_PULSE := true  # the last stock's ring pulses (124)
+const PULSE_FRAMES := 40
+## The meter's colour ramp at 0, 60, 110, 160 and 300 %: white, gold, ember, red, maroon (Ultimate's, warmer).
+const RAMP: Array[Color] = [Color.WHITE, Color("ecc46e"), Color("e07a3c"), RED, MAROON]
+const RAMP_AT: Array[int] = [0, 60000, 110000, 160000, 300000]
 
 var sim: Sim
 var colours: Array[Color] = []
@@ -46,7 +61,8 @@ var online := false  # the second line is ONLINE_KEYS then
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's, a stalled match's or the ending's lines, mid-screen
-var after_win := ""  # the keys under the winner's name
+var after_win := ""  # the keys under the winner's name (the old band, GAME_BEAT off)
+var game_age := -1  # sim frames since the final KO, once the win stands (main.gd); -1 = none
 var corner := ""  # online: ping and rollback, top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
@@ -61,6 +77,7 @@ var _frame: StyleBoxTexture = Tempest.frame_box(true)
 var _frame_l: StyleBoxTexture = Tempest.frame_box()
 var _shake_at := PackedInt32Array()  # the sim frame each meter's shake began: it plays out on stepped frames only
 var _shake_p := PackedInt32Array()  # the percent that started it: a rollback that drops below it cuts the shake
+var _shake_hit := PackedInt32Array()  # the damage of the hit that started it, which sizes the pop and the shake
 var _lives_seen := PackedInt32Array()  # each fighter's lives last frame: a drop starts the lost-stock animation
 var _lost_at := PackedInt32Array()  # the sim frame his last stock was lost, NEVER once a rollback gave it back
 var _glint_at := {}  # fighter -> the sim frame a KO he scored was heard
@@ -90,6 +107,7 @@ func tick() -> void:
 		_shake_at.resize(n)
 		_shake_at.fill(-SHAKE_FRAMES)
 		_shake_p.resize(n)
+		_shake_hit.resize(n)
 		_lives_seen.resize(n)
 		_lost_at.resize(n)
 		_lost_at.fill(NEVER)
@@ -111,6 +129,7 @@ func tick() -> void:
 		if p > _seen[i]:
 			_shake_at[i] = sim.frame
 			_shake_p[i] = p
+			_shake_hit[i] = p - _seen[i]
 		elif p < _shake_p[i]:
 			_shake_at[i] = -SHAKE_FRAMES
 		_seen[i] = p
@@ -163,25 +182,77 @@ func shake_left(i: int) -> int:
 	return clampi(SHAKE_FRAMES - (sim.frame - _shake_at[i]), 0, SHAKE_FRAMES) if _shake_at.size() > i else 0
 
 
-## Meter i's offset in view px: up to 3 px, fading; from a hash of the frame and the player, so replays and peers agree.
+## Meter i's offset in view px, fading; from a hash of the frame and the player, so replays and peers agree. Up to 3 px,
+## or with PERCENT_FEEL 2 px for a tap up to 5 px for a 15 % hit (decision 120).
 func jiggle(i: int) -> Vector2:
 	var left: int = shake_left(i)
 	if left == 0:
 		return Vector2.ZERO
 	var h: int = hash([sim.frame, i]) & 0xffff
-	return Vector2((h & 0xff) / 127.5 - 1.0, (h >> 8) / 127.5 - 1.0) * 3.0 * left / SHAKE_FRAMES
+	return Vector2((h & 0xff) / 127.5 - 1.0, (h >> 8) / 127.5 - 1.0) * shake_size(i) * left / SHAKE_FRAMES
 
 
-## The meter's colour: white, through red, to maroon at 300 % (Ultimate's).
+## Meter i's shake at its start, in view px, from the damage of the hit that started it.
+func shake_size(i: int) -> float:
+	return clampf(2.0 + _shake_hit[i] / 5000.0, 2.0, 5.0) if PERCENT_FEEL else 3.0
+
+
+## Meter i's number's scale: a hit pops it to 1.05x (a tap) up to 1.2x (20 % and more), back to 1.0 over 4 frames.
+func percent_scale(i: int) -> float:
+	var age: int = SHAKE_FRAMES - shake_left(i)
+	if not PERCENT_FEEL or age >= 4:
+		return 1.0
+	return 1.0 + clampf(_shake_hit[i] / 100000.0, 0.05, 0.2) * (4 - age) / 4.0
+
+
+## The meter's colour along RAMP: white, gold, ember, red, maroon at 300 %.
 static func percent_colour(percent: int) -> Color:
-	var u: float = clampf(percent / 300000.0, 0.0, 1.0)
-	return Color.WHITE.lerp(RED, u * 2.0) if u < 0.5 else RED.lerp(MAROON, u * 2.0 - 1.0)
+	for k in range(1, RAMP_AT.size()):
+		if percent < RAMP_AT[k]:
+			return RAMP[k - 1].lerp(RAMP[k], float(maxi(percent - RAMP_AT[k - 1], 0)) / (RAMP_AT[k] - RAMP_AT[k - 1]))
+	return MAROON
 
 
 ## "78.9%": tenths cut, never above 999.0.
 static func percent_text(percent: int) -> String:
 	var p: int = mini(percent, 999000)
 	return "%d.%d%%" % [p / 1000, (p / 100) % 10]
+
+
+## percent_text split where the meter draws it smaller: ["78", ".9%"].
+static func percent_parts(percent: int) -> PackedStringArray:
+	var t: String = percent_text(percent)
+	var dot: int = t.find(".")
+	return PackedStringArray([t.left(dot), t.substr(dot)])
+
+
+## The countdown from the sim's start_left (saved state, so a rollback or a late joiner draws it right): ["3", age] with
+## the sim frames that numeral has shown, 60 each, then ["GO", age] for Sim.GO_FRAMES; ["", 0] when there is none.
+static func countdown(start_left: int) -> Array:
+	if start_left <= 0:
+		return ["", 0]
+	if start_left <= Sim.GO_FRAMES:
+		return ["GO", Sim.GO_FRAMES - start_left]
+	var step: int = (Sim.START_COUNT - Sim.GO_FRAMES) / 3
+	var k: int = start_left - Sim.GO_FRAMES - 1
+	return [str(k / step + 1), step - 1 - k % step]
+
+
+## Fighter i's place while he is OUT ("3rd"): the results' rule (ResultsScreen.placings), so the card and the results agree.
+func placing(i: int) -> String:
+	for row: Array in ResultsScreen.placings(sim, sim.start_lives):
+		if row[1] == i:
+			return ResultsScreen.PLACES[row[0] - 1]
+	return ""
+
+
+## 0 to 1: the pulse on fighter i's ring round his last stock, from the sim frame (it holds while paused); 0 with more
+## stocks, out, or in a one-stock match, where every stock is the last.
+func last_pulse(i: int) -> float:
+	var f: Fighter = sim.fighters[i]
+	if not LAST_STOCK_PULSE or f.lives != 1 or sim.start_lives <= 1 or f.state == Fighter.State.OUT:
+		return 0.0
+	return 0.5 - 0.5 * cos(sim.frame * TAU / PULSE_FRAMES)
 
 
 func _paint() -> void:
@@ -225,8 +296,22 @@ func _paint() -> void:
 		var mw: float = _font.get_string_size(_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 40
 		_plate(Rect2(VIEW.x / 2 - mw / 2, 90, mw, 32))
 		_text_centred(Vector2(VIEW.x / 2, 112), _message, 18, Tempest.CREAM)
+	var count: Array = countdown(sim.start_left)
+	if COUNTDOWN and count[0] != "" and banner == "":
+		var middle := Vector2(VIEW.x / 2, 236)
+		if COUNT_EMBER:
+			_fx("ember", middle, count[1], 6.0)  # the 9 px sheet, at a numeral's size
+		var fade: float = clampf(sim.start_left / 10.0, 0.0, 1.0) if count[0] == "GO" else 1.0  # GO fades its last 10
+		_pop(Vector2(VIEW.x / 2, 262), count[0], 72, Color(Tempest.GOLD, fade), count[1])
 	var w: int = sim.winner()
-	if w != -1 and banner == "" and not results:
+	if GAME_BEAT and w != -1 and banner == "" and not results:
+		if game_age >= GAME_AT:  # the final KO's burst plays first
+			_band(Rect2(0, 200, VIEW.x, 110), 0.55)
+			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else "GAME", 64, Tempest.GOLD, game_age - GAME_AT)
+		if w >= 0 and game_age >= NAME_AT:
+			var won: String = "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w).to_upper()
+			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, colours[w].lightened(0.45), true)
+	elif w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
 		var won: String = "DRAW" if w == -2 else "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w).to_upper()  # as the results name him
 		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else colours[w].lightened(0.45), true)
@@ -303,11 +388,27 @@ func _meter(i: int) -> void:
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
 	_text(box.position + Vector2(14, 15), _clip(who_label, 13, box.size.x - 70.0), 13, _a(Color(colours[i].lightened(0.4), dim)))
 	var at := box.position + Vector2(14, 48) + jiggle(i).round()
-	if out:
-		_text(at, "OUT", 28, _a(Color(0.6, 0.56, 0.62)), Color.BLACK, _head)
+	var grey := _a(Color(0.6, 0.56, 0.62))
+	if out and PLACE_ON_OUT:  # the place he went out in, "4th", and a small OUT after it
+		var place: String = placing(i)
+		_text(at, place, 28, grey, Color.BLACK, _head)
+		_text(at + Vector2(_head.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 6, 0), "OUT", 13, grey, Color.BLACK, _head)
+	elif out:
+		_text(at, "OUT", 28, grey, Color.BLACK, _head)
 	else:
 		var c := percent_colour(f.percent).lerp(Color.WHITE, 0.6 * hit)  # a flash as it rises
-		_text(at, percent_text(f.percent), 28, _a(c), Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK, _head)
+		var line := Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK
+		if PERCENT_FEEL:  # the whole number large, the tenths and % sign smaller, popping about the number's middle
+			var parts: PackedStringArray = percent_parts(f.percent)
+			var big: float = _head.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+			var k: float = percent_scale(i)
+			var mid := at + Vector2(big / 2, -10)
+			_canvas.draw_set_transform(mid * (1.0 - k), 0.0, Vector2(k, k))
+			_text(at, parts[0], 28, _a(c), line, _head)
+			_text(at + Vector2(big + 1, 0), parts[1], 17, _a(c), line, _head)
+			_canvas.draw_set_transform(Vector2.ZERO)
+		else:
+			_text(at, percent_text(f.percent), 28, _a(c), line, _head)
 	var who: String = String(sim.fighter_names[i]) if i < sim.fighter_names.size() else ""
 	if who != "" and not _faces.has(who):  # kept: a texture loaded in _draw is freed before the frame draws it
 		_faces[who] = load(PORTRAIT % who) if ResourceLoader.exists(PORTRAIT % who) else null
@@ -317,7 +418,8 @@ func _meter(i: int) -> void:
 		_canvas.draw_texture_rect_region(face, bust, Rect2(8, 0, 80, 80), _a(Color(1, 1, 1, dim)))
 		_canvas.draw_rect(bust, _a(Color(Tempest.BRONZE, 0.8 * dim)), false, 1.0)
 	_fx("glint", bust.get_center(), glint_age(i))  # he scored a KO: a glint over his bust
-	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), colours[i], face, HEADS.get(who, Rect2()), lost)
+	var ring: Color = colours[i].lerp(Color.WHITE, 0.6 * last_pulse(i))  # the last stock's ring pulses (124)
+	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, face, HEADS.get(who, Rect2()), lost)
 	_alpha = 1.0
 
 
@@ -496,6 +598,14 @@ func _text(at: Vector2, s: String, size: int, colour: Color, outline := Color.BL
 	var f: Font = font if font != null else _font
 	_canvas.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(outline, outline.a * colour.a))
 	_canvas.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
+
+
+## A Cinzel callout centred on `at` that pops in: POP larger at `age` 0, settled by POP_FRAMES.
+func _pop(at: Vector2, s: String, size: int, colour: Color, age: int) -> void:
+	var k: float = 1.0 + POP * maxi(POP_FRAMES - age, 0) / POP_FRAMES
+	_canvas.draw_set_transform(at * (1.0 - k), 0.0, Vector2(k, k))  # scaled about `at`
+	_text_centred(at, s, size, colour, true)
+	_canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## head: in Cinzel (titles, the winner); else Alegreya.

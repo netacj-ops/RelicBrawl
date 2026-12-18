@@ -718,3 +718,52 @@ func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
 	assert_eq(_kinds(fx), ["hit_strong"], "nothing listed: nothing goes")
 	pair[1].hitlag = 0
 	assert_eq(_tick(fx, pair), Vector2.ZERO, "its main shake had not started: withdrawn with the wrong guess")
+
+
+## Decision 32: the KO burst points back into the stage against the way he left (snapped to 8 ways), on the view's edge
+## at the exit point, every other cell (half as long), in his own colour; a fall at under a px a frame points along the
+## crossed line's inward normal.
+func test_a_ko_burst_points_back_the_way_he_came_half_as_long_in_his_colour() -> void:
+	var fx := _effects()
+	var ko := {"type": "ko", "player": 1, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2,
+		"line": Sim.Line.LEFT, "dx": -900, "dy": -1000, "attacker": 0, "target": 1}
+	fx.step(_one(ko))
+	var b: Dictionary = fx._fx[0]
+	assert_eq([b.kind, b.at, b.colour], ["ko_burst", Vector2(0, 135), Color.BLUE], "on the edge, in his colour")
+	assert_almost_eq(float(b.angle), PI / 4.0, 0.001, "off the left going up: it points right and down, back in")
+	assert_eq(int(b.life), Effects.KO_CELLS * int(fx.sheets.ko_burst.ticks), "26 frames, half the sheet's 52")
+	fx.clear()
+	fx.step(_one(ko.merged({"x": 240 * Fighter.SUB, "y": 400 * Fighter.SUB, "line": Sim.Line.BOTTOM, "dx": 30, "dy": 1500}, true)))
+	assert_almost_eq(float(fx._fx[0].angle), -PI / 2.0, 0.001, "a fall off the bottom: straight up")
+	fx.clear()
+	fx.step(_one(ko.merged({"x": 600 * Fighter.SUB, "line": Sim.Line.RIGHT, "dx": 0, "dy": 0}, true)))
+	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "no speed past the right line: it points left, in")
+	fx.view = Rect2(160, 90, 320, 180)
+	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "the camera moves: the aim stays")
+	await wait_process_frames(2)  # _draw runs with the dark edge
+	assert_eq(_kinds(fx), ["ko_burst"])
+	var none: Array[Dictionary] = []
+	for k in 25:
+		fx.step(none)
+	assert_eq(_kinds(fx), ["ko_burst"], "frame 26: its last cell")
+	fx.step(none)
+	assert_eq(_kinds(fx), [], "then gone")
+
+
+## Decision 33: the KO shake is 5 px over 14 frames along the burst, sign strictly alternating, fading.
+func test_the_ko_shake_runs_along_the_burst() -> void:
+	var fx := _effects()
+	var pair := _pair()
+	var ko := {"type": "ko", "player": 0, "x": 240 * Fighter.SUB, "y": -200 * Fighter.SUB, "lives": 1,
+		"line": Sim.Line.TOP, "dx": 800, "dy": -900, "attacker": 1, "target": 0}
+	var first: Vector2 = fx.step(_one(ko), pair)
+	var aim := Vector2(-1, 1).normalized()  # off the top going right: back in is left and down
+	assert_true(first.is_equal_approx(-aim * 5.0), "5 px along the burst at once: %s" % first)
+	var last := first
+	for k in 13:
+		var v := _tick(fx, pair)
+		assert_almost_eq(absf(v.normalized().dot(aim)), 1.0, 0.0001, "frame %d: along the burst" % (k + 1))
+		assert_lt(v.dot(last), 0.0, "frame %d: the sign turns" % (k + 1))
+		assert_lt(v.length(), last.length(), "fading")
+		last = v
+	assert_eq(_tick(fx, pair), Vector2.ZERO, "14 frames")

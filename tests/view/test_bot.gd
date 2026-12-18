@@ -211,8 +211,9 @@ func test_a_bot_match_ends_with_a_winner() -> void:
 	assert_ne(sim.winner(), -1, "a winner (or a draw) within 3 minutes")
 
 
-func test_the_bot_is_neutral_while_frozen_stunned_or_dizzy() -> void:
-	for what in ["hitlag", "hitstun", "tumble", "dizzy"]:
+## Dizzy is no longer neutral: it mashes (decision 162, test_a_dizzy_cpu_mashes_out).
+func test_the_bot_is_neutral_while_frozen_or_stunned() -> void:
+	for what in ["hitlag", "hitstun", "tumble"]:
 		var sim := _settled()
 		var me: Fighter = sim.fighters[1]
 		me.x = sim.fighters[0].x + 20 * SUB  # next to the standing target, facing it
@@ -232,9 +233,6 @@ func test_the_bot_is_neutral_while_frozen_stunned_or_dizzy() -> void:
 			"tumble":
 				me.state = S.TUMBLE
 				me.stun = 10
-			"dizzy":
-				me.state = S.DIZZY
-				me.stun = 1000
 		var inputs := 0
 		for frame in 64:
 			sim.frame = frame
@@ -281,8 +279,9 @@ func test_the_bot_starts_no_aerial_toward_a_near_edge() -> void:
 	for at: int in [240, 102]:  # centre stage, then 12 px from the left edge
 		me.spawn(at, 180)
 		target.x = (at - 10) * SUB
-		var input := Bot.think(sim, 1, FIGHT)
-		assert_eq(InputFrame.held(input, InputFrame.ATTACK), at == 240, "an aerial toward the target from x %d px" % at)
+		var input := Bot.think(sim, 1, FIGHT)  # decision 164: the down air is on the right stick (Smash)
+		assert_eq(InputFrame.buttons(input) & (InputFrame.ATTACK | InputFrame.SMASH) != 0, at == 240,
+			"an aerial toward the target from x %d px" % at)
 
 
 ## Rule 8a (MVP §9): lying, it waits a moment after the bound, then takes one of the getup options: the getup attack
@@ -445,7 +444,7 @@ func test_the_bot_starts_no_aerial_while_drifting_out_over_a_near_edge() -> void
 			me.spawn(edge - side * 7, 175)
 			me.vx = side * 400 if out else -side * 400
 			var input := Bot.think(sim, 1, FIGHT)
-			assert_eq(InputFrame.held(input, InputFrame.ATTACK), not out,
+			assert_eq(InputFrame.buttons(input) & (InputFrame.ATTACK | InputFrame.SMASH) != 0, not out,
 				"an aerial, side %d, drifting %s" % [side, "out" if out else "in"])
 
 
@@ -616,23 +615,6 @@ func test_the_cpu_walks_in_to_grab_a_shield() -> void:
 
 
 
-## The fighter select's CPU level: 9 is the full bot; level 1 sits out 8 of every 9 eight-frame windows.
-func test_a_low_level_cpu_sits_out_most_windows() -> void:
-	var sim := _sim()
-	var acted := 0
-	for k in 18:
-		sim.frame = k * 8
-		if Bot.think(sim, 1, Bot.Mode.FIGHT, 1) != InputFrame.NEUTRAL:
-			acted += 1
-	assert_lt(acted, 4, "level 1: about 2 windows in 18")
-	var full := 0
-	for k in 18:
-		sim.frame = k * 8
-		if Bot.think(sim, 1, Bot.Mode.FIGHT) == Bot.think(sim, 1, Bot.Mode.FIGHT, 9):
-			full += 1
-	assert_eq(full, 18, "level 9: the full bot")
-
-
 ## Stream 18: in SHIELD or SHIELD_STUN an Attack press is a grab, so near a target who is not shielding the CPU grabs
 ## only in reach (22 px, facing him); at 30 px it presses no grab and no Attack, it drops the shield.
 func test_in_shield_the_cpu_grabs_only_in_reach() -> void:
@@ -650,28 +632,6 @@ func test_in_shield_the_cpu_grabs_only_in_reach() -> void:
 				assert_eq(grabs, 0, "state %d at %d px: no grab pressed" % [state, c[0]])
 			else:
 				assert_gt(grabs, 0, "state %d at %d px: it grabs" % [state, c[0]])
-
-
-## Stream 18: a slow CPU's sit-out does not drop a held shield (nor a jump squat or a grab hold).
-func test_a_sit_out_keeps_a_held_shield() -> void:
-	var sim := _settled()
-	var me: Fighter = sim.fighters[1]
-	var target: Fighter = sim.fighters[0]
-	me.x = target.x + 24 * SUB
-	me.facing = -1
-	me.state = S.SHIELD
-	me.state_frame = 1
-	target.state = S.ATTACK
-	target.move = Moves.NAMES.find("ftilt")
-	target.state_frame = 2
-	target.hit_mask = 0
-	var sat := 0
-	for k in 72:
-		sim.frame = k
-		if (k / 8 + 4) % 9 >= 1:  # a level 1 sit-out frame
-			sat += 1
-			assert_true(InputFrame.held(Bot.think(sim, 1, FIGHT, 1), InputFrame.SHIELD), "frame %d" % k)
-	assert_gt(sat, 0)
 
 
 ## Stream 18: the dice mix in the match seed (and the percents and stocks): two seeds play two different CPU matches,
@@ -744,3 +704,376 @@ func test_with_3_fighters_the_cpu_turns_to_the_nearer_one() -> void:
 			shields += 1
 			assert_true(InputFrame.held(Bot.think(sim, 0, FIGHT), InputFrame.SHIELD), "frame %d: shields fighter 3" % k)
 	assert_gt(shields, 0)
+
+
+## Fighter `me`'s first frame from `from` on (stepping 16, a dice window's start) whose dice lies in [lo, hi).
+func _dice_frame(sim: Sim, me: int, lo: int, hi: int, from := 0) -> int:
+	var k := from
+	while true:
+		var d: int = Bot._dice(k, me, Bot._salt(sim))
+		if d >= lo and d < hi:
+			return k
+		k += 16
+	return -1
+
+
+## Decision 161: every level plays all the time. Levels 1, 5 and 9 all give an input in every 8-frame window while
+## going for a far target (before, level 1 sat out 8 windows in 9). They differ in skill: frozen in a launch's hitlag,
+## level 9 DIs on every dice roll, level 1 on under a third of them.
+func test_levels_differ_in_skill_not_idle_time() -> void:
+	var sim := _settled()
+	for level: int in [1, 5, 9]:
+		var idle := 0
+		for k in 36:
+			var acted := false
+			for j in 8:
+				sim.frame = k * 8 + j
+				acted = acted or Bot.think(sim, 1, FIGHT, level) != N
+			idle += int(not acted)
+		assert_eq(idle, 0, "level %d: 8-frame windows with no input" % level)
+	var me: Fighter = sim.fighters[1]
+	me.state = S.TUMBLE
+	me.stun = 30
+	me.hitlag = 5
+	me.launched = 0
+	me.kb_angle = 4000
+	me.percent = 150000
+	var di := {}
+	for level: int in [1, 9]:
+		di[level] = 0
+		for k in 64:
+			sim.frame = k * 16
+			di[level] += int(Bot.think(sim, 1, FIGHT, level) != N)
+	assert_eq(di[9], 64, "level 9 DIs every time")
+	assert_lt(di[1], 22, "level 1 seldom DIs")
+
+
+## Decision 161: a lower level slips into busy, useless actions (a shield at nothing, a hop in place, a tilt the
+## wrong way, a step back) on under half its dice rolls at level 1; level 9 never does. 150 px from him, the full bot
+## runs at him: any button, or the stick away from him, is a slip.
+func test_a_low_level_cpu_slips() -> void:
+	var sim := _settled()
+	_on_floor(sim.fighters[1], 300, -1)
+	var slips := {1: 0, 9: 0}
+	for level: int in [1, 9]:
+		for k in 64:
+			sim.frame = k * 16
+			var input := Bot.think(sim, 1, FIGHT, level)
+			slips[level] += int(InputFrame.buttons(input) != 0 or InputFrame.stick_x(input) > 0)
+	assert_eq(slips[9], 0, "level 9 slips")
+	assert_between(slips[1], 10, 40, "level 1 slips, of 64 rolls")
+
+
+## Decision 162, DI: frozen in a hit's hitlag the CPU holds the stick square to the launch (no button), so it bends the
+## full di_max: toward straight up when it could die (150 %), toward the flat at 0 %, a steep launch toward centre
+## stage. Through the real sim, the launch it starts is bent the same way as against a dummy that holds nothing.
+func test_the_cpu_dis_a_launch() -> void:
+	var tuning := Tuning.new()
+	# [angle, percent, x px, the bend: +1 counter-clockwise]
+	for c: Array in [[4000, 150000, 240, 1], [4000, 0, 240, -1], [14000, 150000, 240, -1], [14000, 0, 240, 1],
+			[9000, 150000, 330, 1], [9000, 150000, 150, -1]]:
+		var angles: Array[int] = []
+		for mode: int in [STAND, FIGHT]:
+			var sim := _settled()
+			var me: Fighter = sim.fighters[1]
+			me.spawn(c[2], 120)
+			me.state = S.TUMBLE
+			me.state_frame = 0
+			me.stun = 40
+			me.hitlag = 1
+			me.launched = 0
+			me.kb_angle = c[0]
+			me.kb_speed = 2000
+			me.percent = c[1]
+			var input := Bot.think(sim, 1, mode)
+			if mode == FIGHT:
+				assert_eq(InputFrame.buttons(input), 0, "%s: no button" % [c])
+				var bent: int = Combat.di(c[0], InputFrame.stick_x(input), InputFrame.stick_y(input), tuning)
+				assert_eq(wrapi(bent - c[0] + 18000, 0, 36000) - 18000, c[3] * tuning.di_max, "%s: the full bend" % [c])
+			sim.step(PackedInt32Array([N, input]))
+			assert_eq(me.launched, 1)
+			angles.append(me.kb_angle)
+		assert_eq(signi(wrapi(angles[1] - angles[0] + 18000, 0, 36000) - 18000), c[3], "%s: the launch is bent" % [c])
+
+
+## Decision 162: held while the holder throws, the CPU holds the DI for that throw's launch (worked out as the sim
+## does): at 150 % a forward throw is bent up, against a dummy (STAND) that holds nothing.
+func test_the_cpu_dis_a_throw() -> void:
+	var angles: Array[int] = []
+	for mode: int in [STAND, FIGHT]:
+		var sim := _settled()
+		var me: Fighter = sim.fighters[1]
+		_on_floor(sim.fighters[0], 240, 1)
+		_on_floor(me, 256, -1)
+		me.percent = 150000
+		sim._catch(0, 1)
+		var angle := -1
+		for n in 60:
+			sim.step(PackedInt32Array([InputFrame.pack(0, 127, 0) if n == 1 else N, Bot.think(sim, 1, mode)]))
+			for e in sim.events:
+				if e.type == "throw":
+					angle = me.kb_angle
+			if angle >= 0:
+				break
+		angles.append(angle)
+	assert_gt(angles[0], 0, "thrown")
+	assert_gt(angles[1], angles[0], "the CPU's throw launch is bent up: %s" % [angles])
+
+
+## Decision 162, the mash: held at 100 %, a level 9 CPU breaks out sooner than a level 1, and both far sooner than
+## the dummy who mashes nothing. Dizzy, the level 9 CPU's mash cuts the stun to under half.
+func test_a_cpu_mashes_out_of_holds_and_dizzy() -> void:
+	var held: Array[int] = []
+	for c: Array in [[STAND, 9], [FIGHT, 1], [FIGHT, 9]]:
+		var sim := _settled()
+		_on_floor(sim.fighters[0], 240, 1)
+		_on_floor(sim.fighters[1], 256, -1)
+		sim.fighters[1].percent = 100000
+		sim._catch(0, 1)
+		var n := 0
+		while sim.fighters[1].state == S.HELD and n < 600:
+			sim.step(PackedInt32Array([N, Bot.think(sim, 1, c[0], c[1])]))
+			n += 1
+		held.append(n)
+	assert_lt(held[2], held[1], "level 9 out before level 1: %s" % [held])
+	assert_lt(held[1], held[0], "level 1 out before the dummy: %s" % [held])
+	var dizzy: Array[int] = []
+	for mode: int in [STAND, FIGHT]:
+		var sim := _settled()
+		var me: Fighter = sim.fighters[1]
+		me.state = S.DIZZY
+		me.stun = 1000
+		var n := 0
+		while me.state == S.DIZZY and n < 300:
+			sim.step(PackedInt32Array([N, Bot.think(sim, 1, mode)]))
+			n += 1
+		dizzy.append(n)
+	assert_lt(dizzy[1] * 2, dizzy[0], "dizzy frames, dummy and CPU: %s" % [dizzy])
+
+
+## Decisions 163 and 164: a move whose hitboxes are over is no threat but a punish. Next to a side smash in its end
+## lag, in SHIELD the CPU acts out of it (grab, jump, up smash or roll) on every press frame, where before it held the
+## shield through his lag; standing, it attacks or grabs on every press frame, with no pause.
+func test_a_whiffed_move_is_punished() -> void:
+	var sim := _settled()
+	var t: Fighter = sim.fighters[0]
+	var me := _on_floor(sim.fighters[1], t.x / SUB + 20, -1)
+	t.state = S.ATTACK
+	t.move = Moves.NAMES.find("fsmash")
+	t.hit_mask = 0
+	t.charge = 0
+	t.invincibility = 0
+	var last := 0
+	for h in t._moves.get_move(t.move).hitboxes:
+		last = maxi(last, h.last)
+	t.state_frame = last + 1
+	assert_gt(Bot._lag(t), 0, "his lag")
+	assert_eq(Bot._threat(sim, 1), -1, "a move in its lag is no threat")
+	for state: int in [S.SHIELD, S.IDLE]:
+		me.state = state
+		me.state_frame = 5
+		var idle := 0
+		for k in range(0, 640, 2):
+			sim.frame = k
+			var input := Bot.think(sim, 1, FIGHT)
+			var acts: int = InputFrame.buttons(input) & (InputFrame.ATTACK | InputFrame.SMASH | InputFrame.GRAB | InputFrame.JUMP)
+			idle += int(acts == 0 and InputFrame.stick_x(input) == 0)
+		assert_eq(idle, 0, "state %d: press frames with no punish" % state)
+
+
+## Decision 164, out of shield, directly: the four options by the dice.
+func test_out_of_shield_options() -> void:
+	var sim := _settled()
+	var t: Fighter = sim.fighters[0]
+	var me := _on_floor(sim.fighters[1], t.x / SUB + 20, -1)
+	me.state = S.SHIELD
+	var st: Stage = sim.stage
+	assert_eq(Bot._out_of_shield(st, me, t, -20, 10, true), InputFrame.pack(InputFrame.GRAB, 0, 0), "grab")
+	assert_eq(Bot._out_of_shield(st, me, t, -20, 50, true), InputFrame.pack(InputFrame.JUMP | InputFrame.ATTACK, -127, 0),
+		"a jump-out-of-shield aerial")
+	assert_eq(Bot._out_of_shield(st, me, t, -20, 70, true), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP), "up smash")
+	assert_eq(Bot._out_of_shield(st, me, t, -20, 90, true), InputFrame.pack(InputFrame.SHIELD, 127, 0), "a roll away")
+	assert_eq(Bot._out_of_shield(st, me, t, -20, 90, false), InputFrame.pack(InputFrame.SHIELD, 0, 0), "held between presses")
+
+
+## Decision 163, a punish through the sim: he whiffs a side smash away from the CPU 20 px off; within his move it hits
+## him, from every dice window tried.
+func test_the_cpu_lands_a_punish_on_a_whiff() -> void:
+	var misses := PackedStringArray()
+	for w in 8:
+		var sim := _settled()
+		var t: Fighter = sim.fighters[0]
+		_on_floor(t, 200, -1)
+		_on_floor(sim.fighters[1], 220, -1)
+		t.invincibility = 0
+		sim.frame = w * 16
+		var len: int = t._moves.get_move(Moves.NAMES.find("fsmash")).len
+		var hit := false
+		for n in len + 20:
+			sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT) if n == 0 else N,
+				Bot.think(sim, 1, FIGHT)]))
+			for e in sim.events:
+				hit = hit or (e.type in ["hit", "grab"] and e.attacker == 1)
+			if hit:
+				break
+		if not hit:
+			misses.append("window %d" % w)
+	assert_eq(", ".join(misses), "", "a whiff not punished")
+
+
+## Decision 163, a combo: he flies up out of a hit 50 px over the CPU, over the stage; it jumps after him on every
+## press frame (before, half its rolls chose the up tilt or up smash, which do not reach him there).
+func test_the_cpu_jumps_after_a_launched_target() -> void:
+	var sim := _settled()
+	_on_floor(sim.fighters[1], 240, -1)
+	var t: Fighter = sim.fighters[0]
+	t.spawn(236, 150)
+	t.state = S.TUMBLE
+	t.stun = 20
+	t.invincibility = 0
+	var wrong := 0
+	for k in range(0, 640, 2):
+		sim.frame = k
+		wrong += int(not InputFrame.held(Bot.think(sim, 1, FIGHT), InputFrame.JUMP))
+	assert_eq(wrong, 0, "press frames with no jump")
+
+
+## Decision 163, the edge guard: 10 px inside an edge, with the target 30 px past it at ledge height (recovering), the
+## CPU short-hops an aerial out at him (before, rule 14 waited), and is back on the stage or the ledge after, in 10 of
+## 10 seeds. Re-hanging with no intangibility left, he gets the down smash; intangible, nothing.
+func test_the_cpu_edge_guards() -> void:
+	var lost := PackedStringArray()
+	for side in [1, -1]:
+		var sim := _sim()
+		var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+		_on_floor(sim.fighters[1], edge - side * 10, side)
+		sim.fighters[0].spawn(edge + side * 30, 205)
+		sim.fighters[0].invincibility = 0
+		sim.frame = 0
+		assert_eq(Bot.think(sim, 1, FIGHT), InputFrame.pack(InputFrame.JUMP | InputFrame.ATTACK, 127 * side, 0), "side %d" % side)
+		for seed_value in range(1, 11):
+			sim = Sim.new(2, seed_value, 3, Tuning.new(), Fixture.moves())
+			var me := _on_floor(sim.fighters[1], edge - side * 10, side)
+			sim.fighters[0].spawn(edge + side * 30, 205)
+			sim.fighters[0].invincibility = 0
+			var left := false
+			for n in 300:
+				_step(sim, OFF, FIGHT)
+				left = left or me.x * side > edge * SUB * side
+			if not left or me.lives != 3 or not (me.ground >= 0 or me.state == S.LEDGE_HANG):
+				lost.append("seed %d side %d: out %s, lives %d" % [seed_value, side, left, me.lives])
+		# hanging on this edge's ledge
+		var hang: Fighter = sim.fighters[0]
+		var i: int = 1 if side == 1 else 0
+		hang.state = S.LEDGE_HANG
+		hang.ledge = i
+		hang.x = sim.stage.ledge_x(i) - sim.stage.ledge_side(i) * Fighter.HANG_X
+		hang.y = sim.stage.floor_y + Fighter.HANG_Y
+		hang.state_frame = 30
+		hang.invincibility = 0
+		_on_floor(sim.fighters[1], edge - side * 10, side)
+		sim.fighters[1].lives = 3
+		var downs := 0
+		var attacks := 0
+		for invuln: int in [0, 40]:
+			hang.invuln = invuln
+			for k in range(0, 64, 2):
+				sim.frame = k
+				var b: int = InputFrame.buttons(Bot.think(sim, 1, FIGHT))
+				if invuln == 0:
+					downs += int(b == InputFrame.SMASH)
+				else:
+					attacks += int(b & (InputFrame.ATTACK | InputFrame.SMASH | InputFrame.JUMP) != 0)
+		assert_eq(downs, 32, "side %d: the down smash at a hanging fighter with no intangibility" % side)
+		assert_eq(attacks, 0, "side %d: nothing started at an intangible one" % side)
+	assert_eq(", ".join(lost), "", "an edge guard that did not go out or come back")
+
+
+## Decision 164, the ledge: hanging from a fresh grab at different dice windows, the CPU climbs, ledge-jumps and rolls.
+func test_the_cpu_varies_its_ledge_options() -> void:
+	var seen := {}
+	for w in 24:
+		var sim := _sim()
+		var me: Fighter = sim.fighters[1]
+		sim.fighters[0].spawn(240, 150)
+		me.spawn(sim.stage.floor_left / SUB - 8, 232)
+		me.state = S.LEDGE_HANG
+		me.ledge = 0
+		me.facing = 1
+		me.state_frame = 0
+		me.ledge_grabs = 1
+		me.invuln = 30
+		sim.frame = w * 16
+		for n in 80:
+			_step(sim, OFF, FIGHT)
+			if me.state != S.LEDGE_HANG:
+				break
+		seen[me.state] = true
+	for state: int in [S.LEDGE_CLIMB, S.LEDGE_JUMP, S.LEDGE_ROLL]:
+		assert_true(seen.has(state), "state %d among %s" % [state, seen.keys()])
+
+
+## Decision 164, throws and aerials, directly. Below kill %, the four throws by the dice; at kill %, toward the nearer
+## side blast line. In the air: the up air above, the down air below, the neutral air close, the side air else.
+func test_the_cpu_varies_throws_and_aerials() -> void:
+	var sim := _settled()
+	var st: Stage = sim.stage
+	var me := _on_floor(sim.fighters[1], 240, 1)
+	var t: Fighter = sim.fighters[0]
+	t.hold = 0
+	t.percent = 0
+	var throws := {}
+	for dice in 100:
+		throws[Bot._hold(st, me, t, dice, true)] = true
+	assert_eq(throws.size(), 4, "four throws")
+	t.percent = 120000
+	for c: Array in [[400, 1, 1], [400, -1, 1], [100, 1, -1], [100, -1, -1]]:  # [x px, facing, the stick's x sign]
+		me.x = c[0] * SUB
+		me.facing = c[1]
+		assert_eq(signi(InputFrame.stick_x(Bot._hold(st, me, t, 50, true))), c[2], "at %s" % [c])
+	assert_eq(Bot._aerial(0, -30, 50, true), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP))
+	assert_eq(Bot._aerial(0, 30, 50, true), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_DOWN))
+	assert_eq(Bot._aerial(8, 0, 50, true), InputFrame.pack(InputFrame.ATTACK, 0, 0))
+	assert_eq(Bot._aerial(-30, 0, 50, true), InputFrame.pack(InputFrame.ATTACK, -127, 0))
+
+
+## Decision 164, dodges: against an attack coming, on a dice roll from 35 to 44 the CPU spot-dodges (under 40) or
+## rolls away from him, through the sim.
+func test_the_cpu_dodges_an_attack_sometimes() -> void:
+	for c: Array in [[35, 40, S.SPOT_DODGE], [40, 45, S.ROLL_B]]:
+		var sim := _settled()
+		var t: Fighter = sim.fighters[0]
+		_on_floor(t, 200, 1)
+		var me := _on_floor(sim.fighters[1], 240, -1)
+		t.invincibility = 0
+		sim.frame = _dice_frame(sim, 1, c[0], c[1])
+		var seen := false
+		for n in 12:
+			sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT) if n == 0 else N,
+				Bot.think(sim, 1, FIGHT)]))
+			seen = seen or me.state == c[2]
+		assert_true(seen, "state %d" % c[2])
+
+
+## The gate (decisions 161 to 164): a higher level beats a lower one. Two-Life matches over fixed seeds, sides
+## swapped each seed: level 9 beats level 1 in all 6, level 9 beats level 5 and level 5 beats level 1 in 4 of 6.
+func test_higher_levels_beat_lower_ones() -> void:
+	for c: Array in [[9, 1, 6], [9, 5, 4], [5, 1, 4]]:  # [high, low, wins of 6 needed]
+		var wins := 0
+		for seed_value in range(1, 7):
+			wins += int(_level_match(seed_value, c[0], c[1]) == 0)
+		assert_gte(wins, c[2], "level %d beat level %d in %d of 6" % [c[0], c[1], wins])
+
+
+## A two-Life match on seed `seed_value`: 0 if level `high` won, 1 if `low` did, -1 for none in 5 minutes.
+func _level_match(seed_value: int, high: int, low: int) -> int:
+	var sim := Sim.new(2, seed_value, 2, Tuning.new(), Fixture.moves())
+	var hi: int = seed_value % 2  # the seat the higher level plays
+	var levels: Array[int] = [low, low]
+	levels[hi] = high
+	for n in 5 * 60 * 60:
+		if sim.winner() != -1:
+			break
+		sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, levels[0]), Bot.think(sim, 1, FIGHT, levels[1])]))
+	var w: int = sim.winner()
+	return -1 if w < 0 or w >= 2 else (0 if w == hi else 1)

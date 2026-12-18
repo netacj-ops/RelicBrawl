@@ -19,6 +19,8 @@ func before_all() -> void:
 func before_each() -> void:
 	InputReader.seats.fill(-1)
 	InputReader._left.clear()
+	InputReader._dirs.clear()
+	InputReader.keys_used.fill(false)
 	Bindings.players = Bindings.defaults()
 	InputReader._attack.clear()
 
@@ -37,6 +39,7 @@ func after_each() -> void:
 func after_all() -> void:
 	Bindings.path = _controls_path
 	Bindings.players = Bindings.defaults()
+	InputReader.keys_used.fill(false)
 	InputReader.seats.fill(-1)
 	InputReader._left.clear()
 	InputReader._attack.clear()
@@ -91,6 +94,103 @@ func test_light_attacks_memory_ages_while_the_switch_is_off() -> void:
 	keys.light_attack = true
 	var f: int = InputReader.keys_frame(keys, func(code: String) -> bool: return code == right, 0)
 	assert_eq(InputFrame.stick_x(f), 127, "30 frames later: D runs, no phantom press holds the stick back")
+
+
+## Decision 76: a press does not age in the fighter's own hit freeze, so light attack's memory of a click must not
+## either: a click in the freeze still holds the stick when the freeze ends, as the sim still has the press.
+func test_light_attacks_memory_does_not_age_in_his_own_hit_freeze() -> void:
+	var keys: Dictionary = Bindings.device(0, "keys")
+	var lmb := "mouse:%d" % MOUSE_BUTTON_LEFT
+	var right := "key:%d" % KEY_D
+	InputReader.keys_frame(keys, func(code: String) -> bool: return code == lmb, 0, true)  # a click in the freeze
+	for i in 30:
+		InputReader.keys_frame(keys, func(_code: String) -> bool: return false, 0, true)
+	var f: int = InputReader.keys_frame(keys, func(code: String) -> bool: return code == right, 0)
+	assert_eq(InputFrame.stick_x(f), InputReader.MODIFIER, "30 frozen frames later the click still waits: D is held at 86")
+	for i in Fighter.BUFFER:
+		f = InputReader.keys_frame(keys, func(code: String) -> bool: return code == right, 0)
+	assert_eq(InputFrame.stick_x(f), 127, "out of the freeze it ages again, and runs out")
+
+
+## Decision 157: with both opposite keys held the one pressed last wins; both on one frame, neither; letting the
+## winner go gives the other back.
+func test_the_last_key_pressed_wins_on_opposite_directions() -> void:
+	var keys: Dictionary = Bindings.device(1, "keys")  # no light attack, no stick jump: the bare push
+	var held: Array = []
+	var frame := func() -> int: return InputReader.keys_frame(keys, func(code: String) -> bool: return code in held, 2)
+	var L := "key:%d" % KEY_LEFT
+	var R := "key:%d" % KEY_RIGHT
+	var U := "key:%d" % KEY_UP
+	var D := "key:%d" % KEY_DOWN
+	held.assign([L])
+	assert_eq(InputFrame.stick_x(frame.call()), -127)
+	held.assign([L, R])
+	assert_eq(InputFrame.stick_x(frame.call()), 127, "Right went down last: right")
+	assert_eq(InputFrame.stick_x(frame.call()), 127, "and stays right while both are held")
+	held.assign([L])
+	assert_eq(InputFrame.stick_x(frame.call()), -127, "Right let go: left again")
+	held.assign([L, R])
+	frame.call()
+	held.assign([R])
+	frame.call()
+	held.assign([L, R])
+	assert_eq(InputFrame.stick_x(frame.call()), -127, "Left pressed again while Right is held: left")
+	held.assign([])
+	frame.call()
+	held.assign([L, R])
+	assert_eq(InputFrame.stick_x(frame.call()), 0, "both on one frame: neither")
+	held.assign([D])
+	frame.call()
+	held.assign([D, U])
+	assert_eq(InputFrame.stick_y(frame.call()), -127, "Up after Down: up")
+	held.assign([L, R])
+	assert_eq(InputFrame.stick_x(InputReader.keys_frame(keys, func(code: String) -> bool: return code in held)), 0,
+		"a lone frame with no memory (slot -1) still cancels")
+
+
+## Decision 156: a gamepad skips a seat whose keyboard has been played, so a lone pad plays against keyboard 1.
+func test_a_lone_pad_plays_against_the_keyboard() -> void:
+	assert_eq(InputReader.join(PAD), 0, "nobody has played keyboard 1 yet: the pad is player 1")
+	InputReader.leave(PAD)
+	InputReader._left.clear()
+	InputReader.read(0)
+	assert_false(InputReader.keys_used[0], "an idle keyboard is not played")
+	_key(KEY_K)
+	InputReader.read(0)
+	_key(KEY_K, false)
+	assert_true(InputReader.keys_used[0], "K on keyboard 1: played")
+	assert_eq(InputReader.join(PAD), 1, "the pad is player 2, against keyboard 1")
+	InputReader.leave(PAD)
+	InputReader._left.clear()
+	InputReader.keys_used[1] = true
+	assert_eq(InputReader.join(PAD), 2, "both keyboards played: player 3")
+	InputReader.seats.assign([-1, 7, 8, 9])
+	InputReader.leave(PAD)
+	assert_eq(InputReader.join(PAD), 0, "no other seat free: it shares keyboard 1's, as before")
+
+
+## Decision 159: the right stick by the pad's mode. Smash (the default) aims a smash; Tilt holds Attack and Special
+## holds Special, with the left stick at RIGHT_AIM that way: past a tilt, under every flick, crouch and smash.
+func test_the_right_stick_mode_smash_tilt_or_special() -> void:
+	var pad: Dictionary = Bindings.device(0, "pad")
+	var nothing := func(_code: String) -> bool: return false
+	var right_stick := func(sticks: Dictionary) -> int:
+		return InputReader.pad_frame(pad, nothing, func(axis: int) -> int: return sticks.get(axis, 0))
+	var f: int = right_stick.call({JOY_AXIS_RIGHT_X: 127})
+	assert_eq([InputFrame.buttons(f), InputFrame.c_dir(f), InputFrame.stick_x(f)], [InputFrame.SMASH, InputFrame.C_RIGHT, 0], "Smash")
+	pad.right_stick = "tilt"
+	f = right_stick.call({JOY_AXIS_RIGHT_X: 127, JOY_AXIS_LEFT_X: -127})
+	assert_eq([InputFrame.buttons(f), InputFrame.c_dir(f), InputFrame.stick_x(f), InputFrame.stick_y(f)],
+		[InputFrame.ATTACK, InputFrame.C_NONE, InputReader.RIGHT_AIM, 0], "Tilt: Attack, the stick right at 64 over the left stick")
+	f = right_stick.call({JOY_AXIS_RIGHT_Y: 127})
+	assert_eq([InputFrame.stick_x(f), InputFrame.stick_y(f)], [0, InputReader.RIGHT_AIM], "down")
+	assert_true(InputReader.RIGHT_AIM >= Fighter.TILT_STICK and InputReader.RIGHT_AIM < Fighter.CROUCH_STICK
+		and InputReader.RIGHT_AIM < Fighter.DIVE_STICK and InputReader.RIGHT_AIM < Fighter.JUMP_STICK, "a tilt, no crouch, fast fall or jump")
+	pad.right_stick = "special"
+	f = right_stick.call({JOY_AXIS_RIGHT_Y: -127})
+	assert_eq([InputFrame.buttons(f), InputFrame.stick_y(f)], [InputFrame.SPECIAL, -InputReader.RIGHT_AIM], "Special: up special")
+	f = right_stick.call({JOY_AXIS_LEFT_X: 100})
+	assert_eq([InputFrame.buttons(f), InputFrame.stick_x(f)], [0, 100], "the right stick at rest: the left stick again")
 
 
 func test_no_pad_reads_as_keys_or_neutral() -> void:
@@ -157,7 +257,7 @@ func test_keyboard_1s_real_keys_give_its_frames() -> void:
 	_key(KEY_S)
 	assert_eq(InputReader.read(0), InputFrame.pack(0, 86, 86, NONE, true), "Shift: 86 on both axes (MVP §2.2)")
 	_key(KEY_A)
-	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 86, NONE, true), "A and D together: no push")
+	assert_eq(InputReader.read(0), InputFrame.pack(0, -86, 86, NONE, true), "A after D: the last key wins (decision 157)")
 
 
 ## Keyboard 2's default keys: no stick jump, no light attack.
@@ -180,7 +280,8 @@ func test_keyboard_2s_real_keys_give_its_frames() -> void:
 		"Numpad 4 + Left + Up: aimed up, the stick's y reads 0, Left still moves")
 	_key(KEY_UP, false)
 	_key(KEY_RIGHT)
-	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT), "Left and Right: left first")
+	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_RIGHT),
+		"Right after Left: the last key wins, the push and the aim (decision 157)")
 
 
 ## A gamepad in player 1's seat: Ultimate's layout (MVP §2.2), the triggers from half way, both sticks.

@@ -95,3 +95,16 @@ func test_the_results_take_no_confirm_until_the_reveal_ends() -> void:
 	_push(pad, true)
 	_push(pad, false)
 	assert_signal_emitted(screen, "again", "after the reveal the pad's confirm picks Again")
+
+
+## Decision 52: the winner's pose waits on its first frame through the fade, then plays once in full.
+func test_the_winners_pose_starts_after_the_fade() -> void:
+	var sim := _sim(2)
+	sim.fighters[1].lives = 0
+	sim.fighters[1].state = Fighter.State.OUT
+	var screen := ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false)
+	add_child_autofree(screen)
+	screen._t = ResultsScreen.FADE * 0.5
+	assert_eq(screen.pose_frame(), 0, "held through the fade")
+	screen._t = ResultsScreen.FADE + 1.0
+	assert_eq(screen.pose_frame(), 60, "then from its start")

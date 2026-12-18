@@ -4,10 +4,13 @@ extends "res://core/fighter_attack.gd"
 
 
 ## Called by the Sim when a hit breaks the shield, and by SHIELD when holding empties it. The breaking hit's freeze
-## has no SDI: shield SDI is a shieldstun rule (MVP §6.6).
-func break_shield() -> void:
+## has no SDI: shield SDI is a shieldstun rule (MVP §6.6). The breaking hit's `push` (signed, as a block's) carries
+## him sideways through the pop, fading as a launch does, so at an edge it can take him off (decision 90, Ultimate).
+func break_shield(push: int = 0) -> void:
 	shield_hp = _t.shield_reset
-	kb_speed = 0
+	kb_speed = absi(push)
+	if push != 0:
+		kb_angle = 0 if push > 0 else 18000
 	rebound = 0
 	stun = 0
 	sdi_wait = -1
@@ -29,6 +32,7 @@ func block(shieldstun: int, push: int) -> void:
 func parry(shieldstun: int, push: int) -> void:
 	block(shieldstun, push * PARRY_PUSH / 100)
 	parried = 1
+	invuln = 1  # intangible through his own parry freeze (decision 86): invuln does not run down while he is frozen
 
 
 ## Shield held: SHIELD, using up a waiting Shield press (MVP §2.4). On this step only its holding runs.

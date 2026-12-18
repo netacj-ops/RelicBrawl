@@ -151,8 +151,10 @@ func _attack() -> void:
 	if mv.kind == Moves.Kind.DASH and state_frame < BOOST_GRAB_FRAMES and _grab_press():
 		_start_grab(1)  # the boost grab: a dash grab that keeps the dash attack's speed
 		return
+	# Grab or a held Attack continues a jab, but the finisher needs a fresh press: jab 2 into a grab or tilt (decision 77)
+	var more: bool = mv.next >= 0 and _moves.get_move(mv.next).next >= 0
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.ATTACK)
-			or _use(InputFrame.SMASH) or _use(InputFrame.GRAB) or InputFrame.held(_input, InputFrame.ATTACK)):  # Grab continues a jab
+			or _use(InputFrame.SMASH) or (more and (_use(InputFrame.GRAB) or InputFrame.held(_input, InputFrame.ATTACK)))):
 		_start_attack(mv.next, facing)
 	elif state_frame >= mv.len - _hit_cut(mv) or (state_frame >= mv.iasa - _hit_cut(mv) and _wants_to_act()):
 		_enter(State.IDLE)

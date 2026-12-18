@@ -13,8 +13,7 @@ config/features=PackedStringArray("4.7")
 window/size/viewport_width=960
 window/size/viewport_height=540
 window/stretch/mode="viewport"
-window/stretch/scale_mode="integer"
-window/stretch/scale_mode.web="fractional"
+window/stretch/scale_mode="fractional"
 
 [editor_plugins]
 
@@ -27,6 +26,7 @@ common/max_physics_steps_per_frame=2
 
 [rendering]
 
+renderer/rendering_method="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=false
 

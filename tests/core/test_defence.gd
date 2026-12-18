@@ -1147,17 +1147,43 @@ func test_a_broken_shield_has_no_sdi() -> void:
 		if not sim.events.is_empty():
 			break
 	assert_eq(_events("shield_break").size(), 1)
-	var x := t.x
-	var k := 0
-	while t.hitlag > 0:
-		_step([N, _in(0, 127 if k % 2 == 0 else 0)])
-		k += 1
-		assert_eq(t.x, x, "frozen step %d: no SDI" % k)
-	var kos := 0
-	for j in 100:
-		_step()
-		kos += _events("ko").size()
-	assert_eq([kos, t.state], [0, S.BREAK_DOWN], "the break flight lands on the stage")
+	var saved := sim.save_state()
+	var ends: Array = []
+	for tap in [true, false]:  # the taps change nothing: the same flight as with the stick at rest
+		sim.load_state(saved)
+		t = sim.fighters[1]
+		var x := t.x
+		var k := 0
+		while t.hitlag > 0:
+			_step([N, _in(0, 127 if tap and k % 2 == 0 else 0)])
+			k += 1
+			assert_eq(t.x, x, "frozen step %d: no SDI" % k)
+		var kos := 0
+		for j in 100:
+			_step()
+			kos += _events("ko").size()
+		ends.append([kos, t.state, t.x])
+	assert_eq(ends[0], ends[1], "tapped or not, the same flight")
+
+
+## Decision 90: the breaking hit's push carries him through the pop, so a break at the edge can take him off it (he
+## falls to the blast line); with no push he lands where he broke. The Sim passes the push (see the sg note); here
+## it is the push of the fixture fsmash that breaks shields in the test above.
+func test_a_shield_break_at_the_edge_can_carry_him_off() -> void:
+	var ends: Array = []
+	for pushed in [false, true]:
+		var t := _alone(240, -1)
+		t.x = sim.stage.floor_right - 4 * SUB
+		t.break_shield(Combat.shield_push(15750, Moves.Kind.SMASH, sim.tuning) if pushed else 0)  # the fixture fsmash's push
+		var kos := 0
+		for j in 200:
+			_step()
+			kos += _events("ko").size()
+			if t.state != S.SHIELD_BREAK:
+				break
+		ends.append([kos > 0 or t.y > sim.stage.floor_y, t.state])
+	assert_eq(ends[0], [false, S.BREAK_DOWN], "no push: he lands on the stage")
+	assert_eq(ends[1][0], true, "pushed at the edge: carried off")
 
 
 # --- lying (§6.6) ---
@@ -1172,7 +1198,7 @@ func test_a_lying_fighter_is_locked_twice_then_hit_normally() -> void:
 		var stop := false
 		for k in 120:
 			stop = stop or (not third and a.move == Moves.id_of("jab2"))
-			sim.step(PackedInt32Array([N if stop else held, N]))
+			sim.step(PackedInt32Array([N if stop or k % 2 == 1 else held, N]))  # tapped: jab3 needs a fresh press (decision 77)
 			if _hits() > 0:
 				seen.append([Moves.NAMES[a.move], t.state, t.locks, t.ground, t.state_frame])
 				if seen.size() == 1:

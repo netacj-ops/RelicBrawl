@@ -105,6 +105,7 @@ func test_a_host_who_gives_up_on_a_newcomer_frees_his_seat() -> void:
 	var room: Array = []
 	var link := _host(room)
 	link._due = {2: Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000}
+	link._retried = {2: true}  # his one retry failed too
 	link._check_links()
 	_until(link, room, func() -> bool: return _got.has(JSON.stringify({"kick": 2})))
 	assert_has(_got, JSON.stringify({"kick": 2}))
@@ -218,6 +219,7 @@ func test_time_the_game_stood_still_is_not_the_room_servers_silence() -> void:
 	link._opened -= 20000  # as if the last poll was 20 s ago
 	link.set("_polled", Time.get_ticks_msec() - 20000)
 	link._due[1] = Time.get_ticks_msec() - 40000  # and a player was expected 20 s before that
+	link._retried[1] = true  # on his retry: 25 s to go, not 10
 	_until(link, room, func() -> bool: return link.me == 0 or link.error != "")
 	assert_eq([link.me, link.error], [0, ""], "seated once it runs again")
 	assert_true(link._due.has(1), "and the wait for a player has 5 s left")
@@ -229,6 +231,7 @@ func test_time_the_game_stood_still_is_not_the_room_servers_silence() -> void:
 func test_the_later_joiner_is_the_one_who_leaves() -> void:
 	var late: int = Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000
 	var link := _seated(2, [0.0])
+	link._retried = {0: true, 1: true}  # each one's retry failed too
 	link._due = {1: late}  # seat 1 was freed and taken again after me: he cannot reach me
 	link._check_links()
 	assert_eq(link.error, "", "the room goes on without the newcomer")
@@ -257,6 +260,7 @@ func test_joining_through_a_seats_life() -> void:
 	t._on_room({"left": 2.0})
 	assert_eq(Array(t.joining()), [], "he left or closed his tab")
 	t._due[3] = Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000
+	t._retried[3] = true
 	assert_eq(Array(t.joining()), [3])
 	t._check_links()
 	assert_eq(Array(t.joining()), [], "given up after 25 s")
@@ -274,3 +278,50 @@ func test_a_link_that_opened_since_the_last_poll_is_a_peer_not_joining() -> void
 	t._links[1] = [SomePc.new(), OpenChannel.new(), OpenChannel.new()]
 	assert_eq([Array(t.peers()), Array(t.joining())], [[1], []])
 	t._links.clear()
+
+
+## Decision 167: a link that fails is made once more before anyone is told. Here the host was first, so he offers
+## again and this guest waits for his offer with a fresh limit; only the second failure ends the join.
+func test_a_failed_link_is_tried_once_more_before_giving_up() -> void:
+	var link := _seated(1, [0.0])
+	link._due = {0: Time.get_ticks_msec() - WebRtcTransport.RETRY_MS - 1000}
+	link._check_links()
+	assert_eq(link.error, "", "not yet: one more try")
+	assert_true(link._retried.has(0), "the retry is used")
+	assert_lt(Time.get_ticks_msec() - link._due[0], 1000, "with a fresh wait")
+	link._due[0] = Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000
+	link._check_links()
+	assert_string_contains(link.error, "Could not connect to player 1")
+
+
+## The other end made the link again: his new offer replaces the failed link here, which waits afresh.
+func test_a_new_offer_for_a_linked_seat_replaces_the_link() -> void:
+	var link := _seated(1, [0.0])
+	var old := FakeLink.new()
+	link._links = {0: [old, null, null]}
+	link._on_room({"from": 0.0, "type": "offer", "sdp": "v=0"})
+	assert_true(old.closed, "the failed link is closed")
+	assert_true(link._retried.has(0), "his retry is used")
+	link._links.clear()
+	if ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty():
+		# no WebRTC on this build: the new link's engine calls fail here, as expected
+		assert_engine_error_count(gut.error_tracker.get_errors_for_test().size(), "the new link was attempted")
+
+
+## Decision 167: once the match is decided the room is reopened for the rematch: the host asks the room server, and
+## every game pings the room again. A room socket that is gone stays locked: its silence must not end the game.
+func test_the_room_is_reopened_for_the_rematch() -> void:
+	var room: Array = []
+	var link := _host(room)
+	link.lock()
+	link.unlock()
+	_until(link, room, func() -> bool: return _got.has(JSON.stringify({"lock": 0})))
+	assert_has(_got, JSON.stringify({"lock": 0}), "the host asks the room server")
+	assert_false(link._locked)
+	link.lock()
+	(room[0] as WebSocketPeer).close()
+	_until(link, room, func() -> bool: return link._ws.get_ready_state() == WebSocketPeer.STATE_CLOSED)
+	link.unlock()
+	link.poll()
+	assert_true(link._locked, "a closed room stays locked")
+	assert_eq(link.error, "", "and the match goes on")

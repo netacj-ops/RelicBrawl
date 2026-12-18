@@ -3,13 +3,15 @@ extends RefCounted
 ## Turns real devices into InputFrame ints (MVP §2.1, §2.2), through each player's controls (view/bindings.gd). Lives
 ## outside core/: the sim never touches devices, and a remap never changes what an InputFrame means.
 ## Player 1 = keyboard 1 and the first gamepad to join, player 2 = keyboard 2 and the second, players 3 and 4 = the
-## third and fourth. A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
+## third and fourth, except that a pad skips a seat whose keyboard has been played (decision 156: a lone pad against
+## keyboard 1 is player 2). A gamepad joins with its first button press (join()) and keeps its seat until it is unplugged
 ## (leave()), so plugging one in or out never moves another player, and a device that only looks like a gamepad
 ## never takes a seat. Both devices at once: buttons are OR-ed and the larger left-stick push wins, the pad on a tie.
 
 const MODIFIER := 86  # the walk modifier and light attack: both axes, past crouch (84), under platform drop (87) and the dodges (89)
 const RIGHT_PUSHED := 64  # the right stick counts as pushed past 0.5 (Ultimate's own value is unverified)
 const TRIGGER := 0.5  # shield past half
+const RIGHT_AIM := 64  # Tilt or Special stick: the left stick's push it sends, past TILT_STICK (32), under crouch (84) and every flick
 
 const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "smash": InputFrame.SMASH,
 	"shield": InputFrame.SHIELD, "special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
@@ -21,9 +23,12 @@ static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how
 static var _aimed := {}  # slot -> true while the up or down key a Smash press aimed is still held after Smash let go
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
 static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept for it till it joins again
+static var _dirs := {}  # last key wins: slot -> [left, right, up, down held last frame, x winner, y winner (-1, 0, 1)]
+static var keys_used: Array[bool] = [false, false]  # a keyboard gave a button or a push through read(): its seat is a player's
 
 
-## Seats a gamepad: back in the seat it was unplugged from if that is still free, else the lowest free seat. Returns
+## Seats a gamepad: back in the seat it was unplugged from if that is still free, else the lowest free seat whose
+## keyboard has not been played (keys_used), else the lowest free seat. Returns
 ## the seat, or -1 if it already has one or all four are taken.
 ## shortcut: a pad is known by its device number, which Godot may hand another pad after both were unplugged; key it on the
 ## pad's GUID too if same-model pads get mixed up.
@@ -33,6 +38,10 @@ static func join(device: int) -> int:
 	var s: int = _left.get(device, -1)
 	if s < 0 or seats[s] != -1:
 		s = seats.find(-1)
+		for i in seats.size():
+			if seats[i] == -1 and not (i < keys_used.size() and keys_used[i]):
+				s = i
+				break
 	_left.erase(device)
 	if s >= 0:
 		seats[s] = device
@@ -68,13 +77,17 @@ static func has_pad(player: int) -> bool:
 	return _pad(player) >= 0
 
 
-## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged.
-static func read(player: int) -> int:
+## This player's input now: his keyboard and his gamepad through his controls (view/bindings.gd), merged. `frozen`:
+## his fighter is in his own hit freeze (hitlag > 0), where the sim does not age a press (decision 76), so neither does
+## light attack's memory.
+static func read(player: int, frozen := false) -> int:
 	var pad: int = _pad(player)
-	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2) if player < Bindings.KEYBOARDS else -1
+	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2, frozen) if player < Bindings.KEYBOARDS else -1
+	if keys >= 0 and (InputFrame.buttons(keys) != 0 or InputFrame.stick_x(keys) != 0 or InputFrame.stick_y(keys) != 0):
+		keys_used[player] = true
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
-	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1)
+	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen)
 	return from_pad if keys < 0 else merge(keys, from_pad)
 
 
@@ -98,14 +111,17 @@ static func _pad(player: int) -> int:
 
 ## A keyboard's frame (MVP §2.2); `down(code)` says whether a key or mouse button is held. Smash is the keyboard's
 ## right stick: aimed by up, then down, then left, then right, and while it is held the stick's y reads 0 (W and S
-## only aim: no drop, no crouch). `slot` is the device's light attack memory (_attack_waits), read() gives
-## player * 2; -1 (one frame on its own) holds the stick only while Attack is held.
-static func keys_frame(dev: Dictionary, down: Callable, slot := -1) -> int:
+## only aim: no drop, no crouch). `slot` is the device's memory (light attack's, _attack_waits, and last key wins,
+## _last_wins), read() gives player * 2; -1 (one frame on its own) holds the stick only while Attack is held and
+## cancels opposite keys. `frozen` as for read().
+static func keys_frame(dev: Dictionary, down: Callable, slot := -1, frozen := false) -> int:
 	var b: int = _buttons(dev, down)
-	var left: bool = dev.binds.left.any(down)
-	var right: bool = dev.binds.right.any(down)
-	var up: bool = dev.binds.up.any(down)
-	var dn: bool = dev.binds.down.any(down)
+	var held: Array = _last_wins(slot, dev.binds.left.any(down), dev.binds.right.any(down), dev.binds.up.any(down),
+		dev.binds.down.any(down))
+	var left: bool = held[0]
+	var right: bool = held[1]
+	var up: bool = held[2]
+	var dn: bool = held[3]
 	var m: int = MODIFIER if dev.binds.mod.any(down) else 127
 	var sx: int = (m if right else 0) - (m if left else 0)
 	var sy: int = (m if dn else 0) - (m if up else 0)
@@ -119,27 +135,60 @@ static func keys_frame(dev: Dictionary, down: Callable, slot := -1) -> int:
 			sy = 0  # Smash let go before W or S: no fresh flick, so no jump, drop or fast fall (attack audit #17)
 		else:
 			_aimed.erase(slot)
-	return _pack(dev, b, sx, sy, c, slot)
+	return _pack(dev, b, sx, sy, c, slot, frozen)
 
 
-## A gamepad's frame (MVP §2.2): its buttons, the left stick, and the right stick as Smash (pushed past RIGHT_PUSHED,
-## its larger axis, a tie up or down). A button bound to Smash works as the keyboard's Smash key, aimed with the left
-## stick. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a stick axis as -127..127.
-## `slot` as for keys_frame (read() gives player * 2 + 1).
-static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1) -> int:
+## Last key pressed wins on opposite directions (decision 157): while left and right (or up and down) are both held,
+## the one that went down later counts; both down on the same frame, neither. Returns [left, right, up, down].
+static func _last_wins(slot: int, left: bool, right: bool, up: bool, dn: bool) -> Array:
+	if slot < 0:
+		return [left, right, up, dn]
+	var was: Array = _dirs.get(slot, [false, false, false, false, 0, 0])
+	var x: int = _winner(was[4], left and not was[0], right and not was[1])
+	var y: int = _winner(was[5], up and not was[2], dn and not was[3])
+	_dirs[slot] = [left, right, up, dn, x, y]
+	if left and right:
+		left = x < 0
+		right = x > 0
+	if up and dn:
+		up = y < 0
+		dn = y > 0
+	return [left, right, up, dn]
+
+
+## -1 or 1 for the side that went down this frame, 0 for both at once, else the last winner.
+static func _winner(last: int, minus_new: bool, plus_new: bool) -> int:
+	if minus_new != plus_new:
+		return -1 if minus_new else 1
+	return 0 if minus_new else last
+
+
+## A gamepad's frame (MVP §2.2): its buttons, the left stick, and the right stick (pushed past RIGHT_PUSHED, its larger
+## axis, a tie up or down) by the pad's mode (decision 159, Ultimate's C-stick setting): "smash" holds Smash aimed that
+## way; "tilt" and "special" hold Attack or Special with the left stick at RIGHT_AIM that way, a tilt (an aerial in the
+## air) or a directed special, never a smash, jump, dash or crouch. A button bound to Smash works as the keyboard's
+## Smash key, aimed with the left stick. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
+## stick axis as -127..127. `slot` and `frozen` as for keys_frame (read() gives player * 2 + 1).
+static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false) -> int:
 	var b: int = _buttons(dev, down)
 	var sx: int = axis.call(JOY_AXIS_LEFT_X)
 	var sy: int = axis.call(JOY_AXIS_LEFT_Y)
 	var rx: int = axis.call(JOY_AXIS_RIGHT_X)
 	var ry: int = axis.call(JOY_AXIS_RIGHT_Y)
 	var c: int = InputFrame.C_NONE
-	if maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED:
+	var mode: String = dev.get("right_stick", "smash")
+	if maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED and mode != "smash":
+		b |= InputFrame.ATTACK if mode == "tilt" else InputFrame.SPECIAL
+		var aim: int = _aim(rx, ry)
+		sx = RIGHT_AIM * (int(aim == InputFrame.C_RIGHT) - int(aim == InputFrame.C_LEFT))
+		sy = RIGHT_AIM * (int(aim == InputFrame.C_DOWN) - int(aim == InputFrame.C_UP))
+	elif maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED:
 		b |= InputFrame.SMASH
 		c = _aim(rx, ry)
 	elif b & InputFrame.SMASH:
 		c = _aim(sx, sy) if maxi(absi(sx), absi(sy)) >= RIGHT_PUSHED else InputFrame.C_NONE
 		sy = 0
-	return _pack(dev, b, sx, sy, c, slot)
+	return _pack(dev, b, sx, sy, c, slot, frozen)
 
 
 ## The bound buttons held, and JUMP_BOTH while two jump inputs are (a short hop).
@@ -155,9 +204,9 @@ static func _buttons(dev: Dictionary, down: Callable) -> int:
 
 ## The device's switches: light attack keeps the stick at MODIFIER while an Attack press may still be used (so Attack
 ## never smashes or jumps), tap jump sets TAP_JUMP.
-static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int) -> int:
+static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int, frozen := false) -> int:
 	var attack: bool = (b & InputFrame.ATTACK) != 0
-	var waits: bool = _attack_waits(slot, attack) if slot >= 0 else attack  # every frame: the memory must not go stale while the switch is off
+	var waits: bool = _attack_waits(slot, attack, frozen) if slot >= 0 else attack  # every frame: the memory must not go stale while the switch is off
 	if dev.light_attack and waits:
 		sx = clampi(sx, -MODIFIER, MODIFIER)
 		sy = clampi(sy, -MODIFIER, MODIFIER)
@@ -166,11 +215,12 @@ static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int) 
 
 ## True while the device's last Attack press may still be used by the sim: its age counted as core/fighter_input.gd
 ## counts it (a held press stays HOLD_LIFE short of running out), under the buffer. Not only while it is held: the
-## sim keeps a click made in lag and uses it later, with the stick as it is then (MVP §2.2, light attack).
-static func _attack_waits(slot: int, held: bool) -> bool:
+## sim keeps a click made in lag and uses it later, with the stick as it is then (MVP §2.2, light attack). In his own
+## hit freeze (`frozen`) it does not age, as the sim's press does not (decision 76).
+static func _attack_waits(slot: int, held: bool, frozen := false) -> bool:
 	var buffer: int = tuning.buffer if tuning != null else Fighter.BUFFER
 	var last: Array = _attack.get(slot, [Fighter.NO_PRESS, false])
-	var age: int = 0 if held and not last[1] else mini(last[0] + 1, Fighter.NO_PRESS)
+	var age: int = 0 if held and not last[1] else mini(last[0] + (0 if frozen else 1), Fighter.NO_PRESS)
 	if held and age < buffer:
 		age = mini(age, maxi(buffer - Fighter.HOLD_LIFE, 0))
 	_attack[slot] = [age, held]

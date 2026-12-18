@@ -99,7 +99,7 @@
     "dsmash": {
       "kind": "smash", "len": 59, "iasa": 55, "iasa_hit": 42, "charge": 4,
       "hitboxes": [
-        {"id": 0, "from": 8, "to": 10, "x": 18, "y": -6, "r": 9, "damage": 110, "angle": 30, "bkb": 50, "kbg": 52, "hitlag": 100, "flip": "POS", "tags": []},
+        {"id": 0, "from": 8, "to": 10, "x": 18, "y": -6, "r": 9, "damage": 110, "angle": 30, "bkb": 56, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": []},
         {"id": 1, "from": 16, "to": 17, "x": -16, "y": -11, "r": 10, "damage": 120, "angle": 30, "bkb": 50, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["back"]},
         {"id": 1, "from": 18, "to": 18, "x": -20, "y": -14, "r": 10, "damage": 120, "angle": 30, "bkb": 50, "kbg": 50, "hitlag": 100, "flip": "POS", "tags": ["back"]}
       ]

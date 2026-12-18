@@ -34,6 +34,8 @@ func before_each() -> void:
 	Bindings.players = Bindings.defaults()
 	InputReader._attack.clear()
 	InputReader._aimed.clear()
+	InputReader._dirs.clear()
+	InputReader.keys_used.fill(false)  # a pad joins seat 1 here, whatever earlier tests pressed
 	InputReader.tuning = null  # main.tscn sets the owner's: these sims use Tuning.new(), so does the reader then
 
 
@@ -88,8 +90,8 @@ func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> v
 		"special": [_j(JOY_BUTTON_A)], "grab": [_j(JOY_BUTTON_LEFT_SHOULDER), _j(JOY_BUTTON_RIGHT_SHOULDER)],
 		"taunt": [_j(JOY_BUTTON_DPAD_UP), _j(JOY_BUTTON_DPAD_DOWN), _j(JOY_BUTTON_DPAD_LEFT), _j(JOY_BUTTON_DPAD_RIGHT)]}
 	for p in 4:
-		assert_eq(Bindings.device(p, "pad"), {"binds": pad, "tap_jump": true, "light_attack": false},
-			"P%d's pad: Ultimate's layout, stick jump on" % (p + 1))
+		assert_eq(Bindings.device(p, "pad"), {"binds": pad, "tap_jump": true, "light_attack": false, "right_stick": "smash"},
+			"P%d's pad: Ultimate's layout, stick jump on, the right stick smashes" % (p + 1))
 	assert_true(Bindings.device(2, "keys").is_empty(), "players 3 and 4 have no keyboard")
 
 
@@ -178,6 +180,7 @@ func _fight(facing := 1, air := false) -> void:
 	f.facing = facing
 	InputReader._attack.clear()
 	InputReader._aimed.clear()
+	InputReader._dirs.clear()
 
 
 ## Steps with keyboard 1's frames as the game reads them, frame after frame (its light attack memory, slot 0).
@@ -880,4 +883,119 @@ func test_the_pad_taunt_fits_its_button() -> void:
 	Bindings.device(0, "pad").binds.jump = []
 	screen._show()
 	assert_eq(screen._rows["jump"].text, "Stick up (tap jump)", "an empty jump list names the stick, and the words fit the button")
+
+
+# --- decisions 158 and 159 ---
+
+## Bindings.add: a second input beside the first; one another action had moves over, not a swap.
+func test_add_gives_an_action_a_second_input() -> void:
+	var keys: Dictionary = Bindings.device(0, "keys")
+	assert_eq(Bindings.add(keys, "attack", KJ), "", "J was nobody's")
+	assert_eq(keys.binds.attack, [LMB, KJ], "LMB and J both attack")
+	assert_eq(InputFrame.buttons(_keys([KJ])), InputFrame.ATTACK, "and J gives Attack")
+	assert_eq(Bindings.add(keys, "attack", KJ), "", "added twice: once")
+	assert_eq(keys.binds.attack, [LMB, KJ])
+	assert_eq(Bindings.add(keys, "jump", SPACE), "shield", "Space was Shield's")
+	assert_eq([keys.binds.jump, keys.binds.shield], [[SPACE], []], "Shield gives it up and gets nothing back")
+
+
+## On the screen: a row's "+" adds the next press; Delete (or the pad's left face button) clears the focused row.
+func test_the_screen_adds_a_second_input_and_clears_one() -> void:
+	var screen := _screen()
+	var keys: Dictionary = Bindings.device(0, "keys")
+	screen._adds["attack"].pressed.emit()
+	assert_eq([screen.capturing, screen.adding], ["attack", true])
+	_key(screen, KEY_J)
+	assert_eq(keys.binds.attack, [LMB, KJ], "J beside LMB")
+	assert_eq([screen._rows["attack"].text, screen.adding], ["LMB / J", false], "the row shows both")
+	screen._rows["attack"].pressed.emit()
+	_key(screen, KEY_L)
+	assert_eq(keys.binds.attack, [_k(KEY_L)], "the row itself still replaces")
+	screen._rows["special"].grab_focus()
+	_key(screen, KEY_DELETE)
+	assert_eq(keys.binds.special, [], "Delete clears the focused row")
+	assert_eq(screen._rows["special"].text, "none")
+	assert_signal_not_emitted(screen, "back")
+	screen._adds["left"].grab_focus()
+	_key(screen, KEY_BACKSPACE)
+	assert_eq(keys.binds.left, [], "Backspace on a row's +: that row")
+	assert_string_contains(screen.message.text, "Left has no input now", "an empty direction warns")
+	screen._pick_kind("pad")
+	screen._rows["grab"].grab_focus()
+	_button(screen, JOY_BUTTON_X)
+	assert_eq(Bindings.device(0, "pad").binds.grab, [], "the pad's left face button clears too")
+	Bindings.players = Bindings.defaults()
+	assert_true(Bindings.load_file() == "" and Bindings.device(0, "pad").binds.grab.is_empty(), "saved at once")
+
+
+## The live test: an action's name lights while its input is held; the pad's name shows above the rows.
+func test_the_live_test_lights_held_actions_and_names_the_pad() -> void:
+	var screen := _screen()
+	screen._process(0.0)
+	if ControlsScreen.LIVE_TEST:
+		assert_string_contains(screen._pad_name.text, "none yet", "no pad yet")
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_K
+	e.pressed = true
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	screen._process(0.0)
+	var lit: bool = screen._labels["special"].has_theme_color_override("font_color")
+	var dark: bool = screen._labels["attack"].has_theme_color_override("font_color")
+	var up := InputEventKey.new()
+	up.physical_keycode = KEY_K
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	assert_eq([lit, dark], [ControlsScreen.LIVE_TEST, false], "K held: Special lights, Attack does not")
+	screen._process(0.0)
+	assert_false(screen._labels["special"].has_theme_color_override("font_color"), "let go: dark again")
+	InputReader.seats[0] = 5
+	screen._process(0.0)
+	assert_string_contains(screen._pad_name.text, "P1's gamepad: ", "a seated pad is named")
+	assert_false(screen._pad_name.text.contains("none yet"))
+
+
+## Decision 159: a pad's right stick mode on the screen (Smash, Tilt, Special), saved, and an old file reads Smash.
+func test_the_right_stick_mode_is_picked_and_saved() -> void:
+	var screen := _screen()
+	assert_false(screen._right.visible, "a keyboard has no right stick")
+	screen._pick_kind("pad")
+	assert_eq([screen._right.visible, screen._right.text], [true, "Right stick: Smash"])
+	screen._right.pressed.emit()
+	assert_eq([Bindings.device(0, "pad").right_stick, screen._right.text], ["tilt", "Right stick: Tilt"])
+	screen._right.pressed.emit()
+	screen._right.pressed.emit()
+	screen._right.pressed.emit()
+	assert_eq(Bindings.device(0, "pad").right_stick, "tilt", "Special, Smash, Tilt: round again")
+	Bindings.players = Bindings.defaults()
+	assert_eq(Bindings.load_file(), "")
+	assert_eq(Bindings.device(0, "pad").right_stick, "tilt", "saved")
+	var old := _good()
+	for player: Dictionary in old.players:
+		player.pad.erase("right_stick")
+	_write(JSON.stringify(old))
+	assert_eq(Bindings.load_file(), "", "a file from before the mode loads")
+	assert_eq(Bindings.device(0, "pad").right_stick, "smash", "as Smash")
+	var bad := _good()
+	bad.players[2].pad.right_stick = "dance"
+	_write(JSON.stringify(bad))
+	assert_ne(Bindings.load_file(), "", "an unknown mode: the defaults, with a message")
+
+
+## Tilt stick in the real sim: up on the ground is the up tilt, never the up smash or a jump; down in the air the down
+## air, with no fast fall.
+func test_the_tilt_stick_tilts_and_never_jumps_or_fast_falls() -> void:
+	Bindings.device(0, "pad").right_stick = "tilt"
+	var pad_step := func(ry: int) -> void:
+		var frame: int = InputReader.pad_frame(Bindings.device(0, "pad"), func(_code: String) -> bool: return false,
+			func(axis: int) -> int: return ry if axis == JOY_AXIS_RIGHT_Y else 0, 1)
+		sim.step(PackedInt32Array([frame]))
+	_fight()
+	pad_step.call(-127)
+	assert_eq([f.state, _move()], [S.ATTACK, "utilt"], "up: the up tilt")
+	_fight(1, true)
+	for i in 2:
+		pad_step.call(0)
+	pad_step.call(127)
+	assert_eq([f.state, _move(), f.fast_fall], [S.AIR_ATTACK, "dair", 0], "down in the air: the down air, no fast fall")
 

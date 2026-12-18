@@ -22,6 +22,12 @@ class Recorder extends Hud:
 	func _text(at: Vector2, s: String, size: int, _colour: Color, _outline := Color.BLACK, _font: Font = null) -> void:
 		calls.append(["text", at, s, size])
 
+	func _pop(_at: Vector2, s: String, size: int, _colour: Color, age: int) -> void:
+		calls.append(["pop", s, size, age])
+
+	func _fx(_fx_name: String, _at: Vector2, _age: int, _zoom := 1.0) -> void:
+		pass
+
 
 func _hud(fighters: int) -> Recorder:
 	var hud := Recorder.new()
@@ -254,7 +260,7 @@ func test_the_percent_shake_is_the_same_every_time() -> void:
 	hud.tick()
 	var a: Vector2 = hud.jiggle(0)
 	assert_ne(a, Vector2.ZERO, "a hit shakes the meter")
-	assert_lte(maxf(absf(a.x), absf(a.y)), 3.0, "up to 3 px, as before")
+	assert_lte(maxf(absf(a.x), absf(a.y)), 5.0, "up to 5 px, sized by the hit (decision 120)")
 	assert_eq(hud.jiggle(0), a, "the same offset twice")
 	var source: String = FileAccess.get_file_as_string("res://view/hud.gd")
 	assert_false(source.contains("randf"), "no randf in the HUD")
@@ -405,3 +411,145 @@ func test_the_cards_draw_through_a_ko() -> void:
 		await get_tree().process_frame
 	assert_eq(hud._sheets.get("glint", []).size(), 3, "the glint sheet loaded and drew")
 	assert_eq(hud._sheets.get("burst", []).size(), 3, "the burst sheet too")
+
+
+## Decision 45: 3, 2, 1 at 60 sim frames each, then GO, all read from the sim's start_left. GO shows on the frame the
+## first step that acts comes (core/sim.gd locks inputs while start_left is above GO_FRAMES).
+func test_the_countdown_reads_the_sims_start_left() -> void:
+	for c: Array in [[220, "3", 0], [161, "3", 59], [160, "2", 0], [101, "2", 59], [100, "1", 0], [41, "1", 59], [40, "GO", 0], [1, "GO", 39], [0, "", 0]]:
+		assert_eq(Hud.countdown(c[0]), [c[1], c[2]], "start_left %d" % c[0])
+	var sim := Sim.new(2, 1, 3)
+	sim.start_left = Sim.START_COUNT
+	var n: int = InputFrame.NEUTRAL
+	for k in Sim.START_COUNT - Sim.GO_FRAMES:
+		sim.step(PackedInt32Array([n, n]))
+	assert_eq(Hud.countdown(sim.start_left), ["GO", 0], "GO as the first free step comes")
+
+
+func test_the_countdown_is_drawn_until_go_ends() -> void:
+	var hud := _hud(2)
+	hud.sim.start_left = Sim.START_COUNT
+	hud._paint()
+	assert_has(hud.calls, ["pop", "3", 72, 0], "a numeral pops in")
+	hud.sim.start_left = 0
+	hud.calls.clear()
+	hud._paint()
+	for c: Array in hud.calls:
+		assert_ne(c[0], "pop", "nothing once GO is over")
+
+
+## Decision 46: "GAME" 12 frames after the final KO (its burst plays first), the winner's name 30 frames after that;
+## nothing before main.gd hands over the age (online: a win not yet decided). A draw says DRAW.
+func test_game_shows_after_the_final_ko_and_the_name_after_it() -> void:
+	var hud := _hud(2)
+	hud.colours = [Color.RED, Color.BLUE] as Array[Color]
+	hud.sim.fighter_names = PackedStringArray(["gladiator", "ronin"])
+	hud.sim.fighters[1].lives = 0
+	hud.sim.fighters[1].state = Fighter.State.OUT
+	for c: Array in [[-1, false, false], [11, false, false], [12, true, false], [41, true, false], [42, true, true]]:
+		hud.game_age = c[0]
+		hud.calls.clear()
+		hud._paint()
+		var game := false
+		var name := false
+		for call: Array in hud.calls:
+			game = game or (call[0] == "pop" and call[1] == "GAME")
+			name = name or (call[0] == "text" and call[2] == "GLADIATOR WINS")
+		assert_eq([game, name], [c[1], c[2]], "%d frames after the KO" % c[0])
+	hud.sim.fighters[0].lives = 0
+	hud.calls.clear()
+	hud._paint()
+	assert_has(hud.calls, ["pop", "DRAW", 64, 30], "a draw")
+
+
+## Decision 120: the pop and the shake grow with the hit; they still play out on stepped frames.
+func test_a_bigger_hit_pops_and_shakes_the_meter_more() -> void:
+	var hud := _hud(2)
+	hud.tick()
+	hud.sim.fighters[0].percent += 2000
+	hud.sim.fighters[1].percent += 20000
+	hud.tick()
+	assert_almost_eq(hud.shake_size(0), 2.4, 0.001, "a 2 % tap")
+	assert_almost_eq(hud.shake_size(1), 5.0, 0.001, "a 20 % hit, at the cap")
+	assert_almost_eq(hud.percent_scale(0), 1.05, 0.001)
+	assert_almost_eq(hud.percent_scale(1), 1.2, 0.001)
+	hud.sim.frame += 4
+	hud.tick()
+	assert_eq(hud.percent_scale(1), 1.0, "the pop is over in 4 frames")
+
+
+func test_the_meter_ramp_is_warm() -> void:
+	assert_eq(Hud.percent_colour(0), Color.WHITE)
+	assert_eq(Hud.percent_colour(60000), Hud.RAMP[1], "gold")
+	assert_eq(Hud.percent_colour(110000), Hud.RAMP[2], "ember")
+	assert_eq(Hud.percent_colour(160000), Hud.RED)
+	assert_eq(Hud.percent_colour(300000), Hud.MAROON)
+	assert_eq(Hud.percent_colour(999000), Hud.MAROON)
+	for p in range(0, 300000, 5000):
+		var c: Color = Hud.percent_colour(p)
+		assert_true(c.r >= c.g and c.r >= c.b, "red leads, warm, at %d" % p)
+
+
+func test_the_tenths_and_the_percent_sign_are_split_off() -> void:
+	assert_eq(Hud.percent_parts(78960), PackedStringArray(["78", ".9%"]))
+	assert_eq(Hud.percent_parts(0), PackedStringArray(["0", ".0%"]))
+	assert_eq(Hud.percent_parts(1200000), PackedStringArray(["999", ".0%"]))
+
+
+## Decision 123: an OUT card shows the place he went out in, as the results will.
+func test_an_out_card_shows_his_place() -> void:
+	var hud := _hud(4)
+	for c: Array in [[2, 100], [3, 200]]:
+		hud.sim.fighters[c[0]].lives = 0
+		hud.sim.fighters[c[0]].state = Fighter.State.OUT
+		hud.sim.fighters[c[0]].out_frame = c[1]
+	assert_eq(hud.placing(2), "4th", "out first")
+	assert_eq(hud.placing(3), "3rd")
+
+
+## Decision 124: the last stock pulses, from the sim's frame; not with more stocks, and not in a one-stock match.
+func test_the_last_stock_pulses() -> void:
+	var hud := _hud(2)
+	hud.sim.frame = Hud.PULSE_FRAMES / 2
+	assert_eq(hud.last_pulse(0), 0.0, "3 stocks")
+	hud.sim.fighters[0].lives = 1
+	assert_almost_eq(hud.last_pulse(0), 1.0, 0.001, "the last one, at the pulse's peak")
+	hud.sim.frame = 0
+	assert_almost_eq(hud.last_pulse(0), 0.0, 0.001, "and its low")
+	var one := Hud.new()
+	add_child_autofree(one)
+	one.sim = Sim.new(2, 1, 1)
+	one.sim.frame = Hud.PULSE_FRAMES / 2
+	assert_eq(one.last_pulse(0), 0.0, "a one-stock match")
+
+
+## Decision 123: two CPUs are told apart in the win line and the results by their tags.
+func test_two_cpus_are_named_by_their_tags() -> void:
+	var names := PackedStringArray(["ronin", "ronin", "ronin"])
+	var tags := PackedStringArray(["P1", "CPU 2", "CPU 3"])
+	assert_eq(ResultsScreen.fighter_name(names, tags, 2), "CPU 3 Ronin")
+
+
+## The countdown, the GAME beat and the new meter drawn for real, through the frames.
+func test_the_match_flow_draws() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.sim = Sim.new(2, 1, 3)
+	hud.colours = [Color("d94040"), Color("4070d9")] as Array[Color]
+	hud.sim.fighter_names = PackedStringArray(["gladiator", "ronin"])
+	hud.sim.start_left = Sim.START_COUNT
+	hud.tick()
+	hud.sim.fighters[0].percent += 15000
+	hud.sim.fighters[0].lives = 1
+	hud.sim.frame += 1
+	hud.tick()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(hud._sheets.get("ember", []).size(), 3, "the ember sheet loaded and drew")
+	hud.sim.start_left = 0
+	hud.sim.fighters[1].lives = 0
+	hud.sim.fighters[1].state = Fighter.State.OUT
+	hud.game_age = 50
+	hud.tick()
+	await get_tree().process_frame
+	assert_eq(hud.sim.winner(), 0)

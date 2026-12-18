@@ -467,7 +467,7 @@ func test_a_finish_taken_back_or_a_new_match_ends_the_close_up() -> void:
 	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 	var cam := FightCamera.new()
 	cam.reset(sim)
-	for k in 6:
+	for k in FightCamera.FINISH_IN:  # its 8 eased frames
 		cam.follow(sim)
 		sim.step(none)
 	assert_lt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 8.0, "closing in")
@@ -487,3 +487,97 @@ func test_the_close_up_ends_with_the_match() -> void:
 	assert_true(FightCamera.finishing(sim))
 	sim.fighters[1].lives = 0  # the view may see the win a frame before the sim's next step clears the look
 	assert_false(FightCamera.finishing(sim))
+
+
+
+## A finishing blow of knockback `kb` (1/1000) on `angle` (centidegrees) from the stage's middle, for the tail tests.
+func _finish_at(kb: int, angle: int) -> Sim:
+	var sim := _sim([Vector2(200, 200), Vector2(240, 200)])
+	for f in sim.fighters:
+		f.lives = 1
+	sim.fighters[1].take_hit(kb, angle, 1, -1, 12)
+	sim.fighters[1].hitlag = 12
+	sim._struck(1)
+	sim._judge()
+	return sim
+
+
+## Decision 26: the close-up comes in over 8 frames, eased (slow, then fast, then slow), and is whole on the 8th.
+func test_the_close_up_eases_in_over_8_frames() -> void:
+	var sim := _finish()
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var start := cam.view.size.x
+	var goal := FRAME.size.x / FightCamera.FINISH_ZOOM
+	cam.follow(sim)
+	assert_gt(cam.view.size.x, start - (start - goal) * 0.1, "frame 1: barely moving yet")
+	for k in 6:
+		cam.follow(sim)
+	assert_gt(cam.view.size.x, goal + 0.01, "frame 7: not there yet")
+	cam.follow(sim)
+	assert_almost_eq(cam.view.size.x, goal, 0.001, "frame 8: 2.0x")
+
+
+## Decision 26: the stage dims to 30% over 4 frames while the finish's look lasts, then clears over 10; none on an
+## ordinary kill.
+func test_the_stage_dims_for_the_finish_only() -> void:
+	var sim := _finish()
+	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	for k in 4:
+		cam.follow(sim)
+		assert_almost_eq(cam.dim, FightCamera.FINISH_DIM * (k + 1) / 4.0, 0.001, "frame %d: coming in" % k)
+	while sim.finish_left > 0 and sim.winner() == -1:  # the win ends the look
+		cam.follow(sim)
+		assert_almost_eq(cam.dim, FightCamera.FINISH_DIM, 0.0001, "held while the look lasts")
+		sim.step(none)
+	for k in 9:
+		cam.follow(sim)
+	assert_gt(cam.dim, 0.0, "9 frames out: still going")
+	cam.follow(sim)
+	assert_eq(cam.dim, 0.0, "10 frames: gone")
+	var plain := _finish(2)
+	cam.reset(plain)
+	cam.follow(plain)
+	assert_eq(cam.dim, 0.0, "an ordinary kill: no dim")
+
+
+## Decision 26 online: nothing of the finish shows until the hit's frame is confirmed (session.confirmed()), so a
+## guessed finish that a rollback takes back has shown only frozen frames.
+func test_online_the_finish_waits_for_its_frame_to_be_confirmed() -> void:
+	var sim := _finish()
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var framed := cam.view
+	cam.confirmed = sim.finish_frame - 1
+	for k in 4:
+		cam.follow(sim)
+	assert_false(FightCamera.finishing(sim, cam.confirmed))
+	assert_eq(cam.dim, 0.0, "no dim yet")
+	assert_gt(cam.view.size.x, framed.size.x - 1.0, "no zoom yet")
+	cam.confirmed = sim.finish_frame
+	assert_true(FightCamera.finishing(sim, cam.confirmed))
+	cam.follow(sim)
+	assert_gt(cam.dim, 0.0, "confirmed: it starts")
+	assert_lt(cam.view.size.x, framed.size.x - 0.01, "and closes in")
+
+
+## Decision 26: after the freeze, while the look lasts, the view keeps the launched fighter's BODY in on every frame,
+## with no catch-up cap (VFX_KO_SPEC_v2 Â§4.2), for a kb 250 launch at 45 and at 90 degrees.
+func test_after_the_finish_freeze_his_body_never_leaves_the_view() -> void:
+	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+	for angle: int in [4500, 9000]:
+		var sim := _finish_at(250000, angle)
+		assert_gt(sim.finish_left, 0, "%d: the sim calls it a finishing blow" % angle)
+		var cam := FightCamera.new()
+		cam.reset(sim)
+		var v: Fighter = sim.fighters[1]
+		var tail := 0
+		while sim.finish_left > 0 and sim.winner() == -1:
+			sim.step(none)
+			cam.follow(sim)
+			if sim.finish_left > 0 and not FightCamera.finishing(sim):
+				tail += 1
+				assert_true(cam.view.grow(0.01).encloses(_body(v)), "%d: frame %d of the tail, %s" % [angle, tail, cam.view])
+		assert_gt(tail, 0, "%d: there was a tail" % angle)

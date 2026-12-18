@@ -5,14 +5,15 @@ extends "res://core/fighter_shield.gd"
 ## each fighter's own side of it.
 
 
-## A grab press: the Grab button, or Shield and Attack both pressed and waiting with Shield held (so the pair buffers
-## through lag like the Grab button, attack audit #15). Either is used up. None without moves.
+## A grab press: the Grab button, or an Attack press waiting with Shield held (so the pair buffers through lag like
+## the Grab button, attack audit #15). Shield held plus Attack always grabs, even when the Shield press was spent on a
+## dodge or the shield (decision 85). Either is used up. None without moves.
 func _grab_press() -> bool:
 	if _moves.is_empty():
 		return false
 	if _use(InputFrame.GRAB):
 		return true
-	if InputFrame.held(_input, InputFrame.SHIELD) and _waiting(InputFrame.SHIELD) and _waiting(InputFrame.ATTACK):
+	if InputFrame.held(_input, InputFrame.SHIELD) and _waiting(InputFrame.ATTACK):
 		_use(InputFrame.SHIELD)
 		_use(InputFrame.ATTACK)
 		return true
@@ -48,10 +49,11 @@ func _grab() -> void:
 	vx = _approach(vx, 0, _t.traction)
 
 
-## GRAB_HOLD: a stick push or a Smash press throws that way; Attack or Grab pummels.
+## GRAB_HOLD: a stick push or a Smash press throws that way; Attack or Grab pummels. On the first hold frame only a
+## fresh push throws (decision 83): a stick still held from the dash or the grab is no throw.
 func _hold() -> void:
 	vx = _approach(vx, 0, _t.traction)
-	var dir: int = _throw_dir()
+	var dir: int = _throw_dir(state_frame > 1 or x_age == 1 or y_age == 1)
 	if dir >= 0:
 		_enter(State.THROW)
 		grab_kind = dir
@@ -60,8 +62,8 @@ func _hold() -> void:
 		hit_mask = 0  # the Sim's pummel hit is not dealt yet
 
 
-## 0 forward, 1 back, 2 up, 3 down, or -1: a Smash press, else the stick past TILT_STICK on its larger axis.
-func _throw_dir() -> int:
+## 0 forward, 1 back, 2 up, 3 down, or -1: a Smash press, else (if `stick`) the stick past TILT_STICK on its larger axis.
+func _throw_dir(stick: bool) -> int:
 	if _use(InputFrame.SMASH):
 		match smash_dir:
 			InputFrame.C_UP:
@@ -73,7 +75,7 @@ func _throw_dir() -> int:
 			InputFrame.C_RIGHT:
 				return 0 if facing > 0 else 1
 		return 0
-	if absi(_sx) < TILT_STICK and absi(_sy) < TILT_STICK:
+	if not stick or (absi(_sx) < TILT_STICK and absi(_sy) < TILT_STICK):
 		return -1
 	if absi(_sy) > absi(_sx):
 		return 2 if _sy < 0 else 3
@@ -97,18 +99,19 @@ func _throw() -> void:
 
 ## HELD: the hold counts down a frame, and faster by mashing. The Sim places him and lets him go.
 func _held() -> void:
-	hold -= 1000 + _mash()
+	hold -= _mash()
 
 
-## This frame's mash: a new button press, else a new stick push. At most one counts.
+## This frame's cut to the hold: the frame itself, plus a new button press or else a new stick push (at most one
+## counts). The step calls it in a pummel's freeze too, so the hold runs on through the freeze (decision 84).
 func _mash() -> int:
 	var pressed: int = InputFrame.buttons(_input) & ~InputFrame.buttons(prev_input)
 	for b in MASH_BUTTONS:
 		if pressed & b != 0:
-			return MASH_BUTTON
+			return 1000 + MASH_BUTTON
 	if x_age == 1 or y_age == 1:
-		return MASH_STICK
-	return 0
+		return 1000 + MASH_STICK
+	return 1000
 
 
 ## GRAB_RELEASE (both fighters, and two grabs that met): stuck `stun` frames, sliding or in the air.

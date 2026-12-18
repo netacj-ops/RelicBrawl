@@ -344,5 +344,28 @@ const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
   check("WEB-BEAT a started match's sockets are never freed for silence", host.closed === null && alive.closed === null && friend.closed === null);
 }
 
+// 11. The rematch (decision 167): the host reopens the decided match's room; a dropped friend joins again with the
+// same code, and nobody who sat silent through the match is freed for it.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  const g1 = await w.connect("/room/" + code); await g1.say({ hello: "b1" });
+  const g2 = await w.connect("/room/" + code); await g2.say({ hello: "b1" });
+  await host.say({ lock: 1 });
+  await g2.leave(); // he dropped during the match
+  clock.skip += 120000; // a long match: nobody pinged
+  const shut = await w.connect("/room/" + code);
+  check("REMATCH a locked room still refuses", shut.msgs[0]?.error === "That match has already started");
+  await g1.say({ lock: 0 }); // only the host may reopen
+  const still = await w.connect("/room/" + code);
+  check("REMATCH a guest cannot reopen the room", still.msgs[0]?.error === "That match has already started");
+  await host.say({ lock: 0 });
+  const back = await w.connect("/room/" + code); await back.say({ hello: "b1" });
+  check("REMATCH the reopened room seats the friend again, on the free seat", last(back, "you")?.you === 2 && last(host, "joined")?.joined === 2,
+    JSON.stringify(back.msgs));
+  check("REMATCH nobody silent through the match is freed", host.closed === null && g1.closed === null);
+}
+
 console.log(fails === 0 ? "\nall checks passed" : `\n${fails} check(s) FAILED`);
 process.exit(fails === 0 ? 0 : 1);

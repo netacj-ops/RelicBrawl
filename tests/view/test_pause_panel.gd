@@ -71,3 +71,44 @@ func test_the_sliders_set_the_buses_and_leave_a_missing_one_alone() -> void:
 	AudioServer.set_bus_volume_db(i, was)
 	if added:
 		AudioServer.remove_bus(i)
+
+
+## Decision 152: a pad's bottom button is the menus' one back, so here it resumes, as Esc and Start do.
+func test_the_pads_bottom_button_resumes() -> void:
+	var p := _panel()
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_A
+	e.pressed = true
+	p._input(e)
+	assert_signal_emitted(p, "resume", "bottom button")
+	var p2 := _panel()
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_B  # the right button confirms, never resumes
+	b.pressed = true
+	p2._input(b)
+	assert_signal_not_emitted(p2, "resume", "right button")
+
+
+func _card(p: PausePanel, n: int) -> Label:
+	return p.find_child("Card%d" % n, true, false) as Label
+
+
+## Decision 153: a card for each person playing, from his own controls: his pad if he has one, else his keyboard.
+func test_each_person_gets_a_controls_card() -> void:
+	var seats := InputReader.seats.duplicate()
+	InputReader.seats.fill(-1)
+	var p := PausePanel.new(-1, [0, 1, 2])
+	add_child_autofree(p)
+	assert_not_null(_card(p, 1), "P1 on keyboard 1")
+	assert_string_contains(_card(p, 1).text, "Attack  " + Bindings.codes_name(Bindings.device(0, "keys").binds.attack))
+	assert_string_contains(_card(p, 2).text, "keyboard 2")
+	assert_null(_card(p, 3), "P3 has no keyboard and no pad: no card")
+	assert_null(_card(p, 4), "P4 is not playing")
+	InputReader.seats[2] = 0
+	var lines := PausePanel.card_lines(2)
+	assert_string_contains(lines[0], "pad")
+	assert_true("Move  left stick" in lines, "a pad moves with its stick")
+	assert_true("Smash  right stick" in lines, "and smashes with the right one")
+	assert_true("Attack  " + Bindings.codes_name(Bindings.PAD_DEFAULT.attack) in lines)
+	InputReader.seats.assign(seats)
+	assert_null(_card(_panel(), 1), "nobody named: no cards")

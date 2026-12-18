@@ -26,6 +26,9 @@ const VIBRATE_BY_GROUND := false  # decision 24's variant: sideways on the groun
 const SMOKE_ON := true
 const SMOKE_DENSE := false  # decision 7's variant B: the attacker's blade sheet, twice as many puffs
 const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hold cell; false: it keeps moving
+const KO_AIMED := true  # decisions 32, 33 (S3): the burst aimed back in, half as long, his colour, dark edge, shake along it
+const KO_CELLS := 13  # the aimed burst shows every other cell of ko_burst's 26
+const KO_EDGE := 0.4  # its dark edge: Tempest.INK at this alpha, 1 art px round the drawn cell
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
 const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 8], [2, 4, 12]]
@@ -177,11 +180,16 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
 				_play("thump", 0.0, int(e.player), at)  # the owner approved the KO thump with the dynamic sounds
-				if _sheet("ko_burst", at, colours[int(e.player)].lightened(0.3)):
+				var aim := ko_aim(e)
+				var aimed := KO_AIMED and aim != Vector2.ZERO
+				if _sheet("ko_burst", at, colours[int(e.player)] if aimed else colours[int(e.player)].lightened(0.3)):
 					_fx[-1].blast = at
+					if aimed:  # every other cell, in his own colour with a dark edge
+						_fx[-1].aim = aim
+						_fx[-1].life = KO_CELLS * int(sheets.ko_burst.ticks)
 					_on_edge(_fx[-1])
-				# along the burst: from the view's edge nearest the blast point toward its centre
-				_shake(SHAKE_KO, (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
+				# along the burst: the aim, or from the view's edge nearest the blast point toward its centre
+				_shake(SHAKE_KO, aim if aimed else (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
 	_frame = frame
 	_key = null
 	_dust(fighters, frame)
@@ -353,10 +361,22 @@ func _slash_slot(move_id: int) -> String:
 	return "whiff_light"
 
 
-## A KO burst on the camera's view's edge nearest its blast point, pointing at the view's centre.
+## A KO burst on the camera's view's edge nearest its blast point, pointing along its aim, or at the view's centre.
 func _on_edge(fx: Dictionary) -> void:
 	fx.at = (fx.blast as Vector2).clamp(view.position, view.end)
-	fx.angle = (view.get_center() - fx.at).angle()
+	fx.angle = (fx.aim as Vector2).angle() if fx.has("aim") else (view.get_center() - fx.at).angle()
+
+
+## Decision 32: a KO burst points back into the stage, against the way he left (the event's dx, dy: screen y down),
+## snapped to 8 ways; at under a px a frame (a walk-off, a fall) along the crossed blast line's inward normal.
+## ZERO for an event without `line` (an old one): the burst then points at the view's centre.
+static func ko_aim(e: Dictionary) -> Vector2:
+	if not e.has("line"):
+		return Vector2.ZERO
+	var d := Vector2(-int(e.get("dx", 0)), -int(e.get("dy", 0)))
+	if absi(int(d.x)) + absi(int(d.y)) < Fighter.SUB:
+		d = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP][clampi(int(e.line), 0, 3)]  # Sim.Line's order
+	return OCT[posmod(roundi(-d.angle() / (PI / 4.0)), 8)].normalized()
 
 
 ## Starts a drawn sheet with its anchor on `at`, turned by `angle` (radians) and mirrored when `flip` is −1.
@@ -482,8 +502,13 @@ func _draw() -> void:
 			continue
 		var cell: Vector2 = s.cell
 		var k: int = _cell(fx, s) if fx.has("tail") else mini(int(fx.age) / int(s.ticks), int(s.frames) - 1)
+		if fx.has("aim"):
+			k = mini(int(fx.age) / int(s.ticks) * 2, int(s.frames) - 1)
 		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
 		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART))
-		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), Rect2(cell.x * k, y, cell.x, cell.y),
-			Color(fx.colour, fx.colour.a * float(s.alpha)))
+		var src := Rect2(cell.x * k, y, cell.x, cell.y)
+		if fx.has("aim"):  # the dark edge: the cell's shape in ink, a px out each way, under it
+			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				draw_texture_rect_region(s.tex, Rect2(o - s.anchor, cell), src, Color(Tempest.INK, KO_EDGE))
+		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), src, Color(fx.colour, fx.colour.a * float(s.alpha)))
 		draw_set_transform(Vector2.ZERO)

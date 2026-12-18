@@ -442,3 +442,90 @@ func test_a_silent_guest_is_dropped_from_the_lobby() -> void:
 	assert_eq(_games[0].status.find("Player 3"), -1, "no longer listed")
 	assert_true(1 in _games[0].net.peers(), "the guest who talks stays")
 	silent.leave()
+
+## Decision 165: the host sets the input delay; every peer's session takes it, whatever the ping says.
+func test_the_host_sets_the_input_delay() -> void:
+	_open(2)
+	_run(60)
+	assert_string_contains(_games[0].status, "Input delay: %d frames (auto)" % Rollback.delay_for(_games[0].ping_ms, 2))
+	_games[0].delay_choice = 3
+	_run(1)
+	assert_string_contains(_games[0].status, "Input delay: 3 frames (set by host)")
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq(g.session.delay, 3, "seat %d" % g.net.me)
+
+
+## Decision 166: the lobby shows each link's quality, and how long a friend has been connecting.
+func test_the_lobby_shows_link_quality_and_connecting_time() -> void:
+	_hub = LoopbackTransport.hub(31, 2, 2, 50)
+	var host_net := Opening.new(_hub, 0)
+	_games = [NetGame.new(Tuning.new(), Fixture.moves(), host_net, Bot.think.bind(Bot.Mode.FIGHT)),
+		NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 1), Bot.think.bind(Bot.Mode.FIGHT))]
+	_run(60)
+	assert_string_contains(_games[0].status, "Player 2 is in   ping ")
+	assert_string_contains(_games[1].status, "ping ", "a guest sees his own link")
+	host_net.opening = PackedInt32Array([2])
+	_run(1)
+	_games[0]._since[2] -= 3000  # he has been connecting for 3 s
+	_run(1)
+	assert_string_contains(_games[0].status, "Player 3 is connecting... 3 s")
+	assert_eq([NetGame.quality(-1), NetGame.quality(50), NetGame.quality(110), NetGame.quality(111)],
+		["ping ?", "ping 50 ms, good", "ping 110 ms, fair", "ping 111 ms, slow"])
+
+
+## Decision 166: a silent player is named, with the seconds left before the CPU takes him over (or, one on one,
+## before the match ends), not a silent freeze.
+func test_a_silent_player_is_named_with_a_countdown() -> void:
+	for n in [3, 2]:
+		_open(n)
+		_games[n - 1].player_name = "Bo"
+		_run(60)
+		_games[0].confirm()
+		_run(100)
+		assert_eq(_games[0].waiting, "", "nobody is silent")
+		var silent: NetGame = _games.pop_back()  # his game stops: nothing more comes from him
+		_run(10)
+		_games[0]._heard[n - 1] = Time.get_ticks_msec() - 2500
+		_run(1)
+		_games.append(silent)
+		assert_eq(_games[0].waiting, "Waiting for Bo, %s in 3" % ("CPU takes over" if n > 2 else "the match ends"))
+		for g in _games:
+			g.leave()
+
+
+## Decision 167: after the match a player who dropped joins the same room again and plays the rematch, with his
+## new pick. Before, the room was shut and he was told the match had started without him.
+func test_a_dropped_player_rejoins_the_room_for_the_rematch() -> void:
+	_open(3, 1)
+	_run(60)
+	_games[0].confirm()
+	_run(200)
+	_games[2].leave()  # he drops: the CPU plays him
+	_run(700)
+	var left: Array[NetGame] = [_games[0], _games[1]]
+	var waited := 0
+	while waited < 200 and not (left[0].session.decided() and left[1].session.decided()):
+		waited += 1
+		_run(60)
+	assert_lt(waited, 200, "the match was decided")
+	for g in left:
+		(g.net as LoopbackTransport)._dropped.erase(2)  # his new links
+	var tuning := Tuning.new()
+	tuning.lives = 1  # as _open() gave the others
+	var back := NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT))
+	back.fighter = "ronin"
+	_games[2] = back
+	_run(60)
+	assert_eq(back.over, "", "he waits for the host, not told it started without him")
+	assert_string_contains(left[0].notice, "Player 3 joined for the rematch")
+	left[0].confirm()
+	_run(60)
+	for g in _games:
+		assert_not_null(g.session, "seat %d plays" % g.net.me)
+		assert_eq(g.session.sim.fighters.size(), 3, "seat %d: three again" % g.net.me)
+		assert_eq(g.session.sim.fighter_names[2], "ronin", "seat %d: his new pick" % g.net.me)
+		assert_false(g.is_bot(2), "seat %d: a person again" % g.net.me)
+	_run(300)
+	_assert_same(_games, 5)

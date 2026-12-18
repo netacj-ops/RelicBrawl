@@ -5,21 +5,31 @@ extends CanvasLayer
 ## player's key gets a warning. Reset to defaults puts this player's back. Every change is saved at once
 ## (view/bindings.gd). From the menu and the pause panel. Mouse, keyboard (arrows, Tab, Enter) or pad (d-pad, stick,
 ## the right face button confirms); Esc, the pad's Back or its bottom face button (Ultimate's B) go back.
+## Decision 158: a row's "+" adds a second input beside the others, Delete, Backspace or the pad's left face button
+## clears the focused row, the action names light while their input is held (a live test) and the pad's name shows.
+## Decision 159: a pad's right stick mode, Smash, Tilt or Special.
 
 signal back
 
 const KINDS := {"keys": "Keyboard & mouse", "pad": "Gamepad"}
 const DIRECTIONS: PackedStringArray = ["left", "right", "up", "down"]  # with no input the fighter cannot move that way
+const LIVE_TEST := true  # the lit action names and the pad's name line; false hides both
+const CLEAR_KEYS: Array[Key] = [KEY_DELETE, KEY_BACKSPACE]
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
 
 var player := 0
 var kind := "keys"  # the device shown: "keys" or "pad"
 var capturing := ""  # the action whose next press becomes its input, or ""
+var adding := false  # the capture adds its press beside the action's inputs (the row's "+"), not in place of them
 var message := Label.new()
 var _players: Array[Button] = []
 var _kinds := {}  # "keys" or "pad" -> its tab
 var _rows := {}  # action -> its button
+var _adds := {}  # action -> its "+" button
+var _labels := {}  # action -> its name, lit while held (LIVE_TEST)
+var _pad_name := Label.new()
+var _right := Button.new()  # the pad's right stick mode
 var _tap := CheckButton.new()
 var _light := CheckButton.new()
 var _armed: BaseButton = null
@@ -33,17 +43,21 @@ func _init() -> void:
 		_players.append(_tab(tabs, "P%d" % (p + 1), _pick_player.bind(p)))
 	for k: String in KINDS:
 		_kinds[k] = _tab(tabs, KINDS[k], _pick_kind.bind(k))
+	_pad_name.visible = LIVE_TEST
+	box.add_child(_pad_name)
 	var grid := GridContainer.new()
-	grid.columns = 4  # two actions a row: left right, up down, ...
+	grid.columns = 6  # two actions a row: left right, up down, ...
 	box.add_child(grid)
 	for action in Bindings.ACTIONS:
 		var label := Label.new()
 		label.text = Bindings.action_name(action)
 		grid.add_child(label)
+		_labels[action] = label
 		var b: Button = Menu.add_button(grid, "", _capture.bind(action))
 		b.custom_minimum_size = Vector2(260, 0)
 		b.clip_text = true
 		_rows[action] = b
+		_adds[action] = Menu.add_button(grid, "+", _capture.bind(action, true))
 	var switches := HBoxContainer.new()
 	box.add_child(switches)
 	for s: Array in [[_tap, "Tap jump (up jumps)", "tap_jump"], [_light, "Light attack (attack never smashes)", "light_attack"]]:
@@ -51,6 +65,8 @@ func _init() -> void:
 		check.text = s[1]
 		check.toggled.connect(_switch.bind(s[2]))
 		switches.add_child(check)
+	_right.pressed.connect(_next_right_stick)
+	switches.add_child(_right)
 	var end := HBoxContainer.new()
 	box.add_child(end)
 	Menu.add_button(end, "Reset to defaults", _reset)
@@ -78,18 +94,72 @@ func _input(event: InputEvent) -> void:
 			Tempest.Sound.play("back")
 			back.emit()
 		return
+	if (key != null and key.physical_keycode in CLEAR_KEYS) or (button != null and button.button_index == JOY_BUTTON_X):
+		get_viewport().set_input_as_handled()
+		if event.is_pressed() and not event.is_echo():
+			_clear_focused()
+		return
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 
 
-## A row picked: that action's next press is its new input (see _take).
-func _capture(action: String) -> void:
+## The live test: each action's name lights while one of its inputs is held on the device shown; the pad's name.
+func _process(_delta: float) -> void:
+	if not LIVE_TEST:
+		return
+	var pad: int = InputReader.seats[player]
+	var dev: Dictionary = Bindings.device(player, kind)
+	for action: String in _labels:
+		var label: Label = _labels[action]
+		if dev.binds.has(action) and dev.binds[action].any(_held.bind(pad)):
+			label.add_theme_color_override("font_color", Tempest.GOLD)
+		else:
+			label.remove_theme_color_override("font_color")
+	var pad_name: String = Input.get_joy_name(pad) if pad >= 0 else ""
+	if pad >= 0 and pad_name == "":
+		pad_name = "pad %d" % pad
+	_pad_name.text = "P%d's gamepad: %s" % [player + 1, pad_name if pad >= 0 else "none yet (press a button on one to join)"]
+
+
+## Whether a code is held now; a mouse button anywhere on the screen counts here.
+static func _held(code: String, pad: int) -> bool:
+	if code.begins_with("mouse:"):
+		return Input.is_mouse_button_pressed(int(code.get_slice(":", 1)) as MouseButton)
+	return InputReader._held(code, pad)
+
+
+## Delete, Backspace or the pad's left face button on a row (or its "+"): the action has no input now.
+func _clear_focused() -> void:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	for action: String in _rows:
+		if (focused == _rows[action] or focused == _adds[action]) and not _rows[action].disabled:
+			Bindings.device(player, kind).binds[action] = []
+			var text: String = "%s: cleared" % Bindings.action_name(action)
+			if action in DIRECTIONS:
+				text += "   Warning: %s has no input now" % Bindings.action_name(action)
+			_end(text)
+			_save()
+			return
+
+
+## The pad's right stick: Smash, then Tilt, then Special, then Smash again.
+func _next_right_stick() -> void:
+	var dev: Dictionary = Bindings.device(player, "pad")
+	var modes: PackedStringArray = Bindings.RIGHT_STICK_MODES
+	dev.right_stick = modes[(modes.find(dev.right_stick) + 1) % modes.size()]
+	_save()
+	_show()
+
+
+## A row picked: that action's next press is its new input, or (`add`, its "+") one more (see _take).
+func _capture(action: String, add := false) -> void:
 	capturing = action
+	adding = add
 	_say(PROMPTS[kind] % Bindings.action_name(action))
 	_show()
 
 
 ## A press while capturing: Esc or Back cancels, a reserved input is refused, an input of the device shown replaces
-## the action's inputs.
+## the action's inputs (or joins them, when adding).
 func _take(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var button := event as InputEventJoypadButton
@@ -103,9 +173,10 @@ func _take(event: InputEvent) -> void:
 		_say("%s belongs to the game: press another" % Bindings.code_name(code))
 		return
 	var action: String = capturing
-	var swapped: String = Bindings.assign(Bindings.device(player, kind), action, code)
-	var text: String = "Swapped with %s" % Bindings.action_name(swapped) if swapped != "" else "%s: %s" % [
-		Bindings.action_name(action), Bindings.code_name(code)]
+	var dev: Dictionary = Bindings.device(player, kind)
+	var swapped: String = Bindings.add(dev, action, code) if adding else Bindings.assign(dev, action, code)
+	var text: String = "%s %s" % ["Taken from" if adding else "Swapped with", Bindings.action_name(swapped)] if swapped != "" else "%s: %s" % [
+		Bindings.action_name(action), Bindings.codes_name(dev.binds[action])]
 	if swapped in DIRECTIONS and Bindings.device(player, kind).binds[swapped].is_empty():
 		text += "   Warning: %s has no input now" % Bindings.action_name(swapped)
 	var shared: String = Bindings.other_keyboard(player, code) if kind == "keys" else ""
@@ -161,6 +232,7 @@ func _save() -> void:
 
 func _end(text: String) -> void:
 	capturing = ""
+	adding = false
 	_say(text)
 	_show()
 
@@ -191,6 +263,8 @@ func _show() -> void:
 		var stick: bool = not dev.binds.has(action)
 		b.disabled = stick
 		b.focus_mode = Control.FOCUS_NONE if stick else Control.FOCUS_ALL
+		_adds[action].disabled = stick
+		_adds[action].focus_mode = b.focus_mode
 		b.text = "Left stick" if stick else ("..." if action == capturing else Bindings.codes_name(dev.binds[action]))
 		if action in DIRECTIONS and b.text == "none":
 			b.add_theme_color_override("font_color", Tempest.EMBER)
@@ -198,5 +272,7 @@ func _show() -> void:
 			b.remove_theme_color_override("font_color")
 		if action == "jump" and dev.binds.jump.is_empty() and dev.tap_jump and action != capturing:  # up jumps: say so
 			b.text = ("Stick up" if kind == "pad" else Bindings.codes_name(dev.binds.up)) + " (tap jump)"
+	_right.visible = kind == "pad"
+	_right.text = "Right stick: " + str(dev.get("right_stick", "smash")).capitalize()
 	_tap.set_pressed_no_signal(dev.tap_jump)
 	_light.set_pressed_no_signal(dev.light_attack)

@@ -157,3 +157,20 @@ func test_a_tapped_shield_parries_only_inside_the_window() -> void:
 			var want: String = "parry" if d <= window else "hit"
 			assert_eq(e.get("type"), want, "window %d, drop frame %d" % [window, d])
 
+
+
+## Decision 86: the parrying fighter is intangible through his own freeze, so a third player cannot poke him in it;
+## he is hittable again from his first free step.
+func test_the_parry_is_intangible_through_its_freeze() -> void:
+	var land := _land_step()
+	var r: Array = _ftilt_on(land - 2)
+	assert_eq(r[1].get("type"), "parry")
+	var t: Fighter = sim.fighters[1]
+	var frozen: int = t.hitlag
+	assert_gt(frozen, 0)
+	assert_true(t.intangible(), "on the parry's frame")
+	for k in frozen:
+		_step(N, N)
+		assert_true(t.intangible(), "frozen step %d" % (k + 1))
+	_step(N, N)
+	assert_false(t.intangible(), "his first free step")
