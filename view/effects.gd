@@ -1,21 +1,43 @@
 class_name Effects
 extends Node2D
-## Hit sparks, shield rings, flashes, dust and KO bursts from the sim's events, and the screen shake (MVP §11
-## Track D). The drawn sheets of art/fx/ (code-drawn by pixelfx) show where they exist; code draws any sheet that
-## is missing. The shake thresholds are Ultimate's (LIKELY); the sizes and lengths are ours.
+## Hit sparks, shield rings, dust and KO bursts from the sim's events, and the screen shake (MVP §11 Track D).
+## Only the drawn sheets of art/fx/ (pixelfx renders) show: a missing sheet draws nothing, and nothing lights the
+## whole screen (the owner's rule). Tiers, shake and freeze sync are VFX_KO_SPEC_v2 §2; the numbers are ours.
 ## Draws in world px: main.gd scales this node by VIEW_SCALE. View only, so floats are fine, but no random
 ## numbers: peers and replays show the same.
 
 const SCREEN := Rect2(0, 0, 480, 270)
-const SPARK := Color("fff4c0")
-const METEOR := Color("c060ff")
 const FX_DIR := "res://art/fx/"
 const ART := 0.5  # world px per art px: the world is drawn at VIEW_SCALE 2, the art at 1 (MVP §8.6)
-const MEDIUM_KB := 60  # hit_medium from here, hit_strong from STRONG_KB (fable-refine's bands, ours)
+const LIGHT_KB := 30  # the spark tiers by knockback (ours): under this the tick, then light, solid, heavy
+const MEDIUM_KB := 60
 const STRONG_KB := 120
+## Each tier's sheets, first found wins, each tried as <name>_<blade> first: the new names, then today's.
+const SPARKS: Array = [["hit_1", "hit_weak"], ["hit_2", "hit_weak"], ["hit_3", "hit_medium"], ["hit_4", "hit_strong"],
+	["hit_4k", "hit_4", "hit_strong"]]
+const TAILS: PackedInt32Array = [8, 6, 8, 10, 12]  # frames a tier's spark lives after the freeze; the tick has no freeze
+const CROWD_TAIL := 4  # with 3 or more alive
+const MAX_SPARKS := 2  # live sparks on one victim: the newest replaces the oldest
+const MAX_FX := 32  # live effects in all: the oldest goes
+## The looks the owner judges on a moving sample (S2), each one switch.
+const SHAKE_ON := true
+const VIBRATE_ON := true
+const VIBRATE_BY_GROUND := false  # decision 24's variant: sideways on the ground, up and down in the air
+const SMOKE_ON := true
+const SMOKE_DENSE := false  # decision 7's variant B: the attacker's blade sheet, twice as many puffs
+const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hold cell; false: it keeps moving
+## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
+## freeze ends. No row is over SHAKE_MAX.
+const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 8], [2, 4, 12]]
+const SHAKE_KO: Array = [0, 5, 14]
+const SHAKE_FINISH: Array = [3, 5, 14]
+const SHAKE_MAX := 5.0
+const PUFF_EVERY := 16.0  # world px of travel between launch puffs, and how many one launch gets
+const PUFF_MAX := 6
+const OCT: Array[Vector2] = [Vector2(1, 0), Vector2(1, -1), Vector2(0, -1), Vector2(-1, -1), Vector2(-1, 0),
+	Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]  # the launch snapped to 8 ways, whole px on each axis
 const BACK_FOOT := 3.0  # world px behind the ground point, where a dash or a skid kicks up dust (ours)
 const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at his chest (ours)
-const GLINT_COLOUR := Color(0.78, 0.72, 1.0)  # pale blue-violet like Ultimate's twinkle, no player's colour
 const WITHDRAW_AGE := 8  # frames: a rollback's wrong guess is taken back sooner than this (FINAL_PLAN row 14)
 ## hit_light is a fist recording, kept for the pummel. A sword connects with a swish and the blade's metal.
 const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
@@ -28,10 +50,12 @@ var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on i
 		for fx in _fx:
 			if fx.has("blast"):
 				_on_edge(fx)
-var flash := 0  # frames of white screen flash left
-var _flash_key: Variant = null  # the key of the event that set it, so withdraw() can take a wrong guess's flash back
-var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from art/fx/fx.json; {} without it
-var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}; a KO's also its blast point
+var finish_hold := 0  # the sim's finish freeze, set by main.gd: sparks, shakes and the vibration read it
+var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor, hold_cell, rows, under, alpha} from art/fx/fx.json
+var _fx: Array[Dictionary] = []  # {kind, at, age, life, colour, angle, flip, key}; a KO's also its blast point; a
+# freeze-synced one also {target, tail, hold, lag}: it lives `tail` frames past its target's freeze
+var _trails: Dictionary = {}  # fighter -> {last, left, who, key}: the launch smoke still to puff behind him
+var _alive := 0  # fighters with a stock left at this step
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
@@ -40,7 +64,7 @@ var names := PackedStringArray()  # who each player is, set by main.gd: the Glad
 var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
 var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
-var _shakes: Array[Dictionary] = []  # {px, left, age, key}: each its own size and end, a weak one never takes a strong one's
+var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age, key}: each its own size and end
 var _key: Variant = null  # the event being shown's key (net/rollback.gd), put on what it starts so withdraw() finds it
 
 
@@ -66,7 +90,8 @@ func _kind(i: int) -> String:
 
 
 ## fx.json's sheets: each is `frames` cells of `cell` art px in a row, `anchor` (art px in the cell) goes on the
-## effect's point, and each cell shows for `ticks` game frames.
+## effect's point, and each cell shows for `ticks` game frames. Optional: `rows` of launch directions (straight up to
+## straight down), each followed by its underlay row when `under`; the freeze's `hold_cell`; the drawn `alpha`.
 static func load_sheets(dir: String) -> Dictionary:
 	var out := {}
 	if not FileAccess.file_exists(dir + "fx.json"):
@@ -75,76 +100,70 @@ static func load_sheets(dir: String) -> Dictionary:
 	for fx_name: String in man.fx:
 		var e: Dictionary = man.fx[fx_name]
 		var tex: Texture2D = load(dir + String(e.file))
-		if tex == null:  # not imported (a fresh clone run headless): its code effect draws instead (attack audit #55)
+		if tex == null:  # not imported (a fresh clone run headless): it draws nothing
 			continue
 		out[fx_name] = {tex = tex, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
-			ticks = int(e.ticks), anchor = Vector2(e.anchor[0], e.anchor[1])}
+			ticks = int(e.ticks), anchor = Vector2(e.anchor[0], e.anchor[1]),
+			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
+			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0))}
 	return out
 
 
 ## Once per sim step: ages the effects, adds this step's events and the fighters' dust, and returns this frame's
-## shake, in world px. New effects show from their first frame, so the 2-frame flash shows twice.
+## shake, in world px. New effects show from their first frame.
 func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vector2:
 	_frame = frame
+	_alive = fighters.filter(func(f: Fighter) -> bool: return f.lives > 0).size()
 	for fx in _fx:
 		fx.age += 1
+		if fx.has("tail") and _frozen(int(fx.target), fighters):  # read from saved state, so right after a clank, on a finish and for a late event
+			fx.hold += 1
+			fx.life = fx.hold + 1 + fx.tail  # the frame it started on, the freeze, then the tail
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
-	flash = maxi(flash - 1, 0)
 	for e in events:
 		_frame = int(e.get("f", frame))  # its own frame: an event a rollback hands out late still picks the same take
 		_key = e.get("key")
 		var at := Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB
+		var lag: int = int(e.get("hitlag", 0))
 		match String(e.type):
 			"hit":
-				_hit(e, at)
+				_hit(e, at, fighters)
 			"shield_hit":
 				_play("shield_block", 4.5, int(e.target), at)
-				var ring: Color = colours[int(e.target)].lightened(0.5)
-				if not _sheet("shield_ring", at, ring):
-					_spawn("ring", at, 10, 10.0, ring)
-			"parry":  # the perfect shield: a white flash and a short screen flash (fable-refine's "parry" sheet when it lands)
+				if _sheet("shield_ring", at, colours[int(e.target)].lightened(0.5)):
+					_sync(int(e.target), 10, lag)
+			"parry":  # the perfect shield: its own sheet, no screen flash
 				_play("parry", 2.5, int(e.target), at)
-				if not _sheet("parry", at, Color.WHITE):
-					_spawn("flash", at, 12, 30.0, Color.WHITE)
-				_flash(4)
+				if _sheet("parry", at):
+					_sync(int(e.target), 8, lag)
 			"grab":  # fable-refine's grey catch, tinted with the grabber's colour, at the grab
 				_play("grab", 0.0, int(e.attacker), at)
-				if not _sheet("grab_catch", at, colours[int(e.attacker)]):
-					_spawn("ring", at, 8, 8.0, colours[int(e.attacker)])
-			"pummel":
+				_sheet("grab_catch", at, colours[int(e.attacker)])
+			"pummel":  # the small spark; its own short life, not the pummel's freeze
 				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
-				_spawn("small", at, 6, 6.0, Color.WHITE)
+				_spark(1, e, at)
 			"throw":  # dust at the thrower's back foot, turned with him
 				_play("throw", 6.5, int(e.get("attacker", -1)), at)
-				if not _sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1)))):  # as the dash puffs it
-					_spawn("dust", at, 16, 8.0, Color("c8b8a0"))
-				var t: int = int(e.get("target", -1))  # and the hit on him: spark, shake and flash as any hit (attack audit #39)
+				_sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1))))  # as the dash puffs it
+				var t: int = int(e.get("target", -1))  # and the hit on him: spark and shake as any hit (attack audit #39)
 				if t >= 0 and t < fighters.size():
 					var g: Fighter = fighters[t]
-					_hit(e, Vector2(float(g.x), float(g.y - Fighter.HEIGHT / 2)) / Fighter.SUB)
+					_hit(e, Vector2(float(g.x), float(g.y - Fighter.HEIGHT / 2)) / Fighter.SUB, fighters)
 			"clank":
 				_play("clank", 3.0, -1, at)
-				if not _sheet("clank", at, Color.WHITE):
-					_spawn("small", at, 8, 8.0, Color.WHITE)
-				_flash(2)
-			"rebound":
-				_sheet("rebound", at, Color.WHITE)
+				if _sheet("clank", at):
+					_sync(int(e.get("target", -1)), 8, lag)
+			"rebound", "grab_clash", "release":
+				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
 				_play("footstool", -1.0, int(e.attacker), at)
 				_sheet("footstool_hit", at, colours[int(e.attacker)])
-				var feet := Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB
-				if not _sheet("footstool_puff", feet, Color.WHITE):
-					_spawn("dust", feet, 12, 8.0, Color("c8b8a0"))
+				_sheet("footstool_puff", Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB)
 			"edge_slip":
-				if not _sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing))):
-					_spawn("dust", at, 12, 8.0, Color("c8b8a0"))
-			"grab_clash", "release":
-				if not _sheet("rebound", at, Color.WHITE):
-					_spawn("small", at, 6, 6.0, Color.WHITE)
+				_sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing)))
 			"shield_break":
 				_play("shield_break", 4.0, int(e.target), at)
-				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
-					_spawn("flash", at, 20, 50.0, Color.WHITE)
+				_sheet("shield_break", at, colours[int(e.target)].lightened(0.5))
 			"land":  # the dust under his feet; a rollback hands a landing out late: its dust starts where it would be by now
 				if _sheet("land_dust", at) and e.has("f") and frame >= 0:
 					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
@@ -154,43 +173,79 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if int(e.surface) == 2:
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
 				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
-				if not _sheet("land_dust", at, Color.WHITE, turn):
-					_spawn("dust", at, 16, 8.0, Color("c8b8a0"), 90.0 if int(e.surface) == 1 else 0.0)
+				_sheet("land_dust", at, Color.WHITE, turn)
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
 				_play("thump", 0.0, int(e.player), at)  # the owner approved the KO thump with the dynamic sounds
-				if not _sheet("ko_burst", at, colours[int(e.player)].lightened(0.3)):
-					_spawn("ko", at, 36, 90.0, colours[int(e.player)])
-				_fx[-1].blast = at
-				_on_edge(_fx[-1])
-				_shake(6.0, 18)
+				if _sheet("ko_burst", at, colours[int(e.player)].lightened(0.3)):
+					_fx[-1].blast = at
+					_on_edge(_fx[-1])
+				# along the burst: from the view's edge nearest the blast point toward its centre
+				_shake(SHAKE_KO, (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
 	_frame = frame
 	_key = null
 	_dust(fighters, frame)
 	queue_redraw()
-	var px := 0.0
+	var out := Vector2.ZERO
 	for s in _shakes:
-		px = maxf(px, s.px)
-		s.left -= 1
+		var v := Vector2.ZERO
+		if s.age == 0 and s.kick > 0:  # the impact's one frame
+			v = s.dir * s.kick
+		elif s.left > 0 and not _frozen(int(s.target), fighters):  # the main shake, as the freeze ends: fading, the sign strictly alternating
+			v = s.dir * s.px * (float(s.left) / s.total) * (1.0 if s.left & 1 else -1.0)
+			s.left -= 1
 		s.age += 1
+		if v.length_squared() > out.length_squared():
+			out = v
 	_shakes = _shakes.filter(func(s: Dictionary) -> bool: return s.left > 0)
-	if px == 0.0:
+	if not SHAKE_ON:
 		return Vector2.ZERO
-	return Vector2.from_angle(_unit(frame) * TAU) * px
+	return (out * (0.5 if _alive >= 3 else 1.0)).limit_length(SHAKE_MAX)
 
 
-## 0 to 1 from a hash of the sim frame and a salt: the same frames shake and turn the same.
-func _unit(frame: int, salt: Variant = 0) -> float:
-	return float(hash([frame, salt]) & 0xffff) / 65536.0
+## True while fighter `target` is in a freeze, from saved state alone: his own hitlag, or the sim's finish hold.
+func _frozen(target: int, fighters: Array) -> bool:
+	return target >= 0 and target < fighters.size() and (finish_hold > 0 or fighters[target].hitlag > 0)
 
 
-## The sparks are drawn with their long ray pointing right, along the blow: mirrored when the event's world `angle`
-## (centidegrees) sends him leftward, which a bair does with the attacker facing right.
-func _hit(e: Dictionary, at: Vector2) -> void:
-	var angle: int = int(e.get("angle", 0))
-	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
-	# turned along the launch (attack audit #60): world angles go up, the screen's y down; a mirrored sheet already points left
-	var turn: float = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
+## The spark tier of a hit, 1 to 5 (tick, light, solid, heavy, kill mark), by knockback: hitlag moves with the player
+## count, crouching and each move's own multiplier, knockback does not. The kill mark is the sim's `doomed`.
+static func tier(kb: int, damage: int, tumble: bool, doomed := false) -> int:
+	if damage == 0 or kb < LIGHT_KB:
+		return 1
+	if doomed:
+		return 5
+	if kb < MEDIUM_KB:
+		return 2
+	return 4 if tumble and kb >= STRONG_KB else 3
+
+
+## The row of a `rows`-row sheet for a world launch `angle` (centidegrees): row 0 straight up, the last straight down,
+## by elevation alone; the left half is the same row mirrored. No image is ever turned.
+static func row(angle: int, rows: int) -> int:
+	var el: int = angle if angle <= 9000 else (18000 - angle if angle <= 27000 else angle - 36000)
+	return clampi(((9000 - el) * (rows - 1) + 9000) / 18000, 0, maxi(rows - 1, 0))
+
+
+## The victim's vibration in his freeze, in art px (screen px), for main.gd's _place: 1 to 2 px by the freeze left, along
+## the launch snapped to 8 ways, turned every 2 frames of his own freeze counter, and still on the last frozen frame.
+func vibration(f: Fighter) -> Vector2:
+	if not VIBRATE_ON or f.hitlag <= 1:
+		return Vector2.ZERO
+	var dir: Vector2 = OCT[posmod(f.kb_angle + 2250, 36000) / 4500]
+	if VIBRATE_BY_GROUND:
+		dir = Vector2.RIGHT if f.ground >= 0 else Vector2.DOWN
+	return dir * (1 if finish_hold > 0 else clampi(f.hitlag / 8, 1, 2)) * (1.0 if (f.hitlag >> 1) & 1 else -1.0)
+
+
+## The fighter's blade ramp, for his sparks' sheets. shortcut: from his name as his sounds are, until the fighters'
+## json carries `blade` (stream VC).
+func _blade(i: int) -> String:
+	return "bronze" if _kind(i) == "gladiator" else "steel"
+
+
+## A hit's (or a throw's) sounds, its spark by tier, its shake and, behind a heavy launch, its smoke.
+func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var kb: int = int(e.kb)
 	var who: int = int(e.get("attacker", -1))
 	var drop := 6.0 if int(e.damage) == 0 else 0.0
@@ -203,23 +258,71 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 			_play("thump", -drop, who, at)
 	else:  # a throw's release: the body, under the throw's own sound
 		_play("thump", -2.5 - drop, who, at)
-	if int(e.damage) == 0:
-		if not _sheet("hit_weak", at, Color.WHITE, turn, flip):
-			_spawn("small", at, 8, 5.0, Color(0.85, 0.85, 0.85))
+	var t: int = int(e.get("target", -1))
+	var g: Fighter = fighters[t] if t >= 0 and t < fighters.size() else null
+	# `doomed` is stream VA's field: read by name, so this runs on a sim without it
+	var level := tier(kb, int(e.damage), bool(e.get("tumble", false)), g != null and g.get(&"doomed") == 1)
+	_spark(level, e, at)
+	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
+	_shake(SHAKE_FINISH if e.get("finish", false) else SHAKES[level - 1], along, t)
+	if SMOKE_ON and level >= 4 and g != null:
+		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = PUFF_MAX * (2 if SMOKE_DENSE else 1),
+			who = who, key = _key}
+
+
+## The spark of tier `level` at `at`: its row by the launch angle, mirrored when the blow sends him leftward (a bair
+## does with the attacker facing right), living `tail` frames past the victim's freeze. The tick lives its 8 frames.
+func _spark(level: int, e: Dictionary, at: Vector2) -> void:
+	var who: int = int(e.get("attacker", -1))
+	var t: int = int(e.get("target", -1))
+	var angle: int = int(e.get("angle", 0))
+	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
+	var fx_name := _pick(SPARKS[level - 1], who)
+	if fx_name == "":
 		return
-	var tags: PackedStringArray = e.get("tags", PackedStringArray())
-	var sheet: String = "hit_weak" if kb < MEDIUM_KB else ("hit_medium" if kb < STRONG_KB else "hit_strong")
-	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, turn, flip):
-		var size: float = minf(8.0 + kb / 8.0, 36.0)
-		_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK,
-			_unit(_frame, at) * TAU)
-	if e.get("tumble", false):  # Ultimate's 50 and 70 frames of hitstun
-		if kb >= 175:
-			_shake(5.0, 12)
-		elif kb >= 125:
-			_shake(2.0, 6)
-	if kb >= 160:
-		_flash(2)
+	var turn := 0.0
+	if int(sheets[fx_name].rows) == 1:  # today's one-row sheets, until VC's rows land: turned along the launch as before
+		turn = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
+		if sheets.has("hit_meteor") and (e.get("tags", PackedStringArray()) as PackedStringArray).has("meteor"):
+			fx_name = "hit_meteor"
+	var mine := _fx.filter(func(fx: Dictionary) -> bool: return t >= 0 and fx.get("victim", -1) == t)
+	if mine.size() >= MAX_SPARKS:
+		_fx.erase(mine[0])
+	_sheet(fx_name, at, Color.WHITE, turn, flip)
+	_fx[-1].victim = t
+	_fx[-1].row = row(angle, int(sheets[fx_name].rows))
+	_sync(t if level > 1 else -1, TAILS[level - 1] if level == 1 or _alive < 3 else CROWD_TAIL, int(e.get("hitlag", 0)))
+
+
+## The first of `names` there is a sheet for, each as the attacker's blade's own render first; "" when none.
+func _pick(names: Array, who: int) -> String:
+	for n: String in names:
+		for fx_name: String in [n + "_" + _blade(who), n]:
+			if sheets.has(fx_name):
+				return fx_name
+	return ""
+
+
+## Ties the effect just started to `target`'s freeze: it lives `tail` frames after it. `lag` is the event's own
+## hitlag, only the pace of a spark that keeps moving (SPARK_HOLD off); the freeze itself is read from state.
+func _sync(target: int, tail: int, lag: int) -> void:
+	_fx[-1].merge({target = target, tail = tail, hold = 0, lag = lag, life = tail}, true)
+
+
+## The sheet cell a freeze-synced effect shows: up to its hold cell in the freeze, the rest spread over its tail; all
+## of it over the tail when there was no freeze (a throw, the tick).
+func _cell(fx: Dictionary, s: Dictionary) -> int:
+	var n: int = int(s.frames)
+	var h: int = mini(int(s.hold_cell), n - 1)
+	var age: int = int(fx.age)
+	var k: int
+	if int(fx.hold) == 0:
+		k = age * n / int(fx.tail)
+	elif age == int(fx.hold):  # in the freeze
+		k = mini(age / int(s.ticks) if SPARK_HOLD else age * h / maxi(int(fx.lag), 1), h)
+	else:
+		k = h + (age - int(fx.hold)) * (n - h) / int(fx.tail)
+	return mini(k, n - 1)
 
 
 var _slash_at: Dictionary = {}  # "gladiator/jab1" -> the trail's first state_frame (art/fx/<fighter>/slash.json)
@@ -250,10 +353,6 @@ func _slash_slot(move_id: int) -> String:
 	return "whiff_light"
 
 
-func _spawn(kind: String, at: Vector2, life: int, size: float, colour: Color, angle := 0.0) -> void:
-	_fx.append({kind = kind, at = at, age = 0, life = life, size = size, colour = colour, angle = angle, key = _key})
-
-
 ## A KO burst on the camera's view's edge nearest its blast point, pointing at the view's centre.
 func _on_edge(fx: Dictionary) -> void:
 	fx.at = (fx.blast as Vector2).clamp(view.position, view.end)
@@ -261,12 +360,14 @@ func _on_edge(fx: Dictionary) -> void:
 
 
 ## Starts a drawn sheet with its anchor on `at`, turned by `angle` (radians) and mirrored when `flip` is −1.
-## False when there is no such sheet, so the caller draws its code effect instead.
+## False when there is no such sheet: nothing is drawn. Over MAX_FX live effects, the oldest goes.
 func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, flip := 1.0) -> bool:
 	if not sheets.has(fx_name):
 		return false
 	var s: Dictionary = sheets[fx_name]
-	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, size = 0.0, colour = colour, angle = angle,
+	if _fx.size() >= MAX_FX:
+		_fx.pop_front()
+	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, colour = colour, angle = angle,
 		flip = flip, key = _key})
 	return true
 
@@ -300,8 +401,18 @@ func _dust(fighters: Array, frame := -1) -> void:
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
 		if f.fast_fall == 1 and _was_ff[i] == 0:  # Ultimate's twinkle as a fast fall starts; it stays where he was
 			var glint_at := Vector2(f.x, f.y) / Fighter.SUB - Vector2(0.0, GLINT_UP)
-			if not _sheet("fastfall_glint", glint_at):  # drawn pale violet: untinted
-				_spawn("glint", glint_at, 10, 9.0, GLINT_COLOUR)
+			_sheet("fastfall_glint", glint_at)  # drawn pale violet: untinted
+		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
+			var tr: Dictionary = _trails[i]
+			var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB
+			# it stops the moment he can act: stun over or cancelled, landed, caught a ledge, hit again or KO'd
+			if f.state != Fighter.State.TUMBLE or f.stun <= 0 or f.launched != 1 or f.kb_speed <= 0 or tr.left <= 0:
+				_trails.erase(i)
+			elif body.distance_to(tr.last) >= PUFF_EVERY / (2.0 if SMOKE_DENSE else 1.0):
+				tr.last = body
+				tr.left -= 1
+				if _sheet(_pick(["launch_puff"], tr.who) if SMOKE_DENSE else "launch_puff", body):
+					_fx[-1].key = tr.key  # a wrong guess's young puffs go with its spark
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
 		_was_ff[i] = f.fast_fall
@@ -322,34 +433,31 @@ func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int) -> void
 	_play(slot, db, i, Vector2(f.x, f.y) / Fighter.SUB)
 
 
-## A screen flash of n frames unless a longer one is on; it carries the event's key, so withdraw() can take it back.
-func _flash(n: int) -> void:
-	if n >= flash:
-		flash = n
-		_flash_key = _key
-
-
-func _shake(px: float, frames: int) -> void:
-	_shakes.append({px = px, left = frames, age = 0, key = _key})
+## A shake for the hit on `target`: `spec` is a SHAKES row, `dir` the launch. Its main part waits for his freeze to end.
+func _shake(spec: Array, dir: Vector2, target: int) -> void:
+	if int(spec[0]) > 0 or int(spec[2]) > 0:
+		_shakes.append({dir = dir, kick = int(spec[0]), px = int(spec[1]), total = int(spec[2]), left = int(spec[2]),
+			target = target, age = 0, key = _key})
 
 
 ## Online, the keys of events a rollback showed but did not make again: their spark, dust and shake go if under
-## WITHDRAW_AGE frames old (older ones have been seen; taking them back would flicker). Sounds are never cut.
+## WITHDRAW_AGE frames old (older ones have been seen; taking them back would flicker), and a main shake or a smoke
+## trail that has not started yet never does. Sounds are never cut.
 func withdraw(keys: Array) -> void:
 	if keys.is_empty():
 		return
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
-	_shakes = _shakes.filter(keep)
-	if _flash_key != null and keys.has(_flash_key):  # a flash lasts at most 4 frames: always young
-		flash = 0
+	_shakes = _shakes.filter(func(x: Dictionary) -> bool: return x.key == null or not keys.has(x.key) or (x.age >= WITHDRAW_AGE and x.left < x.total))
+	for i: int in _trails.keys():
+		if _trails[i].key != null and keys.has(_trails[i].key):
+			_trails.erase(i)
 	queue_redraw()
 
 
-## Paused or on a screen: no flash, no shake. True when there was one to drop, so the caller re-places the camera.
+## Paused or on a screen: no shake. True when there was one to drop, so the caller re-places the camera.
 func calm() -> bool:
-	var had: bool = flash > 0 or not _shakes.is_empty()
-	flash = 0
+	var had: bool = not _shakes.is_empty()
 	_shakes.clear()
 	if had:
 		queue_redraw()
@@ -362,67 +470,20 @@ func clear() -> void:
 	_was_f.clear()
 	_was_ff.clear()
 	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one
-	flash = 0
 	_shakes.clear()
+	_trails.clear()
 	queue_redraw()
 
 
 func _draw() -> void:
-	for fx in _fx:
-		if sheets.has(fx.kind):  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
-			var s: Dictionary = sheets[fx.kind]
-			var cell: Vector2 = s.cell
-			var k: int = mini(int(fx.age) / int(s.ticks), int(s.frames) - 1)
-			draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART))
-			draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), Rect2(cell.x * k, 0.0, cell.x, cell.y), fx.colour)
-			draw_set_transform(Vector2.ZERO)
+	for fx in _fx:  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
+		var s: Dictionary = sheets.get(fx.kind, {})
+		if s.is_empty():  # a test took the sheet away
 			continue
-		var u: float = float(fx.age) / float(fx.life)  # 0 to 1 over its life
-		var c: Color = fx.colour
-		c.a = 1.0 - u * u
-		var at: Vector2 = fx.at
-		var s: float = fx.size
-		match String(fx.kind):
-			"spark":
-				_rays(at, 8, s * (0.5 + u), s * 0.25 * (1.0 + u), fx.angle, c, 2.0)
-				draw_circle(at, s * 0.3 * (1.0 - u), Color(1, 1, 1, c.a))
-			"meteor":  # rays only downward: the hit sends him down
-				for k in 5:
-					var dir := Vector2.from_angle(deg_to_rad(50.0 + 20.0 * k))
-					draw_line(at + dir * s * 0.2, at + dir * s * (0.6 + u), c, 2.0)
-				draw_arc(at, s * 0.4 * (0.5 + u), 0.0, TAU, 16, c, 1.5)
-			"glint":  # a four-point star that flares and fades
-				var r: float = s * (0.6 + 0.4 * sin(PI * u))
-				_rays(at, 4, r, 0.0, 0.0, c, 1.5)
-				_rays(at, 4, r * 0.45, 0.0, PI / 4.0, c, 1.0)
-				draw_circle(at, 1.5, c)
-			"small":
-				_rays(at, 4, s * (0.6 + u), 1.0, PI / 4.0, c, 1.0)
-			"ring":
-				draw_arc(at, 4.0 + s * u, 0.0, TAU, 24, c, 2.0)
-			"flash":  # a bright pop, then a ring running out
-				if u < 0.3:
-					draw_circle(at, 10.0 + s * u, Color(1, 1, 1, 0.9 * (1.0 - u / 0.3)))
-				draw_arc(at, 8.0 + s * 1.2 * u, 0.0, TAU, 32, c, 3.0)
-			"dust":
-				var along := Vector2.from_angle(deg_to_rad(fx.angle))
-				for k in [-1.0, 1.0]:
-					for n in 3:
-						var p: Vector2 = at + along * k * (3.0 + n * 4.0) * (0.4 + u) - along.orthogonal() * k * u * 2.0
-						draw_circle(p, (4.5 - n * 0.9) * (1.0 - u * 0.4), Color(c, c.a * 0.85))
-			"ko":  # a fan of long rays from the blast line into the screen
-				var inward := Vector2.from_angle(fx.angle)
-				for k in 9:
-					var dir := inward.rotated(deg_to_rad(-40.0 + 10.0 * k))
-					var reach: float = s * (0.4 + u) * (1.0 if k % 2 == 0 else 0.6)
-					draw_line(at, at + dir * reach, c, 4.0 * (1.0 - u) + 1.0)
-				draw_circle(at, 14.0 * (1.0 - u) + 2.0, Color(1, 1, 1, c.a))
-	if flash > 0:
-		draw_rect(SCREEN.grow(80.0), Color(1, 1, 1, 0.55))
-
-
-## n rays around a centre, from `inner` out to `outer`.
-func _rays(at: Vector2, n: int, outer: float, inner: float, angle: float, c: Color, width: float) -> void:
-	for k in n:
-		var dir := Vector2.from_angle(angle + TAU * k / n)
-		draw_line(at + dir * inner, at + dir * outer, c, width)
+		var cell: Vector2 = s.cell
+		var k: int = _cell(fx, s) if fx.has("tail") else mini(int(fx.age) / int(s.ticks), int(s.frames) - 1)
+		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
+		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART))
+		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), Rect2(cell.x * k, y, cell.x, cell.y),
+			Color(fx.colour, fx.colour.a * float(s.alpha)))
+		draw_set_transform(Vector2.ZERO)
