@@ -1,0 +1,37 @@
+{
+ "_note": "Hand corrections for tools/art/boxes/bake.py: baker input only, never read by the game. anims -> drawing id (fNN = drawing NN of the strip) -> blade [hilt x, hilt y, tip x, tip y] or hurt [[ax, ay, bx, by, part], ...] in art px from the feet (x forward, y up negative), replacing the fit; gate = this drawing fails the art gate and is listed here until the art is fixed (check_boxes.py prints the list, and fails when a listed drawing has become clean).",
+ "anims": {
+  "utilt": {
+   "f04": {"blade": [9, -75, 43, -104], "why": "the fit took only the outer half of the blade"}
+  },
+  "roll_f": {
+   "f08": {"gate": "5 px under the feet row"},
+   "f09": {"gate": "12 px under the feet row"}
+  },
+  "roll_b": {
+   "f06": {"gate": "8 px under the feet row"}
+  },
+  "dtilt": {
+   "f01": {"gate": "8 px under the feet row"},
+   "f03": {"gate": "14 px under the feet row"},
+   "f04": {"gate": "12 px under the feet row"}
+  },
+  "dash_attack": {
+   "f18": {"gate": "4 separate pieces"}
+  },
+  "usmash": {
+   "f07": {"gate": "touches the cell border"},
+   "f09": {"gate": "touches the cell border"}
+  },
+  "dsmash": {
+   "f04": {"gate": "8 px under the feet row"},
+   "f05": {"gate": "7 px under the feet row"},
+   "f13": {"gate": "5 px under the feet row"},
+   "f14": {"gate": "11 px under the feet row"},
+   "f15": {"gate": "6 px under the feet row"}
+  },
+  "getup_roll_f": {
+   "f07": {"gate": "15 separate pieces"}
+  }
+ }
+}

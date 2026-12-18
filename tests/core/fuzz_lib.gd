@@ -709,6 +709,8 @@ class Checker:
 					if s == S.LEDGE_HANG and f.state_frame <= 1:
 						_seen("ledge_snap_dx_px", ddx / SUB)
 						_seen("ledge_snap_dy_px", ddy / SUB)
+					elif s == S.HELD and f.state_frame == 0:
+						_seen("catch_snap_dx_px", ddx / SUB)  # a grab's catch puts him HOLD_X in front of his grabber (Sim._catch)
 					else:
 						_seen("free_step_dx_px", ddx / SUB)
 						_seen("free_step_dy_px", ddy / SUB)
@@ -801,7 +803,7 @@ class Checker:
 			_range("smash_dir", i, f.smash_dir, 0, 4)
 			_range("land_lag", i, f.land_lag, 1, 1001)
 			_range("state_frame", i, f.state_frame, 0, 100000)
-			_range("buffer_bits", i, f.buffer, 0, Fighter.BUFFER_EMPTY)
+			_range("buffer_bits", i, f.buffer, 0, Fighter.BUFFER_EMPTY | Fighter.HOP_BOTH)
 			_range("flicks_bits", i, f.flicks, 0, Fighter.FLICKS_EMPTY)
 			_range("stale_bits", i, f.stale, 0, Combat.STALE_BITS)
 			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.LANDED), 0, (1 << n) - 1)
@@ -822,7 +824,10 @@ class Checker:
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vx_max = 1680  # a directional air dodge's pull (MVP §6.6): 1680 on its first frame
 			_range("vx", i, f.vx, -vx_max, vx_max)
-			_range("vy", i, f.vy, -t.full_hop_boost, t.fast_fall)
+			var vy_max: int = f._t.fast_fall  # his own: a fighter file may set it (the Knight's 1615)
+			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
+				vy_max = maxi(vy_max, 1680)  # the pull may point down
+			_range("vy", i, f.vy, -maxi(f._t.full_hop_boost, 1680), vy_max)
 			_range("kb_speed", i, f.kb_speed, 0, 44000)
 			_range("rebound", i, f.rebound, -600, 600)
 			_seen("vx", f.vx)
@@ -870,11 +875,11 @@ class Checker:
 				S.TURN_DASH:
 					cap = Fighter.TURN_DASH_FRAMES - 1
 				S.TURN:
-					cap = t.turn_frames - 1
+					cap = f._t.turn_frames - 1  # his own tuning from here: a fighter file may set these (the Knight's turn, grip, dash)
 				S.RUN_TURN:
-					cap = (t.dash_speed * 100 + t.traction * t.run_turn_brake - 1) / (t.traction * t.run_turn_brake)
+					cap = (f._t.dash_speed * 100 + f._t.traction * f._t.run_turn_brake - 1) / (f._t.traction * f._t.run_turn_brake)
 				S.SKID:
-					cap = (Fighter.GROUND_SPEED_MAX + t.traction - 1) / t.traction
+					cap = (Fighter.GROUND_SPEED_MAX + f._t.traction - 1) / f._t.traction
 				S.JUMPSQUAT:
 					cap = t.jumpsquat_frames - 1
 				S.LANDING:
@@ -1214,7 +1219,7 @@ static func mirror_value(field: StringName, v: int, swapped: bool, players: int)
 		4:
 			return v if v < 0 else 1 - v
 		5:
-			var out: int = v & 0xF00
+			var out: int = v & 0xF00F00  # down and up stay
 			out |= ((v >> 4) & 0xF) | ((v & 0xF) << 4)
 			out |= (((v >> 16) & 0xF) << 12) | (((v >> 12) & 0xF) << 16)
 			return out

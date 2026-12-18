@@ -232,3 +232,73 @@ func test_online_the_empty_seats_do_not_ask_to_join() -> void:
 		s._canvas.queue_redraw()
 		await wait_process_frames(2)
 		assert_eq(s.said.has("TO JOIN"), not online, "online %s" % online)
+
+
+## The players main.gd would give now: a new seat is a CPU (its _is_cpu: no pad), a taken one goes.
+func _seats(n: int) -> void:
+	while cpu.size() < n:
+		cpu.append(true)
+	cpu.resize(n)
+
+
+## Decision 150: a click on an empty card or a picked person's Grab adds a CPU seat; the X on the last CPU seat or Grab
+## on it takes it away. A person's seat, the second seat and online never change.
+func test_cpu_seats_are_added_and_taken_away() -> void:
+	var s := screen
+	s.seats.connect(_seats)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = s._card(3).get_center()
+	s._input(click)
+	s._refresh()
+	assert_eq(s._cpu.size(), 4, "a click on the empty card: a fourth seat")
+	assert_true(s._cpu[3], "a CPU")
+	assert_true(s.picked[3], "ready")
+	assert_ne(s._ids[s.cursor[3]], FighterSelect.RANDOM, "with a fighter on his card")
+	s._input(click)
+	s._refresh()
+	assert_eq(s._cpu.size(), 4, "four at most")
+	click.position = s._remove_rect(3).get_center()
+	s._input(click)
+	s._refresh()
+	assert_eq(s._cpu.size(), 3, "the X takes the last seat away")
+	_tap(0, ATTACK)
+	_tap(0, N | InputFrame.GRAB)
+	s._refresh()
+	assert_eq(s._cpu.size(), 4, "a picked person's Grab adds one")
+	_tap(0, N | InputFrame.SHIELD)
+	_tap(0, N | InputFrame.SHIELD)
+	assert_eq(s._focus[0], 3, "Shield twice: editing the fourth seat")
+	_tap(0, N | InputFrame.GRAB)
+	s._refresh()
+	assert_eq(s._cpu.size(), 3, "Grab on it takes it away")
+	s.remove_cpu()
+	s._refresh()
+	assert_eq(s._cpu.size(), 2, "the third seat goes too")
+	watch_signals(s)
+	s.remove_cpu()
+	assert_signal_not_emitted(s, "seats", "two seats at least")
+	cpu.assign([false, false, false])
+	s._refresh()
+	s.remove_cpu()
+	assert_signal_not_emitted(s, "seats", "a person's seat stays")
+	s.online = true
+	s.add_cpu()
+	assert_signal_not_emitted(s, "seats", "online: no CPU seats")
+
+
+## The confirm hands over a fighter for every seat there is now, the added CPU's too.
+func test_an_added_cpu_seat_fights() -> void:
+	cpu.assign([false, false])
+	screen._refresh()
+	screen.seats.connect(_seats)
+	screen.add_cpu()
+	screen._refresh()
+	watch_signals(screen)
+	_tap(0, ATTACK)
+	_tap(1, ATTACK)
+	_tap(0, ATTACK)
+	assert_signal_emitted(screen, "chosen")
+	var picks: PackedStringArray = get_signal_parameters(screen, "chosen")[0] if get_signal_emit_count(screen, "chosen") > 0 else PackedStringArray()
+	assert_eq(picks.size(), 3, "three fighters")

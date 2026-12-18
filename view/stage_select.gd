@@ -4,7 +4,7 @@ extends CanvasLayer
 ## a big preview that plays. Arrows, WASD, the d-pad or the left stick move; Enter, a keyboard's Attack key (as bound,
 ## view/bindings.gd), the pad's right face button or Start fight there; Esc, a keyboard's Special key or the pad's
 ## bottom button go back. The mouse points and clicks. The fight starts on the confirm's release, so the button is up
-## again on its first frame.
+## again on its first frame. Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
 
 signal chosen(id: String)
 signal back
@@ -24,8 +24,14 @@ const CONFIRM_KEYS := [KEY_ENTER, KEY_KP_ENTER]  # and the keyboards' Attack key
 const BACK_KEYS := [KEY_ESCAPE]  # and the keyboards' Special keys
 const CONFIRM_BUTTONS := [JOY_BUTTON_B, JOY_BUTTON_START]  # Attack is the right face button (MVP §2.2)
 const BACK_BUTTONS := [JOY_BUTTON_A]  # Special, the bottom one
+const STOCK_KEYS := {KEY_Q: -1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1, KEY_E: 1, KEY_EQUAL: 1, KEY_KP_ADD: 1}
+const STOCK_BUTTONS := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
+const STOCKS := Rect2(40, 440, 200, 34)  # the stocks picker: a click on its left half takes one, the right adds one
+const STOCKS_MAX := 99  # the tuning's own limit for lives
 
 var cursor := 0
+var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on `chosen`
+var online := false  # hosting: the room's rules hold, so no stocks picker
 var _ids := PackedStringArray(StageView.IDS)
 var _names := PackedStringArray()
 var _thumbs: Array[Texture2D] = []
@@ -39,8 +45,9 @@ var _preview := StageView.new()
 var _font: Font = Tempest.BODY
 
 
-func _init(current: String) -> void:
+func _init(current: String, lives := 3) -> void:
 	layer = 10
+	stocks = clampi(lives, 1, STOCKS_MAX)
 	for id in StageView.IDS:
 		var d: Dictionary = StageView.info(id)
 		_names.append(String(d.get("name", id)))
@@ -95,12 +102,25 @@ func move(dx: int, dy: int) -> void:
 	_show()
 
 
+## One more or one fewer stock, from 1 to STOCKS_MAX.
+func add_stocks(d: int) -> void:
+	if online:
+		return
+	stocks = clampi(stocks + d, 1, STOCKS_MAX)
+	Tempest.Sound.play("click")
+	_canvas.queue_redraw()
+
+
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null:
 		var k: int = key.physical_keycode
 		var ok: bool = k in CONFIRM_KEYS or k in Bindings.keys_of("attack")
 		var cancel: bool = k in BACK_KEYS or k in Bindings.keys_of("special")
+		if key.pressed and not key.echo and STOCK_KEYS.has(k) and not ok and not cancel:
+			get_viewport().set_input_as_handled()
+			add_stocks(STOCK_KEYS[k])
+			return
 		if not key.echo and (MOVES.has(k) or ok or cancel):
 			get_viewport().set_input_as_handled()
 			_act(key.pressed, MOVES.get(k, Vector2i.ZERO), ok, cancel)
@@ -108,6 +128,8 @@ func _input(event: InputEvent) -> void:
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
 	if button != null:
 		var b: int = button.button_index
+		if button.pressed and STOCK_BUTTONS.has(b):
+			add_stocks(STOCK_BUTTONS[b])
 		_act(button.pressed, PAD_MOVES.get(b, Vector2i.ZERO), b in CONFIRM_BUTTONS, b in BACK_BUTTONS)
 		return
 	var motion := event as InputEventJoypadMotion
@@ -131,6 +153,8 @@ func _input(event: InputEvent) -> void:
 			cursor = k
 			_show()
 		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and not online and STOCKS.has_point(click.position):
+			add_stocks(-1 if click.position.x < STOCKS.get_center().x else 1)
 		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
 			if not click.pressed and k < 0:  # let go off the tiles: no later stray release picks
 				_armed = -1
@@ -200,8 +224,13 @@ func _draw_screen() -> void:
 		if k != cursor:
 			_canvas.draw_rect(r, Color(Tempest.INK, 0.4))  # the others dim
 			_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.5), false, 1.0)
-	_canvas.draw_string(_font, Vector2(40, 520), "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
+	var hint := "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back"
+	if not online:
+		_canvas.draw_rect(STOCKS, Color(Tempest.INK, 0.8))
+		_canvas.draw_rect(STOCKS, Color(Tempest.BRONZE, 0.7), false, 1.0)
+		_centred(STOCKS.get_center() + Vector2(0, 7), "<   STOCKS  %d   >" % stocks, 20)
+		hint += "      Q / E or shoulders: stocks"
+	_canvas.draw_string(_font, Vector2(40, 520), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
 
 
 func _centred(at: Vector2, text: String, size: int) -> void:

@@ -21,46 +21,6 @@ func _kinds(fx: Effects) -> Array:
 	return fx._fx.map(func(e: Dictionary) -> String: return e.kind)
 
 
-func test_every_sheet_is_whole_cells_in_a_row() -> void:
-	var sheets := Effects.load_sheets(Effects.FX_DIR)
-	assert_eq(sheets.size(), 18, "fx.json's 18 sheets")
-	for fx_name: String in sheets:
-		var s: Dictionary = sheets[fx_name]
-		assert_not_null(s.tex, fx_name)
-		if s.tex != null:
-			assert_eq(Vector2(s.tex.get_width(), s.tex.get_height()), Vector2(s.cell.x * s.frames, s.cell.y), fx_name)
-		assert_true(s.frames > 0 and s.ticks > 0, fx_name)
-		assert_true(Rect2(Vector2.ZERO, s.cell).grow(1.0).has_point(s.anchor), fx_name + ": the anchor is on the cell")
-
-
-func test_a_hit_starts_the_sheet_for_its_knockback() -> void:
-	var fx := _effects()
-	# [kb, damage, sheet]: 0 damage is a hit on an invincible fighter; the bands 60 and 120 are fable-refine's (ours)
-	for c: Array in [[150, 0, "hit_weak"], [59, 40, "hit_weak"], [60, 40, "hit_medium"], [119, 40, "hit_medium"],
-			[120, 40, "hit_strong"], [200, 40, "hit_strong"]]:
-		fx.clear()
-		fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": c[1], "kb": c[0]}))
-		assert_eq(_kinds(fx), [c[2]], "kb %d, damage %d" % [c[0], c[1]])
-	fx.clear()
-	var meteor := {"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150,
-		"tags": PackedStringArray(["meteor"])}
-	fx.step(_one(meteor))
-	assert_eq(_kinds(fx), ["hit_meteor"], "a meteor hit has its own sheet")
-	fx.clear()
-	var a := Fighter.new()
-	a.facing = -1
-	var fighters: Array = [Fighter.new(), a]
-	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80, "angle": 14000}), fighters)
-	assert_eq([fx._fx[0].kind, fx._fx[0].flip], ["hit_medium", -1.0], "sent left by a bair facing right: mirrored")
-	fx.clear()
-	fx.step(_one({"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 40, "kb": 80, "angle": 4000}), fighters)
-	assert_eq(fx._fx[0].flip, 1.0, "sent right by a bair facing left: as drawn")
-	fx.clear()
-	fx.sheets = {}
-	fx.step(_one(meteor))
-	assert_eq(_kinds(fx), ["meteor"], "without its sheet a meteor hit falls back to its code drawing")
-
-
 func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	var fx := _effects()
 	fx.step(_one({"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300}))
@@ -71,7 +31,7 @@ func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	fx.clear()
 	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20}))
 	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["parry", Color.WHITE], "the parry's gold glint, untinted")
-	assert_gt(fx.flash, 0, "and a short screen flash")
+	assert_eq(_kinds(fx), ["parry"], "and nothing else: no screen flash")
 	fx.clear()
 	fx.step(_one({"type": "bounce", "player": 0, "x": 80 * Fighter.SUB, "y": 200 * Fighter.SUB, "surface": 1}))
 	assert_eq(fx._fx[0].kind, "land_dust")
@@ -285,22 +245,6 @@ func test_a_throw_is_a_throw_and_a_quiet_thump_and_a_pummel_stays_a_fist() -> vo
 	assert_eq(fx.heard, [["ko", 0.0, 0], ["thump", 0.0, 0]], "the KO blast and its thump (the owner approved the thump)")
 
 
-func test_a_missing_footstool_puff_lands_on_the_jumpers_feet() -> void:
-	var fx := _effects()
-	var sub := Fighter.SUB
-	var e := {"type": "footstool", "attacker": 0, "x": 100 * sub, "y": 80 * sub, "feet_x": 110 * sub, "feet_y": 140 * sub}
-	fx.step(_one(e))
-	var puff: Array = fx._fx.filter(func(item: Dictionary) -> bool: return item.kind == "footstool_puff")
-	assert_eq(puff.size(), 1, "the sheet is in the tree")
-	assert_eq(puff[0].at, Vector2(110, 140), "the puff is on the jumper's feet")
-	fx.clear()
-	fx.sheets.erase("footstool_puff")
-	fx.step(_one(e))
-	var dust: Array = fx._fx.filter(func(item: Dictionary) -> bool: return item.kind == "dust")
-	assert_eq(dust.size(), 1, "no sheet: the stand-in dust")
-	assert_eq(dust[0].at, Vector2(110, 140), "still the feet, not the victim's head at y 80")
-
-
 ## The takes are full-scale. Every fight sound starts 12 dB down, and a call's own cut stays on top of that.
 func test_a_fight_sound_sits_twelve_db_under_the_take() -> void:
 	var s: Sfx = add_child_autofree(Sfx.new())
@@ -319,43 +263,6 @@ func _trail_start(move: String) -> int:
 	return int(JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/gladiator/slash.json")).slash[move].start)
 
 
-
-## Stream 11 (FINAL_PLAN section 4): each shake keeps its own size and end. A strong one (5 px, 12 frames) with a weak
-## one (2 px, 6 frames) starting near its end: the weak size once the strong one is over, not the strong one's.
-func test_a_weak_shake_after_a_strong_one_keeps_its_own_size() -> void:
-	var fx: Effects = autofree(Effects.new())
-	var none: Array[Dictionary] = []
-	var strong := {"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 200, "tumble": true}
-	var weak := {"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 130, "tumble": true}
-	assert_almost_eq(fx.step(_one(strong), [], 1).length(), 5.0, 0.001, "the strong shake")
-	for k in 9:
-		fx.step(none, [], 2 + k)
-	assert_almost_eq(fx.step(_one(weak), [], 11).length(), 5.0, 0.001, "the strong one still has 2 frames")
-	assert_almost_eq(fx.step(none, [], 12).length(), 5.0, 0.001, "its last frame")
-	assert_almost_eq(fx.step(none, [], 13).length(), 2.0, 0.001, "then the weak one's own size")
-	for k in 3:
-		fx.step(none, [], 14 + k)
-	assert_eq(fx.step(none, [], 17), Vector2.ZERO, "and its own end: 6 frames")
-
-
-## The shake's direction and a drawn spark's turn come from the frame, not randf: the same steps, the same offsets.
-func test_the_same_events_shake_the_same_twice() -> void:
-	var runs: Array = []
-	var none: Array[Dictionary] = []
-	for run in 2:
-		var fx: Effects = autofree(Effects.new())
-		fx.sheets = {}  # the code spark: its angle was randf's
-		var out: Array = []
-		out.append(fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 200, "tumble": true}), [], 30))
-		out.append(fx._fx[0].angle)
-		for k in 5:
-			out.append(fx.step(none, [], 31 + k))
-		runs.append(out)
-	assert_eq(runs[0], runs[1])
-	assert_ne(runs[0][2], runs[0][3], "it still moves frame to frame")
-	assert_false(FileAccess.get_file_as_string("res://view/effects.gd").contains("randf"), "no randf in effects.gd")
-
-
 ## clear() forgets the sounds heard: a rematch restarts the sim frames and its first jump is heard.
 func test_a_rematch_plays_the_first_jump_sound() -> void:
 	var fx: Effects = autofree(Effects.new())
@@ -370,30 +277,6 @@ func test_a_rematch_plays_the_first_jump_sound() -> void:
 		fx.step(none, fighters, 10)
 		assert_eq(fx.plays, match_no + 1, "match %d jumps with a sound" % (match_no + 1))
 		fx.clear()
-
-
-## A strong hit's 2-frame flash on the parry's step does not cut the parry's 4 (bug group 2).
-func test_a_strong_hit_keeps_a_parrys_longer_flash() -> void:
-	var fx: Effects = autofree(Effects.new())
-	var events: Array[Dictionary] = [{"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20},
-		{"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 40, "kb": 200}]
-	fx.step(events)
-	assert_eq(fx.flash, 4)
-
-
-## withdraw(): a wrongly guessed parry's or clank's screen flash goes with its sparks; another key's leaves it.
-func test_a_withdrawn_parry_or_clank_takes_its_flash_back() -> void:
-	var fx: Effects = autofree(Effects.new())
-	var key := "40 parry 0 1 -1 -1"
-	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "key": key, "f": 40}), [], 41)
-	fx.withdraw(["40 hit 1 0 -1 -1"])
-	assert_eq(fx.flash, 4, "another event's withdrawal leaves it")
-	fx.withdraw([key])
-	assert_eq(fx.flash, 0, "the wrong parry's flash goes")
-	key = "50 clank 0 1 -1 -1"
-	fx.step(_one({"type": "clank", "attacker": 0, "target": 1, "x": 0, "y": 0, "key": key, "f": 50}), [], 51)
-	fx.withdraw([key])
-	assert_eq(fx.flash, 0, "and a clank's")
 
 
 ## The landing dust comes from the sim's keyed land event: a wrong guess's is withdrawn, a re-step's late one starts
@@ -414,16 +297,6 @@ func test_a_land_events_dust_is_withdrawn_and_starts_late() -> void:
 	assert_eq(fx.heard.back()[0], "body_fall")
 
 
-## A throw that tumbles shakes as a hit does (its `tumble` comes from the sim); one that does not, does not.
-func test_a_throw_with_tumble_starts_a_shake() -> void:
-	var fx: Effects = autofree(Effects.new())
-	var pair: Array = [Fighter.new(), Fighter.new()]
-	var e := {"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1, "f": 5}
-	assert_eq(fx.step(_one(e), pair, 5), Vector2.ZERO, "no tumble: no shake")
-	e.tumble = true
-	assert_almost_eq(fx.step(_one(e), pair, 6).length(), 2.0, 0.001, "tumble: the hit's shake")
-
-
 ## The take comes from the event's own frame `f`: the same event handed out 3 frames late by a rollback sounds the same.
 func test_the_same_event_delivered_late_picks_the_same_take() -> void:
 	var lasts: Array = []
@@ -437,29 +310,6 @@ func test_the_same_event_delivered_late_picks_the_same_take() -> void:
 		n = fx.sound.takes["whiff_light"].size()
 	assert_eq(lasts[0], lasts[1])
 	assert_eq(lasts[0]["whiff_light/0"], Sfx.pick(hash(["whiff_light", 0, 10]) & 0x7fffffff, n, -1), "frame 10's take")
-
-
-## withdraw(): a wrongly guessed event's spark and shake go while under 8 frames old; an older one stays.
-func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
-	var fx: Effects = autofree(Effects.new())
-	fx.sheets = {}  # the code spark lives 10 frames: long enough to be 9 frames old
-	var none: Array[Dictionary] = []
-	var key := [40, "hit", 0, 1]
-	var e := {"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 200, "tumble": true, "key": key, "f": 40}
-	fx.step(_one(e), [], 40)
-	fx.step(_one({"type": "hit", "target": 0, "x": 0, "y": 0, "damage": 40, "kb": 80, "key": [40, "hit", 1, 0]}), [], 41)
-	fx.withdraw([key])
-	assert_eq(fx._fx.size(), 1, "its spark is gone; the other hit's stays")
-	assert_eq(fx.step(none, [], 42), Vector2.ZERO, "and its shake")
-	fx.clear()
-	fx.step(_one(e), [], 40)
-	for k in 9:
-		fx.step(none, [], 41 + k)
-	assert_eq(fx._fx[0].age, 9)
-	fx.withdraw([key])
-	assert_eq(_kinds(fx), ["spark"], "9 frames old: it has been seen, it stays")
-	fx.withdraw([])
-	assert_eq(_kinds(fx), ["spark"], "nothing listed: nothing goes")
 
 
 ## The voices go by rank: a run of landings takes the free and the movement voices, never the KO's.
@@ -479,3 +329,392 @@ func test_the_unused_fist_slots_are_gone() -> void:
 		assert_false(Sfx.SLOTS.has(slot), slot)
 		assert_false(ResourceLoader.exists("res://art/sfx/%s_0.ogg" % slot), slot + "'s takes")
 	assert_true(Sfx.SLOTS.has("hit_light"), "the pummel's")
+
+
+## ---- Wave 2 stream VB: no flash, no spokes; tiers, rows, freeze sync, caps, shake, vibration, launch smoke ----
+
+func _hit_e(kb: int, extra := {}) -> Dictionary:
+	var e := {"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": kb}
+	e.merge(extra, true)
+	return e
+
+
+## Fighter 1 as the sim leaves him on a hit's step: frozen for `lag`, launched on `angle` once it ends.
+func _pair(lag := 0, angle := 0) -> Array:
+	var g := Fighter.new()
+	g.spawn(200, 100)
+	g.state = S.TUMBLE
+	g.stun = 40
+	g.kb_speed = 2000
+	g.kb_angle = angle
+	g.hitlag = lag
+	g.launched = 0 if lag > 0 else 1
+	return [Fighter.new(), g]
+
+
+## One frozen frame of the sim for fighter 1, then the effects' step. Returns the shake.
+func _tick(fx: Effects, pair: Array) -> Vector2:
+	var none: Array[Dictionary] = []
+	var g: Fighter = pair[1]
+	if g.hitlag > 0:
+		g.hitlag -= 1
+		if g.hitlag == 0:
+			g.launched = 1
+	return fx.step(none, pair)
+
+
+func test_every_sheet_is_whole_cells_in_rows() -> void:
+	var sheets := Effects.load_sheets(Effects.FX_DIR)
+	assert_gte(sheets.size(), 18, "fx.json's sheets")
+	for fx_name: String in sheets:
+		var s: Dictionary = sheets[fx_name]
+		assert_not_null(s.tex, fx_name)
+		if s.tex != null:
+			assert_eq(Vector2(s.tex.get_width(), s.tex.get_height()),
+				Vector2(s.cell.x * s.frames, s.cell.y * s.rows * (2 if s.under else 1)), fx_name)
+		assert_true(s.frames > 0 and s.ticks > 0 and s.rows > 0, fx_name)
+		assert_between(int(s.hold_cell), 0, int(s.frames) - 1, fx_name + ": the hold cell is a cell")
+		assert_between(float(s.alpha), 0.0, 1.0, fx_name)
+		assert_true(Rect2(Vector2.ZERO, s.cell).grow(1.0).has_point(s.anchor), fx_name + ": the anchor is on the cell")
+
+
+## The gate: no white screen, no spokes, no random numbers, and no code drawing at all left in the file.
+func test_effects_has_no_flash_no_rays_and_no_randf() -> void:
+	var src := FileAccess.get_file_as_string("res://view/effects.gd")
+	for pattern: String in ["flash\\s*=", "_rays\\(", "randf", "draw_line", "draw_circle", "draw_arc", "draw_rect\\("]:
+		assert_null(RegEx.create_from_string(pattern).search(src), pattern)
+	var fx: Effects = autofree(Effects.new())
+	assert_false("flash" in fx, "no flash to read either")
+
+
+## Only sheets draw: with none, no event leaves anything behind.
+func test_a_missing_sheet_draws_nothing() -> void:
+	var fx := _effects()
+	fx.sheets = {}
+	var sub := Fighter.SUB
+	var pair := _pair()
+	for e: Dictionary in [_hit_e(200, {"tumble": true, "tags": PackedStringArray(["meteor"])}),
+			{"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300},
+			{"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20},
+			{"type": "clank", "attacker": 0, "target": 1, "x": 0, "y": 0},
+			{"type": "grab", "attacker": 0, "target": 1, "x": 0, "y": 0},
+			{"type": "pummel", "attacker": 0, "target": 1, "x": 0, "y": 0},
+			{"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80, "facing": 1},
+			{"type": "footstool", "attacker": 0, "x": 0, "y": 0, "feet_x": 110 * sub, "feet_y": 140 * sub},
+			{"type": "shield_break", "target": 1, "x": 0, "y": 0},
+			{"type": "release", "attacker": 0, "target": 1, "x": 0, "y": 0},
+			{"type": "bounce", "player": 0, "x": 0, "y": 0, "surface": 1},
+			{"type": "ko", "player": 0, "x": 0, "y": 0, "lives": 1}]:
+		fx.step(_one(e), pair)
+		assert_eq(_kinds(fx), [], String(e.type))
+	await wait_process_frames(2)  # _draw runs with nothing to draw
+
+
+func test_the_footstool_puff_is_on_the_jumpers_feet() -> void:
+	var fx := _effects()
+	var sub := Fighter.SUB
+	fx.step(_one({"type": "footstool", "attacker": 0, "x": 100 * sub, "y": 80 * sub, "feet_x": 110 * sub, "feet_y": 140 * sub}))
+	var puff: Array = fx._fx.filter(func(item: Dictionary) -> bool: return item.kind == "footstool_puff")
+	assert_eq(puff.size(), 1)
+	assert_eq(puff[0].at, Vector2(110, 140), "the jumper's feet, not the victim's head at y 80")
+
+
+## The tier is the knockback's, never the hitlag's: [kb, damage, tumble, doomed, tier].
+func test_the_spark_tier_is_by_knockback() -> void:
+	for c: Array in [[150, 0, true, false, 1], [29, 40, false, false, 1], [30, 40, false, false, 2], [59, 40, true, false, 2],
+			[60, 40, false, false, 3], [119, 40, true, false, 3], [120, 40, false, false, 3], [300, 40, false, false, 3],
+			[120, 40, true, false, 4], [250, 40, true, false, 4], [150, 40, true, true, 5], [150, 0, true, true, 1]]:
+		assert_eq(Effects.tier(c[0], c[1], c[2], c[3]), c[4], str(c))
+
+
+## Until stream VC's sheets land the tiers show today's sheets; a new name, and the blade's own render, win when there.
+func test_a_hit_a_throw_and_a_pummel_start_their_tiers_sheet() -> void:
+	var fx := _effects()
+	fx.names = PackedStringArray(["gladiator", "ronin"])
+	var pair := _pair()
+	for c: Array in [[150, 0, false, "hit_weak"], [59, 40, false, "hit_weak"], [60, 40, false, "hit_medium"],
+			[200, 40, false, "hit_medium"], [200, 40, true, "hit_strong"]]:
+		fx.clear()
+		fx.step(_one(_hit_e(c[0], {"damage": c[1], "tumble": c[2], "hitlag": 30})), pair)
+		assert_eq(_kinds(fx), [c[3]], "kb %d, damage %d, tumble %s" % [c[0], c[1], c[2]])
+	fx.clear()
+	fx.step(_one({"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1,
+		"tumble": true}), pair)
+	assert_eq(_kinds(fx), ["dash_dust", "hit_strong"], "a throw's event has no hitlag: its tier is its knockback's too")
+	fx.clear()
+	fx.step(_one({"type": "pummel", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 10, "hitlag": 9}), pair)
+	assert_eq(_kinds(fx), ["hit_weak"], "the pummel gets the small spark sheet")
+	assert_eq(fx._fx[0].life, 8, "its own 8 frames")
+	fx.clear()
+	fx.step(_one(_hit_e(150, {"tumble": true, "tags": PackedStringArray(["meteor"])})), pair)
+	assert_eq(_kinds(fx), ["hit_meteor"], "today's one-row sheets keep the meteor's own")
+	fx.sheets["hit_4"] = fx.sheets["hit_strong"]
+	fx.sheets["hit_4_steel"] = fx.sheets["hit_strong"]
+	fx.sheets.erase("hit_meteor")
+	fx.clear()
+	fx.step(_one(_hit_e(150, {"tumble": true})), pair)
+	assert_eq(_kinds(fx), ["hit_4"], "the new name wins; the Gladiator has no bronze render here")
+	fx.clear()
+	fx.step(_one(_hit_e(150, {"tumble": true, "attacker": 1, "target": 0})), pair)
+	assert_eq(_kinds(fx), ["hit_4_steel"], "the Ronin's blade's own render")
+
+
+## Sheets with direction rows are never turned: the row is the launch's elevation, the left half the mirror.
+func test_a_spark_takes_its_direction_row_and_is_not_turned() -> void:
+	for c: Array in [[9000, 0], [6750, 1], [4500, 2], [0, 4], [18000, 4], [13500, 2], [31500, 6], [27000, 8], [22500, 6],
+			[1124, 4], [1126, 3]]:
+		assert_eq(Effects.row(c[0], 9), c[1], "angle %d" % c[0])
+	assert_eq(Effects.row(27000, 1), 0, "a one-row sheet")
+	var fx := _effects()
+	var rows: Dictionary = fx.sheets["hit_medium"].duplicate()
+	rows.rows = 9
+	fx.sheets["hit_3"] = rows
+	fx.step(_one(_hit_e(80, {"angle": 13500})), _pair())
+	assert_eq([fx._fx[0].kind, fx._fx[0].row, fx._fx[0].angle, fx._fx[0].flip], ["hit_3", 2, 0.0, -1.0],
+		"up and to the left: the up-right row, mirrored, not turned")
+	fx.clear()
+	fx.step(_one(_hit_e(80, {"angle": 31500, "tags": PackedStringArray(["meteor"])})), _pair())
+	assert_eq([fx._fx[0].kind, fx._fx[0].row, fx._fx[0].flip], ["hit_3", 6, 1.0], "a meteor is a down row, no sheet of its own")
+	fx.clear()
+	fx.sheets.erase("hit_3")
+	fx.step(_one(_hit_e(80, {"angle": 14000})), _pair())
+	assert_eq([fx._fx[0].kind, fx._fx[0].flip], ["hit_medium", -1.0], "sent left by a bair facing right: mirrored")
+	fx.clear()
+	fx.step(_one(_hit_e(80, {"angle": 4000, "attacker": 1, "target": 0})), _pair())
+	assert_eq(fx._fx[0].flip, 1.0, "sent right by a bair facing left: as drawn")
+	await wait_process_frames(2)  # _draw runs with a turned one-row sheet
+
+
+## A spark is in the freeze exactly while its target's saved hitlag is over 0, or the sim's finish hold is on; then
+## it lives its tail. The event's own `hitlag` (wrong here on purpose) decides nothing.
+func test_a_spark_stays_through_its_targets_freeze_then_lives_its_tail() -> void:
+	var fx := _effects()
+	var pair := _pair(5)
+	fx.step(_one(_hit_e(150, {"tumble": true, "hitlag": 1})), pair)
+	var s: Dictionary = fx.sheets["hit_strong"]
+	while pair[1].hitlag > 1:
+		_tick(fx, pair)
+		assert_eq(_kinds(fx), ["hit_strong"], "frozen, hitlag %d" % pair[1].hitlag)
+		assert_lte(fx._cell(fx._fx[0], s), int(s.hold_cell), "no further than its hold cell")
+	var tail := 0
+	while not fx._fx.is_empty() and tail < 99:
+		_tick(fx, pair)  # the first of these ends the freeze
+		tail += 1
+	assert_eq(tail, Effects.TAILS[3] + 1, "the heavy spark's tail: 10 frames shown from the frame the freeze ended")
+	# the finish hold freezes it too, with his own hitlag at 0
+	pair = _pair()
+	fx.finish_hold = 3
+	fx.step(_one(_hit_e(150, {"tumble": true})), pair)
+	for k in 30:
+		_tick(fx, pair)
+	assert_eq(_kinds(fx), ["hit_strong"], "30 frames in: still held by the finish")
+	fx.finish_hold = 0
+	for k in Effects.TAILS[3]:
+		_tick(fx, pair)
+		assert_eq(_kinds(fx), ["hit_strong"], "tail frame %d" % k)
+	_tick(fx, pair)
+	assert_eq(_kinds(fx), [], "then gone")
+	# with 3 or more alive the tail is short
+	fx.step(_one(_hit_e(150, {"tumble": true})), [Fighter.new(), Fighter.new(), Fighter.new()])
+	assert_eq(fx._fx[0].tail, Effects.CROWD_TAIL)
+	# a shield ring is tied to the shielder's freeze the same way
+	fx.clear()
+	pair = _pair(20)
+	fx.step(_one({"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300, "hitlag": 20}), pair)
+	for k in 19 + 10:
+		_tick(fx, pair)
+	assert_eq(_kinds(fx), ["shield_ring"], "10 frames after his freeze")
+	_tick(fx, pair)
+	assert_eq(_kinds(fx), [], "and no longer")
+	await wait_process_frames(2)
+
+
+func test_two_sparks_a_victim_and_32_effects_in_all() -> void:
+	var fx := _effects()
+	var pair := _pair(30)
+	for k in 3:
+		fx.step(_one(_hit_e(80, {"x": k * Fighter.SUB})), pair)
+	assert_eq(fx._fx.map(func(x: Dictionary) -> float: return x.at.x), [1.0, 2.0], "the newest replaces the oldest")
+	fx.step(_one(_hit_e(80, {"attacker": 1, "target": 0})), pair)
+	assert_eq(fx._fx.size(), 3, "another victim's is his own")
+	var many: Array[Dictionary] = []
+	for k in 40:
+		many.append({"type": "bounce", "player": 0, "x": k * Fighter.SUB, "y": 0, "surface": 0})
+	fx.step(many, pair)
+	assert_eq(fx._fx.size(), Effects.MAX_FX)
+	assert_eq(fx._fx[-1].at.x, 39.0, "the oldest went")
+
+
+## Decision 23. No shake on a jab; a 1-frame kick on impact; nothing in the freeze; the main shake from the frame the
+## freeze ends, along the launch, the sign turning every frame, fading to nothing.
+func test_the_shake_kicks_waits_for_the_freeze_then_fades_along_the_launch() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var pair := _pair(4, 4500)
+	assert_eq(fx.step(_one(_hit_e(40, {"hitlag": 4})), pair), Vector2.ZERO, "a jab: none")
+	assert_eq(_tick(fx, pair), Vector2.ZERO)
+	pair = _pair(4, 4500)
+	var dir := Vector2.from_angle(-PI / 4.0)  # 45 degrees up and right on screen
+	var kick: Vector2 = fx.step(_one(_hit_e(150, {"tumble": true, "angle": 4500, "hitlag": 4})), pair)
+	assert_true(kick.is_equal_approx(dir * 2.0), "the heavy hit's kick: 2 px along the launch")
+	for k in 3:
+		assert_eq(_tick(fx, pair), Vector2.ZERO, "frozen: still")
+	var main: Array = []
+	for k in 8:
+		main.append(_tick(fx, pair))
+	for k in 8:
+		var v: Vector2 = main[k]
+		assert_almost_eq(absf(v.cross(dir)), 0.0, 0.001, "along the launch")
+		assert_almost_eq(v.length(), 3.0 * (8 - k) / 8.0, 0.001, "3 px from the frame the freeze ends, fading: frame %d" % k)
+		if k > 0:
+			assert_lt(v.dot(main[k - 1]), 0.0, "the sign turns every frame")
+	assert_eq(_tick(fx, pair), Vector2.ZERO, "zero after its 8 frames")
+	# the solid tier: the kick alone
+	pair = _pair(2)
+	assert_almost_eq(fx.step(_one(_hit_e(80)), pair).length(), 1.0, 0.001)
+	for k in 6:
+		assert_eq(_tick(fx, pair), Vector2.ZERO, "no main shake")
+	# a throw has no freeze: the kick, then the main shake at once, straight up
+	var e := {"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1,
+		"angle": 9000, "tumble": true, "f": 5}
+	pair = _pair()
+	assert_true(fx.step(_one(e), pair).is_equal_approx(Vector2(0, -2)), "a tumbling throw kicks as a hit does")
+	assert_almost_eq(_tick(fx, pair).length(), 3.0, 0.001)
+	fx.calm()
+	e.tumble = false
+	e.kb = 50
+	assert_eq(fx.step(_one(e), pair), Vector2.ZERO, "a weak throw: none")
+
+
+## The table's top rows, the 5 px ceiling, and half of everything with 3 or more fighters alive.
+func test_the_shake_never_passes_5_px_and_halves_with_three_alive() -> void:
+	for spec: Array in Effects.SHAKES + [Effects.SHAKE_KO, Effects.SHAKE_FINISH]:
+		assert_lte(float(maxi(spec[0], spec[1])), Effects.SHAKE_MAX, str(spec))
+	var fx := _effects()  # with the players' colours: the KO burst is tinted
+	var pair := _pair()
+	var ko := {"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 1}
+	var first: Vector2 = fx.step(_one(ko), pair)
+	assert_true(first.is_equal_approx(Vector2(-5, 0)), "a KO off the left: 5 px along the burst, no kick, at once")
+	for k in 13:
+		assert_ne(_tick(fx, pair), Vector2.ZERO, "14 frames")
+	assert_eq(_tick(fx, pair), Vector2.ZERO)
+	assert_almost_eq(fx.step(_one(_hit_e(200, {"tumble": true, "finish": true})), pair).length(), 3.0, 0.001, "the finish's kick")
+	assert_almost_eq(_tick(fx, pair).length(), 5.0, 0.001, "and its 5 px")
+	fx.calm()
+	var four: Array = [Fighter.new(), pair[1], Fighter.new(), Fighter.new()]
+	four[3].lives = 0
+	assert_almost_eq(fx.step(_one(_hit_e(150, {"tumble": true})), four).length(), 1.0, 0.001, "3 alive: the 2 px kick is 1")
+	assert_almost_eq(_tick(fx, four).length(), 1.5, 0.001, "and the 3 px shake 1.5")
+	fx.calm()
+	four[2].lives = 0
+	assert_almost_eq(fx.step(_one(_hit_e(150, {"tumble": true})), four).length(), 2.0, 0.001, "2 alive of 4: whole again")
+
+
+## Decision 24. Sized by the freeze left (1 to 2 art px), along the launch in 8 ways of whole px, turned every 2 frames
+## of his own freeze counter, and still on the last frozen frame.
+func test_the_victim_vibrates_along_the_launch_and_is_still_on_the_last_frozen_frame() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var f := Fighter.new()
+	f.kb_angle = 0
+	var seen: Array = []
+	for lag in [20, 19, 18, 17, 9, 1, 0]:
+		f.hitlag = lag
+		seen.append(fx.vibration(f))
+	assert_eq(seen, [Vector2(-2, 0), Vector2(2, 0), Vector2(2, 0), Vector2(-2, 0), Vector2(-1, 0), Vector2.ZERO, Vector2.ZERO])
+	f.hitlag = 19
+	for c: Array in [[4500, Vector2(2, -2)], [9000, Vector2(0, -2)], [14000, Vector2(-2, -2)], [27000, Vector2(0, 2)],
+			[35000, Vector2(2, 0)]]:
+		f.kb_angle = c[0]
+		assert_eq(fx.vibration(f), c[1], "launch %d: whole px on each axis" % c[0])
+	fx.finish_hold = 10
+	f.kb_angle = 0
+	assert_eq(fx.vibration(f), Vector2(1, 0), "1 px through the finish hold")
+
+
+## Decision 7's emit rule (the puff's art is a later stream): behind a heavy launch only, none in the freeze, one puff
+## each 16 px travelled, 6 at most, and none from the moment he can act.
+func test_launch_smoke_puffs_by_distance_and_stops_when_he_can_act() -> void:
+	var fx := _effects()
+	fx.sheets["launch_puff"] = fx.sheets["dash_dust"]
+	var puffs := func() -> int: return _kinds(fx).count("launch_puff")
+	var pair := _pair(3)
+	var g: Fighter = pair[1]
+	fx.step(_one(_hit_e(80, {"tumble": true})), pair)
+	assert_true(fx._trails.is_empty(), "a solid hit leaves no smoke")
+	fx.step(_one(_hit_e(150, {"tumble": true, "key": "k"})), pair)
+	for k in 2:
+		g.x += 40 * Fighter.SUB  # SDI in the freeze
+		_tick(fx, pair)
+	assert_eq(puffs.call(), 0, "none while he is frozen")
+	_tick(fx, pair)  # the freeze ends
+	for k in 3:
+		g.x += 8 * Fighter.SUB
+		_tick(fx, pair)
+	assert_eq(puffs.call(), 2, "after the freeze's 80 px, then 24 more: one each 16 px")
+	g.stun = 0  # he can act, still in TUMBLE and still flying
+	g.x += 40 * Fighter.SUB
+	_tick(fx, pair)
+	g.stun = 5
+	g.x += 40 * Fighter.SUB
+	_tick(fx, pair)
+	assert_eq(puffs.call(), 2, "none from the moment he can act, and it does not come back")
+	# 6 at most, and a wrong guess's trail is withdrawn
+	fx.clear()
+	pair = _pair()
+	g = pair[1]
+	fx.step(_one(_hit_e(150, {"tumble": true, "key": "k"})), pair)
+	for k in 9:
+		g.x += 20 * Fighter.SUB
+		_tick(fx, pair)
+	assert_eq(puffs.call(), Effects.PUFF_MAX)
+	fx.clear()
+	fx.step(_one(_hit_e(150, {"tumble": true, "key": "k"})), pair)
+	g.x += 20 * Fighter.SUB
+	_tick(fx, pair)
+	assert_eq(puffs.call(), 1)
+	fx.withdraw(["k"])
+	g.x += 20 * Fighter.SUB
+	_tick(fx, pair)
+	assert_eq(_kinds(fx), [], "its puff, its spark and the rest of its trail go")
+	await wait_process_frames(2)
+
+
+## The same events give the same shakes: nothing random, and nothing read from the frame number either.
+func test_the_same_events_shake_the_same_twice() -> void:
+	var runs: Array = []
+	for run in 2:
+		var fx: Effects = autofree(Effects.new())
+		var pair := _pair(2, 4500)
+		var out: Array = [fx.step(_one(_hit_e(200, {"tumble": true, "angle": 4500})), pair, 30 + run * 7)]
+		for k in 8:
+			out.append(_tick(fx, pair))
+		runs.append(out)
+	assert_eq(runs[0], runs[1])
+
+
+## withdraw(): a wrongly guessed event's spark and shake go while under 8 frames old; an older spark stays, but a
+## main shake still waiting for the freeze has not been seen, so it goes whatever its age.
+func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var key := [40, "hit", 0, 1]
+	var e := _hit_e(200, {"tumble": true, "key": key, "f": 40})
+	var pair := _pair(20)
+	fx.step(_one(e), pair, 40)
+	fx.step(_one(_hit_e(80, {"attacker": 1, "target": 0, "key": [40, "hit", 1, 0]})), pair, 41)
+	fx.withdraw([[40, "hit", 9, 9]])
+	assert_eq(fx._fx.size(), 2, "another key: nothing goes")
+	fx.withdraw([key])
+	assert_eq(_kinds(fx), ["hit_medium"], "its spark is gone; the other hit's stays")
+	pair[1].hitlag = 0
+	assert_eq(fx.step(_one({"type": "bounce", "player": 0, "x": 0, "y": 0, "surface": 0}), pair, 42), Vector2.ZERO, "and its shake")
+	fx.clear()
+	pair = _pair(20)
+	fx.step(_one(e), pair, 40)
+	for k in 9:
+		_tick(fx, pair)
+	assert_eq(fx._fx[0].age, 9)
+	fx.withdraw([key])
+	assert_eq(_kinds(fx), ["hit_strong"], "9 frames old: it has been seen, it stays")
+	fx.withdraw([])
+	assert_eq(_kinds(fx), ["hit_strong"], "nothing listed: nothing goes")
+	pair[1].hitlag = 0
+	assert_eq(_tick(fx, pair), Vector2.ZERO, "its main shake had not started: withdrawn with the wrong guess")
