@@ -1,6 +1,6 @@
 # The Knight: his data in the sim (hand-off)
 
-2026-12-18. Branch `knight-data` (worktree `D:/RelicBrawl-work/worktrees/knight-data`), on origin/master `e7b6859`.
+2026-12-18. Branch `knight-data` (worktree `D:/RelicBrawl-work/worktrees/knight-data`), on origin/master `9f58725`. The data itself is on master since `36a6e7c`; the tuning below is one commit on top.
 The owner approved the Knight's key poses and asked to "swarm it up". This is the moveset data stream.
 
 ## What is built
@@ -18,22 +18,18 @@ The owner approved the Knight's key poses and asked to "swarm it up". This is th
   without drawings. **To put him in the game: take the `"draft"` line out.** Three view tests then need his drawings
   (`test_frame_player.gd` twice, `test_hitfit.gd`), and `test_fighter_select.gd` line 60 expects the second tile to be
   the Ronin.
-- **One line for Game to add at merge (`core/sim.gd` is held by Wave 2, so it is not in `knight-data.patch`).** In
-  `Sim.fighter_list()`, the `if` becomes:
-  `if file.ends_with(".json") and not '"draft": true' in FileAccess.get_file_as_string(FIGHTERS_DIR + file):`
-  It is in `knight-data-sim-line.patch` beside the main patch. It runs at menu time, not per frame. **Without it the
-  Knight is listed and 5 tests fail** (the three view tests above, `test_fighter_select.gd`, and
-  `test_the_knight_is_a_draft_that_still_loads`). No other core change, no new Fighter field, no forbidden word. The
-  golden replays are untouched and pass.
+- `core/` change: the draft check in `Sim.fighter_list()` (Game added it at the merge, `36a6e7c`; it runs at menu
+  time, not per frame). No other core change, no new Fighter field, no forbidden word. The golden replays have no
+  Knight in them and pass.
 - Gates: the sweetspot band test (`test_every_sweetspot_can_land`) walks the fighter list, so it does not see a
   draft; it passed for him when he was listed (before the draft mark). `hitfit.py --check` needs his drawings.
 
 ## Tests
 
-718 of 718 (709 on master `e7b6859`). New, none edited:
+765 of 765 with the tuning (764 on master `9f58725`). New, none edited:
 
 - `test_fighters.gd`: the draft loads but is not listed; his 21 body values; he flies less far from the same hit; his
-  jumps are lower; the forward smash's edge hits once and the floor hit only lands when the arc missed; the forward
+  jumps are lower; his jabs are three slashes that link from any range for 2.5, 2.5 and 4 %; the forward smash's edge hits once and the floor hit only lands when the arc missed; the forward
   smash holds its guard on frame 9; a rollback with him replays exactly.
 - `test_content.gd`: `test_the_longsword_meets_the_same_checks` (loads, agrees with timings.json, well formed, inside
   the sword bands, with no exception list).
@@ -47,57 +43,58 @@ Gladiator and the Ronin, 7 of 40 extra seeds tripped them.
 - A grab's catch moves the victim to 16 px in front of the grabber in one step (up to about 20 px): no longer counted
   as a "jump in place".
 
-## One departure from the doc
+## Tuned to the doc's targets (2026-12-18, on the supervisor's call for the owner)
 
-- **jab3's hitlag is 150, not 100.** The doc says 100 everywhere, and also that every move sits in the bands; jab3's
-  band is 150 to 220.
+`python tools/art/fighter_check/check.py knight gladiator --matches 0` ends **`CHECK OK`**. As first entered (the
+doc's numbers to the letter) it ended `CHECK FAILED 51`: forward smash edge KO at 29 % against a target of 90, the jab
+chain dropping jab2, short-hop forward and back air missing a standing fighter.
 
-Values the doc does not give, chosen here: the jab links (`next_from` 10, `next_from_whiff` 16: the same gap after
-the hit as the Gladiator's), the pummel's hitlag (210, as the others), the tags (edge = sweetspot, smash hafts =
-sourspot), the down air's edge on frame 16 (17 %, launch 60, 30/70: the doc gives the meteor for frames 17 and 18
-only), `iasa_hit` read as the field's value (ftilt 36, dash 44, fsmash 60, usmash 56, dsmash 58).
+Every value that now differs from the doc's text is in one table at the end of `docs/fighters/knight_moveset.md`
+("Tuning pass 1"), each with the doc line it answers and the measured result. In short:
 
-## What the first measurements say (the doc's numbers, unchanged)
+| Move | Target KO % (edge / haft) | Measured |
+|---|---|---|
+| Forward smash | 90 / 130 | 91 / 130 |
+| Up smash | 105 / 140 | 106 / 142 |
+| Down smash, front / back | 120 / 110 | 121 / 109 |
+| Back air | 115 / 160 | 115 / 161 |
+| Forward air | 140 | 139 |
+| Forward tilt | 150 | 152 |
+| Dash attack | 140 / 190 | 139 / 191 |
 
-`python tools/art/fighter_check/check.py knight gladiator --matches 0` ends with `CHECK FAILED 51` (19 checks fail on
-his side). The file, reach, on-hit and on-shield parts are fine. Nothing below was tuned: balance is the designer's
-and the owner's call, and he cannot be picked yet.
+- Knockback growth on the edge hits (the doc's first knob) did most of it; three moves also lost base knockback
+  because the bands stop the growth.
+- The jab chain lands in 36 of 36 cases.
+- **The jabs are a sword-jab string after Ike's** (the owner: "His jabs should be slashes"; details by the supervisor).
+  Blade hitboxes along each slash, poses as the art audit's A3 to A5. Against the first pommel-and-hilt jabs:
+  no frame changed (start on 6, same endings); reach 47 / 55 / 77 px (26 / 42 / 72); damage 2.5 / 2.5 / 4 (the
+  finisher was 7); jab1's launch 15/10 (25/20) and `iasa_hit` 14 (20); the step moved from jab2 to jab3. The doc's
+  "up close the haft is weak" is now "long but slow-ish jab: trades reach for damage".
+  **Limit found:** at 51 px jab1 punished the Gladiator's down smash on hit at 0 %, so it stops at 47.
+  `docs/fighters/knight_prompts.md` has the three new jab entries.
+- Short-hop forward and back air touch a standing fighter: their haft boxes sit 16 and 10 px lower.
+- The dash attack's haft comes out a frame after the edge, so the 15 % edge can land first.
+- On hit he is free sooner (`iasa_hit`), so no ground move is punished on hit. A miss is as slow as written.
+- Full hop is 77 % of the others' (`full_hop_boost` 2392 to 1830).
+- jab3's hitlag is 150, not 100: its band starts at 150.
 
-**1. He KOs far earlier than the design's targets.** Centre stage, against the Gladiator (against the Ronin: 2 to 6 %
-sooner).
+`check.py knight ronin` ends `CHECK FAILED 4`, all four on the Ronin's side and there without the Knight: three band
+marks in `katana.json` and the Ronin's short-hop forward air at 40 px (`check.py ronin gladiator` fails it too).
 
-| Move | Measured KO % | Target | A growth (kbg) that gives the target, by the knockback formula |
-|---|---|---|---|
-| Forward smash, edge | 29 | 90 | 85 to about 43 |
-| Forward smash, haft | 87 | 130 | 60 to about 44 |
-| Forward tilt, edge | 84 | 150 | 80 to about 50 |
-| Up smash, edge | 54 | 105 | 100 to about 63: under the band's 75. With the band's lowest (kbg 75, bkb 30) about 92 % |
-| Down smash, front / back | 47 / 35 | 120 / 110 | 90 and 95 to about 46: under the band's 50 |
-| Back air, edge | 67 | 115 | 90 to about 60 |
-| Dash attack, haft | 148 | 190 | |
+**Left open for the designer (also in the doc's new section):**
 
-The kbg column is my estimate from `core/combat.gd`'s formula and the measured KO line, not a measurement. The doc's
-rule of thumb ("10 % less kbg moves a KO about 10 % later") is wrong by a wide margin at these damages.
-
-**2. The jab chain breaks (13 of 36 cases).** Held Attack gives jab1, jab3. Cause: jab1's haft launches at 180, so a
-fighter touching him is pulled through to his back, where jab2 does not reach. On the Ronin the 180 is on the far tip.
-At 120 % and up the edge also pushes past jab2's 28 px. Earlier links (7, 8, 9) do not help. One-value fixes to try:
-the haft's angle 361, and jab2's edge 6 px further out.
-
-**3. Short-hop forward air and back air miss a standing fighter** (0 or 1 frames; the rule wants 2). His short hop is
-25.7 px against 34.0, and both arcs pass over a standing head. Wants lower arc ends, or the hitboxes fitted to the
-drawings.
-
-**4. The edge never lands first on a standing fighter for the dash attack.** The haft is out on the same frame and
-nearer, so it always touches first: he gets 10.5 %, never 15 %.
-
-**5. His full hop is 87 % of the others', not "about 77 %".** Short hop 76 %, double jump 79 %: as designed. The hold
-part of a full hop has no gravity, so the doc's scaling overshoots; `full_hop_boost` about 1830 (now 2392) gives 77 %.
-The doc calls these starting values to trim; I left them.
+- The up smash edge lost 2 % of damage (19.5 to 17.5). The doc says "damage stays" and also sets the 105 % target;
+  inside the bands both could not hold. The target was kept.
+- The on-hit endings are much earlier than the doc's (down smash 58 to 34, up smash 56 to 42).
+- Values the doc does not give, chosen here: the jab links (`next_from` 10, `next_from_whiff` 16, the Gladiator's
+  gap), the pummel's hitlag (210, as the others), the tags (edge = sweetspot, smash hafts = sourspot), the down air's
+  edge on frame 16 (17 %, launch 60, 30/70; the doc gives the meteor for frames 17 and 18 only).
+- His hitboxes are provisional: `hitfit` moves them onto the drawn blade, and the KO and short-hop numbers above
+  must be measured again after that.
 
 ## Not done, not checked
 
-- No CPU matches (`--matches`): the numbers above should be settled first, and the game's CPU only attacks from 34 px.
+- No CPU matches (`--matches`), so "near even against both" is not measured.
 - No drawings, no rig, no `HEADS` entry in `view/hud.gd`, no title-screen entry: all wait on the art.
 - The stage check for his lower jumps (platform heights, ledges: `multi_fighter_proposal.md`) was not run.
 - Not played by hand.

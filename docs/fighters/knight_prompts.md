@@ -48,7 +48,7 @@ Rules for the poses themselves:
 - **Wide and readable.** The sword is always at full arm's length on a main attack, clear of the body, never edge-on
   or hidden behind him. Each strike frame reads in black silhouette alone.
 - **Right grip, right edge.** Two hands on the grip for every cut (right hand under the guard, left hand at the
-  pommel), the long edge leading, the blade in one straight line with the forearms at contact. Only the jabs, grab,
+  pommel), the long edge leading, the blade in one straight line with the forearms at contact. Only the grab,
   pummel and half-sword moves change the grip, and each prompt says how.
 - **His own silhouettes.** Nothing hides behind a shield (the Gladiator) and nothing is a one-handed draw from a
   scabbard (the Ronin). His shapes are long diagonals and huge circles around a heavy, square body.
@@ -182,30 +182,35 @@ while rising from his back to one knee". The blade stays flat on the floor line.
 Each: the technique it comes from, the key poses (anticipation, strike, follow-through and recovery), the weight, the
 blade path, and the prompt words for the strike frame (the most important drawing).
 
-**jab1: Knaufschlag, the pommel strike**
-- Source: the pommel blow of armoured longsword fighting.
-- Key poses: from Alber the hands pull back to the right hip (anticipation), the pommel punches straight forward at
-  helm height with the blade pointing back over his right shoulder (strike), held for a beat (follow-through).
-- Weight: the back foot plants; the hips push the punch.
-- Prompt: "the Knight punching the round pommel of his longsword straight forward into an enemy's face, both
-  gauntlets on the grip, the long blade pointing backward over his right shoulder, the front knee bent".
+**jab1: a quick level slash** (the owner, 2026-12-18: "His jabs should be slashes". The three chain, so the feet
+stay planted for the first two and each ends where the next starts. Poses: the art audit's A3 to A5.)
+- Source: a short Mittelhau from the wrists and elbows; in games, the first hit of Ike's sword jab.
+- Key poses: from the low guard the sword is drawn a little to his sword side (anticipation), then snaps across level
+  at chest height (strike).
+- Weight: the feet do not move; a fast snap, not a lunge.
+- Blade path: a short level line at chest height.
+- Prompt: "the Knight in an upright fighting stance, feet shoulder-width, knees slightly bent, a quick short
+  horizontal slash, the blade level at chest height pointing forward, fists in front of his chest, elbows tucked in,
+  shoulders barely turned".
 
-**jab2: Kreuzhau, the crossguard hook**
-- Source: striking with the cross guard at close range.
-- Key poses: from the pommel strike, the hilt swings across from right to left at helm height like a hook, the blade
-  arcing behind his head.
-- Prompt: "the Knight hooking the cross guard of his longsword across at head height like a fist, the blade swinging
-  behind his helm, shoulders turning hard to the left".
+**jab2: the backhand return slash**
+- Source: the return cut with the short edge, wrists crossed.
+- Key poses: from the end of jab1 the wrists turn over and the sword cuts back the other way and up, ending 30
+  degrees above level; held for a beat.
+- Blade path: back along jab1's line, rising. The blade stays above and in front of the helm; the eye slit is clear.
+- Prompt: "the Knight in the same stance and on the same feet, the return slash, the sword pointing up and forward 30
+  degrees above level, fists at his left shoulder with the wrists crossed, the right elbow leading, the blade in
+  front of and above the helm, the eye slit not covered".
 
-**jab3: Mittelhau, the turning middle cut**
-- Source: Meyer's horizontal middle cut, delivered with a full body turn.
-- Key poses: coil (the sword drawn back behind the right hip, chest turned fully away from the enemy), the cut at
-  waist height at full arm's length, a full turn of the body (the back is shown to the camera for one frame), recover
-  into the low guard.
-- Weight: the front foot pivots and carries him round; dust at the planted foot.
-- Blade path: one level circle at belt height.
-- Prompt: "the Knight spinning a full turn with the longsword held out level at waist height at full arm's length,
-  the blade sweeping a wide horizontal circle around him, the body twisted, the front foot pivoting".
+**jab3: the diagonal finisher**
+- Source: an Oberhau from the off side, cut down to a low guard.
+- Key poses: the sword lifted high on his off side, a half step forward, the diagonal cut down through the front, the
+  tip ending at knee height, recover into the low guard. He does not turn.
+- Weight: the front knee bends into the step, the back leg straightens, the torso leans into the cut.
+- Blade path: one diagonal from high on the off side to knee height in front.
+- Prompt: "the Knight taking a half step forward, front knee bent, back leg straight, a strong diagonal slash from
+  the high left down to the low right, the blade pointing forward and down at 30 degrees, the tip at knee height,
+  fists in front of his belt, torso leaning into the cut".
 
 **ftilt: Zwerchhau, the cross strike**
 - Source: Liechtenauer's master cut: hands high, the blade level, cutting across with the short edge as the hilt

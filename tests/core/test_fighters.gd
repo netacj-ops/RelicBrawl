@@ -170,7 +170,7 @@ func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
 	var sim := _sim(["gladiator", "knight"])
 	var k: Fighter = sim.fighters[1]
 	var want := {"weight": 118, "walk_speed": 455, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
-		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 2392, "full_hop_rise": 911,
+		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911,
 		"air_jump": 1373, "landing_frames": 3, "heavy_landing_frames": 6, "turn_frames": 6, "traction": 48,
 		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 18, "run_accel_add": 45, "air_accel_add": 30}
 	for key: String in want:
@@ -198,9 +198,9 @@ func test_the_knight_flies_less_far_from_the_same_hit() -> void:
 	assert_lt(speeds[1], speeds[0], "weight 118 against 100")
 
 
-## His jumps are lower than the Gladiator's (heavier gravity, his own jump values). Measured 2026-12-18: short hop 76 %,
-## full hop 87 %, double jump 79 %. The moveset's aim for the full hop is about 77 %: its full_hop_boost is a starting
-## value to trim (knight_moveset.md, "Body"), so the full hop is only held to "lower" here.
+## His jumps are lower than the Gladiator's (knight_moveset.md, "Body": hops about 77 %, the double jump about 80 %).
+## Measured 2026-12-18: short hop 76 %, full hop 77 %, double jump 79 %. full_hop_boost was trimmed from the doc's
+## starting 2392 to 1830 for it, as the doc asks ("measure the real heights in the sim and trim").
 func test_the_knight_jumps_lower() -> void:
 	var rise := {}  # fighter -> [short hop, full hop, double jump] in sub-pixels
 	for who: String in ["gladiator", "knight"]:
@@ -233,7 +233,7 @@ func test_the_knight_jumps_lower() -> void:
 	for k in 3:
 		pct.append(rise.knight[k] * 100 / rise.gladiator[k])
 	assert_between(pct[0], 72, 82, "short hop: %d %% of the Gladiator's" % pct[0])
-	assert_between(pct[1], 72, 90, "full hop: %d %% of the Gladiator's" % pct[1])
+	assert_between(pct[1], 72, 82, "full hop: %d %% of the Gladiator's" % pct[1])
 	assert_between(pct[2], 74, 86, "double jump: %d %% of the Gladiator's" % pct[2])
 
 
@@ -263,6 +263,27 @@ func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> v
 	var late: int = Combat.staled(Combat.charged(130, 0, false, t), Combat.FRESH) * 12 / 10  # 13 %
 	assert_eq(hits[0], [edge], "the edge, once")
 	assert_eq(hits[1], [late], "the floor hit, once")
+
+
+## His jab string is three sword slashes after Ike's in Ultimate (knight_moveset.md, "Tuning pass 1"): long, and
+## it pays for the reach with damage. Held Attack lands all three on a fighter standing anywhere from against him to
+## 40 px away: 2.5, 2.5, then the finisher's 4 % (its edge) or 3 % (its haft, up close). Fresh, one on one: x 1.2.
+func test_his_jabs_are_three_slashes_that_link_at_any_range() -> void:
+	var t := Tuning.new()
+	var dmg: Array = []
+	for d: int in [25, 40, 30]:
+		dmg.append(Combat.staled(Combat.charged(d, 0, false, t), Combat.FRESH) * 12 / 10)
+	for gap: int in [0, 12, 24, 40]:
+		var sim := _sim(["knight", "gladiator"])
+		_place(sim.fighters[0], 150, 1)
+		_place(sim.fighters[1], 150 + gap, -1)
+		var got: Array = []
+		for i in 80:
+			sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 0, 0), N]))
+			for e in sim.events:
+				if e.type == "hit" and e.attacker == 0:
+					got.append(e.damage)
+		assert_eq(got, [dmg[0], dmg[0], dmg[2] if gap < 24 else dmg[1]], "from %d px" % gap)
 
 
 ## The forward smash holds its guard (frame 9, the sword drawn back over his shoulder) while Attack is held.

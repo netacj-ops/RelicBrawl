@@ -2,7 +2,7 @@
 
 The third fighter. A medieval knight in a great helm, mail and plate, with a two-handed longsword and no shield.
 Weapon class `longsword` (already named in `art/anims/timings.json`). Data to build: `content/moves/longsword.json`,
-`content/fighters/knight.json`. Design: 2026-12-15. **The data is built (2026-12-18) and he is a draft: his numbers below are in the two files and run in the sim, but he is not in the fighter select until his drawings exist. The first measurements against this design are in `docs/handoff/knight-data.md`.**
+`content/fighters/knight.json`. Design: 2026-12-15. **The data is built (2026-12-18) and he is a draft: his numbers below are in the two files and run in the sim, but he is not in the fighter select until his drawings exist. The numbers were then tuned in the sim to this design's own targets: "Tuning pass 1" at the end lists every value that differs from the text below, and those values are the ones in the files.**
 
 The owner (by voice): "I want all of the main attacks to be wide-reaching movements, and every time you prompt them,
 they should be exaggerated and, you know, thematically styled. Look into other characters who swing a large sword in
@@ -48,7 +48,7 @@ others would miss by a few pixels.
 
 **Bad at:** speed. Everything starts later and ends later; a whiffed smash is a free punish; his jab is the slowest;
 he walks, runs, jumps and turns slowest and falls fastest, so he is easy to juggle and to
-chase off the stage; up close the haft is weak. A fast fighter inside his reach beats him.
+chase off the stage. His jab is long but slow-ish: it trades reach for damage. A fast fighter inside his reach beats him.
 
 ## The moves in plain words, and their medieval names
 
@@ -67,10 +67,9 @@ real look:
 
 | Move | What he does | What it is for |
 |---|---|---|
-| Jab 1 | Pommel strike: a short punch with the pommel | His fastest move (frame 6), a get-off-me |
-| Jab 2 | Crossguard hook: the hilt swings across | Links into jab 3 |
-| Jab 3 | **Mittelhau** (middle cut): a waist-high level cut that turns his body all the way round | Sends away. Already a wide arc |
-| Forward tilt | **Zwerchhau** with a step: the sword sweeps level from behind him to the front, at head height | His main poke, 68 px. Edge 13.5 %, haft 9.5 % (the band's top) |
+| Jab 1 | A quick level slash at chest height, feet planted, elbows in: a snap, not a lunge (the owner, 2026-12-18: "His jabs should be slashes"; the string is modelled on Ike's sword jab in Ultimate) | His fastest move (frame 6). Long for a jab, 2.5 % |
+| Jab 2 | The backhand return slash, same feet, the blade ending 30 degrees above level in front of his helm | Links into jab 3. 2.5 % |
+| Jab 3 | A half step in and a diagonal cut from high on his off side down to knee height; no turn | A light launcher: 4 %, sends away |
 | Up tilt | **Kronhau** (the crown): the hilt thrown straight up over his helm, the blade vertical, then falling behind | Anti-air above and a little behind |
 | Down tilt | A low kneeling sweep along the floor | Long, low, sends at a low angle. Shin-cutter |
 | Dash attack | A running leap into a **Scheitelhau**: the sword comes straight down ahead of him and hits the floor | The longest reach of any move in the game (96 px). Very punishable |
@@ -385,9 +384,9 @@ late hit (the blade hitting the floor, or the arc's tail). Lowest id wins when t
 
 | Move | len | Hits on | Free on | Charge | Landing lag | Damage % (edge / haft / late) | Launch (angle, bkb/kbg): edge; haft; late |
 |---|---|---|---|---|---|---|---|
-| jab1 | 27 | 6-7 | 26 | | | 2.5 | 361, 25/20 (haft: 180, 25/15) |
-| jab2 | 28 | 5-7 | 27 | | | 2.5 | 361, 25/20 (haft: 180, 25/15) |
-| jab3 | 44 | 6-9 | 42 | | | 7 / 5 | 361, 60/80; 361, 55/60 |
+| jab1 | 27 | 6-7 | 26 | | | 2.5 | 361, 15/10 (edge and haft) |
+| jab2 | 28 | 5-7 | 27 | | | 2.5 | 361, 25/20 (haft: 361, 25/15) |
+| jab3 | 44 | 6-9 | 42 | | | 4 / 3 | 361, 60/80; 361, 55/60 |
 | ftilt | 42 | 11-14 | 40 | | | 13.5 / 9.5 | 361, 40/80; 361, 35/60 |
 | utilt | 42 | 10-15 | 40 | | | 13 / 8.5 / 7.5 (behind, late) | 95, 45/90; 90, 40/70; 100, 40/70 |
 | dtilt | 32 | 8-10 | 30 | | | 11 / 7.5 | 30, 40/70; 30, 35/50 |
@@ -408,7 +407,7 @@ Auto-cancel (lands with no lag if he touches down before `autocancel_before` or 
 fair 3 / 44, bair 3 / 42, uair 4 / 42, dair 5 / 56.
 iasa_hit (free sooner on hit, as the others): ftilt 36, dash 44, fsmash 60, usmash 56, dsmash 58.
 
-Movement: jab3 turns in place; ftilt steps 8 px on frames 4 to 10 (vx 300); dash attack leaps, vx 900 on frames 0
+Movement: jab3 takes a half step in (vx 512 on frames 1 to 5, about 5 px); ftilt steps 8 px on frames 4 to 10 (vx 300); dash attack leaps, vx 900 on frames 0
 to 13, then 0 (he plants); fsmash steps 10 px on frames 12 to 19 (vx 320), then 0.
 
 ### Ultimate next to the Knight (frames counted from 1, from ultimateframedata.com)
@@ -439,10 +438,10 @@ Each line is one hitbox: frames, then a circle (x, y, r) or a capsule (x, y to x
 blade is a capsule per frame, haft from the hands to mid-blade, edge from mid-blade to the point. Design values:
 they move onto the drawn blade once the drawings exist (`hitfit.py`), as the Ronin's did.
 
-**jab1** (pommel strike): f6-7, edge (14, -26) r 6; haft (8, -24) r 5.
-**jab2** (crossguard hook): f5-7, edge (16, -22) r 6; haft (9, -22) r 6.
-**jab3** (Mittelhau, a full turn at waist height): f6 edge (30, -34)-(52, -30) r 8; f7 edge (34, -26)-(58, -24) r 8; f8-9 edge
-(20, -22)-(40, -18) r 8 (the arc closes); haft f6-9 (4, -28)-(30, -26) r 7.
+**jab1** (level slash at chest height): f6-7, edge (20, -28)-(36, -28) r 5; haft (4, -28)-(18, -28) r 5.
+**jab2** (backhand return, the blade rising in front of him): f5-7, edge (22, -30)-(46, -40) r 5; haft (5, -26)-(18, -29) r 5.
+**jab3** (half step, diagonal finisher from high to knee height): f6 edge (22, -46)-(40, -38) r 7; f7 edge (30, -32)-(50, -22) r 7; f8-9 edge
+(30, -18)-(48, -10) r 7 (the tip at knee height); haft f6-9 (4, -30)-(26, -26) r 7.
 
 **ftilt** (Zwerchhau with a step): f11 edge (12, -40)-(42, -38) r 8 (sword over his shoulder, coming round);
 f12-13 edge (34, -32)-(60, -30) r 8 (level, full reach); f14 edge (30, -24)-(54, -18) r 8; haft f11-14
@@ -549,7 +548,7 @@ the anims go in `tools/art/model3d/fighters/knight_anims.py` (copy `ronin_anims.
 - At the contact frame the blade is in a straight line with his arms, the edge leading.
 - Follow-through overshoots: the sword ends past where it hit (in the floor, behind him), and he holds it there a
   beat before recovering. That pause is what makes him heavy.
-- Both hands on the hilt for every main attack, except the jabs' pommel and hilt work and the grab.
+- Both hands on the hilt for every main attack, the jabs included (they are slashes now), except the grab.
 - Effects (only if wanted, and subtle, the owner's rule): a smear on the arc's fastest two frames, dust on the ground
   hits.
 
@@ -558,9 +557,9 @@ Drawings per move: about one per 2 game frames on the active frames, one per 3 o
 | Move | Rig poses (in order) | Drawings | The pose line for the art step |
 |---|---|---|---|
 | idle | low guard as in `poses/knight_ground.png` IDLE (hilt at the hip, the sword angled down and forward), breath in, breath out | 10-12 | A heavy knight in a wide low guard, knees bent, longsword held low across his body, breathing slowly |
-| jab1 | guard, pommel cocked at the chest, pommel punched out | 6 | A short pommel punch, hilt first, the blade pointing back over his shoulder |
-| jab2 | punched, crossguard swung across, held | 6 | The crossguard hooks across at head height like a fist |
-| jab3 | coil (sword back behind his hip, chest turned away), level cut front, full turn, recover | 10 | A full-turn Mittelhau, the sword level at waist height at arm's length, sweeping all the way around him |
+| jab1 | guard, sword drawn a little to his sword side, level slash across at chest height | 6 | Upright stance, feet planted, the blade level at chest height pointing forward, fists in front of his chest, elbows tucked: a fast snap, not a lunge |
+| jab2 | slash ended, wrists crossing, backhand cut back and up, held | 6 | Same feet. The blade pointing up and forward 30 degrees above level, fists at his off shoulder with the wrists crossed; the blade stays in front of and above the helm, the eye slit clear |
+| jab3 | sword lifted high on his off side, half step, diagonal cut down through the front, tip at knee height, recover | 10 | A half step forward, front knee bent, back leg straight; the blade pointing forward and down 30 degrees, tip at knee height, fists in front of his belt, torso leaning into the cut |
 | ftilt | shoulder load (sword back over his right shoulder), step, level cut at full reach, overshoot, recover | 12 | A stepping Zwerchhau: a level head-height cut, arms straight out, the blade a long flat line ahead of him |
 | utilt | dip, blade rising in front, hilt thrown straight up (blade vertical), point falls behind, recover | 12 | The Kron: both arms locked straight up, the blade vertical above his helm like a crown |
 | dtilt | drop to one knee, the blade along the floor, sweep, recover | 9 | Down on one knee, the longsword sweeping flat along the floor at full length |
@@ -604,3 +603,64 @@ a subtle effect.
 - The trait and specials need engine work; the game has no specials yet.
 - Ultimate numbers are from ultimateframedata.com (Ike and Sephiroth read today); Cloud, Hero and the other games are
   cited for their style, not their numbers.
+
+## Tuning pass 1 (2026-12-18): the values in the files that differ from the text above
+
+Measured with `tools/art/fighter_check/check.py knight gladiator --matches 0`, which now ends `CHECK OK`. With the
+values as first written he KO'd far too early (forward smash edge at 29 %), the jab chain dropped jab2, and the
+short-hop forward and back air missed a standing fighter. Each change below answers one line of this design. Damage,
+frame data, reach and angles are as written unless a row says otherwise.
+
+| Value | As written | Now | The line it answers | Measured |
+|---|---|---|---|---|
+| Forward smash edge, kbg | 85 | 43 | target KO 90 % ("Early KOs"; the targets table) | 91 % |
+| Forward smash haft, kbg | 60 | 44 | target 130 % | 130 % |
+| Forward tilt edge, kbg | 80 | 50 | target 150 % | 152 % |
+| Dash attack edge, bkb / kbg | 70 / 80 | 53 / 50 | target 140 % | 139 % |
+| Dash attack haft, bkb / kbg | 60 / 60 | 57 / 50 | target 190 % | 191 % |
+| Dash attack haft, first frame | 14 | 15 | "edge 15 %": the haft was out with the edge and nearer, so the edge never landed first | edge first from 74 px |
+| Up smash edge, bkb / kbg | 40 / 100 | 30 / 75 | target 105 % | 106 % |
+| **Up smash edge, damage** | **19.5 %** | **17.5 %** | target 105 %; "if he is too strong: first trim the edge damage" | 106 % |
+| Up smash haft, bkb / kbg | 45 / 80 | 35 / 75 | target 140 % | 142 % |
+| Down smash front, bkb / kbg | 40 / 90 | 32 / 50 | target 120 % | 121 % |
+| Down smash back, bkb / kbg | 40 / 95 | 29 / 50 | target 110 % | 109 % |
+| Forward air edge, kbg | 80 | 55 | target 140 % | 139 % |
+| Back air edge, kbg | 90 | 60 | target 115 % | 115 % |
+| Back air haft, kbg | 70 | 65 | target 160 % | 161 % |
+| Forward air haft, height | y -36 | y -20 | "short-hop aerials" (step 2 of the check): must touch a standing fighter on 2 frames | passes |
+| Back air haft, height | y -30 | y -20 | the same | passes |
+| jab1 and jab2 haft, angle | 180 | 361 | "the jab chain": 180 pulled a touching fighter behind him, where jab2 cannot reach | 36 of 36 cases |
+| iasa_hit: jab1, jab2, jab3 | none | 14, 19, 35 | "no ground move punishable on hit" | none punished |
+| iasa_hit: forward tilt, up tilt | 36, none | 34, 35 | the same | none punished |
+| iasa_hit: forward, up, down smash | 60, 56, 58 | 55, 42, 34 | the same ("iasa_hit handles the smashes") | none punished |
+| full_hop_boost | 2392 | 1830 | "about 77 %"; "measure the real heights in the sim and trim" | 77 % (short hop 76, double jump 79) |
+| jab3, hitlag | 100 | 150 | every move sits in the bands; jab3's hitlag band starts at 150 | |
+
+What this pass could not settle from the text, for the designer:
+
+- **"Knob: the kbg of the edge hitboxes only" and "Damage stays" could not both hold with the targets.** The bands
+  stop kbg at 75 for the up smash and at 50 for the down smash and the dash attack, so those also lost base knockback,
+  and the up smash lost 2 % of damage (with 19.5 % and the band's lowest launch it KO'd at 92 %). Either the up smash's
+  damage, its target, or its band has to give; the target was kept.
+- **The rule of thumb "10 % less kbg moves a KO about 10 % later" is far off here**: the forward smash needed kbg
+  85 to 43 to move from 29 % to 91 %.
+- **The on-hit endings are much earlier than written** (down smash 58 to 34). With the lower launch a hit at 0 to 60 %
+  leaves the other fighter close and free first. The other way to pass the rule is more base knockback, which moves
+  the KO percents. A miss is as slow as written; only a hit ends sooner.
+- **"Against the light Ronin each comes about 10 % sooner": measured 2 to 6 % sooner** (not re-measured after tuning).
+- **The jabs are a sword-jab string after Ike's in Ultimate (the owner, 2026-12-18: "His jabs should be slashes";
+  the details are the supervisor's call).** Poses: the art audit's A3 to A5. What changed in the data, against the
+  pommel strike, hook and turn first written:
+  - Frames: none. Start on frame 6, the same lengths and endings, so a miss is as punishable as before.
+  - Reach (centre to centre): jab1 47 px (26), jab2 55 px (42), jab3 77 px (72). The audit's "about 45 px" is jab1.
+  - Damage: 2.5 / 2.5 / **4** (the finisher was 7, its haft 5 and now 3). The string does 9 %, not 12.
+  - jab1's launch: 15/10 (was 25/20), so jab2 still reaches a fighter hit at jab1's tip.
+  - jab1 `iasa_hit` 14 (was 20): with the lower launch he was punished on hit.
+  - jab2 no longer steps; jab3 takes the half step instead.
+  - jab3 still launches 60/80, but with 4 % it KOs at 190 % at the centre (122 before): a light launcher.
+  - **One limit found:** with jab1 reaching 51 px, the Knight's jab punished the Gladiator's down smash on hit at
+    0 %, so jab1 stops at 47. Any longer needs that looked at first.
+  - Still -16 on shield; a shield grab (28 px) only reaches him up close. The comparison rows in sections 2 and 3
+    that give jab 1's reach as 26 are for the old pommel strike and were not recalculated.
+- The reach targets in the table are from his own position to the tip; the check measures centre to centre and
+  reports more (forward smash 98, forward tilt 85). Not changed.
