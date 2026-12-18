@@ -39,6 +39,8 @@ func before_each() -> void:
 
 func after_each() -> void:
 	InputReader.seats.fill(-1)
+	InputReader._left.clear()
+	Bindings.web = OS.has_feature("web")
 	InputReader.mouse_down.clear()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -359,9 +361,6 @@ func test_no_file_or_a_bad_one_gives_the_defaults() -> void:
 	d = _good()
 	d.players[0].pad.binds.attack = [KJ]
 	bad["a key on a pad"] = JSON.stringify(d)
-	d = _good()
-	d.players[0]["keys"].binds.attack = [_k(KEY_ESCAPE)]
-	bad["a reserved key"] = JSON.stringify(d)
 	for code: String in ["key:0", "mouse:%d" % MOUSE_BUTTON_WHEEL_UP, "key:99999999999999999999", "key:9999999999",
 			"key:%d" % (KEY_ESCAPE | KEY_MASK_SHIFT)]:  # the last two: past KEY_CODE_MASK, no key reports them
 		d = _good()
@@ -377,6 +376,23 @@ func test_no_file_or_a_bad_one_gives_the_defaults() -> void:
 		assert_eq(Bindings.players, Bindings.defaults(), why + ": the defaults")
 	_write(JSON.stringify(_good()))
 	assert_eq(Bindings.load_file(), "", "the good file itself loads")
+
+
+## A reserved code costs only itself: in a browser, keyboard 2's old Ctrl goes and every other binding stays.
+func test_a_reserved_code_in_the_file_drops_only_that_code() -> void:
+	Bindings.web = true
+	var old := _good()
+	old.players[1].keys.binds.mod = [_k(KEY_CTRL)]
+	old.players[1].keys.binds.attack = [_k(KEY_ESCAPE), _k(KEY_KP_7)]  # reserved everywhere, beside a good key
+	old.players[0].keys.binds.attack = [KJ]
+	old.players[3].pad.tap_jump = false
+	_write(JSON.stringify(old))
+	assert_string_contains(Bindings.load_file(), "left out", "a message says so")
+	assert_eq(Bindings.device(1, "keys").binds.mod, [], "keyboard 2's Ctrl is left out")
+	assert_eq(Bindings.device(1, "keys").binds.attack, [_k(KEY_KP_7)], "Escape is left out, Numpad 7 kept")
+	assert_eq(Bindings.device(0, "keys").binds.attack, [KJ], "player 1's own bindings kept")
+	assert_false(Bindings.device(3, "pad").tap_jump, "player 4's switch kept")
+	assert_eq(Bindings.device(1, "keys").binds.left, [_k(KEY_LEFT)], "keyboard 2's other bindings kept")
 
 
 # --- the screens ---
@@ -836,6 +852,21 @@ func test_the_jump_row_names_the_tap_jump() -> void:
 	screen._show()
 	assert_eq(screen._rows["jump"].text, "none", "tap jump off: nothing jumps")
 	Bindings.device(0, "keys").tap_jump = true
+
+
+## A swap that leaves a direction with no input says so, and that row shows "none" in a warning colour.
+func test_a_swap_that_empties_a_direction_warns() -> void:
+	var screen := _screen()
+	assert_false(screen._rows["up"].has_theme_color_override("font_color"), "Up has W: no warning colour")
+	screen._rows["jump"].pressed.emit()
+	_key(screen, KEY_W)  # W was Up's, and Jump had nothing to give it back
+	assert_eq(Bindings.device(0, "keys").binds.up, [], "Up has no key now")
+	assert_string_contains(screen.message.text, "Up has no input now", "the message names the empty direction")
+	assert_eq(screen._rows["up"].text, "none")
+	assert_eq(screen._rows["up"].get_theme_color("font_color"), Tempest.EMBER, "in the warning colour")
+	screen._rows["up"].pressed.emit()
+	_key(screen, KEY_UP)
+	assert_false(screen._rows["up"].has_theme_color_override("font_color"), "bound again: the warning colour goes")
 
 
 ## The default pad taunt is every d-pad direction. Naming each one is wider than the button, so the row says D-pad.

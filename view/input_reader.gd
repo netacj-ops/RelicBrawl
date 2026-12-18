@@ -20,13 +20,20 @@ static var taps: Array[String] = []  # codes pressed on the fight since the last
 static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
 static var _aimed := {}  # slot -> true while the up or down key a Smash press aimed is still held after Smash let go
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
+static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept for it till it joins again
 
 
-## Seats a gamepad at the lowest free seat. Returns the seat, or -1 if it already has one or all four are taken.
+## Seats a gamepad: back in the seat it was unplugged from if that is still free, else the lowest free seat. Returns
+## the seat, or -1 if it already has one or all four are taken.
+## shortcut: a pad is known by its device number, which Godot may hand another pad after both were unplugged; key it on the
+## pad's GUID too if same-model pads get mixed up.
 static func join(device: int) -> int:
 	if device in seats:
 		return -1
-	var s: int = seats.find(-1)
+	var s: int = _left.get(device, -1)
+	if s < 0 or seats[s] != -1:
+		s = seats.find(-1)
+	_left.erase(device)
 	if s >= 0:
 		seats[s] = device
 	return s
@@ -37,6 +44,10 @@ static func leave(device: int) -> int:
 	var s: int = seats.find(device)
 	if s >= 0:
 		seats[s] = -1
+		for d: int in _left.keys():  # the seat's last pad is the one it waits for
+			if _left[d] == s:
+				_left.erase(d)
+		_left[device] = s
 		_attack.erase(s * 2 + 1)  # light attack's memory goes with the pad: the next one to sit here starts fresh
 	return s
 
@@ -146,7 +157,8 @@ static func _buttons(dev: Dictionary, down: Callable) -> int:
 ## never smashes or jumps), tap jump sets TAP_JUMP.
 static func _pack(dev: Dictionary, b: int, sx: int, sy: int, c: int, slot: int) -> int:
 	var attack: bool = (b & InputFrame.ATTACK) != 0
-	if dev.light_attack and (_attack_waits(slot, attack) if slot >= 0 else attack):
+	var waits: bool = _attack_waits(slot, attack) if slot >= 0 else attack  # every frame: the memory must not go stale while the switch is off
+	if dev.light_attack and waits:
 		sx = clampi(sx, -MODIFIER, MODIFIER)
 		sy = clampi(sy, -MODIFIER, MODIFIER)
 	return InputFrame.pack(b, sx, sy, c, dev.tap_jump)

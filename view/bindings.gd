@@ -45,6 +45,8 @@ const DPAD_SHORT := {JOY_BUTTON_DPAD_UP: "Up", JOY_BUTTON_DPAD_DOWN: "Down", JOY
 	JOY_BUTTON_DPAD_RIGHT: "Right"}
 
 static var path := "user://controls.json"  # tests point it elsewhere
+static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserved()); tests flip it
+static var _dropped := 0  # reserved codes the last load_file() left out
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
 
 
@@ -65,10 +67,11 @@ static func device(player: int, kind: String) -> Dictionary:
 
 
 ## Reads `path` at start. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
-## version, a wrong shape, an unknown action, a bad or reserved code): the defaults and the message returned for the
-## HUD. Else "".
+## version, a wrong shape, an unknown action, a bad code): the defaults and the message returned for the HUD. A
+## reserved code (a file saved off the web with Ctrl, say) is left out alone, with a message. Else "".
 static func load_file() -> String:
 	players = defaults()
+	_dropped = 0
 	if not FileAccess.file_exists(path):
 		return ""
 	var json := JSON.new()
@@ -76,7 +79,7 @@ static func load_file() -> String:
 	if got == null:
 		return "Could not read the saved controls: back to the defaults"
 	players = got
-	return ""
+	return "A saved control the game keeps for itself was left out: see Controls" if _dropped > 0 else ""
 
 
 ## Writes every player's controls to `path`. A browser keeps the file in IndexedDB once it is closed.
@@ -120,10 +123,17 @@ static func _read_device(saved: Variant, into: Dictionary, kind: String) -> bool
 	for action: Variant in binds:
 		if not into.binds.has(action) or typeof(binds[action]) != TYPE_ARRAY:
 			return false
+		var kept: Array = []
 		for code: Variant in binds[action]:
-			if typeof(code) != TYPE_STRING or not fits(code, kind):
+			if typeof(code) != TYPE_STRING:
 				return false
-		into.binds[action] = binds[action]
+			if not fits(code, kind):
+				if code.get_slice(":", 1).length() > 10 or not reserved(code):  # length first: more digits overflow int()
+					return false
+				_dropped += 1  # only this code goes: one old key must not cost all four players their controls
+				continue
+			kept.append(code)
+		into.binds[action] = kept
 	into.tap_jump = saved.tap_jump
 	into.light_attack = saved.light_attack
 	return true
@@ -155,7 +165,7 @@ static func fits(code: String, kind: String) -> bool:
 static func reserved(code: String) -> bool:
 	var n: int = int(code.get_slice(":", 1))
 	if code.begins_with("key:"):
-		if OS.has_feature("web") and n in [KEY_CTRL, KEY_META]:
+		if web and n in [KEY_CTRL, KEY_META]:
 			return true  # a browser's shortcuts: Ctrl+W would close the tab mid-match (attack audit #66)
 		return n in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_PERIOD] or (n >= KEY_F1 and n <= KEY_F12)
 	return code.begins_with("joy:") and n in [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]

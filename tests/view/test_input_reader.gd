@@ -18,6 +18,7 @@ func before_all() -> void:
 
 func before_each() -> void:
 	InputReader.seats.fill(-1)
+	InputReader._left.clear()
 	Bindings.players = Bindings.defaults()
 	InputReader._attack.clear()
 
@@ -37,6 +38,7 @@ func after_all() -> void:
 	Bindings.path = _controls_path
 	Bindings.players = Bindings.defaults()
 	InputReader.seats.fill(-1)
+	InputReader._left.clear()
 	InputReader._attack.clear()
 
 
@@ -60,10 +62,35 @@ func test_unplugging_one_pad_moves_nobody_else() -> void:
 	assert_eq(InputReader.join(5), 1, "the pad that comes back takes the free seat")
 
 
+func test_a_replugged_pad_returns_to_its_own_seat() -> void:
+	for d in [0, 1, 2]:
+		InputReader.join(d)
+	assert_eq([InputReader.leave(0), InputReader.leave(1)], [0, 1], "pads 1 and 2 come out")
+	assert_eq(InputReader.join(1), 1, "pad 2 back first: seat 2, not seat 1")
+	assert_eq(InputReader.join(0), 0, "pad 1 back: seat 1")
+	InputReader.leave(1)
+	assert_eq(InputReader.join(8), 1, "a new pad takes the lowest free seat, as before")
+	assert_eq(InputReader.join(1), 3, "pad 2's seat is taken: it gets the next free one")
+
+
 func test_a_fifth_pad_gets_no_seat() -> void:
 	for d in 4:
 		InputReader.join(d)
 	assert_eq(InputReader.join(4), -1)
+
+
+## Light attack's memory ages while the switch is off, so turning it on cannot find an old click still waiting.
+func test_light_attacks_memory_ages_while_the_switch_is_off() -> void:
+	var keys: Dictionary = Bindings.device(0, "keys")
+	var lmb := "mouse:%d" % MOUSE_BUTTON_LEFT
+	var right := "key:%d" % KEY_D
+	InputReader.keys_frame(keys, func(code: String) -> bool: return code == lmb, 0)  # a click, the switch on
+	keys.light_attack = false
+	for i in 30:
+		InputReader.keys_frame(keys, func(_code: String) -> bool: return false, 0)
+	keys.light_attack = true
+	var f: int = InputReader.keys_frame(keys, func(code: String) -> bool: return code == right, 0)
+	assert_eq(InputFrame.stick_x(f), 127, "30 frames later: D runs, no phantom press holds the stick back")
 
 
 func test_no_pad_reads_as_keys_or_neutral() -> void:

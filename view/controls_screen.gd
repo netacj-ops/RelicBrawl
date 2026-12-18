@@ -9,6 +9,7 @@ extends CanvasLayer
 signal back
 
 const KINDS := {"keys": "Keyboard & mouse", "pad": "Gamepad"}
+const DIRECTIONS: PackedStringArray = ["left", "right", "up", "down"]  # with no input the fighter cannot move that way
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
 
@@ -105,6 +106,8 @@ func _take(event: InputEvent) -> void:
 	var swapped: String = Bindings.assign(Bindings.device(player, kind), action, code)
 	var text: String = "Swapped with %s" % Bindings.action_name(swapped) if swapped != "" else "%s: %s" % [
 		Bindings.action_name(action), Bindings.code_name(code)]
+	if swapped in DIRECTIONS and Bindings.device(player, kind).binds[swapped].is_empty():
+		text += "   Warning: %s has no input now" % Bindings.action_name(swapped)
 	var shared: String = Bindings.other_keyboard(player, code) if kind == "keys" else ""
 	if shared != "":
 		text += "   Warning: %s is P%d's %s too" % [Bindings.code_name(code), 2 - player, Bindings.action_name(shared)]
@@ -189,6 +192,10 @@ func _show() -> void:
 		b.disabled = stick
 		b.focus_mode = Control.FOCUS_NONE if stick else Control.FOCUS_ALL
 		b.text = "Left stick" if stick else ("..." if action == capturing else Bindings.codes_name(dev.binds[action]))
+		if action in DIRECTIONS and b.text == "none":
+			b.add_theme_color_override("font_color", Tempest.EMBER)
+		else:
+			b.remove_theme_color_override("font_color")
 		if action == "jump" and dev.binds.jump.is_empty() and dev.tap_jump and action != capturing:  # up jumps: say so
 			b.text = ("Stick up" if kind == "pad" else Bindings.codes_name(dev.binds.up)) + " (tap jump)"
 	_tap.set_pressed_no_signal(dev.tap_jump)
