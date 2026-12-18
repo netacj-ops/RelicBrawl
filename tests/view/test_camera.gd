@@ -258,8 +258,7 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	game.seed_value = 7
 	game._restart()
 	var bare := Sim.new(2, 7, 3, game.tuning, game.moves)
-	for f: Fighter in bare.fighters:
-		f.start_wait = Fighter.START_WAIT  # as the game's match start
+	bare.start_left = Sim.START_COUNT  # as the game's match start
 	var same := true
 	var kos := 0
 	var nearest := FRAME.size.x
@@ -403,130 +402,88 @@ func test_the_camera_frames_the_respawn_platform_and_his_tag() -> void:
 	assert_lte(goal.position.y, head_y - Hud.RESPAWN_HEADROOM + 0.01, "his head, tag and margin in the goal")
 
 
-func test_a_killing_blow_is_closed_on_for_its_freeze_and_the_sim_is_untouched() -> void:
-	var sim := _sim([Vector2(380, 200), Vector2(400, 200)])
-	var cam := FightCamera.new()
-	cam.reset(sim)
-	sim.fighters[1].take_hit(30000, 4500, 1, 1, 12)
-	assert_false(FightCamera.kills(sim, 1), "a light launch: he lives")
-	sim.fighters[1].take_hit(400000, 4500, 1, 1, 12)
-	sim.fighters[1].hitlag = 12  # as the sim sets it with the hit
-	var before := sim.checksum()
-	var events: Array[Dictionary] = [{"type": "hit", "target": 1, "x": 400 * Fighter.SUB, "y": 180 * Fighter.SUB,
-		"hitlag": 12, "tumble": true}]
-	sim.events = events
-	cam.on_hit(sim, events[0])
-	assert_eq([sim.checksum(), sim.events], [before, events], "the look ahead puts the fight back as it was")
-	assert_eq(cam.kill_left, 12, "a KO: the close-up lasts the hit's freeze")
-	for k in 12:
-		cam.follow(sim)
-	assert_almost_eq(cam.view.size.x, FRAME.size.x / FightCamera.KILL_ZOOM, 1.0, "close in")
-	assert_true(cam.view.has_point(Vector2(400, 180)), "on the hit")
-	cam.follow(sim)
-	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.KILL_ZOOM + 1.0, "then it eases back out")
-
-
-## A hit on fighter 1 standing at `feet`, as the sim leaves it: launched, frozen for 12 frames.
-func _hit(feet: Vector2, kb: int, angle: int) -> Sim:
-	var sim := _sim([Vector2(240, 200), feet])
-	sim.fighters[1].take_hit(kb, angle, 1, -1, 12)
+## A finishing blow as the sim leaves it (core/sim.gd _judge): fighter 1, on his last life at the right ledge, launched
+## to his death and frozen for 12 frames, the sim holding. `lives` 2: an ordinary kill.
+func _finish(lives := 1, players := 2) -> Sim:
+	var points := [Vector2(240, 200), Vector2(380, 200), Vector2(150, 200)].slice(0, players)
+	var sim := _sim(points)
+	for f in sim.fighters:
+		f.lives = lives
+	sim.fighters[1].take_hit(400000, 4500, 1, -1, 12)
 	sim.fighters[1].hitlag = 12
+	sim._struck(1)
+	sim._judge()
 	return sim
 
 
-func test_the_kill_look_stops_at_hitstun_and_on_landing() -> void:
-	var sim := _hit(Vector2(240, 200), 100000, 1000)  # kb 100, low, mid-stage: he lands
-	var f: Fighter = sim.fighters[1]
-	assert_eq(f.state, S.TUMBLE)
-	var cap: int = f.hitlag + f.stun
-	assert_false(FightCamera.kills(sim, 1), "a kb 100 launch that lands is not a kill")
-	assert_lt(FightCamera.looked, cap, "it stopped when he landed, under hitlag + hitstun (%d)" % cap)
-	sim = _hit(Vector2(380, 200), 400000, 4500)
-	f = sim.fighters[1]
-	cap = f.hitlag + f.stun
-	assert_true(FightCamera.kills(sim, 1), "a strong launch from the edge still kills")
-	assert_lte(FightCamera.looked, cap, "within hitlag + hitstun (%d), never 240" % cap)
+## Decision 26: the close-up is read from the sim's saved state (finish_left, finish_hold, finish_target, his hitlag),
+## 2.0x on the victim while the sim holds and he is frozen, and over when his launch starts.
+func test_the_finishing_blow_is_closed_on_while_the_sim_holds_and_he_is_frozen() -> void:
+	var sim := _finish()
+	assert_eq([sim.finish_hold, sim.finish_target], [Sim.FINISH_FREEZE, 1], "the sim calls it a finishing blow")
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var before := sim.checksum()
+	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+	var v: Fighter = sim.fighters[1]
+	for k in Sim.FINISH_FREEZE + 12:
+		assert_true(FightCamera.finishing(sim), "frame %d of the hold and his freeze" % k)
+		cam.follow(sim)
+		if k == 0:
+			assert_eq(sim.checksum(), before, "the camera only reads")
+		if k >= 10:
+			assert_almost_eq(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM, 1.0, "frame %d: close in" % k)
+			assert_true(cam.view.has_point(Vector2(v.x, v.y - Fighter.HEIGHT / 2) / Fighter.SUB), "on him")
+		sim.step(none)
+	assert_eq([sim.finish_hold, v.hitlag], [0, 0])
+	assert_gt(sim.finish_left, 0, "the look's tail is still on, for the dim")
+	assert_false(FightCamera.finishing(sim), "the launch has begun: the close-up is over")
+	cam.follow(sim)
+	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 1.0, "it eases back out")
 
 
-func test_a_launch_he_recovers_from_offstage_gets_no_close_up() -> void:
-	var sim := _hit(Vector2(420, 200), 90000, 9000)  # straight up past the ledge, hitstun over well inside the lines
-	assert_eq(sim.fighters[1].state, S.TUMBLE)
+## Decision 27: no close-up on an ordinary kill, however surely it kills.
+func test_an_ordinary_kill_gets_no_close_up() -> void:
+	var sim := _finish(2)
+	assert_eq(sim.fighters[1].doomed, 1, "it kills")
 	var cam := FightCamera.new()
 	cam.reset(sim)
 	var framed := cam.view
-	cam.on_hit(sim, {"type": "hit", "target": 1, "x": 420 * Fighter.SUB, "y": 180 * Fighter.SUB, "hitlag": 12, "tumble": true})
-	assert_eq(cam.kill_left, 0, "no close-up: with his hitstun over he can recover")
+	assert_false(FightCamera.finishing(sim))
 	cam.follow(sim)
 	assert_gt(cam.view.size.x, framed.size.x - 1.0, "no zoom in")
 
 
-func test_a_new_match_starts_at_the_normal_framing() -> void:
-	var sim := _hit(Vector2(380, 200), 400000, 4500)
+func test_no_close_up_with_three_alive() -> void:
+	var sim := _finish(1, 3)
+	assert_false(FightCamera.finishing(sim))
+	assert_eq(sim.finish_left, 0)
+
+
+## The close-up is state, not an event: a rollback that takes the finishing blow back takes it back with it, and a
+## new match starts at the normal framing.
+func test_a_finish_taken_back_or_a_new_match_ends_the_close_up() -> void:
+	var sim := _finish()
+	var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 	var cam := FightCamera.new()
-	cam.on_hit(sim, {"type": "hit", "target": 1, "x": 380 * Fighter.SUB, "y": 180 * Fighter.SUB, "hitlag": 12, "tumble": true})
-	assert_gt(cam.kill_left, 0, "a close-up under way, then a new match")
+	cam.reset(sim)
+	for k in 6:
+		cam.follow(sim)
+		sim.step(none)
+	assert_lt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 8.0, "closing in")
+	var before := _sim([Vector2(240, 200), Vector2(380, 200)])
+	sim.load_state(before.save_state())  # the rollback: the hit never was
+	assert_false(FightCamera.finishing(sim))
+	cam.follow(sim)
+	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 8.0, "easing back out at once")
 	var fresh := _sim([Vector2(200, 200), Vector2(280, 200)])
 	cam.reset(fresh)
-	assert_eq(cam.kill_left, 0)
 	cam.follow(fresh)
 	assert_true(cam.view.is_equal_approx(cam.framing(fresh)), "the normal framing, not the old hit")
 
 
-func test_a_late_hit_event_gives_a_shorter_close_up() -> void:
-	var lengths: Array[int] = []
-	for late: int in [0, 6]:
-		var sim := _hit(Vector2(380, 200), 400000, 4500)
-		var none := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL])
-		for k in late:  # online: the hit came out of a rollback's re-steps, the sim already past it
-			sim.step(none)
-		var cam := FightCamera.new()
-		cam.reset(sim)
-		cam.on_hit(sim, {"type": "hit", "target": 1, "x": 380 * Fighter.SUB, "y": 180 * Fighter.SUB, "hitlag": 12, "tumble": true})
-		var n := 0
-		while cam.kill_left > 0 and n < 60:
-			n += 1
-			cam.follow(sim)
-			sim.step(none)
-		lengths.append(n)
-	assert_eq(lengths, [12, 6], "6 frames late: 6 frames shorter, ending with his freeze")
-
-## Online, a re-stepped hit from before the newest frame gets no close-up: kills() would judge the newest sim, not
-## the hit's frame. One from the newest frame does.
-func test_an_online_hit_from_an_older_frame_gets_no_close_up() -> void:
-	for late: int in [0, 3]:
-		var sim := _hit(Vector2(380, 200), 400000, 4500)
-		sim.frame = 50
-		var cam := FightCamera.new()
-		cam.reset(sim)
-		cam.on_hit(sim, {"type": "hit", "target": 1, "x": 380 * Fighter.SUB, "y": 180 * Fighter.SUB, "hitlag": 12,
-			"tumble": true, "f": sim.frame - 1 - late, "key": "k"})
-		assert_eq(cam.kill_left > 0, late == 0, "%d frames older than the newest" % late)
-
-
-## A rollback that takes the killing hit back (net/rollback.gd take_withdrawn) takes its close-up back; another
-## event's key leaves it.
-func test_a_withdrawn_hit_ends_its_close_up() -> void:
-	var sim := _hit(Vector2(380, 200), 400000, 4500)
-	var cam := FightCamera.new()
-	cam.reset(sim)
-	cam.on_hit(sim, {"type": "hit", "target": 1, "x": 380 * Fighter.SUB, "y": 180 * Fighter.SUB, "hitlag": 12,
-		"tumble": true, "f": sim.frame - 1, "key": "40 hit 0 1 3 0"})
-	assert_eq(cam.kill_left, 12)
-	cam.withdraw(PackedStringArray(["41 hit 1 0 3 0"]))
-	assert_eq(cam.kill_left, 12, "another hit's key")
-	cam.withdraw(PackedStringArray(["40 hit 0 1 3 0"]))
-	assert_eq(cam.kill_left, 0, "its own key: the close-up ends")
-
-
-## A killing throw has no freeze (core/sim.gd _throw_release): its close-up lasts THROW_KILL frames, not hitlag's 0.
-func test_a_killing_throw_is_closed_on() -> void:
-	var sim := _hit(Vector2(380, 200), 400000, 4500)
-	sim.fighters[1].hitlag = 0
-	var cam := FightCamera.new()
-	cam.reset(sim)
-	cam.on_hit(sim, {"type": "throw", "attacker": 0, "target": 1, "x": 380 * Fighter.SUB, "y": 180 * Fighter.SUB,
-		"tumble": true})
-	assert_eq(cam.kill_left, FightCamera.THROW_KILL)
-	cam.follow(sim)
-	assert_eq(cam.kill_left, FightCamera.THROW_KILL - 1, "no freeze to end it early")
-	assert_lt(cam.view.size.x, FRAME.size.x, "closing in")
+func test_the_close_up_ends_with_the_match() -> void:
+	var sim := _finish()
+	assert_true(FightCamera.finishing(sim))
+	sim.fighters[1].lives = 0  # the view may see the win a frame before the sim's next step clears the look
+	assert_false(FightCamera.finishing(sim))

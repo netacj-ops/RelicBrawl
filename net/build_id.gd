@@ -3,7 +3,7 @@ extends RefCounted
 ## The same-build check (PLAN §8.2, docs/net/DESIGN.md §6): peers on different data or code would desync, so the
 ## room refuses them. A hash of the data files (tuning, every fighter and moves file), the commit the export step wrote, and the net protocol's version.
 
-const PROTOCOL := 1  # raise when packets or the start message change
+const PROTOCOL := 2  # raise when packets, the start message or the saved state's layout change (2: the countdown and the finish)
 
 
 static func value() -> String:

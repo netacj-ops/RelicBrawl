@@ -15,8 +15,7 @@ func _game(lives: int) -> Node2D:
 	game.count = 2
 	game.lives_arg = lives
 	game._restart()
-	for k in Fighter.START_WAIT:  # the veil's frames, in which nobody acts (core/fighter.gd)
-		game.sim.step(PackedInt32Array([N, N]))
+	game.sim.start_left = 0  # no countdown: these fights begin at once (core/sim.gd)
 	return game
 
 

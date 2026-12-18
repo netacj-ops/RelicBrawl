@@ -362,10 +362,9 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
 	_setup = {"seed": seed_value, "delay": delay, "seats": Array(seats), "stage": stage_id, "fighters": Array(picks),
-		"lives": _tuning.lives, "start_wait": Fighter.START_WAIT}
+		"lives": _tuning.lives, "start_left": Sim.START_COUNT}
 	var sim := Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, picks, stage_id)
-	for f: Fighter in sim.fighters:
-		f.start_wait = Fighter.START_WAIT  # sim state, so every peer and every rollback holds the same frames
+	sim.start_left = Sim.START_COUNT  # the countdown, before the first saved state: every peer and rollback holds the same frames
 	session = Rollback.new(sim, me, delay)
 	session.match_id = match_id
 	session.bot = _bot

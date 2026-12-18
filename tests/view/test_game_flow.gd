@@ -569,14 +569,12 @@ func test_a_cpu_seat_never_picked_for_starts_on_random() -> void:
 	game.chooser.chosen.emit(PackedStringArray(["ronin", "ronin"]))
 	assert_eq(game._start_picks().slice(0, 3), PackedStringArray(["ronin", "ronin", FighterSelect.RANDOM]), "picked for: kept; P3 never was")
 
-## The fight's veil (view/transition.gd EMBER) covers the match's first frames: a local match holds every fighter
-## for Fighter.START_WAIT, which is the veil's length in frames.
-func test_a_new_match_holds_its_fighters_for_the_veil() -> void:
+## A local match starts with the sim's countdown (decision 45), which outlasts the fight's veil (view/transition.gd).
+func test_a_new_match_starts_with_the_countdown() -> void:
 	var game := _game()
 	game._restart()
-	for f: Fighter in game.sim.fighters:
-		assert_eq(f.start_wait, Fighter.START_WAIT)
-	assert_eq(Fighter.START_WAIT, ceili(Transition.TIME * Engine.physics_ticks_per_second), "the veil's frames")
+	assert_eq(game.sim.start_left, Sim.START_COUNT)
+	assert_gt(Sim.START_COUNT - Sim.GO_FRAMES, ceili(Transition.TIME * Engine.physics_ticks_per_second), "locked past the veil")
 
 
 ## The double jump's flip starts on the tick his jump is spent, not whenever AIR is re-entered on the rise with none

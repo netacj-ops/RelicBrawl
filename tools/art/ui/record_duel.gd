@@ -23,6 +23,7 @@ func _run() -> void:
 	await process_frame  # the game's _ready has run: its sim and tuning exist
 	game.picks = PackedStringArray(["gladiator", "ronin", "gladiator", "gladiator"])
 	game._restart()
+	game.sim.start_left = 0  # no countdown in the title duel
 	var anims := PackedStringArray()
 	var ticks: Array = []
 	var hits := 0

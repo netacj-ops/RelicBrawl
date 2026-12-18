@@ -76,7 +76,6 @@ const LEDGE_JUMP_FRAMES := 14 # ledge jump 14, intangible 1-12; acts on frame 15
 const LEDGE_JUMP_INVULN := 12
 const GETUP_DECAY: Array[int] = [10, 8, 5, 0]  # tenths of a getup's intangibility on grabs 1, 2, 3 and 4 on
 const RESPAWN_GONE := 60      # the view shows a respawning fighter from here (MVP §8.1)
-const START_WAIT := 26        # a match's first frames take no input: the fight's veil, Transition.TIME 0.42 s at 60 fps
 const RESPAWN_WAIT := 120     # the platform is down: any input drops him from here
 const RESPAWN_MAX := 360      # here he drops anyway
 const RESPAWN_INVULN := 120   # invincible 2 s after leaving at once, down to 1 s when forced off (Ultimate)
@@ -316,7 +315,8 @@ var smash_dir := 0     # InputFrame.C_* of the last Smash press
 var flicks := FLICKS_EMPTY  # frames since each dodge and dash flick, 4 bits each
 var top_fall := 0      # frames in a row at top fall speed
 var invincibility := 0 # frames of respawn invincibility left
-var start_wait := 0    # frames left of the match start's START_WAIT; main.gd and net_game.gd set it, a test's sim has none
+var doomed := 0        # 1 while this launch KOs him with no one steering (the Sim's kill check): the view's kill mark
+var hit_frame := 0     # the sim frame of his last hit or throw: kb_from scores his KO for Sim.KO_CREDIT frames after it
 
 const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_frame", &"facing", &"ground",
 	&"jumps_left", &"fast_fall", &"boost", &"ledge", &"ledge_cooldown", &"ledge_drop", &"ledge_grabs", &"airtime",
@@ -325,7 +325,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
-	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"start_wait"]
+	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -341,6 +341,7 @@ var _facing0 := 1
 var _stunned := false
 var _landed_now := false
 var _bounce := -1
+var _probe := false  # the Sim's kill check steps him alone: his input was read once, so step() does not read it again
 
 # This frame's input, read once in step(). Not state: it comes from the input.
 var _input := 0
@@ -411,6 +412,8 @@ func spawn(px: int, py: int) -> void:
 	hold_armour = 0
 	catch_wait = 0
 	stool_wait = 0
+	doomed = 0
+	hit_frame = 0
 
 
 ## Called by the Sim when this fighter leaves the blast zone.

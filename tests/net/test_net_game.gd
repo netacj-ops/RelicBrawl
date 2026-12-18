@@ -374,18 +374,17 @@ func test_the_desync_report_replays_to_the_same_checksum() -> void:
 	var at: int = g.session.sums.keys().max()
 	var sim := Sim.new(setup.seats.size(), int(setup.seed), int(setup.lives), Tuning.new(), Fixture.moves(),
 		PackedStringArray(setup.fighters), setup.stage)
-	for f: Fighter in sim.fighters:
-		f.start_wait = int(setup.start_wait)
+	sim.start_left = int(setup.start_left)
 	var inputs: Array = report.replay.inputs
 	while sim.frame < at:
 		sim.step(PackedInt32Array([int(inputs[0][sim.frame]), int(inputs[1][sim.frame])]))
 	assert_eq(sim.checksum(), g.session.sums[at], "frame %d" % at)
 
 
-## The match start's wait (Fighter.START_WAIT) is sim state: every peer sets it at the agreed start, so all hold the
-## same frames, and nobody acts under the fight's veil.
+## The match start's countdown (Sim.start_left) is sim state: every peer sets it at the agreed start, so all count
+## the same frames and stay in sync through GO, and a rematch counts again.
 func test_every_peer_holds_the_same_start_frames() -> void:
-	_open(2)
+	_open(2, 1)
 	_run(60)
 	_games[0].confirm()
 	var n := 0
@@ -394,10 +393,25 @@ func test_every_peer_holds_the_same_start_frames() -> void:
 		n += 1
 	for g in _games:
 		assert_not_null(g.session, "seat %d started" % g.net.me)
-		for f: Fighter in g.session.sim.fighters:
-			assert_eq(f.start_wait, maxi(Fighter.START_WAIT - g.session.sim.frame, 0), "seat %d at frame %d" % [g.net.me, g.session.sim.frame])
-	_run(300)
-	_assert_same(_games, 10)
+		assert_eq(g.session.sim.start_left, maxi(Sim.START_COUNT - g.session.sim.frame, 0), "seat %d at frame %d" % [g.net.me, g.session.sim.frame])
+		assert_gt(g.session.sim.start_left, 0, "the count is on")
+	_run(Sim.START_COUNT + 80)
+	_assert_same(_games, 8)
+	for g in _games:
+		assert_eq(g.session.sim.start_left, 0, "past GO")
+	var waited := 0
+	while waited < 200 and not (_games[0].session.decided() and _games[1].session.decided()):
+		waited += 1
+		_run(60)
+	assert_lt(waited, 200, "somebody won")
+	var old: Rollback = _games[1].session
+	_games[1].confirm()  # the guest asks for the rematch
+	n = 0
+	while (_games[0].session == old or _games[1].session == old or _games[0].session.sim.frame == 0) and n < 120:
+		_run(1)
+		n += 1
+	for g in _games:
+		assert_eq(g.session.sim.start_left, Sim.START_COUNT - g.session.sim.frame, "the rematch counts again, seat %d" % g.net.me)
 
 
 ## The review's delay bug: the host hears only his own links. A guest's report of a slow link to another guest

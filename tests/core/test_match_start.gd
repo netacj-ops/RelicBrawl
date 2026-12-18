@@ -1,16 +1,18 @@
 extends GutTest
-## The match start (core/fighter.gd START_WAIT): for the fight's veil nobody acts, and a button held through it, as
-## from the results' Again, is no fresh press after it. Sim state, so a rollback or a replay holds the same frames.
+## The match start's countdown (core/sim.gd start_left, decision 45): 3, 2, 1 for a second each with every input
+## locked, then GO. A button held through the count, as from the results' Again, is no fresh press on GO. Sim state,
+## so a rollback or a replay holds the same frames; a sim nobody gave a count (tests, tools) has none.
 
 const Fixture := preload("res://tests/core/combat_fixture.gd")
 const S := Fighter.State
+const N := InputFrame.NEUTRAL
 const ATTACK := InputFrame.NEUTRAL | InputFrame.ATTACK
+const LOCKED := Sim.START_COUNT - Sim.GO_FRAMES
 
 
 func _sim() -> Sim:
 	var sim := Sim.new(2, 1, 2, Tuning.new(), Fixture.moves())
-	for f: Fighter in sim.fighters:
-		f.start_wait = Fighter.START_WAIT
+	sim.start_left = Sim.START_COUNT
 	return sim
 
 
@@ -18,31 +20,53 @@ static func _attacking(f: Fighter) -> bool:
 	return f.state == S.ATTACK or f.state == S.AIR_ATTACK
 
 
-func test_a_button_held_from_the_start_does_nothing_under_the_veil_or_after_it() -> void:
+func test_the_count_is_three_seconds_then_go() -> void:
+	assert_eq([LOCKED, Sim.GO_FRAMES], [180, 40], "3, 2, 1 at 60 frames each, then GO")
+	assert_eq(Sim.new(2).start_left, 0, "no count unless the match sets one")
 	var sim := _sim()
-	for k in Fighter.START_WAIT + 20:
-		sim.step(PackedInt32Array([ATTACK, InputFrame.NEUTRAL]))
+	for k in Sim.START_COUNT + 5:
+		assert_eq(sim.start_left, maxi(Sim.START_COUNT - k, 0))
+		sim.step(PackedInt32Array([N, N]))
+
+
+func test_a_button_held_through_the_count_does_nothing_in_it_or_on_go() -> void:
+	var sim := _sim()
+	for k in Sim.START_COUNT + 20:
+		sim.step(PackedInt32Array([ATTACK, N]))
 		assert_false(_attacking(sim.fighters[0]), "frame %d: a held Attack is no press" % sim.frame)
-	assert_eq(sim.fighters[0].start_wait, 0)
 
 
-func test_a_press_after_the_wait_acts_and_one_under_it_does_not() -> void:
+func test_no_input_acts_before_go_and_a_press_on_go_does() -> void:
 	var sim := _sim()
-	sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
-	sim.step(PackedInt32Array([ATTACK, InputFrame.NEUTRAL]))
-	assert_false(_attacking(sim.fighters[0]), "a fresh press under the veil")
-	while sim.frame < Fighter.START_WAIT:
-		sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
-	sim.step(PackedInt32Array([ATTACK, InputFrame.NEUTRAL]))
-	assert_true(_attacking(sim.fighters[0]), "the first frame after it: the press acts")
+	var walk := InputFrame.pack(InputFrame.JUMP, 127, 0)
+	var at := [sim.fighters[1].x, sim.fighters[1].y]
+	for k in LOCKED:
+		sim.step(PackedInt32Array([ATTACK if k % 7 == 3 else N, walk if k % 5 < 3 else N]))
+		assert_false(_attacking(sim.fighters[0]), "frame %d: a press in the count" % k)
+		assert_eq([sim.fighters[1].x, sim.fighters[1].y, sim.fighters[1].ground], [at[0], at[1], 0], "frame %d: nobody moves" % k)
+	sim.step(PackedInt32Array([N, N]))  # the first GO frame, with nothing held
+	sim.step(PackedInt32Array([ATTACK, N]))
+	assert_true(_attacking(sim.fighters[0]), "GO: the press acts")
 
 
-func test_the_wait_is_saved_and_loaded_with_the_rest() -> void:
+func test_a_press_on_the_very_frame_of_go_acts() -> void:
+	var sim := _sim()
+	for k in LOCKED:
+		sim.step(PackedInt32Array([N, N]))
+	assert_eq(sim.start_left, Sim.GO_FRAMES)
+	sim.step(PackedInt32Array([ATTACK, N]))
+	assert_true(_attacking(sim.fighters[0]))
+
+
+func test_the_count_is_saved_and_loaded_with_the_rest() -> void:
 	var sim := _sim()
 	for k in 5:
-		sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+		sim.step(PackedInt32Array([N, N]))
 	var saved := sim.save_state()
 	for k in 30:
-		sim.step(PackedInt32Array([ATTACK, InputFrame.NEUTRAL]))
+		sim.step(PackedInt32Array([ATTACK, N]))
 	sim.load_state(saved)
-	assert_eq(sim.fighters[0].start_wait, Fighter.START_WAIT - 5)
+	assert_eq(sim.start_left, Sim.START_COUNT - 5)
+	var other := Sim.new(2, 1, 2, Tuning.new(), Fixture.moves())
+	other.load_state(saved)
+	assert_eq(other.checksum(), sim.checksum(), "a fresh sim takes the count from the state")

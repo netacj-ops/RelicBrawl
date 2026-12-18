@@ -7,10 +7,31 @@ extends RefCounted
 const MASK := 0xFFFFFFFF
 const FNV_OFFSET := 2166136261
 const FNV_PRIME := 16777619
-const HEADER := 3  # frame, rng state, fighter count
+const HEADER := 8  # frame, rng state, fighter count, then STATE
+const STATE: Array[StringName] = [&"start_left", &"finish_hold", &"finish_left", &"finish_target", &"finish_frame"]
 const SWEEP_MAX := 32768  # a hitbox sweeps only this far on each axis (128 px), so a teleport draws no line
+# The match's presentation state (VFX_KO_SPEC_v2 §4.1, §5). Frames; "ours" where Ultimate gives no number.
+const START_COUNT := 220   # a real match's countdown (decision 45): 3, 2, 1 at 60 frames each, then GO for GO_FRAMES
+const GO_FRAMES := 40      # inputs are locked while start_left is above this
+const FINISH_FREEZE := 20  # the finishing blow (decision 26): the whole sim holds this long (ours),
+const FINISH_TAIL := 8     # its look lasts the hold, the hit's own freeze and this (ours),
+const FINISH_GAP := 240    # and there is at most one in this many frames (ours)
+const KO_CREDIT := 300     # a KO is his last hitter's for this long after the hit (decision 34, ours)
+const CHECK_MAX := 180     # the kill check steps the victim alone at most this far
+const MEMO_MAX := 256      # verdicts the kill check remembers
+enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line he crossed
+# What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
+const SCRATCH: Array[StringName] = [&"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_stunned", &"_landed_now",
+	&"_bounce", &"_stool", &"_stooled", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
+# Saved with the frame (STATE). The view reads these every frame; nothing rides on an event (a rollback re-makes those).
+var start_left := 0      # the countdown's frames left, 0 = none (tests, training, the title duel). A real match sets
+						 # START_COUNT before its first step: 3 above 160, 2 above 100, 1 above GO_FRAMES, then GO
+var finish_hold := 0     # frames left of the finishing blow's hold: step() moves nothing but the frame
+var finish_left := 0     # frames left of the finishing blow's look (close-up, dim): the hold, the freeze, the tail
+var finish_target := -1  # whom the last finishing blow hit: his position, kb_angle and kb_from say the rest
+var finish_frame := -1   # the frame of that hit, -1 = none yet
 var rng: Rng
 var stage: Stage
 var fighters: Array[Fighter] = []
@@ -24,6 +45,10 @@ var events: Array[Dictionary] = []  # this step's events, for the view only: not
 var _clanked: Array[int] = []  # this step: bit t of _clanked[a] when a and t clanked (they can't hit each other)
 var _clank_lag: Array[int] = []  # this step: each fighter's clank freeze, kept over a bystander's hitlag (audit #47)
 var _rebound: Array[int] = []  # this step: a clank loser's rebound frames, applied after the hits
+var _hit_now: Array[int] = []  # this step: who took a hit or a throw, for the kill check
+var _memo: Dictionary = {}  # the kill check's verdicts by the victim's whole state: a rollback's re-step costs nothing
+var _probe_state := PackedInt64Array()  # the kill check's copy of the victim, then its input and his number
+var _steps := 0  # this step: fighter steps the kill check ran, for the tests' cap
 
 
 ## No tuning = the defaults in code, never the file (MVP §3.4). No moves, or moves with errors = no moves:
@@ -71,6 +96,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 ## tuning: `tuning` itself, or a copy with his overrides on top. Call after changing one. The tuning's side lines are
 ## for the usual main platform; a longer one (the causeway) moves them out as far as its ends go (MVP §1.3).
 func apply_tuning() -> void:
+	_memo.clear()  # the verdicts were for the old numbers
 	stage.blast_left = tuning.blast_left * Fighter.SUB + stage.floor_left - Stage.FLOOR_LEFT
 	stage.blast_right = tuning.blast_right * Fighter.SUB + stage.floor_right - Stage.FLOOR_RIGHT
 	stage.blast_top = tuning.blast_top * Fighter.SUB
@@ -122,9 +148,21 @@ static func fighter_def(fighter: String) -> Dictionary:
 func step(inputs: PackedInt32Array) -> void:
 	assert(inputs.size() == fighters.size())
 	events = []
-	if winner() != -1:  # the match is over: only the frame counts on (§5 step 1)
+	_hit_now.clear()
+	_steps = 0
+	if finish_left > 0:
+		finish_left -= 1
+	if winner() != -1:  # the match is over: only the frame counts on (§5 step 1), and a finish's look ends with it
+		finish_left = 0
+		finish_hold = 0
 		frame += 1
 		return
+	if finish_hold > 0:  # the finishing blow: nothing steps, so no SDI, no DI read, and a press in it is fresh after it
+		finish_hold -= 1
+		frame += 1
+		return
+	var locked: bool = start_left > GO_FRAMES  # the countdown: nobody acts before GO
+	start_left = maxi(start_left - 1, 0)
 	var held_to_break: Array[bool] = []  # a shield that holding emptied this step: hits break shields only below
 	var before := PackedInt32Array()  # each fighter's state before the step, for the "land" events
 	for f in fighters:
@@ -133,7 +171,9 @@ func step(inputs: PackedInt32Array) -> void:
 		fighters[i]._stool = _stool_target(i)
 	for i in fighters.size():
 		var was: bool = fighters[i].state == Fighter.State.SHIELD_BREAK
-		fighters[i].step(inputs[i], stage)
+		fighters[i].step(InputFrame.NEUTRAL if locked else inputs[i], stage)
+		if locked:
+			fighters[i].prev_input = inputs[i]  # the real one: a button held through the count is no press on GO
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
@@ -155,8 +195,14 @@ func step(inputs: PackedInt32Array) -> void:
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and stage.outside_blast_zone(f):
-			events.append({"type": "ko", "player": i, "x": f.x, "y": f.y, "lives": f.lives - 1})
-			f.ko(stage.respawns_px[i])  # lose a Life; Gold and KO credit come later (PLAN §3.1)
+			var line: int = Line.LEFT if f.x < stage.blast_left else (Line.RIGHT if f.x > stage.blast_right
+				else (Line.BOTTOM if f.y > stage.blast_bottom else Line.TOP))
+			# dx, dy: how he moved this step, screen y. attacker: his last hitter, if recent. target repeats player, so
+			# net/rollback.gd's event key (attacker first) stays one per victim
+			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
+				"dx": f.x - f._x0, "dy": f.y - f._y0,
+				"attacker": f.kb_from - 1 if f.kb_from > 0 and frame - f.hit_frame <= KO_CREDIT else -1})
+			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
 			if f.lives <= 0:
 				f.out_frame = frame
 	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back
@@ -164,7 +210,117 @@ func step(inputs: PackedInt32Array) -> void:
 		if f.state != before[i] and f.state in [Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN] \
 				and before[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
+	_judge()
 	frame += 1
+
+
+## Fighter t took a hit or a throw: it scores his KO for KO_CREDIT frames, and the kill check judges it at the step's end.
+func _struck(t: int) -> void:
+	fighters[t].hit_frame = frame
+	fighters[t].doomed = 0
+	if not _hit_now.has(t):
+		_hit_now.append(t)
+
+
+## The kill check (VFX_KO_SPEC_v2 §4.1), with exactly two fighters alive: a fighter launched this step is `doomed` if
+## the launch KOs him with no one steering. On his last life, if it also KOs him with the stick held full to either
+## side of the launch, it is the finishing blow, and the whole sim holds. Never on a trade, nor two close together.
+func _judge() -> void:
+	var alive := 0
+	var lag := 0
+	for f in fighters:
+		if f.doomed == 1 and (f.stun == 0 or f.state != Fighter.State.TUMBLE):
+			f.doomed = 0  # the launch is over
+		alive += 1 if f.lives > 0 else 0
+		lag = maxi(lag, f.hitlag)
+	if alive != 2:
+		return
+	for t in _hit_now:
+		var f: Fighter = fighters[t]
+		if f.state != Fighter.State.TUMBLE or f.stun == 0 or not _dies(t, InputFrame.NEUTRAL):
+			continue
+		f.doomed = 1
+		if f.lives != 1 or _hit_now.size() != 1 or finish_left > 0 or (finish_frame >= 0 and frame - finish_frame < FINISH_GAP):
+			continue
+		var sx: int = 127 * Fixed.icos(f.kb_angle + 9000) / 10000  # the stick's y is down, the angle's up
+		var sy: int = -127 * Fixed.isin(f.kb_angle + 9000) / 10000
+		# a throw's launch has read his stick already (launched): he has steered, and it killed him
+		if f.launched == 1 or (_dies(t, InputFrame.pack(0, sx, sy)) and _dies(t, InputFrame.pack(0, -sx, -sy))):
+			finish_hold = FINISH_FREEZE
+			finish_left = FINISH_FREEZE + lag + FINISH_TAIL
+			finish_target = t
+			finish_frame = frame
+
+
+## True if fighter t's launch takes him past a blast line before his hitstun ends, holding `input` (a stick, no
+## buttons). The verdict depends on his state, the input and the tuning alone, so it is remembered by them.
+func _dies(t: int, input: int) -> bool:
+	var f: Fighter = fighters[t]
+	if not _can_reach(f):
+		return false
+	var n: int = Fighter.FIELDS.size()
+	_probe_state.resize(n + 2)
+	f.write_state(_probe_state, 0)
+	_probe_state[n] = input
+	_probe_state[n + 1] = t  # his own tuning and moves
+	if _memo.has(_probe_state):
+		return _memo[_probe_state]
+	var out: bool = _flies_out(f, input)
+	if _memo.size() >= MEMO_MAX:
+		_memo.clear()
+	_memo[_probe_state.duplicate()] = out
+	return out
+
+
+## The cheap reject: false if a launched fighter cannot reach any blast line in his hitstun, by an over-estimate of
+## his travel (the launch slowing by its decay, LSI and the gravity boost at their most, his fall at its cap). The
+## main platform is solid: over it he cannot fall past it. _flies_out asks again as he flies, so a launch that dies
+## out over the stage is stepped for a few frames only.
+func _can_reach(f: Fighter) -> bool:
+	var t: int = f.fly_f / 1000 + f.stun + 7  # frames of travel: the speed-up runs several a step (Combat.balloon_rate)
+	var v: int = f.kb_speed
+	if f.launched == 0:  # launch_start is still to come
+		v = v * 11 / 10 + absi(5 * (f._t.gravity * 1000 - Fighter.BOOST_BASE) / 1000) + 1
+	var d: int = maxi(mini(f._t.launch_decay, f._t.traction) - 1, 0)
+	var n: int = t if d == 0 else mini(t, v / d + 4)  # frames until the launch has stopped
+	var far: int = n * v - d * (n * (n - 1) / 2 - 3 * n) + v
+	var side: int = far + t * (absi(f.vx) + absi(f.rebound))
+	var down: int = far + t * maxi(maxi(f.vy, Fighter.VERTICAL_FALL_MAX), f._t.fall_max)  # no fast fall in hitstun
+	if f.x - side < stage.blast_left or f.x + side > stage.blast_right or f.y - far - t * maxi(-f.vy, 0) < stage.blast_top:
+		return true
+	return f.y + down > stage.blast_bottom and (f.y > stage.floor_y or f.x - side < stage.floor_left or f.x + side > stage.floor_right)
+
+
+## The kill check's look ahead: steps this fighter alone, from his launch's start, until he is past a blast line
+## (true) or his hitstun is over (false: Ultimate judges the launch alone, after it he can recover). No other fighter,
+## no events, no rng, and no SDI, which Ultimate does not judge either. Every field and scratch value is put back.
+## _probe_state holds his FIELDS (_dies wrote them).
+func _flies_out(f: Fighter, input: int) -> bool:
+	var scratch: Array = []
+	for key in SCRATCH:
+		scratch.append(f.get(key))
+	f.hitlag = mini(f.hitlag, 1)  # one frozen step, which starts the launch with this input's DI
+	f.sdi_wait = -1
+	f.buffer = Fighter.BUFFER_EMPTY  # no press waits: his input is read once, here, and holds no button
+	f.flicks = Fighter.FLICKS_EMPTY
+	f._stool = -1
+	f._read(input)
+	f._probe = true
+	var out := false
+	for k in CHECK_MAX:
+		_steps += 1
+		f.step(input, stage)
+		if stage.outside_blast_zone(f):
+			out = true
+			break
+		if f.stun == 0 or f.state != Fighter.State.TUMBLE or (k % 4 == 3 and not _can_reach(f)):
+			break
+	f._probe = false
+	for i in Fighter.FIELDS.size():
+		f.set(Fighter.FIELDS[i], _probe_state[i])
+	for i in SCRATCH.size():
+		f.set(SCRATCH[i], scratch[i])
+	return out
 
 
 ## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up.
@@ -406,6 +562,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		if not best.is_empty():
 			var toward: int = signi(best.a_x - target.x)
 			target.take_hit(best.kb, best.angle, best.a + 1, toward if toward != 0 else -best.a_facing, victim_lag[t])
+			_struck(t)
 			took_hit[t] = true
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
 			best.tumble = target.state == Fighter.State.TUMBLE and target.kb_from == best.a + 1
@@ -692,6 +849,7 @@ func _throw_release(a: int, t: int) -> void:
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
 	g.hitlag = 0
 	g.take_hit(kb, angle, a + 1, -side, 0)
+	_struck(t)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "throw", "attacker": a, "target": t, "dir": f.grab_kind, "x": f.x - f.facing * 8 * Fighter.SUB,
 		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing,
@@ -774,6 +932,8 @@ func save_state() -> PackedInt64Array:
 	out[0] = frame
 	out[1] = rng.state
 	out[2] = fighters.size()
+	for i in STATE.size():
+		out[3 + i] = get(STATE[i])
 	for i in fighters.size():
 		fighters[i].write_state(out, HEADER + i * size)
 	return out
@@ -783,6 +943,8 @@ func load_state(src: PackedInt64Array) -> void:
 	assert(src[2] == fighters.size(), "state is for a different player count")
 	frame = src[0]
 	rng.state = src[1]
+	for i in STATE.size():
+		set(STATE[i], src[3 + i])
 	events = []
 	for i in fighters.size():
 		fighters[i].read_state(src, HEADER + i * Fighter.FIELDS.size())

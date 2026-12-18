@@ -228,6 +228,7 @@ func test_a_staled_roll_plays_its_strip_over_its_whole_length() -> void:
 	var S := Fighter.State
 	var none := InputFrame.NEUTRAL
 	var shield: int = InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	game.sim.start_left = 0  # no countdown: the rolls begin at once (core/sim.gd)
 	for k in 20:
 		game.sim.step(PackedInt32Array([none, none]))
 	var lengths: Array[int] = []

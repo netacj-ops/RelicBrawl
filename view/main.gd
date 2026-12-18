@@ -417,7 +417,6 @@ func _net_tick() -> void:
 	if net.session != null:  # a rollback's taken-back hits leave the screen, on a tick that stepped or not
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
-		camera.withdraw(gone)
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
@@ -458,8 +457,7 @@ func _restart() -> void:
 	_joining = 0
 	_unplugged.clear()
 	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count), stage_id)
-	for f: Fighter in sim.fighters:
-		f.start_wait = Fighter.START_WAIT  # nobody acts under the fight's veil (net_game.gd does the same online)
+	sim.start_left = Sim.START_COUNT  # the countdown: nobody acts before GO (net_game.gd does the same online)
 	_reset_view()
 
 
@@ -660,11 +658,9 @@ func _after_step() -> void:
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
+	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	hud.heard(events)  # the KO glint (decision 34)
-	for e in events:
-		if e.type == "hit" or e.type == "throw":
-			camera.on_hit(sim, e)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
 	for i in count:
