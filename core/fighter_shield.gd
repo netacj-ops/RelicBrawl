@@ -52,8 +52,8 @@ func _shield() -> void:
 	if catch_wait == 0 and not _moves.is_empty() and (_use(InputFrame.GRAB) or _use(InputFrame.ATTACK)):
 		_start_grab(0)  # the shield grab: Attack or Grab with the shield up, no drop (research [04] 1.1)
 		return
-	if catch_wait > 0 and _waiting(InputFrame.ATTACK):
-		pass  # in the 4 frames after shieldstun an Attack press waits, and is the shield grab when they end (audit #51)
+	if catch_wait > 0 and (_waiting(InputFrame.ATTACK) or _waiting(InputFrame.GRAB)):
+		pass  # in the 4 frames after shieldstun an Attack or Grab press waits, and is the shield grab when they end (audit #51)
 	elif _ground_jump(not _shield_locked()):
 		return
 	elif not InputFrame.held(_input, InputFrame.SHIELD) and state_frame >= SHIELD_MIN:

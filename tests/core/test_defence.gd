@@ -860,6 +860,25 @@ func test_up_smash_out_of_shield() -> void:
 	assert_eq(f.buffer & 15, Fighter.NO_PRESS, "its press is used up")
 
 
+func test_a_grab_press_in_shieldstun_is_the_shield_grab_with_shield_let_go() -> void:
+	var came := {}
+	for button: int in [InputFrame.ATTACK, InputFrame.GRAB]:
+		var t := _defence()
+		assert_eq(_block().get("type"), "shield_hit")
+		while not (t.state == S.SHIELD_STUN and t.stun <= 1 and t.hitlag == 0):
+			_step([N, SH])
+		_step([N, SH | button])  # pressed on the stun's last frame, then the shield let go
+		came[button] = -1
+		for k in Fighter.SHIELD_GRAB_WAIT + 4:
+			_step()
+			assert_ne(t.state, S.SHIELD_DROP, "%d: the waiting press keeps the shield up (MVP 2.4 rule 4)" % button)
+			if t.state == S.GRAB:
+				came[button] = k
+				break
+	assert_ne(came[InputFrame.GRAB], -1, "the Grab press is the shield grab")
+	assert_eq(came[InputFrame.GRAB], came[InputFrame.ATTACK], "on the same first free frame as an Attack press")
+
+
 func test_a_hit_that_misses_the_bubble_hits_the_body() -> void:
 	for full in [false, true]:
 		var t := _defence()
