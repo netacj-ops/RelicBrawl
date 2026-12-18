@@ -394,4 +394,5 @@ func test_every_painted_piece_in_the_project_is_safe() -> void:
 			var name := f.trim_prefix("select_").trim_suffix(".png")
 			var twin: Texture2D = load(FighterSelect.ART % name) if ResourceLoader.exists(FighterSelect.ART % name) else null
 			assert_eq(FighterSelect.painted_fault(name, load("res://art/ui/painted/" + f), twin), "", f)
+	pass_test("every painted select piece was checked")  # there may be none
 

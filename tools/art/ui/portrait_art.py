@@ -12,7 +12,7 @@ from PIL import Image
 
 RAW = Path("art/ui/raw/portraits")
 OUT = Path("art/ui/portraits")
-CROP = {name: (0, 0, 420, 420) for name in ("gladiator", "ronin", "knight")}  # the raws are already busts
+CROP = {f.stem: (0, 0, 420, 420) for f in sorted(RAW.glob("*.png"))}  # the raws are already busts (tools/art/ui/bust_raws.py)
 
 
 def main() -> None:

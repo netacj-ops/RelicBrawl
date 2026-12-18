@@ -1,15 +1,16 @@
 [gd_resource type="Theme" load_steps=13 format=3]
 
 ; Bloodlines: The Tempest. The project's theme (project.godot gui/theme/custom); view/tempest.gd holds the palette.
-; Buttons are bevelled plum plates in a bronze edge (art/ui/orn/, tools/art/ui/ornament_art.py); hover lights them
-; warm with a gold edge, focus adds a soft gold glow. Panels are the bronze filigree frame.
+; The arena style (docs/ui_arena_style.md): buttons are dark stone in a dark bronze edge; hover and press are a bronze
+; plaque in a gold outline; focus is a hard 1 px gold line, no glow. Panels are sandstone slabs in a bronze line
+; (art/ui/arena/box_*.png, tools/art/ui/arena_art.py).
 
 [ext_resource type="FontFile" path="res://art/ui/fonts/alegreya/Alegreya.ttf" id="1_body"]
-[ext_resource type="Texture2D" path="res://art/ui/orn/btn_normal.png" id="o_n"]
-[ext_resource type="Texture2D" path="res://art/ui/orn/btn_hover.png" id="o_h"]
-[ext_resource type="Texture2D" path="res://art/ui/orn/btn_pressed.png" id="o_p"]
-[ext_resource type="Texture2D" path="res://art/ui/orn/field.png" id="o_f"]
-[ext_resource type="Texture2D" path="res://art/ui/orn/frame_l.png" id="o_l"]
+[ext_resource type="Texture2D" path="res://art/ui/arena/box_button.png" id="o_n"]
+[ext_resource type="Texture2D" path="res://art/ui/arena/box_button_hover.png" id="o_h"]
+[ext_resource type="Texture2D" path="res://art/ui/arena/box_button_pressed.png" id="o_p"]
+[ext_resource type="Texture2D" path="res://art/ui/arena/box_field.png" id="o_f"]
+[ext_resource type="Texture2D" path="res://art/ui/arena/box_panel.png" id="o_l"]
 
 [sub_resource type="StyleBoxTexture" id="normal"]
 content_margin_left = 22.0
@@ -50,13 +51,11 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.93, 0.77, 0.43, 0.85)
+border_color = Color(0.925, 0.769, 0.431, 1)
 expand_margin_left = 2.0
 expand_margin_top = 2.0
 expand_margin_right = 2.0
 expand_margin_bottom = 2.0
-shadow_color = Color(0.93, 0.77, 0.43, 0.22)
-shadow_size = 6
 
 [sub_resource type="StyleBoxTexture" id="field"]
 content_margin_left = 12.0
@@ -70,23 +69,25 @@ texture_margin_right = 6.0
 texture_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxTexture" id="panel"]
-content_margin_left = 22.0
-content_margin_top = 18.0
-content_margin_right = 22.0
-content_margin_bottom = 18.0
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
 texture = ExtResource("o_l")
-texture_margin_left = 24.0
-texture_margin_top = 24.0
-texture_margin_right = 24.0
-texture_margin_bottom = 24.0
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
 
 [resource]
 default_font = ExtResource("1_body")
 default_font_size = 20
 Button/colors/font_color = Color(0.94, 0.9, 0.84, 0.88)
-Button/colors/font_hover_color = Color(1, 0.96, 0.86, 1)
+Button/colors/font_hover_color = Color(0.98, 0.863, 0.588, 1)
 Button/colors/font_focus_color = Color(1, 0.96, 0.86, 1)
-Button/colors/font_pressed_color = Color(1, 0.92, 0.7, 1)
+Button/colors/font_pressed_color = Color(0.98, 0.863, 0.588, 1)
 Button/colors/font_disabled_color = Color(0.7, 0.66, 0.72, 0.5)
 Button/styles/normal = SubResource("normal")
 Button/styles/hover = SubResource("hover")
@@ -94,7 +95,7 @@ Button/styles/pressed = SubResource("pressed")
 Button/styles/focus = SubResource("focus")
 Button/styles/disabled = SubResource("normal")
 Label/colors/font_color = Color(0.94, 0.9, 0.84, 1)
-Label/colors/font_outline_color = Color(0.09, 0.07, 0.11, 1)
+Label/colors/font_outline_color = Color(0.11, 0.07, 0.06, 1)
 Label/constants/outline_size = 4
 LineEdit/colors/font_color = Color(0.94, 0.9, 0.84, 1)
 LineEdit/colors/font_placeholder_color = Color(0.7, 0.66, 0.72, 0.7)
@@ -103,8 +104,8 @@ LineEdit/styles/normal = SubResource("field")
 LineEdit/styles/focus = SubResource("focus")
 CheckButton/colors/font_color = Color(0.94, 0.9, 0.84, 0.88)
 CheckButton/colors/font_focus_color = Color(1, 0.96, 0.86, 1)
-CheckButton/colors/font_hover_color = Color(1, 0.96, 0.86, 1)
-CheckButton/colors/font_pressed_color = Color(1, 0.92, 0.7, 1)
+CheckButton/colors/font_hover_color = Color(0.98, 0.863, 0.588, 1)
+CheckButton/colors/font_pressed_color = Color(0.98, 0.863, 0.588, 1)
 CheckButton/styles/focus = SubResource("focus")
 PanelContainer/styles/panel = SubResource("panel")
 Panel/styles/panel = SubResource("panel")

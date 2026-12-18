@@ -6,7 +6,9 @@ The style's rules are in docs/ui_arena_style.md. Self-check: every piece is writ
 import os, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 OUT='art/ui/arena/'; V='B'
-T=dict(stone=(112,90,68),dark=(52,40,36),trim=(190,134,58),trim_d=(84,54,24),hi=(160,132,98),niche=(22,14,16))
+# dusk stone (the owner: "the characters selection and stuff should be put in darker colours"): deep and a little
+# plum, like the causeway at dusk; the bronze, gold and crimson stay as they were, so they carry the light
+T=dict(stone=(62,48,50),dark=(30,23,28),trim=(190,134,58),trim_d=(84,54,24),hi=(98,78,72),niche=(22,14,16))
 CREAM=(239,230,214); GOLD=(236,196,110)
 HEADBOX={'huscarl':(715,45,150),'hoplite':(1320,25,150),'shinobi':(85,365,150),'horse_archer':(390,360,150),'jaguar':(700,345,150),'medjay':(1000,365,150),'immortal':(1310,365,150),'celtic_champion':(80,680,150),'iklwa':(390,700,150)}
 TILE,GAP,COLS=64,6,8; TOP=66; LEFT=(960-(COLS*(TILE+GAP)-GAP)-GAP-TILE)//2
@@ -97,7 +99,7 @@ def travertine(w,h,base):
 def marble(a,key):
     """A likeness as a sun-bleached marble relief: five tones of stone, the ground behind it darker."""
     l=np.round(a.mean(-1)/255*5)/5
-    out=np.array([72,64,58.])+(np.array([160,151,136.])-np.array([72,64,58.]))*l[...,None]; out[key]=(58,50,47)  # dim: the playable tiles lead
+    out=np.array([44,38,41.])+(np.array([124,115,110.])-np.array([44,38,41.]))*l[...,None]; out[key]=(36,30,33)  # dim: the playable tiles lead
     out+=(np.random.default_rng(5).random(l.shape)[...,None]-0.5)*10
     return Image.fromarray(np.clip(out,0,255).astype(np.uint8))
 def relief(n):
@@ -118,9 +120,9 @@ def rgba(img): return img.convert('RGBA')
 def top_plate():
     """The lintel with the title and the roster wall; the tiles are drawn over it by the screen."""
     im=Image.new('RGBA',(960,212),(0,0,0,0)); d=ImageDraw.Draw(im)
-    lw=430; lx=(960-lw)//2; im.paste(stone(lw,32,(128,104,78)),(lx,6)); d.rectangle((lx,6,lx+lw-1,37),outline=(60,44,34))
+    lw=430; lx=(960-lw)//2; im.paste(stone(lw,32,(56,42,45)),(lx,6)); d.rectangle((lx,6,lx+lw-1,37),outline=T['trim_d'])
     im.paste(meander(lw-2,T['trim'],T['dark']),(lx+1,38)); d.rectangle((lx,37,lx+lw-1,45),outline=T['trim_d'])
-    carve(d,(480,21),'CHOOSE YOUR FIGHTER',bold(22),(52,10,10),(176,148,112))
+    carve(d,(480,21),'CHOOSE YOUR FIGHTER',bold(22),(250,220,150),(20,12,12))  # gilt on the dark slab: 9:1
     for cx in (lx-24,lx+lw+24): laurel(d,cx,24,12,(214,170,84),(40,26,14))
     rx=LEFT+COLS*(TILE+GAP); gw=rx+TILE-LEFT; rh=2*TILE+GAP
     im.paste(masonry(stone(gw+20,rh+20,T['dark'],rough=0.6),course=20),(LEFT-10,TOP-10)); d.rectangle((LEFT-10,TOP-10,LEFT+gw+9,TOP+rh+9),outline=T['trim_d'])
@@ -131,7 +133,7 @@ def gate(CW,CH=290,empty=False):
     """A seat's arena gate, the arch's opening left clear: the screen draws the wash, the sand and the fighter under it."""
     small=CW<150
     if empty:
-        im=masonry(stone(CW,CH,(50,40,36),rough=0.7),seed=CW); return rgba(im)
+        im=masonry(stone(CW,CH,(32,25,29),rough=0.7),seed=CW); return rgba(im)
     im=rgba(masonry(stone(CW,CH,T['stone'],cracks=2),seed=CW)); d=ImageDraw.Draw(im); x=0; CY=0
     m_=10 if small else 24; nx,ny,nw=m_,(26 if small else 30),CW-2*m_; nh=CH-(88 if small else 108); rad=nw//2
     m=Image.new('L',(nw,nh),0); md=ImageDraw.Draw(m); md.ellipse((0,0,nw-1,nw-1),fill=255); md.rectangle((0,rad,nw,nh),fill=255)
@@ -215,7 +217,7 @@ if __name__=='__main__':
     save('font_5x7',font_atlas())
     for w in (216,108):
         save(f'gate_{w}',gate(w)); save(f'gate_empty_{w}',gate(w,empty=True)); s_,g_=niche_parts(w-(48 if w>150 else 20)); save(f'sand_{w}',s_); [save(f'glow_{w}_{k}',g) for k,g in enumerate(g_)]
-    tl=stone(TILE,TILE,(70,58,48),rough=0.6); dl=ImageDraw.Draw(tl); dl.rectangle((4,4,TILE-5,TILE-5),outline=(46,37,31)); dl.line((5,TILE-5,TILE-5,TILE-5),fill=(92,78,64)); dl.line((TILE-5,5,TILE-5,TILE-5),fill=(92,78,64)); save('tile_locked',tl); save('tile_random',stone(TILE,2*TILE+GAP,(84,30,34),rough=0.7))
+    tl=stone(TILE,TILE,(42,33,36),rough=0.6); dl=ImageDraw.Draw(tl); dl.rectangle((4,4,TILE-5,TILE-5),outline=(26,20,23)); dl.line((5,TILE-5,TILE-5,TILE-5),fill=(60,48,50)); dl.line((TILE-5,5,TILE-5,TILE-5),fill=(60,48,50)); save('tile_locked',tl); save('tile_random',stone(TILE,2*TILE+GAP,(84,30,34),rough=0.7))
     save('plaque_small',stone(TILE,12,(120,80,36),rough=0.5))
     for n in HEADBOX: save('relief_'+n,relief(n))
     for f in sorted(os.listdir('art/ui/raw/portraits')):  # the playable fighters' tiles, cut once from the 420 px raws
@@ -227,11 +229,11 @@ if __name__=='__main__':
         b=stone(n,n,face,rough=rough); d=ImageDraw.Draw(b); d.rectangle((0,0,n-1,n-1),outline=(18,12,12)); d.rectangle((1,1,n-2,n-2),outline=edge)
         if inner: d.rectangle((2,2,n-3,n-3),outline=inner)
         return b
-    save('box_button',box(24,(74,58,48),T['trim_d']))                       # dark stone, dark bronze edge
+    save('box_button',box(24,(46,36,39),T['trim_d']))                       # dark stone, dark bronze edge
     save('box_button_hover',box(24,(120,80,36),GOLD,(150,104,50)))          # a bronze plaque in a gold outline
     save('box_button_pressed',box(24,(100,66,30),GOLD,(84,54,24)))          # the same, struck darker
     save('box_field',box(24,T['dark'],T['trim_d']))               # the dark wall: lists, grids, text fields
     save('box_panel',box(48,T['stone'],T['trim'],rough=0.7))                # a sandstone slab in a bright bronze line
-    save('box_panel_off',box(48,(64,51,44),T['trim_d'],rough=0.5))          # an inactive or empty panel
+    save('box_panel_off',box(48,(38,30,33),T['trim_d'],rough=0.5))          # an inactive or empty panel
     assert made['top']==(960,212) and made['gate_216']==(216,290) and made['gate_108']==(108,290) and made['sand_216']==(168,18) and made['sand_108']==(88,18), made
     print('written',len(made),'pieces')

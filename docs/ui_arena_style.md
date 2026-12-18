@@ -7,21 +7,25 @@ Source: `tools/art/ui/arena_art.py` draws every piece (PIL, no image model) into
 Screen: 960 x 540, nearest-neighbour scaling only. Everything is drawn at 1x; no blur, no soft gradients (tones step by 5-6).
 
 ## Palette
+Darkened 2026-12-18 (the owner: "the characters selection and stuff should be put in darker colours"): the stone sits at
+dusk, deep and a little plum, like the causeway and the archway side plates. Bronze, gold, crimson and the player
+colours are unchanged, so they carry the light. Text on stone is cream or gilt, 4.5:1 or better; never dark ink.
+
 | Use | Hex |
 |---|---|
-| Sandstone, lit face (cards, panels) | `#705a44` |
-| Sandstone highlight (arch rings, capitals, pilaster caps) | `#a08462` |
-| Title lintel stone | `#80684e` |
-| Arena wall, dark (behind grids and lists) | `#342824` |
-| Inactive / empty panel | `#40332c` |
-| Travertine (sealed, locked) | `#605040` |
-| Bleached marble relief (not available yet): dark to light | `#544a44` to `#bcb2a0` |
+| Dusk stone, the face of cards and panels | `#3e3032` |
+| Stone highlight (arch rings, where torchlight catches) | `#624e48` |
+| Title lintel stone | `#382a2d` |
+| Arena wall, dark (behind grids and lists) | `#1e171c` |
+| Inactive / empty panel | `#261e21` |
+| Sealed block (locked) | `#2a2124` |
+| Marble relief (not available yet): dark to light | `#2c2629` to `#7c736e` |
 | Bronze trim, bright / dark | `#be863a` / `#543618` |
 | Bronze plaque face | `#785024` |
 | Plaque lettering (gilt) | `#fadc96`, shadow `#28180c` |
 | Gold (focus, held, READY) | `#ecc46e` |
 | Crimson cloth | `#7c1c20`, fold `#62141a`, lit edge `#a02c2c` |
-| Painted inscription (title on stone) | `#4a1412`, highlight `#b09470` |
+| Title on the lintel | gilt `#fadc96`, shadow `#140c0c` (9:1 on the slab) |
 | Arena sand | `#96764e` |
 | Torch glow (added, never flat) | `#ff963c` at up to 34% |
 | Text on dark / quiet text | cream `#efe6d6` / muted `#b3a8b8` (the game's Tempest.CREAM, MUTED) |

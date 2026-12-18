@@ -43,10 +43,10 @@ const BRONZE := Color("b07a34")  # rules and frames
 const GOLD := Color("ecc46e")  # focus and the chosen thing
 const EMBER := Color("c8503c")  # the dusk band's red, sparingly
 ## The arena style (docs/ui_arena_style.md, owner-approved 2026-12-18): sandstone, bronze and crimson.
-const SANDSTONE := Color("705a44")  # a lit slab: cards, panels
-const RING := Color("a08462")  # the stone's highlight: arch rings, capitals
-const WALL := Color("342824")  # the dark arena wall, behind grids and lists
-const PANEL_OFF := Color("40332c")  # an inactive or empty panel
+const SANDSTONE := Color("3e3032")  # a slab at dusk: cards, panels (darkened 2026-12-18, the owner: "darker colours")
+const RING := Color("624e48")  # the stone's highlight: arch rings, capitals
+const WALL := Color("1e171c")  # the dark arena wall, behind grids and lists
+const PANEL_OFF := Color("261e21")  # an inactive or empty panel
 const BRONZE_BRIGHT := Color("be863a")  # trim on an active thing
 const BRONZE_DARK := Color("543618")  # trim on a quiet thing
 const PLAQUE := Color("785024")  # a bronze plaque's face

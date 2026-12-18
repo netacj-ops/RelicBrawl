@@ -11,6 +11,8 @@ from PIL import Image
 RAW = Path("art/ui/raw/portraits")
 OUT = Path("art/ui/portraits/hud")
 HEADS = {"gladiator": (18, 1, 47), "ronin": (25, 2, 42), "knight": (16, 1, 46)}  # the head's square in the 96 px portrait (hud.gd's old HEADS)
+# The nine fighters not in the game yet have busts but no 15 px head: a first cut failed its review (unreadable); each
+# needs a hand-set box and an outline before he ships.
 BUST = (8, 0, 80)  # the square of the 96 px portrait the damage card shows
 
 

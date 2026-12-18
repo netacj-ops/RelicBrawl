@@ -685,8 +685,11 @@ func _draw_screen() -> void:
 	if _title:
 		_carve(_canvas, Vector2(480, 21), "CHOOSE YOUR FIGHTER", 22, Color("340a0a"), Color("b09470"))
 	for side: String in SIDES:
-		if _tex.has(side):
+		if _tex.has(side):  # framed like the wall: a dark line, then dark bronze
 			_canvas.draw_texture(_tex[side], SIDES[side].position)
+			var edge := Rect2(SIDES[side].position + Vector2(0.5, 0.5), SIDES[side].size - Vector2(1, 1))  # on the pixel rows the wall's line uses
+			_canvas.draw_rect(edge, Color("543618"), false, 1.0)
+			_canvas.draw_rect(edge.grow(1), Color("120c0e"), false, 1.0)
 	for n in RANDOM_SLOT + 1:
 		_draw_tile(n)
 	for p in SEAT_SLOTS:
@@ -722,7 +725,7 @@ func _draw_tile(n: int) -> void:
 		held = held or (_at[p] == n and not _cpu[p] and not picked[p])
 	if id == "":
 		_canvas.draw_texture(_tex.tile_locked, r.position)
-		_carve(_canvas, r.get_center() - Vector2(0, 2), "?", 30, Color("2c201a"), Color("8c765c"))
+		_carve(_canvas, r.get_center() - Vector2(0, 2), "?", 30, Color("151012"), Color("5e4c4e"))
 	elif n == RANDOM_SLOT:
 		_canvas.draw_texture(_tex.tile_random, r.position, Color(0.84, 0.84, 0.84))  # a step under the fighters' tiles
 		_carve(_canvas, r.get_center() - Vector2(0, 10), "?", 46, Color("e3d3a0"), Color("1e0a0c"))

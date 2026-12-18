@@ -2205,3 +2205,10 @@ Reused, not drawn: pivot grab = standing grab flipped, pummel wind-up = hold, gr
 ## Roster portraits (2026-12-18, owner: "The portraits are good")
 
 No credits spent. `art/ui/portraits/{gladiator,ronin,knight}.png` (96 x 96, 48 colours) and their 420 x 420 raws in `art/ui/raw/portraits/`, made by `tools/art/ui/portrait_art.py`. Sources: the Knight from the Grok victory pose `kn_victory.png` (knight free kit), cut to head and shoulders; the Gladiator and Ronin from busts ChatGPT drew in the Knight's style for the supervisor (`gladiator_bust_1.png`, `ronin_bust_1.png`), used full frame. Finish: the grey backdrop keyed out where it meets the edge, toned to dusk and lit from the left, set on one code-mixed plum sky with faint rain; the Ronin lifted x1.6 at 1.2 contrast, the Gladiator 13% less saturated. A reviewer subagent checked the set and the stock icons at 1x and 4x. The earlier painted Gladiator and Ronin busts are retired from the game; their history entries above stay.
+
+## Painted UI drop-ins (2026-12-18)
+
+No credits spent here; ChatGPT images made by the supervisor's worker and approved by the owner. Disclosed as AI art.
+
+- The nine roster busts (huscarl, hoplite, shinobi, horse_archer, jaguar, medjay, immortal, celtic_champion, iklwa): from `results/portraits/<id>_bust_1.png`, pixel-finished by `tools/art/ui/bust_raws.py` and `portrait_art.py` into `art/ui/portraits/`, `art/ui/arena/relief_*`/`tile_*` and `art/ui/portraits/hud/<id>_bust.png`.
+- `art/ui/portraits/hud/ronin_stock.png` (15 x 15): from `menu_art/ronin_stock_head.png`, with its half-transparent alpha made solid.
