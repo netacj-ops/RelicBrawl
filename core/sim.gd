@@ -39,6 +39,9 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	fighter_names = names
 	rng = Rng.new(seed_value)
 	stage = Stage.new(stage_id)
+	if player_count == 3:  # 150, 240, 330 px: evenly spread, as 4 players' 150, 210, 270, 330 are
+		stage.spawns_px[2] = Vector2i(240, 200)
+		stage.respawns_px[2] = Vector2i(240, 76)
 	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
 		var f := Fighter.new()
@@ -80,7 +83,11 @@ func apply_tuning() -> void:
 		for key: StringName in Tuning.KEYS:
 			t.set(key, tuning.get(key))
 		for key: String in _overrides[i]:
-			t.set_value(StringName(key), int(_overrides[i][key]))
+			var v: Variant = _overrides[i][key]
+			if not Tuning._whole(v):  # int() would quietly cut 1.5 to 1, or read "abc" as 0
+				t.errors.append("\"%s\" must be a whole number (it is %s)." % [key, str(v)])
+				continue
+			t.set_value(StringName(key), int(v))
 		if not t.errors.is_empty():
 			push_error("Fighter %s's tuning: %s" % [fighter_names[i], "; ".join(t.errors)])
 		fighters[i]._t = t
@@ -391,6 +398,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			var toward: int = signi(best.a_x - target.x)
 			target.take_hit(best.kb, best.angle, best.a + 1, toward if toward != 0 else -best.a_facing, victim_lag[t])
 			took_hit[t] = true
+			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
+			best.tumble = target.state == Fighter.State.TUMBLE and target.kb_from == best.a + 1
 	for r in found:
 		if r.voided:
 			continue
@@ -404,7 +413,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		else:
 			events.append({"type": "hit", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "part": r.part,
 				"damage": r.shown, "kb": r.kb / 1000, "angle": r.angle, "hitlag": r.lag,
-				"tumble": fighters[r.t].state == Fighter.State.TUMBLE, "move": r.move, "n": r.n, "tags": r.h.tags})
+				"tumble": r.get("tumble", false), "move": r.move, "n": r.n, "tags": r.h.tags})
 	for i in n:
 		var clank: int = _clank_lag[i] if i < _clank_lag.size() else 0
 		if victim_lag[i] >= 0:
@@ -648,7 +657,7 @@ func _pummel_hit(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
 	var pm: PackedInt32Array = f._moves.grab.pummel
-	f.hit_mask = 1
+	f.hit_mask = 1 << t  # his bit: bit 0 is player 0's, which made player 0 look already hit by himself
 	var d: int = pm[0] * 100
 	g.percent = mini(g.percent + _shown(d), 999000)
 	var lag: int = Combat.hitlag(d, pm[2], false, fighters.size(), false, true, tuning)
@@ -676,7 +685,8 @@ func _throw_release(a: int, t: int) -> void:
 	g.take_hit(kb, angle, a + 1, -side, 0)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "throw", "attacker": a, "target": t, "dir": f.grab_kind, "x": f.x - f.facing * 8 * Fighter.SUB,
-		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing})
+		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing,
+		"tumble": g.state == Fighter.State.TUMBLE})
 
 
 ## Damage as shown: the 1v1 x1.2.

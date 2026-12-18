@@ -137,3 +137,16 @@ func test_rollback_with_two_fighters_replays_exactly() -> void:
 	for i in 400:
 		swapped.step(plan[i])
 	assert_ne(swapped.checksum(), end, "the names matter: they are start state")
+
+
+## A fighter file's tuning is checked as it loads: an unknown key and a value that is not a whole number are both
+## refused (int() would cut 92.5 to 92), and his other values still apply.
+func test_a_bad_tuning_override_is_refused() -> void:
+	var sim := _sim()
+	sim._overrides[1] = {"no_such_value": 5, "weight": 92.5, "walk_speed": 800.0}
+	sim.apply_tuning()
+	assert_push_error("Fighter ronin's tuning")
+	var r: Fighter = sim.fighters[1]
+	assert_eq(r._t.errors.size(), 2, str(r._t.errors))
+	assert_eq(r._t.weight, sim.tuning.weight, "92.5 refused: the sim's weight stays")
+	assert_eq(r._t.walk_speed, 800, "800.0 is a whole number: JSON gives every number as a float")

@@ -92,3 +92,115 @@ func test_step_fits_rollback_budget() -> void:
 	var per_step_us: float = (Time.get_ticks_usec() - start) / 2000.0
 	gut.p("sim step: %.1f us" % per_step_us)
 	assert_lt(per_step_us, 1000.0)
+
+
+# --- Events and three fighters (overhaul stream 6) ---
+
+const Fixture := preload("res://tests/core/combat_fixture.gd")
+const N := InputFrame.NEUTRAL
+const JAB := InputFrame.NEUTRAL | InputFrame.ATTACK
+
+
+static func _stand(sim: Sim, i: int, px: int, facing: int) -> Fighter:
+	var f: Fighter = sim.fighters[i]
+	f.spawn(px, 200)
+	f.ground = 0
+	f.state = Fighter.State.IDLE
+	f.state_frame = 0
+	f.facing = facing
+	return f
+
+
+## Steps `first`, then neutral rows, until a step has `type` events; returns them, or [] after `steps` steps.
+static func _until(sim: Sim, type: String, first: Array, steps: int) -> Array[Dictionary]:
+	var row := PackedInt32Array(first)
+	for k in steps:
+		sim.step(row)
+		row.fill(N)
+		var out: Array[Dictionary] = []
+		for e in sim.events:
+			if e.type == type:
+				out.append(e)
+		if not out.is_empty():
+			return out
+	return []
+
+
+## The view (camera kill look, shake) reads `tumble` as "this hit made a new launch". A flinch is none, and nor is
+## a weak hit on a fighter still flying from someone else's launch: it stacks nothing, though he is in TUMBLE.
+func test_a_hit_that_launches_nothing_has_no_tumble() -> void:
+	var sim := Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())
+	_stand(sim, 0, 240, 1)
+	var t := _stand(sim, 1, 260, -1)
+	_stand(sim, 2, 400, -1)
+	var hits := _until(sim, "hit", [JAB, N, N], 12)
+	assert_eq(hits.size(), 1)
+	assert_eq(t.state, Fighter.State.HITSTUN, "a 0 % jab is a flinch")
+	assert_false(hits[0].get("tumble", true), "a flinch")
+	sim = Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())
+	_stand(sim, 0, 240, 1)
+	t = _stand(sim, 1, 260, -1)
+	_stand(sim, 2, 400, -1)
+	t.ground = -1
+	t.state = Fighter.State.TUMBLE
+	t.hitlag = 30  # frozen in P3's launch until the jab lands
+	t.stun = 60
+	t.kb_speed = 20000
+	t.kb_angle = 4500
+	t.kb_from = 3
+	hits = _until(sim, "hit", [JAB, N, N], 12)
+	assert_eq(hits.size(), 1)
+	assert_eq([t.state, t.kb_from, t.kb_speed], [Fighter.State.TUMBLE, 3, 20000], "P3's launch goes on")
+	assert_false(hits[0].get("tumble", true), "the jab launched nothing")
+	sim = Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())
+	_stand(sim, 0, 240, 1)
+	t = _stand(sim, 1, 260, -1)
+	_stand(sim, 2, 400, -1)
+	t.percent = 150000
+	hits = _until(sim, "hit", [InputFrame.pack(InputFrame.ATTACK, 40, 0), N, N], 20)
+	assert_eq(hits.size(), 1)
+	assert_eq(t.state, Fighter.State.TUMBLE, "a forward attack at 150 % launches")
+	assert_true(hits[0].get("tumble", false), "a new launch")
+
+
+## The throw event says whether it launched (the view shakes on it, as on a hit).
+func test_a_back_throw_at_120_percent_has_tumble() -> void:
+	var sim := Sim.new(2, 1, 9, Tuning.new(), Fixture.moves())
+	_stand(sim, 0, 220, 1)
+	var t := _stand(sim, 1, 240, -1)
+	t.percent = 120000
+	assert_eq(_until(sim, "grab", [N | InputFrame.GRAB, N], 20).size(), 1, "caught")
+	var throws := _until(sim, "throw", [InputFrame.pack(0, -127, 0), N], 60)
+	assert_eq(throws.size(), 1)
+	if throws.size() == 1:
+		assert_eq(throws[0].dir, 1, "the back throw")
+		assert_eq(t.state, Fighter.State.TUMBLE)
+		assert_true(throws[0].get("tumble", false))
+
+
+## Two fighters jab a third on the same frame: whoever sits in which seat, the same launch. L (left, at 120 %:
+## more rage, the bigger knockback) beats R; on an exact tie (both at 0 %) the lower player number wins, as MVP §5
+## says, and only the direction can differ.
+func test_two_hits_on_one_frame_launch_the_same_in_every_seat_order() -> void:
+	var orders := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]  # seats of T, L, R
+	for tie in [false, true]:
+		var seen := []
+		for o: Array in orders:
+			var sim := Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())
+			var t := _stand(sim, o[0], 240, 1)
+			_stand(sim, o[1], 218, 1).percent = 0 if tie else 120000
+			_stand(sim, o[2], 262, -1)
+			var row := [N, N, N]
+			row[o[1]] = JAB
+			row[o[2]] = JAB
+			var hits := _until(sim, "hit", row, 12)
+			assert_eq(hits.size(), 2, "both land on one frame, order %s" % [o])
+			var winner: int = t.kb_from - 1
+			if tie:
+				assert_eq(winner, mini(o[1], o[2]), "the tie: the lower player number, order %s" % [o])
+				seen.append([t.kb_speed, t.percent, t.state])
+			else:
+				assert_eq(winner, o[1], "L's bigger hit, order %s" % [o])
+				seen.append([t.kb_speed, t.kb_angle, t.percent, t.state, t.facing])
+		for k in seen.size():
+			assert_eq(seen[k], seen[0], "tie %s, order %s" % [tie, orders[k]])

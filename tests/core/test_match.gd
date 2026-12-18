@@ -442,3 +442,26 @@ func test_rollback_through_grabs_clanks_and_footstools() -> void:
 	for type: String in ["grab", "pummel", "throw", "clank", "rebound", "footstool"]:
 		assert_true(seen.has(type), type)
 
+
+## Three players start and come back evenly spread (150, 240, 330 px), not on 4 players' third spot (210); four
+## players keep 150, 210, 270, 330.
+func test_three_players_spawn_and_respawn_evenly_spread() -> void:
+	var sim := Sim.new(3, 1, 3, Tuning.new(), Fixture.moves())
+	var xs := []
+	var back := []
+	for i in 3:
+		xs.append(sim.fighters[i].x / SUB)
+		back.append(sim.stage.respawns_px[i].x)
+	xs.sort()
+	back.sort()
+	assert_eq(xs, [150, 240, 330])
+	assert_eq(back, [150, 240, 330])
+	var f: Fighter = sim.fighters[2]
+	f.x = sim.stage.blast_right + 10 * SUB
+	f.y = 100 * SUB
+	f.state = S.TUMBLE
+	f.hitlag = 5
+	_neutral(sim)
+	assert_eq([f.state, f.x / SUB], [S.RESPAWN, 240], "his respawn point too")
+	var s4 := Sim.new(4, 1, 3, Tuning.new(), Fixture.moves())
+	assert_eq([s4.fighters[2].x / SUB, s4.stage.respawns_px[2].x], [210, 215], "a 3-player match changed no other stage")
