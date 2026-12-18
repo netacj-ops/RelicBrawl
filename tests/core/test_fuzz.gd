@@ -76,3 +76,36 @@ func test_a_two_player_world_is_its_own_mirror() -> void:
 			fail_test("frame %d: %s" % [f, d])
 			return
 	assert_gt(hits, 4, "they traded hits")
+
+
+## Named fighters (overhaul Stream 0): mixed match-ups on every stage, through each fighter's own moves and tuning,
+## with every invariant. The case list prints the fighters, so a fallback to the default moves cannot pass silently.
+func test_named_fighters_on_every_stage() -> void:
+	var names: PackedStringArray = Sim.fighter_list()
+	assert_gte(names.size(), 2, "two fighters or more")
+	var tuning := Tuning.from_file()
+	var moves := Moves.from_file()
+	var hits := 0
+	var k := 0
+	for stage_id: String in StageView.IDS:
+		var players := 2 + k % 3
+		var who := PackedStringArray()
+		for i in players:
+			who.append(names[(k + i) % names.size()])
+		var sim := Sim.new(players, 40 + k, 99, tuning, moves, who, stage_id)
+		for i in players:
+			assert_ne(sim.fighters[i]._moves, moves, "%s: %s has his own moves, not the default" % [stage_id, who[i]])
+		var gen = Lib.Gen.new(Lib.Mix.PRESSURE, players, 40 + k)
+		var chk = Lib.Checker.new(sim, "%s %s" % [stage_id, " v ".join(who)])
+		gut.p("fuzz case: " + chk.label)
+		for f in 900:
+			var ended: bool = sim.winner() != -1
+			chk.before_step()
+			sim.step(gen.next(sim))
+			chk.after_step(ended)
+		if chk.count > 0:
+			gut.p(chk.report())
+		assert_eq(chk.count, 0, chk.label)
+		hits += chk.hits
+		k += 1
+	assert_gt(hits, 10, "the matches really fight")

@@ -63,24 +63,33 @@ func test_blast_zones_follow_tuning() -> void:
 
 
 func test_core_uses_no_floats() -> void:
-	var banned := RegEx.create_from_string("\\b(float|randf|randi|randomize|sin|cos|tan|atan|atan2|sqrt|pow|lerp|round|floor|ceil|abs|sign|min|max|clamp|Vector2|Vector3|Rect2|Time|OS|Engine|Input)\\b")
-	var decimal := RegEx.create_from_string("\\d\\.\\d")
+	var banned := RegEx.create_from_string("\\b(float|randf|randi|randomize|sin|cos|tan|atan|atan2|sqrt|pow|lerp|lerpf|round|floor|ceil|abs|sign|min|max|clamp|fmod|snapped|deg_to_rad|rad_to_deg|PI|TAU|INF|NAN|Vector2|Vector3|Rect2|Time|OS|Engine|Input)\\b")
+	var decimal := RegEx.create_from_string("\\d\\.\\d|\\b\\d+\\.(?![\\w.])|(?<![\\w.])\\.\\d|\\b\\d+e\\d")  # 1.5, 1., .5, 1e3
 	var static_var := RegEx.create_from_string("\\bstatic\\s+var\\b")
 	var files := 0
+	var paths := PackedStringArray(["res://view/bot.gd"])  # the CPU's choices are inputs to the sim: online they must agree
 	for file in DirAccess.get_files_at("res://core"):
-		if not file.ends_with(".gd"):
-			continue
+		if file.ends_with(".gd"):
+			paths.append("res://core/" + file)
+	for path in paths:
+		var file := path.get_file()
 		files += 1
-		var code := _code_only(FileAccess.get_file_as_string("res://core/" + file))
+		var code := _code_only(FileAccess.get_file_as_string(path))
 		for m in banned.search_all(code):
 			fail_test("core/%s uses %s" % [file, m.get_string()])
 		for m in decimal.search_all(code):
 			fail_test("core/%s has a decimal number near %s" % [file, m.get_string()])
 		if static_var.search(code) != null:
 			fail_test("core/%s has a static var" % file)
-	assert_gte(files, 8, "every core script was read")
+	assert_gte(files, 9, "every core script and the bot were read")
 	assert_not_null(banned.search("var a: float = maxi(b, c)"), "the check itself finds a float")
 	assert_not_null(decimal.search("var a := 1.5"), "and a decimal")
+	for planted in ["x = sqrt(y)", "x = PI", "x = fmod(a, b)"]:
+		assert_not_null(banned.search(planted), "finds " + planted)
+	for planted in ["x = 1.", "x = .5", "x = 2e3"]:
+		assert_not_null(decimal.search(planted), "finds " + planted)
+	for fine in ["a.b(1)", "x[1].y", "v1.x", "f.x = 3", "range(0, 10)"]:
+		assert_null(decimal.search(fine), "no false hit on " + fine)
 	assert_eq(_code_only("var a := \"sin 1.5\" # floor\nvar b := 'x' + \"\"\"\"q\" 0.5\"\"\" + &\"abs\""),
 		"var a :=   \nvar b :=   +   + & ", "the strip itself")
 

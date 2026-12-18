@@ -833,7 +833,7 @@ class Checker:
 			if f.attacking() != (f.move != -1):
 				bad("move_and_state", i, "move = %d in a state that is%s an attack" % [f.move, "" if f.attacking() else " not"])
 			if f.attacking():
-				var mv: Moves.Move = sim.moves.get_move(f.move)
+				var mv: Moves.Move = f._moves.get_move(f.move)  # each fighter's own moves: a named one has his file's
 				if mv == null:
 					bad("move_id", i, "attacking with move id %d" % f.move)
 				elif f.state_frame >= mv.len:
