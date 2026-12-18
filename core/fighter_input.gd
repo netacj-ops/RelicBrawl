@@ -2,7 +2,11 @@ extends "res://core/fighter.gd"
 ## Fighter, part 2 (core/fighter.gd lists the parts): reading the input. The press buffer, the stick's ages and
 ## flicks, and what a stick or a Smash press means (MVP §2.3, §2.4, §4.5).
 
+const FLICK_UP := 5               # the stick jump's slot in `flicks`: it waits like a press, without the hold rule
+const HOP_BOTH := 1 << 28         # in `buffer`, past the 7 ages: both jump buttons were held in this jumpsquat
 
+
+## In his own freeze waiting presses and flicks do not age (decision 76): a press made in it comes out after it.
 func _read(input: int) -> void:
 	_input = input
 	_sx = _deadzone(InputFrame.stick_x(input))
@@ -11,16 +15,17 @@ func _read(input: int) -> void:
 	var psy: int = _deadzone(InputFrame.stick_y(prev_input))
 	x_age = _stick_age(_sx, psx, x_age)
 	y_age = _stick_age(_sy, psy, y_age)
-	var out := 0
+	var grow: int = 0 if hitlag > 0 else 1
+	var out: int = buffer & HOP_BOTH
 	for slot in BUFFERED:
 		var age: int = (buffer >> (slot * 4)) & NO_PRESS
 		if InputFrame.pressed(input, prev_input, 1 << slot):
 			age = 0
 		elif age < NO_PRESS:
-			age += 1
+			age += grow
 		out |= _held_age(age, InputFrame.held(input, 1 << slot)) << (slot * 4)
 	buffer = out
-	_read_flicks()
+	_read_flicks(grow)
 	var c: int = InputFrame.c_dir(input)
 	if InputFrame.pressed(input, prev_input, InputFrame.SMASH) or (InputFrame.held(input, InputFrame.SMASH) and c != InputFrame.C_NONE):
 		smash_dir = c
@@ -29,7 +34,9 @@ func _read(input: int) -> void:
 ## The dodge flicks wait like presses (MVP §4.5): the stick past 89 within 4 frames of leaving neutral. The dash
 ## flicks (past 108 within 2) wait DASH_BUFFER frames and the hold rule does not keep them. A dash flick the other way
 ## drops one at once, any other push the other way on its second frame: a pad's snap-back past the centre lasts one.
-func _read_flicks() -> void:
+## The stick jump's flick (up past 89 within 3, with TAP_JUMP) waits `buffer` frames, not kept by holding (decision
+## 94): a held W must not jump again on every landing. `grow` is 0 in his own freeze.
+func _read_flicks(grow: int) -> void:
 	var out := 0
 	var dash: int = signi(_sx) if absi(_sx) >= DASH_STICK and x_age >= 1 and x_age <= DASH_FLICK else 0
 	for slot in range(DASH_LEFT, DASH_RIGHT + 1):
@@ -40,7 +47,7 @@ func _read_flicks() -> void:
 		elif dash == -dir or (signi(_sx) == -dir and x_age >= 2):
 			age = NO_PRESS
 		elif age < NO_PRESS:
-			age += 1
+			age += grow
 		out |= age << (slot * 4)
 	for slot in 3:
 		var past: bool
@@ -56,9 +63,14 @@ func _read_flicks() -> void:
 		if past and axis_age >= 1 and axis_age <= DODGE_FLICK:
 			age = 0
 		elif age < NO_PRESS:
-			age += 1
+			age += grow
 		out |= _held_age(age, past) << (slot * 4)
-	flicks = out
+	var up: int = (flicks >> (FLICK_UP * 4)) & NO_PRESS
+	if InputFrame.held(_input, InputFrame.TAP_JUMP) and _sy <= -JUMP_STICK and y_age >= 1 and y_age <= JUMP_FLICK:
+		up = 0
+	elif up < NO_PRESS:
+		up += grow
+	flicks = out | (up << (FLICK_UP * 4))
 
 
 ## The hold rule: a press that still counts never runs out while its button is held.
@@ -90,7 +102,7 @@ func _use(button: int) -> bool:
 func _use_flick(slot: int) -> bool:
 	if ((flicks >> (slot * 4)) & NO_PRESS) >= _t.buffer:
 		return false
-	if slot == FLICK_DOWN:
+	if slot == FLICK_DOWN or slot == FLICK_UP:
 		_spend_y()
 	else:
 		_spend_x()
@@ -131,7 +143,7 @@ func _spend_x() -> void:
 ## The same up and down.
 func _spend_y() -> void:
 	y_age = AGE_CAP
-	flicks |= NO_PRESS << (FLICK_DOWN * 4)
+	flicks |= (NO_PRESS << (FLICK_DOWN * 4)) | (NO_PRESS << (FLICK_UP * 4))
 
 
 static func _slot_shift(button: int) -> int:
@@ -153,9 +165,10 @@ static func _stick_age(v: int, prev: int, age: int) -> int:
 	return mini(age + 1, AGE_CAP)
 
 
-## With TAP_JUMP set, the stick up past 89 within 3 frames is a jump (MVP §2.3). Not buffered; it spends the flick.
+## With TAP_JUMP set, the stick up past 89 within 3 frames is a jump (MVP §2.3). It waits like a press (decision
+## 94) and spends the flick.
 func _stick_jump() -> bool:
-	return InputFrame.held(_input, InputFrame.TAP_JUMP) and _flick_y(-1, JUMP_STICK, JUMP_FLICK)
+	return _use_flick(FLICK_UP)
 
 
 ## -1 up, 1 down: the stick up or down past 91 within smash_window_updown and at least as far as sideways; else 0.

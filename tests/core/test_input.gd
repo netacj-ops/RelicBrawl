@@ -388,3 +388,64 @@ func test_a_raw_stick_byte_of_zero_reads_as_full_tilt() -> void:
 	var raw: int = N & ~0xFFFF00  # both stick bytes 0
 	assert_eq([InputFrame.stick_x(raw), InputFrame.stick_y(raw)], [-127, -127])
 	assert_eq([InputFrame.stick_x(InputFrame.pack(0, -500, 500)), InputFrame.stick_y(InputFrame.pack(0, -500, 500))], [-127, 127])
+
+
+## Decision 76: in his own freeze a tapped press and a dodge flick do not age, so they come out after it.
+func test_presses_do_not_age_in_his_own_freeze() -> void:
+	var stage := Stage.new()
+	var f := _falling()
+	f.hitlag = 20
+	f.step(InputFrame.pack(InputFrame.JUMP, -127, 0), stage)
+	for k in 19:
+		f.step(InputFrame.NEUTRAL, stage)
+	assert_eq([f.hitlag, (f.buffer >> 8) & 15, f.flicks & 15], [0, 0, 0], "tapped on the first frozen step")
+	f.step(InputFrame.NEUTRAL, stage)
+	assert_eq([(f.buffer >> 8) & 15, f.flicks & 15], [1, 1], "they age from the first free step")
+
+
+## Decision 94: the stick jump waits `buffer` frames like a press, and holding the stick up does not keep it.
+func test_the_stick_jump_waits_like_a_press() -> void:
+	for c in [[8, true], [9, false]]:
+		_stand()
+		f.spawn(240, 100)
+		_hold(N, 5)
+		f.jumps_left = 0
+		_hold(_in(0, 0, -127, true))
+		_hold(N, c[0] - 1)
+		f.jumps_left = 1
+		_hold(N)
+		assert_eq(f.jumps_left == 0, c[1], "tapped up, a jump given back %d frames later" % c[0])
+	_stand()
+	f.spawn(240, 100)
+	_hold(N, 5)
+	f.jumps_left = 0
+	_hold(_in(0, 0, -127, true), 20)
+	f.jumps_left = 1
+	_hold(_in(0, 0, -127, true))
+	assert_eq(f.jumps_left, 1, "held up 20 frames: nothing waits")
+	sim = Sim.new(1, 1, 9, Tuning.new(), null)
+	f = sim.fighters[0]
+	f.spawn(240, 200)
+	_hold(_in(0, 0, 0, true))
+	assert_eq([f.state == S.JUMPSQUAT, f.jumps_left, (f.flicks >> (Fighter.FLICK_UP * 4)) & 15],
+		[false, Fighter.AIR_JUMPS, Fighter.NO_PRESS], "a new fighter has no stick jump waiting")
+
+
+## Decision 95: a Shield press waiting when the jump starts is dropped; one made after it still air-dodges.
+func test_a_jump_drops_a_waiting_shield_press() -> void:
+	for late in [false, true]:
+		_stand()
+		_hold(_in(J | (0 if late else InputFrame.SHIELD)))
+		assert_eq(f.state, S.JUMPSQUAT)
+		_hold(_in(J | (InputFrame.SHIELD if late else 0)))
+		_hold(_in(J), 4)
+		assert_eq(f.state == S.AIR_DODGE, late, "Shield pressed %s the jump began" % ("after" if late else "as"))
+
+
+## Decision 96: both jump buttons on any jumpsquat step, not only the take-off step, give a short hop.
+func test_two_jump_buttons_anywhere_in_jumpsquat_give_a_short_hop() -> void:
+	_stand()
+	var inputs: Array = [_in(J), _in(J | InputFrame.JUMP_BOTH)]
+	for k in 10:
+		inputs.append(_in(J))
+	assert_between(_rise(inputs), 33, 35, "both buttons on jumpsquat step 1 only")

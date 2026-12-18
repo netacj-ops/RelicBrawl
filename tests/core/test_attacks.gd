@@ -248,11 +248,11 @@ func test_jab_combo_by_pressing_or_holding() -> void:
 
 
 ## A review case (MVP §2.3, §4.5): even J taps give the whole combo when each J comes in the next jab's window. A J
-## pressed before the jab in front of it hits ages through that hit's hitlag and can run out first (Ultimate's buffer).
+## pressed in the hitlag of the jab in front of it does not age there (decision 76), so on hits 10 frames works too.
 ## Mashing always gives the whole combo. [the frames between taps, a dummy in reach, the jabs]
 func test_even_jab_taps_and_the_hitlag() -> void:
 	var all: Array[String] = ["jab1", "jab2", "jab3"]
-	for c in [[11, true, all], [24, true, all], [10, true, all.slice(0, 2)], [2, true, all], [9, false, all],
+	for c in [[11, true, all], [24, true, all], [10, true, all], [2, true, all], [9, false, all],
 			[8, false, all.slice(0, 2)]]:
 		_reset(150, 1, 170 if c[1] else -1)
 		var log: Array[String] = []

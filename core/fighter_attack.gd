@@ -14,12 +14,17 @@ func _ground_jump(stick: bool = true) -> bool:
 	if not (_use(InputFrame.JUMP) or (stick and _stick_jump())):
 		return false
 	_enter(State.JUMPSQUAT)
+	buffer |= NO_PRESS << _slot_shift(InputFrame.SHIELD)  # no surprise air dodge at take-off (decision 95)
+	buffer = (buffer & ~HOP_BOTH) | (HOP_BOTH if InputFrame.held(_input, InputFrame.JUMP_BOTH) else 0)
 	vx = _approach(vx, 0, _t.traction)
 	return true
 
 
-## JUMPSQUAT (MVP §2.3): the up smash out of it; at take-off the short-hop aerial, else the jump.
+## JUMPSQUAT (MVP §2.3): the up smash out of it; at take-off the short-hop aerial, else the jump. Both jump buttons
+## on any of its steps give a short hop (decision 96).
 func _jumpsquat() -> void:
+	if InputFrame.held(_input, InputFrame.JUMP_BOTH):
+		buffer |= HOP_BOTH
 	if state_frame >= _t.jumpsquat_frames:
 		if _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH):
 			_take_off(false)  # always a short hop, the aerial by the left stick
@@ -27,7 +32,7 @@ func _jumpsquat() -> void:
 				_use(InputFrame.SMASH)
 			_start_aerial(_air_move())
 		else:
-			_take_off(not InputFrame.held(_input, InputFrame.JUMP_BOTH) and (InputFrame.held(_input, InputFrame.JUMP)
+			_take_off((buffer & HOP_BOTH) == 0 and (InputFrame.held(_input, InputFrame.JUMP)
 				or (InputFrame.held(_input, InputFrame.TAP_JUMP) and _sy <= -JUMP_HOLD_STICK)))
 	elif _waiting(InputFrame.ATTACK) and (buffer & NO_PRESS) < state_frame and _sy <= -SMASH_STICK:
 		_use(InputFrame.ATTACK)  # pressed after the jump began, the stick up: no flick needed
@@ -156,11 +161,12 @@ func _attack() -> void:
 		_attack_vx()
 
 
-## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, a waiting dash flick, Shield held, or the
-## stick out of its dead zone (which covers the stick jump).
+## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, a waiting dash flick or stick jump, Shield
+## held, or the stick out of its dead zone.
 func _wants_to_act() -> bool:
 	return (_waiting(InputFrame.JUMP) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH) or _waiting(InputFrame.GRAB)
-		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0 or _dash_waiting())
+		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0 or _dash_waiting()
+		or ((flicks >> (FLICK_UP * 4)) & NO_PRESS) < _t.buffer)
 
 
 func _take_off(full: bool) -> void:

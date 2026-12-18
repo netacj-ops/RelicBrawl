@@ -1211,7 +1211,8 @@ func test_a_shield_held_through_hitstun_air_dodges_when_it_ends() -> void:
 	assert_true(b.dodged == 1 or b.dodged == 2)
 
 
-func test_presses_age_during_hitlag() -> void:
+## Decision 76: in his own hitlag a press does not age, tapped or held.
+func test_presses_do_not_age_during_hitlag() -> void:
 	for held in [false, true]:
 		_setup()
 		var a := _stand(0, 215)
@@ -1225,7 +1226,7 @@ func test_presses_age_during_hitlag() -> void:
 		for k in steps:
 			_step([jump if held else N])
 		assert_eq(a.hitlag, 16 - 1 - steps)
-		assert_eq((a.buffer >> 8) & 15, 7 if held else 5, "held" if held else "tapped")
+		assert_eq((a.buffer >> 8) & 15, 0, "held" if held else "tapped")
 
 
 # --- mirroring (§10, §13) ---
