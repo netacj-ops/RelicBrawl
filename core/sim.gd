@@ -97,11 +97,12 @@ const FIGHTERS_DIR := "res://content/fighters/"
 const MOVES_DIR := "res://content/moves/"
 
 
-## The fighters there are, by file name, sorted: ["gladiator", "ronin"].
+## The fighters there are to pick, by file name, sorted: ["gladiator", "ronin"]. A file marked "draft": true is left
+## out (a fighter whose drawings are not in yet: the Knight); fighter_def() still reads him, so a sim can name him.
 static func fighter_list() -> PackedStringArray:
 	var out := PackedStringArray()
 	for file in DirAccess.get_files_at(FIGHTERS_DIR):
-		if file.ends_with(".json"):
+		if file.ends_with(".json") and not '"draft": true' in FileAccess.get_file_as_string(FIGHTERS_DIR + file):
 			out.append(file.get_basename())
 	out.sort()
 	return out

@@ -71,6 +71,19 @@ func test_the_katana_meets_the_same_checks() -> void:
 	weapon = "short_sword"
 
 
+## The Knight's longsword.json gets the same file checks (docs/fighters/knight_moveset.md, "The data").
+func test_the_longsword_meets_the_same_checks() -> void:
+	var keep := moves
+	moves = Moves.from_file(Sim.MOVES_DIR + "longsword.json")
+	weapon = "longsword"
+	assert_true(_moves_loaded(), "all 16 moves loaded")
+	test_every_move_agrees_with_timings_json()
+	test_every_move_is_well_formed()
+	test_moves_sit_in_the_sword_bands()
+	moves = keep
+	weapon = "short_sword"
+
+
 func test_moves_file_loads_without_errors() -> void:
 	assert_true(_moves_loaded(), "all 16 moves loaded")
 

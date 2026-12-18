@@ -2,7 +2,7 @@
 
 The third fighter. A medieval knight in a great helm, mail and plate, with a two-handed longsword and no shield.
 Weapon class `longsword` (already named in `art/anims/timings.json`). Data to build: `content/moves/longsword.json`,
-`content/fighters/knight.json`. Design: 2026-12-15. **Design only: no data file, no tests, no art yet.**
+`content/fighters/knight.json`. Design: 2026-12-15. **The data is built (2026-12-18) and he is a draft: his numbers below are in the two files and run in the sim, but he is not in the fighter select until his drawings exist. The first measurements against this design are in `docs/handoff/knight-data.md`.**
 
 The owner (by voice): "I want all of the main attacks to be wide-reaching movements, and every time you prompt them,
 they should be exaggerated and, you know, thematically styled. Look into other characters who swing a large sword in

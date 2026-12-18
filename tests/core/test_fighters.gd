@@ -150,3 +150,151 @@ func test_a_bad_tuning_override_is_refused() -> void:
 	assert_eq(r._t.errors.size(), 2, str(r._t.errors))
 	assert_eq(r._t.weight, sim.tuning.weight, "92.5 refused: the sim's weight stays")
 	assert_eq(r._t.walk_speed, 800, "800.0 is a whole number: JSON gives every number as a float")
+
+
+# --- the Knight (docs/fighters/knight_moveset.md): a heavyweight, slow and committal ---
+
+## Until his drawings exist he is a draft: not in the list the menus and the online picks read, but a sim can name him.
+func test_the_knight_is_a_draft_that_still_loads() -> void:
+	assert_false("knight" in Sim.fighter_list(), "not offered to pick")
+	var def: Dictionary = Sim.fighter_def("knight")
+	assert_eq(def.get("moves"), "longsword")
+	var moves := Moves.from_file(Sim.MOVES_DIR + "longsword.json")
+	assert_eq(moves.errors, PackedStringArray())
+	assert_eq(moves.list.size(), Moves.NAMES.size(), "all 16 moves")
+	assert_eq(Array(moves.grab.boxes[0]).slice(0, 3), [8, 9, 37], "his standing grab: out on 8 and 9, 37 long")
+
+
+## His body is his own file's: knight_moveset.md, "Body".
+func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
+	var sim := _sim(["gladiator", "knight"])
+	var k: Fighter = sim.fighters[1]
+	var want := {"weight": 118, "walk_speed": 455, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
+		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 2392, "full_hop_rise": 911,
+		"air_jump": 1373, "landing_frames": 3, "heavy_landing_frames": 6, "turn_frames": 6, "traction": 48,
+		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 18, "run_accel_add": 45, "air_accel_add": 30}
+	for key: String in want:
+		assert_eq(k._t.get(key), want[key], key)
+	assert_eq(k._t.errors, PackedStringArray(), "every value is inside content/tuning.json's limits")
+	assert_eq(k._moves.get_move(Moves.id_of("fsmash")).charge, 9, "longsword.json: the Zornhau's guard")
+
+
+## The same jab sends the 118 Knight away slower than the 100 Gladiator.
+func test_the_knight_flies_less_far_from_the_same_hit() -> void:
+	var speeds: Array[int] = []
+	for victim: String in ["gladiator", "knight"]:
+		var sim := _sim(["gladiator", victim])
+		var t: Fighter = sim.fighters[1]
+		_place(sim.fighters[0], 150, 1)
+		_place(t, 174, -1)
+		t.percent = 100000
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 0, 0), N]))
+		var speed := 0
+		for i in 20:
+			sim.step(PackedInt32Array([N, N]))
+			speed = maxi(speed, t.kb_speed)
+		speeds.append(speed)
+	assert_gt(speeds[1], 0, "the jab landed")
+	assert_lt(speeds[1], speeds[0], "weight 118 against 100")
+
+
+## His jumps are lower than the Gladiator's (heavier gravity, his own jump values). Measured 2026-12-18: short hop 76 %,
+## full hop 87 %, double jump 79 %. The moveset's aim for the full hop is about 77 %: its full_hop_boost is a starting
+## value to trim (knight_moveset.md, "Body"), so the full hop is only held to "lower" here.
+func test_the_knight_jumps_lower() -> void:
+	var rise := {}  # fighter -> [short hop, full hop, double jump] in sub-pixels
+	for who: String in ["gladiator", "knight"]:
+		rise[who] = []
+		for kind: String in ["short", "full", "double"]:
+			var sim := _sim(["ronin", who])
+			var f: Fighter = sim.fighters[1]
+			_place(sim.fighters[0], 60, 1)
+			_place(f, 240, 1)
+			var jump := PackedInt32Array([N, InputFrame.pack(InputFrame.JUMP, 0, 0)])
+			var none := PackedInt32Array([N, N])
+			for i in (2 if kind == "short" else 12):  # let go in the jumpsquat: a short hop
+				sim.step(jump)
+			for i in 3:
+				sim.step(none)
+			var top := f.y
+			while f.vy < 0:
+				sim.step(none)
+				top = mini(top, f.y)
+			if kind == "double":
+				var from := f.y
+				sim.step(jump)  # the air jump, at the top of the hop
+				for i in 60:
+					sim.step(none)
+					top = mini(top, f.y)
+				rise[who].append(from - top)
+			else:
+				rise[who].append(200 * Fighter.SUB - top)
+	var pct: Array[int] = []
+	for k in 3:
+		pct.append(rise.knight[k] * 100 / rise.gladiator[k])
+	assert_between(pct[0], 72, 82, "short hop: %d %% of the Gladiator's" % pct[0])
+	assert_between(pct[1], 72, 90, "full hop: %d %% of the Gladiator's" % pct[1])
+	assert_between(pct[2], 74, 86, "double jump: %d %% of the Gladiator's" % pct[2])
+
+
+## One Knight forward smash on a standing Gladiator 75 px ahead (past the haft): the edge of the arc hits once, and the blade's
+## late hit in the floor does not hit him again. A Gladiator that was intangible through the arc takes the late hit.
+func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> void:
+	var t := Tuning.new()
+	var hits: Array = []  # [the damages with him tangible, the damages with him intangible through the arc]
+	for dodge: bool in [false, true]:
+		var sim := _sim(["knight", "gladiator"])
+		var k: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		_place(k, 150, 1)
+		_place(g, 225, -1)
+		var got: Array[int] = []
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 127, 0), N]))
+		assert_eq(k._moves.get_move(k.move).name, "fsmash")
+		for i in 70:
+			if dodge and k.state_frame <= 23:
+				g.invuln = 2  # a spot dodge's intangible frames, without the dodge
+			sim.step(PackedInt32Array([N, N]))
+			for e in sim.events:
+				if e.type == "hit" and e.attacker == 0:
+					got.append(e.damage)
+		hits.append(got)
+	var edge: int = Combat.staled(Combat.charged(230, 0, false, t), Combat.FRESH) * 12 / 10  # 23 %, fresh, one on one
+	var late: int = Combat.staled(Combat.charged(130, 0, false, t), Combat.FRESH) * 12 / 10  # 13 %
+	assert_eq(hits[0], [edge], "the edge, once")
+	assert_eq(hits[1], [late], "the floor hit, once")
+
+
+## The forward smash holds its guard (frame 9, the sword drawn back over his shoulder) while Attack is held.
+func test_the_forward_smash_holds_its_guard_while_charging() -> void:
+	var sim := _sim(["knight", "gladiator"])
+	var k: Fighter = sim.fighters[0]
+	_place(k, 150, 1)
+	_place(sim.fighters[1], 300, -1)
+	var smash := InputFrame.pack(InputFrame.ATTACK, 127, 0)
+	var at_guard := 0
+	for i in 40:
+		sim.step(PackedInt32Array([smash if i == 0 else InputFrame.pack(InputFrame.ATTACK, 0, 0), N]))
+		at_guard += int(k.state == Fighter.State.ATTACK and k.state_frame == 9)
+	assert_eq(at_guard, 40 - 9, "every step from frame 9 on")
+
+
+## The Knight in a rollback: a save, steps, a load and the same steps again give the same state.
+func test_rollback_with_the_knight_replays_exactly() -> void:
+	var sim := _sim(["knight", "ronin"])
+	var plan: Array[PackedInt32Array] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in 400:
+		plan.append(PackedInt32Array([InputFrame.pack(rng.randi() & 0x4F, rng.randi_range(-127, 127), rng.randi_range(-127, 127)),
+			InputFrame.pack(rng.randi() & 0x4F, rng.randi_range(-127, 127), rng.randi_range(-127, 127))]))
+	for i in 100:
+		sim.step(plan[i])
+	var saved := sim.save_state()
+	for i in range(100, 400):
+		sim.step(plan[i])
+	var end := sim.checksum()
+	sim.load_state(saved)
+	for i in range(100, 400):
+		sim.step(plan[i])
+	assert_eq(sim.checksum(), end)

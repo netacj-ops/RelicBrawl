@@ -109,3 +109,30 @@ func test_named_fighters_on_every_stage() -> void:
 		hits += chk.hits
 		k += 1
 	assert_gt(hits, 10, "the matches really fight")
+
+
+## The Knight is a draft (not in Sim.fighter_list()), so the test above does not reach him: the same rules, with
+## him in every fight, against each of the others and in a four-player one. His own tuning (weight, gravity, turn,
+## grip) and his longsword's long moves go through every state rule.
+func test_the_knight_in_fuzzed_fights() -> void:
+	var tuning := Tuning.from_file()
+	var moves := Moves.from_file()
+	var hits := 0
+	var cases := [["temple", ["knight", "gladiator"]], ["swamp", ["ronin", "knight"]], ["causeway", ["knight", "knight"]],
+		["colosseum", ["ronin", "gladiator", "knight", "ronin"]]]
+	for k in cases.size():
+		var who := PackedStringArray(cases[k][1])
+		var sim := Sim.new(who.size(), 70 + k, 99, tuning, moves, who, cases[k][0])
+		var gen = Lib.Gen.new(Lib.Mix.PRESSURE, who.size(), 70 + k)
+		var chk = Lib.Checker.new(sim, "%s %s" % [cases[k][0], " v ".join(who)])
+		gut.p("fuzz case: " + chk.label)
+		for f in 900:
+			var ended: bool = sim.winner() != -1
+			chk.before_step()
+			sim.step(gen.next(sim))
+			chk.after_step(ended)
+		if chk.count > 0:
+			gut.p(chk.report())
+		assert_eq(chk.count, 0, chk.label)
+		hits += chk.hits
+	assert_gt(hits, 5, "the fights were real: hits landed")
