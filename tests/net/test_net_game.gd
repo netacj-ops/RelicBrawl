@@ -355,3 +355,56 @@ func test_a_guest_cleans_the_names_in_a_start_and_a_bad_list_means_the_defaults(
 		assert_eq([_games[1].name_of(0), _games[1].name_of(1)], ["P1", "P2"])
 	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "names": ["[img]x.png[/img]", 7.0]})
 	assert_eq([_games[1].name_of(0), _games[1].name_of(1)], ["imgxpngimg", "P2"])
+
+
+## The review's NET bug: a DESYNC report must replay. Its seed, seats, stage, fighters and inputs rebuild the match
+## to the same checksum.
+func test_the_desync_report_replays_to_the_same_checksum() -> void:
+	_open(2)
+	_games[1].fighter = "ronin"
+	_run(60)
+	_games[0].stage_id = "temple"
+	_games[0].confirm()
+	_run(400)
+	var g: NetGame = _games[1]
+	var report: Dictionary = JSON.parse_string(g.desync_report())
+	var setup: Dictionary = report.match
+	assert_eq([setup.stage, setup.fighters, setup.seats, int(setup.delay)], ["temple", ["gladiator", "ronin"], [0.0, 1.0],
+		g.session.delay])
+	var at: int = g.session.sums.keys().max()
+	var sim := Sim.new(setup.seats.size(), int(setup.seed), int(setup.lives), Tuning.new(), Fixture.moves(),
+		PackedStringArray(setup.fighters), setup.stage)
+	var inputs: Array = report.replay.inputs
+	while sim.frame < at:
+		sim.step(PackedInt32Array([int(inputs[0][sim.frame]), int(inputs[1][sim.frame])]))
+	assert_eq(sim.checksum(), g.session.sums[at], "frame %d" % at)
+
+
+## The review's delay bug: the host hears only his own links. A guest's report of a slow link to another guest
+## raises the input delay for everyone.
+func test_a_slow_link_between_two_guests_raises_the_delay() -> void:
+	_open(3)
+	_run(60)
+	_games[0]._control(2, {"links": 2.0, "fighter": "gladiator", "ping": 250.0})  # guest 3 to guest 2: 250 ms
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq(g.session.delay, Rollback.delay_for(250, 3), "seat %d" % g.net.me)
+	assert_gt(_games[0].session.delay, Rollback.delay_for(0, 3))
+
+
+## A guest whose link opened but who then says nothing (his tab stopped) is dropped from the host's lobby after
+## TIMEOUT_MS, so he cannot block the start for ever.
+func test_a_silent_guest_is_dropped_from_the_lobby() -> void:
+	_open(3)
+	_run(60)
+	var silent: NetGame = _games.pop_back()  # seat 2 stops ticking
+	_run(20)
+	assert_true(2 in _games[0].net.peers(), "not before the limit")
+	_games[0]._heard[2] = Time.get_ticks_msec() - NetGame.TIMEOUT_MS - 1
+	_run(1)
+	assert_false(2 in _games[0].net.peers(), "dropped")
+	assert_string_contains(_games[0].notice, "Player 3")
+	assert_eq(_games[0].status.find("Player 3"), -1, "no longer listed")
+	assert_true(1 in _games[0].net.peers(), "the guest who talks stays")
+	silent.leave()

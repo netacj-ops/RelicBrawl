@@ -48,6 +48,8 @@ var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
 var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
+var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
+var _setup: Dictionary = {}  # the match's seed, delay, seats, stage, fighters and lives: with the inputs, a full replay
 var _host_seen := false
 var _said_ready := 0
 var _said_room := false
@@ -147,7 +149,7 @@ func confirm() -> void:
 		if _in_charge() == net.me:
 			_start(_live())
 		else:
-			_tell(_in_charge(), {"again": 1})
+			_tell(_in_charge(), {"again": 1, "ping": ping_ms})
 
 
 ## What player i is called in this match: his name, or "P1" to "P4".
@@ -172,11 +174,22 @@ func _end(why: String) -> bool:
 
 func _lobby(others: PackedInt32Array) -> void:
 	if net.me == 0:
+		var now: int = Time.get_ticks_msec()
+		for seat in others:  # linked but silent (his tab stopped before he said "links"): he would block the start for ever
+			if not _heard.has(seat):
+				_heard[seat] = now
+			elif now - _heard[seat] > TIMEOUT_MS:
+				net.drop(seat)
+				_heard.erase(seat)
+				notice = "Player %d did not answer and was dropped" % (seat + 1)
+				print("NET seat %d dropped silent seat %d in the lobby" % [net.me, seat])
+		others = net.peers()
 		for seat: int in _links.keys():  # he left: the room gives his seat to the next friend, who must not get his pick
 			if not seat in others and not seat in net.joining():
 				_links.erase(seat)
 				_picks.erase(seat)
 				_names.erase(seat)
+				_their_pings.erase(seat)
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
 		for seat in others:
 			lines.append("Player %d %s" % [seat + 1, "is in" if _links.get(seat, -1) == others.size() else "is connecting..."])
@@ -198,7 +211,7 @@ func _lobby(others: PackedInt32Array) -> void:
 	if 0 in others:
 		_host_seen = true
 		if _ticks % 30 == 2:
-			_tell(0, {"links": others.size(), "fighter": fighter, "name": player_name})
+			_tell(0, {"links": others.size(), "fighter": fighter, "name": player_name, "ping": ping_ms})
 		status = "In room %s with %d players\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1, KEEP_IN_FRONT]
 	elif _host_seen:
 		_end("The host left the room")
@@ -229,9 +242,15 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 		_slowest = 0
 	if not session.desync.is_empty():
 		var d: Dictionary = session.desync
-		print("DESYNC ", JSON.stringify({"desync": d, "seat": net.me, "build": BuildId.value(), "replay": session.replay()}))
+		print("DESYNC ", desync_report())
 		return _end("DESYNC at frame %d (mine %08x, theirs %08x)\nThe games disagree: please report this" % [d.frame, d.mine, d.theirs])
 	return stepped
+
+
+## The DESYNC line's JSON: the first failed check, and the match's setup and inputs, which replay it (PLAN §12.2).
+func desync_report() -> String:
+	return JSON.stringify({"desync": session.desync, "seat": net.me, "build": BuildId.value(), "match": _setup,
+		"replay": session.replay()})
 
 
 ## The seats still played by people, without this one.
@@ -317,7 +336,10 @@ func _start(others: PackedInt32Array) -> void:
 		picks.append(fighter if seat == net.me else (fighters[last] if again else _picks.get(seat, "gladiator")))
 		called.append(PlayerNames.clean(player_name) if seat == net.me else (names[last] if again and last < names.size() else
 			_names.get(seat, "")))
-	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": Rollback.delay_for(maxi(ping_ms, 0), seats.size()),
+	var worst: int = maxi(ping_ms, 0)
+	for seat: int in seats:
+		worst = maxi(worst, _their_pings.get(seat, 0))
+	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": Rollback.delay_for(worst, seats.size()),
 		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called)}
 	for seat in others:
 		_tell(seat, start)
@@ -339,6 +361,8 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_began = Time.get_ticks_msec()
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
+	_setup = {"seed": seed_value, "delay": delay, "seats": Array(seats), "stage": stage_id, "fighters": Array(picks),
+		"lives": _tuning.lives}
 	session = Rollback.new(Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, picks, stage_id), me, delay)
 	session.match_id = match_id
 	session.bot = _bot
@@ -372,6 +396,8 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 
 ## A control message from another player's machine: every field is checked before use.
 func _control(seat: int, msg: Dictionary) -> void:
+	if msg.get("ping") is float:
+		_their_pings[seat] = clampi(int(msg.ping), 0, 5000)
 	if session == null:
 		if net.me == 0 and msg.get("links") is float:
 			_links[seat] = int(msg.links)

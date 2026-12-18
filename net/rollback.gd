@@ -12,6 +12,7 @@ const MAX_INPUTS := 32  # inputs in one packet
 const HEAD := 22  # packet bytes before the inputs
 const INPUT_MASK := 0x0FFFFFFF  # bits 28 to 31 of an input are always 0 (MVP §8.7)
 const MASK := 0xFFFFFFFF
+const LEADS := 16  # ticks of leads the time sync looks back over
 
 var sim: Sim
 var local: int  # the player this peer plays
@@ -36,7 +37,11 @@ var _won := -1  # the frame the winner first showed, as this peer steps it now; 
 var _next_check := CHECK_EVERY
 var _ticks := 0
 var _events: Array[Dictionary] = []  # events of the frames stepped since take_events(), re-steps' too
-var _shown: Dictionary = {}  # [frame, event] -> true: events already handed out, so a re-step's copy is not
+var _shown: Dictionary = {}  # event_key() -> its frame: events already made, so a re-step's copy is not handed out again
+var _held: Array[Dictionary] = []  # "ko" events made but not yet confirmed: a KO boom cannot be taken back
+var _withdrawn: PackedStringArray = []  # keys handed out that a re-step did not make again, for take_withdrawn()
+var _stale: Dictionary = {}  # during a re-step: keys made from the dirty frame on that it has not made again yet
+var _leads := PackedInt32Array()  # the last LEADS ticks' leads: the time sync waits on their least, not on one late packet
 
 
 func _init(sim: Sim, local: int, delay: int) -> void:
@@ -78,7 +83,10 @@ func tick(local_input: int) -> bool:
 	_ticks += 1
 	_resim()
 	_check()
-	var lead: int = _lead()  # wait more often the further ahead: 1 frame ahead every 8th tick, 4 or more every tick
+	_leads.append(_lead())
+	if _leads.size() > LEADS:
+		_leads.remove_at(0)
+	var lead: int = Array(_leads).min()  # wait more often the further ahead: 1 frame ahead every 8th tick, 4 or more every tick
 	stalled = sim.frame - confirmed() > MAX_ROLLBACK or (lead > 0 and _ticks % maxi(8 / lead, 1) == 0)
 	if stalled or not desync.is_empty():
 		return false
@@ -174,10 +182,16 @@ func _step() -> void:
 		inputs.append(_inputs[p][f])
 	sim.step(inputs)
 	for e in sim.events:
-		var key: Array = [f, e]  # the frame and the whole event: the same one again is a re-step's copy
+		var key: String = event_key(f, e)
+		_stale.erase(key)  # made again by this re-step: it stands
 		if not _shown.has(key):
-			_shown[key] = true
-			_events.append(e)
+			_shown[key] = f
+			e["f"] = f
+			e["key"] = key
+			if e.type == "ko":
+				_held.append(e)
+			else:
+				_events.append(e)
 	if sim.winner() == -1:
 		_won = -1
 	elif _won < 0:
@@ -193,20 +207,52 @@ func _resim() -> void:
 		_won = -1  # the win came after the wrong guess: the re-stepped frames say whether, and when
 	rollbacks += 1
 	last_rollback = target - _dirty
+	for key: String in _shown:
+		if _shown[key] >= _dirty:
+			_stale[key] = true
 	_dirty = -1
 	while sim.frame < target:
 		_step()
+	for key: String in _stale:  # made on a wrong guess only
+		_shown.erase(key)
+		var was := func(e: Dictionary) -> bool: return e.key == key
+		if not (_held.any(was) or _events.any(was)):  # a held KO or one not yet taken was never shown
+			_withdrawn.append(key)
+		_held = _held.filter(func(e: Dictionary) -> bool: return e.key != key)
+		_events = _events.filter(func(e: Dictionary) -> bool: return e.key != key)
+	_stale.clear()
+
+
+## An event's identity across re-steps: its frame, type, who and with what, not where or how hard, so a re-step that
+## moves a hit by a pixel is the same hit.
+static func event_key(f: int, e: Dictionary) -> String:
+	return "%d %s %d %d %d %d" % [f, e.type, e.get("attacker", e.get("player", -1)), e.get("target", -1), e.get("move", -1),
+		e.get("n", -1)]
 
 
 ## The events (Sim.events) of every frame stepped since the last call, for the effects: a rollback's re-stepped
-## frames give theirs too (a KO the late input revealed), each one once. Effects of a wrong guess are not taken back.
+## frames give theirs too (a KO the late input revealed), each one once, with its frame `f` and `key`
+## (event_key()). A "ko" comes only once its frame is confirmed (at most MAX_ROLLBACK frames late), so never a false one.
 func take_events() -> Array[Dictionary]:
 	var out := _events
 	_events = []
+	var c: int = confirmed()
+	out.append_array(_held.filter(func(e: Dictionary) -> bool: return e.f <= c))
+	_held = _held.filter(func(e: Dictionary) -> bool: return e.f > c)
+	if _withdrawn.size() > 256:  # nobody is taking them
+		_withdrawn = _withdrawn.slice(-64)
 	if _shown.size() > 256:  # only frames a rollback can still reach need remembering
-		for key: Array in _shown.keys():
-			if key[0] < sim.frame - RING:
+		for key: String in _shown.keys():
+			if _shown[key] < sim.frame - RING:
 				_shown.erase(key)
+	return out
+
+
+## The keys (event_key()) of events handed out by take_events() that a rollback has since shown never happened (a
+## wrongly guessed hit), each once, so the effects can drop their sparks. Emptied by the call.
+func take_withdrawn() -> PackedStringArray:
+	var out := _withdrawn
+	_withdrawn = PackedStringArray()
 	return out
 
 

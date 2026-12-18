@@ -6,6 +6,7 @@ const Fixture := preload("res://tests/core/combat_fixture.gd")
 const N := InputFrame.NEUTRAL
 
 var _taken: Array = []  # per peer: every event its take_events() handed out in the last _play
+var _withdrawn: Array = []  # per peer: every key its take_withdrawn() listed in the last _play
 
 
 func _session(local: int, delay: int, players := 2) -> Rollback:
@@ -19,9 +20,11 @@ func _session(local: int, delay: int, players := 2) -> Rollback:
 func _play(peers: Array[Rollback], hub: Dictionary, ticks: int, late: PackedInt32Array) -> void:
 	var nets: Array[LoopbackTransport] = []
 	_taken.clear()
+	_withdrawn.clear()
 	for r in peers:
 		nets.append(LoopbackTransport.new(hub, r.local))
 		_taken.append([])
+		_withdrawn.append([])
 	for t in ticks + 200:
 		LoopbackTransport.step(hub)
 		for k in peers.size():
@@ -34,6 +37,7 @@ func _play(peers: Array[Rollback], hub: Dictionary, ticks: int, late: PackedInt3
 				r._resim()
 				r._check()
 			_taken[k].append_array(r.take_events())
+			_withdrawn[k].append_array(Array(r.take_withdrawn()))
 			for other in nets[k].peers():
 				nets[k].send(other, r.make_packet(other))
 
@@ -197,3 +201,191 @@ func test_the_cpu_takes_over_a_dropped_player_the_same_on_every_peer() -> void:
 	assert_gt(checks, 40)
 	assert_false(a.set_bot(2, last, PackedInt32Array()), "not twice")
 	assert_false(a.set_bot(1, a.known(1) - 1, PackedInt32Array()), "never before an input this peer already has")
+
+
+## Ruling 13 and 15 (overhaul FINAL_PLAN): over the bad network, what each peer hands out, less what it withdrew,
+## is the true match's events exactly: no copy, no phantom, every KO once and only when real.
+func test_handed_out_less_withdrawn_is_the_true_match_and_kos_are_never_false() -> void:
+	var peers: Array[Rollback] = [_session(0, 1), _session(1, 1)]
+	_play(peers, LoopbackTransport.hub(11, 4, 3, 150), 1500, PackedInt32Array([0, 5]))
+	var last: int = mini(peers[0].confirmed(), peers[1].confirmed())
+	var straight := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+	var want: Dictionary = {}  # key -> 1, the match as it truly went
+	for f in last + 1:
+		straight.step(PackedInt32Array([peers[0]._inputs[0][f], peers[0]._inputs[1][f]]))
+		for e in straight.events:
+			want[Rollback.event_key(f, e)] = 1
+	var withdrawn := 0
+	for k in peers.size():
+		var got: Dictionary = {}  # key -> times handed out less times withdrawn (a real one may go and come back)
+		for e: Dictionary in _taken[k]:
+			if e.f <= last:
+				got[e.key] = got.get(e.key, 0) + 1
+				assert_eq(e.key, Rollback.event_key(e.f, e), "the key is the event's own")
+				if e.type == "ko":
+					assert_true(want.has(e.key), "peer %d: a KO handed out is a real one (%s)" % [k, e.key])
+		for key: String in _withdrawn[k]:
+			if int(key.get_slice(" ", 0)) <= last:
+				got[key] = got.get(key, 0) - 1
+				withdrawn += 1
+		var wrong: Array = []
+		for key: String in want.keys() + got.keys():
+			if got.get(key, 0) != want.get(key, 0):
+				wrong.append([key, got.get(key, 0), want.get(key, 0)])
+		assert_eq(wrong, [], "peer %d: [key, handed out less withdrawn, true]" % k)
+	assert_gt(withdrawn, 0, "there were wrong guesses to withdraw")
+
+
+func test_a_hit_moved_by_a_pixel_or_a_knockback_point_keeps_its_key() -> void:
+	var hit := {"type": "hit", "attacker": 0, "target": 1, "x": 100, "y": 50, "kb": 70, "damage": 8, "move": 3, "n": 1}
+	var moved := hit.duplicate()
+	moved.x += 1
+	moved.kb += 1
+	assert_eq(Rollback.event_key(40, moved), Rollback.event_key(40, hit), "the same hit")
+	for change: Array in [["n", 2], ["move", 4], ["target", 0], ["attacker", 1], ["type", "shield_hit"]]:
+		var other := hit.duplicate()
+		other[change[0]] = change[1]
+		assert_ne(Rollback.event_key(40, other), Rollback.event_key(40, hit), "another %s" % change[0])
+	assert_ne(Rollback.event_key(41, hit), Rollback.event_key(40, hit), "another frame")
+	assert_eq(Rollback.event_key(9, {"type": "ko", "player": 1}), "9 ko 1 -1 -1 -1", "a player stands in for the attacker")
+
+
+## A guessed KO: he is guessed to fall out, but his real input jumped. The KO is never handed out; the real one later
+## is handed out once, as soon as its frame is confirmed.
+func test_a_wrongly_guessed_ko_is_never_handed_out_and_the_real_one_once() -> void:
+	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
+	var him: Fighter = r.sim.fighters[1]
+	him.spawn(40, 325)  # left of the stage, 5 px above the bottom line, falling (as tests/net/test_decided.gd)
+	him.vy = 600
+	var taken: Array[Dictionary] = []
+	while r.sim.frame < Rollback.MAX_ROLLBACK:
+		r.tick(N)
+		taken.append_array(r.take_events())
+	assert_true(r._held.any(func(e: Dictionary) -> bool: return e.type == "ko"), "the guess made a KO")
+	for f in r.sim.frame:
+		r._add_remote(1, f, N | InputFrame.JUMP)
+	r.tick(N)
+	taken.append_array(r.take_events())
+	assert_eq(r.take_withdrawn(), PackedStringArray(), "nothing shown to withdraw: the KO was held")
+	assert_eq(taken.filter(func(e: Dictionary) -> bool: return e.type == "ko"), [], "the guessed KO never came out")
+	var at := -1
+	while r.sim.frame < 600:
+		r._add_remote(1, r.sim.frame, N | InputFrame.JUMP)
+		r.tick(N)
+		for e in r.take_events():
+			if e.type == "ko":
+				taken.append(e)
+				at = r.sim.frame
+				assert_lte(at - 1 - e.f, Rollback.MAX_ROLLBACK, "at most 8 frames late")
+	assert_eq(taken.filter(func(e: Dictionary) -> bool: return e.type == "ko").size(), 1, "the real KO, once")
+
+
+## He is guessed standing still and is hit; his real input shielded. The phantom hit's key is withdrawn once.
+func test_a_phantom_hit_is_withdrawn_once() -> void:
+	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
+	var guard := N | InputFrame.SHIELD
+	for i in 2:  # standing 20 px apart, facing each other (as tests/core/test_defence.gd _defence())
+		var f: Fighter = r.sim.fighters[i]
+		f.spawn(220 + 20 * i, 200)
+		f.ground = 0
+		f.state = Fighter.State.IDLE
+		f.facing = 1 - 2 * i
+	var taken: Array[Dictionary] = []
+	for f in 30:
+		if f >= Rollback.MAX_ROLLBACK and f - Rollback.MAX_ROLLBACK < 30:
+			r._add_remote(1, f - Rollback.MAX_ROLLBACK, guard)  # his real input comes 8 frames late
+		r.tick(N | InputFrame.ATTACK if f == 0 else N)
+		taken.append_array(r.take_events())
+	var hits: Array = taken.filter(func(e: Dictionary) -> bool: return e.type == "hit")
+	assert_gt(hits.size(), 0, "the guess showed a hit")
+	var gone: PackedStringArray = r.take_withdrawn()
+	for e: Dictionary in hits:
+		assert_eq(Array(gone).count(e.key), 1, "%s withdrawn once" % e.key)
+	assert_eq(r.take_withdrawn(), PackedStringArray(), "and not again")
+
+
+## Time sync: one late burst (every packet of 8 ticks, 133 ms, held back) must not make a peer wait. Waiting on the
+## newest lead alone, it stalled once here.
+func test_one_late_packet_does_not_move_the_clock() -> void:
+	var a := _session(0, 1)
+	var b := _session(1, 1)
+	var wire: Array = []  # [due tick, to, data]
+	var stalls := 0
+	for t in 400:
+		var keep: Array = []
+		for m: Array in wire:
+			if m[0] <= t:
+				(a if m[1] == 0 else b).read_packet(1 - m[1], m[2])
+			else:
+				keep.append(m)
+		wire = keep
+		a.tick(N)
+		b.tick(N)
+		if t >= 300:
+			stalls += 1 if a.stalled else 0
+		wire.append([t + 2, 1, a.make_packet(1)])
+		wire.append([(308 if t >= 300 and t < 308 else t + 2), 0, b.make_packet(0)])
+	assert_eq(stalls, 0, "the late burst did not make it wait")
+	assert_lt(absi(a.sim.frame - b.sim.frame), 3)
+
+
+## Save on a frame where a swing sweeps, run ahead, load it back and step again: the same hits and state as a
+## straight run (the sweep's scratch is rebuilt at each step, not carried over from the run-ahead).
+func test_a_load_on_any_frame_steps_the_same_as_a_straight_run() -> void:
+	var a := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+	var b := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+	var differ := 0
+	var hits := 0
+	for f in 900:
+		var inputs := PackedInt32Array([Bot.think(a, 0, Bot.Mode.FIGHT), Bot.think(a, 1, Bot.Mode.FIGHT)])
+		var saved: PackedInt64Array = b.save_state()
+		for k in 3:
+			b.step(inputs)
+		b.load_state(saved)
+		b.step(inputs)
+		a.step(inputs)
+		hits += a.events.filter(func(e: Dictionary) -> bool: return e.type == "hit").size()
+		differ += 0 if a.checksum() == b.checksum() and str(a.events) == str(b.events) else 1
+	assert_eq(differ, 0, "frames that stepped differently after a load")
+	assert_gt(hits, 3, "swings landed")
+
+
+## His inputs come `lag` frames late; the rolled-back sim must end as a straight one fed the real inputs.
+func _late(his: PackedInt32Array, lag: int) -> Array:
+	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
+	for t in his.size() + lag:
+		if t >= lag:
+			r._add_remote(1, t - lag, his[t - lag])
+		if r.sim.frame < his.size():
+			r.tick(N)
+	r._resim()
+	var straight := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
+	var states: Array = []  # his state on each frame of the straight run
+	for f in his.size():
+		straight.step(PackedInt32Array([N, his[f]]))
+		states.append(straight.fighters[1].state)
+	assert_gt(r.rollbacks, 0, "it rolled back")
+	assert_eq(r.sim.frame, straight.frame)
+	assert_eq(r.sim.save_state(), straight.save_state(), "the rolled-back sim equals a straight one")
+	return states
+
+
+func test_a_buffered_press_across_a_rollback_comes_out_as_in_a_straight_run() -> void:
+	var his := PackedInt32Array()
+	his.resize(60)
+	his.fill(N)
+	his[10] = N | InputFrame.JUMP
+	his[11] = N | InputFrame.JUMP | InputFrame.ATTACK  # pressed in the jump's squat: buffered
+	for f in range(12, 16):
+		his[f] = N | InputFrame.ATTACK
+	var states: Array = _late(his, 6)
+	assert_true(Fighter.State.AIR_ATTACK in states, "the buffered press came out as an air attack")
+
+
+func test_a_predicted_hold_corrected_to_released_leaves_no_action_behind() -> void:
+	var his := PackedInt32Array()
+	his.resize(80)
+	his.fill(N)
+	his[10] = N | InputFrame.ATTACK  # one frame's press: guessed held for the next 6
+	var states: Array = _late(his, 6)
+	assert_true(Fighter.State.ATTACK in states, "the press was a jab")
