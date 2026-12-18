@@ -369,6 +369,39 @@ func _tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+func test_the_roster_floats_in_the_sky_and_the_seats_stand_on_the_causeway() -> void:
+	for n in FighterSelect.RANDOM_SLOT + 1:
+		assert_eq(FighterSelect.WALL.encloses(screen._slot(n)), true, "slot %d is inside the roster's band" % n)
+		assert_lt(screen._slot(n).end.y, 210.0, "and over the fighters' heads")
+	assert_eq(FighterSelect.FEET_Y, float(StageView.info(FighterSelect.STAGE).geometry.main[1]) * 2.0, "the fighters stand on the stage's own floor")
+	for slots in [4, 8]:
+		screen.slots = slots
+		for p in slots:
+			assert_between(screen._card(p).position.x, 0.0, 960.0 - FighterSelect.SEAT_W[slots], "seat %d is on the screen" % p)
+			assert_eq(absf(screen._plaque(p).get_center().x - screen._feet(p).x) < 1.0, true, "its plaque is under its fighter")
+			assert_lt(screen._plaque(p).end.y + 14, 521.0, "its READY line clears the hints")
+		assert_lt(screen._plaque(0).end.x, screen._chip(1).position.x, "a plaque clears the next seat's seal")
+
+
+func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
+	screen._cpu = [true, true, true, true] as Array[bool]
+	for n in [2, 3]:
+		for p in 4:
+			screen.cursor[p] = 0 if p < n else 1
+		for p in n - 1:
+			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: a coin's width apart" % n)
+	for p in 4:
+		screen.cursor[p] = 0
+	assert_gte(screen._coin_at(0).x - 9.5, screen._slot(0).position.x, "four stay inside their fighter's slot")
+	assert_lte(screen._coin_at(3).x + 9.5, screen._slot(0).end.x + 1.0)
+
+
+func test_the_field_snaps_on_when_a_chip_drops() -> void:
+	var tex := Tempest.piece("field")
+	assert_eq(tex.get_size(), Vector2((Tempest.FIELD_BLOOM + Tempest.FIELD_LOOP) * Tempest.FIELD.x, 2 * Tempest.FIELD.y), "the strip is the bloom and the loop, behind and in front")
+	assert_eq(Tempest.FIELD_BLOOM * 3 <= 15, true, "the bloom is over in a quarter second")
+
+
 func test_a_painted_piece_may_not_cover_a_live_area() -> void:
 	var gate: Texture2D = load("res://art/ui/arena/gate_216.png")
 	var solid := Image.create(216, 290, false, Image.FORMAT_RGBA8)

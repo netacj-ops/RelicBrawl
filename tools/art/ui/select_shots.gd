@@ -49,7 +49,7 @@ func _run() -> void:
 	_tap(1, InputFrame.pack(0, 127, 0))
 	_tap(1, InputFrame.pack(0, 127, 0))
 	_tap(1, N | InputFrame.ATTACK)
-	await _shot("2_soon", 4)
+	await _shot("2_soon", 24)
 	_tap(1, InputFrame.pack(0, -127, 0))
 	_tap(1, InputFrame.pack(0, -127, 0))
 	_tap(1, InputFrame.pack(0, -127, 0))
@@ -60,4 +60,17 @@ func _run() -> void:
 	cpu = [false, true]
 	_open()
 	await _shot("4_two_seats")
+	cpu = [false, false, true, true]
+	_open()
+	screen.slots = 8  # eight seats, four seated
+	_tap(0, N | InputFrame.ATTACK)
+	await _shot("5_eight_seats")
+	cpu = [false, false, true]
+	_open()  # the field snapping on as a chip drops: every frame of it
+	await _shot("f_00", 20)
+	_tap(1, InputFrame.pack(0, 127, 0))
+	await _shot("f_01", 12)
+	_tap(1, N | InputFrame.ATTACK)
+	for k in 60:
+		await _shot("f_%02d" % (k + 2), 2)
 	quit()

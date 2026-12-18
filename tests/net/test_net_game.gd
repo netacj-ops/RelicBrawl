@@ -124,7 +124,7 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_assert_same(left, 30)
 	# The match ends at some point; then seat 1, now in charge, starts the next one for the two who are left.
 	var waited := 0
-	while waited < 200 and (left[0].session.sim.winner() == -1 or left[1].session.sim.winner() == -1):
+	while waited < 200 and not (left[0].session.decided() and left[1].session.decided()):  # not sim.winner(): a guessed win is no ground for a rematch, and confirm() ignores it
 		waited += 1
 		_run(60)
 	assert_lt(waited, 200, "somebody won")

@@ -10,20 +10,20 @@ from PIL import Image
 
 RAW = Path("art/ui/raw/portraits")
 OUT = Path("art/ui/portraits/hud")
-HEADS = {"gladiator": (18, 1, 47), "ronin": (25, 2, 42), "knight": (16, 1, 46)}  # the head's square in the 96 px portrait (hud.gd's old HEADS)
+HEADS = {"gladiator": (18, 1, 47), "knight": (16, 1, 46)}  # the head's square in the 96 px portrait (hud.gd's old HEADS). The Ronin's 15 px head is hand-drawn (docs/ai_assets.md), so it is not cut here
 # The nine fighters not in the game yet have busts but no 15 px head: a first cut failed its review (unreadable); each
 # needs a hand-set box and an outline before he ships.
 BUST = (8, 0, 80)  # the square of the 96 px portrait the damage card shows
 
 
-def vote(im: Image.Image, n: int, colours: int, lift: float, flat_sky: bool = False) -> Image.Image:
+def vote(im: Image.Image, n: int, colours: int, lift: float, flat_sky: bool = False, top: float = 0.0) -> Image.Image:
     """im as n x n pixel art: `colours` flat tones, each cell its commonest one. flat_sky: the purple dusk behind
     him becomes one dark plum, so a 15 px head is a clean shape."""
     side = im.width // n * n
     im = im.resize((side, side), Image.LANCZOS)
     a = np.asarray(im.convert("RGB")).astype(float) / 255.0
     lum = a @ [0.299, 0.587, 0.114]
-    lo, hi = np.percentile(lum, 2), np.percentile(lum, 99.5)
+    lo, hi = np.percentile(lum, 2), max(np.percentile(lum, 99.5), top)  # top: how far a dark bust may be stretched, or iron turns to cream
     sky = (a[..., 2] > a[..., 1] * 1.2) & (a[..., 0] > a[..., 1] * 1.05)
     a = np.clip((a - lo) / max(hi - lo, 1e-3), 0, 1) ** lift  # full range, then the mid-tones up
     if flat_sky:
@@ -42,10 +42,10 @@ if __name__ == "__main__":
         raw = Image.open(f).convert("RGB")
         k = raw.width / 96.0
         box = lambda x, y, s: raw.crop((round(x * k), round(y * k), round((x + s) * k), round((y + s) * k)))
-        dark = np.asarray(raw.convert("L")).mean() < 80  # the Ronin: lift him harder
-        vote(box(*BUST), 42, 24, 0.85 if dark else 0.9).save(OUT / f"{f.stem}_bust.png")
+        dark = np.asarray(raw.convert("L")).mean() < 80
+        vote(box(*BUST), 42, 24, 0.85 if dark else 0.9, top=0.9 if dark else 0.0).save(OUT / f"{f.stem}_bust.png")
         if f.stem in HEADS:
-            vote(box(*HEADS[f.stem]), 15, 6, 1.0 if dark else 0.8, True).save(OUT / f"{f.stem}_stock.png")
+            vote(box(*HEADS[f.stem]), 15, 6, 0.8, True).save(OUT / f"{f.stem}_stock.png")
     for f in OUT.glob("*.png"):  # self-check: the sizes hud.gd draws unscaled
         assert Image.open(f).size == ((42, 42) if f.stem.endswith("_bust") else (15, 15)), f
     print("HUD HEADS OK", sorted(p.name for p in OUT.glob("*.png")))

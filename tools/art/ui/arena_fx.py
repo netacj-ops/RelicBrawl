@@ -70,6 +70,7 @@ if __name__ == "__main__":
         lo, hi = np.percentile(lit, 20), np.percentile(lit, 80)
         man["torch"] = {"levels": [0 if v < lo else (2 if v > hi else 1) for v in lit], "ticks": 4,
                         "use": "which glow_<w>_<level>.png shows: the pixelfx torch's own rhythm, held 4 game frames a step", "source": "pixelfx fire/torch"}
+        # the torches on the arcade's piers: the same flame, every third drawing, cut to its own box
     (OUT / "fx.json").write_text(json.dumps({"_note": "The select screen's motion. Strips are `frames` cells of `cell` in a row, `ticks` game frames a cell. Code-drawn by pixelfx (MIT, pixelfx_CREDITS.txt), cut by tools/art/ui/arena_fx.py.", "fx": man}, indent=1) + "\n", encoding="utf-8")
     for n, e in man.items():  # self-check: whole cells, and something in the first one
         if "file" in e:

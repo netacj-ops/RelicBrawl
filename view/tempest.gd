@@ -51,6 +51,7 @@ const BRONZE_BRIGHT := Color("be863a")  # trim on an active thing
 const BRONZE_DARK := Color("543618")  # trim on a quiet thing
 const PLAQUE := Color("785024")  # a bronze plaque's face
 const PLAQUE_INK := Color("fadc96")  # gilt lettering on a plaque
+const CPU_LIGHT := Color(0.59, 0.63, 0.69, 0.6)  # a CPU's light in a scene: pale steel, never a player's colour
 const PLAQUE_SHADE := Color("28180c")  # its 1 px shadow
 const CRIMSON := Color("7c1c20")  # cloth
 const CRIMSON_FOLD := Color("62141a")
@@ -129,6 +130,57 @@ static func plate(parent: Node, name: String) -> bool:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(rect)
 	return true
+
+
+## A piece of the freeform scenes' kit (tools/art/ui/causeway_art.py): the painted art/ui/painted/select_<name>.png
+## when there is one, else the code-drawn art/ui/arena/<name>.png.
+static func piece(name: String) -> Texture2D:
+	if not _pieces.has(name):  # kept: a texture dropped before its frame is drawn shows as a white block
+		var paint := painted("select_" + name)
+		_pieces[name] = paint if paint != null else load("res://art/ui/arena/%s.png" % name) as Texture2D
+	return _pieces[name]
+
+
+static var _pieces := {}
+
+
+const FIELD := Vector2(80, 92)  # a cell of art/ui/arena/field.png: BLOOM cells snap it on, LOOP cells shimmer
+const FIELD_BLOOM := 5
+const FIELD_LOOP := 12
+
+
+## A fighter's light in a scene, in place of a card or a frame (the owner: "Don't use those frames anymore"; "Make the
+## field more like a glow from the ground"): a circle cut in the stone at his feet, his colour pooled in it and rising
+## round him in dithered steps, fading by his head. Call it twice: `front` false before the fighter is drawn (the
+## circle, the pool, the glow, his shadow), true after (the motes climbing it). `feet`: where he stands. `t`: the
+## screen's ticks. `since`: ticks since he was locked in, or -1 while his chip is still in hand: dim then, and it
+## comes up fast when he locks. `big` false: a fighter at the game's own size. A CPU's colour is CPU_LIGHT; teams pass
+## the team's colour. The colour's alpha scales the light.
+static func field(on: CanvasItem, feet: Vector2, colour: Color, t: int, since := -1, big := true, front := false) -> void:
+	var k: float = 2.0 if big else 1.0
+	var lit: bool = since >= 0
+	var a: float = colour.a * (1.0 if lit else 0.4)
+	var cell: int = since / 3 if lit and since < FIELD_BLOOM * 3 else FIELD_BLOOM + (t / 5) % FIELD_LOOP
+	var to := Rect2(feet - Vector2(FIELD.x / 2.0, FIELD.y - 6) * k, FIELD * k)
+	if front:
+		if lit:
+			on.draw_texture_rect_region(piece("field"), to, Rect2(Vector2(cell * FIELD.x, FIELD.y), FIELD), Color(colour.lerp(Color.WHITE, 0.45), a))
+		return
+	on.draw_texture_rect(piece("ring"), Rect2(feet - Vector2(40, 5) * k, piece("ring").get_size() * k), false)
+	on.draw_texture_rect(piece("glow"), Rect2(feet - Vector2(35, 4) * k, piece("glow").get_size() * k), false, Color(colour, a))
+	if lit and since < FIELD_BLOOM * 3:  # the dim glow stays while the full one rises through it: no blink
+		on.draw_texture_rect_region(piece("field"), to, Rect2(Vector2((FIELD_BLOOM + (t / 5) % FIELD_LOOP) * FIELD.x, 0), FIELD), Color(colour, colour.a * 0.4))
+	on.draw_texture_rect_region(piece("field"), to, Rect2(Vector2(cell * FIELD.x, 0), FIELD), Color(colour, a))
+	on.draw_texture_rect(piece("shadow"), Rect2(feet - Vector2(23, 3) * k, piece("shadow").get_size() * k), false)
+
+
+## The plaque at a fighter's feet: bronze in a gold line once he is ready, bare stone while he chooses. The caller
+## draws the name on it (PLAQUE_INK when ready).
+static func plaque(on: CanvasItem, r: Rect2, ready: bool) -> void:
+	on.draw_rect(r, PLAQUE if ready else Color("3a2e30"))
+	on.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color("a07238") if ready else Color("544446"))
+	on.draw_rect(r, GOLD if ready else RING, false, 1.0)
+	on.draw_rect(r.grow(1), Color("0e090e"), false, 1.0)
 
 
 ## An arena 9-slice box (art/ui/arena/box_<kind>.png): "panel", "panel_off", "field", "button", "button_hover",

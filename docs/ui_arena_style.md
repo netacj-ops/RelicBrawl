@@ -6,6 +6,22 @@ Status: **owner-approved (2026-12-18: "It looks good"). The shared style for all
 Source: `tools/art/ui/arena_art.py` draws every piece (PIL, no image model) into `art/ui/arena/`.
 Screen: 960 x 540, nearest-neighbour scaling only. Everything is drawn at 1x; no blur, no soft gradients (tones step by 5-6).
 
+## Freeform scenes (the owner, 2026-12-18; this comes before any rule below that disagrees)
+"to many compartments it should look more freeform and unique to this game"; "Don't use those frames anymore"; "just use
+the 3d causeway map for the select"; "Make the field more like a glow from the ground"; of the select built on these: "Yes".
+
+- **No frames, cards, gates, arches or pillars on any screen.** The fight's own stage is the scene (`StageView`), and
+  what is live sits straight on it. No painted backdrop, no second set of plates.
+- **A fighter stands on the stage's floor** in `Tempest.field(on, feet, colour, t, since, big, front)`: a ring cut in the
+  stone, his colour pooled in it, a dithered glow rising round him and fading by his head, his shadow. Call it twice,
+  behind him and (motes) in front. Dim (40%) while he is choosing, full when locked in, up in a quarter second.
+- **Colour means who:** the player's colour, or the team's in a team match. A CPU is pale steel, `Tempest.CPU_LIGHT`.
+- **His name** is on a plaque under his feet, `Tempest.plaque(on, r, ready)`: bronze when ready, bare stone while choosing,
+  his coin on its left end. Status under it is plain outlined pixel text, never a boxed tag.
+- **Rosters and lists float on the scene:** busts cut out with no tile behind them, names under them in the 5x7 font.
+  A fighter not in the game yet is a dim stone relief. Text over the sky keeps 4.5:1 and a 1 px dark shadow.
+- The pieces are baked by `tools/art/ui/causeway_art.py`. Reference: the fighter select (`view/fighter_select.gd`).
+
 ## Palette
 Darkened 2026-12-18 (the owner: "the characters selection and stuff should be put in darker colours"): the stone sits at
 dusk, deep and a little plum, like the causeway and the archway side plates. Bronze, gold, crimson and the player
@@ -39,7 +55,7 @@ colours are unchanged, so they carry the light. Text on stone is cream or gilt, 
 ## Rules
 - **Stone:** low blotch, fine grain, stepped tones. Bevel: 1 px lighter on top and left, 2 px darker on bottom and right.
   Ashlar joints every 20-22 px, verticals staggered every 48 px, at 74-78% of the stone. A few hairline cracks; none behind text.
-- **Panel:** a sandstone slab with joints and a 1 px bronze outline (bright if active, dark if not), 1 px near-black outside it.
+- **Panel** (settings and dialogs only, never round a fighter): a sandstone slab with joints and a 1 px bronze outline (bright if active, dark if not), 1 px near-black outside it.
   Lists and grids sit on the dark wall panel instead.
 - **Plaque:** bronze face, 1 px dark bronze edge, an inner 1 px lighter line (only when taller than 14 px), gilt carved lettering.
   Names and labels go on plaques; never plain text on busy stone.
@@ -48,8 +64,7 @@ colours are unchanged, so they carry the light. Text on stone is cream or gilt, 
 - **Greek key:** a 7 px strip (6 px repeat), bronze on dark. Use under the title and at a panel's foot, nowhere behind text.
 - **Laurel:** a small gilt wreath, open at the top. Radius 13 beside titles, 7 beside a sub-line, 10 on a banner. At most two per panel.
 - **Banner:** crimson swallowtail on a bronze rod, two fold lines, one gilt laurel. Only in empty margins, never over content.
-- **Seat / showcase:** an arena gate: a semicircular arch with a voussoir ring, impost blocks and a bronze keystone; inside, a dark
-  wash in the player's colour, 18 px of raked sand, a torch glow from the foot and sparse dust. One figure per arch, nothing else behind it.
+- **Seat / showcase:** no gate any more: the fighter on the stage in his own light (Freeform scenes, above).
 - **Seal:** the player's colour as a wax blob with his tag pressed in (P1, CPU), top-left of his panel.
 - **Coin / token:** beaded bronze rim, player-colour enamel, struck number. Radius 11 at rest, 15 with a drop shadow when held.
 - **Not available:** bleached marble relief, dim name, dark bronze frame. **Locked:** travertine block with a carved "?".
@@ -79,9 +94,9 @@ On the select (`art/ui/arena/fx`, built by `tools/art/ui/arena_fx.py`):
 |---|---|---|
 | Chip drops on a tile | `chip_drop` 9 cells of 52 px: a ring of sparkles; the chip reaches its dock in 3 held steps | pixelfx pickups/collect-burst, gold, flash cut |
 | Chip lifts | the first 4 cells of `chip_drop`; in the hand it rides 1 px up and down, half a second each | same |
-| Fighter appears in a gate, or is picked | `gate_dust` 12 cells of 135 x 40 on the sand | pixelfx impacts/heavy-landing, sand, white cut |
-| Torchlight | `glow_<w>_0..2`: three Bayer-dithered levels (2 px cells), chosen by the pixelfx torch's own flame size | pixelfx fire/torch |
-| Embers in the arch | `motes` 40 cells at 2x, 6 frames each | pixelfx weather/fireflies, ember, night keyed out |
+| Fighter appears on the causeway, or is picked | `gate_dust` 12 cells of 135 x 40 at his feet | pixelfx impacts/heavy-landing, sand, white cut |
+| Embers | `motes` 40 cells at 2x, 6 frames each | pixelfx weather/fireflies, ember, night keyed out |
+| Fighter locked in | `field`: 5 cells bring the glow up (3 frames each), then 12 cells loop, 5 frames each | code-drawn (`causeway_art.py`) |
 | Drop refused ("coming soon") | the chip shakes `SHAKE`, whole pixels | code (positions only) |
 | READY TO FIGHT | a crimson cloth unrolls in ten 43 px folds, one a drawing; then the words, cut in | code (positions only) |
 

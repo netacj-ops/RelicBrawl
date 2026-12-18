@@ -27,7 +27,7 @@ SOURCES = [[ARENA / f"{n}.png" for n in ("top", "gate_216", "gate_empty_216", "t
                                          "coin_rim_15", "box_panel", "box_button", "box_button_hover", "box_field")],
            [Path("art/stages/causeway/far.png"), Path("art/stages/causeway/main.png")]]
 # pieces with no code-drawn twin: size, and the window that must stay clear (x, y, w, h) or None
-EXTRA = {"bg": ((960, 540), None), "side_l": ((124, 154), None), "side_r": ((124, 154), None),
+EXTRA = {"bg": ((960, 540), None),
          "tile_frame": ((70, 70), (3, 3, 64, 64)), "tile_frame_off": ((70, 70), (3, 3, 64, 64)),
          "tile_frame_on": ((70, 70), (3, 3, 64, 64)), "random_frame": ((70, 140), (3, 3, 64, 134)),
          "random_frame_on": ((70, 140), (3, 3, 64, 134))}

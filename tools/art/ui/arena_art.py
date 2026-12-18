@@ -223,7 +223,7 @@ if __name__=='__main__':
     for f in sorted(os.listdir('art/ui/raw/portraits')):  # the playable fighters' tiles, cut once from the 420 px raws
         if f.endswith('.png'): save('relief_'+f[:-4],relief_of_bust('art/ui/raw/portraits/'+f))
         if f.endswith('.png'): save('tile_'+f[:-4],Image.open('art/ui/raw/portraits/'+f).convert('RGB').resize((TILE,TILE),Image.LANCZOS).quantize(48,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert('RGB'))
-    for r in (11,15): save(f'coin_rim_{r}',disc(r,True)); save(f'coin_face_{r}',disc(r,False))
+    for r in (8,11,15): save(f'coin_rim_{r}',disc(r,True)); save(f'coin_face_{r}',disc(r,False))
     # the theme's 9-slice boxes (art/ui/tempest_theme.tres, Tempest.box): 24 px, margins 6; the panel 48 px, margins 8
     def box(n,face,edge,inner=None,rough=0.0):  # flat faces: a stretched centre would smear any grain
         b=stone(n,n,face,rough=rough); d=ImageDraw.Draw(b); d.rectangle((0,0,n-1,n-1),outline=(18,12,12)); d.rectangle((1,1,n-2,n-2),outline=edge)
