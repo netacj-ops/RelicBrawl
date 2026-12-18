@@ -6,10 +6,11 @@ extends Node
 ## fighter last had, so online peers hear the same, and pans it by where it happens on screen.
 
 const DIR := "res://art/sfx/"
-const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "hit_medium", "hit_heavy", "thump", "mat_steel", "mat_bronze",
-		"clank", "parry", "shield_block", "shield_break", "ko", "body_fall", "jump", "land", "grab", "throw", "footstool"]
+const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel", "mat_bronze", "clank", "parry",
+		"shield_block", "shield_break", "ko", "body_fall", "jump", "land", "grab", "throw", "footstool"]
 const TAKES := 5  # at most, a slot
-const VOICES := 10  # sounds at once: the oldest is cut
+const VOICES := 10  # sounds at once: a new one takes a free voice, else the oldest it outranks
+const RANK := {"ko": 2, "parry": 2, "jump": 0, "land": 0}  # the rest are 1: a footstep never cuts a KO or a parry
 const PITCH := 0.04  # ± a play's pitch
 const GAIN_DB := -12.0  # the takes are full-scale, and a hit stacks the blow, the blade and a thump
 const LEVEL_DB := 1.5  # ± a play's level
@@ -18,7 +19,9 @@ const PAN := 0.6  # how far left or right a sound at the screen's edge sits (1: 
 var takes: Dictionary = {}  # slot -> Array of AudioStream; {} without art/sfx
 var _voices: Array[AudioStreamPlayer] = []
 var _panners: Array[AudioEffectPanner] = []
-var _voice := 0
+var _rank: PackedInt32Array = []  # each voice's sound's RANK
+var _when: PackedInt32Array = []  # and its start, in plays: the oldest is cut first
+var _plays := 0
 var _last: Dictionary = {}  # "slot/fighter" -> the take he last had
 
 
@@ -48,6 +51,8 @@ func _ready() -> void:
 		p.bus = name
 		add_child(p)
 		_voices.append(p)
+	_rank.resize(VOICES)
+	_when.resize(VOICES)
 
 
 ## Take index for a play: the hash's pick, moved on one if that is the take this fighter had last (pure: tested).
@@ -65,10 +70,28 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
 	var key := "%s/%d" % [slot, who]
 	var k := pick(h, a.size(), int(_last.get(key, -1)))
 	_last[key] = k
-	var p: AudioStreamPlayer = _voices[_voice]
-	_panners[_voice].pan = clampf(x, -1.0, 1.0) * PAN
-	_voice = (_voice + 1) % VOICES
+	var v := _free(int(RANK.get(slot, 1)))
+	if v < 0:  # every voice holds a sound that outranks it
+		return
+	var p: AudioStreamPlayer = _voices[v]
+	_panners[v].pan = clampf(x, -1.0, 1.0) * PAN
 	p.stream = a[k]
 	p.pitch_scale = 1.0 + PITCH * (float((h >> 8) & 255) / 127.5 - 1.0)
 	p.volume_db = GAIN_DB + db + LEVEL_DB * (float((h >> 16) & 255) / 127.5 - 1.0)
 	p.play()
+
+
+## The voice for a sound of this rank: a silent one, else the oldest whose sound it ranks at or above; -1: none.
+func _free(rank: int) -> int:
+	var best := -1
+	for k in _voices.size():
+		if not _voices[k].playing:
+			best = k
+			break
+		if _rank[k] <= rank and (best < 0 or _when[k] < _when[best]):
+			best = k
+	if best >= 0:
+		_plays += 1
+		_rank[best] = rank
+		_when[best] = _plays
+	return best

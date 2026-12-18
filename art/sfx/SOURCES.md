@@ -24,21 +24,11 @@ Every sound in art/sfx is mixed by tools/art/sfx/pick_sfx.py from CC0 packs (htt
 | grab | RPG Sound Pack, artisticdude (opengameart.org/content/rpg-sound-pack) | RPG Sound Pack/inventory/armor-light.wav | CC0 1.0 |
 | grab | RPG Sound Pack, artisticdude (opengameart.org/content/rpg-sound-pack) | RPG Sound Pack/inventory/chainmail1.wav | CC0 1.0 |
 | grab | RPG Sound Pack, artisticdude (opengameart.org/content/rpg-sound-pack) | RPG Sound Pack/inventory/chainmail2.wav | CC0 1.0 |
-| hit_heavy | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit02.mp3.flac | CC0 1.0 |
-| hit_heavy | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit07.mp3.flac | CC0 1.0 |
-| hit_heavy | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit08.mp3.flac | CC0 1.0 |
-| hit_heavy | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit20.mp3.flac | CC0 1.0 |
-| hit_heavy | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit35.mp3.flac | CC0 1.0 |
 | hit_light | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit06.mp3.flac | CC0 1.0 |
 | hit_light | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit10.mp3.flac | CC0 1.0 |
 | hit_light | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit13.mp3.flac | CC0 1.0 |
 | hit_light | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit16.mp3.flac | CC0 1.0 |
 | hit_light | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit23.mp3.flac | CC0 1.0 |
-| hit_medium | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit21.mp3.flac | CC0 1.0 |
-| hit_medium | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit24.mp3.flac | CC0 1.0 |
-| hit_medium | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit26.mp3.flac | CC0 1.0 |
-| hit_medium | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit34.mp3.flac | CC0 1.0 |
-| hit_medium | 37 hits/punches, Independent.nu (opengameart.org/content/37-hitspunches) | hits/hit37.mp3.flac | CC0 1.0 |
 | jump | Kenney RPG Audio (kenney.nl) | Audio/cloth1.ogg | CC0 1.0 |
 | jump | Kenney RPG Audio (kenney.nl) | Audio/cloth2.ogg | CC0 1.0 |
 | jump | Kenney RPG Audio (kenney.nl) | Audio/cloth3.ogg | CC0 1.0 |

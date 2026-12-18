@@ -3,7 +3,8 @@ extends Node2D
 ## Hit sparks, shield rings, flashes, dust and KO bursts from the sim's events, and the screen shake (MVP §11
 ## Track D). The drawn sheets of art/fx/ (code-drawn by pixelfx) show where they exist; code draws any sheet that
 ## is missing. The shake thresholds are Ultimate's (LIKELY); the sizes and lengths are ours.
-## Draws in world px: main.gd scales this node by VIEW_SCALE. View only, so floats and randf() are fine.
+## Draws in world px: main.gd scales this node by VIEW_SCALE. View only, so floats are fine, but no random
+## numbers: peers and replays show the same.
 
 const SCREEN := Rect2(0, 0, 480, 270)
 const SPARK := Color("fff4c0")
@@ -15,7 +16,8 @@ const STRONG_KB := 120
 const BACK_FOOT := 3.0  # world px behind the ground point, where a dash or a skid kicks up dust (ours)
 const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at his chest (ours)
 const GLINT_COLOUR := Color(0.78, 0.72, 1.0)  # pale blue-violet like Ultimate's twinkle, no player's colour
-## hit_light, hit_medium and hit_heavy are fist recordings. A sword connects with a swish and the blade's metal.
+const WITHDRAW_AGE := 8  # frames: a rollback's wrong guess is taken back sooner than this (FINAL_PLAN row 14)
+## hit_light is a fist recording, kept for the pummel. A sword connects with a swish and the blade's metal.
 const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
 	"getup_attack"]
 
@@ -37,8 +39,8 @@ var names := PackedStringArray()  # who each player is, set by main.gd: the Glad
 var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
 var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
-var _shake_px := 0.0
-var _shake_left := 0
+var _shakes: Array[Dictionary] = []  # {px, left, age, key}: each its own size and end, a weak one never takes a strong one's
+var _key: Variant = null  # the event being shown's key (net/rollback.gd), put on what it starts so withdraw() finds it
 
 
 func _init() -> void:
@@ -88,6 +90,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
 	flash = maxi(flash - 1, 0)
 	for e in events:
+		_frame = int(e.get("f", frame))  # its own frame: an event a rollback hands out late still picks the same take
+		_key = e.get("key")
 		var at := Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB
 		match String(e.type):
 			"hit":
@@ -154,12 +158,24 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_fx[-1].blast = at
 				_on_edge(_fx[-1])
 				_shake(6.0, 18)
+	_frame = frame
+	_key = null
 	_dust(fighters, frame)
 	queue_redraw()
-	if _shake_left <= 0:
+	var px := 0.0
+	for s in _shakes:
+		px = maxf(px, s.px)
+		s.left -= 1
+		s.age += 1
+	_shakes = _shakes.filter(func(s: Dictionary) -> bool: return s.left > 0)
+	if px == 0.0:
 		return Vector2.ZERO
-	_shake_left -= 1
-	return Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)).normalized() * _shake_px
+	return Vector2.from_angle(_unit(frame) * TAU) * px
+
+
+## 0 to 1 from a hash of the sim frame and a salt: the same frames shake and turn the same.
+func _unit(frame: int, salt: Variant = 0) -> float:
+	return float(hash([frame, salt]) & 0xffff) / 65536.0
 
 
 ## The sparks are drawn with their long ray pointing right, along the blow: mirrored when the event's world `angle`
@@ -190,7 +206,7 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 	if not _sheet("hit_meteor" if tags.has("meteor") else sheet, at, Color.WHITE, turn, flip):
 		var size: float = minf(8.0 + kb / 8.0, 36.0)
 		_spawn("meteor" if tags.has("meteor") else "spark", at, 10, size, METEOR if tags.has("meteor") else SPARK,
-			randf() * TAU)
+			_unit(_frame, at) * TAU)
 	if e.get("tumble", false):  # Ultimate's 50 and 70 frames of hitstun
 		if kb >= 175:
 			_shake(5.0, 12)
@@ -229,7 +245,7 @@ func _slash_slot(move_id: int) -> String:
 
 
 func _spawn(kind: String, at: Vector2, life: int, size: float, colour: Color, angle := 0.0) -> void:
-	_fx.append({kind = kind, at = at, age = 0, life = life, size = size, colour = colour, angle = angle})
+	_fx.append({kind = kind, at = at, age = 0, life = life, size = size, colour = colour, angle = angle, key = _key})
 
 
 ## A KO burst on the camera's view's edge nearest its blast point, pointing at the view's centre.
@@ -245,7 +261,7 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 		return false
 	var s: Dictionary = sheets[fx_name]
 	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, size = 0.0, colour = colour, angle = angle,
-		flip = flip})
+		flip = flip, key = _key})
 	return true
 
 
@@ -306,15 +322,25 @@ func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int) -> void
 
 
 func _shake(px: float, frames: int) -> void:
-	_shake_px = maxf(_shake_px if _shake_left > 0 else 0.0, px)
-	_shake_left = maxi(_shake_left, frames)
+	_shakes.append({px = px, left = frames, age = 0, key = _key})
+
+
+## Online, the keys of events a rollback showed but did not make again: their spark, dust and shake go if under
+## WITHDRAW_AGE frames old (older ones have been seen; taking them back would flicker). Sounds are never cut.
+func withdraw(keys: Array) -> void:
+	if keys.is_empty():
+		return
+	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
+	_fx = _fx.filter(keep)
+	_shakes = _shakes.filter(keep)
+	queue_redraw()
 
 
 ## Paused or on a screen: no flash, no shake. True when there was one to drop, so the caller re-places the camera.
 func calm() -> bool:
-	var had: bool = flash > 0 or _shake_left > 0
+	var had: bool = flash > 0 or not _shakes.is_empty()
 	flash = 0
-	_shake_left = 0
+	_shakes.clear()
 	if had:
 		queue_redraw()
 	return had
@@ -323,8 +349,11 @@ func calm() -> bool:
 func clear() -> void:
 	_fx.clear()
 	_was.clear()
+	_was_f.clear()
+	_was_ff.clear()
+	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one
 	flash = 0
-	_shake_left = 0
+	_shakes.clear()
 	queue_redraw()
 
 

@@ -2,8 +2,6 @@
  "_note": "Fight sound slots and their variant counts: art/sfx/<slot>_<k>.ogg, played by view/sfx.gd. Made by tools/art/sfx/pick_sfx.py.",
  "slots": {
   "hit_light": 5,
-  "hit_medium": 5,
-  "hit_heavy": 5,
   "thump": 4,
   "mat_steel": 5,
   "mat_bronze": 5,

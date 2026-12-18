@@ -322,3 +322,123 @@ func test_a_fight_sound_sits_twelve_db_under_the_take() -> void:
 ## art/fx/gladiator/slash.json's first trail frame for a move: the swing sound plays with it.
 func _trail_start(move: String) -> int:
 	return int(JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/gladiator/slash.json")).slash[move].start)
+
+
+
+## Stream 11 (FINAL_PLAN section 4): each shake keeps its own size and end. A strong one (5 px, 12 frames) with a weak
+## one (2 px, 6 frames) starting near its end: the weak size once the strong one is over, not the strong one's.
+func test_a_weak_shake_after_a_strong_one_keeps_its_own_size() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var none: Array[Dictionary] = []
+	var strong := {"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 200, "tumble": true}
+	var weak := {"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 130, "tumble": true}
+	assert_almost_eq(fx.step(_one(strong), [], 1).length(), 5.0, 0.001, "the strong shake")
+	for k in 9:
+		fx.step(none, [], 2 + k)
+	assert_almost_eq(fx.step(_one(weak), [], 11).length(), 5.0, 0.001, "the strong one still has 2 frames")
+	assert_almost_eq(fx.step(none, [], 12).length(), 5.0, 0.001, "its last frame")
+	assert_almost_eq(fx.step(none, [], 13).length(), 2.0, 0.001, "then the weak one's own size")
+	for k in 3:
+		fx.step(none, [], 14 + k)
+	assert_eq(fx.step(none, [], 17), Vector2.ZERO, "and its own end: 6 frames")
+
+
+## The shake's direction and a drawn spark's turn come from the frame, not randf: the same steps, the same offsets.
+func test_the_same_events_shake_the_same_twice() -> void:
+	var runs: Array = []
+	var none: Array[Dictionary] = []
+	for run in 2:
+		var fx: Effects = autofree(Effects.new())
+		fx.sheets = {}  # the code spark: its angle was randf's
+		var out: Array = []
+		out.append(fx.step(_one({"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 200, "tumble": true}), [], 30))
+		out.append(fx._fx[0].angle)
+		for k in 5:
+			out.append(fx.step(none, [], 31 + k))
+		runs.append(out)
+	assert_eq(runs[0], runs[1])
+	assert_ne(runs[0][2], runs[0][3], "it still moves frame to frame")
+	assert_false(FileAccess.get_file_as_string("res://view/effects.gd").contains("randf"), "no randf in effects.gd")
+
+
+## clear() forgets the sounds heard: a rematch restarts the sim frames and its first landing is heard.
+func test_a_rematch_plays_the_first_landing_sound() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var f := Fighter.new()
+	var fighters := [f]
+	var none: Array[Dictionary] = []
+	for match_no in 2:
+		f.state = S.AIR
+		f.state_frame = 0
+		fx.step(none, fighters, 9)
+		f.state = S.LANDING
+		fx.step(none, fighters, 10)
+		assert_eq(fx.plays, match_no + 1, "match %d lands with a sound" % (match_no + 1))
+		fx.clear()
+
+
+## A throw that tumbles shakes as a hit does (its `tumble` comes from the sim); one that does not, does not.
+func test_a_throw_with_tumble_starts_a_shake() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var pair: Array = [Fighter.new(), Fighter.new()]
+	var e := {"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1, "f": 5}
+	assert_eq(fx.step(_one(e), pair, 5), Vector2.ZERO, "no tumble: no shake")
+	e.tumble = true
+	assert_almost_eq(fx.step(_one(e), pair, 6).length(), 2.0, 0.001, "tumble: the hit's shake")
+
+
+## The take comes from the event's own frame `f`: the same event handed out 3 frames late by a rollback sounds the same.
+func test_the_same_event_delivered_late_picks_the_same_take() -> void:
+	var lasts: Array = []
+	var n := 0
+	var e := {"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 30, "kb": 40,
+		"move": Moves.NAMES.find("jab1"), "f": 10}
+	for at in [10, 13]:
+		var fx := _heard()
+		fx.step(_one(e), [], at)
+		lasts.append(fx.sound._last.duplicate())
+		n = fx.sound.takes["whiff_light"].size()
+	assert_eq(lasts[0], lasts[1])
+	assert_eq(lasts[0]["whiff_light/0"], Sfx.pick(hash(["whiff_light", 0, 10]) & 0x7fffffff, n, -1), "frame 10's take")
+
+
+## withdraw(): a wrongly guessed event's spark and shake go while under 8 frames old; an older one stays.
+func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
+	var fx: Effects = autofree(Effects.new())
+	fx.sheets = {}  # the code spark lives 10 frames: long enough to be 9 frames old
+	var none: Array[Dictionary] = []
+	var key := [40, "hit", 0, 1]
+	var e := {"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 200, "tumble": true, "key": key, "f": 40}
+	fx.step(_one(e), [], 40)
+	fx.step(_one({"type": "hit", "target": 0, "x": 0, "y": 0, "damage": 40, "kb": 80, "key": [40, "hit", 1, 0]}), [], 41)
+	fx.withdraw([key])
+	assert_eq(fx._fx.size(), 1, "its spark is gone; the other hit's stays")
+	assert_eq(fx.step(none, [], 42), Vector2.ZERO, "and its shake")
+	fx.clear()
+	fx.step(_one(e), [], 40)
+	for k in 9:
+		fx.step(none, [], 41 + k)
+	assert_eq(fx._fx[0].age, 9)
+	fx.withdraw([key])
+	assert_eq(_kinds(fx), ["spark"], "9 frames old: it has been seen, it stays")
+	fx.withdraw([])
+	assert_eq(_kinds(fx), ["spark"], "nothing listed: nothing goes")
+
+
+## The voices go by rank: a run of landings takes the free and the movement voices, never the KO's.
+func test_twelve_footsteps_after_a_ko_leave_the_ko_voice_playing() -> void:
+	var s: Sfx = add_child_autofree(Sfx.new())
+	s.play("ko", 0, 1, 0.0)
+	var ko: Array = s.takes["ko"]
+	for k in 12:
+		s.play("land", 1, 2 + k, 0.0)
+	var held := s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing and ko.has(p.stream))
+	assert_eq(held.size(), 1, "the KO still sounds")
+
+
+## The fist takes no sound used are gone: hit_light stays for the pummel.
+func test_the_unused_fist_slots_are_gone() -> void:
+	for slot: String in ["hit_medium", "hit_heavy"]:
+		assert_false(Sfx.SLOTS.has(slot), slot)
+		assert_false(ResourceLoader.exists("res://art/sfx/%s_0.ogg" % slot), slot + "'s takes")
+	assert_true(Sfx.SLOTS.has("hit_light"), "the pummel's")

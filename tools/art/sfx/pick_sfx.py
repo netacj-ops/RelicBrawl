@@ -35,8 +35,6 @@ def V(*layers):
 HITS = lambda names, pitch: [V(("oga_hits", f"hit{n:02d}.mp3.flac", 0, 0, pitch)) for n in names]
 RECIPE = {
     "hit_light": (-7, HITS([16, 23, 13, 6, 10], 1.05)),
-    "hit_medium": (-4, HITS([34, 26, 21, 37, 24], 1.0)),
-    "hit_heavy": (-2, HITS([20, 7, 2, 8, 35], 0.9)),
     "thump": (-3, [V(("impact", f"impactSoft_heavy_00{n}.ogg", 0, 0, 0.6)) for n in range(4)]),
     "mat_steel": (-6, [V(("impact", f"impactMetal_light_00{n}.ogg", 0, 0, 1.0)) for n in range(5)]),
     "mat_bronze": (-6, [V(("impact", f"impactPlate_light_00{n}.ogg", 0, 0, 0.9)) for n in range(5)]),
