@@ -43,6 +43,92 @@ func test_gladiator_frames_load_and_the_hit_pose_covers_the_active_frames() -> v
 	assert_false(p.play("no_such_move", 0))
 
 
+## FEEL 5.3's lock test, every fighter (overhaul stream 3): each move's strip is as long as the move, its "active"
+## windows are the union of the move's hitbox windows, merged where they touch, a drawing starts on each window's first
+## frame, and his slash sheet starts the frame before the first active one. The frames come from content/moves, not
+## from the strip's or the slash's own JSON. (The merged rule needs no exemption: the Gladiator's nair is one window.)
+func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
+	var bad := PackedStringArray()
+	var sheets := 0
+	for fighter in Sim.fighter_list():
+		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
+		var man := _json("res://art/frames/%s/%s.json" % [fighter, fighter])
+		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
+		for mv in moves.list:
+			var at := "%s %s" % [fighter, mv.name]
+			var e: Dictionary = man.anims.get(mv.name, {})
+			if e.is_empty():
+				bad.append(at + ": no strip")
+				continue
+			var windows := _merged_windows(mv)
+			var active := []
+			for w: Array in e.get("active", []):
+				active.append([int(w[0]), int(w[1])])
+			var starts := []
+			for t: Variant in e.at:
+				starts.append(int(t))
+			if int(e.len) != mv.len:
+				bad.append("%s: the strip is %d frames long, the move %d" % [at, int(e.len), mv.len])
+			if active != windows:
+				bad.append("%s: the strip's active windows are %s, the move's hitboxes are out on %s" % [at, active, windows])
+			for w: Array in windows:
+				if not starts.has(w[0]):
+					bad.append("%s: no drawing starts on frame %d, the first of window %s" % [at, w[0], w])
+			var s: Dictionary = slash.get(mv.name, {})
+			sheets += int(not s.is_empty())
+			if not s.is_empty() and not windows.is_empty() and int(s.start) != windows[0][0] - 1:
+				bad.append("%s: the slash starts on frame %d, not %d (the first active frame - 1)" % [at, int(s.start), windows[0][0] - 1])
+	assert_eq(sheets, 32, "a slash sheet for each of both fighters' 16 moves")
+	assert_true(bad.is_empty(), "\n".join(bad))
+
+
+## Every fighter's strips load with no error, and none is over 4096 px a side (the limit of web and older GPUs).
+func test_every_strip_loads_and_fits_in_4096_px() -> void:
+	for fighter in Sim.fighter_list():
+		var dir := "res://art/frames/" + fighter
+		var got := FramePlayer.load_strips(dir, _json("%s/%s.json" % [dir, fighter]))
+		assert_eq(got.errors, PackedStringArray(), fighter)
+		assert_gt(got.strips.size(), 50, fighter + ": his strips")
+		for anim: String in got.strips:
+			var size: Vector2 = got.strips[anim].get_size()
+			assert_true(size.x <= 4096 and size.y <= 4096, "%s %s is %s" % [fighter, anim, size])
+
+
+## A broken manifest (a strip that is not there, a cell count the strip does not have) gives one clear line per strip.
+func test_a_broken_manifest_names_each_broken_strip() -> void:
+	var dir := "res://art/frames/ronin"
+	var man := _json(dir + "/ronin.json")
+	man.anims.fair.png = "no_such_strip.png"
+	man.anims.fsmash.frames = int(man.anims.fsmash.frames) + 16  # a third row the strip does not have
+	var got := FramePlayer.load_strips(dir, man)
+	var errors: PackedStringArray = got.errors
+	assert_eq(errors.size(), 2, "\n".join(errors))
+	var all := "\n".join(errors)
+	assert_string_contains(all, "fair: strip res://art/frames/ronin/no_such_strip.png is missing")
+	assert_string_contains(all, "fsmash: strip res://art/frames/ronin/fsmash.png is")
+	assert_false(got.strips.has("fair") or got.strips.has("fsmash"), "a broken strip is left out")
+	assert_true(got.strips.has("jab1"), "the others still load")
+
+
+## The move's hitbox windows as [first, last] frames, merged where they touch or overlap.
+static func _merged_windows(mv: Moves.Move) -> Array:
+	var out := []
+	for f in mv.len:
+		var on := false
+		for h in mv.hitboxes:
+			on = on or (f >= h.first and f <= h.last)
+		if on and not out.is_empty() and out[-1][1] == f - 1:
+			out[-1][1] = f
+		elif on:
+			out.append([f, f])
+	return out
+
+
+static func _json(path: String) -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+
 func test_a_warrior_without_frames_plays_nothing() -> void:
 	var p := FramePlayer.new("nobody")
 	add_child_autofree(p)

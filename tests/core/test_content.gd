@@ -292,6 +292,84 @@ func test_short_hop_aerials_hit_a_standing_fighter() -> void:
 	assert_true(bad.is_empty(), "a short-hop aerial should touch on 2 or more frames:\n" + "\n".join(bad))
 
 
+## Overhaul stream 3: every sweetspot of every fighter can land, on a band of 4 px or more. A standing target is moved
+## past the attacker 1/4 px at a time, sideways on his floor, and up and down through the sweetspot's own x (the dair's
+## meteor and the up-moves' tips only land on a target above or below). Where the move's first touch is the
+## sweetspot, it lands; its band is how wide those places are, added up along the scan (stream 1's measure: the
+## fsmash tip lands 3 px out on frame 13 and 2 px further on frame 14, a band of 5). A sweetspot is an id with its
+## "back" and "late" tags: the entries that split it by drawing are one sweetspot. Geometry only, frame by frame through the move, as
+## Sim.hitboxes() (without the sweep) and Sim._first_touch() (file order) see it.
+func test_every_sweetspot_can_land() -> void:
+	var bad := PackedStringArray()
+	for fighter in Sim.fighter_list():
+		var mvs := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
+		for mv in mvs.list:
+			var sweet := {}  # "id [back] [late]" -> its entries
+			for n in mv.hitboxes.size():
+				var h: Moves.Hitbox = mv.hitboxes[n]
+				if h.tags.has("sweetspot"):
+					var key := "id %d%s%s" % [h.id, " back" if h.tags.has("back") else "", " late" if h.tags.has("late") else ""]
+					sweet[key] = sweet.get(key, []) + [n]
+			if sweet.is_empty():
+				continue
+			var boxes := _boxes_by_frame(mv)
+			var scans := [_first_touches(boxes, range(-100 * SUB, 100 * SUB + 1, SUB / 4).map(
+					func(x: int) -> Vector2i: return Vector2i(x, 0)))]
+			for key: String in sweet:
+				var band := 0
+				for n: int in sweet[key]:
+					var x: int = mv.hitboxes[n].x * SUB
+					scans.append(_first_touches(boxes, range(-120 * SUB, 80 * SUB + 1, SUB / 4).map(
+							func(y: int) -> Vector2i: return Vector2i(x, y))))
+				for scan: Array in scans:
+					band = maxi(band, _landings(scan, sweet[key]))
+				if band < 16:
+					bad.append("%s %s sweetspot %s: its widest band is %.2f px" % [fighter, mv.name, key, band / 4.0])
+	assert_true(bad.is_empty(), "every sweetspot should land on a band of 4 px or more:\n" + "\n".join(bad))
+
+
+## Per move frame, the move's hitboxes out then, as Sim.hitboxes() makes them for an attacker at (0, 0) facing right.
+static func _boxes_by_frame(mv: Moves.Move) -> Array:
+	var out := []
+	for f in mv.len:
+		var boxes: Array[PackedInt32Array] = []
+		for n in mv.hitboxes.size():
+			var h: Moves.Hitbox = mv.hitboxes[n]
+			if f >= h.first and f <= h.last:
+				boxes.append(PackedInt32Array([h.x * SUB, h.y * SUB, h.x2 * SUB, h.y2 * SUB, h.r * SUB, n]))
+		if not boxes.is_empty():
+			out.append(boxes)
+	return out
+
+
+## For a standing target's feet at each place (sub-pixels), the hitbox entry of the move's first touch, or -1.
+static func _first_touches(boxes: Array, places: Array) -> Array:
+	var out := []
+	for p: Vector2i in places:
+		var hurts: Array[PackedInt32Array] = []
+		var hs: Array[int] = Fighter.HURT_STAND
+		for part in 3:
+			var i: int = part * 4
+			hurts.append(PackedInt32Array([p.x + hs[i] * SUB, p.y + hs[i + 1] * SUB, p.x + hs[i + 2] * SUB,
+				p.y + hs[i + 3] * SUB, hs[12] * SUB, part, 0]))
+		var first := -1
+		for frame_boxes: Array[PackedInt32Array] in boxes:
+			var touch := Sim._first_touch(frame_boxes, hurts)
+			if not touch.is_empty():
+				first = touch[0][5]
+				break
+		out.append(first)
+	return out
+
+
+## How many of the places a scan tried had one of these entries as the first touch.
+static func _landings(values: Array, entries: Array) -> int:
+	var n := 0
+	for v: int in values:
+		n += int(entries.has(v))
+	return n
+
+
 ## Target 4.
 func test_no_ground_attack_is_punishable_on_hit() -> void:
 	if not _moves_loaded():

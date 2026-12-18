@@ -1,13 +1,17 @@
 """Do a fighter's hitboxes sit on what is drawn?  (audit ANIM-7: "attacks hit beyond anything drawn")
 
   python tools/art/model3d/hitfit.py ronin content/moves/katana.json [--fit] [--sheet out.png]
+  python tools/art/model3d/hitfit.py --check        every fighter in content/fighters (run_checks.ps1's art gate)
 
 For every hitbox and every game frame it is active, takes the drawing on screen that frame (art/frames/<fighter>) and
 measures, in art pixels, how far each hitbox centre is from the nearest drawn pixel (with the move's slash-effect
 sheet from art/fx/<fighter>/slash.json laid over it, if it has one). A centre more than GAP off the
 drawing is reported; exit code 1 if any. Hitbox numbers are game px from the feet, y up negative, 2 art px each.
 --sheet writes one picture per drawing that is on screen while a hitbox is out, with the hitboxes drawn on it, to look at.
---fit first pulls each off-drawing centre just onto the drawing (see fit).
+--fit first pulls each off-drawing centre just onto the drawing (see fit). It measures exactly what the check measures,
+so after --fit the check passes. It knows only the art, not the game: it can pull a sweetspot inside its own move's
+other hitbox or cost reach a test counts on, so after a fit run the suite (tests/core/test_content.gd checks every
+sweetspot still lands with a band of 4 px or more, and the short-hop and reach targets).
 """
 import json
 import sys
@@ -17,7 +21,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
-from redraw import sword  # noqa: E402
 from strips import cell_box  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,18 +29,40 @@ GAP = 5          # art px a hitbox centre may sit off the drawing (a swing's blu
 
 def drawing(man, strip, f, name):
     a = man["anims"][name]
-    cw, ch = man["cell"]
     i = max(k for k, t in enumerate(a["at"]) if t <= f)
     return i, strip.crop(cell_box(man, i))  # strips wrap into rows of 16 (stream 12)
 
 
-def fit(fighter, moves_path):
-    """Moves each hitbox centre that sits more than GAP off the drawing straight toward the nearest drawn pixel, only
-    until it is GAP away: the smallest change, so the moves keep the reach the balance check tuned. A hitbox that stays
-    out over several drawings becomes one entry per drawing (same id, so it still hits once). Sizes, frames and
-    strengths are not touched."""
+def load(fighter):
+    """The fighter's frame manifest and slash-effect entries, and the folder of each."""
     frames = ROOT / "art/frames" / fighter
     man = json.loads((frames / f"{fighter}.json").read_text("utf-8"))
+    fxj = ROOT / "art/fx" / fighter / "slash.json"       # slash-effect sheets drawn over the frames count as drawn
+    fx = json.loads(fxj.read_text("utf-8"))["slash"] if fxj.exists() else {}
+    return man, frames, fx, fxj.parent
+
+
+def on_screen(man, strip, fx, fxdir, name, f):
+    """What is drawn on move frame f: (drawing, slash cell or -1, picture). The check and the fit both measure this."""
+    i, cell = drawing(man, strip, f, name)
+    e = fx.get(name)
+    k = (f - e["start"]) // e["ticks"] if e else -1
+    if e and 0 <= k < e["frames"]:
+        cw, ch = e["cell"]
+        cell = cell.copy()
+        cell.alpha_composite(Image.open(fxdir / e["file"]).convert("RGBA").crop((cw * k, 0, cw * k + cw, ch)))
+    else:
+        k = -1
+    return i, k, cell
+
+
+def fit(fighter, moves_path):
+    """Moves each hitbox centre that sits more than GAP off the drawing straight toward the nearest drawn pixel, only
+    until it is GAP away: the smallest change, so the moves keep the reach the balance check tuned. A hitbox whose
+    centre must sit in different places on different frames becomes one entry per run of frames that share a place
+    (same id, so it still hits once); a hitbox that needs no move is left as it is. Sizes, frames and strengths are
+    not touched."""
+    man, frames, fx, fxdir = load(fighter)
     (ax, ay) = man["anchor"]
     text = (ROOT / moves_path).read_text("utf-8")
     moves = json.loads(text)["moves"]
@@ -46,36 +71,40 @@ def fit(fighter, moves_path):
         pos = text.index(f'"{name}": {{', pos)
         strip = Image.open(frames / man["anims"][name]["png"]).convert("RGBA")
         for hb in mv.get("hitboxes", []):
-            segs = []                                    # [drawing, first frame, last frame]
+            groups = []                                  # [{key: (x, y)}, first frame, last frame]
             for f in range(hb["from"], hb["to"] + 1):
-                i = drawing(man, strip, f, name)[0]
-                if segs and segs[-1][0] == i:
-                    segs[-1][2] = f
-                else:
-                    segs.append([i, f, f])
-            pos = text.index('{"id":', pos)
-            end = text.index("}", pos) + 1
-            indent = text[text.rindex(chr(10), 0, pos) + 1:pos]
-            lines = []
-            for i, f0, f1 in segs:
-                ys, xs = np.nonzero(np.array(drawing(man, strip, f0, name)[1])[..., 3])
-                line = text[pos:end]
-                if len(segs) > 1:
-                    old = f'"from": {hb["from"]}, "to": {hb["to"]},'
-                    assert line.count(old) == 1, f"{name} hitbox {hb['id']}: {old} not found once"
-                    line = line.replace(old, f'"from": {f0}, "to": {f1},')
+                ys, xs = np.nonzero(np.array(on_screen(man, strip, fx, fxdir, name, f)[2])[..., 3])
+                new = {}
                 for key in ("x", "x2"):
                     if key not in hb:
                         continue
                     yk = "y" + key[1:]
+                    new[key] = (hb[key], hb[yk])
                     px, py = ax + 2 * hb[key], ay - 1 + 2 * hb[yk]
                     d = np.hypot(xs - px, ys - py)
                     k = int(d.argmin())
                     if d[k] <= GAP:
                         continue
                     t = (d[k] - GAP + 1) / d[k]          # +1: whole game px round toward the drawing
-                    nx = round((px + (xs[k] - px) * t - ax) / 2)
-                    ny = round((py + (ys[k] - py) * t - (ay - 1)) / 2)
+                    new[key] = (round((px + (xs[k] - px) * t - ax) / 2), round((py + (ys[k] - py) * t - (ay - 1)) / 2))
+                if groups and groups[-1][0] == new:
+                    groups[-1][2] = f
+                else:
+                    groups.append([new, f, f])
+            pos = text.index('{"id":', pos)
+            end = text.index("}", pos) + 1
+            indent = text[text.rindex(chr(10), 0, pos) + 1:pos]
+            lines = []
+            for new, f0, f1 in groups:
+                line = text[pos:end]
+                if len(groups) > 1:
+                    old = f'"from": {hb["from"]}, "to": {hb["to"]},'
+                    assert line.count(old) == 1, f"{name} hitbox {hb['id']}: {old} not found once"
+                    line = line.replace(old, f'"from": {f0}, "to": {f1},')
+                for key, (nx, ny) in new.items():
+                    yk = "y" + key[1:]
+                    if (nx, ny) == (hb[key], hb[yk]):
+                        continue
                     old = f'"{key}": {hb[key]}, "{yk}": {hb[yk]},'
                     assert line.count(old) == 1, f"{name} hitbox {hb['id']}: {old} not found once"
                     line = line.replace(old, f'"{key}": {nx}, "{yk}": {ny},')
@@ -88,24 +117,15 @@ def fit(fighter, moves_path):
 
 
 def main(fighter, moves_path, sheet=None):
-    frames = ROOT / "art/frames" / fighter
-    man = json.loads((frames / f"{fighter}.json").read_text("utf-8"))
+    man, frames, fx, fxdir = load(fighter)
     (cw, ch), (ax, ay) = man["cell"], man["anchor"]
     moves = json.loads((ROOT / moves_path).read_text("utf-8"))["moves"]
-    fxj = ROOT / "art/fx" / fighter / "slash.json"       # slash-effect sheets drawn over the frames count as drawn
-    fx = json.loads(fxj.read_text("utf-8"))["slash"] if fxj.exists() else {}
     bad, shots = 0, {}
     for name, mv in moves.items():
         strip = Image.open(frames / man["anims"][name]["png"]).convert("RGBA")
         for hb in mv.get("hitboxes", []):
             for f in range(hb["from"], hb["to"] + 1):
-                i, cell = drawing(man, strip, f, name)
-                e = fx.get(name)
-                if e and 0 <= (f - e["start"]) // e["ticks"] < e["frames"]:
-                    k = (f - e["start"]) // e["ticks"]
-                    fxs = Image.open(fxj.parent / e["file"]).convert("RGBA")
-                    cell = cell.copy()
-                    cell.alpha_composite(fxs.crop((cw * k, 0, cw * k + cw, ch)))
+                i, _, cell = on_screen(man, strip, fx, fxdir, name, f)
                 ys, xs = np.nonzero(np.array(cell)[..., 3])
                 pts = [(hb["x"], hb["y"])] + ([(hb["x2"], hb["y2"])] if "x2" in hb else [])
                 shot = shots.setdefault((name, i), (cell.copy(), f))
@@ -128,7 +148,18 @@ def main(fighter, moves_path, sheet=None):
     return 1 if bad else 0
 
 
+def check():
+    """Every fighter in content/fighters against his own moves: 1 if any centre is off his drawings."""
+    worst = 0
+    for p in sorted((ROOT / "content/fighters").glob("*.json")):
+        moves = json.loads(p.read_text("utf-8"))["moves"]
+        worst = max(worst, main(p.stem, f"content/moves/{moves}.json"))
+    return worst
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(check())
     if "--fit" in sys.argv:
         fit(sys.argv[1], sys.argv[2])
     sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None))
