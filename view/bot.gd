@@ -15,6 +15,8 @@ const ACT_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TURN, S.TEETER, S.RU
 const DROP_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TEETER]  # rule 15: may drop through
 const GETUP_NEAR := 48  # px: a target this near gets the getup attack or a roll away (rule 8a)
 const GETUP_ROOM := 72  # px: a roll needs this much stage on its side, or it goes the other way
+const KEEP_STATES: Array[int] = [S.SHIELD, S.SHIELD_STUN, S.JUMPSQUAT, S.GRAB_HOLD]  # a sit-out would drop what is held
+const DODGE_ABOVE := 8  # px: out of jumps and falling past this far over the ledge, it air dodges at it
 
 
 ## level 1-9 (the fighter select's CPU level): below 9 he sits out some 8-frame windows, (9 - level) in every 9, but
@@ -40,18 +42,24 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	var air: bool = f.ground < 0
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
+		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and f.state == S.AIR and f.y > st.floor_y - DODGE_ABOVE * SUB
+				and (f.x < st.floor_left or f.x > st.floor_right)):  # the last way home: an air dodge at the ledge
+			var ex: int = (st.floor_left if f.x < st.floor_left else st.floor_right) - f.x
+			var ey: int = st.floor_y - f.y
+			var m: int = maxi(absi(ex), absi(ey))
+			return InputFrame.pack(InputFrame.SHIELD, ex * 127 / m, ey * 127 / m)
 		return InputFrame.pack(InputFrame.JUMP if jump else 0, 127 * home, 0)
 	if f.state == S.TUMBLE:  # its stun is over (rule 2)
 		if f.jumps_left > 0:
 			return _tap(press, InputFrame.JUMP, 0, 0)
 		return InputFrame.pack(0, 127 * home, 0)
-	if mode == Mode.FIGHT and level < 9 and (sim.frame / 8 + me * 4) % 9 >= level:
+	if mode == Mode.FIGHT and level < 9 and not (f.state in KEEP_STATES) and (sim.frame / 8 + me * 4) % 9 >= level:
 		return N  # a slow CPU: this window he does nothing
 	if mode == Mode.STAND:
 		return N
 	if mode == Mode.SHIELD:
 		return N if air else InputFrame.pack(InputFrame.SHIELD, 0, 0)
-	return _fight(sim, me, sim.fighters[t], _dice(sim.frame, me), press, fresh)
+	return _fight(sim, me, sim.fighters[t], _dice(sim.frame, me, _salt(sim)), press, fresh)
 
 
 ## Rules 8a to 17 of MVP §9, first that fits.
@@ -69,12 +77,14 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if ground and t.state == S.DIZZY and absi(dx) <= 40 and absi(dy) <= 30:
 		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished
 	var safe: bool = t.state == S.RESPAWN or t.invincible()  # nothing can hurt him: no attack is started at him
-	var threat: bool = t.attacking() and absi(dx) < 60 and absi(dy) < 40
+	var near: int = _threat(sim, me)  # any opponent's attack, not only the target's
+	var threat: bool = near >= 0
+	var a: Fighter = sim.fighters[near] if threat else t
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
-	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(t) in [1, 2, 3]:
+	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(a) in [1, 2, 3]:
 		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
-	if f.state == S.SHIELD and threat and (t.hit_mask >> me) & 1 == 0 and not t.charging():  # not through a charge (#27)
+	if f.state == S.SHIELD and threat and (a.hit_mask >> me) & 1 == 0 and not a.charging():  # not through a charge (#27)
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
 	if f.state == S.GRAB_HOLD:
 		return _hold(f, t, dice, press)
@@ -93,6 +103,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return InputFrame.pack(InputFrame.JUMP, 0, 0)  # held through the squat: a full hop reaches the top platform
 		return _tap(press, InputFrame.JUMP, 0, 0)
 	if not safe and ground and absi(dx) <= 34 and absi(dy) <= 30:
+		if f.state == S.SHIELD or f.state == S.SHIELD_STUN:  # an Attack here is a grab: only in reach, else drop the shield
+			return _tap(press, InputFrame.GRAB, 0, 0) if absi(dx) <= 22 and f.facing == toward else N
 		if dice >= 85:
 			return N  # the pause a new player needs to get a move in
 		var lying: bool = t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE
@@ -153,7 +165,7 @@ static func _tap(press: bool, buttons: int, sx: int, sy: int, c_dir: int = Input
 	return InputFrame.pack(buttons, sx, sy, c_dir) if press else N
 
 
-## The nearest other fighter that is not OUT, by sideways distance; a tie goes to the lower number. -1 if none.
+## The nearest other fighter that is not OUT, by sideways plus up-down distance; a tie goes to the lower number. -1 if none.
 static func _target(sim: Sim, me: int) -> int:
 	var best := -1
 	var best_d := 0
@@ -161,8 +173,22 @@ static func _target(sim: Sim, me: int) -> int:
 		var o: Fighter = sim.fighters[i]
 		if i == me or o.state == S.OUT:
 			continue
-		var d: int = absi(o.x - sim.fighters[me].x) + (1 << 40 if o.state == S.RESPAWN else 0)  # on the platform: the last choice
+		var d: int = absi(o.x - sim.fighters[me].x) + absi(o.y - sim.fighters[me].y) + (1 << 40 if o.state == S.RESPAWN else 0)  # on the platform: the last choice
 		if best < 0 or d < best_d:
+			best = i
+			best_d = d
+	return best
+
+
+## The nearest other fighter whose attack is out within 60 px sideways and 40 px up or down, or -1.
+static func _threat(sim: Sim, me: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	var best := -1
+	var best_d := 0
+	for i in sim.fighters.size():
+		var o: Fighter = sim.fighters[i]
+		var d: int = absi((o.x - f.x) / SUB)
+		if i != me and o.attacking() and d < 60 and absi((o.y - f.y) / SUB) < 40 and (best < 0 or d < best_d):
 			best = i
 			best_d = d
 	return best
@@ -190,8 +216,18 @@ static func _hit_in(t: Fighter) -> int:
 
 
 ## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).
-static func _dice(frame: int, me: int) -> int:
-	var h: int = (frame / 16) * 73856093 + me * 19349663
+## `salt` (_salt) makes each match and each score roll its own.
+static func _dice(frame: int, me: int, salt := 0) -> int:
+	var h: int = (frame / 16) * 73856093 + me * 19349663 + (salt ^ (salt >> 20)) * 83492791
 	h = (h ^ (h >> 13)) & 0xFFFFF
 	h = (h * 1274126177) & 0x7FFFFFFF
 	return (h ^ (h >> 16)) % 100
+
+
+## The match seed (the sim never draws from its rng, so its state is the seed), every percent and every stock count,
+## folded together: read only, so think() stays a pure function of the sim's state.
+static func _salt(sim: Sim) -> int:
+	var s: int = sim.rng.state
+	for o in sim.fighters:
+		s = ((s * 31 + o.percent / 1000) * 7 + o.lives) & 0xFFFFFFF
+	return s

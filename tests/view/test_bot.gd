@@ -116,7 +116,7 @@ func test_rule_14_keeps_the_cpu_on_the_stage_at_any_speed() -> void:
 func test_rule_16_jumps_in_only_with_room_to_land() -> void:
 	var sim := _sim()
 	var k := 0
-	while Bot._dice(k, 1) < 75 or k % 2 != 0:
+	while Bot._dice(k, 1, Bot._salt(sim)) < 75 or k % 2 != 0:
 		k += 1
 	sim.frame = k
 	for side in [1, -1]:
@@ -336,12 +336,12 @@ func test_a_lying_cpu_gets_up_with_an_option() -> void:
 
 ## An odd frame from which fighter `me`'s dice stays under 35 (rule 10's band) for `frames` frames. Odd, so the CPU
 ## presses nothing itself on the frame the attack starts.
-func _shield_frame(me: int, frames: int) -> int:
+func _shield_frame(sim: Sim, me: int, frames: int) -> int:
 	var k := 1
 	while true:
 		var ok := true
 		for j in range(k, k + frames):
-			ok = ok and Bot._dice(j, me) < 35
+			ok = ok and Bot._dice(j, me, Bot._salt(sim)) < 35
 		if ok:
 			return k
 		k += 2
@@ -360,7 +360,7 @@ func test_rule_10_blocks_the_attack_it_shields() -> void:
 		var me: Fighter = sim.fighters[1]
 		me.x = sim.fighters[0].x + c[2] * SUB
 		me.facing = -1
-		sim.frame = _shield_frame(1, 48)
+		sim.frame = _shield_frame(sim, 1, 48)
 		var raised := false
 		var blocked := 0
 		for n in 36:
@@ -387,7 +387,7 @@ func test_rule_10_keeps_the_shield_up_while_the_attack_is_out() -> void:
 	target.state = S.ATTACK
 	target.move = Moves.NAMES.find("ftilt")
 	target.state_frame = 2
-	var k := _shield_frame(1, 16)
+	var k := _shield_frame(sim, 1, 16)
 	for frame: int in [k, k + 1]:
 		sim.frame = frame
 		target.hit_mask = 0
@@ -496,7 +496,7 @@ func test_the_bot_hits_a_lying_fighter_with_moves_that_reach_him() -> void:
 		var wrong := PackedStringArray()
 		for k in range(0, 640, 2):  # the press frames
 			sim.frame = k
-			var dice: int = Bot._dice(k, 1)
+			var dice: int = Bot._dice(k, 1, Bot._salt(sim))
 			var want: int = N if dice >= 85 else (dsmash if dice >= 65 and percent >= 80000 else dtilt)
 			if Bot.think(sim, 1, FIGHT) != want:
 				wrong.append("frame %d, dice %d" % [k, dice])
@@ -530,7 +530,7 @@ func test_the_cpu_sometimes_lets_go_to_parry() -> void:
 	var low := -1
 	var high := -1
 	for k in range(1, 4000, 2):
-		var d: int = Bot._dice(k, 1)
+		var d: int = Bot._dice(k, 1, Bot._salt(sim))
 		if d < 6 and low < 0:
 			low = k
 		if d >= 6 and d < 35 and high < 0:
@@ -631,3 +631,116 @@ func test_a_low_level_cpu_sits_out_most_windows() -> void:
 		if Bot.think(sim, 1, Bot.Mode.FIGHT) == Bot.think(sim, 1, Bot.Mode.FIGHT, 9):
 			full += 1
 	assert_eq(full, 18, "level 9: the full bot")
+
+
+## Stream 18: in SHIELD or SHIELD_STUN an Attack press is a grab, so near a target who is not shielding the CPU grabs
+## only in reach (22 px, facing him); at 30 px it presses no grab and no Attack, it drops the shield.
+func test_in_shield_the_cpu_grabs_only_in_reach() -> void:
+	for state: int in [S.SHIELD, S.SHIELD_STUN]:
+		for c: Array in [[30, 0], [20, 1]]:  # [px, whether a grab is wanted]
+			var sim := _settled()
+			var me := _on_floor(sim.fighters[1], sim.fighters[0].x / SUB + c[0], -1)
+			me.state = state
+			var grabs := 0
+			for k in 64:
+				sim.frame = k
+				var b: int = InputFrame.buttons(Bot.think(sim, 1, FIGHT))
+				grabs += int(b & (InputFrame.GRAB | InputFrame.ATTACK) != 0)
+			if c[1] == 0:
+				assert_eq(grabs, 0, "state %d at %d px: no grab pressed" % [state, c[0]])
+			else:
+				assert_gt(grabs, 0, "state %d at %d px: it grabs" % [state, c[0]])
+
+
+## Stream 18: a slow CPU's sit-out does not drop a held shield (nor a jump squat or a grab hold).
+func test_a_sit_out_keeps_a_held_shield() -> void:
+	var sim := _settled()
+	var me: Fighter = sim.fighters[1]
+	var target: Fighter = sim.fighters[0]
+	me.x = target.x + 24 * SUB
+	me.facing = -1
+	me.state = S.SHIELD
+	me.state_frame = 1
+	target.state = S.ATTACK
+	target.move = Moves.NAMES.find("ftilt")
+	target.state_frame = 2
+	target.hit_mask = 0
+	var sat := 0
+	for k in 72:
+		sim.frame = k
+		if (k / 8 + 4) % 9 >= 1:  # a level 1 sit-out frame
+			sat += 1
+			assert_true(InputFrame.held(Bot.think(sim, 1, FIGHT, 1), InputFrame.SHIELD), "frame %d" % k)
+	assert_gt(sat, 0)
+
+
+## Stream 18: the dice mix in the match seed (and the percents and stocks): two seeds play two different CPU matches,
+## one seed plays the same match twice.
+func test_the_match_seed_changes_the_cpu_choices() -> void:
+	var runs: Array = []
+	for seed_value: int in [1, 2, 1]:
+		var sim := Sim.new(2, seed_value, 3, Tuning.new(), Fixture.moves())
+		var trace := PackedInt32Array()
+		for n in 600:
+			_step(sim, FIGHT, FIGHT)
+			for f in sim.fighters:
+				trace.append_array([f.x, f.percent])
+		runs.append(trace)
+	assert_ne(runs[0], runs[1], "seeds 1 and 2 play differently")
+	assert_eq(runs[0], runs[2], "seed 1 plays the same twice")
+
+
+## Stream 18: knocked 60 px off either side at ledge height and 0 %, with its air jump or without it (then it air
+## dodges at the ledge), a level 9 CPU is back on the stage or the ledge in 20 of 20 seeds.
+func test_the_cpu_recovers_from_60_px_out_in_every_seed() -> void:
+	var fails := PackedStringArray()
+	for seed_value in range(1, 21):
+		for side in [1, -1]:
+			for jumps: int in [1, 0]:
+				var sim := Sim.new(2, seed_value, 3, Tuning.new(), Fixture.moves())
+				var f: Fighter = sim.fighters[1]
+				var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+				f.spawn(edge + side * 60, 200)
+				f.jumps_left = mini(jumps, f.jumps_left)
+				var back := false
+				for n in 240:
+					_step(sim, OFF, FIGHT)
+					if f.lives == 3 and (f.ground >= 0 or f.state == S.LEDGE_HANG):
+						back = true
+						break
+				if not back:
+					fails.append("seed %d side %d jumps %d" % [seed_value, side, jumps])
+	assert_eq(", ".join(fails), "", "every seed comes back")
+
+
+## Stream 18: with 3 fighters the CPU goes for the nearer one counting height too (a fighter 20 px across but 150 px
+## up is farther than one 50 px away on the floor), and shields an attack from a fighter who is not its target.
+func test_with_3_fighters_the_cpu_turns_to_the_nearer_one() -> void:
+	var sim := Sim.new(3, 1, 3, Tuning.new(), Fixture.moves())
+	for n in 30:
+		sim.step(PackedInt32Array([N, N, N]))
+	for f in sim.fighters:
+		f.invincibility = 0
+	_on_floor(sim.fighters[0], 240, 1)
+	_on_floor(sim.fighters[1], 190, 1)
+	sim.fighters[2].spawn(260, 50)
+	assert_eq(Bot._target(sim, 0), 1, "the one on the floor")
+	var walks := 0
+	for k in 64:
+		sim.frame = k
+		if Bot._dice(k, 0, Bot._salt(sim)) < 75:
+			walks += 1
+			assert_lt(InputFrame.stick_x(Bot.think(sim, 0, FIGHT)), 0, "frame %d: toward fighter 2, on the left" % k)
+	assert_gt(walks, 0)
+	var c: Fighter = _on_floor(sim.fighters[2], 295, -1)  # 55 px right: not the target (50 px left)
+	c.state = S.ATTACK
+	c.move = Moves.NAMES.find("ftilt")
+	c.hit_mask = 0
+	assert_eq(Bot._target(sim, 0), 1)
+	var shields := 0
+	for k in 64:
+		sim.frame = k
+		if Bot._dice(k, 0, Bot._salt(sim)) < 35:
+			shields += 1
+			assert_true(InputFrame.held(Bot.think(sim, 0, FIGHT), InputFrame.SHIELD), "frame %d: shields fighter 3" % k)
+	assert_gt(shields, 0)
