@@ -19,7 +19,7 @@ body { background: #000; overflow: hidden; touch-action: none; }
 
 /* The loader is two 960x540 canvases (the game's own pixels), shown at a whole-number scale only, nearest-neighbour,
    centred on black. Everything on them is drawn at 1x like the stills, so nothing is smooth browser text. */
-#status { position: fixed; inset: 0; display: grid; place-items: center; visibility: hidden; transition: opacity 0.3s ease-out; user-select: none; }
+#status { position: fixed; inset: 0; display: grid; place-items: center; place-content: center; pointer-events: none; visibility: hidden; transition: opacity 0.3s ease-out; user-select: none; }
 #status.done { opacity: 0; }
 #status > div { position: relative; }
 #status canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -65,8 +65,6 @@ const engine = new Engine(GODOT_CONFIG);
 	function img(src) {
 		return new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
 	}
-	const art = Promise.all([img('loader/loader_backdrop.png'), img('loader/loader_plate.png'),
-		document.fonts.load('13px Alegreya').catch(() => {})]);
 
 	// Whole-number scale in device pixels, never below 1x.
 	function fit() {
@@ -84,9 +82,8 @@ const engine = new Engine(GODOT_CONFIG);
 		back.drawImage(backImg, 0, 0);
 	}
 	function drawPlate() {
-		if (!plateImg) return;
 		plate.clearRect(0, 0, 960, 540);
-		plate.drawImage(plateImg, 0, 0);
+		if (plateImg) plate.drawImage(plateImg, 0, 0);
 		const n = failed ? 0 : Math.round(LW * progress);
 		if (n > 0) {
 			plate.fillStyle = '#ecc46e'; plate.fillRect(LX, LY + 1, n, 1);  // 3 px: lit gold row over bronze
@@ -100,7 +97,11 @@ const engine = new Engine(GODOT_CONFIG);
 		plate.fillStyle = color;
 		lines.forEach((l, k) => plate.fillText(l, 480, TIP_Y + 2 + k * 16));  // +2: canvas 'middle' sits 2 px above Pillow's 'mm'
 	}
-	art.then(([b, p]) => { backImg = b; plateImg = p; drawBack(); drawPlate(); }, (err) => console.error('Loader art failed:', err));
+	// Each piece is drawn as it arrives: one missing file must not leave a black page or hide an error's text.
+	drawPlate();
+	img('loader/loader_backdrop.png').then((i) => { backImg = i; drawBack(); }, () => console.error('No loader backdrop'));
+	img('loader/loader_plate.png').then((i) => { plateImg = i; drawPlate(); }, () => console.error('No loader plate'));
+	document.fonts.load('13px Alegreya').then(drawPlate, () => {});
 
 	let initializing = true;
 
@@ -196,6 +197,7 @@ const engine = new Engine(GODOT_CONFIG);
 				}
 			},
 		}).then(hide, displayFailureNotice);
+		Engine.load().catch(displayFailureNotice);  // startGame never reports a wasm that failed to arrive
 	}
 }());
 		</script>
