@@ -251,11 +251,16 @@ func _open_menu() -> void:
 
 
 ## The pause panel: Esc or Start in a running local fight (MVP §2.5).
-func _open_pause() -> void:
+func _open_pause(by := -1) -> void:
 	_close_menu()
-	pause = PausePanel.new()
+	pause = PausePanel.new(by)
 	pause.resume.connect(_close_menu)
-	pause.controls.connect(_open_controls.bind(_open_pause))
+	pause.restart.connect(func() -> void:
+		_close_menu()
+		_restart())
+	pause.fighters.connect(_pick_fighters.bind(_restart))  # same stage; its back goes to the menu, as from the menu
+	pause.volume_changed.connect(Music.set_volume)  # saved at once (decision 127)
+	pause.controls.connect(_open_controls.bind(_open_pause.bind(by)))
 	pause.menu.connect(_open_menu)
 	add_child(pause)
 
@@ -277,8 +282,11 @@ func _screen_open() -> bool:
 ## hosts a room that fights there; back, the fighter select.
 func _pick_stage(hosting := false) -> void:
 	_close_menu()
-	picker = StageSelect.new(stage_id)
+	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives)
+	picker.online = hosting
 	picker.chosen.connect(func(id: String) -> void:
+		if not hosting:
+			lives_arg = picker.stocks  # the stocks picked (decision 149); _restart reads lives_arg
 		_close_menu()
 		paused = false
 		_set_stage(id)
@@ -304,6 +312,7 @@ func _pick_fighters(then: Callable, online := false) -> void:
 	chooser = FighterSelect.new(_start_picks(), who)
 	chooser.colours = PLAYER_COLOURS
 	chooser.online = online
+	chooser.seats.connect(func(n: int) -> void: count = n)  # a CPU seat added or taken away (decision 150)
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
 		for i in chose.size():
 			picks[i] = chose[i]
@@ -559,7 +568,7 @@ func _on_pad(device: int, connected: bool) -> void:
 			if net == null and s < count and sim.winner() == -1:  # as on Ultimate: the fight pauses (audit #34)
 				if not s in _unplugged:
 					_unplugged.append(s)
-				_try_pause()
+				_try_pause(s)
 	elif OS.has_feature("web"):
 		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
 
@@ -652,6 +661,7 @@ func _after_step() -> void:
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
+	hud.heard(events)  # the KO glint (decision 34)
 	for e in events:
 		if e.type == "hit" or e.type == "throw":
 			camera.on_hit(sim, e)
@@ -867,8 +877,8 @@ func _place(i: int) -> void:
 	if f.state == S.RESPAWN and not won:
 		pos.y -= Hud.respawn_lift(f)
 	pos *= VIEW_SCALE
-	if a[3] and f.hitlag > 0:
-		pos.x += 1.0 if sim.frame % 2 == 0 else -1.0  # the hit shake, 1 px side to side
+	if a[3]:
+		pos += effects.vibration(f)  # the victim's vibration in his freeze: 1-2 art px along the launch
 	var node: Node2D = doll
 	# His strip wins over a doll built for someone else, including while F3 is on. That doll is the Gladiator
 	# until _show_fighters() rebuilds it, and showing it is the daze identity swap.
@@ -922,7 +932,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _screen_open():  # a press shorter than a tick still reaches the sim, as keys and clicks do (audit #64)
 			InputReader.taps.append("joy:%d@%d" % [button.button_index, button.device])
 		var restarted: bool = _pad_join(button.device)  # that fight starts running: its Start neither pauses nor confirms
-		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause():
+		if button.button_index == JOY_BUTTON_START and not restarted and not _try_pause(InputReader.seats.find(button.device)):
 			_confirm()
 		elif button.button_index == JOY_BUTTON_BACK:
 			_back()
@@ -1003,10 +1013,10 @@ func _ask_leave() -> void:
 
 
 ## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
-func _try_pause() -> bool:
+func _try_pause(by := -1) -> bool:
 	if net != null or sim.winner() != -1 or _screen_open():
 		return false
-	_open_pause()
+	_open_pause(by)
 	return true
 
 
@@ -1036,6 +1046,59 @@ func _draw() -> void:
 			feet.y -= 0.0 if won else Hud.respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
 		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
+
+
+## Sample S0 (decisions 63, 64): with F1, the boxes baked from the drawings (content/boxes/, core/boxes.gd) are drawn
+## beside today's. The sim does not read them yet. false = F1 shows today's boxes only, as before.
+const BAKED_BOXES := true
+const PART_COLOURS: Array[Color] = [Color("3cdc5a"), Color("3ca0ff"), Color("ffdc3c"), Color("ff8c28"), Color("be6eff")]  # body, legs, head, arm, back leg
+var _boxes: Dictionary = {}  # fighter -> Boxes, for the sim they were read for (F5 makes a new sim: read again)
+var _boxes_sim: Sim = null
+
+
+## Fighter i's baked boxes, or null when he has no sidecar or it has errors.
+func _baked(i: int) -> Boxes:
+	if _boxes_sim != sim:
+		_boxes_sim = sim
+		_boxes.clear()
+	var who: String = _who(i)
+	if not _boxes.has(who):
+		_boxes[who] = Boxes.from_file(who)
+	var b: Boxes = _boxes[who]
+	return b if b.errors.is_empty() else null
+
+
+## The animation and drawing fighter i's strip shows right now, as [name, drawing], or [] when the doll or nothing
+## shows. Read off the node, so the boxes are the ones of the picture on screen and _anim()'s memory is not touched.
+func _shown(i: int) -> Array:
+	var drawn: FramePlayer = frames[i]
+	if not drawn.visible or drawn.texture == null:
+		return []
+	var anim: Variant = drawn._strips.find_key(drawn.texture)
+	if anim == null:
+		return []
+	return [anim, int(drawn.region_rect.position.y / drawn._cell.y) * drawn._cols + int(drawn.region_rect.position.x / drawn._cell.x)]
+
+
+## The baked body (outlines, a colour a part), blade (white, the hilt ringed) and in-between blades (orange) of the
+## drawing on screen. An animation that is not baked draws nothing: it stays on today's fixed boxes.
+func _draw_baked(i: int, f: Fighter) -> void:
+	var b: Boxes = _baked(i)
+	var shown: Array = _shown(i)
+	if b == null or shown.is_empty() or not b.has(shown[0]):
+		return
+	var sub := float(Fighter.SUB)
+	var c: int = 0 if b.anims[shown[0]].steady else shown[1]
+	var y: int = f.y - (int(Hud.respawn_lift(f) * sub) if f.state == S.RESPAWN and sim.winner() != i else 0)
+	var face: int = int(signf(frames[i].scale.x))
+	for h in b.hurt_rows(shown[0], c, f.x, y, face):
+		_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, PART_COLOURS[h[5] % PART_COLOURS.size()], false)
+	for s in b.sweep_rows(shown[0], c, f.x, y, face):
+		over.draw_line(Vector2(s[0], s[1]) / sub, Vector2(s[2], s[3]) / sub, Color("ff961e"), -1.0)
+	var blade: PackedInt32Array = b.blade_row(shown[0], c, f.x, y, face)
+	if not blade.is_empty():
+		over.draw_line(Vector2(blade[0], blade[1]) / sub, Vector2(blade[2], blade[3]) / sub, Color.WHITE, -1.0)
+		over.draw_arc(Vector2(blade[0], blade[1]) / sub, 1.5, 0.0, TAU, 12, Color.CYAN, -1.0)
 
 
 ## Over the fighters, in world px: the shield bubbles, and with F1 the hurtboxes and hitboxes.
@@ -1069,6 +1132,8 @@ func _draw_over() -> void:
 			_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, col, false)
 		for b in sim.hitboxes(i):
 			_capsule(Vector2(b[0], b[1]) / sub, Vector2(b[2], b[3]) / sub, b[4] / sub, Color(1.0, 0.15, 0.1), true)
+		if BAKED_BOXES:
+			_draw_baked(i, f)
 
 
 func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> void:
@@ -1092,6 +1157,8 @@ func _overlay_text() -> PackedStringArray:
 	# the CPU's share of the last frame (scripts and physics); the GPU's is not in it
 	var ms: float = (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
 	lines.append("frame time %.1f ms%s" % [ms, "  OVER BUDGET (%.1f)" % BUDGET_MS if ms > BUDGET_MS else ""])
+	if BAKED_BOXES:
+		lines.append("player colour and red: today's boxes.  baked from the drawing (not used yet): body green, legs blue, head yellow, back leg violet, blade white, in-betweens orange")
 	for i in count:
 		var f: Fighter = sim.fighters[i]
 		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
@@ -1103,4 +1170,10 @@ func _overlay_text() -> PackedStringArray:
 		lines.append("      shield %.1f%s  launch %.2f  guard_hits %d  dodge_stale %d  locks %d  invincible %d" % [
 			f.shield_hp / 1000.0, " (up)" if f.shielding() else "", f.kb_speed / sub, f.guard_hits, f.dodge_stale,
 			f.locks, f.invincibility])
+		if BAKED_BOXES:
+			var shown: Array = _shown(i)
+			var baked: Boxes = _baked(i)
+			var on: bool = baked != null and not shown.is_empty() and baked.has(shown[0])
+			lines.append("      drawing %s  baked: %s" % ["-" if shown.is_empty() else "%s f%02d" % shown,
+				"no boxes file" if baked == null else ("no, fixed boxes" if not on else ("steady set" if baked.anims[shown[0]].steady else "this drawing"))])
 	return lines

@@ -317,3 +317,37 @@ func test_a_click_on_a_tile_moves_no_slider_of_the_tuning_panel_left_open_under_
 		if game.tuning.get_value(Tuning.KEYS[i]) != before[i]:
 			changed.append("%s %d -> %d" % [Tuning.KEYS[i], before[i], game.tuning.get_value(Tuning.KEYS[i])])
 	assert_eq(", ".join(changed), "", "and changes no tuning value")
+
+
+## Decision 149: the stocks picker. It starts at the lives given, steps by keys, the pad's shoulders and clicks on its
+## halves, stays in 1-99, and is gone when hosting.
+func test_the_stocks_picker_sets_the_lives() -> void:
+	var sel := StageSelect.new("colosseum", 3)
+	add_child_autofree(sel)
+	assert_eq(sel.stocks, 3, "the lives given")
+	_key(sel, KEY_E)
+	_key(sel, KEY_E, false)
+	assert_eq(sel.stocks, 4, "E adds one")
+	_key(sel, KEY_Q)
+	_key(sel, KEY_Q)
+	assert_eq(sel.stocks, 2, "Q takes one each press")
+	_button(sel, JOY_BUTTON_RIGHT_SHOULDER)
+	assert_eq(sel.stocks, 3, "the right shoulder adds one")
+	_button(sel, JOY_BUTTON_LEFT_SHOULDER)
+	_button(sel, JOY_BUTTON_LEFT_SHOULDER)
+	_button(sel, JOY_BUTTON_LEFT_SHOULDER)
+	assert_eq(sel.stocks, 1, "one at least")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = StageSelect.STOCKS.get_center() + Vector2(40, 0)
+	_press(sel, click)
+	assert_eq(sel.stocks, 2, "a click on the right half adds one")
+	click.position = StageSelect.STOCKS.get_center() - Vector2(40, 0)
+	_press(sel, click)
+	assert_eq(sel.stocks, 1, "the left half takes one")
+	assert_eq(sel.cursor, 0, "no stage moved")
+	assert_eq(add_child_autofree(StageSelect.new("colosseum", 500)).stocks, StageSelect.STOCKS_MAX, "99 at most")
+	sel.online = true
+	_key(sel, KEY_E)
+	assert_eq(sel.stocks, 1, "hosting: the room's rules")

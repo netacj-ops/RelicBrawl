@@ -9,10 +9,13 @@ extends CanvasLayer
 ## the pick back (or, with nothing picked, goes back). When every person has picked, Attack, Enter or Start goes on.
 ## CPU players show Random; a click on a CPU's card cycles his fighter. The mouse also picks for player 1.
 ## Names (view/player_names.gd): up and down step through ready-made names; a click on a person's name types one.
+## CPU seats (offline): a click on an empty card, or a picked person's Grab, adds one; the X on the last seat, or Grab
+## while editing it, takes it away (the last seat only, so a person's seat never moves; two seats at least).
 
 signal chosen(picks: PackedStringArray)
 signal back
 signal seat_toggled(p: int)  # keyboard 2's Attack, or a click on a seat's chip: CPU <-> person (attack audit #32)
+signal seats(n: int)  # the players wanted now: a CPU seat added or taken away; view/main.gd sets its count
 
 const RANDOM := "random"
 const SLOTS := 8  # the roster's row: the fighters, locked slots, Random last
@@ -23,6 +26,7 @@ const CARDS := Rect2(24, 262, 912, 246)  # the four seats
 const BANNER := Rect2(0, 178, 960, 52)
 const PORTRAIT := "res://art/ui/portraits/%s.png"
 const PUSH := 64  # the stick moves the cursor once each time it is pushed past this
+const MIN_SEATS := 2
 
 var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]  # the game's (view/main.gd)
 var players: Callable  # () -> Array[bool]: one entry per player in the fight, true = the CPU plays him
@@ -113,7 +117,7 @@ func _refresh() -> void:
 				cursor[p] = randi() % (_ids.size() - 1)  # a fighter, not Random: his card shows whom he plays
 			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
 				_last[p] = InputReader.read(p)
-	_cpu = now
+	_cpu = now.duplicate()  # its own copy: a players() that hands back one array it grows would hide the change
 	_show()
 
 
@@ -152,6 +156,12 @@ func feed(p: int, input: int) -> void:
 func _edit_cpu(p: int, input: int, was: int) -> bool:
 	if _focus[p] >= 0 and (not picked[p] or _focus[p] >= _cpu.size() or not _cpu[_focus[p]]):
 		_focus[p] = -1  # unpicked, or the seat is no CPU now
+	if picked[p] and InputFrame.pressed(input, was, InputFrame.GRAB):
+		if _focus[p] >= 0 and can_remove(_focus[p]):
+			remove_cpu()
+		elif _focus[p] < 0:
+			add_cpu()
+		return true
 	if picked[p] and InputFrame.pressed(input, was, InputFrame.SHIELD):
 		var next := -1
 		for k in range(_focus[p] + 1, _cpu.size()):
@@ -188,6 +198,27 @@ func move(p: int, dx: int) -> void:
 	cursor[p] = posmod(cursor[p] + dx, _ids.size())
 	Tempest.Sound.play("click")
 	_show()
+
+
+## A CPU in the first empty seat (offline, up to four).
+func add_cpu() -> void:
+	if online or _cpu.size() >= 4:
+		return
+	Tempest.Sound.play("click")
+	seats.emit(_cpu.size() + 1)
+
+
+## True if seat p can go: the last seat, a CPU, with more than two seats.
+func can_remove(p: int) -> bool:
+	return not online and p == _cpu.size() - 1 and p >= MIN_SEATS and _cpu[p]
+
+
+## The last seat goes, if it is a CPU.
+func remove_cpu() -> void:
+	if not can_remove(_cpu.size() - 1):
+		return
+	Tempest.Sound.play("back")
+	seats.emit(_cpu.size() - 1)
 
 
 func all_ready() -> bool:
@@ -270,6 +301,13 @@ func _input(event: InputEvent) -> void:
 		if k >= 0 and not _cpu.is_empty() and not _cpu[0]:
 			cursor[0] = k
 			picked[0] = true
+		for p in range(_cpu.size(), 4):
+			if _card(p).has_point(click.position):
+				add_cpu()
+				return
+		if can_remove(_cpu.size() - 1) and _remove_rect(_cpu.size() - 1).has_point(click.position):
+			remove_cpu()
+			return
 		for p in _cpu.size():
 			if not _cpu[p] and _name_rect(p).has_point(click.position):
 				edit_name(p)
@@ -338,6 +376,12 @@ func _card(p: int) -> Rect2:
 	return Rect2(Vector2(CARDS.position.x + p * w + 6, CARDS.position.y), Vector2(w - 12, CARDS.size.y))
 
 
+## Seat p's X: a click takes the seat away.
+func _remove_rect(p: int) -> Rect2:
+	var r := _card(p)
+	return Rect2(Vector2(r.end.x - 30, r.position.y + 10), Vector2(20, 20))
+
+
 ## Seat p's CPU level box, under his chip.
 func _level_rect(p: int) -> Rect2:
 	return Rect2(_chip(p).position + Vector2(0, 24), Vector2(46, 18))
@@ -395,6 +439,8 @@ func _draw_screen() -> void:
 	for p in 4:
 		_draw_card(p)
 	var line := "Move: fighter     Up / down or a click: name     Attack: pick     Special: back     Shield or a click: change a CPU"
+	if not online:  # one line across the screen: the shorter words, and the CPU seats
+		line = "Move: fighter   Up / down: name   Attack: pick   Special: back   Shield: change a CPU   Grab: add or remove one"
 	if all_ready():
 		line = "Attack, Enter, Start or a click on the banner: choose a stage"
 	_centred(Vector2(StageView.SCREEN.x / 2, 530), line, 14, Tempest.MUTED)
@@ -420,6 +466,7 @@ func _draw_card(p: int) -> void:
 		var a: float = 0.45 + 0.25 * sin(_t / 60.0 * TAU / 2.0)
 		_centred(r.get_center() + Vector2(0, -2), "PRESS", 18, Color(Tempest.MUTED, a), Tempest.HEAD)
 		_centred(r.get_center() + Vector2(0, 20), "TO JOIN", 18, Color(Tempest.MUTED, a), Tempest.HEAD)
+		_centred(r.get_center() + Vector2(0, 54), "or click: add a CPU", 14, Color(Tempest.MUTED, a))
 		return
 	var colour: Color = colours[p] if not _cpu[p] else Color(0.45, 0.42, 0.48)
 	var steps := 16
@@ -454,6 +501,11 @@ func _draw_top() -> void:
 		for q in _cpu.size():  # a player editing this CPU seat: his colour round the card
 			if _focus[q] == p:
 				_top.draw_rect(r.grow(2), colours[q], false, 3.0)
+		if can_remove(p):  # the X that takes the last CPU seat away
+			var xr := _remove_rect(p)
+			_top.draw_rect(xr, Color(Tempest.INK, 0.75))
+			_top.draw_rect(xr, Color(Tempest.BRONZE, 0.8), false, 1.0)
+			_centred_on(_top, xr.get_center() + Vector2(0, 5), "X", 13, Tempest.CREAM, Tempest.HEAD, false)
 		if _cpu[p]:  # his level, Ultimate's "LV 9"; a click steps it
 			var lr := _level_rect(p)
 			_top.draw_rect(lr, Color(Tempest.INK, 0.75))
