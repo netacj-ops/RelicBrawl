@@ -15,11 +15,11 @@ weak, too far and he misses.
 | Style | Brawler behind a shield, chops down from above | Spacer, low two-handed cuts that sweep and rise |
 | Run speed | 3.7 px a frame | 4.4 px a frame (19 % faster) |
 | Weight | 100 | 90 (a finishing hit knocks him out about 7 % earlier) |
-| Reach of the main poke (forward tilt) | 43 px | 58 px |
-| Reach of the forward smash | 47 px | 61 px (he also steps in) |
+| Reach of the main poke (forward tilt) | 43 px | 59 px |
+| Reach of the forward smash | 47 px | 62 px (he also steps in) |
 | Hit up close | Strong everywhere | 10 to 25 % weaker than the Gladiator's |
 | Hit at the tip | (no tip) | A third to a half more damage than his blade; 5 to 30 % more than the Gladiator |
-| Jab | Hits on frame 4 | Hits on frame 5, but reaches 6 px further |
+| Jab | Hits on frame 4 | Hits on frame 5, but reaches 17 px further |
 | After a ground move | Free a little sooner | Free 1 to 4 frames later (his down smash is the one exception) |
 
 **Good at:** keeping you out, running you down, ending a stock early with a tip hit (forward smash tip: KO
@@ -28,8 +28,8 @@ at 105 %; the Gladiator's best forward smash: 120 %), poking a shield safely wit
 **Bad at:** fighting chest to chest (his near hits KO very late: forward smash 138 %), taking hits (light),
 missing (longer recovery), and his smashes are easier to punish on shield than the Gladiator's.
 
-**Balance today:** 40 CPU matches against the Gladiator ended 20 to 20. With a test CPU that also stands at
-tip range: 21 to 19 for the Ronin. Every rule the Gladiator's moves must pass, the Ronin's pass too.
+**Balance today:** 40 CPU matches against the Gladiator ended 14 to 26. With a test CPU that also stands at
+tip range: 19 to 21. Every rule the Gladiator's moves must pass, the Ronin's pass too, but for the four below.
 
 ## His moves in plain words
 
@@ -45,7 +45,7 @@ tip range: 21 to 19 for the Ronin. Every rule the Gladiator's moves must pass, t
 | Down smash | A low sweep in front, then behind | The fastest smash (frame 7). The back hit is the stronger one |
 | Neutral air | Two quick cuts, front then back | Covers both sides while he jumps in or out |
 | Forward air | A falling cut in front of him | His main air poke, tip 11 % |
-| Back air | A turning cut behind him; proposed (2026-12-10, owner-approved design): a downward cut behind him | His best air finisher (tip KOs at 117 %); proposed: the tip spikes (meteor, angle 280, frames 8-9), the blade sends at 40. Data waits for Game: `katana.json` proposal and fighter_check report in the hand-off notes |
+| Back air | A downward cut behind him | The tip spikes (meteor, angle 280, frames 8-9); the blade sends at 40 |
 | Up air | An arc above his head | Keeps a launched fighter in the air |
 | Down air | A stab straight down | Slow. The very tip, on its first two frames, spikes downward |
 | Getup attack | A cut behind, then in front, as he rises | Same timing as the Gladiator's (a shared rule) |
@@ -107,19 +107,19 @@ then base knockback / growth with damage.
 | ftilt | 8-9 | 30 |  | 8 / 11.5 (sweetspot) | 361, 45/40; 361, 40/58 | 8-10; 26; 9 |
 | utilt | 6-7, 6-9, 8-9 | 28 |  | 6 / 5 (late) / 9 (sweetspot) | 95, 45/55; 95, 40/55; 88, 40/85 | 6-10, 6-8; 25; 6.5 / 6.5 |
 | dtilt | 6-7 | 20 |  | 5.5 / 8.5 (sweetspot) | 30, 35/40; 30, 35/60 | 6-8; 19; 6 |
-| dash_attack | 9-11, 9-10 | 37 |  | 8 / 11 (sweetspot) | 50, 60/50; 45, 55/56 | 8-9, 10-11; 34; 9 / 6 (late) |
+| dash_attack | 12-14, 12-13 | 37 |  | 8 / 11 (sweetspot) | 50, 60/50; 45, 55/56 | 8-9, 10-11; 34; 9 / 6 (late) |
 | fsmash | 13-14 | 47 |  | 12 (sourspot) / 16 (sweetspot) | 361, 60/48; 361, 40/58 | 14-17; 44; 15 (sweetspot) / 12 (sourspot) |
-| usmash | 11-11, 12-13 | 45 |  | 10 (sourspot) / 10 (sourspot) / 14.5 (sweetspot) / 14.5 (sweetspot) | 85, 55/75; 88, 55/75; 85, 45/82; 88, 45/82 | 11-15, 11-13; 42; 13 (sweetspot) / 11 (sourspot) |
+| usmash | 11-11, 12-13 | 45 |  | 10 (sourspot) / 14.5 (sweetspot) | 88, 55/75; 88, 45/82 | 11-15, 11-13; 42; 13 (sweetspot) / 11 (sourspot) |
 | dsmash | 7-8, 14-15 | 41 |  | 8.5 (sourspot) / 12.5 (sweetspot) / 9.5 (back sourspot) / 13.5 (back sweetspot) | 30, 60/55; 30, 40/59 | 8-10, 16-18; 42; 11 / 12 (back) |
 | nair | 5-7, 9-11 | 36 | 8 | 6 / 5 (late) / 8.5 (sweetspot) / 7.5 (late sweetspot) | 361, 35/50; 361, 30/50; 361, 30/72 | 5-8, 9-20; 38; 8 / 5 (late) |
 | fair | 6-8 | 33 | 10 | 7.5 / 11 (sweetspot) | 361, 35/55; 361, 30/70 | 7-10; 34; 9.5 |
-| bair | 7-9 | 35 | 11 | 8.5 / 12.5 (sweetspot) | 38, 35/60; 38, 30/73 | 8-11; 34; 11 |
+| bair | 8-10, 11-12 | 37 | 13 | 8 (sourspot) / 11 (meteor sweetspot, 8-9) / 8 (late tip, 10) / 6 (late) | 40, 35/60; 280, 20/80 | 8-11; 34; 11 |
 | uair | 5-8 | 32 | 9 | 7.5 / 11 (sweetspot) | 80, 35/62; 85, 30/80 | 6-10; 30; 8 |
 | dair | 11-12, 11-14 | 46 | 14 | 9.5 / 13 (meteor sweetspot) | 60, 30/68; 270, 20/85 | 12-16, 12-13; 44; 12 (meteor) / 9 |
 | getup_attack | 18-19, 23-24 | 45 |  | 7 (back) / 7 | 48, 80/48 | 18-19, 23-24; 45; 7 (back) / 7 |
 
 Steps: jab2 and jab3 slide him forward a little; the forward tilt steps on frames 4 to 7; the forward smash
-steps about 10 px on frames 9 to 12, then stops for the cut; the dash attack carries him on frames 0 to 9.
+steps about 10 px on frames 9 to 12, then stops for the cut; the dash attack carries him on frames 0 to 12.
 Smash charge frames: forward 5, up 5, down 3.
 
 ## Reach and KO percent, against each other
@@ -128,24 +128,24 @@ Measured by the check tool in the real rules: the opponent stands at centre stag
 
 | Move | Ronin: reach | Ronin: KO % (blade / tip) | Gladiator: reach | Gladiator: KO % |
 |---|---|---|---|---|
-| Jab 1 | 43 px | | 37 px | |
-| Jab 3 | 58 px | none / 163 | 47 px | none |
-| Forward tilt | 58 px | none / 150 | 43 px | 191 |
-| Down tilt | 48 px | none / 189 | 41 px | none |
-| Dash attack | 88 px | 236 / 150 | 75 px | 223 |
-| Forward smash | 61 px | 138 / 105 | 47 px | 178 near / 120 |
-| Up smash | 37 px | 152 / 102 | 31 px | 146 / 117 |
-| Down smash (front, back) | 48 px | 148 / 125, back 133 / 115 | 39 px | 137, back 131 |
-| Forward air | 47 px | 250 / 140 | 44 px | 167 |
-| Back air | 47 px | 203 / 117 | 44 px | 128 |
-| Getup attack | 41 px | 201 | 41 px | 190 |
+| Jab 1 | 54 px | | 37 px | |
+| Jab 3 | 59 px | none / 163 | 47 px | none |
+| Forward tilt | 59 px | none / 150 | 43 px | 191 |
+| Down tilt | 39 px | none / 189 | 41 px | none |
+| Dash attack | 93 px | 236 / 150 | 75 px | 223 |
+| Forward smash | 62 px | 138 / 105 | 47 px | 178 near / 120 |
+| Up smash | 22 px | 152 / (the tip only hits above him) | 31 px | 146 / 117 |
+| Down smash (front, back) | 39 px, 39 px | 148 / 125, back 133 / 115 | 39 px | 137, back 131 |
+| Forward air | 45 px | 250 / 140 | 44 px | 167 |
+| Back air | 48 px | 219 / 236 (meteor) | 44 px | 128 |
+| Getup attack | 46 px | 201 | 41 px | 190 |
 
 The Ronin's KO numbers are against the Gladiator's weight (100) and the Gladiator's against the Ronin's (90):
 that is how the two meet in a match.
 
 On shield (frames the defender is free first; 5 or more means a jab punishes): his forward tilt is 2 at the
-blade and safe at the tip, his down tilt is safe, his jab 3 is 11 / 9, his forward smash 13 / 11 (the
-Gladiator's: 7 / 9), up smash 11 to 14, down smash 5 to 15.
+blade and safe at the tip, his down tilt is safe, his jab 3 is 11 / 9, his forward smash 14 to 17, up smash
+24 to 27, down smash 19 to 29.
 
 ## Where the numbers come from
 
@@ -162,15 +162,18 @@ Gladiator's: 7 / 9), up smash 11 to 14, down smash 5 to 15.
 (a scratch copy with three one-line changes so each fighter reads his own moves and weight; the game itself
 cannot load a second fighter yet, see `docs/pipeline/multi_fighter_proposal.md`). It checks the move file
 against the timing bands, reach, KO percent, that no ground move is punished on hit, shield safety, the jab
-chain, short-hop aerials, and plays CPU matches. Last run: all checks pass.
+chain, short-hop aerials, and plays CPU matches. Last run: 4 checks fail (bair's
+280 meteor angle and the getup attack's radius 12 are outside the bands the tool was written with; a short-hop fair at 40 px touches on 1 frame, because frames 6-7 draw the
+sword still raised).
 
 Not certain:
 
-1. **The game's CPU only attacks from 34 px or nearer**, where the Ronin is the weaker fighter. The 20 to 20
-   result therefore says the two are even when he fights badly spaced; the 21 to 19 row uses a simple test CPU
+1. **The game's CPU only attacks from 34 px or nearer**, where the Ronin is the weaker fighter. The 14 to 26
+   result therefore says the two are even when he fights badly spaced; the 19 to 21 row uses a simple test CPU
    of mine that also attacks from his tip range. A person who spaces well may do better than both. The first
    knobs to turn if he is too strong in real play: tip damage, then weight.
-2. **Hitbox positions are design values.** They are moved onto the drawn blade once the full set of drawings
-   exists; reach can shift by a few px, and the check is run again then.
+2. **Hitbox positions follow the drawings.** Every hitbox centre sits on the drawn blade or its slash
+   (`tools/art/model3d/hitfit.py ronin content/moves/katana.json`: 0 off), and every tip lands on its own over
+   4 px or more of spacing.
 3. KO percents are without the victim steering the launch (DI), at centre stage.
 4. Grab, throws, specials and the trait are ideas only: no data, no tests.
