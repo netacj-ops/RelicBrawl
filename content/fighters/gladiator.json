@@ -1,6 +1,6 @@
 {
   "name": "gladiator",
-  "_note": "A fighter: its move file (content/moves/<moves>.json), its drawings, and the tuning values that differ from content/tuning.json. Proposed format (docs/pipeline/multi_fighter_proposal.md): the game does not read this file yet; tools/art/fighter_check does.",
+  "_note": "A fighter: its move file (content/moves/<moves>.json), its drawings, and the tuning values that differ from content/tuning.json. The game reads moves and tuning (Sim.fighter_def); it finds the drawings at art/frames/<name>/ itself, not through frames.",
   "moves": "short_sword",
   "frames": "art/frames/gladiator/gladiator.json",
   "tuning": {}
