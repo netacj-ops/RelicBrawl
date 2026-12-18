@@ -16,6 +16,8 @@ func before_all() -> void:
 
 func after_each() -> void:
 	InputReader.seats.fill(-1)
+	InputReader._left.clear()
+	Main.cpu_mode = Bot.Mode.FIGHT  # static: F6's mode would stay for the tests after this one
 
 
 func after_all() -> void:
@@ -184,13 +186,12 @@ func test_after_leaving_online_every_seated_pad_has_a_fighter_and_f6_and_f9_stay
 	InputReader.seats.assign([10, 11, 12, -1])
 	var game := _game()
 	game._close_menu()
-	_key(game, KEY_F6)  # FIGHT to OFF
+	_key(game, KEY_F6)  # FIGHT to STAND
 	var stick_jump: bool = Bindings.flip_pad_tap_jump()  # F9
 	var again := _game()  # what _leave()'s reload makes
 	assert_eq([again.count, again.sim.fighters.size()], [3, 3], "a fighter for the pad in seat 3")
-	assert_eq(again.cpu_mode, Bot.Mode.OFF, "F6's CPU mode stays")
+	assert_eq(again.cpu_mode, Bot.Mode.STAND, "F6's CPU mode stays")
 	assert_eq(Bindings.players[0].pad.tap_jump, stick_jump, "F9's stick jump stays")
-	again.cpu_mode = Bot.Mode.FIGHT
 
 
 ## The full audit's VIEW-6. After a win, Esc and then back from the stage select: the menu showed the last fight with
@@ -429,3 +430,141 @@ func test_menu_sounds_play_once_per_press() -> void:
 	Tempest.Sound.play("click")
 	assert_eq(Tempest.Sound._at, -1000, "out of the tree: silent, no error")
 	sweep.free()
+
+
+## Overhaul W1-13. A pad pulled in a fight kept its seat out of the CPU's hands (_unplugged) until a restart, so on the
+## next fighter select nobody could pick for it.
+func test_a_pulled_pad_does_not_block_the_next_pick() -> void:
+	var game := _game()
+	game.count = 3
+	game._unplugged.assign([2])  # P3's pad came out mid-fight
+	game.menu.local.emit()
+	assert_true(game.chooser._cpu[2], "P3 has no device now: the CPU picks for him")
+
+
+## Overhaul W1-13. F6 went FIGHT -> OFF first and said nothing. It steps FIGHT, STAND, SHIELD, OFF and says which.
+func test_f6_steps_fight_stand_shield_off_and_says_so() -> void:
+	var game := _game()
+	game._close_menu()
+	for want: int in [Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF, Bot.Mode.FIGHT]:
+		_key(game, KEY_F6)
+		assert_eq(game.cpu_mode, want)
+		assert_eq(game.hud._message, "CPU: " + Main.MODE_NAMES[want])
+
+
+## Overhaul W1-13. With the CPU OFF, seats 3 and 4 had no device and no CPU, so 3 fighters and no pads could never
+## finish the fighter select. A seat with no device stays a (standing) CPU; keyboard 2's seat is still a person.
+func test_three_fighters_and_no_pads_can_finish_the_fighter_select_with_the_cpu_off() -> void:
+	var game := _game()
+	game.cpu_mode = Bot.Mode.OFF
+	game.count = 3
+	game.menu.local.emit()
+	assert_eq(game.chooser._cpu, [false, false, true], "P2 on keyboard 2, P3 the CPU")
+	game.chooser.picked[0] = true
+	game.chooser.picked[1] = true
+	assert_true(game.chooser.all_ready(), "the two people pick, and the select can finish")
+
+
+## Overhaul W1-13 (PLAN perf row): after a hitch Godot ran up to 8 physics steps in one frame, so the offline fight
+## fast-forwarded. The project's setting is 2; online, NetGame keeps its own cap (net/net_game.gd CATCH_UP), also 2.
+func test_offline_catch_up_is_2_steps_a_frame() -> void:
+	assert_eq(ProjectSettings.get_setting("physics/common/max_physics_steps_per_frame"), 2)
+	assert_eq(Engine.max_physics_steps_per_frame, 2, "no session open: the project's")
+	var game := _game()
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	assert_eq(Engine.max_physics_steps_per_frame, NetGame.CATCH_UP, "online: the session's")
+
+
+## Overhaul W1-13. The charge tremble ran on the engine's clock, so a fighter held in a smash charge kept trembling
+## under F2's freeze. On the sim's clock he holds still.
+func test_the_charge_tremble_holds_still_while_paused() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	_key(game, KEY_F2)
+	var f: Fighter = game.sim.fighters[0]
+	f.state = Fighter.State.ATTACK
+	f.move = Moves.NAMES.find("fsmash")
+	f.charge = 1
+	f.state_frame = f._moves.get_move(f.move).charge
+	assert_true(f.charging(), "held in the charge")
+	var seen := {}
+	for k in 4:
+		await wait_physics_frames(1)  # the engine's clock moves on; the frozen sim's does not
+		seen[game.frames[0].position.x] = true
+	assert_true(game.frames[0].visible, "drawn from his strips")
+	assert_eq(seen.size(), 1, "one place while paused: %s" % [seen.keys()])
+
+
+## Overhaul W1-13 (N16, N17). Online a win can be a guess the next packets take back; the results opened on it. They
+## wait for decided(). Offline they open as before.
+func test_an_online_win_not_yet_decided_never_opens_the_results() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	for t in 70:
+		LoopbackTransport.step(hub)
+		game._physics_process(1.0 / 60.0)
+		guest.tick(InputFrame.NEUTRAL)
+	game.sim.fighters[1].lives = 0  # a guess: no confirmed frame has it
+	game._won_at = game.sim.frame - 60  # and its second of victory is up
+	game._show_results()
+	assert_false(game.net.session.decided())
+	assert_null(game.results, "a guessed win: no results")
+	game.sim.fighters[1].lives = 1  # the rollback takes it back
+	game._show_results()
+	assert_null(game.results)
+	var local := _game()
+	local.menu.local.emit()
+	local.chooser.chosen.emit(local.picks.slice(0, local.count))
+	local.picker.chosen.emit("swamp")
+	local.sim.fighters[1].lives = 0
+	_tick(local, 61)
+	assert_not_null(local.results, "offline: the results a second after the win")
+	await wait_process_frames(1)  # each new match queue_free()s the stage's old layers: let them go before GUT counts orphans
+
+
+## Overhaul W1-13 (streams 11 and 19). Online, the hits a rollback shows never happened leave the screen: main.gd
+## hands the session's withdrawn keys to the effects every tick.
+func test_online_a_withdrawn_hit_leaves_the_effects() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	LoopbackTransport.step(hub)
+	game._physics_process(1.0 / 60.0)  # main.gd takes the match's sim
+	var hit: Array[Dictionary] = [{"type": "hit", "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 80, "key": "guessed", "f": game.sim.frame}]
+	game.effects.step(hit, [], game.sim.frame)
+	assert_true(game.effects._fx.any(func(x: Dictionary) -> bool: return x.key == "guessed"), "the guessed hit's spark")
+	game.net.session._withdrawn.append("guessed")  # what a rollback that took the hit back leaves
+	game._physics_process(1.0 / 60.0)
+	assert_false(game.effects._fx.any(func(x: Dictionary) -> bool: return x.key == "guessed"), "gone the next tick")
+	await wait_process_frames(1)
+
+
+## Overhaul W1-13. The frame time (and an alarm past 1/60 s) is on the F1 overlay, which overlay=1 opens; off by default.
+func test_the_frame_time_is_on_the_overlay_and_off_by_default() -> void:
+	var game := _game()
+	_tick(game)
+	assert_false(game.overlay_on, "off by default")
+	assert_eq(game.hud.overlay, PackedStringArray(), "no overlay text")
+	game.overlay_on = true  # what overlay=1 or F1 does
+	_tick(game)
+	var re := RegEx.create_from_string("^frame time \\d+\\.\\d ms")
+	assert_true(Array(game.hud.overlay).any(func(l: String) -> bool: return re.search(l) != null), "a number: %s" % [game.hud.overlay])
+
+
+## Stream 14 kept a CPU's fighter when the select reopens, and main.gd started every pick as the Gladiator, so a CPU
+## was always the Gladiator the first time. A CPU seat nobody has picked for yet starts on Random.
+func test_a_cpu_seat_never_picked_for_starts_on_random() -> void:
+	var game := _game()
+	assert_eq(game._start_picks().slice(0, 2), PackedStringArray(["gladiator", FighterSelect.RANDOM]), "P1 a person, P2 the CPU")
+	game.menu.local.emit()
+	game.chooser.chosen.emit(PackedStringArray(["ronin", "ronin"]))
+	assert_eq(game._start_picks().slice(0, 3), PackedStringArray(["ronin", "ronin", FighterSelect.RANDOM]), "picked for: kept; P3 never was")

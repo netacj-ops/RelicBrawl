@@ -19,7 +19,7 @@ extends Node2D
 ##   players=N   2 to 4 fighters (F7 changes it)
 ##   lives=N     Lives each, instead of the tuning's
 ##   seed=N      the sim's seed (12345)
-##   overlay=1   start with the F1 overlay on
+##   overlay=1   start with the F1 overlay on (its frame time too)
 ##   join=CODE   join that online room at once (in a browser: ?join=CODE in the address; the host's link has it), or
 ##               the menu, saying what is wrong with the code (view/menu.gd)
 ##   host=1      host an online room at once
@@ -36,6 +36,8 @@ const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
+const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
+const BUDGET_MS := 1000.0 / 60.0  # the overlay's frame-time alarm
 const S := Fighter.State
 ## The doll's walk and run cycles were drawn for 618 and RUN_SPEED sub-px a frame: art px a frame at 1x, the
 ## planted speed P of MVP §8.6. Not Fighter.WALK_SPEED: the drawn cycle does not change when the walk does.
@@ -98,6 +100,7 @@ var controls: ControlsScreen = null
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
+var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
 static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
 
@@ -157,6 +160,7 @@ func _ready() -> void:
 		dolls.append(doll)
 		_doll_who.append(WARRIOR)
 		var drawn := FramePlayer.new(WARRIOR)
+		drawn.slash_untinted = true  # the slash keeps the weapon's colours
 		drawn.z_index = Doll.Z_SPAN * (i + 1)
 		drawn.set_light(StageView.info(stage_id).get("light", {}))
 		add_child(drawn)
@@ -289,17 +293,19 @@ func _pick_stage(hosting := false) -> void:
 ## online, where only player 1 picks). Back, the menu.
 func _pick_fighters(then: Callable, online := false) -> void:
 	_close_menu()
+	_unplugged.clear()  # a pad pulled in the last fight must not leave a seat that nobody can pick for
 	count = maxi(count, _joining)  # a pad seated mid-fight picks too
 	var who := func() -> Array[bool]:
 		var cpu: Array[bool] = []
 		for i in (1 if online else count):
 			cpu.append(not online and _is_cpu(i))
 		return cpu
-	chooser = FighterSelect.new(picks, who)
+	chooser = FighterSelect.new(_start_picks(), who)
 	chooser.colours = PLAYER_COLOURS
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
 		for i in chose.size():
 			picks[i] = chose[i]
+		_chosen = maxi(_chosen, chose.size())
 		_close_menu()
 		then.call())
 	chooser.back.connect(_open_menu)
@@ -309,6 +315,16 @@ func _pick_fighters(then: Callable, online := false) -> void:
 		else:
 			human_seats.append(p))
 	add_child(chooser)
+
+
+## Where the select's cursors start: the last picks, but a CPU seat never picked for starts on Random, which the
+## select settles into a fighter (not always the Gladiator that `picks` holds for the sim).
+func _start_picks() -> PackedStringArray:
+	var start := picks.duplicate()
+	for i in range(_chosen, MAX_PLAYERS):
+		if _is_cpu(i):
+			start[i] = FighterSelect.RANDOM
+	return start
 
 
 func _set_stage(id: String) -> void:
@@ -387,6 +403,8 @@ func _net_tick() -> void:
 		net.notice = ""
 	if stepped:
 		_after_step()
+	if net.session != null:  # a rollback's taken-back hits leave the screen, on a tick that stepped or not
+		effects.withdraw(net.session.take_withdrawn())
 	var s: Rollback = net.session
 	hud.corner = "" if s == null else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
@@ -461,6 +479,7 @@ func _show_fighters() -> void:
 		var fighter: String = _who(i)
 		if frames[i].warrior != fighter:
 			var drawn := FramePlayer.new(fighter)
+			drawn.slash_untinted = true  # the slash keeps the weapon's colours
 			drawn.z_index = frames[i].z_index
 			drawn.set_light(StageView.info(stage_id).get("light", {}))
 			add_child(drawn)
@@ -495,11 +514,13 @@ func _reload() -> void:
 	_restart()
 
 
-## Fighters 2 to 4 without a gamepad unless the CPU is OFF, and any named by cpu= (MVP §9).
+## Fighters 2 to 4 without a gamepad, and any named by cpu= (MVP §9). With the CPU OFF the keyboards' seats are people,
+## but a seat with no device at all stays a CPU that stands still: no one could pick for it, so the select never ended.
 func _is_cpu(i: int) -> bool:
+	var no_pad: bool = not InputReader.has_pad(i) and not i in _unplugged and not i in human_seats
 	if cpu_mode == Bot.Mode.OFF:
-		return false
-	return i in cpu_args or (i >= 1 and not InputReader.has_pad(i) and not i in _unplugged and not i in human_seats)
+		return i >= Bindings.KEYBOARDS and no_pad
+	return i in cpu_args or (i >= 1 and no_pad)
 
 
 ## A gamepad's first button press seats it; a seat past the fighters on screen adds fighters (a restart, then true).
@@ -578,10 +599,10 @@ func _physics_process(_delta: float) -> void:
 	over.queue_redraw()
 
 
-## The results a second after the last KO (the winner's victory pose plays first); gone if the win is taken back
-## (online, a guess: docs/net/DESIGN.md §3) or a new fight starts.
+## The results a second after the last KO (the winner's victory pose plays first); online only once the win is
+## decided (no guess: docs/net/DESIGN.md §3); gone if the win is taken back or a new fight starts.
 func _show_results() -> void:
-	var won: bool = sim.winner() != -1 and _won_at >= 0
+	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	if won and results == null and sim.frame - _won_at >= 60 and not _screen_open():
 		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags)  # the sim's own (audit #53)
@@ -639,7 +660,8 @@ func _look(shake := Vector2.ZERO) -> void:
 	scale = t.get_scale() / VIEW_SCALE
 	position = t.origin + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
-	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags and arrows shake with the world (attack audit #62)
+	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags shake with the world (attack audit #62)
+	hud.shake = shake  # the arrows leave the shake out
 	effects.view = camera.view
 
 
@@ -843,11 +865,11 @@ func _place(i: int) -> void:
 	if show_frames:
 		node = drawn
 		drawn.position = pos  # before play(): it adds the charge tremble
-		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking())
+		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking(), sim.frame)  # the sim's clock: no tremble while paused
 		drawn.set_grounded(f.ground >= 0)
 	else:
 		doll.position = pos
-		dolls[i].show(anim, a[1], f.charging() and not won)
+		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
 	node.visible = true
 	node.scale.x = a[2]
 	node.modulate = alt_tint(i)
@@ -926,7 +948,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F5:
 			_reload()
 		KEY_F6:
-			cpu_mode = (cpu_mode + 1) % MODE_NAMES.size()
+			cpu_mode = F6_ORDER[(F6_ORDER.find(cpu_mode) + 1) % F6_ORDER.size()]
+			hud.show_message("CPU: " + MODE_NAMES[cpu_mode])
 		KEY_F7:
 			count = 2 if count == MAX_PLAYERS else count + 1
 			_restart()
@@ -1055,6 +1078,9 @@ func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> 
 func _overlay_text() -> PackedStringArray:
 	var sub := float(Fighter.SUB)
 	var lines := PackedStringArray(["frame %d  checksum %08x%s  (F1 hides)" % [sim.frame, sim.checksum(), "  PAUSED" if paused else ""]])
+	# the CPU's share of the last frame (scripts and physics); the GPU's is not in it
+	var ms: float = (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+	lines.append("frame time %.1f ms%s" % [ms, "  OVER BUDGET (%.1f)" % BUDGET_MS if ms > BUDGET_MS else ""])
 	for i in count:
 		var f: Fighter = sim.fighters[i]
 		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
