@@ -7,6 +7,7 @@ const SEATS = 4; // the most a room can hold; the host's hello says how many his
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const SILENT_MS = 15000; // a socket this old that never said hello gives its seat back (the game itself gives up at 10 s)
+const DEAD_MS = 45000; // a seated socket this long without the game's "ping" (sent every 20 s in the lobby) is dead
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 // The pages that may use the rooms: the game's two links, and a local build for tests. A browser always sends its
 // page's Origin, so another site's page cannot get a room. A script can make an Origin up: the per-address limit
@@ -71,14 +72,27 @@ export default {
 };
 
 export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    // The lobby's heartbeat, answered by the runtime itself: the room is not woken from hibernation for it.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const host = url.searchParams.has("host");
+    const all = this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()]);
+    const locked = all.some(([, a]) => a.locked);
     const seated = [];
-    for (const ws of this.ctx.getWebSockets()) {
-      const a = ws.deserializeAttachment();
+    for (const [ws, a] of all) {
       if (a.seat < 0) continue; // closed below, on an earlier join
-      if (a.build || !(Date.now() - a.at > SILENT_MS)) {
+      const pong = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0;
+      if (a.build && !locked && Date.now() - Math.max(a.at, pong) > DEAD_MS) {
+        this.free(ws, a, "no ping"); // a closed laptop or a lost network: no close ever comes, so his seat would stay taken
+        continue;
+      }
+      // One that said hello and waits for its TURN login is seated: its seat must not be given away under it.
+      if (a.build || a.asked || !(Date.now() - a.at > SILENT_MS)) {
         seated.push(a);
         continue;
       }
@@ -135,6 +149,7 @@ export class Room extends DurableObject {
         refuse = refusal(); // the host may have left or started during the wait
       }
       if (refuse) {
+        ws.serializeAttachment({ ...me, seat: -1 }); // its seat is free now, not once its close is answered
         ws.send(JSON.stringify({ error: refuse }));
         return ws.close(1000, "refused");
       }
@@ -151,6 +166,12 @@ export class Room extends DurableObject {
       me.locked = true;
       return ws.serializeAttachment(me);
     }
+    if (msg.kick !== undefined && me.seat === 0) {
+      // The host gave up connecting to a newcomer (a hidden tab, a blocked network): his seat must not stay taken.
+      const him = others.find(([, a]) => a.seat === msg.kick && a.build);
+      if (him) this.free(him[0], him[1], "kicked", "The host could not connect to you: join again with the same code");
+      return;
+    }
     // After hello: only relays, {"to": seat, "sdp" | "ice": ...}, and only those fields: a player's message must
     // never read as the room's own ({"error"}, {"you"}, {"left"}).
     const to = others.find(([, a]) => a.seat === msg.to && a.build);
@@ -161,15 +182,29 @@ export class Room extends DurableObject {
     }
   }
 
-  webSocketClose(ws) {
-    const me = ws.deserializeAttachment();
-    if (!me.build) return; // never got past hello: nobody was told he joined
+  // Gives a seated player's seat back at once: his socket is told why and closed, the others are told he left.
+  free(ws, a, reason, why = "") {
+    ws.serializeAttachment({ ...a, seat: -1 });
+    try {
+      if (why) ws.send(JSON.stringify({ error: why }));
+      ws.close(1000, reason);
+    } catch {} // already closing
+    this.tellLeft(ws, a.seat);
+  }
+
+  tellLeft(ws, seat) {
     for (const o of this.ctx.getWebSockets()) {
       if (o === ws) continue;
       try {
-        o.send(JSON.stringify({ left: me.seat }));
+        o.send(JSON.stringify({ left: seat }));
       } catch {} // a socket this room closed whose close is not answered yet: the rest must still be told
     }
+  }
+
+  webSocketClose(ws) {
+    const me = ws.deserializeAttachment();
+    if (!me.build || me.seat < 0) return; // never got past hello, or freed above: nobody to tell, or told already
+    this.tellLeft(ws, me.seat);
   }
 
   webSocketError(ws) {

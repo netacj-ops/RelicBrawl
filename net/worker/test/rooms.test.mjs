@@ -25,6 +25,7 @@ let autoAck = true; // a browser answers the server's close at once
 globalThis.WebSocketPair = function () { const a = new Sock(), b = new Sock(); a.autoAck = b.autoAck = autoAck; a.peer = b; b.peer = a; return [a, b]; };
 globalThis.Response = class { constructor(body, init = {}) { this.body = body; this.status = init.status ?? 200; this.webSocket = init.webSocket; } };
 globalThis.Request = class { constructor(url, init) { this.url = String(url); this.headers = init.headers; } };
+globalThis.WebSocketRequestResponsePair = class { constructor(request, response) { this.request = request; this.response = response; } };
 let turn = { calls: 0, mode: "ok" };
 globalThis.fetch = async (url, init) => {
   turn.calls++;
@@ -54,14 +55,15 @@ function world(secrets = true) {
       idFromName: (n) => n,
       get: (n) => {
         if (!rooms.has(n)) {
-          const ctx = { socks: [], acceptWebSocket(ws) { ws.hibernating = true; this.socks.push(ws); }, getWebSockets() { return this.socks.filter((s) => !s.gone); } };
+          const ctx = { socks: [], acceptWebSocket(ws) { ws.hibernating = true; this.socks.push(ws); }, getWebSockets() { return this.socks.filter((s) => !s.gone); },
+            setWebSocketAutoResponse(pair) { this.auto = pair; }, getWebSocketAutoResponseTimestamp(ws) { return ws.pong ?? null; } };
           rooms.set(n, new Room(ctx, env));
         }
         return rooms.get(n);
       },
     },
   };
-  // A client: connect(path) -> {msgs, say(obj|text), leave(), server}
+  // A client: connect(path) -> {msgs, say(obj|text), ping(), leave(), server}
   const connect = async (path, headers = {}) => {
     const h = { upgrade: "websocket", origin: "https://relic-brawl-mvp.scratch-2026-11-27-0a6e7c.workers.dev", ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) };
     const res = await mod.default.fetch({ url: "https://rooms.test" + path, headers: { get: (k) => h[k.toLowerCase()] ?? null } }, env);
@@ -74,6 +76,7 @@ function world(secrets = true) {
       get closed() { return server.closedByServer; },
       say: (m) => (room ? room.webSocketMessage(server, typeof m === "string" ? m : JSON.stringify(m)) : undefined), // refused sockets have no room
       leave: () => { server.gone = true; return room.webSocketClose(server, 1001, "", true); },
+      ping: () => { if (room.ctx.auto?.request === "ping") server.pong = new Date(Date.now()); }, // the runtime answers it, the room is not woken
     };
   };
   return { env, rooms, connect };
@@ -281,6 +284,64 @@ const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
   const first = await w.connect("/room/" + last(h, "you").code);
   await first.say({ to: 0, sdp: "x" });
   check("a message before hello closes the socket", first.closed?.reason === "hello first");
+}
+
+// 8. Two joins racing across the TURN login's await (index.js hello): one socket a seat.
+{
+  turn = { calls: 0, mode: "slow" };
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  const slow = await w.connect("/room/" + code);
+  clock.skip += 16000; // its hello comes late, though in time for the game
+  const hello = slow.say({ hello: "b1" }); // waits for its TURN login...
+  const racer = await w.connect("/room/" + code); // ...while another join sweeps the room
+  let threw = "";
+  try { await hello; } catch (e) { threw = String(e); }
+  await racer.say({ hello: "b1" });
+  const seats = [last(slow, "you")?.you, last(racer, "you")?.you];
+  check("WEB-RACE a socket waiting for its TURN login keeps its seat: two joins never share one", !threw && seats[0] === 1 && seats[1] === 2 && slow.closed === null,
+    `seats ${JSON.stringify(seats)}, threw ${threw}, slow closed ${JSON.stringify(slow.closed)}`);
+  turn = { calls: 0, mode: "ok" };
+}
+
+// 9. The host gives up on a newcomer he cannot reach: the seat is freed, not left to a hidden tab.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 2 });
+  const code = last(host, "you").code;
+  const hidden = await w.connect("/room/" + code); await hidden.say({ hello: "b1" });
+  await hidden.say({ kick: 0 }); // only the host may
+  check("a guest's kick does nothing", hidden.closed === null && !last(host, "left"));
+  await host.say({ kick: 1 });
+  check("WEB-GHOST the host's kick closes the newcomer's socket with the reason", hidden.closed?.reason === "kicked" && /join again/.test(last(hidden, "error")?.error || ""),
+    JSON.stringify([hidden.closed, hidden.msgs]));
+  check("and the room is told he left", last(host, "left")?.left === 1);
+  const next = await w.connect("/room/" + code); await next.say({ hello: "b1" });
+  check("WEB-GHOST no ghost seat: the next friend gets seat 1 of a 2-seat room", last(next, "you")?.you === 1, JSON.stringify(next.msgs));
+  const n = host.msgs.length;
+  await hidden.leave();
+  check("the kicked socket's own close tells nobody twice", host.msgs.length === n);
+}
+
+// 10. The lobby heartbeat: a seated socket that stops pinging is freed within the limit, one that pings is kept.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  const dead = await w.connect("/room/" + code); await dead.say({ hello: "b1" });
+  const alive = await w.connect("/room/" + code); await alive.say({ hello: "b1" });
+  check("the room answers \"ping\" itself", host.room.ctx.auto?.request === "ping" && host.room.ctx.auto?.response === "pong");
+  clock.skip += 30000; host.ping(); alive.ping();
+  clock.skip += 30000; host.ping(); alive.ping(); // 60 s: the dead one last spoke 60 s ago
+  const friend = await w.connect("/room/" + code); await friend.say({ hello: "b1" });
+  check("WEB-BEAT a socket silent past 45 s is freed at the next join, and the room told", dead.closed?.reason === "no ping" && last(host, "left")?.left === 1 && last(alive, "left")?.left === 1,
+    JSON.stringify([dead.closed, host.msgs.at(-2)]));
+  check("WEB-BEAT one that pings keeps its seat; the freed seat goes to the friend", alive.closed === null && host.closed === null && last(friend, "you")?.you === 1);
+  await host.say({ lock: 1 });
+  clock.skip += 60000; // in a match nobody pings the room: that is no reason to free anyone
+  await w.connect("/room/" + code);
+  check("WEB-BEAT a started match's sockets are never freed for silence", host.closed === null && alive.closed === null && friend.closed === null);
 }
 
 console.log(fails === 0 ? "\nall checks passed" : `\n${fails} check(s) FAILED`);

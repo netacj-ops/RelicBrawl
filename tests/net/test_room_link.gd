@@ -6,10 +6,12 @@ extends GutTest
 
 var _server := TCPServer.new()
 var _port := 0
+var _got: Array = []  # every text the game sent the pretend room server
 
 
 func before_each() -> void:
 	_port = 0
+	_got = []
 	for p in range(18765, 18785):
 		if _server.listen(p, "127.0.0.1") == OK:
 			_port = p
@@ -21,7 +23,8 @@ func after_each() -> void:
 
 
 ## Polls both ends until `done` says so, for 2 s at most. `room` is [] until the game's WebSocket has arrived.
-func _until(link: WebRtcTransport, room: Array, done: Callable) -> void:
+## The pretend room seats the game in `seat`; a guest finds the host there.
+func _until(link: WebRtcTransport, room: Array, done: Callable, seat := 0) -> void:
 	for t in 400:
 		if room.is_empty() and _server.is_connection_available():
 			var ws := WebSocketPeer.new()
@@ -31,9 +34,11 @@ func _until(link: WebRtcTransport, room: Array, done: Callable) -> void:
 			var ws: WebSocketPeer = room[0]
 			ws.poll()
 			while ws.get_ready_state() == WebSocketPeer.STATE_OPEN and ws.get_available_packet_count() > 0:
-				var msg: Variant = JSON.parse_string(ws.get_packet().get_string_from_utf8())
+				var text := ws.get_packet().get_string_from_utf8()
+				_got.append(text)
+				var msg: Variant = JSON.parse_string(text) if text.begins_with("{") else null
 				if msg is Dictionary and msg.has("hello"):
-					ws.send_text(JSON.stringify({"you": 0, "code": "TEST", "peers": [], "ice": []}))
+					ws.send_text(JSON.stringify({"you": seat, "code": "TEST", "peers": [0] if seat > 0 else [], "ice": []}))
 		link.poll()
 		if done.call():
 			return
@@ -58,6 +63,60 @@ func test_a_host_in_the_lobby_is_told_when_the_room_server_goes_away() -> void:
 	(room[0] as WebSocketPeer).close()
 	_until(link, room, func() -> bool: return link.error != "")
 	assert_string_contains(link.error, "room server")
+
+
+## A guest whose own room socket goes is not told "the host left" (the room tells the host he left, and the host
+## drops him): he is told it was the room server, and that the same code still works.
+func test_a_guest_who_loses_the_room_server_in_the_lobby_is_told_so() -> void:
+	var room: Array = []
+	var link := WebRtcTransport.new()
+	link._connect("ws://127.0.0.1:%d/room/TEST" % _port, "build")
+	_until(link, room, func() -> bool: return link.me == 1, 1)
+	assert_eq([link.me, link.error], [1, ""], "seated as a guest")
+	(room[0] as WebSocketPeer).close()
+	_until(link, room, func() -> bool: return link.error != "", 1)
+	assert_eq(link.error, "Lost the room server: join again with the same code")
+
+
+## In the lobby the room socket carries nothing for minutes: the game pings it, and a socket that has said nothing
+## for DEAD_MS is dead though not closed (a lost network), so the player is told, not left waiting for ever.
+func test_a_dead_room_socket_is_noticed_within_the_limit() -> void:
+	var room: Array = []
+	var link := _host(room)
+	link._pinged = Time.get_ticks_msec() - WebRtcTransport.PING_MS
+	_until(link, room, func() -> bool: return _got.has("ping"))
+	assert_has(_got, "ping", "a ping every PING_MS while the room is open")
+	link._heard = Time.get_ticks_msec() - WebRtcTransport.DEAD_MS + 1000
+	link.poll()
+	assert_eq(link.error, "", "not yet")
+	link._heard = Time.get_ticks_msec() - WebRtcTransport.DEAD_MS - 1
+	link.poll()
+	assert_string_contains(link.error, "Lost the room server")
+	var room2: Array = []
+	var started := _host(room2)
+	started.lock()
+	started._heard = Time.get_ticks_msec() - WebRtcTransport.DEAD_MS - 1
+	started.poll()
+	assert_eq(started.error, "", "in a match the room is not needed: its silence is no error")
+
+
+## The host who gives up on a newcomer asks the room to free his seat: a hidden tab must not hold it for ever.
+func test_a_host_who_gives_up_on_a_newcomer_frees_his_seat() -> void:
+	var room: Array = []
+	var link := _host(room)
+	link._due = {2: Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000}
+	link._check_links()
+	_until(link, room, func() -> bool: return _got.has(JSON.stringify({"kick": 2})))
+	assert_has(_got, JSON.stringify({"kick": 2}))
+	assert_eq(link.error, "")
+
+
+## A seat is handed out again: the new friend on it starts with no ICE candidates counted, not the last one's.
+func test_a_new_friend_on_a_freed_seat_starts_at_0() -> void:
+	var link := _seated(0)
+	link._note(2, "his", "candidate:1 1 udp 1 192.0.2.1 9 typ host")
+	link._on_room({"left": 2.0})
+	assert_false(link._seen.has(2))
 
 
 ## Once the match has started the players talk to each other directly: losing the room server then costs nothing.

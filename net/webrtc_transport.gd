@@ -17,9 +17,13 @@ var _elders: Dictionary = {}  # seat -> true: in the room before me. Seats are h
 var _opened := 0
 var _polled := 0  # when poll() last ran (at first: when the room was opened), ms
 var _asked := 0
+var _heard := 0  # when the room server last said anything, its "pong" included, ms
+var _pinged := 0
 
 const ROOM_MS := 10000  # this long without a seat from the room server: give up and say so
 const LINK_MS := 25000  # this long without a connection to a player: give up and say why
+const PING_MS := 20000  # in the lobby the room socket is idle: a "ping" this often, which the Worker answers "pong"
+const DEAD_MS := 45000  # this long without a word from the room server: its socket is dead, though not closed
 ## The browser's own report: does any connection go through the relay? Godot keeps its RTCPeerConnections to
 ## itself, so the page keeps a list of them as they are made. Web only; elsewhere route stays "".
 const SPY := """(() => { if (window.rbPcs) return; const O = RTCPeerConnection; window.rbPcs = []; window.rbRoute = '';
@@ -45,6 +49,7 @@ func _connect(url: String, build: String) -> void:
 	_build = build
 	_opened = Time.get_ticks_msec()
 	_polled = _opened
+	_heard = _opened
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(SPY, true)
 	if _ws.connect_to_url(url) != OK:
@@ -81,6 +86,7 @@ func poll() -> Array:
 	if now - _polled > 1000:
 		# This game itself stood still (a hidden tab, a busy PC): that is not the room's or the players' silence.
 		_opened += now - _polled
+		_heard += now - _polled
 		for seat: int in _due:
 			_due[seat] += now - _polled
 	_polled = now
@@ -114,16 +120,25 @@ func joining() -> PackedInt32Array:
 func _poll_room() -> void:
 	_ws.poll()
 	var state: int = _ws.get_ready_state()
+	var now := Time.get_ticks_msec()
+	if _ws.get_available_packet_count() > 0:
+		_heard = now
 	if state == WebSocketPeer.STATE_OPEN and not _hello:
 		_hello = true
 		_ws.send_text(JSON.stringify({"hello": _build, "seats": 4}))
-	if me < 0 and error == "" and (state == WebSocketPeer.STATE_CLOSED or Time.get_ticks_msec() - _opened > ROOM_MS):
+	if state == WebSocketPeer.STATE_OPEN and me >= 0 and not _locked and now - _pinged >= PING_MS:
+		_pinged = now
+		_ws.send_text("ping")
+	if me < 0 and error == "" and (state == WebSocketPeer.STATE_CLOSED or now - _opened > ROOM_MS):
 		error = "Could not reach the room server: check your internet and try again"
-	elif me == 0 and not _locked and error == "" and state == WebSocketPeer.STATE_CLOSED:
+	elif me >= 0 and not _locked and error == "" and (state == WebSocketPeer.STATE_CLOSED or now - _heard > DEAD_MS):
+		_ws.close()
 		# The server holds a room only while its host's WebSocket is open: friends now get "No room with that code".
-		error = "Lost the room server, so nobody can join this room: make a new one"
+		# A guest's seat is gone too, and the host was told he left: not "the host left", which would blame his friend.
+		error = "Lost the room server, so nobody can join this room: make a new one" if me == 0 else "Lost the room server: join again with the same code"
 	while _ws.get_available_packet_count() > 0:
-		var msg: Variant = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
+		var text := _ws.get_packet().get_string_from_utf8()
+		var msg: Variant = JSON.parse_string(text) if text != "pong" else null  # the heartbeat's answer: not JSON
 		if msg is Dictionary:
 			_on_room(msg)
 
@@ -164,6 +179,7 @@ func _on_room(msg: Dictionary) -> void:
 		var seat := int(msg.left)
 		_due.erase(seat)
 		_elders.erase(seat)
+		_seen.erase(seat)  # the seat is handed out again: a new friend's candidates start at 0
 		if _locked:
 			left[seat] = true  # in a match his own link says if he left (NetGame): this may only be his room socket closing
 			return
@@ -205,6 +221,8 @@ func _check_links() -> void:
 				error = "Could not connect to player %d: %s" % [seat + 1, why]  # he was here first: I am the one who cannot get in
 			else:
 				drop(seat)  # a newcomer who cannot reach me: the room goes on without him
+				if me == 0 and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+					_ws.send_text(JSON.stringify({"kick": seat}))  # or a hidden tab holds his seat in the room for ever
 
 
 func _link(seat: int, offer: bool) -> Array:
