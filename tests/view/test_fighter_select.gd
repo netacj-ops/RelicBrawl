@@ -175,3 +175,41 @@ func test_a_picked_player_edits_the_cpu_with_shield_and_the_stick() -> void:
 	assert_eq(screen._focus[0], -1, "Special lets go")
 	assert_true(screen.picked[0], "and keeps his pick")
 	FighterSelect.levels[2] = 9
+
+
+## Special on the stage select goes back to this screen still held: its first tick is no fresh press, so it stays.
+func test_a_special_held_into_the_screen_does_not_go_back() -> void:
+	var code: String = Bindings.device(0, "keys").binds.special[0]
+	InputReader.taps.append(code)
+	var held := FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
+	add_child_autofree(held)
+	held.set_physics_process(false)
+	watch_signals(held)
+	held._physics_process(0.0)
+	InputReader.taps.clear()
+	assert_signal_not_emitted(held, "back", "the held Special is not read as a new press")
+
+
+## Seat 3 has no keyboard: a click on its chip with no pad there keeps the CPU and says how to join.
+func test_a_chip_click_with_no_pad_keeps_the_seat() -> void:
+	watch_signals(screen)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = screen._chip(2).get_center()
+	screen._input(click)
+	assert_signal_not_emitted(screen, "seat_toggled", "no device: the seat stays a CPU")
+	assert_eq(screen._no_pad[2], screen._t, "the card says to press a gamepad button")
+	click.position = screen._chip(1).get_center()
+	screen._input(click)
+	assert_signal_emitted(screen, "seat_toggled", "seat 2 has keyboard 2")
+
+
+## A CPU's fighter, picked on his card, is still his when the screen opens again; a stored Random becomes a fighter.
+func test_a_cpu_keeps_his_fighter_when_the_screen_reopens() -> void:
+	var again := FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "ronin", "gladiator"]), func() -> Array[bool]: return cpu)
+	add_child_autofree(again)
+	assert_eq(again._ids[again.cursor[2]], "ronin", "reopened: the same fighter")
+	var random := FighterSelect.new(PackedStringArray(["gladiator", "gladiator", FighterSelect.RANDOM, "gladiator"]), func() -> Array[bool]: return cpu)
+	add_child_autofree(random)
+	assert_ne(random._ids[random.cursor[2]], FighterSelect.RANDOM, "Random settles on a fighter")

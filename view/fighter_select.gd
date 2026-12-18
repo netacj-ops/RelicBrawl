@@ -45,6 +45,7 @@ var _portraits: Array[Texture2D] = []
 var _coins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where each coin is drawn now
 var _dropped := PackedInt32Array([-99, -99, -99, -99])  # the frame each coin last dropped: its ring
 var _was_picked: Array[bool] = [false, false, false, false]
+var _no_pad := PackedInt32Array([-999, -999, -999, -999])  # the frame a click asked a seat with no device to join
 var _ready_at := -1  # the frame everyone was ready: the banner's sweep
 var _figures := Node2D.new()  # the card renders, under the banner
 var _top := Control.new()  # the names, the coins and the banner, over the renders
@@ -58,6 +59,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	for p in 4:
 		cursor[p] = maxi(_ids.find(picks[p]), 0)
 		_coins[p] = _coin_at(p)
+		_last[p] = InputReader.read(p)  # a button still held from the last screen is no fresh press
 	for id in _ids:
 		_portraits.append(load(PORTRAIT % id) if ResourceLoader.exists(PORTRAIT % id) else null)
 	_canvas.size = StageView.SCREEN
@@ -106,7 +108,7 @@ func _refresh() -> void:
 	for p in now.size():
 		if p >= _cpu.size() or now[p] != _cpu[p]:
 			picked[p] = now[p]
-			if now[p]:
+			if now[p] and (p < _cpu.size() or _ids[cursor[p]] == RANDOM):  # on reopening, a CPU keeps his last fighter
 				cursor[p] = randi() % (_ids.size() - 1)  # a fighter, not Random: his card shows whom he plays
 			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
 				_last[p] = InputReader.read(p)
@@ -272,7 +274,10 @@ func _input(event: InputEvent) -> void:
 				edit_name(p)
 				return
 			if p > 0 and _chip(p).has_point(click.position):
-				seat_toggled.emit(p)
+				if _cpu[p] and p >= Bindings.KEYBOARDS and not InputReader.has_pad(p):
+					_no_pad[p] = _t  # no keyboard or pad to pick with: say so, keep the CPU
+				else:
+					seat_toggled.emit(p)
 				return
 			if _cpu[p] and _level_rect(p).has_point(click.position):
 				levels[p] = levels[p] % 9 + 1
@@ -457,6 +462,10 @@ func _draw_top() -> void:
 			_centred_on(_top, nr.get_center() + Vector2(0, 5), PlayerNames.shown(p), 15, Tempest.CREAM, _font, false)
 		if picked[p] and not _cpu[p]:
 			_centred_on(_top, Vector2(r.end.x - 34, r.position.y + 26), "READY", 13, Tempest.GOLD, Tempest.HEAD, false)
+		if _t - _no_pad[p] < 150:  # a click on a chip with no device for the seat: how to join instead
+			_top.draw_rect(Rect2(r.position.x + 6, r.get_center().y - 30, r.size.x - 12, 44), Color(Tempest.INK, 0.85))
+			_centred_on(_top, r.get_center() + Vector2(0, -10), "Press a gamepad", 15, Tempest.CREAM, _font, false)
+			_centred_on(_top, r.get_center() + Vector2(0, 8), "button to join", 15, Tempest.CREAM, _font, false)
 	for p in range(_cpu.size() - 1, -1, -1):  # the coins, P1 on top
 		_coin(p)
 	if _ready_at >= 0:
