@@ -39,3 +39,59 @@ func test_the_sim_records_the_frame_a_fighter_went_out() -> void:
 	sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
 	assert_eq(f.lives, 0)
 	assert_eq(f.out_frame, 0, "out on frame 0")
+
+
+## Unhandled presses: what view/main.gd would act on (Enter or Start: a rematch).
+class Catcher extends Node:
+	var got := 0
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event is InputEventKey or event is InputEventJoypadButton:
+			got += 1
+
+
+func _push(event: InputEvent, pressed: bool) -> void:
+	event.pressed = pressed
+	get_viewport().push_input(event)
+
+
+## Fix plan stream 15: the results cannot be skipped unseen; both buttons wait for the reveal, and Enter, Space and the
+## pad's confirms are swallowed until then.
+func test_the_results_take_no_confirm_until_the_reveal_ends() -> void:
+	var sim := _sim(2)
+	sim.fighters[1].lives = 0
+	sim.fighters[1].state = Fighter.State.OUT
+	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	var catcher := Catcher.new()
+	add_child_autofree(catcher)
+	var screen := ResultsScreen.new(sim, colours, 3, false)
+	add_child_autofree(screen)
+	watch_signals(screen)
+	await wait_frames(10)
+	var buttons: Array = screen.find_children("*", "Button", true, false)
+	assert_eq(buttons.size(), 2)
+	for b: Button in buttons:
+		assert_true(b.disabled, "%s: locked during the reveal" % b.text)
+	var enter := InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_B
+	for e: InputEvent in [enter, pad]:
+		_push(e, true)
+		_push(e, false)
+	for code: Key in [KEY_SPACE, KEY_KP_ENTER]:
+		var k := InputEventKey.new()
+		k.physical_keycode = code
+		assert_true(ResultsScreen._confirms(k), "key %d swallowed" % code)
+	for jb: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_START]:
+		var j := InputEventJoypadButton.new()
+		j.button_index = jb
+		assert_true(ResultsScreen._confirms(j), "pad button %d swallowed" % jb)
+	assert_eq(catcher.got, 0, "Enter at frame 10 never reaches view/main.gd")
+	assert_signal_not_emitted(screen, "again", "at frame 10: nothing")
+	await wait_seconds(1.5)
+	for b: Button in buttons:
+		assert_false(b.disabled, "%s: open after the reveal" % b.text)
+	_push(pad, true)
+	_push(pad, false)
+	assert_signal_emitted(screen, "again", "after the reveal the pad's confirm picks Again")

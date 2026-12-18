@@ -189,6 +189,23 @@ func test_the_mouse_points_and_clicks() -> void:
 	assert_signal_emitted_with_parameters(sel, "chosen", ["pyramid"])
 
 
+## Fix plan stream 15: a click let go off the tiles picks nothing, and leaves nothing armed for a stray release later.
+func test_a_stray_release_picks_nothing() -> void:
+	var sel := _select()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = sel._tile(4).get_center()
+	click.pressed = true
+	_press(sel, click)
+	click.position = Vector2(4, 4)  # dragged off the tiles
+	click.pressed = false
+	_press(sel, click)
+	assert_false(sel._armed, "the confirm's release clears it")
+	_key(sel, KEY_ENTER, false)  # a stray release: Enter held from before
+	_button(sel, JOY_BUTTON_B, false)
+	assert_signal_not_emitted(sel, "chosen")
+
+
 func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	assert_not_null(game.menu, "no command-line words: the menu")

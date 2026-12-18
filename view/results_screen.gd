@@ -16,6 +16,7 @@ var _names := PackedStringArray()
 var _sim_names := PackedStringArray()  # each player's fighter, "gladiator"
 var _t := 0.0
 var _armed: BaseButton = null
+var _buttons: Array[Button] = []  # again, back: disabled until the reveal ends
 
 
 ## sim: the ended match; colours: the players'; start_lives: each one's stocks at the start; online: the buttons say
@@ -102,14 +103,22 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 14)
 	col.add_child(buttons)
-	var first: Button = Menu.add_button(buttons, "Again", again.emit)
-	Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)
-	first.grab_focus.call_deferred()
+	_buttons = [Menu.add_button(buttons, "Again", again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
+	for b: Button in _buttons:
+		b.disabled = true  # unseen results are not skipped: both wait for the reveal
 	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the buttons
 	for k in col.get_child_count():
 		var part: Control = col.get_child(k)
 		part.modulate.a = 0.0
 		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
+	reveal.finished.connect(_unlock)
+
+
+## The reveal is over: the buttons work, Again has the focus.
+func _unlock() -> void:
+	for b: Button in _buttons:
+		b.disabled = false
+	_buttons[0].grab_focus()
 
 
 ## [place, player index, stocks left, falls]: the winner first, then by stocks left, then the last one out before the
@@ -190,4 +199,16 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _buttons[0].disabled and _confirms(event):
+		get_viewport().set_input_as_handled()  # before view/main.gd's Enter and Start, and the GUI's Space and pad A
+		return
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+
+
+## A press or release that would pick a button: Enter, Space, the pad's A, B or Start.
+static func _confirms(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key != null:
+		return key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	var b := event as InputEventJoypadButton
+	return b != null and b.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START]

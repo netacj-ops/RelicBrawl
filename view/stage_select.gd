@@ -132,6 +132,7 @@ func _input(event: InputEvent) -> void:
 			_show()
 		var click := event as InputEventMouseButton
 		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
+			_armed = _armed and (click.pressed or k >= 0)  # let go off the tiles: no later stray release picks
 			_act(click.pressed, Vector2i.ZERO, k >= 0, false)
 
 
