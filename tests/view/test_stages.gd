@@ -43,6 +43,10 @@ func _stick(sel: StageSelect, device: int, axis: JoyAxis, value: float) -> void:
 	_press(sel, e)
 
 
+func before_each() -> void:
+	StageSelect.random_pick = ""  # a static an earlier test's Random pick leaves behind
+
+
 func _select(current := "colosseum") -> StageSelect:
 	var sel := StageSelect.new(current)
 	add_child_autofree(sel)
@@ -331,6 +335,15 @@ func test_the_stocks_picker_sets_the_lives() -> void:
 	_key(sel, KEY_Q)
 	_key(sel, KEY_Q)
 	assert_eq(sel.stocks, 2, "Q takes one each press")
+	var held := InputEventKey.new()  # menus-music review #5: a held key repeats, so 3 to 99 is no 96 presses
+	held.physical_keycode = KEY_E
+	held.pressed = true
+	held.echo = true
+	for k in 3:
+		_press(sel, held)
+	assert_eq(sel.stocks, 5, "E held: each repeat adds one")
+	for k in 3:
+		_key(sel, KEY_Q)
 	_button(sel, JOY_BUTTON_RIGHT_SHOULDER)
 	assert_eq(sel.stocks, 3, "the right shoulder adds one")
 	_button(sel, JOY_BUTTON_LEFT_SHOULDER)

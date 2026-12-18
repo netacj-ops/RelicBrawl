@@ -22,7 +22,7 @@ func step(input: int, stage: Stage) -> void:
 			_read(input)
 		hitlag -= 1
 		if state == State.HELD:
-			hold -= _mash()  # he can mash through a pummel's freeze (W Pummel)
+			hold -= _mash()  # the hold runs on through a pummel's freeze (decision 84), and he can mash in it (W Pummel)
 		elif state == State.GRAB_PUMMEL:  # the next pummel is not buffered through this one's freeze (research [04] 1.6)
 			_use(InputFrame.ATTACK)
 			_use(InputFrame.GRAB)

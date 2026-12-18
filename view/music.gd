@@ -16,6 +16,7 @@ const FADE_OUT := 1.5  # s
 const VERSION := 1
 
 static var path := "user://audio.json"  # tests point it elsewhere
+static var unsaved := false  # a volume set with keep false, not yet written
 static var _volumes: Dictionary = {}  # bus -> linear 0..1; {} until loaded
 static var _player: Music = null
 
@@ -79,10 +80,19 @@ static func get_volume(bus: String) -> float:
 
 
 ## Sets a bus's volume, 0 to 1, and saves it. The pause panel's sliders call this.
-static func set_volume(bus: String, linear: float) -> void:
+static func set_volume(bus: String, linear: float, keep := true) -> void:
 	apply_volumes()
 	_volumes[bus] = clampf(linear, 0.0, 1.0)
 	_apply(bus)
+	if keep:
+		save()
+	else:
+		unsaved = true
+
+
+## Writes the volumes to `path`. The pause panel's drag saves once, when the panel closes (on the web each write syncs).
+static func save() -> void:
+	unsaved = false
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"version": VERSION, "volumes": _volumes}))

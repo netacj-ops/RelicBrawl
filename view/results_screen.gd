@@ -107,6 +107,8 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	buttons.add_theme_constant_override("separation", 14)
 	col.add_child(buttons)
 	_buttons = [Menu.add_button(buttons, "Again", again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
+	var go := "leave" if online else "choose a stage"
+	root.add_child(Menu.HintBar.new("Enter: again      Esc: " + go, "Start: again      Bottom button: " + go))  # decision 152
 	for b: Button in _buttons:
 		b.disabled = true  # unseen results are not skipped: both wait for the reveal
 	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the buttons
@@ -210,6 +212,10 @@ func pose_frame() -> int:
 func _input(event: InputEvent) -> void:
 	if _buttons[0].disabled and _confirms(event):
 		get_viewport().set_input_as_handled()  # before view/main.gd's Enter and Start, and the GUI's Space and pad A
+		return
+	if Menu.is_back(event):  # decision 152: the one back, Esc or the pad's bottom button
+		get_viewport().set_input_as_handled()
+		back.emit()
 		return
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 

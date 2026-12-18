@@ -133,8 +133,11 @@ func test_a_tag_shows_exactly_while_his_body_is_in_view() -> void:
 	assert_false(hud.tag_tip(1).is_finite())
 	assert_eq(hud.arrow(1).size(), 3, "the arrow as soon as part of him is off")
 	f.y = 60 * Fighter.SUB
-	f.x = 470 * Fighter.SUB  # half off the right edge
+	f.x = 476 * Fighter.SUB  # part off the right edge
 	assert_eq(hud.arrow(1).size(), 3)
+	f.x = 470 * Fighter.SUB  # touching it, all of his 14 px body in view: no arrow over him (wave1 review #2)
+	assert_eq(hud.arrow(1).size(), 0)
+	assert_true(hud.tag_tip(1).is_finite())
 
 
 ## The owner: hide the tags during the victory poses.
@@ -228,7 +231,7 @@ func test_a_long_meter_name_stops_before_the_portrait() -> void:
 func test_a_fighter_half_off_the_screen_gets_an_arrow_with_area() -> void:
 	var hud := _hud(2)
 	var f: Fighter = hud.sim.fighters[1]
-	for spot: Vector2i in [Vector2i(470, 60), Vector2i(100, 30), Vector2i(10, 200)]:  # right, top, left: middle in view
+	for spot: Vector2i in [Vector2i(476, 60), Vector2i(100, 30), Vector2i(5, 200)]:  # right, top, left: middle in view
 		f.x = spot.x * Fighter.SUB
 		f.y = spot.y * Fighter.SUB
 		var tri: PackedVector2Array = hud.arrow(1)
@@ -385,6 +388,9 @@ func test_a_card_fades_with_a_fighter_behind_it() -> void:
 	f.y = int(c.y + 20) * Fighter.SUB
 	assert_eq(hud.card_alpha(0), Hud.FADED)
 	assert_eq(hud.card_alpha(1), 1.0, "the other card stays")
+	f.y = int((hud.card(0).position.y - 10.0) / Hud.WORLD_SCALE) * Fighter.SUB  # standing 10 view px above it
+	assert_eq(hud.card_alpha(0), 1.0, "nobody is behind it: no fade (look review #4)")
+	f.y = int(c.y + 20) * Fighter.SUB
 	for k in 20:
 		hud.tick()
 	assert_almost_eq(hud._fade[0], Hud.FADED, 0.001, "eased down")
@@ -393,6 +399,26 @@ func test_a_card_fades_with_a_fighter_behind_it() -> void:
 	for k in 20:
 		hud.tick()
 	assert_eq(hud._fade[0], 1.0, "and back")
+
+
+class StockRecorder extends Recorder:
+	var stocks: Array = []
+
+	func _stock(k: int, _at: Vector2, _colour: Color, _face: Texture2D, _head: Rect2, pale := false) -> Vector2:
+		stocks.append([k, pale])
+		return Vector2.ZERO
+
+
+## Look review #6 (decision 35): the lost stock pales and drops at any count: beside the single icon from 6 up, left of
+## the five going 6 to 5.
+func test_a_lost_stock_animates_at_six_lives_and_more() -> void:
+	var hud := StockRecorder.new()
+	add_child_autofree(hud)
+	hud.sim = Sim.new(2, 1, 3)
+	for c: Array in [[6, [[0, false], [1, true]]], [5, [[0, false], [1, false], [2, false], [3, false], [4, false], [5, true]]]]:
+		hud.stocks.clear()
+		hud._lives(c[0], Vector2(100, 100), Color.RED, null, Rect2(), 3)
+		assert_eq(hud.stocks, c[1], "%d lives left" % c[0])
 
 
 ## The real cards draw through a lost stock, its glint and a fade (the tests above stub the drawing out).

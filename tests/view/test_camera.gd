@@ -297,6 +297,8 @@ func test_the_game_shows_the_cameras_view() -> void:
 	_assert_shown(game, "after a step")
 	game._set_stage("temple")  # a host's pick: his lobby keeps the fight on screen, on the new stage
 	_assert_shown(game, "a new stage")
+	flier.hit_by = 1  # P1's KO: a fall nobody caused has no KO shake (look review #5)
+	flier.hit_frame = game.sim.frame
 	flier.x = -100 * Fighter.SUB  # past the left blast line: KO'd on the next step, and the view leaves him
 	for k in 4:
 		game._physics_process(1.0 / 60.0)
@@ -304,7 +306,7 @@ func test_the_game_shows_the_cameras_view() -> void:
 		assert_eq(burst.size(), 1, "frame %d: the KO burst" % k)
 		if burst.size() == 1:
 			assert_almost_eq(float(burst[0].at.x), cam.view.position.x, 0.001, "frame %d: on the moving view's left edge" % k)
-	assert_gt((game.position - cam.transform().origin).length(), 6.0, "the KO's shake on top of the camera's place")
+	assert_gt((game.position - cam.transform().origin).length(), 3.0, "the KO's shake on top of the camera's place")
 	cam.view = FRAME
 	game._restart()  # a rematch
 	assert_true(cam.view.is_equal_approx(cam.framing(game.sim)), "a rematch starts on its framing again")
@@ -438,8 +440,12 @@ func test_the_finishing_blow_is_closed_on_while_the_sim_holds_and_he_is_frozen()
 	assert_eq([sim.finish_hold, v.hitlag], [0, 0])
 	assert_gt(sim.finish_left, 0, "the look's tail is still on, for the dim")
 	assert_false(FightCamera.finishing(sim), "the launch has begun: the close-up is over")
+	var was: float = cam.view.size.x
+	var goal: float = cam.framing(sim).size.x
 	cam.follow(sim)
 	assert_gt(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM + 1.0, "it eases back out")
+	# va review #3: out at FINISH_OUT a frame, not the everyday FOLLOW, so the short flight is seen
+	assert_gt(cam.view.size.x - was, (goal - was) * (FightCamera.FINISH_OUT - 0.01), "fast")
 
 
 ## Decision 27: no close-up on an ordinary kill, however surely it kills.

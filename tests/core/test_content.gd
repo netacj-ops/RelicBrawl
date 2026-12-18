@@ -247,13 +247,13 @@ func test_jab_combo_connects_at_every_range() -> void:
 			sim.fighters[1].percent = p * 1000
 			var hits := []
 			for frame in 120:
-				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 60 else N, N)
+				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 60 and frame % 2 == 0 else N, N)  # tapped: jab 3 needs a fresh press (decision 77)
 				var hit := _victim_event(sim, "hit")
 				if not hit.is_empty():
 					hits.append(Moves.NAMES[hit.move])
 			if hits != ["jab1", "jab2", "jab3"]:
 				bad.append("%d px, %d %%: the hits were %s" % [d, p, hits])
-	assert_true(bad.is_empty(), "held Attack should hit with jab1, jab2, jab3:\n" + "\n".join(bad))
+	assert_true(bad.is_empty(), "tapped Attack should hit with jab1, jab2, jab3:\n" + "\n".join(bad))
 
 
 ## The full audit's DATA-5: the test above stops at 35 px, from before the longer sword. This one finds the farthest
@@ -270,7 +270,7 @@ func test_jab_combo_connects_at_the_longest_reach() -> void:
 			sim.fighters[1].percent = p * 1000
 			var hits := []
 			for frame in 120:
-				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 60 else N, N)
+				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 60 and frame % 2 == 0 else N, N)  # tapped: jab 3 needs a fresh press (decision 77)
 				var hit := _victim_event(sim, "hit")
 				if not hit.is_empty():
 					hits.append(Moves.NAMES[hit.move])

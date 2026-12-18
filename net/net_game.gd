@@ -266,8 +266,7 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 ## through the same invite (decision 167). What a dropped seat said in the lobby is old: his new link tells again.
 func _reopen() -> void:
 	_reopened = true
-	if net.has_method("unlock"):  # shortcut: Transport has no unlock() yet (the note's line); call it plainly once it has
-		net.call("unlock")
+	net.unlock()
 	for seat: int in _gone:
 		_links.erase(seat)
 		_picks.erase(seat)

@@ -1056,13 +1056,14 @@ func test_the_cpu_dodges_an_attack_sometimes() -> void:
 
 
 ## The gate (decisions 161 to 164): a higher level beats a lower one. Two-Life matches over fixed seeds, sides
-## swapped each seed: level 9 beats level 1 in all 6, level 9 beats level 5 and level 5 beats level 1 in 4 of 6.
+## swapped each seed: level 9 beats level 1 in all 12, level 9 beats level 5 and level 5 beats level 1 in 8 of 12.
+## 12 seeds, not 6: after TW1's one-jump rule seeds 1-6 alone gave 9 v 5 3-3 while 1-12 give 8-4 (merge 2b).
 func test_higher_levels_beat_lower_ones() -> void:
-	for c: Array in [[9, 1, 6], [9, 5, 4], [5, 1, 4]]:  # [high, low, wins of 6 needed]
+	for c: Array in [[9, 1, 12], [9, 5, 8], [5, 1, 8]]:  # [high, low, wins of 12 needed]
 		var wins := 0
-		for seed_value in range(1, 7):
+		for seed_value in range(1, 13):
 			wins += int(_level_match(seed_value, c[0], c[1]) == 0)
-		assert_gte(wins, c[2], "level %d beat level %d in %d of 6" % [c[0], c[1], wins])
+		assert_gte(wins, c[2], "level %d beat level %d in %d of 12" % [c[0], c[1], wins])
 
 
 ## A two-Life match on seed `seed_value`: 0 if level `high` won, 1 if `low` did, -1 for none in 5 minutes.

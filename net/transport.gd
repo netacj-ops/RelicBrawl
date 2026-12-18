@@ -39,5 +39,10 @@ func lock() -> void:
 	pass
 
 
+## The match is decided: the room takes players again, for the rematch.
+func unlock() -> void:
+	pass
+
+
 func close() -> void:
 	pass

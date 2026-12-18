@@ -13,6 +13,7 @@ const MAX_ZOOM := 1.5  # the nearest view is FRAME's size / this (ours: Ultimate
 const ROOM := Rect2(-64, -64, 128, 120)  # world px round a fighter's centre that the camera frames (ours)
 const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
 const FOLLOW := 0.08  # each frame the view goes this share of the way to its framing (ours)
+const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 2.0  # the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
@@ -56,7 +57,8 @@ func follow(sim: Sim) -> void:
 		view = Rect2(_finish_from.position.lerp(to.position, k), _finish_from.size.lerp(to.size, k))
 		return
 	var goal := framing(sim)
-	view = Rect2(view.position.lerp(goal.position, FOLLOW), view.size.lerp(goal.size, FOLLOW))
+	var rate: float = FINISH_OUT if look else FOLLOW
+	view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
 	var held := view
 	for i in sim.fighters.size():
 		if _shown(sim, i):

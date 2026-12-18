@@ -13,8 +13,6 @@ func _read(input: int) -> void:
 	_sy = _deadzone(InputFrame.stick_y(input))
 	var psx: int = _deadzone(InputFrame.stick_x(prev_input))
 	var psy: int = _deadzone(InputFrame.stick_y(prev_input))
-	x_age = _stick_age(_sx, psx, x_age)
-	y_age = _stick_age(_sy, psy, y_age)
 	var grow: int = 0 if hitlag > 0 else 1
 	var out: int = buffer & HOP_BOTH
 	for slot in BUFFERED:
@@ -25,6 +23,11 @@ func _read(input: int) -> void:
 			age += grow
 		out |= _held_age(age, InputFrame.held(input, 1 << slot)) << (slot * 4)
 	buffer = out
+	# while an Attack press waits in the freeze the stick's age holds too, so a smash typed in it is a smash after it
+	# (boxes-input review #2); with no press waiting it ages, so a slow push in a freeze is no flick
+	var stick_grow: int = 0 if hitlag > 0 and ((buffer >> _slot_shift(InputFrame.ATTACK)) & NO_PRESS) < _t.buffer else 1
+	x_age = _stick_age(_sx, psx, x_age, stick_grow)
+	y_age = _stick_age(_sy, psy, y_age, stick_grow)
 	_read_flicks(grow)
 	var c: int = InputFrame.c_dir(input)
 	if InputFrame.pressed(input, prev_input, InputFrame.SMASH) or (InputFrame.held(input, InputFrame.SMASH) and c != InputFrame.C_NONE):
@@ -163,12 +166,12 @@ static func _deadzone(v: int) -> int:
 	return 0 if absi(v) < DEADZONE else v
 
 
-static func _stick_age(v: int, prev: int, age: int) -> int:
+static func _stick_age(v: int, prev: int, age: int, grow := 1) -> int:
 	if v == 0:
 		return 0
 	if prev == 0 or signi(prev) != signi(v):
 		return 1
-	return mini(age + 1, AGE_CAP)
+	return mini(age + (1 if age < 2 else grow), AGE_CAP)  # 1 to 2 always: shield SDI and the grab mash count age 1
 
 
 ## With TAP_JUMP set, the stick up past 89 within 3 frames is a jump (MVP §2.3). It waits like a press (decision

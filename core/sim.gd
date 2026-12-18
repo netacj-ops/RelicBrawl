@@ -204,8 +204,8 @@ func step(inputs: PackedInt32Array) -> void:
 		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and stage.outside_blast_zone(f):
 			var line: int = Line.LEFT if f.x < stage.blast_left else (Line.RIGHT if f.x > stage.blast_right
 				else (Line.BOTTOM if f.y > stage.blast_bottom else Line.TOP))
-			# dx, dy: how he moved this step, screen y. attacker: his last hitter, if recent. target repeats player, so
-			# net/rollback.gd's event key (attacker first) stays one per victim
+			# dx, dy: how he moved this step, screen y. attacker: his last hitter, if recent.
+			# net/rollback.gd's event key reads player first: one per victim
 			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
 				"dx": f.x - f._x0, "dy": f.y - f._y0,
 				"attacker": f.hit_by - 1 if f.hit_by > 0 and frame - f.hit_frame <= KO_CREDIT else -1})
@@ -568,10 +568,12 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
 			target.percent = mini(target.percent + r.shown, 999000)
 			dealt += r.shown
-			r.kb = Combat.knockback(p, Combat.kb_damage(r.b, r.s), h.kbg, h.bkb, crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
+			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning)
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
+			if target.state == Fighter.State.ATTACK and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
+				continue  # heavy armour: damage and hitlag, no launch (decision 81)
 			if best.is_empty() or r.kb > best.kb:  # a tie keeps the lower attacker number
 				best = r
 		if not best.is_empty() and target.state == Fighter.State.HELD:
@@ -585,6 +587,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				target.grab_immune = Fighter.GRAB_IMMUNE
 		if not best.is_empty():
 			var toward: int = signi(best.a_x - target.x)
+			target.sdi_mult = best.h.sdi
 			target.take_hit(best.kb, best.angle, best.a + 1, toward if toward != 0 else -best.a_facing, victim_lag[t])
 			_struck(t, best.a)
 			took_hit[t] = true
@@ -667,7 +670,8 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		target.sdi_buf = 0
 		r.broke = target.shield_hp <= 0
 		if r.broke:
-			target.break_shield()
+			var bside: int = signi(target.x - r.a_x) if target.x != r.a_x else r.a_facing
+			target.break_shield(Combat.shield_push(r.d, r.kind, tuning) * bside)  # the breaking hit's push carries him (decision 90)
 			broken = true
 			continue
 		target.guard_hits = mini(target.guard_hits + 1, Fighter.GUARD_CANCEL)

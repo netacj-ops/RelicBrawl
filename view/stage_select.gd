@@ -145,7 +145,7 @@ func _input(event: InputEvent) -> void:
 		var k: int = key.physical_keycode
 		var ok: bool = k in CONFIRM_KEYS or k in Bindings.keys_of("attack")
 		var cancel: bool = k in BACK_KEYS or k in Bindings.keys_of("special")
-		if key.pressed and not key.echo and STOCK_KEYS.has(k) and not ok and not cancel:
+		if key.pressed and STOCK_KEYS.has(k) and not ok and not cancel:  # held, it repeats (menus-music review #5)
 			get_viewport().set_input_as_handled()
 			add_stocks(STOCK_KEYS[k])
 			return

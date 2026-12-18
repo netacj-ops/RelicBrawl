@@ -50,6 +50,17 @@ func test_music_and_sfx_buses_with_no_effects_and_the_sfx_voices_on_the_sfx_bus(
 		assert_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(p.bus)), &"SFX", p.bus)
 
 
+## Menus-music review #11: the pause panel's drag sets the bus at once and saves once, when the panel closes.
+func test_a_drag_saves_once() -> void:
+	Music.set_volume("Music", 0.5, false)
+	assert_false(FileAccess.file_exists(Music.path), "not written per step")
+	assert_true(Music.unsaved)
+	Music.save()
+	assert_true(FileAccess.file_exists(Music.path), "written")
+	assert_false(Music.unsaved)
+	Music._volumes = {}
+
+
 func test_volumes_are_saved_and_loaded() -> void:
 	assert_eq(Music.get_volume("Music"), 1.0, "no file: full")
 	Music.set_volume("Music", 0.25)

@@ -209,7 +209,7 @@ func test_the_cpu_takes_over_a_dropped_player_the_same_on_every_peer() -> void:
 ## is the true match's events exactly: no copy, no phantom, every KO once and only when real.
 func test_handed_out_less_withdrawn_is_the_true_match_and_kos_are_never_false() -> void:
 	var peers: Array[Rollback] = [_session(0, 1), _session(1, 1)]
-	_play(peers, LoopbackTransport.hub(11, 4, 3, 150), 1500, PackedInt32Array([0, 5]))
+	_play(peers, LoopbackTransport.hub(12, 4, 3, 150), 1500, PackedInt32Array([0, 5]))
 	var last: int = mini(peers[0].confirmed(), peers[1].confirmed())
 	var straight := Sim.new(2, 5, 3, Tuning.new(), Fixture.moves())
 	var want: Dictionary = {}  # key -> 1, the match as it truly went

@@ -591,13 +591,19 @@ func test_the_shake_never_passes_5_px_and_halves_with_three_alive() -> void:
 		assert_lte(float(maxi(spec[0], spec[1])), Effects.SHAKE_MAX, str(spec))
 	var fx := _effects()  # with the players' colours: the KO burst is tinted
 	var pair := _pair()
-	var ko := {"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 1}
+	var ko := {"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 1, "attacker": 1}
 	var first: Vector2 = fx.step(_one(ko), pair)
-	assert_true(first.is_equal_approx(Vector2(-5, 0)), "a KO off the left: 5 px along the burst, no kick, at once")
+	assert_true(first.is_equal_approx(Vector2(-3, 0)), "a KO off the left: 3 px along the burst, no kick, at once")
 	for k in 13:
 		assert_ne(_tick(fx, pair), Vector2.ZERO, "14 frames")
 	assert_eq(_tick(fx, pair), Vector2.ZERO)
-	assert_almost_eq(fx.step(_one(_hit_e(200, {"tumble": true, "finish": true})), pair).length(), 3.0, 0.001, "the finish's kick")
+	ko.erase("attacker")
+	assert_eq(fx.step(_one(ko), pair), Vector2.ZERO, "a fall nobody caused: no KO shake (Fable look review #5)")
+	assert_eq(_tick(fx, pair), Vector2.ZERO)
+	# no event says finish: the sim's hold, set by main.gd before the step, does (Fable look review #1)
+	fx.finish_hold = Sim.FINISH_FREEZE
+	assert_almost_eq(fx.step(_one(_hit_e(200, {"tumble": true})), pair).length(), 3.0, 0.001, "the finish's kick")
+	fx.finish_hold = 0
 	assert_almost_eq(_tick(fx, pair).length(), 5.0, 0.001, "and its 5 px")
 	fx.calm()
 	var four: Array = [Fighter.new(), pair[1], Fighter.new(), Fighter.new()]
@@ -627,7 +633,25 @@ func test_the_victim_vibrates_along_the_launch_and_is_still_on_the_last_frozen_f
 		assert_eq(fx.vibration(f), c[1], "launch %d: whole px on each axis" % c[0])
 	fx.finish_hold = 10
 	f.kb_angle = 0
-	assert_eq(fx.vibration(f), Vector2(1, 0), "1 px through the finish hold")
+	assert_eq(fx.vibration(f).abs(), Vector2(1, 0), "1 px through the finish hold")
+	# his hitlag stands still in the sim's hold: the hold's count turns the sign (look review #2, va review #5)
+	f.hitlag = 14
+	fx.finish_hold = 20
+	var a := fx.vibration(f)
+	fx.finish_hold = 18
+	assert_eq(fx.vibration(f), -a, "the tremble runs on through the hold")
+
+
+## Fable va review #9: under the finish's 2.0x close-up the kill spark is drawn at half, so it shows its usual size.
+func test_the_kill_spark_is_half_under_the_close_up() -> void:
+	var fx := _effects()
+	var pair := _pair()
+	fx.step(_one(_hit_e(200, {"tumble": true})), pair)
+	assert_false(fx._fx[-1].has("scale"), "no close-up: full size")
+	fx.clear()
+	fx.finishing = true
+	fx.step(_one(_hit_e(200, {"tumble": true})), pair)
+	assert_eq(float(fx._fx[-1].get("scale", 1.0)), 0.5, "the close-up: half")
 
 
 ## Decision 7's emit rule (the puff's art is a later stream): behind a heavy launch only, none in the freeze, one puff
@@ -750,7 +774,7 @@ func test_a_ko_burst_points_back_the_way_he_came_half_as_long_in_his_colour() ->
 	assert_eq(_kinds(fx), [], "then gone")
 
 
-## Decision 33: the KO shake is 5 px over 14 frames along the burst, sign strictly alternating, fading.
+## Decision 33: the KO shake is 3 px (look review #5 B) over 14 frames along the burst, sign strictly alternating, fading.
 func test_the_ko_shake_runs_along_the_burst() -> void:
 	var fx := _effects()
 	var pair := _pair()
@@ -758,7 +782,7 @@ func test_the_ko_shake_runs_along_the_burst() -> void:
 		"line": Sim.Line.TOP, "dx": 800, "dy": -900, "attacker": 1, "target": 0}
 	var first: Vector2 = fx.step(_one(ko), pair)
 	var aim := Vector2(-1, 1).normalized()  # off the top going right: back in is left and down
-	assert_true(first.is_equal_approx(-aim * 5.0), "5 px along the burst at once: %s" % first)
+	assert_true(first.is_equal_approx(-aim * 3.0), "3 px along the burst at once: %s" % first)
 	var last := first
 	for k in 13:
 		var v := _tick(fx, pair)

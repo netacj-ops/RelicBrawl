@@ -32,7 +32,7 @@ const KO_EDGE := 0.4  # its dark edge: Tempest.INK at this alpha, 1 art px round
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
 const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 8], [2, 4, 12]]
-const SHAKE_KO: Array = [0, 5, 14]
+const SHAKE_KO: Array = [0, 3, 14]  # half the finish's: the owner's rule is subtle (Fable look review #5, option B)
 const SHAKE_FINISH: Array = [3, 5, 14]
 const SHAKE_MAX := 5.0
 const PUFF_EVERY := 16.0  # world px of travel between launch puffs, and how many one launch gets
@@ -54,6 +54,7 @@ var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on i
 			if fx.has("blast"):
 				_on_edge(fx)
 var finish_hold := 0  # the sim's finish freeze, set by main.gd: sparks, shakes and the vibration read it
+var finishing := false  # FightCamera.finishing(sim), set by main.gd: the 2.0x close-up is on, so a spark is drawn at half
 var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor, hold_cell, rows, under, alpha} from art/fx/fx.json
 var _fx: Array[Dictionary] = []  # {kind, at, age, life, colour, angle, flip, key}; a KO's also its blast point; a
 # freeze-synced one also {target, tail, hold, lag}: it lives `tail` frames past its target's freeze
@@ -189,7 +190,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 						_fx[-1].life = KO_CELLS * int(sheets.ko_burst.ticks)
 					_on_edge(_fx[-1])
 				# along the burst: the aim, or from the view's edge nearest the blast point toward its centre
-				_shake(SHAKE_KO, aim if aimed else (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
+				if int(e.get("attacker", -1)) >= 0:  # no shake for a fall nobody caused
+					_shake(SHAKE_KO, aim if aimed else (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
 	_frame = frame
 	_key = null
 	_dust(fighters, frame)
@@ -243,7 +245,8 @@ func vibration(f: Fighter) -> Vector2:
 	var dir: Vector2 = OCT[posmod(f.kb_angle + 2250, 36000) / 4500]
 	if VIBRATE_BY_GROUND:
 		dir = Vector2.RIGHT if f.ground >= 0 else Vector2.DOWN
-	return dir * (1 if finish_hold > 0 else clampi(f.hitlag / 8, 1, 2)) * (1.0 if (f.hitlag >> 1) & 1 else -1.0)
+	var n: int = f.hitlag + finish_hold  # the sim's hold freezes his hitlag: the tremble runs on through it
+	return dir * (1 if finish_hold > 0 else clampi(f.hitlag / 8, 1, 2)) * (1.0 if (n >> 1) & 1 else -1.0)
 
 
 ## The fighter's blade ramp, for his sparks' sheets. shortcut: from his name as his sounds are, until the fighters'
@@ -272,7 +275,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var level := tier(kb, int(e.damage), bool(e.get("tumble", false)), g != null and g.get(&"doomed") == 1)
 	_spark(level, e, at)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
-	_shake(SHAKE_FINISH if e.get("finish", false) else SHAKES[level - 1], along, t)
+	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
 	if SMOKE_ON and level >= 4 and g != null:
 		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = PUFF_MAX * (2 if SMOKE_DENSE else 1),
 			who = who, key = _key}
@@ -299,6 +302,8 @@ func _spark(level: int, e: Dictionary, at: Vector2) -> void:
 	_sheet(fx_name, at, Color.WHITE, turn, flip)
 	_fx[-1].victim = t
 	_fx[-1].row = row(angle, int(sheets[fx_name].rows))
+	if finishing:
+		_fx[-1].scale = 0.5  # the close-up doubles it: drawn at half, it shows its usual size
 	_sync(t if level > 1 else -1, TAILS[level - 1] if level == 1 or _alive < 3 else CROWD_TAIL, int(e.get("hitlag", 0)))
 
 
@@ -505,7 +510,7 @@ func _draw() -> void:
 		if fx.has("aim"):
 			k = mini(int(fx.age) / int(s.ticks) * 2, int(s.frames) - 1)
 		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
-		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART))
+		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * float(fx.get("scale", 1.0)))
 		var src := Rect2(cell.x * k, y, cell.x, cell.y)
 		if fx.has("aim"):  # the dark edge: the cell's shape in ink, a px out each way, under it
 			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:

@@ -118,6 +118,8 @@ func _off_edge(stage: Stage, dx: int) -> void:
 					_enter(State.TEETER)
 		_:
 			_stop_at_edge(stage, dx)
+	if state == State.AIR:
+		_drop_ground_presses()  # a buffered ground attack does not become an aerial off the edge (decision 97)
 
 
 func _stop_at_edge(stage: Stage, dx: int) -> void:
@@ -185,7 +187,7 @@ func _sdi(stage: Stage) -> void:
 		return
 	if sdi_buf == 0:
 		return
-	var d: Vector2i = Combat.sdi(InputFrame.stick_x(sdi_buf), InputFrame.stick_y(sdi_buf))
+	var d: Vector2i = Combat.sdi(InputFrame.stick_x(sdi_buf), InputFrame.stick_y(sdi_buf), 100 if state == State.SHIELD_STUN else sdi_mult)
 	sdi_buf = 0
 	sdi_wait = SDI_WAIT
 	if state == State.SHIELD_STUN:  # shield SDI (MVP §6.6)

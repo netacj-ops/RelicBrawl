@@ -633,3 +633,33 @@ func test_the_jab_finisher_needs_a_fresh_press() -> void:
 				break
 			_hold(_in(A))
 		assert_eq(f.state, S.GRAB, "Attack held and a Grab press: jab 2 into a grab")
+
+
+## Decision 97 through the physics: a jab pressed in a run turnaround that slides off is no aerial.
+func test_a_buffered_jab_is_dropped_off_the_edge() -> void:
+	_reset(150, 1)
+	f.x = sim.stage.floor_right - 2 * Fighter.SUB
+	f.state = S.RUN_TURN
+	f.state_frame = 5
+	f.vx = sim.tuning.run_speed
+	_hold(_in(A))
+	for k in 20:
+		if f.ground < 0:
+			break
+		_hold(N)
+	_hold(N, 3)
+	assert_ne(f.state, S.AIR_ATTACK, "slid off: the jab's press is dropped")
+
+
+## Boxes-input review #2 (inside decision 76): a smash typed on a freeze's first frame is a smash after it, not a tilt.
+## The stick's age holds in the freeze, as the press's does (its step from 1 to 2 still comes).
+func test_a_smash_typed_in_a_freeze_is_still_a_smash() -> void:
+	for c: Array in [[127, 0, "fsmash"], [0, -127, "usmash"], [0, 127, "dsmash"]]:
+		for lag: int in [7, 12]:
+			_reset(150, 1)
+			f.hitlag = lag
+			for k in lag + 4:
+				_hold(_in(A, c[0], c[1]))
+				if f.state == S.ATTACK:
+					break
+			assert_eq([f.state, f.move], [S.ATTACK, Moves.id_of(c[2])], "%s after a %d-frame freeze" % [c[2], lag])

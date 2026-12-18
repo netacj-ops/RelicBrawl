@@ -56,7 +56,7 @@ func _shield() -> void:
 	if catch_wait == 0 and not _moves.is_empty() and (_use(InputFrame.GRAB) or _use(InputFrame.ATTACK)):
 		_start_grab(0)  # the shield grab: Attack or Grab with the shield up, no drop (research [04] 1.1)
 		return
-	if catch_wait > 0 and (_waiting(InputFrame.ATTACK) or _waiting(InputFrame.GRAB)):
+	if catch_wait > 0 and (_waiting(InputFrame.ATTACK) or _waiting(InputFrame.GRAB)) and not _waiting(InputFrame.JUMP):
 		pass  # in the 4 frames after shieldstun an Attack or Grab press waits, and is the shield grab when they end (audit #51)
 	elif _ground_jump(not _shield_locked()):
 		return
@@ -90,7 +90,8 @@ func _shield_locked() -> bool:
 func _lock_flicks() -> bool:
 	if not _shield_locked():
 		return false
-	flicks |= (NO_PRESS << (FLICK_LEFT * 4)) | (NO_PRESS << (FLICK_RIGHT * 4)) | (NO_PRESS << (FLICK_DOWN * 4))
+	flicks |= (NO_PRESS << (FLICK_LEFT * 4)) | (NO_PRESS << (FLICK_RIGHT * 4)) | (NO_PRESS << (FLICK_DOWN * 4)) \
+		| (NO_PRESS << (FLICK_UP * 4))  # no stick jump when the lock opens either (boxes-input review #3)
 	return true
 
 

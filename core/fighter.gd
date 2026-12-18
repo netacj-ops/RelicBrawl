@@ -309,6 +309,7 @@ var fly_f0 := 0        # the tumble's F, for the speed-up
 var fly_f := 0         # the speed-up's progress, thousandths of a frame
 var sdi_wait := -1     # -1 = no SDI in this freeze
 var sdi_buf := 0       # the input of the waiting SDI push
+var sdi_mult := 100    # the SDI strength of the hit that froze him (Moves.Hitbox.sdi)
 var short_hop := 0     # 1 from a short hop's take-off until he lands
 var stale := 0         # stale queue: 9 slots of 6 bits, newest in bits 0 to 5
 var smash_dir := 0     # InputFrame.C_* of the last Smash press
@@ -324,7 +325,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"invuln", &"lives", &"buffer", &"x_age", &"y_age", &"prev_input",
 	&"percent", &"move", &"charge", &"hit_mask", &"hitlag", &"stun", &"kb_speed", &"kb_angle", &"shield_hp", &"dodged",
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
-	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
+	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"sdi_mult", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by"]
@@ -399,6 +400,7 @@ func spawn(px: int, py: int) -> void:
 	fly_f = 0
 	sdi_wait = -1
 	sdi_buf = 0
+	sdi_mult = 100
 	short_hop = 0
 	parried = 0
 	stale = 0

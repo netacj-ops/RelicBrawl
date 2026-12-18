@@ -67,6 +67,7 @@ var count := 2
 var seed_value := 12345
 var lives_arg := 0  # 0 = the tuning's
 var _unplugged: Array[int] = []  # seats whose pad came out mid-fight: they stand idle, not the CPU, till one rejoins
+var _want := 0  # the seats picked on the fighter select, taken by the next _restart; 0 = none (count changes with the sim only)
 var _joining := 0  # the fighter count gamepads seated mid-fight wait for: the next match
 static var human_seats: Array[int] = []  # seats 2-4 a person took on the fighter select without a pad (audit #32)
 static var cpu_mode: int = Bot.Mode.FIGHT  # static: F6's choice stays across _leave()'s new scene, as the seats do
@@ -285,13 +286,16 @@ func _open_menu() -> void:
 ## The pause panel: Esc or Start in a running local fight (MVP §2.5).
 func _open_pause(by := -1) -> void:
 	_close_menu()
-	pause = PausePanel.new(by)
+	pause = PausePanel.new(by, range(count).filter(func(i: int) -> bool: return not _is_cpu(i)))
 	pause.resume.connect(_close_menu)
 	pause.restart.connect(func() -> void:
 		_close_menu()
 		_restart())
-	pause.fighters.connect(_pick_fighters.bind(_restart))  # same stage; its back goes to the menu, as from the menu
-	pause.volume_changed.connect(Music.set_volume)  # saved at once (decision 127)
+	pause.fighters.connect(_pick_fighters.bind(_restart, false, _open_pause.bind(by)))  # same stage; its back, to this pause
+	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
+	pause.tree_exiting.connect(func() -> void:
+		if Music.unsaved:
+			Music.save())
 	pause.controls.connect(_open_controls.bind(_open_pause.bind(by)))
 	pause.menu.connect(_open_menu)
 	add_child(pause)
@@ -326,32 +330,38 @@ func _pick_stage(hosting := false) -> void:
 			_go_online("")
 		else:
 			_restart())
-	picker.back.connect(_pick_fighters.bind(_pick_stage.bind(hosting), hosting))  # back a step, as on Ultimate (audit #33)
+	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks picked
+		if not hosting:
+			lives_arg = picker.stocks
+		_pick_fighters(_pick_stage.bind(hosting), hosting))
 	add_child(picker)
 
 
 ## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going
-## online, where only player 1 picks). Back, the menu.
-func _pick_fighters(then: Callable, online := false) -> void:
+## online, where only player 1 picks). Back, `back` (the menu if none).
+func _pick_fighters(then: Callable, online := false, back := Callable()) -> void:
 	_close_menu()
 	_unplugged.clear()  # a pad pulled in the last fight must not leave a seat that nobody can pick for
-	count = maxi(count, _joining)  # a pad seated mid-fight picks too
+	# the seats wanted, a pad seated mid-fight too; count follows only on chosen, as the sim behind has count fighters
+	var want: Array[int] = [maxi(_want if _want > 0 else count, _joining)]
 	var who := func() -> Array[bool]:
 		var cpu: Array[bool] = []
-		for i in (1 if online else count):
+		for i in (1 if online else want[0]):
 			cpu.append(not online and _is_cpu(i))
 		return cpu
 	chooser = FighterSelect.new(_start_picks(), who)
 	chooser.colours = PLAYER_COLOURS
 	chooser.online = online
-	chooser.seats.connect(func(n: int) -> void: count = n)  # a CPU seat added or taken away (decision 150)
+	chooser.seats.connect(func(n: int) -> void: want[0] = n)  # a CPU seat added or taken away (decision 150)
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
+		if not online:
+			_want = want[0]  # the next _restart takes it
 		for i in chose.size():
 			picks[i] = chose[i]
 		_chosen = maxi(_chosen, chose.size())
 		_close_menu()
 		then.call())
-	chooser.back.connect(_open_menu)
+	chooser.back.connect(back if back.is_valid() else _open_menu)
 	chooser.seat_toggled.connect(func(p: int) -> void:
 		if p in human_seats:
 			human_seats.erase(p)
@@ -430,7 +440,7 @@ func _go_online(code: String, link: Transport = null) -> void:
 ## One online tick: this player's input always comes from keyboard 1 and the first gamepad, whichever fighter he is.
 func _net_tick() -> void:
 	var memory: Dictionary = InputReader._attack.duplicate()
-	var stepped: bool = net.tick(InputReader.read(0))
+	var stepped: bool = net.tick(InputReader.read(0, net.session != null and net.session.sim.fighters[net.session.local].hitlag > 0))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
@@ -454,10 +464,12 @@ func _net_tick() -> void:
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
-		("Waiting for the other players...\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else ""))
-	if net.net.me == 0 and s == null and net.over == "" and OS.has_feature("web"):
+		(net.waiting + "\nEsc or Back: leave" if net.waiting != "" else ("Waiting for the other players...\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else "")))
+	if net.net.me == 0 and s == null and net.over == "":
+		hud.banner += "\nLeft/Right: input delay"  # decision 165: the host's pick
+	if net.net.me >= 0 and s == null and net.over == "" and OS.has_feature("web"):
 		hud.banner += "\nSend friends the code, or press C to copy a link"
-		if not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
+		if net.net.me == 0 and not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
 			_told_code = true
 			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', location.origin)" % net.net.code)
 
@@ -485,6 +497,9 @@ func _read_args() -> void:
 
 
 func _restart() -> void:
+	if _want > 0:
+		count = _want
+		_want = 0
 	count = maxi(count, _joining)  # pads that joined mid-fight (_pad_join)
 	_joining = 0
 	_unplugged.clear()
@@ -621,7 +636,7 @@ func _physics_process(_delta: float) -> void:
 		_net_tick()
 	elif not paused and not _screen_open():
 		_advance()
-	elif effects.calm():  # paused or a screen: the flash and shake would freeze on (attack audit #61)
+	elif effects.calm():  # paused or a screen: the shake would freeze on (attack audit #61)
 		_look()
 	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
 	stage.at_frame(sim.frame)
@@ -681,7 +696,7 @@ func _advance() -> void:
 		elif _is_cpu(i):
 			inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 		else:
-			inputs[i] = InputReader.read(i)
+			inputs[i] = InputReader.read(i, sim.fighters[i].hitlag > 0)
 	sim.step(inputs)
 	_after_step()
 
@@ -698,6 +713,8 @@ func _after_step() -> void:
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
 	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
+	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
+	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	hud.heard(events)  # the KO glint (decision 34)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
@@ -714,6 +731,7 @@ func _look(shake := Vector2.ZERO) -> void:
 	scale = t.get_scale() / VIEW_SCALE
 	position = t.origin + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
+	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
 	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags shake with the world (attack audit #62)
 	hud.shake = shake  # the arrows leave the shake out
 	effects.view = camera.view
@@ -908,7 +926,7 @@ func _place(i: int) -> void:
 		anim = STAND_FOR.get(anim, "idle")  # his own nearest drawing, never the other fighter
 		if not frames[i].anims.has(anim):
 			anim = "idle"
-	var pos := Vector2(f.x, f.y) / float(Fighter.SUB)
+	var pos := (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
 	if f.state == S.RESPAWN and not won:
 		pos.y -= Hud.respawn_lift(f)
 	pos *= VIEW_SCALE
@@ -985,8 +1003,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.physical_keycode:
 			KEY_F2, KEY_PERIOD, KEY_F4, KEY_F5, KEY_F6, KEY_F7:
 				return  # these change the sim: both players must step the same one
+			KEY_LEFT, KEY_RIGHT:  # the host sets the input delay in the lobby (decision 165)
+				if net.net.me == 0 and net.session == null:
+					net.delay_choice = clampi(net.delay_choice + (1 if key.physical_keycode == KEY_RIGHT else -1), -1, 4)
 			KEY_C:
-				if net.net.me == 0 and net.session == null and OS.has_feature("web"):
+				if net.net.code != "" and (net.session == null or net.session.decided()) and OS.has_feature("web"):
 					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
 					hud.show_message("Link copied: send it to your friend")
 	match key.physical_keycode:

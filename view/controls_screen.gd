@@ -72,6 +72,7 @@ func _init() -> void:
 	Menu.add_button(end, "Reset to defaults", _reset)
 	Menu.add_button(end, "Back", back.emit)
 	box.add_child(message)
+	add_child(Menu.HintBar.new("Arrows: choose      Enter: change      Esc: back", "D-pad or stick: choose      Right button: change      Bottom button: back"))  # decision 152
 	_show()
 	_players[0].grab_focus.call_deferred()
 

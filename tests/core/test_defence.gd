@@ -1232,3 +1232,55 @@ func test_a_strong_flat_hit_on_a_lying_fighter_launches_at_32() -> void:
 			if _hits() > 0:
 				break
 		assert_eq([t.state, t.ground, t.kb_angle], [S.TUMBLE, -1, 3200 if facing == 1 else 14800], "A facing %d" % facing)
+
+
+## Decision 90 through the Sim: a fixture fsmash that breaks the shield at the edge carries him off.
+func test_a_breaking_hit_at_the_edge_carries_him_off() -> void:
+	var t := _defence(363, 388)
+	_step([N, SH])
+	_set_into(0, "fsmash")
+	for k in 20:
+		t.shield_hp = 1000 + sim.tuning.shield_drain
+		_step([N, SH])
+		if not sim.events.is_empty():
+			break
+	assert_eq(_events("shield_break").size(), 1)
+	assert_gt(t.kb_speed, 0, "the push rides the pop")
+	var kos := 0
+	for j in 400:
+		_step()
+		kos += _events("ko").size()
+	assert_eq(kos, 1, "carried off the edge to the blast line")
+
+
+## Wave1 review #1: a Grab pressed in shieldstun, then Jump, is a jump out of shield on the first free frame. The
+## 4-frame catch wait holds back only the grab (research [04] 1.1).
+func test_a_grab_in_shieldstun_does_not_swallow_a_jump_out_of_shield() -> void:
+	var t := _defence()
+	assert_eq(_block().get("type"), "shield_hit")
+	while not (t.state == S.SHIELD_STUN and t.stun <= 4 and t.hitlag == 0):
+		_step([N, SH])
+	_step([N, SH | InputFrame.GRAB])
+	_step([N, SH])
+	_step([N, SH | InputFrame.JUMP])
+	for k in 10:
+		if t.state != S.SHIELD_STUN:
+			break
+		_step([N, SH])
+	assert_eq(t.state, S.JUMPSQUAT, "the jump, not a held shield and a late grab")
+
+
+## Boxes-input review #3: a tap up made under the shield lock (Special held) does not jump when the lock opens, as a
+## sideways flick does not roll (MVP §2.4).
+func test_a_tap_up_under_the_lock_does_not_jump_when_it_opens() -> void:
+	for wait: int in [2, 6]:
+		var t := _defence(100, 240)
+		for k in 6:
+			_step([N, _in(SH | InputFrame.SPECIAL, 0, 0, InputFrame.C_NONE, true)])
+		for k in 2:
+			_step([N, _in(SH | InputFrame.SPECIAL, 0, -127, InputFrame.C_NONE, true)])
+		for k in wait:
+			_step([N, _in(SH | InputFrame.SPECIAL, 0, 0, InputFrame.C_NONE, true)])
+		for k in 6:
+			_step([N, _in(SH, 0, 0, InputFrame.C_NONE, true)])
+			assert_eq(t.state, S.SHIELD, "Special let go %d frames after the tap, step %d" % [wait, k])

@@ -14,7 +14,8 @@ signal menu
 signal volume_changed(bus: String, linear: float)  # for saving with the options (the MU stream's buses)
 
 const BUSES: PackedStringArray = ["Music", "SFX"]
-const MENU_SURE := "Menu: press again to leave the fight"
+const MENU_SURE := "Leave? Press again"  # fits the column: the panel does not jump wider (menus-music review #6)
+const RESTART_SURE := "Restart? Press again"  # Restart loses the fight too (menus-music review #7)
 const CARDS := true  # decision 153's controls cards (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
 const KEYS_HINT := "Arrows: choose      Enter: confirm      Esc: resume"
@@ -22,6 +23,7 @@ const PAD_HINT := "D-pad or stick: choose      Right button: confirm      Bottom
 
 var _armed: BaseButton = null
 var _menu_button: Button
+var _restart_button: Button
 var sliders: Array[HSlider] = []  # one a bus in BUSES
 
 
@@ -35,21 +37,28 @@ func _init(by := -1, people: Array = []) -> void:
 		who.add_theme_color_override("font_color", Tempest.MUTED)
 		box.add_child(who)
 	var first: Button = Menu.add_button(box, "Resume", resume.emit)
-	Menu.add_button(box, "Restart", restart.emit)
+	_restart_button = Menu.add_button(box, "Restart", _ask.bind("Restart", RESTART_SURE, restart))
 	Menu.add_button(box, "Change fighters", fighters.emit)
 	Menu.add_button(box, "Controls", controls.emit)
-	_menu_button = Menu.add_button(box, "Menu", _ask_menu)
+	_menu_button = Menu.add_button(box, "Menu", _ask.bind("Menu", MENU_SURE, menu))
+	for pair: Array in [[_restart_button, "Restart"], [_menu_button, "Menu"]]:  # the ask ends when the focus leaves
+		var b: Button = pair[0]
+		b.focus_exited.connect(func() -> void: b.text = pair[1])
 	for bus in BUSES:
 		var row := HBoxContainer.new()
 		var label := Label.new()
 		label.text = "Music" if bus == "Music" else "Effects"
 		label.custom_minimum_size = Vector2(70, 0)
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # level with its track (menus-music review #9)
 		row.add_child(label)
 		var s := HSlider.new()
 		s.max_value = 1.0
 		s.step = 0.05
 		s.custom_minimum_size = Vector2(160, 0)
 		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.focus_entered.connect(label.add_theme_color_override.bind("font_color", Tempest.GOLD))  # the focused slider's row shows
+		s.focus_exited.connect(label.remove_theme_color_override.bind("font_color"))
 		var i: int = AudioServer.get_bus_index(bus)
 		s.value = db_to_linear(AudioServer.get_bus_volume_db(i)) if i >= 0 else 1.0
 		s.value_changed.connect(set_volume.bind(bus))
@@ -112,15 +121,18 @@ func set_volume(linear: float, bus: String) -> void:
 	if i >= 0:
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(linear, 0.001)))
 		AudioServer.set_bus_mute(i, linear <= 0.0)
+	if bus == "SFX":
+		Tempest.Sound.play("click")  # the effects' level is heard as it moves (menus-music review #10)
 	volume_changed.emit(bus, linear)
 
 
-## Menu ends the fight: the first press asks, the second leaves.
-func _ask_menu() -> void:
-	if _menu_button.text == MENU_SURE:
-		menu.emit()
+## Menu and Restart end the fight: the first press asks, the second does it.
+func _ask(text: String, sure: String, done: Signal) -> void:
+	var b: Button = _menu_button if text == "Menu" else _restart_button
+	if b.text == sure:
+		done.emit()
 	else:
-		_menu_button.text = MENU_SURE
+		b.text = sure
 		Tempest.Sound.play("back")
 
 

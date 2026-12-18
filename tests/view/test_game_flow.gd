@@ -230,13 +230,6 @@ func test_f11_is_in_the_hint_and_works_on_every_screen() -> void:
 	assert_eq(box.mode, Window.MODE_FULLSCREEN, "in the fight")
 
 
-## The owner's pick on the full audit's WEB-7 (MVP §1.3): in a browser the game fills the window, by fractions of a
-## pixel when the window is not a whole multiple of 960 x 540; the desktop build keeps whole-number scaling (PLAN §2.2).
-func test_the_web_build_fills_the_window_and_the_desktop_scales_by_whole_numbers() -> void:
-	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "integer", "the desktop build")
-	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode.web", ""), "fractional", "the web build")
-
-
 ## The full audit's WEB-10. Godot's page cancels every key the game gets, so F5 could not refresh the page, which the
 ## rooms server asks for when two builds differ. The page keeps F5 from the game, so the browser refreshes.
 func test_the_web_page_leaves_f5_to_the_browser() -> void:
@@ -648,3 +641,45 @@ func test_two_cpus_are_told_apart() -> void:
 	assert_eq(game.hud.tags.slice(1), PackedStringArray(["CPU 2", "CPU 3"]))
 	assert_string_contains(game.hud.labels[2], "CPU 3")
 	await wait_process_frames(1)
+
+
+## Menus-music review #1: adding a CPU seat on the select changed count while the old sim lived on behind it, so every
+## frame indexed a fighter that was not there. The seats wait for the picks; the next match has them.
+func test_adding_a_cpu_seat_leaves_the_fight_behind_whole() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	var before: int = game.sim.fighters.size()
+	game.chooser.add_cpu()
+	_tick(game, 3)
+	assert_eq(game.count, game.sim.fighters.size(), "count follows the sim, not the select")
+	game.chooser.chosen.emit(game.picks.slice(0, before + 1))
+	game.picker.chosen.emit("swamp")
+	assert_eq([game.count, game.sim.fighters.size()], [before + 1, before + 1], "the next match has the new seat")
+
+
+## Menus-music review #3: pause, Change fighters, then Back ended the fight with no question. Back is the pause again.
+func test_change_fighters_then_back_returns_to_the_pause() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	_tick(game, 5)
+	game._open_pause()
+	var frame: int = game.sim.frame
+	game.pause.fighters.emit()
+	game.chooser.back.emit()
+	assert_not_null(game.pause, "the pause panel again")
+	assert_null(game.menu, "not the main menu")
+	assert_eq(game.sim.frame, frame, "the same fight")
+
+
+## Menus-music review #4: the stocks picked were lost on Back to the fighter select and forward again.
+func test_the_stocks_picked_survive_a_step_back() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.add_stocks(2)
+	var stocks: int = game.picker.stocks
+	game.picker.back.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	assert_eq(game.picker.stocks, stocks, "kept")

@@ -160,8 +160,9 @@ func card_alpha(i: int) -> float:
 	if not CARD_FADE:
 		return 1.0
 	for f: Fighter in sim.fighters:
-		# shortcut: FightCamera.BODY (48 x 64 world px) stands in for the drawn cell; pass the cells in if a pose pokes out
-		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and _body_box(f).intersects(card(i)):
+		# shortcut: a 28 x 40 world px box on his feet stands in for the drawn cell; pass the cells in if a pose pokes out
+		var feet := Rect2(_still() * (Vector2(f.x, f.y) / float(Fighter.SUB) + Vector2(-14, -Fighter.HEIGHT_PX)), world.basis_xform(Vector2(28, Fighter.HEIGHT_PX)))
+		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and feet.intersects(card(i)):
 			return FADED
 	return 1.0
 
@@ -413,11 +414,11 @@ func _meter(i: int) -> void:
 	if who != "" and not _faces.has(who):  # kept: a texture loaded in _draw is freed before the frame draws it
 		_faces[who] = load(PORTRAIT % who) if ResourceLoader.exists(PORTRAIT % who) else null
 	var face: Texture2D = _faces.get(who)
-	var bust := Rect2(box.end.x - 48, box.position.y + 8, 42, 42)
+	var bust := Rect2(box.end.x - 46, box.position.y + 9, 40, 40)  # 80 art px at a whole 2 : 1, no dropped rows (look review #7)
 	if face != null:  # his bust on the card's right, in a thin bronze frame
 		_canvas.draw_texture_rect_region(face, bust, Rect2(8, 0, 80, 80), _a(Color(1, 1, 1, dim)))
 		_canvas.draw_rect(bust, _a(Color(Tempest.BRONZE, 0.8 * dim)), false, 1.0)
-	_fx("glint", bust.get_center(), glint_age(i))  # he scored a KO: a glint over his bust
+	_fx("glint", bust.position + Vector2(9, 9), glint_age(i))  # he scored a KO: a glint on the helm's corner, not his face (look review #9)
 	var ring: Color = colours[i].lerp(Color.WHITE, 0.6 * last_pulse(i))  # the last stock's ring pulses (124)
 	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, face, HEADS.get(who, Rect2()), lost)
 	_alpha = 1.0
@@ -429,11 +430,12 @@ func _lives(lives: int, at: Vector2, colour: Color, face: Texture2D = null, head
 	var heads: bool = face != null and head.size.x > 0.0
 	for k in (1 if lives > 5 else lives):
 		_stock(k, at, colour, face if heads else null, head)
-	if lost < LOST_FRAMES and lives < 5:
+	if lost < LOST_FRAMES:  # at 6+ the pale one drops beside the single icon, at 6 to 5 left of the five (look review #6)
+		var slot: int = lives if lives <= 5 else 1
 		var t: float = clampf(float(lost - LOST_PALE) / (LOST_FRAMES - LOST_PALE), 0.0, 1.0)
 		var card_alpha_now: float = _alpha
 		_alpha *= 1.0 - t
-		var c: Vector2 = _stock(lives, at + Vector2(0, roundf(6.0 * t)), colour.lerp(Color(0.85, 0.83, 0.8), 0.7), face if heads else null, head, true)
+		var c: Vector2 = _stock(slot, at + Vector2(0, roundf(6.0 * t)), colour.lerp(Color(0.85, 0.83, 0.8), 0.7), face if heads else null, head, true)
 		_alpha = card_alpha_now
 		_fx("burst", c, lost, BURST_SCALE)
 	if lives > 5:
@@ -541,7 +543,7 @@ func _arrow(i: int) -> void:
 	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
 
 
-## Whether his whole body box (FightCamera.BODY round his middle) is in the camera's view. Once any part leaves it, his
+## Whether his whole body (WIDTH_PX x HEIGHT_PX round his middle) is in the camera's view. Once any part leaves it, his
 ## arrow shows and his tag goes (the visual audit: half off the edge with no marker).
 func on_screen(f: Fighter) -> bool:
 	return Rect2(Vector2.ZERO, VIEW).grow(0.5).encloses(_body_box(f))
@@ -550,7 +552,8 @@ func on_screen(f: Fighter) -> bool:
 ## His body box in view px, from the camera's view without the screen shake.
 func _body_box(f: Fighter) -> Rect2:
 	var mid := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)
-	return Rect2(_still() * (mid + FightCamera.BODY.position), world.basis_xform(FightCamera.BODY.size))
+	var body := Rect2(-Fighter.WIDTH_PX / 2.0, -Fighter.HEIGHT_PX / 2.0, Fighter.WIDTH_PX, Fighter.HEIGHT_PX)  # his own body, not the camera's margin (wave1 review #2)
+	return Rect2(_still() * (mid + body.position), world.basis_xform(body.size))
 
 
 ## `world` without the screen shake: the arrows are the anchor that finds a launched fighter, so they hold still.

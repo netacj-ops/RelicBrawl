@@ -19,7 +19,7 @@ func _button(p: PausePanel, text: String) -> Button:
 
 func test_each_button_says_what_it_does() -> void:
 	var p := _panel()
-	for pair: Array in [["Resume", "resume"], ["Restart", "restart"], ["Change fighters", "fighters"], ["Controls", "controls"]]:
+	for pair: Array in [["Resume", "resume"], ["Change fighters", "fighters"], ["Controls", "controls"]]:
 		var b := _button(p, pair[0])
 		assert_not_null(b, pair[0])
 		b.pressed.emit()
@@ -34,6 +34,26 @@ func test_menu_asks_first() -> void:
 	assert_eq(b.text, PausePanel.MENU_SURE)
 	b.pressed.emit()
 	assert_signal_emitted(p, "menu", "the second leaves")
+
+
+## Menus-music review #7: Restart loses the fight as Menu does, one Down from Resume, so it asks first too. Review #6:
+## the ask ends when the focus leaves, so a press much later is not the confirm.
+func test_restart_asks_first_and_the_ask_ends_with_the_focus() -> void:
+	var p := _panel()
+	var b := _button(p, "Restart")
+	b.pressed.emit()
+	assert_signal_not_emitted(p, "restart", "the first press asks")
+	assert_eq(b.text, PausePanel.RESTART_SURE)
+	b.focus_exited.emit()
+	assert_eq(b.text, "Restart", "the focus left: asked no more")
+	b.pressed.emit()
+	assert_signal_not_emitted(p, "restart", "so this press asks again")
+	b.pressed.emit()
+	assert_signal_emitted(p, "restart", "the second restarts")
+	var m := _button(p, "Menu")
+	m.pressed.emit()
+	m.focus_exited.emit()
+	assert_eq(m.text, "Menu")
 
 
 func test_it_says_who_paused() -> void:
