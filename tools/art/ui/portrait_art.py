@@ -1,6 +1,9 @@
 """The fighter select's roster portraits, into art/ui/portraits/<fighter>.png (96 x 96, 48 colours).
 
-Painted by Higgsfield from each fighter's idle sprite (docs/ai_assets.md); raw in art/ui/raw/portraits/.
+Pixel busts (the owner: "Replace them all with the [pixel] ones", then of these drawings "The portraits are good"):
+each a large pixel drawing cut off its grey backdrop, toned to dusk, on one stormy plum sky. The Knight from his
+victory key pose; the Gladiator and the Ronin from busts ChatGPT drew in his style (the supervisor's, no credits).
+Raw (420 px) in art/ui/raw/portraits/.
     python tools/art/ui/portrait_art.py
 """
 from pathlib import Path
@@ -9,7 +12,7 @@ from PIL import Image
 
 RAW = Path("art/ui/raw/portraits")
 OUT = Path("art/ui/portraits")
-CROP = {"gladiator": (40, 0, 940, 900), "ronin": (100, 0, 1000, 900)}  # head and shoulders, the weapon in frame
+CROP = {name: (0, 0, 420, 420) for name in ("gladiator", "ronin", "knight")}  # the raws are already busts
 
 
 def main() -> None:
