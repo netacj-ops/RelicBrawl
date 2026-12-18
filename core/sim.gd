@@ -125,6 +125,9 @@ func step(inputs: PackedInt32Array) -> void:
 		frame += 1
 		return
 	var held_to_break: Array[bool] = []  # a shield that holding emptied this step: hits break shields only below
+	var before := PackedInt32Array()  # each fighter's state before the step, for the "land" events
+	for f in fighters:
+		before.append(f.state)
 	for i in fighters.size():
 		fighters[i]._stool = _stool_target(i)
 	for i in fighters.size():
@@ -155,6 +158,11 @@ func step(inputs: PackedInt32Array) -> void:
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold and KO credit come later (PLAN §3.1)
 			if f.lives <= 0:
 				f.out_frame = frame
+	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back
+		var f: Fighter = fighters[i]
+		if f.state != before[i] and f.state in [Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN] \
+				and before[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
+			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
 	frame += 1
 
 

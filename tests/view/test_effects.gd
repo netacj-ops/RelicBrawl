@@ -98,10 +98,10 @@ func test_a_landing_a_dash_and_a_skid_raise_dust_once() -> void:
 	assert_eq(_kinds(fx), [], "the first step only notes the states")
 	f.state = S.LANDING
 	fx.step(none, fighters)
+	assert_eq(_kinds(fx), [], "a landing's dust comes from the sim's keyed land event, not the state change")
+	fx.step(_one({"type": "land", "player": 0, "x": 200 * Fighter.SUB, "y": 100 * Fighter.SUB, "state": S.LANDING}), fighters)
 	assert_eq(_kinds(fx), ["land_dust"])
 	assert_eq(fx._fx[0].at, Vector2(200, 100), "under his feet")
-	fx.step(none, fighters)
-	assert_eq(_kinds(fx), ["land_dust"], "once: LANDING goes on")
 	f.state = S.TURN_DASH
 	f.facing = -1
 	fx.step(none, fighters)
@@ -121,14 +121,9 @@ func test_a_landing_a_dash_and_a_skid_raise_dust_once() -> void:
 	assert_eq(_kinds(fx).count("dash_dust"), 4, "a re-dash: DASH again from state_frame 0")
 	fx.step(none, fighters)
 	assert_eq(_kinds(fx).count("dash_dust"), 4, "a frozen DASH keeps its state_frame: no more")
-	f.state = S.DOWN_DAMAGE
-	fx.step(none, fighters)
-	f.state = S.KNOCKDOWN
-	fx.step(none, fighters)
-	assert_eq(_kinds(fx).count("land_dust"), 1, "a jab lock ends lying: no landing")
 	await wait_process_frames(2)  # _draw runs with the mirrored sheet
 	fx.clear()
-	f.state = S.LANDING
+	f.state = S.SKID
 	fx.step(none, fighters)
 	assert_eq(_kinds(fx), [], "after clear() the first step only notes the states again, even a changed one")
 
@@ -361,20 +356,62 @@ func test_the_same_events_shake_the_same_twice() -> void:
 	assert_false(FileAccess.get_file_as_string("res://view/effects.gd").contains("randf"), "no randf in effects.gd")
 
 
-## clear() forgets the sounds heard: a rematch restarts the sim frames and its first landing is heard.
-func test_a_rematch_plays_the_first_landing_sound() -> void:
+## clear() forgets the sounds heard: a rematch restarts the sim frames and its first jump is heard.
+func test_a_rematch_plays_the_first_jump_sound() -> void:
 	var fx: Effects = autofree(Effects.new())
 	var f := Fighter.new()
 	var fighters := [f]
 	var none: Array[Dictionary] = []
 	for match_no in 2:
-		f.state = S.AIR
+		f.state = S.IDLE
 		f.state_frame = 0
 		fx.step(none, fighters, 9)
-		f.state = S.LANDING
+		f.state = S.JUMPSQUAT
 		fx.step(none, fighters, 10)
-		assert_eq(fx.plays, match_no + 1, "match %d lands with a sound" % (match_no + 1))
+		assert_eq(fx.plays, match_no + 1, "match %d jumps with a sound" % (match_no + 1))
 		fx.clear()
+
+
+## A strong hit's 2-frame flash on the parry's step does not cut the parry's 4 (bug group 2).
+func test_a_strong_hit_keeps_a_parrys_longer_flash() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var events: Array[Dictionary] = [{"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20},
+		{"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 40, "kb": 200}]
+	fx.step(events)
+	assert_eq(fx.flash, 4)
+
+
+## withdraw(): a wrongly guessed parry's or clank's screen flash goes with its sparks; another key's leaves it.
+func test_a_withdrawn_parry_or_clank_takes_its_flash_back() -> void:
+	var fx: Effects = autofree(Effects.new())
+	var key := "40 parry 0 1 -1 -1"
+	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "key": key, "f": 40}), [], 41)
+	fx.withdraw(["40 hit 1 0 -1 -1"])
+	assert_eq(fx.flash, 4, "another event's withdrawal leaves it")
+	fx.withdraw([key])
+	assert_eq(fx.flash, 0, "the wrong parry's flash goes")
+	key = "50 clank 0 1 -1 -1"
+	fx.step(_one({"type": "clank", "attacker": 0, "target": 1, "x": 0, "y": 0, "key": key, "f": 50}), [], 51)
+	fx.withdraw([key])
+	assert_eq(fx.flash, 0, "and a clank's")
+
+
+## The landing dust comes from the sim's keyed land event: a wrong guess's is withdrawn, a re-step's late one starts
+## where it would be by now, and a fall to the floor thuds where a landing lands.
+func test_a_land_events_dust_is_withdrawn_and_starts_late() -> void:
+	var fx := _heard()
+	var key := "40 land 0 -1 -1 -1"
+	var e := {"type": "land", "player": 0, "x": 0, "y": 0, "state": S.LANDING, "key": key, "f": 40}
+	fx.step(_one(e), [], 41)
+	assert_eq([_kinds(fx), fx._fx[0].age], [["land_dust"], 0], "handed out on time: from its first cell")
+	assert_eq(fx.heard.back()[0], "land")
+	fx.withdraw([key])
+	assert_eq(_kinds(fx), [], "a wrongly guessed landing's dust goes")
+	fx.step(_one(e), [], 44)
+	assert_eq(fx._fx[0].age, 3, "a re-step's landing handed out 3 frames late starts 3 frames in")
+	e.state = S.KNOCKDOWN
+	fx.step(_one(e), [], 41)
+	assert_eq(fx.heard.back()[0], "body_fall")
 
 
 ## A throw that tumbles shakes as a hit does (its `tumble` comes from the sim); one that does not, does not.

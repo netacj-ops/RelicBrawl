@@ -204,3 +204,18 @@ func test_two_hits_on_one_frame_launch_the_same_in_every_seat_order() -> void:
 				seen.append([t.kb_speed, t.kb_angle, t.percent, t.state, t.facing])
 		for k in seen.size():
 			assert_eq(seen[k], seen[0], "tie %s, order %s" % [tie, orders[k]])
+
+
+## The landing dust is a keyed "land" event (so a rollback can add or take it back), once per landing, at his feet.
+func test_a_landing_is_one_land_event_at_his_feet() -> void:
+	var sim := Sim.new(2, 1, 9, Tuning.new(), Fixture.moves())
+	var f := _stand(sim, 0, 240, 1)
+	_stand(sim, 1, 400, -1)
+	f.ground = -1
+	f.state = Fighter.State.AIR
+	f.y -= 20 * Fighter.SUB
+	var lands := _until(sim, "land", [N, N], 60)
+	assert_eq(lands.size(), 1)
+	if lands.size() == 1:
+		assert_eq([lands[0].player, lands[0].state, lands[0].y], [0, Fighter.State.LANDING, sim.stage.floor_y])
+	assert_true(_until(sim, "land", [N, N], 30).is_empty(), "once: standing on is no landing")

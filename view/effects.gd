@@ -29,9 +29,10 @@ var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on i
 			if fx.has("blast"):
 				_on_edge(fx)
 var flash := 0  # frames of white screen flash left
+var _flash_key: Variant = null  # the key of the event that set it, so withdraw() can take a wrong guess's flash back
 var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor} from art/fx/fx.json; {} without it
 var _fx: Array[Dictionary] = []  # {kind, at, age, life, size, colour, angle, flip}; a KO's also its blast point
-var _was: PackedInt32Array = []  # each fighter's state at the last step: a landing, a dash or a skid is no event
+var _was: PackedInt32Array = []  # each fighter's state at the last step: a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
 var sound := Sfx.new()  # the fight's sounds: takes, pitch, level and pan per play
@@ -105,7 +106,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("parry", 2.5, int(e.target), at)
 				if not _sheet("parry", at, Color.WHITE):
 					_spawn("flash", at, 12, 30.0, Color.WHITE)
-				flash = maxi(flash, 4)
+				_flash(4)
 			"grab":  # fable-refine's grey catch, tinted with the grabber's colour, at the grab
 				_play("grab", 0.0, int(e.attacker), at)
 				if not _sheet("grab_catch", at, colours[int(e.attacker)]):
@@ -125,7 +126,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("clank", 3.0, -1, at)
 				if not _sheet("clank", at, Color.WHITE):
 					_spawn("small", at, 8, 8.0, Color.WHITE)
-				flash = maxi(flash, 2)
+				_flash(2)
 			"rebound":
 				_sheet("rebound", at, Color.WHITE)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
@@ -144,6 +145,11 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("shield_break", 4.0, int(e.target), at)
 				if not _sheet("shield_break", at, colours[int(e.target)].lightened(0.5)):
 					_spawn("flash", at, 20, 50.0, Color.WHITE)
+			"land":  # the dust under his feet; a rollback hands a landing out late: its dust starts where it would be by now
+				if _sheet("land_dust", at) and e.has("f") and frame >= 0:
+					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
+				var hard: bool = int(e.state) != Fighter.State.LANDING
+				_play("body_fall" if hard else "land", -2.5 if hard else 2.5, int(e.player), at)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
 				if int(e.surface) == 2:
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
@@ -213,7 +219,7 @@ func _hit(e: Dictionary, at: Vector2) -> void:
 		elif kb >= 125:
 			_shake(2.0, 6)
 	if kb >= 160:
-		flash = 2
+		_flash(2)
 
 
 var _slash_at: Dictionary = {}  # "gladiator/jab1" -> the trail's first state_frame (art/fx/<fighter>/slash.json)
@@ -265,9 +271,9 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 	return true
 
 
-## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: under the feet on a landing (every way
-## into LANDING, KNOCKDOWN and BREAK_DOWN is one, but a jab lock's end), behind the back foot when a dash starts moving (a
-## re-dash too) or a skid starts, and on the ledge's corner once a grab's hand is on it.
+## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: behind the back foot when a dash
+## starts moving (a re-dash too) or a skid starts, and on the ledge's corner once a grab's hand is on it. A landing's dust
+## comes from the sim's keyed "land" event, so a rollback's re-step can add it or take it back.
 func _dust(fighters: Array, frame := -1) -> void:
 	if _was.size() != fighters.size():
 		_was.resize(fighters.size())
@@ -282,11 +288,6 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state != _was[i] or (f.state == Fighter.State.DASH and f.state_frame < _was_f[i]):
 			var feet := Vector2(f.x, f.y) / Fighter.SUB
 			match f.state:
-				Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN:
-					if _was[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
-						_sheet("land_dust", feet)
-						_play_once("land" if f.state == Fighter.State.LANDING else "body_fall",
-							2.5 if f.state == Fighter.State.LANDING else -2.5, i, f, frame)
 				Fighter.State.JUMPSQUAT:
 					_play_once("jump", 3.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
@@ -321,6 +322,13 @@ func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int) -> void
 	_play(slot, db, i, Vector2(f.x, f.y) / Fighter.SUB)
 
 
+## A screen flash of n frames unless a longer one is on; it carries the event's key, so withdraw() can take it back.
+func _flash(n: int) -> void:
+	if n >= flash:
+		flash = n
+		_flash_key = _key
+
+
 func _shake(px: float, frames: int) -> void:
 	_shakes.append({px = px, left = frames, age = 0, key = _key})
 
@@ -333,6 +341,8 @@ func withdraw(keys: Array) -> void:
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
 	_shakes = _shakes.filter(keep)
+	if _flash_key != null and keys.has(_flash_key):  # a flash lasts at most 4 frames: always young
+		flash = 0
 	queue_redraw()
 
 
