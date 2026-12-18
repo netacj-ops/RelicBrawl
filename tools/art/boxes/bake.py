@@ -36,8 +36,9 @@ RADII = [14, 12, 12, 8, 10]                            # art px, FEEL_SPEC_v2 2.
 # through the blade's shaded pixels. "long" is the weapon's drawn length in art px: a longer fit is cut back to it.
 STEEL = {"ronin": {"seed": (150, 30), "grow": (105, 40), "long": 64},
          "gladiator": {"seed": (170, 14), "grow": (95, 50), "long": 30}}
-STATIC = ("idle", "walk", "run", "dash", "turn", "skid", "jump", "fall", "double_jump", "land", "crouch")
-PER_CELL = ("roll_f", "roll_b", "spot_dodge", "air_dodge", "hit", "getup", "getup_roll_f", "getup_roll_b")  # and every move
+STATIC = ("idle", "walk", "run", "dash", "turn", "skid", "jump", "fall", "land", "crouch")
+PER_CELL = ("roll_f", "roll_b", "spot_dodge", "air_dodge", "hit", "getup", "getup_roll_f", "getup_roll_b",
+            "double_jump")  # and every move. The double jump is a somersault: one steady set fit it worse than the fixed boxes
 GROUP = 3            # consecutive drawings whose capsule ends all differ by less than this share one set (redraw wobble)
 SWEEP_DEG, SWEEP_MAX = 20.0, 4
 BELOW = 4            # art gate: nothing drawn more than this far under the feet row

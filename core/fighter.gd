@@ -316,7 +316,8 @@ var flicks := FLICKS_EMPTY  # frames since each dodge and dash flick, 4 bits eac
 var top_fall := 0      # frames in a row at top fall speed
 var invincibility := 0 # frames of respawn invincibility left
 var doomed := 0        # 1 while this launch KOs him with no one steering (the Sim's kill check): the view's kill mark
-var hit_frame := 0     # the sim frame of his last hit or throw: kb_from scores his KO for Sim.KO_CREDIT frames after it
+var hit_frame := 0     # the sim frame of his last hit, grab or throw: hit_by scores his KO for Sim.KO_CREDIT frames after it
+var hit_by := 0        # who hit, grabbed or threw him last: player number + 1. Apart from kb_from, which an air dodge clears
 
 const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_frame", &"facing", &"ground",
 	&"jumps_left", &"fast_fall", &"boost", &"ledge", &"ledge_cooldown", &"ledge_drop", &"ledge_grabs", &"airtime",
@@ -325,7 +326,8 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"land_lag", &"guard_hits", &"shield_wait", &"rebound", &"tilt_x", &"tilt_y", &"dodge_stale", &"dodge_tick",
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
-	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame"]
+	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
+	&"hit_by"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -414,6 +416,7 @@ func spawn(px: int, py: int) -> void:
 	stool_wait = 0
 	doomed = 0
 	hit_frame = 0
+	hit_by = 0
 
 
 ## Called by the Sim when this fighter leaves the blast zone.

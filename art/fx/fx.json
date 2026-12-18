@@ -9,6 +9,7 @@
    ],
    "frames": 8,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     22,
     28
@@ -24,6 +25,7 @@
    ],
    "frames": 12,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     22,
     32
@@ -39,6 +41,7 @@
    ],
    "frames": 18,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     63,
     52
@@ -129,6 +132,7 @@
    ],
    "frames": 26,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     69,
     28
@@ -144,6 +148,7 @@
    ],
    "frames": 16,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     64,
     25
@@ -204,6 +209,7 @@
    ],
    "frames": 14,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     64,
     28
@@ -234,6 +240,7 @@
    ],
    "frames": 18,
    "ticks": 2,
+   "alpha": 0.4,
    "anchor": [
     0,
     28

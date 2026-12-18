@@ -152,7 +152,10 @@ def check():
     """Every fighter in content/fighters against his own moves: 1 if any centre is off his drawings."""
     worst = 0
     for p in sorted((ROOT / "content/fighters").glob("*.json")):
-        moves = json.loads(p.read_text("utf-8"))["moves"]
+        data = json.loads(p.read_text("utf-8"))
+        if data.get("draft"):  # no drawings yet (the Knight): nothing to check against
+            continue
+        moves = data["moves"]
         worst = max(worst, main(p.stem, f"content/moves/{moves}.json"))
     return worst
 

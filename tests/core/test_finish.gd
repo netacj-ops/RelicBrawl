@@ -35,7 +35,7 @@ func _strike(sim: Sim, t: int, kb: int, angle: int, lag := LAG) -> void:
 	var f: Fighter = sim.fighters[t]
 	f.take_hit(kb, angle, (1 if t == 0 else 0) + 1, -1, lag)
 	f.hitlag = lag
-	sim._struck(t)
+	sim._struck(t, 1 if t == 0 else 0)
 
 
 func _events(sim: Sim, type: String) -> Array[Dictionary]:
@@ -311,7 +311,7 @@ func test_the_ko_event_says_where_how_and_by_whom() -> void:
 	var e: Dictionary = _events(sim, "ko")[0]
 	assert_eq([e.player, e.line, e.attacker, e.lives], [1, Sim.Line.RIGHT, 0, 2])
 	assert_gt(e.dx, 0, "he was moving right")
-	assert_eq([v.kb_from, v.hit_frame], [0, 0], "the respawn clears the credit")
+	assert_eq([v.kb_from, v.hit_frame, v.hit_by], [0, 0, 0], "the respawn clears the credit")
 	# a self-destruct after the respawn is nobody's
 	v.state = S.AIR
 	v.x = 240 * SUB
@@ -323,7 +323,7 @@ func test_the_ko_event_says_where_how_and_by_whom() -> void:
 	assert_gt(e.dy, 0, "falling")
 
 
-func test_ko_credit_lasts_five_seconds_and_names_each_line() -> void:
+func test_ko_credit_lasts_three_minutes_and_names_each_line() -> void:
 	for late: int in [Sim.KO_CREDIT, Sim.KO_CREDIT + 1]:
 		var sim := _sim(Vector2i(240, 200), 3)
 		var v: Fighter = sim.fighters[1]

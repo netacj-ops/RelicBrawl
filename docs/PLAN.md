@@ -95,7 +95,7 @@ Rules: one shared palette for every route; nothing traced from or prompted with 
 ### 3.1 Match rules
 
 - 4-player FFA. Normal rounds: **2 Lives, 3-minute timer** (so a run stays short, §7.1). Crown Bouts and the Grand Final: 3 Lives, 4 minutes. When time runs out: most Lives wins, then lowest Wounds %; if still tied, Sudden Death (everyone at 300 %).
-- **KO credit:** the last fighter to hit you within 300 frames (5 s) gets the KO, for Gold and bounties. A self-KO with no recent hit pays nobody.
+- **KO credit:** the last fighter to hit or grab you within 10800 frames (3 min, Ultimate) gets the KO, for Gold and bounties. A self-KO with no recent hit pays nobody.
 - Damage builds **Wounds %** (0 to 999). Higher % means hits launch you further. You lose a Life by leaving the **blast zone** (the stage's outer edge).
 - Respawn on a floating platform, 2 seconds of invincibility.
 - Items (dropped on stage) are off in v1. Stage hazards can be on or off.

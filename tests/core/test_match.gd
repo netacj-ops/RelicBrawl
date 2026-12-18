@@ -280,11 +280,11 @@ func test_replay_with_attacks_gives_the_same_checksum_twice() -> void:
 
 
 func test_rollback_on_every_frame() -> void:
-	var script := _fight_script(1200)  # 900 fought too little once the respawn points came down (the visual audit)
+	var script := _fight_script()  # 1200 fought too little once Jump and a tap up became one jump (8 hits, TW1)
 	var sim := _fight_sim()
 	var counts := {"hit": 0, "shield_hit": 0, "ko": 0}
 	var wrong: Array[int] = []
-	for k in 1200:
+	for k in FIGHT_FRAMES:
 		var s := sim.save_state()
 		sim.step(script[k])
 		var c := sim.checksum()

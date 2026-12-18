@@ -16,7 +16,7 @@ const GO_FRAMES := 40      # inputs are locked while start_left is above this
 const FINISH_FREEZE := 20  # the finishing blow (decision 26): the whole sim holds this long (ours),
 const FINISH_TAIL := 8     # its look lasts the hold, the hit's own freeze and this (ours),
 const FINISH_GAP := 240    # and there is at most one in this many frames (ours)
-const KO_CREDIT := 300     # a KO is his last hitter's for this long after the hit (decision 34, ours)
+const KO_CREDIT := 10800   # a KO is his last hitter's for this long after the hit: Ultimate's ~3 minutes (decision 34)
 const CHECK_MAX := 180     # the kill check steps the victim alone at most this far
 const MEMO_MAX := 256      # verdicts the kill check remembers
 enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line he crossed
@@ -171,9 +171,16 @@ func step(inputs: PackedInt32Array) -> void:
 		fighters[i]._stool = _stool_target(i)
 	for i in fighters.size():
 		var was: bool = fighters[i].state == Fighter.State.SHIELD_BREAK
+		var real: int = fighters[i].prev_input  # in the count, the real input of the frame before
+		var kept: int = fighters[i].buffer
+		var near: bool = locked and start_left < GO_FRAMES + tuning.buffer  # the count's last `buffer` frames
+		if near:
+			fighters[i].buffer = Fighter.BUFFER_EMPTY  # what waits for GO must not act in the count
 		fighters[i].step(InputFrame.NEUTRAL if locked else inputs[i], stage)
+		if near:
+			fighters[i].count_in(inputs[i], real, kept)
 		if locked:
-			fighters[i].prev_input = inputs[i]  # the real one: a button held through the count is no press on GO
+			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
@@ -201,7 +208,7 @@ func step(inputs: PackedInt32Array) -> void:
 			# net/rollback.gd's event key (attacker first) stays one per victim
 			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
 				"dx": f.x - f._x0, "dy": f.y - f._y0,
-				"attacker": f.kb_from - 1 if f.kb_from > 0 and frame - f.hit_frame <= KO_CREDIT else -1})
+				"attacker": f.hit_by - 1 if f.hit_by > 0 and frame - f.hit_frame <= KO_CREDIT else -1})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
 			if f.lives <= 0:
 				f.out_frame = frame
@@ -214,12 +221,29 @@ func step(inputs: PackedInt32Array) -> void:
 	frame += 1
 
 
-## Fighter t took a hit or a throw: it scores his KO for KO_CREDIT frames, and the kill check judges it at the step's end.
-func _struck(t: int) -> void:
-	fighters[t].hit_frame = frame
+## A locked countdown frame for fighter f (decision 45): what is held through the count does nothing on GO (a press in
+## its last `buffer` frames waits for GO in Fighter.count_in, like any buffered press).
+func _count_in(f: Fighter, input: int) -> void:
+	f.prev_input = input  # the real one: a button held through the count is no press on GO
+	if Fighter._deadzone(InputFrame.stick_y(input)) != 0:
+		f.y_age = Fighter.AGE_CAP  # nor a stick: no stick jump or spot dodge on GO
+	if InputFrame.held(input, InputFrame.SHIELD) and Fighter._deadzone(InputFrame.stick_x(input)) != 0:
+		f.x_age = Fighter.AGE_CAP  # no roll; held sideways alone it still dashes on GO (the CPU's opening run)
+
+
+## Fighter t took a hit or a throw from player a: a scores his KO for KO_CREDIT frames, and the kill check judges it
+## at the step's end.
+func _struck(t: int, a: int = -1) -> void:
+	_credit(t, a)
 	fighters[t].doomed = 0
 	if not _hit_now.has(t):
 		_hit_now.append(t)
+
+
+## Player a scores fighter t's KO for KO_CREDIT frames from now (decision 34); grabs count, as in Ultimate.
+func _credit(t: int, a: int) -> void:
+	fighters[t].hit_frame = frame
+	fighters[t].hit_by = a + 1
 
 
 ## The kill check (VFX_KO_SPEC_v2 §4.1), with exactly two fighters alive: a fighter launched this step is `doomed` if
@@ -562,7 +586,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		if not best.is_empty():
 			var toward: int = signi(best.a_x - target.x)
 			target.take_hit(best.kb, best.angle, best.a + 1, toward if toward != 0 else -best.a_facing, victim_lag[t])
-			_struck(t)
+			_struck(t, best.a)
 			took_hit[t] = true
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
 			best.tumble = target.state == Fighter.State.TUMBLE and target.kb_from == best.a + 1
@@ -805,6 +829,7 @@ func _catch(a: int, t: int) -> void:
 		g.short_hop = 0
 		g.top_fall = 0
 	_hold_at(f, g)
+	_credit(t, a)  # not _struck: a catch is no launch for the kill check or the trade rule
 	events.append({"type": "grab", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2})
 
 
@@ -826,6 +851,7 @@ func _pummel_hit(a: int, t: int) -> void:
 	f.hit_mask = 1 << t  # his bit: bit 0 is player 0's, which made player 0 look already hit by himself
 	var d: int = pm[0] * 100
 	g.percent = mini(g.percent + _shown(d), 999000)
+	_credit(t, a)
 	var lag: int = Combat.hitlag(d, pm[2], false, fighters.size(), false, true, tuning)
 	f.hitlag = lag
 	g.hitlag = lag
@@ -849,7 +875,7 @@ func _throw_release(a: int, t: int) -> void:
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
 	g.hitlag = 0
 	g.take_hit(kb, angle, a + 1, -side, 0)
-	_struck(t)
+	_struck(t, a)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "throw", "attacker": a, "target": t, "dir": f.grab_kind, "x": f.x - f.facing * 8 * Fighter.SUB,
 		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing,

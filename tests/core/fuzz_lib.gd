@@ -1185,9 +1185,10 @@ static func dump(sim: Sim) -> String:
 
 const W := 480 * SUB
 # How each saved field mirrors: 0 equal, 1 negated, 2 x (W - x), 3 angle, 4 ledge, 5 flicks, 6 an input, 7 smash_dir,
-# 8 player bits (hit_mask), 9 player number + 1 (kb_from).
+# 8 player bits (hit_mask), 9 player number + 1 (kb_from, hit_by).
 const HOW := {&"x": 2, &"vx": 1, &"facing": 1, &"kb_angle": 3, &"tilt_x": 1, &"rebound": 1, &"ledge": 4, &"flicks": 5,
-	&"prev_input": 6, &"sdi_buf": 6, &"smash_dir": 7, &"hit_mask": 8, &"kb_from": 9}
+	&"prev_input": 6, &"sdi_buf": 6, &"smash_dir": 7, &"hit_mask": 8, &"kb_from": 9,
+	&"hit_by": 9}
 
 
 static func norm(v: int) -> int:

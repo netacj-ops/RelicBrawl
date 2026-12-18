@@ -129,7 +129,28 @@ func _control(stage: Stage) -> void:
 				vx = facing * LEDGE_JUMP_X  # no drift, no fast fall, no grab
 		_:
 			if ground >= 0:
+				var squat: bool = state == State.JUMPSQUAT
 				_ground_control()
+				if squat and ground < 0:  # the take-off: a Jump press or tap up from the squat is this jump, not the air jump
+					_use(InputFrame.JUMP)
+					_stick_jump()  # spends the axis too, or a stick still in its flick window would tap again
+
+
+## A locked countdown frame just before GO (decision 45): `kept`, his buffer from the frame before, ages as _read()
+## ages it, so a press made here waits for GO as anywhere else; a button held from earlier has aged out and does not.
+## The Sim stepped him with an empty buffer, so nothing waiting acts before GO. `was` is the real input of the frame before.
+func count_in(input: int, was: int, kept: int) -> void:
+	var out: int = kept & HOP_BOTH
+	for slot in BUFFERED:
+		var age: int = (kept >> (slot * 4)) & NO_PRESS
+		if InputFrame.pressed(input, was, 1 << slot):
+			age = 0
+		elif age < NO_PRESS:
+			age += 1
+		out |= _held_age(age, InputFrame.held(input, 1 << slot)) << (slot * 4)
+	buffer = out
+	if InputFrame.pressed(input, was, InputFrame.SMASH):
+		smash_dir = InputFrame.c_dir(input)
 
 
 ## Air physics runs for these states (MVP §4.6 C7); ground physics for every other state on the ground.
