@@ -5,7 +5,8 @@ const Main = preload("res://view/main.gd")
 
 
 func before_each() -> void:
-	Main.human_seats.clear()  # static: another file may have left a seat taken
+	Main.human_seats.clear()  # static, and cpu_mode: another file may have left them changed
+	Main.cpu_mode = Bot.Mode.FIGHT
 	Main.splash = true  # off when headless: the other tests go straight to the fight
 	InputReader.seats.assign([-1, -1, -1, -1])
 

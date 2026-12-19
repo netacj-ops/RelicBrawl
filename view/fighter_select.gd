@@ -27,6 +27,7 @@ const RANDOM := "random"
 const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl", "celtic_champion", "shinobi", "horse_archer",
 	"jaguar", "medjay", "immortal", "iklwa", "", "", "", ""]
 const SHORT := {"celtic_champion": "CELT", "horse_archer": "ARCHER"}  # names that do not fit a tile's plaque
+const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 8
 const TILE := 64.0
 const GAP := 6.0
@@ -746,6 +747,8 @@ func _draw_tile(n: int) -> void:
 	var ink: Color = PLAQUE_INK if k >= 0 else Color("c4bcb2")  # dim while he is not in the game
 	var soon: bool = held and k < 0  # not in the game yet: the word stands in for his name
 	_pixels(_canvas, foot, "SOON" if soon else String(SHORT.get(id, id.to_upper())), Tempest.CREAM if soon else (Tempest.GOLD if held else ink), Color("0c0808"))
+	if k >= 0 and id in IN_PROGRESS:
+		_pixels(_canvas, foot - Vector2(0, 49), "IN PROGRESS", Tempest.CREAM, Color("0c0808"))
 	if held and k >= 0:  # gold only where the chip can drop: a rule under his name
 		_canvas.draw_rect(Rect2(r.position.x + 6, r.end.y - 1, SLOT.x - 12, 1), Tempest.GOLD)
 

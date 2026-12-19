@@ -72,7 +72,7 @@ real look:
 | Jab 3 | A half step in and a diagonal cut from high on his off side down to knee height; no turn | A light launcher: 4 %, sends away |
 | Up tilt | **Kronhau** (the crown): the hilt thrown straight up over his helm, the blade vertical, then falling behind | Anti-air above and a little behind |
 | Down tilt | A low kneeling sweep along the floor | Long, low, sends at a low angle. Shin-cutter |
-| Dash attack | A running leap into a **Scheitelhau**: the sword comes straight down ahead of him and hits the floor | The longest reach of any move in the game (96 px). Very punishable |
+| Dash attack | A running leap into a **Scheitelhau**: the sword comes straight down ahead of him and hits the floor | His longest reach (52 px, and the lunge carries it). Very punishable |
 | Forward smash | **Zornhau**: the sword goes back over his shoulder, then down through a huge diagonal arc into the ground in front | His finisher. Edge 23 %, haft 16 %, and the ground hit 13 % |
 | Up smash | A two-handed overhead **Oberhau** in reverse: the sword sweeps from the floor in front, up over his head, down behind | Covers above and both sides; best against landings |
 | Down smash | A low sweep in front, then he turns and sweeps behind (the second is stronger) | Covers both sides, like Ike's |
@@ -82,6 +82,30 @@ real look:
 | Up air | **Half-sword thrust** upward: one gauntlet on the blade, the point driven straight up | Juggles; his only straight thrust |
 | Down air | The sword swings in an arc under him, front to back; the bottom of the arc spikes | Meteor at the arc's lowest point |
 | Getup attack | A low sweep behind, then in front (shared timing) | Game rule |
+
+## Reach on the drawn blade (2026-12-18)
+
+Every hitbox sits on the drawn sword or its slash trail. Damage, knockback, angles and frames are as before. Game px from
+his feet, hitbox radius included; the getup attack and all others from `content/moves/longsword.json`:
+
+| Move | Front before | Front now | Behind before | Behind now | Up before | Up now |
+|---|---|---|---|---|---|---|
+| jab1 | 41 | 38 | 1 | 1 | 33 | 30 |
+| jab2 | 51 | 43 | 0 | 0 | 45 | 39 |
+| jab3 | 57 | 44 | 3 | 3 | 53 | 52 |
+| ftilt | 68 | 45 | 1 | 3 | 48 | 56 |
+| utilt | 55 | 41 | 53 | 30 | 77 | 66 |
+| dtilt | 65 | 46 | 0 | 0 | 14 | 16 |
+| dash_attack | 96 | 52 | 0 | 0 | 70 | 49 |
+| fsmash | 83 | 52 | 10 | 6 | 87 | 64 |
+| usmash | 61 | 47 | 57 | 41 | 87 | 70 |
+| dsmash | 67 | 42 | 69 | 39 | 16 | 26 |
+| nair | 61 | 56 | 61 | 41 | 89 | 66 |
+| fair | 70 | 48 | 2 | 4 | 90 | 63 |
+| bair | 3 | 7 | 72 | 47 | 64 | 60 |
+| uair | 17 | 19 | 8 | 5 | 101 | 64 |
+| dair | 49 | 36 | 48 | 32 | 20 | 34 |
+| getup_attack | 45 | 47 | 46 | 45 | 31 | 27 |
 
 ## Not in this version of the game (design only, wave 2)
 

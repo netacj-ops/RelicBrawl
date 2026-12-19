@@ -136,7 +136,10 @@ func tick() -> void:
 			_lost_at[i] = NEVER
 		_lives_seen[i] = l
 		_fade[i] = move_toward(_fade[i], card_alpha(i), 0.08)
-	if sim.frame != _count_frame:  # only a running fight counts aloud: not the one held behind the menu
+	if sim.frame == 0:  # not begun: held behind a screen or the cloud
+		_count_frame = 0
+		_count_heard = ""
+	elif sim.frame != _count_frame:  # only a running fight counts aloud: not the one held behind the menu
 		_count_frame = sim.frame
 		var count: String = countdown(sim.start_left)[0] if COUNTDOWN else ""
 		if count != _count_heard and count != "" and not muted:

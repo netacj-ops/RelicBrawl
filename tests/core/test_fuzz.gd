@@ -111,8 +111,7 @@ func test_named_fighters_on_every_stage() -> void:
 	assert_gt(hits, 10, "the matches really fight")
 
 
-## The Knight is a draft (not in Sim.fighter_list()), so the test above does not reach him: the same rules, with
-## him in every fight, against each of the others and in a four-player one. His own tuning (weight, gravity, turn,
+## The same rules with the Knight in every fight, against each of the others and in a four-player one. His own tuning (weight, gravity, turn,
 ## grip) and his longsword's long moves go through every state rule.
 func test_the_knight_in_fuzzed_fights() -> void:
 	var tuning := Tuning.from_file()

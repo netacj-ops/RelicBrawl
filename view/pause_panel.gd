@@ -29,6 +29,7 @@ var sliders: Array[HSlider] = []  # one a bus in BUSES
 
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
 func _init(by := -1, people: Array = []) -> void:
+	add_child(Transition.Calm.new())  # the frozen fight, drained a little, under the shade
 	var box: VBoxContainer = Menu.panel(self, "PAUSED", 32)
 	if by >= 0:
 		var who := Label.new()

@@ -16,3 +16,5 @@ Made by tools/art/sfx/make_ui_sfx.py: tones synthesised in numpy (drums, gongs, 
 | ui/ready | Kenney RPG Audio (kenney.nl) | drawKnife2.ogg | CC0 1.0 |
 | ui/stock_pop | Kenney Impact Sounds (kenney.nl) | impactPlate_light_000.ogg | CC0 1.0 |
 | ui/versus_slam | Kenney Impact Sounds (kenney.nl) | impactMining_003.ogg | CC0 1.0 |
+
+`storm_pass.ogg` and `storm_drift.ogg` (the cloud transitions, view/transition.gd) use no sample: band-passed noise made in numpy by `tools/art/sfx/make_storm_sfx.py`.

@@ -40,20 +40,20 @@ func _tap(p: int, input: int) -> void:
 
 func test_each_player_moves_his_own_cursor_and_picks() -> void:
 	_tap(1, InputFrame.pack(0, 127, 0))
-	assert_eq(screen.cursor[1], 1, "player 2 on the Ronin")
+	assert_eq(screen._ids[screen.cursor[1]], "ronin", "player 2 on the Ronin")
 	assert_eq(screen.cursor[0], 0, "player 1 did not move")
 	screen.feed(1, InputFrame.pack(0, 127, 0))
 	screen.feed(1, InputFrame.pack(0, 120, 0))
 	assert_eq(screen._at[1], 2, "a held stick moves once")
 	_tap(1, InputFrame.pack(0, -127, 0))
-	assert_eq(screen.cursor[1], 1, "back on the Ronin")
+	assert_eq(screen._ids[screen.cursor[1]], "ronin", "back on the Ronin")
 	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "the CPU shows the fighter he plays")
 	assert_true(screen.picked[2], "and needs nobody")
 	_tap(0, ATTACK)
 	assert_false(screen.all_ready(), "player 2 has not picked")
 	_tap(1, ATTACK)
 	_tap(1, InputFrame.pack(0, 127, 0))
-	assert_eq(screen.cursor[1], 1, "a picked cursor stays")
+	assert_eq(screen._ids[screen.cursor[1]], "ronin", "a picked cursor stays")
 	watch_signals(screen)
 	_tap(0, ATTACK)
 	assert_signal_emitted(screen, "chosen")
@@ -343,7 +343,8 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	screen.feed(1, InputFrame.pack(0, 60, 0))  # a half push: no step, a glide
 	assert_almost_eq(screen._free[1].x - from.x, FighterSelect.SPEED * 60.0 / 127.0, 0.01, "the stick's reach sets the speed")
 	for k in 40:
-		screen.feed(1, InputFrame.pack(0, 127, 0))
+		if screen._at[1] != screen._grid.find("ronin"):
+			screen.feed(1, InputFrame.pack(0, 127, 0))
 	assert_eq(screen._ids[screen.cursor[1]], "ronin", "over the Ronin's tile he is the pick")
 	InputReader.seats[1] = -1
 	var click := InputEventMouseButton.new()
@@ -354,7 +355,7 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	click.position = screen._coins[2]
 	screen._input(click)
 	assert_eq(screen._mouse_cpu, 2, "a click lifts the CPU's chip")
-	click.position = screen._tile(1).get_center()
+	click.position = screen._tile(screen._ids.find("ronin")).get_center()
 	screen._input(click)
 	assert_eq(screen._mouse_cpu, -1)
 	assert_eq(screen._ids[screen.cursor[2]], "ronin", "and the next click drops it on the Ronin")

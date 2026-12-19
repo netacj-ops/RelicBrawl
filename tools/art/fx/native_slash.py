@@ -4,7 +4,10 @@ to the approved muted steel/bronze, and laid on the swing by a similarity transf
 the crescent's two ends on the blade tip at the first and last active drawing, bulging the way the tip path bulges.
 It grows over the active frames and fades over FADE frames after, at OPACITY. Output has slash.json's format.
 
-  python -B tools/art/fx/native_slash.py <out dir> [moves,comma,separated]
+  python -B tools/art/fx/native_slash.py <out dir> [moves,comma,separated, or all] [fighter ...]
+
+The Knight's are laid on his hitboxes instead (by_hitboxes): he is a few key drawings a move, so the trail is the swing,
+and a move's art can be swapped without touching it: python -B tools/art/fx/native_slash.py art/fx all knight
 """
 import json
 import os
@@ -32,7 +35,9 @@ SWEEP = np.radians(75)   # the shortest arc laid behind the blade
 MAXSWEEP = np.radians(110)   # and the longest: a longer trail hangs over the body (the Ronin fsmash)
 MINR = 34                # px: the arc's least radius, tip to pivot
 HITS = {w: json.loads((bp.ROOT / "content/moves" / f).read_text(encoding="utf-8"))["moves"]
-        for w, f in (("ronin", "katana.json"), ("gladiator", "short_sword.json"))}
+        for w, f in (("ronin", "katana.json"), ("gladiator", "short_sword.json"), ("knight", "longsword.json"))}
+RISING = ("jab2",)        # one held blade that comes from below; the other single-line cuts come from above
+BLADE = 46               # px: the Knight's blade, guard to point
 
 
 EDGE = {tuple(pt.STEEL_BLUE[0]): (214, 222, 234), tuple(pt.BRONZE[0]): (248, 226, 184)}   # each blade's highlight
@@ -147,11 +152,40 @@ def fill(blades):
     return out
 
 
+def by_hitboxes(who, m):
+    """The swing as his hitboxes make it, one blade a game frame: the line of the hitbox out furthest from his chest, and
+    before each window LEAD frames of swing-in, from the side the window's own turn (or RISING) says."""
+    mv = HITS[who][m]
+    blades, active = [None] * mv["len"], []
+    for g in range(mv["len"]):
+        out = [h for h in mv["hitboxes"] if h["from"] <= g <= h["to"] and "x2" in h]
+        if not out:
+            continue
+        ends = lambda h: sorted(((h["x"], h["y"]), (h["x2"], h["y2"])), key=lambda p: np.hypot(p[0], p[1] + 28))   # noqa: E731
+        near, far = ends(max(out, key=lambda h: np.hypot(ends(h)[1][0], ends(h)[1][1] + 28)))
+        a, tip = (np.array([112 + 2 * p[0], 143 + 2 * p[1]], float) for p in (near, far))
+        blades[g] = {"tip": tip, "hilt": tip - (tip - a) / np.hypot(*(tip - a)) * BLADE}
+        if active and active[-1][1] == g - 1:
+            active[-1][1] = g
+        else:
+            active.append([g, g])
+    for a0, a1 in active:
+        ang = np.unwrap([np.arctan2(*(b["tip"] - b["hilt"])[::-1]) for b in blades[a0:a1 + 1]])
+        turn = ang[-1] - ang[0]
+        way = np.sign(turn) if abs(turn) > np.radians(12) else (1.0 if np.cos(ang[0]) >= 0 else -1.0) * (-1 if m in RISING else 1)
+        b = blades[a0]
+        for k in range(1, LEAD + 1):
+            th = ang[0] - way * SWEEP * k / LEAD
+            if a0 - k >= 0 and blades[a0 - k] is None:
+                blades[a0 - k] = {"hilt": b["hilt"], "tip": b["hilt"] + BLADE * np.array([np.cos(th), np.sin(th)])}
+    return blades, list(range(mv["len"])), active, mv["len"], (256, 160)
+
+
 def move_cells(who, m, cache):
-    blades, at, active, length, size = (pt.ronin if who == "ronin" else pt.gladiator)(m)
+    blades, at, active, length, size = pt.ronin(m) if who == "ronin" else pt.gladiator(m) if who == "gladiator" else by_hitboxes(who, m)
     blades = fill(blades)
-    ramp = pt.STEEL_BLUE if who == "ronin" else pt.BRONZE   # the approved subtle trail colours
-    pid = MOVE_FX.get(m, "melee/sword-slash")
+    ramp = pt.BRONZE if who == "gladiator" else pt.STEEL_BLUE   # the approved subtle trail colours
+    pid = "melee/sword-slash" if who == "knight" else MOVE_FX.get(m, "melee/sword-slash")
     if (pid, who) not in cache:
         cache[(pid, who)] = frames(pid, ramp)
     ims = cache[(pid, who)]
@@ -194,10 +228,10 @@ def move_cells(who, m, cache):
     return start, [(np.clip(c, 0, 1) * 255).astype(np.uint8) for c in cells], size
 
 
-def build(out, moves=None):
+def build(out, moves=None, fighters=("ronin", "gladiator")):
     os.environ.setdefault("PIXELFX_DIR", "C:/Users/netac/pixelfx")
     cache = {}
-    for who in ("ronin", "gladiator"):
+    for who in fighters:
         d = pathlib.Path(out) / who
         d.mkdir(parents=True, exist_ok=True)
         names = [m for m in json.loads(pt.rs.BLADES.read_text(encoding="utf-8"))["moves"] if not moves or m in moves]
@@ -217,4 +251,5 @@ def build(out, moves=None):
 
 
 if __name__ == "__main__":
-    build(sys.argv[1], sys.argv[2].split(",") if len(sys.argv) > 2 else None)
+    build(sys.argv[1], sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[2] != "all" else None,
+          sys.argv[3:] or ("ronin", "gladiator"))

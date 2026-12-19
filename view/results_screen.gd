@@ -34,6 +34,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	for n in sim.fighter_names:
 		_sim_names.append(String(n))
 	layer = 8  # over the HUD (5), under the menus (10)
+	add_child(Transition.Calm.new())  # the frozen fight, drained a little, under the fade
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.modulate.a = 0.0

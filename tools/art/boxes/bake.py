@@ -35,7 +35,8 @@ RADII = [14, 12, 12, 8, 10]                            # art px, FEEL_SPEC_v2 2.
 # The steel of each fighter's blade: (seed: brighter than, greyer than) finds the highlight, (grow) follows the line
 # through the blade's shaded pixels. "long" is the weapon's drawn length in art px: a longer fit is cut back to it.
 STEEL = {"ronin": {"seed": (150, 30), "grow": (105, 40), "long": 64},
-         "gladiator": {"seed": (170, 14), "grow": (95, 50), "long": 30}}
+         "gladiator": {"seed": (170, 14), "grow": (95, 50), "long": 30},
+         "knight": {"grow": (45, 50), "long": 52}}   # plate all over: his blades are found by shape in the key drawings (tools/art/keys.py, the manifest's "blades")
 STATIC = ("idle", "walk", "run", "dash", "turn", "skid", "jump", "fall", "land", "crouch")
 PER_CELL = ("roll_f", "roll_b", "spot_dodge", "air_dodge", "hit", "getup", "getup_roll_f", "getup_roll_b",
             "double_jump")  # and every move. The double jump is a somersault: one steady set fit it worse than the fixed boxes
@@ -67,6 +68,19 @@ def baked_anims(man):
         elif "active" in a or name in PER_CELL:
             out[name] = False
     return out
+
+
+def blade_in(man, name, i, arr, key):
+    """find_blade's answer for one drawing, or the manifest's own "blades" entry in the same form."""
+    if "blades" not in man["anims"][name]:
+        return find_blade(arr, key)
+    b = man["anims"][name]["blades"][i]
+    if b is None:
+        return None
+    ys, xs = np.mgrid[:arr.shape[0], :arr.shape[1]]
+    ax, fy = man["anchor"][0], feet_row(man)
+    near = seg_dist(xs - ax, ys - fy, b) <= 2.5
+    return np.array([b[1] + fy, b[0] + ax], float), np.array([b[3] + fy, b[2] + ax], float), near & (arr[..., 3] > 0), True
 
 
 def cells(man, d, name):
@@ -284,7 +298,7 @@ def bake(fighter, report=None):
             gate = art_gate(arr, man)
             if gate and "gate" not in f:
                 say(f"{fighter} {name} f{i:02d}: art gate: {', '.join(gate)}")
-            b = find_blade(arr, key)                 # every drawing: a sword held at rest is not body either
+            b = blade_in(man, name, i, arr, key)     # every drawing: a sword held at rest is not body either
             mask = hurt_mask(arr, b)
             blade = [rnd(b[0][1] - man["anchor"][0]), rnd(b[0][0] - feet_row(man)),
                      rnd(b[1][1] - man["anchor"][0]), rnd(b[1][0] - feet_row(man))] if b and "active" in a else None

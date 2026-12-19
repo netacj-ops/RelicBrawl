@@ -25,8 +25,8 @@ uniform vec2 anchor = vec2(0.0);
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
 uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
-uniform vec3 alt_from[4];
-uniform vec3 alt_to[4];
+uniform vec3 alt_from[5];
+uniform vec3 alt_to[5];
 
 varying float facing;  // -1 when the node is mirrored: the light stays on its side when he turns
 varying vec4 modulate_c;  // the node's modulate (the invincibility blink's alpha)

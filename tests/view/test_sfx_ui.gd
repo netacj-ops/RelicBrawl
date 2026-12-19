@@ -4,7 +4,7 @@ extends GutTest
 
 const NAMES := ["count_3", "count_2", "count_1", "count_go", "game", "menu_move", "menu_confirm", "menu_back",
 		"chip_lift", "chip_drop", "chip_blocked", "ready", "versus_slam", "pause_in", "pause_out", "stock_pop",
-		"ko_glint", "results_reveal"]
+		"ko_glint", "results_reveal", "storm_pass", "storm_drift"]
 
 
 func test_every_ui_sound_has_its_file() -> void:
@@ -68,3 +68,12 @@ func test_two_kos_at_once_cannot_clip() -> void:
 	add_child_autofree(Sfx.new())
 	assert_eq(AudioServer.get_bus_effect_count(0), 1, "one limiter, however many matches")
 	assert_eq((AudioServer.get_bus_effect(0, 0) as AudioEffectHardLimiter).ceiling_db, Sfx.CEILING_DB)
+
+
+## The press that changes a screen clicks, and the transition's wind sounds with it, not over it.
+func test_a_storm_does_not_cut_the_click() -> void:
+	Sfx.ui("menu_confirm")
+	var click: AudioStreamPlayer = Sfx._ui[Sfx._ui_click]
+	var heard: AudioStream = click.stream
+	Sfx.ui("storm_drift")
+	assert_eq(click.stream, heard)

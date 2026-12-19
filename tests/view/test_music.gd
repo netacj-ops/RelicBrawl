@@ -1,6 +1,12 @@
 extends GutTest
-## The music (view/music.gd): the owner's one track loops and keeps playing on every screen, and the Music and SFX
-## volumes (decision 127) are kept.
+## The adaptive music (view/music.gd): the composer's pieces, each a set of looping stems in step, their
+## levels following the game state from art/music/adaptive.json (the spec's table) in fades that never jump, a piece
+## that never restarts while it plays and a crossfade between pieces, a duck on a KO, the pause's low-pass, and the
+## Music and SFX volumes (decision 127), kept.
+
+const Fixture := preload("res://tests/core/combat_fixture.gd")
+const TICK := 1.0 / 60.0
+const STEMS: PackedStringArray = ["drone", "piano", "cello_lament", "cello_ostinato", "tension"]
 
 var _real_path := ""
 
@@ -18,53 +24,248 @@ func after_each() -> void:
 	Music.apply_volumes()  # the real file's volumes back on the buses
 
 
-func test_one_track_that_loops() -> void:
-	var s := load(Music.DIR + Music.THEME + ".ogg") as AudioStreamOggVorbis
-	assert_not_null(s)
-	assert_gt(s.get_length(), 45.0, "the whole swamp song")
-	var m: Music = add_child_autofree(Music.new())
-	m.play(Music.THEME)
-	assert_true((m._decks[m._on].stream as AudioStreamOggVorbis).loop, "loops")
-	assert_eq(m._decks[m._on].bus, &"Music")
+func _music() -> Music:
+	return add_child_autofree(Music.new())
 
 
-func test_a_ko_dips_the_music_and_it_comes_back() -> void:
-	var kept := Music._player
-	var m: Music = add_child_autofree(Music.new())
-	Music._player = m
-	m.play(Music.THEME)
-	m._gain[m._on] = 1.0
-	var sim := Sim.new()
-	var f := Fighter.new()
-	f.lives = 3
-	sim.fighters = [f] as Array[Fighter]
-	Music.follow("fight", sim, 0)
-	m._process(0.0)
-	assert_almost_eq(m._decks[m._on].volume_db, Music.LEVEL_DB, 0.01, "no KO, no dip")
-	f.lives = 2
-	Music.follow("fight", sim, 0)
-	m._process(0.0)
-	assert_almost_eq(m._decks[m._on].volume_db, Music.LEVEL_DB + Music.KO_DUCK_DB, 0.01, "dipped under the blast")
-	m._process(Music.KO_HOLD + Music.KO_BACK)
-	assert_almost_eq(m._decks[m._on].volume_db, Music.LEVEL_DB, 0.01, "back")
-	Music._player = kept
+func _run(m: Music, seconds: float) -> void:
+	for t in int(seconds / TICK):
+		m._process(TICK)
 
 
-func test_it_keeps_playing_through_every_screen_without_restarting() -> void:
-	var m: Music = add_child_autofree(Music.new())
-	m.play(Music.THEME)
-	var deck := m._on
-	for screen: String in ["title", "menu", "fighters", "stages", "fight", "controls", "results"]:
-		m.play(Music.THEME)
-		assert_eq(m.now, Music.THEME, screen)
-		assert_eq(m._on, deck, screen + ": the same deck, no restart or crossfade")
+func _sim(lives := 3) -> Sim:
+	return Sim.new(2, 1, lives, Tuning.new(), Fixture.moves())
 
 
-func test_music_and_sfx_buses_with_no_effects_and_the_sfx_voices_on_the_sfx_bus() -> void:
+func _db(p: Music.Piece, stem: String) -> float:
+	return linear_to_db(maxf(p.gain[p.stems.find(stem)], Music.QUIET))
+
+
+func test_each_piece_loops_its_five_stems_of_one_length_on_the_music_bus() -> void:
+	var m := _music()
+	assert_eq(m.pieces.keys(), ["menu_title", "piano_cello_sample", "colosseum", "swamp"], "every piece has its files")
+	for id: String in ["menu_title", "piano_cello_sample", "colosseum"]:
+		var p: Music.Piece = m.pieces[id]
+		assert_eq(p.stems, STEMS, id)
+		var length := p.players[0].stream.get_length()
+		for k in p.stems.size():
+			var s := p.players[k].stream as AudioStreamOggVorbis
+			assert_eq(p.players[k].bus, &"Music", id)
+			assert_true(s.loop, id + "/" + p.stems[k] + " loops")
+			assert_almost_eq(s.get_length(), length, 0.0001, id + ": one length, the stems stay aligned")
+	assert_eq(m.pieces.swamp.stems, PackedStringArray(["theme"]), "the swamp stage keeps the swamp song")
+
+
+func test_no_rejected_track_ships() -> void:
+	for id: String in ["title_theme", "match_battle", "match_last_stock", "stage_fjord", "stage_pyramid"]:
+		assert_false(ResourceLoader.exists(Music.DIR + id + ".ogg"), id)
+	var m := _music()
+	assert_false(m.table.stages.has("fjord") or m.table.stages.has("pyramid"))
+
+
+func test_the_state_follows_the_game() -> void:
+	var t := _music().table
+	assert_eq(Music.state_of("title", null, t), "menu")
+	assert_eq(Music.state_of("menu", null, t), "menu")
+	assert_eq(Music.state_of("controls", null, t), "menu")
+	assert_eq(Music.state_of("fighters", null, t), "select")
+	assert_eq(Music.state_of("stages", null, t), "select")
+	assert_eq(Music.state_of("results", null, t), "results")
+	var sim := _sim()
+	assert_eq(Music.state_of("fight", sim, t), "fight_start")
+	sim.fighters[0].percent = 30000
+	assert_eq(Music.state_of("fight", sim, t), "close", "rising damage")
+	assert_almost_eq(Music.heat(sim, t), 0.2, 0.001, "30% of 150")
+	sim.fighters[0].percent = 80000
+	sim.fighters[1].percent = 80000
+	assert_eq(Music.heat(sim, t), 1.0, "same stocks, both past 80%: a close fight")
+	sim.fighters[1].lives = 2
+	assert_almost_eq(Music.heat(sim, t), 80.0 / 150.0, 0.001, "a stock ahead")
+	sim.fighters[1].lives = 1
+	assert_eq(Music.state_of("fight", sim, t), "last_stock")
+	sim.fighters[1].lives = 0
+	assert_eq(Music.state_of("fight", sim, t), "results", "the GAME beat")
+	assert_eq(Music.state_of("fight", _sim(1), t), "fight_start", "a one-stock match is not all last stock")
+
+
+func test_the_spec_table_state_to_piece_and_gains() -> void:
+	var m := _music()
+	var want := {  # ADAPTIVE_SPEC.md's table: dB, or off
+		"menu": ["menu_title", [0.0, 0.0, -4.0, null, null]],
+		"select": ["menu_title", [0.0, 0.0, -4.0, -8.0, null]],
+		"fight_start": ["piano_cello_sample", [0.0, 0.0, null, 0.0, null]],
+		"last_stock": ["piano_cello_sample", [-6.0, -10.0, 0.0, null, 0.0]],
+		"results": ["menu_title", [null, 0.0, 0.0, null, null]],
+	}
+	for row: String in want:
+		m.set_state(row)
+		_run(m, 3.5)
+		assert_eq(m.piece, want[row][0], row)
+		var p: Music.Piece = m.pieces[m.piece]
+		for k in STEMS.size():
+			var db: Variant = want[row][1][k]
+			assert_almost_eq(_db(p, STEMS[k]), -80.0 if db == null else float(db), 0.01, row + ": " + STEMS[k])
+			assert_almost_eq(p.players[k].volume_db, float(m.table.level_db) + (-80.0 if db == null else float(db)), 0.01, row)
+			assert_eq(p.players[k].playing, db != null, row + ": only a stem that is heard is decoded, " + STEMS[k])
+	m.set_state("fight_start", "colosseum")
+	assert_eq(m.piece, "colosseum", "the Colosseum's own piece")
+	m.set_state("last_stock", "swamp")
+	assert_eq(m.piece, "swamp", "the swamp's song")
+	m.set_state("results", "swamp")
+	assert_eq(m.piece, "menu_title", "the results are the menu piece on any stage")
+
+
+func test_the_tension_follows_the_intensity_smoothly() -> void:
+	var m := _music()
+	var sim := _sim()
+	m.hear("fight", sim)
+	_run(m, 3.5)
+	var p: Music.Piece = m.pieces.piano_cello_sample
+	assert_almost_eq(_db(p, "tension"), -80.0, 0.01, "no damage: off")
+	sim.fighters[0].percent = 150000
+	m.hear("fight", sim)
+	assert_eq(m.state, "close")
+	_run(m, 1.0)
+	assert_lt(m.intensity, 0.5, "smoothed over 3 s")
+	_run(m, 5.0)
+	assert_almost_eq(_db(p, "tension"), -3.0, 0.05, "at its most")
+	sim.fighters[0].percent = 15000
+	m.hear("fight", sim)
+	_run(m, 5.0)
+	assert_almost_eq(_db(p, "tension"), lerpf(-12.0, -3.0, 0.1), 0.05, "low intensity: near -12 dB")
+
+
+func test_fades_never_jump_and_take_one_to_three_seconds() -> void:
+	var m := _music()
+	var heard := func() -> Dictionary:  # each stem's level as heard: its own times its piece's crossfade
+		var out := {}
+		for id: String in m.pieces:
+			for k in m.pieces[id].stems.size():
+				out["%s%d" % [id, k]] = m.pieces[id].gain[k] * m.pieces[id].level
+		return out
+	for row: String in ["menu", "select", "fight_start", "last_stock", "results", "select", "close"]:
+		var fade: float = float(m.table.states[row].fade_s)
+		assert_between(fade, 1.0, 3.0, row)
+		var limit: float = TICK * (1.0 / fade + 1.0 / float(m.table.piece_fade_s)) + 0.00001
+		var was: Dictionary = heard.call()
+		m.set_state(row)
+		var most := 0.0
+		for s in 240:
+			if s > 0:
+				m._process(TICK)
+			var now: Dictionary = heard.call()
+			for key: String in now:
+				most = maxf(most, absf(now[key] - was[key]))
+			was = now
+		assert_true(most <= limit, "%s: the biggest step %f, at most %f" % [row, most, limit])
+	assert_between(float(m.table.piece_fade_s), 1.0, 3.0, "a piece's crossfade")
+
+
+func test_a_piece_never_restarts_while_it_plays_and_a_new_one_crossfades_in() -> void:
+	var m := _music()
+	m.set_state("menu")
+	var menu: Music.Piece = m.pieces.menu_title
+	assert_eq(menu.starts, 1)
+	for row: String in ["select", "menu", "select", "menu", "select"]:
+		m.set_state(row)
+		_run(m, 0.5)
+		assert_eq(menu.starts, 1, row + ": the same piece plays on, no restart")
+	var fight: Music.Piece = m.pieces.piano_cello_sample
+	m.set_state("fight_start")
+	assert_eq(fight.starts, 1, "the fight's piece starts")
+	assert_almost_eq(_db(fight, "drone"), 0.0, 0.01, "at its row's levels")
+	assert_eq(fight.level, 0.0, "but fading in")
+	_run(m, 1.0)
+	assert_between(menu.level, 0.4, 0.6, "both play mid-crossfade")
+	assert_between(fight.level, 0.4, 0.6)
+	_run(m, 1.5)
+	assert_eq(fight.level, 1.0)
+	assert_eq(menu.level, 0.0, "the old piece faded out")
+	for row: String in ["close", "last_stock", "fight_start"]:
+		m.set_state(row)
+		_run(m, 0.5)
+		assert_eq(fight.starts, 1, row + ": no restart within the fight")
+	m.set_state("results")
+	assert_eq(menu.starts, 2, "the menu piece came back from its start (the spec's rule 4)")
+
+
+## A stem that was silent is not decoded; when its row comes it joins where the others are, and stays there.
+func test_a_stem_joins_in_step() -> void:
+	var m := _music()
+	m.set_state("menu")
+	var p: Music.Piece = m.pieces.menu_title
+	await wait_seconds(0.5)
+	m.set_state("select")  # adds the ostinato
+	await wait_seconds(0.5)
+	AudioServer.lock()
+	var at := PackedFloat64Array(p.players.slice(0, 4).map(func(a: AudioStreamPlayer) -> float: return a.get_playback_position()))
+	AudioServer.unlock()
+	assert_gt(at[0], 0.3, "the piece has played on")
+	for k in 4:
+		assert_almost_eq(at[k], at[0], 0.006, STEMS[k])
+	assert_false(p.players[4].playing, "the tension is not heard on the select: not decoded")
+	assert_eq(p.starts, 1)
+
+
+func test_a_ko_ducks_the_music_and_it_comes_back() -> void:
+	var m := _music()
+	var sim := _sim()
+	m.hear("fight", sim)
+	_run(m, 3.0)
+	var p: Music.Piece = m.pieces.piano_cello_sample
+	var level: float = p.players[1].volume_db
+	sim.fighters[0].lives -= 1
+	m.hear("fight", sim)
+	_run(m, float(m.table.duck_in_s) + 0.05)
+	assert_almost_eq(p.players[1].volume_db, level + float(m.table.duck_db), 0.01, "-12 dB under the KO")
+	_run(m, float(m.table.duck_hold_s) + float(m.table.duck_out_s) + 0.1)
+	assert_almost_eq(p.players[1].volume_db, level, 0.01, "back")
+	m.hear("fight", _sim())  # a new match's sim with more lives: no duck
+	m._process(TICK)
+	assert_eq(m.duck_db, 0.0)
+
+
+func test_the_pause_muffles_and_lowers_the_music() -> void:
+	var m := _music()
+	var bus := AudioServer.get_bus_index("Music")
+	var filter := AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter
+	assert_not_null(filter, "the Music bus's low-pass")
+	assert_false(AudioServer.is_bus_effect_enabled(bus, 0), "off when not paused")
+	m.hear("fight", _sim())
+	_run(m, 3.0)
+	var p: Music.Piece = m.pieces.piano_cello_sample
+	var level: float = p.players[1].volume_db
+	m.hear("fight", _sim(), "", true)
+	_run(m, float(m.table.pause_in_s) + 0.05)
+	assert_almost_eq(filter.cutoff_hz, float(m.table.pause_hz), 1.0, "muffled at 800 Hz")
+	assert_true(AudioServer.is_bus_effect_enabled(bus, 0))
+	assert_almost_eq(p.players[1].volume_db, level - 6.0, 0.01, "-6 dB")
+	m.hear("fight", _sim(), "", false)
+	_run(m, float(m.table.pause_out_s) + 0.05)
+	assert_false(AudioServer.is_bus_effect_enabled(bus, 0), "open again")
+	assert_almost_eq(p.players[1].volume_db, level, 0.01)
+	assert_eq(m.piece, "piano_cello_sample", "the pause keeps the fight's piece")
+
+
+func test_the_slider_sets_the_music_bus_over_the_table_levels() -> void:
+	var m := _music()
+	m.set_state("menu")
+	_run(m, 2.5)
+	var level: float = m.pieces.menu_title.players[1].volume_db
+	assert_eq(Music.get_volume("Music"), 0.7, "no file: 70% (the spec)")
+	Music.set_volume("Music", 0.5)
+	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5), 0.01)
+	m._process(TICK)
+	assert_almost_eq(m.pieces.menu_title.players[1].volume_db, level, 0.01, "the table's level is untouched: the slider scales the bus")
+	Music._volumes = {}
+	assert_eq(Music.get_volume("Music"), 0.5, "saved")
+
+
+func test_music_and_sfx_buses_and_the_sfx_voices_on_the_sfx_bus() -> void:
 	for bus: String in Music.BUSES:
 		var i := AudioServer.get_bus_index(bus)
 		assert_gt(i, 0, bus)
-		assert_eq(AudioServer.get_bus_effect_count(i), 0, bus)
+		assert_eq(AudioServer.get_bus_effect_count(i), 1 if bus == "Music" else 0, bus + ": the pause's low-pass only")
 		assert_eq(AudioServer.get_bus_send(i), &"Master", bus)
 	var s := Sfx.new()
 	add_child_autofree(s)
@@ -84,7 +285,7 @@ func test_a_drag_saves_once() -> void:
 
 
 func test_volumes_are_saved_and_loaded() -> void:
-	assert_eq(Music.get_volume("Music"), 1.0, "no file: full")
+	assert_eq(Music.get_volume("SFX"), 1.0, "no file: full")
 	Music.set_volume("Music", 0.25)
 	Music.set_volume("SFX", 0.0)
 	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.25), 0.01)
@@ -99,4 +300,4 @@ func test_volumes_are_saved_and_loaded() -> void:
 	var f := FileAccess.open(Music.path, FileAccess.WRITE)
 	f.store_string("not json")
 	f.close()
-	assert_eq(Music.get_volume("Music"), 1.0, "a bad file: full")
+	assert_eq(Music.get_volume("Music"), 0.7, "a bad file: the default")

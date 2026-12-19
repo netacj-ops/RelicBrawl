@@ -10,7 +10,7 @@ from PIL import Image
 
 RAW = Path("art/ui/raw/portraits")
 OUT = Path("art/ui/portraits/hud")
-HEADS = {"gladiator": (18, 1, 47), "knight": (16, 1, 46)}  # the head's square in the 96 px portrait (hud.gd's old HEADS). The Ronin's 15 px head is hand-drawn (docs/ai_assets.md), so it is not cut here
+HEADS = {"gladiator": (18, 1, 47), "knight": (23, 9, 55)}  # the head's square in the 96 px portrait (hud.gd's old HEADS). The Ronin's 15 px head is hand-drawn (docs/ai_assets.md), so it is not cut here
 # The nine fighters not in the game yet have busts but no 15 px head: a first cut failed its review (unreadable); each
 # needs a hand-set box and an outline before he ships.
 BUST = (8, 0, 80)  # the square of the 96 px portrait the damage card shows
@@ -39,6 +39,8 @@ def vote(im: Image.Image, n: int, colours: int, lift: float, flat_sky: bool = Fa
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for f in sorted(RAW.glob("*.png")):
+        if f.stem.endswith("_old"):  # a portrait kept to switch back to (knight_portrait.py)
+            continue
         raw = Image.open(f).convert("RGB")
         k = raw.width / 96.0
         box = lambda x, y, s: raw.crop((round(x * k), round(y * k), round((x + s) * k), round((y + s) * k)))

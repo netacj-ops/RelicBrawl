@@ -78,7 +78,7 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 			sheets += int(not s.is_empty())
 			if not s.is_empty() and not windows.is_empty() and int(s.start) != windows[0][0] - 1:
 				bad.append("%s: the slash starts on frame %d, not %d (the first active frame - 1)" % [at, int(s.start), windows[0][0] - 1])
-	assert_eq(sheets, 32, "a slash sheet for each of both fighters' 16 moves")
+	assert_eq(sheets, 48, "a slash sheet for each of the three fighters' 16 moves")
 	assert_true(bad.is_empty(), "\n".join(bad))
 
 

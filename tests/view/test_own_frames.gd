@@ -8,7 +8,7 @@ const S := Fighter.State
 
 func test_every_state_draws_the_fighters_own_frames() -> void:
 	var states: Array = main_states()
-	for name: String in ["gladiator", "ronin"]:
+	for name: String in Sim.fighter_list():
 		var game: Node2D = load("res://view/main.tscn").instantiate()
 		add_child_autofree(game)
 		game.count = 2

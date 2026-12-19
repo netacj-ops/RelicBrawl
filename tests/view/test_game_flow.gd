@@ -648,7 +648,7 @@ func test_a_new_match_starts_with_the_countdown() -> void:
 	var game := _game()
 	game._restart()
 	assert_eq(game.sim.start_left, Sim.START_COUNT)
-	assert_gt(Sim.START_COUNT - Sim.GO_FRAMES, ceili((Main.COVER_TIME + Transition.TIME) * Engine.physics_ticks_per_second), "locked past the cover and the veil")
+	assert_gt(Sim.START_COUNT - Sim.GO_FRAMES, Tempest.Motion.COVER, "locked past the tempest")
 
 
 ## The double jump's flip starts on the tick his jump is spent, not whenever AIR is re-entered on the rise with none
@@ -689,20 +689,6 @@ func test_enter_in_the_game_beat_waits_then_brings_the_results() -> void:
 	_tick(game)
 	assert_not_null(game.results, "60 frames on: the results now")
 	await wait_process_frames(1)
-
-
-## Decision 56: the last frame of the old screen covers the veil, which waits covered, then clears.
-func test_a_screen_change_holds_the_veil_under_the_old_frame() -> void:
-	var game := _game()
-	var veil := Transition.new(Transition.Style.DISSOLVE)
-	game.add_child(veil)
-	var shot := Image.create(8, 8, false, Image.FORMAT_RGBA8)
-	var layers: int = game.find_children("*", "CanvasLayer", false, false).size()
-	game._cover(veil, shot)
-	assert_eq(veil.process_mode, Node.PROCESS_MODE_DISABLED, "the veil waits, covered")
-	assert_eq(game.find_children("*", "CanvasLayer", false, false).size(), layers + 1, "the old frame over it")
-	await wait_seconds(Main.COVER_TIME + 0.1)
-	assert_eq(veil.process_mode, Node.PROCESS_MODE_INHERIT, "then it clears")
 
 
 ## Decision 123: with two CPUs each is numbered in seat order among the CPUs (QA style #10); one CPU is just "CPU".

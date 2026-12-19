@@ -10,6 +10,7 @@ All images below: **Higgsfield, model Nano Banana 2.1** (one image on Seedream 5
 |---|---|---|---|
 | Gladiator body, gladius, scutum (`art/parts/gladiator/`, `gladius/`, `scutum/`) | Style key, concept B `ff6c142b-a8ab-4fe7-9ac7-4fe225c5eafe` | Native 100 x 100 pixels recovered (`tools/art/depixelate.py`); colours reduced to 22 plus outline; cut into 13 parts with pivots and layers, hidden areas filled from each part's own colours (`tools/art/cut_doll.py`). No pixels drawn by hand. | Not yet: needed before shipping. Now the fallback only (the paper doll) |
 | Gladiator's MVP animations, 37 moves (`art/frames/gladiator/<move>.png`, `gladiator.json`, 2026-12-08) | The 3D sample, gear set A: body `99677e19-501c-40ff-86fc-b0cc2faf9e76`, helmet `77123f64-29d4-4d45-b570-794e09fdd91d`, sword `22e98303-198a-4ca5-8872-97ba3174caf7`, shield `c384950f-ec66-46c7-b5ef-84a5a45546b8` (see "3D sample" below) | Posed by code on the trial's armature (`tools/art/model3d/make_mvp.py`, `make_anims.py`; no AI in the posing), rendered in Blender, toon-shaded and pixelled into 192 x 160 cells on the free test's palette (`tools/art/model3d/mvp_frames.py`, `render_hf.py`, `pixelize_hf.py`). 0 credits. No pixels drawn by hand. They replace the drawn run and fsmash, kept in `art/frames/_drawn_backup/` | Not yet: needed before shipping |
+| Knight's whole fight art: every move, state, grab, throw and ledge strip (`art/frames/knight/*.png`, `knight.json`, 2026-12-18) | **Adobe Firefly, using Google's Gemini Nano Banana 2.1** (key drawings made by the supervisor's workers in the Knight kit, `previews/knight_free_kit/results/gpt_poses/pass4/` and `pass4_smooth/` outside the repo, `<move>_kN.png`). They replace the ChatGPT keys of the same day, none of which is left; `grab_k3` is byte for byte a file that also lies in the folder of old ChatGPT drawings, so its maker wants a check | Background and JPEG fringe cut, each key scaled by its helm's height, shrunk by a palette vote to one palette taken from `7_knight_CLASSIC.png`, held on the move's own frames (`tools/art/keys.py`, `keys_timing.json`). No pixels drawn by hand. The slash trails (`art/fx/knight/`) are cut from the same licensed pixelfx frames as the other fighters' (`tools/art/fx/native_slash.py`) | Not yet |
 
 ## References (not in the build)
 
@@ -2230,3 +2231,18 @@ No credits spent here; ChatGPT images made by the supervisor's worker and approv
 | `tools/net/loader/loader_plate.png` (960 x 540, web loading page; replaces the code-drawn one) | `en1_plate.png` | Re-keyed on the magenta (the raw's alpha had holes in the banners); the wall course recoloured from plum to the arena's dark stone; the Greek key redrawn on the pixel grid; the groove made flat; the lettering set by code in Cinzel | The finished pixels need the owner's look on a real web build |
 | `art/ui/painted/en4_bg.png` (960 x 540, main menu and Controls backdrop) | `en4_bg.png` | 96 of the painting's own colours | The owner approved the painting |
 | `art/ui/painted/results_laurel_small.png` (24 x 24, either side of VICTORY) | `results_laurel_small.png` | Colours moved to `art/ui/palettes/menu_paint.json` (plus its own where that has nothing close) | The owner approved the painting |
+
+## Cloud transitions (2026-12-18)
+
+The owner: "I want spinning and swirling clouds"; of the painted dusk vortex, "Yes looks good for clouds"; reference: "Use the causeway art as the main art reference" (for the painting's style, not a palette lock). No Higgsfield credits spent.
+
+**ChatGPT (image generation), for the supervisor's worker.** Three plates painted in the causeway's and the title plate's style. Raw: `art/ui/raw/transition/vortex_dusk.png`, `vortex_night.png` (1254 x 1254) and `vortex_band.png` (1672 x 941).
+
+| Asset | Source | What was changed | Human pass |
+|---|---|---|---|
+| `art/ui/transition/vortex_dusk.png`, `vortex_night.png` (640 x 640), `vortex_band.png` (854 x 480) | the three raw plates | `tools/art/ui/vortex_plates.py`: scaled to the size shown (about 2 screen px a pixel) and stepped to 32 levels a channel, so they sit with the game's stepped skies. `view/transition.gd` turns, swirls and cuts them in a shader; it draws no cloud of its own | The owner approved the dusk plate and the moving sample ("It's cool ... it's good"); the night plate and the band were shown in the same sample. A match check against the causeway and title skies (value range, saturation, pixel density) is in `D:/RelicBrawl-work/overhaul/samples/TR/TRANSITIONS_SPEC.md` |
+
+The earlier Higgsfield veil (`art/ui/transition/cover.png`, `maps.png`, "Menu transitions" above), its raws and `transition_art.py` are deleted: the game no longer uses them.
+## The Knight's portrait in his fight look (2026-12-18, the owner said yes to the sample)
+
+`art/ui/raw/portraits/knight.png` (420 px) and what is cut from it (`portraits/knight.png`, `portraits/hud/knight_bust.png` and `knight_stock.png`, `arena/relief_`, `tile_`, `slot_` and `slot_off_knight.png`): **Adobe Firefly, using Google's Gemini Nano Banana 2.1**, `previews/knight_free_kit/results/firefly_poses/portrait_sample.png` (1024 px, outside the repo). Background cut, recoloured to his fight palette, set on the playable fighters' plum ground by `tools/art/ui/knight_portrait.py`. The bust before it is kept as `raw/portraits/knight_old.png`.

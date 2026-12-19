@@ -1,0 +1,32 @@
+{
+	"about": "view/music.gd's table, from the composer's ADAPTIVE_SPEC.md (D:/RelicBrawl-work/music/compose). pieces: each piece's folder under art/music/ and its stems (<dir><stem>.ogg, one length, looped whole, started together). states: each game state's piece, fade in s, and stem levels in dB; a stem left out is silent (and not played; it comes back in step); \"intensity\" makes a stem follow the fight's intensity, tension_db at its least to its most. stages: a stage's own piece for the fight states. level_db: the music's level under the Music bus (the slider).",
+	"level_db": -6.0,
+	"pieces": {
+		"menu_title": {"dir": "menu_title/", "stems": ["drone", "piano", "cello_lament", "cello_ostinato", "tension"]},
+		"piano_cello_sample": {"dir": "piano_cello_sample/", "stems": ["drone", "piano", "cello_lament", "cello_ostinato", "tension"]},
+		"colosseum": {"dir": "colosseum/", "stems": ["drone", "piano", "cello_lament", "cello_ostinato", "tension"]},
+		"swamp": {"dir": "", "stems": ["theme"]}
+	},
+	"piece_fade_s": 2.0,
+	"stages": {"colosseum": "colosseum", "swamp": "swamp"},
+	"states": {
+		"menu": {"piece": "menu_title", "fade_s": 2.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_lament": -4.0}},
+		"select": {"piece": "menu_title", "fade_s": 2.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_lament": -4.0, "cello_ostinato": -8.0}},
+		"fight_start": {"piece": "piano_cello_sample", "fade_s": 2.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_ostinato": 0.0, "theme": -9.0}},
+		"close": {"piece": "piano_cello_sample", "fade_s": 3.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_ostinato": 0.0, "tension": "intensity", "theme": -9.0}},
+		"last_stock": {"piece": "piano_cello_sample", "fade_s": 3.0, "levels": {"drone": -6.0, "piano": -10.0, "cello_lament": 0.0, "tension": 0.0, "theme": -9.0}},
+		"results": {"piece": "menu_title", "fade_s": 2.0, "levels": {"piano": 0.0, "cello_lament": 0.0}}
+	},
+	"tension_db": [-12.0, -3.0],
+	"tension_pct": 150000,
+	"tension_even_pct": 80000,
+	"tension_s": 3.0,
+	"duck_db": -12.0,
+	"duck_in_s": 0.3,
+	"duck_hold_s": 1.0,
+	"duck_out_s": 1.5,
+	"pause_db": -6.0,
+	"pause_hz": 800.0,
+	"pause_in_s": 0.5,
+	"pause_out_s": 1.0
+}

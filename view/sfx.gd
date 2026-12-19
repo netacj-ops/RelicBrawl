@@ -276,9 +276,10 @@ static func ui(name: String) -> void:
 			_ui.append(made)
 	var now := Engine.get_process_frames()
 	var click := name.begins_with("menu_")
+	var storm := name.begins_with("storm_")  # the transition's: it sounds with the press that changed the screen, not for it
 	if click and _ui_frame == now:
 		return  # one press, one sound: its own sound (a chip, the pause) already started this frame
-	var v := _ui_click if _ui_frame == now else -1  # that own sound takes the voice of this frame's click
+	var v := _ui_click if _ui_frame == now and not storm else -1  # that own sound takes the voice of this frame's click
 	if v < 0:
 		v = _ui_next
 		for k in _ui.size():  # a free voice first: quick moves must not cut a long sting
@@ -286,8 +287,9 @@ static func ui(name: String) -> void:
 				v = (_ui_next + k) % _ui.size()
 				break
 		_ui_next = (v + 1) % _ui.size()
-	_ui_frame = now
-	_ui_click = v if click else -1
+	if not storm:
+		_ui_frame = now
+		_ui_click = v if click else -1
 	last_ui = name
 	var p: AudioStreamPlayer = _ui[v]
 	p.stream = s

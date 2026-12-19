@@ -1,0 +1,230 @@
+{
+ "_note": "The Knight's weapon trails from pixelfx's own sword-slash frames (native_slash.py); same format as pfx_trail.py's.",
+ "slash": {
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 5
+  },
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 4
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 5
+  },
+  "ftilt": {
+   "file": "ftilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 10
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 10,
+   "ticks": 1,
+   "start": 9
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 7
+  },
+  "dash_attack": {
+   "file": "dash_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 13
+  },
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 20
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 15
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 18,
+   "ticks": 1,
+   "start": 9,
+   "cols": 16
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 7
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 10
+  },
+  "bair": {
+   "file": "bair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 8
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 9
+  },
+  "dair": {
+   "file": "dair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 15
+  },
+  "getup_attack": {
+   "file": "getup_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 17
+  }
+ }
+}

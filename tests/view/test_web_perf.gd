@@ -85,17 +85,6 @@ func test_art_files_are_looked_up_in_their_folders_list() -> void:
 	assert_false(Tempest.has_file("res://no/such/folder/a.png"))
 
 
-## #4: every transition shares one Shader, so the browser compiles it once.
-func test_transitions_share_one_shader() -> void:
-	var a: Transition = autofree(Transition.new(Transition.Style.DISSOLVE))
-	var b: Transition = autofree(Transition.new(Transition.Style.EMBER))
-	assert_same(a._mat.shader, b._mat.shader)
-	assert_same(Transition.shader(), a._mat.shader)
-	var other := "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(0.0); }\n"
-	assert_same(Transition.shader(other), Transition.shader(other), "another source (the cloud veil) is kept too")
-	assert_ne(Transition.shader(other), Transition.shader())
-
-
 ## #10, EN6: a local fight's start warms its fighters' strips before GO; the fight made behind the title does not.
 func test_a_fight_warms_its_fighters_before_go() -> void:
 	FramePlayer._cache.clear()

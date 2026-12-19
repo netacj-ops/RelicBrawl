@@ -220,7 +220,7 @@ if __name__=='__main__':
     tl=stone(TILE,TILE,(42,33,36),rough=0.6); dl=ImageDraw.Draw(tl); dl.rectangle((4,4,TILE-5,TILE-5),outline=(26,20,23)); dl.line((5,TILE-5,TILE-5,TILE-5),fill=(60,48,50)); dl.line((TILE-5,5,TILE-5,TILE-5),fill=(60,48,50)); save('tile_locked',tl); save('tile_random',stone(TILE,2*TILE+GAP,(84,30,34),rough=0.7))
     save('plaque_small',stone(TILE,12,(120,80,36),rough=0.5))
     for n in HEADBOX: save('relief_'+n,relief(n))
-    for f in sorted(os.listdir('art/ui/raw/portraits')):  # the playable fighters' tiles, cut once from the 420 px raws
+    for f in sorted(g for g in os.listdir('art/ui/raw/portraits') if not g.endswith('_old.png')):  # the playable fighters' tiles, cut once from the 420 px raws
         if f.endswith('.png'): save('relief_'+f[:-4],relief_of_bust('art/ui/raw/portraits/'+f))
         if f.endswith('.png'): save('tile_'+f[:-4],Image.open('art/ui/raw/portraits/'+f).convert('RGB').resize((TILE,TILE),Image.LANCZOS).quantize(48,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert('RGB'))
     for r in (8,11,15): save(f'coin_rim_{r}',disc(r,True)); save(f'coin_face_{r}',disc(r,False))

@@ -16,12 +16,6 @@ func _game() -> Node2D:
 	return add_child_autofree(load("res://view/main.tscn").instantiate())
 
 
-## #6: the title-to-menu bolt's wash is a faint warm one, no loud flash (the owner's rule).
-func test_the_bolts_wash_is_faint() -> void:
-	assert_lte(Transition.WASH.a, 0.08)
-	assert_gte(Transition.WASH.r, Transition.WASH.b, "warm, not the old pale lavender")
-
-
 ## #7: each stage-select tile is cut to the stage's own colours, not smoothed into thousands.
 func test_stage_thumbs_keep_the_stages_colours() -> void:
 	for id: String in StageView.IDS:

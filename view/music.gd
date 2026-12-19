@@ -1,91 +1,242 @@
 class_name Music
 extends Node
-## The owner's music (2026-12-18: "Just make the swamp song the main title and have it keep playing."): one track,
-## art/music/theme.ogg (made by tools/art/music/make_loops.py), plays from the title on and keeps playing, looping,
-## through the menus, the fighter select and the matches, without restarting or switching. One player lives under the
-## tree's root, so it plays on across a scene reload (main.gd _leave()); view/main.gd and the title call follow().
-## Volumes (decision 127): the "Music" and "SFX" buses (default_bus_layout.tres, no effects on them), set by the
-## pause panel's sliders through set_volume() and kept in user://audio.json.
+## The adaptive music. The owner (2026-12-18): "I like the music it should play in the background not super loud and be
+## dynamic with the game". The composer's pieces (art/music/<piece>/<stem>.ogg, made by tools/art/music/make_stems.py)
+## are each a set of looping stems of one length, a player each, in step. Only a stem that is heard plays (the web build
+## decodes them all on its one thread): one that fades in joins at the place the others are at. The game state picks a row
+## of the table art/music/adaptive.json (data, from the composer's ADAPTIVE_SPEC.md): a piece and its stems' levels.
+## Within a piece only the stems' levels move, in 1-3 s fades, and its transport never restarts; a new piece starts
+## from 0 at its row's levels and crossfades with the old over piece_fade_s. A KO ducks the music; the pause lowers it
+## and muffles it (the Music bus's low-pass). One player lives under the tree's root, so it plays on across a scene
+## reload (main.gd _leave()); view/main.gd and the title call follow().
+## Volumes (decision 127): the "Music" and "SFX" buses (default_bus_layout.tres), set by the pause panel's sliders
+## through set_volume() and kept in user://audio.json; the slider's level is the bus's, over the table's.
 
 const DIR := "res://art/music/"
-const THEME := "theme"
+const TABLE := DIR + "adaptive.json"
 const BUSES: PackedStringArray = ["Music", "SFX"]
-const LEVEL_DB := -12.0  # the tracks are mastered loud; under the fight's sounds
-const FADE_IN := 0.3  # s
-const FADE_OUT := 1.5  # s
-const KO_DUCK_DB := -10.0  # a KO dips the music under its blast. The adaptive music.gd has its own: take that file whole
-const KO_HOLD := 0.5  # s at the bottom
-const KO_BACK := 1.0  # s to come back
+const DEFAULTS := {"Music": 0.7, "SFX": 1.0}  # with no saved volume: the spec's music slider at 70%
 const VERSION := 1
+const FIGHT_ROWS: PackedStringArray = ["fight_start", "close", "last_stock"]  # a stage's own piece plays these
+const OPEN_HZ := 20000.0  # the low-pass's cutoff when not paused, where it is switched off
+const QUIET := 0.0001  # linear: -80 dB, a silent stem
 
 static var path := "user://audio.json"  # tests point it elsewhere
 static var unsaved := false  # a volume set with keep false, not yet written
 static var _volumes: Dictionary = {}  # bus -> linear 0..1; {} until loaded
 static var _player: Music = null
 
-var now := ""  # the track playing or fading in; "" = silence
-var _decks: Array[AudioStreamPlayer] = []  # two, to crossfade
-var _gain := PackedFloat32Array([0.0, 0.0])
-var _target := PackedFloat32Array([0.0, 0.0])
-var _on := 0  # the deck playing `now`
-var _lives := -1  # stocks left in the fight, to hear a KO; -1 = no fight
-var _since_ko := 99.0  # s
+
+## One piece: its stems, each on its own player.
+class Piece:
+	var stems := PackedStringArray()
+	var players: Array[AudioStreamPlayer] = []
+	var gain := PackedFloat32Array()  # each stem's linear level now
+	var target := PackedFloat32Array()
+	var level := 0.0  # the piece's crossfade, linear
+	var starts := 0  # times its transport started
+
+	## Plays the stems that are or will be heard and stops the rest. The mixer is held while a stem starts, so it starts
+	## on the same mix as the place it reads (they can differ by the resampler's 5 ms, no more), and let go between
+	## two joiners: each has to seek, up to 10 ms.
+	func sound() -> void:
+		if not players[0].is_inside_tree():
+			return
+		var first := not is_playing()
+		if first:
+			AudioServer.lock()  # they all start on one mix
+		for k in players.size():
+			var heard: bool = gain[k] > 0.0 or target[k] > 0.0
+			if heard and not players[k].playing:
+				AudioServer.lock()
+				players[k].play(0.0 if first else _place())
+				AudioServer.unlock()
+			elif not heard and players[k].playing:
+				players[k].stop()
+		if first:
+			AudioServer.unlock()
+			starts += 1
+
+	func _place() -> float:
+		for p in players:
+			if p.playing:
+				return p.get_playback_position()
+		return 0.0
+
+	func is_playing() -> bool:
+		return players.any(func(p: AudioStreamPlayer) -> bool: return p.playing)
+
+	func stop() -> void:
+		for p in players:
+			p.stop()
 
 
-static func follow(screen: String, sim: Sim, settled: int) -> void:
+var table: Dictionary = {}
+var pieces: Dictionary = {}  # name -> Piece, those with their files
+var piece := ""  # the piece playing or fading in
+var state := ""  # the table's row
+var still := false  # paused
+var hz := OPEN_HZ  # the low-pass's cutoff now
+var duck_db := 0.0  # the KO duck now
+var pause_db := 0.0  # the pause's dip now
+var intensity := 0.0  # the fight's, smoothed: the tension stem follows it
+var _aim := 0.0  # the fight's intensity now
+var _duck_left := 0.0  # s
+var _sim: Sim = null
+var _lives := -1  # the fight's lives left, last heard
+
+
+static func follow(screen: String, sim: Sim, _settled: int, stage := "", paused := false) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = Music.new()
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_player)
-	_player.play(THEME)
+	_player.hear(screen, sim, stage, paused)
+
+
+func _init() -> void:
+	apply_volumes()
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(TABLE)) == OK and json.data is Dictionary:
+		table = json.data
+	var all: Dictionary = table.get("pieces", {})
+	for id: String in all:
+		var p := Piece.new()
+		for stem: String in all[id].stems:
+			var file: String = DIR + all[id].dir + stem + ".ogg"
+			if ResourceLoader.exists(file):  # a stem not delivered is left out
+				var s := load(file) as AudioStreamOggVorbis
+				s.loop = true
+				p.stems.append(stem)
+				var out := AudioStreamPlayer.new()
+				out.stream = s
+				out.bus = &"Music"
+				out.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # the web default, Sample, skips the bus's low-pass
+				out.volume_db = linear_to_db(QUIET)
+				add_child(out)
+				p.players.append(out)
+		if p.stems.is_empty():
+			continue
+		p.gain.resize(p.stems.size())
+		p.target.resize(p.stems.size())
+		pieces[id] = p
+
+
+func _ready() -> void:
+	var p := pieces.get(piece) as Piece  # asked for before the player was in the tree
+	if p != null:
+		p.sound()
+
+
+## This screen and fight's row, the duck on a KO, and the pause. Called every frame.
+func hear(screen: String, sim: Sim, stage := "", paused := false) -> void:
 	var lives := -1
 	if sim != null and screen == "fight":
 		lives = 0
 		for f: Fighter in sim.fighters:
 			lives += maxi(f.lives, 0)
-	if lives >= 0 and lives < _player._lives:
-		_player._since_ko = 0.0
-	_player._lives = lives
+	if sim == _sim and lives >= 0 and _lives >= 0 and lives < _lives:
+		_duck_left = float(table.get("duck_in_s", 0.3)) + float(table.get("duck_hold_s", 1.0))
+	_sim = sim
+	_lives = lives
+	still = paused
+	_aim = heat(sim, table) if sim != null and screen == "fight" else 0.0
+	set_state(state_of(screen, sim, table), stage)
 
 
-func _init() -> void:
-	apply_volumes()
-	for k in 2:
-		var p := AudioStreamPlayer.new()
-		p.bus = &"Music"
-		add_child(p)
-		_decks.append(p)
+## The fight's intensity, 0 to 1: the most hurt fighter's % over tension_pct, or 1 when everyone still in is on the
+## same stocks and at least tension_even_pct hurt (the spec's).
+static func heat(sim: Sim, t: Dictionary) -> float:
+	var stocks := {}
+	var most := 0
+	var least := 1 << 30
+	for f: Fighter in sim.fighters:
+		if f.lives > 0:
+			stocks[f.lives] = true
+			most = maxi(most, f.percent)
+			least = mini(least, f.percent)
+	if stocks.size() == 1 and least >= int(t.get("tension_even_pct", 80000)):
+		return 1.0
+	return clampf(most / float(t.get("tension_pct", 150000)), 0.0, 1.0)
 
 
-func _ready() -> void:
-	var id := now  # asked for before the player was in the tree
-	now = ""
-	play(id)
+## The table's row for a screen and fight: menu, select, fight_start, close, last_stock or results.
+static func state_of(screen: String, sim: Sim, t: Dictionary) -> String:
+	match screen:
+		"fighters", "stages":
+			return "select"
+		"results":
+			return "results"
+		"fight":
+			if sim == null:
+				return "menu"
+			if sim.winner() != -1:
+				return "results"  # the GAME beat: the results' row fades in under it
+			for f: Fighter in sim.fighters:
+				if sim.start_lives > 1 and f.lives == 1:
+					return "last_stock"
+			return "close" if heat(sim, t) > 0.0 else "fight_start"
+	return "menu"
 
 
-## Crossfades to this track ("" fades out).
-func play(id: String) -> void:
-	if id == now:
+## Fades to this row of the table (a stem it leaves out: silent), on this stage's own piece for the fight rows.
+func set_state(row: String, stage := "") -> void:
+	var info: Dictionary = table.get("states", {}).get(row, {})
+	var id: String = info.get("piece", "")
+	if row in FIGHT_ROWS and table.get("stages", {}).has(stage):
+		id = table.stages[stage]
+	if row == state and id == piece:
 		return
-	now = id
-	_target[_on] = 0.0
-	if id == "" or not is_inside_tree():
+	state = row
+	var p := pieces.get(id) as Piece
+	piece = id
+	if p == null:
 		return
-	_on = 1 - _on
-	_decks[_on].stream = load(DIR + id + ".ogg")  # imported with loop on
-	_decks[_on].play()
-	_gain[_on] = 0.0
-	_target[_on] = 1.0
+	_aim_stems(p)
+	if not p.is_playing():  # a piece comes in from its start at its row's levels (the spec's rule 4)
+		p.gain = p.target.duplicate()
+	p.sound()
+
+
+func _aim_stems(p: Piece) -> void:
+	var levels: Dictionary = table.get("states", {}).get(state, {}).get("levels", {})
+	var span: Array = table.get("tension_db", [-12.0, -3.0])
+	for k in p.stems.size():
+		var v: Variant = levels.get(p.stems[k])
+		if v is String:  # "intensity": off at 0, then from span[0] up to span[1]
+			p.target[k] = db_to_linear(lerpf(span[0], span[1], intensity)) if intensity > 0.001 else 0.0
+		else:
+			p.target[k] = db_to_linear(float(v)) if v != null else 0.0
 
 
 func _process(delta: float) -> void:
-	_since_ko += delta
-	var duck := KO_DUCK_DB * clampf(1.0 - (_since_ko - KO_HOLD) / KO_BACK, 0.0, 1.0)
-	for k in _decks.size():
-		var rate: float = delta / (FADE_IN if _target[k] > _gain[k] else FADE_OUT)
-		_gain[k] = move_toward(_gain[k], _target[k], rate)
-		_decks[k].volume_db = LEVEL_DB + duck + linear_to_db(maxf(_gain[k], 0.0001))
-		if _gain[k] <= 0.0 and _decks[k].playing:
-			_decks[k].stop()
+	intensity = move_toward(intensity, _aim, delta / float(table.get("tension_s", 3.0)))
+	var fade: float = float(table.get("states", {}).get(state, {}).get("fade_s", 2.0))
+	_duck_left = maxf(_duck_left - delta, 0.0)
+	var duck := float(table.get("duck_db", -12.0))
+	duck_db = move_toward(duck_db, duck if _duck_left > 0.0 else 0.0,
+			delta * absf(duck) / float(table.get("duck_in_s" if _duck_left > 0.0 else "duck_out_s", 1.0)))
+	var dip := float(table.get("pause_db", -6.0))
+	pause_db = move_toward(pause_db, dip if still else 0.0, delta * absf(dip) / float(table.get("pause_in_s" if still else "pause_out_s", 1.0)))
+	for id: String in pieces:
+		var p: Piece = pieces[id]
+		p.level = move_toward(p.level, 1.0 if id == piece else 0.0, delta / float(table.get("piece_fade_s", 2.0)))
+		if id == piece:
+			_aim_stems(p)
+		var whole := float(table.get("level_db", 0.0)) + duck_db + pause_db
+		for k in p.stems.size():
+			p.gain[k] = move_toward(p.gain[k], p.target[k], delta / fade)  # silent to full takes fade_s
+			p.players[k].volume_db = whole + linear_to_db(maxf(p.gain[k] * p.level, QUIET))
+		if id == piece:
+			p.sound()
+		elif p.level <= 0.0:
+			p.stop()  # faded out: the next time it plays, it starts from 0
+	var shut := float(table.get("pause_hz", 800.0))
+	hz = exp(move_toward(log(hz), log(shut if still else OPEN_HZ),
+			delta * log(OPEN_HZ / shut) / float(table.get("pause_in_s" if still else "pause_out_s", 1.0))))
+	var bus := AudioServer.get_bus_index("Music")
+	if bus >= 0 and AudioServer.get_bus_effect_count(bus) > 0 and AudioServer.get_bus_effect(bus, 0) is AudioEffectLowPassFilter:
+		(AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz = hz
+		AudioServer.set_bus_effect_enabled(bus, 0, hz < OPEN_HZ - 1.0)  # off when open: no colour on the music
 
 
 ## A bus's volume, 0 (off) to 1 (full), as saved.
@@ -113,12 +264,12 @@ static func save() -> void:
 		file.store_string(JSON.stringify({"version": VERSION, "volumes": _volumes}))
 
 
-## Loads the saved volumes once (no file or a bad one: full) and sets the buses. Sfx and the player call it.
+## Loads the saved volumes once (no file or a bad one: DEFAULTS) and sets the buses. Sfx and the player call it.
 static func apply_volumes() -> void:
 	if not _volumes.is_empty():
 		return
 	for bus: String in BUSES:
-		_volumes[bus] = 1.0
+		_volumes[bus] = DEFAULTS[bus]
 	var json := JSON.new()
 	if FileAccess.file_exists(path) and json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary \
 			and json.data.get("version") == float(VERSION) and json.data.get("volumes") is Dictionary:

@@ -69,7 +69,7 @@ def check(fighter):
                 if n > key["long"] + 1:
                     bad.append(f"{who}: the blade is {n} px, longer than the weapon ({key['long']})")
             if cell["hurt"] and "hurt" not in f:
-                mask = B.hurt_mask(arr, B.find_blade(arr, key))
+                mask = B.hurt_mask(arr, B.blade_in(man, name, i, arr, key))
                 far = ndimage.distance_transform_edt(~mask)
                 for row in cell["hurt"]:
                     for x, y in (row[0:2], row[2:4]):

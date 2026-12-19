@@ -40,8 +40,6 @@ const WAIT_FRAMES := 30  # online: a match that stands still this long says why,
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
 const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
-const COVER := true  # decision 56: the old screen fades into the veil over COVER_TIME before the veil clears
-const COVER_TIME := 0.2
 const WARM_USEC := 4000  # a frame's share of reading the next fight's art (_warm_some): a quarter of it
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
 const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
@@ -119,11 +117,13 @@ var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat
 var _told_code := false
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
+static var holds_start := DisplayServer.get_name() != "headless"  # the count's first tick waits for the cloud to be made (_process); tests step without one
+var _held := false  # a paused fight is behind the controls or the fighter select: its music plays on
 static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
 
 
-## A pixel transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
-## the veil is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
+## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
+## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
 	if not _warming.is_empty():
 		_warm_some()
@@ -131,42 +131,17 @@ func _process(_delta: float) -> void:
 		hud.visible = chooser == null and picker == null
 		visible = hud.visible and versus == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
 	var top: String = _top_screen()
-	if top != _top and _top != "" and top != "results":  # the results fade in on their own
-		var style := Transition.Style.DISSOLVE
-		if _top == "title":
-			style = Transition.Style.RAIN
-		elif top == "fight":
-			style = Transition.Style.EMBER
-		var veil := Transition.new(style)
-		add_child(veil)
-		# headless has no last frame to hold; into a fight the ember veil alone hides the cut, so the "3" is seen
-		if COVER and top != "fight" and DisplayServer.get_name() != "headless":
-			_cover(veil, get_viewport().get_texture().get_image())
+	if top != _top and not (top == "fight" and pause != null):  # back to the pause panel: no tempest over it
+		Transition.change(self, _top, top)
 	_top = top
 
 
-## Decision 56: the last drawn frame (the old screen) over the veil, fading into it in COVER_TIME; the veil, covered
-## till then, starts to clear after it. No pop between screens, and the new one is still never delayed.
-func _cover(veil: Transition, shot: Image) -> void:
-	if shot == null or shot.is_empty():
-		return
-	var layer := CanvasLayer.new()
-	layer.layer = veil.layer + 1
-	var old := TextureRect.new()
-	old.texture = ImageTexture.create_from_image(shot)
-	old.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	old.stretch_mode = TextureRect.STRETCH_SCALE
-	old.set_anchors_preset(Control.PRESET_FULL_RECT)
-	old.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(old)
-	add_child(layer)
-	veil.process_mode = Node.PROCESS_MODE_DISABLED  # its tween is bound to it: held covered (t = 0) under the old frame
-	var fade := layer.create_tween()
-	fade.tween_property(old, "modulate:a", 0.0, COVER_TIME)
-	fade.tween_callback(func() -> void:
-		if is_instance_valid(veil):
-			veil.process_mode = Node.PROCESS_MODE_INHERIT
-		layer.queue_free())
+## The screen the music follows: a paused fight keeps its own behind its controls, and the lobby has the menu's.
+func _music_screen() -> String:
+	if _held:
+		return "fight"
+	var top: String = _top_screen()
+	return "menu" if top == "fight" and net != null and net.session == null else top
 
 
 func _top_screen() -> String:
@@ -183,6 +158,7 @@ func _ready() -> void:
 	sweep_layer.layer = 55
 	sweep_layer.add_child(Tempest.FocusSweep.new())
 	add_child(sweep_layer)
+	Transition.warm(self)
 	_read_args()
 	for s in MAX_PLAYERS:
 		if InputReader.has_pad(s):
@@ -318,12 +294,16 @@ func _open_pause(by := -1, sound := true) -> void:
 	pause.restart.connect(func() -> void:
 		_close_menu()
 		_restart())
-	pause.fighters.connect(_pick_fighters.bind(_restart, false, _open_pause.bind(by, false)))  # same stage; its back, to this pause
+	pause.fighters.connect(func() -> void:
+		_pick_fighters(_restart, false, _open_pause.bind(by, false))
+		_held = true)  # same stage; its back, to this pause
 	pause.volume_changed.connect(Music.set_volume.bind(false))  # the bus at once, saved once the panel closes (decision 127)
 	pause.tree_exiting.connect(func() -> void:
 		if Music.unsaved:
 			Music.save())
-	pause.controls.connect(_open_controls.bind(_open_pause.bind(by, false)))  # back to a fight still paused: no second pause_in
+	pause.controls.connect(func() -> void:
+		_open_controls(_open_pause.bind(by, false))
+		_held = true)  # back to a fight still paused: no second pause_in
 	pause.menu.connect(_open_menu)
 	add_child(pause)
 	if sound:
@@ -470,6 +450,7 @@ func _close_menu() -> void:
 		if screen != null:
 			screen.queue_free()
 	_close_versus()
+	_held = false
 	title = null
 	menu = null
 	picker = null
@@ -563,6 +544,8 @@ func _read_args() -> void:
 				seed_value = int(kv[1])
 			"overlay":
 				overlay_on = kv[1] == "1"
+			"reduced_motion":
+				Transition.reduced = kv[1] == "1"
 			"stage":
 				if kv[1] in StageView.IDS:
 					stage_id = kv[1]
@@ -746,7 +729,8 @@ func _physics_process(_delta: float) -> void:
 	if net != null:
 		_net_tick()
 	elif not paused and not _screen_open():
-		_advance()
+		if not (sim.start_left > 0 and (Transition.covering() or holds_start and _top != "fight")):  # the count waits until the cloud has cleared; never online
+			_advance()
 	elif effects.calm():  # paused or a screen: the shake would freeze on (attack audit #61)
 		_look()
 	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
@@ -775,7 +759,8 @@ func _physics_process(_delta: float) -> void:
 	hud.overlay = _overlay_text() if overlay_on else PackedStringArray()
 	hud.tick()
 	_show_results()
-	Music.follow(_top_screen(), sim, sim.frame if net == null or net.session == null else net.session.confirmed())
+	Music.follow(_music_screen(), sim, sim.frame if net == null or net.session == null else net.session.confirmed(), stage_id,
+			paused or pause != null or _held)
 	queue_redraw()
 	over.queue_redraw()
 
@@ -933,7 +918,7 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.DASH:
 			return ["dash", t, face, false] if _has(i, "dash") else ["run", _cycle_t(i, "run", f), face, false]
 		S.TURN:
-			return ["turn", t * _len(i, "turn") / sim.tuning.turn_frames, face, false] if _has(i, "turn") else ["idle", t, face, false]
+			return ["turn", t * _len(i, "turn") / f._t.turn_frames, face, false] if _has(i, "turn") else ["idle", t, face, false]
 		S.TURN_DASH:  # until a turn_dash is drawn, he turns while he stands still
 			if _has(i, "turn_dash"):
 				return ["turn_dash", t, face, false]
@@ -953,7 +938,7 @@ func _anim(i: int, f: Fighter) -> Array:
 				_air_from[i] = sim.frame
 			return [air, float(sim.frame - _air_from[i]), face, false]
 		S.LANDING:
-			var land: String = "landing_lag" if f.land_lag > sim.tuning.heavy_landing_frames else "land"
+			var land: String = "landing_lag" if f.land_lag > f._t.heavy_landing_frames else "land"
 			return [land, t * _len(i, land) / maxi(f.land_lag, 1), face, false]
 		S.LEDGE_HANG:  # the catch on the grab's first frames, then the hang from its first drawing
 			var catch_len: int = _len(i, "ledge_catch") if _has(i, "ledge_catch") else 0
@@ -1017,7 +1002,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["hit", t, face, false]
 		S.SHIELD_DROP:  # the parry is the shield pose inside the bubble; the rest of the drop is a stand
 			if f.parrying() and _has(i, "shield"):
-				return ["shield", t, face, false]
+				return ["parry" if _has(i, "parry") else "shield", t, face, false]
 			return ["idle", t, face, false]
 	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN and anything new: idle
 
@@ -1092,6 +1077,8 @@ const ALTS := {
 	"gladiator": {"from": ["5e3227"], "oxblood": ["903636"], "indigo": ["373b61"], "olive": ["42421e"]},
 	"ronin": {"from": ["4d382e", "74513e", "785c45"], "oxblood": ["75242a", "9f3d37", "a9453d"],
 		"indigo": ["363a5f", "515682", "595e8c"], "olive": ["515126", "72723a", "808047"]},
+	"knight": {"from": ["8e816e", "a59983", "bdb199", "ccc0a9", "eae2c9"], "oxblood": ["4f1a20", "75242a", "8c3030", "9f3d37", "b8524a"],
+		"indigo": ["2b2f50", "363a5f", "474b74", "595e8c", "6a70a2"], "olive": ["40401f", "515126", "63632f", "72723a", "8c8c4c"]},
 }
 
 

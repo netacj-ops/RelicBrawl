@@ -1,0 +1,6 @@
+{
+ "fsmash": [["k0b", 4], ["k0c", 3], ["k1", 11], ["k1b", 3], ["k2", 3], ["k3", 14], ["k3b", 6], ["k4", 26]],
+ "run": [["run3_k1", 2], ["run3_k2", 2], ["run3_k3", 2], ["run3_k4", 2], ["run3_k5", 2], ["run3_k6", 2], ["run3_k7", 2], ["run3_k8", 2], ["run3_k9", 2], ["run3_k10", 2]],
+ "dash": [["run_start_k1", 3], ["run_start_k2", 2], ["run_start_k3", 2], ["run_start_k4", 3]],
+ "skid": [["run_stop_k1", 3], ["run_stop_k2", 3], ["run_stop_k3", 3], ["run_stop_k4", 3]]
+}

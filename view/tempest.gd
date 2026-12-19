@@ -262,10 +262,8 @@ static func divider(width := 200) -> TextureRect:
 
 ## Gilt type for a heading Label (GILT_SHADER), with a dark emboss shadow under it.
 static func gild(label: Label) -> void:
-	var shader := Shader.new()
-	shader.code = GILT_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = shader
+	mat.shader = Transition.shader(GILT_SHADER)  # one for the run: a new one is compiled again
 	label.material = mat
 	label.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.05, 0.8))
 	label.add_theme_constant_override("shadow_offset_x", 0)
@@ -414,6 +412,8 @@ class Motion:
 	const PANEL_OUT := 6
 	const CARD := 12
 	const DITHER := 8
+	const DRIFT := 24  # view/transition.gd: the breeze
+	const COVER := 44  # and the tempest
 	const BLOCKS := 24
 	const IRIS := 32
 	const FOCUS := 8  # the focus sweep's whole pass
