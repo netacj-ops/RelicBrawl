@@ -81,7 +81,7 @@ func test_the_steps_between_his_stand_and_his_walk() -> void:
 	var game := _game(["knight", "knight"])
 	var f: Fighter = game.sim.fighters[0]
 	var got: Array = []
-	for s: Array in [[S.IDLE, 20], [S.WALK, 0], [S.WALK, 6], [S.WALK, 7], [S.IDLE, 0], [S.IDLE, 6], [S.WALK, 1], [S.CROUCH, 0], [S.IDLE, 0]]:
+	for s: Array in [[S.IDLE, 20], [S.WALK, 0], [S.WALK, 3], [S.WALK, 4], [S.IDLE, 0], [S.IDLE, 6], [S.WALK, 1], [S.CROUCH, 0], [S.IDLE, 0]]:
 		f.state = s[0]
 		f.state_frame = s[1]
 		got.append(game._anim(0, f)[0])
@@ -90,7 +90,57 @@ func test_the_steps_between_his_stand_and_his_walk() -> void:
 
 func test_his_down_air_still_spikes() -> void:
 	var spikes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json")).moves.dair.hitboxes.filter(func(h: Dictionary) -> bool: return int(h.angle) == 270)
-	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 17, 18])
+	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 16, 17])
+
+
+## Every press shows at once: the drawing on the next frame is clearly another one, from a stand, a walk or the air.
+func test_every_press_shows_on_the_next_frame() -> void:
+	var b := InputFrame
+	var presses := {"jab": [b.ATTACK, 0, 0], "ftilt": [b.ATTACK, 62, 0], "fsmash": [b.ATTACK, 127, 0],
+		"jump": [b.JUMP, 0, 0], "shield": [b.SHIELD, 0, 0], "grab": [b.GRAB, 0, 0], "dash": [0, 127, 0], "turn": [0, -62, 0],
+		"crouch": [0, 0, 127], "walk": [0, 62, 0]}
+	var late := PackedStringArray()
+	for from: String in ["stand", "walk", "air"]:
+		for press: String in presses:
+			if (from == "walk" and press in ["walk", "dash"]) or (from == "air" and press in ["shield", "dash", "turn", "crouch", "walk", "ftilt", "fsmash"]):
+				continue
+			var game := _game(["knight", "knight"])
+			for t in 80:
+				_tick(game, b.pack(0, 62, 0) if from == "walk" and t > 74 else N)
+			if from == "air":
+				_tick(game, b.pack(b.JUMP, 0, 0))
+				for t in 12:
+					_tick(game, N)
+			var was := _shown(game)
+			_tick(game, b.pack(presses[press][0], presses[press][1], presses[press][2]))
+			if _differ(was, _shown(game)) < 400:
+				late.append("%s from %s: %s, %d px" % [press, from, S.keys()[game.sim.fighters[0].state], _differ(was, _shown(game))])
+			game.free()
+	assert_eq("\n".join(late), "")
+
+
+func _tick(game: Node2D, pad: int) -> void:
+	game.sim.step(PackedInt32Array([pad, N]))
+	game._after_step()
+	game._place(0)
+
+
+func _shown(game: Node2D) -> Image:
+	var drawn: FramePlayer = game.frames[0]
+	var strip: Image = drawn.texture.get_image()
+	if strip.is_compressed():
+		strip.decompress()
+	strip.convert(Image.FORMAT_RGBA8)
+	return strip.get_region(Rect2i(drawn.region_rect))
+
+
+## How many art px of two cells are not the same.
+func _differ(a: Image, b: Image) -> int:
+	var n := 0
+	for y in a.get_height():
+		for x in a.get_width():
+			n += int(a.get_pixel(x, y) != b.get_pixel(x, y))
+	return n
 
 
 ## A mirror match's second Knight changes every cloth colour keys.py draws, by exact colour.
@@ -238,3 +288,34 @@ func test_an_online_match_with_him_stays_in_sync() -> void:
 				same += 1
 				assert_eq(g.session.sums[f], games[0].session.sums[f], "frame %d" % f)
 	assert_gt(same, 10, "sync checks were compared")
+
+
+## The owner: "give him multiple art for getting hit". The launch picks it; without the drawings his one reaction plays.
+func test_the_launch_picks_his_reaction() -> void:
+	var game := _game(["knight", "knight"])
+	var f: Fighter = game.sim.fighters[0]
+	var anims: Dictionary = game.frames[0].anims
+	var shown := func() -> Array:
+		var got: Array = []
+		for c: Array in [[S.HITSTUN, 8800, 0, 10], [S.HITSTUN, 3800, 5, 5], [S.HITSTUN, 14200, 5, 20], [S.TUMBLE, 4000, 9, 40], [S.TUMBLE, 4000, 10, 39]]:
+			f.state = c[0]
+			f.kb_angle = c[1]
+			f.state_frame = c[2]
+			f.stun = c[3]
+			got.append(game._anim(0, f).slice(0, 2))
+		return got
+	var keep := {}
+	for anim: String in ["hurt_high", "hurt_low", "hurt_heavy"]:
+		keep[anim] = anims.get(anim)
+		anims.erase(anim)
+	assert_eq(shown.call().map(func(a: Array) -> String: return a[0]), ["hit", "hit", "hit", "tumble", "tumble"])
+	for anim: String in keep:
+		anims[anim] = {"len": 10}
+	var got: Array = shown.call()
+	for anim: String in keep:  # the manifest is shared by every test
+		if keep[anim] == null:
+			anims.erase(anim)
+		else:
+			anims[anim] = keep[anim]
+	assert_eq(got.map(func(a: Array) -> String: return a[0]), ["hurt_high", "hit", "hurt_low", "hurt_heavy", "tumble"])
+	assert_eq(int(got[4][1]), 0, "the tumble starts at its first drawing")

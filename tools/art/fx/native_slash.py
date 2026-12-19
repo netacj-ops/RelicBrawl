@@ -37,7 +37,7 @@ MINR = 34                # px: the arc's least radius, tip to pivot
 HITS = {w: json.loads((bp.ROOT / "content/moves" / f).read_text(encoding="utf-8"))["moves"]
         for w, f in (("ronin", "katana.json"), ("gladiator", "short_sword.json"))}
 HEAVY = ("fsmash", "usmash", "dsmash", "dash_attack")   # the Knight's: the trail covers more of the blade
-SPIKE = {("dair", 17): 1, ("dair", 18): 2}               # frames of his down air's spike -> the thrust's frame
+SPIKE = {("dair", 16): 1, ("dair", 17): 2}               # frames of his down air's spike -> the thrust's frame
 
 
 EDGE = {tuple(pt.STEEL_BLUE[0]): (214, 222, 234), tuple(pt.BRONZE[0]): (248, 226, 184)}   # each blade's highlight
@@ -168,7 +168,7 @@ def on_blade(who, m, cache):
     for i in range(1, len(blades)):
         if abs(turn(moved[-1], i)) > np.radians(12) or np.hypot(*(blades[i][1] - blades[moved[-1]][1])) > 10:
             moved.append(i)
-    start, end = e["active"][0][0] - 1, min(e["len"] - 1, e["active"][-1][1] + FADE)
+    start, end = e["active"][0][0] - 2, min(e["len"] - 1, e["active"][-1][1] + FADE)
     cells = []
     for g in range(start, end + 1):
         cell = np.zeros((size[1], size[0], 4), np.uint8)

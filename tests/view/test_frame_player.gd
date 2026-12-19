@@ -45,7 +45,7 @@ func test_gladiator_frames_load_and_the_hit_pose_covers_the_active_frames() -> v
 
 ## FEEL 5.3's lock test, every fighter (overhaul stream 3): each move's strip is as long as the move, its "active"
 ## windows are the union of the move's hitbox windows, merged where they touch, a drawing starts on each window's first
-## frame, and his slash sheet starts the frame before the first active one. The frames come from content/moves, not
+## frame, and his slash sheet starts the frame before the first active one (the Knight's two before: his blade snaps across in those). The frames come from content/moves, not
 ## from the strip's or the slash's own JSON. (The merged rule needs no exemption: the Gladiator's nair is one window.)
 func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 	var bad := PackedStringArray()
@@ -76,8 +76,8 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 					bad.append("%s: no drawing starts on frame %d, the first of window %s" % [at, w[0], w])
 			var s: Dictionary = slash.get(mv.name, {})
 			sheets += int(not s.is_empty())
-			if not s.is_empty() and not windows.is_empty() and int(s.start) != windows[0][0] - 1:
-				bad.append("%s: the slash starts on frame %d, not %d (the first active frame - 1)" % [at, int(s.start), windows[0][0] - 1])
+			if not s.is_empty() and not windows.is_empty() and int(s.start) != windows[0][0] - (2 if fighter == "knight" else 1):
+				bad.append("%s: the slash starts on frame %d, not just before the first active one, %d" % [at, int(s.start), windows[0][0]])
 	assert_eq(sheets, 48, "a slash sheet for each of the three fighters' 16 moves")
 	assert_true(bad.is_empty(), "\n".join(bad))
 

@@ -11,9 +11,9 @@
     112,
     144
    ],
-   "frames": 6,
+   "frames": 7,
    "ticks": 1,
-   "start": 5
+   "start": 3
   },
   "jab2": {
    "file": "jab2.png",
@@ -25,9 +25,9 @@
     112,
     144
    ],
-   "frames": 7,
+   "frames": 8,
    "ticks": 1,
-   "start": 4
+   "start": 3
   },
   "jab3": {
    "file": "jab3.png",
@@ -39,9 +39,9 @@
     112,
     144
    ],
-   "frames": 8,
+   "frames": 9,
    "ticks": 1,
-   "start": 5
+   "start": 4
   },
   "ftilt": {
    "file": "ftilt.png",
@@ -53,9 +53,9 @@
     112,
     144
    ],
-   "frames": 8,
+   "frames": 9,
    "ticks": 1,
-   "start": 10
+   "start": 8
   },
   "utilt": {
    "file": "utilt.png",
@@ -67,9 +67,9 @@
     112,
     144
    ],
-   "frames": 10,
+   "frames": 11,
    "ticks": 1,
-   "start": 9
+   "start": 7
   },
   "dtilt": {
    "file": "dtilt.png",
@@ -81,9 +81,9 @@
     112,
     144
    ],
-   "frames": 7,
+   "frames": 8,
    "ticks": 1,
-   "start": 7
+   "start": 6
   },
   "dash_attack": {
    "file": "dash_attack.png",
@@ -95,9 +95,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 12,
    "ticks": 1,
-   "start": 13
+   "start": 12
   },
   "fsmash": {
    "file": "fsmash.png",
@@ -109,9 +109,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 12,
    "ticks": 1,
-   "start": 20
+   "start": 19
   },
   "usmash": {
    "file": "usmash.png",
@@ -123,9 +123,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 12,
    "ticks": 1,
-   "start": 15
+   "start": 14
   },
   "dsmash": {
    "file": "dsmash.png",
@@ -137,9 +137,9 @@
     112,
     144
    ],
-   "frames": 18,
+   "frames": 19,
    "ticks": 1,
-   "start": 9,
+   "start": 8,
    "cols": 16
   },
   "nair": {
@@ -152,9 +152,9 @@
     112,
     144
    ],
-   "frames": 14,
+   "frames": 15,
    "ticks": 1,
-   "start": 7
+   "start": 6
   },
   "fair": {
    "file": "fair.png",
@@ -166,9 +166,9 @@
     112,
     144
    ],
-   "frames": 8,
+   "frames": 9,
    "ticks": 1,
-   "start": 10
+   "start": 8
   },
   "bair": {
    "file": "bair.png",
@@ -180,9 +180,9 @@
     112,
     144
    ],
-   "frames": 7,
+   "frames": 8,
    "ticks": 1,
-   "start": 8
+   "start": 7
   },
   "uair": {
    "file": "uair.png",
@@ -194,9 +194,9 @@
     112,
     144
    ],
-   "frames": 9,
+   "frames": 10,
    "ticks": 1,
-   "start": 9
+   "start": 7
   },
   "dair": {
    "file": "dair.png",
@@ -208,9 +208,9 @@
     112,
     144
    ],
-   "frames": 9,
+   "frames": 10,
    "ticks": 1,
-   "start": 15
+   "start": 13
   },
   "getup_attack": {
    "file": "getup_attack.png",
@@ -222,9 +222,9 @@
     112,
     144
    ],
-   "frames": 11,
+   "frames": 12,
    "ticks": 1,
-   "start": 17
+   "start": 16
   }
  }
 }

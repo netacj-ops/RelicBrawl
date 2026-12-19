@@ -30,7 +30,7 @@ var _first: Button = null
 func _init() -> void:
 	var box: VBoxContainer = panel(self, "", 46, 0.0, true)
 	_first = add_button(box, "Local play", local.emit)
-	var hosting: Button = add_button(box, "Host online", host.emit)
+	var hosting: Button = add_button(box, "Host online: get a join code", host.emit)
 	hosting.tooltip_text = "Get a code for a friend"
 	var row := HBoxContainer.new()
 	box.add_child(row)

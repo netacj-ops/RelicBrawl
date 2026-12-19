@@ -83,6 +83,10 @@ var hud := Hud.new()
 var effects := Effects.new()
 var camera := FightCamera.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
+const BUBBLE_OPEN := [0.3, 0.6, 0.88, 1.06, 1.03]  # the bubble's size as it goes up, a sim frame each, then whole
+const BUBBLE_CLOSE := [0.8, 0.55, 0.32, 0.14]  # and as it is dropped; a broken one has its own burst
+var _shield_on: PackedInt32Array = [-99, -99, -99, -99]  # the sim frame each player last had a bubble
+var _shield_r: PackedInt32Array = [0, 0, 0, 0]  # and its radius then: letting go is a parry, which the sim counts as full size
 var _shield_off: PackedInt32Array = [0, 0, 0, 0]  # the sim frame each player last had no bubble: it goes up in 2 drawings
 var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
@@ -512,7 +516,8 @@ func _net_tick() -> void:
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
 	var s: Rollback = net.session
-	hud.corner = "" if s == null or not Hud.dev else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
+	hud.corner = "" if s == null else "Room code:  " + net.net.code  # the owner: "the multiplay join code is gone and i need it in the game"
+	hud.corner += "" if s == null or not Hud.dev else "   ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
@@ -967,9 +972,14 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE, S.AIR_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6); an air dodge's strip spans its own length (47 neutral, 64-103 with a direction)
 			var dodge: String = ANIMS[f.state]
 			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
-		S.HITSTUN:
-			return ["hit", t, face, true]
+		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
+			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
+			var hurt := "hurt_high" if absi(f.kb_angle - 9000) <= 2500 else ("hurt_low" if f.state_frame + f.stun >= 18 else "hit")
+			return [hurt if _has(i, hurt) else "hit", t, face, true]
 		S.TUMBLE:
+			if _has(i, "hurt_heavy"):
+				var heavy: int = _len(i, "hurt_heavy")
+				return ["hurt_heavy", t, face, true] if t < heavy else ["tumble", t - heavy, face, true]
 			return ["tumble", t, face, true]
 		S.KNOCKDOWN:  # the bound, then lying
 			if f.state_frame >= Fighter.DOWN_BOUND and _has(i, "down_wait"):
@@ -1345,9 +1355,16 @@ func _draw_over() -> void:
 			continue
 		if not f.shielding() or _shield_off[i] > sim.frame:  # a new fight or a rollback: the frame is behind the mark
 			_shield_off[i] = sim.frame
-		if f.shielding() and sim.winner() == -1:  # the owner: "also the bubble shield looks bad"; on fable-refine's sample: "Yes, wire it"
+		if f.shielding() or _shield_on[i] > sim.frame:
+			_shield_on[i] = sim.frame if f.shielding() else -99
+		var up: int = sim.frame - _shield_off[i] - 1
+		var down: int = sim.frame - _shield_on[i] if f.state != S.SHIELD_BREAK else 99  # 0 while it is held
+		if down <= BUBBLE_CLOSE.size() and sim.winner() == -1:  # the owner: "also the bubble shield looks bad"; on fable-refine's sample: "Yes, wire it"
 			var c: Vector3i = f.shield_circle()
-			var px: float = roundf(4.0 * c.z / sub + 2.0)  # art px across: the diameter at 2 art px a world px, plus 2
+			if down == 0:
+				_shield_r[i] = c.z
+			var grow: float = BUBBLE_CLOSE[down - 1] if down > 0 else (BUBBLE_OPEN[maxi(up, 0)] if up < BUBBLE_OPEN.size() else 1.0)
+			var px: float = roundf(4.0 * _shield_r[i] / sub * grow + 2.0)  # art px across: the diameter at 2 art px a world px, plus 2
 			var b: ColorRect = bubbles[i]
 			b.visible = true
 			b.size = Vector2(px, px) / VIEW_SCALE
@@ -1356,7 +1373,7 @@ func _draw_over() -> void:
 			m.set_shader_parameter("px", px)
 			m.set_shader_parameter("health", float(f.shield_hp) / maxi(sim.tuning.shield_max, 1))  # here, not in core/: core is integers only
 			m.set_shader_parameter("tick", effects.shimmer[i] / 2)  # it counts the sim's steps: a pause or his freeze holds it still
-			m.set_shader_parameter("age", (sim.frame - _shield_off[i] - 1) / 2)
+			m.set_shader_parameter("age", up / 2 if down == 0 else 99)
 			var hit: Dictionary = effects.shield_hits.get(i, {})  # the ripple of his last shield_hit, from the side it came
 			m.set_shader_parameter("hit_age", int(hit.age) / 2 if not hit.is_empty() else -1)  # past its 8 drawings the shader shows none
 			if not hit.is_empty():

@@ -69,7 +69,7 @@ var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's, a stalled match's or the ending's lines, mid-screen
 var after_win := ""  # the keys under the winner's name (the old band, GAME_BEAT off)
 var game_age := -1  # sim frames since the final KO, once the win stands (main.gd); -1 = none
-var corner := ""  # online: ping and rollback, top right
+var corner := ""  # online: the room's code (a debug build adds ping and rollback), top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var shown := Callable()  # func(i) -> where fighter i is drawn, world px (main.gd: eased online); unset: his sim position
 var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
@@ -323,7 +323,7 @@ func _paint() -> void:
 		for n in lines.size():
 			_text(Vector2(10, top + 14 + n * 15), lines[n], 12, Color(1, 0.55, 0.45))
 	if corner != "":
-		_text(Vector2(VIEW.x - 8 - _font.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, top + 8), corner, 11, Color(0.7, 1, 0.7))
+		_text(Vector2(VIEW.x - 12 - _font.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, top + 16), corner, 16, Tempest.CREAM)
 	if banner != "":
 		_card(banner.split("\n"))
 	if _message_left > 0:  # a short note on a small plate

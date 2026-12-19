@@ -9,7 +9,7 @@
 - When each key comes on is MOVES and STATES, the one table of times; a move's hit frames and length come from its move file.
 - In-betweens: <name>_k1b.png (then _k1c) sits between k1 and k2, _k0b between his stand and k1, the ones after the last key
   lead back to his stand. With an entry in tools/art/keys_timing.json, {"jab1": [["k0b", 2], ["k1", 4], ["k1b", 2], ...]},
-  each drawing has its own hold in game frames (and may be moved: ["k3", 4, dx, dy] in art px, a settle); a name with a
+  each drawing has its own hold in game frames (and may be moved: ["k3", 4, dx, dy] in art px, a settle; two more, ["k3", 2, 0, 0, 3, 1], lean his body by that much over feet that stay: lean()); a name with a
   "_k" in it is another set's ("run3_k1"). A set whose holds do not add up to the length, or whose hit drawing (the one
   MOVES has there) does not start on the first frame of a hit, is refused: that move keeps its strip, exit code 1.
   A loop may change its length. No entry, or a drawing of it missing in <keys_dir>: the table's keys, an in-between
@@ -38,11 +38,11 @@ FLOOR = ANCHOR[1] - 1        # the feet's lowest row ends here, as strips.py
 # A plan lists when each key comes on: a game frame (the next key in turn), or (frame, key[, dx, dy in art px]), the key a
 # number ("1b" an in-between) or another animation's "run_k1".
 MOVES = {
-    "jab1": [0, 6, 14], "jab2": [0, 5, 13], "jab3": [0, 6, 14],
-    "ftilt": [0, 11, 15], "utilt": [0, 10, 14], "dtilt": [0, 8, 14], "dash_attack": [0, 14, 24],
+    "jab1": [0, 5, 13], "jab2": [0, 5, 13], "jab3": [0, 6, 14],
+    "ftilt": [0, 10, 14], "utilt": [0, 9, 13], "dtilt": [0, 8, 14], "dash_attack": [0, 14, 24],
     "fsmash": [0, 21, 24, 44], "usmash": [0, 16, 20], "dsmash": [0, 10, 14, 21],
     "nair": [(0, 1), (8, 2), (12, 3), (16, 2), (22, 3)],      # the blade goes round twice: front, behind, front
-    "fair": [0, 11, 14], "bair": [0, 9, 15], "uair": [0, 10, 18], "dair": [0, 16, 19],
+    "fair": [0, 10, 13], "bair": [0, 9, 15], "uair": [0, (9, "uairB_k2"), (17, "uairB_k3")], "dair": [0, 15, 18],
     "getup_attack": [(0, 1), (18, 1), (23, 2), (32, 3)],      # k1 is the hit behind him: it starts again on its hit frame
 }
 TIMING, SUB = Path(__file__).with_name("keys_timing.json"), 256   # Fighter.SUB
@@ -58,7 +58,7 @@ def pulled_up(frames, across, length):
 STATES = {
     "idle": (64, True, [0, 32]), "walk": (12, True, [0, 3, 6, 9]), "run": (16, True, [0, (4, 2, 0, 12), 8, 12]),
     "dash": (10, False, None),                                # only with its own drawings (keys_timing.json); without, view/main.gd plays the run
-    "walk_start": (7, False, None), "walk_stop": (6, False, None),    # between his stand and his walk, only with drawings of their own
+    "walk_start": (4, False, None), "walk_stop": (6, False, None),    # between his stand and his walk, only with drawings of their own
     "skid": (12, False, [0]), "turn": (8, False, [0]), "turn_run": (12, False, [(0, "skid_k1"), (7, "turn_k1", -20)]),
     "crouch": (6, False, [0]), "jumpsquat": (3, False, [(0, "crouch_k1")]),
     "jump": (14, False, [0, 3]), "fall": (24, True, [(0, "jump_k3")]), "double_jump": (24, False, [0, 5, 14]),
@@ -89,7 +89,7 @@ STATES = {
     "teeter": (48, True, [0, 24]), "shield_break": (40, False, [0]),
 }
 # How a drawing stands (place); every other one is on his feet.
-AIR = ("nair", "fair", "bair", "uair", "dair", "jump", "double_jump", "fall", "tumble", "air_dodge", "shield_break", "run_k2")
+AIR = ("nair", "fair", "bair", "uair", "uairB", "dair", "dairB", "jump", "double_jump", "fall", "tumble", "air_dodge", "shield_break", "run_k2")
 PUSHES_OFF = ("jump_k0b", "jump_k1")                          # still the push off the ground: his feet stay where he is, the next drawing lifts them
 MIRRORED = ("turn",)                                         # drawn starting right and ending left; the sim has him face the new way at once
 LYING = ("knockdown", "roll_k1", "roll_k2", "getup_k0c", "getup_k1")
@@ -100,7 +100,9 @@ HELM = {"roll_k1b": 161, "roll_k1c": 160, "roll_k1d": 165, "roll_k2b": 172,
         "bthrow_k1b": 166, "utilt_k2c": 164, "dair_k0c": 160, "fair_k0c": 160,
         "jab3_k1": 159, "fair_k1": 165, "dair_k1": 150, "bthrow_k3": 142, "tumble_k2": 142, "tumble_k2b": 142, "double_jump_k1c": 155, "tumble_k3": 159, "turn_k1": 168,
         "ledge_hang_k1": 162, "ledge_hang_k3": 168, "uthrow_k2": 147, "air_dodge_k1": 152,
-        "shield_break_k1": 142, "double_jump_k2": 150}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
+        "shield_break_k1": 142, "double_jump_k2": 150,
+        "uairB_k1c": 122, "uairB_k2": 122, "uairB_k2a": 122, "uairB_k2b": 122, "dairB_k1b": 122, "uairB_k2c": 128, "uairB_k2d": 128, "uairB_k3": 155}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
+BLADE = {"uairB_k2": ((586, 272), (586, 22)), "dairB_k1b": ((586, 272), (586, 22))}   # hilt and tip by eye, drawing px, where blade() finds none
 HELM_REF = Path(__file__).with_name("keys_helm.png")   # fsmash_k2's helm, grey; its corners: lid back, lid front, chin front, chin back
 HELM_QUAD, HELM_H, HELM_SURE = [(70, 38), (186, 77), (128, 223), (32, 150)], 157.0, 0.64
 # The owner's approved look: 7_knight_CLASSIC.png's own colours, each ramp dark to light (medians of its lightness
@@ -349,7 +351,7 @@ def timeline(name, plan, length, hit, have, holds=None):
     out, t = [], 0
     if holds:
         for k, hold, *move in holds:
-            out.append((t, set_name(name, k), *(*move, 0, 0)[:2]))
+            out.append((t, set_name(name, k), *(*move, 0, 0, 0, 0)[:4]))
             t += hold
             if hold < 1 or out[-1][1] not in have:
                 raise ValueError(f"{name}: {k} holds {hold} frames" if hold < 1 else f"{name}: there is no {out[-1][1]}.png")
@@ -413,7 +415,7 @@ def self_check():
     got = timeline("m", [0, 6, 14], 30, hit, have)
     assert [e[1][3:] for e in got] == ["0b", "1", "1b", "2", "2b", "3", "3b", "3c"] and {(6, "m_k2"), (14, "m_k3")} <= {e[:2] for e in got}, got
     good = [["k0b", 3], ["k1", 3], ["k2", 4], ["k2b", 4], ["k3", 16, 0, 1]]
-    assert timeline("m", [0, 6, 14], 30, hit, have, good)[-1] == (14, "m_k3", 0, 1)
+    assert timeline("m", [0, 6, 14], 30, hit, have, good)[-1] == (14, "m_k3", 0, 1, 0, 0)
     for bad in (good[:-1], [["k1", 5], ["k2", 25]], [["k1", 6], ["k2b", 1], ["k2", 23]], [["k1", 6], ["k9", 24]]):
         try:
             timeline("m", [0, 6, 14], 30, hit, have, bad)
@@ -457,6 +459,24 @@ def place(who, d, stood):
     return (right - stood * s, under), stood
 
 
+def leaned(x, y, dx=0, dy=0):
+    """Where lean() puts the point x, y (art px from the anchor): nothing below his ankles moves, his hips and all above go
+    the whole way, his legs share what is between."""
+    share = min(max((-8 - y) / 32, 0), 1)
+    return x + round(dx * share), y + round(dy * share)
+
+
+def lean(c, dx, dy):
+    """The cell with his body moved whole px over planted feet, row by row."""
+    out = np.full_like(c, -1)
+    for y in range(len(c)):
+        to_x, to_y = leaned(0, y - FLOOR, dx, dy)
+        from_y = y - (to_y - (y - FLOOR))
+        if 0 <= from_y < len(c):
+            out[y] = np.roll(c[from_y], to_x)
+    return out
+
+
 def moves_of(fighter):
     name = json.loads((ROOT / f"content/fighters/{fighter}.json").read_text("utf-8"))["moves"]
     return json.loads((ROOT / f"content/moves/{name}.json").read_text("utf-8"))
@@ -472,7 +492,7 @@ def study(path):
     him = np.argwhere(body(mask, helm) & mask[::2, ::2]) * 2
     box = np.nonzero(body(mask, helm).any(0))[0] * 2
     return {"idx": np.where(mask, idx, 255).astype(np.uint8), "lum": (a @ LUM).astype(np.uint8), "helm": helm, "coat": (np.median(xs), np.median(ys)),
-            "middle": (box[0] + box[-1]) / 2, "centre": him.mean(0)[::-1], "feet": feet(mask, helm) if stands else None, "blade": blade(mask, helm)}
+            "middle": (box[0] + box[-1]) / 2, "centre": him.mean(0)[::-1], "feet": feet(mask, helm) if stands else None, "blade": BLADE.get(who) or blade(mask, helm)}
 
 
 def build(fighter, keys_dir, names):
@@ -504,10 +524,12 @@ def build(fighter, keys_dir, names):
                                 d["feet"] and [art((x, 0))[0] for x in d["feet"][:2]])
             rows = -(-len(plan) // COLS)
             strip, blades = Image.new("RGBA", (CELL[0] * min(len(plan), COLS), CELL[1] * rows)), []
-            for i, (_, k, dx, dy) in enumerate(plan):
+            for i, (_, k, dx, dy, *by) in enumerate(plan):
                 idx, lum, src, s = drawn[k][0]
                 c = vote(idx, lum, (src[0] - dx * s, src[1] - dy * s), s)
                 assert not ((c[:, [0, -1]] >= 0).any() or (c[[0, -1]] >= 0).any()), f"{name} {k}: cut off at the cell's edge"
+                if any(by):
+                    c = lean(c, *by)
                 if name in MIRRORED:
                     c = np.roll(c[:, ::-1], 2 * ANCHOR[0] - CELL[0], 1)
                 px = np.zeros((CELL[1], CELL[0], 4), np.uint8)
@@ -515,7 +537,7 @@ def build(fighter, keys_dir, names):
                 strip.paste(Image.fromarray(px), (i % COLS * CELL[0], i // COLS * CELL[1]))
                 b = drawn[k][1]
                 side = -1 if name in MIRRORED else 1
-                blades.append(b and [side * (b[0] + dx), b[1] + dy, side * (b[2] + dx), b[3] + dy])
+                blades.append(b and [v for x, y in (b[:2], b[2:]) for v in (lambda q: (side * q[0], q[1]))(leaned(x + dx, y + dy, *by))])
             strip.save(out / f"{name}.png")
             e = {"png": f"{name}.png", "frames": len(plan), "at": [p[0] for p in plan], "len": length, "loop": loop, "blades": blades,
                  "art_source": f"Key-pose route: {len(drawn)} key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"}

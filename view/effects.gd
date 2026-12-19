@@ -133,7 +133,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 	for i in mini(fighters.size(), shimmer.size()):
 		var frozen := _frozen(i, fighters)
 		if not frozen:
-			shimmer[i] += 1
+			shimmer[i] += 2 if fighters[i].shielding() and fighters[i].shield_hp * 3 < fighters[i]._t.shield_max else 1  # a weak shield shimmers faster
 		if shield_hits.has(i):
 			if not fighters[i].shielding():  # dropped, dodged or broken: his next bubble starts clean
 				shield_hits.erase(i)

@@ -788,7 +788,7 @@ func test_a_release_build_has_no_dev_keys_and_no_ping_line() -> void:
 		LoopbackTransport.step(hub)
 		game._physics_process(1.0 / 60.0)
 		guest.tick(InputFrame.NEUTRAL)
-	assert_eq(game.hud.corner, "", "no ping line online")
+	assert_eq(game.hud.corner, "Room code:  " + game.net.net.code, "the room's code stays up in the match, and no ping line")
 	Hud.dev = true
 	game._physics_process(1.0 / 60.0)
 	assert_string_contains(game.hud.corner, "ping", "a debug build keeps it")

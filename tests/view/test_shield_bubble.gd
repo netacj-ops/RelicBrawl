@@ -16,6 +16,7 @@ func test_the_bubble_follows_the_shield() -> void:
 	assert_false(game.bubbles[0].visible, "standing: no bubble")
 	f.state = S.SHIELD
 	f.shield_hp = game.sim.tuning.shield_max / 2
+	game.sim.frame += 6
 	game._draw_over()
 	var b: ColorRect = game.bubbles[0]
 	var c: Vector3i = f.shield_circle()
@@ -54,6 +55,34 @@ func _hit(f: Fighter, key: Variant = null, late := {}) -> Array[Dictionary]:
 
 func _ask(game: Node2D, what: String) -> int:
 	return int((game.bubbles[0].material as ShaderMaterial).get_shader_parameter(what))
+
+
+## The owner: "also the sheild bubble should be animated". It opens over 5 frames, a little past its size, closes in 4, and a broken one just goes.
+func test_the_bubble_opens_and_closes() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	_tick(game)
+	f.state = S.SHIELD
+	var full: float = roundf(4.0 * f.shield_circle().z / float(Fighter.SUB) + 2.0)
+	var wide: Array[float] = []
+	for k in 6:
+		_tick(game)
+		wide.append(game.bubbles[0].size.x * game.VIEW_SCALE)
+	assert_lt(wide[0], full * 0.4, "small at first")
+	assert_gt(wide[3], full, "a little past its size")
+	assert_almost_eq(wide[5], full, 0.01, "then as wide as the shield")
+	f.state = S.SHIELD_DROP
+	for k in 4:
+		f.shield_hp = game.sim.tuning.shield_max
+		_tick(game)
+		assert_true(game.bubbles[0].visible and game.bubbles[0].size.x * game.VIEW_SCALE < full, "closing, never growing")
+	_tick(game)
+	assert_false(game.bubbles[0].visible, "gone")
+	f.state = S.SHIELD
+	_tick(game)
+	f.state = S.SHIELD_BREAK
+	_tick(game)
+	assert_false(game.bubbles[0].visible, "broken: no closing")
 
 
 ## A hit ripples for 8 drawings of 2 frames from the side it landed, on the bubble that was hit and no other.
@@ -117,7 +146,10 @@ func test_a_late_a_withdrawn_and_a_dropped_hit() -> void:
 	_tick(game, _hit(f))
 	f.state = S.SPOT_DODGE
 	_tick(game)
-	assert_false(game.bubbles[0].visible, "dodged out: no bubble")
+	assert_true(game.bubbles[0].visible, "dodged out: it closes")
+	for k in 4:
+		_tick(game)
+	assert_false(game.bubbles[0].visible, "and is gone after 4 frames")
 	f.state = S.SHIELD
 	_tick(game)
 	assert_eq([_ask(game, "age"), _ask(game, "hit_age")], [0, -1], "up again: a new bubble without the old ripple")

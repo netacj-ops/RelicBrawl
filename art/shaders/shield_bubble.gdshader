@@ -3,7 +3,9 @@
 // with a bronze rim: a Bayer-dithered tint (clear in the middle, denser at the edge), a hard rim, a sheen that travels
 // round it, a slow breath, twinkles and a ripple where it is hit (both real pixelfx frames, tools/art/fx/shield_fx.py).
 // As it weakens it shrinks (the quad, by Fighter.shield_circle()), turns a dull ember red and gains a dark outline, so
-// it still reads on sand. Worked out per art pixel and per tick (2 sim frames): nothing blends between pixels or
+// it still reads on sand. While held a bright band crosses the glass, the rim wobbles by 1 px and cracks grow in from
+// the edge of a weak one; a hit dents the rim where it landed.
+//  Worked out per art pixel and per tick (2 sim frames): nothing blends between pixels or
 // drawings, and nothing here reads a clock: view/main.gd hands it sim frames. docs/handoff/shield-bubble.md.
 shader_type canvas_item;
 
@@ -23,6 +25,7 @@ const vec3 INK = vec3(0.157, 0.094, 0.047);      // #28180c: the weak shield's o
 const vec3 GILT = vec3(0.980, 0.863, 0.588);     // #fadc96
 const vec3 EMBER = vec3(0.56, 0.17, 0.12);       // a dull ember red: the weak shield
 const vec3 EMBER_LIT = vec3(0.824, 0.275, 0.165);  // #d2462a, its rim
+const int BAND = 45;             // ticks from one bright band across the glass to the next (1.5 s)
 const int SHEEN_LAP = 96;        // ticks for the sheen to go round once (3.2 s)
 const int BREATH = 72;           // ticks for one breath (2.4 s): 4 held levels up, 4 down
 const float BAYER[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -36,6 +39,13 @@ void fragment() {
 	vec2 p = cell + 0.5 - px * 0.5;            // this art pixel's centre, from the bubble's
 	float r = px * 0.5 - 1.0;
 	float d = length(p);
+	float ang = atan(p.y, p.x);                // y down: the top is -PI/2
+	if (r > 14.0) {
+		r -= step(0.45, sin(ang * 3.0 + float(tick * 2 / 5) * 0.9));  // the rim's wobble, 12 steps a second
+		if (hit_age >= 0 && hit_age < 3) {         // the dent where it was hit, 3 drawings, always inward
+			r -= floor((7.0 - 2.0 * float(hit_age)) * smoothstep(0.78, 0.98, dot(p / max(d, 0.5), hit_dir)) + 0.5);
+		}
+	}
 	float bay = (BAYER[int(mod(cell.y, 4.0)) * 4 + int(mod(cell.x, 4.0))] + 0.5) / 16.0;
 	vec4 c = vec4(0.0);
 	float weak = pow(1.0 - health, 1.5);
@@ -45,13 +55,29 @@ void fragment() {
 	if (d < r && (age > 0 || bay < 0.5)) {
 		vec3 col = mix(colour, EMBER, weak * 0.6);  // not all the way: whose bubble it is must still show
 		vec3 light = mix(col, vec3(1.0), 0.45 * (1.0 - weak));   // the weak shield loses its shine
-		float ang = atan(p.y, p.x);            // y down: the top is -PI/2
 		int b = (tick % BREATH) / (BREATH / 8);
 		float breath = float(b < 4 ? b : 7 - b);                       // 0 1 2 3 3 2 1 0
 		float bump = (hit_age >= 0 && hit_age < 3) ? 0.08 : 0.0;       // a hit: one dither level denser, 3 drawings
 		float k = d / r;
 		float dens = 0.03 + 0.62 * pow(k, 2.6) + 0.025 * breath + bump + 0.3 * weak;  // the weak one: a denser, redder ember
 		c = vec4(col, dens > bay ? 0.36 + 0.15 * weak : 0.07 + 0.1 * weak);                       // the soft dither: clear middle, denser edge
+		// the bright band: a slanted stripe that crosses in 1 s, its edges dithered
+		float band = abs((p.x + p.y * 0.5) / r - mix(-1.5, 1.5, float(tick % BAND) / 30.0));
+		if (band < 0.09 || (band < 0.17 && bay < 0.5)) {
+			c = vec4(light, 0.42 - 0.14 * weak);
+		}
+		// the cracks of a weak shield: 6 jagged lines from the edge inward, longer as it weakens
+		for (int s = 0; s < 6; s++) {
+			float a = (float(s) + 0.7 * hash(float(s) + 3.0)) * TAU / 6.0;
+			float along = dot(p, vec2(cos(a), sin(a)));
+			float n = along / 5.0;
+			float seed = float(s) * 31.0;
+			float jag = (mix(hash(floor(n) + seed), hash(floor(n) + 1.0 + seed), fract(n)) - 0.5) * 7.0;
+			float into = clamp((0.6 - health) / 0.4, 0.0, 1.0) * (0.45 + 0.4 * hash(seed + 0.5));
+			if (along > r * (1.0 - into) && abs(dot(p, vec2(-sin(a), cos(a))) - jag) < 0.8) {
+				c = vec4(mix(GILT, vec3(1.0), 0.4), 0.85);
+			}
+		}
 		// the glass highlight: a short arc on the upper left, its ends dithered
 		float hl = 1.0 - abs(ang + 2.25) / 0.5;
 		if (d >= r - 7.0 && d < r - 5.0 && hl > 0.0 && r > 14.0 && (hl > 0.35 || bay < 0.5)) {
@@ -70,7 +96,7 @@ void fragment() {
 		}
 		// the twinkles: pixelfx collect-burst's own wink, at a new spot each time, fewer as the shield weakens
 		for (int s = 0; s < 3; s++) {
-			int period = s == 0 ? 53 : (s == 1 ? 71 : 97);             // uneven on purpose: they never fall in step
+			int period = s == 0 ? 29 : (s == 1 ? 41 : 53);             // uneven on purpose: they never fall in step
 			int t = (tick + s * 29) % period;
 			float turn = float((tick + s * 29) / period) * 3.0 + float(s);
 			if (t < 18 && health > float(s) * 0.3 + 0.1 && r > 12.0) {
