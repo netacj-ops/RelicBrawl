@@ -364,18 +364,16 @@ func test_the_results_name_the_players() -> void:
 	add_child_autofree(screen)
 	var figs: Array = screen.find_children("*", "FramePlayer", true, false)
 	assert_eq(figs[0].scale.x, -2.0, "the winner keeps the facing he won with")
-	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_has(texts, "RONIN WINS", "the fighter, as on Ultimate")
-	assert_has(texts, "Ronin · Neta")
-	assert_has(texts, "Gladiator · CPU", "tagged as the HUD tags him")
+	var said := func(s: ResultsScreen) -> Array: return s.rows.map(func(r: Dictionary) -> Array: return [r.place, r.fighter, r.tag, r.who])
+	assert_eq(screen.title, "RONIN WINS", "the fighter, as on Ultimate")
+	assert_eq(said.call(screen), [[1, "ronin", "P1", "Neta"], [2, "gladiator", "P2", "CPU"]], "tagged as the HUD tags him")
 	var twins := Sim.new(2, 1, 3, null, null, PackedStringArray(["ronin", "ronin"]))
 	twins.fighters[1].lives = 0
 	twins.fighters[1].state = Fighter.State.OUT
 	var mirror := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["", "CPU"]))
 	add_child_autofree(mirror)
-	var mt: Array = mirror.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_has(mt, "P1 RONIN WINS", "a person by his port")
-	assert_has(mt, "Ronin · CPU", "and the loser still listed, out of all his stocks")
+	assert_eq(mirror.title, "P1 RONIN WINS", "a person by his port")
+	assert_eq(said.call(mirror)[1], [2, "ronin", "P2", "CPU"], "and the loser still listed, out of all his stocks")
 	twins.fighters[0].lives = 0
 	twins.fighters[0].state = Fighter.State.OUT
 	twins.fighters[0].out_frame = 900
@@ -383,15 +381,14 @@ func test_the_results_name_the_players() -> void:
 	twins.fighters[1].state = Fighter.State.IDLE
 	var cpu_won := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["", "CPU"]), [false, true] as Array[bool])
 	add_child_autofree(cpu_won)
-	var ct: Array = cpu_won.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_has(ct, "CPU RONIN WINS", "the HUD's tag, not P2")
-	assert_has(ct, "Ronin · P1", "and P1's 2nd-place row after his three falls")
+	assert_eq(cpu_won.title, "CPU RONIN WINS", "the HUD's tag, not P2")
+	assert_eq(said.call(cpu_won), [[1, "ronin", "cpu", ""], [2, "ronin", "P1", ""]], "and P1's 2nd-place row after his three falls")
 	sim = Sim.new(2, 1, 3)
 	sim.fighters[1].lives = 0
 	sim.fighters[1].state = Fighter.State.OUT
 	var old := ResultsScreen.new(sim, colours, 3, false)
 	add_child_autofree(old)
-	assert_has(old.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "PLAYER 1 WINS", "no names: as before")
+	assert_eq(old.title, "PLAYER 1 WINS", "no names: as before")
 
 
 ## Fable flow-view #1: online, one Esc or one press of the pad's bottom button on the results left the session. Esc

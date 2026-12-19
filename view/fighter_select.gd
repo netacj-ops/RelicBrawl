@@ -49,7 +49,7 @@ const ART := "res://art/ui/arena/%s.png"
 ## Painted pieces that have no code-drawn twin: shown only when art/ui/painted/select_<name>.png exists.
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
-const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
+const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/+%"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
 const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.5 s (was 4.5, 2.4 s)

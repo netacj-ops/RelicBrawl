@@ -14,8 +14,7 @@ const FEET := 410.0
 const LIT := 24  # the first light comes up as the transition clears; the others STAGGER after each other
 const STAGGER := 6
 const SLAM := 48  # VS lands, after the last light
-const CPU_SEAL := Color(0.44, 0.42, 0.47)  # the select's grey coin
-const UNDER := Color("0c0808")
+const UNDER := Tempest.UNDER
 const TIPS: PackedStringArray = ["TAP DOWN IN THE AIR TO FALL FASTER.", "PRESS TWO JUMP BUTTONS AT ONCE FOR A SHORT HOP.",
 	"LET GO OF SHIELD JUST BEFORE A HIT TO PARRY IT.", "A MOVE USED AGAIN AND AGAIN GETS WEAKER.",
 	"CROUCH TO TAKE LESS KNOCKBACK.", "DODGE TOO OFTEN AND YOUR DODGES GET SLOWER."]
@@ -36,12 +35,7 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	layer = 10
 	_title = String(StageView.info(stage_id).get("name", stage_id)).to_upper()
 	_seats = seats
-	_stage.show_stage(stage_id)
-	_stage.scale = Vector2(2, 2)  # the fighters' own pixel size
-	_stage.position = Vector2(-StageView.SCREEN.x / 2.0, FEET - float(StageView.info(stage_id).geometry.main[1]) * 4.0)  # its painted floor (sim px, 2 to a StageView px) under their feet
-	var dusk: float = DARKER.get(stage_id, DUSK)
-	_stage.modulate = Color(dusk, dusk, dusk)
-	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	set_scene(_stage, stage_id)
 	add_child(_stage)
 	_under.draw.connect(_draw_lights.bind(false))
 	add_child(_under)
@@ -59,6 +53,16 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	_over.draw.connect(_draw_over)
 	add_child(_over)
 	_show()
+
+
+## `stage` as the scene behind a line of fighters, here and on the results: sunk to dusk, its floor at FEET.
+static func set_scene(stage: StageView, stage_id: String) -> void:
+	stage.show_stage(stage_id)
+	stage.scale = Vector2(2, 2)  # the fighters' own pixel size
+	stage.position = Vector2(-StageView.SCREEN.x / 2.0, FEET - float(StageView.info(stage_id).geometry.main[1]) * 4.0)  # its painted floor (sim px, 2 to a StageView px) under their feet
+	var dusk: float = DARKER.get(stage_id, DUSK)
+	stage.modulate = Color(dusk, dusk, dusk)
+	stage.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _physics_process(_delta: float) -> void:
@@ -104,18 +108,10 @@ func _draw_over() -> void:
 ## Seat i's plaque: his fighter's name, his coin on its left end, his own name or level under it.
 func _draw_plaque(i: int) -> void:
 	var s: Dictionary = _seats[i]
-	var r := Rect2(s.x - 75, FEET + 22, 150, 22)
-	Tempest.plaque(_over, r, true)
-	Tempest.carve(_over, r.get_center() + Vector2(4, 0), String(s.fighter).capitalize().to_upper(), 15, Tempest.PLAQUE_INK, Tempest.PLAQUE_SHADE)
-	var at := Vector2(r.position.x, r.get_center().y)
-	var face: Color = CPU_SEAL if s.cpu else s.colour
-	_over.draw_texture(Tempest.piece("coin_face_11"), at - Vector2(12, 12), face)
-	_over.draw_texture(Tempest.piece("coin_rim_11"), at - Vector2(12, 12))
 	var tag: String = "cpu" if s.cpu else "P%d" % (i + 1)
-	var pale: bool = face.get_luminance() > 0.5  # cream would not read on a light coin
-	Tempest.pixels(_over, at, tag, Tempest.PLAQUE_SHADE if pale else Tempest.CREAM, face if pale else face.darkened(0.6))
+	Tempest.nameplate(_over, Vector2(s.x, FEET), s.fighter, s.colour, tag)
 	if s.words != tag:  # an unnamed player's "P2" is already on his coin
-		Tempest.pixels(_over, Vector2(s.x, r.end.y + 8), String(s.words).to_upper(), Tempest.CREAM, UNDER)
+		Tempest.pixels(_over, Vector2(s.x, FEET + 52), String(s.words).to_upper(), Tempest.CREAM, UNDER)
 
 
 func _input(event: InputEvent) -> void:

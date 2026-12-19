@@ -1,20 +1,29 @@
 class_name ResultsScreen
 extends CanvasLayer
-## The results (the owner: "the rest of the ui like this player wins needs to be in our theme"): over the frozen fight,
-## a slow plum fade; the winner large, in his victory pose, graded into the dusk; his name in Cinzel in his colour
-## between thin rules, like THE TEMPEST; every player's place, stocks left and falls; and two themed buttons:
-## again (Enter or Start) and choose a stage (Esc or Back) — online, again and leave. view/main.gd opens it a second
-## after the last KO and acts on its signals. Calm: a fade and the light rain, nothing loud.
+## The results, open on the scene (the owner: no cards, frames or boxes): the stage they fought on sunk to dusk
+## (VersusScreen.set_scene), everyone on its floor in place order, each in his own light with his name on a plaque, his
+## place, stocks and falls under it; the winner, in his victory pose, stands first and is named in gilt over them. Two
+## open words: again (Enter or Start) and choose a stage (Esc or Back) - online, again and leave. view/main.gd opens it
+## after the last KO and acts on its signals. Calm: a fade, then the words one after another, nothing loud.
 
 signal again
 signal back
 
-const GRADE := Color(0.9, 0.85, 0.9)
 const FADE := 0.6  # seconds the screen fades in over the frozen fight
 const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the fade is done, so all of it is seen
 const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
+const FEET := VersusScreen.FEET
+const TITLE_AT := 0.35  # seconds: the winner's name, then each fighter's words STAGGER apart, then the buttons
+const STAGGER := 0.12
+const COINS := 5  # more stocks than this are a number
 
-var _figure: FramePlayer
+var title := ""
+var note := ""  # a message for the players (view/main.gd: the HUD's is under this screen)
+var rows: Array[Dictionary] = []  # in place order: {i, place, left, falls, fighter, who, tag, x}
+var _colours: Array[Color] = []
+var _lives := 0
+var _figure: FramePlayer  # the winner, null in a draw
+var _others: Array[FramePlayer] = []
 var _names := PackedStringArray()
 var _sim_names := PackedStringArray()  # each player's fighter, "gladiator"
 var _bots: Array[bool] = []  # who is a CPU: a typed name may start with "CPU" too
@@ -22,128 +31,74 @@ var _online := false
 var _t := 0.0
 var _armed: BaseButton = null
 var _buttons: Array[Button] = []  # again, back: disabled until the reveal ends
+var _sprig: Texture2D = Tempest.painted("results_laurel_small")  # held here: a texture let go of after _draw shows white
+var _stage := StageView.new()
+var _under := Node2D.new()  # the lights, under the fighters
+var _over := Node2D.new()  # the plaques and the words
 
 
 ## sim: the ended match; colours: the players'; start_lives: each one's stocks at the start; online: the buttons say
 ## leave, not choose a stage.
 ## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N". `bots`: who is a CPU.
-func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = []) -> void:
+## `stage_id`: where they fought; `alts`: each player's second cloth (main.gd, alt_swap).
+func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
+		stage_id := "", alts: Array[Dictionary] = []) -> void:
 	_names = names
 	_bots = bots
 	_online = online
+	_colours = colours
+	_lives = start_lives
 	for n in sim.fighter_names:
 		_sim_names.append(String(n))
 	layer = 8  # over the HUD (5), under the menus (10)
-	add_child(Transition.Calm.new())  # the frozen fight, drained a little, under the fade
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.modulate.a = 0.0
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(root)
 	create_tween().tween_property(root, "modulate:a", 1.0, FADE)
-	var dim := ColorRect.new()
-	dim.color = Color(Tempest.INK, 0.72)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(dim)
-	Tempest.stone(root, 0.18)
-	var rain := Tempest.Rain.new()
-	rain.alpha = 0.18
-	root.add_child(rain)
+	VersusScreen.set_scene(_stage, stage_id if stage_id in StageView.IDS else StageView.IDS[0])
+	root.add_child(_stage)
+	root.add_child(_under)
 	var w: int = sim.winner()
-	if w >= 0:  # the winner, twice his size, in a soft pool of warm light, on a soft shadow
-		var glow := TextureRect.new()
-		var ramp := Gradient.new()
-		ramp.set_color(0, Color(Tempest.GOLD, 0.16))
-		ramp.set_color(1, Color(Tempest.GOLD, 0.0))
-		var light := GradientTexture2D.new()
-		light.gradient = ramp
-		light.fill = GradientTexture2D.FILL_RADIAL
-		light.fill_from = Vector2(0.5, 0.5)
-		light.fill_to = Vector2(0.5, 0.0)
-		light.width = 64
-		light.height = 64
-		glow.texture = light
-		glow.stretch_mode = TextureRect.STRETCH_SCALE
-		glow.position = Vector2(80, 180)
-		glow.size = Vector2(360, 330)
-		root.add_child(glow)
-		var shadow := Panel.new()
-		var oval := StyleBoxFlat.new()
-		oval.bg_color = Color(0, 0, 0, 0.28)
-		oval.set_corner_radius_all(8)
-		shadow.add_theme_stylebox_override("panel", oval)
-		shadow.position = Vector2(196, 438)
-		shadow.size = Vector2(128, 12)
-		root.add_child(shadow)
-		var name: String = sim.fighter_names[w] if not sim.fighter_names.is_empty() else "gladiator"
-		_figure = FramePlayer.new(name)
-		_figure.position = Vector2(260, 446)
-		var face: int = sim.fighters[w].facing
-		_figure.scale = Vector2(2.0 if face >= 0 else -2.0, 2.0)  # twice his size, turned the way he won
-		_figure.modulate = GRADE
-		var holder := Node2D.new()
-		holder.add_child(_figure)
-		root.add_child(holder)
-	var plate := PanelContainer.new()  # the filigree frame round the places (the theme's panel)
-	plate.position = Vector2(452, 56)
-	plate.custom_minimum_size = Vector2(476, 0)
-	root.add_child(plate)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	plate.add_child(col)
-	var title: String = "DRAW" if w < 0 else "%s WINS" % _fighter(w).to_upper()
-	var who := Tempest.heading(title, 48 if title.length() <= 12 else 36)  # a 10-letter name still fits the column
-	if w >= 0:
-		who.material = null  # his colour, not gilt: the emboss shadow stays
-		who.add_theme_color_override("font_color", colours[w].lightened(0.45))
-	col.add_child(who)
-	var sub := Tempest.heading("V I C T O R Y" if w >= 0 else "N O   V I C T O R", 14)
-	var sprig: Texture2D = Tempest.painted("results_laurel_small")
-	if w >= 0 and sprig != null:  # a gilt laurel sprig either side of VICTORY
-		var victory := HBoxContainer.new()
-		victory.alignment = BoxContainer.ALIGNMENT_CENTER
-		victory.add_theme_constant_override("separation", 10)
-		victory.add_child(_sprig(sprig, true))
-		victory.add_child(sub)
-		victory.add_child(_sprig(sprig, false))
-		col.add_child(victory)
-	else:
-		col.add_child(sub)
-	col.add_child(Tempest.divider(220))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
-	col.add_child(gap)
-	for row: Array in placings(sim, start_lives):
-		col.add_child(_row(row, colours))
-	var gap2 := Control.new()
-	gap2.custom_minimum_size = Vector2(0, 22)
-	col.add_child(gap2)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 14)
-	col.add_child(buttons)
-	_buttons = [Menu.add_button(buttons, "Again", again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
+	title = "DRAW" if w < 0 else "%s WINS" % _fighter(w).to_upper()
+	var placed := placings(sim, start_lives)
+	for k in placed.size():
+		var i: int = placed[k][1]
+		var cpu: bool = i < bots.size() and bots[i]
+		var tag: String = "cpu" if cpu else "P%d" % (i + 1)
+		var who: String = names[i] if i < names.size() and names[i].to_upper() != tag.to_upper() else ""  # an unnamed player's "P2" is on his coin
+		var named: bool = i < _sim_names.size() and _sim_names[i] != ""
+		rows.append({"i": i, "place": placed[k][0], "left": placed[k][2], "falls": placed[k][3], "who": who, "tag": tag,
+			"fighter": _sim_names[i] if named else "Player %d" % (i + 1),
+			"x": StageView.SCREEN.x / 2.0 + (k - (placed.size() - 1) / 2.0) * (300.0 if placed.size() == 2 else 200.0)})
+		var f := FramePlayer.new(_sim_names[i] if named else "gladiator")
+		f.position = Vector2(rows[k].x, FEET)
+		var face: int = sim.fighters[i].facing if i == w else -1  # the winner is turned the way he won; the others face him
+		if w < 0 and rows[k].x <= StageView.SCREEN.x / 2.0:
+			face = 1
+		f.scale = Vector2(2.0 if face >= 0 else -2.0, 2.0)  # twice his size
+		root.add_child(f)
+		f.set_light({})
+		f.set_alt(alts[i] if i < alts.size() else {})
+		if i == w:
+			_figure = f
+		else:
+			_others.append(f)
+	root.add_child(_over)
+	_under.draw.connect(_draw_lights.bind(false))
+	_over.draw.connect(_draw_over)
+	_buttons = [Tempest.Word.add(root, Rect2(320, 484, 160, 26), "Again", again.emit),
+		Tempest.Word.add(root, Rect2(468, 484, 200, 26), "Leave" if online else "Choose a stage", back.emit)]
 	if online:  # Esc and Back ask first (view/main.gd _ask_leave): one press by mistake must not end the session
-		root.add_child(Menu.HintBar.new("Enter: again      Esc twice: leave", "Start: again      Back twice: leave", true))
-	else:  # decision 152; at the top, as the HUD's cards are along the foot
-		root.add_child(Menu.HintBar.new("Enter: again      Esc: choose a stage", "Start: again      Bottom button: choose a stage", true))
+		root.add_child(Menu.OpenHint.new("Enter: again      Esc: leave, twice", "Start: again      Back: leave, twice", 524))
+	else:  # decision 152
+		root.add_child(Menu.OpenHint.new("Enter: again      Esc: choose a stage", "Start: again      Bottom button: choose a stage", 524))
 	for b: Button in _buttons:
 		b.disabled = true  # unseen results are not skipped: both wait for the reveal
-	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the buttons
-	for k in col.get_child_count():
-		var part: Control = col.get_child(k)
-		part.modulate.a = 0.0
-		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
-	reveal.finished.connect(_unlock)
+		b.modulate.a = 0.0
+	_show()
 	Sfx.ui("results_reveal")
-
-
-static func _sprig(tex: Texture2D, flip: bool) -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = tex
-	r.flip_h = flip
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	return r
 
 
 ## The reveal is over: the buttons work, Again has the focus.
@@ -179,35 +134,76 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 	return rows
 
 
-func _row(row: Array, colours: Array[Color]) -> Control:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 12)
-	var chip := ColorRect.new()
-	chip.color = colours[row[1]]
-	chip.custom_minimum_size = Vector2(4, 26)
-	line.add_child(chip)
-	var place := Label.new()
-	place.text = PLACES[row[0] - 1]
-	place.add_theme_font_override("font", Tempest.HEAD)
-	place.add_theme_color_override("font_color", Tempest.GOLD if row[0] == 1 else Tempest.CREAM)
-	place.custom_minimum_size = Vector2(60, 0)
-	line.add_child(place)
-	var name := Label.new()
-	name.text = _name(row[1])
-	name.custom_minimum_size = Vector2(170, 0)  # "Gladiator · CPU 2"
-	line.add_child(name)
-	var stats := Label.new()
-	stats.text = "Stocks %d     Falls %d" % [row[2], row[3]]
-	stats.add_theme_color_override("font_color", Tempest.MUTED)
-	line.add_child(stats)
-	return line
+## Ticks since the part that comes up at `at` seconds did, -1 before.
+func _since(at: float) -> int:
+	return maxi(int((_t - at) * 60.0), -1) if _t >= at else -1
 
 
-## A row's name: the fighter, then who played him as the HUD tags him, "Gladiator · CPU", "Gladiator · Neta".
-func _name(i: int) -> String:
-	var who: String = _names[i] if i < _names.size() and _names[i] != "" else "P%d" % (i + 1)
-	var f: String = _sim_names[i].capitalize() if i < _sim_names.size() else "Player %d" % (i + 1)
-	return "%s · %s" % [f, who]
+## How far below its place a part still is: it settles from 8 px low in held drawings, as VS does.
+func _low(since: int) -> int:
+	var rise: Array = Tempest.Motion.RISE[0 if Transition.reduced else 8]
+	return rise[mini(since / Tempest.Motion.TICKS, rise.size() - 1)]
+
+
+func _words_at(k: int) -> float:
+	return TITLE_AT + (k + 1) * STAGGER
+
+
+func _draw_lights(front: bool) -> void:
+	for k in rows.size():
+		Tempest.field(_over if front else _under, Vector2(rows[k].x, FEET), Tempest.CPU_LIGHT if rows[k].tag == "cpu" else _colours[rows[k].i],
+			int(_t * 60.0), _since(_words_at(k)), true, front)
+
+
+func _draw_over() -> void:
+	_draw_lights(true)
+	for k in rows.size():
+		var since := _since(_words_at(k))
+		if since >= 0:
+			_draw_words(rows[k], _low(since))
+	var up := _since(TITLE_AT)
+	if up < 0:
+		return
+	var mid := Vector2(StageView.SCREEN.x / 2.0, 40 + _low(up))
+	var size: int = 30 if Tempest.carve_width(title, 30) < 800.0 else 22
+	if _figure != null:  # his seal before his name
+		var w: float = Tempest.carve_width(title, size)
+		Tempest.seal(_over, Vector2(roundf(mid.x - w / 2.0 - 4), mid.y), _colours[rows[0].i], rows[0].tag)
+		mid.x += 15
+	Tempest.carve(_over, mid, title, size, Tempest.PLAQUE_INK, Tempest.UNDER)
+	var under := Vector2(StageView.SCREEN.x / 2.0, 70 + _low(up))
+	var half: float = Tempest.pixels(_over, under, "V I C T O R Y" if _figure != null else "N O   V I C T O R", Tempest.CREAM, Tempest.UNDER) / 2.0
+	if note != "":
+		Tempest.pixels(_over, Vector2(under.x, 96), note.to_upper(), Tempest.GOLD, Tempest.UNDER)
+	if _figure != null and _sprig != null:  # a gilt laurel sprig either side of VICTORY
+		_over.draw_texture_rect(_sprig, Rect2(roundf(under.x - half - 34), under.y - 12, -24, 24), false)
+		_over.draw_texture(_sprig, Vector2(roundf(under.x + half + 10), under.y - 12))
+
+
+## Under a fighter's feet: his plaque, then his place and who played him, then his stocks and falls.
+func _draw_words(row: Dictionary, low: int) -> void:
+	var feet := Vector2(row.x, FEET + low)
+	var first: bool = row.place == 1
+	Tempest.nameplate(_over, feet, row.fighter, _colours[row.i], row.tag, first)
+	var place: String = PLACES[row.place - 1].to_upper()
+	var wide: int = Tempest.pixel_width(place) + (Tempest.pixel_width(row.who) + 12 if row.who != "" else 0)
+	var x: float = roundf(feet.x - wide / 2.0)
+	Tempest.pixels(_over, Vector2(x, feet.y + 53), place, Tempest.GOLD if first else Tempest.CREAM, Tempest.UNDER, -1)
+	Tempest.pixels(_over, Vector2(x + Tempest.pixel_width(place) + 12, feet.y + 53), String(row.who).to_upper(), Tempest.CREAM, Tempest.UNDER, -1)
+	var falls := "FALLS %d" % row.falls
+	if _lives > COINS:
+		Tempest.pixels(_over, feet + Vector2(0, 66), "STOCKS %d  %s" % [row.left, falls], Tempest.CREAM, Tempest.UNDER)
+		return
+	x = roundf(feet.x - (_lives * 10 + 6 + Tempest.pixel_width(falls)) / 2.0)
+	for s in _lives:  # a stock left is a small coin in his colour with a gold rim; a spent one is bare stone
+		var at := Vector2(x + s * 10 + 4, feet.y + 66)
+		var live: bool = s < row.left
+		var face: Color = (Tempest.CPU_SEAL.lightened(0.3) if row.tag == "cpu" else _colours[row.i]) if live else Tempest.PANEL_OFF
+		for band: Array in [[4, 2, Tempest.GOLD if live else Tempest.RING], [3, 1, face]]:  # a round of stacked strips: whole pixels
+			_over.draw_rect(Rect2(at - Vector2(band[0], band[1]), Vector2(band[0] * 2, band[1] * 2)), band[2])
+			_over.draw_rect(Rect2(at - Vector2(band[1], band[0]), Vector2(band[1] * 2, band[0] * 2)), band[2])
+		_over.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), face)
+	Tempest.pixels(_over, Vector2(x + _lives * 10 + 6, feet.y + 66), falls, Tempest.CREAM, Tempest.UNDER, -1)
 
 
 ## The fighter's name; in a mirror match with the HUD's tag first, "CPU Gladiator" or "P1 Gladiator".
@@ -226,9 +222,23 @@ static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray,
 
 func _process(delta: float) -> void:
 	_t += delta
-	var t: int = pose_frame()
-	if _figure != null and not _figure.play("victory", t):
+	_show()
+	var shown := _since(_words_at(rows.size()))
+	for b: Button in _buttons:
+		b.modulate.a = 1.0 if shown >= 0 else 0.0
+	if _buttons[0].disabled and shown >= 18:
+		_unlock()
+
+
+func _show() -> void:
+	var t := int(_t * 60.0)
+	_stage.at_frame(t)
+	if _figure != null and not _figure.play("victory", pose_frame()):
 		_figure.play("idle", t)
+	for k in _others.size():
+		_others[k].play("idle", t + (k + 1) * 11)  # out of step with each other
+	_under.queue_redraw()
+	_over.queue_redraw()
 
 
 ## The frame of the winner's pose now: once in full from the end of the fade (decision 52), held on its first until then.

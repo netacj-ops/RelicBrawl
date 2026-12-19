@@ -182,6 +182,31 @@ class HintBar extends Label:
 		text = pad if Menu.on_pad else keys
 
 
+## HintBar on an open scene: "Esc: resume" as the button's picture and its word in the small pixel face, its middle at `y`.
+class OpenHint extends HintBar:
+	const PICTURES := {"Stick": "stick", "Right button": "joy:1", "Bottom button": "joy:0", "Start": "joy:6"}  # else a key cap
+
+	func _init(on_keys: String, on_pad_text: String, y: float) -> void:
+		super(on_keys, on_pad_text)
+		offset_top = y - 548
+		offset_bottom = y - 532
+		for c: StringName in [&"font_color", &"font_shadow_color", &"font_outline_color"]:
+			add_theme_color_override(c, Color.TRANSPARENT)  # _draw shows the line
+
+	func _draw() -> void:
+		var x := 0.0
+		for pass_no in 2:  # measure (off the screen), then draw
+			for part in text.split("      "):
+				var at := Vector2(x, 8) if pass_no == 1 else Vector2(0, -900)
+				var key: String = part.get_slice(": ", 0)
+				var word: String = part.get_slice(": ", 1).to_upper()
+				var w: float = Tempest.button(self, at, PICTURES[key]) if PICTURES.has(key) else Tempest.cap(self, at, key.to_upper())
+				Tempest.pixels(self, at + Vector2(w + 6, 0), word, Tempest.CREAM, Tempest.UNDER, -1)
+				x += w + 6 + Tempest.pixel_width(word) + 22
+			if pass_no == 0:
+				x = roundf((size.x - x + 22) / 2.0)
+
+
 ## What a click does: a toggle flips (its toggled signal), then pressed.
 static func click(b: BaseButton) -> void:
 	if b.toggle_mode:

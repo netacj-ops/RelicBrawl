@@ -769,11 +769,12 @@ func _physics_process(_delta: float) -> void:
 ## online only once the win is decided (no guess: docs/net/DESIGN.md §3); gone if the win is taken back or a new
 ## fight starts. The HUD's GAME beat waits for the same decided win.
 func _show_results() -> void:
-	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
+	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.over == "") and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	hud.game_age = sim.frame - _won_at if won else -1
 	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip) and not _screen_open():
-		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots)  # the sim's own (audit #53)
+		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots,  # the sim's own (audit #53)
+			stage_id, Array(range(count).map(alt_swap), TYPE_DICTIONARY, &"", null))
 		results.again.connect(_confirm)
 		results.back.connect(func() -> void:
 			if net != null:
@@ -784,6 +785,8 @@ func _show_results() -> void:
 	elif (not won or _screen_open()) and results != null:  # a new fight, a taken-back win, or the stage select over it
 		results.queue_free()
 		results = null
+	if results != null:  # the HUD's lines are under this screen
+		results.note = hud.banner.replace("\n", "   ") if hud.banner != "" else (hud._message if hud._message_left > 0 else "")
 
 
 ## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.

@@ -108,3 +108,22 @@ func test_the_winners_pose_starts_after_the_fade() -> void:
 	assert_eq(screen.pose_frame(), 0, "held through the fade")
 	screen._t = ResultsScreen.FADE + 1.0
 	assert_eq(screen.pose_frame(), 60, "then from its start")
+
+
+## Four players with 10-letter names: nobody's words reach his neighbour's, and the title stays on the screen.
+func test_long_names_fit_with_four_players() -> void:
+	var names := PackedStringArray(["gladiator", "ronin", "gladiator", "ronin"])
+	var sim := Sim.new(4, 1, 5, null, null, names)
+	for i in [1, 2, 3]:
+		sim.fighters[i].lives = 0
+		sim.fighters[i].state = Fighter.State.OUT
+	var screen := ResultsScreen.new(sim, [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN] as Array[Color], 5, false,
+		PackedStringArray(["WWWWWWWWWW", "MMMMMMMMMM", "ABCDEFGHIJ", "CPU"]), [false, false, false, true] as Array[bool])
+	add_child_autofree(screen)
+	for k in 4:
+		var row: Dictionary = screen.rows[k]
+		var half: float = (Tempest.pixel_width("4TH") + 12 + Tempest.pixel_width(row.who)) / 2.0
+		assert_lt(half, 100.0, "half a place's share of the floor")
+		assert_between(row.x - 100.0, 0.0, 760.0)
+	assert_eq(screen.title, "P1 GLADIATOR WINS")
+	assert_lt(Tempest.carve_width(screen.title, 30), 800.0)

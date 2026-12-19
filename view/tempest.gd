@@ -53,6 +53,8 @@ const PLAQUE := Color("785024")  # a bronze plaque's face
 const PLAQUE_INK := Color("fadc96")  # gilt lettering on a plaque
 const CPU_LIGHT := Color(0.59, 0.63, 0.69, 0.6)  # a CPU's light in a scene: pale steel, never a player's colour
 const PLAQUE_SHADE := Color("28180c")  # its 1 px shadow
+const CPU_SEAL := Color(0.44, 0.42, 0.47)  # a CPU's grey coin
+const UNDER := Color("0c0808")  # the 1 px shadow under words on a scene
 const CRIMSON := Color("7c1c20")  # cloth
 const CRIMSON_FOLD := Color("62141a")
 const SAND := Color("96764e")  # the arena floor
@@ -201,7 +203,15 @@ static var _crisp: FontVariation = null
 
 ## Letters cut into stone or bronze, centred on `at`: the ink, and the same letters a pixel down and right. Cinzel
 ## bold with hard edges, as the fighter select's; under 12 px it falls apart, so small words are pixels().
-static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Color, under: Color) -> void:
+## `side` -1: `at` is their left end; 1: their right end.
+static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Color, under: Color, side := 0) -> void:
+	var w: float = carve_width(text, size)
+	var from := Vector2(roundf(at.x - w * (side + 1) / 2.0), roundf(at.y + (_crisp.get_ascent(size) - _crisp.get_descent(size)) / 2.0))
+	on.draw_string(_crisp, from + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, under)
+	on.draw_string(_crisp, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+
+
+static func carve_width(text: String, size: int) -> float:
 	if _crisp == null:
 		var face: FontFile = CINZEL.duplicate()
 		face.antialiasing = TextServer.FONT_ANTIALIASING_NONE
@@ -209,21 +219,18 @@ static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Col
 		_crisp = FontVariation.new()
 		_crisp.base_font = face
 		_crisp.variation_opentype = {2003265652: 700}  # "wght"
-	var w: float = _crisp.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var from := Vector2(roundf(at.x - w / 2.0), roundf(at.y + (_crisp.get_ascent(size) - _crisp.get_descent(size)) / 2.0))
-	on.draw_string(_crisp, from + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, under)
-	on.draw_string(_crisp, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	return _crisp.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## Small letters in the fighter select's 5 x 7 pixel face (capitals; a letter it lacks leaves a gap), centred on
-## `at` over the same letters a pixel down and right. Returns the width drawn.
-static func pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color) -> float:
+## `at` over the same letters a pixel down and right; `side` as carve()'s. Returns the width drawn.
+static func pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color, side := 0) -> float:
 	var widths := PackedInt32Array()
 	var total := -1
 	for ch in text:
 		widths.append(4 if ch in "cpu" else 6)
 		total += widths[-1]
-	var at_px := Vector2(at.x - total / 2.0, at.y - 3.5).round()
+	var at_px := Vector2(at.x - total * (side + 1) / 2.0, at.y - 3.5).round()
 	for i in text.length():
 		var k: int = FighterSelect.PIXELS.find(text[i])
 		if k >= 0:
@@ -232,6 +239,116 @@ static func pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under:
 			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px, letter.size), letter, ink)
 		at_px.x += widths[i]
 	return total
+
+
+## pixels()' width of a text in capitals.
+static func pixel_width(text: String) -> int:
+	return text.length() * 6 - 1
+
+
+## A player's coin seal, centred on `at`: his colour under a bronze rim, "P1" or "cpu" struck in it.
+static func seal(on: CanvasItem, at: Vector2, colour: Color, tag: String) -> void:
+	var face: Color = CPU_SEAL if tag == "cpu" else colour
+	on.draw_texture(piece("coin_face_11"), at - Vector2(12, 12), face)
+	on.draw_texture(piece("coin_rim_11"), at - Vector2(12, 12))
+	var pale: bool = face.get_luminance() > 0.5  # cream would not read on a light coin
+	pixels(on, at, tag, PLAQUE_SHADE if pale else CREAM, face if pale else face.darkened(0.6))
+
+
+## A fighter's name on the plaque under his feet, his seal on its left end: bronze, or bare stone when not `lit`.
+static func nameplate(on: CanvasItem, feet: Vector2, fighter: String, colour: Color, tag: String, lit := true) -> void:
+	var r := Rect2(feet + Vector2(-75, 22), Vector2(150, 22))
+	plaque(on, r, lit)
+	carve(on, r.get_center() + Vector2(4, 0), fighter.capitalize().to_upper(), 15, PLAQUE_INK if lit else CREAM, PLAQUE_SHADE if lit else UNDER)
+	seal(on, Vector2(r.position.x, r.get_center().y), colour, tag)
+
+
+## The 4 x 7 arrowhead beside a chosen word, its left edge and middle at `at`.
+static func arrow(on: CanvasItem, at: Vector2, right: bool, ink: Color) -> void:
+	for pass_no in 2:
+		for i in 4:
+			var h: float = 7 - 2 * i
+			on.draw_rect(Rect2(at + Vector2(i if right else 3 - i, -3 + i) + Vector2.ONE * (1 - pass_no), Vector2(1, h)), ink if pass_no else UNDER)
+
+
+## A thin bronze rule between x0 and x1 with a small gold diamond at its middle.
+static func rule(on: CanvasItem, x0: float, x1: float, y: float) -> void:
+	on.draw_rect(Rect2(x0, y, x1 - x0, 1), BRONZE_DARK)
+	on.draw_rect(Rect2(x0 + 6, y, x1 - x0 - 12, 1), BRONZE)
+	for i in range(-2, 3):
+		on.draw_rect(Rect2(roundf((x0 + x1) / 2.0) + i, y - 2 + absi(i), 1, 5 - 2 * absi(i)), GOLD)
+
+
+## A screen's title, cut over a short gold rule.
+static func title(on: CanvasItem, at: Vector2, text: String, size: int) -> void:
+	carve(on, at, text, size, PLAQUE_INK, UNDER)
+	var w: float = roundf(carve_width(text, size) - 48)
+	var r := Rect2(roundf(at.x - w / 2.0), roundf(at.y + size * 0.6), w, 1)
+	on.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), UNDER)
+	on.draw_rect(r, GOLD)
+
+
+const BUTTONS: PackedStringArray = ["mouse:1", "mouse:2", "joy:3", "joy:2", "joy:1", "joy:0", "stick", "axis:4", "axis:5",
+	"joy:9", "joy:10", "joy:6"]  # buttons.png's pictures, 20 px apart, 13 px high (the EN5 hint bar's; tools/art/ui/button_icons.py)
+const BUTTON_W: PackedInt32Array = [9, 9, 13, 13, 13, 13, 13, 15, 15, 19, 19, 13]
+
+
+## An input's picture (a Bindings code, or "stick"), its left edge and middle at `at`: the pad button or mouse button
+## meant, else a stone key cap with the key's name cut in it. Returns its width.
+static func button(on: CanvasItem, at: Vector2, code: String) -> float:
+	var k: int = BUTTONS.find(code)
+	if k >= 0:
+		on.draw_texture_rect_region(piece("buttons"), Rect2(at - Vector2(0, 6), Vector2(BUTTON_W[k], 13)), Rect2(k * 20, 0, BUTTON_W[k], 13))
+		return BUTTON_W[k]
+	return cap(on, at, Bindings.code_name(code).to_upper().replace("NUMPAD", "NUM"))
+
+
+## A stone key cap with `word` cut in it, as button().
+static func cap(on: CanvasItem, at: Vector2, word: String) -> float:
+	var r := Rect2(at - Vector2(0, 6), Vector2(pixel_width(word) + 8, 13))
+	on.draw_rect(r, BRONZE_DARK)
+	on.draw_rect(r.grow(-1), Color("a08462"))
+	on.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color("b09470"))
+	on.draw_rect(Rect2(r.position + Vector2(1, 11), Vector2(r.size.x - 2, 1)), Color("45382a"))
+	pixels(on, r.get_center() + Vector2(0, -0.5), word, PLAQUE_SHADE, Color.TRANSPARENT)
+	return r.size.x
+
+
+## An open word that can be chosen (no box, the owner): cream, gilt between two gold arrowheads while it has the focus.
+## `ask`: the text that asks for a second press; a crimson and gold line lies under it.
+class Word:
+	extends Button
+	var ask := ""
+
+	static func add(parent: Node, at: Rect2, text: String, pressed: Callable) -> Word:
+		var b := Word.new()
+		b.text = text
+		b.position = at.position
+		b.size = at.size
+		b.clip_text = true  # the box is as given, whatever the theme's letters would need
+		b.pressed.connect(pressed)
+		parent.add_child(b)
+		return b
+
+	func _init() -> void:
+		for s: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus", &"hover_pressed"]:
+			add_theme_stylebox_override(s, StyleBoxEmpty.new())
+		for c: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_disabled_color", &"font_focus_color", &"font_hover_pressed_color", &"font_shadow_color", &"font_outline_color"]:
+			add_theme_color_override(c, Color.TRANSPARENT)  # _draw cuts the word
+		add_theme_font_size_override(&"font_size", 8)
+
+	func _draw() -> void:
+		var on: bool = has_focus()
+		var word: String = text.to_upper()
+		var mid: Vector2 = (size / 2.0).round()
+		Tempest.carve(self, mid, word, 15, PLAQUE_INK if on else (GOLD if is_hovered() else CREAM), UNDER)
+		var w: float = roundf(Tempest.carve_width(word, 15) / 2.0)
+		if on:
+			Tempest.arrow(self, mid + Vector2(-w - 13, 0), true, GOLD)
+			Tempest.arrow(self, mid + Vector2(w + 9, 0), false, GOLD)
+		if text == ask:
+			draw_rect(Rect2(mid.x - w, mid.y + 10, w * 2, 1), CRIMSON)
+			draw_rect(Rect2(mid.x - w, mid.y + 11, w * 2, 1), GOLD)
 
 
 ## An arena 9-slice box (art/ui/arena/box_<kind>.png): "panel", "panel_off", "field", "button", "button_hover",
@@ -546,7 +663,7 @@ class FocusSweep:
 		if not is_instance_valid(_on):  # its screen closed
 			return
 		var b := _on as BaseButton
-		if b == null or not b.is_visible_in_tree() or covered(b):
+		if b == null or b is Word or not b.is_visible_in_tree() or covered(b):  # a band across an open word would show a box
 			return
 		var r := b.get_global_rect()
 		var since := fmod(_t, EVERY)
