@@ -101,9 +101,9 @@ his feet, hitbox radius included; the getup attack and all others from `content/
 | usmash | 61 | 37 | 57 | 24 | 87 | 66 |
 | dsmash | 67 | 40 | 69 | 36 | 16 | 26 |
 | nair | 61 | 55 | 61 | 26 | 89 | 50 |
-| fair | 70 | 46 | 2 | 4 | 90 | 32 |
-| bair | 3 | 7 | 72 | 44 | 64 | 49 |
-| uair | 17 | 19 | 8 | 5 | 101 | 61 |
+| fair | 70 | 46 | 2 | 4 | 90 | 30 |
+| bair | 3 | 4 | 72 | 44 | 64 | 49 |
+| uair | 17 | 18 | 8 | 11 | 101 | 73 |
 | dair | 49 | 20 | 48 | 25 | 20 | 34 |
 | getup_attack | 45 | 45 | 46 | 45 | 31 | 27 |
 
@@ -408,22 +408,25 @@ late hit (the blade hitting the floor, or the arc's tail). Lowest id wins when t
 
 | Move | len | Hits on | Free on | Charge | Landing lag | Damage % (edge / haft / late) | Launch (angle, bkb/kbg): edge; haft; late |
 |---|---|---|---|---|---|---|---|
-| jab1 | 27 | 6-7 | 26 | | | 2.5 | 361, 15/10 (edge and haft) |
-| jab2 | 28 | 5-7 | 27 | | | 2.5 | 361, 25/20 (haft: 361, 25/15) |
-| jab3 | 44 | 6-9 | 42 | | | 4 / 3 | 361, 60/80; 361, 55/60 |
-| ftilt | 42 | 11-14 | 40 | | | 13.5 / 9.5 | 361, 40/80; 361, 35/60 |
-| utilt | 42 | 10-15 | 40 | | | 13 / 8.5 / 7.5 (behind, late) | 95, 45/90; 90, 40/70; 100, 40/70 |
-| dtilt | 32 | 8-10 | 30 | | | 11 / 7.5 | 30, 40/70; 30, 35/50 |
-| dash_attack | 52 | 14-16, 17-20 | 50 | | | 15 / 10.5 / 8 (ground) | 50, 70/80; 50, 60/60; 60, 50/60 |
-| fsmash | 70 | 21-23, 24-27 | 68 | 9 | | 23 / 16 / 13 (ground) | 361, 45/85; 361, 50/60; 45, 60/55 |
-| usmash | 64 | 16-22 | 62 | 7 | | 19.5 / 13 | 88, 40/100; 85, 45/80 |
-| dsmash | 66 | 10-12, 21-23 | 64 | 6 | | 17 front / 19 back / 12 haft | 30, 40/90; 30, 40/95 (back); 30, 50/60 |
-| nair | 50 | 8-17 | 48 | | 9 | 11 / 7.5 | 361, 40/70; 361, 30/60 |
-| fair | 48 | 11-14 | 46 | | 9 | 14 / 10 | 361, 35/80; 361, 30/60 |
-| bair | 48 | 9-11 | 46 | | 9 | 15 / 10.5 | 361, 35/90; 361, 30/70 |
-| uair | 48 | 10-14 | 46 | | 8 | 13 / 9 | 80, 35/90; 80, 30/70 |
-| dair | 62 | 16-20 | 60 | | 10 | 17 (meteor, f17-18 only) / 12.5 / 9.5 | 270, 20/85; 60, 30/70; 60, 30/60 |
+| jab1 | 23 | 5-6 | 21 | | | 2.5 | 361, 15/10 (edge and haft) |
+| jab2 | 23 | 5-7 | 21 | | | 2.5 | 361, 25/20 (haft: 361, 25/15) |
+| jab3 | 37 | 6-9 | 34 | | | 4 / 3 | 361, 60/80; 361, 55/60 |
+| ftilt | 39 | 10-13 | 36 | | | 13.5 / 9.5 | 361, 40/80; 361, 35/60 |
+| utilt | 39 | 9-14 | 36 | | | 13 / 8.5 / 7.5 (behind, late) | 95, 45/90; 90, 40/70; 100, 40/70 |
+| dtilt | 26 | 8-10 | 23 | | | 11 / 7.5 | 30, 40/70; 30, 35/50 |
+| dash_attack | 52 | 14-20 | 49 | | | 15 / 10.5 / 8 (ground) | 50, 70/80; 50, 60/60; 60, 50/60 |
+| fsmash | 63 | 21-27 | 58 | 9 | | 23 / 16 / 13 (ground) | 361, 45/85; 361, 50/60; 45, 60/55 |
+| usmash | 64 | 16-22 | 61 | 7 | | 19.5 / 13 | 88, 40/100; 85, 45/80 |
+| dsmash | 66 | 10-12, 21-23 | 63 | 6 | | 17 front / 19 back / 12 haft | 30, 40/90; 30, 40/95 (back); 30, 50/60 |
+| nair | 50 | 8-17 | 47 | | 9 | 11 / 7.5 | 361, 40/70; 361, 30/60 |
+| fair | 41 | 10-13 | 38 | | 9 | 14 / 10 | 361, 35/80; 361, 30/60 |
+| bair | 41 | 9-11 | 38 | | 9 | 15 / 10.5 | 361, 35/90; 361, 30/70 |
+| uair | 46 | 9-13 | 43 | | 8 | 13 / 9 | 80, 35/90; 80, 30/70 |
+| dair | 57 | 15-19 | 54 | | 10 | 17 (meteor, f16-17 only) / 12.5 / 9.5 | 270, 20/85; 60, 30/70; 60, 30/60 |
 | getup_attack | 45 | 18-19, 23-24 | 45 | | | 7 | 48, 80/48 (the shared rule) |
+
+Damage and knockback above are the first draft; `content/moves/longsword.json` holds the current numbers (lengths, hit frames and first free
+frames are copied from it, 2026-12-18).
 
 Hitlag: 100 everywhere, 150 on the edge of fsmash, dsmash, fair and bair, 130 on the ftilt edge (its band stops at
 130): the heavy freeze sells the weight.

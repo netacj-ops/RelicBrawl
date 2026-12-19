@@ -64,6 +64,7 @@ STATES = {
     "jump": (14, False, [0, 3]), "fall": (24, True, [(0, "jump_k3")]), "double_jump": (24, False, [0, 5, 14]),
     "land": (8, False, [0]), "landing_lag": (16, False, [(0, "land_k1")]),
     "tumble": (32, True, [0, 11, 21]), "hit": (14, False, [(0, "hurt_k1", -8), (4, "hurt_k2"), (9, "hurt_k3", 24)]),
+    "hurt_high": (14, False, None), "hurt_low": (14, False, None), "hurt_heavy": (10, False, None),   # view/main.gd picks by launch; the heavy one runs on into the tumble
     "knockdown": (25, False, [(0, 1), (4, 1, 0, -6), (10, 1, 0, -2), (14, 1)]),   # one small bounce
     "down_wait": (80, True, [(0, "knockdown_k1")]),
     "getup": (29, False, [0, 14]), "getup_roll_f": (35, False, [(0, "getup_k1"), (5, "roll_k2"), (22, "roll_k3")]),
@@ -89,7 +90,7 @@ STATES = {
     "teeter": (48, True, [0, 24]), "shield_break": (40, False, [0]),
 }
 # How a drawing stands (place); every other one is on his feet.
-AIR = ("nair", "fair", "bair", "uair", "uairB", "dair", "dairB", "jump", "double_jump", "fall", "tumble", "air_dodge", "shield_break", "run_k2")
+AIR = ("nair", "fair", "bair", "uair", "uairB", "dair", "dairB", "jump", "double_jump", "fall", "tumble", "hurtHeavy", "air_dodge", "shield_break", "run_k2")
 PUSHES_OFF = ("jump_k0b", "jump_k1")                          # still the push off the ground: his feet stay where he is, the next drawing lifts them
 MIRRORED = ("turn",)                                         # drawn starting right and ending left; the sim has him face the new way at once
 LYING = ("knockdown", "roll_k1", "roll_k2", "getup_k0c", "getup_k1")
@@ -101,7 +102,7 @@ HELM = {"roll_k1b": 161, "roll_k1c": 160, "roll_k1d": 165, "roll_k2b": 172,
         "jab3_k1": 159, "fair_k1": 165, "dair_k1": 150, "bthrow_k3": 142, "tumble_k2": 142, "tumble_k2b": 142, "double_jump_k1c": 155, "tumble_k3": 159, "turn_k1": 168,
         "ledge_hang_k1": 162, "ledge_hang_k3": 168, "uthrow_k2": 147, "air_dodge_k1": 152,
         "shield_break_k1": 142, "double_jump_k2": 150,
-        "uairB_k1c": 122, "uairB_k2": 122, "uairB_k2a": 122, "uairB_k2b": 122, "dairB_k1b": 122, "uairB_k2c": 128, "uairB_k2d": 128, "uairB_k3": 155}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
+        "jab3_k1a": 165, "utilt_k2a": 164, "utilt_k3a": 164, "uairB_k1c": 122, "uairB_k2": 122, "uairB_k2a": 122, "uairB_k2b": 122, "dairB_k1b": 122, "uairB_k2c": 128, "uairB_k2d": 128, "uairB_k3": 155}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
 BLADE = {"uairB_k2": ((586, 272), (586, 22)), "dairB_k1b": ((586, 272), (586, 22))}   # hilt and tip by eye, drawing px, where blade() finds none
 HELM_REF = Path(__file__).with_name("keys_helm.png")   # fsmash_k2's helm, grey; its corners: lid back, lid front, chin front, chin back
 HELM_QUAD, HELM_H, HELM_SURE = [(70, 38), (186, 77), (128, 223), (32, 150)], 157.0, 0.64
@@ -445,7 +446,7 @@ def place(who, d, stood):
         x = np.nonzero(mask.any(0))[0][-1]
         y = np.nonzero(mask[:, x - int(0.2 * d["helm"]):x + 1].any(1))[0][-1] + 1
         return (x - (HANG[0] - 40 + 12) * s, y), stood         # feet row = floor: pulled_up lifts it
-    if is_one_of(who, ("tumble",)):                            # he spins round his own middle
+    if is_one_of(who, ("tumble", "hurtHeavy")):                            # he spins round his own middle
         return (d["centre"][0] - AIR_AT[0] * s, d["centre"][1] - AIR_AT[1] * s), stood
     if is_one_of(who, AIR) and who not in PUSHES_OFF:
         return (d["coat"][0] - AIR_AT[0] * s, d["coat"][1] - AIR_AT[1] * s), stood

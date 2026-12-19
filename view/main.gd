@@ -733,6 +733,7 @@ func _pad_hint() -> String:
 
 
 func _physics_process(_delta: float) -> void:
+	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
 	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
