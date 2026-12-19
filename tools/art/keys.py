@@ -39,7 +39,7 @@ FLOOR = ANCHOR[1] - 1        # the feet's lowest row ends here, as strips.py
 # number ("1b" an in-between) or another animation's "run_k1".
 MOVES = {
     "jab1": [0, 5, 13], "jab2": [0, 5, 13], "jab3": [0, 6, 14],
-    "ftilt": [0, 10, 14], "utilt": [0, 9, 13], "dtilt": [0, 8, 14], "dash_attack": [(0, "dash_attackB_k0b"), (14, "dash_attackB_k2"), (36, "dash_attackB_k3")],
+    "ftilt": [0, 10, 14], "utilt": [0, (8, "utilt_k1c"), (9, 2), 13], "dtilt": [0, 8, 14], "dash_attack": [(0, "dash_attackB_k0b"), (14, "dash_attackB_k2"), (36, "dash_attackB_k3")],
     "fsmash": [0, 21, 24, 44], "usmash": [0, 16, 20], "dsmash": [0, 10, 14, 21],
     "nair": [(0, 1), (8, "nairB_k2"), (20, "nairB_k3")],      # one full spin: front, behind, front
     "fair": [0, 10, 13], "bair": [0, 9, 15], "uair": [0, (9, "uairB_k2"), (17, "uairB_k3")], "dair": [0, 15, 18],
@@ -92,6 +92,7 @@ STATES = {
 # How a drawing stands (place); every other one is on his feet.
 AIR = ("nair", "nairB", "fair", "bair", "uair", "uairB", "dair", "dairB", "jump", "double_jump", "fall", "tumble", "hurtHeavy", "air_dodge", "shield_break", "run_k2")
 PUSHES_OFF = ("jump_k0b", "jump_k1")                          # still the push off the ground: his feet stay where he is, the next drawing lifts them
+STAND = {"utilt": 9}                                          # the frame whose drawing sets where his feet go, if not the first hit frame
 MIRRORED = ("turn",)                                         # drawn starting right and ending left; the sim has him face the new way at once
 LYING = ("knockdown", "roll_k1", "roll_k2", "getup_k0c", "getup_k1")
 STRIDE = {"walk": ("walk_k2", "walk_k1", 4), "run": ("run_k3", "run_k1", 2)}   # his planted foot goes from the first key's front foot to the second's back foot in so many drawings
@@ -102,7 +103,7 @@ HELM = {"roll_k1b": 161, "roll_k1c": 160, "roll_k1d": 165, "roll_k2b": 172,
         "jab3_k1": 159, "fair_k1": 165, "dair_k1": 150, "bthrow_k3": 142, "tumble_k2": 142, "tumble_k2b": 142, "double_jump_k1c": 155, "tumble_k3": 159, "turn_k1": 168,
         "ledge_hang_k1": 162, "ledge_hang_k3": 168, "uthrow_k2": 147, "air_dodge_k1": 152,
         "shield_break_k1": 142, "double_jump_k2": 150,
-        "dash_attackB_k0b": 178, "dash_attackB_k1y": 182, "dash_attackB_k1s": 182, "dash_attackB_k1c": 164, "dash_attackB_k2": 164, "dash_attackB_k2a": 164, "dash_attackB_k2s": 164,
+        "dash_attackB_k0b": 178, "dash_attackB_k0e": 178, "dash_attackB_k0g": 182, "dash_attackB_k1z": 182, "dash_attackB_k1s": 182, "dash_attackB_k1c": 164, "dash_attackB_k2": 164, "dash_attackB_k2a": 164, "dash_attackB_k2s": 164,
         "dash_attackB_k2c": 164, "dash_attackB_k2t": 164, "dash_attackB_k2d": 164, "dash_attackB_k3": 164, "hurtHeavy_k2b": 163, "nairB_k1b": 164, "nairB_k3": 164, "nairB_k3s": 164, "nairB_k2b": 188, "nairB_k2c": 182, "nairB_k2e": 164, "nairB_k2g": 164, "jab3_k1a": 165, "utilt_k2a": 164, "utilt_k3a": 164, "uairB_k1c": 122, "uairB_k2": 122, "uairB_k2a": 122, "uairB_k2b": 122, "dairB_k1b": 122, "uairB_k2c": 128, "uairB_k2d": 128, "uairB_k3": 155}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
 BLADE = {"dash_attackB_k1c": ((705, 549), (1016, 547)), "uairB_k2": ((586, 272), (586, 22)), "dairB_k1b": ((586, 272), (586, 22)),
          "nairB_k2a": ((635, 446), (925, 505)), "nairB_k2b": ((557, 487), (104, 415))}   # hilt and tip by eye, drawing px, where blade() finds none
@@ -429,8 +430,7 @@ def self_check():
 
 RIDES = (*STRIDE, "run_start_k4", "run_stop_k1", "run_stop_k2")  # his body rides level over the feet
 ONE_CANVAS = {"run3": "run3_k4", "walk3": "walk3_k1", "idle": "idle_k1", "fall": "fall_k1"}                               # drawn on one canvas: this one's size and place for all of them, and its floor for the run, so a leap leaves the ground (walking, each has a foot down)
-RUN_STRIDE = 20.5                                             # art px of ground per run3 drawing: his planted foot's middle goes from 19 (k3) to -22 (k5) in two
-LOOP_SPEED = {"walk": "walk_speed"}
+STEP = {"walk": 3.667, "run": 8.6}   # art px of ground per walk3 and run3 drawing: how far his planted toe goes back in a whole contact (44 in 12 steps; 47 and 56 in 6), shared out evenly
 
 
 def is_one_of(who, group):
@@ -511,7 +511,7 @@ def build(fighter, keys_dir, names):
     with ProcessPoolExecutor(6) as pool:
         studied = dict(zip(used, pool.map(study, [files[k] for k in used])))
         for name, (length, loop, hit, plan) in todo.items():
-            first = hit[0][0] if hit else 0                    # the hit key first: the others stand where it does
+            first = STAND.get(name, hit[0][0] if hit else 0)                    # the hit key first: the others stand where it does
             stood, drawn = None, {}
             for _, k, *_ in sorted(plan, key=lambda e: e[0] != first):
                 if k not in drawn:
@@ -548,11 +548,8 @@ def build(fighter, keys_dir, names):
                 e["active"] = hit
             if "charge" in data["moves"].get(name, {}):
                 e["charge"] = data["moves"][name]["charge"]
-            if set_name(name, "k1") not in drawn and "run3_k1" in drawn:
-                e["ground"] = RUN_STRIDE
-            elif name in LOOP_SPEED and name in timing and set(drawn) == {set_name(name, h[0]) for h in timing[name]}:
-                speed = json.loads((ROOT / f"content/fighters/{fighter}.json").read_text("utf-8"))["tuning"][LOOP_SPEED[name]]
-                e["ground"] = round(speed / SUB * 2 * length / len(plan), 3)   # at full speed each drawing shows for its hold
+            if f"{name}3_k1" in drawn:
+                e["ground"] = STEP[name]
             elif name in STRIDE:                               # main.gd steps one drawing for this much ground, so the foot stays put
                 a, b, steps = STRIDE[name]
                 e["ground"] = round((drawn[a][2][1] - drawn[b][2][0]) / steps, 3)

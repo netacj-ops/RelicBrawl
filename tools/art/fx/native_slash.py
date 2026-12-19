@@ -190,13 +190,6 @@ def on_blade(who, m, cache):
             yaw = YAW[m]
             now = max(f for f in yaw if f <= g)
             age = g - now
-        if age > len(fade) or (m not in YAW and e["blades"][now] is None):
-            continue
-        while m not in YAW and path[0] > 0 and e["at"][now] - e["at"][path[0]] < LEAD and abs(swept + turn(path[0] - 1, path[0])) <= MAXSWEEP:
-            swept += turn(path[0] - 1, path[0])
-            path.insert(0, path[0] - 1)
-            if abs(swept) >= SWEEP:
-                break
         if m == "dash_attack":     # a stab straight ahead: only pixelfx's thrust, behind him, its point on his
             if (m, g) in SPIKE:
                 dart = cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92].copy()
@@ -204,6 +197,13 @@ def on_blade(who, m, cache):
                 dart[..., 3] = dart[..., 3] * OPACITY * ~figure(who, e, g)[ty - 12:ty + 12, tx - 72:tx]
                 cell[ty - 12:ty + 12, tx - 72:tx] = dart
             continue
+        if age > len(fade) or (m not in YAW and e["blades"][now] is None):
+            continue
+        while m not in YAW and path[0] > 0 and e["at"][now] - e["at"][path[0]] < LEAD and abs(swept + turn(path[0] - 1, path[0])) <= MAXSWEEP:
+            swept += turn(path[0] - 1, path[0])
+            path.insert(0, path[0] - 1)
+            if abs(swept) >= SWEEP:
+                break
         if len(path) < 2 and m not in YAW:
             continue
         k, u = np.meshgrid(np.linspace(0, 1, 500), np.linspace(1 - depth, 1.02, 160))
