@@ -349,6 +349,7 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
+	_tap(0, ATTACK)  # player 1 is in: until then a click on a fighter is his own pick
 	screen._coins[2] = screen._coin_at(2)
 	click.position = screen._coins[2]
 	screen._input(click)
@@ -357,6 +358,18 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	screen._input(click)
 	assert_eq(screen._mouse_cpu, -1)
 	assert_eq(screen._ids[screen.cursor[2]], "ronin", "and the next click drops it on the Ronin")
+
+
+func test_a_click_on_a_fighter_picks_him_with_a_cpus_chip_on_him() -> void:
+	screen._coins[2] = screen._coin_at(2)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = screen._coins[2]
+	screen._input(click)
+	assert_eq(screen._mouse_cpu, -1, "the CPU's chip stays down while player 1 picks")
+	assert_true(screen.picked[0], "he picked")
+	assert_eq(screen.cursor[0], screen.cursor[2], "the fighter under the chip")
 
 
 func test_eight_seats_fit_the_screen() -> void:

@@ -510,8 +510,9 @@ func _input(event: InputEvent) -> void:
 			_at[held] = _slot_of(cursor[held])
 			_show()
 			return
-		for p in _cpu.size():  # a click on a CPU's chip lifts it
-			if _cpu[p] and _coins[p].distance_to(click.position) < 12.0:
+		var picking: bool = not _cpu.is_empty() and not _cpu[0] and not picked[0]
+		for p in _cpu.size():  # a click on a CPU's chip lifts it, but player 1's own pick comes first: the chip sits on the bust
+			if _cpu[p] and not picking and _coins[p].distance_to(click.position) < 12.0:
 				_mouse_cpu = p
 				_free[p] = click.position
 				Tempest.Sound.play("click")
