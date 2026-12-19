@@ -76,6 +76,60 @@ func test_every_state_draws_him() -> void:
 
 
 ## Each of his 16 moves from start to end on each fighter, then each of theirs on him: it hits, and every frame draws him.
+## The sword goes up to his shoulder as a walk starts and comes down as it stops; anything else he does drops that at once.
+func test_the_steps_between_his_stand_and_his_walk() -> void:
+	var game := _game(["knight", "knight"])
+	var f: Fighter = game.sim.fighters[0]
+	var got: Array = []
+	for s: Array in [[S.IDLE, 20], [S.WALK, 0], [S.WALK, 6], [S.WALK, 7], [S.IDLE, 0], [S.IDLE, 6], [S.WALK, 1], [S.CROUCH, 0], [S.IDLE, 0]]:
+		f.state = s[0]
+		f.state_frame = s[1]
+		got.append(game._anim(0, f)[0])
+	assert_eq(got, ["idle", "walk_start", "walk_start", "walk", "walk_stop", "idle", "walk_start", "crouch", "idle"])
+
+
+func test_his_down_air_still_spikes() -> void:
+	var spikes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json")).moves.dair.hitboxes.filter(func(h: Dictionary) -> bool: return int(h.angle) == 270)
+	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 17, 18])
+
+
+## A mirror match's second Knight changes every cloth colour keys.py draws, by exact colour.
+func test_every_cloth_colour_has_its_swap() -> void:
+	var from: Array = preload("res://view/main.gd").ALTS.knight.from
+	for ramp: String in ["oxblood", "indigo", "olive"]:
+		assert_eq((preload("res://view/main.gd").ALTS.knight[ramp] as Array).size(), from.size())
+	assert_string_contains((load("res://art/shaders/fighter_light.gdshader") as Shader).code, "alt_from[%d]" % from.size())
+	var strip := (load("res://art/frames/knight/nair.png") as Texture2D).get_image()
+	if strip.is_compressed():
+		strip.decompress()
+	var left := {}
+	for y in strip.get_height():
+		for x in strip.get_width():
+			var c := strip.get_pixel(x, y)
+			if c.a > 0.5 and c.r - c.b > 0.09 and c.get_luminance() > 0.47 and not from.has(c.to_html(false)):
+				left[c.to_html(false)] = true
+	assert_eq(left.keys(), [])
+
+
+## His blade comes down on the floor in front of him: dust there, once a swing.
+func test_the_forward_smash_kicks_up_dust_at_its_point() -> void:
+	var game := _game(["knight", "knight"])
+	var seen: Array = []
+	for i in 90:
+		if i == 60:  # they have landed
+			game.effects._fx.clear()
+			game.sim.fighters[0].facing = 1
+			game.sim.fighters[0]._start_attack(Moves.id_of("fsmash"), 1)
+			seen.clear()
+		game.sim.step(PackedInt32Array([N, N]))
+		game._after_step()
+		for fx: Dictionary in game.effects._fx:
+			if fx.kind == "land_dust" and not seen.has(fx.at):
+				seen.append(fx.at)
+	assert_eq(seen.size(), 1)
+	assert_almost_eq(float(seen[0].x) - float(game.sim.fighters[0].x) / Fighter.SUB, 37.0, 1.0)
+
+
 func test_every_move_as_attacker_and_victim() -> void:
 	var bad := PackedStringArray()
 	for pair: Array in [["knight", "gladiator"], ["knight", "ronin"], ["knight", "knight"], ["gladiator", "knight"], ["ronin", "knight"]]:

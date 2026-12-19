@@ -72,7 +72,7 @@ real look:
 | Jab 3 | A half step in and a diagonal cut from high on his off side down to knee height; no turn | A light launcher: 4 %, sends away |
 | Up tilt | **Kronhau** (the crown): the hilt thrown straight up over his helm, the blade vertical, then falling behind | Anti-air above and a little behind |
 | Down tilt | A low kneeling sweep along the floor | Long, low, sends at a low angle. Shin-cutter |
-| Dash attack | A running leap into a **Scheitelhau**: the sword comes straight down ahead of him and hits the floor | His longest reach (52 px, and the lunge carries it). Very punishable |
+| Dash attack | A running leap into a **Scheitelhau**: the sword comes straight down ahead of him and hits the floor | A long reach (50 px, and the lunge carries it). Very punishable |
 | Forward smash | **Zornhau**: the sword goes back over his shoulder, then down through a huge diagonal arc into the ground in front | His finisher. Edge 23 %, haft 16 %, and the ground hit 13 % |
 | Up smash | A two-handed overhead **Oberhau** in reverse: the sword sweeps from the floor in front, up over his head, down behind | Covers above and both sides; best against landings |
 | Down smash | A low sweep in front, then he turns and sweeps behind (the second is stronger) | Covers both sides, like Ike's |
@@ -85,27 +85,27 @@ real look:
 
 ## Reach on the drawn blade (2026-12-18)
 
-Every hitbox sits on the drawn sword or its slash trail. Damage, knockback, angles and frames are as before. Game px from
+Every hitbox sits on the drawn sword (or his hands and body, for the close ones), drawing by drawing. Damage, knockback, angles and frames are as before. Game px from
 his feet, hitbox radius included; the getup attack and all others from `content/moves/longsword.json`:
 
 | Move | Front before | Front now | Behind before | Behind now | Up before | Up now |
 |---|---|---|---|---|---|---|
-| jab1 | 41 | 38 | 1 | 1 | 33 | 30 |
-| jab2 | 51 | 43 | 0 | 0 | 45 | 39 |
-| jab3 | 57 | 44 | 3 | 3 | 53 | 52 |
-| ftilt | 68 | 45 | 1 | 3 | 48 | 56 |
-| utilt | 55 | 41 | 53 | 30 | 77 | 66 |
-| dtilt | 65 | 46 | 0 | 0 | 14 | 16 |
-| dash_attack | 96 | 52 | 0 | 0 | 70 | 49 |
-| fsmash | 83 | 52 | 10 | 6 | 87 | 64 |
-| usmash | 61 | 47 | 57 | 41 | 87 | 70 |
-| dsmash | 67 | 42 | 69 | 39 | 16 | 26 |
-| nair | 61 | 56 | 61 | 41 | 89 | 66 |
-| fair | 70 | 48 | 2 | 4 | 90 | 63 |
-| bair | 3 | 7 | 72 | 47 | 64 | 60 |
-| uair | 17 | 19 | 8 | 5 | 101 | 64 |
-| dair | 49 | 36 | 48 | 32 | 20 | 34 |
-| getup_attack | 45 | 47 | 46 | 45 | 31 | 27 |
+| jab1 | 41 | 35 | 1 | 1 | 33 | 30 |
+| jab2 | 51 | 40 | 0 | 0 | 45 | 37 |
+| jab3 | 57 | 41 | 3 | 3 | 53 | 33 |
+| ftilt | 68 | 41 | 1 | 3 | 48 | 36 |
+| utilt | 55 | 18 | 53 | 27 | 77 | 60 |
+| dtilt | 65 | 45 | 0 | 0 | 14 | 16 |
+| dash_attack | 96 | 50 | 0 | 0 | 70 | 34 |
+| fsmash | 83 | 50 | 10 | 6 | 87 | 40 |
+| usmash | 61 | 37 | 57 | 24 | 87 | 66 |
+| dsmash | 67 | 40 | 69 | 36 | 16 | 26 |
+| nair | 61 | 55 | 61 | 26 | 89 | 50 |
+| fair | 70 | 46 | 2 | 4 | 90 | 32 |
+| bair | 3 | 7 | 72 | 44 | 64 | 49 |
+| uair | 17 | 19 | 8 | 5 | 101 | 61 |
+| dair | 49 | 20 | 48 | 25 | 20 | 34 |
+| getup_attack | 45 | 45 | 46 | 45 | 31 | 27 |
 
 ## Not in this version of the game (design only, wave 2)
 
@@ -688,3 +688,26 @@ What this pass could not settle from the text, for the designer:
     that give jab 1's reach as 26 are for the old pommel strike and were not recalculated.
 - The reach targets in the table are from his own position to the tip; the check measures centre to centre and
   reports more (forward smash 98, forward tilt 85). Not changed.
+
+## Tuning pass 2 (2026-12-18, the owner after playing him: "he does so much damege maybe less ko potential on his jab")
+
+The files win over every damage, bkb and kbg above. Every move but the jabs now deals 1.1 to 1.25 times the Gladiator's
+damage (it was up to 2 times). kbg was solved from the knockback formula so the smashes KO where they did and the tilts and
+aerials about 10 % later. Frames, reach and angles are unchanged. Measured, sweetspots, on the Gladiator at the centre:
+
+| Move | Damage was | Now | KO % was | Now |
+|---|---|---|---|---|
+| jab3 | 4.0 | 4.0 | 190 | none |
+| Forward tilt | 13.5 | 11.0 | 152 | 167 |
+| Up tilt | 13.0 | 8.0 | 103 | 127 |
+| Down tilt | 11.0 | 7.5 | 115 | 132 |
+| Dash attack | 15.0 | 11.0 | 139 | 154 |
+| Forward smash | 23.0 | 18.5 | 91 | 92 |
+| Up smash | 17.5 | 16.0 | 106 | 107 |
+| Down smash front / back | 17.0 / 19.0 | 13.5 / 14.5 | 121 / 109 | 122 / 110 |
+| Neutral air | 11.0 | 10.0 | 125 | 137 |
+| Forward air | 14.0 | 11.5 | 139 | 153 |
+| Back air | 15.0 | 13.5 | 115 | 127 |
+| Down air | 17.0 | 14.5 | 124 | 136 |
+
+The jab3 haft has bkb 58, not 50: at 50 the Gladiator could punish it on hit at 0 %.

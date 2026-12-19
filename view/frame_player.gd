@@ -20,7 +20,6 @@ var _strips: Dictionary = {}  # anim -> texture, filled as he plays (strip()): s
 var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
-static var trails_off: Array[String] = ["knight"]  # fighters whose slash arcs stay hidden: take him out once the owner has approved them
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -93,7 +92,7 @@ static func warm_next(warrior: String) -> bool:
 			f.strip(anim)
 			found = true
 			break
-	if not found and not warrior in trails_off:  # hidden ones are never read
+	if not found:
 		for move: String in f._slashes:
 			if not f._slashes[move].has("tex"):
 				f._slash_tex(f._slashes[move])
@@ -232,7 +231,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(anim, {})
 		var k: int = t - int(s.get("start", 0))
-		slash.visible = with_slash and not warrior in trails_off and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
+		slash.visible = with_slash and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
 		if slash.visible:
 			slash.texture = _slash_tex(s)
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
