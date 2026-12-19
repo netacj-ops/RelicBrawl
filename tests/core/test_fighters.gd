@@ -257,8 +257,8 @@ func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> v
 				if e.type == "hit" and e.attacker == 0:
 					got.append(e.damage)
 		hits.append(got)
-	var edge: int = Combat.staled(Combat.charged(230, 0, false, t), Combat.FRESH) * 12 / 10  # 23 %, fresh, one on one
-	var late: int = Combat.staled(Combat.charged(130, 0, false, t), Combat.FRESH) * 12 / 10  # 13 %
+	var edge: int = Combat.staled(Combat.charged(185, 0, false, t), Combat.FRESH) * 12 / 10  # 18.5 %, fresh, one on one
+	var late: int = Combat.staled(Combat.charged(110, 0, false, t), Combat.FRESH) * 12 / 10  # 11 %
 	assert_eq(hits[0], [edge], "the edge, once")
 	assert_eq(hits[1], [late], "the floor hit, once")
 

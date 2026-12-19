@@ -92,7 +92,7 @@ static func warm_next(warrior: String) -> bool:
 			f.strip(anim)
 			found = true
 			break
-	if not found and not warrior in trails_off:  # hidden ones are never read
+	if not found:
 		for move: String in f._slashes:
 			if not f._slashes[move].has("tex"):
 				f._slash_tex(f._slashes[move])

@@ -688,3 +688,26 @@ What this pass could not settle from the text, for the designer:
     that give jab 1's reach as 26 are for the old pommel strike and were not recalculated.
 - The reach targets in the table are from his own position to the tip; the check measures centre to centre and
   reports more (forward smash 98, forward tilt 85). Not changed.
+
+## Tuning pass 2 (2026-12-18, the owner after playing him: "he does so much damege maybe less ko potential on his jab")
+
+The files win over every damage, bkb and kbg above. Every move but the jabs now deals 1.1 to 1.25 times the Gladiator's
+damage (it was up to 2 times). kbg was solved from the knockback formula so the smashes KO where they did and the tilts and
+aerials about 10 % later. Frames, reach and angles are unchanged. Measured, sweetspots, on the Gladiator at the centre:
+
+| Move | Damage was | Now | KO % was | Now |
+|---|---|---|---|---|
+| jab3 | 4.0 | 4.0 | 190 | none |
+| Forward tilt | 13.5 | 11.0 | 152 | 167 |
+| Up tilt | 13.0 | 8.0 | 103 | 127 |
+| Down tilt | 11.0 | 7.5 | 115 | 132 |
+| Dash attack | 15.0 | 11.0 | 139 | 154 |
+| Forward smash | 23.0 | 18.5 | 91 | 92 |
+| Up smash | 17.5 | 16.0 | 106 | 107 |
+| Down smash front / back | 17.0 / 19.0 | 13.5 / 14.5 | 121 / 109 | 122 / 110 |
+| Neutral air | 11.0 | 10.0 | 125 | 137 |
+| Forward air | 14.0 | 11.5 | 139 | 153 |
+| Back air | 15.0 | 13.5 | 115 | 127 |
+| Down air | 17.0 | 14.5 | 124 | 136 |
+
+The jab3 haft has bkb 58, not 50: at 50 the Gladiator could punish it on hit at 0 %.
