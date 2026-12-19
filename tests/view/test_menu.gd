@@ -105,3 +105,10 @@ func test_the_bottom_button_confirms_and_a_key_brings_the_focus_back() -> void:
 	down.pressed = true
 	m._input(down)
 	assert_eq(m.get_viewport().gui_get_focus_owner(), m._first, "the focus is back on the first button")
+
+
+func test_the_menu_stands_on_the_painted_arena() -> void:
+	var m: Menu = add_child_autofree(Menu.new())
+	var bg: TextureRect = m.get_child(0)
+	assert_eq(bg.texture, Tempest.painted("en4_bg"))
+	assert_eq(bg.texture.get_size(), Vector2(960, 540), "shown 1:1")

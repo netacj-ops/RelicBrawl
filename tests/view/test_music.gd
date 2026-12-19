@@ -28,6 +28,28 @@ func test_one_track_that_loops() -> void:
 	assert_eq(m._decks[m._on].bus, &"Music")
 
 
+func test_a_ko_dips_the_music_and_it_comes_back() -> void:
+	var kept := Music._player
+	var m: Music = add_child_autofree(Music.new())
+	Music._player = m
+	m.play(Music.THEME)
+	m._gain[m._on] = 1.0
+	var sim := Sim.new()
+	var f := Fighter.new()
+	f.lives = 3
+	sim.fighters = [f] as Array[Fighter]
+	Music.follow("fight", sim, 0)
+	m._process(0.0)
+	assert_almost_eq(m._decks[m._on].volume_db, Music.LEVEL_DB, 0.01, "no KO, no dip")
+	f.lives = 2
+	Music.follow("fight", sim, 0)
+	m._process(0.0)
+	assert_almost_eq(m._decks[m._on].volume_db, Music.LEVEL_DB + Music.KO_DUCK_DB, 0.01, "dipped under the blast")
+	m._process(Music.KO_HOLD + Music.KO_BACK)
+	assert_almost_eq(m._decks[m._on].volume_db, Music.LEVEL_DB, 0.01, "back")
+	Music._player = kept
+
+
 func test_it_keeps_playing_through_every_screen_without_restarting() -> void:
 	var m: Music = add_child_autofree(Music.new())
 	m.play(Music.THEME)

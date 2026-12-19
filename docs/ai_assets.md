@@ -2220,3 +2220,13 @@ No credits spent here; ChatGPT images made by the supervisor's worker and approv
 | Asset | Source | What was changed | Human pass |
 |---|---|---|---|
 | `tools/net/loader/loader_backdrop.png` (960 x 540, copied to the web build's `loader/` by `tools/net/export_web.sh`) | the raw above | `tools/art/ui/en1_backdrop.py`: area-averaged down to the 960 x 540 game grid, quantized without dither to 64 of its own colours (no `menu_paint.json` palette exists yet), every lone pixel folded into its neighbours; 8-bit PNG. Shown only at whole-number scale, nearest. No pixels drawn by hand | The owner approved the painting; the finished pixels need his look on a real web build |
+
+## Loader plate, menu backdrop and results laurel (2026-12-18, owner-approved)
+
+**ChatGPT images**, drawn by the supervisor's worker from the `overhaul/art_requests/` layout guides (MENU_ART.md EN1-2, EN4-1, RESULTS-3). No Higgsfield credits. Raws: `art/ui/raw/{en1_plate,en4_bg,results_laurel_small}.png`. Players see all three, so they need disclosure like the rest. All finished by `tools/art/ui/menu_art.py`: area-averaged to the game grid, hard alpha, few colours, no dither, shown at whole-number scale.
+
+| Asset | Source | What was changed | Human pass |
+|---|---|---|---|
+| `tools/net/loader/loader_plate.png` (960 x 540, web loading page; replaces the code-drawn one) | `en1_plate.png` | Re-keyed on the magenta (the raw's alpha had holes in the banners); the wall course recoloured from plum to the arena's dark stone; the Greek key redrawn on the pixel grid; the groove made flat; the lettering set by code in Cinzel | The finished pixels need the owner's look on a real web build |
+| `art/ui/painted/en4_bg.png` (960 x 540, main menu and Controls backdrop) | `en4_bg.png` | 96 of the painting's own colours | The owner approved the painting |
+| `art/ui/painted/results_laurel_small.png` (24 x 24, either side of VICTORY) | `results_laurel_small.png` | Colours moved to `art/ui/palettes/menu_paint.json` (plus its own where that has nothing close) | The owner approved the painting |

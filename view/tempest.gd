@@ -70,12 +70,14 @@ void fragment() {
 """
 
 
-## The menu backdrop: the empty causeway at dusk, a dark band behind the column, and a light drift of rain.
+## The menu backdrop: the painted arena over the sea at dusk (or, with no painting, the empty causeway), a dark band
+## behind the column, and a light drift of rain.
 static func backdrop(screen: CanvasLayer, shade := 0.0) -> void:
-	var bg := TextureRect.new()
-	bg.texture = MENU_BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(bg)
+	if not plate(screen, "en4_bg"):
+		var bg := TextureRect.new()
+		bg.texture = MENU_BG
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		screen.add_child(bg)
 	var rain := Rain.new()
 	rain.alpha = 0.22
 	screen.add_child(rain)
@@ -192,6 +194,44 @@ static func plaque(on: CanvasItem, r: Rect2, ready: bool) -> void:
 	on.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color("a07238") if ready else Color("544446"))
 	on.draw_rect(r, GOLD if ready else RING, false, 1.0)
 	on.draw_rect(r.grow(1), Color("0e090e"), false, 1.0)
+
+
+static var _crisp: FontVariation = null
+
+
+## Letters cut into stone or bronze, centred on `at`: the ink, and the same letters a pixel down and right. Cinzel
+## bold with hard edges, as the fighter select's; under 12 px it falls apart, so small words are pixels().
+static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Color, under: Color) -> void:
+	if _crisp == null:
+		var face: FontFile = CINZEL.duplicate()
+		face.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		face.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		_crisp = FontVariation.new()
+		_crisp.base_font = face
+		_crisp.variation_opentype = {2003265652: 700}  # "wght"
+	var w: float = _crisp.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var from := Vector2(roundf(at.x - w / 2.0), roundf(at.y + (_crisp.get_ascent(size) - _crisp.get_descent(size)) / 2.0))
+	on.draw_string(_crisp, from + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, under)
+	on.draw_string(_crisp, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+
+
+## Small letters in the fighter select's 5 x 7 pixel face (capitals; a letter it lacks leaves a gap), centred on
+## `at` over the same letters a pixel down and right. Returns the width drawn.
+static func pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color) -> float:
+	var widths := PackedInt32Array()
+	var total := -1
+	for ch in text:
+		widths.append(4 if ch in "cpu" else 6)
+		total += widths[-1]
+	var at_px := Vector2(at.x - total / 2.0, at.y - 3.5).round()
+	for i in text.length():
+		var k: int = FighterSelect.PIXELS.find(text[i])
+		if k >= 0:
+			var letter := Rect2(k * 6, 0, 5, 7)
+			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px + Vector2(1, 1), letter.size), letter, under)
+			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px, letter.size), letter, ink)
+		at_px.x += widths[i]
+	return total
 
 
 ## An arena 9-slice box (art/ui/arena/box_<kind>.png): "panel", "panel_off", "field", "button", "button_hover",

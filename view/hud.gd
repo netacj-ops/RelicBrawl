@@ -86,6 +86,7 @@ var _shake_at := PackedInt32Array()  # the sim frame each meter's shake began: i
 var _shake_p := PackedInt32Array()  # the percent that started it: a rollback that drops below it cuts the shake
 var _shake_hit := PackedInt32Array()  # the damage of the hit that started it, which sizes the pop and the shake
 var _lives_seen := PackedInt32Array()  # each fighter's lives last frame: a drop starts the lost-stock animation
+var muted := false  # the versus splash hides the count: it is not heard either
 var _count_heard := ""  # the countdown step last sounded
 var _count_frame := 0  # the sim frame it was checked on
 var _game_heard := false  # the GAME sting has played for this win: once, however the ticks fall
@@ -138,7 +139,7 @@ func tick() -> void:
 	if sim.frame != _count_frame:  # only a running fight counts aloud: not the one held behind the menu
 		_count_frame = sim.frame
 		var count: String = countdown(sim.start_left)[0] if COUNTDOWN else ""
-		if count != _count_heard and count != "":
+		if count != _count_heard and count != "" and not muted:
 			Sfx.ui("count_go" if count == "GO" else "count_" + count)
 		_count_heard = count
 	if GAME_BEAT and game_age >= GAME_AT and sim.winner() != -1:

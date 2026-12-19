@@ -8,10 +8,13 @@ extends Node
 const DIR := "res://art/sfx/"
 const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel", "mat_bronze", "clank", "parry",
 		"shield_block", "shield_break", "ko", "body_fall", "jump", "land", "grab", "throw", "footstool",
-		"metal_tick", "metal_ring", "shield_clank"]
+		"metal_tick", "metal_ring", "shield_clank", "ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "ko_crowd",
+		"ko_crowd_last", "ko_crowd_game", "ko_horn", "ko_horn_game", "ko_chime", "ko_chime_game"]
 const TAKES := 5  # at most, a slot
-const VOICES := 10  # sounds at once: a new one takes a free voice, else the oldest it outranks
-const RANK := {"ko": 2, "parry": 2, "jump": 0, "land": 0}  # the rest are 1: a footstep never cuts a KO or a parry
+const VOICES := 14  # sounds at once: a new one takes a free voice, else the oldest it outranks (a KO is 5 at once)
+const RANK := {"ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,
+		"ko_crowd": 2, "ko_crowd_last": 2, "ko_crowd_game": 2, "ko_horn": 2, "ko_horn_game": 2, "ko_chime": 2,
+		"ko_chime_game": 2}  # the rest are 1: a footstep never cuts a KO or a parry
 const PITCH := 0.04  # ± a play's pitch
 const GAIN_DB := -12.0  # the takes are full-scale, and a hit stacks the blow, the blade and a thump
 const LEVEL_DB := 1.5  # ± a play's level
@@ -30,6 +33,17 @@ const FRAME_MAX := 5
 ## when this is on (tools/art/sfx/make_metal_sfx.py). Off: the hits exactly as before, for an A/B.
 const HIT_METAL := true
 const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  # dB these give way with the layers on: no louder hit
+## The KO, made to hit hard (the owner: "The KO sounds need to be exiting and make the game more intense"; "Think about
+## the smash chime"): ko_hit on the finishing blow (impact, then the launch's whoosh after the hold), and on the KO an
+## explosion, a crowd roar, our own bronze bell and, on a last stock, a war-drum and horn stinger; each bigger and longer
+## for a last stock, then a game end (ko_layers). tools/art/sfx/make_ko_sfx.py. Off: the KO exactly as before.
+const KO_HYPE := true
+const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": 4.0, "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them
+const KO_PITCH := {"ko_chime": 0.008, "ko_chime_game": 0.008}  # the chime is the same every KO: only a hair of pitch
+const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game"]  # these duck every other fight sound, so they land
+const DUCK_DB := 8.0
+const DUCK_BACK := 0.45  # seconds to come back up
+const CEILING_DB := -1.5  # the Master limiter: two KOs on one frame would pass 0 dB; one alone hardly touches it
 ## The menu and match-flow sounds (the owner: "it needs dynamic sound to everything"): art/sfx/ui/<name>.ogg, made by
 ## tools/art/sfx/make_ui_sfx.py (drums, bronze, stone; CC0 samples and synthesis, art/sfx/ui/SOURCES.md). Sfx.ui(name)
 ## plays one from anywhere, at its own pitch and level each time, under the fight's hits (us.md has the levels).
@@ -56,6 +70,8 @@ var _started := {}  # slot -> the sim frame it last started on: one start a slot
 var _frame_at := -1  # the sim frame _frame_n counts starts in
 var _frame_n := 0
 var _when: PackedInt32Array = []  # and its start, in plays: the oldest is cut first
+var _base: PackedFloat32Array = []  # each voice's level as played, so ducks that overlap come back to it
+var _dip: Array[Tween] = []  # each voice's duck, if any
 var _plays := 0
 var _last: Dictionary = {}  # "slot/fighter" -> the take he last had
 
@@ -91,6 +107,12 @@ func _ready() -> void:
 	_rank.resize(VOICES)
 	_when.resize(VOICES)
 	_slot.resize(VOICES)
+	if KO_HYPE and AudioServer.get_bus_effect_count(0) == 0:
+		var limit := AudioEffectHardLimiter.new()
+		limit.ceiling_db = CEILING_DB
+		AudioServer.add_bus_effect(0, limit)
+	_base.resize(VOICES)
+	_dip.resize(VOICES)
 
 
 var _tried := {}  # each take once: a browser that never registers one must not hold the match back for ever
@@ -174,11 +196,45 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
 	var p: AudioStreamPlayer = _voices[v]
 	_slot[v] = slot
 	_panners[v].pan = clampf(x, -1.0, 1.0) * PAN
-	p.playback_type = playback(_panners[v].pan, OS.has_feature("web"))
+	p.playback_type = playback(_panners[v].pan, OS.has_feature("web") and not slot.begins_with("ko"))  # a KO's layers go through the mixer together: one start, and the limiter holds them
 	p.stream = a[k]
-	p.pitch_scale = 1.0 + PITCH * (float((h >> 8) & 255) / 127.5 - 1.0)
+	p.pitch_scale = 1.0 + float(KO_PITCH.get(slot, PITCH)) * (float((h >> 8) & 255) / 127.5 - 1.0)
 	p.volume_db = GAIN_DB + db + LEVEL_DB * (float((h >> 16) & 255) / 127.5 - 1.0)
+	if _dip[v] != null:
+		_dip[v].kill()
+	_base[v] = p.volume_db
 	p.play()
+	if KO_HYPE and slot in DUCK and is_inside_tree():
+		_duck(v)
+
+
+## Every other fight sound playing now dips DUCK_DB and comes back over DUCK_BACK, under a KO's impact; KO layers stay.
+func _duck(keep: int) -> void:
+	for k in _voices.size():
+		var q: AudioStreamPlayer = _voices[k]
+		if k != keep and q.playing and _rank[k] < 2:
+			if _dip[k] != null:
+				_dip[k].kill()
+			_dip[k] = create_tween()
+			_dip[k].tween_property(q, "volume_db", _base[k] - DUCK_DB, 0.02)
+			_dip[k].tween_property(q, "volume_db", _base[k], DUCK_BACK)
+
+
+## A KO's layers ([slot, dB, panned to the blast]), by what it decides: tier 0 a stock lost with more left, 1 his last
+## (he is out and others fight on), 2 the game-winning KO. fighters: the sim's, after the KO.
+static func ko_layers(fighters: Array, who: int) -> Array:
+	var tier := 0
+	if who >= 0 and who < fighters.size() and fighters[who].lives <= 0:
+		var left := 0
+		for f: Fighter in fighters:
+			left += 1 if f.lives > 0 else 0
+		tier = 2 if left <= 1 else 1
+	var end: String = ["", "_last", "_game"][tier]
+	var out: Array = [["ko_boom" + end, KO_DB.boom, true], ["ko_crowd" + end, KO_DB.crowd, false],
+			["ko_chime" + ("_game" if tier == 2 else ""), KO_DB.chime, true]]
+	if tier > 0:
+		out.append(["ko_horn" + ("_game" if tier == 2 else ""), KO_DB.horn, false])
+	return out
 
 
 ## The voice for a sound of this rank: a silent one, else the oldest whose sound it ranks at or above; -1: none.

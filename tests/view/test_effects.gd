@@ -166,7 +166,10 @@ func test_a_sound_never_repeats_the_take_he_had_last() -> void:
 	assert_eq(Sfx.pick(9, 1, 0), 0, "one take: it repeats")
 	var fx: Effects = autofree(Effects.new())
 	for slot: String in Sfx.SLOTS:
-		assert_gt(fx.sound.takes.get(slot, []).size(), 2, "%s has its takes" % slot)
+		var least := 3
+		if slot.begins_with("ko_"):  # rare, so two do; the bell is the same every KO on purpose, the horn marks one moment
+			least = 1 if "chime" in slot or "horn" in slot else 2
+		assert_gte(fx.sound.takes.get(slot, []).size(), least, "%s has its takes" % slot)
 
 
 ## A sword connects with its swish and the blade, never the fist recordings. A pummel stays a fist.
@@ -242,7 +245,12 @@ func test_a_throw_is_a_throw_and_a_quiet_thump_and_a_pummel_stays_a_fist() -> vo
 	assert_eq(fx.heard, [["hit_light", -6.0, 0]], "the pummel is still the fist, and quieter")
 	fx.heard.clear()
 	fx.step(_one({"type": "ko", "player": 0, "x": 0, "y": 0, "lives": 1}))
-	assert_eq(fx.heard, [["ko", 0.0, 0], ["thump", 0.0, 0]], "the KO blast and its thump (the owner approved the thump)")
+	assert_eq(fx.heard, [["ko", 0.0, 0], ["thump", 0.0, 0]] + ([["ko_boom", 8.0, 0], ["ko_crowd", 4.0, 0], ["ko_chime", 4.0, 0]] if Sfx.KO_HYPE else []),
+			"the KO blast and its thump (the owner approved the thump), then the KO's layers")
+	fx.heard.clear()
+	fx.finish_hold = Sim.FINISH_FREEZE
+	fx.step(_one({"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 80, "kb": 140, "move": Moves.NAMES.find("fsmash")}))
+	assert_eq(["ko_hit", Sfx.KO_DB.ko_hit, 1] in fx.heard, Sfx.KO_HYPE, "the finishing blow lands heavier")
 
 
 ## The takes are full-scale. Every fight sound starts 12 dB down, and a call's own cut stays on top of that.

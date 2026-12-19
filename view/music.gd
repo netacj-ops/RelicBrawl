@@ -13,6 +13,9 @@ const BUSES: PackedStringArray = ["Music", "SFX"]
 const LEVEL_DB := -12.0  # the tracks are mastered loud; under the fight's sounds
 const FADE_IN := 0.3  # s
 const FADE_OUT := 1.5  # s
+const KO_DUCK_DB := -10.0  # a KO dips the music under its blast. The adaptive music.gd has its own: take that file whole
+const KO_HOLD := 0.5  # s at the bottom
+const KO_BACK := 1.0  # s to come back
 const VERSION := 1
 
 static var path := "user://audio.json"  # tests point it elsewhere
@@ -25,6 +28,8 @@ var _decks: Array[AudioStreamPlayer] = []  # two, to crossfade
 var _gain := PackedFloat32Array([0.0, 0.0])
 var _target := PackedFloat32Array([0.0, 0.0])
 var _on := 0  # the deck playing `now`
+var _lives := -1  # stocks left in the fight, to hear a KO; -1 = no fight
+var _since_ko := 99.0  # s
 
 
 static func follow(screen: String, sim: Sim, settled: int) -> void:
@@ -32,6 +37,14 @@ static func follow(screen: String, sim: Sim, settled: int) -> void:
 		_player = Music.new()
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_player)
 	_player.play(THEME)
+	var lives := -1
+	if sim != null and screen == "fight":
+		lives = 0
+		for f: Fighter in sim.fighters:
+			lives += maxi(f.lives, 0)
+	if lives >= 0 and lives < _player._lives:
+		_player._since_ko = 0.0
+	_player._lives = lives
 
 
 func _init() -> void:
@@ -65,10 +78,12 @@ func play(id: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_since_ko += delta
+	var duck := KO_DUCK_DB * clampf(1.0 - (_since_ko - KO_HOLD) / KO_BACK, 0.0, 1.0)
 	for k in _decks.size():
 		var rate: float = delta / (FADE_IN if _target[k] > _gain[k] else FADE_OUT)
 		_gain[k] = move_toward(_gain[k], _target[k], rate)
-		_decks[k].volume_db = LEVEL_DB + linear_to_db(maxf(_gain[k], 0.0001))
+		_decks[k].volume_db = LEVEL_DB + duck + linear_to_db(maxf(_gain[k], 0.0001))
 		if _gain[k] <= 0.0 and _decks[k].playing:
 			_decks[k].stop()
 

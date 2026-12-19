@@ -51,8 +51,8 @@ const engine = new Engine(GODOT_CONFIG);
 	const box = status.firstElementChild;
 	const back = document.getElementById('back').getContext('2d');
 	const plate = document.getElementById('plate').getContext('2d');
-	// Game pixels, from make_loader_arena.py: the groove's fillable run and the tip's centre line.
-	const LX = 325, LY = 294, LW = 310, TIP_Y = 349;
+	// Game pixels: the groove's fillable run between its studs (FILL in tools/art/ui/menu_art.py) and the tip's centre line.
+	const LX = 328, LY = 294, LW = 304, TIP_Y = 349;
 	// One tip a load, picked at random. Only what the game does today.
 	const TIPS = [
 		'A grab goes straight through a raised shield.',

@@ -6,8 +6,8 @@ extends Node2D
 ## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
 ## fight opens the pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc
 ## or the pad's Back goes to the stage select.
-## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd), Host online, Join,
-## Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
+## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd, and the versus splash,
+## view/versus_screen.gd), Host online, Join, Controls (view/controls_screen.gd, also from the pause panel). The controls are loaded at start (view/bindings.gd).
 ## Online (docs/net/DESIGN.md) a NetGame owns the sim and this only draws it; the keys that change the sim (F2, ., F4
 ## to F7) are off; Esc or the pad's Back leaves, after asking (_ask_leave()).
 ## The camera (view/fight_camera.gd) moves and zooms this node, so the world moves under it, and the HUD and the
@@ -35,6 +35,7 @@ const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 const BUBBLE_TWINKLE := preload("res://art/fx/shield_twinkle.png")  # its two pixelfx sheets (tools/art/fx/shield_fx.py)
 const BUBBLE_RIPPLE := preload("res://art/fx/shield_ripple.png")
 const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
+const VERSUS_OFF := 120  # online: the versus splash is gone once the count is this low, well before GO
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
@@ -105,6 +106,9 @@ var _top := ""  # the screen on top last frame (_process)
 var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
+var versus: VersusScreen = null
+static var splash: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes straight to the fight
+var _met := ""  # online: the players and fighters the splash last showed, so a rematch of the same ones has none
 var chooser: FighterSelect = null
 var pause: PausePanel = null
 var controls: ControlsScreen = null
@@ -124,8 +128,8 @@ func _process(_delta: float) -> void:
 	if not _warming.is_empty():
 		_warm_some()
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
-		visible = chooser == null and picker == null  # these two screens are opaque: the fight under them is not drawn (play audit #5)
-		hud.visible = visible
+		hud.visible = chooser == null and picker == null
+		visible = hud.visible and versus == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
 	var top: String = _top_screen()
 	if top != _top and _top != "" and top != "results":  # the results fade in on their own
 		var style := Transition.Style.DISSOLVE
@@ -168,7 +172,7 @@ func _cover(veil: Transition, shot: Image) -> void:
 func _top_screen() -> String:
 	if title != null:
 		return "title"
-	for pair: Array in [[menu, "menu"], [controls, "controls"], [chooser, "fighters"], [picker, "stages"], [results, "results"]]:
+	for pair: Array in [[menu, "menu"], [controls, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
 		if pair[0] != null:
 			return pair[1]
 	return "fight"
@@ -336,7 +340,7 @@ func _open_controls(back_to: Callable) -> void:
 
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
-	return menu != null or picker != null or pause != null or controls != null or chooser != null
+	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
@@ -354,12 +358,37 @@ func _pick_stage(hosting := false) -> void:
 		if hosting:
 			_go_online("")
 		else:
-			_restart())
+			_restart()
+			_open_versus())
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks picked
 		if not hosting:
 			lives_arg = picker.stocks
 		_pick_fighters(_pick_stage.bind(hosting), hosting))
 	add_child(picker)
+
+
+## The versus splash over a match about to start (view/versus_screen.gd). Offline the fight waits for it, as under any
+## screen; online the match goes on under it, untouched.
+func _open_versus() -> void:
+	if not splash or _param("norender") != "":
+		return
+	_close_versus()
+	var seats: Array[Dictionary] = []
+	for i in count:
+		var cpu: bool = net == null and _is_cpu(i)
+		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "cpu": cpu, "alt": alt_swap(i), "words": "LV %d" % FighterSelect.levels[i] if cpu
+			else (net.name_of(i) if net != null else PlayerNames.shown(i))})
+	versus = VersusScreen.new(stage_id, seats)
+	versus.done.connect(_close_versus)
+	add_child(versus)
+	hud.muted = true
+
+
+func _close_versus() -> void:
+	if versus != null:
+		versus.queue_free()
+		versus = null
+		hud.muted = false
 
 
 ## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going
@@ -440,6 +469,7 @@ func _close_menu() -> void:
 	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title]:
 		if screen != null:
 			screen.queue_free()
+	_close_versus()
 	title = null
 	menu = null
 	picker = null
@@ -487,6 +517,10 @@ func _net_tick() -> void:
 		_reset_view()
 		for slot: int in first:  # so a held Attack is a fresh press to its fighters, as to the sim (MVP §2.2)
 			InputReader._attack[slot] = [0, true] if first[slot][1] else [Fighter.NO_PRESS, false]
+		var met := "%s %s" % [net.names, sim.fighter_names]
+		if _met != met:
+			_met = met
+			_open_versus()
 	if net.notice != "":
 		hud.show_message(net.notice, 240)
 		net.notice = ""
@@ -499,6 +533,8 @@ func _net_tick() -> void:
 	hud.corner = "" if s == null or not Hud.dev else "ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
+	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
+		_close_versus()  # in time for the fight, and off a message the players must read
 	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
 		(net.waiting + "\nEsc or Back: leave" if net.waiting != "" else ("Waiting for the other players…\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else "")))
 	if net.net.me == 0 and s == null and net.over == "":
@@ -669,7 +705,7 @@ func _pad_join(device: int) -> bool:
 	_unplugged.erase(s)
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null:
-		if sim.winner() == -1 and (pause != null or not _screen_open()):
+		if sim.winner() == -1 and (pause != null or versus != null or not _screen_open()):
 			_joining = maxi(_joining, s + 1)
 			hud.show_message("Gamepad joined: P%d joins the next match" % (s + 1))
 			return true
@@ -688,6 +724,7 @@ func _on_pad(device: int, connected: bool) -> void:
 			if net == null and s < count and sim.winner() == -1:  # as on Ultimate: the fight pauses (audit #34)
 				if not s in _unplugged:
 					_unplugged.append(s)
+				_close_versus()
 				_try_pause(s)
 	elif OS.has_feature("web"):
 		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join

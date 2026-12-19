@@ -196,6 +196,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
 				_play("thump", 0.0, int(e.player), at)  # the owner approved the KO thump with the dynamic sounds
+				if Sfx.KO_HYPE:  # the explosion, the crowd, the bell, the stinger: bigger for a last stock and a game end
+					for layer: Array in Sfx.ko_layers(fighters, int(e.player)):
+						_play(layer[0], layer[1], int(e.player), at if layer[2] else Vector2.INF)
 				var aim := ko_aim(e)
 				var aimed := KO_AIMED and aim != Vector2.ZERO
 				if _sheet("ko_burst", at, colours[int(e.player)] if aimed else colours[int(e.player)].lightened(0.3)):
@@ -280,6 +283,8 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		var heavy := slot == "whiff_heavy"
 		_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
 		_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", (-4.0 if heavy else -4.5) - drop, who, at)
+		if Sfx.KO_HYPE and finish_hold > 0:  # the finishing blow: the heavy impact, then the launch's whoosh after the hold
+			_play("ko_hit", Sfx.KO_DB.ko_hit, who, at)
 		if Sfx.HIT_METAL:  # swords and metal under the blow: a steel tick, or a ring with a tail when strong (view/sfx.gd)
 			_play("metal_ring" if kb >= STRONG_KB else "metal_tick", (-5.5 if kb >= STRONG_KB else -10.0) - drop, who, at)
 		if kb >= STRONG_KB:  # a low thump under a strong hit (the owner approved it with the dynamic sounds)

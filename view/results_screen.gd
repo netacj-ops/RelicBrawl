@@ -96,7 +96,17 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		who.add_theme_color_override("font_color", colours[w].lightened(0.45))
 	col.add_child(who)
 	var sub := Tempest.heading("V I C T O R Y" if w >= 0 else "N O   V I C T O R", 14)
-	col.add_child(sub)
+	var sprig: Texture2D = Tempest.painted("results_laurel_small")
+	if w >= 0 and sprig != null:  # a gilt laurel sprig either side of VICTORY
+		var victory := HBoxContainer.new()
+		victory.alignment = BoxContainer.ALIGNMENT_CENTER
+		victory.add_theme_constant_override("separation", 10)
+		victory.add_child(_sprig(sprig, true))
+		victory.add_child(sub)
+		victory.add_child(_sprig(sprig, false))
+		col.add_child(victory)
+	else:
+		col.add_child(sub)
 	col.add_child(Tempest.divider(220))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 18)
@@ -124,6 +134,15 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
 	reveal.finished.connect(_unlock)
 	Sfx.ui("results_reveal")
+
+
+static func _sprig(tex: Texture2D, flip: bool) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.flip_h = flip
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	return r
 
 
 ## The reveal is over: the buttons work, Again has the focus.

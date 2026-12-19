@@ -11,6 +11,18 @@ The menu and match-flow sounds (`art/sfx/ui/`) and the metal hit layers (`art/sf
 synthesised in `tools/art/sfx/make_ui_sfx.py` and `make_metal_sfx.py` and layered with the same Kenney and
 OpenGameArt CC0 packs; their files: `art/sfx/ui/SOURCES.md` and `art/sfx/SOURCES_metal.md`.
 
+Crowd sounds: Gregor Quendel (CC BY 4.0). The KO crowd (`art/sfx/ko_crowd*.ogg`) is cut from
+["Free Crowd Cheering Sounds"](https://opengameart.org/content/free-crowd-cheering-sounds) by Gregor Quendel
+(www.gregorquendel.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut to 2-5 seconds, faded,
+filtered, levelled, mixed to mono and re-encoded to Ogg Vorbis.
+
+The KO's explosion and sword clash (`art/sfx/ko_boom*.ogg`, `ko_hit_*.ogg`) are cut, slowed, filtered and layered from CC0 1.0
+recordings (no credit is required, given anyway): ["25 CC0 bang / firework SFX"](https://opengameart.org/content/25-cc0-bang-firework-sfx)
+by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muffled-distant-explosion) by NenadSimic,
+["Battle at sea"](https://opengameart.org/content/battle-at-sea) by Thimras, and
+["Medieval sound effects - Weapon impacts"](https://opengameart.org/node/146863) by Ben Jaszczak and Brian Nelson (Still North
+Media). Every KO sound's sources: `art/sfx/SOURCES_ko.md`.
+
 The fighter select's arena art (`art/ui/arena/`) is code-drawn by `tools/art/ui/arena_art.py` (no image model); its
 motion strips are pixelfx frames (MIT, same credit as above; notice in `art/ui/arena/fx/pixelfx_CREDITS.txt`).
 

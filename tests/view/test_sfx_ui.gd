@@ -38,3 +38,33 @@ func test_the_metal_layers_load_four_takes_each_under_their_switch() -> void:
 		assert_eq(s.takes.get(slot, []).size(), 4, slot)
 	for slot: String in Sfx.METAL_TRIM:
 		assert_true(slot in Sfx.SLOTS, "a trimmed slot is a real slot: " + slot)
+
+
+func _three(lives: Array) -> Array:
+	var out: Array = []
+	for l: int in lives:
+		var f := Fighter.new()
+		f.lives = l
+		out.append(f)
+	return out
+
+
+func test_a_ko_grows_with_what_it_decides() -> void:
+	var slots := func(layers: Array) -> Array: return layers.map(func(l: Array) -> String: return l[0])
+	assert_eq(slots.call(Sfx.ko_layers(_three([2, 1, 3]), 1)), ["ko_boom", "ko_crowd", "ko_chime"], "stocks left: a normal KO")
+	assert_eq(slots.call(Sfx.ko_layers(_three([2, 0, 3]), 1)), ["ko_boom_last", "ko_crowd_last", "ko_chime", "ko_horn"],
+			"his last stock, two fight on: the stinger")
+	assert_eq(slots.call(Sfx.ko_layers(_three([2, 0, 0]), 2)), ["ko_boom_game", "ko_crowd_game", "ko_chime_game", "ko_horn_game"],
+			"the game-winning KO")
+	assert_eq(slots.call(Sfx.ko_layers([], 0)), ["ko_boom", "ko_crowd", "ko_chime"], "no fighters known: a normal KO")
+	var s := Sfx.new()
+	add_child_autofree(s)
+	for layer: Array in Sfx.ko_layers(_three([0, 0]), 0) + Sfx.ko_layers(_three([0, 1, 1]), 0) + Sfx.ko_layers(_three([1]), 0) + [["ko_hit"]]:
+		assert_true(s.takes.has(layer[0]), "its file: " + layer[0])
+
+
+func test_two_kos_at_once_cannot_clip() -> void:
+	add_child_autofree(Sfx.new())
+	add_child_autofree(Sfx.new())
+	assert_eq(AudioServer.get_bus_effect_count(0), 1, "one limiter, however many matches")
+	assert_eq((AudioServer.get_bus_effect(0, 0) as AudioEffectHardLimiter).ceiling_db, Sfx.CEILING_DB)
