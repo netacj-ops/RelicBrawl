@@ -93,6 +93,7 @@ var _cycle := PackedStringArray()
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
 var _air_from := PackedInt32Array()
 var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(): a drop is a double jump starting
+var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
 var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
@@ -576,6 +577,8 @@ func _reset_view() -> void:
 	_air_from.resize(count)
 	_jumps.resize(count)
 	_jumps.fill(0)
+	_states.resize(count)
+	_states.fill(Vector2i(-1, -1))
 	_won_at = -1
 	_skip = false
 	if results != null:
@@ -905,11 +908,17 @@ func _anim(i: int, f: Fighter) -> Array:
 	var face: int = f.facing
 	var jumped: bool = f.jumps_left < _jumps[i]  # this tick's double jump, not AIR re-entered on the rise with none left
 	_jumps[i] = f.jumps_left
+	if f.state != _states[i].x:
+		_states[i] = Vector2i(f.state, _states[i].x)
 	if f.state != S.AIR:
 		_air_anim[i] = ""
 	if sim.winner() == i:
 		return ["victory", float(sim.frame - _won_at), face, false]
 	match f.state:
+		S.IDLE when _states[i].y == S.WALK and _has(i, "walk_stop") and t < _len(i, "walk_stop"):
+			return ["walk_stop", t, face, false]
+		S.WALK when _states[i].y == S.IDLE and _has(i, "walk_start") and t < _len(i, "walk_start"):
+			return ["walk_start", t, face, false]
 		S.WALK:
 			var walk := _walk_name(i, f)
 			return [walk, _cycle_t(i, walk, f), face, false]

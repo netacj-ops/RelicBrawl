@@ -10,8 +10,8 @@
 - In-betweens: <name>_k1b.png (then _k1c) sits between k1 and k2, _k0b between his stand and k1, the ones after the last key
   lead back to his stand. With an entry in tools/art/keys_timing.json, {"jab1": [["k0b", 2], ["k1", 4], ["k1b", 2], ...]},
   each drawing has its own hold in game frames (and may be moved: ["k3", 4, dx, dy] in art px, a settle); a name with a
-  "_k" in it is another set's ("run3_k1"). A set whose holds do not add up to the length, or that shows another drawing
-  than MOVES does on any frame a hitbox is out, is refused: that move keeps its strip, and the tool ends with exit code 1.
+  "_k" in it is another set's ("run3_k1"). A set whose holds do not add up to the length, or whose hit drawing (the one
+  MOVES has there) does not start on the first frame of a hit, is refused: that move keeps its strip, exit code 1.
   A loop may change its length. No entry, or a drawing of it missing in <keys_dir>: the table's keys, an in-between
   sharing its key's hold evenly.
 - Size: one scale a KEY, measured on his helm (helm_height), so the helm is HELM_PX tall in every key of every strip.
@@ -57,6 +57,7 @@ def pulled_up(frames, across, length):
 STATES = {
     "idle": (64, True, [0, 32]), "walk": (12, True, [0, 3, 6, 9]), "run": (16, True, [0, (4, 2, 0, 12), 8, 12]),
     "dash": (10, False, None),                                # only with its own drawings (keys_timing.json); without, view/main.gd plays the run
+    "walk_start": (7, False, None), "walk_stop": (6, False, None),    # between his stand and his walk, only with drawings of their own
     "skid": (12, False, [0]), "turn": (8, False, [0]), "turn_run": (12, False, [(0, "skid_k1"), (7, "turn_k1", -20)]),
     "crouch": (6, False, [0]), "jumpsquat": (3, False, [(0, "crouch_k1")]),
     "jump": (14, False, [0, 3]), "fall": (24, True, [(0, "jump_k3")]), "double_jump": (24, False, [0, 5, 14]),
@@ -72,10 +73,10 @@ STATES = {
     "victory": (120, False, [(0, "win_k1"), (48, "win_k2")]),
     "ledge_catch": (12, False, [(0, "ledge_hang_k3")]), "ledge_hang": (60, True, [(0, 1), (40, 3)]),   # k2, the arm straight up, is taller than the cell
     "ledge_climb": (CLIMB, False, [(0, "ledge_hang_k3")] + [(*p[:1], k, *p[1:]) for k, f in
-                    (("ledge_climb_k1", range(4, 10, 2)), ("ledge_climb_k2", range(10, 20, 2)), ("ledge_climb_k3", range(20, CLIMB, 2)))
+                    (("ledge_climb_k1", range(4, 10)), ("ledge_climb_k2", range(10, 20)), ("ledge_climb_k3", range(20, CLIMB)))
                     for p in pulled_up(f, 40, CLIMB)]),
-    "ledge_roll": (45, False, [(0, "ledge_hang_k3")] + [(t, "ledge_climb_k2", dx, dy) for t, dx, dy in pulled_up(range(4, 12, 2), 40, 45)]
-                   + [(t, k, 0, dy) for k, f in (("roll_k2", range(12, 30, 2)), ("roll_k3", range(30, 45, 2))) for t, _, dy in pulled_up(f, 0, 45)]),
+    "ledge_roll": (45, False, [(0, "ledge_hang_k3")] + [(t, "ledge_climb_k2", dx, dy) for t, dx, dy in pulled_up(range(4, 12), 40, 45)]
+                   + [(t, k, 0, dy) for k, f in (("roll_k2", range(12, 30)), ("roll_k3", range(30, 45))) for t, _, dy in pulled_up(f, 0, 45)]),
     "grab": ("stand", False, [0, 8, 18]), "grab_dash": ("dash", False, [0, 11, (27, "grab_k3")]), "grab_pivot": ("pivot", False, [0, 12, (27, "grab_k3")]),
     "grab_hold": (1, True, [(0, "pummel_k1")]), "grab_pummel": ("pummel", False, [(0, "pummel_k1"), (1, "pummel_k2"), (5, "pummel_k3")]),
     "throw_f": ("f", False, [(0, "fthrow_k1"), (6, "fthrow_k2"), (14, "fthrow_k3")]),
@@ -87,12 +88,16 @@ STATES = {
     "teeter": (48, True, [0, 24]), "shield_break": (40, False, [0]),
 }
 # How a drawing stands (place); every other one is on his feet.
-AIR = ("nair", "fair", "bair", "uair", "dair", "jump", "double_jump", "tumble", "air_dodge", "shield_break", "run_k2")
-LYING = ("knockdown", "roll_k1", "roll_k2", "getup_k1")
+AIR = ("nair", "fair", "bair", "uair", "dair", "jump", "double_jump", "fall", "tumble", "air_dodge", "shield_break", "run_k2")
+PUSHES_OFF = ("jump_k0b", "jump_k1")                          # still the push off the ground: his feet stay where he is, the next drawing lifts them
+MIRRORED = ("turn",)                                         # drawn starting right and ending left; the sim has him face the new way at once
+LYING = ("knockdown", "roll_k1", "roll_k2", "getup_k0c", "getup_k1")
 STRIDE = {"walk": ("walk_k2", "walk_k1", 4), "run": ("run_k3", "run_k1", 2)}   # his planted foot goes from the first key's front foot to the second's back foot in so many drawings
 AIR_AT = (2, -50)            # the middle of his surcoat, art px from the anchor: his torso where the Gladiator's air body capsule is
 HELM_PX = 17.4               # lid to chin along the visor's edge, art px: the first approved jab1_k1 (he stands about 85 art px, as the others)
-HELM = {"jab3_k1": 159, "fair_k1": 165, "dair_k1": 150, "bthrow_k3": 142, "tumble_k2": 142, "tumble_k3": 159, "turn_k1": 168,
+HELM = {"roll_k1b": 161, "roll_k1c": 160, "roll_k1d": 165, "roll_k2b": 172,
+        "bthrow_k1b": 166, "utilt_k2c": 164, "dair_k0c": 160, "fair_k0c": 160,
+        "jab3_k1": 159, "fair_k1": 165, "dair_k1": 150, "bthrow_k3": 142, "tumble_k2": 142, "tumble_k2b": 142, "double_jump_k1c": 155, "tumble_k3": 159, "turn_k1": 168,
         "ledge_hang_k1": 162, "ledge_hang_k3": 168, "uthrow_k2": 147, "air_dodge_k1": 152,
         "shield_break_k1": 142, "double_jump_k2": 150}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
 HELM_REF = Path(__file__).with_name("keys_helm.png")   # fsmash_k2's helm, grey; its corners: lid back, lid front, chin front, chin back
@@ -353,7 +358,7 @@ def timeline(name, plan, length, hit, have, holds=None):
     for w in hit:
         if w[0] not in at:
             raise ValueError(f"{name}: no drawing starts on {w[0]}, the first frame of a hit")
-    for f in sorted(active):
+    for f in [w[0] for w in hit] if holds else sorted(active):  # a set of its own may move on inside the window, from the same hit key
         if on_screen(out, f) != on_screen(table, f):
             raise ValueError(f"{name}: hit frame {f} shows {on_screen(out, f)}, not {on_screen(table, f)}")
     return out
@@ -392,7 +397,7 @@ def self_check():
     assert [e[1][3:] for e in got] == ["0b", "1", "1b", "2", "2b", "3", "3b", "3c"] and {(6, "m_k2"), (14, "m_k3")} <= {e[:2] for e in got}, got
     good = [["k0b", 3], ["k1", 3], ["k2", 4], ["k2b", 4], ["k3", 16, 0, 1]]
     assert timeline("m", [0, 6, 14], 30, hit, have, good)[-1] == (14, "m_k3", 0, 1)
-    for bad in (good[:-1], [["k1", 5], ["k2", 25]], [["k1", 6], ["k2", 1], ["k2b", 23]], [["k1", 6], ["k9", 24]]):
+    for bad in (good[:-1], [["k1", 5], ["k2", 25]], [["k1", 6], ["k2b", 1], ["k2", 23]], [["k1", 6], ["k9", 24]]):
         try:
             timeline("m", [0, 6, 14], 30, hit, have, bad)
         except ValueError:
@@ -401,7 +406,7 @@ def self_check():
 
 
 RIDES = (*STRIDE, "run_start_k4", "run_stop_k1", "run_stop_k2")  # his body rides level over the feet
-ONE_CANVAS = {"run3": "run3_k4"}                               # drawn on one canvas: this one's size, place and floor for all of them, so a leap leaves the ground
+ONE_CANVAS = {"run3": "run3_k4", "walk3": "walk3_k1", "idle": "idle_k1", "fall": "fall_k1"}                               # drawn on one canvas: this one's size and place for all of them, and its floor for the run, so a leap leaves the ground (walking, each has a foot down)
 RUN_STRIDE = 20.5                                             # art px of ground per run3 drawing: his planted foot's middle goes from 19 (k3) to -22 (k5) in two
 LOOP_SPEED = {"walk": "walk_speed"}
 
@@ -417,16 +422,18 @@ def place(who, d, stood):
     if who.startswith("ledge_hang"):                           # the top of the raised hand, over the edge (any lower and the cell cuts his feet)
         y, x = np.argwhere(mask)[0]
         return (x - HANG[0] * s, y - (HANG[1] - 10) * s), stood
-    if who in ("ledge_climb_k1", "ledge_climb_k2"):            # the hand in front, on the floor just past the edge
+    if who in ("ledge_climb_k0b", "ledge_climb_k1", "ledge_climb_k2"):            # the hand in front, on the floor just past the edge
         x = np.nonzero(mask.any(0))[0][-1]
         y = np.nonzero(mask[:, x - int(0.2 * d["helm"]):x + 1].any(1))[0][-1] + 1
         return (x - (HANG[0] - 40 + 12) * s, y), stood         # feet row = floor: pulled_up lifts it
-    if is_one_of(who, AIR):
+    if is_one_of(who, ("tumble",)):                            # he spins round his own middle
+        return (d["centre"][0] - AIR_AT[0] * s, d["centre"][1] - AIR_AT[1] * s), stood
+    if is_one_of(who, AIR) and who not in PUSHES_OFF:
         return (d["coat"][0] - AIR_AT[0] * s, d["coat"][1] - AIR_AT[1] * s), stood
     if is_one_of(who, LYING):
         return (d["middle"], np.nonzero(mask.any(1))[0][-1] + 1), stood
     left, right, under = d["feet"]
-    if is_one_of(who, (*RIDES, *ONE_CANVAS)):                                  # his body rides level; the foot goes back under it
+    if is_one_of(who, (*RIDES, "run3", "walk3")):                                  # his body rides level; the foot goes back under it
         return (d["coat"][0] - AIR_AT[0] * s, under), stood
     if stood is None:
         stood = (right - left) / 2 / s
@@ -444,10 +451,11 @@ def study(path):
     mask, idx, who = cut(a), palette_index(a), path.stem
     helm = helm_height(who, a, mask)
     ys, xs = np.nonzero(mask & (idx >= len(PAL) - len(RAMPS["cloth"])))
-    stands = not (is_one_of(who, AIR) or is_one_of(who, LYING))
+    stands = who in PUSHES_OFF or not (is_one_of(who, AIR) or is_one_of(who, LYING))
+    him = np.argwhere(body(mask, helm) & mask[::2, ::2]) * 2
     box = np.nonzero(body(mask, helm).any(0))[0] * 2
     return {"idx": np.where(mask, idx, 255).astype(np.uint8), "helm": helm, "coat": (np.median(xs), np.median(ys)),
-            "middle": (box[0] + box[-1]) / 2, "feet": feet(mask, helm) if stands else None, "blade": blade(mask, helm)}
+            "middle": (box[0] + box[-1]) / 2, "centre": him.mean(0)[::-1], "feet": feet(mask, helm) if stands else None, "blade": blade(mask, helm)}
 
 
 def build(fighter, keys_dir, names):
@@ -473,7 +481,7 @@ def build(fighter, keys_dir, names):
                     if k.split("_k")[0] in ONE_CANVAS:
                         one = ONE_CANVAS[k.split("_k")[0]]
                         s = studied[one]["helm"] / HELM_PX
-                        src = place(one, studied[one], None)[0]
+                        src = (place(one, studied[one], None)[0][0], (src if k.startswith("walk") else place(one, studied[one], None)[0])[1])
                     art = lambda p: [(float(p[0]) - src[0]) / s, (float(p[1]) - src[1]) / s]   # noqa: E731, B023
                     drawn[k] = ((d["idx"], src, s), d["blade"] and [round(v) for p in d["blade"] for v in art(p)],
                                 d["feet"] and [art((x, 0))[0] for x in d["feet"][:2]])
@@ -483,11 +491,14 @@ def build(fighter, keys_dir, names):
                 idx, src, s = drawn[k][0]
                 c = vote(idx, (src[0] - dx * s, src[1] - dy * s), s)
                 assert not ((c[:, [0, -1]] >= 0).any() or (c[[0, -1]] >= 0).any()), f"{name} {k}: cut off at the cell's edge"
+                if name in MIRRORED:
+                    c = np.roll(c[:, ::-1], 2 * ANCHOR[0] - CELL[0], 1)
                 px = np.zeros((CELL[1], CELL[0], 4), np.uint8)
                 px[c >= 0, :3], px[c >= 0, 3] = PAL[c[c >= 0]], 255
                 strip.paste(Image.fromarray(px), (i % COLS * CELL[0], i // COLS * CELL[1]))
                 b = drawn[k][1]
-                blades.append(b and [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy])
+                side = -1 if name in MIRRORED else 1
+                blades.append(b and [side * (b[0] + dx), b[1] + dy, side * (b[2] + dx), b[3] + dy])
             strip.save(out / f"{name}.png")
             e = {"png": f"{name}.png", "frames": len(plan), "at": [p[0] for p in plan], "len": length, "loop": loop, "blades": blades,
                  "art_source": f"Key-pose route: {len(drawn)} key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"}
