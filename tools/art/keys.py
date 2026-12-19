@@ -16,8 +16,9 @@
   sharing its key's hold evenly.
 - Size: one scale a KEY, measured on his helm (helm_height), so the helm is HELM_PX tall in every key of every strip.
 - Place: place() - feet planted, the middle of his surcoat in the air, the hand on the ledge.
-- Colour: one fixed palette (RAMPS). Each art px takes the commonest palette colour under it (no blended edges), and an
-  edge px with enough outline under it is outline, so no JPEG fringe is left.
+- Colour: one fixed palette (RAMPS). Each art px takes the commonest material under it and that ramp's step
+  nearest to the sharpened lightness there (vote), and an edge px with enough outline under it is outline, so no JPEG
+  fringe is left.
 - Held keys: nothing here draws an in-between (the owner turned down eased tweening).
 The manifest also gets the drawn blade of every key ("blades", for tools/art/boxes/bake.py). Ends with a fresh bake of his
 boxes (content/boxes).
@@ -111,8 +112,12 @@ RAMPS = {
     "leather": [(63, 53, 49), (73, 61, 58), (97, 80, 75), (118, 105, 89)],
     "cloth": [(142, 129, 110), (165, 153, 131), (189, 177, 153), (204, 192, 169), (234, 226, 201)],   # the second: *
 }
+RAMPS = {k: [c for a, b in zip(v, v[1:]) for c in (a, tuple((x + y) // 2 for x, y in zip(a, b)))] + v[-1:]
+         for k, v in RAMPS.items()}                              # one step added between each two
 PAL = np.array([c for r in RAMPS.values() for c in r])
+KIND = np.repeat(np.arange(len(RAMPS)), [len(r) for r in RAMPS.values()])   # a palette index's ramp
 LUM = np.array([0.299, 0.587, 0.114])
+CRISP = 0.7                  # the share of an art px's contrast with its neighbours added back: the shrink dulls folds, mail, plate edges
 HOLE_TOL, HOLE_MIN = 16, 0.002   # a shut-in background patch: this near its colour, and this share of the canvas (the helm's face plate is less)
 
 
@@ -274,23 +279,35 @@ def blade(mask, helm):
         hilt = hilt - 2 * u
 
 
-def vote(idx, src, s):
+def vote(idx, lum, src, s):
     """One cell: src = the drawing px that lands on the anchor, s = drawing px an art px. Each art px takes the commonest
-    palette index under it, or nothing if most of it is background."""
+    material under it, then the step of its ramp nearest to the lightness there, sharpened by CRISP; ink where enough of it
+    is; nothing if most of it is background."""
     Y, X = (np.floor((np.arange(n) + 0.5 - p) / s).astype(int) + q for n, p, q in zip(idx.shape, (src[1], src[0]), (FLOOR, ANCHOR[0])))
     inside = ((Y >= 0) & (Y < CELL[1]))[:, None] & ((X >= 0) & (X < CELL[0]))[None]
     spot = Y[:, None] * CELL[0] + X[None]
-    size, n = CELL[0] * CELL[1], len(PAL)
+    size, n = CELL[0] * CELL[1], len(RAMPS)
     under = np.bincount(spot[inside], minlength=size)          # drawing px under each art px
     m = inside & (idx < 255)
-    got = np.bincount(spot[m] * n + idx[m], minlength=size * n).reshape(size, n)
+    at, kind, light = spot[m], KIND[idx[m]], lum[m].astype(float)
+    got = np.bincount(at * n + kind, minlength=size * n).reshape(size, n)
     his = got.sum(1)
-    cell = np.where(his > 0.5 * np.maximum(under, int(s) ** 2), got.argmax(1), -1).reshape(CELL[1], CELL[0])
-    ink = (got[:, 0] / np.maximum(his, 1)).reshape(cell.shape)
-    lab, n = ndimage.label(cell >= 0, np.ones((3, 3)))
-    cell[lab != 1 + np.bincount(lab.ravel())[1:].argmax()] = -1     # a speck the vote cut loose
-    edge = (cell >= 0) & ndimage.binary_dilation(cell < 0)          # his silhouette is ink, as in the approved drawing
-    cell[edge & (ink >= 0.2)] = 0
+    most = got[:, 1:].argmax(1) + 1
+    own = kind == most[at]
+    value = (0.55 * np.bincount(at[own], light[own], size) / np.maximum(np.bincount(at[own], minlength=size), 1)
+             + 0.45 * np.bincount(at, light, size) / np.maximum(his, 1)).reshape(CELL[1], CELL[0])
+    him = (his > 0.5 * np.maximum(under, int(s) ** 2)).reshape(value.shape)
+    lab, count = ndimage.label(him, np.ones((3, 3)))
+    him = lab == 1 + np.bincount(lab.ravel())[1:].argmax()     # not a speck the vote cut loose
+    around = ndimage.gaussian_filter(value * him, 1.2) / np.maximum(ndimage.gaussian_filter(him.astype(float), 1.2), 1e-6)
+    value += CRISP * (value - around)
+    ink, most = (got[:, 0] / np.maximum(his, 1)).reshape(value.shape), most.reshape(value.shape)
+    cell = np.full(value.shape, -1)
+    for k in range(1, n):
+        of = np.nonzero(KIND == k)[0]
+        cell = np.where(him & (most == k), of[0] + np.abs(value[..., None] - PAL[of] @ LUM).argmin(-1), cell)
+    edge = him & ndimage.binary_dilation(~him)                 # his silhouette is ink, as in the approved drawing
+    cell[him & ((ink > 0.42) | (edge & (ink >= 0.2)))] = 0
     return cell
 
 
@@ -454,7 +471,7 @@ def study(path):
     stands = who in PUSHES_OFF or not (is_one_of(who, AIR) or is_one_of(who, LYING))
     him = np.argwhere(body(mask, helm) & mask[::2, ::2]) * 2
     box = np.nonzero(body(mask, helm).any(0))[0] * 2
-    return {"idx": np.where(mask, idx, 255).astype(np.uint8), "helm": helm, "coat": (np.median(xs), np.median(ys)),
+    return {"idx": np.where(mask, idx, 255).astype(np.uint8), "lum": (a @ LUM).astype(np.uint8), "helm": helm, "coat": (np.median(xs), np.median(ys)),
             "middle": (box[0] + box[-1]) / 2, "centre": him.mean(0)[::-1], "feet": feet(mask, helm) if stands else None, "blade": blade(mask, helm)}
 
 
@@ -483,13 +500,13 @@ def build(fighter, keys_dir, names):
                         s = studied[one]["helm"] / HELM_PX
                         src = (place(one, studied[one], None)[0][0], (src if k.startswith("walk") else place(one, studied[one], None)[0])[1])
                     art = lambda p: [(float(p[0]) - src[0]) / s, (float(p[1]) - src[1]) / s]   # noqa: E731, B023
-                    drawn[k] = ((d["idx"], src, s), d["blade"] and [round(v) for p in d["blade"] for v in art(p)],
+                    drawn[k] = ((d["idx"], d["lum"], src, s), d["blade"] and [round(v) for p in d["blade"] for v in art(p)],
                                 d["feet"] and [art((x, 0))[0] for x in d["feet"][:2]])
             rows = -(-len(plan) // COLS)
             strip, blades = Image.new("RGBA", (CELL[0] * min(len(plan), COLS), CELL[1] * rows)), []
             for i, (_, k, dx, dy) in enumerate(plan):
-                idx, src, s = drawn[k][0]
-                c = vote(idx, (src[0] - dx * s, src[1] - dy * s), s)
+                idx, lum, src, s = drawn[k][0]
+                c = vote(idx, lum, (src[0] - dx * s, src[1] - dy * s), s)
                 assert not ((c[:, [0, -1]] >= 0).any() or (c[[0, -1]] >= 0).any()), f"{name} {k}: cut off at the cell's edge"
                 if name in MIRRORED:
                     c = np.roll(c[:, ::-1], 2 * ANCHOR[0] - CELL[0], 1)

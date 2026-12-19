@@ -93,6 +93,24 @@ func test_his_down_air_still_spikes() -> void:
 	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 17, 18])
 
 
+## A mirror match's second Knight changes every cloth colour keys.py draws, by exact colour.
+func test_every_cloth_colour_has_its_swap() -> void:
+	var from: Array = preload("res://view/main.gd").ALTS.knight.from
+	for ramp: String in ["oxblood", "indigo", "olive"]:
+		assert_eq((preload("res://view/main.gd").ALTS.knight[ramp] as Array).size(), from.size())
+	assert_string_contains((load("res://art/shaders/fighter_light.gdshader") as Shader).code, "alt_from[%d]" % from.size())
+	var strip := (load("res://art/frames/knight/nair.png") as Texture2D).get_image()
+	if strip.is_compressed():
+		strip.decompress()
+	var left := {}
+	for y in strip.get_height():
+		for x in strip.get_width():
+			var c := strip.get_pixel(x, y)
+			if c.a > 0.5 and c.r - c.b > 0.09 and c.get_luminance() > 0.47 and not from.has(c.to_html(false)):
+				left[c.to_html(false)] = true
+	assert_eq(left.keys(), [])
+
+
 ## His blade comes down on the floor in front of him: dust there, once a swing.
 func test_the_forward_smash_kicks_up_dust_at_its_point() -> void:
 	var game := _game(["knight", "knight"])
