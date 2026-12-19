@@ -43,7 +43,7 @@ const SEAT_X := 48.0
 const SEAT_Y := 170.0
 const SEAT_H := 290.0
 const STAGE := "causeway"  # the scene is the real stage, as in a fight (the owner: "just use the 3d causeway map for the select")
-const FEET_Y := 410.0  # its floor: where the fighters stand
+const FEET_Y := 400.0  # its floor: where the fighters stand
 const BANNER := Rect2(265, 6, 430, 30)  # over the title: READY TO FIGHT covers no tile and no seat
 const ART := "res://art/ui/arena/%s.png"
 ## Painted pieces that have no code-drawn twin: shown only when art/ui/painted/select_<name>.png exists.
