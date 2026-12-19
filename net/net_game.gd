@@ -22,6 +22,7 @@ static var _catch_up_before := 8
 const KEEP_IN_FRONT := "Keep this window in front: hidden for 5 s, you drop out"
 const WAIT_MS := 1000  # a player silent this long: the banner names him and counts down to the CPU (decision 166)
 const PING := 2
+const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
 const PONG := 3
 
 var net: Transport
@@ -37,6 +38,7 @@ var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
 var ping_ms := -1  # the worst round trip among the players
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
+var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
 var _tuning: Tuning
 var _moves: Moves
@@ -107,6 +109,10 @@ func tick(local_input: int) -> bool:
 		return false
 	var others: PackedInt32Array = net.peers()
 	_ticks += 1
+	if session == null or _reopened:  # his silence starts when he links: not at the last word of whoever had the seat before
+		for seat: int in _heard.keys():
+			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
+				_heard.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
 			net.send(seat, _stamp(PING, Time.get_ticks_msec()))
@@ -120,7 +126,7 @@ func tick(local_input: int) -> bool:
 ## seated is still connecting.
 func can_start() -> bool:
 	var others: PackedInt32Array = net.peers()
-	if net.me != 0 or session != null or others.is_empty() or not net.joining().is_empty():
+	if net.me != 0 or loading or session != null or others.is_empty() or not net.joining().is_empty():
 		return false
 	for seat in others:
 		if _links.get(seat, -1) != others.size():
@@ -221,9 +227,9 @@ func _lobby(others: PackedInt32Array) -> void:
 		return
 	if 0 in others:
 		_host_seen = true
-		if _ticks % 30 == 2:
+		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
 			_tell(0, {"links": others.size(), "fighter": fighter, "name": player_name, "ping": ping_ms})
-		status = "In room %s with %d players   %s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
+		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
 			quality(ping_ms), KEEP_IN_FRONT]
 	elif _host_seen:
 		_end("The host left the room")
@@ -245,6 +251,14 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 	_say_waiting(others)
 	if not _reopened and session.decided():
 		_reopen()
+	if _reopened and net.me == 0:
+		var now: int = Time.get_ticks_msec()
+		for seat in others:  # joined after the match, linked, silent: as in the lobby, he must not hold the rematch
+			if (not seat in _seats or _gone.has(seat)) and now - _heard.get_or_add(seat, now) > TIMEOUT_MS:
+				net.drop(seat)
+				_heard.erase(seat)
+				_links.erase(seat)
+				notice = "Player %d did not answer and was dropped" % (seat + 1)
 	var began: int = Time.get_ticks_usec()
 	var stepped: bool = session.tick(local_input)
 	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
@@ -271,6 +285,7 @@ func _reopen() -> void:
 		_links.erase(seat)
 		_picks.erase(seat)
 		_names.erase(seat)
+		_heard.erase(seat)  # a rejoin on his seat is heard afresh
 
 
 ## The rematch's seats: those still playing, and anyone who joined the reopened room and reached everyone.
@@ -302,7 +317,7 @@ func _say_waiting(others: PackedInt32Array) -> void:
 		if seat in others and not _frozen.has(seat) and silence > worst:
 			worst = silence
 			var left: int = ceili((TIMEOUT_MS - silence) / 1000.0)
-			waiting = "Waiting for %s, %s in %d" % [name_of(_seats.find(seat)), "CPU takes over" if _seats.size() > 2 else
+			waiting = "Waiting for %s, %s in %d" % [name_of(_seats.find(seat)), "CPU takes over" if _live().size() > 1 else
 				"the match ends", maxi(left, 1)]
 
 
@@ -459,7 +474,7 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 		if data.decode_u8(0) == PING:
 			net.send(seat, _stamp(PONG, data.decode_u32(1)))
 		elif data.decode_u8(0) == PONG:
-			var rtt: int = (Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF
+			var rtt: int = maxi(((Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF) - TICK_WAIT_MS, 0)
 			if rtt < 5000:
 				_pings[seat] = rtt if not _pings.has(seat) else (_pings[seat] * 3 + rtt) / 4
 				ping_ms = 0

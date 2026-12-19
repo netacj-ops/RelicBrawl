@@ -96,9 +96,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			2:
 				return _tap(press, InputFrame.ATTACK, -60 * toward, 0)  # a tilt the wrong way
 			_:
-				return InputFrame.pack(0, -80 * toward, 0) if room >= GETUP_ROOM else N  # a step back
-	# nothing can hurt him (the respawn, or hanging intangible on the ledge): no attack is started at him
-	var safe: bool = t.state == S.RESPAWN or t.invincible() or (t.state == S.LEDGE_HANG and t.intangible())
+				return InputFrame.pack(0, -80 * toward, 0) if room >= GETUP_ROOM else _tap(press, InputFrame.JUMP, 0, 0)  # a step back, else the hop: never idle
+	# nothing can hurt him (the respawn, or on the ledge with grab intangibility, its 2 open frames too): no attack is started at him
+	var safe: bool = t.state == S.RESPAWN or t.invincible() or (t.state == S.LEDGE_HANG and (t.intangible() or t.invuln > 0))
 	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
 	var threat: bool = near >= 0
 	var a: Fighter = sim.fighters[near] if threat else t
@@ -140,7 +140,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if f.state == S.JUMPSQUAT:
 			return InputFrame.pack(InputFrame.JUMP, 0, 0)  # held through the squat: a full hop reaches the top platform
 		return _tap(press, InputFrame.JUMP, 0, 0)
-	if not safe and ground and absi(dx) <= REACH - (9 - level) * 2 and absi(dy) <= 30:  # a lower level walks in too close  # a lower level swings from too far
+	if not safe and ground and absi(dx) <= REACH - (9 - level) * 2 and absi(dy) <= 30:  # a lower level walks in too close
 		if f.state == S.SHIELD or f.state == S.SHIELD_STUN:  # an Attack here is a grab: only in reach, else drop the shield
 			return _tap(press, InputFrame.GRAB, 0, 0) if absi(dx) <= 22 and f.facing == toward else N
 		if dice >= 85:
@@ -243,29 +243,34 @@ static func _skill(level: int) -> int:
 	return 12 + (clampi(level, 1, 9) - 1) * 11
 
 
-## Decision 162, DI (MVP §6.3): the stick square to the launch, so it bends the full di_max. To live, toward straight
-## up (Ultimate's "up and in" on a side launch); else toward the flat, out of the follow-up. A launch steeper than
-## 70° either way is bent sideways toward centre stage. No buttons, so nothing is buffered out of the freeze.
+## Decision 162, DI (MVP §6.3). To live on a side launch: in and a little down, Ultimate's, not Melee's square "up
+## and in": a stick held up adds launch speed (LSI, Combat.lsi). Else square to the launch toward the flat, out of the
+## follow-up. A launch steeper than 70° up is bent away from straight up, the way it leans already; dead vertical or
+## downward, toward centre stage. No buttons, so nothing is buffered out of the freeze.
 static func _di(f: Fighter, angle: int, survive: bool) -> int:
 	var c: int = Fixed.icos(angle)
-	var turn: int  # +1 bends the launch counter-clockwise
+	var home: int = signi(CENTRE_X * SUB - f.x) if f.x != CENTRE_X * SUB else 1
 	if absi(c) < STEEP_COS:
-		var home: int = signi(CENTRE_X * SUB - f.x) if f.x != CENTRE_X * SUB else 1
-		turn = -home if Fixed.isin(angle) > 0 else home
-	else:
-		turn = (1 if c > 0 else -1) * (1 if survive else -1)
-	var d: int = angle + turn * 9000
+		return InputFrame.pack(0, 127 * (signi(c) if c != 0 and Fixed.isin(angle) > 0 else home), 0)
+	if survive:  # the review's probe (reviews_w2b/bot-net): best or within 2 % of best on every side smash tried
+		return InputFrame.pack(0, -117 * signi(c), 49)
+	var d: int = angle - signi(c) * 9000
 	return InputFrame.pack(0, 127 * Fixed.icos(d) / 10000, -127 * Fixed.isin(d) / 10000)
 
 
 ## The world angle the holder's throw will launch held fighter f at, as Sim._throw_release works it out.
 static func _throw_angle(sim: Sim, f: Fighter) -> int:
 	var h: Fighter = sim.fighters[f.partner - 1]
-	var w: PackedInt32Array = h._moves.grab.throws[h.grab_kind]
-	var kb: int = Combat.knockback(_throw_percent(sim, f), Combat.kb_damage(w[2] * 100, 100000), w[5], w[4], false,
-		Combat.rage(h.percent), f._t)
-	var side: int = signi(f.x - h.x) if f.x != h.x else h.facing
-	return Combat.world_angle(Combat.launch_angle(w[3], kb, f.ground >= 0), Moves.Flip.F, h.facing, side)
+	return _throw_launch(h, f, h.grab_kind)[1]
+
+
+## [knockback, world angle] that holder h's throw `kind` (forward, back, up, down) launches v with, as Sim._throw_release.
+static func _throw_launch(h: Fighter, v: Fighter, kind: int) -> PackedInt32Array:
+	var w: PackedInt32Array = h._moves.grab.throws[kind]
+	var kb: int = Combat.knockback(v.percent + w[2] * 100, Combat.kb_damage(w[2] * 100, 100000), w[5], w[4], false,
+		Combat.rage(h.percent), v._t)
+	var side: int = signi(v.x - h.x) if v.x != h.x else h.facing
+	return PackedInt32Array([kb, Combat.world_angle(Combat.launch_angle(w[3], kb, v.ground >= 0), Moves.Flip.F, h.facing, side)])
 
 
 static func _throw_percent(sim: Sim, f: Fighter) -> int:
@@ -273,16 +278,11 @@ static func _throw_percent(sim: Sim, f: Fighter) -> int:
 	return f.percent + h._moves.grab.throws[h.grab_kind][2] * 100
 
 
-## Decision 162, the mash (research [04] 1.5): a count every `every` frames, a fresh button then a fresh stick push the
-## other way (the core counts one a frame at most). Level 9 every frame, level 1 every 4th.
+## Decision 162, the mash (research [04] 1.5: a high-level CPU presses every 2 to 3 frames): a fresh button every
+## `every` frames, level 9 every 2nd, level 1 every 5th.
 static func _mash(frame: int, level: int) -> int:
-	var every: int = 1 + (9 - clampi(level, 1, 9)) * 3 / 8
-	if frame % every != 0:
-		return N
-	var k: int = frame / every
-	if k % 2 == 0:
-		return InputFrame.pack(InputFrame.ATTACK, 0, 0)
-	return InputFrame.pack(0, 127 if k % 4 == 1 else -127, 0)
+	var every: int = 2 + (9 - clampi(level, 1, 9)) * 3 / 8
+	return InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame % every == 0 else N
 
 
 ## Decision 164, the ledge: it hangs a varied moment (dice % 16 frames past the options' first), then climbs (dice 0 to
@@ -357,8 +357,8 @@ static func _startup(f: Fighter, name: String) -> int:
 	return first
 
 
-## Decision 163, the edge guard, from the stage: a target hanging on the ledge but not intangible (the 2-frame
-## window) gets the down smash; one off the stage, up to EDGE_GUARD_X px past the edge and between 50 px above the
+## Decision 163, the edge guard, from the stage: a target hanging on the ledge with no grab intangibility (a re-grab
+## without landing) gets the down smash; not a first grab's 2 open frames: the smash is over before his intangibility; one off the stage, up to EDGE_GUARD_X px past the edge and between 50 px above the
 ## CPU and 30 px under it, gets a short-hop aerial out at him. Only within 40 px of that edge. -1: none fits.
 static func _edge_guard(st: Stage, f: Fighter, t: Fighter, dy: int, press: bool) -> int:
 	var side: int = -1 if t.x < st.floor_left else (1 if t.x > st.floor_right else 0)
@@ -369,7 +369,7 @@ static func _edge_guard(st: Stage, f: Fighter, t: Fighter, dy: int, press: bool)
 	if mine > 40:
 		return -1
 	if t.state == S.LEDGE_HANG:
-		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN) if not t.intangible() and mine <= 24 else -1
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN) if t.invuln == 0 and mine <= 24 else -1
 	if past <= EDGE_GUARD_X and dy >= -50 and dy <= 30 and t.state != S.RESPAWN:
 		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * side, 0)
 	return -1
@@ -387,15 +387,29 @@ static func _aerial(dx: int, dy: int, dice: int, press: bool) -> int:
 	return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
 
 
-## Decision 164, holding him: a pummel or two while the hold lasts, then a throw. At kill % toward the nearer side
-## blast line (forward or back); else up (dice 0 to 34), down (to 64), forward (to 84) or back.
+## Decision 164, holding him: a pummel or two while the hold lasts, then a throw. At kill % the throw that launches
+## hardest toward the nearer side blast line or up; else up (dice 0 to 34), down (to 64), forward (to 84) or back.
 static func _hold(st: Stage, f: Fighter, t: Fighter, dice: int, press: bool) -> int:
 	if dice < 40 and t.hold > 60000:
 		return _tap(press, InputFrame.ATTACK, 0, 0)
 	if t.percent >= 100000:
-		var ahead: int = st.blast_right - f.x if f.facing > 0 else f.x - st.blast_left
-		var behind: int = f.x - st.blast_left if f.facing > 0 else st.blast_right - f.x
-		return InputFrame.pack(0, 127 * f.facing * (1 if ahead <= behind else -1), 0)
+		var near: int = 1 if st.blast_right - f.x <= f.x - st.blast_left else -1
+		var best := -1
+		var best_kb := -1
+		for kind in 4:
+			var l: PackedInt32Array = _throw_launch(f, t, kind)
+			var c: int = Fixed.icos(l[1])
+			if (c * near > 0 or (absi(c) < STEEP_COS and Fixed.isin(l[1]) > 0)) and l[0] > best_kb:
+				best = kind
+				best_kb = l[0]
+		match best:
+			1:
+				return InputFrame.pack(0, -127 * f.facing, 0)
+			2:
+				return InputFrame.pack(0, 0, -127)
+			3:
+				return InputFrame.pack(0, 0, 127)
+		return InputFrame.pack(0, 127 * (f.facing if best == 0 else near), 0)  # none fits: toward the nearer line
 	if dice < 35:
 		return InputFrame.pack(0, 0, -127)
 	if dice < 65:

@@ -443,6 +443,24 @@ func test_a_silent_guest_is_dropped_from_the_lobby() -> void:
 	assert_true(1 in _games[0].net.peers(), "the guest who talks stays")
 	silent.leave()
 
+
+## Review of the merged fixes: a friend who left the lobby and comes back later is not judged by his old silence.
+func test_a_returning_guest_is_not_dropped_for_his_old_silence() -> void:
+	_open(2)
+	_run(60)
+	var host: NetGame = _games[0]
+	_games.pop_back().leave()
+	_run(5)
+	assert_false(1 in host.net.peers(), "he left")
+	assert_false(host._heard.has(1), "and his last word is forgotten")
+	host._heard[1] = Time.get_ticks_msec() - NetGame.TIMEOUT_MS - 1  # as if a late packet had put it back
+	_run(1)
+	var back := LoopbackTransport.new(_hub, 1)
+	_run(1)
+	assert_true(1 in host.net.peers(), "back in, and not dropped on his first tick")
+	back.close()
+
+
 ## Decision 165: the host sets the input delay; every peer's session takes it, whatever the ping says.
 func test_the_host_sets_the_input_delay() -> void:
 	_open(2)
@@ -529,3 +547,61 @@ func test_a_dropped_player_rejoins_the_room_for_the_rematch() -> void:
 		assert_false(g.is_bot(2), "seat %d: a person again" % g.net.me)
 	_run(300)
 	_assert_same(_games, 5)
+
+
+## Review bot-net #8: the countdown promises the CPU only when another person would still be playing. With the only
+## other person going silent (the rest already CPUs), the match ends, and the banner says so.
+func test_the_banner_says_the_match_ends_when_no_other_person_is_left() -> void:
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(100)
+	var host: NetGame = _games[0]
+	host._heard[1] = Time.get_ticks_msec() - 2500
+	host._say_waiting(host.net.peers())
+	assert_eq(host.waiting, "Waiting for P2, CPU takes over in 3")
+	host._gone[2] = true  # the CPU plays seat 2 already
+	host._say_waiting(host.net.peers())
+	assert_eq(host.waiting, "Waiting for P2, the match ends in 3")
+	for g in _games:
+		g.leave()
+
+
+## Review bot-net #5: after the match a friend who opened the invite, linked and then went silent (a hidden tab) does
+## not hold the rematch for ever: as in the lobby, the host drops him after TIMEOUT_MS and the rematch starts.
+func test_a_silent_newcomer_does_not_hold_the_rematch() -> void:
+	_open(2, 1)
+	_run(60)
+	_games[0].confirm()
+	var waited := 0
+	while waited < 200 and not (_games[0].session.decided() and _games[1].session.decided()):
+		waited += 1
+		_run(60)
+	assert_lt(waited, 200, "the match was decided")
+	var silent := LoopbackTransport.new(_hub, 2)  # linked to both, and never says a word
+	_run(10)
+	var host: NetGame = _games[0]
+	host.confirm()
+	assert_eq(host.notice, "A player is joining: the rematch waits for him")
+	host._heard[2] = Time.get_ticks_msec() - NetGame.TIMEOUT_MS - 1
+	_run(1)
+	assert_false(2 in host.net.peers(), "dropped")
+	assert_eq(host.notice, "Player 3 did not answer and was dropped")
+	var old: Rollback = host.session
+	host.confirm()
+	_run(30)
+	assert_false(host.session == old, "the rematch started")
+	assert_eq(host.session.sim.fighters.size(), 2)
+	silent.close()
+
+
+## Review bot-net #12: a ping waits up to a tick at each end to be read (17 ms on average): that is taken off, so the
+## lobby's "good" and the input delay's steps go by the link itself.
+func test_the_ping_leaves_out_the_tick_waits() -> void:
+	_open(2)
+	var g: NetGame = _games[0]
+	g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - 52), false)
+	assert_between(g._pings[1], 35, 36)
+	g._pings.clear()
+	g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - 5), false)
+	assert_eq(g._pings[1], 0, "never below 0")

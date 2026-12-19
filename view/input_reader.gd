@@ -11,7 +11,6 @@ extends RefCounted
 const MODIFIER := 86  # the walk modifier and light attack: both axes, past crouch (84), under platform drop (87) and the dodges (89)
 const RIGHT_PUSHED := 64  # the right stick counts as pushed past 0.5 (Ultimate's own value is unverified)
 const TRIGGER := 0.5  # shield past half
-const RIGHT_AIM := 64  # Tilt or Special stick: the left stick's push it sends, past TILT_STICK (32), under crouch (84) and every flick
 
 const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "smash": InputFrame.SMASH,
 	"shield": InputFrame.SHIELD, "special": InputFrame.SPECIAL, "grab": InputFrame.GRAB, "taunt": InputFrame.TAUNT}
@@ -24,7 +23,13 @@ static var _aimed := {}  # slot -> true while the up or down key a Smash press a
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
 static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept for it till it joins again
 static var _dirs := {}  # last key wins: slot -> [left, right, up, down held last frame, x winner, y winner (-1, 0, 1)]
-static var keys_used: Array[bool] = [false, false]  # a keyboard gave a button or a push through read(): its seat is a player's
+static var keys_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the process frame a keyboard last gave a button or a push through read()
+const KEYS_FRESH := 600  # a keyboard that gave input this many frames ago (10 s) is still a player's: a stray click expires
+
+
+## A keyboard's seat is a player's if it gave input in the last KEYS_FRESH frames (decision 156).
+static func played(keyboard: int) -> bool:
+	return keyboard < keys_used.size() and Engine.get_process_frames() - keys_used[keyboard] <= KEYS_FRESH
 
 
 ## Seats a gamepad: back in the seat it was unplugged from if that is still free, else the lowest free seat whose
@@ -39,7 +44,7 @@ static func join(device: int) -> int:
 	if s < 0 or seats[s] != -1:
 		s = seats.find(-1)
 		for i in seats.size():
-			if seats[i] == -1 and not (i < keys_used.size() and keys_used[i]):
+			if seats[i] == -1 and not played(i):
 				s = i
 				break
 	_left.erase(device)
@@ -84,11 +89,21 @@ static func read(player: int, frozen := false) -> int:
 	var pad: int = _pad(player)
 	var keys: int = keys_frame(Bindings.device(player, "keys"), _held.bind(-1), player * 2, frozen) if player < Bindings.KEYBOARDS else -1
 	if keys >= 0 and (InputFrame.buttons(keys) != 0 or InputFrame.stick_x(keys) != 0 or InputFrame.stick_y(keys) != 0):
-		keys_used[player] = true
+		keys_used[player] = Engine.get_process_frames()
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
 	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen)
 	return from_pad if keys < 0 else merge(keys, from_pad)
+
+
+## Online every local device is this one player's: player 1's keyboard and gamepad, merged with every other seated pad
+## (decision 156 may have seated a lone pad as player 2, and online only player 1 is read).
+static func read_online(frozen := false) -> int:
+	var mine: int = read(0, frozen)
+	for s in range(1, seats.size()):
+		if seats[s] >= 0:
+			mine = merge(mine, pad_frame(Bindings.device(s, "pad"), _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen))
+	return mine
 
 
 ## Keyboard and gamepad as one input (MVP §2.1). The larger left-stick push wins, with its TAP_JUMP, the pad on
@@ -99,7 +114,7 @@ static func merge(keys: int, pad: int) -> int:
 	var px: int = InputFrame.stick_x(pad)
 	var py: int = InputFrame.stick_y(pad)
 	var pad_wins: bool = px * px + py * py >= kx * kx + ky * ky
-	var c: int = InputFrame.c_dir(pad) if InputFrame.held(pad, InputFrame.SMASH) else InputFrame.c_dir(keys)
+	var c: int = InputFrame.c_dir(pad) if InputFrame.held(pad, InputFrame.SMASH) or InputFrame.c_dir(pad) != InputFrame.C_NONE else InputFrame.c_dir(keys)
 	var tap: bool = InputFrame.held(pad if pad_wins else keys, InputFrame.TAP_JUMP)
 	var b: int = InputFrame.buttons(keys) | InputFrame.buttons(pad)
 	return InputFrame.pack(b, px if pad_wins else kx, py if pad_wins else ky, c, tap)
@@ -165,8 +180,8 @@ static func _winner(last: int, minus_new: bool, plus_new: bool) -> int:
 
 ## A gamepad's frame (MVP §2.2): its buttons, the left stick, and the right stick (pushed past RIGHT_PUSHED, its larger
 ## axis, a tie up or down) by the pad's mode (decision 159, Ultimate's C-stick setting): "smash" holds Smash aimed that
-## way; "tilt" and "special" hold Attack or Special with the left stick at RIGHT_AIM that way, a tilt (an aerial in the
-## air) or a directed special, never a smash, jump, dash or crouch. A button bound to Smash works as the keyboard's
+## way; "tilt" and "special" hold Attack or Special aimed that way, which the sim reads as a push of AIM_STICK: a tilt (an
+## aerial in the air) or a directed special, never a smash. The left stick stays its own. A button bound to Smash works as the keyboard's
 ## Smash key, aimed with the left stick. `down(code)` says whether a button or trigger is held, `axis(JoyAxis)` gives a
 ## stick axis as -127..127. `slot` and `frozen` as for keys_frame (read() gives player * 2 + 1).
 static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -1, frozen := false) -> int:
@@ -179,9 +194,7 @@ static func pad_frame(dev: Dictionary, down: Callable, axis: Callable, slot := -
 	var mode: String = dev.get("right_stick", "smash")
 	if maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED and mode != "smash":
 		b |= InputFrame.ATTACK if mode == "tilt" else InputFrame.SPECIAL
-		var aim: int = _aim(rx, ry)
-		sx = RIGHT_AIM * (int(aim == InputFrame.C_RIGHT) - int(aim == InputFrame.C_LEFT))
-		sy = RIGHT_AIM * (int(aim == InputFrame.C_DOWN) - int(aim == InputFrame.C_UP))
+		c = _aim(rx, ry)
 	elif maxi(absi(rx), absi(ry)) >= RIGHT_PUSHED:
 		b |= InputFrame.SMASH
 		c = _aim(rx, ry)

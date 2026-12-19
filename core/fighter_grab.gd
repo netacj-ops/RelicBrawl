@@ -87,6 +87,7 @@ func _pummel() -> void:
 	vx = _approach(vx, 0, _t.traction)
 	if state_frame >= _moves.grab.pummel[1]:
 		_enter(State.GRAB_HOLD)
+		state_frame = 1  # not the catch: a held stick throws at once (decision 83 is the catch's rule)
 
 
 ## THROW: the Sim lets go on its release frame; it ends at its len.

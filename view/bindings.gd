@@ -195,7 +195,7 @@ static func code_name(code: String) -> String:
 	return code
 
 
-## An action's codes for the screen: "Top button / Left button", or "none". All four d-pad directions are "D-pad":
+## An action's codes for the screen: "Top button / Left button", or "None". All four d-pad directions are "D-pad":
 ## the long list is wider than the controls button. Three or more codes shorten each d-pad name so the row still fits.
 static func codes_name(codes: Array, between := " / ") -> String:
 	var dpad := 0
@@ -208,7 +208,7 @@ static func codes_name(codes: Array, between := " / ") -> String:
 	for code: String in codes:
 		var short := _dpad_short(code) if codes.size() >= 3 else ""
 		names.append(short if short != "" else code_name(code))
-	return between.join(names) if not names.is_empty() else "none"
+	return between.join(names) if not names.is_empty() else "None"
 
 
 static func _dpad_short(code: String) -> String:

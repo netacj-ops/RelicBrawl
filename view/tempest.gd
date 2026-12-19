@@ -65,7 +65,6 @@ uniform float keep = 1.0;
 void fragment() {
 	ivec2 p = ivec2(floor(SCREEN_UV * vec2(320.0, 180.0))) % 4;
 	int b = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)[p.y * 4 + p.x];
-	COLOR = texture(TEXTURE, UV) * COLOR;
 	COLOR.a = float(b) / 16.0 < keep ? COLOR.a : 0.0;
 }
 """
@@ -116,7 +115,19 @@ static func frame_box(small := false) -> StyleBoxTexture:
 ## plate drops in by file name with no layout change. Sizes and names: overhaul/art_requests/MENU_ART.md.
 static func painted(name: String) -> Texture2D:
 	var path := "res://art/ui/painted/%s.png" % name
-	return load(path) if ResourceLoader.exists(path) else null
+	return load(path) if has_file(path) else null
+
+
+static var _listed: Dictionary = {}  # folder -> its files, read once a run
+
+
+## Whether an art file exists, from its folder's list. Not ResourceLoader.exists(): for a file that is not there it asks
+## every loader in turn, and the web build spent 0.4 s on those misses as the fighter select opened (play audit #5).
+static func has_file(path: String) -> bool:
+	var dir := path.get_base_dir()
+	if not _listed.has(dir):
+		_listed[dir] = ResourceLoader.list_directory(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()
+	return path.get_file() in _listed[dir]
 
 
 ## A full-screen painted plate (960 x 540) under a screen's Controls, when painted(name) exists. True if it was added.
@@ -337,16 +348,19 @@ class Sound:
 	static var _streams := {}
 
 	static func play(kind: String) -> void:
+		if kind == "move" and not Sfx.UI_SOUNDS:
+			kind = "click"  # the old set has no move sound
 		if not is_instance_valid(player) or not player.is_inside_tree() or Time.get_ticks_msec() - _at < 80:  # its sweep can leave the tree at a match's end (web-release, online gate)
+			return
+		if Sfx.UI_SOUNDS:  # the stone and bronze set (view/sfx.gd); off: the old Kenney clicks
+			_at = Time.get_ticks_msec()
+			Sfx.ui({"click": "menu_confirm", "back": "menu_back", "move": "menu_move"}.get(kind, "menu_confirm"))
 			return
 		if not _streams.has(kind):
 			_streams[kind] = load(FILE % kind) if ResourceLoader.exists(FILE % kind) else null
-		if _streams[kind] == null and not Sfx.UI_SOUNDS:
+		if _streams[kind] == null:
 			return
 		_at = Time.get_ticks_msec()
-		if Sfx.UI_SOUNDS:  # the stone and bronze set (view/sfx.gd); off: the old Kenney clicks
-			Sfx.ui({"click": "menu_confirm", "back": "menu_back", "move": "menu_move"}.get(kind, "menu_confirm"))
-			return
 		player.stream = _streams[kind]
 		player.play()
 
@@ -400,15 +414,18 @@ class Motion:
 				c.position = Vector2(c.get_meta(&"rest")) + Vector2(0, rise[mini(n - 1, rise.size() - 1)])
 			if n == (drawings if dir > 0 else 0):
 				if dir > 0:
+					c.position = c.get_meta(&"rest")  # RISE runs six drawings: a shorter step_in ends on its rest, not 1 px low
 					c.material = null  # whole again: no shader left on it
 					c.remove_meta(&"step")
 				elif then.is_valid():
 					then.call()
 				return
 			for _i in TICKS:
+				if not is_instance_valid(c):
+					return  # freed while it waited
 				if not c.is_inside_tree():
-					return
-				await c.get_tree().process_frame
+					await c.tree_entered  # stepped in while its screen was still being built: it goes on once shown
+				await c.get_tree().physics_frame  # game frames, whatever the display's rate
 
 	## A button's content sits 1 px lower while it is held: a pressed stone, no scale.
 	static func press(b: BaseButton) -> void:
@@ -470,7 +487,7 @@ class FocusSweep:
 		var now := get_viewport().gui_get_focus_owner()
 		if now != _on:
 			if is_instance_valid(_on) and now != null and now.get_canvas_layer_node() == _on.get_canvas_layer_node():
-				Sound.play("move" if Sfx.UI_SOUNDS else "click")  # a move within one screen; a new screen's first focus is silent
+				Sound.play("move")  # a move within one screen; a new screen's first focus is silent
 			_on = now
 			_t = 0.0
 		_t += delta
@@ -496,7 +513,7 @@ class FocusSweep:
 		if since > PASS:
 			return
 		# a 12 px band of light crosses the button in four held positions, whole pixels, one flat tone: no gradient
-		var n := int(since * 60.0) / Motion.TICKS
+		var n := mini(int(since * 60.0) / Motion.TICKS, 3)  # since * 60 can be exactly 8: no fifth position
 		var w := 12.0
 		var x := roundf(r.position.x + 1 + (r.size.x - 2 - w) * n / 3.0)
 		draw_rect(Rect2(x, r.position.y + 1, w, r.size.y - 2), Color(1.0, 0.93, 0.75, 0.14))

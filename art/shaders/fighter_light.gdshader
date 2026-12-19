@@ -24,6 +24,9 @@ uniform vec2 cell = vec2(0.0);            // the strip's cell size and ground po
 uniform vec2 anchor = vec2(0.0);
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
+uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
+uniform vec3 alt_from[4];
+uniform vec3 alt_to[4];
 
 varying float facing;  // -1 when the node is mirrored: the light stays on its side when he turns
 varying vec4 modulate_c;  // the node's modulate (the invincibility blink's alpha)
@@ -44,6 +47,12 @@ void fragment() {
 	vec4 c = texture(TEXTURE, mix(sharp, floor(uv) + 0.5, step(0.99, fw)) / size) * modulate_c;
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 tc = (floor(uv) + 0.5) / size;  // this texel's centre: the lighting is worked out per art pixel
+	vec3 texel = texture(TEXTURE, tc).rgb;
+	for (int k = 0; k < alt_count; k++) {  // his cloth only, by exact colour: skin and metal stay as drawn
+		if (distance(texel, alt_from[k]) < 0.004) {
+			c.rgb = alt_to[k] * modulate_c.rgb;
+		}
+	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
 	vec2 lp = cell.x > 0.0 ? vec2(fract(tc.x / (cell.x * px.x)) * cell.x, tc.y * cell.y) : vec2(0.0);  // px in the cell
 	if (c.a > 0.0) {

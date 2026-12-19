@@ -135,6 +135,7 @@ class Mix:
     def sample(self, pack, file, db=0.0, at=0.0, pitch=1.0):
         path = P.find(self.src, pack, file)
         x = P.read(path, self.tmp)
+        x = x[np.argmax(np.abs(x) > 0.02 * np.abs(x).max()):]  # no lead-in silence: the sound starts on the press
         if pitch != 1.0:
             x = signal.resample(x, int(len(x) / pitch))
         self.rows.add(f"| ui/{self.name} | {P.PACK_NAME[pack]} | {file} | CC0 1.0 |")
@@ -144,10 +145,14 @@ class Mix:
         self.parts.append(np.concatenate([np.zeros(int(SR * at)), x / (np.abs(x).max() + 1e-9) * 10 ** (db / 20)]))
         return self
 
-    def done(self, peak, tail=None, rms=None):
-        """peak: dBFS of the file; or rms: the loudest 50 ms RMS it must have at play (UI_DB on top), peak kept <= -1."""
+    def done(self, peak, tail=None, rms=None, lowpass=None):
+        """peak: dBFS of the file; or rms: the loudest 50 ms RMS it must have at play (UI_DB on top), peak kept <= -1.
+        lowpass: Hz, for a bright sample that should sit with the rest of the set."""
         n = max(len(p) for p in self.parts)
         x = sum(np.pad(p, (0, n - len(p))) for p in self.parts)
+        x = signal.lfilter(*signal.butter(2, 40, "high", fs=SR), x)  # the lyre synth leaves a DC bias: a thump, lost headroom
+        if lowpass:
+            x = signal.lfilter(*signal.butter(2, lowpass, fs=SR), x)
         if tail:
             x = room(x, *tail)
         end = len(x) - np.argmax(np.abs(x[::-1]) > 10 ** (-55 / 20))
@@ -184,7 +189,7 @@ def recipes(m):
             .done(-12, (0.3, 0.1), rms=-32),
         "menu_back": lambda: m("menu_back").sample("impact", "impactWood_light_002.ogg", 0, 0, 0.8).add(drum(180, 120, 0.2, 0.2, 16), -4).done(-12),
         # the fighter select's chips: lift a bronze token, set it on stone, a dull bump where it cannot go, and ready
-        "chip_lift": lambda: m("chip_lift").sample("rpg", "handleCoins.ogg", 0, 0, 1.1).done(-10),
+        "chip_lift": lambda: m("chip_lift").sample("rpg", "handleCoins.ogg", 0, 0, 1.1).done(-9, lowpass=9000),
         "chip_drop": lambda: m("chip_drop").sample("impact", "impactPlate_light_004.ogg", -2, 0, 1.0)
             .sample("impact", "impactMining_001.ogg", 0, 0, 1.4).done(-11),
         "chip_blocked": lambda: m("chip_blocked").sample("impact", "impactWood_light_001.ogg", 0, 0, 0.6)

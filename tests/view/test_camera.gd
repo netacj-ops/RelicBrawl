@@ -256,8 +256,9 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	game.count = 2
 	game.lives_arg = 3
 	game.seed_value = 7
+	game._set_stage("swamp")  # the usual layout, as before the painted-lip floors: its bots' fight reaches a KO in time
 	game._restart()
-	var bare := Sim.new(2, 7, 3, game.tuning, game.moves)
+	var bare := Sim.new(2, 7, 3, game.tuning, game.moves, PackedStringArray(), game.stage_id)  # the game's stage and its floor
 	bare.start_left = Sim.START_COUNT  # as the game's match start
 	var same := true
 	var kos := 0

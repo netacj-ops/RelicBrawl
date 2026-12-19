@@ -65,7 +65,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	rng = Rng.new(seed_value)
 	stage = Stage.new(stage_id)
 	if player_count == 3:  # 150, 240, 330 px: evenly spread, as 4 players' 150, 210, 270, 330 are
-		stage.spawns_px[2] = Vector2i(240, 200)
+		stage.spawns_px[2] = Vector2i(240, stage.floor_y / Fighter.SUB)
 		stage.respawns_px[2] = Vector2i(240, 76)
 	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
@@ -573,6 +573,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning)
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
 			if target.state == Fighter.State.ATTACK and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
+				_credit(t, r.a)  # the damage counts toward a KO
+				r.kb = 0  # the hit event shows no launch
 				continue  # heavy armour: damage and hitlag, no launch (decision 81)
 			if best.is_empty() or r.kb > best.kb:  # a tie keeps the lower attacker number
 				best = r
@@ -611,6 +613,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var clank: int = _clank_lag[i] if i < _clank_lag.size() else 0
 		if victim_lag[i] >= 0:
 			fighters[i].hitlag = maxi(victim_lag[i], clank)
+			if not took_hit[i]:  # armoured: still the attacker too, frozen as long as the one he hit
+				fighters[i].hitlag = maxi(fighters[i].hitlag, attacker_lag[i])
 		elif attacker_lag[i] >= 0:
 			fighters[i].hitlag = maxi(attacker_lag[i], clank)
 			fighters[i].sdi_wait = -1
@@ -672,6 +676,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		if r.broke:
 			var bside: int = signi(target.x - r.a_x) if target.x != r.a_x else r.a_facing
 			target.break_shield(Combat.shield_push(r.d, r.kind, tuning) * bside)  # the breaking hit's push carries him (decision 90)
+			_credit(t, r.a)  # a KO from that push is the breaker's
 			broken = true
 			continue
 		target.guard_hits = mini(target.guard_hits + 1, Fighter.GUARD_CANCEL)

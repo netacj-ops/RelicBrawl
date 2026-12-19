@@ -1,6 +1,6 @@
 class_name Effects
 extends Node2D
-## Hit sparks, shield rings, dust and KO bursts from the sim's events, and the screen shake (MVP §11 Track D).
+## Hit sparks, parries, dust and KO bursts from the sim's events, and the screen shake (MVP §11 Track D).
 ## Only the drawn sheets of art/fx/ (pixelfx renders) show: a missing sheet draws nothing, and nothing lights the
 ## whole screen (the owner's rule). Tiers, shake and freeze sync are VFX_KO_SPEC_v2 §2; the numbers are ours.
 ## Draws in world px: main.gd scales this node by VIEW_SCALE. View only, so floats are fine, but no random
@@ -41,6 +41,8 @@ const OCT: Array[Vector2] = [Vector2(1, 0), Vector2(1, -1), Vector2(0, -1), Vect
 	Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]  # the launch snapped to 8 ways, whole px on each axis
 const BACK_FOOT := 3.0  # world px behind the ground point, where a dash or a skid kicks up dust (ours)
 const GLINT_UP := 24.0  # world px above the feet: the fast-fall glint shows at his chest (ours)
+const BREAK_TINT := Color(0.83, 0.69, 0.50)  # the shield's shards: the arena's bronze #be863a, lightened 35% (the owner's SH pick)
+const RIPPLE_HOLD := 5  # frames: in his freeze a shield hit's ripple rests on its third drawing, as the sparks rest on theirs
 const WITHDRAW_AGE := 8  # frames: a rollback's wrong guess is taken back sooner than this (FINAL_PLAN row 14)
 ## hit_light is a fist recording, kept for the pummel. A sword connects with a swish and the blade's metal.
 const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
@@ -69,6 +71,8 @@ var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
 var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -> true: a rollback's re-step is not heard twice
 var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age, key}: each its own size and end
+var shield_hits: Dictionary = {}  # target -> {at, age, key}: his last shield_hit, for the bubble's ripple (view/main.gd)
+var shimmer: PackedInt32Array = [0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
 var _key: Variant = null  # the event being shown's key (net/rollback.gd), put on what it starts so withdraw() finds it
 
 
@@ -124,6 +128,15 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			fx.hold += 1
 			fx.life = fx.hold + 1 + fx.tail  # the frame it started on, the freeze, then the tail
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
+	for i in mini(fighters.size(), shimmer.size()):
+		var frozen := _frozen(i, fighters)
+		if not frozen:
+			shimmer[i] += 1
+		if shield_hits.has(i):
+			if not fighters[i].shielding():  # dropped, dodged or broken: his next bubble starts clean
+				shield_hits.erase(i)
+			elif not frozen or shield_hits[i].age < RIPPLE_HOLD:
+				shield_hits[i].age += 1
 	for e in events:
 		_frame = int(e.get("f", frame))  # its own frame: an event a rollback hands out late still picks the same take
 		_key = e.get("key")
@@ -136,8 +149,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("shield_block", 4.5, int(e.target), at)
 				if Sfx.HIT_METAL:  # a dull clank of bronze and wood under the block
 					_play("shield_clank", -2.0, int(e.target), at)
-				if _sheet("shield_ring", at, colours[int(e.target)].lightened(0.5)):
-					_sync(int(e.target), 10, lag)
+				# no spark: the bubble ripples (the owner's SH pick); a rollback hands a hit out late, so it starts where it would be by now
+				shield_hits[int(e.target)] = {at = at, age = maxi(frame - 1 - int(e.f), 0) if e.has("f") and frame >= 0 else 0, key = _key}
 			"parry":  # the perfect shield: its own sheet, no screen flash
 				_play("parry", 2.5, int(e.target), at)
 				if _sheet("parry", at):
@@ -169,7 +182,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing)))
 			"shield_break":
 				_play("shield_break", 4.0, int(e.target), at)
-				_sheet("shield_break", at, colours[int(e.target)].lightened(0.5))
+				_sheet("shield_break", at, BREAK_TINT)
 			"land":  # the dust under his feet; a rollback hands a landing out late: its dust starts where it would be by now
 				if _sheet("land_dust", at) and e.has("f") and frame >= 0:
 					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
@@ -306,8 +319,7 @@ func _spark(level: int, e: Dictionary, at: Vector2) -> void:
 	_sheet(fx_name, at, Color.WHITE, turn, flip)
 	_fx[-1].victim = t
 	_fx[-1].row = row(angle, int(sheets[fx_name].rows))
-	if finishing:
-		_fx[-1].scale = 0.5  # the close-up doubles it: drawn at half, it shows its usual size
+	_fx[-1].finish = finish_hold > 0  # the finishing blow's: online the close-up may start a few ticks after it
 	_sync(t if level > 1 else -1, TAILS[level - 1] if level == 1 or _alive < 3 else CROWD_TAIL, int(e.get("hitlag", 0)))
 
 
@@ -383,9 +395,13 @@ static func ko_aim(e: Dictionary) -> Vector2:
 	if not e.has("line"):
 		return Vector2.ZERO
 	var d := Vector2(-int(e.get("dx", 0)), -int(e.get("dy", 0)))
+	var inward: Vector2 = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP][clampi(int(e.line), 0, 3)]  # Sim.Line's order
 	if absi(int(d.x)) + absi(int(d.y)) < Fighter.SUB:
-		d = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP][clampi(int(e.line), 0, 3)]  # Sim.Line's order
-	return OCT[posmod(roundi(-d.angle() / (PI / 4.0)), 8)].normalized()
+		d = inward
+	var aim: Vector2 = OCT[posmod(roundi(-d.angle() / (PI / 4.0)), 8)]
+	if aim.dot(inward) <= 0.0:  # along the edge (a fast fall drifting over a side line): the diagonal back in
+		aim = aim + inward if aim.dot(inward) == 0.0 else inward
+	return aim.normalized()
 
 
 ## Starts a drawn sheet with its anchor on `at`, turned by `angle` (radians) and mirrored when `flip` is −1.
@@ -469,7 +485,7 @@ func _shake(spec: Array, dir: Vector2, target: int) -> void:
 			target = target, age = 0, key = _key})
 
 
-## Online, the keys of events a rollback showed but did not make again: their spark, dust and shake go if under
+## Online, the keys of events a rollback showed but did not make again: their spark, ripple, dust and shake go if under
 ## WITHDRAW_AGE frames old (older ones have been seen; taking them back would flicker), and a main shake or a smoke
 ## trail that has not started yet never does. Sounds are never cut.
 func withdraw(keys: Array) -> void:
@@ -481,6 +497,9 @@ func withdraw(keys: Array) -> void:
 	for i: int in _trails.keys():
 		if _trails[i].key != null and keys.has(_trails[i].key):
 			_trails.erase(i)
+	for i: int in shield_hits.keys():
+		if not keep.call(shield_hits[i]):
+			shield_hits.erase(i)
 	queue_redraw()
 
 
@@ -495,6 +514,8 @@ func calm() -> bool:
 
 func clear() -> void:
 	_fx.clear()
+	shield_hits.clear()
+	shimmer.fill(0)
 	_was.clear()
 	_was_f.clear()
 	_was_ff.clear()
@@ -502,6 +523,11 @@ func clear() -> void:
 	_shakes.clear()
 	_trails.clear()
 	queue_redraw()
+
+
+## A finishing spark is drawn at half while the close-up is on: the close-up doubles it, so it shows its usual size.
+func spark_scale(fx: Dictionary) -> float:
+	return 0.5 if finishing and fx.get("finish", false) else 1.0
 
 
 func _draw() -> void:
@@ -514,7 +540,7 @@ func _draw() -> void:
 		if fx.has("aim"):
 			k = mini(int(fx.age) / int(s.ticks) * 2, int(s.frames) - 1)
 		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
-		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * float(fx.get("scale", 1.0)))
+		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * spark_scale(fx))
 		var src := Rect2(cell.x * k, y, cell.x, cell.y)
 		if fx.has("aim"):  # the dark edge: the cell's shape in ink, a px out each way, under it
 			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:

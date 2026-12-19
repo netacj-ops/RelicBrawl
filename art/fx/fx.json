@@ -277,6 +277,36 @@
    ],
    "use": "grab: at the grab box, tinted with the grabber's colour",
    "source": "pixelfx impacts/hit-spark"
+  },
+  "shield_twinkle": {
+   "file": "shield_twinkle.png",
+   "cell": [
+    9,
+    9
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    4,
+    4
+   ],
+   "use": "the shield bubble's twinkles: drawn by art/shaders/shield_bubble.gdshader, not by effects.gd",
+   "source": "pixelfx pickups/collect-burst, one twinkle cut by shield_fx.py"
+  },
+  "shield_ripple": {
+   "file": "shield_ripple.png",
+   "cell": [
+    73,
+    21
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "anchor": [
+    36,
+    10
+   ],
+   "use": "shield_hit: the ripple on the bubble, drawn by art/shaders/shield_bubble.gdshader, not by effects.gd",
+   "source": "pixelfx water/ripples, the plink and its ring cut by shield_fx.py"
   }
  }
 }

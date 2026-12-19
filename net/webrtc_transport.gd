@@ -9,6 +9,7 @@ var _ws := WebSocketPeer.new()
 var _build := ""
 var _hello := false
 var _locked := false  # the match started: the room server is no longer needed, the players' own links say who left
+var _played := false  # a match was played in this room: its players' links outlive their room sockets
 var _ice: Array = []
 var _links: Dictionary = {}  # seat -> [WebRTCPeerConnection, inputs channel, control channel]
 var _due: Dictionary = {}  # seat -> when a connection to him was first expected, ms; gone once it is open
@@ -39,8 +40,13 @@ const SPY := """(() => { if (window.rbPcs) return; const O = RTCPeerConnection; 
 		window.rbRoute = any ? (relay ? 'relay' : 'direct') : ''; }, 2000); })()"""
 
 
+## WebRTC is here: the browser's, or desktop's webrtc-native extension. The menu greys Host and Join out without it.
+static func works() -> bool:
+	return OS.has_feature("web") or not ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty()
+
+
 func open(url: String, build: String) -> void:
-	if not OS.has_feature("web") and ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty():
+	if not works():
 		error = "Online play works in the browser version only"  # said before a room is made that nobody can connect to
 		return
 	_connect(url, build)
@@ -73,6 +79,7 @@ func drop(peer: int) -> void:
 
 func lock() -> void:
 	_locked = true
+	_played = true
 	if me == 0 and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_ws.send_text(JSON.stringify({"lock": 1}))
 
@@ -82,6 +89,9 @@ func lock() -> void:
 func unlock() -> void:
 	if not _locked or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return
+	for seat: int in left:
+		if seat in peers():
+			return  # a player still linked lost his room socket: a newcomer could not reach him and would get his seat
 	_locked = false
 	_heard = Time.get_ticks_msec()  # the room was not pinged during the match: its silence starts now
 	if me == 0:
@@ -146,9 +156,12 @@ func _poll_room() -> void:
 		error = "Could not reach the room server: check your internet and try again"
 	elif me >= 0 and not _locked and error == "" and (state == WebSocketPeer.STATE_CLOSED or now - _heard > DEAD_MS):
 		_ws.close()
-		# The server holds a room only while its host's WebSocket is open: friends now get "No room with that code".
-		# A guest's seat is gone too, and the host was told he left: not "the host left", which would blame his friend.
-		error = "Lost the room server, so nobody can join this room: make a new one" if me == 0 else "Lost the room server: join again with the same code"
+		if _played:
+			_locked = true  # after a match the players' own links carry the game: only joining is lost
+		else:
+			# The server holds a room only while its host's WebSocket is open: friends now get "No room with that code".
+			# A guest's seat is gone too, and the host was told he left: not "the host left", which would blame his friend.
+			error = "Lost the room server, so nobody can join this room: make a new one" if me == 0 else "Lost the room server: join again with the same code"
 	while _ws.get_available_packet_count() > 0:
 		var text := _ws.get_packet().get_string_from_utf8()
 		var msg: Variant = JSON.parse_string(text) if text != "pong" else null  # the heartbeat's answer: not JSON
@@ -190,19 +203,28 @@ func _on_room(msg: Dictionary) -> void:
 					_due[int(seat)] = Time.get_ticks_msec()
 					_elders[int(seat)] = true
 	elif msg.get("joined") is float:
-		_due[int(msg.joined)] = Time.get_ticks_msec()
-		_link(int(msg.joined), true)  # the peer already in the room makes the offer
+		var seat := int(msg.joined)
+		if _played and seat in peers():  # the room gave away the seat of a player still linked here
+			if me == 0 and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				_ws.send_text(JSON.stringify({"kick": seat}))
+				lock()
+			return
+		left.erase(seat)  # a rejoin: the last match's word about this seat is not about him
+		_due[seat] = Time.get_ticks_msec()
+		_link(seat, true)  # the peer already in the room makes the offer
 	elif msg.get("left") is float:
 		var seat := int(msg.left)
 		_due.erase(seat)
 		_elders.erase(seat)
 		_seen.erase(seat)  # the seat is handed out again: a new friend's candidates start at 0
 		_retried.erase(seat)  # and he gets his own retry
-		if _locked:
+		if _locked or (_played and seat in peers()):
 			left[seat] = true  # in a match his own link says if he left (NetGame): this may only be his room socket closing
+			if not _locked and me == 0:
+				lock()  # after the match: his seat is free in the room, and a newcomer must not get it
 			return
 		drop(seat)
-		if seat == 0 and me > 0:
+		if seat == 0 and me > 0 and not _played:
 			error = "The host left the room"  # also before the two were connected: joining never waits for ever
 
 
@@ -225,18 +247,18 @@ func _check_links() -> void:
 	for seat: int in _due.keys():
 		var pc: WebRTCPeerConnection = _links[seat][0] if _links.has(seat) else null
 		var state: int = pc.get_connection_state() if pc != null else -1
+		var awaits: bool = _elders.has(seat) and not _retried.has(seat)  # only the offering end retries: its new offer may still come
 		if seat in open_now:
 			print("NET link to seat %d open after %d ms, candidates %s" % [seat, now - _due[seat], _seen.get(seat, {})])
 			_due.erase(seat)
-		elif not _retried.has(seat) and (now - _due[seat] > RETRY_MS or state == WebRTCPeerConnection.STATE_FAILED):
+		elif not _retried.has(seat) and not _elders.has(seat) and (now - _due[seat] > RETRY_MS or state == WebRTCPeerConnection.STATE_FAILED):
 			# One more try (a second ICE attempt often works): whoever offered offers again, the other waits for it.
 			print("NET link to seat %d failed after %d ms, state %d: trying once more" % [seat, now - _due[seat], state])
 			_retried[seat] = true
 			_due[seat] = now
 			drop(seat)
-			if not _elders.has(seat):
-				_link(seat, true)
-		elif now - _due[seat] > LINK_MS or state == WebRTCPeerConnection.STATE_FAILED:
+			_link(seat, true)
+		elif now - _due[seat] > (RETRY_MS + LINK_MS if awaits else LINK_MS) or (state == WebRTCPeerConnection.STATE_FAILED and not awaits):
 			var seen: Dictionary = _seen.get(seat, {})
 			var why := "that game is not answering. Is its tab hidden or closed?"
 			if seen.keys().any(func(k: String) -> bool: return k.begins_with("his")):

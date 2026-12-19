@@ -1,0 +1,221 @@
+extends GutTest
+## Play audit 1's web performance and audio items (overhaul/QA/play_audit_1.md #1, #2, #4, #5, #8, #10): strips load
+## when first shown, the transition shader is made once, the fight warms up before GO, and the fight's sound voices
+## are capped and take the web's fast path when centred.
+
+const Main := preload("res://view/main.gd")
+
+
+func _cached(warrior: String) -> int:
+	return (FramePlayer._cache[warrior].strips as Dictionary).size() if FramePlayer._cache.has(warrior) else 0
+
+
+## #1, #5: a fighter's strips load as they are shown, not all at once (the title's freeze, the select's previews).
+func test_a_fighter_loads_only_the_strips_he_shows() -> void:
+	FramePlayer._cache.erase("ronin")
+	var p: FramePlayer = add_child_autofree(FramePlayer.new("ronin"))
+	assert_eq(_cached("ronin"), 0, "made: no strip read yet")
+	assert_true(p.play("idle", 0))
+	assert_eq(_cached("ronin"), 1, "the select's preview: idle only")
+	assert_eq(p.texture, FramePlayer._cache.ronin.strips.idle)
+	FramePlayer.warm("ronin")
+	assert_eq(_cached("ronin"), p.anims.size(), "warm(): every strip")
+	for move: String in p._slashes:
+		assert_true(p._slashes[move].has("tex"), move + "'s slash sheet")
+
+
+## A strip that is the wrong size is found when it is first shown: an error, and play() says false.
+func test_a_wrong_sized_strip_is_dropped_when_first_shown() -> void:
+	FramePlayer._cache.erase("ronin")
+	var p: FramePlayer = add_child_autofree(FramePlayer.new("ronin"))
+	p.anims.fsmash.frames = int(p.anims.fsmash.frames) + 16  # a row the strip does not have
+	assert_false(p.play("fsmash", 0))
+	assert_push_error("fsmash")
+	assert_false(p.anims.has("fsmash"))
+	FramePlayer._cache.erase("ronin")  # the next test reads him afresh
+
+
+## #1: the title reads only its duel's strips.
+func test_the_title_loads_only_the_duels_strips() -> void:
+	FramePlayer._cache.clear()
+	var title: TitleScreen = autofree(TitleScreen.new())
+	var duel: Array = title._duel.anims
+	for warrior: String in ["gladiator", "ronin"]:
+		var n := _cached(warrior)
+		assert_gt(n, 0, warrior)
+		assert_true(n <= duel.size(), "%s: %d strips for a duel of %d animations" % [warrior, n, duel.size()])
+		assert_lt(n, (FramePlayer._cache[warrior].man.anims as Dictionary).size(), warrior + ": not all of them")
+
+
+## #1: 12 s of the web page's boot was the browser compiling the engine's own 3D shader, made however the game is drawn.
+## No 3D is drawn here, so the least lights and per-vertex light make it small (1 s); and F4's panel waits for F4.
+func test_the_boot_leaves_out_what_the_game_does_not_show() -> void:
+	for key: String in ["limits/opengl/max_renderable_lights", "limits/opengl/max_lights_per_object"]:
+		assert_eq(ProjectSettings.get_setting("rendering/" + key), 2, key)
+	assert_true(ProjectSettings.get_setting("rendering/shading/overrides/force_vertex_shading"))
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	assert_eq(game.panel._rows.size(), 0, "no tuning rows at boot")
+
+
+## #5: the select's outlines batch. draw_rect(r, c, false) uploads a new mesh each time it is drawn, 100 a frame there.
+func test_the_fighter_select_draws_no_unfilled_rects() -> void:
+	var code: String = FileAccess.get_file_as_string("res://view/fighter_select.gd")
+	assert_eq(RegEx.create_from_string("\\.draw_rect\\(.*, false").search_all(code).size(), 0)
+
+
+## #5: the fight under the two full-screen selects is not drawn, and is back for the fight.
+func test_the_fight_under_an_opaque_select_is_not_drawn() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.menu.local.emit()
+	game._process(0.0)
+	assert_false(game.visible or game.hud.visible, "the fighter select")
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game._process(0.0)
+	assert_false(game.visible or game.hud.visible, "the stage select")
+	game.picker.chosen.emit("swamp")
+	game._process(0.0)
+	assert_true(game.visible and game.hud.visible, "the fight")
+	await wait_process_frames(1)
+
+
+## #5: a file that is not there is known from its folder's list, not by asking every loader for it.
+func test_art_files_are_looked_up_in_their_folders_list() -> void:
+	assert_true(Tempest.has_file("res://art/ui/arena/tile_gladiator.png"))
+	assert_false(Tempest.has_file("res://art/ui/arena/no_such.png"))
+	assert_false(Tempest.has_file("res://no/such/folder/a.png"))
+
+
+## #4: every transition shares one Shader, so the browser compiles it once.
+func test_transitions_share_one_shader() -> void:
+	var a: Transition = autofree(Transition.new(Transition.Style.DISSOLVE))
+	var b: Transition = autofree(Transition.new(Transition.Style.EMBER))
+	assert_same(a._mat.shader, b._mat.shader)
+	assert_same(Transition.shader(), a._mat.shader)
+	var other := "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(0.0); }\n"
+	assert_same(Transition.shader(other), Transition.shader(other), "another source (the cloud veil) is kept too")
+	assert_ne(Transition.shader(other), Transition.shader())
+
+
+## #10, EN6: a local fight's start warms its fighters' strips before GO; the fight made behind the title does not.
+func test_a_fight_warms_its_fighters_before_go() -> void:
+	FramePlayer._cache.clear()
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	assert_lt(_cached("gladiator"), (FramePlayer._cache.gladiator.man.anims as Dictionary).size(), "boot: not every strip")
+	game.picks[1] = "ronin"
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	assert_gt(game.sim.start_left, 0, "still counting down")
+	for warrior: String in ["gladiator", "ronin"]:
+		assert_eq(_cached(warrior), (FramePlayer._cache[warrior].man.anims as Dictionary).size(), warrior + ": all, before GO")
+	var dots: Array = game.hud.get_children().filter(func(n: Node) -> bool:
+		return n is ColorRect and n.material is ShaderMaterial and n.material.shader == game.BUBBLE)
+	assert_eq(dots.size(), 1, "the shield bubble's shader is drawn once, on the HUD's layer")
+	assert_true(Rect2(Vector2.ZERO, StageView.SCREEN).has_point(dots[0].get_global_transform_with_canvas().origin),
+		"and on screen: a culled dot compiles nothing")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
+## #10: the picks' strips are read a few a frame while the stage select is up, so the pick of a stage has none left.
+func test_the_stage_select_reads_the_picked_fighters_strips() -> void:
+	FramePlayer._cache.clear()
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.picks[1] = "ronin"
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	var before := _cached("ronin")
+	game._process(0.0)
+	assert_gt(FramePlayer._cache.gladiator.strips.size() + _cached("ronin"), before, "some on each frame")
+	assert_lt(_cached("ronin"), (FramePlayer._cache.ronin.man.anims as Dictionary).size() if FramePlayer._cache.has("ronin") else 1, "not all at once")
+	var frames := 1
+	while not game._warming.is_empty() and frames < 500:
+		game._process(0.0)
+		frames += 1
+	assert_not_null(game.picker, "still on the stage select")
+	for warrior: String in ["gladiator", "ronin"]:
+		assert_false(FramePlayer.warm_next(warrior), warrior + ": nothing left for the fight's start")
+
+
+## Online: a guest from a link has read nothing, and one block at the match's first tick outlasts the 5 s after which
+## the others drop him. So he is not ready until his art is in, and the match's start reads none.
+func test_an_online_match_waits_for_the_art_and_reads_none_at_its_start() -> void:
+	FramePlayer._cache.clear()
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.set_process(false)
+	game.set_physics_process(false)
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	var host := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 0), Bot.think.bind(Bot.Mode.FIGHT))
+	game._go_online("TEST", LoopbackTransport.new(hub, 1))
+	var tick := func() -> void:
+		LoopbackTransport.step(hub)
+		host.tick(InputFrame.NEUTRAL)
+		game._net_tick()
+	for i in 90:
+		tick.call()
+	assert_true(game.net.loading)
+	assert_false(host.can_start(), "the guest is still reading his art")
+	var frames := 0
+	while game.net.loading and frames < 500:
+		game._process(0.0)
+		frames += 1
+	assert_gt(frames, 1, "spread over frames, so his packets keep going out")
+	for i in 90:
+		tick.call()
+	assert_true(host.can_start(), "ready once it is all in")
+	FramePlayer._cache.clear()  # whatever is not read by then: the start must not read it in one block
+	host.confirm()
+	for i in 30:
+		tick.call()
+	assert_not_null(game.net.session, "the match is on")
+	assert_lt(_cached("gladiator"), 10, "no block of strips on its first tick")
+	game.net.loading = false
+	host.loading = true
+	host.session = null
+	assert_false(host.can_start(), "nor does a host start before his own")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
+## #2: on the web a centred sound takes the Sample path (no mixer delay); a panned one keeps Stream for its pan.
+func test_a_centred_sound_takes_the_webs_fast_path() -> void:
+	assert_eq(Sfx.playback(0.0, true), AudioServer.PLAYBACK_TYPE_SAMPLE)
+	assert_eq(Sfx.playback(-0.1, true), AudioServer.PLAYBACK_TYPE_SAMPLE)
+	assert_eq(Sfx.playback(0.3, true), AudioServer.PLAYBACK_TYPE_STREAM, "panned: the bus panner needs Stream")
+	assert_eq(Sfx.playback(0.0, false), AudioServer.PLAYBACK_TYPE_STREAM, "off the web: as before")
+
+
+func _playing(s: Sfx, slot: String) -> int:
+	var a: Array = s.takes[slot]
+	return s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing and a.has(p.stream)).size()
+
+
+## #8: two fighters' same sound on one frame is one sound, a busy slot holds at most its CAP voices, and past
+## FRAME_MAX starts in a frame only a KO or a parry still starts.
+func test_fight_sounds_are_capped() -> void:
+	var s: Sfx = add_child_autofree(Sfx.new())
+	s.play("whiff_light", 0, 10, 0.0)
+	s.play("whiff_light", 1, 10, 0.0)
+	assert_eq(_playing(s, "whiff_light"), 1, "the same frame: once")
+	s.play("whiff_light", 2, 11, 0.0)
+	s.play("whiff_light", 3, 12, 0.0)
+	assert_eq(_playing(s, "whiff_light"), Sfx.CAP.whiff_light, "its cap")
+	var t: Sfx = add_child_autofree(Sfx.new())
+	for slot: String in ["hit_light", "mat_steel", "metal_tick", "grab", "throw", "clank", "ko"]:
+		t.play(slot, 0, 20, 0.0)
+	var on := 0
+	for slot: String in ["hit_light", "mat_steel", "metal_tick", "grab", "throw", "clank"]:
+		on += _playing(t, slot)
+	assert_eq(on, Sfx.FRAME_MAX, "the first FRAME_MAX starts")
+	assert_eq(_playing(t, "ko"), 1, "a KO still starts")
+
+
+## EN6: the warm-up starts each free voice silently and leaves the caps free for the fight.
+func test_the_sound_warm_up_is_silent() -> void:
+	var s: Sfx = add_child_autofree(Sfx.new())
+	s.warm()
+	for p: AudioStreamPlayer in s._voices:
+		assert_eq(p.volume_db, -80.0)
+	s.play("land", 0, 1, 0.0)
+	assert_eq(_playing(s, "land"), 1, "a real sound after it plays")
+	s.warm()  # a rematch
+	s.play("land", 0, 1, 0.0)
+	assert_eq(_playing(s, "land"), 2, "and again on the same frame number of the next match")

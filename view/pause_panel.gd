@@ -1,8 +1,8 @@
 class_name PausePanel
 extends CanvasLayer
 ## The pause panel (MVP §2.5): Esc or the pad's Start during a local fight. Who paused; Resume, Restart, Change
-## fighters, Controls, Menu (a second press confirms: the fight is lost); the music and effects volumes. Esc, Start
-## or a pad's bottom button (the menus' one back, decision 152) resume too. A controls card for each person playing,
+## fighters, Controls, Menu (a second press confirms: the fight is lost); the music and effects volumes. Esc or Start
+## resume too; a pad's bottom button confirms here, as the right one does (an Xbox pad's A, play audit #12). A controls card for each person playing,
 ## from view/bindings.gd, beside the column (decision 153). The fight waits while it is open (view/main.gd). Buttons confirm on their release, so the confirming
 ## press never reaches the fight.
 
@@ -19,7 +19,7 @@ const RESTART_SURE := "Restart? Press again"  # Restart loses the fight too (men
 const CARDS := true  # decision 153's controls cards (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
 const KEYS_HINT := "Arrows: choose      Enter: confirm      Esc: resume"
-const PAD_HINT := "D-pad or stick: choose      Right button: confirm      Bottom button or Start: resume"
+const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm      Start: resume"
 
 var _armed: BaseButton = null
 var _menu_button: Button
@@ -81,11 +81,12 @@ static func card_lines(p: int) -> PackedStringArray:
 	var b: Dictionary = dev.binds
 	var lines := PackedStringArray(["%s  (%s)" % [PlayerNames.shown(p), "pad" if pad else "keyboard %d" % (p + 1)]])
 	lines.append("Move  " + ("left stick" if pad else Bindings.codes_name(b.left + b.right + b.up + b.down, " ")))
+	var stick: String = {"smash": "smash", "tilt": "attack", "special": "special"}.get(str(dev.get("right_stick", "smash")), "smash")
 	for action in CARD_ACTIONS:
 		var codes: Array = b[action] + (b.up if action == "jump" and dev.tap_jump and not pad else [])
 		var shown := Bindings.codes_name(codes)
-		if pad and action == "smash":
-			shown = "right stick" if codes.is_empty() else shown + " / right stick"  # the right stick always smashes
+		if pad and action == stick:  # the row the right stick's mode plays (decision 159)
+			shown = "right stick" if codes.is_empty() else shown + " / right stick"
 		lines.append("%s  %s" % [Bindings.action_name(action), shown])
 	return lines
 
@@ -122,7 +123,7 @@ func set_volume(linear: float, bus: String) -> void:
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(linear, 0.001)))
 		AudioServer.set_bus_mute(i, linear <= 0.0)
 	if bus == "SFX":
-		Tempest.Sound.play("click")  # the effects' level is heard as it moves (menus-music review #10)
+		Tempest.Sound.play("move")  # the effects' level is heard as it moves (menus-music review #10)
 	volume_changed.emit(bus, linear)
 
 
@@ -142,10 +143,10 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
 	var start: bool = pad != null and pad.button_index == JOY_BUTTON_START
-	if start or (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_A):
+	if start or (key != null and key.physical_keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
-		if (start and event.is_pressed() and not event.is_echo()) or Menu.is_back(event):
+		if event.is_pressed() and not event.is_echo():
 			Tempest.Sound.play("back")
 			resume.emit()
 		return
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+	_armed = Menu.pad_confirm(event, get_viewport(), _armed, true)

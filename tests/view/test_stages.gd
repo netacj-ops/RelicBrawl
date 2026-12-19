@@ -256,6 +256,8 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	assert_ne(game.sim, first, "Enter after a win: a rematch")
 	assert_eq(game.stage_id, "castle", "on the same stage")
 	game.sim.fighters[1].lives = 0
+	for k in 152:  # Esc waits for the results (play audit #3): 150 frames after the KO
+		game._physics_process(1.0 / 60.0)
 	game._unhandled_input(esc)
 	assert_not_null(game.picker, "Esc after a win: the stage select")
 	assert_eq(game.picker.cursor, StageView.IDS.find("castle"), "on the stage just played")
@@ -297,6 +299,8 @@ func test_a_click_on_a_tile_moves_no_slider_of_the_tuning_panel_left_open_under_
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true
+	for k in 152:  # Esc waits for the results (play audit #3): 150 frames after the KO
+		game._physics_process(1.0 / 60.0)
 	game._unhandled_input(esc)
 	assert_not_null(game.picker, "Esc after the win: the stage select, over the panel")
 	await wait_process_frames(2)  # the panel lays its rows out

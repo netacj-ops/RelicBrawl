@@ -56,6 +56,17 @@ func test_a_long_hang_gives_the_same_later_intangibility_as_a_short_one() -> voi
 	assert_eq(long_hang, short_hang, "hanging is not air time")
 
 
+## Review of the merged fixes: the Tilt (or Special) stick still held from an aerial is no fresh push, so he hangs on.
+func test_a_held_tilt_stick_neither_drops_nor_climbs() -> void:
+	for c: int in [InputFrame.C_LEFT, InputFrame.C_RIGHT, InputFrame.C_UP, InputFrame.C_DOWN]:
+		before_each()
+		f.spawn(80, 205)
+		assert_true(_wait_for(S.LEDGE_HANG, 30))
+		f.smash_dir = Fighter.TILT_AIM + c
+		_hold(InputFrame.pack(0, 0, 0, c), 40)
+		assert_eq(f.state, S.LEDGE_HANG, "stick %d held" % c)
+
+
 func test_air_time_starts_again_at_the_grab_and_stops_on_the_ledge() -> void:
 	f.spawn(80, 205)
 	assert_true(_wait_for(S.LEDGE_HANG, 30))

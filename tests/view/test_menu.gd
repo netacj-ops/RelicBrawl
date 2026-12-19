@@ -5,6 +5,7 @@ extends GutTest
 
 func after_each() -> void:
 	Menu.web = OS.has_feature("web")
+	Menu.online = WebRtcTransport.works()
 
 
 func _has(m: Menu, text: String) -> bool:
@@ -43,11 +44,16 @@ func test_the_hint_bar_follows_the_last_device() -> void:
 	for c in add_child_autofree(Menu.new()).get_children():
 		bar = c if c is Menu.HintBar else bar
 	assert_not_null(bar, "the menu has one")
+	Menu.on_pad = false
+	bar.set_texts(Menu.KEYS_HINT, Menu.PAD_HINT)
 	assert_eq(bar.text, Menu.KEYS_HINT)
 	var pad := InputEventJoypadButton.new()
 	pad.pressed = true
 	bar._input(pad)
 	assert_eq(bar.text, Menu.PAD_HINT, "a pad press: the pad's buttons")
+	var next := Menu.HintBar.new(Menu.KEYS_HINT, Menu.PAD_HINT)
+	assert_eq(next.text, Menu.PAD_HINT, "Fable flow-view #13: the next screen's bar opens on the pad too")
+	next.free()
 	var drift := InputEventJoypadMotion.new()
 	drift.axis_value = 0.1
 	var key := InputEventKey.new()
@@ -55,3 +61,47 @@ func test_the_hint_bar_follows_the_last_device() -> void:
 	bar._input(key)
 	bar._input(drift)
 	assert_eq(bar.text, Menu.KEYS_HINT, "a key: back to the keys; a stick's drift changes nothing")
+
+
+## Play audit 15: on desktop (no WebRTC) Host online failed only after the fighter and stage selects. Now the menu
+## greys Host and Join out and says why at once; a link's code says the same instead of going on.
+func test_without_webrtc_host_and_join_are_greyed_out_at_once() -> void:
+	Menu.online = false
+	var m: Menu = add_child_autofree(Menu.new())
+	watch_signals(m)
+	for b: Button in m.find_children("*", "Button", true, false):
+		assert_eq(b.disabled, b.text.begins_with("Host") or b.text == "Join", b.text)
+	assert_false(m._code.editable, "no code to type")
+	assert_true(m._why.visible, "the line is shown at once")
+	assert_eq(m._why.text, Menu.NO_ONLINE)
+	m.join_code("https://example.test/?join=ABCD")
+	assert_signal_not_emitted(m, "join", "a link's good code does not go on")
+	assert_eq(m._why.text, Menu.NO_ONLINE, "and it says why")
+	Menu.online = true
+	var on: Menu = add_child_autofree(Menu.new())
+	for b: Button in on.find_children("*", "Button", true, false):
+		assert_false(b.disabled, b.text)
+	assert_false(on._why.visible, "with WebRTC: no line")
+
+
+## Play audit #12 and #14: an Xbox pad's A (the bottom button) confirms here, on its release; and once a click on the
+## backdrop has dropped the focus, a key or a pad press gives it back to the first button instead of doing nothing.
+func test_the_bottom_button_confirms_and_a_key_brings_the_focus_back() -> void:
+	var m: Menu = add_child_autofree(Menu.new())
+	watch_signals(m)
+	await wait_process_frames(1)
+	var a := InputEventJoypadButton.new()
+	a.button_index = JOY_BUTTON_A
+	a.pressed = true
+	m._input(a)
+	assert_signal_not_emitted(m, "local", "not on the press")
+	a.pressed = false
+	m._input(a)
+	assert_signal_emitted(m, "local", "the bottom button pressed Local play on its release")
+	m.get_viewport().gui_release_focus()
+	var down := InputEventKey.new()
+	down.physical_keycode = KEY_DOWN
+	down.keycode = KEY_DOWN
+	down.pressed = true
+	m._input(down)
+	assert_eq(m.get_viewport().gui_get_focus_owner(), m._first, "the focus is back on the first button")

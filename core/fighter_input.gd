@@ -32,6 +32,25 @@ func _read(input: int) -> void:
 	var c: int = InputFrame.c_dir(input)
 	if InputFrame.pressed(input, prev_input, InputFrame.SMASH) or (InputFrame.held(input, InputFrame.SMASH) and c != InputFrame.C_NONE):
 		smash_dir = c
+	elif c != InputFrame.C_NONE and input & (InputFrame.ATTACK | InputFrame.SPECIAL):
+		smash_dir = TILT_AIM + c
+	elif smash_dir > TILT_AIM and InputFrame.pressed(input, prev_input, InputFrame.ATTACK):
+		smash_dir = InputFrame.C_NONE  # a button's Attack: the left stick aims it
+	# The Tilt or Special stick aims the move while it is held, and as long as its press waits (decision 159). The ages and
+	# flicks above are the left stick's own, so letting go is no fresh flick; drift and DI read it too (_left_x, _left_y)
+	if smash_dir > TILT_AIM and ((c != InputFrame.C_NONE and not InputFrame.held(input, InputFrame.SMASH)) or _waiting(InputFrame.ATTACK)):
+		c = smash_dir - TILT_AIM
+		_sx = AIM_STICK * (int(c == InputFrame.C_RIGHT) - int(c == InputFrame.C_LEFT))
+		_sy = AIM_STICK * (int(c == InputFrame.C_DOWN) - int(c == InputFrame.C_UP))
+
+
+## The left stick itself, also while the Tilt or Special stick aims.
+func _left_x() -> int:
+	return _deadzone(InputFrame.stick_x(_input))
+
+
+func _left_y() -> int:
+	return _deadzone(InputFrame.stick_y(_input))
 
 
 ## The dodge flicks wait like presses (MVP §4.5): the stick past 89 within 4 frames of leaving neutral. The dash
@@ -195,6 +214,6 @@ func _smash_side() -> int:
 			return -1
 		InputFrame.C_RIGHT:
 			return 1
-		InputFrame.C_NONE:
-			return facing
-	return 0
+		InputFrame.C_UP, InputFrame.C_DOWN:
+			return 0
+	return facing

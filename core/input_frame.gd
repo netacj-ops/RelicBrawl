@@ -2,8 +2,8 @@ class_name InputFrame
 extends RefCounted
 ## One player's input for one frame, packed into a single int so it is cheap to store, send over the
 ## network and replay (PLAN §8.3, §12.2). Bits 0-7: buttons. Bits 8-15: stick x + 128. Bits 16-23: stick y + 128.
-## Bits 24-26: the right stick's direction. Bit 27: TAP_JUMP. Bits 28-31 stay 0, so a frame is always a positive
-## int in a PackedInt32Array (MVP §8.7). Stick values are -127..127; y is positive downwards, like the screen.
+## Bits 24-26: the right stick's direction, with SMASH, or with ATTACK or SPECIAL alone (its Tilt and Special modes).
+## Bit 27: TAP_JUMP. Bits 28-31 stay 0, so a frame is always a positive int in a PackedInt32Array (MVP §8.7). Stick values are -127..127; y is positive downwards, like the screen.
 
 const ATTACK := 1
 const SPECIAL := 2

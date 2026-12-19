@@ -77,3 +77,38 @@ func test_armour_holds_up_to_its_knockback_on_its_frames() -> void:
 	assert_false(Combat.armoured(1000, null, 5), "not attacking")
 	var sup: Moves.Move = _with("fsmash", {}, {"from": 3, "to": 9, "kb": 2500}).get_move(Moves.id_of("fsmash"))
 	assert_true(Combat.armoured(Combat.KB_CAP, sup, 5), "kb 2500 is super armour")
+
+
+## Fable combat review 2b #6: an armoured attacker hit on the frame his move hits keeps the longer freeze of the one he
+## hit (he is still that hit's attacker), and the hit on him scores and shows no launch.
+func test_an_armoured_attacker_keeps_his_own_hits_freeze() -> void:
+	var sim := Sim.new(3, 1, 9, Tuning.new(), _with("fsmash", {}, {"from": 0, "to": 40, "kb": 2500}))
+	var into := func(f: Fighter, move: String) -> void:
+		f.state = Fighter.State.ATTACK
+		f.move = Moves.id_of(move)
+		f.state_frame = -1
+		f.hit_mask = 0
+	for i in 3:
+		var f: Fighter = sim.fighters[i]
+		f.spawn([240, 213, 268][i], 200)
+		f.ground = 0
+		f.state = Fighter.State.IDLE
+		f.state_frame = 0
+		f.facing = [1, 1, -1][i]
+	into.call(sim.fighters[0], "fsmash")
+	for k in 30:
+		if k == 10:
+			into.call(sim.fighters[1], "jab1")
+		sim.step(PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+		var hits: Array = sim.events.filter(func(e: Dictionary) -> bool: return e.type == "hit")
+		if hits.is_empty():
+			continue
+		hits.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.target < y.target)
+		assert_eq(hits.map(func(e: Dictionary) -> int: return e.target), [0, 2], "a trade: the jab hits him, his smash hits the third")
+		var a: Fighter = sim.fighters[0]
+		assert_eq([a.state, a.hit_by], [Fighter.State.ATTACK, 2], "armour: he stays in the move, the jabber scores")
+		assert_gt(hits[1].hitlag, hits[0].hitlag)
+		assert_eq(a.hitlag, hits[1].hitlag, "his freeze is his smash's, not the jab's")
+		assert_eq(hits[0].kb, 0, "no launch in the event")
+		return
+	fail_test("no hit")

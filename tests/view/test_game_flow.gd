@@ -18,6 +18,8 @@ func after_each() -> void:
 	InputReader.seats.fill(-1)
 	InputReader._left.clear()
 	Main.cpu_mode = Bot.Mode.FIGHT  # static: F6's mode would stay for the tests after this one
+	Menu.online = WebRtcTransport.works()
+	Hud.dev = true
 
 
 func after_all() -> void:
@@ -66,6 +68,7 @@ func test_a_link_joins_or_hosts_once_then_the_menu() -> void:
 ## The full audit's VIEW-7: the Join field kept 5 characters, so the host's link pasted into it (C copies one) joined
 ## room "HTTPS". A pasted link joins its own code; a typed code joins as the room server takes it.
 func test_the_join_field_takes_a_code_or_a_pasted_link() -> void:
+	Menu.online = true  # as in a browser: desktop has no WebRTC
 	var menu: Menu = add_child_autofree(Menu.new())
 	watch_signals(menu)
 	menu._code.insert_text_at_caret("https://example.test/play/?join=qwert#top")  # what a paste does
@@ -85,6 +88,7 @@ func test_the_join_field_takes_a_code_or_a_pasted_link() -> void:
 ## "Could not reach the room server". It is not tried: the menu stays, and says what is wrong. A link's ?join= code
 ## goes the same way (view/main.gd).
 func test_a_code_the_room_server_would_refuse_is_not_tried_and_the_menu_says_why() -> void:
+	Menu.online = true  # as in a browser: desktop has no WebRTC
 	var game := _game()
 	var why := {"": "Type a code", "AB": "Too short", "ABCDEFGHI": "Too long", "AB-CD": "no \"-\"", "qw rt": "no \" \"",
 		"https://example.test/?join=AB_CD": "no \"_\""}
@@ -104,6 +108,7 @@ func test_a_code_the_room_server_would_refuse_is_not_tried_and_the_menu_says_why
 ## online match fights with the files' values: with the panel's, the two games differ and stop as a desync.
 func test_an_online_match_fights_with_the_files_values() -> void:
 	var game := _game()
+	game.panel.bind(game.tuning)  # as F4 does when first pressed
 	var row: TuningPanel.Row = game.panel._rows[&"gravity"]
 	var file: int = Tuning.from_file().gravity
 	var other: int = row.hi if file != row.hi else row.lo
@@ -202,6 +207,7 @@ func test_after_a_win_the_menu_shows_a_fresh_fight_behind_it() -> void:
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))  # the fighter select: as they were
 	game.picker.chosen.emit("swamp")
 	game.sim.fighters[1].lives = 0  # player 1 wins
+	_tick(game, Main.RESULTS_AT + 2)  # Esc waits for the results (play audit #3)
 	_key(game, KEY_ESCAPE)
 	game.picker.back.emit()
 	assert_not_null(game.chooser, "back from the stage select: the fighter select (attack audit #33)")
@@ -271,6 +277,20 @@ func test_online_esc_or_back_asks_then_a_second_press_leaves() -> void:
 	await wait_process_frames(1)
 
 
+## Fable flow-view #14: the lobby's "Left/Right: input delay" read only the keys. The host's d-pad sets it too.
+func test_the_hosts_dpad_sets_the_input_delay() -> void:
+	var game := _game()
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	_tick(game, 2)
+	assert_eq([game.net.net.me, game.net.session], [0, null], "the host, in the lobby")
+	_pad(game, JOY_BUTTON_DPAD_RIGHT)
+	_pad(game, JOY_BUTTON_DPAD_RIGHT)
+	assert_eq(game.net.delay_choice, 1, "from auto (-1), two up")
+	_pad(game, JOY_BUTTON_DPAD_LEFT)
+	assert_eq(game.net.delay_choice, 0, "one down")
+	await wait_process_frames(1)
+
+
 ## The full audit's G3, once the session has ended ("Everyone else left the game", "Press Enter for the menu"): there is
 ## nothing left to ask about, so the pad's Back leaves at once, as Enter and Start do. Run as the tree's current scene.
 func test_once_the_session_has_ended_one_back_leaves() -> void:
@@ -311,7 +331,7 @@ func test_a_match_that_stands_still_says_so_and_how_to_leave() -> void:
 			guest.tick(InputFrame.NEUTRAL)
 		run = run + 1 if game.net.session.stalled else 0
 		most = maxi(most, run)
-		var want: String = "Waiting for the other players...\nEsc or Back: leave" if run >= 30 else ""
+		var want: String = "Waiting for the other players…\nEsc or Back: leave" if run >= 30 else ""
 		if game.hud.banner != want:
 			wrong.append("tick %d (stalled %d): \"%s\"" % [t, run, game.hud.banner.c_escape()])
 	assert_gt(most, 40, "the silent guest stalled the match")
@@ -324,6 +344,7 @@ func test_a_match_that_stands_still_says_so_and_how_to_leave() -> void:
 ## online match fights with the files' values, so the reader must count with them too, not with the F4 panel's.
 func test_online_the_reader_keeps_a_press_as_long_as_the_online_sim() -> void:
 	var game := _game()
+	game.panel.bind(game.tuning)  # as F4 does when first pressed
 	var row: TuningPanel.Row = game.panel._rows[&"buffer"]
 	var file: int = Tuning.from_file().buffer
 	game.panel._change(row, row.lo if file != row.lo else row.hi)
@@ -360,7 +381,7 @@ func test_the_results_name_the_players() -> void:
 	twins.fighters[0].out_frame = 900
 	twins.fighters[1].lives = 3
 	twins.fighters[1].state = Fighter.State.IDLE
-	var cpu_won := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["", "CPU"]))
+	var cpu_won := ResultsScreen.new(twins, colours, 3, false, PackedStringArray(["", "CPU"]), [false, true] as Array[bool])
 	add_child_autofree(cpu_won)
 	var ct: Array = cpu_won.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(ct, "CPU RONIN WINS", "the HUD's tag, not P2")
@@ -371,6 +392,31 @@ func test_the_results_name_the_players() -> void:
 	var old := ResultsScreen.new(sim, colours, 3, false)
 	add_child_autofree(old)
 	assert_has(old.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text), "PLAYER 1 WINS", "no names: as before")
+
+
+## Fable flow-view #1: online, one Esc or one press of the pad's bottom button on the results left the session. Esc
+## now goes on to view/main.gd, which asks first; the bottom button does nothing there. Offline both still go back.
+func test_online_one_back_on_the_results_does_not_leave() -> void:
+	var sim := Sim.new(2, 1, 3)
+	sim.fighters[1].lives = 0
+	sim.fighters[1].state = Fighter.State.OUT
+	var colours: Array[Color] = [Color.RED, Color.BLUE]
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	var bottom := InputEventJoypadButton.new()
+	bottom.button_index = JOY_BUTTON_A
+	bottom.pressed = true
+	for online: bool in [true, false]:
+		var screen := ResultsScreen.new(sim, colours, 3, online)
+		add_child_autofree(screen)
+		screen._unlock()  # the reveal is over
+		var backs: Array[int] = [0]
+		screen.back.connect(func() -> void: backs[0] += 1)
+		screen._input(esc)
+		screen._input(bottom)
+		assert_eq(backs[0], 0 if online else 2, "online: no leave on one press" if online else "offline: back")
+	await wait_process_frames(1)
 
 
 ## Attack audit #32: a second keyboard player takes seat P2 on the fighter select (a click on its chip here), and
@@ -434,6 +480,37 @@ func test_a_pulled_pad_does_not_block_the_next_pick() -> void:
 	game._unplugged.assign([2])  # P3's pad came out mid-fight
 	game.menu.local.emit()
 	assert_true(game.chooser._cpu[2], "P3 has no device now: the CPU picks for him")
+
+
+## Fable flow-view #3: pause, Change fighters, Back went on with the same fight, but the unplugged pad's seat had been
+## cleared from _unplugged, so the CPU played it. Back keeps it idle.
+func test_change_fighters_then_back_keeps_an_unplugged_seat_idle() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	game._unplugged.assign([1])  # P2's pad came out mid-fight
+	game._open_pause()
+	game.pause.fighters.emit()
+	game.chooser.back.emit()
+	assert_eq(game._unplugged, [1] as Array[int], "still out: he stands idle")
+	game._open_pause()
+	game.pause.fighters.emit()
+	game._unplugged.assign([0])  # P1's comes out while the select is up
+	game.chooser.back.emit()
+	assert_eq(game._unplugged, [0, 1] as Array[int], "the one pulled on the select stays out too")
+
+
+## Fable flow-view #6: seats picked on the select and then backed out of to the menu overruled the next count change.
+func test_seats_backed_out_of_do_not_overrule_the_next_restart() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.add_cpu()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count + 1))
+	game.picker.back.emit()
+	game.chooser.back.emit()
+	assert_not_null(game.menu)
+	assert_eq(game._want, 0, "the picks backed out of are gone")
 
 
 ## Overhaul W1-13. F6 went FIGHT -> OFF first and said nothing. It steps FIGHT, STAND, SHIELD, OFF and says which.
@@ -628,7 +705,7 @@ func test_a_screen_change_holds_the_veil_under_the_old_frame() -> void:
 	assert_eq(veil.process_mode, Node.PROCESS_MODE_INHERIT, "then it clears")
 
 
-## Decision 123: with two CPUs each is tagged by his seat; one CPU is just "CPU".
+## Decision 123: with two CPUs each is numbered in seat order among the CPUs (QA style #10); one CPU is just "CPU".
 func test_two_cpus_are_told_apart() -> void:
 	var game := _game()
 	game.menu.local.emit()
@@ -639,8 +716,8 @@ func test_two_cpus_are_told_apart() -> void:
 	game.count = 3
 	game._restart()
 	_tick(game)
-	assert_eq(game.hud.tags.slice(1), PackedStringArray(["CPU 2", "CPU 3"]))
-	assert_string_contains(game.hud.labels[2], "CPU 3")
+	assert_eq(game.hud.tags.slice(1), PackedStringArray(["CPU 1", "CPU 2"]))
+	assert_string_contains(game.hud.labels[2], "CPU 2")
 	await wait_process_frames(1)
 
 
@@ -684,3 +761,62 @@ func test_the_stocks_picked_survive_a_step_back() -> void:
 	game.picker.back.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	assert_eq(game.picker.stocks, stocks, "kept")
+
+
+## Play audit #3: Esc or the pad's Back right after the last KO went to the stage select, skipping the GAME beat and
+## the results. They wait for the results now; from there Esc still goes on to the stage select.
+func test_esc_or_back_in_the_game_beat_waits_for_the_results() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	game.sim.fighters[1].lives = 0
+	_tick(game, 5)
+	_key(game, KEY_ESCAPE)
+	_pad(game, JOY_BUTTON_BACK)
+	assert_null(game.picker, "no stage select in the GAME beat")
+	_tick(game, Main.RESULTS_AT)
+	assert_not_null(game.results, "the results come")
+	_key(game, KEY_ESCAPE)
+	assert_not_null(game.picker, "and Esc from them: the stage select")
+	await wait_process_frames(1)
+
+
+## Style audit #5: F2's freeze, the period's step, the F4 panel and the online ping line are the developer's. An
+## exported release build (Hud.dev false) has none of them; the hint leaves them out too.
+func test_a_release_build_has_no_dev_keys_and_no_ping_line() -> void:
+	Hud.dev = false
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	for code: Key in [KEY_F2, KEY_PERIOD, KEY_F4]:
+		_key(game, code)
+	assert_eq([game.paused, game.panel.visible], [false, false], "no freeze, no step, no tuning panel")
+	var hub := LoopbackTransport.hub(2, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	for g: NetGame in [game.net, guest]:
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	for t in 3:
+		LoopbackTransport.step(hub)
+		game._physics_process(1.0 / 60.0)
+		guest.tick(InputFrame.NEUTRAL)
+	assert_eq(game.hud.corner, "", "no ping line online")
+	Hud.dev = true
+	game._physics_process(1.0 / 60.0)
+	assert_string_contains(game.hud.corner, "ping", "a debug build keeps it")
+	assert_false(Hud.DEBUG_KEYS.replace(Hud.DEV_KEYS, "").contains("F4"), "the release hint has no F4")
+	await wait_process_frames(1)
+
+
+## Play audit #14: Esc on the main menu did nothing; it goes back to the title now.
+func test_esc_on_the_menu_goes_back_to_the_title() -> void:
+	var game := _game()
+	game._open_menu()
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	game.menu._input(esc)
+	assert_not_null(game.title, "the title again")
+	await wait_process_frames(1)

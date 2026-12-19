@@ -66,12 +66,13 @@ func _hang(stage: Stage) -> void:
 	var wait: int = ledge_wait(ledge_grabs)
 	if state_frame < wait:
 		return
-	# A climb or a drop is not buffered: the push must come on or after the first option frame.
+	# A climb or a drop is not buffered: the push must come on or after the first option frame. The left stick only: the
+	# ages are its own, so a held Tilt or Special stick would always look like a fresh push.
 	var fresh: int = state_frame - wait + 1
-	var toward: bool = _sx * side >= _t.ledge_stick and x_age <= fresh
-	var away: bool = _sx * side <= -_t.ledge_stick and x_age <= fresh
-	var up: bool = _sy <= -_t.ledge_stick and y_age <= fresh
-	var down: bool = _sy >= _t.ledge_stick and y_age <= fresh
+	var toward: bool = _left_x() * side >= _t.ledge_stick and x_age <= fresh
+	var away: bool = _left_x() * side <= -_t.ledge_stick and x_age <= fresh
+	var up: bool = _left_y() <= -_t.ledge_stick and y_age <= fresh
+	var down: bool = _left_y() >= _t.ledge_stick and y_age <= fresh
 	if _use(InputFrame.JUMP) or _flick_y(-1, JUMP_STICK, JUMP_FLICK):
 		_ledge_jump()
 	elif _use(InputFrame.SHIELD):

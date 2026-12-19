@@ -31,7 +31,7 @@ const STOCK_BUTTONS := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER:
 const STOCKS := Rect2(40, 440, 200, 34)  # the stocks picker: a click on its left half takes one, the right adds one
 const STOCKS_MAX := 99  # the tuning's own limit for lives
 const INFO := true  # decision 147's look: tile names, the layout tag and the floor outline (false: as before)
-const OUTLINE := Rect2(260, 444, 260, 56)  # the floor outline's box
+const OUTLINE := Rect2(260, 440, 260, 56)  # the floor outline's box, level with STOCKS
 const OUTLINE_WORLD := Rect2(-150, 140, 780, 168)  # world px the box shows: the widest stage's side KO lines
 const KEYS_HINT := "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back"
 const PAD_HINT := "D-pad or stick: choose      Right button or Start: fight      Bottom button: back"
@@ -126,7 +126,7 @@ func move(dx: int, dy: int) -> void:
 	var rows: int = (_ids.size() + COLUMNS - 1) / COLUMNS
 	var k: int = posmod(cursor / COLUMNS + dy, rows) * COLUMNS + posmod(cursor % COLUMNS + dx, COLUMNS)
 	cursor = mini(k, _ids.size() - 1)
-	Tempest.Sound.play("click")
+	Tempest.Sound.play("move")
 	_show()
 
 
@@ -135,7 +135,7 @@ func add_stocks(d: int) -> void:
 	if online:
 		return
 	stocks = clampi(stocks + d, 1, STOCKS_MAX)
-	Tempest.Sound.play("click")
+	Tempest.Sound.play("move")
 	_canvas.queue_redraw()
 
 

@@ -89,6 +89,22 @@ func test_a_pummel_renews_the_ko_credit() -> void:
 	assert_eq(_ko_attacker(t), 0)
 
 
+## Fable combat review 2b #3: the hit that breaks a shield scores the KO of its push.
+func test_a_shield_break_scores_the_ko() -> void:
+	var t := _setup()
+	sim.step(PackedInt32Array([N, N | InputFrame.SHIELD]))
+	sim.fighters[0].state = S.ATTACK
+	sim.fighters[0].move = Moves.id_of("fsmash")
+	sim.fighters[0].state_frame = -1
+	for k in 40:
+		t.shield_hp = 1000 + sim.tuning.shield_drain
+		sim.step(PackedInt32Array([N, N | InputFrame.SHIELD]))
+		if not _events("shield_break").is_empty():
+			break
+	assert_eq(_events("shield_break").size(), 1)
+	assert_eq(_ko_attacker(t), 0)
+
+
 func _count() -> void:
 	sim = Sim.new(2, 1, 2, Tuning.new(), Fixture.moves())
 	sim.start_left = Sim.START_COUNT

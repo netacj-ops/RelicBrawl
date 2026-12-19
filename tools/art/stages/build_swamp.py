@@ -14,7 +14,8 @@ RAW, OUT, PREV = ROOT / "art/previews/stages/swamp/raw", ROOT / "art/stages/swam
 S = 2                                               # art px a world px
 MAIN = (90, 200, 390, 240)                          # core/stage.gd: the solid platform, world px
 THIN = []      # (left, right, top); the owner: "also no more platforms" (beam.png stays in raw/, unused)
-THICK = 12                                          # a thin platform's drawn thickness, art px (it has no depth in the sim)
+LIP = 4                                             # the slab's top rows, art px: its lit stone edge
+THICK = 12                                         # a thin platform's drawn thickness, art px (it has no depth in the sim)
 
 
 def keyed(name):
@@ -120,11 +121,7 @@ def build(slab=None):
     main = fitted(slab or SLAB)
     tw, th = main.width, (MAIN[3] - MAIN[1]) * S
     main.save(OUT / "main.png")
-    g = np.array(main).astype(int)
-    lit = (g[..., 1] > 140) & (g[..., 2] > 100) & (g[..., 0] < g[..., 1] - 40) & (g[..., 3] > 0)
-    glow = np.zeros_like(g)
-    glow[lit] = g[lit]
-    Image.fromarray(glow.astype(np.uint8)).save(OUT / "main_glow.png")  # the mushrooms' light alone, to pulse over main.png
+    glow(main).save(OUT / "main_glow.png")
 
     x0, y0 = MAIN[0] * S, MAIN[1] * S
     man = {"_note": "The swamp stage. Layers in draw order, all behind the fighters and the effects. `at` is art px "
@@ -152,6 +149,17 @@ def build(slab=None):
     m = np.array(main)[..., 3] > 0
     assert main.width == tw and m[0].mean() > 0.97 and m[:th].mean() > 0.97, (m[0].mean(), m[:th].mean())
     return man
+
+
+def glow(main):
+    """The mushrooms' light alone, to pulse over main.png (added). Not the slab's pale top lip: it is stone, and the
+    glow added on it made a pure white line along the whole platform (QA style audit #16)."""
+    g = np.array(main).astype(int)
+    lit = (g[..., 1] > 140) & (g[..., 2] > 100) & (g[..., 0] < g[..., 1] - 40) & (g[..., 3] > 0)
+    lit[:LIP] = False
+    out = np.zeros_like(g)
+    out[lit] = g[lit]
+    return Image.fromarray(out.astype(np.uint8))
 
 
 def stage(man, t=0, out=None):
@@ -280,6 +288,8 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["options"]:
         options()
+    elif sys.argv[1:] == ["glow"]:  # main_glow.png again from today's main.png (the raw pictures need not be here)
+        glow(Image.open(OUT / "main.png").convert("RGBA")).save(OUT / "main_glow.png")
     else:
         man = build()
         sample(man)

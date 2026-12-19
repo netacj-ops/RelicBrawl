@@ -2,8 +2,8 @@ class_name Stage
 extends RefCounted
 ## The stage's layout (MVP §1.3, §4.7): a solid main platform with a ledge at each top corner and no thin platforms
 ## (the owner's pick), blast zones just off the fixed 480 x 270 screen. All in sub-pixels. Every stage in
-## view/stage_view.gd's IDS has this layout but the causeway: its floor runs from screen edge to screen edge and its
-## ends are no ledges, a walk-off (MVP §1.3). Its art/stages/<id>/stage.json `geometry` matches (tests/view/test_stages.gd).
+## view/stage_view.gd's IDS has this layout, at its painted lip (LIPS), but the causeway: its floor runs from screen edge to
+## screen edge and its ends are no ledges, a walk-off (MVP §1.3). Its art/stages/<id>/stage.json `geometry` matches (tests/view/test_stages.gd).
 
 const SUB := Fighter.SUB
 const TOP_KO_SPEED := 1285  # 2.4 u: the top line KOs only a launch rising faster than this (MVP §5 step 8)
@@ -29,12 +29,26 @@ var respawns_px: Array[Vector2i] = [Vector2i(150, 76), Vector2i(330, 76), Vector
 var walk_off := false
 
 
+## Each painted stage's main platform, px: [left, right, top]. The top is the drawn deck's front lip and the ends are
+## that lip's corners (far.png and main.png together, art px / 2), so the ledges, the grab, the hang, the getups, the
+## edge stop and the teeter all sit on the paint, not on a row inside the deck's perspective top (the owner: "the
+## ledging on the maps that looks 3d is broked"). tests/core/test_ledges.gd holds the measured corners. The swamp's flat
+## front already is the usual layout, which the default id "" keeps.
+const LIPS := {"colosseum": [92, 388, 210], "fjord": [91, 389, 209], "temple": [89, 393, 205],
+	"castle": [87, 395, 209], "pyramid": [85, 395, 213], "causeway": [0, 480, 205]}
+
+
 ## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one.
 func _init(id := "") -> void:
-	if id == "causeway":  # the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3)
-		floor_left = 0
-		floor_right = 480 * SUB
-		walk_off = true
+	var l: Array = LIPS.get(id, [])
+	if not l.is_empty():
+		floor_left = l[0] * SUB
+		floor_right = l[1] * SUB
+		floor_y = l[2] * SUB
+		for i in spawns_px.size():
+			spawns_px[i] = Vector2i(spawns_px[i].x, l[2])
+	# the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3); its painted ends lie off screen
+	walk_off = id == "causeway"
 
 
 ## Past the left, right or bottom line, or above the top one while launched upward faster than 2.4 u (MVP §5 step 8).

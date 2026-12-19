@@ -48,8 +48,11 @@ func _init() -> void:
 		f.set_light(light)
 		f.scale = Vector2(SIZE, SIZE)
 		f.modulate = GRADE
+		for anim: String in _duel.anims:  # only the duel's strips, now, under the loading page (FramePlayer.strip)
+			f.strip(anim)
 		stage.add_child(f)
 		_fighters.append(f)
+	Transition.warm(self)  # the first transition, to the menu, has its shader ready
 	var veil := TextureRect.new()  # the fog: none in the sky, thickening down to the sea
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(FOG, 0.0))

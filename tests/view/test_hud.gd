@@ -2,8 +2,8 @@ extends GutTest
 ## view/hud.gd's drawing, written down instead of painted: what lies over what, and that the key hint keeps to the
 ## 960 px screen (the full audit's VIEW-5).
 
-## The longest pad line main.gd's _pad_hint() makes with four real pads: 1236 px at the hint's size 12.
-const FOUR_PADS := "Gamepads: P1 Nintendo Switch Pro Controller,  P2 Nintendo Switch Pro Controller,  P3 Nintendo Switch Pro Controller,  P4 Nintendo Switch Pro Controller   (another joins with any button; Start restarts after a win)"
+## The longest pad line main.gd's _pad_hint() makes with four real pads: wider than the screen at the hint's size 12.
+const FOUR_PADS := "Gamepads: P1 Nintendo Switch Pro Controller,  P2 Nintendo Switch Pro Controller,  P3 Nintendo Switch Pro Controller,  P4 Nintendo Switch Pro Controller   (another joins with any button; Start skips to the results after a win)"
 
 
 ## A HUD that writes its drawing calls down instead of making them.
@@ -104,6 +104,17 @@ func test_a_respawning_fighters_tag_rides_his_platform() -> void:
 	assert_eq(hud.tag_tip(0).y, (220 - 40 - Hud.respawn_lift(f)) * 2 - Hud.TAG_LIFT, "on the platform, over his head")
 	f.state = Fighter.State.OUT
 	assert_false(hud.tag_tip(0).is_finite(), "out: no tag")
+
+
+## Review bot-net #11: online, a fighter eased after a rollback is drawn off his sim position for a few frames; his
+## name plate goes with the drawn body (main.gd hands its _shown_pos over as `shown`), not with the sim.
+func test_a_tag_follows_where_the_fighter_is_drawn() -> void:
+	var hud := _hud(2)
+	var f: Fighter = hud.sim.fighters[0]
+	f.x = 240 * Fighter.SUB
+	f.y = 220 * Fighter.SUB
+	hud.shown = func(i: int) -> Vector2: return Vector2(hud.sim.fighters[i].x, hud.sim.fighters[i].y) / float(Fighter.SUB) + Vector2(20, 0)
+	assert_eq(hud.tag_tip(0), Vector2(520, (220 - 40) * 2 - Hud.TAG_LIFT))
 
 
 ## Under the camera (main.gd sets `world`) the tag stays over his head: the merge of names and the camera put it where
@@ -207,7 +218,8 @@ func test_the_win_banner_names_the_winner_as_the_results_do() -> void:
 	var names := PackedStringArray(["gladiator", "ronin"])
 	var tags := PackedStringArray(["P1", "CPU"])
 	assert_eq(ResultsScreen.fighter_name(names, tags, 1), "Ronin")
-	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["ronin", "ronin"]), tags, 1), "CPU Ronin", "a mirror match")
+	var bots: Array[bool] = [false, true]
+	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["ronin", "ronin"]), tags, 1, bots), "CPU Ronin", "a mirror match")
 	assert_eq(ResultsScreen.fighter_name(PackedStringArray(), tags, 1), "Player 2", "no fighters named: as before")
 	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["", ""]), tags, 0), "Player 1")
 
@@ -221,7 +233,7 @@ func test_a_long_meter_name_stops_before_the_portrait() -> void:
 	var wide := "Gladiator  WWWWWWWWWW"
 	var cut := hud._clip(wide, 13, room)
 	assert_ne(cut, wide)
-	assert_true(cut.ends_with(".."), cut)
+	assert_true(cut.ends_with("…"), cut)
 	assert_lte(hud._font.get_string_size(cut, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the cut name stops before the bust")
 	assert_gt(hud._font.get_string_size(wide, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, room, "the full name would run under it")
 
@@ -488,6 +500,28 @@ func test_game_shows_after_the_final_ko_and_the_name_after_it() -> void:
 	assert_has(hud.calls, ["pop", "DRAW", 64, 30], "a draw")
 
 
+## Fable flow-view #8: the GAME beat fades out over BEAT_OUT ticks as the results fade in, not cut in one frame.
+func test_the_game_beat_fades_out_under_the_results() -> void:
+	var hud := _hud(2)
+	hud.sim.fighters[1].lives = 0
+	hud.sim.fighters[1].state = Fighter.State.OUT
+	hud.colours = [Color.RED, Color.BLUE] as Array[Color]
+	hud.game_age = Hud.NAME_AT
+	hud.results = true
+	var game := func() -> bool:
+		hud.calls.clear()
+		hud._paint()
+		return hud.calls.any(func(c: Array) -> bool: return c[0] == "pop" and c[1] == "GAME")
+	hud.tick()
+	assert_true(game.call(), "the results' first tick: still there, fading")
+	for k in Hud.BEAT_OUT:
+		hud.tick()
+	assert_false(game.call(), "gone once the fade is done")
+	hud.results = false
+	hud.tick()
+	assert_true(game.call(), "a new win: back")
+
+
 ## Decision 120: the pop and the shake grow with the hit; they still play out on stepped frames.
 func test_a_bigger_hit_pops_and_shakes_the_meter_more() -> void:
 	var hud := _hud(2)
@@ -553,7 +587,17 @@ func test_the_last_stock_pulses() -> void:
 func test_two_cpus_are_named_by_their_tags() -> void:
 	var names := PackedStringArray(["ronin", "ronin", "ronin"])
 	var tags := PackedStringArray(["P1", "CPU 2", "CPU 3"])
-	assert_eq(ResultsScreen.fighter_name(names, tags, 2), "CPU 3 Ronin")
+	var bots: Array[bool] = [false, true, true]
+	assert_eq(ResultsScreen.fighter_name(names, tags, 2, bots), "CPU 3 Ronin")
+
+
+## Fable flow-view #7: a person who typed a name starting with "CPU" was named as a CPU in a mirror match.
+func test_a_person_called_cpu_something_is_named_by_his_port() -> void:
+	var names := PackedStringArray(["ronin", "ronin"])
+	var bots: Array[bool] = [false, false]
+	assert_eq(ResultsScreen.fighter_name(names, PackedStringArray(["Neta", "CPUfan"]), 1, bots), "P2 Ronin")
+	bots[1] = true
+	assert_eq(ResultsScreen.fighter_name(names, PackedStringArray(["Neta", "CPU"]), 1, bots), "CPU Ronin", "a real CPU keeps his tag")
 
 
 ## The countdown, the GAME beat and the new meter drawn for real, through the frames.
@@ -579,3 +623,11 @@ func test_the_match_flow_draws() -> void:
 	hud.tick()
 	await get_tree().process_frame
 	assert_eq(hud.sim.winner(), 0)
+
+
+## Style audit #26: a cut name ended in two full stops; it ends in one ellipsis, which the font has.
+func test_a_cut_name_ends_in_an_ellipsis() -> void:
+	var hud := _hud(2)
+	var cut: String = hud._clip("GLADIATOR LONGNAME", 13, 60.0)
+	assert_true(cut.ends_with("\u2026") and not cut.ends_with(".."), cut)
+	assert_true(Tempest.BODY.has_char(0x2026), "Alegreya draws it")

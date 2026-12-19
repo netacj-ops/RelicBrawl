@@ -65,8 +65,8 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 func launch_start(with_di: bool) -> void:
 	launched = 1
 	if with_di:
-		kb_angle = Combat.di(kb_angle, _sx, _sy, _t)
-		kb_speed = Combat.lsi(kb_speed, kb_angle, _sy)
+		kb_angle = Combat.di(kb_angle, _left_x(), _left_y(), _t)
+		kb_speed = Combat.lsi(kb_speed, kb_angle, _left_y())
 	var lx: int = kb_speed * Fixed.icos(kb_angle) / 10000
 	var ly0: int = kb_speed * Fixed.isin(kb_angle) / 10000
 	var ly: int = ly0
@@ -180,7 +180,7 @@ func _sdi(stage: Stage) -> void:
 	var sy: int = InputFrame.stick_y(_input)
 	var psx: int = InputFrame.stick_x(prev_input)
 	var psy: int = InputFrame.stick_y(prev_input)
-	if sx * sx + sy * sy >= SDI_LINE and (psx * psx + psy * psy < SDI_LINE or _new_way(_sx, psx) or _new_way(_sy, psy)):
+	if sx * sx + sy * sy >= SDI_LINE and (psx * psx + psy * psy < SDI_LINE or _new_way(_left_x(), psx) or _new_way(_left_y(), psy)):
 		sdi_buf = _input
 	if sdi_wait > 0:
 		sdi_wait -= 1

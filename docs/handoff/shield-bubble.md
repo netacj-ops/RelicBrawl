@@ -1,85 +1,50 @@
-# The new shield bubble: files and wiring (fable-refine, 2026-12-10)
+# The shield bubble: files and wiring (SH, 2026-12-18; replaces fable-refine's bubble of 2026-12-10)
 
-The owner: "also the bubble shield looks bad"; on the old-vs-new sample (art/previews/fx/shield_sample.gif): "Yes, wire it".
-A clear, semi-transparent player-colour bubble: clear in the middle and denser toward the edge, a crisp 1 px rim, a
-bright arc on its upper left, a slow pulse; it shrinks (as now) and darkens toward dull red as it weakens. The
-shield-hit flash and the break stay the pixelfx sheets.
+The owner: "Also the bubble shield needs to to be redone I want a translucent shimmering animated shield bubble that
+looks cool and on theme". Of the two samples (`overhaul/samples/SH/`) he picked "A", the clean glass.
+
+## The look
+
+One quad per player, one shader (`art/shaders/shield_bubble.gdshader`), worked out per art pixel and per tick (2 sim
+frames, 30 a second). Nothing blends between pixels or between drawings.
+
+- Translucent: the player's colour as a 4x4 Bayer dither, nearly clear over the fighter, denser toward the edge.
+- Rim: 1 px of bronze (`#be863a`, the arena style's trim) outside, 1 px of the lightened player colour inside it.
+- Sheen: a gilt glint runs round the rim once every 3.2 s; a small fixed highlight sits on the upper left.
+- Twinkles: up to three, each the real wink of a pixelfx twinkle (18 drawings), at a new spot each time, on uneven
+  periods (53, 71, 97 ticks). Three at full, two at half, one when low.
+- Breath: the dither's density steps through 4 held levels every 2.4 s. The size never pulses: the size is the health.
+- Health: it shrinks as before (`Fighter.shield_circle()`), turns a dull ember red, the dither thickens, and a dark
+  1 px outline comes in two held steps (below about 66% and 37% health), so the weak bubble reads on bright sand.
+- A hit: a pixelfx water ripple spreads on the surface from the side that was struck, 8 drawings (16 frames), clipped
+  to the bubble. It is the whole hit effect: the `shield_ring` spark that used to cover it is gone (its sheet stays in
+  `art/fx/`, unused). In his freeze it rests on its third drawing, as the hit sparks rest on theirs.
+- The break: the `shield_break` sheet as before, tinted bronze (`Effects.BREAK_TINT`) in place of the player's colour.
+- Going up: the first drawing is a half dither, the second is whole. Letting go is a cut.
 
 ## Files
 
-- `art/shaders/shield_bubble.gdshader` (mine, new). Checked in a real opengl3 render against the sample's maths
-  (`tools/art/fx/shield_bubble.py`): within 1 colour step at full and at 40% health.
-- The view change below is yours (sent as hunks, against origin/master a3a4deb; view/main.gd has other edits in the
-  main checkout, so I did not cut a patch file).
+- `art/shaders/shield_bubble.gdshader`: uniforms `colour`, `health`, `px` (as before), `tick`, `age`, `hit_age`,
+  `hit_dir`, `twinkle`, `ripple`. The timings are the constants at its top (`SHEEN_LAP`, `BREATH`).
+- `art/fx/shield_twinkle.png` (18 cells of 9x9) and `art/fx/shield_ripple.png` (8 cells of 73x21): real pixelfx frames
+  (`pickups/collect-burst`, `water/ripples`), cut only, by `tools/art/fx/shield_fx.py`, which also writes their
+  `fx.json` entries. `art/fx/CREDITS_pixelfx.txt` covers them. The shader counts cells itself, so a test holds the
+  sheets to those sizes.
+- `view/effects.gd`: `shield_hits` (target -> the point, age and key of his last `shield_hit`), dropped with his bubble,
+  by `clear()` and, while young, by `withdraw()`; `shimmer` (each fighter's frames outside a freeze); `BREAK_TINT`.
+- `view/main.gd`, `_draw_over`: sets `tick` (from `effects.shimmer`), `age` (from `_shield_off`, the frame he last had no
+  bubble) and the ripple's `hit_age` and `hit_dir` from `effects.shield_hits`.
+- `tests/view/test_shield_bubble.gd`.
 
-## view/main.gd
+## Determinism
 
-Next to the other preloads/consts:
-
-```gdscript
-const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
-```
-
-Next to `var over := Node2D.new()`:
-
-```gdscript
-var bubbles: Array[ColorRect] = []  # the shield bubbles, one a player, children of `over` (world px)
-```
-
-In `_ready`, right after `add_child(over)`:
-
-```gdscript
-	for i in MAX_PLAYERS:
-		var b := ColorRect.new()
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.visible = false
-		var m := ShaderMaterial.new()
-		m.shader = BUBBLE
-		var c: Color = PLAYER_COLOURS[i]
-		m.set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
-		b.material = m
-		over.add_child(b)
-		bubbles.append(b)
-```
-
-In `_draw_over`, replace the two draw lines of the shield:
-
-```gdscript
-		if f.shielding() and sim.winner() == -1:
-			var c: Vector3i = f.shield_circle()
-			var centre := Vector2(c.x, c.y) / sub
-			over.draw_circle(centre, c.z / sub, Color(PLAYER_COLOURS[i], 0.35))
-			over.draw_arc(centre, c.z / sub, 0.0, TAU, 32, PLAYER_COLOURS[i].lightened(0.5), -1.0)
-```
-
-with:
-
-```gdscript
-		var b: ColorRect = bubbles[i]
-		b.visible = f.shielding() and sim.winner() == -1
-		if b.visible:
-			var c: Vector3i = f.shield_circle()
-			var px: float = roundf(4.0 * c.z / sub + 2.0)  # art px across: the diameter at 2 art px a world px, plus 2
-			b.size = Vector2(px, px) / VIEW_SCALE
-			b.position = Vector2(c.x, c.y) / sub - b.size / 2.0
-			var m := b.material as ShaderMaterial
-			m.set_shader_parameter("px", px)
-			m.set_shader_parameter("health", f.shield_health())
-			m.set_shader_parameter("time", Time.get_ticks_msec() / 1000.0)
-```
-
-and hide the bubbles of a fighter that is OUT (its `continue` skips the line above): before that `continue`, add
-`bubbles[i].visible = false`. Players past `count` never show theirs (they start hidden).
-
-## core/fighter.gd (a one-line getter, yours)
-
-```gdscript
-## The shield's strength, 0 to 1 (the view's bubble darkens as it falls).
-func shield_health() -> float:
-	return float(shield_hp) / _t.shield_max
-```
+View only; nothing in core/. The shader has no clock: `tick`, `age` and `hit_age` count the sim's steps, so a paused
+fight, his hitlag and the finish hold stop them. A withdrawn hit's ripple goes with it. Online the shimmer's phase may
+differ between two screens; nothing reads it.
 
 ## Not covered
 
-- `time` is wall-clock (cosmetic only: the pulse and the highlight's drift), so it is not part of the deterministic sim.
-- A test, if you want one: the bubble is visible only while shielding, and its size follows shield_circle().
+- `tools/art/fx/shield_bubble.py` and `art/previews/fx/shield_sample.gif` still draw the 2026-12-10 look; they are
+  history, not the shader's maths any more.
+- Reduced motion, if the game gets such a setting: hold `tick` at 0; keep the ripple and the break.
+- Variant B (an engraved Greek key turning in the rim) was not picked; it is in `overhaul/samples/SH/proto/`.

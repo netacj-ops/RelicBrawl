@@ -5,7 +5,8 @@
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>$GODOT_PROJECT_NAME</title>
 		<!-- Relic Brawl's loading page (ENHANCEMENTS item 1), arena style: a carved stone plate over the painted arena at dusk,
-		     a groove that fills gold and one tip. The Godot parts are the stock 4.7.2 shell's, unchanged. -->
+		     a groove that fills gold and one tip. The Godot parts are the stock 4.7.2 shell's, but the
+		     plate stays until the game's first frame (relicReady, below). -->
 		<link rel="preload" href="loader/loader_backdrop.png" as="image">
 		<link rel="preload" href="loader/loader_plate.png" as="image">
 		<link rel="preload" href="loader/Alegreya.ttf" as="font" type="font/ttf" crossorigin>
@@ -188,6 +189,9 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		show();
+		// The engine draws its first frame inside startGame(), before its promise settles, and that frame can be seconds in:
+		// the plate stays until view/main.gd calls relicReady() after it (play audit #1). Set it first, or the call finds nothing.
+		window.relicReady = hide;
 		engine.startGame({
 			'onProgress': function (current, total) {
 				// Unknown size: the groove stays empty under the carved LOADING. Linear, no easing.
@@ -196,7 +200,9 @@ const engine = new Engine(GODOT_CONFIG);
 					drawPlate();
 				}
 			},
-		}).then(hide, displayFailureNotice);
+		}).then(() => {
+			setTimeout(hide, 5000);  // a backstop, if the game never calls relicReady
+		}, displayFailureNotice);
 		Engine.load().catch(displayFailureNotice);  // startGame never reports a wasm that failed to arrive
 	}
 }());

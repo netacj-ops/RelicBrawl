@@ -35,7 +35,7 @@ func before_each() -> void:
 	InputReader._attack.clear()
 	InputReader._aimed.clear()
 	InputReader._dirs.clear()
-	InputReader.keys_used.fill(false)  # a pad joins seat 1 here, whatever earlier tests pressed
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)  # a pad joins seat 1 here, whatever earlier tests pressed
 	InputReader.tuning = null  # main.tscn sets the owner's: these sims use Tuning.new(), so does the reader then
 
 
@@ -854,7 +854,7 @@ func test_the_jump_row_names_the_tap_jump() -> void:
 	assert_eq(screen._rows["jump"].text, "W (tap jump)", "P1's keyboard: W jumps")
 	Bindings.device(0, "keys").tap_jump = false
 	screen._show()
-	assert_eq(screen._rows["jump"].text, "none", "tap jump off: nothing jumps")
+	assert_eq(screen._rows["jump"].text, "None", "tap jump off: nothing jumps")
 	Bindings.device(0, "keys").tap_jump = true
 
 
@@ -866,7 +866,7 @@ func test_a_swap_that_empties_a_direction_warns() -> void:
 	_key(screen, KEY_W)  # W was Up's, and Jump had nothing to give it back
 	assert_eq(Bindings.device(0, "keys").binds.up, [], "Up has no key now")
 	assert_string_contains(screen.message.text, "Up has no input now", "the message names the empty direction")
-	assert_eq(screen._rows["up"].text, "none")
+	assert_eq(screen._rows["up"].text, "None")
 	assert_eq(screen._rows["up"].get_theme_color("font_color"), Tempest.EMBER, "in the warning colour")
 	screen._rows["up"].pressed.emit()
 	_key(screen, KEY_UP)
@@ -914,7 +914,7 @@ func test_the_screen_adds_a_second_input_and_clears_one() -> void:
 	screen._rows["special"].grab_focus()
 	_key(screen, KEY_DELETE)
 	assert_eq(keys.binds.special, [], "Delete clears the focused row")
-	assert_eq(screen._rows["special"].text, "none")
+	assert_eq(screen._rows["special"].text, "None")
 	assert_signal_not_emitted(screen, "back")
 	screen._adds["left"].grab_focus()
 	_key(screen, KEY_BACKSPACE)
@@ -999,3 +999,14 @@ func test_the_tilt_stick_tilts_and_never_jumps_or_fast_falls() -> void:
 	pad_step.call(127)
 	assert_eq([f.state, _move(), f.fast_fall], [S.AIR_ATTACK, "dair", 0], "down in the air: the down air, no fast fall")
 
+
+## Style audit #9: the switches were Godot's stock grey pills (a lone dot on the Gamepad tab); they are the theme's
+## toggle plaques now, as the tabs are, and say On or Off.
+func test_the_switches_are_theme_plaques_that_say_on_or_off() -> void:
+	var screen := _screen()
+	assert_eq(screen.find_children("*", "CheckButton", true, false).size(), 0, "no stock pill")
+	screen._tap.button_pressed = false
+	assert_true(screen._tap.text.ends_with("Off"), screen._tap.text)
+	screen._tap.button_pressed = true
+	assert_true(screen._tap.text.ends_with("On"), screen._tap.text)
+	assert_true(Bindings.device(0, "keys").tap_jump)

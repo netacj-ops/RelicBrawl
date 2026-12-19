@@ -42,7 +42,7 @@ const SEAT_X := 48.0
 const SEAT_Y := 170.0
 const SEAT_H := 290.0
 const STAGE := "causeway"  # the scene is the real stage, as in a fight (the owner: "just use the 3d causeway map for the select")
-const FEET_Y := 400.0  # its floor: where the fighters stand
+const FEET_Y := 410.0  # its floor: where the fighters stand
 const BANNER := Rect2(265, 6, 430, 30)  # over the title: READY TO FIGHT covers no tile and no seat
 const ART := "res://art/ui/arena/%s.png"
 ## Painted pieces that have no code-drawn twin: shown only when art/ui/painted/select_<name>.png exists.
@@ -51,7 +51,7 @@ const SHAKE := [3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
-const SPEED := 4.5  # a free chip's pixels a frame at full stick
+const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.5 s (was 4.5, 2.4 s)
 const MIN_SEATS := 2
 const PLAQUE_INK := Color("fadc96")
 const PLAQUE_SHADE := Color("28180c")
@@ -74,7 +74,6 @@ var _clips: Array[Control] = []  # one a seat: his figure's parent
 var _edit: LineEdit = null  # typing a name; the player it is for is _edit_for
 var _edit_for := -1
 var _canvas := Control.new()
-var _font: Font = Tempest.BODY
 var _head := FontVariation.new()  # Cinzel bold with hard edges: no half tones beside the pixel art
 var _fx: Dictionary = {}  # art/ui/arena/fx/fx.json: the pixelfx strips
 var _plays: Array = []  # effects playing now: [name, where, the frame it began, cells to play, on the canvas]
@@ -85,6 +84,7 @@ var _tex: Dictionary = {}  # art/ui/arena pieces by name
 var _at := PackedInt32Array([0, 0, 0, 0])  # the slot each chip is over: 0-15, RANDOM_SLOT, or -1 off the tiles
 var _free: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where a held chip is
 var _coins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where each chip is drawn now
+var _glide: Array[bool] = [false, false, false, false]  # a key step: the held chip glides; the stick or the mouse: it follows
 var _dropped := PackedInt32Array([-99, -99, -99, -99])  # the frame each chip last dropped: its ring
 var _refused := PackedInt32Array([-99, -99, -99, -99])  # the frame a drop was refused: the chip shakes its head
 var _was_picked: Array[bool] = [false, false, false, false]
@@ -150,8 +150,10 @@ func _physics_process(_delta: float) -> void:
 	_t += 1
 	_stage.at_frame(_t)  # its rain falls
 	for p in 4:  # a held chip follows its player; a dropped one goes to its dock in three held steps
-		if _t % STEP == 0:
-			var to := _coin_at(p)
+		var to := _coin_at(p)
+		if to == _free[p] and (p == _mouse_cpu or not _glide[p]):
+			_coins[p] = to.round()  # steered by the stick or the mouse: no lag behind the hand (select-sound review #9)
+		elif _t % STEP == 0:
 			_coins[p] = to if _coins[p].distance_to(to) < 6.0 else (_coins[p] + (to - _coins[p]) * 0.5).round()
 		var on: bool = p < _cpu.size() and picked[p]
 		if on and not _was_picked[p]:
@@ -190,8 +192,13 @@ func _refresh() -> void:
 			if now[p] and (p < _cpu.size() or _ids[cursor[p]] == RANDOM):  # on reopening, a CPU keeps his last fighter
 				cursor[p] = randi() % (_ids.size() - 1)  # a fighter, not Random: his card shows whom he plays
 				_at[p] = _slot_of(cursor[p])
+				_free[p] = _slot(_at[p]).get_center()  # a person taking the seat later holds the chip there, not on Random
 			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
 				_last[p] = InputReader.read(p)
+				_at[p] = _slot_of(cursor[p])
+				_free[p] = _slot(_at[p]).get_center()
+	if _mouse_cpu >= now.size() or (_mouse_cpu >= 0 and not now[_mouse_cpu]):
+		_mouse_cpu = -1  # the lifted chip's seat is gone or a person's now: the mouse lets go of it
 	_cpu = now.duplicate()  # its own copy: a players() that hands back one array it grows would hide the change
 	_show()
 
@@ -215,7 +222,7 @@ func _draw_plays(on: CanvasItem, on_canvas: bool) -> void:
 ## The select's piece `name`: the painted art/ui/painted/select_<name>.png when it exists and is safe, else the
 ## code-drawn art/ui/arena/<name>.png, else null. Same size, same place: the layout does not change.
 func _art(name: String) -> Texture2D:
-	var twin: Texture2D = load(ART % name) if ResourceLoader.exists(ART % name) else null
+	var twin: Texture2D = load(ART % name) if Tempest.has_file(ART % name) else null
 	var paint := Tempest.painted("select_" + name)
 	if paint != null:
 		var fault := painted_fault(name, paint, twin)
@@ -288,7 +295,7 @@ func feed(p: int, input: int) -> void:
 	if InputFrame.pressed(input, was, InputFrame.ATTACK):
 		if picked[p] and all_ready():
 			confirm()
-		else:
+		elif not picked[p]:  # a chip already down: nothing to do, nothing to hear
 			drop(p)
 	elif InputFrame.pressed(input, was, InputFrame.SPECIAL):
 		Tempest.Sound.play("back")
@@ -303,9 +310,10 @@ func feed(p: int, input: int) -> void:
 ## Player p's held chip goes to `at`: the tile under it is his fighter, if it is one he can play.
 func hold(p: int, at: Vector2) -> void:
 	_free[p] = at
+	_glide[p] = false
 	var s := _slot_at(at)
 	if s != _at[p] and s >= 0:
-		Tempest.Sound.play("click")
+		Tempest.Sound.play("move")
 	_at[p] = s
 	if _id_at(s) >= 0:
 		cursor[p] = _id_at(s)
@@ -324,6 +332,7 @@ func step(p: int, dx: int, dy: int) -> void:
 	if s == RANDOM_SLOT:  # he stays level with the row he came from, so left takes him back to it
 		at.y = _free[p].y
 	hold(p, at)
+	_glide[p] = true  # a whole tile: the gold frame moves at once, the chip glides after it
 
 
 ## Player p's chip drops where it is: on a fighter (or Random) it picks him; on a relief or a block it will not go down.
@@ -347,7 +356,7 @@ func move(p: int, dx: int) -> void:
 	cursor[p] = posmod(cursor[p] + dx, _ids.size())
 	_at[p] = _slot_of(cursor[p])
 	_free[p] = _slot(_at[p]).get_center()
-	Tempest.Sound.play("move" if Sfx.UI_SOUNDS else "click")
+	Tempest.Sound.play("move")
 	_show()
 
 
@@ -369,7 +378,7 @@ func _edit_cpu(p: int, input: int, was: int) -> bool:
 				next = k
 				break
 		_focus[p] = next
-		Tempest.Sound.play("click" if next >= 0 else "back")
+		Tempest.Sound.play("move" if next >= 0 else "back")
 		return true
 	var c: int = _focus[p]
 	if c < 0:
@@ -389,7 +398,7 @@ func _edit_cpu(p: int, input: int, was: int) -> bool:
 	var y_was: int = InputFrame.stick_y(was)
 	if absi(y) > PUSH and absi(x) <= PUSH and (absi(y_was) <= PUSH or signi(y) != signi(y_was)):
 		levels[c] = clampi(levels[c] + (1 if y < 0 else -1), 1, 9)  # up raises it
-		Tempest.Sound.play("click")
+		Tempest.Sound.play("move")
 		return true
 	return false
 
@@ -485,6 +494,13 @@ func _input(event: InputEvent) -> void:
 	if button != null and button.pressed and button.button_index == JOY_BUTTON_START and all_ready() \
 			and button.device in InputReader.seats:  # a pad not yet seated is joining, not confirming (audit #30)
 		confirm()
+		return
+	if button != null and button.pressed and button.button_index in StageSelect.PAD_MOVES:  # the d-pad steps, as on the stage select
+		var p: int = InputReader.seats.find(button.device)
+		if p >= 0 and p < _cpu.size() and not _cpu[p] and not picked[p]:
+			var d: Vector2i = StageSelect.PAD_MOVES[button.button_index]
+			step(p, d.x, d.y)
+			_show()
 		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and WALL.has_point(motion.position):  # the mouse carries player 1's chip, or the CPU chip it lifted
@@ -605,11 +621,6 @@ func _id_at(s: int) -> int:
 	return _ids.find(_grid[s]) if s >= 0 and _grid[s] != "" else -1
 
 
-## The fighter at a point, -1 if none: a click there picks him.
-func _tile_at(at: Vector2) -> int:
-	return _id_at(_slot_at(at))
-
-
 ## Where player p's chip belongs: in his hand while he chooses, along his tile's foot once it is down.
 func _coin_at(p: int) -> Vector2:
 	var cpu: bool = p < _cpu.size() and _cpu[p]
@@ -701,7 +712,7 @@ func _draw_screen() -> void:
 			if pass_no == 1:
 				var plate := Rect2(x, 525, key.length() * 6 + 5, 11)
 				_canvas.draw_rect(plate, Color("785024"))
-				_canvas.draw_rect(plate, Color("543618"), false, 1.0)
+				_frame(_canvas, plate, Color("543618"))
 				_pixels(_canvas, plate.get_center(), key, PLAQUE_INK, PLAQUE_SHADE)
 				_pixels(_canvas, Vector2(x + key.length() * 6 + 11 + what.length() * 3, 530.5), what, Color("ddd0bc"), Color("0c0808"))
 			x += key.length() * 6 + 11 + what.length() * 6 + 14
@@ -779,7 +790,7 @@ func _draw_gate(p: int) -> void:
 			return  # eight seats: only the next one asks
 		var at := _feet(p) - Vector2(0, 62 if wide else 40)  # over his empty place
 		var size: int = 20 if wide else 12
-		_carve(_top, at + Vector2(0, -14 if wide else -8), "PRESS", size, Color("e0d4c2"), Color("0c0808"))
+		_carve(_top, at + Vector2(0, -14 if wide else -8), "PRESS A BUTTON", size, Color("e0d4c2"), Color("0c0808"))
 		_carve(_top, at + Vector2(0, 12 if wide else 8), "TO JOIN", size, Color("e0d4c2"), Color("0c0808"))
 		if wide:
 			_pixels(_top, at + Vector2(0, 34), "OR CLICK: ADD A CPU", Color("e8dcc8"), Color("0c0808"))
@@ -799,8 +810,8 @@ func _draw_gate(p: int) -> void:
 	_pixels(_top, chip.get_center(), "cpu" if _cpu[p] else "P%d" % (p + 1), Tempest.CREAM, colour.darkened(0.6))
 	for q in _cpu.size():  # a player editing this CPU seat: his colour round the plaque
 		if _focus[q] == p:
-			_top.draw_rect(pl.grow(2), colours[q], false, 1.0)
-			_top.draw_rect(pl.grow(3), colours[q], false, 1.0)
+			_frame(_top, pl.grow(2), colours[q])
+			_frame(_top, pl.grow(3), colours[q])
 	if can_remove(p):  # the X that takes the last CPU seat away
 		var xr := _remove_rect(p)
 		_carve(_top, xr.get_center(), "X", 11, Color("e0d4c2"), Color("0c0808"))
@@ -867,6 +878,14 @@ func _banner(s: float) -> void:
 		_carve(_top, BANNER.get_center(), "READY TO FIGHT", 22, Color("f0d080"), Color("28080a"))
 
 
+## A 1 px outline on r's edge, as draw_rect(r, ink, false, 1.0) but from filled rects, which batch: that one builds and
+## uploads a new mesh each redraw, 100 a frame here, and held the web build at 20 fps on this screen (play audit #5).
+static func _frame(on: CanvasItem, r: Rect2, ink: Color) -> void:
+	for side: Rect2 in [Rect2(-0.5, -0.5, r.size.x + 1, 1), Rect2(-0.5, r.size.y - 0.5, r.size.x + 1, 1),
+			Rect2(-0.5, 0.5, 1, r.size.y - 1), Rect2(r.size.x - 0.5, 0.5, 1, r.size.y - 1)]:
+		on.draw_rect(Rect2(r.position + side.position, side.size), ink)
+
+
 ## Letters cut into stone or bronze, centred on `at`: the ink, and the same letters a pixel down and right.
 func _carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Color, under: Color) -> void:
 	if size < 12:  # small letters are the 5 x 7 pixel face: Cinzel falls apart under 12 px
@@ -896,16 +915,3 @@ func _pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color
 			on.draw_texture_rect_region(_tex.font_5x7, Rect2(x + 1, y + 1, 5, 7), src, under)
 			on.draw_texture_rect_region(_tex.font_5x7, Rect2(x, y, 5, 7), src, ink)
 		x += widths[i]
-
-
-func _centred_on(on: CanvasItem, at: Vector2, text: String, size: int, colour: Color, font: Font, shadow: bool) -> void:
-	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	if shadow:
-		on.draw_string(font, at - Vector2(w / 2.0, -2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.7 * colour.a))
-	on.draw_string(font, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
-
-
-func _centred(at: Vector2, text: String, size: int, colour := Tempest.CREAM, font: Font = null) -> void:
-	var f: Font = font if font != null else _font
-	var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	_canvas.draw_string(f, at - Vector2(w / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)

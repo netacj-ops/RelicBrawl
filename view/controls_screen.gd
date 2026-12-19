@@ -30,8 +30,8 @@ var _adds := {}  # action -> its "+" button
 var _labels := {}  # action -> its name, lit while held (LIVE_TEST)
 var _pad_name := Label.new()
 var _right := Button.new()  # the pad's right stick mode
-var _tap := CheckButton.new()
-var _light := CheckButton.new()
+var _tap := Button.new()  # a toggle plaque, the tabs' look: stock CheckButton pills were off-theme (style audit #9)
+var _light := Button.new()
 var _armed: BaseButton = null
 
 
@@ -47,10 +47,12 @@ func _init() -> void:
 	box.add_child(_pad_name)
 	var grid := GridContainer.new()
 	grid.columns = 6  # two actions a row: left right, up down, ...
+	grid.add_theme_constant_override("h_separation", 10)  # the right-hand names clear of the buttons before them
 	box.add_child(grid)
 	for action in Bindings.ACTIONS:
 		var label := Label.new()
 		label.text = Bindings.action_name(action)
+		label.custom_minimum_size = Vector2(110, 0)  # both name columns about one width
 		grid.add_child(label)
 		_labels[action] = label
 		var b: Button = Menu.add_button(grid, "", _capture.bind(action))
@@ -60,10 +62,10 @@ func _init() -> void:
 		_adds[action] = Menu.add_button(grid, "+", _capture.bind(action, true))
 	var switches := HBoxContainer.new()
 	box.add_child(switches)
-	for s: Array in [[_tap, "Tap jump (up jumps)", "tap_jump"], [_light, "Light attack (attack never smashes)", "light_attack"]]:
-		var check: CheckButton = s[0]
-		check.text = s[1]
-		check.toggled.connect(_switch.bind(s[2]))
+	for s: Array in [[_tap, "tap_jump"], [_light, "light_attack"]]:
+		var check: Button = s[0]
+		check.toggle_mode = true
+		check.toggled.connect(_switch.bind(s[1]))
 		switches.add_child(check)
 	_right.pressed.connect(_next_right_stick)
 	switches.add_child(_right)
@@ -224,6 +226,7 @@ func _reset() -> void:
 func _switch(on: bool, field: String) -> void:
 	Bindings.device(player, kind)[field] = on
 	_save()
+	_show()  # its On or Off
 
 
 func _save() -> void:
@@ -266,8 +269,8 @@ func _show() -> void:
 		b.focus_mode = Control.FOCUS_NONE if stick else Control.FOCUS_ALL
 		_adds[action].disabled = stick
 		_adds[action].focus_mode = b.focus_mode
-		b.text = "Left stick" if stick else ("..." if action == capturing else Bindings.codes_name(dev.binds[action]))
-		if action in DIRECTIONS and b.text == "none":
+		b.text = "Left stick" if stick else ("…" if action == capturing else Bindings.codes_name(dev.binds[action]))
+		if action in DIRECTIONS and b.text == "None":
 			b.add_theme_color_override("font_color", Tempest.EMBER)
 		else:
 			b.remove_theme_color_override("font_color")
@@ -277,3 +280,5 @@ func _show() -> void:
 	_right.text = "Right stick: " + str(dev.get("right_stick", "smash")).capitalize()
 	_tap.set_pressed_no_signal(dev.tap_jump)
 	_light.set_pressed_no_signal(dev.light_attack)
+	_tap.text = "Tap jump (up jumps): " + ("On" if dev.tap_jump else "Off")
+	_light.text = "Light attack (attack never smashes): " + ("On" if dev.light_attack else "Off")

@@ -2,7 +2,7 @@ class_name StageView
 extends Node2D
 ## A stage's art (MVP §11): art/stages/<id>/stage.json in `fable-refine`'s format (its `_note`), its layers in order, in
 ## view px, behind the fighters and the effects. A layer with `scroll` or `scroll_y` moves that many px a game frame and
-## wraps; `pulse` sets its alpha; `blend` "add" adds its light; `parallax` is its share of the camera's move and zoom
+## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `parallax` is its share of the camera's move and zoom
 ## (look()). The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
@@ -93,6 +93,7 @@ class Layer extends Node2D:
 		at = Vector2(l.at[0], l.at[1])
 		move = Vector2(l.get("scroll", 0.0), l.get("scroll_y", 0.0))
 		pulse = l.get("pulse", {})
+		modulate.a = float(l.get("alpha", 1.0))
 		plate = first
 		# The plate is painted with the stage block in it (the approved map's look): it moves and zooms with the world,
 		# so the block and the gameplay platform stay one image. The owner: "the stage is doubled".

@@ -9,7 +9,7 @@
  "geometry": {
   "main": [
    0,
-   200,
+   205,
    480,
    240
   ],
@@ -33,7 +33,8 @@
    ],
    "parallax": 0.8,
    "scroll": -0.6,
-   "scroll_y": 9.0
+   "scroll_y": 9.0,
+   "alpha": 0.5
   },
   {
    "file": "main.png",

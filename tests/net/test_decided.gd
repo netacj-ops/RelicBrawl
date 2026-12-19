@@ -21,6 +21,7 @@ func test_a_guessed_win_decides_nothing_until_the_real_inputs_confirm_it() -> vo
 	# His real inputs arrive: he jumped on frame 0.
 	for f in r.sim.frame:
 		r._add_remote(1, f, JUMP)
+	assert_false(r.decided(), "nor once they are here but the wrong guess is not re-stepped yet")
 	r.tick(N)
 	assert_eq(r.sim.winner(), -1, "the real input: he is still in the air")
 	assert_false(r.decided())
@@ -50,3 +51,32 @@ func test_a_guessed_win_starts_no_rematch() -> void:
 	assert_eq(games[0].session, first, "the host's Enter on a guessed win: no new match")
 	games[0]._control(1, {"again": 1.0})
 	assert_eq(games[0].session, first, "nor on the guest's asking")
+
+
+## NetGame reads the packets before the session re-steps: the very packet that takes a guessed win back must not
+## reopen the room (decision 167) in the middle of the match.
+func test_a_win_taken_back_by_its_own_packet_does_not_reopen_the_room() -> void:
+	var hub := LoopbackTransport.hub(31, 2, 2, 50)
+	var games: Array[NetGame] = []
+	for seat in 2:
+		games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(hub, seat), Bot.think.bind(Bot.Mode.FIGHT)))
+	for t in 100:
+		if t == 60:
+			games[0].confirm()
+		LoopbackTransport.step(hub)
+		for g in games:
+			g.tick(N)
+	var r := Rollback.new(Sim.new(2, 5, 1, Tuning.new(), Fixture.moves()), 0, 0)
+	r.match_id = 99  # none of the old match's packets count
+	var him: Fighter = r.sim.fighters[1]
+	him.spawn(40, 325)  # as above: the guess drops him past the line, his real jump does not
+	him.vy = 600
+	games[0].session = r
+	while r.sim.winner() == -1 and r.sim.frame < Rollback.MAX_ROLLBACK:
+		games[0].tick(N)
+	assert_eq(r.sim.winner(), 0, "the guess: he fell out")
+	for f in r.sim.frame:
+		r._add_remote(1, f, JUMP)
+	games[0].tick(N)
+	assert_eq(r.sim.winner(), -1, "taken back: the match goes on")
+	assert_false(games[0]._reopened, "and the room stays shut")

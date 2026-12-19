@@ -488,6 +488,22 @@ func test_a_held_stick_does_not_throw_on_the_first_hold_frame() -> void:
 	assert_eq([a.state, a.grab_kind], [S.THROW, 0], "the next: the forward throw")
 
 
+## Fable combat review 2b #2: after a pummel a stick held through it throws at once, also while mashing Attack: the
+## first-frame rule above is the catch's only.
+func test_a_stick_held_through_a_pummel_throws_while_mashing() -> void:
+	_setup()
+	_grab()
+	_step()
+	var a: Fighter = sim.fighters[0]
+	var pummels := 0
+	for k in 80:
+		_step([InputFrame.pack(InputFrame.ATTACK if k % 2 == 0 else 0, 0 if k == 0 else 127, 0)])
+		pummels += _events("pummel").size()
+		if a.state == S.THROW:
+			break
+	assert_eq([pummels, a.state], [1, S.THROW], "one pummel, then the held stick's throw")
+
+
 ## Decision 84: the hold runs down through the pummel's freeze, a frame a frame, mashing or not.
 func test_the_hold_runs_down_in_a_pummels_freeze() -> void:
 	var t := _setup()

@@ -20,7 +20,7 @@ func before_each() -> void:
 	InputReader.seats.fill(-1)
 	InputReader._left.clear()
 	InputReader._dirs.clear()
-	InputReader.keys_used.fill(false)
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)
 	Bindings.players = Bindings.defaults()
 	InputReader._attack.clear()
 
@@ -39,7 +39,7 @@ func after_each() -> void:
 func after_all() -> void:
 	Bindings.path = _controls_path
 	Bindings.players = Bindings.defaults()
-	InputReader.keys_used.fill(false)
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)
 	InputReader.seats.fill(-1)
 	InputReader._left.clear()
 	InputReader._attack.clear()
@@ -154,15 +154,15 @@ func test_a_lone_pad_plays_against_the_keyboard() -> void:
 	InputReader.leave(PAD)
 	InputReader._left.clear()
 	InputReader.read(0)
-	assert_false(InputReader.keys_used[0], "an idle keyboard is not played")
+	assert_false(InputReader.played(0), "an idle keyboard is not played")
 	_key(KEY_K)
 	InputReader.read(0)
 	_key(KEY_K, false)
-	assert_true(InputReader.keys_used[0], "K on keyboard 1: played")
+	assert_true(InputReader.played(0), "K on keyboard 1: played")
 	assert_eq(InputReader.join(PAD), 1, "the pad is player 2, against keyboard 1")
 	InputReader.leave(PAD)
 	InputReader._left.clear()
-	InputReader.keys_used[1] = true
+	InputReader.keys_used[1] = Engine.get_process_frames()
 	assert_eq(InputReader.join(PAD), 2, "both keyboards played: player 3")
 	InputReader.seats.assign([-1, 7, 8, 9])
 	InputReader.leave(PAD)
@@ -170,7 +170,8 @@ func test_a_lone_pad_plays_against_the_keyboard() -> void:
 
 
 ## Decision 159: the right stick by the pad's mode. Smash (the default) aims a smash; Tilt holds Attack and Special
-## holds Special, with the left stick at RIGHT_AIM that way: past a tilt, under every flick, crouch and smash.
+## holds Special, aimed that way and the left stick left alone; the sim reads the aim as AIM_STICK: past a tilt, under
+## every flick, crouch and smash.
 func test_the_right_stick_mode_smash_tilt_or_special() -> void:
 	var pad: Dictionary = Bindings.device(0, "pad")
 	var nothing := func(_code: String) -> bool: return false
@@ -181,16 +182,32 @@ func test_the_right_stick_mode_smash_tilt_or_special() -> void:
 	pad.right_stick = "tilt"
 	f = right_stick.call({JOY_AXIS_RIGHT_X: 127, JOY_AXIS_LEFT_X: -127})
 	assert_eq([InputFrame.buttons(f), InputFrame.c_dir(f), InputFrame.stick_x(f), InputFrame.stick_y(f)],
-		[InputFrame.ATTACK, InputFrame.C_NONE, InputReader.RIGHT_AIM, 0], "Tilt: Attack, the stick right at 64 over the left stick")
+		[InputFrame.ATTACK, InputFrame.C_RIGHT, -127, 0], "Tilt: Attack aimed right, the left stick its own")
+	assert_eq(InputFrame.c_dir(InputReader.merge(InputFrame.NEUTRAL, f)), InputFrame.C_RIGHT, "merged with an idle keyboard")
 	f = right_stick.call({JOY_AXIS_RIGHT_Y: 127})
-	assert_eq([InputFrame.stick_x(f), InputFrame.stick_y(f)], [0, InputReader.RIGHT_AIM], "down")
-	assert_true(InputReader.RIGHT_AIM >= Fighter.TILT_STICK and InputReader.RIGHT_AIM < Fighter.CROUCH_STICK
-		and InputReader.RIGHT_AIM < Fighter.DIVE_STICK and InputReader.RIGHT_AIM < Fighter.JUMP_STICK, "a tilt, no crouch, fast fall or jump")
+	assert_eq([InputFrame.c_dir(f), InputFrame.stick_y(f)], [InputFrame.C_DOWN, 0], "down")
+	assert_true(Fighter.AIM_STICK >= Fighter.TILT_STICK and Fighter.AIM_STICK < Fighter.CROUCH_STICK
+		and Fighter.AIM_STICK < Fighter.DIVE_STICK and Fighter.AIM_STICK < Fighter.JUMP_STICK, "a tilt, no crouch, fast fall or jump")
 	pad.right_stick = "special"
 	f = right_stick.call({JOY_AXIS_RIGHT_Y: -127})
-	assert_eq([InputFrame.buttons(f), InputFrame.stick_y(f)], [InputFrame.SPECIAL, -InputReader.RIGHT_AIM], "Special: up special")
+	assert_eq([InputFrame.buttons(f), InputFrame.c_dir(f)], [InputFrame.SPECIAL, InputFrame.C_UP], "Special: up special")
 	f = right_stick.call({JOY_AXIS_LEFT_X: 100})
 	assert_eq([InputFrame.buttons(f), InputFrame.stick_x(f)], [0, 100], "the right stick at rest: the left stick again")
+
+
+## Fable combat review 2b #1: online a pad seated as player 2 (keyboard 1 was played) still drives this player.
+func test_online_a_pad_in_seat_2_still_plays() -> void:
+	InputReader.keys_used[0] = Engine.get_process_frames()
+	assert_eq(InputReader.join(PAD), 1, "keyboard 1 played: the lone pad is player 2")
+	_btn(JOY_BUTTON_B)
+	assert_true(InputFrame.held(InputReader.read_online(), InputFrame.ATTACK), "the online read carries its button")
+
+
+## Fable combat review 2b #7: a keyboard counts as played for KEYS_FRESH frames: a stray click expires.
+func test_a_stray_key_expires() -> void:
+	InputReader.keys_used[0] = Engine.get_process_frames() - InputReader.KEYS_FRESH - 1
+	assert_false(InputReader.played(0), "input 10 s ago: no longer a player's")
+	assert_eq(InputReader.join(PAD), 0, "the pad is player 1 again")
 
 
 func test_no_pad_reads_as_keys_or_neutral() -> void:

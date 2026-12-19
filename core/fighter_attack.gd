@@ -86,7 +86,7 @@ func _up_smash() -> bool:
 func _dash_attack(any_attack: bool) -> bool:
 	if _waiting(InputFrame.SMASH) and _smash_side() == facing:
 		_use(InputFrame.SMASH)
-	elif not ((any_attack or _sx * facing > 0) and _use(InputFrame.ATTACK)):
+	elif not ((any_attack or _left_x() * facing > 0) and _use(InputFrame.ATTACK)):
 		return false
 	_start_attack(Moves.id_of("dash_attack"), facing)
 	return true
@@ -99,7 +99,7 @@ func _dash_table() -> bool:
 	var smash: bool = _waiting(InputFrame.SMASH)
 	if (smash and smash_dir == InputFrame.C_DOWN) or (_waiting(InputFrame.ATTACK) and _smash_flick_y() > 0):
 		return false  # no down smash in the initial dash
-	if state_frame <= DASH_FSMASH_LAST and (smash or _waiting(InputFrame.ATTACK)):
+	if state_frame <= DASH_FSMASH_LAST and (smash or (_waiting(InputFrame.ATTACK) and _sx * facing >= DASH_FSMASH_STICK)):
 		var side: int = facing
 		if smash:
 			_use(InputFrame.SMASH)
@@ -175,6 +175,6 @@ func _take_off(full: bool) -> void:
 	vy = -_t.short_hop
 	boost = _t.boost_frames if full else 0
 	short_hop = 0 if full else 1
-	vx = clampi(vx * _t.jump_speed_x_mul / 100 + _sx * _t.jump_speed_x / 127, -_t.jump_speed_x_max, _t.jump_speed_x_max)
+	vx = clampi(vx * _t.jump_speed_x_mul / 100 + _left_x() * _t.jump_speed_x / 127, -_t.jump_speed_x_max, _t.jump_speed_x_max)
 	ground = -1
 	_enter(State.AIR)

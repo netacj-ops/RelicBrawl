@@ -159,6 +159,18 @@ func test_each_input_starts_its_move() -> void:
 	_case(_to_air, [_in(A, -127, 0)], [AA, "bair", 1], "air, Attack away: no turn")
 
 
+## Fable combat review 2b #4: in a dash's first 6 frames Attack smashes only with the stick still along the dash. Light
+## attack's 86 does; the Tilt stick (the left one held or let go) falls through to the dash attack.
+func test_the_tilt_stick_in_a_dash_is_no_smash() -> void:
+	for at in [1, 3, 5]:
+		_to_dash(at)
+		for k in 8:
+			_hold(_in(A, 127, 0, UP) if k < 1 else _in(0, 127))
+			assert_ne(_now()[1], "fsmash", "from dash state_frame %d" % at)
+		assert_eq(_now()[1], "dash_attack", "from dash state_frame %d: the press waited for the dash attack" % at)
+	_case(_to_dash.bind(3), [_in(A, 86, 0)], [S.ATTACK, "fsmash", 1], "light attack along the dash")
+
+
 func test_flick_windows_match_ultimate() -> void:
 	for c in [[5, "fsmash"], [6, "ftilt"]]:
 		_reset()
@@ -438,6 +450,38 @@ func test_right_stick_aerial_keeps_facing_and_drift() -> void:
 		assert_eq(_now(), [S.AIR_ATTACK, c[1], 1], "Smash %d" % c[0])
 		assert_true(f.vx >= vx, "the drift goes on")
 		assert_eq(f.fast_fall, 0)
+
+
+## Fable combat review 2b #5: the Tilt stick aims the aerial alone. The left stick held through it keeps the drift, and
+## letting the Tilt stick go is no fresh flick: no air jump, no fast fall.
+func test_tilt_stick_aerial_keeps_drift_and_arms_no_flick() -> void:
+	for c in [[LEFT, "bair"], [UP, "uair"], [DOWN, "dair"], [RIGHT, "fair"]]:
+		_to_air()
+		_hold(_in(0, 127, 0), 5)
+		var vx := f.vx
+		_hold(_in(A, 127, 0, c[0]))
+		assert_eq(_now(), [S.AIR_ATTACK, c[1], 1], "Tilt %d" % c[0])
+		assert_true(f.vx >= vx, "the drift goes on")
+	for y in [-127, 127]:
+		_to_air()
+		_hold(_in(0, 0, y, NONE, true), 10)  # held long enough to be no flick any more
+		var jumps := f.jumps_left
+		f.fast_fall = 0
+		f.flicks = Fighter.FLICKS_EMPTY
+		_hold(_in(A, 0, y, RIGHT, true), 3)
+		_hold(_in(0, 0, y, NONE, true), 6)
+		assert_eq([f.jumps_left, f.fast_fall, f.flicks], [jumps, 0, Fighter.FLICKS_EMPTY], "left stick %d held, Tilt let go" % y)
+
+
+## A Tilt stick tapped in lag and let go keeps its direction till the press is used, over a left stick held elsewhere.
+func test_a_waiting_tilt_keeps_its_direction() -> void:
+	_reset()
+	f.state = S.LANDING
+	f.land_lag = 6
+	_hold(_in(A, 0, 0, UP))
+	assert_eq(f.smash_dir, Fighter.TILT_AIM + UP)
+	_hold(_in(0, 127, 0), 7)
+	assert_eq(_now()[1], "utilt")
 
 
 func test_up_smash_out_of_jumpsquat() -> void:

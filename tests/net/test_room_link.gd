@@ -240,13 +240,17 @@ func test_the_later_joiner_is_the_one_who_leaves() -> void:
 	assert_string_contains(link.error, "Could not connect to player 1")
 
 
-class OpenChannel:
-	func get_ready_state() -> int:
+class OpenChannel extends WebRTCDataChannelExtension:
+	func _get_ready_state() -> WebRTCDataChannel.ChannelState:
 		return WebRTCDataChannel.STATE_OPEN
+	func _get_available_packet_count() -> int:
+		return 0
 
 
 class SomePc:
 	func close() -> void:
+		pass
+	func poll() -> void:
 		pass
 
 
@@ -280,18 +284,24 @@ func test_a_link_that_opened_since_the_last_poll_is_a_peer_not_joining() -> void
 	t._links.clear()
 
 
-## Decision 167: a link that fails is made once more before anyone is told. Here the host was first, so he offers
-## again and this guest waits for his offer with a fresh limit; only the second failure ends the join.
+## Decision 167: a link that fails is made once more before anyone is told. Here the host was first, so only he
+## retries, on his own clock: this guest waits RETRY_MS + LINK_MS for his new offer and never cuts the link itself,
+## which could cut one that just opened at the host's end (review bot-net #9). The new offer gives a fresh wait
+## (test_a_new_offer_for_a_linked_seat_replaces_the_link); without one, the join ends after both limits.
 func test_a_failed_link_is_tried_once_more_before_giving_up() -> void:
 	var link := _seated(1, [0.0])
-	link._due = {0: Time.get_ticks_msec() - WebRtcTransport.RETRY_MS - 1000}
+	link._due = {0: Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000}
 	link._check_links()
-	assert_eq(link.error, "", "not yet: one more try")
-	assert_true(link._retried.has(0), "the retry is used")
-	assert_lt(Time.get_ticks_msec() - link._due[0], 1000, "with a fresh wait")
-	link._due[0] = Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000
+	assert_eq(link.error, "", "not yet: his new offer may still come")
+	assert_false(link._retried.has(0), "the retry is his")
+	link._due[0] = Time.get_ticks_msec() - WebRtcTransport.RETRY_MS - WebRtcTransport.LINK_MS - 1000
 	link._check_links()
 	assert_string_contains(link.error, "Could not connect to player 1")
+	var retried := _seated(1, [0.0])
+	retried._retried[0] = true
+	retried._due = {0: Time.get_ticks_msec() - WebRtcTransport.LINK_MS - 1000}
+	retried._check_links()
+	assert_string_contains(retried.error, "Could not connect to player 1", "after his retry: LINK_MS")
 
 
 ## The other end made the link again: his new offer replaces the failed link here, which waits afresh.
@@ -325,3 +335,80 @@ func test_the_room_is_reopened_for_the_rematch() -> void:
 	link.poll()
 	assert_true(link._locked, "a closed room stays locked")
 	assert_eq(link.error, "", "and the match goes on")
+
+
+## Review bot-net #1 and #3: after a played match (lock, then unlock for the rematch) the players' own links carry
+## the game. A room socket lost then (closed, or silent DEAD_MS) only shuts the room: no error ends the session.
+func test_after_a_match_losing_the_room_socket_ends_nothing() -> void:
+	for dead: bool in [false, true]:
+		var room: Array = []
+		var link := _host(room)
+		link.lock()
+		link.unlock()
+		assert_false(link._locked, "reopened")
+		if dead:
+			link._heard = Time.get_ticks_msec() - WebRtcTransport.DEAD_MS - 1
+		else:
+			(room[0] as WebSocketPeer).close()
+			_until(link, room, func() -> bool: return link._ws.get_ready_state() == WebSocketPeer.STATE_CLOSED)
+		link.poll()
+		assert_eq(link.error, "", "dead %s: the session goes on" % dead)
+		assert_true(link._locked, "dead %s: the room is shut again" % dead)
+		_server.stop()
+		before_each()
+
+
+## After a played match the room's {left} for a player still linked is only his room socket: his link is kept (the
+## host's too: no "The host left the room"), and the host shuts the room, so no newcomer gets the freed seat.
+func test_after_a_match_the_rooms_left_keeps_a_live_link() -> void:
+	var link := _seated(1, [0.0])
+	link._links = {0: [SomePc.new(), OpenChannel.new(), OpenChannel.new()], 2: [SomePc.new(), OpenChannel.new(), OpenChannel.new()]}
+	link.lock()
+	link._locked = false  # unlock() with its room socket open
+	link._on_room({"left": 2.0})
+	link._on_room({"left": 0.0})
+	assert_eq([Array(link.peers()), link.error, link.left.keys()], [[0, 2], "", [2, 0]])
+	var host := _seated(0)
+	host._links = {2: [SomePc.new(), OpenChannel.new(), OpenChannel.new()]}
+	host.lock()
+	host._locked = false
+	host._on_room({"left": 2.0})
+	assert_true(host._locked, "the host shuts the room again")
+	assert_eq(Array(host.peers()), [2])
+	link._links.clear()
+	host._links.clear()
+
+
+## A room that gave a still-linked player's seat to a newcomer: the host keeps the live link, kicks the newcomer and
+## shuts the room. And unlock() keeps the room shut while a player whose room socket went is still linked.
+func test_after_a_match_a_live_players_seat_is_not_handed_on() -> void:
+	var room: Array = []
+	var link := _host(room)
+	var pc := SomePc.new()
+	link._links = {2: [pc, OpenChannel.new(), OpenChannel.new()]}
+	link.lock()
+	link.left = {2: true}
+	link.unlock()
+	assert_true(link._locked, "a linked player lost his room socket: the room stays shut")
+	link.left.clear()
+	link.unlock()
+	assert_false(link._locked)
+	link._on_room({"joined": 2.0})
+	_until(link, room, func() -> bool: return _got.has(JSON.stringify({"kick": 2})))
+	assert_has(_got, JSON.stringify({"kick": 2}), "the newcomer is kicked")
+	assert_same(link._links[2][0], pc, "the live link is kept")
+	assert_true(link._locked, "and the room shut")
+	link._links.clear()
+
+
+## Review bot-net #3: a player who left in a match and rejoins on his seat is not still marked as left (which would
+## drop him after LEFT_MS of silence, not TIMEOUT_MS).
+func test_a_rejoin_clears_the_seats_left_mark() -> void:
+	var link := _seated(0)
+	link.left = {2: true}
+	link._on_room({"joined": 2.0})
+	assert_false(link.left.has(2))
+	link._links.clear()
+	if ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty():
+		# no WebRTC on this build: the new link's engine calls fail here, as expected
+		assert_engine_error_count(gut.error_tracker.get_errors_for_test().size(), "the new link was attempted")

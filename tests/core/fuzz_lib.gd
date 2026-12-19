@@ -749,6 +749,10 @@ class Checker:
 						var sy_: int = _py[i] + (f.y - _py[i]) * k / 32
 						var depth: int = mini(mini(sx_ + Fighter.HALF_W - st.floor_left, st.floor_right - (sx_ - Fighter.HALF_W)),
 							mini(sy_ - st.floor_y, st.floor_bottom - (sy_ - Fighter.HEIGHT)))
+						# beside an end with the diamond body clear of its corner, as `inside` above: sliding off, not through
+						if (sx_ > st.floor_right and Fighter.corner_clear(sx_ - st.floor_right, sy_ - st.floor_y, 1)) \
+								or (sx_ < st.floor_left and Fighter.corner_clear(sx_ - st.floor_left, sy_ - st.floor_y, -1)):
+							depth = 0
 						deepest = maxi(deepest, depth)
 					if deepest > 0 and deepest <= 2 * SUB:
 						note("corner_clipped_under_2_px")
@@ -800,7 +804,7 @@ class Checker:
 			_range("kb_angle", i, f.kb_angle, 0, 35999)
 			_range("kb_from", i, f.kb_from, 0, n)
 			_range("sdi_wait", i, f.sdi_wait, -1, Fighter.SDI_WAIT)
-			_range("smash_dir", i, f.smash_dir, 0, 4)
+			_range("smash_dir", i, f.smash_dir, 0, 8)
 			_range("land_lag", i, f.land_lag, 1, 1001)
 			_range("state_frame", i, f.state_frame, 0, 100000)
 			_range("buffer_bits", i, f.buffer, 0, Fighter.BUFFER_EMPTY | Fighter.HOP_BOTH)
@@ -1227,7 +1231,7 @@ static func mirror_value(field: StringName, v: int, swapped: bool, players: int)
 		6:
 			return mirror_input(v) if v != 0 else 0
 		7:
-			return 4 if v == 3 else (3 if v == 4 else v)
+			return [0, 1, 2, 4, 3, 5, 6, 8, 7][v]  # left and right swap, a smash's and a tilt's (TILT_AIM)
 		8:
 			if not swapped:
 				return v

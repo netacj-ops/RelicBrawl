@@ -265,7 +265,7 @@ func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> v
 	assert_eq(hits[1], [late], "the floor hit, once")
 
 
-## His jab string is three sword slashes after Ike's in Ultimate (knight_moveset.md, "Tuning pass 1"): long, and
+## His jab string is a sword jab string, three slashes (knight_moveset.md, "Tuning pass 1"): long, and
 ## it pays for the reach with damage. Tapped Attack lands all three on a fighter standing anywhere from against him to
 ## 40 px away (tapped: jab 3 needs a fresh press, decision 77): 2.5, 2.5, then the finisher's 4 % (its edge) or 3 % (its haft, up close). Fresh, one on one: x 1.2.
 func test_his_jabs_are_three_slashes_that_link_at_any_range() -> void:

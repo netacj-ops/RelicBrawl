@@ -17,6 +17,8 @@ const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
 var _figure: FramePlayer
 var _names := PackedStringArray()
 var _sim_names := PackedStringArray()  # each player's fighter, "gladiator"
+var _bots: Array[bool] = []  # who is a CPU: a typed name may start with "CPU" too
+var _online := false
 var _t := 0.0
 var _armed: BaseButton = null
 var _buttons: Array[Button] = []  # again, back: disabled until the reveal ends
@@ -24,9 +26,11 @@ var _buttons: Array[Button] = []  # again, back: disabled until the reveal ends
 
 ## sim: the ended match; colours: the players'; start_lives: each one's stocks at the start; online: the buttons say
 ## leave, not choose a stage.
-## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N".
-func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray()) -> void:
+## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N". `bots`: who is a CPU.
+func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = []) -> void:
 	_names = names
+	_bots = bots
+	_online = online
 	for n in sim.fighter_names:
 		_sim_names.append(String(n))
 	layer = 8  # over the HUD (5), under the menus (10)
@@ -107,8 +111,10 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	buttons.add_theme_constant_override("separation", 14)
 	col.add_child(buttons)
 	_buttons = [Menu.add_button(buttons, "Again", again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
-	var go := "leave" if online else "choose a stage"
-	root.add_child(Menu.HintBar.new("Enter: again      Esc: " + go, "Start: again      Bottom button: " + go))  # decision 152
+	if online:  # Esc and Back ask first (view/main.gd _ask_leave): one press by mistake must not end the session
+		root.add_child(Menu.HintBar.new("Enter: again      Esc twice: leave", "Start: again      Back twice: leave", true))
+	else:  # decision 152; at the top, as the HUD's cards are along the foot
+		root.add_child(Menu.HintBar.new("Enter: again      Esc: choose a stage", "Start: again      Bottom button: choose a stage", true))
 	for b: Button in _buttons:
 		b.disabled = true  # unseen results are not skipped: both wait for the reveal
 	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the buttons
@@ -186,15 +192,15 @@ func _name(i: int) -> String:
 
 ## The fighter's name; in a mirror match with the HUD's tag first, "CPU Gladiator" or "P1 Gladiator".
 func _fighter(i: int) -> String:
-	return fighter_name(_sim_names, _names, i)
+	return fighter_name(_sim_names, _names, i, _bots)
 
 
-## _fighter's rule for any screen: the HUD's win banner names him the same way.
-static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray, i: int) -> String:
+## _fighter's rule for any screen: the HUD's win banner names him the same way. `bots`: who is a CPU.
+static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray, i: int, bots: Array[bool] = []) -> String:
 	if i >= sim_names.size() or sim_names[i] == "":  # "" = the sim's own moves: no fighter name
 		return "Player %d" % (i + 1)
 	var f: String = sim_names[i].capitalize()
-	var tag: String = names[i] if i < names.size() and names[i].begins_with("CPU") else "P%d" % (i + 1)  # "CPU 3" with two CPUs
+	var tag: String = names[i] if i < names.size() and i < bots.size() and bots[i] else "P%d" % (i + 1)  # "CPU 3" with two CPUs
 	return "%s %s" % [tag, f] if sim_names.count(sim_names[i]) > 1 else f
 
 
@@ -215,8 +221,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # before view/main.gd's Enter and Start, and the GUI's Space and pad A
 		return
 	if Menu.is_back(event):  # decision 152: the one back, Esc or the pad's bottom button
-		get_viewport().set_input_as_handled()
-		back.emit()
+		if _online and event is InputEventKey:
+			return  # online Esc reaches view/main.gd, which asks first; a second press leaves
+		get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press Again
+		if not _online:
+			back.emit()
 		return
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 

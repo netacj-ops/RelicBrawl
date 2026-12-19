@@ -16,7 +16,8 @@ var warrior := ""  # the name asked for, even when the stand-in shows
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}; shared by every player of him
 var _cell := Vector2i(192, 160)
 var _cols := 1 << 30  # an old manifest without "cols" is one row
-var _strips: Dictionary = {}
+var _strips: Dictionary = {}  # anim -> texture, filled as he plays (strip()): shared with the cache
+var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
@@ -39,6 +40,7 @@ func _init(warrior: String) -> void:
 	if not _cache.has(warrior):
 		_cache[warrior] = _read(warrior, path)
 	var c: Dictionary = _cache[warrior]
+	_folder = warrior
 	var man: Dictionary = c.man
 	anims = man.anims
 	_strips = c.strips
@@ -55,49 +57,100 @@ func _init(warrior: String) -> void:
 	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
 
 
-## One fighter's manifest, strips and slash sheets, read once. A broken strip is left out with a clear error.
+## One fighter's manifest and slash list, read once; his strips and slash sheets load as they are first shown
+## (strip()), or all at once by warm(): reading every strip at boot froze the web page 11 s (play audit #1).
+## A missing strip is left out with a clear error now, a wrong-sized one when it is first loaded.
 static func _read(folder: String, path: String) -> Dictionary:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	loads += 1
-	var got := load_strips("res://art/frames/" + folder, man)
-	for e: String in got.errors:
-		push_error("FramePlayer: " + e)
 	for anim: String in man.anims.keys():
-		if not got.strips.has(anim):
+		var file: String = ("res://art/frames/" + folder).path_join(man.anims[anim].png)
+		if not ResourceLoader.exists(file):
+			push_error("FramePlayer: %s: strip %s is missing" % [anim, file])
 			man.anims.erase(anim)  # play() says false: main.gd shows his nearest drawing instead
 	var slashes: Dictionary = {}
 	var slash_path := SLASH_PATH % [folder, "slash.json"]
 	if FileAccess.file_exists(slash_path):
 		slashes = JSON.parse_string(FileAccess.get_file_as_string(slash_path)).slash
 		loads += 1
-		for move: String in slashes:
-			slashes[move].tex = load(SLASH_PATH % [folder, slashes[move].file])
-			loads += 1
-	return {man = man, strips = got.strips, slashes = slashes}
+	return {man = man, strips = {}, slashes = slashes}
+
+
+## Every strip and slash sheet of a warrior loaded now (the fight's warm-up, before GO): none loads mid-fight.
+static func warm(warrior: String) -> void:
+	while warm_next(warrior):
+		pass
+
+
+## Loads the next of a warrior's strips and slash sheets still unread, one file, so a caller can spread them over
+## frames; false once none is left.
+static func warm_next(warrior: String) -> bool:
+	var f := FramePlayer.new(warrior)
+	var found := false
+	for anim: String in f.anims.keys():
+		if not f._strips.has(anim):
+			f.strip(anim)
+			found = true
+			break
+	if not found:
+		for move: String in f._slashes:
+			if not f._slashes[move].has("tex"):
+				f._slash_tex(f._slashes[move])
+				found = true
+				break
+	f.free()
+	return found
+
+
+## The texture of one of his strips, loaded and checked on first use and kept in the cache; null (and the anim
+## dropped, with an error) when it is broken.
+func strip(anim: String) -> Texture2D:
+	if not _strips.has(anim) and anims.has(anim):
+		var got: Variant = load_strip("res://art/frames/" + _folder, {cell = [_cell.x, _cell.y], cols = _cols, anims = anims}, anim)
+		if got is String:
+			push_error("FramePlayer: " + got)
+			anims.erase(anim)
+		else:
+			_strips[anim] = got
+	return _strips.get(anim)
+
+
+func _slash_tex(s: Dictionary) -> Texture2D:
+	if not s.has("tex"):
+		s.tex = load(SLASH_PATH % [_folder, s.file])
+		loads += 1
+	return s.tex
 
 
 ## Loads a manifest's strips from dir and checks each: {strips: anim -> texture, errors: one line per broken strip,
 ## naming it}. A strip is missing, or its size is not its cell count in rows of "cols".
 static func load_strips(dir: String, man: Dictionary) -> Dictionary:
-	var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
-	var cols := int(man.get("cols", 1 << 30))
 	var strips: Dictionary = {}
 	var errors := PackedStringArray()
 	for anim: String in man.anims:
-		var e: Dictionary = man.anims[anim]
-		var file: String = dir.path_join(e.png)
-		if not ResourceLoader.exists(file):
-			errors.append("%s: strip %s is missing" % [anim, file])
-			continue
-		var tex: Texture2D = load(file)
-		loads += 1
-		var n := int(e.frames)
-		var want := Vector2i(mini(n, cols) * cell.x, ceili(float(n) / cols) * cell.y)
-		if Vector2i(tex.get_size()) != want:
-			errors.append("%s: strip %s is %s, not %d cells of %s in rows of %d (%s)" % [anim, file, Vector2i(tex.get_size()), n, cell, mini(n, cols), want])
-			continue
-		strips[anim] = tex
+		var got: Variant = load_strip(dir, man, anim)
+		if got is String:
+			errors.append(got)
+		else:
+			strips[anim] = got
 	return {strips = strips, errors = errors}
+
+
+## One strip of a manifest, loaded and checked: its texture, or the line saying why it is broken.
+static func load_strip(dir: String, man: Dictionary, anim: String) -> Variant:
+	var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
+	var cols := int(man.get("cols", 1 << 30))
+	var e: Dictionary = man.anims[anim]
+	var file: String = dir.path_join(e.png)
+	if not ResourceLoader.exists(file):
+		return "%s: strip %s is missing" % [anim, file]
+	var tex: Texture2D = load(file)
+	loads += 1
+	var n := int(e.frames)
+	var want := Vector2i(mini(n, cols) * cell.x, ceili(float(n) / cols) * cell.y)
+	if Vector2i(tex.get_size()) != want:
+		return "%s: strip %s is %s, not %d cells of %s in rows of %d (%s)" % [anim, file, Vector2i(tex.get_size()), n, cell, mini(n, cols), want]
+	return tex
 
 
 ## slash_untinted: his modulate undone on the slash. Runs after main.gd sets it (in its physics step, or in its
@@ -137,6 +190,15 @@ func set_light(light: Dictionary) -> void:
 	material = m
 
 
+## A mirror match's later player: main.gd alt_swap()'s {from, to} drawn colours swapped by the light shader; {} none.
+func set_alt(swap: Dictionary) -> void:
+	if material is ShaderMaterial:
+		var m := material as ShaderMaterial
+		m.set_shader_parameter("alt_count", (swap.get("from", PackedVector3Array()) as PackedVector3Array).size())
+		m.set_shader_parameter("alt_from", swap.get("from", PackedVector3Array()))
+		m.set_shader_parameter("alt_to", swap.get("to", PackedVector3Array()))
+
+
 ## Whether he stands on something this frame: the contact shadow shows only then.
 func set_grounded(on: bool) -> void:
 	if material is ShaderMaterial:
@@ -159,7 +221,7 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 ## `with_slash`: only a real move (ATTACK, AIR_ATTACK) not charging shows its slash; the grab, hold, pummel and throw
 ## borrow jab1 and the tilts' frames, and a held smash charge would freeze a cell (attack audit #24, #54).
 func play(anim: String, t: int, charging := false, with_slash := true, clock := -1) -> bool:
-	if not anims.has(anim):
+	if strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
 	texture = _strips[anim]
@@ -171,7 +233,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		var k: int = t - int(s.get("start", 0))
 		slash.visible = with_slash and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
 		if slash.visible:
-			slash.texture = s.tex
+			slash.texture = _slash_tex(s)
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
 			var n := k / int(s.ticks)
 			var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)

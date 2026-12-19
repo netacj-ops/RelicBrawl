@@ -2,48 +2,77 @@ class_name Menu
 extends CanvasLayer
 ## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
 ## (view/controls_screen.gd). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
-## its release, like the stage select. Its helpers below also build the pause panel and the controls screen.
-## Every menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
+## its release, like the stage select; here and on the pause the bottom one does too (an Xbox pad's A, play audit #12).
+## Its helpers below also build the pause panel and the controls screen. Esc or the pad's Back: the title (back).
+## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
 
 signal local
 signal host
 signal join(code: String)
 signal controls
+signal back
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
-const PAD_HINT := "D-pad or stick: choose      Right button: confirm"
+const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm"
 
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
+static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
+const NO_ONLINE := "Online play: browser version only"
 
 var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code
 var _armed: BaseButton = null  # the button the pad's right face button went down on
+var _first: Button = null
 
 
 func _init() -> void:
 	var box: VBoxContainer = panel(self, "", 46, 0.0, true)
-	var first: Button = add_button(box, "Local play", local.emit)
-	add_button(box, "Host online  (get a code for a friend)", host.emit)
+	_first = add_button(box, "Local play", local.emit)
+	var hosting: Button = add_button(box, "Host online", host.emit)
+	hosting.tooltip_text = "Get a code for a friend"
 	var row := HBoxContainer.new()
 	box.add_child(row)
-	_code.placeholder_text = "friend's code"
+	_code.placeholder_text = "Friend's code"
 	_code.custom_minimum_size = Vector2(150, 0)
 	_code.text_submitted.connect(join_code)
 	row.add_child(_code)
-	add_button(row, "Join", func() -> void: join_code(_code.text)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var joining: Button = add_button(row, "Join", func() -> void: join_code(_code.text))
+	joining.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_button(box, "Controls", controls.emit)
 	if not web:
 		add_button(box, "Quit", func() -> void: get_tree().quit())
 	box.add_child(_why)
-	_why.visible = false  # until a code is refused: no empty line under the menu
+	_why.visible = not online  # else until a code is refused: no empty line under the menu
+	_why.text = NO_ONLINE
+	if not online:  # play audit 15: said here, not after the fighter and stage selects
+		for b: BaseButton in [hosting, joining]:
+			b.disabled = true
+			b.focus_mode = Control.FOCUS_NONE
+		_code.editable = false
+		_code.focus_mode = Control.FOCUS_NONE
 	add_child(HintBar.new(KEYS_HINT, PAD_HINT))
-	first.grab_focus.call_deferred()
+	_first.grab_focus.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
-	_armed = pad_confirm(event, get_viewport(), _armed)
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	if event.is_pressed() and not event.is_echo() and ((key != null and key.physical_keycode == KEY_ESCAPE) or
+			(pad != null and pad.button_index == JOY_BUTTON_BACK)):
+		get_viewport().set_input_as_handled()
+		Tempest.Sound.play("back")
+		back.emit()
+		return
+	var nav := pad != null and pad.pressed  # a move, confirm or pad press with no button focused (a click on the
+	for action: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_focus_next"]:
+		nav = nav or event.is_action_pressed(action)  # backdrop drops it): the first button again, F11 untouched
+	if nav and get_viewport().gui_get_focus_owner() == null:
+		get_viewport().set_input_as_handled()
+		_first.grab_focus()
+		return
+	_armed = pad_confirm(event, get_viewport(), _armed, true)
 
 
 ## A screen on layer 10 with a centred column under a title: the menu, the pause panel, the controls screen.
@@ -89,14 +118,15 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 	return b
 
 
-## The pad's right face button presses the focused button on its release, if it went down on it. Feed every event;
-## keep what it returns as `armed`. Not marked handled: view/main.gd seats a pad on its first press.
+## The pad's right face button presses the focused button on its release, if it went down on it; with `bottom` the
+## bottom one too (an Xbox pad's A). Feed every event; keep what it returns as `armed`. Not marked handled:
+## view/main.gd seats a pad on its first press.
 ## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
-static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant) -> BaseButton:
+static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, bottom := false) -> BaseButton:
 	if not is_instance_valid(armed):
 		armed = null
 	var b := event as InputEventJoypadButton
-	if b == null or b.button_index != JOY_BUTTON_B:
+	if b == null or not (b.button_index == JOY_BUTTON_B or (bottom and b.button_index == JOY_BUTTON_A)):
 		return armed
 	var focused := viewport.gui_get_focus_owner() as BaseButton
 	if b.pressed:
@@ -115,19 +145,21 @@ static func is_back(event: InputEvent) -> bool:
 	return (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_A)
 
 
-## A line of hints along a screen's foot: `keys` until a pad is used, then `pad`, and back on a key or the mouse.
-## Hidden when HINT_BAR is off.
+static var on_pad := false  # the last device used was a pad: every hint bar opens on it, not only the one that saw it
+
+
+## A line of hints along a screen's foot (`top`: its head, clear of the HUD's cards): `keys` until a pad is used, then
+## `pad`, and back on a key or the mouse. Hidden when HINT_BAR is off.
 class HintBar extends Label:
 	var keys := ""
 	var pad := ""
-	var on_pad := false
 
-	func _init(on_keys: String, on_pad_text: String) -> void:
+	func _init(on_keys: String, on_pad_text: String, top := false) -> void:
 		visible = HINT_BAR
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		offset_top = -34
-		offset_bottom = -12
+		set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		offset_top = 6 if top else -34
+		offset_bottom = 28 if top else -12
 		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_theme_font_override("font", Tempest.BODY)
 		add_theme_font_size_override("font_size", 15)
@@ -137,17 +169,17 @@ class HintBar extends Label:
 	func set_texts(on_keys: String, on_pad_text: String) -> void:
 		keys = on_keys
 		pad = on_pad_text
-		text = pad if on_pad else keys
+		text = pad if Menu.on_pad else keys
 
 	func _input(event: InputEvent) -> void:
 		var stick := event as InputEventJoypadMotion
 		if event is InputEventJoypadButton or (stick != null and absf(stick.axis_value) > 0.5):
-			on_pad = true
+			Menu.on_pad = true
 		elif event is InputEventKey or event is InputEventMouseButton:
-			on_pad = false
+			Menu.on_pad = false
 		else:
 			return
-		text = pad if on_pad else keys
+		text = pad if Menu.on_pad else keys
 
 
 ## What a click does: a toggle flips (its toggled signal), then pressed.
@@ -165,12 +197,16 @@ func join_code(text: String) -> void:
 	code = code.strip_edges().to_upper()
 	var bad: RegExMatch = RegEx.create_from_string("[^A-Z0-9]").search(code)
 	if bad == null and code.length() >= 3 and code.length() <= 8:
-		join.emit(code)
-		return
+		if online:
+			join.emit(code)
+			return
 	_code.text = code
-	_code.grab_focus()
+	if online:
+		_code.grab_focus()
 	_why.visible = true
-	if code == "":
+	if not online:  # a link's ?join= on desktop: the menu says why instead of failing after the fighter select
+		_why.text = NO_ONLINE
+	elif code == "":
 		_why.text = "Type a code or paste the link"
 	elif bad != null:
 		_why.text = "Letters and digits only, no \"%s\"" % bad.get_string()

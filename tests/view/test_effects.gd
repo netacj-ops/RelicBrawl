@@ -24,10 +24,10 @@ func _kinds(fx: Effects) -> Array:
 func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	var fx := _effects()
 	fx.step(_one({"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300}))
-	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_ring", Color.BLUE.lightened(0.5)], "the shielder's colour")
+	assert_eq([_kinds(fx), fx.shield_hits.keys()], [[], [1]], "a block: no spark, only his bubble's ripple (the owner's SH pick)")
 	fx.clear()
 	fx.step(_one({"type": "shield_break", "target": 1, "x": 0, "y": 0}))
-	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_break", Color.BLUE.lightened(0.5)], "tinted like the ring")
+	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["shield_break", Effects.BREAK_TINT], "its shards are bronze (the owner's SH pick), not his colour")
 	fx.clear()
 	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20}))
 	assert_eq([fx._fx[0].kind, fx._fx[0].colour], ["parry", Color.WHITE], "the parry's gold glint, untinted")
@@ -517,13 +517,13 @@ func test_a_spark_stays_through_its_targets_freeze_then_lives_its_tail() -> void
 	# with 3 or more alive the tail is short
 	fx.step(_one(_hit_e(150, {"tumble": true})), [Fighter.new(), Fighter.new(), Fighter.new()])
 	assert_eq(fx._fx[0].tail, Effects.CROWD_TAIL)
-	# a shield ring is tied to the shielder's freeze the same way
+	# a parry's glint is tied to the shielder's freeze the same way
 	fx.clear()
 	pair = _pair(20)
-	fx.step(_one({"type": "shield_hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 300, "hitlag": 20}), pair)
-	for k in 19 + 10:
+	fx.step(_one({"type": "parry", "attacker": 0, "target": 1, "x": 0, "y": 0, "hitlag": 20}), pair)
+	for k in 19 + 8:
 		_tick(fx, pair)
-	assert_eq(_kinds(fx), ["shield_ring"], "10 frames after his freeze")
+	assert_eq(_kinds(fx), ["parry"], "8 frames after his freeze")
 	_tick(fx, pair)
 	assert_eq(_kinds(fx), [], "and no longer")
 	await wait_process_frames(2)
@@ -643,15 +643,21 @@ func test_the_victim_vibrates_along_the_launch_and_is_still_on_the_last_frozen_f
 
 
 ## Fable va review #9: under the finish's 2.0x close-up the kill spark is drawn at half, so it shows its usual size.
+## Fable flow-view #5: decided as it is drawn, so a close-up that starts a few ticks after the hit (online) halves it too.
 func test_the_kill_spark_is_half_under_the_close_up() -> void:
 	var fx := _effects()
 	var pair := _pair()
 	fx.step(_one(_hit_e(200, {"tumble": true})), pair)
-	assert_false(fx._fx[-1].has("scale"), "no close-up: full size")
-	fx.clear()
 	fx.finishing = true
+	assert_eq(fx.spark_scale(fx._fx[-1]), 1.0, "not the finishing blow: full size")
+	fx.clear()
+	fx.finishing = false
+	fx.finish_hold = 20
 	fx.step(_one(_hit_e(200, {"tumble": true})), pair)
-	assert_eq(float(fx._fx[-1].get("scale", 1.0)), 0.5, "the close-up: half")
+	var spark: Dictionary = fx._fx[-1]
+	assert_eq(fx.spark_scale(spark), 1.0, "the close-up not yet on: full size")
+	fx.finishing = true
+	assert_eq(fx.spark_scale(spark), 0.5, "the close-up: half")
 
 
 ## Decision 7's emit rule (the puff's art is a later stream): behind a heavy launch only, none in the freeze, one puff
@@ -759,6 +765,8 @@ func test_a_ko_burst_points_back_the_way_he_came_half_as_long_in_his_colour() ->
 	fx.clear()
 	fx.step(_one(ko.merged({"x": 240 * Fighter.SUB, "y": 400 * Fighter.SUB, "line": Sim.Line.BOTTOM, "dx": 30, "dy": 1500}, true)))
 	assert_almost_eq(float(fx._fx[0].angle), -PI / 2.0, 0.001, "a fall off the bottom: straight up")
+	assert_eq(Effects.ko_aim({"line": Sim.Line.LEFT, "dx": -300, "dy": 3000}), Vector2(1, -1).normalized(),
+		"Fable flow-view #12: a fast fall drifting over the left line points up and right, not along the edge")
 	fx.clear()
 	fx.step(_one(ko.merged({"x": 600 * Fighter.SUB, "line": Sim.Line.RIGHT, "dx": 0, "dy": 0}, true)))
 	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "no speed past the right line: it points left, in")

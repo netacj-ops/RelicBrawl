@@ -7,7 +7,8 @@ extends CanvasLayer
 const VIEW := Vector2(960, 540)
 const WORLD_SCALE := 2.0  # view px per world px (main.gd VIEW_SCALE)
 ## The hint's second line; the first is keyboard 1's controls (Bindings.hint), the third the gamepads (pad_hint).
-const DEBUG_KEYS := "F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart"
+const DEV_KEYS := "F2 freeze   . step   F4 tuning   "  # the developer's: a release build has none (style audit #5)
+const DEBUG_KEYS := "F1 boxes   " + DEV_KEYS + "F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart"
 const ONLINE_KEYS := "F1 boxes   F9 pad stick jump   F11 full screen   Esc leave"  # online F2, the period and F4 to F7 do nothing
 const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and the pads only to a page that was clicked
 const RED := Color(0.95, 0.12, 0.08)
@@ -17,6 +18,8 @@ const METER := Vector2(176, 58)
 const BUST := "res://art/ui/portraits/hud/%s_bust.png"  # 42 x 42, drawn 1:1 (style audit #2: no scaling to mush)
 const STOCK := "res://art/ui/portraits/hud/%s_stock.png"  # 15 x 15, drawn 1:1
 const SHAKE_FRAMES := 12
+
+static var dev := OS.is_debug_build()  # F2, the period, F4 and the online ping line: an exported release has none; tests flip it
 const TAG_SIZE := 11  # the name tag's font size: very small, as asked
 const RESPAWN_HEADROOM := 36.0  # world px over a respawning head: his tag (~22) and a 12 px (24 view px) margin
 const TAG_LIFT := 24.0  # view px from the top of his body box to the tag's point: clear of the head in tall poses (the Ronin's fall)
@@ -39,6 +42,7 @@ const COUNT_EMBER := true  # the ember sheet behind each numeral; drop it if the
 const GAME_BEAT := true  # "GAME" 12 frames after the final KO, the winner's name 30 after (46); off: the old band
 const GAME_AT := 12
 const NAME_AT := 42
+const BEAT_OUT := 12  # ticks the GAME beat fades out over as the results fade in, not cut in one frame
 const POP := 0.25  # a numeral or GAME pops in at 1.25x and settles to 1.0 over POP_FRAMES
 const POP_FRAMES := 8
 const PERCENT_FEEL := true  # the meter's pop and shake grow with the hit; the tenths and % sign smaller (120)
@@ -53,8 +57,10 @@ var sim: Sim
 var colours: Array[Color] = []
 var labels := PackedStringArray()  # "P1", "CPU FIGHT", ...
 var tags := PackedStringArray()  # the name over each fighter's head (view/player_names.gd), "CPU" for a bot
+var bots: Array[bool] = []  # who is a CPU (ResultsScreen.fighter_name)
 var hint := false
 var results := false  # the results screen is up (view/results_screen.gd): no winner band then
+var _results_for := 0  # ticks the results have been up: the GAME beat fades out over BEAT_OUT
 var debug := false  # the F1 overlay is on: the hint shows the keys and the dev keys too
 var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
 var online := false  # the second line is ONLINE_KEYS then
@@ -65,6 +71,7 @@ var after_win := ""  # the keys under the winner's name (the old band, GAME_BEAT
 var game_age := -1  # sim frames since the final KO, once the win stands (main.gd); -1 = none
 var corner := ""  # online: ping and rollback, top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
+var shown := Callable()  # func(i) -> where fighter i is drawn, world px (main.gd: eased online); unset: his sim position
 var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
 var _canvas := Node2D.new()
 var _faces := {}  # fighter -> [his 42 px bust, his 15 px stock head] (either may be null)
@@ -81,6 +88,7 @@ var _shake_hit := PackedInt32Array()  # the damage of the hit that started it, w
 var _lives_seen := PackedInt32Array()  # each fighter's lives last frame: a drop starts the lost-stock animation
 var _count_heard := ""  # the countdown step last sounded
 var _count_frame := 0  # the sim frame it was checked on
+var _game_heard := false  # the GAME sting has played for this win: once, however the ticks fall
 var _lost_at := PackedInt32Array()  # the sim frame his last stock was lost, NEVER once a rollback gave it back
 var _glint_at := {}  # fighter -> the sim frame a KO he scored was heard
 var _fade := PackedFloat32Array()  # each card's alpha, easing to FADED while a fighter is behind it
@@ -103,6 +111,7 @@ func show_message(text: String, frames := 120) -> void:
 ## Once per physics frame, after the sim stepped (or not, when paused).
 func tick() -> void:
 	_message_left = maxi(_message_left - 1, 0)
+	_results_for = _results_for + 1 if results else 0
 	var n: int = sim.fighters.size()
 	if _seen.size() != n:
 		_seen.resize(n)
@@ -122,7 +131,6 @@ func tick() -> void:
 		var l: int = sim.fighters[i].lives
 		if l < _lives_seen[i]:
 			_lost_at[i] = sim.frame
-			Sfx.ui("stock_pop")
 		elif l > _lives_seen[i]:  # a rollback took the KO back
 			_lost_at[i] = NEVER
 		_lives_seen[i] = l
@@ -133,8 +141,12 @@ func tick() -> void:
 		if count != _count_heard and count != "":
 			Sfx.ui("count_go" if count == "GO" else "count_" + count)
 		_count_heard = count
-	if GAME_BEAT and game_age == GAME_AT and sim.winner() != -1:
-		Sfx.ui("game")
+	if GAME_BEAT and game_age >= GAME_AT and sim.winner() != -1:
+		if not _game_heard:  # a paused or stalled tick holds game_age; a late-decided win skips past GAME_AT
+			Sfx.ui("game")
+			_game_heard = true
+	elif game_age < 0:
+		_game_heard = false
 	for i in n:
 		var p: int = sim.fighters[i].percent
 		if p > _seen[i]:
@@ -151,12 +163,17 @@ func tick() -> void:
 func reset() -> void:
 	_seen.clear()
 	_glint_at.clear()
+	_count_heard = ""  # the new fight counts from its own 3, and the one held behind the menu stays silent
+	_count_frame = sim.frame
+	_game_heard = false
 
 
 ## Each step's events (main.gd): a KO's scorer glints. Online a "ko" comes only once confirmed (net/rollback.gd
 ## _held), so no rollback takes a glint back. Before the sim sends `attacker`, or for a fall nobody caused (-1), none.
 func heard(events: Array[Dictionary]) -> void:
 	for e in events:
+		if e.type == "ko":
+			Sfx.ui("stock_pop")  # from the event, not the predicted lives: a rollback cannot take the sound back
 		if e.type == "ko" and int(e.get("attacker", -1)) >= 0:
 			_glint_at[int(e.attacker)] = sim.frame
 			Sfx.ui("ko_glint")
@@ -281,7 +298,7 @@ func _paint() -> void:
 	if hint or debug:  # keyboard 1's keys and the pads (MVP §2.5); with the F1 overlay the dev keys too
 		var lines := PackedStringArray([_keys_hint()])
 		if debug:
-			lines.append(ONLINE_KEYS if online else DEBUG_KEYS)
+			lines.append(ONLINE_KEYS if online else (DEBUG_KEYS if dev else DEBUG_KEYS.replace(DEV_KEYS, "")))
 		_band(Rect2(0, 0, VIEW.x, 19 + lines.size() * 15))
 		for n in lines.size():
 			_text(Vector2(10, 14 + n * 15), lines[n], _fit(lines[n]), Color(1, 1, 1, 0.9))
@@ -317,16 +334,17 @@ func _paint() -> void:
 		var fade: float = clampf(sim.start_left / 10.0, 0.0, 1.0) if count[0] == "GO" else 1.0  # GO fades its last 10
 		_pop(Vector2(VIEW.x / 2, 262), count[0], 72, Color(Tempest.GOLD, fade), count[1])
 	var w: int = sim.winner()
-	if GAME_BEAT and w != -1 and banner == "" and not results:
+	if GAME_BEAT and w != -1 and banner == "" and _results_for < BEAT_OUT:
+		var out: float = 1.0 - float(_results_for) / BEAT_OUT
 		if game_age >= GAME_AT:  # the final KO's burst plays first
-			_band(Rect2(0, 200, VIEW.x, 110), 0.55)
-			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else "GAME", 64, Tempest.GOLD, game_age - GAME_AT)
+			_band(Rect2(0, 196, VIEW.x, 120), 0.55 * out)
+			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else "GAME", 64, Color(Tempest.GOLD, out), game_age - GAME_AT)
 		if w >= 0 and game_age >= NAME_AT:
-			var won: String = "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w).to_upper()
-			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, colours[w].lightened(0.45), true)
+			var won: String = "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()
+			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(colours[w].lightened(0.45), out), true)
 	elif w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
-		var won: String = "DRAW" if w == -2 else "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w).to_upper()  # as the results name him
+		var won: String = "DRAW" if w == -2 else "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()  # as the results name him
 		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else colours[w].lightened(0.45), true)
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
 
@@ -532,7 +550,7 @@ func tag_tip(i: int) -> Vector2:
 	var lifted: bool = f.state == Fighter.State.RESPAWN and sim.winner() != i  # the winner stands at his point
 	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE) or sim.winner() != -1:  # no tags over the victory poses
 		return Vector2.INF
-	var feet := Vector2(f.x, f.y) / float(Fighter.SUB)
+	var feet: Vector2 = shown.call(i) if shown.is_valid() else Vector2(f.x, f.y) / float(Fighter.SUB)
 	if not lifted and not on_screen(f):  # his arrow instead
 		return Vector2.INF
 	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0)))
@@ -554,6 +572,22 @@ func _arrow(i: int) -> void:
 		return
 	_canvas.draw_colored_polygon(tri, colours[i])
 	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
+	var at: Vector2 = arrow_label(i)
+	if at.is_finite():
+		_text_centred(at + Vector2(0, 4), tags[i], TAG_SIZE, Tempest.CREAM)
+
+
+## The middle of his tag's words beside his arrow, inward past its foot, in view px; INF with no arrow or tag. Off screen
+## he is told apart by his name or CPU number as well as his colour (QA style audit #10).
+func arrow_label(i: int) -> Vector2:
+	var tri: PackedVector2Array = arrow(i)
+	if tri.is_empty() or i >= tags.size():
+		return Vector2.INF
+	var half: float = _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x / 2.0
+	var foot: Vector2 = (tri[1] + tri[2]) / 2.0
+	var inward: Vector2 = (foot - tri[0]).normalized()
+	var at: Vector2 = foot + inward * (absf(inward.x) * half + absf(inward.y) * 6.0 + 4.0)
+	return at.clamp(Vector2(half + 2.0, 10.0), VIEW - Vector2(half + 2.0, 6.0))
 
 
 ## Whether his whole body (WIDTH_PX x HEIGHT_PX round his middle) is in the camera's view. Once any part leaves it, his
@@ -604,9 +638,9 @@ func _clip(s: String, size: int, room: float) -> String:
 	if _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room:
 		return s
 	var cut := s
-	while cut.length() > 1 and _font.get_string_size(cut + "..", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+	while cut.length() > 1 and _font.get_string_size(cut + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 		cut = cut.substr(0, cut.length() - 1)
-	return cut + ".."
+	return cut + "…"  # one ellipsis glyph, not two full stops (style audit #26)
 
 
 ## Outlined text; a dark colour (the meter near 300 %) gets a light outline so it still reads.

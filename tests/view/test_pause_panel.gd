@@ -93,20 +93,26 @@ func test_the_sliders_set_the_buses_and_leave_a_missing_one_alone() -> void:
 		AudioServer.remove_bus(i)
 
 
-## Decision 152: a pad's bottom button is the menus' one back, so here it resumes, as Esc and Start do.
-func test_the_pads_bottom_button_resumes() -> void:
+## Play audit #12 (supervisor's rule: A confirms): a pad's bottom button (an Xbox pad's A) presses the focused button
+## on its release, as the right one does; neither resumes on its own. Start and Esc resume.
+func test_the_pads_bottom_button_confirms_and_start_resumes() -> void:
 	var p := _panel()
+	await wait_process_frames(1)
+	var restart := _button(p, "Restart")
+	restart.grab_focus()
 	var e := InputEventJoypadButton.new()
 	e.button_index = JOY_BUTTON_A
 	e.pressed = true
 	p._input(e)
-	assert_signal_emitted(p, "resume", "bottom button")
-	var p2 := _panel()
-	var b := InputEventJoypadButton.new()
-	b.button_index = JOY_BUTTON_B  # the right button confirms, never resumes
-	b.pressed = true
-	p2._input(b)
-	assert_signal_not_emitted(p2, "resume", "right button")
+	assert_signal_not_emitted(p, "resume", "the bottom button is no back here")
+	e.pressed = false
+	p._input(e)
+	assert_ne(restart.text, "Restart", "it pressed Restart, which asks first")
+	var start := InputEventJoypadButton.new()
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	p._input(start)
+	assert_signal_emitted(p, "resume", "Start")
 
 
 func _card(p: PausePanel, n: int) -> Label:
@@ -130,5 +136,11 @@ func test_each_person_gets_a_controls_card() -> void:
 	assert_true("Move  left stick" in lines, "a pad moves with its stick")
 	assert_true("Smash  right stick" in lines, "and smashes with the right one")
 	assert_true("Attack  " + Bindings.codes_name(Bindings.PAD_DEFAULT.attack) in lines)
+	var dev: Dictionary = Bindings.device(2, "pad")
+	dev.right_stick = "tilt"  # Fable flow-view #4: the card follows the right stick's mode
+	lines = PausePanel.card_lines(2)
+	dev.right_stick = "smash"
+	assert_true("Attack  " + Bindings.codes_name(Bindings.PAD_DEFAULT.attack) + " / right stick" in lines, "tilt: on the attack row")
+	assert_false("Smash  right stick" in lines, "and not on smash")
 	InputReader.seats.assign(seats)
 	assert_null(_card(_panel(), 1), "nobody named: no cards")

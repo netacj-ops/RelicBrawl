@@ -48,6 +48,7 @@ FULL = {"causeway": None}  # its deck is the title plate's, already edge to edge
 
 
 TONE = {"temple": (0.65, 0.9)}
+WEATHER_ALPHA = {"causeway": 0.5, "pyramid": 0.5, "temple": 0.6}  # dark rain and sand read as screen noise (QA style #14)
 
 
 def geometry(name):
@@ -279,7 +280,8 @@ def build(out_root, name):
                     "is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
            "name": title, "thumb": "thumb.png", "size": [W, H], "geometry": geometry(name),
            "layers": [{"file": "far.png", "at": [0, 0], "parallax": 0.1},
-                      {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy},
+                      {"file": f"{pname}.png", "at": [0, 0], "parallax": 0.8, "scroll": sx, "scroll_y": sy,
+                       **({"alpha": WEATHER_ALPHA[name]} if name in WEATHER_ALPHA else {})},
                       {"file": "main.png", "at": [-WIDE if name == "causeway" else 0 if name in FULL else X0, TOP - lift],
                        "parallax": 1.0}],
            "lift": lift}

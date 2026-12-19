@@ -16,6 +16,15 @@ const PITCH := 0.04  # ± a play's pitch
 const GAIN_DB := -12.0  # the takes are full-scale, and a hit stacks the blow, the blade and a thump
 const LEVEL_DB := 1.5  # ± a play's level
 const PAN := 0.6  # how far left or right a sound at the screen's edge sits (1: one speaker only)
+## The web's two paths (play audit #2): Stream goes through the engine's mixer and its bus panner, 40-85 ms late;
+## Sample goes straight to the browser's audio, as the menu clicks do, but skips bus effects, so it has no pan.
+## A sound this near the middle plays as a Sample there; a panned one keeps Stream.
+const WEB_CENTRE := 0.15  # |pan|: a fighter within a quarter of the screen of its middle
+## Voice caps (play audit #8: up to 7 starts a frame with 4 players, and the owner wants subtle): a slot plays once a
+## sim frame whoever it is for, these slots hold at most this many voices, and past FRAME_MAX starts in one frame
+## only a KO or a parry still starts.
+const CAP := {"whiff_light": 2, "whiff_heavy": 2, "jump": 2, "land": 2, "body_fall": 2, "thump": 2}
+const FRAME_MAX := 5
 ## Swords and metal under the hits (the owner: "make the hit sound effects sound like swords and metal but subtle"):
 ## metal_tick under a light hit, metal_ring under a strong one, shield_clank under a shield hit; effects.gd plays them
 ## when this is on (tools/art/sfx/make_metal_sfx.py). Off: the hits exactly as before, for an A/B.
@@ -27,18 +36,25 @@ const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  
 const UI_SOUNDS := true  # off: no UI sound from Sfx.ui; the callers keep their old clicks
 const UI_DIR := "res://art/sfx/ui/"
 const UI_DB := -12.0  # the files are mixed to their place under the hits; this is the fight's GAIN_DB to match
-const UI_PITCH := 0.03  # ± a UI play's pitch
+const UI_PITCH := 0.008  # ± a UI play's pitch: the KO chime's; the stings and plucks are tuned notes over the music
 const UI_LEVEL_DB := 1.0  # ± a UI play's level
 const UI_VOICES := 4
 
 static var _ui: Array[AudioStreamPlayer] = []
 static var _ui_streams := {}  # name -> AudioStream, or null with no file
+static var _ui_frame := -1  # the process frame the last UI sound started on
+static var _ui_click := -1  # its voice, when that sound was a menu click (menu_*); else -1
+static var last_ui := ""  # the last UI sound started (tests)
 static var _ui_next := 0
 
 var takes: Dictionary = {}  # slot -> Array of AudioStream; {} without art/sfx
 var _voices: Array[AudioStreamPlayer] = []
 var _panners: Array[AudioEffectPanner] = []
 var _rank: PackedInt32Array = []  # each voice's sound's RANK
+var _slot := PackedStringArray()  # and its slot, for CAP
+var _started := {}  # slot -> the sim frame it last started on: one start a slot a frame
+var _frame_at := -1  # the sim frame _frame_n counts starts in
+var _frame_n := 0
 var _when: PackedInt32Array = []  # and its start, in plays: the oldest is cut first
 var _plays := 0
 var _last: Dictionary = {}  # "slot/fighter" -> the take he last had
@@ -69,11 +85,43 @@ func _ready() -> void:
 		_panners.append(AudioServer.get_bus_effect(bus, 0))
 		var p := AudioStreamPlayer.new()
 		p.bus = name
-		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # the web default, Sample, skips bus effects: no pan
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # play() picks per sound (playback()): Sample has no pan
 		add_child(p)
 		_voices.append(p)
 	_rank.resize(VOICES)
 	_when.resize(VOICES)
+	_slot.resize(VOICES)
+
+
+var _tried := {}  # each take once: a browser that never registers one must not hold the match back for ever
+
+
+## The next take without its Sample copy gets it (web only: made on first play otherwise, a stall); false: none left.
+func warm_next() -> bool:
+	if OS.has_feature("web"):
+		for slot: String in takes:
+			for s: AudioStream in takes[slot]:
+				if not _tried.has(s) and not AudioServer.is_stream_registered_as_sample(s):
+					_tried[s] = true
+					AudioServer.register_stream_as_sample(s)
+					return true
+	return false
+
+
+## Decision EN6, before GO: each voice starts once, silent, so its first real sound has nothing to set up.
+func warm() -> void:
+	_started.clear()  # a new match counts its frames from 0 again: last match's starts must not mute this one's
+	_frame_at = -1
+	var any: Array = takes.values()
+	if any.is_empty():
+		return
+	for k in _voices.size():
+		var p: AudioStreamPlayer = _voices[k]
+		if not p.playing:
+			_slot[k] = ""
+			p.stream = any[0][0]
+			p.volume_db = -80.0
+			p.play()
 
 
 ## Take index for a play: the hash's pick, moved on one if that is the take this fighter had last (pure: tested).
@@ -82,12 +130,39 @@ static func pick(h: int, n: int, last: int) -> int:
 	return (k + 1) % n if n > 1 and k == last else k
 
 
+## The playback a sound panned `pan` takes: on the web, Sample (no mixer delay) unless it is panned off the middle.
+static func playback(pan: float, web: bool) -> AudioServer.PlaybackType:
+	return AudioServer.PLAYBACK_TYPE_SAMPLE if web and absf(pan) < WEB_CENTRE else AudioServer.PLAYBACK_TYPE_STREAM
+
+
+## Whether a sound may start now (CAP, FRAME_MAX): false skips it. Counts it as started when true.
+func _allowed(slot: String, frame: int, rank: int) -> bool:
+	if frame >= 0:
+		if _started.get(slot, -1) == frame:
+			return false  # two fighters' same sound on one frame is one sound
+		if frame != _frame_at:
+			_frame_at = frame
+			_frame_n = 0
+		if _frame_n >= FRAME_MAX and rank < 2:
+			return false
+	if CAP.has(slot):
+		var n := 0
+		for k in _voices.size():
+			n += int(_voices[k].playing and _slot[k] == slot)
+		if n >= int(CAP[slot]):
+			return false
+	if frame >= 0:
+		_started[slot] = frame
+		_frame_n += 1
+	return true
+
+
 ## who: the fighter it belongs to (-1: none); frame: the sim frame (-1: any take); x: -1 (left edge) to 1 (right).
 func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
 	var a: Array = takes.get(slot, [])
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
-	if a.is_empty() or _voices.is_empty():
+	if a.is_empty() or _voices.is_empty() or not _allowed(slot, frame, int(RANK.get(slot, 1))):
 		return
 	var h: int = (hash([slot, who, frame]) if frame >= 0 else randi()) & 0x7fffffff  # hash() may be negative
 	var key := "%s/%d" % [slot, who]
@@ -97,7 +172,9 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
 	if v < 0:  # every voice holds a sound that outranks it
 		return
 	var p: AudioStreamPlayer = _voices[v]
+	_slot[v] = slot
 	_panners[v].pan = clampf(x, -1.0, 1.0) * PAN
+	p.playback_type = playback(_panners[v].pan, OS.has_feature("web"))
 	p.stream = a[k]
 	p.pitch_scale = 1.0 + PITCH * (float((h >> 8) & 255) / 127.5 - 1.0)
 	p.volume_db = GAIN_DB + db + LEVEL_DB * (float((h >> 16) & 255) / 127.5 - 1.0)
@@ -141,8 +218,22 @@ static func ui(name: String) -> void:
 			made.process_mode = Node.PROCESS_MODE_ALWAYS  # the pause sound plays while the game is paused
 			tree.root.add_child.call_deferred(made)  # the root may be busy adding the screen that called
 			_ui.append(made)
-	var p: AudioStreamPlayer = _ui[_ui_next]
-	_ui_next = (_ui_next + 1) % _ui.size()
+	var now := Engine.get_process_frames()
+	var click := name.begins_with("menu_")
+	if click and _ui_frame == now:
+		return  # one press, one sound: its own sound (a chip, the pause) already started this frame
+	var v := _ui_click if _ui_frame == now else -1  # that own sound takes the voice of this frame's click
+	if v < 0:
+		v = _ui_next
+		for k in _ui.size():  # a free voice first: quick moves must not cut a long sting
+			if not _ui[(_ui_next + k) % _ui.size()].playing:
+				v = (_ui_next + k) % _ui.size()
+				break
+		_ui_next = (v + 1) % _ui.size()
+	_ui_frame = now
+	_ui_click = v if click else -1
+	last_ui = name
+	var p: AudioStreamPlayer = _ui[v]
 	p.stream = s
 	p.pitch_scale = 1.0 + randf_range(-UI_PITCH, UI_PITCH)
 	p.volume_db = UI_DB + randf_range(-UI_LEVEL_DB, UI_LEVEL_DB)

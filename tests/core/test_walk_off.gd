@@ -31,7 +31,7 @@ func _near_end(side: int, px: int) -> void:
 
 
 func test_each_stage_builds_its_layout() -> void:
-	for id: String in ["", "colosseum", "swamp", "moon"]:
+	for id: String in ["", "swamp", "moon"]:
 		_on(id)
 		var st: Stage = sim.stage
 		assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.platforms.size(), st.walk_off],
@@ -40,9 +40,13 @@ func test_each_stage_builds_its_layout() -> void:
 	_on("causeway")
 	var st: Stage = sim.stage
 	assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.platforms.size(), st.walk_off],
-		[0, 200 * SUB, 480 * SUB, 240 * SUB, 0, true], "the causeway: edge to edge")
+		[0, 205 * SUB, 480 * SUB, 240 * SUB, 0, true], "the causeway: edge to edge, on its painted lip")
 	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-150 * SUB, 630 * SUB, -70 * SUB, 330 * SUB],
 		"150 px past each end, as the usual lines are past its ledges")
+	_on("colosseum")  # its painted lip (core/stage.gd LIPS; tests/core/test_ledges.gd)
+	st = sim.stage
+	assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.walk_off], [92 * SUB, 210 * SUB, 388 * SUB, 240 * SUB, false])
+	assert_eq([st.blast_left, st.blast_right], [-58 * SUB, 538 * SUB], "the side lines keep their distance from the ledges")
 	assert_eq(f.ground, 0, "the spawn is on the floor")
 
 

@@ -101,7 +101,7 @@ func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> voi
 	var last: int = screen._ids.size() - 1
 	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own tall slot")
 	assert_eq(screen._tile(0), screen._slot(0), "the first fighter in the first")
-	assert_eq(screen._tile_at(screen._tile(1).get_center()), 1, "a click finds the Ronin's tile")
+	assert_eq(screen._id_at(screen._slot_at(screen._tile(1).get_center())), 1, "a click finds the Ronin's tile")
 	_tap(0, ATTACK)
 	_tap(1, ATTACK)
 	assert_true(screen.all_ready())
@@ -442,3 +442,19 @@ func test_every_painted_piece_in_the_project_is_safe() -> void:
 			assert_eq(FighterSelect.painted_fault(name, load("res://art/ui/painted/" + f), twin), "", f)
 	pass_test("every painted select piece was checked")  # there may be none
 
+
+## Play audit #13: the d-pad moved nothing here, only the stick; it steps the pad's chip a tile, as on the stage select.
+func test_the_dpad_steps_the_pads_chip() -> void:
+	InputReader.seats[1] = 77
+	var from: int = screen._at[1]
+	var right := InputEventJoypadButton.new()
+	right.device = 77
+	right.button_index = JOY_BUTTON_DPAD_RIGHT
+	right.pressed = true
+	screen._input(right)
+	assert_ne(screen._at[1], from, "one tile on")
+	right.device = 78  # no seat: nothing moves
+	var at: int = screen._at[1]
+	screen._input(right)
+	assert_eq(screen._at[1], at)
+	InputReader.seats[1] = -1

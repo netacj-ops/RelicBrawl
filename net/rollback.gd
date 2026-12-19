@@ -83,6 +83,8 @@ func confirmed() -> int:
 ## True once the result is final on every peer: every real input up to the frame the winner showed is here.
 ## sim.winner() alone can be a guess that a late packet takes back.
 func decided() -> bool:
+	if _dirty >= 0 and _dirty < _won:
+		return false  # the inputs are here, but the next tick() has yet to re-step them: the win may go
 	return _won >= 0 and confirmed() >= _won - 1
 
 

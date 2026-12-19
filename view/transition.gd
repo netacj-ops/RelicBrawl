@@ -13,6 +13,7 @@ enum Style { DISSOLVE, RAIN, EMBER }
 const TIME := 0.42
 const BOLT: Texture2D = preload("res://art/ui/fx/lightning.png")  # 4 frames of 105 x 102
 const COVER: Texture2D = preload("res://art/ui/transition/cover.png")  # Higgsfield storm, pixelled (tools/art/ui/transition_art.py)
+const WASH := Color(1.0, 0.9, 0.78, 0.08)  # the bolt's light on the screen: a warm 8% (was a pale 22%; the owner: no loud flashes)
 const MAPS: Texture2D = preload("res://art/ui/transition/maps.png")  # where it clears first: R front, G bloom, B rain
 const SHADER := """
 shader_type canvas_item;
@@ -41,13 +42,40 @@ void fragment() {
 
 var _veil := ColorRect.new()
 var _mat := ShaderMaterial.new()
+static var _shaders: Dictionary = {}  # source -> Shader: a browser compiles each one once a run, not once a transition
+
+
+## The one Shader for this source, made on first use and kept for the run (any transition's veil, the cloud one too).
+static func shader(code: String = SHADER) -> Shader:
+	if not _shaders.has(code):
+		var made := Shader.new()
+		made.code = code
+		_shaders[code] = made
+	return _shaders[code]
+
+
+## The veil's shader drawn once now, clear, so the browser compiles it here and not on the first screen change.
+static func warm(parent: Node) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = shader()
+	m.set_shader_parameter("t", 1.0)  # all clear
+	prime(parent, m)
+
+
+## Draws `mat` on one pixel for one frame: a browser compiles a shader when it is first drawn, so this moves that stall
+## to a moment of our choosing (under the loading page or a transition's cover). Give it parameters that draw nothing.
+static func prime(parent: Node, mat: Material) -> void:
+	var dot := ColorRect.new()
+	dot.size = Vector2.ONE
+	dot.material = mat
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(dot)
+	RenderingServer.frame_post_draw.connect(dot.queue_free, CONNECT_ONE_SHOT)
 
 
 func _init(style: Style) -> void:
 	layer = 60  # over every screen
-	var shader := Shader.new()
-	shader.code = SHADER
-	_mat.shader = shader
+	_mat.shader = shader()
 	_mat.set_shader_parameter("style", style)
 	_mat.set_shader_parameter("cover", COVER)
 	_mat.set_shader_parameter("maps", MAPS)
@@ -64,7 +92,7 @@ func _init(style: Style) -> void:
 	tween.finished.connect(queue_free)
 
 
-## A bolt far off over the sea, and a pale wash for a moment, as the veil starts to drain.
+## A bolt far off over the sea, and a faint warm wash for a moment, as the veil starts to drain.
 func _flash() -> void:
 	var bolt := Sprite2D.new()
 	var atlas := AtlasTexture.new()
@@ -75,7 +103,7 @@ func _flash() -> void:
 	bolt.scale = Vector2(1.5, 1.5)
 	add_child(bolt)
 	var wash := ColorRect.new()
-	wash.color = Color(0.85, 0.8, 0.9, 0.22)
+	wash.color = WASH
 	wash.size = StageView.SCREEN
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wash)
