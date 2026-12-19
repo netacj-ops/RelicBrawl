@@ -93,6 +93,25 @@ func test_his_down_air_still_spikes() -> void:
 	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 17, 18])
 
 
+## His blade comes down on the floor in front of him: dust there, once a swing.
+func test_the_forward_smash_kicks_up_dust_at_its_point() -> void:
+	var game := _game(["knight", "knight"])
+	var seen: Array = []
+	for i in 90:
+		if i == 60:  # they have landed
+			game.effects._fx.clear()
+			game.sim.fighters[0].facing = 1
+			game.sim.fighters[0]._start_attack(Moves.id_of("fsmash"), 1)
+			seen.clear()
+		game.sim.step(PackedInt32Array([N, N]))
+		game._after_step()
+		for fx: Dictionary in game.effects._fx:
+			if fx.kind == "land_dust" and not seen.has(fx.at):
+				seen.append(fx.at)
+	assert_eq(seen.size(), 1)
+	assert_almost_eq(float(seen[0].x) - float(game.sim.fighters[0].x) / Fighter.SUB, 37.0, 1.0)
+
+
 func test_every_move_as_attacker_and_victim() -> void:
 	var bad := PackedStringArray()
 	for pair: Array in [["knight", "gladiator"], ["knight", "ronin"], ["knight", "knight"], ["gladiator", "knight"], ["ronin", "knight"]]:

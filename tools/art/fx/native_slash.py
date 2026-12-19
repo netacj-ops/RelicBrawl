@@ -6,8 +6,8 @@ It grows over the active frames and fades over FADE frames after, at OPACITY. Ou
 
   python -B tools/art/fx/native_slash.py <out dir> [moves,comma,separated, or all] [fighter ...]
 
-The Knight's are laid on his hitboxes instead (by_hitboxes): he is a few key drawings a move, so the trail is the swing,
-and a move's art can be swapped without touching it: python -B tools/art/fx/native_slash.py art/fx all knight
+The Knight's crescent is bent onto the blade's path through his drawings (on_blade). After a swap (tools/art/keys.py) run it
+again: python -B tools/art/fx/native_slash.py art/fx all knight
 """
 import json
 import os
@@ -35,9 +35,9 @@ SWEEP = np.radians(75)   # the shortest arc laid behind the blade
 MAXSWEEP = np.radians(110)   # and the longest: a longer trail hangs over the body (the Ronin fsmash)
 MINR = 34                # px: the arc's least radius, tip to pivot
 HITS = {w: json.loads((bp.ROOT / "content/moves" / f).read_text(encoding="utf-8"))["moves"]
-        for w, f in (("ronin", "katana.json"), ("gladiator", "short_sword.json"), ("knight", "longsword.json"))}
-RISING = ("jab2",)        # one held blade that comes from below; the other single-line cuts come from above
-BLADE = 46               # px: the Knight's blade, guard to point
+        for w, f in (("ronin", "katana.json"), ("gladiator", "short_sword.json"))}
+HEAVY = ("fsmash", "usmash", "dsmash", "dash_attack")   # the Knight's: the trail covers more of the blade
+SPIKE = {("dair", 17): 1, ("dair", 18): 2}               # frames of his down air's spike -> the thrust's frame
 
 
 EDGE = {tuple(pt.STEEL_BLUE[0]): (214, 222, 234), tuple(pt.BRONZE[0]): (248, 226, 184)}   # each blade's highlight
@@ -152,40 +152,76 @@ def fill(blades):
     return out
 
 
-def by_hitboxes(who, m):
-    """The swing as his hitboxes make it, one blade a game frame: the line of the hitbox out furthest from his chest, and
-    before each window LEAD frames of swing-in, from the side the window's own turn (or RISING) says."""
-    mv = HITS[who][m]
-    blades, active = [None] * mv["len"], []
-    for g in range(mv["len"]):
-        out = [h for h in mv["hitboxes"] if h["from"] <= g <= h["to"] and "x2" in h]
-        if not out:
+def on_blade(who, m, cache):
+    """The Knight's trail: pixelfx's own crescent bent onto the path his blade takes from drawing to drawing (tools/art/keys.py
+    stores the blades), its rim on the point and its bright end on the blade as drawn now. It starts again each time the
+    blade has moved and goes out while he holds still. The heavy moves' covers more of the blade."""
+    e, size = json.loads((bp.ROOT / f"art/frames/{who}/{who}.json").read_text(encoding="utf-8"))["anims"][m], (256, 160)
+    blades = [(np.array(b["hilt"], float), np.array(b["tip"], float)) for b in
+              fill([b and {"hilt": [112 + b[0], 143 + b[1]], "tip": [112 + b[2], 143 + b[3]]} for b in e["blades"]])]
+    lean = lambda i: np.arctan2(*(blades[i][1] - blades[i][0])[::-1])   # noqa: E731
+    turn = lambda i, j: (lean(j) - lean(i) + np.pi) % (2 * np.pi) - np.pi   # noqa: E731
+    if "arc" not in cache:
+        cache["arc"] = frames("melee/sword-slash", pt.STEEL_BLUE)
+    (grow, fade), depth = FX["melee/sword-slash"], 0.85 if m in HEAVY else 0.55
+    moved = [0]                # the drawings the blade has clearly moved in
+    for i in range(1, len(blades)):
+        if abs(turn(moved[-1], i)) > np.radians(12) or np.hypot(*(blades[i][1] - blades[moved[-1]][1])) > 10:
+            moved.append(i)
+    start, end = e["active"][0][0] - 1, min(e["len"] - 1, e["active"][-1][1] + FADE)
+    cells = []
+    for g in range(start, end + 1):
+        cell = np.zeros((size[1], size[0], 4), np.uint8)
+        cells.append(cell)
+        now = max(i for i in moved if e["at"][i] <= min(g, end - FADE))   # none starts in the fade
+        age, path, swept = g - e["at"][now], [now], 0.0
+        if age > len(fade) or e["blades"][now] is None:
             continue
-        ends = lambda h: sorted(((h["x"], h["y"]), (h["x2"], h["y2"])), key=lambda p: np.hypot(p[0], p[1] + 28))   # noqa: E731
-        near, far = ends(max(out, key=lambda h: np.hypot(ends(h)[1][0], ends(h)[1][1] + 28)))
-        a, tip = (np.array([112 + 2 * p[0], 143 + 2 * p[1]], float) for p in (near, far))
-        blades[g] = {"tip": tip, "hilt": tip - (tip - a) / np.hypot(*(tip - a)) * BLADE}
-        if active and active[-1][1] == g - 1:
-            active[-1][1] = g
-        else:
-            active.append([g, g])
-    for a0, a1 in active:
-        ang = np.unwrap([np.arctan2(*(b["tip"] - b["hilt"])[::-1]) for b in blades[a0:a1 + 1]])
-        turn = ang[-1] - ang[0]
-        way = np.sign(turn) if abs(turn) > np.radians(12) else (1.0 if np.cos(ang[0]) >= 0 else -1.0) * (-1 if m in RISING else 1)
-        b = blades[a0]
-        for k in range(1, LEAD + 1):
-            th = ang[0] - way * SWEEP * k / LEAD
-            if a0 - k >= 0 and blades[a0 - k] is None:
-                blades[a0 - k] = {"hilt": b["hilt"], "tip": b["hilt"] + BLADE * np.array([np.cos(th), np.sin(th)])}
-    return blades, list(range(mv["len"])), active, mv["len"], (256, 160)
+        while path[0] > 0 and e["at"][now] - e["at"][path[0]] < LEAD and abs(swept + turn(path[0] - 1, path[0])) <= MAXSWEEP:
+            swept += turn(path[0] - 1, path[0])
+            path.insert(0, path[0] - 1)
+            if abs(swept) >= SWEEP:
+                break
+        if len(path) < 2:
+            continue
+        k, u = np.meshgrid(np.linspace(0, 1, 500), np.linspace(1 - depth, 1.02, 160))
+        at = k * (len(path) - 1)
+        i = np.minimum(at.astype(int), len(path) - 2)
+        part = at - i
+        hilts, longs = np.array([blades[j][0] for j in path]), np.array([np.hypot(*(blades[j][1] - blades[j][0])) for j in path])
+        turns = lean(path[0]) + np.concatenate([[0], np.cumsum([turn(x, y) for x, y in zip(path, path[1:])])])
+        mix = lambda v: v[i] * (1 - part) + v[i + 1] * part   # noqa: E731, B023
+        x = mix(hilts[:, 0]) + np.cos(mix(turns)) * mix(longs) * u
+        y = mix(hilts[:, 1]) + np.sin(mix(turns)) * mix(longs) * u
+        # the same place on the crescent: its ellipse's numbers are in pixelfx src/fx/melee/sword-slash.js (create)
+        a, rad = -2.55 + 3.5 * k, 42.5 - (1.02 - u) / depth * 15
+        lx, ly = np.cos(a) * rad, np.sin(a) * rad * 0.6
+        fx = (44 + 6 + lx * np.cos(-0.38) - ly * np.sin(-0.38)).astype(int)
+        fy = (92 - 26 + lx * np.sin(-0.38) + ly * np.cos(-0.38)).astype(int)
+        col = cache["arc"][grow[-1] if age == 0 else fade[age - 1]][fy, fx].copy()
+        col[..., 3] = (col[..., 3] * OPACITY).astype(np.uint8)
+        px, py = np.floor(x).astype(int), np.floor(y).astype(int)
+        ok = (px >= 0) & (px < size[0]) & (py >= 0) & (py < size[1]) & (col[..., 3] > 0)
+        cell[py[ok], px[ok]] = col[ok]
+        if (m, g) in SPIKE:    # the down air's spike: pixelfx's thrust, turned to fall with the point, without its star
+            dart = np.rot90(cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92], -1).repeat(2, 1)
+            tx, ty = np.round(blades[now][1]).astype(int)
+            h, w = dart.shape[:2]
+            y0, x0 = ty - h, tx - w // 2
+            part = dart[max(0, -y0):]
+            here = cell[max(0, y0):ty, x0:x0 + w]
+            on = (part[..., 3] > 0) & (here[..., 3] == 0)
+            here[on] = part[on] * np.array([1, 1, 1, OPACITY])
+    return start, cells, size
 
 
 def move_cells(who, m, cache):
-    blades, at, active, length, size = pt.ronin(m) if who == "ronin" else pt.gladiator(m) if who == "gladiator" else by_hitboxes(who, m)
+    if who == "knight":
+        return on_blade(who, m, cache)
+    blades, at, active, length, size = pt.ronin(m) if who == "ronin" else pt.gladiator(m)
     blades = fill(blades)
     ramp = pt.BRONZE if who == "gladiator" else pt.STEEL_BLUE   # the approved subtle trail colours
-    pid = "melee/sword-slash" if who == "knight" else MOVE_FX.get(m, "melee/sword-slash")
+    pid = MOVE_FX.get(m, "melee/sword-slash")
     if (pid, who) not in cache:
         cache[(pid, who)] = frames(pid, ramp)
     ims = cache[(pid, who)]
