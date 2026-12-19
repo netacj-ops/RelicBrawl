@@ -975,7 +975,7 @@
     0,
     1,
     3,
-    7,
+    5,
     8,
     18,
     19,
@@ -1009,16 +1009,16 @@
      -87
     ],
     [
+     27,
+     -57,
+     27,
+     -93
+    ],
+    [
      4,
      -65,
      -22,
      -89
-    ],
-    [
-     7,
-     -73,
-     -30,
-     -87
     ],
     [
      6,
@@ -1102,7 +1102,7 @@
      -50
     ]
    ],
-   "art_source": "Key-pose route: 15 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
+   "art_source": "Key-pose route: 16 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
    "active": [
     [
      21,
@@ -1113,7 +1113,7 @@
   },
   "usmash": {
    "png": "usmash.png",
-   "frames": 17,
+   "frames": 22,
    "at": [
     0,
     1,
@@ -1124,14 +1124,19 @@
     15,
     16,
     19,
-    22,
+    21,
+    25,
     26,
+    28,
     30,
+    32,
     34,
-    35,
+    36,
     41,
+    46,
     48,
-    56
+    51,
+    57
    ],
    "len": 64,
    "loop": false,
@@ -1192,16 +1197,40 @@
      -106
     ],
     [
+     1,
+     -90,
+     -27,
+     -100
+    ],
+    [
+     1,
+     -89,
+     -27,
+     -99
+    ],
+    [
      -15,
      -80,
      -48,
      -102
     ],
     [
-     19,
-     -69,
-     20,
+     -16,
+     -79,
+     -49,
      -101
+    ],
+    [
+     -2,
+     -87,
+     -25,
+     -104
+    ],
+    [
+     -2,
+     -86,
+     -25,
+     -103
     ],
     [
      19,
@@ -1222,6 +1251,12 @@
      -84
     ],
     [
+     20,
+     -60,
+     45,
+     -85
+    ],
+    [
      21,
      -57,
      48,
@@ -1234,7 +1269,7 @@
      -45
     ]
    ],
-   "art_source": "Key-pose route: 14 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
+   "art_source": "Key-pose route: 15 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
    "active": [
     [
      16,
@@ -1245,7 +1280,7 @@
   },
   "dsmash": {
    "png": "dsmash.png",
-   "frames": 24,
+   "frames": 25,
    "at": [
     0,
     1,
@@ -1264,12 +1299,13 @@
     20,
     21,
     25,
+    30,
     31,
-    32,
-    41,
+    37,
     44,
+    45,
     50,
-    52,
+    55,
     56
    ],
    "len": 66,
@@ -1378,10 +1414,10 @@
      -18
     ],
     [
-     -23,
-     -33,
-     -48,
-     -17
+     -7,
+     -24,
+     -6,
+     0
     ],
     [
      -7,
@@ -1402,10 +1438,16 @@
      -4
     ],
     [
-     19,
-     -15,
-     33,
-     -4
+     21,
+     -24,
+     43,
+     -13
+    ],
+    [
+     22,
+     -24,
+     43,
+     -13
     ],
     [
      22,
@@ -1420,7 +1462,7 @@
      -7
     ]
    ],
-   "art_source": "Key-pose route: 16 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
+   "art_source": "Key-pose route: 17 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
    "active": [
     [
      10,
@@ -1578,7 +1620,7 @@
   },
   "fair": {
    "png": "fair.png",
-   "frames": 16,
+   "frames": 17,
    "at": [
     0,
     1,
@@ -1591,11 +1633,12 @@
     10,
     15,
     18,
-    23,
+    21,
+    25,
     27,
-    28,
     30,
-    34
+    34,
+    35
    ],
    "len": 41,
    "loop": false,
@@ -1657,22 +1700,18 @@
      27,
      -11
     ],
-    [
-     15,
-     -29,
-     26,
-     -11
-    ],
-    [
-     -22,
-     -45,
-     -47,
-     -15
-    ],
+    null,
+    null,
     [
      -22,
      -46,
      -47,
+     -16
+    ],
+    [
+     -23,
+     -46,
+     -48,
      -16
     ],
     [
@@ -1682,7 +1721,7 @@
      -19
     ]
    ],
-   "art_source": "Key-pose route: 12 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
+   "art_source": "Key-pose route: 13 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
    "active": [
     [
      10,
@@ -1727,39 +1766,59 @@
      -33
     ],
     [
-     26,
-     -42,
-     43,
-     -33
+     23,
+     -87,
+     51,
+     -95
     ],
     [
-     27,
-     -71,
-     59,
+     24,
+     -87,
+     52,
+     -95
+    ],
+    [
+     3,
+     -95,
+     -35,
+     -106
+    ],
+    [
+     -28,
+     -74,
+     -64,
      -64
     ],
     [
-     36,
-     -65,
-     61,
-     -96
+     -18,
+     -50,
+     -62,
+     -28
     ],
     [
-     -1,
-     -87,
-     -37,
-     -99
+     -17,
+     -52,
+     -62,
+     -29
     ],
     [
-     -24,
-     -81,
-     -72,
-     -73
+     -30,
+     -44,
+     -63,
+     -12
     ],
-    null,
-    null,
-    null,
-    null,
+    [
+     -29,
+     -44,
+     -62,
+     -12
+    ],
+    [
+     -29,
+     -44,
+     -61,
+     -12
+    ],
     [
      -37,
      -36,

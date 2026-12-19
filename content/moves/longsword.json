@@ -122,7 +122,7 @@
     "bair": {
       "kind": "aerial", "len": 41, "iasa": 38, "landing_lag": 9, "autocancel_before": 3, "autocancel_from": 35,
       "hitboxes": [
-        {"id": 0, "from": 9, "to": 11, "x": -21, "y": -39, "x2": -34, "y2": -36, "r": 10, "damage": 135, "angle": 361, "bkb": 35, "kbg": 61, "hitlag": 150, "flip": "B", "tags": ["sweetspot"]},
+        {"id": 0, "from": 9, "to": 11, "x": -15, "y": -22, "x2": -26, "y2": -17, "r": 10, "damage": 135, "angle": 361, "bkb": 35, "kbg": 61, "hitlag": 150, "flip": "B", "tags": ["sweetspot"]},
         {"id": 1, "from": 9, "to": 11, "x": -5, "y": -30, "x2": -12, "y2": -13, "r": 9, "damage": 95, "angle": 361, "bkb": 30, "kbg": 65, "hitlag": 100, "flip": "B", "tags": []}
       ]
     },

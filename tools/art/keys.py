@@ -42,7 +42,7 @@ MOVES = {
     "ftilt": [0, 10, 14], "utilt": [0, (8, "utilt_k1c"), (9, 2), 13], "dtilt": [0, 8, 14], "dash_attack": [(0, "dash_attackB_k0b"), (14, "dash_attackB_k2"), (36, "dash_attackB_k3")],
     "fsmash": [0, 21, 24, 44], "usmash": [0, 16, 20], "dsmash": [0, 10, 14, 21],
     "nair": [(0, 1), (8, "nairB_k2"), (20, "nairB_k3")],      # one full spin: front, behind, front
-    "fair": [0, 10, 13], "bair": [0, 9, 15], "uair": [0, (9, "uairB_k2"), (17, "uairB_k3")], "dair": [0, 15, 18],
+    "fair": [0, 10, 13], "bair": [(0, "bairB_k1"), (9, "bair_k2c"), (15, "bair_k3")], "uair": [0, (9, "uairB_k2"), (17, "uairB_k3")], "dair": [0, 15, 18],
     "getup_attack": [(0, 1), (18, 1), (23, 2), (32, 3)],      # k1 is the hit behind him: it starts again on its hit frame
 }
 TIMING, SUB = Path(__file__).with_name("keys_timing.json"), 256   # Fighter.SUB
@@ -90,7 +90,7 @@ STATES = {
     "teeter": (48, True, [0, 24]), "shield_break": (40, False, [0]),
 }
 # How a drawing stands (place); every other one is on his feet.
-AIR = ("nair", "nairB", "fair", "bair", "uair", "uairB", "dair", "dairB", "jump", "double_jump", "fall", "tumble", "hurtHeavy", "air_dodge", "shield_break", "run_k2")
+AIR = ("nair", "nairB", "fair", "bair", "bairB", "uair", "uairB", "dair", "dairB", "jump", "double_jump", "fall", "tumble", "hurtHeavy", "air_dodge", "shield_break", "run_k2")
 PUSHES_OFF = ("jump_k0b", "jump_k1")                          # still the push off the ground: his feet stay where he is, the next drawing lifts them
 STAND = {"utilt": 9}                                          # the frame whose drawing sets where his feet go, if not the first hit frame
 MIRRORED = ("turn",)                                         # drawn starting right and ending left; the sim has him face the new way at once
@@ -104,8 +104,9 @@ HELM = {"roll_k1b": 161, "roll_k1c": 160, "roll_k1d": 165, "roll_k2b": 172,
         "ledge_hang_k1": 162, "ledge_hang_k3": 168, "uthrow_k2": 147, "air_dodge_k1": 152,
         "shield_break_k1": 142, "double_jump_k2": 150,
         "dash_attackB_k0b": 178, "dash_attackB_k0e": 178, "dash_attackB_k0g": 182, "dash_attackB_k1z": 182, "dash_attackB_k1s": 182, "dash_attackB_k1c": 164, "dash_attackB_k2": 164, "dash_attackB_k2a": 164, "dash_attackB_k2s": 164,
-        "dash_attackB_k2c": 164, "dash_attackB_k2t": 164, "dash_attackB_k2d": 164, "dash_attackB_k3": 164, "hurtHeavy_k2b": 163, "nairB_k1b": 164, "nairB_k3": 164, "nairB_k3s": 164, "nairB_k2b": 188, "nairB_k2c": 182, "nairB_k2e": 164, "nairB_k2g": 164, "jab3_k1a": 165, "utilt_k2a": 164, "utilt_k3a": 164, "uairB_k1c": 122, "uairB_k2": 122, "uairB_k2a": 122, "uairB_k2b": 122, "dairB_k1b": 122, "uairB_k2c": 128, "uairB_k2d": 128, "uairB_k3": 155}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
-BLADE = {"dash_attackB_k1c": ((705, 549), (1016, 547)), "uairB_k2": ((586, 272), (586, 22)), "dairB_k1b": ((586, 272), (586, 22)),
+        "dash_attackB_k2c": 164, "dash_attackB_k2t": 164, "dash_attackB_k2d": 164, "dash_attackB_k3": 164, "hurtHeavy_k2b": 163, "bair_k1e": 152, "bairB_k1b": 148, "usmash_k2d": 150, "nairB_k1b": 164, "nairB_k3": 164, "nairB_k3s": 164, "nairB_k2b": 188, "nairB_k2c": 182, "nairB_k2e": 164, "nairB_k2g": 164, "jab3_k1a": 165, "utilt_k2a": 164, "utilt_k3a": 164, "uairB_k1c": 122, "uairB_k2": 122, "uairB_k2a": 122, "uairB_k2b": 122, "dairB_k1b": 122, "uairB_k2c": 128, "uairB_k2d": 128, "uairB_k3": 155}   # read off by eye: the helm is tilted or hidden too much to find, or drawn small for his body (the last)
+BLADE = {"bair_k2c": ((448, 544), (76, 732)), "bairB_k2s": ((446, 539), (73, 731)), "bair_k3": ((356, 564), (74, 836)), "bairB_k3s": ((348, 572), (74, 836)),
+         "dash_attackB_k1c": ((705, 549), (1016, 547)), "uairB_k2": ((586, 272), (586, 22)), "dairB_k1b": ((586, 272), (586, 22)),
          "nairB_k2a": ((635, 446), (925, 505)), "nairB_k2b": ((557, 487), (104, 415))}   # hilt and tip by eye, drawing px, where blade() finds none
 HELM_REF = Path(__file__).with_name("keys_helm.png")   # fsmash_k2's helm, grey; its corners: lid back, lid front, chin front, chin back
 HELM_QUAD, HELM_H, HELM_SURE = [(70, 38), (186, 77), (128, 223), (32, 150)], 157.0, 0.64

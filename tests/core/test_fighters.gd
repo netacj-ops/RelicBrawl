@@ -301,6 +301,24 @@ func test_his_up_tilt_hits_a_fighter_standing_against_him() -> void:
 			assert_eq(hits, 1, "%s from %d px" % [other, gap])
 
 
+## His back air's blade comes down low behind him: from a short hop it hits a standing fighter 40 px back (it once
+## swung over his head).
+func test_his_short_hop_back_air_hits_a_standing_fighter_behind_him() -> void:
+	for other: String in ["knight", "gladiator", "ronin"]:
+		for gap: int in [24, 40]:
+			var sim := _sim(["knight", other])
+			_place(sim.fighters[0], 200, 1)
+			_place(sim.fighters[1], 200 - gap, 1)
+			var hits := PackedStringArray()
+			for i in 60:
+				var press: int = InputFrame.JUMP | InputFrame.ATTACK if i == 0 else 0
+				sim.step(PackedInt32Array([InputFrame.pack(press, -127 if i < 4 else 0, 0), N]))
+				for e in sim.events:
+					if e.type == "hit" and e.attacker == 0:
+						hits.append(Moves.NAMES[e.move])
+			assert_eq(hits, PackedStringArray(["bair"]), "%s from %d px" % [other, gap])
+
+
 ## The forward smash holds its guard (frame 9, the sword drawn back over his shoulder) while Attack is held.
 func test_the_forward_smash_holds_its_guard_while_charging() -> void:
 	var sim := _sim(["knight", "gladiator"])
