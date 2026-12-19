@@ -180,6 +180,22 @@ func test_the_forward_smash_kicks_up_dust_at_its_point() -> void:
 	assert_almost_eq(float(seen[0].x) - float(game.sim.fighters[0].x) / Fighter.SUB, 37.0, 1.0)
 
 
+## Near a ledge the point comes down past the floor: no dust hangs in the air there.
+func test_no_dust_past_the_ledge() -> void:
+	var game := _game(["knight", "knight"])
+	for i in 90:
+		if i == 60:  # they have landed
+			game.effects._fx.clear()
+			var f: Fighter = game.sim.fighters[0]
+			f.x = game.sim.stage.floor_right - 10 * Fighter.SUB
+			f.facing = 1
+			f._start_attack(Moves.id_of("fsmash"), 1)
+		game.sim.step(PackedInt32Array([N, N]))
+		game._after_step()
+		if i >= 60:
+			assert_false(game.effects._fx.any(func(fx: Dictionary) -> bool: return fx.kind == "land_dust"), "frame %d" % (i - 60))
+
+
 func test_every_move_as_attacker_and_victim() -> void:
 	var bad := PackedStringArray()
 	for pair: Array in [["knight", "gladiator"], ["knight", "ronin"], ["knight", "knight"], ["gladiator", "knight"], ["ronin", "knight"]]:

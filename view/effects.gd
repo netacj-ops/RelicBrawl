@@ -47,10 +47,11 @@ const WITHDRAW_AGE := 8  # frames: a rollback's wrong guess is taken back sooner
 ## hit_light is a fist recording, kept for the pummel. A sword connects with a swish and the blade's metal.
 const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
 	"getup_attack"]
-## The frame a blade comes down on the floor and how far ahead of him, world px: it kicks up a landing's dust there.
-const BLADE_DOWN := {"knight/dash_attack": [17, 36], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
+## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
+const BLADE_DOWN := {"knight/dash_attack": [13, 14], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
 
 var colours: Array[Color] = []  # player colours, set by main.gd
+var stage: Stage  # set by main.gd: no dust where there is no floor
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
 		view = v
@@ -450,7 +451,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 			_play_once(slot, 4.0 if slot == "whiff_heavy" else 2.0, i, f, frame)  # with the trail, not as the attack is chosen
 		if f.state == Fighter.State.ATTACK and f.move >= 0 and f.ground >= 0 and f.state_frame != _was_f[i]:
 			var down: Array = BLADE_DOWN.get("%s/%s" % [_kind(i), Moves.NAMES[f.move]], [])
-			if not down.is_empty() and f.state_frame == down[0]:
+			if not down.is_empty() and f.state_frame == down[0] and (stage == null or stage.on_surface(f.ground, f.x + down[1] * f.facing * Fighter.SUB)):
 				_sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(down[1] * f.facing, 0.0))
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)

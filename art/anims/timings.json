@@ -24,7 +24,7 @@
   },
   "longsword": {
    "jab1": {"len": 23, "active": [[5, 6]]}, "jab2": {"len": 23, "active": [[5, 7]]}, "jab3": {"len": 37, "active": [[6, 9]]},
-   "ftilt": {"len": 39, "active": [[10, 13]]}, "utilt": {"len": 39, "active": [[9, 14]]}, "dtilt": {"len": 26, "active": [[8, 10]]},
+   "ftilt": {"len": 39, "active": [[10, 13]]}, "utilt": {"len": 39, "active": [[8, 14]]}, "dtilt": {"len": 26, "active": [[8, 10]]},
    "dash_attack": {"len": 52, "active": [[14, 20]]},
    "fsmash": {"len": 63, "active": [[21, 27]], "charge": 9}, "usmash": {"len": 64, "active": [[16, 22]], "charge": 7},
    "dsmash": {"len": 66, "active": [[10, 12], [21, 23]], "charge": 6},

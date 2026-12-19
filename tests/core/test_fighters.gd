@@ -284,6 +284,23 @@ func test_his_jabs_are_three_slashes_that_link_at_any_range() -> void:
 		assert_eq(got, [dmg[0], dmg[0], dmg[2] if gap < 24 else dmg[1]], "from %d px" % gap)
 
 
+## His up tilt's blade rises through whoever stands right in front of him (it once passed over another Knight's head).
+func test_his_up_tilt_hits_a_fighter_standing_against_him() -> void:
+	for other: String in ["knight", "gladiator", "ronin"]:
+		for gap: int in [0, 12, 24]:
+			var sim := _sim(["knight", other])
+			_place(sim.fighters[0], 150, 1)
+			_place(sim.fighters[1], 150 + gap, -1)
+			sim.fighters[0]._start_attack(Moves.id_of("utilt"), 1)
+			var hits := 0
+			for i in 30:
+				sim.step(PackedInt32Array([N, N]))
+				for e in sim.events:
+					if e.type == "hit" and e.attacker == 0:
+						hits += 1
+			assert_eq(hits, 1, "%s from %d px" % [other, gap])
+
+
 ## The forward smash holds its guard (frame 9, the sword drawn back over his shoulder) while Attack is held.
 func test_the_forward_smash_holds_its_guard_while_charging() -> void:
 	var sim := _sim(["knight", "gladiator"])

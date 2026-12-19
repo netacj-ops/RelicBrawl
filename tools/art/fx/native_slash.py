@@ -37,7 +37,7 @@ MINR = 34                # px: the arc's least radius, tip to pivot
 HITS = {w: json.loads((bp.ROOT / "content/moves" / f).read_text(encoding="utf-8"))["moves"]
         for w, f in (("ronin", "katana.json"), ("gladiator", "short_sword.json"))}
 HEAVY = ("fsmash", "usmash", "dsmash", "dash_attack")   # the Knight's: the trail covers more of the blade
-SPIKE = {("dair", 16): 1, ("dair", 17): 2}               # frames of his down air's spike -> the thrust's frame
+SPIKE = {("dair", 16): 1, ("dair", 17): 2, ("dash_attack", 14): 2, ("dash_attack", 15): 3, ("dash_attack", 16): 4}   # frames of his two stabs -> the thrust's frame
 
 
 EDGE = {tuple(pt.STEEL_BLUE[0]): (214, 222, 234), tuple(pt.BRONZE[0]): (248, 226, 184)}   # each blade's highlight
@@ -152,6 +152,17 @@ def fill(blades):
     return out
 
 
+# A spin seen from the side: which way each drawing's blade points, degrees from his front through the viewer's side, by its first frame
+YAW = {"nair": {2: -180, 7: -20, 8: 0, 10: 20, 11: 150, 13: 180, 14: 200, 16: 340, 17: 360}}
+RING = (11, -66, 76, 0.22)     # the ring its point runs on: middle (art px from the anchor), radius, how flat
+
+
+def figure(who, e, g):
+    """Where his drawing of game frame g covers the cell."""
+    n = max(i for i, f in enumerate(e["at"]) if f <= g)
+    return np.array(Image.open(bp.ROOT / f"art/frames/{who}/{e['png']}").convert("RGBA"))[n // 16 * 160:][:160, n % 16 * 256:][:, :256, 3] > 0
+
+
 def on_blade(who, m, cache):
     """The Knight's trail: pixelfx's own crescent bent onto the path his blade takes from drawing to drawing (tools/art/keys.py
     stores the blades), its rim on the point and its bright end on the blade as drawn now. It starts again each time the
@@ -175,24 +186,40 @@ def on_blade(who, m, cache):
         cells.append(cell)
         now = max(i for i in moved if e["at"][i] <= min(g, end - FADE))   # none starts in the fade
         age, path, swept = g - e["at"][now], [now], 0.0
-        if age > len(fade) or e["blades"][now] is None:
+        if m in YAW:
+            yaw = YAW[m]
+            now = max(f for f in yaw if f <= g)
+            age = g - now
+        if age > len(fade) or (m not in YAW and e["blades"][now] is None):
             continue
-        while path[0] > 0 and e["at"][now] - e["at"][path[0]] < LEAD and abs(swept + turn(path[0] - 1, path[0])) <= MAXSWEEP:
+        while m not in YAW and path[0] > 0 and e["at"][now] - e["at"][path[0]] < LEAD and abs(swept + turn(path[0] - 1, path[0])) <= MAXSWEEP:
             swept += turn(path[0] - 1, path[0])
             path.insert(0, path[0] - 1)
             if abs(swept) >= SWEEP:
                 break
-        if len(path) < 2:
+        if m == "dash_attack":     # a stab straight ahead: only pixelfx's thrust, behind him, its point on his
+            if (m, g) in SPIKE:
+                dart = cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92].copy()
+                tx, ty = np.round(blades[max(i for i, f in enumerate(e["at"]) if f <= g)][1]).astype(int)
+                dart[..., 3] = dart[..., 3] * OPACITY * ~figure(who, e, g)[ty - 12:ty + 12, tx - 72:tx]
+                cell[ty - 12:ty + 12, tx - 72:tx] = dart
+            continue
+        if len(path) < 2 and m not in YAW:
             continue
         k, u = np.meshgrid(np.linspace(0, 1, 500), np.linspace(1 - depth, 1.02, 160))
         at = k * (len(path) - 1)
-        i = np.minimum(at.astype(int), len(path) - 2)
+        i = np.clip(at.astype(int), 0, max(len(path) - 2, 0))
         part = at - i
         hilts, longs = np.array([blades[j][0] for j in path]), np.array([np.hypot(*(blades[j][1] - blades[j][0])) for j in path])
         turns = lean(path[0]) + np.concatenate([[0], np.cumsum([turn(x, y) for x, y in zip(path, path[1:])])])
-        mix = lambda v: v[i] * (1 - part) + v[i + 1] * part   # noqa: E731, B023
-        x = mix(hilts[:, 0]) + np.cos(mix(turns)) * mix(longs) * u
-        y = mix(hilts[:, 1]) + np.sin(mix(turns)) * mix(longs) * u
+        mix = lambda v: v[i] * (1 - part) + v[np.minimum(i + 1, len(v) - 1)] * part   # noqa: E731, B023
+        if m in YAW:
+            cx, cy, ring, flat = RING
+            way = np.radians(yaw[now] - 150 * (1 - k))
+            x, y = 112 + cx + np.cos(way) * ring * u, 143 + cy + np.sin(way) * ring * u * flat
+        else:
+            x = mix(hilts[:, 0]) + np.cos(mix(turns)) * mix(longs) * u
+            y = mix(hilts[:, 1]) + np.sin(mix(turns)) * mix(longs) * u
         # the same place on the crescent: its ellipse's numbers are in pixelfx src/fx/melee/sword-slash.js (create)
         a, rad = -2.55 + 3.5 * k, 42.5 - (1.02 - u) / depth * 15
         lx, ly = np.cos(a) * rad, np.sin(a) * rad * 0.6
@@ -202,6 +229,8 @@ def on_blade(who, m, cache):
         col[..., 3] = (col[..., 3] * OPACITY).astype(np.uint8)
         px, py = np.floor(x).astype(int), np.floor(y).astype(int)
         ok = (px >= 0) & (px < size[0]) & (py >= 0) & (py < size[1]) & (col[..., 3] > 0)
+        if m in YAW:           # the half of the ring behind him is hidden by him
+            ok &= (np.sin(way) > 0) | ~figure(who, e, g)[py.clip(0, 159), px.clip(0, 255)]
         cell[py[ok], px[ok]] = col[ok]
         if (m, g) in SPIKE:    # the down air's spike: pixelfx's thrust, turned to fall with the point, without its star
             dart = np.rot90(cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92], -1).repeat(2, 1)
