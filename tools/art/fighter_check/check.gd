@@ -486,13 +486,13 @@ func _basics(a: Def, b: Def) -> void:
 			sim.fighters[1].percent = p * 1000
 			var hits := PackedStringArray()
 			for frame in 130:
-				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 70 else N, N)
+				_step(sim, InputFrame.pack(InputFrame.ATTACK, 0, 0) if frame < 90 and frame % 3 == 0 else N, N)
 				var hit := _victim_event(sim, "hit")
 				if not hit.is_empty():
 					hits.append(Moves.NAMES[hit.move])
 			tried += 1
 			if hits != PackedStringArray(["jab1", "jab2", "jab3"]):
-				_fail("held Attack from %d px at %d %%: the hits were %s" % [d, p, hits])
+				_fail("tapped Attack from %d px at %d %%: the hits were %s" % [d, p, hits])
 	for c: Array in SHORT_HOPS:
 		var sim := _fight(a, b, int(c[2]))
 		sim.fighters[1].invuln = 600
