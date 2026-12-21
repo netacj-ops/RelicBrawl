@@ -11,6 +11,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from PIL import Image, ImageDraw
 import arena_art as A
+import bust_raws
+import hud_heads
 
 OUT = 'art/ui/arena/'
 T = A.T
@@ -19,19 +21,28 @@ BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 FAR = 'art/stages/causeway/far.png'
 
 
+def slot(bust, raw):
+    """A 42 px HUD bust as a 40 px cut-out (its plum sky cleared), and the same as a dim stone relief."""
+    a = np.asarray(Image.open(bust).convert('RGB').crop((1, 1, 41, 41))).astype(int)
+    sky = (a[..., 2] > a[..., 1] * 1.2) & (a[..., 0] > a[..., 1] * 1.05) & (a.mean(-1) < 125)
+    x, y, n = hud_heads.BUST; k = 420 / 96
+    big = np.asarray(Image.open(raw).convert('RGB')); drawn = (big == np.asarray(bust_raws.plum_sky())).all(-1)
+    if drawn.mean() > 0.08:  # set on bust_raws' own sky: that is the sky, so no plume or cloth in its colours is eaten
+        part = Image.fromarray(np.where(drawn, 255, 0).astype(np.uint8)).crop((round(x * k), round(y * k), round((x + n) * k), round((y + n) * k)))
+        sky = np.asarray(part.resize((42, 42), Image.BOX))[1:41, 1:41] > 127
+    fig = ~sky; col = np.dstack([a, np.where(fig, 255, 0)]).astype(np.uint8)
+    lum = a.mean(-1); lum = np.clip(lum * (118.0 / max(lum[fig].mean(), 1)), 0, 255)  # every relief the same depth of grey
+    l = np.round(lum / 255 * 5) / 5
+    st = np.array([70, 60, 60.]) + (np.array([176, 162, 152.]) - np.array([70, 60, 60.])) * l[..., None]
+    rel = np.dstack([st, np.where(fig, 255, 0)]).astype(np.uint8)
+    return Image.fromarray(col), Image.fromarray(rel)
+
+
 def slots():
-    """Each 42 px HUD bust as a 40 px cut-out (its plum sky cleared), and the same as a dim stone relief."""
     out = {}
     for f in sorted(os.listdir('art/ui/portraits/hud')):
-        if not f.endswith('_bust.png'): continue
-        a = np.asarray(Image.open('art/ui/portraits/hud/' + f).convert('RGB').crop((1, 1, 41, 41))).astype(int)
-        sky = (a[..., 2] > a[..., 1] * 1.2) & (a[..., 0] > a[..., 1] * 1.05) & (a.mean(-1) < 125)
-        fig = ~sky; col = np.dstack([a, np.where(fig, 255, 0)]).astype(np.uint8)
-        lum = a.mean(-1); lum = np.clip(lum * (118.0 / max(lum[fig].mean(), 1)), 0, 255)  # every relief the same depth of grey
-        l = np.round(lum / 255 * 5) / 5
-        st = np.array([70, 60, 60.]) + (np.array([176, 162, 152.]) - np.array([70, 60, 60.])) * l[..., None]
-        rel = np.dstack([st, np.where(fig, 255, 0)]).astype(np.uint8)
-        n = f[:-9]; out['slot_' + n] = Image.fromarray(col); out['slot_off_' + n] = Image.fromarray(rel)
+        if f.endswith('_bust.png'):
+            out['slot_' + f[:-9]], out['slot_off_' + f[:-9]] = slot('art/ui/portraits/hud/' + f, 'art/ui/raw/portraits/' + f.replace('_bust', ''))
     return out
 
 

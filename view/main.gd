@@ -756,7 +756,7 @@ func _physics_process(_delta: float) -> void:
 		cpus += 1 if bots[i] else 0
 		var cpu: String = "CPU %d" % cpus if bots.count(true) > 1 else "CPU"  # two CPUs: numbered in seat order (123, QA style #10)
 		tags.append(cpu if bots[i] else (net.name_of(i) if net != null else PlayerNames.shown(i)))
-		var who: String = sim.fighter_names[i].to_upper() if i < sim.fighter_names.size() else ""
+		var who: String = FighterSelect.shown(sim.fighter_names[i]).to_upper() if i < sim.fighter_names.size() else ""
 		labels.append("%s  %s" % [who, tags[i]])  # as on Ultimate: the fighter, then who plays him
 	hud.labels = labels
 	hud.tags = tags

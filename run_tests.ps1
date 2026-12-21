@@ -1,7 +1,7 @@
 # Runs every GUT test headless. Usage: .\run_tests.ps1   (or .\run_tests.ps1 -gdir=res://tests/core)
 # A full run (no arguments) also fails when fewer tests ran than $MinTests: a test file that stops loading cannot pass
 # silently. Raise $MinTests when tests are added; never lower it to make a run pass.
-$MinTests = 985
+$MinTests = 988
 $godot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 & $godot --headless --path $PSScriptRoot --import | Out-Null
 & $godot --headless --path $PSScriptRoot -s res://addons/gut/gut_cmdln.gd @args 2>&1 | Tee-Object -Variable lines

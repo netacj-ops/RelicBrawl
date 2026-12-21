@@ -2246,3 +2246,7 @@ The earlier Higgsfield veil (`art/ui/transition/cover.png`, `maps.png`, "Menu tr
 ## The Knight's portrait in his fight look (2026-12-18, the owner said yes to the sample)
 
 `art/ui/raw/portraits/knight.png` (420 px) and what is cut from it (`portraits/knight.png`, `portraits/hud/knight_bust.png` and `knight_stock.png`, `arena/relief_`, `tile_`, `slot_` and `slot_off_knight.png`): **Adobe Firefly, using Google's Gemini Nano Banana 2.1**, `previews/knight_free_kit/results/firefly_poses/portrait_sample.png` (1024 px, outside the repo). Background cut, recoloured to his fight palette, set on the playable fighters' plum ground by `tools/art/ui/knight_portrait.py`. The bust before it is kept as `raw/portraits/knight_old.png`.
+
+## Roster icons of the redesigned fighters (2026-12-21)
+
+No credits spent and nothing generated or redrawn here: cropped and reduced from the owner's own 18 pictures, `D:/RelicBrawl-work/redesigns/png/warrior_<name>.png` (1024 px, outside the repo; how they were made is not recorded here), by `tools/art/ui/redesign_icons.py`. They replace the nine roster busts of 2026-12-18 and add chief, hussar, monk, bestiarii, han_vanguard, pirate, napoleonic and hero_of_rome (`warrior_maximus.png`). The Ronin's new icons are in `D:/RelicBrawl-work/redesigns/icons/ronin_new/`, not in the game, until his new fighting art is.

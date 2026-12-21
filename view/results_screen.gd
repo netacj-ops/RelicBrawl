@@ -206,7 +206,7 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 ## A row's name: the fighter, then who played him as the HUD tags him, "Gladiator · CPU", "Gladiator · Neta".
 func _name(i: int) -> String:
 	var who: String = _names[i] if i < _names.size() and _names[i] != "" else "P%d" % (i + 1)
-	var f: String = _sim_names[i].capitalize() if i < _sim_names.size() else "Player %d" % (i + 1)
+	var f: String = FighterSelect.shown(_sim_names[i]) if i < _sim_names.size() else "Player %d" % (i + 1)
 	return "%s · %s" % [f, who]
 
 
@@ -219,7 +219,7 @@ func _fighter(i: int) -> String:
 static func fighter_name(sim_names: PackedStringArray, names: PackedStringArray, i: int, bots: Array[bool] = []) -> String:
 	if i >= sim_names.size() or sim_names[i] == "":  # "" = the sim's own moves: no fighter name
 		return "Player %d" % (i + 1)
-	var f: String = sim_names[i].capitalize()
+	var f: String = FighterSelect.shown(sim_names[i])
 	var tag: String = names[i] if i < names.size() and i < bots.size() and bots[i] else "P%d" % (i + 1)  # "CPU 3" with two CPUs
 	return "%s %s" % [tag, f] if sim_names.count(sim_names[i]) > 1 else f
 

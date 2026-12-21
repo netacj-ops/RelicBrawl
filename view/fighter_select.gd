@@ -2,10 +2,11 @@ class_name FighterSelect
 extends CanvasLayer
 ## Fighter select, before the stage select, on the Causeway stage (the owner: "a smash like character selector with 16
 ## spaces", "Make it where u move a chip around the selection like smash", "just use the 3d causeway map for the select").
-## GRID is the roster, afloat in the sky with no frames: two rows of eight busts, and Random beside them. A fighter in content/fighters is in
-## colour and can be picked; one named in GRID but not in the game yet is a stone relief ("SOON"); an empty
+## GRID is the roster, afloat in the sky with no frames: two rows of ten busts (it began as 16 spaces; the 2026-12-21 redesigns made 20 fighters), and Random beside them. All are in full
+## colour (the owner: "Put them in full color"); one in content/fighters can be picked, one not in the game yet says "SOON"
+## under a chip and refuses it; an empty
 ## name is a "?". Each player moves his own chip (a coin in his colour): keys step it tile to tile, a stick
-## or the mouse moves it freely. Attack drops it on a fighter (never on a relief or a block), Special lifts it again
+## or the mouse moves it freely. Attack drops it on a fighter (never on one not in the game yet, or a block), Special lifts it again
 ## (or, with nothing picked, goes back). His fighter stands on the causeway in a glow of his colour (Tempest.field): dim until he has dropped.
 ## When everyone has dropped, READY TO FIGHT sweeps across; Attack, Enter, Start or a click on it goes on.
 ## Names (view/player_names.gd): with his chip down, up and down step through ready-made names; a click types one.
@@ -23,19 +24,25 @@ signal seat_toggled(p: int)  # keyboard 2's Attack, or a click on a seat's seal:
 signal seats(n: int)  # the players wanted now: a CPU seat added or taken away; view/main.gd sets its count
 
 const RANDOM := "random"
-## The roster, row by row. "" is a sealed slot. The 8-player screen adds its seat row under this and changes nothing here.
-const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl", "celtic_champion", "shinobi", "horse_archer",
-	"jaguar", "medjay", "immortal", "iklwa", "", "", "", ""]
-const SHORT := {"celtic_champion": "CELT", "horse_archer": "ARCHER"}  # names that do not fit a tile's plaque
+## The roster, row by row; "" is a sealed slot, as is any place left over. To grow it: add the id here (and its shown
+## name to NAMES) and, when both rows are full, one to COLS; up to 14 columns fit the screen. A long name wants short
+## neighbours (tests/view/test_fighter_select.gd checks). The 8-player screen adds its seat row under this and changes nothing here.
+const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl", "celtic_champion", "shinobi", "horse_archer", "jaguar", "medjay",
+	"immortal", "iklwa", "chief", "hussar", "monk", "bestiarii", "han_vanguard", "napoleonic", "pirate", "hero_of_rome"]
+## The names players see (the owner: "Give them all cool names like that"), on every screen, through shown(). A fighter not
+## listed shows his id. Change one here and nowhere else.
+const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "iklwa": "Impi",
+	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Corsair",
+	"napoleonic": "Grenadier", "hero_of_rome": "Hero of Rome"}
 const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
-const COLS := 8
+const COLS := 10
 const TILE := 64.0
 const GAP := 6.0
-const GRID_AT := Vector2(201, 46)
+const GRID_AT := Vector2((960 - (COLS + 1) * 62) / 2, 46)  # the columns and Random, in the middle of the screen
 const SLOT := Vector2(62, 52)  # a fighter's place in the sky: his 40 px bust, his name under it
 const FACE := 40.0
-const RANDOM_SLOT := 16  # the medallion at the roster's right
-const WALL := Rect2(189, 40, 581, 116)  # the roster's band of sky: where a free chip may go
+const RANDOM_SLOT := 2 * COLS  # the medallion at the roster's right
+const WALL := Rect2(GRID_AT.x - 12, 40, (COLS + 1) * 62 + 23, 116)  # the roster's band of sky: where a free chip may go
 const SEAT_SLOTS := 4  # the seats along the causeway; 8 stand closer, at the game's own size (SEAT_W)
 const SEAT_W := {4: 216.0, 8: 108.0}  # a seat's share of the causeway
 const SEAT_GAP := {4: 0.0, 8: 0.0}
@@ -52,7 +59,7 @@ const SHAKE := [3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
-const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.5 s (was 4.5, 2.4 s)
+const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.7 s
 const MIN_SEATS := 2
 const PLAQUE_INK := Color("fadc96")
 const PLAQUE_SHADE := Color("28180c")
@@ -82,7 +89,7 @@ var slots := SEAT_SLOTS  # the seats drawn: 4, or 8
 var _seen: Array[String] = ["", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
 var _t := 0  # frames since the screen opened
 var _tex: Dictionary = {}  # art/ui/arena pieces by name
-var _at := PackedInt32Array([0, 0, 0, 0])  # the slot each chip is over: 0-15, RANDOM_SLOT, or -1 off the tiles
+var _at := PackedInt32Array([0, 0, 0, 0])  # the slot each chip is over: a place in _grid, RANDOM_SLOT, or -1 off the tiles
 var _free: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where a held chip is
 var _coins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where each chip is drawn now
 var _glide: Array[bool] = [false, false, false, false]  # a key step: the held chip glides; the stick or the mouse: it follows
@@ -101,6 +108,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	layer = 10
 	players = players_now
 	_grid = GRID.duplicate()
+	_grid.resize(RANDOM_SLOT)
 	var crisp: FontFile = Tempest.CINZEL.duplicate()
 	crisp.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	crisp.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
@@ -117,9 +125,8 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 			"medallion"]:
 		_tex[name] = _art(name)
 	for id in _grid:
-		for kind in ["slot_", "slot_off_"]:
-			if id != "" and _art(kind + id) != null:
-				_tex[kind + id] = _art(kind + id)
+		if id != "" and _art("slot_" + id) != null:
+			_tex["slot_" + id] = _art("slot_" + id)
 	for p in 4:
 		cursor[p] = maxi(_ids.find(picks[p]), 0)
 		_at[p] = _slot_of(cursor[p])
@@ -336,7 +343,7 @@ func step(p: int, dx: int, dy: int) -> void:
 	_glide[p] = true  # a whole tile: the gold frame moves at once, the chip glides after it
 
 
-## Player p's chip drops where it is: on a fighter (or Random) it picks him; on a relief or a block it will not go down.
+## Player p's chip drops where it is: on a fighter (or Random) it picks him; on one not in the game yet, or a block, it will not go down.
 func drop(p: int) -> bool:
 	if _id_at(_at[p]) < 0:
 		_refused[p] = _t
@@ -591,7 +598,7 @@ func _show() -> void:
 	_top.queue_redraw()
 
 
-## Slot n in the sky: 0-15 across the two rows, RANDOM_SLOT the medallion at the right.
+## Slot n in the sky: a place in _grid across the two rows, RANDOM_SLOT the medallion at the right.
 func _slot(n: int) -> Rect2:
 	if n == RANDOM_SLOT:
 		return Rect2(GRID_AT + Vector2(COLS * SLOT.x, 0), Vector2(SLOT.x, 2 * SLOT.y))
@@ -659,7 +666,7 @@ func _niche(p: int) -> Rect2:
 
 ## The plaque under seat p's feet, on the causeway's wall: his fighter's name.
 func _plaque(p: int) -> Rect2:
-	var size := Vector2(150, 22) if slots <= 4 else Vector2(84, 18)
+	var size := Vector2(150, 22) if slots <= 4 else Vector2(92, 18)
 	return Rect2(Vector2(_card(p).get_center().x - size.x / 2.0, 416), size)
 
 
@@ -686,8 +693,13 @@ func _name_rect(p: int) -> Rect2:
 	return Rect2(Vector2(pl.get_center().x - 2, pl.end.y + 1), Vector2(pl.size.x / 2.0 + 2, 14))
 
 
+## The name players see for a fighter's id.
+static func shown(id: String) -> String:
+	return NAMES.get(id, id.capitalize())
+
+
 func _name(k: int) -> String:
-	return _ids[k].capitalize()
+	return shown(_ids[k])
 
 
 ## Over the stage (_stage: the causeway's own layers, as in a fight): the roster afloat in the sky, then each seat's
@@ -721,7 +733,7 @@ func _draw_screen() -> void:
 			x = roundf((StageView.SCREEN.x - (x - 14)) / 2.0)
 
 
-## Slot n in the panel: a fighter's bust cut out on the stone, in colour if he is in the game, a dim relief if not;
+## Slot n in the panel: a fighter's bust cut out on the stone, in full colour, in the game or not yet;
 ## a blind "?" where nobody is yet; Random a struck medallion. No frames: the name under a held chip turns gold.
 func _draw_tile(n: int) -> void:
 	var r := _slot(n)
@@ -741,12 +753,12 @@ func _draw_tile(n: int) -> void:
 	if id == "":
 		_carve(_canvas, face + Vector2(FACE / 2.0, FACE / 2.0 + 2), "?", 24, Color("aa9c96"), Color("0c0808"))
 		return
-	var art: String = ("slot_" if k >= 0 else "slot_off_") + id
+	var art: String = "slot_" + id
 	if _tex.has(art):
 		_canvas.draw_texture(_tex[art], face)
 	var ink: Color = PLAQUE_INK if k >= 0 else Color("c4bcb2")  # dim while he is not in the game
 	var soon: bool = held and k < 0  # not in the game yet: the word stands in for his name
-	_pixels(_canvas, foot, "SOON" if soon else String(SHORT.get(id, id.to_upper())), Tempest.CREAM if soon else (Tempest.GOLD if held else ink), Color("0c0808"))
+	_pixels(_canvas, foot, "SOON" if soon else shown(id).to_upper(), Tempest.CREAM if soon else (Tempest.GOLD if held else ink), Color("0c0808"))
 	if k >= 0 and id in IN_PROGRESS:
 		_pixels(_canvas, foot - Vector2(0, 49), "IN PROGRESS", Tempest.CREAM, Color("0c0808"))
 	if held and k >= 0:  # gold only where the chip can drop: a rule under his name
@@ -803,8 +815,6 @@ func _draw_gate(p: int) -> void:
 	Tempest.plaque(_top, pl, picked[p])  # bronze once he is ready, bare stone while he chooses
 	var title: String = _name(cursor[p]).to_upper()
 	var size: int = 15 if wide else 11
-	if size < 12 or _head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > pl.size.x - 30:
-		title = SHORT.get(_ids[cursor[p]], title)
 	_carve(_top, pl.get_center() + Vector2(4, 0), title, size, PLAQUE_INK if picked[p] else Color("d2c6b2"), PLAQUE_SHADE if picked[p] else Color("0c0808"))
 	var chip := _chip(p)  # his seal: the same minted coin as his chip on the wall
 	var corner := chip.get_center() - Vector2(12, 12)

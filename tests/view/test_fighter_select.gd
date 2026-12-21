@@ -319,7 +319,7 @@ func test_a_chip_steps_over_the_whole_wall_but_drops_only_on_a_fighter() -> void
 	assert_gt(soon, 0, "the roster names fighters that are not in the game yet")
 	for k in soon:
 		_tap(0, InputFrame.pack(0, 127, 0))
-	assert_eq(screen._at[0], soon, "the keys step the chip on to a relief")
+	assert_eq(screen._at[0], soon, "the keys step the chip on to a fighter not in the game yet")
 	var was: int = screen.cursor[0]
 	_tap(0, ATTACK)
 	assert_false(screen.picked[0], "it will not drop there")
@@ -327,7 +327,7 @@ func test_a_chip_steps_over_the_whole_wall_but_drops_only_on_a_fighter() -> void
 	_tap(0, InputFrame.pack(0, 0, 127))
 	assert_eq(screen._at[0], soon + FighterSelect.COLS, "down: the tile under it")
 	for n in FighterSelect.RANDOM_SLOT:
-		assert_true(screen._grid[n] == "" or screen._id_at(n) >= 0 or not screen._grid[n] in Sim.fighter_list(), "no relief is a pick")
+		assert_true(screen._grid[n] == "" or screen._id_at(n) >= 0 or not screen._grid[n] in Sim.fighter_list(), "nobody unfinished is a pick")
 	for k in FighterSelect.COLS - soon % FighterSelect.COLS:
 		_tap(0, InputFrame.pack(0, 127, 0))
 	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT, "the row ends at Random")
@@ -375,8 +375,78 @@ func test_a_click_on_a_fighter_picks_him_with_a_cpus_chip_on_him() -> void:
 
 func test_eight_seats_fit_the_screen() -> void:
 	assert_eq(FighterSelect.SEAT_W[8] * 8 + FighterSelect.SEAT_GAP[8] * 7 <= 960.0, true, "the narrow gates fit eight across")
-	assert_lt(screen._slot(15).end.y, FighterSelect.SEAT_Y, "the wall ends above the seats")
-	assert_eq(FighterSelect.GRID.size(), 16)
+	assert_lt(screen._slot(FighterSelect.RANDOM_SLOT - 1).end.y, FighterSelect.SEAT_Y, "the wall ends above the seats")
+	assert_lte(FighterSelect.GRID.size(), FighterSelect.RANDOM_SLOT, "every fighter has a place: raise COLS")
+	assert_eq(screen._grid.size(), FighterSelect.RANDOM_SLOT, "and every place is drawn")
+
+
+## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 17
+## not in the game yet are in full colour too (the owner: "Put them in full color") and cannot be picked: "SOON" shows
+## under a chip, and a drop there is refused.
+func test_the_roster_shows_the_new_cast() -> void:
+	var named: Array[String] = []
+	for id in FighterSelect.GRID:
+		if id != "":
+			assert_false(id in named, "%s is there once" % id)
+			named.append(id)
+	assert_eq(named.size(), 20)
+	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "hero_of_rome"]:
+		assert_true(id in named, id)
+	for n in FighterSelect.RANDOM_SLOT:
+		var id: String = screen._grid[n]
+		if id == "":
+			continue
+		var playable: bool = id in Sim.fighter_list()
+		assert_eq(screen._id_at(n) >= 0, playable, "%s can be picked only if he is in the game" % id)
+		var art: Texture2D = screen._tex.get("slot_" + id)
+		assert_not_null(art, "%s has a bust" % id)
+		if art != null:
+			assert_eq(art.get_size(), Vector2(FighterSelect.FACE, FighterSelect.FACE), id)
+			assert_false("slot_off_" in art.resource_path, "%s is in colour, not the grey stone relief" % id)
+		if not playable:
+			screen.hold(0, screen._slot(n).get_center())
+			screen._refused[0] = -99
+			assert_false(screen.drop(0), "%s refuses the chip" % id)
+			assert_eq(screen._refused[0], screen._t, "and it shakes its head")
+			assert_false(screen.picked[0])
+		assert_true(ResourceLoader.exists(Hud.BUST % id), "%s has a HUD bust" % id)
+		var shown: String = FighterSelect.shown(id).to_upper()
+		for ch in shown:
+			assert_true(ch in FighterSelect.PIXELS, "%s: the pixel face has '%s'" % [shown, ch])
+		if n % FighterSelect.COLS > 0:  # names are centred a SLOT apart: a long one may lean into its neighbour's free space
+			var both: int = shown.length() * 6 + FighterSelect.shown(screen._grid[n - 1]).length() * 6 - 2
+			assert_gte(FighterSelect.SLOT.x - both / 2.0, 4.0, "%s is clear of the name before it" % shown)
+		assert_lte(screen._head.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 128.0, "%s fits a seat's plaque and the versus one, clear of the coin" % shown)
+		assert_lte(shown.length() * 6 - 1, int(92 - 13 - 6), "%s fits a plaque with eight seats" % shown)
+
+
+## The real words drawn: "SOON" stands in for the name under a chip held over a fighter not in the game yet, only there.
+class Spelled extends FighterSelect:
+	var spelled := PackedStringArray()
+	func _pixels(_on: CanvasItem, _at: Vector2, text: String, _ink: Color, _under: Color) -> void:
+		spelled.append(text)
+
+
+func test_soon_shows_under_a_chip_on_an_unfinished_fighter() -> void:
+	var s := Spelled.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
+	add_child_autofree(s)
+	s.set_physics_process(false)
+	for on: bool in [false, true]:
+		s.hold(0, s._slot(s._grid.find("chief") if on else 0).get_center())
+		s.spelled.clear()
+		s._canvas.queue_redraw()
+		await wait_process_frames(2)
+		assert_eq("SOON" in s.spelled, on)
+		assert_eq("WARCHIEF" in s.spelled, not on)
+
+
+## One table names a fighter on every screen; his id never shows.
+func test_a_renamed_fighter_has_his_shown_name_everywhere() -> void:
+	assert_eq(FighterSelect.shown("huscarl"), "Jarl")
+	assert_eq(FighterSelect.shown("gladiator"), "Gladiator", "not in the table: his id")
+	for id: String in FighterSelect.NAMES:
+		assert_true(id in FighterSelect.GRID, "%s is on the roster" % id)
+	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["huscarl", "ronin"]), PackedStringArray(["P1", "P2"]), 0), "Jarl", "the results and the win banner")
 
 
 func _tex(img: Image) -> ImageTexture:

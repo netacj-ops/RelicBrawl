@@ -106,7 +106,7 @@ func _draw_plaque(i: int) -> void:
 	var s: Dictionary = _seats[i]
 	var r := Rect2(s.x - 75, FEET + 22, 150, 22)
 	Tempest.plaque(_over, r, true)
-	Tempest.carve(_over, r.get_center() + Vector2(4, 0), String(s.fighter).capitalize().to_upper(), 15, Tempest.PLAQUE_INK, Tempest.PLAQUE_SHADE)
+	Tempest.carve(_over, r.get_center() + Vector2(4, 0), FighterSelect.shown(s.fighter).to_upper(), 15, Tempest.PLAQUE_INK, Tempest.PLAQUE_SHADE)
 	var at := Vector2(r.position.x, r.get_center().y)
 	var face: Color = CPU_SEAL if s.cpu else s.colour
 	_over.draw_texture(Tempest.piece("coin_face_11"), at - Vector2(12, 12), face)

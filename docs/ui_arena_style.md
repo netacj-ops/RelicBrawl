@@ -19,7 +19,8 @@ the 3d causeway map for the select"; "Make the field more like a glow from the g
 - **His name** is on a plaque under his feet, `Tempest.plaque(on, r, ready)`: bronze when ready, bare stone while choosing,
   his coin on its left end. Status under it is plain outlined pixel text, never a boxed tag.
 - **Rosters and lists float on the scene:** busts cut out with no tile behind them, names under them in the 5x7 font.
-  A fighter not in the game yet is a dim stone relief. Text over the sky keeps 4.5:1 and a 1 px dark shadow.
+  Every fighter is in full colour, in the game or not yet (the owner, 2026-12-21: "Put them in full color"). One not in
+  the game yet has a paler name, says SOON under a chip and refuses it (the chip shakes its head). Text over the sky keeps 4.5:1 and a 1 px dark shadow.
 - The pieces are baked by `tools/art/ui/causeway_art.py`. Reference: the fighter select (`view/fighter_select.gd`).
 
 ## Palette
@@ -35,7 +36,7 @@ colours are unchanged, so they carry the light. Text on stone is cream or gilt, 
 | Arena wall, dark (behind grids and lists) | `#1e171c` |
 | Inactive / empty panel | `#261e21` |
 | Sealed block (locked) | `#2a2124` |
-| Marble relief (not available yet): dark to light | `#2c2629` to `#7c736e` |
+| Marble relief (until 2026-12-21, a fighter not in the game yet): dark to light | `#2c2629` to `#7c736e` |
 | Bronze trim, bright / dark | `#be863a` / `#543618` |
 | Bronze plaque face | `#785024` |
 | Plaque lettering (gilt) | `#fadc96`, shadow `#28180c` |
@@ -67,7 +68,7 @@ colours are unchanged, so they carry the light. Text on stone is cream or gilt, 
 - **Seat / showcase:** no gate any more: the fighter on the stage in his own light (Freeform scenes, above).
 - **Seal:** the player's colour as a wax blob with his tag pressed in (P1, CPU), top-left of his panel.
 - **Coin / token:** beaded bronze rim, player-colour enamel, struck number. Radius 11 at rest, 15 with a drop shadow when held.
-- **Not available:** bleached marble relief, dim name, dark bronze frame. **Locked:** travertine block with a carved "?".
+- **Not in the game yet:** full colour, a paler name, SOON under a chip (Freeform scenes, above). **Locked:** travertine block with a carved "?".
 - Keep effects subtle: nothing animates loudly, no spokes, no props beyond the banners.
 
 ## Motion (owner, 2026-12-18: "No use the pixleFX skill so it's pixel type transitions")
