@@ -690,7 +690,9 @@ class Checker:
 			inside = inside and not (f.x > st.floor_right and Fighter.corner_clear(f.x - st.floor_right, f.y - st.floor_y, 1)) \
 				and not (f.x < st.floor_left and Fighter.corner_clear(f.x - st.floor_left, f.y - st.floor_y, -1))
 			if inside:
-				if s == S.LEDGE_CLIMB or s == S.LEDGE_ROLL:
+				if s == S.LEDGE_HANG and f.state_frame == 0:
+					pass  # the grab's first frame is halfway to the hang point: it may graze the corner
+				elif s == S.LEDGE_CLIMB or s == S.LEDGE_ROLL:
 					pass  # by contract: a ledge getup's feet are inside (MVP §4.3)
 				elif _getup_hit[i] and (f.hitlag > 0 or f.state_frame == 0):  # no free step yet: the freeze and its last frame
 					note("inside_while_frozen_after_a_hit_on_a_ledge_getup")

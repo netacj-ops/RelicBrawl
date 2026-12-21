@@ -193,7 +193,7 @@ In `tuning.json`, change only `value`. `default` is the shipped value that Reset
 | Jump | The crouch before a jump, short hop, full hop and double jump, how much sideways speed a jump keeps, landing lag |
 | Air | Gravity, falling and fast-fall speed, sideways speed and control in the air, falling through thin platforms (no stage has one now) |
 | Ledge | How far to push the stick to climb or drop, and the wait after a ledge jump before you can grab again |
-| Body | Weight: heavier fighters are launched less |
+| Body | Weight: heavier fighters are launched less. Body push: how wide each fighter blocks (`push_front`, `push_back`), how hard he shoves (`push_weight`) and how fast two on one spot slide apart (`push_speed`, 0 turns it off) |
 | Input | How early a press still counts (the buffer), and how quickly direction + Attack must come for a smash |
 | Launch | How far and how fast hits send fighters, hitstun, the freeze on hit, how much the victim can bend a launch, bounces |
 | Smash | How long a smash charges, how long a full charge can be held, and how much stronger it hits |

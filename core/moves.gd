@@ -39,6 +39,7 @@ class Move:
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
 	var movement: Array[Vector3i] = []  # (from, to, vx)
+	var close_in := Vector2i(1, 0)  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
 	var armour_to := -1
 	var armour_kb := 0           # the knockback it takes unmoved; Combat.KB_CAP's 2500 is super armour
@@ -243,6 +244,13 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
 	if d.has("movement"):
 		_read_movement(mv, d["movement"], errors)
+	if d.has("close_in"):
+		var np: Variant = d["close_in"]
+		if typeof(np) != TYPE_DICTIONARY:
+			errors.append("%s: \"close_in\" is not written as { ... }." % at)
+		else:
+			mv.close_in.x = _num(np, "from", 0, mv.len - 1, at + ", close_in", errors)
+			mv.close_in.y = _num(np, "to", mv.close_in.x, mv.len - 1, at + ", close_in", errors)
 	if d.has("armour"):
 		var ar: Variant = d["armour"]
 		if typeof(ar) != TYPE_DICTIONARY:

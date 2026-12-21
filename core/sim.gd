@@ -167,8 +167,10 @@ func step(inputs: PackedInt32Array) -> void:
 	var before := PackedInt32Array()  # each fighter's state before the step, for the "land" events
 	for f in fighters:
 		before.append(f.state)
+	var had: Array[bool] = []  # who had a push body on the ground as the step began
 	for i in fighters.size():
 		fighters[i]._stool = _stool_target(i)
+		had.append(fighters[i].pushes())
 	for i in fighters.size():
 		var was: bool = fighters[i].state == Fighter.State.SHIELD_BREAK
 		var real: int = fighters[i].prev_input  # in the count, the real input of the frame before
@@ -182,6 +184,11 @@ func step(inputs: PackedInt32Array) -> void:
 		if locked:
 			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
+	_push_in_air()
+	_push_on_ground(had)
+	for f in fighters:
+		if f.state == Fighter.State.TEETER and f.ground >= 0 and f.x != stage.surface_end(f.ground, f.facing):
+			f._enter(Fighter.State.IDLE)  # pushed in from the edge; after both pushes, so one that puts him back does not restart it
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		if f._bounce >= 0:
@@ -219,6 +226,135 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
 	_judge()
 	frame += 1
+
+
+const PUSH_CLOSE := 4 * Fighter.SUB  # on a move's `close_in` frames
+const PUSH_PASSES := 8  # four fighters in a chain against an edge
+const PUSH_AIR_BY_GROUND := 321  # 0.6 u a frame: an airborne fighter over a grounded one ...
+const PUSH_GROUND_BY_AIR := 80   # ... 0.15 u: and the grounded one
+const PUSH_AIR_BY_AIR := 214     # 0.4 u: each of two airborne ones
+
+
+## MVP §5 step 2b. Two push bodies on one surface that did not overlap when the step began do not when it ends: what
+## the step's moves made is taken back, each fighter moved by the other's share of the two push weights, and one held
+## at an edge not at all. An overlap that was there already (a landing on top, a roll that ended inside) closes by
+## push_speed a frame. All pairs are read before anyone moves, so player numbers decide nothing but a full tie.
+func _push_on_ground(had: Array[bool]) -> void:
+	if tuning.push_speed <= 0:
+		return
+	var n: int = fighters.size()
+	var met := false  # most steps nobody touches: out before anything is built
+	for i in n:
+		for j in range(i + 1, n):
+			var a: Fighter = fighters[i]
+			var b: Fighter = fighters[j]
+			var d: int = b.x - a.x
+			var sd: int = 1 if d >= 0 else -1
+			met = met or absi(d) < _push_room(a, b, sd) or (b._x0 - a._x0) * sd < 0
+	if not met:
+		return
+	var solid: Array[bool] = []
+	var blocked: Array[int] = []  # the way an edge holds him this step, or 0
+	for f in fighters:
+		solid.append(f.pushes())
+		blocked.append(0)
+	var side: Array[int] = []  # per pair i < j: 1 when j is on i's right
+	var keep: Array[int] = []  # per pair: the overlap it may still have after this step
+	for i in n:
+		for j in range(i + 1, n):
+			var a: Fighter = fighters[i]
+			var b: Fighter = fighters[j]
+			var sd: int = _push_side(a, b, b._x0 - a._x0, b.x - a.x)
+			if b._x0 == a._x0 and b.x == a.x and a.facing == b.facing and had[i] != had[j]:
+				sd = -a.facing if had[j] else b.facing  # he who rolled onto a cornered fighter's spot goes the way he now faces: inside
+			var was: int = b._x0 - a._x0 if had[i] and had[j] else b.x - a.x  # a new body's overlap counts as old
+			side.append(sd)
+			keep.append(maxi(_push_room(a, b, sd) - was * sd - tuning.push_speed, 0))
+	for pass_n in PUSH_PASSES:
+		var move: Array[int] = []
+		move.resize(n)
+		var held: Array[int] = blocked.duplicate()  # as this pass began: no pair sees what an earlier one decided
+		var k := -1
+		var any := false
+		for i in n:
+			for j in range(i + 1, n):
+				k += 1
+				var a: Fighter = fighters[i]
+				var b: Fighter = fighters[j]
+				var sd: int = side[k]
+				if not (solid[i] and solid[j]) or a.ground != b.ground:
+					continue
+				var need: int = _push_room(a, b, sd) - keep[k] - (b.x - a.x) * sd
+				if need <= 0 or (held[i] == -sd and held[j] == sd):
+					continue
+				var wa: int = a._t.push_weight
+				var wb: int = b._t.push_weight
+				var ma: int = need * wb / (wa + wb)  # both rounded down: a left-over sub-pixel favours nobody
+				var mb: int = need * wa / (wa + wb)
+				if held[i] == -sd:  # an edge holds him: the other takes it all, and is held in turn
+					ma = 0
+					mb = need
+					blocked[j] = -sd
+				elif held[j] == sd:
+					mb = 0
+					ma = need
+					blocked[i] = sd
+				move[i] -= sd * ma
+				move[j] += sd * mb
+				any = true
+		if not any:
+			return
+		for i in n:
+			if move[i] != 0:
+				if fighters[i].pushed(move[i], stage, tuning.push_off_edge != 0):
+					blocked[i] = signi(move[i])
+				solid[i] = fighters[i].pushes()
+
+
+## The soft push where at least one of the two is airborne: each slides away from the other and nobody is blocked.
+func _push_in_air() -> void:
+	if tuning.push_speed <= 0 or tuning.push_air == 0:
+		return
+	var n: int = fighters.size()
+	var move: Array[int] = []
+	move.resize(n)
+	for i in n:
+		for j in range(i + 1, n):
+			var a: Fighter = fighters[i]
+			var b: Fighter = fighters[j]
+			if (a.ground >= 0 and b.ground >= 0) or absi(a.y - b.y) >= Fighter.HEIGHT:
+				continue
+			var sd: int = _push_side(a, b, b.x - a.x, b._x0 - a._x0)
+			var over: int = _push_room(a, b, sd) / 2 - (b.x - a.x) * sd  # half as wide as on the ground: an aerial aimed at a body still meets it
+			if over <= 0:
+				continue
+			var up_a: bool = a.pushes_in_air()
+			var up_b: bool = b.pushes_in_air()
+			if (up_a and (up_b or b.pushes())) or (up_b and a.pushes()):
+				move[i] -= sd * mini(over, PUSH_AIR_BY_AIR if up_a and up_b else (PUSH_AIR_BY_GROUND if up_a else PUSH_GROUND_BY_AIR))
+				move[j] += sd * mini(over, PUSH_AIR_BY_AIR if up_a and up_b else (PUSH_AIR_BY_GROUND if up_b else PUSH_GROUND_BY_AIR))
+	for i in n:
+		if move[i] == 0:
+			continue
+		if fighters[i].ground < 0:
+			fighters[i].pushed_in_air(move[i], stage)
+		else:
+			fighters[i].pushed(move[i], stage, tuning.push_off_edge != 0)
+
+
+## How far apart a and b rest, b on side `sd` of a: chest to chest, or PUSH_CLOSE while either one's move closes in.
+static func _push_room(a: Fighter, b: Fighter, sd: int) -> int:
+	return PUSH_CLOSE if a.closing_in() or b.closing_in() else a.push_reach(sd) + b.push_reach(-sd)
+
+
+## 1 when b is on a's right, else -1: by the first distance that is not 0, then so that two who face each other stay
+## face to face. A full tie: the lower player number goes left (MVP §13).
+static func _push_side(a: Fighter, b: Fighter, d: int, then: int) -> int:
+	if d == 0:
+		d = then
+	if d == 0:
+		d = a.facing - b.facing
+	return 1 if d >= 0 else -1
 
 
 ## A locked countdown frame for fighter f (decision 45): what is held through the count does nothing on GO (a press in

@@ -122,6 +122,28 @@ func _off_edge(stage: Stage, dx: int) -> void:
 		_drop_ground_presses()  # a buffered ground attack does not become an aerial off the edge (decision 97)
 
 
+## A body push moves him `dx` along his surface; past its end his edge class decides, as for his own moves, but a walker
+## pushed backward is held (his stick speaks for his own walk), and with `off` false everyone is. True if an edge held him.
+func pushed(dx: int, stage: Stage, off: bool) -> bool:
+	x += dx
+	if stage.on_surface(ground, x):
+		return false
+	if off and (state != State.WALK or dx * facing > 0):
+		_off_edge(stage, dx)
+		if state == State.IDLE and dx * facing > 0 and not (stage.walk_off and ground == 0):
+			_enter(State.TEETER)
+	else:
+		x = stage.surface_end(ground, signi(dx))
+	return ground >= 0
+
+
+## A body push in the air: never into the main platform.
+func pushed_in_air(dx: int, stage: Stage) -> void:
+	var px: int = x
+	x += dx
+	_push_out_of_main_platform(stage, px, y, false)
+
+
 func _stop_at_edge(stage: Stage, dx: int) -> void:
 	x = stage.surface_end(ground, signi(dx))
 	vx = 0

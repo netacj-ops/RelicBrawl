@@ -181,7 +181,7 @@ func test_tuning_file_has_every_key_once() -> void:
 			var v := int(e.get(field, 0))
 			if v < int(e.get("min", 0)) or v > int(e.get("max", 0)):
 				bad.append("%s: \"%s\" %d is outside min %s to max %s" % [key, field, v, e.get("min"), e.get("max")])
-	assert_eq(Tuning.KEYS.size(), 95, "Tuning.KEYS has §3.3's 95 keys")
+	assert_eq(Tuning.KEYS.size(), 101, "Tuning.KEYS has §3.3's 101 keys")
 	for key in Tuning.KEYS:
 		if keys.count(String(key)) != 1:
 			bad.append("%s is in the file %d times" % [key, keys.count(String(key))])
@@ -383,6 +383,11 @@ static func _landings(values: Array, entries: Array) -> int:
 	return n
 
 
+## The Gladiator's inner hitboxes that a standing enemy's push body (MVP §5 step 2b) keeps out of: they hit one who is
+## airborne, landing or just hit.
+const INSIDE := ["ftilt hitbox 2", "fsmash hitbox 2"]
+
+
 ## Target 4.
 func test_no_ground_attack_is_punishable_on_hit() -> void:
 	if not _moves_loaded():
@@ -396,6 +401,8 @@ func test_no_ground_attack_is_punishable_on_hit() -> void:
 			var side: int = -1 if mv.hitboxes[n].x < 0 else 1
 			var at := "%s hitbox %d" % [mv.name, n]
 			if not closest[side].has(n):
+				if at in INSIDE:
+					continue
 				if _repeats_earlier(mv, n):
 					continue  # a later window of the same hit that reaches no further: it only hits a late arrival
 				bad.append("%s: at no distance from 0 to 80 px is it the first hit" % at)

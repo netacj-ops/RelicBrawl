@@ -3,5 +3,5 @@
   "_note": "See gladiator.json. A true heavyweight (docs/fighters/knight_moveset.md, \"Body\"): Ganondorf's weight, 118; walk 0.85 u, dash 1.85 u, run 1.45 u and air 1.00 u of Ultimate; heavier gravity, a faster fall and lower jumps (about 77 % of the others' hop). His drawings are image-model key poses (tools/art/keys.py).",
   "moves": "longsword",
   "frames": "art/frames/knight/knight.json",
-  "tuning": {"weight": 118, "walk_speed": 455, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63, "fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911, "air_jump": 1373, "landing_frames": 3, "heavy_landing_frames": 6, "turn_frames": 6, "traction": 48, "walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 18, "run_accel_add": 45, "air_accel_add": 30}
+  "tuning": {"weight": 118, "push_weight": 73, "walk_speed": 455, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63, "fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911, "air_jump": 1373, "landing_frames": 3, "heavy_landing_frames": 6, "turn_frames": 6, "traction": 48, "walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 18, "run_accel_add": 45, "air_accel_add": 30}
 }

@@ -454,6 +454,45 @@ func holding() -> bool:
 	return partner != 0 and (state == State.GRAB_HOLD or state == State.GRAB_PUMMEL or state == State.THROW)
 
 
+const PUSH_HIT_WAIT := 8  # Ultimate: no push body in the freeze of a hit and for 8 frames after it
+
+## He has a push body on the ground (MVP §5 step 2b): fighters on one surface block and shove each other. None while
+## frozen, just hit, rolling, dodging, at a ledge, or in a grab's hold.
+func pushes() -> bool:
+	if ground < 0 or hitlag > 0 or holding() or (_t.push_front <= 0 and _t.push_back <= 0):
+		return false
+	match state:
+		State.OUT, State.RESPAWN, State.LEDGE_HANG, State.LEDGE_CLIMB, State.LEDGE_ROLL, State.LEDGE_JUMP, State.ROLL_F, \
+				State.ROLL_B, State.SPOT_DODGE, State.AIR_DODGE, State.GETUP_ROLL_F, State.GETUP_ROLL_B, State.HELD:
+			return false
+		State.HITSTUN, State.TUMBLE, State.DOWN_DAMAGE:
+			return state_frame >= PUSH_HIT_WAIT
+	return true
+
+
+## He has the soft push body of the air. Not in a launch that KOs him: the kill check flew it without anyone near.
+func pushes_in_air() -> bool:
+	if ground >= 0 or hitlag > 0 or doomed == 1 or (_t.push_front <= 0 and _t.push_back <= 0):
+		return false
+	match state:
+		State.AIR, State.AIR_ATTACK, State.TREAD_FALL, State.EDGE_SLIP, State.TRUMPED, State.REBOUND, State.STOOLED, State.GRAB_RELEASE:
+			return true
+		State.HITSTUN, State.TUMBLE:
+			return state_frame >= PUSH_HIT_WAIT
+	return false
+
+
+## How far his push body reaches from his feet toward `dir` (1 right, -1 left), sub-pixels.
+func push_reach(dir: int) -> int:
+	return (_t.push_front if facing == dir else _t.push_back) * SUB
+
+
+## On a move's `close_in` frames: his step takes him in close.
+func closing_in() -> bool:
+	var mv: Moves.Move = _moves.get_move(move) if state == State.ATTACK else null
+	return mv != null and state_frame >= mv.close_in.x and state_frame <= mv.close_in.y
+
+
 func shielding() -> bool:
 	return state == State.SHIELD or state == State.SHIELD_STUN
 

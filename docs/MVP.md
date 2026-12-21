@@ -511,6 +511,7 @@ Rules for both files:
 | `kind` | move | `"jab"`, `"tilt"`, `"dash"`, `"smash"`, `"aerial"` or `"getup"`. Decides ground or air, and the shieldstun factor |
 | `len` | move | Total frames. The move shows frames 0 to `len − 1` |
 | `iasa` | move | The first frame on which you can act instead. After the last hitbox frame, at most `len`. Ultimate's first actionable frame (FAF) is `iasa + 1` |
+| `close_in` | move, optional | `{from, to}`: on those frames his push body draws back, so the move's own step takes him to 4 px from a fighter in front instead of stopping at his chest; nobody passes through him (§4.7) |
 | `armour` | move, optional | `{from, to, kb}`: heavy armour on those frames (decision 81). A hit whose knockback is at most `kb` gives its damage, its hitlag and its KO credit but no launch, no hitstun and no interruption; `kb` 2500 is super armour. An armoured attacker whose own move hits on that frame keeps the larger of the two freezes |
 | `iasa_hit` | move | Optional, at most `iasa`: a move that hit a body ends here (and `len` as much earlier); a whiff or a hit only on a shield plays the whole `iasa`. The owner's hitbox-audit pick 4 (2026-12-10): whiffs got the sword fighters' longer endings, hits kept the old ones |
 | `hitboxes` | move | A list, in `id` order, and by `from` within one `id` |
@@ -705,7 +706,7 @@ Every number the owner may tweak. One entry per number:
 }
 ```
 
-**All 94 entries.** Source (`src`):
+**All 101 entries.** Source (`src`):
 - U = Ultimate's value, the same for every sword fighter. "U (LIKELY)" when the research is only LIKELY.
 - P = our pick: Ultimate's value differs per fighter, and this one sits inside the sword fighters' band (PLAN §3). The notes say where it comes from.
 - unverified = Ultimate's value or rule was not found, so the number is a tunable starting value. Each one is in "Still unverified" below.
@@ -752,6 +753,12 @@ Every number the owner may tweak. One entry per number:
 | Ledge | ledge_stick | 64 | 24 | 127 | 1 | stick | Ledge: stick needed to climb or drop | unverified |
 | Ledge | ledge_jump_lockout | 0 | 0 | 60 | 1 | frames | Ledge: no regrab for this long after a ledge jump | unverified |
 | Body | weight | 100 | 50 | 150 | 1 | count | Weight (heavier = launched less) | P |
+| Body | push_speed | 375 | 0 | 1500 | 15 | subpx | Body push: how fast overlapping fighters slide apart (0 = fighters pass through each other) | U (0.7 u) |
+| Body | push_front | 8 | 0 | 60 | 1 | px | Body push: how far his body blocks in front of his feet | P: Ultimate's 1.8 u is 4 px on our scale, *unverified* whether that is the whole area; at 8 px apart our bodies still hide each other |
+| Body | push_back | 8 | 0 | 60 | 1 | px | Body push: how far his body blocks behind his feet | P, as push_front |
+| Body | push_weight | 55 | 1 | 250 | 1 | count | Body push: how hard he shoves and resists (Ultimate's jostle weight x 10) | U: Roy 5.5; the Ronin 50 (Marth), the Knight 73 (Ganondorf) |
+| Body | push_off_edge | 1 | 0 | 1 | 1 | count | Body push: 1 = running, lying, dizzy or hit fighters can be shoved off an edge | U |
+| Body | push_air | 1 | 0 | 1 | 1 | count | Body push: 1 = airborne fighters push softly, 0 = only on the ground | U |
 | Input | buffer | 9 | 1 | 14 | 1 | frames | How early a press still counts (a held button keeps it longer) | U |
 | Input | smash_window_side | 6 | 5 | 7 | 1 | frames | Direction then Attack within this many frames = forward smash (stick sensitivity: 5 low, 6 medium, 7 high) | U |
 | Input | smash_window_updown | 4 | 3 | 5 | 1 | frames | Up or down then Attack within this many frames = up or down smash (3 low, 4 medium, 5 high) | U |
@@ -1493,6 +1500,12 @@ The movement, ledge and respawn values that are still unverified are listed once
 
 1. **Clear** `events`. If `winner()` is not −1, do `frame += 1` and stop: the match is over and nothing else changes. (Ultimate ends the match at the last KO, [08] #35, SURE. The time to "GAME!" was not found, so the fight stops at once: unverified.)
 2. **Step every fighter**, player 1 first (§4.6). Fighters do not touch each other here, so the order changes nothing. A frozen fighter only reads input, counts `hitlag` down, may be moved by SDI, and starts his launch on his last frozen step. Then the `bounce` events (§4.6), player 1 first.
+   **2b. Body push** (decision 75, the owner: "Should work just like Ultimate."; research and code notes in `Sim._push_on_ground()`). Each fighter has a push body from `push_back` behind his feet to `push_front` ahead of them.
+   - **On the ground** two bodies on one surface that did not overlap when the step began do not when it ends. The overlap the step made is taken back, each fighter moved by the other's share of the two `push_weight`s, so a walker shoves the other along, slower than he walks alone. An overlap that was there already (a landing on top, a roll that ended inside) closes by `push_speed` a step. All pairs are read before anyone moves.
+   - **No body:** frozen, holding or held, rolling, dodging, at a ledge, out or respawning, and until `state_frame` 8 of HITSTUN, TUMBLE and DOWN_DAMAGE.
+   - **Edges:** a push uses the classes of §4.7.5, so a standing, shielding or attacking fighter stops at the edge and a running, lying, dizzy or hit one goes over it. A WALK fighter pushed backward is held. With `push_off_edge` 0 everyone is.
+   - **In the air** (`push_air` 1) nobody is blocked: overlapping bodies, half as wide as on the ground, slide apart by at most 321 sub-px a step (airborne, over a grounded fighter), 80 (that grounded one) or 214 (both airborne). Which of 321 and 80 is whose is *unverified*. Never in a launch that KOs him (`doomed`).
+   - It changes `x` only; `vx`, `state` and `ground` change only through the edge classes. No saved field.
 3. **Ledges** (exists).
 4. **Find hits.** Nothing is changed in this pass. For each attacker A, player 1 first:
    - A must be in ATTACK or AIR_ATTACK. A frozen attacker's hitboxes stay out and can still hit someone else [09].
@@ -2171,7 +2184,7 @@ A `Moves` object never changes after it is loaded. Several sims may share one.
 ```gdscript
 class_name Tuning
 const PATH := "res://content/tuning.json"
-const KEYS: Array[StringName]     # the 95 keys, in the table's order
+const KEYS: Array[StringName]     # the 101 keys, in the table's order
 var walk_speed: int = 618         # ... one int per key, default written as a literal
 var errors: PackedStringArray
 
@@ -2723,7 +2736,7 @@ All in GUT, run by the command at the top of the brief. The 46 existing tests ar
 | | `test_every_move_agrees_with_timings_json` | For all 16: same `len`; hitbox frames joined = `active`; same `charge` |
 | | `test_every_move_is_well_formed` | The loader's checks of §8.3 (with `id`, `flip`, `x2`/`y2` and `next_from_whiff`), plus `kind` right for each name, aerials only in the `air` list of `timings.json`, and each move's `flip` as Ultimate sets it: `"F"` on every hitbox of `jab1`, `jab2`, `jab3`, `ftilt`, `dash_attack`, `fsmash` and `fair`; `"B"` on `bair`; `"POS"` on the rest |
 | | `test_moves_sit_in_the_sword_bands` | Every move inside its band (the table below) |
-| | `test_tuning_file_has_every_key_once` | The 95 keys of `Tuning.KEYS`, no others; every field present; `min ≤ value ≤ max`, `min ≤ default ≤ max` |
+| | `test_tuning_file_has_every_key_once` | The 101 keys of `Tuning.KEYS`, no others; every field present; `min ≤ value ≤ max`, `min ≤ default ≤ max` |
 | | `test_tuning_defaults_equal_the_code` | Each `default` = `Tuning.new()`'s value |
 | | `test_forward_smash_kos_between_90_and_140_at_centre_stage` | See below |
 | | `test_a_missed_smash_can_be_punished` | Every smash has `iasa` − last hitbox frame ≥ 20 |
@@ -3078,7 +3091,7 @@ Rollback and replays (PLAN §8.3, M3) only work if the same state and the same i
 - [ ] The balloon routine (§6.5) is plain `int` and gives the values of `test_balloon_knockback`.
 - [ ] Products and squares are done in plain `int`, never inside a `Vector2i`, `Vector3i` or `Rect2i` (32 bits, silent wrap); also the bubble test and the capsule touch test.
 - [ ] The touch test (§5) uses integers only: a box cull in sub-pixels, then differences divided by 8 toward zero, and squared distances compared without division or square root. Every product is in plain `int` and under 10^18.
-- [ ] The sim divides by these tunables only: `charge_max`, `weight + 100`, `shield_max` and the directional air dodge's length. `Tuning` refuses 0 for each (§3.3, hard limits).
+- [ ] The sim divides by these tunables only: `charge_max`, `weight + 100`, `shield_max`, the sum of two `push_weight`s and the directional air dodge's length. `Tuning` refuses 0 for each (§3.3, hard limits).
 - [ ] The movement formulas of §4.7 divide only by literals (2, 10, 100, 127, 240, 12700, 600000), never by a tunable.
 - [ ] `ledge_intangibility()` and `respawn_invincibility()` do one division each.
 - [ ] The move loader enforces the limits of §8.3.
@@ -3136,7 +3149,7 @@ Rollback and replays (PLAN §8.3, M3) only work if the same state and the same i
 - [ ] Every hitbox and hurtbox point is `x + facing × dx`. The POS flip uses the attacker's facing when both fighters stand at the same `x`.
 - [ ] The right-stick direction is left or right in world terms. Forward and back come from `facing`, as for the left stick, so a mirrored input gives the mirrored move.
 - [ ] Track A runs mirrored copies of the dash-back, skid, run-turnaround and teeter tests, facing left.
-- [ ] The only things that do not mirror are the tie-breaks by player number: equal KB on one target (§5), today's ledge trump, and the record-order ties of shield records (equal shieldstun, and which record breaks a shield; §5 steps 5 and 6, §6.6). The centre-line test in `_push_out_of_main_platform` no longer meets a fighter at the centre: one who starts a move inside the main platform goes up onto its top (§4.3), and one who falls onto it lands unless his centre is past an edge, so it mirrors.
+- [ ] The only things that do not mirror are the tie-breaks by player number: equal KB on one target (§5), today's ledge trump, the body push of two fighters on one sub-pixel facing the same way, both with a push body as the step began (the lower number goes left), and the record-order ties of shield records (equal shieldstun, and which record breaks a shield; §5 steps 5 and 6, §6.6). The centre-line test in `_push_out_of_main_platform` no longer meets a fighter at the centre: one who starts a move inside the main platform goes up onto its top (§4.3), and one who falls onto it lands unless his centre is past an edge, so it mirrors.
 
 ---
 

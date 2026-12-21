@@ -265,11 +265,12 @@ func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> v
 
 ## His jab string is a sword jab string, three slashes (knight_moveset.md, "Tuning pass 1"): long, and
 ## it pays for the reach with damage. Tapped Attack lands all three on a fighter standing anywhere from against him to
-## 40 px away (tapped: jab 3 needs a fresh press, decision 77): 2.5, 2.5, then the finisher's 4 % (its edge) or 3 % (its haft, up close). Fresh, one on one: x 1.2.
+## 40 px away (tapped: jab 3 needs a fresh press, decision 77): 2.5, 2.5, then the finisher's 4 % (its edge; its 3 % haft
+## is inside a standing enemy's push body, MVP §5 step 2b). Fresh, one on one: x 1.2.
 func test_his_jabs_are_three_slashes_that_link_at_any_range() -> void:
 	var t := Tuning.new()
 	var dmg: Array = []
-	for d: int in [25, 40, 30]:
+	for d: int in [25, 40]:
 		dmg.append(Combat.staled(Combat.charged(d, 0, false, t), Combat.FRESH) * 12 / 10)
 	for gap: int in [0, 12, 24, 40]:
 		var sim := _sim(["knight", "gladiator"])
@@ -281,7 +282,7 @@ func test_his_jabs_are_three_slashes_that_link_at_any_range() -> void:
 			for e in sim.events:
 				if e.type == "hit" and e.attacker == 0:
 					got.append(e.damage)
-		assert_eq(got, [dmg[0], dmg[0], dmg[2] if gap < 24 else dmg[1]], "from %d px" % gap)
+		assert_eq(got, [dmg[0], dmg[0], dmg[1]], "from %d px" % gap)
 
 
 ## His up tilt's blade rises through whoever stands right in front of him (it once passed over another Knight's head).
