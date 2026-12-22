@@ -52,7 +52,7 @@ def build(out):
             made[name] = np.pad(old, (0, n - len(old))) + np.pad(low, (0, n - len(low)))
         print("| sound | approved: peak, loudest 50 ms | recorded: peak, loudest 50 ms |\n|---|---|---|")
         for name, x in made.items():
-            p = P.ROOT / f"art/sfx/{name}.ogg"
+            p = P.ROOT / f"art/sfx/{name}.wav"
             old = P.read(p if p.exists() else P.ROOT / f"art/sfx/ui/{name}.ogg", tmp)
             x = x * loud_gain(old) / loud_gain(x)
             x = x * min(1, 10 ** (-1 / 20) / np.abs(x).max())  # a recorded clash is spikier: never clip for the level

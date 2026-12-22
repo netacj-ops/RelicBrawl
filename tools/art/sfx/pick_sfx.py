@@ -1,6 +1,6 @@
 """pick_sfx.py: the game's sounds from Kenney's CC0 packs (Impact Sounds, RPG Audio, Interface Sounds; the owner: "Do all
 3" / "yes do it"). Each slot layers one to three recorded sounds (gain, delay, pitch), trims the tail, peak-normalises to
-its slot's level and writes art/sfx/<slot>.ogg, plus art/sfx/SOURCES.md listing every file used and its licence.
+its slot's level and writes art/sfx/<slot>.wav, plus art/sfx/SOURCES.md listing every file used and its licence.
 
   python -B tools/art/sfx/pick_sfx.py [packs dir, default D:/RelicBrawl-work/scratch/sfx_src]
 """

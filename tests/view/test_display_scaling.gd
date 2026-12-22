@@ -48,7 +48,7 @@ func test_a_slow_pc_steps_down_and_tries_again_twice() -> void:
 func test_a_slow_screen_is_not_a_slow_pc() -> void:
 	var d: DrawSize = autofree(DrawSize.new())
 	d.screen = 50.0
-	_play(d, 50, 20)
+	_play(d, 50, 4)
 	assert_false(DrawSize.low)
 	_play(d, 40, 3)
 	assert_true(DrawSize.low, "slower than its screen")

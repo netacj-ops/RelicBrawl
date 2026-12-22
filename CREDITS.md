@@ -11,12 +11,12 @@ The menu and match-flow sounds (`art/sfx/ui/`) and the metal hit layers (`art/sf
 synthesised in `tools/art/sfx/make_ui_sfx.py` and `make_metal_sfx.py` and layered with the same Kenney and
 OpenGameArt CC0 packs; their files: `art/sfx/ui/SOURCES.md` and `art/sfx/SOURCES_metal.md`.
 
-Crowd sounds: Gregor Quendel (CC BY 4.0). The KO crowd (`art/sfx/ko_crowd*.ogg`) is cut from
+Crowd sounds: Gregor Quendel (CC BY 4.0). The KO crowd (`art/sfx/ko_crowd*.wav`) is cut from
 ["Free Crowd Cheering Sounds"](https://opengameart.org/content/free-crowd-cheering-sounds) by Gregor Quendel
 (www.gregorquendel.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut to 2-5 seconds, faded,
-filtered, levelled, mixed to mono and re-encoded to Ogg Vorbis.
+filtered, levelled, mixed to mono and saved as WAV.
 
-The KO's explosion and sword clash (`art/sfx/ko_boom*.ogg`, `ko_hit_*.ogg`) are cut, slowed, filtered and layered from CC0 1.0
+The KO's explosion and sword clash (`art/sfx/ko_boom*.wav`, `ko_hit_*.wav`) are cut, slowed, filtered and layered from CC0 1.0
 recordings (no credit is required, given anyway): ["25 CC0 bang / firework SFX"](https://opengameart.org/content/25-cc0-bang-firework-sfx)
 by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muffled-distant-explosion) by NenadSimic,
 ["Battle at sea"](https://opengameart.org/content/battle-at-sea) by Thimras, and

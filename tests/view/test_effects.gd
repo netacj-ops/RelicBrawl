@@ -728,7 +728,13 @@ func test_launch_smoke_puffs_by_distance_and_stops_when_he_can_act() -> void:
 		g.x += 20 * Fighter.SUB
 		_tick(fx, pair)
 	assert_eq(puffs.call(), Effects.PUFF_MAX)
-	fx.step(_one(_hit_e(150, {"tumble": true})), pair)
+	fx.clear()
+	pair = _pair()
+	g = pair[1]
+	fx.step([_hit_e(150, {"tumble": true}), _hit_e(20)], pair)
+	assert_false(fx._trails.is_empty(), "a jab on the same frame does not take it")
+	g.x += 20 * Fighter.SUB
+	_tick(fx, pair)
 	fx.step(_one(_hit_e(80, {"tumble": true})), pair)
 	assert_true(fx._trails.is_empty(), "a lighter blow does not carry it on")
 	fx.clear()
