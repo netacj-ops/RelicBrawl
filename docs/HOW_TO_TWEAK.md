@@ -36,7 +36,7 @@ play.cmd -- cpu=1,2 lives=1 overlay=1
 
 A match has 2 fighters. F7 makes it 3 or 4.
 
-**Use gamepads for more than one human.** Two players on one keyboard lose key presses: most keyboards cannot report many keys held at once. Keyboard 2 also needs a number pad.
+**Use gamepads for more than one human.** Two players on one keyboard lose key presses: most keyboards cannot report many keys held at once. Keyboard 2 is the arrows and the number pad; without a number pad N attacks, M is Special, J smashes, H shields, L grabs and the up arrow jumps.
 
 ## 3. Controls
 

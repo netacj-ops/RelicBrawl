@@ -85,7 +85,7 @@ func test_every_tip_can_be_drawn_and_fits() -> void:
 	for tip in VersusScreen.TIPS:
 		for ch in tip:
 			assert_true(ch == " " or ch in FighterSelect.PIXELS, "'%s' in: %s" % [ch, tip])
-		assert_lt(tip.length() * 6, 800)
+		assert_lt((tip.length() * 6 + 31) * VersusScreen.TIP_SIZE, 940, "with its TIP word, at the size it is drawn")
 
 
 func test_a_pad_pulled_out_pauses_the_fight_and_a_new_one_joins_the_next() -> void:

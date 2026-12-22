@@ -61,7 +61,7 @@ device or the network, so the test harness can drive two of them exactly.
 - **Confirmed frame:** the newest frame for which every player's real input is known. State up to there is
   final and identical on all peers.
 - **Sync check:** every 30 frames, once that frame is confirmed, each peer sends `(frame, Sim.checksum())`. A
-  mismatch stops the match with "DESYNC at frame N" and both checksums on screen and in the browser console;
+  mismatch stops the match with "The two games fell out of step" on screen (C copies the report) and both checksums in the browser console;
   each peer keeps its input log (seed + inputs is a full replay) and prints it for a bug report.
 - **Events under rollback:** hit effects and sounds play from a frame's first (predicted) simulation and are not
   replayed on a re-step. A mispredicted hit can flash an effect that did not happen; the sim itself is right.
@@ -109,7 +109,7 @@ device or the network, so the test harness can drive two of them exactly.
   (`lost`); he never decides alone. A `lost` from a player who is himself being dropped is ignored: when one link
   between two guests breaks, both report, the first report wins, and one of them goes, not both.
 - A dropped player does not come back in that match. A rematch is for the players still there. When nobody
-  else is left: "Everyone else left the game".
+  else is left: "Everyone else left the game"; one on one the host is back in his lobby under the same code instead.
 - `shortcut:` if the player in charge and one other lose each other but both still reach the rest, each thinks he
   is in charge and both try to settle it. As measured with 3 players, every game then ends with "Everyone else
   left the game" (not DESYNC, as this note said before). Upgrade to a vote if this shows in play.

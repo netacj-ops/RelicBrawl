@@ -47,7 +47,10 @@ func test_every_strip_is_his_own_file() -> void:
 		assert_false(str(man.anims[anim].png).contains("/"), "%s: %s" % [anim, man.anims[anim].png])
 		assert_true(ResourceLoader.exists(DIR + str(man.anims[anim].png)), anim)
 	var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/gladiator/gladiator.json"))
+	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json"))
 	for anim: String in theirs.anims:
+		if anim == "taunt" and int(own.get("taunt", 0)) == 0:
+			continue  # his button does nothing until his file has a taunt: then he needs the strip
 		assert_true(man.anims.has(anim), "the Gladiator has a %s, so has he" % anim)
 
 
@@ -313,6 +316,7 @@ func test_the_launch_picks_his_reaction() -> void:
 	var anims: Dictionary = game.frames[0].anims
 	var shown := func() -> Array:
 		var got: Array = []
+		f.ground = 0  # on the floor; in the air he has drawings of their own (the test below)
 		for c: Array in [[S.HITSTUN, 8800, 0, 10], [S.HITSTUN, 3800, 5, 5], [S.HITSTUN, 14200, 5, 20], [S.TUMBLE, 4000, 9, 40], [S.TUMBLE, 4000, 10, 39]]:
 			f.state = c[0]
 			f.kb_angle = c[1]
@@ -335,3 +339,31 @@ func test_the_launch_picks_his_reaction() -> void:
 			anims[anim] = keep[anim]
 	assert_eq(got.map(func(a: Array) -> String: return a[0]), ["hurt_high", "hit", "hurt_low", "hurt_heavy", "tumble"])
 	assert_eq(int(got[4][1]), 0, "the tumble starts at its first drawing")
+
+
+## Hit in the air he is drawn in the air (hurt_air, hurt_spike: hurt_heavy's and the tumble's drawings), not standing.
+func test_hit_in_the_air_he_is_drawn_in_the_air() -> void:
+	var game := _game(["knight", "knight"])
+	var f: Fighter = game.sim.fighters[0]
+	f.state = S.HITSTUN
+	f.state_frame = 0
+	f.stun = 20
+	f.ground = -1
+	f.kb_angle = 4000
+	assert_eq(game._anim(0, f)[0], "hurt_air")
+	f.kb_angle = 27000
+	assert_eq(game._anim(0, f)[0], "hurt_spike", "sent straight down")
+	f.ground = 0
+	assert_eq(game._anim(0, f)[0], "hurt_low", "on the floor he keeps his standing drawings")
+
+
+## The swarm's repairs to his strips: the jump no longer starts standing on the floor, the light hit lost its tall
+## front-on drawing, and the getup attack's sweep comes on the rear hit's first frame (longsword.json: 18).
+func test_his_jump_starts_off_the_floor_and_his_getup_sweep_comes_with_the_hit() -> void:
+	var p: FramePlayer = autofree(FramePlayer.new("knight"))
+	var img := p.strip("jump").get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	assert_lt(img.get_region(Rect2i(0, 0, 256, 160)).get_used_rect().end.y, 140, "his feet are over the ground row (143) on the jump's first drawing")
+	assert_eq(int(p.anims.jump.len), 14, "as long as before")
+	assert_eq(int(p.anims.hit.frames), 5)
+	assert_has(p.anims.getup_attack.at, 18.0, "a new drawing on the rear hit's first frame")

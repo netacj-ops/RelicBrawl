@@ -77,7 +77,7 @@ func test_every_stage_draws_its_layers() -> void:
 	for id in StageView.IDS:
 		var view: StageView = autofree(StageView.new())
 		view.show_stage(id)
-		var layers: Array = StageView.info(id).get("layers", [])
+		var layers: Array = StageView.layers(id)
 		assert_gt(layers.size(), 0, id)
 		assert_eq(view.get_child_count(), layers.size(), "%s: one node a layer" % id)
 		for c in view.get_children():
@@ -85,7 +85,40 @@ func test_every_stage_draws_its_layers() -> void:
 	var view: StageView = autofree(StageView.new())
 	view.show_stage("swamp")
 	view.show_stage("fjord")
-	assert_eq(view.get_child_count(), StageView.info("fjord").layers.size(), "a new stage replaces the old layers")
+	assert_eq(view.get_child_count(), StageView.layers("fjord").size(), "a new stage replaces the old layers")
+
+
+func test_trial_looks_are_one_switch() -> void:
+	for id in StageView.IDS:
+		var all: Array = StageView.info(id).get("layers", [])
+		var off: Array = StageView.layers(id, false)
+		var on: Array = StageView.layers(id, true)
+		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false)), "%s: off, no trial layer" % id)
+		assert_eq(String(on[0].file), "far.png", "%s: the plate stays the first layer" % id)
+		for l: Dictionary in on:
+			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])
+	assert_eq(StageView.layers("swamp", true), StageView.layers("swamp", false), "a stage without trial looks is the same either way")
+	var haze: Dictionary = StageView.layers("causeway", true)[1]
+	assert_eq(String(haze.file), "haze.png", "the causeway's haze lies under its rain")
+	assert_eq(haze.at, StageView.layers("causeway", true)[0].at, "as wide as the plate, so the widened camera finds no edge")
+	assert_eq(StageView.layers("castle", true).size(), StageView.layers("castle", false).size(), "the castle keeps one petal layer")
+	assert_eq(float(StageView.layers("castle", false)[1].get("alpha", 1.0)), 1.0, "its petals now")
+	assert_eq(float(StageView.layers("castle", true)[1].get("alpha", 1.0)), 0.7, "and softer on trial")
+	for id: String in ["colosseum", "fjord"]:
+		assert_eq(StageView.layers(id, true).size(), StageView.layers(id, false).size() + 1, "%s: one mist layer more" % id)
+
+
+## The widened causeway's plate meets its painted sides without a line: no column step near either join (art columns
+## 127|128 and 1087|1088) stands out. The picture's median step is 0.013; the old seam was 0.033, moved outward it would be too.
+func test_the_causeway_has_no_seam_where_it_was_widened() -> void:
+	var img: Image = (load(StageView.DIR % "causeway" + "far.png") as Texture2D).get_image()
+	for x: int in range(100, 140) + range(1076, 1116):
+		var step := 0.0
+		for y in range(0, img.get_height(), 4):
+			var a: Color = img.get_pixel(x, y)
+			var b: Color = img.get_pixel(x + 1, y)
+			step += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+		assert_lt(step / (img.get_height() / 4.0), 0.02, "columns %d and %d are alike" % [x, x + 1])
 
 
 func test_pulse_and_scroll_follow_the_game_frame() -> void:
@@ -236,7 +269,7 @@ func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:
 	game.picker.chosen.emit("castle")
 	assert_null(game.picker)
 	assert_eq(game.stage_id, "castle")
-	assert_eq(game.stage.get_child_count(), StageView.info("castle").layers.size(), "the castle's layers draw")
+	assert_eq(game.stage.get_child_count(), StageView.layers("castle").size(), "the castle's layers draw")
 	game._physics_process(1.0 / 60.0)
 	assert_eq(game.sim.frame, 1, "a new fight runs")
 	var esc := InputEventKey.new()

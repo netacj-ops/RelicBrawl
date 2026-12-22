@@ -42,7 +42,20 @@
    ],
    "parallax": 0.8,
    "scroll": -0.3,
-   "scroll_y": 0.5
+   "scroll_y": 0.5,
+   "trial": false
+  },
+  {
+   "file": "petals.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": -0.3,
+   "scroll_y": 0.5,
+   "trial": true,
+   "alpha": 0.7
   },
   {
    "file": "main.png",

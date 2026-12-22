@@ -507,7 +507,8 @@ func test_two_attackers_one_target_on_the_same_frame() -> void:
 
 func test_a_hit_during_hitlag_sets_the_new_freeze() -> void:
 	# [move, its first active frame, percent, kb_speed, kb_angle, stun, kb_from, state, hitlag]
-	var cases := [["jab1", 4, 78375, 1500, 3800, 34, 1, S.TUMBLE, 7], ["jab3", 5, 81000, 1500, 8521, 34, 1, S.TUMBLE, 13],
+	var cases := [["jab1", 4, 78375, 1500, 3800, 34, 1, S.TUMBLE, 10],  # swarm core #3: the jab's 7 no longer cuts the 10 left of the smash's freeze
+		["jab3", 5, 81000, 1500, 8521, 34, 1, S.TUMBLE, 13],
 		["ftilt", 8, 85200, 1388, 14200, 32, 2, S.TUMBLE, 11]]
 	for c: Array in cases:
 		_setup(3)

@@ -86,7 +86,8 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 
 ## A fighter packed on sheets (tools/art/atlas/pack.py): every move of his has its animation, as long as the move, with a
 ## drawing that comes on each hit's first frame or up to 2 before it (the ancestor's blow is no drawing of his), his trail is out by
-## then, and every drawing lies inside a sheet of at most 4096 px.
+## then, and every drawing lies inside a sheet of at most 2048 px: a sheet is read whole when one drawing of it is first
+## shown, and one of 4096 px stopped the fighter select for half a second. His idle, all the select shows, has a small sheet of its own.
 func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 	var bad := PackedStringArray()
 	var seen := 0
@@ -98,7 +99,13 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 		var sizes := []
 		for file: String in man.sheets:
 			sizes.append(Vector2i((load("res://art/frames/%s/%s" % [fighter, file]) as Texture2D).get_size()))
-			assert_true(sizes[-1].x <= 4096 and sizes[-1].y <= 4096, "%s %s" % [fighter, file])
+			assert_true(sizes[-1].x <= 2048 and sizes[-1].y <= 2048, "%s %s is %s: run python -B tools/art/atlas/repack.py tools/art/atlas/%s.json" % [fighter, file, sizes[-1], fighter])
+		var idle := {}
+		for r: Array in man.anims.idle.rects:
+			idle[int(r[0])] = true
+		var lead: Vector2i = sizes[0]
+		if idle.keys() != [0] or lead.x * lead.y * 4 > 8_000_000:
+			bad.append("%s: idle is on sheets %s, the first %s: run python -B tools/art/atlas/repack.py tools/art/atlas/%s.json" % [fighter, idle.keys(), lead, fighter])
 		for anim: String in man.anims:
 			var e: Dictionary = man.anims[anim]
 			if e.rects.size() != int(e.frames) or e.at.size() != int(e.frames):
@@ -199,14 +206,14 @@ func test_a_warrior_with_slash_sheets_draws_his_moves_slash_over_his_frame() -> 
 	if p.slash == null:
 		return
 	assert_eq(p.slash.get_parent(), p, "a child: drawn after his frame, moved and blinked with him")
-	for c: Array in [["jab1", 0], ["ftilt", 0], ["ftilt", 5], ["fsmash", 5], ["dair", 7], ["getup_attack", 3]]:
+	for c: Array in [["jab1", 0], ["ftilt", 0], ["ftilt", 5], ["fsmash", 5], ["dair", 7], ["getup_attack", 4]]:
 		var s: Dictionary = man[c[0]]
 		var what: String = "%s cell %d" % c
 		assert_true(p.play(c[0], int(s.start) + c[1]), what)
 		assert_true(p.slash.visible, what)
 		assert_eq(p.slash.texture, load("res://art/fx/ronin/%s.png" % c[0]), what)
-		assert_eq(p.slash.region_rect, Rect2(256 * c[1], 0, 256, 160), what)
-		assert_eq(p.slash.offset, p.offset, what + ": his anchor")
+		assert_eq(p.slash.region_rect, Rect2(float(s.cell[0]) * c[1], 0, s.cell[0], s.cell[1]), what)
+		assert_eq(p.slash.offset - p.offset, Vector2(112 - float(s.anchor[0]), 144 - float(s.anchor[1])), what + ": from his anchor, 112,144 of the cell the trail was drawn in")
 	var ftilt: Dictionary = man.ftilt
 	for t: int in [int(ftilt.start) - 1, int(ftilt.start) + int(ftilt.frames)]:
 		p.play("ftilt", t)

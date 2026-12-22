@@ -1,6 +1,8 @@
 """wrap_slash.py: lays a slash sheet's cells in rows of `cols`, so no sheet is over 4096 px (WebGL's texture limit),
 the way fighter strips already are (tools/art/model3d/strips.py). native_slash.py and pfx_trail.py save through sheet();
 run alone, it re-cuts any art/fx/<fighter>/<move>.png already over the limit and adds "cols" to its slash.json entry.
+crop() then cuts the empty space off every sheet: a trail fills about a tenth of the fighter's cell it is drawn in, and
+the rest was texture memory (230 MB over the five fighters). Each trail tool ends with it; a second run changes nothing.
 
   python -B tools/art/fx/wrap_slash.py
 """
@@ -12,6 +14,7 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MAX = 4096
+MARGIN = 2  # px kept clear round the drawn part: view/sharp_pixels.gdshader reads a pixel past the one it draws
 
 
 def sheet(cells):
@@ -49,5 +52,48 @@ def recut():
     return done
 
 
+def crop(folder):
+    """Cuts every slash sheet of art/fx/<fighter> down to the box all its cells' drawn pixels share, plus MARGIN, and
+    moves "cell" and "anchor" of its slash.json entry with it, so every pixel is drawn where it was. Returns the
+    textures' bytes in memory (before, after)."""
+    man_path = pathlib.Path(folder) / "slash.json"
+    raw = man_path.read_bytes()
+    man = json.loads(raw.decode("utf-8"))
+    before = after = 0
+    for e in man["slash"].values():
+        png = man_path.parent / e["file"]
+        old = np.array(Image.open(png).convert("RGBA"))
+        before += old.shape[0] * old.shape[1] * 4
+        after += old.shape[0] * old.shape[1] * 4
+        (w, h), cols = e["cell"], e.get("cols", e["frames"])
+        cells = [old[k // cols * h:(k // cols + 1) * h, k % cols * w:(k % cols + 1) * w] for k in range(e["frames"])]
+        ys, xs = np.nonzero(np.max([c[..., 3] for c in cells], 0))
+        if len(xs) == 0:
+            continue  # nothing drawn: left as it is
+        x0, y0 = max(int(xs.min()) - MARGIN, 0), max(int(ys.min()) - MARGIN, 0)
+        x1, y1 = min(int(xs.max()) + 1 + MARGIN, w), min(int(ys.max()) + 1 + MARGIN, h)
+        if (x0, y0, x1, y1) == (0, 0, w, h):
+            continue
+        new = [c[y0:y1, x0:x1] for c in cells]
+        for k, (c, n) in enumerate(zip(cells, new)):  # put back where it was cut from, each cell is the old one
+            back = np.zeros_like(c)
+            back[y0:y1, x0:x1] = n
+            assert (back[..., 3] == c[..., 3]).all() and (back[c[..., 3] > 0] == c[c[..., 3] > 0]).all(), (png, k)
+        img, wrapped = sheet(new)
+        e.pop("cols", None)
+        if wrapped:
+            e["cols"] = wrapped
+        e["cell"], e["anchor"] = [x1 - x0, y1 - y0], [e["anchor"][0] - x0, e["anchor"][1] - y0]
+        img.save(png)
+        after += img.width * img.height * 4 - old.shape[0] * old.shape[1] * 4
+    if after != before:
+        text = json.dumps(man, indent=1) + "\n"
+        man_path.write_bytes(text.replace("\n", "\r\n" if b"\r\n" in raw else "\n").encode("utf-8"))
+    return before, after
+
+
 if __name__ == "__main__":
     print("WRAP SLASH OK", recut())
+    for d in sorted((ROOT / "art/fx").glob("*/slash.json")):
+        b, a = crop(d.parent)
+        print(f"CROP SLASH OK {d.parent.name}: {b / 1e6:.1f} -> {a / 1e6:.1f} MB in memory")

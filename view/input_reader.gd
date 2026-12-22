@@ -25,6 +25,7 @@ static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept
 static var _dirs := {}  # last key wins: slot -> [left, right, up, down held last frame, x winner, y winner (-1, 0, 1)]
 static var keys_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the process frame a keyboard last gave a button or a push through read()
 const KEYS_FRESH := 600  # a keyboard that gave input this many frames ago (10 s) is still a player's: a stray click expires
+static var pads_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the same for the gamepad in each seat
 
 
 ## A keyboard's seat is a player's if it gave input in the last KEYS_FRESH frames (decision 156).
@@ -93,7 +94,29 @@ static func read(player: int, frozen := false) -> int:
 	if pad < 0:
 		return keys if keys >= 0 else InputFrame.NEUTRAL
 	var from_pad: int = pad_frame(Bindings.device(player, "pad"), _held.bind(pad), _stick.bind(pad), player * 2 + 1, frozen)
+	if InputFrame.buttons(from_pad) != 0 or maxi(absi(InputFrame.stick_x(from_pad)), absi(InputFrame.stick_y(from_pad))) >= RIGHT_PUSHED:  # no drift
+		pads_used[player] = Engine.get_process_frames()
 	return from_pad if keys < 0 else merge(keys, from_pad)
+
+
+## Two people in one seat: keyboard `player` and the gamepad seated with it both gave input through read() in the
+## last KEYS_FRESH frames (a pad's first press seats it beside keyboard 1 when the keys have not been played yet,
+## and then both steered P1). The pad moves to the first free seat after it whose keyboard is not played; returns
+## that seat, or -1. The fighter select asks, where seats are settled (its Enter and arrows count as keyboard 1's
+## input too); mid-fight nobody is moved to another fighter.
+## shortcut: one person who uses a pad and that seat's keys inside 10 s on the select is taken for two and his pad
+## moves, with no way back; tell a pad's own person apart if that is ever reported.
+static func split(player: int) -> int:
+	if _pad(player) < 0 or not played(player) or Engine.get_process_frames() - pads_used[player] > KEYS_FRESH:
+		return -1
+	for s in range(player + 1, seats.size()):
+		if seats[s] == -1 and not played(s):
+			seats[s] = seats[player]
+			seats[player] = -1
+			_attack.erase(player * 2 + 1)  # light attack's memory goes with the pad, as in leave()
+			pads_used[player] = -KEYS_FRESH - 1
+			return s
+	return -1
 
 
 ## Online every local device is this one player's: player 1's keyboard and gamepad, merged with every other seated pad

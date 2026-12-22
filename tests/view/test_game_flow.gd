@@ -17,9 +17,14 @@ func before_all() -> void:
 func after_each() -> void:
 	InputReader.seats.fill(-1)
 	InputReader._left.clear()
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)  # Enter on the fighter select marks keyboard 1 played
 	Main.cpu_mode = Bot.Mode.FIGHT  # static: F6's mode would stay for the tests after this one
 	Menu.online = WebRtcTransport.works()
+	Menu.last_code = ""
 	Hud.dev = true
+	if Main.last_path != "":
+		DirAccess.remove_absolute(Main.last_path)
+	Main.last_path = ""  # headless keeps no last picks (view/main.gd): one test below turns it on
 
 
 func after_all() -> void:
@@ -288,6 +293,46 @@ func test_the_hosts_dpad_sets_the_input_delay() -> void:
 	assert_eq(game.net.delay_choice, 1, "from auto (-1), two up")
 	_pad(game, JOY_BUTTON_DPAD_LEFT)
 	assert_eq(game.net.delay_choice, 0, "one down")
+	await wait_process_frames(1)
+
+
+## Swarm sound #3: online has no pause panel, so F8 opens the controls screen, which has the volumes, over the room.
+func test_f8_online_opens_the_controls_with_the_volumes() -> void:
+	var game := _game()
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	_tick(game, 2)
+	assert_string_contains(game.hud.banner, "F8: sound and controls", "the lobby says so")
+	_key(game, KEY_F8)
+	assert_not_null(game.controls)
+	assert_eq(game.controls.find_children("*", "HSlider", true, false).size(), 2, "Music and Effects")
+	_tick(game, 2)  # the room ticks on behind it
+	_pad(game, JOY_BUTTON_DPAD_RIGHT)
+	_pad(game, JOY_BUTTON_START)
+	assert_eq([game.net.delay_choice, game.net.session], [-1, null], "a pad on that screen sets no delay and starts no match")
+	game.controls.back.emit()
+	assert_null(game.controls)
+	assert_not_null(game.net, "still in the room")
+	await wait_process_frames(1)
+
+
+## Swarm sound #9: leaving the window pauses a local fight a person plays; CPUs alone fight on, and so does a room.
+func test_leaving_the_window_pauses_a_local_fight_only() -> void:
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	_tick(game, 5)
+	game._close_versus()
+	game.cpu_args.assign([0, 1, 2, 3])
+	game.notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_null(game.pause, "CPUs alone: a recording runs on")
+	game.cpu_args.clear()
+	game.notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_not_null(game.pause, "paused")
+	game._close_menu()
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	game.notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_null(game.pause, "online nobody can pause")
 	await wait_process_frames(1)
 
 
@@ -805,4 +850,153 @@ func test_esc_on_the_menu_goes_back_to_the_title() -> void:
 	esc.pressed = true
 	game.menu._input(esc)
 	assert_not_null(game.title, "the title again")
+	await wait_process_frames(1)
+
+
+## One on one, the friend dropping ended the room. Now the host is back in his lobby (NetGame._to_lobby): behind it is
+## a fresh fight, not the stopped match or its results, and the banner is the lobby's again.
+func test_the_host_left_alone_is_back_in_his_lobby_over_a_fresh_fight() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	var friend := LoopbackTransport.new(hub, 1)
+	game.net._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	_tick(game, 2)
+	var fought: Sim = game.sim
+	assert_eq(fought, game.net.session.sim, "the match is on screen")
+	friend.close()  # his tab is gone
+	_tick(game, 3)
+	assert_eq([game.net.session, game.net.over], [null, ""], "the room lives, in the lobby")
+	assert_true(game.sim != fought and game.sim.start_left == Sim.START_COUNT, "a fresh fight behind it")
+	assert_null(game.versus, "no splash left over")
+	assert_string_contains(game.hud.banner, "Waiting for a friend to join...")
+	assert_eq(game.hud._message, "Nobody else is left: the room is open again, same code")
+
+
+## The desync ending was written for developers ("DESYNC at frame 1230 (mine ..., theirs ...)") and its report went
+## to the browser's console only. It says what happened, and C copies the report.
+func test_a_desync_ends_in_plain_words_and_c_copies_the_report() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	LoopbackTransport.new(hub, 1)
+	game.net._begin(11, 0, 1, PackedInt32Array([0, 1]))
+	_tick(game, 2)
+	game.net.session.desync = {"frame": 1, "mine": 2, "theirs": 3, "peer": 1}
+	_tick(game)
+	assert_eq(game.net.over, "The two games fell out of step, so the match was stopped.\nPress C to copy a report")
+	_key(game, KEY_C)
+	assert_string_contains(game.hud._message, "Report copied")
+
+
+## Swarm, menus #1: a third or fourth pad that joined while the fighter select was up got no seat on it (the select's
+## seats were fixed when it opened), and the fight started without it.
+func test_a_pad_that_joins_on_the_fighter_select_gets_a_seat_and_a_fighter() -> void:
+	Main.human_seats.clear()  # static: another test may have made seat 2 a person
+	var game := _game()
+	game.menu.local.emit()
+	assert_eq(game.chooser._cpu.size(), 2)
+	InputReader.seats.assign([-1, -1, 7, -1])  # as _pad_join seats a third pad
+	game.chooser._refresh()
+	assert_eq(game.chooser._cpu, [false, true, false] as Array[bool], "seat 3 is on the select, a person's")
+	game.chooser.chosen.emit(game.picks.slice(0, 3))
+	game.picker.chosen.emit("swamp")
+	assert_eq(game.sim.fighters.size(), 3, "and he fights")
+	await wait_process_frames(1)
+
+
+## Swarm, menus #13: a pad-only seat whose pad came out on the select could never pick, so the select could never be
+## confirmed, and the seat could not be taken away. It is the CPU's now, which can.
+func test_a_pad_pulled_on_the_fighter_select_leaves_a_cpu_seat() -> void:
+	Main.human_seats.clear()
+	var game := _game()
+	InputReader.seats.assign([-1, -1, 7, -1])
+	game.count = 3
+	game._restart()  # as _pad_join does: the fight behind the menu has three fighters too
+	game.menu.local.emit()
+	assert_false(game.chooser._cpu[2], "P3 on his pad")
+	game._on_pad(7, false)
+	game.chooser._refresh()
+	assert_true(game.chooser._cpu[2] and game.chooser.can_remove(2), "his pad is out: the CPU's seat, which can go")
+	game.chooser.picked[0] = true
+	assert_true(game.chooser.all_ready(), "and the select can end")
+	await wait_process_frames(1)
+
+
+## Swarm, menus #14 and #26: in an exported release F3 (the paper doll), F5 (reload and restart) and, mid-fight, F7
+## (one more fighter and a restart) did their work for any player who touched them, with no question.
+func test_a_release_build_keeps_f3_f5_and_mid_fight_f7_from_players() -> void:
+	Hud.dev = false
+	var game := _game()
+	game._close_menu()  # the fight at once
+	var fight: Sim = game.sim
+	for code: Key in [KEY_F3, KEY_F5, KEY_F7]:
+		_key(game, code)
+	assert_eq([game.use_doll, game.sim == fight, game.count], [false, true, 2], "nothing changed")
+	game.sim.fighters[1].lives = 0
+	_tick(game, 3)
+	_key(game, KEY_F7)
+	assert_eq(game.count, 3, "after the win F7 still adds a fighter: nothing is lost by it")
+	assert_false(Hud.DEBUG_KEYS.replace(Hud.DEV_KEYS, "").contains("F5"), "and the release hint names neither")
+	await wait_process_frames(1)
+
+
+## Swarm, menus #15: the fighters, the stocks and the stage were back at the defaults after leaving an online room
+## (the scene loads again) and at every start. They are kept in a file; a file that makes no sense changes nothing.
+func test_the_last_picks_stocks_and_stage_are_kept() -> void:
+	Main.last_path = "user://test_last_%d.json" % OS.get_process_id()
+	var known: PackedStringArray = Sim.fighter_list()
+	var game := _game()
+	game.menu.local.emit()
+	game.chooser.chosen.emit(PackedStringArray([known[1], known[0]]))
+	game.picker.stocks = 5
+	game.picker.chosen.emit("fjord")
+	var again := _game()  # the scene loaded again, or the next run
+	assert_eq([again.picks[0], again.picks[1], again.lives_arg, again.stage_id], [known[1], known[0], 5, "fjord"])
+	var file := FileAccess.open(Main.last_path, FileAccess.WRITE)
+	file.store_string('{"picks": ["nobody", "x", "y", "z"], "lives": 2.5, "stage": "the moon"}')
+	file.close()
+	var third := _game()
+	assert_eq([third.picks[0], third.lives_arg, third.stage_id], ["gladiator", 0, StageView.IDS[0]], "a bad file: the defaults")
+	await wait_process_frames(1)
+
+
+## Swarm, menus #16 (ENHANCEMENTS 10): a local fight ran on when the window lost focus. It pauses; not just after F11,
+## whose change of window mode can blink the focus.
+func test_a_local_fight_pauses_when_the_window_loses_focus() -> void:
+	var game := _game()
+	game._notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_null(game.pause, "the menu is up: nothing to pause")
+	game._close_menu()
+	game._f11_at = Engine.get_physics_frames()
+	game._notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_null(game.pause, "F11 just now: its own blink does not pause")
+	game._f11_at = -99
+	game._notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_not_null(game.pause, "the fight is paused")
+	await wait_process_frames(1)
+
+
+## Swarm, menus #9: the lobby named no way out, and told a pad player to press Enter.
+func test_the_lobby_says_how_to_leave() -> void:
+	var game := _game()
+	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
+	_tick(game, 2)
+	assert_eq([game.net.net.me, game.net.session], [0, null], "the host, in the lobby")
+	assert_string_contains(game.hud.banner, "Esc or Back: leave")
+	assert_eq(game.hud.banner.find("Press Enter"), -1, "Enter is not the only way to start")
+	await wait_process_frames(1)
+
+
+## Swarm, menus #11: after a local match the results offer the fighter select too, not only by way of the stage select.
+func test_the_results_offer_change_fighters_offline() -> void:
+	var game := _game()
+	game._close_menu()
+	game.sim.fighters[1].lives = 0
+	_tick(game, 5 + Main.RESULTS_AT)
+	assert_not_null(game.results, "the results")
+	assert_eq(game.results._buttons.size(), 3, "Again, Choose a stage, Change fighters")
+	assert_eq(game.results._buttons[0].text, "Again", "Again is still first")
+	game.results.fighters.emit()
+	assert_not_null(game.chooser, "the fighter select")
 	await wait_process_frames(1)

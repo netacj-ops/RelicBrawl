@@ -21,6 +21,7 @@ func before_each() -> void:
 	InputReader._left.clear()
 	InputReader._dirs.clear()
 	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)
+	InputReader.pads_used.fill(-InputReader.KEYS_FRESH - 1)
 	Bindings.players = Bindings.defaults()
 	InputReader._attack.clear()
 
@@ -169,6 +170,28 @@ func test_a_lone_pad_plays_against_the_keyboard() -> void:
 	assert_eq(InputReader.join(PAD), 0, "no other seat free: it shares keyboard 1's, as before")
 
 
+## A friend on the keyboard and one on a pad: the pad's first press seated it beside keyboard 1 (nobody had played the
+## keys yet), and both steered P1. Once both have given input the pad takes the next seat; a pad alone never moves,
+## and a replug does not put it back beside the keyboard.
+func test_a_pad_and_a_keyboard_in_one_seat_are_two_people() -> void:
+	assert_eq(InputReader.join(PAD), 0, "the pad's first press: player 1, beside keyboard 1")
+	_btn(JOY_BUTTON_B)
+	InputReader.read(0)
+	_btn(JOY_BUTTON_B, false)
+	assert_eq(InputReader.split(0), -1, "only the pad has played: a lone pad player keeps seat 1")
+	_key(KEY_D)
+	InputReader.read(0)
+	_key(KEY_D, false)
+	assert_eq(InputReader.split(0), 1, "the keyboard played too: two people, the pad moves to seat 2")
+	assert_eq(InputReader.seats, [-1, PAD, -1, -1] as Array[int])
+	assert_eq(InputReader.split(0), -1, "and nothing more to move")
+	InputReader.leave(PAD)
+	assert_eq(InputReader.join(PAD), 1, "replugged: its own seat")
+	InputReader.leave(PAD)
+	InputReader.keys_used[1] = Engine.get_process_frames()
+	assert_eq(InputReader.join(PAD), 1, "its own seat again though keyboard 2 was played: mid-fight nobody is moved to another fighter")
+
+
 ## Decision 159: the right stick by the pad's mode. Smash (the default) aims a smash; Tilt holds Attack and Special
 ## holds Special, aimed that way and the left stick left alone; the sim reads the aim as AIM_STICK: past a tilt, under
 ## every flick, crouch and smash.
@@ -262,7 +285,7 @@ func test_keyboard_1s_real_keys_give_its_frames() -> void:
 	for code: Key in buttons:
 		_key(code)
 		assert_eq(InputReader.read(0), InputFrame.pack(buttons[code], 0, 0, NONE, true), OS.get_keycode_string(code))
-		assert_eq(InputReader.read(1), InputFrame.NEUTRAL, "%s: keyboard 2 does not see it" % OS.get_keycode_string(code))
+		assert_eq(InputReader.read(1), InputFrame.pack(0, 0, 0, InputFrame.C_NONE, true), "%s: keyboard 2 does not see it" % OS.get_keycode_string(code))
 		_key(code, false)
 	_key(KEY_W)
 	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, -127, NONE, true), "W: the stick up, a stick jump")
@@ -277,27 +300,29 @@ func test_keyboard_1s_real_keys_give_its_frames() -> void:
 	assert_eq(InputReader.read(0), InputFrame.pack(0, -86, 86, NONE, true), "A after D: the last key wins (decision 157)")
 
 
-## Keyboard 2's default keys: no stick jump, no light attack.
+## Keyboard 2's default keys: the number pad, or the letters a laptop has; up jumps, no light attack.
 func test_keyboard_2s_real_keys_give_its_frames() -> void:
+	var NONE := InputFrame.C_NONE
 	var buttons := {KEY_KP_0: InputFrame.JUMP, KEY_KP_1: InputFrame.ATTACK, KEY_KP_3: InputFrame.SHIELD,
-		KEY_KP_2: InputFrame.SPECIAL, KEY_KP_5: InputFrame.GRAB}
+		KEY_KP_2: InputFrame.SPECIAL, KEY_KP_5: InputFrame.GRAB, KEY_N: InputFrame.ATTACK, KEY_M: InputFrame.SPECIAL,
+		KEY_J: InputFrame.SMASH, KEY_H: InputFrame.SHIELD, KEY_L: InputFrame.GRAB}
 	for code: Key in buttons:
 		_key(code)
-		assert_eq(InputReader.read(1), InputFrame.pack(buttons[code], 0, 0), OS.get_keycode_string(code))
+		assert_eq(InputReader.read(1), InputFrame.pack(buttons[code], 0, 0, NONE, true), OS.get_keycode_string(code))
 		assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 0, InputFrame.C_NONE, true),
 			"%s: keyboard 1 does not see it" % OS.get_keycode_string(code))
 		_key(code, false)
 	_key(KEY_LEFT)
 	_key(KEY_KP_ADD)
 	_key(KEY_UP)
-	assert_eq(InputReader.read(1), InputFrame.pack(0, -86, -86), "Numpad Add + Left + Up: 86 on both axes")
+	assert_eq(InputReader.read(1), InputFrame.pack(0, -86, -86, NONE, true), "Numpad Add + Left + Up: 86 on both axes")
 	_key(KEY_KP_ADD, false)
 	_key(KEY_KP_4)
-	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, -127, 0, InputFrame.C_UP),
+	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, -127, 0, InputFrame.C_UP, true),
 		"Numpad 4 + Left + Up: aimed up, the stick's y reads 0, Left still moves")
 	_key(KEY_UP, false)
 	_key(KEY_RIGHT)
-	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_RIGHT),
+	assert_eq(InputReader.read(1), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_RIGHT, true),
 		"Right after Left: the last key wins, the push and the aim (decision 157)")
 
 

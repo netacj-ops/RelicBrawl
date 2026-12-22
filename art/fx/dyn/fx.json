@@ -1,0 +1,1202 @@
+{
+ "_note": "The dynamic effects' sheets (tools/art/fx/dyn/build_dyn.py). As art/fx/fx.json, and: `rows` directions, each `vars` times with another seed (row = var * rows + direction). Code-drawn on pixelfx's core (MIT, ../CREDITS_pixelfx.txt).",
+ "fx": {
+  "mark_bronze_0": {
+   "file": "mark_bronze_0.png",
+   "cell": [
+    10,
+    12
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    4,
+    6
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, bronze, size step 0: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_bronze_1": {
+   "file": "mark_bronze_1.png",
+   "cell": [
+    17,
+    20
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    7,
+    10
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, bronze, size step 1: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_bronze_2": {
+   "file": "mark_bronze_2.png",
+   "cell": [
+    27,
+    32
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    11,
+    16
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, bronze, size step 2: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_bronze_3": {
+   "file": "mark_bronze_3.png",
+   "cell": [
+    37,
+    44
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    15,
+    22
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, bronze, size step 3: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_bronze_4": {
+   "file": "mark_bronze_4.png",
+   "cell": [
+    48,
+    58
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    19,
+    29
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, bronze, size step 4: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_bronze_5": {
+   "file": "mark_bronze_5.png",
+   "cell": [
+    61,
+    74
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    24,
+    37
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, bronze, size step 5: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_steel_0": {
+   "file": "mark_steel_0.png",
+   "cell": [
+    10,
+    12
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    4,
+    6
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, steel, size step 0: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_steel_1": {
+   "file": "mark_steel_1.png",
+   "cell": [
+    17,
+    20
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    7,
+    10
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, steel, size step 1: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_steel_2": {
+   "file": "mark_steel_2.png",
+   "cell": [
+    27,
+    32
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    11,
+    16
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, steel, size step 2: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_steel_3": {
+   "file": "mark_steel_3.png",
+   "cell": [
+    37,
+    44
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    15,
+    22
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, steel, size step 3: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_steel_4": {
+   "file": "mark_steel_4.png",
+   "cell": [
+    48,
+    58
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    19,
+    29
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, steel, size step 4: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_steel_5": {
+   "file": "mark_steel_5.png",
+   "cell": [
+    61,
+    74
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    24,
+    37
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, steel, size step 5: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_silver_0": {
+   "file": "mark_silver_0.png",
+   "cell": [
+    10,
+    12
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    4,
+    6
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, silver, size step 0: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_silver_1": {
+   "file": "mark_silver_1.png",
+   "cell": [
+    17,
+    20
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    7,
+    10
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, silver, size step 1: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_silver_2": {
+   "file": "mark_silver_2.png",
+   "cell": [
+    27,
+    32
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    11,
+    16
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, silver, size step 2: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_silver_3": {
+   "file": "mark_silver_3.png",
+   "cell": [
+    37,
+    44
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    15,
+    22
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, silver, size step 3: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_silver_4": {
+   "file": "mark_silver_4.png",
+   "cell": [
+    48,
+    58
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    19,
+    29
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, silver, size step 4: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_silver_5": {
+   "file": "mark_silver_5.png",
+   "cell": [
+    61,
+    74
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    24,
+    37
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, silver, size step 5: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_flint_0": {
+   "file": "mark_flint_0.png",
+   "cell": [
+    6,
+    6
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    3,
+    3
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, flint, size step 0: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_flint_1": {
+   "file": "mark_flint_1.png",
+   "cell": [
+    11,
+    11
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    5,
+    6
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, flint, size step 1: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_flint_2": {
+   "file": "mark_flint_2.png",
+   "cell": [
+    17,
+    17
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    8,
+    8
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, flint, size step 2: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_flint_3": {
+   "file": "mark_flint_3.png",
+   "cell": [
+    21,
+    22
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    10,
+    11
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, flint, size step 3: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_flint_4": {
+   "file": "mark_flint_4.png",
+   "cell": [
+    28,
+    29
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    13,
+    14
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, flint, size step 4: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_flint_5": {
+   "file": "mark_flint_5.png",
+   "cell": [
+    36,
+    37
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    17,
+    18
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, flint, size step 5: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_iron_0": {
+   "file": "mark_iron_0.png",
+   "cell": [
+    6,
+    6
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    3,
+    3
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, iron, size step 0: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_iron_1": {
+   "file": "mark_iron_1.png",
+   "cell": [
+    11,
+    11
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    5,
+    6
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, iron, size step 1: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_iron_2": {
+   "file": "mark_iron_2.png",
+   "cell": [
+    17,
+    17
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    8,
+    8
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, iron, size step 2: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_iron_3": {
+   "file": "mark_iron_3.png",
+   "cell": [
+    21,
+    22
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    10,
+    11
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, iron, size step 3: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_iron_4": {
+   "file": "mark_iron_4.png",
+   "cell": [
+    28,
+    29
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    13,
+    14
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, iron, size step 4: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_iron_5": {
+   "file": "mark_iron_5.png",
+   "cell": [
+    36,
+    37
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    17,
+    18
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, iron, size step 5: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_dull_0": {
+   "file": "mark_dull_0.png",
+   "cell": [
+    8,
+    7
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    4,
+    3
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, dull, size step 0: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_dull_1": {
+   "file": "mark_dull_1.png",
+   "cell": [
+    15,
+    14
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    8,
+    7
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, dull, size step 1: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_dull_2": {
+   "file": "mark_dull_2.png",
+   "cell": [
+    22,
+    23
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    11,
+    12
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, dull, size step 2: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_dull_3": {
+   "file": "mark_dull_3.png",
+   "cell": [
+    31,
+    31
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    16,
+    16
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, dull, size step 3: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_dull_4": {
+   "file": "mark_dull_4.png",
+   "cell": [
+    41,
+    41
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    20,
+    20
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, dull, size step 4: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "mark_dull_5": {
+   "file": "mark_dull_5.png",
+   "cell": [
+    53,
+    51
+   ],
+   "frames": 6,
+   "ticks": 2,
+   "anchor": [
+    26,
+    26
+   ],
+   "rows": 5,
+   "vars": 1,
+   "hold_cell": 1,
+   "alpha": 1.0,
+   "use": "a hit's mark, dull, size step 5: rows by the blow's elevation",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "spray_0": {
+   "file": "spray_0.png",
+   "cell": [
+    31,
+    53
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "anchor": [
+    5,
+    24
+   ],
+   "rows": 5,
+   "vars": 3,
+   "hold_cell": 0,
+   "alpha": 1.0,
+   "use": "sparks thrown along a blow, amount 0: rows by its elevation, greys the view tints",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "spray_1": {
+   "file": "spray_1.png",
+   "cell": [
+    48,
+    78
+   ],
+   "frames": 9,
+   "ticks": 2,
+   "anchor": [
+    9,
+    35
+   ],
+   "rows": 5,
+   "vars": 3,
+   "hold_cell": 0,
+   "alpha": 1.0,
+   "use": "sparks thrown along a blow, amount 1: rows by its elevation, greys the view tints",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "spray_2": {
+   "file": "spray_2.png",
+   "cell": [
+    69,
+    116
+   ],
+   "frames": 9,
+   "ticks": 2,
+   "anchor": [
+    11,
+    53
+   ],
+   "rows": 5,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 1.0,
+   "use": "sparks thrown along a blow, amount 2: rows by its elevation, greys the view tints",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "spray_3": {
+   "file": "spray_3.png",
+   "cell": [
+    84,
+    141
+   ],
+   "frames": 11,
+   "ticks": 2,
+   "anchor": [
+    15,
+    63
+   ],
+   "rows": 5,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 1.0,
+   "use": "sparks thrown along a blow, amount 3: rows by its elevation, greys the view tints",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "trail_0": {
+   "file": "trail_0.png",
+   "cell": [
+    12,
+    12
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "anchor": [
+    5,
+    6
+   ],
+   "rows": 1,
+   "vars": 3,
+   "hold_cell": 0,
+   "alpha": 0.42,
+   "use": "a launch's smoke, size step 0 by his speed",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "trail_1": {
+   "file": "trail_1.png",
+   "cell": [
+    18,
+    19
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "anchor": [
+    9,
+    10
+   ],
+   "rows": 1,
+   "vars": 3,
+   "hold_cell": 0,
+   "alpha": 0.42,
+   "use": "a launch's smoke, size step 1 by his speed",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "trail_2": {
+   "file": "trail_2.png",
+   "cell": [
+    28,
+    29
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "anchor": [
+    13,
+    16
+   ],
+   "rows": 1,
+   "vars": 3,
+   "hold_cell": 0,
+   "alpha": 0.42,
+   "use": "a launch's smoke, size step 2 by his speed",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_billow_land": {
+   "file": "gnd_billow_land.png",
+   "cell": [
+    73,
+    14
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    38,
+    13
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "billow floor, land: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_billow_slam": {
+   "file": "gnd_billow_slam.png",
+   "cell": [
+    102,
+    20
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    55,
+    19
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "billow floor, slam: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_billow_jump": {
+   "file": "gnd_billow_jump.png",
+   "cell": [
+    50,
+    9
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    25,
+    8
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "billow floor, jump: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_billow_dash": {
+   "file": "gnd_billow_dash.png",
+   "cell": [
+    47,
+    12
+   ],
+   "frames": 18,
+   "ticks": 2,
+   "anchor": [
+    43,
+    11
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "billow floor, dash: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_powder_land": {
+   "file": "gnd_powder_land.png",
+   "cell": [
+    60,
+    35
+   ],
+   "frames": 23,
+   "ticks": 2,
+   "anchor": [
+    29,
+    34
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "powder floor, land: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_powder_slam": {
+   "file": "gnd_powder_slam.png",
+   "cell": [
+    84,
+    37
+   ],
+   "frames": 23,
+   "ticks": 2,
+   "anchor": [
+    43,
+    36
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "powder floor, slam: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_powder_jump": {
+   "file": "gnd_powder_jump.png",
+   "cell": [
+    41,
+    33
+   ],
+   "frames": 23,
+   "ticks": 2,
+   "anchor": [
+    22,
+    32
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "powder floor, jump: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_powder_dash": {
+   "file": "gnd_powder_dash.png",
+   "cell": [
+    40,
+    35
+   ],
+   "frames": 23,
+   "ticks": 2,
+   "anchor": [
+    34,
+    34
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "powder floor, dash: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_grit_land": {
+   "file": "gnd_grit_land.png",
+   "cell": [
+    66,
+    12
+   ],
+   "frames": 13,
+   "ticks": 2,
+   "anchor": [
+    29,
+    11
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "grit floor, land: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_grit_slam": {
+   "file": "gnd_grit_slam.png",
+   "cell": [
+    77,
+    21
+   ],
+   "frames": 13,
+   "ticks": 2,
+   "anchor": [
+    34,
+    20
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "grit floor, slam: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_grit_jump": {
+   "file": "gnd_grit_jump.png",
+   "cell": [
+    39,
+    8
+   ],
+   "frames": 13,
+   "ticks": 2,
+   "anchor": [
+    15,
+    7
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "grit floor, jump: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_grit_dash": {
+   "file": "gnd_grit_dash.png",
+   "cell": [
+    39,
+    13
+   ],
+   "frames": 13,
+   "ticks": 2,
+   "anchor": [
+    35,
+    12
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "grit floor, dash: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_splash_land": {
+   "file": "gnd_splash_land.png",
+   "cell": [
+    104,
+    26
+   ],
+   "frames": 16,
+   "ticks": 2,
+   "anchor": [
+    49,
+    22
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "splash floor, land: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_splash_slam": {
+   "file": "gnd_splash_slam.png",
+   "cell": [
+    179,
+    41
+   ],
+   "frames": 21,
+   "ticks": 2,
+   "anchor": [
+    85,
+    36
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "splash floor, slam: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_splash_jump": {
+   "file": "gnd_splash_jump.png",
+   "cell": [
+    52,
+    16
+   ],
+   "frames": 13,
+   "ticks": 2,
+   "anchor": [
+    23,
+    12
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "splash floor, jump: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_splash_dash": {
+   "file": "gnd_splash_dash.png",
+   "cell": [
+    65,
+    25
+   ],
+   "frames": 16,
+   "ticks": 2,
+   "anchor": [
+    55,
+    22
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "splash floor, dash: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_soft_land": {
+   "file": "gnd_soft_land.png",
+   "cell": [
+    49,
+    23
+   ],
+   "frames": 19,
+   "ticks": 2,
+   "anchor": [
+    29,
+    22
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "soft floor, land: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_soft_slam": {
+   "file": "gnd_soft_slam.png",
+   "cell": [
+    74,
+    25
+   ],
+   "frames": 20,
+   "ticks": 2,
+   "anchor": [
+    35,
+    24
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "soft floor, slam: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_soft_jump": {
+   "file": "gnd_soft_jump.png",
+   "cell": [
+    35,
+    24
+   ],
+   "frames": 21,
+   "ticks": 2,
+   "anchor": [
+    18,
+    23
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "soft floor, jump: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  },
+  "gnd_soft_dash": {
+   "file": "gnd_soft_dash.png",
+   "cell": [
+    37,
+    23
+   ],
+   "frames": 19,
+   "ticks": 2,
+   "anchor": [
+    32,
+    22
+   ],
+   "rows": 1,
+   "vars": 2,
+   "hold_cell": 0,
+   "alpha": 0.6,
+   "use": "soft floor, dash: near-white, the view tints it to the stage",
+   "source": "tools/art/fx/dyn (pixelfx core)"
+  }
+ }
+}

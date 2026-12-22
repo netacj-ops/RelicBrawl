@@ -3,15 +3,6 @@
  "anims": {
   "nair": {
    "f08": {"blade": [25, -55, 19, -42], "why": "the highlight is too broken to find; read off the drawing"}
-  },
-  "roll_f": {
-   "f05": {"gate": "6 px under the feet row"},
-   "f06": {"gate": "5 px under the feet row"}
-  },
-  "dsmash": {
-   "f04": {"gate": "8 px under the feet row"},
-   "f05": {"gate": "8 px under the feet row"},
-   "f06": {"gate": "6 px under the feet row"}
   }
  }
 }

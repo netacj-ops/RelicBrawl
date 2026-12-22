@@ -81,8 +81,12 @@ func _hang(stage: Stage) -> void:
 	var away: bool = _left_x() * side <= -_t.ledge_stick and x_age <= fresh
 	var up: bool = _left_y() <= -_t.ledge_stick and y_age <= fresh
 	var down: bool = _left_y() >= _t.ledge_stick and y_age <= fresh
-	if _use(InputFrame.JUMP) or _flick_y(-1, JUMP_STICK, JUMP_FLICK):
+	if _use(InputFrame.JUMP) or (InputFrame.held(_input, InputFrame.TAP_JUMP) and _flick_y(-1, JUMP_STICK, JUMP_FLICK)):
 		_ledge_jump()
+	elif _moves.ledge_attack >= 0 and _use(InputFrame.ATTACK):  # only a fighter whose file has one (Moves.LEDGE_ATTACK)
+		ledge = -1
+		invuln = 0  # the move's own "safe" frames from here
+		_start_special(_moves.ledge_attack)
 	elif _use(InputFrame.SHIELD):
 		_spend(true, true)  # one push, one action (MVP §4.5): a direction held with Shield gives no second dodge after it
 		invuln = getup_decay(ROLL_INVULN, ledge_grabs)

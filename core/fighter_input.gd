@@ -26,6 +26,10 @@ func _read(input: int) -> void:
 	# while an Attack press waits in the freeze the stick's age holds too, so a smash typed in it is a smash after it
 	# (boxes-input review #2); with no press waiting it ages, so a slow push in a freeze is no flick
 	var stick_grow: int = 0 if hitlag > 0 and ((buffer >> _slot_shift(InputFrame.ATTACK)) & NO_PRESS) < _t.buffer else 1
+	if tech_wait > 0:
+		tech_wait -= 1
+	elif hitlag == 0 and state == State.TUMBLE and InputFrame.pressed(input, prev_input, InputFrame.SHIELD):
+		tech_wait = TECH_LOCK  # the tech's press (fighter_physics.gd, _techs); one in the hit's freeze does not count, as in Ultimate
 	x_age = _stick_age(_sx, psx, x_age, stick_grow)
 	y_age = _stick_age(_sy, psy, y_age, stick_grow)
 	_read_flicks(grow)
@@ -102,6 +106,14 @@ func _held_age(age: int, held: bool) -> int:
 	if held and age < _t.buffer:
 		return mini(age, maxi(_t.buffer - HOLD_LIFE, 0))
 	return age
+
+
+## A landing drops the dodge flicks that only the hold rule has kept: a direction held through a jump is no fresh
+## flick, so Shield after it shields. A fresher one waits on: the roll buffered into the landing.
+func _drop_held_flicks() -> void:
+	for slot in 3:  # FLICK_LEFT, FLICK_RIGHT, FLICK_DOWN
+		if ((flicks >> (slot * 4)) & NO_PRESS) >= maxi(_t.buffer - HOLD_LIFE, 0):
+			flicks |= NO_PRESS << (slot * 4)
 
 
 ## Drops a waiting Attack or Smash press: called as he slides off an edge without a jump, so a ground attack's press

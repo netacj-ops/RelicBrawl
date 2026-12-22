@@ -9,14 +9,18 @@ extends Node
 ## from 0 at its row's levels and crossfades with the old over piece_fade_s. A KO ducks the music; the pause lowers it
 ## and muffles it (the Music bus's low-pass). One player lives under the tree's root, so it plays on across a scene
 ## reload (main.gd _leave()); view/main.gd and the title call follow().
-## Volumes (decision 127): the "Music" and "SFX" buses (default_bus_layout.tres), set by the pause panel's sliders
-## through set_volume() and kept in user://audio.json; the slider's level is the bus's, over the table's.
+## Volumes (decision 127): the "Music" and "SFX" buses (default_bus_layout.tres), set by the sliders of the pause
+## panel and the controls screen through set_volume() and kept in user://audio.json; the slider's level is the bus's,
+## over the table's. A slider's place is squared into the level (to_db()), so its half way sounds about half as loud.
 
 const DIR := "res://art/music/"
 const TABLE := DIR + "adaptive.json"
 const BUSES: PackedStringArray = ["Music", "SFX"]
-const DEFAULTS := {"Music": 0.7, "SFX": 1.0}  # with no saved volume: the spec's music slider at 70%
-const VERSION := 1
+const DEFAULTS := {"Music": 0.84, "SFX": 1.0}  # with no saved volume: the spec's music at 70% (0.84 squared)
+const VERSION := 2  # 1 kept each bus's amplitude; 2 keeps its slider's place
+## The fight is heard in the music (swarm sound #1, #2, #5): a table key with "_follow" after its name is used in
+## place of the plain one (tension_db_follow, a row's levels_follow). false: the composer's first levels.
+const FOLLOW := true
 const FIGHT_ROWS: PackedStringArray = ["fight_start", "close", "last_stock"]  # a stage's own piece plays these
 const OPEN_HZ := 20000.0  # the low-pass's cutoff when not paused, where it is switched off
 const QUIET := 0.0001  # linear: -80 dB, a silent stem
@@ -82,8 +86,7 @@ var pause_db := 0.0  # the pause's dip now
 var intensity := 0.0  # the fight's, smoothed: the tension stem follows it
 var _aim := 0.0  # the fight's intensity now
 var _duck_left := 0.0  # s
-var _sim: Sim = null
-var _lives := -1  # the fight's lives left, last heard
+var _fight := false  # a fight is on: a KO ducks
 
 
 static func follow(screen: String, sim: Sim, _settled: int, stage := "", paused := false) -> void:
@@ -127,20 +130,25 @@ func _ready() -> void:
 		p.sound()
 
 
-## This screen and fight's row, the duck on a KO, and the pause. Called every frame.
+## This screen and fight's row, and the pause. Called every frame.
 func hear(screen: String, sim: Sim, stage := "", paused := false) -> void:
-	var lives := -1
-	if sim != null and screen == "fight":
-		lives = 0
-		for f: Fighter in sim.fighters:
-			lives += maxi(f.lives, 0)
-	if sim == _sim and lives >= 0 and _lives >= 0 and lives < _lives:
-		_duck_left = float(table.get("duck_in_s", 0.3)) + float(table.get("duck_hold_s", 1.0))
-	_sim = sim
-	_lives = lives
+	_fight = sim != null and screen == "fight"
 	still = paused
-	_aim = heat(sim, table) if sim != null and screen == "fight" else 0.0
+	_aim = heat(sim, table) if _fight else 0.0
 	set_state(state_of(screen, sim, table), stage)
+
+
+## A KO, from its event (view/hud.gd heard()): online that comes only once confirmed, so no rollback's guessed KO
+## ducks the music, as the predicted lives did.
+static func ko() -> void:
+	if _player != null and is_instance_valid(_player):
+		_player.duck()
+
+
+## The KO's duck, in a fight only.
+func duck() -> void:
+	if _fight:
+		_duck_left = float(table.get("duck_in_s", 0.3)) + float(table.get("duck_hold_s", 1.0))
 
 
 ## The fight's intensity, 0 to 1: the most hurt fighter's % over tension_pct, or 1 when everyone still in is on the
@@ -198,8 +206,9 @@ func set_state(row: String, stage := "") -> void:
 
 
 func _aim_stems(p: Piece) -> void:
-	var levels: Dictionary = table.get("states", {}).get(state, {}).get("levels", {})
-	var span: Array = table.get("tension_db", [-12.0, -3.0])
+	var row: Dictionary = table.get("states", {}).get(state, {})
+	var levels: Dictionary = row.get("levels_follow" if FOLLOW and row.has("levels_follow") else "levels", {})
+	var span: Array = table.get("tension_db_follow" if FOLLOW and table.has("tension_db_follow") else "tension_db", [-12.0, -3.0])
 	for k in p.stems.size():
 		var v: Variant = levels.get(p.stems[k])
 		if v is String:  # "intensity": off at 0, then from span[0] up to span[1]
@@ -239,13 +248,18 @@ func _process(delta: float) -> void:
 		AudioServer.set_bus_effect_enabled(bus, 0, hz < OPEN_HZ - 1.0)  # off when open: no colour on the music
 
 
-## A bus's volume, 0 (off) to 1 (full), as saved.
+## A slider's place, 0 to 1, as the bus's level in dB: squared, so the slider's half way is -12 dB, not -6.
+static func to_db(place: float) -> float:
+	return linear_to_db(maxf(place * place, QUIET))
+
+
+## A bus's volume, 0 (off) to 1 (full), as saved: its slider's place.
 static func get_volume(bus: String) -> float:
 	apply_volumes()
 	return float(_volumes.get(bus, 1.0))
 
 
-## Sets a bus's volume, 0 to 1, and saves it. The pause panel's sliders call this.
+## Sets a bus's volume, 0 to 1, and saves it. The sliders call this (view/pause_panel.gd add_sound()).
 static func set_volume(bus: String, linear: float, keep := true) -> void:
 	apply_volumes()
 	_volumes[bus] = clampf(linear, 0.0, 1.0)
@@ -272,11 +286,14 @@ static func apply_volumes() -> void:
 		_volumes[bus] = DEFAULTS[bus]
 	var json := JSON.new()
 	if FileAccess.file_exists(path) and json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary \
-			and json.data.get("version") == float(VERSION) and json.data.get("volumes") is Dictionary:
+			and json.data.get("version") in [1.0, float(VERSION)] and json.data.get("volumes") is Dictionary:
 		for bus: String in BUSES:
 			var v: Variant = json.data.volumes.get(bus)
 			if v is float:
-				_volumes[bus] = clampf(v, 0.0, 1.0)
+				var place: float = v
+				if json.data.version == 1.0:  # an amplitude: the place that gives it
+					place = sqrt(maxf(place, 0.0))
+				_volumes[bus] = clampf(place, 0.0, 1.0)
 	for bus: String in BUSES:
 		_apply(bus)
 
@@ -284,5 +301,5 @@ static func apply_volumes() -> void:
 static func _apply(bus: String) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	if i >= 0:
-		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(_volumes[bus]), 0.0001)))
+		AudioServer.set_bus_volume_db(i, to_db(float(_volumes[bus])))
 		AudioServer.set_bus_mute(i, float(_volumes[bus]) <= 0.0)

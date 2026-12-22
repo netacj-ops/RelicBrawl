@@ -7,6 +7,53 @@ const NAMES := ["count_3", "count_2", "count_1", "count_go", "game", "menu_move"
 		"ko_glint", "results_reveal", "storm_pass", "storm_drift"]
 
 
+class Ear extends Sfx:
+	var heard: Array = []  # [slot, fighter]
+
+	func play(slot: String, who: int, _frame: int, _x: float, _db := 0.0, _pitch := 1.0) -> void:
+		heard.append([slot, who])
+
+
+## Swarm sound #4, #7: the air jump, the ledge's catch, a roll, a dodge and a grab's reach are heard on entering them,
+## once also when a rollback shows the same step twice; a bounce and an edge slip from their events; a shield is not.
+func test_the_silent_moves_are_heard_once() -> void:
+	const S := Fighter.State
+	var ear := Ear.new()
+	add_child_autofree(ear)
+	var sim := Sim.new(2, 1, 3)
+	var f: Fighter = sim.fighters[0]
+	var none: Array[Dictionary] = []
+	var view := Rect2(0, 0, 480, 270)
+	f.state = S.AIR
+	f.state_frame = 5
+	ear.moves(none, sim.fighters, 100, view)
+	assert_eq(ear.heard, [], "the first look: nothing")
+	for again in 2:  # the second time is a rollback's: the jump taken back and stepped again
+		f.jumps_left -= 1
+		f.state_frame = 6
+		ear.moves(none, sim.fighters, 101, view)
+		assert_eq(ear.heard, [["jump", 0]], "the air jump, once")
+		f.jumps_left += 1
+		f.state_frame = 5
+		ear.moves(none, sim.fighters, 100, view)
+	var frame := 200
+	for row: Array in [[S.ROLL_F, "whiff_light"], [S.AIR_DODGE, "whiff_light"], [S.GRAB, "whiff_light"], [S.LEDGE_HANG, "grab"], [S.SHIELD, ""]]:
+		f.state = S.IDLE
+		ear.moves(none, sim.fighters, frame, view)
+		ear.heard.clear()
+		f.state = row[0]
+		f.state_frame = 0
+		ear.moves(none, sim.fighters, frame + 1, view)
+		assert_eq(ear.heard, [] if row[1] == "" else [[row[1], 0]], "state %d" % row[0])
+		frame += 10
+	ear.heard.clear()
+	ear.moves([{"type": "bounce", "player": 1, "x": 0, "y": 0, "surface": 1}, {"type": "edge_slip", "player": 0, "x": 0, "y": 0, "facing": 1}] as Array[Dictionary],
+			sim.fighters, 300, view)
+	assert_eq(ear.heard, [["body_fall", 1], ["land", 0]], "a wall and an edge")
+	for slot: String in ["jump", "whiff_light", "grab", "body_fall", "land"]:
+		assert_true(ear.takes.has(slot), "its takes: " + slot)
+
+
 func test_every_ui_sound_has_its_file() -> void:
 	for name: String in NAMES:
 		assert_true(ResourceLoader.exists(Sfx.UI_DIR + name + ".ogg"), name)

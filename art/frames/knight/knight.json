@@ -2095,10 +2095,10 @@
     2,
     5,
     6,
+    16,
     17,
     18,
     20,
-    21,
     22,
     23,
     26,
@@ -2119,15 +2119,15 @@
      -1
     ],
     [
+     -24,
      -25,
-     -25,
-     -68,
+     -67,
      -24
     ],
     [
-     -26,
      -25,
-     -68,
+     -25,
+     -67,
      -24
     ],
     [
@@ -2149,22 +2149,22 @@
      -13
     ],
     [
-     -23,
+     -22,
      -23,
      -60,
      0
     ],
     null,
     [
-     32,
+     33,
      -23,
      62,
      -2
     ],
     [
-     34,
+     35,
      -26,
-     68,
+     69,
      -15
     ],
     [
@@ -2176,13 +2176,13 @@
     [
      34,
      -31,
-     72,
+     73,
      -38
     ],
     [
      34,
      -30,
-     71,
+     72,
      -37
     ],
     [
@@ -2192,19 +2192,19 @@
      -59
     ],
     [
-     32,
+     33,
      -47,
-     62,
+     63,
      -74
     ],
     [
-     31,
+     32,
      -41,
-     68,
+     69,
      -59
     ],
     [
-     20,
+     21,
      -39,
      55,
      -50
@@ -2914,39 +2914,18 @@
   },
   "jump": {
    "png": "jump.png",
-   "frames": 9,
+   "frames": 6,
    "at": [
     0,
-    1,
     2,
-    5,
+    4,
     6,
-    7,
     8,
-    9,
     11
    ],
    "len": 14,
    "loop": false,
    "blades": [
-    [
-     26,
-     -15,
-     43,
-     -2
-    ],
-    [
-     -17,
-     -31,
-     -48,
-     -5
-    ],
-    [
-     -17,
-     -31,
-     -48,
-     -5
-    ],
     [
      -27,
      -52,
@@ -2984,7 +2963,7 @@
      -20
     ]
    ],
-   "art_source": "Key-pose route: 6 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
+   "art_source": "Key-pose route: 4 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
   },
   "fall": {
    "png": "fall.png",
@@ -3268,12 +3247,11 @@
   },
   "hit": {
    "png": "hit.png",
-   "frames": 6,
+   "frames": 5,
    "at": [
     0,
     3,
     5,
-    8,
     10,
     12
    ],
@@ -3294,10 +3272,9 @@
      -2
     ],
     null,
-    null,
     null
    ],
-   "art_source": "Key-pose route: 6 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
+   "art_source": "Key-pose route: 5 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
   },
   "knockdown": {
    "png": "knockdown.png",
@@ -5022,6 +4999,56 @@
     null
    ],
    "art_source": "Key-pose route: 5 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
+  },
+  "hurt_air": {
+   "png": "hurt_air.png",
+   "frames": 2,
+   "at": [
+    0,
+    4
+   ],
+   "len": 14,
+   "loop": false,
+   "blades": [
+    [
+     30,
+     -52,
+     68,
+     -46
+    ],
+    [
+     31,
+     -52,
+     68,
+     -46
+    ]
+   ],
+   "art_source": "Key-pose route: 2 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
+  },
+  "hurt_spike": {
+   "png": "hurt_spike.png",
+   "frames": 2,
+   "at": [
+    0,
+    4
+   ],
+   "len": 14,
+   "loop": false,
+   "blades": [
+    [
+     35,
+     -52,
+     68,
+     -38
+    ],
+    [
+     28,
+     -52,
+     62,
+     -38
+    ]
+   ],
+   "art_source": "Key-pose route: 2 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
   }
  }
 }

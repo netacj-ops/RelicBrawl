@@ -1,6 +1,6 @@
 extends GutTest
 ## The full audit's ANIM-1. MVP §8.6: "Once sim.winner() is not -1 the fight has stopped wherever the winner is: he shows `victory` in any
-## state." The sim stops stepping the fighters on the last KO's frame (§5 step 1), so the view must not go on hiding,
+## state." (Since Poses.GROUNDED_VICTORY: on the ground or on his respawn point; in the air he holds the drawing he had.) The sim stops stepping the fighters on the last KO's frame (§5 step 1), so the view must not go on hiding,
 ## lifting, blinking or trembling the winner by fields that never change again. Played with inputs only.
 
 const S := Fighter.State

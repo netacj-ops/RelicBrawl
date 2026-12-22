@@ -3,7 +3,7 @@ extends Node2D
 ## (view/stage_view.gd), the fighters as drawn frames (view/frame_player.gd) with the paper doll (view/doll.gd) for
 ## anything not drawn yet, the hit effects (view/effects.gd), the HUD (view/hud.gd), the CPU (view/bot.gd) and the
 ## tuning panel. Keys (MVP §2.5): F1 boxes, F2 freeze, . step, F3 drawn frames or doll, F4 tuning, F5 reload the data
-## and restart, F6 CPU mode, F7 fighters, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
+## and restart, F6 CPU mode, F7 fighters, F8 online the controls screen with the volumes, F9 pad stick jump, F11 full screen (on every screen); Esc or Start in a local
 ## fight opens the pause panel (view/pause_panel.gd); after a win Enter or Start is a rematch on the same stage, and Esc
 ## or the pad's Back goes to the stage select.
 ## Starts on the menu (view/menu.gd): Local play (then the stage select, view/stage_select.gd, and the versus splash,
@@ -28,15 +28,18 @@ extends Node2D
 ## Any word but rooms= skips the menu.
 
 const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
+const FOCUS_PAUSE := true  # leaving the window or the tab pauses a local fight that runs; false: it runs on
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
 const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 const PLANTS := {"gladiator": 0.8, "ronin": 0.8}  # where in each half of his run a foot comes down (0.3: the others)
 const ROLLS_BEHIND: PackedStringArray = ["huscarl"]  # drawn behind the others in his forward roll: he steps round the foe's back (the owner's pick)
+const JUMP_BACK := true  # a jump off the ground against his facing shows his jump_back drawings (Warchief, Jarl); false: the one jump for both ways
 const BUBBLE_TWINKLE := preload("res://art/fx/shield_twinkle.png")  # its two pixelfx sheets (tools/art/fx/shield_fx.py)
 const BUBBLE_RIPPLE := preload("res://art/fx/shield_ripple.png")
-const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
+const HINT_FRAMES := 600 + Sim.START_COUNT  # the key hint shows through the countdown and the first 10 s of fighting
+const ENTRANCE_SLACK := 12  # a fighter in IDLE since the first frames (he lands on his spawn point first) has stood since the start
 const VERSUS_OFF := 120  # online: the versus splash is gone once the count is this low, well before GO
 const WAIT_FRAMES := 30  # online: a match that stands still this long says why, and how to leave
 const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
@@ -77,6 +80,12 @@ var moves: Moves
 var sim: Sim
 var count := 2
 var seed_value := 12345
+var _seed_given := false  # seed= on the command line: every match that seed; else each local match its own (_restart)
+var _f11_at := -99  # the physics frame of the last F11: a change of window mode may blink the focus (_notification)
+## Where the fighters, stocks and stage last picked are kept (_load_last, _save_last); "" keeps none: headless, so a
+## test that opens the scene neither reads the owner's file nor leaves one (tests point it elsewhere), nor does a
+## --write-movie run, whose capture tools pick for themselves and must start the same every time.
+static var last_path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://last.json"
 var lives_arg := 0  # 0 = the tuning's
 var _unplugged: Array[int] = []  # seats whose pad came out mid-fight: they stand idle, not the CPU, till one rejoins
 var _want := 0  # the seats picked on the fighter select, taken by the next _restart; 0 = none (count changes with the sim only)
@@ -129,6 +138,9 @@ var _met := ""  # online: the players and fighters the splash last showed, so a 
 var chooser: FighterSelect = null
 var pause: PausePanel = null
 var controls: ControlsScreen = null
+var guide: MovesScreen = null  # how to play and the moves (view/moves_screen.gd), from the menu or the pause panel
+var credits: CreditsScreen = null  # from the menu (view/credits_screen.gd)
+var _entrance := false  # this match began with a countdown: who has an entrance drawn kneels and rises under it (view/poses.gd)
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
@@ -136,6 +148,7 @@ var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat
 var _told_code := false
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
+var _trickle := false  # the stage was just picked and the versus splash comes next: _warm_up leaves the art to _warm_some under it
 static var holds_start := DisplayServer.get_name() != "headless"  # the count's first tick waits for the cloud to be made (_process); tests step without one
 var _held := false  # a paused fight is behind the controls or the fighter select: its music plays on
 static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
@@ -151,7 +164,7 @@ func _process(_delta: float) -> void:
 		hud.visible = chooser == null and picker == null
 		visible = hud.visible and versus == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
 	var top: String = _top_screen()
-	if top != _top and not (top == "fight" and pause != null):  # back to the pause panel: no tempest over it
+	if top != _top and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen
 		Transition.change(self, _top, top)
 	_top = top
 
@@ -167,7 +180,7 @@ func _music_screen() -> String:
 func _top_screen() -> String:
 	if title != null:
 		return "title"
-	for pair: Array in [[menu, "menu"], [controls, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
+	for pair: Array in [[menu, "menu"], [controls, "controls"], [guide, "controls"], [credits, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
 		if pair[0] != null:
 			return pair[1]
 	return "fight"
@@ -181,6 +194,7 @@ func _ready() -> void:
 	add_child(draw_size)
 	Transition.warm(self)
 	_read_args()
+	_load_last()
 	for s in MAX_PLAYERS:
 		if InputReader.has_pad(s):
 			count = maxi(count, s + 1)  # after _leave() the pads keep their seats: each keeps a fighter
@@ -297,6 +311,9 @@ func _open_title() -> void:
 func _open_menu() -> void:
 	_close_menu()
 	_want = 0  # seats picked and then backed out of: not for the next restart
+	if Training.on:
+		cpu_mode = Training.leave()  # the dummy's mode is a static: the next fight meets a CPU that fights again
+		hud.corner = ""
 	if sim.winner() != -1:
 		_restart()  # a fresh fight behind the menu, as at the start, not the last one's win banner
 	menu = Menu.new()
@@ -304,6 +321,9 @@ func _open_menu() -> void:
 	menu.host.connect(_pick_fighters.bind(_pick_stage.bind(true), true))
 	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
 	menu.controls.connect(_open_controls.bind(_open_menu))
+	menu.training.connect(_train)
+	menu.how.connect(_open_moves.bind(_open_menu))
+	menu.credits.connect(_open_credits)
 	menu.back.connect(_open_title)  # Esc on the menu: the title, the screen before it (play audit #14)
 	add_child(menu)
 
@@ -329,6 +349,12 @@ func _open_pause(by := -1, sound := true) -> void:
 		_open_controls(_open_pause.bind(by, false))
 		_held = true)  # back to a fight still paused: no second pause_in
 	pause.menu.connect(_open_menu)
+	pause.moves.connect(func() -> void:
+		_open_moves(_open_pause.bind(by, false), _who(maxi(by, 0)), maxi(by, 0))  # the pauser's fighter, in his own keys
+		_held = true)
+	if Training.on:
+		Training.add_rows(pause, cpu_mode, func(mode: int) -> void: cpu_mode = mode)
+	Rumble.stop()
 	add_child(pause)
 	if sound:
 		Sfx.ui("pause_in")
@@ -342,31 +368,60 @@ func _open_controls(back_to: Callable) -> void:
 	add_child(controls)
 
 
+## How to play and every fighter's moves (view/moves_screen.gd), from the menu or the pause panel; its back opens
+## `back_to` again. `fighter`: the page it opens on ("": the rules); `player`: whose keys its rows name.
+func _open_moves(back_to: Callable, fighter := "", player := 0) -> void:
+	_close_menu()
+	guide = MovesScreen.new(fighter, player)
+	guide.back.connect(back_to)
+	add_child(guide)
+
+
+## The credits (view/credits_screen.gd), from the menu.
+func _open_credits() -> void:
+	_close_menu()
+	credits = CreditsScreen.new()
+	credits.back.connect(_open_menu)
+	add_child(credits)
+
+
+## Training (view/training.gd), from the menu: the fighter select and the stage select as for a local fight, then a
+## fight that does not end against a dummy that stands. Left by the menu (_open_menu), which puts the CPU back.
+func _train() -> void:
+	cpu_mode = Training.start()
+	_pick_fighters(_pick_stage)
+
+
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
-	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null
+	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null \
+			or guide != null or credits != null
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
 ## hosts a room that fights there; back, the fighter select.
 func _pick_stage(hosting := false) -> void:
 	_close_menu()
-	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives)
-	picker.online = hosting
+	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes)
+	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
 	picker.chosen.connect(func(id: String) -> void:
-		if not hosting:
-			lives_arg = picker.stocks  # the stocks picked (decision 149); _restart reads lives_arg
+		lives_arg = picker.stocks  # the stocks picked (decision 149); _restart and _go_online read lives_arg
+		MatchClock.minutes = picker.minutes  # and the time limit
 		_close_menu()
 		paused = false
 		_set_stage(id)
+		_save_last()
 		if hosting:
 			_go_online("")
 		else:
+			_trickle = splash and _param("norender") == "" and not Training.on  # as _open_versus: only then is there a splash to read under
 			_restart()
-			_open_versus())
-	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks picked
-		if not hosting:
-			lives_arg = picker.stocks
+			_trickle = false
+			if not Training.on:
+				_open_versus())
+	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
+		lives_arg = picker.stocks
+		MatchClock.minutes = picker.minutes
 		_pick_fighters(_pick_stage.bind(hosting), hosting))
 	add_child(picker)
 
@@ -393,6 +448,8 @@ func _close_versus() -> void:
 		versus.queue_free()
 		versus = null
 		hud.muted = false
+		if net == null and not _warming.is_empty():
+			_warm_all()  # closed by a press before all was read: the rest now, never in the fight
 
 
 ## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going
@@ -404,9 +461,13 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 	# the seats wanted, a pad seated mid-fight too; count follows only on chosen, as the sim behind has count fighters
 	var want: Array[int] = [maxi(_want if _want > 0 else count, _joining)]
 	var who := func() -> Array[bool]:
+		for s in MAX_PLAYERS:  # a pad that joined while the select is up has a seat on it, and a fighter in the fight
+			if not online and InputReader.has_pad(s):
+				want[0] = maxi(want[0], s + 1)
 		var cpu: Array[bool] = []
 		for i in (1 if online else want[0]):
-			cpu.append(not online and _is_cpu(i))
+			# a pad-only seat whose pad came out here has nobody to pick for it: the CPU's, which can be taken away
+			cpu.append(not online and (_is_cpu(i) or (i in _unplugged and i >= Bindings.KEYBOARDS)))
 		return cpu
 	chooser = FighterSelect.new(_start_picks(), who)
 	chooser.colours = PLAYER_COLOURS
@@ -418,6 +479,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		for i in chose.size():
 			picks[i] = chose[i]
 		_chosen = maxi(_chosen, chose.size())
+		_save_last()
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		then.call())
@@ -447,6 +509,40 @@ func _start_picks() -> PackedStringArray:
 	return start
 
 
+## The fighters, stocks and stage last picked (last_path), so they outlive _leave()'s new scene and the game's end.
+## Every value is checked, and a file that cannot be read changes nothing. Not with players=, lives= or stage=: a
+## test run or a recording says what it wants.
+func _load_last() -> void:
+	if last_path == "" or not FileAccess.file_exists(last_path):
+		return
+	if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.get_slice("=", 0) in ["players", "lives", "stage"]):
+		return
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(last_path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		return
+	var got: Dictionary = json.data
+	var known: PackedStringArray = Sim.fighter_list()
+	var saved: Variant = got.get("picks")
+	if typeof(saved) == TYPE_ARRAY and saved.size() == MAX_PLAYERS and saved.all(func(id: Variant) -> bool: return typeof(id) == TYPE_STRING and id in known):
+		picks = PackedStringArray(saved)
+	var where: Variant = got.get("stage")
+	if typeof(where) == TYPE_STRING and where in StageView.IDS:
+		stage_id = where
+	var lives: Variant = got.get("lives")
+	if typeof(lives) == TYPE_FLOAT and lives >= 1 and lives <= StageSelect.STOCKS_MAX and lives == floorf(lives):  # JSON hands every number over as a float
+		lives_arg = int(lives)
+
+
+## Written whenever the fighters or the stage are picked. A browser keeps the file in IndexedDB.
+func _save_last() -> void:
+	if last_path == "":
+		return
+	var file := FileAccess.open(last_path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"picks": Array(picks), "lives": lives_arg, "stage": stage_id}))
+		file.close()
+
+
 func _set_stage(id: String) -> void:
 	stage_id = id
 	stage.show_stage(id)
@@ -473,7 +569,7 @@ static func _param(key: String) -> String:
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
 ## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title]:
+	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title, guide, credits]:
 		if screen != null:
 			screen.queue_free()
 	_close_versus()
@@ -484,6 +580,8 @@ func _close_menu() -> void:
 	chooser = null
 	pause = null
 	controls = null
+	guide = null
+	credits = null
 	InputReader.mouse_down.clear()
 	InputReader.taps.clear()
 
@@ -509,6 +607,8 @@ func _go_online(code: String, link: Transport = null) -> void:
 	_read_picks()
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
+		net.lives = lives_arg  # and the room's rules, from his stage select: his stocks (0: the tuning's) and time limit
+		net.time_frames = MatchClock.frames(MatchClock.minutes)
 
 
 ## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
@@ -523,9 +623,15 @@ func _read_picks() -> void:
 func _net_tick() -> void:
 	_read_picks()
 	var memory: Dictionary = InputReader._attack.duplicate()
-	var stepped: bool = net.tick(InputReader.read_online(net.session != null and net.session.sim.fighters[net.session.local].hitlag > 0))
+	var played: bool = net.session != null
+	var stepped: bool = net.tick(InputFrame.NEUTRAL if controls != null else  # F8's screen: its keys are not the fighter's
+			InputReader.read_online(net.session != null and net.session.sim.fighters[net.session.local].hitlag > 0))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
+	if played and net.session == null and net.over == "":  # the last friend left: the host is back in his lobby (NetGame._to_lobby)
+		_close_versus()
+		_met = ""  # the same friend back in: the splash again
+		_restart()  # a fresh fight behind the lobby, as when the room was made: no results, no win banner
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
 		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
@@ -547,18 +653,25 @@ func _net_tick() -> void:
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
 	var s: Rollback = net.session
-	hud.corner = "" if s == null else "Room code:  " + net.net.code  # the owner: "the multiplay join code is gone and i need it in the game"
+	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
+	hud.corner = "" if s == null else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
 	hud.corner += "" if s == null or not Hud.dev else "   ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
 		_close_versus()  # in time for the fight, and off a message the players must read
-	hud.banner = net.over + "\nPress Enter for the menu" if net.over != "" else (net.status if s == null else
+	# the lobby's own line names Enter only (net/net_game.gd): a pad's Start does the same
+	hud.banner = net.over + "\nEnter or Start: the menu" if net.over != "" else (net.status.replace("Press Enter to start", "Enter or Start: begin") if s == null else
 		(net.waiting + "\nEsc or Back: leave" if net.waiting != "" else ("Waiting for the other players…\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else "")))
+	if s == null and net.over == "":
+		hud.banner += "\nF8: sound and controls"  # online has no pause panel (_unhandled_input)
 	if net.net.me == 0 and s == null and net.over == "":
 		hud.banner += "\nLeft/Right: input delay"  # decision 165: the host's pick
 	if net.net.me >= 0 and s == null and net.over == "" and OS.has_feature("web"):  # C works after a match too, but a banner there would hide GAME and the winner
 		hud.banner += "\nSend friends the code, or press C to copy a link"
+	if s == null and net.over == "":
+		hud.banner += "\nEsc or Back: leave"  # the lobby said no way out (a second press leaves: _ask_leave)
+	if net.net.me >= 0 and s == null and net.over == "" and OS.has_feature("web"):
 		if net.net.me == 0 and not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
 			_told_code = true
 			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', location.origin)" % net.net.code)
@@ -579,6 +692,7 @@ func _read_args() -> void:
 				lives_arg = maxi(int(kv[1]), 1)
 			"seed":
 				seed_value = int(kv[1])
+				_seed_given = true
 			"overlay":
 				overlay_on = kv[1] == "1"
 			"reduced_motion":
@@ -595,8 +709,12 @@ func _restart() -> void:
 	count = maxi(count, _joining)  # pads that joined mid-fight (_pad_join)
 	_joining = 0
 	_unplugged.clear()
-	sim = Sim.new(count, seed_value, lives_arg if lives_arg > 0 else tuning.lives, tuning, moves, picks.slice(0, count), stage_id)
-	sim.start_left = Sim.START_COUNT  # the countdown: nobody acts before GO (net_game.gd does the same online)
+	if not _seed_given and DisplayServer.get_name() != "headless" and not OS.has_feature("movie"):  # a test or a film (--write-movie) is the same match every run
+		seed_value = randi()  # each local match its own dice, the CPU's too (Bot._salt); the F1 overlay shows it, seed=N plays it again
+	var lives: int = Training.LIVES if Training.on else (lives_arg if lives_arg > 0 else tuning.lives)
+	sim = Sim.new(count, seed_value, lives, tuning, moves, picks.slice(0, count), stage_id,
+			0 if Training.on else MatchClock.frames(MatchClock.minutes))
+	sim.start_left = 0 if Training.on else Sim.START_COUNT  # the countdown: nobody acts before GO (net_game.gd does the same online); training has none
 	_reset_view()
 
 
@@ -617,6 +735,9 @@ func _reset_view() -> void:
 	_states.fill(Vector2i(-1, -1))
 	_won_at = -1
 	_skip = false
+	_entrance = sim.start_left > 0
+	if net == null:
+		hud.corner = "Training" if Training.on else ""
 	if results != null:
 		results.queue_free()
 		results = null
@@ -692,14 +813,20 @@ func _warm_next() -> bool:
 func _warm_up() -> void:
 	if net == null:
 		_warming = PackedStringArray(range(sim.fighters.size()).map(_who))
-		while _warm_next():
-			pass
-		_warming.clear()
+		if not _trickle:  # else in one block here the picture and the music stood still for seconds on the stage select
+			_warm_all()
 	effects.sound.warm()
 	var bubble := ShaderMaterial.new()
 	bubble.shader = BUBBLE
 	bubble.set_shader_parameter("px", 1.0)  # a bubble 1 art px across draws nothing
 	Transition.prime(hud, bubble)
+
+
+## What is left of the _warming fighters' art, in one block.
+func _warm_all() -> void:
+	while _warm_next():
+		pass
+	_warming.clear()
 
 
 func _who(i: int) -> String:
@@ -813,7 +940,7 @@ func _physics_process(_delta: float) -> void:
 	hud.tick()
 	_show_results()
 	Music.follow(_music_screen(), sim, sim.frame if net == null or net.session == null else net.session.confirmed(), stage_id,
-			paused or pause != null or _held)
+			paused or pause != null or (_held and net == null))  # online the fight runs on behind F8's screen: not muffled
 	queue_redraw()
 	over.queue_redraw()
 
@@ -826,8 +953,9 @@ func _show_results() -> void:
 	hud.results = results != null
 	hud.game_age = sim.frame - _won_at if won else -1
 	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip) and not _screen_open():
-		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots)  # the sim's own (audit #53)
+		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds])  # the sim's own (audit #53)
 		results.again.connect(_confirm)
+		results.fighters.connect(_pick_fighters.bind(_pick_stage))  # offline only: online it has no such button
 		results.back.connect(func() -> void:
 			if net != null:
 				_leave()
@@ -849,6 +977,7 @@ func _advance() -> void:
 			inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 		else:
 			inputs[i] = InputReader.read(i, sim.fighters[i].hitlag > 0)
+	Training.hold_damage(sim, hud.bots)  # the dummy's damage, if one is picked: offline only, as this is
 	sim.step(inputs)
 	_after_step()
 
@@ -864,18 +993,30 @@ func _after_step() -> void:
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
 	effects.stage = sim.stage
+	effects.ground = stage_id  # what its floor raises
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
 	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
 	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
+	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	hud.heard(events)  # the KO glint (decision 34)
 	var dark: Array = effects.dark()
 	stage.darken(dark[0] if not dark.is_empty() else null, dark[1] * VIEW_SCALE if not dark.is_empty() else Vector2.ZERO, dark[2] if not dark.is_empty() else 0.0)
+	Rumble.heard(events, _pads_of)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
 	for i in count:
 		_advance_phase(i)
+
+
+## The gamepads in the hands of whoever plays fighter i himself, for the rumble (view/rumble.gd): his seat's pad;
+## online every seated pad, for this player's own fighter only. None for a CPU.
+func _pads_of(i: int) -> Array:
+	if net != null:
+		var mine: bool = net.session != null and i == net.session.local
+		return InputReader.seats.filter(func(device: int) -> bool: return device >= 0) if mine else []
+	return [InputReader.seats[i]] if i < InputReader.seats.size() and InputReader.has_pad(i) and not _is_cpu(i) else []
 
 
 ## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
@@ -980,8 +1121,16 @@ func _anim(i: int, f: Fighter) -> Array:
 		_states[i] = Vector2i(f.state, _states[i].x)
 	if f.state != S.AIR:
 		_air_anim[i] = ""
-	if sim.winner() == i:
-		return ["victory", float(sim.frame - _won_at), face, false]
+	if sim.winner() == i and (not Poses.GROUNDED_VICTORY or f.ground >= 0 or f.state == S.RESPAWN):
+		return ["victory", float(sim.frame - _won_at), face, false]  # a winner in the air keeps his own drawing: he does not stand on nothing
+	if sim.start_left == 0 and sim.frame < Sim.START_COUNT:
+		_entrance = false  # the countdown was taken away after the reset (tests do): no entrance without one
+	if _entrance and f.state == S.IDLE and sim.frame - f.state_frame <= ENTRANCE_SLACK and _has(i, "respawn"):
+		var rise: int = _len(i, "respawn")  # idle since the match began: he kneels, rises, and his idle starts on its first drawing
+		var kneel: Array = Poses.entrance(_who(i), f.state_frame, rise)
+		if not kneel.is_empty():
+			return [kneel[0], float(kneel[1]), face, false]
+		t -= Poses.idle_shift(_who(i), rise)
 	match f.state:
 		S.IDLE when _states[i].y == S.WALK and _has(i, "walk_stop") and t < _len(i, "walk_stop"):
 			return ["walk_stop", t, face, false]
@@ -1012,6 +1161,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			if f.fast_fall != 0 and _has(i, "fastfall"):
 				return ["fastfall", t, face, false]
 			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 and (jumped or _air_anim[i] == "double_jump") else "jump")
+			if air == "jump" and (_air_anim[i] == "jump_back" or JUMP_BACK and _air_anim[i] == "" and _states[i].y == S.JUMPSQUAT and f.vx * f.facing < 0 and _has(i, "jump_back")):
+				air = "jump_back"  # picked on his first frame off the ground only: neither a drift forward nor a second rise swaps it
 			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
 				_air_anim[i] = air
 				_air_from[i] = sim.frame
@@ -1130,6 +1281,10 @@ func _anim(i: int, f: Fighter) -> Array:
 			if f.parrying() and _has(i, "shield"):
 				return ["parry" if _has(i, "parry") else "shield", t, face, false]
 			return ["idle", t, face, false]
+	if f.state == S.IDLE and _has(i, "idle2"):  # the second idle, once every two loops of the first (view/poses.gd)
+		var second: int = Poses.idle2_frame(int(t), _len(i, "idle"), _len(i, "idle2"))
+		if second >= 0:
+			return ["idle2", float(second), face, false]
 	return [ANIMS.get(f.state, "idle"), t, face, false]  # IDLE, RESPAWN and anything new: idle
 
 
@@ -1314,11 +1469,17 @@ func _ramp(i: int, taken: PackedStringArray) -> String:
 	return "oxblood"  # shortcut: more than three alternates repeat oxblood, until 8 players get more ramps
 
 
-## The window lost focus: a release may never come, so no mouse button or tap stays held (attack audit #65).
+## The window lost focus: a release may never come, so no mouse button or tap stays held (attack audit #65), and a
+## local fight that runs is paused (FOCUS_PAUSE; online it cannot be).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		InputReader.mouse_down.clear()
 		InputReader.taps.clear()
+		# a local fight that runs and a person plays: nobody is at the keys (never online, nor over a screen). Not on F11's
+		# own blink, not in a film, not when CPUs alone fight (a recording runs on)
+		if FOCUS_PAUSE and _booted and sim != null and is_inside_tree() and Engine.get_physics_frames() - _f11_at > 30 \
+				and not OS.has_feature("movie") and not range(count).all(_is_cpu):
+			_try_pause()
 
 
 ## Every mouse release, before a control can take it: that button no longer counts for the fight.
@@ -1342,14 +1503,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_confirm()
 		elif button.button_index == JOY_BUTTON_BACK:
 			_back()
-		elif net != null and net.net.me == 0 and net.session == null and button.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		elif net != null and net.net.me == 0 and net.session == null and controls == null and button.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 			net.delay_choice = clampi(net.delay_choice + (1 if button.button_index == JOY_BUTTON_DPAD_RIGHT else -1), -1, 4)  # the lobby's Left/Right on a pad
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
 	if key.physical_keycode == KEY_F11:  # full screen on every screen, the menu and the stage select too
 		var w := get_window()
+		_f11_at = Engine.get_physics_frames()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		return
+	if key.physical_keycode == KEY_F8 and net != null and results == null and not _screen_open():  # online has no pause panel: the volumes,
+		_open_controls(_close_menu)  # full screen and the controls are on this screen, over the fight, which goes on
+		_held = net.session != null  # with its own music; not over the results, which would be built anew
 		return
 	if _screen_open():
 		return
@@ -1362,11 +1528,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if net.net.me == 0 and net.session == null:
 					net.delay_choice = clampi(net.delay_choice + (1 if key.physical_keycode == KEY_RIGHT else -1), -1, 4)
 			KEY_C:
-				if net.net.code != "" and (net.session == null or net.session.decided()) and OS.has_feature("web"):
+				if net.session != null and not net.session.desync.is_empty():  # the ending's "Press C to copy a report"
+					DisplayServer.clipboard_set(net.desync_report())
+					hud.show_message("Report copied: paste it to the game's maker", 240)
+				elif net.net.code != "" and net.open_to_join() and (net.session == null or net.session.decided()) and OS.has_feature("web"):
 					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
 					hud.show_message("Link copied: send it to your friend")
-	if key.physical_keycode in [KEY_F2, KEY_PERIOD, KEY_F4] and not Hud.dev:
-		return  # the freeze, its step and the tuning panel are the developer's (style audit #5)
+	if key.physical_keycode in [KEY_F2, KEY_PERIOD, KEY_F3, KEY_F4, KEY_F5] and not Hud.dev:
+		return  # the freeze, its step, the paper doll, the tuning panel and the reload are the developer's (style audit #5)
+	if key.physical_keycode == KEY_F7 and not Hud.dev and sim.winner() == -1:
+		return  # a stray F7 would throw a running fight away: for players only once it is won
 	match key.physical_keycode:
 		KEY_F1:
 			overlay_on = not overlay_on
@@ -1406,7 +1577,8 @@ func _confirm() -> void:
 	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
 		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:
-		net.confirm()
+		if controls == null:  # F8's screen is open: a pad's Start starts no match under it
+			net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
 		paused = false
 		_restart()
@@ -1564,7 +1736,7 @@ func _draw_over() -> void:
 			if not hit.is_empty():
 				var dir: Vector2 = (hit.at as Vector2) - Vector2(c.x, c.y) / sub
 				m.set_shader_parameter("hit_dir", dir.normalized() if dir.length() > 0.01 else Vector2.RIGHT)
-		if not overlay_on:
+		if not overlay_on and not Training.boxes:
 			continue
 		for h in f.hurtboxes():
 			var col: Color = PLAYER_COLOURS[i]
@@ -1575,7 +1747,7 @@ func _draw_over() -> void:
 			_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, col, false)
 		for b in sim.hitboxes(i):
 			_capsule(Vector2(b[0], b[1]) / sub, Vector2(b[2], b[3]) / sub, b[4] / sub, Color(1.0, 0.15, 0.1), true)
-		if BAKED_BOXES:
+		if BAKED_BOXES and overlay_on:  # the developer's F1 only: training shows the boxes the sim reads
 			_draw_baked(i, f)
 
 
@@ -1596,7 +1768,8 @@ func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> 
 
 func _overlay_text() -> PackedStringArray:
 	var sub := float(Fighter.SUB)
-	var lines := PackedStringArray(["frame %d  checksum %08x%s  (F1 hides)" % [sim.frame, sim.checksum(), "  PAUSED" if paused else ""]])
+	var lines := PackedStringArray(["frame %d  checksum %08x%s  (F1 hides)%s" % [sim.frame, sim.checksum(), "  PAUSED" if paused else "",
+		"" if net != null else "  seed %d" % seed_value]])
 	# the CPU's share of the last frame (scripts and physics); the GPU's is not in it
 	var ms: float = (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
 	lines.append("frame time %.1f ms%s" % [ms, "  OVER BUDGET (%.1f)" % BUDGET_MS if ms > BUDGET_MS else ""])

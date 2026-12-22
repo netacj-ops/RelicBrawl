@@ -13,6 +13,11 @@ const STAND_IN := "gladiator"
 const SLASH_PATH := "res://art/fx/%s/%s"
 const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
 const SHARP := preload("res://view/sharp_pixels.gdshader")  # the slash arcs: even pixels under the camera's zoom
+## "<fighter>/<move>" -> the move frame from which its slash shows: a trail that lies off the blow stays hidden before
+## it (1 << 30 = for the whole move). The Gladiator's shield ram and back stab had an arc at his back hand and over his
+## thighs; the Ronin's getup cut had one at head height for its low blow behind. The sheets and their "start" stay,
+## so the swing still sounds on the trail's first frame (view/effects.gd). {} shows every trail as before.
+const TRAIL_FROM := {"gladiator/dash_attack": 1 << 30, "gladiator/bair": 1 << 30, "ronin/getup_attack": 21}
 
 var warrior := ""  # the name asked for, even when the stand-in shows
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}; shared by every player of him
@@ -286,8 +291,10 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(slash_key, _slashes.get(anim, {}))
-		var k: int = (slash_t if slash_t >= 0 else t) - int(s.get("start", 0))
-		slash.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
+		var st: int = slash_t if slash_t >= 0 else t
+		var k: int = st - int(s.get("start", 0))
+		slash.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks) \
+				and st >= int(TRAIL_FROM.get("%s/%s" % [_folder, anim], 0))
 		if slash.visible:
 			slash.texture = _slash_tex(s)
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))

@@ -837,11 +837,14 @@ func test_climb_is_not_buffered_but_jump_is() -> void:
 
 func test_tap_up_is_a_ledge_jump_and_a_slow_push_climbs() -> void:
 	_hang_left()
-	_hold(_in(0, 0, -127))
-	assert_eq(f.state, S.LEDGE_JUMP, "a tap up")
+	_hold(InputFrame.pack(0, 0, -127, InputFrame.C_NONE, true))
+	assert_eq(f.state, S.LEDGE_JUMP, "a tap up, tap jump on")
 	_hang_left()
-	_hold(_in(0, 0, -40), 3)
 	_hold(_in(0, 0, -127))
+	assert_eq(f.state, S.LEDGE_CLIMB, "tap jump off: the same tap climbs")
+	_hang_left()
+	_hold(InputFrame.pack(0, 0, -40, InputFrame.C_NONE, true), 3)
+	_hold(InputFrame.pack(0, 0, -127, InputFrame.C_NONE, true))
 	assert_eq(f.state, S.LEDGE_CLIMB, "up past 89 on y_age 4 is no tap")
 
 

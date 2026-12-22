@@ -39,6 +39,7 @@ var fighters: Array[Fighter] = []
 var tuning: Tuning
 var moves: Moves
 var start_lives := 2  # start state: each fighter's lives at the start (the results' falls, attack audit #53)
+var time_frames := 0  # start state: the match's time limit as a value of `frame` (the countdown is in it); 0 = none
 var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning)
 var _overrides: Array[Dictionary] = []  # per fighter: his tuning values that differ from `tuning` (content/fighters)
 var events: Array[Dictionary] = []  # this step's events, for the view only: nothing in core/ reads them back
@@ -57,8 +58,9 @@ var _steps := 0  # this step: fighter steps the kill check ran, for the tests' c
 ## `names`: one fighter per player (content/fighters/<name>.json): his own moves file and tuning overrides.
 ## Without names every player uses `moves` and `tuning`. `stage_id`: the stage's layout (core/stage.gd).
 func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: Tuning = null, moves: Moves = null,
-		names := PackedStringArray(), stage_id := "") -> void:
+		names := PackedStringArray(), stage_id := "", time_limit := 0) -> void:
 	assert(player_count >= 1 and player_count <= 4)
+	time_frames = time_limit
 	assert(names.is_empty() or names.size() == player_count)
 	self.tuning = tuning if tuning != null else Tuning.new()
 	self.moves = moves if moves != null else Moves.new()
@@ -220,11 +222,14 @@ func step(inputs: PackedInt32Array) -> void:
 				"dx": f.x - f._x0, "dy": f.y - f._y0,
 				"attacker": f.hit_by - 1 if f.hit_by > 0 and frame - f.hit_frame <= KO_CREDIT else -1})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
+			f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle, as at the start
 			if f.lives <= 0:
 				f.out_frame = frame
 	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back
 		var f: Fighter = fighters[i]
-		if f.state != before[i] and f.state in [Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN] \
+		var tech: bool = before[i] == Fighter.State.TUMBLE \
+				and f.state in [Fighter.State.GETUP, Fighter.State.GETUP_ROLL_F, Fighter.State.GETUP_ROLL_B]  # he met the floor too
+		if tech or f.state != before[i] and f.state in [Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN] \
 				and before[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
 	_judge()
@@ -866,7 +871,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 	for i in n:
 		var clank: int = _clank_lag[i] if i < _clank_lag.size() else 0
 		if victim_lag[i] >= 0:
-			fighters[i].hitlag = maxi(victim_lag[i], clank)
+			fighters[i].hitlag = maxi(fighters[i].hitlag, maxi(victim_lag[i], clank))  # a hit inside a freeze never cuts it short
 			if not took_hit[i]:  # armoured: still the attacker too, frozen as long as the one he hit
 				fighters[i].hitlag = maxi(fighters[i].hitlag, attacker_lag[i])
 		elif attacker_lag[i] >= 0:
@@ -1382,17 +1387,46 @@ static func _out_on(f: Fighter, mv: Moves.Move, id: int, at: int) -> Moves.Hitbo
 
 
 ## -1 while the fight goes on (always with one fighter), the index of the last fighter with Lives, or -2 when
-## the last ones lost their last Lives on the same frame (a draw for now).
+## the last ones lost their last Lives on the same frame (a draw for now). With a time limit (time_frames), from that
+## frame on: whoever has the most Lives, then the least damage; -2 if those are level too. No state of its own: it
+## reads the saved `frame`, so a rollback and the checksum are as before.
 func winner() -> int:
 	if fighters.size() < 2:
 		return -1
 	var last := -2
+	var alive := 0
 	for i in fighters.size():
 		if fighters[i].lives > 0:
-			if last >= 0:
-				return -1
+			alive += 1
 			last = i
-	return last
+	if alive < 2:
+		return last
+	return _ahead() if timed_out() else -1
+
+
+## True once the time limit has ended a match that fighters were still in.
+func timed_out() -> bool:
+	if time_frames <= 0 or frame < time_frames:
+		return false
+	var alive := 0
+	for f in fighters:
+		alive += 1 if f.lives > 0 else 0
+	return alive >= 2
+
+
+## Who is ahead when the time runs out: the most Lives, then the least damage; -2 when two share the lead.
+func _ahead() -> int:
+	var best := -2
+	var top := 0
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		var score: int = f.lives * 1000000 - mini(f.percent, 999999) if f.lives > 0 else 0  # 1 at least for a fighter still in
+		if score > top:
+			top = score
+			best = i
+		elif score == top:
+			best = -2
+	return best
 
 
 ## One fighter per ledge: the newest grab keeps it and pushes the holder off (ledge trump).

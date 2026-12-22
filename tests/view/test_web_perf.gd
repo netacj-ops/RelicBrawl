@@ -125,6 +125,31 @@ func test_the_stage_select_reads_the_picked_fighters_strips() -> void:
 		assert_false(FramePlayer.warm_next(warrior), warrior + ": nothing left for the fight's start")
 
 
+## A stage picked before that reading is done: the versus splash comes at once and the rest is read under it, a few a
+## frame, not in one block on the stage select; a press that closes the splash early reads what is left, before the fight.
+func test_a_quick_stage_pick_reads_the_rest_under_the_versus_splash() -> void:
+	FramePlayer._cache.clear()
+	Main.splash = true  # off when headless
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.picks[1] = "ronin"
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	var before := FramePlayer.loads
+	game.picker.chosen.emit("colosseum")
+	Main.splash = false
+	assert_not_null(game.versus, "the splash is up")
+	assert_lt(FramePlayer.loads - before, 20, "only what the splash and the fight's first frame show")
+	assert_false(game._warming.is_empty(), "the rest is still to read")
+	before = FramePlayer.loads
+	game._process(0.0)
+	assert_gt(FramePlayer.loads, before, "some on each frame under the splash")
+	game._close_versus()
+	assert_true(game._warming.is_empty(), "closed early: all read")
+	for warrior: String in ["gladiator", "ronin"]:
+		assert_false(FramePlayer.warm_next(warrior), warrior + ": nothing left for the fight")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
 ## Online: a guest from a link has read nothing, and one block at the match's first tick outlasts the 5 s after which
 ## the others drop him. So he is not ready until his art is in, and the match's start reads none.
 func test_an_online_match_waits_for_the_art_and_reads_none_at_its_start() -> void:

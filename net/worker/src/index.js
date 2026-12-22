@@ -8,6 +8,7 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 const MAX_MESSAGE = 16384;
 const SILENT_MS = 15000; // a socket this old that never said hello gives its seat back (the game itself gives up at 10 s)
 const DEAD_MS = 45000; // a seated socket this long without the game's "ping" (sent every 20 s in the lobby) is dead
+const HOST_DEAD_MS = 600000; // the host's limit: his tab is hidden (so it cannot ping) while he sends the code in a chat
 const ICE = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
 // The pages that may use the rooms: the game's two links, and a local build for tests. A browser always sends its
 // page's Origin, so another site's page cannot get a room. A script can make an Origin up: the per-address limit
@@ -87,7 +88,7 @@ export class Room extends DurableObject {
     for (const [ws, a] of all) {
       if (a.seat < 0) continue; // closed below, on an earlier join
       const pong = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0;
-      if (a.build && !locked && Date.now() - Math.max(a.at, pong) > DEAD_MS) {
+      if (a.build && !locked && Date.now() - Math.max(a.at, pong) > (a.seat === 0 ? HOST_DEAD_MS : DEAD_MS)) {
         this.free(ws, a, "no ping"); // a closed laptop or a lost network: no close ever comes, so his seat would stay taken
         continue;
       }

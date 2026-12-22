@@ -648,3 +648,17 @@ func test_the_hud_is_painted_once_a_picture_not_once_a_step() -> void:
 	hud._process(0.0)
 	await wait_process_frames(2)
 	assert_eq(painted[0], 1)
+
+
+## Swarm, menus #6: the online card's first row is in Cinzel 26 with no fit, and the longest errors ran off both edges
+## of the screen. A heading too wide gives its second clause to a row of its own, and what is left shrinks to the plate.
+func test_the_online_cards_heading_keeps_to_the_plate() -> void:
+	var hud := _hud(2)
+	var rows: PackedStringArray = hud.card_rows(PackedStringArray(["Lost the room server: join again with the same code", "Enter or Start: the menu"]))
+	assert_eq(rows, PackedStringArray(["Lost the room server", "join again with the same code", "Enter or Start: the menu"]))
+	assert_eq(hud.card_rows(PackedStringArray(["Room ABCD: ready"])), PackedStringArray(["Room ABCD: ready"]), "one that fits stays whole")
+	var long := "YOU LOST THE CONNECTION TO THE OTHER PLAYERS"
+	var size: int = hud._head_size(long)
+	assert_between(size, 16, Hud.CARD_HEAD - 1, "a long heading of one clause is drawn smaller")
+	assert_lte(hud._head.get_string_size(long, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, Hud.CARD_ROOM, "and fits")
+	assert_eq(hud._head_size("GAME OVER"), Hud.CARD_HEAD, "a short one keeps its size")

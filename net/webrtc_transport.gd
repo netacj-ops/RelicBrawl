@@ -27,6 +27,7 @@ const LINK_MS := 25000  # this long without a connection to a player: give up an
 const RETRY_MS := 10000  # the first try's limit: then the link is made again once, with LINK_MS more
 const PING_MS := 20000  # in the lobby the room socket is idle: a "ping" this often, which the Worker answers "pong"
 const DEAD_MS := 45000  # this long without a word from the room server: its socket is dead, though not closed
+const LATER := "It lets players in again when the match ends: try then"  # added to the room's "already started"
 ## The browser's own report: does any connection go through the relay? Godot keeps its RTCPeerConnections to
 ## itself, so the page keeps a list of them as they are made. Web only; elsewhere route stays "".
 const SPY := """(() => { if (window.rbPcs) return; const O = RTCPeerConnection; window.rbPcs = []; window.rbRoute = '';
@@ -96,6 +97,20 @@ func unlock() -> void:
 	_heard = Time.get_ticks_msec()  # the room was not pinged during the match: its silence starts now
 	if me == 0:
 		_ws.send_text(JSON.stringify({"lock": 0}))
+
+
+func reopen(seats: PackedInt32Array) -> bool:
+	if me != 0 or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return false
+	for seat in seats:  # not a friend who has joined again on that seat since
+		if seat != me and not left.has(seat) and not _links.has(seat) and not _due.has(seat):
+			_ws.send_text(JSON.stringify({"kick": seat}))
+	left.clear()
+	_played = false  # a lobby as at first: no link outlives its room socket, and a dead room server is said
+	_locked = false
+	_heard = Time.get_ticks_msec()  # the room was not pinged during the match: its silence starts now
+	_ws.send_text(JSON.stringify({"lock": 0}))
+	return true
 
 
 func send(peer: int, data: PackedByteArray, reliable := false) -> void:
@@ -188,7 +203,7 @@ func _on_room(msg: Dictionary) -> void:
 			_note(seat, "his", msg.ice)
 			_links[seat][0].add_ice_candidate(msg.mid, int(msg.index), msg.ice)
 	elif msg.get("error") is String:
-		error = msg.error
+		error = msg.error + ("\n" + LATER if msg.error == "That match has already started" else "")
 	elif msg.get("you") is float and msg.get("code") is String and msg.get("ice") is Array:
 		# The code goes on screen, into the join link and into the page's script: only a real one is kept.
 		if me >= 0 or int(msg.you) < 0 or int(msg.you) > 3 or RegEx.create_from_string("^[A-Z0-9]{3,8}$").search(msg.code) == null:

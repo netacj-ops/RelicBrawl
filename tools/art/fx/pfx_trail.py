@@ -174,6 +174,7 @@ def build():
             if f.stem not in man["slash"]:
                 f.unlink()
         (out / "slash.json").write_text(json.dumps(man, indent=1) + chr(10), encoding="utf-8")
+        wrap_slash.crop(out)  # the empty space off every sheet
         print("PFX TRAIL OK", who, {m: e["frames"] for m, e in man["slash"].items()})
 
 
@@ -270,6 +271,15 @@ def over(a, b):
     return np.concatenate([rgb, o * 255], -1).astype(np.uint8)
 
 
+def old_cell(sheet, s, k, size):
+    """Cell k of an existing trail sheet, in the body's cell: the sheet has its own cell and anchor (wrap_slash.crop)."""
+    (w, h), cols = s["cell"], s.get("cols", 1 << 30)
+    x, y = k % cols * w, k // cols * h
+    out = Image.new("RGBA", size)
+    out.paste(Image.fromarray(sheet[y:y + h, x:x + w]), (112 - s["anchor"][0], 144 - s["anchor"][1]))
+    return np.array(out)
+
+
 def sample():
     scratch = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else pathlib.Path("D:/RelicBrawl-work/scratch/fable-refine/pfx")
     moves = [("ronin", m) for m in ("jab1", "jab2", "nair", "fair")] + \
@@ -293,7 +303,7 @@ def sample():
             body_new, body_old = strip[:, cw * i:cw * (i + 1)], old_strip[:, cw * i:cw * (i + 1)]
             if who == "ronin":
                 k = g - s["start"]
-                old = over(body_old, old_sheet[:, cw * k:cw * (k + 1)]) if 0 <= k < s["frames"] else body_old
+                old = over(body_old, old_cell(old_sheet, s, k, (cw, ch))) if 0 <= k < s["frames"] else body_old
             else:
                 old = body_old
             k = g - start

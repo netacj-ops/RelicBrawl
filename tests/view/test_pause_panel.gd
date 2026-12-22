@@ -81,7 +81,7 @@ func test_the_sliders_set_the_buses_and_leave_a_missing_one_alone() -> void:
 	var p := _panel()
 	assert_eq(p.sliders.size(), 2, "Music and SFX")
 	p.sliders[0].value = 0.5
-	assert_almost_eq(AudioServer.get_bus_volume_db(i), linear_to_db(0.5), 0.01, "the music at half")
+	assert_almost_eq(AudioServer.get_bus_volume_db(i), Music.to_db(0.5), 0.01, "the music at half: -12 dB (swarm sound #8)")
 	assert_signal_emitted_with_parameters(p, "volume_changed", ["Music", 0.5])
 	p.sliders[0].value = 0.0
 	assert_true(AudioServer.is_bus_mute(i), "at nothing, muted")
@@ -91,6 +91,18 @@ func test_the_sliders_set_the_buses_and_leave_a_missing_one_alone() -> void:
 	AudioServer.set_bus_volume_db(i, was)
 	if added:
 		AudioServer.remove_bus(i)
+
+
+## Swarm sound #3: full screen sits with the volumes (PausePanel.add_sound()), for a pad that has no F11.
+func test_the_full_screen_button_flips_the_window() -> void:
+	var box := Window.new()
+	add_child_autofree(box)
+	var p := PausePanel.new()
+	box.add_child(p)
+	_button(p, "Full screen (F11)").pressed.emit()
+	assert_eq(box.mode, Window.MODE_FULLSCREEN)
+	_button(p, "Full screen (F11)").pressed.emit()
+	assert_eq(box.mode, Window.MODE_WINDOWED)
 
 
 ## Play audit #12 (supervisor's rule: A confirms): a pad's bottom button (an Xbox pad's A) presses the focused button
@@ -144,3 +156,20 @@ func test_each_person_gets_a_controls_card() -> void:
 	assert_false("Smash  right stick" in lines, "and not on smash")
 	InputReader.seats.assign(seats)
 	assert_null(_card(_panel(), 1), "nobody named: no cards")
+
+
+## Swarm, menus #2: the pad's bottom button is Godot's own ui_accept as well. Sent through the viewport, as a real
+## press comes, the engine pressed the focused button a second time on the same release: Restart and Menu skipped
+## their "Press again" and the fight was lost on one press.
+func test_one_press_of_the_bottom_button_is_one_press() -> void:
+	var p := _panel()
+	await wait_process_frames(1)
+	var restart := _button(p, "Restart")
+	restart.grab_focus()
+	for down: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = JOY_BUTTON_A
+		e.pressed = down
+		get_viewport().push_input(e)
+	assert_eq(restart.text, PausePanel.RESTART_SURE, "it asks")
+	assert_signal_not_emitted(p, "restart", "and does not answer for the player")

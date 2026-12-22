@@ -69,7 +69,7 @@ func test_the_results_take_no_confirm_until_the_reveal_ends() -> void:
 	watch_signals(screen)
 	await wait_frames(10)
 	var buttons: Array = screen.find_children("*", "Button", true, false)
-	assert_eq(buttons.size(), 2)
+	assert_eq(buttons.size(), 3, "Again, Choose a stage, Change fighters")
 	for b: Button in buttons:
 		assert_true(b.disabled, "%s: locked during the reveal" % b.text)
 	var enter := InputEventKey.new()

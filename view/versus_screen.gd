@@ -16,6 +16,8 @@ const STAGGER := 6
 const SLAM := 48  # VS lands, after the last light
 const CPU_SEAL := Color(0.44, 0.42, 0.47)  # the select's grey coin
 const UNDER := Color("0c0808")
+const TIP_SIZE := 2  # the tip's letters, in whole pixels of the 5 x 7 face: the game's only teaching text (1: as small as it was)
+const TIP_Y := 521.0 - 9.0 * (TIP_SIZE - 1)  # its middle: clear of the screen's foot
 const TIPS: PackedStringArray = ["TAP DOWN IN THE AIR TO FALL FASTER.", "PRESS TWO JUMP BUTTONS AT ONCE FOR A SHORT HOP.",
 	"LET GO OF SHIELD JUST BEFORE A HIT TO PARRY IT.", "A MOVE USED AGAIN AND AGAIN GETS WEAKER.",
 	"CROUCH TO TAKE LESS KNOCKBACK.", "DODGE TOO OFTEN AND YOUR DODGES GET SLOWER."]
@@ -73,7 +75,7 @@ func _physics_process(_delta: float) -> void:
 func _show() -> void:
 	_stage.at_frame(_t)
 	for i in _fighters.size():
-		_fighters[i].play("idle", _t + i * 11)  # out of step with each other
+		Poses.answer(_fighters[i], _t - SLAM - i * STAGGER, _t + i * 11)  # out of step with each other; from the slam each answers once
 	_under.queue_redraw()
 	_over.queue_redraw()
 
@@ -97,8 +99,8 @@ func _draw_over() -> void:
 		var rise: Array = Tempest.Motion.RISE[8]
 		var low: int = rise[mini((_t - SLAM) / Tempest.Motion.TICKS, rise.size() - 1)]
 		Tempest.carve(_over, Vector2(mid, (300 if _seats.size() == 2 else 92) + low), "VS", 30, Tempest.PLAQUE_INK, UNDER)
-	var w: float = Tempest.pixels(_over, Vector2(mid + 14, 521), _tip, Tempest.CREAM, UNDER)
-	Tempest.pixels(_over, Vector2(mid - 8 - w / 2.0, 521), "TIP", Tempest.GOLD, UNDER)
+	var w: float = Tempest.pixels(_over, Vector2(mid + 14 * TIP_SIZE, TIP_Y), _tip, Tempest.CREAM, UNDER, TIP_SIZE)
+	Tempest.pixels(_over, Vector2(mid - 8 * TIP_SIZE - w / 2.0, TIP_Y), "TIP", Tempest.GOLD, UNDER, TIP_SIZE)
 
 
 ## Seat i's plaque: his fighter's name, his coin on its left end, his own name or level under it.

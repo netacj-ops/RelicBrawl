@@ -12,6 +12,9 @@ signal host
 signal join(code: String)
 signal controls
 signal back
+signal training  # view/training.gd
+signal how  # view/moves_screen.gd: how to play, and every fighter's moves
+signal credits  # view/credits_screen.gd
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
@@ -19,8 +22,10 @@ const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm"
 
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
+const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
+static var last_code := ""  # the last code joined with: back on the menu (refused, dropped) it is in the field again
 var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code
 var _armed: BaseButton = null  # the button the pad's right face button went down on
@@ -30,17 +35,26 @@ var _first: Button = null
 func _init() -> void:
 	var box: VBoxContainer = panel(self, "", 46, 0.0, true)
 	_first = add_button(box, "Local play", local.emit)
+	var alone := HBoxContainer.new()  # two to a row: the column stays on the screen
+	box.add_child(alone)
+	add_button(alone, "Training", training.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_button(alone, "How to play", how.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hosting: Button = add_button(box, "Host online: get a join code", host.emit)
 	hosting.tooltip_text = "Get a code for a friend"
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	_code.placeholder_text = "Friend's code"
+	_code.text = last_code  # shown only, never joined by itself: a refused code would be refused again, with no way out
 	_code.custom_minimum_size = Vector2(150, 0)
 	_code.text_submitted.connect(join_code)
 	row.add_child(_code)
 	var joining: Button = add_button(row, "Join", func() -> void: join_code(_code.text))
 	joining.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_button(box, "Controls", controls.emit)
+	var about := HBoxContainer.new()
+	box.add_child(about)
+	add_button(about, "Controls and sound", controls.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL  # the volumes and full screen are on that screen too
+	if CreditsScreen.SHOWN:
+		add_button(about, "Credits", credits.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not web:
 		add_button(box, "Quit", func() -> void: get_tree().quit())
 	box.add_child(_why)
@@ -72,6 +86,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_first.grab_focus()
 		return
+	wasd(event, get_viewport())
 	_armed = pad_confirm(event, get_viewport(), _armed, true)
 
 
@@ -93,6 +108,7 @@ static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	if title == "" or not art:  # the menu and the pause sit on the framed panel; the tall Controls column does not
+		centre.offset_bottom = -FOOT  # clear of the hint line
 		var frame := PanelContainer.new()
 		centre.add_child(frame)
 		frame.add_child(box)
@@ -119,8 +135,13 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 
 
 ## The pad's right face button presses the focused button on its release, if it went down on it; with `bottom` the
-## bottom one too (an Xbox pad's A). Feed every event; keep what it returns as `armed`. Not marked handled:
-## view/main.gd seats a pad on its first press.
+## bottom one too (an Xbox pad's A). Feed every event; keep what it returns as `armed`. The right button is not marked
+## handled: view/main.gd seats a pad on its first press. The bottom one is Godot's own ui_accept as well, so the
+## engine pressed the button a second time on the same release: Restart and Menu on the pause skipped their "Press
+## again", and the menu opened its next screen twice. Its release is marked handled, and its press too once the pad
+## has a seat.
+## shortcut: a pad's very first press, on the bottom button, still reaches the engine (it must reach main.gd), so that
+## one button is drawn pressed until the focus moves; seat pads before the menus if that is ever seen.
 ## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
 static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, bottom := false) -> BaseButton:
 	if not is_instance_valid(armed):
@@ -130,10 +151,34 @@ static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, b
 		return armed
 	var focused := viewport.gui_get_focus_owner() as BaseButton
 	if b.pressed:
+		if b.button_index == JOY_BUTTON_A and b.device in InputReader.seats:
+			viewport.set_input_as_handled()
 		return focused
 	if focused != null and focused == armed and not focused.disabled:
 		click(focused)
+	if b.button_index == JOY_BUTTON_A:
+		viewport.set_input_as_handled()
 	return null
+
+
+const WASD := {KEY_W: SIDE_TOP, KEY_S: SIDE_BOTTOM, KEY_A: SIDE_LEFT, KEY_D: SIDE_RIGHT}  # keyboard 1's own keys, as the arrows
+
+
+## W, A, S and D move the focus as the arrows do, on every menu (the stage select has its own): a player who fights
+## with them pauses and finds them dead. Never while a name or a code is typed; on a slider A and D set it.
+static func wasd(event: InputEvent, viewport: Viewport) -> void:
+	var key := event as InputEventKey
+	var focused: Control = viewport.gui_get_focus_owner()
+	if key == null or not key.pressed or not WASD.has(key.physical_keycode) or focused == null or focused is LineEdit:
+		return
+	var side: int = WASD[key.physical_keycode]
+	var slider := focused as Slider
+	if slider != null and side in [SIDE_LEFT, SIDE_RIGHT]:
+		slider.value += slider.step * (-1.0 if side == SIDE_LEFT else 1.0)
+		return
+	var next: Control = focused.find_valid_focus_neighbor(side as Side)
+	if next != null:
+		next.grab_focus()
 
 
 ## True for a press of a menu's one back: Esc, or a pad's bottom button (Special, as the selects' back).
@@ -172,14 +217,21 @@ class HintBar extends Label:
 		text = pad if Menu.on_pad else keys
 
 	func _input(event: InputEvent) -> void:
-		var stick := event as InputEventJoypadMotion
-		if event is InputEventJoypadButton or (stick != null and absf(stick.axis_value) > 0.5):
-			Menu.on_pad = true
-		elif event is InputEventKey or event is InputEventMouseButton:
-			Menu.on_pad = false
-		else:
-			return
-		text = pad if Menu.on_pad else keys
+		if Menu.saw(event):
+			text = pad if Menu.on_pad else keys
+
+
+## Notes the device an event came from (on_pad), for every hint; false for one that says nothing (the mouse moving, a
+## stick at rest).
+static func saw(event: InputEvent) -> bool:
+	var stick := event as InputEventJoypadMotion
+	if event is InputEventJoypadButton or (stick != null and absf(stick.axis_value) > 0.5):
+		on_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		on_pad = false
+	else:
+		return false
+	return true
 
 
 ## What a click does: a toggle flips (its toggled signal), then pressed.
@@ -198,6 +250,7 @@ func join_code(text: String) -> void:
 	var bad: RegExMatch = RegEx.create_from_string("[^A-Z0-9]").search(code)
 	if bad == null and code.length() >= 3 and code.length() <= 8:
 		if online:
+			last_code = code
 			join.emit(code)
 			return
 	_code.text = code

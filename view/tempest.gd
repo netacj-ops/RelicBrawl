@@ -217,19 +217,19 @@ static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Col
 
 ## Small letters in the fighter select's 5 x 7 pixel face (capitals; a letter it lacks leaves a gap), centred on
 ## `at` over the same letters a pixel down and right. Returns the width drawn.
-static func pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color) -> float:
+static func pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color, times := 1) -> float:
 	var widths := PackedInt32Array()
-	var total := -1
+	var total := -times
 	for ch in text:
-		widths.append(4 if ch in "cpu" else 6)
+		widths.append((4 if ch in "cpu" else 6) * times)
 		total += widths[-1]
-	var at_px := Vector2(at.x - total / 2.0, at.y - 3.5).round()
+	var at_px := Vector2(at.x - total / 2.0, at.y - 3.5 * times).round()
 	for i in text.length():
 		var k: int = FighterSelect.PIXELS.find(text[i])
 		if k >= 0:
 			var letter := Rect2(k * 6, 0, 5, 7)
-			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px + Vector2(1, 1), letter.size), letter, under)
-			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px, letter.size), letter, ink)
+			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px + Vector2(times, times), letter.size * times), letter, under)
+			on.draw_texture_rect_region(piece("font_5x7"), Rect2(at_px, letter.size * times), letter, ink)
 		at_px.x += widths[i]
 	return total
 

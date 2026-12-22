@@ -2,7 +2,8 @@ class_name StageView
 extends Node2D
 ## A stage's art (MVP §11): art/stages/<id>/stage.json in `fable-refine`'s format (its `_note`), its layers in order, in
 ## view px, behind the fighters and the effects. A layer with `scroll` or `scroll_y` moves that many px a game frame and
-## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `parallax` is its share of the camera's move and zoom
+## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `trial` true draws it only with
+## TRIAL_LOOKS on, false only with it off (layers()); `parallax` is its share of the camera's move and zoom
 ## (look()). The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
@@ -11,12 +12,21 @@ const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
 const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much larger, so the 12 px shake shows no edge
 const SHAKE_PAD := 12.0  # px the screen shake moves the world at most: a layer's screen-wide edges reach this far past
+## The swarm's trial looks (tools/art/stages/stage_touches.py): haze behind the causeway's fighters, softer petals on the
+## castle, drifting dust on the colosseum and blown snow on the fjord. Off until the owner has seen the before and after.
+const TRIAL_LOOKS := false
 
 
 ## Stage `id`'s stage.json, or {} if it cannot be read.
 static func info(id: String) -> Dictionary:
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR % id + "stage.json"))
 	return v if v is Dictionary else {}
+
+
+## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false).
+static func layers(id: String, trial: bool = TRIAL_LOOKS) -> Array:
+	var all: Array = info(id).get("layers", [])
+	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial)
 
 
 ## World px stage `id`'s camera may show: the screen, widened by its art's "wide" (art px each side, 2 a world px).
@@ -43,9 +53,9 @@ func show_stage(id: String) -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
-	var layers: Array = info(id).get("layers", [])
-	for n in layers.size():
-		var l: Dictionary = layers[n]
+	var drawn: Array = layers(id)
+	for n in drawn.size():
+		var l: Dictionary = drawn[n]
 		var tex: Texture2D = load(DIR % id + String(l.file))
 		if tex == null:
 			continue  # Godot has printed which file; the rest of the stage still draws

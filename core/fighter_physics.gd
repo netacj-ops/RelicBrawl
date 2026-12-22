@@ -207,7 +207,7 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 			vy = -_t.full_hop_rise  # gravity takes over from here next frame
 	if y - py >= 0 and not (state == State.SPECIAL and state_frame <= _now().stone_to):  # begun on the floor, the Stepping Stone does not land on it
 		var s: int = stage.landing(x, py, y, not ((state == State.AIR or state == State.HELPLESS) and _sy >= _t.fall_through_stick))
-		if s >= 0 and state == State.TUMBLE and state_frame >= BOUNCE_FROM and _stunned and kb_speed >= FLOOR_BOUNCE_SPEED:
+		if s >= 0 and state == State.TUMBLE and state_frame >= BOUNCE_FROM and _stunned and kb_speed >= FLOOR_BOUNCE_SPEED and not _techs():
 			if Fixed.isin(kb_angle) < 0:
 				kb_angle = posmod(36000 - kb_angle, 36000)  # a launch into the floor turns back up
 			kb_speed = kb_speed * 9 / 10
@@ -296,6 +296,7 @@ func _land(stage: Stage, g: int) -> void:
 	var dodge: int = dodged if state == State.AIR_DODGE else 0
 	dodged = 0
 	air_used = 0
+	_drop_held_flicks()
 	if state == State.SPECIAL and _now().on_land >= 0:
 		kb_speed = 0
 		var had: int = hit_mask & HIT_PLAYERS  # whom the fall struck, the landing leaves alone
@@ -311,12 +312,16 @@ func _land(stage: Stage, g: int) -> void:
 		_enter(State.BREAK_DOWN)
 		return
 	if state == State.TUMBLE or state == State.TREAD_FALL:  # no floor bounce: he lies down (MVP §6.6; [07] 1.10)
+		var tech: bool = _techs()
 		vx = 0
-		stun = _t.down_frames
+		stun = 0 if tech else _t.down_frames
 		locks = 0
 		fly_f = 0
 		kb_speed = 0
-		_enter(State.KNOCKDOWN)
+		if tech:
+			_tech()
+		else:
+			_enter(State.KNOCKDOWN)
 		return
 	if state == State.HITSTUN:
 		land_lag = stun + 1  # he acts on the step HITSTUN would have freed him
@@ -343,6 +348,24 @@ func _land(stage: Stage, g: int) -> void:
 			var frames: int = _air_dodge_length()
 			land_lag = _t.airdodge_dir_land_lag + (_t.airdodge_dir_land_lag_max - _t.airdodge_dir_land_lag) * (frames - state_frame) / frames
 	_enter(State.LANDING)
+
+
+## The tech (Ultimate's passive): his Shield press in a tumble came TECH_WINDOW frames or fewer before the floor.
+## Not in the Sim's kill check, which flies the launch with no one steering.
+func _techs() -> bool:
+	return state == State.TUMBLE and not _probe and tech_wait > TECH_LOCK - TECH_WINDOW
+
+
+## He does not lie down: up at once with a getup's intangible frames, rolling the stick's way or in place. The
+## press was the tech, so no shield comes of it.
+func _tech() -> void:
+	_use(InputFrame.SHIELD)
+	if absi(_sx) >= GETUP_STICK:
+		_spend(true, true)  # one push, one action, as lying's getup roll
+		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
+		invuln = GETUP_ROLL_F_INVULN if state == State.GETUP_ROLL_F else GETUP_ROLL_B_INVULN
+	else:
+		_enter(State.GETUP)
 
 
 ## A launch kept as a slide along the ground, its sideways part only (MVP §6.3).

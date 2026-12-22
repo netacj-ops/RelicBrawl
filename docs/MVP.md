@@ -46,7 +46,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Edge slip, built (EDGE_SLIP): grounded hitstun that carries a fighter off an edge with his back to it is a 26-frame slip with drift from frame 8; facing out, his hitstun goes on in the air (what Ultimate does there: UNSURE) [06]. Left: per-fighter lengths (24 to 30) | wave 2, docs/PARITY.md |
 | Projectile shieldstun (×0.29), extra shield damage, unblockable hitboxes, and hits that leave the target dizzy [03, 09] | wave 2, docs/PARITY.md |
 | A shield-break flight that is not intangible in the last 5 s of a timed match [03] | wave 2, docs/PARITY.md |
-| Teching: in place, tech rolls, wall and ceiling techs, the wall-jump tech, an air dodge that becomes a tech [05] | wave 2, docs/PARITY.md |
+| Teching on the floor (in place, tech rolls) is built: Shield up to 11 frames before a tumble lands, 40-frame lock (`Fighter.TECH_WINDOW`, `TECH_LOCK`). Still to come: wall and ceiling techs, the wall-jump tech, an air dodge that becomes a tech [05] | wave 2, docs/PARITY.md |
 | Lying face down. Wave 1 lies face up only: one pose, with Mario's face-up getup numbers [05] | wave 2, docs/PARITY.md |
 | Reeling: a looks-only tumble, 30 % of the time from 100 % (needs `sim.rng`) [02] | wave 2, docs/PARITY.md |
 | Ledge attack (Attack or Special on the ledge: 55 frames, intangible to the end of its hitbox, 9 %, 45°, BKB 90, KBG 20, does not clank) [06] | wave 2, docs/PARITY.md |
@@ -172,7 +172,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 - A same-frame double KO on the last Lives is a draw, not Sudden Death (wave 2).
 - The fight stops on the frame of the last KO. Ultimate's time to "GAME!" was not found.
 - The respawn descent is drawn by the view; the sim keeps the fighter on his respawn point.
-- No teching yet: every tumble landing is a missed tech (wave 2). Lying has Ultimate's getup options, face up only (§6.6).
+- Teching on the floor only: a tumble landing with no Shield press in the 11 frames before it is a missed tech. Lying has Ultimate's getup options, face up only (§6.6).
 - The parry (perfect shield, [03] 1.6): a hit in the first 5 frames of a shield drop is parried; the CPU lets go to parry on a low roll (`view/bot.gd`). Its longer input buffer is still wave 2.
 - Ground attacks that meet clank, as in Ultimate ([09]).
 - Three capsules sized by us where Ultimate has hurtboxes on the skeleton. Their sizes are not published and our poses are not final (§5).
@@ -252,7 +252,7 @@ Notes for Track D:
 - **The mouse counts on the fight only.** A mouse button is held for keyboard 1 from a press that no control took (`view/main.gd` keeps it in `InputReader.mouse_down`) until its release. A click on the tuning panel (F4) or a menu is the panel's or the menu's, and a button held while a screen opens needs a new click once it closes.
 - **A tap counts.** The devices are read once a tick, after the drawn frame's events, so a key or a click let go in the frame it went down in (a quick tap, more often while the frame rate dips) would never reach the sim. `view/main.gd` keeps each key and fight click pressed since the last tick in `InputReader.taps`, and the next tick reads it as held, that tick only. Online it is part of that tick's one read (`docs/net/DESIGN.md`): a read the session drops takes it along. A press that went to a screen is no tap. Gamepad buttons are only polled.
 - **Two jump buttons.** Set `JUMP_BOTH` while both jump buttons of one gamepad are held.
-- Keyboard 2 needs a number pad. A laptop without one uses a gamepad or the CPU for player 2. Its modifier is Numpad Add, no longer Ctrl: a browser keeps Ctrl + W and Ctrl + T for itself, so player 2 walking while player 1 pressed W closed the tab (and T opened one). A controls file saved with Ctrl keeps it (the file's version is the same).
+- Keyboard 2 has a second input beside each number pad key, for a laptop without one (`Bindings.KEYS2_LETTERS`): N attacks, M is Special, J smashes, H shields, L grabs, and the up arrow jumps (tap jump on). The walk modifier has none. A controls file saved before keeps what it has. Its modifier is Numpad Add, no longer Ctrl: a browser keeps Ctrl + W and Ctrl + T for itself, so player 2 walking while player 1 pressed W closed the tab (and T opened one). A controls file saved with Ctrl keeps it (the file's version is the same).
 - **Remapping** (`view/controls_screen.gd`, from the menu's Controls and the pause panel, §2.5), like Ultimate's controls screen. Per player and device (the keyboard and mouse of players 1 and 2, every player's gamepad): pick an action, then press its new input, which replaces the action's inputs: a key (by its place, `physical_keycode`, so the same on any keyboard layout), a mouse button, a pad button or a trigger past half. An input another action of that device had swaps: that action keeps its other inputs and takes the old ones. A key the other keyboard player uses is kept, with a warning. Esc, Enter, Numpad Enter, ".", F1 to F12 and the pad's Start, Back and Guide run the game (§2.5) and are refused. The gamepad's left stick always moves; its right stick smashes, tilts or does specials (its mode, above). The switches (stick jump, light attack, and a pad's right stick mode) are per device. Reset to defaults puts back the player's two devices. Every change is saved at once to `user://controls.json` (a browser keeps it in IndexedDB). At start, a file that cannot be used whole (not JSON, another version, a wrong shape, an unknown action, a bad or reserved input) gives the defaults and a 5-second message. Only the view reads it: the `InputFrame` (§8.7) is the same whatever the keys, so online play does not change.
 - **In a browser** the mouse and the gamepads reach the game only once the page has been clicked: the hint says so (§2.5).
 
@@ -468,11 +468,11 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 | F1 | Debug overlay on or off (exists today; now also draws hitboxes and hurtboxes) | Already F1 |
 | F2 | Freeze or resume, with no panel: the debug pause, for stepping with . A rematch (Enter's, or the restart a new gamepad's Start makes after a win), a fight on a newly picked stage and going online start unfrozen | Free |
 | . (period) | Step one frame (pauses first if running) | Free in the game. `view/move_viewer.tscn` uses it too, but that is another scene |
-| F3 | Drawn frames or the paper doll | Free |
+| F3 | Drawn frames or the paper doll. The developer's: an exported release has none (as F2, the period, F4 and F5) | Free |
 | F4 | Tuning panel on or off | Free |
 | F5 | Reload both data files and restart the match. In a browser F5 refreshes the page instead: the page (`export_presets.cfg`'s `html/head_include`) keeps the key from the game, whose files there cannot change anyway | Free. (In the Godot editor F5 starts the game; inside the game window it is ours) |
 | F6 | CPU mode: off, stand, shield, fight (§9). The HUD shows the mode next to "CPU" | Free |
-| F7 | Number of fighters: 2, 3, 4 (restarts) | Free |
+| F7 | Number of fighters: 2, 3, 4 (restarts). In an exported release only after a win: mid-fight it would throw the fight away | Free |
 | F9 | Stick jump on or off for every gamepad (starts on, §2.2), saved with the controls. The HUD shows "Stick jump on" or "Stick jump off" for 2 seconds | Free |
 | Enter | After a win: a rematch on the same stage (the pad's Start too). Online: the same, and the menu once the session has ended | Free |
 | Esc | In a running local fight: the pause panel (the pad's Start too): Resume, Controls (§2.2), Menu. Esc or Start again resumes. The fight takes no step and reads no input while the panel or the controls screen is open. After a local win: the stage select (the pad's Back too). Online, the pad's Back too: the first press asks ("Press Esc or Back again to leave") and a second within 2 s leaves; once the session has ended, the first leaves | Free |
@@ -480,13 +480,13 @@ So the answer to a turtle is to keep hitting the shield with safe moves. The lev
 
 Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The controls screen refuses the keys of this table that run the game (Esc, Enter, ., F1 to F12) and the pad's Start, Back and Guide, so no remap can clash with them.
 
-**Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed, default 12345), `overlay=1` (start with F1 on), `stage=ID` (fight on that stage: `swamp`, the first, `colosseum`, `fjord`, `temple`, `pyramid` or `castle`). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
+**Command-line words** (after `--`, read by `view/main.gd`): `cpu=1,2` (these players, counted from 1, are CPUs), `players=N` (2 to 4), `lives=N` (instead of the tuning's `lives`), `seed=N` (the sim's seed; without it each local match draws its own, shown on the F1 overlay, and a headless or `--write-movie` run uses 12345), `overlay=1` (start with F1 on), `stage=ID` (fight on that stage: `swamp`, the first, `colosseum`, `fjord`, `temple`, `pyramid` or `castle`). Example: `play.cmd -- cpu=1,2 lives=3 overlay=1`.
 
-**Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown for the first 10 seconds of fighting (the menu and the stage select, which cover it, do not count) and whenever the game is paused (F2 or the pause panel). The first is keyboard 1's controls as bound (`Bindings.hint(0)`), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). A line too long for the screen (four long gamepad names) is drawn smaller, down to size 8. With the defaults:
+**Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown through the countdown and the first 10 seconds of fighting (the menu and the stage select, which cover it, do not count) and whenever the game is paused (F2 or the pause panel). The first is player 1's controls as bound (`Bindings.hint(0)`: keyboard 1's, or his gamepad's once he holds one), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). A line too long for the screen (four long gamepad names) is drawn smaller, down to size 8. With the defaults:
 
 ```
-Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S
-F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart
+Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S
+F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F7 players   F6 CPU   F9 pad stick jump   F11 full screen   Esc pause   Enter restart
 ```
 
 In a browser the first line ends with "(click the game first)" while a mouse button is bound and the line has room. Online the second line is `F1 boxes   F9 pad stick jump   F11 full screen   Esc leave`: there F2, the period and F4 to F7 do nothing and Esc, pressed twice, leaves the room. A match that has stood still for 30 frames (the other players are silent) says so in the middle of the screen, "Waiting for the other players..." over "Esc or Back: leave", until it runs again.
@@ -1935,7 +1935,7 @@ These are Ultimate's values (Mario's, which are also the cast's usual ones for r
   - Landing lag: `airdodge_dir_land_lag + (airdodge_dir_land_lag_max - airdodge_dir_land_lag) * (frames - state_frame) / frames`. That is 20 when landing at once and 10 at the end (the blend is unverified).
   - The waveland. On landing, before `kb_speed` is cleared: `vx = clampi((vx + kb_speed * icos(kb_angle) / 10000) * 85 / 100, -1071, 1071)` (Ultimate: × 0.85, at most 2.0 u a frame). Then traction slows it, and it stops at the edge. It counts for any landing before the dodge ends, so one after the hand-on slides on what he carried: sideways from 50 px over the stage, `vx` 493 and a 7.7 px slide (whether Ultimate's does after the hand-on is unverified).
 
-**Lying** (KNOCKDOWN and DOWN_DAMAGE). This is Ultimate's missed tech (research 05), with its getup options. Teching is wave 2.
+**Lying** (KNOCKDOWN and DOWN_DAMAGE). This is Ultimate's missed tech (research 05), with its getup options. A Shield press up to 11 frames before the floor techs instead (`Fighter.TECH_WINDOW`).
 - **Landing in TUMBLE** with no floor bounce (§6.3): KNOCKDOWN, `vx = 0`, `stun = down_frames` (the down timer), `locks = 0`. The first 25 frames (`DOWN_BOUND`) are the bound; after them he lies.
 - **KNOCKDOWN**, on every step that is not frozen: from `state_frame` 26, `stun -= 1` (Ultimate's timer runs after the bound). From `state_frame` 25 (`DOWN_BOUND`, Ultimate's frame 26) a getup option starts on this step if one is waiting; otherwise at `stun` 0 or less, GETUP on this step, unless a Smash press is new on this step: it holds the options a step (rule 1), so the getup attack comes on the next (`state_frame` 246 at the latest). So he gets up by himself `down_frames` (220) frames after the bound: `state_frame` 245, 245 frames after the landing. He can be hit the whole time he lies.
 - **The getup options**, read every step from `state_frame` 25, first that fits (Ultimate's options, [05] SURE; their order LIKELY):
@@ -2317,7 +2317,7 @@ Names are from `art/anims/timings.json` (`warrior_anims`, `shared_anims`, `grab_
 | GETUP_ROLL_F, GETUP_ROLL_B | `getup_roll_f`, `getup_roll_b` | By `state_frame`: 35 frames each, drawn in place (the sim moves him) |
 | Any state | | While `invincibility > 0`: drawn at half alpha when `(invincibility / 4) % 2 == 1` |
 
-Once `sim.winner()` is not −1 the fight has stopped wherever the winner is: he shows `victory` in any state. His fields are frozen with the fight, so the view does not read them for him: a winner who was respawning is shown at his point (not hidden, not lifted), fully opaque, with no charge tremble and no shield bubble (the full audit's ANIM-1).
+Once `sim.winner()` is not −1 the fight has stopped wherever the winner is: he shows `victory` in any state on the ground or on his respawn point; a winner in the air holds the drawing he had (`Poses.GROUNDED_VICTORY`, view/poses.gd; false = in any state, as before). His fields are frozen with the fight, so the view does not read them for him: a winner who was respawning is shown at his point (not hidden, not lifted), fully opaque, with no charge tremble and no shield bubble (the full audit's ANIM-1).
 
 Wave 2 states will show:
 
@@ -3037,7 +3037,7 @@ Handled separately. The view needs only the animation names of §8.6. Track C al
 
 | Risk | What we do |
 |---|---|
-| ~~A missed tech leaves a fighter lying up to 220 frames with nothing to do.~~ Settled 2026-12-08: the owner asked (§1.3) and lying has Ultimate's getup options. Teching is still wave 2 | Only if lying still feels slow: teching (wave 2), or `down_frames` on the panel for playtests |
+| ~~A missed tech leaves a fighter lying up to 220 frames with nothing to do.~~ Settled 2026-12-08: the owner asked (§1.3) and lying has Ultimate's getup options. Floor teching came with the swarm batch (2026-12-22) | Only if lying still feels slow: teching (wave 2), or `down_frames` on the panel for playtests |
 | ~~**RMB a step after A or D, while lying, rolls and then smashes.** A or D a step early rolls (§6.6 rule 2), and a held RMB came out as a forward smash as the roll ended (the hold buffer, §4.5). A human's together is often a step apart~~ Settled 2026-12-09: the owner said "Do what you think", so our rule: a Smash press new on a getup roll's `state_frame` 0 to 2 is used up (§1.3, §6.6 rule 1) | Only if the getup attack is still hard to get: RMB has to come first, or with A or D |
 | **Parry: built.** Was: no parry. A hit in the first 5 frames of SHIELD_DROP hits the body; in Ultimate it is parried (no shield damage, a longer freeze for the attacker, a free drop cancel; [03] §1.6, SURE) | Parry is wave 2 by name (§1.3). The owner decides: keep it there, or bring it into wave 1 (it touches only SHIELD_DROP and the shield-hit maths) |
 | **Three even Attack taps under 11 frames apart give `jab1` and `jab2` on a hit** (under 9 on a whiff); `jab3` then needs a fourth tap. Holding or mashing Attack (LMB on keyboard 1) is not affected (§2.3) | Ultimate's plain buffer: presses age in hitlag (§4.5, LIKELY). Whether Ultimate's jab keeps an early press was not found. It puts the P checks of §14 targets 1 and 3 (three taps) at risk. The owner decides: keep it; or let a jab keep an Attack or Smash press made after it started until its `next_from`; or stop a fighter's presses ageing in his own hitlag. Either change is a §4.5 rule. `test_even_jab_taps_and_the_hitlag` pins today's rule |

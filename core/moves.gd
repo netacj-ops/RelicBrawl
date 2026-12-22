@@ -10,6 +10,9 @@ const NAMES: PackedStringArray = ["jab1", "jab2", "jab3", "ftilt", "utilt", "dti
 ## The file's optional "specials" list: these four are ids 16 to 19, and any other name in it is a follow-up move of this
 ## fighter's own (a "next"), ids 20 to 30 in the file's order. A fighter without a special does nothing on its press.
 const SPECIALS: PackedStringArray = ["nspecial", "sspecial", "uspecial", "dspecial"]
+## One more optional name in "specials", which no special goes on to: Attack on the ledge starts it (Fighter._hang).
+## It is written as a special with a "climb". A fighter whose file has none has no ledge attack.
+const LEDGE_ATTACK := "ledge_attack"
 const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial", "getup", "special"]  # in Kind order
 const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
 
@@ -33,6 +36,7 @@ var has_specials := false  # a value, not a call: every fighter asks it several 
 var has_windows := false   # some move of his has a "low", "safe" or "no_body" window
 var has_close_in := false
 var taunt := 0  # the taunt's frames; 0 = none
+var ledge_attack := -1  # LEDGE_ATTACK's id; -1 = none
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
 
@@ -224,7 +228,10 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, moves[NAMES[id]], m.errors, m.names))
 	for id in range(NAMES.size() + SPECIALS.size(), m.names.size()):
-		if not specials.values().any(func(d: Variant) -> bool: return d is Dictionary and _names_move(d, m.names[id])):
+		if m.names[id] == LEDGE_ATTACK:
+			if specials[LEDGE_ATTACK] is Dictionary and not specials[LEDGE_ATTACK].has("climb"):
+				m.errors.append("%s needs a \"climb\": the frame he stands on the stage." % LEDGE_ATTACK)
+		elif not specials.values().any(func(d: Variant) -> bool: return d is Dictionary and _names_move(d, m.names[id])):
 			m.errors.append("\"%s\" is not one of %s, and no special goes on to it." % [m.names[id], ", ".join(SPECIALS)])
 	for id in range(NAMES.size(), m.names.size()):
 		if not specials.has(m.names[id]):
@@ -242,6 +249,7 @@ static func from_dict(data: Dictionary) -> Moves:
 	if m.errors.is_empty():
 		m.list = found
 		m.has_specials = found.size() > NAMES.size()
+		m.ledge_attack = m.names.find(LEDGE_ATTACK)
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m

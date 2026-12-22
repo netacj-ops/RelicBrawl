@@ -33,6 +33,13 @@ func _run(ticks: int) -> void:
 				g.tick(Bot.think(g.session.sim, g.me, Bot.Mode.FIGHT) if g.session != null else InputFrame.NEUTRAL)
 
 
+## As if `g`'s tab had stood still past the limit. The clock must be old enough to say so: a run of this file alone waits.
+func _hide(g: NetGame) -> void:
+	while Time.get_ticks_msec() < NetGame.TIMEOUT_MS + 2:
+		OS.delay_msec(50)
+	g._ticked = Time.get_ticks_msec() - NetGame.TIMEOUT_MS - 1
+
+
 ## Every check frame two live games both took must match.
 func _assert_same(games: Array[NetGame], more_than: int) -> void:
 	var same := 0
@@ -141,14 +148,131 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_assert_same(left, 5)
 
 
-func test_one_on_one_ends_when_the_friend_leaves() -> void:
+## One on one, a friend's closed tab or 5 s Wi-Fi gap ended the room, and its code with it. Now the host is back in
+## his lobby under the same code: the friend joins again and they play. The friend, left alone, ends as before, and
+## is told the code may still let him in.
+func test_one_on_one_the_host_is_back_in_his_lobby_when_the_friend_leaves() -> void:
 	_open(2)
 	_run(60)
 	_games[0].confirm()
 	_run(120)
+	var host: NetGame = _games[0]
+	_games.pop_back().leave()
+	_run(400)
+	assert_eq(host.over, "", "the room lives")
+	assert_null(host.session, "in the lobby again")
+	assert_eq(host.ping_ms, -1, "the friend's ping left with him")
+	assert_eq(host.notice, "Nobody else is left: the room is open again, same code")
+	assert_string_contains(host.status, "Waiting for a friend to join...")
+	(host.net as LoopbackTransport)._dropped.erase(1)  # his new link
+	var tuning := Tuning.new()
+	tuning.lives = 3  # as _open() gave the host
+	_games.append(NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 1), Bot.think.bind(Bot.Mode.FIGHT)))
+	_games[1].fighter = "ronin"
+	_run(60)
+	assert_true(host.can_start(), "the friend is back in, with the same code")
+	host.confirm()
+	_run(300)
+	assert_eq(host.session.sim.fighter_names, PackedStringArray(["gladiator", "ronin"]), "a new match, with his new pick")
+	_assert_same(_games, 5)
+	host.leave()
+	_run(400)
+	assert_eq(_games[1].over, "Everyone else left the game\nIf it was only the connection, join again with code TEST", "a guest left alone ends")
+
+
+## With three or four, a host who loses everyone at once may be the one cut off, and the others play on in his room:
+## he ends as before, and is promised no code (the room server holds a room only while he is in it).
+func test_a_host_who_loses_two_players_at_once_ends_and_keeps_no_room() -> void:
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	_games[2].leave()
 	_games[1].leave()
 	_run(400)
 	assert_eq(_games[0].over, "Everyone else left the game")
+
+
+## A player whose own tab was hidden past the limit is dropped by the others. Back in front he read "The host left
+## the room" or "Everyone else left the game": it blamed his friends and hid the cause. Now he is told it was his
+## window, and how he gets back in.
+func test_who_was_hidden_too_long_is_told_so_not_that_the_others_left() -> void:
+	_open(2)
+	_run(40)
+	_hide(_games[1])
+	_games[0].leave()  # the host dropped him meanwhile
+	_run(10)
+	assert_eq(_games[1].over, NetGame.HIDDEN + "\nJoin again with code TEST")
+	_open(2)  # in a match of two the host is back in his lobby and puts him out of the room: the room's word comes first
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	assert_not_null(_games[1].session)
+	_hide(_games[1])
+	_games[1].net.error = "The host could not connect to you: join again with the same code"
+	_games[1].tick(InputFrame.NEUTRAL)
+	assert_eq(_games[1].over, NetGame.HIDDEN + "\nJoin again with code TEST")
+	_games[0].leave()
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	_hide(_games[2])
+	_games[0].leave()
+	_games[1].leave()
+	_run(400)
+	assert_eq(_games[2].over, NetGame.HIDDEN + "\nJoin again with code TEST when their match ends")
+
+
+## With three or four, a guest who loses everyone is likely the one cut off: the others play on, and their room
+## takes nobody until that match ends. He is told so, not sent to a code that is refused.
+func test_a_guest_cut_off_from_a_match_of_three_is_told_when_the_code_works_again() -> void:
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	_games[0].leave()
+	_games[1].leave()
+	_run(400)
+	assert_eq(_games[2].over, "Everyone else left the game\nIf it was only the connection, join again with code TEST when their match ends")
+
+
+## A player the others drop while they play on is told he can come back: their room takes players again when the
+## match is decided. Not the host, whose leaving shuts the room.
+func test_a_dropped_guest_is_told_how_to_come_back() -> void:
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(120)
+	_games[2]._control(1, {"bot": 2.0, "last": 0.0, "tail": []})  # the others hand his fighter to the CPU
+	assert_eq(_games[2].over, "You lost the connection to the other players\nJoin again with code TEST when their match ends")
+	_games[0]._control(1, {"bot": 0.0, "last": 0.0, "tail": []})
+	assert_eq(_games[0].over, "You lost the connection to the other players")
+	_games[1].leave()
+
+
+## With the host gone the room server lets nobody new in, so the code on screen is dead: the others' games know it
+## (view/main.gd then shows no code and copies no link), through their rematch too.
+func test_the_code_is_dead_once_the_host_has_left() -> void:
+	_open(3, 1)
+	_run(60)
+	_games[0].confirm()
+	_run(200)
+	assert_true(_games[0].open_to_join() and _games[1].open_to_join(), "the host is in")
+	_games[0].leave()
+	_run(700)
+	var left: Array[NetGame] = [_games[1], _games[2]]
+	assert_false(left[0].open_to_join() or left[1].open_to_join(), "they play on, and nobody new can join")
+	var waited := 0
+	while waited < 200 and not (left[0].session.decided() and left[1].session.decided()):
+		waited += 1
+		_run(60)
+	left[0].confirm()
+	_run(40)
+	assert_eq(left[0].session.sim.fighters.size(), 2, "the rematch of the two")
+	assert_false(left[0].open_to_join() or left[1].open_to_join(), "nor in their rematch")
+	for g in left:
+		g.leave()
 
 
 func test_a_guest_whose_host_leaves_the_lobby_is_told() -> void:
@@ -664,3 +788,33 @@ func test_who_leaves_after_the_win_and_rejoins_is_waited_for_with_his_new_pick()
 	_games[0].confirm()
 	_run(20)
 	assert_eq(_games[0].fighters[2], "chief", "his new pick")
+
+
+## The room's rules ride in the host's start message: his stocks and time limit make every peer's sim. A guest keeps
+## what another machine sent inside what the stage select offers, and an older host's message, with neither, means the
+## tuning's stocks and no clock.
+func test_the_hosts_stocks_and_time_limit_reach_every_sim() -> void:
+	_open(2)
+	_run(60)
+	_games[0].lives = 5
+	_games[0].time_frames = 3 * 3600 + Sim.START_COUNT - Sim.GO_FRAMES
+	_games[0].confirm()
+	_run(300)
+	for g in _games:
+		assert_eq(g.session.sim.start_lives, 5, "seat %d: the host's stocks" % g.net.me)
+		assert_eq(g.session.sim.time_frames, _games[0].time_frames, "seat %d: his time limit" % g.net.me)
+	_assert_same(_games, 0)
+	var start := {"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "lives": 5000.0, "time": -7.0}
+	_games[1]._take_start(start)
+	assert_eq(_games[1].session.sim.start_lives, StageSelect.STOCKS_MAX, "no more than the picker's most")
+	assert_eq(_games[1].session.sim.time_frames, 0, "no time before the start")
+	start.erase("lives")
+	start["time"] = "soon"
+	_games[1]._take_start(start)
+	assert_eq(_games[1].session.sim.start_lives, 3, "none sent: the tuning's")
+	assert_eq(_games[1].session.sim.time_frames, 0, "not a number: no clock")
+	start["time"] = 100.0
+	_games[1]._take_start(start)
+	assert_eq(_games[1].session.sim.time_frames, 0, "a limit inside the countdown: no clock")
+	_games[0].lives = 150  # the command line's lives= has no cap of its own
+	assert_eq(_games[0].rules()[0], StageSelect.STOCKS_MAX, "the host caps his stocks as his guests do")

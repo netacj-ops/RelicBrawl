@@ -24,6 +24,8 @@ const STEEP_COS := 3420  # cos 70°: a launch steeper than this is DI'd sideways
 const REACH := 34  # px: rule 11's reach; a lower level waits until 2 px nearer per level under 9 (it is hit first)
 const EDGE_GUARD_X := 60  # px: a target this near past the edge, around ledge height, gets a short-hop aerial
 const GRAB_REACH := 22  # px: a grab from here lands
+const TIP_RANGE := true  # a fighter without specials also side-tilts from his blade's tip (the Ronin, the Knight); false: he walks in to REACH
+const DASH_IN := Vector2i(25, 60)  # px past his reach: a punish's dash attack starts from the first, its run in holds from the second
 # A fighter with specials (his moves file): the CPU goes by what a special does, not by whose it is.
 const REACH_SPARE := 5  # px: his reach is his jab's and side tilt's less this, as REACH is the Gladiator's
 const SHOT_NEAR := Vector2i(75, 115)  # px: a thrown axe bites here on a tap,
@@ -75,7 +77,7 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special()):  # before the air dodge: it goes farther
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
-		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and f.state == S.AIR and f.y > st.floor_y - DODGE_ABOVE * SUB
+		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and (f.x < st.floor_left or f.x > st.floor_right)):  # the last way home: an air dodge at the ledge
 			var ex: int = (st.floor_left if f.x < st.floor_left else st.floor_right) - f.x
 			var ey: int = st.floor_y - f.y
@@ -121,7 +123,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			2:
 				return _tap(press, InputFrame.ATTACK, -60 * toward, 0)  # a tilt the wrong way
 			_:
-				return InputFrame.pack(0, -80 * toward, 0) if room >= GETUP_ROOM else _tap(press, InputFrame.JUMP, 0, 0)  # a step back, else the hop: never idle
+				var back: int = (f.x - st.floor_left if toward > 0 else st.floor_right - f.x) / SUB  # the stage behind him
+				return InputFrame.pack(0, -80 * toward, 0) if back >= GETUP_ROOM else _tap(press, InputFrame.JUMP, 0, 0)  # a step back, else the hop: never idle
 	# nothing can hurt him (the respawn, or on the ledge with grab intangibility, its 2 open frames too): no attack is started at him
 	var safe: bool = t.state == S.RESPAWN or t.invincible() or (t.state == S.LEDGE_HANG and (t.intangible() or t.invuln > 0))
 	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
@@ -157,6 +160,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return _out_of_shield(st, f, t, dx, dice, press)
 	if f.state == S.GRAB_HOLD:
 		return _hold(st, f, t, dice, press)
+	if (ground and (f.state == S.DASH or f.state == S.RUN) and lag > 0 and not safe and sure and dx * f.facing > 0
+			and absi(dx) <= reach + DASH_IN.y and absi(dy) <= 30):  # decision 163: the run in is held, and ends in the dash attack
+		var strike: bool = press and absi(dx) <= reach + DASH_IN.x and (f.state == S.RUN or f.state_frame >= Fighter.DASH_ATTACK_FROM)
+		return InputFrame.pack(InputFrame.ATTACK if strike else 0, 127 * toward, 0)  # a dash's first frames would make it a side smash
 	if ground and f.state in ACT_STATES and lag > 0 and not safe and absi(dx) <= reach + 40 and absi(dy) <= 30 and sure:
 		return _punish(f, t, dx, dice, press, lag)  # decision 163: his move is over and he is still stuck in it
 	var tumbling: bool = (t.state == S.HITSTUN or t.state == S.TUMBLE) and t.stun > 0 and t.ground < 0
@@ -175,7 +182,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return _tap(press, InputFrame.GRAB, 0, 0)  # walk in and grab (a Grab press waits for the jab's iasa)
 		return InputFrame.pack(0, toward * 64, 0)
 	if not safe and ground and dy < -30 and absi(dx) < 30:
-		if dice < 50:
+		if dice < 50 and dy >= -60 - maxi(t.vy, 0) * 6 / SUB:  # in the up tilt's reach, or falling into it: higher, the jump
 			if t.percent >= 90000:
 				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
 			return _tap(press, InputFrame.ATTACK, 0, -80)
@@ -187,10 +194,13 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return _tap(press, InputFrame.GRAB, 0, 0) if absi(dx) <= grab and f.facing == toward else N
 		if f.coup > 0 and dice < 85 and f.state in ACT_STATES:  # his ancestor repeats the next smash
 			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
+		var lying: bool = t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE
+		if dx * f.facing < 0:  # behind him: the stick is held, in the pause too, so a press that waited (a landing) is the side tilt at him, never a jab away
+			var swing: bool = press and dice < 85 and not lying and f.state != S.ATTACK and f.state != S.RUN  # no next jab, no dash attack away: he turns
+			return InputFrame.pack(InputFrame.ATTACK if swing else 0, (127 if f.state == S.RUN else 60) * toward, 0)
 		if dice >= 85:
 			return N  # the pause a new player needs to get a move in
-		var lying: bool = t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE
-		if dx * f.facing < 0 or (dice >= 35 and dice < 55 and not lying):
+		if dice >= 35 and dice < 55 and not lying:
 			return _tap(press, InputFrame.ATTACK, 60 * toward, 0)
 		if lying:  # jabs, the side tilt and the side smash pass over him (MVP §12.1)
 			if dice >= 65 and t.percent >= 80000:
@@ -201,10 +211,15 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if dice >= 65 and t.percent >= 80000:
 			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
 		return _tap(press, InputFrame.ATTACK, 0, 0)
+	if (TIP_RANGE and not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < 75 and absi(dx) > REACH and absi(dy) <= 30
+			and not f._moves.has_specials and not f._moves.is_empty() and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE
+			and absi(dx) <= _far(f._moves.get_move(Moves.NAMES.find("ftilt"))) - (9 - level) * 2
+			and t.x >= st.floor_left and t.x <= st.floor_right):  # not at one off the stage: its held stick would walk him off (rule 14)
+		return InputFrame.pack(InputFrame.ATTACK if press else 0, 60 * toward, 0)  # past REACH his side tilt's tip still lands
 	if not ground:
 		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
 		if not safe and absi(dx) <= reach and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
-			return _aerial(dx, dy, dice, press)
+			return _aerial(dx, dy, dice, press, f.facing)
 		var out: int = (t.x - (st.floor_right if toward > 0 else st.floor_left)) * toward / SUB  # px he is past that edge
 		if f.state == S.AIR_ATTACK and f.jumps_left > 0 and out > 0 and out <= EDGE_GUARD_X and sure:
 			return InputFrame.pack(0, 127 * toward, 0)  # decision 163: an edge guard's aerial carries out to him
@@ -380,12 +395,12 @@ static func _out_of_shield(st: Stage, f: Fighter, t: Fighter, dx: int, dice: int
 
 
 ## Decision 163, a punish: in reach, the side smash at kill % when his lag outlasts its start-up, a grab (dice 0 to 29),
-## or the jab (the side tilt when it faces away); out of reach, it runs in, and from a run the dash attack.
+## or the jab (the side tilt when it faces away); out of reach, it dashes in (_fight ends that in the dash attack).
 static func _punish(f: Fighter, t: Fighter, dx: int, dice: int, press: bool, lag: int) -> int:
 	var toward: int = signi(dx) if dx != 0 else f.facing
+	if f.state == S.RUN and f.facing != toward:
+		return InputFrame.pack(0, 127 * toward, 0)  # any Attack in a run is a dash attack, here away from him: it turns
 	if absi(dx) > _reach(f):
-		if f.state == S.RUN or f.state == S.DASH:
-			return _tap(press, InputFrame.ATTACK, 127 * toward, 0)
 		return InputFrame.pack(0, 127 * toward, 0) if press else N
 	if t.percent >= KILL_FROM and lag > _startup(f, "fsmash"):
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
@@ -424,13 +439,14 @@ static func _edge_guard(st: Stage, f: Fighter, t: Fighter, dy: int, press: bool)
 
 
 ## Decision 164, the aerial by where he is: the up air above, the down air below (both on the right stick, so the left
-## one does not fast fall), the neutral air close in or on a low roll, else the forward or back air toward him.
-static func _aerial(dx: int, dy: int, dice: int, press: bool) -> int:
+## one does not fast fall), the neutral air close in or on a low roll with him in front, else the forward or back air
+## toward him.
+static func _aerial(dx: int, dy: int, dice: int, press: bool, facing: int) -> int:
 	if absi(dx) <= 20 and dy <= -14:
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
 	if absi(dx) <= 20 and dy >= 14:
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
-	if absi(dx) <= 12 or dice < 20:
+	if absi(dx) <= 12 or (dice < 20 and dx * facing > 0):
 		return _tap(press, InputFrame.ATTACK, 0, 0)
 	return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
 
@@ -585,12 +601,14 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	return -1
 
 
-## In a special: the hold for the far bite, the hook's aim, how the run ends, the lean until he is in reach, the climb's
+## In a special: the hold for the far bite, the hook's aim, how the run ends, the lean until he is in reach (let go of by Shield with him behind), the climb's
 ## aim, where the leap comes down, else the stick toward the stage.
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var ahead: int = (t.x - f.x) * f.facing / SUB
 	if mv.hold_at >= 0 and mv.shot < 0:  # he strikes a few frames after letting go, so a little before he is in reach
+		if ahead < 0 and mv.branch[Moves.Branch.SHIELD] >= 0:  # he is behind: his own way out, not the swing at nothing (a tap, each frame of the hold counts charge)
+			return InputFrame.pack(InputFrame.SPECIAL | (InputFrame.SHIELD if (f.state_frame + f.charge) % 2 == 0 else 0), 0, 0)
 		var gap: int = ahead + (t.vx - f.vx) * f.facing * 6 / SUB
 		return InputFrame.pack(InputFrame.SPECIAL if gap > _far(mv) or t.intangible() else 0, 0, 0)
 	if mv.hold_at >= 0:

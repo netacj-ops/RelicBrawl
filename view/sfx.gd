@@ -54,6 +54,13 @@ const UI_PITCH := 0.008  # ± a UI play's pitch: the KO chime's; the stings and 
 const UI_LEVEL_DB := 1.0  # ± a UI play's level
 const UI_VOICES := 4
 
+## The moves that were silent (swarm sound #4, #7): the air jump, a bounce off a wall or the underside, the slip off an
+## edge, the ledge's catch, and the reach of a roll, a dodge or a grab. Quiet, from the takes above; view/main.gd calls
+## moves() each step. Off: silent as before.
+const MOVE_SOUNDS := true
+const MOVE_DB := {"air_jump": 1.0, "bounce": -4.0, "edge_slip": -6.0, "ledge": -10.0, "reach": -8.0}
+const REACHES := [Fighter.State.ROLL_F, Fighter.State.ROLL_B, Fighter.State.SPOT_DODGE, Fighter.State.AIR_DODGE, Fighter.State.GRAB]
+
 static var _ui: Array[AudioStreamPlayer] = []
 static var _ui_streams := {}  # name -> AudioStream, or null with no file
 static var _ui_frame := -1  # the process frame the last UI sound started on
@@ -74,6 +81,9 @@ var _base: PackedFloat32Array = []  # each voice's level as played, so ducks tha
 var _dip: Array[Tween] = []  # each voice's duck, if any
 var _plays := 0
 var _last: Dictionary = {}  # "slot/fighter" -> the take he last had
+var _was_state: PackedInt32Array = []  # moves(): each fighter's state at the last step
+var _was_jumps: PackedInt32Array = []  # and his air jumps left
+var _moved := {}  # [slot, fighter, cue] -> the sim frame it sounded on: a rollback's re-step is not heard twice
 
 
 func _init() -> void:
@@ -133,6 +143,7 @@ func warm_next() -> bool:
 ## Decision EN6, before GO: each voice starts once, silent, so its first real sound has nothing to set up.
 func warm() -> void:
 	_started.clear()  # a new match counts its frames from 0 again: last match's starts must not mute this one's
+	_moved.clear()
 	_frame_at = -1
 	var any: Array = takes.values()
 	if any.is_empty():
@@ -144,6 +155,53 @@ func warm() -> void:
 			p.stream = any[0][0]
 			p.volume_db = -80.0
 			p.play()
+
+
+## The step's silent moves, heard (MOVE_SOUNDS). events: the sim's, online each once (net/rollback.gd take_events);
+## the rest is seen in the fighters, as view/effects.gd sees a jump. view: the camera's, in world px, for the pan.
+func moves(events: Array[Dictionary], fighters: Array, frame: int, view: Rect2) -> void:
+	if not MOVE_SOUNDS:
+		return
+	for e in events:
+		if e.type == "bounce" or e.type == "edge_slip":
+			play("body_fall" if e.type == "bounce" else "land", int(e.player), frame, _pan(int(e.x), view), float(MOVE_DB[e.type]))
+	if _was_state.size() != fighters.size():
+		_was_state.resize(fighters.size())
+		_was_jumps.resize(fighters.size())
+		for i in fighters.size():
+			_was_state[i] = fighters[i].state
+			_was_jumps[i] = fighters[i].jumps_left
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		var entered: int = frame - f.state_frame
+		if f.jumps_left < _was_jumps[i]:  # an air jump keeps his state and its frame: the jumps left tell two of one flight apart
+			_move("jump", float(MOVE_DB.air_jump), i, frame, f.x, view, entered + f.jumps_left)
+		if f.state != _was_state[i]:
+			if f.state == Fighter.State.LEDGE_HANG:
+				_move("grab", float(MOVE_DB.ledge), i, frame, f.x, view, entered)
+			elif f.state in REACHES:
+				_move("whiff_light", float(MOVE_DB.reach), i, frame, f.x, view, entered)
+		_was_state[i] = f.state
+		_was_jumps[i] = f.jumps_left
+
+
+## Where a world x (in the sim's units) sits in the camera's view: -1 its left edge, 1 its right.
+static func _pan(x: int, view: Rect2) -> float:
+	return (float(x) / Fighter.SUB - view.get_center().x) / maxf(view.size.x / 2.0, 1.0)
+
+
+## One move's sound for fighter i at world x, once a cue (the sim frame he began it on). frame -1: always.
+func _move(slot: String, db: float, i: int, frame: int, x: int, view: Rect2, cue: int) -> void:
+	if frame >= 0:
+		var key := [slot, i, cue]
+		if _moved.has(key):
+			return
+		_moved[key] = frame
+		if _moved.size() > 256:  # only frames a rollback can still reach need remembering
+			for k: Array in _moved.keys():
+				if int(_moved[k]) < frame - 120:
+					_moved.erase(k)
+	play(slot, i, frame, _pan(x, view), db)
 
 
 ## Take index for a play: the hash's pick, moved on one if that is the take this fighter had last (pure: tested).

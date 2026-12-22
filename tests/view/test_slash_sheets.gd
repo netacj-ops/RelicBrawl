@@ -5,6 +5,31 @@ extends GutTest
 ## Per frame, the alpha sum of the Gladiator nair's old single-row cell k (5120x160 at master 7e15451).
 const NAIR_ALPHA := [0, 8268, 8938, 8938, 8813, 8813, 8369, 12465, 12418, 12418, 13065, 13065, 18560, 18560, 17477,
 		17477, 19835, 9440, 8461, 4931]
+const MARGIN := 2  # wrap_slash.py's
+
+
+## A trail fills about a tenth of the fighter's cell it was drawn in, and the rest was texture memory (230 MB over five
+## fighters): wrap_slash.py's crop() cuts every sheet down to what its cells draw plus MARGIN, each with its own cell and anchor.
+func test_no_slash_sheet_keeps_the_empty_space_round_its_trail() -> void:
+	var loose := PackedStringArray()
+	for who: String in DirAccess.get_directories_at("res://art/fx"):
+		var path := "res://art/fx/%s/slash.json" % who
+		if not FileAccess.file_exists(path):
+			continue
+		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)).slash
+		for move: String in man:
+			var e: Dictionary = man[move]
+			var img := Image.load_from_file(ProjectSettings.globalize_path("res://art/fx/%s/%s" % [who, e.file]))  # the PNG: headless has no texture data
+			var cell := Vector2i(int(e.cell[0]), int(e.cell[1]))
+			var cols := int(e.get("cols", 1 << 30))
+			var drawn := Rect2i()
+			for k in int(e.frames):
+				var used := img.get_region(Rect2i(Vector2i(k % cols, k / cols) * cell, cell)).get_used_rect()
+				if used.has_area():
+					drawn = drawn.merge(used) if drawn.has_area() else used
+			if drawn.has_area() and not drawn.grow(MARGIN).encloses(Rect2i(Vector2i.ZERO, cell)):
+				loose.append("%s %s: cell %s, drawn %s" % [who, move, cell, drawn])
+	assert_true(loose.is_empty(), "run python -B tools/art/fx/wrap_slash.py: %d sheets keep empty space, as %s" % [loose.size(), ", ".join(loose.slice(0, 5))])
 
 
 func test_every_slash_sheet_is_at_most_4096_px_and_holds_its_frames_in_rows_of_cols() -> void:
@@ -40,5 +65,5 @@ func test_the_wrapped_gladiator_nair_shows_each_old_single_row_cell() -> void:
 		var alpha := 0
 		for i in range(3, cell.size(), 4):
 			alpha += cell[i]
-		assert_eq(p.slash.region_rect.size, Vector2(256, 160), "nair frame %d: one cell" % k)
+		assert_eq(p.slash.region_rect.size, Vector2(s.cell[0], s.cell[1]), "nair frame %d: one cell" % k)
 		assert_eq(alpha, NAIR_ALPHA[k], "nair frame %d: the cell the old single-row sheet had" % k)

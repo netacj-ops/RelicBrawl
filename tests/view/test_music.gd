@@ -94,12 +94,12 @@ func test_the_spec_table_state_to_piece_and_gains() -> void:
 		"menu": ["menu_title", [0.0, 0.0, -4.0, null, null]],
 		"select": ["menu_title", [0.0, 0.0, -4.0, -8.0, null]],
 		"fight_start": ["piano_cello_sample", [0.0, 0.0, null, 0.0, null]],
-		"last_stock": ["piano_cello_sample", [-6.0, -10.0, 0.0, null, 0.0]],
+		"last_stock": ["piano_cello_sample", [-3.0, -10.0, 3.0, null, 6.0]],  # levels_follow (Music.FOLLOW): hushed, not thin
 		"results": ["menu_title", [null, 0.0, 0.0, null, null]],
 	}
 	for row: String in want:
 		m.set_state(row)
-		_run(m, 3.5)
+		_run(m, 7.0)  # a stem over 0 dB takes longer than fade_s: silent to +6 dB is two of them
 		assert_eq(m.piece, want[row][0], row)
 		var p: Music.Piece = m.pieces[m.piece]
 		for k in STEMS.size():
@@ -127,12 +127,12 @@ func test_the_tension_follows_the_intensity_smoothly() -> void:
 	assert_eq(m.state, "close")
 	_run(m, 1.0)
 	assert_lt(m.intensity, 0.5, "smoothed over 3 s")
-	_run(m, 5.0)
-	assert_almost_eq(_db(p, "tension"), -3.0, 0.05, "at its most")
+	_run(m, 7.0)
+	assert_almost_eq(_db(p, "tension"), 6.0, 0.05, "at its most (tension_db_follow: heard, where -3 dB was not)")
 	sim.fighters[0].percent = 15000
 	m.hear("fight", sim)
-	_run(m, 5.0)
-	assert_almost_eq(_db(p, "tension"), lerpf(-12.0, -3.0, 0.1), 0.05, "low intensity: near -12 dB")
+	_run(m, 7.0)
+	assert_almost_eq(_db(p, "tension"), lerpf(-6.0, 6.0, 0.1), 0.05, "low intensity: near -6 dB")
 
 
 func test_fades_never_jump_and_take_one_to_three_seconds() -> void:
@@ -146,7 +146,7 @@ func test_fades_never_jump_and_take_one_to_three_seconds() -> void:
 	for row: String in ["menu", "select", "fight_start", "last_stock", "results", "select", "close"]:
 		var fade: float = float(m.table.states[row].fade_s)
 		assert_between(fade, 1.0, 3.0, row)
-		var limit: float = TICK * (1.0 / fade + 1.0 / float(m.table.piece_fade_s)) + 0.00001
+		var limit: float = TICK * (1.0 / fade + db_to_linear(6.0) / float(m.table.piece_fade_s)) + 0.00001  # the loudest stem is +6 dB
 		var was: Dictionary = heard.call()
 		m.set_state(row)
 		var most := 0.0
@@ -210,19 +210,23 @@ func test_a_stem_joins_in_step() -> void:
 func test_a_ko_ducks_the_music_and_it_comes_back() -> void:
 	var m := _music()
 	var sim := _sim()
+	m.duck()
+	assert_eq(m._duck_left, 0.0, "no fight: no duck")
 	m.hear("fight", sim)
 	_run(m, 3.0)
 	var p: Music.Piece = m.pieces.piano_cello_sample
 	var level: float = p.players[1].volume_db
-	sim.fighters[0].lives -= 1
-	m.hear("fight", sim)
+	Music._player = m
+	Music.ko()  # the KO's event (view/hud.gd heard()): online it comes only once confirmed
+	Music._player = null
 	_run(m, float(m.table.duck_in_s) + 0.05)
 	assert_almost_eq(p.players[1].volume_db, level + float(m.table.duck_db), 0.01, "-12 dB under the KO")
 	_run(m, float(m.table.duck_hold_s) + float(m.table.duck_out_s) + 0.1)
 	assert_almost_eq(p.players[1].volume_db, level, 0.01, "back")
-	m.hear("fight", _sim())  # a new match's sim with more lives: no duck
+	sim.fighters[0].lives -= 1  # a rollback's guess: the lives fall and no event comes
+	m.hear("fight", sim)
 	m._process(TICK)
-	assert_eq(m.duck_db, 0.0)
+	assert_eq(m.duck_db, 0.0, "lives alone do not duck")
 
 
 func test_the_pause_muffles_and_lowers_the_music() -> void:
@@ -252,9 +256,9 @@ func test_the_slider_sets_the_music_bus_over_the_table_levels() -> void:
 	m.set_state("menu")
 	_run(m, 2.5)
 	var level: float = m.pieces.menu_title.players[1].volume_db
-	assert_eq(Music.get_volume("Music"), 0.7, "no file: 70% (the spec)")
+	assert_eq(Music.get_volume("Music"), 0.84, "no file: 70% (the spec), the slider at 0.84")
 	Music.set_volume("Music", 0.5)
-	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5), 0.01)
+	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), Music.to_db(0.5), 0.01)
 	m._process(TICK)
 	assert_almost_eq(m.pieces.menu_title.players[1].volume_db, level, 0.01, "the table's level is untouched: the slider scales the bus")
 	Music._volumes = {}
@@ -288,16 +292,36 @@ func test_volumes_are_saved_and_loaded() -> void:
 	assert_eq(Music.get_volume("SFX"), 1.0, "no file: full")
 	Music.set_volume("Music", 0.25)
 	Music.set_volume("SFX", 0.0)
-	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.25), 0.01)
+	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), Music.to_db(0.25), 0.01)
 	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "0 is off")
 	Music._volumes = {}
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), 0.0)
 	Music.apply_volumes()
 	assert_eq(Music.get_volume("Music"), 0.25)
 	assert_eq(Music.get_volume("SFX"), 0.0)
-	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.25), 0.01, "loaded onto the bus")
+	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), Music.to_db(0.25), 0.01, "loaded onto the bus")
 	Music._volumes = {}
 	var f := FileAccess.open(Music.path, FileAccess.WRITE)
 	f.store_string("not json")
 	f.close()
-	assert_eq(Music.get_volume("Music"), 0.7, "a bad file: the default")
+	assert_eq(Music.get_volume("Music"), 0.84, "a bad file: the default")
+
+
+## Swarm sound #8: the slider's place is squared into the level, so its half way is -12 dB and not -6; a file saved
+## before (version 1, amplitudes) sounds as it did.
+func test_a_slider_is_squared_and_an_old_file_keeps_its_loudness() -> void:
+	assert_almost_eq(Music.to_db(0.5), linear_to_db(0.25), 0.001, "half way: -12 dB")
+	var f := FileAccess.open(Music.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "volumes": {"Music": 0.25, "SFX": 1.0}}))
+	f.close()
+	assert_almost_eq(Music.get_volume("Music"), 0.5, 0.0001, "version 1 kept the amplitude: its place is the root")
+	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.25), 0.01, "as loud as before")
+
+
+## Swarm sound #1, #2, #5: the "_follow" levels are the table's, beside the composer's first ones (Music.FOLLOW).
+func test_the_table_keeps_both_sets_of_levels() -> void:
+	var t := _music().table
+	assert_eq(t.tension_db, [-12.0, -3.0])
+	assert_eq(t.tension_db_follow, [-6.0, 6.0])
+	assert_eq(t.states.last_stock.levels.drone, -6.0, "the first levels, for FOLLOW off")
+	assert_eq(t.states.last_stock.levels_follow.theme, -7.0, "the swamp's song, a little up on the last stock")

@@ -285,6 +285,23 @@ func test_his_jabs_are_three_slashes_that_link_at_any_range() -> void:
 		assert_eq(got, [dmg[0], dmg[0], dmg[1]], "from %d px" % gap)
 
 
+## Jab 1 holds him until jab 2 arrives (its 25/15 launch, as the other fighters' first jab): a Gladiator who holds
+## Shield from the first hit on still takes the second on the body.
+func test_his_second_jab_beats_a_shield_raised_after_the_first() -> void:
+	for gap: int in [0, 12, 24, 40]:
+		var sim := _sim(["knight", "gladiator"])
+		_place(sim.fighters[0], 150, 1)
+		_place(sim.fighters[1], 150 + gap, -1)
+		var got := PackedStringArray()
+		for i in 40:
+			var guard: int = N if got.is_empty() else InputFrame.pack(InputFrame.SHIELD, 0, 0)
+			sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 0, 0) if i % 2 == 0 else N, guard]))
+			for e in sim.events:
+				if e.type == "hit" and e.attacker == 0:
+					got.append(Moves.NAMES[e.move])
+		assert_eq(got.slice(0, 2), PackedStringArray(["jab1", "jab2"]), "from %d px" % gap)
+
+
 ## His up tilt's blade rises through whoever stands right in front of him (it once passed over another Knight's head).
 func test_his_up_tilt_hits_a_fighter_standing_against_him() -> void:
 	for other: String in ["knight", "gladiator", "ronin"]:

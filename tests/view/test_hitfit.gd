@@ -62,12 +62,18 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 			for f in range(h.first, h.last + 1):
 				var i := FramePlayer.frame_at(e, f)
 				var at := Vector2i(i % cols * cell.x, i / cols * cell.y)
-				var k := -1  # the slash cell out on this frame
-				if sheet != null and f >= int(s.start) and (f - int(s.start)) / int(s.ticks) < int(s.frames):
-					k = (f - int(s.start)) / int(s.ticks)
+				var area := Rect2i()  # the slash cell out on this frame, on its sheet: its own cell, in rows of its cols
+				var corner := Vector2i.ZERO  # and where that cell's corner lies in the drawing's cell (their anchors meet)
+				if sheet != null and f >= int(s.start) and (f - int(s.start)) / int(s.ticks) < int(s.frames) \
+						and f >= int(FramePlayer.TRAIL_FROM.get("%s/%s" % [fighter, mv.name], 0)):  # a hidden trail is not drawn
+					var k: int = (f - int(s.start)) / int(s.ticks)
+					var size := Vector2i(int(s.cell[0]), int(s.cell[1]))
+					var per_row := int(s.get("cols", 1 << 30))
+					area = Rect2i(Vector2i(k % per_row, k / per_row) * size, size)
+					corner = anchor - Vector2i(int(s.anchor[0]), int(s.anchor[1]))
 				for p: Vector2i in [Vector2i(h.x, h.y), Vector2i(h.x2, h.y2)]:
 					var c := Vector2i(anchor.x + 2 * p.x, anchor.y - 1 + 2 * p.y)  # hitfit.py's art px
-					if not _drawn_near(strip, at, sheet, Vector2i(k * cell.x, 0), k >= 0, cell, c):
+					if not _drawn_near(strip, at, sheet, area, corner, cell, c):
 						bad.append("%s %s %d: frame %d, centre (%d,%d)" % [fighter, mv.name, h.id, f, p.x, p.y])
 	return bad
 
@@ -110,14 +116,16 @@ static func _any_near(image: Image, area: Rect2i, c: Vector2, gap: float) -> boo
 	return false
 
 
-## A pixel with any alpha within GAP of c, in the cell at `at` of the strip or (with `fx`) at `fx_at` of the sheet.
-static func _drawn_near(strip: Image, at: Vector2i, sheet: Image, fx_at: Vector2i, fx: bool, cell: Vector2i, c: Vector2i) -> bool:
+## A pixel with any alpha within GAP of c, in the cell at `at` of the strip or in the slash cell `area` of the sheet,
+## whose corner lies at `corner` of the strip's cell (no slash: an empty area).
+static func _drawn_near(strip: Image, at: Vector2i, sheet: Image, area: Rect2i, corner: Vector2i, cell: Vector2i, c: Vector2i) -> bool:
 	for dy in range(-GAP, GAP + 1):
 		for dx in range(-GAP, GAP + 1):
 			var q := c + Vector2i(dx, dy)
 			if dx * dx + dy * dy > GAP * GAP or q.x < 0 or q.y < 0 or q.x >= cell.x or q.y >= cell.y:
 				continue
-			if strip.get_pixelv(at + q).a8 > 0 or (fx and sheet.get_pixelv(fx_at + q).a8 > 0):
+			var on_sheet := area.position + q - corner
+			if strip.get_pixelv(at + q).a8 > 0 or (area.has_point(on_sheet) and sheet.get_pixelv(on_sheet).a8 > 0):
 				return true
 	return false
 

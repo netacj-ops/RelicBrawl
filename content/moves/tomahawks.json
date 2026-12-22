@@ -80,7 +80,7 @@
       {"id": 0, "from": 1, "to": 13, "x": 0, "y": 0, "r": 6, "damage": 50, "angle": 361, "bkb": 30, "kbg": 40, "hitlag": 80, "flip": "F", "tags": []},
       {"id": 0, "from": 14, "to": 18, "x": 0, "y": 0, "r": 8, "damage": 100, "angle": 361, "bkb": 45, "kbg": 70, "hitlag": 71, "flip": "F", "tags": ["sweetspot"]},
       {"id": 0, "from": 19, "to": 29, "x": 0, "y": 0, "r": 6, "damage": 50, "angle": 361, "bkb": 30, "kbg": 40, "hitlag": 80, "flip": "F", "tags": []},
-      {"id": 0, "from": 30, "to": 34, "x": 0, "y": 0, "r": 8, "damage": 120, "angle": 361, "bkb": 48, "kbg": 76, "hitlag": 64, "flip": "F", "tags": ["sweetspot"]},
+      {"id": 0, "from": 30, "to": 34, "x": 0, "y": 0, "r": 8, "damage": 120, "angle": 361, "bkb": 48, "kbg": 66, "hitlag": 64, "flip": "F", "tags": ["sweetspot"]},
       {"id": 0, "from": 35, "to": 59, "x": 0, "y": 0, "r": 6, "damage": 50, "angle": 361, "bkb": 30, "kbg": 40, "hitlag": 80, "flip": "F", "tags": []}]},
     "sspecial": {"kind": "special", "len": 34, "iasa": 34, "air_once": true, "air_len": 16, "branch": {"from": 4, "attack": "chop", "shield": "stop", "grab": "touch", "end": "touch"}, "movement": [{"from": 0, "to": 3, "vx": 0, "vy": 0, "in": "air"}, {"from": 4, "to": 15, "vx": 960, "vy": 0, "in": "air"}, {"from": 4, "to": 9, "vx": 700, "in": "ground"}, {"from": 10, "to": 33, "vx": 1150, "in": "ground"}], "hitboxes": []},
     "chop": {"kind": "special", "len": 36, "iasa": 36, "movement": [{"from": 0, "to": 7, "vx": 800}], "drift": 40, "hitboxes": [
@@ -99,7 +99,7 @@
     "home": {"kind": "special", "len": 38, "iasa": 37, "climb": 18, "hitboxes": []},
     "dspecial": {"kind": "special", "len": 55, "iasa": 54, "drift": 30, "counter": {"from": 6, "to": 24, "answer": "answer", "share": 120, "least": 80, "most": 280}, "hitboxes": []},
     "answer": {"kind": "special", "len": 36, "iasa": 34, "safe": {"from": 0, "to": 12}, "hitboxes": [
-      {"id": 0, "from": 10, "to": 12, "x": 14, "y": -26, "x2": 40, "y2": -20, "r": 12, "damage": 80, "angle": 361, "bkb": 50, "kbg": 72, "hitlag": 130, "flip": "F", "tags": [], "answer": true}]}
+      {"id": 0, "from": 10, "to": 12, "x": 14, "y": -26, "x2": 40, "y2": -20, "r": 12, "damage": 80, "angle": 361, "bkb": 50, "kbg": 60, "hitlag": 130, "flip": "F", "tags": [], "answer": true}]}
   },
   "taunt": 90
 }

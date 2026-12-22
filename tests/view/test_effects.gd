@@ -12,6 +12,14 @@ func _effects() -> Effects:
 	return fx
 
 
+## The sheets as they were before the dynamic ones (art/fx/dyn/, tests/view/test_dynamic_fx.gd): without them a hit
+## falls back to its tier's one spark and a launch to the old smoke, the path these older tests pin.
+func _old(fx: Effects) -> void:
+	for k: String in fx.sheets.keys():
+		if k.begins_with("mark_") or k.begins_with("spray_") or k.begins_with("trail_"):
+			fx.sheets.erase(k)
+
+
 func _one(e: Dictionary) -> Array[Dictionary]:
 	var events: Array[Dictionary] = [e]
 	return events
@@ -477,6 +485,7 @@ func test_the_spark_tier_is_by_knockback() -> void:
 ## Until stream VC's sheets land the tiers show today's sheets; a new name, and the blade's own render, win when there.
 func test_a_hit_a_throw_and_a_pummel_start_their_tiers_sheet() -> void:
 	var fx := _effects()
+	_old(fx)
 	fx.names = PackedStringArray(["gladiator", "ronin"])
 	var pair := _pair()
 	for c: Array in [[150, 0, false, "hit_weak"], [59, 40, false, "hit_weak"], [60, 40, false, "hit_medium"],
@@ -518,6 +527,7 @@ func test_a_spark_takes_its_direction_row_and_is_not_turned() -> void:
 		assert_eq(Effects.row(c[0], 9), c[1], "angle %d" % c[0])
 	assert_eq(Effects.row(27000, 1), 0, "a one-row sheet")
 	var fx := _effects()
+	_old(fx)
 	var rows: Dictionary = fx.sheets["hit_medium"].duplicate()
 	rows.rows = 9
 	fx.sheets["hit_3"] = rows
@@ -541,6 +551,7 @@ func test_a_spark_takes_its_direction_row_and_is_not_turned() -> void:
 ## it lives its tail. The event's own `hitlag` (wrong here on purpose) decides nothing.
 func test_a_spark_stays_through_its_targets_freeze_then_lives_its_tail() -> void:
 	var fx := _effects()
+	_old(fx)
 	var pair := _pair(5)
 	fx.step(_one(_hit_e(150, {"tumble": true, "hitlag": 1})), pair)
 	var s: Dictionary = fx.sheets["hit_strong"]
@@ -583,6 +594,7 @@ func test_a_spark_stays_through_its_targets_freeze_then_lives_its_tail() -> void
 
 func test_two_sparks_a_victim_and_32_effects_in_all() -> void:
 	var fx := _effects()
+	_old(fx)
 	var pair := _pair(30)
 	for k in 3:
 		fx.step(_one(_hit_e(80, {"x": k * Fighter.SUB})), pair)
@@ -716,6 +728,7 @@ func test_the_kill_spark_is_half_under_the_close_up() -> void:
 ## each 16 px travelled, 6 at most, and none from the moment he can act.
 func test_launch_smoke_puffs_by_distance_and_stops_when_he_can_act() -> void:
 	var fx := _effects()
+	_old(fx)
 	fx.sheets["launch_puff"] = fx.sheets["dash_dust"]
 	var puffs := func() -> int: return _kinds(fx).count("launch_puff")
 	var pair := _pair(3)
@@ -786,6 +799,7 @@ func test_the_same_events_shake_the_same_twice() -> void:
 ## main shake still waiting for the freeze has not been seen, so it goes whatever its age.
 func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
 	var fx: Effects = autofree(Effects.new())
+	_old(fx)
 	var key := [40, "hit", 0, 1]
 	var e := _hit_e(200, {"tumble": true, "key": key, "f": 40})
 	var pair := _pair(20)

@@ -28,6 +28,10 @@ const KEYS_DEFAULT: Array[Dictionary] = [
 		"attack": ["key:%d" % KEY_KP_1], "smash": ["key:%d" % KEY_KP_4], "shield": ["key:%d" % KEY_KP_3],
 		"special": ["key:%d" % KEY_KP_2], "grab": ["key:%d" % KEY_KP_5], "taunt": []},
 ]
+## Keyboard 2's second inputs, beside the number pad's (decision 158 allows several), with up jumping as on keyboard
+## 1: a laptop has no number pad, and without these player 2 could walk and crouch and nothing more. Letters under the
+## left hand that keyboard 1 does not use. {} = none, and no tap jump, as it was. VERSION stays: a saved file keeps its own.
+const KEYS2_LETTERS := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L}
 ## Ultimate's Pro Controller layout by position (MVP §2.2). The left stick moves (not rebindable) and the right stick
 ## always smashes, so Smash has no button.
 const PAD_DEFAULT := {"jump": ["joy:%d" % JOY_BUTTON_Y, "joy:%d" % JOY_BUTTON_X], "attack": ["joy:%d" % JOY_BUTTON_B],
@@ -57,7 +61,10 @@ static func defaults() -> Array[Dictionary]:
 	for p in 4:
 		var player := {}
 		if p < KEYBOARDS:
-			player["keys"] = {"binds": KEYS_DEFAULT[p].duplicate(true), "tap_jump": p == 0, "light_attack": p == 0}
+			player["keys"] = {"binds": KEYS_DEFAULT[p].duplicate(true), "tap_jump": p == 0 or not KEYS2_LETTERS.is_empty(), "light_attack": p == 0}
+			if p == 1:
+				for action: String in KEYS2_LETTERS:
+					player["keys"].binds[action].append("key:%d" % KEYS2_LETTERS[action])
 		player["pad"] = {"binds": PAD_DEFAULT.duplicate(true), "tap_jump": true, "light_attack": false, "right_stick": "smash"}
 		out.append(player)
 	return out
@@ -284,16 +291,26 @@ static func keys_of(action: String) -> Array[int]:
 
 
 ## The HUD's first hint line, from this player's keyboard (MVP §2.5), e.g. "Move A D   Jump W (tap: short hop)
-## Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S".
-static func hint(player: int) -> String:
-	var dev: Dictionary = device(player, "keys")
+## Attack LMB   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S".
+## `kind` "pad": his gamepad's buttons instead, the first of each action so the line fits: "Move left stick   Jump Top
+## button (tap: short hop)   Attack Right button   Smash right stick   Special Bottom button   ...".
+static func hint(player: int, kind := "keys") -> String:
+	var dev: Dictionary = device(player, kind)
 	if dev.is_empty():
 		return ""
 	var b: Dictionary = dev.binds
+	var pad: bool = kind == "pad"
 	var parts := PackedStringArray()
-	for row: Array in [["Move %s", b.left + b.right, " "], ["Jump %s (tap: short hop)", b.jump + (b.up if dev.tap_jump else []), "/"],
-			["Attack %s", b.attack, "/"], ["Smash %s + direction", b.smash, "/"], ["Shield/dodge %s", b.shield, "/"],
-			[("Walk" if dev.light_attack else "Tilt") + ": hold %s", b.mod, "/"], ["Fast fall: tap %s", b.down, "/"]]:
-		if not row[1].is_empty():
-			parts.append(row[0] % codes_name(row[1], row[2]))
+	if pad:
+		parts.append("Move left stick")
+	for row: Array in [["Move %s", b.get("left", []) + b.get("right", []), " "],
+			["Jump %s (tap: short hop)", b.jump + (b.get("up", []) if dev.tap_jump else []), "/"],
+			["Attack %s", b.attack, "/"], ["Smash %s + direction", b.smash, "/"], ["Special %s", b.special, "/"],
+			["Shield/dodge %s", b.shield, "/"], ["Grab %s", b.grab, "/"],
+			[("Walk" if dev.light_attack else "Tilt") + ": hold %s", b.get("mod", []), "/"], ["Fast fall: tap %s", b.get("down", []), "/"]]:
+		var codes: Array = row[1]
+		if pad and row[0].begins_with("Smash") and codes.is_empty() and dev.get("right_stick", "smash") == "smash":
+			parts.append("Smash right stick")
+		elif not codes.is_empty():
+			parts.append(row[0] % codes_name(codes.slice(0, 1) if pad else codes, row[2]))
 	return "   ".join(parts)

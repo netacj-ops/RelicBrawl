@@ -64,12 +64,16 @@ const MIN_SEATS := 2
 const PLAQUE_INK := Color("fadc96")
 const PLAQUE_SHADE := Color("28180c")
 const CPU_GREY := Color(0.44, 0.42, 0.47)
+const ARROWS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}  # player 1's too, while seat 2 is no person's
+const REAL_BUTTONS := true  # the foot's hints name the keys, or the pad buttons, of the device last used (false: "Attack", "Special", as before)
+const KEYS2_HINT := true  # under a CPU in seat 2: how a second person at the keyboard takes the seat (false: no line)
 
 var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]  # the game's (view/main.gd)
 var players: Callable  # () -> Array[bool]: one entry per player in the fight, true = the CPU plays him
 var online := false  # only player 1 picks here (view/main.gd): nobody can join the empty seats, so they stay blank
 var cursor := PackedInt32Array([0, 0, 0, 0])  # each player's fighter: an index into _ids
 var picked: Array[bool] = [false, false, false, false]
+var _picked_at := PackedInt32Array([-1, -1, -1, -1])  # the frame each chip was dropped by hand, -1 = not on this screen
 var _ids := Sim.fighter_list()
 var _grid: Array[String] = []  # GRID, with any fighter it does not name put in a sealed slot
 var _cpu: Array[bool] = []
@@ -181,11 +185,16 @@ func _physics_process(_delta: float) -> void:
 	_refresh()
 	if _edit != null:
 		return  # the keys are typing a name, not moving chips
+	if not online:  # online every pad is player 1's
+		for k in Bindings.KEYBOARDS:
+			InputReader.split(k)  # a keyboard and a pad both steering one seat are two people: the pad takes the next seat
 	for p in _cpu.size():
 		if not _cpu[p]:
 			feed(p, InputReader.read(p))
 		elif p < Bindings.KEYBOARDS and not InputReader.has_pad(p):  # a keyboard seat the CPU holds: Attack takes it
+			var used: int = InputReader.keys_used[p]
 			var input: int = InputReader.read(p)
+			InputReader.keys_used[p] = used  # nobody's keyboard until then: player 1 steps with its arrows, and a pad may still sit here
 			if InputFrame.pressed(input, _last[p], InputFrame.ATTACK):
 				seat_toggled.emit(p)
 			_last[p] = input
@@ -354,6 +363,7 @@ func drop(p: int) -> bool:
 		return false
 	cursor[p] = _id_at(_at[p])
 	picked[p] = true
+	_picked_at[p] = _t  # his fighter answers the pick (view/poses.gd)
 	Sfx.ui("ready" if all_ready() else "chip_drop")  # the last chip down: ready to fight
 	Tempest.Sound.play("click")
 	return true
@@ -479,6 +489,7 @@ func _close_edit() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	Menu.saw(event)  # the foot's hints follow the device last used
 	var key := event as InputEventKey
 	if _edit != null:
 		if key != null and key.pressed and key.physical_keycode == KEY_ESCAPE:
@@ -491,7 +502,13 @@ func _input(event: InputEvent) -> void:
 			confirm()
 		elif key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not _cpu.is_empty() and not _cpu[0] and not picked[0]:
 			get_viewport().set_input_as_handled()  # keyboard 1's Attack is the mouse, which this screen keeps: Enter picks (audit #31)
+			InputReader.keys_used[0] = Engine.get_process_frames()  # somebody is at keyboard 1: a pad pressed beside it is a second person (split())
 			drop(0)
+			_show()
+		elif key.physical_keycode in ARROWS and not _cpu.is_empty() and not _cpu[0] and not picked[0] and (_cpu.size() < 2 or _cpu[1]):
+			var d: Vector2i = ARROWS[key.physical_keycode]  # the menu before said "Arrows": they are keyboard 2's, whose seat is the CPU's
+			InputReader.keys_used[0] = Engine.get_process_frames()  # as Enter above
+			step(0, d.x, d.y)
 			_show()
 		elif key.physical_keycode == KEY_ESCAPE:
 			Tempest.Sound.play("back")
@@ -592,7 +609,7 @@ func _show() -> void:
 		if _previews[p] != null:
 			_previews[p].scale = Vector2(2, 2) if slots <= 4 else Vector2(1, 1)
 			_previews[p].position = _feet(p) - Vector2(4, 0)
-			_previews[p].play("idle", _t)
+			Poses.answer(_previews[p], _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1, _t)
 			_previews[p].modulate = Color(0.96, 0.93, 0.92) if picked[p] else Color(0.78, 0.75, 0.8)  # in shade until his chip is down
 	_canvas.queue_redraw()
 	_top.queue_redraw()
@@ -712,11 +729,7 @@ func _draw_screen() -> void:
 		_draw_niche(p)
 	_draw_plays(_canvas, true)
 	_canvas.draw_rect(Rect2(0, 521, StageView.SCREEN.x, 19), Color(Tempest.INK, 0.6))  # the hints' strip, the sea showing through
-	var hints: Array = [["Move", "your chip"], ["Attack", "drop it"], ["Special", "lift it, or back"], ["Shield", "move a CPU's chip"], ["Grab", "add or remove a CPU"]]
-	if online:
-		hints = [["Move", "your chip"], ["Attack", "drop it"], ["Special", "lift it, or back"]]
-	if all_ready():
-		hints = [["Attack, Enter or Start", "choose a stage"]]
+	var hints: Array = hint_rows()
 	var x: float = 0.0
 	for pass_no in 2:  # measure, then draw: each button's word on a small bronze plate, what it does beside it
 		for h in hints:
@@ -731,6 +744,42 @@ func _draw_screen() -> void:
 			x += key.length() * 6 + 11 + what.length() * 6 + 14
 		if pass_no == 0:
 			x = roundf((StageView.SCREEN.x - (x - 14)) / 2.0)
+
+
+## The foot's hints, each [the button, what it does]: keyboard 1's own keys, or once a gamepad is used (Menu.on_pad) a
+## pad's buttons, the first input of each action; an action with no input has no hint. Keyboard 1's Attack is the
+## mouse, which this screen keeps for the chip: Enter or a click drops it. Online only player 1 picks, and what
+## comes next is the room, not the stage select.
+## shortcut: five hints with long key names can pass the screen's edges; drop the last hint if a layout ever does.
+func hint_rows() -> Array:
+	var go: String = "go on" if online else "choose a stage"
+	if not REAL_BUTTONS:
+		if all_ready():
+			return [["Attack, Enter or Start", go]]
+		var plain: Array = [["Move", "your chip"], ["Attack", "drop it"], ["Special", "lift it, or back"], ["Shield", "move a CPU's chip"], ["Grab", "add or remove a CPU"]]
+		return plain.slice(0, 3) if online else plain
+	var pad: bool = Menu.on_pad
+	var b: Dictionary = Bindings.device(0, "pad" if pad else "keys").binds
+	var attack: String = _first(b.attack, not pad)
+	if all_ready():
+		return [[("Start or " + attack if attack != "" else "Start") if pad else "Enter", go]]
+	var rows: Array = [["Stick or d-pad" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " ") + " or mouse", "your chip"]]
+	if pad:
+		rows.append_array([[attack, "drop it"], [_first(b.special), "lift it, or back"]])
+	else:
+		var back: String = _first(b.special, true)
+		rows.append_array([[(attack + " or " if attack != "" else "") + "Enter or click", "drop it"], [(back + " or " if back != "" else "") + "Esc", "lift it, or back"]])
+	if not online:
+		rows.append_array([[_first(b.shield, not pad), "move a CPU's chip"], [_first(b.grab, not pad), "add or remove a CPU"]])
+	return rows.filter(func(row: Array) -> bool: return row[0] != "")
+
+
+## The name of the first of these codes (`keys_only`: the first key, as the mouse is the chip's here), or "".
+static func _first(codes: Array, keys_only := false) -> String:
+	for code: String in codes:
+		if not keys_only or code.begins_with("key:"):
+			return Bindings.code_name(code)
+	return ""
 
 
 ## Slot n in the panel: a fighter's bust cut out on the stone, in full colour, in the game or not yet;
@@ -839,6 +888,10 @@ func _draw_gate(p: int) -> void:
 	_pixels(_top, Vector2(wx, line + 0.5), word, Tempest.GOLD if picked[p] else Color("c8bca8"), Color("0c0808"))
 	if words != "":
 		_pixels(_top, Vector2(_name_rect(p).get_center().x, line + 0.5), words.left(int(_name_rect(p).size.x / 6.0)), Tempest.CREAM, Color("180e0c"))
+	if KEYS2_HINT and wide and p == 1 and _cpu[p] and not online and not InputReader.has_pad(p):  # nothing said how a friend at the same keyboard gets in
+		var take: Array = Bindings.device(p, "keys").binds.attack
+		if not take.is_empty():
+			_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("KEYBOARD 2: %s TO PLAY" % Bindings.codes_name(take, " OR ")).to_upper(), Color("c8bca8"), Color("0c0808"))
 	if _t - _no_pad[p] < 150:  # a click on a seal with no device for the seat: how to join instead
 		_top.draw_rect(Rect2(n.position.x + 6, n.get_center().y - 30, n.size.x - 12, 44), Color(Tempest.INK, 0.9))
 		_pixels(_top, n.get_center() + Vector2(0, -14), "PRESS A GAMEPAD", Tempest.CREAM, Color("0c0808"))

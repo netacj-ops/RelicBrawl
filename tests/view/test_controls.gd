@@ -17,7 +17,7 @@ const LMB := "mouse:%d" % MOUSE_BUTTON_LEFT
 const RMB := "mouse:%d" % MOUSE_BUTTON_RIGHT
 const LT := "axis:%d" % JOY_AXIS_TRIGGER_LEFT
 const RT := "axis:%d" % JOY_AXIS_TRIGGER_RIGHT
-const OWNER_HINT := "Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S"
+const OWNER_HINT := "Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S"
 
 var path := "user://test_controls_%d.json" % OS.get_process_id()
 var _real_path := ""
@@ -83,9 +83,14 @@ func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> v
 	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_KP_ADD, "jump": KEY_KP_0,
 		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5}  # its old KEYBOARDS[1], Numpad Add for Ctrl
 	var p2: Dictionary = Bindings.device(1, "keys")
+	var letters := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L}  # for a laptop: no number pad
 	for action in Bindings.ACTIONS:
-		assert_eq(p2.binds[action], [_k(old[action])] if old.has(action) else [], "keyboard 2's %s as before" % action)
-	assert_false(p2.tap_jump or p2.light_attack, "keyboard 2's switches off, as before")
+		var want: Array = [_k(old[action])] if old.has(action) else []
+		if letters.has(action):
+			want.append(_k(letters[action]))
+			assert_eq(Bindings.other_keyboard(1, want[1]), "", "%s's letter is none of keyboard 1's keys" % action)
+		assert_eq(p2.binds[action], want, "keyboard 2's %s: the number pad first, then its letter" % action)
+	assert_true(p2.tap_jump and not p2.light_attack, "keyboard 2: up jumps (no number pad needed), no light attack")
 	var pad := {"jump": [_j(JOY_BUTTON_Y), _j(JOY_BUTTON_X)], "attack": [_j(JOY_BUTTON_B)], "smash": [], "shield": [LT, RT],
 		"special": [_j(JOY_BUTTON_A)], "grab": [_j(JOY_BUTTON_LEFT_SHOULDER), _j(JOY_BUTTON_RIGHT_SHOULDER)],
 		"taunt": [_j(JOY_BUTTON_DPAD_UP), _j(JOY_BUTTON_DPAD_DOWN), _j(JOY_BUTTON_DPAD_LEFT), _j(JOY_BUTTON_DPAD_RIGHT)]}
@@ -110,13 +115,16 @@ func test_the_owners_keys_give_their_frames() -> void:
 func test_keyboard_2_and_the_pad_read_as_before() -> void:
 	# Each want is what the old reader gave for the same held inputs, worked out by hand from its code.
 	var k2 := func(held: Array) -> int: return _keys(held, 1)
-	assert_eq(k2.call([_k(KEY_LEFT), _k(KEY_KP_ADD), _k(KEY_KP_1)]), InputFrame.pack(InputFrame.ATTACK, -86, 0), "Numpad Add: 86")
-	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_UP), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_UP),
+	var NONE := InputFrame.C_NONE  # keyboard 2's frames carry the stick jump now: its up arrow jumps
+	assert_eq(k2.call([_k(KEY_LEFT), _k(KEY_KP_ADD), _k(KEY_KP_1)]), InputFrame.pack(InputFrame.ATTACK, -86, 0, NONE, true), "Numpad Add: 86")
+	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_UP), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 127, 0, InputFrame.C_UP, true),
 		"Numpad 4 aimed up, the arrow still moves")
-	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_LEFT), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT),
+	assert_eq(k2.call([_k(KEY_KP_4), _k(KEY_LEFT), _k(KEY_RIGHT)]), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_LEFT, true),
 		"left before right")
 	assert_eq(k2.call([_k(KEY_KP_0), _k(KEY_DOWN), _k(KEY_KP_3), _k(KEY_KP_5)]),
-		InputFrame.pack(InputFrame.JUMP | InputFrame.SHIELD | InputFrame.GRAB, 0, 127), "no stick jump, no light attack")
+		InputFrame.pack(InputFrame.JUMP | InputFrame.SHIELD | InputFrame.GRAB, 0, 127, NONE, true), "no light attack")
+	assert_eq(k2.call([_k(KEY_N), _k(KEY_H)]), InputFrame.pack(InputFrame.ATTACK | InputFrame.SHIELD, 0, 0, NONE, true),
+		"the letters do what the number pad does")
 	var all := [_j(JOY_BUTTON_B), _j(JOY_BUTTON_A), _j(JOY_BUTTON_Y), _j(JOY_BUTTON_X), LT, _j(JOY_BUTTON_RIGHT_SHOULDER),
 		_j(JOY_BUTTON_DPAD_LEFT)]
 	var b := InputFrame.ATTACK | InputFrame.SPECIAL | InputFrame.JUMP | InputFrame.JUMP_BOTH | InputFrame.SHIELD | InputFrame.GRAB | InputFrame.TAUNT
@@ -157,10 +165,12 @@ func test_a_rebind_changes_the_frame_and_a_clash_swaps() -> void:
 
 func test_the_hint_follows_the_bindings() -> void:
 	assert_eq(Bindings.hint(0), OWNER_HINT)
-	assert_eq(Bindings.hint(1), "Move Left Right   Jump Numpad 0 (tap: short hop)   Attack Numpad 1   Smash Numpad 4 + direction   Shield/dodge Numpad 3   Tilt: hold Numpad Add   Fast fall: tap Down")
+	assert_eq(Bindings.hint(1), "Move Left Right   Jump Numpad 0/Up (tap: short hop)   Attack Numpad 1/N   Smash Numpad 4/J + direction   Special Numpad 2/M   Shield/dodge Numpad 3/H   Grab Numpad 5/L   Tilt: hold Numpad Add   Fast fall: tap Down")
+	assert_eq(Bindings.hint(0, "pad"), "Move left stick   Jump Top button (tap: short hop)   Attack Right button   Smash right stick   Special Bottom button   Shield/dodge L trigger   Grab L bumper",
+		"a gamepad player reads his own buttons, the first of each")
 	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
 	Bindings.device(0, "keys").tap_jump = false
-	assert_eq(Bindings.hint(0), "Move A D   Attack J   Smash RMB + direction   Shield/dodge Space   Walk: hold Shift   Fast fall: tap S",
+	assert_eq(Bindings.hint(0), "Move A D   Attack J   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S",
 		"J attacks, and with tap jump off nothing jumps")
 	assert_eq(Bindings.hint(2), "", "no keyboard, no line")
 
@@ -474,7 +484,7 @@ func test_the_screen_takes_a_key_cancels_and_refuses_a_reserved_one() -> void:
 	screen._rows["shield"].pressed.emit()
 	_key(screen, KEY_KP_1)
 	assert_string_contains(screen.message.text, "P2's Attack", "keyboard 2's key: a warning")
-	assert_eq(Bindings.device(1, "keys").binds.attack, [_k(KEY_KP_1)], "and no swap with another player")
+	assert_eq(Bindings.device(1, "keys").binds.attack, [_k(KEY_KP_1), _k(KEY_N)], "and no swap with another player")
 
 
 func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
@@ -523,11 +533,34 @@ func test_reset_switches_players_and_back() -> void:
 	assert_signal_emit_count(screen, "back", 4, "Esc, Back and the Back button too")
 
 
+## Swarm sound #3: the volumes and full screen are on the controls screen too (the menu and, online, F8 open it), and
+## a slider's move is saved at once.
+func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
+	var real := Music.path
+	Music.path = "user://test_audio_controls_%d.json" % OS.get_process_id()
+	Music._volumes = {}
+	var screen := ControlsScreen.new()
+	add_child_autofree(screen)
+	var sliders: Array = screen.find_children("*", "HSlider", true, false)
+	assert_eq(sliders.size(), 2, "Music and Effects")
+	(sliders[0] as HSlider).value = 0.35
+	assert_almost_eq(Music.get_volume("Music"), 0.35, 0.0001, "the music's")
+	assert_true(FileAccess.file_exists(Music.path), "saved at once")
+	assert_not_null(_find(screen, "Full screen (F11)"))
+	var column: Node = (sliders[0] as Node).get_parent().get_parent()
+	assert_true(column is VBoxContainer and column == (sliders[1] as Node).get_parent().get_parent(), "one above the other: a pad reaches both")
+	assert_lt(_find(screen, "Full screen (F11)").get_index(), column.get_index(), "full screen before them in the row")
+	DirAccess.remove_absolute(Music.path)
+	Music.path = real
+	Music._volumes = {}
+	Music.apply_volumes()  # the real file's volumes back on the buses
+
+
 func test_the_menu_has_controls_and_the_right_face_button_confirms() -> void:
 	var menu := Menu.new()
 	add_child_autofree(menu)
 	watch_signals(menu)
-	var b := _find(menu, "Controls")
+	var b := _find(menu, "Controls and sound")
 	assert_not_null(b, "a Controls entry")
 	b.grab_focus()
 	_button(menu, JOY_BUTTON_B)
@@ -855,7 +888,31 @@ func test_the_jump_row_names_the_tap_jump() -> void:
 	Bindings.device(0, "keys").tap_jump = false
 	screen._show()
 	assert_eq(screen._rows["jump"].text, "None", "tap jump off: nothing jumps")
+	assert_eq(screen._rows["jump"].get_theme_color("font_color"), Tempest.EMBER, "in the warning colour, as an empty direction")
 	Bindings.device(0, "keys").tap_jump = true
+	screen._show()
+	assert_false(screen._rows["jump"].has_theme_color_override("font_color"), "W jumps again: no warning")
+	screen._tap.button_pressed = false  # the switch itself, as a click does
+	assert_string_contains(screen.message.text, "Jump has no input now", "and the switch says so when it leaves nothing to jump with")
+	screen._tap.button_pressed = true
+	assert_eq(screen.message.text, "", "on again: the warning goes")
+
+
+## The column was 556 px tall on a 540 px screen: the capture prompt and the warnings were half under the foot. They
+## are on the foot line now, in the hint's place while they say something, and the column ends over that line.
+func test_the_message_is_on_the_foot_line_in_the_hints_place() -> void:
+	var screen := _screen()
+	assert_eq(screen.message.get_parent(), screen, "not a row of the column")
+	assert_eq([screen.message.offset_top, screen.message.offset_bottom], [screen._hint.offset_top, screen._hint.offset_bottom], "where the hint is")
+	assert_true(screen._hint.visible and screen.message.text == "", "nothing to say: the hint")
+	screen._rows["attack"].pressed.emit()
+	assert_false(screen._hint.visible, "the prompt takes the line")
+	_key(screen, KEY_ESCAPE)
+	assert_true(screen._hint.visible, "cancelled: the hint again")
+	await wait_process_frames(2)  # the containers lay out
+	var column: Control = screen._rows["attack"].get_parent().get_parent()
+	assert_lte(column.get_global_rect().end.y, 540.0 + screen._hint.offset_top, "the column ends over the foot line")
+	assert_gte(column.get_global_rect().position.y, 0.0, "and starts on the screen")
 
 
 ## A swap that leaves a direction with no input says so, and that row shows "none" in a warning colour.
@@ -1010,3 +1067,19 @@ func test_the_switches_are_theme_plaques_that_say_on_or_off() -> void:
 	screen._tap.button_pressed = true
 	assert_true(screen._tap.text.ends_with("On"), screen._tap.text)
 	assert_true(Bindings.device(0, "keys").tap_jump)
+
+
+## "Attack: cleared" stayed on the foot line for good, and the hints with it gone. A plain message is read after
+## SAY_FRAMES and the hints return; a warning stays till the next change.
+func test_a_plain_message_gives_the_foot_line_back_to_the_hints() -> void:
+	var screen := _screen()
+	screen._end("Attack: cleared")
+	screen._process(0.0)
+	assert_false(screen._hint.visible, "just said: the message")
+	screen._said_at -= ControlsScreen.SAY_FRAMES + 1
+	screen._process(0.0)
+	assert_true(screen._hint.visible and screen.message.text == "", "read: the hints again")
+	screen._end("Attack: cleared   Warning: Up has no input now")
+	screen._said_at -= ControlsScreen.SAY_FRAMES + 1
+	screen._process(0.0)
+	assert_false(screen._hint.visible, "a warning stays")

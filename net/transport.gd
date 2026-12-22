@@ -44,5 +44,12 @@ func unlock() -> void:
 	pass
 
 
+## The last other player left the match: the room is a lobby again, and whoever of the match's `seats` still sits
+## in it is put out (his game is alone too: it has ended, or will when it wakes). The host's only. False if the
+## room can take nobody, its socket being gone.
+func reopen(_seats: PackedInt32Array) -> bool:
+	return true
+
+
 func close() -> void:
 	pass

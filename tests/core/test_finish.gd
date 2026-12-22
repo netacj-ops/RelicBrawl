@@ -357,7 +357,7 @@ func test_two_kos_on_one_frame_have_their_own_event_keys() -> void:
 
 func test_every_sim_variable_is_saved_or_a_named_setting() -> void:
 	# not state: the rng's object (its state is saved), what the match was built with, and this step's events
-	var settings: Array[StringName] = [&"rng", &"stage", &"fighters", &"tuning", &"moves", &"start_lives", &"fighter_names", &"events"]
+	var settings: Array[StringName] = [&"rng", &"stage", &"fighters", &"tuning", &"moves", &"start_lives", &"time_frames", &"fighter_names", &"events"]
 	var missing: Array[String] = []
 	var seen := 0
 	for prop in Sim.new(2).get_property_list():

@@ -159,5 +159,6 @@ if __name__ == "__main__":
         if f.stem not in man["slash"]:
             f.unlink()
     (OUT / "slash.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
+    __import__("wrap_slash").crop(OUT)  # the empty space off every sheet (wrap_slash.py, beside this file)
     assert not misses, misses
     print("RONIN SLASH OK", len(man["slash"]), "moves", {m: s["frames"] for m, s in man["slash"].items()})

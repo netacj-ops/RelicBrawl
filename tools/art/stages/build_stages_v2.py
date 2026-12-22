@@ -19,6 +19,7 @@ from PIL import Image, ImageEnhance, ImageOps
 
 sys.path.insert(0, str(Path(__file__).parent))
 import build_swamp as bs  # noqa: E402
+import stage_touches as touches  # noqa: E402
 
 ROOT = bs.ROOT
 RAW = ROOT / "art/previews/stages_v2/raw"
@@ -180,6 +181,7 @@ def widen(far):
     pal = far.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     wide = wide.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")
     wide.paste(far, (WIDE, 0))
+    wide = touches.feather(wide, W)  # no straight line at the two joins (the swarm's stage finding 2)
     assert np.array_equal(np.asarray(wide.crop((WIDE, 0, WIDE + W, H))), np.asarray(far))
     return wide
 
@@ -275,6 +277,10 @@ def build(out_root, name):
             far.save(out / "far.png")
             print(name, "scene shift", shift)
     main.save(out / "main.png")
+    if name == "causeway":  # the trial looks: drawn only with view/stage_view.gd's TRIAL_LOOKS on
+        touches.haze(far.size).save(out / "haze.png", optimize=True)
+    if name in touches.MIST:
+        touches.tinted(Image.open(ROOT / "art/stages/swamp/mist.png"), touches.MIST[name][0]).save(out / "mist.png", optimize=True)
     man = {"_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). "
                     "Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y "
                     "is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
@@ -289,6 +295,7 @@ def build(out_root, name):
         man["layers"][0]["at"] = [-WIDE, 0]
         man["wide"] = {"art_px_each_side": WIDE, "note": "far and main reach WIDE art px past both screen edges; the "
                        "floor (geometry.main) is unchanged and the bridge breaks off just past its ends"}
+    man["layers"] = touches.trial_layers(name, man["layers"])
     if name in LIGHTS:  # the fighters' light on this map (fable-refine's values, approved: "Yes, wire it")
         man["light"] = LIGHTS[name]
     (out / "stage.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
@@ -309,6 +316,8 @@ def scene(out, man, t, fighters=None):
     """The stage at game frame t as the view draws it (layers in order; scrolling tiles wrap)."""
     im = Image.new("RGBA", (W, H))
     for L in man["layers"]:
+        if L.get("trial"):
+            continue
         src = Image.open(out / L["file"]).convert("RGBA")
         x, y = L["at"]
         if "scroll" in L:

@@ -312,6 +312,7 @@ def build(out, moves=None, fighters=("ronin", "gladiator")):
             if cols:
                 man["slash"][m]["cols"] = cols
         (d / "slash.json").write_text(json.dumps(man, indent=1) + chr(10), encoding="utf-8")
+        wrap_slash.crop(d)  # the empty space off every sheet
         print("NATIVE SLASH OK", who, {m: e["frames"] for m, e in man["slash"].items()})
 
 

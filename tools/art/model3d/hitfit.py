@@ -14,6 +14,7 @@ other hitbox or cost reach a test counts on, so after a fit run the suite (tests
 sweetspot still lands with a band of 4 px or more, and the short-hop and reach targets).
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +40,11 @@ def load(fighter):
     man = json.loads((frames / f"{fighter}.json").read_text("utf-8"))
     fxj = ROOT / "art/fx" / fighter / "slash.json"       # slash-effect sheets drawn over the frames count as drawn
     fx = json.loads(fxj.read_text("utf-8"))["slash"] if fxj.exists() else {}
+    # a trail the view hides (FramePlayer.TRAIL_FROM) is not drawn: read from the one table, "from" = its first shown frame
+    table = re.search(r"^const TRAIL_FROM := \{(.*)\}", (ROOT / "view/frame_player.gd").read_text("utf-8"), re.M).group(1)
+    for who, name, n, shift in re.findall(r'"(\w+)/(\w+)": (\d+)(?: << (\d+))?', table):
+        if who == fighter and name in fx:
+            fx[name]["from"] = int(n) << int(shift or 0)
     return man, frames, fx, fxj.parent
 
 
@@ -47,10 +53,14 @@ def on_screen(man, strip, fx, fxdir, name, f):
     i, cell = drawing(man, strip, f, name)
     e = fx.get(name)
     k = (f - e["start"]) // e["ticks"] if e else -1
-    if e and 0 <= k < e["frames"]:
-        cw, ch = e["cell"]
+    if e and 0 <= k < e["frames"] and f >= e.get("from", 0):
+        (cw, ch), cols = e["cell"], e.get("cols", 1 << 30)  # the slash's own cell and anchor (wrap_slash.py crops them)
+        x, y = k % cols * cw, k // cols * ch
+        over = Image.new("RGBA", cell.size)
+        over.paste(Image.open(fxdir / e["file"]).convert("RGBA").crop((x, y, x + cw, y + ch)),
+                   (man["anchor"][0] - e["anchor"][0], man["anchor"][1] - e["anchor"][1]))
         cell = cell.copy()
-        cell.alpha_composite(Image.open(fxdir / e["file"]).convert("RGBA").crop((cw * k, 0, cw * k + cw, ch)))
+        cell.alpha_composite(over)
     else:
         k = -1
     return i, k, cell

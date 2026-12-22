@@ -43,7 +43,7 @@ MOVES = {
     "fsmash": [0, 21, 24, 44], "usmash": [0, 16, 20], "dsmash": [0, 10, 14, 21],
     "nair": [(0, 1), (8, "nairB_k2"), (20, "nairB_k3")],      # one full spin: front, behind, front
     "fair": [0, 10, 13], "bair": [(0, "bairB_k1"), (9, "bair_k2c"), (15, "bair_k3")], "uair": [0, (9, "uairB_k2"), (17, "uairB_k3")], "dair": [0, 15, 18],
-    "getup_attack": [(0, 1), (18, 1), (23, 2), (32, 3)],      # k1 is the hit behind him: it starts again on its hit frame
+    "getup_attack": [(0, 1), (18, "getup_attack_k1b"), (23, 2), (32, 3)],      # k1b is the sweep behind him: it comes on the rear hit's first frame
 }
 TIMING, SUB = Path(__file__).with_name("keys_timing.json"), 256   # Fighter.SUB
 CLIMB, HANG = 34, (16, -64)      # core/fighter.gd CLIMB_FRAMES; the ledge from his feet while he hangs (HANG_X, HANG_Y), art px
@@ -65,6 +65,7 @@ STATES = {
     "land": (8, False, [0]), "landing_lag": (16, False, [(0, "land_k1")]),
     "tumble": (32, True, [0, 11, 21]), "hit": (14, False, [(0, "hurt_k1", -8), (4, "hurt_k2"), (9, "hurt_k3", 24)]),
     "hurt_high": (14, False, None), "hurt_low": (14, False, None), "hurt_heavy": (10, False, None),   # view/main.gd picks by launch; the heavy one runs on into the tumble
+    "hurt_air": (14, False, None), "hurt_spike": (14, False, None),   # hit in the air: hurtHeavy's and the tumble's drawings, the last held
     "knockdown": (25, False, [(0, 1), (4, 1, 0, -6), (10, 1, 0, -2), (14, 1)]),   # one small bounce
     "down_wait": (80, True, [(0, "knockdown_k1")]),
     "getup": (29, False, [0, 14]), "getup_roll_f": (35, False, [(0, "getup_k1"), (5, "roll_k2"), (22, "roll_k3")]),

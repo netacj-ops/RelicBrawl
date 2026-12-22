@@ -8,6 +8,7 @@ extends CanvasLayer
 
 signal again
 signal back
+signal fighters  # offline: back to the fighter select, with no trip through the stage select
 
 const GRADE := Color(0.9, 0.85, 0.9)
 const FADE := 0.6  # seconds the screen fades in over the frozen fight
@@ -15,19 +16,25 @@ const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the 
 const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
 
 var _figure: FramePlayer
+var _loser: FramePlayer  # the beaten fighter of a two-player match in his drawn defeat, if he has one (view/poses.gd)
+var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
 var _names := PackedStringArray()
 var _sim_names := PackedStringArray()  # each player's fighter, "gladiator"
 var _bots: Array[bool] = []  # who is a CPU: a typed name may start with "CPU" too
 var _online := false
 var _t := 0.0
 var _armed: BaseButton = null
-var _buttons: Array[Button] = []  # again, back: disabled until the reveal ends
+var _buttons: Array[Button] = []  # again, back, offline change fighters: disabled until the reveal ends
 
 
 ## sim: the ended match; colours: the players'; start_lives: each one's stocks at the start; online: the buttons say
 ## leave, not choose a stage.
 ## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N". `bots`: who is a CPU.
-func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = []) -> void:
+## `tally`: [KOs each player scored, his falls nobody caused] as the HUD counted them, shown with 3 or 4 fighters
+## (with 2 they only repeat the other's falls); view only: online a late joiner may have heard fewer.
+func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
+		tally: Array = []) -> void:
+	_tally = tally if sim.fighters.size() > 2 and tally.size() == 2 else []
 	_names = names
 	_bots = bots
 	_online = online
@@ -83,6 +90,16 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		var holder := Node2D.new()
 		holder.add_child(_figure)
 		root.add_child(holder)
+		if Poses.DEFEAT and sim.fighters.size() == 2:  # the loser sits beaten at his own size, turned to the winner; clear of the plate at x 452
+			_loser = FramePlayer.new(sim.fighter_names[1 - w] if not sim.fighter_names.is_empty() else "gladiator")
+			if _loser.anims.has("lose"):
+				_loser.position = Vector2(402, 446)
+				_loser.scale = Vector2(-1.0, 1.0)
+				_loser.modulate = GRADE.darkened(0.2)
+				holder.add_child(_loser)
+			else:
+				_loser.free()
+				_loser = null
 	var plate := PanelContainer.new()  # the filigree frame round the places (the theme's panel)
 	plate.position = Vector2(452, 56)
 	plate.custom_minimum_size = Vector2(476, 0)
@@ -122,6 +139,8 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	buttons.add_theme_constant_override("separation", 14)
 	col.add_child(buttons)
 	_buttons = [Menu.add_button(buttons, "Again", again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
+	if not online:  # Again stays first: the focus and Enter or Start do not change
+		_buttons.append(Menu.add_button(buttons, "Change fighters", fighters.emit))
 	if online:  # Esc and Back ask first (view/main.gd _ask_leave): one press by mistake must not end the session
 		root.add_child(Menu.HintBar.new("Enter: again      Esc twice: leave", "Start: again      Back twice: leave", true))
 	else:  # decision 152; at the top, as the HUD's cards are along the foot
@@ -198,6 +217,8 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	line.add_child(name)
 	var stats := Label.new()
 	stats.text = "Stocks %d     Falls %d" % [row[2], row[3]]
+	if not _tally.is_empty() and row[1] < _tally[0].size() and row[1] < _tally[1].size():
+		stats.text = "Stocks %d   KOs %d   SD %d" % [row[2], _tally[0][row[1]], _tally[1][row[1]]]  # falls = the stocks gone
 	stats.add_theme_color_override("font_color", Tempest.MUTED)
 	line.add_child(stats)
 	return line
@@ -229,6 +250,8 @@ func _process(delta: float) -> void:
 	var t: int = pose_frame()
 	if _figure != null and not _figure.play("victory", t):
 		_figure.play("idle", t)
+	if _loser != null:
+		_loser.play("lose", t)  # once, then held on its last drawing
 
 
 ## The frame of the winner's pose now: once in full from the end of the fade (decision 52), held on its first until then.
@@ -247,6 +270,7 @@ func _input(event: InputEvent) -> void:
 		if not _online:
 			back.emit()
 		return
+	Menu.wasd(event, get_viewport())
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 
 

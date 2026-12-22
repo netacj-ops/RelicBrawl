@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The controls screen (MVP §2.2), like Ultimate's: pick a player and a device, pick an action, then press its new key,
 ## mouse button, pad button or trigger. An input another action of that device had is swapped; another keyboard
 ## player's key gets a warning. Reset to defaults puts this player's back. Every change is saved at once
-## (view/bindings.gd). From the menu and the pause panel. Mouse, keyboard (arrows, Tab, Enter) or pad (d-pad, stick,
+## (view/bindings.gd). From the menu and the pause panel, and online with F8 (view/main.gd), so it carries the Music
+## and Effects volumes and full screen too (PausePanel.add_sound()). Mouse, keyboard (arrows, Tab, Enter) or pad (d-pad, stick,
 ## the right face button confirms); Esc, the pad's Back or its bottom face button (Ultimate's B) go back.
 ## Decision 158: a row's "+" adds a second input beside the others, Delete, Backspace or the pad's left face button
 ## clears the focused row, the action names light while their input is held (a live test) and the pad's name shows.
@@ -15,6 +16,7 @@ const KINDS := {"keys": "Keyboard & mouse", "pad": "Gamepad"}
 const DIRECTIONS: PackedStringArray = ["left", "right", "up", "down"]  # with no input the fighter cannot move that way
 const LIVE_TEST := true  # the lit action names and the pad's name line; false hides both
 const CLEAR_KEYS: Array[Key] = [KEY_DELETE, KEY_BACKSPACE]
+const SAY_FRAMES := 240  # drawn frames a plain message keeps the foot line (4 s) before the hints return
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
 
@@ -22,7 +24,9 @@ var player := 0
 var kind := "keys"  # the device shown: "keys" or "pad"
 var capturing := ""  # the action whose next press becomes its input, or ""
 var adding := false  # the capture adds its press beside the action's inputs (the row's "+"), not in place of them
-var message := Label.new()
+var message := Label.new()  # on the foot line, in the hint's place while it says something: the column is as tall as the screen
+var _hint: Menu.HintBar = null
+var _said_at := 0  # the process frame of the last message: a plain one gives the foot line back to the hints (SAY_FRAMES)
 var _players: Array[Button] = []
 var _kinds := {}  # "keys" or "pad" -> its tab
 var _rows := {}  # action -> its button
@@ -37,6 +41,8 @@ var _armed: BaseButton = null
 
 func _init() -> void:
 	var box: VBoxContainer = Menu.panel(self, "CONTROLS", 30, 0.55, true)
+	box.add_theme_constant_override("separation", 6)  # with the grid's 2: the column was 556 px on a 540 px screen
+	(box.get_parent() as Control).offset_bottom = -34  # centred over the foot line, not under it
 	var tabs := HBoxContainer.new()
 	box.add_child(tabs)
 	for p in 4:
@@ -48,6 +54,7 @@ func _init() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 6  # two actions a row: left right, up down, ...
 	grid.add_theme_constant_override("h_separation", 10)  # the right-hand names clear of the buttons before them
+	grid.add_theme_constant_override("v_separation", 2)
 	box.add_child(grid)
 	for action in Bindings.ACTIONS:
 		var label := Label.new()
@@ -69,12 +76,26 @@ func _init() -> void:
 		switches.add_child(check)
 	_right.pressed.connect(_next_right_stick)
 	switches.add_child(_right)
+	switches.add_child(Rumble.toggle())  # one switch for every pad (view/rumble.gd)
 	var end := HBoxContainer.new()
 	box.add_child(end)
 	Menu.add_button(end, "Reset to defaults", _reset)
 	Menu.add_button(end, "Back", back.emit)
-	box.add_child(message)
-	add_child(Menu.HintBar.new("Arrows: choose      Enter: change      Esc: back", "D-pad or stick: choose      Right button: change      Bottom button: back"))  # decision 152
+	var sound := VBoxContainer.new()  # the sliders one above the other: Left/Right set a slider, so Up/Down must reach the second
+	PausePanel.add_sound(sound, _volume, 110)
+	var full: Node = sound.get_child(2)  # full screen before them, in the buttons' row: Right from it reaches a slider
+	sound.remove_child(full)
+	end.add_child(full)
+	end.add_child(sound)
+	_hint = Menu.HintBar.new("Arrows: choose      Enter: change      Esc: back", "D-pad or stick: choose      Right button: change      Bottom button: back")  # decision 152
+	add_child(_hint)
+	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	message.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	message.offset_top = _hint.offset_top
+	message.offset_bottom = _hint.offset_bottom
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.clip_text = true  # a long warning is cut at the screen's edges, never wrapped up into the buttons
+	add_child(message)
 	_show()
 	_players[0].grab_focus.call_deferred()
 
@@ -102,11 +123,22 @@ func _input(event: InputEvent) -> void:
 		if event.is_pressed() and not event.is_echo():
 			_clear_focused()
 		return
+	Menu.wasd(event, get_viewport())
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+
+
+## A volume slider moved (PausePanel.add_sound()): the bus now, and saved at once; the pause panel saves as it closes.
+func _volume(place: float, bus: String) -> void:
+	Music.set_volume(bus, place)
+	if bus == "SFX":
+		Tempest.Sound.play("move")  # the effects' level is heard as it moves, as on the pause panel
 
 
 ## The live test: each action's name lights while one of its inputs is held on the device shown; the pad's name.
 func _process(_delta: float) -> void:
+	if capturing == "" and message.text != "" and not "Warning" in message.text and not message.text.begins_with("Could not") \
+			and Engine.get_process_frames() - _said_at > SAY_FRAMES:
+		_say("")  # "Attack: cleared" has been read: the hints again (a warning stays till the next change)
 	if not LIVE_TEST:
 		return
 	var pad: int = InputReader.seats[player]
@@ -137,7 +169,7 @@ func _clear_focused() -> void:
 		if (focused == _rows[action] or focused == _adds[action]) and not _rows[action].disabled:
 			Bindings.device(player, kind).binds[action] = []
 			var text: String = "%s: cleared" % Bindings.action_name(action)
-			if action in DIRECTIONS:
+			if action in DIRECTIONS or (action == "jump" and no_jump(Bindings.device(player, kind))):
 				text += "   Warning: %s has no input now" % Bindings.action_name(action)
 			_end(text)
 			_save()
@@ -225,6 +257,7 @@ func _reset() -> void:
 ## Tap jump or light attack of the device shown.
 func _switch(on: bool, field: String) -> void:
 	Bindings.device(player, kind)[field] = on
+	_say("Warning: Jump has no input now" if no_jump(Bindings.device(player, kind)) else "")
 	_save()
 	_show()  # its On or Off
 
@@ -243,6 +276,14 @@ func _end(text: String) -> void:
 
 func _say(text: String) -> void:
 	message.text = text
+	_said_at = Engine.get_process_frames()
+	if _hint != null:  # null while _init builds the rows
+		_hint.visible = Menu.HINT_BAR and text == ""
+
+
+## True when nothing jumps on this device: no Jump input, and up does not jump either.
+static func no_jump(dev: Dictionary) -> bool:
+	return dev.binds.jump.is_empty() and not dev.tap_jump
 
 
 ## A toggle button that shows which player or device is picked.
@@ -270,7 +311,7 @@ func _show() -> void:
 		_adds[action].disabled = stick
 		_adds[action].focus_mode = b.focus_mode
 		b.text = "Left stick" if stick else ("…" if action == capturing else Bindings.codes_name(dev.binds[action]))
-		if action in DIRECTIONS and b.text == "None":
+		if (action in DIRECTIONS and b.text == "None") or (action == "jump" and no_jump(dev) and action != capturing):
 			b.add_theme_color_override("font_color", Tempest.EMBER)
 		else:
 			b.remove_theme_color_override("font_color")

@@ -4,12 +4,12 @@
   "jab1": {
    "file": "jab1.png",
    "cell": [
-    256,
-    160
+    46,
+    28
    ],
    "anchor": [
-    112,
-    144
+    -25,
+    80
    ],
    "frames": 4,
    "ticks": 1,
@@ -18,12 +18,12 @@
   "jab2": {
    "file": "jab2.png",
    "cell": [
-    256,
-    160
+    74,
+    34
    ],
    "anchor": [
-    112,
-    144
+    11,
+    101
    ],
    "frames": 5,
    "ticks": 1,
@@ -32,12 +32,12 @@
   "jab3": {
    "file": "jab3.png",
    "cell": [
-    256,
-    160
+    117,
+    108
    ],
    "anchor": [
-    112,
-    144
+    45,
+    119
    ],
    "frames": 8,
    "ticks": 1,
@@ -46,12 +46,12 @@
   "ftilt": {
    "file": "ftilt.png",
    "cell": [
-    256,
-    160
+    122,
+    61
    ],
    "anchor": [
-    112,
-    144
+    38,
+    54
    ],
    "frames": 8,
    "ticks": 1,
@@ -60,12 +60,12 @@
   "utilt": {
    "file": "utilt.png",
    "cell": [
-    256,
-    160
+    40,
+    60
    ],
    "anchor": [
-    112,
-    144
+    -13,
+    101
    ],
    "frames": 7,
    "ticks": 1,
@@ -74,12 +74,12 @@
   "dtilt": {
    "file": "dtilt.png",
    "cell": [
-    256,
-    160
+    70,
+    35
    ],
    "anchor": [
-    112,
-    144
+    8,
+    28
    ],
    "frames": 11,
    "ticks": 1,
@@ -88,12 +88,12 @@
   "dash_attack": {
    "file": "dash_attack.png",
    "cell": [
-    256,
-    160
+    91,
+    124
    ],
    "anchor": [
-    112,
-    144
+    27,
+    115
    ],
    "frames": 8,
    "ticks": 1,
@@ -102,12 +102,12 @@
   "fsmash": {
    "file": "fsmash.png",
    "cell": [
-    256,
-    160
+    132,
+    104
    ],
    "anchor": [
-    112,
-    144
+    43,
+    102
    ],
    "frames": 7,
    "ticks": 1,
@@ -116,12 +116,12 @@
   "usmash": {
    "file": "usmash.png",
    "cell": [
-    256,
-    160
+    110,
+    106
    ],
    "anchor": [
-    112,
-    144
+    43,
+    120
    ],
    "frames": 9,
    "ticks": 1,
@@ -130,27 +130,26 @@
   "dsmash": {
    "file": "dsmash.png",
    "cell": [
-    256,
-    160
+    120,
+    58
    ],
    "anchor": [
-    112,
-    144
+    60,
+    42
    ],
    "frames": 17,
    "ticks": 1,
-   "start": 17,
-   "cols": 16
+   "start": 17
   },
   "getup_attack": {
    "file": "getup_attack.png",
    "cell": [
-    256,
-    160
+    127,
+    65
    ],
    "anchor": [
-    112,
-    144
+    72,
+    49
    ],
    "frames": 15,
    "ticks": 1,
@@ -159,27 +158,26 @@
   "nair": {
    "file": "nair.png",
    "cell": [
-    256,
-    160
+    118,
+    105
    ],
    "anchor": [
-    112,
-    144
+    55,
+    102
    ],
    "frames": 22,
    "ticks": 1,
-   "start": 8,
-   "cols": 16
+   "start": 8
   },
   "fair": {
    "file": "fair.png",
    "cell": [
-    256,
-    160
+    127,
+    52
    ],
    "anchor": [
-    112,
-    144
+    64,
+    51
    ],
    "frames": 7,
    "ticks": 1,
@@ -188,12 +186,12 @@
   "bair": {
    "file": "bair.png",
    "cell": [
-    256,
-    160
+    44,
+    69
    ],
    "anchor": [
-    112,
-    144
+    62,
+    94
    ],
    "frames": 8,
    "ticks": 1,
@@ -202,12 +200,12 @@
   "uair": {
    "file": "uair.png",
    "cell": [
-    256,
-    160
+    88,
+    48
    ],
    "anchor": [
-    112,
-    144
+    44,
+    111
    ],
    "frames": 9,
    "ticks": 1,
@@ -216,12 +214,12 @@
   "dair": {
    "file": "dair.png",
    "cell": [
-    256,
-    160
+    111,
+    111
    ],
    "anchor": [
-    112,
-    144
+    53,
+    116
    ],
    "frames": 9,
    "ticks": 1,
@@ -230,12 +228,12 @@
   "nspecial": {
    "file": "nspecial.png",
    "cell": [
-    256,
-    160
+    125,
+    51
    ],
    "anchor": [
-    112,
-    144
+    45,
+    57
    ],
    "frames": 7,
    "ticks": 1,
@@ -245,12 +243,12 @@
   "nspecial_air": {
    "file": "nspecial_air.png",
    "cell": [
-    256,
-    160
+    97,
+    39
    ],
    "anchor": [
-    112,
-    144
+    48,
+    53
    ],
    "frames": 5,
    "ticks": 1,
@@ -260,12 +258,12 @@
   "sspecial": {
    "file": "sspecial.png",
    "cell": [
-    256,
-    160
+    95,
+    62
    ],
    "anchor": [
-    112,
-    144
+    49,
+    103
    ],
    "frames": 11,
    "ticks": 1,
@@ -275,12 +273,12 @@
   "airleap": {
    "file": "airleap.png",
    "cell": [
-    256,
-    160
+    95,
+    62
    ],
    "anchor": [
-    112,
-    144
+    49,
+    103
    ],
    "frames": 11,
    "ticks": 1,
@@ -290,60 +288,57 @@
   "uspecial": {
    "file": "uspecial.png",
    "cell": [
-    256,
-    160
+    63,
+    115
    ],
    "anchor": [
-    112,
-    144
+    8,
+    111
    ],
    "frames": 30,
    "ticks": 1,
    "start": 10,
-   "cols": 16,
    "any": true
   },
   "uspecial_air": {
    "file": "uspecial_air.png",
    "cell": [
-    256,
-    160
+    90,
+    109
    ],
    "anchor": [
-    112,
-    144
+    35,
+    111
    ],
    "frames": 29,
    "ticks": 1,
    "start": 12,
-   "cols": 16,
    "any": true
   },
   "stone": {
    "file": "stone.png",
    "cell": [
-    256,
-    160
+    109,
+    113
    ],
    "anchor": [
-    112,
-    144
+    54,
+    111
    ],
    "frames": 30,
    "ticks": 1,
    "start": 13,
-   "cols": 16,
    "any": true
   },
   "throw_f": {
    "file": "throw_f.png",
    "cell": [
-    256,
-    160
+    27,
+    49
    ],
    "anchor": [
-    112,
-    144
+    -23,
+    93
    ],
    "frames": 8,
    "ticks": 1,
@@ -353,12 +348,12 @@
   "throw_b": {
    "file": "throw_b.png",
    "cell": [
-    256,
-    160
+    88,
+    68
    ],
    "anchor": [
-    112,
-    144
+    70,
+    70
    ],
    "frames": 7,
    "ticks": 1,
@@ -368,12 +363,12 @@
   "throw_u": {
    "file": "throw_u.png",
    "cell": [
-    256,
-    160
+    51,
+    90
    ],
    "anchor": [
-    112,
-    144
+    -11,
+    93
    ],
    "frames": 13,
    "ticks": 1,
@@ -383,12 +378,12 @@
   "throw_d": {
    "file": "throw_d.png",
    "cell": [
-    256,
-    160
+    35,
+    38
    ],
    "anchor": [
-    112,
-    144
+    -7,
+    38
    ],
    "frames": 4,
    "ticks": 1,
@@ -398,12 +393,12 @@
   "grab": {
    "file": "grab.png",
    "cell": [
-    256,
-    160
+    39,
+    30
    ],
    "anchor": [
-    112,
-    144
+    -21,
+    58
    ],
    "frames": 6,
    "ticks": 1,
@@ -413,12 +408,12 @@
   "grab_dash": {
    "file": "grab_dash.png",
    "cell": [
-    256,
-    160
+    42,
+    29
    ],
    "anchor": [
-    112,
-    144
+    -21,
+    60
    ],
    "frames": 7,
    "ticks": 1,
@@ -428,12 +423,12 @@
   "grab_pivot": {
    "file": "grab_pivot.png",
    "cell": [
-    256,
-    160
+    29,
+    36
    ],
    "anchor": [
-    112,
-    144
+    -11,
+    59
    ],
    "frames": 7,
    "ticks": 1,
@@ -443,65 +438,62 @@
   "double_jump": {
    "file": "double_jump.png",
    "cell": [
-    256,
-    160
+    71,
+    47
    ],
    "anchor": [
-    112,
-    144
+    49,
+    52
    ],
-   "frames": 17,
+   "frames": 7,
    "ticks": 1,
    "start": 4,
-   "cols": 16,
    "any": true
   },
   "nspecial_hold": {
    "file": "nspecial_hold.png",
    "cell": [
-    256,
-    160
+    233,
+    48
    ],
    "anchor": [
     112,
-    144
+    32
    ],
    "frames": 87,
    "ticks": 1,
    "start": 0,
-   "cols": 16,
-   "any": true
+   "any": true,
+   "cols": 17
   },
   "nspecial_half": {
    "file": "nspecial_half.png",
    "cell": [
-    256,
-    160
+    137,
+    75
    ],
    "anchor": [
-    112,
-    144
+    45,
+    59
    ],
    "frames": 19,
    "ticks": 1,
    "start": 18,
-   "cols": 16,
    "any": true
   },
   "nspecial_full": {
    "file": "nspecial_full.png",
    "cell": [
-    256,
-    160
+    147,
+    84
    ],
    "anchor": [
-    112,
-    144
+    45,
+    70
    ],
    "frames": 25,
    "ticks": 1,
    "start": 13,
-   "cols": 16,
    "any": true
   }
  }

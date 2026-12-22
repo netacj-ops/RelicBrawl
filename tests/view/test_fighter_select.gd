@@ -24,6 +24,10 @@ func after_all() -> void:
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
 
 
+func after_each() -> void:
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)  # Enter and the arrows mark keyboard 1 played: not for the tests after
+
+
 func before_each() -> void:
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
 	PlayerNames._typed = PackedStringArray(["", "", "", ""])
@@ -557,3 +561,57 @@ func test_the_dpad_steps_the_pads_chip() -> void:
 	screen._input(right)
 	assert_eq(screen._at[1], at)
 	InputReader.seats[1] = -1
+
+
+## Swarm, menus #5: the foot's hints named actions ("ATTACK drop it"), and keyboard 1 has no Attack key here (it is the
+## mouse). They name the real keys, or the pad's buttons once a pad is used; online the next screen is the room.
+func test_the_foot_hints_name_real_buttons() -> void:
+	Bindings.players = Bindings.defaults()
+	Menu.on_pad = false
+	var keys: Array = screen.hint_rows()
+	assert_eq(keys.slice(0, 3), [["W A S D or mouse", "your chip"], ["Enter or click", "drop it"], ["K or Esc", "lift it, or back"]])
+	assert_eq([keys[3][0], keys[4][0]], ["Space", "I"], "Shield and Grab by their keys")
+	Menu.on_pad = true
+	var pad: Array = screen.hint_rows()
+	assert_eq([pad[0][0], pad[1][0], pad[2][0]], ["Stick or d-pad", "Right button", "Bottom button"])
+	screen.online = true
+	assert_eq(screen.hint_rows().size(), 3, "online nobody adds a CPU")
+	screen.picked[0] = true
+	screen.picked[1] = true
+	assert_eq(screen.hint_rows(), [["Start or Right button", "go on"]], "everyone ready: how to go on, and not to a stage")
+	Menu.on_pad = false
+	for row: Array in keys + pad:
+		for ch in (str(row[0]) + str(row[1])).to_upper():
+			assert_true(ch in FighterSelect.PIXELS, "'%s' can be drawn" % ch)
+
+
+## Swarm, menus #4: the menu before says "Arrows", and on the select they were dead: they are keyboard 2's, whose
+## seat is the CPU's. They step player 1's chip until a person takes seat 2.
+func test_the_arrows_step_player_1s_chip_while_seat_2_is_the_cpus() -> void:
+	cpu = [false, true]
+	screen._refresh()
+	var right := InputEventKey.new()
+	right.physical_keycode = KEY_RIGHT
+	right.pressed = true
+	screen._input(right)
+	assert_eq(screen._ids[screen.cursor[0]], "ronin", "one tile right")
+	cpu = [false, false]
+	screen._refresh()
+	screen._input(right)
+	assert_eq(screen._ids[screen.cursor[0]], "ronin", "seat 2 is a person's: the arrows are his")
+
+
+## A friend at the keyboard picks for player 1 with Enter or the arrows, which InputReader.read() never sees:
+## keyboard 1 counts as played all the same, so a pad pressed beside it is a second person (InputReader.split).
+func test_enter_and_the_arrows_count_as_keyboard_1_played() -> void:
+	cpu = [false, true]
+	screen._refresh()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_RIGHT
+	key.pressed = true
+	screen._input(key)
+	assert_true(InputReader.played(0), "an arrow")
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)
+	key.physical_keycode = KEY_ENTER
+	screen._input(key)
+	assert_true(screen.picked[0] and InputReader.played(0), "Enter's pick")

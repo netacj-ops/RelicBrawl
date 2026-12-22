@@ -45,6 +45,17 @@
    "scroll_y": 0.8
   },
   {
+   "file": "mist.png",
+   "at": [
+    0,
+    330
+   ],
+   "parallax": 0.4,
+   "scroll": 0.15,
+   "alpha": 0.8,
+   "trial": true
+  },
+  {
    "file": "main.png",
    "at": [
     180,

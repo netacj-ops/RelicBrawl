@@ -158,3 +158,35 @@ func test_he_does_not_turn_round_as_he_leaps() -> void:
 		for n in 34:
 			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
 			assert_eq(f.facing, 1, "%d px, tick %d" % [d, n])
+
+
+## Swarm, bot 2: leaning on his axe with the other one behind him, he gets out of it by its own way out (Shield, into
+## "rise"), where he let the big swing go at nothing.
+func test_he_does_not_swing_at_one_behind_him() -> void:
+	var sim := _sim(["huscarl", "gladiator"])
+	sim.start_left = 0
+	for i in 2:
+		var o: Fighter = sim.fighters[i]
+		o.spawn(0, 0)
+		o.x = (240 - i * 30) * SUB
+		o.y = sim.stage.floor_y
+		o.ground = 0
+		o.state = S.IDLE
+		o.facing = 1
+	var f: Fighter = sim.fighters[0]
+	var lean: Moves.Move = f._moves.get_move(NSP)
+	if lean.hold_at < 0 or lean.shot >= 0 or lean.branch[Moves.Branch.SHIELD] < 0:
+		pass_test("his neutral special is no longer a hold with a Shield way out: nothing to test")
+		return
+	f.state = S.SPECIAL
+	f.move = NSP
+	f.state_frame = lean.hold_at
+	f.charge = 1
+	var rose := false
+	var swung := false
+	for n in 8:
+		sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+		rose = rose or (f.state == S.SPECIAL and f.move == lean.branch[Moves.Branch.SHIELD])
+		swung = swung or (f.state == S.SPECIAL and f.move == NSP and f.state_frame > lean.hold_at + 1)
+	assert_true(rose, "he rises out of the lean")
+	assert_false(swung, "and does not swing")

@@ -1,0 +1,46 @@
+class_name Poses
+extends RefCounted
+## Drawn poses that were in the files and never shown, and the small rules for showing them (the owner: no body is
+## moved by script; these only pick which of his own drawings plays). Each has one switch here.
+## - the entrance: a fighter who has a kneel-and-rise drawn (his "respawn") starts the match on one knee and stands up
+##   under the countdown (view/main.gd _anim);
+## - the second idle ("idle2": the Jarl smooths his hair, the Warchief shifts his tomahawks) once every two idle loops;
+## - the answer: a fighter picked on the select, and both on the versus splash, play that second idle once;
+## - the defeat: the loser's "lose" beside the winner on a two-player results screen (view/results_screen.gd).
+
+const ENTRANCES: PackedStringArray = ["huscarl", "chief"]  # who kneels and rises at the start; empty = nobody
+const ENTRANCE_HOLD := 20  # frames on the knee before he rises
+const IDLE2 := true  # the second idle in a fight
+const ANSWER := true  # and as the answer to a pick and on the versus splash
+const DEFEAT := true  # the loser's pose on the results
+const GROUNDED_VICTORY := true  # a winner in the air keeps his own drawing; false: he stands in his victory pose wherever he is
+
+
+## The entrance of a fighter who has stood idle since the match began: ["respawn", frame] while he kneels and rises,
+## else [] with `t` as it was. `rise`: the length of his "respawn". After it his idle starts on its first drawing:
+## idle_shift() is what to take off his idle's clock until he first moves.
+static func entrance(fighter: String, t: int, rise: int) -> Array:
+	if not fighter in ENTRANCES or t >= ENTRANCE_HOLD + rise:
+		return []
+	return ["respawn", maxi(t - ENTRANCE_HOLD, 0)]
+
+
+static func idle_shift(fighter: String, rise: int) -> int:
+	return ENTRANCE_HOLD + rise if fighter in ENTRANCES else 0
+
+
+## The second idle's frame at idle frame `t`, or -1 while the first plays: once at the end of every second loop of
+## the idle (`idle_len` frames), ending as that loop does, so the idle picks up on its first drawing.
+static func idle2_frame(t: int, idle_len: int, idle2_len: int) -> int:
+	if not IDLE2 or idle_len <= 0 or idle2_len <= 0 or idle2_len >= idle_len * 2:
+		return -1
+	var p: int = posmod(t, idle_len * 2) - (idle_len * 2 - idle2_len)
+	return p if p >= 0 else -1
+
+
+## A preview's answer: `since` frames after his pick (or the splash's slam) he plays his second idle once, if he has
+## one drawn; before it, after it and without one, his idle at `t`.
+static func answer(f: FramePlayer, since: int, t: int) -> void:
+	if ANSWER and since >= 0 and f.anims.has("idle2") and since < int(f.anims["idle2"].len) and f.play("idle2", since):
+		return
+	f.play("idle", t)

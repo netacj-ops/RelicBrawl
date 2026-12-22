@@ -1,0 +1,129 @@
+class_name MovesList
+extends RefCounted
+## A fighter's moves in words a player reads, made from his moves file (content/moves, core/moves.gd) and never typed
+## by hand: a changed number or a new special shows here by itself. Only the way each move is entered is fixed, as
+## it is the same for every fighter (MVP §2.3). view/moves_screen.gd shows the rows.
+
+## The moves shown, in order, each with its action (view/bindings.gd) and how it is entered. Follow-ups (jab2, a
+## special's second part) are told on the row of the move they follow.
+const SHOWN: Array[Array] = [["jab1", "attack", ""], ["ftilt", "attack", "side"], ["utilt", "attack", "up"],
+	["dtilt", "attack", "down"], ["dash_attack", "attack", "running"], ["fsmash", "smash", "side"],
+	["usmash", "smash", "up"], ["dsmash", "smash", "down"], ["nair", "attack", "in the air"],
+	["fair", "attack", "air, forward"], ["bair", "attack", "air, back"], ["uair", "attack", "air, up"],
+	["dair", "attack", "air, down"], ["nspecial", "special", ""], ["sspecial", "special", "side"],
+	["uspecial", "special", "up"], ["dspecial", "special", "down"]]
+const THROWS: PackedStringArray = ["forward", "back", "up", "down"]  # Moves.Grab.throws' order
+const BETWEEN := " · "
+
+
+## Fighter `fighter`'s rows, each {move, action, input, facts}: `move` is the move's name in his files (his drawing's
+## too), "" on a row that is no move; `action` the binding to show; `input` and `facts` the words. Empty for a fighter
+## whose files cannot be read.
+static func rows(fighter: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var def: Dictionary = Sim.fighter_def(fighter)
+	if def.is_empty():
+		return out
+	var m: Moves = Moves.from_file(Sim.MOVES_DIR + String(def.moves) + ".json")
+	if m.is_empty():
+		return out
+	for entry: Array in SHOWN:
+		var id: int = m.names.find(entry[0])
+		if id < 0 or id >= m.list.size() or m.list[id] == null:
+			continue
+		var words: String = Bindings.action_name(entry[1])
+		out.append({"move": entry[0], "action": entry[1], "input": words if entry[2] == "" else "%s, %s" % [words, entry[2]],
+			"facts": facts(m, m.list[id])})
+	var throws := PackedStringArray()
+	for k in mini(THROWS.size(), m.grab.throws.size()):
+		throws.append("%s %s" % [THROWS[k], percent(m.grab.throws[k][2])])
+	out.append({"move": "grab", "action": "grab", "input": "Grab, then a direction",
+		"facts": "through a shield" + BETWEEN + "throws: " + ", ".join(throws)})
+	if not m.has_specials:
+		out.append({"move": "", "action": "special", "input": "Special", "facts": "none: he has no special moves"})
+	return out
+
+
+## Damage in the sim's tenths of a % as shown: "9%", "13.5%".
+static func percent(tenths: int) -> String:
+	return "%d%%" % (tenths / 10) if tenths % 10 == 0 else "%d.%d%%" % [tenths / 10, tenths % 10]
+
+
+## What move `mv` of moves `m` does, from its data, in few words (the page is narrow): its damage (with the parts it
+## goes on to), the frame it first hits on, "charge" for a smash that can be held, and whatever sets it apart.
+static func facts(m: Moves, mv: Moves.Move) -> String:
+	var parts: Array[Moves.Move] = [mv]
+	for to: int in [mv.next, mv.seize_go, mv.on_land, mv.answer, mv.shot] + mv.branch:
+		if to >= 0 and to < m.list.size() and m.list[to] != null and not m.list[to] in parts:
+			parts.append(m.list[to])
+	var most := 0
+	var least := 1 << 30
+	var meteor := false
+	for part in parts:
+		for d: int in [part.seize_damage, part.carry_damage, part.slam[2] if not part.slam.is_empty() else 0]:
+			most = maxi(most, d)
+		for h in part.hitboxes:
+			most = maxi(most, h.damage)
+			least = mini(least, h.damage)
+			meteor = meteor or h.tags.has("meteor")
+	var first := -1
+	for h in mv.hitboxes:
+		first = h.first if first < 0 else mini(first, h.first)
+	var said := PackedStringArray()
+	if mv.counter != Moves.NONE:
+		said.append("counter: gives a blow caught from the front back at %d%%" % mv.answer_share)
+	elif most > 0:
+		said.append(("up to " if parts.size() > 1 or least < most else "") + percent(most))
+	if first >= 0:
+		said.append("frame %d" % (first + 1))
+	if mv.kind == Moves.Kind.JAB and mv.next >= 0:
+		said.append("a chain of %d" % _chain(m, mv))
+	if mv.charge >= 0:
+		said.append("charge")
+	if mv.hold_at >= 0:
+		said.append("hold for more")
+	if mv.shot >= 0:
+		said.append("throws his weapon")
+	if mv.seize != Moves.NONE:
+		said.append("catches like a grab" + (", shield or not" if mv.seize_shield else ""))
+	if mv.line_at >= 0:
+		said.append("a line to ledges and walls")
+	if meteor:
+		said.append("spikes")
+	if mv.armour_from >= 0:
+		said.append("armoured")
+	var then := PackedStringArray()
+	for k in Moves.Branch.END:
+		if mv.branch[k] >= 0:
+			then.append(Moves.BRANCH_NAMES[k].capitalize())
+	if not then.is_empty():
+		said.append("then %s" % " or ".join(then))
+	elif mv.kind == Moves.Kind.SPECIAL and mv.next >= 0:
+		said.append("press again")
+	if mv.helpless:
+		said.append("helpless after")
+	elif mv.air_once:
+		said.append("once in the air")
+	return BETWEEN.join(said)
+
+
+## How many blows a jab's chain has: itself and every `next` after it.
+static func _chain(m: Moves, mv: Moves.Move) -> int:
+	var n := 1
+	var at: Moves.Move = mv
+	while at.next >= 0 and at.next < m.list.size() and m.list[at.next] != null and n < Moves.NAMES.size():
+		at = m.list[at.next]
+		n += 1
+	return n
+
+
+## The inputs player `p` has for `action`, as his device names them ("K", "Right button"): his pad if one is seated,
+## else his keyboard; "" for a player with neither.
+static func bound(p: int, action: String) -> String:
+	var pad: bool = InputReader.has_pad(p)
+	if not pad and p >= Bindings.KEYBOARDS:
+		return ""
+	var binds: Dictionary = Bindings.device(p, "pad" if pad else "keys").binds
+	if action == "move":
+		return "left stick" if pad else Bindings.codes_name(binds.left + binds.right, " ")
+	return Bindings.codes_name(binds.get(action, []))

@@ -344,6 +344,19 @@ const last = (c, key) => [...c.msgs].reverse().find((m) => key in m);
   check("WEB-BEAT a started match's sockets are never freed for silence", host.closed === null && alive.closed === null && friend.closed === null);
 }
 
+// 10b. The host's tab is hidden while he sends the code in a chat, so it cannot ping: his room lives 10 minutes, not 45 s.
+{
+  const w = world();
+  const host = await w.connect("/room/new"); await host.say({ hello: "b1", seats: 4 });
+  const code = last(host, "you").code;
+  clock.skip += 120000; // two minutes in the chat tab, no ping
+  const friend = await w.connect("/room/" + code); await friend.say({ hello: "b1" });
+  check("HOST-AWAY a host silent for 2 minutes keeps his room: the friend is seated", host.closed === null && last(friend, "you")?.you === 1, JSON.stringify(friend.msgs));
+  clock.skip += 601000; friend.ping(); // past the host's limit
+  const late = await w.connect("/room/" + code);
+  check("HOST-AWAY past 10 minutes the room is gone", host.closed?.reason === "no ping" && late.msgs[0]?.error === "No room with that code", JSON.stringify([host.closed, late.msgs]));
+}
+
 // 11. The rematch (decision 167): the host reopens the decided match's room; a dropped friend joins again with the
 // same code, and nobody who sat silent through the match is freed for it.
 {

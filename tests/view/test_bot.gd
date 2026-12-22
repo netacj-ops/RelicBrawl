@@ -767,16 +767,16 @@ func test_a_low_level_cpu_slips() -> void:
 
 
 ## Decision 161, "no idle time": the step-back slip with too little stage behind is a hop in place, not a standing
-## window (review bot-net #13).
+## window (review bot-net #13). Behind him, not on the target's side (swarm, bot 7: on the causeway he walked off).
 func test_a_slip_with_no_room_to_step_back_is_a_hop() -> void:
 	var sim := _settled()
 	var edge: int = sim.stage.floor_left / SUB
-	var t := _on_floor(sim.fighters[0], edge + 10, 1)
-	var me := _on_floor(sim.fighters[1], edge + 40, -1)
-	assert_eq(Bot._fight(sim, 1, t, 50, true, true, 1, false, 3), InputFrame.pack(InputFrame.JUMP, 0, 0))
-	me.x = (edge + 140) * SUB
-	t.x = (edge + 110) * SUB
-	assert_eq(Bot._fight(sim, 1, t, 50, true, true, 1, false, 3), InputFrame.pack(0, 80, 0), "with room: the step back")
+	var t := _on_floor(sim.fighters[0], edge + 70, -1)
+	var me := _on_floor(sim.fighters[1], edge + 40, 1)
+	assert_eq(Bot._fight(sim, 1, t, 50, true, true, 1, false, 3), InputFrame.pack(InputFrame.JUMP, 0, 0), "the edge behind him: the hop")
+	t.x = (edge + 10) * SUB
+	me.facing = -1
+	assert_eq(Bot._fight(sim, 1, t, 50, true, true, 1, false, 3), InputFrame.pack(0, 80, 0), "the edge before him, the stage behind: the step back")
 
 
 ## Decision 162, DI: frozen in a hit's hitlag the CPU holds the stick (no button). When it could die (150 %) on a side
@@ -1066,10 +1066,12 @@ func test_the_cpu_varies_throws_and_aerials() -> void:
 		for other in 4:
 			var l: PackedInt32Array = Bot._throw_launch(me, t, other)
 			assert_true(not fits.call(l) or l[0] <= picked[0], "at %s: throw %d launches harder than %d" % [c, other, kind])
-	assert_eq(Bot._aerial(0, -30, 50, true), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP))
-	assert_eq(Bot._aerial(0, 30, 50, true), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_DOWN))
-	assert_eq(Bot._aerial(8, 0, 50, true), InputFrame.pack(InputFrame.ATTACK, 0, 0))
-	assert_eq(Bot._aerial(-30, 0, 50, true), InputFrame.pack(InputFrame.ATTACK, -127, 0))
+	assert_eq(Bot._aerial(0, -30, 50, true, 1), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP))
+	assert_eq(Bot._aerial(0, 30, 50, true, 1), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_DOWN))
+	assert_eq(Bot._aerial(8, 0, 50, true, 1), InputFrame.pack(InputFrame.ATTACK, 0, 0))
+	assert_eq(Bot._aerial(-30, 0, 50, true, 1), InputFrame.pack(InputFrame.ATTACK, -127, 0))
+	assert_eq(Bot._aerial(30, 0, 10, true, 1), InputFrame.pack(InputFrame.ATTACK, 0, 0), "a low roll, he is in front: the neutral air")
+	assert_eq(Bot._aerial(-30, 0, 10, true, 1), InputFrame.pack(InputFrame.ATTACK, -127, 0), "behind him: the back air (swarm, bot 1)")
 
 
 ## Decision 164, dodges: against an attack coming, on a dice roll from 35 to 44 the CPU spot-dodges (under 40) or
@@ -1115,3 +1117,157 @@ func _level_match(seed_value: int, high: int, low: int) -> int:
 		sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, levels[0]), Bot.think(sim, 1, FIGHT, levels[1])]))
 	var w: int = sim.winner()
 	return -1 if w < 0 or w >= 2 else (0 if w == hi else 1)
+
+
+## Swarm, bot 1: a foe right behind him. The stick toward the foe is held on every frame, so an Attack press that
+## waited through a landing comes out as the side tilt at him whichever frame he gets free on (a tap's neutral
+## off-frame made it a jab away, half the time); in a jab no next jab is asked for; in a run he turns round.
+func test_no_attack_starts_away_from_a_foe_behind() -> void:
+	var away := PackedStringArray()
+	var started := 0
+	for seed_value in range(1, 11):
+		for lag: int in [8, 9]:  # he gets free on an even and on an odd frame
+			var sim := Sim.new(2, seed_value, 3, Tuning.new(), Fixture.moves())
+			for n in 30:
+				_step(sim, OFF, OFF)
+			var t: Fighter = sim.fighters[0]
+			t.invincibility = 0
+			var me := _on_floor(sim.fighters[1], t.x / SUB - 20, -1)
+			me.state = S.LANDING
+			me.land_lag = lag
+			for n in 48:
+				_step(sim, OFF, FIGHT)
+				if me.state == S.ATTACK:
+					started += 1
+					if (t.x - me.x) * me.facing < 0:
+						away.append("seed %d, lag %d" % [seed_value, lag])
+					break
+	assert_gt(started, 0, "attacks out of a landing")
+	assert_eq(", ".join(away), "", "an attack away from him out of a landing")
+	var jab: int = Moves.NAMES.find("jab1")
+	var hits := 0
+	for w in 10:
+		var sim := _settled()
+		var t: Fighter = sim.fighters[0]
+		t.invincibility = 0
+		var me := _on_floor(sim.fighters[1], t.x / SUB - 20, -1)
+		me.state = S.ATTACK
+		me.move = jab
+		me.hit_mask = 0
+		me.charge = 0
+		sim.frame = 100 + w * 17
+		for n in 120:
+			_step(sim, OFF, FIGHT)
+			if me.state == S.ATTACK and me.move != jab and (t.x - me.x) * me.facing < 0:
+				away.append("window %d, move %d" % [w, me.move])
+			if t.percent > 0:
+				break
+		hits += int(t.percent > 0)
+	assert_eq(", ".join(away), "", "an attack away from him after a jab")
+	assert_gt(hits, 0, "and he is hit after the turn")
+	var still := _settled()
+	var foe: Fighter = still.fighters[0]
+	foe.invincibility = 0
+	var cpu := _on_floor(still.fighters[1], foe.x / SUB - 20, -1)
+	still.frame = 101
+	assert_eq(Bot.think(still, 1, FIGHT), InputFrame.pack(0, 60, 0), "the stick is held between the presses")
+	cpu.state = S.RUN
+	for k in 4:
+		still.frame = 100 + k
+		assert_eq(Bot.think(still, 1, FIGHT), InputFrame.pack(0, 127, 0), "in a run he turns round, frame %d" % k)
+	assert_eq(Bot._punish(cpu, foe, 20, 50, true, 10), InputFrame.pack(0, 127, 0), "a punish from a run turns round too")
+
+
+## Swarm, bot 3: out of jumps and hit off the stage he is in TUMBLE, which lasts until he acts: the last way home,
+## the air dodge at the ledge, is pressed there too (before, only in AIR: he fell with the stick held home).
+func test_the_cpu_air_dodges_home_out_of_a_tumble() -> void:
+	var sim := _settled()
+	var st: Stage = sim.stage
+	var f: Fighter = sim.fighters[1]
+	f.spawn(st.floor_left / SUB - 30, st.floor_y / SUB + 20)
+	f.jumps_left = 0
+	f.vy = 200
+	sim.frame = 100
+	for state: int in [S.AIR, S.TUMBLE]:
+		f.state = state
+		var input := Bot.think(sim, 1, FIGHT)
+		assert_true(InputFrame.held(input, InputFrame.SHIELD), "state %d: the air dodge" % state)
+		assert_true(InputFrame.stick_x(input) > 0 and InputFrame.stick_y(input) < 0, "state %d: up at the ledge" % state)
+
+
+## Swarm, bot 4: a whiff out of reach is punished with the dash attack (before, the dash in was dropped on its second
+## frame: DASH is no ACT_STATE). In the dash the stick is held at him; Attack comes from DASH_ATTACK_FROM on (earlier it
+## would be a side smash) and within 25 px past his reach. Then through the sim, from a stand 70 px off.
+func test_a_whiff_out_of_reach_gets_the_dash_attack() -> void:
+	var sim := _settled()
+	var t: Fighter = sim.fighters[0]
+	var me := _on_floor(sim.fighters[1], t.x / SUB + 50, -1)
+	t.state = S.ATTACK
+	t.move = Moves.NAMES.find("fsmash")
+	t.hit_mask = 0
+	t.charge = 0
+	t.invincibility = 0
+	t.state_frame = 18  # the fixture's side smash: its hitboxes end on 17
+	assert_gt(Bot._lag(t), 0, "his lag")
+	me.state = S.DASH
+	for c: Array in [[50, 3, 0], [50, Fighter.DASH_ATTACK_FROM, InputFrame.ATTACK], [80, Fighter.DASH_ATTACK_FROM, 0]]:  # [px, dash frame, button]
+		me.x = t.x + c[0] * SUB
+		me.state_frame = c[1]
+		var wrong := 0
+		for k in range(0, 64, 2):
+			sim.frame = k
+			wrong += int(Bot.think(sim, 1, FIGHT) != InputFrame.pack(c[2], -127, 0))
+		assert_eq(wrong, 0, "%s: press frames with another input" % [c])
+	_on_floor(me, t.x / SUB + 70, -1)
+	sim.frame = 100
+	var dashed := false
+	for n in 26:
+		_step(sim, OFF, FIGHT)
+		dashed = dashed or (me.state == S.ATTACK and me.move == Moves.NAMES.find("dash_attack"))
+	assert_true(dashed, "from a stand 70 px off: a dash attack within his lag")
+
+
+## Swarm, bot 5: a fighter without specials whose side tilt reaches past REACH (the Ronin to 48 px, the Knight to 43;
+## the fixture's to 37) tilts from there too on a dice roll under 75, where he only walked in; else he walks in.
+func test_the_cpu_tilts_from_its_blades_tip() -> void:
+	var sim := _settled()
+	var t: Fighter = sim.fighters[0]
+	t.invincibility = 0
+	var me := _on_floor(sim.fighters[1], t.x / SUB + 36, -1)
+	assert_gte(Bot._far(me._moves.get_move(Moves.NAMES.find("ftilt"))), 36, "the fixture's side tilt reaches 36 px")
+	var wrong := PackedStringArray()
+	for k in range(0, 640, 2):  # the press frames
+		sim.frame = k
+		var dice: int = Bot._dice(k, 1, Bot._salt(sim))
+		var want: int = InputFrame.pack(InputFrame.ATTACK, -60, 0) if dice < 75 else InputFrame.pack(0, -80, 0)
+		if Bot.think(sim, 1, FIGHT) != want:
+			wrong.append("frame %d, dice %d" % [k, dice])
+	assert_eq(", ".join(wrong), "", "36 px from him")
+	# him 36 px off but past the edge (no air jump left, so no edge guard): it stands, it does not tilt and creep out
+	var st: Stage = sim.stage
+	t.spawn(st.floor_left / SUB - 26, 200)
+	t.invincibility = 0
+	_on_floor(me, st.floor_left / SUB + 10, -1)
+	me.jumps_left = 0
+	var moved := 0
+	for k in range(0, 640, 2):
+		sim.frame = k
+		moved += int(Bot.think(sim, 1, FIGHT) != InputFrame.NEUTRAL)
+	assert_eq(moved, 0, "him off the stage: press frames with an input")
+
+
+## Swarm, bot 6: no up tilt or up smash under a foe far over their reach (120 px up: only the jump); 50 px up, as before.
+func test_no_up_tilt_under_a_foe_out_of_its_reach() -> void:
+	var sim := _settled()
+	_on_floor(sim.fighters[1], 240, -1)
+	var t: Fighter = sim.fighters[0]
+	var swings := {}
+	for above: int in [120, 50]:
+		t.spawn(236, 200 - above)
+		t.invincibility = 0
+		swings[above] = 0
+		for k in 64:
+			sim.frame = k * 16
+			swings[above] += int(InputFrame.buttons(Bot.think(sim, 1, FIGHT)) & (InputFrame.ATTACK | InputFrame.SMASH) != 0)
+	assert_eq(swings[120], 0, "Attack or Smash presses under a foe 120 px up")
+	assert_gt(swings[50], 0, "and under one 50 px up")

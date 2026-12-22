@@ -33,3 +33,6 @@ The piano-and-cello music (`art/music/`, its layers made by `tools/art/music/mak
 the game and rendered from sampled instruments:
 - Piano samples: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0
 - Cello samples: Karoryfer x bigcat cello by Karoryfer Samples and bigcat instruments, CC0 1.0 (no credit required, given anyway)
+
+The lettering is set in Cinzel (The Cinzel Project Authors) and Alegreya (The Alegreya Project Authors), both under
+the SIL Open Font License 1.1; each licence ships beside its font: `art/ui/fonts/cinzel/OFL.txt`, `art/ui/fonts/alegreya/OFL.txt`.

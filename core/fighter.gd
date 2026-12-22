@@ -157,6 +157,8 @@ const WALL_BOUNCE_SPEED := 536    # 1 u
 const CANCEL_ATTACK_FROM := 44    # the hitstun cancel by an aerial: from this state_frame,
 const CANCEL_ATTACK_SPEED := 1071 # under this launch speed (2.0 u)
 const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
+const TECH_WINDOW := 11           # the tech: Shield pressed this many frames or fewer before a tumble meets the floor (Ultimate's 11); 0 = no teching
+const TECH_LOCK := 40             # a Shield press in a tumble counts for the tech only this long after the last one that did: mashing techs nothing
 # Lying's getup options (MVP §6.6; Ultimate, Mario face up).
 const GETUP_STICK := 25           # a push this far gets him up: Ultimate's 0.2, as TURN_STICK
 const GETUP_ROLL_FRAMES := 35     # a getup roll: 35 frames, intangible 1-21 forward and 1-22 back
@@ -346,6 +348,7 @@ var dodge_stale := 0   # 0 to 5
 var dodge_tick := 0
 var dodge_rest := 0
 var locks := 0         # locks since this knockdown began
+var tech_wait := 0     # frames left of TECH_LOCK since the Shield press in a tumble that counts for the tech
 var kb_from := 0       # who launched him: player number + 1, 0 = not a hit
 var launched := 0      # 1 once this launch has started: a later freeze does not start it again
 var fly_f0 := 0        # the tumble's F, for the speed-up
@@ -373,7 +376,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"line", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -458,6 +461,7 @@ func spawn(px: int, py: int) -> void:
 	dodge_tick = 0
 	dodge_rest = 0
 	locks = 0
+	tech_wait = 0
 	kb_from = 0
 	launched = 0
 	fly_f0 = 0

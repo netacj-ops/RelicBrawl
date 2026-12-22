@@ -104,7 +104,8 @@ func test_the_turn_ends_and_the_pivot_grab_reaches_the_way_the_game_faces_him() 
 	var trail: Image = (load("res://art/fx/chief/grab_pivot.png") as Texture2D).get_image()
 	if trail.is_compressed():
 		trail.decompress()
-	assert_gt(trail.get_region(Rect2i(0, 0, 256, 160)).get_used_rect().position.x, 112, "and his axes' trail is on that side too")
+	var e: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/chief/slash.json")).slash.grab_pivot  # the trail's own cell and anchor: its sheet is cropped (wrap_slash.py)
+	assert_gt(trail.get_region(Rect2i(0, 0, int(e.cell[0]), int(e.cell[1]))).get_used_rect().position.x, int(e.anchor[0]), "and his axes' trail is on that side too")
 
 
 func test_a_held_crouch_and_shield_stay_down_and_up() -> void:
@@ -142,3 +143,47 @@ func test_a_pummel_leaves_the_foe_held() -> void:
 	assert_eq(game._anim(0, f)[0], "grab_pummel")
 	f.state = S.GRAB_HOLD
 	assert_eq(game._anim(0, f)[0], "grab_hold")
+
+
+## A jump off the ground against his facing shows his backward jump, and drifting forward on the way up does not swap it.
+func test_a_backward_jump_has_drawings_of_its_own() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f.jumps_left = 1
+	f.state = S.JUMPSQUAT
+	game._anim(0, f)
+	f.state = S.AIR
+	f.vy = -100
+	f.vx = -50 * f.facing
+	assert_eq(game._anim(0, f)[0], "jump_back")
+	f.vx = 50 * f.facing
+	assert_eq(game._anim(0, f)[0], "jump_back", "picked as he leaves the ground")
+	f.vy = 100
+	assert_eq(game._anim(0, f)[0], "fall")
+	f.vy = -100
+	f.vx = -50 * f.facing
+	assert_eq(game._anim(0, f)[0], "jump", "pushed up again while he falls: not a new backward jump")
+	f.vx = 50 * f.facing
+	f.state = S.JUMPSQUAT
+	game._anim(0, f)
+	f.state = S.AIR
+	f.vy = -100
+	assert_eq(game._anim(0, f)[0], "jump", "forward: the jump he always had")
+
+
+## The swarm's repairs that are only numbers in his manifest and trail list (tools/art/atlas/<who>.json, axe_trails.py,
+## jarl_trails.py): a trail ends with its blow, and a changed animation is as long as the sim's move.
+func test_the_repaired_trails_and_lengths_hold() -> void:
+	var p: FramePlayer = autofree(FramePlayer.new(who))
+	var trails: Dictionary = {"chief": {"dair": 13, "over": 10}, "huscarl": {"double_jump": 7}}[who]
+	for move: String in trails:
+		assert_eq(int(p._slashes[move].frames), trails[move], move + ": no arc drawn again after the blow")
+	if who == "chief":
+		assert_eq(int(p.anims.ledge_jump.len), 26)
+		assert_gt(int(p.anims.ledge_jump.rects[0][3]), 150, "the ledge jump starts on a full-sized drawing")
+	else:
+		assert_eq(int(p.anims.taunt.len), 105, "content/moves/dane_axe.json's taunt")
+		assert_eq(p.anims.taunt.rects[0], p.anims.draw.rects[0], "the taunt starts by drawing the sword")
+		assert_eq(p.anims.hurt_low.rects, p.anims.hurt_back.rects, "hit low on the ground he bends, he does not dive")
+		assert_eq(int(p.anims.double_jump.frames), 7, "without the one drawing with the axe over his head")
+		assert_eq(int(p.anims.double_jump.len), 29)

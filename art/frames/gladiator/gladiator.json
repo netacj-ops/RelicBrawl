@@ -169,7 +169,7 @@
   },
   "double_jump": {
    "png": "double_jump.png",
-   "frames": 11,
+   "frames": 10,
    "at": [
     0,
     2,
@@ -179,7 +179,6 @@
     10,
     12,
     14,
-    16,
     18,
     19
    ],
@@ -326,7 +325,7 @@
   },
   "roll_f": {
    "png": "roll_f.png",
-   "frames": 13,
+   "frames": 12,
    "at": [
     0,
     4,
@@ -339,8 +338,7 @@
     20,
     22,
     24,
-    26,
-    27
+    26
    ],
    "len": 29,
    "loop": false,
@@ -348,7 +346,7 @@
   },
   "roll_b": {
    "png": "roll_b.png",
-   "frames": 14,
+   "frames": 12,
    "at": [
     0,
     4,
@@ -361,9 +359,7 @@
     20,
     22,
     24,
-    26,
-    28,
-    30
+    26
    ],
    "len": 34,
    "loop": false,
@@ -1608,6 +1604,24 @@
    "len": 37,
    "loop": false,
    "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "taunt": {
+   "png": "taunt.png",
+   "frames": 9,
+   "at": [
+    0,
+    5,
+    10,
+    16,
+    24,
+    32,
+    40,
+    48,
+    54
+   ],
+   "len": 60,
+   "loop": false,
+   "art_source": "Pasted from victory drawings [0, 2, 3, 4, 5, 4, 3, 2, 0] (swarm fix art_a); no new drawing"
   }
  }
 }

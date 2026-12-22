@@ -10,6 +10,7 @@ const ROOMS := "wss://relic-brawl-rooms.scratch-2026-11-27-0a6e7c.workers.dev"
 const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped. Real time, not ticks: after a
 # hitch the game runs several ticks a frame to catch up, and they must not count as silence
 const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
+const TIME_MAX := 60 * 3600 + Sim.START_COUNT  # the longest time limit a start message may carry: an hour and the countdown
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
 ## Physics ticks one frame may run to catch up, online (Godot's default is 8). A 4-player rollback can take most of
 ## a frame (the audit's #22); 8 of them in one frame on the single-threaded web build make that frame so long that
@@ -24,12 +25,15 @@ const WAIT_MS := 1000  # a player silent this long: the banner names him and cou
 const PING := 2
 const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
 const PONG := 3
+const HIDDEN := "This window was hidden too long, so you dropped out"
 
 var net: Transport
 var session: Rollback = null  # null until the match starts; a new one for each rematch
 var me := -1  # this player's number in the match
 var status := ""  # what the lobby is doing, for the screen
 var stage_id: String = StageView.IDS[0]  ## the host sets his pick before the start; guests get it in the start message, and every sim is built on it
+var lives := 0  ## the room's stocks, the host's pick as the stage is: 0 = the tuning's. Guests get it in the start message
+var time_frames := 0  ## the room's time limit (Sim.time_frames), the same way: 0 = none
 var fighter := "gladiator"  ## this player's pick (content/fighters): guests tell the host, whose start message carries every seat's
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
@@ -68,6 +72,7 @@ var _ticks := 0
 var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
 var _since: Dictionary = {}  # the host's lobby: seat still connecting -> since when, ms
 var _reopened := false  # the match is decided and the room takes players again, for the rematch (decision 167)
+var _stood_at := 0  # when this game last came back from standing still for over TIMEOUT_MS (a hidden tab), ms
 
 
 ## `net` is already opening its room. `bot` is func(sim, player) -> input, for a dropped player's fighter.
@@ -100,11 +105,14 @@ func tick(local_input: int) -> bool:
 		for seat: int in _heard:
 			_heard[seat] = now
 		_began = now
+		if now - _ticked > TIMEOUT_MS:
+			_stood_at = now  # long enough for the others to have dropped this player: if they did, he is told why
 	_ticked = now
 	for m: Array in net.poll():
 		_read(m[0], m[1], m[2])
 	if net.error != "":
-		return _end(net.error)
+		# In a match the room's only word is the host's kick (Transport.reopen): if this window stood still, that is why.
+		return _end(_out(net.error, _back_in(true)) if session != null else net.error)
 	if over != "":
 		return false
 	if net.me < 0:
@@ -210,6 +218,43 @@ func _end(why: String) -> bool:
 	return false
 
 
+## Why this player is out: his own window stood still just before (the others dropped him, they did not leave), or
+## else `why`. `more` is added to the first: how he gets back in, if he can.
+func _out(why: String, more := "") -> String:
+	return HIDDEN + more if _stood_at > 0 and Time.get_ticks_msec() - _stood_at < 2 * TIMEOUT_MS else why
+
+
+## How a dropped guest gets back in, while the room is `open` (open_to_join()). Never for the host: the room server
+## holds a room only while he is in it.
+func _back_in(open: bool, when := "") -> String:
+	return "\nJoin again with code %s%s" % [net.code, when] if open and net.me != 0 else ""
+
+
+## Can a friend still join with the room's code? Not once the host is gone: the room server holds the room for him.
+func open_to_join() -> bool:
+	return net.me == 0 or session == null or (0 in _seats and not _gone.has(0) and not net.left.has(0))
+
+
+## The host's, when the last other player has gone: the lobby again under the same code, so a friend's 5 s Wi-Fi gap
+## does not cost a new room and a new code. Nothing of the match is kept; who is linked says who he is again.
+func _to_lobby() -> void:
+	print("NET seat %d is alone: the room is a lobby again" % net.me)
+	session = null
+	me = -1
+	_seats = PackedInt32Array()
+	fighters = PackedStringArray()
+	names = PackedStringArray()
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _their_pings, _since, _pings]:
+		told.clear()
+	_reopened = false
+	_said_ready = 0
+	ping_ms = -1  # the next friend on that seat is not the one who left
+	waiting = ""
+	status = ""  # the lobby writes it on the next tick
+	room_picks = PackedStringArray([fighter])  # nobody reads art for a friend who is gone
+	notice = ("This window was hidden too long" if _out("") != "" else "Nobody else is left") + ": the room is open again, same code"
+
+
 func _lobby(others: PackedInt32Array) -> void:
 	if net.me == 0:
 		var now: int = Time.get_ticks_msec()
@@ -261,7 +306,7 @@ func _lobby(others: PackedInt32Array) -> void:
 		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
 			quality(ping_ms), KEEP_IN_FRONT]
 	elif _host_seen:
-		_end("The host left the room")
+		_end(_out("The host left the room", _back_in(true)))
 	else:
 		status = "Joining room %s..." % net.code
 
@@ -272,11 +317,18 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 		if not _frozen.has(seat) and (not seat in others or silence > (LEFT_MS if net.left.has(seat) else TIMEOUT_MS)):
 			_frozen[seat] = true  # this peer stopped hearing from him
 			print("NET seat %d lost seat %d at frame %d: %s" % [net.me, seat, session.sim.frame, "silent" if seat in others else "disconnected"])
+	var last: bool = _live().size() == 1  # one other person: once he is gone nobody plays on in this room
+	var open: bool = open_to_join()  # before the drops are settled: with everyone gone the host is always among them
 	_settle_drops()
 	if over != "":
 		return false
 	if _live().is_empty():
-		return _end("Everyone else left the game")
+		if last and net.me == 0 and net.reopen(_seats):
+			_to_lobby()
+			return false
+		# A guest may get back in: the host goes back to his lobby (above), or their match goes on without him.
+		return _end(_out("Everyone else left the game" + ("\nIf it was only the connection, join again with code %s%s" % [net.code, " when their match ends" if _seats.size() > 2 else ""] if open and net.me != 0 else ""),
+			_back_in(open, " when their match ends" if _seats.size() > 2 else "")))
 	_say_waiting(others)
 	if not _reopened and session.decided():
 		_reopen()
@@ -300,9 +352,8 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 			at, session.sums.get(at, 0), ping_ms, session.rollbacks, _slowest, _gone.size()])
 		_slowest = 0
 	if not session.desync.is_empty():
-		var d: Dictionary = session.desync
 		print("DESYNC ", desync_report())
-		return _end("DESYNC at frame %d (mine %08x, theirs %08x)\nThe games disagree: please report this" % [d.frame, d.mine, d.theirs])
+		return _end("The two games fell out of step, so the match was stopped.\nPress C to copy a report")
 	return stepped
 
 
@@ -450,7 +501,8 @@ func _start(others: PackedInt32Array) -> void:
 		called.append(PlayerNames.clean(player_name) if seat == net.me else (names[last] if again and last < names.size() else
 			_names.get(seat, "")))
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": _delay(seats),
-		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called)}
+		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called),
+		"lives": lives, "time": time_frames}
 	for seat in others:
 		_tell(seat, start)
 	_begin(start.start, start.delay, start.match, PackedInt32Array(seats), picks, called)
@@ -484,12 +536,17 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
 	_setup = {"seed": seed_value, "delay": delay, "seats": Array(seats), "stage": stage_id, "fighters": Array(picks),
-		"lives": _tuning.lives, "start_left": Sim.START_COUNT}
-	var sim := Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, picks, stage_id)
+		"lives": rules()[0], "time": rules()[1], "start_left": Sim.START_COUNT}
+	var sim := Sim.new(seats.size(), seed_value, rules()[0], _tuning, _moves, picks, stage_id, rules()[1])
 	sim.start_left = Sim.START_COUNT  # the countdown, before the first saved state: every peer and rollback holds the same frames
 	session = Rollback.new(sim, me, delay)
 	session.match_id = match_id
 	session.bot = _bot
+
+
+## The match's [stocks, time limit]: the host's picks, or the tuning's stocks and no clock.
+func rules() -> PackedInt32Array:
+	return PackedInt32Array([mini(lives, StageSelect.STOCKS_MAX) if lives > 0 else _tuning.lives, time_frames])  # capped as a guest caps them: lives=150 on the command line must not split host and guests
 
 
 func _tell(seat: int, msg: Dictionary) -> void:
@@ -569,7 +626,7 @@ func _control(seat: int, msg: Dictionary) -> void:
 		if not _frozen.has(seat):  # he is being dropped himself (the other end of his broken link told first): one goes, not both
 			_frozen[seat if who == net.me else who] = true
 	elif who == net.me:
-		_end("You lost the connection to the other players")
+		_end(_out("You lost the connection to the other players") + _back_in(open_to_join(), " when their match ends"))
 	elif msg.has("drop"):
 		_frozen[who] = true
 		var index: int = _seats.find(who)
@@ -608,6 +665,11 @@ func _take_start(msg: Dictionary) -> void:
 	if not (stage is String and stage in StageView.IDS):
 		return
 	stage_id = stage
+	# the room's rules, from another player's machine: kept inside what the stage select offers; none (an older host) = the tuning's stocks, no clock
+	lives = clampi(int(msg.lives), 0, StageSelect.STOCKS_MAX) if msg.get("lives") is float else 0
+	time_frames = clampi(int(msg.time), 0, TIME_MAX) if msg.get("time") is float else 0
+	if time_frames <= Sim.START_COUNT - Sim.GO_FRAMES:  # a limit that ends in the countdown is no match: none
+		time_frames = 0
 	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, picks, called)
 
 

@@ -176,5 +176,5 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[2598, 69319, 51200, 84613, 1, 84480, 19456, 0, 0], [1788, 52387, 51200, 59350, 1, 84480, 19456, 0, 0],
-		[1345, 91057, 53203, 70019, 1, 84480, 19456, 0, 0]])
+	assert_eq(ends, [[2262, 97200, 51200, 87313, 1, 84480, 19456, 0, 0], [3348, 79187, 51200, 134145, 1, 84480, 19456, 0, 0],
+		[2255, 28763, 51200, 91936, 1, 84480, 19456, 0, 0]])  # recorded again at the swarm join: the CPU's new rules, the tech, the two fighters' throws

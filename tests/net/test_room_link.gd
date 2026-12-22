@@ -428,3 +428,34 @@ func test_a_tab_closed_after_the_win_does_not_shut_the_room_for_good() -> void:
 	g._take_over(2, g.session.known(2), PackedInt32Array())
 	assert_false(link._locked, "he is dropped: the room takes him back")
 	link._links.clear()
+
+
+## A friend refused because the match runs gave up, though the room takes players again once it is decided
+## (decision 167): the game adds that to the room's word.
+func test_a_join_refused_for_a_running_match_says_to_try_later() -> void:
+	var link := WebRtcTransport.new()
+	link._on_room({"error": "That match has already started"})
+	assert_eq(link.error, "That match has already started\n" + WebRtcTransport.LATER)
+	var full := WebRtcTransport.new()
+	full._on_room({"error": "That room is full"})
+	assert_eq(full.error, "That room is full", "any other refusal as the room says it")
+
+
+## The host's last friend dropped: the room is a lobby again under the same code (NetGame._to_lobby). A seat of the
+## match the room never said left is put out of it (a hidden tab would hold it), the room is opened, and from here
+## it is a lobby as at first: losing the room server is said. Without the room socket there is no lobby to go to.
+func test_the_host_left_alone_makes_his_room_a_lobby_again() -> void:
+	var room: Array = []
+	var link := _host(room)
+	link.lock()
+	link._on_room({"left": 1.0})  # seat 1's room socket closed: nobody to put out
+	assert_true(link.reopen(PackedInt32Array([0, 1, 2])))
+	_until(link, room, func() -> bool: return _got.has(JSON.stringify({"lock": 0})))
+	assert_has(_got, JSON.stringify({"kick": 2}), "seat 2 may still sit in the room")
+	assert_does_not_have(_got, JSON.stringify({"kick": 1}))
+	assert_eq([link._locked, link._played, link.left.size()], [false, false, 0], "a lobby as at first")
+	(room[0] as WebSocketPeer).close()
+	_until(link, room, func() -> bool: return link.error != "")
+	assert_string_contains(link.error, "make a new one")
+	assert_false(link.reopen(PackedInt32Array([0, 1])), "no room socket: no lobby")
+	assert_false(_seated(1, [0.0]).reopen(PackedInt32Array([0, 1])), "never a guest")

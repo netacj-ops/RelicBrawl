@@ -6,10 +6,12 @@ extends CanvasLayer
 
 const VIEW := Vector2(960, 540)
 const WORLD_SCALE := 2.0  # view px per world px (main.gd VIEW_SCALE)
-## The hint's second line; the first is keyboard 1's controls (Bindings.hint), the third the gamepads (pad_hint).
-const DEV_KEYS := "F2 freeze   . step   F4 tuning   "  # the developer's: a release build has none (style audit #5)
-const DEBUG_KEYS := "F1 boxes   " + DEV_KEYS + "F5 reload   F6 CPU   F7 players   F9 pad stick jump   F11 full screen   Esc pause   Enter restart"
-const ONLINE_KEYS := "F1 boxes   F9 pad stick jump   F11 full screen   Esc leave"  # online F2, the period and F4 to F7 do nothing
+const CARD_HEAD := 26  # the online card's heading, in Cinzel
+const CARD_ROOM := 540.0  # and the width it has on the 600 px plate
+## The hint's second line; the first is player 1's controls (Bindings.hint), the third the gamepads (pad_hint).
+const DEV_KEYS := "F2 freeze   . step   F4 tuning   F5 reload   F7 players   "  # the developer's: a release build has none (style audit #5; F7 there only after a win)
+const DEBUG_KEYS := "F1 boxes   " + DEV_KEYS + "F6 CPU   F9 pad stick jump   F11 full screen   Esc pause   Enter restart"
+const ONLINE_KEYS := "F1 boxes   F8 sound and controls   F9 pad stick jump   F11 full screen   Esc leave"  # online F2, the period and F4 to F7 do nothing
 const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and the pads only to a page that was clicked
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
@@ -93,6 +95,8 @@ var _stale := true  # a step was taken since the last painting
 var _game_heard := false  # the GAME sting has played for this win: once, however the ticks fall
 var _lost_at := PackedInt32Array()  # the sim frame his last stock was lost, NEVER once a rollback gave it back
 var _glint_at := {}  # fighter -> the sim frame a KO he scored was heard
+var kos := PackedInt32Array([0, 0, 0, 0])  # the match's KOs each fighter scored, for the results (heard())
+var sds := PackedInt32Array([0, 0, 0, 0])  # and his falls that nobody caused
 var _fade := PackedFloat32Array()  # each card's alpha, easing to FADED while a fighter is behind it
 var _alpha := 1.0  # the card being drawn's alpha, for every colour in it
 var _sheets := {}  # fx name -> [texture, cells, cell size]
@@ -175,6 +179,8 @@ func _process(_delta: float) -> void:
 func reset() -> void:
 	_seen.clear()
 	_glint_at.clear()
+	kos.fill(0)  # a rematch counts from none
+	sds.fill(0)
 	_count_heard = ""  # the new fight counts from its own 3, and the one held behind the menu stays silent
 	_count_frame = sim.frame
 	_game_heard = false
@@ -186,9 +192,18 @@ func heard(events: Array[Dictionary]) -> void:
 	for e in events:
 		if e.type == "ko":
 			Sfx.ui("stock_pop")  # from the event, not the predicted lives: a rollback cannot take the sound back
+			Music.ko()  # nor the music's duck
 		if e.type == "ko" and int(e.get("attacker", -1)) >= 0:
 			_glint_at[int(e.attacker)] = sim.frame
 			Sfx.ui("ko_glint")
+		if e.type == "ko":
+			var by: int = int(e.get("attacker", -1))
+			var who: int = by if by >= 0 else int(e.get("player", -1))  # nobody's doing: his own
+			if who >= 0 and who < kos.size():
+				if by >= 0:
+					kos[who] += 1
+				else:
+					sds[who] += 1
 
 
 ## Sim frames since fighter i lost a stock; huge when he has not, or a rollback gave it back. Holds while paused.
@@ -332,6 +347,9 @@ func _paint() -> void:
 			_text(Vector2(10, top + 14 + n * 15), lines[n], 12, Color(1, 0.55, 0.45))
 	if corner != "":
 		_text(Vector2(VIEW.x - 12 - _font.get_string_size(corner, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, top + 16), corner, 16, Tempest.CREAM)
+	var clock: String = MatchClock.text(sim)
+	if clock != "" and banner == "" and not results and (sim.winner() == -1 or sim.timed_out()):  # top centre, under the hint's band; quiet until its last seconds; gone once a knockout has won, as `frame` counts on
+		_text_centred(Vector2(VIEW.x / 2, top + 20), clock, 22, Tempest.GOLD if MatchClock.seconds_left(sim) <= MatchClock.LOW else Tempest.CREAM, true)
 	if banner != "":
 		_card(banner.split("\n"))
 	if _message_left > 0:  # a short note on a small plate
@@ -350,7 +368,7 @@ func _paint() -> void:
 		var out: float = 1.0 - float(_results_for) / BEAT_OUT
 		if game_age >= GAME_AT:  # the final KO's burst plays first
 			_band(Rect2(0, 196, VIEW.x, 120), 0.55 * out)
-			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else "GAME", 64, Color(Tempest.GOLD, out), game_age - GAME_AT)
+			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else ("TIME" if sim.timed_out() else "GAME"), 64, Color(Tempest.GOLD, out), game_age - GAME_AT)
 		if w >= 0 and game_age >= NAME_AT:
 			var won: String = "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()
 			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(colours[w].lightened(0.45), out), true)
@@ -365,11 +383,14 @@ func _paint() -> void:
 ## first line in Cinzel between thin rules, the rest in Alegreya.
 func _card(rows: PackedStringArray) -> void:
 	_canvas.draw_rect(Rect2(Vector2.ZERO, VIEW), Color(Tempest.INK, 0.55))
-	var r := Rect2(VIEW.x / 2 - 300, 150, 600, 88 + rows.size() * 28)
+	rows = card_rows(rows)
+	var high: float = 88 + rows.size() * 28
+	var r := Rect2(VIEW.x / 2 - 300, minf(150, (VIEW.y - high) / 2), 600, high)  # a tall lobby card stays on the screen
 	_plate(r)
 	var head: String = rows[0].to_upper()
-	var hw: float = _head.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	_text_centred(Vector2(VIEW.x / 2, r.position.y + 46), head, 26, Tempest.CREAM, true)
+	var size: int = _head_size(head)
+	var hw: float = _head.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_text_centred(Vector2(VIEW.x / 2, r.position.y + 46), head, size, Tempest.CREAM, true)
 	for side: float in [-1.0, 1.0]:  # thin rules either side of the heading, as around THE TEMPEST
 		var x0: float = VIEW.x / 2 + side * (hw / 2 + 14)
 		_canvas.draw_rect(Rect2(minf(x0, x0 + side * 40), r.position.y + 37, 40, 1), Color(Tempest.BRONZE, 0.9))
@@ -378,15 +399,35 @@ func _card(rows: PackedStringArray) -> void:
 		_text_centred(Vector2(VIEW.x / 2, r.position.y + 68 + n * 28), rows[n], 18, Tempest.MUTED)
 
 
+## The card's rows: a heading too wide for the plate at its full size gives its second clause ("...: check your
+## internet and try again") to a row of its own. The longest online errors ran off both edges of the screen.
+func card_rows(rows: PackedStringArray) -> PackedStringArray:
+	var cut: int = rows[0].find(": ")
+	if cut <= 0 or _head.get_string_size(rows[0].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, CARD_HEAD).x <= CARD_ROOM:
+		return rows
+	return PackedStringArray([rows[0].left(cut), rows[0].substr(cut + 2)]) + rows.slice(1)
+
+
+## The heading's size: CARD_HEAD, or as much smaller as fits the plate.
+## shortcut: never under 16, so a heading of one clause over about 60 letters still passes the plate; split it where it is written.
+func _head_size(head: String) -> int:
+	var size := CARD_HEAD
+	while size > 16 and _head.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > CARD_ROOM:
+		size -= 1
+	return size
+
+
 ## A plum plate with a bronze frame (the theme's panel).
 func _plate(r: Rect2) -> void:
 	_canvas.draw_style_box(_frame_l if r.size.y > 60 else _frame, r)  # the bronze filigree frame
 
 
-## Keyboard 1's controls, as they are bound now; in a browser with the mouse in them, the click it needs if it fits.
+## Player 1's controls, as they are bound now: his gamepad's if he holds one (as the pause's card), else keyboard 1's;
+## in a browser with the mouse in them, the click it needs if it fits.
 func _keys_hint() -> String:
-	var line: String = Bindings.hint(0)
-	var mouse: bool = "mouse:" in str(Bindings.device(0, "keys").binds)
+	var pad: bool = InputReader.has_pad(0)
+	var line: String = Bindings.hint(0, "pad" if pad else "keys")
+	var mouse: bool = not pad and "mouse:" in str(Bindings.device(0, "keys").binds)
 	if OS.has_feature("web") and mouse and _font.get_string_size(line + WEB_CLICK, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x < VIEW.x - 20:
 		line += WEB_CLICK
 	return line

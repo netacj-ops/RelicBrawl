@@ -11,6 +11,9 @@ repeat. `loose` adds pieces the list does not name (his axe in flight): [loop|on
 by the picture's `middle`. `corner` is for drawings made round the stage's corner (view/main.gd _at_corner()): [x, y, until], the ground point's
 place right of and under the corner in px of the screen's 960x540, up to frame `until`.
 `mirror` names moves drawn facing the other way from what the game shows (the canvas is turned round its middle, his ground point).
+`first` names the animations (the game's names) whose drawings lead, in that order, on sheets of their own, the first of
+them alone: the fighter select shows "idle" before anything else is read, so what it reads must be small.
+repack.py lays out again without the cut drawings.
 Every drawing is scaled on the same grid from the ground point, so nothing shimmers; equal drawings are stored once.
 view/frame_player.gd reads the manifest: "rects" is [sheet, x, y, w, h, left, top] a drawing, left and top from the ground point.
 """
@@ -22,7 +25,8 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
-MAX, GAP = 4096, 6  # the size every GPU takes; the shader's rim light looks 2 game px past an edge
+# A sheet is read whole when one drawing of it is first shown: one of 4096 px stopped the fighter select for half a second.
+MAX, GAP = 2048, 6  # the shader's rim light looks 2 game px past an edge
 SHADOW = (21, 5)  # game px: the foot shadow is drawn inside the drawing's own box
 
 
@@ -48,22 +52,36 @@ def read_moves(path: Path) -> dict[str, tuple[bool, list[float]]]:
     return out
 
 
-def place(sizes: list[tuple[int, int]]) -> tuple[list[tuple[int, int, int]], list[tuple[int, int]]]:
-    """Shelves, tallest first: (sheet, x, y) of each box and the sheets' sizes."""
+def place(sizes: list[tuple[int, int]], rank: list[int] | None = None, rest: int = -1) -> tuple[list[tuple[int, int, int]], list[tuple[int, int]]]:
+    """Shelves, lowest `rank` first and then tallest first: (sheet, x, y) of each box and the sheets' sizes.
+    The boxes of rank 0 have sheets to themselves, and those of rank `rest` begin a sheet of their own."""
+    rank = rank or [0] * len(sizes)
     spots, sheets = [(0, 0, 0)] * len(sizes), []
-    x = y = shelf = MAX
-    for i in sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0])):
+    x = y = MAX
+    shelf, last = 0, -1
+    for i in sorted(range(len(sizes)), key=lambda i: (rank[i], -sizes[i][1], -sizes[i][0])):
         w, h = sizes[i]
-        if x + w + GAP > MAX:
-            x, y = GAP, y + shelf + GAP
-            shelf = h
-        if not sheets or y + h + GAP > MAX:
+        assert w + 2 * GAP <= MAX and h + 2 * GAP <= MAX, f"a drawing of {w}x{h} is too big for a sheet"
+        if x + w + GAP > MAX or y + h + GAP > MAX:  # the next shelf
+            x, y, shelf = GAP, y + shelf + GAP, 0
+        if not sheets or y + h + GAP > MAX or (last not in (-1, rank[i]) and (last == 0 or rank[i] == rest)):
             sheets.append((0, 0))
-            x, y, shelf = GAP, GAP, h
-        spots[i] = (len(sheets) - 1, x, y)
+            x, y, shelf = GAP, GAP, 0
+        spots[i], last = (len(sheets) - 1, x, y), rank[i]
         sheets[-1] = (max(sheets[-1][0], x + w + GAP), max(sheets[-1][1], y + h + GAP))
+        shelf = max(shelf, h)  # ranks mix heights on one shelf
         x += w + GAP
     return spots, sheets
+
+
+def ranks(first: list[str], drawings: dict[str, list[int]], count: int) -> list[int]:
+    """Each stored drawing's place in the queue: that of the earliest animation in `first` showing it, else behind them all."""
+    rank = [len(first)] * count
+    for name, ids in drawings.items():
+        if name in first:
+            for k in ids:
+                rank[k] = min(rank[k], first.index(name))
+    return rank
 
 
 def retime(e: dict, pin: dict) -> dict:
@@ -123,7 +141,8 @@ def main(recipe: Path) -> None:
             ids += e["ids"][first - 1:last]
             t += starts[last] - starts[first - 1]
         scenes[name] = {"frames": len(ids), "at": at, "len": round(t), "loop": name in r.get("loops", []), "ids": ids}
-    spots, sheets = place([(b.shape[1], b.shape[0]) for b, _ in arts])
+    shown = {name: e["ids"] for move, e in [*anims.items(), *scenes.items()] for name in r.get("names", {}).get(move, [move])}
+    spots, sheets = place([(b.shape[1], b.shape[0]) for b, _ in arts], ranks(r.get("first", []), shown, len(arts)), len(r.get("first", [])))
     out = ROOT / "art/frames" / r["fighter"]
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("sheet_*.png"):
@@ -159,4 +178,5 @@ def main(recipe: Path) -> None:
           f"{len(pages)} sheets, {total * 4 / 1e6:.0f} MB in memory ({used / total:.0%} filled), zoom {zoom:.4f}")
 
 
-main(Path(sys.argv[1]))
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

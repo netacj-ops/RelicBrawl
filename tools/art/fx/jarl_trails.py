@@ -27,8 +27,8 @@ SWINGS = {
     "usmash": (HEAVY, ["10s 11s 12s 13s 14s"]),
     "dsmash": (HEAVY, ["9=-30,-40 10s 11s 12s", "14s 15s 16s"]),
     "getup_attack": (LIGHT, ["2=-20,-3 3a", "3a 4a 5a 6a"]),
-    "nair": (HEAVY, ["2=14,-70 3=44,-48", "3=44,-48 4=-46,-24", "~4=-46,-24 5=-18,-68 6=50,-64",  # a flat ring, twice round: the far half behind him
-        "7=48,-52 8=10,-8 9=-44,-48", "~9=-44,-48 10=-18,-68 11=50,-64", "11=50,-64 12=56,-44 13=10,-8"]),
+    "nair": (HEAVY, ["2=14,-70 3=44,-48", "3=44,-48 4=-46,-24", "~4=-46,-24 5=-18,-68 6=48,-52",  # a flat ring, twice round: the far half behind him
+        "7=44,-48 8=26,-22 9=-46,-48", "~10=-42,-44 11=-18,-68 12=48,-52", "12=48,-52 13=54,-50 14=20,-10"]),
     "fair": (HEAVY, ["5a 6a 7a 8a"]),
     "bair": (HEAVY, ["2a 3a 4a 5a"]),
     "uair": (LIGHT, ["2a 3a 4a 5a 6a"]),
@@ -49,7 +49,7 @@ SWINGS = {
     "grab_pivot": (LIGHT, ["3=7,-43 4=21,-57 5=32,-55"]),
 }
 at.FAINT = {  # half as strong: his second jump
-    "double_jump": ["~2a 3a 4a 5a 6a"],
+    "double_jump": ["~2a 3a 4a"],  # his rise; after it the axe stays low at his side
 }
 
 

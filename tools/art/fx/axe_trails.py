@@ -45,10 +45,10 @@ SWINGS = {
     "fair": (HEAVY, ["3u 4u 5f 6f 7f"]),
     "bair": (HEAVY, ["2b 3b 4b 5b 6b 7b"]),
     "uair": (LIGHT, ["1f 2f 3u 4u", "8=30,-70 9u 10u"]),
-    "dair": (HEAVY, ["2u 3u 4u 5u 6u 7f 8f", "2l 3l 4l 5l 6l 7l 8l"]),
+    "dair": (HEAVY, ["2u 3u 4u 5u 6u 7f", "2l 3l 4l 5l 6l 7l"]),   # not 8: the axes rest there, after the hit
     "chop": (HEAVY, ["3u 4u 5u 6u 7f 8f", "3b 4b 5f 6f 7l 8l"]),
     "chop_air": (HEAVY, ["1u 2u 3f", "1f 2f 3l"]),
-    "over": (HEAVY, ["6u 7u 8f 9f 10f"]),
+    "over": (HEAVY, ["6u 7u 8f 9f"]),   # not 10: the axe rests there, after the hit
     "nspecial": (HEAVY, ["6u 7u 8u 9=42,-62"]),
     "nspecial_air": (HEAVY, ["3b 4u 5=32,-60"]),
     "throw_f": (LIGHT, ["4f 5u 6f 7f"]),
@@ -252,6 +252,7 @@ def main(only):
         wrap_slash.sheet(cs)[0].save(out / "axe_spin.png")
         man["slash"]["axe_spin"] = {"file": "axe_spin.png", "cell": list(SIZE), "anchor": list(ANCHOR), "frames": len(cs), "ticks": 2, "start": 0, "any": True}
     (out / "slash.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")
+    wrap_slash.crop(out)  # the empty space off every sheet
     print("AXE TRAILS OK", {m: (e["start"], e["frames"]) for m, e in man["slash"].items()})
 
 

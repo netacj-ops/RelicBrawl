@@ -1,5 +1,7 @@
 {
  "fighter": "chief",
+ "_first": "these lead on sheets of their own, idle alone before all: the fighter select reads only idle's sheet (pack.py, repack.py)",
+ "first": ["idle", "walk", "run", "turn", "dash", "jump", "double_jump", "fall", "land", "crouch", "shield", "axe_spin", "axe_stuck", "anc_arm", "hook", "line"],
  "cut": "D:/RelicBrawl-work/redesigns/chief/cut",
  "moves": "D:/RelicBrawl-work/redesigns/chief/moves.txt",
  "ground": [
@@ -290,6 +292,11 @@
   "ledge_roll": {
    "6": 15,
    "len": 45
+  },
+  "ledge_jump": {
+   "2": 5,
+   "3": 8,
+   "len": 26
   }
  },
  "_scenes": "moves joined into one, a part may be a run of drawings: name[first:last]",
@@ -333,7 +340,7 @@
    "shield[9:11]"
   ],
   "ledge_jump": [
-   "ledge_jump[1:3]",
+   "ledge_jump[2:3]",
    "jump"
   ],
   "sspecial": [

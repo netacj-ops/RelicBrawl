@@ -152,11 +152,12 @@ static func warm(host: Node) -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "TransitionWarmUp"
 	layer.layer = -100  # the fight, the menu and the title all cover it
-	for code: String in [SHADER, PULL, CALM, Tempest.DITHER, Tempest.GILT_SHADER]:
+	# and the swamp's adding light (StageView._sharp_add), else compiled on the swamp's first draw
+	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add()]:
 		var dot := ColorRect.new()
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()
-		(dot.material as ShaderMaterial).shader = shader(code)
+		(dot.material as ShaderMaterial).shader = made
 		layer.add_child(dot)
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)

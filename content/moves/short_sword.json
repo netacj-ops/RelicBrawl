@@ -10,7 +10,7 @@
     "pummel": {"damage": 13, "len": 6, "hitlag": 210},
     "throws": {
       "f": {"release": 12, "len": 27, "damage": 80, "angle": 45, "bkb": 60, "kbg": 65},
-      "b": {"release": 26, "len": 44, "damage": 110, "angle": 135, "bkb": 70, "kbg": 70},
+      "b": {"release": 26, "len": 44, "damage": 110, "angle": 135, "bkb": 60, "kbg": 62},
       "u": {"release": 17, "len": 39, "damage": 70, "angle": 90, "bkb": 70, "kbg": 72},
       "d": {"release": 17, "len": 39, "damage": 50, "angle": 68, "bkb": 40, "kbg": 90}
     }
@@ -160,5 +160,6 @@
         {"id": 1, "from": 23, "to": 24, "x": 8, "y": -10, "x2": 17, "y2": -10, "r": 10, "damage": 70, "angle": 48, "bkb": 80, "kbg": 48, "hitlag": 100, "flip": "POS", "tags": []}
       ]
     }
-  }
+  },
+  "taunt": 60
 }

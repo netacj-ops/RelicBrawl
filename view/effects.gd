@@ -104,6 +104,34 @@ const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/
 	"ronin/dsmash": [Vector2(0, -18), Vector2(0, -40)],
 	"knight/fsmash": [Vector2(-26, -84), Vector2(-8, -78)], "knight/usmash": [Vector2(54, -8), Vector2(36, -14)],
 	"knight/dsmash": [Vector2(-34, -82), Vector2(-16, -74)]}
+## The dynamic effects: sheets in art/fx/dyn/, built by tools/art/fx/dyn/build_dyn.py; their rules are the constants here.
+const DYN_DIR := "res://art/fx/dyn/"
+## A blow's size step, 0 to 5, by knockback: under SIZE_KB[0] the tick, then one step a threshold. Its mark, its spray
+## and its launch's air all read this one number.
+const SIZE_KB: PackedInt32Array = [30, 50, 75, 105, 140]
+const HEAVY_LAG := 18  # a freeze this long is a heavy weapon's blow whatever the knockback: at least step 3
+const SOLID_LAG := 13  # and this long at least step 2
+const MARK_ALPHA: PackedFloat32Array = [0.5, 0.55, 0.62, 0.7, 0.8, 0.9]  # subtle in small blows, plain in big ones
+const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a size step; none for the tick
+const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
+const CROWD_DYN_TAIL := 8
+## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron"}
+const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
+	"iron": Color("ffb868")}
+const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step
+const TRAIL_PUFFS: PackedInt32Array = [0, 0, 0, 4, 6, 9]
+const TRAIL_FAST := 5.0  # world px a frame: over this the big puff, a wider gap; under TRAIL_SLOW the small one
+const TRAIL_SLOW := 2.5
+const TRAIL_GAPS: PackedFloat32Array = [10.0, 13.0, 16.0]  # world px of travel between puffs, by puff size
+## What each stage's floor is and its dust's colour: [the ground sheets' shape, the tint on their near-white].
+const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow", Color("e6cba0")], "fjord": ["powder", Color("eef4fc")],
+	"castle": ["grit", Color("b4b8d4")], "pyramid": ["splash", Color("bfe0da")], "causeway": ["splash", Color("d8c4c8")],
+	"swamp": ["soft", Color("9cb488")]}
+const GROUND_ACTS := {"land_dust": "land", "dash_dust": "dash", "footstool_puff": "jump"}
+const HEAVY: PackedStringArray = ["knight", "huscarl"]  # their falls slam at a lower speed
+const SLAM_VY := 1300  # sub-px a frame: a fall this fast (a fast fall) lands as a slam; the heavy ones from HEAVY_VY
+const HEAVY_VY := 880
 ## The Truce: how long he has leaned at its two stages, and the sounds of each, and of the last one's blow: [slot, dB, pitch].
 const TRUCE_FULL := 27
 const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
@@ -116,6 +144,7 @@ const AXE_TURN := 16
 
 var colours: Array[Color] = []  # player colours, set by main.gd
 var stage: Stage  # set by main.gd: no dust where there is no floor
+var ground := ""  # the stage's id, set by main.gd: what its floor raises (GROUNDS); "" or unknown: the old tan dust
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
 		view = v
@@ -132,6 +161,7 @@ var _alive := 0  # fighters with a stock left at this step
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
+var _was_vy: PackedInt32Array = []  # and his fall speed: how hard the landing after it is
 var _blow_at: Dictionary = {}  # "fighter/move" -> [frames his blows' swishes start on, those of the ancestor's]
 var _given: Dictionary = {}  # what _again() let through: its key -> the sim frame
 var _was_move: PackedInt32Array = []
@@ -150,6 +180,7 @@ var _key: Variant = null  # the event being shown's key (net/rollback.gd), put o
 
 func _init() -> void:
 	sheets = load_sheets(FX_DIR)
+	sheets.merge(load_sheets(DYN_DIR))
 	add_child(sound)
 
 
@@ -185,7 +216,8 @@ static func load_sheets(dir: String) -> Dictionary:
 		out[fx_name] = {tex = tex, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
 			ticks = int(e.ticks), anchor = Vector2(e.anchor[0], e.anchor[1]),
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
-			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0))}
+			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
+			vars = int(e.get("vars", 1))}  # each direction row `vars` times over, another seed each: row = var * rows + direction
 	return out
 
 
@@ -235,12 +267,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("grab_catch", at, colours[int(e.attacker)])
 			"pummel":  # the small spark; its own short life, not the pummel's freeze
 				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
-				_spark(1, e, at)
+				_spark(1, e, at)  # blunt, the tick
 			"throw":  # dust at the thrower's back foot, turned with him
 				_play("throw", 6.5, int(e.get("attacker", -1)), at)
 				var by: int = int(e.get("attacker", -1))
 				if by < 0 or by >= fighters.size() or fighters[by].ground >= 0:  # not under one who throws in the air
-					_sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1))))  # as the dash puffs it
+					_floor("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1))))  # as the dash puffs it
 				var t: int = int(e.get("target", -1))  # and the hit on him: spark and shake as any hit (attack audit #39)
 				if t >= 0 and t < fighters.size():
 					var g: Fighter = fighters[t]
@@ -275,7 +307,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
 			"stuck":  # driven into the floor: the earth breaks round him
 				_play("body_fall", 0.0, int(e.target), at)
-				_sheet("land_dust", at)
+				_floor("land_dust", at, Color.WHITE, 0.0, 1.0, true)
 			"rebound", "grab_clash", "release":
 				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
@@ -288,15 +320,17 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("shield_break", 4.0, int(e.target), at)
 				_sheet("shield_break", at, BREAK_TINT)
 			"land":  # the dust under his feet; a rollback hands a landing out late: its dust starts where it would be by now
-				if _sheet("land_dust", at) and e.has("f") and frame >= 0:
-					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
 				var hard: bool = int(e.state) != Fighter.State.LANDING
+				var who_fell: int = int(e.get("player", -1))
+				var fell: int = _was_vy[who_fell] if who_fell >= 0 and who_fell < _was_vy.size() else 0
+				if _floor("land_dust", at, Color.WHITE, 0.0, 1.0, hard or fell >= (HEAVY_VY if HEAVY.has(_kind(who_fell)) else SLAM_VY)) and e.has("f") and frame >= 0:
+					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
 				_play("body_fall" if hard else "land", -2.5 if hard else 2.5, int(e.player), at)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
 				if int(e.surface) == 2:
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
 				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
-				_sheet("land_dust", at, Color.WHITE, turn)
+				_floor("land_dust", at, Color.WHITE, turn, 1.0, true)  # a body off a surface: the slam
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
 				_play("thump", 0.0, int(e.player), at)  # the owner approved the KO thump with the dynamic sounds
@@ -350,6 +384,36 @@ static func tier(kb: int, damage: int, tumble: bool, doomed := false) -> int:
 	if kb < MEDIUM_KB:
 		return 2
 	return 4 if tumble and kb >= STRONG_KB else 3
+
+
+## A blow's size step, 0 (the tick) to 5 (the kill mark): by knockback, which holds the foe's damage and the blow's own
+## strength; lifted by a long freeze (a heavy weapon at low damage) and a sweet spot, lowered by a sour or late one.
+static func size(kb: int, damage: int, hitlag := 0, tags := PackedStringArray(), doomed := false) -> int:
+	if damage == 0 or kb < SIZE_KB[0]:
+		return 0
+	if doomed:
+		return 5
+	var step := 1
+	for k in range(1, SIZE_KB.size()):
+		step += int(kb >= SIZE_KB[k])
+	step = maxi(step, 3 if hitlag >= HEAVY_LAG else (2 if hitlag >= SOLID_LAG else 1))
+	if tags.has("sweetspot"):
+		step += 1
+	elif tags.has("sourspot") or tags.has("late"):
+		step -= 1
+	return clampi(step, 1, 5)
+
+
+## Which of n drawn variants an event shows: from its own sim numbers (frame, who, where), so both players of an online
+## match see the same one, a rollback's re-made event shows it again, and two hits in a row are seldom twins.
+func _variant(e: Dictionary, n: int) -> int:
+	return posmod(_frame * 7 + int(e.get("attacker", 0)) * 3 + int(e.get("target", 0)) * 5 + int(e.get("x", 0)) / Fighter.SUB
+		+ int(e.get("y", 0)) / Fighter.SUB, maxi(n, 1))
+
+
+## What the blow's edge is made of: the attacker's weapon, or "dull" for a throw and a pummel, which have no move.
+func _metal(who: int, e: Dictionary) -> String:
+	return String(METALS.get(_kind(who), "silver")) if e.has("move") else "dull"
 
 
 ## The row of a `rows`-row sheet for a world launch `angle` (centidegrees): row 0 straight up, the last straight down,
@@ -408,17 +472,21 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var g: Fighter = fighters[t] if t >= 0 and t < fighters.size() else null
 	# `doomed` is stream VA's field: read by name, so this runs on a sim without it
 	var level := tier(kb, int(e.damage), bool(e.get("tumble", false)), g != null and g.get(&"doomed") == 1)
+	var step := size(kb, int(e.damage), int(e.get("hitlag", 0)), e.get("tags", PackedStringArray()) as PackedStringArray, level == 5)
 	if truce and g != null and sheets.has("truce_hit"):
 		_truce_hit(e, g, t, fighters[who])
 	else:
-		_spark(level, e, at)
+		_spark(level, e, at, _metal(who, e), step)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
-	if _trails.has(t) and _trails[t].left < _smoke():  # a lighter blow ends the smoke of the one before, not of a launch still to start
+	if _trails.has(t) and _trails[t].get("puffed", true):  # a lighter blow ends the smoke of the one before, not of a launch still to start
 		_trails.erase(t)
-	if SMOKE_ON and level >= 4 and g != null and LIVELY.has(_kind(who)):
-		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = _smoke(),
-			who = who, key = _key, wake = "truce_wake" if truce else "launch_puff"}
+	var dyn := sheets.has("trail_0") and not truce  # the Truce keeps its own mark and wake
+	if SMOKE_ON and g != null and LIVELY.has(_kind(who)) and (level >= 4 or (dyn and step >= TRAIL_FROM and bool(e.get("tumble", false)))):
+		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = TRAIL_PUFFS[step] if dyn else _smoke(),
+			who = who, key = _key, puffed = false, wake = "truce_wake" if truce else "launch_puff"}
+		if dyn:
+			_trails[t].step = step
 
 
 ## Whether his blow is the Jarl's Truce at its last stage.
@@ -458,29 +526,54 @@ static func _smoke() -> int:
 	return PUFF_MAX * (2 if SMOKE_DENSE else 1)
 
 
-## The spark of tier `level` at `at`: its row by the launch angle, mirrored when the blow sends him leftward (a bair
-## does with the attacker facing right), living `tail` frames past the victim's freeze. The tick lives its 8 frames.
-func _spark(level: int, e: Dictionary, at: Vector2) -> void:
+## The spark of tier `level` at `at`, living `tail` frames past the victim's freeze; the tick lives its 8 frames.
+## With the dynamic sheets: the weapon's mark at the blow's size step, in the row of its direction (mirrored when it
+## sends him leftward, never turned), and over it what the blow knocks loose, thrown along it: more for a bigger blow,
+## in the metal's colour, one of the sheet's variants. A blunt blow has the mark alone.
+func _spark(level: int, e: Dictionary, at: Vector2, metal := "dull", step := 0) -> void:
 	var who: int = int(e.get("attacker", -1))
 	var t: int = int(e.get("target", -1))
 	var angle: int = int(e.get("angle", 0))
 	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
+	var crowd: bool = _alive >= 3
+	var mark := "mark_%s_%d" % [metal, step if level > 1 else 0]
+	if sheets.has(mark):
+		var mine := _fx.filter(func(fx: Dictionary) -> bool: return t >= 0 and fx.get("victim", -1) == t and fx.has("mark"))
+		var blows := {}
+		for fx in mine:
+			blows[fx.mark] = true
+		if blows.size() >= MAX_SPARKS:  # the oldest blow's mark and spray go
+			_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.get("mark", -1) != mine[0].mark or fx.get("victim", -1) != t)
+		var id: int = _frame * 8 + maxi(who, 0)  # this blow's two layers
+		var layers: Array = [[mark, Color(1, 1, 1, MARK_ALPHA[step if level > 1 else 0]), 0]]
+		var amount: int = SPRAYS[step] if level > 1 and metal != "dull" else -1
+		if amount >= 0:
+			amount = mini(amount, CROWD_SPRAY) if crowd else amount
+			layers.append(["spray_%d" % amount, SPRAY_TINTS[metal], _variant(e, int(sheets.get("spray_%d" % amount, {}).get("vars", 1)))])
+		for l: Array in layers:
+			if not _sheet(l[0], at, l[1], 0.0, flip):
+				continue
+			var sh: Dictionary = sheets[l[0]]
+			_fx[-1].merge({victim = t, mark = id, finish = finish_hold > 0, row = row(angle, int(sh.rows)) + int(l[2]) * int(sh.rows)})
+			var tail: int = (int(sh.frames) - int(sh.hold_cell)) * int(sh.ticks)  # at its own drawn pace
+			_sync(t if level > 1 else -1, mini(tail, CROWD_DYN_TAIL) if crowd else tail, int(e.get("hitlag", 0)))
+		return
 	var fx_name := _pick(SPARKS[level - 1], who)
 	if fx_name == "":
 		return
 	var turn := 0.0
-	if int(sheets[fx_name].rows) == 1:  # today's one-row sheets, until VC's rows land: turned along the launch as before
+	if int(sheets[fx_name].rows) == 1:  # the old one-row sheets: turned along the launch as before
 		turn = -deg_to_rad(angle / 100.0) - (PI if flip < 0.0 else 0.0)
 		if sheets.has("hit_meteor") and (e.get("tags", PackedStringArray()) as PackedStringArray).has("meteor"):
 			fx_name = "hit_meteor"
-	var mine := _fx.filter(func(fx: Dictionary) -> bool: return t >= 0 and fx.get("victim", -1) == t)
-	if mine.size() >= MAX_SPARKS:
-		_fx.erase(mine[0])
+	var old := _fx.filter(func(fx: Dictionary) -> bool: return t >= 0 and fx.get("victim", -1) == t)
+	if old.size() >= MAX_SPARKS:
+		_fx.erase(old[0])
 	_sheet(fx_name, at, Color.WHITE, turn, flip)
 	_fx[-1].victim = t
 	_fx[-1].row = row(angle, int(sheets[fx_name].rows))
 	_fx[-1].finish = finish_hold > 0  # the finishing blow's: online the close-up may start a few ticks after it
-	_sync(t if level > 1 else -1, TAILS[level - 1] if level == 1 or _alive < 3 else CROWD_TAIL, int(e.get("hitlag", 0)))
+	_sync(t if level > 1 else -1, TAILS[level - 1] if level == 1 or not crowd else CROWD_TAIL, int(e.get("hitlag", 0)))
 
 
 ## The first of `names` there is a sheet for, each as the attacker's blade's own render first; "" when none.
@@ -578,6 +671,22 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 	return true
 
 
+## Dust off the stage's floor: the old sheet's name (land_dust, dash_dust, footstool_puff) shown as the stage's own
+## ground sheet in its colour, one of its variants by where and when; `hard` makes a landing the slam. On a stage
+## with no ground named, or without the sheets, the old tan sheet itself. The effect keeps the old name as its kind.
+func _floor(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, flip := 1.0, hard := false) -> bool:
+	var g: Array = GROUNDS.get(ground, [])
+	var act: String = "slam" if hard and fx_name == "land_dust" else String(GROUND_ACTS.get(fx_name, ""))
+	var drawn: String = "gnd_%s_%s" % [g[0], act] if not g.is_empty() else ""
+	if act == "" or not sheets.has(drawn) or not sheets.has(fx_name):
+		return _sheet(fx_name, at, colour, angle, flip)
+	var tint: Color = g[1]
+	_sheet(fx_name, at, Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a), angle, flip)
+	var sh: Dictionary = sheets[drawn]
+	_fx[-1].merge({sheet = drawn, life = int(sh.frames) * int(sh.ticks), row = posmod(int(at.x) + int(at.y) + _frame, int(sh.vars))}, true)
+	return true
+
+
 ## A lively fighter's dust: from cell `first`, on a floor only, at most DUST_MAX of his at once.
 func _puff(i: int, f: Fighter, ahead: float, fx_name: String, first := SOFT) -> void:
 	if _crowded() or f.ground < 0 or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)):
@@ -585,9 +694,11 @@ func _puff(i: int, f: Fighter, ahead: float, fx_name: String, first := SOFT) -> 
 	var mine := _fx.filter(func(fx: Dictionary) -> bool: return fx.get("dust", -1) == i)
 	if mine.size() >= DUST_MAX:
 		_fx.erase(mine[0])
-	if _sheet(fx_name, Vector2(f.x, f.y) / Fighter.SUB + Vector2(ahead * f.facing, 0.0), Color(1, 1, 1, 0.7 if first > 0 else 1.0), 0.0, f.facing):
+	# a soft puff on a named ground: the small push-off sheet from its start, not the landing's from its sixth cell
+	var soft: bool = first > 0 and GROUNDS.has(ground) and sheets.has("gnd_%s_jump" % GROUNDS[ground][0])
+	if _floor("footstool_puff" if soft and fx_name == "land_dust" else fx_name, Vector2(f.x, f.y) / Fighter.SUB + Vector2(ahead * f.facing, 0.0), Color(1, 1, 1, 0.7 if first > 0 else 1.0), 0.0, f.facing):
 		_fx[-1].dust = i
-		if first > 0:
+		if first > 0 and not soft:
 			_fx[-1].age = first * int(sheets[fx_name].ticks)
 			_fx[-1].life = mini(int(_fx[-1].life), int(_fx[-1].age) + 20)
 
@@ -750,6 +861,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 		_was.resize(fighters.size())
 		_was_f.resize(fighters.size())
 		_was_ff.resize(fighters.size())
+		_was_vy.resize(fighters.size())
 		_was_move.resize(fighters.size())
 		_was_line.resize(fighters.size())
 		_was_shot.resize(fighters.size())
@@ -768,7 +880,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 				Fighter.State.JUMPSQUAT:
 					_play_once("jump", 3.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
-					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
+					_floor("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() \
 				and not SWING_A_BLOW.has(_kind(i)) and f.state_frame == _slash_start(i, f.move):
 			var slot := _slash_slot(f.move)
@@ -776,7 +888,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state == Fighter.State.ATTACK and f.move >= 0 and f.ground >= 0 and f.state_frame != _was_f[i]:
 			var down: Array = BLADE_DOWN.get("%s/%s" % [_kind(i), Moves.NAMES[f.move]], [])
 			if not down.is_empty() and f.state_frame == down[0] and (stage == null or stage.on_surface(f.ground, f.x + down[1] * f.facing * Fighter.SUB)):
-				_sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(down[1] * f.facing, 0.0))
+				_floor("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(down[1] * f.facing, 0.0))
 		if f.state == Fighter.State.LEDGE_HANG and f.state_frame >= 1 and (_was[i] != Fighter.State.LEDGE_HANG or _was_f[i] < 1):
 			# state_frame 1 ends the snap with the hand home: Ultimate's catch effect is on its frame 2 (MVP §11)
 			_sheet("ledge_catch", Vector2(f.x + f.facing * Fighter.HANG_X, f.y - Fighter.HANG_Y) / Fighter.SUB)
@@ -786,12 +898,24 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if _trails.has(i) and f.hitlag == 0:  # the launch smoke: only once his body moves
 			var tr: Dictionary = _trails[i]
 			var body := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB
+			var dyn: bool = tr.has("step") and sheets.has("trail_0")
 			# it stops the moment he can act: stun over or cancelled, landed, caught a ledge, hit again or KO'd
 			if f.state != Fighter.State.TUMBLE or f.stun <= 0 or f.launched != 1 or f.kb_speed <= 0 or tr.left <= 0:
 				_trails.erase(i)
+			elif dyn:
+				# by his speed now: big puffs far apart while he flies fast, small close ones as he slows
+				var v: float = float(f.kb_speed) / Fighter.SUB
+				var puff: int = 2 if v >= TRAIL_FAST else (1 if v >= TRAIL_SLOW else 0)
+				if body.distance_to(tr.last) >= TRAIL_GAPS[puff]:
+					tr.last = body
+					tr.left -= 1
+					tr.puffed = true
+					if _sheet("trail_%d" % puff, body):
+						_fx[-1].merge({key = tr.key, row = posmod(int(tr.left) + i, int(sheets["trail_%d" % puff].vars))}, true)
 			elif body.distance_to(tr.last) >= PUFF_EVERY / (2.0 if SMOKE_DENSE else 1.0):
 				tr.last = body
 				tr.left -= 1
+				tr.puffed = true
 				if _sheet(_pick([tr.wake], tr.who) if SMOKE_DENSE else tr.wake, body):
 					_fx[-1].key = tr.key  # a wrong guess's young puffs go with its spark
 		if LIVELY.has(_kind(i)):
@@ -802,6 +926,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
 		_was_ff[i] = f.fast_fall
+		_was_vy[i] = f.vy
 
 
 ## A state's sound, once for fighter i entering it on a given sim frame: online a rollback re-steps the frames and
@@ -860,6 +985,7 @@ func clear() -> void:
 	_was.clear()
 	_was_f.clear()
 	_was_ff.clear()
+	_was_vy.clear()
 	_was_move.clear()
 	_was_line.clear()
 	_was_shot.clear()
@@ -877,7 +1003,7 @@ func spark_scale(fx: Dictionary) -> float:
 
 func _draw() -> void:
 	for fx in _fx:  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
-		var s: Dictionary = sheets.get(fx.kind, {})
+		var s: Dictionary = sheets.get(fx.get("sheet", fx.kind), {})
 		if s.is_empty() or fx.kind == "truce_dark":  # a test took the sheet away; the stage draws the shade
 			continue
 		var cell: Vector2 = s.cell

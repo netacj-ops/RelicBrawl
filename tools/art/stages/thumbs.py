@@ -24,6 +24,8 @@ def scene(folder, man):
     img = np.zeros((H, W, 4), float)
     img[..., 3] = 255
     for L in man["layers"]:
+        if L.get("trial"):  # a trial look (view/stage_view.gd TRIAL_LOOKS) is not the stage's tile yet
+            continue
         src = np.array(Image.open(folder / L["file"]).convert("RGBA")).astype(float)
         x, y = L["at"]
         x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + src.shape[1], W), min(y + src.shape[0], H)
@@ -41,7 +43,7 @@ def palette(folder, man):
     """The colours of the stage's own pictures (opaque pixels), as a PIL palette image; a layer of more than 64 (the
     castle's petals) gives its 32 that stand for it best, so its few pink petals keep their pink."""
     cols = set()
-    for f in [L["file"] for L in man["layers"]]:
+    for f in [L["file"] for L in man["layers"] if not L.get("trial")]:
         a = np.array(Image.open(folder / f).convert("RGBA")).reshape(-1, 4)
         own = {tuple(c[:3]) for c in np.unique(a[a[:, 3] > 0], axis=0)}
         if len(own) > 64:

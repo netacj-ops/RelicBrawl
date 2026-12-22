@@ -6,6 +6,7 @@ extends GutTest
 func after_each() -> void:
 	Menu.web = OS.has_feature("web")
 	Menu.online = WebRtcTransport.works()
+	Menu.last_code = ""
 
 
 func _has(m: Menu, text: String) -> bool:
@@ -112,3 +113,36 @@ func test_the_menu_stands_on_the_painted_arena() -> void:
 	var bg: TextureRect = m.get_child(0)
 	assert_eq(bg.texture, Tempest.painted("en4_bg"))
 	assert_eq(bg.texture.get_size(), Vector2(960, 540), "shown 1:1")
+
+
+## A refused or dropped player came back to an empty code field, after a pass through the fighter select. The menu
+## keeps the last code it joined with; it is only shown, never joined by itself.
+func test_the_last_code_joined_with_is_in_the_field_again() -> void:
+	Menu.online = true
+	Menu.last_code = ""  # whatever a test file before this one joined with
+	var m: Menu = add_child_autofree(Menu.new())
+	assert_eq(m._code.text, "", "none yet")
+	m.join_code("https://example.test/?join=ab2cd")
+	var again: Menu = add_child_autofree(Menu.new())
+	watch_signals(again)
+	assert_eq(again._code.text, "AB2CD")
+	assert_signal_not_emitted(again, "join", "shown, not joined")
+	m.join_code("x")
+	assert_eq(Menu.last_code, "AB2CD", "a code that is not tried is not kept")
+
+
+## Swarm, menus #4: W, A, S and D move the focus as the arrows do (a player fights with them), but never in the code
+## field, where they are letters.
+func test_w_a_s_d_move_the_focus_but_not_while_typing() -> void:
+	Menu.online = true
+	var m: Menu = add_child_autofree(Menu.new())
+	await wait_process_frames(2)
+	var s := InputEventKey.new()
+	s.physical_keycode = KEY_S
+	s.pressed = true
+	m._input(s)
+	var focused := get_viewport().gui_get_focus_owner() as Button
+	assert_true(focused != null and focused.text == "Training", "S: one down from Local play")
+	m._code.grab_focus()
+	m._input(s)
+	assert_eq(get_viewport().gui_get_focus_owner(), m._code, "in the code field S is a letter")

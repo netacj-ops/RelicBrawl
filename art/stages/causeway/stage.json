@@ -26,6 +26,15 @@
    "parallax": 0.1
   },
   {
+   "file": "haze.png",
+   "at": [
+    -128,
+    0
+   ],
+   "parallax": 1.0,
+   "trial": true
+  },
+  {
    "file": "rain.png",
    "at": [
     0,

@@ -30,6 +30,9 @@ const STOCK_KEYS := {KEY_Q: -1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1, KEY_E: 1, KE
 const STOCK_BUTTONS := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
 const STOCKS := Rect2(40, 440, 200, 34)  # the stocks picker: a click on its left half takes one, the right adds one
 const STOCKS_MAX := 99  # the tuning's own limit for lives
+const TIME := Rect2(40, 478, 200, 26)  # the time picker under it (view/match_clock.gd): the left half steps back, the right on
+const TIME_KEYS := {KEY_T: 1}
+const TIME_BUTTONS := {JOY_BUTTON_Y: 1}  # the top face button
 const INFO := true  # decision 147's look: tile names, the layout tag and the floor outline (false: as before)
 const OUTLINE := Rect2(260, 440, 260, 56)  # the floor outline's box, level with STOCKS
 const OUTLINE_WORLD := Rect2(-150, 140, 780, 168)  # world px the box shows: the widest stage's side KO lines
@@ -40,7 +43,8 @@ static var random_pick := ""  # the stage Random drew last, "" once a stage is p
 
 var cursor := 0
 var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on `chosen`
-var online := false  # hosting: the room's rules hold, so no stocks picker
+var online := false  # no rules to pick (training): no stocks or time picker
+var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids := PackedStringArray(StageView.IDS)
 var _names := PackedStringArray()
 var _thumbs: Array[Texture2D] = []
@@ -56,9 +60,10 @@ var _last := ""  # the stage Random may not draw: the one just played
 var _hints := Menu.HintBar.new(KEYS_HINT, PAD_HINT)
 
 
-func _init(current: String, lives := 3) -> void:
+func _init(current: String, lives := 3, time := 0) -> void:
 	layer = 10
 	stocks = clampi(lives, 1, STOCKS_MAX)
+	minutes = time if time in MatchClock.MINUTES else 0
 	for id in StageView.IDS:
 		var d: Dictionary = StageView.info(id)
 		_names.append(String(d.get("name", id)))
@@ -139,12 +144,25 @@ func add_stocks(d: int) -> void:
 	_canvas.queue_redraw()
 
 
+## The next time limit, or the one before: off, 3, 5, 8 minutes.
+func add_time(d: int) -> void:
+	if online or not MatchClock.CLOCK:
+		return
+	minutes = MatchClock.step(minutes, d)
+	Tempest.Sound.play("move")
+	_canvas.queue_redraw()
+
+
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null:
 		var k: int = key.physical_keycode
 		var ok: bool = k in CONFIRM_KEYS or k in Bindings.keys_of("attack")
 		var cancel: bool = k in BACK_KEYS or k in Bindings.keys_of("special")
+		if key.pressed and not key.echo and TIME_KEYS.has(k) and not ok and not cancel:
+			get_viewport().set_input_as_handled()
+			add_time(TIME_KEYS[k])
+			return
 		if key.pressed and STOCK_KEYS.has(k) and not ok and not cancel:  # held, it repeats (menus-music review #5)
 			get_viewport().set_input_as_handled()
 			add_stocks(STOCK_KEYS[k])
@@ -158,6 +176,8 @@ func _input(event: InputEvent) -> void:
 		var b: int = button.button_index
 		if button.pressed and STOCK_BUTTONS.has(b):
 			add_stocks(STOCK_BUTTONS[b])
+		if button.pressed and TIME_BUTTONS.has(b):
+			add_time(TIME_BUTTONS[b])
 		_act(button.pressed, PAD_MOVES.get(b, Vector2i.ZERO), b in CONFIRM_BUTTONS, b in BACK_BUTTONS)
 		return
 	var motion := event as InputEventJoypadMotion
@@ -183,6 +203,8 @@ func _input(event: InputEvent) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and not online and STOCKS.has_point(click.position):
 			add_stocks(-1 if click.position.x < STOCKS.get_center().x else 1)
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and TIME.has_point(click.position):
+			add_time(-1 if click.position.x < TIME.get_center().x else 1)
 		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
 			if not click.pressed and k < 0:  # let go off the tiles: no later stray release picks
 				_armed = -1
@@ -263,7 +285,13 @@ func _draw_screen() -> void:
 		_canvas.draw_rect(STOCKS, Color(Tempest.INK, 0.8))
 		_canvas.draw_rect(STOCKS, Color(Tempest.BRONZE, 0.7), false, 1.0)
 		_centred(STOCKS.get_center() + Vector2(0, 7), "<   STOCKS  %d   >" % stocks, 20)
-	_hints.set_texts(KEYS_HINT + ("" if online else "      Q / E: stocks"), PAD_HINT + ("" if online else "      Shoulders: stocks"))
+	var timed: bool = MatchClock.CLOCK and not online
+	if timed:
+		_canvas.draw_rect(TIME, Color(Tempest.INK, 0.8))
+		_canvas.draw_rect(TIME, Color(Tempest.BRONZE, 0.7), false, 1.0)
+		_centred(TIME.get_center() + Vector2(0, 6), "<   %s   >" % MatchClock.label(minutes), 16)
+	_hints.set_texts(KEYS_HINT + ("" if online else "      Q / E: stocks") + ("      T: time" if timed else ""),
+		PAD_HINT + ("" if online else "      Shoulders: stocks") + ("      Top button: time" if timed else ""))
 
 
 ## Stage `id`'s floor, platforms, ledges and side KO lines, from core/stage.gd, in OUTLINE at one scale for every stage.
