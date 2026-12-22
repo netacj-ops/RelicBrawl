@@ -812,7 +812,7 @@ class Checker:
 			_range("buffer_bits", i, f.buffer, 0, Fighter.BUFFER_EMPTY | Fighter.HOP_BOTH)
 			_range("flicks_bits", i, f.flicks, 0, Fighter.FLICKS_EMPTY)
 			_range("stale_bits", i, f.stale, 0, Combat.STALE_BITS)
-			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.LANDED), 0, (1 << n) - 1)
+			_range("hit_mask_bits", i, f.hit_mask & ~(Fighter.QUEUED | Fighter.LANDED | ((1 << n) - 1) << Fighter.BLOCKED), 0, (1 << n) - 1)
 			_range("fly_f", i, f.fly_f, 0, 1000000)
 			_range("tilt_x", i, f.tilt_x, -t.shield_tilt * SUB, t.shield_tilt * SUB)
 			_range("tilt_y", i, f.tilt_y, -t.shield_tilt * SUB, t.shield_tilt * SUB)
@@ -968,7 +968,7 @@ class Checker:
 					_event_player(e, "target")
 					if e.attacker == e.target:
 						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
-				"shot_hit", "shot_end", "coup", "counter", "shot_back":  # the specials
+				"shot_hit", "shot_end", "shot_clank", "coup", "counter", "shot_back":  # the specials
 					_event_player(e, "player")
 				"bounce":
 					_event_player(e, "player")

@@ -6,7 +6,7 @@
   384,
   680
  ],
- "steps": {"run": 12.3, "walk": 5.0},
+ "steps": {"run": 9.5, "walk": 5.0},
   "detail": 0.5,
  "height": 0.2216,
  "art_source": "Drawn by an image model (docs/ai_assets.md), cut by the supervisor's fin.py, packed by tools/art/atlas/pack.py",

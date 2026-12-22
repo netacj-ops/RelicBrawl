@@ -14,6 +14,7 @@ const STEP_OUT := 10
 ## His ancestor's drawing for a move, and the frame of the move his swing starts on (its blow then falls on the hit's frame).
 const REPEATS := {"fsmash": ["anc_fsmash", 19], "usmash": ["anc_usmash", 19], "dsmash": ["anc_dsmash", 17]}
 const NOD_AT := 30  # of the taunt
+const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
 const TOSS_PATH: Array[Vector2] = [Vector2(37, -92), Vector2(30, -122), Vector2(12, -122), Vector2(8, -86)]
 const SWING := [2, 11]  # the hook turns at his hand before the throw, frames of the up special
@@ -162,7 +163,7 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		mist = _in == 0
 		_in += maxi(steps, int(_in == 0))
 		_out = STEP_OUT
-		_put(back, drawn, t, at, way, FADE_IN[mini(_in / 2, 3)])
+		_put(back, drawn, t, at + Vector2(NOD_X * way if drawn == "anc_nod" else 0, 0), way, FADE_IN[mini(_in / 2, 3)])
 	elif _out > 0:  # he stays where he was as he goes
 		mist = _in > 0
 		_out = maxi(_out - steps, 0)

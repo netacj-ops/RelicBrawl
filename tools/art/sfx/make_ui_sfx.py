@@ -225,7 +225,7 @@ def report(made, tmp):
     """Each sound's level as heard: file level plus its play gain (fight -12 dB, UI Sfx.UI_DB)."""
     ui_db = UI_DB
     print("| sound | peak dBFS | loudest 50 ms RMS dBFS (at play) |\n|---|---|---|")
-    take = lambda s, k, db: P.read(P.ROOT / f"art/sfx/{s}_{k}.ogg", tmp) * 10 ** ((db - 12) / 20)
+    take = lambda s, k, db: P.read(P.ROOT / f"art/sfx/{s}_{k}.wav", tmp) * 10 ** ((db - 12) / 20)
     def stack(*xs):
         n = max(len(x) for x in xs)
         return sum(np.pad(x, (0, n - len(x))) for x in xs)

@@ -49,8 +49,10 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 	"getup_attack"]
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [13, 14], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
-## The fighters with dust under every fast step and a gleam on a charged smash (the owner: the Warchief first, then all).
-const LIVELY: PackedStringArray = ["chief"]
+## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight"]
+## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
+const SWING_A_BLOW: PackedStringArray = ["chief"]
 const AGAIN := 10  # frames: longer than a rollback (8), shorter than anything of his takes to come round again
 const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
@@ -58,7 +60,7 @@ const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 const KICKS := {
 	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
-	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", SOFT], [21, -3, "land_dust", SOFT]],
+	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
 	"chief/dsmash": [[9, 26, "land_dust", 0], [14, -10, "dash_dust", SOFT], [20, -26, "land_dust", SOFT]],
 	"chief/getup_attack": [[18, -8, "dash_dust", SOFT]], "chief/nspecial": [[15, 14, "dash_dust", SOFT]],
 	"chief/sspecial": [[1, -3, "dash_dust", 0], [10, -3, "dash_dust", SOFT], [22, -3, "dash_dust", SOFT]],
@@ -77,9 +79,15 @@ const CUES := {
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
 	"chief/touch": ["whiff_light", -6.0]}
-## Where a charged smash gleams, on his two axes by turns: view px from his ground point.
+## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
-	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)]}
+	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)],
+	"gladiator/fsmash": [Vector2(-35, -81), Vector2(-27, -77)], "gladiator/usmash": [Vector2(-31, -34), Vector2(-23, -36)],
+	"gladiator/dsmash": [Vector2(-18, -46), Vector2(-16, -53)],
+	"ronin/fsmash": [Vector2(-32, -106), Vector2(-18, -90)], "ronin/usmash": [Vector2(1, -92), Vector2(-1, -70)],
+	"ronin/dsmash": [Vector2(0, -18), Vector2(0, -40)],
+	"knight/fsmash": [Vector2(-26, -84), Vector2(-8, -78)], "knight/usmash": [Vector2(54, -8), Vector2(36, -14)],
+	"knight/dsmash": [Vector2(-34, -82), Vector2(-16, -74)]}
 const STEEL := Color("c8d4e4")
 const PALE := Color("d8e4ec")  # the ancestors'
 const COUP_AT := Vector2(0, -44)  # his belt
@@ -366,7 +374,8 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	_spark(level, e, at)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
-	if SMOKE_ON and level >= 4 and g != null and LIVELY.has(_kind(who)):  # the Warchief's blows first, the others with their dust
+	_trails.erase(t)  # a lighter blow does not carry on the smoke of the one before
+	if SMOKE_ON and level >= 4 and g != null and LIVELY.has(_kind(who)):
 		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = PUFF_MAX * (2 if SMOKE_DENSE else 1),
 			who = who, key = _key}
 
@@ -528,8 +537,8 @@ func foot_down(i: int, f: Fighter) -> void:
 
 
 ## The thin mist at his ancestor's feet as that one comes or goes.
-func mist(i: int, f: Fighter, frame := -1) -> void:
-	if f.ground >= 0 and not _crowded() and not _again(["mist", i], frame) and _sheet("mist_pale", Vector2(f.x, f.y) / Fighter.SUB, Color.WHITE, 0.0, f.facing):
+func mist(i: int, f: Fighter, frame := -1, ahead := 0.0) -> void:
+	if f.ground >= 0 and not _crowded() and not _again(["mist", i], frame) and _sheet("mist_pale", Vector2(f.x, f.y) / Fighter.SUB + Vector2(ahead * f.facing, 0.0), Color.WHITE, 0.0, f.facing):
 		_fx[-1].dust = i
 		_play("jump", -14.0, i, _fx[-1].at)
 
@@ -608,7 +617,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		for c: Array in CUES.get(key, []):
 			if _passed(c[0], from, f):
 				_play_once(c[1], c[2], i, f, frame, c[0])
-		if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL]:
+		if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL] and SWING_A_BLOW.has(_kind(i)):
 			var blows := _blows(key, f._moves.get_move(f.move))
 			var slot := _slash_slot(f.move)
 			var swing: Array = SWINGS.get(key, [slot, 4.0 if slot == "whiff_heavy" else 2.0])
@@ -622,8 +631,12 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
 			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
 			_fx[-1].dust = i
+	if not f.charging():  # the blow falls: its gleam does not hang where the blade was
+		_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.get("charge", -1) != i)
 	if f.charging() and GLEAMS.has(key) and f.charge % (12 if f.charge < f._t.charge_max * 2 / 3 else 8) == 1:
 		_gleam(i, f, GLEAMS[key][f.charge / 8 % 2], PALE if f.ghost == 1 else STEEL)
+		if not _fx.is_empty() and _fx[-1].get("gleam", -1) == i:
+			_fx[-1].charge = i
 	elif f.coup > 0 and f.coup < Fighter.COUP_FRAMES and f.coup % (40 if f.coup > 60 else 15) == 0 and f.hitlag == 0:
 		_gleam(i, f, COUP_AT, PALE)
 	if f.line != 0 and _was_line[i] == 0 and not _again(["bite", i], frame):  # the hook bites: a chip flies, grit falls
@@ -673,7 +686,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() \
-				and not LIVELY.has(_kind(i)) and f.state_frame == _slash_start(i, f.move):  # a lively fighter's: _blows()
+				and not SWING_A_BLOW.has(_kind(i)) and f.state_frame == _slash_start(i, f.move):
 			var slot := _slash_slot(f.move)
 			_play_once(slot, 4.0 if slot == "whiff_heavy" else 2.0, i, f, frame)  # with the trail, not as the attack is chosen
 		if f.state == Fighter.State.ATTACK and f.move >= 0 and f.ground >= 0 and f.state_frame != _was_f[i]:

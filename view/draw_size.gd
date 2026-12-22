@@ -8,7 +8,7 @@ extends Node
 
 const VIEW := Vector2(960, 540)
 const LINES := 1080
-const SLOW := 0.0185  # seconds a picture: under 54 a second
+const SLOW := 0.0185  # seconds a picture: under 54 a second; on a slower screen 1.1 of its own pictures
 const PATIENCE := 3  # slow seconds in a row before the step down
 const GAIN := 0.92  # stepped down for PATIENCE seconds, a picture must take under this share of its time before
 const WORSE := 1.25  # where it did not: this much slower again before the next step down
@@ -17,6 +17,7 @@ static var low := false  # static, as the settings below: kept across main.gd's 
 static var _tries := 2  # new tries still to come
 static var _slow := SLOW
 static var _before := 0.0  # a picture's time before the step down, while the smaller size is on trial
+var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() > 0.0 else 60.0  # pictures a second; the browser does not say
 var busy := false  # main.gd is reading art: these pictures do not count
 var _at := 0  # the clock at the last picture
 var _seen := Vector2i.ZERO  # the window size and `low` the picture was last fitted to
@@ -64,7 +65,7 @@ func judge(delta: float) -> void:
 	var mean: float = _time / _pictures
 	_time = 0.0
 	_pictures = 0
-	if _before == 0.0 and (low or mean <= _slow):
+	if _before == 0.0 and (low or mean <= maxf(_slow, 1.1 / screen)):
 		_start_over()
 		return
 	_run += 1

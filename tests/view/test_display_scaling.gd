@@ -44,6 +44,16 @@ func test_a_slow_pc_steps_down_and_tries_again_twice() -> void:
 	assert_true(DrawSize.low, "for good")
 
 
+## A 50 Hz screen shows 50 pictures a second at best: that is not a slow PC.
+func test_a_slow_screen_is_not_a_slow_pc() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	d.screen = 50.0
+	_play(d, 50, 20)
+	assert_false(DrawSize.low)
+	_play(d, 40, 3)
+	assert_true(DrawSize.low, "slower than its screen")
+
+
 ## The browser with four fighters is slow for the processor's sake: 540 lines would not help, so the detail stays.
 func test_a_step_down_that_does_not_help_is_taken_back() -> void:
 	var d: DrawSize = autofree(DrawSize.new())

@@ -335,8 +335,32 @@ func test_twelve_footsteps_after_a_ko_leave_the_ko_voice_playing() -> void:
 func test_the_unused_fist_slots_are_gone() -> void:
 	for slot: String in ["hit_medium", "hit_heavy"]:
 		assert_false(Sfx.SLOTS.has(slot), slot)
-		assert_false(ResourceLoader.exists("res://art/sfx/%s_0.ogg" % slot), slot + "'s takes")
+		assert_false(ResourceLoader.exists("res://art/sfx/%s_0.wav" % slot), slot + "'s takes")
 	assert_true(Sfx.SLOTS.has("hit_light"), "the pummel's")
+
+
+## Every fighter's held smash gleams on his blade, and the gleam goes as the blow falls.
+func test_a_held_smash_gleams_until_it_is_let_go() -> void:
+	for who: String in Effects.LIVELY:
+		var sim := Sim.new(2, 1, 3, Tuning.from_file(), Moves.from_file(), PackedStringArray([who, who]), "colosseum")
+		var fx := _effects()
+		fx.names = PackedStringArray([who, who])
+		var f: Fighter = sim.fighters[0]
+		f.ground = 0
+		var none: Array[Dictionary] = []
+		fx.step(none, [f])
+		for smash: String in ["fsmash", "usmash", "dsmash"]:
+			f.state = Fighter.State.ATTACK
+			f.move = Moves.NAMES.find(smash)
+			f.state_frame = f._moves.get_move(f.move).charge
+			f.charge = 1
+			assert_true(f.charging(), who + "/" + smash)
+			fx.step(none, [f])
+			assert_eq(_kinds(fx).count("shield_twinkle"), 1, who + "/" + smash)
+			f.charge = 0
+			f.state_frame += 1
+			fx.step(none, [f])
+			assert_eq(_kinds(fx).count("shield_twinkle"), 0, "gone: " + who + "/" + smash)
 
 
 ## ---- Wave 2 stream VB: no flash, no spokes; tiers, rows, freeze sync, caps, shake, vibration, launch smoke ----
@@ -673,10 +697,6 @@ func test_the_kill_spark_is_half_under_the_close_up() -> void:
 func test_launch_smoke_puffs_by_distance_and_stops_when_he_can_act() -> void:
 	var fx := _effects()
 	fx.sheets["launch_puff"] = fx.sheets["dash_dust"]
-	fx.step(_one(_hit_e(150, {"tumble": true})), _pair(3))
-	assert_true(fx._trails.is_empty(), "a Gladiator's blow: none yet")
-	fx.clear()
-	fx.names = PackedStringArray(["chief", "gladiator"])
 	var puffs := func() -> int: return _kinds(fx).count("launch_puff")
 	var pair := _pair(3)
 	var g: Fighter = pair[1]
@@ -708,6 +728,9 @@ func test_launch_smoke_puffs_by_distance_and_stops_when_he_can_act() -> void:
 		g.x += 20 * Fighter.SUB
 		_tick(fx, pair)
 	assert_eq(puffs.call(), Effects.PUFF_MAX)
+	fx.step(_one(_hit_e(150, {"tumble": true})), pair)
+	fx.step(_one(_hit_e(80, {"tumble": true})), pair)
+	assert_true(fx._trails.is_empty(), "a lighter blow does not carry it on")
 	fx.clear()
 	fx.step(_one(_hit_e(150, {"tumble": true, "key": "k"})), pair)
 	g.x += 20 * Fighter.SUB

@@ -1,6 +1,6 @@
 """make_ko_sfx.py: the KO, made to hit hard (the owner: "The KO sounds need to be exiting and make the game more intense";
 "Think about the smash chime"). These are layers on top of the existing ko and thump, which stay as they are. view/sfx.gd
-KO_HYPE turns them off. art/sfx/<slot>_<k>.ogg:
+KO_HYPE turns them off. art/sfx/<slot>_<k>.wav:
   ko_hit         on the finishing blow (the sim's finish hold): a deep thump, a sword clang and a sub boom, then the
                  rising whoosh of the launch after the 20-frame hold
   ko_boom[_last|_game]   a recorded explosion (the owner: "B but make it more of an explosion sound too"): a low thump on the
@@ -192,7 +192,7 @@ def tier_game(extra):
 
 
 def report(tmp):
-    take = lambda s, k=0: P.read(P.ROOT / f"art/sfx/{s}_{k}.ogg", tmp) * 10 ** ((DB.get(s, 0.0) - 12) / 20)
+    take = lambda s, k=0: P.read(P.ROOT / f"art/sfx/{s}_{k}.wav", tmp) * 10 ** ((DB.get(s, 0.0) - 12) / 20)
     def stack(*xs):
         n = max(len(x) for x in xs)
         return sum(np.pad(x, (0, n - len(x))) for x in xs)
@@ -229,7 +229,7 @@ def build(src):
         rec = recipes(src, tmp, rows)
         for slot, (rms, takes) in rec.items():
             for k, make in enumerate(takes):
-                P.write(fit(make(), rms + 12 - DB.get(slot, 0.0)), tmp, dst / f"{slot}_{k}.ogg")
+                P.write(fit(make(), rms + 12 - DB.get(slot, 0.0)), tmp, dst / f"{slot}_{k}.wav")
         (dst / "SOURCES_ko.md").write_text(
             "# KO layer sources (ko_hit, ko_boom*, ko_crowd*, ko_horn*, ko_chime*)\n\nMade by tools/art/sfx/make_ko_sfx.py: "
             "drums, sub booms, whooshes, a cornu, gongs and the bronze bell, all synthesised "

@@ -32,6 +32,7 @@ const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at it
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
 const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
+const PLANTS := {"gladiator": 0.8, "ronin": 0.8}  # where in each half of his run a foot comes down (0.3: the others)
 const BUBBLE_TWINKLE := preload("res://art/fx/shield_twinkle.png")  # its two pixelfx sheets (tools/art/fx/shield_fx.py)
 const BUBBLE_RIPPLE := preload("res://art/fx/shield_ripple.png")
 const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
@@ -900,7 +901,8 @@ func _advance_phase(i: int) -> void:
 		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
 		if c == "run":
 			var half: float = _cycle_frames(i, c) / 2.0
-			if floorf(was / half + 0.7) != floorf(_phase[i] / half + 0.7):  # a foot plants at 0.3 of each half
+			var before: float = 1.0 - PLANTS.get(sim.fighter_names[i], 0.3)
+			if floorf(was / half + before) != floorf(_phase[i] / half + before):
 				effects.foot_down(i, f)
 
 
@@ -1180,7 +1182,7 @@ func _place(i: int) -> void:
 		if props[i] != null and _drawn(i, anim):
 			props[i].show_for(f, pos, anim, a[1], frames[i].anims[anim], sim.frame)
 			if props[i].mist:
-				effects.mist(i, f, sim.frame)
+				effects.mist(i, f, sim.frame, (props[i].back.position.x - pos.x) * f.facing / VIEW_SCALE)
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 

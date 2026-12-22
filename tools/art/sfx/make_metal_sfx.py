@@ -1,6 +1,6 @@
 """make_metal_sfx.py: the swords-and-metal layers under the hits (the owner: "make the hit sound effects sound like swords
 and metal but subtle"). They go UNDER the existing hit files, which stay as they are; view/sfx.gd HIT_METAL turns them
-off for an A/B. Four takes a slot, art/sfx/<slot>_<k>.ogg:
+off for an A/B. Four takes a slot, art/sfx/<slot>_<k>.wav:
   metal_tick   a light hit: a short tick of steel (a blade's first partials, 30-60 ms) and a breath of scrape
   metal_ring   a strong hit: a blade ring with a short tail, a scrape and a little of Kenney's metal impact
   shield_clank a shield hit: a dull, damped clank, bronze or wood, low and short
@@ -90,7 +90,7 @@ TRIM = {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  # view/sfx.gd
 
 
 def report(tmp):
-    take = lambda s, k, db: P.read(P.ROOT / f"art/sfx/{s}_{k}.ogg", tmp) * 10 ** ((db - 12) / 20)
+    take = lambda s, k, db: P.read(P.ROOT / f"art/sfx/{s}_{k}.wav", tmp) * 10 ** ((db - 12) / 20)
     def stack(*xs):
         n = max(len(x) for x in xs)
         return sum(np.pad(x, (0, n - len(x))) for x in xs)
@@ -120,7 +120,7 @@ def build(src):
         tmp = pathlib.Path(d)
         for slot, (peak, takes) in recipes(src, tmp, rows).items():
             for k, make in enumerate(takes):
-                P.write(make(), tmp, dst / f"{slot}_{k}.ogg")
+                P.write(make(), tmp, dst / f"{slot}_{k}.wav")
         (dst / "SOURCES_metal.md").write_text(
             "# Metal layer sources (metal_tick, metal_ring, shield_clank)\n\nMade by tools/art/sfx/make_metal_sfx.py: "
             "struck-blade partials and scrapes synthesised in numpy (no source), layered with these CC0 samples "

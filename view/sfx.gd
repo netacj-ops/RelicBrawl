@@ -1,7 +1,7 @@
 class_name Sfx
 extends Node
 ## The fight's sounds (fable-refine; the owner: "find much better sounds and make then dynamicly added"). Each slot has
-## 3-5 recorded takes, art/sfx/<slot>_<k>.ogg (CC0, art/sfx/SOURCES.md, made by tools/art/sfx/pick_sfx.py). A play
+## 3-5 recorded takes, art/sfx/<slot>_<k>.wav (CC0, art/sfx/SOURCES.md, made by tools/art/sfx/pick_sfx.py). A play
 ## picks the take, a pitch and a level from a hash of the sim frame, the fighter and the slot, and never the take that
 ## fighter last had, so online peers hear the same, and pans it by where it happens on screen.
 
@@ -80,7 +80,7 @@ func _init() -> void:
 	for slot: String in SLOTS:
 		var a: Array = []
 		for k in TAKES:
-			var path := "%s%s_%d.ogg" % [DIR, slot, k]
+			var path := "%s%s_%d.wav" % [DIR, slot, k]  # not Ogg: that builds a decoder at each start, 2 ms late in the browser
 			if ResourceLoader.exists(path):
 				a.append(load(path))
 		if not a.is_empty():

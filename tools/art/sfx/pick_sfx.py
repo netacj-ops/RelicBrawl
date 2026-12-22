@@ -6,6 +6,7 @@ its slot's level and writes art/sfx/<slot>.ogg, plus art/sfx/SOURCES.md listing 
 """
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -97,6 +98,9 @@ def mixdown(src, layers, peak, tmp, slot, rows):
 def write(x, tmp, dst):
     w = tmp / (dst.stem + ".wav")
     wavfile.write(w, SR, (x * 32767).astype(np.int16))
+    if dst.suffix == ".wav":  # the fight sounds: Ogg starts too late in the browser
+        shutil.copy(w, dst)
+        return
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "5", str(dst)], check=True)
 
 
@@ -109,11 +113,11 @@ def build(src):
         for slot, (peak, variants) in RECIPE.items():
             assert 3 <= len(variants) <= 5, slot
             for k, layers in enumerate(variants):
-                write(mixdown(src, layers, peak, tmp, slot, rows), tmp, dst / f"{slot}_{k}.ogg")
+                write(mixdown(src, layers, peak, tmp, slot, rows), tmp, dst / f"{slot}_{k}.wav")
             print(slot, len(variants))
         for slot, (peak, layers) in UI.items():
             write(mixdown(src, layers, peak, tmp, slot, rows), tmp, dst / f"{slot}.ogg")
-    (dst / "sfx.json").write_text(json.dumps({"_note": "Fight sound slots and their variant counts: art/sfx/<slot>_<k>.ogg, "
+    (dst / "sfx.json").write_text(json.dumps({"_note": "Fight sound slots and their variant counts: art/sfx/<slot>_<k>.wav, "
                                               "played by view/sfx.gd. Made by tools/art/sfx/pick_sfx.py.",
                                               "slots": {s: len(v) for s, (p, v) in RECIPE.items()}}, indent=1) + "\n",
                                   encoding="utf-8")
