@@ -119,3 +119,19 @@ func test_the_winners_pose_starts_after_the_fade() -> void:
 	assert_eq(screen.pose_frame(), 0, "held through the fade")
 	screen._t = ResultsScreen.FADE + 1.0
 	assert_eq(screen.pose_frame(), 60, "then from its start")
+
+
+## The gate's finding: a clock win between level stocks read "Stocks 1, Falls 0" for both, with no reason given.
+func test_a_match_the_clock_ended_shows_the_damage_that_decided_it() -> void:
+	var sim := Sim.new(2, 1, 3, null, null, PackedStringArray(), "", MatchClock.frames(1))
+	sim.frame = sim.time_frames
+	sim.fighters[0].percent = 11600
+	var said: Array = _rows_said(sim)
+	assert_true(said.any(func(t: String) -> bool: return t.contains("Stocks 3     11.6%")), str(said))
+	assert_true(said.any(func(t: String) -> bool: return t.contains("Stocks 3     0.0%")), str(said))
+	assert_false(_rows_said(_sim(2)).any(func(t: String) -> bool: return t.contains("%")), "only on the clock")
+
+
+func _rows_said(sim: Sim) -> Array:
+	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false))
+	return screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)

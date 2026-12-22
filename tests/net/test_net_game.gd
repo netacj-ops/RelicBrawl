@@ -385,12 +385,14 @@ func test_the_host_cannot_start_while_a_friend_in_the_room_is_still_connecting()
 	assert_eq(_games[0].players().map(func(p: Dictionary) -> Array: return [p.seat, p.ready]), [[0, true], [1, true], [2, false]])
 	_games[0].confirm()
 	_run(5)
-	assert_null(_games[0].session, "Enter does nothing yet")
+	assert_null(_games[0].session, "not started without him")
+	assert_string_contains(_games[0].status, "Starting as soon as everyone is connected")
 	host_net.opening = PackedInt32Array()  # his links open
 	_games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT)))
 	_run(60)
-	assert_true(_games[0].can_start())
-	assert_string_contains(_games[0].status, "Press Enter to start with 3 players")
+	assert_not_null(_games[0].session, "the early Enter is remembered")
+	if _games[0].session != null:
+		assert_eq(_games[0].session.sim.fighters.size(), 3, "with him in it")
 
 
 func test_the_host_alone_with_a_friend_connecting_is_not_waiting_for_a_friend() -> void:
@@ -404,6 +406,11 @@ func test_the_host_alone_with_a_friend_connecting_is_not_waiting_for_a_friend() 
 	assert_string_contains(_games[0].status, "Connecting everyone...")
 	assert_eq(_games[0].status.find("Waiting for a friend"), -1)
 	assert_false(_games[0].can_start())
+	_games[0].confirm()
+	host_net.opening = PackedInt32Array()  # he gave up: the next friend's coming must not start it by itself
+	_run(5)
+	assert_false(_games[0]._start_wanted)
+	assert_string_contains(_games[0].status, NetGame.ALONE)
 
 
 func test_a_guest_lists_only_the_players_it_reached() -> void:

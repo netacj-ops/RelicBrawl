@@ -48,7 +48,7 @@ static func hold_damage(sim: Sim) -> void:
 ## now; `set_mode` takes the next one.
 static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 	var at: int = panel._restart_button.get_index()
-	panel.box.add_theme_constant_override("separation", 5)  # two rows more, and still above the hint line
+	panel.box.add_theme_constant_override("separation", 5)  # two rows more, and still on the screen
 	(panel.box.get_child(1) as Control).visible = false  # the divider
 	var state: Array[int] = [mode]
 	var first := HBoxContainer.new()

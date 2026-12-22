@@ -65,6 +65,7 @@ var results := false  # the results screen is up (view/results_screen.gd): no wi
 var _results_for := 0  # ticks the results have been up: the GAME beat fades out over BEAT_OUT
 var debug := false  # the F1 overlay is on: the hint shows the keys and the dev keys too
 var pad_hint := ""  # the hint's third line: who holds which gamepad, or how to join
+var lobby := false  # online, no match yet: the fight behind the lobby is not the picked one, so its cards stay away
 var online := false  # the second line is ONLINE_KEYS then
 var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
@@ -315,11 +316,11 @@ func last_pulse(i: int) -> float:
 func _paint() -> void:
 	if sim == null:
 		return
-	for i in sim.fighters.size():
+	for i in 0 if lobby else sim.fighters.size():
 		_tag(i)  # under the meters: a fighter low on the screen has his tag where they stand
-	for i in sim.fighters.size():
+	for i in 0 if lobby else sim.fighters.size():
 		_meter(i)
-	for i in sim.fighters.size():
+	for i in 0 if lobby else sim.fighters.size():
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
 	if hint or debug:  # keyboard 1's keys and the pads (MVP §2.5); with the F1 overlay the dev keys too

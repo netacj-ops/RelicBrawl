@@ -18,6 +18,7 @@ const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
 var _figure: FramePlayer
 var _loser: FramePlayer  # the beaten fighter of a two-player match in his drawn defeat, if he has one (view/poses.gd)
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
+var _hurt := PackedInt32Array()  # each player's damage when the clock ended the match (it decides between level stocks), or empty
 var _names := PackedStringArray()
 var _sim_names := PackedStringArray()  # each player's fighter, "gladiator"
 var _bots: Array[bool] = []  # who is a CPU: a typed name may start with "CPU" too
@@ -35,6 +36,9 @@ var _buttons: Array[Button] = []  # again, back, offline change fighters: disabl
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
 		tally: Array = []) -> void:
 	_tally = tally if sim.fighters.size() > 2 and tally.size() == 2 else []
+	if sim.timed_out():
+		for f: Fighter in sim.fighters:
+			_hurt.append(f.percent)
 	_names = names
 	_bots = bots
 	_online = online
@@ -222,6 +226,8 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	stats.text = "Stocks %d     Falls %d" % [row[2], row[3]]
 	if not _tally.is_empty() and row[1] < _tally[0].size() and row[1] < _tally[1].size():
 		stats.text = "Stocks %d   KOs %d   SD %d" % [row[2], _tally[0][row[1]], _tally[1][row[1]]]  # falls = the stocks gone
+	if row[1] < _hurt.size() and row[2] > 0:
+		stats.text = "Stocks %d     %s" % [row[2], Hud.percent_text(_hurt[row[1]])]
 	stats.add_theme_color_override("font_color", Tempest.MUTED)
 	line.add_child(stats)
 	return line

@@ -666,6 +666,7 @@ func _net_tick() -> void:
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
 		_close_versus()  # in time for the fight, and off a message the players must read
+	hud.lobby = s == null
 	# the lobby's own line names Enter only (net/net_game.gd): a pad's Start does the same
 	hud.banner = net.over + "\nEnter or Start: the menu" if net.over != "" else (net.status.replace("Press Enter to start", "Enter or Start: begin") if s == null else
 		(net.waiting + "\nEsc or Back: leave" if net.waiting != "" else ("Waiting for the other players…\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else "")))

@@ -994,6 +994,7 @@ func test_the_lobby_says_how_to_leave() -> void:
 	_tick(game, 2)
 	assert_eq([game.net.net.me, game.net.session], [0, null], "the host, in the lobby")
 	assert_string_contains(game.hud.banner, "Esc or Back: leave")
+	assert_true(game.hud.lobby, "no damage cards of a fight nobody picked")
 	assert_eq(game.hud.banner.find("Press Enter"), -1, "Enter is not the only way to start")
 	await wait_process_frames(1)
 

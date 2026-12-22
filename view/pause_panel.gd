@@ -54,7 +54,8 @@ func _init(by := -1, people: Array = []) -> void:
 	var full: Node = box.get_child(-1)  # full screen into the row of two: with training's rows the column ran off the screen
 	box.remove_child(full)
 	help.add_child(full)
-	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
+	box.add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))  # on the panel: the HUD's cards are along the foot, its keys along the top
+	(box.get_parent().get_parent() as Control).offset_bottom = 0.0  # so no line to keep clear of
 	if CARDS:
 		_add_cards(people)
 	first.grab_focus.call_deferred()

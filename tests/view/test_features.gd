@@ -138,7 +138,7 @@ func test_the_pause_panel_has_the_training_rows() -> void:
 
 
 ## The parts joined: the pause panel with training's rows ran off the screen, full screen out of reach.
-func test_the_framed_panels_stay_above_the_hint_line() -> void:
+func test_the_framed_panels_stay_on_the_screen() -> void:
 	var paused: PausePanel = add_child_autofree(PausePanel.new(0))  # with the line "Paused by"
 	var training: PausePanel = add_child_autofree(PausePanel.new(0))
 	Training.add_rows(training, Bot.Mode.STAND, func(_m: int) -> void: pass)
@@ -146,7 +146,7 @@ func test_the_framed_panels_stay_above_the_hint_line() -> void:
 	for box: Node in [paused.box, training.box, menu._first.get_parent()]:
 		var high: float = (box.get_parent() as Control).get_combined_minimum_size().y
 		gut.p("panel %d px" % high)
-		assert_between(high, 200.0, 540.0 - Menu.FOOT, "the column fits over the hints")
+		assert_between(high, 200.0, 540.0 - (Menu.FOOT if box.get_parent() == menu._first.get_parent().get_parent() else 8.0), "the column fits: the menu over its hints, the pause with them on it")
 
 
 func test_the_dummy_is_put_back_to_the_damage_picked_when_he_stands() -> void:

@@ -21,6 +21,7 @@ static var _sessions := 0  # NetGames alive: the first one lowers Godot's catch-
 static var _catch_up_before := 8
 ## Shown in every lobby: a browser stops a hidden tab, and after TIMEOUT_MS the others hand his fighter to the CPU.
 const KEEP_IN_FRONT := "Keep this window in front: hidden for 5 s, you drop out"
+const ALONE := "The room waits 10 minutes for a friend, even behind another window"  # net/worker HOST_DEAD_MS
 const WAIT_MS := 1000  # a player silent this long: the banner names him and counts down to the CPU (decision 166)
 const PING := 2
 const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
@@ -63,6 +64,7 @@ var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
 var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
 var _setup: Dictionary = {}  # the match's seed, delay, seats, stage, fighters and lives: with the inputs, a full replay
 var _host_seen := false
+var _start_wanted := false  # the host pressed Enter while someone was still connecting
 var _said_ready := 0
 var _said_room := false
 var _began := 0  # when the match began, ms
@@ -191,6 +193,8 @@ func confirm() -> void:
 	if session == null:
 		if can_start():
 			_start(net.peers())
+		else:
+			_start_wanted = net.me == 0 and not (net.peers().is_empty() and net.joining().is_empty())  # _lobby starts it once all are ready
 	elif session.decided():  # not sim.winner(): that can be a guess, and a rematch would end a live match for all
 		if _in_charge() == net.me:
 			_again()
@@ -249,6 +253,7 @@ func _to_lobby() -> void:
 	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _their_pings, _since, _pings]:
 		told.clear()
 	_reopened = false
+	_start_wanted = false
 	_said_ready = 0
 	ping_ms = -1  # the next friend on that seat is not the one who left
 	waiting = ""
@@ -287,12 +292,13 @@ func _lobby(others: PackedInt32Array) -> void:
 		for seat in net.joining():  # he has his seat in the room; starting now would leave him out
 			lines.append("Player %d is connecting... %d s" % [seat + 1, (now - _since.get_or_add(seat, now)) / 1000])
 		lines.append("Waiting for a friend to join..." if others.is_empty() and net.joining().is_empty() else
-			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else "Connecting everyone..."))
+			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else
+			("Starting as soon as everyone is connected..." if _start_wanted else "Connecting everyone...")))
 		if not others.is_empty():
 			lines.append("Input delay: %d frames (%s)" % [_delay(Array(others) + [net.me]), "auto" if delay_choice < 0 else "set by host"])
 		if others.size() > 1:
 			lines.append("3 and 4 players is in testing: it may drop players")
-		lines.append(KEEP_IN_FRONT)
+		lines.append(ALONE if others.is_empty() and net.joining().is_empty() else KEEP_IN_FRONT)
 		status = "\n".join(lines)
 		if not _said_room:
 			_said_room = true
@@ -300,6 +306,10 @@ func _lobby(others: PackedInt32Array) -> void:
 		if can_start() and others.size() != _said_ready:  # for tools/net/two_tab_test.mjs, which cannot read the screen
 			_said_ready = others.size()
 			print("NET lobby %d players ready" % (others.size() + 1))
+		if others.is_empty() and net.joining().is_empty():
+			_start_wanted = false  # the friend he waited for is gone
+		elif _start_wanted and can_start():
+			_start(others)
 		return
 	if 0 in others:
 		_host_seen = true

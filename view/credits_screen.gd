@@ -22,7 +22,7 @@ func _init() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_scroll)
 	var words := Label.new()
-	words.text = plain(FileAccess.get_file_as_string(PATH))
+	words.text = plain(FileAccess.get_file_as_string(PATH)).trim_prefix("Credits\n\n")  # the panel's title says it
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(740, 0)
 	words.add_theme_font_size_override("font_size", 15)
