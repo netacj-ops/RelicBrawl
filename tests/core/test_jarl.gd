@@ -81,7 +81,24 @@ func test_truce_hits_harder_the_longer_he_waits() -> void:
 			assert_eq(at, 20, "the 20th frame from the press")
 		if hold == 200:
 			assert_eq(at, 20 + 86, "he waits 60 frames at the last stage")
-	assert_eq(found, [8000, 14000, 21000, 21000])
+	assert_eq(found, [8000, 13000, 19500, 19500])
+
+
+## The owner, 2026-12-22: "kills to early on some things". Mid-stage, the Gladiator standing, no stick: the forward smash
+## (it was 52 %) and the loaded Truce (50 %) KO at the second number, not yet at the first.
+func test_he_does_not_kill_too_early() -> void:
+	for at: Array in [["fsmash", 75, 95], ["Truce", 65, 85]]:
+		var out := []
+		for p: int in [at[1], at[2]]:
+			var sim := _sim(226, 240)
+			sim.fighters[1].percent = p * 1000
+			if at[0] == "fsmash":
+				sim.fighters[0]._start_attack(Moves.id_of("fsmash"), 1)
+			var seen := _step(sim, _in(SP) if at[0] == "Truce" else N, 60)
+			seen.append_array(_step(sim, N, 200))
+			var ko := _of(seen, "ko")
+			out.append(not ko.is_empty() and ko[0].line != Sim.Line.BOTTOM)
+		assert_eq(out, [false, true], at[0])
 
 
 func test_a_shield_ends_the_truce_and_the_air_has_one_stage() -> void:

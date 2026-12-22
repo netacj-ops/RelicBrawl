@@ -42,7 +42,7 @@ func test_he_comes_home() -> void:
 		assert_gte(home * 10, tries * 8, "level %d: home from %d of %d places" % [level, home, tries])
 
 
-func test_he_never_throws_himself_off_and_uses_all_four() -> void:
+func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	var used := {}
 	var caught := {}
 	var falls := PackedStringArray()
@@ -69,7 +69,7 @@ func test_he_never_throws_himself_off_and_uses_all_four() -> void:
 			falls.append("match %d" % m)
 	gut.p("won %d of 20; frames in each special %s; caught %s" % [wins, used, caught])
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	for id in range(NSP, NSP + 4):
+	for id in range(NSP, NSP + 3):  # the cloak has its own test below
 		assert_gt(used.get(id, 0), 0, "special %d" % id)
 	assert_gt(caught.get("let_go", 0), 0, "the hook catches: %s" % caught)
 
