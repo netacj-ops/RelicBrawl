@@ -33,6 +33,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 	if ground < 0 and mv != null and mv.air >= 0:
 		id = mv.air
 		mv = _moves.get_move(id)
+	if mv != null and mv.full >= 0 and sleeve > 0:
+		id = mv.full
+		mv = _moves.get_move(id)
 	_use(InputFrame.SPECIAL)  # used up even when he has none to give: it must not come out as another once the stick moves
 	if mv == null or (mv.shot >= 0 and shot != 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
 		return false
@@ -57,14 +60,16 @@ func _start_special(id: int) -> void:
 	aim = 0
 	ghost = 0
 	line = Line.NONE
-	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0:
+	if _moves.get_move(id).hold_store > 0:
+		charge = breath
+	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).hold_store > 0:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
 	fast_fall = 0
 	delay = 0
 	vy = mini(vy, _t.fall_max)
 	if ground < 0:
 		if _moves.get_move(id).slow_fall > 0:
-			delay = int(slowed or air_used & SLOWED == 0)  # 1: this one slows his fall, or goes on slowing it
+			delay = int(slowed or air_used & SLOWED == 0 or _moves.get_move(id).helpless)  # 1: this one slows his fall, or goes on slowing it
 			air_used |= SLOWED
 		_spend_special()
 	_special_path(_moves.get_move(id))
@@ -84,15 +89,23 @@ func _special(stage: Stage) -> void:
 	if state_frame <= mv.climb:
 		_climb(stage, mv)
 		return
-	if move < Moves.NAMES.size() + Moves.SPECIALS.size() and state_frame <= REVERSE_LAST and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
+	if move < Moves.NAMES.size() + Moves.SPECIALS.size() and state_frame <= REVERSE_LAST and (charge == 0 or mv.hold_store > 0 and (ground < 0 or charge == breath)) and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
 		facing = -facing
 		vx = -vx
 		_spend_x()
 	if state_frame == mv.turn:
 		facing = -facing
+	if mv.hold_store > 0 and state_frame == mv.hold_at + 1:
+		breath = mini(charge, mv.hold_store)
+		if ground >= 0 and _use(InputFrame.SHIELD):
+			_enter(State.IDLE)
+			_standing()
+			return
 	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max:
 		state_frame = mv.hold_at
 		charge += 1
+	elif mv.hold_store > 0 and state_frame == mv.hold_at + 1:
+		breath = 0  # it goes into this blow
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
 		_start_special(mv.next)
@@ -102,14 +115,16 @@ func _special(stage: Stage) -> void:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
 				return
-	if state_frame == mv.shot_at:
+	if state_frame == mv.shot_at and charge >= mv.shot_held:
 		shot = mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB
 		shot_dir = facing
 		shot_age = 0
-		shot_left = mv.shot_life + charge
+		shot_left = mv.shot_life + (charge if mv.shot_held == 0 else 0)
 		shot_mask = 0
+		if _moves.get_move(shot).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.answer):
+			sleeve = 0
 	if mv.line_at >= 0 and state_frame >= mv.line_at and state_frame <= mv.line_to and _throw_line(stage, mv):
 		return
 	var end: int = mv.air_len if ground < 0 and mv.air_len > 0 else mv.iasa - _hit_cut(mv)
@@ -281,6 +296,9 @@ func _special_path(mv: Moves.Move) -> void:
 		if ground >= 0 and mv.rise[k].x < 0:
 			ground = -1
 			_spend_special()
+			if mv.slow_fall > 0:  # it has lifted him itself
+				delay = 1
+				air_used |= SLOWED
 		if ground < 0:
 			vy = mv.rise[k].x
 			boost = 0

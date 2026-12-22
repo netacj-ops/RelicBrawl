@@ -751,7 +751,7 @@ func _clank_shots() -> void:
 				var g: Fighter = fighters[t]
 				if shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
 					gone.append(a)
-				elif g.hitlag == 0 and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
+				elif g.hitlag == 0 and not (g.countering() and g._moves.get_move(g.move).pockets) and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
 						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
 					gone.append(a)
 	for a in gone:
@@ -779,7 +779,7 @@ func _clank_damage(f: Fighter, n: int) -> int:
 ## What hitbox h of his move mv deals: [charged, the stale factor, both]. A counter's answer gives back what he
 ## caught, and a smash his ancestor repeats has both their blows (`shield`: his own only, the ancestor's comes later).
 func _blow(f: Fighter, mv: Moves.Move, h: Moves.Hitbox, charge: int, mask: int, short_hop := false, shield := false) -> PackedInt32Array:
-	var base: int = f.caught if h.answer else h.damage + (h.echo if f.ghost == 1 and not shield else 0)
+	var base: int = maxi(f.caught, f.sleeve_blow) if h.answer else h.damage + (h.echo if f.ghost == 1 and not shield else 0)
 	var b: int = Combat.charged(base, charge if mv.kind == Moves.Kind.SMASH else 0, short_hop, tuning)
 	var s: int = Combat.stale_factor(f.stale, mv.id, mask & Fighter.QUEUED != 0)
 	return PackedInt32Array([b, s, Combat.staled(b, s)])
@@ -1042,7 +1042,7 @@ func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 	var best: Dictionary = {}
 	var spent: Dictionary = {}  # a thrown weapon that the cloak only swallows: there is nobody to seize
 	for r in found:
-		if r.t == t:
+		if r.t == t and (not mv.pockets or (r.thrown and not r.h.apart)):  # a sleeve takes only what flies, and no palm's wind
 			if (r.a_x - g.x) * g.facing < 0:
 				return
 			if stop > 0 and r.thrown:
@@ -1054,7 +1054,7 @@ func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 		return
 	var lag: int = stop if stop > 0 else Combat.hitlag(best.d, best.h.hitlag, false, fighters.size(), false, false, tuning)
 	for r in found:
-		if r.t == t:
+		if r.t == t and (not mv.pockets or (r.thrown and not r.h.apart)):
 			r.voided = true
 			_mark(r)
 			if not r.thrown:
@@ -1066,6 +1066,10 @@ func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 		return
 	g._start_special(mv.answer)
 	g.caught = clampi(best.d / 100 * mv.answer_share / 100, mv.answer_least, mv.answer_most)
+	if mv.pockets:
+		g.sleeve = Fighter.SLEEVE_FRAMES
+		g.sleeve_blow = g.caught
+		g.caught = 0
 	if stop > 0:  # he goes for the one who struck, whom nothing keeps out of reach then: not his getup's safe frames, nor a late throw
 		g.hit_mask = 1 << best.a
 		fighters[best.a].invuln = 0
@@ -1162,7 +1166,7 @@ func _find_grabs() -> Array[int]:
 			continue
 		var reach: int = f.facing * signi(b[4])  # the side the box reaches: behind him for a pivot grab
 		if by != null:
-			reach = 0 if by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
+			reach = 0 if by.seize_under or by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
 		var best_d := -1
 		for t in n:
 			var g: Fighter = fighters[t]
@@ -1171,7 +1175,7 @@ func _find_grabs() -> Array[int]:
 						and absi(g.x - f.x) <= MARKED_X and absi(g.y - f.y) <= MARKED_Y:
 					out[a] = t
 				continue
-			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or g.y > f.y or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
+			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or ((g.y > f.y) if by == null or not by.seize_under else g.ground < 0) or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
 			var box := PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
@@ -1294,16 +1298,19 @@ func _slams(f: Fighter) -> bool:
 func _catch(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
-	if g.x != f.x:
-		f.facing = signi(g.x - f.x)
 	var by: Moves.Move = f._now()  # the special that caught him, or null
+	if by != null and by.seize_under:
+		f.x = g.x
+		f.y = g.y - Fighter.HEIGHT
+	elif g.x != f.x:
+		f.facing = signi(g.x - f.x)
 	if by == null:
 		f._enter(Fighter.State.GRAB_HOLD)
 	else:
 		if f._moves.get_move(by.seize_go).stone_to >= 0:
 			_stone(f, g, by)
 		else:
-			if by.counter != Moves.NONE:
+			if not by.seize_marked:
 				f.caught = 0  # his own reach: no blow to give back
 			f._start_special(by.seize_go)
 		if by.seize_damage > 0:
@@ -1312,6 +1319,7 @@ func _catch(a: int, t: int) -> void:
 	f.vx = 0
 	g._enter(Fighter.State.HELD)
 	g.ledge = -1
+	g.sleeve = 0
 	g.partner = a + 1
 	g.hold = Fighter.HOLD_BASE + g.percent * 17 / 10 if by == null else Fighter.SEIZED
 	g.hold_armour = 0

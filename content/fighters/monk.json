@@ -1,0 +1,19 @@
+{
+  "name": "monk",
+  "_note": "See gladiator.json. The Shaolin (redesigns/plans/monk.md, WEIGHT_CLASSES.md): light, weight 84, run 4.1, air 2.7 px a frame, fall 88 %, jump 108 %.",
+  "moves": "staff",
+  "frames": "art/frames/monk/monk.json",
+  "tuning": {
+    "weight": 84,
+    "walk_speed": 300,
+    "dash_speed": 1155,
+    "run_speed": 1050,
+    "air_speed": 691,
+    "fall_max": 792,
+    "fast_fall": 1267,
+    "short_hop": 1015,
+    "full_hop_boost": 2576,
+    "full_hop_rise": 981,
+    "air_jump": 1450
+  }
+}

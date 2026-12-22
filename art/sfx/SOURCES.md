@@ -54,6 +54,11 @@ Every sound in art/sfx is mixed by tools/art/sfx/pick_sfx.py from CC0 packs (htt
 | mat_steel | Kenney Impact Sounds (kenney.nl) | Audio/impactMetal_light_002.ogg | CC0 1.0 |
 | mat_steel | Kenney Impact Sounds (kenney.nl) | Audio/impactMetal_light_003.ogg | CC0 1.0 |
 | mat_steel | Kenney Impact Sounds (kenney.nl) | Audio/impactMetal_light_004.ogg | CC0 1.0 |
+| mat_wood | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_medium_000.ogg | CC0 1.0 |
+| mat_wood | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_medium_001.ogg | CC0 1.0 |
+| mat_wood | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_medium_002.ogg | CC0 1.0 |
+| mat_wood | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_medium_003.ogg | CC0 1.0 |
+| mat_wood | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_medium_004.ogg | CC0 1.0 |
 | menu_back | Kenney Interface Sounds (kenney.nl) | Audio/back_002.ogg | CC0 1.0 |
 | menu_click | Kenney Interface Sounds (kenney.nl) | Audio/click_002.ogg | CC0 1.0 |
 | parry | Kenney Impact Sounds (kenney.nl) | Audio/impactMetal_light_000.ogg | CC0 1.0 |
@@ -85,3 +90,11 @@ Every sound in art/sfx is mixed by tools/art/sfx/pick_sfx.py from CC0 packs (htt
 | whiff_light | Swishes Sound Pack (opengameart.org/content/swishes-sound-pack) | swishes/swish-11.wav | CC0 1.0 |
 | whiff_light | Swishes Sound Pack (opengameart.org/content/swishes-sound-pack) | swishes/swish-12.wav | CC0 1.0 |
 | whiff_light | Swishes Sound Pack (opengameart.org/content/swishes-sound-pack) | swishes/swish-13.wav | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactPlank_medium_000.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactPlank_medium_001.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactPlank_medium_002.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactPlank_medium_003.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_heavy_000.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_heavy_001.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_heavy_002.ogg | CC0 1.0 |
+| wood_crack | Kenney Impact Sounds (kenney.nl) | Audio/impactWood_heavy_003.ogg | CC0 1.0 |

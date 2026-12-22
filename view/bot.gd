@@ -44,6 +44,9 @@ const RUN_IN := Vector2i(50, 130)  # px: the side special runs in from here,
 const LEAP := Vector2i(89, 150)  # px: his leap comes down there, steered
 const CLOAK := 34  # px: the hand out of the cloak reaches a little farther
 const LEAN := Vector2i(60, 110)  # px: he leans on his axe while the other one comes in
+const GATE := Vector2i(48, 86)  # px: the Shaolin's vault comes down on a head here, steered
+const BREATHE_FROM := 130  # px: he takes his breaths while the other one is this far away,
+const BREATHE_TO := 75     # and gets up, keeping them, when he is this near
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
 const STRONG := 70  # tenths of a %: a blow worth the counter
@@ -278,12 +281,18 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var a: Fighter = sim.fighters[near] if threat else t
 	if sure and _countering(t, (9 - level) * 2) and dx * t.facing < 0 and absi(dx) < 60 and (t._now().answer_stop == 0 or t._now().seize.x - t.state_frame > 10):  # only a grab beats it: else it waits
 		return _tap(press, InputFrame.GRAB, 0, 0) if f.state in ACT_STATES and absi(dx) <= grab and f.facing == toward else N
+	if (f.state == S.ATTACK and f._now().next >= Moves.NAMES.size() and f.hit_mask & Fighter.LANDED != 0 and f.state_frame >= f._now().next_from
+			and _dice(sim.frame - f.state_frame, me + 8, _salt(sim)) < 40 + level * 5):
+		return _tap(press, InputFrame.ATTACK, 0, 0)  # the other end of the tilt that landed
 	var lands: int = _leap_lands(sim, me, level)
 	if lands >= 0 and (f.state == S.SHIELD or f.state in ACT_STATES):  # a shield keeps him out of the floor
 		if lands <= 12:
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 		if f.state != S.SHIELD and dice % 3 == 0:
 			return InputFrame.pack(0, -127 * toward, 0)
+	var flies: int = _sleeve_in(sim, me, (9 - level) * 2) if f.state in ACT_STATES and dice < 40 + level * 5 else -1
+	if flies >= 0 and flies > _special(f, 3).counter.x:  # into the sleeve; seen too early he waits for it
+		return _tap(press, InputFrame.SPECIAL, 0, 127) if flies < _special(f, 3).counter.y else N
 	if _shot_comes(sim, me, (9 - level) * 2) and dice < 30 + level * 6:
 		if f.state == S.SHIELD or (f.state in ACT_STATES and dice % 2 == 0):
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
@@ -709,7 +718,7 @@ static func _grab_reach(f: Fighter) -> int:
 
 ## He stands in a counter, `react` frames or more into it, and can still catch a blow.
 static func _countering(t: Fighter, react: int) -> bool:
-	return t.state == S.SPECIAL and t.state_frame >= react and t.state_frame <= t._moves.get_move(t.move).counter.y
+	return t.state == S.SPECIAL and not t._now().pockets and t.state_frame >= react and t.state_frame <= t._moves.get_move(t.move).counter.y
 
 
 ## A shot of another fighter's, out `react` frames or more, that comes at him where he stands.
@@ -722,6 +731,32 @@ static func _shot_comes(sim: Sim, me: int, react: int) -> bool:
 				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT and not _mate(sim, me, i, true)):
 			return true
 	return false
+
+
+## Frames until a shot, flying or still in a wind-up this bot has seen, reaches his front, for a fighter whose sleeve can
+## take it; -1 = none.
+static func _sleeve_in(sim: Sim, me: int, react: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	var mv: Moves.Move = _special(f, 3)
+	if mv == null or not mv.pockets or f.sleeve > 0:
+		return -1
+	for i in sim.fighters.size():
+		var o: Fighter = sim.fighters[i]
+		if i == me or _mate(sim, me, i, true):
+			continue
+		var by: Moves.Move = o._now() if o.state == S.SPECIAL else null
+		var winds: bool = by != null and by.shot >= 0 and by.shot_held == 0 and o.state_frame >= react and o.state_frame < by.shot_at
+		if not winds and (o.shot == 0 or o.shot_left <= 0 or o.shot_age < react):
+			continue
+		var way: int = o.facing if winds else o.shot_dir
+		var from: Vector2i = Vector2i(o.x + way * by.shot_x * SUB, o.y + by.shot_y * SUB) if winds else Vector2i(o.shot_x, o.shot_y)
+		var fly: Array[Vector3i] = o._moves.get_move(by.shot if winds else o.shot).movement
+		var gap: int = (f.x - from.x) * way - Fighter.HALF_W
+		if way == f.facing or fly.is_empty() or absi(f.y - Fighter.HEIGHT / 2 - from.y) >= Fighter.HEIGHT or gap <= 0 or gap >= SHOT_SEEN * SUB:
+			continue
+		if gap / fly[0].z <= (by.shot_life if winds else o.shot_left):
+			return gap / fly[0].z + (by.shot_at - o.state_frame if winds else 0)
+	return -1
 
 
 ## Frames until another fighter's leap comes down on him where he stands, seen after this level's reaction time; -1: none
@@ -742,7 +777,7 @@ static func _leap_lands(sim: Sim, me: int, level: int) -> int:
 ## What is left of a leap to level ground without the stick: [frames, px].
 static func _leap_way(f: Fighter) -> Vector2i:
 	var mv: Moves.Move = f._now()
-	var left: int = maxi(mv.hitboxes[0].first + 2 - f.state_frame, 0)
+	var left: int = maxi((mv.seize.x if mv.seize_under else mv.hitboxes[0].first) + 2 - f.state_frame, 0)
 	return Vector2i(left, mini(left, 22) * mv.movement[0].z / SUB)
 
 
@@ -750,6 +785,8 @@ static func _leap_way(f: Fighter) -> Vector2i:
 static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 	var mv: Moves.Move = _special(f, 3)
 	var hit: int = _hit_in(a)
+	if mv != null and mv.pockets:
+		return false  # his sleeve is for what flies
 	if mv != null and mv.answer_stop > 0:
 		return hit > mv.counter.x and hit < mv.counter.y and not a.charging() and absi(a.x - f.x) <= 60 * SUB
 	return (mv != null and mv.counter.y > 0 and hit > mv.counter.x and hit < mv.counter.y
@@ -766,6 +803,16 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
 	var throws: Moves.Move = _special(f, 0)
+	if throws != null and throws.hold_store > 0:
+		var full: bool = f.breath >= throws.hold_store
+		if f.shot == 0 and (d >= BREATHE_FROM and not full or (d <= _far(throws) and full and dice < 45 and not t.shielding())):
+			return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+		var over: Moves.Move = _special(f, 1)
+		if over != null and over.seize_under and dice >= 50 and dice < 62 and d >= GATE.x and d <= GATE.y and room >= d + 40 and not t.shielding() and t.ground >= 0:
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+		if f.sleeve > 0 and f.shot == 0 and dice < 45 and d >= GATE.x and d <= SHOT_FAR.y:
+			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+		return -1
 	if (throws != null and throws.shot >= 0 and f.shot == 0 and dice < 35
 			and ((d >= SHOT_NEAR.x and d <= SHOT_NEAR.y) or (d >= SHOT_FAR.x and d <= SHOT_FAR.y))):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
@@ -790,6 +837,14 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var ahead: int = (t.x - f.x) * f.facing / SUB
+	if mv.hold_store > 0:  # his breaths: a full one is kept, or struck with if the other one stands there
+		var in_reach: bool = ahead >= 0 and ahead <= _far(mv) and not t.intangible()
+		if f.state_frame > mv.hold_at + 1 or in_reach:
+			return N
+		return InputFrame.pack(InputFrame.SHIELD if f.charge > 0 and (f.charge >= mv.hold_store or absi(ahead) < BREATHE_TO) else InputFrame.SPECIAL, 0, 0)
+	if mv.helpless and mv.hold_at >= 0:  # under his turning staff: home, or down
+		var out: bool = f.x < st.floor_left or f.x > st.floor_right
+		return InputFrame.pack(InputFrame.SPECIAL if out else 0, 127 * home if out else 0, 0)
 	if mv.hold_at >= 0 and mv.shot < 0:  # he strikes a few frames after letting go, so a little before he is in reach
 		if ahead < 0 and mv.branch[Moves.Branch.SHIELD] >= 0:  # he is behind: his own way out, not the swing at nothing (a tap, each frame of the hold counts charge)
 			return InputFrame.pack(InputFrame.SPECIAL | (InputFrame.SHIELD if (f.state_frame + f.charge) % 2 == 0 else 0), 0, 0)
@@ -798,15 +853,15 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 	if mv.hold_at >= 0:
 		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and ahead > SHOT_NEAR.y else 0, 0, 0)
 	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
-	if mv.on_land >= 0 and f.state_frame + 1 < mv.movement[0].x:  # still on the floor: a stick back would turn him round
+	if mv.on_land >= 0 and (f.state_frame + 1 < mv.movement[0].x or (mv.seize_under and f.ground >= 0)):  # still on the floor: a stick back would turn him round
 		return N
 	if mv.on_land >= 0:  # the blade, 26 px ahead of him, on the foe, and never past the end of the floor
 		var way: Vector2i = _leap_way(f)
 		var end: int = f.x + f.facing * way.y * SUB
 		if off or end < st.floor_left + 20 * SUB or end > st.floor_right - 20 * SUB:
 			return InputFrame.pack(0, 127 * home, 0)
-		var miss: int = ahead + t.vx * f.facing * way.x / SUB - 26 - way.y
-		return InputFrame.pack(0, clampi(miss * 127 * SUB / (mv.steer[0] * maxi(way.x, 1)), -127, 127) * f.facing, 0)
+		var miss: int = ahead + t.vx * f.facing * way.x / SUB - (0 if mv.seize_under else 26) - way.y
+		return InputFrame.pack(0, clampi(miss * 127 * SUB / (mv.steer[-1] * maxi(way.x, 1)), -127, 127) * f.facing, 0)
 	if off and mv.along.any(func(v: int) -> bool: return v > 0):  # at the ledge, a little over it
 		var side: int = maxi((st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB, 0)
 		var rise: int = maxi((f.y - st.floor_y) / SUB + 30, 1)

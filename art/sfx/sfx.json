@@ -5,6 +5,8 @@
   "thump": 4,
   "mat_steel": 5,
   "mat_bronze": 5,
+  "mat_wood": 5,
+  "wood_crack": 4,
   "whiff_light": 4,
   "whiff_heavy": 4,
   "clank": 4,

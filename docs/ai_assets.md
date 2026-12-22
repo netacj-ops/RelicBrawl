@@ -2272,3 +2272,7 @@ His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art
 `foot.png` (moving grass or water at the deck's foot: Hot Gates, Steppe, Quay, Mont-Saint-Michel) is **AI art** too: two more drawings of the same painting from the same model, only its grass or water moved on. Mont-Saint-Michel's blown blades (`weather.png`, `weather_far.png`) are cut from one more picture of the same model. `glow.png` is the painting's own light.
 
 Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script.
+
+## The Shaolin's fighting art (2026-12-22)
+
+`art/frames/monk/` (`sheet_0.png` to `sheet_7.png`, `monk.json`): his finished drawings from the design picture. **AI art**: drawn by an image model run by the supervisor's workers (`D:/RelicBrawl-work/redesigns/shaolin/`, outside the repo), packed by `tools/art/atlas/monk_pack.py`. Every move has drawings of its own; a few in-between drawings are still to come. His trails (`art/fx/monk/`, `tools/art/fx/monk_trails.py`), the fan of his staff and the wood marks (`art/fx/dyn/mark_wood_*`) are pixelfx frames, **not** AI art; his sounds are Kenney's (CC0). His stock head (`art/ui/portraits/hud/monk_stock.png`, 15 x 15) is set by hand.

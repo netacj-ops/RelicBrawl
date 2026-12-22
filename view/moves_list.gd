@@ -70,7 +70,9 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	for h in mv.hitboxes:
 		first = h.first if first < 0 else mini(first, h.first)
 	var said := PackedStringArray()
-	if mv.counter != Moves.NONE:
+	if mv.pockets:
+		said.append("counter: takes a thrown weapon into his sleeve, press again to give it back" + BETWEEN + "slaps a foe away: " + percent(most))
+	elif mv.counter != Moves.NONE:
 		said.append("counter: gives a blow caught from the front back at %d%%" % mv.answer_share)
 	elif most > 0:
 		said.append(("up to " if parts.size() > 1 or least < most else "") + percent(most))
@@ -82,10 +84,14 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 		said.append("charge")
 	if mv.hold_at >= 0:
 		said.append("hold for more")
-	if mv.shot >= 0:
+	if mv.hold_store > 0:
+		said.append("Shield keeps the breath")
+	if mv.kind == Moves.Kind.TILT and mv.next >= 0:
+		said.append("press again when it lands")
+	if mv.shot >= 0 and mv.shot_held == 0:
 		said.append("throws his weapon")
 	if mv.seize != Moves.NONE:
-		said.append("catches like a grab" + (", shield or not" if mv.seize_shield else ""))
+		said.append("comes down on a head, not on a shield" if mv.seize_under else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))
 	if mv.line_at >= 0:
 		said.append("a line to ledges and walls")
 	if meteor:

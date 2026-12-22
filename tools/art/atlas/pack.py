@@ -10,6 +10,8 @@ drawings, in drawn px (a list: each of them, its last for the rest). `scenes` jo
 repeat. `loose` adds pieces the list does not name (his axe in flight): [loop|once, drawings, ticks each], placed
 by the picture's `middle`. `corner` is for drawings made round the stage's corner (view/main.gd _at_corner()): [x, y, until], the ground point's
 place right of and under the corner in px of the screen's 960x540, up to frame `until`.
+`stand_in` gives a move that the timing list does not have yet [its length, drawings of others as in `scenes`]; once it is drawn
+the entry does nothing. The manifest names those still in use.
 `mirror` names moves drawn facing the other way from what the game shows (the canvas is turned round its middle, his ground point).
 `first` names the animations (the game's names) whose drawings lead, in that order, on sheets of their own, the first of
 them alone: the fighter select shows "idle" before anything else is read, so what it reads must be small.
@@ -129,8 +131,8 @@ def main(recipe: Path) -> None:
             ids.append(keep[key])
         starts = np.concatenate([[0], np.cumsum(ticks)])
         anims[move] = {"frames": len(ids), "at": [round(float(s), 2) for s in starts[:-1]], "len": max(1, round(float(starts[-1]))), "loop": loop, "ids": ids}
-    scenes = {}
-    for name, parts in r.get("scenes", {}).items():
+
+    def join(name: str, parts: list[str]) -> dict:
         at, ids, t = [], [], 0.0
         for p in parts:
             move, _, run = p.rstrip("]").partition("[")
@@ -140,7 +142,13 @@ def main(recipe: Path) -> None:
             at += [round(t + s - starts[first - 1], 2) for s in starts[first - 1:last]]
             ids += e["ids"][first - 1:last]
             t += starts[last] - starts[first - 1]
-        scenes[name] = {"frames": len(ids), "at": at, "len": round(t), "loop": name in r.get("loops", []), "ids": ids}
+        return {"frames": len(ids), "at": at, "len": round(t), "loop": name in r.get("loops", []), "ids": ids}
+
+    drawn = set(anims)
+    stand_in = {k: v for k, v in r.get("stand_in", {}).items() if k not in drawn}
+    for name, (length, *parts) in stand_in.items():
+        anims[name] = retime(join(name, parts), {"len": length})
+    scenes = {name: join(name, parts) for name, parts in r.get("scenes", {}).items()}
     shown = {name: e["ids"] for move, e in [*anims.items(), *scenes.items()] for name in r.get("names", {}).get(move, [move])}
     spots, sheets = place([(b.shape[1], b.shape[0]) for b, _ in arts], ranks(r.get("first", []), shown, len(arts)), len(r.get("first", [])))
     out = ROOT / "art/frames" / r["fighter"]
@@ -165,16 +173,18 @@ def main(recipe: Path) -> None:
         if gaps.min() < 1:
             print(f"{name}: drawings under 1 frame: {[int(i) + 1 for i in np.nonzero(gaps < 1)[0]]}")
     for name, corner in r.get("corner", {}).items():
+        if name in stand_in:
+            continue
         final[name] = dict(final[name], corner=corner)
     for name, step in r.get("steps", {}).items():  # view px of ground a drawing of the walk and run covers (view/main.gd _advance_phase())
         final[name] = dict(final[name], ground=step)
-    man = {"zoom": round(zoom, 6), "sheets": [f"sheet_{s}.png" for s in range(len(pages))], "art_source": r["art_source"], "anims": final}
+    man = {"zoom": round(zoom, 6), "sheets": [f"sheet_{s}.png" for s in range(len(pages))], "art_source": r["art_source"], **({"stand_in": sorted(stand_in)} if stand_in else {}), "anims": final}
     text = ",\n".join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in final.items())
     head = json.dumps({k: v for k, v in man.items() if k != "anims"}, ensure_ascii=False)[:-1]
     (out / f"{r['fighter']}.json").write_text(f'{head}, "anims": {{\n{text}\n}}}}\n', encoding="utf-8")
     used = sum(b.shape[0] * b.shape[1] for b, _ in arts)
     total = sum(w * h for w, h in sheets)
-    print(f"{r['fighter']}: {len(final)} animations, {sum(len(e['rects']) for e in anims.values())} drawings, {len(arts)} stored, "
+    print(f"{r['fighter']}: {len(final)} animations, {sum(len(e['rects']) for k, e in anims.items() if k in drawn)} drawings, {len(arts)} stored, "
           f"{len(pages)} sheets, {total * 4 / 1e6:.0f} MB in memory ({used / total:.0%} filled), zoom {zoom:.4f}")
 
 

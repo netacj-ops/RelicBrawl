@@ -39,6 +39,9 @@ RECIPE = {
     "thump": (-3, [V(("impact", f"impactSoft_heavy_00{n}.ogg", 0, 0, 0.6)) for n in range(4)]),
     "mat_steel": (-6, [V(("impact", f"impactMetal_light_00{n}.ogg", 0, 0, 1.0)) for n in range(5)]),
     "mat_bronze": (-6, [V(("impact", f"impactPlate_light_00{n}.ogg", 0, 0, 0.9)) for n in range(5)]),
+    "mat_wood": (-7, [V(("impact", f"impactWood_medium_00{n}.ogg", 0, 0, 1.1)) for n in range(5)]),  # the Shaolin's staff
+    "wood_crack": (-6, [V(("impact", f"impactPlank_medium_00{n}.ogg", 0, 0, 0.95), ("impact", f"impactWood_heavy_00{n}.ogg", -4, 0, 1.15))
+                        for n in range(4)]),  # his strong blows, and his staff against a blade
     "whiff_light": (-9, [V(("oga_swish", f"swish-{n}.wav", 0, 0, 1.05)) for n in (12, 10, 13, 11)]),
     "whiff_heavy": (-7, [V(("oga_swish", f"swish-{n}.wav", 0, 0, 0.82)) for n in (2, 3, 8, 7)]),
     "clank": (-3, [V(("impact", f"impactMetal_medium_00{n}.ogg", 0, 0, 1.0), ("oga_rpg", f"sword-unsheathe{u}.wav", -8, 0, 1.3))

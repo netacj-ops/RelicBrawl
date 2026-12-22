@@ -174,7 +174,7 @@ func test_the_solo_bests() -> void:
 
 func test_the_feats_board() -> void:
 	var feats: Array[Dictionary] = Records.feats()
-	assert_eq(feats.size(), 20)
+	assert_eq(feats.size(), 21)
 	var ids: Array = feats.map(func(f: Dictionary) -> String: return f["id"])
 	for f in feats:
 		assert_eq(ids.count(f["id"]), 1, f["id"])
@@ -191,7 +191,7 @@ func test_the_feats_board() -> void:
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
 	var lit := 0
 	var words: Array = page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.get_parent() is GridContainer)
-	assert_eq(words.size(), 20, "every feat is on the board, done or not: nothing is locked")
+	assert_eq(words.size(), 21, "every feat is on the board, done or not: nothing is locked")
 	for l: Label in words:
 		lit += 1 if l.get_theme_color("font_color") == Tempest.GOLD else 0
 	assert_eq(lit, 7, "the done ones are lit")

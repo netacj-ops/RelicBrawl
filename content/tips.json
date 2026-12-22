@@ -25,7 +25,7 @@
 			"The Gladiator's down air is his hardest air blow: up to 12."
 		],
 		"ronin": [
-			"The Ronin is the lightest fighter: he flies furthest.",
+			"The Ronin is light: only the Shaolin flies further.",
 			"The Ronin walks and runs faster than anyone.",
 			"The tip of the Ronin's blade hits harder than its middle.",
 			"The Ronin's up throw launches low: follow it in the air."
@@ -47,6 +47,12 @@
 			"Only the Knight is heavier than the Jarl.",
 			"The Jarl falls faster than the Gladiator.",
 			"Only the Knight runs slower than the Jarl."
+		],
+		"monk": [
+			"The Shaolin is the lightest fighter: he flies furthest.",
+			"When a tilt of the Shaolin lands, attack again for a second one.",
+			"Shield keeps the breaths the Shaolin took for his palm.",
+			"The Shaolin's sleeve takes what is thrown at it."
 		]
 	},
 	"stages": {

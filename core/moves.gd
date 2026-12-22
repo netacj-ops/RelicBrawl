@@ -73,6 +73,7 @@ class Move:
 	var safe := NONE             # intangible
 	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
 	var hold_max := 0
+	var hold_store := 0          # what he has held stays with him (Fighter.breath), this much at most: Shield ends the hold and keeps it
 	var helpless := false        # specials: ending in the air it leaves him helpless
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
 	var aim_turn := false        # a back stick on aim_frame turns him round
@@ -90,11 +91,14 @@ class Move:
 	var answer_share := 0        # % of the blow, from answer_least to answer_most (tenths of a %)
 	var answer_least := 0
 	var answer_most := 0
+	var pockets := false         # the counter takes thrown weapons only, and what it took stays in his sleeve (Fighter.sleeve):
+	var full := -1               # until it is given back, or lost, his press starts this one instead
 	var shot_at := -1            # specials: the frame `shot` leaves his hand at (shot_x, shot_y) px; it is a move of its
 	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
+	var shot_held := 0           # it leaves only if he held the move this long, and then flies no longer for it
 	var line_at := -1            # specials: the hook leaves (line_x, line_y) px here and is line_reach px out on line_to
 	var line_to := -1
 	var line_x := 0
@@ -122,6 +126,7 @@ class Move:
 	var seize_marked := false    # it catches only whom hit_mask names: the one whose blow the counter took
 	var seize_damage := 0        # tenths of a %
 	var seize_shield := false    # it opens a raised shield
+	var seize_under := false     # it catches a fighter on a floor under him, all round, and he stands on that one's head
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
 	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
@@ -236,7 +241,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		if m.names[id] == LEDGE_ATTACK:
 			if specials[LEDGE_ATTACK] is Dictionary and not specials[LEDGE_ATTACK].has("climb"):
 				m.errors.append("%s needs a \"climb\": the frame he stands on the stage." % LEDGE_ATTACK)
-		elif not specials.values().any(func(d: Variant) -> bool: return d is Dictionary and _names_move(d, m.names[id])):
+		elif not (specials.values() + moves.values()).any(func(d: Variant) -> bool: return d is Dictionary and _names_move(d, m.names[id])):
 			m.errors.append("\"%s\" is not one of %s, and no special goes on to it." % [m.names[id], ", ".join(SPECIALS)])
 	for id in range(NAMES.size(), m.names.size()):
 		if not specials.has(m.names[id]):
@@ -246,7 +251,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.answer, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.answer, mv.full, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -378,7 +383,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.next = all.find(str(d["next"]))
 		if mv.next < 0:
 			errors.append("%s: \"next\" is \"%s\", which is not a move." % [at, str(d["next"])])
-		elif (mv.next >= NAMES.size()) != (kind == Kind.SPECIAL):
+		elif (mv.next >= NAMES.size()) != (kind == Kind.SPECIAL) and kind != Kind.TILT:  # a tilt's may be a follow-up of his own
 			errors.append("%s: \"next\" must be %s." % [at, "another special" if kind == Kind.SPECIAL else "an attack"])
 		mv.next_attack = d.get("next_attack", false) == true
 		mv.next_from = _num(d, "next_from", 0, mv.iasa - 1, at, errors)
@@ -473,6 +478,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
 			mv.hold_max = _num(d["hold"], "max", 1, 600, at + ", hold", errors)
 			mv.hold_place = _read_place(d["hold"], at + ", hold", errors)
+			if d["hold"].has("store"):
+				mv.hold_store = _num(d["hold"], "store", 1, mv.hold_max, at + ", hold", errors)
 			var on: int = mv.hold_at  # it would go on, or come again, for the whole hold
 			if (mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y) or (on >= mv.safe.x and on <= mv.safe.y)
 					or on in mv.rehit or on == mv.aim_frame or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last)):
@@ -516,6 +523,9 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.answer_most = _num(c, "most", mv.answer_least, 999, at + ", counter", errors)
 		if c.has("stop"):
 			mv.answer_stop = _num(c, "stop", 1, 30, at + ", counter", errors)
+		if c.has("full"):
+			mv.pockets = true
+			mv.full = _special_id(c, "full", at + ", counter", errors, all)
 	if d.has("shot"):
 		var s: Dictionary = d["shot"]
 		mv.shot = _special_id(s, "move", at + ", shot", errors, all)
@@ -523,6 +533,8 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
+		if s.has("held"):
+			mv.shot_held = _num(s, "held", 1, 600, at + ", shot", errors)
 	if d.has("line"):
 		var l: Dictionary = d["line"]
 		mv.line_at = _num(l, "from", 1, mv.len - 1, at + ", line", errors)
@@ -565,6 +577,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.seize_damage = _num(s, "damage", 0, 300, at + ", seize", errors)
 		mv.seize_shield = s.get("shield", false) == true
 		mv.seize_marked = s.get("marked", false) == true
+		mv.seize_under = s.get("under", false) == true
 	mv.carry = _window(d, "carry", mv.iasa, at, errors)
 	if mv.carry != NONE:
 		var c: Dictionary = d["carry"]

@@ -384,7 +384,7 @@ func test_eight_seats_fit_the_screen() -> void:
 	assert_eq(screen._grid.size(), FighterSelect.RANDOM_SLOT, "and every place is drawn")
 
 
-## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 16
+## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 14
 ## not in the game yet are in full colour too (the owner: "Put them in full color") and cannot be picked: "SOON" shows
 ## under a chip, and a drop there is refused.
 func test_the_roster_shows_the_new_cast() -> void:
@@ -394,7 +394,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(id in named, "%s is there once" % id)
 			named.append(id)
 	assert_eq(named.size(), 20)
-	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "chief"] as Array[String], "the five in the game")
+	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "chief", "monk"] as Array[String], "the six in the game")
 	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "hero_of_rome"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:

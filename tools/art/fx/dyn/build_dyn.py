@@ -32,9 +32,10 @@ RAMPS = {
     "silver": "#3c3c44,#6c6c78,#a0a0aa,#cfcfd6,#f0f0f2,#ffffff",   # the Knight's longsword: plain bright steel
     "flint": "#4a2c22,#84503a,#b8866a,#dcc0a4,#f4e8d8,#ffffff",    # the Warchief's axes: stone, bone and ochre
     "iron": "#3a2a26,#74402a,#b86a30,#e8a04c,#ffe0a0,#ffffff",     # the Jarl's long axe: dark iron, struck hot
+    "wood": "#3a2418,#6e4426,#a4703e,#d2a468,#f0dcb0,#ffffff",     # the Shaolin's staff: warm wood
     "dull": "#4e4a48,#7a7470,#a8a29c,#d0cac2,#ece8e0,#ffffff",     # a boot, a pommel, a body: no metal
 }
-LOOKS = {"bronze": "cut", "steel": "cut", "silver": "cut", "flint": "chop", "iron": "chop", "dull": "thud"}
+LOOKS = {"bronze": "cut", "steel": "cut", "silver": "cut", "flint": "chop", "iron": "chop", "wood": "chop", "dull": "thud"}
 LENS = [5, 9, 14, 19, 25, 32]          # the mark's half length in art px, by the blow's size step 0..5
 AIMS = [-90, -45, 0, 45, 90]           # a mark's and a spray's rows as Effects.row() counts them: straight up to straight down
 VARS = 3

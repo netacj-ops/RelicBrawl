@@ -63,6 +63,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
+const STEP_OFF := 18  # frame of the Shaolin's stand on a head on which it goes down
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
 ## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
@@ -1060,7 +1061,9 @@ func _show_fighters() -> void:
 			frames[i] = drawn
 			if props[i] != null:
 				props[i].queue_free()
-			props[i] = FighterProps.make(drawn)
+				props[i] = null
+		if props[i] == null:  # looked at each match: the Shaolin's hang on who else is in it (null for most, at no cost)
+			props[i] = FighterProps.make(frames[i], sim.fighter_names)
 			if props[i] != null:
 				props[i].set_light(StageView.info(stage_id).get("light", {}))
 				add_child(props[i])
@@ -1643,6 +1646,10 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip + "_charge", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
 				return [strip + "_hold", float(f.charge), face, false]
+			if f.state == S.SPECIAL and mv.shot_held > 0 and f.charge >= mv.shot_held and _has(i, strip + "_full"):
+				return [strip + "_full", t, face, false]
+			if f.state == S.SPECIAL and f.hit_mask & Fighter.LANDED != 0 and _has(i, strip + "_hit"):
+				return [strip + "_hit", t, face, false]
 			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
 				strip += "_wall"
 			if f.state == S.SPECIAL and t < Fighter.HAUL_HANG and _has(i, strip + "_hang"):  # the hook has just bitten
@@ -1654,6 +1661,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["taunt", t, face, false]
 		S.SHIELD_BREAK:
 			return ["shield_break", float(mini(f.state_frame, 39)), face, false]
+		S.DIZZY_END when _has(i, "dizzy_out") and f.state_frame >= Fighter.DIZZY_END_FRAMES - _len(i, "dizzy_out"):
+			return ["dizzy_out", t - (Fighter.DIZZY_END_FRAMES - _len(i, "dizzy_out")), face, false]  # once, and it ends in his stance
 		S.BREAK_DOWN:
 			if f.state_frame < 25:
 				return ["knockdown", minf(t * _len(i, "knockdown") / 25.0, _len(i, "knockdown") - 1), face, false]
@@ -1775,6 +1784,9 @@ func _carried(i: int, f: Fighter) -> Dictionary:
 	var mv: Moves.Move = by._now()
 	if mv == null or mv.carry_at.is_empty():
 		return {}
+	if mv.name == "stand":  # under the Shaolin's foot, then on his face
+		return {anim = "crouch", t = float(by.state_frame), face = f.facing, pos = _shown_pos(i), behind = true} if by.state_frame < STEP_OFF \
+				else {anim = "knockdown", t = 0.0, face = f.facing, pos = _shown_pos(i), behind = true}
 	var ahead: int = -by.facing if mv.turn >= 0 and by.state_frame >= mv.turn else by.facing  # the way he faced at its start
 	var row: Array = []
 	if f.state == S.HELD:
@@ -1794,7 +1806,7 @@ func _carried(i: int, f: Fighter) -> Dictionary:
 
 ## The small hop of his body slam as he drops him, world px: only drawn.
 func _hop(f: Fighter) -> float:
-	return HOP.get(f.state_frame, 0.0) if f.state == S.SPECIAL and f._now() != null and f._now().slam_lag > 0 else 0.0
+	return HOP.get(f.state_frame, 0.0) if f.state == S.SPECIAL and f._now() != null and f._now().slam_lag > 0 and f._now().turn >= 0 else 0.0
 
 
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
@@ -1891,6 +1903,7 @@ const ALTS := {
 		"olive": ["40401f", "484822", "515126", "5a5a2a", "63632f", "6a6a34", "72723a", "7f7f43", "8c8c4c"]},
 	"chief": {"hues": Vector2(22, 46) / 360.0, "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["cccc68"]},  # his buckskin, by hue: each times how bright it is drawn
 	"huscarl": {"hues": Vector2(45, 160) / 360.0, "tones": Vector3(0.05, 0.07, 0.36), "lift": 2.2, "from": [], "oxblood": ["ff5a50"], "indigo": ["7f8cff"], "olive": ["b4e070"]},  # his cloak, a green near black: lifted, or no ramp shows on it
+	"monk": {"hues": Vector2(9, 37) / 360.0, "tones": Vector3(0.62, 0.12, 0.95), "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["b4b858"]},  # his robe: fuller of colour than his skin
 }
 
 

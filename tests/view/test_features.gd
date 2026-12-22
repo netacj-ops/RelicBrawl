@@ -193,9 +193,9 @@ func test_the_moves_list_is_made_from_the_move_data() -> void:
 			var mv: Moves.Move = m.list[id]
 			if mv != null and mv.counter != Moves.NONE:
 				assert_string_contains(by[mv.name].facts, "counter", "%s: %s is a counter" % [who, mv.name])
-			if mv != null and mv.shot >= 0:
+			if mv != null and mv.shot >= 0 and mv.shot_held == 0:  # a full palm's wind is no throw
 				assert_string_contains(by[mv.name].facts, "throws", "%s: %s throws" % [who, mv.name])
-			if mv != null and mv.on_land >= 0:
+			if mv != null and mv.on_land >= 0 and not m.list[mv.on_land].hitboxes.is_empty():
 				var lands: Array = m.list[mv.on_land].hitboxes.map(func(h: Moves.Hitbox) -> int: return h.damage)
 				assert_string_contains(by[mv.name].facts, MovesList.percent(lands.max()), "%s: the blow %s lands with" % [who, mv.name])
 	assert_eq(MovesList.rows("nobody"), [] as Array[Dictionary])

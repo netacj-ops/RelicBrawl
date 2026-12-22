@@ -117,7 +117,7 @@ func test_a_held_crouch_and_shield_stay_down_and_up() -> void:
 		f.state_frame = 2000
 		assert_eq(game._anim(0, f)[0], s[1])
 	var low: float = p.anims.crouch.rects[-1][6]  # the drawing's top, from the ground
-	assert_almost_eq(low, float(p.anims.crouch.rects[4][6]), 12.0, "still down")
+	assert_almost_eq(low, float(p.anims.crouch.rects[mini(4, p.anims.crouch.rects.size() - 1)][6]), 12.0, "still down")
 	assert_eq(p.anims.shield.rects[-1], p.anims.shield_stun.rects[-1], "a blocked hit goes back to the held shield")
 	f.state = S.SHIELD
 	f.state_frame = Fighter.SHIELD_MIN

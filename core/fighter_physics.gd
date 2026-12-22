@@ -58,6 +58,8 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 	ledge_cooldown = HIT_LEDGE_LOCKOUT
 	if state == State.TUMBLE:
 		coup = 0  # knocked off his feet
+		breath = maxi(breath - BREATH_LOST, 0)
+		sleeve = 0
 	ledge_grabs = 0
 	dodged = 0
 	air_used = 0

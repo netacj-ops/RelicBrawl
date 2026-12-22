@@ -1,0 +1,547 @@
+{
+ "_note": "His weapon trails from pixelfx's sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.",
+ "slash": {
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    38,
+    20
+   ],
+   "anchor": [
+    -17,
+    89
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 4
+  },
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    59,
+    60
+   ],
+   "anchor": [
+    -12,
+    57
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 3
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    98,
+    41
+   ],
+   "anchor": [
+    10,
+    55
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 4
+  },
+  "ftilt": {
+   "file": "ftilt.png",
+   "cell": [
+    63,
+    36
+   ],
+   "anchor": [
+    -28,
+    78
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 8
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    107,
+    74
+   ],
+   "anchor": [
+    58,
+    115
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 4
+  },
+  "utilt2": {
+   "file": "utilt2.png",
+   "cell": [
+    43,
+    130
+   ],
+   "anchor": [
+    -16,
+    137
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 4,
+   "any": true
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    61,
+    26
+   ],
+   "anchor": [
+    -13,
+    27
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 3
+  },
+  "dtilt2": {
+   "file": "dtilt2.png",
+   "cell": [
+    56,
+    29
+   ],
+   "anchor": [
+    -19,
+    22
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "dash_attack": {
+   "file": "dash_attack.png",
+   "cell": [
+    44,
+    55
+   ],
+   "anchor": [
+    -8,
+    67
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 6
+  },
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    64,
+    101
+   ],
+   "anchor": [
+    -31,
+    103
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 16
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    72,
+    74
+   ],
+   "anchor": [
+    42,
+    101
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 12
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    116,
+    64
+   ],
+   "anchor": [
+    50,
+    48
+   ],
+   "frames": 10,
+   "ticks": 1,
+   "start": 11
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    120,
+    110
+   ],
+   "anchor": [
+    57,
+    102
+   ],
+   "frames": 18,
+   "ticks": 1,
+   "start": 6
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    47,
+    54
+   ],
+   "anchor": [
+    -24,
+    84
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 9
+  },
+  "bair": {
+   "file": "bair.png",
+   "cell": [
+    54,
+    41
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 3
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    108,
+    51
+   ],
+   "anchor": [
+    56,
+    92
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 7
+  },
+  "dair": {
+   "file": "dair.png",
+   "cell": [
+    35,
+    56
+   ],
+   "anchor": [
+    2,
+    40
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 12
+  },
+  "getup_attack": {
+   "file": "getup_attack.png",
+   "cell": [
+    105,
+    56
+   ],
+   "anchor": [
+    51,
+    97
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 18
+  },
+  "ftilt2": {
+   "file": "ftilt2.png",
+   "cell": [
+    107,
+    82
+   ],
+   "anchor": [
+    35,
+    101
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 3,
+   "any": true
+  },
+  "airkick": {
+   "file": "airkick.png",
+   "cell": [
+    33,
+    32
+   ],
+   "anchor": [
+    -22,
+    53
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 17,
+   "any": true
+  },
+  "throw_b": {
+   "file": "throw_b.png",
+   "cell": [
+    80,
+    99
+   ],
+   "anchor": [
+    83,
+    119
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 13,
+   "any": true
+  },
+  "throw_u": {
+   "file": "throw_u.png",
+   "cell": [
+    23,
+    72
+   ],
+   "anchor": [
+    -36,
+    112
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 13,
+   "any": true
+  },
+  "throw_d": {
+   "file": "throw_d.png",
+   "cell": [
+    52,
+    93
+   ],
+   "anchor": [
+    -32,
+    88
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 17,
+   "any": true
+  },
+  "uspecial": {
+   "file": "uspecial.png",
+   "cell": [
+    122,
+    85
+   ],
+   "anchor": [
+    61,
+    141
+   ],
+   "frames": 36,
+   "ticks": 1,
+   "start": 8,
+   "any": true,
+   "cols": 33
+  },
+  "uspecial_air": {
+   "file": "uspecial_air.png",
+   "cell": [
+    121,
+    87
+   ],
+   "anchor": [
+    61,
+    143
+   ],
+   "frames": 36,
+   "ticks": 1,
+   "start": 8,
+   "any": true,
+   "cols": 33
+  },
+  "uspecial_hold": {
+   "file": "uspecial_hold.png",
+   "cell": [
+    116,
+    62
+   ],
+   "anchor": [
+    55,
+    125
+   ],
+   "frames": 40,
+   "ticks": 1,
+   "start": 0,
+   "any": true,
+   "cols": 35
+  },
+  "nspecial": {
+   "file": "nspecial.png",
+   "cell": [
+    21,
+    25
+   ],
+   "anchor": [
+    -21,
+    83
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 12,
+   "any": true
+  },
+  "nspecial_full": {
+   "file": "nspecial_full.png",
+   "cell": [
+    21,
+    25
+   ],
+   "anchor": [
+    -21,
+    83
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 12,
+   "any": true
+  },
+  "nspecial_air": {
+   "file": "nspecial_air.png",
+   "cell": [
+    19,
+    28
+   ],
+   "anchor": [
+    -26,
+    71
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 12,
+   "any": true
+  },
+  "dspecial_hit": {
+   "file": "dspecial_hit.png",
+   "cell": [
+    49,
+    38
+   ],
+   "anchor": [
+    -35,
+    68
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 8,
+   "any": true
+  },
+  "bow": {
+   "file": "bow.png",
+   "cell": [
+    57,
+    33
+   ],
+   "anchor": [
+    -27,
+    71
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 10,
+   "any": true
+  },
+  "short": {
+   "file": "short.png",
+   "cell": [
+    44,
+    28
+   ],
+   "anchor": [
+    3,
+    28
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 4,
+   "any": true
+  },
+  "ledge_attack": {
+   "file": "ledge_attack.png",
+   "cell": [
+    83,
+    38
+   ],
+   "anchor": [
+    -4,
+    36
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 20,
+   "any": true
+  },
+  "grab": {
+   "file": "grab.png",
+   "cell": [
+    30,
+    30
+   ],
+   "anchor": [
+    -23,
+    66
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 3,
+   "any": true
+  },
+  "grab_dash": {
+   "file": "grab_dash.png",
+   "cell": [
+    28,
+    47
+   ],
+   "anchor": [
+    -33,
+    63
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "grab_pivot": {
+   "file": "grab_pivot.png",
+   "cell": [
+    29,
+    29
+   ],
+   "anchor": [
+    -23,
+    63
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "double_jump": {
+   "file": "double_jump.png",
+   "cell": [
+    109,
+    64
+   ],
+   "anchor": [
+    57,
+    58
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 5,
+   "any": true
+  }
+ }
+}

@@ -116,7 +116,7 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
 		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
 		for mv in moves.list:
-			if mv == null or mv.name == "axe":  # the thrown weapon's own move
+			if mv == null or mv.name in ["axe", "gift", "palm"]:  # the thrown weapon's own move
 				continue
 			var at := "%s %s" % [fighter, mv.name]
 			var e: Dictionary = man.anims.get(mv.name, {})

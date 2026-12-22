@@ -6,7 +6,7 @@ extends Node
 ## fighter last had, so online peers hear the same, and pans it by where it happens on screen.
 
 const DIR := "res://art/sfx/"
-const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel", "mat_bronze", "clank", "parry",
+const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel", "mat_bronze", "mat_wood", "wood_crack", "clank", "parry",
 		"shield_block", "shield_break", "ko", "body_fall", "jump", "land", "grab", "throw", "footstool",
 		"metal_tick", "metal_ring", "shield_clank", "ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "ko_crowd",
 		"ko_crowd_last", "ko_crowd_game", "ko_horn", "ko_horn_game", "ko_chime", "ko_chime_game", "crowd_gasp"]
