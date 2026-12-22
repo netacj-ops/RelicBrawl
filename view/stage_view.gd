@@ -5,7 +5,7 @@ extends Node2D
 ## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `trial` true draws it only with
 ## TRIAL_LOOKS on, false only with it off (layers()); `parallax` is its share of the camera's move and zoom
 ## (look()). `follow`: k draws it moved with thin platform k (the moving one: Stage.MOVING); `frames`: {"cells": n,
-## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it. `gust`: {"px", "period"} lets its scroll run ahead and fall back, as wind does.
+## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it; "back": true plays it there and back. `gust`: {"px", "period"} lets its scroll run ahead and fall back, as wind does.
 ## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
@@ -142,6 +142,7 @@ class Layer extends Node2D:
 	var follow: int  # the thin platform it is drawn with, -1 = none
 	var cells: int  # the cells of its strip, side by side; 1 = one picture
 	var ticks: int  # game frames a cell shows
+	var back: bool  # there and back: 0 1 2 1, not 0 1 2
 	var _shift := Vector2.ZERO
 	var _cell := 0
 
@@ -160,6 +161,7 @@ class Layer extends Node2D:
 		var strip: Dictionary = l.get("frames", {})
 		cells = maxi(int(strip.get("cells", 1)), 1)
 		ticks = maxi(int(strip.get("ticks", 1)), 1)
+		back = strip.get("back", false)
 
 	## One cell's size: the whole picture without `frames`.
 	func cell_size() -> Vector2:
@@ -172,9 +174,12 @@ class Layer extends Node2D:
 			queue_redraw()
 
 	func at_frame(f: int) -> void:
-		if cells > 1 and (f / ticks) % cells != _cell:
-			_cell = (f / ticks) % cells
-			queue_redraw()
+		if cells > 1:
+			var c: int = (f / ticks) % (2 * cells - 2 if back else cells)
+			c = mini(c, 2 * cells - 2 - c) if back else c
+			if c != _cell:
+				_cell = c
+				queue_redraw()
 		if not pulse.is_empty():
 			var wave: float = 0.5 + 0.5 * sin(TAU * (f / float(pulse.period) + float(pulse.phase)))
 			modulate.a = float(pulse.min) + (float(pulse.max) - float(pulse.min)) * wave

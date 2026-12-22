@@ -63,8 +63,9 @@
    ],
    "parallax": 1.0,
    "frames": {
-    "cells": 4,
-    "ticks": 18
+    "cells": 3,
+    "ticks": 18,
+    "back": true
    }
   },
   {

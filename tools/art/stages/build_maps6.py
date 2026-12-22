@@ -405,7 +405,8 @@ def matched(im, to):
 
 def swaying(pictures, spec, box, side):
     """What moves in a W picture, from it and its two sisters (W<n>_<id>_2.png and _3.png: the same picture, only its grass, water or
-    cloud drawn further on): a strip of 4 drawings, there and back, painted only where the three differ and never on the deck, so that
+    cloud drawn further on): a strip of 3 drawings, played there and back (4 on the wide map would pass the
+    4096 px some web devices take), painted only where the three differ and never on the deck, so that
     nothing else flickers. It lies on far.png. (picture, first row)."""
     cells = []
     for im in pictures:
@@ -419,8 +420,8 @@ def swaying(pictures, spec, box, side):
     moves = ndimage.binary_dilation(ndimage.gaussian_filter(apart, 7) > spec.get("moves", 5), iterations=4) & ~ndimage.binary_dilation(stone, iterations=2)
     lab, n = ndimage.label(moves)
     moves &= np.bincount(lab.ravel())[lab] > 1500  # water or grass, not a stone the drawer touched
-    a = np.concatenate([cells[order[k]] for k in (0, 1, 2, 1)], axis=1)
-    return Image.fromarray(np.dstack([np.clip(a, 0, 255), 255 * np.tile(moves, 4)]).round().astype(np.uint8), "RGBA"), LIVES
+    a = np.concatenate([cells[order[k]] for k in (0, 1, 2)], axis=1)
+    return Image.fromarray(np.dstack([np.clip(a, 0, 255), 255 * np.tile(moves, 3)]).round().astype(np.uint8), "RGBA"), LIVES
 
 
 def moving(folder, src):
@@ -552,7 +553,7 @@ def build(folder, sid, art=ART):
     if len(sisters) == 2:
         strip, y = swaying([Image.open(f).convert("RGB") for f in [one, *sisters]], spec, WHOLE["W%d" % (MAPS.index(sid) + 1)], side)
         strip.save(out / "foot.png", optimize=True)
-        layers.append({"file": "foot.png", "at": [-side, y], "parallax": 1.0, "frames": {"cells": 4, "ticks": 18}})
+        layers.append({"file": "foot.png", "at": [-side, y], "parallax": 1.0, "frames": {"cells": 3, "ticks": 18, "back": True}})
     for name, one_of in spec["weather"].items():
         tile = np.asarray(weather(folder, *one_of["tile"], lit))
         if name == "weather_far":  # so that the two depths do not show the same specks one behind the other
@@ -649,7 +650,7 @@ def check():
         one[420:450, 400 + n * 50:450 + n * 50] = (200, 220, 90)
     box = (380, [(200, 365), (719, 365), (719, 539), (200, 539)])
     clear = np.asarray(swaying([Image.fromarray(a), Image.fromarray(b), Image.fromarray(b)], SPEC["montsaintmichel"], box, 0)[0])[..., 3] == 0
-    assert clear.shape == (H - LIVES, 4 * W) and not clear[-4, 60] and clear[:, 185:775].all() and clear[:, 800:950].all()
+    assert clear.shape == (H - LIVES, 3 * W) and not clear[-4, 60] and clear[:, 185:775].all() and clear[:, 800:950].all()
     print("ok")
 
 

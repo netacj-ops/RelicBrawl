@@ -68,6 +68,14 @@ func test_a_layer_follows_its_platform() -> void:
 	assert_eq(view.stage.platforms.size(), 0)
 
 
+## Some web devices take no picture over 4096 px a side.
+func test_no_stage_picture_is_too_large_for_a_web_device() -> void:
+	for id: String in StageView.IDS:
+		for l: Dictionary in StageView.info(id).layers:
+			var size: Vector2 = (load(StageView.DIR % id + String(l.file)) as Texture2D).get_size()
+			assert_true(size.x <= 4096 and size.y <= 4096, "%s %s: %s" % [id, l.file, size])
+
+
 func test_a_strip_of_cells_plays_by_the_game_frame() -> void:
 	var view: StageView = autofree(StageView.new())
 	var flag := _layer(view, Vector2i(96, 20), {"at": [100, 50], "frames": {"cells": 4, "ticks": 6}})
@@ -78,6 +86,10 @@ func test_a_strip_of_cells_plays_by_the_game_frame() -> void:
 	view.at_frame(7)
 	view.at_frame(7)
 	assert_eq(flag._cell, 1, "the same frame again (a pause): the same cell")
+	var grass := _layer(view, Vector2i(72, 20), {"at": [100, 50], "frames": {"cells": 3, "ticks": 6, "back": true}})
+	for c: Array in [[0, 0], [6, 1], [12, 2], [18, 1], [23, 1], [24, 0]]:
+		view.at_frame(c[0])
+		assert_eq(grass._cell, c[1], "there and back, frame %d" % c[0])
 	var water := _layer(view, Vector2i(1920, 40), {"at": [0, 500], "frames": {"cells": 2, "ticks": 10}})
 	view.at_frame(10)
 	assert_eq(water.pads()[0][1], Rect2(960, 0, 1, 40), "a screen-wide strip stretches the shown cell's own edge, not the strip's")
