@@ -155,7 +155,9 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 4 if tall else 18)
 	col.add_child(gap)
-	var score: Variant = sim.get("score") if sim.rules.mode == MatchRules.Mode.TIME else null  # part 2's, a number a fighter
+	var score: Variant = extra.get("score")  # after a decider the first match's, as its rows
+	if score == null and sim.rules.mode == MatchRules.Mode.TIME:
+		score = sim.get("score")  # part 2's, a number a fighter
 	for row: Array in extra.get("rows", placings(sim, start_lives)):
 		col.add_child(_row(row, colours, score))
 	for note in notes:

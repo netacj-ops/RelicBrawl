@@ -65,6 +65,26 @@ func test_his_file_is_good() -> void:
 	assert_eq(m.errors, PackedStringArray())
 
 
+## His back throw 30 px from the edge knocks a Gladiator out from about 70 %, as the other fighters' do (73 to 80 %).
+func test_his_back_throw_kills_no_sooner_than_the_others() -> void:
+	var out := []
+	for percent: int in [64, 78]:
+		var sim := _sim(0, 0)
+		var a: Fighter = sim.fighters[0]
+		var t: Fighter = sim.fighters[1]
+		a.x = sim.stage.floor_right - 30 * SUB
+		t.x = a.x - 20 * SUB
+		a.facing = -1
+		t.facing = 1
+		t.percent = percent * 1000
+		var seen := _step(sim, _in(InputFrame.GRAB))
+		for k in 400:
+			seen.append_array(_step(sim, _in(0, 100) if t.state == S.HELD else N))
+		assert_eq(_of(seen, "throw").size(), 1)
+		out.append(_of(seen, "ko").any(func(e: Dictionary) -> bool: return e.player == 1 and e.line == Sim.Line.RIGHT))
+	assert_eq(out, [false, true])
+
+
 ## Truce: a tap hits on frame 20, never sooner; the longer he leans the harder; he strikes by himself in the end.
 func test_truce_hits_harder_the_longer_he_waits() -> void:
 	var found := []

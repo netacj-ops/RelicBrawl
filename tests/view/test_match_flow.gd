@@ -220,6 +220,70 @@ func test_a_tie_starts_a_sudden_death() -> void:
 	await wait_process_frames(1)
 
 
+## His pad comes out in the tie's GAME beat, where nothing pauses: the CPU must not fight his decider.
+func test_a_pad_pulled_in_the_beat_of_a_tie_stands_idle_in_the_decider() -> void:
+	InputReader.seats[1] = 4
+	var game := _fight()
+	for i in 2:
+		game.sim.fighters[i].lives = 0
+	_tick(game, 20)
+	game._on_pad(4, false)
+	_tick(game, Main.RESULTS_AT)
+	assert_true(game.sim.rules.sudden)
+	assert_false(game._is_cpu(1), "nobody's seat, not the CPU's")
+	_end(game, [1])
+	game._confirm()
+	assert_true(game._is_cpu(1), "the next match: the CPU's, as after any other")
+	await wait_process_frames(1)
+
+
+## A third pad pressed in a fight that ends in a tie waits past the decider: its results open, and the next match has three.
+func test_a_joined_pad_waits_past_the_decider() -> void:
+	var game := _fight()
+	game._joining = 3
+	for i in 2:
+		game.sim.fighters[i].lives = 0
+	_tick(game, 20 + Main.RESULTS_AT)
+	assert_true(game.sim.rules.sudden)
+	assert_eq(game.sim.fighters.size(), 2, "the decider is the tied two's")
+	_end(game, [1])
+	assert_not_null(game.results, "and it ends")
+	game._confirm()
+	assert_eq(game.sim.fighters.size(), 3)
+	await wait_process_frames(1)
+
+
+## A Time match that ties: after its decider the rows are the first match's, so its score is too.
+func test_a_time_ties_results_keep_the_score() -> void:
+	var game := _game()
+	game.rules = MatchRules.new()
+	game.rules.mode = MatchRules.Mode.TIME
+	MatchClock.minutes = 1
+	game._close_menu()
+	game._restart()
+	for i in 2:
+		game.sim.score[i] = 2
+	game.sim.frame = game.sim.time_frames
+	_tick(game, 5 + Main.RESULTS_AT)
+	assert_true(game.sim.rules.sudden)
+	_end(game, [1])
+	assert_string_contains(_labels(game.results), "Score +2")
+	await wait_process_frames(1)
+
+
+## A pad that joined mid-fight is in the next match: a new set. The same people: whose turn the stage is stays.
+func test_a_joined_player_starts_a_new_set() -> void:
+	var rules := MatchRules.new()
+	rules.first_to = 3
+	var game := _fight(rules)
+	_end(game, [1])
+	assert_eq(Array(game.wins), [1, 0, 0, 0])
+	game._joining = 3
+	game._confirm()
+	assert_eq([game.sim.fighters.size(), Array(game.wins)], [3, [0, 0, 0, 0]])
+	await wait_process_frames(1)
+
+
 ## Online the player in charge starts the decider, as a rematch for the tied seats; Enter during its beat is no plain
 ## rematch, and the match after it is one as picked again.
 func test_a_tie_online_starts_one_decider_for_both() -> void:

@@ -127,6 +127,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_pressed() and not event.is_echo() and not _ask.visible:
 			ask()
 		return
+	var first: Button = (_ask.get_child(2) if _ask.visible else _leave if rows.is_empty() else _list.get_child(0)) as Button
+	if Menu.refocus(event, get_viewport(), first):
+		return
 	Menu.wasd(event, get_viewport())
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 

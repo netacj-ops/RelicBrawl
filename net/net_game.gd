@@ -534,6 +534,8 @@ func _start(others: PackedInt32Array) -> void:
 	if _seats.is_empty():  # the room's first match
 		_room_start = rules.start.duplicate()
 		_room_teams = rules.teams.duplicate()
+	elif rules.stage_pick == MatchRules.StagePick.RANDOM and not rules.sudden:  # the rules' Random: another stage each match
+		stage_id = StageSelect.draw(stage_id)
 	_reseat(seats)
 	rules.alts = worn
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": _delay(seats),

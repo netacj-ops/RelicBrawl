@@ -277,6 +277,28 @@ func test_local_plays_rules_and_cpu_levels_stay_out_of_solo() -> void:
 	assert_eq(g.sim.rules.launch, 200)
 
 
+## A pad that was seated as player 2 is still his: it is read, and pulled out it does not stop the CPU's fighter.
+func test_any_pad_plays_a_solo_fight() -> void:
+	InputReader.seats[1] = 4
+	var g := _game()
+	Trials.begin("glass")
+	_solo(g)
+	assert_true(g._is_cpu(1))
+	if Bindings.rumble(0):
+		assert_eq(g._pads_of(0), [4])
+	g._on_pad(4, false)
+	assert_eq(g._unplugged, [] as Array[int])
+	assert_not_null(g.pause, "it pauses")
+	InputReader.seats[1] = -1
+	g._pad_join(5)
+	InputReader.seats.assign([-1, -1, 6, -1])
+	var foes: int = g.count
+	g._pad_join(7)
+	assert_eq(g.count, foes, "no more fighters than the mode has")
+	InputReader.seats.assign([-1, -1, -1, -1])
+	g._open_menu()
+
+
 func test_leaving_in_mid_fight_keeps_local_plays_seats() -> void:
 	for seats: int in [2, 4]:
 		var g := _game()

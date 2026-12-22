@@ -185,7 +185,7 @@ func _process(_delta: float) -> void:
 	draw_size.busy = not _warming.is_empty()
 	if draw_size.busy:
 		_warm_some()
-	elif (title != null or menu != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
+	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
 		_figure_at += 1
 		if id != FighterSelect.RANDOM:
@@ -215,7 +215,7 @@ func _top_screen() -> String:
 	for pair: Array in [[menu, "menu"], [ruler, "fighters"], [controls, "controls"], [guide, "controls"], [credits, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
 		if pair[0] != null:
 			return pair[1]
-	return "fight"
+	return "menu" if is_instance_valid(Replays.screen) else "fight"  # the replay list
 
 
 func _ready() -> void:
@@ -368,6 +368,7 @@ func _open_menu() -> void:
 	menu.credits.connect(_open_credits)
 	menu.back.connect(_open_title)  # Esc on the menu: the title, the screen before it (play audit #14)
 	add_child(menu)
+	_figure_at = 0  # a fight since then has dropped the standing drawings (FramePlayer.keep)
 
 
 ## The pause panel: Esc or Start in a running local fight (MVP §2.5).
@@ -608,6 +609,7 @@ func _pick_rules(hosting := false) -> void:
 	shown.lives = lives_arg
 	shown.time = MatchClock.minutes * 3600
 	ruler = RulesScreen.new(shown, tuning.lives)
+	ruler.online = hosting
 	ruler.done.connect(func() -> void:
 		var picked: MatchRules = ruler.rules
 		lives_arg = picked.lives
@@ -648,7 +650,7 @@ func _new_match() -> void:
 		if Array(net._seats) != _room:
 			_end_set()
 		_room = Array(net._seats)
-	if sim.rules.sudden:
+	if sim.rules.sudden and solo != "replay":  # a decider that is watched is a match of its own
 		_deciders += 1
 	else:
 		_deciders = 0
@@ -663,7 +665,7 @@ func _new_match() -> void:
 
 ## A step's events to the match's numbers; a decider's are not counted: the results show the first match's.
 func _heard(events: Array[Dictionary]) -> void:
-	if not sim.rules.sudden:
+	if not sim.rules.sudden or solo == "replay":
 		stats.heard(events)
 
 
@@ -988,9 +990,13 @@ func _restart() -> void:
 	if _want > 0:
 		count = _want
 		_want = 0
-	count = maxi(count, _joining)  # pads that joined mid-fight (_pad_join)
-	_joining = 0
-	_unplugged.clear()
+	if _decide.is_empty():  # a sudden death is between the tied seats: who joined waits for the match after it
+		count = maxi(count, _joining)  # pads that joined mid-fight (_pad_join)
+		_joining = 0
+	if sim != null and count != sim.fighters.size():
+		wins.fill(0)  # more or fewer players: a new set
+	if _decide.is_empty():  # a decider is the same fight: who has no pad stands idle in it too
+		_unplugged.clear()
 	if not _seed_given and DisplayServer.get_name() != "headless" and not OS.has_feature("movie"):  # a test or a film (--write-movie) is the same match every run
 		seed_value = randi()  # each local match its own dice, the CPU's too (Bot._salt); the F1 overlay shows it, seed=N plays it again
 	var lives: int = Training.LIVES if Training.on else (lives_arg if lives_arg > 0 else tuning.lives)
@@ -1153,8 +1159,8 @@ func _pad_join(device: int) -> bool:
 		return false
 	_unplugged.erase(s)
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
-	if s >= count and net == null:
-		if sim.winner() == -1 and (pause != null or _held or versus != null or not _screen_open()):
+	if s >= count and net == null and solo == "":
+		if (not _counted) if sim.winner() != -1 else (pause != null or _held or versus != null or not _screen_open()):  # won, but its results are still to come
 			_joining = maxi(_joining, s + 1)
 			hud.show_message("Gamepad joined: P%d joins the next match" % (s + 1))
 			return true
@@ -1170,8 +1176,8 @@ func _on_pad(device: int, connected: bool) -> void:
 		var s: int = InputReader.leave(device)
 		if s >= 0:
 			hud.show_message("P%d's gamepad unplugged: plug it in and press a button" % (s + 1), 300)
-			if net == null and s < count and sim.winner() == -1:  # as on Ultimate: the fight pauses (audit #34)
-				if not s in _unplugged:
+			if net == null and s < count and (sim.winner() == -1 or _ties()):  # as on Ultimate: the fight pauses (audit #34)
+				if solo == "" and not s in _unplugged:  # alone, every pad is his: the seat's fighter is the CPU's
 					_unplugged.append(s)
 				_close_versus()
 				_try_pause(s)
@@ -1243,7 +1249,8 @@ func _show_results() -> void:
 	if decider:
 		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
 		if _first.is_empty():  # at once: online the decider may start here before this screen's beat is over
-			_first = {"rows": ResultsScreen.placings(sim, sim.start_lives), "frames": _fight_frames()}
+			_first = {"rows": ResultsScreen.placings(sim, sim.start_lives), "frames": _fight_frames(),
+					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
 		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
 	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip):
@@ -1341,7 +1348,7 @@ func _tell_match() -> Dictionary:
 			"won": w >= 0 and (i == w or (teams and sim.rules.teams[i] == sim.rules.teams[w]))})
 	match_over.emit({"winner": w, "frames": frames, "stage": stage_id, "mode": sim.rules.mode,
 		"solo": "training" if Training.on else solo, "seats": seats})
-	return {"stats": stats, "frames": frames, "header": header, "rows": rows}
+	return {"stats": stats, "frames": frames, "header": header, "rows": rows, "score": _first.get("score")}
 
 
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
@@ -1349,7 +1356,9 @@ func _open_results() -> void:
 	var w: int = sim.winner()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}
-	results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
+	var colours: Array[Color] = []  # with teams the team's, as on the HUD
+	colours.assign(range(count).map(hud.seat_colour))
+	results = ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
 	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
 	if results._figure != null:
 		results._figure.set_light({})  # the shader, unlit: it swaps the colours
@@ -1406,7 +1415,8 @@ func _advance() -> void:
 				elif _is_cpu(i):
 					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 				else:
-					inputs[i] = InputReader.read(i, sim.fighters[i].hitlag > 0)
+					var frozen: bool = sim.fighters[i].hitlag > 0
+					inputs[i] = InputReader.read(i, frozen) if solo == "" else InputReader.read_online(frozen)  # alone he plays with whatever he holds
 		Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
 		Replays.record(self, inputs)
 		sim.step(inputs)
@@ -1451,6 +1461,8 @@ func _pads_of(i: int) -> Array:
 	if net != null:
 		var mine: bool = net.session != null and i == net.session.local and Bindings.rumble(0)  # his name's own switch, or everybody's
 		return InputReader.seats.filter(func(device: int) -> bool: return device >= 0) if mine else []
+	if solo != "" and i == 0:
+		return InputReader.seats.filter(func(device: int) -> bool: return device >= 0) if Bindings.rumble(0) else []
 	return [InputReader.seats[i]] if i < InputReader.seats.size() and InputReader.has_pad(i) and not _is_cpu(i) and Bindings.rumble(i) else []
 
 

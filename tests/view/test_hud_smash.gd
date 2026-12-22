@@ -167,6 +167,17 @@ func test_a_lens_below_the_screen_stands_over_the_cards() -> void:
 	assert_eq(two.lens(0).at.y, Hud.VIEW.y - Hud.LENS_IN, "no card there: at the foot as before")
 
 
+func test_a_lens_at_the_top_stands_under_the_clock_and_the_corner() -> void:
+	var clocked := _hud(2, 3, MatchClock.frames(3))
+	var plain := _hud()
+	for hud: Recorder in [clocked, plain]:
+		hud.lens_of = func(_i: int) -> Array: return _drawing()
+		_put(hud.sim.fighters[1], Vector2(240, -10))
+	assert_eq([clocked.lens(1).at.y, plain.lens(1).at.y], [Hud.LENS_TOP, Hud.LENS_IN])
+	plain.corner = "Replay"
+	assert_eq(plain.lens(1).at.y, Hud.LENS_TOP)
+
+
 func test_the_pause_camera_hides_lenses_arrows_and_the_tally() -> void:
 	var hud := _hud()
 	hud.lens_of = func(_i: int) -> Array: return _drawing()
@@ -325,6 +336,7 @@ func test_teams_wear_seat_ones_and_seat_twos_colours() -> void:
 	hud.lens_of = func(_i: int) -> Array: return _drawing()
 	_put(hud.sim.fighters[2], Vector2(-10, 150))
 	assert_eq(hud.lens(2).colour, COLOURS[1], "his lens too")
+	assert_eq(hud._won(1), "TEAM B WINS", "as the results say it")
 
 
 func test_a_sets_wins_are_dots_under_the_card() -> void:

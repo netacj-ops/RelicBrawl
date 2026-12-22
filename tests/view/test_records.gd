@@ -116,6 +116,11 @@ func test_every_value_of_the_file_is_checked() -> void:
 	file.close()
 	Records.load_file()
 	assert_eq(Records.data, Records.blank(), "a broken file: nothing kept, no error")
+	assert_true(Records.save_file())
+	assert_eq(FileAccess.get_file_as_string(Records.path + ".bad"), "{\"players\": {\"ACE\": ", "but a copy stays when the next match is saved")
+	DirAccess.remove_absolute(Records.path + ".bad")
+	assert_false(FileAccess.file_exists(Records.path + ".tmp"))
+	assert_true(JSON.parse_string(FileAccess.get_file_as_string(Records.path)) is Dictionary)
 
 
 func test_the_solo_bests() -> void:

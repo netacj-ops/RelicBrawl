@@ -21,8 +21,8 @@ const LINE := 16.0
 const LABEL_X := 250.0
 const VALUE_X := 520.0
 const STICK := 0.6
-const KEYS_HINT := "Up, Down: row      Left, Right: change      Enter or Attack: go on      S: save the set      Esc or Special: back"
-const PAD_HINT := "D-pad or stick: row and change      Right button or Start: go on      Top button: save the set      Bottom button: back"
+const KEYS_HINT := "Up, Down: row      Left, Right: change      Enter or Attack: go on      S on Rule set: save      Esc or Special: back"
+const PAD_HINT := "D-pad or stick: row and change      Right button or Start: go on      Top button on Rule set: save      Bottom button: back"
 
 ## "" keeps no file: headless (tests) and film runs, as view/main.gd's last picks.
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://rules.json"
@@ -30,6 +30,7 @@ static var sets: Array = []  # SETS dictionaries (MatchRules.to_dict)
 static var shown_set := 0  # 0 = Standard, 1 to SETS: the set the last row shows
 
 var rules: MatchRules  # what the rows show; view/main.gd takes it on `done`
+var online := false  # Host online's (view/main.gd _pick_rules)
 var cursor := 0
 var note := ""  # "Saved to Rules 2"
 var _picking := false  # a set was just named on the last row and not loaded: a confirm there loads it
@@ -53,6 +54,11 @@ func _init(from: MatchRules, default_lives := 3) -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.draw.connect(_draw_screen)
 	add_child(_canvas)
+	var ends := HBoxContainer.new()  # for the mouse; under the last of the 22 rows that can show
+	ends.position = Vector2(VALUE_X, 450)
+	add_child(ends)
+	Menu.add_button(ends, "Go on", _go.bind(true)).focus_mode = Control.FOCUS_NONE
+	Menu.add_button(ends, "Back", _go.bind(false)).focus_mode = Control.FOCUS_NONE
 	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
 
 
@@ -88,18 +94,22 @@ static func save_file(last: MatchRules) -> void:
 		file.close()
 
 
-## A decider is one match's, never a saved rule; and a time match has a clock.
+## A decider is one match's, never a saved rule; a time match has a clock; teams and handicap have a value a seat.
 static func _plain(r: MatchRules) -> MatchRules:
 	r.sudden = false
 	r.seats = PackedInt32Array()
 	if r.mode == MatchRules.Mode.TIME and r.time == 0:
 		r.time = Sim.TIME_DEFAULT
+	if not r.teams.is_empty():
+		r.teams = r.teams + PackedInt32Array([0, 1, 0, 1]).slice(r.teams.size())
+	if not r.start.is_empty():
+		r.start = r.start + PackedInt32Array([0, 0, 0, 0]).slice(r.start.size())
 	return r
 
 
 ## The rules of set `n`, 0 = Standard.
 static func _set_rules(n: int) -> MatchRules:
-	return MatchRules.new() if n == 0 else MatchRules.from_dict(sets[n - 1])
+	return MatchRules.new() if n == 0 else _plain(MatchRules.from_dict(sets[n - 1]))
 
 
 ## Whether the rows are set `n`'s. The colours are the fighter select's, not a row.
@@ -177,7 +187,8 @@ func value(id: String) -> String:
 		"launch":
 			return "%d.%d" % [rules.launch / 100, rules.launch % 100 / 10]
 		"stage_pick":
-			return PICKS[rules.stage_pick]
+			var by_turn: bool = rules.stage_pick in [MatchRules.StagePick.TURNS, MatchRules.StagePick.LOSER]
+			return PICKS[rules.stage_pick] + (" (offline)" if online and by_turn else "")  # a room keeps its host's stage
 		"hazards":
 			return _on(rules.hazards)
 		"pause":
@@ -250,8 +261,10 @@ func move(d: int) -> void:
 	_canvas.queue_redraw()
 
 
-## The rows into the numbered set shown; Standard takes none.
+## The rows into the numbered set shown, on its own row only; Standard takes none.
 func save_set() -> void:
+	if rows()[cursor] != "set":
+		return
 	if shown_set == 0:
 		note = "Standard cannot be changed: pick Rules 1 to %d" % SETS
 	else:

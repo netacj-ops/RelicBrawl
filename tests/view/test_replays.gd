@@ -108,6 +108,7 @@ func test_a_600_frame_cpu_match_saved_loaded_and_played_gives_the_same_checksums
 	assert_eq(game.stage_id, "temple")
 	assert_null(Replays.play_sim)
 	assert_true(Replays.screen is ReplayScreen, "back on the list")
+	assert_eq(game._top_screen(), "menu", "no fight: the menu's music")
 	var frame: int = game.sim.frame
 	game._advance()
 	assert_eq(game.sim.frame, frame, "the fight behind the list stands")
@@ -247,6 +248,31 @@ func test_a_sudden_deaths_replay_says_it_is_only_that() -> void:
 	Replays.last.rules = {"sudden": true}
 	Replays.on_match_over({}, main)
 	assert_eq(results.get("more")[0][0], "Save replay of the sudden death")
+
+
+func test_a_watched_sudden_death_counts_its_own_numbers() -> void:
+	var game: Node2D = _saved(60)[0]
+	var r: Dictionary = Replays.read(Replays.files()[0])
+	r.rules["sudden"] = true
+	Replays.watch(game, r)
+	assert_true(game.sim.rules.sudden)
+	var ko: Array[Dictionary] = [{"type": "ko", "player": 1, "target": 1, "attacker": 0}]
+	game._heard(ko)
+	assert_eq([game.stats.falls[1], game._deciders], [1, 0])
+
+
+## A click on the backdrop drops the focus: the next key finds a row again, and does nothing else.
+func test_a_key_finds_the_list_again_after_a_click_beside_it() -> void:
+	Replays.open(_saved(60)[0])
+	var screen: ReplayScreen = Replays.screen
+	await wait_process_frames(2)
+	get_viewport().gui_release_focus()
+	var e := InputEventKey.new()
+	e.keycode = KEY_DOWN
+	e.physical_keycode = KEY_DOWN
+	e.pressed = true
+	screen._input(e)
+	assert_eq(get_viewport().gui_get_focus_owner(), screen._list.get_child(0))
 
 
 ## A game that watches a saved match, for the tests that need parts 4 and 7 and the README's join lines; null without
@@ -435,7 +461,7 @@ func test_the_list_shows_date_fighters_stage_and_length_and_deletes_only_on_yes(
 	DirAccess.rename_absolute(path, _dir + "/20261222_053607.json")
 	_write({"build": "x"}, "20240101_101010")
 	assert_eq(Replays.row_text(Replays.read(_dir + "/20261222_053607.json", false)),
-		"2026-12-22 05:36   Ronin (CPU) v Gladiator (CPU)   Fjord   0:02")
+		"2026-12-22 05:36   Ronin (CPU) v Gladiator (CPU)   Frozen Fjord   0:02")
 	Replays.open(game)
 	var screen: ReplayScreen = Replays.screen
 	assert_eq(screen.rows.size(), 2)

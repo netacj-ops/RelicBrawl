@@ -119,6 +119,7 @@ func test_the_sets_are_saved_loaded_and_standard_is_kept() -> void:
 	RulesScreen.path = "user://test_rules_%d.json" % OS.get_process_id()
 	var s := _screen()
 	s.change("launch", 1)
+	s.cursor = s.rows().size() - 1
 	s.save_set()
 	assert_string_contains(s.note, "Standard cannot")
 	assert_eq(s.value("set"), "Custom", "the rows are no set's")
@@ -161,6 +162,45 @@ func test_the_sets_are_saved_loaded_and_standard_is_kept() -> void:
 	again.change("set", 1)
 	_key(again, KEY_ENTER)
 	assert_eq([again.rules.launch, again.rules.pause], [120, false], "loaded on the screen")
+
+
+func test_s_saves_on_the_set_row_only() -> void:
+	var s := _screen()
+	RulesScreen.shown_set = 1
+	s.change("launch", 1)
+	_key(s, KEY_S)
+	assert_eq(MatchRules.from_dict(RulesScreen.sets[0]).launch, 100, "on another row S is only a key")
+	s.cursor = s.rows().size() - 1
+	_key(s, KEY_S)
+	assert_eq(MatchRules.from_dict(RulesScreen.sets[0]).launch, 110)
+
+
+func test_a_file_with_too_few_seats_is_filled_up() -> void:
+	var short := MatchRules.new()
+	short.teams = PackedInt32Array([1])
+	short.start = PackedInt32Array([50, 20])
+	var s := _screen(short)
+	assert_eq([Array(s.rules.teams), Array(s.rules.start)], [[1, 1, 0, 1], [50, 20, 0, 0]])
+	assert_eq([_values(s).get("Team of P4"), _values(s).get("Start damage P4")], ["B", "0 %"])
+	RulesScreen.sets[0] = short.to_dict()
+	assert_eq(RulesScreen._set_rules(1).teams.size(), 4, "a saved set too")
+
+
+func test_the_mouse_has_go_on_and_back_under_the_longest_list() -> void:
+	var s := _screen()
+	s.change("mode", 2)
+	s.change("teams", 1)
+	s.change("handicap", 1)
+	await wait_process_frames(2)
+	var ends: Array = s.find_children("*", "Button", true, false)
+	assert_eq(ends.map(func(b: Button) -> String: return b.text), ["Go on", "Back"])
+	for b: Button in ends:
+		var r: Rect2 = b.get_global_rect()
+		assert_true(r.position.y >= RulesScreen.TOP + (s.rows().size() - 1) * RulesScreen.LINE + 3.0 and r.end.y <= 506.0, "clear of the rows and the hints: %s" % r)
+	ends[0].pressed.emit()
+	assert_signal_emit_count(s, "done", 1)
+	ends[1].pressed.emit()
+	assert_signal_emit_count(s, "back", 1)
 
 
 func test_a_bad_file_is_clamped_and_headless_writes_none() -> void:

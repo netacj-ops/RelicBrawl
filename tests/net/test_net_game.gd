@@ -880,6 +880,26 @@ func test_the_hosts_rules_reach_every_sim_and_a_guest_clamps_them() -> void:
 	assert_eq(_games[0].time_frames, 0, "a limit inside the countdown: no clock")
 
 
+## The rules' stage choice Random: another stage each match, the same for all; a decider stays where the tie was.
+func test_random_stages_change_from_match_to_match() -> void:
+	_open(2)
+	_run(60)
+	_games[0].stage_id = "temple"
+	_games[0].rules.stage_pick = MatchRules.StagePick.RANDOM
+	_games[0].confirm()
+	_run(30)
+	assert_eq([_games[0].stage_id, _games[1].stage_id], ["temple", "temple"], "the first: as drawn before the room")
+	_games[0].rules.sudden = true
+	_games[0].rules.seats = PackedInt32Array([0, 1])
+	_games[0]._start(PackedInt32Array([1]))
+	_run(30)
+	assert_eq(_games[1].stage_id, "temple", "the decider")
+	_games[0]._start(PackedInt32Array([1]))
+	_run(30)
+	assert_ne(_games[0].stage_id, "temple")
+	assert_eq(_games[1].stage_id, _games[0].stage_id)
+
+
 ## A decider (MatchRules.sudden) is a start message like any rematch's: the rules in it name who fights. Its seats
 ## are the last match's fighters, so with a player more or fewer it is a plain rematch.
 func test_a_decider_rides_the_rematchs_start_message() -> void:

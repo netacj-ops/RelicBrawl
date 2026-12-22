@@ -276,6 +276,22 @@ func test_the_sound_test_plays_every_piece_and_effect() -> void:
 	m.queue_free()  # the next Music.follow() makes its own
 
 
+func test_the_sound_test_takes_wasd_and_finds_its_buttons_again() -> void:
+	var page: SoundTest = add_child_autofree(SoundTest.new())
+	await wait_process_frames(3)
+	var press := func(code: Key) -> void:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = true
+		page._input(e)
+	press.call(KEY_D)
+	assert_ne(get_viewport().gui_get_focus_owner(), page._first, "D: to the right")
+	get_viewport().gui_release_focus()
+	press.call(KEY_DOWN)
+	assert_eq(get_viewport().gui_get_focus_owner(), page._first, "after a click on the backdrop")
+
+
 ## All that is not inside a list is on the 960 x 540 screen, clear of the hint bar at the foot (y = 506).
 func _assert_fits(page: SoundTest, when: String) -> void:
 	for c: Control in page.find_children("*", "Control", true, false):

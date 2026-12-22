@@ -658,6 +658,11 @@ func test_a_pad_joining_mid_fight_waits_for_the_next_match() -> void:
 	game.sim.fighters[1].lives = 0
 	game.sim.fighters[1].state = Fighter.State.OUT
 	start.device = 8
+	game._pad_join(8)
+	assert_eq([game.count, game.sim.winner()], [2, 0], "won, not told yet: the match is still counted")
+	InputReader.leave(8)
+	game._joining = 0
+	game._counted = true  # as the results opening leaves it
 	game._unhandled_input(start)
 	assert_true(game.sim.winner() == -1 and game.count == 3, "after a win a new pad's Start starts the bigger fight")
 	assert_null(game.pause, "unpaused")

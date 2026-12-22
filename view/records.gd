@@ -35,19 +35,24 @@ static func read() -> Dictionary:
 static func load_file() -> void:
 	_read = true
 	data = blank()
+	if path == "" or not FileAccess.file_exists(path):
+		return
 	var json := JSON.new()
-	if path != "" and FileAccess.file_exists(path) and json.parse(FileAccess.get_file_as_string(path)) == OK:
+	if json.parse(FileAccess.get_file_as_string(path)) == OK:
 		data = clean(json.data)
+	else:
+		DirAccess.copy_absolute(path, path + ".bad")  # the next match writes over it
 
 
 static func save_file() -> bool:
 	if path == "":
 		return false
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)  # whole first, then in the old one's place
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(data))
-	return true
+	var whole: bool = file.store_string(JSON.stringify(data))
+	file.close()
+	return whole and DirAccess.rename_absolute(path + ".tmp", path) == OK
 
 
 ## A whole number from 0 to TOP, or 0: JSON hands every number over as a float.

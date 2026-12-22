@@ -18,6 +18,7 @@ var sound := Sfx.new()  # its own voices, on the SFX bus as the fight's
 var playing := ""  # "piece/row" of the music held, or "" (tests)
 var last := ""  # the last effect played (tests)
 var _armed: BaseButton = null
+var _first: Button = null
 
 
 func _init() -> void:
@@ -28,7 +29,6 @@ func _init() -> void:
 	box.add_child(sides)
 	var music := VBoxContainer.new()
 	_scroll(sides).add_child(music)
-	var first: Button = null
 	for id: String in pieces():
 		var line := HBoxContainer.new()
 		var title := Label.new()
@@ -39,8 +39,8 @@ func _init() -> void:
 		line.add_child(title)
 		for row: String in ROWS:
 			var b: Button = Menu.add_button(line, row, play_music.bind(id, ROWS[row]))
-			if first == null:
-				first = b
+			if _first == null:
+				_first = b
 		music.add_child(line)
 	Menu.add_button(music, "Stop the music", stop)
 	var grid := GridContainer.new()
@@ -54,7 +54,9 @@ func _init() -> void:
 	var leave: Button = Menu.add_button(end, "Back", _leave)
 	PausePanel.add_sound(end, func(place: float, bus: String) -> void: Music.set_volume(bus, place), 110)
 	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
-	(first if first != null else leave).grab_focus.call_deferred()
+	if _first == null:
+		_first = leave
+	_first.grab_focus.call_deferred()
 
 
 ## A list that scrolls down with the focus.
@@ -110,4 +112,7 @@ func _input(event: InputEvent) -> void:
 			Tempest.Sound.play("back")
 			_leave()
 		return
+	if Menu.refocus(event, get_viewport(), _first):
+		return
+	Menu.wasd(event, get_viewport())
 	_armed = Menu.pad_confirm(event, get_viewport(), _armed)

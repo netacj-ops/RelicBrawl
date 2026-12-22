@@ -224,7 +224,8 @@ static func row_text(r: Dictionary) -> String:
 	var who := PackedStringArray()
 	for i in r.fighters.size():
 		who.append("%s (%s)" % [FighterSelect.shown(r.fighters[i]), r.names[i]])
-	return "%s   %s   %s   %d:%02d" % [date, " v ".join(who), String(r.stage).capitalize(), r.frames / 3600, r.frames / 60 % 60]
+	var stage: Dictionary = StageView.info(r.stage)
+	return "%s   %s   %s   %d:%02d" % [date, " v ".join(who), stage.get("short", stage.get("name", r.stage)), r.frames / 3600, r.frames / 60 % 60]
 
 
 ## How many sim steps this frame takes: one in a fight; a watched replay by its speed, none while its panel is open.

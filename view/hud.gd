@@ -54,6 +54,7 @@ const PULSE_FRAMES := 40
 ## What the screen tells besides (the Smash gaps, smash/PLAN.md part 5): each behind its one switch.
 const LENS := true  # a fighter off screen shows in a round lens at the edge, his own drawing at half size; false: the old arrow
 const LENS_IN := 56.0  # view px the lens's centre keeps inside the screen's edge (28 px of the 480 x 270 screen)
+const LENS_TOP := 90.0  # and from the top edge while the clock or the corner's words stand there: its big ring clears both
 const LENS_R := 44.0  # its radius at the screen's edge (22)
 const LENS_R_FAR := 28.0  # and at the blast line (14)
 const LENS_WARN := 0.75  # of the way to the blast line: from here its ring is RED, thicker and edged in white (seat 1's own colour is a red)
@@ -378,6 +379,14 @@ func seat_colour(i: int) -> Color:
 	return Tempest.seat_colour(colours, teams if teams is PackedInt32Array else PackedInt32Array(), i)
 
 
+## The winner's line, as the results name him: with teams his team.
+func _won(w: int) -> String:
+	var teams: Variant = rule(&"teams", null)
+	if teams is PackedInt32Array and w < teams.size():
+		return "TEAM %s WINS" % "AB"[teams[w]]
+	return "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()
+
+
 ## The set's wins of fighter i, or with teams of his team: `wins` as the match flow counts it.
 func set_wins(i: int) -> int:
 	var teams: Variant = rule(&"teams", null)
@@ -443,7 +452,7 @@ func lens(i: int) -> Dictionary:
 	var mid := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)
 	var way: float = lens_way(mid)
 	var r: float = lerpf(LENS_R, LENS_R_FAR, way)
-	var at: Vector2 = (_still() * mid).clamp(Vector2(LENS_IN, LENS_IN), VIEW - Vector2(LENS_IN, LENS_IN))
+	var at: Vector2 = (_still() * mid).clamp(Vector2(LENS_IN, LENS_TOP if corner != "" or MatchClock.text(sim) != "" else LENS_IN), VIEW - Vector2(LENS_IN, LENS_IN))
 	var warn: bool = way >= LENS_WARN
 	return {at = _over_cards(i, at, r), r = r, colour = RED if warn else seat_colour(i), warn = warn, drawing = drawing}
 
@@ -587,11 +596,11 @@ func _paint() -> void:
 			_band(Rect2(0, 196, VIEW.x, 120), 0.55 * out)
 			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else ("TIME" if sim.timed_out() else "GAME"), 64, Color(Tempest.GOLD, out), game_age - GAME_AT)
 		if w >= 0 and game_age >= NAME_AT:
-			var won: String = "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()
+			var won: String = _won(w)
 			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(seat_colour(w).lightened(0.45), out), true)
 	elif w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
-		var won: String = "DRAW" if w == -2 else "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()  # as the results name him
+		var won: String = "DRAW" if w == -2 else _won(w)
 		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else seat_colour(w).lightened(0.45), true)
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
 
