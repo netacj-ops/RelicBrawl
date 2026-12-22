@@ -314,6 +314,7 @@ func _reopen() -> void:
 	for seat: int in _gone:
 		_links.erase(seat)
 		_picks.erase(seat)
+		_has.erase(seat)
 		_names.erase(seat)
 		_heard.erase(seat)  # a rejoin on his seat is heard afresh
 
@@ -517,6 +518,16 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 		session.read_packet(_seats.find(seat), data)
 
 
+## The host's: what a guest in the lobby, or in the room reopened after a match, says of himself.
+func _guest_said(seat: int, msg: Dictionary) -> void:
+	_links[seat] = int(msg.links) if msg.links is float else -1
+	_has[seat] = (msg.has as Array).slice(0, 64) if msg.get("has") is Array else []
+	if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
+		_picks[seat] = msg.fighter
+	if msg.get("name") is String:
+		_names[seat] = PlayerNames.clean(msg.name)
+
+
 ## A control message from another player's machine: every field is checked before use.
 func _control(seat: int, msg: Dictionary) -> void:
 	if msg.get("ping") is float:
@@ -527,12 +538,7 @@ func _control(seat: int, msg: Dictionary) -> void:
 		return
 	if session == null:
 		if net.me == 0 and msg.get("links") is float:
-			_links[seat] = int(msg.links)
-			_has[seat] = (msg.has as Array).slice(0, 64) if msg.get("has") is Array else []
-			if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
-				_picks[seat] = msg.fighter
-			if msg.get("name") is String:
-				_names[seat] = PlayerNames.clean(msg.name)
+			_guest_said(seat, msg)
 		elif seat == 0 and msg.has("started"):
 			_end("The match started without you")  # his link opened after the host pressed start
 		elif seat == 0:
@@ -542,11 +548,7 @@ func _control(seat: int, msg: Dictionary) -> void:
 		if msg.has("links") and _reopened and net.me == 0:  # he joined the reopened room: he plays the rematch
 			if not _links.has(seat):
 				notice = "Player %d joined for the rematch" % (seat + 1)
-			_links[seat] = int(msg.links) if msg.links is float else -1
-			if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
-				_picks[seat] = msg.fighter
-			if msg.get("name") is String:
-				_names[seat] = PlayerNames.clean(msg.name)
+			_guest_said(seat, msg)
 		elif msg.has("links"):
 			_tell(seat, {"started": 1})  # still in the lobby: told, or he waits for the host for ever
 		return
