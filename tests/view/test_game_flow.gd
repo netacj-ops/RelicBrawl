@@ -180,6 +180,7 @@ func test_f2s_freeze_ends_with_a_rematch_a_new_stage_or_going_online() -> void:
 	assert_eq(game.sim.frame, 1, "so does a fight on a stage picked after Esc")
 	_key(game, KEY_F2)
 	game.sim.fighters[1].lives = 0
+	game._counted = true  # his win is told (frozen, no tick tells it): before that a new pad waits for the rematch
 	InputReader.seats.assign([10, 11, -1, -1])  # two pads seated: a third one's Start joins seat 3, past the fighters
 	_pad(game, JOY_BUTTON_START)
 	_tick(game)
