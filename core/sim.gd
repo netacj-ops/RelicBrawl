@@ -186,6 +186,7 @@ func step(inputs: PackedInt32Array) -> void:
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
 	_push_in_air()
 	_push_on_ground(had)
+	_step_shots()
 	for f in fighters:
 		if f.state == Fighter.State.TEETER and f.ground >= 0 and f.x != stage.surface_end(f.ground, f.facing):
 			f._enter(Fighter.State.IDLE)  # pushed in from the edge; after both pushes, so one that puts him back does not restart it
@@ -538,6 +539,86 @@ func _resolve_clanks() -> void:
 			if (_clanked[k] >> t) & 1 != 0:
 				f.hit_mask |= 1 << t
 		f.hitlag = maxi(f.hitlag, _clank_lag[k])
+	_clank_shots()
+
+
+## Every thrown weapon flies on by its move's own speed, whatever its thrower does, until its time is up or it meets
+## the stage; then it rests where it is and is back in his hand.
+func _step_shots() -> void:
+	for i in fighters.size():
+		var f: Fighter = fighters[i]
+		if f.shot == 0:
+			continue
+		if f.shot_left < 0:
+			f.shot_left += 1
+			if f.shot_left == 0:
+				f.shot = 0
+				events.append({"type": "shot_back", "player": i, "x": f.x, "y": f.y})
+			continue
+		f.shot_age += 1
+		var by: Vector2i = _shot_step(f)
+		f.shot_x += by.x
+		f.shot_y += by.y
+		f.shot_left -= 1
+		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom:
+			f.shot = 0
+		elif f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
+				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom):
+			_spend_shot(i, "shot_end")
+
+
+static func _shot_step(f: Fighter) -> Vector2i:
+	var mv: Moves.Move = f._moves.get_move(f.shot)
+	for k in mv.movement.size():
+		var m: Vector3i = mv.movement[k]
+		if f.shot_age >= m.x and f.shot_age <= m.y:
+			return Vector2i(f.shot_dir * m.z, mv.rise[k].x)
+	return Vector2i.ZERO
+
+
+func _spend_shot(i: int, why: String) -> void:
+	var f: Fighter = fighters[i]
+	f.shot_left = -Fighter.SHOT_REST
+	events.append({"type": why, "player": i, "x": f.shot_x, "y": f.shot_y})
+
+
+## Fighter i's thrown weapon's hitboxes out now, as hitboxes(): each swept from where it was.
+func shot_boxes(i: int) -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	var f: Fighter = fighters[i]
+	if f.shot == 0 or f.shot_left < 0:
+		return out
+	var mv: Moves.Move = f._moves.get_move(f.shot)
+	var by: Vector2i = _shot_step(f)
+	for n in mv.hitboxes.size():
+		var h: Moves.Hitbox = mv.hitboxes[n]
+		if f.shot_age >= h.first and f.shot_age <= h.last:
+			var ax: int = f.shot_x + f.shot_dir * h.x * Fighter.SUB
+			var ay: int = f.shot_y + h.y * Fighter.SUB
+			out.append(PackedInt32Array([ax, ay, ax - by.x, ay - by.y, h.r * Fighter.SUB, n]))
+	return out
+
+
+## A thrown weapon that meets another one, or a blow not more than 9 % weaker, is spent; the blow goes on. All are
+## judged before any is spent: no port order.
+func _clank_shots() -> void:
+	var gone: Array[int] = []
+	for a in fighters.size():
+		for box in shot_boxes(a):
+			var f: Fighter = fighters[a]
+			var mv: Moves.Move = f._moves.get_move(f.shot)
+			var d: int = _blow(f, mv, mv.hitboxes[box[5]], 0, f.shot_mask)[2]
+			for t in fighters.size():
+				if t == a or a in gone:
+					continue
+				var g: Fighter = fighters[t]
+				if shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
+					gone.append(a)
+				elif g.hitlag == 0 and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
+						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
+					gone.append(a)
+	for a in gone:
+		_spend_shot(a, "shot_clank")
 
 
 ## After the hits: a clank's loser rebounds, unless a bystander's hit this frame took him out of his move. He could
@@ -555,8 +636,16 @@ func _apply_rebounds() -> void:
 ## A clanking hitbox's damage as a hit would deal it: charged, staled, before the 1v1 x1.2.
 func _clank_damage(f: Fighter, n: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
-	var b: int = Combat.charged(mv.hitboxes[n].damage, f.charge if mv.kind == Moves.Kind.SMASH else 0, false, tuning)
-	return Combat.staled(b, Combat.stale_factor(f.stale, f.move, f.hit_mask & Fighter.QUEUED != 0))
+	return _blow(f, mv, mv.hitboxes[n], f.charge, f.hit_mask)[2]
+
+
+## What hitbox h of his move mv deals: [charged, the stale factor, both]. A counter's answer gives back what he
+## caught, and a smash his ancestor repeats has both their blows.
+func _blow(f: Fighter, mv: Moves.Move, h: Moves.Hitbox, charge: int, mask: int, short_hop := false) -> PackedInt32Array:
+	var base: int = f.caught if h.answer else h.damage + (h.echo if f.ghost == 1 else 0)
+	var b: int = Combat.charged(base, charge if mv.kind == Moves.Kind.SMASH else 0, short_hop, tuning)
+	var s: int = Combat.stale_factor(f.stale, mv.id, mask & Fighter.QUEUED != 0)
+	return PackedInt32Array([b, s, Combat.staled(b, s)])
 
 
 ## The fighter whose head fighter i's feet are over, near enough to footstool ([07] 1.10), or -1. Only in the air
@@ -608,14 +697,21 @@ func _footstool(a: int, t: int) -> void:
 func _find_hits() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for a in fighters.size():
+		_find_hits_of(a, hitboxes(a), false, out)
+		if fighters[a].shot != 0:
+			_find_hits_of(a, shot_boxes(a), true, out)
+	return out
+
+
+## The hits of fighter a's own boxes, or of his thrown weapon's.
+func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Array[Dictionary]) -> void:
+	if not boxes.is_empty():
 		var f: Fighter = fighters[a]
-		var boxes := hitboxes(a)
-		if boxes.is_empty():
-			continue
-		var mv: Moves.Move = f._moves.get_move(f.move)
+		var mv: Moves.Move = f._moves.get_move(f.shot if thrown else f.move)
+		var mask: int = f.shot_mask if thrown else f.hit_mask
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == a or (f.hit_mask >> t) & 1 != 0 or (_clanked[a] >> t) & 1 != 0 or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == a or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
@@ -627,20 +723,18 @@ func _find_hits() -> Array[Dictionary]:
 			var box: PackedInt32Array = touch[0]
 			var hurt: PackedInt32Array = touch[1]
 			var h: Moves.Hitbox = mv.hitboxes[box[5]]
-			var b: int = Combat.charged(h.damage, f.charge if mv.kind == Moves.Kind.SMASH else 0,
-				f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, tuning)
-			var s: int = Combat.stale_factor(f.stale, f.move, f.hit_mask & Fighter.QUEUED != 0)
+			var blow: PackedInt32Array = _blow(f, mv, h, f.charge, mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL)
 			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
 			if not shield:
 				tx = clampi(box[0], mini(hurt[0], hurt[2]) - hurt[4], maxi(hurt[0], hurt[2]) + hurt[4])
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
-			out.append({"a": a, "t": t, "h": h, "n": box[5], "b": b, "s": s, "d": Combat.staled(b, s),
-				"a_percent": f.percent, "a_facing": f.facing, "a_x": f.x, "move": f.move, "kind": mv.kind,
-				"first": f.hit_mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
+			out.append({"a": a, "t": t, "h": h, "n": box[5], "b": blow[0], "s": blow[1], "d": blow[2],
+				"a_percent": f.percent, "a_facing": f.shot_dir if thrown else f.facing,
+				"a_x": f.shot_x - f.shot_dir * Fighter.HALF_W * 2 if thrown else f.x, "move": mv.id, "kind": mv.kind, "thrown": thrown,
+				"echo": Fighter.ECHO_LAG if h.echo > 0 and f.ghost == 1 and not thrown else 0, "first": mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
 				"parry": false, "broke": false})
-	return out
 
 
 ## The first of the attacker's hitboxes, in order, to touch one of the target's hurtboxes (the bubble, body, legs,
@@ -677,24 +771,27 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 		var target: Fighter = fighters[t]
 		var grounded: bool = target.ground >= 0
 		var crouch: bool = target.state == Fighter.State.CROUCH
+		if target.countering():
+			_catch_blow(found, t, victim_lag, attacker_lag)
 		var unhurt: bool = target.invincible()  # his hurtboxes' status 1: hits connect and do nothing to him
 		var broken: bool = _resolve_shield_hits(found, t, victim_lag, attacker_lag, rebound_from)
 		var p: int = target.percent
 		for r in found:
-			if r.t == t and not r.shield:
+			if r.t == t and not r.shield and not r.voided:
 				p += r.d
 		var best: Dictionary = {}
 		var dealt := 0  # the damage shown on him this frame: a held fighter's armour counts it
 		for r in found:
-			if r.t != t or r.shield:
+			if r.t != t or r.shield or r.voided:
 				continue
-			fighters[r.a].hit_mask |= (1 << t) | Fighter.LANDED
+			_mark(r, Fighter.LANDED)
 			if broken:
 				r.voided = true  # the shield broke this frame: the mask bit and nothing else
 				continue
 			var h: Moves.Hitbox = r.h
-			var lag_a: int = Combat.hitlag(r.d, h.hitlag, false, n, crouch, false, tuning)
-			attacker_lag[r.a] = maxi(attacker_lag[r.a], lag_a)
+			var lag_a: int = Combat.hitlag(r.d, h.hitlag, false, n, crouch, false, tuning) + r.echo
+			if not r.thrown:
+				attacker_lag[r.a] = maxi(attacker_lag[r.a], lag_a)
 			if unhurt:  # the event says 0 damage and 0 KB; its hitlag is the attacker's, the only freeze there is
 				r.shown = 0
 				r.kb = 0
@@ -706,7 +803,10 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			dealt += r.shown
 			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
-			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning)
+			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo
+			if h.gain:
+				fighters[r.a].coup = Fighter.COUP_FRAMES
+				events.append({"type": "coup", "player": r.a, "target": t, "x": r.x, "y": r.y})
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
 			if target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
 				_credit(t, r.a)  # the damage counts toward a KO
@@ -757,17 +857,57 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 	for a in n:  # written after every target, so the order they were applied in changes nothing
 		if not took_hit[a] and not rebound_from[a].is_empty():
 			fighters[a].rebound = rebound_from[a].rebound
-	for a in n:
+	for k in n * 2:  # each fighter's own blow, then his thrown weapon's
+		var a: int = k / 2
+		var thrown: bool = k % 2 == 1
 		var first: Dictionary = {}
 		var on_shield := true  # a shield entry if every connection this frame was on a shield
 		for r in found:
-			if r.a == a and not r.voided:
+			if r.a == a and r.thrown == thrown and not r.voided:
 				on_shield = on_shield and r.shield
 				if r.first and first.is_empty():
 					first = r
 		if not first.is_empty():
 			fighters[a].stale = Combat.push_stale(fighters[a].stale, first.move, on_shield)
-			fighters[a].hit_mask |= Fighter.QUEUED  # not set by a void record: that leaves nothing (the Fable audit's L2)
+			if not thrown:
+				fighters[a].hit_mask |= Fighter.QUEUED  # not set by a void record: that leaves nothing (the Fable audit's L2)
+		if thrown and found.any(func(r: Dictionary) -> bool: return r.thrown and r.a == a):
+			_spend_shot(a, "shot_hit")
+
+
+## The bit that says the blow of record r has met its target.
+func _mark(r: Dictionary, also := 0) -> void:
+	if r.thrown:
+		fighters[r.a].shot_mask |= 1 << r.t
+	else:
+		fighters[r.a].hit_mask |= (1 << r.t) | also
+
+
+## Target t stands in his counter: blows from the front only stop there, and he goes on to the answer with the
+## strongest of them. One from behind in the same frame beats it.
+func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attacker_lag: Array[int]) -> void:
+	var g: Fighter = fighters[t]
+	var best: Dictionary = {}
+	for r in found:
+		if r.t == t:
+			if (r.a_x - g.x) * g.facing < 0:
+				return
+			if best.is_empty() or r.d > best.d:
+				best = r
+	if best.is_empty():
+		return
+	var mv: Moves.Move = g._moves.get_move(g.move)
+	var lag: int = Combat.hitlag(best.d, best.h.hitlag, false, fighters.size(), false, false, tuning)
+	for r in found:
+		if r.t == t:
+			r.voided = true
+			_mark(r)
+			if not r.thrown:
+				attacker_lag[r.a] = maxi(attacker_lag[r.a], lag)
+	victim_lag[t] = lag
+	g._start_special(mv.answer)
+	g.caught = clampi(best.d / 100 * mv.answer_share / 100, mv.answer_least, mv.answer_most)
+	events.append({"type": "counter", "player": t, "target": best.a, "x": best.x, "y": best.y})
 
 
 ## The shield records on target t, in record order (MVP §5, §6.6): shield damage, the shield hitlag, shield SDI, and
@@ -781,7 +921,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 	for r in found:
 		if r.t != t or not r.shield:
 			continue
-		fighters[r.a].hit_mask |= 1 << t
+		_mark(r)
 		if broken:
 			r.voided = true
 			continue
@@ -789,8 +929,9 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		r.parry = target.parrying()  # every hit of this frame in the window is parried (he leaves it after the loop)
 		r.lag = Combat.hitlag(r.d, h.hitlag, true, n, false, true, tuning) + (Fighter.PARRY_LAG_DEFENDER if r.parry else 0)
 		victim_lag[t] = maxi(victim_lag[t], r.lag)
-		attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
-			+ (Fighter.PARRY_LAG_ATTACKER if r.parry else 0))
+		if not r.thrown:
+			attacker_lag[r.a] = maxi(attacker_lag[r.a], Combat.hitlag(r.d, h.hitlag, true, n, false, false, tuning)
+				+ (Fighter.PARRY_LAG_ATTACKER if r.parry else 0))
 		if r.parry:  # no shield damage, no break, no guard count (research [03] 1.6)
 			var pside: int = signi(target.x - r.a_x)
 			if pside == 0:
@@ -802,7 +943,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			target.no_grab_wait = Fighter.NO_GRAB_RATE * r.stun / 10
 			if kept.is_empty() or r.stun > kept.stun:
 				kept = r
-			if rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun:
+			if not r.thrown and (rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun):
 				rebound_from[r.a] = r
 			continue
 		target.shield_hp -= r.d * tuning.shield_damage / 100
@@ -826,7 +967,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		r.rebound = -side * Combat.shield_rebound(r.d, tuning)
 		if kept.is_empty() or r.stun > kept.stun:
 			kept = r
-		if rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun:
+		if not r.thrown and (rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun):
 			rebound_from[r.a] = r
 	if not broken and not kept.is_empty():
 		if kept.parry:
@@ -1052,7 +1193,12 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 		var ay: int = f.y + h.y * Fighter.SUB
 		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
 		var by: int = f.y + h.y2 * Fighter.SUB
-		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and bx == ax and by == ay else null
+		if h.hook:
+			ax = f.hook_x
+			ay = f.hook_y
+			bx = ax
+			by = ay
+		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and bx == ax and by == ay and not h.hook else null
 		if was != null and was.x2 == was.x and was.y2 == was.y:
 			var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
 			var py: int = f._y0 + was.y * Fighter.SUB

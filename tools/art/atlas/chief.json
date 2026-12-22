@@ -1,0 +1,153 @@
+{
+  "fighter": "chief",
+  "cut": "D:/RelicBrawl-work/redesigns/chief/cut",
+  "moves": "D:/RelicBrawl-work/redesigns/chief/moves.txt",
+  "ground": [
+    384,
+    680
+  ],
+  "detail": 0.5,
+  "height": 0.2216,
+  "art_source": "Drawn by an image model (docs/ai_assets.md), cut by the supervisor's fin.py, packed by tools/art/atlas/pack.py",
+  "names": {
+    "win": [
+      "victory"
+    ],
+    "doublejump": [
+      "double_jump"
+    ],
+    "ledge": [
+      "ledge_hang"
+    ],
+    "hurt_light": [
+      "hit"
+    ],
+    "lying": [
+      "down_wait"
+    ],
+    "getup_rollf": [
+      "getup_roll_f"
+    ],
+    "getup_rollb": [
+      "getup_roll_b"
+    ],
+    "pummel": [
+      "grab_pummel"
+    ],
+    "grabbed": [
+      "held"
+    ],
+    "grabbed_hit": [
+      "held_hit"
+    ],
+    "footstool": [
+      "footstool_jump"
+    ],
+    "dash_start": [
+      "dash"
+    ],
+    "stepped_ground": [
+      "stooled"
+    ],
+    "stepped_air": [
+      "tread_fall"
+    ],
+    "su_fall": [
+      "helpless"
+    ]
+  },
+  "pins": {
+    "jab1": {
+      "len": 21
+    },
+    "jab2": {
+      "len": 22
+    },
+    "jab3": {
+      "len": 34
+    },
+    "ftilt": {
+      "5": 8,
+      "9": 12,
+      "len": 34
+    },
+    "utilt": {
+      "len": 30
+    },
+    "dtilt": {
+      "len": 24
+    },
+    "dash_attack": {
+      "len": 39
+    },
+    "fsmash": {
+      "8": 8,
+      "13": 15,
+      "17": 22,
+      "len": 54
+    },
+    "usmash": {
+      "13": 21,
+      "len": 53
+    },
+    "dsmash": {
+      "len": 51
+    },
+    "nair": {
+      "3": 5,
+      "len": 42
+    },
+    "fair": {
+      "len": 35
+    },
+    "bair": {
+      "5": 8,
+      "len": 38
+    },
+    "uair": {
+      "4": 7,
+      "9": 17,
+      "len": 41
+    },
+    "dair": {
+      "7": 14,
+      "len": 50
+    },
+    "getup_attack": {
+      "7": 18,
+      "9": 23,
+      "len": 45
+    },
+    "grab": {
+      "4": 6,
+      "len": 35
+    },
+    "grab_dash": {
+      "5": 9,
+      "len": 42
+    },
+    "grab_pivot": {
+      "4": 10,
+      "len": 38
+    },
+    "grab_pummel": {
+      "len": 7
+    },
+    "throw_f": {
+      "6": 12,
+      "len": 32
+    },
+    "throw_b": {
+      "7": 18,
+      "len": 40
+    },
+    "throw_u": {
+      "6": 15,
+      "len": 38
+    },
+    "throw_d": {
+      "9": 20,
+      "len": 42
+    }
+  }
+}

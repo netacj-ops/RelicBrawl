@@ -43,6 +43,7 @@ func step(input: int, stage: Stage) -> void:
 	grab_immune = maxi(grab_immune - 1, 0)
 	no_grab_wait = maxi(no_grab_wait - 1, 0)
 	stool_wait = maxi(stool_wait - 1, 0)
+	coup = maxi(coup - 1, 0)
 	if ground < 0 and (state < State.LEDGE_HANG or state > State.LEDGE_ROLL):  # hanging is not air time: a long hang must not buy more intangibility
 		airtime = mini(airtime + 1, AGE_CAP)
 	_recover_dodges()
@@ -61,6 +62,8 @@ func step(input: int, stage: Stage) -> void:
 	var ldy: int = kb_speed * Fixed.isin(kb_angle) / 10000
 	if state == State.HELD:
 		pass  # the Sim holds him in front of his grabber
+	elif climbing():
+		pass  # the line has moved him
 	elif _uses_air_physics():
 		_air_physics(stage, r, ldx, ldy)
 	elif ground >= 0:
@@ -95,7 +98,7 @@ func _control(stage: Stage) -> void:
 		State.AIR_DODGE:
 			_air_dodge()
 		State.SPECIAL:
-			_special()
+			_special(stage)
 		State.HELPLESS:
 			_helpless()
 		State.HITSTUN, State.TUMBLE:

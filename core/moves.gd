@@ -14,6 +14,7 @@ const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial",
 const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
 
 enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP, SPECIAL }
+enum Branch { ATTACK, SHIELD, GRAB, END }
 enum Aim { STRAIGHT, UP, DOWN }  # Fighter.aim
 enum Flip { F, B, POS }
 
@@ -21,6 +22,7 @@ const NAME_KINDS: Array[int] = [Kind.JAB, Kind.JAB, Kind.JAB, Kind.TILT, Kind.TI
 	Kind.SMASH, Kind.SMASH, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.GETUP]  # by id
 const PLACE_NAMES: PackedStringArray = ["ground", "air"]  # "in": where an entry counts
 const AIM_NAMES: PackedStringArray = ["straight", "up", "down"]  # in Aim order
+const BRANCH_NAMES: PackedStringArray = ["attack", "shield", "grab", "end"]  # in Branch order
 const NONE := Vector2i(1, 0)  # a frame window nothing is in
 const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back"]  # MVP §3.1
 const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale), so ids 0 to 30
@@ -69,6 +71,32 @@ class Move:
 	var ledge_front_from := -1   # specials: as ledge_from, but only a ledge he faces
 	var ledge_from := -1         # specials: from this frame it takes a ledge, whichever way he moves
 	var drift := 0               # specials: % of the air control between its movement entries
+	var branch: Array[int] = [-1, -1, -1, -1]  # specials: the move Attack, Shield, Grab and its own end go on to, by Branch
+	var branch_from := 0         # the presses count from this frame
+	var counter := NONE          # specials: a blow from the front is caught here, and `answer` gives it back
+	var answer := -1
+	var answer_share := 0        # % of the blow, from answer_least to answer_most (tenths of a %)
+	var answer_least := 0
+	var answer_most := 0
+	var shot_at := -1            # specials: the frame `shot` leaves his hand at (shot_x, shot_y) px; it is a move of its
+	var shot := -1               # own, whose hitboxes and movement (vx, vy) count the frames of its flight
+	var shot_x := 0
+	var shot_y := 0
+	var shot_life := 0           # frames it flies, and as many more as he held the move
+	var line_at := -1            # specials: the hook leaves (line_x, line_y) px here and is line_reach px out on line_to
+	var line_to := -1
+	var line_x := 0
+	var line_y := 0
+	var line_reach := 0
+	var line_near := 0           # px: it bites a ledge or a wall this near
+	var line_haul := -1          # the climb, a move with "haul"
+	var haul := false            # specials: he climbs the line to what it bit, then hangs, kicks off (haul_wall) or is over (haul_edge)
+	var haul_wall := -1
+	var haul_edge := -1
+	var haul_over := -1          # Attack on the last pull, at a ledge
+	var climb := -1              # specials: over the edge to stand Fighter.LINE_INSIDE in on this frame
+	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
+	var delay_max := 0
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
 	var armour_to := -1
@@ -109,6 +137,11 @@ class Hitbox:
 	var held := Vector2i(0, 999)  # it is out only if the move was held this many frames
 	var aim := -1                # it is out only with this Fighter.aim; -1 = always
 	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
+	var gain := false            # landing on a body it earns the coup
+	var ghost := false           # it is out only in a smash the ancestor repeats
+	var echo := 0                # tenths of a % the ancestor adds to it, Fighter.ECHO_LAG later
+	var answer := false          # its damage is the blow he caught
+	var hook := false            # it is at the hook, not at x, y
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 
 
@@ -162,7 +195,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, moves[NAMES[id]], m.errors, m.names))
 	for id in range(NAMES.size() + SPECIALS.size(), m.names.size()):
-		if not specials.values().any(func(d: Variant) -> bool: return d is Dictionary and m.names[id] in [d.get("next"), d.get("on_land")]):
+		if not specials.values().any(func(d: Variant) -> bool: return d is Dictionary and _names_move(d, m.names[id])):
 			m.errors.append("\"%s\" is not one of %s, and no special goes on to it." % [m.names[id], ", ".join(SPECIALS)])
 	for id in range(NAMES.size(), m.names.size()):
 		if not specials.has(m.names[id]):
@@ -172,7 +205,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.on_land] if mv != null else []):
+		for to: int in ([mv.next, mv.on_land, mv.answer, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -180,6 +213,11 @@ static func from_dict(data: Dictionary) -> Moves:
 	if m.errors.is_empty():
 		m.list = found
 	return m
+
+
+## A special's data names the move `who` somewhere: as its next, or in a part of it.
+static func _names_move(d: Dictionary, who: String) -> bool:
+	return d.values().any(func(v: Variant) -> bool: return (v is String and v == who) or (v is Dictionary and _names_move(v, who)))
 
 
 const GRAB_KINDS: PackedStringArray = ["stand", "dash", "pivot"]
@@ -336,6 +374,20 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
 	mv.close_in = _window(d, "close_in", mv.len, at, errors)
+	if d.has("delay"):
+		if mv.kind != Kind.SMASH or typeof(d["delay"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"delay\" is a smash's, written as { ... }." % at)
+		else:
+			mv.delay_at = _num(d["delay"], "at", maxi(mv.charge + 1, 1), mv.len - 2, at + ", delay", errors)
+			mv.delay_max = _num(d["delay"], "max", 1, 60, at + ", delay", errors)
+			var on: int = mv.delay_at
+			if on in mv.rehit or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last) or mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y):
+				errors.append("%s: it hits or moves on the frame it is held back on (%d)." % [at, on])
+	for h in mv.hitboxes:
+		if (h.ghost or h.echo > 0) and mv.kind != Kind.SMASH:
+			errors.append("%s: only a smash is repeated (\"ghost\", \"echo\")." % at)
+		if h.hook and mv.line_at < 0:
+			errors.append("%s: a hitbox is at the \"hook\", but the move has no \"line\"." % at)
 	if d.has("armour"):
 		var ar: Variant = d["armour"]
 		if typeof(ar) != TYPE_DICTIONARY:
@@ -369,6 +421,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			errors.append("%s: \"on_land\" is \"%s\", which is not a special." % [at, str(d["on_land"])])
 	if d.has("drift"):
 		mv.drift = _num(d, "drift", 0, 100, at, errors)
+	_read_parts(mv, d, at, errors, all)
 	if d.has("hold"):
 		if typeof(d["hold"]) != TYPE_DICTIONARY:
 			errors.append("%s: \"hold\" is not written as { ... }." % at)
@@ -393,6 +446,60 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	for pair: Array in [["next_attack", "next"], ["helpless_drift", "helpless"]]:
 		if d.has(pair[0]) and not d.has(pair[1]):
 			errors.append("%s: \"%s\" needs \"%s\"." % [at, pair[0], pair[1]])
+
+
+## The parts a special may have: branches, a counter, a thrown weapon, a line and the climbs it leads to.
+static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	for part: String in ["branch", "counter", "shot", "line", "haul"]:
+		if d.has(part) and typeof(d[part]) != TYPE_DICTIONARY:
+			errors.append("%s: \"%s\" is not written as { ... }." % [at, part])
+			return
+	if d.has("branch"):
+		var b: Dictionary = d["branch"]
+		mv.branch_from = _num(b, "from", 0, mv.iasa - 1, at + ", branch", errors)
+		for k in BRANCH_NAMES.size():
+			if b.has(BRANCH_NAMES[k]):
+				mv.branch[k] = _special_id(b, BRANCH_NAMES[k], at + ", branch", errors, all)
+	if d.has("counter"):
+		var c: Dictionary = d["counter"]
+		mv.counter = _window(d, "counter", mv.len, at, errors)
+		mv.answer = _special_id(c, "answer", at + ", counter", errors, all)
+		mv.answer_share = _num(c, "share", 1, 300, at + ", counter", errors)
+		mv.answer_least = _num(c, "least", 0, 999, at + ", counter", errors)
+		mv.answer_most = _num(c, "most", mv.answer_least, 999, at + ", counter", errors)
+	if d.has("shot"):
+		var s: Dictionary = d["shot"]
+		mv.shot = _special_id(s, "move", at + ", shot", errors, all)
+		mv.shot_at = _num(s, "at", mv.hold_at + 1, mv.iasa - 1, at + ", shot", errors)
+		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
+		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
+		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
+	if d.has("line"):
+		var l: Dictionary = d["line"]
+		mv.line_at = _num(l, "from", 1, mv.len - 1, at + ", line", errors)
+		mv.line_to = _num(l, "to", mv.line_at, mv.len - 1, at + ", line", errors)
+		mv.line_x = _num(l, "x", -100, 100, at + ", line", errors)
+		mv.line_y = _num(l, "y", -100, 0, at + ", line", errors)
+		mv.line_reach = _num(l, "reach", 1, 300, at + ", line", errors)
+		mv.line_near = _num(l, "near", 1, 40, at + ", line", errors)
+		mv.line_haul = _special_id(l, "haul", at + ", line", errors, all)
+	if d.has("haul"):
+		mv.haul = true
+		mv.haul_wall = _special_id(d["haul"], "wall", at + ", haul", errors, all)
+		mv.haul_edge = _special_id(d["haul"], "edge", at + ", haul", errors, all)
+		mv.haul_over = _special_id(d["haul"], "over", at + ", haul", errors, all)
+		if mv.landing_lag == 0:
+			errors.append("%s: letting go of the line needs a \"landing_lag\"." % at)
+	if d.has("climb"):
+		mv.climb = _num(d, "climb", 1, mv.iasa - 1, at, errors)
+
+
+static func _special_id(d: Dictionary, field: String, at: String, errors: PackedStringArray, all: PackedStringArray) -> int:
+	var id: int = all.find(str(d.get(field, "")))
+	if id < NAMES.size():
+		errors.append("%s: \"%s\" is \"%s\", which is not a special." % [at, field, str(d.get(field, ""))])
+		return -1
+	return id
 
 
 ## A frame window {"from", "to"}, or NONE when the move has none.
@@ -484,6 +591,12 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.set_kb = _num(d, "set_kb", 1, 300, at, errors)
 	if d.has("sdi"):
 		h.sdi = _num(d, "sdi", 0, 300, at, errors)
+	h.gain = d.get("gain", false) == true
+	h.ghost = d.get("ghost", false) == true
+	h.answer = d.get("answer", false) == true
+	h.hook = d.get("hook", false) == true
+	if d.has("echo"):
+		h.echo = _num(d, "echo", 0, 200, at, errors)
 	return h
 
 

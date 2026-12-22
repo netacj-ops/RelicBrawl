@@ -1,0 +1,141 @@
+"""Packs a fighter's big cut drawings into trimmed sheets: art/frames/<fighter>/sheet_N.png and <fighter>.json.
+
+  python tools/art/atlas/pack.py tools/art/atlas/chief.json
+
+The recipe names the cut drawings (<cut>/<move>_NN.png, all one canvas with one ground point), the timing list (moves.txt:
+"move: once|loop token*ticks ..."), `detail` (how much of the drawn size is kept, by averaging) and `height` (game px per
+drawn px, so his size on the stage never depends on `detail`). `names` gives a move's name in the game where it differs;
+several names may share one move. `pins` puts a drawing on the frame its hit is on (retime()). `lift` raises a move's
+drawings, in drawn px. `scenes` joins moves into one.
+Every drawing is scaled on the same grid from the ground point, so nothing shimmers; equal drawings are stored once.
+view/frame_player.gd reads the manifest: "rects" is [sheet, x, y, w, h, left, top] a drawing, left and top from the ground point.
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[3]
+MAX, GAP = 4096, 6  # the size every GPU takes; the shader's rim light looks 2 game px past an edge
+SHADOW = (21, 5)  # game px: the foot shadow is drawn inside the drawing's own box
+
+
+def shrink(im: Image.Image, detail: float, ground: tuple[int, int]) -> tuple[np.ndarray, tuple[int, int]]:
+    """The drawing at `detail` of its size, averaged with its transparency, and its ground point there."""
+    n = round(1 / detail)
+    assert abs(n * detail - 1) < 1e-9 and ground[0] % n == 0 and ground[1] % n == 0, "detail must divide the ground point"
+    a = np.asarray(im.convert("RGBA"), dtype=np.float64)
+    a[..., :3] *= a[..., 3:] / 255
+    h, w = a.shape[0] // n, a.shape[1] // n
+    a = a[:h * n, :w * n].reshape(h, n, w, n, 4).mean((1, 3))
+    a[..., :3] = np.where(a[..., 3:] > 0, a[..., :3] * 255 / np.maximum(a[..., 3:], 1e-9), 0)
+    return a.round().astype(np.uint8), (ground[0] // n, ground[1] // n)
+
+
+def read_moves(path: Path) -> dict[str, tuple[bool, list[float]]]:
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            name, rest = line.split(":", 1)
+            kind, *tokens = rest.split()
+            out[name] = (kind == "loop", [float(t.rsplit("*", 1)[1]) for t in tokens])
+    return out
+
+
+def place(sizes: list[tuple[int, int]]) -> tuple[list[tuple[int, int, int]], list[tuple[int, int]]]:
+    """Shelves, tallest first: (sheet, x, y) of each box and the sheets' sizes."""
+    spots, sheets = [(0, 0, 0)] * len(sizes), []
+    x = y = shelf = MAX
+    for i in sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0])):
+        w, h = sizes[i]
+        if x + w + GAP > MAX:
+            x, y = GAP, y + shelf + GAP
+            shelf = h
+        if not sheets or y + h + GAP > MAX:
+            sheets.append((0, 0))
+            x, y, shelf = GAP, GAP, h
+        spots[i] = (len(sheets) - 1, x, y)
+        sheets[-1] = (max(sheets[-1][0], x + w + GAP), max(sheets[-1][1], y + h + GAP))
+        x += w + GAP
+    return spots, sheets
+
+
+def retime(e: dict, pin: dict) -> dict:
+    """{"7": 11, "len": 53}: drawing 7 comes on frame 11 and the move ends on 53; the rest is spread evenly between."""
+    old = [0.0] + [e["at"][int(k) - 1] for k in pin if k != "len"] + [float(e["len"])]
+    new = [0.0] + [float(v) for k, v in pin.items() if k != "len"] + [float(pin.get("len", e["len"]))]
+    assert old == sorted(old) and new == sorted(new), f"pins out of order: {pin}"
+    return dict(e, at=[round(float(np.interp(a, old, new)), 2) for a in e["at"]], len=round(new[-1]))
+
+
+def main(recipe: Path) -> None:
+    r = json.loads(recipe.read_text(encoding="utf-8"))
+    moves, detail, ground = read_moves(Path(r["moves"])), r["detail"], tuple(r["ground"])
+    zoom = r["height"] / detail  # game px per kept px
+    keep: dict[bytes, int] = {}
+    arts, anims = [], {}
+    lifts = r.get("lift", {})
+    for move, (loop, ticks) in moves.items():
+        ids = []
+        for i in range(1, len(ticks) + 1):
+            a, g = shrink(Image.open(Path(r["cut"]) / f"{move}_{i:02d}.png"), detail, ground)
+            up = lifts.get(move, 0) * detail
+            assert up == int(up), f"{move}: the lift is no whole kept px"
+            ys, xs = np.nonzero(a[..., 3])
+            left, top, right, bottom = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+            if abs(bottom - g[1]) * zoom < 6:  # he stands: room for the foot shadow
+                sx, sy = round(SHADOW[0] / zoom), round(SHADOW[1] / zoom)
+                left, right = min(left, g[0] - sx), max(right, g[0] + sx)
+                bottom = max(bottom, g[1] + sy)
+            left, top, right, bottom = max(left, 0), max(top, 0), min(right, a.shape[1]), min(bottom, a.shape[0])
+            box = a[top:bottom, left:right]
+            offset = (int(left - g[0]), int(top - g[1] - up))
+            key = repr((box.shape, offset)).encode() + box.tobytes()
+            if key not in keep:
+                keep[key] = len(arts)
+                arts.append((box, offset))
+            ids.append(keep[key])
+        starts = np.concatenate([[0], np.cumsum(ticks)])
+        anims[move] = {"frames": len(ids), "at": [round(float(s), 2) for s in starts[:-1]], "len": max(1, round(float(starts[-1]))), "loop": loop, "ids": ids}
+    for name, parts in r.get("scenes", {}).items():
+        at, ids, t = [], [], 0.0
+        for p in parts:
+            at += [round(t + s, 2) for s in anims[p]["at"]]
+            ids += anims[p]["ids"]
+            t += anims[p]["len"]
+        anims[name] = {"frames": len(ids), "at": at, "len": round(t), "loop": False, "ids": ids}
+    spots, sheets = place([(b.shape[1], b.shape[0]) for b, _ in arts])
+    out = ROOT / "art/frames" / r["fighter"]
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("sheet_*.png"):
+        old.unlink()
+    pages = [np.zeros((h, w, 4), np.uint8) for w, h in sheets]
+    for (box, _), (s, x, y) in zip(arts, spots):
+        pages[s][y:y + box.shape[0], x:x + box.shape[1]] = box
+    for s, page in enumerate(pages):
+        Image.fromarray(page).save(out / f"sheet_{s}.png", optimize=True)
+    names = r.get("names", {})
+    final = {}
+    for move, e in anims.items():
+        ids = e.pop("ids")
+        e["rects"] = [[spots[k][0], spots[k][1], spots[k][2], arts[k][0].shape[1], arts[k][0].shape[0], *arts[k][1]] for k in ids]
+        for name in names.get(move, [move]):
+            final[name] = e
+    for name, pin in r.get("pins", {}).items():
+        final[name] = e = retime(final[name], pin)
+        gaps = np.diff(e["at"] + [e["len"]])
+        if gaps.min() < 1:
+            print(f"{name}: drawings under 1 frame: {[int(i) + 1 for i in np.nonzero(gaps < 1)[0]]}")
+    man = {"zoom": round(zoom, 6), "sheets": [f"sheet_{s}.png" for s in range(len(pages))], "art_source": r["art_source"], "anims": final}
+    text = ",\n".join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in final.items())
+    head = json.dumps({k: v for k, v in man.items() if k != "anims"}, ensure_ascii=False)[:-1]
+    (out / f"{r['fighter']}.json").write_text(f'{head}, "anims": {{\n{text}\n}}}}\n', encoding="utf-8")
+    used = sum(b.shape[0] * b.shape[1] for b, _ in arts)
+    total = sum(w * h for w, h in sheets)
+    print(f"{r['fighter']}: {len(final)} animations, {sum(len(e['rects']) for e in anims.values())} drawings, {len(arts)} stored, "
+          f"{len(pages)} sheets, {total * 4 / 1e6:.0f} MB in memory ({used / total:.0%} filled), zoom {zoom:.4f}")
+
+
+main(Path(sys.argv[1]))

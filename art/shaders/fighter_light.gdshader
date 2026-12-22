@@ -4,7 +4,7 @@
 // light on the edges facing it, slightly darker toward the feet, and a contact shadow under the feet while he stands.
 // Values per stage from stage.json "light"; the defaults (strengths 0, exposure 1) draw him exactly as drawn, so it can
 // stay his only material on a stage without light. Same maths as tools/art/light/light_sample.py.
-// For the drawn strips: one row of `cell` px cells. Two Godot 4 points: the colours have no source_color (it would make
+// For the drawn strips and sheets: `ground` is the ground point of the drawing shown, `zoom` the game px a texel is. Two Godot 4 points: the colours have no source_color (it would make
 // them linear and the tint far too strong), and the input is COLOR (texture already times modulate). By fable-refine.
 shader_type canvas_item;
 
@@ -15,13 +15,13 @@ uniform vec3 rim = vec3(1.0);
 uniform float rim_strength : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 rim_dir = vec2(0.0, -1.0);   // toward the light, screen space, y down
 uniform float feet_dark : hint_range(0.0, 1.0) = 0.0;
-uniform float feet_from = 0.62;           // UV.y where the darkening starts (the knees)
-uniform float feet_to = 0.9;              // and where it is full (the soles: 144 of 160)
+uniform float feet_from = -44.8;          // game px from the ground where the darkening starts (the knees)
+uniform float feet_to = 0.0;              // and where it is full (the soles)
 uniform float shade : hint_range(0.0, 1.0) = 0.0;    // how dark the side away from the light gets
 uniform float contact : hint_range(0.0, 1.0) = 0.0;  // the contact shadow's opacity
 uniform float grounded = 0.0;             // 1 while he stands on something (view/main.gd sets it every frame)
-uniform vec2 cell = vec2(0.0);            // the strip's cell size and ground point, px (FramePlayer sets them)
-uniform vec2 anchor = vec2(0.0);
+uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
+uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
 uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
@@ -54,23 +54,24 @@ void fragment() {
 		}
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
-	vec2 lp = cell.x > 0.0 ? vec2(fract(tc.x / (cell.x * px.x)) * cell.x, tc.y * cell.y) : vec2(0.0);  // px in the cell
+	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point
+	float thick = zoom > 0.0 ? max(1.0, round(1.0 / zoom)) : 1.0;  // texels in one game px
 	if (c.a > 0.0) {
 		vec3 lum = vec3(0.299, 0.587, 0.114);
 		vec3 tint = clamp(ambient / max(dot(ambient, lum), 0.001), 0.0, 2.0);  // the colour only
 		vec3 col = mix(c.rgb, c.rgb * tint, ambient_strength) * exposure;
-		col *= 1.0 - feet_dark * smoothstep(feet_from, feet_to, tc.y);
-		if (cell.x > 0.0) {  // the side away from the light in shade, the lit side as drawn
-			float side = clamp((lp.x - anchor.x) / body_half * sign(d.x), -1.0, 1.0);
+		col *= 1.0 - feet_dark * smoothstep(feet_from, feet_to, lp.y);
+		if (zoom > 0.0) {  // the side away from the light in shade, the lit side as drawn
+			float side = clamp(lp.x / body_half * sign(d.x), -1.0, 1.0);
 			col *= 1.0 - shade * clamp(0.5 - 0.5 * side, 0.0, 1.0);
 		}
 		vec2 step1 = vec2(d.x > 0.38 ? 1.0 : (d.x < -0.38 ? -1.0 : 0.0), d.y > 0.38 ? 1.0 : (d.y < -0.38 ? -1.0 : 0.0));
-		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * px).a);  // the next pixel toward the light is empty
-		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * px).a)));  // a 2 px rim, its inner px half
+		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
+		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half
 		col = mix(col, rim * min(dot(c.rgb, lum) * 0.4 + 0.8, 1.1), rim_strength * edge);  // near the sky's colour on the outline
 		c.rgb = col;
-	} else if (cell.x > 0.0 && contact * grounded > 0.0) {  // the contact shadow, in two steps like the pixel art
-		vec2 e = (lp - vec2(anchor.x, anchor.y + 0.5)) / shadow_r;
+	} else if (zoom > 0.0 && contact * grounded > 0.0) {  // the contact shadow, in two steps like the pixel art
+		vec2 e = (lp - vec2(0.0, 0.5)) / shadow_r;
 		float r = dot(e, e);
 		if (r < 1.0) {
 			c = vec4(ambient * 0.18, contact * (r < 0.45 ? 1.0 : 0.55));

@@ -132,6 +132,10 @@ func _start_attack(id: int, dir: int) -> void:
 	hit_mask = 0
 	charge = 0
 	aim = 0
+	delay = 0
+	ghost = int(coup > 0 and _moves.get_move(id).kind == Moves.Kind.SMASH)  # the coup is spent, hit or miss
+	if ghost == 1:
+		coup = 0
 	_attack_vx()
 
 
@@ -151,6 +155,9 @@ func _attack() -> void:
 	if mv.charge >= 0 and state_frame == mv.charge + 1 and held and charge < _t.charge_max + _t.charge_hold:
 		state_frame = mv.charge  # it waits on its charge frame
 		charge += 1
+	if mv.delay_at >= 0 and state_frame == mv.delay_at + 1 and held and delay < mv.delay_max:
+		state_frame = mv.delay_at
+		delay += 1
 	if mv.kind == Moves.Kind.DASH and state_frame < BOOST_GRAB_FRAMES and _grab_press():
 		_start_grab(1)  # the boost grab: a dash grab that keeps the dash attack's speed
 		return

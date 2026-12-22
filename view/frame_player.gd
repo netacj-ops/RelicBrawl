@@ -4,6 +4,8 @@ extends Sprite2D
 ## tools/art/frames.py from Higgsfield sheets. "at" lists the game frame each drawn frame starts on, so a move
 ## holds its poses the way its frame data says. The node's position is the fighter's ground point. View only.
 ## A warrior with art/fx/<warrior>/slash.json also gets his attacks' slash arcs over his frame (art/fx/<warrior>/<move>.png).
+## A fighter packed by tools/art/atlas/pack.py has shared trimmed sheets instead: "sheets", "rects" for each anim, and
+## "zoom", game px per drawn px (his drawings are finer than the game's). `body` then draws him, this node only holds him.
 ## A strip is a grid of "cols" cells a row (tools/art/model3d/strips.py): no strip is over 4096 px, the size every GPU takes.
 
 const PATH := "res://art/frames/%s/%s"
@@ -21,6 +23,9 @@ var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
+var body: Sprite2D = self  # draws his frame: this node, or a child at `zoom` when he has sheets
+var _zoom := 1.0
+var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
 ## it keeps the weapon's colours. Off elsewhere: the title's and results' grade and fade stay on the slash too.
@@ -45,9 +50,21 @@ func _init(warrior: String) -> void:
 	anims = man.anims
 	_strips = c.strips
 	_slashes = c.slashes
-	_cell = Vector2i(int(man.cell[0]), int(man.cell[1]))
-	_cols = int(man.get("cols", _cols))
-	offset = -Vector2(float(man.anchor[0]), float(man.anchor[1]))
+	if man.has("sheets"):
+		_sheets = man.sheets
+		_zoom = float(man.zoom)
+		region_enabled = false  # no texture of its own
+		body = Sprite2D.new()
+		body.centered = false
+		body.region_enabled = true
+		body.scale = Vector2(_zoom, _zoom)
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		body.use_parent_material = false
+		add_child(body)
+	else:
+		_cell = Vector2i(int(man.cell[0]), int(man.cell[1]))
+		_cols = int(man.get("cols", _cols))
+		offset = -Vector2(float(man.anchor[0]), float(man.anchor[1]))
 	if _slashes.is_empty():
 		return
 	slash = Sprite2D.new()
@@ -64,6 +81,8 @@ static func _read(folder: String, path: String) -> Dictionary:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	loads += 1
 	for anim: String in man.anims.keys():
+		if man.has("sheets"):
+			break
 		var file: String = ("res://art/frames/" + folder).path_join(man.anims[anim].png)
 		if not ResourceLoader.exists(file):
 			push_error("FramePlayer: %s: strip %s is missing" % [anim, file])
@@ -87,9 +106,12 @@ static func warm(warrior: String) -> void:
 static func warm_next(warrior: String) -> bool:
 	var f := FramePlayer.new(warrior)
 	var found := false
-	for anim: String in f.anims.keys():
+	for anim: String in (f._sheets if not f._sheets.is_empty() else f.anims.keys()):
 		if not f._strips.has(anim):
-			f.strip(anim)
+			if f._sheets.is_empty():
+				f.strip(anim)
+			else:
+				f._sheet(anim)
 			found = true
 			break
 	if not found:
@@ -105,6 +127,8 @@ static func warm_next(warrior: String) -> bool:
 ## The texture of one of his strips, loaded and checked on first use and kept in the cache; null (and the anim
 ## dropped, with an error) when it is broken.
 func strip(anim: String) -> Texture2D:
+	if not _sheets.is_empty():
+		return _sheet(_sheets[int(anims[anim].rects[0][0])]) if anims.has(anim) else null
 	if not _strips.has(anim) and anims.has(anim):
 		var got: Variant = load_strip("res://art/frames/" + _folder, {cell = [_cell.x, _cell.y], cols = _cols, anims = anims}, anim)
 		if got is String:
@@ -113,6 +137,13 @@ func strip(anim: String) -> Texture2D:
 		else:
 			_strips[anim] = got
 	return _strips.get(anim)
+
+
+func _sheet(file: String) -> Texture2D:
+	if not _strips.has(file):
+		_strips[file] = load(PATH % [_folder, file])
+		loads += 1
+	return _strips[file]
 
 
 func _slash_tex(s: Dictionary) -> Texture2D:
@@ -170,7 +201,7 @@ static func _undo(v: float) -> float:
 func set_light(light: Dictionary) -> void:
 	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
 	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if slash != null:
 		var s := ShaderMaterial.new()
 		s.shader = SHARP
@@ -185,15 +216,14 @@ func set_light(light: Dictionary) -> void:
 		elif v is Array:
 			v = Vector2(v[0], v[1])
 		m.set_shader_parameter(key, v)
-	m.set_shader_parameter("cell", Vector2(_cell))  # the shade and the contact shadow work in cell px
-	m.set_shader_parameter("anchor", -offset)
-	material = m
+	m.set_shader_parameter("zoom", _zoom)  # the shade and the contact shadow work in game px from the ground point (play())
+	body.material = m
 
 
 ## A mirror match's later player: main.gd alt_swap()'s {from, to} drawn colours swapped by the light shader; {} none.
 func set_alt(swap: Dictionary) -> void:
-	if material is ShaderMaterial:
-		var m := material as ShaderMaterial
+	if body.material is ShaderMaterial:
+		var m := body.material as ShaderMaterial
 		m.set_shader_parameter("alt_count", (swap.get("from", PackedVector3Array()) as PackedVector3Array).size())
 		m.set_shader_parameter("alt_from", swap.get("from", PackedVector3Array()))
 		m.set_shader_parameter("alt_to", swap.get("to", PackedVector3Array()))
@@ -201,8 +231,8 @@ func set_alt(swap: Dictionary) -> void:
 
 ## Whether he stands on something this frame: the contact shadow shows only then.
 func set_grounded(on: bool) -> void:
-	if material is ShaderMaterial:
-		(material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
+	if body.material is ShaderMaterial:
+		(body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
 
 ## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
 static func frame_at(entry: Dictionary, t: int) -> int:
@@ -224,9 +254,17 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	if strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
-	texture = _strips[anim]
 	var i := frame_at(entry, t)
-	region_rect = Rect2(i % _cols * _cell.x, i / _cols * _cell.y, _cell.x, _cell.y)
+	if _sheets.is_empty():
+		texture = _strips[anim]
+		region_rect = Rect2(i % _cols * _cell.x, i / _cols * _cell.y, _cell.x, _cell.y)
+	else:
+		var r: Array = entry.rects[i]
+		body.texture = _sheet(_sheets[int(r[0])])
+		body.region_rect = Rect2(r[1], r[2], r[3], r[4])
+		body.offset = Vector2(r[5], r[6])
+	if body.material is ShaderMaterial:
+		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(anim, {})
