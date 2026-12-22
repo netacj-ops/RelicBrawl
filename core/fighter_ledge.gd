@@ -3,12 +3,14 @@ extends "res://core/fighter_input.gd"
 ## its options, the getups, the trump; the respawn platform and the invincibility after it.
 
 
-func _try_grab(stage: Stage) -> void:
+func _try_grab(stage: Stage, front_only := false) -> void:
 	if stage.walk_off:  # its floor's ends are no ledges (MVP §1.3)
 		return
 	for i in 2:
 		var lx: int = stage.ledge_x(i)
 		var side: int = stage.ledge_side(i)
+		if front_only and facing != side:
+			continue
 		var off: int = (lx - x) * side  # how far off stage the fighter is
 		var below: int = y - stage.floor_y
 		var reach: int = GRAB_FRONT if facing == side else GRAB_BACK
@@ -25,6 +27,7 @@ func _try_grab(stage: Stage) -> void:
 			jumps_left = _t.air_jumps
 			kb_speed = 0
 			dodged = 0
+			air_used = 0
 			rebound = 0
 			top_fall = 0
 			short_hop = 0

@@ -54,6 +54,7 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 	ledge_cooldown = HIT_LEDGE_LOCKOUT
 	ledge_grabs = 0
 	dodged = 0
+	air_used = 0
 	top_fall = 0
 	rebound = 0
 	sdi_wait = 1 if lag > 0 else -1  # a throw has no freeze, so no SDI (MVP §6.5)
@@ -122,13 +123,13 @@ func _off_edge(stage: Stage, dx: int) -> void:
 		_drop_ground_presses()  # a buffered ground attack does not become an aerial off the edge (decision 97)
 
 
-## A body push moves him `dx` along his surface; past its end his edge class decides, as for his own moves, but a walker
-## pushed backward is held (his stick speaks for his own walk), and with `off` false everyone is. True if an edge held him.
+## A body push moves him `dx` along his surface; past its end his edge class decides, as for his own moves, but one
+## who walks or runs is held (only his own steps take him over), and with `off` false everyone is. True if an edge held him.
 func pushed(dx: int, stage: Stage, off: bool) -> bool:
 	x += dx
 	if stage.on_surface(ground, x):
 		return false
-	if off and (state != State.WALK or dx * facing > 0):
+	if off and state != State.WALK and state != State.RUN and state != State.RUN_TURN:
 		_off_edge(stage, dx)
 		if state == State.IDLE and dx * facing > 0 and not (stage.walk_off and ground == 0):
 			_enter(State.TEETER)
@@ -157,7 +158,9 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 	if state == State.TUMBLE and _stunned and kb_angle >= VERTICAL_LO and kb_angle <= VERTICAL_HI:
 		g = (42000 + 336 * _t.weight) * 535552 / 1000000000  # Ultimate's 0.042 + 0.000336 x weight u (MVP §6.3)
 		cap = VERTICAL_FALL_MAX
-	if boost > 0:
+	if _set_vy:
+		pass  # his special's own path
+	elif boost > 0:
 		vy = -_t.full_hop_boost
 	elif fast_fall == 1:
 		vy = _t.fast_fall
@@ -176,7 +179,7 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 		if boost == 0:
 			vy = -_t.full_hop_rise  # gravity takes over from here next frame
 	if y - py >= 0:
-		var s: int = stage.landing(x, py, y, not (state == State.AIR and _sy >= _t.fall_through_stick))
+		var s: int = stage.landing(x, py, y, not ((state == State.AIR or state == State.HELPLESS) and _sy >= _t.fall_through_stick))
 		if s >= 0 and state == State.TUMBLE and state_frame >= BOUNCE_FROM and _stunned and kb_speed >= FLOOR_BOUNCE_SPEED:
 			if Fixed.isin(kb_angle) < 0:
 				kb_angle = posmod(36000 - kb_angle, 36000)  # a launch into the floor turns back up
@@ -189,10 +192,12 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 			_land(stage, s)
 			return
 	_push_out_of_main_platform(stage, px, py, true)
-	var falling: bool = (state == State.AIR or (state == State.TUMBLE and stun == 0)) and y - py > 0 and ldy <= 0
+	var falling: bool = (state == State.AIR or state == State.HELPLESS or (state == State.TUMBLE and stun == 0)) and y - py > 0 and ldy <= 0
 	var dodging: bool = state == State.AIR_DODGE and dodged == 2 and state_frame >= AIR_DODGE_CONTROL  # moving any way
-	if (falling or dodging) and ledge_cooldown == 0 and _sy < GRAB_REFUSE_STICK and ledge_grabs < LEDGE_GRABS_MAX:
-		_try_grab(stage)
+	var snaps: bool = state == State.SPECIAL and _now().ledge_from >= 0 and state_frame >= _now().ledge_from
+	var front: bool = state == State.SPECIAL and _now().ledge_front_from >= 0 and state_frame >= _now().ledge_front_from
+	if (falling or dodging or snaps or front) and ledge_cooldown == 0 and _sy < GRAB_REFUSE_STICK and ledge_grabs < LEDGE_GRABS_MAX:
+		_try_grab(stage, not (falling or dodging or snaps))
 
 
 ## SDI on a frozen step (MVP §6.7): a push waits in sdi_buf; one moves him 2 u, then SDI_WAIT frozen steps pass
@@ -257,6 +262,14 @@ func _land(stage: Stage, g: int) -> void:
 	short_hop = 0
 	var dodge: int = dodged if state == State.AIR_DODGE else 0
 	dodged = 0
+	air_used = 0
+	if state == State.SPECIAL and _now().on_land >= 0:
+		kb_speed = 0
+		_start_special(_now().on_land)
+		return
+	if state == State.SPECIAL and _now().landing_lag == 0:
+		kb_speed = 0  # it goes on, on the ground
+		return
 	if state == State.SHIELD_BREAK:
 		vx = 0
 		kb_speed = 0
@@ -273,6 +286,10 @@ func _land(stage: Stage, g: int) -> void:
 	if state == State.HITSTUN:
 		land_lag = stun + 1  # he acts on the step HITSTUN would have freed him
 		_slide(kb_speed * Fixed.icos(kb_angle) / 10000)
+	elif state == State.HELPLESS or state == State.SPECIAL:  # the special's own landing lag
+		kb_speed = 0
+		if state == State.SPECIAL:
+			land_lag = _now().landing_lag
 	else:
 		if dodge == 2:  # the waveland
 			if state_frame < AIR_DODGE_PULL:  # landed in the wind-up: the slide it was winding up for, not the wind-up

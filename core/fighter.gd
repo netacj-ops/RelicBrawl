@@ -132,6 +132,10 @@ const DODGE_STICK := 89           # a dodge flick reaches this far (0.7 of a ful
 const DODGE_FLICK := 4            # ... within this many frames of leaving neutral
 const SMASH_STICK := 91           # Attack with the stick up or down this far, within smash_window_updown: a smash
 const TILT_STICK := 32
+const SPECIAL_SIDE := 76         # special_stick_x 0.6: the side special
+const SPECIAL_UPDOWN := 64       # special_stick_y 0.5
+const LOCK_AFTER := 3            # a Special press this old in the shield is the shield lock, not an up special
+const REVERSE_LAST := 4          # the stick pushed back up to this frame of a special turns him and his speed round
 const AIM_STICK := 64             # the push the Tilt or Special stick counts as: past a tilt, under crouch (84) and every flick
 const TILT_AIM := 4
 const NAIR_STICK := 51            # inside this on both axes: nair
@@ -163,6 +167,7 @@ const GETUP_ATTACK_INVULN := 25   # the getup attack: intangible 1-25, through i
 const SDI_LINE := 7921            # 89 squared: an SDI push crosses the 0.7 line
 const SDI_WAIT := 3               # frozen steps between SDI pushes
 const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
+const HIT_PLAYERS := 0xFF        # hit_mask's player bits
 const QUEUED := 1 << 30           # hit_mask's flag: this use of the move is in the stale queue (MVP §5)
 const LANDED := 1 << 29           # hit_mask's flag: it hit a body, not only a shield (ends at iasa_hit)
 
@@ -247,7 +252,8 @@ const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of 
 enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
 	ATTACK, AIR_ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, SHIELD_BREAK, BREAK_DOWN, DIZZY, DIZZY_END, ROLL_F, ROLL_B,
 	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER, GETUP_ROLL_F,
-	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE, EDGE_SLIP, REBOUND, STOOLED, TREAD_FALL }
+	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE, EDGE_SLIP, REBOUND, STOOLED, TREAD_FALL,
+	SPECIAL, HELPLESS, TAUNT }  # new states go at the end: the numbers are in old recordings
 
 var x := 0             # feet, centre
 var y := 0
@@ -275,7 +281,10 @@ var prev_input := InputFrame.NEUTRAL
 # Combat (MVP §7). spawn() resets all of them; these literals are only the start before it.
 var percent := 0       # thousandths of a %
 var move := -1         # the move's id in ATTACK and AIR_ATTACK, else -1
-var charge := 0        # frames this smash has charged
+var charge := 0        # frames this smash has charged, or this special has been held
+var aim := 0           # Moves.Aim, read on the move's aim_frame
+var helpless_drift := 100  # % of his air speed in this helpless fall
+var air_used := 0      # one bit per special (its id - 16) with air_once he has used since he last landed
 var hit_mask := 0      # one bit per player this move has hit, and QUEUED
 var hitlag := 0        # frozen frames left
 var stun := 0          # hitstun or shieldstun left; DIZZY: tenths of a frame; lying: the down timer
@@ -331,7 +340,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"sdi_mult", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
-	&"hit_by"]
+	&"hit_by", &"aim", &"air_used", &"helpless_drift"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -347,6 +356,7 @@ var _facing0 := 1
 var _stunned := false
 var _landed_now := false
 var _bounce := -1
+var _set_vy := false  # his special set vy itself this step: no gravity
 var _probe := false  # the Sim's kill check steps him alone: his input was read once, so step() does not read it again
 
 # This frame's input, read once in step(). Not state: it comes from the input.
@@ -380,6 +390,9 @@ func spawn(px: int, py: int) -> void:
 	percent = 0
 	move = -1
 	charge = 0
+	aim = 0
+	air_used = 0
+	helpless_drift = 100
 	hit_mask = 0
 	hitlag = 0
 	stun = 0
@@ -441,6 +454,8 @@ func intangible() -> bool:
 		var w: Vector2i = _dodge_window()
 		if state_frame >= w.x and state_frame <= w.y:
 			return true
+	if move >= 0 and attacking() and _within(_moves.get_move(move).safe):
+		return true
 	return invuln > 0 and not (state == State.LEDGE_HANG and state_frame < LEDGE_VULNERABLE)
 
 
@@ -467,6 +482,8 @@ func pushes() -> bool:
 			return false
 		State.HITSTUN, State.TUMBLE, State.DOWN_DAMAGE:
 			return state_frame >= PUSH_HIT_WAIT
+		State.ATTACK, State.SPECIAL:
+			return not _bodiless()
 	return true
 
 
@@ -475,8 +492,12 @@ func pushes_in_air() -> bool:
 	if ground >= 0 or hitlag > 0 or doomed == 1 or (_t.push_front <= 0 and _t.push_back <= 0):
 		return false
 	match state:
-		State.AIR, State.AIR_ATTACK, State.TREAD_FALL, State.EDGE_SLIP, State.TRUMPED, State.REBOUND, State.STOOLED, State.GRAB_RELEASE:
+		State.AIR, State.TREAD_FALL, State.EDGE_SLIP, State.TRUMPED, State.REBOUND, State.STOOLED, State.GRAB_RELEASE:
 			return true
+		State.HELPLESS:
+			return true
+		State.SPECIAL, State.AIR_ATTACK:
+			return not _bodiless()
 		State.HITSTUN, State.TUMBLE:
 			return state_frame >= PUSH_HIT_WAIT
 	return false
@@ -489,8 +510,8 @@ func push_reach(dir: int) -> int:
 
 ## On a move's `close_in` frames: his step takes him in close.
 func closing_in() -> bool:
-	var mv: Moves.Move = _moves.get_move(move) if state == State.ATTACK else null
-	return mv != null and state_frame >= mv.close_in.x and state_frame <= mv.close_in.y
+	var mv: Moves.Move = _now()
+	return mv != null and _within(mv.close_in)
 
 
 func shielding() -> bool:
@@ -513,7 +534,32 @@ func shield_circle() -> Vector3i:
 
 
 func attacking() -> bool:
-	return state == State.ATTACK or state == State.AIR_ATTACK
+	return state == State.ATTACK or state == State.AIR_ATTACK or state == State.SPECIAL
+
+
+## In a move that clanks (on the ground) and whose armour counts.
+func clanks() -> bool:
+	return state == State.ATTACK or state == State.SPECIAL
+
+
+## Whether hitbox h of his move is one for his aim, for where he is and for how long he held it.
+func box_on(h: Moves.Hitbox) -> bool:
+	return ((h.aim < 0 or h.aim == aim) and (h.place < 0 or h.place == int(ground < 0))
+			and (h.held.y == 999 and h.held.x == 0 or (charge >= h.held.x and charge <= h.held.y)))
+
+
+## His move, or null when he is in none.
+func _now() -> Moves.Move:
+	return _moves.get_move(move) if move >= 0 and attacking() else null
+
+
+func _bodiless() -> bool:
+	var mv: Moves.Move = _now()
+	return mv != null and _within(mv.no_body)
+
+
+func _within(window: Vector2i) -> bool:
+	return state_frame >= window.x and state_frame <= window.y
 
 
 ## A smash waits on its charge frame right now.
@@ -526,7 +572,7 @@ func charging() -> bool:
 ## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
 func hurtboxes() -> Array[PackedInt32Array]:
 	var p: Array[int] = HURT_STAND
-	if state == State.CROUCH:
+	if state == State.CROUCH or (move >= 0 and attacking() and _within(_moves.get_move(move).low)):
 		p = HURT_CROUCH
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE
@@ -587,8 +633,10 @@ func _enter(s: int) -> void:
 		dodge_rest = DODGE_STALE_REST
 	state = s
 	state_frame = 0
-	if s != State.ATTACK and s != State.AIR_ATTACK:
+	if s != State.ATTACK and s != State.AIR_ATTACK and s != State.SPECIAL:
 		move = -1
+	if s == State.HELD:
+		air_used = 0
 
 
 ## Enters `s` unless already in it, so a state held from step to step keeps counting its frames.
@@ -645,4 +693,20 @@ func _grab_press() -> bool:
 
 
 func _start_grab(_kind: int) -> void:
+	pass
+
+
+## His up special is there to use now (the CPU's way home).
+func has_up_special() -> bool:
+	var mv: Moves.Move = _moves.get_move(Moves.NAMES.size() + 2)
+	return mv != null and (ground >= 0 or not mv.air_once or (air_used >> 2) & 1 == 0)
+
+
+## A Special press, tried in the states before core/fighter_special.gd, where the real one is.
+func _special_press(_only_up: bool = false, _side_too: bool = false) -> bool:
+	return false
+
+
+## The real one is in core/fighter_special.gd too: a landing can start one.
+func _start_special(_id: int) -> void:
 	pass

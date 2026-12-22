@@ -1,5 +1,5 @@
-extends "res://core/fighter_air.gd"
-## Fighter, part 6 (core/fighter.gd lists the parts): jumps and ground attacks. JUMPSQUAT and the take-off, and
+extends "res://core/fighter_special.gd"
+## Fighter, part 7 (core/fighter.gd lists the parts): jumps and ground attacks. JUMPSQUAT and the take-off, and
 ## the attack tables of MVP §2.3 with ATTACK itself: the charge, the jab chain and iasa.
 
 
@@ -23,6 +23,8 @@ func _ground_jump(stick: bool = true) -> bool:
 ## JUMPSQUAT (MVP §2.3): the up smash out of it; at take-off the short-hop aerial, else the jump. Both jump buttons
 ## on any of its steps give a short hop (decision 96).
 func _jumpsquat() -> void:
+	if state_frame < _t.jumpsquat_frames and _special_press(true):
+		return
 	if InputFrame.held(_input, InputFrame.JUMP_BOTH):
 		buffer |= HOP_BOTH
 	if state_frame >= _t.jumpsquat_frames:
@@ -129,6 +131,7 @@ func _start_attack(id: int, dir: int) -> void:
 	move = id
 	hit_mask = 0
 	charge = 0
+	aim = 0
 	_attack_vx()
 
 
@@ -160,13 +163,14 @@ func _attack() -> void:
 		_enter(State.IDLE)
 		_standing()
 	else:
+		_move_tick(mv)
 		_attack_vx()
 
 
 ## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, a waiting dash flick or stick jump, Shield
 ## held, or the stick out of its dead zone.
 func _wants_to_act() -> bool:
-	return (_waiting(InputFrame.JUMP) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH) or _waiting(InputFrame.GRAB)
+	return (_waiting(InputFrame.JUMP) or (_moves.has_specials() and _waiting(InputFrame.SPECIAL)) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH) or _waiting(InputFrame.GRAB)
 		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0 or _dash_waiting()
 		or ((flicks >> (FLICK_UP * 4)) & NO_PRESS) < _t.buffer)
 

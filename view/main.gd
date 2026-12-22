@@ -963,8 +963,17 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["ledge_hang", t - catch_len, face, false]
 		S.LEDGE_JUMP:
 			return ["ledge_jump" if _has(i, "ledge_jump") else "jump", t, face, false]
-		S.ATTACK, S.AIR_ATTACK:
-			return [Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "idle", t, face, false]
+		S.ATTACK, S.AIR_ATTACK, S.SPECIAL:
+			var mv: Moves.Move = f._moves.get_move(f.move)
+			if mv == null:
+				return ["idle", t, face, false]
+			var aimed: String = "%s_%s" % [mv.name, Moves.AIM_NAMES[f.aim]]  # fair_up, fair_down: the same frames as fair
+			var strip: String = aimed if f.aim != Moves.Aim.STRAIGHT and _has(i, aimed) else mv.name
+			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
+		S.HELPLESS:
+			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
+		S.TAUNT:
+			return ["taunt", t, face, false]
 		S.SHIELD_BREAK:
 			return ["shield_break", float(mini(f.state_frame, 39)), face, false]
 		S.BREAK_DOWN:
@@ -1424,7 +1433,7 @@ func _overlay_text() -> PackedStringArray:
 		var who: String = "CPU " + MODE_NAMES[cpu_mode] if _is_cpu(i) else InputReader.device_name(i)
 		if net != null:  # as the HUD's labels: the other players are not on this PC
 			who = "YOU" if i == net.me else ("CPU" if net.is_bot(i) else "online")
-		var mv: String = Moves.NAMES[f.move] if f.move >= 0 and f.move < Moves.NAMES.size() else "-"
+		var mv: String = f._moves.names[f.move] if f.move >= 0 and f.move < f._moves.names.size() else "-"
 		lines.append("P%d %s  %s %d  %s  move %s  hitlag %d  stun %d" % [i + 1, who, S.keys()[f.state],
 			f.state_frame, Hud.percent_text(f.percent), mv, f.hitlag, f.stun])
 		lines.append("      shield %.1f%s  launch %.2f  guard_hits %d  dodge_stale %d  locks %d  invincible %d" % [

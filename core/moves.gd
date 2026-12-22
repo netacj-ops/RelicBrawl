@@ -7,18 +7,27 @@ extends RefCounted
 const PATH := "res://content/moves/short_sword.json"
 const NAMES: PackedStringArray = ["jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dash_attack",
 	"fsmash", "usmash", "dsmash", "nair", "fair", "bair", "uair", "dair", "getup_attack"]  # the index is the move id
-const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial", "getup"]  # in Kind order
+## The file's optional "specials" list: these four are ids 16 to 19, and any other name in it is a follow-up move of this
+## fighter's own (a "next"), ids 20 to 30 in the file's order. A fighter without a special does nothing on its press.
+const SPECIALS: PackedStringArray = ["nspecial", "sspecial", "uspecial", "dspecial"]
+const KIND_NAMES: PackedStringArray = ["jab", "tilt", "dash", "smash", "aerial", "getup", "special"]  # in Kind order
 const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
 
-enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP }
+enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP, SPECIAL }
+enum Aim { STRAIGHT, UP, DOWN }  # Fighter.aim
 enum Flip { F, B, POS }
 
 const NAME_KINDS: Array[int] = [Kind.JAB, Kind.JAB, Kind.JAB, Kind.TILT, Kind.TILT, Kind.TILT, Kind.DASH, Kind.SMASH,
 	Kind.SMASH, Kind.SMASH, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.GETUP]  # by id
+const PLACE_NAMES: PackedStringArray = ["ground", "air"]  # "in": where an entry counts
+const AIM_NAMES: PackedStringArray = ["straight", "up", "down"]  # in Aim order
+const NONE := Vector2i(1, 0)  # a frame window nothing is in
 const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back"]  # MVP §3.1
 const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale), so ids 0 to 30
 
-var list: Array[Move] = []  # by id, or empty
+var list: Array[Move] = []  # by id, or empty; null for a special he does not have
+var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his follow-ups when the file has "specials"
+var taunt := 0  # the taunt's frames; 0 = none
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
 
@@ -39,7 +48,28 @@ class Move:
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
 	var movement: Array[Vector3i] = []  # (from, to, vx)
-	var close_in := Vector2i(1, 0)  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
+	var rise: Array[Vector2i] = []  # beside each movement entry: (vy, 1) if it sets vy
+	var move_aim: Array[int] = []  # -1 = every aim
+	var move_in: Array[int] = []  # 0 = only on the ground, 1 = only in the air, -1 = both
+	var steer: Array[int] = []  # the speed a full stick adds to vx, either way
+	var aim_frame := -1          # the stick is read once on this frame, into Fighter.aim; -1 = never
+	var rehit := PackedInt32Array()  # on these frames it may hit everyone again
+	var no_body := NONE          # his push body is off, on the ground and in the air
+	var low := NONE              # his hurtboxes are the crouch's
+	var safe := NONE             # intangible
+	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
+	var hold_max := 0
+	var helpless := false        # specials: ending in the air it leaves him helpless
+	var air_once := false        # specials: once until he lands, takes a ledge or is hit
+	var aim_turn := false        # a back stick on aim_frame turns him round
+	var next_attack := false     # an Attack press goes on to `next` too
+	var on_land := -1            # specials: landing in it starts this one
+	var air_len := 0             # specials: it ends here in the air; 0 = at iasa
+	var helpless_drift := 100    # specials: % of his air speed in the helpless fall after it
+	var ledge_front_from := -1   # specials: as ledge_from, but only a ledge he faces
+	var ledge_from := -1         # specials: from this frame it takes a ledge, whichever way he moves
+	var drift := 0               # specials: % of the air control between its movement entries
+	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
 	var armour_from := -1        # heavy armour on frames armour_from to armour_to (Combat.armoured); -1 if none
 	var armour_to := -1
 	var armour_kb := 0           # the knockback it takes unmoved; Combat.KB_CAP's 2500 is super armour
@@ -75,6 +105,9 @@ class Hitbox:
 	var hitlag: int
 	var flip: int                # Flip
 	var tags := PackedStringArray()
+	var place := -1              # as move_in
+	var held := Vector2i(0, 999)  # it is out only if the move was held this many frames
+	var aim := -1                # it is out only with this Fighter.aim; -1 = always
 	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 
@@ -106,6 +139,20 @@ static func from_dict(data: Dictionary) -> Moves:
 	for key: Variant in moves:
 		if not str(key).begins_with("_") and id_of(str(key)) < 0:
 			m.errors.append("\"%s\" is not one of the %d moves (%s)." % [str(key), NAMES.size(), ", ".join(NAMES)])
+	var specials: Variant = data.get("specials", {})
+	if typeof(specials) != TYPE_DICTIONARY:
+		m.errors.append("\"specials\" is not written as { ... }.")
+		return m
+	if data.has("taunt"):
+		m.taunt = _num(data, "taunt", 1, 300, "taunt", m.errors)
+	if not specials.is_empty():
+		m.names.append_array(SPECIALS)
+		for key: Variant in specials:
+			if NAMES.has(str(key)):
+				m.errors.append("\"%s\" in \"specials\" is the name of an attack." % str(key))
+			elif not SPECIALS.has(str(key)) and not str(key).begins_with("_"):
+				m.names.append(str(key))
+		check_id_count(m.names.size(), m.errors)
 	var found: Array[Move] = []
 	for id in NAMES.size():
 		if not moves.has(NAMES[id]):
@@ -113,7 +160,21 @@ static func from_dict(data: Dictionary) -> Moves:
 		elif typeof(moves[NAMES[id]]) != TYPE_DICTIONARY:
 			m.errors.append("%s is not written as { ... }." % NAMES[id])
 		else:
-			found.append(_read_move(id, moves[NAMES[id]], m.errors))
+			found.append(_read_move(id, moves[NAMES[id]], m.errors, m.names))
+	for id in range(NAMES.size() + SPECIALS.size(), m.names.size()):
+		if not specials.values().any(func(d: Variant) -> bool: return d is Dictionary and m.names[id] in [d.get("next"), d.get("on_land")]):
+			m.errors.append("\"%s\" is not one of %s, and no special goes on to it." % [m.names[id], ", ".join(SPECIALS)])
+	for id in range(NAMES.size(), m.names.size()):
+		if not specials.has(m.names[id]):
+			found.append(null)
+		elif typeof(specials[m.names[id]]) != TYPE_DICTIONARY:
+			m.errors.append("%s is not written as { ... }." % m.names[id])
+		else:
+			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
+	for mv in found:
+		for to: int in ([mv.next, mv.on_land] if mv != null else []):
+			if to >= 0 and to < found.size() and found[to] == null:
+				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
 		_read_grab(m.grab, data.grab, m.errors)
 	if m.errors.is_empty():
@@ -178,6 +239,10 @@ static func id_of(move_name: String) -> int:
 	return NAMES.find(move_name)
 
 
+func has_specials() -> bool:
+	return list.size() > NAMES.size()
+
+
 func is_empty() -> bool:
 	return list.is_empty()
 
@@ -186,21 +251,22 @@ func get_move(id: int) -> Move:
 	return list[id] if id >= 0 and id < list.size() else null
 
 
-static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Move:
+static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: PackedStringArray) -> Move:
 	var mv := Move.new()
 	mv.id = id
-	mv.name = NAMES[id]
+	mv.name = all[id]
+	var kind: int = NAME_KINDS[id] if id < NAME_KINDS.size() else int(Kind.SPECIAL)
 	var at: String = mv.name
 	var before: int = errors.size()
 	mv.kind = KIND_NAMES.find(str(d.get("kind", "")))
 	if mv.kind < 0:
 		errors.append("%s: \"kind\" must be one of %s." % [at, ", ".join(KIND_NAMES)])
-	elif mv.kind != NAME_KINDS[id]:  # the kind sets landing lag, shieldstun and how it starts
-		errors.append("%s: \"kind\" must be \"%s\"." % [at, KIND_NAMES[NAME_KINDS[id]]])
+	elif mv.kind != kind:  # the kind sets landing lag, shieldstun and how it starts
+		errors.append("%s: \"kind\" must be \"%s\"." % [at, KIND_NAMES[kind]])
 	mv.len = _num(d, "len", 1, 300, at, errors)
 	mv.iasa = _num(d, "iasa", 0, 300, at, errors)
 	var boxes: Variant = d.get("hitboxes")
-	if typeof(boxes) != TYPE_ARRAY or boxes.is_empty():
+	if typeof(boxes) != TYPE_ARRAY or (boxes.is_empty() and kind != Kind.SPECIAL):
 		errors.append("%s: \"hitboxes\" must be a list with at least one hitbox." % at)
 	if errors.size() > before:
 		return mv  # the rest is checked against len and the hitboxes
@@ -214,7 +280,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 			var p: Hitbox = mv.hitboxes.back()
 			if h.id < p.id or (h.id == p.id and h.first < p.first):
 				errors.append("%s, hitbox %d: the list must be in id order, and by \"from\" within one id." % [at, i + 1])
-			elif h.id == p.id and h.first <= p.last:
+			elif mv.hitboxes.any(func(o: Hitbox) -> bool: return o.id == h.id and h.first <= o.last and o.first <= h.last and _together(o, h)):
 				errors.append("%s, hitbox %d: two hitboxes with id %d cannot share a frame." % [at, i + 1, h.id])
 		first_frame = mini(first_frame, h.first)
 		last_frame = maxi(last_frame, h.last)
@@ -229,9 +295,12 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 			errors.append("%s: only a smash has a \"charge\"." % at)
 		mv.charge = _num(d, "charge", 0, first_frame - 1, at, errors)
 	if d.has("next"):
-		mv.next = id_of(str(d["next"]))
+		mv.next = all.find(str(d["next"]))
 		if mv.next < 0:
 			errors.append("%s: \"next\" is \"%s\", which is not a move." % [at, str(d["next"])])
+		elif (mv.next >= NAMES.size()) != (kind == Kind.SPECIAL):
+			errors.append("%s: \"next\" must be %s." % [at, "another special" if kind == Kind.SPECIAL else "an attack"])
+		mv.next_attack = d.get("next_attack", false) == true
 		mv.next_from = _num(d, "next_from", 0, mv.iasa - 1, at, errors)
 		mv.next_from_whiff = mv.next_from
 		if d.has("next_from_whiff"):
@@ -244,13 +313,29 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
 	if d.has("movement"):
 		_read_movement(mv, d["movement"], errors)
-	if d.has("close_in"):
-		var np: Variant = d["close_in"]
-		if typeof(np) != TYPE_DICTIONARY:
-			errors.append("%s: \"close_in\" is not written as { ... }." % at)
+	if d.has("aim_frame"):
+		mv.aim_frame = _num(d, "aim_frame", 1, mv.len - 1, at, errors)
+		mv.aim_turn = d.get("aim_turn", false) == true
+	elif d.has("aim_turn"):
+		errors.append("%s: \"aim_turn\" needs \"aim_frame\"." % at)
+	for aimed in mv.move_aim:
+		if aimed >= 0 and mv.aim_frame < 0:
+			errors.append("%s: a movement entry has an \"aim\", but the move has no \"aim_frame\"." % at)
+	for h in mv.hitboxes:
+		if h.aim >= 0 and (mv.aim_frame < 0 or h.first < mv.aim_frame):
+			errors.append("%s: a hitbox has an \"aim\", so \"aim_frame\" must come first." % at)
+	if d.has("rehit"):
+		if typeof(d["rehit"]) != TYPE_ARRAY:
+			errors.append("%s: \"rehit\" must be a list of frames." % at)
 		else:
-			mv.close_in.x = _num(np, "from", 0, mv.len - 1, at + ", close_in", errors)
-			mv.close_in.y = _num(np, "to", mv.close_in.x, mv.len - 1, at + ", close_in", errors)
+			for i in d["rehit"].size():
+				mv.rehit.append(_num({"rehit": d["rehit"][i]}, "rehit", 1, mv.len - 1, at, errors))
+	mv.no_body = _window(d, "no_body", mv.len, at, errors)
+	mv.low = _window(d, "low", mv.len, at, errors)
+	mv.safe = _window(d, "safe", mv.len, at, errors)
+	if kind == Kind.SPECIAL:
+		_read_special(mv, d, at, errors, all)
+	mv.close_in = _window(d, "close_in", mv.len, at, errors)
 	if d.has("armour"):
 		var ar: Variant = d["armour"]
 		if typeof(ar) != TYPE_DICTIONARY:
@@ -260,6 +345,91 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray) -> Mov
 			mv.armour_to = _num(ar, "to", mv.armour_from, mv.len - 1, at + ", armour", errors)
 			mv.armour_kb = _num(ar, "kb", 1, Combat.KB_CAP / 1000, at + ", armour", errors)
 	return mv
+
+
+## What only a special may have.
+static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
+	mv.helpless = d.get("helpless", false) == true
+	mv.air_once = d.get("air_once", false) == true
+	if d.has("landing_lag"):  # without one it goes on when he lands
+		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
+	elif mv.helpless:
+		errors.append("%s: a helpless fall needs a \"landing_lag\"." % at)
+	if d.has("ledge_from"):
+		mv.ledge_from = _num(d, "ledge_from", 0, mv.len - 1, at, errors)
+	if d.has("ledge_front_from"):
+		mv.ledge_front_from = _num(d, "ledge_front_from", 0, mv.len - 1, at, errors)
+	if d.has("helpless_drift"):
+		mv.helpless_drift = _num(d, "helpless_drift", 0, 100, at, errors)
+	if d.has("air_len"):
+		mv.air_len = _num(d, "air_len", 1, mv.iasa, at, errors)
+	if d.has("on_land"):
+		mv.on_land = all.find(str(d["on_land"]))
+		if mv.on_land < NAMES.size():
+			errors.append("%s: \"on_land\" is \"%s\", which is not a special." % [at, str(d["on_land"])])
+	if d.has("drift"):
+		mv.drift = _num(d, "drift", 0, 100, at, errors)
+	if d.has("hold"):
+		if typeof(d["hold"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"hold\" is not written as { ... }." % at)
+		else:
+			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
+			mv.hold_max = _num(d["hold"], "max", 1, 600, at + ", hold", errors)
+			var on: int = mv.hold_at  # it would go on, or come again, for the whole hold
+			if (mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y) or (on >= mv.safe.x and on <= mv.safe.y)
+					or on in mv.rehit or on == mv.aim_frame or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last)):
+				errors.append("%s: it moves, hits, aims or is safe on the frame it is held on (%d)." % [at, on])
+	for h in mv.hitboxes:
+		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
+			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
+		elif h.held.x > maxi(mv.hold_max, 0):
+			errors.append("%s: a hitbox is \"held\" from %d, longer than he can hold it." % [at, h.held.x])
+	if mv.air_len > 0:
+		var air: Array = mv.hitboxes.filter(func(h: Hitbox) -> bool: return h.place != 0)
+		if mv.air_len <= mv.hold_at or (not air.is_empty() and air.all(func(h: Hitbox) -> bool: return h.first >= mv.air_len)):
+			errors.append("%s: \"air_len\" ends it before it is held or hits." % at)
+	if mv.on_land >= 0 and all[mv.on_land] == mv.name:
+		errors.append("%s: \"on_land\" is the move itself." % at)
+	for pair: Array in [["next_attack", "next"], ["helpless_drift", "helpless"]]:
+		if d.has(pair[0]) and not d.has(pair[1]):
+			errors.append("%s: \"%s\" needs \"%s\"." % [at, pair[0], pair[1]])
+
+
+## A frame window {"from", "to"}, or NONE when the move has none.
+static func _window(d: Dictionary, field: String, move_len: int, at: String, errors: PackedStringArray) -> Vector2i:
+	if not d.has(field):
+		return NONE
+	if typeof(d[field]) != TYPE_DICTIONARY:
+		errors.append("%s: \"%s\" is not written as { ... }." % [at, field])
+		return NONE
+	var from: int = _num(d[field], "from", 0, move_len - 1, "%s, %s" % [at, field], errors)
+	return Vector2i(from, _num(d[field], "to", from, move_len - 1, "%s, %s" % [at, field], errors))
+
+
+## Two hitboxes that can be out in the same use of a move: not for two aims, two places or two lengths of hold.
+static func _together(a: Hitbox, b: Hitbox) -> bool:
+	return ((a.aim < 0 or b.aim < 0 or a.aim == b.aim) and (a.place < 0 or b.place < 0 or a.place == b.place)
+			and a.held.x <= b.held.y and b.held.x <= a.held.y)
+
+
+## "in": -1 when it counts on the ground and in the air.
+static func _read_place(d: Dictionary, at: String, errors: PackedStringArray) -> int:
+	if not d.has("in"):
+		return -1
+	var place: int = PLACE_NAMES.find(str(d["in"]))
+	if place < 0:
+		errors.append("%s: \"in\" must be \"ground\" or \"air\"." % at)
+	return place
+
+
+## "aim": -1 when it is for every aim.
+static func _read_aim(d: Dictionary, at: String, errors: PackedStringArray) -> int:
+	if not d.has("aim"):
+		return -1
+	var aim: int = AIM_NAMES.find(str(d["aim"]))
+	if aim < 0:
+		errors.append("%s: \"aim\" must be one of %s." % [at, ", ".join(AIM_NAMES)])
+	return aim
 
 
 static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedStringArray) -> Hitbox:
@@ -301,6 +471,15 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 			if not TAGS.has(str(tag)):  # a misspelt meteor would silently lose its effect
 				errors.append("%s: \"%s\" is not a tag (%s)." % [at, str(tag), ", ".join(TAGS)])
 			h.tags.append(str(tag))
+	h.aim = _read_aim(d, at, errors)
+	h.place = _read_place(d, at, errors)
+	if d.has("held"):
+		if typeof(d["held"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"held\" is not written as { ... }." % at)
+		else:
+			h.held.x = _num(d["held"], "from", 0, 600, at + ", held", errors)
+			if d["held"].has("to"):
+				h.held.y = _num(d["held"], "to", h.held.x, 999, at + ", held", errors)
 	if d.has("set_kb"):
 		h.set_kb = _num(d, "set_kb", 1, 300, at, errors)
 	if d.has("sdi"):
@@ -322,6 +501,14 @@ static func _read_movement(mv: Move, v: Variant, errors: PackedStringArray) -> v
 		if mv.charge >= from and mv.charge <= to:  # he would slide for the whole charge
 			errors.append("%s: it covers the charge frame (%d)." % [at, mv.charge])
 		mv.movement.append(Vector3i(from, to, _num(v[i], "vx", -4000, 4000, at, errors)))
+		mv.move_aim.append(_read_aim(v[i], at, errors))
+		mv.move_in.append(_read_place(v[i], at, errors))
+		mv.steer.append(_num(v[i], "steer", 0, 4000, at, errors) if v[i].has("steer") else 0)
+		if mv.kind != Kind.SPECIAL and (v[i].has("steer") or v[i].has("in") or v[i].has("aim")):
+			errors.append("%s: only a special's movement has \"steer\", \"in\" or \"aim\"." % at)
+		mv.rise.append(Vector2i(_num(v[i], "vy", -4000, 4000, at, errors), 1) if v[i].has("vy") else Vector2i.ZERO)
+		if v[i].has("vy") and mv.kind != Kind.SPECIAL:
+			errors.append("%s: only a special has a \"vy\"." % at)
 
 
 ## A whole number from d[field] within lo to hi. A problem goes in errors, naming the place and the field.

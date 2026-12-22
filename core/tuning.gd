@@ -93,7 +93,7 @@ var push_speed: int = 375  # Ultimate's 0.7 u: how fast an overlap closes; 0 = n
 var push_front: int = 8  # px from his feet to the end of his push body, the way he faces ...
 var push_back: int = 8  # ... and behind him; both 0 = no push body
 var push_weight: int = 55  # tenths of Ultimate's jostle weight (Roy 5.5): the heavier gives way less
-var push_off_edge: int = 1  # 1: a push takes a running, lying, dizzy or hit fighter off an edge, as in Ultimate
+var push_off_edge: int = 1  # 1: a push takes a lying, dizzy or hit fighter off an edge
 var push_air: int = 1  # 1: airborne fighters push softly too
 # Input
 var buffer: int = 9

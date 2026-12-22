@@ -119,7 +119,41 @@ func test_attackers_hold_the_edge() -> void:
 	assert_eq(b.x, sim.stage.floor_right, "shoved to it, and no further")
 
 
-## ... a running, lying, dizzy or hit one goes over it, or nobody does with push_off_edge 0.
+## ... and so does one who walks, dashes or runs at the pusher, or stands and then runs at him: the push alone never
+## takes him over. Both seats, both edges.
+func test_running_at_the_pusher_at_the_edge() -> void:
+	for names: Array in [["knight", "gladiator"], ["gladiator", "ronin"], ["ronin", "knight"]]:
+		for seat: int in [0, 1]:
+			for way: int in [1, -1]:
+				for back: int in [60, 80, 127]:
+					for wait: int in [0, 40]:
+						var sim := _sim([240, 240], PackedStringArray(names))
+						var end: int = sim.stage.surface_end(0, way)
+						_stand(sim, 1 - seat, end - 2 * SUB * way, S.IDLE, -way)
+						_stand(sim, seat, end - 40 * SUB * way, S.IDLE, way)
+						for t in 150:
+							var row: Array = [0, 0]
+							row[seat] = _in(0, 127 * way)
+							row[1 - seat] = _in(0, -back * way) if t >= wait else N
+							_step(sim, row)
+							if sim.fighters[0].ground < 0 or sim.fighters[1].ground < 0:
+								fail_test("%s pusher in seat %d, edge %d, stick %d after %d: off on frame %d" % [names, seat, way, back, wait, t])
+								break
+	pass_test("nobody went over")
+
+
+## A runner shoved from behind, or on his own, still runs off by his own steps.
+func test_his_own_run_takes_him_off() -> void:
+	for other: int in [300, 100]:
+		var sim := _sim([other, 340])
+		var fell := false
+		for t in 60:
+			_step(sim, [_in(0, 127), _in(0, 127)])
+			fell = fell or sim.fighters[1].ground < 0
+		assert_true(fell)
+
+
+## ... a lying, dizzy or hit one goes over it, or nobody does with push_off_edge 0.
 func test_who_is_shoved_off() -> void:
 	for state: int in [S.KNOCKDOWN, S.DIZZY, S.HITSTUN, S.DOWN_DAMAGE]:
 		for off: int in [1, 0]:

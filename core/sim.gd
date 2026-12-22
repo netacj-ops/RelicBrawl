@@ -21,7 +21,7 @@ const CHECK_MAX := 180     # the kill check steps the victim alone at most this 
 const MEMO_MAX := 256      # verdicts the kill check remembers
 enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line he crossed
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
-const SCRATCH: Array[StringName] = [&"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_stunned", &"_landed_now",
+const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_stunned", &"_landed_now",
 	&"_bounce", &"_stool", &"_stooled", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
@@ -504,7 +504,7 @@ func _resolve_clanks() -> void:
 		for t in range(a + 1, n):
 			var f: Fighter = fighters[a]
 			var g: Fighter = fighters[t]
-			if (f.state != Fighter.State.ATTACK or g.state != Fighter.State.ATTACK or f.hitlag > 0 or g.hitlag > 0
+			if (not f.clanks() or not g.clanks() or f.hitlag > 0 or g.hitlag > 0
 					or f.ground < 0 or g.ground < 0 or (f.hit_mask >> t) & 1 != 0 or (g.hit_mask >> a) & 1 != 0):
 				continue
 			var touch: Array[PackedInt32Array] = []
@@ -545,7 +545,7 @@ func _resolve_clanks() -> void:
 func _apply_rebounds() -> void:
 	for k in _rebound.size():
 		var f: Fighter = fighters[k]
-		if _rebound[k] == 0 or f.state != Fighter.State.ATTACK:
+		if _rebound[k] == 0 or not f.clanks():
 			continue
 		f._enter(Fighter.State.REBOUND)
 		f.stun = _rebound[k]
@@ -708,7 +708,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning)
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
-			if target.state == Fighter.State.ATTACK and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
+			if target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
 				_credit(t, r.a)  # the damage counts toward a KO
 				r.kb = 0  # the hit event shows no launch
 				continue  # heavy armour: damage and hitlag, no launch (decision 81)
@@ -1038,19 +1038,21 @@ func _shown(d: int) -> int:
 func hitboxes(i: int) -> Array[PackedInt32Array]:
 	var out: Array[PackedInt32Array] = []
 	var f: Fighter = fighters[i]
-	var mv: Moves.Move = f._moves.get_move(f.move) if f.attacking() else null
+	if f.move < 0 or not f.attacking():
+		return out
+	var mv: Moves.Move = f._moves.get_move(f.move)
 	if mv == null:
 		return out
-	var sweeps: bool = f._move0 == f.move and (f.state_frame == f._f0 or f.state_frame == f._f0 + 1)
+	var sweeps: bool = f._move0 == f.move and f.facing == f._facing0 and (f.state_frame == f._f0 or f.state_frame == f._f0 + 1)
 	for n in mv.hitboxes.size():
 		var h: Moves.Hitbox = mv.hitboxes[n]
-		if f.state_frame < h.first or f.state_frame > h.last:
+		if f.state_frame < h.first or f.state_frame > h.last or not f.box_on(h):
 			continue
 		var ax: int = f.x + f.facing * h.x * Fighter.SUB
 		var ay: int = f.y + h.y * Fighter.SUB
 		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
 		var by: int = f.y + h.y2 * Fighter.SUB
-		var was: Moves.Hitbox = _out_on(mv, h.id, f._f0) if sweeps and bx == ax and by == ay else null
+		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and bx == ax and by == ay else null
 		if was != null and was.x2 == was.x and was.y2 == was.y:
 			var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
 			var py: int = f._y0 + was.y * Fighter.SUB
@@ -1062,9 +1064,9 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 
 
 ## The entry with this id that was out on move frame `at`, or null.
-static func _out_on(mv: Moves.Move, id: int, at: int) -> Moves.Hitbox:
+static func _out_on(f: Fighter, mv: Moves.Move, id: int, at: int) -> Moves.Hitbox:
 	for h in mv.hitboxes:
-		if h.id == id and at >= h.first and at <= h.last:
+		if h.id == id and at >= h.first and at <= h.last and f.box_on(h):
 			return h
 	return null
 

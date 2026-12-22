@@ -66,8 +66,10 @@ func _brake_air_dodge() -> void:
 
 
 ## The air order (MVP §4.4) for AIR, TUMBLE once its stun is over, and AIR_ATTACK from iasa: the air dodge, the
-## aerial, the jump, then fast fall (not in TUMBLE) and drift.
+## aerial, the jump (before them all a special), then fast fall (not in TUMBLE) and drift.
 func _air() -> void:
+	if _special_press():
+		return
 	if _start_air_dodge():
 		return
 	if _aerial():
@@ -94,9 +96,9 @@ func _air() -> void:
 
 
 ## Air drift; air friction does not slow a fighter the launch still carries (MVP §4.3).
-func _drift() -> void:
+func _drift(percent := 100) -> void:
 	var x: int = _left_x()
-	_drive(x * _t.air_speed / 127, _t.air_accel_base + _t.air_accel_add * absi(x) / 127, _t.air_friction if kb_speed == 0 else 0)
+	_drive(x * _t.air_speed / 127 * percent / 100, _t.air_accel_base + _t.air_accel_add * absi(x) / 127, _t.air_friction if kb_speed == 0 else 0)
 	vx = clampi(vx, -AIR_SPEED_MAX, AIR_SPEED_MAX)
 
 
@@ -130,6 +132,7 @@ func _start_aerial(id: int) -> void:
 	move = id
 	hit_mask = 0
 	charge = 0
+	aim = 0
 	fast_fall = 0
 	vy = mini(vy, _t.fall_max)
 
@@ -143,7 +146,8 @@ func _air_attack() -> void:
 	elif state_frame >= mv.iasa - _hit_cut(mv):
 		_air()
 	else:
-		if _fast_fall_starts():
+		_move_tick(mv)
+		if state_frame > mv.aim_frame and _fast_fall_starts():  # until then the stick aims the move
 			fast_fall = 1
 		_drift()
 
@@ -171,6 +175,20 @@ func _hitstun() -> void:
 	else:
 		_enter(State.AIR)
 		_air()
+
+
+## What every move does by its frame: the stick aims it once, on aim_frame, and on its rehit frames it may hit again.
+func _move_tick(mv: Moves.Move) -> void:
+	if state_frame == mv.aim_frame:
+		aim = Moves.Aim.STRAIGHT if absi(_left_y()) < TILT_STICK else (Moves.Aim.UP if _left_y() < 0 else Moves.Aim.DOWN)
+		if aim != Moves.Aim.STRAIGHT:
+			_spend_y()  # the flick was the aim: no fast fall, no stick jump
+		if mv.aim_turn and absi(_left_x()) > absi(_left_y()):
+			aim = Moves.Aim.STRAIGHT
+			if _left_x() * facing <= -TURN_STICK:
+				facing = -facing
+	if state_frame in mv.rehit:
+		hit_mask &= ~HIT_PLAYERS
 
 
 ## Only while falling and slower than a fast fall, on a down flick; a harder one just after a ledge drop.

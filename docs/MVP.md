@@ -520,7 +520,21 @@ Rules for both files:
 | `next_from_whiff` | jab1, jab2, optional | The same frame for a jab that has hit nothing yet (`hit_mask == 0`). Ultimate opens the combo later after a miss. Missing: `next_from` |
 | `landing_lag` | aerial only | Landing lag in frames when you land during the move |
 | `autocancel_before`, `autocancel_from` | aerial only | Landing on a frame below the first, or at or above the second, gives `heavy_landing_frames` (§4.3) instead of the move's `landing_lag` |
-| `movement` | optional | A list of `{from, to, vx}`. On those frames the fighter's ground speed is set to `vx` forward, in sub-pixels per frame (256 = 1 px per frame). After the last of them the fighter slows by traction, as in any attack |
+| `specials` | top, optional | His special moves: any of `nspecial`, `sspecial`, `uspecial`, `dspecial` (move ids 16 to 19), and up to 11 follow-ups with names of his own (ids 20 to 30, in the file's order). Same fields as a move, `kind` `"special"`, `hitboxes` may be empty. Without the list the Special button does nothing new |
+| `taunt` | top, optional | The taunt's frames (state TAUNT). Without it the Taunt button does nothing |
+| `aim_frame` | optional | The stick is read once on this frame: up, straight or down (`Fighter.aim`). A hitbox or a movement entry with `"aim": "up"`, `"straight"` or `"down"` counts only for that one. The view shows `<move>_up` or `<move>_down` when he has it |
+| `rehit` | optional | A list of frames on which the move may hit everyone again |
+| `no_body`, `low`, `safe` | optional | `{from, to}`: no push body, so he passes through fighters (unlike `close_in`); the crouch's hurtboxes; intangible |
+| `aim_turn` | optional | A back stick on `aim_frame` turns him round, and a sideways one counts as straight |
+| `in`, `held` | on a special's movement entry (`in`) or any hitbox | `"in": "ground"` or `"air"`: it counts only there. `"held": {from, to}`: the hitbox is out only if the move was held that many frames (`to` may be left out). Two hitboxes with one `id` may share a frame when they can never be out together |
+| `steer` | on a special's movement entry | The speed a full stick adds to `vx`, either way |
+| `air_len`, `helpless_drift`, `on_land` | special only | It ends on this frame in the air; the % of his air speed in the helpless fall; the special that landing in it starts |
+| `next_attack`, `ledge_front_from` | special only | Attack goes on to `next` too; as `ledge_from`, but only a ledge he faces |
+| `hold` | special only | `{at, max}`: it waits on frame `at` while Special is held, `max` frames at most. Nothing may move, hit, aim or be safe on that frame |
+| `next`, `next_from`, `next_from_whiff` | special only | The special a fresh Special press goes on to, as in the jabs |
+| `helpless`, `landing_lag`, `air_once` | special only | Ending in the air it leaves him HELPLESS (drift and fast fall only) until he lands, with `landing_lag`; a landing during the move takes that lag too, and without one the move goes on. `air_once`: once until he lands, takes a ledge or is hit |
+| `ledge_from`, `drift` | special only | From this frame he takes a ledge whichever way he moves; the % of the air control he has between its movement entries |
+| `movement` | optional | In a special an entry may also have `vy` (up is negative): it sets his rise or fall outright, with no gravity, and one that rises lifts him off the ground. A list of `{from, to, vx}`. On those frames the fighter's ground speed is set to `vx` forward, in sub-pixels per frame (256 = 1 px per frame). After the last of them the fighter slows by traction, as in any attack |
 
 | Hitbox field | Meaning |
 |---|---|
@@ -757,7 +771,7 @@ Every number the owner may tweak. One entry per number:
 | Body | push_front | 8 | 0 | 60 | 1 | px | Body push: how far his body blocks in front of his feet | P: Ultimate's 1.8 u is 4 px on our scale, *unverified* whether that is the whole area; at 8 px apart our bodies still hide each other |
 | Body | push_back | 8 | 0 | 60 | 1 | px | Body push: how far his body blocks behind his feet | P, as push_front |
 | Body | push_weight | 55 | 1 | 250 | 1 | count | Body push: how hard he shoves and resists (Ultimate's jostle weight x 10) | U: Roy 5.5; the Ronin 50 (Marth), the Knight 73 (Ganondorf) |
-| Body | push_off_edge | 1 | 0 | 1 | 1 | count | Body push: 1 = running, lying, dizzy or hit fighters can be shoved off an edge | U |
+| Body | push_off_edge | 1 | 0 | 1 | 1 | count | Body push: 1 = lying, dizzy or hit fighters can be shoved off an edge | U |
 | Body | push_air | 1 | 0 | 1 | 1 | count | Body push: 1 = airborne fighters push softly, 0 = only on the ground | U |
 | Input | buffer | 9 | 1 | 14 | 1 | frames | How early a press still counts (a held button keeps it longer) | U |
 | Input | smash_window_side | 6 | 5 | 7 | 1 | frames | Direction then Attack within this many frames = forward smash (stick sensitivity: 5 low, 6 medium, 7 high) | U |
@@ -1096,6 +1110,9 @@ Add to the end of `Fighter.State`, in this order, after `OUT`: `ATTACK, AIR_ATTA
 | TURN | Back ≥ 25 in IDLE, WALK or TEETER (§4.7.2) | `turn_frames` | IDLE, acting that step. DASH on a dash flick toward the new facing. Anything §4.4 allows | none |
 | TURN_DASH | A back dash flick in IDLE, WALK or TEETER, or in DASH's windows (§4.7.3) | 2 | DASH at `state_frame` 0 | none |
 | SKID | RUN with forward under 95 (§4.7.4) | Until `vx` is 0 | IDLE, or TEETER at a facing edge. RUN_TURN on back ≥ 76. DASH from `skid_dash_frame`. Anything §4.4 allows | none |
+| SPECIAL | A Special press by the stick (§3.1 `specials`): side past 76, up or down past 64, else neutral. From every standing state, the run, the skid and the air; only up and side in the first 12 frames of a dash; only up out of a shield, a shield drop or a jumpsquat (in the shield within 3 frames of the press, or it is the shield lock). A back stick on the press, or up to frame 4, turns him, then with his speed | the move's `len` | IDLE from `iasa`; in the air AIR, or HELPLESS if the move says so. The next special on a second press | the move's `safe` |
+| HELPLESS | A `helpless` special ended in the air | Until landing | LANDING with the special's `landing_lag`; a ledge; a hit | none |
+| TAUNT | The Taunt button, standing free, if his file has a `taunt` | `taunt` | IDLE | none |
 | TEETER | WALK under `teeter_stick`, or a SKID, stopped at an edge it faces (§4.7.5) | Until the fighter acts | As IDLE. WALK (walks off) at forward ≥ `teeter_stick` | none |
 
 Roll, spot dodge, air dodge, shield, shield-break and lying frames are Ultimate's (research 03 and 05). The safe frames above are for a fresh dodge; §6.6 gives them for stale ones. Name the new roll constants `DODGE_ROLL_F_FRAMES` and so on: `ROLL_FRAMES` already means the ledge roll. The hitstun cancel frames are Ultimate's frames 40 and 45 in this doc's count; whether Ultimate counts them from the hit frame is unverified.
@@ -1503,12 +1520,12 @@ The movement, ledge and respawn values that are still unverified are listed once
    **2b. Body push** (decision 75, the owner: "Should work just like Ultimate."; research and code notes in `Sim._push_on_ground()`). Each fighter has a push body from `push_back` behind his feet to `push_front` ahead of them.
    - **On the ground** two bodies on one surface that did not overlap when the step began do not when it ends. The overlap the step made is taken back, each fighter moved by the other's share of the two `push_weight`s, so a walker shoves the other along, slower than he walks alone. An overlap that was there already (a landing on top, a roll that ended inside) closes by `push_speed` a step. All pairs are read before anyone moves.
    - **No body:** frozen, holding or held, rolling, dodging, at a ledge, out or respawning, and until `state_frame` 8 of HITSTUN, TUMBLE and DOWN_DAMAGE.
-   - **Edges:** a push uses the classes of §4.7.5, so a standing, shielding or attacking fighter stops at the edge and a running, lying, dizzy or hit one goes over it. A WALK fighter pushed backward is held. With `push_off_edge` 0 everyone is.
+   - **Edges:** a push uses the classes of §4.7.5, so a standing, shielding or attacking fighter stops at the edge and a lying, dizzy or hit one goes over it. One who walks or runs is held too, whichever way he goes: only his own steps take him over. With `push_off_edge` 0 everyone is.
    - **In the air** (`push_air` 1) nobody is blocked: overlapping bodies, half as wide as on the ground, slide apart by at most 321 sub-px a step (airborne, over a grounded fighter), 80 (that grounded one) or 214 (both airborne). Which of 321 and 80 is whose is *unverified*. Never in a launch that KOs him (`doomed`).
    - It changes `x` only; `vx`, `state` and `ground` change only through the edge classes. No saved field.
 3. **Ledges** (exists).
 4. **Find hits.** Nothing is changed in this pass. For each attacker A, player 1 first:
-   - A must be in ATTACK or AIR_ATTACK. A frozen attacker's hitboxes stay out and can still hit someone else [09].
+   - A must be in ATTACK, AIR_ATTACK or SPECIAL (a special on the ground clanks as an ATTACK does, and its armour counts). A frozen attacker's hitboxes stay out and can still hit someone else [09].
    - For each other fighter T (never A himself), player 1 first:
      - Skip if A's `hit_mask` already has T's bit (one hit per target per move).
      - Skip if T is OUT or RESPAWN.

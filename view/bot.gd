@@ -52,6 +52,9 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	var air: bool = f.ground < 0
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
+		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
+				and f.has_up_special()):  # before the air dodge: it goes farther
+			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
 		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and f.state == S.AIR and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and (f.x < st.floor_left or f.x > st.floor_right)):  # the last way home: an air dodge at the ledge
 			var ex: int = (st.floor_left if f.x < st.floor_left else st.floor_right) - f.x

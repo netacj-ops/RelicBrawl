@@ -14,6 +14,7 @@ func step(input: int, stage: Stage) -> void:
 	_landed_now = false
 	_bounce = -1
 	_stooled = -1
+	_set_vy = false
 	if state == State.OUT:
 		prev_input = input
 		return
@@ -93,6 +94,10 @@ func _control(stage: Stage) -> void:
 			_air_attack()
 		State.AIR_DODGE:
 			_air_dodge()
+		State.SPECIAL:
+			_special()
+		State.HELPLESS:
+			_helpless()
 		State.HITSTUN, State.TUMBLE:
 			_hitstun()
 		State.HELD:
@@ -157,8 +162,8 @@ func count_in(input: int, was: int, kept: int) -> void:
 func _uses_air_physics() -> bool:
 	match state:
 		State.AIR, State.TRUMPED, State.LEDGE_JUMP, State.AIR_ATTACK, State.AIR_DODGE, State.SHIELD_BREAK, State.TUMBLE, \
-				State.EDGE_SLIP, State.TREAD_FALL:
+				State.EDGE_SLIP, State.TREAD_FALL, State.HELPLESS:
 			return true
-		State.HITSTUN, State.GRAB_RELEASE, State.REBOUND, State.STOOLED:
+		State.HITSTUN, State.GRAB_RELEASE, State.REBOUND, State.STOOLED, State.SPECIAL:
 			return ground < 0
 	return false
