@@ -1215,8 +1215,10 @@ func _carry(a: int, t: int) -> void:
 		if on:
 			g.x += (f.x + f.facing * Fighter.HOLD_X * Fighter.SUB - g.x) / left
 			g.y += (f.y - g.y) / left
+	if py <= stage.floor_y and px >= stage.floor_left and px <= stage.floor_right and f.y > stage.floor_y:
+		g.x = clampi(g.x, stage.floor_left, stage.floor_right)  # a man over the stage is not pulled off it to one under it,
 	if py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
-		g.y = mini(g.y, stage.floor_y)  # never down through the stage he stands on or is over
+		g.y = mini(g.y, stage.floor_y)  # nor down through it
 	g._push_out_of_main_platform(stage, px, py, false)
 	g.ground = -1
 	for k in stage.platforms.size() + 1:

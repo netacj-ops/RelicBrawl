@@ -279,19 +279,21 @@ func test_the_stone_from_the_ground() -> void:
 func test_the_haul_leaves_him_on_the_stage() -> void:
 	var caught := 0
 	for deep in range(0, 40, 3):
-		for back: int in [6, 10, 14]:
+		for back: int in [6, 10, 14, 20, 28, 36]:
 			var sim := _sim()
 			var f: Fighter = sim.fighters[0]
 			var g: Fighter = sim.fighters[1]
 			_lift(f, sim, sim.stage.floor_left / SUB - back, 34 - deep)
 			f.facing = 1
-			g.x = sim.stage.floor_left + 14 * SUB
+			g.x = sim.stage.floor_left + (14 if back < 20 else 1) * SUB
 			_step(sim, _in(SP, 127), 1)
 			for k in 70:
 				_step(sim)
 				if g.state == S.HELD:
 					caught += 1
 					assert_true(g.y <= sim.stage.floor_y or g.x + Fighter.HALF_W <= sim.stage.floor_left, "%d %d: not inside the stage" % [deep, back])
+					if f.y > sim.stage.floor_y:
+						assert_lte(g.y, sim.stage.floor_y, "%d %d: he stays up there" % [deep, back])
 				if g.state == S.OUT or g.state == S.RESPAWN:
 					fail_test("%d %d: he died of it" % [deep, back])
 	assert_gt(caught, 20, "the hook caught him at the edge")
