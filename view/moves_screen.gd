@@ -7,6 +7,7 @@ extends CanvasLayer
 ## the pad's Back or its bottom button go back. Built like the controls screen, on the menu's backdrop.
 
 signal back
+signal turned(id: String)  # another page is open: view/main.gd lets the last one's art go
 
 const HOW := ""  # the tab of the rules; the others are fighters' names (content/fighters)
 const REST := 24  # frames he stands between two moves
@@ -76,6 +77,7 @@ static func how_lines(p: int) -> PackedStringArray:
 ## Opens `id`'s page: the rules, or a fighter's moves beside him.
 func show_page(id: String) -> void:
 	page = id
+	turned.emit(id)
 	for key: String in _tabs:
 		(_tabs[key] as Button).set_pressed_no_signal(key == page)
 	for old in _body.get_children():

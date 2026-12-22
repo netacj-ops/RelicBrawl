@@ -518,6 +518,7 @@ func _input(event: InputEvent) -> void:
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
 	if button != null and button.pressed and button.button_index == JOY_BUTTON_START and all_ready() \
 			and button.device in InputReader.seats:  # a pad not yet seated is joining, not confirming (audit #30)
+		get_viewport().set_input_as_handled()  # else the fight that starts now takes this Start for a pause
 		confirm()
 		return
 	if button != null and button.pressed and button.button_index in StageSelect.PAD_MOVES:  # the d-pad steps, as on the stage select

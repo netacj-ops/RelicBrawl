@@ -147,21 +147,21 @@ func test_no_tech_without_a_press_or_from_a_held_shield() -> void:
 func test_the_tech_window_and_the_lock_after_a_press() -> void:
 	var edge: int = Fighter.TECH_LOCK - Fighter.TECH_WINDOW
 	var v := _tumbling()
-	v.tech_wait = edge + 2  # the press was 9 frames ago: this step is the window's 11th and last
+	v.tech_wait = edge + 1  # the press was 10 frames ago: this step is the 11th after it, the window's last
 	_step()
 	assert_eq(v.state, S.GETUP, "the window's last frame")
 	v = _tumbling()
-	v.tech_wait = edge + 1
+	v.tech_wait = edge
 	_step()
 	assert_eq(v.state, S.KNOCKDOWN, "a frame too early")
 	v = _tumbling()
-	v.tech_wait = edge + 1
+	v.tech_wait = edge
 	_step(InputFrame.pack(SHIELD, 0, 0))
-	assert_eq([v.state, v.tech_wait], [S.KNOCKDOWN, edge], "a second press inside the lock does not count")
+	assert_eq([v.state, v.tech_wait], [S.KNOCKDOWN, edge - 1], "a second press inside the lock does not count")
 	v = _tumbling()
 	v.hitlag = 3
 	_step(InputFrame.pack(SHIELD, 0, 0))
-	assert_eq([v.state, v.tech_wait], [S.TUMBLE, 0], "a press in the hit's freeze does not count and starts no lock")
+	assert_eq([v.state, v.tech_wait], [S.TUMBLE, Fighter.TECH_LOCK], "a press in the hit's freeze counts and starts the lock")
 
 
 # --- the ledge attack ---

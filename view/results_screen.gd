@@ -172,7 +172,7 @@ func _unlock() -> void:
 	_buttons[0].grab_focus()
 
 
-## [place, player index, stocks left, falls]: the winner first, then by stocks left, then the last one out before the
+## [place, player index, stocks left, falls]: the winner first, then by stocks left, on the clock by damage, then the last one out before the
 ## first (attack audit #23), then by player. Fighters level on all of those share a place (a draw: a shared 1st).
 static func placings(sim: Sim, start_lives: int) -> Array:
 	var rows: Array = []
@@ -181,7 +181,8 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 		var f: Fighter = sim.fighters[i]
 		var left: int = maxi(f.lives, 0)
 		var out: int = f.out_frame if f.out_frame >= 0 else 1 << 30  # still in: after everyone out
-		rows.append([0, i, left, maxi(start_lives - left, 0), 1 if i == w else 0, out])
+		var hurt: int = f.percent if sim.timed_out() and left > 0 else 0  # as Sim._ahead
+		rows.append([0, i, left, maxi(start_lives - left, 0), 1 if i == w else 0, -hurt, out])
 	rows.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[4] != b[4]:
 			return a[4] > b[4]
@@ -189,6 +190,8 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 			return a[2] > b[2]
 		if a[5] != b[5]:
 			return a[5] > b[5]
+		if a[6] != b[6]:
+			return a[6] > b[6]
 		return a[1] < b[1])
 	for k in rows.size():
 		var tie: bool = k > 0 and rows[k].slice(4) == rows[k - 1].slice(4) and rows[k][2] == rows[k - 1][2]

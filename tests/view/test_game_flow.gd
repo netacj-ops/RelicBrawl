@@ -322,7 +322,14 @@ func test_leaving_the_window_pauses_a_local_fight_only() -> void:
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	game.picker.chosen.emit("swamp")
 	_tick(game, 5)
-	game._close_versus()
+	var was: bool = Main.splash
+	Main.splash = true
+	game._open_versus()
+	Main.splash = was
+	assert_not_null(game.versus)
+	game.notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_true(game.versus == null and game.pause != null, "left during the splash: paused too")
+	game._close_menu()
 	game.cpu_args.assign([0, 1, 2, 3])
 	game.notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	assert_null(game.pause, "CPUs alone: a recording runs on")
@@ -860,8 +867,11 @@ func test_the_host_left_alone_is_back_in_his_lobby_over_a_fresh_fight() -> void:
 	var hub := LoopbackTransport.hub(5, 0, 0, 0)
 	game._go_online("", LoopbackTransport.new(hub, 0))
 	var friend := LoopbackTransport.new(hub, 1)
+	_key(game, KEY_F8)
+	assert_not_null(game.controls)
 	game.net._begin(11, 0, 1, PackedInt32Array([0, 1]))
 	_tick(game, 2)
+	assert_null(game.controls, "the match closes F8's screen: he would stand still behind it")
 	var fought: Sim = game.sim
 	assert_eq(fought, game.net.session.sim, "the match is on screen")
 	friend.close()  # his tab is gone

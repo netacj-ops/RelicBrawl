@@ -350,7 +350,8 @@ func _open_pause(by := -1, sound := true) -> void:
 		_held = true)  # back to a fight still paused: no second pause_in
 	pause.menu.connect(_open_menu)
 	pause.moves.connect(func() -> void:
-		_open_moves(_open_pause.bind(by, false), _who(maxi(by, 0)), maxi(by, 0))  # the pauser's fighter, in his own keys
+		var p: int = by if by >= 0 and by < count else 0  # a pad that waits for the next match has no fighter yet
+		_open_moves(_open_pause.bind(by, false), _who(p), p)  # the pauser's fighter, in his own keys
 		_held = true)
 	if Training.on:
 		Training.add_rows(pause, cpu_mode, func(mode: int) -> void: cpu_mode = mode)
@@ -374,6 +375,9 @@ func _open_moves(back_to: Callable, fighter := "", player := 0) -> void:
 	_close_menu()
 	guide = MovesScreen.new(fighter, player)
 	guide.back.connect(back_to)
+	# one page's fighter at a time: all five are 630 MB of drawings
+	guide.turned.connect(func(id: String) -> void: FramePlayer.keep(sim.fighter_names + _warming + PackedStringArray([id])))
+	guide.tree_exiting.connect(func() -> void: FramePlayer.keep(sim.fighter_names + _warming))
 	add_child(guide)
 
 
@@ -633,6 +637,8 @@ func _net_tick() -> void:
 		_met = ""  # the same friend back in: the splash again
 		_restart()  # a fresh fight behind the lobby, as when the room was made: no results, no win banner
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
+		if controls != null:
+			_close_menu()  # opened in the lobby: he would stand still behind it
 		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
 		_set_stage(net.stage_id)
@@ -654,7 +660,7 @@ func _net_tick() -> void:
 		effects.withdraw(gone)
 	var s: Rollback = net.session
 	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
-	hud.corner = "" if s == null else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
+	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
 	hud.corner += "" if s == null or not Hud.dev else "   ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
@@ -867,7 +873,7 @@ func _pad_join(device: int) -> bool:
 	_unplugged.erase(s)
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null:
-		if sim.winner() == -1 and (pause != null or versus != null or not _screen_open()):
+		if sim.winner() == -1 and (pause != null or _held or versus != null or not _screen_open()):
 			_joining = maxi(_joining, s + 1)
 			hud.show_message("Gamepad joined: P%d joins the next match" % (s + 1))
 			return true
@@ -977,7 +983,7 @@ func _advance() -> void:
 			inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
 		else:
 			inputs[i] = InputReader.read(i, sim.fighters[i].hitlag > 0)
-	Training.hold_damage(sim, hud.bots)  # the dummy's damage, if one is picked: offline only, as this is
+	Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
 	sim.step(inputs)
 	_after_step()
 
@@ -1479,6 +1485,8 @@ func _notification(what: int) -> void:
 		# own blink, not in a film, not when CPUs alone fight (a recording runs on)
 		if FOCUS_PAUSE and _booted and sim != null and is_inside_tree() and Engine.get_physics_frames() - _f11_at > 30 \
 				and not OS.has_feature("movie") and not range(count).all(_is_cpu):
+			if net == null and versus != null:
+				_close_versus()  # or the fight would begin behind another window
 			_try_pause()
 
 

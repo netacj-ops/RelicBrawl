@@ -191,6 +191,23 @@ func test_a_host_who_loses_two_players_at_once_ends_and_keeps_no_room() -> void:
 	_games[1].leave()
 	_run(400)
 	assert_eq(_games[0].over, "Everyone else left the game")
+	assert_false(_games[0].open_to_join(), "and his screen shows no code")
+
+
+## Once the match is decided nobody plays on without him: both leaving at the results put him back in his lobby.
+func test_a_host_whose_two_friends_leave_the_results_together_keeps_his_room() -> void:
+	_open(3, 1)
+	_run(60)
+	_games[0].confirm()
+	var waited := 0
+	while waited < 200 and not _games.all(func(g: NetGame) -> bool: return g.session != null and g.session.decided()):
+		waited += 1
+		_run(60)
+	assert_true(_games[0]._reopened, "decided")
+	_games[2].leave()
+	_games[1].leave()
+	_run(400)
+	assert_eq([_games[0].over, _games[0].session], ["", null], "his lobby again")
 
 
 ## A player whose own tab was hidden past the limit is dropped by the others. Back in front he read "The host left

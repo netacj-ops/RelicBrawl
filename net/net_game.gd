@@ -232,7 +232,9 @@ func _back_in(open: bool, when := "") -> String:
 
 ## Can a friend still join with the room's code? Not once the host is gone: the room server holds the room for him.
 func open_to_join() -> bool:
-	return net.me == 0 or session == null or (0 in _seats and not _gone.has(0) and not net.left.has(0))
+	if net.me == 0:
+		return over == ""  # ended: his room is closed
+	return session == null or (0 in _seats and not _gone.has(0) and not net.left.has(0))
 
 
 ## The host's, when the last other player has gone: the lobby again under the same code, so a friend's 5 s Wi-Fi gap
@@ -317,7 +319,8 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 		if not _frozen.has(seat) and (not seat in others or silence > (LEFT_MS if net.left.has(seat) else TIMEOUT_MS)):
 			_frozen[seat] = true  # this peer stopped hearing from him
 			print("NET seat %d lost seat %d at frame %d: %s" % [net.me, seat, session.sim.frame, "silent" if seat in others else "disconnected"])
-	var last: bool = _live().size() == 1  # one other person: once he is gone nobody plays on in this room
+	# one other person: once he is gone nobody plays on in this room; nor once it is decided and all left together
+	var last: bool = _live().size() == 1 or (_reopened and _out("") == "")
 	var open: bool = open_to_join()  # before the drops are settled: with everyone gone the host is always among them
 	_settle_drops()
 	if over != "":

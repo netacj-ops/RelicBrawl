@@ -34,13 +34,13 @@ static func damage_name(d: int) -> String:
 	return "as dealt" if d < 0 else "%d%%" % d
 
 
-## Before a step: every dummy (`cpu[i]`) who stands idle is put back to the damage picked.
-static func hold_damage(sim: Sim, cpu: Array[bool]) -> void:
+## Before a step: every dummy (all but player 1, a person's too) who stands idle is put back to the damage picked.
+static func hold_damage(sim: Sim) -> void:
 	if not on or damage < 0:
 		return
-	for i in mini(sim.fighters.size(), cpu.size()):
+	for i in range(1, sim.fighters.size()):
 		var f: Fighter = sim.fighters[i]
-		if cpu[i] and f.state == Fighter.State.IDLE:
+		if f.state == Fighter.State.IDLE:
 			f.percent = damage * 1000
 
 

@@ -151,22 +151,21 @@ func test_the_framed_panels_stay_above_the_hint_line() -> void:
 
 func test_the_dummy_is_put_back_to_the_damage_picked_when_he_stands() -> void:
 	var sim := Sim.new(2, 1, 3)
-	var cpu: Array[bool] = [false, true]
 	for f in sim.fighters:
 		f.state = S.IDLE
 		f.percent = 12000
-	Training.hold_damage(sim, cpu)
+	Training.hold_damage(sim)
 	assert_eq(sim.fighters[1].percent, 12000, "not in training: untouched")
 	Training.start()
-	Training.hold_damage(sim, cpu)
+	Training.hold_damage(sim)
 	assert_eq(sim.fighters[1].percent, 12000, "as dealt")
 	Training.damage = 100
-	Training.hold_damage(sim, cpu)
+	Training.hold_damage(sim)
 	assert_eq(sim.fighters[1].percent, 100000)
 	assert_eq(sim.fighters[0].percent, 12000, "the player's own is his")
 	sim.fighters[1].percent = 130000
 	sim.fighters[1].state = S.HITSTUN
-	Training.hold_damage(sim, cpu)
+	Training.hold_damage(sim)
 	assert_eq(sim.fighters[1].percent, 130000, "not while he flies")
 
 
@@ -249,6 +248,13 @@ func test_the_menu_and_the_pause_lead_to_the_new_screens() -> void:
 	game.guide.back.emit()
 	assert_null(game.guide)
 	assert_not_null(game.pause, "back to the pause")
+	game._open_pause(2, false)  # a third pad's Start: he joins the next match, and has no fighter here
+	game.pause.moves.emit()
+	assert_eq(game.guide.page, "huscarl", "player 1's page")
+	FramePlayer.new("ronin").free()
+	FramePlayer.new("knight").free()
+	game.guide.show_page("knight")
+	assert_true(FramePlayer._cache.has("knight") and not FramePlayer._cache.has("ronin"), "one page's fighter at a time")
 
 
 # --- the results ---

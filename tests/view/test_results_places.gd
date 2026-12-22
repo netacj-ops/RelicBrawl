@@ -31,6 +31,17 @@ func test_a_draw_shares_first_place() -> void:
 	assert_eq(rows.map(func(r: Array) -> int: return r[0]), [1, 1], "both out on the same frame: a shared 1st")
 
 
+## The clock ran out: level on stocks, the least damage is the better place, as Sim._ahead has it.
+func test_the_clock_places_by_damage() -> void:
+	for case: Array in [[[10, 40, 120], [1, 2, 3]], [[10, 10, 120], [1, 1, 3]]]:
+		var sim := Sim.new(3, 1, 3, null, null, PackedStringArray(), "", 100)
+		for i in 3:
+			sim.fighters[i].percent = case[0][i] * 1000
+		sim.frame = 100
+		assert_true(sim.timed_out())
+		assert_eq(ResultsScreen.placings(sim, 3).map(func(r: Array) -> int: return r[0]), case[1], str(case[0]))
+
+
 func test_the_sim_records_the_frame_a_fighter_went_out() -> void:
 	var sim := _sim(2)
 	var f: Fighter = sim.fighters[1]

@@ -28,8 +28,8 @@ func _read(input: int) -> void:
 	var stick_grow: int = 0 if hitlag > 0 and ((buffer >> _slot_shift(InputFrame.ATTACK)) & NO_PRESS) < _t.buffer else 1
 	if tech_wait > 0:
 		tech_wait -= 1
-	elif hitlag == 0 and state == State.TUMBLE and InputFrame.pressed(input, prev_input, InputFrame.SHIELD):
-		tech_wait = TECH_LOCK  # the tech's press (fighter_physics.gd, _techs); one in the hit's freeze does not count, as in Ultimate
+	elif state == State.TUMBLE and InputFrame.pressed(input, prev_input, InputFrame.SHIELD):
+		tech_wait = TECH_LOCK  # the tech's press (fighter_physics.gd, _techs); one in the hit's freeze counts too, as in Ultimate
 	x_age = _stick_age(_sx, psx, x_age, stick_grow)
 	y_age = _stick_age(_sy, psy, y_age, stick_grow)
 	_read_flicks(grow)

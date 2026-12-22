@@ -353,7 +353,7 @@ func _land(stage: Stage, g: int) -> void:
 ## The tech (Ultimate's passive): his Shield press in a tumble came TECH_WINDOW frames or fewer before the floor.
 ## Not in the Sim's kill check, which flies the launch with no one steering.
 func _techs() -> bool:
-	return state == State.TUMBLE and not _probe and tech_wait > TECH_LOCK - TECH_WINDOW
+	return state == State.TUMBLE and not _probe and tech_wait >= TECH_LOCK - TECH_WINDOW
 
 
 ## He does not lie down: up at once with a getup's intangible frames, rolling the stick's way or in place. The

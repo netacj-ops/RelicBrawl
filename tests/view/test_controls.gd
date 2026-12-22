@@ -643,6 +643,13 @@ func test_a_pad_joining_mid_fight_waits_for_the_next_match() -> void:
 	assert_eq([game.count, game.sim.fighters.size()], [2, 2], "mid-fight: still two")
 	assert_eq(game.sim.fighters[0].percent, 87000, "the fight was not restarted")
 	assert_null(game.pause, "and the joining Start does not pause it")
+	InputReader.leave(7)
+	game._joining = 0
+	game._open_pause(0, false)
+	game.pause.controls.emit()
+	game._pad_join(7)
+	assert_eq([game.count, game.sim.fighters[0].percent], [2, 87000], "nor from the controls over a paused fight: it is not thrown away")
+	game._close_menu()
 	game._restart()  # the next match
 	assert_eq([game.count, game.sim.fighters.size()], [3, 3], "the next match: a fight for three")
 	InputReader.leave(7)
