@@ -23,11 +23,11 @@ func _ground_control() -> void:
 		State.TURN_DASH:
 			_turn_dash()
 		State.RUN:  # the RUN table is _up_smash() then _dash_attack(true); a Smash press down or back waits
-			if not (_jump_attack() or _ground_grab(1) or _ground_shield() or _special_press() or _up_smash() or _dash_attack(true) or _ground_jump()):
+			if not (_jump_attack() or _ground_grab(1) or _ground_shield() or _moves.has_specials and _special_press() or _up_smash() or _dash_attack(true) or _ground_jump()):
 				_run()
 		State.SKID:
 			var act: bool = state_frame >= _t.skid_act_frame
-			if not (_jump_attack() or (act and (_ground_grab(1) or _ground_dodge(true) or _ground_shield())) or _special_press() or _skid_table()
+			if not (_jump_attack() or (act and (_ground_grab(1) or _ground_dodge(true) or _ground_shield())) or _moves.has_specials and _special_press() or _skid_table()
 					or _ground_jump()):  # a Grab press in a skid grabs (attack audit #16)
 				_skid()
 		State.RUN_TURN:
@@ -126,7 +126,7 @@ func _down_option() -> bool:
 ## TURN locks the rolls until the step it ends on.
 func _standing() -> void:
 	var rolls: bool = state != State.TURN or state_frame >= _t.turn_frames
-	if _jump_attack() or _ground_grab(0) or _ground_dodge(rolls) or _special_press() or _ground_attack() or _ground_jump() or _ground_shield() or _drop() or _taunt():
+	if _jump_attack() or _ground_grab(0) or _ground_dodge(rolls) or _moves.has_specials and _special_press() or _ground_attack() or _ground_jump() or _ground_shield() or _drop() or _taunt():
 		return
 	if state == State.TURN:
 		_turn()
@@ -216,7 +216,7 @@ func _start_turn_dash() -> void:
 ## DASH (MVP §4.7.3 and its order in §4.4): jump and attack together, the DASH table, dash back, a new dash, the
 ## jump, then the run or the end.
 func _dash() -> void:
-	if _jump_attack() or _dash_roll() or _special_press(false, state_frame < DASH_GROUND_TABLE) or _dash_table():
+	if _jump_attack() or _dash_roll() or _moves.has_specials and _special_press(false, state_frame < DASH_GROUND_TABLE) or _dash_table():
 		return
 	if (state_frame <= DASH_BACK_LAST or state_frame >= DASH_BACK_AGAIN) and _dash_flick(-facing):
 		_start_turn_dash()
@@ -252,7 +252,7 @@ func _turn_dash() -> void:
 	if state_frame >= TURN_DASH_FRAMES:
 		_enter(State.DASH)
 		_dash()
-	elif not (_jump_attack() or _dash_roll() or _special_press(false, true) or _dash_table() or _ground_jump()):
+	elif not (_jump_attack() or _dash_roll() or _moves.has_specials and _special_press(false, true) or _dash_table() or _ground_jump()):
 		vx = 0
 
 

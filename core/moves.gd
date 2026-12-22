@@ -30,7 +30,8 @@ const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale
 var list: Array[Move] = []  # by id, or empty; null for a special he does not have
 var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his follow-ups when the file has "specials"
 var has_specials := false  # a value, not a call: every fighter asks it several times a step
-var has_windows := false   # some move of his has a "low" or "safe" window
+var has_windows := false   # some move of his has a "low", "safe" or "no_body" window
+var has_close_in := false
 var taunt := 0  # the taunt's frames; 0 = none
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
@@ -58,6 +59,7 @@ class Move:
 	var steer: Array[int] = []  # the speed a full stick adds to vx, either way
 	var aim_frame := -1          # the stick is read once on this frame, into Fighter.aim; -1 = never
 	var rehit := PackedInt32Array()  # on these frames it may hit everyone again
+	var ticks := false           # it has an aim_frame or a rehit: Fighter._move_tick() has something to do
 	var no_body := NONE          # his push body is off, on the ground and in the air
 	var low := NONE              # his hurtboxes are the crouch's
 	var safe := NONE             # intangible
@@ -217,7 +219,8 @@ static func from_dict(data: Dictionary) -> Moves:
 	if m.errors.is_empty():
 		m.list = found
 		m.has_specials = found.size() > NAMES.size()
-		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE))
+		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
+		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m
 
 
@@ -370,6 +373,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		else:
 			for i in d["rehit"].size():
 				mv.rehit.append(_num({"rehit": d["rehit"][i]}, "rehit", 1, mv.len - 1, at, errors))
+	mv.ticks = mv.aim_frame >= 0 or not mv.rehit.is_empty()
 	mv.no_body = _window(d, "no_body", mv.len, at, errors)
 	mv.low = _window(d, "low", mv.len, at, errors)
 	mv.safe = _window(d, "safe", mv.len, at, errors)

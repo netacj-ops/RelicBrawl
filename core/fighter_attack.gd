@@ -23,7 +23,7 @@ func _ground_jump(stick: bool = true) -> bool:
 ## JUMPSQUAT (MVP §2.3): the up smash out of it; at take-off the short-hop aerial, else the jump. Both jump buttons
 ## on any of its steps give a short hop (decision 96).
 func _jumpsquat() -> void:
-	if state_frame < _t.jumpsquat_frames and _special_press(true):
+	if state_frame < _t.jumpsquat_frames and _moves.has_specials and _special_press(true):
 		return
 	if InputFrame.held(_input, InputFrame.JUMP_BOTH):
 		buffer |= HOP_BOTH
@@ -170,7 +170,8 @@ func _attack() -> void:
 		_enter(State.IDLE)
 		_standing()
 	else:
-		_move_tick(mv)
+		if mv.ticks:
+			_move_tick(mv)
 		_attack_vx()
 
 

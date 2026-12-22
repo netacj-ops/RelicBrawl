@@ -505,7 +505,8 @@ func _resolve_clanks() -> void:
 		for t in range(a + 1, n):
 			var f: Fighter = fighters[a]
 			var g: Fighter = fighters[t]
-			if (not f.clanks() or not g.clanks() or f.hitlag > 0 or g.hitlag > 0
+			if ((f.state != Fighter.State.ATTACK and f.state != Fighter.State.SPECIAL) or (g.state != Fighter.State.ATTACK and g.state != Fighter.State.SPECIAL)
+					or f.hitlag > 0 or g.hitlag > 0
 					or f.ground < 0 or g.ground < 0 or (f.hit_mask >> t) & 1 != 0 or (g.hit_mask >> a) & 1 != 0):
 				continue
 			var touch: Array[PackedInt32Array] = []

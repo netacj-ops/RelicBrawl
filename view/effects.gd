@@ -66,15 +66,16 @@ const KICKS := {
 	"chief/throw_f": [[12, -3, "dash_dust", SOFT]], "chief/throw_b": [[9, -6, "land_dust", SOFT]], "chief/throw_d": [[18, -5, "land_dust", SOFT]],
 	"chief/grab_dash": [[7, -4, "dash_dust", SOFT]], "chief/grab_pivot": [[7, 4, "dash_dust", SOFT]],
 }
-## Sounds on a move's own frames, beside its swish: a two-blow move's second, what a special does: [frame, slot, dB].
+## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB].
 const CUES := {
-	"chief/ftilt": [[12, "whiff_light", 2.0]], "chief/fsmash": [[22, "whiff_heavy", 4.0]], "chief/usmash": [[15, "whiff_heavy", 4.0]],
-	"chief/dsmash": [[18, "whiff_heavy", 4.0]], "chief/nair": [[12, "whiff_light", 2.0]],
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
-	"chief/answer": [[6, "whiff_heavy", 4.0], [10, "thump", 0.0]],
+	"chief/answer": [[10, "thump", 0.0]],
 }
+## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
+const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
+	"chief/touch": ["whiff_light", -6.0]}
 ## Where a charged smash gleams, on his two axes by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
 	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)]}
@@ -102,6 +103,8 @@ var _alive := 0  # fighters with a stock left at this step
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
+var _blow_at: Dictionary = {}  # "fighter/move" -> [frames his blows' swishes start on, those of the ancestor's]
+var _was_move: PackedInt32Array = []
 var _was_line: PackedInt32Array = []  # what his hook had bitten
 var _was_shot: PackedInt32Array = []  # his thrown axe's age
 var sound := Sfx.new()  # the fight's sounds: takes, pitch, level and pan per play
@@ -213,9 +216,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					_sync(int(e.get("target", -1)), 8, lag)
 			"shot_hit":  # the bite's own spark and sound come with its "hit"
 				pass
-			"shot_end":  # a wall or a floor
-				_play("clank", -8.0, int(e.player), at)
-				_sheet("rebound", at)
+			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
+				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
+					_play("whiff_light", -10.0, int(e.player), at)
+				else:
+					_play("clank", -8.0, int(e.player), at)
+					_sheet("rebound", at)
 			"shot_clank":
 				_play("clank", 0.0, int(e.player), at)
 				_sheet("clank", at)
@@ -228,8 +234,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_twinkle(int(e.player), at, PALE)
 			"counter":  # the hafts take the blow
 				_play("parry", 0.0, int(e.player), at)
-				if _sheet("clank", at):
-					_fx[-1].scale = 0.7
+				_twinkle(int(e.player), at, PALE)
 			"rebound", "grab_clash", "release":
 				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
@@ -534,6 +539,34 @@ func _doing(f: Fighter) -> String:
 	return ""
 
 
+## Whether his move has just reached frame `at`. Online a far player's press shows up to 8 frames late (Rollback): the
+## frames it jumped over count too.
+func _passed(at: int, from: int, f: Fighter) -> bool:
+	return at > from and at <= f.state_frame and f.state_frame - at <= 8
+
+
+## The frames a move's swishes start on, each the frame before a blow can hit: its first hitbox, each `rehit`, each
+## hitbox after a gap. The hook is a throw, not a blow.
+func _blows(key: String, mv: Moves.Move) -> Array:
+	if not _blow_at.has(key):
+		var his := {}
+		var ghosts := {}
+		var last := -9
+		var boxes := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return not h.hook)
+		boxes.sort_custom(func(a: Moves.Hitbox, b: Moves.Hitbox) -> bool: return a.first < b.first)
+		for h: Moves.Hitbox in boxes:
+			if h.ghost:
+				ghosts[h.first - 1] = true
+				continue
+			if h.first > last + 1:
+				his[h.first - 1] = true
+			last = maxi(last, h.last)
+		for at in mv.rehit:
+			his[at - 1] = true
+		_blow_at[key] = [his, ghosts]
+	return _blow_at[key]
+
+
 ## What a lively fighter adds to the shared dust: under his jump, his rolls and his moves, the gleams of a charge and of
 ## the coup he holds, his hook's bite and his thrown axe.
 func _lively(i: int, f: Fighter, frame: int) -> void:
@@ -553,9 +586,20 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		for k: Array in KICKS.get(key, []):
 			if f.state_frame == k[0]:
 				_puff(i, f, k[1], k[2], k[3])
+		var from: int = _was_f[i] if f.state == _was[i] and f.move == _was_move[i] and f.state_frame > _was_f[i] else -1
 		for c: Array in CUES.get(key, []):
-			if f.state_frame == c[0]:
+			if _passed(c[0], from, f):
 				_play_once(c[1], c[2], i, f, frame, c[0])
+		if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL]:
+			var blows := _blows(key, f._moves.get_move(f.move))
+			var slot := _slash_slot(f.move)
+			var swing: Array = SWINGS.get(key, [slot, 4.0 if slot == "whiff_heavy" else 2.0])
+			for at: int in blows[0]:
+				if _passed(at, from, f):
+					_play_once(swing[0], swing[1], i, f, frame, at)
+			for at: int in blows[1]:
+				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
+					_play_once(swing[0], 0.0, i, f, frame, at)
 		if doing == "kick" and f.state_frame == 2 and _sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(15.0 * f.facing, -16.0),
 				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
 			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
@@ -585,12 +629,14 @@ func _dust(fighters: Array, frame := -1) -> void:
 		_was.resize(fighters.size())
 		_was_f.resize(fighters.size())
 		_was_ff.resize(fighters.size())
+		_was_move.resize(fighters.size())
 		_was_line.resize(fighters.size())
 		_was_shot.resize(fighters.size())
 		for i in fighters.size():
 			_was[i] = fighters[i].state
 			_was_f[i] = fighters[i].state_frame
 			_was_ff[i] = fighters[i].fast_fall
+			_was_move[i] = fighters[i].move
 			_was_line[i] = fighters[i].line
 			_was_shot[i] = fighters[i].shot_age
 	for i in fighters.size():
@@ -602,7 +648,8 @@ func _dust(fighters: Array, frame := -1) -> void:
 					_play_once("jump", 3.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_sheet("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
-		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() and f.state_frame == _slash_start(i, f.move):
+		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() \
+				and not LIVELY.has(_kind(i)) and f.state_frame == _slash_start(i, f.move):  # a lively fighter's: _blows()
 			var slot := _slash_slot(f.move)
 			_play_once(slot, 4.0 if slot == "whiff_heavy" else 2.0, i, f, frame)  # with the trail, not as the attack is chosen
 		if f.state == Fighter.State.ATTACK and f.move >= 0 and f.ground >= 0 and f.state_frame != _was_f[i]:
@@ -628,6 +675,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 					_fx[-1].key = tr.key  # a wrong guess's young puffs go with its spark
 		if LIVELY.has(_kind(i)):
 			_lively(i, f, frame)
+		_was_move[i] = f.move
 		_was_line[i] = f.line
 		_was_shot[i] = f.shot_age
 		_was[i] = f.state
@@ -691,6 +739,7 @@ func clear() -> void:
 	_was.clear()
 	_was_f.clear()
 	_was_ff.clear()
+	_was_move.clear()
 	_was_line.clear()
 	_was_shot.clear()
 	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one

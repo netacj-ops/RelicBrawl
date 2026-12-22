@@ -68,7 +68,7 @@ func _brake_air_dodge() -> void:
 ## The air order (MVP §4.4) for AIR, TUMBLE once its stun is over, and AIR_ATTACK from iasa: the air dodge, the
 ## aerial, the jump (before them all a special), then fast fall (not in TUMBLE) and drift.
 func _air() -> void:
-	if _special_press():
+	if _moves.has_specials and _special_press():
 		return
 	if _start_air_dodge():
 		return
@@ -146,7 +146,8 @@ func _air_attack() -> void:
 	elif state_frame >= mv.iasa - _hit_cut(mv):
 		_air()
 	else:
-		_move_tick(mv)
+		if mv.ticks:
+			_move_tick(mv)
 		if state_frame > mv.aim_frame and _fast_fall_starts():  # until then the stick aims the move
 			fast_fall = 1
 		_drift()

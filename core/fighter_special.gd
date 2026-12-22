@@ -100,7 +100,8 @@ func _special(stage: Stage) -> void:
 		return
 	var end: int = mv.air_len if ground < 0 and mv.air_len > 0 else mv.iasa - _hit_cut(mv)
 	if state_frame < end or (ground >= 0 and state_frame < mv.len - _hit_cut(mv) and not _wants_to_act()):
-		_move_tick(mv)
+		if mv.ticks:
+			_move_tick(mv)
 		_special_path(mv)
 	elif mv.branch[Moves.Branch.END] >= 0:
 		_start_special(mv.branch[Moves.Branch.END])

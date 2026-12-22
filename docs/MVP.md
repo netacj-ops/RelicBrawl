@@ -544,7 +544,7 @@ Rules for both files:
 
 | Hitbox field | Meaning |
 |---|---|
-| `gain`, `ghost`, `echo` | The coup (the Warchief): landing a hitbox marked `"gain": true` on a body earns it; his next smash is then repeated by the ancestor: hitboxes marked `"ghost": true` are out only then, and `echo` adds that many tenths of a % to the main blow |
+| `gain`, `ghost`, `echo` | The coup (the Warchief): landing a hitbox marked `"gain": true` on a body earns it; his next smash is then repeated by the ancestor: hitboxes marked `"ghost": true` are out only then, and `echo` adds that many tenths of a % to the main blow (its freeze with the ancestor's is at most 30 frames). A shield takes only the fighter's own blow, and the ancestor can still hit who blocked it. The Warchief's down smash has a ghost box on each side, so it follows whichever blow landed. A coup is earned after every launch of the frame: knocked off his feet by a trade, he has none |
 | `id` | 0 to 7. When several of the move's hitboxes touch one fighter on the same frame, the lowest `id` wins. Two entries may share an `id` if their frames do not overlap: the later one is the same hitbox, changed (a late hit, written the way Ultimate writes it). It sweeps on from the earlier one |
 | `from`, `to` | First and last frame it is out, counting from 0 |
 | `x`, `y`, `r` | Centre and radius in whole pixels, from the fighter's feet. `x` is forward (mirrored when facing left). `y` is negative upward |

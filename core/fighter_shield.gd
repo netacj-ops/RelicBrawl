@@ -51,7 +51,7 @@ func _ground_shield() -> bool:
 func _shield() -> void:
 	if InputFrame.held(_input, InputFrame.SHIELD):
 		_use(InputFrame.SHIELD)  # a press made with the shield up is the shield's too, or the jump out of it air-dodges
-	if _jump_attack() or _special_press(true) or _shield_dodge() or _up_smash():
+	if _jump_attack() or _moves.has_specials and _special_press(true) or _shield_dodge() or _up_smash():
 		return
 	if _moves.has_specials and ((buffer >> _slot_shift(InputFrame.SPECIAL)) & NO_PRESS) >= LOCK_AFTER:
 		_use(InputFrame.SPECIAL)  # it is the lock's: tilting the shield up later is no up special
@@ -122,7 +122,7 @@ func _shield_stun() -> void:
 
 ## SHIELD_DROP: the jump and the up smash cut it; the shield and dodges wait for its end.
 func _shield_drop() -> void:
-	if _jump_attack() or _special_press(true) or _up_smash() or _ground_jump():
+	if _jump_attack() or _moves.has_specials and _special_press(true) or _up_smash() or _ground_jump():
 		return
 	if state_frame >= SHIELD_DROP_FRAMES:
 		_enter(State.IDLE)

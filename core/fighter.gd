@@ -523,9 +523,7 @@ func pushes() -> bool:
 			return false
 		State.HITSTUN, State.TUMBLE, State.DOWN_DAMAGE:
 			return state_frame >= PUSH_HIT_WAIT
-		State.ATTACK, State.SPECIAL:
-			return move < 0 or not _within(_moves.get_move(move).no_body)
-	return true
+	return not (_moves.has_windows and move >= 0 and (state == State.ATTACK or state == State.SPECIAL) and _within(_moves.get_move(move).no_body))
 
 
 ## He has the soft push body of the air. Not in a launch that KOs him: the kill check flew it without anyone near.
@@ -533,14 +531,12 @@ func pushes_in_air() -> bool:
 	if ground >= 0 or hitlag > 0 or doomed == 1 or (_t.push_front <= 0 and _t.push_back <= 0):
 		return false
 	match state:
-		State.AIR, State.TREAD_FALL, State.EDGE_SLIP, State.TRUMPED, State.REBOUND, State.STOOLED, State.GRAB_RELEASE:
-			return true
-		State.HELPLESS:
-			return true
-		State.SPECIAL, State.AIR_ATTACK:
-			return move < 0 or not climbing() and not _within(_moves.get_move(move).no_body)
+		State.AIR, State.AIR_ATTACK, State.TREAD_FALL, State.EDGE_SLIP, State.TRUMPED, State.REBOUND, State.STOOLED, State.GRAB_RELEASE, State.HELPLESS:
+			return not (_moves.has_windows and state == State.AIR_ATTACK and move >= 0 and _within(_moves.get_move(move).no_body))
 		State.HITSTUN, State.TUMBLE:
 			return state_frame >= PUSH_HIT_WAIT
+		State.SPECIAL:
+			return move < 0 or not climbing() and not _within(_moves.get_move(move).no_body)
 	return false
 
 
@@ -551,8 +547,7 @@ func push_reach(dir: int) -> int:
 
 ## On a move's `close_in` frames: his step takes him in close.
 func closing_in() -> bool:
-	var mv: Moves.Move = _now()
-	return mv != null and _within(mv.close_in)
+	return _moves.has_close_in and move >= 0 and attacking() and _within(_moves.get_move(move).close_in)
 
 
 func shielding() -> bool:
