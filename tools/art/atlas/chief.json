@@ -59,6 +59,9 @@
   "su_hang": [
    "haul_hang"
   ],
+  "su_ledge": [
+   "ledge_catch"
+  ],
   "su_haul": [
    "haul"
   ],
@@ -392,6 +395,10 @@
    8,
    63,
    8
+  ],
+  "ledge_catch": [
+   -24,
+   79
   ]
  },
  "loose": {

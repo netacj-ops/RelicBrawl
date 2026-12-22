@@ -398,3 +398,4 @@ func test_the_credits_read_as_plain_text() -> void:
 	var all: String = " ".join(PackedStringArray(screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)))
 	for name: String in ["Gregor Quendel", "Salamander", "Cinzel", "Alegreya"]:
 		assert_string_contains(all, name, "a credit a player can find")
+	assert_false(all.contains("art/") or all.contains(".py"), "no file names: they say nothing to a player")

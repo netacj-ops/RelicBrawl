@@ -148,6 +148,7 @@ var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat
 var _told_code := false
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
+var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
 var _trickle := false  # the stage was just picked and the versus splash comes next: _warm_up leaves the art to _warm_some under it
 static var holds_start := DisplayServer.get_name() != "headless"  # the count's first tick waits for the cloud to be made (_process); tests step without one
 var _held := false  # a paused fight is behind the controls or the fighter select: its music plays on
@@ -160,6 +161,13 @@ func _process(_delta: float) -> void:
 	draw_size.busy = not _warming.is_empty()
 	if draw_size.busy:
 		_warm_some()
+	elif (title != null or menu != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
+		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
+		_figure_at += 1
+		if id != FighterSelect.RANDOM:
+			var figure := FramePlayer.new(id)
+			figure.strip("idle")
+			figure.free()
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
 		visible = hud.visible and versus == null  # these screens are opaque: the fight under them is not drawn (play audit #5)

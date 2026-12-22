@@ -92,7 +92,8 @@ var _plays: Array = []  # effects playing now: [name, where, the frame it began,
 var slots := SEAT_SLOTS  # the seats drawn: 4, or 8
 var _seen: Array[String] = ["", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
 var _t := 0  # frames since the screen opened
-var _tex: Dictionary = {}  # art/ui/arena pieces by name
+static var _tex: Dictionary = {}  # art/ui/arena pieces by name; kept for the run (some 30 small files), as reading them again stopped the web's music
+static var _crisp: FontFile = null  # Cinzel with hard edges, kept too: the copy takes 40 ms
 var _at := PackedInt32Array([0, 0, 0, 0])  # the slot each chip is over: a place in _grid, RANDOM_SLOT, or -1 off the tiles
 var _free: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where a held chip is
 var _coins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where each chip is drawn now
@@ -113,23 +114,17 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	players = players_now
 	_grid = GRID.duplicate()
 	_grid.resize(RANDOM_SLOT)
-	var crisp: FontFile = Tempest.CINZEL.duplicate()
-	crisp.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	crisp.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	_head.base_font = crisp
+	while warm_next():
+		pass
+	_head.base_font = _crisp
 	_head.variation_opentype = {2003265652: 700}  # "wght"
 	_fx = JSON.parse_string(FileAccess.get_file_as_string("res://art/ui/arena/fx/fx.json")).fx
-	for name in ["gate_dust", "chip_drop"]:
-		_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 	for id in _ids:  # a fighter the table does not name yet still gets a tile
 		if not id in _grid and "" in _grid:
 			_grid[_grid.find("")] = id
 	_ids.append(RANDOM)
-	for name in ["font_5x7", "coin_rim_8", "coin_rim_11", "coin_face_8", "coin_face_11", "title",
-			"medallion"]:
-		_tex[name] = _art(name)
 	for id in _grid:
-		if id != "" and _art("slot_" + id) != null:
+		if id != "" and not _tex.has("slot_" + id) and _art("slot_" + id) != null:
 			_tex["slot_" + id] = _art("slot_" + id)
 	for p in 4:
 		cursor[p] = maxi(_ids.find(picks[p]), 0)
@@ -156,6 +151,26 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_top.draw.connect(_draw_top)
 	add_child(_top)
 	_refresh()
+
+
+## Reads the next of the screen's fonts and pictures not read yet, one a call, so the title and the menu can spread them
+## over their frames (view/main.gd _process): in one block as the select opened, the web's music stopped for 0.3 s.
+## False once all are read.
+static func warm_next() -> bool:
+	if _crisp == null:
+		_crisp = Tempest.CINZEL.duplicate()
+		_crisp.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		_crisp.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		return true
+	for name: String in ["gate_dust", "chip_drop"]:
+		if not _tex.has(name):
+			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
+			return true
+	for name: String in ["font_5x7", "coin_rim_8", "coin_rim_11", "coin_face_8", "coin_face_11", "title", "medallion"] + GRID.map(func(id: String) -> String: return "slot_" + id):
+		if not _tex.has(name) and (Tempest.has_file(ART % name) or Tempest.has_file("res://art/ui/painted/select_%s.png" % name)):
+			_tex[name] = _art(name)
+			return true
+	return false
 
 
 func _physics_process(_delta: float) -> void:
@@ -238,7 +253,7 @@ func _draw_plays(on: CanvasItem, on_canvas: bool) -> void:
 
 ## The select's piece `name`: the painted art/ui/painted/select_<name>.png when it exists and is safe, else the
 ## code-drawn art/ui/arena/<name>.png, else null. Same size, same place: the layout does not change.
-func _art(name: String) -> Texture2D:
+static func _art(name: String) -> Texture2D:
 	var twin: Texture2D = load(ART % name) if Tempest.has_file(ART % name) else null
 	var paint := Tempest.painted("select_" + name)
 	if paint != null:

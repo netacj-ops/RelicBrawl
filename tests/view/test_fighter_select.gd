@@ -615,3 +615,19 @@ func test_enter_and_the_arrows_count_as_keyboard_1_played() -> void:
 	key.physical_keycode = KEY_ENTER
 	screen._input(key)
 	assert_true(screen.picked[0] and InputReader.played(0), "Enter's pick")
+
+
+## The web's music stopped for 0.3 s as the select opened: it read some 30 pictures and copied its font in one block. The
+## title and the menu read them ahead, one a frame, and they are kept.
+func test_the_menu_reads_the_selects_pictures_one_at_a_time_and_they_are_kept() -> void:
+	FighterSelect._tex = {}
+	FighterSelect._crisp = null
+	var reads := 0
+	while FighterSelect.warm_next():
+		reads += 1
+		assert_lte(FighterSelect._tex.size(), reads, "one a call")
+	assert_gt(reads, 25)
+	var kept: Dictionary = FighterSelect._tex.duplicate()
+	var screen := FighterSelect.new(PackedStringArray(["gladiator", "chief", "random", "random"]), func() -> Array[bool]: return [false, true] as Array[bool])
+	assert_eq(FighterSelect._tex, kept, "opening it reads nothing more")
+	screen.free()
