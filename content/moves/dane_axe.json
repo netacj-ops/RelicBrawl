@@ -65,7 +65,7 @@
       {"id": 0, "from": 19, "to": 22, "x": 12, "y": -24, "x2": 34, "y2": -24, "r": 9, "damage": 210, "angle": 361, "bkb": 46, "kbg": 70, "hitlag": 140, "flip": "F", "tags": [], "held": {"from": 27}, "in": "ground"},
       {"id": 0, "from": 19, "to": 22, "x": 8, "y": -26, "x2": 19, "y2": -26, "r": 9, "damage": 80, "angle": 361, "bkb": 42, "kbg": 58, "hitlag": 120, "flip": "F", "tags": [], "in": "air"}]},
     "rise": {"kind": "special", "len": 10, "iasa": 10, "hitboxes": []},
-    "sspecial": {"kind": "special", "len": 54, "iasa": 54, "seize": {"from": 17, "to": 20, "x": 14, "y": -27, "x2": 31, "y2": -27, "r": 8, "go": "haul", "damage": 30, "shield": true}, "movement": [{"from": 10, "to": 17, "vx": 480}], "hitboxes": []},
+    "sspecial": {"kind": "special", "len": 54, "iasa": 54, "seize": {"from": 17, "to": 20, "x": 14, "y": -27, "x2": 28, "y2": -27, "r": 8, "go": "haul", "damage": 30, "shield": true}, "movement": [{"from": 10, "to": 17, "vx": 480}], "hitboxes": []},
     "haul": {"kind": "special", "len": 42, "iasa": 26, "ready": 10, "carry": {"from": 11, "to": 25, "lag": 8}, "hitboxes": []},
     "uspecial": {"kind": "special", "len": 100, "iasa": 100, "helpless": true, "air_once": true, "landing_lag": 18, "ledge_from": 32, "ledge_up": 20, "edge": "over", "drift": 60, "seize": {"from": 12, "to": 31, "x": 0, "y": -26, "x2": -5, "y2": -54, "r": 10, "go": "stone", "damage": 30}, "movement": [{"from": 0, "to": 17, "vx": 0, "vy": 60, "in": "air"}, {"from": 18, "to": 31, "vx": 0, "along": 1554}, {"from": 32, "to": 35, "vx": 0, "vy": 0, "in": "air"}], "hitboxes": [
       {"id": 0, "from": 12, "to": 13, "x": 10, "y": -26, "x2": 22, "y2": -26, "r": 8, "damage": 80, "angle": 88, "bkb": 56, "kbg": 60, "hitlag": 120, "flip": "POS", "tags": []},
@@ -79,5 +79,5 @@
       {"id": 0, "from": 7, "to": 9, "x": 5, "y": -22, "x2": 16, "y2": -22, "r": 8, "damage": 60, "angle": 30, "bkb": 62, "kbg": 40, "hitlag": 100, "flip": "F", "tags": []}]},
     "slip": {"kind": "special", "len": 18, "iasa": 18, "movement": [{"from": 0, "to": 9, "vx": -450}], "hitboxes": []}
   },
-  "taunt": 150
+  "taunt": 105
 }

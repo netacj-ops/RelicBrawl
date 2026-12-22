@@ -256,6 +256,66 @@ func test_the_stepping_stone() -> void:
 		assert_between((from - top) / SUB, 110, 135, "85 + 35 px from %d px under him" % up)
 
 
+## Begun on the floor beside a standing foe it is the same climb: no landing on the floor he starts from.
+func test_the_stone_from_the_ground() -> void:
+	for beside: int in [14, 20]:
+		var sim := _sim(200, 200 + beside)
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		_step(sim, _in(SP, 0, -127), 1)
+		assert_true(_until(sim, "stone"))
+		assert_eq(g.percent, 3600, "hooked, not hit too")
+		var top: int = f.y
+		for k in 30:
+			_step(sim)
+			assert_eq(f.state, S.SPECIAL)
+			top = mini(top, f.y)
+		assert_eq(g.percent, 3600 + 7200)
+		assert_eq(g.y, sim.stage.floor_y, "the step stays on the floor")
+		assert_gt((sim.stage.floor_y - top) / SUB, 100, "and he goes up")
+
+
+## The hook from under the edge never drags a man down through the stage he stands on.
+func test_the_haul_leaves_him_on_the_stage() -> void:
+	var caught := 0
+	for deep in range(0, 40, 3):
+		for back: int in [6, 10, 14]:
+			var sim := _sim()
+			var f: Fighter = sim.fighters[0]
+			var g: Fighter = sim.fighters[1]
+			_lift(f, sim, sim.stage.floor_left / SUB - back, 34 - deep)
+			f.facing = 1
+			g.x = sim.stage.floor_left + 14 * SUB
+			_step(sim, _in(SP, 127), 1)
+			for k in 70:
+				_step(sim)
+				if g.state == S.HELD:
+					caught += 1
+					assert_true(g.y <= sim.stage.floor_y or g.x + Fighter.HALF_W <= sim.stage.floor_left, "%d %d: not inside the stage" % [deep, back])
+				if g.state == S.OUT or g.state == S.RESPAWN:
+					fail_test("%d %d: he died of it" % [deep, back])
+	assert_gt(caught, 20, "the hook caught him at the edge")
+
+
+## Taken off a ledge he keeps no hold on it.
+func test_a_hanger_caught_lets_the_ledge_go() -> void:
+	var sim := _sim()
+	var f: Fighter = sim.fighters[0]
+	var g: Fighter = sim.fighters[1]
+	g.ground = -1
+	g.state = S.LEDGE_HANG
+	g.ledge = 0
+	g.x = sim.stage.floor_left - 5 * SUB
+	g.y = sim.stage.floor_y + 30 * SUB
+	f._start_special(_id(sim, "uspecial"))
+	sim._catch(0, 1)
+	assert_eq(g.ledge, -1)
+	g.ledge = 0
+	f._start_special(_id(sim, "dspecial"))
+	sim._turn_away(0, 1)
+	assert_eq(g.ledge, -1)
+
+
 ## Once per airtime, and never on a shield: there the head just hits.
 func test_the_stone_is_no_shield_breaker() -> void:
 	var sim := _sim(200, 214)

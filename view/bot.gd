@@ -542,6 +542,8 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	if runs != null and runs.seize != Moves.NONE and dice >= 35 and dice < (85 if t.shielding() else 55):
 		var far: int = maxi(runs.seize_box[0], runs.seize_box[2]) + runs.seize_box[4]
+		for m in runs.movement:  # his steps before it
+			far += maxi(mini(m.y + 1, runs.seize.x) - m.x, 0) * m.z / SUB
 		if d >= far / 2 and d <= far:
 			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	if (throws != null and throws.shot < 0 and throws.hold_at >= 0 and dice < 15 and d >= LEAN.x and d <= LEAN.y

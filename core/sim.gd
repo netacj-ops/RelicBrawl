@@ -1027,9 +1027,13 @@ func _find_grabs() -> Array[int]:
 	return out
 
 
-## Where a special that catches does, as a hitbox: [ax, ay, bx, by, r].
+## Where a special that catches does, as a hitbox: [ax, ay, bx, by, r]. While its first blow (id 0) is out it is where that
+## blow is: the axe head on its way up hooks whom it meets, instead of hitting him.
 static func _seize_box(f: Fighter) -> PackedInt32Array:
 	var b: PackedInt32Array = f._now().seize_box
+	for h in f._now().hitboxes:
+		if h.id == 0 and f.state_frame >= h.first and f.state_frame <= h.last:
+			b = PackedInt32Array([h.x, h.y, h.x2, h.y2, h.r])
 	return PackedInt32Array([f.x + f.facing * b[0] * Fighter.SUB, f.y + b[1] * Fighter.SUB,
 		f.x + f.facing * b[2] * Fighter.SUB, f.y + b[3] * Fighter.SUB, b[4] * Fighter.SUB])
 
@@ -1140,6 +1144,7 @@ func _catch(a: int, t: int) -> void:
 	f.partner = t + 1
 	f.vx = 0
 	g._enter(Fighter.State.HELD)
+	g.ledge = -1
 	g.partner = a + 1
 	g.hold = Fighter.HOLD_BASE + g.percent * 17 / 10 if by == null else Fighter.SEIZED
 	g.hold_armour = 0
@@ -1199,6 +1204,8 @@ func _carry(a: int, t: int) -> void:
 		return
 	var left: int = mv.carry.y - f.state_frame + 1
 	var on: bool = f.state_frame >= mv.carry.x
+	var px: int = g.x
+	var py: int = g.y
 	if mv.stone_to >= 0:
 		if on:
 			g.y += (f.hook_y + STONE_SHOULDER - g.y) / left
@@ -1208,6 +1215,9 @@ func _carry(a: int, t: int) -> void:
 		if on:
 			g.x += (f.x + f.facing * Fighter.HOLD_X * Fighter.SUB - g.x) / left
 			g.y += (f.y - g.y) / left
+	if py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
+		g.y = mini(g.y, stage.floor_y)  # never down through the stage he stands on or is over
+	g._push_out_of_main_platform(stage, px, py, false)
 	g.ground = -1
 	for k in stage.platforms.size() + 1:
 		if g.y == stage.surface_y(k) and stage.on_surface(k, g.x):
@@ -1228,6 +1238,7 @@ func _turn_away(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
 	g.release(f._now().seize_turn, 0, false)
+	g.ledge = -1
 	g.facing = signi(g.x - f.x) if g.x != f.x else f.facing
 	g.kb_speed = 0
 	g.rebound = 0

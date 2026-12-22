@@ -180,7 +180,7 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 		boost -= 1
 		if boost == 0:
 			vy = -_t.full_hop_rise  # gravity takes over from here next frame
-	if y - py >= 0:
+	if y - py >= 0 and not (state == State.SPECIAL and state_frame <= _now().stone_to):  # begun on the floor, the Stepping Stone does not land on it
 		var s: int = stage.landing(x, py, y, not ((state == State.AIR or state == State.HELPLESS) and _sy >= _t.fall_through_stick))
 		if s >= 0 and state == State.TUMBLE and state_frame >= BOUNCE_FROM and _stunned and kb_speed >= FLOOR_BOUNCE_SPEED:
 			if Fixed.isin(kb_angle) < 0:

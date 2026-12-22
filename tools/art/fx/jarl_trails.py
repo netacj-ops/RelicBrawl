@@ -16,6 +16,7 @@ POINTS = json.loads((at.ROOT / "tools/art/fx/jarl_points.json").read_text(encodi
 at.use("huscarl", "dane_axe")
 LIGHT, HEAVY = at.LIGHT, at.HEAVY
 SWINGS = {
+    "jab1": (LIGHT, ["3=19,-66 4=62,-55"]),  # the butt of the haft
     "jab2": (LIGHT, ["2a 3a 4a"]),
     "jab3": (HEAVY, ["3a 4a 5a 6a 7a"]),
     "ftilt": (LIGHT, ["4a 5a 6a 7a"]),
@@ -25,7 +26,7 @@ SWINGS = {
     "fsmash": (HEAVY, ["12s 13s 14s 15s 16s"]),
     "usmash": (HEAVY, ["10s 11s 12s 13s 14s"]),
     "dsmash": (HEAVY, ["9=-30,-40 10s 11s 12s", "14s 15s 16s"]),
-    "getup_attack": (LIGHT, ["2=-58,-20 3a 4a 5a 6a"]),
+    "getup_attack": (LIGHT, ["2=-20,-3 3a", "3a 4a 5a 6a"]),
     "nair": (LIGHT, ["2a 3a 4a 5a", "7a 8a 9a 10a"]),
     "fair": (HEAVY, ["5a 6a 7a 8a"]),
     "bair": (HEAVY, ["2a 3a 4a 5a"]),
@@ -37,7 +38,20 @@ SWINGS = {
     "sspecial_air": (LIGHT, ["3a 4a 5a"]),
     "uspecial": (HEAVY, ["4a 5a 6a 7a 8a", "12a 13a 14a 15a"]),
     "uspecial_air": (HEAVY, ["3a 4a 5a 6a", "10a 11a 12a 13a"]),
+    "haul": (LIGHT, ["1a 2a 3a 4a"]),
+    "stone": (HEAVY, ["4a 5a 6a 7a", "11a 12a 13a 14a"]),
+    "boot": (LIGHT, ["1=16,-26 2=31,-52"]),  # his foot, as in throw_d
+    "throw_f": (LIGHT, ["4a 5a 6a"]),
     "throw_b": (LIGHT, ["4a 5a 6a"]),
+    "throw_u": (LIGHT, ["3a 4a 5a 6a", "6=28,-34 7=30,-38 8=16,-85"]),
+    "throw_d": (LIGHT, ["6=8,-8 7=35,-35"]),
+    "grab": (LIGHT, ["2=26,-38 3=50,-55 4=52,-48"]),  # his hand
+    "grab_dash": (LIGHT, ["2=20,-40 3=46,-58 4=54,-53"]),
+    "grab_pivot": (LIGHT, ["3=7,-43 4=21,-57 5=32,-55"]),
+}
+at.FAINT = {  # half as strong: his leap, and the edge of the cloak
+    "double_jump": ["~2a 3a 4a 5a 6a"],
+    "dspecial": ["2=14,-25 3=54,-42 4=50,-66 5=34,-83"],
 }
 
 

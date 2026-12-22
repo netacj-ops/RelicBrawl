@@ -76,7 +76,7 @@ const KICKS := {
 	"huscarl/nspecial": [[19, 16, "land_dust", SOFT]], "huscarl/sspecial": [[11, -6, "dash_dust", 0]], "huscarl/haul": [[12, 10, "dash_dust", SOFT]],
 	"huscarl/uspecial": [[17, 0, "land_dust", 0]], "huscarl/over": [[22, 16, "land_dust", 0]],
 	"huscarl/dspecial": [[8, 8, "dash_dust", SOFT]], "huscarl/boot": [[6, 6, "dash_dust", SOFT]], "huscarl/slip": [[1, 6, "dash_dust", 0]],
-	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 12, "land_dust", SOFT]],
+	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_u": [[18, 6, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 12, "land_dust", SOFT]],
 	"huscarl/grab_dash": [[11, 6, "dash_dust", SOFT]], "huscarl/grab_pivot": [[8, 4, "dash_dust", SOFT]],
 }
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB].

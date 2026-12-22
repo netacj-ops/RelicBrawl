@@ -1,6 +1,20 @@
 {
  "_note": "His weapon trails from pixelfx's sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.",
  "slash": {
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 5
+  },
   "jab2": {
    "file": "jab2.png",
    "cell": [
@@ -304,6 +318,67 @@
    "cols": 16,
    "any": true
   },
+  "haul": {
+   "file": "haul.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 11,
+   "any": true
+  },
+  "stone": {
+   "file": "stone.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 30,
+   "ticks": 1,
+   "start": 13,
+   "cols": 16,
+   "any": true
+  },
+  "boot": {
+   "file": "boot.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "throw_f": {
+   "file": "throw_f.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 11,
+   "any": true
+  },
   "throw_b": {
    "file": "throw_b.png",
    "cell": [
@@ -317,6 +392,112 @@
    "frames": 7,
    "ticks": 1,
    "start": 13,
+   "any": true
+  },
+  "throw_u": {
+   "file": "throw_u.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 8,
+   "any": true
+  },
+  "throw_d": {
+   "file": "throw_d.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 20,
+   "any": true
+  },
+  "grab": {
+   "file": "grab.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 6,
+   "any": true
+  },
+  "grab_dash": {
+   "file": "grab_dash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 8,
+   "any": true
+  },
+  "grab_pivot": {
+   "file": "grab_pivot.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 9,
+   "any": true
+  },
+  "double_jump": {
+   "file": "double_jump.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 4,
+   "cols": 16,
+   "any": true
+  },
+  "dspecial": {
+   "file": "dspecial.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 9,
    "any": true
   }
  }

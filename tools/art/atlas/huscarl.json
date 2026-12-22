@@ -68,6 +68,9 @@
   ],
   "sd_slip": [
    "slip"
+  ],
+  "su_ledge": [
+   "ledge_catch"
   ]
  },
  "lift": {
@@ -275,6 +278,14 @@
   },
   "rise": {
    "len": 10
+  },
+  "dspecial": {
+   "6": 16,
+   "len": 38
+  },
+  "dspecial_air": {
+   "3": 16,
+   "len": 38
   }
  },
  "_scenes": "moves joined into one, a part may be a run of drawings: name[first:last]",
@@ -422,6 +433,10 @@
    8,
    90,
    8
+  ],
+  "ledge_catch": [
+   -4,
+   128
   ]
  }
 }
