@@ -35,6 +35,61 @@ func _button(sel: StageSelect, b: JoyButton, pressed := true) -> void:
 	_press(sel, e)
 
 
+## A made-up layer on a picture of `size`, as stage.json would give it.
+func _layer(view: StageView, size: Vector2i, l: Dictionary) -> StageView.Layer:
+	var layer := StageView.Layer.new(ImageTexture.create_from_image(Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)), l, false)
+	view.add_child(layer)
+	return layer
+
+
+func test_a_layer_follows_its_platform() -> void:
+	var view: StageView = autofree(StageView.new())
+	view.use_layout("quay")  # no art yet: the layout alone, with its moving platform (show_stage sets it too)
+	assert_eq(view.stage.platforms.size(), 1)
+	var sling := _layer(view, Vector2i(160, 320), {"at": [330, 0], "follow": 0})
+	var deck := _layer(view, Vector2i(620, 150), {"at": [170, 384]})
+	var lost := _layer(view, Vector2i(8, 8), {"at": [0, 0], "follow": 3})  # no such platform: it stays
+	var sim := Sim.new(1, 1, 3, null, null, PackedStringArray(), "quay")
+	for f: int in [0, 1, 201, 451, 901, 1351]:
+		while sim.frame < f:
+			sim.step(PackedInt32Array([InputFrame.NEUTRAL]))
+		view.at_frame(sim.frame)
+		var moved: float = (sim.stage.platforms[0].x - 204 * Stage.SUB) * 2.0 / Stage.SUB
+		assert_almost_eq(sling._shift.x, moved, 0.001, "frame %d: 2 art px for each px the sim's platform has moved" % f)
+		assert_eq(deck._shift, Vector2.ZERO, "a layer without follow stays")
+		assert_eq(lost._shift, Vector2.ZERO)
+	assert_almost_eq(sling._shift.x, 200.0, 0.001, "at the right stop: 100 px right of its rest place")
+	assert_eq(sling.pads(), [], "a following layer has no stretched edge")
+	view.stage.hazards = false
+	view.at_frame(1351)
+	assert_eq(sling._shift.x, 0.0, "hazards off: it stands at its rest place")
+	view.show_stage("swamp")
+	assert_false(view.stage.hazards, "the setting stays over a new stage")
+	assert_eq(view.stage.platforms.size(), 0)
+
+
+func test_a_strip_of_cells_plays_by_the_game_frame() -> void:
+	var view: StageView = autofree(StageView.new())
+	var flag := _layer(view, Vector2i(96, 20), {"at": [100, 50], "frames": {"cells": 4, "ticks": 6}})
+	assert_eq(flag.cell_size(), Vector2(24, 20), "four equal cells side by side")
+	for c: Array in [[0, 0], [5, 0], [6, 1], [23, 3], [24, 0], [6 * 4 * 100 + 13, 2]]:  # [game frame, cell]
+		view.at_frame(c[0])
+		assert_eq(flag._cell, c[1], "frame %d" % c[0])
+	view.at_frame(7)
+	view.at_frame(7)
+	assert_eq(flag._cell, 1, "the same frame again (a pause): the same cell")
+	var water := _layer(view, Vector2i(1920, 40), {"at": [0, 500], "frames": {"cells": 2, "ticks": 10}})
+	view.at_frame(10)
+	assert_eq(water.pads()[0][1], Rect2(960, 0, 1, 40), "a screen-wide strip stretches the shown cell's own edge, not the strip's")
+	assert_eq(water.pads()[1][1], Rect2(1919, 0, 1, 40))
+	var still := _layer(view, Vector2i(64, 64), {"at": [0, 0]})
+	assert_eq([still.cells, still.ticks, still.follow], [1, 1, -1], "no keys: one picture, as before")
+	assert_eq(still.cell_size(), Vector2(64, 64))
+	var rain := _layer(view, Vector2i(200, 50), {"at": [0, 0], "scroll": 1.0, "frames": {"cells": 2, "ticks": 4}})
+	view.at_frame(150)
+	assert_almost_eq(rain._shift.x, 50.0, 0.001, "a scrolling strip wraps at one cell's width")
+
+
 func _stick(sel: StageSelect, device: int, axis: JoyAxis, value: float) -> void:
 	var e := InputEventJoypadMotion.new()
 	e.device = device
@@ -436,3 +491,67 @@ func test_the_layout_tag_says_ledges_or_walk_off() -> void:
 	assert_string_contains(StageSelect.layout_tag(StageSelect.RANDOM), "just played")
 	for id in StageView.IDS:
 		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off, id)
+
+
+## Smash plan 4.2: from 9 tiles the grid is three across, 18 places; the cursor wraps by the real count. A made-up
+## list of 14 names (13 stages and Random).
+func test_fourteen_tiles_make_a_grid_of_three() -> void:
+	var sel := _select("colosseum")
+	var made := PackedStringArray()
+	for n in 13:
+		made.append("made_up_%d" % n)
+	made.append(StageSelect.RANDOM)
+	sel._ids = made
+	sel._names = made
+	sel.cursor = 0
+	assert_eq(sel._tile(0), Rect2(580, 84, 112, 63), "the first corner, the small tile")
+	assert_eq(sel._tile(4).position, Vector2(580 + 126, 84 + 72), "the second row's middle")
+	assert_lt(sel._tile(13).end.y, 540.0 - 34.0, "the last row is clear of the hint bar")
+	assert_lt(sel._tile(2).end.x, 960.0, "and three fit across")
+	_key(sel, KEY_RIGHT)
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 2, "right twice: the third column")
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 0, "and round")
+	_key(sel, KEY_UP)
+	assert_eq(sel.cursor, 12, "up from the top: the last row (12, 13)")
+	_key(sel, KEY_RIGHT)
+	_key(sel, KEY_RIGHT)
+	assert_eq(sel.cursor, 13, "the short last row takes the tile nearest: Random")
+	_key(sel, KEY_DOWN)
+	assert_eq(sel.cursor, 1, "down from the last row: the top, the same column")
+	assert_eq(sel._tile_at(Vector2(590, 90 + 72 * 4)), 12, "the mouse finds a tile of the fifth row")
+	sel._ids = PackedStringArray(["a", "b", "c", "d", "e", "f", "g", StageSelect.RANDOM])
+	assert_eq(sel._tile(1), Rect2(580 + 184, 84, 160, 90), "8 tiles: two across, as before")
+
+
+## Smash plan 4.2: X or the pad's left face button takes a tile out of Random's pool; Random and the last two stay.
+func test_random_draws_only_from_its_pool() -> void:
+	StageSelect.random_out = PackedStringArray()
+	var sel := _select("colosseum")
+	var all: Array = Array(StageView.IDS)
+	sel.cursor = all.size()
+	_key(sel, KEY_X)
+	assert_eq(StageSelect.random_out.size(), 0, "Random itself cannot be taken out")
+	sel.cursor = all.find("fjord")
+	_key(sel, KEY_X)
+	assert_eq(Array(StageSelect.random_out), ["fjord"])
+	_button(sel, JOY_BUTTON_X)
+	assert_eq(StageSelect.random_out.size(), 0, "again: back in")
+	for k in all.size():
+		sel.cursor = k
+		_key(sel, KEY_X)
+	assert_eq(StageSelect.random_out.size(), all.size() - StageSelect.POOL_MIN, "the last two cannot be taken out")
+	var left: Array = all.filter(func(id: String) -> bool: return not id in StageSelect.random_out)
+	sel.cursor = all.size()
+	var last := "colosseum"  # the one the select was opened on
+	for n in 20:
+		sel.confirm()
+		var got: String = get_signal_parameters(sel, "chosen", n)[0]
+		assert_true(got in left, "%s is out of the pool" % got)
+		assert_ne(got, last, "nor the stage just played")
+		last = got
+	StageSelect.random_out = PackedStringArray(all)  # a bad saved list: everything out
+	assert_true(StageSelect.draw("castle") in all, "still a stage")
+	StageSelect.random_out = PackedStringArray()
+	StageSelect.random_pick = ""

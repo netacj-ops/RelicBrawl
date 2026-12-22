@@ -7,7 +7,7 @@ extends RefCounted
 # Ultimate's fixed rules (MVP §3.3, "Not tunable").
 const STALE: Array[int] = [9000, 8545, 7635, 6790, 5945, 5035, 4255, 3345, 2500]
 const FRESH := 105000
-const STALE_BITS := (1 << 54) - 1  # 9 slots of 6 bits
+const STALE_BITS := 0x7FFFFFFFFFFFFFFF  # 9 slots of 7 bits: the move's id + 1 in 6, then the shield bit
 const KB_CAP := 2500000
 const HITLAG_CAP := 30
 const HITLAG_CAP_CROUCH := 20     # for a crouch-cancelling victim
@@ -35,17 +35,17 @@ static func stale_factor(queue: int, move: int, skip_newest: bool) -> int:
 	var sum := 0
 	var found := false
 	for slot in range(1 if skip_newest else 0, STALE.size()):
-		var entry: int = (queue >> (6 * slot)) & 63
-		if (entry & 31) == move + 1:
+		var entry: int = (queue >> (7 * slot)) & 127
+		if (entry & 63) == move + 1:
 			found = true
-			sum += STALE[slot] * 85 / 100 if (entry & 32) != 0 else STALE[slot]
+			sum += STALE[slot] * 85 / 100 if (entry & 64) != 0 else STALE[slot]
 	return 100000 - sum if found else FRESH
 
 
 static func push_stale(queue: int, move: int, on_shield: bool) -> int:
-	assert(move >= 0 and move < Moves.MAX_IDS, "a stale id needs 5 bits beside the shield bit")
-	var entry: int = (move + 1) | (32 if on_shield else 0)
-	return ((queue << 6) | entry) & STALE_BITS
+	assert(move >= 0 and move < Moves.MAX_IDS, "a stale id needs 6 bits beside the shield bit")
+	var entry: int = (move + 1) | (64 if on_shield else 0)
+	return ((queue & ((1 << 56) - 1)) << 7) | entry  # the oldest slot drops off first: nothing runs over 63 bits
 
 
 ## D = B * S / 100000.

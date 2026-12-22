@@ -162,6 +162,13 @@ const FIELD_BLOOM := 5
 const FIELD_LOOP := 12
 
 
+## Seat i's colour in a fight: his own of `colours`, or with teams (MatchRules.teams, a 0 or 1 per seat) his team's:
+## team A wears seat 1's colour, team B seat 2's. The HUD's cards, tags and lenses, the marker under his feet and his
+## shield bubble all take it (Hud.seat_colour).
+static func seat_colour(colours: Array, teams: PackedInt32Array, i: int) -> Color:
+	return colours[clampi(teams[i], 0, 1) if i < teams.size() else i]
+
+
 ## A fighter's light in a scene, in place of a card or a frame (the owner: "Don't use those frames anymore"; "Make the
 ## field more like a glow from the ground"): a circle cut in the stone at his feet, his colour pooled in it and rising
 ## round him in dithered steps, fading by his head. Call it twice: `front` false before the fighter is drawn (the

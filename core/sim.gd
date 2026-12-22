@@ -19,10 +19,17 @@ const FINISH_GAP := 240    # and there is at most one in this many frames (ours)
 const KO_CREDIT := 10800   # a KO is his last hitter's for this long after the hit: Ultimate's ~3 minutes (decision 34)
 const CHECK_MAX := 180     # the kill check steps the victim alone at most this far
 const MEMO_MAX := 256      # verdicts the kill check remembers
-enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line he crossed
+enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line he crossed ("hp": a stamina match's HP ran out)
+const TIME_DEFAULT := 10800       # a Time match with no time picked lasts this long (3 minutes)
+const SUDDEN_PERCENT := 300000    # a decider (rules.sudden): everybody starts at 300 %
+const SUDDEN_SHRINK_FROM := 1200  # a decider: from this frame every blast line comes in 1 px each SUDDEN_SHRINK_EVERY frames,
+const SUDDEN_SHRINK_EVERY := 4
+const SUDDEN_SIDE := 20 * Fighter.SUB    # until the side lines are this far outside the main platform's ends,
+const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
+const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
 const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_stunned", &"_landed_now",
-	&"_bounce", &"_stool", &"_stooled", &"_input", &"_sx", &"_sy"]
+	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
 # Saved with the frame (STATE). The view reads these every frame; nothing rides on an event (a rollback re-makes those).
@@ -41,6 +48,8 @@ var moves: Moves
 var start_lives := 2  # start state: each fighter's lives at the start (the results' falls, attack audit #53)
 var time_frames := 0  # start state: the match's time limit as a value of `frame` (the countdown is in it); 0 = none
 var fighter_names := PackedStringArray()  # start state, like the seed: who each player is ("" = the sim's own moves and tuning)
+var rules: MatchRules  # start state: the match's rules (core/match_rules.gd), the sim's own copy; never null, a new one = the game without rules
+var score := PackedInt32Array()  # a Time match's score per fighter: +1 a KO of his, -1 a fall. Saved and hashed in a Time match only
 var _overrides: Array[Dictionary] = []  # per fighter: his tuning values that differ from `tuning` (content/fighters)
 var events: Array[Dictionary] = []  # this step's events, for the view only: nothing in core/ reads them back
 var _clanked: Array[int] = []  # this step: bit t of _clanked[a] when a and t clanked (they can't hit each other)
@@ -58,15 +67,33 @@ var _steps := 0  # this step: fighter steps the kill check ran, for the tests' c
 ## `names`: one fighter per player (content/fighters/<name>.json): his own moves file and tuning overrides.
 ## Without names every player uses `moves` and `tuning`. `stage_id`: the stage's layout (core/stage.gd).
 func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: Tuning = null, moves: Moves = null,
-		names := PackedStringArray(), stage_id := "", time_limit := 0) -> void:
+		names := PackedStringArray(), stage_id := "", time_limit := 0, rules: MatchRules = null) -> void:
 	assert(player_count >= 1 and player_count <= 4)
-	time_frames = time_limit
+	var r: MatchRules = MatchRules.from_dict(rules.to_dict()) if rules != null else MatchRules.new()  # a copy, clamped: the menus' own may change
+	self.rules = r
+	if r.sudden:  # a decider is one life each and no clock, whatever the match was
+		r.mode = MatchRules.Mode.STOCK
+		r.time = 0
+		time_limit = 0
+		lives = 1
+	elif r.lives > 0:
+		lives = r.lives
+	if r.mode == MatchRules.Mode.TIME and r.time == 0:
+		r.time = TIME_DEFAULT
+	time_frames = r.time + START_COUNT - GO_FRAMES if r.time > 0 else time_limit  # the clock starts on GO, as view/match_clock.gd's does
+	r.start.resize(player_count)  # one per fighter: a short list's rest is 0
+	if not r.teams.is_empty():
+		r.teams.resize(player_count)
+		if not (0 in r.teams and 1 in r.teams):  # everybody on one team: nobody to fight, so a free for all
+			r.teams.clear()
+	score.resize(player_count)
 	assert(names.is_empty() or names.size() == player_count)
 	self.tuning = tuning if tuning != null else Tuning.new()
 	self.moves = moves if moves != null else Moves.new()
 	fighter_names = names
 	rng = Rng.new(seed_value)
 	stage = Stage.new(stage_id)
+	stage.set("hazards", r.hazards)  # a stage that has them (the moving platform) holds still without
 	if player_count == 3:  # 150, 240, 330 px: evenly spread, as 4 players' 150, 210, 270, 330 are
 		stage.spawns_px[2] = Vector2i(240, stage.floor_y / Fighter.SUB)
 		stage.respawns_px[2] = Vector2i(240, 76)
@@ -93,6 +120,18 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 		start_lives = lives
 		f.spawn(stage.spawns_px[i].x, stage.spawns_px[i].y)
 		f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle: the start is its own mirror
+		f.percent = _start_damage(i)
+		if r.sudden and not r.seats.is_empty() and not i in r.seats:  # not in the decider: out from the start, off the stage
+			f.ko(stage.respawns_px[i])
+			f.out_frame = 0
+
+
+## Fighter i's damage at the start and after each fall: his handicap (rules.start), 300 % in a decider, none in a
+## stamina match (its HP is the damage).
+func _start_damage(i: int) -> int:
+	if rules.sudden:
+		return SUDDEN_PERCENT
+	return 0 if rules.mode == MatchRules.Mode.STAMINA else rules.start[i] * 1000
 
 
 ## Copies the blast lines into the stage (the tuning has px, the stage keeps sub-pixels) and gives each fighter his
@@ -100,12 +139,9 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 ## for the usual main platform; a longer one (the causeway) moves them out as far as its ends go (MVP §1.3).
 func apply_tuning() -> void:
 	_memo.clear()  # the verdicts were for the old numbers
-	stage.blast_left = tuning.blast_left * Fighter.SUB + stage.floor_left - Stage.FLOOR_LEFT
-	stage.blast_right = tuning.blast_right * Fighter.SUB + stage.floor_right - Stage.FLOOR_RIGHT
-	stage.blast_top = tuning.blast_top * Fighter.SUB
-	stage.blast_bottom = tuning.blast_bottom * Fighter.SUB
+	_shrink_blast()
 	for i in fighters.size():
-		if _overrides[i].is_empty():
+		if _overrides[i].is_empty() and rules.launch == 100:
 			fighters[i]._t = tuning  # shared, so a change to `tuning` reaches him at once
 			continue
 		var t := Tuning.new()
@@ -119,7 +155,30 @@ func apply_tuning() -> void:
 			t.set_value(StringName(key), int(v))
 		if not t.errors.is_empty():
 			push_error("Fighter %s's tuning: %s" % [fighter_names[i], "; ".join(t.errors)])
+		t.launch_rate = t.launch_rate * rules.launch / 100  # the rules' launch rate, on his own copy: the shared tuning stays as it is
 		fighters[i]._t = t
+
+
+## The stage's blast lines: the tuning's, and in a decider (rules.sudden) each one moved in by 1 px for every
+## SUDDEN_SHRINK_EVERY frames since SUDDEN_SHRINK_FROM, down to a small box round the main platform. From the frame
+## alone, so there is nothing to save: step() and load_state() call it.
+func _shrink_blast() -> void:
+	var by: int = maxi(frame - SUDDEN_SHRINK_FROM, 0) / SUDDEN_SHRINK_EVERY * Fighter.SUB if rules.sudden else 0
+	var left: int = tuning.blast_left * Fighter.SUB + stage.floor_left - Stage.FLOOR_LEFT
+	var right: int = tuning.blast_right * Fighter.SUB + stage.floor_right - Stage.FLOOR_RIGHT
+	var top: int = tuning.blast_top * Fighter.SUB
+	var bottom: int = tuning.blast_bottom * Fighter.SUB
+	if by > 0:
+		left = maxi(left, mini(left + by, stage.floor_left - SUDDEN_SIDE))  # never out again: lines a tuning set tighter stay
+		right = mini(right, maxi(right - by, stage.floor_right + SUDDEN_SIDE))
+		top = maxi(top, mini(top + by, SUDDEN_TOP))
+		bottom = mini(bottom, maxi(bottom - by, stage.floor_bottom + SUDDEN_BOTTOM))
+	if left != stage.blast_left or right != stage.blast_right or top != stage.blast_top or bottom != stage.blast_bottom:
+		_memo.clear()  # the kill check's verdicts were for the old lines; a rollback moves them back out, too
+	stage.blast_left = left
+	stage.blast_right = right
+	stage.blast_top = top
+	stage.blast_bottom = bottom
 
 
 const FIGHTERS_DIR := "res://content/fighters/"
@@ -147,12 +206,36 @@ static func fighter_def(fighter: String) -> Dictionary:
 	return {"moves": data.moves, "tuning": data.get("tuning", {})}
 
 
+## The stage's moving platform (Stage.MOVING) goes to its place at frame `at`.
+func _place_platforms(at: int) -> void:
+	var was: Array[Vector3i] = stage.platforms.duplicate()
+	stage.at_frame(at)
+	if stage.platforms != was:
+		_memo.clear()  # the kill check's verdicts were for the platform's old place
+
+
+## A step's first act: the moving platform goes on and carries whoever stands on it by its step. Both come from the
+## frame number alone: nothing is saved. It never pushes, lifts or drops anybody.
+func _move_platforms() -> void:
+	var k: int = Stage.MOVING.get(stage.id, -1)
+	if k < 0:
+		return
+	_place_platforms(frame)
+	var d: int = stage.moving_left(frame) - stage.moving_left(frame - 1) if frame > 0 else 0
+	for f in fighters:
+		if f.ground == k + 1:
+			f.x += d
+
+
 ## One frame, in the order of MVP §5.
 func step(inputs: PackedInt32Array) -> void:
 	assert(inputs.size() == fighters.size())
+	_move_platforms()
 	events = []
 	_hit_now.clear()
 	_steps = 0
+	if rules.sudden:
+		_shrink_blast()
 	if finish_left > 0:
 		finish_left -= 1
 	if winner() != -1:  # the match is over: only the frame counts on (§5 step 1), and a finish's look ends with it
@@ -201,6 +284,10 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "edge_slip", "player": i, "x": f.x, "y": f.y, "facing": f.facing})
 		if f._stooled >= 0:
 			_footstool(i, f._stooled)
+		if f._teched >= 0:  # kind: 0 the floor, 1 a wall, 2 under the stage
+			events.append({"type": "tech", "player": i, "kind": f._teched, "x": f.x, "y": f.y})
+		if f._wall_jumped != 0:  # side: the face of the main platform he left, -1 its left, 1 its right
+			events.append({"type": "walljump", "player": i, "side": f._wall_jumped, "x": f.x, "y": f.y})
 		if held_to_break[i]:
 			var c: Vector3i = f.shield_circle()
 			events.append({"type": "shield_break", "target": i, "x": c.x, "y": c.y})
@@ -213,22 +300,31 @@ func step(inputs: PackedInt32Array) -> void:
 	_resolve_grabs(catches)
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
-		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and stage.outside_blast_zone(f):
-			var line: int = Line.LEFT if f.x < stage.blast_left else (Line.RIGHT if f.x > stage.blast_right
-				else (Line.BOTTOM if f.y > stage.blast_bottom else Line.TOP))
+		var past: bool = stage.outside_blast_zone(f)
+		var spent: bool = rules.mode == MatchRules.Mode.STAMINA and f.percent >= rules.hp * 1000  # no HP left: he falls where he stands
+		if f.state != Fighter.State.OUT and f.state != Fighter.State.RESPAWN and (past or spent):
+			var line: Variant = "hp"
+			if past:
+				line = Line.LEFT if f.x < stage.blast_left else (Line.RIGHT if f.x > stage.blast_right
+					else (Line.BOTTOM if f.y > stage.blast_bottom else Line.TOP))
+			var by: int = f.hit_by - 1 if f.hit_by > 0 and frame - f.hit_frame <= KO_CREDIT else -1
+			if rules.mode == MatchRules.Mode.TIME:  # nobody loses a life: the fall and the KO are counted
+				f.lives += 1
+				score[i] -= 1
+				if by >= 0:
+					score[by] += 1
 			# dx, dy: how he moved this step, screen y. attacker: his last hitter, if recent.
 			# net/rollback.gd's event key reads player first: one per victim
 			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
-				"dx": f.x - f._x0, "dy": f.y - f._y0,
-				"attacker": f.hit_by - 1 if f.hit_by > 0 and frame - f.hit_frame <= KO_CREDIT else -1})
+				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
+			f.percent = _start_damage(i)
 			f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle, as at the start
 			if f.lives <= 0:
 				f.out_frame = frame
 	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back
 		var f: Fighter = fighters[i]
-		var tech: bool = before[i] == Fighter.State.TUMBLE \
-				and f.state in [Fighter.State.GETUP, Fighter.State.GETUP_ROLL_F, Fighter.State.GETUP_ROLL_B]  # he met the floor too
+		var tech: bool = f._teched == 0  # he met the floor too
 		if tech or f.state != before[i] and f.state in [Fighter.State.LANDING, Fighter.State.KNOCKDOWN, Fighter.State.BREAK_DOWN] \
 				and before[i] != Fighter.State.DOWN_DAMAGE:  # a jab lock ends lying: he never left the floor
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
@@ -384,8 +480,26 @@ func _struck(t: int, a: int = -1) -> void:
 		_hit_now.append(t)
 
 
+## Fighter a's blows, grabs and footstool pass fighter t: his team mate, with team attack off (rules.teams).
+func _mates(a: int, t: int) -> bool:
+	return not rules.team_attack and _same_team(a, t)
+
+
+## Fighter a is another fighter of fighter t's team.
+func _same_team(a: int, t: int) -> bool:
+	return a >= 0 and a != t and not rules.teams.is_empty() and rules.teams[a] == rules.teams[t]
+
+
+## Fighter i's side: his team, or himself in a free for all.
+func _side(i: int) -> int:
+	return i if rules.teams.is_empty() else rules.teams[i]
+
+
 ## Player a scores fighter t's KO for KO_CREDIT frames from now (decision 34); grabs count, as in Ultimate.
+## Never a team mate, whose blows land with team attack on: the foe who hit him last keeps it.
 func _credit(t: int, a: int) -> void:
+	if _same_team(a, t):
+		return
 	fighters[t].hit_frame = frame
 	fighters[t].hit_by = a + 1
 
@@ -408,7 +522,7 @@ func _judge() -> void:
 		if f.state != Fighter.State.TUMBLE or f.stun == 0 or not _dies(t, InputFrame.NEUTRAL):
 			continue
 		f.doomed = 1
-		if f.lives != 1 or _hit_now.size() != 1 or finish_left > 0 or (finish_frame >= 0 and frame - finish_frame < FINISH_GAP):
+		if f.lives != 1 or rules.mode == MatchRules.Mode.TIME or _hit_now.size() != 1 or finish_left > 0 or (finish_frame >= 0 and frame - finish_frame < FINISH_GAP):
 			continue
 		var sx: int = 127 * Fixed.icos(f.kb_angle + 9000) / 10000  # the stick's y is down, the angle's up
 		var sy: int = -127 * Fixed.isin(f.kb_angle + 9000) / 10000
@@ -514,7 +628,7 @@ func _resolve_clanks() -> void:
 			var g: Fighter = fighters[t]
 			if ((f.state != Fighter.State.ATTACK and f.state != Fighter.State.SPECIAL) or (g.state != Fighter.State.ATTACK and g.state != Fighter.State.SPECIAL)
 					or f.hitlag > 0 or g.hitlag > 0
-					or f.ground < 0 or g.ground < 0 or (f.hit_mask >> t) & 1 != 0 or (g.hit_mask >> a) & 1 != 0):
+					or f.ground < 0 or g.ground < 0 or (f.hit_mask >> t) & 1 != 0 or (g.hit_mask >> a) & 1 != 0 or _mates(a, t)):
 				continue
 			var touch: Array[PackedInt32Array] = []
 			var fm: Moves.Move = f._moves.get_move(f.move)
@@ -631,7 +745,7 @@ func _clank_shots() -> void:
 			var mv: Moves.Move = f._moves.get_move(f.shot)
 			var d: int = _blow(f, mv, mv.hitboxes[box[5]], 0, f.shot_mask)[2]
 			for t in fighters.size():
-				if t == a or a in gone:
+				if t == a or a in gone or _mates(a, t):
 					continue
 				var g: Fighter = fighters[t]
 				if shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
@@ -680,7 +794,7 @@ func _stool_target(i: int) -> int:
 	var near: int = Fighter.STOOL_W * Fighter.SUB + 1
 	for t in fighters.size():
 		var g: Fighter = fighters[t]
-		if t == i or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN or g.intangible() or g.partner != 0:
+		if t == i or _mates(i, t) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN or g.intangible() or g.partner != 0:
 			continue
 		if g.state == Fighter.State.LEDGE_HANG or g.state == Fighter.State.LEDGE_CLIMB or g.state == Fighter.State.LEDGE_ROLL:
 			continue  # no endless jumps over a ledge-trapped fighter (attack audit #8)
@@ -737,7 +851,7 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == a or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == a or _mates(a, t) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
@@ -1056,7 +1170,7 @@ func _find_grabs() -> Array[int]:
 						and absi(g.x - f.x) <= MARKED_X and absi(g.y - f.y) <= MARKED_Y:
 					out[a] = t
 				continue
-			if t == a or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or g.y > f.y or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
+			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or g.y > f.y or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
 			var box := PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
@@ -1302,14 +1416,15 @@ func _hold_at(f: Fighter, g: Fighter) -> void:
 	g.facing = -f.facing
 
 
-## The pummel's one hit (research [04] 1.6): its damage, and its hitlag on both. shortcut: not staled, as Ultimate's
-## pummels are; add it with the stale queue's grab entries.
+## The pummel's one hit (research [04] 1.6): its damage, and its hitlag on both. It goes stale as a move does, with
+## an id of its own (Moves.GRAB_NAMES).
 func _pummel_hit(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
 	var pm: PackedInt32Array = f._moves.grab.pummel
 	f.hit_mask = 1 << t  # his bit: bit 0 is player 0's, which made player 0 look already hit by himself
-	var d: int = pm[0] * 100
+	var d: int = Combat.staled(pm[0] * 100, Combat.stale_factor(f.stale, f._moves.grab_id, false))
+	f.stale = Combat.push_stale(f.stale, f._moves.grab_id, false)
 	g.percent = mini(g.percent + _shown(d), 999000)
 	_credit(t, a)
 	var lag: int = Combat.hitlag(d, pm[2], false, fighters.size(), false, true, tuning)
@@ -1320,23 +1435,29 @@ func _pummel_hit(a: int, t: int) -> void:
 
 
 ## The throw lets go (research [04] 1.7): its damage, and a launch by its angle from the thrower's facing, with his
-## weight and no hitlag. He can't be grabbed for 60 frames. shortcut: throws are not staled.
+## weight and no hitlag. He can't be grabbed for 60 frames. Each throw goes stale as a move does, with an id of its
+## own (Moves.GRAB_NAMES): the damage by the whole factor, the knockback by 0.3 of it, as a hit's.
 func _throw_release(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
 	var w: PackedInt32Array = f._moves.grab.throws[f.grab_kind]
-	_launch(a, t, w, w[2] * 100, 0, f.grab_kind)
+	var id: int = f._moves.grab_id + 1 + f.grab_kind
+	var s: int = Combat.stale_factor(f.stale, id, false)
+	f.stale = Combat.push_stale(f.stale, id, false)
+	_launch(a, t, w, w[2] * 100, 0, f.grab_kind, s)
 
 
-## He lets go of the fighter he holds with a throw's row `w`, its damage `d`; both freeze for `lag`.
-func _launch(a: int, t: int, w: PackedInt32Array, d: int, lag: int, kind: int) -> void:
+## He lets go of the fighter he holds with a throw's row `w`, its damage `raw` before the stale factor `s`; both freeze
+## for `lag`.
+func _launch(a: int, t: int, w: PackedInt32Array, raw: int, lag: int, kind: int, s := 100000) -> void:
 	var f: Fighter = fighters[a]
 	var g: Fighter = fighters[t]
+	var d: int = Combat.staled(raw, s)
 	var p: int = g.percent + d
 	g.percent = mini(g.percent + _shown(d), 999000)
 	f.partner = 0
 	g.partner = 0
 	var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
-	var kb: int = Combat.knockback(p, Combat.kb_damage(d, 100000), w[5], w[4], false, Combat.rage(f.percent), g._t)
+	var kb: int = Combat.knockback(p, Combat.kb_damage(raw, s), w[5], w[4], false, Combat.rage(f.percent), g._t)
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
 	g.hitlag = lag
 	f.hitlag = maxi(f.hitlag, lag)
@@ -1399,46 +1520,81 @@ static func _out_on(f: Fighter, mv: Moves.Move, id: int, at: int) -> Moves.Hitbo
 
 
 ## -1 while the fight goes on (always with one fighter), the index of the last fighter with Lives, or -2 when
-## the last ones lost their last Lives on the same frame (a draw for now). With a time limit (time_frames), from that
-## frame on: whoever has the most Lives, then the least damage; -2 if those are level too. No state of its own: it
-## reads the saved `frame`, so a rollback and the checksum are as before.
+## the last ones lost their last Lives on the same frame (a draw, or a decider: tied()). With a time limit
+## (time_frames), from that frame on: whoever has the most Lives, then the least damage (a Time match: the highest
+## score); -2 if those are level too. With teams (rules.teams) the fight goes on while two teams have Lives, and the
+## winner is the lowest fighter with Lives of the team left or ahead. No state of its own: it reads the saved `frame`,
+## so a rollback and the checksum are as before.
 func winner() -> int:
 	if fighters.size() < 2:
 		return -1
-	var last := -2
-	var alive := 0
-	for i in fighters.size():
-		if fighters[i].lives > 0:
-			alive += 1
-			last = i
-	if alive < 2:
-		return last
+	if _sides_in() < 2:
+		return _first_of(_leaders())
 	return _ahead() if timed_out() else -1
 
 
-## True once the time limit has ended a match that fighters were still in.
+## How many sides (fighters, or teams) still have Lives.
+func _sides_in() -> int:
+	var seen := 0
+	var n := 0
+	for i in fighters.size():
+		if fighters[i].lives > 0 and (seen >> _side(i)) & 1 == 0:
+			seen |= 1 << _side(i)
+			n += 1
+	return n
+
+
+## True once the time limit has ended a match that two sides were still in.
 func timed_out() -> bool:
-	if time_frames <= 0 or frame < time_frames:
-		return false
-	var alive := 0
-	for f in fighters:
-		alive += 1 if f.lives > 0 else 0
-	return alive >= 2
+	return time_frames > 0 and frame >= time_frames and _sides_in() >= 2
 
 
-## Who is ahead when the time runs out: the most Lives, then the least damage; -2 when two share the lead.
-func _ahead() -> int:
-	var best := -2
-	var top := 0
+## The sides in the lead, of those with Lives: by the most Lives, then the least damage, a team's fighters summed;
+## in a Time match by the score. One side, or the several that are level.
+func _leaders() -> PackedInt32Array:
+	var sums := PackedInt64Array([0, 0, 0, 0])
+	var seen := 0
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
-		var score: int = f.lives * 1000000 - mini(f.percent, 999999) if f.lives > 0 else 0  # 1 at least for a fighter still in
-		if score > top:
-			top = score
-			best = i
-		elif score == top:
-			best = -2
-	return best
+		if f.lives > 0:
+			seen |= 1 << _side(i)
+			sums[_side(i)] += score[i] if rules.mode == MatchRules.Mode.TIME else f.lives * 1000000 - mini(f.percent, 999999)
+	var out := PackedInt32Array()
+	for s in 4:
+		if (seen >> s) & 1 != 0 and (out.is_empty() or sums[s] >= sums[out[0]]):
+			if not out.is_empty() and sums[s] > sums[out[0]]:
+				out.clear()
+			out.append(s)
+	return out
+
+
+## The lowest fighter with Lives of the one side in `sides`; -2 with none or several.
+func _first_of(sides: PackedInt32Array) -> int:
+	for i in fighters.size():
+		if sides.size() == 1 and fighters[i].lives > 0 and _side(i) == sides[0]:
+			return i
+	return -2
+
+
+## Who is ahead when the time runs out; -2 when two sides share the lead.
+func _ahead() -> int:
+	return _first_of(_leaders())
+
+
+## When winner() is -2: the fighters who share it, for a decider (rules.sudden with these as rules.seats). The time
+## ran out: those with Lives of the sides level in the lead. The last ones fell on one frame: those. Else none.
+func tied() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if winner() != -2:
+		return out
+	var lead: PackedInt32Array = _leaders()
+	var last := -1
+	for f in fighters:
+		last = maxi(last, f.out_frame)
+	for i in fighters.size():
+		if (fighters[i].lives > 0 and _side(i) in lead) if timed_out() else fighters[i].out_frame == last:
+			out.append(i)
+	return out
 
 
 ## One fighter per ledge: the newest grab keeps it and pushes the holder off (ledge trump).
@@ -1465,18 +1621,27 @@ func save_state() -> PackedInt64Array:
 		out[3 + i] = get(STATE[i])
 	for i in fighters.size():
 		fighters[i].write_state(out, HEADER + i * size)
+	if rules.mode == MatchRules.Mode.TIME:  # the score, after the fighters: any other match's state is as it always was
+		for s in score:
+			out.append(s)
 	return out
 
 
 func load_state(src: PackedInt64Array) -> void:
 	assert(src[2] == fighters.size(), "state is for a different player count")
 	frame = src[0]
+	_place_platforms(maxi(frame - 1, 0))  # where the step that made this state left it: a CPU looks before the next one moves it
 	rng.state = src[1]
 	for i in STATE.size():
 		set(STATE[i], src[3 + i])
 	events = []
 	for i in fighters.size():
 		fighters[i].read_state(src, HEADER + i * Fighter.FIELDS.size())
+	if rules.mode == MatchRules.Mode.TIME:
+		for i in fighters.size():
+			score[i] = src[HEADER + fighters.size() * Fighter.FIELDS.size() + i]
+	if rules.sudden:
+		_shrink_blast()  # the stage is not saved: its lines follow the frame
 
 
 ## FNV-1a over 32-bit words of the state. Peers compare this to catch desyncs (§8.3).

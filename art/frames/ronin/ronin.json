@@ -1829,6 +1829,24 @@
    "len": 37,
    "loop": false,
    "art_source": "Redraw route: rig poses (grab-sample gb.py), drawn by an image model (docs/ai_assets.md, grab batch), cut by redraw.py, packed by grabstrips.py"
+  },
+  "taunt": {
+   "png": "taunt.png",
+   "frames": 9,
+   "at": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    36,
+    42,
+    48,
+    54
+   ],
+   "len": 60,
+   "loop": false,
+   "art_source": "Pasted from victory drawings [0, 1, 2, 3, 4, 3, 2, 1, 0] (smash part 6.8); no new drawing"
   }
  }
 }

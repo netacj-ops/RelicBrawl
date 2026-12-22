@@ -5049,6 +5049,26 @@
     ]
    ],
    "art_source": "Key-pose route: 2 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"
+  },
+  "taunt": {
+   "png": "taunt.png",
+   "frames": 2,
+   "at": [
+    0,
+    14
+   ],
+   "len": 60,
+   "loop": false,
+   "blades": [
+    [
+     -16,
+     -95,
+     30,
+     -112
+    ],
+    null
+   ],
+   "art_source": "Pasted from victory drawings [0, 1] (smash part 6.8); no new drawing"
   }
  }
 }

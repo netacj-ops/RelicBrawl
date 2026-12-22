@@ -7,6 +7,9 @@ extends CanvasLayer
 ## again on its first frame. Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
 ## Each tile has its name; under the preview a layout tag and the floor's outline from core/stage.gd (decision 147).
 ## Random never draws the stage just played, and the select reopens on Random after Random picked.
+## From 9 tiles on the grid is three across with smaller tiles (18 places). X or the pad's left face button takes the
+## tile under the cursor out of Random's pool, or puts it back (random_out). `picker_seat`: whose pick it is, by the
+## rules' stage choice (view/main.gd); the screen only says so.
 
 signal chosen(id: String)
 signal back
@@ -16,6 +19,13 @@ const COLUMNS := 2
 const TILE := Vector2(160, 90)
 const GRID := Vector2(580, 84)  # the first tile's corner
 const STEP := Vector2(184, 106)  # from a tile to the next one across, and down
+const MANY := 9  # from this many tiles: the small grid
+const COLUMNS_MANY := 3
+const TILE_MANY := Vector2(112, 63)
+const STEP_MANY := Vector2(126, 72)
+const POOL_MIN := 2  # Random keeps this many stages at least
+const POOL_KEYS := [KEY_X]
+const POOL_BUTTONS := [JOY_BUTTON_X]  # the left face button
 const PREVIEW := Rect2(40, 84, 480, 270)
 const STICK := 0.6  # the left stick moves one tile each time it is pushed past this
 const MOVES := {KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,
@@ -40,10 +50,14 @@ const KEYS_HINT := "Arrows, WASD or stick: choose      Enter or Attack: fight   
 const PAD_HINT := "D-pad or stick: choose      Right button or Start: fight      Bottom button: back"
 
 static var random_pick := ""  # the stage Random drew last, "" once a stage is picked by hand
+static var random_out := PackedStringArray()  # the stages Random never draws; kept with the last picks (view/main.gd)
+
+var picker_seat := -1  # the player whose pick this is (the rules' stage choice); -1 = anyone
 
 var cursor := 0
 var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on `chosen`
 var online := false  # no rules to pick (training): no stocks or time picker
+var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids := PackedStringArray(StageView.IDS)
 var _names := PackedStringArray()
@@ -60,10 +74,13 @@ var _last := ""  # the stage Random may not draw: the one just played
 var _hints := Menu.HintBar.new(KEYS_HINT, PAD_HINT)
 
 
-func _init(current: String, lives := 3, time := 0) -> void:
+func _init(current: String, lives := 3, time := 0, scored := false) -> void:
 	layer = 10
 	stocks = clampi(lives, 1, STOCKS_MAX)
-	minutes = time if time in MatchClock.MINUTES else 0
+	by_score = scored
+	minutes = time if time in RulesScreen.TIMES else 0
+	if by_score and minutes == 0:
+		minutes = Sim.TIME_DEFAULT / 3600
 	for id in StageView.IDS:
 		var d: Dictionary = StageView.info(id)
 		_names.append(String(d.get("name", id)))
@@ -108,11 +125,38 @@ func confirm() -> void:
 	var id: String = _ids[cursor]
 	random_pick = ""
 	if id == RANDOM:
-		var pool := Array(StageView.IDS).filter(func(s: String) -> bool: return s != _last)
-		id = pool[randi() % pool.size()]
+		id = draw(_last)
 		random_pick = id
 	_last = id
 	chosen.emit(id)
+
+
+## A stage for Random: never one taken out of its pool (random_out), nor `last`, the stage just played.
+static func draw(last: String, ids := PackedStringArray()) -> String:
+	var all: Array = Array(ids if not ids.is_empty() else PackedStringArray(StageView.IDS))
+	var pool: Array = all.filter(func(s: String) -> bool: return s != last and not s in random_out)
+	if pool.is_empty():  # a bad saved list took everything out
+		pool = all.filter(func(s: String) -> bool: return s != last)
+	return pool[randi() % pool.size()]
+
+
+## Takes the tile under the cursor out of Random's pool, or puts it back. Not Random itself, and POOL_MIN stay in.
+func toggle_pool() -> void:
+	var id: String = _ids[cursor]
+	var k: int = random_out.find(id)
+	if k >= 0:
+		random_out.remove_at(k)
+	elif id == RANDOM or _ids.size() - 1 - _out_count() <= POOL_MIN:
+		Tempest.Sound.play("back")
+		return
+	else:
+		random_out.append(id)
+	Tempest.Sound.play("move")
+	_canvas.queue_redraw()
+
+
+func _out_count() -> int:
+	return Array(_ids).filter(func(s: String) -> bool: return s in random_out).size()
 
 
 ## Stage `id`'s one-line layout tag, from the sim's own layout.
@@ -128,8 +172,9 @@ static func layout_tag(id: String) -> String:
 
 ## Moves the cursor a tile; it wraps, and the short last row takes the tile nearest.
 func move(dx: int, dy: int) -> void:
-	var rows: int = (_ids.size() + COLUMNS - 1) / COLUMNS
-	var k: int = posmod(cursor / COLUMNS + dy, rows) * COLUMNS + posmod(cursor % COLUMNS + dx, COLUMNS)
+	var cols: int = _columns()
+	var rows: int = (_ids.size() + cols - 1) / cols
+	var k: int = posmod(cursor / cols + dy, rows) * cols + posmod(cursor % cols + dx, cols)
 	cursor = mini(k, _ids.size() - 1)
 	Tempest.Sound.play("move")
 	_show()
@@ -137,18 +182,18 @@ func move(dx: int, dy: int) -> void:
 
 ## One more or one fewer stock, from 1 to STOCKS_MAX.
 func add_stocks(d: int) -> void:
-	if online:
+	if online or by_score:
 		return
 	stocks = clampi(stocks + d, 1, STOCKS_MAX)
 	Tempest.Sound.play("move")
 	_canvas.queue_redraw()
 
 
-## The next time limit, or the one before: off, 3, 5, 8 minutes.
+## The next time limit, or the one before: the rules screen's steps.
 func add_time(d: int) -> void:
 	if online or not MatchClock.CLOCK:
 		return
-	minutes = MatchClock.step(minutes, d)
+	minutes = RulesScreen.step_time(minutes, d, by_score)
 	Tempest.Sound.play("move")
 	_canvas.queue_redraw()
 
@@ -159,6 +204,10 @@ func _input(event: InputEvent) -> void:
 		var k: int = key.physical_keycode
 		var ok: bool = k in CONFIRM_KEYS or k in Bindings.keys_of("attack")
 		var cancel: bool = k in BACK_KEYS or k in Bindings.keys_of("special")
+		if key.pressed and not key.echo and k in POOL_KEYS and not ok and not cancel:
+			get_viewport().set_input_as_handled()
+			toggle_pool()
+			return
 		if key.pressed and not key.echo and TIME_KEYS.has(k) and not ok and not cancel:
 			get_viewport().set_input_as_handled()
 			add_time(TIME_KEYS[k])
@@ -178,6 +227,8 @@ func _input(event: InputEvent) -> void:
 			add_stocks(STOCK_BUTTONS[b])
 		if button.pressed and TIME_BUTTONS.has(b):
 			add_time(TIME_BUTTONS[b])
+		if button.pressed and b in POOL_BUTTONS:
+			toggle_pool()
 		_act(button.pressed, PAD_MOVES.get(b, Vector2i.ZERO), b in CONFIRM_BUTTONS, b in BACK_BUTTONS)
 		return
 	var motion := event as InputEventJoypadMotion
@@ -229,7 +280,7 @@ func _act(pressed: bool, dir: Vector2i, ok: bool, cancel: bool) -> void:
 
 
 func _show() -> void:
-	var random: bool = _ids[cursor] == RANDOM
+	var random: bool = not _ids[cursor] in StageView.IDS  # Random: no stage to play in the preview
 	_clip.visible = not random
 	if not random:
 		_preview.show_stage(_ids[cursor])
@@ -237,7 +288,13 @@ func _show() -> void:
 	_canvas.queue_redraw()
 
 
+func _columns() -> int:
+	return COLUMNS_MANY if _ids.size() >= MANY else COLUMNS
+
+
 func _tile(k: int) -> Rect2:
+	if _ids.size() >= MANY:
+		return Rect2(GRID + STEP_MANY * Vector2(k % COLUMNS_MANY, k / COLUMNS_MANY), TILE_MANY)
 	return Rect2(GRID + STEP * Vector2(k % COLUMNS, k / COLUMNS), TILE)
 
 
@@ -254,6 +311,8 @@ func _draw_screen() -> void:
 	_canvas.draw_texture_rect(Tempest.STONE, Rect2(Vector2.ZERO, StageView.SCREEN), true, Color(1, 1, 1, 0.22))
 	_canvas.draw_string(Tempest.HEAD, Vector2(40, 54), "CHOOSE A STAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tempest.GOLD.lerp(Tempest.CREAM, 0.5))
 	_canvas.draw_texture(Tempest.DIVIDER, Vector2(48, 60))
+	if picker_seat >= 0:
+		_canvas.draw_string(_font, Vector2(330, 52), "%s picks the stage" % PlayerNames.shown(picker_seat), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Tempest.GOLD)
 	if _ids[cursor] == RANDOM:
 		_canvas.draw_rect(PREVIEW, Color(Tempest.INK, 0.9))
 		_centred(PREVIEW.get_center() + Vector2(0, 30), "?", 96)
@@ -276,12 +335,16 @@ func _draw_screen() -> void:
 			_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.5), false, 1.0)
 		if INFO and k < _thumbs.size():  # its name on a dark strip along the tile's foot
 			_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 18), Vector2(r.size.x, 18)), Color(Tempest.INK, 0.75))
-			_centred(r.position + Vector2(r.size.x / 2.0, r.size.y - 5), _names[k], 13)
+			_centred(r.position + Vector2(r.size.x / 2.0, r.size.y - 5), _names[k], 13 if _ids.size() < MANY else 11)
+		if _ids[k] in random_out:  # not in Random's pool: dimmed to 45 %, and it says so
+			_canvas.draw_rect(r, Color(Tempest.INK, 0.55))
+			_centred(r.get_center() + Vector2(0, 2), "out", 14)
 	if INFO:
 		_canvas.draw_string(_font, Vector2(40, PREVIEW.end.y + 70), layout_tag(_ids[cursor]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.MUTED)
 		if _ids[cursor] != RANDOM:
 			_draw_outline(_ids[cursor])
-	if not online:
+	var stocked: bool = not online and not by_score
+	if stocked:
 		_canvas.draw_rect(STOCKS, Color(Tempest.INK, 0.8))
 		_canvas.draw_rect(STOCKS, Color(Tempest.BRONZE, 0.7), false, 1.0)
 		_centred(STOCKS.get_center() + Vector2(0, 7), "<   STOCKS  %d   >" % stocks, 20)
@@ -290,8 +353,8 @@ func _draw_screen() -> void:
 		_canvas.draw_rect(TIME, Color(Tempest.INK, 0.8))
 		_canvas.draw_rect(TIME, Color(Tempest.BRONZE, 0.7), false, 1.0)
 		_centred(TIME.get_center() + Vector2(0, 6), "<   %s   >" % MatchClock.label(minutes), 16)
-	_hints.set_texts(KEYS_HINT + ("" if online else "      Q / E: stocks") + ("      T: time" if timed else ""),
-		PAD_HINT + ("" if online else "      Shoulders: stocks") + ("      Top button: time" if timed else ""))
+	_hints.set_texts(KEYS_HINT + ("" if not stocked else "      Q / E: stocks") + ("      T: time" if timed else "") + "      X: Random pool",
+		PAD_HINT + ("" if not stocked else "      Shoulders: stocks") + ("      Top button: time" if timed else "") + "      Left button: Random pool")
 
 
 ## Stage `id`'s floor, platforms, ledges and side KO lines, from core/stage.gd, in OUTLINE at one scale for every stage.

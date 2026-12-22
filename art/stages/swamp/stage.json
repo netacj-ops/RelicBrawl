@@ -111,6 +111,7 @@
    "blend": "add"
   }
  ],
+ "dust": "#8f9a80",
  "light": {
   "ambient": "#3d4f49",
   "ambient_strength": 0.4,

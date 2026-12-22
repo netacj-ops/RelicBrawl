@@ -47,6 +47,20 @@ func test_the_arrows_are_drawn_over_the_meters() -> void:
 	assert_eq(" ".join(order), "meter meter meter meter arrow arrow arrow arrow")
 
 
+## The pause camera (FightCamera.Look) sets `look`: the cards, the arrows and the key hint go, its own line stands at the foot.
+func test_the_pause_camera_hides_the_cards_and_the_key_hint() -> void:
+	var hud := _hud(2)
+	hud.hint = true
+	hud.look = FightCamera.Look.PAD_HINT
+	hud._paint()
+	var kinds := PackedStringArray()
+	for c: Array in hud.calls:
+		kinds.append(c[0])
+	assert_eq(" ".join(kinds), "text", "no meters, no arrows or lenses, one line of text")
+	assert_eq(hud.calls[-1][2], "Move: stick   Zoom: shoulders   Back: Special")
+	assert_gt(hud.calls[-1][1].y, 500.0, "at the foot")
+
+
 ## Every line of the key hint ends inside the screen's 10 px margin: the pad line with four long pad names too, smaller
 ## if it must be. A line that fits keeps the hint's size, 12.
 func test_every_hint_line_fits_the_screen() -> void:

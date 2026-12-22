@@ -27,6 +27,7 @@ var view := FRAME  # the world px on screen
 var span := FRAME  # world px the view may show: FRAME, wider on a stage whose art reaches past the screen (its "wide")
 var confirmed := OFFLINE  # online, the session's last frame every peer's input is known for (main.gd sets it)
 var dim := 0.0  # the stage's dim now, 0 to FINISH_DIM: main.gd darkens the stage layer by it, under fighters and effects
+var home := Rect2()  # the view the pause camera (wander()) left; the next follow() or reset() goes back to it. No area: none
 var _finish_seen := -1  # the finish_frame whose close-up is coming in, and where and when it started
 var _finish_from := FRAME
 var _finish_age := 0
@@ -35,6 +36,7 @@ var _finish_age := 0
 ## Jumps to the framing of sim's fighters: a new match.
 func reset(sim: Sim) -> void:
 	view = framing(sim)
+	home = Rect2()
 	dim = 0.0
 	_finish_seen = -1
 
@@ -43,6 +45,9 @@ func reset(sim: Sim) -> void:
 ## launch faster than that leaves the view, and his arrow shows (view/hud.gd). After a finish's freeze, while its look
 ## lasts, there is no cap: the doomed fighter's BODY never leaves the view.
 func follow(sim: Sim) -> void:
+	if home.has_area():  # the fight runs again: the pause camera's wandering is undone
+		view = home
+		home = Rect2()
 	var look := finish_shown(sim, confirmed)
 	dim = move_toward(dim, FINISH_DIM if look else 0.0, FINISH_DIM / (DIM_IN if look else DIM_OUT) + 0.0001)  # a hair over: float sums land on 0 on time
 	if finishing(sim, confirmed):  # both fighters are still, so the close-up cuts no one off
@@ -75,6 +80,84 @@ func follow(sim: Sim) -> void:
 		var d: Vector2 = (to.position - view.position).abs().max((to.end - view.end).abs())
 		var k: float = 1.0 if look else minf(1.0, CATCH_UP / maxf(d.x, d.y))
 		view = Rect2(view.position.lerp(to.position, k), view.size.lerp(to.size, k))
+
+
+## The pause camera (Look): the view moved by `by` world px and zoomed by `zoom` (over 1: nearer) about its middle,
+## between the widest view and FINISH_ZOOM, inside span. The view it first left is kept in `home`.
+func wander(by: Vector2, zoom := 1.0) -> void:
+	if not home.has_area():
+		home = view
+	var w: float = clampf(view.size.x / zoom, FRAME.size.x / FINISH_ZOOM, FRAME.size.x)
+	var size := Vector2(w, w / VIEW.aspect())
+	view = Rect2((view.get_center() + by - size / 2.0).clamp(span.position, span.end - size), size)
+
+
+## The pause panel's Camera row (PausePanel.CAMERA; local fights only, as the panel is): a child of the panel, which it
+## hides with the HUD's cards (Hud.look) while the held fight is looked over. The stick, WASD or the arrows pan PAN
+## world px a frame; Q / E or the shoulders zoom by ZOOM a press; Esc, Start or Special brings the panel back, the view
+## left where it is. Resuming puts the camera back (follow()). It takes every event, so none reaches the hidden panel,
+## but for F11 and the release of a mouse button: main.gd wants both.
+class Look extends Node:
+	const PAN := 4.0
+	const ZOOM := 1.1
+	const PAD_HINT := "Move: stick   Zoom: shoulders   Back: Special"
+	const KEYS_HINT := "Move: WASD or arrows   Zoom: Q E   Back: Esc"
+
+	var camera: FightCamera
+	var hud: Hud
+	var redraw: Callable  # main.gd _look: the world takes the camera's view
+	var _focus: Control = null  # the panel's button that opened it: hiding the panel drops the focus
+
+	func _init(of: FightCamera, on: Hud, shows: Callable) -> void:
+		camera = of
+		hud = on
+		redraw = shows
+
+	func _ready() -> void:
+		_focus = get_viewport().gui_get_focus_owner()
+		(get_parent() as CanvasLayer).visible = false
+		hud.look = PAD_HINT if Menu.on_pad else KEYS_HINT
+
+	func _exit_tree() -> void:
+		var panel := get_parent() as CanvasLayer
+		hud.look = ""
+		panel.visible = true
+		if is_instance_valid(_focus) and _focus.is_inside_tree() and not panel.is_queued_for_deletion():
+			_focus.grab_focus()
+
+	func _physics_process(_delta: float) -> void:
+		camera.wander(stick() * PAN)
+		redraw.call()
+
+	## Which way the held keys, d-pads and left sticks pan: -1, 0 or 1 each way.
+	static func stick() -> Vector2:
+		var v := Vector2(float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT)), float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP)))
+		for pad: int in Input.get_connected_joypads():
+			v += Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y)).round()  # past half way
+			v += Vector2(float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT)),
+					float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_UP)))
+		return v.sign()
+
+	static func _key(k: Key) -> bool:
+		return Input.is_physical_key_pressed(k)
+
+	func _input(event: InputEvent) -> void:
+		var key := event as InputEventKey
+		var let_go: bool = event is InputEventMouseButton and not event.is_pressed()  # taken here, a button held into the pause stayed held in the fight
+		if not let_go and (key == null or key.physical_keycode != KEY_F11):
+			get_viewport().set_input_as_handled()
+		if Menu.saw(event):
+			hud.look = PAD_HINT if Menu.on_pad else KEYS_HINT
+		if not event.is_pressed() or event.is_echo() or is_queued_for_deletion():
+			return
+		var pad := event as InputEventJoypadButton
+		if Menu.is_back(event) or (pad != null and pad.button_index == JOY_BUTTON_START):
+			Tempest.Sound.play("back")
+			queue_free()
+		elif (key != null and key.physical_keycode == KEY_E) or (pad != null and pad.button_index == JOY_BUTTON_RIGHT_SHOULDER):
+			camera.wander(Vector2.ZERO, ZOOM)
+		elif (key != null and key.physical_keycode == KEY_Q) or (pad != null and pad.button_index == JOY_BUTTON_LEFT_SHOULDER):
+			camera.wander(Vector2.ZERO, 1.0 / ZOOM)
 
 
 ## Where the camera heads: every fighter on show with ROOM round him, no nearer than MAX_ZOOM, inside FRAME.

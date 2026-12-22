@@ -358,8 +358,8 @@ func test_the_loader_names_every_mistake() -> void:
 		["uspecial: a movement entry has an \"aim\", but the move has no \"aim_frame\".", func(d: Dictionary) -> void: d.specials.uspecial.erase("aim_frame")],
 		["dspecial, movement 1: \"aim\" must be one of straight, up, down.", func(d: Dictionary) -> void: d.specials.dspecial.movement[0]["aim"] = "left"],
 		["\"jab1\" in \"specials\" is the name of an attack.", func(d: Dictionary) -> void: d.specials["jab1"] = {}],
-		["There are 32 moves", func(d: Dictionary) -> void:
-			for i in 11:
+		["There are 59 moves", func(d: Dictionary) -> void:
+			for i in 38:
 				d.specials["more%d" % i] = d.specials.again]]:
 		var errors: PackedStringArray = _moves(c[1]).errors
 		assert_true("\n".join(errors).contains(c[0]), "%s: %s" % [c[0], errors])

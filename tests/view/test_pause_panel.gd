@@ -173,3 +173,44 @@ func test_one_press_of_the_bottom_button_is_one_press() -> void:
 		get_viewport().push_input(e)
 	assert_eq(restart.text, PausePanel.RESTART_SURE, "it asks")
 	assert_signal_not_emitted(p, "restart", "and does not answer for the player")
+
+
+func _resumes(p: PausePanel, event: InputEvent) -> bool:
+	var before: int = get_signal_emit_count(p, "resume")
+	event.pressed = true
+	p._input(event)
+	return get_signal_emit_count(p, "resume") > before
+
+
+## Smash plan 4.6: only the pauser's own device resumes with Start or Esc; an unknown pauser, anyone's. The Resume
+## button always works.
+func test_only_the_pauser_resumes_with_start_or_esc() -> void:
+	var seats: Array[int] = InputReader.seats.duplicate()
+	InputReader.seats[1] = 5  # player 2 holds pad 5; player 1 the keyboard
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	var start := InputEventJoypadButton.new()
+	start.button_index = JOY_BUTTON_START
+	start.device = 5
+	var other := InputEventJoypadButton.new()
+	other.button_index = JOY_BUTTON_START
+	other.device = 7
+	var p := _panel(1)
+	p.pauser = 1
+	assert_false(_resumes(p, esc), "player 2 paused with his pad: the keyboard's Esc does not resume")
+	assert_false(_resumes(p, other), "nor another pad's Start")
+	assert_true(_resumes(p, start), "his own Start does")
+	var q := _panel(0)
+	q.pauser = 0
+	assert_false(_resumes(q, start), "player 1 paused on the keyboard: a pad's Start does not resume")
+	assert_true(_resumes(q, esc), "his Esc does")
+	_button(q, "Resume").pressed.emit()
+	assert_eq(get_signal_emit_count(q, "resume"), 2, "the Resume button works for anyone")
+	var anyone := _panel()
+	assert_true(_resumes(anyone, other), "nobody known to have paused: anyone")
+	var typed := _panel()
+	typed.pauser = PausePanel.KEYBOARD
+	assert_false(_resumes(typed, other), "paused with Esc: no pad's Start resumes")
+	assert_true(_resumes(typed, esc), "Esc does")
+	assert_true(PausePanel.may_resume(3, 7), "a pauser with no device left (his pad came out): anyone")
+	InputReader.seats = seats

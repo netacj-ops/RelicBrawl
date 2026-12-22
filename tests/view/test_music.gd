@@ -352,6 +352,25 @@ func test_a_slider_is_squared_and_an_old_file_keeps_its_loudness() -> void:
 	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.25), 0.01, "as loud as before")
 
 
+## Smash part 6.7: the sound test holds a piece at a fight row; the screens' rows wait until it lets go.
+func test_the_sound_test_holds_a_piece_at_a_row() -> void:
+	var m := _music()
+	m.hear("menu", null)
+	var id: String = m.table.stages.get("swamp", "swamp")
+	for row: String in Music.FIGHT_ROWS:
+		m.hold(id, row)
+		assert_eq([m.held, m.piece, m.state], [true, id, row])
+		assert_eq(m.intensity, 1.0 if row == "close" else 0.0, "Close is heard with its tension stem up")
+		var p := m.pieces.get(id) as Music.Piece
+		if p != null and row == Music.FIGHT_ROWS[0]:  # it comes in at the row's levels at once; the next rows ease there
+			assert_eq(p.gain, p.target, row)
+	m.hear("fight", _sim())
+	assert_eq(m.state, "last_stock", "a held piece is not taken away by the screen")
+	m.release()
+	m.hear("menu", null)
+	assert_eq([m.held, m.state, m.piece], [false, "menu", m.table.states.menu.piece], "let go: the menu's row again")
+
+
 ## Swarm sound #1, #2, #5: the "_follow" levels are the table's, beside the composer's first ones (Music.FOLLOW).
 func test_the_table_keeps_both_sets_of_levels() -> void:
 	var t := _music().table

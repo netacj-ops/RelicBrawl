@@ -137,9 +137,9 @@ func test_each_input_starts_its_move() -> void:
 	# The RUN table.
 	_case(_to_run, [_in(SM, 127, 0, UP), _in(0, 127)], [AT, "usmash"], "run 1")
 	_case(_to_run, [_in(A, 127, 0)], [AT, "dash_attack", 1], "run 2, Attack")
-	_case(_to_run, [_in(SM, 127, 0, RIGHT), _in(0, 127)], [AT, "dash_attack", 1], "run 2, Smash toward the run")
-	_case(_to_run, [_in(SM, 127, 0, DOWN), _in(0, 127)], [S.RUN], "run 3, down waits")
-	_case(_to_run, [_in(SM, 127, 0, LEFT), _in(0, 127)], [S.RUN], "run 3, away waits")
+	_case(_to_run, [_in(SM, 127, 0, RIGHT), _in(0, 127)], [AT, "fsmash", 1], "run 2, Smash toward the run: the standing table (Smash gaps 1.5)")
+	_case(_to_run, [_in(SM, 127, 0, DOWN), _in(0, 127)], [AT, "dsmash", 1], "run 2, Smash down")
+	_case(_to_run, [_in(SM, 127, 0, LEFT), _in(0, 127)], [AT, "fsmash", -1], "run 2, Smash away: he turns round")
 	# The SKID table.
 	_case(_to_skid.bind(1), [_in(SM, 0, 0, UP), N], [AT, "usmash"], "skid 1")
 	_case(_to_skid.bind(3), [_in(A)], [AT, "jab1"], "skid 2")
@@ -376,7 +376,7 @@ func test_an_attack_stops_at_the_edge() -> void:
 		while (edge - f.x) * side > 30 * Fighter.SUB:
 			_hold(_in(0, 127 * side))
 		assert_eq(f.state, S.RUN)
-		_hold(_in(A))
+		_hold(_in(A, 127 * side))
 		assert_eq(_now(), [S.ATTACK, "dash_attack", side])
 		var reached := false
 		for k in 40:
@@ -559,13 +559,7 @@ func test_a_skid_allows_ground_attacks_from_its_4th_frame() -> void:
 	_to_run()
 	_hold(_in(SM, 127, 0, DOWN))
 	_hold(_in(0, 127))
-	assert_eq(f.state, S.RUN, "Smash down in a run waits")
-	_hold(N)
-	assert_eq([f.state, f.state_frame], [S.SKID, 0])
-	_hold(N, 2)
-	assert_eq(f.state, S.SKID)
-	_hold(N)
-	assert_eq([f.state, _now()[1]], [S.ATTACK, "dsmash"], "the skid's state_frame 3")
+	assert_eq([f.state, _now()[1]], [S.ATTACK, "dsmash"], "Smash down in a run is the down smash at once (Smash gaps 1.5)")
 
 
 func test_run_turnaround_allows_only_up_smash() -> void:
@@ -621,15 +615,16 @@ func test_the_loader_refuses_quiet_mistakes() -> void:
 	assert_eq(Moves.from_dict(ok).errors, PackedStringArray())
 
 
-## The stale queue keeps id + 1 in 5 bits: 31 ids fit, a 32nd (and so a 33rd) is refused.
-func test_a_move_id_past_five_bits_is_refused() -> void:
-	for n: int in [31, 32, 33]:
+## The stale queue keeps id + 1 in 6 bits: 63 ids fit, his moves and the five of the grab (Moves.GRAB_NAMES); a
+## 64th (and so a 65th) is refused.
+func test_a_move_id_past_six_bits_is_refused() -> void:
+	for n: int in [63, 64, 65]:
 		var errors := PackedStringArray()
 		Moves.check_id_count(n, errors)
-		assert_eq(errors.size(), 0 if n <= 31 else 1, "%d ids" % n)
+		assert_eq(errors.size(), 0 if n <= 63 else 1, "%d ids" % n)
 	var errors := PackedStringArray()
-	Moves.check_id_count(33, errors)
-	assert_string_contains(errors[0], "at most 31")
+	Moves.check_id_count(65, errors)
+	assert_string_contains(errors[0], "at most 58")
 	assert_lte(Moves.NAMES.size(), Moves.MAX_IDS, "today's moves fit")
 
 

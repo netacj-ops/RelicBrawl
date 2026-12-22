@@ -159,6 +159,14 @@ const CANCEL_ATTACK_SPEED := 1071 # under this launch speed (2.0 u)
 const DOWN_BOUND := 25            # a knockdown's bound; a lock ends lying here
 const TECH_WINDOW := 11           # the tech: Shield pressed this many frames or fewer before a tumble meets the floor (Ultimate's 11); 0 = no teching
 const TECH_LOCK := 40             # a Shield press in a tumble counts for the tech only this long after the last one that did: mashing techs nothing
+const TECH_SPEED_MAX := 0         # a launch this fast or faster cannot be teched on a wall or the underside; 0 = no limit (Ultimate's 6 u would be 3212: a wiki figure, unsure)
+const TECH_WALL_INTANGIBLE := 20  # a wall tech's intangible frames (Ultimate's 1-20),
+const TECH_CEIL_INTANGIBLE := 17  # and a tech under the stage's (1-17)
+const WALL_JUMP := true           # everybody jumps off the main platform's sides: a sideways flick away from the wall he touches
+const WALL_JUMP_RISE: Array[int] = [80, 64, 51, 41, 33]  # % of his air-jump speed, by how many he has done since he last stood or hung
+const WALL_JUMP_MAX := 5
+const WALL_NEAR := 2 * SUB        # his body's side this close to the side face touches it,
+const WALL_OVERLAP := 8 * SUB     # with this much of his height beside it
 # Lying's getup options (MVP §6.6; Ultimate, Mario face up).
 const GETUP_STICK := 25           # a push this far gets him up: Ultimate's 0.2, as TURN_STICK
 const GETUP_ROLL_FRAMES := 35     # a getup roll: 35 frames, intangible 1-21 forward and 1-22 back
@@ -349,6 +357,7 @@ var dodge_tick := 0
 var dodge_rest := 0
 var locks := 0         # locks since this knockdown began
 var tech_wait := 0     # frames left of TECH_LOCK since the Shield press in a tumble that counts for the tech
+var wall_jumps := 0    # wall jumps since he last stood, hung or was KO'd: each rises less (WALL_JUMP_RISE)
 var kb_from := 0       # who launched him: player number + 1, 0 = not a hit
 var launched := 0      # 1 once this launch has started: a later freeze does not start it again
 var fly_f0 := 0        # the tumble's F, for the speed-up
@@ -357,7 +366,7 @@ var sdi_wait := -1     # -1 = no SDI in this freeze
 var sdi_buf := 0       # the input of the waiting SDI push
 var sdi_mult := 100    # the SDI strength of the hit that froze him (Moves.Hitbox.sdi)
 var short_hop := 0     # 1 from a short hop's take-off until he lands
-var stale := 0         # stale queue: 9 slots of 6 bits, newest in bits 0 to 5
+var stale := 0         # stale queue: 9 slots of 7 bits, newest in bits 0 to 6 (Combat.push_stale)
 var smash_dir := 0     # InputFrame.C_* of the last Smash press; TILT_AIM + C_* after a Tilt or Special stick's press
 var flicks := FLICKS_EMPTY  # frames since each dodge and dash flick, 4 bits each
 var top_fall := 0      # frames in a row at top fall speed
@@ -376,7 +385,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"line", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -392,6 +401,9 @@ var _facing0 := 1
 var _stunned := false
 var _landed_now := false
 var _bounce := -1
+var _teched := -1     # this step's tech: 0 on the floor, 1 on a wall, 2 under the stage (the Sim's "tech" event)
+var _wall := 0        # written before his logic each step: the side of the main platform he touches in the air, -1 its left face, 1 its right, 0 none
+var _wall_jumped := 0 # this step's wall jump: the face he left (the Sim's "walljump" event)
 var _set_vy := false  # his special set vy itself this step: no gravity
 var _probe := false  # the Sim's kill check steps him alone: his input was read once, so step() does not read it again
 
@@ -462,6 +474,7 @@ func spawn(px: int, py: int) -> void:
 	dodge_rest = 0
 	locks = 0
 	tech_wait = 0
+	wall_jumps = 0
 	kb_from = 0
 	launched = 0
 	fly_f0 = 0

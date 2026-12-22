@@ -4,6 +4,8 @@ extends RefCounted
 ## the fighter select (view/fighter_select.gd), kept in user://names.json, shown on his tag and his meter. A name is
 ## at most MAX letters, digits and spaces; clean() is the only way one gets in, from the keyboard, the file or
 ## another player online. "" = the default, "P1" to "P4".
+## `names` is the saved list a player steps through (up to KEPT; a typed name joins it): a name is a profile, his
+## controls can follow it (view/bindings.gd, `named`).
 
 const MAX := 10
 const SCAN := 64  # clean() reads at most this many characters
@@ -11,7 +13,9 @@ const PRESETS: PackedStringArray = ["", "ACE", "BLADE", "VIPER", "TITAN", "GHOST
 
 static var path := "user://names.json"  # tests point it elsewhere
 static var list := PackedStringArray(["", "", "", ""])
-static var _typed := PackedStringArray(["", "", "", ""])  # each player's last typed name, kept in the cycle
+const VERSION := 2  # 2: {"version", "seats", "names"}; before it the file was the four seats' names alone
+const KEPT := 16
+static var names: PackedStringArray = PRESETS.slice(1)  # the saved list; a file from before it has the presets
 
 
 ## Letters, digits and single spaces, at most MAX, trimmed. Anything else is dropped, so nothing odd ever shows.
@@ -32,34 +36,52 @@ static func shown(i: int) -> String:
 
 static func rename(i: int, text: String) -> void:
 	list[i] = clean(text)
+	keep(list[i])
 
 
-## The next or previous preset after this player's name (a pad has no keyboard).
-## A typed name stays in the cycle, after the presets (audit #67: the stick erased it).
+## A name joins the saved list, at its end. Full: the oldest one that nobody in a seat is called goes.
+static func keep(name: String) -> void:
+	if name == "" or name in names:
+		return
+	for k in names.size():
+		if names.size() >= KEPT and not names[k] in list:
+			names.remove_at(k)
+			break
+	if names.size() < KEPT:
+		names.append(name)
+
+
+## The next or previous name of the saved list after this player's (a pad has no keyboard); "" (P1...) comes first.
+## A typed name is in the list, so it stays in the cycle (audit #67: the stick erased it).
 static func cycle(i: int, step: int) -> void:
-	if not list[i] in PRESETS:
-		_typed[i] = list[i]
-	var options := PRESETS.duplicate()
-	if _typed[i] != "":
-		options.append(_typed[i])
+	keep(list[i])
+	var options := PackedStringArray([""]) + names
 	list[i] = options[posmod(options.find(list[i]) + step, options.size())]
 
 
 ## Reads `path`: no file or a bad one = the defaults. Every name goes through clean().
 static func load_file() -> void:
 	list = PackedStringArray(["", "", "", ""])
+	names = PRESETS.slice(1)
 	var json := JSON.new()  # not JSON.parse_string: a bad file is no error worth printing
 	if not FileAccess.file_exists(path) or json.parse(FileAccess.get_file_as_string(path)) != OK:
 		return
 	var data: Variant = json.data
-	if data is Array:
+	if data is Dictionary and data.get("names") is Array:  # version 2: his own list, in his order
+		names = PackedStringArray()
+		for name: Variant in data.names:
+			if name is String and names.size() < KEPT:
+				keep(clean(name))
+		data = data.get("seats")
+	if data is Array:  # the four seats; all there was in a file from before the list
 		for i in mini(data.size(), 4):
 			list[i] = clean(data[i]) if data[i] is String else ""
+			keep(list[i])
 
 
 static func save_file() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(Array(list)))
+	file.store_string(JSON.stringify({"version": VERSION, "seats": Array(list), "names": Array(names)}))
 	return true

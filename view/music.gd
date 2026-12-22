@@ -88,13 +88,43 @@ var intensity := 0.0  # the fight's, smoothed: the tension stem follows it
 var _aim := 0.0  # the fight's intensity now
 var _duck_left := 0.0  # s
 var _fight := false  # a fight is on: a KO ducks
+var held := false  # the sound test holds a piece and a row: the screens' rows wait (hold(), release())
 
 
 static func follow(screen: String, sim: Sim, _settled: int, stage := "", paused := false) -> void:
+	player().hear(screen, sim, stage, paused)
+
+
+## The one player under the tree's root, made on first use.
+static func player() -> Music:
 	if _player == null or not is_instance_valid(_player):
 		_player = Music.new()
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_player)
-	_player.hear(screen, sim, stage, paused)
+	return _player
+
+
+## The sound test: piece `id` at a fight row's levels (FIGHT_ROWS; "close" with the tension stem full up) until
+## release(). The screens' own rows are not followed meanwhile.
+func hold(id: String, row: String) -> void:
+	held = true
+	still = false
+	_fight = false
+	_aim = 1.0 if row == "close" else 0.0
+	intensity = _aim
+	state = row
+	piece = id
+	var p := pieces.get(id) as Piece
+	if p != null:
+		_aim_stems(p)
+		if not p.is_playing():
+			p.gain = p.target.duplicate()
+		p.sound()
+
+
+## Back to the screens' rows: the next hear() picks its own.
+func release() -> void:
+	held = false
+	state = ""
 
 
 func _init() -> void:
@@ -134,6 +164,8 @@ func _ready() -> void:
 
 ## This screen and fight's row, and the pause. Called every frame.
 func hear(screen: String, sim: Sim, stage := "", paused := false) -> void:
+	if held:
+		return
 	_fight = sim != null and screen == "fight"
 	still = paused
 	_aim = heat(sim, table) if _fight else 0.0

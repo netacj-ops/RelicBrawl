@@ -83,12 +83,12 @@ func _up_smash() -> bool:
 	return true
 
 
-## dash_attack by a Smash press forward or with no direction, or by Attack with the stick forward (any Attack when
-## `any_attack`): DASH rule 4, SKID rule 3, RUN rule 2.
-func _dash_attack(any_attack: bool) -> bool:
+## dash_attack by a Smash press forward or with no direction, or by Attack with the stick forward (past the tilt mark
+## when `run`: his other attacks have had their turn in _run_attack): DASH rule 4, SKID rule 3, RUN rule 3.
+func _dash_attack(run: bool) -> bool:
 	if _waiting(InputFrame.SMASH) and _smash_side() == facing:
 		_use(InputFrame.SMASH)
-	elif not ((any_attack or _left_x() * facing > 0) and _use(InputFrame.ATTACK)):
+	elif not (_left_x() * facing >= (TILT_STICK if run else 1) and _use(InputFrame.ATTACK)):
 		return false
 	_start_attack(Moves.id_of("dash_attack"), facing)
 	return true
@@ -114,6 +114,15 @@ func _dash_table() -> bool:
 	if state_frame >= DASH_ATTACK_FROM and _dash_attack(false):
 		return true
 	return state_frame >= DASH_GROUND_TABLE and _ground_attack()
+
+
+## RUN rule 2: the standing table straight out of a run, his speed kept into the move. Every Smash press (forward,
+## down, back with a turn), and Attack with the stick up, down or at rest: tilts and the jab. Attack with the stick
+## forward is left to the dash attack, back to the run turnaround.
+func _run_attack() -> bool:
+	if not _waiting(InputFrame.SMASH) and (not _waiting(InputFrame.ATTACK) or (absi(_sx) >= TILT_STICK and absi(_sx) > absi(_sy))):
+		return false
+	return _ground_attack()
 
 
 ## The SKID table: up smash at once, the ground table from skid_act_frame, before it dash_attack.

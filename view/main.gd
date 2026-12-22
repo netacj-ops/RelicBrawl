@@ -27,7 +27,14 @@ extends Node2D
 ##   rooms=URL   another rooms server, e.g. ws://127.0.0.1:8787 for a local `cf dev` (browser: ?rooms=)
 ## Any word but rooms= skips the menu.
 
+## Once a match, when the results open, online a win a little earlier (_tell_match): {"winner": seat or -2, "frames", "stage", "mode", "solo",
+## "seats": [{"seat", "fighter", "name", "cpu", "place", "kos", "falls", "sds", "dealt", "taken", "won"}]}, damage in whole %.
+signal match_over(summary: Dictionary)
+
 const PLAYER_COLOURS: Array[Color] = [Color("d94040"), Color("4070d9"), Color("e0c030"), Color("40b050")]  # PLAN §2.1
+const PAUSE_HOLD := 60  # the rules' Pause off: Start or Esc held this many frames still opens the pause, so nobody is trapped
+const DECIDER_WAIT := 120  # online: this long after the results were due and no sudden death came (the one in charge saw somebody go or come): a draw
+const DECIDERS := 2  # a tie starts a sudden death, and that one's tie one more; then it is a draw
 const FOCUS_PAUSE := true  # leaving the window or the tab pauses a local fight that runs; false: it runs on
 const VIEW_SCALE := 2.0  # the 960x540 view draws the world x2 and the art at its native size (PLAN §2.2)
 const WARRIOR := "gladiator"  # until loadouts exist (M6)
@@ -46,7 +53,7 @@ const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
 const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
 const WARM_USEC := 4000  # a frame's share of reading the next fight's art (_warm_some): a quarter of it
-const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT"]  # Bot.Mode
+const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT", "JUMP", "CROUCH", "WALK"]  # Bot.Mode
 const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
 const BUDGET_MS := 1000.0 / 60.0  # the overlay's frame-time alarm
 const S := Fighter.State
@@ -140,6 +147,7 @@ var pause: PausePanel = null
 var controls: ControlsScreen = null
 var guide: MovesScreen = null  # how to play and the moves (view/moves_screen.gd), from the menu or the pause panel
 var credits: CreditsScreen = null  # from the menu (view/credits_screen.gd)
+var _solo_kept := {}  # what Local play had picked, while a solo match runs (_solo)
 var _entrance := false  # this match began with a countdown: who has an entrance drawn kneels and rises under it (view/poses.gd)
 var stage := StageView.new()
 var stage_id: String = StageView.IDS[0]
@@ -152,6 +160,22 @@ var _figure_at := 0  # the next seat whose standing drawings the menu reads for 
 var _trickle := false  # the stage was just picked and the versus splash comes next: _warm_up leaves the art to _warm_some under it
 static var holds_start := DisplayServer.get_name() != "headless"  # the count's first tick waits for the cloud to be made (_process); tests step without one
 var _held := false  # a paused fight is behind the controls or the fighter select: its music plays on
+static var ask_rules: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes from the menu straight to the fighter select, as before
+var rules := MatchRules.new()  # what the rules screen edits (view/rules_screen.gd); each sim fights by a copy (_match_rules)
+var ruler: RulesScreen = null
+var stats := MatchStats.new()  # the match's numbers, for the results and match_over
+var wins := PackedInt32Array([0, 0, 0, 0])  # the set's wins by seat, with teams by team (rules.first_to)
+var solo := ""  # "ladder", "horde", "trial" or "replay" while such a match runs (its own module sets it): no decider, no set
+var pause_down: Callable = _pause_down  # tests put their own in: no key can be held headless
+var _hold := 0  # the rules' Pause off: counts the presses of Start or Esc, so only the one still held opens the pause
+var _deciders := 0  # sudden deaths played for this match so far
+var _decide := PackedInt32Array()  # the seats of the decider the next _restart makes; empty: a match as picked
+var _first := {}  # the first match's places, stocks at the start and length, shown after its decider
+var _counted := false  # this match's win is in `wins`
+var _told := {}  # online: _tell_match()'s, told before the results opened
+var _turn := 0  # stage choice "Take turns": how many stages have been picked
+var _room: Array = []  # online: the last match's seats, [] once somebody dropped or the room is a lobby again: the set's wins are theirs only
+var _loser := -1  # stage choice "Loser picks": the lowest-placed person of the last match; -1 = anyone
 static var _left := false  # an online session was left in this run; kept across _leave()'s new scene
 
 
@@ -188,7 +212,7 @@ func _music_screen() -> String:
 func _top_screen() -> String:
 	if title != null:
 		return "title"
-	for pair: Array in [[menu, "menu"], [controls, "controls"], [guide, "controls"], [credits, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
+	for pair: Array in [[menu, "menu"], [ruler, "fighters"], [controls, "controls"], [guide, "controls"], [credits, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
 		if pair[0] != null:
 			return pair[1]
 	return "fight"
@@ -203,6 +227,10 @@ func _ready() -> void:
 	Transition.warm(self)
 	_read_args()
 	_load_last()
+	var kept: MatchRules = RulesScreen.load_file()  # the four sets too
+	if OS.get_cmdline_user_args().is_empty():  # a test run or a recording says what it wants, as for _load_last
+		rules = kept
+		MatchClock.minutes = kept.time / 3600  # the rules screen and the stage select show and set this one
 	for s in MAX_PLAYERS:
 		if InputReader.has_pad(s):
 			count = maxi(count, s + 1)  # after _leave() the pads keep their seats: each keeps a fighter
@@ -215,6 +243,8 @@ func _ready() -> void:
 	if bad_controls != "":
 		hud.show_message(bad_controls, 300)
 	Input.joy_connection_changed.connect(_on_pad)
+	match_over.connect(_solo_over)
+	match_over.connect(Replays.on_match_over.bind(self))  # after _solo_over, which sets the notes anew
 	var pixels := ShaderMaterial.new()  # even pixels at any zoom of the camera, for the stage's art and the fighters
 	pixels.shader = preload("res://view/sharp_pixels.gdshader")
 	stage.material = pixels  # its layers take it, but an additive light (view/stage_view.gd)
@@ -262,6 +292,7 @@ func _ready() -> void:
 	add_child(effects)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
+	hud.lens_of = lens_of
 	add_child(hud)
 	add_child(panel)
 	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
@@ -319,17 +350,20 @@ func _open_title() -> void:
 func _open_menu() -> void:
 	_close_menu()
 	_want = 0  # seats picked and then backed out of: not for the next restart
+	_solo_leave()
 	if Training.on:
 		cpu_mode = Training.leave()  # the dummy's mode is a static: the next fight meets a CPU that fights again
 		hud.corner = ""
+	_end_set()
 	if sim.winner() != -1:
 		_restart()  # a fresh fight behind the menu, as at the start, not the last one's win banner
 	menu = Menu.new()
-	menu.local.connect(_pick_fighters.bind(_pick_stage))
-	menu.host.connect(_pick_fighters.bind(_pick_stage.bind(true), true))
+	menu.local.connect(_pick_rules)
+	menu.host.connect(_pick_rules.bind(true))
 	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
 	menu.controls.connect(_open_controls.bind(_open_menu))
 	menu.training.connect(_train)
+	menu.solo.connect(_solo)
 	menu.how.connect(_open_moves.bind(_open_menu))
 	menu.credits.connect(_open_credits)
 	menu.back.connect(_open_title)  # Esc on the menu: the title, the screen before it (play audit #14)
@@ -340,6 +374,7 @@ func _open_menu() -> void:
 func _open_pause(by := -1, sound := true) -> void:
 	_close_menu()
 	pause = PausePanel.new(by, range(count).filter(func(i: int) -> bool: return not _is_cpu(i)))
+	pause.pauser = by if by < 0 or not _is_cpu(by) else -1  # only his own Start or Esc resumes (view/pause_panel.gd)
 	pause.resume.connect(func() -> void:
 		Sfx.ui("pause_out")
 		_close_menu())
@@ -357,6 +392,7 @@ func _open_pause(by := -1, sound := true) -> void:
 		_open_controls(_open_pause.bind(by, false))
 		_held = true)  # back to a fight still paused: no second pause_in
 	pause.menu.connect(_open_menu)
+	pause.camera.connect(_pause_camera)
 	pause.moves.connect(func() -> void:
 		var p: int = by if by >= 0 and by < count else 0  # a pad that waits for the next match has no fighter yet
 		_open_moves(_open_pause.bind(by, false), _who(p), p)  # the pauser's fighter, in his own keys
@@ -365,6 +401,7 @@ func _open_pause(by := -1, sound := true) -> void:
 		Training.add_rows(pause, cpu_mode, func(mode: int) -> void: cpu_mode = mode)
 	Rumble.stop()
 	add_child(pause)
+	_solo_pause()
 	if sound:
 		Sfx.ui("pause_in")
 
@@ -404,38 +441,245 @@ func _train() -> void:
 	_pick_fighters(_pick_stage)
 
 
+## Solo (view/solo_screen.gd), from the menu: a ladder, a horde or a trial was picked there. What Local play had picked
+## is kept and put back when solo is left (_solo_leave); the match is made as any other, from what _solo_setup sets.
+func _solo() -> void:
+	if _solo_kept.is_empty():
+		_solo_kept = {"count": count, "picks": picks.duplicate(), "stage": stage_id, "lives": lives_arg, "minutes": MatchClock.minutes,
+				"cpu": cpu_args.duplicate(), "mode": cpu_mode, "levels": FighterSelect.levels.duplicate(), "rules": rules}
+	solo = SoloScreen.kind()
+	_close_menu()
+	paused = false
+	_solo_setup()
+	_trickle = splash and _param("norender") == ""  # as _pick_stage: the art is read under the versus splash
+	_restart()
+	_trickle = false
+	_open_versus()
+
+
+## Before a solo match's sim is made (first thing in _restart: the ladder's Next and every Again come through there):
+## its fighters, with every seat but the first a CPU that fights at the game's own level, its stage and its rules: stocks,
+## clock, damage at the start, launch rate; nothing of Local play's rules screen (_match_rules copies `rules`).
+func _solo_setup() -> void:
+	var s: Dictionary = SoloScreen.setup()
+	if s.is_empty():
+		return
+	var who: PackedStringArray = s["picks"]
+	_want = who.size()
+	_joining = 0  # a pad that joined waits for a match that has a seat for it
+	for i in who.size():
+		picks[i] = who[i]
+	cpu_args = [1, 2, 3]
+	cpu_mode = Bot.Mode.FIGHT
+	FighterSelect.levels.fill(9)  # as it is before anybody picks one: a record is worth the same for all
+	rules = MatchRules.from_dict(s["rules"])
+	rules.alts = PackedInt32Array([FighterSelect.alts[0], -1, -1, -1])  # his own colour; his foes are dealt theirs
+	lives_arg = s["rules"]["lives"]
+	MatchClock.minutes = int(s["rules"]["time"]) / 3600
+	if s["stage"] != stage_id:
+		_set_stage(s["stage"])
+
+
+## Solo is left (_open_menu, after its `_want = 0`): Local play finds what it had picked, and a fresh fight of its own
+## behind the menu, so `count` is its seats again and not the solo match's.
+func _solo_leave() -> void:
+	SoloScreen.leave()
+	solo = ""
+	if _solo_kept.is_empty():
+		return
+	_want = _solo_kept["count"]
+	picks = _solo_kept["picks"]
+	lives_arg = _solo_kept["lives"]
+	MatchClock.minutes = _solo_kept["minutes"]
+	cpu_args = _solo_kept["cpu"]
+	cpu_mode = _solo_kept["mode"]
+	FighterSelect.levels = _solo_kept["levels"]
+	rules = _solo_kept["rules"]
+	if _solo_kept["stage"] != stage_id:
+		_set_stage(_solo_kept["stage"])
+	_solo_kept = {}
+	_restart()
+
+
+## After a step (_after_step): the solo mode counts its KOs and lost stocks and ends a horde; its words top right.
+func _solo_heard(events: Array[Dictionary]) -> void:
+	SoloScreen.heard(sim, events)
+	if SoloScreen.kind() != "":
+		hud.corner = SoloScreen.corner()
+
+
+## match_over's listener: the records count the match (online this PC's own player only), and the results get their
+## lines, after those of any other listener, and in solo Next for Again.
+func _solo_over(summary: Dictionary) -> void:
+	Records.on_match_over(summary, net.session.local if net != null and net.session != null else -1)
+	ResultsScreen.notes = ResultsScreen.notes + Records.notes
+	if SoloScreen.kind() != "":
+		ResultsScreen.next_label = SoloScreen.next_label()
+
+
+## The results are open (where they are made): in solo the fighters and the stage are set, so its buttons are Again (or
+## Next) and Leave, which is the menu (_solo_back).
+func _solo_results() -> void:
+	if results == null or SoloScreen.kind() == "":
+		return
+	results._buttons[1].text = "Leave"
+	results._buttons[2].hide()  # Change fighters
+	for bar: Menu.HintBar in results.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l is Menu.HintBar):
+		bar.set_texts("Enter: %s      Esc: leave" % SoloScreen.next_label().to_lower(), "Start: %s      Bottom button: leave" % SoloScreen.next_label().to_lower())
+
+
+## The pause panel is open (_open_pause): no Change fighters in solo, for the same reason.
+func _solo_pause() -> void:
+	if SoloScreen.kind() == "":
+		return
+	for b: Button in pause.find_children("*", "Button", true, false):
+		if b.text == "Change fighters":
+			b.hide()
+
+
+## Esc after a win (_back): the stage select, or in solo the menu.
+func _solo_back() -> void:
+	if SoloScreen.kind() != "":
+		_open_menu()
+	else:
+		_pick_stage(false, true)
+
+
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
 	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null \
-			or guide != null or credits != null
+			or guide != null or credits != null or ruler != null or is_instance_valid(Replays.screen) or Replays.paused
 
 
 ## The stage select: from the menu's Local play or Host online, or Esc after a win. A pick starts a fight there, or
-## hosts a room that fights there; back, the fighter select.
-func _pick_stage(hosting := false) -> void:
+## hosts a room that fights there; back, the fighter select. The rules' Random skips it on the way to a fight, but not
+## for who asks to see it (`ask`: the results' Choose a stage, Esc after a win).
+func _pick_stage(hosting := false, ask := false) -> void:
 	_close_menu()
-	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes)
+	var pick: int = MatchRules.StagePick.PLAYERS if Training.on else rules.stage_pick
+	if pick == MatchRules.StagePick.RANDOM and not ask:  # the rules' stage choice: no screen, a stage is drawn
+		_stage_chosen(StageSelect.draw(stage_id), hosting)
+		return
+	var by_score: bool = rules.mode == MatchRules.Mode.TIME and not Training.on
+	picker = StageSelect.new(stage_id, lives_arg if lives_arg > 0 else tuning.lives, MatchClock.minutes, by_score)
 	picker.online = Training.on  # training has no rules to pick; a host picks the room's, which his start message carries
-	picker.chosen.connect(func(id: String) -> void:
+	picker.picker_seat = _picker_seat(pick)
+	var keep := func() -> void:
 		lives_arg = picker.stocks  # the stocks picked (decision 149); _restart and _go_online read lives_arg
 		MatchClock.minutes = picker.minutes  # and the time limit
-		_close_menu()
-		paused = false
-		_set_stage(id)
-		_save_last()
-		if hosting:
-			_go_online("")
-		else:
-			_trickle = splash and _param("norender") == "" and not Training.on  # as _open_versus: only then is there a splash to read under
-			_restart()
-			_trickle = false
-			if not Training.on:
-				_open_versus())
+		if ask_rules and not Training.on and OS.get_cmdline_user_args().is_empty():  # as _ready reads it
+			RulesScreen.save_file(_match_rules())
+	picker.chosen.connect(func(id: String) -> void:
+		keep.call()
+		_stage_chosen(id, hosting))
 	picker.back.connect(func() -> void:  # back a step, as on Ultimate (audit #33), keeping the stocks and the time picked
-		lives_arg = picker.stocks
-		MatchClock.minutes = picker.minutes
-		_pick_fighters(_pick_stage.bind(hosting), hosting))
+		keep.call()
+		_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting)))
 	add_child(picker)
+
+
+## A stage is picked, on the select or by the rules' Random: the fight there, or the room that fights there.
+func _stage_chosen(id: String, hosting: bool) -> void:
+	_turn += 1
+	_close_menu()
+	paused = false
+	_set_stage(id)
+	_save_last()
+	if hosting:
+		_go_online("")
+		net.set("rules", _match_rules())  # the room's rules go out in the host's start message (net/net_game.gd)
+	else:
+		_trickle = splash and _param("norender") == "" and not Training.on  # as _open_versus: only then is there a splash to read under
+		_restart()
+		_trickle = false
+		if not Training.on:
+			_open_versus()
+
+
+## The rules screen (view/rules_screen.gd), from the menu's Local play and Host online, before the fighter select;
+## back, the menu. Not on a rematch, in Training or in a solo mode. The stocks and the time are also the stage
+## select's pickers: both show lives_arg and MatchClock.minutes.
+func _pick_rules(hosting := false) -> void:
+	if not ask_rules:
+		_pick_fighters(_pick_stage.bind(hosting), hosting)
+		return
+	_close_menu()
+	var shown := MatchRules.from_dict(rules.to_dict())
+	shown.lives = lives_arg
+	shown.time = MatchClock.minutes * 3600
+	ruler = RulesScreen.new(shown, tuning.lives)
+	ruler.done.connect(func() -> void:
+		var picked: MatchRules = ruler.rules
+		lives_arg = picked.lives
+		MatchClock.minutes = picked.time / 3600
+		if picked.to_dict() != shown.to_dict():
+			_end_set()  # other rules: a new set
+		rules = picked
+		_pick_fighters(_pick_stage.bind(hosting), hosting, _rules_back(hosting)))
+	ruler.back.connect(_open_menu)
+	add_child(ruler)
+
+
+## Where the fighter select's back goes: the rules screen it came from, or (none) the menu.
+func _rules_back(hosting: bool) -> Callable:
+	return _pick_rules.bind(hosting) if ask_rules and not Training.on else Callable()
+
+
+## The rules the next sim fights by: a copy, so the menus never change a match that runs. Training keeps the game as
+## it ships; a solo mode sets `rules` itself. `_decide`: this one is a sudden death between those seats.
+func _match_rules() -> MatchRules:
+	if Training.on:
+		return MatchRules.new()
+	var r := MatchRules.from_dict(rules.to_dict())
+	r.lives = lives_arg
+	r.time = MatchClock.minutes * 3600
+	r.sudden = not _decide.is_empty()
+	r.seats = _decide.duplicate()
+	return r
+
+
+## A new sim is on screen (_reset_view), offline or online: the match's numbers start again, but a decider keeps the
+## first match's.
+func _new_match() -> void:
+	_counted = false
+	_told = {}
+	ResultsScreen.more = []
+	if net != null:  # the wins go by place in the match: when somebody left or came they would be the wrong people's
+		if Array(net._seats) != _room:
+			_end_set()
+		_room = Array(net._seats)
+	if sim.rules.sudden:
+		_deciders += 1
+	else:
+		_deciders = 0
+		_first = {}
+		stats.clear()
+		if _set_won():
+			wins.fill(0)  # a set that is won starts again, online too
+	if net == null:
+		hud.banner = ""  # SUDDEN DEATH
+	hud.set("wins", wins)  # view/hud.gd draws the set's wins
+
+
+## A step's events to the match's numbers; a decider's are not counted: the results show the first match's.
+func _heard(events: Array[Dictionary]) -> void:
+	if not sim.rules.sudden:
+		stats.heard(events)
+
+
+## The set is over or left: its wins and the stage turns start again (the menu, other rules, more or fewer players).
+func _end_set() -> void:
+	wins.fill(0)
+	_turn = 0
+	_loser = -1
+
+
+## Whose pick the stage is, by the rules' stage choice: -1 = anyone (Players pick, nobody to ask, or no match yet).
+func _picker_seat(pick: int) -> int:
+	var people: Array = range(count).filter(func(i: int) -> bool: return not _is_cpu(i))
+	if pick == MatchRules.StagePick.TURNS and not people.is_empty():
+		return people[_turn % people.size()]
+	return _loser if pick == MatchRules.StagePick.LOSER and _loser in people else -1
 
 
 ## The versus splash over a match about to start (view/versus_screen.gd). Offline the fight waits for it, as under any
@@ -487,6 +731,10 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 	chooser.seats.connect(func(n: int) -> void: want[0] = n)  # a CPU seat added or taken away (decision 150)
 	chooser.chosen.connect(func(chose: PackedStringArray) -> void:
 		if not online:
+			if want[0] != count:
+				_end_set()
+			elif range(chose.size()).any(func(i: int) -> bool: return chose[i] != picks[i]):
+				wins.fill(0)  # new fighters: a new set, but the same people: whose turn it is and who lost stay
 			_want = want[0]  # the next _restart takes it
 		for i in chose.size():
 			picks[i] = chose[i]
@@ -525,6 +773,7 @@ func _start_picks() -> PackedStringArray:
 ## Every value is checked, and a file that cannot be read changes nothing. Not with players=, lives= or stage=: a
 ## test run or a recording says what it wants.
 func _load_last() -> void:
+	FighterSelect.alts.fill(-1)  # a new game: the colours are dealt out until somebody picks one
 	if last_path == "" or not FileAccess.file_exists(last_path):
 		return
 	if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.get_slice("=", 0) in ["players", "lives", "stage"]):
@@ -543,15 +792,24 @@ func _load_last() -> void:
 	var lives: Variant = got.get("lives")
 	if typeof(lives) == TYPE_FLOAT and lives >= 1 and lives <= StageSelect.STOCKS_MAX and lives == floorf(lives):  # JSON hands every number over as a float
 		lives_arg = int(lives)
+	var cloth: Variant = got.get("alts")  # absent in a file from before the colour pick
+	if typeof(cloth) == TYPE_ARRAY and cloth.size() == MAX_PLAYERS and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and c in [-1.0, 0.0, 1.0, 2.0, 3.0]):
+		FighterSelect.alts = PackedInt32Array(cloth)
+	var out: Variant = got.get("random_out")  # the stages taken out of Random (part 4)
+	if typeof(out) == TYPE_ARRAY:
+		StageSelect.random_out = PackedStringArray(out.filter(func(id: Variant) -> bool: return typeof(id) == TYPE_STRING and id in StageView.IDS))
 
 
 ## Written whenever the fighters or the stage are picked. A browser keeps the file in IndexedDB.
 func _save_last() -> void:
+	var r: Variant = get("rules")
+	if r != null and "alts" in r:  # MatchRules carries the colours into the match, the room and a replay
+		r.alts = FighterSelect.alts.duplicate()
 	if last_path == "":
 		return
 	var file := FileAccess.open(last_path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"picks": Array(picks), "lives": lives_arg, "stage": stage_id}))
+		file.store_string(JSON.stringify({"picks": Array(picks), "lives": lives_arg, "stage": stage_id, "alts": Array(FighterSelect.alts), "random_out": Array(StageSelect.random_out)}))
 		file.close()
 
 
@@ -564,6 +822,7 @@ func _set_stage(id: String) -> void:
 	for p in props:
 		if p != null:
 			p.set_light(StageView.info(id).get("light", {}))
+	effects.dust_tint = Effects.dust_of(StageView.info(id))  # its ground's dust
 	_look()  # the new layers take the camera's view
 
 
@@ -581,7 +840,7 @@ static func _param(key: String) -> String:
 ## Closes the menu, the stage select, the pause panel and the controls screen. A mouse button held across a screen
 ## needs a new click on the fight, and a press that went to a screen is no tap (InputReader.taps).
 func _close_menu() -> void:
-	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title, guide, credits]:
+	for screen: CanvasLayer in [menu, picker, pause, controls, chooser, title, guide, credits, ruler]:
 		if screen != null:
 			screen.queue_free()
 	_close_versus()
@@ -594,6 +853,7 @@ func _close_menu() -> void:
 	controls = null
 	guide = null
 	credits = null
+	ruler = null
 	InputReader.mouse_down.clear()
 	InputReader.taps.clear()
 
@@ -615,6 +875,7 @@ func _go_online(code: String, link: Transport = null) -> void:
 	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
 	net.player_name = PlayerNames.list[0]  # and his name, the same way
+	net.alt = FighterSelect.alts[0]  # and his colour
 	net.has.clear()
 	_read_picks()
 	if code == "":
@@ -666,6 +927,7 @@ func _net_tick() -> void:
 	if net.session != null:  # a rollback's taken-back hits leave the screen, on a tick that stepped or not
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
+		stats.withdraw(gone)
 	var s: Rollback = net.session
 	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
 	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
@@ -678,6 +940,8 @@ func _net_tick() -> void:
 	# the lobby's own line names Enter only (net/net_game.gd): a pad's Start does the same
 	hud.banner = net.over + "\nEnter or Start: the menu" if net.over != "" else (net.status.replace("Press Enter to start", "Enter or Start: begin") if s == null else
 		(net.waiting + "\nEsc or Back: leave" if net.waiting != "" else ("Waiting for the other players…\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else "")))
+	if s == null or not net._gone.is_empty():
+		_room = []  # whoever takes the seat next is not the one who won there
 	if s == null and net.over == "":
 		hud.banner += "\nF8: sound and controls"  # online has no pause panel (_unhandled_input)
 	if net.net.me == 0 and s == null and net.over == "":
@@ -686,6 +950,8 @@ func _net_tick() -> void:
 		hud.banner += "\nSend friends the code, or press C to copy a link"
 	if s == null and net.over == "":
 		hud.banner += "\nEsc or Back: leave"  # the lobby said no way out (a second press leaves: _ask_leave)
+	if s == null and net.over == "" and net.get("rules") is MatchRules:  # the room's rules in one line, for the guests too
+		hud.banner += "\nRules: " + RulesScreen.line(net.get("rules"), tuning.lives)
 	if net.net.me >= 0 and s == null and net.over == "" and OS.has_feature("web"):
 		if net.net.me == 0 and not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
 			_told_code = true
@@ -718,6 +984,7 @@ func _read_args() -> void:
 
 
 func _restart() -> void:
+	_solo_setup()
 	if _want > 0:
 		count = _want
 		_want = 0
@@ -728,7 +995,8 @@ func _restart() -> void:
 		seed_value = randi()  # each local match its own dice, the CPU's too (Bot._salt); the F1 overlay shows it, seed=N plays it again
 	var lives: int = Training.LIVES if Training.on else (lives_arg if lives_arg > 0 else tuning.lives)
 	sim = Sim.new(count, seed_value, lives, tuning, moves, picks.slice(0, count), stage_id,
-			0 if Training.on else MatchClock.frames(MatchClock.minutes))
+			0 if Training.on else MatchClock.frames(MatchClock.minutes), _match_rules())
+	SoloScreen.started(sim)
 	sim.start_left = 0 if Training.on else Sim.START_COUNT  # the countdown: nobody acts before GO (net_game.gd does the same online); training has none
 	_reset_view()
 
@@ -760,12 +1028,14 @@ func _reset_view() -> void:
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
+	stage.stage.hazards = sim.rules.hazards  # the drawn platform stands when the real one does
 	_show_fighters()
 	if _booted:  # a fight, not the one made behind the title at boot
 		draw_size.new_fight()
 		_warm_up()
 	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
 	hud.reset()
+	_new_match()
 
 
 ## Each player's drawn frames, and his paper doll, follow his fighter. The doll starts as the Gladiator;
@@ -867,6 +1137,8 @@ func _reload() -> void:
 ## Fighters 2 to 4 without a gamepad, and any named by cpu= (MVP §9). With the CPU OFF the keyboards' seats are people,
 ## but a seat with no device at all stays a CPU that stands still: no one could pick for it, so the select never ended.
 func _is_cpu(i: int) -> bool:
+	if Replays.watching(sim):
+		return Replays.was_cpu(i)
 	var no_pad: bool = not InputReader.has_pad(i) and not i in _unplugged and not i in human_seats
 	if cpu_mode == Bot.Mode.OFF:
 		return i >= Bindings.KEYBOARDS and no_pad
@@ -941,7 +1213,7 @@ func _physics_process(_delta: float) -> void:
 	for i in count:
 		cpus += 1 if bots[i] else 0
 		var cpu: String = "CPU %d" % cpus if bots.count(true) > 1 else "CPU"  # two CPUs: numbered in seat order (123, QA style #10)
-		tags.append(cpu if bots[i] else (net.name_of(i) if net != null else PlayerNames.shown(i)))
+		tags.append(cpu if bots[i] else (net.name_of(i) if net != null else (Replays.play.names[i] if Replays.watching(sim) else PlayerNames.shown(i))))
 		var who: String = FighterSelect.shown(sim.fighter_names[i]).to_upper() if i < sim.fighter_names.size() else ""
 		labels.append("%s  %s" % [who, tags[i]])  # as on Ultimate: the fighter, then who plays him
 	hud.labels = labels
@@ -967,34 +1239,179 @@ func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	hud.game_age = sim.frame - _won_at if won else -1
-	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip) and not _screen_open():
-		results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds])  # the sim's own (audit #53)
-		results.again.connect(_confirm)
-		results.fighters.connect(_pick_fighters.bind(_pick_stage))  # offline only: online it has no such button
-		results.back.connect(func() -> void:
-			if net != null:
-				_leave()
-			else:
-				_back())
-		add_child(results)
+	var decider: bool = won and _ties()
+	if decider:
+		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
+		if _first.is_empty():  # at once: online the decider may start here before this screen's beat is over
+			_first = {"rows": ResultsScreen.placings(sim, sim.start_lives), "frames": _fight_frames()}
+	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
+		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
+	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip):
+		if decider and (net != null or not _screen_open()):  # online the match runs on under F8's screen, and the others wait
+			_start_decider()
+		elif not decider and not _screen_open():
+			_open_results()
 	elif (not won or _screen_open()) and results != null:  # a new fight, a taken-back win, or the stage select over it
 		results.queue_free()
 		results = null
 
 
-## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.
-func _advance() -> void:
-	var ended: bool = sim.winner() != -1
-	for i in count:
-		if ended or i in _unplugged:
-			inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1), or his pad is out (audit #34)
-		elif _is_cpu(i):
-			inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
+## True when the match that just ended is a tie that a sudden death settles: the rule is on, it is no training and
+## no solo mode, and fewer than DECIDERS were played for it. Online only while the same people can fight it, and not
+## for ever: whoever is in charge may have seen somebody go or come that this game has not, and then none starts.
+func _ties() -> bool:
+	return sim.winner() == -2 and sim.rules.sudden_death and not Training.on and solo == "" and _deciders < DECIDERS \
+			and not sim.tied().is_empty() and (net == null or (not _counted and _same_room() and sim.frame - _won_at < RESULTS_AT + DECIDER_WAIT))
+
+
+## Online: nobody has dropped out of this match and nobody new is in the reopened room, so the next start has the same
+## seats (NetGame._again, _start).
+func _same_room() -> bool:
+	return net._gone.is_empty() and net._frozen.is_empty() and net.net.joining().is_empty() \
+			and Array(net.net.peers()).all(func(seat: int) -> bool: return seat in net._seats)
+
+
+## The sudden death after a tie: the same stage and fighters, between the tied seats only (MatchRules.sudden, seats).
+## Online whoever is in charge (the host, unless he left) starts it as a rematch; the others wait for his message.
+func _start_decider() -> void:
+	if net != null:
+		if net._in_charge() == net.net.me:  # _ties() has seen that nothing holds it up
+			var r: MatchRules = net.get("rules")
+			r.sudden = true
+			r.seats = sim.tied()
+			net.confirm()
+		return
+	_decide = sim.tied()
+	paused = false
+	_restart()
+	_decide = PackedInt32Array()
+
+
+## The fight's length in frames, without the countdown.
+func _fight_frames() -> int:
+	return maxi(_won_at - (0 if Training.on else Sim.START_COUNT - Sim.GO_FRAMES), 0)
+
+
+## The places the results show: this match's; after a decider the first match's, with the decider's winner first.
+func _places() -> Array:
+	if not sim.rules.sudden or _first.is_empty():
+		return ResultsScreen.placings(sim, sim.start_lives)
+	var rows: Array = _first.rows.duplicate(true)
+	var w: int = sim.winner()
+	if w < 0:
+		return rows  # a draw again: as the first match left them
+	var teams: PackedInt32Array = sim.rules.teams
+	var ahead := func(row: Array) -> bool: return row[1] == w or (w < teams.size() and teams[row[1]] == teams[w])
+	rows = rows.filter(ahead) + rows.filter(func(row: Array) -> bool: return not ahead.call(row))  # the others keep their order
+	for k in rows.size():
+		rows[k][0] = k + 1
+	return rows
+
+
+## The ended match: the set's score counted once and `match_over` sent. Returns what the results show of it.
+func _tell_match() -> Dictionary:
+	var w: int = sim.winner()
+	var teams: bool = not sim.rules.teams.is_empty()
+	var rows: Array = _places()
+	var frames: int = int(_first.frames) if sim.rules.sudden and not _first.is_empty() else _fight_frames()
+	var in_set: bool = sim.rules.first_to > 1 and not Training.on and solo == ""
+	if not _counted and in_set and w >= 0:
+		wins[sim.rules.teams[w] if teams and w < sim.rules.teams.size() else w] += 1
+	_counted = true
+	for row: Array in rows:  # "Loser picks": the lowest-placed person
+		if not hud.bots[row[1]]:
+			_loser = row[1]
+	ResultsScreen.next_label = "Again"
+	ResultsScreen.notes = PackedStringArray()
+	ResultsScreen.more = []
+	var header := ""
+	if in_set:
+		var sides: int = 2 if teams else count
+		header = "Set " + " - ".join(PackedStringArray(Array(wins.slice(0, sides)).map(func(n: int) -> String: return str(n))))
+		if _set_won():
+			var best: int = Array(wins).find(sim.rules.first_to)
+			header = "%s wins the set" % ("Team %s" % "AB"[best] if teams else ResultsScreen.fighter_name(sim.fighter_names, hud.tags, best, hud.bots))
 		else:
-			inputs[i] = InputReader.read(i, sim.fighters[i].hitlag > 0)
-	Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
-	sim.step(inputs)
-	_after_step()
+			ResultsScreen.next_label = "Next match"
+	var seats: Array = []
+	for i in count:
+		var place: int = rows.filter(func(row: Array) -> bool: return row[1] == i)[0][0]
+		seats.append({"seat": i, "fighter": _who(i), "name": hud.tags[i], "cpu": hud.bots[i], "place": place, "kos": stats.kos[i],
+			"falls": stats.falls[i], "sds": stats.sds[i], "dealt": MatchStats.percent(stats.dealt[i]), "taken": MatchStats.percent(stats.taken[i]),
+			"won": w >= 0 and (i == w or (teams and sim.rules.teams[i] == sim.rules.teams[w]))})
+	match_over.emit({"winner": w, "frames": frames, "stage": stage_id, "mode": sim.rules.mode,
+		"solo": "training" if Training.on else solo, "seats": seats})
+	return {"stats": stats, "frames": frames, "header": header, "rows": rows}
+
+
+## The results (view/results_screen.gd) over the ended match, with its numbers.
+func _open_results() -> void:
+	var w: int = sim.winner()
+	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
+	_told = {}
+	results = ResultsScreen.new(sim, PLAYER_COLOURS, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
+	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
+	if results._figure != null:
+		results._figure.set_light({})  # the shader, unlit: it swaps the colours
+		results._figure.set_alt(alt_swap(w))  # the winner and the beaten in the colours they fought in
+	if results._loser != null:
+		results._loser.set_light({})
+		results._loser.set_alt(alt_swap(1 - w))
+	results.again.connect(_confirm)
+	results.fighters.connect(_pick_fighters.bind(_pick_stage, false, _pick_stage.bind(false, true)))  # offline only: online it has no such button; its back, the stage select: the set goes on
+	results.back.connect(func() -> void:
+		if net != null:
+			_leave()
+		else:
+			_back())
+	add_child(results)
+	_solo_results()
+
+
+## True once someone has the wins the rules' "First to" asks for.
+func _set_won() -> bool:
+	return sim.rules.first_to in wins
+
+
+## After a local win, Enter, Start or the results' first button: the next match. The
+## stage by the rules' stage choice: Players pick keeps this one, as before; the others pick anew.
+func _next_match() -> void:
+	paused = false
+	if rules.stage_pick == MatchRules.StagePick.PLAYERS or Training.on or solo != "":
+		_restart()
+	else:
+		_pick_stage()
+
+
+## One sim step: inputs (the CPU's from Bot.think), the step, its events to the effects, the cycles' phases.
+## Training (view/training.gd) may hold the step back (its speed and frame step) and hears it; a watched replay
+## (view/replays.gd) feeds its recorded inputs in place of the readers and the bots, at its own speed; every other
+## offline fight's inputs are recorded for "Save replay".
+func _advance() -> void:
+	if is_instance_valid(Replays.screen):  # the replay list is open over the fight
+		return
+	if Replays.play_sim != null and sim != Replays.play_sim:  # Again or a restart during a replay: it plays from its start
+		Replays.watch(self, Replays.play)
+	Training.show(self)
+	if not Training.runs():
+		return
+	for _n in Replays.steps():
+		var ended: bool = sim.winner() != -1
+		if Replays.watching(sim):
+			Replays.feed(inputs)
+		else:
+			for i in count:
+				if ended or i in _unplugged:
+					inputs[i] = InputFrame.NEUTRAL  # the fight has stopped (MVP §5 step 1), or his pad is out (audit #34)
+				elif _is_cpu(i):
+					inputs[i] = Bot.think(sim, i, cpu_mode, FighterSelect.levels[i])
+				else:
+					inputs[i] = InputReader.read(i, sim.fighters[i].hitlag > 0)
+		Training.hold_damage(sim)  # the dummy's damage, if one is picked: offline only, as this is
+		Replays.record(self, inputs)
+		sim.step(inputs)
+		_after_step()
+		Training.heard(sim, hud.bots, inputs[0])
 
 
 ## After a new frame: the key hint's clock, the win's frame, the step's events to the effects, the camera, the cycles' phases.
@@ -1015,9 +1432,12 @@ func _after_step() -> void:
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
+	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
 	hud.heard(events)  # the KO glint (decision 34)
+	_solo_heard(events)
 	var dark: Array = effects.dark()
 	stage.darken(dark[0] if not dark.is_empty() else null, dark[1] * VIEW_SCALE if not dark.is_empty() else Vector2.ZERO, dark[2] if not dark.is_empty() else 0.0)
+	_heard(events)
 	Rumble.heard(events, _pads_of)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
@@ -1029,9 +1449,9 @@ func _after_step() -> void:
 ## online every seated pad, for this player's own fighter only. None for a CPU.
 func _pads_of(i: int) -> Array:
 	if net != null:
-		var mine: bool = net.session != null and i == net.session.local
+		var mine: bool = net.session != null and i == net.session.local and Bindings.rumble(0)  # his name's own switch, or everybody's
 		return InputReader.seats.filter(func(device: int) -> bool: return device >= 0) if mine else []
-	return [InputReader.seats[i]] if i < InputReader.seats.size() and InputReader.has_pad(i) and not _is_cpu(i) else []
+	return [InputReader.seats[i]] if i < InputReader.seats.size() and InputReader.has_pad(i) and not _is_cpu(i) and Bindings.rumble(i) else []
 
 
 ## Shows the camera's view: this node (the world) moves and zooms, the stage's layers by their parallax; the HUD's
@@ -1146,6 +1566,8 @@ func _anim(i: int, f: Fighter) -> Array:
 		if not kneel.is_empty():
 			return [kneel[0], float(kneel[1]), face, false]
 		t -= Poses.idle_shift(_who(i), rise)
+	if effects.feedback.teched.has(i) and _has(i, "tech") and f.state in [S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B]:  # up from a floor tech
+		return ["tech", t * _len(i, "tech") / maxi(sim.tuning.getup_frames if f.state == S.GETUP else Fighter.GETUP_ROLL_FRAMES, 1), face, false]
 	match f.state:
 		S.IDLE when _states[i].y == S.WALK and _has(i, "walk_stop") and t < _len(i, "walk_stop"):
 			return ["walk_stop", t, face, false]
@@ -1310,6 +1732,17 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
 
 
+## Hud.LENS: fighter i's drawing as it shows now, for his lens while he is off screen: [texture, region, offset, scale
+## (x under 0: he faces left), material, modulate]; [] while he is not drawn or the paper doll shows: the HUD keeps his arrow.
+func lens_of(i: int) -> Array:
+	var drawn: FramePlayer = frames[i]
+	var b: Sprite2D = drawn.body
+	if not drawn.visible or b.texture == null:
+		return []
+	var zoom: float = 1.0 if b == drawn else b.scale.y
+	return [b.texture, b.region_rect, b.offset, Vector2(drawn.scale.x * zoom, zoom), b.material, drawn.modulate]
+
+
 ## Ledge drawings made round the stage's corner stay on it, not on his ground point, which the sim moves under them:
 ## [x, y] from the corner, and the frame from which he is drawn at his own place again, never under the floor.
 func _at_corner(f: Fighter, corner: Array, t: float, pos: Vector2) -> Vector2:
@@ -1448,29 +1881,65 @@ const ALTS := {
 }
 
 
+## The four colours a player picks from on the fighter select (FighterSelect.alts): as drawn, then ALTS' three ramps.
+const ALT_PICKS: PackedStringArray = ["", "oxblood", "indigo", "olive"]
+
+
+## Seat i's picked colour, a place in ALT_PICKS, or -1: dealt out as before (a later player on a fighter takes a ramp).
+## This match's rules carry every seat's (MatchRules.alts, online too) once the sim has them; until then the select's
+## own picks count offline, and online nobody's does.
+func alt_of(i: int) -> int:
+	var r: Variant = sim.get("rules") if sim != null else null
+	var picks_now: PackedInt32Array = FighterSelect.alts if net == null else PackedInt32Array()
+	if r != null and "alts" in r and not r.alts.is_empty():
+		picks_now = r.alts
+	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < ALT_PICKS.size() else -1
+
+
+## `fighter` in colour `pick` of ALT_PICKS, as FramePlayer.set_alt() takes it: {from, to} as PackedVector3Array, hues
+## and tones. Colour 0 swaps nothing; {} for a fighter with no ramps.
+static func alt_look(fighter: String, pick: int) -> Dictionary:
+	if not ALTS.has(fighter) or pick < 0 or pick >= ALT_PICKS.size():
+		return {}
+	var alt: Dictionary = ALTS[fighter]
+	var from := PackedVector3Array()
+	var to := PackedVector3Array()
+	if pick == 0:
+		return {from = from, to = to}
+	for hex: String in alt.from:
+		var a := Color(hex)
+		from.append(Vector3(a.r, a.g, a.b))
+	for hex: String in alt[ALT_PICKS[pick]]:
+		var b := Color(hex)
+		to.append(Vector3(b.r, b.g, b.b) * float(alt.get("lift", 1.0)))
+	return {from = from, to = to, hues = alt.get("hues", Vector2.ZERO), tones = alt.get("tones", Vector3(0.32, 0.1, 0.85))}
+
+
 ## A later player on the same fighter has only his cloth recoloured to a ramp, not the whole sprite tinted: the tint
 ## turned the Gladiator's skin green (QA style audit #22). {from, to} as PackedVector3Array, or {} (as drawn, or no ramps).
+## A seat's picked colour (alt_of) counts unless an earlier seat on the same fighter wears it already (picks left from
+## other fighters, a replay, two friends online): he and whoever picked none then take the first colours left.
 func alt_swap(i: int) -> Dictionary:
 	if i >= sim.fighter_names.size() or not ALTS.has(sim.fighter_names[i]):
 		return {}
 	var names := Array(sim.fighter_names)
+	var same: Array = range(names.size()).filter(func(j: int) -> bool: return names[j] == names[i])
+	if same.any(func(j: int) -> bool: return alt_of(j) >= 0):
+		var worn := {}  # colour -> the seat in it
+		for j: int in same:
+			if alt_of(j) >= 0 and not worn.has(alt_of(j)):
+				worn[alt_of(j)] = j
+		for j: int in same:
+			if not j in worn.values():
+				worn[range(ALT_PICKS.size()).filter(func(c: int) -> bool: return not worn.has(c))[0]] = j  # four colours, at most four seats
+		return alt_look(names[i], worn.find_key(i))
 	var taken := PackedStringArray()  # the ramps the earlier alternates on his fighter took, in seat order
 	for j in i:
 		if names[j] == names[i] and names.find(names[j]) != j:
 			taken.append(_ramp(j, taken))
 	if names.find(names[i]) == i:
 		return {}
-	var alt: Dictionary = ALTS[names[i]]
-	var ramp: String = _ramp(i, taken)
-	var from := PackedVector3Array()
-	var to := PackedVector3Array()
-	for hex: String in alt.from:
-		var a := Color(hex)
-		from.append(Vector3(a.r, a.g, a.b))
-	for hex: String in alt[ramp]:
-		var b := Color(hex)
-		to.append(Vector3(b.r, b.g, b.b) * float(alt.get("lift", 1.0)))
-	return {from = from, to = to, hues = alt.get("hues", Vector2.ZERO), tones = alt.get("tones", Vector3(0.32, 0.1, 0.85))}
+	return alt_look(names[i], ALT_PICKS.find(_ramp(i, taken)))
 
 
 ## Seat i's ramp: his own, or the first not `taken`.
@@ -1571,7 +2040,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			panel.visible = not panel.visible
 		KEY_F5:
 			_reload()
-		KEY_F6:
+		KEY_F6 when SoloScreen.kind() == "":  # not in solo: the CPUs would stand still in a match that counts
 			cpu_mode = F6_ORDER[(F6_ORDER.find(cpu_mode) + 1) % F6_ORDER.size()]
 			hud.show_message("CPU: " + MODE_NAMES[cpu_mode])
 		KEY_F7:
@@ -1582,7 +2051,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			_confirm()
 		KEY_ESCAPE:
-			if not _try_pause():
+			if not _try_pause(PausePanel.KEYBOARD):
 				_back()
 
 
@@ -1594,11 +2063,10 @@ func _confirm() -> void:
 	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
 		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:
-		if controls == null:  # F8's screen is open: a pad's Start starts no match under it
+		if controls == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
 			net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
-		paused = false
-		_restart()
+		_next_match()
 
 
 ## Esc or the pad's Back: online, leave (asked first); after a local win, the stage select, once the results are up
@@ -1606,8 +2074,10 @@ func _confirm() -> void:
 func _back() -> void:
 	if net != null:
 		_ask_leave()
+	elif Replays.watching(sim) and sim.winner() != -1:
+		Replays.leave(self)
 	elif sim.winner() != -1 and (results != null or paused) and not _screen_open():
-		_pick_stage()
+		_solo_back()
 
 
 ## Online, Esc or Back: one press by mistake would end the session, so the first asks and a second within 2 s leaves.
@@ -1620,12 +2090,42 @@ func _ask_leave() -> void:
 	hud.show_message("Press Esc or Back again to leave", ASK_FRAMES)
 
 
+## The pause panel's Camera row (FightCamera.Look): the held fight looked over. The next step puts the camera back.
+func _pause_camera() -> void:
+	pause.add_child(FightCamera.Look.new(camera, hud, _look))
+
+
 ## Esc or Start in a local fight that runs (no winner yet, no screen open): the pause panel. False if not.
+## With the rules' Pause off a tap does nothing; held PAUSE_HOLD frames it still opens ("Hold to pause" in the corner
+## meanwhile), so nobody is trapped. A window that lost the focus or a pad pulled out is no press: those pause at once.
 func _try_pause(by := -1) -> bool:
+	if Replays.watching(sim):
+		return Replays.hold(self)
 	if net != null or sim.winner() != -1 or _screen_open():
 		return false
+	if not sim.rules.pause and pause_down.call(by):
+		_hold += 1
+		hud.corner = "Hold to pause"
+		get_tree().create_timer(PAUSE_HOLD / 60.0, false, true).timeout.connect(_held_pause.bind(_hold, by))
+		return true
 	_open_pause(by)
 	return true
+
+
+## PAUSE_HOLD frames after press number `press` of Start or Esc: the pause, if that press is still held.
+func _held_pause(press: int, by: int) -> void:
+	if press != _hold:
+		return  # let go and pressed again: that press has its own count
+	hud.corner = ""
+	if pause_down.call(by) and net == null and sim.winner() == -1 and not _screen_open():
+		_open_pause(by)
+
+
+## True while the button that pauses is down: `by`'s Start if he has a pad, else Esc.
+func _pause_down(by: int) -> bool:
+	if by >= 0 and InputReader.has_pad(by):
+		return Input.is_joy_button_pressed(InputReader.seats[by], JOY_BUTTON_START)
+	return Input.is_physical_key_pressed(KEY_ESCAPE)
 
 
 ## Back to the menu from online: the scene again (the gamepads keep their seats, each with a fighter, and F6 its mode).
@@ -1655,7 +2155,7 @@ func _draw() -> void:
 		if f.state == S.RESPAWN:
 			feet.y -= 0.0 if won else Hud.respawn_lift(f)
 			draw_rect(Rect2(feet.x - 12, feet.y, 24, 3), Color("d8d8d8"))
-		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), PLAYER_COLOURS[i])  # who is who, under the feet
+		draw_rect(Rect2(feet.x - 6, feet.y - 1, 12, 1), hud.seat_colour(i))  # who is who, under the feet
 
 
 ## Sample S0 (decisions 63, 64): with F1, the boxes baked from the drawings (content/boxes/, core/boxes.gd) are drawn
@@ -1744,6 +2244,8 @@ func _draw_over() -> void:
 			b.size = Vector2(px, px) / VIEW_SCALE
 			b.position = Vector2(c.x, c.y) / sub - b.size / 2.0
 			var m := b.material as ShaderMaterial
+			var tc: Color = hud.seat_colour(i)
+			m.set_shader_parameter("colour", Vector3(tc.r, tc.g, tc.b))
 			m.set_shader_parameter("px", px)
 			m.set_shader_parameter("health", float(f.shield_hp) / maxi(sim.tuning.shield_max, 1))  # here, not in core/: core is integers only
 			m.set_shader_parameter("tick", effects.shimmer[i] / 2)  # it counts the sim's steps: a pause or his freeze holds it still

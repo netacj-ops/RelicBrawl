@@ -81,9 +81,9 @@ func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> v
 		"taunt": [_k(KEY_T)]}, "keyboard 1 is the owner's mouse and keyboard layout")
 	assert_true(p1.tap_jump and p1.light_attack, "W jumps, and Attack never smashes")
 	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_KP_ADD, "jump": KEY_KP_0,
-		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5}  # its old KEYBOARDS[1], Numpad Add for Ctrl
+		"attack": KEY_KP_1, "smash": KEY_KP_4, "shield": KEY_KP_3, "special": KEY_KP_2, "grab": KEY_KP_5, "taunt": KEY_KP_6}  # its old KEYBOARDS[1], Numpad Add for Ctrl
 	var p2: Dictionary = Bindings.device(1, "keys")
-	var letters := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L}  # for a laptop: no number pad
+	var letters := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L, "taunt": KEY_G}  # for a laptop: no number pad
 	for action in Bindings.ACTIONS:
 		var want: Array = [_k(old[action])] if old.has(action) else []
 		if letters.has(action):
@@ -355,7 +355,7 @@ func test_no_file_or_a_bad_one_gives_the_defaults() -> void:
 	var bad := {}
 	bad["garbage"] = "{ not json"
 	var d := _good()
-	d.version = 2
+	d.version = 3
 	bad["another version"] = JSON.stringify(d)
 	bad["players not a list"] = JSON.stringify({"version": 1, "players": "P1"})
 	d = _good()

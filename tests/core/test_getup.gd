@@ -352,3 +352,48 @@ func test_a_getup_roll_stops_at_the_edge() -> void:
 			wrong.append([k, f.state, f.ground, f.x - end])
 	assert_eq(wrong, [], "he stays on the stage, stopped at its end")
 	assert_eq(f.x, end)
+
+
+# --- Smash gaps 1.4: a sideways flick ends the tumble ---
+
+## Fighter 0 tumbling 60 px over the floor, its launch spent, `stun` frames of hitstun left.
+func _tumbling_high(stun: int) -> Fighter:
+	sim = Sim.new(1, 1, 9, Tuning.new(), Fixture.moves())
+	var f := _place(0, 240, 1)
+	f.y -= 60 * SUB
+	f.ground = -1
+	f.state = S.TUMBLE
+	f.state_frame = 30
+	f.stun = stun
+	return f
+
+
+## Steps with the stick at rest until he is on the floor; the state he met it in.
+func _falls_to() -> int:
+	var f: Fighter = sim.fighters[0]
+	for k in 200:
+		if f.ground >= 0:
+			break
+		_step()
+	return f.state
+
+
+func test_a_sideways_flick_ends_the_tumble_and_he_lands_on_his_feet() -> void:
+	for dir: int in [1, -1]:
+		var f := _tumbling_high(0)
+		_step()
+		_step(_in(0, 127 * dir, 0))
+		assert_eq([f.state, f.facing], [S.AIR, 1], "a flick %d: he falls as ever, facing as he did" % dir)
+		assert_eq(_falls_to(), S.LANDING)
+	_tumbling_high(0)
+	assert_eq(_falls_to(), S.KNOCKDOWN, "no flick: he lies down")
+	var f := _tumbling_high(0)
+	_step(_in(0, 60, 0))
+	assert_eq(f.state, S.TUMBLE, "a slow push is drift, not a flick")
+
+
+func test_a_flick_during_the_hitstun_does_not_end_the_tumble() -> void:
+	var f := _tumbling_high(12)
+	_step(_in(0, 127, 0))
+	assert_eq([f.state, f.stun], [S.TUMBLE, 11])
+	assert_eq(_falls_to(), S.KNOCKDOWN, "the flick was spent long before the stun ended")

@@ -12,21 +12,25 @@ signal fighters
 signal controls
 signal menu
 signal moves  # view/moves_screen.gd, on the fighter of whoever paused
+signal camera  # the held fight looked over (FightCamera.Look; view/main.gd _pause_camera)
 signal volume_changed(bus: String, linear: float)  # for saving with the options (the MU stream's buses)
 
+const KEYBOARD := -2  # paused with Esc: a keyboard, but nobody knows which player's
 const BUSES: PackedStringArray = ["Music", "SFX"]
 const MENU_SURE := "Leave? Press again"  # fits the column: the panel does not jump wider (menus-music review #6)
 const RESTART_SURE := "Restart? Press again"  # Restart loses the fight too (menus-music review #7)
 const CARDS := true  # decision 153's controls cards (false: none)
+const CAMERA := true  # the Camera button (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
 const KEYS_HINT := "Arrows: choose      Enter: confirm      Esc: resume"
-const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm      Start: resume"
+const PAD_HINT := "Stick: choose   Bottom or right button: confirm   Start: resume"  # with the cards beside it the column has 436 px
 
 var _armed: BaseButton = null
 var box: VBoxContainer  # the column: training puts its rows in it (view/training.gd)
 var _menu_button: Button
 var _restart_button: Button
 var sliders: Array[HSlider] = []  # one a bus in BUSES
+var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = anyone's, KEYBOARD = Esc only
 
 
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
@@ -41,7 +45,11 @@ func _init(by := -1, people: Array = []) -> void:
 		box.add_child(who)
 	var first: Button = Menu.add_button(box, "Resume", resume.emit)
 	_restart_button = Menu.add_button(box, "Restart", _ask.bind("Restart", RESTART_SURE, restart))
-	Menu.add_button(box, "Change fighters", fighters.emit)
+	var others := HBoxContainer.new()  # Camera beside it: no line more, and the next row has no room for a fourth
+	box.add_child(others)
+	Menu.add_button(others, "Change fighters", fighters.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if CAMERA:
+		Menu.add_button(others, "Camera", camera.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var help := HBoxContainer.new()  # several to a row: the column stays on the screen
 	box.add_child(help)
 	Menu.add_button(help, "Controls", controls.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -106,7 +114,7 @@ static func card_lines(p: int) -> PackedStringArray:
 	var stick: String = {"smash": "smash", "tilt": "attack", "special": "special"}.get(str(dev.get("right_stick", "smash")), "smash")
 	for action in CARD_ACTIONS:
 		var codes: Array = b[action] + (b.up if action == "jump" and dev.tap_jump and not pad else [])
-		var shown := Bindings.codes_name(codes)
+		var shown := Bindings.codes_name(codes, " / ", InputReader.seats[p] if pad else -1)
 		if pad and action == stick:  # the row the right stick's mode plays (decision 159)
 			shown = "right stick" if codes.is_empty() else shown + " / right stick"
 		lines.append("%s  %s" % [Bindings.action_name(action), shown])
@@ -159,6 +167,19 @@ func _ask(text: String, sure: String, done: Signal) -> void:
 		Tempest.Sound.play("back")
 
 
+## Whether Start on pad `device` (-1: Esc on the keyboard) may resume a fight that player `by` paused: only his own
+## device. Anyone's when nobody is known to have paused, or when he has no device left (his pad came out). The
+## Resume button, by mouse or by a confirm, always works: nobody is locked in.
+static func may_resume(by: int, device: int) -> bool:
+	if by == KEYBOARD:
+		return device < 0
+	if by < 0:
+		return true
+	if InputReader.has_pad(by):
+		return device == InputReader.seats[by]
+	return device < 0 or by >= Bindings.KEYBOARDS
+
+
 func _input(event: InputEvent) -> void:
 	if is_queued_for_deletion():
 		return
@@ -167,7 +188,7 @@ func _input(event: InputEvent) -> void:
 	var start: bool = pad != null and pad.button_index == JOY_BUTTON_START
 	if start or (key != null and key.physical_keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
-		if event.is_pressed() and not event.is_echo():
+		if event.is_pressed() and not event.is_echo() and may_resume(pauser, pad.device if start else -1):
 			Tempest.Sound.play("back")
 			resume.emit()
 		return

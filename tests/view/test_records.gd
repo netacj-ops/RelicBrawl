@@ -1,0 +1,243 @@
+extends GutTest
+## The lifetime records (view/records.gd, smash plan part 7): what a match adds, whom it counts, the file with every
+## value checked, the solo bests, the feats board that locks nothing, and the Archive's pages (view/archive_screen.gd,
+## view/records_screen.gd). The file is this test's own, never the owner's user://records.json.
+
+var _real := ""
+
+
+func before_all() -> void:
+	_real = Records.path
+
+
+func before_each() -> void:
+	Records.path = "user://test_records_%d.json" % OS.get_process_id()
+	Records.load_file()
+
+
+func after_each() -> void:
+	SoloScreen.leave()
+	if FileAccess.file_exists(Records.path):
+		DirAccess.remove_absolute(Records.path)
+	Records.path = _real
+	Records.load_file()
+
+
+func _seat(seat: int, name: String, fighter: String, cpu := false, kos := 0, falls := 0, sds := 0) -> Dictionary:
+	return {"seat": seat, "fighter": fighter, "name": name, "cpu": cpu, "place": 1, "kos": kos, "falls": falls, "sds": sds, "dealt": 0, "taken": 0}
+
+
+func _match(winner: int, seats: Array, solo := "", frames := 3600) -> Dictionary:
+	return {"winner": winner, "frames": frames, "stage": "castle", "mode": 0, "solo": solo, "seats": seats}
+
+
+func test_headless_keeps_no_file() -> void:
+	assert_eq(_real, "", "a test run or a film reads and writes nothing")
+	Records.path = ""
+	assert_false(Records.save_file())
+
+
+func test_a_match_counts_the_named_humans_only() -> void:
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "ronin", false, 2, 1), _seat(1, "P2", "knight"), _seat(2, "CPU", "chief", true, 1, 2)]))
+	var players: Dictionary = Records.data["players"]
+	assert_eq(players.keys(), ["ACE"], "not P2, who has no name of his own, and never a CPU")
+	assert_eq(players["ACE"], {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"ronin": {"matches": 1, "wins": 1}}})
+	assert_eq(Array(Records.notes), ["Feats: Play a match, Win a match and 1 more"])
+	Records.on_match_over(_match(1, [_seat(0, "ACE", "knight", false, 0, 3, 1), _seat(1, "BLADE", "ronin", false, 3)]))
+	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"], players["ACE"]["falls"], players["ACE"]["sds"]], [2, 1, 4, 1])
+	assert_eq(players["ACE"]["fighters"]["knight"], {"matches": 1, "wins": 0})
+	assert_eq(Array(Records.notes), ["Feat: Win without losing a stock"], "BLADE's; a feat is told once")
+	for solo: String in ["replay", "training"]:
+		Records.on_match_over(_match(0, [_seat(0, "ACE", "ronin")], solo))
+	assert_eq(players["ACE"]["matches"], 2, "a replay and training count nothing")
+	Records.on_match_over(_match(-2, [_seat(0, "ACE", "ronin")]))
+	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"]], [3, 1], "a draw is no win")
+	var kept: Dictionary = Records.data.duplicate(true)
+	Records.load_file()
+	assert_eq(Records.data, kept, "saved after each match, and read back the same")
+
+
+## Teams: main says of every seat whether it won; winner() names one of the side only.
+func test_the_whole_team_wins() -> void:
+	var g: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	var heard: Array = []
+	g.match_over.connect(func(s: Dictionary) -> void: heard.append(s))
+	g._close_menu()
+	g._want = 4
+	g.rules = MatchRules.from_dict({"teams": [0, 1, 0, 1]})
+	g._restart()
+	for i: int in [0, 1, 3]:
+		g.sim.fighters[i].lives = 0
+	g._physics_process(1.0 / 60.0)
+	g._skip = true
+	g._physics_process(1.0 / 60.0)
+	assert_eq(heard[0]["seats"].map(func(s: Dictionary) -> bool: return s["won"]), [true, false, true, false], "he who fell first won with his mate")
+	var seats: Array = [_seat(0, "ACE", "ronin", false, 1, 2), _seat(1, "BLADE", "knight"), _seat(2, "CLAW", "chief"), _seat(3, "DUSK", "knight")]
+	for i in 4:
+		seats[i]["won"] = i % 2 == 0
+	Records.on_match_over(_match(2, seats))
+	var players: Dictionary = Records.data["players"]
+	assert_eq(["ACE", "BLADE", "CLAW", "DUSK"].map(func(n: String) -> int: return players[n]["wins"]), [1, 0, 1, 0])
+	assert_eq(players["ACE"]["fighters"]["ronin"]["wins"], 1)
+
+
+func test_online_only_this_pcs_own_player_counts() -> void:
+	Records.on_match_over(_match(1, [_seat(0, "ACE", "ronin", false, 0, 3), _seat(1, "STRANGER", "knight", false, 3)]), 0)
+	assert_eq(Records.data["players"].keys(), ["ACE"])
+	assert_eq(Array(Records.notes), ["Feat: Play a match"], "his win lights none of this PC's feats")
+
+
+func test_many_new_feats_take_one_line() -> void:
+	Records.data["players"]["ACE"] = {"matches": 9, "wins": 9, "kos": 99, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "ronin", false, 1)]))
+	assert_eq(Array(Records.notes), ["Feats: Play a match, Play 10 matches and 5 more"])
+	assert_eq(Records.data["feats"].size(), 7, "all of them are kept")
+
+
+func test_every_value_of_the_file_is_checked() -> void:
+	assert_eq(Records.clean("rubbish"), Records.blank())
+	assert_eq(Records.clean({"players": [], "ladder": 3, "horde": "x", "trials": {}, "feats": null}), Records.blank())
+	var got: Dictionary = Records.clean({
+		"players": {"<b>ACE!": {"matches": 3.0, "wins": "many", "kos": 1e40, "falls": -2, "sds": 1.5, "frames": 60.0,
+				"fighters": {"nobody": {"matches": 1.0}, "ronin": {"matches": 2.0}, "knight": 7}},
+			"P1": {"matches": 9.0}, "": {"matches": 9.0}, "VIPER": "no row"},
+		"ladder": {"ronin": {"stocks_lost": 1.0, "frames": 5000.0}, "ghost": {"stocks_lost": 0.0, "frames": 9.0}, "knight": {"stocks_lost": 0.0}},
+		"horde": {"three": 12.0, "hundred": -5, "nonsense": 4.0},
+		"trials": ["glass", "glass", "nope", 3.0], "feats": ["play_1", "zzz", ["play_10"]], "more": true})
+	assert_eq(got["players"], {"bACE": {"matches": 3, "wins": 0, "kos": Records.TOP, "falls": 0, "sds": 0, "frames": 60,
+			"fighters": {"ronin": {"matches": 2, "wins": 0}}}}, "a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
+	assert_eq(got["ladder"], {"ronin": {"stocks_lost": 1, "frames": 5000}})
+	assert_eq(got["horde"], {"hundred": 0, "three": 12, "endless": 0, "merciless": 0})
+	assert_eq(got["trials"], ["glass"])
+	assert_eq(got["feats"], ["play_1"])
+	assert_eq(got.keys(), Records.blank().keys())
+	var file := FileAccess.open(Records.path, FileAccess.WRITE)
+	file.store_string("{\"players\": {\"ACE\": ")
+	file.close()
+	Records.load_file()
+	assert_eq(Records.data, Records.blank(), "a broken file: nothing kept, no error")
+
+
+func test_the_solo_bests() -> void:
+	Ladder.begin("ronin", 1)
+	Ladder.lost = 3
+	Ladder.index = Ladder.foes.size() - 1
+	Records.on_match_over(_match(0, [_seat(0, "P1", "ronin")], "ladder", 600))
+	assert_eq(Records.data["ladder"], {"ronin": {"stocks_lost": 3, "frames": 600}}, "kept for a player without a name too")
+	assert_eq(Array(Records.notes), ["Ladder cleared", "Fights won %d   Stocks lost 3   Time 0:10   A new best" % Ladder.foes.size(), "Feat: Clear the ladder"])
+	assert_true(Records.data["players"].is_empty())
+	Ladder.begin("ronin", 2)
+	Ladder.lost = 4
+	Ladder.index = Ladder.foes.size() - 1
+	Records.on_match_over(_match(0, [], "ladder", 100))
+	assert_eq(Records.data["ladder"]["ronin"]["stocks_lost"], 3, "a worse run changes nothing")
+	Ladder.begin("ronin", 3)
+	Ladder.index = Ladder.foes.size() - 1
+	Records.on_match_over(_match(0, [], "ladder", 900))
+	assert_eq(Records.data["ladder"]["ronin"], {"stocks_lost": 0, "frames": 900})
+	assert_true(Records.done("ladder_clean"))
+	Horde.begin("hundred", "ronin", 1)
+	Horde.kos = 40
+	Records.on_match_over(_match(1, [], "horde", 5000))
+	assert_eq(Records.data["horde"]["hundred"], 0, "Hundred is kept only when the hundred are reached")
+	Horde.kos = 100
+	Records.on_match_over(_match(0, [], "horde", 5000))
+	Records.on_match_over(_match(0, [], "horde", 7000))
+	assert_eq(Records.data["horde"]["hundred"], 5000, "the shortest time")
+	assert_true(Records.done("hundred"))
+	Horde.begin("three", "ronin", 1)
+	Horde.kos = 12
+	Records.on_match_over(_match(0, [], "horde"))
+	Horde.kos = 9
+	Records.on_match_over(_match(0, [], "horde"))
+	assert_eq(Records.data["horde"]["three"], 12, "the most KOs")
+	assert_false(Records.done("three_20"))
+	Horde.kos = 20
+	Records.on_match_over(_match(0, [], "horde"))
+	assert_has(Array(Records.notes), "Feat: Score 20 KOs in Three minutes")
+	for id: String in ["glass", "the_wall", "glass", "first_blood"]:
+		Trials.begin(id)
+		Records.on_match_over(_match(0, [], "trial"))
+	Trials.begin("heavy_air")
+	Records.on_match_over(_match(1, [], "trial"))
+	assert_eq(Records.data["trials"], ["glass", "the_wall", "first_blood"], "each once, a lost one not")
+	assert_false(Records.done("trials_4"))
+	Records.on_match_over(_match(0, [], "trial"))
+	assert_true(Records.done("trials_4"))
+	assert_false(Records.done("trials_all"))
+
+
+func test_the_feats_board() -> void:
+	var feats: Array[Dictionary] = Records.feats()
+	assert_eq(feats.size(), 20)
+	var ids: Array = feats.map(func(f: Dictionary) -> String: return f["id"])
+	for f in feats:
+		assert_eq(ids.count(f["id"]), 1, f["id"])
+		assert_false(Records.done(f["id"]), f["id"])
+		assert_eq(Records.value(f["record"]), 0, f["record"] + " counts from nothing")
+	for id in Ladder.roster():
+		assert_has(ids, "win_" + id, "a feat for every fighter")
+	Records.data["players"]["ACE"] = {"matches": 49, "wins": 9, "kos": 99, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "gladiator", false, 1, 1)]))
+	for id: String in ["play_1", "play_10", "play_50", "win_1", "win_10", "kos_100", "win_gladiator"]:
+		assert_true(Records.done(id), id)
+	for id: String in ["win_50", "flawless", "win_ronin"]:
+		assert_false(Records.done(id), id)
+	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
+	var lit := 0
+	var words: Array = page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.get_parent() is GridContainer)
+	assert_eq(words.size(), 20, "every feat is on the board, done or not: nothing is locked")
+	for l: Label in words:
+		lit += 1 if l.get_theme_color("font_color") == Tempest.GOLD else 0
+	assert_eq(lit, 7, "the done ones are lit")
+
+
+func test_the_records_page_and_the_archive() -> void:
+	Records.data["players"]["ACE"] = {"matches": 12, "wins": 5, "kos": 30, "falls": 20, "sds": 2, "frames": 301500,
+			"fighters": {"ronin": {"matches": 9, "wins": 4}, "huscarl": {"matches": 3, "wins": 1}}}
+	Records.data["players"]["WOLF"] = {"matches": 40, "wins": 1, "kos": 3, "falls": 80, "sds": 0, "frames": 600, "fighters": {}}
+	Records.data["ladder"]["chief"] = {"stocks_lost": 2, "frames": 15120}
+	Records.data["horde"]["hundred"] = 9060
+	Records.data["horde"]["endless"] = 31
+	Records.data["trials"] = ["glass"]
+	var rows: PackedStringArray = RecordsScreen.rows(Records.data)
+	assert_eq(rows[0], "WOLF    Matches 40   Wins 1   KOs 3   Falls 80   SD 0   Time 0:10   Most played -", "the most matches first")
+	assert_eq(rows[1], "ACE    Matches 12   Wins 5   KOs 30   Falls 20   SD 2   Time 1:23:45   Most played Ronin")
+	assert_eq(Array(rows.slice(3)), ["Ladder, Warchief    Stocks lost 2   Time 4:12", "Hundred    2:31", "Three minutes    0 KOs", "Endless    31 KOs",
+			"Merciless    0 KOs", "Trials    1 of 8"])
+	assert_eq(RecordsScreen.rows(Records.blank())[0].left(14), "No matches yet")
+	var a: ArchiveScreen = add_child_autofree(ArchiveScreen.new())
+	var texts: Array = a.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	var want: Array = ["Records", "Feats"]
+	for other: Array in ArchiveScreen.OTHERS:
+		if ResourceLoader.exists(other[1]):
+			want.append(other[0])  # another part's screen: a row only when its script is in the build
+	assert_eq(texts, want + ["Back"])
+	watch_signals(a)
+	a.find_children("*", "Button", true, false)[0].pressed.emit()
+	var page: RecordsScreen = a.get_child(a.get_child_count() - 1)
+	assert_eq(page.layer, a.layer + 1, "the page opens over the list")
+	assert_false(a.box.is_visible_in_tree(), "which is hidden under it")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	page._input(esc)
+	assert_true(a.box.is_visible_in_tree(), "back: the list again")
+	assert_true(page.is_queued_for_deletion())
+	assert_signal_not_emitted(a, "back", "one back, one step")
+
+
+## Every page with as much on it as it can hold is on the 960 x 540 screen, clear of the hint bar at the foot.
+func test_the_fullest_pages_fit_the_screen() -> void:
+	for i in 8:
+		Records.data["players"]["WWWWWWWWWWWWWWWW%d" % i] = {"matches": 99999, "wins": 99999, "kos": 99999, "falls": 99999, "sds": 9999,
+				"frames": 99 * 216000, "fighters": {"gladiator": {"matches": 9, "wins": 4}}}
+	Records.data["players"] = Records.clean(Records.data)["players"]  # names as long as the game lets them be
+	for id in Ladder.roster():
+		Records.data["ladder"][id] = {"stocks_lost": 99, "frames": 215000}
+	Records.data["trials"] = Array(Trials.ids())
+	var solo: SoloScreen = add_child_autofree(SoloScreen.new())
+	for list: Menu.ListScreen in [add_child_autofree(RecordsScreen.new(false)), add_child_autofree(RecordsScreen.new(true)), solo, add_child_autofree(solo._trials())]:
+		var size: Vector2 = list.box.get_combined_minimum_size()
+		assert_lt(size.y, 500.0, "height of " + str(list.box.get_child_count()) + " rows")
+		assert_lt(size.x, 960.0, "width")

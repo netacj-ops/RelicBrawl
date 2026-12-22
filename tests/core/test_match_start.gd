@@ -10,10 +10,30 @@ const ATTACK := InputFrame.NEUTRAL | InputFrame.ATTACK
 const LOCKED := Sim.START_COUNT - Sim.GO_FRAMES
 
 
-func _sim() -> Sim:
-	var sim := Sim.new(2, 1, 2, Tuning.new(), Fixture.moves())
+func _sim(rules: MatchRules = null) -> Sim:
+	var sim := Sim.new(2, 1, 2, Tuning.new(), Fixture.moves(), PackedStringArray(), "", 0, rules)
 	sim.start_left = Sim.START_COUNT
 	return sim
+
+
+## Handicap (MatchRules.start): a fighter's damage at the start and again after every fall. Off unless the rules name it.
+func test_a_handicap_is_his_damage_at_the_start_and_after_each_fall() -> void:
+	assert_eq(_sim().fighters[1].percent, 0, "none without rules")
+	var sim := _sim(MatchRules.from_dict({"start": [0, 80]}))
+	assert_eq([sim.fighters[0].percent, sim.fighters[1].percent], [0, 80000], "80 % for player 2")
+	for k in LOCKED + 2:
+		sim.step(PackedInt32Array([N, N]))
+	assert_eq(sim.fighters[1].percent, 80000, "through the count")
+	var f: Fighter = sim.fighters[1]
+	f.y = sim.stage.blast_bottom + Fighter.SUB
+	f.ground = -1
+	f.state = S.AIR
+	sim.step(PackedInt32Array([N, N]))
+	assert_eq([f.lives, f.state, f.percent], [1, S.RESPAWN, 80000], "back with his handicap")
+	var short := _sim(MatchRules.from_dict({"start": [300]}))
+	assert_eq([short.fighters[0].percent, short.fighters[1].percent], [300000, 0], "a seat the list does not name starts at 0")
+	var stamina := _sim(MatchRules.from_dict({"start": [0, 80], "mode": MatchRules.Mode.STAMINA}))
+	assert_eq(stamina.fighters[1].percent, 0, "a stamina match has none")
 
 
 static func _attacking(f: Fighter) -> bool:

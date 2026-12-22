@@ -177,6 +177,8 @@ func test_a_sound_never_repeats_the_take_he_had_last() -> void:
 		var least := 3
 		if slot.begins_with("ko_"):  # rare, so two do; the bell is the same every KO on purpose, the horn marks one moment
 			least = 1 if "chime" in slot or "horn" in slot else 2
+		elif slot == "crowd_gasp":  # rarer still: once in ten seconds at most
+			least = 2
 		assert_gte(fx.sound.takes.get(slot, []).size(), least, "%s has its takes" % slot)
 
 
@@ -202,14 +204,14 @@ func test_a_sword_hit_is_a_swish_and_metal_not_a_punch() -> void:
 	var jab := Moves.NAMES.find("jab1")
 	var smash := Moves.NAMES.find("fsmash")
 	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 30, "kb": 40, "move": jab}))
-	assert_eq(fx.heard, [["whiff_light", -1.0, 0], ["mat_bronze", -4.5, 0]] + ([["metal_tick", -10.0, 0]] if Sfx.HIT_METAL else []), "a jab: light swish, then bronze")
+	assert_eq(fx.heard, [["whiff_light", -1.0, 0], ["mat_bronze", -4.5, 0]] + ([["metal_tick", -16.0, 0]] if Sfx.HIT_METAL else []), "a jab: light swish, then bronze, the small tick")
 	fx.heard.clear()
 	fx.step(_one({"type": "hit", "attacker": 1, "target": 0, "x": 0, "y": 0, "damage": 80, "kb": 140, "move": smash}))
 	assert_eq(fx.heard, [["whiff_heavy", -8.0, 1], ["mat_steel", -4.0, 1]] + ([["metal_ring", -5.5, 1]] if Sfx.HIT_METAL else []) + [["thump", 0.0, 1]],
 		"a smash from the ronin: heavy swish, then steel, and a thump under the strong hit")
 	fx.heard.clear()
 	fx.step(_one({"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 0, "kb": 0, "move": jab}))
-	assert_eq(fx.heard, [["whiff_light", -7.0, 0], ["mat_bronze", -10.5, 0]] + ([["metal_tick", -16.0, 0]] if Sfx.HIT_METAL else []), "a hit that deals nothing is quieter")
+	assert_eq(fx.heard, [["whiff_light", -7.0, 0], ["mat_bronze", -10.5, 0]] + ([["metal_tick", -22.0, 0]] if Sfx.HIT_METAL else []), "a hit that deals nothing is quieter")
 	for row: Array in fx.heard:
 		assert_false(String(row[0]).begins_with("hit_"), "no fist on a sword")
 

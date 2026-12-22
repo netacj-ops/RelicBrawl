@@ -13,6 +13,8 @@ func step(input: int, stage: Stage) -> void:
 	_stunned = false
 	_landed_now = false
 	_bounce = -1
+	_teched = -1
+	_wall_jumped = 0
 	_stooled = -1
 	_set_vy = false
 	if state == State.OUT:
@@ -53,6 +55,7 @@ func step(input: int, stage: Stage) -> void:
 	_regrow_shield()
 	if not _probe:
 		_read(input)
+	_wall = _wall_side(stage)
 	_control(stage)
 	var r := 1000  # the speed-up's rate this step, thousandths of a frame (MVP §6.5)
 	if state == State.TUMBLE and fly_f > 0:

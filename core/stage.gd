@@ -27,6 +27,9 @@ var respawns_px: Array[Vector2i] = [Vector2i(150, 76), Vector2i(330, 76), Vector
 ## The main platform's ends are no ledges: a walk goes off them, none is grabbed, and the side blast lines move out
 ## with them (Sim.apply_tuning).
 var walk_off := false
+var id := ""  # the layout's name (DECKS, THIN, MOVING)
+## Settings, not state: with hazards off the moving platform stands at its rest place (the rules' Hazards row).
+var hazards := true
 
 
 ## Each painted stage's main platform, px: [left, right, top]. The top is the row halfway between the drawn deck's back
@@ -36,7 +39,21 @@ var walk_off := false
 ## looks 3d is broked"). tests/core/test_ledges.gd holds the measured row. The swamp's flat
 ## front already is the usual layout, which the default id "" keeps.
 const DECKS := {"colosseum": [98, 382, 202], "fjord": [96, 386, 199], "temple": [97, 384, 198],
-	"castle": [94, 387, 201], "pyramid": [96, 385, 204], "causeway": [0, 480, 200]}
+	"castle": [94, 387, 201], "pyramid": [96, 385, 204], "causeway": [0, 480, 200],
+	# the six maps still to be drawn (redesigns/stages2): layouts only, not in StageView.IDS
+	"cloudstep": [95, 385, 200], "hotgates": [120, 360, 200], "steppe": [60, 420, 200],
+	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [90, 390, 200]}
+## Each stage's thin platforms, px: [left, right, top]. At most 46 px over the surface below (one full hop for every
+## fighter) or 78 and more (two jumps for everybody), 10 px or more in from the ledges, none over a ledge.
+const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[100, 180, 157], [300, 370, 120]],
+	"oldstones": [[108, 178, 155], [302, 372, 155]], "quay": [[204, 276, 154]]}
+## The one moving platform a stage may have: its number in `platforms`. It rides from MOVE_ENDS.x to MOVE_ENDS.y (its
+## left end, px) and back in MOVE_ROUND frames, MOVE_STEP sub-pixels a frame, resting MOVE_REST frames at each end.
+const MOVING := {"quay": 0}
+const MOVE_ENDS := Vector2i(104, 304)
+const MOVE_STEP := 64  # a quarter px: a quarter of walking pace
+const MOVE_REST := 100
+const MOVE_ROUND := 1800  # 400 out to the left end, the rest, 800 across, the rest, 400 back to the middle
 
 
 ## Stage `id`'s layout (StageView.IDS); any other id, or none, is the usual one.
@@ -48,8 +65,40 @@ func _init(id := "") -> void:
 		floor_y = l[2] * SUB
 		for i in spawns_px.size():
 			spawns_px[i] = Vector2i(spawns_px[i].x, l[2])
+	self.id = id
+	for p: Array in THIN.get(id, []):
+		platforms.append(Vector3i(p[0] * SUB, p[1] * SUB, p[2] * SUB))
 	# the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3); its painted ends lie off screen
 	walk_off = id == "causeway"
+
+
+## The moving platform's left end at `frame`, sub-pixels: its rest place with hazards off. A function of the frame
+## alone, so nothing of it is saved: Sim.load_state puts it back by the frame.
+func moving_left(frame: int) -> int:
+	var rest: int = THIN[id][MOVING[id]][0] * SUB
+	if not hazards:
+		return rest
+	var t: int = posmod(frame, MOVE_ROUND)
+	var out: int = (rest - MOVE_ENDS.x * SUB) / MOVE_STEP  # frames from the rest place to the left end
+	var across: int = (MOVE_ENDS.y - MOVE_ENDS.x) * SUB / MOVE_STEP
+	if t < out:
+		return rest - t * MOVE_STEP
+	if t < out + MOVE_REST:
+		return MOVE_ENDS.x * SUB
+	if t < out + MOVE_REST + across:
+		return MOVE_ENDS.x * SUB + (t - out - MOVE_REST) * MOVE_STEP
+	if t < out + 2 * MOVE_REST + across:
+		return MOVE_ENDS.y * SUB
+	return MOVE_ENDS.y * SUB - (t - out - 2 * MOVE_REST - across) * MOVE_STEP
+
+
+## Puts the moving platform where it is at `frame`; a stage without one, nothing. Sim.step calls it first, Sim.load_state last.
+func at_frame(frame: int) -> void:
+	if not MOVING.has(id):
+		return
+	var p: Vector3i = platforms[MOVING[id]]
+	var left: int = moving_left(frame)
+	platforms[MOVING[id]] = Vector3i(left, left + p.y - p.x, p.z)
 
 
 ## Past the left, right or bottom line, or above the top one while launched upward faster than 2.4 u (MVP §5 step 8).

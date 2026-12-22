@@ -67,6 +67,7 @@
   }
  ],
  "lift": 15,
+ "dust": "#b9b5b0",
  "light": {
   "ambient": "#576286",
   "ambient_strength": 0.42,

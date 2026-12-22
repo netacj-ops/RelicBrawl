@@ -162,7 +162,7 @@ func test_shield_blocks_and_takes_shield_damage() -> void:
 	assert_eq(t.state, S.SHIELD_STUN)
 	assert_eq(t.stun, Combat.shieldstun(e.damage, Moves.Kind.TILT, sim.tuning))
 	assert_eq(t.guard_hits, 1)
-	assert_eq(a.stale & 63, (Moves.id_of("ftilt") + 1) | 32, "a shield entry in A's stale queue (MVP §5 step 7)")
+	assert_eq(a.stale & 127, (Moves.id_of("ftilt") + 1) | 64, "a shield entry in A's stale queue (MVP §5 step 7)")
 
 
 func test_shieldstun_then_shield_drop_takes_11_frames() -> void:

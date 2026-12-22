@@ -183,5 +183,5 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[2752, 25641, 51200, 87313, 1, 84480, 19456, 0, 0], [2333, 38400, 19456, 0, 0, 59649, 51200, 136398, 1],
-		[2255, 28763, 51200, 91936, 1, 84480, 19456, 0, 0]])  # recorded again: the Knight's CPU no longer hops off the stage
+	assert_eq(ends, [[1895, 41045, 51200, 61610, 1, 84480, 19456, 0, 0], [2133, 28582, 51200, 134485, 1, 84480, 19456, 0, 0],
+		[1706, 48086, 51200, 67133, 1, 84480, 19456, 0, 0]])  # recorded again: attacks out of a run, stale throws, teching CPUs, and no hop off the stage

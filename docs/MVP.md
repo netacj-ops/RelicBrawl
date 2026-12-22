@@ -38,7 +38,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Left out | PLAN milestone |
 |---|---|
 | The grab, built (§2.4a, `core/fighter_grab.gd`, `tests/core/test_grab.gd`): standing, dash, pivot and boost grabs, the shield grab 4 frames after shieldstun, the blocked attacker's lock. Left for later: the run-to-shield dash grab, grab boxes that need a hurtbox the grab may take (all three are taken), several targets in one box (the nearest wins) [04] | wave 2, docs/PARITY.md |
-| Pummel, throws (the thrower invincible), grab release (ground and air), the mash, the 60-frame immunity, grab against grab (1 % each), the 3 %, the held fighter's 10 % of armour: built. Left for later: pummels and throws in the stale queue, throws' own bystander hitboxes, the air release's exact arc (`capture_cut_y`, UNSURE) [04] | wave 2, docs/PARITY.md |
+| Pummel, throws (the thrower invincible), grab release (ground and air), the mash, the 60-frame immunity, grab against grab (1 % each), the 3 %, the held fighter's 10 % of armour: built. Pummels and throws go stale, each with an id of its own after his last move (`Moves.grab_id`). Left for later: throws' own bystander hitboxes, the air release's exact arc (`capture_cut_y`, UNSURE) [04] | wave 2, docs/PARITY.md |
 | The grab inputs, built: the Grab button, Shield + Attack together, Attack or Grab in the shield (the shield grab), Grab continuing a jab, the pivot grab in a run turnaround's first 4 frames. The shield lock is now Special held only (Grab in the shield grabs) [01, 04] | wave 2, docs/PARITY.md |
 | Parry: its longer buffer (`just_shield_precede_extension` 20, UNSURE) [03, 01]. The parry itself is in (§2.4, `tests/core/test_parry.gd`): the first 5 frames of the drop, no shield damage, intangible, hitlag +14 attacker / +11 defender, push ×0.15, acts at once after its shieldstun, none within 3 frames of a block | wave 2, docs/PARITY.md |
 | Up special out of shield and out of the shield drop [03] | wave 2, docs/PARITY.md |
@@ -46,7 +46,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Edge slip, built (EDGE_SLIP): grounded hitstun that carries a fighter off an edge with his back to it is a 26-frame slip with drift from frame 8; facing out, his hitstun goes on in the air (what Ultimate does there: UNSURE) [06]. Left: per-fighter lengths (24 to 30) | wave 2, docs/PARITY.md |
 | Projectile shieldstun (×0.29), extra shield damage, unblockable hitboxes, and hits that leave the target dizzy [03, 09] | wave 2, docs/PARITY.md |
 | A shield-break flight that is not intangible in the last 5 s of a timed match [03] | wave 2, docs/PARITY.md |
-| Teching on the floor (in place, tech rolls) is built: Shield up to 11 frames before a tumble lands, 40-frame lock (`Fighter.TECH_WINDOW`, `TECH_LOCK`). Still to come: wall and ceiling techs, the wall-jump tech, an air dodge that becomes a tech [05] | wave 2, docs/PARITY.md |
+| Teching on the floor (in place, tech rolls) is built: Shield up to 11 frames before a tumble lands, 40-frame lock (`Fighter.TECH_WINDOW`, `TECH_LOCK`). Wall and ceiling techs, the wall-jump tech, the tech after a footstool fall and the wall jump are built too (`Fighter.TECH_WALL_INTANGIBLE`, `TECH_CEIL_INTANGIBLE`, `WALL_JUMP`). Still to come: an air dodge that becomes a tech [05] | wave 2, docs/PARITY.md |
 | Lying face down. Wave 1 lies face up only: one pose, with Mario's face-up getup numbers [05] | wave 2, docs/PARITY.md |
 | Reeling: a looks-only tumble, 30 % of the time from 100 % (needs `sim.rng`) [02] | wave 2, docs/PARITY.md |
 | Ledge attack (Attack or Special on the ledge: 55 frames, intangible to the end of its hitbox, 9 %, 45°, BKB 90, KBG 20, does not clank) [06] | wave 2, docs/PARITY.md |
@@ -328,10 +328,12 @@ Ultimate: forward smash only in the dash's first 6 frames (`dash_s4_frame` 6; SU
 | # | Input | Move |
 |---|---|---|
 | 1 | Smash press up, or Attack with the stick up past 91 and `y_age` ≤ `smash_window_updown` | `usmash` |
-| 2 | Attack (anything else), or a Smash press toward the run or with no direction | `dash_attack` |
-| 3 | Smash press down, or away from the run | Nothing yet: the press waits (§4.5) and the flick is not spent |
+| 2 | Smash press down, toward the run or away from it (that one turns him round) | `dsmash`, `fsmash` |
+| 3 | Attack with the stick up or down | the tilt |
+| 4 | Attack with the stick at rest | the jab |
+| 5 | Attack with the stick toward the run | `dash_attack` |
 
-The jab, the tilts, `dsmash` and the backward `fsmash` come out of a run by letting go of the stick: the run goes into SKID (§4.7.4), and the SKID table gives the ground table from `skid_act_frame`. Ultimate: any ground attack can come out of a run (SURE); the run's own exits are only the up smash and the dash attack, and the rest come through its skid (07 N2, N3, LIKELY).
+His run speed goes into the move. Ultimate: any ground attack can come out of a run (SURE).
 
 **In SKID** (07 N3). First rule that fits wins:
 
@@ -2084,7 +2086,7 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `sdi_wait` | −1 | SDI: frozen steps to wait before the next push. −1 = no SDI in this freeze (§6.7) |
 | `sdi_buf` | 0 | SDI: the whole input of the waiting push. 0 = none |
 | `short_hop` | 0 | 1 from a short hop's take-off until he lands, is hit, grabs a ledge or jumps in the air (the air jump: unverified). His aerials deal ×0.85 (§6.1) |
-| `stale` | 0 | His stale queue: 9 slots of 6 bits, slot 0 (newest) in bits 0 to 5. In each slot, bits 0 to 4 = move id + 1 (0 = empty) and bit 5 = the entry came from a shield hit |
+| `stale` | 0 | His stale queue: 9 slots of 7 bits, slot 0 (newest) in bits 0 to 6. In each slot, bits 0 to 5 = move id + 1 (0 = empty; the pummel and the throws follow his last move) and bit 6 = the entry came from a shield hit |
 | `smash_dir` | 0 | Direction of the last Smash press: 0 none (forward), 1 up, 2 down, 3 left, 4 right (`InputFrame.C_*`). Set on the frame of a Smash press, and on every later frame `SMASH` is still held with a direction. 5 to 8: the same directions + `TILT_AIM` (4), from the Tilt or Special stick; an Attack press with no direction clears those |
 | `flicks` | 0xFFFFF | The waiting dodge and dash flicks: five 4-bit ages, dodge left (bits 0 to 3), right (4 to 7) and down (8 to 11), dash left (12 to 15) and right (16 to 19), `NO_PRESS` = none (§4.5) |
 | `top_fall` | 0 | Frames in a row the fighter has fallen at `fall_max` or faster (a fast fall counts). 0 on the ground, on a ledge and after a hit. Decides a heavy landing (§4.7.7) |

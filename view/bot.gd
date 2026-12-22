@@ -3,7 +3,15 @@ extends RefCounted
 ## The CPU (MVP §9): reads the sim and returns one packed input. A pure function of the sim's state: it keeps
 ## no memory, never writes to the sim and never uses its rng. A sparring partner, not an opponent to beat.
 
-enum Mode { OFF, STAND, SHIELD, FIGHT }
+enum Mode { OFF, STAND, SHIELD, FIGHT, JUMP, CROUCH, WALK }  # appended to, never renumbered
+
+## The training dummy's fixed scripts (Training's rows set them): settings, not memory. They act in every mode but
+## FIGHT and OFF; a match's CPU (FIGHT, online too) never reads them. No dice but where "random" is named.
+static var escape := 0  # the stun over, in the air: 0 nothing, 1 air dodge, 2 jump, 3 attack
+static var tech := 0  # a tumble meets the floor: 0 never, 1 in place, 2 toward the other one, 3 away, 4 random
+static var getup := 0  # lying: 0 stand, 1 roll in (toward the other one), 2 roll out, 3 attack, 4 random
+static var di := 0  # a launch: 0 none, 1 in (against it), 2 out (with it), 3 up, 4 down, 5 random
+static var after_shield := 0  # the first frame after shieldstun: 0 holds, 1 grab, 2 attack (the up smash), 3 jump, 4 roll away
 
 const S := Fighter.State
 const SUB := Fighter.SUB
@@ -41,6 +49,9 @@ const RUN_ROOM := 100  # px of stage it needs ahead
 const STRONG := 70  # tenths of a %: a blow worth the counter
 const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
 const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his line
+const CLIMB_X := 60  # px: one on a platform above him and this near sideways gets the full hop up to it
+const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
+const WALK_STICK := 80  # the stick of a walk, never a dash
 
 
 ## level 1-9 (the fighter select's CPU level). Every level plays all the time (decision 161): a lower one reacts
@@ -51,9 +62,15 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	var t: int = _target(sim, me)
 	if mode == Mode.OFF or f.state == S.OUT or t < 0:
 		return N
-	var fight: bool = mode == Mode.FIGHT  # the practice dummies neither DI nor mash (MVP §9, attack audit #28)
+	var fight: bool = mode == Mode.FIGHT  # the practice dummies mash nothing and DI and tech only as told (MVP §9, attack audit #28)
 	var sure: bool = _dice(sim.frame + 8, me + 4, _salt(sim)) < _skill(level)  # a second roll: this level gets it right
-	if f.state == S.HELD and fight and f.partner > 0 and sim.fighters[f.partner - 1].state == S.THROW:
+	var techs: int = _tech(sim, me, sim.fighters[t], fight, level)
+	if techs != -1:
+		return techs
+	var thrown: bool = f.state == S.HELD and f.partner > 0 and sim.fighters[f.partner - 1].state == S.THROW
+	if not fight and di != 0 and (thrown or (f.hitlag > 0 and (f.state == S.HITSTUN or f.state == S.TUMBLE) and f.launched == 0)):
+		return _dummy_di(f, _throw_angle(sim, f) if thrown else f.kb_angle, di if di != 5 else 1 + _dice(sim.frame, me, _salt(sim)) % 4)
+	if thrown and fight:
 		return _di(f, _throw_angle(sim, f), _throw_percent(sim, f) >= COMBO_DI_BELOW) if sure else N
 	if (f.state == S.HELD or f.state == S.DIZZY or f.state == S.STUCK) and fight:
 		return _mash(sim.frame, level)  # decision 162
@@ -88,17 +105,142 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 			var m: int = maxi(absi(ex), absi(ey))
 			return InputFrame.pack(InputFrame.SHIELD, ex * 127 / m, ey * 127 / m)
 		return InputFrame.pack(InputFrame.JUMP if jump else 0, 127 * home, 0)
+	if not fight:
+		return _dummy(sim, me, sim.fighters[t], mode, press)
 	if f.state == S.TUMBLE:  # its stun is over (rule 2)
 		if f.jumps_left > 0:
 			return _tap(press, InputFrame.JUMP, 0, 0)
 		return InputFrame.pack(0, 127 * home, 0)
-	if mode == Mode.STAND:
-		return N
-	if mode == Mode.SHIELD:
-		return N if air else InputFrame.pack(InputFrame.SHIELD, 0, 0)
 	var slip: int = _dice(sim.frame + 4, me + 2, _salt(sim))  # a third roll: under (100 - skill) / 2 this window slips
 	var blunder: int = slip % 4 if slip < (100 - _skill(level)) / 2 else -1
 	return _fight(sim, me, sim.fighters[t], _dice(sim.frame, me, _salt(sim)), press, fresh, level, sure, blunder)
+
+
+## The dummy over the stage (every mode but FIGHT and OFF): first his fixed answers (escape, getup, after_shield),
+## then what his mode does. JUMP: a full hop every JUMP_EVERY frames; CROUCH: the stick held down; WALK: to and fro
+## between the floor's 1/3 and 2/3 points; SHIELD: the shield held; STAND: nothing.
+static func _dummy(sim: Sim, me: int, t: Fighter, mode: int, press: bool) -> int:
+	var f: Fighter = sim.fighters[me]
+	var st: Stage = sim.stage
+	var foe: int = signi(t.x - f.x) if t.x != f.x else f.facing
+	if f.ground < 0 and (f.state == S.HITSTUN or f.state == S.TUMBLE):  # its stun is over: he may act
+		return _tap(press, [0, InputFrame.SHIELD, InputFrame.JUMP, InputFrame.ATTACK][clampi(escape, 0, 3)], 0, 0)
+	if f.state == S.KNOCKDOWN:
+		if f.state_frame < Fighter.DOWN_BOUND:
+			return N
+		var how: int = getup if getup != 4 else _dice(sim.frame, me, _salt(sim)) % 4
+		match how:
+			1:
+				return InputFrame.pack(0, 127 * foe, 0)
+			2:
+				return InputFrame.pack(0, -127 * foe, 0)
+			3:
+				return _tap(press, InputFrame.ATTACK, 0, 0)
+		return InputFrame.pack(0, 0, -127)
+	if f.state == S.SHIELD_STUN:  # the stick and the buttons rest through the stun, so the answer is a fresh press
+		var how: int = after_shield if f.stun == 0 else 0
+		match how:
+			1:
+				return InputFrame.pack(InputFrame.SHIELD | InputFrame.GRAB, 0, 0)  # it waits out the 4 frames after the stun (Fighter.SHIELD_GRAB_WAIT)
+			2:
+				return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+			3:
+				return InputFrame.pack(InputFrame.JUMP, 0, 0)
+			4:
+				return InputFrame.pack(InputFrame.SHIELD, -127 * foe, 0)
+		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+	match mode:
+		Mode.SHIELD:
+			return N if f.ground < 0 else InputFrame.pack(InputFrame.SHIELD, 0, 0)
+		Mode.JUMP:  # held through the squat: a full hop
+			return InputFrame.pack(InputFrame.JUMP if f.state == S.JUMPSQUAT or (f.ground >= 0 and sim.frame % JUMP_EVERY == 0) else 0, 0, 0)
+		Mode.CROUCH:
+			return InputFrame.pack(0, 0, 127)
+		Mode.WALK:
+			var third: int = (st.floor_right - st.floor_left) / 3
+			var dir: int = 1 if f.x < st.floor_left + third else (-1 if f.x > st.floor_right - third else f.facing)
+			# a platform wholly inside the middle third never turns him, and at its edge a walk only teeters: a full stick goes off it
+			return InputFrame.pack(0, (127 if f.ground > 0 and f.state == S.TEETER else WALK_STICK) * dir, 0)
+	return N
+
+
+## The dummy's DI on a launch at `angle`, held through the hit's freeze or the throw: 1 in (against the launch), 2 out
+## (with it), 3 up, 4 down. A launch straight up or down has no side: in is toward centre stage.
+static func _dummy_di(f: Fighter, angle: int, kind: int) -> int:
+	var out: int = signi(Fixed.icos(angle))
+	if out == 0:
+		out = 1 if f.x >= CENTRE_X * SUB else -1
+	match kind:
+		1:
+			return InputFrame.pack(0, -127 * out, 0)
+		2:
+			return InputFrame.pack(0, 127 * out, 0)
+		3:
+			return InputFrame.pack(0, 0, -127)
+	return InputFrame.pack(0, 0, 127)
+
+
+## The tech (Fighter.TECH_WINDOW): in a tumble that will meet the floor, a thin platform or a wall within the window he presses
+## Shield once, then holds the stick until he is down: the getup in place, or the roll that way. Fighting, as often as
+## this level gets it right (_skill): 5 in 10 in place, 3 toward centre stage, 2 away. A dummy, as Bot.tech says, by where
+## fighter t is. -1: no tech now, or none to be had: his press would come out as an air dodge (_press_techs).
+static func _tech(sim: Sim, me: int, t: Fighter, fight: bool, level: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	if f.state != S.TUMBLE or f.stun == 0 or f.hitlag > 0 or Fighter.TECH_WINDOW == 0:
+		return -1
+	var live: bool = f.tech_wait > Fighter.TECH_LOCK - Fighter.TECH_WINDOW  # his press still counts
+	var fall: int = f.vy - f.kb_speed * Fixed.isin(f.kb_angle) / 10000  # gravity only adds to it: never too early
+	var lands: bool = fall > 0 and sim.stage.landing(f.x, f.y, f.y + fall * Fighter.TECH_WINDOW) >= 0
+	if not live and (f.tech_wait > 0 or not (lands or _meets_wall(f, sim.stage, fall))):
+		return -1
+	var fell: int = sim.frame - f.state_frame  # the tumble's first frame: one roll a fall, not one a window
+	var dice: int = _dice(fell, me + 6, _salt(sim))
+	var side := 0
+	if fight:
+		if not live and _dice(fell, me + 8, _salt(sim)) >= _skill(level):
+			return -1
+		side = 0 if dice < 50 else signi(CENTRE_X * SUB - f.x) * (1 if dice < 80 else -1)
+	elif tech == 0:
+		return -1
+	else:
+		var foe: int = signi(t.x - f.x) if t.x != f.x else f.facing
+		side = [0, 0, foe, -foe][clampi(tech if tech != 4 else 1 + dice % 3, 0, 3)]
+	if not live and not _press_techs(f, sim.stage, 127 * side):
+		return -1
+	return InputFrame.pack(0 if live else InputFrame.SHIELD, 127 * side, 0)
+
+
+## Shield pressed now and the stick held at `sx`: he meets the floor, a platform or a wall while the press still counts.
+## False if it comes too early, or if it would be an air dodge: the hitstun's cancel (Fighter.CANCEL_DODGE_FROM) opens, or
+## the stun ends, while the press waits. Tried on a copy of him; the sim is not touched.
+static func _press_techs(f: Fighter, st: Stage, sx: int) -> bool:
+	var g := Fighter.new()
+	g._t = f._t
+	g._moves = f._moves
+	var fields := PackedInt64Array()
+	fields.resize(Fighter.FIELDS.size())
+	f.write_state(fields, 0)
+	g.read_state(fields, 0)
+	for k in Fighter.TECH_WINDOW:
+		g.step(InputFrame.pack(InputFrame.SHIELD if k == 0 else 0, sx, 0), st)
+		if g._bounce > 0:
+			return true  # a wall
+		if g.state != S.TUMBLE:
+			return g.state != S.AIR_DODGE and g.state != S.LANDING  # LANDING: the dodge met the floor on its first frame
+		if g.stun == 0:
+			return false
+	return false
+
+
+## His launch, going on as it goes now (`fall` down a frame), takes him against a side of the main platform within the
+## tech's window, fast enough to bounce.
+static func _meets_wall(f: Fighter, st: Stage, fall: int) -> bool:
+	var side: int = f.vx + f.kb_speed * Fixed.icos(f.kb_angle) / 10000
+	var gap: int = st.floor_left - f.x - Fighter.HALF_W if side > 0 else f.x - Fighter.HALF_W - st.floor_right
+	if side == 0 or gap < 0 or gap > absi(side) * Fighter.TECH_WINDOW or f.kb_speed < Fighter.WALL_BOUNCE_SPEED:
+		return false
+	var y: int = f.y + fall * (gap / absi(side))
+	return y > st.floor_y and y - Fighter.HEIGHT < st.floor_bottom
 
 
 ## Rules 8a to 17 of MVP §9, first that fits, with decisions 161 to 164 woven in.
@@ -193,6 +335,14 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if f.state == S.JUMPSQUAT:
 			return InputFrame.pack(InputFrame.JUMP, 0, 0)  # held through the squat: a full hop reaches the top platform
 		return _tap(press, InputFrame.JUMP, 0, 0)
+	# He stands on a platform above: no walk gets there. Not a skill: only so the CPU is not stuck under him.
+	if not safe and t.ground > 0 and st.surface_y(t.ground) < f.y and absi(dx) <= CLIMB_X:
+		if f.state == S.JUMPSQUAT:
+			return InputFrame.pack(InputFrame.JUMP, 40 * toward, 0)  # held through the squat: a full hop
+		if ground and f.state in ACT_STATES:
+			return _tap(press, InputFrame.JUMP, 0, 0)
+		if f.state == S.AIR and f.vy >= 0 and f.jumps_left > 0:  # the hop fell short (a step of 78 px or more): the air jump
+			return _tap(press, InputFrame.JUMP, 60 * toward, 0)
 	if not safe and ground and absi(dx) <= reach - (9 - level) * 2 and absi(dy) <= 30:  # a lower level walks in too close
 		if f.state == S.SHIELD or f.state == S.SHIELD_STUN:  # an Attack here is a grab: only in reach, else drop the shield
 			return _tap(press, InputFrame.GRAB, 0, 0) if absi(dx) <= grab and f.facing == toward else N
@@ -248,7 +398,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		# A dash needs the stick from neutral past 108 within 2 frames, so outside a run it pushes fresh.
 		var hold: bool = f.state == S.DASH or f.state == S.RUN
 		return InputFrame.pack(0, 127 * signi(dx), 0) if hold or fresh else N
-	return InputFrame.pack(0, 80 * signi(dx), 0)
+	# on a thin platform's edge a walk only teeters: a full stick goes off it, or two CPUs on two platforms stand for ever
+	return InputFrame.pack(0, (127 if f.ground > 0 and f.state == S.TEETER else 80) * signi(dx), 0)
 
 
 ## Rule 8a: lying, it waits up to 15 frames after the bound, then takes a getup option: with the target near, the
@@ -274,12 +425,13 @@ static func _tap(press: bool, buttons: int, sx: int, sy: int, c_dir: int = Input
 
 
 ## The nearest other fighter that is not OUT, by sideways plus up-down distance; a tie goes to the lower number. -1 if none.
+## A team-mate is never one.
 static func _target(sim: Sim, me: int) -> int:
 	var best := -1
 	var best_d := 0
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
-		if i == me or o.state == S.OUT:
+		if i == me or o.state == S.OUT or _mate(sim, me, i):
 			continue
 		var d: int = absi(o.x - sim.fighters[me].x) + absi(o.y - sim.fighters[me].y) + (1 << 40 if o.state == S.RESPAWN else 0)  # on the platform: the last choice
 		if best < 0 or d < best_d:
@@ -288,8 +440,16 @@ static func _target(sim: Sim, me: int) -> int:
 	return best
 
 
+## Fighter i is on fighter me's team (Sim.rules.teams, core/match_rules.gd: a team per seat, empty = free for all; a sim may
+## have no rules). `harmless`: and his blows pass me too, team attack is off.
+static func _mate(sim: Sim, me: int, i: int, harmless := false) -> bool:
+	var rules: Variant = sim.get("rules")
+	return rules != null and not rules.teams.is_empty() and rules.teams[i] == rules.teams[me] and not (harmless and rules.team_attack)
+
+
 ## The nearest other fighter whose attack has been out `react` frames or more and still has a hitbox to come, within
-## 60 px sideways and 40 px up or down, or -1. A move whose hitboxes are over is no threat: it is a punish (_lag).
+## 60 px sideways and 40 px up or down, or -1. A move whose hitboxes are over is no threat: it is a punish (_lag); nor is
+## a team-mate's that passes him.
 static func _threat(sim: Sim, me: int, react := 0) -> int:
 	var f: Fighter = sim.fighters[me]
 	var best := -1
@@ -298,7 +458,7 @@ static func _threat(sim: Sim, me: int, react := 0) -> int:
 		var o: Fighter = sim.fighters[i]
 		var d: int = absi((o.x - f.x) / SUB)
 		if (i != me and o.attacking() and o.state_frame >= react and _lag(o) == 0 and d < 60 and absi((o.y - f.y) / SUB) < 40
-				and (best < 0 or d < best_d)):
+				and (best < 0 or d < best_d) and not _mate(sim, me, i, true)):
 			best = i
 			best_d = d
 	return best
@@ -334,7 +494,8 @@ static func _throw_angle(sim: Sim, f: Fighter) -> int:
 ## [knockback, world angle] that holder h's throw `kind` (forward, back, up, down) launches v with, as Sim._throw_release.
 static func _throw_launch(h: Fighter, v: Fighter, kind: int) -> PackedInt32Array:
 	var w: PackedInt32Array = h._moves.grab.throws[kind]
-	var kb: int = Combat.knockback(v.percent + w[2] * 100, Combat.kb_damage(w[2] * 100, 100000), w[5], w[4], false,
+	var s: int = Combat.stale_factor(h.stale, h._moves.grab_id + 1 + kind, false)
+	var kb: int = Combat.knockback(v.percent + Combat.staled(w[2] * 100, s), Combat.kb_damage(w[2] * 100, s), w[5], w[4], false,
 		Combat.rage(h.percent), v._t)
 	var side: int = signi(v.x - h.x) if v.x != h.x else h.facing
 	return PackedInt32Array([kb, Combat.world_angle(Combat.launch_angle(w[3], kb, v.ground >= 0), Moves.Flip.F, h.facing, side)])
@@ -558,7 +719,7 @@ static func _shot_comes(sim: Sim, me: int, react: int) -> bool:
 		var o: Fighter = sim.fighters[i]
 		var gap: int = (f.x - o.shot_x) * o.shot_dir / SUB
 		if (i != me and o.shot != 0 and o.shot_left > 0 and o.shot_age >= react and gap >= 0 and gap <= SHOT_SEEN
-				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT):
+				and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < Fighter.HEIGHT and not _mate(sim, me, i, true)):
 			return true
 	return false
 

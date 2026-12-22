@@ -14,6 +14,18 @@ class Ear extends Sfx:
 		heard.append([slot, who])
 
 
+## Smash part 6: a play has its own pitch (a small hit's tick higher, a meteor's lower) under its small spread, and
+## the crowd's gasp has its two takes.
+func test_a_play_takes_its_own_pitch() -> void:
+	var got: Array[float] = []
+	for pitch: float in [1.0, 1.3]:
+		var s: Sfx = add_child_autofree(Sfx.new())
+		s.play("metal_tick", 0, 7, 0.0, 0.0, pitch)
+		got.append(s._voices[s._slot.find("metal_tick")].pitch_scale)
+		assert_eq(s.takes.get("crowd_gasp", []).size(), 2, "art/sfx/crowd_gasp_0.wav and _1")
+	assert_almost_eq(got[1] / got[0], 1.3, 0.001, "the same take and spread, 1.3 times as high")
+
+
 ## Swarm sound #4, #7: the air jump, the ledge's catch, a roll, a dodge and a grab's reach are heard on entering them,
 ## once also when a rollback shows the same step twice; a bounce and an edge slip from their events; a shield is not.
 func test_the_silent_moves_are_heard_once() -> void:

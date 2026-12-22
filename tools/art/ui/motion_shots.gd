@@ -29,6 +29,7 @@ func _run() -> void:
 		if at != null and at.find_next_valid_focus() != null:
 			at.find_next_valid_focus().grab_focus()
 		await _wait(32)
+	game.ask_rules = false  # straight to the fighter select
 	game.menu.local.emit()
 	await _wait(30)
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))

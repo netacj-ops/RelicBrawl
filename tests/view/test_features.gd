@@ -84,7 +84,7 @@ func test_the_stage_select_picks_the_time() -> void:
 func test_a_picked_time_reaches_the_next_fight() -> void:
 	var game := _game("gladiator")
 	game._pick_stage()
-	game.picker.add_time(1)
+	game.picker.add_time(3)  # off, 1, 2, 3 minutes
 	game.picker.chosen.emit("swamp")
 	assert_eq(game.sim.time_frames, MatchClock.frames(3))
 	assert_eq(game.sim.start_left, Sim.START_COUNT)
@@ -111,21 +111,21 @@ func test_training_is_a_fight_that_does_not_end_and_the_menu_ends_it() -> void:
 	assert_eq(game.hud.corner, "")
 
 
-func test_the_pause_panel_has_the_training_rows() -> void:
+func test_the_pause_panel_has_the_training_row() -> void:
 	var p: PausePanel = add_child_autofree(PausePanel.new())
-	assert_null(_button(p, "Dummy"), "not in a fight")
+	assert_null(_button(p, "Training options"), "not in a fight")
 	Training.start()
 	var mode := [Bot.Mode.STAND]
 	p = add_child_autofree(PausePanel.new())
 	Training.add_rows(p, mode[0], func(m: int) -> void: mode[0] = m)
-	var dummy := _button(p, "Dummy")
+	var open := _button(p, "Training options")  # the rows are on its page (tests/view/test_training_tools.gd)
+	assert_lt(open.get_index(), _button(p, "Restart").get_index(), "over Restart")
+	open.pressed.emit()
+	var dummy := _button(p, "Dummy:")
 	assert_eq(dummy.text, "Dummy: stands")
 	dummy.pressed.emit()
 	assert_eq(mode[0], Bot.Mode.SHIELD)
 	assert_eq(dummy.text, "Dummy: shields")
-	for n in 3:
-		dummy.pressed.emit()
-	assert_eq(mode[0], Bot.Mode.STAND, "round again")
 	var hurt := _button(p, "Damage")
 	assert_eq(hurt.text, "Damage: as dealt")
 	hurt.pressed.emit()
@@ -134,7 +134,6 @@ func test_the_pause_panel_has_the_training_rows() -> void:
 	assert_eq(hurt.text, "Damage: 50%")
 	_button(p, "Hit areas").pressed.emit()
 	assert_true(Training.boxes)
-	assert_lt(dummy.get_parent().get_index(), _button(p, "Restart").get_index(), "over Restart")
 
 
 ## The parts joined: the pause panel with training's rows ran off the screen, full screen out of reach.

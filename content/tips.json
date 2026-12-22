@@ -1,0 +1,82 @@
+{
+	"_note": "The tips of the versus screen and of How to play > Tips (view/versus_screen.gd). Facts only, read off content/moves, content/fighters and core/stage.gd; damage in whole points as the fight shows it. Each at most 72 letters of A-Z 0-9 ? ! - . ' : , / (the 5 x 7 face, twice its size, on one line): tests/view/test_players.gd.",
+	"general": [
+		"Tap down in the air to fall faster.",
+		"Press two jump buttons at once for a short hop.",
+		"Let go of shield just before a hit to parry it.",
+		"A move used again and again gets weaker.",
+		"Crouch to take less knockback.",
+		"Dodge too often and your dodges get slower.",
+		"A grab goes through a shield.",
+		"Hold a smash to charge it.",
+		"You can jump once more in the air.",
+		"Knocked off the stage? Hold toward a ledge to catch it.",
+		"A worn-out shield breaks. Let it rest.",
+		"The higher your damage, the further a blow sends you.",
+		"A direction with shield is a dodge.",
+		"Off the top you are out only when launched upward fast.",
+		"Left and right on a dropped chip change your fighter's colour."
+	],
+	"fighters": {
+		"gladiator": [
+			"The Gladiator's jab is three cuts: press attack three times.",
+			"The Gladiator's forward smash deals up to 15.",
+			"The Gladiator's back throw is his strongest throw: 11.",
+			"The Gladiator's down air is his hardest air blow: up to 12."
+		],
+		"ronin": [
+			"The Ronin is the lightest fighter: he flies furthest.",
+			"The Ronin walks and runs faster than anyone.",
+			"The tip of the Ronin's blade hits harder than its middle.",
+			"The Ronin's up throw launches low: follow it in the air."
+		],
+		"knight": [
+			"The Knight is the heaviest fighter: he flies least far.",
+			"The Knight falls faster than anyone.",
+			"The far half of the Knight's blade hits harder than the near.",
+			"The Knight's forward smash deals up to 18.5, the most of his blows."
+		],
+		"chief": [
+			"The Warchief's special throws an axe.",
+			"The Warchief's side special rushes: attack chops, shield stops.",
+			"The Warchief's up special throws a line that hauls him in.",
+			"The Warchief's down special answers a blow he takes."
+		],
+		"huscarl": [
+			"The Jarl walks slower than anyone.",
+			"Only the Knight is heavier than the Jarl.",
+			"The Jarl falls faster than the Gladiator.",
+			"Only the Knight runs slower than the Jarl."
+		]
+	},
+	"stages": {
+		"colosseum": [
+			"This stage has the shortest floor between two ledges.",
+			"No platforms here: the floor is all there is."
+		],
+		"fjord": [
+			"Each end of this floor is a ledge you can catch.",
+			"One floor, no platforms: there is nowhere to wait above."
+		],
+		"temple": [
+			"This stage's floor lies higher than any other's.",
+			"One floor with a ledge at each end, and nothing above it."
+		],
+		"castle": [
+			"This floor is 293 across: only the swamp's is wider between ledges.",
+			"No platforms here: every fight is on the one floor."
+		],
+		"pyramid": [
+			"This stage's floor lies lower than any other's.",
+			"Both ends of this floor are ledges: hold toward one to catch it."
+		],
+		"causeway": [
+			"This stage has no ledges: its floor runs off both sides.",
+			"Nothing to catch here: a fighter sent off the side is gone."
+		],
+		"swamp": [
+			"This floor is 300 across, the widest between two ledges.",
+			"The usual layout: one floor, two ledges, no platforms."
+		]
+	}
+}

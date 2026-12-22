@@ -28,7 +28,10 @@ const AIM_NAMES: PackedStringArray = ["straight", "up", "down"]  # in Aim order
 const BRANCH_NAMES: PackedStringArray = ["attack", "shield", "grab", "end"]  # in Branch order
 const NONE := Vector2i(1, 0)  # a frame window nothing is in
 const TAGS: PackedStringArray = ["sweetspot", "sourspot", "late", "meteor", "back"]  # MVP §3.1
-const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale), so ids 0 to 30
+const MAX_IDS := 63  # the stale queue keeps id + 1 in 6 bits (Combat.push_stale), so ids 0 to 62
+## Not moves, but they go stale as moves do: the pummel and the four throws have the five ids after his last move's
+## (`grab_id` on, in this order). They are in no list: `names` and `list` stay the moves alone.
+const GRAB_NAMES: PackedStringArray = ["pummel", "throw_f", "throw_b", "throw_u", "throw_d"]
 
 var list: Array[Move] = []  # by id, or empty; null for a special he does not have
 var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his follow-ups when the file has "specials"
@@ -37,6 +40,7 @@ var has_windows := false   # some move of his has a "low", "safe" or "no_body" w
 var has_close_in := false
 var taunt := 0  # the taunt's frames; 0 = none
 var ledge_attack := -1  # LEDGE_ATTACK's id; -1 = none
+var grab_id := NAMES.size()  # the pummel's stale id; throw k's (Fighter.grab_kind in THROW) is grab_id + 1 + k
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
 
@@ -201,7 +205,7 @@ static func from_dict(data: Dictionary) -> Moves:
 	if typeof(moves) != TYPE_DICTIONARY:
 		m.errors.append("There is no \"moves\" list.")
 		return m
-	check_id_count(NAMES.size(), m.errors)
+	check_id_count(NAMES.size() + GRAB_NAMES.size(), m.errors)
 	for key: Variant in moves:
 		if not str(key).begins_with("_") and id_of(str(key)) < 0:
 			m.errors.append("\"%s\" is not one of the %d moves (%s)." % [str(key), NAMES.size(), ", ".join(NAMES)])
@@ -218,7 +222,8 @@ static func from_dict(data: Dictionary) -> Moves:
 				m.errors.append("\"%s\" in \"specials\" is the name of an attack." % str(key))
 			elif not SPECIALS.has(str(key)) and not str(key).begins_with("_"):
 				m.names.append(str(key))
-		check_id_count(m.names.size(), m.errors)
+		check_id_count(m.names.size() + GRAB_NAMES.size(), m.errors)
+	m.grab_id = m.names.size()
 	var found: Array[Move] = []
 	for id in NAMES.size():
 		if not moves.has(NAMES[id]):
@@ -307,10 +312,11 @@ static func _read_grab(g: Grab, v: Variant, errors: PackedStringArray) -> void:
 			_num(w, "kbg", 0, 300, at, errors)])
 
 
-## More ids than the stale queue's 5 bits hold would silently mix up staling: refuse them.
+## More ids than the stale queue's 6 bits hold would silently mix up staling: refuse them. `count`: his moves and
+## the five of GRAB_NAMES.
 static func check_id_count(count: int, errors: PackedStringArray) -> void:
 	if count > MAX_IDS:
-		errors.append("There are %d moves, but the stale queue holds ids for at most %d." % [count, MAX_IDS])
+		errors.append("There are %d moves, but the stale queue holds ids for at most %d." % [count - GRAB_NAMES.size(), MAX_IDS - GRAB_NAMES.size()])
 
 
 static func id_of(move_name: String) -> int:

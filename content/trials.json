@@ -1,0 +1,10 @@
+[
+	{"id": "first_blood", "words": "Win with one stock each", "fighter": "gladiator", "stage": "colosseum", "foes": ["ronin"], "stocks": [1, 1], "time": 0},
+	{"id": "three_to_one", "words": "One stock against three", "fighter": "ronin", "stage": "castle", "foes": ["knight"], "stocks": [1, 3], "time": 0},
+	{"id": "glass", "words": "You start every life at 100 %", "fighter": "knight", "stage": "temple", "foes": ["chief"], "stocks": [2, 2], "time": 0, "start": [100, 0]},
+	{"id": "two_on_one", "words": "Beat two at once", "fighter": "chief", "stage": "fjord", "foes": ["gladiator", "ronin"], "stocks": [2, 2, 2], "time": 0},
+	{"id": "on_the_clock", "words": "Lead when the minute ends", "fighter": "huscarl", "stage": "causeway", "foes": ["knight"], "stocks": [3, 3], "time": 3600},
+	{"id": "heavy_air", "words": "Win at launch rate 1.5", "fighter": "gladiator", "stage": "pyramid", "foes": ["huscarl"], "stocks": [2, 2], "time": 0, "launch": 150},
+	{"id": "last_stand", "words": "Everyone starts at 150 %", "fighter": "ronin", "stage": "swamp", "foes": ["gladiator", "knight", "chief"], "stocks": [1, 1, 1, 1], "time": 0, "start": [150, 150, 150, 150]},
+	{"id": "the_wall", "words": "Three stocks against five", "fighter": "knight", "stage": "castle", "foes": ["huscarl"], "stocks": [3, 5], "time": 0}
+]

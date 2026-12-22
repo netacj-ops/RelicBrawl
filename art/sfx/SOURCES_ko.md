@@ -30,3 +30,5 @@ Made by tools/art/sfx/make_ko_sfx.py: drums, sub booms, whooshes, a cornu, gongs
 | ko_hit | Kenney Impact Sounds (kenney.nl) | impactPunch_heavy_001.ogg | CC0 1.0 |
 | ko_hit | Medieval sound effects - Weapon impacts, Ben Jaszczak and Brian Nelson | Norse Sword Katana Blade on Blade.wav from 0.24 s, 0.6 s | CC0 1.0 |
 | ko_hit | Medieval sound effects - Weapon impacts, Ben Jaszczak and Brian Nelson | Norse Sword Katana Blade on Blade.wav from 2.85 s, 0.6 s | CC0 1.0 |
+| crowd_gasp | Free Crowd Cheering Sounds, Gregor Quendel | art/sfx/ko_crowd_0.wav from 0.2 s, 0.9 s | CC BY 4.0 |
+| crowd_gasp | Free Crowd Cheering Sounds, Gregor Quendel | art/sfx/ko_crowd_1.wav from 0.2 s, 0.9 s | CC BY 4.0 |

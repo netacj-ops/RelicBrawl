@@ -145,8 +145,10 @@ func test_pummel_hits_and_freezes_both() -> void:
 	_step([InputFrame.NEUTRAL | InputFrame.ATTACK])
 	var e: Array[Dictionary] = _events("pummel")
 	assert_eq(e.size(), 1)
-	var lag: int = Combat.hitlag(1300, 210, false, 2, false, true, sim.tuning)
-	assert_eq([t.percent, a.hitlag, t.hitlag], [1300 * 12 / 10, lag, lag], "1.3 % x1.2 in 1v1, hitlag x2.1 on both")
+	var d: int = Combat.staled(1300, Combat.FRESH)
+	var lag: int = Combat.hitlag(d, 210, false, 2, false, true, sim.tuning)
+	assert_eq([t.percent, a.hitlag, t.hitlag], [d * 12 / 10, lag, lag], "1.3 %, fresh, x1.2 in 1v1, hitlag x2.1 on both")
+	assert_eq(a.stale, Combat.push_stale(0, a._moves.grab_id, false), "the pummel is in his stale queue")
 	for k in lag + 2:
 		_step()
 	assert_eq(_events("pummel").size(), 0, "one hit per pummel")
@@ -537,3 +539,177 @@ func test_shield_held_plus_attack_always_grabs() -> void:
 		if a.state != S.LANDING:
 			break
 	assert_eq([a.state, a.grab_kind], [S.GRAB, 0], "a grab, not a jab")
+
+
+# --- Smash gaps 1.6: throws and pummels go stale ---
+
+## A grabs T and throws him `dir` with `queue` as his stale queue: the "throw" event.
+func _throw_with(queue: int, dir: int = 0) -> Dictionary:
+	var t := _setup()
+	t.percent = 80000
+	var a: Fighter = sim.fighters[0]
+	a.stale = queue
+	_grab()
+	var stick: Vector2i = [Vector2i(127, 0), Vector2i(-127, 0), Vector2i(0, -127), Vector2i(0, 127)][dir]
+	_step([InputFrame.pack(0, stick.x, stick.y)])
+	for k in 30:
+		_step()
+		if not _events("throw").is_empty():
+			return _events("throw")[0]
+	return {}
+
+
+func test_the_same_throw_does_less_each_time_and_nine_other_moves_bring_it_back() -> void:
+	var queue := 0
+	var dealt: Array[int] = []
+	var kb: Array[int] = []
+	for k in 3:
+		var e := _throw_with(queue)
+		dealt.append(e.damage)
+		kb.append(e.kb)
+		queue = sim.fighters[0].stale
+	var id: int = sim.fighters[0]._moves.grab_id + 1
+	assert_eq(queue, Combat.push_stale(Combat.push_stale(Combat.push_stale(0, id, false), id, false), id, false), "three entries of throw_f")
+	assert_eq(dealt[0], Combat.staled(4000, Combat.FRESH) * 12 / 10, "fresh: Marth's 4 % x1.05, x1.2 in 1v1")
+	assert_eq(dealt[1], Combat.staled(4000, 100000 - Combat.STALE[0]) * 12 / 10, "once stale")
+	assert_true(dealt[0] > dealt[1] and dealt[1] > dealt[2], "less damage each time: %s" % [dealt])
+	assert_true(kb[0] >= kb[1] and kb[1] >= kb[2] and kb[0] > kb[2], "and less knockback: %s" % [kb])
+	assert_eq(_throw_with(queue, 1).damage, dealt[0], "the back throw has an id of its own: still fresh")
+	for k in 9:
+		queue = Combat.push_stale(queue, Moves.id_of("jab1"), false)
+	var e := _throw_with(queue)
+	assert_eq([e.damage, e.kb], [dealt[0], kb[0]], "nine other moves later it is fresh again")
+
+
+func test_a_pummel_pushes_the_oldest_move_out_of_the_queue() -> void:
+	var fsmash: int = Moves.id_of("fsmash")
+	var queue: int = Combat.push_stale(0, fsmash, false)
+	for k in 8:
+		queue = Combat.push_stale(queue, Moves.id_of("ftilt"), false)
+	assert_lt(Combat.stale_factor(queue, fsmash, false), Combat.FRESH, "the smash is in the ninth slot")
+	var t := _setup()
+	var a: Fighter = sim.fighters[0]
+	a.stale = queue
+	_grab()
+	_step([InputFrame.NEUTRAL | InputFrame.ATTACK])
+	assert_eq(_events("pummel").size(), 1)
+	assert_eq(a.stale & 127, a._moves.grab_id + 1, "the pummel is the newest entry")
+	assert_eq(Combat.stale_factor(a.stale, fsmash, false), Combat.FRESH, "and the smash is fresh again")
+	var first: int = t.percent
+	for k in 60:
+		if a.state == S.GRAB_HOLD and a.hitlag == 0:
+			break
+		_step()
+	_step([InputFrame.NEUTRAL | InputFrame.ATTACK])
+	for k in 10:
+		if not _events("pummel").is_empty():
+			break
+		_step()
+	assert_gt(t.percent, first, "the second pummel lands")
+	assert_lt(t.percent - first, first, "and does less than the first")
+
+
+func test_the_queue_holds_the_highest_id_in_its_last_slot() -> void:
+	var top: int = Moves.MAX_IDS - 1
+	assert_eq(top, 62)
+	var queue: int = Combat.push_stale(0, top, true)
+	for k in 8:
+		queue = Combat.push_stale(queue, 0, false)
+	assert_eq((queue >> 56) & 127, (top + 1) | 64, "id 62 with the shield bit, in slot 9")
+	assert_true(queue > 0 and queue <= Combat.STALE_BITS, "inside 63 bits")
+	assert_eq(Combat.stale_factor(queue, top, false), 100000 - Combat.STALE[8] * 85 / 100)
+	_setup()
+	var a: Fighter = sim.fighters[0]
+	a.stale = queue
+	var saved: PackedInt64Array = sim.save_state()
+	a.stale = 0
+	sim.load_state(saved)
+	assert_eq(a.stale, queue, "it round-trips through a saved state")
+	queue = Combat.push_stale(queue, 0, false)
+	assert_true(queue > 0 and queue <= Combat.STALE_BITS)
+	assert_eq(Combat.stale_factor(queue, top, false), Combat.FRESH, "a tenth entry drops it")
+
+
+## Every fighter's pummel and throws have ids of their own, after his last move, inside the queue's 63.
+func test_every_fighter_has_room_for_his_five_grab_ids() -> void:
+	for file: String in DirAccess.get_files_at(Sim.MOVES_DIR):
+		if not file.ends_with(".json") or file.begins_with("_"):
+			continue
+		var m := Moves.from_file(Sim.MOVES_DIR + file)
+		assert_true(m.errors.is_empty(), "%s: %s" % [file, m.errors])
+		assert_eq(m.grab_id, m.names.size(), file)
+		assert_lte(m.grab_id + Moves.GRAB_NAMES.size(), Moves.MAX_IDS, "%s: %d moves and five more" % [file, m.grab_id])
+	var errors := PackedStringArray()
+	Moves.check_id_count(Moves.MAX_IDS + 1, errors)
+	assert_eq(errors.size(), 1, "one id too many is refused")
+
+
+## Not a rule, a measure for the balance look (README): the lowest % at which each fighter's fresh throw KOs a
+## Gladiator who does not steer, from the centre and with the throw aimed out over the right edge, and the same for
+## the throw used twice running. Printed; the only claim is that a stale throw never kills sooner.
+func test_the_throw_kill_table() -> void:
+	var lines := PackedStringArray()
+	for who: String in ["gladiator", "ronin", "knight", "chief", "huscarl"]:
+		sim = Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray([who, "gladiator"]))
+		var a: Fighter = sim.fighters[0]
+		for dir in 4:
+			var id: int = a._moves.grab_id + 1 + dir
+			var row: Array[int] = []
+			for place in 2:
+				for queue: int in [0, Combat.push_stale(0, id, false)]:
+					row.append(_lowest_throw_ko(dir, place == 1, queue))
+			assert_true(row[1] < 0 or (row[0] >= 0 and row[0] <= row[1]), "%s %s, centre: %s" % [who, Moves.GRAB_NAMES[dir + 1], row])
+			assert_true(row[3] < 0 or (row[2] >= 0 and row[2] <= row[3]), "%s %s, edge: %s" % [who, Moves.GRAB_NAMES[dir + 1], row])
+			lines.append("%s %s: centre %d (2nd use %d), edge %d (2nd use %d)" % [who, Moves.GRAB_NAMES[dir + 1], row[0], row[1], row[2], row[3]])
+	print("THROW KILL TABLE (victim Gladiator, no DI, -1 = not by 300 %)\n" + "\n".join(lines))
+
+
+## The lowest whole % from 0 to 300 at which fighter 0's throw `dir` KOs fighter 1 before his hitstun ends, or -1.
+## `edge`: the thrower stands so that the throw sends him out over the right edge, the victim 16 px in front of him.
+func _lowest_throw_ko(dir: int, edge: bool, queue: int) -> int:
+	if not _throw_kos(dir, edge, queue, 300):
+		return -1
+	var lo := 0
+	var hi := 300
+	while lo < hi:
+		var mid: int = (lo + hi) / 2
+		if _throw_kos(dir, edge, queue, mid):
+			hi = mid
+		else:
+			lo = mid + 1
+	return lo
+
+
+func _throw_kos(dir: int, edge: bool, queue: int, percent: int) -> bool:
+	var a: Fighter = sim.fighters[0]
+	var t: Fighter = sim.fighters[1]
+	var angle: int = a._moves.grab.throws[dir][3]  # degrees, the way he faces; 361 = forward
+	var facing: int = 1 if angle == 361 or Fixed.icos(angle * 100) >= 0 else -1  # so that the throw sends him right
+	var floor_px: int = sim.stage.floor_y / Fighter.SUB
+	var ax: int = 240
+	if edge:
+		ax = sim.stage.floor_right / Fighter.SUB - (Fighter.HOLD_X + 1 if facing == 1 else 1)
+	for f: Fighter in [a, t]:
+		f.spawn(ax, floor_px)
+		f.lives = 9
+		f.ground = 0
+		f.state = S.IDLE
+		f.invincibility = 0
+	a.facing = facing
+	a.stale = queue
+	a.state = S.THROW
+	a.grab_kind = dir
+	a.partner = 2
+	t.x = a.x + facing * Fighter.HOLD_X * Fighter.SUB
+	t.facing = -facing
+	t.state = S.HELD
+	t.partner = 1
+	t.percent = percent * 1000
+	sim._throw_release(0, 1)
+	for k in 400:
+		_step()
+		if not _events("ko").is_empty():
+			return true
+		if (t.state != S.TUMBLE and t.state != S.HITSTUN) or t.stun == 0:
+			return false
+	return false

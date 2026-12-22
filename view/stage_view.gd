@@ -4,7 +4,9 @@ extends Node2D
 ## view px, behind the fighters and the effects. A layer with `scroll` or `scroll_y` moves that many px a game frame and
 ## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `trial` true draws it only with
 ## TRIAL_LOOKS on, false only with it off (layers()); `parallax` is its share of the camera's move and zoom
-## (look()). The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
+## (look()). `follow`: k draws it moved with thin platform k (the moving one: Stage.MOVING); `frames`: {"cells": n,
+## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it.
+## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
 const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp"]  # the stage select's order: the Tempest's maps first, then the original
@@ -15,6 +17,11 @@ const SHAKE_PAD := 12.0  # px the screen shake moves the world at most: a layer'
 ## The swarm's trial looks (tools/art/stages/stage_touches.py): haze behind the causeway's fighters, softer petals on the
 ## castle, drifting dust on the colosseum and blown snow on the fjord. Off until the owner has seen the before and after.
 const TRIAL_LOOKS := false
+
+## The view's own copy of the layout, for the layers that follow a platform: never the sim's, which only the sim
+## moves. Its `hazards` is set as the sim's stage's is.
+var stage := Stage.new()
+var _rest := PackedInt32Array()  # each thin platform's left end as built, sub-pixels
 
 
 ## Stage `id`'s stage.json, or {} if it cannot be read.
@@ -53,6 +60,7 @@ func show_stage(id: String) -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
+	use_layout(id)
 	var drawn: Array = layers(id)
 	for n in drawn.size():
 		var l: Dictionary = drawn[n]
@@ -70,10 +78,24 @@ func show_stage(id: String) -> void:
 	at_frame(0)
 
 
+## The layout the following layers go by: stage `id`'s. The hazards setting stays.
+func use_layout(id: String) -> void:
+	var hazards: bool = stage.hazards
+	stage = Stage.new(id)
+	stage.hazards = hazards
+	_rest.clear()
+	for p in stage.platforms:
+		_rest.append(p.x)
+
+
 ## Moves and fades the layers to game frame `f`: they follow the sim, so a pause stops them.
 func at_frame(f: int) -> void:
+	stage.at_frame(maxi(f - 1, 0))  # the sim's last step, the one that made frame f, had the platform there
 	for c in get_children():
-		(c as Layer).at_frame(f)
+		var layer := c as Layer
+		layer.at_frame(f)
+		if layer.follow >= 0 and layer.follow < _rest.size():
+			layer.carry((stage.platforms[layer.follow].x - _rest[layer.follow]) * 2.0 / Stage.SUB)  # 2 art px a world px
 
 
 ## The loaded Truce's shade behind the two it holds: `tex` centred on `at` (view px), behind the floor and the fighters.
@@ -112,7 +134,11 @@ class Layer extends Node2D:
 	var dark: Texture2D = null
 	var dark_at := Vector2.ZERO
 	var dark_strength := 0.0
+	var follow: int  # the thin platform it is drawn with, -1 = none
+	var cells: int  # the cells of its strip, side by side; 1 = one picture
+	var ticks: int  # game frames a cell shows
 	var _shift := Vector2.ZERO
+	var _cell := 0
 
 	func _init(t: Texture2D, l: Dictionary, first: bool) -> void:
 		tex = t
@@ -124,13 +150,30 @@ class Layer extends Node2D:
 		# The plate is painted with the stage block in it (the approved map's look): it moves and zooms with the world,
 		# so the block and the gameplay platform stay one image. The owner: "the stage is doubled".
 		parallax = 1.0 if first else float(l.get("parallax", 1.0))
+		follow = int(l.get("follow", -1))
+		var strip: Dictionary = l.get("frames", {})
+		cells = maxi(int(strip.get("cells", 1)), 1)
+		ticks = maxi(int(strip.get("ticks", 1)), 1)
+
+	## One cell's size: the whole picture without `frames`.
+	func cell_size() -> Vector2:
+		return Vector2(tex.get_width() / cells, tex.get_height())
+
+	## Art px its platform has moved from its rest place.
+	func carry(px: float) -> void:
+		if px != _shift.x:
+			_shift.x = px
+			queue_redraw()
 
 	func at_frame(f: int) -> void:
+		if cells > 1 and (f / ticks) % cells != _cell:
+			_cell = (f / ticks) % cells
+			queue_redraw()
 		if not pulse.is_empty():
 			var wave: float = 0.5 + 0.5 * sin(TAU * (f / float(pulse.period) + float(pulse.phase)))
 			modulate.a = float(pulse.min) + (float(pulse.max) - float(pulse.min)) * wave
 		if move != Vector2.ZERO:
-			_shift = Vector2(fposmod(move.x * f, tex.get_width()), fposmod(move.y * f, tex.get_height()))
+			_shift = Vector2(fposmod(move.x * f, cell_size().x), fposmod(move.y * f, cell_size().y))
 			queue_redraw()
 
 	func _draw() -> void:
@@ -142,24 +185,28 @@ class Layer extends Node2D:
 			return
 		if dark_strength > 0.0:
 			draw_texture(dark, dark_at - dark.get_size() / 2.0, Color(1, 1, 1, dark_strength))
-		var size: Vector2 = tex.get_size()
+		var size: Vector2 = cell_size()
 		for pad: Array in pads():
 			draw_texture_rect_region(tex, pad[0], pad[1])
 		for ox: float in ([-size.x, 0.0, size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn a tile
 			for oy: float in ([-size.y, 0.0, size.y] if move.y != 0.0 else [0.0]):  # each side, so the shake finds no edge
-				draw_texture(tex, at + _shift + Vector2(ox, oy))
+				if cells > 1:
+					draw_texture_rect_region(tex, Rect2(at + _shift + Vector2(ox, oy), size), Rect2(Vector2(_cell * size.x, 0), size))
+				else:
+					draw_texture(tex, at + _shift + Vector2(ox, oy))
 
 	## A still layer's edges that reach the screen's edges, each as [where, its edge row or column of the picture]: drawn
 	## stretched SHAKE_PAD px further out, so the shake shows no notch where the picture ends (attack audit #62).
 	func pads() -> Array:
-		if move != Vector2.ZERO or plate:
+		if move != Vector2.ZERO or plate or follow >= 0:
 			return []
-		var size: Vector2 = tex.get_size()
+		var size: Vector2 = cell_size()
+		var x0: float = _cell * size.x  # the shown cell's left column in the strip
 		var out := []
 		if at.x <= 0.0:
-			out.append([Rect2(at.x - SHAKE_PAD, at.y, SHAKE_PAD, size.y), Rect2(0, 0, 1, size.y)])
+			out.append([Rect2(at.x - SHAKE_PAD, at.y, SHAKE_PAD, size.y), Rect2(x0, 0, 1, size.y)])
 		if at.x + size.x >= SCREEN.x:
-			out.append([Rect2(at.x + size.x, at.y, SHAKE_PAD, size.y), Rect2(size.x - 1, 0, 1, size.y)])
+			out.append([Rect2(at.x + size.x, at.y, SHAKE_PAD, size.y), Rect2(x0 + size.x - 1, 0, 1, size.y)])
 		if at.y + size.y >= SCREEN.y:
-			out.append([Rect2(at.x, at.y + size.y, size.x, SHAKE_PAD), Rect2(0, size.y - 1, size.x, 1)])
+			out.append([Rect2(at.x, at.y + size.y, size.x, SHAKE_PAD), Rect2(x0, size.y - 1, size.x, 1)])
 		return out

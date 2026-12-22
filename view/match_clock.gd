@@ -6,6 +6,7 @@ extends RefCounted
 const CLOCK := true  # false: no TIME picker and no clock, every match is untimed as before
 const MINUTES: PackedInt32Array = [0, 3, 5, 8]  # the picker's steps; 0 = off
 const LOW := 10  # the clock turns gold for its last seconds
+const FINAL := 5  # its last seconds are counted mid-screen, as the start is (view/hud.gd); 0: they are not
 
 static var minutes := 0  # the last pick, kept for the next match as the stocks are (view/main.gd)
 
@@ -32,6 +33,15 @@ static func seconds_left(sim: Sim) -> int:
 		return -1
 	var left: int = maxi(sim.time_frames - maxi(sim.frame, Sim.START_COUNT - Sim.GO_FRAMES), 0)
 	return (left + 59) / 60
+
+
+## The last FINAL seconds as the HUD counts them: ["5", age] down to ["1", age], `age` the sim frames that numeral has
+## shown, 60 each; ["", 0] before them, once the time is out, and for a match without a limit.
+static func final_count(sim: Sim) -> Array:
+	var left: int = sim.time_frames - sim.frame if sim != null and sim.time_frames > 0 else 0
+	if left <= 0 or left > FINAL * 60 or sim.frame < Sim.START_COUNT - Sim.GO_FRAMES:
+		return ["", 0]
+	return [str((left + 59) / 60), (FINAL * 60 - left) % 60]
 
 
 ## "4:59", or "" for a match without a limit.

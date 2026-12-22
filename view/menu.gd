@@ -1,7 +1,7 @@
 class_name Menu
 extends CanvasLayer
 ## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
-## (view/controls_screen.gd). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
+## (view/controls_screen.gd), Solo and Archive (two plain lists that open over it). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
 ## its release, like the stage select; here and on the pause the bottom one does too (an Xbox pad's A, play audit #12).
 ## Its helpers below also build the pause panel and the controls screen. Esc or the pad's Back: the title (back).
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
@@ -15,10 +15,13 @@ signal back
 signal training  # view/training.gd
 signal how  # view/moves_screen.gd: how to play, and every fighter's moves
 signal credits  # view/credits_screen.gd
+signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/solo_screen.gd holds which)
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
 const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm"
+const LIST_KEYS := KEYS_HINT + "      Esc: back"  # a ListScreen's hints
+const LIST_PAD := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
 
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
@@ -34,7 +37,14 @@ var _first: Button = null
 
 func _init() -> void:
 	var box: VBoxContainer = panel(self, "", 46, 0.0, true)
-	_first = add_button(box, "Local play", local.emit)
+	var play := HBoxContainer.new()  # Solo and, by Quit, Archive share a row: the column is as tall as it was. Both open over this menu (over())
+	box.add_child(play)
+	_first = add_button(play, "Local play", local.emit)
+	_first.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_button(play, "Solo", func() -> void:
+		var list := SoloScreen.new()
+		list.play.connect(solo.emit)
+		over(self, list)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var alone := HBoxContainer.new()  # two to a row: the column stays on the screen
 	box.add_child(alone)
 	add_button(alone, "Training", training.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -55,8 +65,11 @@ func _init() -> void:
 	add_button(about, "Controls and sound", controls.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL  # the volumes and full screen are on that screen too
 	if CreditsScreen.SHOWN:
 		add_button(about, "Credits", credits.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var last := HBoxContainer.new()
+	box.add_child(last)
+	add_button(last, "Archive", func() -> void: over(self, ArchiveScreen.new())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not web:
-		add_button(box, "Quit", func() -> void: get_tree().quit())
+		add_button(last, "Quit", func() -> void: get_tree().quit()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_why)
 	_why.visible = not online  # else until a code is refused: no empty line under the menu
 	_why.text = NO_ONLINE
@@ -79,15 +92,24 @@ func _input(event: InputEvent) -> void:
 		Tempest.Sound.play("back")
 		back.emit()
 		return
-	var nav := pad != null and pad.pressed  # a move, confirm or pad press with no button focused (a click on the
-	for action: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_focus_next"]:
-		nav = nav or event.is_action_pressed(action)  # backdrop drops it): the first button again, F11 untouched
-	if nav and get_viewport().gui_get_focus_owner() == null:
-		get_viewport().set_input_as_handled()
-		_first.grab_focus()
+	if refocus(event, get_viewport(), _first):
 		return
 	wasd(event, get_viewport())
 	_armed = pad_confirm(event, get_viewport(), _armed, true)
+
+
+## A move, confirm or pad press with no button focused (a click on the backdrop drops it): `first` again, F11 untouched.
+## True when the press was used up so.
+static func refocus(event: InputEvent, view: Viewport, first: Button) -> bool:
+	var pad := event as InputEventJoypadButton
+	var nav := pad != null and pad.pressed
+	for action: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_focus_next"]:
+		nav = nav or event.is_action_pressed(action)
+	if not nav or first == null or view.gui_get_focus_owner() != null:
+		return false
+	view.set_input_as_handled()
+	first.grab_focus()
+	return true
 
 
 ## A screen on layer 10 with a centred column under a title: the menu, the pause panel, the controls screen.
@@ -124,6 +146,81 @@ static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0
 		if not art:  # the tall Controls column has no room for it
 			box.add_child(Tempest.divider(220))
 	return box
+
+
+## A plain list under a title on the menu's backdrop, no frame: Solo, Archive, Records (view/solo_screen.gd,
+## archive_screen.gd, records_screen.gd). Esc, the pad's Back or its bottom button: back; its right button confirms.
+class ListScreen extends CanvasLayer:
+	signal back
+
+	var box: VBoxContainer
+	var _armed: BaseButton = null
+	var _first: Button = null
+
+	func _init(title: String) -> void:
+		box = Menu.panel(self, title, 30, 0.55, true)
+		box.add_theme_constant_override("separation", 5)  # the Trials rows end above the hint bar
+		add_child(Menu.HintBar.new(Menu.LIST_KEYS, Menu.LIST_PAD))
+
+	func _ready() -> void:
+		var buttons: Array[Node] = box.find_children("*", "Button", true, false)
+		if not buttons.is_empty():
+			_first = buttons[0]
+			_first.grab_focus()
+
+	func row(text: String, pressed := Callable()) -> Button:
+		var b := Button.new()
+		b.text = text
+		if pressed.is_valid():
+			b.pressed.connect(pressed)
+		box.add_child(b)
+		return b
+
+	func line(text: String, colour := Tempest.CREAM, parent: Node = null) -> Label:
+		var l := Label.new()
+		l.text = text
+		l.add_theme_font_size_override("font_size", 15)
+		l.add_theme_color_override("font_color", colour)
+		(parent if parent != null else box).add_child(l)
+		return l
+
+	func _input(event: InputEvent) -> void:
+		if is_queued_for_deletion():
+			return
+		var key := event as InputEventKey
+		var button := event as InputEventJoypadButton
+		if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
+			get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press a row as well
+			if event.is_pressed() and not event.is_echo():
+				Tempest.Sound.play("back")
+				back.emit()
+			return
+		if Menu.refocus(event, get_viewport(), _first):
+			return
+		Menu.wasd(event, get_viewport())
+		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+
+
+## Opens `sub` over `screen` (the menu, or a list): what is under it is hidden and deaf until sub's `back`, which
+## closes it and gives the focus back. sub is screen's child, so whoever frees the screen frees it too.
+static func over(screen: CanvasLayer, sub: CanvasLayer) -> void:
+	var focused: Control = screen.get_viewport().gui_get_focus_owner() if screen.is_inside_tree() else null  # before hide() drops it
+	var hidden: Array[CanvasItem] = []
+	for c in screen.get_children():
+		if c is CanvasItem and c.visible:
+			hidden.append(c)
+			c.hide()
+	screen.set_process_input(false)
+	sub.layer = screen.layer + 1
+	screen.add_child(sub)
+	var close := func() -> void:
+		sub.queue_free()
+		for c in hidden:
+			c.show()
+		screen.set_process_input(true)
+		if is_instance_valid(focused):
+			focused.grab_focus()
+	sub.connect(&"back", close, CONNECT_ONE_SHOT)
 
 
 static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
@@ -191,6 +288,7 @@ static func is_back(event: InputEvent) -> bool:
 
 
 static var on_pad := false  # the last device used was a pad: every hint bar opens on it, not only the one that saw it
+static var last_pad := -1  # that pad: the hint bars name its buttons as it prints them (Bindings.pad_words)
 
 
 ## A line of hints along a screen's foot (`top`: its head, clear of the HUD's cards): `keys` until a pad is used, then
@@ -214,11 +312,11 @@ class HintBar extends Label:
 	func set_texts(on_keys: String, on_pad_text: String) -> void:
 		keys = on_keys
 		pad = on_pad_text
-		text = pad if Menu.on_pad else keys
+		text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
 
 	func _input(event: InputEvent) -> void:
 		if Menu.saw(event):
-			text = pad if Menu.on_pad else keys
+			text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
 
 
 ## Notes the device an event came from (on_pad), for every hint; false for one that says nothing (the mouse moving, a
@@ -227,6 +325,7 @@ static func saw(event: InputEvent) -> bool:
 	var stick := event as InputEventJoypadMotion
 	if event is InputEventJoypadButton or (stick != null and absf(stick.axis_value) > 0.5):
 		on_pad = true
+		last_pad = event.device
 	elif event is InputEventKey or event is InputEventMouseButton:
 		on_pad = false
 	else:

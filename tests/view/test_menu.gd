@@ -146,3 +146,40 @@ func test_w_a_s_d_move_the_focus_but_not_while_typing() -> void:
 	m._code.grab_focus()
 	m._input(s)
 	assert_eq(get_viewport().gui_get_focus_owner(), m._code, "in the code field S is a letter")
+
+
+## Smash plan part 7: Solo and Archive are on the menu, two plain lists that open over it; under one the menu is hidden
+## and deaf, and its back gives the menu and its focus back. A pick on the Solo list is the menu's `solo`.
+func test_solo_and_archive_open_over_the_menu() -> void:
+	var m: Menu = add_child_autofree(Menu.new())
+	watch_signals(m)
+	assert_true(_has(m, "Solo") and _has(m, "Archive"))
+	await wait_process_frames(2)
+	var frame: Control = m.find_children("*", "PanelContainer", true, false)[0]
+	assert_lt(frame.size.y, 540.0, "the column with its new buttons is still on the screen")
+	var solo: Button = null
+	for b: Button in m.find_children("*", "Button", true, false):
+		solo = b if b.text == "Solo" else solo
+	solo.grab_focus()
+	solo.pressed.emit()
+	var list: SoloScreen = m.get_child(m.get_child_count() - 1)
+	assert_eq(list.layer, m.layer + 1)
+	assert_false(solo.is_visible_in_tree(), "the menu's rows are hidden under the list")
+	assert_false(m.is_processing_input(), "and it hears no key")
+	for b: Button in list.find_children("*", "Button", true, false):
+		if b.text == "Endless":
+			b.pressed.emit()
+	assert_signal_emitted(m, "solo")
+	assert_eq(SoloScreen.kind(), "horde")
+	SoloScreen.leave()
+	get_viewport().gui_release_focus()  # a click on the backdrop
+	var down := InputEventKey.new()
+	down.keycode = KEY_DOWN
+	down.physical_keycode = KEY_DOWN
+	down.pressed = true
+	list._input(down)
+	assert_true(get_viewport().gui_get_focus_owner() == list._first and list._first != null, "the next key has the list's first row again")
+	list.back.emit()
+	assert_true(solo.is_visible_in_tree() and m.is_processing_input(), "back: the menu again")
+	assert_eq(m.get_viewport().gui_get_focus_owner(), solo, "with the focus where it was")
+	assert_true(list.is_queued_for_deletion())

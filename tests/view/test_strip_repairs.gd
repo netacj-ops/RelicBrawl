@@ -76,17 +76,31 @@ func test_a_trail_that_lay_off_its_blow_stays_hidden() -> void:
 	assert_true(r.slash.visible, "a move outside the list keeps its trail")
 
 
-## content/moves/short_sword.json "taunt": the button raises his sword (drawings pasted from his victory), to its end.
-func test_the_gladiator_taunts_for_as_long_as_his_strip() -> void:
-	var sim := Sim.new(2, 1, 3, Tuning.from_file(), Moves.from_file(), PackedStringArray(["gladiator", "gladiator"]), "colosseum")
-	sim.start_left = 0
-	var none := InputFrame.NEUTRAL
-	for k in 20:
-		sim.step(PackedInt32Array([none, none]))
-	sim.step(PackedInt32Array([InputFrame.pack(InputFrame.TAUNT, 0, 0), none]))
-	var f: Fighter = sim.fighters[0]
-	assert_eq(f.state, Fighter.State.TAUNT, "the taunt button, standing free")
-	var p := FramePlayer.new("gladiator")
-	add_child_autofree(p)
-	assert_true(p.play("taunt", 0), "art/frames/gladiator/taunt.png")
-	assert_eq(int(p.anims.get("taunt", {}).get("len", 0)), f._moves.taunt, "the strip is as long as the taunt")
+## "taunt" in short_sword.json, katana.json and longsword.json: the button raises his sword (drawings pasted from his
+## own victory, whole), to its end. The Ronin's and the Knight's are smash part 6.8.
+func test_the_gladiator_the_ronin_and_the_knight_taunt_for_as_long_as_their_strips() -> void:
+	for who: String in ["gladiator", "ronin", "knight"]:
+		var sim := Sim.new(2, 1, 3, Tuning.from_file(), Moves.from_file(), PackedStringArray([who, "gladiator"]), "colosseum")
+		sim.start_left = 0
+		var none := InputFrame.NEUTRAL
+		for k in 20:
+			sim.step(PackedInt32Array([none, none]))
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.TAUNT, 0, 0), none]))
+		var f: Fighter = sim.fighters[0]
+		assert_eq(f.state, Fighter.State.TAUNT, who + ": the taunt button, standing free")
+		assert_between(f._moves.taunt, 1, 60, who + ": a second at most")
+		var p := FramePlayer.new(who)
+		add_child_autofree(p)
+		assert_true(p.play("taunt", 0), "art/frames/%s/taunt.png" % who)
+		assert_eq(int(p.anims.get("taunt", {}).get("len", 0)), f._moves.taunt, who + ": the strip is as long as the taunt")
+		for k in f._moves.taunt:
+			sim.step(PackedInt32Array([none, none]))
+		assert_ne(f.state, Fighter.State.TAUNT, who + ": then he is free again")
+		if who != "gladiator":  # pasted whole: every drawing of the taunt is one of his victory's
+			var won := p.strip("victory").get_image()
+			var cells: Array = []
+			for i in int(p.anims.victory.frames):
+				cells.append(won.get_region(Rect2i(i % 16 * 256, i / 16 * 160, 256, 160)).get_data())
+			for i in int(p.anims.taunt.frames):
+				assert_true(cells.has(_cell(p, "taunt", i).get_data()) or cells.has(p.strip("taunt").get_image().get_region(Rect2i(i % 16 * 256, i / 16 * 160, 256, 160)).get_data()),
+					"%s taunt drawing %d is a victory drawing" % [who, i])

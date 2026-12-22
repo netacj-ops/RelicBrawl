@@ -10,7 +10,7 @@ const ROOMS := "wss://relic-brawl-rooms.scratch-2026-11-27-0a6e7c.workers.dev"
 const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped. Real time, not ticks: after a
 # hitch the game runs several ticks a frame to catch up, and they must not count as silence
 const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
-const TIME_MAX := 60 * 3600 + Sim.START_COUNT  # the longest time limit a start message may carry: an hour and the countdown
+const TIME_MAX := 60 * 3600  # the longest time limit (MatchRules.time): an hour
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
 ## Physics ticks one frame may run to catch up, online (Godot's default is 8). A 4-player rollback can take most of
 ## a frame (the audit's #22); 8 of them in one frame on the single-threaded web build make that frame so long that
@@ -33,8 +33,13 @@ var session: Rollback = null  # null until the match starts; a new one for each 
 var me := -1  # this player's number in the match
 var status := ""  # what the lobby is doing, for the screen
 var stage_id: String = StageView.IDS[0]  ## the host sets his pick before the start; guests get it in the start message, and every sim is built on it
-var lives := 0  ## the room's stocks, the host's pick as the stage is: 0 = the tuning's. Guests get it in the start message
-var time_frames := 0  ## the room's time limit (Sim.time_frames), the same way: 0 = none
+var rules := MatchRules.new()  ## the room's rules, the host's as the stage is: every start (a rematch and a decider too) carries them whole, guests take them clamped
+var lives: int:  ## the room's stocks (rules.lives): 0 = the tuning's
+	get: return rules.lives
+	set(v): rules.lives = clampi(v, 0, StageSelect.STOCKS_MAX)  # capped as a guest caps them: lives=150 on the command line must not split host and guests
+var time_frames: int:  ## the room's time limit as Sim.time_frames counts it, the countdown in it (rules.time has none): 0 = no clock
+	get: return rules.time + Sim.START_COUNT - Sim.GO_FRAMES if rules.time > 0 else 0
+	set(v): rules.time = clampi(v - Sim.START_COUNT + Sim.GO_FRAMES, 0, TIME_MAX)
 var fighter := "gladiator"  ## this player's pick (content/fighters): guests tell the host, whose start message carries every seat's
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
@@ -42,6 +47,7 @@ var names := PackedStringArray()  # the last start's, one per seat, each cleaned
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
 var ping_ms := -1  # the worst round trip among the players
+var alt := -1  ## the colour he picked for his fighter, 0 to 3 (MatchRules.alts), -1 = dealt out; carried like his fighter
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
@@ -61,8 +67,11 @@ var _has: Dictionary = {}  # and guest seat -> the fighters he has read
 var room_picks := PackedStringArray()  # everyone's fighters as the host last told, for the view to read; the host's own list
 var has := Sim.fighter_list()  # the fighters this player has read: all, for a game with no view; view/main.gd empties it and fills it
 var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
+var _alts: Dictionary = {}  # and guest seat -> the colour he picked
 var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
-var _setup: Dictionary = {}  # the match's seed, delay, seats, stage, fighters and lives: with the inputs, a full replay
+var _room_start := PackedInt32Array()  # the host's: rules.start and rules.teams as picked, for the next lobby; _reseat() cuts them to who plays
+var _room_teams := PackedInt32Array()
+var _setup: Dictionary = {}  # the match's seed, delay, seats, stage, fighters and rules: with the inputs, a full replay
 var _host_seen := false
 var _start_wanted := false  # the host pressed Enter while someone was still connecting
 var _said_ready := 0
@@ -126,7 +135,7 @@ func tick(local_input: int) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
-				for told: Dictionary in [_links, _picks, _names, _has]:  # nor is he ready by what they said
+				for told: Dictionary in [_links, _picks, _names, _has, _alts]:  # nor is he ready by what they said
 					told.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
@@ -168,7 +177,7 @@ func _tell_picks(others: PackedInt32Array) -> void:
 	room_picks = PackedStringArray(_picked())
 	if _ticks % 30 == 2:
 		for seat in others:
-			_tell(seat, {"picks": Array(room_picks)})
+			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict()})
 
 
 ## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
@@ -248,9 +257,11 @@ func _to_lobby() -> void:
 	session = null
 	me = -1
 	_seats = PackedInt32Array()
+	rules.start = _room_start.duplicate()
+	rules.teams = _room_teams.duplicate()
 	fighters = PackedStringArray()
 	names = PackedStringArray()
-	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _their_pings, _since, _pings]:
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _their_pings, _since, _pings]:
 		told.clear()
 	_reopened = false
 	_start_wanted = false
@@ -280,6 +291,7 @@ func _lobby(others: PackedInt32Array) -> void:
 				_picks.erase(seat)
 				_has.erase(seat)
 				_names.erase(seat)
+				_alts.erase(seat)
 				_their_pings.erase(seat)
 		_tell_picks(others)
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
@@ -314,7 +326,7 @@ func _lobby(others: PackedInt32Array) -> void:
 	if 0 in others:
 		_host_seen = true
 		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
-			_tell(0, {"links": others.size(), "fighter": fighter, "has": Array(has), "name": player_name, "ping": ping_ms})
+			_tell(0, {"links": others.size(), "fighter": fighter, "has": Array(has), "name": player_name, "alt": alt, "ping": ping_ms})
 		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
 			quality(ping_ms), KEEP_IN_FRONT]
 	elif _host_seen:
@@ -380,6 +392,7 @@ func _reopen() -> void:
 		_picks.erase(seat)
 		_has.erase(seat)
 		_names.erase(seat)
+		_alts.erase(seat)
 		_heard.erase(seat)  # a rejoin on his seat is heard afresh
 
 
@@ -507,18 +520,50 @@ func _start(others: PackedInt32Array) -> void:
 		return
 	var picks := PackedStringArray()  # mine, else the last match's (a rematch, maybe without the host), else his lobby pick
 	var called := PackedStringArray()  # the names, the same way
+	var worn := PackedInt32Array()  # and the colours; two alike on one fighter: the lower seat keeps it (view/main.gd alt_swap)
 	for seat: int in seats:
 		var last: int = _seats.find(seat)
 		var again: bool = last >= 0 and last < fighters.size() and not _gone.has(seat)  # a rejoined seat: his new pick
 		picks.append(fighter if seat == net.me else (fighters[last] if again else _picks.get(seat, "gladiator")))
 		called.append(PlayerNames.clean(player_name) if seat == net.me else (names[last] if again and last < names.size() else
 			_names.get(seat, "")))
+		worn.append(rules.alts[last] if again and last < rules.alts.size() else (alt if seat == net.me else _alts.get(seat, -1)))
+	if rules.sudden and seats != Array(_seats):  # a decider's seats are the last match's fighters: someone came or went, so a plain rematch
+		rules.sudden = false
+		rules.seats = PackedInt32Array()
+	if _seats.is_empty():  # the room's first match
+		_room_start = rules.start.duplicate()
+		_room_teams = rules.teams.duplicate()
+	_reseat(seats)
+	rules.alts = worn
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": _delay(seats),
 		"match": _match % 255 + 1, "seats": seats, "stage": stage_id, "fighters": Array(picks), "names": Array(called),
-		"lives": lives, "time": time_frames}
+		"rules": rules.to_dict()}
 	for seat in others:
 		_tell(seat, start)
 	_begin(start.start, start.delay, start.match, PackedInt32Array(seats), picks, called)
+
+
+## The rules' lists go by place in the match. When someone came or went since the last one, who stayed keeps his start
+## damage and team at his new place; a newcomer starts at 0 %, in the smaller team. The colours: _start().
+func _reseat(seats: Array) -> void:
+	if _seats.is_empty() or seats == Array(_seats):
+		return
+	var old: Array = seats.map(func(seat: int) -> int: return _seats.find(seat))
+	rules.start = _moved(rules.start, old, 0)
+	rules.teams = _moved(rules.teams, old, -1)
+	for i in rules.teams.size():
+		if rules.teams[i] < 0:
+			rules.teams[i] = int(rules.teams.count(0) > rules.teams.count(1))
+
+
+## `list` with the value of each place in `old`; `none` for a place it has not. An empty list (not in use) stays empty.
+static func _moved(list: PackedInt32Array, old: Array, none: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if not list.is_empty():
+		for place: int in old:
+			out.append(list[place] if place >= 0 and place < list.size() else none)
+	return out
 
 
 ## The input delay for a match of these seats: the host's choice, else from the worst round trip any of them reported.
@@ -549,17 +594,14 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
 	_setup = {"seed": seed_value, "delay": delay, "seats": Array(seats), "stage": stage_id, "fighters": Array(picks),
-		"lives": rules()[0], "time": rules()[1], "start_left": Sim.START_COUNT}
-	var sim := Sim.new(seats.size(), seed_value, rules()[0], _tuning, _moves, picks, stage_id, rules()[1])
+		"rules": rules.to_dict(), "start_left": Sim.START_COUNT}
+	var sim := Sim.new(seats.size(), seed_value, _tuning.lives, _tuning, _moves, picks, stage_id, 0, rules)
 	sim.start_left = Sim.START_COUNT  # the countdown, before the first saved state: every peer and rollback holds the same frames
 	session = Rollback.new(sim, me, delay)
 	session.match_id = match_id
 	session.bot = _bot
-
-
-## The match's [stocks, time limit]: the host's picks, or the tuning's stocks and no clock.
-func rules() -> PackedInt32Array:
-	return PackedInt32Array([mini(lives, StageSelect.STOCKS_MAX) if lives > 0 else _tuning.lives, time_frames])  # capped as a guest caps them: lives=150 on the command line must not split host and guests
+	rules.sudden = false  # a decider is one match: whoever starts the next one, it is played by the room's rules again
+	rules.seats = PackedInt32Array()
 
 
 func _tell(seat: int, msg: Dictionary) -> void:
@@ -596,6 +638,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		_picks[seat] = msg.fighter
 	if msg.get("name") is String:
 		_names[seat] = PlayerNames.clean(msg.name)
+	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, 3)
 
 
 ## A control message from another player's machine: every field is checked before use.
@@ -604,6 +647,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 		_their_pings[seat] = clampi(int(msg.ping), 0, 5000)
 	if seat == 0 and net.me != 0 and msg.get("picks") is Array:
 		var known: PackedStringArray = Sim.fighter_list()
+		if msg.get("rules") is Dictionary:  # the host's rules, for the lobby to show
+			rules = MatchRules.from_dict(msg.rules)
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 8).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:
@@ -678,11 +723,9 @@ func _take_start(msg: Dictionary) -> void:
 	if not (stage is String and stage in StageView.IDS):
 		return
 	stage_id = stage
-	# the room's rules, from another player's machine: kept inside what the stage select offers; none (an older host) = the tuning's stocks, no clock
-	lives = clampi(int(msg.lives), 0, StageSelect.STOCKS_MAX) if msg.get("lives") is float else 0
-	time_frames = clampi(int(msg.time), 0, TIME_MAX) if msg.get("time") is float else 0
-	if time_frames <= Sim.START_COUNT - Sim.GO_FRAMES:  # a limit that ends in the countdown is no match: none
-		time_frames = 0
+	# the room's rules, from another player's machine: every value clamped (MatchRules.from_dict); none = the game without rules
+	var told_rules: Variant = msg.get("rules")
+	rules = MatchRules.from_dict(told_rules if told_rules is Dictionary else {})
 	_begin(int(msg.start) & 0x7FFFFFFF, clampi(int(msg.delay), 0, 4), clampi(int(msg.match), 1, 255), seats, picks, called)
 
 

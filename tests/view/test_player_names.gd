@@ -8,7 +8,7 @@ func before_each() -> void:
 	_real_path = PlayerNames.path
 	PlayerNames.path = "user://test_names_%d.json" % OS.get_process_id()
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
-	PlayerNames._typed = PackedStringArray(["", "", "", ""])
+	PlayerNames.names = PlayerNames.PRESETS.slice(1)
 
 
 func after_each() -> void:

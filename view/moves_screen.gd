@@ -10,6 +10,7 @@ signal back
 signal turned(id: String)  # another page is open: view/main.gd lets the last one's art go
 
 const HOW := ""  # the tab of the rules; the others are fighters' names (content/fighters)
+const TIPS := "tips"  # the tab after it: the general tips of content/tips.json (VersusScreen.tips), in two columns
 const REST := 24  # frames he stands between two moves
 const KEYS_HINT := "Arrows: choose a page      Enter: open      Esc: back"
 const PAD_HINT := "D-pad or stick: choose a page      Right button: open      Bottom button: back"
@@ -36,8 +37,8 @@ func _init(fighter := HOW, who := 0) -> void:
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(tabs)
-	for id: String in PackedStringArray([HOW]) + Sim.fighter_list():
-		var b: Button = Menu.add_button(tabs, "Rules" if id == HOW else FighterSelect.shown(id), show_page.bind(id))
+	for id: String in PackedStringArray([HOW, TIPS]) + Sim.fighter_list():
+		var b: Button = Menu.add_button(tabs, "Rules" if id == HOW else ("Tips" if id == TIPS else FighterSelect.shown(id)), show_page.bind(id))
 		b.toggle_mode = true
 		_tabs[id] = b
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -89,7 +90,16 @@ func show_page(id: String) -> void:
 	_shown.clear()
 	_t = 0
 	_keys.text = keys_line(player)
-	_keys.visible = page != HOW and _keys.text != ""
+	_keys.visible = not page in [HOW, TIPS] and _keys.text != ""
+	if page == TIPS:
+		var general: Array = VersusScreen.tips().general
+		for half in 2:
+			var column := VBoxContainer.new()
+			column.add_theme_constant_override("separation", 5)
+			for n in range(half * ((general.size() + 1) / 2), general.size() if half == 1 else (general.size() + 1) / 2):
+				column.add_child(_label(String(general[n]), 14, Tempest.CREAM, 433))
+			_body.add_child(column)
+		return
 	if page == HOW:
 		var rules := VBoxContainer.new()
 		rules.add_theme_constant_override("separation", 5)

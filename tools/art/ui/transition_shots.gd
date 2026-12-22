@@ -24,6 +24,7 @@ func _run() -> void:
 	await _wait(300)  # the recorded fight behind the logo
 	game.title.start.emit()
 	await _wait(24)
+	game.ask_rules = false  # straight to the fighter select
 	game.menu.local.emit()
 	await _wait(24)
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))

@@ -82,6 +82,9 @@ func _air() -> void:
 		stool_wait = STOOL_WAIT
 		_stooled = _stool
 		_become(State.AIR)
+	elif WALL_JUMP and _wall != 0 and state == State.AIR and wall_jumps < WALL_JUMP_MAX and not _probe \
+			and vx * _wall * 2 < _t.air_speed and _dash_flick(_wall):  # not leaving the wall already: a late flick is no second one
+		_wall_jump(_wall)  # a flick away from the wall he touches
 	elif jumps_left > 0 and (_use(InputFrame.JUMP) or _stick_jump()):
 		jumps_left -= 1
 		vy = -_t.air_jump
@@ -169,6 +172,8 @@ func _hitstun() -> void:
 		elif kb_speed == 0:
 			vx = _approach(vx, 0, _t.air_friction)
 	elif state == State.TUMBLE:
+		if _dash_flick(-1) or _dash_flick(1):
+			_enter(State.AIR)  # a sideways flick ends the tumble: he falls as ever and lands on his feet
 		_air()
 	elif ground >= 0:
 		_enter(State.IDLE)

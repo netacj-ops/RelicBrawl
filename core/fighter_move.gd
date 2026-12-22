@@ -22,8 +22,8 @@ func _ground_control() -> void:
 				_dash()
 		State.TURN_DASH:
 			_turn_dash()
-		State.RUN:  # the RUN table is _up_smash() then _dash_attack(true); a Smash press down or back waits
-			if not (_jump_attack() or _ground_grab(1) or _ground_shield() or _moves.has_specials and _special_press() or _up_smash() or _dash_attack(true) or _ground_jump()):
+		State.RUN:  # the RUN table is _up_smash(), _run_attack(), then _dash_attack(true) with the stick forward
+			if not (_jump_attack() or _ground_grab(1) or _ground_shield() or _moves.has_specials and _special_press() or _up_smash() or _run_attack() or _dash_attack(true) or _ground_jump()):
 				_run()
 		State.SKID:
 			var act: bool = state_frame >= _t.skid_act_frame

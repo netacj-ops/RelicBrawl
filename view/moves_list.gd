@@ -126,4 +126,4 @@ static func bound(p: int, action: String) -> String:
 	var binds: Dictionary = Bindings.device(p, "pad" if pad else "keys").binds
 	if action == "move":
 		return "left stick" if pad else Bindings.codes_name(binds.left + binds.right, " ")
-	return Bindings.codes_name(binds.get(action, []))
+	return Bindings.codes_name(binds.get(action, []), " / ", InputReader.seats[p] if pad else -1)

@@ -9,6 +9,8 @@ extends CanvasLayer
 ## Decision 158: a row's "+" adds a second input beside the others, Delete, Backspace or the pad's left face button
 ## clears the focused row, the action names light while their input is held (a live test) and the pad's name shows.
 ## Decision 159: a pad's right stick mode, Smash, Tilt or Special.
+## "Controls of": which set is shown and changed, the seat's or his name's own, which follows the name to any seat
+## (Bindings.named) with a rumble switch of its own. "Delete" gives a name's set up, on a second press only. A pad's face buttons are named as that pad prints them (Bindings.face_name).
 
 signal back
 
@@ -36,6 +38,11 @@ var _pad_name := Label.new()
 var _right := Button.new()  # the pad's right stick mode
 var _tap := Button.new()  # a toggle plaque, the tabs' look: stock CheckButton pills were off-theme (style audit #9)
 var _light := Button.new()
+var _whose: Button = null  # "Controls of: P1" or his name
+var _delete: Button = null  # a name's set given up; shown with that set
+var _sure := false  # its first press is in: the next one deletes, while the message asks for it
+var _seats_own := false  # the seat's set is shown though his name has one
+var _rumble := Button.new()
 var _armed: BaseButton = null
 
 
@@ -49,6 +56,7 @@ func _init() -> void:
 		_players.append(_tab(tabs, "P%d" % (p + 1), _pick_player.bind(p)))
 	for k: String in KINDS:
 		_kinds[k] = _tab(tabs, KINDS[k], _pick_kind.bind(k))
+	_whose = Menu.add_button(tabs, "", _switch_whose)
 	_pad_name.visible = LIVE_TEST
 	box.add_child(_pad_name)
 	var grid := GridContainer.new()
@@ -76,10 +84,13 @@ func _init() -> void:
 		switches.add_child(check)
 	_right.pressed.connect(_next_right_stick)
 	switches.add_child(_right)
-	switches.add_child(Rumble.toggle())  # one switch for every pad (view/rumble.gd)
+	_rumble.toggle_mode = true
+	_rumble.toggled.connect(_switch_rumble)
+	switches.add_child(_rumble)  # one switch for every pad (view/rumble.gd), or this name's own
 	var end := HBoxContainer.new()
 	box.add_child(end)
 	Menu.add_button(end, "Reset to defaults", _reset)
+	_delete = Menu.add_button(end, "", _delete_set)
 	Menu.add_button(end, "Back", back.emit)
 	var sound := VBoxContainer.new()  # the sliders one above the other: Left/Right set a slider, so Up/Down must reach the second
 	PausePanel.add_sound(sound, _volume, 110)
@@ -142,7 +153,7 @@ func _process(_delta: float) -> void:
 	if not LIVE_TEST:
 		return
 	var pad: int = InputReader.seats[player]
-	var dev: Dictionary = Bindings.device(player, kind)
+	var dev: Dictionary = _dev()
 	for action: String in _labels:
 		var label: Label = _labels[action]
 		if dev.binds.has(action) and dev.binds[action].any(_held.bind(pad)):
@@ -167,9 +178,9 @@ func _clear_focused() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	for action: String in _rows:
 		if (focused == _rows[action] or focused == _adds[action]) and not _rows[action].disabled:
-			Bindings.device(player, kind).binds[action] = []
+			_dev().binds[action] = []
 			var text: String = "%s: cleared" % Bindings.action_name(action)
-			if action in DIRECTIONS or (action == "jump" and no_jump(Bindings.device(player, kind))):
+			if action in DIRECTIONS or (action == "jump" and no_jump(_dev())):
 				text += "   Warning: %s has no input now" % Bindings.action_name(action)
 			_end(text)
 			_save()
@@ -178,7 +189,7 @@ func _clear_focused() -> void:
 
 ## The pad's right stick: Smash, then Tilt, then Special, then Smash again.
 func _next_right_stick() -> void:
-	var dev: Dictionary = Bindings.device(player, "pad")
+	var dev: Dictionary = Bindings.device(player, "pad", _seats_own)
 	var modes: PackedStringArray = Bindings.RIGHT_STICK_MODES
 	dev.right_stick = modes[(modes.find(dev.right_stick) + 1) % modes.size()]
 	_save()
@@ -205,14 +216,14 @@ func _take(event: InputEvent) -> void:
 	if code == "":
 		return
 	if Bindings.reserved(code):
-		_say("%s belongs to the game: press another" % Bindings.code_name(code))
+		_say("%s belongs to the game: press another" % Bindings.code_name(code, _joy()))
 		return
 	var action: String = capturing
-	var dev: Dictionary = Bindings.device(player, kind)
+	var dev: Dictionary = _dev()
 	var swapped: String = Bindings.add(dev, action, code) if adding else Bindings.assign(dev, action, code)
 	var text: String = "%s %s" % ["Taken from" if adding else "Swapped with", Bindings.action_name(swapped)] if swapped != "" else "%s: %s" % [
-		Bindings.action_name(action), Bindings.codes_name(dev.binds[action])]
-	if swapped in DIRECTIONS and Bindings.device(player, kind).binds[swapped].is_empty():
+		Bindings.action_name(action), Bindings.codes_name(dev.binds[action], " / ", _joy())]
+	if swapped in DIRECTIONS and _dev().binds[swapped].is_empty():
 		text += "   Warning: %s has no input now" % Bindings.action_name(swapped)
 	var shared: String = Bindings.other_keyboard(player, code) if kind == "keys" else ""
 	if shared != "":
@@ -238,8 +249,61 @@ func _code(event: InputEvent) -> String:
 	return ""
 
 
+## The gamepad whose own button names the rows show: this seat's, while the pad's rows are up; else -1.
+func _joy() -> int:
+	return InputReader.seats[player] if kind == "pad" else -1
+
+
+## The device shown: the seat's, or his name's own.
+func _dev() -> Dictionary:
+	return Bindings.device(player, kind, _seats_own)
+
+
+## The name whose set is shown, "" while it is the seat's.
+func _named() -> String:
+	return "" if _seats_own or Bindings.of_name(player).is_empty() else PlayerNames.list[player]
+
+
+## "Controls of": shows this name's set, or the seat's. A name with none gets one, a copy of the seat's.
+func _switch_whose() -> void:
+	var name: String = PlayerNames.list[player]
+	if Bindings.named.has(name):
+		_seats_own = not _seats_own
+		_end("P%d's own controls: %s does not play with them" % [player + 1, name] if _seats_own else "%s's controls, on any seat" % name)
+	elif Bindings.give(player):
+		_seats_own = false
+		_end("%s has controls of his own now, on any seat" % name)
+		_save()
+	else:
+		_end("P%d has no name yet: pick one on the fighter select" % (player + 1))
+
+
+## The shown name's set goes for good and he plays with the seat's again: only on a second press while the message asks.
+func _delete_set() -> void:
+	var name: String = _named()
+	if not _sure:
+		_say("Press again to delete %s's controls" % name)
+		_sure = true
+		return
+	Bindings.named.erase(name)
+	_end("%s plays with P%d's controls again" % [name, player + 1])
+	_save()
+	_whose.grab_focus()  # the button that had it is hidden now
+
+
+## The rumble: this name's own switch if he has a set, else everybody's.
+func _switch_rumble(on: bool) -> void:
+	if _named() == "":
+		Rumble.set_on(on)
+	else:
+		Bindings.named[_named()].rumble = on
+		_save()
+	_show()
+
+
 func _pick_player(p: int) -> void:
 	player = p
+	_seats_own = false
 	_end("")
 
 
@@ -249,15 +313,15 @@ func _pick_kind(k: String) -> void:
 
 
 func _reset() -> void:
-	Bindings.reset(player)
-	_end("P%d's controls are the defaults again" % (player + 1))
+	Bindings.reset(player, _seats_own)
+	_end("%s's controls are the defaults again" % (_named() if _named() != "" else "P%d" % (player + 1)))
 	_save()
 
 
 ## Tap jump or light attack of the device shown.
 func _switch(on: bool, field: String) -> void:
-	Bindings.device(player, kind)[field] = on
-	_say("Warning: Jump has no input now" if no_jump(Bindings.device(player, kind)) else "")
+	_dev()[field] = on
+	_say("Warning: Jump has no input now" if no_jump(_dev()) else "")
 	_save()
 	_show()  # its On or Off
 
@@ -276,6 +340,7 @@ func _end(text: String) -> void:
 
 func _say(text: String) -> void:
 	message.text = text
+	_sure = false
 	_said_at = Engine.get_process_frames()
 	if _hint != null:  # null while _init builds the rows
 		_hint.visible = Menu.HINT_BAR and text == ""
@@ -302,7 +367,7 @@ func _show() -> void:
 		_players[p].set_pressed_no_signal(p == player)
 	for k: String in _kinds:
 		_kinds[k].set_pressed_no_signal(k == kind)
-	var dev: Dictionary = Bindings.device(player, kind)
+	var dev: Dictionary = _dev()
 	for action: String in _rows:
 		var b: Button = _rows[action]
 		var stick: bool = not dev.binds.has(action)
@@ -310,7 +375,7 @@ func _show() -> void:
 		b.focus_mode = Control.FOCUS_NONE if stick else Control.FOCUS_ALL
 		_adds[action].disabled = stick
 		_adds[action].focus_mode = b.focus_mode
-		b.text = "Left stick" if stick else ("…" if action == capturing else Bindings.codes_name(dev.binds[action]))
+		b.text = "Left stick" if stick else ("…" if action == capturing else Bindings.codes_name(dev.binds[action], " / ", _joy()))
 		if (action in DIRECTIONS and b.text == "None") or (action == "jump" and no_jump(dev) and action != capturing):
 			b.add_theme_color_override("font_color", Tempest.EMBER)
 		else:
@@ -323,3 +388,10 @@ func _show() -> void:
 	_light.set_pressed_no_signal(dev.light_attack)
 	_tap.text = "Tap jump (up jumps): " + ("On" if dev.tap_jump else "Off")
 	_light.text = "Light attack (attack never smashes): " + ("On" if dev.light_attack else "Off")
+	_whose.text = "Controls of: " + (_named() if _named() != "" else "P%d" % (player + 1))
+	_delete.visible = _named() != ""
+	_delete.text = "Delete %s's" % _named()
+	Rumble.load_file()
+	var shakes: bool = Bindings.named[_named()].rumble if _named() != "" else Rumble.on
+	_rumble.set_pressed_no_signal(shakes)
+	_rumble.text = "Rumble: " + ("on" if shakes else "off")

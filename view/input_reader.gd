@@ -120,12 +120,14 @@ static func split(player: int) -> int:
 
 
 ## Online every local device is this one player's: player 1's keyboard and gamepad, merged with every other seated pad
-## (decision 156 may have seated a lone pad as player 2, and online only player 1 is read).
+## (decision 156 may have seated a lone pad as player 2, and online only player 1 is read). Player 1's name brings its
+## own controls to every pad; without them each pad plays by its seat's, never by the name that last sat there.
 static func read_online(frozen := false) -> int:
 	var mine: int = read(0, frozen)
 	for s in range(1, seats.size()):
 		if seats[s] >= 0:
-			mine = merge(mine, pad_frame(Bindings.device(s, "pad"), _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen))
+			var dev: Dictionary = Bindings.players[s].pad if Bindings.of_name(0).is_empty() else Bindings.device(0, "pad")
+			mine = merge(mine, pad_frame(dev, _held.bind(seats[s]), _stick.bind(seats[s]), s * 2 + 1, frozen))
 	return mine
 
 

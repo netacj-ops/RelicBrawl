@@ -15,6 +15,14 @@ const FADE := 0.6  # seconds the screen fades in over the frozen fight
 const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the fade is done, so all of it is seen
 const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
 
+## Set before the screen is made, by whoever hears view/main.gd's `match_over` (the ladder, a replay): main puts them
+## back to these values before each match_over.
+static var next_label := "Again"  # the first button's word
+static var notes := PackedStringArray()  # lines under the rows
+static var more: Array = []  # extra buttons: [label: String, pressed: Callable] each
+
+var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null: the old one-line rows
+
 var _figure: FramePlayer
 var _loser: FramePlayer  # the beaten fighter of a two-player match in his drawn defeat, if he has one (view/poses.gd)
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
@@ -33,8 +41,12 @@ var _buttons: Array[Button] = []  # again, back, offline change fighters: disabl
 ## `names`: what each player is called (the HUD's tags: his name, or "CPU"); none = "Player N". `bots`: who is a CPU.
 ## `tally`: [KOs each player scored, his falls nobody caused] as the HUD counted them, shown with 3 or 4 fighters
 ## (with 2 they only repeat the other's falls); view only: online a late joiner may have heard fewer.
+## `extra`, all optional: "stats": MatchStats, every row gets its numbers; "frames": the fight's length, shown as
+## Time m:ss; "header": a line of the set ("Set 1 - 0"); "rows": the places to show instead of this sim's (a
+## decider: the first match's, its winner first).
 func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, names := PackedStringArray(), bots: Array[bool] = [],
-		tally: Array = []) -> void:
+		tally: Array = [], extra := {}) -> void:
+	_stats = extra.get("stats")
 	_tally = tally if sim.fighters.size() > 2 and tally.size() == 2 else []
 	if sim.timed_out():
 		for f: Fighter in sim.fighters:
@@ -105,13 +117,16 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 				_loser.free()
 				_loser = null
 	var plate := PanelContainer.new()  # the filigree frame round the places (the theme's panel)
-	plate.position = Vector2(452, 56)
-	plate.custom_minimum_size = Vector2(476, 0)
+	var tall: bool = _stats != null and sim.fighters.size() > 2  # three lines a row: less air round them, and no beaten fighter to keep clear of
+	plate.position = Vector2(372, 40) if tall else Vector2(452, 56)
+	plate.custom_minimum_size = Vector2(574 if tall else 494, 0)
 	root.add_child(plate)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 3 if tall else 6)
 	plate.add_child(col)
 	var title: String = "DRAW" if w < 0 else "%s WINS" % _fighter(w).to_upper()
+	if w >= 0 and w < sim.rules.teams.size():
+		title = "TEAM %s WINS" % "AB"[sim.rules.teams[w]]
 	var who := Tempest.heading(title, 48 if title.length() <= 12 else 36)  # a 10-letter name still fits the column
 	if w >= 0:
 		who.material = null  # his colour, not gilt: the emboss shadow stays
@@ -130,21 +145,34 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	else:
 		col.add_child(sub)
 	col.add_child(Tempest.divider(220))
+	var head := PackedStringArray()
+	if extra.has("frames"):
+		head.append("Time %d:%02d" % [int(extra.frames) / 3600, int(extra.frames) / 60 % 60])
+	if str(extra.get("header", "")) != "":
+		head.append(str(extra.header))
+	if not head.is_empty():
+		col.add_child(_quiet("      ".join(head), Tempest.CREAM))
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
+	gap.custom_minimum_size = Vector2(0, 4 if tall else 18)
 	col.add_child(gap)
-	for row: Array in placings(sim, start_lives):
-		col.add_child(_row(row, colours))
+	var score: Variant = sim.get("score") if sim.rules.mode == MatchRules.Mode.TIME else null  # part 2's, a number a fighter
+	for row: Array in extra.get("rows", placings(sim, start_lives)):
+		col.add_child(_row(row, colours, score))
+	for note in notes:
+		col.add_child(_quiet(note, Tempest.MUTED))
 	var gap2 := Control.new()
-	gap2.custom_minimum_size = Vector2(0, 22)
+	gap2.custom_minimum_size = Vector2(0, 4 if tall else 22)
 	col.add_child(gap2)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 14)
+	var buttons := HFlowContainer.new()  # a longer word or an extra button goes to a second row, not off the screen
+	buttons.alignment = FlowContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("h_separation", 14)
+	buttons.add_theme_constant_override("v_separation", 4)
 	col.add_child(buttons)
-	_buttons = [Menu.add_button(buttons, "Again", again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
+	_buttons = [Menu.add_button(buttons, next_label, again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
 	if not online:  # Again stays first: the focus and Enter or Start do not change
 		_buttons.append(Menu.add_button(buttons, "Change fighters", fighters.emit))
+	for pair: Array in more:
+		_buttons.append(Menu.add_button(buttons, str(pair[0]), pair[1]))
 	if online:  # Esc and Back ask first (view/main.gd _ask_leave): one press by mistake must not end the session
 		root.add_child(Menu.HintBar.new("Enter: again      Esc twice: leave", "Start: again      Back twice: leave", true))
 	else:  # decision 152; at the top, as the HUD's cards are along the foot
@@ -158,6 +186,15 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		reveal.tween_property(part, "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.09)
 	reveal.finished.connect(_unlock)
 	Sfx.ui("results_reveal")
+
+
+static func _quiet(text: String, colour: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", colour)
+	return l
 
 
 static func _sprig(tex: Texture2D, flip: bool) -> TextureRect:
@@ -178,15 +215,19 @@ func _unlock() -> void:
 
 ## [place, player index, stocks left, falls]: the winner first, then by stocks left, on the clock by damage, then the last one out before the
 ## first (attack audit #23), then by player. Fighters level on all of those share a place (a draw: a shared 1st).
+## With teams the winner's whole side comes first; a time match goes by the score.
 static func placings(sim: Sim, start_lives: int) -> Array:
 	var rows: Array = []
 	var w: int = sim.winner()
+	var teams: PackedInt32Array = sim.rules.teams
+	var score: Variant = sim.get("score") if sim.rules.mode == MatchRules.Mode.TIME else null
 	for i in sim.fighters.size():
 		var f: Fighter = sim.fighters[i]
 		var left: int = maxi(f.lives, 0)
 		var out: int = f.out_frame if f.out_frame >= 0 else 1 << 30  # still in: after everyone out
-		var hurt: int = f.percent if sim.timed_out() and left > 0 else 0  # as Sim._ahead
-		rows.append([0, i, left, maxi(start_lives - left, 0), 1 if i == w else 0, -hurt, out])
+		var first: bool = i == w or (w >= 0 and w < teams.size() and teams[i] == teams[w])
+		var hurt: int = f.percent if sim.timed_out() and left > 0 and score == null else 0  # as Sim._leaders
+		rows.append([0, i, left, maxi(start_lives - left, 0), 1 if first else 0, score[i] if score is PackedInt32Array else 0, -hurt, out])
 	rows.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[4] != b[4]:
 			return a[4] > b[4]
@@ -196,6 +237,8 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 			return a[5] > b[5]
 		if a[6] != b[6]:
 			return a[6] > b[6]
+		if a[7] != b[7]:
+			return a[7] > b[7]
 		return a[1] < b[1])
 	for k in rows.size():
 		var tie: bool = k > 0 and rows[k].slice(4) == rows[k - 1].slice(4) and rows[k][2] == rows[k - 1][2]
@@ -205,7 +248,7 @@ static func placings(sim: Sim, start_lives: int) -> Array:
 	return rows
 
 
-func _row(row: Array, colours: Array[Color]) -> Control:
+func _row(row: Array, colours: Array[Color], score: Variant = null) -> Control:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 12)
 	var chip := ColorRect.new()
@@ -226,11 +269,36 @@ func _row(row: Array, colours: Array[Color]) -> Control:
 	stats.text = "Stocks %d     Falls %d" % [row[2], row[3]]
 	if not _tally.is_empty() and row[1] < _tally[0].size() and row[1] < _tally[1].size():
 		stats.text = "Stocks %d   KOs %d   SD %d" % [row[2], _tally[0][row[1]], _tally[1][row[1]]]  # falls = the stocks gone
-	if row[1] < _hurt.size() and row[2] > 0:
-		stats.text = "Stocks %d     %s" % [row[2], Hud.percent_text(_hurt[row[1]])]
+	var at_end: String = Hud.percent_text(_hurt[row[1]]) if row[1] < _hurt.size() and row[2] > 0 and score == null else ""  # a Time match goes by its score
+	if at_end != "":
+		stats.text = "Stocks %d     %s" % [row[2], at_end]
+	if _stats != null:
+		stats.text = stat_lines(_stats, row, _sim_names, score)
+		if at_end != "":
+			stats.text = stats.text.insert(stats.text.find("\n"), "   At %s" % at_end)
+		stats.add_theme_font_size_override("font_size", 12)  # the longer line still fits the plate
+		stats.add_theme_constant_override("line_spacing", -2)
+		line.add_theme_constant_override("separation", 8)
+		place.custom_minimum_size.x = 44
+		name.custom_minimum_size.x = 150
 	stats.add_theme_color_override("font_color", Tempest.MUTED)
 	line.add_child(stats)
 	return line
+
+
+## A row's numbers from the match's stats: stocks, KOs, falls and self-destructs; damage dealt and taken; with 3 or 4
+## fighters whom he KO'd. A time match (`score`: each fighter's) starts with his score.
+static func stat_lines(stats: MatchStats, row: Array, fighters: PackedStringArray, score: Variant = null) -> String:
+	var i: int = row[1]
+	var text := "Stocks %d   KOs %d   Falls %d   SD %d" % [row[2], stats.kos[i], stats.falls[i], stats.sds[i]]
+	if typeof(score) in [TYPE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY] and i < score.size():
+		text = "Score %+d   " % int(score[i]) + text.get_slice("   ", 1) + text.substr(text.find("   Falls"))  # nobody loses a stock: none shown
+	text += "\nDealt %d %%   Taken %d %%" % [MatchStats.percent(stats.dealt[i]), MatchStats.percent(stats.taken[i])]
+	var shown := PackedStringArray()
+	for f in fighters:
+		shown.append(FighterSelect.shown(f))
+	var kod: String = stats.kod_line(i, shown)
+	return text + ("\n" + kod if fighters.size() > 2 and kod != "" else "")
 
 
 ## A row's name: the fighter, then who played him as the HUD tags him, "Gladiator · CPU", "Gladiator · Neta".

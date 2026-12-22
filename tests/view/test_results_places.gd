@@ -130,8 +130,144 @@ func test_a_match_the_clock_ended_shows_the_damage_that_decided_it() -> void:
 	assert_true(said.any(func(t: String) -> bool: return t.contains("Stocks 3     11.6%")), str(said))
 	assert_true(said.any(func(t: String) -> bool: return t.contains("Stocks 3     0.0%")), str(said))
 	assert_false(_rows_said(_sim(2)).any(func(t: String) -> bool: return t.contains("%")), "only on the clock")
+	said = _rows_said(sim, {"stats": MatchStats.new()})  # as the game makes it
+	assert_true(said.any(func(t: String) -> bool: return t.contains("SD 0   At 11.6%") and t.contains("Dealt")), str(said))
+	var rules := MatchRules.new()
+	rules.mode = MatchRules.Mode.TIME
+	var timed := Sim.new(2, 1, 3, null, null, PackedStringArray(), "", 0, rules)
+	timed.frame = timed.time_frames
+	timed.score[0] = 2
+	said = _rows_said(timed, {"stats": MatchStats.new()})
+	assert_true(said.any(func(t: String) -> bool: return t.contains("Score +2")), str(said))
+	assert_false(said.any(func(t: String) -> bool: return t.contains("   At ")), "a Time match goes by its score")
 
 
-func _rows_said(sim: Sim) -> Array:
-	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false))
+func _rows_said(sim: Sim, extra := {}) -> Array:
+	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false, PackedStringArray(), [] as Array[bool], [], extra))
 	return screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+
+
+func _events(list: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.assign(list)
+	return out
+
+
+## Smash plan 4.3: the match's numbers (view/match_stats.gd) from the sim's events: damage dealt and taken, KOs, falls,
+## self-destructs, who KO'd whom; online a guessed hit is taken back by its key.
+func test_the_stats_count_the_events() -> void:
+	var stats := MatchStats.new()
+	stats.heard(_events([{"type": "hit", "attacker": 0, "target": 1, "damage": 12400},
+		{"type": "throw", "attacker": 0, "target": 1, "damage": 8000}, {"type": "pummel", "attacker": 2, "target": 1, "damage": 1300},
+		{"type": "damage", "target": 0, "damage": 3000}, {"type": "shield_hit", "attacker": 1, "target": 0, "damage": 9000},
+		{"type": "ko", "player": 1, "target": 1, "attacker": 0}, {"type": "ko", "player": 1, "target": 1, "attacker": 0},
+		{"type": "ko", "player": 2, "target": 2, "attacker": -1}, {"type": "ko", "player": 0, "target": 0, "attacker": 2}]))
+	assert_eq(Array(stats.dealt), [20400, 0, 1300, 0], "thousandths, as the sim counts")
+	assert_eq(Array(stats.taken), [3000, 21700, 0, 0], "a blow on a shield is no damage")
+	assert_eq([Array(stats.kos), Array(stats.falls), Array(stats.sds)], [[2, 0, 1, 0], [1, 2, 1, 0], [0, 0, 1, 0]])
+	assert_eq(MatchStats.percent(20400), 20)
+	assert_eq(stats.kod_line(0, PackedStringArray(["Gladiator", "Ronin", "Knight"])), "KO'd: Ronin x2")
+	assert_eq(stats.kod_line(1, PackedStringArray(["Gladiator", "Ronin", "Knight"])), "")
+	stats.heard(_events([{"type": "hit", "attacker": 1, "target": 0, "damage": 5000, "key": "9 hit 1 0 3 0"}]))
+	assert_eq(stats.dealt[1], 5000)
+	stats.withdraw(PackedStringArray(["9 hit 1 0 3 0", "never heard"]))
+	assert_eq([stats.dealt[1], stats.taken[0]], [0, 3000], "a rollback took the hit back")
+	stats.clear()
+	assert_eq(Array(stats.falls), [0, 0, 0, 0], "a new match counts from none")
+
+
+## The fullest results stay on the screen: four fighters who each KO'd the others, a set's words, a note, Save replay.
+func test_the_fullest_results_stay_on_the_screen() -> void:
+	var stats := MatchStats.new()
+	var list: Array = []
+	for a in 4:
+		for b in 4:
+			if a != b:
+				list.append({"type": "ko", "player": b, "target": b, "attacker": a})
+	stats.heard(_events(list))
+	var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]
+	for n in [2, 4]:
+		var sim := Sim.new(n, 1, 3, null, null, PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]).slice(0, n))
+		for i in range(1, n):
+			sim.fighters[i].lives = 0
+		ResultsScreen.next_label = "Next match"
+		ResultsScreen.notes = PackedStringArray(["Feat: win without losing a stock"])
+		ResultsScreen.more = [["Save replay", func() -> void: pass]]
+		var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, colours, 3, false, PackedStringArray(), [] as Array[bool], [],
+			{"stats": stats, "frames": 60 * 83, "header": "Set 1 - 0"}))
+		ResultsScreen.next_label = "Again"
+		ResultsScreen.notes = PackedStringArray()
+		ResultsScreen.more = []
+		await wait_process_frames(3)
+		var plate: Control = screen.find_children("*", "PanelContainer", true, false)[0]
+		assert_lt(plate.get_rect().end.x, StageView.SCREEN.x, "%d fighters: its right edge" % n)
+		assert_lt(plate.get_rect().end.y, StageView.SCREEN.y, "%d fighters: its foot" % n)
+
+
+## Smash plan 4.3: a time match places by the score; with teams the winner's mate comes before the losers.
+func test_a_time_match_places_by_score_and_a_team_together() -> void:
+	var rules := MatchRules.new()
+	rules.mode = MatchRules.Mode.TIME
+	var timed := Sim.new(3, 1, 3, null, null, PackedStringArray(["gladiator", "ronin", "knight"]), "", 0, rules)
+	timed.score = PackedInt32Array([-1, 2, 1])
+	timed.frame = timed.time_frames
+	assert_eq(timed.winner(), 1)
+	assert_eq(ResultsScreen.placings(timed, 3).map(func(row: Array) -> int: return row[1]), [1, 2, 0])
+	rules = MatchRules.new()
+	rules.teams = PackedInt32Array([0, 1, 0, 1])
+	var teams := Sim.new(4, 1, 3, null, null, PackedStringArray(), "", 0, rules)
+	for i in [1, 3, 2]:
+		teams.fighters[i].lives = 0
+		teams.fighters[i].out_frame = {1: 90, 3: 80, 2: 10}[i]
+	assert_eq(teams.winner(), 0)
+	assert_eq(ResultsScreen.placings(teams, 3).map(func(row: Array) -> int: return row[1]), [0, 2, 1, 3], "the mate who fell first of all, second")
+
+
+func _labels(screen: Node) -> String:
+	return "\n".join(PackedStringArray(screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)))
+
+
+## Smash plan 4.3: every row has its numbers, for two players too; the header has the time and the set's line; the
+## first button's word, the notes and the extra buttons are whatever was set before the screen was made.
+func test_the_rows_show_the_numbers_and_the_extras() -> void:
+	var stats := MatchStats.new()
+	stats.heard(_events([{"type": "hit", "attacker": 0, "target": 1, "damage": 141000}, {"type": "hit", "attacker": 1, "target": 0, "damage": 62000},
+		{"type": "ko", "player": 1, "target": 1, "attacker": 0}, {"type": "ko", "player": 2, "target": 2, "attacker": 0},
+		{"type": "ko", "player": 2, "target": 2, "attacker": -1}]))
+	var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW]
+	var two := _sim(2)
+	two.fighters[1].lives = 0
+	var pressed := [0]
+	ResultsScreen.next_label = "Next match"
+	ResultsScreen.notes = PackedStringArray(["New best time"])
+	ResultsScreen.more = [["Save replay", func() -> void: pressed[0] += 1]]
+	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(two, colours, 3, false, PackedStringArray(), [] as Array[bool], [],
+		{"stats": stats, "frames": 60 * 83, "header": "Set 1 - 0"}))
+	ResultsScreen.next_label = "Again"
+	ResultsScreen.notes = PackedStringArray()
+	ResultsScreen.more = []
+	var text: String = _labels(screen)
+	assert_string_contains(text, "Stocks 3   KOs 2   Falls 0   SD 0\nDealt 141 %   Taken 62 %", "the winner's two lines")
+	assert_string_contains(text, "Stocks 0   KOs 0   Falls 1   SD 0\nDealt 62 %   Taken 141 %")
+	assert_eq(text.find("KO'd:"), -1, "with two fighters the KO list only repeats the falls")
+	assert_string_contains(text, "Time 1:23      Set 1 - 0")
+	assert_string_contains(text, "New best time")
+	var words: Array = screen._buttons.map(func(b: Button) -> String: return b.text)
+	assert_eq(words, ["Next match", "Choose a stage", "Change fighters", "Save replay"])
+	screen._buttons[3].pressed.emit()
+	assert_eq(pressed[0], 1, "an extra button calls what it was given")
+	var three := Sim.new(3, 1, 3, null, null, PackedStringArray(["gladiator", "ronin", "knight"]))
+	three.fighters[1].lives = 0
+	three.fighters[2].lives = 0
+	var wide: ResultsScreen = add_child_autofree(ResultsScreen.new(three, colours, 3, false, PackedStringArray(), [] as Array[bool], [], {"stats": stats}))
+	assert_string_contains(_labels(wide), "KO'd: ", "three fighters: whom he KO'd")
+	assert_eq(_labels(wide).find("Time "), -1, "no time given: none shown")
+	assert_eq(wide._buttons[0].text, "Again", "and the usual first button")
+	assert_eq(ResultsScreen.stat_lines(stats, [1, 0, 3, 0], PackedStringArray(["gladiator", "ronin"]), PackedInt32Array([2, -2])),
+		"Score +2   KOs 2   Falls 0   SD 0\nDealt 141 %   Taken 62 %", "a time match: the score first, no stocks")
+	var team := _sim(2)
+	team.fighters[1].lives = 0
+	team.rules.teams = PackedInt32Array([1, 0])
+	var plate: ResultsScreen = add_child_autofree(ResultsScreen.new(team, colours, 3, false))
+	assert_string_contains(_labels(plate), "TEAM B WINS", "teams: the header names the team")
+	assert_string_contains(_labels(plate), "Falls 3", "no stats given: the old row")

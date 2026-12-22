@@ -22,6 +22,7 @@ func _try_grab(stage: Stage, front_only := false, up := 0) -> void:
 			vy = 0
 			fast_fall = 0
 			jumps_left = _t.air_jumps
+			wall_jumps = 0
 			kb_speed = 0
 			dodged = 0
 			air_used = 0

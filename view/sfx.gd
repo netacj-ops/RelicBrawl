@@ -9,7 +9,7 @@ const DIR := "res://art/sfx/"
 const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel", "mat_bronze", "clank", "parry",
 		"shield_block", "shield_break", "ko", "body_fall", "jump", "land", "grab", "throw", "footstool",
 		"metal_tick", "metal_ring", "shield_clank", "ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "ko_crowd",
-		"ko_crowd_last", "ko_crowd_game", "ko_horn", "ko_horn_game", "ko_chime", "ko_chime_game"]
+		"ko_crowd_last", "ko_crowd_game", "ko_horn", "ko_horn_game", "ko_chime", "ko_chime_game", "crowd_gasp"]
 const TAKES := 5  # at most, a slot
 const VOICES := 14  # sounds at once: a new one takes a free voice, else the oldest it outranks (a KO is 5 at once)
 const RANK := {"ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,

@@ -31,7 +31,7 @@ static func strength(e: Dictionary, taken: bool) -> PackedFloat32Array:
 ## This step's events: `pads` gives the gamepad devices of whoever plays fighter i himself (none for a CPU).
 static func heard(events: Array[Dictionary], pads: Callable) -> void:
 	load_file()
-	if not on:
+	if not on and Bindings.named.is_empty():  # a name may have his own switch: view/main.gd _pads_of
 		return
 	for e in events:
 		for taken: bool in [true, false]:
@@ -61,7 +61,7 @@ static func load_file() -> void:
 static func set_on(value: bool) -> void:
 	_loaded = true
 	on = value
-	if not on:
+	if not on and Bindings.named.is_empty():  # a name may have his own switch: view/main.gd _pads_of
 		stop()
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:

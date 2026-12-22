@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshots of every Tempest screen, from the real game (not headless: it needs a renderer).
 ##   godot --path . -s res://tools/art/ui/ui_shots.gd -- out=C:/some/folder
-## title, menu, controls, fighter select, stage select, fight (HUD), pause, lobby banner, winner.
+## title, menu, controls, rules, fighter select, stage select, fight (HUD), pause, lobby banner, winner.
 
 var out := "user://ui_shots"
 var game: Node2D
@@ -34,7 +34,10 @@ func _run() -> void:
 	game.menu.controls.emit()
 	await _shot("3_controls")
 	game._open_menu()
+	RulesScreen.path = ""  # the player's saved rules stay as they are
 	game.menu.local.emit()
+	await _shot("4_rules")
+	game.ruler.done.emit()
 	await _shot("4_fighter_select")
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	await _shot("5_stage_select")

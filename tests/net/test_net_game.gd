@@ -438,6 +438,26 @@ func test_the_start_carries_every_seats_fighter() -> void:
 	_assert_same(_games, 10)
 
 
+## Each player's own colour (view/fighter_select.gd) rides in the rules, a guest's by way of his lobby message.
+func test_the_start_carries_every_seats_colour() -> void:
+	_open(3)
+	_games[0].rules.alts = PackedInt32Array([1, 2, 3, -1])  # the host's own select: only his own place means anything here
+	for g in _games:
+		g.alt = [1, 3, 1][g.net.me]
+	_run(60)
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq(Array(g.session.sim.rules.alts), [1, 3, 1], "seat %d" % g.net.me)
+	_games[0]._start(PackedInt32Array([2]))  # player 2 left before the rematch
+	_run(30)
+	for g: NetGame in [_games[0], _games[2]]:
+		assert_eq(Array(g.session.sim.rules.alts), [1, 1], "seat %d keeps his" % g.net.me)
+	for bad: Array in [[7.0, 3], [-9.0, -1], [1e30, 3], [0.5, -1], ["2", -1], [null, -1], [2.0, 2]]:
+		_games[0]._guest_said(2, {"links": 2.0, "alt": bad[0]})
+		assert_eq(_games[0]._alts[2], bad[1], "told %s" % [bad[0]])
+
+
 func test_a_friend_in_a_left_guests_seat_gets_none_of_his_pick_name_or_ready() -> void:
 	_open(2)
 	_games[1].fighter = "ronin"
@@ -520,8 +540,8 @@ func test_the_desync_report_replays_to_the_same_checksum() -> void:
 	assert_eq([setup.stage, setup.fighters, setup.seats, int(setup.delay)], ["temple", ["gladiator", "ronin"], [0.0, 1.0],
 		g.session.delay])
 	var at: int = g.session.sums.keys().max()
-	var sim := Sim.new(setup.seats.size(), int(setup.seed), int(setup.lives), Tuning.new(), Fixture.moves(),
-		PackedStringArray(setup.fighters), setup.stage)
+	var sim := Sim.new(setup.seats.size(), int(setup.seed), Tuning.new().lives, Tuning.new(), Fixture.moves(),
+		PackedStringArray(setup.fighters), setup.stage, 0, MatchRules.from_dict(setup.rules))
 	sim.start_left = int(setup.start_left)
 	var inputs: Array = report.replay.inputs
 	while sim.frame < at:
@@ -814,31 +834,130 @@ func test_who_leaves_after_the_win_and_rejoins_is_waited_for_with_his_new_pick()
 	assert_eq(_games[0].fighters[2], "chief", "his new pick")
 
 
-## The room's rules ride in the host's start message: his stocks and time limit make every peer's sim. A guest keeps
-## what another machine sent inside what the stage select offers, and an older host's message, with neither, means the
+## The room's rules (core/match_rules.gd) ride whole in the host's start message, with the stage: they make every
+## peer's sim. A guest clamps what another machine sent, and a message with none means the game without rules: the
 ## tuning's stocks and no clock.
-func test_the_hosts_stocks_and_time_limit_reach_every_sim() -> void:
+func test_the_hosts_rules_reach_every_sim_and_a_guest_clamps_them() -> void:
 	_open(2)
 	_run(60)
 	_games[0].lives = 5
 	_games[0].time_frames = 3 * 3600 + Sim.START_COUNT - Sim.GO_FRAMES
+	assert_eq(_games[0].rules.time, 3 * 3600, "the rules' time is the time of play")
+	_games[0].rules.launch = 150
+	_games[0].rules.start = PackedInt32Array([0, 40])
+	_games[0].stage_id = StageView.IDS[1]
 	_games[0].confirm()
 	_run(300)
 	for g in _games:
-		assert_eq(g.session.sim.start_lives, 5, "seat %d: the host's stocks" % g.net.me)
-		assert_eq(g.session.sim.time_frames, _games[0].time_frames, "seat %d: his time limit" % g.net.me)
+		var sim: Sim = g.session.sim
+		assert_eq(sim.start_lives, 5, "seat %d: the host's stocks" % g.net.me)
+		assert_eq(sim.time_frames, _games[0].time_frames, "seat %d: his time limit" % g.net.me)
+		assert_eq(sim.rules.to_dict(), _games[0].session.sim.rules.to_dict(), "seat %d: every rule" % g.net.me)
+		assert_eq(sim.fighters[0]._t.launch_rate, 150, "seat %d: the launch rate" % g.net.me)
+		assert_eq(g.rules.to_dict(), _games[0].rules.to_dict(), "seat %d: the room's rules, for the next start" % g.net.me)
+		assert_eq(g.stage_id, StageView.IDS[1], "seat %d: the stage" % g.net.me)
+		assert_eq(g._setup.rules, g.rules.to_dict(), "seat %d: in the desync report" % g.net.me)
 	_assert_same(_games, 0)
-	var start := {"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "lives": 5000.0, "time": -7.0}
+	var start := {"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "rules": {"lives": 5000.0, "time": -7.0,
+		"launch": 500.0, "start": [999.0, "x"], "teams": [7.0, 0.0], "mode": 9.0, "hp": 1e9, "team_attack": "yes"}}
 	_games[1]._take_start(start)
+	var got: MatchRules = _games[1].session.sim.rules
 	assert_eq(_games[1].session.sim.start_lives, StageSelect.STOCKS_MAX, "no more than the picker's most")
 	assert_eq(_games[1].session.sim.time_frames, 0, "no time before the start")
-	start.erase("lives")
-	start["time"] = "soon"
+	assert_eq([got.launch, Array(got.start), Array(got.teams), got.mode, got.hp, got.team_attack],
+		[200, [300, 0], [1, 0], MatchRules.Mode.STAMINA, 300, false], "launch 500 is 200, start 999 is 300, a team of 7 is 1")
+	start["rules"] = "soon"
+	_games[1]._take_start(start)
+	assert_eq(_games[1].rules.to_dict(), MatchRules.new().to_dict(), "not rules: the defaults")
+	start.erase("rules")
 	_games[1]._take_start(start)
 	assert_eq(_games[1].session.sim.start_lives, 3, "none sent: the tuning's")
-	assert_eq(_games[1].session.sim.time_frames, 0, "not a number: no clock")
-	start["time"] = 100.0
-	_games[1]._take_start(start)
-	assert_eq(_games[1].session.sim.time_frames, 0, "a limit inside the countdown: no clock")
+	assert_eq(_games[1].session.sim.time_frames, 0, "and no clock")
+	assert_eq(_games[1].rules.to_dict(), MatchRules.new().to_dict())
 	_games[0].lives = 150  # the command line's lives= has no cap of its own
-	assert_eq(_games[0].rules()[0], StageSelect.STOCKS_MAX, "the host caps his stocks as his guests do")
+	assert_eq(_games[0].lives, StageSelect.STOCKS_MAX, "the host caps his stocks as his guests do")
+	_games[0].time_frames = 100
+	assert_eq(_games[0].time_frames, 0, "a limit inside the countdown: no clock")
+
+
+## A decider (MatchRules.sudden) is a start message like any rematch's: the rules in it name who fights. Its seats
+## are the last match's fighters, so with a player more or fewer it is a plain rematch.
+func test_a_decider_rides_the_rematchs_start_message() -> void:
+	_open(3)
+	_run(60)
+	_games[0].rules.sudden = true  # no match yet: there is nobody to decide between
+	_games[0].rules.seats = PackedInt32Array([0, 2])
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_false(g.session.sim.rules.sudden, "seat %d: a first match is no decider" % g.net.me)
+	_games[0].rules.sudden = true
+	_games[0].rules.seats = PackedInt32Array([0, 2])
+	_games[0]._start(PackedInt32Array([1, 2]))  # the host's Again, as _again() starts it
+	_run(120)
+	for g in _games:
+		var sim: Sim = g.session.sim
+		assert_true(sim.rules.sudden, "seat %d: the decider" % g.net.me)
+		assert_eq(sim.fighters.map(func(f: Fighter) -> int: return f.lives), [1, 0, 1], "seat %d: one life for its two" % g.net.me)
+		assert_eq(sim.fighters[1].state, Fighter.State.OUT, "seat %d: the third watches" % g.net.me)
+	_assert_same(_games, 0)
+	_games[0]._start(PackedInt32Array([1, 2]))
+	_run(30)
+	for g in _games:
+		assert_false(g.session.sim.rules.sudden, "seat %d: a decider is one match" % g.net.me)
+	_games[0].rules.sudden = true
+	_games[0].rules.seats = PackedInt32Array([0, 2])
+	_games[0]._start(PackedInt32Array([1]))  # the third left the room
+	_run(30)
+	assert_false(_games[1].session.sim.rules.sudden, "other seats than the last match's: a plain rematch")
+
+
+## The rules' lists go by place: who stays keeps his start damage, team and colour when the seats change.
+func test_the_rules_follow_the_players_when_someone_leaves_or_joins() -> void:
+	_open(4)
+	for g in _games:
+		g.alt = 3 - g.net.me
+	_run(60)
+	var host: NetGame = _games[0]
+	host.rules.teams = PackedInt32Array([0, 1, 0, 1])
+	host.rules.start = PackedInt32Array([0, 50, 100, 150])
+	host.confirm()
+	_run(30)
+	host._start(PackedInt32Array([2, 3]))  # player 2 left
+	_run(30)
+	for g: NetGame in [_games[0], _games[2], _games[3]]:
+		var r: MatchRules = g.session.sim.rules
+		assert_eq([Array(r.teams), Array(r.start), Array(r.alts)], [[0, 0, 1], [0, 100, 150], [3, 1, 0]], "seat %d" % g.net.me)
+	host._start(PackedInt32Array([1, 2, 3]))  # and someone took his seat
+	_run(30)
+	for g in _games:
+		var r: MatchRules = g.session.sim.rules
+		assert_eq([Array(r.teams), Array(r.start), Array(r.alts)], [[0, 1, 0, 1], [0, 0, 100, 150], [3, 2, 1, 0]], "seat %d" % g.net.me)
+
+
+func test_a_rematch_when_only_one_team_is_left_is_a_free_for_all() -> void:
+	_open(4)
+	_run(60)
+	_games[0].rules.teams = PackedInt32Array([0, 0, 1, 1])
+	_games[0].confirm()
+	_run(30)
+	_games[0]._start(PackedInt32Array([1]))  # players 3 and 4 left
+	_run(120)
+	for g: NetGame in [_games[0], _games[1]]:
+		assert_eq([g.session.sim.rules.teams.size(), g.session.sim.winner()], [0, -1], "seat %d: they fight each other" % g.net.me)
+	_assert_same([_games[0], _games[1]] as Array[NetGame], 0)
+
+
+## A rematch of fewer cuts the teams and the start damage to who plays; the next lobby has them as picked.
+func test_the_lobby_has_the_picked_teams_again_after_a_smaller_rematch() -> void:
+	_open(4)
+	_run(60)
+	var host: NetGame = _games[0]
+	host.rules.teams = PackedInt32Array([0, 1, 0, 1])
+	host.rules.start = PackedInt32Array([0, 50, 100, 150])
+	host.confirm()
+	_run(30)
+	host._start(PackedInt32Array([1]))  # players 3 and 4 left
+	assert_eq([Array(host.rules.teams), Array(host.rules.start)], [[0, 1], [0, 50]])
+	host._to_lobby()
+	assert_eq([Array(host.rules.teams), Array(host.rules.start)], [[0, 1, 0, 1], [0, 50, 100, 150]])

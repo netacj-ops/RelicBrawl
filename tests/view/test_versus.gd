@@ -23,6 +23,7 @@ func _splash(want := 2) -> Node2D:
 	for n in range(2, want):
 		game.chooser.add_cpu()
 		game.chooser._refresh()  # the seat is there from the next tick
+	FighterSelect.alts.fill(-1)  # no chip was dropped: the colours are dealt out in the fight
 	game.chooser.chosen.emit(PackedStringArray(["gladiator", "ronin", "gladiator", "ronin"]).slice(0, want))
 	game.picker.chosen.emit("colosseum")
 	return game
@@ -81,11 +82,14 @@ func test_two_to_four_fighters_stand_on_screen_face_each_other_and_have_their_na
 			assert_true(k == 0 or x - v._seats[k - 1].x >= 165.0, "and clear of his neighbour's")
 
 
-func test_every_tip_can_be_drawn_and_fits() -> void:
-	for tip in VersusScreen.TIPS:
-		for ch in tip:
-			assert_true(ch == " " or ch in FighterSelect.PIXELS, "'%s' in: %s" % [ch, tip])
-		assert_lt((tip.length() * 6 + 31) * VersusScreen.TIP_SIZE, 940, "with its TIP word, at the size it is drawn")
+## The tips are content/tips.json's now; every one of them is checked in tests/view/test_players.gd.
+func test_the_tip_shown_is_one_of_the_files() -> void:
+	var v: VersusScreen = _splash().versus
+	var all: Array = VersusScreen.tips().general + VersusScreen.tips().fighters.gladiator + VersusScreen.tips().fighters.ronin + VersusScreen.tips().stages.colosseum
+	assert_true(all.any(func(tip: String) -> bool: return tip.to_upper() == v._tip), v._tip)
+	for ch in v._tip:
+		assert_true(ch == " " or ch in FighterSelect.PIXELS, "'%s' in: %s" % [ch, v._tip])
+	assert_lt((v._tip.length() * 6 + 31) * VersusScreen.TIP_SIZE, 940, "with its TIP word, at the size it is drawn")
 
 
 func test_a_pad_pulled_out_pauses_the_fight_and_a_new_one_joins_the_next() -> void:

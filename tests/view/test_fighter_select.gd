@@ -30,7 +30,7 @@ func after_each() -> void:
 
 func before_each() -> void:
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
-	PlayerNames._typed = PackedStringArray(["", "", "", ""])
+	PlayerNames.names = PlayerNames.PRESETS.slice(1)
 	cpu = [false, false, true]
 	screen = FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(screen)
@@ -578,7 +578,13 @@ func test_the_foot_hints_name_real_buttons() -> void:
 	assert_eq(screen.hint_rows().size(), 3, "online nobody adds a CPU")
 	screen.picked[0] = true
 	screen.picked[1] = true
-	assert_eq(screen.hint_rows(), [["Start or Right button", "go on"]], "everyone ready: how to go on, and not to a stage")
+	assert_eq(screen.hint_rows(), [["Start or Right button", "go on"], ["Stick left, right", "colour"], ["Up, down", "name"], ["Bottom button", "lift it"]],
+		"everyone ready: how to go on, and not to a stage; and what his chip on the tile still does")
+	keys += screen.hint_rows()
+	screen.online = false
+	screen.picked[1] = false
+	Menu.on_pad = false
+	assert_eq(screen.hint_rows(), [["A D", "colour"], ["W S", "name"], ["K", "lift it"], ["Space", "move a CPU's chip"], ["I", "add or remove a CPU"]], "his chip is down, another's is not")
 	Menu.on_pad = false
 	for row: Array in keys + pad:
 		for ch in (str(row[0]) + str(row[1])).to_upper():

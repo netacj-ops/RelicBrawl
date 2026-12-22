@@ -136,6 +136,13 @@ const HEAVY_VY := 880
 const TRUCE_FULL := 27
 const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
+## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
+## then both louder and lower with the heavy swish. [slot, dB, pitch]; a sweet spot sounds one size up, a meteor
+## lower (METEOR_PITCH) and with the thump at any size.
+const HIT_KB: PackedInt32Array = [60, 120, 180]
+const HIT_STEPS: Array = [["metal_tick", -16.0, 1.1], ["metal_tick", -10.0, 1.0], ["metal_ring", -5.5, 1.0], ["metal_ring", -3.5, 0.92]]
+const METEOR_PITCH := 0.84
+const DUSTY: PackedStringArray = ["edge_slip"]  # the sheets the stage's "dust" colours (dust_tint); GROUNDS colours the rest
 const STEEL := Color("c8d4e4")
 const PALE := Color("d8e4ec")  # the ancestors'
 const COUP_AT := Vector2(0, -44)  # his belt
@@ -145,6 +152,8 @@ const AXE_TURN := 16
 var colours: Array[Color] = []  # player colours, set by main.gd
 var stage: Stage  # set by main.gd: no dust where there is no floor
 var ground := ""  # the stage's id, set by main.gd: what its floor raises (GROUNDS); "" or unknown: the old tan dust
+var dust_tint := Color.WHITE  # the stage's "dust" (its stage.json, dust_of()), set by main.gd: white is the sheets as drawn
+var feedback := Feedback.new(self)  # the small answers to the fight (view/feedback.gd); main.gd feeds it each step
 var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on its edge and stays there as it moves
 	set(v):
 		view = v
@@ -323,9 +332,11 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				var hard: bool = int(e.state) != Fighter.State.LANDING
 				var who_fell: int = int(e.get("player", -1))
 				var fell: int = _was_vy[who_fell] if who_fell >= 0 and who_fell < _was_vy.size() else 0
-				if _floor("land_dust", at, Color.WHITE, 0.0, 1.0, hard or fell >= (HEAVY_VY if HEAVY.has(_kind(who_fell)) else SLAM_VY)) and e.has("f") and frame >= 0:
+				var caught: bool = events.any(func(t: Dictionary) -> bool: return t.type == "tech" and int(t.player) == who_fell)  # he caught himself: Feedback's tick
+				if _floor("land_dust", at, Color.WHITE, 0.0, 1.0, (hard and not caught) or fell >= (HEAVY_VY if HEAVY.has(_kind(who_fell)) else SLAM_VY)) and e.has("f") and frame >= 0:
 					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
-				_play("body_fall" if hard else "land", -2.5 if hard else 2.5, int(e.player), at)
+				if not caught:
+					_play("body_fall" if hard else "land", -2.5 if hard else 2.5, int(e.player), at)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
 				if int(e.surface) == 2:
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
@@ -462,10 +473,9 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		_play("mat_bronze" if _kind(who) == "gladiator" else "mat_steel", (-4.0 if heavy else -4.5) - drop, who, at)
 		if Sfx.KO_HYPE and finish_hold > 0:  # the finishing blow: the heavy impact, then the launch's whoosh after the hold
 			_play("ko_hit", Sfx.KO_DB.ko_hit, who, at)
-		if Sfx.HIT_METAL:  # swords and metal under the blow: a steel tick, or a ring with a tail when strong (view/sfx.gd)
-			_play("metal_ring" if kb >= STRONG_KB else "metal_tick", (-5.5 if kb >= STRONG_KB else -10.0) - drop, who, at)
-		if kb >= STRONG_KB:  # a low thump under a strong hit (the owner approved it with the dynamic sounds)
-			_play("thump", -drop, who, at)
+		for l: Array in hit_sounds(kb, e.get("tags", PackedStringArray()) as PackedStringArray):  # the metal and the thump, by the blow's size
+			if l[0] != slot:  # the heavy swish is there already
+				_play(l[0], float(l[1]) - drop, who, at, l[2])
 	else:  # a throw's release: the body, under the throw's own sound
 		_play("thump", -2.5 - drop, who, at)
 	var t: int = int(e.get("target", -1))
@@ -519,6 +529,29 @@ func dark() -> Array:
 			var shown: float = minf((fx.age + 1) / 4.0, 1.0) if fx.age <= fx.hold else 1.0 - float(fx.age - fx.hold) / fx.tail
 			return [sheets.truce_dark.tex, fx.at, 0.5 * shown * float(sheets.truce_dark.alpha) * (0.5 if _alive > 2 else 1.0)]
 	return []
+
+
+## The sounds under a blow of knockback `kb`, [slot, dB, pitch] each: HIT_STEPS' metal (view/sfx.gd HIT_METAL), the low
+## thump from the third size and under every meteor, the heavy swish under the biggest.
+static func hit_sounds(kb: int, tags := PackedStringArray()) -> Array:
+	var step: int = int(kb >= HIT_KB[0]) + int(kb >= HIT_KB[1]) + int(kb >= HIT_KB[2])
+	if tags.has("sweetspot"):
+		step = mini(step + 1, 3)
+	var meteor: bool = tags.has("meteor")
+	var pitch: float = float(HIT_STEPS[step][2]) * (METEOR_PITCH if meteor else 1.0)
+	var out: Array = []
+	if Sfx.HIT_METAL:
+		out.append([HIT_STEPS[step][0], HIT_STEPS[step][1], pitch])
+	if step >= 2 or meteor:
+		out.append(["thump", 2.0 if step == 3 else 0.0, pitch])
+	if step == 3:
+		out.append(["whiff_heavy", -8.0, pitch])
+	return out
+
+
+## A stage's dust colour from its stage.json ("dust": "#rrggbb"); white with none or a bad one.
+static func dust_of(info: Dictionary) -> Color:
+	return Color.from_string(str(info.get("dust", "")), Color.WHITE)
 
 
 ## Puffs behind one launch.
@@ -645,7 +678,7 @@ func _on_edge(fx: Dictionary) -> void:
 ## snapped to 8 ways; at under a px a frame (a walk-off, a fall) along the crossed blast line's inward normal.
 ## ZERO for an event without `line` (an old one): the burst then points at the view's centre.
 static func ko_aim(e: Dictionary) -> Vector2:
-	if not e.has("line"):
+	if not e.has("line") or e.line is String:  # "hp": out of stamina, no edge to aim from
 		return Vector2.ZERO
 	var d := Vector2(-int(e.get("dx", 0)), -int(e.get("dy", 0)))
 	var inward: Vector2 = [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP][clampi(int(e.line), 0, 3)]  # Sim.Line's order
@@ -666,8 +699,8 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 	if _fx.size() >= MAX_FX:
 		var dust: int = _fx.find_custom(func(fx: Dictionary) -> bool: return fx.has("dust"))
 		_fx.remove_at(maxi(dust, 0))
-	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, colour = colour, angle = angle,
-		flip = flip, key = _key})
+	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, colour = colour * dust_tint if DUSTY.has(fx_name) else colour,
+		angle = angle, flip = flip, key = _key})
 	return true
 
 
@@ -957,6 +990,7 @@ func _shake(spec: Array, dir: Vector2, target: int) -> void:
 func withdraw(keys: Array) -> void:
 	if keys.is_empty():
 		return
+	feedback.withdraw(keys)
 	var keep := func(x: Dictionary) -> bool: return x.age >= WITHDRAW_AGE or x.key == null or not keys.has(x.key)
 	_fx = _fx.filter(keep)
 	_shakes = _shakes.filter(func(x: Dictionary) -> bool: return x.key == null or not keys.has(x.key) or (x.age >= WITHDRAW_AGE and x.left < x.total))
@@ -979,6 +1013,7 @@ func calm() -> bool:
 
 
 func clear() -> void:
+	feedback.clear()
 	_fx.clear()
 	shield_hits.clear()
 	shimmer.fill(0)

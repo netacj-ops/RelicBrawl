@@ -18,13 +18,15 @@ const CPU_SEAL := Color(0.44, 0.42, 0.47)  # the select's grey coin
 const UNDER := Color("0c0808")
 const TIP_SIZE := 2  # the tip's letters, in whole pixels of the 5 x 7 face: the game's only teaching text (1: as small as it was)
 const TIP_Y := 521.0 - 9.0 * (TIP_SIZE - 1)  # its middle: clear of the screen's foot
-const TIPS: PackedStringArray = ["TAP DOWN IN THE AIR TO FALL FASTER.", "PRESS TWO JUMP BUTTONS AT ONCE FOR A SHORT HOP.",
-	"LET GO OF SHIELD JUST BEFORE A HIT TO PARRY IT.", "A MOVE USED AGAIN AND AGAIN GETS WEAKER.",
-	"CROUCH TO TAKE LESS KNOCKBACK.", "DODGE TOO OFTEN AND YOUR DODGES GET SLOWER."]
+const TIPS_FILE := "res://content/tips.json"  # {"general": [], "fighters": {id: []}, "stages": {id: []}}
+const OWN_TIPS := 6  # times in 10 the tip is about a fighter or the stage of this match, when the file has one
+const TIP_ROOM := 72  # letters a tip may have: with its TIP word it fits the screen at TIP_SIZE
+
+static var _tips := {}
 
 var _seats: Array[Dictionary] = []  # {fighter, colour, cpu, words, x}
 var _title := ""
-var _tip: String = TIPS[randi() % TIPS.size()]
+var _tip := ""
 var _t := 0
 var _stage := StageView.new()
 var _under := Node2D.new()  # the lights, under the fighters
@@ -38,6 +40,7 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	layer = 10
 	_title = String(StageView.info(stage_id).get("name", stage_id)).to_upper()
 	_seats = seats
+	_tip = tip_for(seats.map(func(s: Dictionary) -> String: return s.fighter), stage_id).to_upper()
 	_stage.show_stage(stage_id)
 	_stage.scale = Vector2(2, 2)  # the fighters' own pixel size
 	_stage.position = Vector2(-StageView.SCREEN.x / 2.0, FEET - float(StageView.info(stage_id).geometry.main[1]) * 4.0)  # its painted floor (sim px, 2 to a StageView px) under their feet
@@ -61,6 +64,33 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	_over.draw.connect(_draw_over)
 	add_child(_over)
 	_show()
+
+
+## content/tips.json, read once. A file that cannot be read leaves one general tip, so there is always one to show.
+static func tips() -> Dictionary:
+	if _tips.is_empty():
+		var json := JSON.new()
+		var got: Variant = json.data if json.parse(FileAccess.get_file_as_string(TIPS_FILE)) == OK else null
+		_tips = {"general": ["Tap down in the air to fall faster."], "fighters": {}, "stages": {}}
+		for part: String in _tips:
+			if got is Dictionary and typeof(got.get(part)) == typeof(_tips[part]) and not got[part].is_empty():
+				_tips[part] = got[part]
+	return _tips
+
+
+## A tip for a match of these fighters on this stage: OWN_TIPS times in 10 one of theirs or the stage's, else a general one.
+static func tip_for(fighters: Array, stage_id: String) -> String:
+	var all: Dictionary = tips()
+	var own: Array = []
+	var seen := {}
+	for id: String in fighters:
+		if not seen.has(id) and all.fighters.get(id) is Array:
+			own.append_array(all.fighters[id])
+		seen[id] = true
+	if all.stages.get(stage_id) is Array:
+		own.append_array(all.stages[stage_id])
+	var from: Array = own if not own.is_empty() and randi() % 10 < OWN_TIPS else all.general
+	return String(from[randi() % from.size()])
 
 
 func _physics_process(_delta: float) -> void:

@@ -9,8 +9,11 @@ extends RefCounted
 ## tap_jump = up on the stick (or the up key) jumps; light_attack = while Attack is held, and while the sim may still
 ## use its press, the stick stays at InputReader.MODIFIER, so Attack never smashes or jumps (the owner's pick, MVP §1.3).
 ## A pad device also has "right_stick": one of RIGHT_STICK_MODES (decision 159); a file saved before it reads "smash".
+## A name (view/player_names.gd) may have a set of its own (`named`): whoever sits down under that name plays with it,
+## on whatever seat, pad or keyboard he holds. A seat whose name has none plays with the seat's.
 
-const VERSION := 1
+const VERSION := 2  # 2: "names", the sets that follow a name; a version 1 file is read as before
+const NAMED_MAX := 32  # sets read from a file: PlayerNames.KEPT names, and some dropped from that list since
 const KEYBOARDS := 2  # players 1 and 2 have a keyboard (MVP §2.1); every player has a pad device
 const ACTIONS: PackedStringArray = ["left", "right", "up", "down", "mod", "jump", "attack", "smash", "shield",
 	"special", "grab", "taunt"]
@@ -26,12 +29,12 @@ const KEYS_DEFAULT: Array[Dictionary] = [
 	{"left": ["key:%d" % KEY_LEFT], "right": ["key:%d" % KEY_RIGHT], "up": ["key:%d" % KEY_UP],
 		"down": ["key:%d" % KEY_DOWN], "mod": ["key:%d" % KEY_KP_ADD], "jump": ["key:%d" % KEY_KP_0],
 		"attack": ["key:%d" % KEY_KP_1], "smash": ["key:%d" % KEY_KP_4], "shield": ["key:%d" % KEY_KP_3],
-		"special": ["key:%d" % KEY_KP_2], "grab": ["key:%d" % KEY_KP_5], "taunt": []},
+		"special": ["key:%d" % KEY_KP_2], "grab": ["key:%d" % KEY_KP_5], "taunt": ["key:%d" % KEY_KP_6]},  # over Shield's 3
 ]
 ## Keyboard 2's second inputs, beside the number pad's (decision 158 allows several), with up jumping as on keyboard
 ## 1: a laptop has no number pad, and without these player 2 could walk and crouch and nothing more. Letters under the
 ## left hand that keyboard 1 does not use. {} = none, and no tap jump, as it was. VERSION stays: a saved file keeps its own.
-const KEYS2_LETTERS := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L}
+const KEYS2_LETTERS := {"attack": KEY_N, "special": KEY_M, "smash": KEY_J, "shield": KEY_H, "grab": KEY_L, "taunt": KEY_G}  # G: beside Shield's H
 ## Ultimate's Pro Controller layout by position (MVP §2.2). The left stick moves (not rebindable) and the right stick
 ## always smashes, so Smash has no button.
 const PAD_DEFAULT := {"jump": ["joy:%d" % JOY_BUTTON_Y, "joy:%d" % JOY_BUTTON_X], "attack": ["joy:%d" % JOY_BUTTON_B],
@@ -49,11 +52,20 @@ const PAD_NAMES := {JOY_BUTTON_A: "Bottom button", JOY_BUTTON_B: "Right button",
 const TRIGGER_NAMES := {JOY_AXIS_TRIGGER_LEFT: "L trigger", JOY_AXIS_TRIGGER_RIGHT: "R trigger"}
 const DPAD_SHORT := {JOY_BUTTON_DPAD_UP: "Up", JOY_BUTTON_DPAD_DOWN: "Down", JOY_BUTTON_DPAD_LEFT: "Left",
 	JOY_BUTTON_DPAD_RIGHT: "Right"}
+## A pad's four face buttons by the names printed on it: [words in the pad's own name (lower case), bottom, right,
+## left, top]. The first row with a word in the name wins; a pad no row knows keeps PAD_NAMES' words.
+const FACES: Array[int] = [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]
+const FACE_NAMES: Array[Array] = [
+	[["xbox", "xinput", "x-box", "microsoft"], "A", "B", "X", "Y"],
+	[["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony"], "Cross", "Circle", "Square", "Triangle"],
+	[["nintendo", "switch", "pro controller", "joy-con"], "B", "A", "Y", "X"]]
 
 static var path := "user://controls.json"  # tests point it elsewhere
 static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserved()); tests flip it
 static var _dropped := 0  # reserved codes the last load_file() left out
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
+static var named := {}  # name -> {"keyboards": [keyboard 1's device, keyboard 2's], "pad": device, "rumble": bool}
+static var joy_names := {}  # tests name a pad here: device -> the name Input.get_joy_name() would give
 
 
 static func defaults() -> Array[Dictionary]:
@@ -70,9 +82,46 @@ static func defaults() -> Array[Dictionary]:
 	return out
 
 
-## The player's "keys" or "pad" device; empty for a player without a keyboard.
-static func device(player: int, kind: String) -> Dictionary:
-	return players[player].get(kind, {})
+## The player's "keys" or "pad" device; empty for a player without a keyboard. His name's own, if it has a set, unless
+## `seats_own` asks for the seat's (the controls screen shows either).
+static func device(player: int, kind: String, seats_own := false) -> Dictionary:
+	var own: Dictionary = {} if seats_own else of_name(player)
+	if own.is_empty():
+		return players[player].get(kind, {})
+	if kind == "pad":
+		return own.pad
+	return own.keyboards[player] if player < KEYBOARDS else {}
+
+
+## The set that follows this seat's name, or {}: the seat's own controls are his.
+static func of_name(player: int) -> Dictionary:
+	return named.get(PlayerNames.list[player] if player < PlayerNames.list.size() else "", {})
+
+
+## A set as a new name gets it: the defaults.
+static func _fresh() -> Dictionary:
+	var d := defaults()
+	return {"keyboards": [d[0]["keys"], d[1]["keys"]], "pad": d[0].pad, "rumble": true}
+
+
+## This seat's name gets a set of its own, begun as a copy of what the seat plays with now. False: he has no name.
+static func give(player: int) -> bool:
+	var name: String = PlayerNames.list[player]
+	if name == "":
+		return false
+	var own: Dictionary = _fresh()
+	own.pad = players[player].pad.duplicate(true)
+	if player < KEYBOARDS:
+		own.keyboards[player] = players[player]["keys"].duplicate(true)
+	Rumble.load_file()
+	own.rumble = Rumble.on
+	named[name] = own
+	return true
+
+
+## Whether this seat's pad rumbles: his name's switch, or the one for everybody (view/rumble.gd).
+static func rumble(player: int) -> bool:
+	return of_name(player).get("rumble", Rumble.on)
 
 
 ## Reads `path` at start. No file: the defaults, quietly. A file that cannot be used whole (not JSON, another
@@ -80,6 +129,7 @@ static func device(player: int, kind: String) -> Dictionary:
 ## reserved code (a file saved off the web with Ctrl, say) is left out alone, with a message. Else "".
 static func load_file() -> String:
 	players = defaults()
+	named = {}
 	_dropped = 0
 	if not FileAccess.file_exists(path):
 		return ""
@@ -88,6 +138,7 @@ static func load_file() -> String:
 	if got == null:
 		return "Could not read the saved controls: back to the defaults"
 	players = got
+	named = _parse_named(json.data.get("names"))
 	return "A saved control the game keeps for itself was left out: see Controls" if _dropped > 0 else ""
 
 
@@ -96,7 +147,7 @@ static func save_file() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify({"version": VERSION, "players": players}, "\t"))
+	file.store_string(JSON.stringify({"version": VERSION, "players": players, "names": named}, "\t"))
 	file.close()
 	return true
 
@@ -105,7 +156,7 @@ static func save_file() -> bool:
 static func _parse(data: Variant) -> Variant:
 	if typeof(data) != TYPE_DICTIONARY or typeof(data.get("players")) != TYPE_ARRAY:
 		return null
-	if typeof(data.get("version")) != TYPE_FLOAT or data.version != VERSION:  # JSON hands every number over as a float
+	if typeof(data.get("version")) != TYPE_FLOAT or not data.version in [1.0, float(VERSION)]:  # JSON hands every number over as a float
 		return null
 	var out := defaults()
 	if data.players.size() != out.size():
@@ -117,6 +168,28 @@ static func _parse(data: Variant) -> Variant:
 		for kind: String in out[p]:
 			if not _read_device(saved.get(kind), out[p][kind], kind):
 				return null
+	return out
+
+
+## The saved sets of names. One that is not what _fresh() makes, or whose name is no clean name, is left out alone:
+## the seats' controls and the other names keep theirs.
+static func _parse_named(data: Variant) -> Dictionary:
+	var out := {}
+	if typeof(data) != TYPE_DICTIONARY:
+		return out
+	for name: Variant in data:
+		var saved: Variant = data[name]
+		if out.size() >= NAMED_MAX or typeof(name) != TYPE_STRING or name == "" or PlayerNames.clean(name) != name:
+			continue
+		if typeof(saved) != TYPE_DICTIONARY or typeof(saved.get("keyboards")) != TYPE_ARRAY or saved.keyboards.size() != KEYBOARDS:
+			continue
+		var own: Dictionary = _fresh()
+		var good: bool = _read_device(saved.get("pad"), own.pad, "pad")
+		for k in KEYBOARDS:
+			good = good and _read_device(saved.keyboards[k], own.keyboards[k], "keys")
+		if good:
+			own.rumble = saved.get("rumble") != false
+			out[name] = own
 	return out
 
 
@@ -187,8 +260,19 @@ static func reserved(code: String) -> bool:
 	return code.begins_with("joy:") and n in [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
 
 
-## A code as the screen and the hint show it: "A", "Numpad 1", "LMB", "Right button", "L trigger".
-static func code_name(code: String) -> String:
+## A face button as this pad prints it ("A", "Cross"), or "" for another button or a pad FACE_NAMES does not know.
+static func face_name(button: int, pad_name: String) -> String:
+	var place: int = FACES.find(button)
+	var lower: String = pad_name.to_lower()
+	for row in FACE_NAMES:
+		if place >= 0 and (row[0] as Array).any(func(word: String) -> bool: return word in lower):
+			return row[1 + place]
+	return ""
+
+
+## A code as the screen and the hint show it: "A", "Numpad 1", "LMB", "Right button", "L trigger". `pad`: the gamepad
+## device it is read on, whose face buttons then have that pad's own names (face_name); -1 = by place.
+static func code_name(code: String, pad := -1) -> String:
 	var n: int = int(code.get_slice(":", 1))
 	match code.get_slice(":", 0):
 		"key":
@@ -196,15 +280,26 @@ static func code_name(code: String) -> String:
 		"mouse":
 			return MOUSE_NAMES.get(n, "Mouse %d" % n)
 		"joy":
-			return PAD_NAMES.get(n, "Button %d" % n)
+			var own: String = face_name(n, joy_names.get(pad, Input.get_joy_name(pad))) if pad >= 0 else ""
+			return own if own != "" else PAD_NAMES.get(n, "Button %d" % n)
 		"axis":
 			return TRIGGER_NAMES.get(n, "Axis %d" % n)
 	return code
 
 
+## A hint written by place ("Right button: change      Bottom button: back") in the words of gamepad `pad`: "B: change
+## A: back" on a pad whose name FACE_NAMES knows, else as it was. For the hint bars (view/menu.gd HintBar).
+static func pad_words(text: String, pad: int) -> String:
+	for button in FACES:
+		var own: String = code_name("joy:%d" % button, pad)
+		text = text.replace(PAD_NAMES[button], own)
+	return text
+
+
 ## An action's codes for the screen: "Top button / Left button", or "None". All four d-pad directions are "D-pad":
 ## the long list is wider than the controls button. Three or more codes shorten each d-pad name so the row still fits.
-static func codes_name(codes: Array, between := " / ") -> String:
+## `pad` as for code_name.
+static func codes_name(codes: Array, between := " / ", pad := -1) -> String:
 	var dpad := 0
 	for code: String in codes:
 		if _dpad_short(code) != "":
@@ -214,7 +309,7 @@ static func codes_name(codes: Array, between := " / ") -> String:
 	var names := PackedStringArray()
 	for code: String in codes:
 		var short := _dpad_short(code) if codes.size() >= 3 else ""
-		names.append(short if short != "" else code_name(code))
+		names.append(short if short != "" else code_name(code, pad))
 	return between.join(names) if not names.is_empty() else "None"
 
 
@@ -266,9 +361,12 @@ static func other_keyboard(player: int, code: String) -> String:
 	return action_of(device(1 - player, "keys"), code) if player < KEYBOARDS else ""
 
 
-## Reset to defaults: both of this player's devices.
-static func reset(player: int) -> void:
-	players[player] = defaults()[player]
+## Reset to defaults: both of this player's devices; his name's set, if he plays with one and not `seats_own`.
+static func reset(player: int, seats_own := false) -> void:
+	if not seats_own and not of_name(player).is_empty():
+		named[PlayerNames.list[player]] = _fresh()
+	else:
+		players[player] = defaults()[player]
 
 
 ## F9 (MVP §2.5): every pad's tap jump on or off together, the opposite of player 1's. Saved. Returns the new setting.
@@ -276,6 +374,8 @@ static func flip_pad_tap_jump() -> bool:
 	var on: bool = not players[0].pad.tap_jump
 	for player in players:
 		player.pad.tap_jump = on
+	for own: Dictionary in named.values():
+		own.pad.tap_jump = on
 	save_file()
 	return on
 
@@ -312,5 +412,5 @@ static func hint(player: int, kind := "keys") -> String:
 		if pad and row[0].begins_with("Smash") and codes.is_empty() and dev.get("right_stick", "smash") == "smash":
 			parts.append("Smash right stick")
 		elif not codes.is_empty():
-			parts.append(row[0] % codes_name(codes.slice(0, 1) if pad else codes, row[2]))
+			parts.append(row[0] % codes_name(codes.slice(0, 1) if pad else codes, row[2], InputReader.seats[player] if pad else -1))
 	return "   ".join(parts)

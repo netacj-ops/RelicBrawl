@@ -59,3 +59,16 @@ func test_a_knockout_win_is_not_a_time_out_and_the_sim_stops_at_the_limit() -> v
 
 func test_the_limit_is_not_in_the_checksum() -> void:
 	assert_eq(_sim(500).checksum(), Sim.new(2, 1, 3).checksum(), "a setting like the lives' start, not state")
+
+
+## The rules' time (core/match_rules.gd) is the time of play: the limit is that and the countdown before GO, as
+## view/match_clock.gd counts it. The rules' lives go before the ones the sim is given.
+func test_the_rules_fill_the_limit_and_the_lives() -> void:
+	var sim := Sim.new(2, 1, 3, null, null, PackedStringArray(), "", 0, MatchRules.from_dict({"time": 3600, "lives": 5}))
+	assert_eq(sim.time_frames, 3600 + Sim.START_COUNT - Sim.GO_FRAMES, "a minute from GO")
+	assert_eq([sim.start_lives, sim.fighters[1].lives], [5, 5])
+	sim.frame = sim.time_frames
+	assert_true(sim.timed_out())
+	assert_eq(sim.checksum() != 0, true)
+	var none := Sim.new(2, 1, 3, null, null, PackedStringArray(), "", 700, MatchRules.new())
+	assert_eq([none.time_frames, none.start_lives], [700, 3], "rules with no time or lives: the ones given stay")

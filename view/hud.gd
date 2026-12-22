@@ -51,6 +51,28 @@ const PERCENT_FEEL := true  # the meter's pop and shake grow with the hit; the t
 const PLACE_ON_OUT := true  # an OUT card shows the place he went out in (123)
 const LAST_STOCK_PULSE := true  # the last stock's ring pulses (124)
 const PULSE_FRAMES := 40
+## What the screen tells besides (the Smash gaps, smash/PLAN.md part 5): each behind its one switch.
+const LENS := true  # a fighter off screen shows in a round lens at the edge, his own drawing at half size; false: the old arrow
+const LENS_IN := 56.0  # view px the lens's centre keeps inside the screen's edge (28 px of the 480 x 270 screen)
+const LENS_R := 44.0  # its radius at the screen's edge (22)
+const LENS_R_FAR := 28.0  # and at the blast line (14)
+const LENS_WARN := 0.75  # of the way to the blast line: from here its ring is RED, thicker and edged in white (seat 1's own colour is a red)
+const LENS_SCALE := 0.5
+const RING := 2.0  # the ring's width in view px, and with the warning on
+const RING_WARN := 6.0
+const LENS_TAG := 16.0  # view px under the lens that his tag takes
+const TALLY := true  # one on one with stocks: after a KO both stock rows show mid-screen for a moment
+const TALLY_IN := 6  # sim frames it comes in over, is held, goes out over
+const TALLY_HOLD := 48
+const TALLY_OUT := 12
+const TALLY_ALPHA := 0.8
+const TALLY_Y := 192.0  # view px (96 of the screen's)
+const RULES := true  # the cards read the match's rules (Sim.rules): score, HP, team colours; false: stocks, % and his own colour always
+const WIN_DOTS := true  # a set's wins (`wins`) as small gold dots under the card
+const DECIDER_BAND := true  # a decider: a soft dark band from the screen's edge to a blast line that has come inside it
+const BAND_ALPHA := 0.35
+const MODE_TIME := 1  # MatchRules.Mode by number: the HUD runs on a sim without rules too
+const MODE_STAMINA := 2
 ## The meter's colour ramp at 0, 60, 110, 160 and 300 %: white, gold, ember, red, maroon (Ultimate's, warmer).
 const RAMP: Array[Color] = [Color.WHITE, Color("ecc46e"), Color("e07a3c"), RED, MAROON]
 const RAMP_AT: Array[int] = [0, 60000, 110000, 160000, 300000]
@@ -76,6 +98,12 @@ var corner := ""  # online: the room's code (a debug build adds ping and rollbac
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var shown := Callable()  # func(i) -> where fighter i is drawn, world px (main.gd: eased online); unset: his sim position
 var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
+var lens_of := Callable()  # func(i) -> [texture, region, offset, scale, material, modulate]: fighter i's drawing now (main.gd lens_of); unset or []: his arrow
+var wins := PackedInt32Array()  # a set's wins per seat, with teams per team (the match flow sets it); empty: no dots
+var look := ""  # the pause camera's hint (FightCamera.Look): while it is set, no cards, lenses, arrows, tally or key hint, this line at the foot
+var _lenses: Array[Lens] = []  # a lens per fighter, over the canvas: made when first needed
+var _tally_at := NEVER  # the sim frame of the last KO heard
+var _final_heard := ""  # the last-seconds numeral last sounded
 var _canvas := Node2D.new()
 var _faces := {}  # fighter -> [his 42 px bust, his 15 px stock head] (either may be null)
 var _font: Font = Tempest.BODY
@@ -151,6 +179,10 @@ func tick() -> void:
 		if count != _count_heard and count != "" and not muted:
 			Sfx.ui("count_go" if count == "GO" else "count_" + count)
 		_count_heard = count
+		var last: String = MatchClock.final_count(sim)[0] if sim.winner() == -1 else ""
+		if last != _final_heard and last != "" and not muted:
+			Sfx.ui("count_%d" % mini(int(last), 3))  # the countdown's tick: 5 and 4 take 3's
+		_final_heard = last
 	if GAME_BEAT and game_age >= GAME_AT and sim.winner() != -1:
 		if not _game_heard:  # a paused or stalled tick holds game_age; a late-decided win skips past GAME_AT
 			Sfx.ui("game")
@@ -173,6 +205,7 @@ func tick() -> void:
 func _process(_delta: float) -> void:
 	if _stale:
 		_stale = false
+		_place_lenses()
 		_canvas.queue_redraw()
 
 
@@ -185,6 +218,8 @@ func reset() -> void:
 	_count_heard = ""  # the new fight counts from its own 3, and the one held behind the menu stays silent
 	_count_frame = sim.frame
 	_game_heard = false
+	_tally_at = NEVER
+	_final_heard = ""
 
 
 ## Each step's events (main.gd): a KO's scorer glints. Online a "ko" comes only once confirmed (net/rollback.gd
@@ -193,6 +228,7 @@ func heard(events: Array[Dictionary]) -> void:
 	for e in events:
 		if e.type == "ko":
 			Sfx.ui("stock_pop")  # from the event, not the predicted lives: a rollback cannot take the sound back
+			_tally_at = sim.frame  # the stock tally (TALLY)
 			Music.ko()  # nor the music's duck
 		if e.type == "ko" and int(e.get("attacker", -1)) >= 0:
 			_glint_at[int(e.attacker)] = sim.frame
@@ -313,17 +349,191 @@ func last_pulse(i: int) -> float:
 	return 0.5 - 0.5 * cos(sim.frame * TAU / PULSE_FRAMES)
 
 
+## A value of the match's rules (core/match_rules.gd, Sim.rules), or `otherwise` on a sim that has none.
+func rule(key: StringName, otherwise: Variant) -> Variant:
+	var r: Variant = sim.get(&"rules") if sim != null and RULES else null
+	return r.get(key) if r is Object and key in r else otherwise
+
+
+## The match's mode, MatchRules.Mode: 0 stocks, MODE_TIME, MODE_STAMINA.
+func mode() -> int:
+	return int(rule(&"mode", 0))
+
+
+## Fighter i's score in a time match (the sim's `score`); 0 on a sim that keeps none.
+func score(i: int) -> int:
+	var s: Variant = sim.get(&"score")
+	return int(s[i]) if (s is Array or s is PackedInt32Array) and i < s.size() else 0
+
+
+## What fighter i has left in a stamina match, whole and never under 0 (1 until the last tenth is gone); -1 in any other.
+func hp_left(i: int) -> int:
+	return maxi((int(rule(&"hp", 150)) * 1000 - sim.fighters[i].percent + 999) / 1000, 0) if mode() == MODE_STAMINA else -1
+
+
+## Fighter i's colour on the screen: his own, or with teams his team's (Tempest.seat_colour). The card, the tag, the
+## lens and the arrow take it here; main.gd's marker and shield bubble ask for it too.
+func seat_colour(i: int) -> Color:
+	var teams: Variant = rule(&"teams", null)
+	return Tempest.seat_colour(colours, teams if teams is PackedInt32Array else PackedInt32Array(), i)
+
+
+## The set's wins of fighter i, or with teams of his team: `wins` as the match flow counts it.
+func set_wins(i: int) -> int:
+	var teams: Variant = rule(&"teams", null)
+	var side: int = clampi(teams[i], 0, 1) if teams is PackedInt32Array and i < teams.size() else i
+	return wins[side] if side < wins.size() else 0
+
+
+## The stock tally's alpha now (TALLY): two fighters, stocks, a KO heard that did not end the match: in over TALLY_IN
+## sim frames, held TALLY_HOLD, out over TALLY_OUT; 0 otherwise, in Training too: its dummy falls all the time. From the
+## sim's frame, so it holds while paused.
+func tally_alpha() -> float:
+	var age: int = sim.frame - _tally_at
+	var whole: int = TALLY_IN + TALLY_HOLD + TALLY_OUT
+	if not TALLY or Training.on or look != "" or sim.fighters.size() != 2 or mode() != 0 or sim.winner() != -1 or age < 0 or age >= whole:
+		return 0.0
+	return TALLY_ALPHA * minf(minf(float(age + 1) / TALLY_IN, 1.0), float(whole - age) / TALLY_OUT)
+
+
+## Both players' stocks in a row with a dash between, mid-screen: seat 1's run left from it, seat 2's right.
+func _tally() -> void:
+	_alpha = tally_alpha()
+	var mid := Vector2(VIEW.x / 2, TALLY_Y)
+	if _alpha > 0.0:
+		_text_centred(mid + Vector2(0, 6), "-", 17, _a(Tempest.CREAM), true)
+	for i in (2 if _alpha > 0.0 else 0):
+		var head: Texture2D = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")[1]
+		var lives: int = sim.fighters[i].lives
+		var n: int = lives if lives <= 5 else 1  # above 5, one icon and "×N", as on the card
+		var at := mid + (Vector2(-21 if head != null else -19, 0) if i == 0 else Vector2((22 if head != null else 19) + (n - 1) * (18 if head != null else 12), 0))
+		for k in n:
+			_stock(k, at, seat_colour(i), head, Rect2(0, 0, 15, 15))
+		if lives > 5:
+			_text(at + (Vector2(-46 if head != null else -44, 5) if i == 0 else Vector2(12, 5)), "×%d" % lives, 13, _a(Color.WHITE))
+	_alpha = 1.0
+
+
+## A decider's bands in view px (DECIDER_BAND): from the screen's edge to each blast line that has come inside it, as the
+## sim moves them in a sudden death (rules.sudden); none in any other match. The top and bottom ones between the side lines.
+func bands() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not DECIDER_BAND or sim == null or not rule(&"sudden", false):
+		return out
+	var s: Stage = sim.stage
+	var a: Vector2 = (_still() * (Vector2(s.blast_left, s.blast_top) / float(Fighter.SUB))).max(Vector2.ZERO)
+	var b: Vector2 = (_still() * (Vector2(s.blast_right, s.blast_bottom) / float(Fighter.SUB))).min(VIEW)
+	for r: Rect2 in [Rect2(0, 0, a.x, VIEW.y), Rect2(b.x, 0, VIEW.x - b.x, VIEW.y), Rect2(a.x, 0, b.x - a.x, a.y), Rect2(a.x, b.y, b.x - a.x, VIEW.y - b.y)]:
+		if r.has_area():
+			out.append(r)
+	return out
+
+
+## Fighter i's lens (LENS), or {} when he has his arrow or neither: {at: its centre in view px, where the arrow sat but
+## LENS_IN inside the edge, lifted clear of a card (_over_cards); r: its radius, LENS_R at the screen's edge down to LENS_R_FAR at the blast line; colour: its
+## ring's, his own, RED over the last quarter of that way, where warn is true; drawing: main.gd's lens_of}. No damage in it: Smash's 1 % a
+## second is left out.
+func lens(i: int) -> Dictionary:
+	if not LENS or lobby or look != "" or not lens_of.is_valid() or arrow(i).is_empty():
+		return {}
+	var drawing: Array = lens_of.call(i)
+	if drawing.is_empty():
+		return {}
+	var f: Fighter = sim.fighters[i]
+	var mid := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB)
+	var way: float = lens_way(mid)
+	var r: float = lerpf(LENS_R, LENS_R_FAR, way)
+	var at: Vector2 = (_still() * mid).clamp(Vector2(LENS_IN, LENS_IN), VIEW - Vector2(LENS_IN, LENS_IN))
+	var warn: bool = way >= LENS_WARN
+	return {at = _over_cards(i, at, r), r = r, colour = RED if warn else seat_colour(i), warn = warn, drawing = drawing}
+
+
+## Fighter i's lens centre, lifted so that the lens and the tag under it stand over the cards when they would cover one:
+## with 3 or 4 fighters the outer cards stand beside the ledges, where people fall.
+func _over_cards(i: int, at: Vector2, r: float) -> Vector2:
+	var wide: float = maxf(r, _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x / 2.0 if i < tags.size() else 0.0)
+	var foot: float = r + LENS_TAG
+	for k in sim.fighters.size():
+		var c: Rect2 = card(k)
+		if c.intersects(Rect2(at.x - wide, at.y - r, wide * 2.0, r + foot)):
+			return Vector2(at.x, c.position.y - foot)  # all cards stand at one height
+	return at
+
+
+## How far world point `mid` is from the screen's edge to the blast line beyond it, 0 to 1; the stage's lines as they
+## are now, so a decider's moved lines count.
+func lens_way(mid: Vector2) -> float:
+	var back: Transform2D = _still().affine_inverse()
+	var a: Vector2 = back * Vector2.ZERO  # the screen in world px
+	var b: Vector2 = back * VIEW
+	var s: Stage = sim.stage
+	var k := float(Fighter.SUB)
+	var way := 0.0
+	for side: Array in [[a.x - mid.x, a.x - s.blast_left / k], [mid.x - b.x, s.blast_right / k - b.x], [a.y - mid.y, a.y - s.blast_top / k], [mid.y - b.y, s.blast_bottom / k - b.y]]:
+		if side[0] > 0.0:
+			way = maxf(way, side[0] / maxf(side[1], 1.0))
+	return minf(way, 1.0)
+
+
+## The lens's picture: his drawing cut to a circle. The node draws the circle and is not seen; its child shows only
+## inside it. No fill behind him and no box: the ring is drawn by the canvas under it (_arrow).
+class Lens extends Node2D:
+	var r := 0.0
+	var body := Sprite2D.new()
+
+	func _init() -> void:
+		clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		visible = false
+		body.centered = false
+		body.region_enabled = true
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # as in the fight (FramePlayer.set_light)
+		add_child(body)
+
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, r, Color.WHITE)
+
+
+## Before each painting: every lens on show gets its place, its size and his drawing of this frame, with the material
+## he is drawn with in the fight (his light and colour ramp); the others hide.
+func _place_lenses() -> void:
+	for i in (sim.fighters.size() if sim != null else 0):
+		var l: Dictionary = lens(i)
+		if l.is_empty() and i >= _lenses.size():
+			continue
+		while _lenses.size() <= i:
+			_lenses.append(Lens.new())
+			add_child(_lenses[-1])
+		var node: Lens = _lenses[i]
+		node.visible = not l.is_empty()
+		if node.visible:
+			var d: Array = l.drawing
+			node.position = l.at
+			node.r = l.r - (RING_WARN if l.warn else RING)  # inside the ring
+			node.queue_redraw()
+			node.body.texture = d[0]
+			node.body.region_rect = d[1]
+			node.body.offset = d[2]
+			node.body.scale = d[3] * LENS_SCALE
+			node.body.material = d[4]
+			node.body.modulate = d[5]
+			node.body.position = Vector2(0, Fighter.HEIGHT_PX * WORLD_SCALE / 2.0 * LENS_SCALE)  # his feet: his middle is the lens's
+	for i in range(sim.fighters.size() if sim != null else 0, _lenses.size()):
+		_lenses[i].visible = false
+
+
 func _paint() -> void:
 	if sim == null:
 		return
-	for i in 0 if lobby else sim.fighters.size():
+	for r: Rect2 in bands():
+		_canvas.draw_rect(r, Color(Tempest.INK, BAND_ALPHA))  # soft: no rule along it
+	for i in (0 if lobby else sim.fighters.size()):
 		_tag(i)  # under the meters: a fighter low on the screen has his tag where they stand
-	for i in 0 if lobby else sim.fighters.size():
+	for i in (sim.fighters.size() if look == "" and not lobby else 0):
 		_meter(i)
-	for i in 0 if lobby else sim.fighters.size():
+	for i in (sim.fighters.size() if look == "" and not lobby else 0):
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
-	if hint or debug:  # keyboard 1's keys and the pads (MVP §2.5); with the F1 overlay the dev keys too
+	if (hint or debug) and look == "":  # keyboard 1's keys and the pads (MVP §2.5); with the F1 overlay the dev keys too
 		var lines := PackedStringArray([_keys_hint()])
 		if debug:
 			lines.append(ONLINE_KEYS if online else (DEBUG_KEYS if dev else DEBUG_KEYS.replace(DEV_KEYS, "")))
@@ -351,6 +561,12 @@ func _paint() -> void:
 	var clock: String = MatchClock.text(sim)
 	if clock != "" and banner == "" and not results and (sim.winner() == -1 or sim.timed_out()):  # top centre, under the hint's band; quiet until its last seconds; gone once a knockout has won, as `frame` counts on
 		_text_centred(Vector2(VIEW.x / 2, top + 20), clock, 22, Tempest.GOLD if MatchClock.seconds_left(sim) <= MatchClock.LOW else Tempest.CREAM, true)
+	var last: Array = MatchClock.final_count(sim)
+	if last[0] != "" and look == "" and banner == "" and not results and sim.winner() == -1:  # the countdown's numerals at 60 % and fainter, in the upper third
+		_pop(Vector2(VIEW.x / 2, 160), last[0], 43, Color(Tempest.GOLD, 0.7), last[1])
+	_tally()
+	if look != "":
+		_text_centred(Vector2(VIEW.x / 2, VIEW.y - 14), look, 15, Color(Tempest.MUTED, 0.9))
 	if banner != "":
 		_card(banner.split("\n"))
 	if _message_left > 0:  # a short note on a small plate
@@ -372,11 +588,11 @@ func _paint() -> void:
 			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else ("TIME" if sim.timed_out() else "GAME"), 64, Color(Tempest.GOLD, out), game_age - GAME_AT)
 		if w >= 0 and game_age >= NAME_AT:
 			var won: String = "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()
-			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(colours[w].lightened(0.45), out), true)
+			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(seat_colour(w).lightened(0.45), out), true)
 	elif w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
 		var won: String = "DRAW" if w == -2 else "%s WINS" % ResultsScreen.fighter_name(sim.fighter_names, tags, w, bots).to_upper()  # as the results name him
-		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else colours[w].lightened(0.45), true)
+		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else seat_colour(w).lightened(0.45), true)
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
 
 
@@ -467,11 +683,11 @@ func _meter(i: int) -> void:
 			_canvas.draw_rect(g.intersection(inner), _a(Color(hc, (0.05 + 0.1 * heat) * (1.0 - k * 0.3))))
 	_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x, 1)), _a(Color(1, 0.94, 0.8, 0.08 * dim)))  # bevel light
 	_canvas.draw_rect(Rect2(inner.position + Vector2(0, inner.size.y - 1), Vector2(inner.size.x, 1)), _a(Color(0, 0, 0, 0.35)))
-	_canvas.draw_rect(Rect2(box.position + Vector2(3, 6), Vector2(3, box.size.y - 12)), _a(Color(colours[i], dim)))  # his colour
+	_canvas.draw_rect(Rect2(box.position + Vector2(3, 6), Vector2(3, box.size.y - 12)), _a(Color(seat_colour(i), dim)))  # his colour, or his team's
 	if hit > 0.0:  # an ember edge as the hit lands
 		_canvas.draw_rect(box.grow(-2), _a(Color(Tempest.EMBER.lightened(0.2), 0.7 * hit)), false, 1.0)
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
-	_text(box.position + Vector2(14, 15), _clip(who_label, 13, box.size.x - 70.0), 13, _a(Color(colours[i].lightened(0.4), dim)))
+	_text(box.position + Vector2(14, 15), _clip(who_label, 13, box.size.x - 70.0), 13, _a(Color(seat_colour(i).lightened(0.4), dim)))
 	var at := box.position + Vector2(14, 48) + jiggle(i).round()
 	var grey := _a(Color(0.6, 0.56, 0.62))
 	if out and PLACE_ON_OUT:  # the place he went out in, "4th", and a small OUT after it
@@ -483,7 +699,11 @@ func _meter(i: int) -> void:
 	else:
 		var c := percent_colour(f.percent).lerp(Color.WHITE, 0.6 * hit)  # a flash as it rises
 		var line := Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK
-		if PERCENT_FEEL:  # the whole number large, the tenths and % sign smaller, popping about the number's middle
+		var hp: int = hp_left(i)
+		if hp >= 0:  # a stamina match: what he has left, in place of the %
+			_text(at, "HP", 13, _a(c), line, _head)
+			_text(at + Vector2(_head.get_string_size("HP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 0), str(hp), 28, _a(c), line, _head)
+		elif PERCENT_FEEL:  # the whole number large, the tenths and % sign smaller, popping about the number's middle
 			var parts: PackedStringArray = percent_parts(f.percent)
 			var big: float = _head.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 			var k: float = percent_scale(i)
@@ -494,19 +714,35 @@ func _meter(i: int) -> void:
 			_canvas.draw_set_transform(Vector2.ZERO)
 		else:
 			_text(at, percent_text(f.percent), 28, _a(c), line, _head)
-	var who: String = String(sim.fighter_names[i]) if i < sim.fighter_names.size() else ""
-	if who != "" and not _faces.has(who):  # kept: a texture loaded in _draw is freed before the frame draws it
-		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null]
-	var face: Texture2D = _faces[who][0] if who != "" else null
-	var head: Texture2D = _faces[who][1] if who != "" else null
+	var faces: Array = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")
+	var face: Texture2D = faces[0]
+	var head: Texture2D = faces[1]
 	var bust := Rect2(box.end.x - 47, box.position.y + 8, 42, 42)  # the 42 px bust at 1 : 1
 	if face != null:  # his bust on the card's right, in a thin bronze frame
 		_canvas.draw_texture(face, bust.position, _a(Color(1, 1, 1, dim)))
 		_canvas.draw_rect(bust, _a(Color(Tempest.BRONZE, 0.8 * dim)), false, 1.0)
 	_fx("glint", bust.position + Vector2(9, 9), glint_age(i))  # he scored a KO: a glint on the helm's corner, not his face (look review #9)
-	var ring: Color = colours[i].lerp(Color.WHITE, 0.6 * last_pulse(i))  # the last stock's ring pulses (124)
-	_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, head, Rect2(0, 0, 15, 15) if head != null else Rect2(), lost)
+	var ring: Color = seat_colour(i).lerp(Color.WHITE, 0.6 * last_pulse(i))  # the last stock's ring pulses (124)
+	if mode() == MODE_TIME:  # a time match: nobody loses a stock, the signed score stands where they did
+		var points: String = "%+d" % score(i) if score(i) != 0 else "0"
+		_text(Vector2(box.end.x - 6 - _head.get_string_size(points, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, box.position.y + 5), points, 17, _a(Tempest.CREAM), Color.BLACK, _head)
+	else:
+		_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, head, Rect2(0, 0, 15, 15) if head != null else Rect2(), lost)
+	for k in (set_wins(i) if WIN_DOTS else 0):  # a set's wins: small gold dots under the card
+		_dot(Vector2(box.position.x + 9 + k * 7, box.end.y + 4))
 	_alpha = 1.0
+
+
+func _dot(at: Vector2) -> void:
+	_canvas.draw_circle(at, 2.0, _a(Tempest.GOLD))
+
+
+## [his 42 px bust, his 15 px stock head] for fighter `who`, either null; loaded once and kept: a texture loaded in
+## _draw is freed before the frame draws it.
+func _heads(who: String) -> Array:
+	if who != "" and not _faces.has(who):
+		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null]
+	return _faces[who] if who != "" else [null, null]
 
 
 ## Lives as icons from the right, his head when there is a portrait, else a gem; above 5, one icon and "×N". `lost`:
@@ -570,10 +806,10 @@ func _tag(i: int) -> void:
 	if i >= tags.size() or not tip.is_finite():
 		return
 	var plate: Rect2 = tag_plate(i)
-	var colour: Color = colours[i]
+	var his: Color = seat_colour(i)
 	_canvas.draw_rect(plate, Tempest.PANEL)  # the theme's plum plate, the player's colour along its foot and in the point
-	_canvas.draw_rect(Rect2(plate.position.x, plate.end.y - 2, plate.size.x, 2), colour)
-	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), colour)
+	_canvas.draw_rect(Rect2(plate.position.x, plate.end.y - 2, plate.size.x, 2), his)
+	_canvas.draw_colored_polygon(PackedVector2Array([tip - Vector2(4, 5), tip - Vector2(-4, 5), tip]), his)
 	_canvas.draw_string(_font, plate.position + Vector2(4, 11), tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Tempest.CREAM)
 
 
@@ -621,12 +857,19 @@ static func respawn_lift(f: Fighter) -> float:
 	return minf(maxi(Fighter.RESPAWN_WAIT - f.state_frame, 0) * 2.0, room)
 
 
-## A fighter who is alive and off screen gets a triangle at the nearest edge, pointing at him (MVP §2.5).
+## A fighter who is alive and off screen gets his lens at the nearest edge (LENS: a 1 screen px ring here, his drawing
+## inside it by _place_lenses, his tag under it), or the old triangle pointing at him (MVP §2.5).
 func _arrow(i: int) -> void:
+	var l: Dictionary = lens(i)
+	if not l.is_empty():
+		_ring(l.at, l.r, l.colour, l.warn)
+		if i < tags.size():
+			_text_centred(Vector2(l.at.x, minf(l.at.y + l.r + 12.0, VIEW.y - 6.0)), tags[i], TAG_SIZE, Tempest.CREAM)
+		return
 	var tri: PackedVector2Array = arrow(i)
 	if tri.is_empty():
 		return
-	_canvas.draw_colored_polygon(tri, colours[i])
+	_canvas.draw_colored_polygon(tri, seat_colour(i))
 	_canvas.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(1, 1, 1, 0.9), 1.5)
 	var at: Vector2 = arrow_label(i)
 	if at.is_finite():
@@ -681,6 +924,15 @@ func arrow(i: int) -> PackedVector2Array:
 		edge = Vector2(edge.x if dir.x == 0.0 else (VIEW.x - 14.0 if dir.x > 0.0 else 14.0), edge.y if dir.y == 0.0 else (VIEW.y - 14.0 if dir.y > 0.0 else 14.0))
 	var side := dir.orthogonal() * 9.0
 	return PackedVector2Array([edge + dir * 13.0, edge - dir * 5.0 + side, edge - dir * 5.0 - side])
+
+
+## The lens's ring, its outside at `r`; with `warn` three times as thick, white outside its colour.
+func _ring(at: Vector2, r: float, c: Color, warn := false) -> void:
+	if warn:
+		_canvas.draw_arc(at, r - RING / 2.0, 0.0, TAU, 48, Color.WHITE, RING)
+		r -= RING
+	var w: float = RING_WARN - RING if warn else RING
+	_canvas.draw_arc(at, r - w / 2.0, 0.0, TAU, 48, c, w)
 
 
 func _band(r: Rect2, alpha := 0.5) -> void:

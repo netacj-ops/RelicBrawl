@@ -255,10 +255,10 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	add_child_autofree(game)  # on the menu: the engine's frames step nothing
 	game.count = 2
 	game.lives_arg = 3
-	game.seed_value = 7
+	game.seed_value = 16  # a fight with a KO at frame 2018
 	game._set_stage("swamp")  # the usual layout, as before the painted-lip floors: its bots' fight reaches a KO in time
 	game._restart()
-	var bare := Sim.new(2, 7, 3, game.tuning, game.moves, PackedStringArray(), game.stage_id)  # the game's stage and its floor
+	var bare := Sim.new(2, 16, 3, game.tuning, game.moves, PackedStringArray(), game.stage_id)  # the game's stage and its floor
 	bare.start_left = Sim.START_COUNT  # as the game's match start
 	var same := true
 	var kos := 0
@@ -588,3 +588,112 @@ func test_after_the_finish_freeze_his_body_never_leaves_the_view() -> void:
 				tail += 1
 				assert_true(cam.view.grow(0.01).encloses(_body(v)), "%d: frame %d of the tail, %s" % [angle, tail, cam.view])
 		assert_gt(tail, 0, "%d: there was a tail" % angle)
+
+
+# --- the pause panel's Camera row (smash/PLAN.md 5.5) ---
+
+## Pans stay inside the span, zooms go by x1.1 between the widest view and the finish's close-up, and the fight's next
+## step puts the camera back where it was.
+func test_the_pause_camera_wanders_and_the_fight_puts_it_back() -> void:
+	var sim := _sim([Vector2(200, 230), Vector2(280, 230)])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var was := cam.view
+	cam.wander(Vector2(4, 0))
+	assert_eq(cam.view, Rect2(was.position + Vector2(4, 0), was.size), "4 px a frame")
+	assert_eq(cam.home, was, "where it came from is kept")
+	for k in 200:
+		cam.wander(Vector2(-4, -4))
+	assert_eq(cam.view.position, Vector2.ZERO, "never past the span")
+	cam.wander(Vector2.ZERO, 1.0 / 1.1)
+	assert_almost_eq(cam.view.size.x, minf(was.size.x * 1.1, FRAME.size.x), 0.01, "a step out")
+	for k in 20:
+		cam.wander(Vector2.ZERO, 1.0 / 1.1)
+	assert_almost_eq(cam.view.size.x, FRAME.size.x, 0.01, "no wider than the widest view")
+	for k in 20:
+		cam.wander(Vector2.ZERO, 1.1)
+	assert_almost_eq(cam.view.size.x, FRAME.size.x / FightCamera.FINISH_ZOOM, 0.01, "no nearer than the finish's close-up")
+	assert_almost_eq(cam.view.size.aspect(), 16.0 / 9.0, 0.001)
+	assert_true(FRAME.grow(0.01).encloses(cam.view))
+	cam.span = Rect2(-64, 0, 608, 270)
+	for k in 200:
+		cam.wander(Vector2(-4, 0))
+	assert_eq(cam.view.position.x, -64.0, "a wide stage's span")
+	cam.span = FRAME
+	var fresh := FightCamera.new()
+	fresh.reset(sim)
+	fresh.follow(sim)
+	cam.follow(sim)
+	assert_eq(cam.view, fresh.view, "resumed: as if it had never wandered")
+	assert_false(cam.home.has_area())
+	cam.wander(Vector2(9, 0))
+	cam.reset(sim)
+	assert_false(cam.home.has_area(), "a restart forgets it too")
+
+
+func _press(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = true
+	return e
+
+
+## Whether an event sent through the engine is taken before the game's own _unhandled_input.
+func _taken(event: InputEvent) -> bool:
+	var ear := Ear.new()
+	add_child(ear)
+	get_viewport().push_input(event)
+	await wait_process_frames(1)
+	var heard: bool = ear.heard
+	ear.free()
+	return not heard
+
+
+class Ear extends Node:
+	var heard := false
+
+	func _unhandled_input(_event: InputEvent) -> void:
+		heard = true
+
+
+## The row hides the panel and the cards, shows its hint, zooms on Q / E, and Esc brings the panel back with the view
+## left where it is and the focus on the row again.
+func test_the_camera_row_hides_the_panel_until_back() -> void:
+	var sim := _sim([Vector2(200, 230), Vector2(280, 230)])
+	var cam := FightCamera.new()
+	cam.reset(sim)
+	var hud: Hud = add_child_autofree(Hud.new())
+	hud.sim = sim
+	hud.visible = false  # nothing to paint here
+	var panel: CanvasLayer = add_child_autofree(CanvasLayer.new())
+	var row := Button.new()
+	panel.add_child(row)
+	row.grab_focus()
+	var shown := [0]
+	var look := FightCamera.Look.new(cam, hud, func() -> void: shown[0] += 1)
+	panel.add_child(look)
+	assert_false(panel.visible, "the panel is out of the way")
+	assert_ne(hud.look, "", "the HUD drops its cards and shows the hint")
+	var wide: float = cam.view.size.x
+	look._input(_press(KEY_E))
+	assert_almost_eq(cam.view.size.x, maxf(wide / 1.1, FRAME.size.x / FightCamera.FINISH_ZOOM), 0.01, "E: nearer")
+	look._input(_press(KEY_Q))
+	assert_almost_eq(cam.view.size.x, wide, 0.01, "Q: back out")
+	look._physics_process(0.0)
+	assert_eq(shown[0], 1, "the world takes the view every frame")
+	var at := cam.view
+	# held mouse buttons are cleared by main.gd when it hears their release, and F11 works on every screen
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	for step: Array in [[click, false, "a mouse release goes on to the game"], [_press(KEY_F11), false, "F11 too"], [_press(KEY_W), true, "a key stays here"]]:
+		assert_eq(await _taken(step[0]), step[1], step[2])
+	click = click.duplicate()
+	click.pressed = true
+	assert_true(await _taken(click), "a click stays here: it would count for the fight")
+	look._input(_press(KEY_ESCAPE))
+	await wait_frames(2)
+	assert_false(is_instance_valid(look))
+	assert_true(panel.visible, "Esc: the panel again")
+	assert_eq(hud.look, "")
+	assert_eq(cam.view, at, "the view stays until the fight resumes")
+	assert_true(row.has_focus(), "and the focus is on the row")

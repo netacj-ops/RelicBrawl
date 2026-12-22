@@ -1,0 +1,22 @@
+[
+	{"id": "play_1", "words": "Play a match", "record": "matches", "number": 1},
+	{"id": "play_10", "words": "Play 10 matches", "record": "matches", "number": 10},
+	{"id": "play_50", "words": "Play 50 matches", "record": "matches", "number": 50},
+	{"id": "win_1", "words": "Win a match", "record": "wins", "number": 1},
+	{"id": "win_10", "words": "Win 10 matches", "record": "wins", "number": 10},
+	{"id": "win_50", "words": "Win 50 matches", "record": "wins", "number": 50},
+	{"id": "kos_100", "words": "Score 100 KOs", "record": "kos", "number": 100},
+	{"id": "win_gladiator", "words": "Win with the Gladiator", "record": "fighter:gladiator", "number": 1},
+	{"id": "win_ronin", "words": "Win with the Ronin", "record": "fighter:ronin", "number": 1},
+	{"id": "win_knight", "words": "Win with the Knight", "record": "fighter:knight", "number": 1},
+	{"id": "win_chief", "words": "Win with the Warchief", "record": "fighter:chief", "number": 1},
+	{"id": "win_huscarl", "words": "Win with the Jarl", "record": "fighter:huscarl", "number": 1},
+	{"id": "flawless", "words": "Win without losing a stock", "record": "flawless", "number": 1},
+	{"id": "ladder", "words": "Clear the ladder", "record": "ladder", "number": 1},
+	{"id": "ladder_clean", "words": "Clear the ladder without losing a stock", "record": "ladder_clean", "number": 1},
+	{"id": "hundred", "words": "Score 100 KOs in Hundred", "record": "hundred", "number": 1},
+	{"id": "three_20", "words": "Score 20 KOs in Three minutes", "record": "three", "number": 20},
+	{"id": "merciless_10", "words": "Score 10 KOs in Merciless", "record": "merciless", "number": 10},
+	{"id": "trials_4", "words": "Clear 4 trials", "record": "trials", "number": 4},
+	{"id": "trials_all", "words": "Clear every trial", "record": "trials", "number": 8}
+]

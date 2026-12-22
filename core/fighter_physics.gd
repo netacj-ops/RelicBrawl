@@ -288,6 +288,7 @@ func _land(stage: Stage, g: int) -> void:
 	ground = g
 	fast_fall = 0
 	jumps_left = _t.air_jumps
+	wall_jumps = 0
 	ledge_grabs = 0
 	airtime = 0
 	var heavy: bool = top_fall >= _t.heavy_landing_after
@@ -353,13 +354,65 @@ func _land(stage: Stage, g: int) -> void:
 ## The tech (Ultimate's passive): his Shield press in a tumble came TECH_WINDOW frames or fewer before the floor.
 ## Not in the Sim's kill check, which flies the launch with no one steering.
 func _techs() -> bool:
-	return state == State.TUMBLE and not _probe and tech_wait >= TECH_LOCK - TECH_WINDOW
+	return (state == State.TUMBLE or state == State.TREAD_FALL) and not _probe and tech_wait >= TECH_LOCK - TECH_WINDOW
+
+
+## A launch at `speed` is too fast to tech on a wall or under the stage; `limit` 0 = none is.
+static func too_fast_to_tech(speed: int, limit: int) -> bool:
+	return limit > 0 and speed >= limit
+
+
+## The tech on a side of the main platform (`surface` 1, the face `side`) or under it (2): the launch ends there and
+## he is intangible a moment through `invuln`. On a side, with Jump held or the stick up past the tap-jump mark, it is
+## a wall jump instead, with no intangible frames, allowed even past WALL_JUMP_MAX.
+## shortcut: Ultimate holds him 5 frames on the wall; that needs a state and a drawing
+func _wall_tech(surface: int, side: int) -> void:
+	_use(InputFrame.SHIELD)  # the press was the tech: no air dodge comes of it
+	_spend_x()  # nor is a push held through it a wall jump on the next step: that takes a new flick
+	stun = 0
+	kb_speed = 0
+	fly_f = 0
+	_teched = surface
+	if surface == 1 and WALL_JUMP and (InputFrame.held(_input, InputFrame.JUMP) or _sy <= -JUMP_STICK):
+		_wall_jump(side)
+		return
+	vx = 0
+	vy = 0
+	invuln = TECH_WALL_INTANGIBLE if surface == 1 else TECH_CEIL_INTANGIBLE
+	_enter(State.AIR)
+
+
+## The side face of the main platform his body touches in the air: -1 its left face, 1 its right, 0 none. Worked out
+## from his place alone.
+func _wall_side(stage: Stage) -> int:
+	if ground >= 0 or mini(y, stage.floor_bottom) - maxi(y - HEIGHT, stage.floor_y) < WALL_OVERLAP:
+		return 0
+	if absi(stage.floor_left - x - HALF_W) <= WALL_NEAR:
+		return -1
+	return 1 if absi(x - HALF_W - stage.floor_right) <= WALL_NEAR else 0
+
+
+## The wall jump off the face `side`, away from the stage: each one since he last stood or hung rises less, and the
+## air jump is kept.
+func _wall_jump(side: int) -> void:
+	_use(InputFrame.JUMP)  # a Jump press or a push up with it was this jump, not the air jump a step later
+	_stick_jump()
+	vy = -(_t.air_jump * WALL_JUMP_RISE[mini(wall_jumps, WALL_JUMP_MAX - 1)] / 100)
+	vx = side * _t.air_speed
+	facing = side
+	fast_fall = 0
+	boost = 0
+	short_hop = 0
+	wall_jumps = mini(wall_jumps + 1, WALL_JUMP_MAX)
+	_wall_jumped = side
+	_enter(State.AIR)
 
 
 ## He does not lie down: up at once with a getup's intangible frames, rolling the stick's way or in place. The
 ## press was the tech, so no shield comes of it.
 func _tech() -> void:
 	_use(InputFrame.SHIELD)
+	_teched = 0
 	if absi(_sx) >= GETUP_STICK:
 		_spend(true, true)  # one push, one action, as lying's getup roll
 		_enter(State.GETUP_ROLL_F if _sx * facing > 0 else State.GETUP_ROLL_B)
@@ -416,6 +469,9 @@ func _push_out_of_main_platform(stage: Stage, px: int, py: int, launch: bool) ->
 	if surface == 1 and Fixed.icos(kb_angle) * (1 if x < (stage.floor_left + stage.floor_right) / 2 else -1) <= 0:
 		return  # the launch points away from this side, or along it: no wall was hit (he slid off the top past the corner)
 	if state == State.TUMBLE and state_frame >= BOUNCE_FROM and kb_speed >= WALL_BOUNCE_SPEED:
+		if _techs() and not too_fast_to_tech(kb_speed, TECH_SPEED_MAX):
+			_wall_tech(surface, -1 if x < (stage.floor_left + stage.floor_right) / 2 else 1)
+			return
 		kb_angle = posmod((18000 if surface == 1 else 36000) - kb_angle, 36000)
 		kb_speed = kb_speed * 95 / 100
 		stun = stun * 8 / 10

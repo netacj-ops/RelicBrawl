@@ -10,6 +10,8 @@ KO_HYPE turns them off. art/sfx/<slot>_<k>.wav:
   ko_horn[_game] the last-stock stinger: war drums and a cornu call; the game end's is longer, with a gong
   ko_chime[_game] our own KO signature: a struck bronze hand bell ringing out over the blast, a moment after it. The blast
                  and the crowd are thinned around its notes. The game end's is a fourth higher and struck twice
+  crowd_gasp     the crowd catching its breath when someone survives at the edge (view/feedback.gd): 0.9 s cut from the
+                 two ko_crowd takes already in art/sfx, no new recording. `make_ko_sfx.py gasp` makes these two alone
 Otherwise synthesis (numpy), the CC0 packs pick_sfx.py uses and recorded CC0 blade clashes (art/sfx/SOURCES_ko.md).
 Prints the KO stacks. The recordings are read from DL.
 
@@ -177,6 +179,24 @@ DB = {"ko_hit": 8.0, "ko_boom": 8.0, "ko_boom_last": 8.0, "ko_boom_game": 8.0, "
       "ko_crowd_game": 4.0, "ko_horn": 4.0, "ko_horn_game": 4.0, "ko_chime": 4.0, "ko_chime_game": 4.0}
 
 
+GASP_ROW = "| crowd_gasp | Free Crowd Cheering Sounds, Gregor Quendel | art/sfx/ko_crowd_%d.wav from 0.2 s, 0.9 s | CC BY 4.0 |"
+
+
+def gasp(tmp, rows):
+    """crowd_gasp_0 and _1: 0.9 s of each ko_crowd take from 0.2 s (its swell is up by then), 80 ms in, 300 ms out;
+    the loudest 50 ms at -10 dBFS in the file, never over -1 dBFS (played at -14 dB under the fight's -12)."""
+    dst = P.ROOT / "art/sfx"
+    for k in range(2):
+        x = P.read(dst / f"ko_crowd_{k}.wav", tmp)[int(SR * 0.2):int(SR * 1.1)]
+        tt = np.arange(len(x)) / SR
+        x = x * np.minimum(tt / 0.08, 1) * np.clip((0.9 - tt) / 0.3, 0, 1)
+        x = x * 10 ** ((-10.0 - loud(x)[1]) / 20)
+        x = x * min(1.0, 10 ** (-1.5 / 20) / np.abs(x).max())
+        P.write(x, tmp, dst / f"crowd_gasp_{k}.wav")
+        rows.add(GASP_ROW % k)
+        print(f"crowd_gasp_{k}: {len(x) / SR:.2f} s, peak {loud(x)[0]:.1f} dBFS, loudest 50 ms {loud(x)[1]:.1f} dBFS")
+
+
 def fit(x, rms):
     """Scaled so its loudest 50 ms is rms dBFS in the file (the caller takes off the play gain); never over -1 dBFS."""
     x = x * 10 ** ((rms - loud(x)[1]) / 20)
@@ -230,6 +250,7 @@ def build(src):
         for slot, (rms, takes) in rec.items():
             for k, make in enumerate(takes):
                 P.write(fit(make(), rms + 12 - DB.get(slot, 0.0)), tmp, dst / f"{slot}_{k}.wav")
+        gasp(tmp, rows)
         (dst / "SOURCES_ko.md").write_text(
             "# KO layer sources (ko_hit, ko_boom*, ko_crowd*, ko_horn*, ko_chime*)\n\nMade by tools/art/sfx/make_ko_sfx.py: "
             "drums, sub booms, whooshes, a cornu, gongs and the bronze bell, all synthesised "
@@ -241,5 +262,12 @@ def build(src):
         report(tmp)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1:] == ["gasp"]:  # the gasp alone: nothing else is rebuilt, no pack is read
+    with tempfile.TemporaryDirectory() as d:
+        new = set()
+        gasp(pathlib.Path(d), new)
+        notes = P.ROOT / "art/sfx/SOURCES_ko.md"
+        text = notes.read_text("utf-8")
+        notes.write_text(text + "".join(r + "\n" for r in sorted(new) if r not in text), encoding="utf-8", newline="\n")
+elif __name__ == "__main__":
     build(pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "D:/RelicBrawl-work/scratch/sfx_src"))
