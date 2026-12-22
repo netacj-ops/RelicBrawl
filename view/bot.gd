@@ -39,6 +39,7 @@ const LEAN := Vector2i(60, 110)  # px: he leans on his axe while the other one c
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
 const STRONG := 70  # tenths of a %: a blow worth the counter
+const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
 const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his line
 
 
@@ -77,6 +78,8 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special()):  # before the air dodge: it goes farther
+			if _leaps_home(st, f, home):
+				return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
 		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and (f.x < st.floor_left or f.x > st.floor_right)):  # the last way home: an air dodge at the ledge
@@ -661,6 +664,15 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		if ahead <= RUN_END:
 			return InputFrame.pack(InputFrame.ATTACK if dice % 3 == 0 else InputFrame.GRAB, 0, 0)
 	return InputFrame.pack(0, 127 * home if off else 0, 0)
+
+
+## Too far out for a climb: his leap, if he has one and it is not spent, flies farther over but does not rise,
+## so it needs a ledge to catch: not on a floor without them.
+static func _leaps_home(st: Stage, f: Fighter, home: int) -> bool:
+	var leap: Moves.Move = _special(f, 1)
+	if st.walk_off or leap == null or leap.air < 0 or leap.on_land < 0 or (f.air_used >> (leap.air - Moves.NAMES.size())) & 1 != 0:
+		return false
+	return (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB > LEAP_HOME.x and (f.y - st.floor_y) / SUB <= LEAP_HOME.y
 
 
 ## Off the stage with a line: the air jump; far out the side special toward the stage; then he falls until the hook, at

@@ -42,6 +42,31 @@ func test_he_comes_home() -> void:
 		assert_gte(home * 10, tries * 8, "level %d: home from %d of %d places" % [level, home, tries])
 
 
+## Knocked far out with his air jump spent, still flying outward, where his climb falls short: he leaps home. Places from
+## real matches; every one of them was a death before.
+func test_he_leaps_home_from_far_out() -> void:
+	var lost := PackedStringArray()
+	for stage: String in ["", "castle"]:
+		for side in 2:
+			for at: Vector2i in [Vector2i(143, 5), Vector2i(130, 0), Vector2i(127, 23), Vector2i(125, 10), Vector2i(125, 47)]:
+				for seed_value in [1, 2]:
+					var sim := _sim(["huscarl", "gladiator"], seed_value, 3, stage)
+					sim.start_left = 0
+					var f: Fighter = sim.fighters[0]
+					f.spawn(0, 0)
+					f.x = sim.stage.ledge_x(side) - sim.stage.ledge_side(side) * at.x * SUB
+					f.y = sim.stage.floor_y + at.y * SUB
+					f.vy = 972
+					f.jumps_left = 0
+					for n in 300:
+						sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+						if f.lives < 3 or f.ground >= 0 or f.state == S.LEDGE_HANG:
+							break
+					if f.lives < 3:
+						lost.append("%s side %d, %d out, %d down" % [stage, side, at.x, at.y])
+	assert_eq(", ".join(lost), "", "not home")
+
+
 func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	var used := {}
 	var caught := {}
