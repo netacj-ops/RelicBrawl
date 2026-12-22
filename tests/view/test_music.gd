@@ -43,8 +43,8 @@ func _db(p: Music.Piece, stem: String) -> float:
 
 func test_each_piece_loops_its_five_stems_of_one_length_on_the_music_bus() -> void:
 	var m := _music()
-	assert_eq(m.pieces.keys(), ["menu_title", "piano_cello_sample", "colosseum", "swamp"], "every piece has its files")
-	for id: String in ["menu_title", "piano_cello_sample", "colosseum"]:
+	assert_eq(m.pieces.keys(), ["main_theme", "piano_cello_sample", "colosseum", "swamp"], "every piece has its files")
+	for id: String in ["piano_cello_sample", "colosseum"]:
 		var p: Music.Piece = m.pieces[id]
 		assert_eq(p.stems, STEMS, id)
 		var length := p.players[0].stream.get_length()
@@ -91,28 +91,28 @@ func test_the_state_follows_the_game() -> void:
 func test_the_spec_table_state_to_piece_and_gains() -> void:
 	var m := _music()
 	var want := {  # ADAPTIVE_SPEC.md's table: dB, or off
-		"menu": ["menu_title", [0.0, 0.0, -4.0, null, null]],
-		"select": ["menu_title", [0.0, 0.0, -4.0, -8.0, null]],
+		"menu": ["main_theme", [-1.5]],  # the owner's pick, whole, as loud as the menus' first piece was
+		"select": ["main_theme", [-1.5]],
 		"fight_start": ["piano_cello_sample", [0.0, 0.0, null, 0.0, null]],
 		"last_stock": ["piano_cello_sample", [-3.0, -10.0, 3.0, null, 6.0]],  # levels_follow (Music.FOLLOW): hushed, not thin
-		"results": ["menu_title", [null, 0.0, 0.0, null, null]],
+		"results": ["main_theme", [-1.5]],
 	}
 	for row: String in want:
 		m.set_state(row)
 		_run(m, 7.0)  # a stem over 0 dB takes longer than fade_s: silent to +6 dB is two of them
 		assert_eq(m.piece, want[row][0], row)
 		var p: Music.Piece = m.pieces[m.piece]
-		for k in STEMS.size():
+		for k in p.stems.size():
 			var db: Variant = want[row][1][k]
-			assert_almost_eq(_db(p, STEMS[k]), -80.0 if db == null else float(db), 0.01, row + ": " + STEMS[k])
+			assert_almost_eq(_db(p, p.stems[k]), -80.0 if db == null else float(db), 0.01, row + ": " + p.stems[k])
 			assert_almost_eq(p.players[k].volume_db, float(m.table.level_db) + (-80.0 if db == null else float(db)), 0.01, row)
-			assert_eq(p.players[k].playing, db != null, row + ": only a stem that is heard is decoded, " + STEMS[k])
+			assert_eq(p.players[k].playing, db != null, row + ": only a stem that is heard is decoded, " + p.stems[k])
 	m.set_state("fight_start", "colosseum")
 	assert_eq(m.piece, "colosseum", "the Colosseum's own piece")
 	m.set_state("last_stock", "swamp")
 	assert_eq(m.piece, "swamp", "the swamp's song")
 	m.set_state("results", "swamp")
-	assert_eq(m.piece, "menu_title", "the results are the menu piece on any stage")
+	assert_eq(m.piece, "main_theme", "the results are the menu piece on any stage")
 
 
 func test_the_tension_follows_the_intensity_smoothly() -> void:
@@ -164,7 +164,7 @@ func test_fades_never_jump_and_take_one_to_three_seconds() -> void:
 func test_a_piece_never_restarts_while_it_plays_and_a_new_one_crossfades_in() -> void:
 	var m := _music()
 	m.set_state("menu")
-	var menu: Music.Piece = m.pieces.menu_title
+	var menu: Music.Piece = m.pieces.main_theme
 	assert_eq(menu.starts, 1)
 	for row: String in ["select", "menu", "select", "menu", "select"]:
 		m.set_state(row)
@@ -192,19 +192,53 @@ func test_a_piece_never_restarts_while_it_plays_and_a_new_one_crossfades_in() ->
 ## A stem that was silent is not decoded; when its row comes it joins where the others are, and stays there.
 func test_a_stem_joins_in_step() -> void:
 	var m := _music()
-	m.set_state("menu")
-	var p: Music.Piece = m.pieces.menu_title
+	m.set_state("fight_start")
+	var p: Music.Piece = m.pieces.piano_cello_sample
+	assert_false(p.players[4].playing, "the tension is not heard yet: not decoded")
 	await wait_seconds(0.5)
-	m.set_state("select")  # adds the ostinato
+	m.set_state("last_stock")  # adds the lament and the tension
 	await wait_seconds(0.5)
 	AudioServer.lock()
-	var at := PackedFloat64Array(p.players.slice(0, 4).map(func(a: AudioStreamPlayer) -> float: return a.get_playback_position()))
+	var at := PackedFloat64Array(p.players.map(func(a: AudioStreamPlayer) -> float: return a.get_playback_position()))
 	AudioServer.unlock()
 	assert_gt(at[0], 0.3, "the piece has played on")
-	for k in 4:
+	for k in STEMS.size():
 		assert_almost_eq(at[k], at[0], 0.006, STEMS[k])
-	assert_false(p.players[4].playing, "the tension is not heard on the select: not decoded")
 	assert_eq(p.starts, 1)
+
+
+## The main theme comes in under the loop's last quiet ring, 2 s before the cello's first note, so the fade in is over
+## when that note comes and the loop's end is passed at once; then a fight takes over with its own piece from its start.
+func test_the_main_theme_fades_in_before_its_first_note_loops_and_hands_over() -> void:
+	var m := _music()
+	var p: Music.Piece = m.pieces.main_theme
+	var s := p.players[0].stream as AudioStreamOggVorbis
+	assert_true(s.loop)
+	assert_almost_eq(s.get_length(), 121.6, 0.0001, "38 bars, whole")
+	assert_almost_eq(p.from, s.get_length() - float(m.table.piece_fade_s), 0.0001)
+	var pb := s.instantiate_playback()  # mixed by hand over the loop's end: no gap, no click
+	pb.start(p.from)
+	var rate := AudioServer.get_mix_rate()
+	var heard := pb.mix_audio(1.0, int(rate * 3.0))
+	assert_eq(pb.get_loop_count(), 1)
+	var step := 0.0
+	var seam := int(rate * 2.0)
+	for k in range(seam - 200, seam + 200):
+		step = maxf(step, (heard[k] - heard[k - 1]).length())
+	assert_lt(step, 0.02, "no click")
+	var sum := 0.0
+	for k in range(seam, seam + int(rate * 0.8)):
+		sum += heard[k].length_squared()
+	assert_gt(sqrt(sum / (rate * 0.8)), 0.01, "the cello's first note is there")
+	m.set_state("menu")
+	assert_eq(p.level, 0.0, "from silence")
+	await wait_seconds(0.5)
+	assert_between(p.players[0].get_playback_position(), p.from + 0.2, s.get_length(), "playing its start")
+	m.set_state("fight_start")
+	await wait_seconds(0.5)
+	assert_between(m.pieces.piano_cello_sample.players[0].get_playback_position(), 0.2, 1.5, "the fight's piece, from its start")
+	await wait_seconds(2.0)
+	assert_eq([p.is_playing(), m.pieces.piano_cello_sample.level], [false, 1.0], "handed over")
 
 
 func test_a_ko_ducks_the_music_and_it_comes_back() -> void:
@@ -255,12 +289,12 @@ func test_the_slider_sets_the_music_bus_over_the_table_levels() -> void:
 	var m := _music()
 	m.set_state("menu")
 	_run(m, 2.5)
-	var level: float = m.pieces.menu_title.players[1].volume_db
+	var level: float = m.pieces.main_theme.players[0].volume_db
 	assert_eq(Music.get_volume("Music"), 0.84, "no file: 70% (the spec), the slider at 0.84")
 	Music.set_volume("Music", 0.5)
 	assert_almost_eq(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), Music.to_db(0.5), 0.01)
 	m._process(TICK)
-	assert_almost_eq(m.pieces.menu_title.players[1].volume_db, level, 0.01, "the table's level is untouched: the slider scales the bus")
+	assert_almost_eq(m.pieces.main_theme.players[0].volume_db, level, 0.01, "the table's level is untouched: the slider scales the bus")
 	Music._volumes = {}
 	assert_eq(Music.get_volume("Music"), 0.5, "saved")
 

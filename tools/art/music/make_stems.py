@@ -48,7 +48,7 @@ def main() -> None:
     bad = []
     total = 0
     for piece, info in pieces.items():
-        if info["dir"] == "":  # the swamp song, art/music/theme.ogg, is made by make_loops.py
+        if piece in ("swamp", "main_theme"):  # made by make_loops.py and make_theme.py
             continue
         lengths = set()
         with tempfile.TemporaryDirectory() as td:

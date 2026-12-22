@@ -6,7 +6,7 @@ extends Node
 ## decodes them all on its one thread): one that fades in joins at the place the others are at. The game state picks a row
 ## of the table art/music/adaptive.json (data, from the composer's ADAPTIVE_SPEC.md): a piece and its stems' levels.
 ## Within a piece only the stems' levels move, in 1-3 s fades, and its transport never restarts; a new piece starts
-## from 0 at its row's levels and crossfades with the old over piece_fade_s. A KO ducks the music; the pause lowers it
+## from its start_s at its row's levels and crossfades with the old over piece_fade_s. A KO ducks the music; the pause lowers it
 ## and muffles it (the Music bus's low-pass). One player lives under the tree's root, so it plays on across a scene
 ## reload (main.gd _leave()); view/main.gd and the title call follow().
 ## Volumes (decision 127): the "Music" and "SFX" buses (default_bus_layout.tres), set by the sliders of the pause
@@ -39,6 +39,7 @@ class Piece:
 	var target := PackedFloat32Array()
 	var level := 0.0  # the piece's crossfade, linear
 	var starts := 0  # times its transport started
+	var from := 0.0  # where its transport starts, s
 
 	## Plays the stems that are or will be heard and stops the rest. The mixer is held while a stem starts, so it starts
 	## on the same mix as the place it reads (they can differ by the resampler's 5 ms, no more), and let go between
@@ -53,7 +54,7 @@ class Piece:
 			var heard: bool = gain[k] > 0.0 or target[k] > 0.0
 			if heard and not players[k].playing:
 				AudioServer.lock()
-				players[k].play(0.0 if first else _place())
+				players[k].play(from if first else _place())
 				AudioServer.unlock()
 			elif not heard and players[k].playing:
 				players[k].stop()
@@ -121,6 +122,7 @@ func _init() -> void:
 			continue
 		p.gain.resize(p.stems.size())
 		p.target.resize(p.stems.size())
+		p.from = fposmod(all[id].get("start_s", 0.0), p.players[0].stream.get_length())
 		pieces[id] = p
 
 
@@ -238,7 +240,7 @@ func _process(delta: float) -> void:
 		if id == piece:
 			p.sound()
 		elif p.level <= 0.0:
-			p.stop()  # faded out: the next time it plays, it starts from 0
+			p.stop()  # faded out: the next time it plays, it starts from its start_s
 	var shut := float(table.get("pause_hz", 800.0))
 	hz = exp(move_toward(log(hz), log(shut if still else OPEN_HZ),
 			delta * log(OPEN_HZ / shut) / float(table.get("pause_in_s" if still else "pause_out_s", 1.0))))
