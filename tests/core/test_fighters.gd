@@ -370,3 +370,42 @@ func test_rollback_with_the_knight_replays_exactly() -> void:
 	for i in range(100, 400):
 		sim.step(plan[i])
 	assert_eq(sim.checksum(), end)
+
+
+## Every move of every fighter ends by itself: on a miss, on a shield, with its button held, and in the air. A new
+## fighter's file is in here as soon as he is no draft.
+func test_every_move_ends_by_itself() -> void:
+	var stuck := PackedStringArray()
+	for who: String in Sim.fighter_list():
+		var sim := _sim([who, "gladiator"])
+		sim.start_left = 0
+		var f: Fighter = sim.fighters[0]
+		var foe: Fighter = sim.fighters[1]
+		for id in Moves.NAMES.size() + (Moves.SPECIALS.size() if f._moves.has_specials else 0):
+			var special: bool = id >= Moves.NAMES.size()
+			var aerial: bool = id < Moves.NAMES.size() and Moves.NAME_KINDS[id] == Moves.Kind.AERIAL
+			var button: int = InputFrame.SPECIAL if special else InputFrame.ATTACK
+			for way: String in ["miss", "shield", "held", "air"]:
+				if f._moves.get_move(id) == null or (way == "air" and not (special or aerial)):
+					continue
+				_place(f, 200, 1)
+				_place(foe, 400 if way == "miss" or way == "air" else 224, -1)
+				f.stun = 0
+				if way == "air" or aerial:
+					f.ground = -1
+					f.state = Fighter.State.AIR
+					f.y -= (180 if way == "air" else 30) * Fighter.SUB
+				if special:
+					f._start_special(id)
+				elif aerial:
+					f._start_aerial(id)
+				else:
+					f._start_attack(id, 1)
+				var left := 600
+				while left > 0 and f.state in [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL]:
+					sim.step(PackedInt32Array([InputFrame.pack(button, 0, 0) if way == "held" else N,
+							InputFrame.pack(InputFrame.SHIELD, 0, 0) if way == "shield" else N]))
+					left -= 1
+				if left == 0:
+					stuck.append("%s %s (%s)" % [who, f._moves.names[id], way])
+	assert_eq(stuck, PackedStringArray(), "moves that never end")
