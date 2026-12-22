@@ -8,6 +8,7 @@ const BRANCH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SHIELD, InputF
 const LINE_ANGLE := 5500  # the hook's way up without the stick, hundredths of a degree,
 const LINE_LOW := 3500    # and how far the stick aims it
 const LINE_HIGH := 8000
+const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from this to straight up; without the stick, up
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
 
 
@@ -52,8 +53,12 @@ func _start_special(id: int) -> void:
 	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
 	fast_fall = 0
+	delay = 0
 	vy = mini(vy, _t.fall_max)
 	if ground < 0:
+		if _moves.get_move(id).slow_fall > 0:
+			delay = int((air_used >> (id - Moves.NAMES.size())) & 1 == 0)  # 1: this one slows his fall
+			air_used |= 1 << (id - Moves.NAMES.size())
 		_spend_special()
 	_special_path(_moves.get_move(id))
 
@@ -76,14 +81,14 @@ func _special(stage: Stage) -> void:
 		facing = -facing
 		vx = -vx
 		_spend_x()
-	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max:
+	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max:
 		state_frame = mv.hold_at
 		charge += 1
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
-		_start_special(mv.next)
+		_start_special(mv.next if hit_mask != 0 or mv.next_miss < 0 else mv.next_miss)
 		return
-	if state_frame >= mv.branch_from:
+	if state_frame >= mv.branch_from and state_frame <= mv.branch_to:
 		for k in Moves.Branch.END:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
@@ -108,6 +113,8 @@ func _special(stage: Stage) -> void:
 	elif ground >= 0:
 		_enter(State.IDLE)
 		_standing()
+		if mv.ready > 0 and state == State.ATTACK and _now().kind == Moves.Kind.SMASH:
+			state_frame = mv.ready
 	elif mv.helpless:
 		_fall_helpless(mv)
 	else:
@@ -208,14 +215,59 @@ func _climb(stage: Stage, mv: Moves.Move) -> void:
 		_land(stage, 0)
 
 
+## The end of a floor that has no ledges, where _try_grab would find one on any other stage: he climbs over it.
+func _bite_edge(stage: Stage, mv: Moves.Move) -> void:
+	for i in 2:
+		var side: int = stage.ledge_side(i)
+		if _in_reach(stage, i, mv.ledge_up):
+			facing = side
+			vx = 0
+			vy = 0
+			_start_special(mv.edge)
+			return
+
+
+## The Stepping Stone (Sim._stone set hook_x, hook_y and charge): still while they look at each other, then up to the
+## other one's shoulder, then the boot's lift, `charge` px.
+func _step_up(mv: Moves.Move) -> void:
+	_set_vy = true
+	boost = 0
+	vx = 0
+	vy = 0
+	if state_frame >= mv.carry.x and state_frame <= mv.carry.y:
+		var left: int = mv.carry.y - state_frame + 1
+		vx = (hook_x - x) / left
+		vy = mini((hook_y - y) / left, 0)
+	elif state_frame > mv.carry.y:
+		vy = -charge * SUB / (mv.stone_to - mv.carry.y)
+
+
 ## The speed its movement entry gives him: a "vy" sets his rise or fall outright, and one that rises lifts him off the
 ## ground. Between entries he brakes, or drifts as far as the move allows, and falls.
 func _special_path(mv: Moves.Move) -> void:
+	if state_frame <= mv.stone_to:
+		_step_up(mv)
+		return
+	if delay == 1 and ground < 0 and vy > mv.slow_fall:
+		vy = mv.slow_fall
 	for k in mv.movement.size():
 		var m: Vector3i = mv.movement[k]
 		if state_frame < m.x or state_frame > m.y or (mv.move_aim[k] >= 0 and mv.move_aim[k] != aim)\
 				or (mv.move_in[k] >= 0 and mv.move_in[k] != int(ground < 0)):
 			continue
+		if mv.along[k] > 0:
+			if state_frame == m.x:
+				hook_angle = 9000
+				if _left_x() * facing > 0:
+					hook_angle = maxi(Fixed.iatan2(maxi(-_left_y(), 0), _left_x() * facing), ALONG_LOW)
+			if ground >= 0:
+				ground = -1
+				_spend_special()
+			vx = facing * mv.along[k] * Fixed.icos(hook_angle) / 10000
+			vy = -mv.along[k] * Fixed.isin(hook_angle) / 10000
+			boost = 0
+			_set_vy = true
+			return
 		vx = facing * m.z + _left_x() * mv.steer[k] / 127
 		if mv.rise[k].y == 0:
 			return

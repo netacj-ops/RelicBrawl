@@ -774,7 +774,7 @@ class Checker:
 			if s == S.HELD or s == S.GRAB_HOLD or s == S.GRAB_PUMMEL or (s == S.THROW and f.partner != 0):
 				var p: int = f.partner - 1
 				var other: Fighter = sim.fighters[p] if p >= 0 and p < sim.fighters.size() and p != i else null
-				var want: Array = [S.HELD] if s != S.HELD else [S.GRAB_HOLD, S.GRAB_PUMMEL, S.THROW]
+				var want: Array = [S.HELD] if s != S.HELD else [S.GRAB_HOLD, S.GRAB_PUMMEL, S.THROW, S.SPECIAL]
 				if other == null or other.partner != i + 1 or not other.state in want:
 					bad("hold_pairing", i, "%s with partner %d, who does not hold him back" % [S.keys()[s], f.partner])
 			# --- counters ---
@@ -963,7 +963,7 @@ class Checker:
 					_event_player(e, "target")
 				"rebound", "edge_slip", "land":
 					_event_player(e, "player")
-				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool":  # research [04], [09], [07]
+				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool", "let_go", "turn_away":  # research [04], [09], [07]
 					_event_player(e, "attacker")
 					_event_player(e, "target")
 					if e.attacker == e.target:

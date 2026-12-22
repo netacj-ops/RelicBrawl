@@ -202,7 +202,10 @@ func _air_physics(stage: Stage, r: int, ldx: int, ldy: int) -> void:
 		snaps = _now().ledge_from >= 0 and state_frame >= _now().ledge_from
 		front = _now().ledge_front_from >= 0 and state_frame >= _now().ledge_front_from
 	if (falling or dodging or snaps or front) and ledge_cooldown == 0 and _sy < GRAB_REFUSE_STICK and ledge_grabs < LEDGE_GRABS_MAX:
-		_try_grab(stage, not (falling or dodging or snaps))
+		if snaps and stage.walk_off and _now().edge >= 0:
+			_bite_edge(stage, _now())
+		else:
+			_try_grab(stage, not (falling or dodging or snaps), _now().ledge_up if snaps else 0)
 
 
 ## SDI on a frozen step (MVP §6.7): a push waits in sdi_buf; one moves him 2 u, then SDI_WAIT frozen steps pass

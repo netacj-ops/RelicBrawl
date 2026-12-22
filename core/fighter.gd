@@ -187,6 +187,7 @@ const PARRY_PUSH := 15
 # The grab (research [04]), Ultimate's values unless marked. Holds and mashing count thousandths of a frame.
 const GRAB_IMMUNE := 60           # invalid_capture_frame: after a release or a throw nobody can grab him
 const HOLD_BASE := 90000          # capture_cut_frame 90, plus HOLD_PER % x 1.7 (capture_cut_frame_damage)
+const SEIZED := -(1 << 30)        # `hold` of a fighter a special caught: no mashing out, and free at once if it is broken
 const HOLD_MIN := 19              # a hold lasts at least this long
 const MASH_STICK := 8000          # capture_clatter_frame 8 a new stick direction
 const MASH_BUTTON := 14400        # 8 x 1.8 a new button press
@@ -505,9 +506,14 @@ func invincible() -> bool:
 	return invincibility > 0 or (state == State.THROW and partner != 0)  # a thrower until his throw lets go (W Throw)
 
 
-## He holds a fighter: holding, pummelling, or throwing until the release.
+## His grab, or a special that catches as one, can catch now.
+func grabbing() -> bool:
+	return state == State.GRAB or (state == State.SPECIAL and _within(_moves.get_move(move).seize))
+
+
+## He holds a fighter: holding, pummelling, or throwing until the release, or in a special that carries him.
 func holding() -> bool:
-	return partner != 0 and (state == State.GRAB_HOLD or state == State.GRAB_PUMMEL or state == State.THROW)
+	return partner != 0 and (state == State.GRAB_HOLD or state == State.GRAB_PUMMEL or state == State.THROW or state == State.SPECIAL)
 
 
 const PUSH_HIT_WAIT := 8  # Ultimate: no push body in the freeze of a hit and for 8 frames after it
@@ -749,6 +755,11 @@ func has_up_special() -> bool:
 ## A Special press, tried in the states before core/fighter_special.gd, where the real one is.
 func _special_press(_only_up: bool = false, _side_too: bool = false) -> bool:
 	return false
+
+
+## The real one is in core/fighter_special.gd: a floor without ledges ends a special that would hang from one.
+func _bite_edge(_stage: Stage, _mv: Moves.Move) -> void:
+	pass
 
 
 ## The real one is in core/fighter_special.gd too: a landing can start one.

@@ -3,7 +3,7 @@ extends "res://core/fighter_input.gd"
 ## its options, the getups, the trump; the respawn platform and the invincibility after it.
 
 
-func _try_grab(stage: Stage, front_only := false) -> void:
+func _try_grab(stage: Stage, front_only := false, up := 0) -> void:
 	if stage.walk_off:  # its floor's ends are no ledges (MVP §1.3)
 		return
 	for i in 2:
@@ -11,10 +11,7 @@ func _try_grab(stage: Stage, front_only := false) -> void:
 		var side: int = stage.ledge_side(i)
 		if front_only and facing != side:
 			continue
-		var off: int = (lx - x) * side  # how far off stage the fighter is
-		var below: int = y - stage.floor_y
-		var reach: int = GRAB_FRONT if facing == side else GRAB_BACK
-		if off >= 0 and off <= reach and below >= GRAB_TOP and below <= GRAB_BOTTOM:
+		if _in_reach(stage, i, up):
 			var hx: int = lx - side * HANG_X
 			var hy: int = stage.floor_y + HANG_Y
 			ledge = i
@@ -36,6 +33,14 @@ func _try_grab(stage: Stage, front_only := false) -> void:
 			ledge_grabs += 1
 			_enter(State.LEDGE_HANG)
 			return
+
+
+## Ledge i is where he can take it, or `up` px higher.
+func _in_reach(stage: Stage, i: int, up: int) -> bool:
+	var side: int = stage.ledge_side(i)
+	var off: int = (stage.ledge_x(i) - x) * side  # how far off stage the fighter is
+	var below: int = y - stage.floor_y
+	return off >= 0 and off <= (GRAB_FRONT if facing == side else GRAB_BACK) and below >= GRAB_TOP and below <= GRAB_BOTTOM + up * SUB
 
 
 ## Ultimate's grab intangibility: more after a long time in the air, less at high %. 23 to 123 frames.
