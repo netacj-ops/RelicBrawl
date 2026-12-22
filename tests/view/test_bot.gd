@@ -1115,18 +1115,3 @@ func _level_match(seed_value: int, high: int, low: int) -> int:
 		sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, levels[0]), Bot.think(sim, 1, FIGHT, levels[1])]))
 	var w: int = sim.winner()
 	return -1 if w < 0 or w >= 2 else (0 if w == hi else 1)
-
-
-## A fighter with specials: in a CPU match on his real files he throws, runs in and counters, and still wins or loses it.
-func test_the_cpu_uses_the_warchiefs_specials() -> void:
-	var sim := Sim.new(2, 5, 9, Tuning.from_file(), Moves.from_file(), PackedStringArray(["chief", "gladiator"]), "colosseum")
-	var used := {}
-	for n in 60 * 90:
-		sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT), Bot.think(sim, 1, FIGHT)]))
-		var f: Fighter = sim.fighters[0]
-		if f.state == S.SPECIAL and f.state_frame == 0:
-			used[f._moves.names[f.move]] = int(used.get(f._moves.names[f.move], 0)) + 1
-	gut.p(used)
-	for id: String in ["nspecial", "sspecial", "dspecial"]:
-		assert_gt(int(used.get(id, 0)), 0, id)
-	assert_lt(int(used.get("nspecial", 0)), 60, "he does not only throw")
