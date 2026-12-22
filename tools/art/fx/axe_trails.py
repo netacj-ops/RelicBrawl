@@ -8,9 +8,11 @@ highest, l the lowest, or a point "9=42,-62" (px of the 960x540 screen from his 
 are found by their steel, so a repack (tools/art/atlas/pack.py) needs only another run. `weak` is a second, fainter arc;
 "~" before a swing lays it behind his body. Look at the result with every change of his drawings.
 """
+import ast
 import json
 import os
 import pathlib
+import re
 import sys
 
 import numpy as np
@@ -56,7 +58,15 @@ SWINGS = {
     "grab": (LIGHT, ["2u 3f 4f 5f"]),
     "grab_dash": (LIGHT, ["3f 4f 5f 6f"]),
     "grab_pivot": (LIGHT, ["2f 3f 4f 5f"]),
+    "ledge_attack": (HEAVY, ["6u 7u 8u 9f"]),
 }
+FAINT = {  # half as strong: his somersault, and the touch of his bare hand (its points by hand)
+    "double_jump": ["~1f 2f 3l 4b 5b 6b 7u 8u 9f", "~1b 2b 3u 4f 5f 6f 7l 8b 9b"],
+    "touch": ["1=26,-34 2=36,-42 3=46,-53"],
+    "touch_air": ["1=16,-40 2=34,-64"],
+}
+PLACES = {"ledge_attack": ((256, 208), (112, 192), np.array([5.0, -112.0]))}  # he ends up on the ledge, high over his ground point
+USUAL = SIZE, ANCHOR, PIVOT
 CLUB = {  # the ancestor's, a pale ramp: the club's point by hand (redesigns/chief/FX_PLAN.md 63, 64)
     "anc_fsmash": ["2=-42,-88 3=-20,-85 4=23,-83 5=44,-82 6=63,-53 7=47,-13"],
     "anc_usmash": ["1=-34,-20 2=-10,-19 3=48,-35 4=5,-105 5=-32,-88"],
@@ -120,7 +130,7 @@ def path(move, swing):
     return out
 
 
-def arc(cell, pts, depth, src, strength, hide, pivot=PIVOT):
+def arc(cell, pts, depth, src, strength, hide, pivot):
     """The crescent along `pts`, its bright end on the last: from the pivot, angle and length go evenly from point to point."""
     rel = np.array(pts) - pivot
     ang = np.unwrap(np.arctan2(rel[:, 1], rel[:, 0]))
@@ -169,7 +179,7 @@ def cells(move, depth, swings, src, strength):
             shown = max(i for i, b in enumerate(begin) if b <= g)
             cell = out.setdefault(g, np.zeros((SIZE[1], SIZE[0], 4), np.uint8))
             arc(cell, [p for _, p in way[first:now + 1]], depth, src[grow[-1] if age == 0 else fade[age - 1]], strength,
-                body(move, shown) if swing[0] == "~" else None)
+                body(move, shown) if swing[0] == "~" else None, PIVOT)
     start, end = min(out), max(out)
     return start, [out.get(g, np.zeros((SIZE[1], SIZE[0], 4), np.uint8)) for g in range(start, end + 1)]
 
@@ -187,7 +197,23 @@ def spin(src):
     return out
 
 
+def hook(move, src):
+    """The hook turning at his hand before the throw, where view/fighter_props.gd (HANDS, SWING, SWING_SEEN, _line()) has it."""
+    props = (ROOT / "view/fighter_props.gd").read_text(encoding="utf-8")
+    hands = ast.literal_eval(re.search(r"const HANDS := (\{.*?\n\})", props, re.S)[1])[move]
+    a, b = ast.literal_eval(re.search(r"const SWING := (\[.*?\])", props)[1])
+    first = max(a + 1, ast.literal_eval(re.search(r"const SWING_SEEN := (\{.*?\})", props)[1])[move])
+    begin, out = [int(v) for v in MAN["anims"][move]["at"]], []
+    for g in range(first, b):
+        cell, hand = np.zeros((SIZE[1], SIZE[0], 4), np.uint8), np.array(hands[max(i for i, v in enumerate(begin) if v <= g)], float)
+        turn = 2 * np.pi * np.linspace(max(g - 3, first - 1) - a, g - a, 6) / (b - a)
+        arc(cell, [hand + np.array([np.sin(t), np.cos(t)]) * 15 for t in turn], HEAVY, src[ns.FX["melee/sword-slash"][0][-1]], ns.OPACITY, None, hand)
+        out.append(cell)
+    return first, out
+
+
 def main(only):
+    global SIZE, ANCHOR, PIVOT
     os.environ.setdefault("PIXELFX_DIR", "C:/Users/netac/pixelfx")
     steel = ns.frames("melee/sword-slash", pt.STEEL_BLUE)
     ns.EDGE[PALE[0]], ns.LIFT[PALE[0]] = (236, 244, 248), 0.15
@@ -197,10 +223,12 @@ def main(only):
     man = json.loads((out / "slash.json").read_text(encoding="utf-8")) if only else {"_note": "The Warchief's axe trails from pixelfx's "
            "sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.", "slash": {}}
     jobs = [(m, d, s, steel, ns.OPACITY) for m, (d, s) in SWINGS.items()] + [(m, HEAVY, s, pale, CLUB_OPACITY) for m, s in CLUB.items()]
+    jobs += [(m, LIGHT, s, steel, ns.OPACITY / 2) for m, s in FAINT.items()] + [(m, 0, None, steel, 0) for m in ("uspecial", "uspecial_air")]
     for m, depth, swings, src, strength in jobs:
         if only and m not in only:
             continue
-        start, cs = cells(m, depth, swings, src, strength)
+        SIZE, ANCHOR, PIVOT = PLACES.get(m, USUAL)
+        start, cs = cells(m, depth, swings, src, strength) if swings else hook(m, src)
         assert all(c[..., 3].any() for c in (cs[0], cs[-1])), m
         img, cols = wrap_slash.sheet(cs)
         img.save(out / f"{m}.png")
@@ -209,6 +237,7 @@ def main(only):
             man["slash"][m]["cols"] = cols
         if m not in ATTACKS:
             man["slash"][m]["any"] = True  # shown outside an attack too (view/frame_player.gd)
+    SIZE, ANCHOR, PIVOT = USUAL
     if not only:
         cs = spin(steel)
         wrap_slash.sheet(cs)[0].save(out / "axe_spin.png")

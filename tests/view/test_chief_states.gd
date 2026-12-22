@@ -127,3 +127,16 @@ func test_the_rolls_move_as_long_as_the_sim_rolls() -> void:
 		var e: Dictionary = has[roll[0]]
 		assert_eq(int(e.len), int(roll[1]), roll[0])
 		assert_gt(float(e.at[-1]), float(e.len) * 0.6, roll[0] + ": no drawing stands for most of it")
+
+
+## He pulls a caught foe in once: a pummel does not play the pull again.
+func test_a_pummel_leaves_the_foe_held() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f.state = S.GRAB_HOLD
+	f.state_frame = 0
+	assert_eq(game._anim(0, f)[0], "grab_pull")
+	f.state = S.GRAB_PUMMEL
+	assert_eq(game._anim(0, f)[0], "grab_pummel")
+	f.state = S.GRAB_HOLD
+	assert_eq(game._anim(0, f)[0], "grab_hold")

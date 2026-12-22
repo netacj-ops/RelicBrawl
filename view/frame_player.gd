@@ -258,7 +258,8 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 ## frame the tremble follows, so it stops with the sim; left out (-1), the engine's physics frame as before.
 ## `with_slash`: only a real move (ATTACK, AIR_ATTACK) not charging shows its slash; the grab, hold, pummel and throw
 ## borrow jab1 and the tilts' frames (but "any": a trail made for his own grab, throw or special), and a held smash charge would freeze a cell (attack audit #24, #54).
-func play(anim: String, t: int, charging := false, with_slash := true, clock := -1) -> bool:
+## `slash_t`: the slash's own frame where it runs on while the drawing waits (a second blow held back); -1 = t.
+func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1) -> bool:
 	if strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
@@ -276,7 +277,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(anim, {})
-		var k: int = t - int(s.get("start", 0))
+		var k: int = (slash_t if slash_t >= 0 else t) - int(s.get("start", 0))
 		slash.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
 		if slash.visible:
 			slash.texture = _slash_tex(s)

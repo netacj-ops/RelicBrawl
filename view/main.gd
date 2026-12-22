@@ -904,6 +904,15 @@ func _advance_phase(i: int) -> void:
 				effects.foot_down(i, f)
 
 
+## The frame his trail is on when the second blow of a smash is held back: the first blow's fades out as if he went on, then
+## there is none (-2) until the second falls. -1: the drawing's own frame.
+static func trail_frame(f: Fighter) -> int:
+	var mv: Moves.Move = f._moves.get_move(f.move) if f.attacking() and f.delay > 0 else null
+	if mv == null or mv.delay_at < 0 or mv.rehit.is_empty() or f.state_frame >= mv.rehit[0]:
+		return -1
+	return f.state_frame + f.delay if f.state_frame + f.delay < mv.rehit[0] else -2
+
+
 ## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
 func _walk_name(i: int, f: Fighter) -> String:
 	var v: int = absi(f.vx)
@@ -1062,6 +1071,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			if _has(i, grab):  # drawn to the grab's own len (docs/handoff/grab-anims.md)
 				return [grab, minf(t, _len(i, grab) - 1), -face if f.grab_kind == 2 else face, false]
 			return ["jab1", minf(t, _len(i, "jab1") - 1), -face if f.grab_kind == 2 else face, false]
+		S.GRAB_HOLD when _has(i, "grab_pull") and _states[i].y == S.GRAB_PUMMEL:  # a pummel leaves them held: no second pull
+			return ["grab_hold", t, face, false]
 		S.GRAB_HOLD when _has(i, "grab_pull"):  # he pulls them in, then holds: his hold moves
 			return ["grab_pull", t, face, false] if t < _len(i, "grab_pull") else ["grab_hold", t - _len(i, "grab_pull"), face, false]
 		S.GRAB_HOLD, S.GRAB_PUMMEL:
@@ -1087,7 +1098,7 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.TREAD_FALL:
 			return ["tread_fall", minf(t, _len(i, "tread_fall") - 1), face, false] if _has(i, "tread_fall") else ["tumble", t, face, false]
 		S.RESPAWN when _has(i, "respawn"):
-			return ["respawn", t, face, false]
+			return ["respawn", maxf(t - Fighter.RESPAWN_GONE, 0.0), face, false]  # he is not shown before
 		S.GRAB_RELEASE when _has(i, "grab_release"):
 			return ["grab_release", t, face, false]
 		S.GRAB_RELEASE:
@@ -1155,7 +1166,8 @@ func _place(i: int) -> void:
 	if show_frames:
 		node = drawn
 		drawn.position = pos  # before play(): it adds the charge tremble
-		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking(), sim.frame)  # the sim's clock: no tremble while paused
+		var trail := trail_frame(f)
+		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail)  # the sim's clock: no tremble while paused
 		drawn.set_grounded(f.ground >= 0)
 	else:
 		doll.position = pos
@@ -1168,7 +1180,7 @@ func _place(i: int) -> void:
 		if props[i] != null and _drawn(i, anim):
 			props[i].show_for(f, pos, anim, a[1], frames[i].anims[anim], sim.frame)
 			if props[i].mist:
-				effects.mist(i, f)
+				effects.mist(i, f, sim.frame)
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 

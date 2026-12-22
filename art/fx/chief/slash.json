@@ -486,6 +486,97 @@
    "ticks": 2,
    "start": 0,
    "any": true
+  },
+  "ledge_attack": {
+   "file": "ledge_attack.png",
+   "cell": [
+    256,
+    208
+   ],
+   "anchor": [
+    112,
+    192
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 19,
+   "any": true
+  },
+  "double_jump": {
+   "file": "double_jump.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 18,
+   "ticks": 1,
+   "start": 2,
+   "cols": 16,
+   "any": true
+  },
+  "touch": {
+   "file": "touch.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 2,
+   "any": true
+  },
+  "touch_air": {
+   "file": "touch_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 5,
+   "any": true
+  },
+  "uspecial": {
+   "file": "uspecial.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 4,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "uspecial_air": {
+   "file": "uspecial_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 3,
+   "any": true
   }
  }
 }

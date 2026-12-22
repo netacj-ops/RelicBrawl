@@ -51,6 +51,7 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 const BLADE_DOWN := {"knight/dash_attack": [13, 14], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
 ## The fighters with dust under every fast step and a gleam on a charged smash (the owner: the Warchief first, then all).
 const LIVELY: PackedStringArray = ["chief"]
+const AGAIN := 10  # frames: longer than a rollback (8), shorter than anything of his takes to come round again
 const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
@@ -104,6 +105,7 @@ var _was: PackedInt32Array = []  # each fighter's state at the last step: a dash
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
 var _blow_at: Dictionary = {}  # "fighter/move" -> [frames his blows' swishes start on, those of the ancestor's]
+var _given: Dictionary = {}  # what _again() let through: its key -> the sim frame
 var _was_move: PackedInt32Array = []
 var _was_line: PackedInt32Array = []  # what his hook had bitten
 var _was_shot: PackedInt32Array = []  # his thrown axe's age
@@ -364,7 +366,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	_spark(level, e, at)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
-	if SMOKE_ON and level >= 4 and g != null:
+	if SMOKE_ON and level >= 4 and g != null and LIVELY.has(_kind(who)):  # the Warchief's blows first, the others with their dust
 		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = PUFF_MAX * (2 if SMOKE_DENSE else 1),
 			who = who, key = _key}
 
@@ -491,7 +493,7 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 
 ## A lively fighter's dust: from cell `first`, on a floor only, at most DUST_MAX of his at once.
 func _puff(i: int, f: Fighter, ahead: float, fx_name: String, first := SOFT) -> void:
-	if f.ground < 0 or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)):
+	if _crowded() or f.ground < 0 or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)):
 		return
 	var mine := _fx.filter(func(fx: Dictionary) -> bool: return fx.get("dust", -1) == i)
 	if mine.size() >= DUST_MAX:
@@ -503,6 +505,22 @@ func _puff(i: int, f: Fighter, ahead: float, fx_name: String, first := SOFT) -> 
 			_fx[-1].life = mini(int(_fx[-1].life), int(_fx[-1].age) + 20)
 
 
+## True when every place is taken by what may not go for a lively fighter's dust: sparks, and everyone's dash and landing dust.
+func _crowded() -> bool:
+	return _fx.size() >= MAX_FX and not _fx.any(func(fx: Dictionary) -> bool: return fx.has("dust"))
+
+
+## True if `key` was given within AGAIN frames before: a rollback's re-steps show the same thing a second time, perhaps a few
+## frames off. Else it is noted as given now. frame -1: never.
+func _again(key: Array, frame: int) -> bool:
+	if frame < 0:
+		return false
+	if absi(frame - int(_given.get(key, -999))) < AGAIN:
+		return true
+	_given[key] = frame
+	return false
+
+
 ## A foot of a lively fighter's run comes down (main.gd's run cycle).
 func foot_down(i: int, f: Fighter) -> void:
 	if LIVELY.has(_kind(i)):
@@ -510,8 +528,8 @@ func foot_down(i: int, f: Fighter) -> void:
 
 
 ## The thin mist at his ancestor's feet as that one comes or goes.
-func mist(i: int, f: Fighter) -> void:
-	if f.ground >= 0 and _sheet("mist_pale", Vector2(f.x, f.y) / Fighter.SUB, Color.WHITE, 0.0, f.facing):
+func mist(i: int, f: Fighter, frame := -1) -> void:
+	if f.ground >= 0 and not _crowded() and not _again(["mist", i], frame) and _sheet("mist_pale", Vector2(f.x, f.y) / Fighter.SUB, Color.WHITE, 0.0, f.facing):
 		_fx[-1].dust = i
 		_play("jump", -14.0, i, _fx[-1].at)
 
@@ -571,7 +589,7 @@ func _blows(key: String, mv: Moves.Move) -> Array:
 ## the coup he holds, his hook's bite and his thrown axe.
 func _lively(i: int, f: Fighter, frame: int) -> void:
 	const S := Fighter.State
-	if f.state != _was[i]:
+	if f.state != _was[i] and not _again(["state", i, f.state], frame):
 		match f.state:
 			S.JUMPSQUAT:
 				_puff(i, f, 0.0, "footstool_puff")
@@ -583,10 +601,10 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 	var doing := _doing(f)
 	var key := "%s/%s" % [_kind(i), doing]
 	if doing != "" and not f.charging() and (f.state_frame != _was_f[i] or f.state != _was[i]):
-		for k: Array in KICKS.get(key, []):
-			if f.state_frame == k[0]:
-				_puff(i, f, k[1], k[2], k[3])
 		var from: int = _was_f[i] if f.state == _was[i] and f.move == _was_move[i] and f.state_frame > _was_f[i] else -1
+		for k: Array in KICKS.get(key, []):
+			if _passed(k[0], from, f) and not _again([key, i, k[0]], frame):
+				_puff(i, f, k[1], k[2], k[3])
 		for c: Array in CUES.get(key, []):
 			if _passed(c[0], from, f):
 				_play_once(c[1], c[2], i, f, frame, c[0])
@@ -600,24 +618,30 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			for at: int in blows[1]:
 				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
-		if doing == "kick" and f.state_frame == 2 and _sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(15.0 * f.facing, -16.0),
+		if doing == "kick" and _passed(2, from, f) and not _crowded() and not _again([key, i], frame) and _sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(15.0 * f.facing, -16.0),
 				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
 			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
+			_fx[-1].dust = i
 	if f.charging() and GLEAMS.has(key) and f.charge % (12 if f.charge < f._t.charge_max * 2 / 3 else 8) == 1:
 		_gleam(i, f, GLEAMS[key][f.charge / 8 % 2], PALE if f.ghost == 1 else STEEL)
 	elif f.coup > 0 and f.coup < Fighter.COUP_FRAMES and f.coup % (40 if f.coup > 60 else 15) == 0 and f.hitlag == 0:
 		_gleam(i, f, COUP_AT, PALE)
-	if f.line != 0 and _was_line[i] == 0:  # the hook bites: a chip flies, grit falls
+	if f.line != 0 and _was_line[i] == 0 and not _again(["bite", i], frame):  # the hook bites: a chip flies, grit falls
 		var hook := Vector2(f.hook_x, f.hook_y) / Fighter.SUB
 		_play("metal_tick", 0.0, i, hook)
 		_play("clank", -8.0, i, hook)
 		_sheet("rebound", hook, Color(1, 1, 1, 0.8), 0.0, f.facing)
-		_sheet("edge_slip", hook, Color(1, 1, 1, 0.7), 0.0, f.facing)
+		if not _crowded() and _sheet("edge_slip", hook, Color(1, 1, 1, 0.7), 0.0, f.facing):
+			_fx[-1].dust = i
 	if f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
-		if AXE_BITES.has(f.shot_age):
+		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
+		if f.shot_age - was > 8:  # not a rollback's jump: he was not looked at before
+			was = f.shot_age - 1
+		var turn: int = ceili(float(f.shot_age) / AXE_TURN)
+		if Array(AXE_BITES).any(func(at: int) -> bool: return at > was and at <= f.shot_age):
 			_twinkle(i, axe + Vector2(6.0 * f.shot_dir, 0.0), STEEL)
-		if f.shot_age % AXE_TURN == 1:
+		if turn > ceili(float(was) / AXE_TURN) and not _again(["whirr", i, turn], frame):
 			_play("whiff_light", -8.0, i, axe)
 
 
@@ -742,6 +766,7 @@ func clear() -> void:
 	_was_move.clear()
 	_was_line.clear()
 	_was_shot.clear()
+	_given.clear()
 	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one
 	_shakes.clear()
 	_trails.clear()

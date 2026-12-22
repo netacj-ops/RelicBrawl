@@ -673,6 +673,10 @@ func test_the_kill_spark_is_half_under_the_close_up() -> void:
 func test_launch_smoke_puffs_by_distance_and_stops_when_he_can_act() -> void:
 	var fx := _effects()
 	fx.sheets["launch_puff"] = fx.sheets["dash_dust"]
+	fx.step(_one(_hit_e(150, {"tumble": true})), _pair(3))
+	assert_true(fx._trails.is_empty(), "a Gladiator's blow: none yet")
+	fx.clear()
+	fx.names = PackedStringArray(["chief", "gladiator"])
 	var puffs := func() -> int: return _kinds(fx).count("launch_puff")
 	var pair := _pair(3)
 	var g: Fighter = pair[1]

@@ -14,19 +14,20 @@ const STEP_OUT := 10
 ## His ancestor's drawing for a move, and the frame of the move his swing starts on (its blow then falls on the hit's frame).
 const REPEATS := {"fsmash": ["anc_fsmash", 19], "usmash": ["anc_usmash", 19], "dsmash": ["anc_dsmash", 17]}
 const NOD_AT := 30  # of the taunt
-const TOSS := [9, 17]  # the up air throws the axe over his head and catches it
+const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
 const TOSS_PATH: Array[Vector2] = [Vector2(37, -92), Vector2(30, -122), Vector2(12, -122), Vector2(8, -86)]
 const SWING := [2, 11]  # the hook turns at his hand before the throw, frames of the up special
+const SWING_SEEN := {"uspecial": 7, "uspecial_air": 2}  # from here: on the ground his arms are folded until then
 const ROPE := Color("b5713d")
 const ROPE_DARK := Color("33190c")
 const STREAK := Color("c8d4e4")
-const RUNS := {"sspecial": [Vector2(-40, -81), Vector2(-50, -49)], "sspecial_air": [Vector2(-40, -81), Vector2(-50, -49)]}
+const RUNS := {"sspecial": [Vector2(-53, -57), Vector2(-53, -36)], "sspecial_air": [Vector2(-54, -54)]}  # his axe heads in the run
 ## Where the hand that has the line is, from the ground point, a drawing each.
 const HANDS := {
 	"haul": [[24, -74], [19, -76], [21, -65], [34, -57], [18, -64], [19, -84], [17, -70], [16, -70]],
 	"haul_wall": [[25, -72], [30, -53], [42, -51], [52, -85], [24, -85], [48, -76], [32, -76], [26, -70]],
 	"haul_hang": [[19, -85], [16, -85]],
-	"uspecial": [[30, -44], [28, -46], [30, -44], [34, -46], [36, -48], [39, -49], [27, -52], [22, -38], [22, -40], [16, -52]],
+	"uspecial": [[30, -44], [28, -46], [30, -44], [24, -42], [24, -42], [39, -49], [27, -52], [22, -38], [22, -40], [16, -52]],
 	"uspecial_air": [[28, -45], [24, -46], [28, -39], [16, -50], [28, -39], [28, -36], [20, -40], [20, -52], [24, -66], [29, -78], [29, -80],
 		[28, -44], [20, -45], [20, -58], [10, -50]],
 }
@@ -122,7 +123,7 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 				_put(_loose, "axe_stuck", gone, p, f.shot_dir, alpha)
 			else:
 				_put(_loose, "axe_spin", (f.shot_age + gone) % TURN, p + Vector2(-f.shot_dir * gone, gone * gone * 0.25), f.shot_dir, alpha)
-		else:
+		elif anim.begins_with("nspecial"):  # later he is drawn with both axes again
 			var k: int = gone - (REST - HAND_OVER)
 			_put(_arm, "anc_arm", k * 20 / HAND_OVER, at + Vector2(ARM.x * f.facing, ARM.y), f.facing, FADE_IN[mini(k / 2, 3)])
 	elif anim == "uair" and f.state_frame > TOSS[0] and f.state_frame < TOSS[1]:
@@ -186,7 +187,7 @@ func _line(f: Fighter, at: Vector2, anim: String, t: float, entry: Dictionary) -
 		slack = 2.0 * sin(TAU * f.state_frame / Fighter.HAUL_FRAMES)
 		_hang(hand, tip, slack, Vector2(f.facing, 0.6))
 	elif f.state_frame < mv.line_at:
-		if f.state_frame >= SWING[0]:
+		if f.state_frame >= SWING_SEEN[anim]:
 			var turn: float = TAU * (f.state_frame - SWING[0]) / (SWING[1] - SWING[0])
 			var out := Vector2(sin(turn) * f.facing, cos(turn))
 			_hang(hand, hand + out * 12.0, 0.0, out)

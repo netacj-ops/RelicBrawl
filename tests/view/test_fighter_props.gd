@@ -120,3 +120,30 @@ func test_the_ancestor_turns_to_the_side_the_down_smash_hit() -> void:
 	f.state_frame = 20
 	_show("dsmash", 7)
 	assert_eq(_props.back.scale.x, float(f.facing))
+
+
+## The reviewers' four: the hook at his fist, the tossed axe in every frame his hand is empty, no third axe, streaks at the axes.
+func test_the_pieces_stay_at_his_hands_and_axes() -> void:
+	var f: Fighter = _sim.fighters[0]
+	f.state = S.SPECIAL
+	f.move = _move("uspecial")
+	for k in 11:
+		f.state_frame = k
+		_show("uspecial", 10 + k)
+		assert_eq(_props._hook.visible, k >= 7, "ground, frame %d" % k)
+	f.state = S.AIR_ATTACK
+	f.move = _move("uair")
+	for k in range(6, 19):
+		f.state_frame = k
+		_show("uair", 30 + k)
+		assert_eq(_props._loose.visible, k > 7 and k < 17, "up air, frame %d" % k)
+	f.shot = 1
+	f.shot_left = -6
+	_show("nspecial", 60)
+	assert_true(_props._arm.visible, "his ancestor hands it over in the throw")
+	_show("idle", 61)
+	assert_false(_props._arm.visible, "not to a man with both axes")
+	f.state_frame = 5
+	f.facing = -1
+	_show("sspecial", 62)
+	assert_eq(_props._lines, [Vector2(453, 243), Vector2(453, 264)] as Array[Vector2])
