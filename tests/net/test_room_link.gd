@@ -412,3 +412,19 @@ func test_a_rejoin_clears_the_seats_left_mark() -> void:
 	if ClassDB.get_inheriters_from_class("WebRTCPeerConnectionExtension").is_empty():
 		# no WebRTC on this build: the new link's engine calls fail here, as expected
 		assert_engine_error_count(gut.error_tracker.get_errors_for_test().size(), "the new link was attempted")
+
+
+func test_a_tab_closed_after_the_win_does_not_shut_the_room_for_good() -> void:
+	var room: Array = []
+	var link := _host(room)
+	link._links = {1: [SomePc.new(), OpenChannel.new(), OpenChannel.new()], 2: [SomePc.new(), OpenChannel.new(), OpenChannel.new()]}
+	link.lock()
+	var g := NetGame.new(Tuning.new(), Moves.new(), link, Bot.think.bind(Bot.Mode.FIGHT))
+	g._begin(1, 0, 1, PackedInt32Array([0, 1, 2]), PackedStringArray(["gladiator", "gladiator", "gladiator"]))
+	g._reopen()
+	assert_false(link._locked, "open for the rematch")
+	link._on_room({"left": 2.0})
+	assert_true(link._locked, "shut while his link still stands")
+	g._take_over(2, g.session.known(2), PackedInt32Array())
+	assert_false(link._locked, "he is dropped: the room takes him back")
+	link._links.clear()

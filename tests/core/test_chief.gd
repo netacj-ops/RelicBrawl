@@ -162,15 +162,16 @@ func test_the_runs_other_endings_and_the_edge() -> void:
 
 ## With a coup a smash's last blow does 4 % more and holds both 8 frames longer; the coup is spent, hit or miss.
 func test_the_ancestor_repeats_the_smash() -> void:
-	for smash: Array in [[0, 0, 22, "fsmash"], [0, -127, 14, "usmash"]]:
+	for smash: Array in [[InputFrame.C_NONE, 22, "fsmash"], [InputFrame.C_UP, 14, "usmash"]]:
 		var got := []
 		for coup in [0, 200]:
-			var sim := _sim(200, 200 + smash[2])
+			var sim := _sim(200, 200 + smash[1])
 			sim.fighters[0].coup = coup
-			var seen := _step(sim, _in(InputFrame.SMASH, 0, smash[1]), 1)
+			var seen := _step(sim, InputFrame.pack(InputFrame.SMASH, 0, 0, smash[0]), 1)
 			seen.append_array(_step(sim, N, 60))
 			var hits := _of(seen, "hit")
-			assert_eq(hits.size(), 2, "%s: %s" % [smash[3], hits])
+			assert_eq(int(hits[0].move), _id(sim, smash[2]))
+			assert_eq(hits.size(), 2, "%s: %s" % [smash[2], hits])
 			got.append(hits.back())
 			assert_eq(sim.fighters[0].coup, 0)
 		assert_eq(int(got[1].damage) - int(got[0].damage), 5040, "4 %, fresh, 1v1")
@@ -364,3 +365,303 @@ func test_rollback_and_mirror_safe() -> void:
 				return
 		gut.p("match %d: %s" % [m, seen])
 	pass_test("same")
+
+
+## A drop from the ledge and Hawk's Line at once: what the hook bit, he may hold (both ends, any wait).
+func test_the_line_after_a_ledge_drop() -> void:
+	for side in 2:
+		for wait in 9:
+			var sim := _off("", 10, 25, side)
+			var f: Fighter = sim.fighters[0]
+			_step(sim, N, 60)
+			assert_eq(f.state, S.LEDGE_HANG)
+			_step(sim, _in(0, 0, 127), 1)  # lets go
+			_step(sim, N, wait)
+			_step(sim, _in(SP, 0, -127), 1)
+			var home := false
+			for k in 100:
+				_step(sim)
+				home = home or f.state == S.LEDGE_HANG
+				if home or f.lives < 99:
+					break
+			assert_true(home, "side %d, up special %d frames after the drop" % [side, wait])
+
+
+## Only a Jump press made on the line lets go of it, not one from before the bite.
+func test_a_jump_from_before_the_bite_does_not_let_go() -> void:
+	for at in [0, 10, 12]:  # held all along; pressed as the hook flies (it bites on 13)
+		var sim := _off("", 40, 95)
+		var f: Fighter = sim.fighters[0]
+		f.jumps_left = 0
+		_step(sim, _in(SP | (InputFrame.JUMP if at == 0 else 0), 0, -127), 1)
+		var home := false
+		for k in 60:
+			_step(sim, _in(InputFrame.JUMP) if at == 0 or k == at else N)
+			home = home or f.state == S.LEDGE_HANG
+			if home or f.lives < 99:
+				break
+		assert_true(home, "jump at %d" % at)
+
+
+## A blow on the way over the edge launches him from where he is, not from the top of the stage.
+func test_a_hit_on_the_climb_does_not_lift_him_onto_the_stage() -> void:
+	for at in [2, 6, 10]:
+		var sim := _off("", 30, 62)
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP, 0, -127), 1)
+		assert_true(_until(sim, "haul"))
+		f.line = Fighter.Line.LEDGE
+		f.hook_y = sim.stage.floor_y
+		for k in 40:
+			if f.move == _id(sim, "over") and f.state_frame == at:
+				break
+			_step(sim, _in(InputFrame.ATTACK) if k % 2 == 0 else N)
+		assert_eq(f.move, _id(sim, "over"))
+		var y: int = f.y
+		f.take_hit(40000, 27000, 2, 1, 0)
+		_step(sim)
+		assert_gt(f.y, y - 8 * SUB, "frame %d: a spike must not lift him" % at)
+
+
+func test_set_knockback_pushes_and_the_first_blow_holds_him() -> void:
+	var sim := _sim(200, 222)
+	var m: Moves = sim.fighters[0]._moves
+	for id in m.names.size():
+		var mv: Moves.Move = m.get_move(id)
+		if mv == null:
+			continue
+		for h in mv.hitboxes:
+			if h.set_kb > 0:
+				assert_gt(Combat.hit_knockback(h, 10000, 1000, false, 100000, sim.fighters[1]._t), 0, mv.name)
+	var hits := 0
+	var guard := N
+	_step(sim, _in(InputFrame.SMASH), 1)
+	for k in 60:
+		var got: int = _of(_step(sim, N, 1, guard), "hit").size()
+		hits += got
+		if got > 0:
+			guard = _in(InputFrame.SHIELD)  # he shields as soon as he can
+	assert_eq(hits, 2, "the first blow holds him for the second")
+
+
+func test_a_traded_touch_is_the_same_in_both_seats() -> void:
+	var left := []
+	for seat in 2:
+		var sim := Sim.new(2, 1, 99, Tuning.new(), null, PackedStringArray(["chief", "chief"]))
+		sim.start_left = 0
+		var a: Fighter = sim.fighters[seat]
+		var b: Fighter = sim.fighters[1 - seat]
+		for f: Fighter in [a, b]:
+			f.spawn(0, 0)
+			f.y = sim.stage.floor_y
+			f.ground = 0
+			f.state = S.IDLE
+		a.x = 200 * SUB
+		a.facing = 1
+		a.percent = 200000
+		a._start_special(a._moves.names.find("touch"))
+		a.state_frame = 4  # both blows are out on the next step
+		b.x = 222 * SUB
+		b.y -= 4 * SUB
+		b.ground = -1
+		b.facing = -1
+		b._start_aerial(Moves.id_of("fair"))
+		b.state_frame = 5
+		sim.step(PackedInt32Array([N, N]))
+		assert_eq(_of(sim.events, "hit").size(), 2, "a trade")
+		assert_eq(a.state, S.TUMBLE)
+		left.append(a.coup)
+	assert_eq(left, [0, 0])
+
+
+func test_the_hook_does_not_bite_through_the_underside() -> void:
+	var sim := _off("", 18, 110)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, -127), 1)
+	for k in 25:
+		_step(sim, _in(0, 127, -89))  # 35 degrees; he drifts in a little
+		if f.lives < 99:
+			break
+		assert_eq(f.line, Fighter.Line.NONE, "step %d: no side within 12 px" % k)
+
+
+## Side special from any distance: the touch lands on a foe who stands, walks or runs at him.
+func test_the_touch_lands_on_a_foe_who_comes_at_him() -> void:
+	for foe: String in ["gladiator", "ronin", "knight", "chief"]:
+		for stick: int in [0, -45, -127]:
+			for gap in range(20, 164, 12):
+				var sim := _sim(120, 120 + gap, "", foe)
+				var seen := _step(sim, _in(SP, 127), 1, _in(0, stick))
+				seen.append_array(_step(sim, N, 60, _in(0, stick)))
+				assert_eq(_of(seen, "coup").size(), 1, "%s, stick %d, %d px" % [foe, stick, gap])
+
+
+## Blocked or missed, he is open: a foe who turns and strikes at once still hits him in the touch.
+func test_a_blocked_or_missed_touch_can_be_punished() -> void:
+	for blocked: bool in [true, false]:
+		var sim := _sim(150, 200)
+		var f: Fighter = sim.fighters[0]
+		var foe: Fighter = sim.fighters[1]
+		if not blocked:
+			foe.y -= 120 * SUB  # over his head
+			foe.ground = -1
+			foe.state = S.AIR
+		_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD) if blocked else N)
+		assert_true(_until(sim, "touch") if not blocked else _blocked_touch(sim))
+		assert_eq(f.coup, 0)
+		var open := 0
+		while f.move == _id(sim, "touch") and open < 60:
+			open += 1
+			_step(sim, N, 1, N)
+		assert_gt(open, 20 if blocked else 28, "frames he is open")
+
+
+## Steps with the foe's shield up until the touch is blocked.
+func _blocked_touch(sim: Sim) -> bool:
+	for k in 60:
+		if not _of(_step(sim, N, 1, _in(InputFrame.SHIELD)), "shield_hit").is_empty():
+			return true
+	return false
+
+
+## Only a special he pressed turns round: a push back leaves the touch its way.
+func test_the_touch_keeps_its_way() -> void:
+	for at in range(0, 5):
+		var sim := _sim(150, 200)
+		_step(sim, _in(SP, 127), 1)
+		assert_true(_until(sim, "touch"))
+		_step(sim, N, at)
+		var seen := _step(sim, _in(0, -127), 30)
+		assert_eq(_of(seen, "coup").size(), 1, "back on frame %d" % at)
+
+
+## As above for the ancestor's answer.
+func test_the_answer_keeps_its_way() -> void:
+	for at in range(12, 34, 2):
+		var sim := _sim(200, 224)
+		_step(sim, _in(SP, 0, 127), 1, _in(InputFrame.SMASH, 0, 0))
+		var hits := 0
+		for k in 90:
+			for e in _of(_step(sim, _in(0, -127) if k >= at else N), "hit"):
+				hits += int(e.attacker == 0)
+		assert_eq(hits, 1, "back from step %d" % at)
+
+
+## A shield held from before is no "stop": the air surge flies its way. A new press still stops the run.
+func test_a_held_shield_does_not_stop_the_surge() -> void:
+	var sim := _sim(150, 420)
+	var f: Fighter = sim.fighters[0]
+	f.y -= 90 * SUB
+	f.ground = -1
+	f.state = S.AIR
+	f.dodged = 1
+	_step(sim, _in(InputFrame.SHIELD), 3)
+	assert_eq(f.state, S.AIR)
+	var from: int = f.x
+	_step(sim, _in(SP | InputFrame.SHIELD, 127), 1)
+	_step(sim, _in(InputFrame.SHIELD), 12)
+	assert_eq(f.move, _id(sim, "sspecial"))
+	assert_gt(f.x, from + 25 * SUB)
+
+
+## With a coup the down smash is repeated on both sides, so it is never spent for nothing.
+func test_the_ancestors_down_smash_hits_on_both_sides() -> void:
+	for side: int in [1, -1]:
+		var damage := []
+		for coup in [0, 200]:
+			var sim := _sim(200, 200 + side * 24)
+			sim.fighters[0].coup = coup
+			var seen := _step(sim, _in(InputFrame.ATTACK, 0, 127), 1)
+			seen.append_array(_step(sim, N, 60))
+			var sum := 0
+			for e in _of(seen, "hit"):
+				sum += int(e.damage)
+			damage.append(sum)
+		assert_eq(damage[1] - damage[0], 5040, "side %d: 4 %% more" % side)
+		var late := _sim(200, 420)
+		late.fighters[0].coup = 100
+		_step(late, _in(InputFrame.ATTACK, 0, 127), 1)
+		while late.fighters[0].state_frame < 24:
+			_step(late)
+		late.fighters[1].x = late.fighters[0].x + side * 24 * SUB
+		assert_eq(_of(_step(late, N, 6), "hit").size(), 1, "side %d: the spot stays dangerous" % side)
+
+
+## Past the blast line the axe ends like anywhere else: gone for its rest, then back.
+func test_an_axe_past_the_blast_line_rests_too() -> void:
+	var sim := _sim(200, 100)
+	sim.fighters[0].x = sim.stage.floor_right - 10 * SUB
+	var seen := _step(sim, _in(SP), 40)
+	for k in 60:
+		if not _of(seen, "shot_end").is_empty():
+			break
+		seen = _step(sim)
+	assert_eq(_of(seen, "shot_end").size(), 1)
+	assert_ne(sim.fighters[0].shot, 0, "not back at once")
+	assert_eq(_of(_step(sim, N, 30), "shot_back").size(), 1)
+
+
+## Causeway: wherever the hook bites, he ends standing on top, hands off.
+func test_on_the_causeway_every_bite_brings_him_home() -> void:
+	var bites := 0
+	for side in 2:
+		for out in range(8, 72, 4):
+			for down in range(0, 120, 10):
+				var sim := _off("causeway", out, down, side)
+				var f: Fighter = sim.fighters[0]
+				_step(sim, _in(SP, 0, -127), 1)
+				if not _until(sim, "haul", N, 25):
+					continue
+				bites += 1
+				_step(sim, N, 70)
+				assert_true(f.lives == 99 and f.ground == 0 and f.state == S.IDLE, "side %d, %d out, %d down" % [side, out, down])
+	assert_gt(bites, 40)
+
+
+## Neutral air and up air: who takes the first blow takes the second.
+func test_the_first_blow_of_the_air_moves_holds_for_the_second() -> void:
+	for up: bool in [false, true]:
+		var sim := _sim(200, 212)
+		var f: Fighter = sim.fighters[0]
+		var foe: Fighter = sim.fighters[1]
+		for g: Fighter in [f, foe]:
+			g.y -= 60 * SUB
+			g.ground = -1
+			g.state = S.AIR
+		if up:
+			foe.y -= 24 * SUB
+		var seen := _step(sim, _in(InputFrame.ATTACK, 0, -127 if up else 0), 1)
+		seen.append_array(_step(sim, N, 24))
+		assert_eq(_of(seen, "hit").size(), 2, "up air" if up else "neutral air")
+
+
+## On a shield the smash does its own damage only, and the ancestor's blow still comes, whether he drops the shield or not.
+func test_a_shield_does_not_swallow_the_ancestor() -> void:
+	var worn := []
+	for coup in [0, 200]:
+		var sim := _sim(200, 224)
+		sim.fighters[0].coup = coup
+		_step(sim, N, 8, _in(InputFrame.SHIELD))
+		var seen := _step(sim, _in(InputFrame.SMASH), 1, _in(InputFrame.SHIELD))
+		while sim.fighters[0].state_frame < 29 or sim.fighters[0].hitlag > 0:
+			seen.append_array(_step(sim, N, 1, _in(InputFrame.SHIELD)))
+		worn.append(sim.fighters[1].shield_hp)
+		assert_eq(_of(seen, "shield_hit").size(), 2)
+		sim.fighters[1].x = sim.fighters[0].x + 24 * SUB
+		assert_eq(_of(_step(sim, N, 4, _in(InputFrame.SHIELD)), "shield_hit").size(), 1 if coup > 0 else 0)
+	assert_eq(worn[0], worn[1], "no ancestor in the blocked blow")
+
+
+## The hook is not on his arm: a blow that meets it on the ground does not throw him back.
+func test_the_hook_does_not_clank() -> void:
+	for gap in range(30, 70, 4):
+		for lead in range(4, 14):
+			var sim := _sim(200, 200 + gap)
+			var seen := _step(sim, _in(SP, 0, -127), 1)
+			seen.append_array(_step(sim, N, lead))
+			seen.append_array(_step(sim, N, 1, _in(InputFrame.ATTACK)))
+			seen.append_array(_step(sim, N, 20))
+			if not _of(seen, "clank").is_empty():
+				assert_true(false, "gap %d lead %d" % [gap, lead])
+				return
+	pass_test("no clank")

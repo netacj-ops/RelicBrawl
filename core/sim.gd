@@ -509,9 +509,11 @@ func _resolve_clanks() -> void:
 					or f.ground < 0 or g.ground < 0 or (f.hit_mask >> t) & 1 != 0 or (g.hit_mask >> a) & 1 != 0):
 				continue
 			var touch: Array[PackedInt32Array] = []
+			var fm: Moves.Move = f._moves.get_move(f.move)
+			var gm: Moves.Move = g._moves.get_move(g.move)
 			for ha in hitboxes(a):
 				for ht in hitboxes(t):
-					if touch.is_empty() and Combat.touches(ha, ht):
+					if touch.is_empty() and Combat.touches(ha, ht) and not fm.hitboxes[ha[5]].apart and not gm.hitboxes[ht[5]].apart:
 						touch = [ha, ht]
 			if touch.is_empty():
 				continue
@@ -560,9 +562,7 @@ func _step_shots() -> void:
 		f.shot_x += by.x
 		f.shot_y += by.y
 		f.shot_left -= 1
-		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom:
-			f.shot = 0
-		elif f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
+		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
 				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom):
 			_spend_shot(i, "shot_end")
 
@@ -604,6 +604,8 @@ func shot_boxes(i: int) -> Array[PackedInt32Array]:
 func _clank_shots() -> void:
 	var gone: Array[int] = []
 	for a in fighters.size():
+		if fighters[a].shot == 0:
+			continue
 		for box in shot_boxes(a):
 			var f: Fighter = fighters[a]
 			var mv: Moves.Move = f._moves.get_move(f.shot)
@@ -640,9 +642,9 @@ func _clank_damage(f: Fighter, n: int) -> int:
 
 
 ## What hitbox h of his move mv deals: [charged, the stale factor, both]. A counter's answer gives back what he
-## caught, and a smash his ancestor repeats has both their blows.
-func _blow(f: Fighter, mv: Moves.Move, h: Moves.Hitbox, charge: int, mask: int, short_hop := false) -> PackedInt32Array:
-	var base: int = f.caught if h.answer else h.damage + (h.echo if f.ghost == 1 else 0)
+## caught, and a smash his ancestor repeats has both their blows (`shield`: his own only, the ancestor's comes later).
+func _blow(f: Fighter, mv: Moves.Move, h: Moves.Hitbox, charge: int, mask: int, short_hop := false, shield := false) -> PackedInt32Array:
+	var base: int = f.caught if h.answer else h.damage + (h.echo if f.ghost == 1 and not shield else 0)
 	var b: int = Combat.charged(base, charge if mv.kind == Moves.Kind.SMASH else 0, short_hop, tuning)
 	var s: int = Combat.stale_factor(f.stale, mv.id, mask & Fighter.QUEUED != 0)
 	return PackedInt32Array([b, s, Combat.staled(b, s)])
@@ -697,7 +699,9 @@ func _footstool(a: int, t: int) -> void:
 func _find_hits() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for a in fighters.size():
-		_find_hits_of(a, hitboxes(a), false, out)
+		var own := hitboxes(a)
+		if not own.is_empty():
+			_find_hits_of(a, own, false, out)
 		if fighters[a].shot != 0:
 			_find_hits_of(a, shot_boxes(a), true, out)
 	return out
@@ -709,6 +713,8 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 		var f: Fighter = fighters[a]
 		var mv: Moves.Move = f._moves.get_move(f.shot if thrown else f.move)
 		var mask: int = f.shot_mask if thrown else f.hit_mask
+		if not thrown and mv.hitboxes[boxes[0][5]].ghost:
+			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
 			if t == a or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
@@ -723,8 +729,8 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			var box: PackedInt32Array = touch[0]
 			var hurt: PackedInt32Array = touch[1]
 			var h: Moves.Hitbox = mv.hitboxes[box[5]]
-			var blow: PackedInt32Array = _blow(f, mv, h, f.charge, mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL)
 			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
+			var blow: PackedInt32Array = _blow(f, mv, h, f.charge, mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, shield)
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
 			if not shield:
@@ -789,7 +795,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				r.voided = true  # the shield broke this frame: the mask bit and nothing else
 				continue
 			var h: Moves.Hitbox = r.h
-			var lag_a: int = Combat.hitlag(r.d, h.hitlag, false, n, crouch, false, tuning) + r.echo
+			var lag_a: int = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, false, tuning) + r.echo, Combat.HITLAG_CAP)
 			if not r.thrown:
 				attacker_lag[r.a] = maxi(attacker_lag[r.a], lag_a)
 			if unhurt:  # the event says 0 damage and 0 KB; its hitlag is the attacker's, the only freeze there is
@@ -803,10 +809,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			dealt += r.shown
 			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
-			r.lag = Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo
-			if h.gain:
-				fighters[r.a].coup = Fighter.COUP_FRAMES
-				events.append({"type": "coup", "player": r.a, "target": t, "x": r.x, "y": r.y})
+			r.lag = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo, Combat.HITLAG_CAP)
+			r.coup = h.gain
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
 			if target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
 				_credit(t, r.a)  # the damage counts toward a KO
@@ -834,6 +838,9 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 	for r in found:
 		if r.voided:
 			continue
+		if r.get("coup", false) and fighters[r.a].state != Fighter.State.TUMBLE:  # after every launch: no port order
+			fighters[r.a].coup = Fighter.COUP_FRAMES
+			events.append({"type": "coup", "player": r.a, "target": r.t, "x": r.x, "y": r.y})
 		if r.shield and r.parry:
 			events.append({"type": "parry", "attacker": r.a, "target": r.t, "x": r.x, "y": r.y, "hitlag": r.lag})
 		elif r.shield and r.broke:
@@ -880,7 +887,7 @@ func _mark(r: Dictionary, also := 0) -> void:
 	if r.thrown:
 		fighters[r.a].shot_mask |= 1 << r.t
 	else:
-		fighters[r.a].hit_mask |= (1 << r.t) | also
+		fighters[r.a].hit_mask = (fighters[r.a].hit_mask & ~(1 << (r.t + Fighter.BLOCKED))) | (1 << r.t) | also
 
 
 ## Target t stands in his counter: blows from the front only stop there, and he goes on to the answer with the
@@ -921,7 +928,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 	for r in found:
 		if r.t != t or not r.shield:
 			continue
-		_mark(r)
+		_mark(r, 1 << (t + Fighter.BLOCKED) if r.h.echo > 0 and fighters[r.a].ghost == 1 and not r.thrown else 0)
 		if broken:
 			r.voided = true
 			continue
@@ -1112,6 +1119,7 @@ func _catch(a: int, t: int) -> void:
 		g.ledge_grabs = 0
 		g.airtime = 0
 		g.fast_fall = 0
+		g.boost = 0
 		g.short_hop = 0
 		g.top_fall = 0
 	_hold_at(f, g)
@@ -1187,7 +1195,7 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 	var sweeps: bool = f._move0 == f.move and f.facing == f._facing0 and (f.state_frame == f._f0 or f.state_frame == f._f0 + 1)
 	for n in mv.hitboxes.size():
 		var h: Moves.Hitbox = mv.hitboxes[n]
-		if f.state_frame < h.first or f.state_frame > h.last or not f.box_on(h):
+		if f.state_frame < h.first or f.state_frame > h.last or not (h.plain or f.box_on(h)):
 			continue
 		var ax: int = f.x + f.facing * h.x * Fighter.SUB
 		var ay: int = f.y + h.y * Fighter.SUB
@@ -1212,7 +1220,7 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 ## The entry with this id that was out on move frame `at`, or null.
 static func _out_on(f: Fighter, mv: Moves.Move, id: int, at: int) -> Moves.Hitbox:
 	for h in mv.hitboxes:
-		if h.id == id and at >= h.first and at <= h.last and f.box_on(h):
+		if h.id == id and at >= h.first and at <= h.last and (h.plain or f.box_on(h)):
 			return h
 	return null
 

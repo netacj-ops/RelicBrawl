@@ -30,6 +30,7 @@ const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale
 var list: Array[Move] = []  # by id, or empty; null for a special he does not have
 var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his follow-ups when the file has "specials"
 var has_specials := false  # a value, not a call: every fighter asks it several times a step
+var has_windows := false   # some move of his has a "low" or "safe" window
 var taunt := 0  # the taunt's frames; 0 = none
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
@@ -138,11 +139,13 @@ class Hitbox:
 	var held := Vector2i(0, 999)  # it is out only if the move was held this many frames
 	var aim := -1                # it is out only with this Fighter.aim; -1 = always
 	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
+	var plain := true            # no aim, place, hold or ancestor decides whether it is out: Fighter.box_on() is not asked
 	var gain := false            # landing on a body it earns the coup
 	var ghost := false           # it is out only in a smash the ancestor repeats
 	var echo := 0                # tenths of a % the ancestor adds to it, Fighter.ECHO_LAG later
 	var answer := false          # its damage is the blow he caught
 	var hook := false            # it is at the hook, not at x, y
+	var apart := false           # not on his own arms (the hook, the ancestor): it never clanks
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 
 
@@ -214,6 +217,7 @@ static func from_dict(data: Dictionary) -> Moves:
 	if m.errors.is_empty():
 		m.list = found
 		m.has_specials = found.size() > NAMES.size()
+		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE))
 	return m
 
 
@@ -593,6 +597,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
 	h.hook = d.get("hook", false) == true
+	h.apart = h.hook or h.answer or h.ghost
+	h.plain = h.aim < 0 and h.place < 0 and not h.ghost and h.held == Vector2i(0, 999)
 	if d.has("echo"):
 		h.echo = _num(d, "echo", 0, 200, at, errors)
 	return h

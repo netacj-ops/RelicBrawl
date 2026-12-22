@@ -169,6 +169,7 @@ const SDI_WAIT := 3               # frozen steps between SDI pushes
 const HIT_LEDGE_LOCKOUT := 30     # every hit: no ledge grab for this long (MVP §5)
 const HIT_PLAYERS := 0xFF        # hit_mask's player bits
 const QUEUED := 1 << 30           # hit_mask's flag: this use of the move is in the stale queue (MVP §5)
+const BLOCKED := 16              # hit_mask: 1 << (player + this) if he blocked a smash his ancestor repeats, whose blow may still hit him
 const LANDED := 1 << 29           # hit_mask's flag: it hit a body, not only a shield (ends at iasa_hit)
 
 # The shield and dodges (MVP §2.4, §6.6), Ultimate's values.
@@ -494,7 +495,7 @@ func intangible() -> bool:
 		var w: Vector2i = _dodge_window()
 		if state_frame >= w.x and state_frame <= w.y:
 			return true
-	if move >= 0 and attacking() and _within(_moves.get_move(move).safe):
+	if _moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).safe):
 		return true
 	return invuln > 0 and not (state == State.LEDGE_HANG and state_frame < LEDGE_VULNERABLE)
 
@@ -620,7 +621,7 @@ func charging() -> bool:
 ## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
 func hurtboxes() -> Array[PackedInt32Array]:
 	var p: Array[int] = HURT_STAND
-	if state == State.CROUCH or (move >= 0 and attacking() and _within(_moves.get_move(move).low)):
+	if state == State.CROUCH or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
 		p = HURT_CROUCH
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE

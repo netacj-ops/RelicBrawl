@@ -8,6 +8,7 @@ const BRANCH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SHIELD, InputF
 const LINE_ANGLE := 5500  # the hook's way up without the stick, hundredths of a degree,
 const LINE_LOW := 3500    # and how far the stick aims it
 const LINE_HIGH := 8000
+const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
 
 
 ## A waiting Special press by the left stick (or the Special stick): side, up, down, else neutral. False if he has no
@@ -48,6 +49,8 @@ func _start_special(id: int) -> void:
 	aim = 0
 	ghost = 0
 	line = Line.NONE
+	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0:
+		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
 	fast_fall = 0
 	vy = mini(vy, _t.fall_max)
 	if ground < 0:
@@ -69,7 +72,7 @@ func _special(stage: Stage) -> void:
 	if state_frame <= mv.climb:
 		_climb(stage, mv)
 		return
-	if state_frame <= REVERSE_LAST and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
+	if move < Moves.NAMES.size() + Moves.SPECIALS.size() and state_frame <= REVERSE_LAST and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
 		facing = -facing
 		vx = -vx
 		_spend_x()
@@ -140,11 +143,15 @@ func _throw_line(stage: Stage, mv: Moves.Move) -> bool:
 	if absi(hook_x - lx) <= near and absi(over) <= near:
 		bit = Line.EDGE if stage.walk_off else Line.LEDGE
 		hook_y = stage.floor_y
-	elif (hook_x - lx) * facing >= -near and over > 0 and hook_y <= stage.floor_bottom:
+	elif absi(hook_x - lx) <= near and over > 0 and hook_y <= stage.floor_bottom:
 		bit = Line.WALL
+		if stage.walk_off:  # no ledge to kick up to: the climb there always ends on top
+			bit = Line.EDGE
+			hook_y = stage.floor_y
 	if bit == Line.NONE:
 		return false
 	hook_x = lx
+	_use(InputFrame.JUMP)  # only a press made on the line lets go of it
 	var full: int = mv.line_reach * SUB
 	var gap: int = Fixed.isqrt((hook_x - x) * (hook_x - x) + (hook_y - y - mv.line_y * SUB) * (hook_y - y - mv.line_y * SUB))
 	_start_special(mv.line_haul)
@@ -181,20 +188,22 @@ func _haul(stage: Stage, mv: Moves.Move) -> void:
 	elif line == Line.EDGE:
 		_start_special(mv.haul_edge)
 	else:
-		if ledge_cooldown == 0 and ledge_grabs < LEDGE_GRABS_MAX:
+		if ledge_grabs < LEDGE_GRABS_MAX:  # whatever the wait after letting go: he would drop to his death from the ledge he climbed to
 			_try_grab(stage)
 		if state != State.LEDGE_HANG:
 			_fall_helpless(mv)
 
 
-## Over the edge: from where he hangs to standing inside it on frame `climb`.
+## Over the edge: up outside it, then in, to standing inside it on frame `climb`. Never through the corner: a blow
+## there would find him in the stage, which lifts him on top.
 func _climb(stage: Stage, mv: Moves.Move) -> void:
-	var left: int = mv.climb - state_frame + 1
-	x += (stage.ledge_x(0 if facing == 1 else 1) + facing * LINE_INSIDE - x) / left
+	var up: bool = state_frame <= mv.climb - CLIMB_IN
+	var left: int = mv.climb - (CLIMB_IN if up else 0) - state_frame + 1
+	x += (stage.ledge_x(0 if facing == 1 else 1) + facing * (-HANG_X if up else LINE_INSIDE) - x) / left
 	y += (stage.floor_y - y) / left
 	vx = 0
 	vy = 0
-	if left == 1:
+	if state_frame == mv.climb:
 		_land(stage, 0)
 
 

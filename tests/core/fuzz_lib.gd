@@ -724,9 +724,9 @@ class Checker:
 				# the straight line of this step's move: did it pass through the solid platform on the way?
 				var was_inside: bool = (_px[i] + Fighter.HALF_W > st.floor_left and _px[i] - Fighter.HALF_W < st.floor_right
 					and _py[i] > st.floor_y and _py[i] - Fighter.HEIGHT < st.floor_bottom)
-				# a launch that stops dead in the air in one step: only a wall or ceiling he flew INTO may do that
+				# a launch that stops dead in the air in one step: only a wall or ceiling he flew INTO, or a new hit, may do that
 				if (_pkb[i] >= 150 and f.kb_speed == 0 and _phl[i] == 0 and f.ground < 0 and (s == S.HITSTUN or s == S.TUMBLE)
-						and not was_inside):
+						and not was_inside and not _hit_now(i)):
 					var lx_: int = Fixed.icos(_pang[i])
 					var ly_: int = Fixed.isin(_pang[i])
 					var into_side: bool = (f.x <= st.floor_left - Fighter.HALF_W and lx_ > 0) or (f.x >= st.floor_right + Fighter.HALF_W and lx_ < 0)

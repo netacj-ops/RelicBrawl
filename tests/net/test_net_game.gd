@@ -632,3 +632,35 @@ func test_the_start_waits_until_everyone_has_read_the_picked_fighters() -> void:
 	_run(30)
 	for g in _games:
 		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "ronin", "knight"]), "seat %d" % g.net.me)
+
+
+func test_who_leaves_after_the_win_and_rejoins_is_waited_for_with_his_new_pick() -> void:
+	_open(3, 1)
+	_run(60)
+	_games[0].confirm()
+	var waited := 0
+	while waited < 300 and not _games.all(func(g: NetGame) -> bool: return g.session != null and g.session.decided()):
+		waited += 1
+		_run(60)
+	assert_lt(waited, 300, "decided")
+	_run(10)
+	_games[2].leave()
+	_run(120)
+	assert_true(_games[0].is_bot(2), "he is gone")
+	for k in 2:
+		(_games[k].net as LoopbackTransport)._dropped.erase(2)  # his new links
+	var tuning := Tuning.new()
+	tuning.lives = 1
+	var back := NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT))
+	back.fighter = "chief"  # any fighter in Sim.fighter_list() but the Gladiator
+	back.loading = true
+	_games[2] = back
+	_run(60)
+	_games[0].confirm()
+	_run(20)
+	assert_null(back.session, "the rematch waits: he is still reading his art")
+	back.loading = false
+	_run(60)
+	_games[0].confirm()
+	_run(20)
+	assert_eq(_games[0].fighters[2], "chief", "his new pick")

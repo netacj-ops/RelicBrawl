@@ -116,6 +116,8 @@ func tick(local_input: int) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
+				for told: Dictionary in [_links, _picks, _names, _has]:  # nor is he ready by what they said
+					told.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
 			net.send(seat, _stamp(PING, Time.get_ticks_msec()))
@@ -427,6 +429,8 @@ func _take_over(seat: int, last: int, inputs: PackedInt32Array) -> void:
 	_frozen.erase(seat)
 	_drops.erase(seat)
 	net.drop(seat)
+	if _reopened:
+		net.unlock()  # he closed his tab after the win: the room was shut while his link stood
 	notice = "Player %d left: the CPU plays on" % (_seats.find(seat) + 1)
 
 
