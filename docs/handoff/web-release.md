@@ -11,7 +11,7 @@ First deployed 2026-12-08 from commit c5a6e41; since then re-deployed from a cle
 - Hosted on Cloudflare as an assets-only Worker named `relic-brawl-mvp`, deployed with the `cf` CLI.
   `build/package.json` (`{"name":"relic-brawl-mvp","private":true}`) is what gives the Worker its name.
 - Download: about 18 MB at af0ce41 (index.wasm.gz 10.1 MB, index.pck 8.0 MB, the rest small).
-  Cloudflare takes no file over 25 MiB: the wasm ships gzipped and index.pck in pieces of 20 MiB that the page joins. Both presets' `exclude_filter` keep the
+  index.pck may be any size: it goes up in pieces (below). Both presets' `exclude_filter` keep the
   big unused folders out: `art/reference/*` (about 90 MB of redraw sources), `art/ui/raw/*` and `art/ui/board/*`
   (UI mockups; leaving out `board` took the pck from 14.5 to 8.0 MB at af0ce41), `art/models/*` and tool files.
   After an export, check the pck size; a sudden jump means a new folder needs excluding.
@@ -24,6 +24,11 @@ the wasm is gzipped to `index.wasm.gz` (10 MB) and the original deleted. The pre
 `index.wasm`, fetches `index.wasm.gz` instead and unpacks it in the browser with `DecompressionStream`
 (Chrome/Edge 80+, Firefox 113+, Safari 16.4+). No R2 bucket or Worker code needed.
 If you ever see a stuck loading bar, check that `index.wasm.gz` exists and `index.wasm` does not.
+
+`index.pck` is cut into 4 MiB pieces, `pck/<hash>.000` and on, and the script writes the hash and the size into
+`index.html`. `tools/net/web_shell.html` fetches them in order and hands them to the engine as one file. The hash is that
+of the whole `index.pck`, so every version has names of its own: old and new pieces cannot mix, and `_headers` lets
+browsers keep them for a year. A piece that fails is tried 4 times, then the loading page says so.
 
 ## Re-export and re-deploy (after a game change)
 
@@ -56,7 +61,7 @@ players meet.
   and you get a different link.
 - To test locally first: `cd build/web && python -m http.server 8775 --bind 127.0.0.1`, open http://127.0.0.1:8775.
   Before testing, check nothing else listens on the port (`netstat -ano | grep :8775`) and that
-  `curl -s -o /dev/null -w "%{size_download}" http://127.0.0.1:8775/index.pck` matches the export's pck size.
+  `curl -s http://127.0.0.1:8775/ | grep "const PCK"` shows the name of the files in the export's `pck` folder.
   Windows lets two servers bind one port, and the older one answers: on 2026-12-10 a leftover server on 8765 made
   several online gates test an old build.
 - Exports and clean checkouts go on D: (`D:\RelicBrawl-work\worktrees\`); C: ran out of space once.

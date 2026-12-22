@@ -65,7 +65,7 @@ A 2D platform fighter in the style of Super Smash Bros. Ultimate, for 2 to 4 fri
   - The one `sort()` in `core/sim.gd` near line 99 is known and allowed.
 - **Nothing in `view/` may change the sim.** Sounds and effects must be safe when rollback re-steps frames: play once per event, keyed by frame, fighter and slot. Look at `view/sfx.gd`.
 - **GDScript:** Godot 4 syntax, static types (`var x: int`), no Godot physics nodes in combat code, and scripts kept small.
-- **The web download:** art is not cut for its size (the owner, 2026-12-21). Cloudflare takes no file over 25 MiB: `tools/net/export_web.sh` cuts `index.pck` into pieces of 20 MiB (10 at most) and the page joins them. Folders the game does not use go in the export preset's `exclude_filter`.
+- **The web download** has no size limit: it never cuts fighters, drawings or detail (the owner, 2026-12-21). Cloudflare refuses any single file over 25 MiB, so `tools/net/export_web.sh` cuts `index.pck` into pieces and the loading page joins them. Always export with that script. Folders the game never loads still go in the export preset's `exclude_filter`.
 - **Licences:** only CC0 or properly licensed assets. Log every outside asset in `art/sfx/SOURCES.md` or `CREDITS.md`.
 - **No new dependencies, downloads or paid generations** (Higgsfield credits) without the owner's OK.
 
