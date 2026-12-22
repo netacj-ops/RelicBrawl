@@ -1011,6 +1011,34 @@ func test_the_cpu_edge_guards() -> void:
 	assert_eq(", ".join(lost), "", "an edge guard that did not go out or come back")
 
 
+## Every real fighter with the real numbers, 8 and 16 px inside both edges, a foe 20 or 40 px past it who fights his way
+## home: unless a blow knocks the CPU off, it never falls. The Knight's hop out with a neutral air fell to its death at
+## 0 % from every one of these places; the Jarl caught the ones who came out and dropped them under the stage.
+func test_every_fighter_comes_back_from_his_edge_guard() -> void:
+	var lost := PackedStringArray()
+	for who in Sim.fighter_list():
+		for k in 16:
+			var foe: String = ["gladiator", "huscarl"][k & 1]
+			var side: int = 1 if k & 2 else -1
+			var mine: int = 16 if k & 4 else 8
+			var past: int = 40 if k & 8 else 20
+			var sim := Sim.new(2, 1, 3, Tuning.from_file(), null, PackedStringArray([foe, who]))
+			var edge: int = (sim.stage.floor_right if side == 1 else sim.stage.floor_left) / SUB
+			var me := _on_floor(sim.fighters[1], edge - side * mine, side)
+			var him: Fighter = sim.fighters[0]
+			him.spawn(edge + side * past, 190)
+			him.invincibility = 0
+			for n in 200:
+				_step(sim, FIGHT, FIGHT)
+				if sim.events.any(func(e: Dictionary) -> bool: return e.type == "hit" and e.target == 1):
+					break  # knocked off by a blow: another matter
+				if me.lives < 3 or him.lives < 3 or (n > 60 and (me.ground >= 0 or me.ledge >= 0)):
+					break
+			if me.lives < 3:
+				lost.append("%s %d px from side %d, %s %d px out" % [who, mine, side, foe, past])
+	assert_eq(", ".join(lost), "", "fell with no blow struck")
+
+
 ## Decision 164, the ledge: hanging from a fresh grab at different dice windows, the CPU climbs, ledge-jumps and rolls.
 func test_the_cpu_varies_its_ledge_options() -> void:
 	var seen := {}

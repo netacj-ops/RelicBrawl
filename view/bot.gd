@@ -22,6 +22,7 @@ const KILL_FROM := 90000  # thousandths of a %: a punish uses the side smash fro
 const COMBO_DI_BELOW := 50000  # thousandths of a %: under this (and no deadly launch) it DIs out of the follow-up
 const STEEP_COS := 3420  # cos 70°: a launch steeper than this is DI'd sideways, toward centre stage
 const REACH := 34  # px: rule 11's reach; a lower level waits until 2 px nearer per level under 9 (it is hit first)
+const BACK_OVER := 8  # px: the least an edge guard's way back must rise over the floor
 const EDGE_GUARD_X := 60  # px: a target this near past the edge, around ledge height, gets a short-hop aerial
 const GRAB_REACH := 22  # px: a grab from here lands
 const TIP_RANGE := true  # a fighter without specials also side-tilts from his blade's tip (the Ronin, the Knight); false: he walks in to REACH
@@ -221,7 +222,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if not safe and absi(dx) <= reach and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
 			return _aerial(dx, dy, dice, press, f.facing)
 		var out: int = (t.x - (st.floor_right if toward > 0 else st.floor_left)) * toward / SUB  # px he is past that edge
-		if f.state == S.AIR_ATTACK and f.jumps_left > 0 and out > 0 and out <= EDGE_GUARD_X and sure:
+		if f.state == S.AIR_ATTACK and f.jumps_left > 0 and out > 0 and out <= EDGE_GUARD_X and sure and _gets_back(f, t):
 			return InputFrame.pack(0, 127 * toward, 0)  # decision 163: an edge guard's aerial carries out to him
 		if (t.x < st.floor_left or t.x > st.floor_right) and room < AERIAL_ROOM:
 			return InputFrame.pack(0, 127 * signi(CENTRE_X * SUB - f.x), 0)  # never chases off stage, in the air either
@@ -422,7 +423,8 @@ static func _startup(f: Fighter, name: String) -> int:
 
 ## Decision 163, the edge guard, from the stage: a target hanging on the ledge with no grab intangibility (a re-grab
 ## without landing) gets the down smash; not a first grab's 2 open frames: the smash is over before his intangibility; one off the stage, up to EDGE_GUARD_X px past the edge and between 50 px above the
-## CPU and 30 px under it, gets a short-hop aerial out at him. Only within 40 px of that edge. -1: none fits.
+## CPU and 30 px under it, gets a short-hop aerial out at him, if the CPU surely gets back (_gets_back). Only within
+## 40 px of that edge. -1: none fits.
 static func _edge_guard(st: Stage, f: Fighter, t: Fighter, dy: int, press: bool) -> int:
 	var side: int = -1 if t.x < st.floor_left else (1 if t.x > st.floor_right else 0)
 	if side == 0:
@@ -433,9 +435,27 @@ static func _edge_guard(st: Stage, f: Fighter, t: Fighter, dy: int, press: bool)
 		return -1
 	if t.state == S.LEDGE_HANG:
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN) if t.invuln == 0 and mine <= 24 else -1
-	if past <= EDGE_GUARD_X and dy >= -50 and dy <= 30 and t.state != S.RESPAWN:
+	if past <= EDGE_GUARD_X and dy >= -50 and dy <= 30 and t.state != S.RESPAWN and _gets_back(f, t):
 		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * side, 0)
 	return -1
+
+
+## Would a short hop with a neutral air out over the edge surely bring him back? The attack locks him until its iasa;
+## his air jump from there must lift his feet over the floor again (the Knight's does not: he fell to his death at 0 %).
+## Never at a foe with specials: those catch him out there and drag him under the stage.
+static func _gets_back(f: Fighter, t: Fighter) -> bool:
+	if t._moves.has_specials:
+		return false
+	var y := 0  # his feet over (-) and under (+) the floor
+	var vy: int = -f._t.short_hop
+	for k in f._moves.get_move(Moves.NAMES.find("nair")).iasa + 2:  # + 2: the CPU presses every other frame
+		y += vy
+		vy = mini(vy + f._t.gravity, f._t.fall_max)
+	vy = -f._t.air_jump
+	while vy < 0:
+		y += vy
+		vy += f._t.gravity
+	return y <= -BACK_OVER * SUB
 
 
 ## Decision 164, the aerial by where he is: the up air above, the down air below (both on the right stick, so the left

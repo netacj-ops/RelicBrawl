@@ -7,6 +7,7 @@ const SUB := Fighter.SUB
 const N := InputFrame.NEUTRAL
 const FIGHT := Bot.Mode.FIGHT
 const NSP := 16  # the four specials' ids, in Moves.SPECIALS order
+const USP := 18
 const DSP := 19
 
 
@@ -43,6 +44,7 @@ func _roll(sim: Sim, me: int, lo: int, hi: int) -> void:
 func test_he_comes_home() -> void:
 	for level: int in [5, 9]:
 		var home := 0
+		var hooks := 0  # of those, with his up special
 		var tries := 0
 		for stage: String in ["", "causeway"]:
 			for side in 2:
@@ -56,20 +58,25 @@ func test_he_comes_home() -> void:
 							f.x = sim.stage.ledge_x(side) - sim.stage.ledge_side(side) * out * SUB
 							f.y = sim.stage.floor_y + down * SUB
 							f.jumps_left = jumps
+							var hooked := false
 							tries += 1
 							for n in 300:
 								sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, level), N]))
+								hooked = hooked or (f.state == S.SPECIAL and f.move == USP)
 								if f.lives < 3:
 									break
 								if f.ground >= 0 or f.state == S.LEDGE_HANG:
 									home += 1
+									hooks += int(hooked)
 									break
 		assert_gte(home * 10, tries * 9, "level %d: home from %d of %d places" % [level, home, tries])
+		gut.p("level %d: %d of %d by the hook" % [level, hooks, home])
+		assert_gte(hooks * 5, home, "level %d: the hook brings him home where his jump does not: %d of %d" % [level, hooks, home])
 
 
-## 20 matches at mixed levels against everybody: he is never KO'd without a hit since he last stood or hung, and every
-## special comes out.
-func test_he_never_throws_himself_off_and_uses_all_four() -> void:
+## 20 matches at mixed levels against everybody: he is never KO'd without a hit since he last stood or hung, and his three
+## fighting specials come out. The up special is his way home, seldom needed in a match: test_he_comes_home holds it.
+func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	var used := {}
 	var falls := PackedStringArray()
 	for m in 20:
@@ -89,7 +96,7 @@ func test_he_never_throws_himself_off_and_uses_all_four() -> void:
 		if f.lives == 0 and not hit:
 			falls.append("match %d" % m)
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	assert_eq(used.size(), 4, "frames in each special: %s" % used)
+	assert_true(used.has_all([NSP, NSP + 1, DSP]), "frames in each special: %s" % used)
 
 
 func test_he_throws_the_axe_where_it_bites_and_only_one() -> void:
@@ -176,5 +183,5 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[2262, 97200, 51200, 87313, 1, 84480, 19456, 0, 0], [3348, 79187, 51200, 134145, 1, 84480, 19456, 0, 0],
-		[2255, 28763, 51200, 91936, 1, 84480, 19456, 0, 0]])  # recorded again at the swarm join: the CPU's new rules, the tech, the two fighters' throws
+	assert_eq(ends, [[2752, 25641, 51200, 87313, 1, 84480, 19456, 0, 0], [2333, 38400, 19456, 0, 0, 59649, 51200, 136398, 1],
+		[2255, 28763, 51200, 91936, 1, 84480, 19456, 0, 0]])  # recorded again: the Knight's CPU no longer hops off the stage
