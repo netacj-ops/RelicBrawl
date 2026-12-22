@@ -32,12 +32,20 @@ func test_a_hitbox_off_the_drawing_is_caught() -> void:
 	var bad := _off_art("ronin", moves)
 	assert_false(bad.is_empty(), "60 px past the blade")
 	assert_true(bad.size() > 0 and bad[0].begins_with("ronin ftilt %d:" % h.id), "named: %s" % [bad])
+	moves = Moves.from_file(Sim.MOVES_DIR + "tomahawks.json")
+	h = moves.get_move(Moves.id_of("ftilt")).hitboxes[0]
+	h.x += 60
+	h.x2 += 60
+	bad = _off_art("chief", moves)
+	assert_true(bad.size() > 0 and bad[0].begins_with("chief ftilt %d:" % h.id), "named: %s" % [bad])
 
 
 ## One line per centre off the drawing on one frame: "fighter move id: frame f, centre (x,y)".
 func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 	var dir := "res://art/frames/%s/" % fighter
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + fighter + ".json"))
+	if man.has("sheets"):
+		return _off_sheets(fighter, moves, man)
 	var fx: Dictionary = {}
 	if FileAccess.file_exists("res://art/fx/%s/slash.json" % fighter):
 		fx = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
@@ -62,6 +70,44 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 					if not _drawn_near(strip, at, sheet, Vector2i(k * cell.x, 0), k >= 0, cell, c):
 						bad.append("%s %s %d: frame %d, centre (%d,%d)" % [fighter, mv.name, h.id, f, p.x, p.y])
 	return bad
+
+
+## The same for a fighter packed on sheets (tools/art/atlas/pack.py): each drawing has its own place and size there, in
+## texels of `zoom` art px. Left out: the thrown weapon's own move, and the ancestor's blows, which are no drawing of his.
+func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedStringArray:
+	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
+	var bad := PackedStringArray()
+	for mv in moves.list:
+		if mv == null or mv.name in ["axe", "answer"]:
+			continue
+		var e: Dictionary = man.anims[mv.name]
+		var s: Dictionary = fx.get(mv.name, {})
+		for h in mv.hitboxes:
+			if h.ghost or h.hook:  # the hook flies on its own line
+				continue
+			for f in range(h.first, h.last + 1):
+				var r: Array = e.rects[FramePlayer.frame_at(e, f)]
+				var sheet := _image("res://art/frames/%s/%s" % [fighter, man.sheets[int(r[0])]])
+				var k: int = (f - int(s.start)) / int(s.ticks) if not s.is_empty() and f >= int(s.start) else -1
+				for p: Vector2 in [Vector2(h.x, h.y) * 2.0, Vector2(h.x2, h.y2) * 2.0]:
+					if _any_near(sheet, Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])), p / float(man.zoom) - Vector2(r[5], r[6]), GAP / float(man.zoom)):
+						continue
+					if k >= 0 and k < int(s.frames):
+						var cell := Vector2i(int(s.cell[0]), int(s.cell[1]))
+						var cols := int(s.get("cols", 1 << 30))
+						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p + Vector2(s.anchor[0], s.anchor[1]), GAP):
+							continue
+					bad.append("%s %s %d: frame %d, centre (%d,%d)" % [fighter, mv.name, h.id, f, p.x / 2, p.y / 2])
+	return bad
+
+
+## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image.
+static func _any_near(image: Image, area: Rect2i, c: Vector2, gap: float) -> bool:
+	for y in range(maxi(0, floori(c.y - gap)), mini(area.size.y, ceili(c.y + gap) + 1)):
+		for x in range(maxi(0, floori(c.x - gap)), mini(area.size.x, ceili(c.x + gap) + 1)):
+			if Vector2(x, y).distance_to(c) <= gap and image.get_pixel(area.position.x + x, area.position.y + y).a8 > 0:
+				return true
+	return false
 
 
 ## A pixel with any alpha within GAP of c, in the cell at `at` of the strip or (with `fx`) at `fx_at` of the sheet.

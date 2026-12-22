@@ -968,6 +968,8 @@ class Checker:
 					_event_player(e, "target")
 					if e.attacker == e.target:
 						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
+				"shot_hit", "shot_end", "coup", "counter", "shot_back":  # the specials
+					_event_player(e, "player")
 				"bounce":
 					_event_player(e, "player")
 					if int(e.surface) == 1:  # a side: only a launch that pointed INTO that side met a wall

@@ -155,6 +155,8 @@ def check():
         data = json.loads(p.read_text("utf-8"))
         if data.get("draft"):  # no drawings yet (the Knight): nothing to check against
             continue
+        if "sheets" in json.loads((ROOT / f"art/frames/{p.stem}/{p.stem}.json").read_text("utf-8")):
+            continue  # drawings packed on sheets: tests/view/test_hitfit.gd measures those
         moves = data["moves"]
         worst = max(worst, main(p.stem, f"content/moves/{moves}.json"))
     return worst

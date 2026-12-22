@@ -116,7 +116,7 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 			if e.is_empty():
 				bad.append(at + ": no animation")
 				continue
-			if int(e.len) != mv.len:
+			if int(e.len) != mv.len and mv.name != "haul":  # the pull ends on arrival, its drawings loop until then
 				bad.append("%s: the animation is %d frames long, the move %d" % [at, int(e.len), mv.len])
 			for w: Array in _merged_windows(mv, true):
 				if not e.at.any(func(t: float) -> bool: return int(t) <= w[0] and int(t) >= w[0] - 2):

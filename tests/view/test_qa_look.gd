@@ -96,6 +96,7 @@ func test_a_mirror_swaps_cloth_not_skin() -> void:
 	var two: Dictionary = game.alt_swap(1)
 	assert_lt((two.hues as Vector2).x, (two.hues as Vector2).y, "the second Warchief's buckskin is found by its hue")
 	var drawn: FramePlayer = add_child_autofree(FramePlayer.new("chief"))
+	drawn.set_light({})  # as in the fight: the swap is in the light's shader
 	drawn.set_alt(two)
 	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_hues"), two.hues)
 	drawn.set_alt({})
