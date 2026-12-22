@@ -631,3 +631,20 @@ func test_a_cut_name_ends_in_an_ellipsis() -> void:
 	var cut: String = hud._clip("GLADIATOR LONGNAME", 13, 60.0)
 	assert_true(cut.ends_with("\u2026") and not cut.ends_with(".."), cut)
 	assert_true(Tempest.BODY.has_char(0x2026), "Alegreya draws it")
+
+
+## The engine audit #2: painting is the dear part, and a slow picture takes two game steps.
+func test_the_hud_is_painted_once_a_picture_not_once_a_step() -> void:
+	var hud := _hud(4)
+	await wait_process_frames(2)
+	var painted := [0]
+	hud._canvas.draw.connect(func() -> void: painted[0] += 1)
+	hud.set_process(false)
+	for k in 2:
+		hud.tick()
+		await get_tree().process_frame
+	assert_eq(painted[0], 0, "a step alone paints nothing")
+	hud._process(0.0)
+	hud._process(0.0)
+	await wait_process_frames(2)
+	assert_eq(painted[0], 1)

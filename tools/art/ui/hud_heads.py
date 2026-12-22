@@ -10,8 +10,8 @@ from PIL import Image
 
 RAW = Path("art/ui/raw/portraits")
 OUT = Path("art/ui/portraits/hud")
-HEADS = {"gladiator": (18, 1, 47), "knight": (23, 9, 55)}  # the head's square in the 96 px portrait (hud.gd's old HEADS). The Ronin's 15 px head is hand-drawn (docs/ai_assets.md), so it is not cut here
-# The nine fighters not in the game yet have busts but no 15 px head: a first cut failed its review (unreadable); each
+HEADS = {"gladiator": (18, 1, 47), "knight": (23, 9, 55)}  # the head's square in the 96 px portrait (hud.gd's old HEADS). The Ronin's and the Warchief's 15 px heads are hand-drawn (docs/ai_assets.md), so they are not cut here
+# The fighters not in the game yet have busts but no 15 px head: a first cut failed its review (unreadable); each
 # needs a hand-set box and an outline before he ships.
 BUST = (8, 0, 80)  # the square of the 96 px portrait the damage card shows
 

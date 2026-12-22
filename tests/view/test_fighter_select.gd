@@ -41,7 +41,7 @@ func _tap(p: int, input: int) -> void:
 func test_each_player_moves_his_own_cursor_and_picks() -> void:
 	_tap(1, InputFrame.pack(0, 127, 0))
 	assert_eq(screen._ids[screen.cursor[1]], "ronin", "player 2 on the Ronin")
-	assert_eq(screen.cursor[0], 0, "player 1 did not move")
+	assert_eq(screen._ids[screen.cursor[0]], "gladiator", "player 1 did not move")
 	screen.feed(1, InputFrame.pack(0, 127, 0))
 	screen.feed(1, InputFrame.pack(0, 120, 0))
 	assert_eq(screen._at[1], 2, "a held stick moves once")
@@ -85,7 +85,7 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 	_tap(1, ATTACK)  # his chip is down: up and down name him now
 	_tap(1, InputFrame.pack(0, 0, 127))
 	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[1], "down: the next name")
-	assert_eq(screen.cursor[1], 0, "the fighter did not change")
+	assert_eq(screen._ids[screen.cursor[1]], "gladiator", "the fighter did not change")
 	_tap(1, InputFrame.pack(0, 0, -127))
 	assert_eq(PlayerNames.shown(1), "P2", "up: back to P2")
 	screen.edit_name(0)
@@ -100,8 +100,8 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> void:
 	var last: int = screen._ids.size() - 1
 	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own tall slot")
-	assert_eq(screen._tile(0), screen._slot(0), "the first fighter in the first")
-	assert_eq(screen._id_at(screen._slot_at(screen._tile(1).get_center())), 1, "a click finds the Ronin's tile")
+	assert_eq(screen._tile(screen._ids.find("gladiator")), screen._slot(0), "the Gladiator in the first")
+	assert_eq(screen._id_at(screen._slot_at(screen._tile(screen._ids.find("ronin")).get_center())), screen._ids.find("ronin"), "a click finds the Ronin's tile")
 	_tap(0, ATTACK)
 	_tap(1, ATTACK)
 	assert_true(screen.all_ready())
@@ -173,7 +173,7 @@ func test_a_picked_player_edits_the_cpu_with_shield_and_the_stick() -> void:
 	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "never Random")
 	_tap(0, InputFrame.pack(0, 0, -127))
 	assert_eq(FighterSelect.levels[2], 6, "up: a level more")
-	assert_eq(screen.cursor[0], 0, "P1's own pick stays")
+	assert_eq(screen._ids[screen.cursor[0]], "gladiator", "P1's own pick stays")
 	_tap(0, InputFrame.pack(InputFrame.SPECIAL, 0, 0))
 	assert_eq(screen._focus[0], -1, "Special lets go")
 	assert_true(screen.picked[0], "and keeps his pick")
@@ -380,7 +380,7 @@ func test_eight_seats_fit_the_screen() -> void:
 	assert_eq(screen._grid.size(), FighterSelect.RANDOM_SLOT, "and every place is drawn")
 
 
-## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 17
+## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 16
 ## not in the game yet are in full colour too (the owner: "Put them in full color") and cannot be picked: "SOON" shows
 ## under a chip, and a drop there is refused.
 func test_the_roster_shows_the_new_cast() -> void:
@@ -390,6 +390,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(id in named, "%s is there once" % id)
 			named.append(id)
 	assert_eq(named.size(), 20)
+	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "chief"] as Array[String], "the four in the game")
 	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "hero_of_rome"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:
@@ -410,6 +411,8 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_eq(screen._refused[0], screen._t, "and it shakes its head")
 			assert_false(screen.picked[0])
 		assert_true(ResourceLoader.exists(Hud.BUST % id), "%s has a HUD bust" % id)
+		if playable:
+			assert_true(ResourceLoader.exists(Hud.STOCK % id), "%s has a head for his stocks" % id)
 		var shown: String = FighterSelect.shown(id).to_upper()
 		for ch in shown:
 			assert_true(ch in FighterSelect.PIXELS, "%s: the pixel face has '%s'" % [shown, ch])
@@ -432,12 +435,37 @@ func test_soon_shows_under_a_chip_on_an_unfinished_fighter() -> void:
 	add_child_autofree(s)
 	s.set_physics_process(false)
 	for on: bool in [false, true]:
-		s.hold(0, s._slot(s._grid.find("chief") if on else 0).get_center())
+		s.hold(0, s._slot(s._grid.find("hussar") if on else 0).get_center())
 		s.spelled.clear()
 		s._canvas.queue_redraw()
 		await wait_process_frames(2)
 		assert_eq("SOON" in s.spelled, on)
-		assert_eq("WARCHIEF" in s.spelled, not on)
+		assert_eq("HUSSAR" in s.spelled, not on)
+		assert_true("WARCHIEF" in s.spelled, "he is in the game: his name")
+
+
+## The Warchief is in the game: a chip over him shows his name and picks him, a CPU can be given him, and Random can be him.
+func test_the_warchief_can_be_picked_and_drawn() -> void:
+	var seen := {}
+	for k in 60:
+		var s := Spelled.new(PackedStringArray(["gladiator", FighterSelect.RANDOM, "gladiator", "gladiator"]), func() -> Array[bool]: return [false, true] as Array[bool])
+		add_child_autofree(s)
+		s.set_physics_process(false)
+		s.hold(0, s._slot(s._grid.find("chief")).get_center())
+		if k == 0:
+			s.spelled.clear()
+			s._canvas.queue_redraw()
+			await wait_process_frames(2)
+			assert_true("WARCHIEF" in s.spelled)
+			assert_false("SOON" in s.spelled)
+		watch_signals(s)
+		assert_true(s.drop(0))
+		s.confirm()
+		var picks: PackedStringArray = get_signal_parameters(s, "chosen")[0]
+		assert_eq(picks[0], "chief")
+		seen[picks[1]] = true
+	assert_true(seen.has("chief"), "the CPU got him at least once in 60: %s" % [seen.keys()])
+	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["chief", "chief"]), PackedStringArray(["P1", "P2"]), 1), "P2 Warchief", "a mirror match's results")
 
 
 ## One table names a fighter on every screen; his id never shows.
@@ -475,7 +503,7 @@ func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
 		for p in n - 1:
 			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: a coin's width apart" % n)
 	for p in 4:
-		screen.cursor[p] = 0
+		screen.cursor[p] = screen._ids.find("gladiator")
 	assert_gte(screen._coin_at(0).x - 9.5, screen._slot(0).position.x, "four stay inside their fighter's slot")
 	assert_lte(screen._coin_at(3).x + 9.5, screen._slot(0).end.x + 1.0)
 

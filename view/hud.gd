@@ -89,6 +89,7 @@ var _lives_seen := PackedInt32Array()  # each fighter's lives last frame: a drop
 var muted := false  # the versus splash hides the count: it is not heard either
 var _count_heard := ""  # the countdown step last sounded
 var _count_frame := 0  # the sim frame it was checked on
+var _stale := true  # a step was taken since the last painting
 var _game_heard := false  # the GAME sting has played for this win: once, however the ticks fall
 var _lost_at := PackedInt32Array()  # the sim frame his last stock was lost, NEVER once a rollback gave it back
 var _glint_at := {}  # fighter -> the sim frame a KO he scored was heard
@@ -160,7 +161,14 @@ func tick() -> void:
 		elif p < _shake_p[i]:
 			_shake_at[i] = -SHAKE_FRAMES
 		_seen[i] = p
-	_canvas.queue_redraw()
+	_stale = true
+
+
+## Painted once a picture, not once a game step: a slow picture takes two steps, and the first painting was thrown away.
+func _process(_delta: float) -> void:
+	if _stale:
+		_stale = false
+		_canvas.queue_redraw()
 
 
 ## Forget the last match's numbers (a restart).
