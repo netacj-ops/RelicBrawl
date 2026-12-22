@@ -253,6 +253,19 @@ func test_the_web_page_leaves_f5_to_the_browser() -> void:
 	assert_string_contains(head, "addEventListener('keydown',function(e){if(e.code==='F5'){e.stopPropagation();}},true)")
 
 
+## "It's statick and clippy" (the owner, 2026-12-22): without threads the web build mixes sound between frames and leaves
+## holes. A browser gives threads only to a page with these two headers, so the setting and the headers go together.
+func test_the_web_build_mixes_sound_on_a_thread_of_its_own() -> void:
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK)
+	for section in presets.get_sections():
+		if presets.get_value(section, "platform", "") == "Web":
+			assert_true(presets.get_value(section + ".options", "variant/thread_support", false))
+	var export := FileAccess.get_file_as_string("res://tools/net/export_web.sh")
+	assert_string_contains(export, "Cross-Origin-Opener-Policy: same-origin")
+	assert_string_contains(export, "Cross-Origin-Embedder-Policy: require-corp")
+
+
 ## The full audit's G2 and G3. Online, one Esc by mistake ended the session at once, and a gamepad's Back did nothing,
 ## so a pad-only player could not leave after a win. Either now asks first, and a second press within 2 s leaves: the
 ## scene loads again, on the menu. Run as the tree's current scene, so that reload is real.

@@ -49,9 +49,12 @@ addEventListener("message", function code(e) {  // only from our own game: any p
 </script>
 HTML
 # No other site may put the game in a frame, and a piece's name never gets other content, so browsers keep it without
-# asking again (Cloudflare's static assets read this file).
+# asking again (Cloudflare's static assets read this file). The two Cross-Origin lines are what a browser asks for before
+# it allows threads: without them the game does not start. Threads keep the sound whole while a frame is slow.
 echo "/*
   Content-Security-Policy: frame-ancestors 'self'
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
 /pck/*
   Cache-Control: public, max-age=31536000, immutable" > "$OUT/_headers"
 BIG=$(find "$OUT" -type f -size +25600k)

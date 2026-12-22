@@ -2,7 +2,7 @@
 // Each game is its own page, so its own thread, like separate machines. (Games sharing one page, as in two.html,
 // starve each other of network messages once there are 4.)
 //   node tools/net/two_tab_test.mjs [game URL] [seconds] [players] [drop]
-// Default game: http://127.0.0.1:8765/index.html?rooms=ws://localhost:8787  (python -m http.server 8765 --directory
+// Default game: http://127.0.0.1:8765/index.html?rooms=ws://localhost:8787  (python tools/net/serve_web.py 8765
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
 // FIGHTER=chief: every player picks him (FIGHTER=chief,ronin,knight: by seat). SPECIALS=1: all four specials, by turns.
 // NET=60,30,5: every message is held 60 ms, an input packet up to 30 more, and 5 % of the input packets are lost, each way.
