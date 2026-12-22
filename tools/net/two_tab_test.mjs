@@ -4,6 +4,8 @@
 //   node tools/net/two_tab_test.mjs [game URL] [seconds] [players] [drop]
 // Default game: http://127.0.0.1:8765/index.html?rooms=ws://localhost:8787  (python -m http.server 8765 --directory
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
+// FIGHTER=chief: every player picks him (FIGHTER=chief,ronin,knight: by seat). SPECIALS=1: all four specials, by turns.
+// NET=60,30,5: every message is held 60 ms, an input packet up to 30 more, and 5 % of the input packets are lost, each way.
 // "drop" closes the last game halfway: the others must go on, with a CPU in its place, still agreeing.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -68,7 +70,15 @@ const spy = `(() => { const O = RTCPeerConnection; window.__pcs = [];
   window.RTCPeerConnection = function (cfg, ...r) { if (${process.env.ICE === "host"}) cfg = { ...cfg, iceServers: [] };
     if (${process.env.ICE === "relay"}) cfg = { ...cfg, iceTransportPolicy: "relay" };
     const pc = new O(cfg, ...r); __pcs.push(pc); return pc; };
-  window.RTCPeerConnection.prototype = O.prototype; })()`;
+  window.RTCPeerConnection.prototype = O.prototype;
+  const net = ${JSON.stringify(process.env.NET ? process.env.NET.split(",").map(Number) : null)};
+  if (!net) return;
+  const send = RTCDataChannel.prototype.send;  // the inputs channel is unordered; the control channel keeps its order and loses nothing
+  RTCDataChannel.prototype.send = function (d) {
+    if (!this.ordered && Math.random() * 100 < net[2]) return;
+    const copy = typeof d === "string" ? d : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength).slice() : d.slice(0);
+    setTimeout(() => { try { send.call(this, copy); } catch {} }, net[0] + (this.ordered ? 0 : Math.random() * net[1]));
+  }; })()`;
 const paths = `Promise.all(__pcs.map(async (pc) => { const st = [...(await pc.getStats()).values()];
   const p = st.find((s) => s.type === "candidate-pair" && s.nominated && s.state === "succeeded");
   const kind = (id) => (st.find((s) => s.id === id) || {}).candidateType;
@@ -87,14 +97,19 @@ const key = (g, type, k) => call("Input.dispatchKeyEvent", k === "Enter" ? { typ
   : { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) }, g.sessionId);
 const click = (g) => ["mousePressed", "mouseReleased"].forEach((type) =>
   call("Input.dispatchMouseEvent", { type, x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId));
-// A click on the fighter select's first tile, the Gladiator (view/fighter_select.gd: GRID_AT and the middle of
+const fighters = (process.env.FIGHTER || "gladiator").split(","); // by seat, the last one for the rest
+const fighter = (seat) => fighters[Math.min(seat, fighters.length - 1)];
+// A click on his tile of the fighter select (his place in GRID, ten a row; view/fighter_select.gd: GRID_AT and the middle of
 // a SLOT, on the 960x540 screen), which picks him at once; the page's canvas is scaled to fit, centred.
-const GLADIATOR = { x: 139 + 31, y: 46 + 26 };
+const GRID = { gladiator: 0, ronin: 1, knight: 2, chief: 12 };
+for (const f of fighters) if (!(f in GRID)) throw new Error("no tile known for " + f);
+const tile = (f) => ({ x: 139 + 31 + (GRID[f] % 10) * 62, y: 46 + 26 + Math.floor(GRID[f] / 10) * 52 });
 const hold = async (g) => {
+  const at = tile(fighter(games.indexOf(g)));
   const box = (await call("Runtime.evaluate", { expression: "JSON.stringify(document.querySelector('canvas').getBoundingClientRect())", returnByValue: true }, g.sessionId)).result?.value;
   const r = box ? JSON.parse(box) : { x: 0, y: 0, width: 960, height: 540 };
   const k = Math.min(r.width / 960, r.height / 540);
-  const x = r.x + (r.width - 960 * k) / 2 + GLADIATOR.x * k, y = r.y + (r.height - 540 * k) / 2 + GLADIATOR.y * k;
+  const x = r.x + (r.width - 960 * k) / 2 + at.x * k, y = r.y + (r.height - 540 * k) / 2 + at.y * k;
   call("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }, g.sessionId);
   await sleep(120);
   call("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }, g.sessionId);
@@ -103,11 +118,11 @@ const find = (re) => lines.map((l) => l.match(re)).find(Boolean);
 const until = async (re, secs) => { for (let i = 0; i < secs * 2 && !find(re); i++) await sleep(500); return find(re); };
 
 // The host opens a room and prints its code; the rest join it; the host says when all are connected; Enter starts.
-await open("norender=1&host=1" + (process.env.STAGE ? "&stage=" + process.env.STAGE : "")); // STAGE=temple: the host's pick must reach every guest
+await open("norender=1&host=1&fighter=" + fighter(0) + (process.env.STAGE ? "&stage=" + process.env.STAGE : "")); // STAGE=temple: the host's pick must reach every guest
 // // no game draws: software rendering starves the page of network messages
 const room = await until(/^NET room (\w+)/, 120);
 for (let i = 1; i < n; i++) await open("norender=1&join=" + room[1]);
-// A guest opens on the fighter select: a click on the Gladiator's tile picks him; Enter
+// A guest opens on the fighter select: a click on his fighter's tile picks him; Enter
 // goes on to the room. Repeated until the host says all are in, since a game may still be loading.
 const ready = new RegExp(`lobby ${n} players ready`);
 for (let t = 0; t < 90 && !find(ready); t++) {
@@ -134,14 +149,20 @@ for (let t = 0; t < seconds * 2; t++) {
     const r = await call("Runtime.evaluate", { expression: paths, awaitPromise: true, returnByValue: true }, games[1].sessionId);
     console.log(`t${t / 2} game 2: ${r.result?.value}`);
   }
-  for (let i = 0; i < live; i++) key(games[i], "keyDown", (t + i) % 6 < 4 ? "d" : "a");
+  for (let i = 0; i < live; i++) {
+    const way = process.env.SPECIALS ? ["", "d", "w", "s", "a"][(t + i) % 5] : (t + i) % 6 < 4 ? "d" : "a";
+    if (way) key(games[i], "keyDown", way); // with Special: neutral, side, up and down
+  }
   for (let k = 0; k < 3; k++) {
     for (let i = 0; i < live; i++) key(games[i], "keyDown", "k");
     await sleep(60);
     for (let i = 0; i < live; i++) key(games[i], "keyUp", "k");
     await sleep(90);
   }
-  for (let i = 0; i < live; i++) { key(games[i], "keyUp", "a"); key(games[i], "keyUp", "d"); }
+  for (let i = 0; i < live; i++) {
+    for (const k of ["a", "d", "w", "s"]) key(games[i], "keyUp", k);
+    if (process.env.SPECIALS && t % 3 === i % 3) click(games[i]); // Attack: the side special's chop, and blows to answer
+  }
 }
 for (let i = 0; i < live; i++) {
   const r = await call("Runtime.evaluate", { expression: paths, awaitPromise: true, returnByValue: true }, games[i].sessionId);
@@ -171,9 +192,13 @@ const desync = lines.filter((l) => l.startsWith("DESYNC")).length;
 const errors = lines.filter((l) => !/^(NET|DESYNC)/.test(l)).length; // a game's script or engine ERROR lines
 const seats = Object.keys(last).length;
 const stages = lines.map((l) => l.match(/^NET seat \d stage (\w+)/)).filter(Boolean).map((m) => m[1]);
+const picks = lines.map((l) => l.match(/^NET seat \d stage \w+ fighters (\S+)/)).filter(Boolean).map((m) => m[1]);
+const want = Array.from({ length: n }, (_, i) => fighter(i)).join(",");
+const picksOk = picks.length >= n && picks.every((p) => p === want);
+console.log(`fighters: ${picks[0]}${picksOk ? "" : "  WRONG, wanted " + want}`);
 const stageOk = !process.env.STAGE || (stages.length >= n && stages.every((s) => s === process.env.STAGE));
 console.log(`stages: ${stages.join(" ")}`);
 console.log(`screenshot (the host's game): ${join(tmpdir(), "rb-two-tab.png")}`);
 console.log(`seats playing: ${seats}/${n}, check frames compared: ${shared.length}, mismatches: ${bad.length}, rollbacks: ${rollbacks}, cpus: ${cpus}, desync lines: ${desync}, error lines: ${errors}, seats that stopped: ${stalled.join(" ") || "none"}`);
 process.exit(seats === n && shared.length >= 2 && bad.length === 0 && desync === 0 && errors === 0 && stalled.length === (drop ? 1 : 0)
-  && cpus === (drop ? 1 : 0) && stageOk ? 0 : 1);
+  && cpus === (drop ? 1 : 0) && stageOk && picksOk && (!process.env.NET || rollbacks > 0) ? 0 : 1);
