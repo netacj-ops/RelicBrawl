@@ -65,3 +65,19 @@ func test_he_rolls_forward_behind_the_foe() -> void:
 	game.sim.fighters[1].state = S.IDLE
 	game._place(1)
 	assert_gt(game.frames[1].z_index, game.frames[0].z_index, "and in front again")
+
+
+## The owner on his first walk: "to quick not like a real character". A loop is two strides, four steps: over half a second.
+func test_he_walks_at_a_mans_pace() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f.state = S.WALK
+	f.ground = 0
+	f.vx = f._t.walk_speed * f.facing
+	var ticks := 0
+	game._advance_phase(0)
+	var from: float = game._phase[0]
+	while game._phase[0] - from < game._cycle_frames(0, "walk") and ticks < 200:
+		game._advance_phase(0)
+		ticks += 1
+	assert_between(ticks, 32, 60)

@@ -5,7 +5,7 @@
   "frames": "art/frames/huscarl/huscarl.json",
   "tuning": {
     "weight": 110,
-    "walk_speed": 520,
+    "walk_speed": 260,
     "dash_speed": 930,
     "run_speed": 794,
     "air_speed": 538,

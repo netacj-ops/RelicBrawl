@@ -101,7 +101,7 @@ const fighters = (process.env.FIGHTER || "gladiator").split(","); // by seat, th
 const fighter = (seat) => fighters[Math.min(seat, fighters.length - 1)];
 // A click on his tile of the fighter select (his place in GRID, ten a row; view/fighter_select.gd: GRID_AT and the middle of
 // a SLOT, on the 960x540 screen), which picks him at once; the page's canvas is scaled to fit, centred.
-const GRID = { gladiator: 0, ronin: 1, knight: 2, chief: 12 };
+const GRID = { gladiator: 0, ronin: 1, knight: 2, huscarl: 4, chief: 12 };
 for (const f of fighters) if (!(f in GRID)) throw new Error("no tile known for " + f);
 const tile = (f) => ({ x: 139 + 31 + (GRID[f] % 10) * 62, y: 46 + 26 + Math.floor(GRID[f] / 10) * 52 });
 const hold = async (g) => {
