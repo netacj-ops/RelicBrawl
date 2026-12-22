@@ -11,6 +11,10 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 	var hs: int = Combat.hitstun(kb, _t)
 	var tumble: bool = hs + 1 >= _t.tumble_frames
 	var flat: bool = angle == 0 or angle == 18000
+	if state == State.STUCK and not tumble:  # it hurts and holds him: no launch, no shift, the time runs on
+		kb_from = from
+		sdi_wait = -1
+		return
 	if (state == State.KNOCKDOWN or state == State.DOWN_DAMAGE) and locks < 2 and (flat
 			or (angle >= 23000 and angle <= 31000 and not tumble)):
 		_enter(State.DOWN_DAMAGE)  # a lock: he stays lying, the down timer runs on, no DI
@@ -60,6 +64,27 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 	top_fall = 0
 	rebound = 0
 	sdi_wait = 1 if lag > 0 else -1  # a throw has no freeze, so no SDI (MVP §6.5)
+	sdi_buf = 0
+
+
+## Driven into the main floor to the waist, by player number `from` - 1 on his side `toward`. `had`: his % before the blow,
+## `lag`: his freeze, which does not count.
+func stick(from: int, toward: int, had: int, lag: int) -> void:
+	_enter(State.STUCK)
+	stun = mini(STUCK_BASE + had / 200, STUCK_MAX) + lag * 10
+	facing = toward
+	kb_from = from
+	kb_speed = 0
+	fly_f0 = 0
+	fly_f = 0
+	launched = 0
+	vx = 0
+	vy = 0
+	rebound = 0
+	charge = 0
+	coup = 0
+	invuln = 0
+	sdi_wait = -1
 	sdi_buf = 0
 
 
@@ -273,7 +298,9 @@ func _land(stage: Stage, g: int) -> void:
 	air_used = 0
 	if state == State.SPECIAL and _now().on_land >= 0:
 		kb_speed = 0
+		var had: int = hit_mask & HIT_PLAYERS  # whom the fall struck, the landing leaves alone
 		_start_special(_now().on_land)
+		hit_mask |= had
 		return
 	if state == State.SPECIAL and _now().landing_lag == 0:
 		kb_speed = 0  # it goes on, on the ground

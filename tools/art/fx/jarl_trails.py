@@ -27,20 +27,19 @@ SWINGS = {
     "usmash": (HEAVY, ["10s 11s 12s 13s 14s"]),
     "dsmash": (HEAVY, ["9=-30,-40 10s 11s 12s", "14s 15s 16s"]),
     "getup_attack": (LIGHT, ["2=-20,-3 3a", "3a 4a 5a 6a"]),
-    "nair": (LIGHT, ["2a 3a 4a 5a", "7a 8a 9a 10a"]),
+    "nair": (HEAVY, ["2=14,-70 3=44,-48", "3=44,-48 4=-46,-24", "~4=-46,-24 5=-18,-68 6=50,-64",  # a flat ring, twice round: the far half behind him
+        "7=48,-52 8=10,-8 9=-44,-48", "~9=-44,-48 10=-18,-68 11=50,-64", "11=50,-64 12=56,-44 13=10,-8"]),
     "fair": (HEAVY, ["5a 6a 7a 8a"]),
     "bair": (HEAVY, ["2a 3a 4a 5a"]),
     "uair": (LIGHT, ["2a 3a 4a 5a 6a"]),
     "dair": (HEAVY, ["5a 6a 7a 8a 9a"]),
     "nspecial": (HEAVY, ["6a 7a 8a 9a"]),
     "nspecial_air": (HEAVY, ["3a 4a 5a"]),
-    "sspecial": (LIGHT, ["3a 4a 5a 6a"]),
-    "sspecial_air": (LIGHT, ["3a 4a 5a"]),
+    "sspecial": (HEAVY, ["5=-42,-75 6=-13,-95 7=3,-84 8=37,-45"]),
+    "airleap": (HEAVY, ["2=-42,-75 3=-13,-95 4=3,-84 5=37,-45"]),
     "uspecial": (HEAVY, ["4a 5a 6a 7a 8a", "12a 13a 14a 15a"]),
     "uspecial_air": (HEAVY, ["3a 4a 5a 6a", "10a 11a 12a 13a"]),
-    "haul": (LIGHT, ["1a 2a 3a 4a"]),
     "stone": (HEAVY, ["4a 5a 6a 7a", "11a 12a 13a 14a"]),
-    "boot": (LIGHT, ["1=16,-26 2=31,-52"]),  # his foot, as in throw_d
     "throw_f": (LIGHT, ["4a 5a 6a"]),
     "throw_b": (LIGHT, ["4a 5a 6a"]),
     "throw_u": (LIGHT, ["3a 4a 5a 6a", "6=28,-34 7=30,-38 8=16,-85"]),
@@ -49,9 +48,8 @@ SWINGS = {
     "grab_dash": (LIGHT, ["2=20,-40 3=46,-58 4=54,-53"]),
     "grab_pivot": (LIGHT, ["3=7,-43 4=21,-57 5=32,-55"]),
 }
-at.FAINT = {  # half as strong: his leap, and the edge of the cloak
+at.FAINT = {  # half as strong: his second jump
     "double_jump": ["~2a 3a 4a 5a 6a"],
-    "dspecial": ["2=14,-25 3=54,-42 4=50,-66 5=34,-83"],
 }
 
 

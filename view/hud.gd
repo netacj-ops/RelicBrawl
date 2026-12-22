@@ -566,6 +566,8 @@ func tag_tip(i: int) -> Vector2:
 	if not lifted and not on_screen(f):  # his arrow instead
 		return Vector2.INF
 	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0)))
+	if f.state == Fighter.State.STUCK:  # he is in the floor to his thighs (carry.json)
+		head.y += 20.0 * world.y.y
 	return Vector2(head.x, maxf(head.y - TAG_LIFT, 22.0))
 
 

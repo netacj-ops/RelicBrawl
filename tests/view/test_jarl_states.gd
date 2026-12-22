@@ -81,3 +81,91 @@ func test_he_walks_at_a_mans_pace() -> void:
 		game._advance_phase(0)
 		ticks += 1
 	assert_between(ticks, 32, 60)
+
+
+## A foe his leap drove into the floor: lower by his own depth, cut off at the floor, his tag down with him; then as before.
+func test_a_foe_in_the_floor_is_drawn_sunk() -> void:
+	var game := _game()
+	var g: Fighter = game.sim.fighters[1]
+	g.ground = 0
+	game._place(1)
+	var stands: float = game.frames[1].position.y
+	var tag: Vector2 = game.hud.tag_tip(1)
+	g.state = S.STUCK
+	g.stun = 450
+	game._place(1)
+	var deep: float = game.CARRY.stuck[game._who(1)].sink * 2.0
+	assert_almost_eq(game.frames[1].position.y, stands + deep, 1.0)
+	assert_eq((game.frames[1].body.material as ShaderMaterial).get_shader_parameter("sunk"), deep)
+	assert_gt(game.hud.tag_tip(1).y, tag.y)
+	game.sim.fighters[0].lives = 0
+	game.sim.fighters[0].state = S.OUT
+	game._place(1)
+	assert_eq((game.frames[1].body.material as ShaderMaterial).get_shader_parameter("sunk"), 0.0, "the winner stands on the floor")
+	game.sim.fighters[0].lives = 3
+	game.sim.fighters[0].state = S.IDLE
+	g.state = S.IDLE
+	game._place(1)
+	assert_eq((game.frames[1].body.material as ShaderMaterial).get_shader_parameter("sunk"), 0.0)
+	assert_eq(game.frames[1].position.y, stands)
+
+
+## The body slam: every fighter has a place and a drawing for each frame of it; he hangs before the Jarl, falls behind him,
+## lies there in the freeze, and stands in his own order again after it.
+func test_the_carried_foe_goes_where_the_drawings_hold_him() -> void:
+	for foe: String in Sim.fighter_list():
+		assert_true(FramePlayer.new(foe).anims.has(load("res://view/main.gd").CARRY.stuck[foe].anim), foe)
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	var g: Fighter = game.sim.fighters[1]
+	f.ground = 0
+	f.facing = 1
+	g.x = f.x + 27 * Fighter.SUB
+	g.y = f.y
+	f._start_special(f._moves.names.find("lift"))
+	f.partner = 2
+	g.state = S.HELD
+	g.partner = 1
+	for at: Array in [[0, "held", true, 1], [8, "tumble", false, 0], [18, "tumble", false, -1], [23, "tumble", true, -1]]:
+		f.state_frame = at[0]
+		f.facing = -1 if at[0] >= 12 else 1
+		game._place(0)
+		game._place(1)
+		var c: Dictionary = game._carried(1, g)
+		assert_eq([c.anim, c.behind], [at[1], at[2]], "frame %d" % at[0])
+		assert_eq(game.frames[1].z_index < game.frames[0].z_index, at[2])
+		if at[3] != 0:
+			assert_eq(signf(game.frames[1].position.x - game.frames[0].position.x), float(at[3]))
+	f.state_frame = 25
+	f.partner = 0
+	g.partner = 0
+	g.state = S.TUMBLE
+	g.kb_from = 1
+	g.grab_immune = 60
+	f.hitlag = 5
+	g.hitlag = 5
+	assert_eq(game._carried(1, g).anim, "knockdown")
+	g.hitlag = 0
+	assert_true(game._carried(1, g).is_empty())
+
+
+## The loaded Truce: its own mark on the foe and the shade behind the two, gone after their stop; a tap has today's spark.
+func test_the_truce_lands_with_its_own_mark() -> void:
+	for charge: int in [0, 27]:
+		var fx := Effects.new()
+		add_child_autofree(fx)
+		fx.names = PackedStringArray(["huscarl", "gladiator"])
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["huscarl", "gladiator"]))
+		var f: Fighter = sim.fighters[0]
+		f._start_special(f._moves.names.find("nspecial"))
+		f.charge = charge
+		sim.fighters[1].hitlag = 10
+		var hit := {"type": "hit", "attacker": 0, "target": 1, "move": f.move, "x": 0, "y": 0, "damage": 195, "kb": 100, "angle": 4500, "hitlag": 10, "tumble": true}
+		fx.step([hit] as Array[Dictionary], sim.fighters, 5)
+		var kinds := fx._fx.map(func(x: Dictionary) -> String: return x.kind)
+		assert_eq(kinds.has("truce_hit"), charge == 27, str(kinds))
+		assert_eq(fx.dark().is_empty(), charge == 0)
+		sim.fighters[1].hitlag = 0
+		for n in 14:
+			fx.step([] as Array[Dictionary], sim.fighters, 6 + n)
+		assert_true(fx.dark().is_empty(), "the shade is gone")

@@ -536,12 +536,12 @@ Rules for both files:
 | `helpless`, `landing_lag`, `air_once` | special only | Ending in the air it leaves him HELPLESS (drift and fast fall only) until he lands, with `landing_lag`; a landing during the move takes that lag too, and without one the move goes on. `air_once`: once until he lands, takes a ledge or is hit |
 | `ledge_from`, `drift` | special only | From this frame he takes a ledge whichever way he moves; the % of the air control he has between its movement entries |
 | `branch` | special only | `{from, attack, shield, grab, end}`: from frame `from` a fresh press of that button, or the move's own end (`end`), goes on to that special |
-| `counter` | special only | `{from, to, answer, share, least, most}`: a blow from the front in that window is caught, and the special `answer` gives back `share` % of it, from `least` to `most` tenths of a % (its hitboxes marked `"answer": true`) |
+| `counter` | special only | `{from, to, answer, share, least, most}`: a blow from the front in that window is caught, and the special `answer` gives back `share` % of it, from `least` to `most` tenths of a % (its hitboxes marked `"answer": true`). `stop`: the catcher and the striker both freeze that long, the striker is marked, and what is given back is the damage of the answer's `slam` |
 | `shot` | special only | `{at, move, x, y, life}`: on frame `at` the special `move` leaves his hand at (`x`, `y`) and flies by its own hitboxes and movement, `life` frames and as many more as the hold lasted. One a fighter at a time; it clanks, and a shield stops it |
 | `line`, `haul`, `climb` | special only | `line {from, to, x, y, reach, near, haul}`: a hook on a line, `reach` px out on frame `to`; within `near` px of a ledge or a side of the stage it bites and goes on to the climb `haul`. `haul {wall, edge, over}`: where the climb leads. `climb`: over the edge on this frame. A hitbox with `"hook": true` is at the hook |
-| `seize` | special only | `{from, to, x, y, x2, y2, r}` and either `go` or `turn`: a catch that is not the grab (the Jarl). `go`: the special he goes on to, holding who he caught; `turn`: it only turns him away, for that many frames. `damage`: tenths of a %. `shield`: it opens a raised shield. `stops`: it knocks thrown weapons down |
-| `carry` | special only | `{from, to, lag, damage, lift_to}`: the frames that bring in who he holds; he is let go on the last, free `lag` frames after his catcher. With `lift_to` it is the Stepping Stone: the foe is a step, and the boot lifts the Jarl until that frame |
-| `along`, `slow_fall`, `ready`, `ledge_up`, `edge`, `next_miss` | special only | `along`: beside a movement entry, a speed the way the stick points on its first frame. `slow_fall`: the fastest he falls in it, the first time in the air. `ready`: a smash pressed at its end starts on this frame. `ledge_up`: px higher than usual a ledge may be. `edge`: at the end of a floor without ledges, the climb a ledge would have been. `next_miss`: where `next`'s press leads when it caught nobody |
+| `seize` | special only | `{from, to, x, y, x2, y2, r, go}`: a catch that is not the grab (the Jarl). `go`: the special he goes on to, holding who he caught. `damage`: tenths of a %. `shield`: it opens a raised shield. `marked`: it takes only the striker his `counter` marked, up to 70 px ahead and 60 px over or under him. A plain grab on the same frame beats a hand that leads to a `slam`; two such hands let go |
+| `carry` | special only | `{from, to, lag, damage, lift_to}`: the frames that bring in who he holds; he is let go on the last, free `lag` frames after his catcher. With `lift_to` it is the Stepping Stone: the foe is a step, and the boot lifts the Jarl until that frame. With `at`, `[[frame, x, y], ...]`, he is carried from point to point (px from the Jarl's ground point, x the way he faced at the start), the last on `to`; then `slam {damage, angle, bkb, kbg, lag}` throws him there, both frozen `lag` frames on a floor. No mashing gets out of it |
+| `along`, `slow_fall`, `air`, `turn`, `ledge_up`, `edge` | special only | `along`: beside a movement entry, a speed the way the stick points on its first frame. `slow_fall`: the fastest he falls in it, the first time in the air. `air`: the special it is instead when it starts in the air. `turn`: the frame he turns round on. `ledge_up`: px higher than usual a ledge may be. `edge`: at the end of a floor without ledges, the climb a ledge would have been. |
 | `delay` | smash only | `{at, max}`: held Attack holds the next blow back on frame `at`, `max` frames at most |
 | `movement` | optional | In a special an entry may also have `vy` (up is negative): it sets his rise or fall outright, with no gravity, and one that rises lifts him off the ground. A list of `{from, to, vx}`. On those frames the fighter's ground speed is set to `vx` forward, in sub-pixels per frame (256 = 1 px per frame). After the last of them the fighter slows by traction, as in any attack |
 
@@ -558,6 +558,7 @@ Rules for both files:
 | `hitlag` | Hitlag multiplier in hundredths. 100 = ×1 |
 | `set_kb` | Optional, 1 to 300: set knockback (decision 74). The knockback is §6.2's formula with the target at 10 % and `d` = this value, no rage: the same at any percent. Weight and crouch cancel still count |
 | `sdi` | Optional, 0 to 300, default 100: the hit's SDI strength in hundredths (decision 74, §6.7) |
+| `on`, `sticks`, `apart` | Optional. `on`: `"ground"` or `"air"`, where a fighter must be to be hit by it. `sticks` (with `on` ground): one on the main floor is driven into it (STUCK) in place of the launch. `apart`: it meets no other blow, so it neither clanks nor is stopped by one |
 | `flip` | Which way is forward for `angle` (Ultimate's flipper). `"F"`: the way the attacker faces. `"B"`: the other way. `"POS"`: away from the attacker, by where the two fighters stand; the way he faces when both stand at the same `x` |
 | `tags` | Words for the view only (`sweetspot`, `sourspot`, `late`, `meteor`, `back`). The sim ignores them |
 
@@ -1123,6 +1124,7 @@ Add to the end of `Fighter.State`, in this order, after `OUT`: `ATTACK, AIR_ATTA
 | SPECIAL | A Special press by the stick (§3.1 `specials`): side past 76, up or down past 64, else neutral. From every standing state, the run, the skid and the air; only up and side in the first 12 frames of a dash; only up out of a shield, a shield drop or a jumpsquat (in the shield within 3 frames of the press, or it is the shield lock). A back stick on the press, or up to frame 4, turns him, then with his speed | the move's `len` | IDLE from `iasa`; in the air AIR, or HELPLESS if the move says so. The next special on a second press | the move's `safe` |
 | HELPLESS | A `helpless` special ended in the air | Until landing | LANDING with the special's `landing_lag`; a ledge; a hit | none |
 | TAUNT | The Taunt button, standing free, if his file has a `taunt` | `taunt` | IDLE | none |
+| STUCK | A hitbox with `sticks` hits one standing on the main floor whose `stuck_wait` is 0 | 45 + half his % before the blow, 120 at most; each press takes 3. It runs on in every freeze | AIR with a hop, 8 safe frames, `stuck_wait` 90. A blow that would launch him flings him out; a weaker one only hurts | none |
 | TEETER | WALK under `teeter_stick`, or a SKID, stopped at an edge it faces (§4.7.5) | Until the fighter acts | As IDLE. WALK (walks off) at forward ≥ `teeter_stick` | none |
 
 Roll, spot dodge, air dodge, shield, shield-break and lying frames are Ultimate's (research 03 and 05). The safe frames above are for a fresh dodge; §6.6 gives them for stale ones. Name the new roll constants `DODGE_ROLL_F_FRAMES` and so on: `ROLL_FRAMES` already means the ledge roll. The hitstun cancel frames are Ultimate's frames 40 and 45 in this doc's count; whether Ultimate counts them from the hit frame is unverified.
@@ -1189,7 +1191,7 @@ Every landing also does what a landing does today (jumps back, `ledge_grabs = 0`
 | SHIELD_STUN | waits | | waits; at once after 10 blocked hits | waits |
 | SHIELD_DROP | `usmash` only | no | no | yes |
 | SPOT_DODGE | a ground attack from `state_frame` 20, not `dash_attack` | no | no | no |
-| DIZZY | no; presses and stick pushes shorten it | no | no | no |
+| DIZZY, STUCK | no; presses and stick pushes shorten it | no | no | no |
 | LEDGE_HANG | no (ledge attack: wave 2) | roll (exists) | | a Jump press, or a tap up (§4.7.8) |
 | KNOCKDOWN from `state_frame` 25 | the getup attack: Attack, Special or a Smash press (§6.6) | no (the stick up is the getup) | the getup rolls: a sideways push past 25 | no |
 | Everything else | no | no | no | no |
@@ -2059,7 +2061,8 @@ Append to `Fighter.FIELDS`, in this order, after `prev_input`. All are integers.
 | `charge` | 0 | Frames this smash has charged, 0 to `charge_max` + `charge_hold`. The damage uses `mini(charge, charge_max)` (§6.1). Kept until the move ends |
 | `hit_mask` | 0 | One bit per player this move has already hit, and `Fighter.QUEUED` (bit 30): this use is in the stale queue (§5 step 7). 0 when a move starts (also `jab2`, `jab3`) |
 | `hitlag` | 0 | Frozen frames left |
-| `stun` | 0 | Frames left of hitstun (HITSTUN, TUMBLE) or shieldstun (SHIELD_STUN). In DIZZY, tenths of a frame left. In KNOCKDOWN and DOWN_DAMAGE, frames left on the down timer |
+| `stun` | 0 | Frames left of hitstun (HITSTUN, TUMBLE) or shieldstun (SHIELD_STUN). In DIZZY and STUCK, tenths of a frame left. In KNOCKDOWN and DOWN_DAMAGE, frames left on the down timer |
+| `stuck_wait` | 0 | Frames until he can be driven into the floor again (STUCK) |
 | `kb_speed` | 0 | Launch speed along `kb_angle`. Also the slide of a directional air dodge |
 | `kb_angle` | 0 | Launch direction, world, in **hundredths of a degree**, 0 to 35999 |
 | `shield_hp` | 50000 | Shield strength in thousandths |

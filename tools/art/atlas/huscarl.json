@@ -57,18 +57,6 @@
   "sn_air": [
    "nspecial_air"
   ],
-  "ss_air": [
-   "sspecial_air"
-  ],
-  "sd_air": [
-   "dspecial_air"
-  ],
-  "sd_boot": [
-   "boot"
-  ],
-  "sd_slip": [
-   "slip"
-  ],
   "su_ledge": [
    "ledge_catch"
   ]
@@ -128,16 +116,6 @@
    "5": 25,
    "6": 27,
    "len": 45
-  },
-  "nair": {
-   "4": 8,
-   "5": 10,
-   "6": 11,
-   "7": 12,
-   "8": 13,
-   "9": 14,
-   "10": 18,
-   "len": 47
   },
   "fair": {
    "4": 8,
@@ -226,17 +204,8 @@
    "len": 57
   },
   "sspecial": {
-   "6": 17,
-   "7": 22,
-   "len": 54
-  },
-  "sspecial_air": {
-   "4": 17,
-   "len": 54
-  },
-  "boot": {
-   "2": 7,
-   "len": 28
+   "8": 33,
+   "len": 100
   },
   "ledge_climb": {
    "6": 19,
@@ -279,15 +248,13 @@
   "rise": {
    "len": 10
   },
-  "dspecial": {
-   "3": 8,
-   "6": 16,
-   "len": 38
+  "airleap": {
+   "5": 21,
+   "len": 100
   },
-  "dspecial_air": {
+  "snatch_air": {
    "2": 8,
-   "3": 16,
-   "len": 38
+   "len": 45
   }
  },
  "_scenes": "moves joined into one, a part may be a run of drawings: name[first:last]",
@@ -366,15 +333,7 @@
    "sn_lower[1:1]"
   ],
   "sspecial": [
-   "ss_hook[1:6]",
-   "ss_miss"
-  ],
-  "haul": [
-   "ss_hook[7:11]",
-   "ss_miss[3:5]"
-  ],
-  "haul_air": [
-   "ss_air[5:8]"
+   "ss_leap"
   ],
   "uspecial": [
    "su_entry",
@@ -404,9 +363,43 @@
    "su_fall"
   ],
   "dspecial": [
-   "sd_gather",
-   "sd_sweep",
-   "sd_settle"
+   "sd_wall",
+   "sd_reach",
+   "sd_miss"
+  ],
+  "airleap": [
+   "ss_airleap"
+  ],
+  "slam": [
+   "ss_slam",
+   "ss_rest"
+  ],
+  "dspecial_air": [
+   "sda_wall",
+   "sda_reach",
+   "sda_miss"
+  ],
+  "snatch": [
+   "sd_caught",
+   "sd_reach",
+   "sd_miss"
+  ],
+  "snatch_air": [
+   "sda_wall[2:2]",
+   "sda_reach",
+   "sda_miss"
+  ],
+  "lift": [
+   "sd_grab",
+   "sd_flip",
+   "sd_slam",
+   "sd_home"
+  ],
+  "heave": [
+   "sda_grab",
+   "sda_flip",
+   "sda_throw",
+   "sda_home"
   ]
  },
  "mirror": [

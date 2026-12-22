@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://uaxjjn68oabx"
-path="res://.godot/imported/haul.png-9dc287f2b439c2298afea65727caf378.ctex"
+uid="uid://deu1sf18ndhna"
+path="res://.godot/imported/truce_dust.png-7adcddf9bfaddbae673730eb81d7fcb9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/huscarl/haul.png"
-dest_files=["res://.godot/imported/haul.png-9dc287f2b439c2298afea65727caf378.ctex"]
+source_file="res://art/fx/truce_dust.png"
+dest_files=["res://.godot/imported/truce_dust.png-7adcddf9bfaddbae673730eb81d7fcb9.ctex"]
 
 [params]
 

@@ -339,6 +339,88 @@
    ],
    "use": "an ancestor's feet as he comes and goes",
    "source": "land_dust cells 8 to 17 (tools/art/fx/puffs.py)"
+  },
+  "truce_hit": {
+   "file": "truce_hit.png",
+   "cell": [
+    204,
+    144
+   ],
+   "frames": 20,
+   "ticks": 1,
+   "alpha": 1.0,
+   "anchor": [
+    96,
+    76
+   ],
+   "hold_cell": 5,
+   "use": "the loaded cut lands: at the foe's middle, in place of the spark",
+   "source": "pixelfx impacts/crit-hit, its star cut out"
+  },
+  "truce_sparks": {
+   "file": "truce_sparks.png",
+   "cell": [
+    104,
+    96
+   ],
+   "frames": 10,
+   "ticks": 2,
+   "alpha": 1.0,
+   "anchor": [
+    70,
+    48
+   ],
+   "use": "the loaded Truce on a shield: at the hit point",
+   "source": "steel chips, made as pixelfx's sparks are"
+  },
+  "truce_dust": {
+   "file": "truce_dust.png",
+   "cell": [
+    135,
+    42
+   ],
+   "frames": 21,
+   "ticks": 2,
+   "alpha": 0.6,
+   "anchor": [
+    69,
+    28
+   ],
+   "hold_cell": 0,
+   "use": "under the foe once the stop is over: the ring along the floor",
+   "source": "land_dust, waiting on an empty first cell"
+  },
+  "truce_wake": {
+   "file": "truce_wake.png",
+   "cell": [
+    40,
+    42
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "alpha": 0.5,
+   "anchor": [
+    20,
+    24
+   ],
+   "use": "behind the foe of a loaded Truce, for launch_puff",
+   "source": "launch_puff in cold steel"
+  },
+  "truce_dark": {
+   "file": "truce_dark.png",
+   "cell": [
+    180,
+    180
+   ],
+   "frames": 1,
+   "ticks": 16,
+   "alpha": 0.62,
+   "anchor": [
+    90,
+    90
+   ],
+   "use": "behind the stage's floor and platforms, round the two",
+   "source": "a soft round dark"
   }
  }
 }

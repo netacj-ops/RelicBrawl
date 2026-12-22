@@ -115,6 +115,11 @@ func _mash() -> int:
 	return 1000
 
 
+## The same for one stuck in the floor, tenths of a frame.
+func _struggle() -> int:
+	return 10 + (STUCK_PRESS if _mash() > 1000 else 0)
+
+
 ## GRAB_RELEASE (both fighters, and two grabs that met): stuck `stun` frames, sliding or in the air.
 func _grab_release() -> void:
 	if state_frame >= stun:

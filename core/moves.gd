@@ -101,22 +101,24 @@ class Move:
 	var climb := -1              # specials: over the edge to stand Fighter.LINE_INSIDE in on this frame
 	var hold_place := -1         # as move_in: where it can be held
 	var branch_to := 999         # the last frame its branches' presses count
-	var next_miss := -1          # specials: where `next`'s press leads if it caught nobody
 	var along: Array[int] = []   # beside each movement entry: a speed along Fighter.hook_angle, which the stick aims on its first frame
 	var slow_fall := 0           # specials: the fastest he falls in it, the first time in the air
-	var ready := 0               # specials: a smash pressed at its end starts on this frame (his hand is on the hilt already)
+	var air := -1                # specials: started instead of this one when he is in the air
+	var turn := -1               # specials: the frame he turns round on
+	var answer_stop := 0         # the counter only stops the blow: its giver freezes this long, he does not
 	var ledge_up := 0            # specials: px higher than usual a ledge may be
 	var edge := -1               # specials: at the end of a floor without ledges, the climb a ledge would have been
 	var seize := NONE            # specials: it catches a fighter as a grab does, in seize_box: [x, y, x2, y2, r] px
 	var seize_box := PackedInt32Array()
-	var seize_go := -1           # the special he goes on to, holding him; -1: it only turns him away, for seize_turn frames
-	var seize_turn := 0
+	var seize_go := -1           # the special he goes on to, holding him
+	var seize_marked := false    # it catches only whom hit_mask names: the one whose blow the counter took
 	var seize_damage := 0        # tenths of a %
 	var seize_shield := false    # it opens a raised shield
-	var seize_stops := false     # it knocks thrown weapons down
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
-	var carry_lag := 0           # free this long after his catcher (on the ground),
 	var carry_damage := 0        # with this damage, tenths of a %
+	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
+	var slam := PackedInt32Array()      # and how he is launched there, as a throw's row: [0, 0, damage, angle, bkb, kbg]
+	var slam_lag := 0                   # both freeze this long, if he is on a floor
 	var stone_to := -1           # the carry is the Stepping Stone (Sim._stone): the boot lifts him until this frame
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
 	var delay_max := 0
@@ -157,6 +159,8 @@ class Hitbox:
 	var flip: int                # Flip
 	var tags := PackedStringArray()
 	var place := -1              # as move_in
+	var on := -1                 # as place, but the target's
+	var sticks := false          # it drives a man on the main floor into it (Fighter.stick)
 	var held := Vector2i(0, 999)  # it is out only if the move was held this many frames
 	var aim := -1                # it is out only with this Fighter.aim; -1 = always
 	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
@@ -230,7 +234,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.next_miss, mv.edge, mv.seize_go, mv.on_land, mv.answer, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.answer, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -367,8 +371,6 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.next_from_whiff = mv.next_from
 		if d.has("next_from_whiff"):
 			mv.next_from_whiff = _num(d, "next_from_whiff", mv.next_from, mv.iasa - 1, at, errors)
-		if d.has("next_miss"):
-			mv.next_miss = _special_id(d, "next_miss", at, errors, all)
 	elif d.has("next_from_whiff"):
 		errors.append("%s: \"next_from_whiff\" needs a \"next\"." % at)
 	if mv.kind == Kind.AERIAL:
@@ -498,6 +500,8 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.answer_share = _num(c, "share", 1, 300, at + ", counter", errors)
 		mv.answer_least = _num(c, "least", 0, 999, at + ", counter", errors)
 		mv.answer_most = _num(c, "most", mv.answer_least, 999, at + ", counter", errors)
+		if c.has("stop"):
+			mv.answer_stop = _num(c, "stop", 1, 30, at + ", counter", errors)
 	if d.has("shot"):
 		var s: Dictionary = d["shot"]
 		mv.shot = _special_id(s, "move", at + ", shot", errors, all)
@@ -527,34 +531,63 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 
 ## A catch that is not the grab, and what he does with the fighter he caught; the reach of a special that hooks a ledge.
 static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
-	for pair: Array in [["slow_fall", 900], ["ready", 60], ["ledge_up", 60]]:
+	for pair: Array in [["slow_fall", 900], ["ledge_up", 60], ["turn", mv.len - 1]]:
 		if d.has(pair[0]):
 			mv.set(pair[0], _num(d, pair[0], 1, pair[1], at, errors))
 	if d.has("edge"):
 		mv.edge = _special_id(d, "edge", at, errors, all)
+	if d.has("air"):
+		mv.air = _special_id(d, "air", at, errors, all)
+		if mv.air >= 0 and all[mv.air] == mv.name:
+			errors.append("%s: \"air\" is the move itself." % at)
 	mv.seize = _window(d, "seize", mv.len, at, errors)
 	if mv.seize != NONE:
 		var s: Dictionary = d["seize"]
 		for field: String in ["x", "y", "x2", "y2"]:
 			mv.seize_box.append(_num(s, field, -100, 100, at + ", seize", errors))
 		mv.seize_box.append(_num(s, "r", 1, 40, at + ", seize", errors))
-		if s.has("go"):
-			mv.seize_go = _special_id(s, "go", at + ", seize", errors, all)
-		else:
-			mv.seize_turn = _num(s, "turn", 1, 60, at + ", seize", errors)
+		mv.seize_go = _special_id(s, "go", at + ", seize", errors, all)
 		if s.has("damage"):
 			mv.seize_damage = _num(s, "damage", 0, 300, at + ", seize", errors)
 		mv.seize_shield = s.get("shield", false) == true
-		mv.seize_stops = s.get("stops", false) == true
+		mv.seize_marked = s.get("marked", false) == true
 	mv.carry = _window(d, "carry", mv.iasa, at, errors)
 	if mv.carry != NONE:
 		var c: Dictionary = d["carry"]
-		if c.has("lag"):
-			mv.carry_lag = _num(c, "lag", 0, 60, at + ", carry", errors)
 		if c.has("damage"):
 			mv.carry_damage = _num(c, "damage", 0, 300, at + ", carry", errors)
 		if c.has("lift_to"):
 			mv.stone_to = _num(c, "lift_to", mv.carry.y + 1, mv.iasa - 1, at + ", carry", errors)
+		if c.has("lift_to") == c.has("at"):
+			errors.append("%s, carry: it needs \"at\" or \"lift_to\", not both." % at)
+		if c.has("at"):
+			_read_points(mv, c["at"], at + ", carry", errors)
+		if c.has("slam") and typeof(c["slam"]) == TYPE_DICTIONARY:
+			var w: Dictionary = c["slam"]
+			var where := at + ", carry, slam"
+			mv.slam = PackedInt32Array([0, 0, _num(w, "damage", 1, 300, where, errors), _num(w, "angle", 0, 361, where, errors),
+				_num(w, "bkb", 0, 300, where, errors), _num(w, "kbg", 0, 300, where, errors)])
+			mv.slam_lag = _num(w, "lag", 0, 30, where, errors)
+		elif c.has("slam"):
+			errors.append("%s, carry: \"slam\" is not written as { ... }." % at)
+
+
+## A carry's "at": [frame, x, y] in whole numbers, one after the other in time, the last on the carry's last frame.
+static func _read_points(mv: Move, v: Variant, at: String, errors: PackedStringArray) -> void:
+	if typeof(v) != TYPE_ARRAY or v.is_empty():
+		errors.append("%s: \"at\" must be a list of [frame, x, y]." % at)
+		return
+	var before: int = mv.carry.x - 1
+	for p: Variant in v:
+		if typeof(p) != TYPE_ARRAY or p.size() != 3 or p.any(func(k: Variant) -> bool: return (typeof(k) != TYPE_INT and typeof(k) != TYPE_FLOAT) or k != int(k)):
+			errors.append("%s: \"at\" must be a list of [frame, x, y], whole numbers." % at)
+			return
+		if int(p[0]) <= before or absi(int(p[1])) > 100 or absi(int(p[2])) > 100:
+			errors.append("%s: \"at\" goes back in time, or farther than 100 px." % at)
+		before = int(p[0])
+		mv.carry_at.append(Vector3i(int(p[0]), int(p[1]), int(p[2])))
+	if before != mv.carry.y:
+		errors.append("%s: the last point of \"at\" must be on frame %d." % [at, mv.carry.y])
 
 
 static func _special_id(d: Dictionary, field: String, at: String, errors: PackedStringArray, all: PackedStringArray) -> int:
@@ -658,7 +691,14 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
 	h.hook = d.get("hook", false) == true
-	h.apart = h.hook or h.answer or h.ghost
+	h.apart = h.hook or h.answer or h.ghost or d.get("apart", false) == true
+	if d.has("on"):
+		h.on = PLACE_NAMES.find(str(d["on"]))
+		if h.on < 0:
+			errors.append("%s: \"on\" must be \"ground\" or \"air\"." % at)
+	h.sticks = d.get("sticks", false) == true
+	if h.sticks and h.on != 0:
+		errors.append("%s: \"sticks\" needs \"on\": \"ground\"." % at)
 	h.plain = h.aim < 0 and h.place < 0 and not h.ghost and h.held == Vector2i(0, 999)
 	if d.has("echo"):
 		h.echo = _num(d, "echo", 0, 200, at, errors)

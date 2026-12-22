@@ -62,7 +62,7 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 			if f.state == S.SPECIAL:
 				used[f.move] = used.get(f.move, 0) + 1
 			for e in sim.events:
-				if e.type in ["let_go", "turn_away"] and e.attacker == 0:
+				if e.type in ["stuck", "throw"] and e.attacker == 0:
 					caught[e.type] = caught.get(e.type, 0) + 1
 		wins += int(sim.winner() == 0)
 		if f.lives == 0 and not hit:
@@ -71,11 +71,10 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
 	for id in range(NSP, NSP + 3):  # the cloak has its own test below
 		assert_gt(used.get(id, 0), 0, "special %d" % id)
-	assert_gt(caught.get("let_go", 0), 0, "the hook catches: %s" % caught)
 
 
-## The cloak is rare in a match (14 in 60), so it is asked for: a smash at close range has begun when he looks up.
-func test_he_turns_a_strong_blow_away() -> void:
+## The cloak against a blow is rare in a match, so it is asked for: a smash at close range has begun when he looks up.
+func test_he_catches_a_strong_blow() -> void:
 	var caught := 0
 	for seed_value in range(1, 41):
 		var sim := _sim(["huscarl", "gladiator"], seed_value)
@@ -91,28 +90,71 @@ func test_he_turns_a_strong_blow_away() -> void:
 		for n in 60:
 			sim.step(PackedInt32Array([N if n < 3 else Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SMASH, -127, 0) if n == 0 else N]))
 			for e in sim.events:
-				caught += int(e.type == "turn_away" and e.attacker == 0)
-	gut.p("turned away %d of 40" % caught)
+				caught += int(e.type == "counter" and e.player == 0)
+	gut.p("caught %d of 40" % caught)
 	assert_gt(caught, 0)
 
 
-## The hook at a raised shield's distance: a high level gets out of its way more often than not.
-func test_the_others_answer_the_hook() -> void:
+## The leap from where it lands on them: a high level gets out of its way, or shields, more often than not.
+func test_the_others_answer_the_leap() -> void:
 	for foe: String in ["gladiator", "knight", "ronin", "chief"]:
-		var hooked := 0
+		var stuck := 0
 		for seed_value in range(1, 21):
 			var sim := _sim(["huscarl", foe], seed_value)
 			sim.start_left = 0
 			for i in 2:
 				var f: Fighter = sim.fighters[i]
 				f.spawn(0, 0)
-				f.x = (150 + i * 50) * SUB
+				f.x = (150 + i * 121) * SUB
 				f.y = sim.stage.floor_y
 				f.ground = 0
 				f.state = S.IDLE
 				f.facing = 1 - 2 * i
-			for n in 30:
+			for n in 50:
 				sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL, 127, 0) if n == 0 else N, Bot.think(sim, 1, FIGHT, 9)]))
 				for e in sim.events:
-					hooked += int(e.type == "grab" and e.attacker == 0)
-		assert_lte(hooked, 12, "%s: hooked %d of 20 times" % [foe, hooked])
+					stuck += int(e.type == "stuck" and e.attacker == 0)
+		gut.p("%s: %d of 20" % [foe, stuck])
+		assert_lte(stuck, 12, "%s: stuck %d of 20 times" % [foe, stuck])
+
+
+## A foe who stands still at any distance it reaches is driven into the floor: he steers it onto him.
+func test_his_leap_lands_on_one_who_stands() -> void:
+	var stuck := 0
+	for d in range(90, 150, 6):
+		var sim := _sim(["huscarl", "gladiator"], d)
+		sim.start_left = 0
+		for i in 2:
+			var f: Fighter = sim.fighters[i]
+			f.spawn(0, 0)
+			f.x = (130 + i * d) * SUB
+			f.y = sim.stage.floor_y
+			f.ground = 0
+			f.state = S.IDLE
+			f.facing = 1 - 2 * i
+		sim.fighters[0]._start_special(sim.fighters[0]._moves.names.find("sspecial"))
+		for n in 45:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+			for e in sim.events:
+				stuck += int(e.type == "stuck")
+	assert_gte(stuck, 9, "of 10")
+
+
+## A leap he wants shorter: the stick back waits until he is off the floor, or it would turn him round.
+func test_he_does_not_turn_round_as_he_leaps() -> void:
+	for d in range(89, 121, 4):
+		var sim := _sim(["huscarl", "gladiator"], d)
+		sim.start_left = 0
+		for i in 2:
+			var f: Fighter = sim.fighters[i]
+			f.spawn(0, 0)
+			f.x = (150 + i * d) * SUB
+			f.y = sim.stage.floor_y
+			f.ground = 0
+			f.state = S.IDLE
+			f.facing = 1 - 2 * i
+		var f: Fighter = sim.fighters[0]
+		f._start_special(f._moves.names.find("sspecial"))
+		for n in 34:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+			assert_eq(f.facing, 1, "%d px, tick %d" % [d, n])

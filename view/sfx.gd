@@ -180,7 +180,7 @@ func _allowed(slot: String, frame: int, rank: int) -> bool:
 
 
 ## who: the fighter it belongs to (-1: none); frame: the sim frame (-1: any take); x: -1 (left edge) to 1 (right).
-func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
+func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0) -> void:
 	var a: Array = takes.get(slot, [])
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
@@ -198,7 +198,7 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0) -> void:
 	_panners[v].pan = clampf(x, -1.0, 1.0) * PAN
 	p.playback_type = playback(_panners[v].pan, OS.has_feature("web") and not slot.begins_with("ko"))  # a KO's layers go through the mixer together: one start, and the limiter holds them
 	p.stream = a[k]
-	p.pitch_scale = 1.0 + float(KO_PITCH.get(slot, PITCH)) * (float((h >> 8) & 255) / 127.5 - 1.0)
+	p.pitch_scale = pitch * (1.0 + float(KO_PITCH.get(slot, PITCH)) * (float((h >> 8) & 255) / 127.5 - 1.0))
 	p.volume_db = GAIN_DB + db + LEVEL_DB * (float((h >> 16) & 255) / 127.5 - 1.0)
 	if _dip[v] != null:
 		_dip[v].kill()

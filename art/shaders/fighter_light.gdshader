@@ -21,6 +21,7 @@ uniform float shade : hint_range(0.0, 1.0) = 0.0;    // how dark the side away f
 uniform float contact : hint_range(0.0, 1.0) = 0.0;  // the contact shadow's opacity
 uniform float grounded = 0.0;             // 1 while he stands on something (view/main.gd sets it every frame)
 uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
+uniform float sunk = 0.0;                 // stuck in the floor this deep, game px: nothing of him shows under it
 uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
@@ -87,6 +88,9 @@ void fragment() {
 		if (r < 1.0) {
 			c = vec4(ambient * 0.18, contact * (r < 0.45 ? 1.0 : 0.55));
 		}
+	}
+	if (sunk > 0.0 && lp.y > -sunk) {
+		c.a = 0.0;
 	}
 	COLOR = c;
 }

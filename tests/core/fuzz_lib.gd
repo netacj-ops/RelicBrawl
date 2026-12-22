@@ -18,7 +18,7 @@ const STICKS: PackedInt32Array = [0, 23, 24, 25, 26, 31, 32, 50, 51, 63, 64, 75,
 
 const GROUND_ONLY: Array[int] = [S.IDLE, S.WALK, S.DASH, S.RUN, S.RUN_TURN, S.CROUCH, S.JUMPSQUAT, S.LANDING, S.ATTACK,
 	S.SHIELD, S.SHIELD_STUN, S.SHIELD_DROP, S.BREAK_DOWN, S.DIZZY, S.DIZZY_END, S.ROLL_F, S.ROLL_B, S.SPOT_DODGE,
-	S.KNOCKDOWN, S.DOWN_DAMAGE, S.GETUP, S.TURN, S.TURN_DASH, S.SKID, S.TEETER, S.GETUP_ROLL_F, S.GETUP_ROLL_B, S.TAUNT]
+	S.KNOCKDOWN, S.DOWN_DAMAGE, S.GETUP, S.TURN, S.TURN_DASH, S.SKID, S.TEETER, S.GETUP_ROLL_F, S.GETUP_ROLL_B, S.TAUNT, S.STUCK]
 const AIR_ONLY: Array[int] = [S.AIR, S.TRUMPED, S.LEDGE_HANG, S.LEDGE_CLIMB, S.LEDGE_ROLL, S.LEDGE_JUMP, S.RESPAWN, S.OUT,
 	S.AIR_ATTACK, S.SHIELD_BREAK, S.AIR_DODGE, S.TUMBLE, S.HELPLESS]
 const RARE: Array[int] = [S.KNOCKDOWN, S.DOWN_DAMAGE, S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B, S.LEDGE_HANG,
@@ -801,6 +801,7 @@ class Checker:
 			_range("x_age", i, f.x_age, 0, Fighter.AGE_CAP)
 			_range("y_age", i, f.y_age, 0, Fighter.AGE_CAP)
 			_range("fast_fall", i, f.fast_fall, 0, 1)
+			_range("stuck_wait", i, f.stuck_wait, 0, Fighter.STUCK_WAIT)
 			_range("boost", i, f.boost, 0, t.boost_frames)
 			_range("short_hop", i, f.short_hop, 0, 1)
 			_range("kb_angle", i, f.kb_angle, 0, 35999)
@@ -827,10 +828,17 @@ class Checker:
 				note("stale_negative_stun_in_%s" % S.keys()[s])
 			# --- speeds ---
 			var vx_max: int = Fighter.GROUND_SPEED_MAX
+			var own: Moves.Move = f._now() if s == S.SPECIAL else null  # a leap or a step may be faster than he runs or falls
+			if own != null:
+				for k in own.movement.size():
+					vx_max = maxi(vx_max, absi(own.movement[k].z) + own.steer[k])
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vx_max = 1680  # a directional air dodge's pull (MVP §6.6): 1680 on its first frame
 			_range("vx", i, f.vx, -vx_max, vx_max)
 			var vy_max: int = f._t.fast_fall  # his own: a fighter file may set it (the Knight's 1615)
+			if own != null:
+				for r in own.rise:
+					vy_max = maxi(vy_max, r.x)
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vy_max = maxi(vy_max, 1680)  # the pull may point down
 			_range("vy", i, f.vy, -maxi(f._t.full_hop_boost, 1680), vy_max)
@@ -914,6 +922,8 @@ class Checker:
 					cap = Fighter.DOWN_BOUND + t.break_stand_frames - 1
 				S.DIZZY:
 					cap = t.dizzy_frames
+				S.STUCK:
+					cap = (Fighter.STUCK_MAX + Combat.HITLAG_CAP * 10) / 10
 				S.DIZZY_END:
 					cap = Fighter.DIZZY_END_FRAMES - 1
 				S.ROLL_F, S.ROLL_B, S.SPOT_DODGE, S.AIR_DODGE:
@@ -937,6 +947,8 @@ class Checker:
 					real_cap = 900
 				S.TUMBLE, S.HITSTUN:
 					real_cap = 1500
+				S.STUCK:
+					real_cap = 240  # his time runs on in every freeze
 			if real_cap >= 0 and _stay[i] > real_cap:
 				bad("stuck_%s" % S.keys()[s], i, "%d real frames in one stay" % _stay[i])
 			# the view and the hit pass read these every frame: they must never fail
@@ -963,7 +975,7 @@ class Checker:
 					_event_player(e, "target")
 				"rebound", "edge_slip", "land":
 					_event_player(e, "player")
-				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool", "let_go", "turn_away":  # research [04], [09], [07]
+				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool", "let_go", "stuck":  # research [04], [09], [07]
 					_event_player(e, "attacker")
 					_event_player(e, "target")
 					if e.attacker == e.target:

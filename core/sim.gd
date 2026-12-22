@@ -617,9 +617,7 @@ func _clank_shots() -> void:
 				if t == a or a in gone:
 					continue
 				var g: Fighter = fighters[t]
-				if g.hitlag == 0 and g.grabbing() and g.move >= 0 and g._now().seize_stops and Combat.touches(box, _seize_box(g)):
-					gone.append(a)
-				elif shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
+				if shot_boxes(t).any(func(o: PackedInt32Array) -> bool: return Combat.touches(box, o)):
 					gone.append(a)
 				elif g.hitlag == 0 and hitboxes(t).any(func(o: PackedInt32Array) -> bool:
 						return Combat.touches(box, o) and _clank_damage(g, o[5]) + Fighter.CLANK_RANGE >= d):
@@ -728,7 +726,9 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
 				hurts.push_front(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
-			var touch: Array[PackedInt32Array] = _first_touch(boxes, hurts)
+			var open: Array[PackedInt32Array] = boxes.filter(func(b: PackedInt32Array) -> bool:
+				return mv.hitboxes[b[5]].on < 0 or mv.hitboxes[b[5]].on == int(g.ground < 0))
+			var touch: Array[PackedInt32Array] = _first_touch(open, hurts)
 			if touch.is_empty():
 				continue
 			var box: PackedInt32Array = touch[0]
@@ -786,7 +786,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			_catch_blow(found, t, victim_lag, attacker_lag)
 		var unhurt: bool = target.invincible()  # his hurtboxes' status 1: hits connect and do nothing to him
 		var broken: bool = _resolve_shield_hits(found, t, victim_lag, attacker_lag, rebound_from)
-		var p: int = target.percent
+		var had: int = target.percent
+		var p: int = had
 		for r in found:
 			if r.t == t and not r.shield and not r.voided:
 				p += r.d
@@ -834,8 +835,13 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				target.grab_immune = Fighter.GRAB_IMMUNE
 		if not best.is_empty():
 			var toward: int = signi(best.a_x - target.x)
-			target.sdi_mult = best.h.sdi
-			target.take_hit(best.kb, best.angle, best.a + 1, toward if toward != 0 else -best.a_facing, victim_lag[t])
+			toward = toward if toward != 0 else -best.a_facing
+			if best.h.sticks and target.ground == 0 and target.stuck_wait == 0 and target.state != Fighter.State.STUCK and target.state != Fighter.State.HELD:
+				target.stick(best.a + 1, toward, had, victim_lag[t])
+				events.append({"type": "stuck", "attacker": best.a, "target": t, "x": target.x, "y": target.y})
+			else:
+				target.sdi_mult = best.h.sdi
+				target.take_hit(best.kb, best.angle, best.a + 1, toward, victim_lag[t])
 			_struck(t, best.a)
 			took_hit[t] = true
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
@@ -899,27 +905,39 @@ func _mark(r: Dictionary, also := 0) -> void:
 ## strongest of them. One from behind in the same frame beats it.
 func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attacker_lag: Array[int]) -> void:
 	var g: Fighter = fighters[t]
+	var mv: Moves.Move = g._moves.get_move(g.move)
+	var stop: int = mv.answer_stop
 	var best: Dictionary = {}
+	var spent: Dictionary = {}  # a thrown weapon that the cloak only swallows: there is nobody to seize
 	for r in found:
 		if r.t == t:
 			if (r.a_x - g.x) * g.facing < 0:
 				return
-			if best.is_empty() or r.d > best.d:
+			if stop > 0 and r.thrown:
+				spent = r
+			elif best.is_empty() or r.d > best.d:
 				best = r
-	if best.is_empty():
+	var seen: Dictionary = spent if best.is_empty() else best
+	if seen.is_empty():
 		return
-	var mv: Moves.Move = g._moves.get_move(g.move)
-	var lag: int = Combat.hitlag(best.d, best.h.hitlag, false, fighters.size(), false, false, tuning)
+	var lag: int = stop if stop > 0 else Combat.hitlag(best.d, best.h.hitlag, false, fighters.size(), false, false, tuning)
 	for r in found:
 		if r.t == t:
 			r.voided = true
 			_mark(r)
 			if not r.thrown:
 				attacker_lag[r.a] = maxi(attacker_lag[r.a], lag)
-	victim_lag[t] = lag
+	if stop == 0:
+		victim_lag[t] = lag
+	events.append({"type": "counter", "player": t, "target": seen.a, "x": seen.x, "y": seen.y})
+	if best.is_empty():
+		return
 	g._start_special(mv.answer)
 	g.caught = clampi(best.d / 100 * mv.answer_share / 100, mv.answer_least, mv.answer_most)
-	events.append({"type": "counter", "player": t, "target": best.a, "x": best.x, "y": best.y})
+	if stop > 0:  # he goes for the one who struck, whom nothing keeps out of reach then: not his getup's safe frames, nor a late throw
+		g.hit_mask = 1 << best.a
+		fighters[best.a].invuln = 0
+		fighters[best.a].grab_immune = 0
 
 
 ## The shield records on target t, in record order (MVP §5, §6.6): shield damage, the shield hitlag, shield SDI, and
@@ -989,6 +1007,10 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 	return broken
 
 
+const MARKED_X := 70 * Fighter.SUB
+const MARKED_Y := 60 * Fighter.SUB
+
+
 ## The grabs (research [04] 1.10 step 2): for each fighter, whom his grab box catches this frame, or -1. The
 ## nearest on its side; the box against a grounded target, half its radius against an airborne one; shields ignored.
 func _find_grabs() -> Array[int]:
@@ -1012,6 +1034,11 @@ func _find_grabs() -> Array[int]:
 		var best_d := -1
 		for t in n:
 			var g: Fighter = fighters[t]
+			if by != null and by.seize_marked:  # whose blow the cloak took: a dive from above, a swing from below him, one he has drifted past
+				if (f.hit_mask >> t) & 1 != 0 and _grabbable(g, a) \
+						and absi(g.x - f.x) <= MARKED_X and absi(g.y - f.y) <= MARKED_Y:
+					out[a] = t
+				continue
 			if t == a or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or g.y > f.y or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
@@ -1042,7 +1069,7 @@ static func _seize_box(f: Fighter) -> PackedInt32Array:
 ## immune after a release or a throw, nor locked against a after blocking his hit.
 func _grabbable(g: Fighter, a: int) -> bool:
 	match g.state:
-		Fighter.State.OUT, Fighter.State.RESPAWN, Fighter.State.KNOCKDOWN, Fighter.State.DOWN_DAMAGE, Fighter.State.BREAK_DOWN:
+		Fighter.State.OUT, Fighter.State.RESPAWN, Fighter.State.KNOCKDOWN, Fighter.State.DOWN_DAMAGE, Fighter.State.BREAK_DOWN, Fighter.State.STUCK:
 			return false
 	return (not g.intangible() and not g.invincible() and g.partner == 0 and g.grab_immune == 0
 		and not (g.no_grab_from == a + 1 and g.no_grab_wait > 0))
@@ -1059,18 +1086,21 @@ func _resolve_grabs(catches: Array[int]) -> void:
 			continue
 		var f: Fighter = fighters[a]
 		var g: Fighter = fighters[t]
-		if catches[t] == a and t < a:
+		if catches[t] == a and t < a and not (_slams(g) and f.state == Fighter.State.GRAB):
 			continue  # the clash below, settled on the lower player's turn
 		if not f.grabbing():  # hit as his grab connected: the hit wins; caught himself, nothing (audit #11)
 			if g.partner == 0 and f._move0 < 0 and (f.state == Fighter.State.HITSTUN or f.state == Fighter.State.TUMBLE):
 				_extra(t, _shown(Fighter.GRAB_BREAK_DAMAGE))
 			continue
-		if catches[t] == a and g.grabbing():
+		if _slams(f) and range(n).any(func(k: int) -> bool: return catches[k] == a and fighters[k].state == Fighter.State.GRAB):
+			continue  # a plain grab beats the hand out of the cloak
+		if catches[t] == a and g.grabbing() and not (_slams(g) and f.state == Fighter.State.GRAB):
 			if a < t:  # grab against grab: 1 % each and both rebound
+				var side: int = (signi(f.x - g.x) if f.x != g.x else -f.facing) if _slams(f) and _slams(g) else 0  # two hands: they reel apart
 				for k: int in [a, t]:
 					var h: Fighter = fighters[k]
 					_extra(k, _shown(Fighter.GRAB_CLASH_DAMAGE))
-					h.release(Fighter.GRAB_CLASH_FRAMES, 0, false)
+					h.release(Fighter.GRAB_CLASH_FRAMES, side if k == a else -side, false)
 				events.append({"type": "grab_clash", "attacker": a, "target": t, "x": (f.x + g.x) / 2,
 					"y": f.y - Fighter.HEIGHT / 2})
 			continue
@@ -1078,10 +1108,7 @@ func _resolve_grabs(catches: Array[int]) -> void:
 		if g.partner != 0 or launched or not _grabbable(g, a):
 			continue  # held by a lower player number this frame, or launched by this frame's hits (an older hitstun is
 			# grabbable, MVP §2.4a, attack audit #10)
-		if f.move >= 0 and f._now().seize_go < 0:
-			_turn_away(a, t)
-		else:
-			_catch(a, t)
+		_catch(a, t)
 	for a in n:
 		var f: Fighter = fighters[a]
 		if not f.holding():
@@ -1126,6 +1153,11 @@ func _resolve_grabs(catches: Array[int]) -> void:
 			f.partner = 0
 
 
+## He reaches for a fighter to slam him (the hand out of the cloak), with a special that the Stepping Stone is not.
+func _slams(f: Fighter) -> bool:
+	return f.state == Fighter.State.SPECIAL and f._now().seize_go >= 0 and f._moves.get_move(f._now().seize_go).stone_to < 0
+
+
 ## A grab's catch: he holds the target in front of him, facing him; the hold is 90 + 1.7 x his % frames.
 func _catch(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
@@ -1139,8 +1171,11 @@ func _catch(a: int, t: int) -> void:
 		if f._moves.get_move(by.seize_go).stone_to >= 0:
 			_stone(f, g, by)
 		else:
+			if by.counter != Moves.NONE:
+				f.caught = 0  # his own reach: no blow to give back
 			f._start_special(by.seize_go)
-		_extra(t, _shown(by.seize_damage * 100))
+		if by.seize_damage > 0:
+			_extra(t, _shown(by.seize_damage * 100))
 	f.partner = t + 1
 	f.vx = 0
 	g._enter(Fighter.State.HELD)
@@ -1212,9 +1247,12 @@ func _carry(a: int, t: int) -> void:
 	else:
 		g.x += f.x - f._x0
 		g.y += f.y - f._y0
-		if on:
-			g.x += (f.x + f.facing * Fighter.HOLD_X * Fighter.SUB - g.x) / left
-			g.y += (f.y - g.y) / left
+		var ahead: int = -f.facing if mv.turn >= 0 and f.state_frame >= mv.turn else f.facing  # the way he faced at its start
+		for p in mv.carry_at:
+			if f.state_frame <= p.x:
+				g.x += (f.x + ahead * p.y * Fighter.SUB - g.x) / (p.x - f.state_frame + 1)
+				g.y += (f.y + p.z * Fighter.SUB - g.y) / (p.x - f.state_frame + 1)
+				break
 	if py <= stage.floor_y and px >= stage.floor_left and px <= stage.floor_right and f.y > stage.floor_y:
 		g.x = clampi(g.x, stage.floor_left, stage.floor_right)  # a man over the stage is not pulled off it to one under it,
 	if py <= stage.floor_y and g.x >= stage.floor_left and g.x <= stage.floor_right:
@@ -1227,28 +1265,15 @@ func _carry(a: int, t: int) -> void:
 			g.airtime = 0
 	if left > 1:
 		return
+	if not mv.slam.is_empty():
+		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 else 0, 0)
+		return
 	if mv.carry_damage > 0:
 		_extra(t, _shown(mv.carry_damage * 100))
 	f.partner = 0
-	g.release(1 + (mv.carry_lag if g.ground >= 0 else 0), 0, false)
+	g.release(1, 0, false)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "let_go", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "stone": mv.stone_to >= 0})
-
-
-## The cloak: he stumbles past, his back to player a. He keeps his jumps and gets his specials back.
-func _turn_away(a: int, t: int) -> void:
-	var f: Fighter = fighters[a]
-	var g: Fighter = fighters[t]
-	g.release(f._now().seize_turn, 0, false)
-	g.ledge = -1
-	g.facing = signi(g.x - f.x) if g.x != f.x else f.facing
-	g.kb_speed = 0
-	g.rebound = 0
-	g.air_used = 0
-	g.grab_immune = Fighter.GRAB_IMMUNE
-	f.hit_mask |= 1 << t  # his second press is the boot
-	_credit(t, a)
-	events.append({"type": "turn_away", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2})
 
 
 ## The held fighter is HOLD_X in front of his grabber, facing him, at his height: on his ground, or in the air past
@@ -1281,9 +1306,14 @@ func _pummel_hit(a: int, t: int) -> void:
 ## weight and no hitlag. He can't be grabbed for 60 frames. shortcut: throws are not staled.
 func _throw_release(a: int, t: int) -> void:
 	var f: Fighter = fighters[a]
-	var g: Fighter = fighters[t]
 	var w: PackedInt32Array = f._moves.grab.throws[f.grab_kind]
-	var d: int = w[2] * 100
+	_launch(a, t, w, w[2] * 100, 0, f.grab_kind)
+
+
+## He lets go of the fighter he holds with a throw's row `w`, its damage `d`; both freeze for `lag`.
+func _launch(a: int, t: int, w: PackedInt32Array, d: int, lag: int, kind: int) -> void:
+	var f: Fighter = fighters[a]
+	var g: Fighter = fighters[t]
 	var p: int = g.percent + d
 	g.percent = mini(g.percent + _shown(d), 999000)
 	f.partner = 0
@@ -1291,11 +1321,13 @@ func _throw_release(a: int, t: int) -> void:
 	var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
 	var kb: int = Combat.knockback(p, Combat.kb_damage(d, 100000), w[5], w[4], false, Combat.rage(f.percent), g._t)
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
-	g.hitlag = 0
-	g.take_hit(kb, angle, a + 1, -side, 0)
+	g.hitlag = lag
+	f.hitlag = maxi(f.hitlag, lag)
+	g.sdi_mult = 100
+	g.take_hit(kb, angle, a + 1, -side, lag)
 	_struck(t, a)
 	g.grab_immune = Fighter.GRAB_IMMUNE
-	events.append({"type": "throw", "attacker": a, "target": t, "dir": f.grab_kind, "x": f.x - f.facing * 8 * Fighter.SUB,
+	events.append({"type": "throw", "attacker": a, "target": t, "dir": kind, "x": f.x - f.facing * 8 * Fighter.SUB,
 		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing,
 		"tumble": g.state == Fighter.State.TUMBLE})
 

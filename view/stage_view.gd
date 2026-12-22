@@ -66,6 +66,19 @@ func at_frame(f: int) -> void:
 		(c as Layer).at_frame(f)
 
 
+## The loaded Truce's shade behind the two it holds: `tex` centred on `at` (view px), behind the floor and the fighters.
+func darken(tex: Texture2D, at: Vector2, strength: float) -> void:
+	for k in range(get_child_count() - 1, -1, -1):
+		var layer := get_child(k) as Layer
+		if layer.parallax == 1.0 and layer.pulse.is_empty() and not layer.plate:  # the stage's own floor and walls
+			if strength > 0.0 or layer.dark_strength > 0.0:
+				layer.dark = tex
+				layer.dark_at = at
+				layer.dark_strength = strength
+				layer.queue_redraw()
+			return
+
+
 ## Places the layers for the camera's view (view/fight_camera.gd), `view` in view px of the fixed screen: each layer
 ## takes its `parallax` share of the camera's move and of its zoom, so one that covers the fixed screen never shows an
 ## edge. main.gd's node moves and zooms the world; a layer's transform is relative to it.
@@ -86,6 +99,9 @@ class Layer extends Node2D:
 	var pulse: Dictionary
 	var plate: bool
 	var parallax: float  # 1 moves with the stage, 0 stays on the screen
+	var dark: Texture2D = null
+	var dark_at := Vector2.ZERO
+	var dark_strength := 0.0
 	var _shift := Vector2.ZERO
 
 	func _init(t: Texture2D, l: Dictionary, first: bool) -> void:
@@ -114,6 +130,8 @@ class Layer extends Node2D:
 			draw_texture_rect(tex, Rect2(at - (s - size0) / 2.0, s), false)
 			draw_texture(tex, at)
 			return
+		if dark_strength > 0.0:
+			draw_texture(dark, dark_at - dark.get_size() / 2.0, Color(1, 1, 1, dark_strength))
 		var size: Vector2 = tex.get_size()
 		for pad: Array in pads():
 			draw_texture_rect_region(tex, pad[0], pad[1])

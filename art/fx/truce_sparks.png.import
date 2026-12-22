@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1ird4qebn40n"
-path="res://.godot/imported/sspecial_air.png-a53746b8db913c57351cbd44899445da.ctex"
+uid="uid://dvthypdomhq82"
+path="res://.godot/imported/truce_sparks.png-ff1da1d509be00a665bd673ab6be8f02.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/huscarl/sspecial_air.png"
-dest_files=["res://.godot/imported/sspecial_air.png-a53746b8db913c57351cbd44899445da.ctex"]
+source_file="res://art/fx/truce_sparks.png"
+dest_files=["res://.godot/imported/truce_sparks.png-ff1da1d509be00a665bd673ab6be8f02.ctex"]
 
 [params]
 

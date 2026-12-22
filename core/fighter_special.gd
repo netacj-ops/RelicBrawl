@@ -9,6 +9,7 @@ const LINE_ANGLE := 5500  # the hook's way up without the stick, hundredths of a
 const LINE_LOW := 3500    # and how far the stick aims it
 const LINE_HIGH := 8000
 const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from this to straight up; without the stick, up
+const SLOWED := 1 << 3    # in air_used, the down special's place: one slow fall in the air, whichever special gives it
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
 
 
@@ -29,6 +30,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 		return false
 	var id: int = Moves.NAMES.size() + slot
 	var mv: Moves.Move = _moves.get_move(id)
+	if ground < 0 and mv != null and mv.air >= 0:
+		id = mv.air
+		mv = _moves.get_move(id)
 	_use(InputFrame.SPECIAL)  # used up even when he has none to give: it must not come out as another once the stick moves
 	if mv == null or (mv.shot >= 0 and shot != 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
 		return false
@@ -43,6 +47,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 
 
 func _start_special(id: int) -> void:
+	if ground < 0 and _moves.get_move(id).air >= 0:
+		id = _moves.get_move(id).air
+	var slowed: bool = state == State.SPECIAL and delay == 1 and _now().slow_fall > 0
 	_enter(State.SPECIAL)
 	move = id
 	hit_mask = 0
@@ -57,8 +64,8 @@ func _start_special(id: int) -> void:
 	vy = mini(vy, _t.fall_max)
 	if ground < 0:
 		if _moves.get_move(id).slow_fall > 0:
-			delay = int((air_used >> (id - Moves.NAMES.size())) & 1 == 0)  # 1: this one slows his fall
-			air_used |= 1 << (id - Moves.NAMES.size())
+			delay = int(slowed or air_used & SLOWED == 0)  # 1: this one slows his fall, or goes on slowing it
+			air_used |= SLOWED
 		_spend_special()
 	_special_path(_moves.get_move(id))
 
@@ -81,12 +88,14 @@ func _special(stage: Stage) -> void:
 		facing = -facing
 		vx = -vx
 		_spend_x()
+	if state_frame == mv.turn:
+		facing = -facing
 	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max:
 		state_frame = mv.hold_at
 		charge += 1
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
-		_start_special(mv.next if hit_mask != 0 or mv.next_miss < 0 else mv.next_miss)
+		_start_special(mv.next)
 		return
 	if state_frame >= mv.branch_from and state_frame <= mv.branch_to:
 		for k in Moves.Branch.END:
@@ -113,8 +122,6 @@ func _special(stage: Stage) -> void:
 	elif ground >= 0:
 		_enter(State.IDLE)
 		_standing()
-		if mv.ready > 0 and state == State.ATTACK and _now().kind == Moves.Kind.SMASH:
-			state_frame = mv.ready
 	elif mv.helpless:
 		_fall_helpless(mv)
 	else:

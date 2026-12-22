@@ -62,6 +62,16 @@ func _ground_control() -> void:
 			vx = _approach(vx, 0, _t.traction)
 		State.DIZZY:
 			_dizzy()
+		State.STUCK:
+			stun -= _struggle()
+			if stun <= 0:  # out with a small hop, and what he mashed is spent
+				stun = 0
+				ground = -1
+				vy = -_t.short_hop / 2
+				buffer = BUFFER_EMPTY
+				flicks = FLICKS_EMPTY
+				_enter(State.AIR)
+				invuln = STUCK_SAFE
 		State.DIZZY_END:
 			if state_frame >= DIZZY_END_FRAMES:
 				_enter(State.IDLE)

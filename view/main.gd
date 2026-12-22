@@ -51,6 +51,13 @@ const S := Fighter.State
 ## planted speed P of MVP §8.6. Not Fighter.WALK_SPEED: the drawn cycle does not change when the walk does.
 const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 / 256.0}
 ## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
+## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
+static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
+const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
+## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
+const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
+	[[0, 2, 2, -3, 5, -2, 6, 2], 0], [[5, 1.5, 8, -6, 10, -3, 10, 1.5], 1], [[9, 1, 11, -2.5, 15, -2, 17, 1], 2]]
+const SLAB_TONES: Array[Color] = [Color("5e4c3e"), Color("7a6450"), Color("6b5646")]
 const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID: "skid", S.TEETER: "teeter",
 	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
 	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
@@ -90,6 +97,7 @@ const BUBBLE_OPEN := [0.3, 0.6, 0.88, 1.06, 1.03]  # the bubble's size as it goe
 const BUBBLE_CLOSE := [0.8, 0.55, 0.32, 0.14]  # and as it is dropped; a broken one has its own burst
 var _shield_on: PackedInt32Array = [-99, -99, -99, -99]  # the sim frame each player last had a bubble
 var _shield_r: PackedInt32Array = [0, 0, 0, 0]  # and its radius then: letting go is a parry, which the sim counts as full size
+var _stun_was: PackedInt32Array = [0, 0, 0, 0]  # each player's stun when last drawn: a press in the floor shows
 var _shield_off: PackedInt32Array = [0, 0, 0, 0]  # the sim frame each player last had no bubble: it goes up in 2 drawings
 var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bubble.gdshader), one a player, children of `over`
 var dolls: Array[DollPlayer] = []
@@ -861,6 +869,8 @@ func _after_step() -> void:
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	hud.heard(events)  # the KO glint (decision 34)
+	var dark: Array = effects.dark()
+	stage.darken(dark[0] if not dark.is_empty() else null, dark[1] * VIEW_SCALE if not dark.is_empty() else Vector2.ZERO, dark[2] if not dark.is_empty() else 0.0)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
 	_look(shake)
 	for i in count:
@@ -1098,6 +1108,9 @@ func _anim(i: int, f: Fighter) -> Array:
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
 				return ["held_hit", minf(float(holder.state_frame), _len(i, "held_hit") - 1), face, false]
 			return ["held", t, face, false] if _has(i, "held") else ["idle", 0.0, face, false]
+		S.STUCK:
+			var deep: Dictionary = CARRY.stuck.get(_who(i), {})
+			return ["hit", float(deep.get("at", 0)), face, true]
 		S.STOOLED:
 			return ["stooled", minf(t, _len(i, "stooled") - 1), face, false] if _has(i, "stooled") else ["crouch", t, face, false]
 		S.TREAD_FALL:
@@ -1136,6 +1149,37 @@ func _at_corner(f: Fighter, corner: Array, t: float, pos: Vector2) -> Vector2:
 	return at + Vector2(float(corner[0]) * f.facing, float(corner[1]))
 
 
+## Fighter i in the hands of the Jarl's body slam, or lying under it in its freeze: {anim, t, face, pos (world px), behind}; {} is not.
+func _carried(i: int, f: Fighter) -> Dictionary:
+	var h: int = (f.partner if f.state == S.HELD else (f.kb_from if f.hitlag > 0 and f.grab_immune > 0 else 0)) - 1
+	if h < 0 or h >= sim.fighters.size() or h == i or sim.fighters[h].state != S.SPECIAL or not CARRY.ground.has(_who(i)):
+		return {}
+	var by: Fighter = sim.fighters[h]
+	var mv: Moves.Move = by._now()
+	if mv == null or mv.carry_at.is_empty():
+		return {}
+	var ahead: int = -by.facing if mv.turn >= 0 and by.state_frame >= mv.turn else by.facing  # the way he faced at its start
+	var row: Array = []
+	if f.state == S.HELD:
+		for r: Array in CARRY["ground" if mv.slam_lag > 0 else "air"][_who(i)]:
+			if by.state_frame + 4 >= int(r[0]):
+				row = r
+		if row.is_empty():  # he has only just got hold of him
+			return {anim = "held", t = 0.0, face = -ahead, pos = _shown_pos(i), behind = true}
+	elif by.hitlag > 0 and by.state_frame == mv.carry_at[-1].x and mv.slam_lag > 0:
+		var lie: Dictionary = CARRY.lie[_who(i)]
+		return {anim = lie.anim, t = float(lie.at), face = -ahead, pos = _shown_pos(h) + Vector2(float(lie.x) * ahead, -float(lie.y)), behind = true}
+	else:
+		return {}
+	return {anim = row[1], t = float(row[2]), face = ahead, pos = _shown_pos(h) + Vector2(float(row[3]) * ahead, -float(row[4]) - _hop(by)),
+		behind = mv.slam_lag > 0 and int(row[0]) >= 26}
+
+
+## The small hop of his body slam as he drops him, world px: only drawn.
+func _hop(f: Fighter) -> float:
+	return HOP.get(f.state_frame, 0.0) if f.state == S.SPECIAL and f._now() != null and f._now().slam_lag > 0 else 0.0
+
+
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
 func _place(i: int) -> void:
 	var drawn: FramePlayer = frames[i]
@@ -1151,14 +1195,25 @@ func _place(i: int) -> void:
 	if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 		return
 	var a: Array = _anim(i, f)
+	var carried := _carried(i, f)
+	if not carried.is_empty():
+		a = [carried.anim, carried.t, carried.face, false]
 	var anim: String = a[0]
 	if not use_doll and not frames[i].anims.is_empty() and not frames[i].anims.has(anim):
 		anim = STAND_FOR.get(anim, "idle")  # his own nearest drawing, never the other fighter
 		if not frames[i].anims.has(anim):
 			anim = "idle"
 	var pos := _shown_pos(i)
+	if not carried.is_empty():
+		pos = carried.pos
+	pos.y -= _hop(f)
 	if f.state == S.RESPAWN and not won:
 		pos.y -= Hud.respawn_lift(f)
+	var deep := 0.0  # world px he is stuck in the floor
+	if f.state == S.STUCK and not won:
+		deep = float(CARRY.stuck.get(_who(i), {}).get("sink", 0.0))
+		pos += Vector2(0.5 if _stun_was[i] - f.stun > 10 else 0.0, deep)  # each press shakes him a px
+	_stun_was[i] = f.stun
 	pos *= VIEW_SCALE
 	if _drawn(i, anim) and frames[i].anims[anim].has("corner"):
 		pos = _at_corner(f, frames[i].anims[anim].corner, float(a[1]), pos)
@@ -1171,10 +1226,14 @@ func _place(i: int) -> void:
 	if show_frames:
 		node = drawn
 		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.Z_SPAN * (i + 1)
+		if not carried.is_empty():  # just behind the one who carries him, or just before him
+			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
 		drawn.position = pos  # before play(): it adds the charge tremble
 		var trail := trail_frame(f)
-		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail)  # the sim's clock: no tremble while paused
+		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
+				("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
+		drawn.set_sunk(deep * VIEW_SCALE)
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
@@ -1469,6 +1528,13 @@ func _draw_over() -> void:
 		var f: Fighter = sim.fighters[i]
 		if f.state == S.OUT:
 			continue
+		if f.state == S.STUCK and sim.winner() != i:
+			for slab: Array in SLABS:  # in front of him
+				var points := PackedVector2Array()
+				for k in 4:
+					points.append(_shown_pos(i) + Vector2(slab[0][2 * k], slab[0][2 * k + 1]))
+				over.draw_colored_polygon(points, SLAB_TONES[slab[1]])
+				over.draw_polyline(PackedVector2Array([points[0], points[1], points[2], points[3]]), Color("2a211b"), 0.5)
 		if not f.shielding() or _shield_off[i] > sim.frame:  # a new fight or a rollback: the frame is behind the mark
 			_shield_off[i] = sim.frame
 		if f.shielding() or _shield_on[i] > sim.frame:

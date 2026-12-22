@@ -8,7 +8,7 @@ const SUB := Fighter.SUB
 class Ear extends Sfx:
 	var heard: Array = []
 
-	func play(slot: String, _who: int, _frame: int, _x: float, _db := 0.0) -> void:
+	func play(slot: String, _who: int, _frame: int, _x: float, _db := 0.0, _pitch := 1.0) -> void:
 		heard.append(slot)
 
 var fx: Effects

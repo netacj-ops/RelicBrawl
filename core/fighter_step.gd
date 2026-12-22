@@ -24,6 +24,8 @@ func step(input: int, stage: Stage) -> void:
 		hitlag -= 1
 		if state == State.HELD:
 			hold -= _mash()  # the hold runs on through a pummel's freeze (decision 84), and he can mash in it (W Pummel)
+		elif state == State.STUCK:
+			stun -= _struggle()  # as the hold: blow after blow from two players must not keep him there
 		elif state == State.GRAB_PUMMEL:  # the next pummel is not buffered through this one's freeze (research [04] 1.6)
 			_use(InputFrame.ATTACK)
 			_use(InputFrame.GRAB)
@@ -43,6 +45,7 @@ func step(input: int, stage: Stage) -> void:
 	grab_immune = maxi(grab_immune - 1, 0)
 	no_grab_wait = maxi(no_grab_wait - 1, 0)
 	stool_wait = maxi(stool_wait - 1, 0)
+	stuck_wait = maxi(stuck_wait - 1, 0)
 	coup = maxi(coup - 1, 0)
 	if ground < 0 and (state < State.LEDGE_HANG or state > State.LEDGE_ROLL):  # hanging is not air time: a long hang must not buy more intangibility
 		airtime = mini(airtime + 1, AGE_CAP)

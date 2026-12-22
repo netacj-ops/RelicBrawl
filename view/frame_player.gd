@@ -243,6 +243,13 @@ func set_grounded(on: bool) -> void:
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0 if on else 0.0)
 
+
+## Stuck in a floor `deep` game px: he is drawn that much lower and cut off at the floor line. 0: not.
+func set_sunk(deep: float) -> void:
+	if body.material is ShaderMaterial:
+		(body.material as ShaderMaterial).set_shader_parameter("sunk", deep)
+
+
 ## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
 static func frame_at(entry: Dictionary, t: int) -> int:
 	var length := int(entry.len)
@@ -260,7 +267,8 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 ## `with_slash`: only a real move (ATTACK, AIR_ATTACK) not charging shows its slash; the grab, hold, pummel and throw
 ## borrow jab1 and the tilts' frames (but "any": a trail made for his own grab, throw or special), and a held smash charge would freeze a cell (attack audit #24, #54).
 ## `slash_t`: the slash's own frame where it runs on while the drawing waits (a second blow held back); -1 = t.
-func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1) -> bool:
+## `slash_key`: the slash of this name, if he has it, in place of the animation's own (the Truce's, by how long he leaned).
+func play(anim: String, t: int, charging := false, with_slash := true, clock := -1, slash_t := -1, slash_key := "") -> bool:
 	if strip(anim) == null:
 		return false
 	var entry: Dictionary = anims[anim]
@@ -277,7 +285,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
-		var s: Dictionary = _slashes.get(anim, {})
+		var s: Dictionary = _slashes.get(slash_key, _slashes.get(anim, {}))
 		var k: int = (slash_t if slash_t >= 0 else t) - int(s.get("start", 0))
 		slash.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
 		if slash.visible:

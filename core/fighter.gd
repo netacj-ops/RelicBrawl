@@ -255,10 +255,15 @@ enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, T
 	ATTACK, AIR_ATTACK, SHIELD, SHIELD_STUN, SHIELD_DROP, SHIELD_BREAK, BREAK_DOWN, DIZZY, DIZZY_END, ROLL_F, ROLL_B,
 	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER, GETUP_ROLL_F,
 	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE, EDGE_SLIP, REBOUND, STOOLED, TREAD_FALL,
-	SPECIAL, HELPLESS, TAUNT }  # new states go at the end: the numbers are in old recordings
+	SPECIAL, HELPLESS, TAUNT, STUCK }  # new states go at the end: the numbers are in old recordings
 
 enum Line { NONE, LEDGE, WALL, EDGE }  # EDGE: the end of a floor that has no ledges (the causeway)
 const COUP_FRAMES := 360     # 6 s
+const STUCK_BASE := 450      # stuck in the floor: tenths of a frame, and half a frame for each % he had before the blow,
+const STUCK_MAX := 1200      # at most,
+const STUCK_PRESS := 30      # less for each press,
+const STUCK_WAIT := 90       # and not again for so many frames
+const STUCK_SAFE := 8        # intangible as he hops out
 const ECHO_LAG := 8          # the ancestor's blow lands this long after the smash's: both freeze until it does
 const SHOT_REST := 24        # a spent axe is back in his hand after this long
 const HAUL_FRAMES := 8       # one pull up the line, for each third of its reach
@@ -354,6 +359,7 @@ var smash_dir := 0     # InputFrame.C_* of the last Smash press; TILT_AIM + C_* 
 var flicks := FLICKS_EMPTY  # frames since each dodge and dash flick, 4 bits each
 var top_fall := 0      # frames in a row at top fall speed
 var invincibility := 0 # frames of respawn invincibility left
+var stuck_wait := 0    # frames until he can be driven into the floor again
 var doomed := 0        # 1 while this launch KOs him with no one steering (the Sim's kill check): the view's kill mark
 var hit_frame := 0     # the sim frame of his last hit, grab or throw: hit_by scores his KO for Sim.KO_CREDIT frames after it
 var hit_by := 0        # who hit, grabbed or threw him last: player number + 1. Apart from kb_from, which an air dodge clears
@@ -367,7 +373,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"line", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -474,6 +480,7 @@ func spawn(px: int, py: int) -> void:
 	hold_armour = 0
 	catch_wait = 0
 	stool_wait = 0
+	stuck_wait = 0
 	doomed = 0
 	hit_frame = 0
 	hit_by = 0
@@ -525,7 +532,7 @@ func pushes() -> bool:
 		return false
 	match state:
 		State.OUT, State.RESPAWN, State.LEDGE_HANG, State.LEDGE_CLIMB, State.LEDGE_ROLL, State.LEDGE_JUMP, State.ROLL_F, \
-				State.ROLL_B, State.SPOT_DODGE, State.AIR_DODGE, State.GETUP_ROLL_F, State.GETUP_ROLL_B, State.HELD:
+				State.ROLL_B, State.SPOT_DODGE, State.AIR_DODGE, State.GETUP_ROLL_F, State.GETUP_ROLL_B, State.HELD, State.STUCK:
 			return false
 		State.HITSTUN, State.TUMBLE, State.DOWN_DAMAGE:
 			return state_frame >= PUSH_HIT_WAIT
@@ -622,7 +629,7 @@ func charging() -> bool:
 ## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
 func hurtboxes() -> Array[PackedInt32Array]:
 	var p: Array[int] = HURT_STAND
-	if state == State.CROUCH or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
+	if state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
 		p = HURT_CROUCH
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE
@@ -681,6 +688,8 @@ func _enter(s: int) -> void:
 	if _dodging():
 		dodge_stale = mini(dodge_stale + 1, DODGE_STALE_MAX)
 		dodge_rest = DODGE_STALE_REST
+	if state == State.STUCK:
+		stuck_wait = STUCK_WAIT  # whichever way he came out
 	state = s
 	state_frame = 0
 	if s != State.ATTACK and s != State.AIR_ATTACK and s != State.SPECIAL:

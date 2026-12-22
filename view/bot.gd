@@ -30,6 +30,8 @@ const SHOT_NEAR := Vector2i(75, 115)  # px: a thrown axe bites here on a tap,
 const SHOT_FAR := Vector2i(145, 185)  # and here held (he comes a little nearer in the wind-up); between the two its handle hits
 const SHOT_SEEN := 90  # px: a shot this near and coming is shielded or jumped
 const RUN_IN := Vector2i(50, 130)  # px: the side special runs in from here,
+const LEAP := Vector2i(89, 150)  # px: his leap comes down there, steered
+const CLOAK := 34  # px: the hand out of the cloak reaches a little farther
 const LEAN := Vector2i(60, 110)  # px: he leans on his axe while the other one comes in
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
@@ -49,11 +51,11 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	var sure: bool = _dice(sim.frame + 8, me + 4, _salt(sim)) < _skill(level)  # a second roll: this level gets it right
 	if f.state == S.HELD and fight and f.partner > 0 and sim.fighters[f.partner - 1].state == S.THROW:
 		return _di(f, _throw_angle(sim, f), _throw_percent(sim, f) >= COMBO_DI_BELOW) if sure else N
-	if (f.state == S.HELD or f.state == S.DIZZY) and fight:
+	if (f.state == S.HELD or f.state == S.DIZZY or f.state == S.STUCK) and fight:
 		return _mash(sim.frame, level)  # decision 162
 	if f.hitlag > 0 and (f.state == S.HITSTUN or f.state == S.TUMBLE) and f.launched == 0 and fight and sure:
 		return _di(f, f.kb_angle, f.doomed == 1 or f.percent >= COMBO_DI_BELOW)  # held through the freeze (decision 162)
-	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY or f.state == S.HELD:
+	if f.hitlag > 0 or ((f.state == S.HITSTUN or f.state == S.TUMBLE) and f.stun > 0) or f.state == S.DIZZY or f.state == S.HELD or f.state == S.STUCK:
 		return N
 	var press: bool = sim.frame % 2 == 0  # every press is a tap, so the hold buffer never keeps one alive
 	var fresh: bool = sim.frame % 8 < 4
@@ -108,8 +110,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB  # to the edge it would drift to
 	var reach: int = _reach(f)
 	var grab: int = _grab_reach(f)
-	if ground and t.state == S.DIZZY and absi(dx) <= 40 and absi(dy) <= 30:
-		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished
+	if ground and (t.state == S.DIZZY or (t.state == S.STUCK and t.stun > 10 * _startup(f, "fsmash"))) and absi(dx) <= 40 and absi(dy) <= 30:
+		return _tap(press, InputFrame.SMASH, 0, 0, c_toward)  # a broken shield is punished, and a man stuck in the floor
 	if blunder >= 0 and ground and f.state in ACT_STATES:  # decision 161: a lower level slips, busy but wrong
 		match blunder:
 			0:
@@ -125,8 +127,14 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
 	var threat: bool = near >= 0
 	var a: Fighter = sim.fighters[near] if threat else t
-	if sure and _countering(t, (9 - level) * 2) and dx * t.facing < 0 and absi(dx) < 60:  # only a grab beats it: else it waits
+	if sure and _countering(t, (9 - level) * 2) and dx * t.facing < 0 and absi(dx) < 60 and (t._now().answer_stop == 0 or t._now().seize.x - t.state_frame > 10):  # only a grab beats it: else it waits
 		return _tap(press, InputFrame.GRAB, 0, 0) if f.state in ACT_STATES and absi(dx) <= grab and f.facing == toward else N
+	var lands: int = _leap_lands(sim, me, level)
+	if lands >= 0 and (f.state == S.SHIELD or f.state in ACT_STATES):  # a shield keeps him out of the floor
+		if lands <= 12:
+			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
+		if f.state != S.SHIELD and dice % 3 == 0:
+			return InputFrame.pack(0, -127 * toward, 0)
 	if _shot_comes(sim, me, (9 - level) * 2) and dice < 30 + level * 6:
 		if f.state == S.SHIELD or (f.state in ACT_STATES and dice % 2 == 0):
 			return InputFrame.pack(InputFrame.SHIELD, 0, 0)
@@ -516,18 +524,41 @@ static func _shot_comes(sim: Sim, me: int, react: int) -> bool:
 	return false
 
 
-## His counter would be up when attacker a's blow comes, and the blow is a strong one; or his cloak is out before it.
+## Frames until another fighter's leap comes down on him where he stands, seen after this level's reaction time; -1: none
+## does, or this one takes him by surprise: one roll a leap (level 9 sees 65 of 100 coming), or nobody would ever be stuck.
+static func _leap_lands(sim: Sim, me: int, level: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	for i in sim.fighters.size():
+		var o: Fighter = sim.fighters[i]
+		if i == me or o.state != S.SPECIAL or o._now().on_land < 0 or o.state_frame < (9 - level) * 2 \
+				or _dice(sim.frame - o.state_frame, me + 6, _salt(sim)) >= 20 + level * 5:
+			continue
+		var way: Vector2i = _leap_way(o)
+		if absi(f.x - o.x - o.facing * way.y * SUB) < 45 * SUB:
+			return way.x
+	return -1
+
+
+## What is left of a leap to level ground without the stick: [frames, px].
+static func _leap_way(f: Fighter) -> Vector2i:
+	var mv: Moves.Move = f._now()
+	var left: int = maxi(mv.hitboxes[0].first + 2 - f.state_frame, 0)
+	return Vector2i(left, mini(left, 22) * mv.movement[0].z / SUB)
+
+
+## His counter would be up when attacker a's blow comes, and the blow is a strong one, or his hand can reach him then.
 static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 	var mv: Moves.Move = _special(f, 3)
 	var hit: int = _hit_in(a)
-	if mv != null and mv.seize_turn > 0:
-		return hit > mv.seize.x and hit < 99
+	if mv != null and mv.answer_stop > 0:
+		return hit > mv.counter.x and hit < mv.counter.y and not a.charging() and absi(a.x - f.x) <= 60 * SUB
 	return (mv != null and mv.counter.y > 0 and hit > mv.counter.x and hit < mv.counter.y
 			and a._moves.get_move(a.move).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.damage >= STRONG))
 
 
 ## The specials that start at a distance: the shot where it bites (dice 0 to 34), the run-in for the touch while he holds
-## no coup (35 to 64); the lean on the axe while he comes nearer (0 to 14) and the hook (35 to 54, on a shield to 84).
+## no coup (35 to 64); the lean on the axe while he comes nearer (0 to 14), the leap (35 to 69) and the hand out of the
+## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool) -> int:
 	if absi(dy) > 16:
@@ -542,12 +573,12 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (runs != null and runs.branch[Moves.Branch.GRAB] >= 0 and f.coup == 0 and dice >= 35 and dice < 65 and room >= RUN_ROOM
 			and d >= RUN_IN.x and d <= RUN_IN.y and not t.shielding()):
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if runs != null and runs.seize != Moves.NONE and dice >= 35 and dice < (85 if t.shielding() else 55):
-		var far: int = maxi(runs.seize_box[0], runs.seize_box[2]) + runs.seize_box[4]
-		for m in runs.movement:  # his steps before it
-			far += maxi(mini(m.y + 1, runs.seize.x) - m.x, 0) * m.z / SUB
-		if d >= far / 2 and d <= far:
-			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if (runs != null and runs.on_land >= 0 and dice >= 35 and dice < 70 and f.ground >= 0 and not t.shielding() and t.state != S.STUCK
+			and d >= LEAP.x and d <= LEAP.y and room >= d + 26):
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	var cloak: Moves.Move = _special(f, 3)
+	if cloak != null and cloak.answer_stop > 0 and f.ground >= 0 and d <= CLOAK and dice < (40 if t.shielding() else 12):
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	if (throws != null and throws.shot < 0 and throws.hold_at >= 0 and dice < 15 and d >= LEAN.x and d <= LEAN.y
 			and not t.shielding()):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
@@ -555,20 +586,25 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 
 
 ## In a special: the hold for the far bite, the hook's aim, how the run ends, the lean until he is in reach, the climb's
-## aim, the boot or the slip after the cloak, the smash after the haul, else the stick toward the stage.
+## aim, where the leap comes down, else the stick toward the stage.
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var ahead: int = (t.x - f.x) * f.facing / SUB
 	if mv.hold_at >= 0 and mv.shot < 0:  # he strikes a few frames after letting go, so a little before he is in reach
 		var gap: int = ahead + (t.vx - f.vx) * f.facing * 6 / SUB
 		return InputFrame.pack(InputFrame.SPECIAL if gap > _far(mv) or t.intangible() else 0, 0, 0)
-	if mv.ready > 0 and f.state_frame == mv.iasa - 2 and dice < 80:
-		return InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP if dice < 50 else InputFrame.C_DOWN)
-	if mv.seize_turn > 0 and (f.hit_mask != 0 or (f.state_frame >= mv.next_from_whiff and dice < 60)):
-		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame % 2 == 0 else 0, 0, 0)
 	if mv.hold_at >= 0:
 		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and ahead > SHOT_NEAR.y else 0, 0, 0)
 	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
+	if mv.on_land >= 0 and f.state_frame + 1 < mv.movement[0].x:  # still on the floor: a stick back would turn him round
+		return N
+	if mv.on_land >= 0:  # the blade, 26 px ahead of him, on the foe, and never past the end of the floor
+		var way: Vector2i = _leap_way(f)
+		var end: int = f.x + f.facing * way.y * SUB
+		if off or end < st.floor_left + 20 * SUB or end > st.floor_right - 20 * SUB:
+			return InputFrame.pack(0, 127 * home, 0)
+		var miss: int = ahead + t.vx * f.facing * way.x / SUB - 26 - way.y
+		return InputFrame.pack(0, clampi(miss * 127 * SUB / (mv.steer[0] * maxi(way.x, 1)), -127, 127) * f.facing, 0)
 	if off and mv.along.any(func(v: int) -> bool: return v > 0):  # at the ledge, a little over it
 		var side: int = maxi((st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB, 0)
 		var rise: int = maxi((f.y - st.floor_y) / SUB + 30, 1)

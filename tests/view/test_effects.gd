@@ -176,9 +176,9 @@ func test_a_sound_never_repeats_the_take_he_had_last() -> void:
 class Heard extends Effects:
 	var heard: Array = []
 
-	func _play(slot: String, db := 0.0, who := -1, _at := Vector2.INF) -> void:
+	func _play(slot: String, db := 0.0, who := -1, _at := Vector2.INF, pitch := 1.0) -> void:
 		heard.append([slot, db, who])
-		super._play(slot, db, who, _at)
+		super._play(slot, db, who, _at, pitch)
 
 
 func _heard() -> Heard:
@@ -470,6 +470,11 @@ func test_a_hit_a_throw_and_a_pummel_start_their_tiers_sheet() -> void:
 		fx.step(_one(_hit_e(c[0], {"damage": c[1], "tumble": c[2], "hitlag": 30})), pair)
 		assert_eq(_kinds(fx), [c[3]], "kb %d, damage %d, tumble %s" % [c[0], c[1], c[2]])
 	fx.clear()
+	fx.step(_one({"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1,
+		"tumble": true}), pair)
+	assert_eq(_kinds(fx), ["hit_strong"], "no dust under one who throws in the air")
+	fx.clear()
+	pair[0].ground = 0
 	fx.step(_one({"type": "throw", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": 40, "kb": 150, "facing": 1,
 		"tumble": true}), pair)
 	assert_eq(_kinds(fx), ["dash_dust", "hit_strong"], "a throw's event has no hitlag: its tier is its knockback's too")

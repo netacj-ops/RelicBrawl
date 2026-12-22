@@ -9,7 +9,7 @@ const SUB := Fighter.SUB
 class Ear extends Sfx:
 	var heard: Array = []  # [slot, fighter, sim frame]
 
-	func play(slot: String, who: int, frame: int, _x: float, _db := 0.0) -> void:
+	func play(slot: String, who: int, frame: int, _x: float, _db := 0.0, _pitch := 1.0) -> void:
 		heard.append([slot, who, frame])
 
 var game: Node2D

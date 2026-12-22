@@ -73,9 +73,10 @@ const KICKS := {
 	"huscarl/fsmash": [[25, 16, "land_dust", 0]], "huscarl/usmash": [[19, 8, "land_dust", 0]],
 	"huscarl/dsmash": [[18, 20, "land_dust", 0], [28, -22, "land_dust", SOFT]],
 	"huscarl/getup_attack": [[18, -20, "dash_dust", SOFT], [23, 14, "land_dust", SOFT]],
-	"huscarl/nspecial": [[19, 16, "land_dust", SOFT]], "huscarl/sspecial": [[11, -6, "dash_dust", 0]], "huscarl/haul": [[12, 10, "dash_dust", SOFT]],
+	"huscarl/nspecial": [[19, 16, "land_dust", SOFT]], "huscarl/sspecial": [[14, -6, "dash_dust", 0]],
+	"huscarl/slam": [[0, 26, "land_dust", 0], [0, 40, "dash_dust", SOFT], [0, 6, "dash_dust", SOFT]], "huscarl/lift": [[25, 22, "land_dust", 0]],
 	"huscarl/uspecial": [[17, 0, "land_dust", 0]], "huscarl/over": [[22, 16, "land_dust", 0]],
-	"huscarl/dspecial": [[8, 8, "dash_dust", SOFT]], "huscarl/boot": [[6, 6, "dash_dust", SOFT]], "huscarl/slip": [[1, 6, "dash_dust", 0]],
+	"huscarl/dspecial": [[15, 8, "dash_dust", SOFT]],
 	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_u": [[18, 6, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 12, "land_dust", SOFT]],
 	"huscarl/grab_dash": [[11, 6, "dash_dust", SOFT]], "huscarl/grab_pivot": [[8, 4, "dash_dust", SOFT]],
 }
@@ -85,8 +86,9 @@ const CUES := {
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
 	"chief/answer": [[10, "thump", 0.0]],
-	"huscarl/sspecial": [[15, "whiff_light", 2.0]], "huscarl/haul": [[1, "grab", -3.0], [11, "whiff_light", -8.0]],
-	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[7, "whiff_light", -2.0]], "huscarl/slip": [[1, "whiff_light", -10.0]],
+	"huscarl/sspecial": [[14, "jump", 0.0], [30, "whiff_heavy", 4.0]], "huscarl/airleap": [[17, "whiff_heavy", 4.0]], "huscarl/slam": [[0, "thump", 0.0], [0, "land", 2.0]],
+	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[1, "whiff_light", -8.0], [15, "whiff_light", -2.0]], "huscarl/snatch": [[8, "whiff_light", -2.0]],
+	"huscarl/lift": [[0, "grab", -2.0], [12, "whiff_light", -4.0], [25, "thump", 0.0]], "huscarl/heave": [[0, "grab", -2.0], [12, "whiff_light", -4.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
@@ -102,6 +104,10 @@ const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/
 	"ronin/dsmash": [Vector2(0, -18), Vector2(0, -40)],
 	"knight/fsmash": [Vector2(-26, -84), Vector2(-8, -78)], "knight/usmash": [Vector2(54, -8), Vector2(36, -14)],
 	"knight/dsmash": [Vector2(-34, -82), Vector2(-16, -74)]}
+## The Truce: how long he has leaned at its two stages, and the sounds of each, and of the last one's blow: [slot, dB, pitch].
+const TRUCE_FULL := 27
+const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
+const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 const STEEL := Color("c8d4e4")
 const PALE := Color("d8e4ec")  # the ancestors'
 const COUP_AT := Vector2(0, -44)  # his belt
@@ -148,14 +154,14 @@ func _init() -> void:
 
 
 ## A sound slot for fighter who, panned to world point at; Sfx picks the take from the sim frame.
-func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF) -> void:
+func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) -> void:
 	if not sound.takes.has(slot):
 		return
 	plays += 1
 	if not is_inside_tree():  # the tests step effects outside the game
 		return
 	var x := 0.0 if at == Vector2.INF else (at.x - view.get_center().x) / (view.size.x / 2.0)
-	sound.play(slot, who, _frame, x, db)
+	sound.play(slot, who, _frame, x, db, pitch)
 
 
 ## The fighter's kind for his sounds: the Gladiator until main.gd names them (WARRIOR there).
@@ -216,6 +222,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if Sfx.HIT_METAL:  # a dull clank of bronze and wood under the block
 					_play("shield_clank", -2.0, int(e.target), at)
 				# no spark: the bubble ripples (the owner's SH pick); a rollback hands a hit out late, so it starts where it would be by now
+				if _truce(int(e.get("attacker", -1)), fighters):  # where the axe's head is
+					var turned: float = float(fighters[int(e.attacker)].facing)
+					_sheet("truce_sparks", Vector2(fighters[int(e.target)].x, fighters[int(e.target)].y) / Fighter.SUB + Vector2(-10.0 * turned, -23.0), Color.WHITE, 0.0, turned)
 				shield_hits[int(e.target)] = {at = at, age = maxi(frame - 1 - int(e.f), 0) if e.has("f") and frame >= 0 else 0, key = _key}
 			"parry":  # the perfect shield: its own sheet, no screen flash
 				_play("parry", 2.5, int(e.target), at)
@@ -229,7 +238,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_spark(1, e, at)
 			"throw":  # dust at the thrower's back foot, turned with him
 				_play("throw", 6.5, int(e.get("attacker", -1)), at)
-				_sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1))))  # as the dash puffs it
+				var by: int = int(e.get("attacker", -1))
+				if by < 0 or by >= fighters.size() or fighters[by].ground >= 0:  # not under one who throws in the air
+					_sheet("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1))))  # as the dash puffs it
 				var t: int = int(e.get("target", -1))  # and the hit on him: spark and shake as any hit (attack audit #39)
 				if t >= 0 and t < fighters.size():
 					var g: Fighter = fighters[t]
@@ -262,9 +273,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"let_go":  # dropped from the hook, or stepped on
 				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
 				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
-			"turn_away":  # the cloak slaps past him; no spark
-				_play("grab", -6.0, int(e.attacker), at)
-				_sheet("dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
+			"stuck":  # driven into the floor: the earth breaks round him
+				_play("body_fall", 0.0, int(e.target), at)
+				_sheet("land_dust", at)
 			"rebound", "grab_clash", "release":
 				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
@@ -371,7 +382,13 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var kb: int = int(e.kb)
 	var who: int = int(e.get("attacker", -1))
 	var drop := 6.0 if int(e.damage) == 0 else 0.0
-	if e.has("move"):  # a sword: a quiet second swish, then the bronze or the steel. No fist.
+	var truce := e.has("move") and _truce(who, fighters)
+	if truce:
+		for s: Array in TRUCE_SOUNDS:
+			_play(s[0], s[1], who, at, s[2])
+		if Sfx.KO_HYPE and finish_hold > 0:
+			_play("ko_hit", Sfx.KO_DB.ko_hit, who, at)
+	elif e.has("move"):  # a sword: a quiet second swish, then the bronze or the steel. No fist.
 		var by: Fighter = fighters[who] if who >= 0 and who < fighters.size() else null
 		if by != null and by.state == Fighter.State.SPECIAL and _doing(by) == "touch":
 			return  # the "coup" event shows it
@@ -391,14 +408,48 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var g: Fighter = fighters[t] if t >= 0 and t < fighters.size() else null
 	# `doomed` is stream VA's field: read by name, so this runs on a sim without it
 	var level := tier(kb, int(e.damage), bool(e.get("tumble", false)), g != null and g.get(&"doomed") == 1)
-	_spark(level, e, at)
+	if truce and g != null and sheets.has("truce_hit"):
+		_truce_hit(e, g, t, fighters[who])
+	else:
+		_spark(level, e, at)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
 	if _trails.has(t) and _trails[t].left < _smoke():  # a lighter blow ends the smoke of the one before, not of a launch still to start
 		_trails.erase(t)
 	if SMOKE_ON and level >= 4 and g != null and LIVELY.has(_kind(who)):
 		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = _smoke(),
-			who = who, key = _key}
+			who = who, key = _key, wake = "truce_wake" if truce else "launch_puff"}
+
+
+## Whether his blow is the Jarl's Truce at its last stage.
+func _truce(who: int, fighters: Array) -> bool:
+	return who >= 0 and who < fighters.size() and fighters[who].charge >= TRUCE_FULL and fighters[who].state == Fighter.State.SPECIAL \
+			and _kind(who) == "huscarl" and _doing(fighters[who]) == "nspecial"
+
+
+## It lands (the owner on the clip: "the neutral be looks amazing"; first: "others must not be disturbed"): the cut's own
+## mark on the foe in place of a spark, dust at his feet and a shade behind the two, all of it only as long as their stop.
+func _truce_hit(e: Dictionary, g: Fighter, t: int, by: Fighter) -> void:
+	var feet := Vector2(g.x, g.y) / Fighter.SUB
+	var lag: int = int(e.get("hitlag", 0))
+	_sheet("truce_hit", feet - Vector2(0.0, 21.0), Color.WHITE, 0.0, by.facing)
+	_fx[-1].victim = t
+	_fx[-1].finish = finish_hold > 0
+	_sync(t, 18, lag)
+	if g.ground >= 0 and _sheet("truce_dust", feet, Color.WHITE, 0.0, by.facing):
+		_sync(t, 40, lag)
+	if not Transition.reduced and _sheet("truce_dark", (feet + Vector2(by.x, by.y) / Fighter.SUB) / 2.0 - Vector2(0.0, 20.0)):
+		_sync(t, 12, lag)
+
+
+## The newest shade, for the stage to draw behind everybody: [its texture, where in world px, how strong], or [].
+func dark() -> Array:
+	for k in range(_fx.size() - 1, -1, -1):
+		var fx: Dictionary = _fx[k]
+		if fx.kind == "truce_dark" and sheets.has("truce_dark"):
+			var shown: float = minf((fx.age + 1) / 4.0, 1.0) if fx.age <= fx.hold else 1.0 - float(fx.age - fx.hold) / fx.tail
+			return [sheets.truce_dark.tex, fx.at, 0.5 * shown * float(sheets.truce_dark.alpha) * (0.5 if _alive > 2 else 1.0)]
+	return []
 
 
 ## Puffs behind one launch.
@@ -638,7 +689,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 	if doing != "" and not f.charging() and (f.state_frame != _was_f[i] or f.state != _was[i]):
 		var from: int = _was_f[i] if f.state == _was[i] and f.move == _was_move[i] and f.state_frame > _was_f[i] else -1
 		for k: Array in KICKS.get(key, []):
-			if _passed(k[0], from, f) and not _again([key, i, k[0]], frame):
+			if _passed(k[0], from, f) and not _again([key, i, k[0], k[1]], frame):
 				_puff(i, f, k[1], k[2], k[3])
 		for c: Array in CUES.get(key, []):
 			if _passed(c[0], from, f):
@@ -649,7 +700,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			var swing: Array = SWINGS.get(key, [slot, 4.0 if slot == "whiff_heavy" else 2.0])
 			for at: int in blows[0]:
 				if _passed(at, from, f):
-					_play_once(swing[0], swing[1], i, f, frame, at)
+					_play_once(swing[0], swing[1], i, f, frame, at, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)  # the loaded cut is lower
 			for at: int in blows[1]:
 				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
@@ -657,6 +708,11 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
 			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
 			_fx[-1].dust = i
+	if key == "huscarl/nspecial" and f.ground >= 0 and f.state_frame == f._now().hold_at:  # not once he has let go
+		for at: int in TRUCE_LOADS:
+			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):
+				for s: Array in TRUCE_LOADS[at]:
+					_play(s[0], s[1], i, Vector2(f.x, f.y) / Fighter.SUB, s[2])
 	if not f.charging():  # the blow falls: its gleam does not hang where the blade was
 		_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.get("charge", -1) != i)
 	if f.charging() and GLEAMS.has(key) and f.charge % (12 if f.charge < f._t.charge_max * 2 / 3 else 8) == 1:
@@ -734,7 +790,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 			elif body.distance_to(tr.last) >= PUFF_EVERY / (2.0 if SMOKE_DENSE else 1.0):
 				tr.last = body
 				tr.left -= 1
-				if _sheet(_pick(["launch_puff"], tr.who) if SMOKE_DENSE else "launch_puff", body):
+				if _sheet(_pick([tr.wake], tr.who) if SMOKE_DENSE else tr.wake, body):
 					_fx[-1].key = tr.key  # a wrong guess's young puffs go with its spark
 		if LIVELY.has(_kind(i)):
 			_lively(i, f, frame)
@@ -748,7 +804,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 
 ## A state's sound, once for fighter i entering it on a given sim frame: online a rollback re-steps the frames and
 ## can show him entering it again (the events are kept to once by net/rollback.gd take_events). frame -1: always.
-func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int, cue := 0) -> void:
+func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int, cue := 0, pitch := 1.0) -> void:
 	if frame >= 0:
 		var key := [slot, i, frame - f.state_frame + cue]
 		if _heard.has(key):
@@ -758,7 +814,7 @@ func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int, cue := 
 			for k: Array in _heard.keys():
 				if k[2] < frame - 120:
 					_heard.erase(k)
-	_play(slot, db, i, Vector2(f.x, f.y) / Fighter.SUB)
+	_play(slot, db, i, Vector2(f.x, f.y) / Fighter.SUB, pitch)
 
 
 ## A shake for the hit on `target`: `spec` is a SHAKES row, `dir` the launch. Its main part waits for his freeze to end.
@@ -820,7 +876,7 @@ func spark_scale(fx: Dictionary) -> float:
 func _draw() -> void:
 	for fx in _fx:  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
 		var s: Dictionary = sheets.get(fx.kind, {})
-		if s.is_empty():  # a test took the sheet away
+		if s.is_empty() or fx.kind == "truce_dark":  # a test took the sheet away; the stage draws the shade
 			continue
 		var cell: Vector2 = s.cell
 		var k: int = _cell(fx, s) if fx.has("tail") else mini(int(fx.age) / int(s.ticks), int(s.frames) - 1)

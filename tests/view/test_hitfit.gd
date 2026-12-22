@@ -83,7 +83,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 		var e: Dictionary = man.anims[mv.name]
 		var s: Dictionary = fx.get(mv.name, {})
 		for h in mv.hitboxes:
-			if h.ghost or h.hook:  # the hook flies on its own line
+			if h.ghost or h.hook or (mv.name == "slam" and h.id == 3):  # the hook flies on its own line; the slam's wave is the floor's dust
 				continue
 			for f in range(h.first, h.last + 1):
 				var r: Array = e.rects[FramePlayer.frame_at(e, f)]

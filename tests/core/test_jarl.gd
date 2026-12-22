@@ -1,7 +1,7 @@
 extends GutTest
 ## The Jarl's four specials (content/moves/dane_axe.json) and the parts of the sim they brought: a special that catches
-## as a grab does and carries whom it caught, the short draw after it, the climb along the stick and the Stepping Stone,
-## the cloak that turns a fighter away. redesigns/plans/danish_warlord.md has the design.
+## as a grab does and carries whom it caught, the climb along the stick and the Stepping Stone. test_jarl_specials.gd has the
+## leap and the cloak.
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -115,84 +115,6 @@ func test_a_shield_ends_the_truce_and_the_air_has_one_stage() -> void:
 	assert_eq(int(hits[0].damage) * 100 / 126, 8000)
 
 
-## The hook: through a shield, 3 %, the foe hauled in, free 8 frames after him, and no second hook for 60 frames.
-func test_the_hook_opens_a_shield_and_hauls_him_in() -> void:
-	for shield: int in [N, _in(InputFrame.SHIELD)]:
-		var sim := _sim(200, 258)
-		var f: Fighter = sim.fighters[0]
-		var g: Fighter = sim.fighters[1]
-		_step(sim, N, 5, shield)
-		_step(sim, _in(SP, 127), 1, shield)
-		assert_true(_until(sim, "haul", N, shield))
-		assert_eq(g.state, S.HELD)
-		assert_eq(g.percent, 3600, "3 %, x1.2 between two")
-		var free := [-1, -1]
-		for k in 80:
-			_step(sim, _in(0, 40), 1)
-			if free[0] < 0 and f.state != S.SPECIAL:
-				free[0] = k
-			if free[1] < 0 and g.state == S.IDLE:
-				free[1] = k
-				assert_between(absi(g.x - f.x) / SUB, 10, 34, "hauled in")
-		assert_eq(free[1] - free[0], 8, "free 8 frames after him")
-	var far := _sim(200, 290)
-	_step(far, _in(SP, 127), 1)
-	assert_eq(_of(_step(far, N, 60), "grab").size(), 0, "out of his reach")
-
-
-## In the air both are free on the same frame, and he keeps falling.
-func test_the_hook_in_the_air_frees_both_at_once() -> void:
-	var sim := _sim()
-	var f: Fighter = sim.fighters[0]
-	var g: Fighter = sim.fighters[1]
-	_lift(f, sim, 200, 300)
-	_lift(g, sim, 245, 310)
-	_step(sim, _in(SP, 127), 1)
-	g.vy = f.vy
-	assert_true(_until(sim, "haul"))
-	var from: int = f.y
-	var free := [-1, -1]
-	for k in 60:
-		_step(sim)
-		for i in 2:
-			if free[i] < 0 and sim.fighters[i].state == S.AIR:
-				free[i] = k
-		if free[0] >= 0 and free[1] >= 0:
-			break
-	assert_gt(free[0], 0)
-	assert_eq(free[0], free[1])
-	assert_gt(f.y, from)
-
-
-## A smash waiting as the haul ends skips the carry: 10 frames sooner.
-func test_the_smash_after_the_hook_is_shorter() -> void:
-	for c: Array in [[InputFrame.C_UP, 10], [InputFrame.C_DOWN, 9], [InputFrame.C_RIGHT, 15]]:
-		var sim := _sim(200, 258)
-		var f: Fighter = sim.fighters[0]
-		_step(sim, _in(SP, 127), 1)
-		assert_true(_until(sim, "haul"))
-		while f.state == S.SPECIAL and f.state_frame < 25:
-			_step(sim)  # a smash press acts on the frame after it
-		var at := -1
-		for k in 40:
-			var press: int = InputFrame.pack(InputFrame.SMASH, 0, 0, c[0]) if k == 0 else N
-			if not _of(_step(sim, press, 1, _in(InputFrame.SHIELD)), "shield_hit").is_empty() and at < 0:
-				at = k
-		assert_eq(at, c[1], "hits on this frame")
-
-
-func test_a_hit_on_him_frees_the_hooked_one_at_once() -> void:
-	var sim := _sim(200, 250)
-	_step(sim, _in(SP, 127), 1)
-	assert_true(_until(sim, "haul"))
-	_step(sim, N, 5)
-	sim.fighters[0].take_hit(90000, 13500, 0, 1, 0)
-	_step(sim, N, 3)
-	assert_eq(sim.fighters[1].partner, 0)
-	assert_eq(sim.fighters[1].state, S.IDLE)
-	assert_eq(sim.fighters[0].partner, 0)
-
-
 ## The heave climbs about 85 px, straight up or leaning; then he is helpless.
 func test_the_heave_climbs_by_the_stick() -> void:
 	var ends := []
@@ -292,30 +214,6 @@ func test_the_stone_from_the_ground() -> void:
 		assert_gt((sim.stage.floor_y - top) / SUB, 100, "and he goes up")
 
 
-## The hook from under the edge never drags a man down through the stage he stands on.
-func test_the_haul_leaves_him_on_the_stage() -> void:
-	var caught := 0
-	for deep in range(0, 40, 3):
-		for back: int in [6, 10, 14, 20, 28, 36]:
-			var sim := _sim()
-			var f: Fighter = sim.fighters[0]
-			var g: Fighter = sim.fighters[1]
-			_lift(f, sim, sim.stage.floor_left / SUB - back, 34 - deep)
-			f.facing = 1
-			g.x = sim.stage.floor_left + (14 if back < 20 else 1) * SUB
-			_step(sim, _in(SP, 127), 1)
-			for k in 70:
-				_step(sim)
-				if g.state == S.HELD:
-					caught += 1
-					assert_true(g.y <= sim.stage.floor_y or g.x + Fighter.HALF_W <= sim.stage.floor_left, "%d %d: not inside the stage" % [deep, back])
-					if f.y > sim.stage.floor_y:
-						assert_lte(g.y, sim.stage.floor_y, "%d %d: he stays up there" % [deep, back])
-				if g.state == S.OUT or g.state == S.RESPAWN:
-					fail_test("%d %d: he died of it" % [deep, back])
-	assert_gt(caught, 20, "the hook caught him at the edge")
-
-
 ## Taken off a ledge he keeps no hold on it.
 func test_a_hanger_caught_lets_the_ledge_go() -> void:
 	var sim := _sim()
@@ -329,10 +227,6 @@ func test_a_hanger_caught_lets_the_ledge_go() -> void:
 	f._start_special(_id(sim, "uspecial"))
 	sim._catch(0, 1)
 	assert_eq(g.ledge, -1)
-	g.ledge = 0
-	f._start_special(_id(sim, "dspecial"))
-	sim._turn_away(0, 1)
-	assert_eq(g.ledge, -1)
 
 
 ## Once per airtime, and never on a shield: there the head just hits.
@@ -342,63 +236,6 @@ func test_the_stone_is_no_shield_breaker() -> void:
 	seen.append_array(_step(sim, N, 30, _in(InputFrame.SHIELD)))
 	assert_eq(_of(seen, "grab").size(), 0)
 	assert_gt(_of(seen, "shield_hit").size(), 0)
-
-
-## The cloak turns him away for 12 frames without a scratch; the second press is the boot, 6 %.
-func test_the_cloak_and_the_boot() -> void:
-	var sim := _sim(200, 224)
-	var g: Fighter = sim.fighters[1]
-	_step(sim, _in(SP, 0, 127), 1)
-	var seen := _step(sim, N, 12)
-	assert_eq(_of(seen, "turn_away").size(), 1)
-	assert_eq(g.facing, 1, "his back to the Jarl")
-	assert_eq(g.percent, 0)
-	assert_eq(g.state, S.GRAB_RELEASE)
-	seen = _step(sim, _in(SP), 1)
-	assert_eq(sim.fighters[0].move, _id(sim, "boot"))
-	seen.append_array(_step(sim, N, 12))
-	assert_eq(_of(seen, "hit").size(), 1)
-	_step(sim, N, 30)
-	assert_gt(g.x, 240 * SUB)
-
-
-func test_the_cloak_missed_slips_back() -> void:
-	var sim := _sim(200, 400)
-	_step(sim, _in(SP, 0, 127), 1)
-	_step(sim, N, 14)
-	_step(sim, _in(SP), 1)
-	_step(sim, N, 6)
-	assert_eq(sim.fighters[0].move, _id(sim, "slip"))
-	_step(sim, N, 14)
-	assert_between(200 - sim.fighters[0].x / SUB, 23, 28)
-	assert_eq(sim.fighters[0].state, S.IDLE)
-
-
-func test_the_cloak_drops_a_thrown_axe() -> void:
-	var sim := _sim(200, 300, "", "chief")
-	var dropped := 0
-	for at in range(20, 40):
-		sim = _sim(200, 300, "", "chief")
-		var seen: Array[Dictionary] = []
-		for k in 70:
-			seen.append_array(_step(sim, _in(SP, 0, 127) if k == at else N, 1, _in(SP) if k == 0 else N))
-		if _of(seen, "hit").is_empty():
-			dropped += _of(seen, "shot_clank").size()
-	assert_gt(dropped, 2)
-
-
-func test_the_cloak_slows_one_fall() -> void:
-	var sim := _sim()
-	var f: Fighter = sim.fighters[0]
-	_lift(f, sim, 200, 400)
-	var fell := []
-	for k in 2:
-		var from: int = f.y
-		f.vy = 600
-		_step(sim, _in(SP, 0, 127), 1)
-		_step(sim, N, 37)
-		fell.append(f.y - from)
-	assert_lt(fell[0] * 2, fell[1], "only the first of an airtime")
 
 
 ## The down tilt pulls him in and leaves him standing; the up air drags him down.
@@ -420,15 +257,14 @@ func test_the_pulls() -> void:
 
 
 ## Saved and loaded in the middle of a carry, the game goes on the same.
-func test_a_rollback_in_the_middle_of_a_haul_and_a_stone() -> void:
-	for up: bool in [false, true]:
-		var sim := _sim(200, 214 if up else 250)
-		_step(sim, _in(SP, 0, -127) if up else _in(SP, 127), 1)
-		assert_true(_until(sim, "stone" if up else "haul"))
-		_step(sim, N, 10)
-		var kept := sim.save_state()
-		_step(sim, N, 40)
-		var end := sim.checksum()
-		sim.load_state(kept)
-		_step(sim, N, 40)
-		assert_eq(sim.checksum(), end)
+func test_a_rollback_in_the_middle_of_a_stone() -> void:
+	var sim := _sim(200, 214)
+	_step(sim, _in(SP, 0, -127), 1)
+	assert_true(_until(sim, "stone"))
+	_step(sim, N, 10)
+	var kept := sim.save_state()
+	_step(sim, N, 40)
+	var end := sim.checksum()
+	sim.load_state(kept)
+	_step(sim, N, 40)
+	assert_eq(sim.checksum(), end)
