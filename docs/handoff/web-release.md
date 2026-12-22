@@ -11,7 +11,7 @@ First deployed 2026-12-08 from commit c5a6e41; since then re-deployed from a cle
 - Hosted on Cloudflare as an assets-only Worker named `relic-brawl-mvp`, deployed with the `cf` CLI.
   `build/package.json` (`{"name":"relic-brawl-mvp","private":true}`) is what gives the Worker its name.
 - Download: about 18 MB at af0ce41 (index.wasm.gz 10.1 MB, index.pck 8.0 MB, the rest small).
-  index.pck must stay under 25 MiB (only the wasm gets the gzip trick). Both presets' `exclude_filter` keep the
+  Cloudflare takes no file over 25 MiB: the wasm ships gzipped and index.pck in pieces of 20 MiB that the page joins. Both presets' `exclude_filter` keep the
   big unused folders out: `art/reference/*` (about 90 MB of redraw sources), `art/ui/raw/*` and `art/ui/board/*`
   (UI mockups; leaving out `board` took the pck from 14.5 to 8.0 MB at af0ce41), `art/models/*` and tool files.
   After an export, check the pck size; a sudden jump means a new folder needs excluding.

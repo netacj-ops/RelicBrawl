@@ -307,6 +307,38 @@
    ],
    "use": "shield_hit: the ripple on the bubble, drawn by art/shaders/shield_bubble.gdshader, not by effects.gd",
    "source": "pixelfx water/ripples, the plink and its ring cut by shield_fx.py"
+  },
+  "launch_puff": {
+   "file": "launch_puff.png",
+   "cell": [
+    40,
+    42
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "alpha": 0.4,
+   "anchor": [
+    20,
+    24
+   ],
+   "use": "behind a heavy launch, one each 16 px of his way",
+   "source": "land_dust cells 12 to 19 (tools/art/fx/puffs.py)"
+  },
+  "mist_pale": {
+   "file": "mist_pale.png",
+   "cell": [
+    135,
+    42
+   ],
+   "frames": 10,
+   "ticks": 2,
+   "alpha": 0.3,
+   "anchor": [
+    69,
+    28
+   ],
+   "use": "an ancestor's feet as he comes and goes",
+   "source": "land_dust cells 8 to 17 (tools/art/fx/puffs.py)"
   }
  }
 }

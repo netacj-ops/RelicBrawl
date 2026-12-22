@@ -7,7 +7,7 @@ extends GutTest
 func test_the_desktop_fills_the_window_by_fractions() -> void:
 	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode"), "fractional", "the desktop build")
 	assert_eq(ProjectSettings.get_setting("display/window/stretch/scale_mode.web", "fractional"), "fractional", "the web build")
-	assert_eq(ProjectSettings.get_setting("display/window/stretch/mode"), "viewport", "drawn at 960 x 540, then stretched")
+	assert_eq(ProjectSettings.get_setting("display/window/stretch/mode"), "canvas_items", "laid out at 960 x 540 and drawn at the window's own size: the Warchief's sheets hold more detail than one px a px")
 
 
 func test_the_desktop_draws_with_the_web_renderer() -> void:

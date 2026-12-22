@@ -177,7 +177,7 @@ func _attack() -> void:
 ## "Any action" at iasa (MVP §4.4): a waiting Jump, Attack or Smash press, a waiting dash flick or stick jump, Shield
 ## held, or the stick out of its dead zone.
 func _wants_to_act() -> bool:
-	return (_waiting(InputFrame.JUMP) or (_moves.has_specials() and _waiting(InputFrame.SPECIAL)) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH) or _waiting(InputFrame.GRAB)
+	return (_waiting(InputFrame.JUMP) or (_moves.has_specials and _waiting(InputFrame.SPECIAL)) or _waiting(InputFrame.ATTACK) or _waiting(InputFrame.SMASH) or _waiting(InputFrame.GRAB)
 		or InputFrame.held(_input, InputFrame.SHIELD) or _sx != 0 or _sy != 0 or _dash_waiting()
 		or ((flicks >> (FLICK_UP * 4)) & NO_PRESS) < _t.buffer)
 

@@ -35,12 +35,12 @@ func _read(input: int) -> void:
 	elif c != InputFrame.C_NONE and input & (InputFrame.ATTACK | InputFrame.SPECIAL):
 		smash_dir = TILT_AIM + c
 	elif smash_dir > TILT_AIM and (InputFrame.pressed(input, prev_input, InputFrame.ATTACK)
-			or (_moves.has_specials() and InputFrame.pressed(input, prev_input, InputFrame.SPECIAL))):
+			or (_moves.has_specials and InputFrame.pressed(input, prev_input, InputFrame.SPECIAL))):
 		smash_dir = InputFrame.C_NONE  # a button's Attack: the left stick aims it
 	# The Tilt or Special stick aims the move while it is held, and as long as its press waits (decision 159). The ages and
 	# flicks above are the left stick's own, so letting go is no fresh flick; drift and DI read it too (_left_x, _left_y)
 	if smash_dir > TILT_AIM and ((c != InputFrame.C_NONE and not InputFrame.held(input, InputFrame.SMASH)) or _waiting(InputFrame.ATTACK)
-			or (_moves.has_specials() and _waiting(InputFrame.SPECIAL))):
+			or (_moves.has_specials and _waiting(InputFrame.SPECIAL))):
 		c = smash_dir - TILT_AIM
 		_sx = AIM_STICK * (int(c == InputFrame.C_RIGHT) - int(c == InputFrame.C_LEFT))
 		_sy = AIM_STICK * (int(c == InputFrame.C_DOWN) - int(c == InputFrame.C_UP))

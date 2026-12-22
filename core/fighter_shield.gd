@@ -53,7 +53,7 @@ func _shield() -> void:
 		_use(InputFrame.SHIELD)  # a press made with the shield up is the shield's too, or the jump out of it air-dodges
 	if _jump_attack() or _special_press(true) or _shield_dodge() or _up_smash():
 		return
-	if _moves.has_specials() and ((buffer >> _slot_shift(InputFrame.SPECIAL)) & NO_PRESS) >= LOCK_AFTER:
+	if _moves.has_specials and ((buffer >> _slot_shift(InputFrame.SPECIAL)) & NO_PRESS) >= LOCK_AFTER:
 		_use(InputFrame.SPECIAL)  # it is the lock's: tilting the shield up later is no up special
 	if catch_wait == 0 and not _moves.is_empty() and (_use(InputFrame.GRAB) or _use(InputFrame.ATTACK)):
 		_start_grab(0)  # the shield grab: Attack or Grab with the shield up, no drop (research [04] 1.1)

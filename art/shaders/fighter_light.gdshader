@@ -27,6 +27,7 @@ uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
 uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
 uniform vec3 alt_from[9];
 uniform vec3 alt_to[9];
+uniform vec2 alt_hues = vec2(0.0);        // for a fighter drawn in thousands of colours: his cloth is what lies between these hues (0 to 1), and takes alt_to[0]'s
 
 varying float facing;  // -1 when the node is mirrored: the light stays on its side when he turns
 varying vec4 modulate_c;  // the node's modulate (the invincibility blink's alpha)
@@ -51,6 +52,14 @@ void fragment() {
 	for (int k = 0; k < alt_count; k++) {  // his cloth only, by exact colour: skin and metal stay as drawn
 		if (distance(texel, alt_from[k]) < 0.004) {
 			c.rgb = alt_to[k] * modulate_c.rgb;
+		}
+	}
+	if (alt_hues.y > 0.0) {
+		float top = max(texel.r, max(texel.g, texel.b));
+		float low = min(texel.r, min(texel.g, texel.b));
+		float hue = (texel.g - texel.b) / max(top - low, 0.001) / 6.0;  // where red is the most, as it is in every hue asked for
+		if (texel.r == top && hue > alt_hues.x && hue < alt_hues.y && top - low > 0.32 * top && top > 0.1 && top < 0.85) {
+			c.rgb = alt_to[0] * top * modulate_c.rgb;
 		}
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));

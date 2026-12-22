@@ -2250,3 +2250,9 @@ The earlier Higgsfield veil (`art/ui/transition/cover.png`, `maps.png`, "Menu tr
 ## Roster icons of the redesigned fighters (2026-12-21)
 
 No credits spent and nothing generated or redrawn here: cropped and reduced from the owner's own 18 pictures, `D:/RelicBrawl-work/redesigns/png/warrior_<name>.png` (1024 px, outside the repo; how they were made is not recorded here), by `tools/art/ui/redesign_icons.py`. They replace the nine roster busts of 2026-12-18 and add chief, hussar, monk, bestiarii, han_vanguard, pirate, napoleonic and hero_of_rome (`warrior_maximus.png`). The Ronin's new icons are in `D:/RelicBrawl-work/redesigns/icons/ronin_new/`, not in the game, until his new fighting art is.
+
+## The Warchief's fighting art (2026-12-21)
+
+`art/frames/chief/` (`sheet_0.png` to `sheet_2.png`, `chief.json`): about 940 drawings of him, his ancestor, his axe and his hook, from the design picture `warrior_chief.png`. **AI art**: drawn by an image model run by the supervisor's workers, picked, cut and cleaned by hand-written scripts (`D:/RelicBrawl-work/redesigns/chief/`, outside the repo, with the prompts and the pick of each move in `moves.txt`), then packed by `tools/art/atlas/pack.py` from `tools/art/atlas/chief.json`. Not redrawn, blended or morphed on the way.
+
+His trails (`art/fx/chief/`, `tools/art/fx/axe_trails.py`) and the launch smoke and pale mist (`art/fx/launch_puff.png`, `mist_pale.png`, `tools/art/fx/puffs.py`) are **not** AI art: pixelfx's own frames, bent along his axes' path or recoloured (`art/fx/CREDITS_pixelfx.txt`).

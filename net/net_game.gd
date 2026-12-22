@@ -52,6 +52,9 @@ var _heard: Dictionary = {}  # seat -> when his last packet came, ms
 var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
+var _has: Dictionary = {}  # and guest seat -> the fighters he has read
+var room_picks := PackedStringArray()  # everyone's fighters as the host last told, for the view to read; the host's own list
+var has := Sim.fighter_list()  # the fighters this player has read: all, for a game with no view; view/main.gd empties it and fills it
 var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
 var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
 var _setup: Dictionary = {}  # the match's seed, delay, seats, stage, fighters and lives: with the inputs, a full replay
@@ -129,9 +132,31 @@ func can_start() -> bool:
 	if net.me != 0 or loading or session != null or others.is_empty() or not net.joining().is_empty():
 		return false
 	for seat in others:
-		if _links.get(seat, -1) != others.size():
+		if _links.get(seat, -1) != others.size() or not _read_all(_has.get(seat, [])):
 			return false
-	return true
+	return _read_all(has)
+
+
+## True when `read` holds every fighter picked in the room.
+func _read_all(read: Variant) -> bool:
+	return _picked().all(func(id: String) -> bool: return id in read)
+
+
+## The host's: every fighter picked in the room.
+func _picked() -> Array:
+	var out: Array = [fighter]
+	for id: String in _picks.values():
+		if not id in out:
+			out.append(id)
+	return out
+
+
+## The host tells the room who is picked, so each player reads those fighters' art before the start, and no others.
+func _tell_picks(others: PackedInt32Array) -> void:
+	room_picks = PackedStringArray(_picked())
+	if _ticks % 30 == 2:
+		for seat in others:
+			_tell(seat, {"picks": Array(room_picks)})
 
 
 ## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
@@ -199,8 +224,10 @@ func _lobby(others: PackedInt32Array) -> void:
 			if not seat in others and not seat in net.joining():
 				_links.erase(seat)
 				_picks.erase(seat)
+				_has.erase(seat)
 				_names.erase(seat)
 				_their_pings.erase(seat)
+		_tell_picks(others)
 		var lines := PackedStringArray(["Room code:  %s" % net.code])
 		for seat in others:
 			lines.append("Player %d %s   %s" % [seat + 1, "is in" if _links.get(seat, -1) == others.size() else "is connecting...",
@@ -228,7 +255,7 @@ func _lobby(others: PackedInt32Array) -> void:
 	if 0 in others:
 		_host_seen = true
 		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
-			_tell(0, {"links": others.size(), "fighter": fighter, "name": player_name, "ping": ping_ms})
+			_tell(0, {"links": others.size(), "fighter": fighter, "has": Array(has), "name": player_name, "ping": ping_ms})
 		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
 			quality(ping_ms), KEEP_IN_FRONT]
 	elif _host_seen:
@@ -252,6 +279,7 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 	if not _reopened and session.decided():
 		_reopen()
 	if _reopened and net.me == 0:
+		_tell_picks(others)
 		var now: int = Time.get_ticks_msec()
 		for seat in others:  # joined after the match, linked, silent: as in the lobby, he must not hold the rematch
 			if (not seat in _seats or _gone.has(seat)) and now - _heard.get_or_add(seat, now) > TIMEOUT_MS:
@@ -301,7 +329,8 @@ func _rematch() -> PackedInt32Array:
 func _again() -> void:
 	var ready: bool = net.joining().is_empty()
 	for seat in net.peers():
-		ready = ready and (seat in _live() or not _reopened or _links.get(seat, -1) == net.peers().size())
+		ready = ready and (seat in _live() or not _reopened or (_links.get(seat, -1) == net.peers().size()
+			and (net.me != 0 or (_read_all(has) and _read_all(_has.get(seat, []))))))
 	if ready:
 		_start(_rematch())
 	else:
@@ -488,9 +517,14 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 func _control(seat: int, msg: Dictionary) -> void:
 	if msg.get("ping") is float:
 		_their_pings[seat] = clampi(int(msg.ping), 0, 5000)
+	if seat == 0 and net.me != 0 and msg.get("picks") is Array:
+		var known: PackedStringArray = Sim.fighter_list()
+		room_picks = PackedStringArray((msg.picks as Array).slice(0, 8).filter(func(id: Variant) -> bool: return id is String and id in known))
+		return
 	if session == null:
 		if net.me == 0 and msg.get("links") is float:
 			_links[seat] = int(msg.links)
+			_has[seat] = (msg.has as Array).slice(0, 64) if msg.get("has") is Array else []
 			if msg.get("fighter") is String and msg.fighter in Sim.fighter_list():
 				_picks[seat] = msg.fighter
 			if msg.get("name") is String:

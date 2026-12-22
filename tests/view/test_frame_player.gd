@@ -53,6 +53,8 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 	for fighter in Sim.fighter_list():
 		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
 		var man := _json("res://art/frames/%s/%s.json" % [fighter, fighter])
+		if man.has("sheets"):
+			continue  # test_a_sheet_fighters_drawings_match_his_moves
 		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
 		for mv in moves.list:
 			var at := "%s %s" % [fighter, mv.name]
@@ -82,10 +84,55 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 	assert_true(bad.is_empty(), "\n".join(bad))
 
 
+## A fighter packed on sheets (tools/art/atlas/pack.py): every move of his has its animation, as long as the move, with a
+## drawing that comes on each hit's first frame or up to 2 before it (the ancestor's blow is no drawing of his), his trail is out by
+## then, and every drawing lies inside a sheet of at most 4096 px.
+func test_a_sheet_fighters_drawings_match_his_moves() -> void:
+	var bad := PackedStringArray()
+	var seen := 0
+	for fighter in Sim.fighter_list():
+		var man := _json("res://art/frames/%s/%s.json" % [fighter, fighter])
+		if not man.has("sheets"):
+			continue
+		seen += 1
+		var sizes := []
+		for file: String in man.sheets:
+			sizes.append(Vector2i((load("res://art/frames/%s/%s" % [fighter, file]) as Texture2D).get_size()))
+			assert_true(sizes[-1].x <= 4096 and sizes[-1].y <= 4096, "%s %s" % [fighter, file])
+		for anim: String in man.anims:
+			var e: Dictionary = man.anims[anim]
+			if e.rects.size() != int(e.frames) or e.at.size() != int(e.frames):
+				bad.append("%s %s: %d drawings, %d times" % [fighter, anim, e.rects.size(), e.at.size()])
+			for r: Array in e.rects:
+				if not Rect2i(Vector2i.ZERO, sizes[int(r[0])]).encloses(Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4]))):
+					bad.append("%s %s: %s is off its sheet" % [fighter, anim, r])
+		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
+		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
+		for mv in moves.list:
+			if mv == null or mv.name == "axe":  # the thrown weapon's own move
+				continue
+			var at := "%s %s" % [fighter, mv.name]
+			var e: Dictionary = man.anims.get(mv.name, {})
+			if e.is_empty():
+				bad.append(at + ": no animation")
+				continue
+			if int(e.len) != mv.len:
+				bad.append("%s: the animation is %d frames long, the move %d" % [at, int(e.len), mv.len])
+			for w: Array in _merged_windows(mv, true):
+				if not e.at.any(func(t: float) -> bool: return int(t) <= w[0] and int(t) >= w[0] - 2):
+					bad.append("%s: no drawing for the hit on frame %d" % [at, w[0]])
+				if slash.has(mv.name) and int(slash[mv.name].start) > w[0]:
+					bad.append("%s: the trail starts on frame %d, after the hit on %d" % [at, int(slash[mv.name].start), w[0]])
+	assert_gt(seen, 0, "the Warchief")
+	assert_true(bad.is_empty(), "\n".join(bad))
+
+
 ## Every fighter's strips load with no error, and none is over 4096 px a side (the limit of web and older GPUs).
 func test_every_strip_loads_and_fits_in_4096_px() -> void:
 	for fighter in Sim.fighter_list():
 		var dir := "res://art/frames/" + fighter
+		if _json("%s/%s.json" % [dir, fighter]).has("sheets"):
+			continue  # test_a_sheet_fighters_drawings_match_his_moves
 		var got := FramePlayer.load_strips(dir, _json("%s/%s.json" % [dir, fighter]))
 		assert_eq(got.errors, PackedStringArray(), fighter)
 		assert_gt(got.strips.size(), 50, fighter + ": his strips")
@@ -111,12 +158,12 @@ func test_a_broken_manifest_names_each_broken_strip() -> void:
 
 
 ## The move's hitbox windows as [first, last] frames, merged where they touch or overlap.
-static func _merged_windows(mv: Moves.Move) -> Array:
+static func _merged_windows(mv: Moves.Move, own := false) -> Array:
 	var out := []
 	for f in mv.len:
 		var on := false
 		for h in mv.hitboxes:
-			on = on or (f >= h.first and f <= h.last)
+			on = on or (f >= h.first and f <= h.last and not (own and h.ghost))
 		if on and not out.is_empty() and out[-1][1] == f - 1:
 			out[-1][1] = f
 		elif on:

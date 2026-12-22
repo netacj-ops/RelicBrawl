@@ -29,6 +29,7 @@ const MAX_IDS := 31  # the stale queue keeps id + 1 in 5 bits (Combat.push_stale
 
 var list: Array[Move] = []  # by id, or empty; null for a special he does not have
 var names := PackedStringArray(NAMES)  # by id: NAMES, then SPECIALS and his follow-ups when the file has "specials"
+var has_specials := false  # a value, not a call: every fighter asks it several times a step
 var taunt := 0  # the taunt's frames; 0 = none
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
 var errors := PackedStringArray()  # empty = good
@@ -212,6 +213,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		_read_grab(m.grab, data.grab, m.errors)
 	if m.errors.is_empty():
 		m.list = found
+		m.has_specials = found.size() > NAMES.size()
 	return m
 
 
@@ -275,10 +277,6 @@ static func check_id_count(count: int, errors: PackedStringArray) -> void:
 
 static func id_of(move_name: String) -> int:
 	return NAMES.find(move_name)
-
-
-func has_specials() -> bool:
-	return list.size() > NAMES.size()
 
 
 func is_empty() -> bool:

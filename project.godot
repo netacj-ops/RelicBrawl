@@ -12,7 +12,7 @@ config/features=PackedStringArray("4.7")
 
 window/size/viewport_width=960
 window/size/viewport_height=540
-window/stretch/mode="viewport"
+window/stretch/mode="canvas_items"
 window/stretch/scale_mode="fractional"
 
 [editor_plugins]

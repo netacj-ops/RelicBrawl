@@ -92,9 +92,11 @@ var bubbles: Array[ColorRect] = []  # the shield bubbles (art/shaders/shield_bub
 var dolls: Array[DollPlayer] = []
 var _doll_who := PackedStringArray()  # who each paper doll was built as; a stale one is the Gladiator
 var frames: Array[FramePlayer] = []
+var props: Array[FighterProps] = []  # what a fighter's own drawing does not hold (view/fighter_props.gd), or null
 var _phase := PackedFloat64Array()  # each fighter's place in his walk or run cycle (MVP §8.6), view only
 var _cycle := PackedStringArray()
 var _air_anim := PackedStringArray()  # the AIR animation shown and the sim frame it began on
+var _aerial: PackedStringArray = ["", "", "", "", "", "", "", ""]  # his last aerial, for its own landing
 var _air_from := PackedInt32Array()
 var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(): a drop is a double jump starting
 var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
@@ -196,6 +198,7 @@ func _ready() -> void:
 		drawn.set_light(StageView.info(stage_id).get("light", {}))
 		add_child(drawn)
 		frames.append(drawn)
+		props.append(null)
 	over.z_index = Doll.Z_SPAN * (MAX_PLAYERS + 1)
 	over.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	over.draw.connect(_draw_over)
@@ -434,6 +437,9 @@ func _set_stage(id: String) -> void:
 	camera.span = StageView.span(id)  # the causeway's art reaches 64 px past each side (the owner's option B)
 	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
 		drawn.set_light(StageView.info(id).get("light", {}))
+	for p in props:
+		if p != null:
+			p.set_light(StageView.info(id).get("light", {}))
 	_look()  # the new layers take the camera's view
 
 
@@ -483,14 +489,23 @@ func _go_online(code: String, link: Transport = null) -> void:
 	net = NetGame.new(files, Moves.from_file(), link, Bot.think.bind(Bot.Mode.FIGHT))
 	net.fighter = picks[0]  # this player's pick: the host's start message carries everyone's
 	net.player_name = PlayerNames.list[0]  # and his name, the same way
-	_warming = Sim.fighter_list()  # shortcut: every fighter, as the others' picks come only with the start; send them in the lobby if the roster grows
-	net.loading = true
+	net.has.clear()
+	_read_picks()
 	if code == "":
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 
 
+## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
+func _read_picks() -> void:
+	for id: String in PackedStringArray([net.fighter]) + net.room_picks:
+		if not id in net.has and not id in _warming:
+			_warming.append(id)
+			net.loading = net.session == null
+
+
 ## One online tick: this player's input comes from keyboard 1 and every seated gamepad, whichever fighter he is.
 func _net_tick() -> void:
+	_read_picks()
 	var memory: Dictionary = InputReader._attack.duplicate()
 	var stepped: bool = net.tick(InputReader.read_online(net.session != null and net.session.sim.fighters[net.session.local].hitlag > 0))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
@@ -613,6 +628,12 @@ func _show_fighters() -> void:
 			add_child(drawn)
 			frames[i].queue_free()
 			frames[i] = drawn
+			if props[i] != null:
+				props[i].queue_free()
+			props[i] = FighterProps.make(drawn)
+			if props[i] != null:
+				props[i].set_light(StageView.info(stage_id).get("light", {}))
+				add_child(props[i])
 		if _doll_who[i] != fighter:
 			var doll := DollPlayer.new(fighter)
 			doll.doll.z_index = dolls[i].doll.z_index
@@ -620,6 +641,9 @@ func _show_fighters() -> void:
 			dolls[i].doll.queue_free()
 			dolls[i] = doll
 			_doll_who[i] = fighter
+	FramePlayer.keep(sim.fighter_names + _warming)
+	if net != null:
+		net.has = PackedStringArray(Array(net.has).filter(func(id: String) -> bool: return id in sim.fighter_names))
 
 
 ## Reads the next of the _warming fighters' files (and the web's Sample copies) for WARM_USEC, at least one. Online the
@@ -630,9 +654,12 @@ func _warm_some() -> void:
 	while _warm_next():
 		if Time.get_ticks_usec() >= until:
 			return
-	_warming.clear()
 	if net != null:
+		for id in _warming:
+			if not id in net.has:
+				net.has.append(id)
 		net.loading = false
+	_warming.clear()
 
 
 func _warm_next() -> bool:
@@ -863,7 +890,12 @@ func _advance_phase(i: int) -> void:
 			_phase[i] = 0.0  # a new cycle; DASH into RUN keeps "run" and never gets here
 		_cycle[i] = c
 	if c != "" and f.vx * f.facing > 0 and _ground(i, c) > 0.0:
+		var was: float = _phase[i]
 		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
+		if c == "run":
+			var half: float = _cycle_frames(i, c) / 2.0
+			if floorf(was / half + 0.7) != floorf(_phase[i] / half + 0.7):  # a foot plants at 0.3 of each half
+				effects.foot_down(i, f)
 
 
 ## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
@@ -948,11 +980,17 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.AIR:
 			if f.stool_wait > 0 and f.vy < 0 and _has(i, "footstool_jump"):  # the spring off a head, over its 8 frames
 				return ["footstool_jump", float(Fighter.STOOL_WAIT - f.stool_wait) * _len(i, "footstool_jump") / Fighter.STOOL_WAIT, face, false]
+			if f.fast_fall != 0 and _has(i, "fastfall"):
+				return ["fastfall", t, face, false]
 			var air: String = "fall" if f.vy >= 0 else ("double_jump" if f.jumps_left == 0 and (jumped or _air_anim[i] == "double_jump") else "jump")
 			if _air_anim[i] != air:  # a double jump does not restart AIR's state_frame
 				_air_anim[i] = air
 				_air_from[i] = sim.frame
 			return [air, float(sim.frame - _air_from[i]), face, false]
+		S.LANDING when _states[i].y == S.AIR_ATTACK and _has(i, _aerial[i] + "_land"):
+			return [_aerial[i] + "_land", t * _len(i, _aerial[i] + "_land") / maxi(f.land_lag, 1), face, false]
+		S.LANDING when (_states[i].y == S.HELPLESS or _states[i].y == S.SPECIAL) and _has(i, "special_land"):
+			return ["special_land", t * _len(i, "special_land") / maxi(f.land_lag, 1), face, false]
 		S.LANDING:
 			var land: String = "landing_lag" if f.land_lag > f._t.heavy_landing_frames else "land"
 			return [land, t * _len(i, land) / maxi(f.land_lag, 1), face, false]
@@ -969,6 +1007,14 @@ func _anim(i: int, f: Fighter) -> Array:
 				return ["idle", t, face, false]
 			var aimed: String = "%s_%s" % [mv.name, Moves.AIM_NAMES[f.aim]]  # fair_up, fair_down: the same frames as fair
 			var strip: String = aimed if f.aim != Moves.Aim.STRAIGHT and _has(i, aimed) else mv.name
+			if f.state == S.AIR_ATTACK:
+				_aerial[i] = mv.name
+			if f.charging() and _has(i, strip + "_charge"):
+				return [strip + "_charge", float(f.charge), face, false]
+			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
+				strip += "_wall"
+			if f.state == S.SPECIAL and t < Fighter.HAUL_HANG and _has(i, strip + "_hang"):  # the hook has just bitten
+				strip += "_hang"
 			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
@@ -985,6 +1031,10 @@ func _anim(i: int, f: Fighter) -> Array:
 			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
 		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
 			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
+			if f.ground < 0 and _has(i, "hurt_spike") and absi(f.kb_angle - 27000) <= 4500:
+				return ["hurt_spike", t, face, true]
+			if f.ground < 0 and _has(i, "hurt_air"):
+				return ["hurt_air", t, face, true]
 			var hurt := "hurt_high" if absi(f.kb_angle - 9000) <= 2500 else ("hurt_low" if f.state_frame + f.stun >= 18 else "hit")
 			return [hurt if _has(i, hurt) else "hit", t, face, true]
 		S.TUMBLE:
@@ -1006,6 +1056,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			if _has(i, grab):  # drawn to the grab's own len (docs/handoff/grab-anims.md)
 				return [grab, minf(t, _len(i, grab) - 1), -face if f.grab_kind == 2 else face, false]
 			return ["jab1", minf(t, _len(i, "jab1") - 1), -face if f.grab_kind == 2 else face, false]
+		S.GRAB_HOLD when _has(i, "grab_pull"):  # he pulls them in, then holds: his hold moves
+			return ["grab_pull", t, face, false] if t < _len(i, "grab_pull") else ["grab_hold", t - _len(i, "grab_pull"), face, false]
 		S.GRAB_HOLD, S.GRAB_PUMMEL:
 			if _has(i, "grab_hold"):
 				return ["grab_pummel", minf(t, _len(i, "grab_pummel") - 1), face, false] if f.state == S.GRAB_PUMMEL else ["grab_hold", 0.0, face, false]
@@ -1020,14 +1072,18 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.HELD:
 			var holder: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 and f.partner <= sim.fighters.size() else null
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
-				return ["thrown", 0.0, face, false]
+				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
 				return ["held_hit", minf(float(holder.state_frame), _len(i, "held_hit") - 1), face, false]
-			return ["held", 0.0, face, false] if _has(i, "held") else ["idle", 0.0, face, false]
+			return ["held", t, face, false] if _has(i, "held") else ["idle", 0.0, face, false]
 		S.STOOLED:
 			return ["stooled", minf(t, _len(i, "stooled") - 1), face, false] if _has(i, "stooled") else ["crouch", t, face, false]
 		S.TREAD_FALL:
 			return ["tread_fall", minf(t, _len(i, "tread_fall") - 1), face, false] if _has(i, "tread_fall") else ["tumble", t, face, false]
+		S.RESPAWN when _has(i, "respawn"):
+			return ["respawn", t, face, false]
+		S.GRAB_RELEASE when _has(i, "grab_release"):
+			return ["grab_release", t, face, false]
 		S.GRAB_RELEASE:
 			return ["hit", t, face, false]
 		S.SHIELD_DROP:  # the parry is the shield pose inside the bubble; the rest of the drop is a stand
@@ -1044,12 +1100,24 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
 
 
+## Ledge drawings made round the stage's corner stay on it, not on his ground point, which the sim moves under them:
+## [x, y] from the corner, and the frame from which he is drawn at his own place again, never under the floor.
+func _at_corner(f: Fighter, corner: Array, t: float, pos: Vector2) -> Vector2:
+	var side: int = 0 if f.facing == 1 else 1
+	var at := Vector2(sim.stage.ledge_x(side), sim.stage.floor_y) / float(Fighter.SUB) * VIEW_SCALE
+	if corner.size() > 2 and t >= float(corner[2]):
+		return Vector2(pos.x, minf(pos.y, at.y))
+	return at + Vector2(float(corner[0]) * f.facing, float(corner[1]))
+
+
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
 func _place(i: int) -> void:
 	var drawn: FramePlayer = frames[i]
 	var doll: Doll = dolls[i].doll
 	drawn.visible = false
 	doll.visible = false
+	if props[i] != null:
+		props[i].hide_all()
 	if i >= count:
 		return
 	var f: Fighter = sim.fighters[i]
@@ -1066,6 +1134,8 @@ func _place(i: int) -> void:
 	if f.state == S.RESPAWN and not won:
 		pos.y -= Hud.respawn_lift(f)
 	pos *= VIEW_SCALE
+	if _drawn(i, anim) and frames[i].anims[anim].has("corner"):
+		pos = _at_corner(f, frames[i].anims[anim].corner, float(a[1]), pos)
 	if a[3]:
 		pos += effects.vibration(f)  # the victim's vibration in his freeze: 1-2 art px along the launch
 	var node: Node2D = doll
@@ -1085,6 +1155,10 @@ func _place(i: int) -> void:
 	var swap: Dictionary = alt_swap(i)
 	if show_frames:
 		drawn.set_alt(swap)
+		if props[i] != null and _drawn(i, anim):
+			props[i].show_for(f, pos, anim, a[1], frames[i].anims[anim], sim.frame)
+			if props[i].mist:
+				effects.mist(i, f)
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 
@@ -1111,6 +1185,7 @@ const ALTS := {
 		"oxblood": ["4f1a20", "621f25", "75242a", "802a2d", "8c3030", "953633", "9f3d37", "ab4740", "b8524a"],
 		"indigo": ["2b2f50", "303457", "363a5f", "3e4269", "474b74", "505480", "595e8c", "616797", "6a70a2"],
 		"olive": ["40401f", "484822", "515126", "5a5a2a", "63632f", "6a6a34", "72723a", "7f7f43", "8c8c4c"]},
+	"chief": {"hues": Vector2(22, 46) / 360.0, "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["cccc68"]},  # his buckskin, by hue: each times how bright it is drawn
 }
 
 
@@ -1130,12 +1205,13 @@ func alt_swap(i: int) -> Dictionary:
 	var ramp: String = _ramp(i, taken)
 	var from := PackedVector3Array()
 	var to := PackedVector3Array()
-	for k in (alt.from as Array).size():
-		var a := Color(alt.from[k])
-		var b := Color(alt[ramp][k])
+	for hex: String in alt.from:
+		var a := Color(hex)
 		from.append(Vector3(a.r, a.g, a.b))
+	for hex: String in alt[ramp]:
+		var b := Color(hex)
 		to.append(Vector3(b.r, b.g, b.b))
-	return {from = from, to = to}
+	return {from = from, to = to, hues = alt.get("hues", Vector2.ZERO)}
 
 
 ## Seat i's ramp: his own, or the first not `taken`.

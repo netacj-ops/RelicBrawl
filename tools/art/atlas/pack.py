@@ -6,7 +6,10 @@ The recipe names the cut drawings (<cut>/<move>_NN.png, all one canvas with one 
 "move: once|loop token*ticks ..."), `detail` (how much of the drawn size is kept, by averaging) and `height` (game px per
 drawn px, so his size on the stage never depends on `detail`). `names` gives a move's name in the game where it differs;
 several names may share one move. `pins` puts a drawing on the frame its hit is on (retime()). `lift` raises a move's
-drawings, in drawn px. `scenes` joins moves into one.
+drawings, in drawn px. `scenes` joins moves, or runs of their drawings (name[first:last]), into one; `loops` names those that
+repeat. `loose` adds pieces the list does not name (his axe in flight): [loop|once, drawings, ticks each], placed
+by the picture's `middle`. `corner` is for drawings made round the stage's corner (view/main.gd _at_corner()): [x, y, until], the ground point's
+place right of and under the corner in px of the screen's 960x540, up to frame `until`.
 Every drawing is scaled on the same grid from the ground point, so nothing shimmers; equal drawings are stored once.
 view/frame_player.gd reads the manifest: "rects" is [sheet, x, y, w, h, left, top] a drawing, left and top from the ground point.
 """
@@ -77,10 +80,14 @@ def main(recipe: Path) -> None:
     keep: dict[bytes, int] = {}
     arts, anims = [], {}
     lifts = r.get("lift", {})
+    for name, (kind, count, ticks) in r.get("loose", {}).items():
+        moves[name] = (kind == "loop", [float(ticks)] * count)
+    gone = [f"{m}_{i:02d}" for m, (_, t) in moves.items() for i in range(1, len(t) + 1) if not (Path(r["cut"]) / f"{m}_{i:02d}.png").exists()]
+    assert not gone, f"not cut yet: {gone}"
     for move, (loop, ticks) in moves.items():
-        ids = []
+        ids, point = [], r["middle"] if move in r.get("loose", {}) else ground
         for i in range(1, len(ticks) + 1):
-            a, g = shrink(Image.open(Path(r["cut"]) / f"{move}_{i:02d}.png"), detail, ground)
+            a, g = shrink(Image.open(Path(r["cut"]) / f"{move}_{i:02d}.png"), detail, tuple(point))
             up = lifts.get(move, 0) * detail
             assert up == int(up), f"{move}: the lift is no whole kept px"
             ys, xs = np.nonzero(a[..., 3])
@@ -99,13 +106,18 @@ def main(recipe: Path) -> None:
             ids.append(keep[key])
         starts = np.concatenate([[0], np.cumsum(ticks)])
         anims[move] = {"frames": len(ids), "at": [round(float(s), 2) for s in starts[:-1]], "len": max(1, round(float(starts[-1]))), "loop": loop, "ids": ids}
+    scenes = {}
     for name, parts in r.get("scenes", {}).items():
         at, ids, t = [], [], 0.0
         for p in parts:
-            at += [round(t + s, 2) for s in anims[p]["at"]]
-            ids += anims[p]["ids"]
-            t += anims[p]["len"]
-        anims[name] = {"frames": len(ids), "at": at, "len": round(t), "loop": False, "ids": ids}
+            move, _, run = p.rstrip("]").partition("[")
+            e = anims[move]
+            first, last = map(int, run.split(":")) if run else (1, e["frames"])
+            starts = e["at"] + [e["len"]]
+            at += [round(t + s - starts[first - 1], 2) for s in starts[first - 1:last]]
+            ids += e["ids"][first - 1:last]
+            t += starts[last] - starts[first - 1]
+        scenes[name] = {"frames": len(ids), "at": at, "len": round(t), "loop": name in r.get("loops", []), "ids": ids}
     spots, sheets = place([(b.shape[1], b.shape[0]) for b, _ in arts])
     out = ROOT / "art/frames" / r["fighter"]
     out.mkdir(parents=True, exist_ok=True)
@@ -115,10 +127,10 @@ def main(recipe: Path) -> None:
     for (box, _), (s, x, y) in zip(arts, spots):
         pages[s][y:y + box.shape[0], x:x + box.shape[1]] = box
     for s, page in enumerate(pages):
-        Image.fromarray(page).save(out / f"sheet_{s}.png", optimize=True)
+        Image.fromarray(page).save(out / f"sheet_{s}.png")
     names = r.get("names", {})
     final = {}
-    for move, e in anims.items():
+    for move, e in [*anims.items(), *scenes.items()]:
         ids = e.pop("ids")
         e["rects"] = [[spots[k][0], spots[k][1], spots[k][2], arts[k][0].shape[1], arts[k][0].shape[0], *arts[k][1]] for k in ids]
         for name in names.get(move, [move]):
@@ -128,6 +140,10 @@ def main(recipe: Path) -> None:
         gaps = np.diff(e["at"] + [e["len"]])
         if gaps.min() < 1:
             print(f"{name}: drawings under 1 frame: {[int(i) + 1 for i in np.nonzero(gaps < 1)[0]]}")
+    for name, corner in r.get("corner", {}).items():
+        final[name] = dict(final[name], corner=corner)
+    for name, step in r.get("steps", {}).items():  # view px of ground a drawing of the walk and run covers (view/main.gd _advance_phase())
+        final[name] = dict(final[name], ground=step)
     man = {"zoom": round(zoom, 6), "sheets": [f"sheet_{s}.png" for s in range(len(pages))], "art_source": r["art_source"], "anims": final}
     text = ",\n".join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in final.items())
     head = json.dumps({k: v for k, v in man.items() if k != "anims"}, ensure_ascii=False)[:-1]

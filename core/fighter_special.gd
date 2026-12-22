@@ -13,7 +13,7 @@ const LINE_HIGH := 8000
 ## A waiting Special press by the left stick (or the Special stick): side, up, down, else neutral. False if he has no
 ## such special, or it is spent until he lands. `only_up`: out of a shield or a jumpsquat. `side_too`: the early dash.
 func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
-	if not _moves.has_specials() or not _waiting(InputFrame.SPECIAL):
+	if not _moves.has_specials or not _waiting(InputFrame.SPECIAL):
 		return false
 	var aimed: bool = smash_dir > TILT_AIM
 	var side: bool = absi(_sx) >= (AIM_STICK if aimed else SPECIAL_SIDE)

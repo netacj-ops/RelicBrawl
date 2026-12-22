@@ -101,6 +101,13 @@ static func warm(warrior: String) -> void:
 		pass
 
 
+## Lets go of every fighter's art but these: with twenty fighters of 150 MB each it cannot all stay.
+static func keep(warriors: PackedStringArray) -> void:
+	for folder: String in _cache.keys():
+		if not folder in warriors:
+			_cache.erase(folder)
+
+
 ## Loads the next of a warrior's strips and slash sheets still unread, one file, so a caller can spread them over
 ## frames; false once none is left.
 static func warm_next(warrior: String) -> bool:
@@ -227,6 +234,7 @@ func set_alt(swap: Dictionary) -> void:
 		m.set_shader_parameter("alt_count", (swap.get("from", PackedVector3Array()) as PackedVector3Array).size())
 		m.set_shader_parameter("alt_from", swap.get("from", PackedVector3Array()))
 		m.set_shader_parameter("alt_to", swap.get("to", PackedVector3Array()))
+		m.set_shader_parameter("alt_hues", swap.get("hues", Vector2.ZERO))
 
 
 ## Whether he stands on something this frame: the contact shadow shows only then.
@@ -249,7 +257,7 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 ## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles). `clock`: the sim
 ## frame the tremble follows, so it stops with the sim; left out (-1), the engine's physics frame as before.
 ## `with_slash`: only a real move (ATTACK, AIR_ATTACK) not charging shows its slash; the grab, hold, pummel and throw
-## borrow jab1 and the tilts' frames, and a held smash charge would freeze a cell (attack audit #24, #54).
+## borrow jab1 and the tilts' frames (but "any": a trail made for his own grab, throw or special), and a held smash charge would freeze a cell (attack audit #24, #54).
 func play(anim: String, t: int, charging := false, with_slash := true, clock := -1) -> bool:
 	if strip(anim) == null:
 		return false
@@ -269,7 +277,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
 		var s: Dictionary = _slashes.get(anim, {})
 		var k: int = t - int(s.get("start", 0))
-		slash.visible = with_slash and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
+		slash.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks)
 		if slash.visible:
 			slash.texture = _slash_tex(s)
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))

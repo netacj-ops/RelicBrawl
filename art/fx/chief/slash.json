@@ -1,0 +1,491 @@
+{
+ "_note": "The Warchief's axe trails from pixelfx's sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.",
+ "slash": {
+  "jab1": {
+   "file": "jab1.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 2
+  },
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 3
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 5
+  },
+  "ftilt": {
+   "file": "ftilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 5
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 13,
+   "ticks": 1,
+   "start": 4
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 5
+  },
+  "dash_attack": {
+   "file": "dash_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 8
+  },
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 20,
+   "ticks": 1,
+   "start": 11,
+   "cols": 16
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 8,
+   "cols": 16
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 20,
+   "ticks": 1,
+   "start": 7,
+   "cols": 16
+  },
+  "getup_attack": {
+   "file": "getup_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 18
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 18,
+   "ticks": 1,
+   "start": 2,
+   "cols": 16
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 5
+  },
+  "bair": {
+   "file": "bair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 15,
+   "ticks": 1,
+   "start": 5
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 23,
+   "ticks": 1,
+   "start": 2,
+   "cols": 16
+  },
+  "dair": {
+   "file": "dair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 5,
+   "cols": 16
+  },
+  "chop": {
+   "file": "chop.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 3,
+   "any": true
+  },
+  "chop_air": {
+   "file": "chop_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 6,
+   "any": true
+  },
+  "over": {
+   "file": "over.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 18,
+   "cols": 16,
+   "any": true
+  },
+  "nspecial": {
+   "file": "nspecial.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 6,
+   "ticks": 1,
+   "start": 14,
+   "any": true
+  },
+  "nspecial_air": {
+   "file": "nspecial_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 13,
+   "any": true
+  },
+  "throw_f": {
+   "file": "throw_f.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 9,
+   "any": true
+  },
+  "throw_b": {
+   "file": "throw_b.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 18,
+   "any": true
+  },
+  "throw_u": {
+   "file": "throw_u.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 12,
+   "any": true
+  },
+  "throw_d": {
+   "file": "throw_d.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 8,
+   "any": true
+  },
+  "grab": {
+   "file": "grab.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 4,
+   "any": true
+  },
+  "grab_dash": {
+   "file": "grab_dash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "grab_pivot": {
+   "file": "grab_pivot.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "anc_fsmash": {
+   "file": "anc_fsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 7,
+   "any": true
+  },
+  "anc_usmash": {
+   "file": "anc_usmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 3,
+   "any": true
+  },
+  "anc_dsmash": {
+   "file": "anc_dsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 4,
+   "any": true
+  },
+  "anc_answer": {
+   "file": "anc_answer.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 12,
+   "ticks": 1,
+   "start": 13,
+   "any": true
+  },
+  "axe_spin": {
+   "file": "axe_spin.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 2,
+   "start": 0,
+   "any": true
+  }
+ }
+}

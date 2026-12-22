@@ -105,6 +105,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
 	var threat: bool = near >= 0
 	var a: Fighter = sim.fighters[near] if threat else t
+	if f._moves.has_specials:
+		var special: int = _special(sim, me, t, dx, dy, toward, dice, press, threat and not safe, room)
+		if special != -1:
+			return special
 	if f.state in ACT_STATES and threat and dice < 35:
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)
 	if f.state in ACT_STATES and threat and dice < 45:  # decision 164: sometimes a spot dodge or a roll away instead
@@ -185,6 +189,32 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var hold: bool = f.state == S.DASH or f.state == S.RUN
 		return InputFrame.pack(0, 127 * signi(dx), 0) if hold or fresh else N
 	return InputFrame.pack(0, 80 * signi(dx), 0)
+
+
+## His specials by what his moves file gives them: a counter at a swing, a thrown weapon from afar, a run in from the middle
+## that ends in its Attack or runs to its own end. -1: none now.
+## shortcut: a special with none of these parts is not used but for the way home; add its rule here with its fighter.
+static func _special(sim: Sim, me: int, t: Fighter, dx: int, dy: int, toward: int, dice: int, press: bool, threat: bool, room: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	if f.state == S.SPECIAL:
+		var now: Moves.Move = f._moves.get_move(f.move)
+		if now.branch[0] >= 0 and dice < 50 and absi(dx) <= 40 and dx * f.facing > 0:
+			return _tap(press, InputFrame.ATTACK, 0, 0)
+		return N
+	if f.ground < 0 or not f.state in ACT_STATES or absi(dy) > 24 or t.state == S.RESPAWN or t.state == S.OUT:
+		return -1
+	var by: Array[Moves.Move] = []
+	for slot in 4:
+		by.append(f._moves.get_move(Moves.NAMES.size() + slot))
+	if threat and by[3] != null and by[3].counter != Moves.NONE and dice >= 45 and dice < 52 and f.facing == toward:
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
+	if threat or f.facing != toward or t.invincible():
+		return -1
+	if by[0] != null and by[0].shot >= 0 and f.shot == 0 and absi(dx) >= 80 and absi(dx) <= 180 and dice >= 80:
+		return _tap(press, InputFrame.SPECIAL, 0, 0)
+	if by[1] != null and by[1].branch[0] >= 0 and absi(dx) >= 60 and absi(dx) <= 110 and dice >= 62 and dice < 72 and room >= 2 * AERIAL_ROOM:
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	return -1
 
 
 ## Rule 8a: lying, it waits up to 15 frames after the bound, then takes a getup option: with the target near, the

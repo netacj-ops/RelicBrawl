@@ -179,7 +179,7 @@ static func change(host: Node, from: String, to: String) -> Transition:
 	return null if how.is_empty() else play(host, how[0], how[1])
 
 
-## Never awaited; nothing waits on it. One 960 x 540 read of the last frame (headless has none: it plays without).
+## Never awaited; nothing waits on it. One read of the last frame, at the window's size (headless has none: it plays without).
 static func play(host: Node, k: Kind, direction := 1) -> Transition:
 	var made := Transition.new()
 	made.kind = k
@@ -210,6 +210,8 @@ static func smooth(u: float) -> float:  # a slow start and a settle
 func _ready() -> void:
 	layer = 60  # over every screen
 	_old.texture = shot
+	_old.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # the frame is the window's size, the screen 960 x 540
+	_old.size = StageView.SCREEN
 	_old.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_old.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_old.visible = shot != null

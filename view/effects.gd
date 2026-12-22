@@ -49,6 +49,40 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 	"getup_attack"]
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [13, 14], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
+## The fighters with dust under every fast step and a gleam on a charged smash (the owner: the Warchief first, then all).
+const LIVELY: PackedStringArray = ["chief"]
+const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
+const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
+## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
+const KICKS := {
+	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
+	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
+	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", SOFT], [21, -3, "land_dust", SOFT]],
+	"chief/dsmash": [[9, 26, "land_dust", 0], [14, -10, "dash_dust", SOFT], [20, -26, "land_dust", SOFT]],
+	"chief/getup_attack": [[18, -8, "dash_dust", SOFT]], "chief/nspecial": [[15, 14, "dash_dust", SOFT]],
+	"chief/sspecial": [[1, -3, "dash_dust", 0], [10, -3, "dash_dust", SOFT], [22, -3, "dash_dust", SOFT]],
+	"chief/chop": [[8, 17, "land_dust", 0]], "chief/stop": [[1, 8, "dash_dust", 0]], "chief/touch": [[14, -6, "dash_dust", SOFT]],
+	"chief/over": [[24, 27, "land_dust", 0]],
+	"chief/throw_f": [[12, -3, "dash_dust", SOFT]], "chief/throw_b": [[9, -6, "land_dust", SOFT]], "chief/throw_d": [[18, -5, "land_dust", SOFT]],
+	"chief/grab_dash": [[7, -4, "dash_dust", SOFT]], "chief/grab_pivot": [[7, 4, "dash_dust", SOFT]],
+}
+## Sounds on a move's own frames, beside its swish: a two-blow move's second, what a special does: [frame, slot, dB].
+const CUES := {
+	"chief/ftilt": [[12, "whiff_light", 2.0]], "chief/fsmash": [[22, "whiff_heavy", 4.0]], "chief/usmash": [[15, "whiff_heavy", 4.0]],
+	"chief/dsmash": [[18, "whiff_heavy", 4.0]], "chief/nair": [[12, "whiff_light", 2.0]],
+	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
+	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
+	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
+	"chief/answer": [[6, "whiff_heavy", 4.0], [10, "thump", 0.0]],
+}
+## Where a charged smash gleams, on his two axes by turns: view px from his ground point.
+const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
+	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)]}
+const STEEL := Color("c8d4e4")
+const PALE := Color("d8e4ec")  # the ancestors'
+const COUP_AT := Vector2(0, -44)  # his belt
+const AXE_BITES: PackedInt32Array = [14, 30]  # the frames of a thrown axe's flight its edge comes round to the front
+const AXE_TURN := 16
 
 var colours: Array[Color] = []  # player colours, set by main.gd
 var stage: Stage  # set by main.gd: no dust where there is no floor
@@ -68,6 +102,8 @@ var _alive := 0  # fighters with a stock left at this step
 var _was: PackedInt32Array = []  # each fighter's state at the last step: a dash or a skid is no event
 var _was_f: PackedInt32Array = []  # and his state_frame: a re-dash starts DASH again from 0
 var _was_ff: PackedInt32Array = []  # and his fast_fall: the glint shows as one starts
+var _was_line: PackedInt32Array = []  # what his hook had bitten
+var _was_shot: PackedInt32Array = []  # his thrown axe's age
 var sound := Sfx.new()  # the fight's sounds: takes, pitch, level and pan per play
 var names := PackedStringArray()  # who each player is, set by main.gd: the Gladiator's bronze, the Ronin's steel
 var _frame := -1  # the sim frame being stepped: it picks each sound's take
@@ -175,6 +211,25 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("clank", 3.0, -1, at)
 				if _sheet("clank", at):
 					_sync(int(e.get("target", -1)), 8, lag)
+			"shot_hit":  # the bite's own spark and sound come with its "hit"
+				pass
+			"shot_end":  # a wall or a floor
+				_play("clank", -8.0, int(e.player), at)
+				_sheet("rebound", at)
+			"shot_clank":
+				_play("clank", 0.0, int(e.player), at)
+				_sheet("clank", at)
+			"shot_back":  # his ancestor gives it back
+				_play("grab", -8.0, int(e.player), at)
+				if int(e.player) < fighters.size():
+					_gleam(int(e.player), fighters[int(e.player)], Vector2(-40, -44), PALE)
+			"coup":  # the quiet hit: a pat and one gleam at his palm, no spark, no shake
+				_play("footstool", -8.0, int(e.player), at)
+				_twinkle(int(e.player), at, PALE)
+			"counter":  # the hafts take the blow
+				_play("parry", 0.0, int(e.player), at)
+				if _sheet("clank", at):
+					_fx[-1].scale = 0.7
 			"rebound", "grab_clash", "release":
 				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
@@ -282,6 +337,9 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var who: int = int(e.get("attacker", -1))
 	var drop := 6.0 if int(e.damage) == 0 else 0.0
 	if e.has("move"):  # a sword: a quiet second swish, then the bronze or the steel. No fist.
+		var by: Fighter = fighters[who] if who >= 0 and who < fighters.size() else null
+		if by != null and by.state == Fighter.State.SPECIAL and _doing(by) == "touch":
+			return  # the "coup" event shows it
 		var slot := _slash_slot(int(e.move))
 		var heavy := slot == "whiff_heavy"
 		_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
@@ -367,7 +425,7 @@ var _slash_at: Dictionary = {}  # "gladiator/jab1" -> the trail's first state_fr
 
 ## The frame the drawn trail starts. A move with no sheet swings on frame 0.
 func _slash_start(i: int, move_id: int) -> int:
-	if move_id < 0 or move_id >= Moves.NAMES.size():
+	if move_id < 0 or move_id >= Moves.NAMES.size():  # a special's sounds are in CUES
 		return 0
 	var who := _kind(i)
 	var key := "%s/%s" % [who, Moves.NAMES[move_id]]
@@ -419,10 +477,104 @@ func _sheet(fx_name: String, at: Vector2, colour := Color.WHITE, angle := 0.0, f
 		return false
 	var s: Dictionary = sheets[fx_name]
 	if _fx.size() >= MAX_FX:
-		_fx.pop_front()
+		var dust: int = _fx.find_custom(func(fx: Dictionary) -> bool: return fx.has("dust"))
+		_fx.remove_at(maxi(dust, 0))
 	_fx.append({kind = fx_name, at = at, age = 0, life = s.frames * s.ticks, colour = colour, angle = angle,
 		flip = flip, key = _key})
 	return true
+
+
+## A lively fighter's dust: from cell `first`, on a floor only, at most DUST_MAX of his at once.
+func _puff(i: int, f: Fighter, ahead: float, fx_name: String, first := SOFT) -> void:
+	if f.ground < 0 or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)):
+		return
+	var mine := _fx.filter(func(fx: Dictionary) -> bool: return fx.get("dust", -1) == i)
+	if mine.size() >= DUST_MAX:
+		_fx.erase(mine[0])
+	if _sheet(fx_name, Vector2(f.x, f.y) / Fighter.SUB + Vector2(ahead * f.facing, 0.0), Color(1, 1, 1, 0.7 if first > 0 else 1.0), 0.0, f.facing):
+		_fx[-1].dust = i
+		if first > 0:
+			_fx[-1].age = first * int(sheets[fx_name].ticks)
+			_fx[-1].life = mini(int(_fx[-1].life), int(_fx[-1].age) + 20)
+
+
+## A foot of a lively fighter's run comes down (main.gd's run cycle).
+func foot_down(i: int, f: Fighter) -> void:
+	if LIVELY.has(_kind(i)):
+		_puff(i, f, -BACK_FOOT, "dash_dust")
+
+
+## The thin mist at his ancestor's feet as that one comes or goes.
+func mist(i: int, f: Fighter) -> void:
+	if f.ground >= 0 and _sheet("mist_pale", Vector2(f.x, f.y) / Fighter.SUB, Color.WHITE, 0.0, f.facing):
+		_fx[-1].dust = i
+		_play("jump", -14.0, i, _fx[-1].at)
+
+
+## One small twinkle a fighter at a time, at a world point, or `off` view px from his ground point.
+func _twinkle(i: int, at: Vector2, colour: Color) -> void:
+	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.get("gleam", -1) != i)
+	if _sheet("shield_twinkle", at, colour):
+		_fx[-1].gleam = i
+
+
+func _gleam(i: int, f: Fighter, off: Vector2, colour: Color) -> void:
+	_twinkle(i, Vector2(f.x, f.y) / Fighter.SUB + Vector2(off.x * f.facing, off.y) * ART, colour)
+
+
+## The name of what he does, for KICKS and CUES: his move, his grab or his throw; "" for none.
+func _doing(f: Fighter) -> String:
+	match f.state:
+		Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL:
+			return f._moves.names[f.move] if f.move >= 0 and f.move < f._moves.names.size() else ""
+		Fighter.State.GRAB:
+			return ["grab", "grab_dash", "grab_pivot"][clampi(f.grab_kind, 0, 2)]
+		Fighter.State.THROW:
+			return "throw_" + Moves.THROW_DIRS[clampi(f.grab_kind, 0, 3)]
+	return ""
+
+
+## What a lively fighter adds to the shared dust: under his jump, his rolls and his moves, the gleams of a charge and of
+## the coup he holds, his hook's bite and his thrown axe.
+func _lively(i: int, f: Fighter, frame: int) -> void:
+	const S := Fighter.State
+	if f.state != _was[i]:
+		match f.state:
+			S.JUMPSQUAT:
+				_puff(i, f, 0.0, "footstool_puff")
+			S.ROLL_F, S.ROLL_B, S.GETUP_ROLL_F, S.GETUP_ROLL_B, S.SPOT_DODGE, S.LEDGE_ROLL:
+				_puff(i, f, 0.0, "dash_dust")
+			S.IDLE:
+				if _was[i] in [S.ROLL_F, S.ROLL_B, S.GETUP_ROLL_F, S.GETUP_ROLL_B, S.LEDGE_ROLL, S.LEDGE_CLIMB]:
+					_puff(i, f, 0.0, "dash_dust")
+	var doing := _doing(f)
+	var key := "%s/%s" % [_kind(i), doing]
+	if doing != "" and not f.charging() and (f.state_frame != _was_f[i] or f.state != _was[i]):
+		for k: Array in KICKS.get(key, []):
+			if f.state_frame == k[0]:
+				_puff(i, f, k[1], k[2], k[3])
+		for c: Array in CUES.get(key, []):
+			if f.state_frame == c[0]:
+				_play_once(c[1], c[2], i, f, frame, c[0])
+		if doing == "kick" and f.state_frame == 2 and _sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(15.0 * f.facing, -16.0),
+				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
+			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
+	if f.charging() and GLEAMS.has(key) and f.charge % (12 if f.charge < f._t.charge_max * 2 / 3 else 8) == 1:
+		_gleam(i, f, GLEAMS[key][f.charge / 8 % 2], PALE if f.ghost == 1 else STEEL)
+	elif f.coup > 0 and f.coup < Fighter.COUP_FRAMES and f.coup % (40 if f.coup > 60 else 15) == 0 and f.hitlag == 0:
+		_gleam(i, f, COUP_AT, PALE)
+	if f.line != 0 and _was_line[i] == 0:  # the hook bites: a chip flies, grit falls
+		var hook := Vector2(f.hook_x, f.hook_y) / Fighter.SUB
+		_play("metal_tick", 0.0, i, hook)
+		_play("clank", -8.0, i, hook)
+		_sheet("rebound", hook, Color(1, 1, 1, 0.8), 0.0, f.facing)
+		_sheet("edge_slip", hook, Color(1, 1, 1, 0.7), 0.0, f.facing)
+	if f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
+		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
+		if AXE_BITES.has(f.shot_age):
+			_twinkle(i, axe + Vector2(6.0 * f.shot_dir, 0.0), STEEL)
+		if f.shot_age % AXE_TURN == 1:
+			_play("whiff_light", -8.0, i, axe)
 
 
 ## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: behind the back foot when a dash
@@ -433,10 +585,14 @@ func _dust(fighters: Array, frame := -1) -> void:
 		_was.resize(fighters.size())
 		_was_f.resize(fighters.size())
 		_was_ff.resize(fighters.size())
+		_was_line.resize(fighters.size())
+		_was_shot.resize(fighters.size())
 		for i in fighters.size():
 			_was[i] = fighters[i].state
 			_was_f[i] = fighters[i].state_frame
 			_was_ff[i] = fighters[i].fast_fall
+			_was_line[i] = fighters[i].line
+			_was_shot[i] = fighters[i].shot_age
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		if f.state != _was[i] or (f.state == Fighter.State.DASH and f.state_frame < _was_f[i]):
@@ -470,6 +626,10 @@ func _dust(fighters: Array, frame := -1) -> void:
 				tr.left -= 1
 				if _sheet(_pick(["launch_puff"], tr.who) if SMOKE_DENSE else "launch_puff", body):
 					_fx[-1].key = tr.key  # a wrong guess's young puffs go with its spark
+		if LIVELY.has(_kind(i)):
+			_lively(i, f, frame)
+		_was_line[i] = f.line
+		_was_shot[i] = f.shot_age
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
 		_was_ff[i] = f.fast_fall
@@ -477,9 +637,9 @@ func _dust(fighters: Array, frame := -1) -> void:
 
 ## A state's sound, once for fighter i entering it on a given sim frame: online a rollback re-steps the frames and
 ## can show him entering it again (the events are kept to once by net/rollback.gd take_events). frame -1: always.
-func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int) -> void:
+func _play_once(slot: String, db: float, i: int, f: Fighter, frame: int, cue := 0) -> void:
 	if frame >= 0:
-		var key := [slot, i, frame - f.state_frame]
+		var key := [slot, i, frame - f.state_frame + cue]
 		if _heard.has(key):
 			return
 		_heard[key] = true
@@ -531,6 +691,8 @@ func clear() -> void:
 	_was.clear()
 	_was_f.clear()
 	_was_ff.clear()
+	_was_line.clear()
+	_was_shot.clear()
 	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one
 	_shakes.clear()
 	_trails.clear()
@@ -552,7 +714,7 @@ func _draw() -> void:
 		if fx.has("aim"):
 			k = mini(int(fx.age) / int(s.ticks) * 2, int(s.frames) - 1)
 		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
-		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * spark_scale(fx))
+		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * spark_scale(fx) * float(fx.get("scale", 1.0)))
 		var src := Rect2(cell.x * k, y, cell.x, cell.y)
 		if fx.has("aim"):  # the dark edge: the cell's shape in ink, a px out each way, under it
 			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:

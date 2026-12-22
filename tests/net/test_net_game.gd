@@ -419,7 +419,7 @@ func test_every_peer_holds_the_same_start_frames() -> void:
 func test_a_slow_link_between_two_guests_raises_the_delay() -> void:
 	_open(3)
 	_run(60)
-	_games[0]._control(2, {"links": 2.0, "fighter": "gladiator", "ping": 250.0})  # guest 3 to guest 2: 250 ms
+	_games[0]._control(2, {"links": 2.0, "fighter": "gladiator", "has": ["gladiator"], "ping": 250.0})  # guest 3 to guest 2: 250 ms
 	_games[0].confirm()
 	_run(30)
 	for g in _games:
@@ -605,3 +605,30 @@ func test_the_ping_leaves_out_the_tick_waits() -> void:
 	g._pings.clear()
 	g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - 5), false)
 	assert_eq(g._pings[1], 0, "never below 0")
+
+
+## Only the picked fighters' art is read (twenty fighters do not fit in memory): the host tells everyone who is picked,
+## and the match waits until every player has read all of them.
+func test_the_start_waits_until_everyone_has_read_the_picked_fighters() -> void:
+	_open(3)
+	_games[1].fighter = "ronin"
+	_games[2].fighter = "knight"
+	for g in _games:
+		g.has = PackedStringArray([g.fighter])
+	_run(90)
+	for g in _games:
+		var told := Array(g.room_picks)
+		told.sort()
+		assert_eq(told, ["gladiator", "knight", "ronin"], "seat %d is told who is picked" % g.net.me)
+	assert_false(_games[0].can_start(), "nobody has read the others' fighters")
+	_games[0].has = _games[0].room_picks
+	_games[1].has = _games[1].room_picks
+	_run(60)
+	assert_false(_games[0].can_start(), "seat 2 has not")
+	_games[2].has = _games[2].room_picks
+	_run(60)
+	assert_true(_games[0].can_start())
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "ronin", "knight"]), "seat %d" % g.net.me)
