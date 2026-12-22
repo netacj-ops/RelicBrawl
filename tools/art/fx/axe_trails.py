@@ -55,7 +55,7 @@ SWINGS = {
     "throw_d": (LIGHT, ["3f 4u 5f 6f"]),
     "grab": (LIGHT, ["2u 3f 4f 5f"]),
     "grab_dash": (LIGHT, ["3f 4f 5f 6f"]),
-    "grab_pivot": (LIGHT, ["2b 3b 4b 5b"]),
+    "grab_pivot": (LIGHT, ["2f 3f 4f 5f"]),
 }
 CLUB = {  # the ancestor's, a pale ramp: the club's point by hand (redesigns/chief/FX_PLAN.md 63, 64)
     "anc_fsmash": ["2=-42,-88 3=-20,-85 4=23,-83 5=44,-82 6=63,-53 7=47,-13"],
