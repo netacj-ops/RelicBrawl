@@ -2253,7 +2253,7 @@ No credits spent and nothing generated or redrawn here: cropped and reduced from
 
 ## The Warchief's fighting art (2026-12-21)
 
-`art/frames/chief/` (`sheet_0.png` to `sheet_2.png`, `chief.json`): about 940 drawings of him, his ancestor, his axe and his hook, from the design picture `warrior_chief.png`. **AI art**: drawn by an image model run by the supervisor's workers, picked, cut and cleaned by hand-written scripts (`D:/RelicBrawl-work/redesigns/chief/`, outside the repo, with the prompts and the pick of each move in `moves.txt`), then packed by `tools/art/atlas/pack.py` from `tools/art/atlas/chief.json`. Not redrawn, blended or morphed on the way.
+`art/frames/chief/` (`sheet_0.png` to `sheet_2.png`, `chief.json`): about 940 drawings of him, his ancestor, his axe and his hook, from the design picture `warrior_chief.png`. **AI art**: drawn by the supervisor's workers on 21 and 22 December with Google's Nano Banana 2.1 (shown as Gemini 3.1 Nano Banana 2 on Firefly's page from 22 December), partly in Adobe Firefly and partly in Google Flow; how his small stock head (`art/ui/portraits/hud/chief_stock.png`) was made is not recorded. Picked, cut and cleaned by hand-written scripts (`D:/RelicBrawl-work/redesigns/chief/`, outside the repo, with the prompts and the pick of each move in `moves.txt`), then packed by `tools/art/atlas/pack.py` from `tools/art/atlas/chief.json`. Not redrawn, blended or morphed on the way.
 
 His trails (`art/fx/chief/`, `tools/art/fx/axe_trails.py`) and the launch smoke and pale mist (`art/fx/launch_puff.png`, `mist_pale.png`, `tools/art/fx/puffs.py`) are **not** AI art: pixelfx's own frames, bent along his axes' path or recoloured (`art/fx/CREDITS_pixelfx.txt`).
 
