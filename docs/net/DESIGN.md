@@ -250,7 +250,7 @@ cd build/online && cf deploy web          # Worker relic-brawl-online; build/onl
 # The rooms Worker
 cd net/worker && npm install && cf deploy  # Worker relic-brawl-rooms; cf dev --port 8787 runs it locally
 # 2 to 4 games against each other, headless: [page URL] [seconds] [players] [drop]
-cd build/online && python -m http.server 8765 --bind 127.0.0.1 --directory web
+python tools/net/serve_web.py 8765 build/online/web
 node tools/net/two_tab_test.mjs "" 60 4 drop    # 4 games, the last closes halfway; "" = the local servers,
                                                # or pass https://relic-brawl-online...workers.dev/index.html
 ```

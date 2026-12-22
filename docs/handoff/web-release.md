@@ -5,8 +5,10 @@ First deployed 2026-12-08 from commit c5a6e41; since then re-deployed from a cle
 
 ## What it is
 
-- Godot 4.7.2 Web export, preset "Web" in `export_presets.cfg` (preset.1). Single-threaded
-  (`variant/thread_support=false`), so it needs no COOP/COEP headers. Web uses the Compatibility
+- Godot 4.7.2 Web export, preset "Web" in `export_presets.cfg` (preset.1). Threaded
+  (`variant/thread_support=true`): without threads the engine mixes sound on the page's one thread with 43 ms in hand,
+  and two ordinary frames in a row left holes in the music ("statick and clippy", 2026-12-22). A browser allows threads
+  only with the two Cross-Origin headers in `_headers`; without them the page says what is missing. Web uses the Compatibility
   renderer automatically; the game draws the same as on desktop.
 - Hosted on Cloudflare as an assets-only Worker named `relic-brawl-mvp`, deployed with the `cf` CLI.
   `build/package.json` (`{"name":"relic-brawl-mvp","private":true}`) is what gives the Worker its name.
@@ -59,7 +61,7 @@ players meet.
 - `cf auth whoami` checks the sign-in; `cf auth login` if it has expired (the owner signs in).
 - If `build/package.json` is gone, recreate it with the line above, or the Worker gets named "web"
   and you get a different link.
-- To test locally first: `cd build/web && python -m http.server 8775 --bind 127.0.0.1`, open http://127.0.0.1:8775.
+- To test locally first: `python tools/net/serve_web.py 8775 build/web` (a plain server lacks the headers the threads need), open http://127.0.0.1:8775.
   Before testing, check nothing else listens on the port (`netstat -ano | grep :8775`) and that
   `curl -s http://127.0.0.1:8775/ | grep "const PCK"` shows the name of the files in the export's `pck` folder.
   Windows lets two servers bind one port, and the older one answers: on 2026-12-10 a leftover server on 8765 made
