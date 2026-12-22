@@ -755,6 +755,11 @@ class Checker:
 						if (sx_ > st.floor_right and Fighter.corner_clear(sx_ - st.floor_right, sy_ - st.floor_y, 1)) \
 								or (sx_ < st.floor_left and Fighter.corner_clear(sx_ - st.floor_left, sy_ - st.floor_y, -1)):
 							depth = 0
+						# the same at the lower corner, for a dive that steers in under it: the diamond narrows to his head too
+						var up_: int = st.floor_bottom - (sy_ - Fighter.HEIGHT)
+						if (sx_ > st.floor_right and Fighter.corner_clear(sx_ - st.floor_right, up_, 1)) \
+								or (sx_ < st.floor_left and Fighter.corner_clear(sx_ - st.floor_left, up_, -1)):
+							depth = 0
 						deepest = maxi(deepest, depth)
 					if deepest > 0 and deepest <= 2 * SUB:
 						note("corner_clipped_under_2_px")

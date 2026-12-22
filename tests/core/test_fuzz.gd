@@ -135,3 +135,22 @@ func test_the_knight_in_fuzzed_fights() -> void:
 		assert_eq(chk.count, 0, chk.label)
 		hits += chk.hits
 	assert_gt(hits, 5, "the fights were real: hits landed")
+
+
+## The checker's own eye at the platform's lower corner: the Jarl's dive that steers in under it (a machine-played match, his real step)
+## only grazes it with his box, his diamond body stays clear; one step through the platform's side is still caught.
+func test_the_checker_at_the_lower_corner() -> void:
+	for case: Array in [[Vector2i(21248, 69048), Vector2i(22353, 71748), false], [Vector2i(21248, 66000), Vector2i(26000, 71900), true]]:
+		for side in 2:
+			var sim: Sim = Lib.make_sim(2, 99, true)
+			var f: Fighter = sim.fighters[0]
+			var chk = Lib.Checker.new(sim, "corner")
+			f.state = Fighter.State.AIR
+			f.ground = -1
+			for k in 2:
+				f.x = case[k].x if side == 0 else sim.stage.floor_left + sim.stage.floor_right - case[k].x
+				f.y = case[k].y
+				if k == 0:
+					chk.before_step()
+			chk.after_step(false)
+			assert_eq(chk.kinds.has("crossed_stage"), case[2], "from %s to %s, side %d" % [case[0], case[1], side])
