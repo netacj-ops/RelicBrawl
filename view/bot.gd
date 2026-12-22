@@ -10,6 +10,8 @@ const SUB := Fighter.SUB
 const N := InputFrame.NEUTRAL
 const CENTRE_X := 240  # px; no respawn point is on it, so the way home always has a side
 const RUN_FROM := 120  # px: farther runs, nearer walks (MVP §9 rule 17)
+const SLOW_WALK := 400  # subpx a frame: one who walks slower than this (the Jarl)
+const SLOW_RUN_FROM := 70  # px: runs from here already
 const AERIAL_ROOM := 64  # px: a short-hop aerial carries the CPU about 60 px, so nearer an edge it flies off (rules 13, 16)
 const ACT_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TURN, S.TEETER, S.RUN]  # rule 10: may shield
 const DROP_STATES: Array[int] = [S.IDLE, S.WALK, S.CROUCH, S.TEETER]  # rule 15: may drop through
@@ -215,7 +217,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * toward, 0)
 	if safe and absi(dx) <= 60:
 		return N  # it waits for him, just out of his reach
-	if absi(dx) > RUN_FROM:
+	if absi(dx) > (RUN_FROM if f._t.walk_speed >= SLOW_WALK else SLOW_RUN_FROM):
 		# A dash needs the stick from neutral past 108 within 2 frames, so outside a run it pushes fresh.
 		var hold: bool = f.state == S.DASH or f.state == S.RUN
 		return InputFrame.pack(0, 127 * signi(dx), 0) if hold or fresh else N

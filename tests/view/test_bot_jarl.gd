@@ -71,7 +71,29 @@ func test_he_never_throws_himself_off_and_uses_all_four() -> void:
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
 	for id in range(NSP, NSP + 4):
 		assert_gt(used.get(id, 0), 0, "special %d" % id)
-	assert_eq(caught.size(), 2, "the hook and the cloak catch: %s" % caught)
+	assert_gt(caught.get("let_go", 0), 0, "the hook catches: %s" % caught)
+
+
+## The cloak is rare in a match (14 in 60), so it is asked for: a smash at close range has begun when he looks up.
+func test_he_turns_a_strong_blow_away() -> void:
+	var caught := 0
+	for seed_value in range(1, 41):
+		var sim := _sim(["huscarl", "gladiator"], seed_value)
+		sim.start_left = 0
+		for i in 2:
+			var f: Fighter = sim.fighters[i]
+			f.spawn(0, 0)
+			f.x = (150 + i * 30) * SUB
+			f.y = sim.stage.floor_y
+			f.ground = 0
+			f.state = S.IDLE
+			f.facing = 1 - 2 * i
+		for n in 60:
+			sim.step(PackedInt32Array([N if n < 3 else Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SMASH, -127, 0) if n == 0 else N]))
+			for e in sim.events:
+				caught += int(e.type == "turn_away" and e.attacker == 0)
+	gut.p("turned away %d of 40" % caught)
+	assert_gt(caught, 0)
 
 
 ## The hook at a raised shield's distance: a high level gets out of its way more often than not.
