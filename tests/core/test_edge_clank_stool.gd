@@ -250,6 +250,39 @@ func test_the_clank_winner_goes_on_without_hitting_the_loser() -> void:
 	assert_eq(t.percent, 0, "the frozen fsmash never hit him")
 
 
+## Random matches (100068): several boxes of two Knights' forward tilts meet at once, and the first in player order set the
+## freeze: 16 or 17 frames. Every gap, one of them a few frames ahead, from both seats: the same freeze and rebound.
+func test_a_clank_of_several_boxes_is_the_same_from_both_seats() -> void:
+	var tuning := Tuning.from_file()
+	var moves := Moves.from_file()
+	var clanks := 0
+	for gap in range(20, 72, 2):
+		for ahead in [0, 2]:
+			var seen: Array = []
+			for first in 2:  # who starts first
+				sim = Sim.new(2, 1, 9, tuning, moves, PackedStringArray(["knight", "knight"]))
+				sim.start_left = 0
+				for i in 2:
+					var f: Fighter = sim.fighters[i]
+					f.x = (sim.stage.floor_left + sim.stage.floor_right) / 2 + (i * 2 - 1) * gap * Fighter.SUB / 2
+					f.y = sim.stage.floor_y
+					f.ground = 0
+					f.facing = 1 - i * 2
+					_attack(f, "ftilt")
+					f.stale = 0 if i == first else Moves.id_of("ftilt") + 1  # one tilt is staler: which box counts shows in the freeze
+					f.state_frame = ahead - 1 if i == first else -1
+				for k in 16:
+					_step()
+					if _seen("clank"):
+						clanks += 1
+						seen.append([k, sim.fighters[first].hitlag, sim.fighters[1 - first].hitlag, sim.fighters[first].stun, sim.fighters[1 - first].stun])
+						break
+				if seen.size() <= first:
+					seen.append([])
+			assert_eq(seen[0], seen[1], "gap %d, %d frames ahead" % [gap, ahead])
+	assert_gt(clanks, 10, "they met")
+
+
 ## Attack audit #6: three ftilts meet on one frame. Every pair clanks, whatever the ports: nobody is hit.
 func test_a_three_way_clank_does_not_depend_on_ports() -> void:
 	sim = Sim.new(3, 1, 9, Tuning.new(), Fixture.moves())

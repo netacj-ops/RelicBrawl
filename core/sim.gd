@@ -519,18 +519,30 @@ func _resolve_clanks() -> void:
 			var touch: Array[PackedInt32Array] = []
 			var fm: Moves.Move = f._moves.get_move(f.move)
 			var gm: Moves.Move = g._moves.get_move(g.move)
+			var da := 0  # of several touching boxes each fighter's strongest counts, so who is player 1 changes nothing
+			var dt := 0
+			var la := 0  # the hitlag multiplier of that box
+			var lt := 0
 			for ha in hitboxes(a):
 				for ht in hitboxes(t):
-					if touch.is_empty() and Combat.touches(ha, ht) and not fm.hitboxes[ha[5]].apart and not gm.hitboxes[ht[5]].apart:
+					var ba: Moves.Hitbox = fm.hitboxes[ha[5]]
+					var bt: Moves.Hitbox = gm.hitboxes[ht[5]]
+					if ba.apart or bt.apart or not Combat.touches(ha, ht):
+						continue
+					if touch.is_empty():
 						touch = [ha, ht]
+					var d: int = _clank_damage(f, ha[5])
+					if d > da or (d == da and ba.hitlag > la):
+						da = d
+						la = ba.hitlag
+					d = _clank_damage(g, ht[5])
+					if d > dt or (d == dt and bt.hitlag > lt):
+						dt = d
+						lt = bt.hitlag
 			if touch.is_empty():
 				continue
-			var da: int = _clank_damage(f, touch[0][5])
-			var dt: int = _clank_damage(g, touch[1][5])
 			var top: int = maxi(da, dt)
-			var hs: Moves.Hitbox = (f._moves.get_move(f.move).hitboxes[touch[0][5]] if da >= dt
-					else g._moves.get_move(g.move).hitboxes[touch[1][5]])
-			var lag: int = Combat.hitlag(top, hs.hitlag, false, fighters.size(), false, false, tuning)
+			var lag: int = Combat.hitlag(top, maxi(la, lt) if da == dt else (la if da > dt else lt), false, fighters.size(), false, false, tuning)
 			var frames: int = mini((top + 4000) * 15 / 8000, Fighter.REBOUND_MAX)
 			_clanked[a] |= 1 << t
 			_clanked[t] |= 1 << a
