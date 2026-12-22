@@ -39,13 +39,13 @@ void vertex() {
 
 void fragment() {
 	// sharp-bilinear (the camera zooms the world up to 1.5x; the fighters are linearly filtered): a texel's inside is
-	// flat, only its edges blend, over one screen pixel; at 1x or less (fw >= 0.99) it is the texel itself, as before
+	// flat, only its edges blend, over one screen pixel; at 1x (fw 1) it is the texel itself, and a finer drawing's texels blend
 	vec2 size = vec2(textureSize(TEXTURE, 0));
 	vec2 uv = UV * size;
 	vec2 fw = fwidth(uv);
 	vec2 seam = floor(uv + 0.5);
 	vec2 sharp = seam + clamp((uv - seam) / max(fw, vec2(1e-5)), -0.5, 0.5);
-	vec4 c = texture(TEXTURE, mix(sharp, floor(uv) + 0.5, step(0.99, fw)) / size) * modulate_c;
+	vec4 c = texture(TEXTURE, mix(sharp, floor(uv) + 0.5, step(0.99, fw) * step(fw, vec2(1.01))) / size) * modulate_c;
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 tc = (floor(uv) + 0.5) / size;  // this texel's centre: the lighting is worked out per art pixel
 	vec3 texel = texture(TEXTURE, tc).rgb;

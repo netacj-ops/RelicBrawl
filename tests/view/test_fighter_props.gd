@@ -100,3 +100,23 @@ func test_the_line_runs_from_his_hand_to_the_hook() -> void:
 func test_every_line_drawing_has_its_hand() -> void:
 	for anim: String in FighterProps.HANDS:
 		assert_eq(FighterProps.HANDS[anim].size(), int(_who.anims[anim].frames), anim)
+
+
+## The down smash strikes in front, then behind: the ancestor repeats the blow that landed, on its side.
+func test_the_ancestor_turns_to_the_side_the_down_smash_hit() -> void:
+	var f: Fighter = _sim.fighters[0]
+	f.state = S.ATTACK
+	f.move = _move("dsmash")
+	f.ghost = 1
+	f.state_frame = 9
+	f.hitlag = 12
+	f.hit_mask = Fighter.LANDED | 2
+	_show("dsmash", 5)
+	assert_true(_props.back.visible)
+	assert_eq(_props.back.scale.x, float(-f.facing), "his drawing strikes behind")
+	f.state_frame = 2
+	f.hitlag = 0
+	_show("dsmash", 6)
+	f.state_frame = 20
+	_show("dsmash", 7)
+	assert_eq(_props.back.scale.x, float(f.facing))

@@ -7,7 +7,7 @@ extends CanvasLayer
 ##   DRIFT   a breeze, 24 frames: a band of curling cloud crosses; the old screen ahead of it, the new one behind
 ##   COVER   the tempest, 44 frames: winds in to its eye, one calm beat at night, unwinds into dawn light (into a fight)
 ##   DITHER  reduced motion (Transition.reduced): the old screen dithers away in 8 frames, nothing moves
-## Pixel rules: drawn 1:1 on the 960 x 540 grid, colours stepped to 32 levels, every edge hard; the turn, the swirl and
+## Pixel rules: drawn on the 960 x 540 grid, colours stepped to 32 levels, every edge hard; the turn, the swirl and
 ## the shape change once a drawing (Tempest.Motion.TICKS frames), never in between. Any press plays the rest at 3x.
 ## The plates are painted (docs/ai_assets.md, "Cloud transitions"), finished by tools/art/ui/vortex_plates.py.
 ## Calm, below, is the pause panel's and the results' still treatment of the frozen fight.
@@ -94,10 +94,11 @@ const PULL := """
 shader_type canvas_item;
 uniform float pull;
 void fragment() {
+	vec2 px = vec2(textureSize(TEXTURE, 0)) / vec2(960.0, 540.0);  // the shot's own pixels in one of the layout's
 	vec2 p = UV * vec2(960.0, 540.0) - vec2(480.0, 270.0);
 	float t = -0.35 * pull * (1.0 - clamp(length(p) / 600.0, 0.0, 1.0));
 	vec2 q = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * p / (1.0 + 0.05 * pull);
-	COLOR = texture(TEXTURE, (floor(q) + 0.5 + vec2(480.0, 270.0)) / vec2(960.0, 540.0));
+	COLOR = texture(TEXTURE, ((floor(q * px) + 0.5) / px + vec2(480.0, 270.0)) / vec2(960.0, 540.0));
 }
 """
 const CALM := """
@@ -277,7 +278,8 @@ func _show(d: int) -> void:
 		if shot != null:  # the old screen's own part ahead of the band
 			var part := AtlasTexture.new()
 			part.atlas = shot
-			part.region = Rect2(0 if dir > 0 else 960 - seam, 0, seam, 540)
+			var px: Vector2 = shot.get_size() / StageView.SCREEN
+			part.region = Rect2(Vector2(0 if dir > 0 else 960 - seam, 0) * px, Vector2(seam, 540) * px)
 			_old.texture = part
 			_old.size = Vector2(seam, 540)
 			_old.position.x = 0 if dir > 0 else 960 - seam

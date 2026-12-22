@@ -13,3 +13,60 @@ func test_the_desktop_fills_the_window_by_fractions() -> void:
 func test_the_desktop_draws_with_the_web_renderer() -> void:
 	assert_eq(ProjectSettings.get_setting("rendering/renderer/rendering_method"), "gl_compatibility", "the desktop build")
 	assert_eq(ProjectSettings.get_setting("rendering/renderer/rendering_method.web", "gl_compatibility"), "gl_compatibility", "the web build")
+
+
+func test_the_picture_has_the_windows_pixels_up_to_1080_lines() -> void:
+	for row: Array in [[Vector2(960, 540), 1.0, 0], [Vector2(1280, 720), 4.0 / 3.0, 1], [Vector2(1366, 768), 768 / 540.0, 1],
+			[Vector2(1920, 1080), 2.0, 1], [Vector2(1920, 1200), 2.0, 1], [Vector2(2560, 1440), 4.0 / 3.0, 2],
+			[Vector2(3840, 2160), 2.0, 2], [Vector2(500, 1000), 1.0, 0]]:
+		var how := DrawSize.fit(row[0], false)
+		assert_almost_eq(float(how[0]), float(row[1]), 0.002, "drawn at, %s" % row[0])
+		assert_eq(how[1], row[2], "then enlarged by, %s" % row[0])
+		assert_eq(DrawSize.fit(row[0], true), [1.0, 0], "stepped down, %s" % row[0])
+
+
+## A slow PC steps down after 3 slow seconds in a row; the next two fights try again, then it is for good.
+func test_a_slow_pc_steps_down_and_tries_again_twice() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	_play(d, 60, 20)
+	_play(d, 30, 2)
+	_play(d, 60, 2)
+	_play(d, 30, 2)
+	assert_false(DrawSize.low, "short hitches are borne")
+	for fight in 3:
+		d.new_fight()
+		assert_false(DrawSize.low, "fight %d tries" % fight)
+		_play(d, 40, 3)
+		assert_true(DrawSize.low, "stepped down")
+		_play(d, 60, 90)
+		assert_true(DrawSize.low, "never up in a fight")
+	d.new_fight()
+	assert_true(DrawSize.low, "for good")
+
+
+## The browser with four fighters is slow for the processor's sake: 540 lines would not help, so the detail stays.
+func test_a_step_down_that_does_not_help_is_taken_back() -> void:
+	var d: DrawSize = autofree(DrawSize.new())
+	_play(d, 30, 3)
+	assert_true(DrawSize.low, "on trial")
+	_play(d, 30, 3)
+	assert_false(DrawSize.low, "no faster: back up")
+	_play(d, 30, 20)
+	assert_false(DrawSize.low, "and no flicker")
+	_play(d, 20, 3)
+	assert_true(DrawSize.low, "much slower than that: a new trial")
+	_play(d, 60, 5)
+	assert_true(DrawSize.low, "it helps: kept")
+
+
+func _play(d: DrawSize, fps: int, secs: int) -> void:
+	for k in secs:  # whole seconds, a hair over
+		for i in fps:
+			d.judge(1.00001 / fps)
+
+
+func after_each() -> void:
+	DrawSize.low = false
+	DrawSize._tries = 2
+	DrawSize._slow = DrawSize.SLOW
+	DrawSize._before = 0.0

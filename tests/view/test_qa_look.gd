@@ -92,6 +92,14 @@ func test_a_mirror_swaps_cloth_not_skin() -> void:
 	c = Color("903636")
 	assert_eq(game.alt_swap(2).to[0], Vector3(c.r, c.g, c.b), "P3 (gold) takes the first ramp left")
 	assert_true((load("res://art/shaders/fighter_light.gdshader") as Shader).code.contains("alt_from"))
+	game.sim.fighter_names = PackedStringArray(["chief", "chief", "ronin", "gladiator"])
+	var two: Dictionary = game.alt_swap(1)
+	assert_lt((two.hues as Vector2).x, (two.hues as Vector2).y, "the second Warchief's buckskin is found by its hue")
+	var drawn: FramePlayer = add_child_autofree(FramePlayer.new("chief"))
+	drawn.set_alt(two)
+	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_hues"), two.hues)
+	drawn.set_alt({})
+	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_hues"), Vector2.ZERO, "the first as drawn")
 
 
 ## Play audit #16: every walk picture has a foot on the ground row (the idle's lowest drawn row).

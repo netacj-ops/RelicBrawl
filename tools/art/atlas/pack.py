@@ -10,6 +10,7 @@ drawings, in drawn px. `scenes` joins moves, or runs of their drawings (name[fir
 repeat. `loose` adds pieces the list does not name (his axe in flight): [loop|once, drawings, ticks each], placed
 by the picture's `middle`. `corner` is for drawings made round the stage's corner (view/main.gd _at_corner()): [x, y, until], the ground point's
 place right of and under the corner in px of the screen's 960x540, up to frame `until`.
+`mirror` names moves drawn facing the other way from what the game shows (the canvas is turned round its middle, his ground point).
 Every drawing is scaled on the same grid from the ground point, so nothing shimmers; equal drawings are stored once.
 view/frame_player.gd reads the manifest: "rects" is [sheet, x, y, w, h, left, top] a drawing, left and top from the ground point.
 """
@@ -88,6 +89,9 @@ def main(recipe: Path) -> None:
         ids, point = [], r["middle"] if move in r.get("loose", {}) else ground
         for i in range(1, len(ticks) + 1):
             a, g = shrink(Image.open(Path(r["cut"]) / f"{move}_{i:02d}.png"), detail, tuple(point))
+            if move in r.get("mirror", []):
+                assert g[0] * 2 == a.shape[1], "the ground point is not the canvas's middle"
+                a = a[:, ::-1]
             up = lifts.get(move, 0) * detail
             assert up == int(up), f"{move}: the lift is no whole kept px"
             ys, xs = np.nonzero(a[..., 3])

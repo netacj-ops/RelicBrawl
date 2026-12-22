@@ -82,6 +82,7 @@ var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
 var camera := FightCamera.new()
+var draw_size := DrawSize.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
 const BUBBLE_OPEN := [0.3, 0.6, 0.88, 1.06, 1.03]  # the bubble's size as it goes up, a sim frame each, then whole
 const BUBBLE_CLOSE := [0.8, 0.55, 0.32, 0.14]  # and as it is dropped; a broken one has its own burst
@@ -132,7 +133,8 @@ static var _left := false  # an online session was left in this run; kept across
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
-	if not _warming.is_empty():
+	draw_size.busy = not _warming.is_empty()
+	if draw_size.busy:
 		_warm_some()
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
@@ -165,6 +167,7 @@ func _ready() -> void:
 	sweep_layer.layer = 55
 	sweep_layer.add_child(Tempest.FocusSweep.new())
 	add_child(sweep_layer)
+	add_child(draw_size)
 	Transition.warm(self)
 	_read_args()
 	for s in MAX_PLAYERS:
@@ -241,6 +244,8 @@ func _ready() -> void:
 		"host":
 			if _param("stage") in StageView.IDS:
 				_set_stage(_param("stage"))  # a test page hosts on a stage of its choice: ?host=1&stage=temple
+			if _param("fighter") in Sim.fighter_list():
+				picks[0] = _param("fighter")  # and as a fighter of its choice
 			_go_online("")
 		"menu":
 			if _left:
@@ -610,6 +615,7 @@ func _reset_view() -> void:
 	hud.sim = sim
 	_show_fighters()
 	if _booted:  # a fight, not the one made behind the title at boot
+		draw_size.new_fight()
 		_warm_up()
 	hud.after_win = "Enter or Start: again      Esc or Back: leave" if net != null else "Enter or Start: again      Esc or Back: choose a stage"
 	hud.reset()
@@ -1086,6 +1092,10 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["grab_release", t, face, false]
 		S.GRAB_RELEASE:
 			return ["hit", t, face, false]
+		S.SHIELD_STUN when _has(i, "shield_stun"):
+			return ["shield_stun", t, face, false]
+		S.SHIELD when _states[i].y == S.SHIELD_STUN and _has(i, "shield_stun"):  # his arms are up already
+			return ["shield_stun", float(_len(i, "shield_stun") - 1), face, false]
 		S.SHIELD_DROP:  # the parry is the shield pose inside the bubble; the rest of the drop is a stand
 			if f.parrying() and _has(i, "shield"):
 				return ["parry" if _has(i, "parry") else "shield", t, face, false]
@@ -1424,11 +1434,11 @@ func _draw_baked(i: int, f: Fighter) -> void:
 	for h in b.hurt_rows(shown[0], c, f.x, y, face):
 		_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, PART_COLOURS[h[5] % PART_COLOURS.size()], false)
 	for s in b.sweep_rows(shown[0], c, f.x, y, face):
-		over.draw_line(Vector2(s[0], s[1]) / sub, Vector2(s[2], s[3]) / sub, Color("ff961e"), -1.0)
+		over.draw_line(Vector2(s[0], s[1]) / sub, Vector2(s[2], s[3]) / sub, Color("ff961e"), 0.5)
 	var blade: PackedInt32Array = b.blade_row(shown[0], c, f.x, y, face)
 	if not blade.is_empty():
-		over.draw_line(Vector2(blade[0], blade[1]) / sub, Vector2(blade[2], blade[3]) / sub, Color.WHITE, -1.0)
-		over.draw_arc(Vector2(blade[0], blade[1]) / sub, 1.5, 0.0, TAU, 12, Color.CYAN, -1.0)
+		over.draw_line(Vector2(blade[0], blade[1]) / sub, Vector2(blade[2], blade[3]) / sub, Color.WHITE, 0.5)
+		over.draw_arc(Vector2(blade[0], blade[1]) / sub, 1.5, 0.0, TAU, 12, Color.CYAN, 0.5)
 
 
 ## Over the fighters, in world px: the shield bubbles, and with F1 the hurtboxes and hitboxes.
@@ -1493,7 +1503,7 @@ func _capsule(a: Vector2, b: Vector2, r: float, colour: Color, filled: bool) -> 
 	if filled:
 		over.draw_colored_polygon(pts, Color(colour, 0.35))
 	pts.append(pts[0])
-	over.draw_polyline(pts, colour, -1.0)
+	over.draw_polyline(pts, colour, 0.5)
 
 
 func _overlay_text() -> PackedStringArray:

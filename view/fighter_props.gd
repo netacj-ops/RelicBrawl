@@ -41,6 +41,7 @@ var _in := 0  # frames the ancestor has been here
 var _out := 0  # frames left of his going
 var _clock := 0  # frames since his swing began: it runs on through a freeze, as his blow does
 var _seen := -1  # the sim frame last shown: a pause holds everything still
+var _turned := false  # the down smash's first blow landed: he repeats that one, on its side
 var mist := false  # true on the frame his ancestor comes or starts to go: main.gd has the effects lay mist at his feet
 var _way := 1
 var _lines: Array[Vector2] = []  # the axes' streaks in his run: heads, the line runs back from each
@@ -133,10 +134,19 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 	var drawn := ""
 	var t := 0
+	var way: int = f.facing
 	mist = false
 	if f.state == Fighter.State.ATTACK and f.ghost == 1 and REPEATS.has(anim.trim_suffix("_charge")):
 		drawn = REPEATS[anim.trim_suffix("_charge")][0]
 		var from: int = REPEATS[anim.trim_suffix("_charge")][1]
+		if drawn == "anc_dsmash":
+			if f.state_frame < 9:
+				_turned = false
+			elif f.state_frame < 12 and f.hitlag > 0 and f.hit_mask & Fighter.LANDED != 0:
+				_turned = true
+			if _turned:
+				from = 8
+				way = -way
 		_clock = _clock + steps if f.state_frame > from else 0
 		t = _clock
 	elif anim == "answer":
@@ -151,7 +161,7 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		mist = _in == 0
 		_in += maxi(steps, int(_in == 0))
 		_out = STEP_OUT
-		_put(back, drawn, t, at, f.facing, FADE_IN[mini(_in / 2, 3)])
+		_put(back, drawn, t, at, way, FADE_IN[mini(_in / 2, 3)])
 	elif _out > 0:  # he stays where he was as he goes
 		mist = _in > 0
 		_out = maxi(_out - steps, 0)
