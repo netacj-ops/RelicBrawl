@@ -14,7 +14,7 @@ extends Node2D
 ## screens, on their own canvas layers, do not.
 ## Command line, after "--" (for test runs and recordings):
 ##   godot --path . res://view/main.tscn -- cpu=1,2 players=3 lives=1 seed=7 overlay=1 stage=fjord
-##   stage=ID    fight on this stage: swamp (the first), colosseum, fjord, temple, pyramid or castle
+##   stage=ID    fight on this stage: an id of StageView.IDS, such as fjord
 ##   cpu=1,2     these players (counted from 1) are CPUs, in the CPU mode (FIGHT at the start; F6 changes it)
 ##   players=N   2 to 4 fighters (F7 changes it)
 ##   lives=N     Lives each, instead of the tuning's
@@ -68,7 +68,8 @@ const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> w
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
 	[[0, 2, 2, -3, 5, -2, 6, 2], 0], [[5, 1.5, 8, -6, 10, -3, 10, 1.5], 1], [[9, 1, 11, -2.5, 15, -2, 17, 1], 2]]
 const SLAB_TONES: Array[Color] = [Color("5e4c3e"), Color("7a6450"), Color("6b5646")]
-const ICE_TONES: Array[Color] = [Color("43586a"), Color("6f8799"), Color("576d80")]  # the fjord's floor
+const ICE_TONES: Array[Color] = [Color("43586a"), Color("6f8799"), Color("576d80")]  # a cold floor's
+const COLD_FLOORS: PackedStringArray = ["fjord", "citadel", "quay"]
 const ANIMS: Dictionary = {S.CROUCH: "crouch", S.JUMPSQUAT: "jumpsquat", S.SKID: "skid", S.TEETER: "teeter",
 	S.TRUMPED: "tumble", S.LEDGE_HANG: "ledge_hang", S.LEDGE_CLIMB: "ledge_climb", S.LEDGE_ROLL: "ledge_roll",
 	S.SHIELD: "shield", S.SHIELD_STUN: "shield", S.DIZZY: "dizzy", S.DIZZY_END: "dizzy", S.ROLL_F: "roll_f",
@@ -2237,7 +2238,7 @@ func _draw_over() -> void:
 				var points := PackedVector2Array()
 				for k in 4:
 					points.append(_shown_pos(i) + Vector2(slab[0][2 * k], slab[0][2 * k + 1]))
-				over.draw_colored_polygon(points, (ICE_TONES if stage_id == "fjord" else SLAB_TONES)[slab[1]])
+				over.draw_colored_polygon(points, (ICE_TONES if stage_id in COLD_FLOORS else SLAB_TONES)[slab[1]])
 				over.draw_polyline(PackedVector2Array([points[0], points[1], points[2], points[3]]), Color("2a211b"), 0.5)
 		if not f.shielding() or _shield_off[i] > sim.frame:  # a new fight or a rollback: the frame is behind the mark
 			_shield_off[i] = sim.frame

@@ -9,7 +9,8 @@ signal done
 
 const TIME := 210  # ticks it stays with no press
 const DUSK := 0.54  # one flat step down on the stage, so the fighters and the words lead
-const DARKER := {"fjord": 0.48, "temple": 0.41, "swamp": 0.46}  # pale art: its own step, so every word stays at 4.5:1 or more
+const DARKER := {"fjord": 0.48, "temple": 0.41, "swamp": 0.46,
+	"cloudstep": 0.43, "steppe": 0.50, "oldstones": 0.46, "quay": 0.47, "montsaintmichel": 0.43}  # pale art: its own step, so every word stays at 4.5:1 or more
 const FEET := 410.0
 const LIT := 24  # the first light comes up as the transition clears; the others STAGGER after each other
 const STAGGER := 6

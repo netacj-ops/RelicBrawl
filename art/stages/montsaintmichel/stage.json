@@ -1,0 +1,147 @@
+{
+ "_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is not drawn yet, plain slabs on the layout stand in.",
+ "name": "Mont-Saint-Michel",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   90,
+   200,
+   390,
+   240
+  ],
+  "ledges": [
+   [
+    90,
+    200
+   ],
+   [
+    390,
+    200
+   ]
+  ],
+  "platforms": []
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "glow.png",
+   "at": [
+    504,
+    81
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 260,
+    "min": 0.15,
+    "max": 0.9,
+    "phase": 0.0
+   },
+   "blend": "add"
+  },
+  {
+   "file": "foot.png",
+   "at": [
+    0,
+    376
+   ],
+   "parallax": 1.0,
+   "frames": {
+    "cells": 4,
+    "ticks": 18
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    335
+   ],
+   "parallax": 0.4,
+   "scroll": 0.35,
+   "alpha": 0.5,
+   "gust": {
+    "px": 14,
+    "period": 540
+   }
+  },
+  {
+   "file": "weather_far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.5,
+   "scroll": 0.8,
+   "scroll_y": 0.08,
+   "alpha": 0.45,
+   "gust": {
+    "px": 30,
+    "period": 540
+   }
+  },
+  {
+   "file": "seeds.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.65,
+   "scroll": 1.1,
+   "scroll_y": 0.12,
+   "alpha": 0.6,
+   "gust": {
+    "px": 42,
+    "period": 540
+   }
+  },
+  {
+   "file": "weather.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": 1.4,
+   "scroll_y": 0.16,
+   "alpha": 0.7,
+   "gust": {
+    "px": 55,
+    "period": 540
+   }
+  },
+  {
+   "file": "main.png",
+   "at": [
+    163,
+    384
+   ],
+   "parallax": 1.0
+  }
+ ],
+ "lift": 16,
+ "light": {
+  "ambient": "#b5c7a9",
+  "ambient_strength": 0.42,
+  "exposure": 1.0,
+  "rim": "#e8f1d8",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ }
+}

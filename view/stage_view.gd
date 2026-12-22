@@ -5,11 +5,12 @@ extends Node2D
 ## wraps; `alpha` fades it (the weather: QA style #14); `pulse` sets its alpha; `blend` "add" adds its light; `trial` true draws it only with
 ## TRIAL_LOOKS on, false only with it off (layers()); `parallax` is its share of the camera's move and zoom
 ## (look()). `follow`: k draws it moved with thin platform k (the moving one: Stage.MOVING); `frames`: {"cells": n,
-## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it.
+## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it. `gust`: {"px", "period"} lets its scroll run ahead and fall back, as wind does.
 ## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
-const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp"]  # the stage select's order: the Tempest's maps first, then the original
+const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp",
+	"montsaintmichel", "hotgates", "citadel", "cloudstep", "oldstones", "steppe", "quay"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
 const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much larger, so the 12 px shake shows no edge
@@ -36,10 +37,12 @@ static func layers(id: String, trial: bool = TRIAL_LOOKS) -> Array:
 	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial)
 
 
-## World px stage `id`'s camera may show: the screen, widened by its art's "wide" (art px each side, 2 a world px).
+## World px stage `id`'s camera may show: the screen, grown by its art's "wide" (art px, 2 a world px): to each side, and
+## upward on a map with platforms, where two jumps from one leave the screen's top.
 static func span(id: String) -> Rect2:
-	var each: float = float(info(id).get("wide", {}).get("art_px_each_side", 0)) / 2.0
-	return FightCamera.FRAME.grow_individual(each, 0.0, each, 0.0)
+	var wide: Dictionary = info(id).get("wide", {})
+	var each: float = float(wide.get("art_px_each_side", 0)) / 2.0
+	return FightCamera.FRAME.grow_individual(each, float(wide.get("art_px_top", 0)) / 2.0, each, 0.0)
 
 
 static var _add_shader: Shader = null
@@ -102,7 +105,8 @@ func at_frame(f: int) -> void:
 func darken(tex: Texture2D, at: Vector2, strength: float) -> void:
 	for k in range(get_child_count() - 1, -1, -1):
 		var layer := get_child(k) as Layer
-		if layer.parallax == 1.0 and layer.pulse.is_empty() and not layer.plate:  # the stage's own floor and walls
+		if layer.parallax == 1.0 and layer.pulse.is_empty() and not layer.plate and layer.follow < 0 \
+				and layer.move == Vector2.ZERO and layer.cells == 1:  # the stage's own floor and walls, not the mist or grass at its foot
 			if strength > 0.0 or layer.dark_strength > 0.0:
 				layer.dark = tex
 				layer.dark_at = at
@@ -128,6 +132,7 @@ class Layer extends Node2D:
 	var tex: Texture2D
 	var at: Vector2
 	var move: Vector2  # px a game frame
+	var gust: Dictionary  # {"px", "period"}: a slow swell on top of `scroll`, that many px ahead and behind its even drift
 	var pulse: Dictionary
 	var plate: bool
 	var parallax: float  # 1 moves with the stage, 0 stays on the screen
@@ -144,6 +149,7 @@ class Layer extends Node2D:
 		tex = t
 		at = Vector2(l.at[0], l.at[1])
 		move = Vector2(l.get("scroll", 0.0), l.get("scroll_y", 0.0))
+		gust = l.get("gust", {})
 		pulse = l.get("pulse", {})
 		modulate.a = float(l.get("alpha", 1.0))
 		plate = first
@@ -173,7 +179,8 @@ class Layer extends Node2D:
 			var wave: float = 0.5 + 0.5 * sin(TAU * (f / float(pulse.period) + float(pulse.phase)))
 			modulate.a = float(pulse.min) + (float(pulse.max) - float(pulse.min)) * wave
 		if move != Vector2.ZERO:
-			_shift = Vector2(fposmod(move.x * f, cell_size().x), fposmod(move.y * f, cell_size().y))
+			var ahead: float = float(gust.px) * sin(TAU * f / float(gust.period)) if not gust.is_empty() else 0.0
+			_shift = Vector2(fposmod(move.x * f + ahead, cell_size().x), fposmod(move.y * f, cell_size().y))
 			queue_redraw()
 
 	func _draw() -> void:

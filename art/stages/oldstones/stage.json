@@ -1,0 +1,134 @@
+{
+ "_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is not drawn yet, plain slabs on the layout stand in.",
+ "name": "Ring of the Old Stones",
+ "short": "Old Stones",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   90,
+   200,
+   390,
+   240
+  ],
+  "ledges": [
+   [
+    90,
+    200
+   ],
+   [
+    390,
+    200
+   ]
+  ],
+  "platforms": [
+   [
+    106,
+    178,
+    155
+   ],
+   [
+    301,
+    375,
+    155
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    0,
+    -96
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "glow.png",
+   "at": [
+    293,
+    -96
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 260,
+    "min": 0.15,
+    "max": 0.9,
+    "phase": 0.0
+   },
+   "blend": "add"
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    335
+   ],
+   "parallax": 0.4,
+   "scroll": 0.12,
+   "alpha": 0.8
+  },
+  {
+   "file": "weather_far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.5,
+   "scroll": -0.4,
+   "scroll_y": 6.0,
+   "alpha": 0.18
+  },
+  {
+   "file": "weather.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": -0.6,
+   "scroll_y": 9.0,
+   "alpha": 0.28
+  },
+  {
+   "file": "main.png",
+   "at": [
+    163,
+    301
+   ],
+   "parallax": 1.0
+  },
+  {
+   "file": "foot.png",
+   "at": [
+    0,
+    444
+   ],
+   "parallax": 1.0,
+   "scroll": 0.15,
+   "alpha": 0.3
+  }
+ ],
+ "lift": 16,
+ "light": {
+  "ambient": "#8b8994",
+  "ambient_strength": 0.42,
+  "exposure": 0.97,
+  "rim": "#d4d2dd",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "wide": {
+  "art_px_each_side": 0,
+  "art_px_top": 96
+ }
+}

@@ -96,5 +96,103 @@
   "feet_dark": 0.14,
   "shade": 0.2,
   "contact": 0.45
+ },
+ "cloudstep": {
+  "ambient": "#a5b2a3",
+  "ambient_strength": 0.42,
+  "exposure": 0.99,
+  "rim": "#ebf5e3",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "hotgates": {
+  "ambient": "#b58662",
+  "ambient_strength": 0.42,
+  "exposure": 0.97,
+  "rim": "#f3cc91",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "steppe": {
+  "ambient": "#c4b081",
+  "ambient_strength": 0.42,
+  "exposure": 0.99,
+  "rim": "#fefac6",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "citadel": {
+  "ambient": "#534c71",
+  "ambient_strength": 0.42,
+  "exposure": 0.94,
+  "rim": "#b6aed6",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "oldstones": {
+  "ambient": "#8b8994",
+  "ambient_strength": 0.42,
+  "exposure": 0.97,
+  "rim": "#d4d2dd",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   -0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "quay": {
+  "ambient": "#89b2b3",
+  "ambient_strength": 0.42,
+  "exposure": 0.98,
+  "rim": "#c7f0ec",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "montsaintmichel": {
+  "ambient": "#b5c7a9",
+  "ambient_strength": 0.42,
+  "exposure": 1.0,
+  "rim": "#e8f1d8",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
  }
 }

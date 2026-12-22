@@ -70,7 +70,7 @@ func test_no_cpu_stands_idle_on_a_map_with_platforms() -> void:
 	var longest := 0
 	var unended := 0
 	for seed_value in range(1, 21):
-		var sim := _sim("cloudstep", seed_value, 2)
+		var sim := _sim(["cloudstep", "citadel", "oldstones", "quay"][seed_value % 4], seed_value, 2)
 		var idle: Array[int] = [0, 0]
 		for n in 4 * 60 * 60:
 			if sim.winner() != -1:

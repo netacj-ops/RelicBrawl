@@ -40,13 +40,16 @@ var hazards := true
 ## front already is the usual layout, which the default id "" keeps.
 const DECKS := {"colosseum": [98, 382, 202], "fjord": [96, 386, 199], "temple": [97, 384, 198],
 	"castle": [94, 387, 201], "pyramid": [96, 385, 204], "causeway": [0, 480, 200],
-	# the six maps still to be drawn (redesigns/stages2): layouts only, not in StageView.IDS
+	# the seven maps of 22 December: their drawings are fitted to these numbers (tools/art/stages/build_maps6.py)
 	"cloudstep": [95, 385, 200], "hotgates": [120, 360, 200], "steppe": [60, 420, 200],
-	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [90, 390, 200]}
+	"citadel": [80, 400, 200], "oldstones": [90, 390, 200], "quay": [90, 390, 200], "montsaintmichel": [90, 390, 200]}
 ## Each stage's thin platforms, px: [left, right, top]. At most 46 px over the surface below (one full hop for every
 ## fighter) or 78 and more (two jumps for everybody), 10 px or more in from the ledges, none over a ledge.
-const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[100, 180, 157], [300, 370, 120]],
-	"oldstones": [[108, 178, 155], [302, 372, 155]], "quay": [[204, 276, 154]]}
+const THIN := {"cloudstep": [[125, 195, 156], [285, 355, 156], [205, 275, 112]], "citadel": [[96, 179, 157], [299, 374, 120]],
+	"oldstones": [[106, 178, 155], [301, 375, 155]], "quay": [[204, 276, 154]]}
+## Respawn x per seat where the usual four would come down onto a high platform (the plate is 24 px wide, a drawn
+## fighter 44.5 px tall): 56 px above every platform, or 24 px outside its ends (tests/core/test_stage_maps.gd).
+const RESPAWN_X := {"citadel": [150, 264, 214, 239], "cloudstep": [150, 330, 180, 300]}
 ## The one moving platform a stage may have: its number in `platforms`. It rides from MOVE_ENDS.x to MOVE_ENDS.y (its
 ## left end, px) and back in MOVE_ROUND frames, MOVE_STEP sub-pixels a frame, resting MOVE_REST frames at each end.
 const MOVING := {"quay": 0}
@@ -68,6 +71,9 @@ func _init(id := "") -> void:
 	self.id = id
 	for p: Array in THIN.get(id, []):
 		platforms.append(Vector3i(p[0] * SUB, p[1] * SUB, p[2] * SUB))
+	var rx: Array = RESPAWN_X.get(id, [])
+	for i in rx.size():
+		respawns_px[i] = Vector2i(rx[i], respawns_px[i].y)
 	# the Drowned Causeway: one floor from screen edge to screen edge (MVP §1.3); its painted ends lie off screen
 	walk_off = id == "causeway"
 

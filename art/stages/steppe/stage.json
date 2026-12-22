@@ -1,0 +1,124 @@
+{
+ "_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is not drawn yet, plain slabs on the layout stand in.",
+ "name": "Sea of Grass",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   60,
+   200,
+   420,
+   240
+  ],
+  "ledges": [
+   [
+    60,
+    200
+   ],
+   [
+    420,
+    200
+   ]
+  ],
+  "platforms": []
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    -60,
+    0
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "glow.png",
+   "at": [
+    532,
+    191
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 260,
+    "min": 0.15,
+    "max": 0.9,
+    "phase": 0.0
+   },
+   "blend": "add"
+  },
+  {
+   "file": "foot.png",
+   "at": [
+    -60,
+    376
+   ],
+   "parallax": 1.0,
+   "frames": {
+    "cells": 4,
+    "ticks": 18
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    330
+   ],
+   "parallax": 0.4,
+   "scroll": 0.3,
+   "alpha": 0.4
+  },
+  {
+   "file": "weather_far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.5,
+   "scroll": 0.6,
+   "scroll_y": 0.1,
+   "alpha": 0.45
+  },
+  {
+   "file": "weather.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": 1.1,
+   "scroll_y": 0.25,
+   "alpha": 0.8
+  },
+  {
+   "file": "main.png",
+   "at": [
+    102,
+    379
+   ],
+   "parallax": 1.0
+  }
+ ],
+ "lift": 21,
+ "light": {
+  "ambient": "#c4b081",
+  "ambient_strength": 0.42,
+  "exposure": 0.99,
+  "rim": "#fefac6",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ },
+ "wide": {
+  "art_px_each_side": 60,
+  "art_px_top": 0
+ }
+}

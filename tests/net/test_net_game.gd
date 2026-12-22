@@ -329,6 +329,38 @@ func test_a_match_on_the_causeway_builds_it_on_every_peer_and_stays_in_sync() ->
 	_assert_same(_games, 10)
 
 
+## A room on one of the maps of 22 December: both peers build its two platforms, and the match stays in sync.
+func test_a_match_on_a_map_with_platforms_builds_them_on_every_peer_and_stays_in_sync() -> void:
+	_open(2)
+	_run(60)
+	_games[0].stage_id = "citadel"
+	_games[0].confirm()
+	_run(30)
+	for g in _games:
+		assert_eq([g.stage_id, g.session.sim.stage.platforms.size()], ["citadel", 2], "seat %d" % g.net.me)
+	_run(600)
+	_assert_same(_games, 10)
+
+
+## The quay's platform rides by the frame number alone: the same place on every peer, rollbacks and all. With the
+## room's Hazards off it stands on every peer.
+func test_a_match_on_the_quay_stays_in_sync_with_the_platform_riding_and_standing() -> void:
+	for hazards: bool in [true, false]:
+		_open(2)
+		_run(60)
+		_games[0].stage_id = "quay"
+		_games[0].rules.hazards = hazards
+		_games[0].confirm()
+		_run(600)
+		for g in _games:
+			var st: Stage = g.session.sim.stage
+			assert_eq([g.stage_id, st.hazards, st.platforms.size()], ["quay", hazards, 1], "seat %d" % g.net.me)
+			assert_gt(g.session.sim.frame, 400, "seat %d played on" % g.net.me)
+			assert_eq(st.platforms[0].x, st.moving_left(g.session.sim.frame - 1), "seat %d: where the frame says" % g.net.me)
+			assert_eq(st.platforms[0].x != 204 * Fighter.SUB, hazards, "seat %d, hazards %s: ridden off its rest place, or not" % [g.net.me, hazards])
+		_assert_same(_games, 10)
+
+
 ## The full audit's NET-3. A friend who had his seat in the room but was still connecting when the host started is
 ## not in the match, and the host dropped his messages: he read "Waiting for the host to start..." for ever.
 func test_a_friend_linked_only_after_the_start_is_told_it_began_without_him() -> void:

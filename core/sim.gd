@@ -96,7 +96,8 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	stage.set("hazards", r.hazards)  # a stage that has them (the moving platform) holds still without
 	if player_count == 3:  # 150, 240, 330 px: evenly spread, as 4 players' 150, 210, 270, 330 are
 		stage.spawns_px[2] = Vector2i(240, stage.floor_y / Fighter.SUB)
-		stage.respawns_px[2] = Vector2i(240, 76)
+		if not Stage.RESPAWN_X.has(stage_id):  # a stage with its own row: its third seat is clear of the platforms already
+			stage.respawns_px[2] = Vector2i(240, 76)
 	var loaded := {}  # moves file name -> Moves: two players with one fighter share one
 	for i in player_count:
 		var f := Fighter.new()

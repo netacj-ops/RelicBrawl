@@ -7,7 +7,7 @@ extends CanvasLayer
 ## again on its first frame. Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
 ## Each tile has its name; under the preview a layout tag and the floor's outline from core/stage.gd (decision 147).
 ## Random never draws the stage just played, and the select reopens on Random after Random picked.
-## From 9 tiles on the grid is three across with smaller tiles (18 places). X or the pad's left face button takes the
+## From 9 tiles on the grid is three across with smaller tiles (15 places: 14 stages and Random). X or the pad's left face button takes the
 ## tile under the cursor out of Random's pool, or puts it back (random_out). `picker_seat`: whose pick it is, by the
 ## rules' stage choice (view/main.gd); the screen only says so.
 
@@ -21,8 +21,9 @@ const GRID := Vector2(580, 84)  # the first tile's corner
 const STEP := Vector2(184, 106)  # from a tile to the next one across, and down
 const MANY := 9  # from this many tiles: the small grid
 const COLUMNS_MANY := 3
-const TILE_MANY := Vector2(112, 63)
-const STEP_MANY := Vector2(126, 72)
+const TILE_MANY := Vector2(128, 72)
+const GRID_MANY := Vector2(538, 84)
+const STEP_MANY := Vector2(137, 82)
 const POOL_MIN := 2  # Random keeps this many stages at least
 const POOL_KEYS := [KEY_X]
 const POOL_BUTTONS := [JOY_BUTTON_X]  # the left face button
@@ -59,8 +60,9 @@ var stocks := 3  # the lives each fighter starts with: view/main.gd reads it on 
 var online := false  # no rules to pick (training): no stocks or time picker
 var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
-var _ids := PackedStringArray(StageView.IDS)
+var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
+var _labels := PackedStringArray()  # the names on the tiles: a stage's "short" one, if it has one
 var _thumbs: Array[Texture2D] = []
 var _frame := 0
 var _armed := -1  # the tile a confirm was pressed on: its release picks it, if the cursor is still there
@@ -74,16 +76,18 @@ var _last := ""  # the stage Random may not draw: the one just played
 var _hints := Menu.HintBar.new(KEYS_HINT, PAD_HINT)
 
 
-func _init(current: String, lives := 3, time := 0, scored := false) -> void:
+func _init(current: String, lives := 3, time := 0, scored := false, ids := StageView.IDS) -> void:
 	layer = 10
 	stocks = clampi(lives, 1, STOCKS_MAX)
 	by_score = scored
 	minutes = time if time in RulesScreen.TIMES else 0
 	if by_score and minutes == 0:
 		minutes = Sim.TIME_DEFAULT / 3600
-	for id in StageView.IDS:
+	_ids = ids.duplicate()
+	for id in ids:
 		var d: Dictionary = StageView.info(id)
 		_names.append(String(d.get("name", id)))
+		_labels.append(String(d.get("short", d.get("name", id))))
 		_thumbs.append(load(StageView.DIR % id + String(d.get("thumb", "thumb.png"))))
 	_ids.append(RANDOM)
 	_names.append("Random")
@@ -125,7 +129,7 @@ func confirm() -> void:
 	var id: String = _ids[cursor]
 	random_pick = ""
 	if id == RANDOM:
-		id = draw(_last)
+		id = draw(_last, _ids.slice(0, -1))
 		random_pick = id
 	_last = id
 	chosen.emit(id)
@@ -170,12 +174,13 @@ static func layout_tag(id: String) -> String:
 	return tag
 
 
-## Moves the cursor a tile; it wraps, and the short last row takes the tile nearest.
+## Moves the cursor a tile; it wraps, sideways within its row, and the short last row takes the tile nearest.
 func move(dx: int, dy: int) -> void:
 	var cols: int = _columns()
 	var rows: int = (_ids.size() + cols - 1) / cols
-	var k: int = posmod(cursor / cols + dy, rows) * cols + posmod(cursor % cols + dx, cols)
-	cursor = mini(k, _ids.size() - 1)
+	var row: int = posmod(cursor / cols + dy, rows) * cols
+	var col: int = mini(cursor % cols, _ids.size() - 1 - row)
+	cursor = row + posmod(col + dx, mini(cols, _ids.size() - row))
 	Tempest.Sound.play("move")
 	_show()
 
@@ -294,7 +299,7 @@ func _columns() -> int:
 
 func _tile(k: int) -> Rect2:
 	if _ids.size() >= MANY:
-		return Rect2(GRID + STEP_MANY * Vector2(k % COLUMNS_MANY, k / COLUMNS_MANY), TILE_MANY)
+		return Rect2(GRID_MANY + STEP_MANY * Vector2(k % COLUMNS_MANY, k / COLUMNS_MANY), TILE_MANY)
 	return Rect2(GRID + STEP * Vector2(k % COLUMNS, k / COLUMNS), TILE)
 
 
@@ -335,7 +340,7 @@ func _draw_screen() -> void:
 			_canvas.draw_rect(r, Color(Tempest.BRONZE, 0.5), false, 1.0)
 		if INFO and k < _thumbs.size():  # its name on a dark strip along the tile's foot
 			_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 18), Vector2(r.size.x, 18)), Color(Tempest.INK, 0.75))
-			_centred(r.position + Vector2(r.size.x / 2.0, r.size.y - 5), _names[k], 13 if _ids.size() < MANY else 11)
+			_centred(r.position + Vector2(r.size.x / 2.0, r.size.y - 5), _labels[k], 13)
 		if _ids[k] in random_out:  # not in Random's pool: dimmed to 45 %, and it says so
 			_canvas.draw_rect(r, Color(Tempest.INK, 0.55))
 			_centred(r.get_center() + Vector2(0, 2), "out", 14)

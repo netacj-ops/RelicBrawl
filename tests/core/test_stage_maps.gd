@@ -1,5 +1,5 @@
 extends GutTest
-## The six maps still to be drawn (core/stage.gd DECKS and THIN, redesigns/stages2): each layout builds, its thin
+## The seven new maps (core/stage.gd DECKS and THIN, redesigns/stages2): each layout builds, its thin
 ## platforms take a landing, a jump up through them and a drop with a down flick, its blast lines and spawns sit
 ## where the plan says; and the quay's moving platform (Stage.MOVING, Sim._move_platforms). Tuning.new(), no moves.
 
@@ -7,7 +7,7 @@ const S := Fighter.State
 const SUB := Fighter.SUB
 const N := InputFrame.NEUTRAL
 const J := InputFrame.NEUTRAL | InputFrame.JUMP
-const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay"]
+const MAPS: PackedStringArray = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel"]
 const SHIPPED: PackedStringArray = ["", "colosseum", "fjord", "temple", "castle", "pyramid", "causeway", "swamp"]
 
 
@@ -32,7 +32,7 @@ func test_every_map_builds_and_the_shipped_stages_keep_no_platforms() -> void:
 		assert_eq(st.floor_y, 200 * SUB, "%s: the floor's top stays at 200" % id)
 		assert_false(st.walk_off, "%s: two ledges" % id)
 		for p in st.platforms:
-			assert_between((p.y - p.x) / SUB, 70, 80, "%s: 70 to 80 px wide" % id)
+			assert_between((p.y - p.x) / SUB, 70, 84, "%s: 70 to 84 px wide" % id)
 			assert_gte((p.x - st.floor_left) / SUB, 10, "%s: 10 px in from the left ledge" % id)
 			assert_gte((st.floor_right - p.y) / SUB, 10, "%s: and from the right" % id)
 			assert_gt(p.z, 76 * SUB, "%s: under the respawn points" % id)
@@ -55,6 +55,19 @@ func test_the_side_lines_are_150_px_past_the_ledges_and_the_spawns_stand_on_the_
 		_hold(sim, N, 20)
 		for f in sim.fighters:
 			assert_eq(f.ground, 0, "%s: every fighter stands on the floor" % id)
+
+
+## No respawn plate comes down onto a platform: 56 px over each one or 24 px outside its ends (the plate is 24 px wide,
+## a drawn fighter 44.5 px tall), for 2, 3 and 4 players.
+func test_no_respawn_point_is_over_a_high_platform() -> void:
+	for id in MAPS:
+		for n: int in [2, 3, 4]:
+			var st: Stage = _sim(id, n).stage
+			for i in n:
+				var r: Vector2i = st.respawns_px[i]
+				for p in st.platforms:
+					assert_true(p.z / SUB - r.y >= 56 or r.x <= p.x / SUB - 24 or r.x >= p.y / SUB + 24,
+						"%s, %d players, seat %d: x %d over platform %s" % [id, n, i, r.x, p / SUB])
 
 
 func test_a_fighter_lands_on_each_platform_jumps_up_through_it_and_drops_with_a_flick() -> void:

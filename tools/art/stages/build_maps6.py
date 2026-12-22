@@ -1,0 +1,664 @@
+"""build_maps6.py: the new maps in the look of the seven (redesigns/stages2/PLAN.md, the style rules at its top) from the drawn
+pictures to art/stages/<id>/, as build_stages_v2.py makes the seven.
+
+Pictures in the raw folder, 16:9, n the map's place in MAPS:
+  B<n>_<id>.png  the backdrop
+  G<n>_<id>.png  the deck with its platforms on flat magenta or green; until it is there plain slabs stand in ("stand_in")
+  W<n>_<id>.png  or, in place of both, one painting with its deck in it, as the seven have; WHOLE says where its deck is
+  W<n>_<id>_2.png, _3.png  the same painting with only its grass, water or cloud drawn further on: the deck's foot then moves
+  L_blades.png   loose grass blades on flat magenta, for Mont-Saint-Michel's wind; until then small pixelfx petals in green
+  pfx/           pixelfx frames, from pfx_frames.mjs
+Drop one in and run this again. All of it goes through pixel(), so backdrop, deck and platforms have one pixel grid.
+The drawing is fitted to the layout's numbers (core/stage.gd DECKS and THIN), never the numbers to the drawing: each
+piece is cut out, moved and stretched sideways by 8 % at most. Over that it says REDRAW, and the edge test fails.
+Layers: far, glow (added light on the backdrop's own light spot, a slow pulse), mist, weather in two depths, main,
+foot. Nothing that moves is drawn by script: pixelfx (MIT) or Firefly, here only cut, tinted and laid out. fighter_lights.json gets the light.
+Usage: python -B tools/art/stages/build_maps6.py <raw folder> [id ...]      or --check for its own test
+"""
+import json
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
+
+sys.path.insert(0, str(Path(__file__).parent))
+import thumbs  # noqa: E402
+
+ART = thumbs.ROOT / "art/stages"
+W, H = 960, 540
+FLOOR = 400  # art px: the walking line
+LIVES = 376  # art px: under this row a painting may have moving grass or water
+UP = 96  # art px of sky over the screen on a map with platforms: the camera follows a fighter 48 px up there
+LIGHTS = Path(__file__).parent / "fighter_lights.json"
+GRAIN = 2.5  # of 255, in smooth places only
+MOST = 0.08  # the most a piece may be stretched
+MAPS = ["cloudstep", "hotgates", "steppe", "citadel", "oldstones", "quay", "montsaintmichel"]
+# Which take of a picture is used where it is not the plain one.
+PICK = {"B7": "B7a_montsaintmichel"}
+# Where the deck is in a W picture, in px of it at 960 wide: the row the fighters walk on, and its outline.
+WHOLE = {
+    "W1": (400, [(205, 385), (750, 385), (768, 410), (785, 415), (787, 432), (782, 440), (781, 470), (181, 470), (180, 440), (173, 436),
+           (175, 425), (181, 410), (196, 398)]),
+    "W2": (400, [(260, 385), (700, 385), (718, 406), (726, 418), (733, 419), (733, 431), (728, 433), (728, 440), (238, 440), (233, 432),
+           (228, 430), (228, 418), (240, 405)]),
+    "W3": (400, [(146, 380), (817, 380), (840, 408), (853, 420), (852, 437), (848, 439), (850, 492), (111, 492), (112, 439), (109, 437),
+           (108, 420), (117, 408)]),
+    "W4": (400, [(165, 402), (184, 384), (213, 384), (217, 350), (210, 340), (193, 334), (193, 320), (207, 309), (355, 309), (364, 322),
+           (364, 334), (350, 341), (346, 350), (348, 384), (320, 384), (322, 350), (314, 341), (248, 341), (242, 350), (243, 384),
+           (612, 384), (612, 265), (597, 262), (596, 243), (603, 235), (738, 235), (744, 245), (744, 262), (729, 265), (728, 384),
+           (702, 384), (702, 340), (698, 325), (704, 310), (702, 295), (690, 282), (670, 276), (650, 282), (637, 295), (634, 310),
+           (641, 325), (638, 340), (638, 384), (775, 384), (793, 400), (811, 420), (811, 432), (806, 434), (806, 445), (152, 445),
+           (152, 433), (148, 432), (150, 420)]),
+    "W5": (400, [(167, 420), (176, 405), (205, 385), (219, 385), (221, 333), (214, 328), (214, 307), (226, 302), (350, 303), (360, 313),
+           (358, 331), (349, 335), (356, 385), (319, 385), (320, 336), (253, 336), (253, 385), (605, 385), (610, 333), (601, 328),
+           (601, 308), (612, 302), (738, 303), (748, 312), (746, 330), (738, 335), (744, 385), (708, 385), (710, 336), (641, 336),
+           (641, 385), (762, 385), (786, 410), (795, 421), (795, 436), (789, 436), (789, 470), (172, 470), (172, 436), (167, 436)]),
+    "W6": (400, [(215, 382), (745, 382), (757, 397), (780, 400), (782, 416), (789, 420), (787, 470), (172, 470), (170, 420), (176, 416),
+           (177, 400), (198, 399)]),
+    "W7": (394, [(212, 379), (751, 379), (787, 408), (787, 418), (782, 429), (782, 452), (184, 452), (184, 429), (178, 418), (178, 408)])}
+# All that moves is a pixelfx frame or a Firefly drawing (the owner: "all the art for the effects is made with firefly and pixel fx"):
+# three tiles of the seven that are pixelfx, and frames of pfx_frames.mjs in <raw>/pfx. The seven's other tiles were drawn by script.
+PETALS, SAND, RAIN, MIST, MOTES0, MOTES1 = "castle/petals", "temple/sand", "causeway/rain", "fog", "flies0", "flies1"
+GUST = lambda px: {"px": px, "period": 540}  # all of a map's wind swells together, 9 s
+FLIES = {"period": 210, "min": 0.0, "max": 0.8}
+
+
+def w(src, share, colour, parallax, scroll, scroll_y, alpha, y=0, pulse=None, most=999, gust=None):
+    """One weather layer: whose tile, how much of it, its colour ("rim", "ambient" or its own), and how it moves; `most`: no speck
+    of more px (the petals' tile without its open blossoms)."""
+    return dict(tile=(src, share, colour, most), y=y, layer={"parallax": parallax, "scroll": scroll, "scroll_y": scroll_y, "alpha": alpha, **({"gust": gust} if gust else {})}
+                if pulse is None else {"parallax": parallax, "pulse": pulse})
+
+
+# Per map: its name (and a short one for the select's tile), main [left, right] and platforms [left, right, top] in world px
+# (core/stage.gd), the glow's colour where it is not the sky's own, and its weather from the back to the front.
+SPEC = {
+    "cloudstep": dict(name="Monastery Above the Clouds", short="Cloud Monastery", main=[95, 385], contrast=0.45, floats=True, foot="cloud",
+        thin=[[125, 195, 156], [285, 355, 156], [205, 275, 112]], weather={
+            "wisps": w(MIST, 1, "rim", 0.3, 0.1, 0, 0.5, 150), "mist": w(MIST, 1, "rim", 0.4, 0.2, 0, 0.8, 330),
+            "weather_far": w(PETALS, 0.08, "#e8c4c4", 0.5, -0.12, 0.22, 0.45), "weather": w(PETALS, 0.1, "#e8b8bc", 0.8, -0.2, 0.35, 0.7)}),
+    "hotgates": dict(name="The Hot Gates", moves=11, main=[120, 360], thin=[], weather={
+            "mist": w(MIST, 1, "rim", 0.4, 0.15, 0, 0.4, 330), "weather_far": w(SAND, 0.4, "#d89a60", 0.5, 0.45, -0.12, 0.35),  # warm dust
+            "weather": w(MOTES0, 0.2, "#f08a30", 0.8, 0.15, -0.4, 0.8)}),
+    "steppe": dict(name="Sea of Grass", main=[60, 420], thin=[], weather={
+            "mist": w(MIST, 1, "rim", 0.4, 0.3, 0, 0.4, 330), "weather_far": w(SAND, 1, "rim", 0.5, 0.6, 0.1, 0.45),
+            "weather": w(PETALS, 0.25, "#d8c080", 0.8, 1.1, 0.25, 0.8, most=20)}),  # blown grass
+    "citadel": dict(name="Citadel of Lamps", main=[80, 400], thin=[[96, 179, 157], [299, 374, 120]], foot="mist", weather={
+            "mist": w(MIST, 1, "ambient", 0.4, 0.12, 0, 0.7, 330),
+            "weather_far": w(MOTES0, 0.35, "#e09040", 0.5, 0, 0, 1, 0, {**FLIES, "phase": 0.0}),  # lantern motes
+            "weather": w(MOTES1, 0.35, "#f0a850", 0.8, 0, 0, 1, 0, {**FLIES, "period": 170, "phase": 0.5})}),
+    "oldstones": dict(name="Ring of the Old Stones", short="Old Stones", main=[90, 390], thin=[[106, 178, 155], [301, 375, 155]], foot="mist", weather={
+            "mist": w(MIST, 1, "rim", 0.4, 0.12, 0, 0.8, 335), "weather_far": w(RAIN, 1, "ambient", 0.5, -0.4, 6.0, 0.18),
+            "weather": w(RAIN, 1, "ambient", 0.8, -0.6, 9.0, 0.28)}),
+    "quay": dict(name="Freebooters' Quay", main=[90, 390], thin=[[204, 276, 154]], sling=0, floats=True, shadow=[(415, 384), (549, 384), (557, 402), (406, 402)], weather={
+            "mist": w(MIST, 1, "rim", 0.4, -0.2, 0, 0.5, 330), "weather_far": w(RAIN, 1, "ambient", 0.5, -0.4, 6.0, 0.28),
+            "spray": w(SAND, 0.8, "rim", 0.6, -0.7, -0.12, 0.35), "weather": w(RAIN, 1, "ambient", 0.8, -0.6, 9.0, 0.45)}),
+    # the owner: "It should be pale green with grass and wind"; it blows one way, to the right
+    "montsaintmichel": dict(name="Mont-Saint-Michel", main=[90, 390], thin=[], weather={
+            "mist": w(MIST, 1, "rim", 0.4, 0.35, 0, 0.5, 335, gust=GUST(14)),
+            "weather_far": w("blades", 0.6, "#84a078", 0.5, 0.8, 0.08, 0.45, gust=GUST(30)),
+            "seeds": w(PETALS, 0.1, "#94ac80", 0.65, 1.1, 0.12, 0.6, most=9, gust=GUST(42)),
+            "weather": w("blades", 1, "#678659", 0.8, 1.4, 0.16, 0.7, gust=GUST(55))}),
+}
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def path(folder, letter, sid):
+    key = "%s%d" % (letter, MAPS.index(sid) + 1)
+    return Path(folder) / (PICK.get(key, "%s_%s" % (key, sid)) + ".png")
+
+
+def bilateral(a, r=3, sc=20, ss=2.0):
+    """Edge-keeping smoothing (redesigns/stages2/pixel.py): the grain goes, spires and walls stay."""
+    a = a.astype(np.float32)
+    p = np.pad(a, ((r, r), (r, r), (0, 0)), "edge")
+    h, wide = a.shape[:2]
+    num, den = np.zeros_like(a), np.zeros((h, wide, 1), np.float32)
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            b = p[r + dy:r + dy + h, r + dx:r + dx + wide]
+            k = np.exp(-(dx * dx + dy * dy) / (2 * ss * ss) - ((b - a) ** 2).sum(-1, keepdims=True) / (2 * sc * sc))
+            num += b * k
+            den += k
+    return (num / den).round().astype(np.uint8)
+
+
+def pixel(a):
+    """The owner's "more pixel style": pixel.py's smoothing and its crisp edges. The flat colours come as it is saved."""
+    return np.asarray(Image.fromarray(bilateral(a)).filter(ImageFilter.UnsharpMask(1.0, 70, 4)))
+
+
+def keyed(im, contrast=0.0, size=(W, H)):
+    """A picture on magenta, cut out and scaled: float RGBA, alpha 0 or 1. The magenta is taken out of the edge pixels
+    before they are scaled, so no pink rim is left and thin ropes stay. `contrast` lightens the light stone and darkens the dark."""
+    a = np.asarray(im, float)
+    key = np.median(np.concatenate([a[:8].reshape(-1, 3), a[:, :8].reshape(-1, 3), a[:, -8:].reshape(-1, 3)]), axis=0)
+    green = key[1] > max(key[0], key[2])
+    tint = lambda c: c[..., 1] - np.maximum(c[..., 0], c[..., 2]) if green else np.minimum(c[..., 0], c[..., 2]) - c[..., 1]
+    pink = tint(a)  # how much of the ground's colour is in a pixel
+    full = tint(key)
+    assert full > 120, "no magenta or green ground: %s" % key
+    al = np.clip((0.85 * full - pink) / (0.5 * full), 0.0, 1.0)
+    col = np.clip((a - (1 - al[..., None]) * key) / np.maximum(al[..., None], 0.05), 0, 255)
+    parts = [np.asarray(Image.fromarray((c * al).astype(np.float32)).resize(size, Image.BOX)) for c in (col[..., 0], col[..., 1], col[..., 2])]
+    al = np.asarray(Image.fromarray(al.astype(np.float32)).resize(size, Image.BOX))
+    out = np.dstack([np.clip(p / np.maximum(al, 1e-3), 0, 255) for p in parts] + [(al > 0.45).astype(float)])
+    solid = out[..., 3] > 0
+    deep = ndimage.distance_transform_edt(np.pad(solid, 1, constant_values=True))[1:-1, 1:-1]
+    pink = tint(out)
+    own = min(np.percentile(pink[deep > 4], 90) if (deep > 4).any() else 0, 40)  # how pink the drawing itself is
+    solid &= pink < own + 25  # a shaded bit of the ground in a small gap
+    bad = solid & (deep <= 3.2) & (pink > own + 2)  # a pinker rim pixel takes its nearest clean neighbour's colour
+    near = ndimage.distance_transform_edt(bad | ~solid, return_distances=False, return_indices=True)
+    out[bad, :3] = out[near[0][bad], near[1][bad], :3]
+    near = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    col = out[near[0], near[1], :3]  # the drawing's own rim runs on outside it, so no edge darkens as it is smoothed
+    out[..., :3] = pixel(np.clip(col + contrast * (col.mean(axis=2, keepdims=True) - 125), 0, 255))
+    out[..., 3] = solid
+    out[~solid] = 0
+    return out
+
+
+def run(row, lo=0, hi=None):
+    """The longest opaque stretch of a row between lo and hi, gaps of up to 4 px closed: [start, end)."""
+    r = ndimage.binary_closing(np.pad(row[lo:hi] > 0, 4), iterations=2)[4:-4]
+    lab, n = ndimage.label(r)
+    if n == 0:
+        return lo, lo
+    s = max(ndimage.find_objects(lab), key=lambda s: s[0].stop - s[0].start)[0]
+    return lo + s.start, lo + s.stop
+
+
+def back_row(al, lo, hi, y0, y1, width):
+    """The first row from y0 to y1 that is a surface: solid over three quarters of `width`. None: there is none."""
+    return next((y for y in range(y0, y1) if np.subtract(*run(al[y], lo, hi)[::-1]) >= 0.75 * width), None)
+
+
+def warp(piece, anchors):
+    """The piece with its columns moved so that each anchor's first x lands on its second, evenly in between."""
+    was, to = zip(*sorted(anchors))
+    was = (was[0] - 200, *was, was[-1] + 200)
+    to = (to[0] - 200, *to, to[-1] + 200)
+    src = np.floor(np.interp(np.arange(piece.shape[1]) + 0.5, to, was)).astype(int)
+    out = np.zeros_like(piece)
+    ok = (src >= 0) & (src < piece.shape[1])
+    out[:, ok] = piece[:, src[ok]]
+    return out
+
+
+def down(piece, d):
+    out = np.zeros_like(piece)
+    if d >= 0:
+        out[d:] = piece[:H - d]
+    else:
+        out[:d] = piece[-d:]
+    return out
+
+
+def over(under, top):
+    m = top[..., 3:] > 0
+    return np.where(m, top, under)
+
+
+def evenly(im, spec, say):
+    """The keyed G picture; one drawn too large or too small as a whole is first scaled evenly, its deck to the layout's width."""
+    a = keyed(im, spec.get("contrast", 0.0))
+    l, r = spec["main"][0] * 2, spec["main"][1] * 2
+    back = back_row(a[..., 3], 0, W, 200, 480, r - l)
+    s, e = run(a[back + 16, :, 3]) if back else (l, r)
+    k = (r - l) / (e - s)
+    if abs(k - 1) <= MOST:
+        return a
+    say("drawn %.0f %% too wide: scaled evenly" % (100 / k - 100))
+    small = keyed(im, spec.get("contrast", 0.0), (round(W * k), round(H * k)))
+    x, y = round((l + r) / 2 - (s + e) / 2 * k), FLOOR - round((back + 16) * k)
+    out = np.zeros_like(a)
+    x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + small.shape[1], W), min(y + small.shape[0], H)
+    out[y0:y1, x0:x1] = small[y0 - y:y1 - y, x0 - x:x1 - x]
+    return out
+
+
+def unshaded(a, outline):
+    """The drawing without the still shadow painted under a platform that moves: what lies in `outline` brought to the brightness of
+    the deck's top beside it."""
+    shape = Image.new("1", (W, H))
+    ImageDraw.Draw(shape).polygon(outline, fill=1)
+    shape = np.asarray(shape) & (a[..., 3] > 0)
+    beside = np.roll(shape, 160, axis=1) | np.roll(shape, -160, axis=1)
+    grey = a[..., :3].mean(axis=2)
+    a = a.copy()
+    a[shape, :3] = np.clip(a[shape, :3] * grey[beside & (a[..., 3] > 0)].mean() / grey[shape].mean(), 0, 255)
+    return a
+
+
+def fit(a, spec, say):
+    """The keyed G picture moved onto the layout: (main, sling or None, lift, the platforms without the deck). Prints what each
+    piece needed."""
+    al = a[..., 3]
+    l, r = spec["main"][0] * 2, spec["main"][1] * 2
+    back = back_row(al, 0, W, 200, 480, r - l)
+    assert back is not None, "no deck found"
+    s, e = run(al[back + 16])
+    grey = a[:, s + 30:e - 30, :3].mean(axis=(1, 2))
+    step = [abs(grey[y:y + 4].mean() - grey[y - 4:y].mean()) for y in range(back + 16, back + 50)]
+    lip = back + 16 + int(np.argmax(step))
+    mid = (back + lip) // 2
+    s, e = run(al[mid])
+
+    def ends(what, s, e, l, r, dy):
+        """The two anchors that bring a surface from s..e to l..r, or as near as MOST lets it."""
+        k = (r - l) / (e - s)
+        say("%s: %d to %d for %d to %d, %+.1f %% wide, %+d rows%s" % (what, s, e, l, r, 100 * (k - 1), dy, "" if abs(k - 1) <= MOST else "  REDRAW"))
+        half = (e - s) * min(max(k, 1 - MOST), 1 + MOST) / 2
+        return [(s, (l + r) / 2 - half), (e, (l + r) / 2 + half)]
+
+    drop = FLOOR - mid
+    if drop < 0 and al[H - 6:].any():  # drawn down to the picture's foot: he stands nearer its back edge, and nothing is missing below
+        wide = lambda d: np.subtract(*run(al[FLOOR - d])[::-1])
+        drop = next((d for d in range(min(0, FLOOR - back - 8), drop, -1) if (r - l) / wide(d) <= 1 + MOST), drop)
+        s, e = run(al[FLOOR - drop])
+    anchors = ends("deck", s, e, l, r, drop)
+    deck = a.copy()
+    pieces, sling = [], None
+    for n, (pl, pr, pt) in enumerate(spec["thin"]):
+        pl, pr, pt = pl * 2, pr * 2, pt * 2
+        others = [o for j, o in enumerate(spec["thin"]) if j != n]
+        lo = max([pl - 45] + [o[1] + pl // 2 for o in others if o[1] * 2 <= pl])  # half way to the next platform
+        hi = min([pr + 45] + [o[0] + pr // 2 for o in others if o[0] * 2 >= pr])
+        top = back_row(al, lo, hi, max(pt - 50, 0), min(pt + 45, back - 20), pr - pl)
+        assert top is not None, "platform %d not found" % n
+        stand = next((k for k in range(5, 10) if (pr - pl) / max(np.subtract(*run(al[top + k], lo, hi)[::-1]), 1) <= 1 + MOST), 5)
+        ps, pe = run(al[top + stand], lo, hi)  # it widens toward the eye: the first row wide enough is walked on
+        dy = pt - stand - top
+        end = back
+        if spec.get("sling") == n:  # hangs free: what is under it belongs to the deck
+            end = next(y for y in range(top + 6, back) if al[y, lo:hi].sum() < 0.5 * (pe - ps))  # a grating is full of holes
+        piece = np.zeros_like(a)
+        piece[:end, lo:hi] = a[:end, lo:hi]
+        deck[:end, lo:hi] = 0
+        own = ends("platform %d" % n, ps, pe, pl, pr, dy)
+        if spec.get("sling") == n:
+            sling = down(warp(piece, own), dy)
+            first = int(np.where(sling[..., 3].any(axis=1))[0][0])
+            sling[:first] = sling[first]  # moved down: its ropes run on to the screen's top
+            continue
+        anchors += own  # the deck's paint under a platform moves with it, so its posts stay on their feet
+        pieces.append((piece, dy))
+    main = np.zeros_like(a)
+    for piece, dy in pieces:
+        piece = down(warp(piece, anchors), dy)
+        for y in range(back + dy, back + drop + 2):  # its posts reach down to the deck's new back edge
+            piece[y] = piece[back + dy - 1]
+        main = over(main, piece)
+    thin = main
+    main = over(main, down(warp(deck, anchors), drop))
+    low = np.where(main[..., 3].any(axis=1))[0][-1]
+    say("deck: back row %d, lip row %d, painted down to row %d" % (back + drop, lip + drop, low))
+    if low > H - 20:  # moved up a little: its face goes on to the screen's edge, mirrored
+        n = H - low + 1
+        main[low - 1:] = main[low - 1 - n:low - 1][::-1]
+    return main, sling, FLOOR - drop - back, thin
+
+
+def crop(a, colours, path):
+    """Saves the painted part of an RGBA float picture in its own few colours; returns where it goes."""
+    im = Image.fromarray(a.round().astype(np.uint8), "RGBA")
+    box = im.getbbox()
+    im = im.crop(box)
+    alpha = im.getchannel("A")
+    opaque = np.asarray(im)[np.asarray(alpha) > 0][:, :3]
+    pal = Image.fromarray(opaque[None]).quantize(colours, method=Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE)
+    out = im.convert("RGB").quantize(palette=pal, dither=Image.Dither.NONE).convert("RGBA")
+    out.putalpha(alpha)
+    out.save(path, optimize=True)
+    return [box[0], box[1]]
+
+
+def flat(a, spot=24):
+    """The seven's 64 flat colours, `spot` of them kept for the lightest tenth, and the fine grain the seven have in their skies: in
+    smooth places a pixel now and then takes the next colour, so no rings show round a light spot. Edges stay as they are."""
+    cut = lambda px, n: Image.fromarray(px).quantize(n, method=Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE).getpalette()[:n * 3]
+    grey = a.mean(axis=2)
+    colours = cut(a, 64 - spot) + cut(a[grey > np.quantile(grey, 0.9)][None], spot)
+    pal = Image.new("P", (1, 1))
+    pal.putpalette(colours + colours[:3] * 192)
+    rough = ndimage.maximum_filter(grey, 5) - ndimage.minimum_filter(grey, 5)
+    grain = np.random.default_rng(1).uniform(-1, 1, grey.shape) * np.clip((22 - rough) / 10, 0, 1) * GRAIN
+    noisy = np.clip(a + grain[..., None], 0, 255).round().astype(np.uint8)
+    return Image.fromarray(noisy).quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")
+
+
+def backdrop(im, side, up):
+    """The backdrop as far.png: evenly scaled to the screen (and `side` px past it), its upper `up` rows mirrored on above
+    it, as build_stages_v2.scene_plate fills them; the seven's 64 colours."""
+    w = W + 2 * side
+    k = max(w / im.width, H / im.height)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    x, y = (im.width - w) // 2, (im.height - H) // 2
+    a = pixel(np.asarray(im)[y:y + H, x:x + w])
+    a = np.concatenate([a[1:up + 1][::-1], a])
+    return flat(a)
+
+
+def whole(im, spec, box, side, up):
+    """A painting with its deck in it, as the seven have: scaled evenly and moved so that the deck lies on the layout, what that
+    uncovers mirrored on; main.png is the deck cut from it, so weather passes behind it. (far, main, lift)."""
+    row, outline = box
+    shape = Image.new("L", (W, H))
+    ImageDraw.Draw(shape).polygon(outline, fill=1)
+    left, right = run(np.asarray(shape)[row])
+    l, r = spec["main"][0] * 2, spec["main"][1] * 2
+    k = (r - l) / (right - left)  # px of the screen a px of the picture at 960 wide
+    im = im.resize((round(W * k), round(W * k * im.height / im.width)), Image.LANCZOS)
+    x, y = round((left + right) / 2 * k - (l + r) / 2), round(row * k) - FLOOR
+    a = np.asarray(im)
+    turn = lambda v, n: np.where((v := np.abs(v)) >= n, 2 * (n - 1) - v, v)
+    a = pixel(a[turn(np.arange(-up, H) + y, a.shape[0])][:, turn(np.arange(-side, W + side) + x, a.shape[1])])
+    far = flat(a)
+    shape = Image.new("L", (W, H))
+    ImageDraw.Draw(shape).polygon([(px * k - x, py * k - y) for px, py in outline], fill=1)
+    on = np.asarray(shape, float)[..., None]
+    return far, np.dstack([np.asarray(far, float)[up:, side:side + W] * on, on]), FLOOR - int(np.where(on.sum(axis=(1, 2)) > (r - l) / 2)[0][0])  # what stands on it is narrower
+
+
+def glow(far, colour):
+    """The light spot of the backdrop's sky as a layer that adds light: its own bright clouds in eight flat steps, so whatever
+    stands before the light stays dark. (picture, its place on `far`)."""
+    grey = np.asarray(far.convert("L"), float)
+    sky = grey[-H:][:330]
+    soft = ndimage.gaussian_filter(sky, 40)
+    cy, cx = np.unravel_index(soft.argmax(), soft.shape)
+    y, x = np.mgrid[:sky.shape[0], :sky.shape[1]]
+    near = np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * 130.0 ** 2))
+    lo, hi = np.quantile(sky, (0.8, 0.995))
+    t = np.clip((ndimage.median_filter(sky, 5) - lo) / max(hi - lo, 1), 0, 1) * near * np.clip((320 - y) / 100, 0, 1)
+    al = np.floor(t / t.max() * 8.99) * np.clip((250 - hi) / 8, 2, 5)  # 40 of 255 at the most, less on a pale sky: never white
+    a = np.zeros((far.height, far.width, 4), np.uint8)
+    a[-H:][:330][..., :3] = np.array(colour) * (al > 0)[..., None]
+    a[-H:][:330][..., 3] = al
+    up = far.height - H
+    a[:up] = a[up + 1:2 * up + 1][::-1]  # as the sky over the screen is
+    im = Image.fromarray(a, "RGBA")
+    box = im.getbbox()
+    return im.crop(box), box[:2]
+
+
+def drifting(kind, main):
+    """Cloud or ground mist over the deck's foot: pixelfx's fog bank, (name, first row, speed, alpha) of each layer."""
+    on = main[..., 3] > 0
+    cols = np.where(on.any(axis=0))[0]
+    foot = int(np.median(H - 1 - on[::-1, cols].argmax(axis=0)))  # the deck's lowest row
+    return [("foot", max(foot - 26, FLOOR + 26), 0.15, 0.5 if kind == "cloud" else 0.3)]  # thin: what is painted there shows through
+
+
+def matched(im, to):
+    """`im` with each channel's values spread as in `to`: a second drawing of one picture often comes back in another tint."""
+    out = []
+    for a, b in zip(im.split(), to.split()):
+        a, b = (np.cumsum(np.bincount(np.asarray(c).ravel(), minlength=256)) / (c.width * c.height) for c in (a, b))
+        out += np.interp(a, b, np.arange(256)).round().astype(int).tolist()
+    return im.point(out)
+
+
+def swaying(pictures, spec, box, side):
+    """What moves in a W picture, from it and its two sisters (W<n>_<id>_2.png and _3.png: the same picture, only its grass, water or
+    cloud drawn further on): a strip of 4 drawings, there and back, painted only where the three differ and never on the deck, so that
+    nothing else flickers. It lies on far.png. (picture, first row)."""
+    cells = []
+    for im in pictures:
+        far, main, _ = whole(matched(im, pictures[0]), spec, box, side, 0)
+        cells.append(np.asarray(far, float)[LIVES:])
+        if len(cells) == 1:
+            stone = np.pad(main[LIVES:, :, 3], ((0, 0), (side, side))) > 0
+    apart = [np.abs(c - cells[0]).mean(axis=2) for c in cells]
+    order = np.argsort([d.mean() for d in apart])  # the picture, the sister nearer to it, the farther one, and back
+    apart = np.max(apart, axis=0)
+    moves = ndimage.binary_dilation(ndimage.gaussian_filter(apart, 7) > spec.get("moves", 5), iterations=4) & ~ndimage.binary_dilation(stone, iterations=2)
+    lab, n = ndimage.label(moves)
+    moves &= np.bincount(lab.ravel())[lab] > 1500  # water or grass, not a stone the drawer touched
+    a = np.concatenate([cells[order[k]] for k in (0, 1, 2, 1)], axis=1)
+    return Image.fromarray(np.dstack([np.clip(a, 0, 255), 255 * np.tile(moves, 4)]).round().astype(np.uint8), "RGBA"), LIVES
+
+
+def moving(folder, src):
+    """A 960 px wide RGBA tile of what blows or drifts, before its colour."""
+    if src == "blades":  # loose grass blades drawn on flat magenta
+        small = keyed(Image.open(Path(folder) / "L_blades.png").convert("RGB"), 0, (W // 7, H // 7))
+        a, dice = np.zeros((H, W, 4)), np.random.default_rng(5)
+        for n, at in enumerate(ndimage.find_objects(ndimage.label(small[..., 3] > 0, np.ones((3, 3)))[0])):  # one in each field of 5 x 5
+            one = small[at]
+            y, x = (int((k + dice.uniform(0.1, 0.8)) * size / 5) for k, size in ((n % 5, H), (n // 5 % 5, W)))
+            y, x = min(y, H - one.shape[0]), min(x, W - one.shape[1])
+            a[y:y + one.shape[0], x:x + one.shape[1]] = one
+        return np.dstack([a[..., :3], a[..., 3] * 255])
+    frame = lambda name: np.asarray(Image.open(Path(folder) / "pfx" / (name + ".png")).convert("RGBA"), float)
+    if src == MIST:
+        a = np.tile(frame("fog_0")[92:178], (1, 3, 1))  # it wraps at its 320 px
+        a[..., 3] = np.minimum(a[..., 3], np.median(a[..., 3][a[..., 3] > 0]))  # its crests as thin as its body: no lines
+        a[..., :3] = 180
+        a[..., 3] *= np.clip(np.minimum(np.arange(86) / 20, (85 - np.arange(86)) / 34), 0, 1)[:, None]  # no edge above or below
+        return a
+    if src in (MOTES0, MOTES1):  # the lights alone, out of the frame's dark haze
+        rows = []
+        for y in range(4):
+            a = np.concatenate([frame("flies_%d" % ((x + y + int(src[-1])) % 4))[:135] for x in range(3)], axis=1)
+            lit = a[..., :3].max(axis=2)
+            a[..., 3] = np.clip((lit - np.median(lit, axis=1)[:, None] - 35) * 3, 0, 255)  # their hearts, not the wide shine
+            for x in range(0, W, 320):  # none that a frame's edge cuts, and no large ones
+                lab, n = ndimage.label(a[:, x:x + 320, 3] > 0, np.ones((3, 3)))
+                rim = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+                a[:, x:x + 320][np.isin(lab, rim) | (np.bincount(lab.ravel())[lab] > 20)] = 0
+            rows.append(a)
+        return np.concatenate(rows)
+    a = np.asarray(Image.open(ART / (src + ".png")).convert("RGBA"), float).copy()
+    if src == PETALS:  # laid out in cells of 320 x 135: without the petals cut there
+        lab, _ = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
+        a[np.isin(lab, np.unique(np.concatenate([lab[::135].ravel(), lab[134::135].ravel(), lab[:, ::320].ravel(), lab[:, 319::320].ravel()])))] = 0
+    return a
+
+
+def weather(folder, src, share, colour, most, lit):
+    """A weather tile that wraps, in this map's colour; `share` of its specks."""
+    if src == "blades" and not (Path(folder) / "L_blades.png").exists():
+        src, share, most = PETALS, share * 0.1, 20
+    a = moving(folder, src)
+    if share < 1:
+        lab, n = ndimage.label(a[..., 3] > 0, np.ones((3, 3)))
+        fit_ones = np.where(np.bincount(lab.ravel())[1:] <= most)[0] + 1
+        a[~np.isin(lab, np.random.default_rng(3).permutation(fit_ones)[:int(n * share)])] = 0
+    on = a[..., 3] > 0
+    grey = a[..., :3].mean(axis=2)
+    a[..., :3] = np.clip(np.array(rgb(lit.get(colour, colour))) * (grey / max(grey[on].mean(), 1))[..., None], 0, 255) * on[..., None]
+    a = a.round().astype(np.uint8)
+    a[..., :3] = a[..., :3] // 16 * 16 * on[..., None]  # few colours, as the select's picture is cut to them
+    return Image.fromarray(a, "RGBA")
+
+
+def light(far):
+    """The fighters' light: the band behind them, and the light spot in the sky, as fighter_lights.json has them for the seven."""
+    a = np.asarray(far.convert("RGB"), float)[-H:]
+    grey = a.mean(axis=2)
+    band = a[200:430].reshape(-1, 3).mean(axis=0)
+    spot = grey[:300] >= np.quantile(grey[:300], 0.97)
+    rim = a[:300][spot].mean(axis=0)
+    x = np.where(spot)[1].mean()
+    hexed = lambda c: "#%02x%02x%02x" % tuple(int(round(v)) for v in c)
+    return {"ambient": hexed(band), "ambient_strength": 0.42, "exposure": round(0.88 + 0.12 * min(band.mean() / 190, 1), 2),
+            "rim": hexed(rim), "rim_strength": 0.75, "rim_dir": [-0.8 if x < far.width / 2 else 0.8, -0.6],
+            "feet_dark": 0.14, "shade": 0.2, "contact": 0.45}
+
+
+def slabs(spec, far):
+    """Plain slabs in the map's own colour, exactly on the layout, while the deck is not drawn: (main, sling, lift)."""
+    tone = np.asarray(far, float)[-140:].reshape(-1, 3).mean(axis=0)
+    def slab(l, r, y, up, low):
+        a = np.zeros((H, W, 4))
+        a[y - up:y + up, l:r] = [*(tone * 0.75), 1]
+        a[y + up:low, l:r] = [*(tone * 0.45), 1]
+        return a
+    main = slab(spec["main"][0] * 2, spec["main"][1] * 2, FLOOR, 16, H)
+    sling = None
+    for n, (l, r, t) in enumerate(spec["thin"]):
+        one = slab(l * 2, r * 2, t * 2, 5, t * 2 + 15)
+        if spec.get("sling") == n:
+            sling = one
+        else:
+            main = over(main, one)
+    return main, sling, 16
+
+
+def build(folder, sid, art=ART):
+    spec = SPEC[sid]
+    say = lambda text: print("  " + text)
+    one, deck = path(folder, "W", sid), path(folder, "G", sid)
+    one, deck = one if one.exists() else None, deck if deck.exists() else None
+    if not one and not path(folder, "B", sid).exists():
+        print("%s: no backdrop yet" % sid)
+        return None, None
+    assert not one or "W%d" % (MAPS.index(sid) + 1) in WHOLE, "%s: say in WHOLE where its deck is" % sid
+    out = Path(art) / sid
+    out.mkdir(parents=True, exist_ok=True)
+    for old in list(out.glob("*.png")):
+        old.unlink()
+    m, thin = spec["main"], spec["thin"]
+    print("%s: %s" % (sid, "one painting" if one else "backdrop and deck" if deck else "backdrop, slabs stand in for the deck"))
+    side = 60 if sid == "steppe" else 0  # the wide map's camera sees 30 px past each side
+    up = UP if thin else 0
+    sling = None
+    if one:
+        far, main, lift = whole(Image.open(one).convert("RGB"), spec, WHOLE["W%d" % (MAPS.index(sid) + 1)], side, up)
+        if "floats" in spec:  # its platforms hang free, drawn apart in the G picture
+            _, sling, _, floats = fit(evenly(Image.open(deck).convert("RGB"), spec, say), spec, say)
+            main = over(floats, main)
+    else:
+        far = backdrop(Image.open(path(folder, "B", sid)).convert("RGB"), side, up)
+        if deck:
+            a = evenly(Image.open(deck).convert("RGB"), spec, say)
+            main, sling, lift, _ = fit(unshaded(a, spec["shadow"]) if "shadow" in spec else a, spec, say)
+        else:
+            main, sling, lift = slabs(spec, far)
+    far.save(out / "far.png", optimize=True)
+    lit = light(far)
+    main[..., 3] *= 255
+    shine, at = glow(far, rgb(spec.get("glow", lit["rim"])))
+    shine.save(out / "glow.png", optimize=True)
+    layers = [{"file": "far.png", "at": [-side, -up], "parallax": 0.1},
+              {"file": "glow.png", "at": [at[0] - side, at[1] - up], "parallax": 1.0,  # with the plate, which moves with the stage
+               "pulse": {"period": 260, "min": 0.15, "max": 0.9, "phase": 0.0}, "blend": "add"}]
+    sisters = [f for f in (one.with_name("%s_%d.png" % (one.stem, k)) for k in (2, 3)) if f.exists()] if one else []
+    if len(sisters) == 2:
+        strip, y = swaying([Image.open(f).convert("RGB") for f in [one, *sisters]], spec, WHOLE["W%d" % (MAPS.index(sid) + 1)], side)
+        strip.save(out / "foot.png", optimize=True)
+        layers.append({"file": "foot.png", "at": [-side, y], "parallax": 1.0, "frames": {"cells": 4, "ticks": 18}})
+    for name, one_of in spec["weather"].items():
+        tile = np.asarray(weather(folder, *one_of["tile"], lit))
+        if name == "weather_far":  # so that the two depths do not show the same specks one behind the other
+            tile = np.roll(tile, (tile.shape[0] // 2, tile.shape[1] // 3), (0, 1)) if "scroll" in one_of["layer"] else tile
+        Image.fromarray(tile).save(out / (name + ".png"), optimize=True)
+        layers.append({"file": name + ".png", "at": [0, one_of["y"]], **{k: v for k, v in one_of["layer"].items() if v != 0}})
+    layers.append({"file": "main.png", "at": crop(main, 64, out / "main.png"), "parallax": 1.0})
+    if "foot" in spec and len(sisters) < 2:
+        for name, y, speed, alpha in drifting(spec["foot"], main):
+            weather(folder, MIST, 1, "rim", 999, lit).save(out / (name + ".png"), optimize=True)
+            layers.append({"file": name + ".png", "at": [0, y], "parallax": 1.0, "scroll": speed, "alpha": alpha})
+    if sling is not None:
+        sling[..., 3] *= 255
+        tall = np.concatenate([np.repeat(sling[:1], 110, axis=0), sling])  # its ropes run on above the screen, where the camera can go
+        x, y = crop(tall, 32, out / "sling.png")
+        layers.append({"file": "sling.png", "at": [x, y - 110], "parallax": 1.0, "follow": spec["sling"]})
+    man = {"_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other "
+                    "stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is "
+                    "not drawn yet, plain slabs on the layout stand in.",
+           "name": spec["name"], **({"short": spec["short"]} if "short" in spec else {}), "thumb": "thumb.png", "size": [W, H],
+           "geometry": {"main": [m[0], 200, m[1], 240], "ledges": [[m[0], 200], [m[1], 200]], "platforms": thin},
+           "layers": layers, "lift": int(lift), "light": lit}
+    if side or up:
+        man["wide"] = {"art_px_each_side": side, "art_px_top": up}
+    if not (deck or one):
+        man["stand_in"] = True
+    (out / "stage.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if art == ART:
+        lights = json.loads(LIGHTS.read_text(encoding="utf-8"))
+        lights[sid] = lit
+        LIGHTS.write_text(json.dumps(lights, indent=1) + "\n", encoding="utf-8", newline="\n")
+    kept, thumbs.ROOT = thumbs.ROOT, Path(art).parents[1]
+    thumbs.thumb(sid)
+    thumbs.ROOT = kept
+    small = Image.open(out / "thumb.png").convert("RGB")
+    if small.getcolors(128) is None:
+        small.quantize(128, dither=Image.Dither.NONE).convert("RGB").save(out / "thumb.png", optimize=True)
+    say("light %s, rim %s, %d KB" % (lit["ambient"], lit["rim"], sum(f.stat().st_size for f in out.glob("*.png")) / 1024))
+    return out, man
+
+
+def edges(out, man):
+    """[what, drawn left, right, wanted left, right] on every surface's walking row, read back from the built pictures."""
+    al = np.zeros((H, W))
+    for l in man["layers"]:
+        if l["file"] in ("main.png", "sling.png"):
+            a = np.asarray(Image.open(out / l["file"]).convert("RGBA"))[..., 3]
+            y0 = max(0, -l["at"][1])
+            a = a[y0:]
+            y, x = l["at"][1] + y0, l["at"][0]
+            al[y:y + a.shape[0], x:x + a.shape[1]] = np.maximum(al[y:y + a.shape[0], x:x + a.shape[1]], a[:H - y, :W - x])
+    g = man["geometry"]
+    rows = [["deck", *run(al[FLOOR]), g["main"][0] * 2, g["main"][2] * 2]]
+    for n, (l, r, t) in enumerate(g["platforms"]):
+        rows.append(["platform %d" % n, *run(al[t * 2], l * 2 - 30, r * 2 + 30), l * 2, r * 2])
+    return rows
+
+
+def check():
+    """The fit on made-up G pictures: the layout's shapes drawn 5 % too wide and 9 px too low must land on it; platforms
+    20 % too wide on a right deck must not, and a deck alone 20 % too wide is scaled evenly."""
+    import tempfile
+    global pixel, moving
+    pixel = lambda a: a.round().astype(np.uint8)  # the look costs seconds a picture and moves no edge
+    moving = lambda folder, src: np.tile(np.pad(np.full((2, 2, 4), 255.0), ((0, 4), (0, 4), (0, 0))), (15, 160, 1))
+    for sid in MAPS:
+        spec = SPEC[sid]
+        for wide, good in ((1.05, True), (1.2, not spec["thin"])):
+            a = np.zeros((H, W, 3), np.uint8)
+            a[:] = (250, 4, 246)
+            for l, r, t in spec["thin"]:
+                c, w = l + r, (r - l) * wide
+                a[t * 2 + 4:t * 2 + 24, round(c - w):round(c + w)] = (120, 90, 60)
+                a[0 if "sling" in spec else t * 2 + 24:t * 2 + 4 if "sling" in spec else 395, c - 30:c - 26] = (90, 70, 50)  # rope or post
+            c, w = sum(spec["main"]), (spec["main"][1] - spec["main"][0]) * (wide if good else 1)
+            a[393:425, round(c - w):round(c + w)] = (150, 150, 150)
+            a[425:530, round(c - w):round(c + w)] = (90, 90, 90)
+            with tempfile.TemporaryDirectory() as tmp:
+                n = MAPS.index(sid) + 1
+                Image.linear_gradient("L").resize((1376, 768)).convert("RGB").save("%s/%s" % (tmp, path(tmp, "B", sid).name))
+                Image.fromarray(a).resize((1376, 768), Image.NEAREST).save("%s/G%d_%s.png" % (tmp, n, sid))
+                out, man = build(tmp, sid, Path(tmp) / "art/stages")
+                off = max(max(abs(s - l), abs(e - r)) for _, s, e, l, r in edges(out, man))
+                assert (off <= 4) == good, "%s at %.2f: %d px off" % (sid, wide, off)
+    # one painting: a deck 520 wide with its walking row at 380 must come out 600 wide with it at 400
+    a = np.asarray(Image.linear_gradient("L").resize((W, H)).convert("RGB")).copy()
+    a[365:, 200:720] = (120, 40, 40)
+    far, main, lift = whole(Image.fromarray(a), SPEC["montsaintmichel"], (380, [(200, 365), (719, 365), (719, 539), (200, 539)]), 0, 0)
+    red = np.asarray(far, int)[FLOOR, :, 0] - np.asarray(far, int)[FLOOR, :, 1] > 40
+    assert abs(red.argmax() - 180) <= 2 and abs(red.sum() - 600) <= 3 and 14 <= lift <= 20, (red.argmax(), red.sum(), lift)
+    b = a.copy()
+    for n, one in enumerate((a, b)):  # what moves on, beside the deck; and a stone of its front drawn otherwise
+        one[460:, n * 90:n * 90 + 90] = (200, 220, 90)
+        one[420:450, 400 + n * 50:450 + n * 50] = (200, 220, 90)
+    box = (380, [(200, 365), (719, 365), (719, 539), (200, 539)])
+    clear = np.asarray(swaying([Image.fromarray(a), Image.fromarray(b), Image.fromarray(b)], SPEC["montsaintmichel"], box, 0)[0])[..., 3] == 0
+    assert clear.shape == (H - LIVES, 4 * W) and not clear[-4, 60] and clear[:, 185:775].all() and clear[:, 800:950].all()
+    print("ok")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--check"]:
+        check()
+    else:
+        for name in sys.argv[2:] or MAPS:
+            folder, manifest = build(sys.argv[1], name)
+            if manifest:
+                for row in edges(folder, manifest):
+                    print("  %s: drawn %d to %d, wanted %d to %d" % tuple(row))

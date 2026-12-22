@@ -1,0 +1,120 @@
+{
+ "_note": "Made by tools/art/stages/build_maps6.py; run it again when a picture is added. Same format as the other stages; geometry.platforms are core/stage.gd's thin platforms, [left, right, top]. stand_in: the deck is not drawn yet, plain slabs on the layout stand in.",
+ "name": "The Hot Gates",
+ "thumb": "thumb.png",
+ "size": [
+  960,
+  540
+ ],
+ "geometry": {
+  "main": [
+   120,
+   200,
+   360,
+   240
+  ],
+  "ledges": [
+   [
+    120,
+    200
+   ],
+   [
+    360,
+    200
+   ]
+  ],
+  "platforms": []
+ },
+ "layers": [
+  {
+   "file": "far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.1
+  },
+  {
+   "file": "glow.png",
+   "at": [
+    577,
+    156
+   ],
+   "parallax": 1.0,
+   "pulse": {
+    "period": 260,
+    "min": 0.15,
+    "max": 0.9,
+    "phase": 0.0
+   },
+   "blend": "add"
+  },
+  {
+   "file": "foot.png",
+   "at": [
+    0,
+    376
+   ],
+   "parallax": 1.0,
+   "frames": {
+    "cells": 4,
+    "ticks": 18
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    330
+   ],
+   "parallax": 0.4,
+   "scroll": 0.15,
+   "alpha": 0.4
+  },
+  {
+   "file": "weather_far.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.5,
+   "scroll": 0.45,
+   "scroll_y": -0.12,
+   "alpha": 0.35
+  },
+  {
+   "file": "weather.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.8,
+   "scroll": 0.15,
+   "scroll_y": -0.4,
+   "alpha": 0.8
+  },
+  {
+   "file": "main.png",
+   "at": [
+    222,
+    385
+   ],
+   "parallax": 1.0
+  }
+ ],
+ "lift": 15,
+ "light": {
+  "ambient": "#b58662",
+  "ambient_strength": 0.42,
+  "exposure": 0.97,
+  "rim": "#f3cc91",
+  "rim_strength": 0.75,
+  "rim_dir": [
+   0.8,
+   -0.6
+  ],
+  "feet_dark": 0.14,
+  "shade": 0.2,
+  "contact": 0.45
+ }
+}

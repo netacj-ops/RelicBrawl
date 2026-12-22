@@ -127,7 +127,10 @@ const TRAIL_GAPS: PackedFloat32Array = [10.0, 13.0, 16.0]  # world px of travel 
 ## What each stage's floor is and its dust's colour: [the ground sheets' shape, the tint on their near-white].
 const GROUNDS := {"colosseum": ["billow", Color("ecbe8c")], "temple": ["billow", Color("e6cba0")], "fjord": ["powder", Color("eef4fc")],
 	"castle": ["grit", Color("b4b8d4")], "pyramid": ["splash", Color("bfe0da")], "causeway": ["splash", Color("d8c4c8")],
-	"swamp": ["soft", Color("9cb488")]}
+	"swamp": ["soft", Color("9cb488")],
+	"cloudstep": ["grit", Color("c6d6ca")], "hotgates": ["billow", Color("dca37c")], "steppe": ["billow", Color("d6c08c")],
+	"citadel": ["grit", Color("b2a8da")], "oldstones": ["splash", Color("c0bcc8")], "quay": ["splash", Color("b0d4dc")],
+	"montsaintmichel": ["soft", Color("c4d6b0")]}
 const GROUND_ACTS := {"land_dust": "land", "dash_dust": "dash", "footstool_puff": "jump"}
 const HEAVY: PackedStringArray = ["knight", "huscarl"]  # their falls slam at a lower speed
 const SLAM_VY := 1300  # sub-px a frame: a fall this fast (a fast fall) lands as a slam; the heavy ones from HEAVY_VY

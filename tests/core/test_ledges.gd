@@ -12,7 +12,10 @@ const TOL := 2 * SUB  # 2 game px
 ## back edge and the first row of its front face], read at 6x from far.png under main.png at their stage.json `at` (±1 to 2 art px). The causeway's ends lie off screen and
 ## are a walk-off: only its y counts.
 const DECK_ART := {"colosseum": [196, 763, 404], "fjord": [192, 773, 398], "temple": [194, 768, 396],
-	"castle": [188, 773, 402], "pyramid": [192, 770, 408], "swamp": [180, 780, 400], "causeway": [-16, 959, 400]}
+	"castle": [188, 773, 402], "pyramid": [192, 770, 408], "swamp": [180, 780, 400], "causeway": [-16, 959, 400],
+	# the seven new maps: fitted by tools/art/stages/build_maps6.py, measured by tests/view/test_new_maps.gd
+	"cloudstep": [190, 770, 400], "hotgates": [240, 720, 400], "steppe": [120, 840, 400], "citadel": [160, 800, 400],
+	"oldstones": [180, 780, 400], "quay": [180, 780, 400], "montsaintmichel": [180, 780, 400]}
 
 var sim: Sim
 var f: Fighter

@@ -2264,3 +2264,11 @@ His trails (`art/fx/chief/`, `tools/art/fx/axe_trails.py`) and the launch smoke 
 His Grave Leap (side special), his Turncloak (down special, on the ground and in the air) and his neutral air are second ones too, made the same way (`ss_*`, `sd*`, `nair_01-17`, prompts beside them); the first hook, cloak and neutral air are out of the pack. `art/frames/huscarl/carry.json`, where a carried or stuck foe is drawn, is measured by script, not AI. The Truce's effects (`nspecial_hold/half/full.png`, `art/fx/truce_*.png`) are pixelfx frames, **not** AI art; the broken floor round a stuck foe is drawn by code.
 
 His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art: pixelfx's own frames bent along his axe's and sword's path (`art/fx/CREDITS_pixelfx.txt`). His stock head (`art/ui/portraits/hud/huscarl_stock.png`, 15 x 15) is set by hand from his drawing.
+
+## The seven new maps (2026-12-22)
+
+`art/stages/{cloudstep,hotgates,steppe,citadel,oldstones,quay,montsaintmichel}/`: `far.png`, `main.png` and the quay's `sling.png`. **AI art**: backdrops, decks and platforms, and Mont-Saint-Michel's whole painting, drawn in Google Flow and Adobe Firefly with Google's Nano Banana 2.1 from the game's own maps as references (`D:/RelicBrawl-work/redesigns/stages2/`, outside the repo, with the prompts and a log). Cut, smoothed, brought to 64 colours and fitted to the layouts by script (`tools/art/stages/build_maps6.py`).
+
+`foot.png` (moving grass or water at the deck's foot: Hot Gates, Steppe, Quay, Mont-Saint-Michel) is **AI art** too: two more drawings of the same painting from the same model, only its grass or water moved on. Mont-Saint-Michel's blown blades (`weather.png`, `weather_far.png`) are cut from one more picture of the same model. `glow.png` is the painting's own light.
+
+Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, rain, fog and fireflies) in each map's colour. Nothing that moves is drawn by script.

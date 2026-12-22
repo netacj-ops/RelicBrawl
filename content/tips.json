@@ -51,7 +51,7 @@
 	},
 	"stages": {
 		"colosseum": [
-			"This stage has the shortest floor between two ledges.",
+			"This floor is 284 across, from ledge to ledge.",
 			"No platforms here: the floor is all there is."
 		],
 		"fjord": [
@@ -63,7 +63,7 @@
 			"One floor with a ledge at each end, and nothing above it."
 		],
 		"castle": [
-			"This floor is 293 across: only the swamp's is wider between ledges.",
+			"This floor is 293 across, from ledge to ledge.",
 			"No platforms here: every fight is on the one floor."
 		],
 		"pyramid": [
@@ -75,8 +75,36 @@
 			"Nothing to catch here: a fighter sent off the side is gone."
 		],
 		"swamp": [
-			"This floor is 300 across, the widest between two ledges.",
+			"This floor is 300 across, from ledge to ledge.",
 			"The usual layout: one floor, two ledges, no platforms."
+		],
+		"montsaintmichel": [
+			"The floor here is as wide as the swamp's: 300, with two ledges.",
+			"No platforms on this mount: jumps and ledges are all you have."
+		],
+		"hotgates": [
+			"This stage has the shortest floor between two ledges.",
+			"No platforms in the pass, and the ledges are never far."
+		],
+		"citadel": [
+			"Two platforms: a low one on the left, a high one on the right.",
+			"A full hop reaches the low platform, two jumps the high one."
+		],
+		"cloudstep": [
+			"Three platforms: two low ones and a high one in the middle.",
+			"Tap down on a platform to drop through it."
+		],
+		"oldstones": [
+			"Two platforms, both as high as each other.",
+			"From this floor a full hop reaches either platform."
+		],
+		"steppe": [
+			"This floor is 360 across, the widest between two ledges.",
+			"No platforms on the steppe: only room to run."
+		],
+		"quay": [
+			"One platform here, and it rides: left, right and back again.",
+			"With Hazards off in the rules, the platform stands still."
 		]
 	}
 }

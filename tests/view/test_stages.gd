@@ -149,7 +149,7 @@ func test_trial_looks_are_one_switch() -> void:
 		var off: Array = StageView.layers(id, false)
 		var on: Array = StageView.layers(id, true)
 		assert_eq(off, all.filter(func(l: Dictionary) -> bool: return not l.get("trial", false)), "%s: off, no trial layer" % id)
-		assert_eq(String(on[0].file), "far.png", "%s: the plate stays the first layer" % id)
+		assert_eq(on[0], all[0], "%s: the plate stays the first layer" % id)
 		for l: Dictionary in on:
 			assert_not_null(load(StageView.DIR % id + String(l.file)), "%s: %s loads" % [id, l.file])
 	assert_eq(StageView.layers("swamp", true), StageView.layers("swamp", false), "a stage without trial looks is the same either way")
@@ -200,22 +200,25 @@ func test_pulse_and_scroll_follow_the_game_frame() -> void:
 
 
 func test_the_select_moves_and_wraps() -> void:
-	var sel := _select("temple")  # 2 columns: colosseum fjord / temple castle / pyramid causeway / swamp Random
+	var sel := _select("temple")  # 3 columns: colosseum fjord temple / castle pyramid causeway / ... / steppe quay Random
 	assert_eq(sel.cursor, 2, "it opens on the last stage played")
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 3, "right: castle")
+	assert_eq(sel.cursor, 0, "right from the third column: round to the first, colosseum")
 	_key(sel, KEY_S)
-	assert_eq(sel.cursor, 5, "down: causeway")
+	assert_eq(sel.cursor, 3, "down: castle")
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
-	assert_eq(sel.cursor, 7, "down from causeway: Random")
+	assert_eq(sel.cursor, 6, "down: swamp")
 	_key(sel, KEY_DOWN)
-	assert_eq(sel.cursor, 1, "down from the last row: the top")
+	_key(sel, KEY_DOWN)
+	assert_eq(sel.cursor, 12, "down twice: steppe, in the last row")
+	_key(sel, KEY_DOWN)
+	assert_eq(sel.cursor, 0, "down from the last row: the top")
 	_key(sel, KEY_W)
-	assert_eq(sel.cursor, 7, "up from the top: the last row")
+	assert_eq(sel.cursor, 12, "up from the top: the last row")
 	_key(sel, KEY_LEFT)
-	assert_eq(sel.cursor, 6, "left from Random: swamp")
+	assert_eq(sel.cursor, 14, "left from steppe: round to Random")
 	_key(sel, KEY_RIGHT, false)
-	assert_eq(sel.cursor, 6, "a release moves nothing")
+	assert_eq(sel.cursor, 14, "a release moves nothing")
 
 
 func test_the_select_picks_on_the_confirm_release() -> void:
@@ -231,7 +234,7 @@ func test_the_select_picks_on_the_confirm_release() -> void:
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
 	_button(sel, JOY_BUTTON_B)  # Attack, the right face button
 	_button(sel, JOY_BUTTON_B, false)
-	assert_signal_emitted_with_parameters(sel, "chosen", ["temple"])
+	assert_signal_emitted_with_parameters(sel, "chosen", ["castle"])
 	assert_signal_emit_count(sel, "chosen", 2)
 	sel.cursor = StageView.IDS.size()  # Random, after the stages
 	_key(sel, KEY_KP_1)  # keyboard 2's Attack
@@ -259,10 +262,13 @@ func test_one_stick_push_moves_one_tile() -> void:
 	assert_eq(sel.cursor, 1, "held: still one tile, whatever another pad sends")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.1)
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
-	assert_eq(sel.cursor, 0, "back to the centre and pushed again: the next tile (wrapping)")
+	assert_eq(sel.cursor, 2, "back to the centre and pushed again: the next tile")
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
+	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.9)
+	assert_eq(sel.cursor, 0, "and once more: round")
 	_stick(sel, 0, JOY_AXIS_LEFT_X, 0.0)
 	_stick(sel, 0, JOY_AXIS_LEFT_Y, 0.8)
-	assert_eq(sel.cursor, 2, "pushed down: the row below")
+	assert_eq(sel.cursor, 3, "pushed down: the row below")
 
 
 func test_the_mouse_points_and_clicks() -> void:
@@ -493,7 +499,7 @@ func test_the_layout_tag_says_ledges_or_walk_off() -> void:
 		assert_eq(StageSelect.layout_tag(id).contains("Walk-off"), Stage.new(id).walk_off, id)
 
 
-## Smash plan 4.2: from 9 tiles the grid is three across, 18 places; the cursor wraps by the real count. A made-up
+## Smash plan 4.2: from 9 tiles the grid is three across, 15 places; the cursor wraps by the real count. A made-up
 ## list of 14 names (13 stages and Random).
 func test_fourteen_tiles_make_a_grid_of_three() -> void:
 	var sel := _select("colosseum")
@@ -504,8 +510,8 @@ func test_fourteen_tiles_make_a_grid_of_three() -> void:
 	sel._ids = made
 	sel._names = made
 	sel.cursor = 0
-	assert_eq(sel._tile(0), Rect2(580, 84, 112, 63), "the first corner, the small tile")
-	assert_eq(sel._tile(4).position, Vector2(580 + 126, 84 + 72), "the second row's middle")
+	assert_eq(sel._tile(0), Rect2(538, 84, 128, 72), "the first corner, the small tile")
+	assert_eq(sel._tile(4).position, Vector2(538 + 137, 84 + 82), "the second row's middle")
 	assert_lt(sel._tile(13).end.y, 540.0 - 34.0, "the last row is clear of the hint bar")
 	assert_lt(sel._tile(2).end.x, 960.0, "and three fit across")
 	_key(sel, KEY_RIGHT)
@@ -517,10 +523,15 @@ func test_fourteen_tiles_make_a_grid_of_three() -> void:
 	assert_eq(sel.cursor, 12, "up from the top: the last row (12, 13)")
 	_key(sel, KEY_RIGHT)
 	_key(sel, KEY_RIGHT)
-	assert_eq(sel.cursor, 13, "the short last row takes the tile nearest: Random")
+	assert_eq(sel.cursor, 12, "right from Random, the short last row's end: round to its first")
+	_key(sel, KEY_LEFT)
+	assert_eq(sel.cursor, 13, "and left from there: Random")
+	sel.cursor = 11
+	_key(sel, KEY_DOWN)
+	assert_eq(sel.cursor, 13, "down into the short last row: the tile nearest")
 	_key(sel, KEY_DOWN)
 	assert_eq(sel.cursor, 1, "down from the last row: the top, the same column")
-	assert_eq(sel._tile_at(Vector2(590, 90 + 72 * 4)), 12, "the mouse finds a tile of the fifth row")
+	assert_eq(sel._tile_at(Vector2(590, 90 + 82 * 4)), 12, "the mouse finds a tile of the fifth row")
 	sel._ids = PackedStringArray(["a", "b", "c", "d", "e", "f", "g", StageSelect.RANDOM])
 	assert_eq(sel._tile(1), Rect2(580 + 184, 84, 160, 90), "8 tiles: two across, as before")
 
