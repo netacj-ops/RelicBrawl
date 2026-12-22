@@ -374,10 +374,16 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	_spark(level, e, at)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
-	_trails.erase(t)  # a lighter blow does not carry on the smoke of the one before
+	if _trails.has(t) and _trails[t].left < _smoke():  # a lighter blow ends the smoke of the one before, not of a launch still to start
+		_trails.erase(t)
 	if SMOKE_ON and level >= 4 and g != null and LIVELY.has(_kind(who)):
-		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = PUFF_MAX * (2 if SMOKE_DENSE else 1),
+		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = _smoke(),
 			who = who, key = _key}
+
+
+## Puffs behind one launch.
+static func _smoke() -> int:
+	return PUFF_MAX * (2 if SMOKE_DENSE else 1)
 
 
 ## The spark of tier `level` at `at`: its row by the launch angle, mirrored when the blow sends him leftward (a bair

@@ -901,7 +901,7 @@ func _advance_phase(i: int) -> void:
 		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
 		if c == "run":
 			var half: float = _cycle_frames(i, c) / 2.0
-			var before: float = 1.0 - PLANTS.get(sim.fighter_names[i], 0.3)
+			var before: float = 1.0 - PLANTS.get(_who(i), 0.3)
 			if floorf(was / half + before) != floorf(_phase[i] / half + before):
 				effects.foot_down(i, f)
 

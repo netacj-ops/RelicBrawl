@@ -17,7 +17,7 @@ static var low := false  # static, as the settings below: kept across main.gd's 
 static var _tries := 2  # new tries still to come
 static var _slow := SLOW
 static var _before := 0.0  # a picture's time before the step down, while the smaller size is on trial
-var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() > 0.0 else 60.0  # pictures a second; the browser does not say
+var screen := DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() >= 24.0 else 60.0  # pictures a second; the browser does not say, and Windows may say 1
 var busy := false  # main.gd is reading art: these pictures do not count
 var _at := 0  # the clock at the last picture
 var _seen := Vector2i.ZERO  # the window size and `low` the picture was last fitted to
