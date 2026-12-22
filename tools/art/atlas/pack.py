@@ -6,7 +6,7 @@ The recipe names the cut drawings (<cut>/<move>_NN.png, all one canvas with one 
 "move: once|loop token*ticks ..."), `detail` (how much of the drawn size is kept, by averaging) and `height` (game px per
 drawn px, so his size on the stage never depends on `detail`). `names` gives a move's name in the game where it differs;
 several names may share one move. `pins` puts a drawing on the frame its hit is on (retime()). `lift` raises a move's
-drawings, in drawn px. `scenes` joins moves, or runs of their drawings (name[first:last]), into one; `loops` names those that
+drawings, in drawn px (a list: each of them, its last for the rest). `scenes` joins moves, or runs of their drawings (name[first:last]), into one; `loops` names those that
 repeat. `loose` adds pieces the list does not name (his axe in flight): [loop|once, drawings, ticks each], placed
 by the picture's `middle`. `corner` is for drawings made round the stage's corner (view/main.gd _at_corner()): [x, y, until], the ground point's
 place right of and under the corner in px of the screen's 960x540, up to frame `until`.
@@ -92,7 +92,8 @@ def main(recipe: Path) -> None:
             if move in r.get("mirror", []):
                 assert g[0] * 2 == a.shape[1], "the ground point is not the canvas's middle"
                 a = a[:, ::-1]
-            up = lifts.get(move, 0) * detail
+            up = lifts.get(move, 0)
+            up = (up[min(i, len(up)) - 1] if isinstance(up, list) else up) * detail
             assert up == int(up), f"{move}: the lift is no whole kept px"
             ys, xs = np.nonzero(a[..., 3])
             left, top, right, bottom = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1

@@ -1,0 +1,323 @@
+{
+ "_note": "His weapon trails from pixelfx's sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.",
+ "slash": {
+  "jab2": {
+   "file": "jab2.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 4
+  },
+  "jab3": {
+   "file": "jab3.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 5
+  },
+  "ftilt": {
+   "file": "ftilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 10
+  },
+  "utilt": {
+   "file": "utilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 7
+  },
+  "dtilt": {
+   "file": "dtilt.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 11,
+   "ticks": 1,
+   "start": 4
+  },
+  "dash_attack": {
+   "file": "dash_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 12
+  },
+  "fsmash": {
+   "file": "fsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 23
+  },
+  "usmash": {
+   "file": "usmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 19
+  },
+  "dsmash": {
+   "file": "dsmash.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 17,
+   "ticks": 1,
+   "start": 17,
+   "cols": 16
+  },
+  "getup_attack": {
+   "file": "getup_attack.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 15,
+   "ticks": 1,
+   "start": 16
+  },
+  "nair": {
+   "file": "nair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 15,
+   "ticks": 1,
+   "start": 7
+  },
+  "fair": {
+   "file": "fair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 12
+  },
+  "bair": {
+   "file": "bair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 8,
+   "ticks": 1,
+   "start": 10
+  },
+  "uair": {
+   "file": "uair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 8
+  },
+  "dair": {
+   "file": "dair.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 16
+  },
+  "nspecial": {
+   "file": "nspecial.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 18,
+   "any": true
+  },
+  "nspecial_air": {
+   "file": "nspecial_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 5,
+   "ticks": 1,
+   "start": 18,
+   "any": true
+  },
+  "sspecial": {
+   "file": "sspecial.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 9,
+   "ticks": 1,
+   "start": 12,
+   "any": true
+  },
+  "sspecial_air": {
+   "file": "sspecial_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 17,
+   "any": true
+  },
+  "uspecial": {
+   "file": "uspecial.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 30,
+   "ticks": 1,
+   "start": 10,
+   "cols": 16,
+   "any": true
+  },
+  "uspecial_air": {
+   "file": "uspecial_air.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 29,
+   "ticks": 1,
+   "start": 12,
+   "cols": 16,
+   "any": true
+  },
+  "throw_b": {
+   "file": "throw_b.png",
+   "cell": [
+    256,
+    160
+   ],
+   "anchor": [
+    112,
+    144
+   ],
+   "frames": 7,
+   "ticks": 1,
+   "start": 13,
+   "any": true
+  }
+ }
+}

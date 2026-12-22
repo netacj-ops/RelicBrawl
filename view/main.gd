@@ -33,6 +33,7 @@ const WARRIOR := "gladiator"  # until loadouts exist (M6)
 const MAX_PLAYERS := 4
 const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
 const PLANTS := {"gladiator": 0.8, "ronin": 0.8}  # where in each half of his run a foot comes down (0.3: the others)
+const ROLLS_BEHIND: PackedStringArray = ["huscarl"]  # drawn behind the others in his forward roll: he steps round the foe's back (the owner's pick)
 const BUBBLE_TWINKLE := preload("res://art/fx/shield_twinkle.png")  # its two pixelfx sheets (tools/art/fx/shield_fx.py)
 const BUBBLE_RIPPLE := preload("res://art/fx/shield_ripple.png")
 const HINT_FRAMES := 600  # the key hint shows for the first 10 s of fighting
@@ -1028,6 +1029,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				_aerial[i] = mv.name
 			if f.charging() and _has(i, strip + "_charge"):
 				return [strip + "_charge", float(f.charge), face, false]
+			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
+				return [strip + "_hold", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
 				strip += "_wall"
 			if f.state == S.SPECIAL and t < Fighter.HAUL_HANG and _has(i, strip + "_hang"):  # the hook has just bitten
@@ -1167,6 +1170,7 @@ func _place(i: int) -> void:
 	var show_frames := _drawn(i, anim) or (not frames[i].anims.is_empty() and frames[i].anims.has(anim) and _doll_who[i] != _who(i))
 	if show_frames:
 		node = drawn
+		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.Z_SPAN * (i + 1)
 		drawn.position = pos  # before play(): it adds the charge tremble
 		var trail := trail_frame(f)
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail)  # the sim's clock: no tremble while paused
@@ -1210,6 +1214,7 @@ const ALTS := {
 		"indigo": ["2b2f50", "303457", "363a5f", "3e4269", "474b74", "505480", "595e8c", "616797", "6a70a2"],
 		"olive": ["40401f", "484822", "515126", "5a5a2a", "63632f", "6a6a34", "72723a", "7f7f43", "8c8c4c"]},
 	"chief": {"hues": Vector2(22, 46) / 360.0, "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["cccc68"]},  # his buckskin, by hue: each times how bright it is drawn
+	"huscarl": {"hues": Vector2(45, 160) / 360.0, "tones": Vector3(0.05, 0.07, 0.36), "lift": 2.2, "from": [], "oxblood": ["ff5a50"], "indigo": ["7f8cff"], "olive": ["b4e070"]},  # his cloak, a green near black: lifted, or no ramp shows on it
 }
 
 
@@ -1234,8 +1239,8 @@ func alt_swap(i: int) -> Dictionary:
 		from.append(Vector3(a.r, a.g, a.b))
 	for hex: String in alt[ramp]:
 		var b := Color(hex)
-		to.append(Vector3(b.r, b.g, b.b))
-	return {from = from, to = to, hues = alt.get("hues", Vector2.ZERO)}
+		to.append(Vector3(b.r, b.g, b.b) * float(alt.get("lift", 1.0)))
+	return {from = from, to = to, hues = alt.get("hues", Vector2.ZERO), tones = alt.get("tones", Vector3(0.32, 0.1, 0.85))}
 
 
 ## Seat i's ramp: his own, or the first not `taken`.

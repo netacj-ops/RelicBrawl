@@ -50,9 +50,9 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [13, 14], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
-const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight"]
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
-const SWING_A_BLOW: PackedStringArray = ["chief"]
+const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl"]
 const AGAIN := 10  # frames: longer than a rollback (8), shorter than anything of his takes to come round again
 const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
@@ -68,6 +68,16 @@ const KICKS := {
 	"chief/over": [[24, 27, "land_dust", 0]],
 	"chief/throw_f": [[12, -3, "dash_dust", SOFT]], "chief/throw_b": [[9, -6, "land_dust", SOFT]], "chief/throw_d": [[18, -5, "land_dust", SOFT]],
 	"chief/grab_dash": [[7, -4, "dash_dust", SOFT]], "chief/grab_pivot": [[7, 4, "dash_dust", SOFT]],
+	"huscarl/jab3": [[6, 16, "dash_dust", SOFT]], "huscarl/ftilt": [[11, 14, "dash_dust", SOFT]], "huscarl/dtilt": [[9, 22, "land_dust", SOFT]],
+	"huscarl/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 12, "dash_dust", SOFT]],
+	"huscarl/fsmash": [[25, 16, "land_dust", 0]], "huscarl/usmash": [[19, 8, "land_dust", 0]],
+	"huscarl/dsmash": [[18, 20, "land_dust", 0], [28, -22, "land_dust", SOFT]],
+	"huscarl/getup_attack": [[18, -20, "dash_dust", SOFT], [23, 14, "land_dust", SOFT]],
+	"huscarl/nspecial": [[19, 16, "land_dust", SOFT]], "huscarl/sspecial": [[11, -6, "dash_dust", 0]], "huscarl/haul": [[12, 10, "dash_dust", SOFT]],
+	"huscarl/uspecial": [[17, 0, "land_dust", 0]], "huscarl/over": [[22, 16, "land_dust", 0]],
+	"huscarl/dspecial": [[8, 8, "dash_dust", SOFT]], "huscarl/boot": [[6, 6, "dash_dust", SOFT]], "huscarl/slip": [[1, 6, "dash_dust", 0]],
+	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 12, "land_dust", SOFT]],
+	"huscarl/grab_dash": [[11, 6, "dash_dust", SOFT]], "huscarl/grab_pivot": [[8, 4, "dash_dust", SOFT]],
 }
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB].
 const CUES := {
@@ -75,13 +85,17 @@ const CUES := {
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
 	"chief/answer": [[10, "thump", 0.0]],
+	"huscarl/sspecial": [[15, "whiff_light", 2.0]], "huscarl/haul": [[1, "grab", -3.0], [11, "whiff_light", -8.0]],
+	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[7, "whiff_light", -2.0]], "huscarl/slip": [[1, "whiff_light", -10.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
-	"chief/touch": ["whiff_light", -6.0]}
+	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
 	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)],
+	"huscarl/fsmash": [Vector2(-8, -36), Vector2(-6, -64)], "huscarl/usmash": [Vector2(-8, -32), Vector2(-10, -64)],
+	"huscarl/dsmash": [Vector2(-8, -34), Vector2(-6, -61)],
 	"gladiator/fsmash": [Vector2(-35, -81), Vector2(-27, -77)], "gladiator/usmash": [Vector2(-31, -34), Vector2(-23, -36)],
 	"gladiator/dsmash": [Vector2(-18, -46), Vector2(-16, -53)],
 	"ronin/fsmash": [Vector2(-32, -106), Vector2(-18, -90)], "ronin/usmash": [Vector2(1, -92), Vector2(-1, -70)],
@@ -245,6 +259,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"counter":  # the hafts take the blow
 				_play("parry", 0.0, int(e.player), at)
 				_twinkle(int(e.player), at, PALE)
+			"let_go":  # dropped from the hook, or stepped on
+				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
+				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
+			"turn_away":  # the cloak slaps past him; no spark
+				_play("grab", -6.0, int(e.attacker), at)
+				_sheet("dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
 			"rebound", "grab_clash", "release":
 				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used

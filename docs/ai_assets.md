@@ -2256,3 +2256,9 @@ No credits spent and nothing generated or redrawn here: cropped and reduced from
 `art/frames/chief/` (`sheet_0.png` to `sheet_2.png`, `chief.json`): about 940 drawings of him, his ancestor, his axe and his hook, from the design picture `warrior_chief.png`. **AI art**: drawn by an image model run by the supervisor's workers, picked, cut and cleaned by hand-written scripts (`D:/RelicBrawl-work/redesigns/chief/`, outside the repo, with the prompts and the pick of each move in `moves.txt`), then packed by `tools/art/atlas/pack.py` from `tools/art/atlas/chief.json`. Not redrawn, blended or morphed on the way.
 
 His trails (`art/fx/chief/`, `tools/art/fx/axe_trails.py`) and the launch smoke and pale mist (`art/fx/launch_puff.png`, `mist_pale.png`, `tools/art/fx/puffs.py`) are **not** AI art: pixelfx's own frames, bent along his axes' path or recoloured (`art/fx/CREDITS_pixelfx.txt`).
+
+## The Jarl's fighting art (2026-12-22)
+
+`art/frames/huscarl/` (`sheet_0.png`, `sheet_1.png`, `huscarl.json`): 814 drawings in 132 animations, from the design picture `warrior_danish_warlord.png`. **AI art**: drawn in Adobe Firefly and Google Flow with the model Gemini Nano Banana 2.1 by the supervisor's workers, picked, cut and cleaned by hand-written scripts (`D:/RelicBrawl-work/redesigns/jarl/`, outside the repo, with the prompts in `PROMPTS_*.md` and the pick of each move in `moves.txt`; the copy packed is `redesigns/jarl_packed/`), then packed by `tools/art/atlas/pack.py` from `tools/art/atlas/huscarl.json`. Not redrawn, blended or morphed on the way.
+
+His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art: pixelfx's own frames bent along his axe's and sword's path (`art/fx/CREDITS_pixelfx.txt`). His stock head (`art/ui/portraits/hud/huscarl_stock.png`, 15 x 15) is set by hand from his drawing.

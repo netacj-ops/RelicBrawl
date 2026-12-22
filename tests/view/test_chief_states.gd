@@ -4,12 +4,14 @@ extends GutTest
 
 const S := Fighter.State
 
+var who := "chief"  # test_jarl_states.gd runs the same on the Jarl
+
 
 func _game() -> Node2D:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.count = 2
-	game.picks[0] = "chief"
-	game.picks[1] = "chief"
+	game.picks[0] = who
+	game.picks[1] = who
 	game._restart()
 	game.sim.start_left = 0
 	return game
@@ -94,7 +96,7 @@ func _bonnet(p: FramePlayer, anim: String, k: int) -> float:
 
 
 func test_the_turn_ends_and_the_pivot_grab_reaches_the_way_the_game_faces_him() -> void:
-	var p: FramePlayer = autofree(FramePlayer.new("chief"))
+	var p: FramePlayer = autofree(FramePlayer.new(who))
 	assert_lt(_bonnet(p, "idle", 0), 0.0, "the stand looks forward")
 	assert_gt(_bonnet(p, "turn", 0), 0.0, "the turn starts on the old side: the sim has turned him already")
 	assert_lt(_bonnet(p, "turn", int(p.anims.turn.frames) - 1), 0.0, "and ends on the new one")
@@ -122,7 +124,7 @@ func test_a_held_crouch_and_shield_stay_down_and_up() -> void:
 
 
 func test_the_rolls_move_as_long_as_the_sim_rolls() -> void:
-	var has: Dictionary = (autofree(FramePlayer.new("chief")) as FramePlayer).anims
+	var has: Dictionary = (autofree(FramePlayer.new(who)) as FramePlayer).anims
 	for roll: Array in [["getup_roll_f", Fighter.GETUP_ROLL_FRAMES], ["getup_roll_b", Fighter.GETUP_ROLL_FRAMES], ["ledge_roll", Fighter.ROLL_FRAMES]]:
 		var e: Dictionary = has[roll[0]]
 		assert_eq(int(e.len), int(roll[1]), roll[0])

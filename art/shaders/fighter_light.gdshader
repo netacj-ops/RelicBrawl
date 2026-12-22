@@ -28,6 +28,7 @@ uniform int alt_count = 0;                // a mirror match's later player: thes
 uniform vec3 alt_from[9];
 uniform vec3 alt_to[9];
 uniform vec2 alt_hues = vec2(0.0);        // for a fighter drawn in thousands of colours: his cloth is what lies between these hues (0 to 1), and takes alt_to[0]'s
+uniform vec3 alt_tones = vec3(0.32, 0.1, 0.85);  // and is at least this full of colour, and this bright, from and to
 
 varying float facing;  // -1 when the node is mirrored: the light stays on its side when he turns
 varying vec4 modulate_c;  // the node's modulate (the invincibility blink's alpha)
@@ -57,8 +58,9 @@ void fragment() {
 	if (alt_hues.y > 0.0) {
 		float top = max(texel.r, max(texel.g, texel.b));
 		float low = min(texel.r, min(texel.g, texel.b));
-		float hue = (texel.g - texel.b) / max(top - low, 0.001) / 6.0;  // where red is the most, as it is in every hue asked for
-		if (texel.r == top && hue > alt_hues.x && hue < alt_hues.y && top - low > 0.32 * top && top > 0.1 && top < 0.85) {
+		float span = max(top - low, 0.001);
+		float hue = texel.r == top ? (texel.g - texel.b) / span / 6.0 : (texel.g == top ? (2.0 + (texel.b - texel.r) / span) / 6.0 : 1.0);  // no blue is asked for
+		if (hue > alt_hues.x && hue < alt_hues.y && top - low > alt_tones.x * top && top > alt_tones.y && top < alt_tones.z) {
 			c.rgb = alt_to[0] * top * modulate_c.rgb;
 		}
 	}

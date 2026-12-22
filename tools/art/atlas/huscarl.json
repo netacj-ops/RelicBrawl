@@ -1,0 +1,427 @@
+{
+ "fighter": "huscarl",
+ "cut": "D:/RelicBrawl-work/redesigns/jarl_packed/cut",
+ "moves": "D:/RelicBrawl-work/redesigns/jarl_packed/moves.txt",
+ "ground": [
+  384,
+  680
+ ],
+ "steps": {
+  "run": 8.0,
+  "walk": 4.2
+ },
+ "detail": 0.5,
+ "height": 0.2216,
+ "art_source": "Drawn by an image model (docs/ai_assets.md), cut by the supervisor's fin.py, packed by tools/art/atlas/pack.py",
+ "names": {
+  "win": [
+   "victory"
+  ],
+  "hurt_light": [
+   "hit"
+  ],
+  "pummel": [
+   "grab_pummel"
+  ],
+  "grabbed": [
+   "held"
+  ],
+  "grabbed_hit": [
+   "held_hit"
+  ],
+  "footstool": [
+   "footstool_jump"
+  ],
+  "dash_start": [
+   "dash"
+  ],
+  "stepped_ground": [
+   "stooled"
+  ],
+  "stepped_air": [
+   "tread_fall"
+  ],
+  "su_fall": [
+   "helpless"
+  ],
+  "land": [
+   "land",
+   "landing_lag"
+  ],
+  "fall_fast": [
+   "fastfall"
+  ],
+  "su_land": [
+   "special_land"
+  ],
+  "sn_air": [
+   "nspecial_air"
+  ],
+  "ss_air": [
+   "sspecial_air"
+  ],
+  "sd_air": [
+   "dspecial_air"
+  ],
+  "sd_boot": [
+   "boot"
+  ],
+  "sd_slip": [
+   "slip"
+  ]
+ },
+ "lift": {
+  "su_step": [
+   -100,
+   -100,
+   -100,
+   -120,
+   -190,
+   -190
+  ],
+  "ledge_climb": [
+   -330,
+   -90,
+   -90,
+   -40,
+   -50,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "pins": {
+  "dtilt": {
+   "3": 8,
+   "4": 11,
+   "len": 34
+  },
+  "dash_attack": {
+   "6": 13,
+   "7": 14,
+   "8": 15,
+   "10": 17
+  },
+  "usmash": {
+   "10": 18,
+   "11": 19,
+   "12": 20,
+   "13": 22,
+   "14": 24,
+   "20": 52,
+   "len": 64
+  },
+  "dsmash": {
+   "12": 20,
+   "15": 28,
+   "17": 32,
+   "26": 58,
+   "len": 70
+  },
+  "getup_attack": {
+   "3": 16,
+   "4": 21,
+   "5": 25,
+   "6": 27,
+   "len": 45
+  },
+  "nair": {
+   "4": 8,
+   "5": 10,
+   "6": 11,
+   "7": 12,
+   "8": 13,
+   "9": 14,
+   "10": 18,
+   "len": 47
+  },
+  "fair": {
+   "4": 8,
+   "5": 11,
+   "6": 12,
+   "7": 13,
+   "8": 15,
+   "9": 19,
+   "len": 47
+  },
+  "bair": {
+   "4": 11,
+   "5": 14,
+   "len": 45
+  },
+  "uair": {
+   "3": 8,
+   "4": 11,
+   "5": 12,
+   "6": 13,
+   "7": 15,
+   "len": 46
+  },
+  "dair": {
+   "7": 17,
+   "8": 18,
+   "9": 21,
+   "len": 57
+  },
+  "jab1": {
+   "len": 25
+  },
+  "jab2": {
+   "3": 4,
+   "len": 26
+  },
+  "jab3": {
+   "len": 38
+  },
+  "ftilt": {
+   "6": 11,
+   "7": 14,
+   "len": 38
+  },
+  "utilt": {
+   "4": 7,
+   "5": 9,
+   "6": 10,
+   "len": 35
+  },
+  "grab": {
+   "4": 8,
+   "len": 38
+  },
+  "grab_dash": {
+   "4": 11,
+   "len": 46
+  },
+  "grab_pivot": {
+   "5": 12,
+   "len": 42
+  },
+  "grab_pummel": {
+   "len": 8
+  },
+  "throw_f": {
+   "len": 36
+  },
+  "throw_b": {
+   "len": 44
+  },
+  "throw_u": {
+   "len": 40
+  },
+  "throw_d": {
+   "len": 44
+  },
+  "nspecial": {
+   "4": 14,
+   "8": 19,
+   "9": 21,
+   "len": 57
+  },
+  "nspecial_air": {
+   "5": 19,
+   "len": 57
+  },
+  "sspecial": {
+   "6": 17,
+   "7": 22,
+   "len": 54
+  },
+  "sspecial_air": {
+   "4": 17,
+   "len": 54
+  },
+  "boot": {
+   "2": 7,
+   "len": 28
+  },
+  "ledge_climb": {
+   "6": 19,
+   "len": 34
+  },
+  "ledge_roll": {
+   "2": 4,
+   "3": 8,
+   "4": 14,
+   "5": 19,
+   "6": 26,
+   "7": 34,
+   "len": 45
+  },
+  "getup_roll_f": {
+   "len": 35
+  },
+  "getup_roll_b": {
+   "len": 35
+  },
+  "ledge_jump": {
+   "4": 8,
+   "len": 34
+  },
+  "over": {
+   "2": 12,
+   "5": 18,
+   "len": 30
+  },
+  "uspecial": {
+   "9": 18,
+   "14": 34,
+   "len": 100
+  },
+  "stone": {
+   "7": 18,
+   "13": 37,
+   "len": 100
+  },
+  "rise": {
+   "len": 10
+  }
+ },
+ "_scenes": "moves joined into one, a part may be a run of drawings: name[first:last]",
+ "scenes": {
+  "idle": [
+   "idle",
+   "idle",
+   "idle",
+   "idle2"
+  ],
+  "knockdown": [
+   "lying[1:3]"
+  ],
+  "down_wait": [
+   "lying[4:4]"
+  ],
+  "ledge_roll": [
+   "ledge_climb[1:2]",
+   "ledge_roll[1:2]",
+   "roll_f[5:5]",
+   "ledge_roll[3:3]",
+   "land[4:5]"
+  ],
+  "getup_roll_f": [
+   "getup_rollf",
+   "roll_f[3:5]",
+   "ledge_roll[3:3]",
+   "land[4:5]"
+  ],
+  "getup_roll_b": [
+   "getup_rollb",
+   "roll_b[5:11]"
+  ],
+  "crouch": [
+   "crouch[1:6]"
+  ],
+  "shield": [
+   "shield[1:3]"
+  ],
+  "shield_stun": [
+   "shield[4:7]"
+  ],
+  "parry": [
+   "shield[6:9]"
+  ],
+  "ledge_jump": [
+   "ledge_jump[1:3]",
+   "jump"
+  ],
+  "fsmash": [
+   "draw",
+   "fsmash",
+   "home"
+  ],
+  "usmash": [
+   "draw",
+   "usmash",
+   "home"
+  ],
+  "dsmash": [
+   "draw",
+   "dsmash",
+   "home"
+  ],
+  "nspecial": [
+   "sn_lower",
+   "sn_cut"
+  ],
+  "nspecial_hold": [
+   "sn_lean",
+   "sn_chin",
+   "sn_loop",
+   "sn_loop"
+  ],
+  "rise": [
+   "sn_lower[1:1]"
+  ],
+  "sspecial": [
+   "ss_hook[1:6]",
+   "ss_miss"
+  ],
+  "haul": [
+   "ss_hook[7:11]",
+   "ss_miss[3:5]"
+  ],
+  "haul_air": [
+   "ss_air[5:8]"
+  ],
+  "uspecial": [
+   "su_entry",
+   "su_heave",
+   "su_drag",
+   "su_tip",
+   "su_fall",
+   "su_fall"
+  ],
+  "uspecial_air": [
+   "su_aentry",
+   "su_heave",
+   "su_drag",
+   "su_tip",
+   "su_fall",
+   "su_fall"
+  ],
+  "over": [
+   "su_drag[1:1]",
+   "ledge_climb[3:9]"
+  ],
+  "stone": [
+   "su_step",
+   "su_drag",
+   "su_tip",
+   "su_fall",
+   "su_fall"
+  ],
+  "dspecial": [
+   "sd_gather",
+   "sd_sweep",
+   "sd_settle"
+  ]
+ },
+ "mirror": [
+  "turn",
+  "grab_pivot"
+ ],
+ "loops": [
+  "idle"
+ ],
+ "corner": {
+  "ledge_hang": [
+   -4,
+   128
+  ],
+  "ledge_climb": [
+   8,
+   0,
+   19
+  ],
+  "ledge_roll": [
+   8,
+   0,
+   14
+  ],
+  "ledge_jump": [
+   8,
+   90,
+   8
+  ]
+ }
+}

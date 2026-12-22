@@ -83,6 +83,15 @@ Z = MAN["zoom"]
 _sheets = {}
 
 
+def use(who, weapon):
+    """Another fighter with swings alone (jarl_trails.py): his drawings and his moves, none of the Warchief's own effects."""
+    global WHO, MAN, Z, ATTACKS, CLUB, FAINT
+    WHO, CLUB, FAINT = who, {}, {}
+    ATTACKS = json.loads((ROOT / f"content/moves/{weapon}.json").read_text(encoding="utf-8"))["moves"]
+    MAN = json.loads((ROOT / f"art/frames/{WHO}/{WHO}.json").read_text(encoding="utf-8"))
+    Z = MAN["zoom"]
+
+
 def drawing(move, i):
     s, x, y, w, h, left, top = MAN["anims"][move]["rects"][i]
     if s not in _sheets:
@@ -220,10 +229,10 @@ def main(only):
     pale = ns.frames("melee/sword-slash", PALE)
     out = ROOT / "art/fx" / WHO
     out.mkdir(parents=True, exist_ok=True)
-    man = json.loads((out / "slash.json").read_text(encoding="utf-8")) if only else {"_note": "The Warchief's axe trails from pixelfx's "
+    man = json.loads((out / "slash.json").read_text(encoding="utf-8")) if only else {"_note": "His weapon trails from pixelfx's "
            "sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.", "slash": {}}
     jobs = [(m, d, s, steel, ns.OPACITY) for m, (d, s) in SWINGS.items()] + [(m, HEAVY, s, pale, CLUB_OPACITY) for m, s in CLUB.items()]
-    jobs += [(m, LIGHT, s, steel, ns.OPACITY / 2) for m, s in FAINT.items()] + [(m, 0, None, steel, 0) for m in ("uspecial", "uspecial_air")]
+    jobs += [(m, LIGHT, s, steel, ns.OPACITY / 2) for m, s in FAINT.items()] + [(m, 0, None, steel, 0) for m in ("uspecial", "uspecial_air") if WHO == "chief"]
     for m, depth, swings, src, strength in jobs:
         if only and m not in only:
             continue
@@ -238,7 +247,7 @@ def main(only):
         if m not in ATTACKS:
             man["slash"][m]["any"] = True  # shown outside an attack too (view/frame_player.gd)
     SIZE, ANCHOR, PIVOT = USUAL
-    if not only:
+    if not only and WHO == "chief":
         cs = spin(steel)
         wrap_slash.sheet(cs)[0].save(out / "axe_spin.png")
         man["slash"]["axe_spin"] = {"file": "axe_spin.png", "cell": list(SIZE), "anchor": list(ANCHOR), "frames": len(cs), "ticks": 2, "start": 0, "any": True}
