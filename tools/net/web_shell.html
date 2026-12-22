@@ -184,8 +184,8 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'This browser is missing what the game needs to run:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
+			console.error(missing.join('\n'));
+			displayFailureNotice('This browser cannot run the game.\nOpen the link in an up-to-date\nChrome, Edge, Firefox or Safari.');
 		}
 	} else {
 		show();
