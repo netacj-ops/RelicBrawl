@@ -86,13 +86,13 @@ const CUES := {
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
 	"chief/answer": [[10, "thump", 0.0]],
-	"huscarl/sspecial": [[14, "jump", 0.0], [30, "whiff_heavy", 4.0]], "huscarl/airleap": [[17, "whiff_heavy", 4.0]], "huscarl/slam": [[0, "thump", 0.0], [0, "land", 2.0]],
+	"huscarl/sspecial": [[14, "jump", 0.0]], "huscarl/slam": [[0, "thump", 0.0], [0, "land", 2.0]],
 	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[1, "whiff_light", -8.0], [15, "whiff_light", -2.0]], "huscarl/snatch": [[8, "whiff_light", -2.0]],
-	"huscarl/lift": [[0, "grab", -2.0], [12, "whiff_light", -4.0], [25, "thump", 0.0]], "huscarl/heave": [[0, "grab", -2.0], [12, "whiff_light", -4.0]],
+	"huscarl/lift": [[12, "whiff_light", -4.0]], "huscarl/heave": [[12, "whiff_light", -4.0]],  # the grab and throw events sound the rest
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
-	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0]}
+	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
 	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)],
@@ -436,7 +436,8 @@ func _truce_hit(e: Dictionary, g: Fighter, t: int, by: Fighter) -> void:
 	_fx[-1].victim = t
 	_fx[-1].finish = finish_hold > 0
 	_sync(t, 18, lag)
-	if g.ground >= 0 and _sheet("truce_dust", feet, Color.WHITE, 0.0, by.facing):
+	# by height: a launched foe's `ground` is already -1
+	if absi(g.y - by.y) <= 4 * Fighter.SUB and _sheet("truce_dust", feet, Color.WHITE, 0.0, by.facing):
 		_sync(t, 40, lag)
 	if not Transition.reduced and _sheet("truce_dark", (feet + Vector2(by.x, by.y) / Fighter.SUB) / 2.0 - Vector2(0.0, 20.0)):
 		_sync(t, 12, lag)
@@ -666,7 +667,8 @@ func _blows(key: String, mv: Moves.Move) -> Array:
 				his[h.first - 1] = true
 			last = maxi(last, h.last)
 		for at in mv.rehit:
-			his[at - 1] = true
+			if not his.has(at):  # its own box starts the frame after: one swish
+				his[at - 1] = true
 		_blow_at[key] = [his, ghosts]
 	return _blow_at[key]
 

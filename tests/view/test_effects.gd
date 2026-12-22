@@ -235,6 +235,21 @@ func test_a_swing_plays_with_the_trail_and_a_held_smash_stays_quiet() -> void:
 	assert_eq(fx.heard, [["whiff_heavy", 4.0, 0]], "the smash's swing is the heavy swish, with the trail")
 
 
+## The Jarl's body slam: the grab and the throw events sound its catch and its landing, so the move itself must not again;
+## and a hit that starts on a rehit's frame has one swish.
+func test_the_body_slam_and_the_axe_wheel_sound_once() -> void:
+	for key: String in ["huscarl/lift", "huscarl/heave"]:
+		for c: Array in Effects.CUES[key]:
+			assert_false(c[1] in ["grab", "thump"], "%s: %s" % [key, c])
+	var fx := _heard()
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["huscarl", "gladiator"]))
+	var f: Fighter = sim.fighters[0]
+	for move: String in ["nair", "sspecial", "airleap"]:
+		var swishes: Array = fx._blows("huscarl/" + move, f._moves.get_move(f._moves.names.find(move)))[0].keys()
+		swishes.sort()
+		assert_eq(swishes, {"nair": [7, 17, 21], "sspecial": [32], "airleap": [20]}[move], move)
+
+
 func test_a_throw_is_a_throw_and_a_quiet_thump_and_a_pummel_stays_a_fist() -> void:
 	var fx := _heard()
 	var pair: Array = [Fighter.new(), Fighter.new()]

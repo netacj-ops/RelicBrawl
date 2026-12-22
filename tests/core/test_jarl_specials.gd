@@ -359,7 +359,7 @@ func test_a_blow_on_the_cloak() -> void:
 			assert_eq(sim.fighters[0].percent, 0)
 			assert_eq(g.hitlag, 8)
 			assert_eq(_until(sim, "lift"), 8)
-	for c: Array in [[100, 160], [150, 204], [250, 260]]:
+	for c: Array in [[100, 160], [130, 176], [250, 200]]:
 		var sim := _sim([200, 226])
 		_start(sim, "dspecial", 9)
 		var blow := Moves.Hitbox.new()

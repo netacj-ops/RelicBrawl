@@ -160,10 +160,12 @@ func test_the_truce_lands_with_its_own_mark() -> void:
 		f._start_special(f._moves.names.find("nspecial"))
 		f.charge = charge
 		sim.fighters[1].hitlag = 10
+		sim.fighters[1].ground = -1  # as take_hit leaves him
 		var hit := {"type": "hit", "attacker": 0, "target": 1, "move": f.move, "x": 0, "y": 0, "damage": 195, "kb": 100, "angle": 4500, "hitlag": 10, "tumble": true}
 		fx.step([hit] as Array[Dictionary], sim.fighters, 5)
 		var kinds := fx._fx.map(func(x: Dictionary) -> String: return x.kind)
 		assert_eq(kinds.has("truce_hit"), charge == 27, str(kinds))
+		assert_eq(kinds.has("truce_dust"), charge == 27, "at the feet of one it launches")
 		assert_eq(fx.dark().is_empty(), charge == 0)
 		sim.fighters[1].hitlag = 0
 		for n in 14:
