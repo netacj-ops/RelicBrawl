@@ -197,6 +197,40 @@ def names(who, man):
     return [n for n in man["anims"] if n in want]
 
 
+def trimmed(who, name, a, rows):
+    """The Shaolin's robe tails and skirt are as thick as a limb, so they pass the opening: a capsule's end that lies on nothing but
+    orange cloth behind him, with no skin at it, is drawn in to where he himself is. In the whirl nothing at his hips is wider than they are."""
+    if who != "monk":
+        return rows
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    on = a[..., 3] > 0
+    cloth, skin = on & (r > 75) & (r > g + 20) & (b * 100 < r * 44), on & (r > 110) & (r > g + 25) & (b * 100 >= r * 44)
+    y, x = np.mgrid[:H, :W]
+    out = []
+    for row in rows:
+        ends = [np.array(row[:2], float), np.array(row[2:4], float)]
+        n = float(row[4])
+        if name == "nspecial" and -42 < (row[1] + row[3]) / 2 and abs(row[1] - row[3]) < 20:
+            for e in ends:
+                e[0] = min(max(e[0], n - 16), 16 - n)
+        for k in (0, 1):
+            while ends[k][0] < 0:
+                far = (x - GX - ends[k][0]) ** 2 + (y - GY - ends[k][1]) ** 2
+                c = far <= n * n
+                if cloth[c].sum() < 0.5 * max(on[c].sum(), 1) or (skin & (far <= (n + 0.5) ** 2)).sum() >= 8:
+                    break
+                way = ends[1 - k] - ends[k]
+                if math.hypot(*way) < 2:
+                    ends = None
+                    break
+                ends[k] = ends[k] + way / math.hypot(*way) * 1.5
+            if ends is None:
+                break
+        if ends is not None:
+            out.append([*(int(round(v)) for e in ends for v in e), row[4]])
+    return out or rows
+
+
 def grounded(name, rows):
     """Standing, walking and running, his striding feet are body nowhere for half the time: one leg down to the ground, for the low blows."""
     low = max(rows, key=lambda r: max(r[1], r[3]) + r[4])
@@ -223,7 +257,7 @@ def bake(who, only=()):
             m = biggest(ndimage.binary_opening(share >= STEADY[name], disk(2)))
             cells = [grounded(name, fit(m, OPEN.get(who, 3.0)))]
         else:
-            cells = [fit(m, OPEN.get(who, 3.0)) for m in masks]
+            cells = [trimmed(who, name, art.cell(name, i), fit(m, OPEN.get(who, 3.0))) for i, m in enumerate(masks)]
         cells = [own.get(str(i), c) for i, c in enumerate(cells)]
         for i, c in enumerate(cells):
             if not c:
