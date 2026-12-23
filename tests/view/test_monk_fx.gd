@@ -34,6 +34,68 @@ func test_his_staff_against_a_blade_and_his_grab_are_not_mail() -> void:
 		assert_eq(_slots(), [row[1]], row[0])
 
 
+# his emote: a handstand on his staff, his taunt
+
+func _taunt(x0 := 200, x1 := 420) -> void:
+	_fight(x0, x1)
+	_step(InputFrame.pack(InputFrame.TAUNT, 0, 0))
+	assert_eq(_me().state, Fighter.State.TAUNT)
+
+
+func _drawn() -> String:
+	var p: FramePlayer = game.frames[0]
+	return p.anims.taunt.cuts[p.frame_at(p.anims.taunt, _me().state_frame)] if _me().state == Fighter.State.TAUNT else ""
+
+
+func test_it_lasts_as_long_as_its_drawings_and_lands_when_he_does() -> void:
+	_taunt()
+	var e: Dictionary = game.frames[0].anims.taunt
+	assert_eq(int(e.len), _me()._moves.taunt, "content/moves/staff.json")
+	var land := int(e.at[e.cuts.find("emote_land")])
+	assert_eq([Effects.KICKS["monk/taunt"][-1][0], Effects.CUES["monk/taunt"][-1][0], Effects.CUES["monk/taunt"][-2][0]], [land, land, land], "dust and sound on the landing")
+	ear.heard.clear()
+	for t in int(e.len):
+		_step()
+	assert_ne(_me().state, Fighter.State.TAUNT)
+	assert_true(_slots().has("land") and _slots().has("mat_wood"), str(_slots()))
+
+
+func test_a_hit_ends_it_and_nothing_is_left_standing() -> void:
+	for at: int in [10, 60, 95, 132]:
+		_taunt(200, 420)
+		for t in at:
+			_step()
+		var g: Fighter = game.sim.fighters[1]
+		g.x = _me().x + 24 * SUB
+		g.facing = -1
+		game.sim.step(PackedInt32Array([N, InputFrame.pack(InputFrame.ATTACK, 0, 0)]))
+		game._after_step()
+		for t in 12:
+			_step()
+		assert_gt(_me().percent, 0, "hit on tick %d" % at)
+		assert_ne(_me().state, Fighter.State.TAUNT)
+		game._place(0)
+		assert_ne(game.frames[0].body.texture.resource_path.get_file(), "emote.png", "tick %d: he fell, and his staff with him" % at)
+
+
+func test_the_view_and_his_name_go_up_with_him_both_ways_round() -> void:
+	for facing: int in [1, -1]:
+		_fight()
+		_me().facing = facing
+		_step(InputFrame.pack(InputFrame.TAUNT, 0, 0))
+		var p: FramePlayer = game.frames[0]
+		var low := 999.0
+		while _me().state == Fighter.State.TAUNT:
+			game._look()
+			game._place(0)
+			var top: float = (game.hud.world * Vector2(0, _me().y / float(SUB) + p.body.offset.y * p.body.scale.y / 2.0)).y
+			low = minf(low, top)
+			assert_gt(top, 0.0, "%s is cut off" % _drawn())
+			assert_lte(game.hud.tag_tip(0).y, maxf(top, 22.0) + 1.0, "%s: his name lies on him" % _drawn())
+			assert_eq(signf(p.scale.x), float(facing))
+			_step()
+		gut.p("facing %d: his feet come within %d view px of the top" % [facing, low])
+
 
 # the Warchief's own checks are not run again here
 func test_every_blow_is_heard_the_frame_before_it_can_hit() -> void:
