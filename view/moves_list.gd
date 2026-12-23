@@ -98,6 +98,8 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 			said.append("the landing " + percent(landing))
 	if mv.throw_at >= 0:
 		said.append("a vulture lifts him and throws him up and ahead")
+	if mv.kind == Moves.Kind.SPECIAL and ["sweetspot", "sourspot"].all(func(tag: String) -> bool: return mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.tags.has(tag))):
+		said.append("hardest with the tip")
 	if meteor:
 		said.append("spikes")
 	if mv.armour_from >= 0:
