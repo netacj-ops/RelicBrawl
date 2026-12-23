@@ -153,6 +153,24 @@ func test_the_boot_draws_a_mesh_and_the_warm_up_reads_the_maps_small_pictures() 
 	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
 
 
+## The title and the menu paint the whole screen: the map's layers under them were drawn and covered, every frame.
+func test_the_fight_under_the_title_and_the_menu_is_not_drawn() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._process(0.0)
+	assert_true(game.title != null or game.menu != null, "a run starts on one of them")
+	assert_false(game.visible, "nothing of the fight under it")
+	if game.menu == null:
+		game._open_menu()
+		game._process(0.0)
+		assert_false(game.visible, "nor under the menu")
+	game.menu.local.emit()
+	game.chooser.chosen.emit(game.picks.slice(0, game.count))
+	game.picker.chosen.emit("swamp")
+	game._process(0.0)
+	assert_true(game.visible and game.hud.visible, "the fight")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
 func test_a_map_and_a_fighters_trails_are_parsed_once() -> void:
 	assert_same(StageView.info("swamp"), StageView.info("swamp"), "stage.json: a knockout asks three times")
 	var fx: Effects = autofree(Effects.new())
