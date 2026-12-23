@@ -85,7 +85,7 @@ func _special(stage: Stage) -> void:
 	if state_frame <= mv.climb:
 		_climb(stage, mv)
 		return
-	if move < Moves.NAMES.size() + Moves.SPECIALS.size() and state_frame <= REVERSE_LAST and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
+	if state_frame <= REVERSE_LAST and _from_a_press() and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
 		facing = -facing
 		vx = -vx
 		_spend_x()
@@ -161,6 +161,12 @@ func _special(stage: Stage) -> void:
 	else:
 		_enter(State.AIR)
 		_air()
+
+
+## One of the four specials, or what it is in the air: not a move that another one goes on to.
+func _from_a_press() -> bool:
+	var basic: Array = range(Moves.NAMES.size(), Moves.NAMES.size() + Moves.SPECIALS.size())
+	return move in basic or basic.any(func(id: int) -> bool: return _moves.get_move(id) != null and _moves.get_move(id).air == move)
 
 
 ## He turns to the stick at once, his flight goes on; the next turn waits for this one. A light push counts from its second
