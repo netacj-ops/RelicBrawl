@@ -1,0 +1,1 @@
+tests/core/test_shinobi.gd tests/core/test_finisher.gd tests/view/test_hitfit.gd tests/view/test_game_flow.gd tests/core/test_content.gd
