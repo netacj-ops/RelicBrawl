@@ -1,0 +1,8 @@
+{
+  "name": "shinobi",
+  "draft": true,
+  "_note": "See gladiator.json. The Shinobi (redesigns/shinobi/PLAN.md, WEIGHT_CLASSES.md): the lightest and fastest, weight 70, run 4.8, air 3.0 px a frame, fall 105 %, jump 112 %. draft: not in the game yet, his drawings are not all done: taking that line out is the switch (Sim.fighter_list()).",
+  "moves": "kusarigama",
+  "frames": "art/frames/shinobi/shinobi.json",
+  "tuning": {"weight": 70, "push_weight": 44, "walk_speed": 400, "dash_speed": 1330, "run_speed": 1229, "air_speed": 768, "fall_max": 945, "fast_fall": 1512, "short_hop": 1034, "full_hop_boost": 2624, "full_hop_rise": 999, "air_jump": 1476}
+}
