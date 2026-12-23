@@ -15,8 +15,8 @@ in)
 	rm -rf "$TO"
 	n=0
 	out=$(grep -lE '"draft": *true' content/fighters/*.json | xargs -r -n1 basename -s .json | paste -sd'|')  # off the roster: theirs stay out
-	for f in "$FROM"/*.wav; do
-		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.wav$ ]] && [ -s "$f" ] || continue
+	for f in "$FROM"/*.wav "$FROM"/air_*.ogg; do  # Ogg: the maps' long loops only
+		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.(wav|ogg)$ ]] && [ -s "$f" ] || continue
 		[[ -z "$out" || ! "$(basename "$f")" =~ ^($out)_ ]] || continue
 		mkdir -p "$TO"
 		cp "$f" "$TO/"
