@@ -46,7 +46,7 @@ const TIME_KEYS := {KEY_T: 1}
 const TIME_BUTTONS := {JOY_BUTTON_Y: 1}  # the top face button
 const INFO := true  # decision 147's look: tile names, the layout tag and the floor outline (false: as before)
 const OUTLINE := Rect2(260, 440, 260, 56)  # the floor outline's box, level with STOCKS
-const OUTLINE_WORLD := Rect2(-150, 140, 780, 168)  # world px the box shows: the widest stage's side KO lines
+const OUTLINE_WORLD := Rect2(-190, 123, 860, 185)  # world px the box shows: the widest stage's side KO lines
 const KEYS_HINT := "Arrows, WASD or stick: choose      Enter or Attack: fight      Esc or Special: back"
 const PAD_HINT := "D-pad or stick: choose      Right button or Start: fight      Bottom button: back"
 

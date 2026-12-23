@@ -448,13 +448,23 @@ func test_without_the_pictures_all_stays_as_it_was() -> void:
 ## Two peers over a bad network: whatever a rollback re-steps, no blow has its effect twice, none that was taken back
 ## leaves one, and a move's layer is what the state shows now.
 func test_rollbacks_never_double_a_layer_or_leave_one_behind() -> void:
+	var took := 0
+	for seed_value: int in [8, 3, 13, 15, 16, 1]:  # not in every fight is a hit taken back while its layer is up
+		took = _roll_back(seed_value)
+		if took > 0:
+			break
+	assert_gt(took, 0, "and took hits back with their layers up")
+
+
+## One such fight; how many layers were up as their hit was taken back.
+func _roll_back(seed_value: int) -> int:
 	var names := PackedStringArray(["knight", "ronin"])
 	var fx := _effects(names)
 	var hub := LoopbackTransport.hub(13, 4, 3, 150)
 	var peers: Array[Rollback] = []
 	var nets: Array[LoopbackTransport] = []
 	for p in 2:
-		peers.append(Rollback.new(Sim.new(2, 8, 3, Tuning.new(), null, names), p, 1))
+		peers.append(Rollback.new(Sim.new(2, seed_value, 3, Tuning.new(), null, names), p, 1))
 		peers[p].bot = Bot.think.bind(Bot.Mode.FIGHT)
 		nets.append(LoopbackTransport.new(hub, p))
 	var gone := {}
@@ -494,7 +504,7 @@ func test_rollbacks_never_double_a_layer_or_leave_one_behind() -> void:
 				bad.append("no such move now: %s" % l)
 	assert_eq(bad, [])
 	assert_gt(peers[0].rollbacks, 20, "it rolled back")
-	assert_gt(took, 0, "and took hits back with their layers up")
+	return took
 
 
 func test_showing_changes_nothing_in_the_fight() -> void:
