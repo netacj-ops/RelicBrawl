@@ -2361,3 +2361,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The loading screen: the Shinobi's chain on the Knight's sword (2026-12-23)
 
 `art/ui/loader/*`: no new drawings. Cut by `D:/RelicBrawl-work/redesigns/loading/work/build.py` from the game's own art: the menu's Causeway (`art/ui/close/causeway.png`), one drawing each of the Shinobi and the Knight, the Shinobi's chain (`art/frames/shinobi/chain.png`), the title's rain and the 5 x 7 letters. The owner's pick. Shown by the web page (`tools/net/web_shell.html`) and in the game (`view/load_screen.gd`). It takes the place of `tools/net/loader/`, which nothing shows any more.
+
+## The fight display: heads, stock signs, figures (2026-12-23, the owner's pick A)
+
+`art/ui/portraits/hud/*_head.png`, `*_sign.png`: no new drawings. Cut by `tools/art/ui/hud_busts.py` from the fighters' AI design pictures (`warrior_*.png`, ChatGPT, not in the repo) and the approved busts in `art/ui/raw/portraits/`; the blood on them is `art/fx/gore_*.png` (see above). Disclosed as AI art like their sources. The signs are stand-ins until the drawn ones come. `art/ui/fx/hud_{figures,blade,whirl}.png` are made by the same tool from Cinzel and plain shapes: not AI art.

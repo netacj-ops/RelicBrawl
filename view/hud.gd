@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## The HUD (MVP §2.5, §11 Track D): a meter per fighter along the bottom, the winner banner, the key hint, the
+## The HUD (MVP §2.5, §11 Track D): the fighters' heads, numbers and stock signs along the bottom, the winner banner, the key hint, the
 ## off-screen arrows, short messages, load errors and the F1 overlay's text. Its own CanvasLayer, so the screen
 ## shake never moves it. Draws in view px (960 x 540); main.gd sets the fields every frame.
 
@@ -16,9 +16,23 @@ const WEB_CLICK := "   (click the game first)"  # a browser sends the mouse and 
 const RED := Color(0.95, 0.12, 0.08)
 const MAROON := Color(0.42, 0.0, 0.06)
 const METER := Vector2(176, 58)
-## Each fighter's HUD bust (on his damage card) and stock head, cut 1:1 from the select's portraits by tools/art/ui/hud_heads.py.
-const BUST := "res://art/ui/portraits/hud/%s_bust.png"  # 42 x 42, drawn 1:1 (style audit #2: no scaling to mush)
-const STOCK := "res://art/ui/portraits/hud/%s_stock.png"  # 15 x 15, drawn 1:1
+## The fight display (the owner's pick A, 23 Dec 2026: no frames): made by tools/art/ui/hud_busts.py, drawn 1:1.
+const BUST := "res://art/ui/portraits/hud/%s_head.png"  # 3 cells: his head and shoulders, the blood on them, grey
+const STOCK := "res://art/ui/portraits/hud/%s_sign.png"  # 3 cells: his stock sign, and its two halves
+const BUST_SIZE := Vector2(100, 66)
+const SIGN := 22.0
+const SIGN_STEP := 20.0
+const BLADE: Texture2D = preload("res://art/ui/fx/hud_blade.png")
+const WHIRL: Texture2D = preload("res://art/ui/fx/hud_whirl.png")  # 2 cells of 7 x 12: one he has, one he spent
+const FIGURE_ART: Texture2D = preload("res://art/ui/fx/hud_figures.png")
+const FIGURES := "0123456789.%+-×HPNDRTSOU"
+const FIGURE_STEPS := [  # how far each figure steps on, large (40 px) and small (20 px)
+	[26, 16, 24, 22, 25, 21, 25, 22, 25, 25, 10, 30, 20, 15, 16, 35, 26, 34, 33, 30, 27, 23, 35, 33],
+	[13, 8, 13, 11, 13, 11, 13, 11, 13, 13, 5, 15, 9, 8, 8, 16, 13, 17, 16, 14, 14, 11, 18, 16]]
+const CROWN := 31.0  # view px his head and name stand over his card
+const NAME_SIZE := 14
+const NAME_X := 70.0  # where his name starts on the card; it ends before the next card's head
+const BLOODY := 100000  # his percent from which he bleeds
 const SHAKE_FRAMES := 12
 
 static var dev := OS.is_debug_build()  # F2, the period, F4 and the online ping line: an exported release has none; tests flip it
@@ -29,13 +43,13 @@ const TAG_LIFT := 24.0  # view px from the top of his body box to the tag's poin
 const STOCK_LOSS := true  # a lost stock pales, drops and fades; the card nudges (35)
 const KO_GLINT := true  # a glint on the card of whoever scored the KO (34)
 const CARD_FADE := true  # a card fades while a fighter stands behind it (119)
-const LOST_PALE := 6  # sim frames the lost stock pales before it drops
-const LOST_FRAMES := 20  # then it drops 6 px and fades out over the other 14
+const LOST_PALE := 6  # sim frames the lost stock pales before it breaks
+const LOST_FRAMES := 20  # then its halves fall and fade out over the other 14
 const NUDGE_FRAMES := 8  # the card's 2 px nudge eases back over these
 const FX := "res://art/ui/fx/%s"  # pixelfx sheets: <name>.png, cells in a row, <name>.json gives the count and size
 const FX_ALPHA := 0.4
 const FX_FRAMES := 5  # sim frames per cell: the sheets' 90 ms
-const BURST_SCALE := 0.5  # the burst sheet is 112 px wide; over a 15 px head at full size it reads loud
+const BURST_SCALE := 0.5  # the burst sheet is 112 px wide; over a 22 px sign at full size it reads loud
 const FADED := 0.45  # a card's alpha with a fighter behind it
 const NEVER := -(1 << 30)
 ## Match flow and the meter's feel (decisions 45, 46, 120, 123, 124): each a look the owner samples, so each has a switch.
@@ -49,8 +63,7 @@ const BEAT_OUT := 12  # ticks the GAME beat fades out over as the results fade i
 const POP := 0.25  # a numeral or GAME pops in at 1.25x and settles to 1.0 over POP_FRAMES
 const POP_FRAMES := 8
 const PERCENT_FEEL := true  # the meter's pop and shake grow with the hit; the tenths and % sign smaller (120)
-const PLACE_ON_OUT := true  # an OUT card shows the place he went out in (123)
-const LAST_STOCK_PULSE := true  # the last stock's ring pulses (124)
+const LAST_STOCK_PULSE := true  # his blade pulses on the last stock (124)
 const PULSE_FRAMES := 40
 ## What the screen tells besides (the Smash gaps, smash/PLAN.md part 5): each behind its one switch.
 const LENS := true  # a fighter off screen shows in a round lens at the edge, his own drawing at half size; false: the old arrow
@@ -109,7 +122,7 @@ var _lenses: Array[Lens] = []  # a lens per fighter, over the canvas: made when 
 var _tally_at := NEVER  # the sim frame of the last KO heard
 var _final_heard := ""  # the last-seconds numeral last sounded
 var _canvas := Node2D.new()
-var _faces := {}  # fighter -> [his 42 px bust, his 15 px stock head] (either may be null)
+var _faces := {}  # fighter -> [his head, his stock sign (either may be null), whether he has whirls to count]
 var _font: Font = Tempest.BODY
 var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
 var wait := Ticker.new(Vector2(VIEW.x / 2, 150))  # an online match that stands still: for whom (view/main.gd), in the banner's place
@@ -352,7 +365,7 @@ func placing(i: int) -> String:
 	return ""
 
 
-## 0 to 1: the pulse on fighter i's ring round his last stock, from the sim frame (it holds while paused); 0 with more
+## 0 to 1: the pulse on fighter i's blade on his last stock, from the sim frame (it holds while paused); 0 with more
 ## stocks, out, or in a one-stock match, where every stock is the last.
 func last_pulse(i: int) -> float:
 	var f: Fighter = sim.fighters[i]
@@ -429,14 +442,15 @@ func _tally() -> void:
 	if _alpha > 0.0:
 		_text_centred(mid + Vector2(0, 6), "-", 17, _a(Tempest.CREAM), true)
 	for i in (2 if _alpha > 0.0 else 0):
-		var head: Texture2D = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")[1]
+		var face: Texture2D = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")[1]
 		var lives: int = sim.fighters[i].lives
-		var n: int = lives if lives <= 5 else 1  # above 5, one icon and "×N", as on the card
-		var at := mid + (Vector2(-21 if head != null else -19, 0) if i == 0 else Vector2((22 if head != null else 19) + (n - 1) * (18 if head != null else 12), 0))
+		var n: int = lives if lives <= 5 else 1  # above 5, one sign and "×N", as on the card
+		var step: float = SIGN_STEP if face != null else 12.0
+		var words: String = "×%d" % lives if lives > 5 else ""
+		var at := mid + Vector2(14.0 if i == 1 else -16.0 - n * step - _span(words, false), 0)
 		for k in n:
-			_stock(k, at, seat_colour(i), head, Rect2(0, 0, 15, 15))
-		if lives > 5:
-			_text(at + (Vector2(-46 if head != null else -44, 5) if i == 0 else Vector2(12, 5)), "×%d" % lives, 13, _a(Color.WHITE))
+			_stock(k, at, seat_colour(i), face)
+		_figures(at + Vector2(step + 4.0, 8), words, false, _a(Color.WHITE))
 	_alpha = 1.0
 
 
@@ -480,7 +494,7 @@ func _over_cards(i: int, at: Vector2, r: float) -> Vector2:
 	var wide: float = maxf(r, _font.get_string_size(tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x / 2.0 if i < tags.size() else 0.0)
 	var foot: float = r + LENS_TAG
 	for k in sim.fighters.size():
-		var c: Rect2 = card(k)
+		var c: Rect2 = card(k).grow_side(SIDE_TOP, CROWN)
 		if c.intersects(Rect2(at.x - wide, at.y - r, wide * 2.0, r + foot)):
 			return Vector2(at.x, c.position.y - foot)  # all cards stand at one height
 	return at
@@ -704,68 +718,59 @@ func _meter(i: int) -> void:
 	if lost < NUDGE_FRAMES:  # the card dips 2 px as the stock goes, and eases back
 		box.position.y += roundf(2.0 * (NUDGE_FRAMES - lost) / NUDGE_FRAMES)
 	_alpha = (_fade[i] if _fade.size() > i else 1.0) * cards_left()
+	if i == 0:  # under all of them the screen's foot goes softly dark
+		var foot := Color(Tempest.INK, 0.5 * cards_left())
+		_canvas.draw_polygon(PackedVector2Array([Vector2(0, 460), Vector2(VIEW.x, 460), VIEW, Vector2(0, VIEW.y)]), PackedColorArray([Color(foot, 0.0), Color(foot, 0.0), foot, foot]))
 	var out: bool = f.state == Fighter.State.OUT
-	var dim: float = 0.4 if out else 1.0
 	var hit: float = float(shake_left(i)) / SHAKE_FRAMES  # 1 as a hit lands, then 0
-	_frame.modulate_color = _a(Color.WHITE)
-	_canvas.draw_style_box(_frame, box)  # the bronze filigree plate (Tempest.frame_box), dimmed when he is out
-	_frame.modulate_color = Color.WHITE  # _plate draws with it too
-	if out:
-		_canvas.draw_rect(box.grow(-3), _a(Color(Tempest.INK, 0.5)))
-	var inner := box.grow(-5)
-	if not out:  # heat: a warm glow behind the number, growing with his damage
-		var heat: float = clampf(f.percent / 150000.0, 0.0, 1.0)  # percent is in thousandths
-		var hc: Color = percent_colour(f.percent)
-		for k in 3:
-			var g := Rect2(inner.position + Vector2(8 - k * 3, 20 - k * 3), Vector2(90 + k * 6, 26 + k * 6))
-			_canvas.draw_rect(g.intersection(inner), _a(Color(hc, (0.05 + 0.1 * heat) * (1.0 - k * 0.3))))
-	_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x, 1)), _a(Color(1, 0.94, 0.8, 0.08 * dim)))  # bevel light
-	_canvas.draw_rect(Rect2(inner.position + Vector2(0, inner.size.y - 1), Vector2(inner.size.x, 1)), _a(Color(0, 0, 0, 0.35)))
-	_canvas.draw_rect(Rect2(box.position + Vector2(3, 6), Vector2(3, box.size.y - 12)), _a(Color(seat_colour(i), dim)))  # his colour, or his team's
-	if hit > 0.0:  # an ember edge as the hit lands
-		_canvas.draw_rect(box.grow(-2), _a(Color(Tempest.EMBER.lightened(0.2), 0.7 * hit)), false, 1.0)
+	var jolt: Vector2 = jiggle(i).round()
+	var art: Array = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")
+	if art[0] != null:  # he stands behind the blade: a hit jolts him sideways and down, so his foot never shows
+		var seen := Rect2(Vector2.ZERO, BUST_SIZE - Vector2(0, absf(jolt.y)))
+		for cell: int in ([2] if out else [0, 1] if f.percent >= BLOODY else [0]):
+			_canvas.draw_texture_rect_region(art[0], Rect2(box.position + Vector2(jolt.x - 6, absf(jolt.y) - CROWN), seen.size), Rect2(Vector2(cell * BUST_SIZE.x, 0), seen.size), _a(Color.WHITE))
+	var his: Color = seat_colour(i)  # his colour, or his team's
+	var line: Color = his.lightened(0.25).lerp(Tempest.INK, 0.5) if out else his.lightened(0.25).lerp(Color.WHITE, 0.6 * last_pulse(i))
+	_canvas.draw_texture(BLADE, box.position + Vector2(0, 34), _a(line))
 	var who_label: String = labels[i] if i < labels.size() else "P%d" % (i + 1)
-	_text(box.position + Vector2(14, 15), _clip(who_label, 13, box.size.x - 70.0), 13, _a(Color(seat_colour(i).lightened(0.4), dim)))
-	var at := box.position + Vector2(14, 48) + jiggle(i).round()
-	var grey := _a(Color(0.6, 0.56, 0.62))
-	if out and PLACE_ON_OUT:  # the place he went out in, "4th", and a small OUT after it
-		var place: String = placing(i)
-		_text(at, place, 28, grey, Color.BLACK, _head)
-		_text(at + Vector2(_head.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 6, 0), "OUT", 13, grey, Color.BLACK, _head)
-	elif out:
-		_text(at, "OUT", 28, grey, Color.BLACK, _head)
+	var letters: Font = Tempest.crisp()
+	who_label = who_label.replace("  ", " ").to_upper()
+	var room: float = VIEW.x / (sim.fighters.size() + 1) - NAME_X - 2.0
+	var size := NAME_SIZE
+	if letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		size -= 1
+		if i < tags.size() and letters.get_string_size(who_label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+			who_label = tags[i].to_upper()  # his face tells the fighter
+	var ink: Color = his.lightened(0.4)
+	_text(box.position + Vector2(NAME_X, -1), _clip(who_label, size, room, letters), size, _a(ink.lerp(Tempest.INK, 0.45) if out else ink), Tempest.INK, letters)
+	var at: Vector2 = box.position + Vector2(69, 32) + jolt
+	if out:  # the place he went out in, "4TH", and a small OUT after it
+		var grey := _a(Color(0.6, 0.56, 0.62))
+		var place: String = placing(i).to_upper()
+		_figures(at, place.left(1), true, grey)
+		at.x += _span(place.left(1), true)
+		_figures(at, place.substr(1), false, grey)
+		_figures(at + Vector2(_span(place.substr(1), false) + 6, 0), "OUT", false, grey)
 	else:
-		var c := percent_colour(f.percent).lerp(Color.WHITE, 0.6 * hit)  # a flash as it rises
-		var line := Color(1, 0.85, 0.8, 0.9) if c.get_luminance() < 0.3 else Color.BLACK
-		var hp: int = hp_left(i)
-		if hp >= 0:  # a stamina match: what he has left, in place of the %
-			_text(at, "HP", 13, _a(c), line, _head)
-			_text(at + Vector2(_head.get_string_size("HP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 0), str(hp), 28, _a(c), line, _head)
-		elif PERCENT_FEEL:  # the whole number large, the tenths and % sign smaller, popping about the number's middle
-			var parts: PackedStringArray = percent_parts(f.percent)
-			var big: float = _head.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-			var k: float = percent_scale(i)
-			var mid := at + Vector2(big / 2, -10)
-			_canvas.draw_set_transform(mid * (1.0 - k), 0.0, Vector2(k, k))
-			_text(at, parts[0], 28, _a(c), line, _head)
-			_text(at + Vector2(big + 1, 0), parts[1], 17, _a(c), line, _head)
-			_canvas.draw_set_transform(Vector2.ZERO)
-		else:
-			_text(at, percent_text(f.percent), 28, _a(c), line, _head)
-	var faces: Array = _heads(String(sim.fighter_names[i]) if i < sim.fighter_names.size() else "")
-	var face: Texture2D = faces[0]
-	var head: Texture2D = faces[1]
-	var bust := Rect2(box.end.x - 47, box.position.y + 8, 42, 42)  # the 42 px bust at 1 : 1
-	if face != null:  # his bust on the card's right, in a thin bronze frame
-		_canvas.draw_texture(face, bust.position, _a(Color(1, 1, 1, dim)))
-		_canvas.draw_rect(bust, _a(Color(Tempest.BRONZE, 0.8 * dim)), false, 1.0)
-	_fx("glint", bust.position + Vector2(9, 9), glint_age(i))  # he scored a KO: a glint on the helm's corner, not his face (look review #9)
-	var ring: Color = seat_colour(i).lerp(Color.WHITE, 0.6 * last_pulse(i))  # the last stock's ring pulses (124)
+		var c: Color = percent_colour(f.percent)
+		c = c.lerp(Color.WHITE, 0.22 * clampf((f.percent - 160000) / 100000.0, 0.0, 1.0))  # maroon alone is lost on a dark stage
+		c = _a(c.lerp(Color.WHITE, 0.6 * hit))  # a flash as it rises
+		var hp: int = hp_left(i)  # a stamina match: what he has left, in place of the %
+		var parts: PackedStringArray = percent_parts(f.percent) if hp < 0 else PackedStringArray([str(hp), "HP"])
+		var big: float = _span(parts[0], true)
+		var k: float = percent_scale(i) if hp < 0 else 1.0  # popping about the number's middle
+		var mid := at + Vector2(big / 2, -14)
+		_canvas.draw_set_transform(mid * (1.0 - k), 0.0, Vector2(k, k))
+		_figures(at, parts[0], true, c)
+		_figures(at + Vector2(big + 1, 0), parts[1], false, c)
+		_canvas.draw_set_transform(Vector2.ZERO)
+	_fx("glint", box.position + Vector2(56, -6), glint_age(i))  # he scored a KO: a glint at his brow, beside his face
 	if mode() == MODE_TIME:  # a time match: nobody loses a stock, the signed score stands where they did
-		var points: String = "%+d" % score(i) if score(i) != 0 else "0"
-		_text(Vector2(box.end.x - 6 - _head.get_string_size(points, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, box.position.y + 5), points, 17, _a(Tempest.CREAM), Color.BLACK, _head)
+		_figures(box.position + Vector2(2, 56), "%+d" % score(i) if score(i) != 0 else "0", false, _a(Tempest.CREAM))
 	else:
-		_lives(f.lives, box.position + Vector2(box.size.x - 13, -1), ring, head, Rect2(0, 0, 15, 15) if head != null else Rect2(), lost)
+		_lives(f.lives, box.position + Vector2(0, 47), line, art[1], lost)
+	for k in (Fighter.CHARGES if art[2] and not out else 0):  # the whirls he has left in this life, right of the signs
+		_canvas.draw_texture_rect_region(WHIRL, Rect2(box.position + Vector2(130 + k * 8, 41), Vector2(7, 12)), Rect2(0 if k < f.charges else 7, 0, 7, 12), _a(Color.WHITE))
 	for k in (set_wins(i) if WIN_DOTS else 0):  # a set's wins: small gold dots under the card
 		_dot(Vector2(box.position.x + 9 + k * 7, box.end.y + 4))
 	_alpha = 1.0
@@ -775,47 +780,66 @@ func _dot(at: Vector2) -> void:
 	_canvas.draw_circle(at, 2.0, _a(Tempest.GOLD))
 
 
-## [his 42 px bust, his 15 px stock head] for fighter `who`, either null; loaded once and kept: a texture loaded in
-## _draw is freed before the frame draws it.
+## [his head, his stock sign, whether he has whirls to count] for fighter `who`, either picture null; loaded once and
+## kept: a texture loaded in _draw is freed before the frame draws it.
 func _heads(who: String) -> Array:
 	if who != "" and not _faces.has(who):
-		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null]
-	return _faces[who] if who != "" else [null, null]
+		_faces[who] = [load(BUST % who) if ResourceLoader.exists(BUST % who) else null, load(STOCK % who) if ResourceLoader.exists(STOCK % who) else null, FileAccess.file_exists(FramePlayer.PATH % [who, "stripes.json"])]
+	return _faces[who] if who != "" else [null, null, false]
 
 
-## Lives as icons from the right, his head when there is a portrait, else a gem; above 5, one icon and "×N". `lost`:
-## sim frames since he lost one, which pales, then drops 6 px and fades in the next icon's place.
-func _lives(lives: int, at: Vector2, colour: Color, face: Texture2D = null, head := Rect2(), lost := -NEVER) -> void:
-	var heads: bool = face != null and head.size.x > 0.0
+## Lives as his signs from `at`, the row's left end and middle, or as gems when he has none; the lost ones' places stay
+## dark; above 5, one sign and "×N". `lost`: sim frames since he lost one, which pales, then breaks in two.
+func _lives(lives: int, at: Vector2, colour: Color, face: Texture2D = null, lost := -NEVER) -> void:
+	for k in (range(lives, mini(sim.start_lives, 5)) if face != null else []):
+		_canvas.draw_texture_rect_region(face, Rect2(at + Vector2(k * SIGN_STEP, -SIGN / 2), Vector2(SIGN, SIGN)), Rect2(0, 0, SIGN, SIGN), _a(Color(0.08, 0.055, 0.063, 0.55)))
 	for k in (1 if lives > 5 else lives):
-		_stock(k, at, colour, face if heads else null, head)
-	if lost < LOST_FRAMES:  # at 6+ the pale one drops beside the single icon, at 6 to 5 left of the five (look review #6)
-		var slot: int = lives if lives <= 5 else 1
+		_stock(k, at, colour, face)
+	if lost < LOST_FRAMES:  # at 6+ it breaks right of the count, at 6 to 5 right of the five (look review #6)
 		var t: float = clampf(float(lost - LOST_PALE) / (LOST_FRAMES - LOST_PALE), 0.0, 1.0)
 		var card_alpha_now: float = _alpha
 		_alpha *= 1.0 - t
-		var c: Vector2 = _stock(slot, at + Vector2(0, roundf(6.0 * t)), colour.lerp(Color(0.85, 0.83, 0.8), 0.7), face if heads else null, head, true)
+		var c: Vector2 = _stock(lives if lives <= 5 else 1, at + Vector2(40 if lives > 5 else 0, 0), colour.lerp(Color(0.85, 0.83, 0.8), 0.7), face, t)
 		_alpha = card_alpha_now
 		_fx("burst", c, lost, BURST_SCALE)
 	if lives > 5:
-		_text(at + Vector2(-46 if heads else -44, 5), "×%d" % lives, 13, _a(Color.WHITE))
+		_figures(at + Vector2(24 if face != null else 16, 8), "×%d" % lives, false, _a(Color.WHITE))
 
 
-## Stock icon k from the right, his head (face) or a gem; pale = the one just lost. Returns its centre.
-func _stock(k: int, at: Vector2, colour: Color, face: Texture2D, head: Rect2, pale := false) -> Vector2:
+## Stock k of the row that starts at `at`: his sign (face) or a gem. `lost`, 0 to 1: the one just lost, on its way out.
+## Returns its centre.
+func _stock(k: int, at: Vector2, colour: Color, face: Texture2D, lost := -1.0) -> Vector2:
 	if face != null:
-		var r := Rect2(at - Vector2(k * 18 + 8, 7), Vector2(15, 15))
-		_canvas.draw_rect(r.grow(2), _a(colour))  # his colour round it, then a dark line, the head lifted to read
-		_canvas.draw_rect(r.grow(1), _a(Color(0.12, 0.08, 0.06)))
-		_canvas.draw_texture_rect_region(face, r, head, _a(Color(1.25, 1.25, 1.25) if pale else Color.WHITE))  # levels baked into the 15 px head
+		var r := Rect2(at + Vector2(k * SIGN_STEP, -SIGN / 2), Vector2(SIGN, SIGN))
+		if lost < 0.0:
+			_canvas.draw_texture_rect_region(face, r, Rect2(0, 0, SIGN, SIGN), _a(Color.WHITE))
+		for half in (2 if lost >= 0.0 else 0):  # its halves part and fall, the right one faster
+			var to := Vector2((half * 2 - 1) * 5.0 * lost, (7.0 + 4.0 * half) * lost * lost).round()
+			_canvas.draw_texture_rect_region(face, Rect2(r.position + to, r.size), Rect2((half + 1) * SIGN, 0, SIGN, SIGN), _a(Color(1.25, 1.25, 1.25)))
 		return r.get_center()
-	var c := at - Vector2(k * 12, 0)  # a small gem: dark rim, his colour, a lit facet
+	var c := at + Vector2(k * 12 + 6, roundf(6.0 * maxf(lost, 0.0)))  # a small gem: dark rim, his colour, a lit facet
 	_canvas.draw_circle(c, 5.0, _a(Color(0.12, 0.08, 0.06)))
 	_canvas.draw_circle(c, 4.0, _a(colour.darkened(0.15)))
 	_canvas.draw_circle(c + Vector2(0, 1), 2.5, _a(colour))
 	_canvas.draw_rect(Rect2(c + Vector2(-2, -3), Vector2(2, 1)), _a(Color(1, 1, 1, 0.75)))
 	_canvas.draw_arc(c, 5.0, 0.0, TAU, 14, _a(Color(Tempest.BRONZE, 0.9)), 1.0)
 	return c
+
+
+## The number's figures (FIGURE_ART) from `at`, their foot: `big` 40 px, else 20.
+func _figures(at: Vector2, s: String, big: bool, colour: Color) -> void:
+	var cell: float = 48.0 if big else 28.0
+	for ch in s:
+		var k: int = FIGURES.find(ch)
+		_canvas.draw_texture_rect_region(FIGURE_ART, Rect2(at + Vector2(-3, 8.0 - cell), Vector2(cell, cell)), Rect2(k * cell, 0 if big else 48, cell, cell), colour)
+		at.x += FIGURE_STEPS[0 if big else 1][k]
+
+
+func _span(s: String, big: bool) -> float:
+	var wide := 0.0
+	for ch in s:
+		wide += FIGURE_STEPS[0 if big else 1][FIGURES.find(ch)]
+	return wide
 
 
 ## A colour in the card being drawn, at its alpha.
@@ -981,17 +1005,18 @@ func _band(r: Rect2, alpha := 0.5) -> void:
 	_canvas.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color(Tempest.BRONZE, alpha * 0.8))
 
 
-## The meter name stops before the bust. A ten-letter name after the fighter is wider than that gap.
-func _clip(s: String, size: int, room: float) -> String:
-	if _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room:
+## A name cut to `room` view px: a long one would run into the next card's head.
+func _clip(s: String, size: int, room: float, font: Font = null) -> String:
+	var f: Font = font if font != null else _font
+	if f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room:
 		return s
 	var cut := s
-	while cut.length() > 1 and _font.get_string_size(cut + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+	while cut.length() > 1 and f.get_string_size(cut + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 		cut = cut.substr(0, cut.length() - 1)
 	return cut + "…"  # one ellipsis glyph, not two full stops (style audit #26)
 
 
-## Outlined text; a dark colour (the meter near 300 %) gets a light outline so it still reads.
+## Outlined text.
 func _text(at: Vector2, s: String, size: int, colour: Color, outline := Color.BLACK, font: Font = null) -> void:
 	var f: Font = font if font != null else _font
 	_canvas.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(outline, outline.a * colour.a))
