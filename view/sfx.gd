@@ -311,13 +311,15 @@ func _free(rank: int) -> int:
 	return best
 
 
-## Plays art/sfx/ui/<name>.ogg on one of a few shared voices on the SFX bus (the Effects slider), made on first use
+## Plays art/sfx/ui/<name>.ogg (or a sound of the fight, art/sfx/<name>.wav) on one of a few shared voices on the SFX bus (the Effects slider), made on first use
 ## under the tree's root, so menus with no Sfx node can call it. Local only: UI sound never needs to match online.
-static func ui(name: String) -> void:
+static func ui(name: String, db := 0.0) -> void:
 	if not UI_SOUNDS:
 		return
 	if not _ui_streams.has(name):
 		var path := UI_DIR + name + ".ogg"
+		if not ResourceLoader.exists(path):
+			path = "res://art/sfx/%s.wav" % name
 		_ui_streams[name] = load(path) if ResourceLoader.exists(path) else null
 	var s: AudioStream = _ui_streams[name]
 	var tree := Engine.get_main_loop() as SceneTree
@@ -352,7 +354,7 @@ static func ui(name: String) -> void:
 	var p: AudioStreamPlayer = _ui[v]
 	p.stream = s
 	p.pitch_scale = 1.0 + randf_range(-UI_PITCH, UI_PITCH)
-	p.volume_db = UI_DB + randf_range(-UI_LEVEL_DB, UI_LEVEL_DB)
+	p.volume_db = UI_DB + db + randf_range(-UI_LEVEL_DB, UI_LEVEL_DB)
 	if p.is_inside_tree():
 		p.play()
 	else:

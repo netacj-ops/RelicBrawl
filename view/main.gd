@@ -1928,6 +1928,8 @@ func _place(i: int) -> void:
 	if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 		return
 	var a: Array = _anim(i, f)
+	if a[0] == "idle2" and int(a[1]) == Poses.SWISH.get(_who(i), -1):
+		effects._play_once("whiff_light", Poses.SWISH_DB, i, f, sim.frame, f.state_frame)
 	var carried := _carried(i, f)
 	if not carried.is_empty():
 		a = [carried.anim, carried.t, carried.face, false]
