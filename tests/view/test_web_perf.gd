@@ -55,6 +55,36 @@ func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
 	assert_eq(FramePlayer._cache.size(), 0, "no fighter's own sheets")
 
 
+## Title first on the web (view/packs.gd): it opens on the first fight and shows it again until another has arrived; that one
+## is read beside the game and has its turn at the next change-over, never in the middle of a fight.
+func test_the_title_takes_its_other_fights_in_as_they_arrive() -> void:
+	Packs._looked = true
+	Packs.on = true
+	Packs._packs = {"title/" + TitleScreen.PAIRS[1]: [], "title/" + TitleScreen.PAIRS[2]: []}
+	var title: TitleScreen = autofree(TitleScreen.new())
+	assert_eq(title._duel._read.keys(), [TitleScreen.DIR + TitleScreen.PAIRS[0]], "only what is here")
+	title._process(title._duel.ticks.size() / 60.0 + 0.02)
+	assert_eq(title._pair, 0, "alone it comes round again")
+	assert_eq(TitleScreen._task, -1, "nothing to read yet")
+	Packs._here["title/" + TitleScreen.PAIRS[2]] = true
+	for _n in 2000:
+		title._process(0.0)
+		if title._duel._read.size() > 1:
+			break
+		OS.delay_msec(5)
+	assert_true(title._duel._read.has(TitleScreen.DIR + TitleScreen.PAIRS[2]), "read")
+	assert_eq(title._pair, 0, "the fight on show goes on")
+	title._process(title._duel.ticks.size() / 60.0 + 0.02)
+	assert_eq(title._pair, 2, "its turn, past the one still on its way")
+	assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + TitleScreen.PAIRS[2] + ".png")
+	assert_not_null(title._duel._chain, "the Shinobi's chain came with it")
+	title._process(title._duel.ticks.size() / 60.0 + 0.02)
+	assert_eq(title._pair, 0)
+	Packs.on = false
+	Packs._packs = {}
+	Packs._here = {}
+
+
 ## The press sounds once, the screen changes after the clash, and a second press does not wait for it.
 func test_the_titles_press_waits_for_the_clash_and_no_longer() -> void:
 	for again in [false, true]:

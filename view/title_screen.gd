@@ -40,6 +40,8 @@ const START := "res://art/sfx/own/ui_start_0.wav"
 const CLASH := 15  # frames from the press to its clash: the light crosses the name there
 const LEAVE := 25  # and to the change of screen, which the ring outlasts; a second press goes at once
 var _shine: TitleShine
+static var _task := -1  # a fight that arrived behind the title (view/packs.gd) is being read, beside the game
+static var _came: Array = []  # what it read. Both outlive a title left meanwhile: the next one takes it
 var _pressed := -1  # the frame of the press; -1: none yet
 var _gone := false
 
@@ -83,7 +85,8 @@ func _init() -> void:
 	_duel.position = Vector2(480, DECK) - MID * 2.0 * SIZE
 	add_child(_duel)
 	for pair in PAIRS:
-		_duel.read(DIR + pair)
+		if not Packs.coming("title/" + pair):
+			_duel.take(Duel.read(DIR + pair))
 	_next()
 	add_child(_rain)  # over the fighters, under the logo and PRESS START
 	var column := VBoxContainer.new()
@@ -125,15 +128,42 @@ func _ready() -> void:
 	Music.follow("title", null, 0)  # the title theme from the first frame (view/music.gd)
 
 
-## The next pair comes on.
+## The next pair comes on, of those that are here: the first always is (tools/net/cut_pck.py).
 func _next() -> void:
-	_pair = (_pair + 1) % PAIRS.size()
+	for _k in PAIRS.size():
+		_pair = (_pair + 1) % PAIRS.size()
+		if _duel.has(DIR + PAIRS[_pair]):
+			break
 	_from = int(_t * 60.0)
 	_duel.turn(DIR + PAIRS[_pair])
 
 
+## Reads the fights that came in behind the title, one at a time and beside the game: the rain goes on. One that is read
+## has its turn at the next change-over.
+func _take_in() -> void:
+	if _task < 0:
+		for pair in PAIRS:
+			if not _duel.has(DIR + pair) and not Packs.coming("title/" + pair):
+				_task = WorkerThreadPool.add_task(_read_beside.bind(DIR + pair))
+				return
+	elif WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_duel.take(_came)
+		Transition.read(_came[1][3])  # drawn once now, not first at the change-over
+		if not _came[1][6].is_empty():
+			Transition.read(_came[1][6][1])
+		_came = []
+
+
+static func _read_beside(path: String) -> void:
+	_came = Duel.read(path)
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if Packs.on:
+		_take_in()
 	var now: int = int(_t * 60.0)
 	if now - _from >= _duel.ticks.size():
 		_next()
@@ -225,20 +255,31 @@ class Duel:
 			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_world.add_child(b)
 
-	func read(path: String) -> void:
+	func has(path: String) -> bool:
+		return _read.has(path)
+
+	## A pair's files, read and made ready: [its path, what _read keeps of it]. Touches no node, so any thread may.
+	static func read(path: String) -> Array:
 		var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
 		for w: Dictionary in got.wakes:
 			w.points = w.points.map(func(p: Array) -> Vector3: return Vector3(p[0] / 20.0, p[1] / 20.0, p[2]))
 		for c: Array in got.cells:
 			if c.size() > 8:
 				c[8] = load(c[8])  # the game has it already (Effects.sheets)
-		_read[path] = [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, _hung(got.get("chain", ""))]
+		var chain: Array = []
+		if got.get("chain", "") != "":
+			var at := "res://art/frames/%s/chain." % got.chain
+			chain = [JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png")]
+		return [path, [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, chain]]
 
-	func _hung(who: String) -> Node2D:
-		if who == "":
+	func take(got: Array) -> void:
+		if not has(got[0]):
+			_read[got[0]] = got[1].slice(0, 6) + [_hung(got[1][6])]
+
+	func _hung(chain: Array) -> Node2D:
+		if chain.is_empty():
 			return null
-		var at := "res://art/frames/%s/chain." % who
-		var made: Node2D = load("res://view/chain_view.gd").new(JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png"))
+		var made := ChainView.new(chain[0], chain[1])
 		made.set_light(_light)
 		made.visible = false
 		add_child(made)
