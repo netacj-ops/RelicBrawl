@@ -1,17 +1,32 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_streak": {
+      "file": "gore_streak.png",
+      "cell": [
+        159,
+        39
+      ],
+      "frames": 6,
+      "ticks": 2,
+      "anchor": [
+        0,
+        4
+      ],
+      "use": "the finishing blow, the freeze's streak along the blow, to the right (view/finisher.gd)",
+      "source": "pixelfx water/water-jet, redesigns/finisher/cut_pfx.py"
+    },
     "gore_crown": {
       "file": "gore_crown.png",
       "cell": [
         110,
-        33
+        34
       ],
       "frames": 6,
       "ticks": 2,
       "anchor": [
         54,
-        27
+        28
       ],
       "use": "the finishing blow, the crush: thrown up all round (view/finisher.gd)",
       "source": "pixelfx nature/acid-splash, redesigns/finisher/cut_pfx.py"
@@ -22,8 +37,8 @@
         90,
         65
       ],
-      "frames": 11,
-      "ticks": 3,
+      "frames": 10,
+      "ticks": 2,
       "anchor": [
         22,
         32

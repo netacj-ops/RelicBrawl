@@ -16,7 +16,7 @@ const QUICK := 12  # frames from the launch to the line at the most: clearly str
 const CRUSHED := 45  # the same for a crush: whenever it surely kills
 const DEEP := 170.0  # world px: how far under him the floor may be, to be crushed on it
 const FLAT := 8  # frames until the crushed one bursts; for SQUASH of them he is still being pressed
-const SQUASH: Array[Vector2] = [Vector2(0.55, 2.4), Vector2(0.85, 1.3), Vector2(1.12, 0.75)]  # his flat drawing's width and height
+const SQUASH: Array[Vector2] = [Vector2(0.75, 1.5), Vector2(1.15, 0.7), Vector2(1.05, 0.85)]  # his flat drawing's width and height
 const TORN: PackedStringArray = ["monk"]  # no edge: the body bursts at once
 const STEEP := 60.0  # degrees from level: from here on the cut goes down the middle
 
@@ -26,10 +26,10 @@ const PART := 3  # frames the cut halves stand, the second drawing from frame 1;
 const SLOW_FROM := 2  # frames after the parting: the short slow beat, SLOW frames at PACE
 const SLOW := 10
 const PACE := 0.25
-const BURST := 92  # the win's words wait for it: the last pieces have come to rest, and it was quiet for half a second
+const BURST := 86  # the win's words wait for it: the last pieces have come to rest, and it was quiet for half a second
 const FADE := 20  # then the pieces go; the blood stays till the results
-const GRAVITY := 0.42  # world px a frame a frame
-const DRAG := 0.985
+const GRAVITY := 0.5  # world px a frame a frame
+const DRAG := 0.945  # they leave fast and are soon spent, so they land in the picture
 const DROPS := 14  # drops at the parting; then each chunk trails its own for TRAILS frames
 const TRAILS := 26
 const MOST_DROPS := 48  # in the air at once, and the spots on the floor: what a frame costs at the most
@@ -42,7 +42,6 @@ const DARK := 0.72  # the stage's dim in the freeze
 const TILT := 0.038  # radians the view leans into the blow before it breaks
 const JERK := 8.0  # world px the view is thrown along the blow as it does
 const KB := 140.0  # a blow this strong throws as WAYS says
-const STREAK := {"ticks": [0, 2, 5, 8, 12, 16]}
 ## How the chunks fly, three ways a kind of blow, by the blow itself, so everybody sees the same: [px a frame out from his
 ## middle, with the blow, up, the spin, whether one comes past the camera].
 const WAYS := {
@@ -71,6 +70,7 @@ var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, 
 var _shown := 0  # frames since it opened, as last placed
 var _grip := -1  # frames into the freeze of a blow that may be one, -1: none
 var _hushed := -1  # the blow whose freeze was heard
+var _struck := Vector2.ZERO  # where, world px
 var _under := Node2D.new()  # the blood on the floor, under every fighter
 var _top := Node2D.new()  # what flies, over them
 
@@ -287,10 +287,8 @@ func _freeze(sim: Sim, confirmed: int) -> void:
 	fx.sound._duck(-1)
 	Music.hush()
 	var f: Fighter = sim.fighters[one.who]
-	var mid := Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB
-	_sound("finish_hush", {}, mid, one.who)
-	if fx.layers.sheets.has("T3"):
-		fx.layers._put("T3", mid - one.way * 14.0, posmod(roundi(-rad_to_deg(one.way.angle()) * 100.0), 36000), STREAK, {target = -1, life = STREAK.ticks[-1], behind = true})
+	_struck = Vector2(f.x, f.y - Fighter.HEIGHT / 2) / Fighter.SUB
+	_sound("finish_hush", {}, _struck, one.who)
 
 
 ## Both shake in the freeze, more and more: game px.
@@ -300,7 +298,7 @@ func tremble(i: int) -> Vector2:
 	var one: Dictionary = _show if not _show.is_empty() else _blow
 	if one.is_empty() or (i != one.who and i != one.by):
 		return Vector2.ZERO
-	return Vector2(1 + int(_grip >= 8), 0) * (1.0 if (_grip >> 1) & 1 else -1.0)
+	return Vector2(1 + int(_grip >= 8) + int(_grip >= 24), 0) * (1.0 if (_grip >> 1) & 1 else -1.0)
 
 
 ## How dark the stage is for it, 0 to DARK.
@@ -401,7 +399,10 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 		node.z_index = Doll.Z_SPAN * 5 - 2  # over every fighter: the winner stands in the pieces
 		node.visible = false
 		parts.add_child(node)
-	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
+	var art := {}  # held here: a picture only drawn from is freed at once
+	for c: Array in own.get("bits", []):
+		art[c[0]] = load(PATH + String(c[0]))
+	_show = _blow.merged({art = art, open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
 		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, clock = 0.0, chunks = [], bits = [], drops = [], sprays = [], marks = [], pool = -1.0})
 
 
@@ -441,7 +442,7 @@ func close(sim: Sim) -> bool:
 
 ## The big chunks still in the picture, world px: the camera keeps them in view.
 func pieces() -> Array:
-	return _show.get("chunks", []).slice(0, 5).filter(func(c: Dictionary) -> bool: return c.near < 0.0).map(func(c: Dictionary) -> Vector2: return c.at)
+	return _show.get("chunks", []).slice(0, 5).filter(func(c: Dictionary) -> bool: return c.near < 0.0 and c.at.distance_to(_show.at) < 170.0).map(func(c: Dictionary) -> Vector2: return c.at)
 
 
 ## The cues, each once, as its frame comes; then the flight, a tick a sim frame.
@@ -463,6 +464,8 @@ func _cues(sim: Sim) -> void:
 		fx._shake(Effects.SHAKE_FINISH, s.way if s.flat < 0 else Vector2.DOWN, -1)
 	if s.flat >= 0 and s.done == 1:
 		_drip(sim, 1.0)
+	if s.flat >= 0:  # the slam's round stones: the floor's own dust instead
+		fx._fx = fx._fx.filter(func(one: Dictionary) -> bool: return one.get("kind", "") != "kn_slam")
 	if s.done == 1 and t >= part:
 		s.done = 2
 		_part(sim)
@@ -499,7 +502,6 @@ func _crushed() -> void:
 	for k in DROPS + 8:
 		var low := Vector2(dice.randf_range(4.0, 12.0) * (1 if k % 2 else -1), dice.randf_range(-2.4, -0.4))
 		_drop(_show.at - Vector2(0, 3), low, k)
-	fx._fx = fx._fx.filter(func(one: Dictionary) -> bool: return one.kind != "kn_slam")  # its round stones: the floor's own dust instead
 	for side: float in [-1.0, 1.0]:
 		fx._floor("land_dust", _show.at + Vector2(16.0 * side, 0), Color.WHITE, 0.0, side, true)
 
@@ -526,6 +528,7 @@ func _part(sim: Sim) -> void:
 			out = Vector2(signf(from.x), out.y * 0.5)
 		var with: float = 0.35 if kind == "across" and out.y > 0.2 else 1.0  # the legs stay behind
 		var v: Vector2 = (out * way[0] + _show.way * way[1] * with - Vector2(0, way[2])) * hard * dice.randf_range(0.8, 1.2)
+		v.y = maxf(v.y, -11.0)
 		var tall: bool = c[3] > c[2]
 		_show.chunks.append({at = _show.at + from, v = v, turn = 0.0, spin = signf(v.x) * way[3] * dice.randf_range(9.0, 24.0),
 			low = minf(c[2], c[3]) * float(own.zoom) / 4.0 - 1.0, lie = 90.0 if tall else 0.0, stick = float(weapon[1]) * _show.face if k == weapon[0] else INF,
@@ -535,6 +538,7 @@ func _part(sim: Sim) -> void:
 	for k in mini(BITS, bits.size()):
 		var c: Array = bits[(k + first) % bits.size()]
 		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, 0.0)) * Vector2(1.5, 1.0) * dice.randf_range(3.0, 7.0) * (1.4 if maxi(c[3], c[4]) < 24 else 0.9) + _show.way * way[1] * 0.7
+		v.y = maxf(v.y, -9.0)
 		_show.bits.append({at = _show.at - Vector2(0, dice.randf_range(4.0, Fighter.HEIGHT_PX) if kind != "crush" else 4.0), v = v * float(_show.force), turn = dice.randf() * 360.0, spin = signf(v.x) * dice.randf_range(14.0, 34.0),
 			low = minf(c[3], c[4]) * TEXEL / 4.0, lie = 90.0 if c[4] > c[3] else 0.0, stick = INF, big = false, hops = 0 if c[5] else 2, soft = c[5] == 1, hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c})
 	var mid: Vector2 = middle() if kind != "crush" else _show.at - Vector2(0, 6)
@@ -727,6 +731,13 @@ func _cut_out(canvas: Node2D, s: Dictionary, from: Rect2, at: Vector2, hold: Vec
 ## What flies: the small bones and scraps, the strands, the fine drops and the mist, the drops (their cells go from short to
 ## long: the faster the longer) along their flight, and where one lands its splash.
 func _draw_air() -> void:
+	var one: Dictionary = _show if not _show.is_empty() else _blow
+	if _grip >= 0 and not one.is_empty():
+		var s: Dictionary = fx.sheets.gore_streak
+		if _grip / int(s.ticks) < s.frames:
+			var angle: float = snappedf(one.way.angle(), PI / 12.0)
+			_blood(s, _grip / int(s.ticks), _struck + Vector2.from_angle(angle) * 12.0, angle)
+			_blood(s, _grip / int(s.ticks), _struck - Vector2.from_angle(angle) * 12.0, angle + PI)
 	if _show.is_empty():
 		return
 	var left := Color(1, 1, 1, _left())
@@ -735,12 +746,13 @@ func _draw_air() -> void:
 			var c: Array = b.cell
 			var size := Vector2(c[3], c[4])
 			_top.draw_set_transform((b.at * 2.0).round(), deg_to_rad(snappedf(b.turn, 30.0)), Vector2(TEXEL, TEXEL))
-			_top.draw_texture_rect_region(load(PATH + String(c[0])), Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size), left)
-	for one: Dictionary in _show.sprays:
+			_top.draw_texture_rect_region(_show.art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size), left)
+	for spray: Dictionary in _show.sprays:
+		one = spray
 		var s: Dictionary = fx.sheets[one.sheet]
 		var k: int = floori((_show.clock - one.since) / s.ticks) if one.chunk >= 0 or _show.flat < 0 or _show.done == 2 else _shown / int(s.ticks)
 		if k >= 0 and k < s.frames:
-			_blood(s, k, one.at if one.chunk < 0 else _show.chunks[one.chunk].at, one.angle, signf(_show.way.x) if one.sheet == "gore_mist" and _show.way.x != 0.0 else 1.0)
+			_blood(s, k, one.at + (_show.way * (_show.clock - one.since) * 1.5 if one.sheet == "gore_mist" else Vector2.ZERO) if one.chunk < 0 else _show.chunks[one.chunk].at, one.angle, signf(_show.way.x) if one.sheet == "gore_mist" and _show.way.x != 0.0 else 1.0)
 	for d: Dictionary in _show.drops:
 		var s: Dictionary = fx.sheets.gore_splash if d.down else fx.sheets.gore_drops
 		var most: int = s.frames - 1
