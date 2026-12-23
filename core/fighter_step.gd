@@ -70,7 +70,7 @@ func step(input: int, stage: Stage) -> void:
 	if state == State.HELD:
 		pass  # the Sim holds him in front of his grabber
 	elif climbing():
-		pass  # the line has moved him
+		pass  # the climb has moved him
 	elif _uses_air_physics():
 		_air_physics(stage, r, ldx, ldy)
 	elif ground >= 0:

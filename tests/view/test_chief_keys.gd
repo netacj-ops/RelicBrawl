@@ -45,20 +45,7 @@ func _do(move: String, at: int) -> void:
 	f.state_frame = at
 
 
-func test_the_hooks_bite_the_axes_whirr_and_the_mist_come_once_after_a_rollback() -> void:
-	_do("haul", 0)
-	f.ground = -1
-	for line in [1, 0, 1]:  # bitten, taken back, bitten again two frames on
-		f.line = line
-		fx.step(none, [f], 110 + line)
-	assert_eq([ear.heard, _kinds()], [["metal_tick", "clank"], ["rebound", "edge_slip"]])
-	f.line = 0
-	fx.step(none, [f], 140)
-	f.line = 1
-	fx.step(none, [f], 141)
-	assert_eq(ear.heard.count("metal_tick"), 2, "a later bite is a new one")
-	ear.heard.clear()
-	f.line = 0
+func test_the_axes_whirr_and_the_mist_come_once_after_a_rollback() -> void:
 	f.state = S.IDLE
 	f.shot = 1
 	f.shot_left = 20
@@ -130,8 +117,8 @@ func test_the_trail_of_a_held_forward_smash() -> void:
 	assert_false(who.slash.visible)
 
 
-func test_his_jump_hook_touch_and_ledge_attack_have_trails() -> void:
+func test_his_jump_touch_and_ledge_attack_have_trails() -> void:
 	var who: FramePlayer = autofree(FramePlayer.new("chief"))
-	for row: Array in [["ledge_attack", 22], ["double_jump", 8], ["uspecial_air", 6], ["uspecial", 8], ["touch", 5], ["touch_air", 5]]:
+	for row: Array in [["ledge_attack", 22], ["double_jump", 8], ["touch", 5], ["touch_air", 5]]:
 		who.play(row[0], row[1], false, false)
 		assert_true(who.slash.visible, row[0])
