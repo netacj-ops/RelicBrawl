@@ -3,7 +3,8 @@ cut.json, per sheet: file, kind "wake" (level strips one under the other, each a
 effect side by side), size (art px: a wake's length, or the widest stage's width), colours, and for stages floor (anchor on
 the ground line) or the middle; x: where the anchor lies, 0 left to 1 right; pick: the drawings used, in order; right: nothing beyond this
 px of the drawing; flat: a wake this many times thinner than drawn; see, tail, red, lift: a ghost; rows: where the strips stand if they touch;
-px: art px a texel where it is not one (the Knight's grid: 1.1), size is then in texels.
+px: art px a texel where it is not one (the Knight's grid: 1.1), size is then in texels; fill: how much of a texel must be drawn (0.5), less keeps thin threads;
+frame: the stages stand in equal frames so many px wide and keep their places.
 One art px takes the commonest colour of its patch of the drawing; nothing is painted in or blended."""
 import json, os, sys
 import numpy as np
@@ -57,14 +58,14 @@ def spans(line, n):
     return [(r[0], r[-1] + 1) for r in runs]
 
 
-def small(idx, pal, x0, y0, w, h, p, py=None):
+def small(idx, pal, x0, y0, w, h, p, py=None, fill=0.5):
     g = lambda n, o, q: np.floor(o + (np.arange(n * SUB) + 0.5) / SUB * q).astype(int)
     ys, xs = g(h, y0, py or p), g(w, x0, p)
     ok = ((ys >= 0) & (ys < idx.shape[0]))[:, None] & ((xs >= 0) & (xs < idx.shape[1]))
     v = np.where(ok, idx[ys.clip(0, idx.shape[0] - 1)][:, xs.clip(0, idx.shape[1] - 1)], -1)
     v = v.reshape(h, SUB, w, SUB).transpose(0, 2, 1, 3).reshape(h, w, -1)
     cnt = np.stack([(v == i).sum(-1) for i in range(len(pal))], -1)
-    return np.dstack([pal[cnt.argmax(-1)], (cnt.sum(-1) * 2 >= SUB * SUB) * 255]).astype("uint8")
+    return np.dstack([pal[cnt.argmax(-1)], (cnt.sum(-1) >= SUB * SUB * fill) * 255]).astype("uint8")
 
 
 def cut(name, o):
@@ -96,6 +97,10 @@ def cut(name, o):
             for l, r in parts:
                 at = np.nonzero(on[top:low, l:r].any(1))[0] + top
                 boxes.append((l, r, at[0], at[-1] + 1))
+        if "frame" in o:  # stages drawn in equal frames this wide keep their places in them
+            f = o["frame"]
+            at = [min(b[0] % f for b in boxes), max((b[1] - 1) % f + 1 for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes)]
+            boxes = [(k * f + at[0], k * f + at[1], at[2], at[3]) for k in range(len(boxes))]
         p = max(b[1] - b[0] for b in boxes) / o["size"]
         w = o["size"] + 4
         floors = [int(np.median([b[3] for b in boxes if top <= b[2] < low])) for top, low, _n in lines for _k in range(len(_n) + 1 if isinstance(_n, list) else _n)]
@@ -112,7 +117,7 @@ def cut(name, o):
             if k in o.get("swap", []):  # its two halves change places: crests drawn breaking inward break outward
                 m = (l + r) // 2
                 own[t:b, l:r] = np.concatenate([idx[t:b, m:r], idx[t:b, l:m]], 1)
-            cell = small(own, pal, x0, y0, w, h, p)
+            cell = small(own, pal, x0, y0, w, h, p, fill=o.get("fill", 0.5))
             cell[:, : o.get("keep", 0), 3] = 0  # only its front part, from this art px on
             cells.append(cell)
         img, anchor = np.concatenate(cells, 1), [round(w * o.get("x", 0.5)), h - 3 if o.get("floor") else h // 2]

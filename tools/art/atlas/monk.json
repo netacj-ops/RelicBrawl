@@ -438,8 +438,7 @@
  "scenes": {
   "idle": [
    "idle",
-   "idle",
-   "idle2"
+   "idle"
   ],
   "knockdown": [
    "lying[1:2]"
