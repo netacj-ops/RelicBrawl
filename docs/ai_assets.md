@@ -2257,6 +2257,8 @@ No credits spent and nothing generated or redrawn here: cropped and reduced from
 
 His up special, the ghostly vulture (14 drawings of him, 17 of the bird and its claws cut from 8 of them, 2026-12-22), was drawn the same way (`redesigns/chief/up_b_vulture/`, with its log); it replaces the line and hook, which are out of the pack.
 
+His side special, the wind ball (32 drawings of him, 10 of the bird, 10 of the wind, 2026-12-23), was drawn with Google's Nano Banana 3 in Google Flow (`C:/RelicBrawl-work2/chief_sideB_raw/`, with its log); it replaces the run with its chop, stop and touch.
+
 His trails (`art/fx/chief/`, `tools/art/fx/axe_trails.py`) and the launch smoke and pale mist (`art/fx/launch_puff.png`, `mist_pale.png`, `tools/art/fx/puffs.py`) are **not** AI art: pixelfx's own frames, bent along his axes' path or recoloured (`art/fx/CREDITS_pixelfx.txt`).
 
 ## The Jarl's fighting art (2026-12-22)

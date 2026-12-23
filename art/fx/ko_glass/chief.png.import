@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4xalg61vyaac"
-path="res://.godot/imported/touch.png-a8e640d659b06716a4a7cf6859b673f2.ctex"
+uid="uid://daxkk53p8tt0"
+path="res://.godot/imported/chief.png-0a2c1e5b04fb3da831df550df729f006.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/chief/touch.png"
-dest_files=["res://.godot/imported/touch.png-a8e640d659b06716a4a7cf6859b673f2.ctex"]
+source_file="res://art/fx/ko_glass/chief.png"
+dest_files=["res://.godot/imported/chief.png-0a2c1e5b04fb3da831df550df729f006.ctex"]
 
 [params]
 

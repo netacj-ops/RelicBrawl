@@ -76,8 +76,8 @@ func test_every_blow_is_heard_the_frame_before_it_can_hit() -> void:
 	var moves: Moves = _me()._moves
 	for id in moves.list.size():
 		var mv: Moves.Move = moves.get_move(id)
-		if mv == null or mv.name in ["axe", "uspecial", "pummel"] or not mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return not h.ghost):
-			continue  # the axe is thrown by nspecial; the vulture's wing beats are heard too
+		if mv == null or mv.name in ["axe", "uspecial", "pummel", "bounce"] or not mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return not h.ghost):
+			continue  # the axe is thrown by nspecial; the vulture's wing beats are heard too; the bounce strikes from its first frame
 		_fight()
 		_start(id)
 		var want := {}
@@ -139,12 +139,20 @@ func test_coup_counter_axe_back_and_axe_gone_are_heard() -> void:
 	assert_eq(_slots(), ["clank"], "stuck in the floor")
 
 
-## The touch is a hand: no blade, no spark, no shake.
-func test_a_touch_is_quiet() -> void:
-	_fight(200, 216)
-	_start(_me()._moves.names.find("touch"))
-	_step(N, 12)
-	assert_gt(_me().coup, 0, "it touched")
-	assert_true(_slots().has("footstool"))
-	assert_false(_slots().has("mat_steel"))
-	assert_false(_kinds().any(func(k: String) -> bool: return k.begins_with("hit_")), "no spark: %s" % [_kinds()])
+## The ball strikes like any blow and earns the coup besides; the bounce is heard and leaves its ring on the floor.
+func test_the_wind_ball_is_heard() -> void:
+	_fight(200, 240)
+	_start(_me()._moves.names.find("sspecial"))
+	_step(N, 40)
+	assert_gt(_me().coup, 0, "it struck")
+	assert_true(_slots().has("footstool") and _slots().has("whiff_heavy"))
+	_fight(200, 420)
+	_me().y -= 60 * SUB
+	_me().ground = -1
+	_start(_me()._moves.names.find("sspecial"))
+	for k in 90:
+		if _me().move == _me()._moves.names.find("bounce"):
+			break
+		_step()
+	_step()
+	assert_eq(_slots().count("thump"), 1, "the floor")

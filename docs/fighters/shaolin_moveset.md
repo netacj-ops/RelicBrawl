@@ -24,7 +24,7 @@ lifts him a little and makes it last longer, four times at most. Small blows kee
 away takes the foe out of it. Then he is open for nearly a second. Five in each life; gathering costs none, shield or a roll gives it up.
 
 **Side Special: the Golden Ghosts.** He stays where he is and thrusts his palm: four golden ghosts step out in front of him and the last one
-shoves, 13 % at its palms and 10 % closer in, low and far. At the palms a shield slides far back. In the air it draws him a little forward, once
+shoves, 10 % at its palms and 8 % closer in, low and far. At the palms a shield slides far back. In the air it draws him a little forward, once
 until he lands, and he can take the ledge.
 
 **Chi Aura.** From 170 % damage until that life ends he deals double knockback and takes double knockback (`aura_from`, `aura_launch` in his

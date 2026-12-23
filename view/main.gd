@@ -63,6 +63,8 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
+const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
+const BALL_LOW := 4.4
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
 ## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
@@ -108,6 +110,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
 var camera := FightCamera.new()
 var draw_size := DrawSize.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
@@ -292,6 +295,9 @@ func _ready() -> void:
 	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	effects.colours = PLAYER_COLOURS
 	add_child(effects)
+	ko_show.fx = effects
+	ko_show.camera = camera
+	add_child(ko_show)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
 	hud.raised = _raised
@@ -1059,6 +1065,8 @@ func _reset_view() -> void:
 		results.queue_free()
 		results = null
 	effects.clear()
+	ko_show.clear()
+	ko_show.warm(sim.fighter_names)
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
@@ -1242,6 +1250,7 @@ func _physics_process(_delta: float) -> void:
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
+	ko_show.place(sim)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
 	var bots: Array[bool] = []
@@ -1486,6 +1495,7 @@ func _after_step() -> void:
 		_won_at = sim.frame
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
+	KoShow.tag(events, sim)
 	effects.stage = sim.stage
 	effects.ground = stage_id  # what its floor raises
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
@@ -1495,6 +1505,10 @@ func _after_step() -> void:
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
+	ko_show.heard(events, sim, func(i: int, drawn: FramePlayer) -> void:  # dressed as fighter i is
+		drawn.set_light(StageView.info(stage_id).get("light", {}))
+		drawn.set_alt(alt_swap(i))
+		drawn.modulate = Color.WHITE if not alt_swap(i).is_empty() else alt_tint(i))
 	hud.heard(events)  # the KO glint (decision 34)
 	_solo_heard(events)
 	var dark: Array = effects.dark()
@@ -1707,7 +1721,10 @@ func _anim(i: int, f: Fighter) -> Array:
 				var n: int = f.state_frame - mv.hold_at - 1
 				return [strip, float(mv.hold_at + 1 + (n if f.charge * 2 >= mv.whirl_full else n * 2 / 3)), face, false]  # a short one turns slower
 			if f.state == S.SPECIAL and f.hit_mask & Fighter.LANDED != 0 and _has(i, strip + "_hit"):
-				return [strip + "_hit", t, face, false]
+				if mv.drop == Moves.NONE:
+					return [strip + "_hit", t, face, false]
+				if f.aim == Moves.Aim.STRAIGHT and f.hitlag > 0:  # the ball opens in the freeze; the one that comes down stays a ball
+					return [strip + "_hit", maxf(_len(i, strip + "_hit") - f.hitlag, 0.0), face, false]
 			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
@@ -1734,7 +1751,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			return [hurt if _has(i, hurt) else "hit", t, face, true]
 		S.TUMBLE:
 			if _has(i, "hurt_heavy"):
-				var heavy: int = _len(i, "hurt_heavy")
+				var heavy: int = BLOWN.get(frames[i].warrior, _len(i, "hurt_heavy"))
 				return ["hurt_heavy", t, face, true] if t < heavy else ["tumble", t - heavy, face, true]
 			return ["tumble", t, face, true]
 		S.KNOCKDOWN:  # the bound, then lying
@@ -1868,6 +1885,11 @@ func _hop(f: Fighter) -> float:
 	return HOP.get(f.state_frame, 0.0) if f.state == S.SPECIAL and f._now() != null and f._now().slam_lag > 0 and f._now().turn >= 0 else 0.0
 
 
+## The ball is drawn a little over his ground point; in the moment it is held on the floor it lies on it. World px.
+func _touch(f: Fighter) -> float:
+	return BALL_LOW if f.state == S.SPECIAL and f.hitlag > 0 and f._now() != null and f._now().bounce > 0 and f.vy == -f._now().bounce else 0.0
+
+
 ## Shows fighter i with drawn frames when they have the animation, else with the paper doll.
 func _place(i: int) -> void:
 	var drawn: FramePlayer = frames[i]
@@ -1894,7 +1916,7 @@ func _place(i: int) -> void:
 	var pos := _shown_pos(i)
 	if not carried.is_empty():
 		pos = carried.pos
-	pos.y -= _hop(f)
+	pos.y += _touch(f) - _hop(f)
 	if f.state == S.RESPAWN and not won:
 		pos.y -= Hud.respawn_lift(f)
 	var deep := 0.0  # world px he is stuck in the floor

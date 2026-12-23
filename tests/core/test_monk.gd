@@ -120,7 +120,7 @@ func test_every_follow_up_ends_by_itself() -> void:
 
 ## The Golden Ghosts: one shove on frame 26 all along the lane, hardest at the palms, nobody behind him; on the floor he stays put.
 func test_the_golden_ghosts_shove_once() -> void:
-	for row: Array in [[16, 10000], [38, 10000], [62, 13000], [74, 13000], [90, 0], [-16, 0]]:
+	for row: Array in [[16, 8000], [38, 8000], [62, 10000], [74, 10000], [90, 0], [-16, 0]]:
 		var sim := _sim(200, 200 + int(row[0]))
 		var f: Fighter = sim.fighters[0]
 		var got := []

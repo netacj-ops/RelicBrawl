@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df0qhvin4mwgn"
-path="res://.godot/imported/chop_air.png-06ec05a43cdb10975a88e8cdfff3a42f.ctex"
+uid="uid://dxyj2otxgopm"
+path="res://.godot/imported/knight.png-309f368ca42a9e8db418bf0bec9ff4de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/chief/chop_air.png"
-dest_files=["res://.godot/imported/chop_air.png-06ec05a43cdb10975a88e8cdfff3a42f.ctex"]
+source_file="res://art/fx/ko_glass/knight.png"
+dest_files=["res://.godot/imported/knight.png-309f368ca42a9e8db418bf0bec9ff4de.ctex"]
 
 [params]
 

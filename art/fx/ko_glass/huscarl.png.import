@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl00a8ucfwwvb"
-path="res://.godot/imported/touch_air.png-b212237d7c7f45cbc3ca668339b92e6a.ctex"
+uid="uid://cy485xkgvkir"
+path="res://.godot/imported/huscarl.png-56d55695483c34acdf0f66b78ee389b2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/chief/touch_air.png"
-dest_files=["res://.godot/imported/touch_air.png-b212237d7c7f45cbc3ca668339b92e6a.ctex"]
+source_file="res://art/fx/ko_glass/huscarl.png"
+dest_files=["res://.godot/imported/huscarl.png-56d55695483c34acdf0f66b78ee389b2.ctex"]
 
 [params]
 

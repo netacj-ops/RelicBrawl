@@ -290,6 +290,12 @@ func set_sunk(deep: float) -> void:
 		stripes.set_sunk(deep)
 
 
+## Far off: the air's colour over him, its alpha how much. Transparent: none.
+func set_haze(air: Color) -> void:
+	if body.material is ShaderMaterial:
+		(body.material as ShaderMaterial).set_shader_parameter("haze", air)
+
+
 ## Which drawn frame shows on game frame t. tools/art/frames.py frame_at() does the same.
 static func frame_at(entry: Dictionary, t: int) -> int:
 	var length := int(entry.len)

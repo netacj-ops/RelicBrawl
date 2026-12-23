@@ -1,6 +1,6 @@
 class_name FighterProps
 extends Node2D
-## What a fighter's own drawing does not hold: his thrown weapon, the vulture that carries him, and the ancestor who repeats a
+## What a fighter's own drawing does not hold: his thrown weapon, the vulture that carries him, the wind and the bird of his ball, and the ancestor who repeats a
 ## smash, answers a counter, nods at a taunt and hands the thrown axe back. Drawn from his own sheets (FramePlayer), from the
 ## sim's state alone, and only for a fighter whose sheets have the pieces. View only: nothing is written back.
 ## Everything here is in main.gd's px (the 960x540 view); `front` lies over all fighters, `back` behind them.
@@ -25,8 +25,13 @@ const CLAWS := Vector2(0, -17.7)  # the middle of its claws in its strips
 const DIVES := Vector3(150, 110, 1.6)  # from so far behind and above, and how steeply it levels out
 const FEATHERS := 66  # of its strip: the last few feathers, all that is left when he is hit in its claws
 const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [62, 0.55], [66, 0.5]]  # from this frame of its strip
-const STREAK := Color("c8d4e4")
-const RUNS := {"sspecial": [Vector2(-53, -57), Vector2(-53, -36)], "sspecial_air": [Vector2(-54, -54)]}  # his axe heads in the run
+## The wind ball's own drawings (redesigns/chief/side_b_fx), each strip made round his ground point ROLL_AT view px behind the
+## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too].
+## A new effect is a new strip and a line here.
+const ROLL := [["roll_wind", 0.88, false], ["roll_bird", 0.78, true]]
+const ROLL_AT := 85.1
+const HIT_STOP := 9  # the freeze of its hit
+const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
 var front := Node2D.new()
 var back: FramePlayer  # the ancestor
 var _arm: FramePlayer
@@ -42,8 +47,10 @@ var _clock := 0  # frames since his swing began: it runs on through a freeze, as
 var _seen := -1  # the sim frame last shown: a pause holds everything still
 var _turned := false  # the down smash's first blow landed: he repeats that one, on its side
 var mist := false  # true on the frame his ancestor comes or starts to go: main.gd has the effects lay mist at his feet
-var _way := 1
-var _lines: Array[Vector2] = []  # the axes' streaks in his run: heads, the line runs back from each
+var _roll: Array[FramePlayer] = []
+var _ring: FramePlayer
+var _ring_t := -1  # its frame shown last; -1: none
+var _ring_at := Vector2.ZERO
 
 
 ## Null for a fighter who has none of it.
@@ -57,6 +64,11 @@ func _init(warrior: String) -> void:
 	_loose = FramePlayer.new(warrior)
 	_bird = FramePlayer.new(warrior)
 	_claws = FramePlayer.new(warrior)
+	_ring = FramePlayer.new(warrior)
+	add_child(_ring)
+	for strip: Array in ROLL:
+		_roll.append(FramePlayer.new(warrior))
+		add_child(_roll[-1])
 	add_child(back)
 	add_child(_bird)
 	add_child(_arm)
@@ -64,24 +76,20 @@ func _init(warrior: String) -> void:
 	z_index = 1  # behind every fighter, before the stage
 	front.z_as_relative = false
 	front.z_index = Doll.Z_SPAN * 5 - 1  # over every fighter, under the bubbles and effects
-	front.draw.connect(_draw_streaks)
 	front.add_child(_claws)
 	front.add_child(_loose)
 	hide_all()
 
 
 func hide_all() -> void:
-	for n: Node2D in [back, _arm, _loose, _bird, _claws]:
+	for n: Node2D in [back, _arm, _loose, _bird, _claws, _ring] + _roll:
 		n.visible = false
-	_bird_t = -1
-	_lines.clear()
-	front.queue_redraw()
 
 
 func set_light(light: Dictionary) -> void:
 	for n: FramePlayer in [back, _arm, _loose]:
 		n.set_light(light)
-	for n: FramePlayer in [_bird, _claws]:  # no body of this world: the stage's light passes through it
+	for n: FramePlayer in [_bird, _claws, _ring] + _roll:  # no body of this world: the stage's light passes through it
 		n.set_light({})
 
 
@@ -92,15 +100,12 @@ func show_for(f: Fighter, at: Vector2, anim: String, t: float, entry: Dictionary
 		_out = 0
 		_in = 0
 		_bird_t = -1
+		_ring_t = -1
 	_seen = frame
 	_axe(f, at, anim)
 	_ancestor(f, at, anim, steps)
 	_vulture(f, at, anim, steps)
-	if RUNS.has(anim) and t > 1.0:
-		for head: Vector2 in RUNS[anim]:
-			_lines.append(at + Vector2(head.x * f.facing, head.y))
-	_way = f.facing
-	front.queue_redraw()
+	_wind_ball(f, at, steps)
 
 
 func _put(n: FramePlayer, anim: String, t: int, at: Vector2, dir: int, alpha := 1.0) -> void:
@@ -209,7 +214,50 @@ func _adrift() -> Vector2:
 	return Vector2(0.2 * _bird_way, -0.5) * maxi(_bird_t + BIRD[0] - BIRD[2] + 1, 0)
 
 
-func _draw_streaks() -> void:
-	for head in _lines:  # two px-thin streaks, a hard step at half way
-		front.draw_line(head, head - Vector2(14 * _way, 0), Color(STREAK, 0.35), 1.0)
-		front.draw_line(head - Vector2(14 * _way, 0), head - Vector2(28 * _way, 0), Color(STREAK, 0.18), 1.0)
+## Behind him, never over him. He is hit: gone at once, all but the ring on the floor.
+func _wind_ball(f: Fighter, at: Vector2, steps: int) -> void:
+	var clock := _roll_clock(f)
+	var bounces: bool = clock >= 0 and f._now().bounce > 0
+	for k in ROLL.size():
+		var e: Dictionary = _roll[k].anims[ROLL[k][0]]
+		_roll[k].visible = false
+		if clock >= 0 and clock < int(e.len) and (ROLL[k][2] or not bounces):
+			_put(_roll[k], ROLL[k][0], clock, at - Vector2(ROLL_AT * f.facing, 0), f.facing, ROLL[k][1])
+	if bounces and f.vy == -f._now().bounce and f.hitlag > 0:
+		if _ring_t < 0:
+			_ring_at = Vector2(f.x, f.y) / Fighter.SUB * 2.0 - Vector2(ROLL_AT * f.facing, 0)
+			_ring_t = 0
+			_ring.scale.x = f.facing
+			steps = 0
+	if _ring_t >= 0:
+		_ring_t += steps
+		if _ring_t < int(_ring.anims[RING].len):
+			_put(_ring, RING, _ring_t, _ring_at, int(_ring.scale.x), 0.88)
+		else:
+			_ring.visible = false
+			if not bounces:
+				_ring_t = -1
+
+
+## Where on the side special's own frames he is, in whichever of its parts, for the drawings that go with it; -1: in none, or the ball
+## has opened and he only falls. The ball's round is 16 frames; it goes on through the freeze of a hit.
+static func _roll_clock(f: Fighter) -> int:
+	if f.state != Fighter.State.SPECIAL:
+		return -1
+	var mv: Moves.Move = f._now()
+	var ball: Moves.Move = f._moves.get_move(Moves.NAMES.size() + 1)
+	if ball == null or ball.drop == Moves.NONE or (mv.air_wait and f.ground < 0 and f.state_frame >= mv.len - 1):
+		return -1
+	var opens: int = ball.drop.y + 1
+	if mv == ball:
+		var t: int = f.state_frame
+		if t >= ball.drop_first and t < opens and f.hitlag > 0 and f.hit_mask & Fighter.HIT_PLAYERS != 0:
+			t += maxi(HIT_STOP - f.hitlag, 0)
+		return t if f.state_frame >= opens or t < opens else ball.drop.x + (t - opens) % (opens - ball.drop.x)
+	if mv.bounce > 0:
+		return opens + f.state_frame - mv.bounce_open if f.state_frame >= mv.bounce_open else ball.drop.x + posmod(f.state_frame - mv.bounce_open, mv.bounce_turn)
+	if mv.id == ball.on_hit or mv.id == ball.on_block:
+		return opens + f.state_frame
+	if mv.id == ball.branch[Moves.Branch.END] or mv.id == f._moves.get_move(ball.on_hit).branch[Moves.Branch.END]:
+		return ball.len + f.state_frame
+	return -1

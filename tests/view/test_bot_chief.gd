@@ -124,8 +124,11 @@ func test_with_a_coup_he_smashes_and_does_not_run_for_another() -> void:
 	_roll(sim, 0, 20, 34)
 	assert_eq(Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
 	sim = _pair(["chief", "gladiator"], 100)
-	_roll(sim, 0, 35, 64)
-	assert_eq(Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SPECIAL, 127, 0), "the run-in")
+	_roll(sim, 0, 35, 79)
+	while posmod(sim.frame, Bot.ROLL_AGAIN.x) >= Bot.ROLL_AGAIN.y:  # and only now and then
+		sim.frame += 1
+		_roll(sim, 0, 35, 79)
+	assert_eq(Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SPECIAL, 127, 0), "the wind ball")
 	sim.fighters[0].coup = 300
 	assert_false(InputFrame.held(Bot.think(sim, 0, FIGHT, 9), InputFrame.SPECIAL))
 
@@ -200,3 +203,25 @@ func test_he_calls_no_vulture_from_under_the_stage() -> void:
 		for out: int in [-30, Fighter.HALF_W / Fighter.SUB]:  # under the floor, and beside its end
 			f.x = sim.stage.ledge_x(side) - out * home * Fighter.SUB
 			assert_eq(InputFrame.held(Bot._bird_home(f, sim.stage, home, true), InputFrame.SPECIAL), out > 0, "side %d, %d px out" % [side, out])
+
+
+## The wind ball: seldom, never twice in a row, and he is never lost by one.
+func test_he_rolls_now_and_then_and_not_twice_in_a_row() -> void:
+	var rolls := 0
+	for seed_value in range(1, 13):
+		var sim := _sim(["chief", ["gladiator", "ronin", "monk"][seed_value % 3]], seed_value, 3, ["", "hotgates"][seed_value % 2])
+		var f: Fighter = sim.fighters[0]
+		var last := -1000
+		var was := false
+		for n in 3600:
+			if sim.winner() != -1:
+				break
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), Bot.think(sim, 1, FIGHT, 6)]))
+			var is_roll: bool = f.state == S.SPECIAL and f.move == NSP + 1
+			if is_roll and not was and f.ground >= 0:
+				assert_gt(n - last, 120, "seed %d" % seed_value)
+				last = n
+				rolls += 1
+			was = is_roll
+	gut.p("%d rolls" % rolls)
+	assert_gt(rolls, 6)

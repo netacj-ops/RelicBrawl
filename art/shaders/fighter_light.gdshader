@@ -22,6 +22,7 @@ uniform float contact : hint_range(0.0, 1.0) = 0.0;  // the contact shadow's opa
 uniform float grounded = 0.0;             // 1 while he stands on something (view/main.gd sets it every frame)
 uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
 uniform float sunk = 0.0;                 // stuck in the floor this deep, game px: nothing of him shows under it
+uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (view/ko_show.gd): this much of the air's colour over him
 uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
@@ -81,7 +82,7 @@ void fragment() {
 		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
 		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half
 		col = mix(col, rim * min(dot(c.rgb, lum) * 0.4 + 0.8, 1.1), rim_strength * edge);  // near the sky's colour on the outline
-		c.rgb = col;
+		c.rgb = mix(col, haze.rgb, haze.a);
 	} else if (zoom > 0.0 && contact * grounded > 0.0) {  // the contact shadow, in two steps like the pixel art
 		vec2 e = (lp - vec2(0.0, 0.5)) / shadow_r;
 		float r = dot(e, e);

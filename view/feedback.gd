@@ -98,7 +98,7 @@ func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE
 					_flights[int(e.target)] = {near = false, key = e.get("key")}
 			"ko":  # online it comes only once confirmed
 				_flights.erase(who)
-				if TWINKLE and int(e.get("line", -1)) == Sim.Line.TOP and int(e.get("lives", 0)) > 0:
+				if TWINKLE and int(e.get("line", -1)) == Sim.Line.TOP and int(e.get("lives", 0)) > 0 and not KoShow.takes(e):
 					_later.append({due = at_frame + TWINKLE_WAIT, what = "twinkle", who = who, x = float(e.get("x", 0)) / Fighter.SUB})
 	for t: int in _flights.keys():
 		var g: Fighter = fighters[t] if t < fighters.size() else null
