@@ -12,7 +12,8 @@ var _online := false
 
 func before_all() -> void:
 	_online = Menu.online
-	Bindings.load_file()  # no names left by another file
+	PlayerNames.load_file()  # no names left by another file
+	Bindings.load_file()
 
 
 func after_each() -> void:
@@ -127,12 +128,20 @@ func test_the_credits_wake_nothing_under_them() -> void:
 
 
 func test_the_controls_screen() -> void:
+	var up_down: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]  # right on an input's line waits for a button and takes the next press
 	var s: ControlsScreen = add_child_autofree(ControlsScreen.new())
-	await _walk(s, "controls, keyboard")
+	await _walk(s, "controls, keyboard", up_down)
 	s._pick_kind("pad")
-	await _walk(s, "controls, gamepad")
+	await _walk(s, "controls, gamepad", up_down)
+	PlayerNames.list[0] = "Bo"
+	Bindings.give(0)
+	s._pick_player(0)
+	assert_true(s._delete.visible, "a name's own set has a line to delete it")
+	await _walk(s, "controls, a name's set", up_down)
+	PlayerNames.load_file()
+	Bindings.load_file()
 	s._pick_player(3)
-	await _walk(s, "controls, player 4")
+	await _walk(s, "controls, player 4", up_down)
 
 
 func test_the_pause_training_and_replay_panels() -> void:

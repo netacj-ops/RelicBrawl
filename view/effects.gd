@@ -227,6 +227,7 @@ var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age,
 var shield_hits: Dictionary = {}  # target -> {at, age, key}: his last shield_hit, for the bubble's ripple (view/main.gd)
 var shimmer: PackedInt32Array = [0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
 var layers := FxLayers.new(self)  # the hand-drawn layers of moves, blows and launches (view/fx_layers.gd)
+var moving := MoveFx.new(self)  # what the up and side specials leave in the air (view/move_fx.gd)
 var _key: Variant = null  # the event being shown's key (net/rollback.gd), put on what it starts so withdraw() finds it
 
 
@@ -235,6 +236,7 @@ func _init() -> void:
 	sheets.merge(load_sheets(DYN_DIR))
 	add_child(sound)
 	add_child(layers)
+	add_child(moving)
 
 
 ## A sound slot for fighter who, panned to world point at; Sfx picks the take from the sim frame.
@@ -423,6 +425,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 	_key = null
 	_dust(fighters, frame)
 	layers.follow(fighters)
+	moving.follow(fighters)
 	queue_redraw()
 	var out := Vector2.ZERO
 	for s in _shakes:
@@ -555,6 +558,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		layers._trails.erase(t)  # its own wake follows
 	else:
 		_spark(level, e, at, "dull" if bare else _metal(who, e), step, not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0))
+	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
 	if _trails.has(t) and (_trails[t].get("puffed", true) or layers._trails.has(t)):  # or the drawn trail of a new launch takes its place  # a lighter blow ends the smoke of the one before, not of a launch still to start
@@ -905,7 +909,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 	var key := "%s/%s" % [_kind(i), doing]
 	if doing != "" and not f.charging() and (f.state_frame != _was_f[i] or f.state != _was[i]):
 		var from: int = _was_f[i] if f.state == _was[i] and f.move == _was_move[i] and f.state_frame > _was_f[i] else -1
-		for k: Array in KICKS.get(key, []):
+		for k: Array in ([] if moving.replaces(key) else KICKS.get(key, [])):
 			if _passed(k[0], from, f) and not _again([key, i, k[0], k[1]], frame):
 				_puff(i, f, k[1], k[2], k[3])
 		for c: Array in CUES.get(key, []):
@@ -1098,6 +1102,7 @@ func withdraw(keys: Array) -> void:
 		if not keep.call(shield_hits[i]):
 			shield_hits.erase(i)
 	layers.withdraw(keys)
+	moving.withdraw(keys)
 	queue_redraw()
 
 
@@ -1126,6 +1131,7 @@ func clear() -> void:
 	_shakes.clear()
 	_trails.clear()
 	layers.clear()
+	moving.clear()
 	queue_redraw()
 
 
