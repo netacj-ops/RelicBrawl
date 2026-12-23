@@ -334,7 +334,7 @@ func _special_path(mv: Moves.Move) -> void:
 			boost = 0
 			_set_vy = true
 			return
-		vx = facing * m.z + _left_x() * mv.steer[k] / 127
+		vx = facing * (m.z + mv.fuller[k].x * charge / maxi(mv.hold_max, 1)) + _left_x() * mv.steer[k] / 127
 		if mv.rise[k].y == 0:
 			return
 		if ground >= 0 and mv.rise[k].x < 0:
@@ -344,7 +344,7 @@ func _special_path(mv: Moves.Move) -> void:
 				delay = 1
 				air_used |= SLOWED
 		if ground < 0:
-			vy = mv.rise[k].x
+			vy = mv.rise[k].x + mv.fuller[k].y * charge / maxi(mv.hold_max, 1)
 			boost = 0
 			_set_vy = true
 		return
