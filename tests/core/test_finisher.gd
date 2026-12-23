@@ -7,7 +7,7 @@ const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "ch
 const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
 
 
-static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_value := 5) -> Dictionary:
+static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_value := 5, held := 3) -> Dictionary:
 	var sim := Sim.new(2, seed_value, lives, Tuning.new(), null, PackedStringArray([by, "huscarl"]), "")
 	for i in 2:
 		var f: Fighter = sim.fighters[i]
@@ -20,7 +20,7 @@ static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_v
 	sim.fighters[1].percent = percent * 1000
 	var hit := {}
 	for n in 160:
-		sim.step(PackedInt32Array([blow if n in [2, 3, 4] else InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+		sim.step(PackedInt32Array([blow if n >= 2 and n < 2 + held else InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
 		for e in sim.events:
 			if e.type == "hit" and int(e.target) == 1 and Finisher.heavy(e, sim):
 				hit = e
@@ -34,10 +34,11 @@ func test_a_blow_that_is_shown_always_ends_the_match() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 77
 	var shown := 0
-	for k in 72:
+	var special := 0
+	for k in 96:
 		var dir: int = [InputFrame.C_RIGHT, InputFrame.C_UP, InputFrame.C_DOWN][k % 3]
-		var by: String = NAMES[(k / 3) % 6]
-		var got := _sim(by, dice.randi_range(120, 260), dice.randi_range(110, 350) * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, dir))
+		var by: String = NAMES[(k / 3) % 6] if k < 72 else "huscarl"  # then the Jarl's held neutral special
+		var got := _sim(by, dice.randi_range(120, 260), dice.randi_range(110, 350) * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, dir) if k < 72 else InputFrame.SPECIAL, 1, 5, 3 if k < 72 else 45)
 		if got.is_empty():
 			continue
 		var sim: Sim = got.sim
@@ -47,6 +48,7 @@ func test_a_blow_that_is_shown_always_ends_the_match() -> void:
 		if t < 0:
 			continue
 		shown += 1
+		special += int(k >= 72)
 		for play in 8:  # everybody presses whatever they like
 			sim.load_state(state)
 			var held := PackedInt32Array([0, 0])
@@ -57,8 +59,9 @@ func test_a_blow_that_is_shown_always_ends_the_match() -> void:
 				assert_eq(sim.winner(), -1, "not before")
 				sim.step(held)
 			assert_eq(sim.winner(), 0, "%s, %d frames: the loser is out, on that frame" % [by, t])
+	assert_gt(special, 3, "the Jarl's special too")
 	assert_gt(shown, 15, "and it is shown often enough to mean something")
-	gut.p("shown %d of 72" % shown)
+	gut.p("shown %d of 96, %d with the special" % [shown, special])
 
 
 func test_a_weak_launch_is_not_shown() -> void:

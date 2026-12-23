@@ -146,8 +146,10 @@ static func _free_in(g: Fighter, t: int) -> int:
 	if not g.state in [Fighter.State.ATTACK, Fighter.State.SPECIAL]:
 		return 0
 	var mv: Moves.Move = g._moves.get_move(g.move)
-	if (g.hit_mask >> t) & 1 == 0 or g.ghost != 0 or mv.next >= 0 or mv.on_hit >= 0 or mv.on_land >= 0 or mv.branch.any(func(m: int) -> bool: return m >= 0) \
-			or Array(mv.rehit).any(func(at: int) -> bool: return at >= g.state_frame):
+	var branches: bool = mv.branch.any(func(m: int) -> bool: return m >= 0) and (g.state_frame <= mv.branch_to or mv.branch[Moves.Branch.END] >= 0)
+	var struck: bool = (g.hit_mask >> t) & 1 == 1 or (mv.hitboxes.is_empty() and not mv.slam.is_empty())  # a slam strikes once
+	if not struck or g.ghost != 0 or mv.next >= 0 or mv.on_hit >= 0 or mv.on_land >= 0 or branches \
+			or Array(mv.rehit).any(func(at: int) -> bool: return at > g.state_frame):
 		return 0
 	return maxi(g.hitlag + (mini(mv.iasa, mv.iasa_hit) if mv.iasa_hit >= 0 else mv.iasa) - g.state_frame, 0)
 
