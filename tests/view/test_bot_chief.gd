@@ -44,7 +44,7 @@ func _roll(sim: Sim, me: int, lo: int, hi: int) -> void:
 func test_he_comes_home() -> void:
 	for level: int in [5, 9]:
 		var home := 0
-		var hooks := 0  # of those, with his up special
+		var birds := 0  # of those, with his up special
 		var tries := 0
 		for stage: String in ["", "causeway"]:
 			for side in 2:
@@ -58,20 +58,20 @@ func test_he_comes_home() -> void:
 							f.x = sim.stage.ledge_x(side) - sim.stage.ledge_side(side) * out * SUB
 							f.y = sim.stage.floor_y + down * SUB
 							f.jumps_left = jumps
-							var hooked := false
+							var called := false
 							tries += 1
 							for n in 300:
 								sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, level), N]))
-								hooked = hooked or (f.state == S.SPECIAL and f.move == USP)
+								called = called or (f.state == S.SPECIAL and f.move == USP)
 								if f.lives < 3:
 									break
 								if f.ground >= 0 or f.state == S.LEDGE_HANG:
 									home += 1
-									hooks += int(hooked)
+									birds += int(called)
 									break
 		assert_gte(home * 10, tries * 9, "level %d: home from %d of %d places" % [level, home, tries])
-		gut.p("level %d: %d of %d by the hook" % [level, hooks, home])
-		assert_gte(hooks * 5, home, "level %d: the hook brings him home where his jump does not: %d of %d" % [level, hooks, home])
+		gut.p("level %d: %d of %d by the vulture" % [level, birds, home])
+		assert_gte(birds * 5, home, "level %d: the vulture brings him home where his jump does not: %d of %d" % [level, birds, home])
 
 
 ## 20 matches at mixed levels against everybody: he is never KO'd without a hit since he last stood or hung, and his three
@@ -185,3 +185,18 @@ func test_the_others_among_themselves_play_as_before() -> void:
 	gut.p(ends)
 	assert_eq(ends, [[3391, 38400, 19456, 0, 0, 83199, 51200, 177270, 1], [2520, 29915, 51200, 106164, 1, 84480, 19456, 0, 0],
 		[1778, 38400, 19456, 0, 0, 88086, 51101, 128471, 1]])  # recorded again: the Knight's CPU uses his four specials, attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks
+
+
+func test_he_calls_no_vulture_from_under_the_stage() -> void:
+	var sim := _sim(["chief", "gladiator"])
+	var f: Fighter = sim.fighters[0]
+	f.state = S.AIR
+	f.ground = -1
+	f.jumps_left = 0
+	f.vy = 500
+	f.y = sim.stage.floor_y + 90 * Fighter.SUB
+	for side: int in 2:
+		var home: int = 1 - 2 * side
+		for out: int in [-30, Fighter.HALF_W / Fighter.SUB]:  # under the floor, and beside its end
+			f.x = sim.stage.ledge_x(side) - out * home * Fighter.SUB
+			assert_eq(InputFrame.held(Bot._bird_home(f, sim.stage, home, true), InputFrame.SPECIAL), out > 0, "side %d, %d px out" % [side, out])

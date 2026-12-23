@@ -1,24 +1,30 @@
 class_name ControlsScreen
-extends CanvasLayer
+extends Menu.ListScreen
 ## The controls screen (MVP §2.2), like Ultimate's: pick a player and a device, pick an action, then press its new key,
 ## mouse button, pad button or trigger. An input another action of that device had is swapped; another keyboard
 ## player's key gets a warning. Reset to defaults puts this player's back. Every change is saved at once
 ## (view/bindings.gd). From the menu and the pause panel, and online with F8 (view/main.gd), so it carries the Music
-## and Effects volumes and full screen too (PausePanel.add_sound()). Mouse, keyboard (arrows, Tab, Enter) or pad (d-pad, stick,
-## the right face button confirms); Esc, the pad's Back or its bottom face button (Ultimate's B) go back.
-## Decision 158: a row's "+" adds a second input beside the others, Delete, Backspace or the pad's left face button
-## clears the focused row, the action names light while their input is held (a live test) and the pad's name shows.
+## and Effects volumes and full screen too. The match rules' look (view/map_screen.gd), three pages; Down on a page's last
+## line turns it. Mouse, keyboard or pad: left and right step a line that has choices, Enter or the right face button
+## changes an input; Esc, the pad's Back or its bottom face button (Ultimate's B) go back.
+## Decision 158: Right on an input's line (its "+") adds a second beside the others, Delete, Backspace or the pad's left
+## face button clears the line, the action names light while their input is held (a live test) and the pad's name shows.
 ## Decision 159: a pad's right stick mode, Smash, Tilt or Special.
 ## "Controls of": which set is shown and changed, the seat's or his name's own, which follows the name to any seat
 ## (Bindings.named) with a rumble switch of its own. "Delete" gives a name's set up, on a second press only. A pad's face buttons are named as that pad prints them (Bindings.face_name).
-
-signal back
 
 const KINDS := {"keys": "Keyboard & mouse", "pad": "Gamepad"}
 const DIRECTIONS: PackedStringArray = ["left", "right", "up", "down"]  # with no input the fighter cannot move that way
 const LIVE_TEST := true  # the lit action names and the pad's name line; false hides both
 const CLEAR_KEYS: Array[Key] = [KEY_DELETE, KEY_BACKSPACE]
 const SAY_FRAMES := 240  # drawn frames a plain message keeps the foot line (4 s) before the hints return
+const VALUE_X := 264.0  # where a line's value starts
+const PLUS_X := 608.0
+const PAGES: Array[Array] = [["player", "device", "jump", "attack", "smash", "shield", "special", "grab", "taunt"],
+	["left", "right", "up", "down", "mod", "tap_jump", "light_attack", "right_stick"],
+	["whose", "rumble", "music", "effects", "full", "reset", "delete"]]
+const LABELS := {"player": "Player", "device": "Device", "tap_jump": "Tap jump", "light_attack": "Light attack",
+	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects"}
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
 
@@ -27,88 +33,156 @@ var kind := "keys"  # the device shown: "keys" or "pad"
 var capturing := ""  # the action whose next press becomes its input, or ""
 var adding := false  # the capture adds its press beside the action's inputs (the row's "+"), not in place of them
 var message := Label.new()  # on the foot line, in the hint's place while it says something: the column is as tall as the screen
-var _hint: Menu.HintBar = null
 var _said_at := 0  # the process frame of the last message: a plain one gives the foot line back to the hints (SAY_FRAMES)
-var _players: Array[Button] = []
-var _kinds := {}  # "keys" or "pad" -> its tab
-var _rows := {}  # action -> its button
+var _ids := PackedStringArray()  # each line's: an action, or one of the others in PAGES
+var _rows := {}  # action -> its line
 var _adds := {}  # action -> its "+" button
-var _labels := {}  # action -> its name, lit while held (LIVE_TEST)
-var _pad_name := Label.new()
-var _right := Button.new()  # the pad's right stick mode
-var _tap := Button.new()  # a toggle plaque, the tabs' look: stock CheckButton pills were off-theme (style audit #9)
-var _light := Button.new()
-var _whose: Button = null  # "Controls of: P1" or his name
+var _lit := {}  # action -> true while its input is held (LIVE_TEST)
+var _pad_name := ""
 var _delete: Button = null  # a name's set given up; shown with that set
 var _sure := false  # its first press is in: the next one deletes, while the message asks for it
 var _seats_own := false  # the seat's set is shown though his name has one
-var _rumble := Button.new()
-var _armed: BaseButton = null
 
 
 func _init() -> void:
-	var box: VBoxContainer = Menu.panel(self, "CONTROLS", 30, 0.55, true)
-	box.add_theme_constant_override("separation", 6)  # with the grid's 2: the column was 556 px on a 540 px screen
-	(box.get_parent() as Control).offset_bottom = -34  # centred over the foot line, not under it
-	var tabs := HBoxContainer.new()
-	box.add_child(tabs)
-	for p in 4:
-		_players.append(_tab(tabs, "P%d" % (p + 1), _pick_player.bind(p)))
-	for k: String in KINDS:
-		_kinds[k] = _tab(tabs, KINDS[k], _pick_kind.bind(k))
-	_whose = Menu.add_button(tabs, "", _switch_whose)
-	_pad_name.visible = LIVE_TEST
-	box.add_child(_pad_name)
-	var grid := GridContainer.new()
-	grid.columns = 6  # two actions a row: left right, up down, ...
-	grid.add_theme_constant_override("h_separation", 10)  # the right-hand names clear of the buttons before them
-	grid.add_theme_constant_override("v_separation", 2)
-	box.add_child(grid)
-	for action in Bindings.ACTIONS:
-		var label := Label.new()
-		label.text = Bindings.action_name(action)
-		label.custom_minimum_size = Vector2(110, 0)  # both name columns about one width
-		grid.add_child(label)
-		_labels[action] = label
-		var b: Button = Menu.add_button(grid, "", _capture.bind(action))
-		b.custom_minimum_size = Vector2(260, 0)
-		b.clip_text = true
-		_rows[action] = b
-		_adds[action] = Menu.add_button(grid, "+", _capture.bind(action, true))
-	var switches := HBoxContainer.new()
-	box.add_child(switches)
-	for s: Array in [[_tap, "tap_jump"], [_light, "light_attack"]]:
-		var check: Button = s[0]
-		check.toggle_mode = true
-		check.toggled.connect(_switch.bind(s[1]))
-		switches.add_child(check)
-	_right.pressed.connect(_next_right_stick)
-	switches.add_child(_right)
-	_rumble.toggle_mode = true
-	_rumble.toggled.connect(_switch_rumble)
-	switches.add_child(_rumble)  # one switch for every pad (view/rumble.gd), or this name's own
-	var end := HBoxContainer.new()
-	box.add_child(end)
-	Menu.add_button(end, "Reset to defaults", _reset)
-	_delete = Menu.add_button(end, "", _delete_set)
-	Menu.add_button(end, "Back", back.emit)
-	var sound := VBoxContainer.new()  # the sliders one above the other: Left/Right set a slider, so Up/Down must reach the second
-	PausePanel.add_sound(sound, _volume, 110)
-	var full: Node = sound.get_child(2)  # full screen before them, in the buttons' row: Right from it reaches a slider
-	sound.remove_child(full)
-	end.add_child(full)
-	end.add_child(sound)
-	_hint = Menu.HintBar.new("Arrows: choose      Enter: change      Esc: back", "D-pad or stick: choose      Right button: change      Bottom button: back")  # decision 152
-	add_child(_hint)
+	super("CONTROLS", "montsaintmichel", "knight")
+	pitch = 44.0
+	pages.clear()
+	for ids: Array in PAGES:
+		pages.append(lines.size())
+		for id: String in ids:
+			_ids.append(id)
+			match id:
+				"music", "effects":
+					add_slider(LABELS[id], PausePanel.BUSES[int(id == "effects")], _volume, VALUE_X)
+				"full":
+					add_full_screen()
+				"reset":
+					row("Reset to defaults", _reset)
+				"delete":
+					_delete = row("", _delete_set)
+				_ when id in Bindings.ACTIONS:
+					_rows[id] = row("", _capture.bind(id))
+					_adds[id] = _plus(_rows[id], id)
+				_:
+					row(LABELS[id], _step.bind(id, 1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its choices take the clicks
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	message.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	message.offset_top = _hint.offset_top
-	message.offset_bottom = _hint.offset_bottom
+	message.position = FOOT.position
+	message.size = FOOT.size
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.clip_text = true  # a long warning is cut at the screen's edges, never wrapped up into the buttons
-	add_child(message)
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message.clip_text = true  # a long warning is cut at the screen's edges
+	message.add_theme_font_override("font", Tempest.BODY)
+	message.add_theme_font_size_override("font_size", 18)
+	message.add_theme_color_override("font_color", Tempest.CREAM)
+	_canvas.add_child(message)
 	_show()
-	_players[0].grab_focus.call_deferred()
+
+
+## The "+" at the end of an input's line, for the mouse; the keys and the pad have Right.
+func _plus(on: Button, action: String) -> Button:
+	var b := Button.new()
+	b.self_modulate.a = 0.0
+	b.position = Vector2(PLUS_X - 14.0, 0)
+	b.size = Vector2(LINE_W - PLUS_X + 14.0, 38)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(_capture.bind(action, true))
+	on.add_child(b)
+	return b
+
+
+## Line `id`'s choices and the one that holds: [words, index]; [] for a line without.
+func _choices(id: String) -> Array:
+	var dev: Dictionary = _dev()
+	match id:
+		"player":
+			return [["P1", "P2", "P3", "P4"], player]
+		"device":
+			return [KINDS.values(), KINDS.keys().find(kind)] if player < Bindings.KEYBOARDS else [[KINDS.pad], 0]
+		"tap_jump", "light_attack":
+			return [["On", "Off"], int(not dev[id])]
+		"right_stick":
+			return [Array(Bindings.RIGHT_STICK_MODES).map(func(m: String) -> String: return m.capitalize()), Bindings.RIGHT_STICK_MODES.find(dev.get("right_stick", "smash"))]
+		"whose":
+			var name: String = PlayerNames.list[player]
+			return [["P%d" % (player + 1)] + ([name] if name != "" else []), int(_named() != "")]
+		"rumble":
+			Rumble.load_file()
+			return [["On", "Off"], int(not (Bindings.named[_named()].rumble if _named() != "" else Rumble.on))]
+	return []
+
+
+## Line `id` d choices on, round and round.
+func _step(id: String, d: int) -> void:
+	var has: Array = _choices(id)
+	var to: int = posmod(int(has[1]) + d, has[0].size())
+	lines[_ids.find(id)].grab_focus.call_deferred()  # a click beside a button drops the focus
+	match id:
+		"player":
+			_pick_player(to)
+		"device":
+			if player < Bindings.KEYBOARDS:
+				_pick_kind(KINDS.keys()[to])
+		"tap_jump", "light_attack":
+			_switch(to == 0, id)
+		"right_stick":
+			Bindings.device(player, "pad", _seats_own).right_stick = Bindings.RIGHT_STICK_MODES[to]
+			_save()
+			_show()
+		"whose":
+			if d != 0:
+				_switch_whose()
+		"rumble":
+			_switch_rumble(to == 0)
+
+
+func step_line(k: int, d: int) -> bool:
+	var id: String = _ids[k]
+	if id in Bindings.ACTIONS:
+		if d > 0 and not _rows[id].disabled:
+			_capture(id, true)
+		return true
+	if _choices(id).is_empty():
+		return super(k, d)
+	Tempest.Sound.play("move")
+	_step(id, d)
+	return true
+
+
+func draw_line(k: int, r: Rect2, on: bool) -> void:
+	var id: String = _ids[k]
+	var s: HSlider = slider_of(k)
+	var b: Button = lines[k]
+	if s != null:
+		draw_label(r, LABELS[id], on, b.grab_focus.call_deferred)
+		draw_level(r, VALUE_X, s.value)
+	elif id in Bindings.ACTIONS:
+		_pixels(LABEL_X, r.get_center().y, Bindings.action_name(id), Tempest.GOLD if _lit.get(id, false) else (Tempest.PLAQUE_INK if on else Tempest.CREAM))
+		var ink: Color = b.get_theme_color("font_color") if b.has_theme_color_override("font_color") else (QUIET if b.disabled else Tempest.PLAQUE_INK)
+		draw_word(r, b.text, 24, ink, VALUE_X, PLUS_X - 16.0)
+		if on and not b.disabled:
+			_carve(PLUS_X, r.get_center().y, "+", 28, Tempest.PLAQUE_INK)
+	elif LABELS.has(id):
+		var has: Array = _choices(id)
+		draw_label(r, LABELS[id], on, b.grab_focus.call_deferred)
+		draw_choices(r, VALUE_X, PackedStringArray(has[0]), has[1], on, func(d: int) -> void: _step(id, d), 20 if id in ["device", "right_stick", "whose"] else 24)
+	else:
+		draw_word(r, b.text, 24, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+
+
+func hints() -> Array:
+	if message.text != "":
+		return []
+	var id: String = _ids[chosen]
+	var out: Array = [["D-pad" if Menu.on_pad else "Up, down", "pick"]]
+	if id in Bindings.ACTIONS:
+		out += [[button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "change"], ["Right", "add"], [button(JOY_BUTTON_X) if Menu.on_pad else "Delete", "clear", _clear_focused]]
+	elif slider_of(chosen) != null or not _choices(id).is_empty():
+		out.append(["Left, right", "change"])
+	else:
+		out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
+	return out + [[button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back]]
 
 
 func _input(event: InputEvent) -> void:
@@ -122,20 +196,13 @@ func _input(event: InputEvent) -> void:
 				_take(event)
 		return
 	var key := event as InputEventKey
-	var button := event as InputEventJoypadButton
-	if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
-		get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press the focused button
-		if event.is_pressed() and not event.is_echo():
-			Tempest.Sound.play("back")
-			back.emit()
-		return
-	if (key != null and key.physical_keycode in CLEAR_KEYS) or (button != null and button.button_index == JOY_BUTTON_X):
+	var pad := event as InputEventJoypadButton
+	if (key != null and key.physical_keycode in CLEAR_KEYS) or (pad != null and pad.button_index == JOY_BUTTON_X):
 		get_viewport().set_input_as_handled()
 		if event.is_pressed() and not event.is_echo():
 			_clear_focused()
 		return
-	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+	super(event)
 
 
 ## A volume slider moved (PausePanel.add_sound()): the bus now, and saved at once; the pause panel saves as it closes.
@@ -146,7 +213,8 @@ func _volume(place: float, bus: String) -> void:
 
 
 ## The live test: each action's name lights while one of its inputs is held on the device shown; the pad's name.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	super(delta)
 	if capturing == "" and message.text != "" and not "Warning" in message.text and not message.text.begins_with("Could not") \
 			and Engine.get_process_frames() - _said_at > SAY_FRAMES:
 		_say("")  # "Attack: cleared" has been read: the hints again (a warning stays till the next change)
@@ -154,16 +222,18 @@ func _process(_delta: float) -> void:
 		return
 	var pad: int = InputReader.seats[player]
 	var dev: Dictionary = _dev()
-	for action: String in _labels:
-		var label: Label = _labels[action]
-		if dev.binds.has(action) and dev.binds[action].any(_held.bind(pad)):
-			label.add_theme_color_override("font_color", Tempest.GOLD)
-		else:
-			label.remove_theme_color_override("font_color")
+	for action in Bindings.ACTIONS:
+		var held: bool = dev.binds.has(action) and dev.binds[action].any(_held.bind(pad))
+		if held != _lit.get(action, false):
+			_lit[action] = held
+			_canvas.queue_redraw()
 	var pad_name: String = Input.get_joy_name(pad) if pad >= 0 else ""
 	if pad >= 0 and pad_name == "":
 		pad_name = "pad %d" % pad
-	_pad_name.text = "P%d's gamepad: %s" % [player + 1, pad_name if pad >= 0 else "none yet (press a button on one to join)"]
+	pad_name = "P%d's gamepad: %s" % [player + 1, pad_name if pad >= 0 else "none yet, press a button on one"]
+	if pad_name != _pad_name:
+		_pad_name = pad_name
+		_show()
 
 
 ## Whether a code is held now; a mouse button anywhere on the screen counts here.
@@ -175,9 +245,8 @@ static func _held(code: String, pad: int) -> bool:
 
 ## Delete, Backspace or the pad's left face button on a row (or its "+"): the action has no input now.
 func _clear_focused() -> void:
-	var focused: Control = get_viewport().gui_get_focus_owner()
 	for action: String in _rows:
-		if (focused == _rows[action] or focused == _adds[action]) and not _rows[action].disabled:
+		if _rows[action].has_focus() and not _rows[action].disabled:
 			_dev().binds[action] = []
 			var text: String = "%s: cleared" % Bindings.action_name(action)
 			if action in DIRECTIONS or (action == "jump" and no_jump(_dev())):
@@ -185,15 +254,6 @@ func _clear_focused() -> void:
 			_end(text)
 			_save()
 			return
-
-
-## The pad's right stick: Smash, then Tilt, then Special, then Smash again.
-func _next_right_stick() -> void:
-	var dev: Dictionary = Bindings.device(player, "pad", _seats_own)
-	var modes: PackedStringArray = Bindings.RIGHT_STICK_MODES
-	dev.right_stick = modes[(modes.find(dev.right_stick) + 1) % modes.size()]
-	_save()
-	_show()
 
 
 ## A row picked: that action's next press is its new input, or (`add`, its "+") one more (see _take).
@@ -288,7 +348,7 @@ func _delete_set() -> void:
 	Bindings.named.erase(name)
 	_end("%s plays with P%d's controls again" % [name, player + 1])
 	_save()
-	_whose.grab_focus()  # the button that had it is hidden now
+	lines[_ids.find("whose")].grab_focus()  # the line that had it is hidden now
 
 
 ## The rumble: this name's own switch if he has a set, else everybody's.
@@ -342,8 +402,7 @@ func _say(text: String) -> void:
 	message.text = text
 	_sure = false
 	_said_at = Engine.get_process_frames()
-	if _hint != null:  # null while _init builds the rows
-		_hint.visible = Menu.HINT_BAR and text == ""
+	_canvas.queue_redraw()
 
 
 ## True when nothing jumps on this device: no Jump input, and up does not jump either.
@@ -351,22 +410,10 @@ static func no_jump(dev: Dictionary) -> bool:
 	return dev.binds.jump.is_empty() and not dev.tap_jump
 
 
-## A toggle button that shows which player or device is picked.
-func _tab(parent: Node, text: String, pressed: Callable) -> Button:
-	var b: Button = Menu.add_button(parent, text, pressed)
-	b.toggle_mode = true
-	return b
-
-
 ## The chosen player's and device's controls. Players 3 and 4 have only a gamepad; a pad's movement is its left stick.
 func _show() -> void:
 	if player >= Bindings.KEYBOARDS:
 		kind = "pad"
-	_kinds["keys"].visible = player < Bindings.KEYBOARDS
-	for p in _players.size():
-		_players[p].set_pressed_no_signal(p == player)
-	for k: String in _kinds:
-		_kinds[k].set_pressed_no_signal(k == kind)
 	var dev: Dictionary = _dev()
 	for action: String in _rows:
 		var b: Button = _rows[action]
@@ -374,24 +421,16 @@ func _show() -> void:
 		b.disabled = stick
 		b.focus_mode = Control.FOCUS_NONE if stick else Control.FOCUS_ALL
 		_adds[action].disabled = stick
-		_adds[action].focus_mode = b.focus_mode
-		b.text = "Left stick" if stick else ("…" if action == capturing else Bindings.codes_name(dev.binds[action], " / ", _joy()))
+		b.text = "Left stick" if stick else ("..." if action == capturing else Bindings.codes_name(dev.binds[action], " / ", _joy()))
 		if (action in DIRECTIONS and b.text == "None") or (action == "jump" and no_jump(dev) and action != capturing):
 			b.add_theme_color_override("font_color", Tempest.EMBER)
 		else:
 			b.remove_theme_color_override("font_color")
 		if action == "jump" and dev.binds.jump.is_empty() and dev.tap_jump and action != capturing:  # up jumps: say so
 			b.text = ("Stick up" if kind == "pad" else Bindings.codes_name(dev.binds.up)) + " (tap jump)"
-	_right.visible = kind == "pad"
-	_right.text = "Right stick: " + str(dev.get("right_stick", "smash")).capitalize()
-	_tap.set_pressed_no_signal(dev.tap_jump)
-	_light.set_pressed_no_signal(dev.light_attack)
-	_tap.text = "Tap jump (up jumps): " + ("On" if dev.tap_jump else "Off")
-	_light.text = "Light attack (attack never smashes): " + ("On" if dev.light_attack else "Off")
-	_whose.text = "Controls of: " + (_named() if _named() != "" else "P%d" % (player + 1))
+	lines[_ids.find("right_stick")].visible = kind == "pad"
 	_delete.visible = _named() != ""
 	_delete.text = "Delete %s's" % _named()
-	Rumble.load_file()
-	var shakes: bool = Bindings.named[_named()].rumble if _named() != "" else Rumble.on
-	_rumble.set_pressed_no_signal(shakes)
-	_rumble.text = "Rumble: " + ("on" if shakes else "off")
+	var note: String = _pad_name.left(54) if kind == "pad" and LIVE_TEST else ""
+	besides = PackedStringArray([note, note, note])
+	_canvas.queue_redraw()

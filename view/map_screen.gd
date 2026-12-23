@@ -14,6 +14,7 @@ const FOOT := Rect2(0, 512, 960, 28)
 const QUIET := Color("bcaa9c")  # what is not chosen
 const UNDER := Color("140c0c")
 const DARK_LINE := Color("0e090e")
+const SLIDER_W := 240.0
 const SLIDE := 3  # held frames (Tempest.Motion.TICKS each) the band takes to the next line
 
 ## The maps whose stage is not in their far.png: drawn whole (view/stage_view.gd) and sunk by one colour each, so a map
@@ -41,6 +42,7 @@ var _pad_words := []  # [Menu.on_pad, Menu.last_pad] of the foot's words
 
 
 ## `map`: a folder of art/stages; `feet`: where its painting has room on the stage, right of the lines; `fighter` "": nobody.
+## `map` "": none, what is under the screen shows through (the pause).
 func _init(map: String, fighter: String, feet: Vector2) -> void:
 	layer = 10
 	_feet = feet
@@ -52,7 +54,7 @@ func _init(map: String, fighter: String, feet: Vector2) -> void:
 		for part in _stage.get_children():  # the moving platform would hang behind the words
 			part.visible = (part as StageView.Layer).follow < 0
 		add_child(_stage)
-	else:
+	elif map != "":
 		_map = load("res://art/stages/%s/far.png" % map)
 	_canvas.draw.connect(func() -> void:
 		_spots.clear()
@@ -100,7 +102,7 @@ func _process(delta: float) -> void:
 	if _stage != null:
 		_stage.at_frame(int(_t))
 	if _man != null:
-		_man.play("idle", int(_t))
+		_pose(int(_t))
 		_glow.queue_redraw()
 		_motes.queue_redraw()
 	if _slid < SLIDE:  # quick off the line, whole pixels
@@ -108,6 +110,11 @@ func _process(delta: float) -> void:
 		var k: float = 1.0 - pow(1.0 - float(_slid) / SLIDE, 2.0)
 		_band = Rect2(_from.position.lerp(_to.position, k).round(), _from.size.lerp(_to.size, k).round())
 		_canvas.queue_redraw()
+
+
+## His drawing at tick t.
+func _pose(t: int) -> void:
+	_man.play("idle", t)
 
 
 func _field(on: Control, front: bool) -> void:
@@ -209,10 +216,10 @@ func draw_value(r: Rect2, x: float, text: String, size: int, on: bool, step: Cal
 
 
 ## A line's few choices side by side, the one that holds underlined; `step` takes how far the clicked one is from it.
-func draw_choices(r: Rect2, x: float, all: PackedStringArray, now: int, on: bool, step: Callable) -> void:
+func draw_choices(r: Rect2, x: float, all: PackedStringArray, now: int, on: bool, step: Callable, size := 28) -> void:
 	var y: float = r.get_center().y
 	for i in all.size():
-		var end: float = _carve(x, y, all[i], 28, Tempest.PLAQUE_INK if i == now else (Color("d6b684") if on else QUIET))
+		var end: float = _carve(x, y, all[i], size, Tempest.PLAQUE_INK if i == now else (Color("d6b684") if on else QUIET))
 		if i == now:
 			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 3), Tempest.GOLD)
 		_spots.append([Rect2(x - 8.0, r.position.y, end - x + 16.0, r.size.y), step.bind(i - now)])
@@ -235,22 +242,39 @@ func draw_word(r: Rect2, text: String, size: int, ink: Color, x := LABEL_X, end 
 
 
 ## "2 OF 3" over the foot, its arrow down while a page follows and up on the last; a click calls `turn`.
-func draw_page_mark(n: int, of: int, turn: Callable) -> void:
-	var y: float = FOOT.position.y - 15.0
-	draw_arrow_down(n == of)
+func draw_page_mark(n: int, of: int, turn: Callable, y := FOOT.position.y - 15.0) -> void:
+	draw_arrow_down(n == of, y)
 	var end: float = _pixels(84.0, y, "%d of %d" % [n, of], QUIET)
 	_spots.append([Rect2(LABEL_X, y - 12.0, end - LABEL_X + 8.0, 24), turn])
 
 
 ## The small arrow over the foot: more below, or with `up` back to the top.
-func draw_arrow_down(up := false) -> void:
+func draw_arrow_down(up := false, y := FOOT.position.y - 15.0) -> void:
 	for i in 6:
-		_canvas.draw_rect(Rect2(LABEL_X + i, FOOT.position.y - 18.0 + (5 - i if up else i), 11 - 2 * i, 1), Tempest.PLAQUE_INK)
+		_canvas.draw_rect(Rect2(LABEL_X + i, y - 3.0 + (5 - i if up else i), 11 - 2 * i, 1), Tempest.PLAQUE_INK)
 
 
 ## Small words on a line that end at x.
 func draw_right(x: float, y: float, text: String, ink: Color) -> void:
 	_pixels(x - _width(text), y, text, ink)
+
+
+## A line's level, 0 to 1, from x on (ListScreen.add_slider lays the real slider over it).
+func draw_level(r: Rect2, x: float, level: float) -> void:
+	var y: float = roundf(r.get_center().y)
+	var to: float = roundf(SLIDER_W * level)
+	_canvas.draw_rect(Rect2(x + 1.0, y, SLIDER_W, 3), UNDER)
+	_canvas.draw_rect(Rect2(x, y - 2.0, SLIDER_W, 3), QUIET)
+	_canvas.draw_rect(Rect2(x, y - 3.0, to, 5), Tempest.GOLD)
+	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Tempest.PLAQUE_INK)
+
+
+## Running words in the body letters, wrapped at `wide`; returns how tall they are.
+func draw_text(x: float, y: float, text: String, size: int, ink: Color, wide: float) -> float:
+	var at := Vector2(x, y + Tempest.BODY.get_ascent(size))
+	for c: Array in [[Vector2.ONE, UNDER], [Vector2.ZERO, ink]]:
+		_canvas.draw_multiline_string(Tempest.BODY, at + c[0], text, HORIZONTAL_ALIGNMENT_LEFT, wide, size, -1, c[1])
+	return Tempest.BODY.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, size).y
 
 
 ## The crimson band with the one word that goes on: READY TO FIGHT's cloth, its weave and folds.
@@ -272,15 +296,18 @@ func draw_foot(hints: Array) -> void:
 	var wide := -22.0
 	for h: Array in hints:
 		wide += _width(h[0]) + _width(h[1]) + 34.0
-	var x: float = roundf((FOOT.size.x - wide) / 2.0)
-	var y: float = FOOT.get_center().y
+	draw_hints(hints, roundf((FOOT.size.x - wide) / 2.0), FOOT.get_center().y)
+
+
+## Hints in a row from x on, their middle on y.
+func draw_hints(hints: Array, x: float, y: float) -> void:
 	for h: Array in hints:
 		var from: float = x
-		_canvas.draw_rect(Rect2(x - 5.0, FOOT.position.y + 4.0, _width(h[0]) + 11.0, 20), Tempest.PLAQUE)
+		_canvas.draw_rect(Rect2(x - 5.0, y - 10.0, _width(h[0]) + 11.0, 20), Tempest.PLAQUE)
 		x = _pixels(x, y, h[0], Tempest.PLAQUE_INK) + 12.0
 		x = _pixels(x, y, h[1], Tempest.CREAM)
 		if h.size() > 2:
-			_spots.append([Rect2(from - 5.0, FOOT.position.y, x - from + 10.0, FOOT.size.y), h[2]])
+			_spots.append([Rect2(from - 5.0, y - FOOT.size.y / 2.0, x - from + 10.0, FOOT.size.y), h[2]])
 		x += 22.0
 
 

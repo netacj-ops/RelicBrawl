@@ -1,7 +1,7 @@
 class_name VersusScreen
 extends CanvasLayer
 ## The versus splash, between the stage select and the fight: the stage about to be fought on, sunk to dusk, with each
-## fighter standing on its floor in his own light (Tempest.field), his name on a plaque at his feet, and VS between.
+## fighter standing on its floor in his own light (Tempest.field), the names on bronze bands from both edges and VS between.
 ## No cards and no frames (the owner). View only: view/main.gd opens it, `done` closes it, and any press says done.
 ## Offline the fight waits under it; online the match runs on under it and it goes before the count ends.
 
@@ -18,7 +18,6 @@ const SLAM := 48  # VS lands, after the last light
 const CPU_SEAL := Color(0.44, 0.42, 0.47)  # the select's grey coin
 const UNDER := Color("0c0808")
 const TIP_SIZE := 2  # the tip's letters, in whole pixels of the 5 x 7 face: the game's only teaching text (1: as small as it was)
-const TIP_Y := 521.0 - 9.0 * (TIP_SIZE - 1)  # its middle: clear of the screen's foot
 const TIPS_FILE := "res://content/tips.json"  # {"general": [], "fighters": {id: []}, "stages": {id: []}}
 const OWN_TIPS := 6  # times in 10 the tip is about a fighter or the stage of this match, when the file has one
 const TIP_ROOM := 72  # letters a tip may have: with its TIP word it fits the screen at TIP_SIZE
@@ -120,35 +119,62 @@ func _draw_lights(front: bool) -> void:
 func _draw_over() -> void:
 	_draw_lights(true)
 	var mid: float = StageView.SCREEN.x / 2.0
-	Tempest.carve(_over, Vector2(mid, 30), _title, 22, Tempest.PLAQUE_INK, UNDER)
-	var rule := Rect2(mid - _title.length() * 6, 47, _title.length() * 12, 1)
-	_over.draw_rect(Rect2(rule.position + Vector2(1, 1), rule.size), UNDER)
-	_over.draw_rect(rule, Tempest.GOLD)
+	Tempest.carve(_over, Vector2(MapScreen.LABEL_X + _wide(_title, 34) / 2.0, 49), _title, 34, Tempest.PLAQUE_INK, UNDER)
 	for i in _seats.size():
-		_draw_plaque(i)
+		_draw_band(i)
 	if _t >= SLAM:  # it settles from 8 px low on held drawings; over the line when a fighter stands in the middle
 		var rise: Array = Tempest.Motion.RISE[8]
 		var low: int = rise[mini((_t - SLAM) / Tempest.Motion.TICKS, rise.size() - 1)]
-		Tempest.carve(_over, Vector2(mid, (300 if _seats.size() == 2 else 92) + low), "VS", 30, Tempest.PLAQUE_INK, UNDER)
-	var w: float = Tempest.pixels(_over, Vector2(mid + 14 * TIP_SIZE, TIP_Y), _tip, Tempest.CREAM, UNDER, TIP_SIZE)
-	Tempest.pixels(_over, Vector2(mid - 8 * TIP_SIZE - w / 2.0, TIP_Y), "TIP", Tempest.GOLD, UNDER, TIP_SIZE)
+		Tempest.carve(_over, Vector2(mid, (124 if _seats.size() == 2 else 142) + low), "VS", 52, Tempest.PLAQUE_INK, UNDER)
+	_over.draw_rect(MapScreen.FOOT, Color(Tempest.INK, 0.88))
+	var y: float = MapScreen.FOOT.get_center().y
+	var w: float = Tempest.pixels(_over, Vector2(mid + 14 * TIP_SIZE, y), _tip, Tempest.CREAM, UNDER, TIP_SIZE)
+	_over.draw_rect(Rect2(mid - 16.5 * TIP_SIZE - w / 2.0 - 6.0, y - 10.0, 17 * TIP_SIZE + 12, 20), Tempest.PLAQUE)
+	Tempest.pixels(_over, Vector2(mid - 8 * TIP_SIZE - w / 2.0, y), "TIP", Tempest.PLAQUE_INK, UNDER, TIP_SIZE)
 
 
-## Seat i's plaque: his fighter's name, his coin on its left end, his own name or level under it.
-func _draw_plaque(i: int) -> void:
+static func _wide(text: String, size: int) -> float:
+	return Tempest.crisp().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+## Seat i's band, in from the left edge for the first half of the seats and from the right for the others.
+func band(i: int) -> Rect2:
+	var n: int = _seats.size()
+	if n == 2:
+		return Rect2(0 if i == 0 else 560, 96, 400, 56)
+	var left: bool = i < 2
+	return Rect2(0 if left else 560, 84 + (i if left else i - 2) * 62 + (31 if n == 3 and not left else 0), 400, 54)
+
+
+## On his band: his coin at the screen's edge, his fighter's name, and his own name or level at the inner end, under the
+## fighter's when both are too long for one line.
+func _draw_band(i: int) -> void:
 	var s: Dictionary = _seats[i]
-	var r := Rect2(s.x - 75, FEET + 22, 150, 22)
-	Tempest.plaque(_over, r, true)
-	Tempest.carve(_over, r.get_center() + Vector2(4, 0), FighterSelect.shown(s.fighter).to_upper(), 15, Tempest.PLAQUE_INK, Tempest.PLAQUE_SHADE)
-	var at := Vector2(r.position.x, r.get_center().y)
+	var r: Rect2 = band(i)
+	var left: bool = r.position.x == 0.0
+	_over.draw_rect(r, Tempest.PLAQUE)
+	_over.draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(r.size.x, 1)), Color("a07238"))
+	for line: Array in [[r.position.y - 1.0, MapScreen.DARK_LINE], [r.position.y, Tempest.GOLD], [r.end.y - 1.0, Tempest.GOLD], [r.end.y, MapScreen.DARK_LINE]]:
+		_over.draw_rect(Rect2(r.position.x, line[0], r.size.x, 1), line[1])
+	var y: float = r.get_center().y
+	var tag: String = "cpu" if s.cpu else "P%d" % (i + 1)
+	var words: String = "" if s.words == tag else String(s.words).to_upper()  # an unnamed player's "P2" is already on his coin
+	var said: float = words.length() * 12.0
+	var name: String = FighterSelect.shown(s.fighter).to_upper()
+	var two: bool = words != "" and _wide(name, 34) + said + 16.0 > 312.0
+	var size: int = 26 if two else 34
+	var half: float = _wide(name, size) / 2.0
+	Tempest.carve(_over, Vector2(64.0 + half if left else 896.0 - half, y - (10.0 if two else -1.0)), name, size, Tempest.PLAQUE_INK, Tempest.PLAQUE_SHADE)
+	if two:
+		Tempest.pixels(_over, Vector2(64.0 + said / 2.0 if left else 896.0 - said / 2.0, y + 15.0), words, Tempest.CREAM, UNDER, 2)
+	elif words != "":
+		Tempest.pixels(_over, Vector2(376.0 - said / 2.0 if left else 584.0 + said / 2.0, y), words, Tempest.CREAM, UNDER, 2)
+	var at := Vector2(36 if left else 924, y)
 	var face: Color = CPU_SEAL if s.cpu else s.colour
 	_over.draw_texture(Tempest.piece("coin_face_11"), at - Vector2(12, 12), face)
 	_over.draw_texture(Tempest.piece("coin_rim_11"), at - Vector2(12, 12))
-	var tag: String = "cpu" if s.cpu else "P%d" % (i + 1)
 	var pale: bool = face.get_luminance() > 0.5  # cream would not read on a light coin
 	Tempest.pixels(_over, at, tag, Tempest.PLAQUE_SHADE if pale else Tempest.CREAM, face if pale else face.darkened(0.6))
-	if s.words != tag:  # an unnamed player's "P2" is already on his coin
-		Tempest.pixels(_over, Vector2(s.x, r.end.y + 8), String(s.words).to_upper(), Tempest.CREAM, UNDER)
 
 
 func _input(event: InputEvent) -> void:

@@ -1,15 +1,33 @@
 {
  "fighter": "chief",
  "_first": "these lead on sheets of their own, idle alone before all: the fighter select reads only idle's sheet (pack.py, repack.py)",
- "first": ["idle", "walk", "run", "turn", "dash", "jump", "double_jump", "fall", "land", "crouch", "shield", "axe_spin", "axe_stuck", "anc_arm", "hook", "line"],
+ "first": [
+  "idle",
+  "walk",
+  "run",
+  "turn",
+  "dash",
+  "jump",
+  "double_jump",
+  "fall",
+  "land",
+  "crouch",
+  "shield",
+  "axe_spin",
+  "axe_stuck",
+  "anc_arm"
+ ],
  "cut": "D:/RelicBrawl-work/redesigns/chief/cut",
  "moves": "D:/RelicBrawl-work/redesigns/chief/moves.txt",
  "ground": [
   384,
   680
  ],
- "steps": {"run": 9.5, "walk": 5.0},
-  "detail": 0.5,
+ "steps": {
+  "run": 9.5,
+  "walk": [2.59, 7.49, 5.51, 4.5, 4.88, 2.34, 4.28, 2.83, 4.01, 2.94, 7.49, 6.09, 5.13, 3.93, 2.34, 4.39, 3.54, 4.67, 2.34]
+ },
+ "detail": 0.5,
  "height": 0.2216,
  "art_source": "Drawn by an image model (docs/ai_assets.md), cut by the supervisor's fin.py, packed by tools/art/atlas/pack.py",
  "names": {
@@ -56,24 +74,8 @@
   "su_land": [
    "special_land"
   ],
-  "su_hang": [
-   "haul_hang"
-  ],
   "su_ledge": [
    "ledge_catch"
-  ],
-  "su_haul": [
-   "haul"
-  ],
-  "su_wall": [
-   "haul_wall"
-  ],
-  "su_kick": [
-   "kick"
-  ],
-  "su_over": [
-   "over",
-   "home"
   ],
   "sn_throw": [
    "nspecial"
@@ -101,6 +103,9 @@
   ],
   "sd_air": [
    "dspecial_air"
+  ],
+  "su_bird": [
+   "uspecial"
   ]
  },
  "pins": {
@@ -242,30 +247,6 @@
   "stop": {
    "len": 10
   },
-  "uspecial": {
-   "6": 11,
-   "7": 19,
-   "len": 50
-  },
-  "uspecial_air": {
-   "11": 11,
-   "12": 19,
-   "len": 33
-  },
-  "kick": {
-   "2": 3,
-   "len": 30
-  },
-  "over": {
-   "7": 18,
-   "8": 22,
-   "9": 24,
-   "len": 46
-  },
-  "home": {
-   "7": 18,
-   "len": 38
-  },
   "dspecial": {
    "5": 6,
    "7": 25,
@@ -351,15 +332,6 @@
    "ss_run",
    "ss_run[1:2]"
   ],
-  "uspecial": [
-   "su_gentry",
-   "su_greel"
-  ],
-  "uspecial_air": [
-   "su_entry",
-   "su_throw",
-   "su_reel"
-  ],
   "dspecial": [
    "sd_cross",
    "sd_hold",
@@ -416,16 +388,6 @@
    "once",
    5,
    4
-  ],
-  "hook": [
-   "once",
-   5,
-   2
-  ],
-  "line": [
-   "once",
-   7,
-   2
   ]
  },
  "middle": [

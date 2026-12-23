@@ -50,6 +50,9 @@ const SLIDE_KICK := 70  # and the kick after it this far on
 const WHIRL := Vector2i(45, 130)  # px: from here he gathers for the whirl,
 const WHIRL_GO := 70       # and lets go when the other one is this near
 const WHIRL_EDGE := 26     # px short of the floor's end he turns it round
+const BIRD_HIGH := 50  # px under the floor the Warchief calls his vulture at: lower than a ledge he can catch as he falls;
+const BIRD_LOW := 80   # and this low when he is farther than BIRD_OUT from the edge: he drifts nearer as he falls
+const BIRD_OUT := 60
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
 const DROP_ROOM := 40  # px of floor he keeps on both sides before he comes down on his feet, and the least fall onto one below him
@@ -57,7 +60,7 @@ const THRUST_HOME := Vector2i(45, 10)  # px past the edge and under the floor: f
 const THRUST_NEAR := 24  # px, and to its reach: where his thrust starts
 const STRONG := 70  # tenths of a %: a blow worth the counter
 const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
-const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his line
+const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his vulture
 const CLIMB_X := 60  # px: one on a platform above him and this near sideways gets the full hop up to it
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
@@ -99,8 +102,8 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	if f.state == S.SPECIAL:
 		return _in_special(f, sim.fighters[t], st, home, _dice(sim.frame, me, _salt(sim)))
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
-		if _special(f, 2) != null and _special(f, 2).line_at >= 0:
-			return _line_home(f, st, home, press)
+		if _special(f, 2) != null and _special(f, 2).throw_at >= 0:
+			return _bird_home(f, st, home, press)
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special()):  # before the air dodge: it goes farther
@@ -852,7 +855,7 @@ static func _drop_on(f: Fighter, t: Fighter, st: Stage, dx: int, dy: int, dice: 
 	return _tap(press, InputFrame.SPECIAL, 40 * signi(dx), 127) if dice >= 8 and dice < 14 and absi(dx) <= 34 else -1
 
 
-## In a special: the hold for the far bite, the hook's aim, how the run ends, the lean until he is in reach (let go of by Shield with him behind), the climb's
+## In a special: the hold for the far bite, the way of a climb, how the run ends, the lean until he is in reach (let go of by Shield with him behind), the climb's
 ## aim, where the leap comes down, else the stick toward the stage.
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
@@ -890,8 +893,10 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 	if mv.on_land >= 0 and mv.steer[-1] == 0:  # straight down: only the hop before it is steered, over the foe and never past the end of the floor
 		var to: int = f.x + signi(t.x - f.x) * DROP_ROOM * SUB
 		return InputFrame.pack(0, clampi((t.x - f.x) * 8 / SUB, -127, 127) if to > st.floor_left and to < st.floor_right else 0, 0)
-	if mv.next_attack and not off and f.state_frame >= mv.next_from and (t.y - f.y) / SUB >= 30 and ahead >= 0 and ahead <= _far(f._moves.get_move(mv.next)) and dice < 60:
-		return InputFrame.pack(InputFrame.SPECIAL, 0, 0)  # the climb's second press, down on one who stands before him
+	if mv.next_attack and f.state_frame >= mv.next_from and f.x > st.floor_left + DROP_ROOM * SUB and f.x < st.floor_right - DROP_ROOM * SUB and dice < 60:
+		var above: int = (f.y - t.y) / SUB
+		if (above <= -30 and ahead >= 0 and ahead <= _far(f._moves.get_move(mv.next))) or (t.stun > 0 and above >= 0 and above < 50 and absi(ahead) < 20):
+			return InputFrame.pack(InputFrame.SPECIAL, 0, 0)  # the climb's second press, down on one who stands before him or hangs on his sword
 	if mv.on_land >= 0:  # the blade, 26 px ahead of him, on the foe, and never past the end of the floor
 		var way: Vector2i = _leap_way(f)
 		var end: int = f.x + f.facing * way.y * SUB
@@ -904,11 +909,6 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		var rise: int = maxi((f.y - st.floor_y) / SUB + 30, 1)
 		var m: int = maxi(side + 12, rise)
 		return InputFrame.pack(0, home * (side + 12) * 127 / m, -rise * 127 / m) if f.state_frame < mv.ledge_from else InputFrame.pack(0, 127 * home, 0)
-	if mv.line_at >= 0 and off:
-		var up: int = (f.y - st.floor_y) / SUB + mv.line_y
-		var out: int = maxi((st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB - mv.line_x, 1)
-		up = maxi(up - Fixed.isqrt(up * up + out * out) / 5, 0)  # he rises a fifth as fast as the hook flies
-		return InputFrame.pack(0, home * out * 127 / maxi(out, up), -up * 127 / maxi(out, up))
 	if mv.branch[Moves.Branch.GRAB] >= 0 and f.state_frame >= mv.branch_from:
 		if off:  # it was the way in: stopped at its end, he can act again soonest
 			return InputFrame.pack(InputFrame.SHIELD if f.state_frame >= mv.air_len - 2 else 0, 127 * home, 0)
@@ -938,10 +938,9 @@ static func _leaps_home(st: Stage, f: Fighter, home: int) -> bool:
 	return (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB > LEAP_HOME.x and (f.y - st.floor_y) / SUB <= LEAP_HOME.y
 
 
-## Off the stage with a line: the air jump; far out the side special toward the stage; then he falls until the hook, at
-## its flattest, meets the stage's side and not the air over it, and throws it.
-static func _line_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
-	var line: Moves.Move = _special(f, 2)
+## Off the stage with the vulture: the air jump; far out the side special toward the stage; then he falls toward it until only
+## the vulture can bring him up, nearer in if he is still far out, and calls it.
+static func _bird_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
 	var out: int = (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB
 	var under: int = (f.y - st.floor_y) / SUB
 	if press and f.vy > 0 and (f.state == S.AIR or f.state == S.TUMBLE):
@@ -950,11 +949,10 @@ static func _line_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
 		var runs: Moves.Move = _special(f, 1)
 		if out > SURGE_FROM and under < 0 and runs != null and runs.branch[Moves.Branch.GRAB] >= 0 and (f.air_used >> 1) & 1 == 0:
 			return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
-		var fall: int = f.vy * line.movement[0].x / SUB + line.line_near  # to the throw, and the hook's own reach round a ledge
-		if out > Fighter.HALF_W / SUB and f.has_up_special() and under >= -line.line_y + (out - line.line_x) * 7 / 10 - fall:
+		if out >= Fighter.HALF_W / SUB and f.has_up_special() and under >= (BIRD_LOW if out > BIRD_OUT else BIRD_HIGH):
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
 	if under > 0 and out < Fighter.HALF_W / SUB + 4:
-		return InputFrame.pack(0, -127 * home, 0)  # not in under the stage: the hook needs its side
+		return InputFrame.pack(0, -127 * home, 0)  # not in under the stage: it would carry him against the underside
 	return InputFrame.pack(0, 127 * home, 0)
 
 

@@ -379,6 +379,9 @@ func _open_menu() -> void:
 func _open_pause(by := -1, sound := true) -> void:
 	_close_menu()
 	pause = PausePanel.new(by, range(count).filter(func(i: int) -> bool: return not _is_cpu(i)))
+	for i in sim.fighters.size():  # the damage stays lit: each card, and the stocks on its top right corner
+		var r: Rect2 = hud.card(i)
+		pause.lit.append_array([r, Rect2(r.end.x - 60.0, r.position.y - 10.0, 56, 10)])
 	pause.pauser = by if by < 0 or not _is_cpu(by) else -1  # only his own Start or Esc resumes (view/pause_panel.gd)
 	pause.resume.connect(func() -> void:
 		Sfx.ui("pause_out")
@@ -539,9 +542,10 @@ func _solo_results() -> void:
 func _solo_pause() -> void:
 	if SoloScreen.kind() == "":
 		return
-	for b: Button in pause.find_children("*", "Button", true, false):
+	for b in pause.lines:
 		if b.text == "Change fighters":
-			b.hide()
+			pause.drop(b)
+			return
 
 
 ## Esc after a win (_back): the stage select, or in solo the menu.
@@ -1252,7 +1256,7 @@ func _physics_process(_delta: float) -> void:
 	hud.labels = labels
 	hud.tags = tags
 	hud.bots = bots
-	hud.hint = (paused or pause != null or _ticks < HINT_FRAMES) and menu == null and results == null  # the results' hint bar is at the top
+	hud.hint = (paused or _ticks < HINT_FRAMES) and pause == null and menu == null and results == null  # the results' hint bar is at the top
 	hud.online = net != null
 	hud.pad_hint = _pad_hint()
 	hud.debug = overlay_on
@@ -1703,10 +1707,6 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip, float(mv.hold_at + 1 + (n if f.charge * 2 >= mv.whirl_full else n * 2 / 3)), face, false]  # a short one turns slower
 			if f.state == S.SPECIAL and f.hit_mask & Fighter.LANDED != 0 and _has(i, strip + "_hit"):
 				return [strip + "_hit", t, face, false]
-			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
-				strip += "_wall"
-			if f.state == S.SPECIAL and t < Fighter.HAUL_HANG and _has(i, strip + "_hang"):  # the hook has just bitten
-				strip += "_hang"
 			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]

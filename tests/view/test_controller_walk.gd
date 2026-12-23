@@ -35,8 +35,10 @@ func _words(c: Control) -> String:
 	return "%s '%s'" % [c.get_class(), c.get("text")]
 
 
-## Every control of `screen` the d-pad gets to from where the focus is; fails for one it does not.
-func _walk(screen: Node, name: String) -> void:
+## Every control of `screen` the d-pad gets to from where the focus is; fails for one it does not. `dirs`: without left and
+## right where they turn to another page. A line's own slider or "+" takes no focus: left and right on the line work it
+## (test_simple_screens_pad.gd presses them), so it counts with its line.
+func _walk(screen: Node, name: String, dirs := DIRS) -> void:
 	await wait_process_frames(3)
 	var start: Control = get_viewport().gui_get_focus_owner()
 	assert_not_null(start, "%s: something has the focus" % name)
@@ -45,7 +47,7 @@ func _walk(screen: Node, name: String) -> void:
 	var seen: Array[Control] = [start]
 	var k := 0
 	while k < seen.size():
-		for d in DIRS:
+		for d in dirs:
 			seen[k].grab_focus()
 			_press(d)
 			var next: Control = get_viewport().gui_get_focus_owner()
@@ -55,7 +57,8 @@ func _walk(screen: Node, name: String) -> void:
 		k += 1
 	var all: Array = screen.find_children("*", "BaseButton", true, false) + screen.find_children("*", "Slider", true, false) + screen.find_children("*", "LineEdit", true, false)
 	var missed: Array = all.filter(func(c: Control) -> bool:
-		return c.is_visible_in_tree() and not c.get("disabled") and c.get("editable") != false and not c in seen).map(_words)
+		return c.is_visible_in_tree() and not c.get("disabled") and c.get("editable") != false and not c in seen \
+				and not (c.focus_mode == Control.FOCUS_NONE and c.get_parent() in seen)).map(_words)
 	assert_eq(missed, [], "%s: %d controls reached" % [name, seen.size()])
 	await wait_process_frames(1)  # a screen may ask for the focus a frame late (Solo's fighter)
 
@@ -67,11 +70,46 @@ func test_the_menu_and_its_lists() -> void:
 		await _walk(m, "menu, online %s" % online)
 		remove_child(m)
 	for make: Callable in [SoloScreen.new, func() -> CanvasLayer: return (autofree(SoloScreen.new()) as SoloScreen)._trials(), ArchiveScreen.new,
-			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), MovesScreen.new, MovesScreen.new.bind("ronin"),
-			load("res://view/sound_test.gd").new, load("res://view/replay_screen.gd").new]:
+			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), load("res://view/sound_test.gd").new]:
 		var screen: CanvasLayer = add_child_autofree(make.call())  # one at a time: each takes the focus as it opens
 		await _walk(screen, str(screen.get_script().resource_path) + " " + str(screen.get("title")))
 		remove_child(screen)
+
+
+## How to play: the rules and the tips are only read, and wake nothing; right turns on to a fighter, whose moves are walked.
+func test_how_to_play_and_the_moves() -> void:
+	var m: MovesScreen = add_child_autofree(MovesScreen.new())
+	add_child_autofree(Menu.Held.new(func() -> bool: return true))
+	await wait_process_frames(3)
+	for page in 2:
+		for d: JoyButton in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+			_press(d)
+			assert_null(get_viewport().gui_get_focus_owner(), "page %d, direction %d" % [page, d])
+		_press(JOY_BUTTON_DPAD_RIGHT)
+	for id in Sim.fighter_list():
+		assert_eq(m.page, id, "right turns to him")
+		await _walk(m, "moves of " + id, [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN] as Array[JoyButton])
+		_press(JOY_BUTTON_DPAD_RIGHT)
+	assert_eq(m.page, MovesScreen.HOW, "round to the rules")
+
+
+func test_the_replays_and_their_question() -> void:
+	var dir: String = Replays.dir
+	Replays.dir = "user://test_walk_replays_%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(Replays.dir)
+	for n in 7:
+		FileAccess.open("%s/20260101_00000%d.json" % [Replays.dir, n], FileAccess.WRITE).store_string("{}")
+	var r: ReplayScreen = add_child_autofree(ReplayScreen.new())
+	await _walk(r, "replays")
+	r.lines[0].grab_focus()
+	r.ask()
+	for d: JoyButton in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		_press(d)
+		assert_eq(get_viewport().gui_get_focus_owner(), r._yes if d == JOY_BUTTON_DPAD_LEFT else r._no)
+	for f in DirAccess.get_files_at(Replays.dir):
+		DirAccess.remove_absolute(Replays.dir + "/" + f)
+	DirAccess.remove_absolute(Replays.dir)
+	Replays.dir = dir
 
 
 ## The credits have nothing to press (up and down read on, the bottom button goes back: test_simple_screens_pad.gd), and

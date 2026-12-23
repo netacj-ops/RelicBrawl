@@ -393,7 +393,7 @@ func test_a_pad_and_wasd_work_the_page_one_step_a_press() -> void:
 	Training.start()
 	var p: PausePanel = add_child_autofree(PausePanel.new())
 	Training.add_rows(p, Bot.Mode.STAND, func(_m: int) -> void: pass)
-	(p.box.get_child(p._restart_button.get_index() - 1) as Button).pressed.emit()
+	p.lines[p.lines.find(p._restart_button) - 1].pressed.emit()
 	await wait_process_frames(3)
 	var page: Training.Page = p.get_children().filter(func(c: Node) -> bool: return c is Training.Page)[0]
 	var rows: Array = page.find_children("*", "GridContainer", true, false)[0].get_children()

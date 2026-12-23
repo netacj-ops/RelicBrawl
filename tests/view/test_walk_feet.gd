@@ -54,4 +54,10 @@ func test_the_planted_foot_stays_put_on_the_slowed_walks() -> void:
 func test_the_jarl_keeps_his_speed_and_his_feet_cover_what_they_are_drawn_to() -> void:
 	assert_eq(int(Sim.fighter_def("huscarl").tuning.walk_speed), 260)
 	assert_eq(float(_walk("huscarl").ground), 8.4)
-	assert_eq(_walk("monk").has("ground"), false, "the Shaolin's dance goes by the clock, untouched")
+	assert_eq(_walk("monk").has("ground"), false, "the Shaolin's dance goes by the clock")
+
+
+func test_the_shaolins_dance_keeps_up_with_his_faster_walk() -> void:
+	# The owner, 23 Dec 2026: "Monk's walk needs to be a little faster." 300 with a dance of 87 ticks, now a quarter faster both.
+	assert_eq(int(Sim.fighter_def("monk").tuning.walk_speed), 375)
+	assert_almost_eq(float(_walk("monk").len) * 375.0, 87.0 * 300.0, 375.0, "a round of the dance covers the same ground, to a tick")

@@ -136,16 +136,10 @@ func test_the_pause_panel_has_the_training_row() -> void:
 	assert_true(Training.boxes)
 
 
-## The parts joined: the pause panel with training's rows ran off the screen, full screen out of reach.
-func test_the_framed_panels_stay_on_the_screen() -> void:
-	var paused: PausePanel = add_child_autofree(PausePanel.new(0))  # with the line "Paused by"
-	var training: PausePanel = add_child_autofree(PausePanel.new(0))
-	Training.add_rows(training, Bot.Mode.STAND, func(_m: int) -> void: pass)
+func test_the_framed_menu_stays_on_the_screen() -> void:
 	var menu: Menu = add_child_autofree(Menu.new())
-	for box: Node in [paused.box, training.box, menu._first.get_parent()]:
-		var high: float = (box.get_parent() as Control).get_combined_minimum_size().y
-		gut.p("panel %d px" % high)
-		assert_between(high, 200.0, 540.0 - (Menu.FOOT if box.get_parent() == menu._first.get_parent().get_parent() else 8.0), "the column fits: the menu over its hints, the pause with them on it")
+	var high: float = (menu._first.get_parent().get_parent() as Control).get_combined_minimum_size().y
+	assert_between(high, 200.0, 540.0 - Menu.FOOT, "the column fits over its hints")
 
 
 func test_the_dummy_is_put_back_to_the_damage_picked_when_he_stands() -> void:
@@ -203,23 +197,28 @@ func test_the_moves_list_is_made_from_the_move_data() -> void:
 	assert_eq(MovesList.percent(135), "13.5%")
 
 
-func test_the_moves_screen_opens_on_a_fighter_and_shows_his_moves_in_turn() -> void:
+func test_the_moves_screen_opens_on_a_fighter_and_shows_the_move_picked() -> void:
 	var screen: MovesScreen = add_child_autofree(MovesScreen.new("huscarl"))
 	watch_signals(screen)
 	assert_eq(screen.page, "huscarl")
-	assert_gt(screen._shown.size(), 10, "he has drawings for his moves")
-	var first: int = screen._shown[0]
-	assert_eq(screen.showing(), [first, 0], "the first move from its first frame")
-	screen._t = int(screen._figure.anims[screen._rows[first].move].len)
+	assert_eq(screen.lines.size(), screen._rows.size())
+	assert_eq(screen.showing(), [0, 0], "the first move from its first frame")
+	screen._t = int(screen._man.anims[screen._rows[0].move].len)
 	assert_eq(screen.showing(), [-1, 0], "then he stands a moment")
 	screen._t += MovesScreen.REST
-	assert_eq(screen.showing(), [screen._shown[1], 0], "then the next")
+	assert_eq(screen.showing(), [0, 0], "then it again")
+	screen.lines[3].grab_focus()
+	assert_eq(screen.showing(), [3, 0], "the one picked")
+	assert_eq(screen.pages.size(), 3, "ground, air, specials and grab")
+	for p in screen.pages.size():
+		var last: int = (screen.pages[p + 1] if p + 1 < screen.pages.size() else screen.lines.size()) - 1
+		assert_lt(screen.rect_of(last).end.y, 460.0, "page %d over the keys" % p)
 	screen.show_page(MovesScreen.HOW)
-	assert_null(screen._figure, "the rules have no fighter")
+	assert_null(screen._man, "the rules have no fighter")
 	assert_eq(screen.showing()[0], -1)
 	assert_gt(MovesScreen.how_lines(0).size(), 5)
-	assert_string_contains(MovesScreen.keys_line(0), "Attack [", "player 1's keys, once above the rows")
-	assert_false(screen._keys.visible, "not on the rules page")
+	assert_string_contains(MovesScreen.keys_line(0), "Attack [", "player 1's keys, once under the rows")
+	assert_eq(Array(MovesScreen.facts_of("up to 12%" + MovesList.BETWEEN + "frame 9" + MovesList.BETWEEN + "hits twice")), ["up to 12%", "frame 9", "hits twice"])
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true

@@ -140,7 +140,7 @@ func _seen() -> Array:
 	for i in 2:
 		var p: FighterProps = game.props[i]
 		if p != null and p.visible:
-			for n: FramePlayer in [p.back, p._arm]:
+			for n: FramePlayer in [p.back, p._bird, p._arm]:
 				_man(n, behind, behind)
 	var order: Array = [game.frames[0], game.frames[1]]
 	order.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.z_index < b.z_index)
@@ -150,9 +150,7 @@ func _seen() -> Array:
 		var p: FighterProps = game.props[i]
 		if p == null:
 			continue
-		if p._rope.size() > 1:
-			front.append(Array(p._rope).map(func(v: Vector2) -> Array: return [roundi(v.x), roundi(v.y)]))  # a line, not a piece
-		for n: FramePlayer in [p._hook, p._loose]:
+		for n: FramePlayer in [p._claws, p._loose]:
 			_man(n, front, front)
 	var fx: Effects = game.effects
 	for e: Dictionary in fx._fx:  # as Effects._draw(); a KO's burst never comes here

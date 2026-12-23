@@ -45,15 +45,11 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 	draw_value(r, 240.0, FighterSelect.shown(fighter), 28, on, _step)
 
 
-func _input(event: InputEvent) -> void:
-	var d: int = side(event)
-	if d != 0 and lines[0].has_focus() and not is_queued_for_deletion():
-		seen(event)
-		get_viewport().set_input_as_handled()
+func step_line(k: int, d: int) -> bool:
+	if k == 0:
 		Tempest.Sound.play("move")
 		_step(d)
-		return
-	super(event)
+	return k == 0
 
 
 func _trials() -> Menu.ListScreen:
