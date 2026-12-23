@@ -306,7 +306,7 @@ func test_joined_again_plays_the_replay_from_its_start() -> void:
 	assert_true("Replay" in Replays.results_screen.get("notes"))
 	assert_eq(Replays.results_screen.get("more"), [], "not saved again")
 	var shown: Array = game.results._buttons.filter(func(b: Button) -> bool: return b.visible).map(func(b: Button) -> String: return b.text)
-	assert_eq(shown, ["Again", "Leave"], "no stage and no fighters to choose")
+	assert_eq(shown, ["Rematch", "Leave", "Details"], "no stage and no fighters to choose")
 	game._confirm()
 	assert_null(game.results)
 	game._advance()

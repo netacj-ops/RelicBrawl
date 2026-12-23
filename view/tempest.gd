@@ -559,7 +559,7 @@ class FocusSweep:
 		if not is_instance_valid(_on):  # its screen closed
 			return
 		var b := _on as BaseButton
-		if b == null or not b.is_visible_in_tree() or covered(b):
+		if b == null or not b.is_visible_in_tree() or b.has_meta(CloseView.OWN_LIGHT) or covered(b):
 			return
 		var r := b.get_global_rect()
 		var since := fmod(_t, EVERY)

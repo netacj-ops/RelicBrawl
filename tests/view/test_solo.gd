@@ -20,7 +20,7 @@ func after_each() -> void:
 	InputReader.seats.fill(-1)
 	Replays.last = {}
 	Replays._of = null
-	ResultsScreen.next_label = "Again"
+	ResultsScreen.next_label = "Rematch"
 	ResultsScreen.notes = PackedStringArray()
 	ResultsScreen.more = []
 
@@ -245,7 +245,7 @@ func test_main_makes_the_solo_match_and_puts_local_play_back() -> void:
 	g._skip = true
 	g._physics_process(1.0 / 60.0)
 	assert_eq(ResultsScreen.notes[0], "Endless: 1 KOs   A new best")
-	assert_eq(g.results._buttons.filter(func(b: Button) -> bool: return b.visible).map(func(b: Button) -> String: return b.text), ["Again", "Leave", "Change fighter"])
+	assert_eq(g.results._buttons.filter(func(b: Button) -> bool: return b.visible).map(func(b: Button) -> String: return b.text), ["Again", "Leave", "Change fighter", "Details"])
 	g._back()
 	assert_not_null(g.menu, "Leave is the menu")
 	assert_eq(SoloScreen.kind(), "")
@@ -346,7 +346,7 @@ func test_a_lost_horde_run_is_headed_by_its_kos() -> void:
 	assert_eq(g.hud._won(g.sim.winner()), "12 KOS")
 	var said: Array = g.results.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(said, "12 KOS")
-	assert_has(said, "ENDLESS")
+	assert_true(said.any(func(t: String) -> bool: return t.begins_with("Endless      Time")), str(said))
 	for line: String in said:
 		assert_false("WINS" in line or "V I C T O R" in line, line)
 	assert_eq(Horde.heading(0), "", "he stood to the end: his win, as before")
@@ -375,8 +375,8 @@ func test_three_minutes_ends_with_him_as_the_winner() -> void:
 	assert_not_null(g.results)
 	assert_eq(Array(ResultsScreen.notes), ["Three minutes: 20 KOs   A new best", "Feat: Score 20 KOs in Three minutes"])
 	await wait_process_frames(2)
-	for plate: Control in g.results.find_children("*", "PanelContainer", true, false):
-		assert_lt(plate.get_global_rect().end.y, 540.0, "the fullest results are on the screen, their buttons too")
+	for part: Control in g.results.find_children("*", "BoxContainer", true, false) + g.results.find_children("*", "Label", true, false):
+		assert_lt(part.get_global_rect().end.y, 540.0, "the fullest results are on the screen, their buttons too")
 	Replays.dir = "user://test_solo_replays"  # as if this run could save one
 	Replays.on_match_over({}, g)
 	Replays.dir = Replays.DIR

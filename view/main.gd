@@ -557,11 +557,9 @@ func _solo_over(summary: Dictionary) -> void:
 func _solo_results() -> void:
 	if results == null or SoloScreen.kind() == "":
 		return
-	results._buttons[1].text = "Leave"
+	results.only_leave()
 	results._buttons[2].text = "Change fighter"
 	results._buttons[2].visible = SoloScreen.can_change()
-	for bar: Menu.HintBar in results.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l is Menu.HintBar):
-		bar.set_texts(ResultsScreen.KEYS_HINT % "Esc: leave", ResultsScreen.PAD_HINT % SoloScreen.next_label().to_lower())
 
 
 ## The pause panel is open (_open_pause): no Change fighters in solo, for the same reason.
@@ -986,7 +984,7 @@ func _net_tick() -> void:
 	if results != null and results.line != null:
 		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
 	if chooser != null:
-		_hurry.text = "" if net.hurry() <= 0 else "Again was pressed: the match starts in %d s" % net.hurry()
+		_hurry.text = "" if net.hurry() <= 0 else "Rematch was pressed: the match starts in %d s" % net.hurry()
 	var s: Rollback = net.session
 	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
 	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
@@ -1378,6 +1376,7 @@ func _show_results() -> void:
 		results = null
 	if results != null:
 		results.visible = not aside
+		results.tell(hud.message(), hud.corner if net != null else "")
 
 
 ## True when the match that just ended is a tie that a sudden death settles: the rule is on, it is no training and
@@ -1445,7 +1444,7 @@ func _tell_match() -> Dictionary:
 	for row: Array in rows:  # "Loser picks": the lowest-placed person
 		if not hud.bots[row[1]]:
 			_loser = row[1]
-	ResultsScreen.next_label = "Again"
+	ResultsScreen.next_label = "Rematch"
 	ResultsScreen.notes = PackedStringArray()
 	ResultsScreen.more = []
 	var header := ""
@@ -1465,25 +1464,22 @@ func _tell_match() -> Dictionary:
 			"won": w >= 0 and (i == w or (teams and sim.rules.teams[i] == sim.rules.teams[w]))})
 	match_over.emit({"winner": w, "frames": frames, "stage": stage_id, "mode": sim.rules.mode,
 		"solo": "training" if Training.on else solo, "seats": seats})
-	return {"stats": stats, "frames": frames, "header": header, "rows": rows, "score": _first.get("score")}
+	return {"stats": stats, "frames": frames, "header": header, "rows": rows, "score": _first.get("score"), "stage": stage_id}
 
 
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
 func _open_results() -> void:
-	var w: int = sim.winner()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}
 	var colours: Array[Color] = []  # with teams the team's, as on the HUD
 	colours.assign(range(count).map(hud.seat_colour))
 	results = ResultsScreen.new(sim, colours, sim.start_lives, net != null, hud.tags, hud.bots, [hud.kos, hud.sds], told)
 	ResultsScreen.more = []  # read; a static must not hold somebody's Callable until the game quits
+	for i: int in results.men:
+		results.men[i].set_alt(alt_swap(i))  # everybody in the colours he fought in
 	if results._figure != null:
-		results._figure.set_light({})  # the shader, unlit: it swaps the colours
-		results._figure.set_alt(alt_swap(w))  # the winner and the beaten in the colours they fought in
-		results._figure.set_blood(finisher.stained(w))
-	if results._loser != null:
-		results._loser.set_light({})
-		results._loser.set_alt(alt_swap(1 - w))
+		results._figure.set_blood(finisher.stained(sim.winner()))
+	results.menu.connect(_open_menu)
 	results.again.connect(_confirm)
 	if net != null:
 		results.fighters.connect(_change_online)

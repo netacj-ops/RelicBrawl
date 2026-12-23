@@ -272,7 +272,7 @@ func test_the_hud_counts_kos_and_falls_nobody_caused_and_a_rematch_starts_from_n
 	assert_eq(Array(hud.sds), [0, 0, 0, 0])
 
 
-func test_the_results_show_kos_with_three_or_four_fighters_only() -> void:
+func test_the_results_without_stats_show_kos_with_three_or_four_fighters_only() -> void:
 	var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW]
 	var tally: Array = [PackedInt32Array([5, 1, 0, 0]), PackedInt32Array([0, 0, 2, 0])]
 	var texts := func(n: int) -> String:
@@ -283,11 +283,11 @@ func test_the_results_show_kos_with_three_or_four_fighters_only() -> void:
 		var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, colours, 3, false, PackedStringArray(), [] as Array[bool], tally))
 		return " | ".join(PackedStringArray(screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)))
 	var three: String = texts.call(3)
-	assert_string_contains(three, "KOs 5   SD 0")
-	assert_string_contains(three, "KOs 0   SD 2")
+	assert_string_contains(three, "KOs | 5 | Stocks | 3")
+	assert_string_contains(three, "Self-KOs | 0")
 	var two: String = texts.call(2)
 	assert_false(two.contains("KOs"), "with two they only repeat the other's falls")
-	assert_string_contains(two, "Falls 3")
+	assert_string_contains(two, "Falls | 0 | 3", "the page behind Details: his none, the other's three")
 
 
 # --- the drawn poses ---

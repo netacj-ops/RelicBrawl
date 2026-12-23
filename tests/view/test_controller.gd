@@ -103,7 +103,7 @@ func _win() -> void:
 func test_change_fighters_after_a_match() -> void:
 	for stick: bool in [false, true]:
 		await _win()
-		assert_eq(_focus(), "Again")
+		assert_eq(_focus(), "Rematch")
 		if stick:
 			await _push(JOY_AXIS_LEFT_X, 1.0)
 		else:
@@ -111,7 +111,7 @@ func test_change_fighters_after_a_match() -> void:
 		assert_eq(_focus(), "Change fighters", "the stick" if stick else "the d-pad")
 		await _press(JOY_BUTTON_A)
 		assert_null(game.picker, "the bottom button leaves nothing by surprise")
-		assert_eq(_focus(), "Choose a stage", "it goes to the way back")
+		assert_eq(_focus(), "Stages", "it goes to the way back")
 		await _press(JOY_BUTTON_DPAD_LEFT)
 		assert_eq(_focus(), "Change fighters")
 		await _press(JOY_BUTTON_B)
@@ -139,7 +139,7 @@ func test_change_fighter_online_and_back_leaves_nothing() -> void:
 	assert_signal_emit_count(screen, "back", 1, "a second does")
 	get_viewport().gui_release_focus()  # a click beside the buttons
 	await _press(JOY_BUTTON_DPAD_RIGHT)
-	assert_eq(_focus(), "Again", "a press brings the focus back")
+	assert_eq(_focus(), "Rematch", "a press brings the focus back")
 
 
 func test_the_pads_back_button_on_the_results_goes_to_the_stages() -> void:

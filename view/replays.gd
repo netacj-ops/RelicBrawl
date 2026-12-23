@@ -363,8 +363,11 @@ static func on_match_over(_summary: Dictionary, main: Node) -> void:
 
 
 
-## A line at the foot of the screen for two seconds, over the results (the HUD's own message is under them).
+## A line at the foot of the screen for two seconds; on the results in their own place for it.
 static func say(main: Node, text: String) -> void:
+	if main.get("results") != null and is_instance_valid(main.results):
+		main.hud.show_message(text)
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 9
 	var words := Label.new()
@@ -403,11 +406,8 @@ class Watch extends Node:
 		var results: ResultsScreen = get_parent().results
 		if Replays.play_sim == null or results == null:
 			return
-		results._buttons[1].text = "Leave"
+		results.only_leave()
 		results._buttons[2].hide()  # Change fighters
-		for bar: Label in results.find_children("*", "Label", true, false):
-			if bar is Menu.HintBar:
-				bar.set_texts(ResultsScreen.KEYS_HINT % "Esc: leave", ResultsScreen.PAD_HINT % "again")
 
 	func open() -> void:
 		var main: Node = get_parent()

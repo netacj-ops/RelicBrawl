@@ -146,6 +146,11 @@ func show_message(text: String, frames := 120) -> void:
 	_message_left = frames
 
 
+## That line while it shows, else "": the results lie over this screen and say it for it (ResultsScreen.tell).
+func message() -> String:
+	return _message if _message_left > 0 else ""
+
+
 ## Once per physics frame, after the sim stepped (or not, when paused).
 func tick() -> void:
 	_message_left = maxi(_message_left - 1, 0)

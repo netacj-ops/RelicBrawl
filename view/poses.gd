@@ -6,7 +6,7 @@ extends RefCounted
 ##   under the countdown (view/main.gd _anim);
 ## - the second idle ("idle2": the Jarl smooths his hair, the Warchief shifts his tomahawks, the Shaolin twirls his staff) once every two idle loops;
 ## - the answer: a fighter picked on the select, and both on the versus splash, play that second idle once;
-## - the defeat: the loser's "lose" beside the winner on a two-player results screen (view/results_screen.gd).
+## - the defeat: everybody's "lose" behind the winner on the results screen (view/results_screen.gd).
 
 const ENTRANCES: PackedStringArray = ["huscarl", "chief", "monk"]  # who kneels and rises at the start; empty = nobody
 const ENTRANCE_HOLD := 20  # frames on the knee before he rises
@@ -14,7 +14,7 @@ const IDLE2 := true  # the second idle in a fight
 const ANSWER := true  # and as the answer to a pick and on the versus splash
 const SWISH := {"monk": 22}  # the frame of his second idle his weapon is heard on, and
 const SWISH_DB := -10.0  # quietly
-const DEFEAT := true  # the loser's pose on the results
+const DEFEAT := true  # the beaten ones' pose on the results
 const GROUNDED_VICTORY := true  # a winner in the air keeps his own drawing; false: he stands in his victory pose wherever he is
 
 
