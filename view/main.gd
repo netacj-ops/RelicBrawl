@@ -54,6 +54,7 @@ const RESULTS_AT := 150  # decision 46: the results this many sim frames after t
 const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
 const WARM_USEC := 4000  # a frame's share of reading the next fight's art (_warm_some): a quarter of it
 const LOAD_USEC := 24000  # and while the loading screen waits for nothing else
+const LOAD_FROM := 6  # files still to read from which it comes up: fewer are read under the shut tempest, or it would only flash
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT", "JUMP", "CROUCH", "WALK"]  # Bot.Mode
 const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
 const BUDGET_MS := 1000.0 / 60.0  # the overlay's frame-time alarm
@@ -755,7 +756,10 @@ func _open_versus() -> void:
 func _end_versus() -> void:
 	if versus == null:
 		return  # a second press before it was gone
-	if net != null or _warming.is_empty():
+	var rest := 0
+	for id in _warming:
+		rest += FramePlayer.left(id)
+	if net != null or _warming.is_empty() or (rest < LOAD_FROM and Transition.holds()):
 		_close_versus()
 		return
 	versus.queue_free()
@@ -2266,6 +2270,7 @@ func _notification(what: int) -> void:
 				and not OS.has_feature("movie") and not range(count).all(_is_cpu):
 			if net == null and (versus != null or loader != null):
 				_close_versus()  # or the fight would begin behind another window
+				_warm_all()  # the pause panel comes without a tempest to read the rest under
 			_try_pause()
 
 

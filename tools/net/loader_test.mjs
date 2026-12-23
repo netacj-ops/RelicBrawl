@@ -11,7 +11,7 @@ assert(from > 0 && to > from, "the page's Loader was not found");
 function open() {
 	const at = {}, beats = [], later = [];
 	let clock = 0, letters = "";
-	const pen = { drawImage: (img, x) => { if (img.letters) letters += "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"[x / 6]; }, fillRect() {} };
+	const pen = { drawImage: (img, x) => { if (img?.letters) letters += "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"[x / 6]; }, fillRect() {} };
 	const made = () => { const has = new Set(), vars = {}; return { style: { setProperty: (k, v) => { vars[k] = v; } }, vars, has, classList: { add: (...c) => c.forEach((x) => has.add(x)),
 		toggle: (c, on) => (on ? has.add(c) : has.delete(c)) }, setAttribute() {}, getContext: () => pen, replaceChildren(...c) { this.kids = c; }, remove() { this.gone = true; }, offsetTop: 0 }; };
 	const document = { getElementById: (id) => (at[id] ??= made()), createElement: made };
