@@ -53,7 +53,7 @@ const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
 const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
 const WARM_USEC := 4000  # a frame's share of reading the next fight's art (_warm_some): a quarter of it
-const LOAD_USEC := 24000  # and while the loading screen waits for nothing else
+const LOAD_USEC := 24000  # and while the loading screen or the shut tempest waits for nothing else
 const LOAD_FROM := 6  # files still to read from which it comes up: fewer are read under the shut tempest, or it would only flash
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT", "JUMP", "CROUCH", "WALK"]  # Bot.Mode
 const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
@@ -1220,7 +1220,7 @@ func _show_fighters() -> void:
 ## lobby waits for it (NetGame.loading): read in one block as the match began, the others heard nothing from this game
 ## for seconds and dropped it.
 func _warm_some() -> void:
-	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null else WARM_USEC)
+	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null or Transition.waits() else WARM_USEC)
 	while _warm_next():
 		if Time.get_ticks_usec() >= until:
 			return

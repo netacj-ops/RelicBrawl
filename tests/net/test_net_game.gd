@@ -1253,7 +1253,7 @@ func test_a_quick_again_leaves_the_others_time_to_change() -> void:
 	host.confirm()  # pressing twice is still one player
 	_run(40)
 	assert_eq(host.session, old, "the guest has not pressed Again")
-	assert_string_contains(host.choice_line(), "or once all press Rematch")
+	assert_string_contains(host.choice_line(), "or all press Rematch")
 	assert_between(_games[1].hurry(), 1, 15, "he is told how long he has")
 	var before: int = host._until
 	host._open_until = Time.get_ticks_msec() + 2000  # 13 of the 15 seconds are gone

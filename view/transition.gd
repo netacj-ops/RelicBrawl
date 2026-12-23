@@ -285,6 +285,11 @@ static func holds() -> bool:
 	return DisplayServer.get_name() != "headless" and not reduced
 
 
+## It is shut and waits: nothing else is to be seen or played.
+static func waits() -> bool:
+	return is_instance_valid(current) and current._held > 0.0
+
+
 ## The tempest is being drawn over a fight's start (headless has no old screen, so nothing is hidden and no one waits).
 static func covering() -> bool:
 	return is_instance_valid(current) and current.kind == Kind.COVER and current.shot != null

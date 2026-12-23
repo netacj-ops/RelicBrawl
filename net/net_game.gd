@@ -543,7 +543,7 @@ func choice_line() -> String:
 		out.insert(0, "%s choosing a fighter" % (busy[0] + " is" if busy.size() == 1 else ", ".join(busy) + " are"))
 	var left: int = hurry()
 	return ",  ".join(out) + "\n" + ("" if left == 0 else ("Getting the match ready..." if left < 0 else
-		("The match starts in %d s at most" % left if not busy.is_empty() else "The match starts in %d s, or once all press Rematch" % left)))
+		("The match starts in %d s at most" % left if not busy.is_empty() else "Starts in %d s, or all press Rematch" % left)))
 
 
 func _forget_choice() -> void:

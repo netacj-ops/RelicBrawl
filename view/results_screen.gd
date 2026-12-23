@@ -130,7 +130,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		under.append(notes[0])
 		if notes.size() > 1:
 			under.append("      ".join(notes.slice(1)))
-	var low: float = 24.0 if online or not under.is_empty() else 0.0
+	var low: float = 32.0 if online or not under.is_empty() else 0.0
 	var dark := ColorRect.new()
 	dark.size = StageView.SCREEN
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -415,6 +415,11 @@ static func _quiet(text: String, colour: Color) -> Label:
 func _unlock() -> void:
 	for b: Button in _buttons:
 		b.disabled = false
+	for row: Node in [_buttons[0].get_parent(), _details.get_parent()]:  # left and right stay in their row: the engine's nearest button may be in the other
+		var on: Array = row.get_children().filter(func(b: Button) -> bool: return b.visible)
+		for k in on.size():
+			on[k].focus_neighbor_left = on[k].get_path_to(on[maxi(k - 1, 0)])
+			on[k].focus_neighbor_right = on[k].get_path_to(on[mini(k + 1, on.size() - 1)])
 	_buttons[0].grab_focus()
 
 

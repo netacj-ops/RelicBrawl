@@ -108,6 +108,26 @@ func test_the_results_take_no_confirm_until_the_reveal_ends() -> void:
 	assert_signal_emitted(screen, "again", "after the reveal the pad's confirm picks Again")
 
 
+## Update 13's check in the browser: right from Rematch went up to "Save replay".
+func test_left_and_right_stay_in_their_row() -> void:
+	var sim := _sim(2)
+	sim.fighters[1].lives = 0
+	sim.fighters[1].state = Fighter.State.OUT
+	ResultsScreen.more = [["Save replay", func() -> void: pass]]
+	var screen := ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, true)
+	ResultsScreen.more = []
+	add_child_autofree(screen)
+	await wait_seconds(1.7)
+	var went := PackedStringArray()
+	for action: String in ["ui_right", "ui_right", "ui_right", "ui_left", "ui_left"]:
+		var e := InputEventAction.new()
+		e.action = action
+		_push(e, true)
+		_push(e, false)
+		went.append((get_viewport().gui_get_focus_owner() as Button).text)
+	assert_eq(went, PackedStringArray(["Change fighter", "Leave", "Leave", "Change fighter", "Rematch"]))
+
+
 ## Decision 52: the winner's pose waits on its first frame through the fade, then plays once in full.
 func test_the_winners_pose_starts_after_the_fade() -> void:
 	var sim := _sim(2)
