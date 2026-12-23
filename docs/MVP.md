@@ -1668,7 +1668,7 @@ KB    = (inner + 18000) * kbg / 100 + bkb * 1000
 KB    = KB * launch_rate / 100
 if T is in CROUCH: KB = KB * 85 / 100                    # crouch cancel, [02] SURE
 rage  = 100000 + (clampi(A_percent, 35000, 150000) - 35000) * 10000 / 115000
-rage  = rage * aura / 100                                # aura: the larger of the two fighters' aura_launch, 100 without (Combat.force)
+rage  = rage * aura / 100                                # aura: the larger of the two fighters' aura_launch, 100 without and on a blow that leads into the next (Combat.force)
 KB    = KB * rage / 100000                               # 1.0 at 35 % or less, 1.1 at 150 % or more
 KB    = mini(KB, 2500000)
 ```

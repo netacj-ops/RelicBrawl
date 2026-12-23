@@ -27,8 +27,8 @@ shoves, 13 % at its palms and 10 % closer in, low and far. At the palms a shield
 until he lands, and he can take the ledge.
 
 **Chi Aura.** From 170 % damage until that life ends he deals double knockback and takes double knockback (`aura_from`, `aura_launch` in his
-file). Two auras do not add up. Throws and what he throws count too. Moves with a fixed knockback, which only hold a foe for the next hit, stay as
-they are; so do damage, shields and shield pushes. None in a decider or a stamina match. Gold light circles him while it lasts.
+file). Two auras do not add up. Throws and what he throws count too. Blows that lead into the next (jabs, the first half of a tilt, by
+whoever strikes) and moves with a fixed knockback, which only hold a foe for the next hit, stay as they are; so do damage, shields and shield pushes. None in a decider or a stamina match. Gold light circles him while it lasts.
 
 **Up Special.** The staff spins overhead like a fan and lifts him. Hold Special to sink slowly. He can do nothing more until he lands.
 

@@ -947,7 +947,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
 			target.percent = mini(target.percent + r.shown, 999000)
 			dealt += r.shown
-			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.force(r.a_percent, fighters[r.a]._t, had, target._t), target._t)  # the victim's weight
+			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.force(r.a_percent, fighters[r.a]._t, had, target._t, fighters[r.a]._moves.get_move(r.move).next >= 0), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo, Combat.HITLAG_CAP)
 			r.coup = h.gain

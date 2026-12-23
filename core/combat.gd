@@ -69,8 +69,11 @@ static func aura(percent: int, t: Tuning) -> bool:
 
 
 ## What knockback() takes as rage: the attacker's rage times the aura of either one. Two auras do not add up: the
-## larger counts. Both percents as before the blow.
-static func force(a_percent: int, a_t: Tuning, v_percent: int, v_t: Tuning) -> int:
+## larger counts. Both percents as before the blow. `leads`: the blow leads into the next (a jab, the first half of a
+## tilt): rage alone, or the foe would be gone before the next one.
+static func force(a_percent: int, a_t: Tuning, v_percent: int, v_t: Tuning, leads := false) -> int:
+	if leads:
+		return rage(a_percent)
 	return rage(a_percent) * maxi(a_t.aura_launch if aura(a_percent, a_t) else 100, v_t.aura_launch if aura(v_percent, v_t) else 100) / 100
 
 
