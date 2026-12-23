@@ -1974,7 +1974,8 @@ func _place(i: int) -> void:
 		if drawn.chain != null:
 			var g: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 else null
 			drawn.chain.foe = Vector2.INF if g == null else Vector2((g.x - f.x) * f.facing, g.y - f.y) / Fighter.SUB * VIEW_SCALE / drawn._zoom
-		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
+		var held: Array = props[i].in_hand(f, anim, int(a[1])) if props[i] != null else [anim, int(a[1])]
+		drawn.play(held[0], held[1], f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
 				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
 		drawn.set_sunk(deep * VIEW_SCALE)

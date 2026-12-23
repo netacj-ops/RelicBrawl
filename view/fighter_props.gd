@@ -23,6 +23,14 @@ const PARTS := 21  # the answer's frame he begins to tear apart: the wisps leave
 const FINE := ["axe_flecks", "anc_wisps", "anc_sparks"]
 const NOD_AT := 30  # of the taunt
 const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
+## While his thrown axe is out he shows one axe: the drawings that stand for his own then. The short ways between them (a turn, the
+## first steps, a landing) borrow the nearest. The rest of his moves keep both.
+const ONE_AXE := {"idle": "idle_one", "idle2": "idle_one", "turn": "idle_one", "walk": "walk_one", "run": "run_one", "dash": "run_one",
+	"jumpsquat": "land_one", "jump": "jump_one", "jump_back": "jump_one", "fall": "fall_one", "fastfall": "fall_one", "land": "land_one", "landing_lag": "land_one"}
+const AIR_THROW := 37  # from here on his throw in the air is drawn with both axes again
+## The fine marks of the smaller ancestors: the frame of his swing his club strikes on, and where, view px from his ground point.
+const SMACKS := {"anc_fsmash": [11, Vector2(64, -56)], "anc_usmash": [8, Vector2(-10, -84)], "anc_dsmash": [9, Vector2(-58, -50)]}
+const ARM_HAND := Vector2(24, 2)  # the hand of the arm that gives the axe back, from its middle
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
 const TOSS_PATH: Array[Vector2] = [Vector2(37, -92), Vector2(30, -122), Vector2(12, -122), Vector2(8, -86)]
 ## The vulture (redesigns/chief/up_b_vulture/clip.py is the clip the owner approved). Frames of the up special: it dives in from
@@ -52,6 +60,7 @@ var _claws: FramePlayer
 var _bird_t := -1  # the frame of its strip shown last; -1: it is not here
 var _bird_at := Vector2.ZERO  # where it let go of him, and which way it flew
 var _bird_way := 1
+var _wisp := 0  # frames his wisps have run
 var _in := 0  # frames the ancestor has been here
 var _out := 0  # frames left of his going
 var _clock := 0  # frames since his swing began: it runs on through a freeze, as his blow does
@@ -111,6 +120,16 @@ func set_light(light: Dictionary) -> void:
 		n.set_light({})
 
 
+## [animation, frame] he is drawn with: his own, or while his thrown axe is out the ones with a single axe.
+func in_hand(f: Fighter, anim: String, t: int) -> Array:
+	if f.shot == 0:
+		return [anim, t]
+	if anim == "nspecial_air":
+		return [anim, mini(t, AIR_THROW - 1)]
+	var one: String = ONE_AXE.get(anim, "")
+	return [one, t] if back.anims.has(one) else [anim, t]
+
+
 ## Once a drawn frame. `at` is his drawn ground point, `anim` and `t` what he shows, `frame` the sim's.
 func show_for(f: Fighter, at: Vector2, anim: String, t: float, entry: Dictionary, frame: int) -> void:
 	var steps: int = clampi(frame - _seen, 0, 4) if _seen >= 0 else 0
@@ -154,9 +173,12 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 				_put(_loose, "axe_stuck", gone, p, f.shot_dir, alpha)
 			else:
 				_put(_loose, "axe_spin", (f.shot_age + gone) % TURN, p + Vector2(-f.shot_dir * gone, gone * gone * 0.25), f.shot_dir, alpha)
-		elif anim.begins_with("nspecial"):  # later he is drawn with both axes again
+		elif anim.begins_with("nspecial") or anim == "idle":  # on the move he just has it again
 			var k: int = gone - (REST - HAND_OVER)
 			_put(_arm, "anc_arm", k * 20 / HAND_OVER, at + Vector2(ARM.x * f.facing, ARM.y), f.facing, FADE_IN[mini(k / 2, 3)])
+			if k < int(back.anims.anc_glint.len):
+				_fine[0].rotation = 0.0
+				_put(_fine[0], "anc_glint", k, _arm.position + Vector2(ARM_HAND.x * f.facing, ARM_HAND.y), f.facing)
 	elif anim == "uair" and f.state_frame > TOSS[0] and f.state_frame < TOSS[1]:
 		var u: float = float(f.state_frame - TOSS[0]) / (TOSS[1] - TOSS[0])
 		var q: Vector2 = TOSS_PATH[0].bezier_interpolate(TOSS_PATH[1], TOSS_PATH[2], TOSS_PATH[3], u)
@@ -208,19 +230,33 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		var swung: int = f.state_frame - ARC_FROM
 		if drawn == "anc_answer" and swung >= 0 and swung < int(_arc.anims.anc_arc.len):
 			_put(_arc, "anc_arc", swung, back.position, way)
+		_wisp = _in - 1
 		if drawn == "anc_answer":  # over the drawn shape, on their own time
-			var wisp: int = f.state_frame - PARTS if f.state_frame >= PARTS else _in - 1
-			if wisp < int(back.anims[FINE[1]].len):
-				_put(_fine[1], FINE[1], wisp, back.position, way)
-			var struck: int = f.state_frame - STRIKES
-			if struck >= 0 and struck < int(back.anims[FINE[2]].len):
-				_put(_fine[2], FINE[2], struck, back.position, way)
+			_wisp = f.state_frame - PARTS if f.state_frame >= PARTS else _wisp
+			_spark(FINE[2], f.state_frame - STRIKES, back.position, way)
+		elif SMACKS.has(drawn):
+			_spark("anc_glint", t - SMACKS[drawn][0], back.position + Vector2(SMACKS[drawn][1].x * way, SMACKS[drawn][1].y), way)
+		_wisps()
 	elif _out > 0:  # he stays where he was as he goes
 		mist = _in > 0
+		_wisp = 0 if _in > 0 and back.shown[0] != "anc_answer" else _wisp + steps  # they leave him as he goes
+		_wisps()
 		_out = maxi(_out - steps, 0)
 		_in = 0
 		back.modulate.a = FADE_IN[3] * ceilf(_out / 2.5) / 4.0
 		back.visible = _out > 0
+
+
+func _spark(anim: String, t: int, at: Vector2, way: int) -> void:
+	if t >= 0 and t < int(back.anims[anim].len):
+		_put(_fine[2], anim, t, at, way)
+
+
+## Round the ancestor shown last, fewer round a smaller one.
+func _wisps() -> void:
+	var anim: String = FINE[1] if back.shown[0] == "anc_answer" else "anc_wisps_small"
+	if _wisp < int(back.anims[anim].len):
+		_put(_fine[1], anim, _wisp, back.position, int(back.scale.x))
 
 
 ## It comes down to his hands, holds them, and after the throw flies on by itself and breaks up. He is hit in its claws: gone at

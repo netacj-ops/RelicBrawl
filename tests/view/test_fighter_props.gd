@@ -114,6 +114,47 @@ func test_the_thrown_axe_trails_wind_behind_every_fighter() -> void:
 	_show("idle", 3)
 	assert_false(_props._trail.visible, "it struck")
 
+
+## The owner: with one axe in the air he must not hold two.
+func test_he_shows_one_axe_while_the_other_is_out() -> void:
+	var f: Fighter = _sim.fighters[0]
+	assert_eq(_props.in_hand(f, "walk", 5), ["walk", 5])
+	f.shot = 1
+	for left in [10, -Fighter.SHOT_REST, -1]:  # in flight, stuck, on its way back
+		f.shot_left = left
+		for own: String in FighterProps.ONE_AXE:
+			assert_eq(_props.in_hand(f, own, 5), [FighterProps.ONE_AXE[own], 5])
+	for own: String in ["idle", "walk", "run", "jump", "fall", "land"]:
+		var a: Dictionary = _who.anims[own]
+		var b: Dictionary = _who.anims[own + "_one"]
+		assert_eq(b.at, a.at.slice(0, b.frames), own + ": the same drawings at the same times")
+	assert_eq(_props.in_hand(f, "fsmash", 5), ["fsmash", 5], "his blows keep their own")
+	assert_eq(_props.in_hand(f, "nspecial_air", 45)[1], FighterProps.AIR_THROW - 1)
+
+
+func test_the_smaller_ancestors_have_fine_marks_too() -> void:
+	var f: Fighter = _sim.fighters[0]
+	f.state = S.ATTACK
+	f.move = _move("fsmash")
+	f.ghost = 1
+	var sparks := []
+	for t in range(19, 45):
+		f.state_frame = t
+		_show("fsmash", 100 + t)
+		if _props._fine[2].visible:
+			sparks.append(t)
+		if t == 20:
+			assert_eq(_props._fine[1].shown, ["anc_wisps_small", 0])
+	assert_eq(sparks[0], f._moves.get_move(f.move).hitboxes[-1].first, "sparks as his club strikes")
+	f.state = S.IDLE
+	f.ghost = 0
+	_show("idle", 145)
+	assert_true(_props._fine[1].visible, "and wisps as he goes")
+	for n in 40:
+		_show("idle", 146 + n)
+	assert_false(_props._fine[1].visible or _props._fine[2].visible)
+
+
 func test_a_pause_holds_the_ancestor_still() -> void:
 	var f: Fighter = _sim.fighters[0]
 	f.state = S.ATTACK
@@ -222,7 +263,9 @@ func test_the_pieces_stay_at_his_hands() -> void:
 	_show("nspecial", 60)
 	assert_true(_props._arm.visible, "his ancestor hands it over in the throw")
 	_show("idle", 61)
-	assert_false(_props._arm.visible, "not to a man with both axes")
+	assert_true(_props._arm.visible, "and as he stands with one axe")
+	_show("walk", 62)
+	assert_false(_props._arm.visible, "on the move he just has it again")
 
 
 ## The wind and the bird go with the ball, the bounce has its ring on the floor, and all but the ring ends when he is hit.
