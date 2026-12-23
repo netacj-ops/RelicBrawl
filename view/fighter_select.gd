@@ -456,6 +456,8 @@ func drop(p: int) -> bool:
 	_settle(p)
 	_picked_at[p] = _t  # his fighter answers the pick (view/poses.gd)
 	Sfx.ui("ready" if all_ready() else "chip_drop")  # the last chip down: ready to fight
+	if _ids[cursor[p]] != RANDOM:  # Random keeps its secret
+		Moments.play("pick_" + _ids[cursor[p]])
 	Tempest.Sound.play("click")
 	return true
 
