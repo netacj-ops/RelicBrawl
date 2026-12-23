@@ -1,25 +1,39 @@
 class_name FloorBlood
 extends Node2D
-## The blood that stays on the main floor and down its front after a finishing blow (view/finisher.gd): every stain is
-## painted once into one picture as wide as the floor, so a hundred of them cost what one does. View only.
+## The blood that lies on the main floor after a finishing blow (view/finisher.gd): puddles, some nearer and some farther
+## back on the drawn deck. Each is painted into one picture as big as the deck's top, so a hundred cost what one does,
+## and those that meet are one puddle (art/shaders/puddles.gdshader). View only.
 
 const TEXEL := 0.4432  # as Finisher.TEXEL
-const OVER := 10  # drawn px of the picture above the floor's line
-const DEEP := 60  # and under it: the stage's front
-const RUN_EVERY := 2.0  # frames a run needs for a drawn px
-const MOST_RUNS := 10  # running at once
+## The top of each stage's drawn deck, art px from the floor's line: its back, its front edge, and how far in from the
+## floor's ends it is free (the quay's posts). The old stones' and the citadel's pillars stand on the back of theirs.
+const DECK := {"castle": [-15, 15, 0], "causeway": [-9, 9, 0], "citadel": [-10, 16, 0], "cloudstep": [-14, 18, 0],
+	"colosseum": [-14, 14, 0], "fjord": [-17, 19, 0], "hotgates": [-14, 14, 0], "montsaintmichel": [-15, 13, 0],
+	"oldstones": [-6, 13, 0], "pyramid": [-13, 17, 0], "quay": [-17, -4, 24], "steppe": [-19, 16, 0], "temple": [-14, 13, 0]}
+const EDGE := [0, 3, 0]  # the swamp's, seen from the front
+const SLANT := 1.4  # the deck is this much narrower at each end for a px farther back
+const STEPS := 4  # sizes each puddle grows through, under one another in the sheet
+const GROW := 5  # frames from one to the next
+const DRIP := 14  # drawn px a drip runs down the front
+const MOST_DRIPS := 2
 
 var pale := 1.0  # how strongly it shows
 var _view: SubViewport
 var _brush: Node2D
 var _wet: Array[Dictionary] = []  # to be painted: {tex, from, to}
-var _runs: Array[Dictionary] = []  # {to, cell, tall, down}
-var _left := Vector2.ZERO  # the picture's top left, world px
-var _count := 0
+var _growing: Array[Dictionary] = []  # {sheet, cell, to, age}
+var _drips: Array[Dictionary] = []  # {sheet, cell, to, down}
+var _dripped := 0
+var _left := Vector2.ZERO  # the picture's top left, art px
+var _rows := 0  # the deck's, without the drips' under it
 
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = ShaderMaterial.new()
+	material.shader = preload("res://art/shaders/puddles.gdshader")
+	material.set_shader_parameter("rim", Vector3(44, 2, 6) / 255.0)  # as cut_floor.py paints them
+	material.set_shader_parameter("middle", Vector3(92, 5, 11) / 255.0)
 
 
 func clear() -> void:
@@ -27,18 +41,33 @@ func clear() -> void:
 		_view.queue_free()
 		_view = null
 	_wet.clear()
-	_runs.clear()
-	_count = 0
+	_growing.clear()
+	_drips.clear()
+	_dripped = 0
 	pale = 1.0
 	queue_redraw()
 
 
-## A drop or a piece came down at `at` (world px) with speed v: cell k of `sheet`, specks on along its way, and down the front now and then.
-func stain(stage: Stage, sheets: Dictionary, at: Vector2, sheet: String, k: int, v: Vector2) -> void:
+## How far before (or, below 0, behind) the floor's line the `some`th drop comes down, art px: evenly over the deck.
+static func deep(id: String, some: int) -> float:
+	var d: Array = DECK.get(id, EDGE)
+	return lerpf(d[0] + 1.0, d[1] - 1.0, fposmod(some * 0.618, 1.0))
+
+
+## The drawing for a puddle: `big` under a piece, else a drop's; never higher than `rows` drawn px. Low to high in the sheet.
+static func pick(s: Dictionary, big: bool, some: int, rows: int) -> int:
+	var fits: Array = range(s.sizes.size()).filter(func(k: int) -> bool: return s.sizes[k][1] <= rows and (s.sizes[k][0] >= 30) == big)
+	return fits[posmod(some, fits.size())] if not fits.is_empty() else 0
+
+
+## Something came down at `at` (world px), `off` art px before the floor's line.
+func stain(stage: Stage, sheets: Dictionary, at: Vector2, off: float, big: bool, some: int) -> void:
+	var deck: Array = DECK.get(stage.id, EDGE)
 	if _view == null:
-		_left = Vector2(stage.floor_left, stage.floor_y) / Fighter.SUB - Vector2(0, OVER * TEXEL / 2.0)
+		_left = Vector2(stage.floor_left, stage.floor_y) * 2.0 / Fighter.SUB + Vector2(0, deck[0])
+		_rows = int((deck[1] - deck[0]) / TEXEL)
 		_view = SubViewport.new()
-		_view.size = Vector2i(mini(ceili((stage.floor_right - stage.floor_left) / float(Fighter.SUB) * 2.0 / TEXEL), 4096), OVER + DEEP)
+		_view.size = Vector2i(mini(ceili((stage.floor_right - stage.floor_left) * 2.0 / Fighter.SUB / TEXEL), 4096), _rows + DRIP)
 		_view.transparent_bg = true
 		_view.disable_3d = true
 		_view.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
@@ -48,37 +77,42 @@ func stain(stage: Stage, sheets: Dictionary, at: Vector2, sheet: String, k: int,
 		_brush.draw.connect(_paint)
 		_view.add_child(_brush)
 		add_child(_view)
-	var s: Dictionary = sheets[sheet]
-	var tall: int = 5 if sheet == "gore_pool" else 3
-	var p := Vector2i(((at - _left) * 2.0 / TEXEL).round())
-	_put(s.tex, Rect2i(k * int(s.cell.x), int(s.cell.y) - tall, int(s.cell.x), tall), Vector2i(p.x - int(s.anchor.x), OVER - tall + 2))
-	_count += 1
-	var flat: Dictionary = sheets.get("gore_stains", {})
-	if not flat.is_empty():
-		var n: int = _count * 5 % int(flat.frames)
-		_put(flat.tex, Rect2i(n * int(flat.cell.x), 0, int(flat.cell.x), int(flat.cell.y)), Vector2i(p.x - (int(flat.anchor.x) if v.x >= 0.0 else int(flat.cell.x) - int(flat.anchor.x)), OVER - 1 + _count * 7 % 9), v.x < 0.0)
-	var runs: Dictionary = sheets.get("gore_runs", {})
-	var edge: bool = p.x < 30 or p.x > _view.size.x - 30  # over the side
-	if not runs.is_empty() and _runs.size() < MOST_RUNS and (edge or sheet == "gore_pool" or _count % 3 == 0):
-		var n: int = _count * 3 % int(runs.frames)
-		_runs.append({to = Vector2i(clampi(p.x, 3, _view.size.x - 4) - int(runs.anchor.x) + _count * 11 % 17 - 8, OVER + 1), cell = n, down = 0.0, sheet = runs})
+	var s: Dictionary = sheets.gore_puddles
+	var k: int = pick(s, big, some, _rows)
+	var half := Vector2i(int(s.sizes[k][0]) / 2 + 1, int(s.sizes[k][1]) / 2)
+	var p := Vector2i(((at * 2.0 + Vector2(0, off) - _left) / TEXEL).round())
+	var brim: int = _rows - half.y  # the nearest it can lie
+	var over: bool = p.y >= brim and int(s.sizes[k][0]) >= 14 and _rows > 20 and int(deck[2]) == 0  # the quay's picture ends behind its posts
+	p.y = clampi(p.y, mini(half.y, brim), brim)
+	var inn: int = half.x + int(deck[2] / TEXEL) + ceili(SLANT * maxf(-deck[0] / TEXEL - (p.y - half.y), 0.0))
+	p.x = clampi(p.x, inn, maxi(_view.size.x - inn, inn))
+	_growing.append({sheet = s, cell = k, to = p - Vector2i(s.anchor), age = 0})
+	if over and _dripped < MOST_DRIPS and some % 3 == 0:
+		_dripped += 1
+		var runs: Dictionary = sheets.gore_runs
+		_drips.append({sheet = runs, cell = _dripped % 2, to = Vector2i(p.x - int(runs.cell.x) / 2, _rows), down = 0})
 
 
-func _put(tex: Texture2D, from: Rect2i, to: Vector2i, flip := false) -> void:
-	_wet.append({tex = tex, from = from, to = to, flip = flip})
+func _put(tex: Texture2D, from: Rect2i, to: Vector2i) -> void:
+	_wet.append({tex = tex, from = from, to = to})
 
 
-## Every drawn frame: the runs creep on, a run's tip first; what is new is painted.
+## Every drawn frame: the puddles spread a size at a time, then what goes over the edge creeps down; what is new is painted.
 func _process(_delta: float) -> void:
 	if _view == null:
 		return
-	for r: Dictionary in _runs:
-		var cell: Vector2i = Vector2i(r.sheet.cell)
-		var was: int = int(r.down)
-		r.down += 1.0 / RUN_EVERY
-		if int(r.down) > was:  # one row more of it, from the top: what is painted stays
-			_put(r.sheet.tex, Rect2i(r.cell * cell.x, was, cell.x, 1), r.to + Vector2i(0, was))
-	_runs = _runs.filter(func(r: Dictionary) -> bool: return r.down < r.sheet.cell.y)
+	for g: Dictionary in _growing:
+		if g.age % GROW == 0:
+			var cell := Vector2i(g.sheet.cell)
+			_put(g.sheet.tex, Rect2i(Vector2i(g.cell, g.age / GROW) * cell, cell), g.to)
+		g.age += 1
+	_growing = _growing.filter(func(g: Dictionary) -> bool: return g.age < GROW * STEPS)
+	for d: Dictionary in _drips:
+		d.down += 1
+		var row: int = d.down / 4 - GROW  # once its puddle is there; from the top: what is painted stays
+		if d.down % 4 == 0 and row >= 0:
+			_put(d.sheet.tex, Rect2i(d.cell * int(d.sheet.cell.x), row, int(d.sheet.cell.x), 1), d.to + Vector2i(0, row))
+	_drips = _drips.filter(func(d: Dictionary) -> bool: return d.down < (DRIP + GROW) * 4)
 	if not _wet.is_empty():
 		_brush.queue_redraw()
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -87,12 +121,11 @@ func _process(_delta: float) -> void:
 
 func _paint() -> void:
 	for w: Dictionary in _wet:
-		var size := Vector2(w.from.size)
-		_brush.draw_texture_rect_region(w.tex, Rect2(Vector2(w.to), Vector2(-size.x if w.flip else size.x, size.y)), Rect2(w.from))
+		_brush.draw_texture_rect_region(w.tex, Rect2(w.to, w.from.size), Rect2(w.from))
 	_wet.clear()
 
 
 func _draw() -> void:
 	if _view != null:
-		draw_set_transform((_left * 2.0).round(), 0.0, Vector2(TEXEL, TEXEL))
+		draw_set_transform(_left.round(), 0.0, Vector2(TEXEL, TEXEL))
 		draw_texture(_view.get_texture(), Vector2.ZERO, Color(1, 1, 1, pale))

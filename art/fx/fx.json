@@ -1,6 +1,23 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_puddles": {
+      "file": "gore_puddles.png",
+      "cell": [
+        99,
+        25
+      ],
+      "frames": 12,
+      "rows": 4,
+      "ticks": 1,
+      "anchor": [
+        49,
+        12
+      ],
+      "sizes": [[6, 3], [9, 3], [11, 3], [17, 4], [21, 6], [27, 7], [38, 5], [52, 6], [40, 9], [54, 14], [68, 17], [84, 19]],
+      "use": "the finishing blow's puddles, four sizes each as it spreads (view/floor_blood.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/I_puddles.png"
+    },
     "gore_burst": {
       "file": "gore_burst.png",
       "cell": [
@@ -12,21 +29,6 @@
       "anchor": [1, 17],
       "use": "the finishing blow's spray along the blow, to the right (view/finisher.gd)",
       "source": "drawn with Firefly: redesigns/finisher/raw/H_spray.png"
-    },
-    "gore_stains": {
-      "file": "gore_stains.png",
-      "cell": [
-        155,
-        7
-      ],
-      "frames": 8,
-      "ticks": 1,
-      "anchor": [
-        4,
-        0
-      ],
-      "use": "the finishing blow's stains on the floor, thrown to the right (view/floor_blood.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/H_stains.png"
     },
     "gore_runs": {
       "file": "gore_runs.png",
@@ -102,21 +104,6 @@
       ],
       "use": "the finishing blow, fine drops round a cut (view/finisher.gd)",
       "source": "pixelfx water/splash, redesigns/finisher/cut_pfx.py"
-    },
-    "gore_pool": {
-      "file": "gore_pool.png",
-      "cell": [
-        66,
-        31
-      ],
-      "frames": 2,
-      "ticks": 5,
-      "anchor": [
-        33,
-        30
-      ],
-      "use": "the crush (view/finisher.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
     },
     "gore_splash": {
       "file": "gore_splash.png",

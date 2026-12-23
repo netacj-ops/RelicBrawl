@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bi74r4t81aenx"
-path="res://.godot/imported/gore_stains.png-d954b763805fa5fa9a81b15d68690ead.ctex"
+uid="uid://6ekf31aeb41tn"
+path="res://.godot/imported/gore_puddles.png-9a2f88f5e8c0ef2ba7d4a9b896d53d63.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/gore_stains.png"
-dest_files=["res://.godot/imported/gore_stains.png-d954b763805fa5fa9a81b15d68690ead.ctex"]
+source_file="res://art/fx/gore_puddles.png"
+dest_files=["res://.godot/imported/gore_puddles.png-9a2f88f5e8c0ef2ba7d4a9b896d53d63.ctex"]
 
 [params]
 

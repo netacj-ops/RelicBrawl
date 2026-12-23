@@ -271,10 +271,13 @@ func test_the_chunks_hop_once_and_lie() -> void:
 	assert_true(over.rest and not past.rest)
 	assert_almost_eq(over.at.y, floor_y - 5.0, 1.1, "on the floor")
 	assert_gt(past.at.y, floor_y)
+	sim.stage.platforms.append(Vector3i(100, 150, 90) * SUB)
 	for k in 500:
 		show._drop(Vector2.ZERO, Vector2.ZERO, k)
-		show._mark(sim, Vector2.ZERO, "gore_splash", 0)
+		show._mark(sim, Vector2(80, 90), 0.0, false, k)
+		show._mark(sim, Vector2(80, 30), 0.0, false, k)  # over nothing: no puddle
 	assert_eq([show._show.drops.size(), show._show.marks.size()], [Finisher.MOST_DROPS, Finisher.MOST_MARKS], "never more")
+	assert_true(show._show.marks.all(func(m: Dictionary) -> bool: return m.at == Vector2(107, 90)), "on the platform")
 	show._show = {}
 	show.free()
 
@@ -309,3 +312,28 @@ func test_a_won_match_lets_the_spark_burn_out() -> void:
 	assert_true(fx._frozen(0, sim.fighters))
 	fx.over = 1
 	assert_false(fx._frozen(0, sim.fighters))
+
+
+## The puddles: on every stage each lies whole on the drawn deck, drops all over its depth, at most two drip over the edge.
+func test_the_puddles_lie_on_the_deck() -> void:
+	var sheets: Dictionary = Effects.load_sheets("res://art/fx/")
+	var sizes: Array = sheets.gore_puddles.sizes
+	assert_eq([int(sheets.gore_puddles.frames), int(sheets.gore_puddles.rows)], [sizes.size(), FloorBlood.STEPS])
+	for id: String in Stage.DECKS.keys() + ["swamp"]:
+		var stage := Stage.new(id)
+		var deck: Array = FloorBlood.DECK.get(id, FloorBlood.EDGE)
+		var blood := FloorBlood.new()
+		for k in 60:
+			var x: float = lerpf(stage.floor_left, stage.floor_right, k / 59.0) / SUB
+			blood.stain(stage, sheets, Vector2(x, stage.floor_y / float(SUB)), FloorBlood.deep(id, k), k % 6 == 0, k)
+		var rows := {}
+		for g: Dictionary in blood._growing:
+			var mid: Vector2i = g.to + Vector2i(sheets.gore_puddles.anchor)
+			var size := Vector2(sizes[g.cell][0], sizes[g.cell][1])
+			rows[mid.y] = true
+			assert_true(mid.y - int(size.y / 2) >= 0 and mid.y + int(size.y / 2) <= blood._rows, "%s: %s of %d rows" % [id, mid, blood._rows])
+			var back: float = maxf(-deck[0] - (mid.y - size.y / 2.0) * FloorBlood.TEXEL, 0.0)  # art px behind the line, where the deck is narrower
+			assert_true((mid.x - size.x / 2.0) * FloorBlood.TEXEL >= back and (blood._view.size.x - mid.x - size.x / 2.0) * FloorBlood.TEXEL >= back, "%s: not over its side" % id)
+		assert_gt(rows.size(), 1 if id == "swamp" else 5, id)
+		assert_lte(blood._drips.size(), FloorBlood.MOST_DRIPS)
+		blood.free()
