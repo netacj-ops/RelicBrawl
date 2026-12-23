@@ -429,11 +429,12 @@ func test_the_results_name_the_players() -> void:
 	var screen := ResultsScreen.new(sim, colours, 3, false, PackedStringArray(["Neta", "CPU"]))
 	add_child_autofree(screen)
 	var figs: Array = screen.find_children("*", "FramePlayer", true, false)
-	assert_eq(figs[0].scale.x, -2.0, "the winner keeps the facing he won with")
+	assert_eq([figs[-1].warrior, figs[-1].scale.x, figs[0].scale.x], ["ronin", -4.0, -2.0], "the winner in front, twice as large as the beaten")
 	var texts: Array = screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(texts, "RONIN WINS", "the fighter, as on Ultimate")
-	assert_has(texts, "Ronin · Neta")
-	assert_has(texts, "Gladiator · CPU", "tagged as the HUD tags him")
+	assert_has(texts, "RONIN")
+	assert_has(texts, "P1 Neta")
+	assert_has(texts, "P2 CPU", "tagged as the HUD tags him")
 	var twins := Sim.new(2, 1, 3, null, null, PackedStringArray(["ronin", "ronin"]))
 	twins.fighters[1].lives = 0
 	twins.fighters[1].state = Fighter.State.OUT
@@ -441,7 +442,7 @@ func test_the_results_name_the_players() -> void:
 	add_child_autofree(mirror)
 	var mt: Array = mirror.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(mt, "P1 RONIN WINS", "a person by his port")
-	assert_has(mt, "Ronin · CPU", "and the loser still listed, out of all his stocks")
+	assert_has(mt, "P2 CPU", "and the loser still listed, out of all his stocks")
 	twins.fighters[0].lives = 0
 	twins.fighters[0].state = Fighter.State.OUT
 	twins.fighters[0].out_frame = 900
@@ -451,7 +452,7 @@ func test_the_results_name_the_players() -> void:
 	add_child_autofree(cpu_won)
 	var ct: Array = cpu_won.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_has(ct, "CPU RONIN WINS", "the HUD's tag, not P2")
-	assert_has(ct, "Ronin · P1", "and P1's 2nd-place row after his three falls")
+	assert_has(ct, "P1", "and P1's 2nd-place row after his three falls")
 	sim = Sim.new(2, 1, 3)
 	sim.fighters[1].lives = 0
 	sim.fighters[1].state = Fighter.State.OUT
@@ -1037,11 +1038,11 @@ func test_the_results_offer_change_fighters_offline() -> void:
 	game.sim.fighters[1].lives = 0
 	_tick(game, 5 + Main.RESULTS_AT)
 	assert_not_null(game.results, "the results")
-	assert_eq(game.results._buttons.size(), 3, "Again, Choose a stage, Change fighters")
-	assert_eq(game.results._buttons[0].text, "Again", "Again is still first")
+	assert_eq(game.results._buttons.size(), 5, "Rematch, Stages, Change fighters, Menu, Details")
+	assert_eq(game.results._buttons[0].text, "Rematch", "Rematch is still first")
 	var old: Sim = game.sim
 	game.results._unlock()
-	for k in [1, 2]:
+	for k in [1, 2, 3, 4]:
 		game.results._buttons[k].grab_focus()
 		_key(game, KEY_ENTER)
 		assert_eq(game.sim, old, "Enter on %s is no rematch" % game.results._buttons[k].text)

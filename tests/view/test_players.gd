@@ -242,9 +242,8 @@ func test_the_results_wear_the_colours_they_fought_in() -> void:
 	var ink := func(f: FramePlayer) -> Vector3: return (f.body.material as ShaderMaterial).get_shader_parameter("alt_to")[0]
 	var c := Color("d62b26")
 	assert_eq(ink.call(game.results._figure), Vector3(c.r, c.g, c.b), "the winner in oxblood")
-	if game.results._loser != null:
-		c = Color("3a5ee0")
-		assert_eq(ink.call(game.results._loser), Vector3(c.r, c.g, c.b), "the beaten in indigo")
+	c = Color("3a5ee0")
+	assert_eq(ink.call(game.results.men[1]), Vector3(c.r, c.g, c.b), "the beaten in indigo")
 
 
 func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() -> void:

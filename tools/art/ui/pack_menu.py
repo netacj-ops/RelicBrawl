@@ -1,22 +1,18 @@
-"""pack_menu.py: the pictures of the main menu (view/menu_scene.gd), art/ui/menu/: the Causeway from close by (plate.png), the shine on its wet stones (shine.png), the dark under the words (shade.png), the words in stone and in metal (words.png,
-.json), the blade under the chosen one (blade.png),
+"""pack_menu.py: the pictures of the main menu (view/menu_scene.gd), art/ui/menu/: the dark under the words (shade.png), the words in stone and in metal (words.png,
+.json)
 and the few drawings of the fighters it shows, cut from their own sheets (men.png, .json): the menu loads no fighter's whole art.
-Raw folders: V_causeway_sides.png, the title's drawing (as tools/art/stages/build_old3.py), which gives the colours; and causeway_deep.png, the
-same place with a deeper deck.
+The Causeway from close by, its shine and the blade: pack_close.py, for the win screen too.
 A fighter drawn larger for the menu alone has his drawings in tools/art/ui/menu_<fighter>/, laid out as in art/frames/<fighter>/ (menu_knight.py).
-Usage: python -B tools/art/ui/pack_menu.py <raw folder> <deep raw folder>   (again after a fighter's drawings changed; without folders only words and men)
+Usage: python -B tools/art/ui/pack_menu.py   (again after a fighter's drawings changed)
 """
 import functools
 import json
-import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "art/ui/menu"
-CUT = 372, 122  # where the screen lies in the 1744 px wide drawing; the title shows the same drawing at 0.5928
-BACK, EDGE = 430, 495  # the back and the front edge of the bridge's deck on the screen
 SHOWN = {  # fighter: {animation: the drawings shown}
     "chief": {"idle": None, "victory": None},
     "huscarl": {"idle": None, "lose": None},
@@ -122,22 +118,6 @@ def word(t, z, state, gap=0):
     return Image.fromarray(o)
 
 
-def blade(n, thick=3):
-    """A thin blade n px long, its bright edge over a dark one, running out to a point on the right."""
-    o = np.zeros((9, n, 4), np.uint8)
-    for i in range(n):
-        w = min(1, (n - i) / 125)
-        h = thick * w
-        o[4, i] = (*((255, 246, 220) if h > 0.55 else (226, 178, 110)), int(255 * min(1, 0.35 + w)))
-        if h > 1.5:
-            o[5, i] = 214, 158, 84, 255
-        if h > 2.4:
-            o[6, i] = 120, 72, 44, 255
-        if h > 0.8:
-            o[7 if h > 2.4 else 6 if h > 1.5 else 5, i] = (*SHADE, 190)
-    return Image.fromarray(o)
-
-
 def words():
     names, cuts, cells = [], [], []
 
@@ -160,28 +140,11 @@ def words():
         d.line((21 + a, 129, 21 + b, 129), fill=(*SHADE, 190))
     add("NAME", name, wide)
     save("words", cuts, 1024, lambda at: {n: [*p, *c] for n, p, c in zip(names, at, cells)})
-    blade(560).save(OUT / "blade.png", optimize=True)
 
 
-def place(title, deep):
-    sys.path.insert(0, str(ROOT / "tools/art/stages"))
-    import build_old3 as old
-    import build_maps6 as b
-    far = Image.open(Path(title) / "V_causeway_sides.png").convert("RGB")
-    im = Image.open(Path(deep) / "causeway_deep.png").convert("RGB").resize(far.size, Image.NEAREST)
-    im = old.veiled(b.matched(im, far)).crop((*CUT, CUT[0] + 960, CUT[1] + 540)).filter(ImageFilter.UnsharpMask(1, 70, 4))
-    flat = im.quantize(200, dither=0)
-    flat.save(OUT / "plate.png", optimize=True)
-    # over it: the wet stones' shine, rows BACK to EDGE, and the dark beside and below the words
+def shade():
+    """The dark beside and below the words."""
     y, x = np.mgrid[:540, :960]
-    p = np.asarray(flat.convert("RGB"), float)
-    g = p.mean(axis=2)
-    soft = np.asarray(Image.fromarray(g.astype(np.uint8)).filter(ImageFilter.BoxBlur(12)), float)
-    k = np.clip((g - soft - 5) / 22, 0, 1) * np.clip(1 - np.abs(x - 560) / 420, 0, 1) ** 0.5
-    k = np.round(k * 8) / 8
-    shine = np.dstack([np.clip(p * 1.5 + 50, 0, 255), k * 160]).astype(np.uint8)
-    shine[shine[..., 3] == 0] = 0
-    Image.fromarray(shine[BACK:EDGE]).save(OUT / "shine.png", optimize=True)
     a, f = 0.62 * np.clip((470 - x) / 330, 0, 1) ** 0.8, 0.72 * np.clip((y - 494) / 24, 0, 1)
     a = (1 - (1 - a) * (1 - f)) * 40  # in flat tones, one woven into the next on the pixel grid
     bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
@@ -195,5 +158,4 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     men()
     words()
-    if len(sys.argv) > 2:
-        place(sys.argv[1], sys.argv[2])
+    shade()

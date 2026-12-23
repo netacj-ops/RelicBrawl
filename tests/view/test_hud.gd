@@ -536,6 +536,21 @@ func test_the_game_beat_fades_out_under_the_results() -> void:
 	assert_true(game.call(), "a new win: back")
 
 
+## The coordinator, 2026-12-23: a "2ND OUT" card showed through the win screen as it faded in.
+func test_the_cards_are_gone_before_the_results_come() -> void:
+	assert_eq(Hud.RESULTS_AT, preload("res://view/main.gd").RESULTS_AT)
+	var hud := _hud(2)
+	for c: Array in [[-1, 1.0], [Hud.RESULTS_AT - Hud.BEAT_OUT, 1.0], [Hud.RESULTS_AT - 6, 0.5], [Hud.RESULTS_AT, 0.0]]:
+		hud.game_age = c[0]
+		assert_eq(hud.cards_left(), c[1], "%d frames after the KO" % c[0])
+	hud.banner = "SUDDEN DEATH"
+	assert_eq(hud.cards_left(), 1.0, "a decider: the fight goes on")
+	hud.banner = ""
+	hud.game_age = 60
+	hud.results = true
+	assert_eq(hud.cards_left(), 0.0, "skipped to the results")
+
+
 ## Decision 120: the pop and the shake grow with the hit; they still play out on stepped frames.
 func test_a_bigger_hit_pops_and_shakes_the_meter_more() -> void:
 	var hud := _hud(2)

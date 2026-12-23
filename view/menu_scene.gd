@@ -4,27 +4,23 @@ extends Control
 ## title screen ... but make it better", then "Do menu A"): the title's camera has come down onto the wet stones of the
 ## Causeway, in the same rain. The choices are free-standing letters on the left, the chosen one in bright metal over a
 ## blade; fighters on the right answer it. From the title it glides in (arrive()), and a press counts from its first frame.
-## All its pictures are small ones made for it by tools/art/ui/pack_menu.py: no fighter's sheets are read. View only.
+## All its pictures are small ones made for it by tools/art/ui/pack_menu.py: no fighter's sheets are read. View only. The map, blades, small
+## words, hints and rain it shares with the win screen: view/close_view.gd.
 
 const DIR := "res://art/ui/menu/"
-const PLATE: Texture2D = preload(DIR + "plate.png")
-const SHINE: Texture2D = preload(DIR + "shine.png")
+const PLATE: Texture2D = preload(CloseView.DIR + "causeway.png")
+const SHINE: Texture2D = preload(CloseView.DIR + "causeway_shine.png")
 const SHADE: Texture2D = preload(DIR + "shade.png")
 const WORDS: Texture2D = preload(DIR + "words.png")
-const BLADE: Texture2D = preload(DIR + "blade.png")
 const MEN: Texture2D = preload(DIR + "men.png")
-const SHARP := preload("res://view/sharp_pixels.gdshader")
 
-const OWN_LIGHT := &"own_light"  # on a button: the focus sweep (Tempest.FocusSweep) leaves it alone
-const X := 56.0  # the words' left edge, view px
-const EDGE := 495.0  # the front edge of the bridge's deck on the plate; its back edge lies at 430
+const X := CloseView.X
+const EDGE := CloseView.EDGE
 const STAND := 464.0  # where the fighters stand, midway on the deck: wet stone before them to mirror them
 const FAR := 445.0  # and the ones further back in the mist
 const NOTE_Y := 470.0
 const FOOT_Y := 513.0
-const QUIET := Color("beaaa3")
 const DIM := Color("8d7a77")
-const UNDER := Color("120a0c")
 const ERROR := Color("f0a070")
 
 ## The glide: the title's picture is this one from NEAR times further off, about the point EYE of the screen.
@@ -72,7 +68,7 @@ var _title: TitleScreen = null
 var _place := Node2D.new()
 var _wet := Sprite2D.new()
 var _bolt := [Sprite2D.new(), Sprite2D.new()]
-var _rain := [Weather.new(), Weather.new()]
+var _rain := [CloseView.Rain.new(), CloseView.Rain.new()]
 var _dark := TextureRect.new()
 var _men := Node2D.new()
 var _name := Sprite2D.new()
@@ -93,8 +89,8 @@ var _fade := FADE  # held drawings they are out of the mist
 func _init() -> void:
 	size = StageView.SCREEN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # with SHARP: even pixels at any window size
-	_sharp.shader = SHARP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # with CloseView.SHARP: even pixels at any window size
+	_sharp.shader = CloseView.SHARP
 	for m: ShaderMaterial in [_light, _shimmer]:
 		m.shader = Transition.shader(TitleShine.LIGHT)
 		m.set_shader_parameter("lean", TitleShine.LEAN)
@@ -113,7 +109,7 @@ func _init() -> void:
 	add_child(_dark)
 	_lay(self, _name, WORDS, Rect2(), Vector2.ZERO)
 	_put(_name, "NAME", 62)
-	_lay(self, _blade, BLADE, Rect2(), Vector2.ZERO)
+	_lay(self, _blade, CloseView.BLADE, Rect2(), Vector2.ZERO)
 	_blade.hide()
 	_text.size = size
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -244,8 +240,9 @@ func _glide() -> void:
 	_rain[1].lands = u > 0.99
 	_big.scale = Vector2.ONE * lerpf(1.0, NAME_SIZE, u)
 	_big.position = Vector2(0, 62).lerp(NAME_AT, u)
-	_name.modulate.a = _come(34, 6)
-	_big.modulate.a = 1.0 - _come(38, 6)
+	_big.get_child(1).modulate.a = 1.0 - _come(28, 8)  # THE TEMPEST is set wider there: it goes before the small name takes over, never two at once
+	_big.visible = _t < GLIDE
+	_name.visible = not _big.visible
 	_dark.modulate.a = _come(6, 24)
 	_text.modulate.a = _come(24, 12)
 	if _t >= GLIDE + 4:
@@ -315,7 +312,7 @@ func _strike() -> void:
 	n = 1.0 - pow(1.0 - n, 2.0)
 	var from: Vector2 = _blade_from if _blade_from.x > 0.0 else Vector2(0.0, to.y)
 	var at := from.lerp(to, n).round()
-	_blade.region_rect = Rect2(BLADE.get_width() - at.x, 0, at.x, BLADE.get_height())
+	_blade.region_rect = Rect2(CloseView.BLADE.get_width() - at.x, 0, at.x, CloseView.BLADE.get_height())
 	_blade.position = Vector2(0, at.y - 4.0)
 	var g: float = (_t - maxf(_since, row[3]) - 4.0) / GLINT
 	if g >= 0.0 and g <= 1.0 and not Transition.reduced:
@@ -346,69 +343,22 @@ func _enter() -> void:
 ## The small words, in the pixel letters.
 func _write() -> void:
 	if error != "":
-		_say(X, NOTE_Y, error, ERROR)
+		CloseView.say(_text, X, NOTE_Y, error, ERROR)
 	else:
-		_say(X, NOTE_Y, note, Tempest.CREAM)
+		CloseView.say(_text, X, NOTE_Y, note, Tempest.CREAM)
 	if offline != "":
-		_say(X + 141.0, 376.0, offline, DIM)
+		CloseView.say(_text, X + 141.0, 376.0, offline, DIM)
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue
 		var from: float = b.position.x + 13.0
-		_say(from, FOOT_Y, b.text, Tempest.PLAQUE_INK if b == _on else QUIET)
+		CloseView.say(_text, from, FOOT_Y, b.text, Tempest.PLAQUE_INK if b == _on else CloseView.QUIET)
 		if b == _on:
-			_edge(from - 14.0, from + MapScreen._width(b.text) + 14.0, 533.0)
+			CloseView.edge(_text, from - 14.0, from + MapScreen._width(b.text) + 14.0, 533.0)
 	if code != null and code.is_visible_in_tree():
-		_say(X, 317.0, "Friend's code", Tempest.PLAQUE_INK if code.has_focus() else QUIET)
-		_edge(X, X + 230.0, 374.0)
-	var x := 920.0
-	for h: Array in [["Esc", JOY_BUTTON_A, back_word], ["Enter", JOY_BUTTON_B, "Confirm"]]:
-		x -= MapScreen._width(h[2])
-		_say(x, FOOT_Y, h[2], QUIET)
-		if Menu.on_pad:
-			x -= 24.0
-			_dots(Vector2(x, FOOT_Y - 1.0), h[1])
-		else:
-			x -= MapScreen._width(h[0]) + 10.0
-			_say(x, FOOT_Y, h[0], Tempest.PLAQUE_INK)
-		x -= 22.0
-
-
-func _say(x: float, y: float, text: String, ink: Color) -> void:
-	Tempest.pixels(_text, Vector2(x + MapScreen._width(text) / 2.0, y + 7.0), text.to_upper(), ink, UNDER, 2)
-
-
-## A thin blade from x to `to`, pointed at both ends, a glint in its middle.
-func _edge(x: float, to: float, y: float) -> void:
-	var third: float = roundf((to - x) / 3.0)
-	_text.draw_rect(Rect2(x + 1.0, y + 2.0, to - x, 1), Color(UNDER, 0.75))
-	_text.draw_rect(Rect2(x, y, to - x, 1), Color("e2b26e"))
-	_text.draw_rect(Rect2(x + third / 2.0, y, to - x - third, 1), Color("fff6dc"))
-	_text.draw_rect(Rect2(x + third / 2.0, y + 1.0, to - x - third, 1), Color("d69e54"))
-	_text.draw_rect(Rect2(roundf((x + to) / 2.0) - 3.0, y - 1.0, 6, 1), Color("fff6dc"))
-
-
-## The four buttons on a pad's right, the one meant alight.
-func _dots(at: Vector2, meant: JoyButton) -> void:
-	for d: Array in [[JOY_BUTTON_Y, Vector2(6, 0)], [JOY_BUTTON_X, Vector2(0, 6)], [JOY_BUTTON_B, Vector2(12, 6)], [JOY_BUTTON_A, Vector2(6, 12)]]:
-		for ink: Array in [[Vector2.ONE, UNDER], [Vector2.ZERO, Tempest.PLAQUE_INK if d[0] == meant else Color("7a625e")]]:
-			_text.draw_rect(Rect2(at + d[1] + ink[0] + Vector2(1, 0), Vector2(3, 5)), ink[1])
-			_text.draw_rect(Rect2(at + d[1] + ink[0] + Vector2(0, 1), Vector2(5, 3)), ink[1])
-
-
-## The title's rain, landing on this picture's stones.
-class Weather:
-	extends TitleRain
-
-	var lands := true  # no drops on the stones while the picture still comes nearer
-	const STONES := Rect2(0, 434, 960, 58)
-
-	func _draw() -> void:
-		if depth == Depth.FRONT and lands:
-			for k in 34:
-				_drop(k, 0, 2, STONES, 0.75)
-		for l: Array in LAYERS.get(depth, []):
-			_layer(l[0], l[1], l[2], l[3] + l[4] * _wind.x)
+		CloseView.say(_text, X, 317.0, "Friend's code", Tempest.PLAQUE_INK if code.has_focus() else CloseView.QUIET)
+		CloseView.edge(_text, X, X + 230.0, 374.0)
+	CloseView.hints(_text, 920.0, FOOT_Y, back_word)
 
 
 ## One fighter on the stones, in his own drawings and the Causeway's light, with his mirror image before him.
@@ -490,9 +440,4 @@ class Man:
 		if _cell < 0 or _who[4] > 0.0:
 			return
 		var c: Array = MenuScene.cut("men").cells[_cell]
-		var low: float = c[6]
-		var deep: float = EDGE - position.y - low
-		for r in range(0, int(deep), 2):
-			var row: float = c[1] + c[5] + low - r - 2.0
-			var a: float = _k * (1.0 - r / deep) * (0.34 if hash(r / 2) % 3 == 0 else 0.5)
-			draw_texture_rect_region(MEN, Rect2(-c[4], low + r, c[2], 2), Rect2(c[0], row, c[2], 2), Color(0.8, 0.62, 0.6, a))
+		CloseView.mirror(self, MEN, Rect2(c[0], c[1], c[2], c[3]), -Vector2(c[4], c[5]), c[6], EDGE - position.y, 1.0, _k)

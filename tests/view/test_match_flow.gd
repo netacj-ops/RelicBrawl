@@ -130,7 +130,7 @@ func test_match_over_is_sent_once_with_the_numbers() -> void:
 	assert_eq(s.seats.size(), 2)
 	assert_eq([s.seats[0].seat, s.seats[0].place, s.seats[0].kos, s.seats[0].dealt, s.seats[0].cpu], [0, 1, 1, 88, false])
 	assert_eq([s.seats[1].place, s.seats[1].falls, s.seats[1].taken, s.seats[1].cpu, s.seats[1].fighter], [2, 1, 88, true, game.sim.fighter_names[1]])
-	assert_string_contains(_labels(game.results), "Dealt 88 %   Taken 0 %", "the results show them")
+	assert_string_contains(_labels(game.results), "Damage\n88\n", "the results show them")
 	assert_string_contains(_labels(game.results), "Time 0:0")
 	game._confirm()
 	assert_eq(game.stats.dealt[0], 0, "a rematch counts from none")
@@ -156,7 +156,7 @@ func test_first_to_two_is_a_set() -> void:
 	_end(game, [1])
 	assert_eq(Array(game.wins), [2, 1, 0, 0])
 	assert_string_contains(_labels(game.results), "wins the set")
-	assert_eq(game.results._buttons[0].text, "Again", "the set is won: the usual buttons")
+	assert_eq(game.results._buttons[0].text, "Rematch", "the set is won: the usual buttons")
 	_tick(game, 20)
 	assert_eq(Array(game.wins), [2, 1, 0, 0], "a win is counted once")
 	game._confirm()
@@ -267,7 +267,7 @@ func test_a_time_ties_results_keep_the_score() -> void:
 	_tick(game, 5 + Main.RESULTS_AT)
 	assert_true(game.sim.rules.sudden)
 	_end(game, [1])
-	assert_string_contains(_labels(game.results), "Score +2")
+	assert_string_contains(_labels(game.results), "Score\n+2")
 	await wait_process_frames(1)
 
 

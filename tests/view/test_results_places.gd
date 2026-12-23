@@ -80,7 +80,7 @@ func test_the_results_take_no_confirm_until_the_reveal_ends() -> void:
 	watch_signals(screen)
 	await wait_frames(10)
 	var buttons: Array = screen.find_children("*", "Button", true, false)
-	assert_eq(buttons.size(), 3, "Again, Choose a stage, Change fighters")
+	assert_eq(buttons.size(), 5, "Rematch, Change fighters, Stages, Menu, Details")
 	for b: Button in buttons:
 		assert_true(b.disabled, "%s: locked during the reveal" % b.text)
 	var enter := InputEventKey.new()
@@ -127,19 +127,20 @@ func test_a_match_the_clock_ended_shows_the_damage_that_decided_it() -> void:
 	sim.frame = sim.time_frames
 	sim.fighters[0].percent = 11600
 	var said: Array = _rows_said(sim)
-	assert_true(said.any(func(t: String) -> bool: return t.contains("Stocks 3     11.6%")), str(said))
-	assert_true(said.any(func(t: String) -> bool: return t.contains("Stocks 3     0.0%")), str(said))
+	assert_true(said.any(func(t: String) -> bool: return t == "At 11.6%"), str(said))
+	assert_true(said.any(func(t: String) -> bool: return t == "At 0.0%"), str(said))
 	assert_false(_rows_said(_sim(2)).any(func(t: String) -> bool: return t.contains("%")), "only on the clock")
 	said = _rows_said(sim, {"stats": MatchStats.new()})  # as the game makes it
-	assert_true(said.any(func(t: String) -> bool: return t.contains("SD 0   At 11.6%") and t.contains("Dealt")), str(said))
+	assert_true(said.any(func(t: String) -> bool: return t == "At 11.6%"), str(said))
+	assert_has(said, "Damage")
 	var rules := MatchRules.new()
 	rules.mode = MatchRules.Mode.TIME
 	var timed := Sim.new(2, 1, 3, null, null, PackedStringArray(), "", 0, rules)
 	timed.frame = timed.time_frames
 	timed.score[0] = 2
 	said = _rows_said(timed, {"stats": MatchStats.new()})
-	assert_true(said.any(func(t: String) -> bool: return t.contains("Score +2")), str(said))
-	assert_false(said.any(func(t: String) -> bool: return t.contains("   At ")), "a Time match goes by its score")
+	assert_has(said, "+2")
+	assert_false(said.any(func(t: String) -> bool: return t.begins_with("At ")), "a Time match goes by its score")
 
 
 func _rows_said(sim: Sim, extra := {}) -> Array:
@@ -195,13 +196,17 @@ func test_the_fullest_results_stay_on_the_screen() -> void:
 		ResultsScreen.more = [["Save replay", func() -> void: pass]]
 		var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, colours, 3, false, PackedStringArray(), [] as Array[bool], [],
 			{"stats": stats, "frames": 60 * 83, "header": "Set 1 - 0"}))
-		ResultsScreen.next_label = "Again"
+		ResultsScreen.next_label = "Rematch"
 		ResultsScreen.notes = PackedStringArray()
 		ResultsScreen.more = []
 		await wait_process_frames(3)
-		var plate: Control = screen.find_children("*", "PanelContainer", true, false)[0]
-		assert_lt(plate.get_rect().end.x, StageView.SCREEN.x, "%d fighters: its right edge" % n)
-		assert_lt(plate.get_rect().end.y, StageView.SCREEN.y, "%d fighters: its foot" % n)
+		assert_eq(screen.men.size(), n, "everybody is there")
+		var words: Array = screen.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l is CloseView.Small or l.get_parent() in screen._parts)
+		for part: Control in words + screen._buttons:
+			assert_between(part.get_global_rect().end.y, 0.0, StageView.SCREEN.y, "%d fighters: %s, its foot" % [n, part.text])
+		var foot: Control = screen._buttons[0].get_parent()
+		assert_lt(foot.get_global_rect().end.x, 740.0, "%d fighters: the choices end before the hints" % n)
+		assert_true(foot.get_global_rect().position.y >= screen._details.get_global_rect().end.y, "the two rows do not overlap")
 
 
 ## Smash plan 4.3: a time match places by the score; with teams the winner's mate comes before the losers.
@@ -243,17 +248,23 @@ func test_the_rows_show_the_numbers_and_the_extras() -> void:
 	ResultsScreen.more = [["Save replay", func() -> void: pressed[0] += 1]]
 	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(two, colours, 3, false, PackedStringArray(), [] as Array[bool], [],
 		{"stats": stats, "frames": 60 * 83, "header": "Set 1 - 0"}))
-	ResultsScreen.next_label = "Again"
+	ResultsScreen.next_label = "Rematch"
 	ResultsScreen.notes = PackedStringArray()
 	ResultsScreen.more = []
 	var text: String = _labels(screen)
-	assert_string_contains(text, "Stocks 3   KOs 2   Falls 0   SD 0\nDealt 141 %   Taken 62 %", "the winner's two lines")
-	assert_string_contains(text, "Stocks 0   KOs 0   Falls 1   SD 0\nDealt 62 %   Taken 141 %")
+	assert_eq(screen._numbers([1, 0, 3, 0], null), [["KOs", "2"], ["Damage", "141"], ["Stocks", "3"], ["Falls", "0"], ["Self-KOs", "0"], ["Taken", "62"]], "the winner's")
+	assert_eq(screen._numbers([2, 1, 0, 3], null).map(func(p: Array) -> String: return p[1]), ["0", "62", "0", "1", "0", "141"])
+	assert_string_contains(text, "KOs\n2\nDamage\n141\nStocks\n3\n0\n62\n0\n", "the first page")
+	assert_eq(screen._pages.map(func(p: Control) -> bool: return p.visible), [true, false], "the rest waits behind Details")
+	screen._details.pressed.emit()
+	assert_eq(screen._pages.map(func(p: Control) -> bool: return p.visible), [false, true])
+	screen._details.pressed.emit()
+	assert_eq(screen._pages.map(func(p: Control) -> bool: return p.visible), [true, false], "and back")
 	assert_eq(text.find("KO'd:"), -1, "with two fighters the KO list only repeats the falls")
 	assert_string_contains(text, "Time 1:23      Set 1 - 0")
 	assert_string_contains(text, "New best time")
 	var words: Array = screen._buttons.map(func(b: Button) -> String: return b.text)
-	assert_eq(words, ["Next match", "Choose a stage", "Change fighters", "Save replay"])
+	assert_eq(words, ["Next match", "Stages", "Change fighters", "Save replay", "Menu", "Details"])
 	screen._buttons[3].pressed.emit()
 	assert_eq(pressed[0], 1, "an extra button calls what it was given")
 	var three := Sim.new(3, 1, 3, null, null, PackedStringArray(["gladiator", "ronin", "knight"]))
@@ -262,12 +273,30 @@ func test_the_rows_show_the_numbers_and_the_extras() -> void:
 	var wide: ResultsScreen = add_child_autofree(ResultsScreen.new(three, colours, 3, false, PackedStringArray(), [] as Array[bool], [], {"stats": stats}))
 	assert_string_contains(_labels(wide), "KO'd: ", "three fighters: whom he KO'd")
 	assert_eq(_labels(wide).find("Time "), -1, "no time given: none shown")
-	assert_eq(wide._buttons[0].text, "Again", "and the usual first button")
-	assert_eq(ResultsScreen.stat_lines(stats, [1, 0, 3, 0], PackedStringArray(["gladiator", "ronin"]), PackedInt32Array([2, -2])),
-		"Score +2   KOs 2   Falls 0   SD 0\nDealt 141 %   Taken 62 %", "a time match: the score first, no stocks")
+	assert_eq(wide._buttons[0].text, "Rematch", "and the usual first button")
+	assert_eq(screen._numbers([1, 0, 3, 0], PackedInt32Array([2, -2]))[2], ["Score", "+2"], "a time match: the score, no stocks")
 	var team := _sim(2)
 	team.fighters[1].lives = 0
 	team.rules.teams = PackedInt32Array([1, 0])
 	var plate: ResultsScreen = add_child_autofree(ResultsScreen.new(team, colours, 3, false))
 	assert_string_contains(_labels(plate), "TEAM B WINS", "teams: the header names the team")
-	assert_string_contains(_labels(plate), "Falls 3", "no stats given: the old row")
+	assert_string_contains(_labels(plate), "Falls\n0\n3", "no stats given: what the match itself knows")
+
+
+## The win screen of 23 Dec: every map has its picture and its dark, a pose goes on breathing, what the HUD under it says is said on it.
+func test_the_win_screen_on_every_map() -> void:
+	for id in StageView.IDS:
+		assert_true(ResourceLoader.exists(CloseView.DIR + id + ".png"), id)
+		assert_true(ResultsScreen.LOOK.has(id), id)
+	for who: String in ["chief", "huscarl", "monk", "shinobi", "knight"]:
+		var a: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who])).anims.victory
+		var key: String = who + "/victory"
+		assert_eq(ResultsScreen.pose_tick(a, key, 5), 5, "once through")
+		for t in range(int(a.len), int(a.len) + 400, 7):
+			var tick: int = ResultsScreen.pose_tick(a, key, t)
+			assert_between(tick, int(a.at[ResultsScreen.BREATH.get(key, [a.at.size() - 1])[0]]), int(a.len) - 1, "%s: then only its last drawings" % who)
+	var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(_sim(2), [Color.RED, Color.BLUE] as Array[Color], 3, true, PackedStringArray(), [] as Array[bool], [], {"stage": "quay"}))
+	screen.tell("Press Esc or Back again to leave", "Room code:  ABCD")
+	assert_string_contains(_labels(screen), "Press Esc or Back again to leave")
+	assert_false(screen._menu.visible, "online Leave is the menu")
+	await wait_process_frames(3)

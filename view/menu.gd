@@ -135,7 +135,7 @@ func _line(on: Control, text: String, where: Rect2, pressed: Callable) -> Button
 		left = text
 		pressed.call())
 	b.self_modulate.a = 0.0
-	b.set_meta(MenuScene.OWN_LIGHT, true)
+	b.set_meta(CloseView.OWN_LIGHT, true)
 	b.clip_text = true
 	b.add_theme_font_size_override("font_size", 8)  # never taller than its line
 	b.position = where.position

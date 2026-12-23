@@ -44,6 +44,7 @@ const COUNT_EMBER := true  # the ember sheet behind each numeral; drop it if the
 const GAME_BEAT := true  # "GAME" 12 frames after the final KO, the winner's name 30 after (46); off: the old band
 const GAME_AT := 12
 const NAME_AT := 42
+const RESULTS_AT := 150  # game_age as the results open (view/main.gd RESULTS_AT): the cards have faded out by then, so none shows through them
 const BEAT_OUT := 12  # ticks the GAME beat fades out over as the results fade in, not cut in one frame
 const POP := 0.25  # a numeral or GAME pops in at 1.25x and settles to 1.0 over POP_FRAMES
 const POP_FRAMES := 8
@@ -144,6 +145,11 @@ func _init() -> void:
 func show_message(text: String, frames := 120) -> void:
 	_message = text
 	_message_left = frames
+
+
+## That line while it shows, else "": the results lie over this screen and say it for it (ResultsScreen.tell).
+func message() -> String:
+	return _message if _message_left > 0 else ""
 
 
 ## Once per physics frame, after the sim stepped (or not, when paused).
@@ -545,7 +551,7 @@ func _paint() -> void:
 		_canvas.draw_rect(r, Color(Tempest.INK, BAND_ALPHA))  # soft: no rule along it
 	for i in (0 if lobby else sim.fighters.size()):
 		_tag(i)  # under the meters: a fighter low on the screen has his tag where they stand
-	for i in (sim.fighters.size() if look == "" and not lobby else 0):
+	for i in (sim.fighters.size() if look == "" and not lobby and cards_left() > 0.0 else 0):
 		_meter(i)
 	for i in (sim.fighters.size() if look == "" and not lobby else 0):
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
@@ -678,13 +684,20 @@ func _fit(s: String) -> int:
 	return size
 
 
+## How much of the cards is left: they fade out over the last BEAT_OUT frames before the results, not before a sudden death.
+func cards_left() -> float:
+	if results:
+		return 0.0
+	return 1.0 if game_age < 0 or banner != "" else clampf(float(RESULTS_AT - game_age) / BEAT_OUT, 0.0, 1.0)
+
+
 func _meter(i: int) -> void:
 	var f: Fighter = sim.fighters[i]
 	var box: Rect2 = card(i)
 	var lost: int = lost_age(i) if STOCK_LOSS else -NEVER
 	if lost < NUDGE_FRAMES:  # the card dips 2 px as the stock goes, and eases back
 		box.position.y += roundf(2.0 * (NUDGE_FRAMES - lost) / NUDGE_FRAMES)
-	_alpha = _fade[i] if _fade.size() > i else 1.0
+	_alpha = (_fade[i] if _fade.size() > i else 1.0) * cards_left()
 	var out: bool = f.state == Fighter.State.OUT
 	var dim: float = 0.4 if out else 1.0
 	var hit: float = float(shake_left(i)) / SHAKE_FRAMES  # 1 as a hit lands, then 0
