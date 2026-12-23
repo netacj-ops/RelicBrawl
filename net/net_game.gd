@@ -30,7 +30,10 @@ const OPEN_MS := 15000  # after the first Again the others have this long to ope
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
 const READ_MS := 10000  # and then the new fighters' art this long to be read
 const PING := 2
-const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
+const TICK_WAIT_MS := 17  # the old reading (lowest_ping off): the smoothed mean less a tick's wait at each end
+static var lowest_ping := true  # the switch back, should rooms feel worse with it
+const PING_KEEP := 8  # a ping waits for a drawn frame at each end before it is read, long on a slow page: the lowest of
+# this many (4 s) waited least and is the link's own round trip, at any frame rate (the 4-player lag hunt, 23 Dec)
 const PONG := 3
 const HIDDEN := "This window was hidden too long, so you dropped out"
 
@@ -69,7 +72,8 @@ var _frozen: Dictionary = {}  # seat -> true: being dropped, his packets are no 
 var _drops: Dictionary = {}  # in charge only: seat being dropped -> {seat: [known, tail]} answers so far
 var _told: Dictionary = {}  # frozen seat -> the seat in charge that was told about it
 var _heard: Dictionary = {}  # seat -> when his last packet came, ms
-var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
+var _pings: Dictionary = {}  # seat -> round trip, ms: the lowest of his last PING_KEEP
+var _ping_log: Dictionary = {}  # seat -> those round trips, oldest first
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
 var _has: Dictionary = {}  # and guest seat -> the fighters he has read
@@ -293,7 +297,7 @@ func _to_lobby() -> void:
 	rules.teams = _room_teams.duplicate()
 	fighters = PackedStringArray()
 	names = PackedStringArray()
-	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings]:
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings, _ping_log]:
 		told.clear()
 	_forget_choice()
 	_reopened = false
@@ -787,9 +791,14 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 		if data.decode_u8(0) == PING:
 			net.send(seat, _stamp(PONG, data.decode_u32(1)))
 		elif data.decode_u8(0) == PONG:
-			var rtt: int = maxi(((Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF) - TICK_WAIT_MS, 0)
+			var rtt: int = (Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF
 			if rtt < 5000:
-				_pings[seat] = rtt if not _pings.has(seat) else (_pings[seat] * 3 + rtt) / 4
+				var kept: Array = _ping_log.get_or_add(seat, [])
+				kept.append(rtt)
+				if kept.size() > PING_KEEP:
+					kept.remove_at(0)
+				var old: int = maxi(rtt - TICK_WAIT_MS, 0)
+				_pings[seat] = kept.min() if lowest_ping else old if not _pings.has(seat) else (_pings[seat] * 3 + old) / 4
 				ping_ms = 0
 				for other in net.peers():
 					ping_ms = maxi(ping_ms, _pings.get(other, 0))

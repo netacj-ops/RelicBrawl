@@ -841,16 +841,25 @@ func test_a_silent_newcomer_does_not_hold_the_rematch() -> void:
 	silent.close()
 
 
-## Review bot-net #12: a ping waits up to a tick at each end to be read (17 ms on average): that is taken off, so the
-## lobby's "good" and the input delay's steps go by the link itself.
-func test_the_ping_leaves_out_the_tick_waits() -> void:
+## A ping waits for a drawn frame at each end to be read, so a slow page read a 2 ms wire as 170 ms and gave the room
+## 3 frames of input delay (gate8_last.log). The lowest of the last 8 waited least: the link itself.
+func test_the_ping_is_the_lowest_of_the_last_eight() -> void:
 	_open(2)
 	var g: NetGame = _games[0]
+	g._pings.clear()
+	g._ping_log.clear()
+	for waited: int in [170, 160, 42, 180, 175]:  # a slow page: one ping in five was read almost at once
+		g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - waited), false)
+	assert_between(g._pings[1], 42, 44)
+	assert_between(g.ping_ms, 42, 44, "and the input delay goes by it")
+	for i in NetGame.PING_KEEP:  # the line really got worse: after 8 pings the old low one is forgotten
+		g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - 120), false)
+	assert_between(g._pings[1], 120, 122)
+	NetGame.lowest_ping = false  # the switch back: the smoothed mean less the tick waits, as before
+	g._pings.erase(1)
 	g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - 52), false)
 	assert_between(g._pings[1], 35, 36)
-	g._pings.clear()
-	g._read(1, NetGame._stamp(NetGame.PONG, Time.get_ticks_msec() - 5), false)
-	assert_eq(g._pings[1], 0, "never below 0")
+	NetGame.lowest_ping = true
 
 
 ## Only the picked fighters' art is read (twenty fighters do not fit in memory): the host tells everyone who is picked,
