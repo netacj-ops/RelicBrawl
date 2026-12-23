@@ -5,6 +5,7 @@ extends Node2D
 ## In stock it starts with the launch, and only if the flight ahead ends over a line whatever anybody presses
 ## (flight()); else the KO plays as ever. In stamina the blow is the KO. Online the answer is read from a confirmed
 ## state, the same for all; until then the loser is only held in the freeze: nothing shown is ever taken back.
+## A blow that was to get it and could not promise it gets it at the line, once he is over it: he bursts back into the view.
 ## The KO that ends the match gets it all: the stop, the dark, the slow beat, the camera. While others fight on, one of
 ## `others` shows it at full speed, disturbs nobody, and what lies about fades.
 
@@ -44,6 +45,7 @@ const PALE := 0.5  # what stays on the floor then: the fighters stay clear on it
 const TEXEL := 0.4432  # game px a drawn px of blood is: the fighters' own
 const LEAN := 0.51  # the drops are drawn flying up by this
 const SPLASH := 5  # frames a landed drop's splash stands before only its spot is left
+const IN := 14.0  # world px inside the view's edge: the middle of one who bursts at the line
 const DARK := 0.72  # the stage's dim in the freeze
 const TILT := 0.038  # radians the view leans into the blow before it breaks
 const JERK := 8.0  # world px the view is thrown along the blow as it does
@@ -55,6 +57,7 @@ const WAYS := {
 	"down": [[7.0, 2.0, 2.0, 1.0, false], [4.0, 7.0, 2.0, 1.5, false], [9.0, 3.0, 3.0, 1.2, true]],
 	"crush": [[9.0, 0.0, 4.0, 1.0, false], [6.0, 0.0, 7.5, 1.5, false], [11.0, 0.0, 3.0, 1.2, true]],
 	"torn": [[9.0, 3.0, 3.0, 1.0, false], [6.0, 8.0, 4.0, 1.4, false], [8.0, 2.0, 6.5, 1.2, true]],
+	"line": [[4.0, 12.0, 2.0, 1.0, false], [5.0, 9.0, 4.0, 1.4, false], [6.0, 11.0, 3.0, 1.2, true]],
 }
 
 ## How near anybody could get, by the most there is in content/ (tests/core/test_finisher.gd): no blow lands sooner after
@@ -74,6 +77,7 @@ static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two ce
 static var _art := {}  # file -> picture: about 1 MB for all fighters, kept
 var fx: Effects
 var _blow: Dictionary = {}  # the last heavy blow on a last life: {who, by, f, across, torn, next: the state to read next}
+var _due := {}  # fighter -> his _blow, if the last one on his last life was to get it: at the line, if not before
 var _burst_at := -1  # the frame of this match's burst, kept after the show for wait()
 var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, face, node, done, flown, clock, chunks, bits, drops, sprays, marks}
 var _shown := 0  # frames since it opened, as last placed
@@ -204,7 +208,7 @@ static func flight(sim: Sim, state: PackedInt64Array, t: int, most := SURE) -> i
 static func _flight(sim: Sim, t: int, most: int) -> int:
 	var f: Fighter = sim.fighters[t]
 	var stage: Stage = sim.stage
-	if sim.finish_hold > 0 or sim.fighters.any(func(g: Fighter) -> bool: return g.shot != 0 and g.lives > 0):
+	if sim.finish_hold > 0 or sim.fighters.any(func(g: Fighter) -> bool: return g.shot != 0 and g.shot_left >= 0 and g.lives > 0):
 		return -1
 	var way := PackedVector2Array()  # t, frame by frame
 	f._probe = true
@@ -293,6 +297,7 @@ static func _falls_in(g: Fighter, stage: Stage) -> int:
 
 func clear() -> void:
 	_blow = {}
+	_due = {}
 	_burst_at = -1
 	_grip = -1
 	_hushed = -1
@@ -316,6 +321,9 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 	if not on:
 		return
 	for e in events:
+		if e.type == "ko":
+			_crossed(e, sim)
+			continue
 		if not e.type in ["hit", "throw"] or int(e.kb) <= 0 or Training.on or sim.rules.mode == MatchRules.Mode.TIME:
 			continue
 		var t: int = int(e.target)
@@ -324,22 +332,42 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 				one._blow = {}
 				if not one._show.is_empty() and not one._show.sure:
 					one._stop()
+		_due.erase(t)
 		if sim.fighters[t].lives > 1 or not drawn().has(fx._kind(t)) or has(t) or not rolls(e, sim):
 			continue
-		var to: Finisher = self
-		if not last(sim, t):
-			if not others.has(t):
-				others[t] = Finisher.new()
-				others[t].fx = fx
-				others[t].boss = self
-				others[t].floor_blood = floor_blood
-				add_child(others[t])
-			to = others[t]
+		var to: Finisher = _whose(t, sim)
 		to._struck_down(e, sim)
+		_due[t] = to._blow
 	for one: Finisher in others.values():
 		one._on(events, sim, confirmed, state_of, dress)
 	_on(events, sim, confirmed, state_of, dress)
 	floor_blood.pale = move_toward(floor_blood.pale, 1.0 if not _show.is_empty() or others.values().any(func(one: Finisher) -> bool: return one._show.get("flown", FADE) < FADE) else PALE, 0.01)
+
+
+## Who shows fighter t's end: this one the match's last, else one of `others`.
+func _whose(t: int, sim: Sim) -> Finisher:
+	if last(sim, t):
+		return self
+	if not others.has(t):
+		others[t] = Finisher.new()
+		others[t].fx = fx
+		others[t].boss = self
+		others[t].floor_blood = floor_blood
+		add_child(others[t])
+	return others[t]
+
+
+## His last life went over a line, by a blow that was to get it and could not promise it: he bursts there, and back into the view.
+func _crossed(e: Dictionary, sim: Sim) -> void:
+	var t: int = int(e.player)
+	if not _due.has(t) or not e.line is int or int(e.lives) > 0 or int(e.get("attacker", -1)) < 0 or has(t):
+		return
+	var over := Vector2(float(e.x), float(e.y)) / Fighter.SUB
+	var view: Rect2 = fx.view.grow(-IN)
+	var at: Vector2 = over.clamp(view.position, view.end)
+	_whose(t, sim)._blow = _due[t].merged({f = int(e.get("f", sim.frame - 1)), line = at + Vector2(0, Fighter.HEIGHT_PX / 2.0), torn = true, above = false,
+		way = (view.get_center() - at).normalized()}, true)
+	_due.erase(t)
 
 
 ## The blow e may be one: what its show needs to know of it.
@@ -356,7 +384,7 @@ func _struck_down(e: Dictionary, sim: Sim) -> void:
 
 func _on(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable, dress: Callable) -> void:
 	if not _blow.is_empty():
-		if sim.rules.mode == MatchRules.Mode.STAMINA:
+		if sim.rules.mode == MatchRules.Mode.STAMINA or _blow.has("line"):
 			_spent(sim, confirmed, dress)
 		else:
 			_launched(sim, confirmed, state_of, dress)
@@ -389,7 +417,7 @@ func _on(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callable
 func _freeze(sim: Sim, confirmed: int) -> void:
 	_grip = -1
 	var one: Dictionary = _show if not _show.is_empty() else _blow
-	if one.is_empty():
+	if one.is_empty() or one.has("line"):  # there nothing stops
 		return
 	if not _show.is_empty() and sim.frame < int(_show.open):
 		_grip = sim.frame - int(_show.f)
@@ -445,7 +473,7 @@ func stained(i: int) -> float:
 	var much := 0.0
 	for one: Finisher in others.values():
 		much = maxf(much, one.stained(i))
-	if _show.is_empty() or i != _show.by or _show.done != 2 or _show.flown <= SLOW_FROM:
+	if _show.is_empty() or _show.has("line") or i != _show.by or _show.done != 2 or _show.flown <= SLOW_FROM:
 		return much
 	return maxf(much, 1.0 if boss == null else clampf(float(GONE - _show.flown) / (GONE - FADE_BLOOD), 0.0, 1.0))
 
@@ -460,7 +488,7 @@ static func clock(n: float) -> float:
 	return n - clampf(n - SLOW_FROM, 0.0, SLOW) * (1.0 - PACE)
 
 
-## Stamina: the blow took the last HP, so it is the KO and the sim stands still.
+## Stamina: the blow took the last HP, so it is the KO and the sim stands still. At a line: he is over it on frame _blow.f.
 func _spent(sim: Sim, confirmed: int, dress: Callable) -> void:
 	var out: bool = sim.fighters[_blow.who].out_frame == _blow.f and sim.fighters[_blow.who].lives <= 0
 	if not out:
@@ -468,8 +496,13 @@ func _spent(sim: Sim, confirmed: int, dress: Callable) -> void:
 		_stop()  # it was only a guess, and only the freeze was shown
 		return
 	if _show.is_empty():
-		_begin(sim, _blow.f + 1 + (FREEZE if boss == null else maxi(int(_blow.lag), 0 if confirmed == FightCamera.OFFLINE else HELD)), 0, dress)
-		_show.hp = true
+		if _blow.has("line"):
+			_begin(sim, sim.frame, 0, dress)  # online too: a KO is heard once it is final
+			_show.at = _blow.line
+			_show.face = -1.0 if _blow.way.x < 0.0 else 1.0
+		else:
+			_begin(sim, _blow.f + 1 + (FREEZE if boss == null else maxi(int(_blow.lag), 0 if confirmed == FightCamera.OFFLINE else HELD)), 0, dress)
+			_show.hp = true
 	if confirmed >= _blow.f:
 		_show.sure = true
 		_blow = {}
@@ -564,6 +597,11 @@ func middle() -> Vector2:
 	return Vector2.INF if _show.is_empty() or _show.at == Vector2.INF else _show.at - Vector2(0, Fighter.HEIGHT_PX / 2.0)
 
 
+## True while the view stays as it was when he went over the line: he bursts at its edge.
+func stays() -> bool:
+	return _show.has("line")
+
+
 ## True until the slow beat is over: the camera stays close.
 func close(sim: Sim) -> bool:
 	return middle() != Vector2.INF and sim.frame < int(_show.open) + _part_at() + SLOW_FROM + SLOW
@@ -645,7 +683,7 @@ func _crushed(sim: Sim) -> void:
 func _part(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
-	var kind: String = "crush" if _show.flat >= 0 else "torn" if _show.torn else "across" if _show.across else "down"
+	var kind: String = "crush" if _show.flat >= 0 else "line" if _show.has("line") else "torn" if _show.torn else "across" if _show.across else "down"
 	var way: Array = WAYS[kind][dice.randi() % 3]
 	var hard: float = float(_show.force) * sqrt(100.0 / sim.fighters[_show.who]._t.weight)
 	var own: Dictionary = _show.own
