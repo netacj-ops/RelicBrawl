@@ -1,4 +1,4 @@
-{"version": 1, "fighter": "ronin", "scale": 2, "art_hash": "d0f97e3892dfe8b5cdf849f3611cd62112d06a37", "parts": ["body", "legs", "head", "arm", "leg_back"], "radii": [14, 12, 12, 8, 10],
+{"version": 1, "fighter": "ronin", "scale": 2, "art_hash": "70ef72574c18815b2234b043126b24e6871d6254", "parts": ["body", "legs", "head", "arm", "leg_back"], "radii": [14, 12, 12, 8, 10],
  "anims": {
   "idle": {"at": [0], "len": 64, "static": true, "cells": [
    {"hurt": [[2, -29, 0, -53, 0], [-3, -15, 2, -29, 1], [0, -53, 3, -69, 2]], "box": [-15, -81, 16, -3], "blade": null, "sweep": []}

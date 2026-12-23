@@ -59,6 +59,7 @@ FAINT = {  # half as strong: his somersault
     "double_jump": ["~1f 2f 3l 4b 5b 6b 7u 8u 9f", "~1b 2b 3u 4f 5f 6f 7l 8b 9b"],
 }
 PLACES = {"ledge_attack": ((256, 208), (112, 192), np.array([5.0, -112.0]))}  # he ends up on the ledge, high over his ground point
+SPIN = (256, 160), (112, 80)     # the axe in flight turns round its own middle: as much room under it as over it
 USUAL = SIZE, ANCHOR, PIVOT
 CLUB = {  # the ancestor's, a pale ramp: the club's point by hand (redesigns/chief/FX_PLAN.md 63, 64)
     "anc_fsmash": ["2=-42,-88 3=-20,-85 4=23,-83 5=44,-82 6=63,-53 7=47,-13"],
@@ -225,10 +226,12 @@ def main(only):
         if m not in ATTACKS:
             man["slash"][m]["any"] = True  # shown outside an attack too (view/frame_player.gd)
     SIZE, ANCHOR, PIVOT = USUAL
-    if not only and WHO == "chief":
+    if WHO == "chief" and (not only or "axe_spin" in only):
+        SIZE, ANCHOR = SPIN
         cs = spin(steel)
         wrap_slash.sheet(cs)[0].save(out / "axe_spin.png")
         man["slash"]["axe_spin"] = {"file": "axe_spin.png", "cell": list(SIZE), "anchor": list(ANCHOR), "frames": len(cs), "ticks": 2, "start": 0, "any": True}
+        SIZE, ANCHOR, PIVOT = USUAL
     (out / "slash.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")
     wrap_slash.crop(out)  # the empty space off every sheet
     print("AXE TRAILS OK", {m: (e["start"], e["frames"]) for m, e in man["slash"].items()})

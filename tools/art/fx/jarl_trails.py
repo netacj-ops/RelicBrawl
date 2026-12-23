@@ -48,6 +48,7 @@ SWINGS = {
     "grab_dash": (LIGHT, ["2=20,-40 3=46,-58 4=54,-53"]),
     "grab_pivot": (LIGHT, ["3=7,-43 4=21,-57 5=32,-55"]),
 }
+at.PLACES = {"getup_attack": ((256, 200), (112, 144), at.PIVOT)}  # his low sweep swings out under the usual cell
 at.FAINT = {  # half as strong: his second jump
     "double_jump": ["~2a 3a 4a"],  # his rise; after it the axe stays low at his side
 }

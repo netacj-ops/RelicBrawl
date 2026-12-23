@@ -117,11 +117,11 @@
    "file": "usmash.png",
    "cell": [
     87,
-    60
+    77
    ],
    "anchor": [
     37,
-    144
+    161
    ],
    "frames": 7,
    "ticks": 1,
@@ -187,11 +187,11 @@
    "file": "uair.png",
    "cell": [
     107,
-    77
+    99
    ],
    "anchor": [
     53,
-    144
+    166
    ],
    "frames": 8,
    "ticks": 1,
