@@ -152,6 +152,51 @@ func test_the_reverse_turns_him_and_his_speed() -> void:
 		assert_eq([f.facing, signi(f.vx)], [-1, -1] if late <= 4 else [1, 1], "%d frames in, from %d" % [late, was])
 
 
+## A special that is another move in the air turns there too; the move that a second press goes on to does not.
+func test_the_reverse_of_a_special_that_is_another_in_the_air() -> void:
+	var m := _moves(func(d: Dictionary) -> void:
+		d.specials.dspecial["air"] = "drop"
+		d.specials["drop"] = {"kind": "special", "len": 40, "iasa": 40, "drift": 50, "next": "again", "next_from": 2, "next_from_whiff": 2, "hitboxes": []})
+	for late: int in [1, 4, 6]:
+		var sim := _sim(240, 340, m)
+		var f: Fighter = _air(sim, 80)
+		f.vx = 400
+		_step(sim, _in(SP, 0, 127))
+		_step(sim, N, late - 1)
+		_step(sim, _in(0, -127))
+		assert_eq([f._now().name, f.facing, signi(f.vx)], ["drop", -1, -1] if late <= 4 else ["drop", 1, 1], "%d frames in" % late)
+	var sim := _sim(240, 340, m)
+	var f: Fighter = _air(sim, 80)
+	_step(sim, _in(SP, 0, 127))
+	_step(sim, N, 4)
+	_step(sim, _in(SP))
+	_step(sim, _in(0, -127), 3)
+	assert_eq([f._now().name, f.facing], ["again", 1])
+
+
+func test_every_fighters_air_specials_can_be_reversed() -> void:
+	for c: Array in [["huscarl", 127, 0, "airleap"], ["monk", 0, 127, "dive"], ["knight", 0, 127, "plunge"], ["shinobi", 0, 0, "nspecial_air"],
+			["shinobi", 127, 0, "throw_air"], ["shinobi", 0, 127, "toss_air"], ["shinobi", 0, -127, "uspecial_air"]]:
+		var sim := Sim.new(2, 1, 99, Tuning.new(), null, PackedStringArray([c[0], "gladiator"]))
+		sim.start_left = 0
+		var f: Fighter = sim.fighters[0]
+		f.spawn(0, 0)
+		f.x = 240 * SUB
+		f.y = sim.stage.floor_y - 120 * SUB
+		f.ground = -1
+		f.state = S.AIR
+		f.facing = 1
+		_step(sim, _in(SP, c[1], c[2]))
+		_step(sim, N, 2)
+		assert_eq([f._now().name, f.facing], [c[3], 1])
+		_step(sim, _in(0, -127))
+		assert_eq([f._now().name, f.facing], [c[3], -1])
+		var from: int = f.x
+		_step(sim, N, 10)
+		if c[3] in ["airleap", "dive"]:
+			assert_lt(f.x, from, "%s goes the new way" % c[3])
+
+
 func test_holding_and_letting_go() -> void:
 	for held: int in [1, 30, 100]:
 		var sim := _sim()
