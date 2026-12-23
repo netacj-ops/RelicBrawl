@@ -408,7 +408,7 @@ func _fly(sim: Sim) -> void:
 	for k in _show.chunks.size():
 		var c: Dictionary = _show.chunks[k]
 		c.turn += c.spin
-		if _moved(sim, c, 5.0) and not c.hit:
+		if _moved(sim, c, 8.0) and not c.hit:
 			c.hit = true
 			c.v = Vector2(c.v.x * 0.7, -absf(c.v.y) * 0.45)
 			c.spin *= 0.6
@@ -491,4 +491,5 @@ func _draw() -> void:
 		return
 	var s: Dictionary = fx.sheets.gore_drops
 	for d: Dictionary in _show.drops:
-		draw_texture_rect_region(s.tex, Rect2((d.at * 2.0 - s.anchor).round(), s.cell), Rect2(Vector2(d.cell * s.cell.x, 0), s.cell))
+		var size: Vector2 = s.cell * (Vector2(1.5, 0.4) if d.down else Vector2.ONE)  # a landed one lies flat
+		draw_texture_rect_region(s.tex, Rect2((d.at * 2.0 - s.anchor * size / s.cell).round(), size), Rect2(Vector2(d.cell * s.cell.x, 0), s.cell))
