@@ -400,7 +400,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
 				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
 				_floor("land_dust", at, Color.WHITE, turn, 1.0, true)  # a body off a surface: the slam
-			"ko" when KoShow.takes(e):  # its sounds and burst come with its show
+			"ko" when KoShow.takes(e) or e.has("cut"):  # its sounds and burst come with its show
 				pass
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)

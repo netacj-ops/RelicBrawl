@@ -94,6 +94,7 @@ var errors := PackedStringArray()
 var overlay := PackedStringArray()  # the F1 text, top left
 var banner := ""  # online: the lobby's, a stalled match's or the ending's lines, mid-screen
 var after_win := ""  # the keys under the winner's name (the old band, GAME_BEAT off)
+var gone := Callable()  # func(i) -> true while the finishing blow shows fighter i instead (view/finisher.gd): no tag, no arrow
 var game_age := -1  # sim frames since the final KO, once the win stands (main.gd); -1 = none
 var corner := ""  # online: the room's code (a debug build adds ping and rollback), top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
@@ -851,6 +852,8 @@ func tag_plate(i: int) -> Rect2:
 ## 22 px under the top. Respawning, it rides the platform down with him and shows only once he does, as main.gd
 ## _place() draws him.
 func tag_tip(i: int) -> Vector2:
+	if gone.is_valid() and gone.call(i):
+		return Vector2.INF
 	var f: Fighter = sim.fighters[i]
 	var lifted: bool = f.state == Fighter.State.RESPAWN and sim.winner() != i  # the winner stands at his point
 	if f.state == Fighter.State.OUT or (lifted and f.state_frame < Fighter.RESPAWN_GONE) or sim.winner() != -1:  # no tags over the victory poses
@@ -926,7 +929,7 @@ func _still() -> Transform2D:
 ## or his centre is in the camera's view.
 func arrow(i: int) -> PackedVector2Array:
 	var f: Fighter = sim.fighters[i]
-	if f.state == Fighter.State.OUT or f.state == Fighter.State.RESPAWN:
+	if (gone.is_valid() and gone.call(i)) or f.state == Fighter.State.OUT or f.state == Fighter.State.RESPAWN:
 		return PackedVector2Array()
 	var body: Vector2 = _still() * (Vector2(f.x, f.y - Fighter.HEIGHT / 2) / float(Fighter.SUB))
 	if on_screen(f):

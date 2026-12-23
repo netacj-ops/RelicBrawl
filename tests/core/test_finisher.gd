@@ -1,0 +1,123 @@
+extends GutTest
+## The finishing blow (view/finisher.gd): it starts only on a KO nobody can still change, it leaves the sim as it was,
+## and its limits hold against every move there is.
+
+const SUB := Fighter.SUB
+const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "chief", "monk"]
+const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
+
+
+static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_value := 5) -> Dictionary:
+	var sim := Sim.new(2, seed_value, lives, Tuning.new(), null, PackedStringArray([by, "huscarl"]), "")
+	for i in 2:
+		var f: Fighter = sim.fighters[i]
+		f.x = x + i * 18 * SUB
+		f.y = sim.stage.floor_y
+		f.ground = 0
+		f.state = Fighter.State.IDLE
+		f.invuln = 0
+		f.facing = 1 if i == 0 else -1
+	sim.fighters[1].percent = percent * 1000
+	var hit := {}
+	for n in 160:
+		sim.step(PackedInt32Array([blow if n in [2, 3, 4] else InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+		for e in sim.events:
+			if e.type == "hit" and int(e.target) == 1 and Finisher.heavy(e, sim):
+				hit = e
+		var f: Fighter = sim.fighters[1]
+		if not hit.is_empty() and f.launched == 1 and f.hitlag == 0 and f.state == Fighter.State.TUMBLE:
+			return {sim = sim, hit = hit}
+	return {}
+
+
+func test_a_blow_that_is_shown_always_ends_the_match() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 77
+	var shown := 0
+	for k in 72:
+		var dir: int = [InputFrame.C_RIGHT, InputFrame.C_UP, InputFrame.C_DOWN][k % 3]
+		var by: String = NAMES[(k / 3) % 6]
+		var got := _sim(by, dice.randi_range(120, 260), dice.randi_range(110, 350) * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, dir))
+		if got.is_empty():
+			continue
+		var sim: Sim = got.sim
+		var state: PackedInt64Array = sim.save_state()
+		var t: int = Finisher.flight(sim, state, 1)
+		assert_eq(sim.save_state(), state, "the sim is as it was")
+		if t < 0:
+			continue
+		shown += 1
+		for play in 8:  # everybody presses whatever they like
+			sim.load_state(state)
+			var held := PackedInt32Array([0, 0])
+			for n in t:
+				if n % (1 + play) == 0:
+					for i in 2:
+						held[i] = InputFrame.pack(MASH[dice.randi() % MASH.size()] if dice.randf() < 0.7 else 0, dice.randi_range(-127, 127), dice.randi_range(-127, 127))
+				assert_eq(sim.winner(), -1, "not before")
+				sim.step(held)
+			assert_eq(sim.winner(), 0, "%s, %d frames: the loser is out, on that frame" % [by, t])
+	assert_gt(shown, 15, "and it is shown often enough to mean something")
+	gut.p("shown %d of 72" % shown)
+
+
+func test_a_weak_launch_and_a_wall_of_floor_are_not_shown() -> void:
+	var got := _sim("knight", 20, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+	if not got.is_empty():
+		assert_eq(Finisher.flight(got.sim, got.sim.save_state(), 1), -1, "nowhere near a line")
+
+
+func test_only_the_last_life_of_the_last_side() -> void:
+	var rules := MatchRules.new()
+	rules.teams = PackedInt32Array([0, 0, 1, 1])
+	var sim := Sim.new(4, 5, 1, Tuning.new(), null, PackedStringArray(), "", 0, rules)
+	assert_false(Finisher.last(sim, 3), "a team mate is still in")
+	sim.fighters[2].lives = 0
+	assert_true(Finisher.last(sim, 3))
+	sim.fighters[3].lives = 2
+	assert_false(Finisher.last(sim, 3))
+	var free := Sim.new(3, 5, 1, Tuning.new())
+	assert_false(Finisher.last(free, 2), "two others still fight on")
+
+
+func test_the_heavy_blows() -> void:
+	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+	assert_false(got.is_empty(), "a smash is one")
+	for who: String in Finisher.HEAVY:
+		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
+		for m: String in Finisher.HEAVY[who]:
+			assert_true(moves.names.has(m), "%s has %s" % [who, m])
+
+
+## SOONEST, TRAVEL, FALL and REACH are the most that is in content/: a new move past them needs new numbers here.
+func test_nothing_is_faster_than_the_limits() -> void:
+	for who in NAMES:
+		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
+		for id in moves.names.size():
+			var mv: Moves.Move = moves.get_move(id)
+			if mv == null:
+				continue
+			for h in mv.hitboxes:
+				for at: Vector2i in [Vector2i(h.x, h.y), Vector2i(h.x2, h.y2)]:
+					assert_lte(Vector2(at.x, at.y + Fighter.HEIGHT_PX / 2).length() + h.r + 12.0, Finisher.REACH / float(SUB), "%s %s reaches" % [who, mv.name])
+			var gone := 0.0
+			for k in 60:
+				for n in mv.movement.size():
+					if k >= mv.movement[n].x and k <= mv.movement[n].y:
+						var more: Vector2i = mv.fuller[n] if n < mv.fuller.size() else Vector2i.ZERO
+						gone += Vector2(absi(mv.movement[n].z) + absi(more.x) + absi(mv.steer[n]), absi(mv.rise[n].x) + absi(more.y)).length()
+						assert_lte(mv.rise[n].x, Finisher.FALL, "%s %s falls" % [who, mv.name])
+				assert_lte(gone, float(Finisher.TRAVEL) * (k + 1), "%s %s travels, frame %d" % [who, mv.name, k])
+
+
+func test_the_switch_is_kept() -> void:
+	var was: Array = [Finisher.on, Finisher.path]
+	Finisher.path = "user://test_finisher.cfg"
+	Finisher.set_on(false)
+	Finisher.on = true
+	Finisher._loaded = false
+	Finisher.load_saved()
+	assert_false(Finisher.on)
+	DirAccess.remove_absolute(Finisher.path)
+	Finisher.path = was[1]
+	Finisher.on = was[0]
