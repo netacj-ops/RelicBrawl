@@ -70,6 +70,7 @@ const KNOWN: Array[String] = [
 	"tempest.gd:play",
 	"tempest.gd:_init",
 	"title_screen.gd:read",
+	"title_screen.gd:_hung",
 	"training.gd:(top)",
 	"trials.gd:list",
 	"tuning_panel.gd:_entries",
