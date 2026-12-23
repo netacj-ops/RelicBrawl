@@ -890,8 +890,10 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 	if mv.on_land >= 0 and mv.steer[-1] == 0:  # straight down: only the hop before it is steered, over the foe and never past the end of the floor
 		var to: int = f.x + signi(t.x - f.x) * DROP_ROOM * SUB
 		return InputFrame.pack(0, clampi((t.x - f.x) * 8 / SUB, -127, 127) if to > st.floor_left and to < st.floor_right else 0, 0)
-	if mv.next_attack and not off and f.state_frame >= mv.next_from and (t.y - f.y) / SUB >= 30 and ahead >= 0 and ahead <= _far(f._moves.get_move(mv.next)) and dice < 60:
-		return InputFrame.pack(InputFrame.SPECIAL, 0, 0)  # the climb's second press, down on one who stands before him
+	if mv.next_attack and f.state_frame >= mv.next_from and f.x > st.floor_left + DROP_ROOM * SUB and f.x < st.floor_right - DROP_ROOM * SUB and dice < 60:
+		var above: int = (f.y - t.y) / SUB
+		if (above <= -30 and ahead >= 0 and ahead <= _far(f._moves.get_move(mv.next))) or (t.stun > 0 and above >= 0 and above < 50 and absi(ahead) < 20):
+			return InputFrame.pack(InputFrame.SPECIAL, 0, 0)  # the climb's second press, down on one who stands before him or hangs on his sword
 	if mv.on_land >= 0:  # the blade, 26 px ahead of him, on the foe, and never past the end of the floor
 		var way: Vector2i = _leap_way(f)
 		var end: int = f.x + f.facing * way.y * SUB
