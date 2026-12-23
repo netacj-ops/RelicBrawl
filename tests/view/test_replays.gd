@@ -83,7 +83,8 @@ func test_a_600_frame_cpu_match_saved_loaded_and_played_gives_the_same_checksums
 	var d: Dictionary = _file()
 	for key: String in ["build", "seed", "stage", "fighters", "names", "cpus", "lives", "time", "rules", "tuning", "frames", "inputs"]:
 		assert_true(d.has(key), key)
-	assert_eq(d.build, BuildId.value())
+	assert_eq(d.build, Replays.build())
+	assert_ne(d.build, BuildId.value(), "run from source: the core's code counts too")
 	assert_eq(d.names, ["CPU", "CPU"])
 	assert_eq(d.cpus, [true, true])
 	var r: Dictionary = Replays.read(Replays.files()[0])

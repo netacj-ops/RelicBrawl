@@ -42,6 +42,10 @@ static var _build := ""
 static func build() -> String:
 	if _build == "":
 		_build = BuildId.value()
+		if OS.has_feature("editor"):  # run from source no build_id.json names the code, and another core plays another fight
+			for file in DirAccess.get_files_at("res://core/"):
+				if file.ends_with(".gd"):
+					_build = (_build + FileAccess.get_sha256("res://core/" + file)).sha256_text().left(16)
 	return _build
 
 
