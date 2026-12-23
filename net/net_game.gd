@@ -12,6 +12,9 @@ const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped
 const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
 const TIME_MAX := 60 * 3600  # the longest time limit (MatchRules.time): an hour
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
+const SLOW_TICKS := 120  # ticks (2 s) of running ahead of one player before the others read that his computer is slow
+const SLOW_FPS := 50.0
+const SLOW_ME := "Your computer is running slow: close other tabs, plug it in"
 ## Physics ticks one frame may run to catch up, online (Godot's default is 8). A 4-player rollback can take most of
 ## a frame (the audit's #22); 8 of them in one frame on the single-threaded web build make that frame so long that
 ## the next is due at once, and the page never gets to its network messages. A late game waits for the others
@@ -27,7 +30,8 @@ const OPEN_MS := 15000  # after the first Again the others have this long to ope
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
 const READ_MS := 10000  # and then the new fighters' art this long to be read
 const PING := 2
-const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
+const PING_KEEP := 8  # a ping waits for a drawn frame at each end before it is read, long on a slow page: the lowest of
+# this many (4 s) waited least and is the link's own round trip, at any frame rate (the 4-player lag hunt, 23 Dec)
 const PONG := 3
 const HIDDEN := "This window was hidden too long, so you dropped out"
 
@@ -52,8 +56,10 @@ var over := ""  # why the session ended (an error, everyone left, a desync); emp
 var ping_ms := -1  # the worst round trip among the players
 var alt := -1  ## the colour he picked for his fighter, 0 to 3 (MatchRules.alts), -1 = dealt out; carried like his fighter
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
+var room_delay := ""  # a guest's lobby: the room's input delay as the host last told it, "2 frames (set by host)"
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
 var choosing := false  ## this player has the fighter select open after a match; set with choose()
+var slow := ""  # in a match: "<name>'s computer is running slow", or that this one is; else empty. Each game works it out itself
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
 var _tuning: Tuning
 var _moves: Moves
@@ -64,7 +70,8 @@ var _frozen: Dictionary = {}  # seat -> true: being dropped, his packets are no 
 var _drops: Dictionary = {}  # in charge only: seat being dropped -> {seat: [known, tail]} answers so far
 var _told: Dictionary = {}  # frozen seat -> the seat in charge that was told about it
 var _heard: Dictionary = {}  # seat -> when his last packet came, ms
-var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
+var _pings: Dictionary = {}  # seat -> round trip, ms: the lowest of his last PING_KEEP
+var _ping_log: Dictionary = {}  # seat -> those round trips, oldest first
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
 var _has: Dictionary = {}  # and guest seat -> the fighters he has read
@@ -93,6 +100,7 @@ var _ticks := 0
 var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
 var _since: Dictionary = {}  # the host's lobby: seat still connecting -> since when, ms
 var _reopened := false  # the match is decided and the room takes players again, for the rematch (decision 167)
+var _behind: Dictionary = {}  # player -> ticks (with a slow decay) this game has run ahead of him; -1: this game's own slow frames
 var _stood_at := 0  # when this game last came back from standing still for over TIMEOUT_MS (a hidden tab), ms
 
 
@@ -189,7 +197,8 @@ func _tell_picks(others: PackedInt32Array) -> void:
 	room_picks = PackedStringArray(_picked())
 	if _ticks % 30 == 2:
 		for seat in others:
-			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict()})
+			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
+				"set": delay_choice >= 0})
 
 
 ## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
@@ -273,11 +282,12 @@ func _to_lobby() -> void:
 	rules.teams = _room_teams.duplicate()
 	fighters = PackedStringArray()
 	names = PackedStringArray()
-	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings]:
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings, _ping_log]:
 		told.clear()
 	_forget_choice()
 	_reopened = false
 	_start_wanted = false
+	delay_choice = -1  # set for the friends who left, on their lines: the next ones get it from theirs
 	_said_ready = 0
 	ping_ms = -1  # the next friend on that seat is not the one who left
 	waiting = ""
@@ -320,7 +330,7 @@ func _lobby(others: PackedInt32Array) -> void:
 			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else
 			("Starting as soon as everyone is connected..." if _start_wanted else "Connecting everyone...")))
 		if not others.is_empty():
-			lines.append("Input delay: %d frames (%s)" % [_delay(Array(others) + [net.me]), "auto" if delay_choice < 0 else "set by host"])
+			lines.append("Input delay: %s" % _delay_words(_delay(Array(others) + [net.me]), delay_choice >= 0))
 		if others.size() > 1:
 			lines.append("3 and 4 players is in testing: it may drop players")
 		lines.append(ALONE if others.is_empty() and net.joining().is_empty() else KEEP_IN_FRONT)
@@ -340,8 +350,8 @@ func _lobby(others: PackedInt32Array) -> void:
 		_host_seen = true
 		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
 			_tell(0, _myself())
-		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
-			quality(ping_ms), KEEP_IN_FRONT]
+		status = "In room %s with %d players\n%s\n%sWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
+			quality(ping_ms), "Input delay: %s\n" % room_delay if room_delay != "" else "", KEEP_IN_FRONT]
 	elif _host_seen:
 		_end(_out("The host left the room", _back_in(true)))
 	else:
@@ -384,6 +394,7 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 	var began: int = Time.get_ticks_usec()
 	var stepped: bool = session.tick(local_input)
 	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
+	_note_slow(session.waits_for)
 	for seat in _live():
 		net.send(seat, session.make_packet(_seats.find(seat)))
 	if stepped and session.sim.frame % 300 == 0:  # a line every 5 s for bug reports: every player's lines must agree
@@ -539,6 +550,30 @@ func _say_waiting(others: PackedInt32Array) -> void:
 				"the match ends", maxi(left, 1)]
 
 
+## Who holds the match up (the 4-player lag hunt, 23 Dec: every game waits for the slowest, and nobody could tell whose
+## laptop it was). `ahead_of`: the player this game ran ahead of on this tick, -1 = nobody. A hitch is short and says
+## nothing; SLOW_TICKS of it within a few seconds names him, and the line goes a second or two after he keeps up again.
+func _note_slow(ahead_of: int) -> void:
+	for p: int in _behind.keys():
+		if p != ahead_of and p >= 0:
+			_behind[p] = maxi(_behind[p] - 1, 0)
+	if ahead_of >= 0:
+		_behind[ahead_of] = mini(_behind.get(ahead_of, 0) + 2, SLOW_TICKS * 2)
+	slow = ""
+	if _behind.get(-1, 0) >= SLOW_TICKS:
+		slow = SLOW_ME
+		return
+	for p: int in _behind:
+		if p >= 0 and _behind[p] >= SLOW_TICKS and not is_bot(p):
+			slow = "%s's computer is running slow" % name_of(p)
+			return
+
+
+## The view's drawn frames a second, once a tick: a page under SLOW_FPS for SLOW_TICKS is told it is the slow one.
+func note_fps(fps: float) -> void:
+	_behind[-1] = clampi(_behind.get(-1, 0) + (1 if fps < SLOW_FPS else -1), 0, SLOW_TICKS * 2)
+
+
 ## A link's round trip for the lobby: "ping 40 ms, good" (good to 50 ms, fair to 110, then slow: Rollback.delay_for's steps).
 static func quality(ms: int) -> String:
 	return "ping ?" if ms < 0 else "ping %d ms, %s" % [ms, "good" if ms <= 50 else ("fair" if ms <= 110 else "slow")]
@@ -678,6 +713,11 @@ static func _moved(list: PackedInt32Array, old: Array, none: int) -> PackedInt32
 	return out
 
 
+## The lobby's words for the room's input delay, the host's and the guests' alike.
+static func _delay_words(frames: int, chosen: bool) -> String:
+	return "%d frames (%s)" % [frames, "set by host" if chosen else "auto"]
+
+
 ## The input delay for a match of these seats: the host's choice, else from the worst round trip any of them reported.
 func _delay(seats: Array) -> int:
 	if delay_choice >= 0:
@@ -703,6 +743,8 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_forget_choice()
 	_reopened = false
 	waiting = ""
+	slow = ""
+	_behind.clear()
 	_began = Time.get_ticks_msec()
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])
@@ -733,9 +775,13 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 		if data.decode_u8(0) == PING:
 			net.send(seat, _stamp(PONG, data.decode_u32(1)))
 		elif data.decode_u8(0) == PONG:
-			var rtt: int = maxi(((Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF) - TICK_WAIT_MS, 0)
+			var rtt: int = (Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF
 			if rtt < 5000:
-				_pings[seat] = rtt if not _pings.has(seat) else (_pings[seat] * 3 + rtt) / 4
+				var kept: Array = _ping_log.get_or_add(seat, [])
+				kept.append(rtt)
+				if kept.size() > PING_KEEP:
+					kept.remove_at(0)
+				_pings[seat] = kept.min()
 				ping_ms = 0
 				for other in net.peers():
 					ping_ms = maxi(ping_ms, _pings.get(other, 0))
@@ -768,6 +814,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 		var known: PackedStringArray = Sim.fighter_list()
 		if msg.get("rules") is Dictionary:  # the host's rules, for the lobby to show
 			rules = MatchRules.from_dict(msg.rules)
+		if msg.get("delay") is float:  # and his input delay: it is everyone's, so everyone reads it
+			room_delay = _delay_words(clampi(int(msg.delay), 0, 4), msg.get("set") is bool and msg.set)
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 8).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:

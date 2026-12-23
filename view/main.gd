@@ -138,6 +138,7 @@ var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
 var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
+const TAP_KEEP := 6  # online: a tap made on a skipped tick is kept this many skipped ticks (0.1 s), not into a long wait's end
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
@@ -190,6 +191,8 @@ static var _left := false  # an online session was left in this run; kept across
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
 	draw_size.busy = not _warming.is_empty()
+	if not draw_size.busy and sim != null and not paused:  # reading art is slow for its own reason
+		Thin.feed(_delta)
 	if draw_size.busy:
 		_warm_some()
 	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
@@ -979,6 +982,10 @@ func _net_tick() -> void:
 	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
 	hud.corner += "" if s == null or not Hud.dev else "   ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
+	if s != null:
+		net.note_fps(Engine.get_frames_per_second())
+		if net.slow != "" and net.over == "" and sim.winner() == -1:
+			hud.corner += "   " + net.slow  # small, beside the room's code: whose computer holds the match up
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
 		_close_versus()  # in time for the fight, and off a message the players must read
@@ -1255,7 +1262,10 @@ func _physics_process(_delta: float) -> void:
 			_advance()
 	elif effects.calm():  # paused or a screen: the shake would freeze on (attack audit #61)
 		_look()
-	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
+	# a tap counts for one tick, the next, whether the sim stepped on it or not; but online a tick the session skipped
+	# (it waits for a slower player) took no input at all, so the tap waits for the next that does, TAP_KEEP ticks at most
+	if not (net != null and net.session != null and _stalled > 0 and _stalled <= TAP_KEEP):
+		InputReader.taps.clear()
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)

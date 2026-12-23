@@ -98,7 +98,7 @@ func follow(fighters: Array) -> void:
 
 
 func _crowd() -> bool:
-	return _fx._alive >= 3
+	return _fx._alive >= 3 or Thin.level >= 1  # a page that draws slowly: the trail and loose pieces as in a crowd
 
 
 ## The layers of what he does now, on its own frames.
@@ -302,7 +302,7 @@ func _piece(i: int, tr: Dictionary, laid: Array, r: Dictionary) -> void:
 	var mine := _live.filter(func(l: Dictionary) -> bool: return l.get("trail", -1) == i)
 	mine.reverse()
 	for k in mine.size():
-		if k >= (CROWD_PIECES if _crowd() else places.size()):
+		if k >= (1 if Thin.level >= 2 else (CROWD_PIECES if _crowd() else places.size())):
 			mine[k].age = mine[k].life
 		else:
 			mine[k].age = maxi(mine[k].age, int(mine[k].ticks[mini(int(places[k]), mine[k].ticks.size() - 1)]))

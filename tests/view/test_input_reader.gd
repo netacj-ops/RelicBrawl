@@ -453,4 +453,28 @@ func test_an_online_tap_counts_for_one_tick() -> void:
 	assert_eq(InputFrame.buttons(tick.call()), InputFrame.SPECIAL, "K tapped: the next online read has it")
 	assert_eq(InputFrame.buttons(tick.call()), 0, "that read only")
 	assert_eq(host.over, "", "the games stayed in step")
+	# A tick the session skips (it waits for the other player) takes no input: a tap made then waits for the next read
+	# (the 4-player lag hunt, 23 Dec: with one slow laptop one tick in 8 is skipped).
+	for i in 20:  # the guest stands still: the host runs on to the 8-frame wall and waits
+		if host.session.stalled:
+			break
+		game._physics_process(1.0 / 60.0)
+	assert_true(host.session.stalled, "the host waits for the guest")
+	var taken: int = host.session._inputs[host.session.local].size()
+	_key(KEY_K)
+	_key(KEY_K, false)
+	game._physics_process(1.0 / 60.0)
+	assert_eq(host.session._inputs[host.session.local].size(), taken, "a skipped tick: no input was taken")
+	for i in 3:  # the guest comes back
+		LoopbackTransport.step(hub)
+		guest.tick(InputFrame.NEUTRAL)
+	for i in 4:
+		if host.session._inputs[host.session.local].size() > taken:
+			break
+		LoopbackTransport.step(hub)
+		game._physics_process(1.0 / 60.0)
+	var sent: PackedInt32Array = host.session._inputs[host.session.local]
+	assert_gt(sent.size(), taken, "the host steps again")
+	assert_eq(InputFrame.buttons(sent[taken]), InputFrame.SPECIAL, "the tap made while it waited is its next read")
+	assert_eq(host.over, "", "the games stayed in step")
 	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans

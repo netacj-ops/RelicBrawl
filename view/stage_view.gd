@@ -138,6 +138,11 @@ func at_frame(f: int) -> void:
 	for c in get_children():
 		var layer := c as Layer
 		layer.at_frame(f, blow)
+		if layer.thin_from > 0:  # a page that draws slowly leaves its weather out (view/thin.gd)
+			if layer.thinned(Thin.level):
+				layer.visible = false
+			elif layer.gale == 0.0 and layer.once < 0:  # those two set it themselves, above
+				layer.visible = true
 		if layer.follow >= 0 and layer.follow < _rest.size():
 			layer.carry((stage.platforms[layer.follow].x - _rest[layer.follow]) * 2.0 / Stage.SUB)  # 2 art px a world px
 
@@ -192,6 +197,7 @@ class Layer extends Node2D:
 	var calm: float  # its alpha without wind, and what a gust adds
 	var gale: float
 	var knots: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]  # StageView.stretch()
+	var thin_from := 0  # the step of view/thin.gd from which it is not drawn: 0 = always drawn
 	var _shift := Vector2.ZERO
 	var _cell := 0
 
@@ -219,6 +225,13 @@ class Layer extends Node2D:
 		push = float(wind.get("push", 0.0))
 		gale = float(wind.get("alpha", 0.0))
 		calm = modulate.a
+		# What a slow page gives up: what only a gust shows at step 1, all moving weather at step 2; never the plate, a
+		# still picture or a platform's. A map's own "thin" overrules it (0: keep this one, it is water or ground).
+		var weather: int = 1 if gale != 0.0 or once >= 0 else (2 if move != Vector2.ZERO or cells > 1 or not pulse.is_empty() else 0)
+		thin_from = 0 if first or follow >= 0 else int(l.get("thin", weather))
+
+	func thinned(level: int) -> bool:
+		return thin_from > 0 and level >= thin_from
 
 	## One cell's size: the whole picture without `frames`.
 	func cell_size() -> Vector2:
