@@ -226,9 +226,9 @@ func test_the_bomb_flies_where_the_stick_points_bounces_and_rolls() -> void:
 		assert_almost_eq(way[-1].y, -4, 1, aim + ": it lies on the floor in the end")
 		assert_lte(absi(way[-1].x - way[-2].x), 2, aim + ": and rolls slowly")
 		if aim == "up":
-			assert_lt(way.map(func(p: Vector2i) -> int: return p.y).min(), -60)
-	assert_gt(ends.ahead, ends.none + 40)
-	assert_lt(ends.back, -60)
+			assert_lt(way.map(func(p: Vector2i) -> int: return p.y).min(), -75)
+	assert_gt(ends.ahead, 180, "a third farther (the owner, 23 Dec 2026: a little too short)")
+	assert_lt(ends.back, -190)
 	assert_eq(ends.down, ends.none)
 
 
@@ -248,7 +248,7 @@ func test_the_bomb_goes_off_on_a_foe_and_there_is_one() -> void:
 
 func test_a_bomb_that_rolls_slowly_off_the_edge_falls_beside_the_stage() -> void:
 	for side: int in [1, -1]:
-		for back in range(90, 151, 10):  # so far before the edge he throws it
+		for back in range(140, 201, 10):  # so far before the edge he throws it
 			var sim := _sim("shinobi", -200, 0, 400)
 			var me: Fighter = sim.fighters[0]
 			var st: Stage = sim.stage
