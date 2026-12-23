@@ -1,6 +1,168 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_burst": {
+      "file": "gore_burst.png",
+      "cell": [
+        42,
+        34
+      ],
+      "frames": 4,
+      "ticks": 2,
+      "anchor": [1, 17],
+      "use": "the finishing blow's spray along the blow, to the right (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/H_spray.png"
+    },
+    "gore_stains": {
+      "file": "gore_stains.png",
+      "cell": [
+        155,
+        7
+      ],
+      "frames": 8,
+      "ticks": 1,
+      "anchor": [
+        4,
+        0
+      ],
+      "use": "the finishing blow's stains on the floor, thrown to the right (view/floor_blood.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/H_stains.png"
+    },
+    "gore_runs": {
+      "file": "gore_runs.png",
+      "cell": [
+        18,
+        35
+      ],
+      "frames": 8,
+      "ticks": 1,
+      "anchor": [
+        9,
+        0
+      ],
+      "use": "the finishing blow's blood running down the stage's front (view/floor_blood.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/H_runs.png"
+    },
+    "gore_streak": {
+      "file": "gore_streak.png",
+      "cell": [
+        159,
+        39
+      ],
+      "frames": 6,
+      "ticks": 2,
+      "anchor": [
+        0,
+        4
+      ],
+      "use": "the finishing blow, the freeze's streak along the blow, to the right (view/finisher.gd)",
+      "source": "pixelfx water/water-jet, redesigns/finisher/cut_pfx.py"
+    },
+    "gore_crown": {
+      "file": "gore_crown.png",
+      "cell": [
+        110,
+        34
+      ],
+      "frames": 6,
+      "ticks": 2,
+      "anchor": [
+        54,
+        28
+      ],
+      "use": "the finishing blow, the crush: thrown up all round (view/finisher.gd)",
+      "source": "pixelfx nature/acid-splash, redesigns/finisher/cut_pfx.py"
+    },
+    "gore_mist": {
+      "file": "gore_mist.png",
+      "cell": [
+        90,
+        65
+      ],
+      "frames": 10,
+      "ticks": 1,
+      "anchor": [
+        22,
+        32
+      ],
+      "use": "the finishing blow, the thin mist that drifts off, to the right (view/finisher.gd)",
+      "source": "pixelfx spawn/disintegrate, redesigns/finisher/cut_pfx.py"
+    },
+    "gore_fine": {
+      "file": "gore_fine.png",
+      "cell": [
+        103,
+        39
+      ],
+      "frames": 9,
+      "ticks": 2,
+      "anchor": [
+        55,
+        39
+      ],
+      "use": "the finishing blow, fine drops round a cut (view/finisher.gd)",
+      "source": "pixelfx water/splash, redesigns/finisher/cut_pfx.py"
+    },
+    "gore_pool": {
+      "file": "gore_pool.png",
+      "cell": [
+        66,
+        31
+      ],
+      "frames": 2,
+      "ticks": 5,
+      "anchor": [
+        33,
+        30
+      ],
+      "use": "the crush (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
+    "gore_splash": {
+      "file": "gore_splash.png",
+      "cell": [
+        28,
+        14
+      ],
+      "frames": 4,
+      "ticks": 1,
+      "anchor": [
+        14,
+        13
+      ],
+      "use": "where a drop lands (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
+    "gore_spray": {
+      "file": "gore_spray.png",
+      "cell": [
+        46,
+        39
+      ],
+      "frames": 4,
+      "ticks": 2,
+      "anchor": [
+        1,
+        19
+      ],
+      "use": "the finishing blow's strands, thrown to the right off a cut (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
+    "gore_drops": {
+      "file": "gore_drops.png",
+      "cell": [
+        41,
+        24
+      ],
+      "frames": 5,
+      "ticks": 1,
+      "anchor": [
+        20,
+        12
+      ],
+      "use": "the finishing blow's flying drops, short to long (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
   "hit_weak": {
    "file": "hit_weak.png",
    "cell": [

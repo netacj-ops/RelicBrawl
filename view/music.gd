@@ -182,6 +182,13 @@ static func ko() -> void:
 		_player.duck()
 
 
+## The finishing blow's freeze: quiet at once.
+static func hush() -> void:
+	ko()
+	if _player != null and is_instance_valid(_player) and _player._fight:
+		_player.duck_db = float(_player.table.get("duck_db", -12.0))
+
+
 ## The KO's duck, in a fight only.
 func duck() -> void:
 	if _fight:

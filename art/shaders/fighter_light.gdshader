@@ -23,6 +23,8 @@ uniform float grounded = 0.0;             // 1 while he stands on something (vie
 uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
 uniform float sunk = 0.0;                 // stuck in the floor this deep, game px: nothing of him shows under it
 uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (view/ko_show.gd): this much of the air's colour over him
+uniform float blood = 0.0;               // the finishing blow's blood on his front and his weapon, 1: all of it (view/finisher.gd)
+uniform sampler2D worn : filter_nearest, hint_default_transparent;  // where it is, on a man of the drawings' size turned right: his ground point is its texel (24, 234)
 uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
@@ -68,6 +70,14 @@ void fragment() {
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
 	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point
+	if (blood > 0.0 && zoom > 0.0 && lp.y < 0.0) {
+		ivec2 at = ivec2(floor(lp / 0.4432)) + ivec2(24, 234);
+		ivec2 most = textureSize(worn, 0);
+		vec4 wet = at.x >= 0 && at.y >= 0 && at.x < most.x && at.y < most.y ? texelFetch(worn, at, 0) : vec4(0.0);
+		if (wet.a > 1.02 - blood) {  // its alpha: which spots go first as it dries
+			c.rgb = wet.rgb * mix(0.55, 1.15, max(c.r, max(c.g, c.b))) * modulate_c.rgb;  // his own light and folds under it
+		}
+	}
 	float thick = zoom > 0.0 ? max(1.0, round(1.0 / zoom)) : 1.0;  // texels in one game px
 	if (c.a > 0.0) {
 		vec3 lum = vec3(0.299, 0.587, 0.114);

@@ -25,7 +25,7 @@ const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # t
 const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi"]
 const TAKES := 5  # at most, a slot
 const VOICES := 14  # sounds at once: a new one takes a free voice, else the oldest it outranks (a KO is 5 at once)
-const RANK := {"ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,
+const RANK := {"finish_smack": 2, "ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,
 		"ko_crowd": 2, "ko_crowd_last": 2, "ko_crowd_game": 2, "ko_horn": 2, "ko_horn_game": 2, "ko_chime": 2,
 		"ko_chime_game": 2}  # the rest are 1: a footstep never cuts a KO or a parry
 const PITCH := 0.04  # ± a play's pitch
@@ -53,7 +53,7 @@ const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  
 const KO_HYPE := true
 const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": [13.0, 12.0, 9.0], "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them. The crowd by tier: as loud as the explosion, so its roar is heard after it
 const KO_PITCH := {"ko_chime": 0.008, "ko_chime_game": 0.008}  # the chime is the same every KO: only a hair of pitch
-const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game"]  # these duck every other fight sound, so they land
+const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "finish_smack"]  # these duck every other fight sound, so they land
 const DUCK_DB := 8.0
 const DUCK_BACK := 0.45  # seconds to come back up
 const CEILING_DB := -1.5  # the Master limiter: two KOs on one frame would pass 0 dB; one alone hardly touches it
