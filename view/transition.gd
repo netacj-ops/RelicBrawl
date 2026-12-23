@@ -120,6 +120,8 @@ var kind: Kind
 var dir := 1  # DRIFT: -1 crosses left to right (back)
 var shot: Texture2D = null  # the last drawn frame: the old screen, or the transition it interrupts
 var at := 0.0  # game frames played
+var _held := 0.0  # game frames the tempest has stayed shut for `wait`
+var _extra := 0  # drawings it turned on meanwhile
 var _old := TextureRect.new()
 var _storm := ColorRect.new()
 var _speed := 1.0
@@ -149,6 +151,8 @@ static func prime(parent: Node, mat: Material) -> void:
 	RenderingServer.frame_post_draw.connect(dot.queue_free, CONNECT_ONE_SHOT)
 
 
+const HOLD_MOST := 600.0  # game frames: then it opens whatever `wait` says
+static var wait := Callable()  # true while the fight behind the shut tempest is not ready: view/main.gd reads the rest of the art there
 static var fresh: Array[Texture2D] = []  # pictures read and not yet drawn (Toucher)
 static var touching := DisplayServer.get_name() != "headless"  # tests draw nothing: they would only hold every picture
 
@@ -162,14 +166,30 @@ static func read(tex: Texture2D) -> void:
 ## Draws each picture just read once, one faint pixel behind everything. A browser may hand a picture to the graphics
 ## card only when it is first drawn: for a fighter's 16 MB sheet that was a stopped frame in the middle of his move.
 class Toucher extends Node2D:
+	const BIG := 1024
+
 	func _process(_delta: float) -> void:
 		if not Transition.fresh.is_empty():
 			queue_redraw()
 
 	func _draw() -> void:
-		for tex: Texture2D in Transition.fresh:
+		for tex: Texture2D in take():
 			draw_texture_rect(tex, Rect2(0, 0, 1, 1), false, Color(1, 1, 1, 0.01))
-		Transition.fresh.clear()
+
+	## This frame's share of Transition.fresh, taken out of it: every small picture and one large sheet. Four fighters'
+	## sheets at once were one long stopped frame.
+	static func take() -> Array[Texture2D]:
+		var now: Array[Texture2D] = []
+		var later: Array[Texture2D] = []
+		var big := false
+		for tex: Texture2D in Transition.fresh:
+			if maxi(tex.get_width(), tex.get_height()) < BIG or not big:
+				big = big or maxi(tex.get_width(), tex.get_height()) >= BIG
+				now.append(tex)
+			else:
+				later.append(tex)
+		Transition.fresh = later
+		return now
 
 
 ## Draws each shader once, one pixel behind everything, at the start of a run (under the title): a browser takes 50 to
@@ -235,6 +255,11 @@ static func play(host: Node, k: Kind, direction := 1) -> Transition:
 	return made
 
 
+## A tempest shown here can stay shut for `wait`: not headless (no screen) and not with reduced motion (no tempest).
+static func holds() -> bool:
+	return DisplayServer.get_name() != "headless" and not reduced
+
+
 ## The tempest is being drawn over a fight's start (headless has no old screen, so nothing is hidden and no one waits).
 static func covering() -> bool:
 	return is_instance_valid(current) and current.kind == Kind.COVER and current.shot != null
@@ -281,7 +306,15 @@ func _material(code: String) -> ShaderMaterial:
 
 
 func _process(delta: float) -> void:
-	at += delta * 60.0 * _speed
+	var real: float = minf(delta * 60.0, float(Tempest.Motion.TICKS))  # a stopped frame costs one drawing, not the whole cloud
+	var shut: float = float((WOUND + CALM_BEAT) * Tempest.Motion.TICKS)
+	if kind == Kind.COVER and at < shut and at + real * _speed >= shut and _held < HOLD_MOST and wait.is_valid() and wait.call():
+		_held += real  # shut and slowly turning, as in its calm beat, only longer
+		if int(_held / Tempest.Motion.TICKS) != _extra:
+			_extra = int(_held / Tempest.Motion.TICKS)
+			_show(_drawn)
+		return
+	at += real * _speed
 	if at >= FRAMES[kind]:
 		if current == self:
 			current = null
@@ -303,7 +336,7 @@ func _show(d: int) -> void:
 		var out := (d - WOUND - CALM_BEAT + 1) / 10.0  # 0..1 over the unwinding
 		var spot: Vector2 = FLICKERS.get(d, Vector2.ZERO)
 		set_to.merge({"open": EYE[mini(d, EYE.size() - 1)],
-			"angle": 1.3 * smooth(d / float(WOUND)) + 0.03 * clampi(d - WOUND, 0, CALM_BEAT - 1) + 1.3 * smooth(out),
+			"n": float(d + _extra), "angle": 1.3 * smooth(d / float(WOUND)) + 0.03 * (clampi(d - WOUND, 0, CALM_BEAT - 1) + _extra) + 1.3 * smooth(out),
 			"twist": 3.0 * smooth(d / float(WOUND)) * (1.0 - smooth(out)),
 			"night": clampf((d - 3) / 5.0, 0.0, 1.0), "dawn": 0.8 * clampf((d - WOUND - 1) / 5.0, 0.0, 1.0),
 			"flicker": Vector3(spot.x, spot.y, 1.0 if FLICKERS.has(d) else 0.0)}, true)

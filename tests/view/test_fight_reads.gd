@@ -118,6 +118,24 @@ func test_every_picture_read_is_drawn_once_before_it_is_needed() -> void:
 	FramePlayer._cache.erase("knight")
 
 
+## A breeze between two screens is 0.4 s: a sheet read under it stops a frame and eats it. The reading waits for it.
+func test_nothing_is_read_while_a_breeze_plays() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	FramePlayer._cache.erase("knight")
+	game._warming = PackedStringArray(["knight"])
+	var breeze: Transition = Transition.play(game, Transition.Kind.DRIFT)
+	breeze.shot = ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	var before: int = FramePlayer.loads
+	game._process(0.0)
+	assert_eq(FramePlayer.loads, before, "not under the breeze")
+	breeze.free()
+	game._process(0.0)
+	assert_gt(FramePlayer.loads, before, "right after it")
+	game._warm_all()
+	FramePlayer._cache.erase("knight")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
 func test_a_map_and_a_fighters_trails_are_parsed_once() -> void:
 	assert_same(StageView.info("swamp"), StageView.info("swamp"), "stage.json: a knockout asks three times")
 	var fx: Effects = autofree(Effects.new())

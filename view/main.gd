@@ -196,7 +196,10 @@ static var _left := false  # an online session was left in this run; kept across
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
 	draw_size.busy = not _warming.is_empty()
-	if draw_size.busy:
+	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER and Transition.current.shot != null  # on screen
+	if breeze and (net == null or not draw_size.busy):
+		pass  # 0.4 s: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
+	elif draw_size.busy:
 		_warm_some()
 	elif _read_stage_ahead():
 		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
@@ -240,6 +243,7 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
+	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
 	_read_args()
 	_load_last()
 	var kept: MatchRules = RulesScreen.load_file()  # the four sets too
@@ -741,8 +745,9 @@ func _close_versus() -> void:
 		versus.queue_free()
 		versus = null
 		hud.muted = false
-		if net == null and not _warming.is_empty():
+		if net == null and not _warming.is_empty() and not Transition.holds():
 			_warm_all()  # closed by a press before all was read: the rest now, never in the fight
+		# else the tempest stays shut over it (Transition.wait) while _warm_some reads on, a few a frame: no stopped frame
 
 
 ## The fighter select (view/fighter_select.gd), from the menu: the picks, then `then` (the stage select, or going

@@ -42,6 +42,50 @@ func _frames(t: Transition) -> int:
 	return n
 
 
+## A frame that stood still (a sheet was read) costs one drawing of the cloud, not all of it.
+func test_a_stopped_frame_does_not_eat_the_cloud() -> void:
+	var t: Transition = Transition.play(self, Transition.Kind.DRIFT)
+	t._process(0.5)
+	assert_true(is_instance_valid(t) and not t.is_queued_for_deletion(), "still playing")
+	assert_eq(t._drawn, 1, "one drawing on")
+	assert_eq(_frames(t), Tempest.Motion.DRIFT - Tempest.Motion.TICKS, "and the rest in full")
+
+
+## The tempest stays shut while the fight behind it is still being read, turning on, and opens when it is ready.
+func test_the_tempest_stays_shut_until_the_fight_is_ready() -> void:
+	var done := [false]
+	Transition.wait = func() -> bool: return not done[0]
+	var t: Transition = Transition.play(self, Transition.Kind.COVER)
+	for k in 100:
+		t._process(DT)
+	assert_true(is_instance_valid(t) and not t.is_queued_for_deletion(), "not over")
+	assert_eq(t._drawn, Transition.WOUND + Transition.CALM_BEAT - 1, "shut, at the end of its calm beat")
+	assert_gt(t._extra, 20, "and still turning")
+	t._input(_press())
+	t._process(DT)
+	assert_eq(t._drawn, Transition.WOUND + Transition.CALM_BEAT - 1, "a press does not open it")
+	done[0] = true
+	assert_between(_frames(t), 1, 22, "ready: it opens as ever")
+	var slow: Transition = Transition.play(self, Transition.Kind.COVER)
+	slow._held = Transition.HOLD_MOST - 10.0
+	Transition.wait = func() -> bool: return true
+	assert_lt(_frames(slow), 200, "and never shut for good")
+	Transition.wait = Callable()
+	assert_eq(_frames(Transition.play(self, Transition.Kind.COVER)), Tempest.Motion.COVER, "nothing to wait for: its 44 frames")
+
+
+## Large sheets go to the graphics card one a frame, small pictures all at once.
+func test_one_large_sheet_a_frame_is_drawn_for_the_first_time() -> void:
+	var sheets: Array[Texture2D] = []
+	for size: int in [2048, 16, 2048, 16, 1024]:
+		sheets.append(ImageTexture.create_from_image(Image.create(size, 8, false, Image.FORMAT_RGBA8)))
+	Transition.fresh = sheets.duplicate()
+	assert_eq(Transition.Toucher.take(), [sheets[0], sheets[1], sheets[3]] as Array[Texture2D])
+	assert_eq(Transition.Toucher.take(), [sheets[2]] as Array[Texture2D])
+	assert_eq(Transition.Toucher.take(), [sheets[4]] as Array[Texture2D])
+	assert_eq(Transition.fresh.size(), 0)
+
+
 func test_each_screen_change_has_its_transition() -> void:
 	var K := Transition.Kind
 	assert_eq(Transition.between("", "menu"), [], "the first screen of a run: none")
