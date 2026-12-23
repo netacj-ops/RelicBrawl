@@ -85,9 +85,9 @@ body { background: #000; overflow: hidden; touch-action: none; }
 .chain > *, .chain .run > *, .chain img { left: 0; top: 0; width: 100%; height: 100%; }
 .head { transform: translate(calc(var(--u) * (230 + 550 * var(--p))), calc(var(--u) * (263 + 28 * var(--p) - 90 * var(--p) * var(--p)))); }
 #num { --n: calc(var(--u) * .62); top: calc(var(--u) * 300); }
-#line { top: calc(var(--u) * 402); } #tip { top: calc(var(--u) * 513); }
-.failed #line { top: calc(var(--u) * 330); }
-@media (max-aspect-ratio: 1/1) { #num { --n: .6px; top: calc(100% + 6px); } #load #line { top: calc(100% + 104px); } #tip { top: calc(100% + 140px); } }
+#line { top: calc(var(--u) * 402); } #note { top: calc(var(--u) * 430); } #tip { top: calc(var(--u) * 513); }
+.failed #line { top: calc(var(--u) * 330); } .failed #note { display: none; }
+@media (max-aspect-ratio: 1/1) { #num { --n: .6px; top: calc(100% + 6px); } #load #line { top: calc(100% + 104px); } #tip { top: calc(100% + 140px); } #load #note { position: fixed; top: auto; bottom: 5vh; } }
 #load { --name: url(loader/name.webp); } .rain i { --tile: url(loader/rain_far.webp); opacity: .42; } .rain i + i { --tile: url(loader/rain_near.webp); opacity: .5; }
 		</style>
 		$GODOT_HEAD_INCLUDE
@@ -109,12 +109,12 @@ body { background: #000; overflow: hidden; touch-action: none; }
 		<div class="foot"></div></div>
 		<div class="rain" aria-hidden="true"><i></i><i></i></div>
 		<div class="stage"><div id="name"><img src="loader/name.webp" alt="Bloodlines: The Tempest"><div><i></i></div></div>
-		<div id="words"><div id="num" aria-hidden="true"></div><canvas id="line" aria-hidden="true"></canvas><canvas id="tip" aria-hidden="true"></canvas><div class="sr" id="say" role="status"></div></div></div>
+		<div id="words"><div id="num" aria-hidden="true"></div><canvas id="line" aria-hidden="true"></canvas><canvas id="tip" aria-hidden="true"></canvas><canvas id="note" aria-hidden="true"></canvas><div class="sr" id="say" role="status"></div></div></div>
 		</div>
 		<img id="tick" src="loader/tick.png" alt="" hidden>
 
 		<script>
-// Loader.progress(done, total) in bytes, Loader.fail(text), Loader.hide(): nothing else is called from outside.
+// Loader.progress(done, total) in bytes, Loader.fail(text), Loader.hide(), Loader.note(text), a small quiet line, '' for none: nothing else is called from outside.
 const Loader = (() => {
 	const root = document.getElementById('load'), num = document.getElementById('num'), say = document.getElementById('say');
 	const line = document.getElementById('line'), tip = document.getElementById('tip');
@@ -206,7 +206,8 @@ const Loader = (() => {
 	}
 	line1();
 	write(tip, [['Tip ', '#fadc96'], [mine, '#cebcb4']]);
-	return { progress, fail, hide };
+	const note = (text) => write(document.getElementById('note'), [[text, '#cebcb4']]);
+	return { progress, fail, hide, note };
 })();
 		</script>
 		<script>
