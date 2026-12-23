@@ -735,12 +735,12 @@
   "hit_bark": {
    "file": "hit_bark.png",
    "anchor": [
-    15,
+    14,
     9
    ],
    "cell": [
-    32,
-    35
+    30,
+    33
    ],
    "frames": 11,
    "rows": 3,
