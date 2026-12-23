@@ -44,7 +44,8 @@
    "frames": {
     "cells": 3,
     "ticks": 18,
-    "back": true
+    "back": true,
+    "hurry": 0.8
    }
   },
   {
@@ -55,7 +56,11 @@
    ],
    "parallax": 0.4,
    "scroll": 0.15,
-   "alpha": 0.3
+   "alpha": 0.3,
+   "wind": {
+    "push": 0.8,
+    "alpha": 0.3
+   }
   },
   {
    "file": "fireflies0.png",
