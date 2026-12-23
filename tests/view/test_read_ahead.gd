@@ -41,7 +41,7 @@ func test_a_fighters_small_pictures_are_read_with_his_strips() -> void:
 		var held := {}
 		while Main._read_one(Main._extras(id), held):
 			pass
-		assert_eq(held.size(), 4, id + ": stripes, glass and two heads, there or not")
+		assert_eq(held.size(), 4, id + ": stripes, glass, his head and his sign, there or not")
 	var one := {}
 	assert_true(Main._read_one(Main._extras("gladiator").slice(2), one))
 	assert_same(load(Hud.BUST % "gladiator"), one[Hud.BUST % "gladiator"], "the HUD's own load is this picture")
