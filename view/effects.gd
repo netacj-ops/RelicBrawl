@@ -401,6 +401,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
 				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
 				_floor("land_dust", at, Color.WHITE, turn, 1.0, true)  # a body off a surface: the slam
+			"ko" when KoShow.takes(e):  # its sounds and burst come with its show
+				pass
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
 				_play("thump", 0.0, int(e.player), at)  # the owner approved the KO thump with the dynamic sounds
@@ -1147,7 +1149,7 @@ func _draw() -> void:
 		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
 		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * spark_scale(fx) * float(fx.get("scale", 1.0)))
 		var src := Rect2(cell.x * k, y, cell.x, cell.y)
-		if fx.has("aim"):  # the dark edge: the cell's shape in ink, a px out each way, under it
+		if fx.has("aim") or fx.has("edge"):  # the dark edge: the cell's shape in ink, a px out each way, under it
 			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 				draw_texture_rect_region(s.tex, Rect2(o - s.anchor, cell), src, Color(Tempest.INK, KO_EDGE))
 		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), src, Color(fx.colour, fx.colour.a * float(s.alpha)))
