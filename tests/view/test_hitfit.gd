@@ -19,7 +19,7 @@ const RIM_FIGHTERS: PackedStringArray = ["chief", "huscarl", "knight", "monk"]
 ## Meant to be wider than the drawing: the landing's 25 px to both sides, the turn of the neutral air and of the corkscrew, the
 ## cleave's first frames for the one still on his sword, the arm's side of the up tilt and of the forward smash. The get-up blow
 ## behind him reaches 11 px past the tip: on the owner's list.
-const RIM_ALLOWED: PackedStringArray = ["knight utilt 0", "knight fsmash 0", "knight fsmash 1", "knight fsmash 2", "knight nair 1", "knight getup_attack 0", "knight uspecial 0", "knight cleave 0", "knight crash 0"]
+const RIM_ALLOWED: PackedStringArray = ["knight utilt 0", "knight fsmash 1", "knight nair 1", "knight getup_attack 0", "knight uspecial 0", "knight cleave 0", "knight crash 0"]
 ## The Knight's up smash, frame 24: the area still stands before him when the blade is over his back: on the owner's list.
 const BARE_ALLOWED: PackedStringArray = ["knight usmash 24"]
 

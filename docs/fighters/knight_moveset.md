@@ -97,7 +97,7 @@ his feet, hitbox radius included; the getup attack and all others from `content/
 | utilt | 55 | 25 | 53 | 22 | 77 | 55 |
 | dtilt | 65 | 41 | 0 | -2 | 14 | 16 |
 | dash_attack | 96 | 43 | 0 | 1 | 70 | 31 |
-| fsmash | 83 | 50 | 10 | 6 | 87 | 40 |
+| fsmash | 83 | 44 | 10 | 6 | 87 | 40 |
 | usmash | 61 | 32 | 57 | 18 | 87 | 60 |
 | dsmash | 67 | 36 | 69 | 32 | 16 | 33 |
 | nair | 61 | 46 | 61 | 35 | 89 | 50 |
