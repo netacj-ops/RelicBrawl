@@ -163,3 +163,33 @@ func test_every_drawing_has_been_measured() -> void:
 			bad.append(anim)
 	p.free()
 	assert_eq(bad, PackedStringArray(), "run tools/art/fx/monk_aura.py")
+
+
+## The blows that lead into the next (jabs, both two-part tilts) still do with the aura: as many land as without it, and
+## the foe gets no frame more of his own between them.
+func test_his_strings_still_link() -> void:
+	for foe: String in Sim.fighter_list():
+		for percent: int in [0, 60, 120, 170]:
+			for first: String in ["jab1", "ftilt", "utilt"]:
+				for gap: int in [16, 24]:
+					var ends := []
+					for aura: bool in [false, true]:
+						var sim := _sim(["monk", foe], [175, percent], gap, null, aura)
+						var g: Fighter = sim.fighters[1]
+						sim.fighters[0]._start_attack(Moves.id_of(first), 1)
+						var hits := 0
+						var free := 0
+						var between := 0
+						for k in 80:
+							sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 0, 0) if k % 3 == 0 and k < 45 else N, N]))
+							for e: Dictionary in sim.events:
+								if e.type == "hit" and e.attacker == 0:
+									hits += 1
+									between += free if hits > 1 else 0
+									free = 0
+							free += int(hits > 0 and g.stun == 0 and g.hitlag == 0)
+						ends.append([hits, between])
+					var told := "%s on %s at %d %%, %d px: %s" % [first, foe, percent, gap, ends]
+					if ends[0] != ends[1]:
+						gut.p("LINK " + told)
+					assert_true(ends[1][0] >= ends[0][0] and ends[1][1] <= ends[0][1], told)
