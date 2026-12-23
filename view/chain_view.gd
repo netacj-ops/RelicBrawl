@@ -77,7 +77,7 @@ func _lay(on: Node2D, back: bool) -> void:
 		return
 	if back and int(_row[TRAIL]) >= 0:
 		var r: Array = _d.trails[int(_row[TRAIL])]
-		on.draw_texture_rect_region(_tex, Rect2(r[4], r[5], r[2], r[3]), Rect2(r[0], r[1], r[2], r[3]))
+		on.draw_texture_rect_region(_tex, Rect2(r[4], r[5], r[2] * 2, r[3] * 2), Rect2(r[0], r[1], r[2], r[3]))
 	if (int(_row[BEHIND]) == 1) != back:
 		return
 	var hand := Vector2(_row[HAND_X], _row[HAND_Y])

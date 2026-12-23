@@ -128,7 +128,10 @@ def cut(name, o):
 
 
 if __name__ == "__main__":
-    fx = {k: cut(k, o) for k, o in json.load(open(SRC + "cut.json")).items()}
+    fx = json.load(open(OUT + "fx.json"))["fx"]  # another folder's sheets stay
+    for k, o in json.load(open(SRC + "cut.json")).items():
+        if os.path.exists(os.path.join(SRC, "raw", o["file"])):  # not drawn yet: its place in move_fx.json waits
+            fx[k] = cut(k, o)
     with open(OUT + "fx.json", "w", newline="\n") as f:
         json.dump({"_note": "Written by tools/art/fx/move/cut.py. When each shows: content/move_fx.json.", "fx": fx}, f, indent=1)
         f.write("\n")

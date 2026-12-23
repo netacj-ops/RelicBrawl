@@ -200,6 +200,110 @@
    "frames": 5,
    "rows": 1,
    "px": 1.1
+  },
+  "sh_left": {
+   "file": "sh_left.png",
+   "anchor": [
+    38,
+    70
+   ],
+   "cell": [
+    76,
+    73
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sh_heels": {
+   "file": "sh_heels.png",
+   "anchor": [
+    68,
+    28
+   ],
+   "cell": [
+    68,
+    31
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sh_splinters": {
+   "file": "sh_splinters.png",
+   "anchor": [
+    28,
+    30
+   ],
+   "cell": [
+    56,
+    60
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "sh_floor": {
+   "file": "sh_floor.png",
+   "anchor": [
+    46,
+    17
+   ],
+   "cell": [
+    92,
+    20
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sh_splinters_big": {
+   "file": "sh_splinters_big.png",
+   "anchor": [
+    0,
+    40
+   ],
+   "cell": [
+    88,
+    80
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "sh_puff": {
+   "file": "sh_puff.png",
+   "anchor": [
+    19,
+    34
+   ],
+   "cell": [
+    38,
+    37
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sh_puff_air": {
+   "file": "sh_puff_air.png",
+   "anchor": [
+    19,
+    30
+   ],
+   "cell": [
+    38,
+    33
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sh_rise": {
+   "file": "sh_rise.png",
+   "anchor": [
+    30,
+    43
+   ],
+   "cell": [
+    61,
+    46
+   ],
+   "frames": 5,
+   "rows": 1
   }
  }
 }
