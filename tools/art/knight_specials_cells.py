@@ -1,10 +1,12 @@
-"""knight_specials_cells.py: the Knight's body in his specials, from their cut cells into his strips and manifest.
+"""knight_specials_cells.py: the Knight's body in his specials: his manifest, the small strips his boxes are baked from, and
+one row a drawing for tools/art/atlas/fine.py, which cuts the big drawings.
 
-  python tools/art/knight_specials_cells.py <redesigns/knight_specials/cut>
+  python tools/art/knight_specials_cells.py <redesigns/knight_specials/cut> <handoff/knight_specials/cells_source.json>
 
 TABLE is the clips' timing (NEUTRAL_B, UP_B_CORKSCREW, DOWN_B_LANDING, SIDE_B_THRUST): per animation [frame it starts on, cell, dx, dy, lean x,
 lean y, mirrored], art px. The cells are 256x160 with his ground point at (112,143), as tools/art/keys.py makes them; so a
-finer cut needs only the same table. Run tools/art/boxes/bake.py knight and tools/art/fx/knight_specials.py after it.
+finer cut needs only the same table and, from cells_source.json, where each big drawing stands on that point. Run
+tools/art/atlas/fine.py knight, tools/art/boxes/bake.py knight and tools/art/fx/knight_specials.py after it.
 """
 import json
 import sys
@@ -16,12 +18,13 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 import keys as K  # noqa: E402
 
-OUT = K.ROOT / "art/frames/knight"
+OUT, STRIPS = K.ROOT / "art/frames/knight", K.ROOT / "tools/art/boxes/strips/knight"
+ROWS = K.ROOT / "tools/art/atlas/knight_cells.json"
 MOVES = json.loads((K.ROOT / "content/moves/longsword.json").read_text("utf-8"))["specials"]
 UP, MAX, FIRE, HOT = 15, 150, 60, 105  # the burning sword's ticks, as tools/art/fx/knight_specials.py
 # The corkscrew's axle: where the sword's line and his hands are in each cell of the turn. The sword never wobbles.
 AXIS, HANDS = {1: 5, 2: 6, 3: 1, 4: 3, 5: 1}, {1: -101, 2: -97, 3: -100, 4: -97, 5: -100}
-HILT = 102  # shortcut: the clip has 108; a strip's cell is 160 px high and would cut the point off. 108 again on packed sheets
+HILT = 102  # shortcut: the clip has 108; his boxes are baked from the small strips, whose cells are 160 px high and would cut the point off. 108 once they are baked from the big drawings
 TURN = [(2, 0), (3, 0), (4, 0), (5, 0), (4, 1), (3, 1), (2, 1), (1, 0)]
 BLADES = {"SB_draw": [20, -49, 47, -60], "SB_back": [20, -42, 49, -43], "SB_charge2": [20, -59, 36, -70], "SB_coil": [23, -67, 44, -80], "SB_thrust": [42, -34, 75, -35],
           "SB_push": [46, -57, 75, -88], "SB_fly": [49, -81, 81, -114], "SB_over": [34, -67, 66, -100], "SB_sink": [21, -60, 55, -60],
@@ -77,21 +80,29 @@ def windows(move):
     return [[a, b] for a, b in K.windows(MOVES[move])] if move in MOVES else []
 
 
-def main(cut):
+def main(cut, source):
     man_path = OUT / "knight.json"
     man = json.loads(man_path.read_text("utf-8"))
     nb = json.loads((cut / "NB.json").read_text("utf-8"))
+    big, rows = json.loads(source.read_text("utf-8"))["cells"], json.loads(ROWS.read_text("utf-8"))
 
     def picture(name):
         for own in ("landing_lag", "fall"):
             if name.startswith(own):
                 i = int(name[len(own):] or 0)
                 x, y = i % K.COLS * 256, i // K.COLS * 160
-                return Image.open(OUT / f"{own}.png").convert("RGBA").crop((x, y, x + 256, y + 160)), man["anims"][own]["blades"][i]
+                return Image.open(STRIPS / f"{own}.png").convert("RGBA").crop((x, y, x + 256, y + 160)), man["anims"][own]["blades"][i]
         if name.startswith("UB_turn"):
             n = int(name[-1])
             return Image.open(cut / f"{name}.png").convert("RGBA"), [AXIS[n], HANDS[n], AXIS[n], HANDS[n] - 42]
         return Image.open(cut / f"{name}.png").convert("RGBA"), nb.get(name[3:]) if name.startswith("NB_") else BLADES.get(name)
+
+    def row(name, dx, dy, lx, ly, flip):
+        for own in ("landing_lag", "fall"):
+            if name.startswith(own):
+                return rows[own][int(name[len(own):] or 0)]
+        b = big[name]
+        return [b["drawing"], *b["anchor"], b["px_per_art_px"], -dx if flip else dx, dy, lx, ly, flip]  # fine.py moves a mirrored one before it turns it
 
     for anim, steps in TABLE.items():
         length = 136 if anim == "nspecial_hold" else MOVES[anim]["len"]
@@ -99,8 +110,8 @@ def main(cut):
         for a, _ in hit:
             if a not in [s[0] for s in steps]:  # the drawing that is up starts again there
                 steps = sorted([*steps, (a, *max(s for s in steps if s[0] < a)[1:])])
-        rows = -(-len(steps) // K.COLS)
-        strip, blades = Image.new("RGBA", (256 * min(len(steps), K.COLS), 160 * rows)), []
+        rows[anim] = [row(*s[1:]) for s in steps]
+        strip, blades = Image.new("RGBA", (256 * min(len(steps), K.COLS), 160 * -(-len(steps) // K.COLS))), []
         for i, (_, name, dx, dy, lx, ly, flip) in enumerate(steps):
             im, b = picture(name)
             a = np.asarray(im)
@@ -119,15 +130,16 @@ def main(cut):
             strip.paste(cell, (i % K.COLS * 256, i // K.COLS * 160))
             side = -1 if flip else 1
             blades.append(b and [round(v) for x, y in (b[:2], b[2:]) for v in (lambda q: (side * q[0] + dx, q[1] + dy))(K.leaned(x, y, lx, ly))])
-        strip.save(OUT / f"{anim}.png")
-        e = {"png": f"{anim}.png", "frames": len(steps), "at": [s[0] for s in steps], "len": length, "loop": False, "blades": blades,
+        strip.save(STRIPS / f"{anim}.png")
+        e = {"frames": len(steps), "at": [s[0] for s in steps], "len": length, "loop": False, "blades": blades,
              "art_source": f"Firefly (Gemini 3.1) and key-pose drawings: {len({s[1] for s in steps})}, cut by tools/art/keys.py, laid out by tools/art/knight_specials_cells.py"}
         if hit:
             e["active"] = hit
         man["anims"][anim] = e
         print(anim, len(steps), "drawings, hits", hit)
     man_path.write_text(json.dumps(man, indent=1) + "\n", "utf-8")
+    ROWS.write_text("{\n" + ",\n".join(f"{json.dumps(n)}: {json.dumps(r)}" for n, r in rows.items()) + "\n}\n", "utf-8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]))
