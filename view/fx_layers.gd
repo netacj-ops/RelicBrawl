@@ -104,7 +104,7 @@ func _crowd() -> bool:
 ## The layers of what he does now, on its own frames.
 func _own(i: int, f: Fighter) -> void:
 	var doing := _fx._doing(f)
-	if doing == "":
+	if doing == "" or _fx.moving.replaces("%s/%s" % [_fx._kind(i), doing]):
 		return
 	for r: Dictionary in rules.get("moves", {}).get("%s/%s" % [_fx._kind(i), doing], []):
 		if not sheets.has(r.sheet) or f.state_frame < int(r.ticks[0]) or f.state_frame >= int(r.ticks[-1]):
