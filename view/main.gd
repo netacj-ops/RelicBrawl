@@ -1194,7 +1194,7 @@ static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
 	return false
 
 
-## Online, in the lobby and once a match is decided: one picture a drawn frame of the stage the host has told, so the
+## Online, in the lobby and after a match once its results are open (or a screen keeps them from it): one picture a drawn frame of the stage the host has told, so the
 ## start does not read them in one block (a first match stood still for seconds there). One stage is held ahead,
 ## never two: with the one on screen that is no more than the start itself held for a moment.
 func _read_stage_ahead() -> bool:
@@ -1203,7 +1203,7 @@ func _read_stage_ahead() -> bool:
 		_stage_told = told
 		_stage_ahead.clear()
 		_stage_files = stage_files(told) if told != "" else PackedStringArray()
-	return net != null and (net.session == null or net.session.decided()) and _read_one(_stage_files, _stage_ahead)
+	return net != null and (net.session == null or (net.session.decided() and (results != null or _screen_open()))) and _read_one(_stage_files, _stage_ahead)
 
 
 ## Decision EN6: before GO, what the fight will first use is made ready: what _warm_some has not read yet of its
