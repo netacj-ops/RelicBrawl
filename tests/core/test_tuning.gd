@@ -50,16 +50,16 @@ func test_changing_a_value_changes_the_game() -> void:
 
 func test_blast_zones_follow_tuning() -> void:
 	var sim := Sim.new(1, 1, 3)
-	sim.fighters[0].spawn(560, 100)
+	sim.fighters[0].spawn(650, 100)
 	sim.step(PackedInt32Array([InputFrame.NEUTRAL]))
-	assert_eq(sim.fighters[0].lives, 2, "past the line at 540 px")
+	assert_eq(sim.fighters[0].lives, 2, "past the usual line")
 	sim = Sim.new(1, 1, 3)
-	sim.tuning.set_value(&"blast_right", 600)
+	sim.tuning.set_value(&"blast_right", 700)
 	sim.apply_tuning()
-	assert_eq(sim.stage.blast_right, 153600)
-	sim.fighters[0].spawn(560, 100)
+	assert_eq(sim.stage.blast_right, 179200)
+	sim.fighters[0].spawn(650, 100)
 	sim.step(PackedInt32Array([InputFrame.NEUTRAL]))
-	assert_eq(sim.fighters[0].lives, 3, "inside the line at 600 px")
+	assert_eq(sim.fighters[0].lives, 3, "inside the line at 700 px")
 
 
 func test_core_uses_no_floats() -> void:

@@ -139,6 +139,14 @@ func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
 			assert_almost_eq(top, p.z - 5, TOL, "%s platform %d: its back edge just over the walking row" % [id, k])
 
 
+func test_every_kill_line_is_outside_the_widest_view() -> void:
+	for id: String in StageView.IDS:
+		var span: Rect2 = StageView.span(id)
+		var st: Stage = Sim.new(2, 1, 2, null, null, PackedStringArray(), id).stage
+		var lines := Rect2(Vector2(st.blast_left, st.blast_top) / Stage.SUB, Vector2(st.blast_right - st.blast_left, st.blast_bottom - st.blast_top) / Stage.SUB)
+		assert_true(lines.encloses(span.grow(40.0)), "%s: 40 px of border and more, %s round %s" % [id, lines, span])
+
+
 ## Where a map's camera may go ("wide") its base has paint, the still sky its parallax share, and no KO line is on screen.
 func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 	for id: String in _maps():
@@ -156,9 +164,11 @@ func test_the_new_maps_are_painted_where_the_camera_goes() -> void:
 				continue
 			var p: float = 1.0 if n == 0 else float(l.parallax)
 			var tex: Texture2D = load(StageView.DIR % id + String(l.file))
-			assert_lte(float(l.at[0]), -ceilf(side * p), "%s %s: left" % [id, l.file])
-			assert_gte(float(l.at[0]) + tex.get_width(), 960.0 + ceilf(side * p), "%s %s: right" % [id, l.file])
-			assert_lte(float(l.at[1]), -ceilf(up * p), "%s %s: top" % [id, l.file])
+			var k: Array[PackedVector2Array] = StageView.stretch(id)
+			var cells: int = int(Dictionary(l.get("frames", {})).get("cells", 1))
+			assert_lte(StageView.Layer._drawn(float(l.at[0]), k[0]), -ceilf(side * p), "%s %s: left" % [id, l.file])
+			assert_gte(StageView.Layer._drawn(float(l.at[0]) + tex.get_width() / cells, k[0]), 960.0 + ceilf(side * p), "%s %s: right" % [id, l.file])
+			assert_lte(StageView.Layer._drawn(float(l.at[1]), k[1]), -ceilf(up * p), "%s %s: top" % [id, l.file])
 
 
 ## The owner: "Make sure every map has lighting and FX like the originals". Every map, old and new: moving weather, its deck

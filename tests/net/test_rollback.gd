@@ -259,7 +259,7 @@ func test_a_hit_moved_by_a_pixel_or_a_knockback_point_keeps_its_key() -> void:
 func test_a_wrongly_guessed_ko_is_never_handed_out_and_the_real_one_once() -> void:
 	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
 	var him: Fighter = r.sim.fighters[1]
-	him.spawn(40, 325)  # left of the stage, 5 px above the bottom line, falling (as tests/net/test_decided.gd)
+	him.spawn(40, 355)  # left of the stage, 5 px above the bottom line, falling (as tests/net/test_decided.gd)
 	him.vy = 600
 	var taken: Array[Dictionary] = []
 	while r.sim.frame < Rollback.MAX_ROLLBACK:

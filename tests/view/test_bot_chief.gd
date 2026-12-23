@@ -183,5 +183,5 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[2111, 79079, 31509, 110847, 1, 84480, 19456, 0, 0], [1384, 38043, 51200, 32367, 1, 84480, 19456, 0, 0],
-		[2631, 81365, 51200, 103177, 1, 84480, 19456, 0, 0]])  # recorded again: attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks
+	assert_eq(ends, [[2439, 67872, 51200, 110847, 1, 84480, 19456, 0, 0], [1371, 31876, 51200, 32367, 1, 84480, 19456, 0, 0],
+		[3600, 81071, 51200, 140851, 1, 82994, 48074, 214673, 1]])  # recorded again: attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight, slower walks and wider kill lines

@@ -187,16 +187,16 @@ func test_last_fighter_standing_wins() -> void:
 	var sim := Sim.new(3, 1, 1)
 	_neutral(sim, 10)
 	assert_eq(sim.winner(), -1, "three fight")
-	sim.fighters[0].spawn(560, 100)  # past the right line
+	sim.fighters[0].spawn(700, 100)  # past the right line
 	_neutral(sim)
 	assert_eq(sim.winner(), -1, "two still fight")
-	sim.fighters[2].spawn(-80, 100)  # past the left line
+	sim.fighters[2].spawn(-220, 100)  # past the left line
 	_neutral(sim)
 	assert_eq(sim.winner(), 1, "the survivor")
 	sim = Sim.new(2, 1, 1)
 	_neutral(sim, 10)
-	sim.fighters[0].spawn(560, 100)
-	sim.fighters[1].spawn(-80, 100)
+	sim.fighters[0].spawn(700, 100)
+	sim.fighters[1].spawn(-220, 100)
 	_neutral(sim)
 	assert_eq(_of_type(sim, "ko").size(), 2, "both KO'd on one frame")
 	assert_eq(sim.winner(), -2, "a draw, the stand-in for Sudden Death")
@@ -204,7 +204,7 @@ func test_last_fighter_standing_wins() -> void:
 	var seen: Array[int] = []
 	for k in 30:
 		if k == 10:
-			sim.fighters[0].spawn(560, 100)
+			sim.fighters[0].spawn(700, 100)
 		_neutral(sim)
 		if sim.winner() != -1:
 			seen.append(k)
@@ -215,7 +215,7 @@ func test_last_fighter_standing_wins() -> void:
 func test_the_match_ends_at_the_last_ko() -> void:
 	var sim := Sim.new(2, 1, 1)
 	_neutral(sim, 10)
-	sim.fighters[0].spawn(560, 100)  # past the right line
+	sim.fighters[0].spawn(700, 100)  # past the right line
 	_neutral(sim)
 	var ko := _of_type(sim, "ko")
 	assert_eq(ko.size(), 1)

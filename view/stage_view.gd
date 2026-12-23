@@ -16,8 +16,13 @@ const IDS: PackedStringArray = ["colosseum", "fjord", "temple", "castle", "pyram
 	"montsaintmichel", "hotgates", "citadel", "cloudstep", "oldstones", "steppe", "quay"]  # the stage select's order: the Tempest's maps first, then the original, then the maps of tools/art/stages/build_maps6.py
 const DIR := "res://art/stages/%s/"
 const SCREEN := Vector2(960, 540)
-const OVERSCAN := 1.05  # the far plate (the first layer) is drawn this much larger, so the 12 px shake shows no edge
-const SHAKE_PAD := 12.0  # px the screen shake moves the world at most: a layer's screen-wide edges reach this far past
+const SHAKE_PAD := 14.0  # art px the screen shake moves the widest view at most: a layer's screen-wide edges reach this far past
+## The pictures end at SCREEN (or their "wide"), the camera's widest view does not (FightCamera.FRAME): the picture's
+## outer bands are stretched to its edge, SIDE_BAND px at each side, clear of every deck, and a band of open sky, by map
+## where the usual one would pull a moon or a sun long. No new art, no mirrored cloud.
+const SIDE_BAND := 140.0
+const SKY_BAND := Vector2(0, 130)
+const SKY_BANDS := {"castle": Vector2(0, 72), "temple": Vector2(125, 230), "swamp": Vector2(0, 100)}
 ## The swarm's trial looks (tools/art/stages/stage_touches.py): haze behind the causeway's fighters, softer petals on the
 ## castle, drifting dust on the colosseum and blown snow on the fjord. Off until the owner has seen the before and after.
 const TRIAL_LOOKS := false
@@ -44,12 +49,24 @@ static func layers(id: String, trial: bool = TRIAL_LOOKS) -> Array:
 	return all.filter(func(l: Dictionary) -> bool: return bool(l.get("trial", trial)) == trial)
 
 
-## World px stage `id`'s camera may show: the screen, grown by its art's "wide" (art px, 2 a world px): to each side, and
-## upward on a map with platforms, where two jumps from one leave the screen's top.
+## World px stage `id`'s camera may show: the widest view, or its art's "wide" where that is more (art px, 2 a world px):
+## to each side, and upward on a map with platforms, where two jumps from one leave the screen's top.
 static func span(id: String) -> Rect2:
 	var wide: Dictionary = info(id).get("wide", {})
-	var each: float = float(wide.get("art_px_each_side", 0)) / 2.0
-	return FightCamera.FRAME.grow_individual(each, float(wide.get("art_px_top", 0)) / 2.0, each, 0.0)
+	var each: float = maxf(float(wide.get("art_px_each_side", 0)) / 2.0, -FightCamera.FRAME.position.x)
+	var up: float = maxf(float(wide.get("art_px_top", 0)) / 2.0, -FightCamera.FRAME.position.y)
+	return Rect2(Vector2.ZERO, SCREEN / 2.0).grow_individual(each, up, each, 0.0)
+
+
+## How stage `id`'s still layers are stretched to the widest view: [across, down], each a list of (art px, where it is
+## drawn). Between two the picture is stretched evenly, outside them it moves with the nearest.
+static func stretch(id: String) -> Array[PackedVector2Array]:
+	var wide: Dictionary = info(id).get("wide", {})
+	var side: float = maxf(-FightCamera.FRAME.position.x * 2.0 - float(wide.get("art_px_each_side", 0)), 0.0)
+	var up: float = maxf(-FightCamera.FRAME.position.y * 2.0 - float(wide.get("art_px_top", 0)), 0.0)
+	var sky: Vector2 = SKY_BANDS.get(id, SKY_BAND)
+	return [PackedVector2Array([Vector2(0, -side), Vector2(SIDE_BAND, SIDE_BAND), Vector2(SCREEN.x - SIDE_BAND, SCREEN.x - SIDE_BAND), Vector2(SCREEN.x, SCREEN.x + side)]),
+		PackedVector2Array([Vector2(sky.x, sky.x - up), Vector2(sky.y, sky.y)])]
 
 
 static var _add_shader: Shader = null
@@ -72,12 +89,14 @@ func show_stage(id: String) -> void:
 		c.queue_free()
 	use_layout(id)
 	var drawn: Array = layers(id)
+	var knots: Array[PackedVector2Array] = stretch(id)
 	for n in drawn.size():
 		var l: Dictionary = drawn[n]
 		var tex: Texture2D = load(DIR % id + String(l.file))
 		if tex == null:
 			continue  # Godot has printed which file; the rest of the stage still draws
 		var layer := Layer.new(tex, l, n == 0)
+		layer.knots = knots
 		if l.get("blend", "") == "add":  # added light, with the same even pixels as the rest (attack audit #63)
 			var add := ShaderMaterial.new()
 			add.shader = _sharp_add()
@@ -138,7 +157,7 @@ func darken(tex: Texture2D, at: Vector2, strength: float) -> void:
 
 
 ## Places the layers for the camera's view (view/fight_camera.gd), `view` in view px of the fixed screen: each layer
-## takes its `parallax` share of the camera's move and of its zoom, so one that covers the fixed screen never shows an
+## takes its `parallax` share of the camera's move and of its zoom, so one that covers the widest view never shows an
 ## edge. main.gd's node moves and zooms the world; a layer's transform is relative to it.
 func look(view: Rect2) -> void:
 	var zoom: float = SCREEN.x / view.size.x
@@ -172,6 +191,7 @@ class Layer extends Node2D:
 	var push: float
 	var calm: float  # its alpha without wind, and what a gust adds
 	var gale: float
+	var knots: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]  # StageView.stretch()
 	var _shift := Vector2.ZERO
 	var _cell := 0
 
@@ -238,36 +258,61 @@ class Layer extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
-		if plate:  # true size, so its painted block sits under the platform layer; a larger copy under it fills the shake's edges
-			var size0: Vector2 = tex.get_size()
-			var s: Vector2 = size0 * OVERSCAN
-			draw_texture_rect(tex, Rect2(at - (s - size0) / 2.0, s), false)
-			draw_texture(tex, at)
-			return
 		if dark_strength > 0.0:
 			draw_texture(dark, dark_at - dark.get_size() / 2.0, Color(1, 1, 1, dark_strength))
+		if move == Vector2.ZERO and follow < 0:
+			for piece: Array in pieces():
+				draw_texture_rect_region(tex, piece[0], piece[1])
+			return
 		var size: Vector2 = cell_size()
-		for pad: Array in pads():
-			draw_texture_rect_region(tex, pad[0], pad[1])
+		var from: Vector2 = at + _shift  # past half a tile, one back: the three tiles then reach half a tile past the screen each way
+		if move.x != 0.0 and wrap == 0.0 and _shift.x > size.x / 2.0:
+			from.x -= size.x
+		if move.y != 0.0 and _shift.y > size.y / 2.0:
+			from.y -= size.y
 		for ox: float in ([-size.x, 0.0, size.x] if move.x != 0.0 and wrap == 0.0 else [0.0]):  # a moving layer wraps: drawn a tile
 			for oy: float in ([-size.y, 0.0, size.y] if move.y != 0.0 else [0.0]):  # each side, so the shake finds no edge
 				if cells > 1:
-					draw_texture_rect_region(tex, Rect2(at + _shift + Vector2(ox, oy), size), Rect2(Vector2(_cell * size.x, 0), size))
+					draw_texture_rect_region(tex, Rect2(from + Vector2(ox, oy), size), Rect2(Vector2(_cell * size.x, 0), size))
 				else:
-					draw_texture(tex, at + _shift + Vector2(ox, oy))
+					draw_texture(tex, from + Vector2(ox, oy))
 
-	## A still layer's edges that reach the screen's edges, each as [where, its edge row or column of the picture]: drawn
-	## stretched SHAKE_PAD px further out, so the shake shows no notch where the picture ends (attack audit #62).
-	func pads() -> Array:
-		if move != Vector2.ZERO or plate or follow >= 0:
-			return []
+	## A still layer's picture as drawn, each piece as [where, its part of the picture]: stretched by `knots`, and an edge
+	## that reaches the screen's goes on mirrored SHAKE_PAD px further out (a part of negative size: flipped), corners too, so
+	## the shake shows no notch where the picture ends (attack audit #62), and no streaks.
+	func pieces() -> Array:
 		var size: Vector2 = cell_size()
-		var x0: float = _cell * size.x  # the shown cell's left column in the strip
 		var out := []
-		if at.x <= 0.0:
-			out.append([Rect2(at.x - SHAKE_PAD, at.y, SHAKE_PAD, size.y), Rect2(x0, 0, 1, size.y)])
-		if at.x + size.x >= SCREEN.x:
-			out.append([Rect2(at.x + size.x, at.y, SHAKE_PAD, size.y), Rect2(x0 + size.x - 1, 0, 1, size.y)])
-		if at.y + size.y >= SCREEN.y:
-			out.append([Rect2(at.x, at.y + size.y, size.x, SHAKE_PAD), Rect2(x0, size.y - 1, size.x, 1)])
+		for y: PackedFloat32Array in _cuts(at.y, size.y, knots[1], SCREEN.y):
+			for x: PackedFloat32Array in _cuts(at.x, size.x, knots[0], SCREEN.x):
+				out.append([Rect2(x[0], y[0], x[1] - x[0], y[1] - y[0]), Rect2(_cell * size.x + x[2], y[2], x[3], y[3])])  # from the shown cell
 		return out
+
+	## One way of pieces(): [drawn from, drawn to, from in the picture, how much of it] for a picture `size` long at `from`.
+	static func _cuts(from: float, size: float, ks: PackedVector2Array, screen: float) -> Array[PackedFloat32Array]:
+		var ends := PackedFloat32Array([from])
+		for k: Vector2 in ks:
+			if k.x > from and k.x < from + size:
+				ends.append(k.x)
+		ends.append(from + size)
+		var out: Array[PackedFloat32Array] = []
+		if from <= 0.0:
+			var a: float = _drawn(from, ks)
+			out.append(PackedFloat32Array([a - SHAKE_PAD, a, 0.0, -SHAKE_PAD]))
+		for n in ends.size() - 1:
+			out.append(PackedFloat32Array([_drawn(ends[n], ks), _drawn(ends[n + 1], ks), ends[n] - from, ends[n + 1] - ends[n]]))
+		if from + size >= screen:
+			var b: float = _drawn(from + size, ks)
+			out.append(PackedFloat32Array([b, b + SHAKE_PAD, size - SHAKE_PAD, -SHAKE_PAD]))
+		return out
+
+	## Where art px `p` is drawn.
+	static func _drawn(p: float, ks: PackedVector2Array) -> float:
+		if ks.is_empty():
+			return p
+		if p <= ks[0].x:
+			return p + ks[0].y - ks[0].x
+		for n in range(1, ks.size()):
+			if p <= ks[n].x:
+				return remap(p, ks[n - 1].x, ks[n].x, ks[n - 1].y, ks[n].y)
+		return p + ks[-1].y - ks[-1].x
