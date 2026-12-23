@@ -40,7 +40,7 @@ const REACH_SPARE := 5  # px: his reach is his jab's and side tilt's less this, 
 const SHOT_NEAR := Vector2i(75, 115)  # px: a thrown axe bites here on a tap,
 const SHOT_FAR := Vector2i(145, 185)  # and here held (he comes a little nearer in the wind-up); between the two its handle hits
 const SHOT_SEEN := 90  # px: a shot this near and coming is shielded or jumped
-const RUN_IN := Vector2i(50, 130)  # px: the side special runs in from here,
+const ROLL := Vector2i(45, 135)  # px: the wind ball meets him in here,
 const LEAP := Vector2i(89, 150)  # px: his leap comes down there, steered
 const CLOAK := 34  # px: the hand out of the cloak reaches a little farther
 const LEAN := Vector2i(60, 110)  # px: he leans on his axe while the other one comes in
@@ -53,7 +53,8 @@ const WHIRL_EDGE := 26     # px short of the floor's end he turns it round
 const BIRD_HIGH := 50  # px under the floor the Warchief calls his vulture at: lower than a ledge he can catch as he falls;
 const BIRD_LOW := 80   # and this low when he is farther than BIRD_OUT from the edge: he drifts nearer as he falls
 const BIRD_OUT := 60
-const RUN_END := 46  # and ends in its touch or its chop this near
+const ROLL_ROOM := 150  # and wants its whole way on the floor ahead
+const ROLL_AGAIN := Vector2i(240, 60)  # frames: only in the first 60 of every 240 does he begin one, which with its get-up takes longer: never two in a row
 const RUN_ROOM := 100  # px of stage it needs ahead
 const DROP_ROOM := 40  # px of floor he keeps on both sides before he comes down on his feet, and the least fall onto one below him
 const THRUST_HOME := Vector2i(45, 10)  # px past the edge and under the floor: farther out and no lower, his flight behind the blade brings him in, not the climb
@@ -99,6 +100,8 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	if f.state == S.LEDGE_HANG:
 		return _ledge(f, st, _dice(sim.frame, me, _salt(sim)) if fight else 0, press, fresh)
 	var air: bool = f.ground < 0
+	if f.state == S.SPECIAL and f._now().air_wait and air and f.state_frame >= f._now().len - 1:  # the ball has opened off the stage: home, by the vulture if need be
+		return _bird_home(f, st, home, press)
 	if f.state == S.SPECIAL:
 		return _in_special(f, sim.fighters[t], st, home, _dice(sim.frame, me, _salt(sim)))
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
@@ -413,7 +416,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	if f.ground > 0 and f.state in DROP_STATES and dy > 30:
 		return InputFrame.pack(0, 0, 127) if fresh else N
 	if ground and f.state in ACT_STATES and not safe and t.x >= st.floor_left and t.x <= st.floor_right:
-		var special: int = _use_special(f, t, dx, dy, room, dice, press)
+		var special: int = _use_special(f, t, dx, dy, room, dice, press, sim.frame)
 		if special != -1:
 			return special
 	if (not safe and ground and f.state != S.JUMPSQUAT and absi(dx) >= 40 and absi(dx) <= 80 and absi(dy) <= 30 and dice >= 75
@@ -772,7 +775,7 @@ static func _leap_lands(sim: Sim, me: int, level: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
-		if i == me or o.state != S.SPECIAL or o._now().on_land < 0 or o.state_frame < (9 - level) * 2 \
+		if i == me or o.state != S.SPECIAL or o._now().on_land < 0 or _rolls(o._now()) or o.state_frame < (9 - level) * 2 \
 				or _dice(sim.frame - o.state_frame, me + 6, _salt(sim)) >= 20 + level * 5:
 			continue
 		var way: Vector2i = _leap_way(o)
@@ -798,11 +801,11 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 			and a._moves.get_move(a.move).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.damage >= STRONG))
 
 
-## The specials that start at a distance: the shot where it bites (dice 0 to 34), the run-in for the touch while he holds
-## no coup (35 to 64); the lean on the axe while he comes nearer (0 to 14), the leap (35 to 69) and the hand out of the
+## The specials that start at a distance: the shot where it bites (dice 0 to 34), the wind ball while he holds
+## no coup (35 to 79); the lean on the axe while he comes nearer (0 to 14), the leap (35 to 69) and the hand out of the
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
-static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool) -> int:
+static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
 	if absi(dy) > 16:
 		return -1
 	var toward: int = signi(dx)
@@ -822,9 +825,11 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 			and ((d >= SHOT_NEAR.x and d <= SHOT_NEAR.y) or (d >= SHOT_FAR.x and d <= SHOT_FAR.y))):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	var runs: Moves.Move = _special(f, 1)
-	if (runs != null and runs.branch[Moves.Branch.GRAB] >= 0 and f.coup == 0 and dice >= 35 and dice < 65 and room >= RUN_ROOM
-			and d >= RUN_IN.x and d <= RUN_IN.y and not t.shielding()):
-		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if _rolls(runs):
+		if (f.coup == 0 and dice >= 35 and dice < 80 and posmod(frame, ROLL_AGAIN.x) < ROLL_AGAIN.y and room >= ROLL_ROOM and d >= ROLL.x and d <= ROLL.y
+				and f.ground >= 0 and t.ground >= 0 and not t.shielding() and not t.intangible()):
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+		return -1
 	if (runs != null and runs.on_land >= 0 and dice >= 35 and dice < 70 and f.ground >= 0 and not t.shielding() and t.state != S.STUCK
 			and d >= LEAP.x and d <= LEAP.y and room >= d + 26):
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
@@ -855,7 +860,7 @@ static func _drop_on(f: Fighter, t: Fighter, st: Stage, dx: int, dy: int, dice: 
 	return _tap(press, InputFrame.SPECIAL, 40 * signi(dx), 127) if dice >= 8 and dice < 14 and absi(dx) <= 34 else -1
 
 
-## In a special: the hold for the far bite, the way of a climb, how the run ends, the lean until he is in reach (let go of by Shield with him behind), the climb's
+## In a special: the hold for the far bite, the way of a climb, the lean until he is in reach (let go of by Shield with him behind), the climb's
 ## aim, where the leap comes down, else the stick toward the stage.
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
@@ -909,14 +914,12 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		var rise: int = maxi((f.y - st.floor_y) / SUB + 30, 1)
 		var m: int = maxi(side + 12, rise)
 		return InputFrame.pack(0, home * (side + 12) * 127 / m, -rise * 127 / m) if f.state_frame < mv.ledge_from else InputFrame.pack(0, 127 * home, 0)
-	if mv.branch[Moves.Branch.GRAB] >= 0 and f.state_frame >= mv.branch_from:
-		if off:  # it was the way in: stopped at its end, he can act again soonest
-			return InputFrame.pack(InputFrame.SHIELD if f.state_frame >= mv.air_len - 2 else 0, 127 * home, 0)
-		if ahead < 0 or (t.shielding() and ahead <= RUN_END):
-			return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # he is past, or a raised shield would eat it
-		if ahead <= RUN_END:
-			return InputFrame.pack(InputFrame.ATTACK if dice % 3 == 0 else InputFrame.GRAB, 0, 0)
 	return InputFrame.pack(0, 127 * home if off else 0, 0)
+
+
+## The wind ball (the Warchief's).
+static func _rolls(mv: Moves.Move) -> bool:
+	return mv != null and mv.drop != Moves.NONE
 
 
 ## A special whose flight goes farther the longer it is held (the Knight's thrust).
@@ -943,11 +946,12 @@ static func _leaps_home(st: Stage, f: Fighter, home: int) -> bool:
 static func _bird_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
 	var out: int = (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB
 	var under: int = (f.y - st.floor_y) / SUB
-	if press and f.vy > 0 and (f.state == S.AIR or f.state == S.TUMBLE):
-		if f.jumps_left > 0:
+	var waits: bool = f.state == S.SPECIAL  # out of the ball only the vulture answers him
+	if press and f.vy > 0 and (f.state == S.AIR or f.state == S.TUMBLE or waits):
+		if f.jumps_left > 0 and not waits:
 			return InputFrame.pack(InputFrame.JUMP, 127 * home, 0)
 		var runs: Moves.Move = _special(f, 1)
-		if out > SURGE_FROM and under < 0 and runs != null and runs.branch[Moves.Branch.GRAB] >= 0 and (f.air_used >> 1) & 1 == 0:
+		if out > SURGE_FROM and under < 0 and not waits and _rolls(runs) and (f.air_used >> 1) & 1 == 0:
 			return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
 		if out >= Fighter.HALF_W / SUB and f.has_up_special() and under >= (BIRD_LOW if out > BIRD_OUT else BIRD_HIGH):
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
