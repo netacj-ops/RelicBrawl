@@ -257,8 +257,7 @@ func _sounds(s: Dictionary, sim: Sim) -> void:
 				var below: bool = s.show == Show.SCREEN or s.floor == INF
 				at = _in_view(Vector2(s.x, 1.0)) if below else Vector2(at.x, s.floor - Fighter.HEIGHT_PX / 4.0)
 				_layers(s, ["ko_boom", "ko_chime"], at)
-				if fx._sheet("ko_burst", at, fx.colours[s.who]):
-					fx._fx[-1].merge({blast = at, aim = Vector2.UP, angle = -PI / 2.0, life = Effects.KO_CELLS * int(fx.sheets.ko_burst.ticks)}, true)
+				fx.ko_burst(at, s.who, Vector2.UP)
 
 
 ## The KO's layers (Sfx.ko_layers) whose slots begin so.

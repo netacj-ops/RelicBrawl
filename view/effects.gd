@@ -26,9 +26,7 @@ const VIBRATE_BY_GROUND := false  # decision 24's variant: sideways on the groun
 const SMOKE_ON := true
 const SMOKE_DENSE := false  # decision 7's variant B: the attacker's blade sheet, twice as many puffs
 const SPARK_HOLD := true  # decision 4: in the freeze the spark rests on its hold cell; false: it keeps moving
-const KO_AIMED := true  # decisions 32, 33 (S3): the burst aimed back in, half as long, his colour, dark edge, shake along it
-const KO_CELLS := 13  # the aimed burst shows every other cell of ko_burst's 26
-const KO_EDGE := 0.4  # its dark edge: Tempest.INK at this alpha, 1 art px round the drawn cell
+const DARK_EDGE := 0.4  # an effect with `edge`: Tempest.INK at this alpha, 1 art px round the drawn cell
 ## Screen shake by spark tier, [kick px on the impact frame, main px, main frames], world px; the main shake starts as the
 ## freeze ends. No row is over SHAKE_MAX.
 const SHAKES: Array = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 3, 8], [2, 4, 12]]
@@ -237,6 +235,7 @@ func _init() -> void:
 	add_child(sound)
 	add_child(layers)
 	add_child(moving)
+	add_child(KoBlast.new(self))
 
 
 ## A sound slot for fighter who, panned to world point at; Sfx picks the take from the sim frame.
@@ -411,16 +410,10 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					for layer: Array in Sfx.ko_layers(fighters, int(e.player)):
 						_play(layer[0], layer[1], int(e.player), at if layer[2] else Vector2.INF)
 				var aim := ko_aim(e)
-				var aimed := KO_AIMED and aim != Vector2.ZERO
-				if _sheet("ko_burst", at, colours[int(e.player)] if aimed else colours[int(e.player)].lightened(0.3)):
-					_fx[-1].blast = at
-					if aimed:  # every other cell, in his own colour with a dark edge
-						_fx[-1].aim = aim
-						_fx[-1].life = KO_CELLS * int(sheets.ko_burst.ticks)
-					_on_edge(_fx[-1])
+				ko_burst(at, int(e.player), aim)
 				# along the burst: the aim, or from the view's edge nearest the blast point toward its centre
 				if int(e.get("attacker", -1)) >= 0:  # no shake for a fall nobody caused
-					_shake(SHAKE_KO, aim if aimed else (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
+					_shake(SHAKE_KO, aim if aim != Vector2.ZERO else (view.get_center() - at.clamp(view.position, view.end)).normalized(), -1)
 	_frame = frame
 	_key = null
 	_dust(fighters, frame)
@@ -739,6 +732,17 @@ func _slash_slot(move_id: int) -> String:
 	if move_id >= 0 and move_id < Moves.NAMES.size() and HEAVY_SLASH.has(Moves.NAMES[move_id]):
 		return "whiff_heavy"
 	return "whiff_light"
+
+
+## The burst every knockout ends with (view/ko_blast.gd): from `at`, on the view's edge when that is outside it, along
+## `aim`, or toward the view's centre for ZERO, with a few drops in player `who`'s colour. It lasts KoBlast.LIFE frames.
+func ko_burst(at: Vector2, who: int, aim := Vector2.ZERO) -> void:
+	if not _sheet("ko_burst", at, colours[who]):
+		return
+	_fx[-1].merge({blast = at, life = KoBlast.LIFE}, true)
+	if aim != Vector2.ZERO:
+		_fx[-1].aim = aim
+	_on_edge(_fx[-1])
 
 
 ## A KO burst on the camera's view's edge nearest its blast point, pointing along its aim, or at the view's centre.
@@ -1143,17 +1147,15 @@ func spark_scale(fx: Dictionary) -> float:
 func _draw() -> void:
 	for fx in _fx:  # one cell of the sheet every `ticks` game frames, drawn at 1 art px a screen px
 		var s: Dictionary = sheets.get(fx.get("sheet", fx.kind), {})
-		if s.is_empty() or fx.kind == "truce_dark":  # a test took the sheet away; the stage draws the shade
+		if s.is_empty() or fx.kind == "truce_dark" or fx.has("blast"):  # a test took the sheet away; the stage draws the shade, KoBlast the burst
 			continue
 		var cell: Vector2 = s.cell
 		var k: int = _cell(fx, s) if fx.has("tail") else mini(int(fx.age) / int(s.ticks), int(s.frames) - 1)
-		if fx.has("aim"):
-			k = mini(int(fx.age) / int(s.ticks) * 2, int(s.frames) - 1)
 		var y: float = cell.y * int(fx.get("row", 0)) * (2 if s.under else 1)  # shortcut: the underlay rows are skipped, not drawn (decision 5 is open)
 		draw_set_transform(fx.at, fx.angle, Vector2(ART * fx.flip, ART) * spark_scale(fx) * float(fx.get("scale", 1.0)))
 		var src := Rect2(cell.x * k, y, cell.x, cell.y)
-		if fx.has("aim") or fx.has("edge"):  # the dark edge: the cell's shape in ink, a px out each way, under it
+		if fx.has("edge"):  # the dark edge: the cell's shape in ink, a px out each way, under it
 			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-				draw_texture_rect_region(s.tex, Rect2(o - s.anchor, cell), src, Color(Tempest.INK, KO_EDGE))
+				draw_texture_rect_region(s.tex, Rect2(o - s.anchor, cell), src, Color(Tempest.INK, DARK_EDGE))
 		draw_texture_rect_region(s.tex, Rect2(-s.anchor, cell), src, Color(fx.colour, fx.colour.a * float(s.alpha)))
 		draw_set_transform(Vector2.ZERO)

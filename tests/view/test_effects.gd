@@ -829,9 +829,9 @@ func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
 
 
 ## Decision 32: the KO burst points back into the stage against the way he left (snapped to 8 ways), on the view's edge
-## at the exit point, every other cell (half as long), in his own colour; a fall at under a px a frame points along the
+## at the exit point, for half a second, its loose drops in his own colour; a fall at under a px a frame points along the
 ## crossed line's inward normal.
-func test_a_ko_burst_points_back_the_way_he_came_half_as_long_in_his_colour() -> void:
+func test_a_ko_burst_points_back_the_way_he_came_with_drops_in_his_colour() -> void:
 	var fx := _effects()
 	var ko := {"type": "ko", "player": 1, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2,
 		"line": Sim.Line.LEFT, "dx": -900, "dy": -1000, "attacker": 0, "target": 1}
@@ -839,7 +839,7 @@ func test_a_ko_burst_points_back_the_way_he_came_half_as_long_in_his_colour() ->
 	var b: Dictionary = fx._fx[0]
 	assert_eq([b.kind, b.at, b.colour], ["ko_burst", Vector2(0, 135), Color.BLUE], "on the edge, in his colour")
 	assert_almost_eq(float(b.angle), PI / 4.0, 0.001, "off the left going up: it points right and down, back in")
-	assert_eq(int(b.life), Effects.KO_CELLS * int(fx.sheets.ko_burst.ticks), "26 frames, half the sheet's 52")
+	assert_eq([int(b.life), KoBlast.STARTS.size()], [30, int(fx.sheets.ko_burst.frames)], "half a second, a time for each drawn stage")
 	fx.clear()
 	fx.step(_one(ko.merged({"x": 240 * Fighter.SUB, "y": 400 * Fighter.SUB, "line": Sim.Line.BOTTOM, "dx": 30, "dy": 1500}, true)))
 	assert_almost_eq(float(fx._fx[0].angle), -PI / 2.0, 0.001, "a fall off the bottom: straight up")
@@ -850,14 +850,46 @@ func test_a_ko_burst_points_back_the_way_he_came_half_as_long_in_his_colour() ->
 	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "no speed past the right line: it points left, in")
 	fx.view = Rect2(160, 90, 320, 180)
 	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "the camera moves: the aim stays")
-	await wait_process_frames(2)  # _draw runs with the dark edge
+	await wait_process_frames(2)  # it is drawn
 	assert_eq(_kinds(fx), ["ko_burst"])
 	var none: Array[Dictionary] = []
-	for k in 25:
+	for k in 29:
 		fx.step(none)
-	assert_eq(_kinds(fx), ["ko_burst"], "frame 26: its last cell")
+	assert_eq([_kinds(fx), KoBlast.stage_at(int(fx._fx[0].age))], [["ko_burst"], 9], "frame 30: its last stage")
 	fx.step(none)
 	assert_eq(_kinds(fx), [], "then gone")
+
+
+## The drawn burst (KoBlast): on every side its spray lies in the view, upside up, the same size however near the camera is,
+## in the map's light, and its drops fall down the screen.
+func test_the_ko_burst_lies_in_the_view_on_every_side_and_its_drops_fall_down() -> void:
+	var fx := _effects()
+	fx.ground = "montsaintmichel"
+	var none: Array[Dictionary] = []
+	for view: Rect2 in [Effects.SCREEN, Rect2(160, 90, 320, 180)]:
+		var px: float = 0.5 * view.size.x / 480.0
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP, Vector2(1, 1).normalized()]:
+			fx.clear()
+			fx.view = view
+			fx.ko_burst(view.get_center() - way * 900.0, 1, way)
+			await wait_process_frames(1)
+			var t := KoBlast.transform_of(fx._fx[0], view)
+			assert_true(view.grow(-KoBlast.RADIUS * px + 0.1).has_point(t * Vector2(KoBlast.MIDDLE, 0.0)), "%s: the spray is in the view" % way)
+			assert_almost_eq(t.x.length(), px, 0.001, "%s: its size on the screen" % way)
+			assert_gt(t.x.dot(way), 0.0, "%s: it goes back in" % way)
+			assert_gt(t.y.y, -0.01, "%s: never upside down" % way)
+			for k in 28:
+				fx.step(none)
+			var late := KoBlast.transform_of(fx._fx[0], view).origin - t.origin
+			assert_true(absf(late.x) < 0.001 and late.y > 5.0 * px, "%s: the drops fall down" % way)
+	var blast: KoBlast = fx.get_children().filter(func(n: Node) -> bool: return n is KoBlast)[0]
+	assert_eq(blast.get_child_count(), 2, "one burst: its blood and its coloured drops")
+	var blood: Sprite2D = blast.get_child(0)
+	assert_true(blood.visible)
+	assert_gt(float((blood.material as ShaderMaterial).get_shader_parameter("rim_strength")), 0.0, "in the map's light")
+	fx.clear()
+	await wait_process_frames(2)
+	assert_false(blood.visible, "cleared")
 
 
 ## Decision 33: the KO shake is 3 px (look review #5 B) over 14 frames along the burst, sign strictly alternating, fading.

@@ -112,17 +112,18 @@
   "ko_burst": {
    "file": "ko_burst.png",
    "cell": [
-    98,
-    183
+    172,
+    172
    ],
-   "frames": 26,
-   "ticks": 2,
+   "frames": 10,
+   "ticks": 3,
+   "rows": 2,
    "anchor": [
     0,
-    94
+    86
    ],
-   "use": "ko: at the blast line, turned to point into the screen (drawn pointing right)",
-   "source": "pixelfx explosions/plasma-explosion"
+   "use": "ko: from the edge he left by into the screen (drawn pointing right); view/ko_blast.gd times and lights it",
+   "source": "drawn, packed by tools/art/fx/ko_burst.py"
   },
   "land_dust": {
    "file": "land_dust.png",
