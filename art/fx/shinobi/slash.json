@@ -1,0 +1,12 @@
+{
+ "_note": "Written by tools/art/fx/shinobi_trails.py. As the other fighters' slash.json; _back: behind him.",
+ "slash": {
+  "jab1_back": {"file": "jab1_back.png", "cell": [96, 69], "anchor": [38, 95], "frames": 10, "ticks": 1, "start": 3},
+  "jab2_back": {"file": "jab2_back.png", "cell": [100, 81], "anchor": [38, 88], "frames": 10, "ticks": 1, "start": 4},
+  "utilt_back": {"file": "utilt_back.png", "cell": [114, 104], "anchor": [55, 108], "frames": 10, "ticks": 1, "start": 5},
+  "dtilt_back": {"file": "dtilt_back.png", "cell": [90, 35], "anchor": [17, 34], "frames": 10, "ticks": 1, "start": 5},
+  "dash_attack_back": {"file": "dash_attack_back.png", "cell": [104, 86], "anchor": [48, 87], "frames": 10, "ticks": 1, "start": 8},
+  "nair_back": {"file": "nair_back.png", "cell": [104, 98], "anchor": [50, 95], "frames": 16, "ticks": 1, "start": 5},
+  "getup_attack_back": {"file": "getup_attack_back.png", "cell": [96, 49], "anchor": [58, 60], "frames": 10, "ticks": 1, "start": 18}
+ }
+}

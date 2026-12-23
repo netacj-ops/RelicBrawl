@@ -69,9 +69,11 @@ func follow(fighters: Array) -> void:
 	_was.resize(fighters.size())
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
-		var doing := _fx._doing(f)
+		var doing := _state(f)
 		var before: Array = _was[i] if _was[i] != null else ["", 0]
-		_was[i] = [doing, f.state_frame]
+		if before.size() > 2 and f.state == Fighter.State.AIR and f.jumps_left < before[2] and f.vy < 0:
+			_mark(i, f, "double_jump")
+		_was[i] = [doing, f.state_frame, f.jumps_left]
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
 			var r: Dictionary = entries[k]
@@ -106,14 +108,29 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		return
 	var names: PackedStringArray = fighters[i]._moves.names
 	var id := int(e.move)
-	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []):
-		if r.has("on") and sheets.has(r.sheet) and e.get("tags", PackedStringArray()).has(r.on):
+	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
+	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
+	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
+		if r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
 			_bursts.append({rule = r, at = at, side = fighters[i].facing, age = 0, who = i, id = "hit/%d" % i, colour = Color.WHITE, key = _fx._key})
 
 
 ## A rollback took these events back.
 func withdraw(keys: Array) -> void:
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("key") == null or not keys.has(b.key))
+
+
+## What he does, by the names of the rules: his move, else his state ("dash", "jumpsquat", "roll_f", "landing").
+func _state(f: Fighter) -> String:
+	var doing := _fx._doing(f)
+	return doing if doing != "" else String(Fighter.State.find_key(f.state)).to_lower()
+
+
+## The bursts of something that is no state of its own, where he is now.
+func _mark(i: int, f: Fighter, what: String) -> void:
+	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), what], []):
+		if sheets.has(r.sheet):
+			_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = 0, who = i, id = "%d/%s" % [i, what], colour = Color.WHITE})
 
 
 ## A burst starts on its frame and stays where he was. `past`: this step is further on in the same move.
