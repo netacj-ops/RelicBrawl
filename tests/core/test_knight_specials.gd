@@ -298,7 +298,7 @@ func test_the_slam_takes_the_one_on_his_sword() -> void:
 	for who: String in ["huscarl", "monk", "gladiator", "chief", "ronin", "knight"]:
 		for gap: int in [0, 8, 14]:
 			var alone := 0
-			for at: int in [0, 31, 34, 37]:
+			for at: int in [0, 24, 28, 31, 34, 37]:
 				var sim := _sim([200, 200 + gap], ["knight", who])
 				var f: Fighter = sim.fighters[0]
 				var g: Fighter = sim.fighters[1]
@@ -316,8 +316,28 @@ func test_the_slam_takes_the_one_on_his_sword() -> void:
 				gut.p("slam, %s, %d px, pressed on %d: %d hits, %d, he was at (%s)" % [who, gap, at, hits.size(), g.percent / 100, where])
 				if at > 0:
 					assert_gte(g.percent, alone, "%s, %d px, pressed on %d" % [who, gap, at])
-					assert_gt(int(hits.back().angle), 18000, "down")
+					assert_true(int(hits.back().angle) > 18000 and hits.back().tumble, "thrown down off his feet")
 					assert_ne(g.state, S.RESPAWN)
+
+
+## Beside the stage at 0 %: the one he slams still gets home, as the CPU does.
+func test_the_slam_beside_the_stage_kills_nobody_fresh() -> void:
+	for who: String in ["huscarl", "monk", "gladiator", "chief", "ronin", "knight"]:
+		var sim := _sim([200, 300], ["knight", who])
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		for one: Fighter in [f, g]:
+			_lift(one, 60)
+			one.x = sim.stage.floor_left - 30 * SUB
+		g.y -= 12 * SUB
+		f._start_special(f._moves.names.find("cleave"))
+		var hits := 0
+		var out := false
+		for t in 300:
+			hits += _of(_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND)]), "hit").size() if not out else 0
+			out = out or g.state in [S.RESPAWN, S.OUT]
+		gut.p("slam beside the stage, %s: %d hits, out %s" % [who, hits, out])
+		assert_eq([hits, out], [1, false], who)
 
 
 func test_the_slam_off_the_stage_falls_on() -> void:

@@ -289,8 +289,8 @@
         {"from": 12, "to": 98, "vx": 0, "vy": 2176}
       ],
       "hitboxes": [
-        {"id": 0, "from": 9, "to": 9, "x": 5, "y": -44, "x2": 20, "y2": -52, "r": 22, "damage": 48, "angle": 290, "bkb": 50, "kbg": 40, "hitlag": 90, "flip": "F", "tags": ["meteor"], "on": "air"},
-        {"id": 0, "from": 10, "to": 10, "x": 6, "y": -44, "x2": 8, "y2": -40, "r": 22, "damage": 48, "angle": 290, "bkb": 50, "kbg": 40, "hitlag": 90, "flip": "F", "tags": ["meteor"], "on": "air"},
+        {"id": 0, "from": 9, "to": 9, "x": 5, "y": -44, "x2": 20, "y2": -52, "r": 22, "damage": 52, "angle": 290, "bkb": 80, "kbg": 30, "hitlag": 100, "flip": "F", "tags": ["meteor"], "on": "air"},
+        {"id": 0, "from": 10, "to": 10, "x": 6, "y": -44, "x2": 8, "y2": -40, "r": 22, "damage": 52, "angle": 290, "bkb": 80, "kbg": 30, "hitlag": 100, "flip": "F", "tags": ["meteor"], "on": "air"},
         {"id": 1, "from": 9, "to": 9, "x": 8, "y": -38, "x2": 23, "y2": -53, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
         {"id": 1, "from": 10, "to": 11, "x": 18, "y": -30, "x2": 33, "y2": -44, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
         {"id": 1, "from": 12, "to": 13, "x": 16, "y": -25, "x2": 35, "y2": -17, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
