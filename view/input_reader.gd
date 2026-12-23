@@ -111,12 +111,17 @@ static func split(player: int) -> int:
 		return -1
 	for s in range(player + 1, seats.size()):
 		if seats[s] == -1 and not played(s):
-			seats[s] = seats[player]
-			seats[player] = -1
-			_attack.erase(player * 2 + 1)  # light attack's memory goes with the pad, as in leave()
-			pads_used[player] = -KEYS_FRESH - 1
+			move(player, s)
 			return s
 	return -1
+
+
+## The gamepad of seat `from` sits in the free seat `to` from now on.
+static func move(from: int, to: int) -> void:
+	seats[to] = seats[from]
+	seats[from] = -1
+	_attack.erase(from * 2 + 1)  # light attack's memory goes with the pad, as in leave()
+	pads_used[from] = -KEYS_FRESH - 1
 
 
 ## Online every local device is this one player's: player 1's keyboard and gamepad, merged with every other seated pad

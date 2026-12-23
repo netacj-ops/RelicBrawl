@@ -781,6 +781,9 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 			human_seats.erase(p)
 		else:
 			human_seats.append(p))
+	chooser.seat_freed.connect(func(p: int) -> void:
+		human_seats.erase(p)
+		_unplugged.erase(p))
 	add_child(chooser)
 
 
@@ -1228,8 +1231,6 @@ func _on_pad(device: int, connected: bool) -> void:
 					_unplugged.append(s)
 				_close_versus()
 				_try_pause(s)
-	elif OS.has_feature("web"):
-		_pad_join(device)  # a browser shows a gamepad only once a button is pressed on it: that press is the join
 
 
 ## The hint's gamepad line: who holds which pad, or how to join.
