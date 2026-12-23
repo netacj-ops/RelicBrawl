@@ -166,9 +166,9 @@ func framing(sim: Sim) -> Rect2:
 	var box := Rect2()
 	if show != null and show.close(sim):
 		var size: Vector2 = FRAME.size / FINISH_ZOOM
-		return Rect2((show.middle(sim) - size / 2.0).clamp(span.position, span.end - size), size)
-	if show != null and show.middle(sim) != Vector2.INF:
-		box = Rect2(show.middle(sim) + ROOM.position, ROOM.size)
+		return Rect2((show.middle() - size / 2.0).clamp(span.position, span.end - size), size)
+	if show != null and show.middle() != Vector2.INF:
+		box = Rect2(show.middle() + ROOM.position, ROOM.size)
 	for i in sim.fighters.size():
 		if _shown(sim, i) and not (show != null and show.has(i)):
 			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)

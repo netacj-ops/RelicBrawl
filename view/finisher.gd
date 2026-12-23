@@ -1,27 +1,35 @@
 class_name Finisher
 extends Node2D
-## The blow that ends the match, when it is a heavy one (heavy()): whoever it kills comes apart where the blow landed,
-## across the waist or down the middle, falls, and bursts as in any KO. main.gd owns one and steps it. View only.
+## The blow that ends the match, when it is a really good one (heavy(), QUICK): the cut opens where the blow landed, across
+## the waist or down the middle, or he is crushed flat under it, and he blows apart into chunks that fly off. main.gd owns one and steps it. View only.
 ## In stock it starts with the launch, and only if the flight ahead ends over a line whatever anybody presses
 ## (flight()); else the KO plays as ever. In stamina the blow is the KO. Online the answer is read from a confirmed
 ## state, the same for all; until then the loser is only held in the freeze: nothing shown is ever taken back.
 
 const PATH := "res://art/fx/finish/"
-const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "monk": ["sspecial"],
+const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "chief": ["sspecial", "bounce"], "monk": ["sspecial"],
 	"knight": ["nspecial", "sspecial", "plunge", "dspecial"]}  # specials: only what deals BIG or more
+const CRUSH := {"huscarl": ["slam", "lift", "heave"], "chief": ["bounce"], "knight": ["dspecial", "plunge"]}  # down from above, and every dair
 const BIG := 130  # tenths of a %, before the 1 on 1's x1.2
-const SMALL := 80  # a smash's; its small first cuts and tails are under it
-const TORN: PackedStringArray = ["monk"]  # no edge: the body breaks at once, and harder
+const CLEAN := 90  # % of the move's strongest box it must deal: no weak edge, no first cut, no worn-out move
+const QUICK := 12  # frames from the launch to the line at the most: clearly stronger than needed
+const CRUSHED := 45  # the same for a crush: whenever it surely kills
+const DEEP := 170.0  # world px: how far under him the floor may be, to be crushed on it
+const FLAT := 13  # frames until the crushed one bursts; he is held under the blow for SMASHED, then flat on the floor
+const SMASHED := 3
+const TORN: PackedStringArray = ["monk"]  # no edge: the body bursts at once
 const STEEP := 60.0  # degrees from level: from here on the cut goes down the middle
 
-const FREEZE := 16  # stamina: the sim stops on the blow, so the freeze is made here; longer than any rollback
+const FREEZE := 12  # stamina: the sim stops on the blow, so the freeze is made here; longer than any rollback
 const HELD := Rollback.MAX_ROLLBACK  # online the cut opens this long after the launch: its answer is there by then
-const SLID := 9  # frames after the cut opens: the halves well apart, down, the burst
-const DOWN := 26
-const BURST := 58
-const STANDING := 40  # the burst when no lying cell is drawn: the halves lean apart and go
-const DROP := 0.3  # world px a frame a frame
-const FLOAT := 0.06  # the same over the abyss: the pieces are still in view when they burst
+const WIDE := 4  # frames after the cut opens: the halves apart, then the chunks fly; the win's words wait for BURST
+const PART := 9
+const BURST := 44
+const LIFE := 52  # frames a chunk is there, fading over the last FADE
+const FADE := 14
+const GRAVITY := 0.42  # world px a frame a frame
+const DROPS := 26  # drops of blood at the parting; then each chunk trails its own for TRAILS frames
+const TRAILS := 20
 
 ## How near anybody could get, by the most there is in content/ (tests/core/test_finisher.gd): no blow lands sooner after
 ## a start, nothing travels faster or falls faster (the Jarl's leap both), no reach is longer (with half a body).
@@ -33,7 +41,7 @@ const REACH := 95 * Fighter.SUB
 static var on := true  # the player's own switch, "Finishing blows": this screen only
 static var path := "user://finisher.cfg"
 static var _loaded := false
-static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down}: two or three cells each (the last one lying), [x, y, w, h, feet x, feet y]
+static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y]; flat: a cell, if drawn}
 
 var fx: Effects
 var _blow: Dictionary = {}  # the last heavy blow on a last life: {who, by, f, across, torn, next: the state to read next}
@@ -65,18 +73,26 @@ static func drawn() -> Dictionary:
 	return _man
 
 
-## A "hit" or a slam's "throw" event that is strong enough.
+## A smash, a dair or a HEAVY special, by the move's strongest part (a held one's: at full charge). A slam's launch is a "throw".
 static func heavy(e: Dictionary, sim: Sim) -> bool:
 	if not e.type in ["hit", "throw"] or int(e.kb) <= 0:
 		return false
 	var by: Fighter = sim.fighters[int(e.attacker)]
-	if e.type == "throw" and by.state != Fighter.State.SPECIAL:
-		return false
 	var mv: Moves.Move = by._moves.get_move(int(e.get("move", by.move)))
+	if mv == null or (e.type == "throw") == mv.slam.is_empty():
+		return false
+	var best := 0 if mv.slam.is_empty() else mv.slam[2]
+	for h in mv.hitboxes:
+		best = maxi(best, h.damage)
 	var dealt: int = int(e.damage) * (10 if sim.fighters.size() == 2 else 12) / 1200
-	if mv.kind == Moves.Kind.SMASH:
-		return dealt >= SMALL
-	return dealt >= BIG and HEAVY.get(_name(sim, int(e.attacker)), []).has(mv.name)
+	return dealt * 100 >= best * CLEAN and (mv.kind == Moves.Kind.SMASH or (dealt >= BIG
+		and (mv.name == &"dair" or HEAVY.get(_name(sim, int(e.attacker)), []).has(mv.name))))
+
+
+static func _from_above(e: Dictionary, sim: Sim) -> bool:
+	var by: Fighter = sim.fighters[int(e.attacker)]
+	var mv: Moves.Move = by._moves.get_move(int(e.get("move", by.move)))
+	return mv.name == &"dair" or CRUSH.get(_name(sim, int(e.attacker)), []).has(mv.name)
 
 
 static func _name(sim: Sim, i: int) -> String:
@@ -95,14 +111,14 @@ static func last(sim: Sim, t: int) -> bool:
 ## Frames until fighter t, whose launch has just started in `state`, is over a line and the match with it, or -1 if
 ## anything could still change that: the hitstun ends first, a surface is in the way, a weapon is in the air, somebody
 ## could reach t, the other side could be out before, or the clock runs out. The sim is left as it was.
-static func flight(sim: Sim, state: PackedInt64Array, t: int) -> int:
+static func flight(sim: Sim, state: PackedInt64Array, t: int, most := QUICK) -> int:
 	var was: PackedInt64Array = sim.save_state()
 	var events: Array[Dictionary] = sim.events
 	var scratch: Array = []
 	for key in Sim.SCRATCH:
 		scratch.append(sim.fighters[t].get(key))
 	sim.load_state(state)
-	var out: int = _flight(sim, t)
+	var out: int = _flight(sim, t, most)
 	sim.load_state(was)
 	sim.events = events
 	for k in Sim.SCRATCH.size():
@@ -110,14 +126,14 @@ static func flight(sim: Sim, state: PackedInt64Array, t: int) -> int:
 	return out
 
 
-static func _flight(sim: Sim, t: int) -> int:
+static func _flight(sim: Sim, t: int, most: int) -> int:
 	var f: Fighter = sim.fighters[t]
 	var stage: Stage = sim.stage
 	if sim.finish_hold > 0 or sim.fighters.any(func(g: Fighter) -> bool: return g.shot != 0 and g.lives > 0):
 		return -1
 	var way := PackedVector2Array()  # t, frame by frame
 	f._probe = true
-	for k in BURST:
+	for k in most:
 		sim._place_platforms(sim.frame + k)
 		f.step(InputFrame.NEUTRAL, stage)
 		way.append(Vector2(f.x, f.y))
@@ -186,11 +202,12 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 	if not on:
 		return
 	for e in events:
-		if e.type in ["hit", "throw"] and drawn().has(fx._kind(int(e.target))) and heavy(e, sim) and last(sim, int(e.target)) \
+		if heavy(e, sim) and drawn().has(fx._kind(int(e.target))) and last(sim, int(e.target)) \
 				and not Training.on and sim.rules.mode != MatchRules.Mode.TIME:
 			var f: int = int(e.get("f", sim.frame - 1))
 			var slope: float = absf(rad_to_deg(asin(sin(deg_to_rad(int(e.angle) / 100.0)))))
-			_blow = {who = int(e.target), by = int(e.attacker), f = f, across = slope < STEEP, torn = TORN.has(fx._kind(int(e.attacker))), next = f + 1}
+			_blow = {who = int(e.target), by = int(e.attacker), f = f, across = slope < STEEP, above = _from_above(e, sim), torn = TORN.has(fx._kind(int(e.attacker))), next = f + 1,
+				way = Vector2.from_angle(-deg_to_rad(int(e.angle) / 100.0))}
 	if not _blow.is_empty():
 		if sim.rules.mode == MatchRules.Mode.STAMINA:
 			_spent(sim, confirmed, dress)
@@ -202,12 +219,15 @@ func step(events: Array[Dictionary], sim: Sim, confirmed: int, state_of: Callabl
 		if e.type == "ko" and int(e.player) == _show.who:
 			e["cut"] = true  # its sounds and burst come from here
 			if _show.hp:
-				_stand(Vector2(float(e.x), float(e.y)), sim)
+				_show.at = Vector2(float(e.x), float(e.y)) / Fighter.SUB  # his ground point, world px
 	if sim.frame >= _show.open and not _show.sure:
 		_burst_at = -1
 		_stop()
 		return
 	_burst_at = int(_show.open) + int(_show.burst)
+	if _show.above and _show.own.has("flat") and _show.flat < 0 and _show.at != Vector2.INF:  # the floor he is crushed on; without one he is cut as by any other blow
+		_show.flat = sim.stage.landing(int(_show.at.x * Fighter.SUB), int(_show.at.y * Fighter.SUB) - 4, int((_show.at.y + DEEP) * Fighter.SUB))
+		_show.above = _show.flat >= 0
 	fx._trails.erase(_show.who)
 	fx.layers._trails.erase(_show.who)
 	fx.feedback._flights.erase(_show.who)
@@ -245,15 +265,15 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 			if not final and _blow.has("asked"):
 				return
 			_blow.asked = true
-			var t: int = flight(sim, state, _blow.who)
+			var t: int = flight(sim, state, _blow.who, CRUSHED if _blow.above else QUICK)
 			if t < 0:
 				_stop()
 			else:
 				if _show.is_empty():
 					_begin(sim, k + (0 if confirmed == FightCamera.OFFLINE else HELD), t, dress)
 				_show.sure = final
-				_show.burst = maxi(BURST if _show.lies else STANDING, k + t - int(_show.open))
-				_stand(Vector2(at.call(&"x"), at.call(&"y")), sim)
+				_show.burst = maxi(BURST, k + t - int(_show.open))
+				_show.at = Vector2(at.call(&"x"), at.call(&"y")) / Fighter.SUB
 			if final:
 				_blow = {}
 			return
@@ -262,27 +282,23 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 
 
 func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
-	var node := FramePlayer.new(fx._kind(_blow.who))
-	dress.call(_blow.who, node)
-	node.set_grounded(false)
-	node.z_index = Doll.Z_SPAN * 5 - 2  # over every fighter: the winner stands in the pieces
-	node.visible = false
-	add_child(node)
-	var cells: Array = drawn()[node.warrior]["across" if _blow.across else "down"]
-	_show = _blow.merged({open = open, burst = maxi(BURST if cells.size() > 2 else STANDING, t), lies = cells.size() > 2, sure = false, hp = false, at = Vector2.INF, floor = INF,
-		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = node, done = 0})
-
-
-## The show's place: the loser's ground point in sim px as the blow left it, and the floor under it.
-func _stand(at: Vector2, sim: Sim) -> void:
-	_show.at = at / Fighter.SUB
-	var g: int = sim.stage.landing(int(at.x), int(at.y), 1 << 30)
-	_show.floor = sim.stage.surface_y(g) / float(Fighter.SUB) if g >= 0 else INF
+	var parts := Node2D.new()  # the halves, then the chunks
+	add_child(parts)
+	var own: Dictionary = drawn()[fx._kind(_blow.who)]
+	for k in own.chunks.size() + 1:
+		var node := FramePlayer.new(fx._kind(_blow.who))
+		dress.call(_blow.who, node)
+		node.set_grounded(false)
+		node.z_index = Doll.Z_SPAN * 5 - 2  # over every fighter: the winner stands in the pieces
+		node.visible = false
+		parts.add_child(node)
+	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
+		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, chunks = [], drops = []})
 
 
 ## True while main.gd leaves fighter i as last drawn: held on the blow, the cut not open yet.
 func holds(i: int, sim: Sim) -> bool:
-	return has(i) and sim.frame < _show.open
+	return has(i) and sim.frame < int(_show.open) + (SMASHED if _show.flat >= 0 else 0)
 
 
 ## True while fighter i is not drawn, framed or marked where the sim has them: the show does it, till the KO.
@@ -305,84 +321,174 @@ func swing(i: int, sim: Sim) -> int:
 
 
 ## Where the camera looks for the show: the loser's middle in world px, INF without one.
-func middle(sim: Sim) -> Vector2:
-	return Vector2.INF if _show.is_empty() or _show.at == Vector2.INF else _feet(sim) - Vector2(0, Fighter.HEIGHT_PX / 2.0)
+func middle() -> Vector2:
+	return Vector2.INF if _show.is_empty() or _show.at == Vector2.INF else _show.at - Vector2(0, Fighter.HEIGHT_PX / 2.0)
 
 
 ## True until the burst: the camera stays close.
 func close(sim: Sim) -> bool:
-	return middle(sim) != Vector2.INF and sim.frame < int(_show.open) + int(_show.burst)
+	return middle() != Vector2.INF and sim.frame < int(_show.open) + int(_show.burst)
 
 
-## The cues, each once, as its frame comes.
+## The cues, each once, as its frame comes; then the flight, a tick a sim frame.
 func _cues(sim: Sim) -> void:
 	var s := _show
-	var cues: Array = [[0, "open"], [SLID if s.torn else DOWN, "down"], [int(s.burst), "burst"], [int(s.burst) + 60, "end"]]
-	while s.done < cues.size() and sim.frame - int(s.open) >= int(cues[s.done][0]):
-		var what: String = cues[s.done][1]
-		var at: Vector2 = _feet(sim) - Vector2(0, Fighter.HEIGHT_PX / 2.0)
-		match what:
-			"open":
-				fx._play("ko_hit", 2.0, s.who, at)
-				fx._play("thump", 2.0, s.who, at, 0.6)
-				fx._shake(Effects.SHAKE_FINISH if s.torn else Effects.SHAKE_KO, Vector2.RIGHT if s.across else Vector2.DOWN, -1)
-				_gore(at, s.face)
-				if s.torn:
-					_gore(at, -s.face)
-			"down":
-				if s.lies:
-					fx._play("body_fall", 1.0, s.who, at, 0.8)
-					_gore(at + Vector2(0, Fighter.HEIGHT_PX / 4.0), -s.face)
-			"burst":
-				fx._play("ko", 0.0, s.who, at)
-				fx._play("thump", 0.0, s.who, at)
-				if Sfx.KO_HYPE:
-					for layer: Array in Sfx.ko_layers(sim.fighters, s.who):
-						fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
-				fx.ko_burst(_feet(sim), s.who, Vector2.UP)
-				fx._shake(Effects.SHAKE_KO, Vector2.UP, -1)
-			"end":
-				if sim.winner() != -1:
-					_stop()
-				return  # else still on the way to the line, unseen
-		s.done += 1
+	var part: int = FLAT if s.flat >= 0 else 0 if s.torn else PART
+	var at: Vector2 = middle()
+	var t: int = sim.frame - int(s.open)
+	if s.done == 0 and t >= 0:
+		s.done = 1
+		_sound("finish_smack", {"ko_hit": 2.0}, at)
+		fx._shake(Effects.SHAKE_KO, Vector2.RIGHT if s.across else Vector2.DOWN, -1)
+	if s.flat >= 0 and s.done == 1 and t == SMASHED:
+		s.at.y = sim.stage.surface_y(s.flat) / float(Fighter.SUB)
+		at = s.at
+		_sound("finish_squash", {"body_fall": 4.0}, at)
+		fx._shake(Effects.SHAKE_FINISH, Vector2.DOWN, -1)
+		var dice := RandomNumberGenerator.new()
+		dice.seed = int(s.open)
+		for k in DROPS * 2:  # low along the floor to both sides, a few up
+			var low := Vector2(dice.randf_range(3.0, 9.0) * (1 if k % 2 else -1), dice.randf_range(-2.2, -0.4))
+			_drop(s.at - Vector2(0, 3), low if k % 5 else Vector2(dice.randf_range(-1.5, 1.5), dice.randf_range(-7.0, -3.0)), k)
+	if s.flat >= 0 and s.done == 1:
+		_drip(sim)
+	if s.done == 1 and t >= part:
+		s.done = 2
+		_part(sim)
+		_sound("finish_poosh", {"ko": 0.0, "thump": 2.0}, at)
+		if Sfx.KO_HYPE:
+			for layer: Array in Sfx.ko_layers(sim.fighters, s.who):
+				fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
+		fx._shake(Effects.SHAKE_FINISH, s.way, -1)
+		if s.flat < 0:
+			fx._sheet("gore", at, Color.WHITE, 0.0, s.face)
+	while s.done == 2 and s.flown < t - part:
+		_fly(sim)
+		s.flown += 1
 
 
-func _gore(at: Vector2, face: float) -> void:
-	fx._sheet("gore", at, Color.WHITE, 0.0, face)
+## Its own sound; the licensed files come in only at an export, without them the ones there are.
+func _sound(slot: String, instead: Dictionary, at: Vector2) -> void:
+	if fx.sound.takes.has(slot):
+		fx._play(slot, 0.0, _show.who, at)
+		return
+	for other: String in instead:
+		fx._play(other, instead[other], _show.who, at)
 
 
-## The loser's ground point now: down to the floor under it, or on out of the view.
-func _feet(sim: Sim) -> Vector2:
-	var t: float = clampf(sim.frame - int(_show.open), 0.0, _show.burst)
-	return Vector2(_show.at.x, minf(_show.at.y + (FLOAT if _show.floor == INF else DROP) * t * t / 2.0, _show.floor))
+## The parting: every chunk goes outward from the blow's place and with the blow; cut across, the lower ones go the other
+## way; cut down the middle, each to its side. The heavier the fighter, the slower.
+func _part(sim: Sim) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(_show.open)
+	var light: float = 100.0 / sim.fighters[_show.who]._t.weight
+	for c: Array in _show.own.chunks:
+		var from := Vector2(c[4] * _show.face, c[5]) * float(_show.own.zoom) / 2.0
+		var out: Vector2 = (from + Vector2(0, Fighter.HEIGHT_PX / 2.0)).normalized()
+		var v: Vector2 = out * 4.0 + Vector2(0, -2.2)
+		if _show.flat >= 0:  # from under the weapon, out to the sides
+			from.y *= 0.15
+			v = Vector2((signf(from.x) if from.x != 0.0 else 1.0) * dice.randf_range(6.0, 9.0), dice.randf_range(-4.5, -1.5))
+		elif _show.across:
+			v += _show.way * (5.0 if out.y < 0.2 else -2.0)
+		else:
+			v += Vector2(signf(from.x) * 3.5, _show.way.y * 2.5)
+		v *= light * dice.randf_range(0.85, 1.15)
+		_show.chunks.append({at = _show.at + from, v = v, turn = 0.0, spin = signf(v.x) * dice.randf_range(11.0, 26.0), hit = false})
+	for k in 0 if _show.flat >= 0 else DROPS:
+		_drop(middle(), Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 8.0) + _show.way * 2.0, k)
 
 
-## Every drawn frame: the halves' drawing of this moment, in the fighter's own light.
+func _drop(at: Vector2, v: Vector2, k: int) -> void:
+	_show.drops.append({at = at, v = v, cell = k % int(fx.sheets.gore_drops.frames), age = 0, down = false})
+
+
+## One frame of the flight: each chunk bounces once, then falls through what is under it and is gone; the drops stay where they land.
+func _fly(sim: Sim) -> void:
+	for k in _show.chunks.size():
+		var c: Dictionary = _show.chunks[k]
+		c.turn += c.spin
+		if _moved(sim, c, 5.0) and not c.hit:
+			c.hit = true
+			c.v = Vector2(c.v.x * 0.7, -absf(c.v.y) * 0.45)
+			c.spin *= 0.6
+		if _show.flown < TRAILS and (_show.flown + k) % 2 == 0:
+			_drop(c.at, c.v * 0.35, k + _show.flown)
+	_drip(sim)
+
+
+func _drip(sim: Sim) -> void:
+	for d: Dictionary in _show.drops:
+		d.age += 1
+		d.down = d.down or _moved(sim, d, 0.0)
+	_show.drops = _show.drops.filter(func(d: Dictionary) -> bool: return d.age < 34)
+
+
+## One frame of free fall for a chunk or a drop, `low` world px deep; true if it came to a floor.
+func _moved(sim: Sim, one: Dictionary, low: float) -> bool:
+	if one.get("down", false):
+		return true
+	one.v = Vector2(one.v.x * 0.985, one.v.y + GRAVITY)
+	var was: float = one.at.y + low
+	one.at += one.v
+	if one.v.y <= 0.0 or one.get("hit", false):
+		return false
+	var g: int = sim.stage.landing(int(one.at.x * Fighter.SUB), int(was * Fighter.SUB), int((one.at.y + low) * Fighter.SUB))
+	if g >= 0:
+		one.at.y = sim.stage.surface_y(g) / float(Fighter.SUB) - low
+	return g >= 0
+
+
+## Every drawn frame: the halves' or the chunks' drawings of this moment, in the fighter's own light.
 func place(sim: Sim) -> void:
+	queue_redraw()
 	if _show.is_empty():
 		return
 	var t: int = sim.frame - int(_show.open)
-	var node: FramePlayer = _show.node
-	node.visible = t >= 0 and t < _show.burst and _show.sure
-	if not node.visible:
-		return
-	var own: Dictionary = drawn()[node.warrior]
-	var feet := _feet(sim)
-	var k: int = 1 if t >= SLID or _show.torn else 0
-	if t >= (SLID if _show.torn else DOWN) and feet.y >= _show.floor and _show.lies:
-		k = 2
-	var c: Array = own["across" if _show.across else "down"][k]
+	var own: Dictionary = _show.own
+	for k in _show.node.get_child_count():
+		var node: FramePlayer = _show.node.get_child(k)
+		if k == 0:
+			node.visible = t >= (SMASHED if _show.flat >= 0 else 0) and _show.sure and _show.chunks.is_empty()
+			if node.visible and _show.flat >= 0:
+				_draw_part(node, own.flat, Vector2(own.flat[4], own.flat[5]), Vector2(own.flat[4], own.flat[5]), _show.at, 0.0)
+			elif node.visible:
+				var c: Array = own["across" if _show.across else "down"][int(t >= WIDE)]
+				_draw_part(node, c, Vector2(c[4], c[5]), Vector2(c[4], c[5]), _show.at, 0.0)
+			continue
+		node.visible = k <= _show.chunks.size() and _show.flown < LIFE
+		if node.visible:
+			var c: Array = own.chunks[k - 1]
+			var one: Dictionary = _show.chunks[k - 1]
+			var mid := Vector2(c[2], c[3]) / 2.0
+			_draw_part(node, c, mid, mid - Vector2(c[4], c[5]), one.at, snappedf(one.turn, 15.0))  # steps keep the pixels crisp
+			node.modulate.a = minf(1.0, float(LIFE - _show.flown) / FADE)
+
+
+## Shows cell c of the fighter's sheet, its point `hold` on `at` (world px), turned; `ground`: his ground point from the
+## cell's corner, so a chunk is lit as it was on the body.
+func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at: Vector2, turn: float) -> void:
+	var own: Dictionary = _show.own
 	var body: Sprite2D = node.body
 	body.texture = load(PATH + String(own.file))
 	body.region_enabled = true
 	body.region_rect = Rect2(c[0], c[1], c[2], c[3])
-	body.offset = Vector2(-c[4], -c[5])
+	body.offset = -hold
 	body.scale = Vector2(own.zoom, own.zoom)
 	if body.material is ShaderMaterial:
-		(body.material as ShaderMaterial).set_shader_parameter("ground", Vector2(c[0] + c[4], c[1] + c[5]))
+		(body.material as ShaderMaterial).set_shader_parameter("ground", Vector2(c[0], c[1]) + ground)
 	if body == node:
 		body.scale.x *= _show.face
 	else:
 		node.scale.x = _show.face
-	node.position = feet * 2.0
+	node.rotation_degrees = turn
+	node.position = at * 2.0
+
+
+## The drops, one art px a drawn one. shortcut: they lie over the winner too (one node), split it if that ever looks wrong.
+func _draw() -> void:
+	if _show.is_empty():
+		return
+	var s: Dictionary = fx.sheets.gore_drops
+	for d: Dictionary in _show.drops:
+		draw_texture_rect_region(s.tex, Rect2((d.at * 2.0 - s.anchor).round(), s.cell), Rect2(Vector2(d.cell * s.cell.x, 0), s.cell))

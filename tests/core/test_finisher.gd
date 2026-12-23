@@ -87,9 +87,9 @@ func test_only_the_last_life_of_the_last_side() -> void:
 func test_the_heavy_blows() -> void:
 	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
 	assert_false(got.is_empty(), "a smash is one")
-	for who: String in Finisher.HEAVY:
+	for who: String in ["huscarl", "chief", "knight", "monk"]:
 		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
-		for m: String in Finisher.HEAVY[who]:
+		for m: String in Finisher.HEAVY[who] + Finisher.CRUSH.get(who, []):
 			assert_true(moves.names.has(m), "%s has %s" % [who, m])
 
 
@@ -112,6 +112,26 @@ func test_nothing_is_faster_than_the_limits() -> void:
 						gone += Vector2(absi(mv.movement[n].z) + absi(more.x) + absi(mv.steer[n]), absi(mv.rise[n].x) + absi(more.y)).length()
 						assert_lte(mv.rise[n].x, Finisher.FALL, "%s %s falls" % [who, mv.name])
 				assert_lte(gone, float(Finisher.TRAVEL) * (k + 1), "%s %s travels, frame %d" % [who, mv.name, k])
+
+
+## The chunks: one bounce on the floor, then through it and gone; past the edge none.
+func test_the_chunks_bounce_once_and_fall_away() -> void:
+	var sim := Sim.new(2, 5, 1, Tuning.new())
+	var floor_y: float = sim.stage.floor_y / float(SUB)
+	var show := Finisher.new()
+	var over := {at = Vector2(sim.stage.floor_left / SUB + 60, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, hit = false}
+	var past := {at = Vector2(sim.stage.floor_right / SUB + 20, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, hit = false}
+	show._show = {chunks = [over, past], drops = [], flown = Finisher.TRAILS}
+	var ups := 0
+	for k in Finisher.LIFE:
+		var fell: bool = over.v.y > 0.0
+		show._fly(sim)
+		ups += int(fell and over.v.y < 0.0)
+	assert_eq(ups, 1)
+	assert_true(over.hit and not past.hit)
+	assert_gt(over.at.y, floor_y, "through the floor")
+	show._show = {}
+	show.free()
 
 
 func test_the_switch_is_kept() -> void:

@@ -1,6 +1,20 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_drops": {
+      "file": "gore_drops.png",
+      "cell": [
+        8,
+        8
+      ],
+      "frames": 8,
+      "anchor": [
+        4,
+        4
+      ],
+      "use": "the finishing blow's flying drops (view/finisher.gd)",
+      "source": "the small drops of gore.png"
+    },
     "gore": {
       "file": "gore.png",
       "cell": [
