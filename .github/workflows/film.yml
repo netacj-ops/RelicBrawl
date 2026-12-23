@@ -1,0 +1,70 @@
+# A film of the game made on GitHub's machines, for ci_film.sh. Lives on the branch ci/film alone, beside film/ (the request and its scripts).
+name: film
+on: {push: {branches: [ci/film]}}
+permissions: {contents: read}
+env:
+  GODOT: Godot_v4.7.2-stable_linux.x86_64
+  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+  WANTED: |
+    /*
+    !/art/reference/
+    !/art/models/
+defaults: {run: {shell: bash}}
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ask, persist-credentials: false}
+      - id: ask
+        run: |
+          sha=$(jq -r .sha ask/film/request.json); [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          size=$(jq -r .size ask/film/request.json); [[ $size =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "size=$size" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with: {ref: '${{ steps.ask.outputs.sha }}', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: '${{ env.WANTED }}', persist-credentials: false}
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: game/.godot
+          key: import2-4.7.2-${{ steps.ask.outputs.sha }}
+          restore-keys: import2-4.7.2-
+      - uses: actions/cache@v6
+        with: {path: debs, key: film-debs-1}
+      - name: Godot, screen, ffmpeg
+        timeout-minutes: 4  # normally half a minute
+        run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c
+          unzip -q godot.zip
+          P="xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6"
+          if ls debs/*.deb > /dev/null 2>&1 && sudo timeout 60 dpkg -i debs/*.deb > apt.log 2>&1; then exit 0; fi  # kept from an earlier film: no mirror needed
+          # the mirrors sometimes hang: at most 50 s a try, from the second on without Azure's mirror
+          for i in 1 2 3; do
+            if sudo timeout -k 5 50 bash -c "apt-get update -qq && apt-get install -y -qq --no-install-recommends $P" > apt.log 2>&1; then mkdir -p debs; cp /var/cache/apt/archives/*.deb debs/ || true; exit 0; fi
+            echo "try $i failed or hung"; tail -5 apt.log; sudo dpkg --configure -a || true; sudo sed -i 's/azure\.archive/archive/' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/* 2> /dev/null || true
+          done; exit 1
+      - if: steps.cache.outputs.cache-hit == 'true'
+        run: tar -C game -xf game/.godot/imports.tar
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          "./$GODOT" --headless --path game --import > import.log 2>&1 || { tail -50 import.log; exit 1; }
+      - name: Film
+        env: {SIZE: '${{ steps.ask.outputs.size }}', LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: llvmpipe}
+        run: |
+          mkdir -p out game/_film; cp -r ask/film/. game/_film/
+          readarray -t args < <(jq -r '.args[]' ask/film/request.json)
+          t0=$SECONDS
+          timeout "$(jq -r '.seconds // 300 | tonumber' ask/film/request.json)" xvfb-run -a -s "-screen 0 1920x1080x24" "./$GODOT" --path game --rendering-driver opengl3 --audio-driver Dummy --resolution "$SIZE" \
+            --write-movie "$PWD/film.avi" --fixed-fps 60 -s res://_film/film.gd -- "${args[@]}" > out/film.log 2>&1 || { echo "Godot ended with $? (124 = stopped after 10 minutes): the film is only as long as it got" | tee out/time.txt; tail -40 out/film.log; }
+          echo "film: $((SECONDS - t0)) s" | tee -a out/time.txt
+          grep -aE 'OpenGL|SCRIPT ERROR|Parse Error|SHADER ERROR' -A2 out/film.log | head -40 || true
+          ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets,width,height -of csv=p=0 film.avi | tee -a out/time.txt
+          ffmpeg -y -loglevel error -i film.avi -an -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -movflags +faststart out/film.mp4
+          # pictures that film.gd saved itself, in the full 1920x1080: one film a folder
+          for d in game/_film/out/*/; do [ -d "$d" ] || continue; n=$(basename "$d"); e=$(ls "$d" | sed -n 1p); e=${e##*.}  # not head: with many files it breaks the pipe and pipefail stops the step
+            ffmpeg -y -loglevel error -framerate 60 -pattern_type glob -i "$d*.$e" -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -movflags +faststart "out/part_$n.mp4"; ls "$d" | wc -l; done
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: film, path: out, retention-days: 1}
