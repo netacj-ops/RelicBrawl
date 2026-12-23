@@ -358,12 +358,17 @@ func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging:
 			and st >= int(TRAIL_FROM.get("%s/%s" % [_folder, anim], 0))
 	if node.visible:
 		node.texture = _slash_tex(s)
-		node.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
 		node.scale = Vector2.ONE * float(s.get("zoom", 1.0))  # view px a sheet px
 		var n := k / int(s.ticks)
 		if n >= int(s.frames):
 			n = int(s.frames) - int(s.loop) + (n - int(s.frames)) % int(s.loop)
 		node.self_modulate.a = slash_fade
+		if s.has("rects"):  # each picture its own box, as his drawings (tools/art/fx/knight_specials.py)
+			var r: Array = s.rects[n]
+			node.region_rect = Rect2(r[0], r[1], r[2], r[3])
+			node.offset = Vector2(r[4], r[5])
+			return
+		node.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
 		var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
 		node.region_rect = Rect2(n % cols * float(s.cell[0]), n / cols * float(s.cell[1]), float(s.cell[0]), float(s.cell[1]))
 

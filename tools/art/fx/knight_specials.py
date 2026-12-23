@@ -1,12 +1,12 @@
 """knight_specials.py: the pictures of the Knight's specials that are not his body, from the approved clips' parts
 (redesigns/knight_specials: nb.py, ub.py, and pixelfx's fire/torch, impacts/ground-slam and impacts/heavy-landing).
 
-  python tools/art/fx/knight_specials.py <redesigns/knight_specials> <cut folder> <zoom>
+  python tools/art/fx/knight_specials.py <redesigns/knight_specials>
 
-<cut folder> holds his cells NB_*.png, 256x160 art px / zoom, his ground point at (112,143) art px; `zoom` is art px a
-cell px (1: the old cells). It writes
+His body comes from tools/art/atlas/fine.py, texel for texel as on his sheets; the flames are as fine. It writes
   art/fx/knight/nspecial_*.png and their slash.json entries: the heat of his blade and the flames on it, laid over his body.
-    Each is the clip's picture less his plain body, so they must be made again when his cells are.
+    Each is the clip's picture less his plain body, so they must be made again when his drawings are.
+    "rects" as in his manifest, [x, y, w, h, left, top]: a cell of one size would be five times the memory.
   art/fx/kn_*.png and art/fx/layers/KNB.png with their fx.json entries: the crack, the fire on the floor, the broken floor
     under the slam and the landing, and the ribbon of the climb. These do not depend on his cells.
 """
@@ -21,10 +21,17 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import wrap_slash  # noqa: E402
+sys.path[:0] = [str(ROOT / "tools/art"), str(ROOT / "tools/art/atlas")]
+import fine  # noqa: E402
+import keys  # noqa: E402
+import knight_specials_cells as table  # noqa: E402
+import pack  # noqa: E402
 
-SRC, CUT, Z = Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3])
-F = 1 / Z  # cell px an art px
+SRC, Z = Path(sys.argv[1]), fine.ZOOM
+F = 1 / Z  # texels an art px
+RECIPE = (ROOT / "tools/art/atlas/knight_fine.json").read_text("utf-8")
+ROWS = json.loads((ROOT / "tools/art/atlas/knight_cells.json").read_text("utf-8"))
+ROW = {step[1][3:]: row[:4] for n in ("nspecial", "nspecial_hold") for step, row in zip(table.TABLE[n], ROWS[n])}  # drawing, x, y, scale
 W, H, AX, AY = 256, 230, 112, 213  # the canvas, art px, and his ground point on it (the cells' own is 70 higher)
 RED, FIRE, HOT, MAX = 15, 60, 105, 150  # ticks held, as nb.py
 UP = 15  # ticks he lifts it; held = UP + charge
@@ -51,13 +58,34 @@ def over(dst, src, x, y):
     dst[...] = np.asarray(im)
 
 
+def doubled(a):
+    """Scale2x: twice the px, the steps of a slanting edge halved, no new colour."""
+    p = np.pad(a, ((1, 1), (1, 1), (0, 0)), "edge")
+    up, down, left, right = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
+    same = lambda q, r: (q == r).all(-1)  # noqa: E731
+    edge = ~same(up, down) & ~same(left, right)
+    out = a.repeat(2, 0).repeat(2, 1)
+    for y, x, v, h in ((0, 0, up, left), (0, 1, up, right), (1, 0, down, left), (1, 1, down, right)):
+        out[y::2, x::2] = np.where((edge & same(v, h))[..., None], v, a)
+    return out
+
+
 @lru_cache(None)
-def big(im_id, k=1.0):
+def big(im_id):
     im = KEEP[im_id]
-    return im if F * k == 1 else im.resize((max(1, round(im.width * F * k)), max(1, round(im.height * F * k))), Image.NEAREST)
+    if F == 1:
+        return im
+    size = [im.width, im.height]
+    if im_id[2] in WIDER:  # a lick: twice as much of the flame at half the size, so its px are as fine as his
+        size[0] *= WIDER[im_id[2]]
+        im = KEEP[*im_id, "whole"]
+    a = np.asarray(im).copy()
+    a[a[..., 3] == 0] = 0
+    return Image.fromarray(doubled(doubled(a))).resize((max(1, round(size[0] * F)), max(1, round(size[1] * F))), Image.NEAREST)
 
 
 KEEP = {}
+WIDER = {6: 1., 9: 1., 13: 1., 18: 1.}  # how much wider a fine lick is drawn, so that it covers as much as the coarse one (licks())
 
 
 def licks(path, who):
@@ -72,12 +100,16 @@ def licks(path, who):
         top = 40 + (row[0] if len(row) else 30)
         for h in (6, 9, 13, 18):
             KEEP[who, f, h] = Image.fromarray(a[top:min(77, top + h), 26:48])
+            KEEP[who, f, h, "whole"] = Image.fromarray(a[top:min(77, top + 2 * h), 26:48])
         KEEP[who, f, "sparks"] = Image.fromarray(np.where((np.arange(120)[:, None, None] < top - 3), a, 0).astype("uint8")[:77])
     return out
 
 
 licks(SRC / "fx/px/fire/torch/torch.png", "warm")
 licks(SRC / "fx/px_hot/fire/torch/torch.png", "pale")
+for h in WIDER:
+    full = lambda *key: np.mean([(np.asarray(KEEP["warm", f, h, *key])[..., 3] > 0).mean() * KEEP["warm", f, h].height for f in range(60)])  # noqa: E731
+    WIDER[h] = full() / full("whole")
 
 
 def tongue(c, x, y, f, h, pale, flip=False):
@@ -85,7 +117,7 @@ def tongue(c, x, y, f, h, pale, flip=False):
     im = big(("pale" if pale else "warm", f % 60, h))
     if flip:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    over(c, im, AX + x - 11, AY + y - im.height / F)
+    over(c, im, AX + x - im.width / F / 2, AY + y - im.height / F)
 
 
 def sparks(c, x, y, f, pale, alpha=1.0):
@@ -98,15 +130,16 @@ def sparks(c, x, y, f, pale, alpha=1.0):
 
 @lru_cache(None)
 def body(name, heat, lean):
-    a = np.asarray(Image.open(CUT / f"NB_{name}.png").convert("RGBA")).copy()
-    h = heat / 20
-    hh, ww = a.shape[:2]
+    """His drawing as fine.py cuts it, the blade `heat`/20 hot: (RGBA, left, top), texels from his ground point."""
+    drawing, x, y, scale = ROW[name]
+    a, left, top = fine.cut_once(Path(drawing), RECIPE, (drawing, x, y, scale, *lean, 0))
+    a, top, h = a.copy(), top + round(-1 / Z), heat / 20
     if h and BL.get(name):
-        x0, y0, x1, y1 = BL[name]
+        (x0, y0), (x1, y1) = (keys.leaned(*p, *lean) for p in (BL[name][:2], BL[name][2:]))
         n = math.hypot(x1 - x0, y1 - y0)
         ux, uy = (x1 - x0) / n, (y1 - y0) / n
-        yy, xx = np.mgrid[:hh, :ww]
-        px, py = xx * Z - 112, yy * Z - 143
+        yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]
+        px, py = (xx + left + .5) * Z - .5, (yy + top + .5) * Z + .5
         al = px * ux + py * uy - (x0 * ux + y0 * uy)
         ac = np.abs(-(px - x0) * uy + (py - y0) * ux)
         lum = a[..., :3] @ np.array([.299, .587, .114])
@@ -120,21 +153,7 @@ def body(name, heat, lean):
                     break
             lo = g if cp is None else np.array(cp, float)
             a[y, x, :3] = np.clip((lo + (np.array(cq, float) - lo) * u) * (.62 + .5 * lum[y, x] / 190), 0, 255)
-    return sheared(a, lean)
-
-
-def sheared(a, lean):
-    """His body over planted feet by whole art px, the game's own breathing (keys.lean)."""
-    dx, dy = lean
-    if not (dx or dy):
-        return a
-    b = np.zeros_like(a)
-    for y in range(a.shape[0]):
-        s = min(max((-8 - (y * Z - 143)) / 32, 0), 1)
-        sy = y - round(dy * s * F)
-        if 0 <= sy < a.shape[0]:
-            b[y] = np.roll(a[sy], round(dx * s * F), 0)
-    return b
+    return a, left, top
 
 
 def blade_at(name, lean):
@@ -190,7 +209,14 @@ def grow_of(held):
 def layer(name, lean, heat, grow, pale, n, up, past=None, burnt=0):
     """The clip's picture of him less his plain body."""
     hot = np.zeros((round(H * F), round(W * F), 4), np.uint8)
-    corner = (0, AY - 143)
+    ground = np.array((round(AX * F), round((AY + 1) * F)))
+
+    def lay(dst, heat):
+        a, left, top = body(name, heat, lean)
+        im = Image.fromarray(dst)
+        im.alpha_composite(Image.fromarray(a), (int(ground[0]) + left, int(ground[1]) + top))
+        dst[...] = np.asarray(im)
+
     bl = blade_at(name, lean) if BL.get(name) else None
     if grow and bl:
         if past:  # flames left behind along the blade's way
@@ -209,13 +235,13 @@ def layer(name, lean, heat, grow, pale, n, up, past=None, burnt=0):
                         if age < 2.4 - (43 - r) * .06:
                             tongue(hot, hx + r * math.cos(an), hy + r * math.sin(an) + 4, n + i * 13 + j * 7 + r, 13 if age < .8 else 9 if age < 1.6 else 6, pale)
         fire(hot, bl, n, grow, pale, False)
-    over(hot, Image.fromarray(body(name, round(heat * 20), lean)), *corner)
+    lay(hot, round(heat * 20))
     if grow and bl:
         fire(hot, bl, n, grow, pale, True)
         if grow > .9 and up:
             sparks(hot, (bl[0] + bl[2]) / 2, (bl[1] + bl[3]) / 2, n // 2, pale)
     plain = np.zeros_like(hot)
-    over(plain, Image.fromarray(body(name, 0, lean)), *corner)
+    lay(plain, 0)
     hot[(hot == plain).all(-1)] = 0
     return hot
 
@@ -242,17 +268,27 @@ def main_blade():
             cells.pop()
         sheets["nspecial_" + name] = (UP, 1, cells)
     for name, (start, ticks, cells) in sheets.items():
-        ys, xs = np.nonzero(np.max([c[..., 3] for c in cells], 0))
-        x0, y0, x1, y1 = max(xs.min() - 2, 0), max(ys.min() - 2, 0), min(xs.max() + 3, cells[0].shape[1]), min(ys.max() + 3, cells[0].shape[0])
-        img, cols = wrap_slash.sheet([c[y0:y1, x0:x1] for c in cells])
+        arts, ids, shown = [], {}, []  # a picture shown twice is stored once
+        for c in cells:
+            ys, xs = np.nonzero(c[..., 3]) if c[..., 3].any() else ([0], [0])
+            x0, y0 = min(xs), min(ys)
+            art = c[y0:max(ys) + 1, x0:max(xs) + 1]
+            key = (x0, y0, art.shape, art.tobytes())
+            if key not in ids:
+                ids[key] = len(arts)
+                arts.append((art, int(x0) - round(AX * F), int(y0) - round((AY + 1) * F)))
+            shown.append(ids[key])
+        spots, pages = pack.place([a.shape[1::-1] for a, _, _ in arts])
+        assert len(pages) == 1, (name, pages)
+        img = np.zeros((*pages[0][::-1], 4), np.uint8)
+        for (_, x, y), (a, _, _) in zip(spots, arts):
+            img[y:y + a.shape[0], x:x + a.shape[1]] = a
+        img = Image.fromarray(img)
         img.save(folder / f"{name}.png", optimize=True)
-        e = {"file": f"{name}.png", "cell": [int(x1 - x0), int(y1 - y0)], "anchor": [round(AX * F) - int(x0), round((AY + 1) * F) - int(y0)], "frames": len(cells), "ticks": ticks, "start": start}
-        if cols:
-            e["cols"] = cols
-        if Z != 1:
-            e["zoom"] = Z
+        rects = [[*spots[i][1:], arts[i][0].shape[1], arts[i][0].shape[0], *arts[i][1:]] for i in shown]
+        e = {"file": f"{name}.png", "rects": rects, "frames": len(cells), "ticks": ticks, "start": start, "zoom": Z}
         man["slash"][name] = e
-        print(name, e, img.size)
+        print(name, len(cells), "frames,", len(arts), "pictures", img.size)
     write(path, raw, man)
 
 
