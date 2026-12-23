@@ -1,0 +1,53 @@
+extends SceneTree
+# The finishing blow, two scenes: the Knight cuts the Jarl across, then down the middle. Presses only; the hits are the sim's own.
+var game: Node
+var label := Label.new()
+const S := Fighter.State
+func _init() -> void:
+	_run()
+func _run() -> void:
+	Finisher.on = true
+	Engine.max_fps = 0
+	game = load("res://view/main.tscn").instantiate()
+	game.set_script(load((get_script() as Script).resource_path.get_base_dir().path_join("film_main.gd")))
+	game.last_path = ""
+	root.add_child(game)
+	game.set_process_input(false); game.set_process_unhandled_input(false); game.set_process_unhandled_key_input(false)
+	for i in 30: await process_frame
+	var side: int = InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT)
+	var up: int = InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+	for c: Array in [["colosseum", side, [215, 245], 260, 190], ["montsaintmichel", up, [-34, -16], 300, 190], ["colosseum", InputFrame.pack(InputFrame.SPECIAL, 0, 127), [215, 240], 260, 190]]:
+		await _scene(c)
+	quit()
+func _setup(sim: Sim, c: Array) -> void:
+	sim.start_left = 0
+	for i in 2:
+		var f: Fighter = sim.fighters[i]
+		f.x = int(c[2][i]) * Fighter.SUB + (sim.stage.floor_right if int(c[2][i]) < 0 else 0); f.y = sim.stage.floor_y; f.vx = 0; f.vy = 0; f.ground = 0
+		f.state = S.IDLE; f.state_frame = 0; f.move = -1; f.stun = 0; f.invuln = 0
+		f.facing = 1 if i == 0 else -1
+	sim.fighters[1].percent = int(c[3]) * 1000
+func _scene(c: Array) -> void:
+	game.plan = []; game.at = 0
+	game.count = 2
+	game.picks = PackedStringArray(["knight", "huscarl", "monk", "chief"])
+	game.rules.mode = 0
+	game.lives_arg = 1
+	game._seed_given = true
+	game.seed_value = 7
+	game._set_stage(c[0])
+	game._show_fighters()
+	game._restart()
+	_setup(game.sim, c)
+	game.camera.reset(game.sim); game._look()
+	game._ticks = game.HINT_FRAMES
+	for w in ["knight", "huscarl"]: FramePlayer.warm(w)
+	for i in 8: await process_frame
+	game.plan = [c[1]]
+	var seen := ""
+	for i in int(c[4]):
+		await process_frame
+		if not game.finisher._show.is_empty() and seen == "":
+			seen = "show at %d, open %d, burst %d, across %s" % [game.sim.frame, game.finisher._show.open, game.finisher._show.burst, game.finisher._show.across]
+		if game.sim.winner() != -1 and not seen.contains("won"): seen += " won at %d" % game.sim.frame
+	print("SCENE %s | %s" % [c[0], seen])
