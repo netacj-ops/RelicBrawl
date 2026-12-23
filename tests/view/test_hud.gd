@@ -25,6 +25,9 @@ class Recorder extends Hud:
 	func _pop(_at: Vector2, s: String, size: int, _colour: Color, age: int) -> void:
 		calls.append(["pop", s, size, age])
 
+	func _figures(_at: Vector2, _s: String, _big: bool, _colour: Color) -> void:
+		pass
+
 	func _fx(_fx_name: String, _at: Vector2, _age: int, _zoom := 1.0) -> void:
 		pass
 
@@ -238,6 +241,22 @@ func test_the_win_banner_names_the_winner_as_the_results_do() -> void:
 	assert_eq(ResultsScreen.fighter_name(PackedStringArray(["", ""]), tags, 0), "Player 1")
 
 
+## The fight display's pictures: whoever can be picked has his head and his sign, three cells each, and the figures
+## the display draws hold every letter its numbers, places and scores need.
+func test_every_fighter_has_his_head_his_sign_and_the_figures_he_needs() -> void:
+	for id: String in Sim.fighter_list():
+		assert_eq((load(Hud.BUST % id) as Texture2D).get_size(), Hud.BUST_SIZE * Vector2(3, 1), id)
+		assert_eq((load(Hud.STOCK % id) as Texture2D).get_size(), Vector2(Hud.SIGN * 3.0, Hud.SIGN), id)
+	for words: String in Array(ResultsScreen.PLACES) + ["OUT", "HP", "+-×0123456789", ".%"]:
+		for ch in words.to_upper():
+			assert_true(ch in Hud.FIGURES, ch)
+	for steps in Hud.FIGURE_STEPS:
+		assert_eq(steps.size(), Hud.FIGURES.length())
+	assert_eq(Hud.FIGURE_ART.get_width(), Hud.FIGURES.length() * 48)
+	var hud := _hud(4)
+	assert_lt(69.0 + hud._span("999", true) + 1.0 + hud._span(".0%", false), 192.0, "the widest number ends before the next card")
+
+
 ## The meter name is drawn in the gap before the portrait. A ten-letter name after the fighter does not fit.
 func test_a_long_meter_name_stops_before_the_portrait() -> void:
 	var hud := _hud(2)
@@ -430,12 +449,12 @@ func test_a_card_fades_with_a_fighter_behind_it() -> void:
 class StockRecorder extends Recorder:
 	var stocks: Array = []
 
-	func _stock(k: int, _at: Vector2, _colour: Color, _face: Texture2D, _head: Rect2, pale := false) -> Vector2:
-		stocks.append([k, pale])
+	func _stock(k: int, _at: Vector2, _colour: Color, _face: Texture2D, lost := -1.0) -> Vector2:
+		stocks.append([k, lost >= 0.0])
 		return Vector2.ZERO
 
 
-## Look review #6 (decision 35): the lost stock pales and drops at any count: beside the single icon from 6 up, left of
+## Look review #6 (decision 35): the lost stock breaks at any count: beside the single sign from 6 up, right of
 ## the five going 6 to 5.
 func test_a_lost_stock_animates_at_six_lives_and_more() -> void:
 	var hud := StockRecorder.new()
@@ -443,7 +462,7 @@ func test_a_lost_stock_animates_at_six_lives_and_more() -> void:
 	hud.sim = Sim.new(2, 1, 3)
 	for c: Array in [[6, [[0, false], [1, true]]], [5, [[0, false], [1, false], [2, false], [3, false], [4, false], [5, true]]]]:
 		hud.stocks.clear()
-		hud._lives(c[0], Vector2(100, 100), Color.RED, null, Rect2(), 3)
+		hud._lives(c[0], Vector2(100, 100), Color.RED, null, 3)
 		assert_eq(hud.stocks, c[1], "%d lives left" % c[0])
 
 

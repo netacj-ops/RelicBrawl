@@ -416,8 +416,8 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(screen.drop(0), "%s refuses the chip" % id)
 			assert_eq(screen._refused[0], screen._t, "and it shakes its head")
 			assert_false(screen.picked[0])
-		assert_true(ResourceLoader.exists(Hud.BUST % id), "%s has a HUD bust" % id)
 		if playable:
+			assert_true(ResourceLoader.exists(Hud.BUST % id), "%s has a HUD bust" % id)
 			assert_true(ResourceLoader.exists(Hud.STOCK % id), "%s has a head for his stocks" % id)
 		var shown: String = FighterSelect.shown(id).to_upper()
 		for ch in shown:
