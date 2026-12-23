@@ -15,8 +15,8 @@ extends Node
 
 const DIR := "res://art/music/"
 const TABLE := DIR + "adaptive.json"
-const BUSES: PackedStringArray = ["Music", "SFX"]
-const DEFAULTS := {"Music": 0.84, "SFX": 1.0}  # with no saved volume: the spec's music at 70% (0.84 squared)
+const BUSES: PackedStringArray = ["Music", "SFX", "Announcer"]
+const DEFAULTS := {"Music": 0.84, "SFX": 1.0, "Announcer": 1.0}  # with no saved volume: the spec's music at 70% (0.84 squared)
 const VERSION := 2  # 1 kept each bus's amplitude; 2 keeps its slider's place
 ## The fight is heard in the music (swarm sound #1, #2, #5): a table key with "_follow" after its name is used in
 ## place of the plain one (tension_db_follow, a row's levels_follow). false: the composer's first levels.
@@ -247,6 +247,12 @@ static func dip() -> void:
 static func silence(secs: float) -> void:
 	if _player != null and is_instance_valid(_player):
 		_player._mute_left = secs
+
+
+## The announcer speaks for `secs`: the same step back, on any screen.
+static func under(secs: float) -> void:
+	if _player != null and is_instance_valid(_player):
+		_player._dip_left = maxf(_player._dip_left, secs)
 
 
 ## The fight's intensity, 0 to 1: the most hurt fighter's % over tension_pct, or 1 when everyone still in is on the
