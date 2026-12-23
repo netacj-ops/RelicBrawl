@@ -568,7 +568,7 @@ func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
 	var screen := ControlsScreen.new()
 	add_child_autofree(screen)
 	var sliders: Array = screen.find_children("*", "HSlider", true, false)
-	assert_eq(sliders.size(), 2, "Music and Effects")
+	assert_eq(sliders.size(), 3, "Music, Effects and Announcer")
 	(sliders[0] as HSlider).value = 0.35
 	assert_almost_eq(Music.get_volume("Music"), 0.35, 0.0001, "the music's")
 	assert_true(FileAccess.file_exists(Music.path), "saved at once")
