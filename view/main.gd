@@ -358,13 +358,14 @@ func _open_title() -> void:
 	_open_menu()
 	title = TitleScreen.new()
 	title.layer = menu.layer + 1
+	menu.scene.set_process(false)  # it stands still under the title
 	title.start.connect(func() -> void:
-		title.queue_free()
+		menu.scene.arrive(title)  # it frees the title once it has glided in
 		title = null)
 	add_child(title)
 
 
-func _open_menu(line := "") -> void:
+func _open_menu(line := Menu.left) -> void:
 	_close_menu()
 	_want = 0  # seats picked and then backed out of: not for the next restart
 	_solo_leave()
