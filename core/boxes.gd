@@ -128,13 +128,13 @@ func _read_anim(anim: String, e: Variant, k: int, bodies: bool) -> Anim:
 		errors.append("%s: %d drawings for %d start frames (1 to %d of each, and a len of 1 or more)." % [anim, cells.size(), at.size(), MAX_CELLS])
 		return null
 	for i: int in at.size():
-		if not Tuning._whole(at[i]) or int(at[i]) != (0 if i == 0 else maxi(int(at[i]), int(at[i - 1]) + 1)) or int(at[i]) >= a.length:
+		if not Tuning._whole(at[i]) or int(at[i]) != (0 if i == 0 else maxi(int(at[i]), int(at[i - 1]) + (0 if bodies else 1))) or (int(at[i]) >= a.length and not bodies):
 			errors.append("%s: \"at\" must start at 0, rise, and stay under len." % anim)
 			return null
 	a.cell_at.resize(a.length)
 	var c := 0
 	for t: int in a.length:
-		if c + 1 < at.size() and int(at[c + 1]) <= t:
+		while c + 1 < at.size() and int(at[c + 1]) <= t:  # of two bodies from the same frame on, the view shows the last too
 			c += 1
 		a.cell_at[t] = c
 	for i: int in cells.size():
