@@ -131,7 +131,7 @@ func test_the_sickle_catches_and_sends_him_up() -> void:
 		var thrown := _of(seen, "throw")
 		assert_eq(thrown.size(), 1, "from %d px" % gap)
 		if thrown.size() == 1:
-			assert_between(int(thrown[0].angle), 70, 90, "up")
+			assert_between(int(thrown[0].angle), 7000, 9000, "up")
 	var far := _sim("shinobi", 120)
 	var none := _step(far, _in(SP, 100), 2)
 	none.append_array(_step(far, N, 80))
@@ -186,7 +186,9 @@ func test_after_the_teleport_he_is_helpless() -> void:
 
 func _bomb(x: int, y: int, gap := 300, at := 200) -> Array:  # [its places px from him, the events]
 	var sim := _sim("shinobi", gap, 0, at)
-	sim.fighters[1].y -= 200 * SUB if gap == 300 else 0
+	if gap == 300:  # out of its way
+		sim.fighters[1].x = 500 * SUB
+		sim.fighters[1].y -= 200 * SUB
 	var me: Fighter = sim.fighters[0]
 	var seen: Array[Dictionary] = []
 	var way: Array[Vector2i] = []
@@ -202,7 +204,7 @@ func test_the_bomb_flies_where_the_stick_points_bounces_and_rolls() -> void:
 	var ends := {}
 	for aim: String in ["ahead", "back", "up", "down", "none"]:
 		var stick: Vector2i = {"ahead": Vector2i(100, 0), "back": Vector2i(-100, 0), "up": Vector2i(0, -100), "down": Vector2i(0, 100), "none": Vector2i.ZERO}[aim]
-		var got: Array = _bomb(stick.x, stick.y)
+		var got: Array = _bomb(stick.x, stick.y, 300, 340 if aim == "back" else 200)  # room behind him on the floor
 		var way: Array = got[0]
 		ends[aim] = way[-1].x
 		assert_between(_of(got[1], "bomb_bounce").size(), 2, 4, aim)

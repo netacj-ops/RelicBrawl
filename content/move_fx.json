@@ -95,7 +95,7 @@
    {"sheet": "sm_fall", "from": 2, "ticks": [0, 3, 6, 9, 12], "at": [0, 0], "strength": [0.5, 0.5, 0.4, 0.25]}
   ],
   "shinobi/air": [
-   {"sheet": "sm_fall", "from": 0, "loop": true, "ticks": [0, 5, 10, 15, 20], "at": [-3, -40], "strength": [0.35, 0.35, 0.35, 0.35]}
+   {"sheet": "sm_drift", "from": 0, "loop": true, "ticks": [0, 5, 10, 15, 20, 25, 30], "at": [-3, -34], "strength": [0.45, 0.45, 0.45, 0.45, 0.45, 0.45]}
   ],
   "shinobi/double_jump": [
    {"sheet": "sm_fall", "from": 0, "ticks": [0, 3, 6, 9, 12], "at": [0, 6], "strength": [0.5, 0.5, 0.4, 0.25]}
