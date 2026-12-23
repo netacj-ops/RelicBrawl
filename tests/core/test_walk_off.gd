@@ -36,17 +36,17 @@ func test_each_stage_builds_its_layout() -> void:
 		var st: Stage = sim.stage
 		assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.platforms.size(), st.walk_off],
 			[90 * SUB, 200 * SUB, 390 * SUB, 240 * SUB, 0, false], "'%s': the usual layout" % id)
-		assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-60 * SUB, 540 * SUB, -70 * SUB, 330 * SUB])
+		assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-100 * SUB, 580 * SUB, -100 * SUB, 360 * SUB])
 	_on("causeway")
 	var st: Stage = sim.stage
 	assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.platforms.size(), st.walk_off],
 		[0, 200 * SUB, 480 * SUB, 240 * SUB, 0, true], "the causeway: edge to edge, mid-deck")
-	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-150 * SUB, 630 * SUB, -70 * SUB, 330 * SUB],
-		"150 px past each end, as the usual lines are past its ledges")
+	assert_eq([st.blast_left, st.blast_right, st.blast_top, st.blast_bottom], [-190 * SUB, 670 * SUB, -100 * SUB, 360 * SUB],
+		"190 px past each end, as the usual lines are past its ledges")
 	_on("colosseum")  # its painted deck (core/stage.gd DECKS; tests/core/test_ledges.gd)
 	st = sim.stage
 	assert_eq([st.floor_left, st.floor_y, st.floor_right, st.floor_bottom, st.walk_off], [98 * SUB, 202 * SUB, 382 * SUB, 240 * SUB, false])
-	assert_eq([st.blast_left, st.blast_right], [-52 * SUB, 532 * SUB], "the side lines keep their distance from the ledges")
+	assert_eq([st.blast_left, st.blast_right], [-92 * SUB, 572 * SUB], "the side lines keep their distance from the ledges")
 	assert_eq(f.ground, 0, "the spawn is on the floor")
 
 
@@ -111,16 +111,16 @@ func test_the_causeways_ends_are_no_ledges() -> void:
 	assert_eq(f.state, S.LEDGE_HANG, "the usual stage's ledge still catches him")
 
 
-## The causeway KOs only past its own side lines: 100 px past an end (past the usual -60 and 540) is not a KO;
+## The causeway KOs only past its own side lines: 180 px past an end (past the usual lines) is not a KO;
 ## a step across a line is.
 func test_the_causeways_side_lines_ko_only_past_them() -> void:
 	for side in [1, -1]:
 		_on("causeway")
 		var line: int = sim.stage.blast_right if side == 1 else sim.stage.blast_left
-		f.spawn(240 + side * 340, 150)  # 100 px past the end
+		f.spawn(240 + side * 420, 150)  # 180 px past the end
 		_hold(N)
 		assert_eq(f.lives, 3, "side %d: inside the line" % side)
-		f.spawn(240 + side * 340, 150)
+		f.spawn(240 + side * 420, 150)
 		f.x = line + side * SUB
 		_hold(N)
 		assert_eq(f.lives, 2, "side %d: past the line" % side)
