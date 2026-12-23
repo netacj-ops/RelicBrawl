@@ -89,12 +89,12 @@ func test_the_ancestor_of_the_counter_takes_shape_ahead_and_strikes_on_the_hits_
 	assert_gt(shown.count(2), 3, "he stands there whole before he swings, even after a jab")
 	assert_true(_props._arc.visible, "with the wind of his club")
 	assert_true(_props._fine[2].visible, "and the sparks of its landing")
-	for frame in range(first + 1, first + 20):
-		f.state_frame = frame
-		_props.hide_all()
-		_show("answer", 110 + frame)
-	assert_false(_props._fine[1].visible or _props._fine[2].visible, "the fine marks are gone before he is")
-	assert_true(_props.back.visible)
+	f.state_frame = FighterProps.PARTS
+	_show("answer", 126)
+	assert_eq(_props._fine[1].shown, ["anc_wisps", 0], "the wisps leave him as he tears apart")
+	f.state_frame = first + int(_props.back.anims.anc_sparks.len)
+	_show("answer", 127)
+	assert_false(_props._fine[2].visible, "the sparks are over")
 	var tall: float = -float(man.rects[2][6]) / -float(_who.anims.answer.rects[0][6])
 	assert_between(tall, 1.35, 1.8, "larger than the Warchief: 1.4 times to his hair, his feathers and club above it")
 

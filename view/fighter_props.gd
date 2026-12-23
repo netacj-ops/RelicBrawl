@@ -19,6 +19,7 @@ const BLOW := [6, 10]  # the answer's frame his swing starts on, and that drawin
 const ARC_FROM := 9  # the answer's frame his club comes over the top
 const SHAPING := [0.6, 0.75, 0.9, 0.95]  # how much he shows, 3 frames each
 const STRIKES := 10  # the answer's frame his club lands: the sparks
+const PARTS := 21  # the answer's frame he begins to tear apart: the wisps leave him again
 const FINE := ["axe_flecks", "anc_wisps", "anc_sparks"]
 const NOD_AT := 30  # of the taunt
 const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
@@ -208,8 +209,9 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		if drawn == "anc_answer" and swung >= 0 and swung < int(_arc.anims.anc_arc.len):
 			_put(_arc, "anc_arc", swung, back.position, way)
 		if drawn == "anc_answer":  # over the drawn shape, on their own time
-			if _in <= int(back.anims[FINE[1]].len):
-				_put(_fine[1], FINE[1], _in - 1, back.position, way)
+			var wisp: int = f.state_frame - PARTS if f.state_frame >= PARTS else _in - 1
+			if wisp < int(back.anims[FINE[1]].len):
+				_put(_fine[1], FINE[1], wisp, back.position, way)
 			var struck: int = f.state_frame - STRIKES
 			if struck >= 0 and struck < int(back.anims[FINE[2]].len):
 				_put(_fine[2], FINE[2], struck, back.position, way)
