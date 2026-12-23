@@ -109,7 +109,7 @@ func test_the_controls_screen() -> void:
 	for n in c.lines.size() + 1:
 		walked[c._ids[c.chosen]] = true
 		_press(DOWN)
-	for id: String in ["tap_jump", "right_stick", "whose", "music", "effects", "full", "reset"]:
+	for id: String in ["tap_jump", "right_stick", "whose", "music", "effects", "finisher", "full", "reset"]:
 		assert_true(walked.has(id), id)
 	var real := Music.path
 	Music.path = "user://test_pad_audio_%d.json" % OS.get_process_id()
