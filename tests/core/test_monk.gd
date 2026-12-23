@@ -225,16 +225,15 @@ func _dair(dy: int) -> Array:
 	return []
 
 
-## Only the staff's lower tip spikes; the shaft above it knocks away. Where both touch, the tip wins.
+## Only the staff's lower tip spikes, and only by itself: a foe the shaft reaches too is knocked up and away.
 func test_the_tip_of_his_staff_spikes() -> void:
-	for dy: int in [30, 0]:
-		var tip := _dair(dy)
-		assert_true(tip.size() == 2 and (tip[0].tags as PackedStringArray).has("meteor"), "tip, %d" % dy)
-		assert_eq(tip[1], 27000)  # straight down
-	var shaft := _dair(-14)
-	assert_eq(shaft.size(), 2)
-	assert_false((shaft[0].tags as PackedStringArray).has("meteor"))
-	assert_between(int(shaft[1]), 1, 17999)  # up and away
+	var tip := _dair(43)  # the foe's head is at the tip
+	assert_true(tip.size() == 2 and (tip[0].tags as PackedStringArray).has("meteor"))
+	assert_eq(tip[1], 27000)  # straight down
+	for dy: int in [22, 0]:  # half way up the staff, level with him
+		var shaft := _dair(dy)
+		assert_true(shaft.size() == 2 and not (shaft[0].tags as PackedStringArray).has("meteor"), "shaft, %d" % dy)
+		assert_between(int(shaft[1]), 1, 17999)
 
 
 ## The staff turns over his head and lifts him: about two and a half bodies, then he sinks slowly while Special is held.
