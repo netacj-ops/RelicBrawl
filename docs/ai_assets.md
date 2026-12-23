@@ -2330,4 +2330,4 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 ## The finishing blow: the Jarl cut in two, and its blood (2026-12-23)
 
-`art/fx/finish/huscarl.png` and `art/fx/gore.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026, from the game's own Jarl; cut by the drawer's `redesigns/finisher/cut.py` and `cut_blood.py`.
+`art/fx/finish/*.png`, `art/fx/gore.png` and `gore_drops.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026, from the game's own fighters; cut by the drawer's `redesigns/finisher/cut.py`, `cut_chunks.py` and `cut_blood.py`.

@@ -7,11 +7,11 @@ const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "ch
 const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
 
 
-static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_value := 5, held := 3) -> Dictionary:
+static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_value := 5, held := 3, gap := 30) -> Dictionary:
 	var sim := Sim.new(2, seed_value, lives, Tuning.new(), null, PackedStringArray([by, "huscarl"]), "")
 	for i in 2:
 		var f: Fighter = sim.fighters[i]
-		f.x = x + i * 18 * SUB
+		f.x = x + i * gap * SUB
 		f.y = sim.stage.floor_y
 		f.ground = 0
 		f.state = Fighter.State.IDLE
@@ -87,6 +87,7 @@ func test_only_the_last_life_of_the_last_side() -> void:
 func test_the_heavy_blows() -> void:
 	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
 	assert_false(got.is_empty(), "a smash is one")
+	assert_true(_sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 1, 5, 3, 18).is_empty(), "its weak part by the hilt is not")
 	for who: String in ["huscarl", "chief", "knight", "monk"]:
 		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
 		for m: String in Finisher.HEAVY[who] + Finisher.CRUSH.get(who, []):
