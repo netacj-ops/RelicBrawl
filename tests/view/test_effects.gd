@@ -271,7 +271,7 @@ func test_a_throw_is_a_throw_and_a_quiet_thump_and_a_pummel_stays_a_fist() -> vo
 	assert_eq(fx.heard, [["hit_light", -6.0, 0]], "the pummel is still the fist, and quieter")
 	fx.heard.clear()
 	fx.step(_one({"type": "ko", "player": 0, "x": 0, "y": 0, "lives": 1}))
-	assert_eq(fx.heard, [["ko", 0.0, 0], ["thump", 0.0, 0]] + ([["ko_boom", 8.0, 0], ["ko_crowd", 4.0, 0], ["ko_chime", 4.0, 0]] if Sfx.KO_HYPE else []),
+	assert_eq(fx.heard, [["ko", 0.0, 0], ["thump", 0.0, 0]] + ([["ko_boom", 8.0, 0], ["ko_crowd", 13.0, 0], ["ko_chime", 4.0, 0]] if Sfx.KO_HYPE else []),
 			"the KO blast and its thump (the owner approved the thump), then the KO's layers")
 	fx.heard.clear()
 	fx.finish_hold = Sim.FINISH_FREEZE

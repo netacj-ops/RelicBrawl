@@ -38,7 +38,7 @@ const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  
 ## explosion, a crowd roar, our own bronze bell and, on a last stock, a war-drum and horn stinger; each bigger and longer
 ## for a last stock, then a game end (ko_layers). tools/art/sfx/make_ko_sfx.py. Off: the KO exactly as before.
 const KO_HYPE := true
-const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": 4.0, "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them
+const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": [13.0, 12.0, 9.0], "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them. The crowd by tier: as loud as the explosion, so its roar is heard after it
 const KO_PITCH := {"ko_chime": 0.008, "ko_chime_game": 0.008}  # the chime is the same every KO: only a hair of pitch
 const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game"]  # these duck every other fight sound, so they land
 const DUCK_DB := 8.0
@@ -288,7 +288,7 @@ static func ko_layers(fighters: Array, who: int) -> Array:
 			left += 1 if f.lives > 0 else 0
 		tier = 2 if left <= 1 else 1
 	var end: String = ["", "_last", "_game"][tier]
-	var out: Array = [["ko_boom" + end, KO_DB.boom, true], ["ko_crowd" + end, KO_DB.crowd, false],
+	var out: Array = [["ko_boom" + end, KO_DB.boom, true], ["ko_crowd" + end, KO_DB.crowd[tier], false],
 			["ko_chime" + ("_game" if tier == 2 else ""), KO_DB.chime, true]]
 	if tier > 0:
 		out.append(["ko_horn" + ("_game" if tier == 2 else ""), KO_DB.horn, false])

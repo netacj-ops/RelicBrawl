@@ -637,7 +637,7 @@ func _start(others: PackedInt32Array) -> void:
 	for seat: int in seats:
 		var last: int = _seats.find(seat)
 		var again: bool = last >= 0 and last < fighters.size() and not _gone.has(seat)  # a rejoined seat: his new pick
-		picks.append(fighters[last] if rules.sudden else (fighter if seat == net.me else _picks.get(seat, fighters[last] if again else "gladiator")))
+		picks.append(fighters[last] if rules.sudden and last < fighters.size() else (fighter if seat == net.me else _picks.get(seat, fighters[last] if again else "gladiator")))
 		called.append(PlayerNames.clean(player_name) if seat == net.me else _names.get(seat, names[last] if again and last < names.size() else ""))
 		var wore: int = rules.alts[last] if again and last < rules.alts.size() else -1
 		worn.append(wore if rules.sudden else (alt if seat == net.me else _alts.get(seat, wore)))
