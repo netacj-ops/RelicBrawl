@@ -18,7 +18,7 @@ BUST = (8, 0, 80)  # the square of the 96 px portrait the damage card shows
 
 def vote(im: Image.Image, n: int, colours: int, lift: float, flat_sky: bool = False, top: float = 0.0) -> Image.Image:
     """im as n x n pixel art: `colours` flat tones, each cell its commonest one. flat_sky: the purple dusk behind
-    him becomes one dark plum, so a 15 px head is a clean shape."""
+    him becomes one dark plum, cut out at the end, so a 15 px head is a clean shape with nothing behind it."""
     side = im.width // n * n
     im = im.resize((side, side), Image.LANCZOS)
     a = np.asarray(im.convert("RGB")).astype(float) / 255.0
@@ -33,7 +33,10 @@ def vote(im: Image.Image, n: int, colours: int, lift: float, flat_sky: bool = Fa
     out = np.array([[np.bincount(c, minlength=colours).argmax() for c in row] for row in idx], np.uint8)
     res = Image.fromarray(out, "P")
     res.putpalette(q.getpalette())
-    return res.convert("RGB")
+    res = res.convert("RGBA" if flat_sky else "RGB")
+    if flat_sky:
+        res.putdata([(0, 0, 0, 0) if p[:3] == (91, 61, 91) else p for p in res.getdata()])
+    return res
 
 
 if __name__ == "__main__":

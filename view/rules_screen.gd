@@ -1,9 +1,11 @@
 class_name RulesScreen
-extends CanvasLayer
+extends MapScreen
 ## The rules of a match (core/match_rules.gd), before the fighter select of Local play and of Host online
-## (view/main.gd): a plain list. Up and down pick a row, left and right change it, Enter or Attack goes on, Esc or
-## Special goes back. On the last row left and right only name one of four saved rule sets: then a confirm loads it, and
-## S or the pad's top button saves the rows into it. Standard is the game as it ships and cannot be overwritten.
+## (view/main.gd), in the Colosseum at sunset with the Gladiator on its stage (the owner, 2026-12-22: "Pick the Colosseum
+## one"). Two pages: the few rules people change most, and behind the line More rules all the others. Up and down pick a
+## line, left and right change it, Enter or Attack starts (on More rules it opens them), Esc or Special goes back.
+## On the last line left and right only name one of four saved rule sets: then a confirm loads it, and
+## S or the pad's top button saves the rules into it. Standard is the game as it ships and cannot be overwritten.
 ## Kept in user://rules.json {"last": the rows as left, "sets": four of them}; every value read goes through
 ## MatchRules.from_dict, which clamps it.
 
@@ -14,15 +16,11 @@ const TIMES: PackedInt32Array = [0, 1, 2, 3, 5, 8]  # minutes; 0 = off
 const HPS: PackedInt32Array = [100, 150, 200, 300]
 const MODES: PackedStringArray = ["Stock", "Time", "Stamina"]
 const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "Random"]
+const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
 const SEATS := 4
-const TOP := 96.0  # the first row's baseline
-const LINE := 16.0
-const LABEL_X := 250.0
-const VALUE_X := 520.0
 const STICK := 0.6
-const KEYS_HINT := "Up, Down: row      Left, Right: change      Enter or Attack: go on      S on Rule set: save      Esc or Special: back"
-const PAD_HINT := "D-pad or stick: row and change      Right button or Start: go on      Top button on Rule set: save      Bottom button: back"
+const VALUE_X: Array[float] = [264.0, 300.0]  # where a value starts, on each page
 
 ## "" keeps no file: headless (tests) and film runs, as view/main.gd's last picks.
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://rules.json"
@@ -35,13 +33,13 @@ var cursor := 0
 var note := ""  # "Saved to Rules 2"
 var _picking := false  # a set was just named on the last row and not loaded: a confirm there loads it
 var _lives := 3  # the tuning's stocks, shown while rules.lives is 0
-var _canvas := Control.new()
+var _head: Texture2D = load("res://art/ui/portraits/hud/gladiator_stock.png")
 var _aims := {}
 var _sticks := {}
 
 
 func _init(from: MatchRules, default_lives := 3) -> void:
-	layer = 10
+	super("colosseum", "gladiator", Vector2(694, 410))
 	rules = _plain(MatchRules.from_dict(from.to_dict()))
 	_lives = default_lives
 	_fill_sets()
@@ -50,16 +48,7 @@ func _init(from: MatchRules, default_lives := 3) -> void:
 			if _is_set(n):
 				shown_set = n
 				break
-	_canvas.size = StageView.SCREEN
-	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
-	_canvas.draw.connect(_draw_screen)
-	add_child(_canvas)
-	var ends := HBoxContainer.new()  # for the mouse; under the last of the 22 rows that can show
-	ends.position = Vector2(VALUE_X, 450)
-	add_child(ends)
-	Menu.add_button(ends, "Go on", _go.bind(true)).focus_mode = Control.FOCUS_NONE
-	Menu.add_button(ends, "Back", _go.bind(false)).focus_mode = Control.FOCUS_NONE
-	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
+	band_to(_rect(cursor), true)
 
 
 static func _fill_sets() -> void:
@@ -127,20 +116,19 @@ static func step_time(mins: int, d: int, always: bool) -> int:
 	return TIMES[from + posmod(maxi(TIMES.find(mins), from) - from + d, TIMES.size() - from)]
 
 
-## The rows shown now, by id, top to bottom.
+## Every line by id, top to bottom: the first page's down to "more", which opens the second page's, the rest.
 func rows() -> PackedStringArray:
 	var out := PackedStringArray(["mode"])
 	if rules.mode != MatchRules.Mode.TIME:
 		out.append("stocks")
-	out.append("time")
 	if rules.mode == MatchRules.Mode.STAMINA:
 		out.append("hp")
-	out.append_array(["first_to", "teams"])
+	out.append_array(["time", "teams", "more"])
 	if not rules.teams.is_empty():
 		out.append("team_attack")
 		for i in SEATS:
 			out.append("team%d" % i)
-	out.append("handicap")
+	out.append_array(["first_to", "handicap"])
 	if not rules.start.is_empty():
 		for i in SEATS:
 			out.append("start%d" % i)
@@ -148,12 +136,25 @@ func rows() -> PackedStringArray:
 	return out
 
 
+## The page the cursor is on: its first line and the line after its last, as places in rows().
+func page() -> Vector2i:
+	var more: int = rows().find("more")
+	return Vector2i(0, more + 1) if cursor <= more else Vector2i(more + 1, rows().size())
+
+
+## Where line k stands, a line of the page shown. With teams and a handicap both on the second page has 17.
+func _rect(k: int) -> Rect2:
+	var p: Vector2i = page()
+	return line_rect(k - p.x, p.y - p.x, 84.0, 72.0) if p.x == 0 else line_rect(k - p.x, p.y - p.x)
+
+
 func label(id: String) -> String:
 	if id.begins_with("team") and id != "teams" and id != "team_attack":
 		return "Team of P%d" % (int(id.right(1)) + 1)
 	if id.begins_with("start"):
 		return "Start damage P%d" % (int(id.right(1)) + 1)
-	return {"mode": "Mode", "stocks": "Stocks", "time": "Time", "hp": "Stamina", "first_to": "First to", "teams": "Teams",
+	return {"mode": "Match", "stocks": "Stocks", "time": "Time limit", "hp": "Stamina", "first_to": "First to", "teams": "Sides",
+		"more": "More rules",
 		"team_attack": "Team attack", "handicap": "Handicap", "launch": "Launch rate", "stage_pick": "Stage choice",
 		"hazards": "Hazards", "pause": "Pause", "sudden_death": "Sudden death", "set": "Rule set"}[id]
 
@@ -179,7 +180,9 @@ func value(id: String) -> String:
 		"first_to":
 			return "1 win" if rules.first_to == 1 else "%d wins" % rules.first_to
 		"teams":
-			return _on(not rules.teams.is_empty())
+			return SIDES[0 if rules.teams.is_empty() else 1]
+		"more":
+			return _summary()
 		"team_attack":
 			return _on(rules.team_attack)
 		"handicap":
@@ -202,12 +205,28 @@ func value(id: String) -> String:
 	return "Custom" if shown_set == 0 else _set_name() + ", changed"
 
 
+## What the second page holds, beside the line that opens it.
+func _summary() -> String:
+	var fresh := MatchRules.new()
+	var n := 0
+	for rule: String in ["first_to", "start", "launch", "stage_pick", "hazards", "pause", "sudden_death", "team_attack"]:
+		n += int(rules.get(rule) != fresh.get(rule) and (rule != "team_attack" or not rules.teams.is_empty()))
+	var words := PackedStringArray(["pick the teams"] if not rules.teams.is_empty() else [])
+	if n > 0:
+		words.append("%d changed" % n)
+	return ", ".join(words) if not words.is_empty() else "all standard"
+
+
 static func _set_name() -> String:
 	return "Standard" if shown_set == 0 else "Rules %d" % shown_set
 
 
 ## One step left (-1) or right (1) on row `id`.
 func change(id: String, d: int) -> void:
+	if id == "more":
+		if d > 0:
+			_turn(true)
+		return
 	note = ""
 	if id.begins_with("team") and id != "teams" and id != "team_attack":
 		rules.teams[int(id.right(1))] = 1 - rules.teams[int(id.right(1))]
@@ -246,19 +265,50 @@ func change(id: String, d: int) -> void:
 			shown_set = posmod(shown_set + d, SETS + 1)
 			_picking = true
 			if not _is_set(shown_set):
-				note = "Confirm: load %s" % _set_name() + ("" if shown_set == 0 else "      S or the top button: save these rows into it")
+				note = "Confirm: load %s" % _set_name()  # the foot says what saves
 	cursor = mini(cursor, rows().size() - 1)  # a row above closed its own rows
+	band_to(_rect(cursor), true)  # the lines may stand closer now
 	Tempest.Sound.play("move")
-	_canvas.queue_redraw()
 
 
-## Up or down a row; it wraps.
+## Up or down a line; it wraps on its page.
 func move(d: int) -> void:
+	var p: Vector2i = page()
+	_pick(p.x + posmod(cursor - p.x + d, p.y - p.x))
+
+
+## Line k of this page; the band slides there.
+func _pick(k: int) -> void:
 	_picking = false
 	note = ""
-	cursor = posmod(cursor + d, rows().size())
+	cursor = k
+	band_to(_rect(k))
 	Tempest.Sound.play("move")
-	_canvas.queue_redraw()
+
+
+## Opens the second page, or closes it: back on the line that opened it.
+func _turn(open: bool) -> void:
+	_picking = false
+	note = ""
+	cursor = rows().find("more") + int(open)
+	band_to(_rect(cursor), true)
+	Tempest.Sound.play("click" if open else "back")
+
+
+## Enter, Attack, the pad's right button: start, or on More rules open them.
+func _confirm() -> void:
+	if rows()[cursor] == "more":
+		_turn(true)
+	else:
+		_go(true)
+
+
+## Esc, Special, the pad's bottom button: from the second page to the first, from there to the menu.
+func _back() -> void:
+	if page().x > 0:
+		_turn(false)
+	else:
+		_go(false)
 
 
 ## The rows into the numbered set shown, on its own row only; Standard takes none.
@@ -318,6 +368,7 @@ func _go(ok: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if is_queued_for_deletion():
 		return
+	seen(event)
 	var key := event as InputEventKey
 	if key != null:
 		var k: int = key.physical_keycode
@@ -338,8 +389,10 @@ func _input(event: InputEvent) -> void:
 			move(row)
 		elif k == KEY_S:
 			save_set()
+		elif ok:
+			_confirm()
 		else:
-			_go(ok)
+			_back()
 		return
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
 	if button != null and button.pressed:
@@ -354,10 +407,12 @@ func _input(event: InputEvent) -> void:
 				change(rows()[cursor], 1)
 			JOY_BUTTON_Y:
 				save_set()
-			JOY_BUTTON_B, JOY_BUTTON_START:
+			JOY_BUTTON_START:
 				_go(true)
+			JOY_BUTTON_B:
+				_confirm()
 			JOY_BUTTON_A:
-				_go(false)
+				_back()
 		return
 	var motion := event as InputEventJoypadMotion
 	if motion != null and motion.axis <= JOY_AXIS_LEFT_Y:  # one push, one step, as on the stage select
@@ -376,29 +431,48 @@ func _input(event: InputEvent) -> void:
 				change(rows()[cursor], aim.x)
 		_aims[motion.device] = aim
 		return
-	var click := event as InputEventMouseButton  # a click on a row picks it; on its value, left half back, right half on
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		var k: int = int(floorf((click.position.y - TOP + LINE - 3.0) / LINE))
-		if k >= 0 and k < rows().size():
-			if k != cursor:
-				move(k - cursor)
-			if click.position.x >= VALUE_X - 30.0:
-				change(rows()[k], -1 if click.position.x < VALUE_X + 60.0 else 1)
-			_canvas.queue_redraw()
+	clicked(event)
+
+
+## A click on a value: its line picked, and the value `d` steps on.
+func _click(d: int, k: int) -> void:
+	if k != cursor:
+		_pick(k)
+	if d != 0:
+		change(rows()[k], d)
 
 
 func _draw_screen() -> void:
-	_canvas.draw_texture(Tempest.MENU_BG, Vector2.ZERO)
-	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.72))
-	_canvas.draw_texture_rect(Tempest.STONE, Rect2(Vector2.ZERO, StageView.SCREEN), true, Color(1, 1, 1, 0.22))
-	_canvas.draw_string(Tempest.HEAD, Vector2(40, 54), "RULES", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tempest.GOLD.lerp(Tempest.CREAM, 0.5))
-	_canvas.draw_texture(Tempest.DIVIDER, Vector2(48, 60))
+	var p: Vector2i = page()
+	draw_scene("MATCH RULES" if p.x == 0 else "MORE RULES", note)
 	var list: PackedStringArray = rows()
-	for k in list.size():
-		var y: float = TOP + k * LINE
-		var on: bool = k == cursor
-		var ink: Color = Tempest.GOLD if on else Tempest.CREAM
-		_canvas.draw_string(Tempest.BODY, Vector2(LABEL_X, y), label(list[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink if on else Tempest.MUTED)
-		_canvas.draw_string(Tempest.BODY, Vector2(VALUE_X - 26.0, y), ("<   %s   >" if on else "    %s") % value(list[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
-	if note != "":
-		_canvas.draw_string(Tempest.BODY, Vector2(LABEL_X, 54), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tempest.GOLD)
+	for k in range(p.x, p.y):
+		_draw_row(k, list[k], VALUE_X[int(p.x > 0)])
+	var id: String = list[cursor]
+	var go: String = "load" if _picking and not _is_set(shown_set) else "start"  # what _go does now
+	var ok: String = "open" if id == "more" else go
+	draw_cloth(go.to_upper(), _go.bind(true))
+	var hints: Array = [["D-pad", "pick, change"], [button(JOY_BUTTON_B), ok]] if Menu.on_pad else [["Up, down", "pick"], ["Left, right", "change"], ["Enter", ok]]
+	if id == "set":
+		hints.append([button(JOY_BUTTON_Y) if Menu.on_pad else "S", "save", save_set])
+	hints.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _back])
+	draw_foot(hints)
+
+
+func _draw_row(k: int, id: String, x: float) -> void:
+	var r: Rect2 = _rect(k)
+	var on: bool = k == cursor
+	draw_label(r, label(id), on, _click.bind(0, k))
+	match id:
+		"more":
+			draw_door(r, x, value(id), on, _turn.bind(true))
+		"mode", "teams":  # few enough to show every choice
+			var all: PackedStringArray = MODES if id == "mode" else SIDES
+			draw_choices(r, x, all, all.find(value(id)), on, _click.bind(k))
+		"stocks":
+			var end: float = draw_value(r, x, value(id), 38, on, _click.bind(k))
+			var lives: int = rules.lives if rules.lives > 0 else _lives
+			for i in lives if lives <= 6 else 0:  # more do not fit: the number says it
+				_canvas.draw_texture_rect(_head, Rect2(end + 52.0 + i * 38.0, roundf(r.get_center().y) - 15.0, 30, 30), false)
+		_:
+			draw_value(r, x, value(id), 28 if x == VALUE_X[0] else 24 if r.size.y > 32.0 else 20 if r.size.y > 22.0 else 17, on, _click.bind(k))

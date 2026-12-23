@@ -43,7 +43,8 @@ func _key(s: RulesScreen, code: Key) -> void:
 
 func test_the_rows_and_their_defaults() -> void:
 	var s := _screen()
-	assert_eq(_values(s), {"Mode": "Stock", "Stocks": "3", "Time": "off", "First to": "1 win", "Teams": "off", "Handicap": "off",
+	assert_eq(_values(s), {"Match": "Stock", "Stocks": "3", "Time limit": "off", "Sides": "Free for all", "More rules": "all standard",
+		"First to": "1 win", "Handicap": "off",
 		"Launch rate": "1.0", "Stage choice": "Players pick", "Hazards": "on", "Pause": "on", "Sudden death": "on",
 		"Rule set": "Standard"}, "the plan's table, with every rule at its default")
 	assert_eq(s.rules.to_dict(), MatchRules.new().to_dict(), "opening it changes nothing")
@@ -186,21 +187,46 @@ func test_a_file_with_too_few_seats_is_filled_up() -> void:
 	assert_eq(RulesScreen._set_rules(1).teams.size(), 4, "a saved set too")
 
 
-func test_the_mouse_has_go_on_and_back_under_the_longest_list() -> void:
+func _click(s: RulesScreen, at: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = at
+	s._input(e)
+
+
+## Both pages at their longest: every line clear of the next, the last clear of the start.
+func test_no_line_covers_another_or_the_start() -> void:
 	var s := _screen()
 	s.change("mode", 2)
 	s.change("teams", 1)
 	s.change("handicap", 1)
-	await wait_process_frames(2)
-	var ends: Array = s.find_children("*", "Button", true, false)
-	assert_eq(ends.map(func(b: Button) -> String: return b.text), ["Go on", "Back"])
-	for b: Button in ends:
-		var r: Rect2 = b.get_global_rect()
-		assert_true(r.position.y >= RulesScreen.TOP + (s.rows().size() - 1) * RulesScreen.LINE + 3.0 and r.end.y <= 506.0, "clear of the rows and the hints: %s" % r)
-	ends[0].pressed.emit()
-	assert_signal_emit_count(s, "done", 1)
-	ends[1].pressed.emit()
-	assert_signal_emit_count(s, "back", 1)
+	for last: int in [s.rows().find("more"), s.rows().size() - 1]:
+		s.cursor = last
+		var p: Vector2i = s.page()
+		assert_eq(p.y - 1, last)
+		for k in range(p.x, p.y - 1):
+			assert_gt(s._rect(k + 1).position.y, s._rect(k).end.y, "line %d" % k)
+		assert_gte(s._rect(p.x).size.y, 14.0, "the pixel face is 14 px high")
+		assert_lt(s._rect(last).end.y, RulesScreen.CLOTH.position.y)
+
+
+func test_the_mouse_picks_changes_starts_and_goes_back() -> void:
+	var s := _screen()
+	await wait_process_frames(3)  # the drawing says where a click does what
+	_click(s, Vector2(480, 470))
+	assert_signal_emit_count(s, "done", 1, "START")
+	s._click(1, 1)
+	assert_eq([s.cursor, s.rules.lives], [1, 4], "a click on the stocks: that line, one more")
+	s._turn(true)
+	assert_eq(s.rows()[s.cursor], "first_to")
+	var foot: Vector2 = s._spots.filter(func(spot: Array) -> bool: return spot[1] == s._back)[0][0].get_center()
+	_click(s, foot)
+	assert_eq(s.rows()[s.cursor], "more", "back on the foot: the first page")
+	_click(s, foot)
+	assert_signal_emit_count(s, "back", 1, "then the menu")
+	_click(s, Vector2(900, 200))
+	assert_signal_emit_count(s, "done", 1, "a click beside everything does nothing")
 
 
 func test_a_bad_file_is_clamped_and_headless_writes_none() -> void:
@@ -232,9 +258,17 @@ func test_the_keys_pick_change_go_on_and_go_back() -> void:
 	assert_eq(s.rules.lives, 4)
 	_key(s, KEY_UP)
 	_key(s, KEY_UP)
-	assert_eq(s.rows()[s.cursor], "set", "up from the top: the last row")
+	assert_eq(s.rows()[s.cursor], "more", "up from the top: the last line")
 	_key(s, KEY_ENTER)
-	assert_signal_emit_count(s, "done", 1)
+	assert_signal_not_emitted(s, "done", "on More rules a confirm opens them")
+	assert_eq(s.rows()[s.cursor], "first_to")
+	_key(s, KEY_UP)
+	assert_eq(s.rows()[s.cursor], "set", "a page wraps in itself")
+	_key(s, KEY_ENTER)
+	assert_signal_emit_count(s, "done", 1, "starts from the second page too")
+	_key(s, KEY_ESCAPE)
+	assert_signal_not_emitted(s, "back", "the way back: the first page")
+	assert_eq(s.rows()[s.cursor], "more")
 	_key(s, KEY_ESCAPE)
 	assert_signal_emit_count(s, "back", 1)
 	var pad := InputEventJoypadButton.new()

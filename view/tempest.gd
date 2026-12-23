@@ -206,9 +206,8 @@ static func plaque(on: CanvasItem, r: Rect2, ready: bool) -> void:
 static var _crisp: FontVariation = null
 
 
-## Letters cut into stone or bronze, centred on `at`: the ink, and the same letters a pixel down and right. Cinzel
-## bold with hard edges, as the fighter select's; under 12 px it falls apart, so small words are pixels().
-static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Color, under: Color) -> void:
+## Cinzel bold with hard edges, for carve() and who measures its words.
+static func crisp() -> Font:
 	if _crisp == null:
 		var face: FontFile = CINZEL.duplicate()
 		face.antialiasing = TextServer.FONT_ANTIALIASING_NONE
@@ -216,10 +215,17 @@ static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Col
 		_crisp = FontVariation.new()
 		_crisp.base_font = face
 		_crisp.variation_opentype = {2003265652: 700}  # "wght"
-	var w: float = _crisp.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var from := Vector2(roundf(at.x - w / 2.0), roundf(at.y + (_crisp.get_ascent(size) - _crisp.get_descent(size)) / 2.0))
-	on.draw_string(_crisp, from + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, under)
-	on.draw_string(_crisp, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	return _crisp
+
+
+## Letters cut into stone or bronze, centred on `at`: the ink, and the same letters a pixel down and right. Cinzel
+## bold with hard edges, as the fighter select's; under 12 px it falls apart, so small words are pixels().
+static func carve(on: CanvasItem, at: Vector2, text: String, size: int, ink: Color, under: Color) -> void:
+	var font: Font = crisp()
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var from := Vector2(roundf(at.x - w / 2.0), roundf(at.y + (font.get_ascent(size) - font.get_descent(size)) / 2.0))
+	on.draw_string(font, from + Vector2(1, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, under)
+	on.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
 
 
 ## Small letters in the fighter select's 5 x 7 pixel face (capitals; a letter it lacks leaves a gap), centred on
