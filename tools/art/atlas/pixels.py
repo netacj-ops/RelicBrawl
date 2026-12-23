@@ -8,7 +8,7 @@ LUM = np.array([0.299, 0.587, 0.114])
 INK = np.array([16, 15, 22], float)
 STEEL = np.array([(40, 40, 43), (64, 64, 66), (92, 92, 93), (123, 123, 123), (157, 157, 156), (196, 196, 193)], float)
 CLOTH = np.array([(112, 92, 68), (150, 129, 100), (190, 170, 137), (221, 203, 172), (240, 226, 198)], float)
-LEATHER = np.array([(48, 34, 29), (78, 56, 44), (104, 77, 58)], float)   # value under 0.42: view/main.gd ALTS "tones" leaves it out of his player colours
+LEATHER = np.array([(48, 34, 29), (78, 56, 44), (104, 77, 58)], float)   # value under 0.42: cloth.py leaves it out of his player colours
 CROSS = nd.generate_binary_structure(2, 1)
 
 

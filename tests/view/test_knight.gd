@@ -155,7 +155,7 @@ func _differ(a: Image, b: Image) -> int:
 	return n
 
 
-## A mirror match's second Knight changes his whole surcoat, found by its hue (fighter_light.gdshader alt_hues), and no steel.
+## A mirror match's second Knight changes his whole surcoat, marked in his sheets (tools/art/atlas/cloth.py), and no steel.
 func test_his_other_colours_take_the_surcoat_and_leave_the_steel() -> void:
 	var alt: Dictionary = preload("res://view/main.gd").ALTS.knight
 	for ramp: String in ["oxblood", "indigo", "olive"]:
@@ -172,7 +172,7 @@ func test_his_other_colours_take_the_surcoat_and_leave_the_steel() -> void:
 				var c := img.get_pixel(x, y)
 				if c.a < 0.99:
 					continue
-				var on: bool = c.h > alt.hues.x and c.h < alt.hues.y and c.s > alt.tones.x and c.v > alt.tones.y and c.v < alt.tones.z
+				var on := c.a8 == 254
 				if c.r - c.b > 0.13 and c.v > 0.7:
 					cloth += 1
 					kept += int(not on)

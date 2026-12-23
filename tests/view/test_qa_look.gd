@@ -86,24 +86,47 @@ func test_a_mirror_swaps_cloth_not_skin() -> void:
 	assert_eq(game.alt_swap(0), {}, "the first Gladiator as drawn")
 	assert_eq(game.alt_swap(2), {}, "the only Ronin as drawn")
 	var p2: Dictionary = game.alt_swap(1)
-	assert_eq((p2.from as PackedVector3Array).size(), 1, "the shield's colour only")
-	var c := Color("373b61")
+	assert_gt(p2.cloth, 0.0, "his cloth as marked in his sheets")
+	var c := Color("3a5ee0")
 	assert_eq(p2.to[0], Vector3(c.r, c.g, c.b), "P2 takes indigo")
-	c = Color("42421e")
+	c = Color("3f9c3c")
 	assert_eq(game.alt_swap(3).to[0], Vector3(c.r, c.g, c.b), "P4 takes olive")
 	game.sim.fighter_names = PackedStringArray(["gladiator", "ronin", "gladiator", "gladiator"])
-	c = Color("903636")
+	c = Color("d62b26")
 	assert_eq(game.alt_swap(2).to[0], Vector3(c.r, c.g, c.b), "P3 (gold) takes the first ramp left")
 	assert_true((load("res://art/shaders/fighter_light.gdshader") as Shader).code.contains("alt_from"))
 	game.sim.fighter_names = PackedStringArray(["chief", "chief", "ronin", "gladiator"])
 	var two: Dictionary = game.alt_swap(1)
-	assert_lt((two.hues as Vector2).x, (two.hues as Vector2).y, "the second Warchief's buckskin is found by its hue")
+	assert_gt(two.cloth, 0.0, "the second Warchief's buckskin")
 	var drawn: FramePlayer = add_child_autofree(FramePlayer.new("chief"))
 	drawn.set_light({})  # as in the fight: the swap is in the light's shader
 	drawn.set_alt(two)
-	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_hues"), two.hues)
+	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_cloth"), two.cloth)
 	drawn.set_alt({})
-	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_hues"), Vector2.ZERO, "the first as drawn")
+	assert_eq((drawn.body.material as ShaderMaterial).get_shader_parameter("alt_cloth"), 0.0, "the first as drawn")
+
+
+## His cloth is marked in his sheets (tools/art/atlas/cloth.py, alpha 254 for 255): new sheets that were not run through it would
+## leave his other colours as drawn. The Ronin's go by exact colours still, and his sheets have no mark.
+func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
+	var alts: Dictionary = preload("res://view/main.gd").ALTS
+	for who: String in alts:
+		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
+		for anim: String in ["idle", "run", "hit", "fsmash"]:
+			var e: Dictionary = man.anims[anim]
+			var at := Rect2i(int(e.rects[0][1]), int(e.rects[0][2]), int(e.rects[0][3]), int(e.rects[0][4])) if e.has("rects") else Rect2i(0, 0, int(man.cell[0]), int(man.cell[1]))
+			var img := _image("res://art/frames/%s/%s" % [who, man.sheets[int(e.rects[0][0])] if e.has("rects") else e.png]).get_region(at)
+			var marked := 0
+			var drawn := 0
+			for y in img.get_height():
+				for x in img.get_width():
+					var a := img.get_pixel(x, y).a8
+					marked += int(a == 254)
+					drawn += int(a > 0)
+			if alts[who].has("cloth"):
+				assert_between(marked / float(drawn), 0.04, 0.6, "%s %s" % [who, anim])
+			else:
+				assert_eq(marked, 0, "%s %s" % [who, anim])
 
 
 ## Play audit #16: every walk picture has a foot on the ground row (the idle's lowest drawn row).

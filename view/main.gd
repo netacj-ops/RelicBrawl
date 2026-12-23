@@ -1988,15 +1988,16 @@ func alt_tint(i: int) -> Color:
 
 ## The ramp of EN7's alternates nearest each seat's colour (P3's gold has none: he takes the first one left).
 const ALT_RAMPS: PackedStringArray = ["oxblood", "indigo", "", "olive"]
-## EN7's sprite swaps (samples/EN7/final/colour_table.json): each fighter's cloth colours and their three ramps.
+## Each fighter's three other colours. `cloth`: tools/art/atlas/cloth.py has marked his cloth in his sheets, and the colour
+## goes on it times how bright it is drawn times this number. `from`: the drawn colours swapped one for one (the Ronin's).
 const ALTS := {
-	"gladiator": {"from": ["5e3227"], "oxblood": ["903636"], "indigo": ["373b61"], "olive": ["42421e"]},
+	"gladiator": {"cloth": 1.9, "oxblood": ["d62b26"], "indigo": ["3a5ee0"], "olive": ["3f9c3c"]},  # his shield
 	"ronin": {"from": ["4d382e", "74513e", "785c45"], "oxblood": ["75242a", "9f3d37", "a9453d"],
 		"indigo": ["363a5f", "515682", "595e8c"], "olive": ["515126", "72723a", "808047"]},
-	"knight": {"hues": Vector2(18, 60) / 360.0, "tones": Vector3(0.105, 0.42, 1.01), "from": [], "oxblood": ["c95951"], "indigo": ["747ab1"], "olive": ["999953"]},  # his surcoat, the only warm light thing on him
-	"chief": {"hues": Vector2(22, 46) / 360.0, "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["cccc68"]},  # his buckskin, by hue: each times how bright it is drawn
-	"huscarl": {"hues": Vector2(45, 160) / 360.0, "tones": Vector3(0.05, 0.07, 0.36), "lift": 2.2, "from": [], "oxblood": ["ff5a50"], "indigo": ["7f8cff"], "olive": ["b4e070"]},  # his cloak, a green near black: lifted, or no ramp shows on it
-	"monk": {"hues": Vector2(9, 37) / 360.0, "tones": Vector3(0.62, 0.12, 0.95), "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["b4b858"]},  # his robe: fuller of colour than his skin
+	"knight": {"cloth": 1.0, "oxblood": ["cf3a33"], "indigo": ["4661cf"], "olive": ["4f9a45"]},  # his surcoat
+	"chief": {"cloth": 1.25, "oxblood": ["d63a30"], "indigo": ["4a66dc"], "olive": ["4fa045"]},  # his buckskin
+	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
+	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
 }
 
 
@@ -2015,8 +2016,8 @@ func alt_of(i: int) -> int:
 	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < ALT_PICKS.size() else -1
 
 
-## `fighter` in colour `pick` of ALT_PICKS, as FramePlayer.set_alt() takes it: {from, to} as PackedVector3Array, hues
-## and tones. Colour 0 swaps nothing; {} for a fighter with no ramps.
+## `fighter` in colour `pick` of ALT_PICKS, as FramePlayer.set_alt() takes it: {from, to} as PackedVector3Array and
+## cloth. Colour 0 swaps nothing; {} for a fighter with no ramps.
 static func alt_look(fighter: String, pick: int) -> Dictionary:
 	if not ALTS.has(fighter) or pick < 0 or pick >= ALT_PICKS.size():
 		return {}
@@ -2025,13 +2026,13 @@ static func alt_look(fighter: String, pick: int) -> Dictionary:
 	var to := PackedVector3Array()
 	if pick == 0:
 		return {from = from, to = to}
-	for hex: String in alt.from:
+	for hex: String in alt.get("from", []):
 		var a := Color(hex)
 		from.append(Vector3(a.r, a.g, a.b))
 	for hex: String in alt[ALT_PICKS[pick]]:
 		var b := Color(hex)
-		to.append(Vector3(b.r, b.g, b.b) * float(alt.get("lift", 1.0)))
-	return {from = from, to = to, hues = alt.get("hues", Vector2.ZERO), tones = alt.get("tones", Vector3(0.32, 0.1, 0.85))}
+		to.append(Vector3(b.r, b.g, b.b))
+	return {from = from, to = to, cloth = alt.get("cloth", 0.0)}
 
 
 ## A later player on the same fighter has only his cloth recoloured to a ramp, not the whole sprite tinted: the tint
