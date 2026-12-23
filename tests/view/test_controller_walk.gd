@@ -57,6 +57,7 @@ func _walk(screen: Node, name: String) -> void:
 	var missed: Array = all.filter(func(c: Control) -> bool:
 		return c.is_visible_in_tree() and not c.get("disabled") and c.get("editable") != false and not c in seen).map(_words)
 	assert_eq(missed, [], "%s: %d controls reached" % [name, seen.size()])
+	await wait_process_frames(1)  # a screen may ask for the focus a frame late (Solo's fighter)
 
 
 func test_the_menu_and_its_lists() -> void:
