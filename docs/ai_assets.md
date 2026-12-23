@@ -2338,9 +2338,9 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 `art/frames/monk/emote.png` and its stripes in `stripes.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026; cut and set on one common staff by the drawer's `redesigns/shaolin/emote/cutemote.py`, packed by `tools/art/atlas/monk_emote.py`. Sounds and landing dust are the game's own. The owner's order: "he balances with one hand, holding himself up on a handstand on his staff"; on the clip: yes.
 
-## The Knight's dazed, shield break, win, knocked down, grab and throw drawings (2026-12-23)
+## The Knight's dazed, shield break, win, knocked down, grabs and throw drawings (2026-12-23)
 
-`dizzy`, `shield_break`, `victory`, `taunt`, `knockdown`, `down_wait`, `grab`, `grab_hold`, `grab_pummel` and `throw_f/b/u/d` in `art/frames/knight/`: **AI art**, 57 drawings, 23 December 2026, Google Gemini, each from his approved look and the move's old drawing (order: `redesigns/knight_more/ORDERS.md`; raws `C:/RelicBrawl-work2/knight_more/raw/`, log `LOG.md` beside it). Cut and sized by his helm with `C:/RelicBrawl-work2/knight_more/men.py` and `build.py`, then `tools/art/atlas/fine.py`.
+`dizzy`, `shield_break`, `victory`, `taunt`, `knockdown`, `down_wait`, `grab`, `grab_dash`, `grab_pivot`, `grab_hold`, `grab_pummel` and `throw_f/b/u/d` in `art/frames/knight/`: **AI art**, 67 drawings, 23 December 2026, Google Gemini, each from his approved look and the move's old drawing (order: `redesigns/knight_more/ORDERS.md`; raws `C:/RelicBrawl-work2/knight_more/raw/`, log `LOG.md` beside it). Cut and sized by his helm with `C:/RelicBrawl-work2/knight_more/men.py` and `build.py`, then `tools/art/atlas/fine.py`.
 
 ## The Warchief's larger ancestor and the axe's wind (2026-12-23)
 
