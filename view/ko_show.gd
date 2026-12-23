@@ -1,0 +1,235 @@
+class_name KoShow
+extends Node2D
+## The knockouts that are more than a burst at the line, by a "ko" event's `show` (tag()): STAR, he is flung away
+## into the distance, small in the sky, and glints out; SCREEN, he flies at the screen, sticks, slides down it, then the
+## burst from below; LIE, out of HP on his last life he drops, lies there and bursts. main.gd owns one.
+## Each is one whole drawing of his own moved and sized, over the sim's frame count. STAR and SCREEN end within
+## Fighter.RESPAWN_GONE, so the respawn is no later and nobody gains by the dice. View only: the sim knows nothing of it.
+
+enum Show { BLAST, STAR, SCREEN, LIE }
+const FAST := 3210  # 6 u a frame: launched over the top faster than this, always the burst (ours; Smash's limit was not found)
+const LAST := 300  # and in a clock's last 5 seconds
+
+static var on := false  # the one switch: false, every KO is the burst as before (the owner sees the clip first)
+
+const STAR_FLIGHT := 44  # frames he flies; the glint takes the 16 left
+const STAR_FROM := 1.5  # his size as he comes back over the top, near still, and as he is gone
+const STAR_TO := 0.1
+const STAR_Y := 0.24  # how far down the view he ends: in the sky, clear of the floor
+const SCREEN_IN := 16  # frames toward the screen, stuck to it, down it
+const SCREEN_HOLD := 12
+const SCREEN_DOWN := 24
+const SCREEN_SIZE := 3.4  # half the screen's height
+const SCREEN_SIZE_MANY := 2.2  # two or more others still fight: a third of it
+const SCREEN_SPOTS: Array[float] = [0.2, 0.5, 0.8]  # where he may hit, shares of the view's width: the one farthest from the others
+const SCREEN_Y := 0.44
+const LIE_LONG := 100  # frames from the last blow to his burst
+const DROP := 0.2  # world px a frame a frame: his drop to the floor
+## His most spread drawing for the glass: [anim, game frame].
+## shortcut: drawings made for the fight, seen from the side; one drawn flat against the glass per fighter replaces them.
+const SPLAT := {"gladiator": ["tumble", 20], "ronin": ["shield_break", 16], "knight": ["hurt_heavy", 999], "chief": ["shield_break", 12],
+	"huscarl": ["ko", 0], "monk": ["ko", 0]}
+const LIES := {"monk": "lying"}  # else his "down_wait"
+
+var fx: Effects
+var _shows: Array[Dictionary] = []  # {show, who, name, f: the KO's frame, node, face, at: the event's world px, x: a share of the view, size, floor, tier, done}
+
+
+## Marks this step's KOs with how they are shown, before anyone hears them. Off: nothing is marked, every KO is the burst.
+static func tag(events: Array[Dictionary], sim: Sim) -> void:
+	if on:
+		for e in events:
+			if e.type == "ko":
+				e["show"] = kind(e, sim)
+
+
+## How a KO is shown: over the top one in three each, from the match's seed, the KO's frame and his number, never a free
+## die, so both online players and a replay see the same. Read from that frame, not from now: online a KO comes late.
+static func kind(e: Dictionary, sim: Sim) -> Show:
+	var f: int = int(e.get("f", sim.frame - 1))
+	if e.line is String:  # out of HP
+		return Show.LIE if int(e.lives) <= 0 else Show.BLAST
+	if int(e.line) != Sim.Line.TOP or sim.rules.sudden or -int(e.dy) > FAST or (sim.time_frames > 0 and sim.time_frames - f <= LAST):
+		return Show.BLAST
+	var sides := {}  # who was still in after that frame: the match's last KO is the burst
+	for i in sim.fighters.size():
+		if sim.fighters[i].lives > 0 or sim.fighters[i].out_frame > f:
+			sides[sim._side(i)] = true
+	if sides.size() < 2:
+		return Show.BLAST
+	var dice := Rng.new(sim.rng.state ^ (f * 7919) ^ ((int(e.player) + 1) * 104729))  # its own: the match's is only read
+	for _k in 3:  # near seeds start alike
+		dice.next_u32()
+	return dice.range_int(Show.BLAST, Show.SCREEN) as Show
+
+
+## True when this KO is shown here and not as the burst.
+static func takes(e: Dictionary) -> bool:
+	return on and int(e.get("show", 0)) != Show.BLAST
+
+
+func clear() -> void:
+	for s in _shows:
+		s.node.queue_free()
+	_shows.clear()
+
+
+## Once a sim step, after Effects.step(): this step's events (online a KO comes once confirmed, its own frame in `f`:
+## the show starts where it would be by now). dress(i, node) gives the node fighter i's light and colours.
+func heard(events: Array[Dictionary], sim: Sim, dress: Callable) -> void:
+	for e in events:
+		if e.type == "ko" and takes(e):
+			_start(e, sim, dress)
+	for s in _shows:
+		_sounds(s, sim)
+	for s in _shows.filter(func(d: Dictionary) -> bool: return sim.frame - int(d.f) > (LIE_LONG if d.show == Show.LIE else Fighter.RESPAWN_GONE)):
+		s.node.queue_free()
+		_shows.erase(s)
+
+
+func _start(e: Dictionary, sim: Sim, dress: Callable) -> void:
+	var who: int = int(e.player)
+	var at := Vector2(float(e.x), float(e.y)) / Fighter.SUB
+	var s := {show = int(e.show), who = who, name = fx._kind(who), f = int(e.get("f", sim.frame - 1)), at = at, done = 0,
+		x = clampf((at.x - fx.view.position.x) / fx.view.size.x, 0.1, 0.9), size = SCREEN_SIZE, floor = INF,
+		face = -1.0 if int(e.get("dx", 0)) > 0 else 1.0, layers = Sfx.ko_layers(sim.fighters, who)}
+	if s.show == Show.SCREEN and _shows.any(func(d: Dictionary) -> bool: return d.show == Show.SCREEN):
+		s.show = Show.STAR  # one at a time
+	if s.show == Show.SCREEN:
+		var others: Array[float] = []
+		for i in sim.fighters.size():
+			if i != who and FightCamera._shown(sim, i):
+				others.append((sim.fighters[i].x / float(Fighter.SUB) - fx.view.position.x) / fx.view.size.x)
+		s.x = spot(others)
+		s.size = SCREEN_SIZE if others.size() < 2 else SCREEN_SIZE_MANY
+	elif s.show == Show.LIE:
+		var g: int = sim.stage.landing(int(e.x), int(e.y), 1 << 30)
+		if g >= 0:
+			s.floor = sim.stage.surface_y(g) / float(Fighter.SUB)
+	s.node = FramePlayer.new(s.name)
+	dress.call(who, s.node)
+	s.node.set_grounded(false)
+	s.node.z_index = 0 if s.show == Show.STAR else (Doll.Z_SPAN if s.show == Show.LIE else fx.z_index + 1)  # behind the fighters, among them, before everything but the HUD
+	add_child(s.node)
+	_shows.append(s)
+
+
+## Which of SCREEN_SPOTS is farthest from everyone at `others` (shares of the view's width); nobody: the middle.
+static func spot(others: Array[float]) -> float:
+	var best := 0.5
+	var room := -1.0
+	for x: float in ([0.5, 0.2, 0.8] if others.is_empty() else SCREEN_SPOTS):
+		var near := 1.0
+		for o in others:
+			near = minf(near, absf(o - x))
+		if near > room:
+			room = near
+			best = x
+	return best
+
+
+## The cues, each once, as its frame comes: [frame, what].
+func _sounds(s: Dictionary, sim: Sim) -> void:
+	var cues: Array = [[0, "leave"], [STAR_FLIGHT, "glint"]]
+	if s.show == Show.SCREEN:
+		cues = [[0, "leave"], [SCREEN_IN, "splat"], [SCREEN_IN + SCREEN_HOLD + SCREEN_DOWN - 6, "burst"]]
+	elif s.show == Show.LIE:
+		cues = [[0, "leave"], [_drop_time(s), "fall"], [LIE_LONG, "burst"]]
+	while s.done < cues.size() and sim.frame - int(s.f) >= int(cues[s.done][0]):
+		var what: String = cues[s.done][1]
+		s.done += 1
+		var at: Vector2 = s.at
+		match what:
+			"leave":
+				fx._play("ko", 0.0, s.who, at)
+				if s.show != Show.LIE:
+					fx._play("whiff_heavy", 4.0, s.who, at)
+				_layers(s, ["ko_crowd", "ko_horn"], at)
+			"glint":
+				at = _in_view(Vector2(_star_x(s, 1.0), STAR_Y))
+				if fx._sheet("fastfall_glint", at):
+					_layers(s, ["ko_chime"], at)
+			"splat":
+				at = _in_view(Vector2(s.x, SCREEN_Y))
+				fx._play("body_fall", 5.0, s.who, at, 0.8)
+				fx._play("thump", 2.0, s.who, at)
+				fx._shake(Effects.SHAKE_KO, Vector2.DOWN, -1)
+			"fall":
+				if s.floor < INF:
+					fx._play("body_fall", -2.5, s.who, at)
+			"burst":
+				var below: bool = s.show == Show.SCREEN or s.floor == INF
+				at = _in_view(Vector2(s.x, 1.0)) if below else Vector2(at.x, s.floor - Fighter.HEIGHT_PX / 4.0)
+				_layers(s, ["ko_boom", "ko_chime"], at)
+				if fx._sheet("ko_burst", at, fx.colours[s.who]):
+					fx._fx[-1].merge({blast = at, aim = Vector2.UP, angle = -PI / 2.0, life = Effects.KO_CELLS * int(fx.sheets.ko_burst.ticks)}, true)
+
+
+## The KO's layers (Sfx.ko_layers) whose slots begin so.
+func _layers(s: Dictionary, which: Array, at: Vector2) -> void:
+	if not Sfx.KO_HYPE:
+		return
+	for layer: Array in s.layers:
+		if which.any(func(w: String) -> bool: return String(layer[0]).begins_with(w)):
+			fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
+
+
+## Every drawn frame: each one where the sim's frame has him. The view's shares, so the camera's moves do not carry him off.
+func place(sim: Sim) -> void:
+	for s in _shows:
+		var t: float = float(sim.frame - int(s.f))
+		var node: FramePlayer = s.node
+		var zoom: float = fx.view.size.x / FightCamera.FRAME.size.x  # the camera nearer: the same size on the screen
+		if s.show == Show.LIE:
+			var down: float = t - _drop_time(s)
+			node.visible = t < LIE_LONG
+			node.position = Vector2(s.at.x, minf(s.at.y + DROP * t * t / 2.0, s.floor)) * 2.0
+			node.scale = Vector2(s.face, 1.0)
+			if down < 0.0:
+				_pose(node, "tumble", int(t))
+			elif down < int(node.anims.knockdown.len) and not LIES.has(s.name):
+				_pose(node, "knockdown", int(down))
+			else:
+				_pose(node, LIES.get(s.name, "down_wait"), int(down))
+			continue
+		var size := 0.0
+		var mid := Vector2.ZERO
+		if s.show == Show.STAR:
+			var k: float = clampf(t / STAR_FLIGHT, 0.0, 1.0)
+			size = STAR_FROM * pow(STAR_TO / STAR_FROM, k)  # each frame the same share smaller: an even flight away
+			mid = Vector2(_star_x(s, k), lerpf(-0.06, STAR_Y, 1.0 - (1.0 - k) * (1.0 - k)))
+			node.visible = t < STAR_FLIGHT
+			_pose(node, "tumble", int(t))
+		else:
+			var k: float = clampf(t / SCREEN_IN, 0.0, 1.0)
+			var slid: float = clampf((t - SCREEN_IN - SCREEN_HOLD) / SCREEN_DOWN, 0.0, 1.0)
+			size = lerpf(0.4, s.size, k * k)
+			mid = Vector2(s.x, lerpf(-0.12, SCREEN_Y, k) + slid * slid * 1.1)
+			node.visible = slid < 1.0
+			var splat: Array = SPLAT.get(s.name, ["tumble", 0])
+			if k < 1.0:
+				_pose(node, "tumble", int(t))
+			else:
+				_pose(node, splat[0], int(splat[1]))
+		size *= zoom
+		node.scale = Vector2(s.face * size, size)
+		node.position = (_in_view(mid) + Vector2(0.0, Fighter.HEIGHT_PX / 2.0 * size)) * 2.0  # mid: his middle; the node is at his feet
+
+
+func _pose(node: FramePlayer, anim: String, t: int) -> void:
+	node.play(anim if node.anims.has(anim) else "tumble", t, false, false)
+
+
+## Frames he takes to the floor under him, 0 when he stands on it; with none he falls till his burst.
+func _drop_time(s: Dictionary) -> int:
+	return LIE_LONG if s.floor == INF else ceili(sqrt(maxf(s.floor - s.at.y, 0.0) * 2.0 / DROP))
+
+
+## He drifts across the sky on his way out, toward the wider side of the view.
+func _star_x(s: Dictionary, k: float) -> float:
+	return float(s.x) + (0.2 if float(s.x) < 0.5 else -0.2) * k
+
+
+## A point of the view, in shares of it, as world px.
+func _in_view(share: Vector2) -> Vector2:
+	return fx.view.position + share * fx.view.size
