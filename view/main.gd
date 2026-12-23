@@ -116,6 +116,7 @@ var hud := Hud.new()
 var effects := Effects.new()
 var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
+var _here := 0  # how many others are in the online room
 var birds := BirdView.new()
 var camera := FightCamera.new()
 var draw_size := DrawSize.new()
@@ -1024,6 +1025,10 @@ func _net_tick() -> void:
 		if _met != met:
 			_met = met
 			_open_versus()
+	var here: int = net.net.peers().size()
+	if here > _here and net.session == null:
+		Moments.play("join")
+	_here = here
 	if net.notice != "":
 		hud.show_message(net.notice, 240)
 		net.notice = ""
@@ -1472,6 +1477,7 @@ func _show_results() -> void:
 	if decider:
 		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
 		if _first.is_empty():  # at once: online the decider may start here before this screen's beat is over
+			Moments.play("sudden")
 			_first = {"rows": ResultsScreen.placings(sim, sim.start_lives), "frames": _fight_frames(),
 					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
@@ -1688,6 +1694,8 @@ func _after_step() -> void:
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
 	ko_show.heard(events, sim, _dress)
+	effects.moments.quiet = hud.muted or Training.on
+	effects.moments.heard(events, sim, stage_id, camera.confirmed)
 	for e in birds.step(sim, events):
 		if BirdView.on:
 			effects._play("footstool", -8.0, int(e.player), e.at, 1.5)  # shortcut: the footstool's puff stands in until there is a feather sound

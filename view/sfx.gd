@@ -367,6 +367,11 @@ func _free(rank: int) -> int:
 static func ui(name: String, db := 0.0) -> void:
 	if not UI_SOUNDS:
 		return
+	if Moments.play(name, db):  # a big moment's own sound (view/moments.gd), when its files are there
+		last_ui = name
+		_ui_frame = Engine.get_process_frames()  # and the press that made it needs no click
+		_ui_click = -1
+		return
 	if not _ui_streams.has(name):
 		var path := name if name.begins_with("res://") else UI_DIR + name + ".ogg"
 		if not ResourceLoader.exists(path):
