@@ -101,6 +101,9 @@
    "rise_hit",
    "rise_bounce"
   ],
+  "sb_wind": [
+   "roll_wind"
+  ],
   "sb_ring": [
    "roll_ring"
   ]
@@ -340,22 +343,17 @@
    "sb_ball",
    "sb_flip"
   ],
-  "roll_wind": [
-   "sb_wind",
-   "sb_carry",
-   "sb_carry",
-   "sb_carry",
-   "sb_carry",
-   "sb_windout"
+  "roll_wrap": [
+   "sb_curl",
+   "sb_wrap",
+   "sb_wrap",
+   "sb_unwind"
   ],
   "roll_bird": [
-   "sb_glide",
-   "sb_beat[1:3]",
-   "sb_beat[4:6]",
+   "sb_birdin",
    "sb_beat",
    "sb_beat",
-   "sb_beat[1:1]",
-   "sb_fade"
+   "sb_birdout"
   ]
  },
  "mirror": [

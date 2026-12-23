@@ -187,8 +187,8 @@ func test_the_wind_ball_has_its_drawings() -> void:
 	for k in 57:
 		f.state_frame = k
 		_show("sspecial", 1 + k)
-		assert_true(_props._roll.all(func(n: FramePlayer) -> bool: return n.visible), "frame %d" % k)
-	assert_eq(int(_who.anims.roll_bird.len), f._now().len)
+		assert_eq(_props._roll.map(func(n: FramePlayer) -> bool: return n.visible), [k >= 12 and k < 47, true, true], "frame %d: the gust and the streaks, the wrap, the bird" % k)
+	assert_eq([int(_who.anims.roll_wrap.len), int(_who.anims.roll_bird.len)], [f._now().len, f._now().len])
 	f.move = _move("bounce")
 	f.ground = -1
 	f.vy = -f._now().bounce
@@ -196,7 +196,7 @@ func test_the_wind_ball_has_its_drawings() -> void:
 	f.state_frame = 8
 	_show("bounce", 60)
 	assert_true(_props._ring.visible)
-	assert_eq(_props._roll.map(func(n: FramePlayer) -> bool: return n.visible), [false, true], "the bird, not the wind")
+	assert_eq(_props._roll.map(func(n: FramePlayer) -> bool: return n.visible), [false, true, true], "no streaks: he goes up")
 	var at: Vector2 = _props._ring.position
 	f.hitlag = 0
 	f.vy = 0
@@ -213,4 +213,4 @@ func test_the_wind_ball_has_its_drawings() -> void:
 	f.move = _move("sspecial")
 	f.state_frame = 56
 	_show("sspecial", 80)
-	assert_false(_props._roll[1].visible, "it has gone from one who only falls")
+	assert_false(_props._roll[2].visible, "it has gone from one who only falls")

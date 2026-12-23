@@ -26,9 +26,9 @@ const DIVES := Vector3(150, 110, 1.6)  # from so far behind and above, and how s
 const FEATHERS := 66  # of its strip: the last few feathers, all that is left when he is hit in its claws
 const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [62, 0.55], [66, 0.5]]  # from this frame of its strip
 ## The wind ball's own drawings (redesigns/chief/side_b_fx), each strip made round his ground point ROLL_AT view px behind the
-## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too].
+## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too, the ball's frame it begins on].
 ## A new effect is a new strip and a line here.
-const ROLL := [["roll_wind", 0.88, false], ["roll_bird", 0.78, true]]
+const ROLL := [["roll_wind", 0.85, false, 12], ["roll_wrap", 0.95, true, 0], ["roll_bird", 0.9, true, 0]]
 const ROLL_AT := 85.1
 const HIT_STOP := 9  # the freeze of its hit
 const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
@@ -221,8 +221,9 @@ func _wind_ball(f: Fighter, at: Vector2, steps: int) -> void:
 	for k in ROLL.size():
 		var e: Dictionary = _roll[k].anims[ROLL[k][0]]
 		_roll[k].visible = false
-		if clock >= 0 and clock < int(e.len) and (ROLL[k][2] or not bounces):
-			_put(_roll[k], ROLL[k][0], clock, at - Vector2(ROLL_AT * f.facing, 0), f.facing, ROLL[k][1])
+		var t: int = clock - ROLL[k][3]
+		if clock >= 0 and t >= 0 and t < int(e.len) and (ROLL[k][2] or not bounces):
+			_put(_roll[k], ROLL[k][0], t, at - Vector2(ROLL_AT * f.facing, 0), f.facing, ROLL[k][1])
 	if bounces and f.vy == -f._now().bounce and f.hitlag > 0:
 		if _ring_t < 0:
 			_ring_at = Vector2(f.x, f.y) / Fighter.SUB * 2.0 - Vector2(ROLL_AT * f.facing, 0)
