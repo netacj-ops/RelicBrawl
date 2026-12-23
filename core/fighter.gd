@@ -748,12 +748,12 @@ func drawn() -> Array:
 		State.ATTACK, State.AIR_ATTACK, State.SPECIAL:
 			return _drawn_move()
 		State.HELPLESS:
-			return ["helpless" if _body.has("helpless") else "fall", 0, facing]
+			return ["helpless" if _body.has("helpless") else "fall", t, facing]
 		State.SHIELD_BREAK:
 			return ["shield_break", mini(t, 39), facing]
 		State.DIZZY_END:
 			var out_len: int = _body.length("dizzy_out") if _body.has("dizzy_out") else 0
-			return ["dizzy_out", t - (DIZZY_END_FRAMES - out_len), facing] if out_len > 0 and t >= DIZZY_END_FRAMES - out_len else ["dizzy", 0, facing]
+			return ["dizzy_out", t - (DIZZY_END_FRAMES - out_len), facing] if out_len > 0 and t >= DIZZY_END_FRAMES - out_len else ["dizzy", t, facing]
 		State.BREAK_DOWN:
 			var down: int = _body.length("knockdown")
 			if t < 25:
@@ -788,10 +788,9 @@ func drawn() -> Array:
 		State.GRAB:
 			var grab: String = ["grab", "grab_dash", "grab_pivot"][grab_kind]
 			return [grab, mini(t, _body.length(grab) - 1), -facing if grab_kind == 2 else facing] if _body.has(grab) else []
-		State.GRAB_HOLD:  # after the pull, which only lasts a few frames
-			if _body.has("grab_pull") and t < _body.length("grab_pull"):
-				return ["grab_pull", t, facing]
-			return ["grab_hold", 0, facing]
+		State.GRAB_HOLD:  # the view shows no second pull after a pummel: a few frames
+			var pull: int = _body.length("grab_pull") if _body.has("grab_pull") else 0
+			return ["grab_pull", t, facing] if t < pull else ["grab_hold", t - pull, facing]
 		State.THROW:
 			var throw: String = ["throw_f", "throw_b", "throw_u", "throw_d"][grab_kind]
 			return [throw, mini(t, _body.length(throw) - 1), facing] if _body.has(throw) else []

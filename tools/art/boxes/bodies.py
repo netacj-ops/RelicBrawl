@@ -1,6 +1,7 @@
 """Bakes the body that can be hit from a fighter's drawings: content/boxes/<fighter>.json, version 2 (update 14).
 
   python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi]     bake and write
+  python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
 
 Head, trunk, arms and legs count; weapons, cloak, feather crown and loose cloth do not. A drawing is brought to the size it is
@@ -21,15 +22,14 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
 MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama"}
-STEADY = {"idle": 0.5, "walk": 0.35, "run": 0.35, "jump": 0.5, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.4, "helpless": 0.5,
-          "teeter": 0.5, "dizzy": 0.5, "grab_hold": 0.5}  # the share of the time a px is body
+STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
  air_dodge hit hurt_high hurt_low hurt_air hurt_spike hurt_heavy tumble grab grab_dash grab_pivot grab_pull grab_pummel grab_release throw_f
- throw_b throw_u throw_d thrown held held_hit stooled tread_fall parry taunt""".split()
+ throw_b throw_u throw_d thrown held held_hit stooled tread_fall parry taunt helpless teeter dizzy grab_hold""".split()
 W, H, GX, GY = 360, 360, 170, 250  # the px a drawing is laid on
-MOST, LEAST = 7, 45  # capsules a drawing, and the px a further one must add
-OPEN = 3.0
+MOST, LEAST = 8, 45  # capsules a drawing, and the px a further one must add
+OPEN = {"monk": 2.0, "huscarl": 2.5, "shinobi": 2.5}  # px: half as thick as the thinnest limb, thicker than half a weapon's shaft; 3 for the others
 SIDE = 15  # px: the widest capsule's radius
 
 
@@ -53,12 +53,20 @@ def not_body(who, a):
     on = a[..., 3] > 0
     if who == "chief":    # cream feathers, their red and black tips fall to the opening
         cream = on & (np.minimum(np.minimum(r, g), b) > 120) & (r - b < 95) & (r >= g)
-        cream = ndimage.binary_opening(ndimage.binary_closing(cream, disk(3)), disk(3))
+        skin = ndimage.binary_opening(on & (r > g + 40) & (r > 110) & (b > 35), np.ones((2, 2)))
+        cream = ndimage.binary_closing(cream, disk(3)) & ~ndimage.binary_dilation(skin, disk(1.5))
+        cream = biggest(ndimage.binary_opening(cream, disk(3)))  # the crown; the beads on his chest are body
         return ndimage.binary_dilation(cream, disk(1)) & on
-    if who == "huscarl":  # the green cloak
-        green = on & (g > r + 2) & (g > b + 4)
-        green = ndimage.binary_opening(ndimage.binary_closing(green, disk(2)), disk(1.5))
-        return green & on
+    if who == "huscarl":  # the cloak: olive in the light, flat grey in its folds, where his mail and leather are blue or rough
+        light = np.maximum(np.maximum(r, g), b)
+        olive = on & (abs(r - g) <= 7) & (r - b >= 4) & (light > 34) & (light < 80)
+        mean = ndimage.uniform_filter(light.astype(float), 5)
+        rough = np.sqrt(np.maximum(ndimage.uniform_filter(light.astype(float) ** 2, 5) - mean ** 2, 0))
+        flat = on & (light > 24) & (light < 50) & (abs(r - g) <= 7) & (abs(r - b) <= 8) & (rough < 9)
+        cloth = ndimage.binary_opening(ndimage.binary_closing(olive | flat, disk(1.5)), disk(2)) & on
+        lab, n = ndimage.label(cloth, np.ones((3, 3)))
+        size = np.bincount(lab.ravel(), minlength=n + 1)
+        return cloth & (size >= 90)[lab]
     return np.zeros(on.shape, bool)
 
 
@@ -78,6 +86,26 @@ class Art:
         out.paste(im, (round(GX + left * z), round(GY + top * z)))
         return np.array(out)
 
+    def jarl(self, a, m):
+        """His limbs back on the trunk, and the trunk where the cloak covers it: a band from his fair head to the rest."""
+        r, g, b = (a[..., k].astype(int) for k in range(3))
+        on = a[..., 3] > 0
+        lab, n = ndimage.label(m, np.ones((3, 3)))
+        core = biggest(m)
+        near = ndimage.distance_transform_edt(~core) < 18
+        for k in range(1, n + 1):
+            p = lab == k
+            if p.sum() >= 30 and (r - b)[p].mean() > 4 and ((p & near).any() or middle(p)[1] > GY - 32):  # leather and skin, not the axe; his legs
+                core = core | p
+        hair = ndimage.binary_opening(on & (r > 95) & (g > 75) & (r - b > 18), disk(2))
+        head = biggest(hair) if hair.sum() >= 60 else hair
+        if head.any() and ((head & core).sum() < head.sum() / 2 or core.sum() < 1100):
+            d = ImageDraw.Draw(img := Image.new("1", (W, H)))
+            d.line([*middle(head), *middle(core & ~head)], fill=1, width=21)
+            core = core | (ndimage.binary_dilation(head, disk(2)) | np.array(img)) & on
+        core = ndimage.binary_closing(core, disk(9)) & on
+        return ndimage.binary_opening(core, disk(2.5))
+
     def body(self, name, i):
         a = self.cell(name, i)
         m = (a[..., 3] > 0) & ~not_body(self.who, a)
@@ -88,11 +116,25 @@ class Art:
             d.line([GX + b[0], GY + b[1], GX + b[2], GY + b[3]], fill=1, width=7)
             cut = m & ~np.array(img)
             m = cut if cut.sum() > 0.7 * m.sum() else m
-        core = biggest(ndimage.binary_opening(m, disk(OPEN)))
+        m = ndimage.binary_opening(m, disk(OPEN.get(self.who, 3.0)))
+        if self.who == "huscarl":
+            m = self.jarl(a, m)
+        core = biggest(m)
+        if self.who == "chief":  # a face or an arm the crown cuts off from the trunk: skin
+            r, g, b = (a[..., k].astype(int) for k in range(3))
+            lab, n = ndimage.label(m, np.ones((3, 3)))
+            for k in range(1, n + 1):
+                if (lab == k).sum() >= 30 and ((r > g + 40) & (r > 100))[lab == k].mean() > 0.2:
+                    core = core | (lab == k)
         return core
 
 
-def fit(m):
+def middle(m):
+    y, x = np.nonzero(m)
+    return float(x.mean()), float(y.mean())
+
+
+def fit(m, thin=3.0):
     """Capsules inside mask m, the one that covers most of what is left first."""
     if m.sum() < 60:
         return []
@@ -102,7 +144,7 @@ def fit(m):
     dt = ndimage.distance_transform_edt(m)
     ys, xs = np.nonzero(m)
     px = np.stack([xs, ys], 1).astype(np.float32)
-    ridge = m & (dt >= ndimage.maximum_filter(dt, 3) - 0.35) & (dt >= OPEN)
+    ridge = m & (dt >= ndimage.maximum_filter(dt, 3) - 0.35) & (dt >= thin)
     cand = np.argwhere(ridge)[:, ::-1].astype(np.float32)
     if len(cand) == 0:
         return []
@@ -119,7 +161,7 @@ def fit(m):
             t = np.linspace(0, 1, n + 1)[:, None]
             q = np.rint(p[i] + (p[j] - p[i]) * t).astype(int)
             along = dt[q[:, 1], q[:, 0]]
-            if along.min() < OPEN:
+            if along.min() < thin:
                 continue
             for r in {round(min(along.min() + 0.5, SIDE)), round(min(np.percentile(along, 35) + 0.5, SIDE))}:
                 caps.append((*p[i], *p[j], r))
@@ -154,12 +196,14 @@ def names(who, man):
     return [n for n in man["anims"] if n in want]
 
 
-def bake(who):
+def bake(who, only=()):
     art = Art(who)
     fixp = Path(__file__).parent / "fix" / f"{who}_body.json"
     fix = json.loads(fixp.read_text("utf-8")) if fixp.exists() else {}
     anims = {}
     for name in names(who, art.man):
+        if only and name not in only:
+            continue
         a = art.man["anims"][name]
         n, own = a["frames"], fix.get(name, {})
         masks = [art.body(name, i) for i in range(n)]
@@ -167,9 +211,9 @@ def bake(who):
             time = np.diff(a["at"] + [a["len"]])
             share = sum(m * float(t) for m, t in zip(masks, time)) / sum(time)
             m = biggest(ndimage.binary_opening(share >= STEADY[name], disk(2)))
-            cells = [fit(m)]
+            cells = [fit(m, OPEN.get(who, 3.0))]
         else:
-            cells = [fit(m) for m in masks]
+            cells = [fit(m, OPEN.get(who, 3.0)) for m in masks]
         cells = [own.get(str(i), c) for i, c in enumerate(cells)]
         for i, c in enumerate(cells):
             if not c:
@@ -206,9 +250,9 @@ def outline(d, row, col, z, ox, oy):
     d.arc([x2 - r, y2 - r, x2 + r, y2 + r], g - 90, g + 90, fill=col)
 
 
-def sheet(who, side, path, only, cols=12, z=1):
+def sheet(who, side, path, only, cols=13):
     art = Art(who)
-    tiles, cw, ch = [], 200, 190
+    tiles, cw, ch = [], 140, 150
     for name, a in side["anims"].items():
         if only and name not in only:
             continue
@@ -218,8 +262,8 @@ def sheet(who, side, path, only, cols=12, z=1):
             t.paste(im, (0, 0), im)
             d = ImageDraw.Draw(t)
             for row in a["cells"][0 if a["static"] else i]:
-                outline(d, row, (255, 30, 30), 1, GX, GY)
-            t = t.crop((GX - 100, GY - 150, GX - 100 + cw, GY - 150 + ch))
+                outline(d, row, (0, 255, 255), 1, GX, GY)
+            t = t.crop((GX - 70, GY - 125, GX - 70 + cw, GY - 125 + ch))
             ImageDraw.Draw(t).text((2, 1), f"{name} {i}", fill=(0, 0, 0))
             tiles.append(t)
     out = Image.new("RGB", (cw * cols, ch * -(-len(tiles) // cols)))
@@ -233,6 +277,11 @@ if __name__ == "__main__":
     if "--sheet" in args:
         k = args.index("--sheet")
         sheet(args[0], json.loads((ROOT / f"content/boxes/{args[0]}.json").read_text("utf-8")), args[k + 1], args[k + 2:])
+    elif "--only" in args:
+        path = ROOT / f"content/boxes/{args[0]}.json"
+        side = json.loads(path.read_text("utf-8"))
+        side["anims"].update(bake(args[0], args[args.index("--only") + 1:])["anims"])
+        path.write_text(dumps(side), "utf-8", newline="\n")
     else:
         for who in args:
             (ROOT / f"content/boxes/{who}.json").write_text(dumps(bake(who)), "utf-8", newline="\n")
