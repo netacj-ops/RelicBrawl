@@ -704,6 +704,62 @@
    "rows": 4,
    "px": 0.886
   },
+  "hit_sky": {
+   "file": "hit_sky.png",
+   "anchor": [
+    11,
+    17
+   ],
+   "cell": [
+    26,
+    28
+   ],
+   "frames": 10,
+   "rows": 6,
+   "px": 0.886
+  },
+  "hit_rose": {
+   "file": "hit_rose.png",
+   "anchor": [
+    11,
+    16
+   ],
+   "cell": [
+    26,
+    25
+   ],
+   "frames": 11,
+   "rows": 6,
+   "px": 0.886
+  },
+  "hit_bark": {
+   "file": "hit_bark.png",
+   "anchor": [
+    15,
+    9
+   ],
+   "cell": [
+    32,
+    35
+   ],
+   "frames": 11,
+   "rows": 3,
+   "px": 0.886
+  },
+  "hit_steel": {
+   "file": "hit_steel.png",
+   "anchor": [
+    18,
+    8
+   ],
+   "cell": [
+    33,
+    28
+   ],
+   "frames": 10,
+   "rows": 3,
+   "px": 0.886
+  },
   "shed_gold": {
    "file": "shed_gold.png",
    "anchor": [

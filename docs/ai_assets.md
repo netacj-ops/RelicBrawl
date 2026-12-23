@@ -2318,7 +2318,7 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 `art/fx/move/*.png`: **AI art**, drawn for this game, 23 December 2026, with Google's Nano Banana, as ordered in `redesigns/fx/movement/ORDERS.md` (the version set is not confirmed here; raws `C:/RelicBrawl-work2/fx_raw/` and `redesigns/fx/movement/raw/`); cut, coloured and set on the game's grid by `tools/art/fx/move/cut.py`. `storm*` is the Jarl's; `spirit` is the Warchief's, `chi*` the Shaolin's, `steel*`, `wind`, `gust` and `tip` the Knight's, on his 0.55 px grid; `content/move_fx.json` says which move shows which.
 
-Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_reach.png`, `ghost_lift.png`, `ghost_heave.png` and `shed_*.png` are frames rendered with pixelfx's core (MIT, art/fx/CREDITS_pixelfx.txt) by `tools/art/fx/dyn/fx/chips.js` and `motes.js`, laid over the drawn pieces.
+Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_reach.png`, `ghost_lift.png`, `ghost_heave.png`, `shed_*.png` and `hit_*.png` are frames rendered with pixelfx's core (MIT, art/fx/CREDITS_pixelfx.txt) by `tools/art/fx/dyn/fx/chips.js` and `motes.js`, laid over the drawn pieces.
 
 ## Birds over the maps (2026-12-23)
 
