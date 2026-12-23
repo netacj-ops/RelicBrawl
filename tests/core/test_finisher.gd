@@ -38,7 +38,7 @@ func test_a_blow_that_is_shown_always_ends_the_match() -> void:
 	for k in 96:
 		var dir: int = [InputFrame.C_RIGHT, InputFrame.C_UP, InputFrame.C_DOWN][k % 3]
 		var by: String = NAMES[(k / 3) % 6] if k < 72 else "huscarl"  # then the Jarl's held neutral special
-		var got := _sim(by, dice.randi_range(120, 260), dice.randi_range(110, 350) * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, dir) if k < 72 else InputFrame.SPECIAL, 1, 5, 3 if k < 72 else 45)
+		var got := _sim(by, dice.randi_range(120, 260), dice.randi_range(110, 350) * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, dir) if k < 72 else InputFrame.pack(InputFrame.SPECIAL, 0, 0), 1, 5, 3 if k < 72 else 45)
 		if got.is_empty():
 			continue
 		var sim: Sim = got.sim

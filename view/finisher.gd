@@ -112,7 +112,7 @@ static func flight(sim: Sim, state: PackedInt64Array, t: int) -> int:
 static func _flight(sim: Sim, t: int) -> int:
 	var f: Fighter = sim.fighters[t]
 	var stage: Stage = sim.stage
-	if sim.fighters.any(func(g: Fighter) -> bool: return g.shot != 0 and g.lives > 0):
+	if sim.finish_hold > 0 or sim.fighters.any(func(g: Fighter) -> bool: return g.shot != 0 and g.lives > 0):
 		return -1
 	var way := PackedVector2Array()  # t, frame by frame
 	f._probe = true
@@ -238,7 +238,7 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 				_blow = {}
 				_stop()
 			return
-		if at.call(&"hitlag") == 0 and at.call(&"launched") == 1:
+		if at.call(&"hitlag") == 0 and at.call(&"launched") == 1 and state[3 + Sim.STATE.find(&"finish_hold")] == 0:  # a slam's launch waits out the sim's hold
 			if not final and _blow.has("asked"):
 				return
 			_blow.asked = true
