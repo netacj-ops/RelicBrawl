@@ -29,6 +29,10 @@ LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
 # sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The maps (5 MB together) and the music stay in the
 # first pack. These few files of a fighter's folders are read as the game starts and stay in it too:
 FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
+# The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
+TITLE_LATER = {"knight_chief", "shinobi_monk"}
+# In two packs: the fight above needs them, and so does the fighter, whichever arrives first. The same bytes are the same piece.
+TWICE = {"art/frames/shinobi/chain.png": "title/shinobi_monk", "art/frames/shinobi/chain.json": "title/shinobi_monk"}
 
 
 def digest(data: bytes) -> str:
@@ -136,10 +140,13 @@ def name_of(path: bytes) -> str:
 
 
 def group_of(source: str, fighters: set) -> str:
-    """The pack a file of the game goes in: "" the first, or "fighter/<id>"."""
+    """The pack a file of the game goes in: "" the first, "fighter/<id>" or "title/<pair>"."""
     plain = source.removesuffix(".import")
     if plain in FIRST_ALSO:
         return ""
+    fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
+    if fight:
+        return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
     found = re.match(r"art/(?:frames|fx)/([a-z0-9_]+)/", plain) or re.match(r"art/sfx/own/([a-z0-9]+)_", plain)
     if found:  # a fighter's name with a "_" in it would need its own rule for his sounds: none has one
         return "fighter/" + found.group(1) if found.group(1) in fighters else ""
@@ -147,7 +154,7 @@ def group_of(source: str, fighters: set) -> str:
 
 
 def split(pack: bytes) -> dict:
-    """The pack as several: {"": the first, "fighter/<id>": ...}, each a whole pack of its own
+    """The pack as several: {"": the first, "fighter/<id>": ..., "title/<pair>": ...}, each a whole pack of its own
     with the same header, its files' bytes as they were (their padding too) and a directory of its files only."""
     base, directory, files = entries(pack)
     names = [name_of(f[0]) for f in files]
@@ -160,8 +167,13 @@ def split(pack: bytes) -> dict:
     starts = sorted({f[1] for f in files}) + [directory]
     after = {s: starts[k + 1] for k, s in enumerate(starts[:-1])}
     groups: dict = {}
+    twice = 0
     for f, n in zip(files, names):
-        groups.setdefault(group_of(made.get(n, n), fighters), []).append(f)
+        source = made.get(n, n)
+        groups.setdefault(group_of(source, fighters), []).append(f)
+        if source.removesuffix(".import") in TWICE:
+            groups.setdefault(TWICE[source.removesuffix(".import")], []).append(f)
+            twice += 1
     out = {}
     for group, mine in groups.items():
         head = bytearray(pack[:base])
@@ -174,7 +186,7 @@ def split(pack: bytes) -> dict:
         out[group] = bytes(head + data + listing)
         back = entries(out[group])  # read back as the engine would: every file's bytes are the ones it had
         assert all(out[group][b[1]:b[1] + b[2]] == pack[m[1]:m[1] + m[2]] for b, m in zip(back[2], mine)), group
-    assert sum(len(v) for v in groups.values()) == len(files) and "" in out
+    assert sum(len(v) for v in groups.values()) == len(files) + twice and "" in out
     return out
 
 
@@ -182,6 +194,9 @@ def check_sources(repo: pathlib.Path, pack: bytes) -> None:
     """No script, scene or theme may name by its full path (a preload) a file that is not in the first pack."""
     _, _, files = entries(pack)
     fighters = {m.group(1) for m in (re.fullmatch(r"art/frames/([a-z0-9_]+)/\1\.json", name_of(f[0])) for f in files) if m}
+    title = re.search(r'const PAIRS: PackedStringArray = \["([a-z0-9_]+)"', (repo / "view/title_screen.gd").read_text(encoding="utf-8"))
+    if title is None or title.group(1) in TITLE_LATER:
+        sys.exit("cut_pck: the title's first fight must be in the first pack (TITLE_LATER)")
     bad = []
     for kind in ["*.gd", "*.tscn", "*.tres"]:
         for file in list(repo.glob("view/**/" + kind)) + list(repo.glob("core/**/" + kind)) + list(repo.glob("net/**/" + kind)) + list(repo.glob("art/ui/**/" + kind)):
@@ -209,8 +224,12 @@ def cut_first(folder: pathlib.Path, repo: pathlib.Path | None) -> None:
         return out
 
     first = packs.pop("")
-    # the small ones first: three fighters can be picked within seconds; the game moves the one wanted to the front
-    later = [[group, len(data), digest(data)[:16], pieces_of(data)] for group, data in sorted(packs.items(), key=lambda p: len(p[1]))]
+    # the small ones first: three fighters can be picked within seconds, then the title's other fights, then the rest; the
+    # game moves the one wanted to the front
+    order = sorted(packs.items(), key=lambda p: len(p[1]))
+    men = [p for p in order if p[0].startswith("fighter/")]
+    order = men[:3] + [p for p in order if p not in men] + men[3:]
+    later = [[group, len(data), digest(data)[:16], pieces_of(data)] for group, data in order]
     write_list(folder, digest(first)[:16], len(first), pieces_of(first), later)
     check(folder, first)
     (folder / "index.pck").unlink()
@@ -315,7 +334,11 @@ def self_test() -> None:
         ".godot/imported/chief_hit_0.wav-cd.sample": content(2, 700), "art/frames/monk/monk.json": b"{}", "art/fx/monk/aura.png.import": b'path="res://.godot/imported/aura.png-ef.ctex"',
         ".godot/imported/aura.png-ef.ctex": content(3, 900), "art/stages/quay/far.png.import": b'path="res://.godot/imported/far.png-01.ctex"',
         ".godot/imported/far.png-01.ctex": content(4, 3000), "art/stages/quay/stage.json": b"{}", "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
-        ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b""}
+        ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b"",
+        "art/frames/shinobi/chain.json": b"[]", "art/frames/shinobi/chain.png.import": b'path="res://.godot/imported/chain.png-03.ctex"',
+        ".godot/imported/chain.png-03.ctex": content(6, 300000), "art/ui/title/monk_huscarl.json": b"{}", "art/ui/title/shinobi_monk.json": b"{}",
+        "art/ui/title/shinobi_monk.png.import": b'path="res://.godot/imported/shinobi_monk.png-04.ctex"', ".godot/imported/shinobi_monk.png-04.ctex": content(7, 400),
+        "art/frames/shinobi/shinobi.json": b"{}"}
     data = b""
     listing = struct.pack("<I", len(named))
     for path, body in named.items():
@@ -325,14 +348,20 @@ def self_test() -> None:
     whole = b"GDPC" + struct.pack("<5I", 3, 4, 7, 2, 2) + struct.pack("<QQ", 112, 112 + len(data)) + bytes(72) + data + listing
     packs = split(whole)
     where = {name_of(f[0]): group for group, made in packs.items() for f in entries(made)[2]}
-    assert set(packs) == {"", "fighter/chief", "fighter/monk"}, set(packs)
+    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/shinobi", "title/shinobi_monk"}, set(packs)
+    fight = {name_of(f[0]) for f in entries(packs["title/shinobi_monk"])[2]}
+    chain = {"art/frames/shinobi/chain.json", "art/frames/shinobi/chain.png.import", ".godot/imported/chain.png-03.ctex"}
+    assert fight == chain | {n for n in named if "shinobi_monk" in n} and where["art/ui/title/monk_huscarl.json"] == ""
+    assert chain < {name_of(f[0]) for f in entries(packs["fighter/shinobi"])[2]}, "the chain is in both"
+    shared = [{digest(packs[g][a:b]) for a, b in cuts(packs[g])} for g in ("title/shinobi_monk", "fighter/shinobi")]
+    assert shared[0] & shared[1], "and its picture is one piece, fetched once"
     assert where[".godot/imported/sheet_0.png-ab.ctex"] == where["art/frames/chief/sheet_0.png.import"] == where[".godot/imported/chief_hit_0.wav-cd.sample"] == "fighter/chief"
     assert where[".godot/imported/aura.png-ef.ctex"] == where["art/stages/quay/stage.json"] == where[".godot/imported/rain.png-02.ctex"] == where["view/main.gdc"] == ""
     assert where[".godot/imported/far.png-01.ctex"] == "" and where["art/frames/monk/monk.json"] == "fighter/monk"
     for made in packs.values():
         for path, start, size, md5, _ in entries(made)[2]:
             assert made[start:start + size] == named[name_of(path)] and hashlib.md5(made[start:start + size]).digest() == md5
-    assert sum(len(entries(made)[2]) for made in packs.values()) == len(named)
+    assert sum(len(entries(made)[2]) for made in packs.values()) == len(named) + len(chain)
     print("cut_pck: self-test passed")
 
 
