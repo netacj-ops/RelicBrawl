@@ -1,15 +1,18 @@
 class_name KoBlast
 extends Node2D
-## The burst of blood every knockout ends with (the owner's pick, "The whoosh"): it shoots in from the edge, opens and is
-## flung apart in half a second. Nine drawn stages (art/fx/ko_burst.png: the blood, under it the few drops that take the
-## player's colour), started by Effects.ko_burst(). Drawn by sprites, so that the blood stands in the map's light as the
+## The burst of blood every knockout ends with, half a second long, started by Effects.ko_burst(). A knockout over the edge:
+## the blast is off the screen and its blood sprays in, a wide ragged fan rooted on that edge (art/fx/ko_edge.png). In the
+## middle of the picture, for the finishing blow: a round burst (art/fx/ko_burst.png). Drawn stages, the blood and under it
+## the few drops that take the player's colour. Drawn by sprites, so that the blood stands in the map's light as the
 ## fighters do. A child of Effects; it only shows what is in Effects' list. View only.
 
-const STARTS: PackedInt32Array = [0, 1, 2, 4, 6, 9, 13, 18, 24]  # the frame each drawn stage comes on
+const STARTS := {"ko_burst": [0, 1, 2, 4, 6, 9, 13, 18, 24], "ko_edge": [0, 1, 3, 6, 9, 12, 16, 22]}  # the frame each drawn stage comes on
 const LIFE := 30
 const MIDDLE := 75.0  # art px from the picture's edge to the middle of the spray, and the spray's radius
 const RADIUS := 57.0
-const FALL_FROM := 10  # the frame the drops start to fall, and how fast, art px a frame a frame: down on every side of the screen
+const ROOT := 80.0  # art px: half of the fan's length along the edge
+const OUT := 8.0  # the fan starts this far outside, so that the KO's shake never shows its cut
+const FALL_FROM := {"ko_burst": 10, "ko_edge": 14}  # the frame the drops start to fall, and how fast, art px a frame a frame: down on every side of the screen
 const FALL := 0.16
 const HAZE := 0.13  # this much of the map's own light over it, and of the fighters' bright rim
 const RIM := 0.22
@@ -25,8 +28,15 @@ func _init(fx: Effects) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # a rematch from the pause clears it
 
 
-static func stage_at(age: int) -> int:
-	return STARTS.bsearch(age, false) - 1
+static func stage_at(kind: String, age: int) -> int:
+	return (STARTS[kind] as Array).bsearch(age, false) - 1
+
+
+## The way in from the edge of the view a blast at `at` lies farthest beyond; ZERO for one inside.
+static func inward(at: Vector2, view: Rect2) -> Vector2:
+	var beyond := {Vector2.RIGHT: view.position.x - at.x, Vector2.LEFT: at.x - view.end.x, Vector2.DOWN: view.position.y - at.y, Vector2.UP: at.y - view.end.y}
+	var most: Vector2 = beyond.keys().reduce(func(a: Vector2, b: Vector2) -> Vector2: return b if beyond[b] > beyond[a] else a)
+	return most if beyond[most] > -1.0 else Vector2.ZERO
 
 
 func _process(_delta: float) -> void:
@@ -57,9 +67,9 @@ func _add() -> void:
 
 
 func _place(one: Sprite2D, fx: Dictionary, row: int) -> void:
-	var s: Dictionary = _fx.sheets.ko_burst
+	var s: Dictionary = _fx.sheets[fx.kind]
 	one.texture = s.tex
-	one.region_rect = Rect2(Vector2(stage_at(int(fx.age)), row) * s.cell, s.cell)
+	one.region_rect = Rect2(Vector2(stage_at(fx.kind, int(fx.age)), row) * s.cell, s.cell)
 	one.offset = -s.anchor
 	var t := transform_of(fx, _fx.view)
 	one.transform = t
@@ -72,18 +82,24 @@ func _place(one: Sprite2D, fx: Dictionary, row: int) -> void:
 
 
 ## Where the picture lies in the world: turned along the burst, upside up, the same size on the screen however near the
-## camera is, its spray wholly in the view, and sinking as its drops fall.
+## camera is, sinking as its drops fall. A round burst's spray lies wholly in the view, a fan's root on the edge, all its length.
 static func transform_of(fx: Dictionary, view: Rect2) -> Transform2D:
 	var px: float = Effects.ART * view.size.x / Effects.SCREEN.size.x  # world px an art px
 	var way := Vector2.from_angle(fx.angle)
 	var up: float = -1.0 if way.x < -0.01 else 1.0
 	if absf(way.x) < 0.01:
 		way = Vector2(0.001, way.y).normalized()  # never exactly upright: the shader reads the mirroring off x's sign
-	var middle: Vector2 = fx.at + way * MIDDLE * px
-	var inside := view.grow(-RADIUS * px)
-	middle = middle.clamp(inside.position, inside.end)
-	var falling: float = maxf(float(fx.age) - FALL_FROM, 0.0)
-	var from: Vector2 = middle - way * MIDDLE * px + Vector2(0.0, FALL * falling * falling / 2.0 * px)
+	var from: Vector2 = fx.at
+	if fx.has("inward"):
+		var along: Vector2 = (fx.inward as Vector2).abs()
+		var inside := view.grow_individual(-ROOT * px * along.y, -ROOT * px * along.x, -ROOT * px * along.y, -ROOT * px * along.x)
+		from = from.clamp(inside.position, inside.end) - fx.inward * OUT * px
+	else:
+		var middle: Vector2 = fx.at + way * MIDDLE * px
+		var inside := view.grow(-RADIUS * px)
+		from = middle.clamp(inside.position, inside.end) - way * MIDDLE * px
+	var falling: float = maxf(float(fx.age) - FALL_FROM[fx.kind], 0.0)
+	from.y += FALL * falling * falling / 2.0 * px
 	return Transform2D(way * px, way.orthogonal() * -px * up, from)
 
 

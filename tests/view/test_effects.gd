@@ -50,7 +50,7 @@ func test_shield_hits_bounces_and_kos_turn_and_colour_their_sheets() -> void:
 	assert_eq(fx._fx[0].at, Vector2(240, 240), "off the underside: at his head, under the stage")
 	fx.clear()
 	fx.step(_one({"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2}))
-	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(0, 135)], "on the screen's edge")
+	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_edge", Vector2(0, 135)], "on the screen's edge")
 	assert_almost_eq(float(fx._fx[0].angle), 0.0, 0.001, "from the left it points right, into the screen")
 	await wait_process_frames(2)  # _draw runs with the turned sheets
 	assert_eq(_kinds(fx).size(), 1)
@@ -828,60 +828,69 @@ func test_a_withdrawn_hit_loses_its_spark_and_shake_while_young() -> void:
 	assert_eq(_tick(fx, pair), Vector2.ZERO, "its main shake had not started: withdrawn with the wrong guess")
 
 
-## Decision 32: the KO burst points back into the stage against the way he left (snapped to 8 ways), on the view's edge
-## at the exit point, for half a second, its loose drops in his own colour; a fall at under a px a frame points along the
-## crossed line's inward normal.
-func test_a_ko_burst_points_back_the_way_he_came_with_drops_in_his_colour() -> void:
+## The KO burst comes in over the edge of the view he left by, straight in from it whatever way he flew, for half a second,
+## its loose drops in his own colour. Decision 32's aim, against his way and snapped to 8, still leads the shake.
+func test_a_ko_burst_comes_in_over_the_edge_he_left_by_with_drops_in_his_colour() -> void:
 	var fx := _effects()
 	var ko := {"type": "ko", "player": 1, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2,
 		"line": Sim.Line.LEFT, "dx": -900, "dy": -1000, "attacker": 0, "target": 1}
 	fx.step(_one(ko))
 	var b: Dictionary = fx._fx[0]
-	assert_eq([b.kind, b.at, b.colour], ["ko_burst", Vector2(0, 135), Color.BLUE], "on the edge, in his colour")
-	assert_almost_eq(float(b.angle), PI / 4.0, 0.001, "off the left going up: it points right and down, back in")
-	assert_eq([int(b.life), KoBlast.STARTS.size()], [30, int(fx.sheets.ko_burst.frames)], "half a second, a time for each drawn stage")
-	fx.clear()
-	fx.step(_one(ko.merged({"x": 240 * Fighter.SUB, "y": 400 * Fighter.SUB, "line": Sim.Line.BOTTOM, "dx": 30, "dy": 1500}, true)))
-	assert_almost_eq(float(fx._fx[0].angle), -PI / 2.0, 0.001, "a fall off the bottom: straight up")
+	assert_eq([b.kind, b.at, b.colour, b.angle], ["ko_edge", Vector2(0, 135), Color.BLUE, 0.0], "on the edge, straight in, in his colour")
+	assert_eq(int(b.life), 30, "half a second")
+	for kind: String in KoBlast.STARTS:
+		assert_eq(KoBlast.STARTS[kind].size(), int(fx.sheets[kind].frames), kind + ": a time for each drawn stage")
+	assert_true(Effects.ko_aim(ko).is_equal_approx(Vector2(1, 1).normalized()), "off the left going up: the aim is right and down")
 	assert_eq(Effects.ko_aim({"line": Sim.Line.LEFT, "dx": -300, "dy": 3000}), Vector2(1, -1).normalized(),
 		"Fable flow-view #12: a fast fall drifting over the left line points up and right, not along the edge")
-	fx.clear()
-	fx.step(_one(ko.merged({"x": 600 * Fighter.SUB, "line": Sim.Line.RIGHT, "dx": 0, "dy": 0}, true)))
-	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "no speed past the right line: it points left, in")
-	fx.view = Rect2(160, 90, 320, 180)
-	assert_almost_eq(absf(float(fx._fx[0].angle)), PI, 0.001, "the camera moves: the aim stays")
+	assert_eq(Effects.ko_aim({"line": Sim.Line.RIGHT, "dx": 0, "dy": 0}), Vector2.LEFT, "no speed past the right line: left, in")
 	await wait_process_frames(2)  # it is drawn
-	assert_eq(_kinds(fx), ["ko_burst"])
 	var none: Array[Dictionary] = []
 	for k in 29:
 		fx.step(none)
-	assert_eq([_kinds(fx), KoBlast.stage_at(int(fx._fx[0].age))], [["ko_burst"], 8], "frame 30: its last stage")
+	assert_eq([_kinds(fx), KoBlast.stage_at("ko_edge", int(fx._fx[0].age))], [["ko_edge"], 7], "frame 30: its last stage")
 	fx.step(none)
 	assert_eq(_kinds(fx), [], "then gone")
 
 
-## The drawn burst (KoBlast): on every side its spray lies in the view, upside up, the same size however near the camera is,
-## in the map's light, and its drops fall down the screen.
-func test_the_ko_burst_lies_in_the_view_on_every_side_and_its_drops_fall_down() -> void:
+## Drawn (KoBlast): on every side, in every corner and as the camera moves the fan's root lies along the view's edge, a little
+## outside it, all its length on the screen; upside up, the same size however near the camera is, and at its end its drops fall.
+func test_the_ko_fan_is_rooted_on_every_edge_and_its_drops_fall_down() -> void:
+	var fx := _effects()
+	var none: Array[Dictionary] = []
+	var blasts := {Vector2.RIGHT: Vector2(-100, 135), Vector2.LEFT: Vector2(580, 340), Vector2.DOWN: Vector2(-20, -100), Vector2.UP: Vector2(300, 360)}
+	for way: Vector2 in blasts:
+		fx.clear()
+		fx.view = Effects.SCREEN
+		fx.ko_burst(blasts[way], 1, Vector2(1, 1).normalized())
+		for view: Rect2 in [Effects.SCREEN, Rect2(60, 30, 384, 216), Rect2(-24, -27, 528, 297)]:
+			fx.view = view
+			var px: float = 0.5 * view.size.x / 480.0
+			var t := KoBlast.transform_of(fx._fx[0], view)
+			var edge: Vector2 = view.get_center() - way * view.size / 2.0
+			assert_almost_eq((t.origin - edge).dot(way), -KoBlast.OUT * px, 0.01, "%s: its root just outside the edge" % way)
+			assert_true(view.grow(0.1 + KoBlast.OUT * px).has_point(t * Vector2(0, KoBlast.ROOT)) and view.grow(0.1 + KoBlast.OUT * px).has_point(t * Vector2(0, -KoBlast.ROOT)), "%s: all its length" % way)
+			assert_almost_eq(t.x.length(), px, 0.001, "%s: its size on the screen" % way)
+			assert_gt(t.x.dot(way), 0.0, "%s: it sprays in" % way)
+			assert_gt(t.y.y, -0.01, "%s: never upside down" % way)
+		var first := KoBlast.transform_of(fx._fx[0], fx.view).origin
+		for k in 12:
+			fx.step(none)
+		assert_eq(KoBlast.transform_of(fx._fx[0], fx.view).origin, first, "%s: rooted as long as there is blood along the edge" % way)
+		for k in 16:
+			fx.step(none)
+		var late := KoBlast.transform_of(fx._fx[0], fx.view).origin - first
+		assert_true(absf(late.x) < 0.001 and late.y > 5.0, "%s: then the drops fall down" % way)
+
+
+## A blast inside the view, the finishing blow's: the round burst, its spray wholly in the view, in the map's light.
+func test_a_burst_inside_the_view_is_the_round_one() -> void:
 	var fx := _effects()
 	fx.ground = "montsaintmichel"
-	var none: Array[Dictionary] = []
-	for view: Rect2 in [Effects.SCREEN, Rect2(160, 90, 320, 180)]:
-		var px: float = 0.5 * view.size.x / 480.0
-		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP, Vector2(1, 1).normalized()]:
-			fx.clear()
-			fx.view = view
-			fx.ko_burst(view.get_center() - way * 900.0, 1, way)
-			await wait_process_frames(1)
-			var t := KoBlast.transform_of(fx._fx[0], view)
-			assert_true(view.grow(-KoBlast.RADIUS * px + 0.1).has_point(t * Vector2(KoBlast.MIDDLE, 0.0)), "%s: the spray is in the view" % way)
-			assert_almost_eq(t.x.length(), px, 0.001, "%s: its size on the screen" % way)
-			assert_gt(t.x.dot(way), 0.0, "%s: it goes back in" % way)
-			assert_gt(t.y.y, -0.01, "%s: never upside down" % way)
-			for k in 28:
-				fx.step(none)
-			var late := KoBlast.transform_of(fx._fx[0], view).origin - t.origin
-			assert_true(absf(late.x) < 0.001 and late.y > 5.0 * px, "%s: the drops fall down" % way)
+	fx.ko_burst(Vector2(240, 200), 1, Vector2.UP)
+	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(240, 200)])
+	assert_true(Effects.SCREEN.grow(-KoBlast.RADIUS * 0.5 + 0.1).has_point(KoBlast.transform_of(fx._fx[0], fx.view) * Vector2(KoBlast.MIDDLE, 0.0)))
+	await wait_process_frames(2)
 	var blast: KoBlast = fx.get_children().filter(func(n: Node) -> bool: return n is KoBlast)[0]
 	assert_eq(blast.get_child_count(), 2, "one burst: its blood and its coloured drops")
 	var blood: Sprite2D = blast.get_child(0)

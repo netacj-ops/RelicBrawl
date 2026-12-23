@@ -122,7 +122,23 @@
     0,
     86
    ],
-   "use": "ko: from the edge he left by into the screen (drawn pointing right); view/ko_blast.gd times and lights it",
+   "use": "a body bursting in the picture, the finishing blow (drawn pointing right); view/ko_blast.gd times and lights it",
+   "source": "drawn, packed by tools/art/fx/ko_burst.py"
+  },
+  "ko_edge": {
+   "file": "ko_edge.png",
+   "cell": [
+    160,
+    236
+   ],
+   "frames": 8,
+   "ticks": 3,
+   "rows": 2,
+   "anchor": [
+    0,
+    118
+   ],
+   "use": "ko: from a blast outside the screen in over the edge he left by (drawn pointing right, its root on the left); view/ko_blast.gd times and lights it",
    "source": "drawn, packed by tools/art/fx/ko_burst.py"
   },
   "land_dust": {
