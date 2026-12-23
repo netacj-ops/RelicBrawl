@@ -19,8 +19,9 @@ then snap out. He is light (84) and flies early.
 | Forward, back, up, down air | | 10, 11, 8, 15 | 9; a kick, 12, late 8; 8; 12 |
 | Throws: forward, back, up, down | | | 7, 8, 7, 6 |
 
-**Special: Four Breaths.** Hold to breathe, let go for the palm: 8, 12, 16 %, and with a full breath 21 % from a wind that leaves his
-hand. Shield ends the breathing and keeps what he has. A blow that knocks him off his feet costs him a breath.
+**Special: the Golden Whirl.** Hold to gather, let go to whirl: 8.5 % at once, 16.5 % full (a second and a half). He is steered, a press
+lifts him a little and makes it last longer, four times at most. Small blows keep the foe with him, the last throws up and out; steering
+away takes the foe out of it. Then he is open for nearly a second. Five in each life; gathering costs none, shield or a roll gives it up.
 
 **Side Special: the Golden Ghosts.** He stays where he is and thrusts his palm: four golden ghosts step out in front of him and the last one
 shoves, 13 % at its palms and 10 % closer in, low and far. At the palms a shield slides far back. In the air it draws him a little forward, once

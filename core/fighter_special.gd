@@ -36,6 +36,9 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 	if mv != null and mv.full >= 0 and sleeve > 0:
 		id = mv.full
 		mv = _moves.get_move(id)
+	if mv != null and mv.spent >= 0 and charges == 0:
+		id = mv.spent
+		mv = _moves.get_move(id)
 	_use(InputFrame.SPECIAL)  # used up even when he has none to give: it must not come out as another once the stick moves
 	if mv == null or (mv.shot >= 0 and shot != 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
 		return false
@@ -60,9 +63,8 @@ func _start_special(id: int) -> void:
 	aim = 0
 	ghost = 0
 	line = Line.NONE
-	if _moves.get_move(id).hold_store > 0:
-		charge = breath
-	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).hold_store > 0:
+	lifts = 0
+	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).whirl_to >= 0:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
 	fast_fall = 0
 	delay = 0
@@ -89,23 +91,27 @@ func _special(stage: Stage) -> void:
 	if state_frame <= mv.climb:
 		_climb(stage, mv)
 		return
-	if move < Moves.NAMES.size() + Moves.SPECIALS.size() and state_frame <= REVERSE_LAST and (charge == 0 or mv.hold_store > 0 and (ground < 0 or charge == breath)) and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
+	if move < Moves.NAMES.size() + Moves.SPECIALS.size() and state_frame <= REVERSE_LAST and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
 		facing = -facing
 		vx = -vx
 		_spend_x()
 	if state_frame == mv.turn:
 		facing = -facing
-	if mv.hold_store > 0 and state_frame == mv.hold_at + 1:
-		breath = mini(charge, mv.hold_store)
-		if ground >= 0 and _use(InputFrame.SHIELD):
+	if mv.whirl_to >= 0 and state_frame <= mv.hold_at + 1 and _waiting(InputFrame.SHIELD):  # the shield, the roll or the air dodge: what he gathered is lost
+		if ground >= 0:
+			_use(InputFrame.SHIELD)
 			_enter(State.IDLE)
 			_standing()
-			return
+		else:
+			air_used &= ~(1 << (move - Moves.NAMES.size()))  # it has not whirled: he has it still
+			_enter(State.AIR)
+			_air()
+		return
 	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max:
 		state_frame = mv.hold_at
 		charge += 1
-	elif mv.hold_store > 0 and state_frame == mv.hold_at + 1:
-		breath = 0  # it goes into this blow
+	elif whirling():
+		_whirl(mv)
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
 			or (mv.next_attack and _use(InputFrame.ATTACK))):
 		_start_special(mv.next)
@@ -120,13 +126,13 @@ func _special(stage: Stage) -> void:
 		if go >= 0:
 			_start_special(go)
 			return
-	if state_frame == mv.shot_at and charge >= mv.shot_held:
+	if state_frame == mv.shot_at:
 		shot = mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
 		shot_y = y + mv.shot_y * SUB
 		shot_dir = facing
 		shot_age = 0
-		shot_left = mv.shot_life + (charge if mv.shot_held == 0 else 0)
+		shot_left = mv.shot_life + charge
 		shot_mask = 0
 		if _moves.get_move(shot).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.answer):
 			sleeve = 0
@@ -147,6 +153,36 @@ func _special(stage: Stage) -> void:
 	else:
 		_enter(State.AIR)
 		_air()
+
+
+## The whirl's clock: a charge goes as it starts, a press lifts him and makes it last longer, and once its frames are over
+## (more the longer he held) it goes to the move's frames after it, the last blow first.
+func _whirl(mv: Moves.Move) -> void:
+	if state_frame == mv.hold_at + 1:
+		charges = maxi(charges - 1, 0)
+	if lifts < mv.whirl_lift[2] and _use(InputFrame.SPECIAL):
+		lifts += 1
+		ground = -1
+		vy = -mv.whirl_lift[0]
+	if state_frame - mv.hold_at > _by_charge(mv, mv.whirl_len) + lifts * mv.whirl_lift[1]:
+		state_frame = mv.whirl_to + 1
+
+
+func _by_charge(mv: Moves.Move, ends: PackedInt32Array) -> int:
+	return ends[0] + (ends[1] - ends[0]) * mini(charge, mv.whirl_full) / mv.whirl_full
+
+
+## The whirl's way: on and on ahead, turned by the stick; in the air slower and sinking. Off the ground it is spent until he lands.
+func _whirl_path(mv: Moves.Move) -> void:
+	if absi(_left_x()) >= TURN_STICK:
+		facing = signi(_left_x())
+	var speed: int = _by_charge(mv, mv.whirl_speed) * (mv.whirl_air if ground < 0 else 100) / 100
+	vx = _approach(vx, facing * speed, maxi(speed / 6, 1))
+	if ground < 0:
+		_spend_special()
+		boost = 0
+		vy = mini(vy + _t.gravity, mv.whirl_fall)
+		_set_vy = true
 
 
 func _fall_helpless(mv: Moves.Move) -> void:
@@ -274,6 +310,9 @@ func _step_up(mv: Moves.Move) -> void:
 func _special_path(mv: Moves.Move) -> void:
 	if state_frame <= mv.stone_to:
 		_step_up(mv)
+		return
+	if whirling():
+		_whirl_path(mv)
 		return
 	if delay == 1 and ground < 0 and vy > mv.slow_fall and (mv.carry == Moves.NONE or state_frame <= mv.carry.y):  # one who holds a foe: only as long
 		vy = mv.slow_fall

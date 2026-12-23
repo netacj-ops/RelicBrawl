@@ -43,7 +43,6 @@ SWINGS = {
     "uspecial": (LIGHT, ["fan"]), "uspecial_air": (LIGHT, ["fan"]), "uspecial_hold": (LIGHT, ["fan"]),  # fan()
 }
 FAINT = {  # half as strong, as the Warchief's touch: his bare hand
-    "nspecial": ["t8=11,-64 t12=34,-60"], "nspecial_full": ["t8=11,-64 t12=34,-60"], "nspecial_air": ["t7=22,-53 t12=37,-67"],
     "ledge_attack": ["t17=45,-24 t20=80,-14"],
     "grab": ["t0=20,-45 t3=45,-63"], "grab_dash": ["t3=38,-22 t7=52,-60"], "grab_pivot": ["t5=25,-40 t7=44,-60"],
     "double_jump": ["~t0=43,-16 t5=40,-37 t8=43,-44 t12=41,-55", "~t0=-47,-16 t5=-45,-37 t8=-42,-44 t12=-42,-55"],

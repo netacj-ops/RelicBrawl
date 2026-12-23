@@ -55,7 +55,7 @@ const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "hus
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
 const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood"}
-const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/palm", "monk/dspecial", "monk/slide_kick", "monk/dive"]
+const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/dspecial", "monk/slide_kick", "monk/dive"]
 const AGAIN := 10  # frames: longer than a rollback (8), shorter than anything of his takes to come round again
 const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
@@ -88,7 +88,7 @@ const KICKS := {
 	"monk/fsmash": [[16, 12, "dash_dust", SOFT], [17, 32, "land_dust", 0]], "monk/usmash": [[10, 9, "dash_dust", SOFT], [34, 0, "land_dust", SOFT]],
 	"monk/dsmash": [[11, 18, "land_dust", SOFT], [15, -18, "dash_dust", SOFT]],
 	"monk/getup_attack": [[18, -16, "dash_dust", SOFT], [23, 16, "dash_dust", SOFT]],
-	"monk/nspecial": [[9, 9, "dash_dust", SOFT]], "monk/sspecial": [[15, -6, "dash_dust", SOFT]],
+	"monk/nspecial": [[10, -8, "dash_dust", SOFT], [28, -8, "dash_dust", SOFT], [52, -8, "dash_dust", SOFT], [76, -8, "dash_dust", SOFT]], "monk/sspecial": [[15, -6, "dash_dust", SOFT]],
 	"monk/uspecial": [[8, 0, "land_dust", SOFT]],
 	"monk/dspecial": [[5, -7, "dash_dust", 1], [12, -10, "dash_dust", SOFT], [19, -10, "dash_dust", SOFT]], "monk/slide_kick": [[1, -4, "dash_dust", 2]],
 	"monk/kick_land": [[0, 0, "land_dust", 2]], "monk/dive_land": [[0, 3, "land_dust", 1], [0, -4, "dash_dust", 3]],
@@ -106,6 +106,7 @@ const CUES := {
 	"huscarl/lift": [[12, "whiff_light", -4.0]], "huscarl/heave": [[12, "whiff_light", -4.0]],  # the grab and throw events sound the rest
 	"monk/sspecial": [[13, "jump", 2.0], [16, "metal_ring", -8.0, 1.8], [19, "metal_ring", -7.0, 2.0],
 		[22, "metal_ring", -6.0, 2.25], [26, "metal_ring", -5.0, 2.6], [26, "thump", 0.0, 0.8]],  # cloth, then a ching a ghost and the shove
+	"monk/nspecial": [[1, "jump", -6.0], [112, "thump", -2.0], [118, "mat_wood", -8.0]], "monk/spent": [[1, "jump", -8.0]],  # cloth; the last blow; his staff on the stone
 	"monk/uspecial": [[8, "jump", -2.0]], "monk/usmash": [[2, "mat_wood", -10.0]],
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
@@ -160,9 +161,8 @@ const HEAVY_VY := 880
 ## The Truce: how long he has leaned at its two stages, and the sounds of each, and of the last one's blow: [slot, dB, pitch].
 const TRUCE_FULL := 27
 const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
-const BREATHS := {20: [["mat_wood", -14.0, 1.5]], 40: [["mat_wood", -13.0, 1.4]], 60: [["mat_wood", -11.0, 1.2]]}  # a bead for each breath he takes
-const BREATH_AT := Vector2(7, -30)  # world px: his mouth as he breathes
-const LOADS := {"huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": BREATHS}
+const CHI := {30: [["metal_ring", -16.0, 0.6]], 60: [["metal_ring", -15.0, 0.7]], 90: [["metal_ring", -14.0, 0.8]]}  # what he gathers hums, a tone higher each step
+const LOADS := {"huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
 ## then both louder and lower with the heavy swish. [slot, dB, pitch]; a sweet spot sounds one size up, a meteor
@@ -914,8 +914,6 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):
 				for s: Array in LOADS[key][at]:
 					_play(s[0], s[1], i, Vector2(f.x, f.y) / Fighter.SUB, s[2])
-				if key == "monk/nspecial" and not _crowded() and _sheet("trail_0", Vector2(f.x, f.y) / Fighter.SUB + BREATH_AT * Vector2(f.facing, 1.0)):
-					_fx[-1].dust = i  # and the breath itself, small, at his mouth
 	if not f.charging():  # the blow falls: its gleam does not hang where the blade was
 		_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.get("charge", -1) != i)
 	if f.charging() and GLEAMS.has(key) and f.charge % (12 if f.charge < f._t.charge_max * 2 / 3 else 8) == 1:
@@ -931,12 +929,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		_sheet("rebound", hook, Color(1, 1, 1, 0.8), 0.0, f.facing)
 		if not _crowded() and _sheet("edge_slip", hook, Color(1, 1, 1, 0.7), 0.0, f.facing):
 			_fx[-1].dust = i
-	if f.shot != 0 and f.shot_left > 0 and f._moves.names[f.shot] == "palm" and not _again(["palm", i], frame):  # the full palm's wind
-		var hand := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
-		_play("whiff_heavy", 0.0, i, hand, 0.8)
-		if not _crowded() and _sheet("trail_2", hand + Vector2(8.0 * f.shot_dir, 0.0), Color.WHITE, 0.0, f.shot_dir):  # until its drawn layer SH1 is in (content/fx_layers.json)
-			_fx[-1].dust = i
-	elif f.shot != 0 and f.shot_left > 0 and f._moves.names[f.shot] != "palm" and f.shot_age != _was_shot[i]:
+	if f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
 		if f.shot_age - was > 8:  # not a rollback's jump: he was not looked at before

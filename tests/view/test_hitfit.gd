@@ -80,7 +80,7 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 
 ## WHIRLS: a staff that turns a full circle has the ring it sweeps for its area, though one drawing shows it edge on: each
 ## centre is on it at one time of the move at least.
-const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial"]
+const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", "monk/nspecial"]
 
 
 ## The same for a fighter packed on sheets (tools/art/atlas/pack.py): each drawing has its own place and size there, in
@@ -89,7 +89,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.name in ["axe", "answer", "palm"]:
+		if mv == null or mv.name in ["axe", "answer"]:
 			continue
 		var e: Dictionary = man.anims[mv.name]
 		var s: Dictionary = fx.get(mv.name, {})
@@ -102,6 +102,8 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 				var r: Array = e.rects[FramePlayer.frame_at(e, f)]
 				var sheet := _image("res://art/frames/%s/%s" % [fighter, man.sheets[int(r[0])]])
 				var k: int = (f - int(s.start)) / int(s.ticks) if not s.is_empty() and f >= int(s.start) else -1
+				if s.has("loop") and k >= int(s.frames):  # FramePlayer._show_slash
+					k = int(s.frames) - int(s.loop) + (k - int(s.frames)) % int(s.loop)
 				for p: Vector2 in [Vector2(h.x, h.y) * 2.0, Vector2(h.x2, h.y2) * 2.0]:
 					if _any_near(sheet, Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])), p / float(man.zoom) - Vector2(r[5], r[6]), GAP / float(man.zoom)):
 						met[p] = true

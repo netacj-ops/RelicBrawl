@@ -11,7 +11,7 @@ func test_every_move_has_a_drawing_of_its_own() -> void:
 	var game := _game()
 	var has: Dictionary = game.frames[0].anims
 	for mv: Moves.Move in game.sim.fighters[0]._moves.list:
-		if mv != null and mv.name != "palm":  # what leaves his hand, no pose of his
+		if mv != null:
 			assert_true(has.has(mv.name), mv.name + " would be drawn as the stand")
 			if has.has(mv.name):
 				assert_almost_eq(float(has[mv.name].len), float(mv.len), 10.0, mv.name + ": as long as the move")
@@ -28,8 +28,8 @@ func test_the_turn_ends_and_the_pivot_grab_reaches_the_way_the_game_faces_him() 
 	assert_true(p.anims.has("turn") and p.anims.has("grab_pivot"))
 
 
-## The breath: while Special is held he stands and breathes; a full one has its own palm.
-func test_his_breath_shows() -> void:
+## What he gathers in his hold has drawings of its own.
+func test_his_hold_shows() -> void:
 	var game := _game()
 	var f: Fighter = game.sim.fighters[0]
 	f.state = S.SPECIAL
@@ -40,10 +40,6 @@ func test_his_breath_shows() -> void:
 	f.charge = 40
 	assert_eq(game._anim(0, f).slice(0, 2), ["nspecial_hold", 40.0])
 	assert_gte(int(game._len(0, "nspecial_hold")), mv.hold_max, "drawings for all of it")
-	f.state_frame += 2
-	assert_eq(game._anim(0, f)[0], "nspecial")
-	f.charge = mv.shot_held
-	assert_eq(game._anim(0, f)[0], "nspecial_full")
 
 
 ## The Jarl's slam lifts him too: every fighter has a place in carry.json.

@@ -2281,6 +2281,8 @@ His Golden Ghosts (side special, `art/fx/monk/sspecial.png`): **AI art**, four d
 
 His back air kick (10 pictures, twelve drawings), his slide, its kick and the dive (13 pictures) and the light strips of his Chi Aura (`art/fx/monk/aura.png`): **AI art**, all from Adobe Firefly with Google's Nano Banana 2, 1K, 0 credits, 22 December; raw pictures and prompts outside the repo in `redesigns/shaolin` (raw/BK3 to BK20, raw/DS1 to DS6, chi/raw/strips.png). Cut by script, packed by `tools/art/atlas/monk_pack.py`; the aura's edge and shine are drawn by a shader. The owner on the clips: "Yes, the monk back kick is good.", "Yes, like that".
 
+His Golden Whirl (three gathering and seven whirling drawings, `redesigns/shaolin/chi`, and the light strips of the aura again, laid round him by `tools/art/fx/monk_whirl.py`): **AI art** from the same source and day. The five blue stripes on his arm (`art/frames/monk/stripes.png`) are drawn by script over his drawings (`redesigns/shaolin/chi/stripes.py`), no image model. The owner: "That shit looks amazing.", "Yes, like that".
+
 ## Attack effect layers and the Quay's gusts (2026-12-22)
 
 `art/fx/layers/` (`B2` blood, `S2`, `S3`, `S4` sparks, `T1` to `T3` torn air behind a launch, `E01` the Jarl's pound, `E02` the Knight's smash). **AI art**: drawn in Adobe Firefly with Google's Nano Banana 2.1 by the supervisor's workers, 0 credits; orders, prompts and raw pictures in `D:/RelicBrawl-work/redesigns/fx/` (outside the repo), cut there and copied in by `tools/art/fx/layers/take.py`. The owner approved them from clips. `S4` is in the folder but switched off (`content/fx_layers.json`).
