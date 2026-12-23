@@ -115,3 +115,42 @@ func test_the_knights_pictures_lie_on_his_coarser_grid() -> void:
 		assert_eq(MoveFx._grid(m.sheets[name]), 2.0, name)
 	assert_eq(MoveFx._grid(m.sheets.storm), 0.0)
 	assert_almost_eq(m._length({"sheet": "wind"}), 184 * 1.1, 0.01)
+
+
+func test_a_wake_two_states_share_runs_on() -> void:
+	var e := {"sheet": "storm", "from": 0, "to": 999, "as": "run", "at": [0, -20]}
+	var s := _setup("huscarl", {"huscarl/dash": [e], "huscarl/run": [e]})
+	var f: Fighter = s[0].fighters[0]
+	for k in 8:
+		f.state = Fighter.State.DASH if k < 4 else Fighter.State.RUN
+		f.state_frame = k % 4
+		f.x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	assert_eq(s[1].moving._wakes.size(), 1)
+	assert_eq(s[1].moving._wakes.values()[0].points.size(), 8)
+
+
+func test_a_loop_stays_with_him_and_goes_with_the_state() -> void:
+	var s := _setup("huscarl", {"huscarl/walk": [{"sheet": "storm_shards", "from": 0, "loop": true, "ticks": [0, 1, 2, 3, 4], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	f.state = Fighter.State.WALK
+	for k in 9:
+		f.x += SUB
+		s[1].step(NONE, s[0].fighters, k)
+	assert_eq(s[1].moving._bursts.size(), 1)
+	assert_eq(s[1].moving._bursts[0].at.x, float(f.x) / SUB)
+	f.state = Fighter.State.IDLE
+	s[1].step(NONE, s[0].fighters, 9)
+	assert_eq(s[1].moving._bursts.size(), 0)
+
+
+func test_a_blow_leaves_a_wake_behind_the_one_it_struck() -> void:
+	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "on": "blow", "foe": 3, "at": [0, -20]}]})
+	s[1]._key = "k"
+	s[1].moving.hit({attacker = 0, target = 1, move = s[0].fighters[0]._moves.names.find("sspecial")}, Vector2(50, 60), s[0].fighters)
+	var g: Fighter = s[0].fighters[1]
+	for k in 3:
+		g.y -= 5 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	assert_eq(s[1].moving._wakes.values()[0].last, Vector2(g.x, g.y) / SUB + Vector2(0, -10))
+	assert_true(s[1].moving._chases.is_empty())

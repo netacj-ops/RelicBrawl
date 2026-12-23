@@ -84,6 +84,10 @@ REPAIR = {
     "double_jump_03": [["wipe", (905, 165), (985, 165), (985, 255), (905, 255)], ["ball", (948, 212)]],
     "lose_07": [["wipe", (1000, 322), (1024, 322), (1030, 345), (1018, 362), (1000, 350)]],
     "ko_01": [["wipe", (985, 380), (1036, 380), (1034, 400), (1000, 414), (985, 410)]],
+    "dash_attack_13": [["wipe", (908, 484), (928, 484), (928, 499), (908, 499)]],
+    "dash_attack_14": [["wipe", (1409, 484), (1430, 484), (1430, 500), (1409, 500)]],
+    "dash_attack_15": [["wipe", (1923, 484), (1945, 484), (1945, 500), (1923, 500)]],
+    "dsmash_17": [["wipe", (1356, 575), (1380, 575), (1380, 591), (1356, 591)]],
     "footstool_02": [["chain", (553, 360), (600, 388), 8]],
     "taunt_06": [["wipe", (60, 470), (112, 438), (118, 470), (100, 515), (60, 515)]],
     "taunt_08": [["wipe", (490, 470), (542, 438), (548, 470), (530, 515), (490, 515)]],
@@ -271,13 +275,29 @@ def placed(name: str, turned: int = 0, by: str = "") -> Image.Image:
     wm.HW.setdefault(row, float(wm.mc.man(name)[2]))
     usual = wm.HW[row]
     wm.HW[row] = HOODS.get(name, usual)
-    key = repr((name, turned, by, REPAIR.get(name), wm.HW[row], HEAD.get(name), FISTS.get(name), CODE))
+    key = repr((name, turned, by, REPAIR.get(name), wm.HW[row], HEAD.get(name), FISTS.get(name), CODE) + ((row,) if row.endswith("_r2") else ()))
     kept = OUT / "men" / (hashlib.sha1(key.encode()).hexdigest() + ".pkl")
     if not kept.exists():
         kept.parent.mkdir(exist_ok=True)
         kept.write_bytes(pickle.dumps(put(name, row, turned, by)))
     wm.HW[row] = usual
-    return deepen(pickle.loads(kept.read_bytes()))
+    out = deepen(pickle.loads(kept.read_bytes()))
+    if name in ("lose_06", "lose_07"):
+        laid_down(out)
+    return out
+
+
+def laid_down(c: Image.Image) -> None:
+    """His sickle on the floor before him, on its chain: he has let go of it."""
+    im = wm.mc.man("p_fang_01")[0].convert("RGBa")
+    im = im.resize((round(im.width * 0.235), round(im.height * 0.235)), Image.BOX).convert("RGBA")
+    im.putalpha(im.getchannel("A").point(lambda v: 255 * (v > 127)))
+    im = im.crop(im.getbbox()).transpose(Image.FLIP_TOP_BOTTOM)     # the handle on the floor
+    link, ball = CLIP["fsmash"]["link"](0), CLIP["fsmash"]["BALLS"][0]
+    for x in np.arange(66, 84, CLIP["fsmash"]["PITCH"] * T):
+        c.alpha_composite(link, (round(GROUND[0] + x), GROUND[1] - link.height))
+    c.alpha_composite(ball, (GROUND[0] + 62 - ball.width // 2, GROUND[1] - ball.height + 1))
+    c.alpha_composite(im, (GROUND[0] + 80, GROUND[1] - im.height + 1))
 
 
 def put(name: str, row: str, turned: int, by: str) -> Image.Image:
@@ -523,6 +543,8 @@ CODE = hashlib.sha1("".join(inspect.getsource(f) for f in (put, even, mend, redr
 
 def main() -> None:
     wm.HW.update(HOODS)
+    for d in (wm.HW, wm.mc.HW):     # a repaired row stands as the first one did
+        d.update({k + "_r2": v for k, v in d.items() if not k.endswith("_r2")})
     CLIP.update(ftilt=clip("ftilt"), fsmash=clip("fsmash"), usmash=clip("updown", "u"), dsmash=clip("updown", "d"))
     cut = OUT / "cut"
     cut.mkdir(parents=True, exist_ok=True)
@@ -614,13 +636,17 @@ def main() -> None:
         chain["release"][move] = {"from": int(start), "over": int(clock[3][0] - start) - 1, **({"pivot": texels((200, -34)), "flat": round(35 / 330, 3)} if move == "dsmash" else {})}
 
     # --- the links, the balls and the trails on one sheet ---
+    moved: list = []
     for move, rows in chain["anims"].items():
         if move.endswith("_charge"):    # the pictures of its fastest turn for all
             n = TURNS[-1]
             at = trail(rows[-n:], turn=n, floor=move.startswith("dsmash"), reach=100)
-            of = {int(phase(t) % 1 * n + 1e-6): rows[t][7] for t in range(HELD - n, HELD)}
+            of = {round(phase(t) % 1 * n) % n: rows[t][:] for t in range(HELD - n, HELD)}
             for t, row in enumerate(rows):
-                row[7] = of.get(int(phase(t) % 1 * n + 1e-6), -1)
+                k = of.get(round(phase(t) % 1 * n) % n)
+                row[7] = k[7] if k else -1
+                if k and row[7] >= 0 and row[2:4] != k[2:4]:     # between two pictures: the nearer one, moved onto the ball
+                    moved.append((row, row[7] + len(trails), round(row[2] - k[2]), round(row[3] - k[3])))
         else:
             at = trail(rows, turn=len(rows) if move in ("nb_whirl", "nb_air") else 0, floor=move == "dsmash", reach=380 if move in ("nb_whirl", "nb_air") else 215)      # the force field: nearly a whole ring
         for row in rows:
@@ -642,6 +668,11 @@ def main() -> None:
     rects = [[x, y, *im.size] for im, (_, x, y) in zip(pieces, spots)]
     chain.update(links=rects[:45], balls=rects[45:49], trails=[[*r, b[0] * 2 - GROUND[0], b[1] * 2 - GROUND[1]] for r, b in zip(rects[49:], boxes)],
                  pitch=round(float(c["PITCH"] * T), 3), cap=round(c["CAP"] * T, 2))
+    for row, k, dx, dy in moved:
+        e = [*chain["trails"][k][:4], chain["trails"][k][4] + dx, chain["trails"][k][5] + dy]
+        if e not in chain["trails"]:
+            chain["trails"].append(e)
+        row[7] = chain["trails"].index(e)
     text = ",\n".join(f' {json.dumps(k)}: {json.dumps(v)}' for k, v in chain.items())
     (out / "chain.json").write_text("{\n" + text + "\n}\n", encoding="utf-8")
 
