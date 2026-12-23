@@ -3,5 +3,5 @@
   "_note": "See gladiator.json. The Warchief (redesigns/plans/chief.md, WEIGHT_CLASSES.md): medium, weight 95, run 3.8, air 2.6 px a frame, jump 102 %.",
   "moves": "tomahawks",
   "frames": "art/frames/chief/chief.json",
-  "tuning": {"weight": 95, "walk_speed": 288, "dash_speed": 1070, "run_speed": 973, "air_speed": 666, "short_hop": 987, "full_hop_boost": 2504, "full_hop_rise": 953, "air_jump": 1409}
+  "tuning": {"weight": 95, "walk_speed": 331, "dash_speed": 1070, "run_speed": 973, "air_speed": 666, "short_hop": 987, "full_hop_boost": 2504, "full_hop_rise": 953, "air_jump": 1409}
 }
