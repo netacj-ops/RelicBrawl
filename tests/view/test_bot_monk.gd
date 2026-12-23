@@ -65,31 +65,6 @@ func test_he_never_throws_himself_off_and_uses_his_moves() -> void:
 			falls.append("match %d" % m)
 	gut.p("won %d of 20; %s" % [wins, used])
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	for who: String in ["nspecial", "sspecial", "uspecial"]:  # the sleeve has its own test below
+	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial", "slide_kick"]:
 		assert_gt(used.get(who, 0), 0, who)
 	assert_gt(used.get("ftilt2", 0) + used.get("dtilt2", 0) + used.get("utilt2", 0), 0, "a tilt's other end")
-
-
-func test_he_takes_a_thrown_axe_and_gives_it_back() -> void:
-	var got := {}
-	for seed_value in range(1, 31):
-		var sim := _sim(["monk", "chief"], seed_value)
-		sim.start_left = 0
-		for i in 2:
-			var f: Fighter = sim.fighters[i]
-			f.spawn(0, 0)
-			f.x = (170 + i * 110) * SUB
-			f.y = sim.stage.floor_y
-			f.ground = 0
-			f.state = S.IDLE
-			f.facing = 1 - 2 * i
-		for n in 400:
-			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), InputFrame.pack(InputFrame.SPECIAL, 0, 0) if n % 90 == 0 else N]))
-			for e in sim.events:
-				if e.get("player", -1) == 0 and e.type == "counter":
-					got.took = got.get("took", 0) + 1
-			if sim.fighters[0].move == sim.fighters[0]._moves.names.find("bow") and sim.fighters[0].state_frame == 1:
-				got.gave = got.get("gave", 0) + 1
-	gut.p(got)
-	assert_gt(got.get("took", 0), 0)
-	assert_gt(got.get("gave", 0), 0)

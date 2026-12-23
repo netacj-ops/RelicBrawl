@@ -70,9 +70,7 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	for h in mv.hitboxes:
 		first = h.first if first < 0 else mini(first, h.first)
 	var said := PackedStringArray()
-	if mv.pockets:
-		said.append("counter: takes a thrown weapon into his sleeve, press again to give it back" + BETWEEN + "slaps a foe away: " + percent(most))
-	elif mv.counter != Moves.NONE:
+	if mv.counter != Moves.NONE:
 		said.append("counter: gives a blow caught from the front back at %d%%" % mv.answer_share)
 	elif most > 0:
 		said.append(("up to " if parts.size() > 1 or least < most else "") + percent(most))
@@ -106,6 +104,10 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 		said.append("then %s" % " or ".join(then))
 	elif mv.kind == Moves.Kind.SPECIAL and mv.next >= 0:
 		said.append("press again")
+	if mv.air >= 0:  # another move in the air, told only if it strikes harder or softer
+		var there: int = m.list[mv.air].hitboxes.reduce(func(a: int, h: Moves.Hitbox) -> int: return maxi(a, h.damage), 0)
+		if there > 0 and there != most:
+			said.append("in the air " + percent(there))
 	if mv.helpless:
 		said.append("helpless after")
 	elif mv.air_once:

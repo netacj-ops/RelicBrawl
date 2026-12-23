@@ -216,16 +216,16 @@
   "bair": {
    "file": "bair.png",
    "cell": [
-    54,
-    41
+    33,
+    49
    ],
    "anchor": [
-    72,
-    72
+    63,
+    52
    ],
-   "frames": 9,
+   "frames": 4,
    "ticks": 1,
-   "start": 3,
+   "start": 10,
    "zoom": 0.88
   },
   "uair": {
@@ -449,38 +449,6 @@
    "frames": 4,
    "ticks": 1,
    "start": 12,
-   "any": true,
-   "zoom": 0.88
-  },
-  "dspecial_hit": {
-   "file": "dspecial_hit.png",
-   "cell": [
-    49,
-    38
-   ],
-   "anchor": [
-    -35,
-    68
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 8,
-   "any": true,
-   "zoom": 0.88
-  },
-  "bow": {
-   "file": "bow.png",
-   "cell": [
-    57,
-    33
-   ],
-   "anchor": [
-    -27,
-    71
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 10,
    "any": true,
    "zoom": 0.88
   },

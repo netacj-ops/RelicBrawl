@@ -258,6 +258,7 @@ const CANCEL_DODGE_SPEED := 1339  # under this launch speed (2.5 u)
 # Hurtboxes (MVP §5), our pick: body, legs, head as ax, ay, bx, by in px from the feet (x forward), then the radius.
 const HURT_STAND: Array[int] = [0, -14, 0, -26, 0, -7, 0, -14, 0, -26, 0, -33, 7]
 const HURT_CROUCH: Array[int] = [0, -11, 0, -20, 0, -7, 0, -11, 0, -20, 0, -25, 7]
+const HURT_SLIDE: Array[int] = [-2, -9, -2, -10, 0, -7, 14, -7, -2, -10, -3, -12, 7]  # Moves.Move.flat: he sits, his legs ahead
 const HURT_LIE: Array[int] = [-9, -6, 4, -6, 4, -6, 15, -6, -17, -6, -9, -6, 6]
 const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of the body (our pick)
 
@@ -655,7 +656,7 @@ func charging() -> bool:
 func hurtboxes() -> Array[PackedInt32Array]:
 	var p: Array[int] = HURT_STAND
 	if state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
-		p = HURT_CROUCH
+		p = HURT_SLIDE if move >= 0 and attacking() and _moves.get_move(move).flat else HURT_CROUCH
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE
 	var status: int = 2 if intangible() else (1 if invincible() else 0)

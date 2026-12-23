@@ -1062,7 +1062,7 @@ func _show_fighters() -> void:
 				props[i].queue_free()
 				props[i] = null
 		if props[i] == null:  # looked at each match: the Shaolin's hang on who else is in it (null for most, at no cost)
-			props[i] = FighterProps.make(frames[i], sim.fighter_names)
+			props[i] = FighterProps.make(frames[i])
 			if props[i] != null:
 				props[i].set_light(StageView.info(stage_id).get("light", {}))
 				add_child(props[i])
