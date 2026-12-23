@@ -897,6 +897,8 @@ func _stool_target(i: int) -> int:
 			continue
 		if g.state == Fighter.State.LEDGE_HANG or g.state == Fighter.State.LEDGE_CLIMB or g.state == Fighter.State.LEDGE_ROLL:
 			continue  # no endless jumps over a ledge-trapped fighter (attack audit #8)
+		if absi(f.x - g.x) >= near:  # the last test below, first: it fails nearly always and needs no hurtboxes built
+			continue
 		var top: int = g.y
 		for hurt in g.hurtboxes():  # the top of his body in its posture: a lying fighter's is 12 px up (audit #9)
 			top = mini(top, mini(hurt[1], hurt[3]) - hurt[4])
