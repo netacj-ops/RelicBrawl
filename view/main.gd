@@ -1785,7 +1785,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			return ["grab_pull", t, face, false] if t < _len(i, "grab_pull") else ["grab_hold", t - _len(i, "grab_pull"), face, false]
 		S.GRAB_HOLD, S.GRAB_PUMMEL:
 			if _has(i, "grab_hold"):
-				return ["grab_pummel", minf(t, _len(i, "grab_pummel") - 1), face, false] if f.state == S.GRAB_PUMMEL else ["grab_hold", 0.0, face, false]
+				return ["grab_pummel", minf(t, _len(i, "grab_pummel") - 1), face, false] if f.state == S.GRAB_PUMMEL else ["grab_hold", t, face, false]
 			return ["jab1", float(mini(5 + (f.state_frame if f.state == S.GRAB_PUMMEL else 0), _len(i, "jab1") - 1)), face, false]
 		S.THROW:
 			var drawn: String = ["throw_f", "throw_b", "throw_u", "throw_d"][f.grab_kind]

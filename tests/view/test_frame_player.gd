@@ -334,7 +334,7 @@ func test_grabs_throws_and_footstools_show_their_drawings() -> void:
 		assert_eq(a.slice(0, 2), [["grab", "grab_dash", "grab_pivot"][k], 3.0])
 		assert_eq(a[2], -f.facing if k == 2 else f.facing, "the pivot grab is drawn turned")
 	f.state = S.GRAB_HOLD
-	assert_eq(game._anim(0, f)[0], "grab_hold")
+	assert_eq(game._anim(0, f).slice(0, 2), ["grab_hold", 3.0], "a hold of more than one drawing moves")
 	f.state = S.GRAB_PUMMEL
 	assert_eq(game._anim(0, f).slice(0, 2), ["grab_pummel", 3.0])
 	f.state = S.THROW
