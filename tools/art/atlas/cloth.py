@@ -7,6 +7,7 @@ cloth and lies in a patch `thick` px across, from there the mark spreads `grow` 
 `skin` is the same for what must stay. `piece`: what dark lines close in goes whole or not at all.
 `learnt`: where no such rule holds, a small network taught on some 60 of his drawings, coloured in by hand, says it px by px
 from what lies around each (near()); it was taught turned to all four sides, for his rolls.
+`gold`: what turns to gold (his steel fittings) in the same way, alpha 253, the second colour of a line in ALTS.
 A new fighter: measure his cloth, skin and leather (hue in degrees, fullness, brightness), write his line in WORN, look
 at all his drawings, then "cloth" and three colours in ALTS."""
 import json
@@ -18,6 +19,7 @@ from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parents[3]
 MARK = 254
+GOLD = 253
 BLOCK = np.ones((3, 3))
 # hue from, to, fullness from, to, brightness from, to
 WORN = {
@@ -25,6 +27,8 @@ WORN = {
     "knight": dict(seed=(18, 60, .105, .5, .42, 1.01), body=(10, 60, .105, .55, .40, 1.01), thick=3, grow=5, least=6),  # his surcoat
     "chief": dict(learnt="chief_cloth.npz"),  # his vest, flaps and leggings; his boots are the same buckskin, so no rule of colour parts them
     "huscarl": dict(learnt="huscarl_cloth.npz", may=(-181, 181, -1, .62, .055, .34)),  # his cloak, near black
+    "shinobi": dict(learnt="shinobi_cloth.npz", may=(-181, 181, -1, .75, .045, .34), trim=True,  # his suit
+                    gold=dict(learnt="shinobi_gold.npz", may=(-181, 181, -1, .36, .27, 1.01), least=6)),
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -151,12 +155,31 @@ def learnt(solid, rgb, h, s, v, w):
         votes = votes + (a @ net["e%d" % i] + net["f%d" % i])[:, 0] / 3
     field = np.zeros(may.shape, np.float32)
     field[may] = np.clip(votes, -6, 6)
-    m = at_least(may & (nd.gaussian_filter(field, 1.) > 0), 25)
+    m = at_least(may & (nd.gaussian_filter(field, 1.) > 0), w.get("least", 25))
     lab, n = nd.label(may & ~m)  # a speck left in the cloth
     ring = nd.grey_dilation(lab, footprint=BLOCK) * (lab == 0) * may
     count = np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
     share = np.bincount(ring.ravel(), m.ravel(), n + 1) / count
-    return m | ((lab > 0) & (share[lab] > .9) & (count[lab] > 5) & (np.bincount(lab.ravel())[lab] < 15))
+    m = m | ((lab > 0) & (share[lab] > .9) & (count[lab] > 5) & (np.bincount(lab.ravel())[lab] < 15))
+    return trimmed(solid, rgb, h, s, v, m) if "trim" in w else m
+
+
+def trimmed(solid, rgb, h, s, v, m):
+    """The Shinobi's suit: up to the belt along its folds, and off his skin, his eyes and the chain before it."""
+    lit = solid & (v > .115) & (v < .34)
+    n = np.maximum(nd.uniform_filter(lit * 1., 5), 1e-6)
+    top, low, r, b = [nd.uniform_filter(np.where(lit, a, 0), 5) / n for a in (v, rgb.min(-1), rgb[..., 0], rgb[..., 2])]
+    fold = lit & (((h > -70) & (h < 115)) | (s < .07)) & (s < .16) & (r - b > .004) & ((top - low) / np.maximum(top, .01) < .135)
+    m = nd.binary_dilation(m, BLOCK, iterations=12, mask=m | fold)
+    m |= nd.binary_closing(m, BLOCK) & solid & (v > .09) & (v < .34) & ~((h < -70) & (s > .12))
+    skin = solid & (h > -25) & (h < 35) & (s > .3) & (v > .2)
+    m &= ~nd.binary_closing(np.pad(skin, 3), BLOCK, iterations=2)[3:-3, 3:-3]  # his eyes lie between skin
+    steel = solid & (v > .36) & (s < .3)
+    m &= ~(nd.binary_dilation(steel, BLOCK) & (v > .22) & ~within(h, s, v, (40, 115, -1, 1.01, .2, .3)))
+    lab, n = nd.label(m, BLOCK)  # a small patch with steel round it is the sickle's blade, as dark as his suit
+    ring = nd.grey_dilation(lab, size=(5, 5)) * (lab == 0) * solid
+    share = np.bincount(ring.ravel(), steel.ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
+    return m & ~((np.bincount(lab.ravel())[lab] < 110) & (share[lab] > .2))
 
 
 def sticks(m, h, hue):
@@ -191,16 +214,20 @@ def drawings(fighter):
 
 def mark(fighter, check=False):
     stale = 0
+    worn = WORN[fighter]
     for file, rects in sorted(drawings(fighter).items()):
         im = Image.open(file)
         assert im.mode == "RGBA", file
         a = np.array(im)
         was = a.copy()
-        a[..., 3][a[..., 3] == MARK] = 255
+        a[..., 3][(a[..., 3] == MARK) | ((a[..., 3] == GOLD) & ("gold" in worn))] = 255
         for x, y, w, h in sorted(rects):
             cell = a[y:y + h, x:x + w]
-            on = cloth(cell, WORN[fighter])
+            on = cloth(cell, worn)
+            gold = cloth(cell, worn["gold"]) if "gold" in worn else None
             cell[..., 3][on] = MARK
+            if gold is not None:
+                cell[..., 3][gold] = GOLD
         if (a != was).any():
             stale += 1
             if not check:

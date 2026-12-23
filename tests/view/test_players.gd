@@ -151,6 +151,20 @@ func test_his_figure_on_the_select_wears_it() -> void:
 	assert_eq(m.get_shader_parameter("alt_cloth"), 0.0, "back to the first: as drawn")
 
 
+func test_the_shinobi_has_six_colours_and_his_steel_turns_to_gold() -> void:
+	assert_eq([Main.alt_count("shinobi"), Main.alt_count("gladiator"), Main.alt_count("nobody")], [6, 4, 4])
+	assert_eq(Main.alt_look("gladiator", 4), {}, "no white for him")
+	_select(["shinobi", "gladiator", "gladiator", "gladiator"])
+	_tap(0, ATTACK)
+	var m := screen._previews[0].body.material as ShaderMaterial
+	assert_false(m.get_shader_parameter("alt_gold"), "as drawn")
+	_tap(0, InputFrame.pack(0, LEFT, 0))
+	assert_eq(FighterSelect.alts[0], 5, "one back from the first is the last, gold")
+	assert_true(m.get_shader_parameter("alt_gold"))
+	_tap(0, InputFrame.pack(0, RIGHT, 0))
+	assert_false(m.get_shader_parameter("alt_gold"), "as drawn again")
+
+
 func test_the_fight_and_the_versus_screen_wear_the_picked_colour() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.sim = Sim.new(4, 1, 3)
