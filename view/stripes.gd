@@ -55,21 +55,30 @@ func show_on(drawing: String) -> void:
 		s.offset = Vector2(r[4], r[5])
 		s.material = _spend if going else _lit[k] if not _lit.is_empty() else null
 		if going:
-			_spend.set_shader_parameter("glow", LIT.lerp(GOLD, clampf((_age - 4) / 5.0, 0.0, 1.0)))
-			_spend.set_shader_parameter("share", minf(_age / 4.0, 1.0))
-			_spend.set_shader_parameter("stay", clampf((SPENT - _age) / 13.0, 0.0, 1.0))
+			go(_spend, _age)
 		elif not _lit.is_empty():
 			_lit[k].set_shader_parameter("ground", s.region_rect.position - s.offset)
 
 
-## The light his body has, without its bright edge and the shadow under his feet.
+## How a used one looks `age` frames on.
+static func go(spend: ShaderMaterial, age: int) -> void:
+	spend.set_shader_parameter("glow", LIT.lerp(GOLD, clampf((age - 4) / 5.0, 0.0, 1.0)))
+	spend.set_shader_parameter("share", minf(age / 4.0, 1.0))
+	spend.set_shader_parameter("stay", clampf((SPENT - age) / 13.0, 0.0, 1.0))
+
+
 func set_light(body: ShaderMaterial) -> void:
 	_lit.clear()
 	for k in ALL:
-		var m: ShaderMaterial = body.duplicate()
-		m.set_shader_parameter("rim_strength", 0.0)
-		m.set_shader_parameter("contact", 0.0)
-		_lit.append(m)
+		_lit.append(lit(body))
+
+
+## The light his body has, without its bright edge and the shadow under his feet.
+static func lit(body: ShaderMaterial) -> ShaderMaterial:
+	var m: ShaderMaterial = body.duplicate()
+	m.set_shader_parameter("rim_strength", 0.0)
+	m.set_shader_parameter("contact", 0.0)
+	return m
 
 
 func set_sunk(deep: float) -> void:

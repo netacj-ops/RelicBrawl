@@ -10,13 +10,13 @@
 	"piece_fade_s": 2.0,
 	"stages": {"colosseum": "colosseum", "swamp": "swamp"},
 	"states": {
-		"menu": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": -1.5}},
-		"select": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": -1.5}},
+		"menu": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}},
+		"select": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}},
 		"fight_start": {"piece": "piano_cello_sample", "fade_s": 2.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_ostinato": 0.0, "theme": -9.0}},
 		"close": {"piece": "piano_cello_sample", "fade_s": 3.0, "levels": {"drone": 0.0, "piano": 0.0, "cello_ostinato": 0.0, "tension": "intensity", "theme": -9.0}},
 		"last_stock": {"piece": "piano_cello_sample", "fade_s": 3.0, "levels": {"drone": -6.0, "piano": -10.0, "cello_lament": 0.0, "tension": 0.0, "theme": -9.0},
 			"levels_follow": {"drone": -3.0, "piano": -10.0, "cello_lament": 3.0, "tension": 6.0, "theme": -7.0}},
-		"results": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": -1.5}}
+		"results": {"piece": "main_theme", "fade_s": 2.0, "levels": {"full": 3.2}}
 	},
 	"tension_db": [-12.0, -3.0],
 	"tension_db_follow": [-6.0, 6.0],

@@ -6,6 +6,7 @@ Checked: the render is the approved mix, its length is the piece's, its loop sea
 Needs ffmpeg, numpy, scipy, soundfile and pyloudnorm, about 10 minutes.
 bash D:/RelicBrawl-work/music/render_queue.sh python tools/art/music/make_theme.py [quality]
 """
+raise SystemExit("this is the theme as it was until 23 Dec 2026; the one with the war drums comes from D:/RelicBrawl-work/music/theme/final/blood_drums2/round2.py and final.py")
 import runpy
 import subprocess
 import sys
