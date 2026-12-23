@@ -47,8 +47,9 @@ const LEAN := Vector2i(60, 110)  # px: he leans on his axe while the other one c
 const GATE := Vector2i(43, 78)  # px: the Shaolin's golden ghosts shove hardest here
 const SLIDE := Vector2i(45, 110)  # px: his slide along the floor finds its man here,
 const SLIDE_KICK := 70  # and the kick after it this far on
-const BREATHE_FROM := 130  # px: he takes his breaths while the other one is this far away,
-const BREATHE_TO := 75     # and gets up, keeping them, when he is this near
+const WHIRL := Vector2i(45, 130)  # px: from here he gathers for the whirl,
+const WHIRL_GO := 70       # and lets go when the other one is this near
+const WHIRL_EDGE := 26     # px short of the floor's end he turns it round
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
 const STRONG := 70  # tenths of a %: a blow worth the counter
@@ -311,7 +312,8 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return _dodge(st, f, a, dice) if press else N
 	if f.state == S.SHIELD and threat and dice < 6 and f.state_frame >= Fighter.SHIELD_MIN and _hit_in(a) in [1, 2, 3]:
 		return N  # sometimes a parry: let go just before his hitbox comes, so it lands in the drop's first frames
-	if f.state == S.SHIELD and threat and (a.hit_mask >> me) & 1 == 0 and not a.charging():  # not through a charge (#27)
+	if f.state == S.SHIELD and threat and (a.hit_mask >> me) & 1 == 0 and not a.charging() \
+			and not (a.state == S.SPECIAL and a.state_frame == a._now().hold_at):  # not through a charge (#27)
 		return InputFrame.pack(InputFrame.SHIELD, 0, 0)  # kept up until his move has come: let go at once, it is hit in the drop
 	var lag: int = _lag(t) if t.x >= st.floor_left and t.x <= st.floor_right else 0  # never punished off the stage
 	if f.shielding() and lag > 0 and absi(dx) <= reach and absi(dy) <= 30 and sure:  # decision 164: out of shield
@@ -796,9 +798,9 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
 	var throws: Moves.Move = _special(f, 0)
-	if throws != null and throws.hold_store > 0:
-		var full: bool = f.breath >= throws.hold_store
-		if f.shot == 0 and (d >= BREATHE_FROM and not full or (d <= _far(throws) and full and dice < 45 and not t.shielding())):
+	if throws != null and throws.whirl_to >= 0:  # five a life: seldom, and more seldom the fewer are left; the last one for a foe it can finish
+		if (f.charges > 0 and f.ground >= 0 and t.ground >= 0 and d >= WHIRL.x and d <= WHIRL.y and room >= d + WHIRL_EDGE and not t.shielding()
+				and dice < 4 + 3 * f.charges and (f.charges > 1 or t.percent >= 100000)):
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 		var over: Moves.Move = _special(f, 1)
 		if over != null and not over.hitboxes.is_empty() and dice >= 50 and dice < 62 and d >= GATE.x and d <= GATE.y and not t.shielding() and t.ground >= 0:
@@ -830,11 +832,15 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var ahead: int = (t.x - f.x) * f.facing / SUB
-	if mv.hold_store > 0:  # his breaths: a full one is kept, or struck with if the other one stands there
-		var in_reach: bool = ahead >= 0 and ahead <= _far(mv) and not t.intangible()
-		if f.state_frame > mv.hold_at + 1 or in_reach:
-			return N
-		return InputFrame.pack(InputFrame.SHIELD if f.charge > 0 and (f.charge >= mv.hold_store or absi(ahead) < BREATHE_TO) else InputFrame.SPECIAL, 0, 0)
+	if mv.whirl_to >= 0 and f.state_frame <= mv.hold_at + 1:  # gathering: full, or until the other one is near
+		return InputFrame.pack(InputFrame.SPECIAL if f.charge < mv.whirl_full and (absi(ahead) > WHIRL_GO or t.intangible()) else 0, 0, 0)
+	if f.whirling():  # after the other one, up to him if he is higher, and never off the floor
+		var way: int = signi(t.x - f.x) if absi(ahead) > 6 else f.facing
+		var brink: int = (st.floor_right - f.x if way > 0 else f.x - st.floor_left) / SUB
+		if brink < WHIRL_EDGE:
+			way = home
+		var up: bool = brink >= WHIRL_EDGE and t.y < f.y - 26 * SUB and absi(ahead) < 40 and f.vy >= 0 and f.state_frame % 2 == 0
+		return InputFrame.pack(InputFrame.SPECIAL if up else 0, 127 * way, 0)
 	if mv.next >= 0:  # the slide: the kick, if it finds him and comes down on the floor
 		var end: int = f.x + f.facing * SLIDE_KICK * SUB
 		var kick: bool = ahead > 0 and ahead <= SLIDE_KICK and not t.shielding() and not t.intangible() and end >= st.floor_left and end <= st.floor_right

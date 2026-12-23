@@ -50,7 +50,9 @@ func _slide(sim: Sim, again := -1, other := N, each := Callable()) -> Dictionary
 		if _name(f) != "" and (out.names.is_empty() or out.names[-1] != _name(f)):
 			out.names.append(_name(f))
 		out.top = mini(out.top, f.y)
-		if out.blocks > 0 and out.foe_free < 0 and g.state != S.SHIELD_STUN and g.hitlag == 0:
+		if k == 0 or g.state == S.SHIELD_STUN or g.hitlag > 0:
+			out.foe_free = -1
+		elif out.blocks > 0 and out.foe_free < 0 and g.state != S.SHIELD_STUN and g.hitlag == 0:
 			out.foe_free = k
 		if each.is_valid():
 			each.call(f)
@@ -111,7 +113,7 @@ func test_he_strikes_once_and_stays_behind_him() -> void:
 ## On a shield he stops in front of it; both ways he can be punished.
 func test_a_shield_stops_him() -> void:
 	for foe: String in Sim.fighter_list():
-		for row: Array in [[-1, 1, 11, 17], [14, 2, 7, 13]]:  # no second press; pressed: blows on the shield, frames he is behind
+		for row: Array in [[-1, 1, 12, 16], [14, 2, 8, 12]]:  # no second press; pressed: blows on the shield, frames he is behind
 			var sim := _sim(150, 200, "", foe)
 			var g: Fighter = sim.fighters[1]
 			g.state = S.SHIELD
@@ -119,9 +121,7 @@ func test_a_shield_stops_him() -> void:
 			var r := _slide(sim, row[0], _in(InputFrame.SHIELD), func(f: Fighter) -> void: past[0] = past[0] or f.x > g.x)
 			assert_eq([r.blocks, r.hits], [row[1], []], "%s %s" % [foe, r.names])
 			assert_false(past[0], "through a shield")
-			if row[0] < 0:
-				assert_between(r.free - r.foe_free, row[2], row[3], "%s, behind" % foe)
-			gut.p("%s press %d: free %d, foe free after the first %d, %s" % [foe, row[0], r.free, r.foe_free, r.names])
+			assert_between(r.free - r.foe_free, row[2], row[3], "%s, behind, press %d" % [foe, row[0]])
 
 
 ## The slide never leaves its floor, whichever end and whichever floor; the kick may.
@@ -172,7 +172,7 @@ func test_the_kick_is_low_and_lands() -> void:
 ## What flies at his head goes over him; it hits him where he stands.
 func test_he_slides_under_a_thrown_axe() -> void:
 	for low: bool in [false, true]:
-		var sim := _sim(150, 250, "", "chief")
+		var sim := _sim(150, 245, "", "chief")
 		var f: Fighter = sim.fighters[0]
 		sim.fighters[1].shot = 0
 		sim.step(PackedInt32Array([N, _in(SP)]))
@@ -183,13 +183,15 @@ func test_he_slides_under_a_thrown_axe() -> void:
 		assert_eq(f.percent > 0, not low)
 
 
-## Struck in the slide he flies as from anywhere, and nothing of it is left.
-func test_a_low_blow_ends_the_slide() -> void:
-	var sim := _sim(180, 220)
+## Struck in the slide, here by a kick from the air, he flies as from anywhere, and nothing of it is left. (Two low blows on the ground clank.)
+func test_a_blow_ends_the_slide() -> void:
+	var sim := _sim(180, 215)
 	var f: Fighter = sim.fighters[0]
-	sim.fighters[1]._start_attack(Moves.id_of("ftilt"), -1)
+	_up(sim.fighters[1], 12)
+	sim.fighters[1]._start_attack(Moves.id_of("nair"), -1)
+	sim.fighters[1].invincibility = 60  # he is not to be struck first
 	for k in 40:
-		sim.step(PackedInt32Array([_in(SP, 0, 127) if k == 6 else N, N]))  # before his own blow is out
+		sim.step(PackedInt32Array([_in(SP, 0, 127) if k == 0 else N, N]))
 		if f.percent > 0:
 			break
 	assert_gt(f.percent, 0)
@@ -271,8 +273,8 @@ func test_the_dive_into_the_wall_ends() -> void:
 	var sim := _sim()
 	var f: Fighter = sim.fighters[0]
 	sim.fighters[1].x = 240 * SUB
-	f.x = sim.stage.ledge_x(0) - 12 * SUB  # from 30 px lower down it is his end
-	f.y += 5 * SUB
+	f.x = sim.stage.ledge_x(0) - 12 * SUB
+	f.y += 12 * SUB
 	f.ground = -1
 	f.state = S.AIR
 	var r := _slide(sim)

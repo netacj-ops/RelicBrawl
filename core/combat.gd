@@ -92,6 +92,8 @@ static func set_knockback(set_kb: int, kbg: int, bkb: int, crouch: bool, t: Tuni
 
 ## The hit path's knockback: the hitbox's set knockback if it has one, else knockback(). d: kb_damage.
 static func hit_knockback(h: Moves.Hitbox, p: int, d: int, crouch: bool, rage: int, t: Tuning) -> int:
+	if h.steady:
+		return h.bkb * 1000
 	if h.set_kb > 0:
 		return set_knockback(h.set_kb, h.kbg, h.bkb, crouch, t)
 	return knockback(p, d, h.kbg, h.bkb, crouch, rage, t)

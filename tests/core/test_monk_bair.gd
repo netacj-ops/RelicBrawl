@@ -57,15 +57,15 @@ func test_it_reaches_behind_him_and_not_ahead() -> void:
 	assert_true(_kick(1, -24).is_empty(), "in front of him")
 
 
-## A short hop, the kick on its way down: it hits whoever stands behind him. On the way up the foot passes over a stander.
+## Kicked at the top of a short hop it comes down on whoever stands behind him. (On the way up the foot passes over his head.)
 func test_a_short_hop_kick_hits_a_standing_fighter() -> void:
 	for foe: String in Sim.fighter_list():
 		for gap: int in [20, 34]:
 			var sim := _sim(gap, foe)
 			var hits := PackedStringArray()
 			for i in 60:
-				var press: int = InputFrame.JUMP if i == 0 else (InputFrame.ATTACK if i == 22 else 0)
-				sim.step(PackedInt32Array([InputFrame.pack(press, -127 if i == 22 else 0, 0), N]))
+				var press: int = InputFrame.JUMP if i == 0 else (InputFrame.ATTACK if i == 20 else 0)
+				sim.step(PackedInt32Array([InputFrame.pack(press, -127 if i == 20 else 0, 0), N]))
 				for e in sim.events:
 					if e.type == "hit" and e.attacker == 0:
 						hits.append(Moves.NAMES[e.move])

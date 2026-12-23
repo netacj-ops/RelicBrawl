@@ -30,6 +30,8 @@ static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
 var bright := 0.0  # 0 to 1: how bright the map is, by its light: the aura is a touch clearer there
+var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is the entry "<move>_back"
+var slash_fade := 1.0  # the fight sets it before play(): how strong both show
 var body: Sprite2D = self  # draws his frame: this node, or a child at `zoom` when he has sheets
 var _zoom := 1.0
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
@@ -79,6 +81,10 @@ func _init(warrior: String) -> void:
 	slash.region_enabled = true
 	slash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(slash)  # drawn after him: over his frame, and under the effects (a higher z_index)
+	if body != self and _slashes.keys().any(func(k: String) -> bool: return k.ends_with("_back")):
+		back = slash.duplicate()
+		add_child(back)
+		move_child(back, 0)
 
 
 ## One fighter's manifest and slash list, read once; his strips and slash sheets load as they are first shown
@@ -203,6 +209,8 @@ static func load_strip(dir: String, man: Dictionary, anim: String) -> Variant:
 func _process(_delta: float) -> void:
 	if slash != null and slash_untinted:
 		slash.modulate = Color(_undo(modulate.r), _undo(modulate.g), _undo(modulate.b), _undo(modulate.a))
+		if back != null:
+			back.modulate = slash.modulate
 
 
 static func _undo(v: float) -> float:
@@ -222,6 +230,9 @@ func set_light(light: Dictionary) -> void:
 		s.shader = SHARP
 		slash.material = s
 		slash.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if back != null:
+			back.material = s
+			back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var m := ShaderMaterial.new()
 	m.shader = LIGHT
 	for key: String in light:
@@ -308,20 +319,29 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
-	if slash != null:  # a move's slash: one cell every `ticks` game frames from state_frame `start`
-		var s: Dictionary = _slashes.get(slash_key, _slashes.get(anim, {}))
-		var st: int = slash_t if slash_t >= 0 else t
-		var k: int = st - int(s.get("start", 0))
-		slash.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.frames) * int(s.ticks) \
-				and st >= int(TRAIL_FROM.get("%s/%s" % [_folder, anim], 0))
-		if slash.visible:
-			slash.texture = _slash_tex(s)
-			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
-			slash.scale = Vector2.ONE * float(s.get("zoom", 1.0))  # view px a sheet px
-			var n := k / int(s.ticks)
-			var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
-			slash.region_rect = Rect2(n % cols * float(s.cell[0]), n / cols * float(s.cell[1]), float(s.cell[0]), float(s.cell[1]))
+	if back != null:
+		_show_slash(back, _slashes.get(anim + "_back", {}), anim, t, charging, with_slash)
+	if slash != null:
+		_show_slash(slash, _slashes.get(slash_key, _slashes.get(anim, {})), anim, slash_t if slash_t >= 0 else t, charging, with_slash)
 	return true
+
+
+## A move's slash on its sprite: one cell every `ticks` game frames from state_frame `start`. With a "len" it shows that many
+## frames, its last "loop" cells over and over.
+func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging: bool, with_slash: bool) -> void:
+	var k: int = st - int(s.get("start", 0))
+	node.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.get("len", int(s.get("frames", 0)) * int(s.get("ticks", 1)))) \
+			and st >= int(TRAIL_FROM.get("%s/%s" % [_folder, anim], 0))
+	if node.visible:
+		node.texture = _slash_tex(s)
+		node.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
+		node.scale = Vector2.ONE * float(s.get("zoom", 1.0))  # view px a sheet px
+		var n := k / int(s.ticks)
+		if n >= int(s.frames):
+			n = int(s.frames) - int(s.loop) + (n - int(s.frames)) % int(s.loop)
+		node.self_modulate.a = slash_fade
+		var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
+		node.region_rect = Rect2(n % cols * float(s.cell[0]), n / cols * float(s.cell[1]), float(s.cell[0]), float(s.cell[1]))
 
 
 ## The charge tremble: 1 px right for two frames, then left for two. DollPlayer uses the same.

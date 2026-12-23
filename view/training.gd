@@ -40,6 +40,7 @@ static var frame_step := false  # the fight stands; step() lets one frame throug
 static var combo_on := true
 static var inputs_on := false
 static var line_on := false
+static var charges_on := false  # the Shaolin's whirls cost no charge
 static var combo := 0  # hits in the running combo
 static var combo_damage := 0  # thousandths of a %, as the events and Fighter.percent
 static var last_hit := 0  # the same
@@ -77,6 +78,7 @@ static func leave() -> int:
 	combo_on = true
 	inputs_on = false
 	line_on = false
+	charges_on = false
 	for row: Array in BOT_ROWS:
 		if bot.get(row[1]) != null:
 			bot.set(row[1], 0)
@@ -118,6 +120,9 @@ static func dummy_modes() -> Array:
 
 ## Before a step: every dummy (all but player 1, a person's too) who stands idle is put back to the damage picked.
 static func hold_damage(sim: Sim) -> void:
+	if on and charges_on:
+		for f in sim.fighters:
+			f.charges = Fighter.CHARGES
 	if not on or damage < 0:
 		return
 	for i in range(1, sim.fighters.size()):
@@ -314,6 +319,7 @@ static func rows(mode: Array[int], set_mode: Callable, main: Node) -> Array:
 	out.append(_switch("Combo counter", func() -> bool: return combo_on, func(v: bool) -> void: combo_on = v, ["on", "off"]))
 	out.append(_switch("Inputs", func() -> bool: return inputs_on, func(v: bool) -> void: inputs_on = v))
 	out.append(_switch("Launch line", func() -> bool: return line_on, func(v: bool) -> void: line_on = v))
+	out.append(_switch("Endless whirls", func() -> bool: return charges_on, func(v: bool) -> void: charges_on = v))
 	out.append(_switch("Hit areas", func() -> bool: return boxes, func(v: bool) -> void: boxes = v))
 	return out
 

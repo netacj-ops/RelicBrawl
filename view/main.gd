@@ -1560,6 +1560,14 @@ static func trail_frame(f: Fighter) -> int:
 	return f.state_frame + f.delay if f.state_frame + f.delay < mv.rehit[0] else -2
 
 
+## How strong the light round a whirl shows: it comes in five frames and goes in five after the last blow. 1 beside a whirl.
+static func whirl_light(f: Fighter) -> float:
+	var mv: Moves.Move = f._now() if f.state == S.SPECIAL else null
+	if mv == null or mv.whirl_to < 0 or f.state_frame <= mv.hold_at:
+		return 1.0
+	return clampf(minf((f.state_frame - mv.hold_at) / 5.0, (mv.whirl_to + 7 - f.state_frame) / 5.0), 0.0, 1.0)
+
+
 ## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
 func _walk_name(i: int, f: Fighter) -> String:
 	var v: int = absi(f.vx)
@@ -1688,8 +1696,9 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip + "_charge", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
 				return [strip + "_hold", float(f.charge), face, false]
-			if f.state == S.SPECIAL and mv.shot_held > 0 and f.charge >= mv.shot_held and _has(i, strip + "_full"):
-				return [strip + "_full", t, face, false]
+			if f.whirling():
+				var n: int = f.state_frame - mv.hold_at - 1
+				return [strip, float(mv.hold_at + 1 + (n if f.charge * 2 >= mv.whirl_full else n * 2 / 3)), face, false]  # a short one turns slower
 			if f.state == S.SPECIAL and f.hit_mask & Fighter.LANDED != 0 and _has(i, strip + "_hit"):
 				return [strip + "_hit", t, face, false]
 			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
@@ -1898,6 +1907,7 @@ func _place(i: int) -> void:
 			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
 		drawn.position = pos  # before play(): it adds the charge tremble
 		var trail := trail_frame(f)
+		drawn.slash_fade = whirl_light(f)
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
 				("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
