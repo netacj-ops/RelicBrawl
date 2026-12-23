@@ -239,6 +239,36 @@ func test_no_take_twice_in_a_row_and_the_shared_ranks_and_caps_hold() -> void:
 	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), int(Sfx.CAP.jump), "steps never pile up")
 
 
+## A KO into the screen and into the distance: their own sounds, the shared ones under them; as before without the files.
+func test_a_ko_at_the_screen_and_far_off_has_its_own_sounds() -> void:
+	var own := ["rush", "glass", "splash", "slide", "away", "far"]
+	for with: bool in [false, true]:
+		var fx := _effects("knight", [])
+		for slot: String in own if with else []:
+			fx.sound.takes["show_" + slot] = [_tone()]
+		var show: KoShow = autofree(KoShow.new())
+		show.fx = fx
+		var heard := func(kind: KoShow.Show) -> Array:
+			var sim := Sim.new(2)
+			var s := {show = kind, who = 1, f = 0, at = Vector2(120, 20), x = 0.25, y = 0.4, floor = INF, layers = Sfx.ko_layers([], 1), done = 0, to = 0.6, goal = Vector2.INF}
+			fx.heard.clear()
+			for k in 60:
+				sim.frame = k
+				show._sounds(s, sim)
+			return fx.heard.map(func(h: Array) -> Array: return [h[0], h[1]])
+		var screen: Array = heard.call(KoShow.Show.SCREEN)
+		var star: Array = heard.call(KoShow.Show.STAR)
+		if with:
+			assert_eq(screen.map(func(h: Array) -> String: return h[0]), ["ko", "show_rush", "ko_crowd", "show_glass", "body_fall", "show_splash", "show_slide", "ko_boom", "ko_chime"])
+			assert_eq(star.map(func(h: Array) -> String: return h[0]), ["ko", "show_away", "ko_crowd", "show_far"], "no chime")
+			assert_eq([screen[0][1], star[0][1]], [KoShow.UNDER_DB, KoShow.UNDER_DB], "the KO goes under them")
+		else:
+			var old: Array = screen.filter(func(h: Array) -> bool: return fx.sound.takes.has(h[0]))  # a slot with no takes is silent
+			assert_eq(old.slice(0, 5), [["ko", 0.0], ["whiff_heavy", 4.0], ["ko_crowd", 13.0], ["body_fall", 5.0], ["thump", 2.0]])
+			assert_has(star, ["ko_chime", 4.0])
+	assert_eq(["show_glass", "show_slide"].map(Sfx.like), ["ko_hit", ""])
+
+
 func test_the_music_steps_back_a_little_and_a_ko_still_ducks_it_more() -> void:
 	var m := Music.new()
 	add_child_autofree(m)
