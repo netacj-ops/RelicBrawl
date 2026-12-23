@@ -271,7 +271,7 @@
         {"from": 12, "to": 98, "vx": 0, "vy": 2176}
       ],
       "hitboxes": [
-        {"id": 0, "from": 9, "to": 9, "x": 8, "y": -38, "x2": 30, "y2": -55, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
+        {"id": 0, "from": 9, "to": 9, "x": 8, "y": -38, "x2": 23, "y2": -53, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
         {"id": 0, "from": 10, "to": 11, "x": 18, "y": -30, "x2": 33, "y2": -44, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
         {"id": 0, "from": 12, "to": 13, "x": 16, "y": -25, "x2": 35, "y2": -17, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
         {"id": 0, "from": 14, "to": 98, "x": 14, "y": -20, "x2": 30, "y2": -4, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []}
