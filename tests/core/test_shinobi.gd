@@ -223,6 +223,7 @@ func test_the_bomb_goes_off_on_a_foe_and_there_is_one() -> void:
 	assert_eq(_of(got[1], "bomb_burst").size(), 1)
 	assert_eq(_of(got[1], "hit").size(), 1)
 	assert_lt(got[0].size(), 60, "at his touch, not at the end of its fuse")
+	assert_eq(_of(got[1], "shot_hit").size(), 0, "the blast is seen to its end")
 	var sim := _sim("shinobi", 300)
 	_step(sim, _in(SP, 0, 100), 2)
 	_step(sim, N, 45)
