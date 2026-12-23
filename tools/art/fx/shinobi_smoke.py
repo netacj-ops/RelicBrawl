@@ -18,14 +18,16 @@ from shinobi_specials import RAW, cutout, shrink  # noqa: E402
 SMOKE = np.array([[74, 66, 88], [112, 102, 128], [152, 143, 166]])
 RED = [112, 40, 52]
 W, H = 1376, 768
+SQUARE = {"sm_dash": 10.7, "sm_dodge": 11}  # px of the picture a drawn square is wide
+DASH = 32  # art px the dash's threads reach behind him
 # name: file, the boxes of its stages, how high the tallest is in art px, turn (degrees), stands on the floor
 ROWS = {
     "sm_heel": ("A1_smoulder", [(180, 0, 460, 330), (460, 0, 688, 330), (0, 345, 230, 730), (230, 345, 460, 730)], 30, 0, True),
     "sm_puff": ("W2_run_wisps", [(480, 0, 900, 384), (900, 0, W, 384), (0, 384, 480, H), (480, 384, 900, H)], 10, 0, False),
     "sm_fall": ("A5_fall_wisps", [(0, 0, 340, H), (340, 0, 690, H), (690, 0, 1030, H), (1030, 0, W, H)], 34, 0, True),
     "sm_land": ("A6_landing", [(0, 0, 540, 330), (580, 0, W, 330), (0, 345, 480, 735)], 17, 0, True),
-    "sm_dash": ("W3_dash_wisps", [(60, 40, 300, 340), (340, 40, 780, 340), (800, 40, 1290, 340), (60, 420, 660, 700), (720, 420, 900, 700)], 20, 0, False),
-    "sm_dodge": ("W7_dodge_wisps_white", [(100, 40, 360, 356), (540, 40, 880, 356), (1000, 20, 1300, 356), (80, 460, 370, 712), (550, 460, 800, 700)], 31, 0, True),
+    "sm_dash": ("W3_dash_wisps", [(60, 40, 300, 340), (340, 40, 780, 340), (800, 40, 1290, 340), (60, 420, 660, 700)], 20, 0, False),
+    "sm_dodge": ("W7_dodge_wisps", [(80, 0, 400, 360), (520, 0, 900, 360), (960, 0, 1300, 360), (80, 440, 380, 710), (520, 440, 800, 710)], 31, 0, True),
 }
 
 
@@ -57,12 +59,34 @@ def drawn(c):
     return c
 
 
-def white(file, box):
-    """As cutout(), from a white ground."""
-    a = np.asarray(Image.open(file).convert("RGB").crop(box)).astype(float)
-    on = a.min(-1) < 200
-    ys, xs = np.nonzero(on)
-    return np.dstack([a, on * 255])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+def squares(c, a):
+    """A picture drawn in squares of `a` px, one art px a square: each square's middle."""
+    y, x = (((np.arange(max(round(n / a), 1)) + .5) * n / max(round(n / a), 1)).astype(int) for n in c.shape[:2])
+    return c[y][:, x]
+
+
+def drift():
+    """The three threads of W5's first stage, each rising on its own, thin as it comes and as it goes, then again from below: it loops."""
+    whole = drawn(squares(cutout(RAW + "W5_fall_wisps.png", (0, 0, 330, H)), 21))
+    spots, n = nd.label(whole[..., 3], np.ones((3, 3)))
+    size = nd.sum(whole[..., 3] > 0, spots, range(1, n + 1))
+    big = np.argsort(-size)[:3]
+    x = np.array([m[1] for m in nd.center_of_mass(whole[..., 3], spots, range(1, n + 1))])
+    thread = np.r_[-1, np.abs(x[:, None] - x[big]).argmin(1)][spots]  # its loose squares go with the thread they stand over
+    cells = []
+    for n in range(6):
+        o = np.zeros((whole.shape[0] + 14, whole.shape[1] + 2, 4), "uint8")
+        for k in range(3):
+            age = (n - 2 * k) % 6
+            if age == 5:
+                continue
+            t = whole * (thread == k)[..., None].astype("uint8")
+            if age in (0, 4):
+                t[::2] = 0
+            y = 13 - 3 * age
+            o[y:y + len(t), 1:-1] = np.where(t[..., 3:] > 0, t, o[y:y + len(t), 1:-1])
+        cells.append(o)
+    return cells
 
 
 def main():
@@ -70,14 +94,16 @@ def main():
     for name, (file, boxes, high, turn, floor) in ROWS.items():
         cuts = []
         for l, t, r, b in boxes:
-            c = (white if "white" in file else cutout)(RAW + file + ".png", (l, t, r, b))
+            c = cutout(RAW + file + ".png", (l, t, r, b))
             if "dash" in file:                              # the threads spread away from him
                 c = c[:, ::-1]
             if "smoulder" in file:                          # without the line it stands on
                 c = c[:-8]
             cuts.append(np.rot90(c, turn // 90))
         f = high / max(c.shape[1 if turn else 0] for c in cuts)
-        cells = [(drawn if file[0] == "W" else thin)(shrink(c.copy(), f)) for c in cuts]
+        cells = [drawn(squares(c, SQUARE[name])) if name in SQUARE else (drawn if file[0] == "W" else thin)(shrink(c.copy(), f)) for c in cuts]
+        if "dash" in file:                                  # its loose ends end sooner, it is not squeezed
+            cells = [c[:, -DASH:] for c in cells]
         h, w = (max(c.shape[i] for c in cells) for i in (0, 1))
         out = []
         for c in cells:
@@ -87,6 +113,8 @@ def main():
             o[y + 1:y + 1 + c.shape[0], x + 1:x + 1 + c.shape[1]] = c
             out.append(o)
         man["fx"][name] = sheet(name, out, w if turn else w // 2 + 1, h if floor else h // 2 + 1)
+    cells = drift()
+    man["fx"]["sm_drift"] = sheet("sm_drift", cells, cells[0].shape[1] // 2, len(cells[0]) - 1)
     with open(OUT / "fx.json", "w", newline="\n") as o:
         json.dump(man, o, indent=1)
         o.write("\n")

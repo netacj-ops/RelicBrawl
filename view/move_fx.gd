@@ -160,15 +160,15 @@ func _shot(i: int, f: Fighter) -> void:
 			continue
 		var id := "%d/%s/%d" % [i, name, k]
 		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
-		if r.has("ticks") and not r.get("loop", false):
-			if was[0] != f.shot or was[1] > f.shot_age:
-				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id,
-					colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
-		elif r.has("roll"):
+		if r.has("roll"):
 			var turns: int = r.roll
 			var more: int = int(sheets[r.sheet].frames) / turns
 			var angle: float = f.shot_x / float(mv.bomb[5] * Fighter.SUB) / TAU * turns
 			_bursts.append({rule = r, at = here, side = 1, age = 0, who = -1, id = id, colour = Color.WHITE, frame = posmod(roundi(angle), turns) * more + f.shot_age / 2 % more})
+		elif r.has("ticks") and not r.get("loop", false):
+			if was[0] != f.shot or was[1] > f.shot_age:
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id,
+					colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
 		elif r.get("loop", false):
 			_bursts.append({rule = r, at = here, side = f.shot_dir, age = _clock % int(r.ticks[-1]), who = -1, id = id, colour = Color.WHITE})
 		else:
