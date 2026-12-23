@@ -106,6 +106,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	for i in player_count:
 		var f := Fighter.new()
 		f._moves = self.moves
+		f._arena = stage
 		var over := {}
 		if not names.is_empty():
 			var def: Dictionary = fighter_def(names[i])
@@ -116,6 +117,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 					loaded[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
 				f._moves = loaded[def.moves]
 				over = def.tuning
+				f._body = Boxes.of(names[i])
 		_overrides.append(over)
 		fighters.append(f)
 	apply_tuning()  # gives each fighter his _t, before spawn(), which reads it
@@ -898,7 +900,7 @@ func _stool_target(i: int) -> int:
 		if g.state == Fighter.State.LEDGE_HANG or g.state == Fighter.State.LEDGE_CLIMB or g.state == Fighter.State.LEDGE_ROLL:
 			continue  # no endless jumps over a ledge-trapped fighter (attack audit #8)
 		var top: int = g.y
-		for hurt in g.hurtboxes():  # the top of his body in its posture: a lying fighter's is 12 px up (audit #9)
+		for hurt in g.column():  # the top of his body in its posture: a lying fighter's is 12 px up (audit #9)
 			top = mini(top, mini(hurt[1], hurt[3]) - hurt[4])
 		if f.y <= top and f.y >= top - Fighter.STOOL_H * Fighter.SUB and absi(f.x - g.x) < near:
 			near = absi(f.x - g.x)
