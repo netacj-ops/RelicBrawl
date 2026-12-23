@@ -1,0 +1,55 @@
+# Four players online in headless Edge against a web build served on the same machine (handoff/online_check.sh). No sounds, no pictures, no upload, no deploy.
+name: webcheck
+on: {push: {branches: ['ci/webcheck']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, persist-credentials: false}
+      - run: echo "SHA=$(cat ci/sha)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ env.SHA }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ env.SHA }}', restore-keys: import2-4.7.2-}
+      - name: Godot and the web template
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          curl -fsSL --retry 3 -o godot.zip "$B/$GODOT.zip"; echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          time curl -fsSL --retry 3 -o t.tpz "$B/Godot_v4.7.2-stable_export_templates.tpz"
+          T=$HOME/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $T
+          unzip -q -j t.tpz 'templates/web_release.zip' 'templates/web_debug.zip' 'templates/version.txt' -d $T; rm t.tpz; ls -l $T
+      - name: Export
+        run: |
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          (cd game && time "../$GODOT" --headless --path . --import > ../import.log 2>&1; grep -c ERROR ../import.log || true)
+          # export_web.sh looks for Godot where Windows keeps it
+          export LOCALAPPDATA=$RUNNER_TEMP/la; P=$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe; mkdir -p $P
+          ln -s "$PWD/$GODOT" "$P/Godot_v4.7.2-stable_win64_console.exe"
+          cd game; time bash tools/net/export_web.sh out > ../export.log 2>&1 || { tail -40 ../export.log; exit 1; }
+          tail -5 ../export.log; ls out/pck | wc -l; du -sh out
+      - name: Check
+        run: |
+          export PATH=$(ls -d /opt/hostedtoolcache/node/2[2-9]*/x64/bin | tail -1):$PATH; mkdir -p r
+          python3 game/tools/net/serve_web.py 8775 game/out > /dev/null 2>&1 & sleep 2
+          sed -e 's#"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"#"/usr/bin/microsoft-edge"#; s#"--headless=new",#"--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",#' game/tools/net/two_tab_test.mjs > gate.mjs
+          sed -i "s/picks.every((p) => p === want)/picks.every((p) => p === picks[0] \&\& p.split(',').sort().join() === want.split(',').sort().join())/" gate.mjs   # who joins first sits first
+          grep -q 'GRID = .*shinobi' gate.mjs || sed -i 's/const GRID = {/const GRID = { shinobi: 6,/' gate.mjs
+          grep -q /usr/bin/microsoft-edge gate.mjs; grep -q no-sandbox gate.mjs
+          NET=60,30,5 SPECIALS=1 FIGHTER=$(cat ci/fighters) timeout 330 node gate.mjs http://127.0.0.1:8775/index.html 60 4 drop 2>&1 | tee r/four.txt
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: webcheck, path: r, retention-days: 1}
