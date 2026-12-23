@@ -2334,4 +2334,4 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 ## The Knight's dazed, shield break, win, knocked down, grab and throw drawings (2026-12-23)
 
-`dizzy`, `shield_break`, `victory`, `taunt`, `knockdown`, `down_wait`, `grab` and `throw_f/b/u/d` in `art/frames/knight/`: **AI art**, 45 drawings, 23 December 2026, Google Gemini, each from his approved look and the move's old drawing (order: `redesigns/knight_more/ORDERS.md`; raws `C:/RelicBrawl-work2/knight_more/raw/`, log `LOG.md` beside it). Cut and sized by his helm with `C:/RelicBrawl-work2/knight_more/men.py` and `build.py`, then `tools/art/atlas/fine.py`.
+`dizzy`, `shield_break`, `victory`, `taunt`, `knockdown`, `down_wait`, `grab`, `grab_hold`, `grab_pummel` and `throw_f/b/u/d` in `art/frames/knight/`: **AI art**, 57 drawings, 23 December 2026, Google Gemini, each from his approved look and the move's old drawing (order: `redesigns/knight_more/ORDERS.md`; raws `C:/RelicBrawl-work2/knight_more/raw/`, log `LOG.md` beside it). Cut and sized by his helm with `C:/RelicBrawl-work2/knight_more/men.py` and `build.py`, then `tools/art/atlas/fine.py`.
