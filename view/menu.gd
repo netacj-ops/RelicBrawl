@@ -20,8 +20,6 @@ signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/so
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
 const PAD_HINT := "D-pad or stick: choose      Right button: confirm"
-const LIST_KEYS := KEYS_HINT + "      Esc: back"  # a ListScreen's hints
-const LIST_PAD := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
 
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
@@ -152,57 +150,202 @@ static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0
 	return box
 
 
-## A plain list under a title on the menu's backdrop, no frame: Solo, Archive, Records (view/solo_screen.gd,
-## archive_screen.gd, records_screen.gd). Esc, the pad's Back or its bottom button: back; its right button confirms.
-class ListScreen extends CanvasLayer:
+## A plain list in the match rules' look (view/map_screen.gd): Solo, Trials, Archive, Records and Feats
+## (view/solo_screen.gd, archive_screen.gd, records_screen.gd). Each line is a real button that does not draw itself, so
+## focus, the mouse and the pad work as on any menu; the screen draws its words. Down on a page's last line turns the
+## page. Esc, the pad's Back or its bottom button: back; its right button confirms.
+class ListScreen extends MapScreen:
 	signal back
 
-	var box: VBoxContainer
+	var lines: Array[Button] = []
+	var chosen := 0  # the line the band is on
+	var title := ""
+	var pages := PackedInt32Array([0])  # each page's first line
+	var besides := PackedStringArray()  # a page's word beside the title
+	var confirms := true  # false: the lines are only read, and the foot has no Confirm
+	var top := 80.0
+	var pitch := 58.0
+	var mark_y := FOOT.position.y - 15.0  # the middle of the page mark
 	var _armed: BaseButton = null
-	var _first: Button = null
+	var _first: Button = null  # the chosen line: refocus() goes back to it
 
-	func _init(title: String) -> void:
-		box = Menu.panel(self, title, 30, 0.55, true)
-		box.add_theme_constant_override("separation", 5)  # the Trials rows end above the hint bar
-		add_child(Menu.HintBar.new(Menu.LIST_KEYS, Menu.LIST_PAD))
+	func _init(heading: String, map: String, fighter: String, feet := Vector2(694, 410)) -> void:
+		super(map, fighter, feet)
+		title = heading
 
 	func _ready() -> void:
-		var buttons: Array[Node] = box.find_children("*", "Button", true, false)
-		if not buttons.is_empty():
-			_first = buttons[0]
-			_first.grab_focus()
+		link()
+		if not lines.is_empty():
+			band_to(rect_of(chosen), true)
+			lines[chosen].grab_focus()
 
-	func row(text: String, pressed := Callable()) -> Button:
+	## The lines' order for the focus, and their places: after one came or went.
+	func link() -> void:
+		var n: int = lines.size()
+		for i in n:
+			lines[i].focus_neighbor_top = lines[i].get_path_to(lines[i - 1])  # round and round
+			lines[i].focus_neighbor_bottom = lines[i].get_path_to(lines[(i + 1) % n])
+			lines[i].focus_neighbor_left = ^"."
+			lines[i].focus_neighbor_right = ^"."
+		_lay()
+		if n == 0:
+			band_to(Rect2(), true)
+		_canvas.queue_redraw()
+
+	## Takes line `b` out, or every line.
+	func drop(b: Button = null) -> void:
+		for old: Button in ([b] if b != null else lines.duplicate()):
+			lines.erase(old)
+			_canvas.remove_child(old)
+			old.queue_free()
+		chosen = clampi(chosen, 0, maxi(lines.size() - 1, 0)) if b != null else 0
+		_first = null
+		if b != null and is_inside_tree():
+			link()
+			lines[chosen].grab_focus()
+
+	## A new line, the last or at place `at`.
+	func row(text: String, pressed := Callable(), at := -1) -> Button:
 		var b := Button.new()
 		b.text = text
+		b.self_modulate.a = 0.0
+		b.clip_text = true
+		b.add_theme_font_size_override("font_size", 8)  # never taller than its line
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if pressed.is_valid():
 			b.pressed.connect(pressed)
-		box.add_child(b)
+		b.focus_entered.connect(func() -> void: _choose(lines.find(b)))
+		_canvas.add_child(b)
+		if at < 0:
+			lines.append(b)
+			return b
+		_canvas.move_child(b, lines[at].get_index())
+		lines.insert(at, b)
+		if is_inside_tree():
+			chosen += int(chosen >= at)
+			link()
+			band_to(rect_of(chosen), true)
 		return b
 
-	func line(text: String, colour := Tempest.CREAM, parent: Node = null) -> Label:
-		var l := Label.new()
-		l.text = text
-		l.add_theme_font_size_override("font_size", 15)
-		l.add_theme_color_override("font_color", colour)
-		(parent if parent != null else box).add_child(l)
-		return l
+	## A line with a bus's volume: left and right set it, and the mouse drags it. `changed(place, bus)` hears it.
+	func add_slider(text: String, bus: String, changed: Callable, x: float) -> HSlider:
+		var b: Button = row(text)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := HSlider.new()
+		s.max_value = 1.0
+		s.step = 0.05
+		s.focus_mode = Control.FOCUS_NONE
+		s.self_modulate.a = 0.0
+		s.position = Vector2(x, 0)
+		s.size = Vector2(SLIDER_W, 30)
+		var i: int = AudioServer.get_bus_index(bus)
+		s.value = sqrt(db_to_linear(AudioServer.get_bus_volume_db(i))) if i >= 0 else 1.0  # its place (Music.to_db())
+		s.value_changed.connect(changed.bind(bus))
+		s.value_changed.connect(func(_v: float) -> void:
+			b.grab_focus()
+			_canvas.queue_redraw())
+		b.add_child(s)
+		return s
+
+	func add_full_screen() -> Button:
+		return row("Full screen (F11)", func() -> void:
+			var w: Window = get_window()
+			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN)
+
+	func slider_of(k: int) -> HSlider:
+		return lines[k].get_child(0) as HSlider if lines[k].get_child_count() > 0 else null
+
+	## Left (-1) or right (1) on line k; false: nothing there takes it.
+	func step_line(k: int, d: int) -> bool:
+		var s: HSlider = slider_of(k)
+		if s != null:
+			s.value += s.step * d
+		return s != null
+
+	func page_of(k: int) -> int:
+		return pages.bsearch(k, false) - 1
+
+	func rect_of(k: int) -> Rect2:
+		return line_rect(k - pages[page_of(k)], 1, top, pitch)
+
+	func _choose(k: int) -> void:
+		var turned: bool = page_of(k) != page_of(chosen)
+		chosen = k
+		_first = lines[k]
+		var who: String = who_of(k)
+		if who != "":
+			stand(who)
+		if turned:
+			_lay()
+		band_to(rect_of(k), turned)
+
+	## The buttons of the page shown on their lines, the others off the screen, where the focus still reaches them.
+	func _lay() -> void:
+		for k in lines.size():
+			var r: Rect2 = rect_of(k)
+			lines[k].position = r.position if page_of(k) == page_of(chosen) else Vector2(-2000, 0)
+			lines[k].size = r.size
+
+	func _draw_screen() -> void:
+		var p: int = page_of(chosen)
+		draw_scene(title, besides[p] if p < besides.size() else "")
+		draw_head(p)
+		for k in lines.size():
+			if page_of(k) == p and lines[k].visible:
+				draw_line(k, rect_of(k), k == chosen)
+		if pages.size() > 1:
+			draw_page_mark(p + 1, pages.size(), _turn_to.bind((p + 1) % pages.size()), mark_y)
+		draw_foot(hints())
+
+	## Page p, on its first line that takes the focus.
+	func _turn_to(p: int) -> void:
+		for k in range(pages[p], lines.size()):
+			if lines[k].visible and lines[k].focus_mode != Control.FOCUS_NONE:
+				lines[k].grab_focus.call_deferred()
+				return
+
+	func hints() -> Array:
+		var out: Array = [["D-pad" if Menu.on_pad else "Up, down", "pick"]]
+		if confirms:
+			out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
+		out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back])
+		return out
+
+	## What page p shows besides its lines.
+	func draw_head(_p: int) -> void:
+		pass
+
+	## The fighter who comes to stand there with line k; "": who is there stays.
+	func who_of(_k: int) -> String:
+		return ""
+
+	func draw_line(k: int, r: Rect2, on: bool) -> void:
+		draw_word(r, lines[k].text, 28, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+
+	func _go_back() -> void:
+		Tempest.Sound.play("back")
+		back.emit()
 
 	func _input(event: InputEvent) -> void:
 		if is_queued_for_deletion():
 			return
+		seen(event)
 		var key := event as InputEventKey
-		var button := event as InputEventJoypadButton
-		if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
+		var pad := event as InputEventJoypadButton
+		if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
 			get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press a row as well
 			if event.is_pressed() and not event.is_echo():
-				Tempest.Sound.play("back")
-				back.emit()
+				_go_back()
+			return
+		var d: int = side(event)
+		if d != 0 and chosen < lines.size() and lines[chosen].has_focus() and step_line(chosen, d):
+			get_viewport().set_input_as_handled()
 			return
 		if Menu.refocus(event, get_viewport(), _first):
 			return
 		Menu.wasd(event, get_viewport())
 		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		clicked(event)
 
 
 ## Opens `sub` over `screen` (the menu, or a list): what is under it is hidden and deaf until sub's `back`, which

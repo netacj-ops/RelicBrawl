@@ -273,7 +273,7 @@ func test_a_key_finds_the_list_again_after_a_click_beside_it() -> void:
 	e.physical_keycode = KEY_DOWN
 	e.pressed = true
 	screen._input(e)
-	assert_eq(get_viewport().gui_get_focus_owner(), screen._list.get_child(0))
+	assert_eq(get_viewport().gui_get_focus_owner(), screen.lines[0])
 
 
 ## A game that watches a saved match, for the tests that need parts 4 and 7 and the README's join lines; null without
@@ -467,22 +467,22 @@ func test_the_list_shows_date_fighters_stage_and_length_and_deletes_only_on_yes(
 	var screen: ReplayScreen = Replays.screen
 	assert_eq(screen.rows.size(), 2)
 	assert_eq(screen.rows[0].path, _dir + "/20261222_053607.json", "newest first")
-	var rows: Array = screen._list.get_children()
+	var rows: Array = screen.lines
 	assert_string_starts_with(rows[1].text, "2024-01-01 10:10   ")
 	screen._asked = screen.rows[1].path
 	screen.ask()
-	assert_true(screen._ask.visible, "Delete asks")
-	assert_eq((screen._ask.get_child(0) as Label).text.strip_edges(), "Delete this replay?")
-	(screen._ask.get_child(2) as Button).pressed.emit()
+	assert_true(screen.asking, "Delete asks")
+	assert_eq(ReplayScreen.ASK, "Delete this replay?")
+	screen._no.pressed.emit()
 	assert_eq(Replays.files().size(), 2, "No: kept")
-	assert_false(screen._ask.visible)
+	assert_false(screen.asking)
 	await wait_process_frames(2)
-	assert_eq(get_viewport().gui_get_focus_owner(), screen._list.get_child(1), "the focus is back on the row it was asked for")
+	assert_eq(get_viewport().gui_get_focus_owner(), screen.lines[1], "the focus is back on the row it was asked for")
 	screen._asked = screen.rows[1].path
 	screen.ask()
-	(screen._ask.get_child(1) as Button).pressed.emit()
+	screen._yes.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(get_viewport().gui_get_focus_owner(), screen._list.get_child(0), "on the row now nearest its place")
+	assert_eq(get_viewport().gui_get_focus_owner(), screen.lines[0], "on the row now nearest its place")
 	assert_eq(Replays.files().size(), 1, "Yes: deleted")
 	assert_eq(screen.rows.size(), 1)
 	screen.watch(screen.rows[0])

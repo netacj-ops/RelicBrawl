@@ -418,22 +418,28 @@ func test_the_controls_file_keeps_the_names_sets_and_an_old_one_loads_as_before(
 	assert_ne(Bindings.load_file(), "", "a newer file: the defaults, and it says so")
 
 
+## What a line of the controls screen stands on.
+static func _choice(c: ControlsScreen, id: String) -> String:
+	var has: Array = c._choices(id)
+	return has[0][has[1]]
+
+
 func test_the_controls_screen_gives_a_name_its_own_controls_and_its_rumble() -> void:
 	var c: ControlsScreen = add_child_autofree(ControlsScreen.new())
-	assert_eq(c._whose.text, "Controls of: P1")
-	c._whose.pressed.emit()
+	assert_eq(_choice(c, "whose"), "P1")
+	c._step("whose", 1)
 	assert_string_contains(c.message.text, "no name", "nobody to give them to")
 	assert_true(Bindings.named.is_empty())
 	PlayerNames.list[0] = "Bo"
-	c._whose.pressed.emit()
-	assert_eq(c._whose.text, "Controls of: Bo")
+	c._step("whose", 1)
+	assert_eq(_choice(c, "whose"), "Bo")
 	assert_true(Bindings.named.has("Bo"))
-	c._rumble.toggled.emit(false)
+	c._switch_rumble(false)
 	assert_false(Bindings.rumble(0), "the switch is Bo's now")
 	assert_true(Rumble.on, "not everybody's")
-	assert_eq(c._rumble.text, "Rumble: off")
+	assert_eq(_choice(c, "rumble"), "Off")
 	c._pick_player(1)
-	assert_eq(c._rumble.text, "Rumble: on", "player 2 has no name: everybody's switch")
+	assert_eq(_choice(c, "rumble"), "On", "player 2 has no name: everybody's switch")
 	assert_true(Bindings.rumble(1))
 	PlayerNames.list[1] = "Bo"
 	assert_false(Bindings.rumble(1), "Bo on seat 2: his switch came with him")
@@ -445,8 +451,8 @@ func test_the_controls_screen_gives_a_name_its_own_controls_and_its_rumble() -> 
 	Bindings.named = {}
 	assert_eq(Bindings.load_file(), "")
 	assert_true(Bindings.named.has("Bo"), "saved as it changed")
-	c._whose.pressed.emit()
-	assert_eq(c._whose.text, "Controls of: P1", "pressed again: the seat's are shown")
+	c._step("whose", 1)
+	assert_eq(_choice(c, "whose"), "P1", "pressed again: the seat's are shown")
 	assert_true(Bindings.named.has("Bo"), "and his set is kept")
 	assert_false(c._delete.visible, "the seat's set cannot be deleted")
 	c._pick_kind("pad")
@@ -457,11 +463,11 @@ func test_the_controls_screen_gives_a_name_its_own_controls_and_its_rumble() -> 
 	Bindings.named.Bo.pad.tap_jump = false
 	c._reset()
 	assert_false(Bindings.named.Bo.pad.tap_jump, "never Bo's")
-	c._rumble.toggled.emit(false)
+	c._switch_rumble(false)
 	assert_false(Rumble.on, "the seat's switch is everybody's")
 	Rumble.on = true
-	c._whose.pressed.emit()
-	assert_eq(c._whose.text, "Controls of: Bo", "and back to his, as he left them")
+	c._step("whose", 1)
+	assert_eq(_choice(c, "whose"), "Bo", "and back to his, as he left them")
 	assert_false(Bindings.device(0, "pad").tap_jump)
 
 
@@ -482,16 +488,9 @@ func test_a_names_controls_are_deleted_only_on_a_second_press() -> void:
 	assert_true(Bindings.named.has("Bo"), "and again")
 	c._delete.pressed.emit()
 	assert_false(Bindings.named.has("Bo"), "the second press deletes")
-	assert_eq([c._whose.text, c._delete.visible], ["Controls of: P1", false])
+	assert_eq([_choice(c, "whose"), c._delete.visible], ["P1", false])
 	assert_eq(Bindings.load_file(), "")
 	assert_false(Bindings.named.has("Bo"), "saved")
-	PlayerNames.list[0] = "WWWWWWWWWW"  # the widest name: the rows still fit the screen
-	Bindings.give(0)
-	c._show()
-	await wait_process_frames(2)
-	for b: Control in [c._whose, c._delete]:
-		var row: Control = b.get_parent()
-		assert_true(row.get_global_rect().position.x >= 0.0 and row.get_global_rect().end.x <= 960.0, "%s: %s" % [b.text, row.get_global_rect()])
 
 
 ## The pads that shake (main.gd _pads_of): offline by each seat's name, online by player 1's, whatever seat the pad has.
@@ -670,15 +669,13 @@ func test_the_versus_screen_tips_about_this_match_six_times_in_ten() -> void:
 
 func test_how_to_play_has_a_tips_page_after_the_rules() -> void:
 	var m: MovesScreen = add_child_autofree(MovesScreen.new())
-	assert_eq(m._tabs.keys().slice(0, 2), [MovesScreen.HOW, MovesScreen.TIPS])
-	assert_eq((m._tabs[MovesScreen.TIPS] as Button).text, "Tips")
-	m.show_page(MovesScreen.TIPS)
-	var shown := []
-	for column in m._body.get_children():
-		for l in column.get_children():
-			shown.append((l as Label).text)
-	assert_eq(shown, VersusScreen.tips().general, "every general tip, in two columns")
-	assert_eq(m._body.get_child_count(), 2)
-	assert_false(m._keys.visible)
+	assert_eq(Array(m.tabs).slice(0, 2), [MovesScreen.HOW, MovesScreen.TIPS])
+	assert_eq(MovesScreen.page_name(MovesScreen.TIPS), "Tips")
+	m.turn(1)
+	assert_eq([m.page, m.lines.size()], [MovesScreen.TIPS, 0])
+	var tall := 86.0
+	for tip: String in VersusScreen.tips().general:
+		tall += Tempest.BODY.get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, MovesScreen.WORDS, 20).y
+	assert_lt(tall, 512.0, "every general tip over the foot")
 	m.show_page("ronin")
-	assert_not_null(m._figure, "and the fighters' pages after it, as before")
+	assert_not_null(m._man, "and the fighters' pages after it, as before")
