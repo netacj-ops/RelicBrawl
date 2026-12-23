@@ -208,7 +208,7 @@ func _input(event: InputEvent) -> void:
 	if key != null:
 		var k: int = key.physical_keycode
 		var ok: bool = k in CONFIRM_KEYS or k in Bindings.keys_of("attack")
-		var cancel: bool = k in BACK_KEYS or k in Bindings.keys_of("special")
+		var cancel: bool = k in BACK_KEYS or (k in Bindings.keys_of("special") and not STOCK_KEYS.has(k))  # E is both: here it adds a stock
 		if key.pressed and not key.echo and k in POOL_KEYS and not ok and not cancel:
 			get_viewport().set_input_as_handled()
 			toggle_pool()

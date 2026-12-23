@@ -282,7 +282,8 @@ func _axis(axis: JoyAxis, value: float) -> void:
 func test_keyboard_1s_real_keys_give_its_frames() -> void:
 	var NONE := InputFrame.C_NONE
 	assert_eq(InputReader.read(0), InputFrame.pack(0, 0, 0, NONE, true), "nothing held: stick jump on, so TAP_JUMP")
-	var buttons := {KEY_SPACE: InputFrame.SHIELD, KEY_K: InputFrame.SPECIAL, KEY_I: InputFrame.GRAB, KEY_T: InputFrame.TAUNT}
+	var buttons := {KEY_SPACE: InputFrame.SHIELD, KEY_E: InputFrame.SPECIAL, KEY_K: InputFrame.SPECIAL,
+		KEY_Q: InputFrame.GRAB, KEY_I: InputFrame.GRAB, KEY_T: InputFrame.TAUNT}
 	for code: Key in buttons:
 		_key(code)
 		assert_eq(InputReader.read(0), InputFrame.pack(buttons[code], 0, 0, NONE, true), OS.get_keycode_string(code))

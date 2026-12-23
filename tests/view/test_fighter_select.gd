@@ -571,8 +571,8 @@ func test_the_foot_hints_name_real_buttons() -> void:
 	Bindings.players = Bindings.defaults()
 	Menu.on_pad = false
 	var keys: Array = screen.hint_rows()
-	assert_eq(keys.slice(0, 3), [["W A S D or mouse", "your chip"], ["Enter or click", "drop it"], ["K or Esc", "lift it, or back"]])
-	assert_eq([keys[3][0], keys[4][0]], ["Space", "I"], "Shield and Grab by their keys")
+	assert_eq(keys.slice(0, 3), [["W A S D or mouse", "your chip"], ["Enter or click", "drop it"], ["E or Esc", "lift it, or back"]])
+	assert_eq([keys[3][0], keys[4][0]], ["Space", "Q"], "Shield and Grab by their keys")
 	Menu.on_pad = true
 	var pad: Array = screen.hint_rows()
 	assert_eq([pad[0][0], pad[1][0], pad[2][0]], ["Stick or d-pad", "Right button", "Bottom button"])
@@ -586,9 +586,9 @@ func test_the_foot_hints_name_real_buttons() -> void:
 	screen.online = false
 	screen.picked[1] = false
 	Menu.on_pad = false
-	assert_eq(screen.hint_rows(), [["A D", "colour"], ["W S", "name"], ["K", "lift it"], ["Space", "change the CPU"], ["I", "add a CPU"]], "his chip is down, another's is not")
+	assert_eq(screen.hint_rows(), [["A D", "colour"], ["W S", "name"], ["E", "lift it"], ["Space", "change the CPU"], ["Q", "add a CPU"]], "his chip is down, another's is not")
 	screen.picked[1] = true
-	assert_eq(screen.hint_rows().slice(-2), [["Space", "change the CPU"], ["I", "add a CPU"]], "everyone ready, as soon as one person against a CPU has picked: still said")
+	assert_eq(screen.hint_rows().slice(-2), [["Space", "change the CPU"], ["Q", "add a CPU"]], "everyone ready, as soon as one person against a CPU has picked: still said")
 	Menu.on_pad = false
 	for row: Array in keys + pad:
 		for ch in (str(row[0]) + str(row[1])).to_upper():

@@ -21,16 +21,19 @@ const RIGHT_STICK_MODES: PackedStringArray = ["smash", "tilt", "special"]  # Ult
 const ACTION_NAMES := {"mod": "Walk modifier"}  # the others are their own word, capitalised
 ## Keyboard 1: the owner's layout (MVP §1.3). Keyboard 2: as it always was, but it walks with Numpad Add, not Ctrl: in
 ## a browser Ctrl with W or T closes or opens a tab. VERSION stays, so a file saved with Ctrl keeps it.
+## Special and Grab lie beside the hand on W A S D since 12.1 (the owner, 2026-12-23), their old K and I kept. No Mouse 4: a
+## browser may go back a page on it.
 const KEYS_DEFAULT: Array[Dictionary] = [
 	{"left": ["key:%d" % KEY_A], "right": ["key:%d" % KEY_D], "up": ["key:%d" % KEY_W], "down": ["key:%d" % KEY_S],
 		"mod": ["key:%d" % KEY_SHIFT], "jump": [], "attack": ["mouse:%d" % MOUSE_BUTTON_LEFT],
-		"smash": ["mouse:%d" % MOUSE_BUTTON_RIGHT], "shield": ["key:%d" % KEY_SPACE], "special": ["key:%d" % KEY_K],
-		"grab": ["key:%d" % KEY_I], "taunt": ["key:%d" % KEY_T]},
+		"smash": ["mouse:%d" % MOUSE_BUTTON_RIGHT], "shield": ["key:%d" % KEY_SPACE], "special": ["key:%d" % KEY_E, "mouse:%d" % MOUSE_BUTTON_MIDDLE, "key:%d" % KEY_K],
+		"grab": ["key:%d" % KEY_Q, "key:%d" % KEY_I], "taunt": ["key:%d" % KEY_T]},
 	{"left": ["key:%d" % KEY_LEFT], "right": ["key:%d" % KEY_RIGHT], "up": ["key:%d" % KEY_UP],
 		"down": ["key:%d" % KEY_DOWN], "mod": ["key:%d" % KEY_KP_ADD], "jump": ["key:%d" % KEY_KP_0],
 		"attack": ["key:%d" % KEY_KP_1], "smash": ["key:%d" % KEY_KP_4], "shield": ["key:%d" % KEY_KP_3],
 		"special": ["key:%d" % KEY_KP_2], "grab": ["key:%d" % KEY_KP_5], "taunt": ["key:%d" % KEY_KP_6]},  # over Shield's 3
 ]
+const OLD_KEYS := {"special": KEY_K, "grab": KEY_I}  # keyboard 1's only ones before that: see _new_keys()
 ## Keyboard 2's second inputs, beside the number pad's (decision 158 allows several), with up jumping as on keyboard
 ## 1: a laptop has no number pad, and without these player 2 could walk and crouch and nothing more. Letters under the
 ## left hand that keyboard 1 does not use. {} = none, and no tap jump, as it was. VERSION stays: a saved file keeps its own.
@@ -42,7 +45,7 @@ const PAD_DEFAULT := {"jump": ["joy:%d" % JOY_BUTTON_Y, "joy:%d" % JOY_BUTTON_X]
 	"special": ["joy:%d" % JOY_BUTTON_A], "grab": ["joy:%d" % JOY_BUTTON_LEFT_SHOULDER, "joy:%d" % JOY_BUTTON_RIGHT_SHOULDER],
 	"taunt": ["joy:%d" % JOY_BUTTON_DPAD_UP, "joy:%d" % JOY_BUTTON_DPAD_DOWN, "joy:%d" % JOY_BUTTON_DPAD_LEFT,
 		"joy:%d" % JOY_BUTTON_DPAD_RIGHT]}
-const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "Middle mouse",
+const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "MMB",
 	MOUSE_BUTTON_XBUTTON1: "Mouse 4", MOUSE_BUTTON_XBUTTON2: "Mouse 5"}
 const PAD_NAMES := {JOY_BUTTON_A: "Bottom button", JOY_BUTTON_B: "Right button", JOY_BUTTON_X: "Left button",
 	JOY_BUTTON_Y: "Top button", JOY_BUTTON_LEFT_STICK: "L stick press", JOY_BUTTON_RIGHT_STICK: "R stick press",
@@ -139,6 +142,10 @@ static func load_file() -> String:
 		return "Could not read the saved controls: back to the defaults"
 	players = got
 	named = _parse_named(json.data.get("names"))
+	if not json.data.has("pc_keys"):  # saved before 12.1
+		_new_keys(players[0]["keys"], players[1]["keys"])
+		for own: Dictionary in named.values():
+			_new_keys(own.keyboards[0], own.keyboards[1])
 	return "A saved control the game keeps for itself was left out: see Controls" if _dropped > 0 else ""
 
 
@@ -149,9 +156,19 @@ static func save_file() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify({"version": VERSION, "players": players, "names": named}, "\t"))
+	file.store_string(JSON.stringify({"version": VERSION, "pc_keys": 1, "players": players, "names": named}, "\t"))
 	file.close()
 	return true
+
+
+## A keyboard 1 saved with the old Special or Grab gets the new keys too, but for those either keyboard already uses. One the
+## player changed stays as it is.
+static func _new_keys(one: Dictionary, two: Dictionary) -> void:
+	for action: String in OLD_KEYS:
+		var old: Array = ["key:%d" % OLD_KEYS[action]]
+		if one.binds[action] == old:
+			one.binds[action] = KEYS_DEFAULT[0][action].filter(func(code: String) -> bool:
+				return code in old or (action_of(one, code) == "" and action_of(two, code) == ""))
 
 
 ## The saved players, or null when anything in them is not what defaults() makes.
@@ -393,7 +410,7 @@ static func keys_of(action: String) -> Array[int]:
 
 
 ## The HUD's first hint line, from this player's keyboard (MVP §2.5), e.g. "Move A D   Jump W (tap: short hop)
-## Attack LMB   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S".
+## Attack LMB   Smash RMB + direction   Special E/MMB/K   Shield/dodge Space   Grab Q/I   Walk: hold Shift   Fast fall: tap S".
 ## `kind` "pad": his gamepad's buttons instead, the first of each action so the line fits: "Move left stick   Jump Top
 ## button (tap: short hop)   Attack Right button   Smash right stick   Special Bottom button   ...".
 static func hint(player: int, kind := "keys") -> String:

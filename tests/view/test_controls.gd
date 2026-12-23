@@ -17,7 +17,9 @@ const LMB := "mouse:%d" % MOUSE_BUTTON_LEFT
 const RMB := "mouse:%d" % MOUSE_BUTTON_RIGHT
 const LT := "axis:%d" % JOY_AXIS_TRIGGER_LEFT
 const RT := "axis:%d" % JOY_AXIS_TRIGGER_RIGHT
-const OWNER_HINT := "Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S"
+var NEW_SPECIAL: Array = [_k(KEY_E), "mouse:%d" % MOUSE_BUTTON_MIDDLE, _k(KEY_K)]
+var NEW_GRAB: Array = [_k(KEY_Q), _k(KEY_I)]
+const OWNER_HINT := "Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Special E/MMB/K   Shield/dodge Space   Grab Q/I   Walk: hold Shift   Fast fall: tap S"
 
 var path := "user://test_controls_%d.json" % OS.get_process_id()
 var _real_path := ""
@@ -78,7 +80,7 @@ func _pad(held: Array, sticks := {}) -> int:
 func test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad() -> void:
 	var p1: Dictionary = Bindings.device(0, "keys")
 	assert_eq(p1.binds, {"left": [KA], "right": [KD], "up": [KW], "down": [KS], "mod": [SHIFT], "jump": [],
-		"attack": [LMB], "smash": [RMB], "shield": [SPACE], "special": [_k(KEY_K)], "grab": [_k(KEY_I)],
+		"attack": [LMB], "smash": [RMB], "shield": [SPACE], "special": NEW_SPECIAL, "grab": NEW_GRAB,
 		"taunt": [_k(KEY_T)]}, "keyboard 1 is the owner's mouse and keyboard layout")
 	assert_true(p1.tap_jump and p1.light_attack, "W jumps, and Attack never smashes")
 	var old := {"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN, "mod": KEY_KP_ADD, "jump": KEY_KP_0,
@@ -171,7 +173,7 @@ func test_the_hint_follows_the_bindings() -> void:
 		"a gamepad player reads his own buttons, the first of each")
 	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
 	Bindings.device(0, "keys").tap_jump = false
-	assert_eq(Bindings.hint(0), "Move A D   Attack J   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S",
+	assert_eq(Bindings.hint(0), "Move A D   Attack J   Smash RMB + direction   Special E/MMB/K   Shield/dodge Space   Grab Q/I   Walk: hold Shift   Fast fall: tap S",
 		"J attacks, and with tap jump off nothing jumps")
 	assert_eq(Bindings.hint(2), "", "no keyboard, no line")
 
@@ -349,6 +351,35 @@ func test_saved_controls_load_back() -> void:
 	assert_eq(Bindings.device(1, "keys").binds.mod, [_k(KEY_CTRL)], "and the player keeps the Ctrl he saved")
 
 
+## A file from before 12.1 has Special on K and Grab on I: both get the new keys, for the seat and for every name. Whatever
+## the player set himself stays, and once saved again the file is never changed again.
+func test_an_old_file_gets_the_new_special_and_grab_keys() -> void:
+	var old := _good()
+	var binds: Dictionary = old.players[0]["keys"].binds
+	binds.special = [_k(KEY_K)]
+	binds.grab = [_k(KEY_I)]
+	var name_set: Dictionary = Bindings._fresh()
+	name_set.keyboards[0].binds.special = [_k(KEY_K)]
+	name_set.keyboards[0].binds.grab = [_k(KEY_O)]
+	old["names"] = {"ANNA": name_set}
+	_write(JSON.stringify(old))
+	assert_eq(Bindings.load_file(), "", "no message")
+	assert_eq(Bindings.players, Bindings.defaults(), "the seat has the new keys")
+	assert_eq(Bindings.named["ANNA"].keyboards[0].binds.special, NEW_SPECIAL, "a name's set too")
+	assert_eq(Bindings.named["ANNA"].keyboards[0].binds.grab, [_k(KEY_O)], "his own Grab stays")
+	binds.taunt = [_k(KEY_E)]
+	old.players[1]["keys"].binds.taunt = [_k(KEY_Q)]
+	_write(JSON.stringify(old))
+	Bindings.load_file()
+	assert_eq(Bindings.device(0, "keys").binds.special, NEW_SPECIAL.slice(1), "E taunts for him: not taken")
+	assert_eq(Bindings.device(0, "keys").binds.grab, [_k(KEY_I)], "Q is player 2's: not taken")
+	Bindings.players = Bindings.defaults()
+	Bindings.device(0, "keys").binds.special = [_k(KEY_K)]
+	Bindings.save_file()
+	Bindings.load_file()
+	assert_eq(Bindings.device(0, "keys").binds.special, [_k(KEY_K)], "K alone, chosen since: it stays")
+
+
 func test_no_file_or_a_bad_one_gives_the_defaults() -> void:
 	Bindings.device(0, "keys").tap_jump = false
 	assert_eq(Bindings.load_file(), "", "no file: no message")
@@ -478,7 +509,7 @@ func test_the_screen_takes_a_key_cancels_and_refuses_a_reserved_one() -> void:
 	second.pressed = true
 	second.double_click = true
 	screen._input(second)
-	assert_eq([screen.capturing, keys.binds.special], ["special", [_k(KEY_K)]], "the double click's second press binds nothing")
+	assert_eq([screen.capturing, keys.binds.special], ["special", NEW_SPECIAL], "the double click's second press binds nothing")
 	screen._rows["smash"].pressed.emit()
 	_click(screen, MOUSE_BUTTON_LEFT)
 	assert_eq(keys.binds.smash, [LMB], "a mouse button")
