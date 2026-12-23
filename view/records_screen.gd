@@ -4,7 +4,7 @@ extends Menu.ListScreen
 ## ladder's best run with each fighter; the hordes and the trials. Feats: every feat, the done ones lit; nothing is locked.
 
 const ROWS := 6  # shortcut: only the players with the most matches are shown, give them more pages if more are wanted
-const FEATS_A_PAGE := 7
+const FEATS_A_PAGE := 8
 const PLAYER_COLUMNS := {"Matches": 340.0, "Wins": 410.0, "KOs": 480.0, "Falls": 556.0, "SD": 612.0}  # where each ends
 const LADDER_COLUMNS := {"Stocks lost": 420.0, "Time": 570.0}
 
@@ -17,7 +17,7 @@ func _init(feats: bool) -> void:
 	super("FEATS" if feats else "RECORDS", "pyramid" if feats else "swamp", "gladiator")
 	confirms = false
 	if feats:
-		pitch = 54.0
+		pitch = 48.0
 		for f in Records.feats():
 			row(f["words"])
 		pages = PackedInt32Array(range(0, lines.size(), FEATS_A_PAGE))
