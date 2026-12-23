@@ -496,6 +496,49 @@ func test_a_blow_on_the_cloak() -> void:
 	assert_gt(back.fighters[0].percent, 0, "from behind it hits him")
 
 
+## The owner, 23 December: some more moves may be turned round, as the Knight's burning sword. The cloak takes a blow on
+## the same frames, from the side he has just turned to; the hand after it stays on its side.
+func test_the_cloak_turns_with_him() -> void:
+	for at in range(5, 16):
+		for side: int in [-1, 1]:
+			var sim := _sim([200, 200 + side * 20])
+			var g: Fighter = sim.fighters[1]
+			_start(sim, "dspecial", at - 1)
+			g._start_attack(Moves.id_of("ftilt"), -side)
+			g.state_frame = g._now().hitboxes[0].first - 1
+			var seen := _step(sim, [_in(0, -127)])
+			assert_eq(_of(seen, "counter").size(), int(at <= 14 and side < 0), "frame %d, side %d" % [at, side])
+	for late in 2:
+		var sim := _sim([200, 164])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, [_in(SP, 0, 127)])
+		while f.state_frame < 13 + late:
+			_step(sim)
+		_step(sim, [_in(0, -127)])
+		assert_eq([f.state_frame, f.facing], [14 + late, 1 if late else -1])
+		assert_eq(_until(sim, "lift") >= 0, late == 0, "the foe who was behind him")
+
+
+func test_the_stick_turns_him_as_he_leans_on_his_axe() -> void:
+	var sim := _sim([200, 168])
+	var f: Fighter = sim.fighters[0]
+	_step(sim, [_in(SP)], 44)
+	var had: int = f.charge
+	_step(sim, [_in(SP, -127)])
+	assert_eq([f.facing, f.charge], [-1, had + 1], "the hold goes on")
+	var hits := _of(_step(sim, [], 20), "hit")
+	assert_eq(hits.size(), 1)
+	assert_almost_eq(int(hits[0].damage) * 100 / 126, 19500, 10, "with all he had waited for")
+	for late in 2:
+		sim = _sim([200, 420])
+		f = sim.fighters[0]
+		_step(sim, [_in(SP)])
+		while f.state_frame < 17 + late:
+			_step(sim)
+		_step(sim, [_in(0, -127)])
+		assert_eq([f.state_frame, f.facing], [18 + late, 1 if late else -1], "up to the frame before the blow")
+
+
 ## He gets hold of an attacker over or under him as well, of one just up from the floor, and of nobody 80 px away
 ## (attack on the design, 4 and 7).
 func test_whom_the_counter_reaches() -> void:

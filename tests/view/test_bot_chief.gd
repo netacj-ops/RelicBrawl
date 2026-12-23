@@ -133,6 +133,18 @@ func test_with_a_coup_he_smashes_and_does_not_run_for_another() -> void:
 	assert_false(InputFrame.held(Bot.think(sim, 0, FIGHT, 9), InputFrame.SPECIAL))
 
 
+## With the foe behind him he turns, in the axe's wind-up and in the counter.
+func test_he_turns_to_a_foe_behind_him() -> void:
+	for stick: int in [0, 127]:
+		var sim := _pair(["chief", "gladiator"], 40)
+		var f: Fighter = sim.fighters[0]
+		f.facing = -signi(sim.fighters[1].x - f.x)
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL, 0, stick), N]))
+		for n in 8:
+			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, 9), N]))
+		assert_eq([f.state, f.facing], [S.SPECIAL, signi(sim.fighters[1].x - f.x)])
+
+
 ## The Gladiator's side smash at him: a high level counters it more often than a low one.
 func test_he_counters_a_strong_blow_now_and_then() -> void:
 	var counters := []

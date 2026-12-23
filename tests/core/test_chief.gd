@@ -319,6 +319,64 @@ func test_the_counter() -> void:
 	assert_eq(sim.fighters[0].state, S.HELD, "a grab beats it")
 
 
+## The owner, 23 December: some more moves may be turned round, as the Knight's burning sword.
+func test_the_stick_turns_him_before_the_axe_flies() -> void:
+	var ends := []
+	for back: int in [0, -127]:
+		var sim := _sim(200, 420)
+		var f: Fighter = sim.fighters[0]
+		sim.fighters[1].y -= 150 * SUB
+		sim.fighters[1].ground = -1
+		_step(sim, _in(SP), 12)
+		var had: int = f.charge
+		_step(sim, _in(SP, back))
+		assert_eq([f.facing, f.charge], [-1 if back else 1, had + 1], "the hold goes on")
+		_step(sim, N, 12)
+		ends.append([f.shot_dir * f.facing, (f.shot_x - f.x) * f.facing, f.shot_left])
+	assert_gt(ends[0][1], 0)
+	assert_eq(ends[1], ends[0], "the same throw to the other side")
+	for late in 2:
+		var sim := _sim(200, 420)
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP))
+		while f.state_frame < 14 + late:
+			_step(sim)
+		_step(sim, _in(0, -127))
+		assert_eq([f.state_frame, f.facing], [15 + late, 1 if late else -1], "up to the frame before he lets go")
+
+
+## Turning neither lengthens the counter nor opens a hole in it: on each of its frames it takes a blow from the side he
+## has just turned to, and none from the other.
+func test_the_counter_turns_with_him() -> void:
+	var sim := _sim(200, 420)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, 127))
+	var on := []
+	var turned := 0
+	for k in 45:
+		var was: int = f.facing
+		_step(sim, _in(0, -127 if k / 5 % 2 == 0 else 127))
+		turned += int(f.facing != was)
+		if f.countering():
+			on.append(f.state_frame)
+	assert_eq(on, range(6, 25))
+	assert_gt(turned, 3)
+	for at in range(6, 27):
+		for side: int in [-1, 1]:
+			sim = _sim(200, 200 + side * 20)
+			f = sim.fighters[0]
+			f._start_special(_id(sim, "dspecial"))
+			f.state_frame = at - 1
+			var g: Fighter = sim.fighters[1]
+			g.facing = -side
+			g._start_attack(Moves.id_of("ftilt"), -side)
+			g.state_frame = g._now().hitboxes[0].first - 1
+			var seen := _step(sim, _in(0, -127))
+			var takes: bool = at <= 24 and side < 0
+			assert_eq(_of(seen, "counter").size(), int(takes), "frame %d, side %d" % [at, side])
+			assert_eq(f.percent == 0, takes, "frame %d, side %d" % [at, side])
+
+
 ## His larger ancestor reaches 62 px (was 52): whoever hits him from the front with a weapon in the hand is hit back,
 ## at the tip of the Ronin's sword too and out of the air.
 func test_the_answer_reaches_who_struck_him() -> void:
@@ -643,9 +701,10 @@ func test_the_roll_strikes_a_foe_on_its_way() -> void:
 				assert_eq(_of(_side(sim, _in(0, stick))[1], "coup").size(), 1, "%s, stick %d, %d px" % [foe, stick, gap])
 
 
-## Only a special he pressed turns round: a stick held back leaves the ancestor's answer its way.
+## Only a special he pressed turns round: a stick held back leaves the ancestor's answer its way. From step 16: the
+## blow is caught by then. Held back sooner he turns in the stance itself, as he may now, and a blow from behind is not caught.
 func test_the_answer_keeps_its_way() -> void:
-	for at in range(12, 34, 2):
+	for at in range(16, 34, 2):
 		var sim := _sim(200, 224)
 		_step(sim, _in(SP, 0, 127), 1, _in(InputFrame.SMASH, 0, 0))
 		var hits := 0
