@@ -106,3 +106,12 @@ func test_the_perfect_tip_has_its_own_glint_until_a_rollback_takes_it_back() -> 
 	assert_eq(s[1].moving._bursts[0].at, Vector2(50, 60))
 	s[1].moving.withdraw(["k"])
 	assert_eq(s[1].moving._bursts.size(), 0)
+
+
+func test_the_knights_pictures_lie_on_his_coarser_grid() -> void:
+	var m: MoveFx = _setup("knight", {})[1].moving
+	for name: String in ["steel", "steel_thin", "gust", "wind", "tip"]:
+		assert_eq(m.sheets[name].px, 1.1, name)
+		assert_eq(MoveFx._grid(m.sheets[name]), 2.0, name)
+	assert_eq(MoveFx._grid(m.sheets.storm), 0.0)
+	assert_almost_eq(m._length({"sheet": "wind"}), 184 * 1.1, 0.01)

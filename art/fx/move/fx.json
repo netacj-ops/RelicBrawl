@@ -122,27 +122,29 @@
    "file": "steel.png",
    "anchor": [
     0,
-    13
+    11
    ],
    "cell": [
-    210,
-    26
+    184,
+    23
    ],
    "frames": 1,
-   "rows": 4
+   "rows": 4,
+   "px": 1.1
   },
   "steel_thin": {
    "file": "steel_thin.png",
    "anchor": [
     0,
-    8
+    7
    ],
    "cell": [
-    240,
-    16
+    210,
+    14
    ],
    "frames": 1,
-   "rows": 4
+   "rows": 4,
+   "px": 1.1
   },
   "storm_shards": {
    "file": "storm_shards.png",
@@ -156,6 +158,48 @@
    ],
    "frames": 4,
    "rows": 1
+  },
+  "gust": {
+   "file": "gust.png",
+   "anchor": [
+    76,
+    26
+   ],
+   "cell": [
+    85,
+    29
+   ],
+   "frames": 6,
+   "rows": 1,
+   "px": 1.1
+  },
+  "wind": {
+   "file": "wind.png",
+   "anchor": [
+    0,
+    11
+   ],
+   "cell": [
+    184,
+    23
+   ],
+   "frames": 1,
+   "rows": 4,
+   "px": 1.1
+  },
+  "tip": {
+   "file": "tip.png",
+   "anchor": [
+    18,
+    19
+   ],
+   "cell": [
+    36,
+    38
+   ],
+   "frames": 5,
+   "rows": 1,
+   "px": 1.1
   }
  }
 }

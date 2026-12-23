@@ -165,7 +165,12 @@ static func _spot(at: Array, frame: int, facing: int) -> Vector2:
 
 
 func _length(r: Dictionary) -> float:
-	return sheets[r.sheet].cell.x * float(r.get("scale", 1.0)) * (CROWD if _fx._alive >= 3 else 1.0)
+	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx._alive >= 3 else 1.0)
+
+
+## Added to u: tells the shader (GRID) of a sheet on the Knight's coarser grid.
+static func _grid(s: Dictionary) -> float:
+	return 2.0 if s.px > 1.0 else 0.0
 
 
 func _draw() -> void:
@@ -188,7 +193,7 @@ func _ribbon(canvas: Node2D, w: Dictionary, behind: bool) -> void:
 	if pts.size() < 2:
 		return
 	var long := _length(w.rule)
-	var half: float = s.cell.y * float(w.rule.get("wide", w.rule.get("scale", 1.0))) * ART / 2.0
+	var half: float = s.cell.y * s.px * float(w.rule.get("wide", w.rule.get("scale", 1.0))) * ART / 2.0
 	var row: int = int(_clock / FLUTTER) % int(s.rows)
 	var alpha := float(w.rule.get("strength", 1.0))
 	var verts := PackedVector2Array()
@@ -209,7 +214,7 @@ func _ribbon(canvas: Node2D, w: Dictionary, behind: bool) -> void:
 		var on := Vector2(pts[mini(k + 1, pts.size() - 1)].x, pts[mini(k + 1, pts.size() - 1)].y) - Vector2(pts[maxi(k - 1, 0)].x, pts[maxi(k - 1, 0)].y)
 		var side: Vector2 = Vector2(on.y, -on.x).normalized() * w.side
 		var wide: float = half * minf(lerpf(narrow, 1.0, smoothstep(0.0, OPENS, way)), smoothstep(0.0, OPENS, all - way))  # it opens out behind him; neither end is cut off square
-		var x: float = 1.0 - minf(u / long, 1.0)
+		var x: float = 1.0 - minf(u / long, 1.0) + _grid(s)
 		verts.append_array([p + side * wide, p - side * wide])
 		uvs.append_array([Vector2(x, float(row) / s.rows), Vector2(x, float(row + 1) / s.rows)])
 		var c := Color(1, 1, 1, alpha * (0.0 if open and (pts[k].z > 0.5) == behind else 1.0))
@@ -254,14 +259,14 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	while k < b.rule.ticks.size() - 2 and b.age >= int(b.rule.ticks[k + 1]):
 		k += 1
 	k = mini(k, int(s.frames) - 1)
-	var big: float = ART * float(b.rule.get("scale", 1.0))
+	var big: float = ART * s.px * float(b.rule.get("scale", 1.0))
 	var turn := Transform2D(deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0)))), Vector2.ZERO)  # degrees down from ahead
 	var verts := PackedVector2Array()
 	for c: Vector2 in [Vector2.ZERO, Vector2(s.cell.x, 0), s.cell, Vector2(0, s.cell.y)]:
 		var p: Vector2 = turn * ((c - s.anchor) * big)
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
-	var l: float = float(k) / s.frames
-	var r: float = float(k + 1) / s.frames
+	var l: float = float(k) / s.frames + _grid(s)
+	var r: float = float(k + 1) / s.frames + _grid(s)
 	var strength: Array = b.rule.get("strength", [])
 	var c := Color(b.colour, float(strength[k]) if k < strength.size() else 1.0)
 	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), verts, PackedColorArray([c, c, c, c]),

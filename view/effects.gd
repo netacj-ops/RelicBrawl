@@ -273,6 +273,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			ticks = int(e.get("ticks", 1)), anchor = Vector2(e.anchor[0], e.anchor[1]),
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
+			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx
 			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
 	return out
 

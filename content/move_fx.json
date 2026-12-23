@@ -31,20 +31,23 @@
    {"sheet": "storm_up", "from": 8, "to": 29, "at": [-4, -40]}
   ],
   "chief/uspecial": [
-   {"off": true, "sheet": "spirit", "from": 49, "to": 73, "at": [-4, -44]}
+   {"sheet": "spirit", "from": 49, "to": 73, "at": [-4, -44]}
   ],
   "monk/sspecial": [
-   {"off": true, "sheet": "chi", "from": 16, "to": 38, "at": [[16, 24, -48], [27, 136, -48], [38, 160, -48]]}
+   {"sheet": "chi", "from": 16, "to": 38, "at": [[16, 24, -48], [27, 136, -48], [38, 160, -48]]}
   ],
   "monk/uspecial": [
-   {"off": true, "sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 0]},
-   {"off": true, "sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 180]}
+   {"sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 0]},
+   {"sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 180]}
   ],
   "knight/uspecial": [
-   {"off": true, "sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -46], "coil": [40, 12, 0]}
+   {"sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -46], "coil": [40, 12, 0]}
   ],
   "knight/sspecial": [
-   {"off": true, "sheet": "steel", "from": 12, "to": 25, "fade": 16, "at": [[12, 58, -36], [14, 74, -36], [16, 74, -87], [17, 79, -114]]}
+   {"sheet": "steel", "from": 12, "to": 25, "fade": 16, "at": [[12, 58, -36], [14, 74, -36], [16, 74, -87], [17, 79, -114]]},
+   {"sheet": "wind", "from": 17, "to": 30, "at": [-8, -44], "scale": 0.6, "wide": 1, "strength": 0.7},
+   {"sheet": "gust", "from": 16, "ticks": [0, 2, 5, 8, 12, 16, 20], "at": [0, 0], "floor": true, "instead": true},
+   {"sheet": "tip", "on": "sweetspot", "ticks": [0, 1, 3, 5, 7, 9], "at": [0, 0], "behind": false}
   ]
  }
 }

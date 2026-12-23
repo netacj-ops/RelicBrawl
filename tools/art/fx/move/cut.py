@@ -2,7 +2,8 @@
 cut.json, per sheet: file, kind "wake" (level strips one under the other, each a drawing of the same wake) or "stages" (one
 effect side by side), size (art px: a wake's length, or the widest stage's width), colours, and for stages floor (anchor on
 the ground line) or the middle; x: where the anchor lies, 0 left to 1 right; pick: the drawings used, in order; right: nothing beyond this
-px of the drawing; flat: a wake this many times thinner than drawn; see, tail, red, lift: a ghost; rows: where the strips stand if they touch.
+px of the drawing; flat: a wake this many times thinner than drawn; see, tail, red, lift: a ghost; rows: where the strips stand if they touch;
+px: art px a texel where it is not one (the Knight's grid: 1.1), size is then in texels.
 One art px takes the commonest colour of its patch of the drawing; nothing is painted in or blended."""
 import json, os, sys
 import numpy as np
@@ -116,6 +117,8 @@ def cut(name, o):
             cells.append(cell)
         img, anchor = np.concatenate(cells, 1), [round(w * o.get("x", 0.5)), h - 3 if o.get("floor") else h // 2]
         entry = dict(cell=[w, h], frames=len(pick), rows=1)
+    if "px" in o:
+        entry["px"] = o["px"]
     if o.get("see"):  # see-through; a wake thins out toward its left end down to `tail` of that
         thin = np.interp(np.arange(img.shape[1]) / img.shape[1], [0, 0.8], [o.get("tail", 1), 1])
         img[..., 3] = (img[..., 3] * o["see"] * thin).astype("uint8")
