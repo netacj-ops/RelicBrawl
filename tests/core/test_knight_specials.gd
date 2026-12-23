@@ -108,7 +108,7 @@ func test_how_far_they_fly() -> void:
 		while g.ground >= 0 and k < 30:
 			_step(sim)
 			k += 1
-		while g.ground < 0 and g.state != S.RESPAWN and g.y < sim.stage.floor_y and k < 200:
+		while g.ground < 0 and g.state != S.RESPAWN and g.y <= sim.stage.floor_y and k < 200:
 			_step(sim)
 			k += 1
 		gut.p("held %d: %d px, after %d ticks, state %d" % [c[0], (g.x - from) / SUB, k, g.state])
