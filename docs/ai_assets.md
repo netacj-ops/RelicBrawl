@@ -2355,3 +2355,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The finishing blow: the Jarl cut in two, and its blood (2026-12-23)
 
 `art/fx/finish/*.png`, `art/fx/gore_*.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026, from the game's own fighters; cut by the drawer's `redesigns/finisher/cut.py`, `cut_chunks.py` and `cut_bits.py`. The bones and scraps (`bones.png`, `bits_*.png`) are from the same tool (`cut_gear.py`, `cut_bone.py`). `gore_fine`, `gore_mist`, `gore_crown` and `gore_streak` are not AI art: rendered with pixelfx (MIT, `art/fx/CREDITS_pixelfx.txt`) by `cut_pfx.py`.
+
+## The loading screen: the Shinobi's chain on the Knight's sword (2026-12-23)
+
+`art/ui/loader/*`: no new drawings. Cut by `D:/RelicBrawl-work/redesigns/loading/work/build.py` from the game's own art: the menu's Causeway (`art/ui/close/causeway.png`), one drawing each of the Shinobi and the Knight, the Shinobi's chain (`art/frames/shinobi/chain.png`), the title's rain and the 5 x 7 letters. The owner's pick. Shown by the web page (`tools/net/web_shell.html`) and in the game (`view/load_screen.gd`). It takes the place of `tools/net/loader/`, which nothing shows any more.

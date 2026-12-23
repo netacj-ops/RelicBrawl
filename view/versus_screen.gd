@@ -28,6 +28,7 @@ var _seats: Array[Dictionary] = []  # {fighter, colour, cpu, words, x}
 var _title := ""
 var _tip := ""
 var _t := 0
+var wait := Ticker.new(Vector2(StageView.SCREEN.x / 2.0, 488.0))  # while the fighters are still being read (view/main.gd)
 var _stage := StageView.new()
 var _under := Node2D.new()  # the lights, under the fighters
 var _over := Node2D.new()  # the motes, the plaques and the words
@@ -63,6 +64,8 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	_under.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_over.draw.connect(_draw_over)
 	add_child(_over)
+	wait.centred = true
+	add_child(wait)
 	_show()
 
 

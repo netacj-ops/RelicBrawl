@@ -25,8 +25,8 @@ gzip -9 -n -f "$OUT/index.wasm"   # Cloudflare's 25 MiB file limit (web-release.
 PY=$(command -v python || command -v python3)
 "$PY" tools/net/cut_pck.py "$OUT" ${PCK_CUT:-}
 "$PY" tools/net/cut_pck.py --check "$OUT"
-# The loading page's art (tools/net/web_shell.html loads it from loader/): tools/ is not exported, so it is copied here.
-mkdir -p "$OUT/loader" && cp tools/net/loader/loader_backdrop.png tools/net/loader/loader_plate.png art/ui/fonts/alegreya/Alegreya.ttf "$OUT/loader/"
+# The loading page's art (tools/net/web_shell.html loads it from loader/): the game's own copy is inside the pck, which comes later.
+mkdir -p "$OUT/loader" && cp art/ui/loader/*.webp art/ui/loader/*.png "$OUT/loader/"
 # Several games in one tab, for testing alone: a hidden tab stops running, frames in one tab do not.
 # two.html?n=3 makes 3 (2 to 4); other words (rooms=...) pass through to the games.
 cat > "$OUT/two.html" <<'HTML'

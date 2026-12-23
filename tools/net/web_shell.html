@@ -4,28 +4,92 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>$GODOT_PROJECT_NAME</title>
-		<!-- Relic Brawl's loading page (ENHANCEMENTS item 1), arena style: a carved stone plate over the painted arena at dusk,
-		     a groove that fills gold and one tip. The Godot parts are the stock 4.7.2 shell's, but the
-		     plate stays until the game's first frame (relicReady, below). -->
-		<link rel="preload" href="loader/loader_backdrop.png" as="image">
-		<link rel="preload" href="loader/loader_plate.png" as="image">
-		<link rel="preload" href="loader/Alegreya.ttf" as="font" type="font/ttf" crossorigin>
+		<!-- The loading page (the owner, 2026-12-23: "the one with the chain on the knight. Use that"): the Shinobi's chain round the
+		     Knight's sword glows link by link with the bytes that have come. The same picture inside the game: view/load_screen.gd.
+		     The Godot parts are the stock 4.7.2 shell's, but it stays until the game's first frame (relicReady, below). -->
+		<link rel="preload" href="loader/scene.webp" as="image" fetchpriority="high">
+		<link rel="preload" href="loader/men.webp" as="image" fetchpriority="high">
 		<style>
-@font-face { font-family: Alegreya; src: url(loader/Alegreya.ttf) format('truetype'); font-weight: 400 900; font-display: block; }
-
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
+html, body { height: 100%; }
 body { background: #000; overflow: hidden; touch-action: none; }
 #canvas { display: block; }
 #canvas:focus { outline: none; }
 
-/* The loader is two 960x540 canvases (the game's own pixels), shown at a whole-number scale only, nearest-neighbour,
-   centred on black. Everything on them is drawn at 1x like the stills, so nothing is smooth browser text. */
-#status { position: fixed; inset: 0; display: grid; place-items: center; place-content: center; pointer-events: none; visibility: hidden; transition: opacity 0.3s ease-out; user-select: none; }
-#status.done { opacity: 0; }
-#status > div { position: relative; }
-#status canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-#plate { transition: opacity 0.2s ease-out; }
-#status.leaving #plate { opacity: 0; }  /* handover: the plate and the tip (drawn on it) go together, the backdrop stays */
+/* One unit --u is one pixel of the game's own 960x540 picture, fitted the way
+   the game fits it, so what stands here stands in the same place on the title. Moves are transform and opacity only. */
+#load { --u: min(100vw / 960, 100vh / 540); --p: 0; --k: 2; position: fixed; inset: 0; overflow: hidden; background: #211315; user-select: none; transition: opacity .3s ease-out .25s; }
+#load.gone { opacity: 0; pointer-events: none; }
+#load div, #load i { position: absolute; display: block; }
+#load img, #load canvas { position: absolute; image-rendering: pixelated; }
+.far { inset: -4%; background: url(data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAACwBQCdASowABsAPq1ImUmmJKIhNVQMAMAViUAVJOcotK+GsI9a6SHiS6hncLXFrBQru/XLE0AA/vaoxVib7qHnN4uXfVBU0Pqbx3EwmNzcd5+EJ8mH1Ce16UExMq5kNiaqP+PUlieCP6ziMZLiPtIppklsukfDqxsAG/mCtOw6+qOSA27HTZIZPH/OQoRdBP/Xp8lOQ4mFVizwnDJk5AYRPhCvD9kOKS3Fz5I4crDxttuhGAA=) center / cover; opacity: .55; filter: blur(14px) brightness(.62); }
+.stage { left: 50%; top: 50%; width: calc(var(--u) * 960); height: calc(var(--u) * 540); margin: calc(var(--u) * -270) 0 0 calc(var(--u) * -480); }
+.stage > *, .cam > * { left: 0; top: 0; width: 100%; height: 100%; }
+.cam { transform-origin: 46.94% 77%; transition: transform .55s cubic-bezier(.4, 0, .2, 1); }
+
+/* the storm: the title's two rain tiles; the loop is a whole number of tiles, so it never jumps */
+.rain { inset: 0; overflow: hidden; }
+.rain i { left: 0; top: calc(var(--u) * -1600); width: calc(100% + var(--u) * 1280); height: calc(100% + var(--u) * 1600); background-image: var(--tile); background-size: calc(var(--u) * 640) calc(var(--u) * 320); image-rendering: pixelated; animation: fall 3.8s linear infinite; }
+.rain i + i { top: calc(var(--u) * -3200); height: calc(100% + var(--u) * 3200); background-size: calc(var(--u) * 1280) calc(var(--u) * 640); animation: fall2 3.6s linear infinite; }
+@keyframes fall { to { transform: translate(calc(var(--u) * -640), calc(var(--u) * 1600)); } }
+@keyframes fall2 { to { transform: translate(calc(var(--u) * -1280), calc(var(--u) * 3200)); } }
+
+/* the name, in the title's own place, with a light passing over it */
+#name { left: calc(var(--u) * 180); top: calc(var(--u) * 65); width: calc(var(--u) * 600); height: calc(var(--u) * 115); transition: transform .5s cubic-bezier(.4, 0, .2, 1); }
+#name img { width: 100%; height: 100%; }
+#name div { inset: 0; overflow: hidden; -webkit-mask: var(--name) 0 0 / 100% 100%; mask: var(--name) 0 0 / 100% 100%; }
+#name i { top: 0; left: 0; width: 14%; height: 60%; background: linear-gradient(90deg, #ffd98a00, #ffe3a0e0 40%, #fff 55%, #ffd98a00); transform: translateX(-160%) skewX(-24deg); animation: shine 5s 1s ease-in-out infinite; }
+@keyframes shine { 45%, 100% { transform: translateX(760%) skewX(-24deg); } }
+
+/* what is written */
+#words { transition: opacity .2s ease-out; }
+#words canvas { left: 50%; transform: translateX(-50%); }
+#num { left: 50%; transform: translateX(-50%); display: flex !important; }
+#num i { position: static !important; height: calc(var(--n) * 160); background: url(loader/digits.webp) 0 0 / calc(var(--n) * 1430) 100%; image-rendering: pixelated; }
+.foot { background: linear-gradient(#150b0d00 76%, #150b0dc8 92%); }
+.sr { width: 1px !important; height: 1px !important; overflow: hidden; clip-path: inset(50%); }
+
+/* progress: a window that slides over a picture that stays where it is */
+.run { overflow: hidden; transform: translateX(calc((var(--p) - 1) * 100%)); transition: transform .3s linear; }
+.run > * { transform: translateX(calc((1 - var(--p)) * 100%)); transition: transform .3s linear; }
+.head { width: 0 !important; height: 0 !important; transition: transform .3s linear, opacity .4s; }
+.head i { width: calc(var(--u) * 2); height: calc(var(--u) * 2); left: 0; top: 0; background: #ffc46a; opacity: 0; animation: ember 1.5s linear infinite; }
+.head i:nth-child(3n) { background: #ff7c33; width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
+@keyframes ember { 0% { opacity: 1; transform: translate(0, 0); } 70% { opacity: .8; } 100% { opacity: 0; transform: translate(calc(var(--u) * var(--x)), calc(var(--u) * var(--y))); } }
+
+.leave #words, .leave .men, .leave .chain, .leave .head { opacity: 0 !important; }
+.men, .chain { transition: opacity .3s ease-out; }
+.failed .rain i, .failed #name i, .failed .head i { animation-play-state: paused; }
+.failed .head, .failed #num { opacity: 0; }
+
+/* upright phones: the picture lies across the middle where the title will be, the name stands over it, the words under it */
+@media (max-aspect-ratio: 1/1) {
+	#load { --k: 1; --u: calc(100vw / 960); }
+	.stage { overflow: visible; }
+	.far + .stage { -webkit-mask: linear-gradient(#0000, #000 22%, #000 80%, #0000); mask: linear-gradient(#0000, #000 22%, #000 80%, #0000); }
+	#load:not(.leave) #name { transform: translateY(-105%) scale(1.5); }
+	.foot { display: none !important; }
+}
+@media (min-aspect-ratio: 1.8) {
+	.far + .stage { -webkit-mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); }
+}
+@media (prefers-reduced-motion: reduce) {
+	#load *, #load { animation: none !important; transition-duration: .01s !important; }
+	.head i { opacity: .9 !important; transform: translate(calc(var(--u) * var(--x) * .5), calc(var(--u) * var(--y) * .5)); }
+	#name i { opacity: 0; }
+}
+
+/* the chain round the sword */
+.men img { left: 0; top: calc(var(--u) * 140); width: calc(var(--u) * 960); height: calc(var(--u) * 365); }
+.chain { left: calc(var(--u) * 230) !important; top: calc(var(--u) * 170) !important; width: calc(var(--u) * 550) !important; height: calc(var(--u) * 160) !important; }
+.chain > *, .chain .run > *, .chain img { left: 0; top: 0; width: 100%; height: 100%; }
+.head { transform: translate(calc(var(--u) * (230 + 550 * var(--p))), calc(var(--u) * (263 + 28 * var(--p) - 90 * var(--p) * var(--p)))); }
+.leave .cam { transform: scale(.5928); }
+#num { --n: calc(var(--u) * .62); top: calc(var(--u) * 300); }
+#line { top: calc(var(--u) * 402); } #tip { top: calc(var(--u) * 513); }
+.failed #line { top: calc(var(--u) * 330); }
+@media (max-aspect-ratio: 1/1) { #num { --n: .6px; top: calc(100% + 6px); } #load #line { top: calc(100% + 104px); } #tip { top: calc(100% + 140px); } }
+#load { --name: url(loader/name.webp); } .rain i { --tile: url(loader/rain_far.webp); opacity: .42; } .rain i + i { --tile: url(loader/rain_near.webp); opacity: .5; }
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
@@ -38,8 +102,113 @@ body { background: #000; overflow: hidden; touch-action: none; }
 			Your browser does not support JavaScript.
 		</noscript>
 
-		<div id="status"><div><canvas id="back" width="960" height="540"></canvas><canvas id="plate" width="960" height="540"></canvas></div></div>
+		<div id="load"><div class="far"></div><div class="stage">
+		<div class="cam"><img src="loader/scene.webp" alt=""></div>
+		<div class="men"><img src="loader/men.webp" alt=""></div>
+		<div class="chain"><img src="loader/chain.webp" alt=""><div class="run"><div><img src="loader/hot.webp" alt=""></div></div></div>
+		<div class="head"><i style="--x:-14;--y:-46;left:calc(var(--u)*0);top:calc(var(--u)*0);animation-delay:-0.1s"></i><i style="--x:10;--y:-62;left:calc(var(--u)*2);top:calc(var(--u)*-3);animation-delay:-0.5s"></i><i style="--x:-26;--y:-34;left:calc(var(--u)*-4);top:calc(var(--u)*2);animation-delay:-0.8s"></i><i style="--x:-6;--y:-74;left:calc(var(--u)*1);top:calc(var(--u)*1);animation-delay:-1.1s"></i><i style="--x:18;--y:-40;left:calc(var(--u)*3);top:calc(var(--u)*0);animation-delay:-1.3s"></i><i style="--x:-34;--y:-58;left:calc(var(--u)*-6);top:calc(var(--u)*0);animation-delay:-0.3s"></i><i style="--x:4;--y:-30;left:calc(var(--u)*0);top:calc(var(--u)*3);animation-delay:-0.95s"></i><i style="--x:-18;--y:-84;left:calc(var(--u)*-2);top:calc(var(--u)*-2);animation-delay:-0.65s"></i></div>
+		<div class="foot"></div></div>
+		<div class="rain" aria-hidden="true"><i></i><i></i></div>
+		<div class="stage"><div id="name"><img src="loader/name.webp" alt="Bloodlines: The Tempest"><div><i></i></div></div>
+		<div id="words"><div id="num" aria-hidden="true"></div><canvas id="line" aria-hidden="true"></canvas><canvas id="tip" aria-hidden="true"></canvas><div class="sr" id="say" role="status"></div></div></div>
+		</div>
+		<img id="tick" src="loader/tick.png" alt="" hidden>
 
+		<script>
+// Loader.progress(done, total) in bytes, Loader.fail(text), Loader.hide(): nothing else is called from outside.
+const Loader = (() => {
+	const root = document.getElementById('load'), num = document.getElementById('num'), say = document.getElementById('say');
+	const line = document.getElementById('line'), tip = document.getElementById('tip');
+	const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/";  // art/ui/arena/font_5x7.png, 6 px a letter
+	const WIDE = [84, 54, 80, 72, 80, 72, 82, 72, 78, 82, 96];  // the numerals' own widths in digits.webp's 130 px cells
+	// From content/tips.json; one a visit. Keep to what the game does today.
+	const TIPS = ['Tap down in the air to fall faster.', 'A grab goes through a shield.', 'Hold a smash to charge it.',
+		'Let go of shield just before a hit to parry it.', 'You can jump once more in the air.', 'Knocked off the stage? Hold toward a ledge to catch it.'];
+	const mine = TIPS[Math.floor(Math.random() * TIPS.length)];
+	const font = new Image(), link = document.getElementById('tick');
+	let written = [], failed = false, gone = false, last = performance.now(), share = 0, words = 'Downloading the game', beat = 0;
+
+	// Small letters in the game's own 5 x 7 face, wrapped to the screen. parts: [[text, colour], ...]
+	function write(on, parts) {
+		written = written.filter((w) => w[0] !== on).concat([[on, parts]]);
+		if (!font.complete || !font.naturalWidth) return;
+		const upright = innerWidth <= innerHeight;
+		const px = upright ? Math.max(1, Math.round(innerWidth / 195)) : 2 * Math.min(innerWidth / 960, innerHeight / 540);
+		const ticks = on === line && !failed, ticker = ticks && !upright ? 9 : 0;  // its room at the line's head, in letters; on an upright phone it has a row of its own
+		const room = Math.floor((upright ? innerWidth - 32 : (failed ? 420 : 900) * px / 2) / px / 6), rows = ticks && upright ? [[], []] : [[]];
+		let used = ticker;
+		for (const [text, ink] of parts) for (const para of text.toUpperCase().split('\n').map((t, i) => [t, i])) {
+			if (para[1]) { rows.push([]); used = 0; }
+			for (const word of para[0].split(' ')) {
+				if (used && used + word.length > room) { rows.push([]); used = 0; }
+				rows[rows.length - 1].push([word, ink]); used += word.length + 1;
+			}
+		}
+		const long = rows.map((r) => r.reduce((n, w) => n + w[0].length + 1, -1) * 6);
+		long[0] += ticker * 6;
+		if (ticks && upright) long[0] = 45;
+		on.width = Math.max(...long, 1) + 1; on.height = rows.length * 11 + 2;
+		on.style.width = on.width * px + 'px'; on.style.height = on.height * px + 'px';
+		if (on === line) tip.style.top = upright ? line.offsetTop + (on.height + 7) * px + 'px' : '';
+		const c = on.getContext('2d');
+		rows.forEach((row, r) => {
+			let x = Math.floor((on.width - long[r]) / 2);
+			if (ticks && !r) { c.drawImage(link, 0, beat * 13, 45, 13, x, 0, 45, 13); x += ticker * 6; }
+			for (const [word, ink] of row) {
+				for (const ch of word) {
+					const i = LETTERS.indexOf(ch);
+					if (i >= 0) for (const [d, colour] of [[1, '#120a0c'], [0, ink]]) {
+						stamp.globalCompositeOperation = 'copy'; stamp.drawImage(font, i * 6, 0, 5, 7, 0, 0, 5, 7);
+						stamp.globalCompositeOperation = 'source-in'; stamp.fillStyle = colour; stamp.fillRect(0, 0, 5, 7);
+						c.drawImage(stamp.canvas, x + d, r * 11 + d + 3);
+					}
+					x += 6;
+				}
+				x += 6;
+			}
+		});
+	}
+	const stamp = Object.assign(document.createElement('canvas'), { width: 5, height: 7 }).getContext('2d');
+	const again = () => written.forEach((w) => write(...w));
+	font.onload = again; font.src = 'loader/font.png'; addEventListener('resize', again);
+
+	function progress(done, total) {
+		if (failed || gone || !(total > 0)) return;
+		const p = Math.max(share, Math.min(1, done / total)), n = Math.floor(p * 100), mb = (b) => Math.round(b / 1e6);
+		root.style.setProperty('--p', p); root.classList.toggle('full', p === 1);
+		num.replaceChildren(...[...String(n), '%'].map((d) => {
+			const i = d === '%' ? 10 : +d, e = document.createElement('i');
+			e.style.width = `calc(var(--n) * ${WIDE[i]})`; e.style.backgroundPositionX = `calc(var(--n) * ${-(i * 130 + 65 - WIDE[i] / 2)})`;
+			return e;
+		}));
+		last = performance.now(); share = p;
+		words = p < 1 ? 'Downloading, ' + mb(p * total) + ' of ' + mb(total) + ' MB' : 'Starting the game. This can take 20 s';
+		line1();
+		const said = p < 1 ? 'Downloading the game' : 'Starting the game';
+		if (say.textContent !== said) say.textContent = said;
+	}
+	// The ticker is moved by this page's own running code, not by CSS: if the page stands still, so does it.
+	function line1() {
+		const quiet = Math.floor((performance.now() - last) / 1000);
+		write(line, quiet < 4 ? [[words, '#efe6d6']] : [[share < 1 ? 'Waiting for the connection, ' + quiet + ' s' : 'Starting the game, ' + quiet + ' s. This can take 20 s', '#efe6d6']]);
+	}
+	const beats = setInterval(() => { beat = (beat + 1) % 5; line1(); }, 160);
+	function fail(text) {
+		if (gone) return;
+		clearInterval(beats);
+		failed = true; root.classList.add('failed'); say.setAttribute('role', 'alert'); say.textContent = text;
+		write(line, [[text.replaceAll(' (', ', ').replaceAll(')', ''), '#ffb45c']]);
+		write(tip, [['Refresh the page to try again.', '#efe6d6']]);
+	}
+	function hide() {
+		if (failed || gone) return;
+		gone = true; clearInterval(beats); root.classList.add('leave', 'gone'); setTimeout(() => root.remove(), 700);
+	}
+	line1();
+	write(tip, [['Tip ', '#fadc96'], [mine, '#cebcb4']]);
+	return { progress, fail, hide };
+})();
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
@@ -47,94 +216,6 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
-	const status = document.getElementById('status');
-	const box = status.firstElementChild;
-	const back = document.getElementById('back').getContext('2d');
-	const plate = document.getElementById('plate').getContext('2d');
-	// Game pixels: the groove's fillable run between its studs (FILL in tools/art/ui/menu_art.py) and the tip's centre line.
-	const LX = 328, LY = 294, LW = 304, TIP_Y = 349;
-	// One tip a load, picked at random. Only what the game does today.
-	const TIPS = [
-		'A grab goes straight through a raised shield.',
-		'The more damage a fighter has taken, the farther a hit sends him.',
-		'Hold Shift to walk; every control can be changed from the menu.',
-		'Press F11 to play in full screen.',
-		'Right click is a smash attack: slow to start, hard to survive.',
-	];
-	const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
-
-	function img(src) {
-		return new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
-	}
-
-	// Whole-number scale in device pixels, never below 1x.
-	function fit() {
-		const dpr = window.devicePixelRatio || 1;
-		const s = Math.max(1, Math.floor(Math.min(innerWidth * dpr / 960, innerHeight * dpr / 540)));
-		box.style.width = (960 * s / dpr) + 'px';
-		box.style.height = (540 * s / dpr) + 'px';
-	}
-	fit();
-	window.addEventListener('resize', fit);
-
-	let backImg = null, plateImg = null, lines = [tip], color = '#b3a8b8', progress = 0, failed = false;
-	function drawBack() {
-		if (!backImg) return;
-		back.drawImage(backImg, 0, 0);
-	}
-	function drawPlate() {
-		plate.clearRect(0, 0, 960, 540);
-		if (plateImg) plate.drawImage(plateImg, 0, 0);
-		const n = failed ? 0 : Math.round(LW * progress);
-		if (n > 0) {
-			plate.fillStyle = '#ecc46e'; plate.fillRect(LX, LY + 1, n, 1);  // 3 px: lit gold row over bronze
-			plate.fillStyle = '#be863a'; plate.fillRect(LX, LY + 2, n, 2);
-			if (n < LW) { plate.fillStyle = '#fae2a0'; plate.fillRect(LX + n - 1, LY + 1, 1, 1); }  // a still gilt head pixel
-		}
-		// The tip lives on the plate canvas so it fades out with the plate, not after it.
-		plate.font = '13px Alegreya';
-		plate.textAlign = 'center';
-		plate.textBaseline = 'middle';
-		plate.fillStyle = color;
-		lines.forEach((l, k) => plate.fillText(l, 480, TIP_Y + 2 + k * 16));  // +2: canvas 'middle' sits 2 px above Pillow's 'mm'
-	}
-	// Each piece is drawn as it arrives: one missing file must not leave a black page or hide an error's text.
-	drawPlate();
-	img('loader/loader_backdrop.png').then((i) => { backImg = i; drawBack(); }, () => console.error('No loader backdrop'));
-	img('loader/loader_plate.png').then((i) => { plateImg = i; drawPlate(); }, () => console.error('No loader plate'));
-	document.fonts.load('13px Alegreya').then(drawPlate, () => {});
-
-	let initializing = true;
-
-	function show() {
-		status.style.visibility = 'visible';
-	}
-
-	function hide() {
-		if (!initializing) {
-			return;
-		}
-		initializing = false;
-		status.classList.add('leaving');  // 0.2 s: the plate and tip fade to the backdrop
-		setTimeout(() => status.classList.add('done'), 200);  // then the 0.3 s fade to the title card
-		setTimeout(() => status.remove(), 550);
-	}
-
-	// Word-wraps to about 600 game pixels, in the same font the tip uses.
-	function wrap(text) {
-		back.font = '13px Alegreya';
-		const out = [];
-		text.split('\n').forEach((para) => {
-			let line = '';
-			para.split(' ').forEach((w) => {
-				const t = line ? line + ' ' + w : w;
-				if (line && back.measureText(t).width > 600) { out.push(line); line = w; } else { line = t; }
-			});
-			out.push(line);
-		});
-		return out;
-	}
-
 	function displayFailureNotice(err) {
 		console.error(err);
 		let text = 'An unknown error occurred.';
@@ -143,13 +224,7 @@ const engine = new Engine(GODOT_CONFIG);
 		} else if (typeof err === 'string') {
 			text = err;
 		}
-		failed = true;
-		lines = wrap(text);
-		color = '#efe6d6';
-		drawBack();
-		drawPlate();
-		show();
-		initializing = false;
+		Loader.fail(text);
 	}
 
 	const missing = Engine.getMissingFeatures({
@@ -188,10 +263,9 @@ const engine = new Engine(GODOT_CONFIG);
 			displayFailureNotice('This browser cannot run the game.\nOpen the link in an up-to-date\nChrome, Edge, Firefox or Safari.');
 		}
 	} else {
-		show();
 		// The engine draws its first frame inside startGame(), before its promise settles, and that frame can be seconds in:
-		// the plate stays until view/main.gd calls relicReady() after it (play audit #1). Set it first, or the call finds nothing.
-		window.relicReady = hide;
+		// the loading screen stays until view/main.gd calls relicReady() after it (play audit #1). Set it first, or the call finds nothing.
+		window.relicReady = Loader.hide;
 		// index.pck comes in pieces (tools/net/cut_pck.py writes PCK's values), handed to the engine as one file, in order.
 		// Each piece is [file, bytes, the first 32 hex of its SHA-256]: a piece is taken only with that size and content,
 		// so a half download, a broken cache entry or a file of another version is never used. A piece that fails is asked
@@ -251,14 +325,10 @@ const engine = new Engine(GODOT_CONFIG);
 		};
 		engine.startGame({
 			'onProgress': function (current, total) {
-				// Unknown size: the groove stays empty under the carved LOADING. Linear, no easing.
-				if (total > 0) {
-					progress = Math.min(1, current / total);
-					drawPlate();
-				}
+				Loader.progress(current, total);
 			},
 		}).then(() => {
-			setTimeout(hide, 5000);  // a backstop, if the game never calls relicReady
+			setTimeout(Loader.hide, 5000);  // a backstop, if the game never calls relicReady
 		}, displayFailureNotice);
 		Engine.load().catch(displayFailureNotice);  // startGame never reports a wasm that failed to arrive
 	}

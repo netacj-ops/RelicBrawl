@@ -166,6 +166,20 @@ static func warm_next(warrior: String) -> bool:
 	return found
 
 
+## How many of them warm_next() has still to read.
+static func left(warrior: String) -> int:
+	var f := FramePlayer.new(warrior)
+	var n := 0
+	for anim: String in (f._sheets if not f._sheets.is_empty() else f.anims.keys()):
+		if not f._strips.has(anim):
+			n += 1
+	for move: String in f._slashes:
+		if not f._slashes[move].has("tex"):
+			n += 1
+	f.free()
+	return n
+
+
 ## The texture of one of his strips, loaded and checked on first use and kept in the cache; null (and the anim
 ## dropped, with an error) when it is broken.
 func strip(anim: String) -> Texture2D:

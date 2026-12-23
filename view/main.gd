@@ -53,6 +53,7 @@ const ASK_FRAMES := 120  # online: a second Esc or Back within 2 s leaves
 const RESULTS_AT := 150  # decision 46: the results this many sim frames after the final KO (the GAME beat plays first)
 const SKIP_FROM := 60  # Enter or Start skips the GAME beat to the results only from here: the last hit is read first
 const WARM_USEC := 4000  # a frame's share of reading the next fight's art (_warm_some): a quarter of it
+const LOAD_USEC := 24000  # and while the loading screen waits for nothing else
 const MODE_NAMES: PackedStringArray = ["OFF", "STAND", "SHIELD", "FIGHT", "JUMP", "CROUCH", "WALK"]  # Bot.Mode
 const F6_ORDER: Array[int] = [Bot.Mode.FIGHT, Bot.Mode.STAND, Bot.Mode.SHIELD, Bot.Mode.OFF]  # F6 steps through these, OFF last
 const BUDGET_MS := 1000.0 / 60.0  # the overlay's frame-time alarm
@@ -149,6 +150,7 @@ var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
 var versus: VersusScreen = null
+var loader: LoadScreen = null  # after it, while the fighters' art is still being read (view/load_screen.gd)
 static var splash: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes straight to the fight
 var _met := ""  # online: the players and fighters the splash last showed, so a rematch of the same ones has none
 var chooser: FighterSelect = null
@@ -197,11 +199,17 @@ static var _left := false  # an online session was left in this run; kept across
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
 	draw_size.busy = not _warming.is_empty()
+	if versus != null:
+		versus.wait.say("Loading the fighters" if draw_size.busy else "")
 	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER and Transition.current.shot != null  # on screen
 	if breeze and (net == null or not draw_size.busy):
 		pass  # 0.4 s: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
 	elif draw_size.busy:
 		_warm_some()
+		if loader != null:
+			loader.read()
+			if _warming.is_empty():
+				_close_versus()
 	elif _read_stage_ahead():
 		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
 	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
@@ -213,7 +221,7 @@ func _process(_delta: float) -> void:
 			figure.free()
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
-		visible = hud.visible and versus == null and title == null and menu == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
+		visible = hud.visible and versus == null and loader == null and title == null and menu == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
 	var top: String = _top_screen()
 	if top != _top and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen
 		Transition.change(self, _top, top)
@@ -231,7 +239,7 @@ func _music_screen() -> String:
 func _top_screen() -> String:
 	if title != null:
 		return "title"
-	for pair: Array in [[menu, "menu"], [ruler, "fighters"], [controls, "controls"], [guide, "controls"], [credits, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [results, "results"]]:
+	for pair: Array in [[menu, "menu"], [ruler, "fighters"], [controls, "controls"], [guide, "controls"], [credits, "controls"], [chooser, "fighters"], [picker, "stages"], [versus, "versus"], [loader, "versus"], [results, "results"]]:
 		if pair[0] != null:
 			return pair[1]
 	return "menu" if is_instance_valid(Replays.screen) else "fight"  # the replay list
@@ -330,7 +338,7 @@ func _ready() -> void:
 	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
 	_restart()
 	add_child(Menu.Held.new(func() -> bool:  # the fighter select repeats its own, each player's
-		return title == null and versus == null and (chooser == null or chooser._edit != null) and (_screen_open() or results != null)))
+		return title == null and versus == null and loader == null and (chooser == null or chooser._edit != null) and (_screen_open() or results != null)))
 	if _param("norender") != "":
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
@@ -588,7 +596,7 @@ func _solo_back() -> void:
 
 ## True while a screen is open over the fight: it does not step, and its keys wait.
 func _screen_open() -> bool:
-	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null \
+	return menu != null or picker != null or pause != null or controls != null or chooser != null or versus != null or loader != null \
 			or guide != null or credits != null or ruler != null or is_instance_valid(Replays.screen) or Replays.paused
 
 
@@ -736,15 +744,31 @@ func _open_versus() -> void:
 		seats.append({"fighter": _who(i), "colour": PLAYER_COLOURS[i], "cpu": cpu, "alt": alt_swap(i), "words": "LV %d" % FighterSelect.levels[i] if cpu
 			else (net.name_of(i) if net != null else PlayerNames.shown(i))})
 	versus = VersusScreen.new(stage_id, seats)
-	versus.done.connect(_close_versus)
+	versus.done.connect(_end_versus)
 	add_child(versus)
 	hud.muted = true
 
 
+## The splash is over or skipped. What is not read yet is read behind the loading screen, never in one block that looks frozen.
+func _end_versus() -> void:
+	if versus == null:
+		return  # a second press before it was gone
+	if net != null or _warming.is_empty():
+		_close_versus()
+		return
+	versus.queue_free()
+	versus = null
+	loader = LoadScreen.new(_warming, stage_id)
+	add_child(loader)
+
+
 func _close_versus() -> void:
-	if versus != null:
-		versus.queue_free()
+	if versus != null or loader != null:
+		for screen: CanvasLayer in [versus, loader]:
+			if screen != null:
+				screen.queue_free()
 		versus = null
+		loader = null
 		hud.muted = false
 		if net == null and not _warming.is_empty() and not Transition.holds():
 			_warm_all()  # closed by a press before all was read: the rest now, never in the fight
@@ -1151,7 +1175,7 @@ func _show_fighters() -> void:
 ## lobby waits for it (NetGame.loading): read in one block as the match began, the others heard nothing from this game
 ## for seconds and dropped it.
 func _warm_some() -> void:
-	var until: int = Time.get_ticks_usec() + WARM_USEC
+	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null else WARM_USEC)
 	while _warm_next():
 		if Time.get_ticks_usec() >= until:
 			return
@@ -1278,7 +1302,7 @@ func _pad_join(device: int) -> bool:
 	_unplugged.erase(s)
 	hud.show_message("Gamepad joined: P%d" % (s + 1))
 	if s >= count and net == null and solo == "":
-		if (not _counted) if sim.winner() != -1 else (pause != null or _held or versus != null or not _screen_open()):  # won, but its results are still to come
+		if (not _counted) if sim.winner() != -1 else (pause != null or _held or versus != null or loader != null or not _screen_open()):  # won, but its results are still to come
 			_joining = maxi(_joining, s + 1)
 			hud.show_message("Gamepad joined: P%d joins the next match" % (s + 1))
 			return true
@@ -2204,7 +2228,7 @@ func _notification(what: int) -> void:
 		# own blink, not in a film, not when CPUs alone fight (a recording runs on)
 		if FOCUS_PAUSE and _booted and sim != null and is_inside_tree() and Engine.get_physics_frames() - _f11_at > 30 \
 				and not OS.has_feature("movie") and not range(count).all(_is_cpu):
-			if net == null and versus != null:
+			if net == null and (versus != null or loader != null):
 				_close_versus()  # or the fight would begin behind another window
 			_try_pause()
 

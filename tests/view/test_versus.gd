@@ -47,8 +47,54 @@ func test_the_fight_waits_under_it_and_any_press_skips_it() -> void:
 	game.versus._input(_press(KEY_ESCAPE))
 	assert_null(game.versus)
 	assert_null(game.pause, "Esc only skips it")
+	_read(game)
 	game._physics_process(1.0 / 60.0)
 	assert_eq([game.sim.frame, game.sim.start_left], [1, Sim.START_COUNT - 1], "the fight, from the top of its count")
+
+
+## The loading screen after a splash that was skipped: it stays while files are read, its share only grows, and then the fight.
+func _read(game: Node2D) -> void:
+	var frames := 0
+	var was := 0.0
+	while game.loader != null and frames < 1000:
+		assert_eq(game._top_screen(), "versus")
+		game._process(0.0)
+		frames += 1
+		if game.loader != null:
+			assert_true(game.loader.share >= was and game.loader.share < 1.0, "the share grows and is never full before the end")
+			was = game.loader.share
+	assert_null(game.loader)
+	assert_true(game._warming.is_empty(), "all read")
+
+
+func test_a_skipped_splash_leaves_the_loading_screen_until_all_is_read() -> void:
+	FramePlayer._cache.clear()
+	var game := _splash()
+	game.versus._input(_press(KEY_ESCAPE))
+	assert_not_null(game.loader, "not all read: the loading screen")
+	assert_true(game.hud.muted, "the count is not heard under it")
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game.sim.frame, 0, "the fight waits")
+	assert_eq(game.loader.wait.what, "Loading the fighters")
+	_read(game)
+	assert_false(game.hud.muted)
+	game._physics_process(1.0 / 60.0)
+	assert_eq(game.sim.frame, 1, "then it begins")
+
+
+func test_the_ticker_keeps_its_wait_and_says_the_seconds() -> void:
+	var t: Ticker = add_child_autofree(Ticker.new())
+	assert_false(t.visible, "nobody waits")
+	t.say("Joining")
+	assert_eq([t.visible, t.words()], [true, "Joining"])
+	t._since -= 7000
+	assert_eq(t.words(), "Joining, 7 s")
+	t.say("Joining")
+	assert_eq(t.words(), "Joining, 7 s", "the same wait goes on")
+	t.say("Loading the fighters")
+	assert_eq(t.words(), "Loading the fighters", "another begins anew")
+	t.say("")
+	assert_false(t.visible)
 
 
 func test_it_goes_on_its_own() -> void:
