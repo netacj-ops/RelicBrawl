@@ -200,6 +200,7 @@ const GROUND_ACTS := {"land_dust": "land", "dash_dust": "dash", "footstool_puff"
 const HEAVY: PackedStringArray = ["knight", "huscarl"]  # their falls slam at a lower speed
 const SLAM_VY := 1300  # sub-px a frame: a fall this fast (a fast fall) lands as a slam; the heavy ones from HEAVY_VY
 const HEAVY_VY := 880
+const DEEP_DB := 3.0  # a landing that fast is heard a little more than a normal one
 ## The Truce: how long he has leaned at its two stages, and the sounds of each, and of the last one's blow: [slot, dB, pitch].
 const TRUCE_FULL := 27
 const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
@@ -467,7 +468,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if _floor("land_dust", at, Color.WHITE, 0.0, 1.0, (hard and not caught) or fell >= (HEAVY_VY if HEAVY.has(_kind(who_fell)) else SLAM_VY)) and e.has("f") and frame >= 0:
 					_fx[-1].age = maxi(frame - 1 - int(e.f), 0)
 				if not caught:
-					_play("body_fall" if hard else "land", -2.5 if hard else 2.5, int(e.player), at)
+					_play("body_fall" if hard else "land", -2.5 if hard else 2.5 + Sfx.quiet(_kind(who_fell), "land") + (DEEP_DB if fell >= SLAM_VY else 0.0), int(e.player), at)
 			"bounce":  # the sheet puffs up off a floor: turned away from a side wall (1) or down off the underside (2)
 				if int(e.surface) == 2:
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
@@ -952,7 +953,7 @@ func _again(key: Array, frame: int) -> bool:
 ## A foot of a lively fighter's run comes down (main.gd's run cycle).
 func foot_down(i: int, f: Fighter) -> void:
 	_puff(i, f, -BACK_FOOT, "dash_dust")
-	_play_own("step", 0.0, i, f)
+	_play_own("step", Sfx.quiet(_kind(i), "step"), i, f)
 
 
 ## A CUES row, or his own sound in its place (OWN_CUES).
@@ -1220,7 +1221,7 @@ func _dust(fighters: Array, frame := -1) -> void:
 			var feet := Vector2(f.x, f.y) / Fighter.SUB
 			match f.state:
 				Fighter.State.JUMPSQUAT:
-					_play_once("jump", 3.0, i, f, frame)
+					_play_once("jump", 3.0 + Sfx.quiet(_kind(i), "jump"), i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_floor("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() \

@@ -25,6 +25,17 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 ## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
 const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
 		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0}
+## dB on a fighter's running steps, his jumps and his normal landing (the owner, 2026-12-23: "All the walk sounds should be quieter for
+## every character.", "The walk and the jump sounds can be kind of quiet."): measured, so that every fighter's step, jump and landing is
+## as loud as the next one's, about 9 dB (steps) and 6 dB (the others) under what they were. Without a fighter's row: QUIET_ANY.
+const QUIET := {"gladiator": {"step": -7.5, "jump": -6.0, "land": -6.0}, "ronin": {"step": -13.0, "jump": -8.0, "land": -10.0},
+		"knight": {"step": -4.5, "jump": -7.5, "land": -4.5}, "chief": {"step": 0.0, "jump": -4.0, "land": -0.5},
+		"huscarl": {"step": -8.0, "jump": -5.5, "land": -4.0}, "monk": {"step": -7.5, "jump": -6.0, "land": -5.0},
+		"shinobi": {"step": -8.5, "jump": -6.0, "land": -6.0}}
+const QUIET_ANY := {"step": -8.0, "jump": -9.0}  # the shared landing is soft as it is
+## Takes left out: the hard, bright or clanking ones among a fighter's steps, jumps and landings, by their attack and brightness.
+const HARD := {"gladiator_step": [2], "gladiator_land": [2], "ronin_jump": [1, 3], "ronin_land": [0, 4], "chief_step": [1, 2, 4], "chief_land": [1, 3], "shinobi_jump": [0, 2, 4]}
+const LOWER := {"ronin_step": 0.8}  # his iron soles click in every take: played slower, the click starts softer and duller
 const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # the shared swish anywhere else is his own too
 const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi"]
 const TAKES := 5  # at most, a slot
@@ -131,9 +142,15 @@ func _load_takes(dir: String, slot: String) -> void:
 		var path := "%s%s_%d.wav" % [dir, slot, k]  # not Ogg: that builds a decoder at each start, 2 ms late in the browser
 		if not ResourceLoader.exists(path):
 			break
-		a.append(load(path))
+		if not k in HARD.get(slot, []):
+			a.append(load(path))
 	if not a.is_empty():
 		takes[slot] = a
+
+
+## dB on fighter who's step, jump or land; 0 on any other slot.
+static func quiet(who: String, slot: String) -> float:
+	return float(QUIET.get(who, QUIET_ANY).get(slot, 0.0))
 
 
 ## The shared slot whose RANK and CAP a slot goes by: its own name, unless it is a fighter's own sound.
@@ -219,7 +236,7 @@ func moves(events: Array[Dictionary], fighters: Array, frame: int, view: Rect2) 
 		var f: Fighter = fighters[i]
 		var entered: int = frame - f.state_frame
 		if f.jumps_left < _was_jumps[i]:  # an air jump keeps his state and its frame: the jumps left tell two of one flight apart
-			_move("jump", float(MOVE_DB.air_jump), i, frame, f.x, view, entered + f.jumps_left)
+			_move("jump", float(MOVE_DB.air_jump) + quiet(names[i] if i < names.size() else "", "jump"), i, frame, f.x, view, entered + f.jumps_left)
 		if f.state != _was_state[i]:
 			if f.state == Fighter.State.LEDGE_HANG:
 				_move("grab", float(MOVE_DB.ledge), i, frame, f.x, view, entered)
@@ -292,6 +309,7 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0)
 		db += float(OWN_DB.get(slot.substr(slot.find("_") + 1), 0.0))
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
+	pitch *= float(LOWER.get(slot, 1.0))
 	var rank := int(RANK.get(like(slot), 1))
 	if a.is_empty() or _voices.is_empty() or not _allowed(slot, frame, rank):
 		return

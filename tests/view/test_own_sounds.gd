@@ -138,7 +138,7 @@ func test_armour_steps_the_drawn_sword_and_the_ground() -> void:
 	assert_false(_through(fx, "knight", "jab1").has(1), "a jab has no wind-up")
 	fx.heard.clear()
 	fx.foot_down(0, Fighter.new())
-	assert_eq(fx.heard, [["knight_step", 0.0, 0.0]])
+	assert_eq(fx.heard, [["knight_step", Sfx.QUIET.knight.step, 0.0]])
 	fx = _effects("huscarl", ["draw"])
 	assert_has(_through(fx, "huscarl", "fsmash")[2], ["huscarl_draw", -2.0, 0.0])
 
@@ -213,6 +213,27 @@ func test_the_fighters_swings_stand_out_of_the_music_and_under_their_hits() -> v
 	assert_almost_eq(level.call("knight_swing_light"), Sfx.GAIN_DB + 5.5, Sfx.LEVEL_DB + 0.01)
 	assert_almost_eq(level.call("knight_hit"), Sfx.GAIN_DB + 6.0, Sfx.LEVEL_DB + 0.01)
 	assert_almost_eq(level.call("knight_step"), Sfx.GAIN_DB, Sfx.LEVEL_DB + 0.01, "the rest as before")
+
+
+## The owner, 2026-12-23: "All the walk sounds should be quieter for every character."
+func test_steps_jumps_and_landings_are_quiet_for_every_fighter() -> void:
+	for who in Sfx.FIGHTERS:
+		var fx := _effects(who, ["jump", "land"])
+		var sim := Sim.new(2, 1)
+		var none: Array[Dictionary] = []
+		fx.step(none, sim.fighters, 100)
+		var f: Fighter = sim.fighters[0]
+		f.state = S.JUMPSQUAT
+		f.state_frame = 0
+		fx.step(none, sim.fighters, 101)
+		assert_has(fx.heard, ["jump", 3.0 + float(Sfx.QUIET[who].jump), 0.0], who)
+		fx.step([{"type": "land", "player": 0, "x": 0, "y": 0, "state": S.LANDING}] as Array[Dictionary], sim.fighters, 130)
+		assert_has(fx.heard, ["land", 2.5 + float(Sfx.QUIET[who].land), 0.0], who)
+		for slot: String in ["step", "jump", "land"]:
+			assert_lte(Sfx.quiet(who, slot), 0.0, who + " " + slot)
+			assert_lt(Sfx.HARD.get(who + "_" + slot, []).size(), Sfx.TAKES - 1, "two takes stay")
+		assert_eq(Sfx.quiet(who, "hit"), 0.0)
+	assert_eq(Sfx.quiet("medjay", "jump"), float(Sfx.QUIET_ANY.jump))
 
 
 func test_a_shared_sound_is_his_own_when_he_has_it() -> void:
