@@ -321,6 +321,22 @@ func test_the_answer_reaches_who_struck_him() -> void:
 					assert_true(_of(seen, "hit").any(func(e: Dictionary) -> bool: return e.attacker == 0), "%s, %d px, %d up" % [foe, gap, up])
 		assert_gt(caught, 3, "%s: some were caught" % foe)
 
+## A foe who strikes from outside the ledge has dropped below the floor when the club comes down: it still finds him.
+func test_the_answer_finds_who_drops_past_the_ledge() -> void:
+	var sim := _sim(200, 240, "", "knight")
+	sim.fighters[0].x = sim.stage.floor_right - 14 * SUB
+	var foe: Fighter = sim.fighters[1]
+	foe.x = sim.stage.floor_right + 22 * SUB
+	foe.y -= 34 * SUB
+	foe.ground = -1
+	foe.state = S.AIR
+	var seen := _step(sim, N, 2)
+	seen.append_array(_step(sim, _in(SP, 0, 127), 1, _in(InputFrame.ATTACK, -60)))
+	seen.append_array(_step(sim, N, 70))
+	assert_eq(_of(seen, "counter").size(), 1)
+	assert_true(_of(seen, "hit").any(func(e: Dictionary) -> bool: return e.attacker == 0))
+
+
 func test_the_counter_stops_an_axe() -> void:
 	var sim := _sim(200, 290, "", "chief")
 	var seen: Array[Dictionary] = []
