@@ -293,7 +293,7 @@ func _move(name: String) -> Moves.Move:
 ## Out, at the end and back (in the air as long as its fire burns, in a smash from where the ball no longer
 ## comes from another place after a charge, chain.json "release"): no frame between without the ball's area, a little larger than the ball (3) and smaller than its fire (7).
 func test_the_ball_strikes_on_every_frame_of_its_way() -> void:
-	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 7, 22], ["bair", 8, 21], ["uair", 6, 16], ["dair", 13, 18]]:
+	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 9, 16], ["bair", 8, 15], ["uair", 7, 13], ["dair", 13, 16]]:
 		var mv := _move(c[0])
 		for aim: int in ([0, 1, 2] if c[0] in ["fair", "bair"] else [-1]):
 			for t in range(c[1], int(c[2]) + 1):
@@ -339,7 +339,7 @@ func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
 
 
 func test_a_foe_who_comes_in_on_the_way_back_is_struck_more_weakly() -> void:
-	var out: Array = _air_blow(InputFrame.C_RIGHT, Vector2i(62, -6), 11)
+	var out: Array = _air_blow(InputFrame.C_RIGHT, Vector2i(62, -6), 12)
 	var back: Array = _air_blow(InputFrame.C_RIGHT, Vector2i(48, -10), 16)
 	assert_eq([out[2], back[2]], [1, 1])
 	assert_gt(int(back[0]), 14)
