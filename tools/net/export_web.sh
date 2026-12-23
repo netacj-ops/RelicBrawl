@@ -22,8 +22,11 @@ gzip -9 -n -f "$OUT/index.wasm"   # Cloudflare's 25 MiB file limit (web-release.
 # changed; the page lists every piece's size and content and takes no other. It checks that the pieces join to the
 # pack byte for byte, writes the list into index.html and removes index.pck.
 # PCK_CUT=old bash tools/net/export_web.sh ...   the former way (4 MiB pieces named by the whole pack), if the new one ever fails.
+# PCK_CUT=first bash tools/net/export_web.sh ... title first: the game starts with a first pack (code, title, menu, select,
+#   maps, music, shared art and sound) and the page fetches one pack a fighter behind it (view/packs.gd). Off unless
+#   asked for: without it the game finds everything in its one pack, as before.
 PY=$(command -v python || command -v python3)
-"$PY" tools/net/cut_pck.py "$OUT" ${PCK_CUT:-}
+"$PY" tools/net/cut_pck.py "$OUT" ${PCK_CUT:-} $([ "${PCK_CUT:-}" = first ] && echo .)
 "$PY" tools/net/cut_pck.py --check "$OUT"
 # The loading page's art (tools/net/web_shell.html loads it from loader/): the game's own copy is inside the pck, which comes later.
 mkdir -p "$OUT/loader" && cp art/ui/loader/*.webp art/ui/loader/*.png "$OUT/loader/"

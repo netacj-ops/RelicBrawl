@@ -121,6 +121,8 @@ var dir := 1  # DRIFT: -1 crosses left to right (back)
 var shot: Texture2D = null  # the last drawn frame: the old screen, or the transition it interrupts
 var at := 0.0  # game frames played
 var _held := 0.0  # game frames the tempest has stayed shut for `wait`
+var _words: Control = null  # what it waits for, in words (_say)
+var _said := ""
 var _extra := 0  # drawings it turned on meanwhile
 var _old := TextureRect.new()
 var _storm := ColorRect.new()
@@ -335,15 +337,30 @@ func _material(code: String) -> ShaderMaterial:
 	return made
 
 
+## Small words low on the shut tempest; "" takes them away.
+func _say(text: String) -> void:
+	if _words == null and text != "":
+		_words = Control.new()
+		_words.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_words.draw.connect(func() -> void:
+			Tempest.pixels(_words, Vector2(StageView.SCREEN.x / 2.0, StageView.SCREEN.y - 40.0), _said, Tempest.CREAM, Color("0c0808")))
+		add_child(_words)
+	if _words != null and text != _said:
+		_said = text
+		_words.queue_redraw()
+
+
 func _process(delta: float) -> void:
 	var real: float = minf(delta * 60.0, float(Tempest.Motion.TICKS))  # a stopped frame costs one drawing, not the whole cloud
 	var shut: float = float((WOUND + CALM_BEAT) * Tempest.Motion.TICKS)
-	if kind == Kind.COVER and at < shut and at + real * _speed >= shut and _held < HOLD_MOST and wait.is_valid() and wait.call():
+	if kind == Kind.COVER and at < shut and at + real * _speed >= shut and (_held < HOLD_MOST or Packs.waits != "") and wait.is_valid() and wait.call():
 		_held += real  # shut and slowly turning, as in its calm beat, only longer
+		_say(Packs.waits)  # a fighter still downloading (view/packs.gd): it stays shut for him, and says how far he is
 		if int(_held / Tempest.Motion.TICKS) != _extra:
 			_extra = int(_held / Tempest.Motion.TICKS)
 			_show(_drawn)
 		return
+	_say("")
 	at += real * _speed
 	if at >= FRAMES[kind]:
 		if current == self:

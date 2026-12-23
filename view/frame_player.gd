@@ -52,6 +52,8 @@ func _init(warrior: String) -> void:
 	region_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	self.warrior = warrior
+	if Packs.missing(warrior):
+		return  # his pack is still on its way (view/packs.gd): nothing is drawn, and nobody stands in for him
 	if not FileAccess.file_exists(PATH % [warrior, warrior + ".json"]) and FileAccess.file_exists(Sim.FIGHTERS_DIR + warrior + ".json"):
 		warrior = STAND_IN  # a fighter whose drawings are not in yet
 	var path := PATH % [warrior, warrior + ".json"]

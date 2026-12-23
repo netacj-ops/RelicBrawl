@@ -241,7 +241,7 @@ func _refresh() -> void:
 		if p >= _cpu.size() or now[p] != _cpu[p]:
 			picked[p] = now[p]
 			if now[p] and (p < _cpu.size() or _ids[cursor[p]] == RANDOM):  # on reopening, a CPU keeps his last fighter
-				cursor[p] = randi() % (_ids.size() - 1)  # a fighter, not Random: his card shows whom he plays
+				cursor[p] = _any()  # a fighter, not Random: his card shows whom he plays
 				_at[p] = _slot_of(cursor[p])
 				_free[p] = _slot(_at[p]).get_center()  # a person taking the seat later holds the chip there, not on Random
 			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
@@ -442,7 +442,9 @@ func step(p: int, dx: int, dy: int) -> void:
 
 ## Player p's chip drops where it is: on a fighter (or Random) it picks him; on one not in the game yet, or a block, it will not go down.
 func drop(p: int) -> bool:
-	if _id_at(_at[p]) < 0:
+	if _id_at(_at[p]) >= 0:
+		Packs.want(_ids[_id_at(_at[p])])  # one still downloading is fetched next
+	if _id_at(_at[p]) < 0 or Packs.missing(_ids[_id_at(_at[p])]):  # or still downloading (view/packs.gd)
 		_refused[p] = _t
 		if Sfx.UI_SOUNDS:
 			Sfx.ui("chip_blocked")  # it will not go down there
@@ -635,7 +637,7 @@ func confirm() -> void:
 	var out := PackedStringArray()
 	for p in _cpu.size():
 		var id: String = _ids[cursor[p]]
-		out.append(id if id != RANDOM else _ids[randi() % (_ids.size() - 1)])
+		out.append(id if id != RANDOM else _ids[_any()])
 	for p in range(out.size(), alts.size()):
 		alts[p] = -1  # an empty seat has none
 	for p in out.size():  # Random's fighter is known now: he takes the first colour free on it
@@ -803,9 +805,22 @@ func _input(event: InputEvent) -> void:
 		_show()
 
 
+## A fighter at random, as a place in _ids: one whose files are here (view/packs.gd), unless none is yet.
+func _any() -> int:
+	var here: Array = range(_ids.size() - 1).filter(func(k: int) -> bool: return not Packs.missing(_ids[k]))
+	return here.pick_random() if not here.is_empty() else randi() % (_ids.size() - 1)
+
+
 func _show() -> void:
 	for p in 4:
 		var want: String = _ids[cursor[p]] if p < _cpu.size() and _ids[cursor[p]] != RANDOM else ""
+		if Packs.missing(want):
+			if _cpu[p] and Array(_ids).any(func(id: String) -> bool: return id != RANDOM and not Packs.missing(id)):  # a packed array has no any()
+				cursor[p] = _any()  # a CPU does not wait: he plays one who is here
+				want = _ids[cursor[p]]
+			else:
+				Packs.want(want)  # the one a player points at is fetched next
+				want = ""  # nobody stands in his place: his tile says he is loading
 		if _previews[p] != null and (want == "" or _previews[p].warrior != want):
 			_previews[p].queue_free()
 			_previews[p] = null
@@ -1045,12 +1060,14 @@ func _draw_tile(n: int) -> void:
 	var art: String = "slot_" + id
 	if _tex.has(art):
 		_canvas.draw_texture(_tex[art], face)
-	var ink: Color = PLAQUE_INK if k >= 0 else Color("c4bcb2")  # dim while he is not in the game
+	var ink: Color = PLAQUE_INK if k >= 0 and not Packs.missing(id) else Color("c4bcb2")  # dim while he is not in the game, or not here yet
 	var soon: bool = held and k < 0  # not in the game yet: the word stands in for his name
 	_pixels(_canvas, foot, "SOON" if soon else shown(id).to_upper(), Tempest.CREAM if soon else (Tempest.GOLD if held else ink), Color("0c0808"))
-	if k >= 0 and id in IN_PROGRESS:
+	if k >= 0 and Packs.missing(id):
+		_pixels(_canvas, foot - Vector2(0, 49), "LOADING %d" % Packs.part(PackedStringArray([id])), Tempest.CREAM, Color("0c0808"))
+	elif k >= 0 and id in IN_PROGRESS:
 		_pixels(_canvas, foot - Vector2(0, 49), "IN PROGRESS", Tempest.CREAM, Color("0c0808"))
-	if held and k >= 0:  # gold only where the chip can drop: a rule under his name
+	if held and k >= 0 and not Packs.missing(id):  # gold only where the chip can drop: a rule under his name
 		_canvas.draw_rect(Rect2(r.position.x + 6, r.end.y - 1, SLOT.x - 12, 1), Tempest.GOLD)
 
 

@@ -323,6 +323,10 @@ const engine = new Engine(GODOT_CONFIG);
 		// for 4 times, past the browser's cache. Then the notice is shown from here: the engine waits for ever on a broken
 		// download. AHEAD pieces are on their way at once.
 		const PCK = { name: '@PCK_NAME@', total: +'@PCK_TOTAL@', pieces: JSON.parse('@PCK_LIST@') };
+		// Title first (cut_pck.py `first`): PCK is then only what the title and the menu need, and LATER the rest, one pack a
+		// fighter and a map: [group, bytes, the pack's hash, its pieces]. They are fetched behind the game once it runs
+		// (relicPacks, below; view/packs.gd mounts them). [] for an export in one pack: nothing here runs.
+		const LATER = JSON.parse('@PCK_LATER@');
 		const AHEAD = 4;
 		const pieces = PCK.pieces.length;
 		const realFetch = window.fetch;
@@ -331,22 +335,79 @@ const engine = new Engine(GODOT_CONFIG);
 			const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
 			return Array.from(sum.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
 		}
+		// One try at a piece: its bytes, or an error whose `gone` says the server has no such file (a newer version is up).
+		async function tryPiece([file, bytes, content], again) {
+			const r = await realFetch('pck/' + file, { cache: again ? 'reload' : 'default' });
+			const data = new Uint8Array(r.ok ? await r.arrayBuffer() : 0);
+			if (data.length !== bytes) throw Object.assign(new Error('status ' + r.status + ', ' + data.length + ' bytes'), { gone: r.status === 404 });
+			const got = await contentOf(data);
+			if (got !== null && got !== content) throw new Error('not the content the page lists');
+			return data;
+		}
 		async function fetchPiece(i) {
-			const [file, bytes, content] = PCK.pieces[i];
 			for (let attempt = 1; ; attempt++) {
 				try {
-					const r = await realFetch('pck/' + file, { cache: attempt > 1 ? 'reload' : 'default' });
-					const data = new Uint8Array(r.ok ? await r.arrayBuffer() : 0);
-					if (data.length !== bytes) throw new Error('status ' + r.status + ', ' + data.length + ' bytes');
-					const got = await contentOf(data);
-					if (got !== null && got !== content) throw new Error('not the content the page lists');
-					return data;
+					return await tryPiece(PCK.pieces[i], attempt > 1);
 				} catch (err) {
 					console.warn('Game data, part ' + (i + 1) + ' of ' + pieces + ', try ' + attempt + ': ' + err.message);
 					if (attempt === 4) throw err;
 					await new Promise((again) => setTimeout(again, 1000 * attempt));
 				}
 			}
+		}
+		// The packs behind the title. One pack at a time, AHEAD of its pieces at once; the game moves a pack to the front
+		// with want() (a fighter somebody points at, the map picked). A pack whose pieces are all in is written into the
+		// engine's files, where view/packs.gd mounts it. A piece that fails is asked for again for as long as the page is
+		// open, every few seconds: `stalled` tells the game to say so, and it goes on by itself where it stopped. A piece
+		// the server no longer has means a newer version went up: `gone`, and the game asks for a refresh. Nothing of
+		// another version can come in: every piece is named and checked by its content.
+		function laterPacks(running) {
+			const packs = new Map(LATER.map(([group, bytes, whole, list]) => [group, { bytes, list, got: 0, there: false, file: '/tmp/relic_' + whole + '.pck' }]));
+			const order = LATER.map((p) => p[0]);
+			const flags = { stalled: false, gone: false };
+			async function piece(tuple) {
+				for (let fails = 0, missing = 0; ; ) {
+					try {
+						const data = await tryPiece(tuple, fails > 0);
+						flags.stalled = false;
+						return data;
+					} catch (err) {
+						fails++;
+						missing = err.gone ? missing + 1 : 0;
+						if (missing >= 3) flags.gone = true;  // three times in a row not there: not a hiccup
+						else if (fails >= 2) flags.stalled = true;
+						console.warn('Game data behind the title, try ' + fails + ': ' + err.message);
+						await new Promise((again) => setTimeout(again, Math.min(1000 * fails, 8000)));
+					}
+				}
+			}
+			async function pack(group) {
+				const p = packs.get(group), parts = new Array(p.list.length);
+				let next = 0;
+				await Promise.all(Array.from({ length: Math.min(AHEAD, p.list.length) }, async () => {
+					while (next < p.list.length) {
+						const k = next++;
+						parts[k] = await piece(p.list[k]);
+						p.got += parts[k].length;
+					}
+				}));
+				const whole = new Uint8Array(p.bytes);
+				let at = 0;
+				for (const part of parts) { whole.set(part, at); at += part.length; }
+				running.then(() => {  // the engine takes files only once it is up; the next pack is fetched meanwhile
+					engine.copyToFS(p.file, whole);
+					p.there = true;
+				});
+			}
+			(async () => {
+				while (order.length) await pack(order.shift());
+			})().catch((err) => { console.error(err); flags.stalled = true; });
+			return {
+				// For view/packs.gd, as text: {"packs": {group: [bytes, bytes in, 1 once its file is written, the file]}, "stalled", "gone"}
+				state: () => JSON.stringify({ packs: Object.fromEntries(Array.from(packs, ([g, p]) => [g, [p.bytes, p.got, p.there ? 1 : 0, p.file]])), stalled: flags.stalled, gone: flags.gone }),
+				// This pack next: after the one on its way.
+				want: (group) => { const k = order.indexOf(group); if (k > 0) order.unshift(order.splice(k, 1)[0]); },
+			};
 		}
 		window.fetch = function (url, options) {
 			if (url !== 'index.pck') return realFetch(url, options);
@@ -366,7 +427,10 @@ const engine = new Engine(GODOT_CONFIG);
 						const data = await coming[i];
 						coming[i++] = null;  // let go of its bytes
 						out.enqueue(data);
-						if (i === pieces) out.close();
+						if (i === pieces) {
+							out.close();
+							if (LATER.length) window.relicPacks = laterPacks(running);  // the line is free now: the rest, behind the engine's start
+						}
 					} catch (err) {
 						displayFailureNotice('Part of the game did not arrive (' + i + ' of ' + pieces + ').\nCheck your connection, then refresh the page: what has arrived is kept.');
 						return new Promise(() => {});
@@ -374,11 +438,15 @@ const engine = new Engine(GODOT_CONFIG);
 				},
 			})));
 		};
+		let runs = null;
+		const running = new Promise((ok) => { runs = ok; });
 		engine.startGame({
+			'fileSizes': Object.assign({}, GODOT_CONFIG['fileSizes'], { 'index.pck': PCK.total }),  // the bar: of the first pack
 			'onProgress': function (current, total) {
 				Loader.progress(current, total);
 			},
 		}).then(() => {
+			runs();
 			setTimeout(Loader.hide, 5000);  // a backstop, if the game never calls relicReady
 		}, displayFailureNotice);
 		Engine.load().catch(displayFailureNotice);  // startGame never reports a wasm that failed to arrive
