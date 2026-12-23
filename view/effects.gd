@@ -737,7 +737,7 @@ func _slash_slot(move_id: int) -> String:
 
 ## The burst every knockout ends with (view/ko_blast.gd), a few of its drops in player `who`'s colour, KoBlast.LIFE frames
 ## long. `at` outside the view, or on its edge: the blast is out there, and its blood sprays in over that edge. Inside
-## (the finishing blow): the round burst there, along `aim`, or toward the view's centre for ZERO.
+## (the finishing blow): the round burst there, along `aim`, or for ZERO on the spot itself.
 func ko_burst(at: Vector2, who: int, aim := Vector2.ZERO) -> void:
 	var inward := KoBlast.inward(at, view)
 	if not _sheet("ko_burst" if inward == Vector2.ZERO else "ko_edge", at, colours[who]):

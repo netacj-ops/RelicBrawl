@@ -890,6 +890,9 @@ func test_a_burst_inside_the_view_is_the_round_one() -> void:
 	fx.ko_burst(Vector2(240, 200), 1, Vector2.UP)
 	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(240, 200)])
 	assert_true(Effects.SCREEN.grow(-KoBlast.RADIUS * 0.5 + 0.1).has_point(KoBlast.transform_of(fx._fx[0], fx.view) * Vector2(KoBlast.MIDDLE, 0.0)))
+	fx.clear()
+	fx.ko_burst(Vector2(120, 180), 1)
+	assert_true((KoBlast.transform_of(fx._fx[0], fx.view) * Vector2(KoBlast.MIDDLE, 0.0)).is_equal_approx(Vector2(120, 180)), "out of stamina, no aim: on his body")
 	await wait_process_frames(2)
 	var blast: KoBlast = fx.get_children().filter(func(n: Node) -> bool: return n is KoBlast)[0]
 	assert_eq(blast.get_child_count(), 2, "one burst: its blood and its coloured drops")

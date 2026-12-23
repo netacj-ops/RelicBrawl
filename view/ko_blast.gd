@@ -82,7 +82,7 @@ func _place(one: Sprite2D, fx: Dictionary, row: int) -> void:
 
 
 ## Where the picture lies in the world: turned along the burst, upside up, the same size on the screen however near the
-## camera is, sinking as its drops fall. A round burst's spray lies wholly in the view, a fan's root on the edge, all its length.
+## camera is, sinking as its drops fall. A round burst's spray lies wholly in the view, on the body itself without an aim (out of stamina), a fan's root on the edge, all its length.
 static func transform_of(fx: Dictionary, view: Rect2) -> Transform2D:
 	var px: float = Effects.ART * view.size.x / Effects.SCREEN.size.x  # world px an art px
 	var way := Vector2.from_angle(fx.angle)
@@ -95,7 +95,7 @@ static func transform_of(fx: Dictionary, view: Rect2) -> Transform2D:
 		var inside := view.grow_individual(-ROOT * px * along.y, -ROOT * px * along.x, -ROOT * px * along.y, -ROOT * px * along.x)
 		from = from.clamp(inside.position, inside.end) - fx.inward * OUT * px
 	else:
-		var middle: Vector2 = fx.at + way * MIDDLE * px
+		var middle: Vector2 = fx.at + (way * MIDDLE * px if fx.has("aim") else Vector2.ZERO)
 		var inside := view.grow(-RADIUS * px)
 		from = middle.clamp(inside.position, inside.end) - way * MIDDLE * px
 	var falling: float = maxf(float(fx.age) - FALL_FROM[fx.kind], 0.0)
