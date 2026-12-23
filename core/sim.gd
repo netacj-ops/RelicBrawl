@@ -1810,14 +1810,23 @@ func tied() -> PackedInt32Array:
 
 
 ## One fighter per ledge: the newest grab keeps it and pushes the holder off (ledge trump).
-## Two grabs on the same frame: whoever was hit longer ago keeps it, and if that is level too, the frame number decides.
+## Grabs on the same frame: whoever was hit longer ago keeps it, and of those level in that too, the frame number picks one.
 func _resolve_ledges() -> void:
 	for l in 2:
-		var keeper: Fighter = null
+		var level: Array[Fighter] = []
 		for f in fighters:
-			if f.state == Fighter.State.LEDGE_HANG and f.ledge == l and (keeper == null or f.state_frame < keeper.state_frame
-					or (f.state_frame == keeper.state_frame and (f.hit_frame < keeper.hit_frame or (f.hit_frame == keeper.hit_frame and frame % 2 == 1)))):
-				keeper = f
+			if f.state != Fighter.State.LEDGE_HANG or f.ledge != l:
+				continue
+			if not level.is_empty():
+				var k: Fighter = level[0]
+				if f.state_frame > k.state_frame or (f.state_frame == k.state_frame and f.hit_frame > k.hit_frame):
+					continue
+				if f.state_frame < k.state_frame or f.hit_frame < k.hit_frame:
+					level.clear()
+			level.append(f)
+		if level.is_empty():
+			continue
+		var keeper: Fighter = level[frame % level.size()]
 		for f in fighters:
 			if f != keeper and f.state == Fighter.State.LEDGE_HANG and f.ledge == l:
 				f.trumped(stage)
