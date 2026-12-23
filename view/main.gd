@@ -435,9 +435,8 @@ func _open_menu(line := Menu.left) -> void:
 func _open_pause(by := -1, sound := true) -> void:
 	_close_menu()
 	pause = PausePanel.new(by, range(count).filter(func(i: int) -> bool: return not _is_cpu(i)))
-	for i in sim.fighters.size():  # the damage stays lit: each card, and the stocks on its top right corner
-		var r: Rect2 = hud.card(i)
-		pause.lit.append_array([r, Rect2(r.end.x - 60.0, r.position.y - 10.0, 56, 10)])
+	for i in sim.fighters.size():  # the damage stays lit: each card, and the head over it
+		pause.lit.append(hud.card(i).grow_side(SIDE_TOP, Hud.CROWN))
 	pause.pauser = by if by < 0 or not _is_cpu(by) else -1  # only his own Start or Esc resumes (view/pause_panel.gd)
 	pause.resume.connect(func() -> void:
 		Sfx.ui("pause_out")
@@ -1270,8 +1269,8 @@ func _warm_next() -> bool:
 	return effects.sound.warm_next()
 
 
-## A fighter's pictures that are no strips, each read at its first use till now: his stripes, his glass drawing and
-## his two heads on the HUD.
+## A fighter's pictures that are no strips, each read at its first use till now: his stripes, his glass drawing,
+## his head and his stock sign on the HUD.
 static func _extras(id: String) -> PackedStringArray:
 	return PackedStringArray([FramePlayer.PATH % [id, "stripes.png"], KoShow.GLASS % id, Hud.BUST % id, Hud.STOCK % id])
 

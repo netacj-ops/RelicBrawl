@@ -26,6 +26,9 @@ class Recorder extends Hud:
 	func _text(at: Vector2, s: String, size: int, _colour: Color, _outline := Color.BLACK, _font: Font = null) -> void:
 		calls.append(["text", s, size, at])
 
+	func _figures(at: Vector2, s: String, big: bool, _colour: Color) -> void:
+		calls.append(["text", s, 40 if big else 20, at])
+
 	func _pop(at: Vector2, s: String, size: int, colour: Color, age: int) -> void:
 		calls.append(["pop", s, size, age, at, colour.a])
 
@@ -35,10 +38,10 @@ class Recorder extends Hud:
 	func _band(_r: Rect2, _alpha := 0.5) -> void:
 		pass
 
-	func _lives(lives: int, _at: Vector2, _colour: Color, _face: Texture2D = null, _head := Rect2(), _lost := -NEVER) -> void:
+	func _lives(lives: int, _at: Vector2, _colour: Color, _face: Texture2D = null, _lost := -NEVER) -> void:
 		calls.append(["lives", lives])
 
-	func _stock(k: int, at: Vector2, colour: Color, _face: Texture2D, _head: Rect2, _pale := false) -> Vector2:
+	func _stock(k: int, at: Vector2, colour: Color, _face: Texture2D, _lost := -1.0) -> Vector2:
 		calls.append(["stock", k, at, colour, _alpha])
 		return at
 
