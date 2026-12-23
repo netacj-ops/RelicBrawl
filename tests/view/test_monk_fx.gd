@@ -34,6 +34,25 @@ func test_his_staff_against_a_blade_and_his_grab_are_not_mail() -> void:
 		assert_eq(_slots(), [row[1]], row[0])
 
 
+## His second idle: he twirls his staff, in a fight once every two loops of his idle; one quiet swish each time.
+func test_he_twirls_his_staff_with_one_swish() -> void:
+	_fight()
+	var f: Fighter = _me()
+	f.state = Fighter.State.IDLE
+	game._entrance = false
+	var length: int = game._len(0, "idle2")
+	assert_between(Poses.SWISH.monk, 1, length - 1)
+	var heard := 0
+	for t in length + 2:
+		f.state_frame = game._len(0, "idle") * 2 - length - 1 + t
+		var before: int = game.effects.plays
+		game._place(0)
+		game._place(0)
+		heard += game.effects.plays - before
+		assert_eq(game.frames[0].shown[0], "idle2" if t >= 1 and t <= length else "idle", str(t))
+	assert_eq(heard, 1)
+
+
 # his emote: a handstand on his staff, his taunt
 
 func _taunt(x0 := 200, x1 := 420) -> void:
