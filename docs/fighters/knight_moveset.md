@@ -114,6 +114,8 @@ Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he h
 - **Neutral special, the burning sword:** 15 frames to lift it, held up to 135 more, 14 to bring it down (blow 26 to 30,
   83 in all). Steel to tick 17: 13 %. Red from 18: 18 %. Flames from 45: 25 %. Hot from 90: 32 %. At the longest hold it
   falls by itself. Any hit stops it; no armour. A shield stops the blow, and nothing hits behind him.
+  A longer hold always launches harder. Low base knockback, much growth: the longest hold is meant to finish the Jarl from
+  about 50 % at the centre, nobody at 0 % (the clip's 260 px at 0 % did).
 - **Up special, the corkscrew:** 16 frames to start, then he turns round his sword up to 65 units high: 3 %, four times 1 %,
   3 % and off. A second press near the top, once, brings the blade down before him: 8 % in the air, 4 % on the floor, 47
   frames open. Helpless after it; he takes the edge from frame 39.

@@ -97,22 +97,52 @@ func test_four_steps_by_the_hold() -> void:
 		last = kb
 
 
-## How far the Jarl is flung at 0 %: the clip's 67, 101, 163 and 260.
-func test_how_far_they_fly() -> void:
-	for c: Array in [[24, 67], [50, 101], [80, 163], [130, 260]]:
-		var sim := _sim([110, 151])
-		var g: Fighter = sim.fighters[1]
-		var from: int = g.x
-		_burn(sim, c[0])
-		var k := 0
-		while g.ground >= 0 and k < 30:
-			_step(sim)
-			k += 1
-		while g.ground < 0 and g.state != S.RESPAWN and g.y <= sim.stage.floor_y and k < 200:
-			_step(sim)
-			k += 1
-		gut.p("held %d: %d px, after %d ticks, state %d" % [c[0], (g.x - from) / SUB, k, g.state])
-		assert_almost_eq((g.x - from) / SUB, c[1], 25, "held %d" % c[0])
+## Each step launches harder than the one before, at every percent. At 0 % the clip threw farther (to 260 px): that
+## finished the Jarl at 0 %.
+func test_a_longer_hold_launches_harder() -> void:
+	for percent: int in [0, 50, 100]:
+		var before := 0
+		for held: int in [24, 50, 80, 130]:
+			var sim := _sim([110, 151])
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			var from: int = g.x
+			var hits := _of(_burn(sim, held), "hit")
+			assert_eq(hits.size(), 1, "one blow")
+			var kb: int = hits[0].kb if not hits.is_empty() else 0
+			assert_gt(kb, before, "held %d at %d %%" % [held, percent])
+			before = kb
+			var k := 0
+			while (g.ground < 0 or k < 30) and g.state != S.RESPAWN and g.y <= sim.stage.floor_y and k < 200:
+				_step(sim)
+				k += 1
+			gut.p("held %d at %d %%: kb %d, %d px, state %d" % [held, percent, kb, (g.x - from) / SUB, g.state])
+
+
+## The burning sword on a foe at `at` with `percent`: does he go out, though he drifts, jumps and uses his up special?
+func _finishes(who: String, at: int, percent: int, held := 130) -> bool:
+	var sim := _sim([at - 41, at], ["knight", who])
+	var g: Fighter = sim.fighters[1]
+	g.percent = percent * 1000
+	_burn(sim, held)
+	for t in 300:
+		_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND)])
+		if g.state == S.RESPAWN or g.state == S.OUT:
+			return true
+	return false
+
+
+func test_when_the_longest_hold_finishes() -> void:
+	for c: Array in [["huscarl", 240, 40, 65, 130], ["huscarl", 350, 15, 45, 130], ["monk", 240, 30, 60, 130], ["monk", 350, 10, 45, 130], ["huscarl", 240, 75, 110, 80]]:
+		var from := -1
+		for p in range(0, 200, 5):
+			if _finishes(c[0], c[1], p, c[4]):
+				from = p
+				break
+		gut.p("held %d, %s at %d: finishes from %d %%" % [c[4], c[0], c[1], from])
+		assert_between(from, c[2] + 5, c[3], "held %d, %s at %d" % [c[4], c[0], c[1]])
+	for who: String in ["ronin", "chief", "gladiator", "knight"]:
+		assert_false(_finishes(who, 350, 0), who + " at 0 % near the edge")
 
 
 func test_it_falls_by_itself() -> void:
