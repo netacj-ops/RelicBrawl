@@ -58,11 +58,10 @@ GUSTS = {
                         "hurry": 1.2, "crests": (40, 118, 0.16),
                         "sky": [{**wisps("mist.png", 36, 0.3, 1.8, 0.14, 0.16), "gust": {"px": 14, "period": 540}}]},
     # warm dust off the arena's floor
-    "colosseum": {"wind": {"embers.png": (2.4, 0)}, "birds": ((52, 32, 26), (120, 74, 50)), "glow": "#f1b57f",
+    "colosseum": {"wind": {"embers.png": (2.4, 0)}, "glow": "#f1b57f",
                   "tiles": {"gust_dust.png": (b.SAND, 1, "#ffd8a0", 230), "gust_wisps.png": (b.MIST, 1, "#f8a878", 86),
                             "foot_dust.png": (b.MIST, 1, "#f8a878", 86)},
-                  "sky": [wisps("gust_wisps.png", 30, 0.25, 1.6, 0.12, 0.14), bird(250, 96, 0.24, 0.8, 0.85, 0), bird(300, 116, 0.26, 0.85, 0.8, 9),
-                          bird(700, 70, 0.22, 0.75, 0.75, 15)],
+                  "sky": [wisps("gust_wisps.png", 30, 0.25, 1.6, 0.12, 0.14)],
                   "near": [low("gust_wisps.png", 340, 0.3, 2.2, 0.15, 0.35, 0.4),
                            {"file": "gust_dust.png", "at": [0, 300], "parallax": 0.7, "scroll": 1.2, "alpha": 0.0,
                             "wind": {"push": 3.5, "alpha": 0.9}}],

@@ -64,63 +64,6 @@
    }
   },
   {
-   "file": "gull.png",
-   "at": [
-    250,
-    96
-   ],
-   "parallax": 0.3,
-   "scroll": 0.24,
-   "wrap": 1200,
-   "alpha": 0.85,
-   "wind": {
-    "push": 0.8
-   },
-   "frames": {
-    "cells": 24,
-    "ticks": 6,
-    "phase": 0
-   }
-  },
-  {
-   "file": "gull.png",
-   "at": [
-    300,
-    116
-   ],
-   "parallax": 0.3,
-   "scroll": 0.26,
-   "wrap": 1200,
-   "alpha": 0.8,
-   "wind": {
-    "push": 0.85
-   },
-   "frames": {
-    "cells": 24,
-    "ticks": 6,
-    "phase": 9
-   }
-  },
-  {
-   "file": "gull.png",
-   "at": [
-    700,
-    70
-   ],
-   "parallax": 0.3,
-   "scroll": 0.22,
-   "wrap": 1200,
-   "alpha": 0.75,
-   "wind": {
-    "push": 0.75
-   },
-   "frames": {
-    "cells": 24,
-    "ticks": 6,
-    "phase": 15
-   }
-  },
-  {
    "file": "embers.png",
    "at": [
     0,

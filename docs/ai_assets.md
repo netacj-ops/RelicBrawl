@@ -2316,6 +2316,10 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 `art/fx/move/*.png`: **AI art**, drawn for this game, 23 December 2026, with Google's Nano Banana, as ordered in `redesigns/fx/movement/ORDERS.md` (the version set is not confirmed here; raws `C:/RelicBrawl-work2/fx_raw/` and `redesigns/fx/movement/raw/`); cut, coloured and set on the game's grid by `tools/art/fx/move/cut.py`. `storm*` is the Jarl's; `spirit` (Warchief), `chi*` (Shaolin) and `steel*` (Knight) are in the folder but switched off in `content/move_fx.json`.
 
+## Birds over the maps (2026-12-23)
+
+`art/birds/*_fly.png` and `*_hit.png`, 12 birds: **AI art**, drawn in Google Gemini and, for the last ones, Adobe Firefly with Nano Banana 2, 23 December 2026 (log: `redesigns/birds/LOG_DRAW.md`, raws `C:/RelicBrawl-work2/birds_raw/`); cut and set on the game's grid by `tools/art/birds/build_birds.py` and `tails.py`. The Colosseum's painted `gull.png` is no longer used.
+
 ## The new knockouts (2026-12-23)
 
 `art/fx/ko_glass/{knight,chief,huscarl,monk}.png`, each fighter flat against the screen's glass: **AI art**, one picture each, 23 December 2026, Google Flow, Nano Banana 3 as ordered (the log does not confirm the model; `C:/RelicBrawl-work2/ko_glass_raw/`), from his own approved drawings; cut and sized by `tools/art/ko_glass.py`. The flight into the distance uses the fighters' own tumble drawings; its sounds are the game's own.
