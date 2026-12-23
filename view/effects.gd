@@ -61,7 +61,7 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
-	"knight/nspecial": [[29, 29, "dash_dust", SOFT], [29, 49, "dash_dust", SOFT]], "knight/uspecial": [[15, 6, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
+	"knight/sspecial": [[12, -10, "dash_dust", 0]], "knight/nspecial": [[29, 29, "dash_dust", SOFT], [29, 49, "dash_dust", SOFT]], "knight/uspecial": [[15, 6, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
 	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
 	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
@@ -99,7 +99,7 @@ const KICKS := {
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
 	"knight/nspecial": [[24, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
-	"knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
+	"knight/sspecial": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
 	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
@@ -172,6 +172,7 @@ const BURN_TRAILS := {90: "nspecial_hot", 54: "nspecial_flames", 45: "nspecial_k
 const BURN_STEPS: PackedInt32Array = [18, 45, 90]
 const BURN_AT := 41.0
 const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0, 0.6]], 90: [["metal_ring", -10.0, 0.5], ["whiff_light", -5.0, 0.5]]}
+const THRUST_GLINT := 17  # ticks his thrust has been held
 const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
 const CORK_PIECES := 6
 const LOADS := {"knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": BREATHS}
@@ -923,6 +924,10 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
 			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
 			_fx[-1].dust = i
+	if key == "knight/sspecial" and f.state_frame == f._now().hold_at and f.charge >= THRUST_GLINT and f.charge < THRUST_GLINT + 8 and not _again([key, "glint", i], frame):
+		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(21.5 * f.facing, -40.5)  # a small gleam on the point: he is about full
+		_sheet("fastfall_glint", point, Color(1, 1, 1, 0.7))
+		_play("metal_tick", -10.0, i, point, 1.3)
 	if LOADS.has(key) and f.ground >= 0 and f.state_frame == f._now().hold_at:  # not once he has let go
 		for at: int in LOADS[key]:
 			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):

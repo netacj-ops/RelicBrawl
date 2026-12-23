@@ -1,6 +1,6 @@
 extends GutTest
 ## The Knight's specials (the owner, 22 December, from the clips): the burning sword (neutral), the corkscrew with its
-## slam (up) and the landing on his feet (down). The side special comes later.
+## slam (up), the landing on his feet (down) and the rising thrust (side).
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -343,15 +343,80 @@ func test_half_a_shield() -> void:
 	assert_between(g.shield_hp * 100 / sim.tuning.shield_max, 35, 65)
 
 
+# --- the rising thrust ---
+
+## One thrust held `held` ticks: [the fighter's way forward and up on its last flying frame, the frames until he flies].
+func _thrust(sim: Sim, held: int) -> Array[int]:
+	var f: Fighter = sim.fighters[0]
+	var at := Vector2i(f.x, f.y)
+	_step(sim, [_in(SP, 127)], held)
+	var t := held
+	while f.state_frame < 25 and f.state == S.SPECIAL:
+		_step(sim)
+		t += 1
+	return [(f.x - at.x) / SUB, (at.y - f.y) / SUB, t]
+
+
+func test_the_thrust_goes_farther_the_longer_it_is_held() -> void:
+	for c: Array in [[1, 37, 32, 26], [27, 45, 39, 41], [60, 54, 46, 56]]:
+		var sim := _sim([200, 450])
+		var got := _thrust(sim, c[0])
+		assert_almost_eq(got[0], c[1], 1, "forward, held %d" % c[0])
+		assert_almost_eq(got[1], c[2], 1, "up, held %d" % c[0])
+		assert_almost_eq(got[2], c[3], 1, "ticks, held %d" % c[0])
+		var f: Fighter = sim.fighters[0]
+		while f.ground < 0:
+			_step(sim, [_in(InputFrame.ATTACK)])
+			assert_true(f.state in [S.SPECIAL, S.HELPLESS, S.LANDING], "he cannot act in the air")
+		assert_eq([f.state, f.land_lag], [S.LANDING, 16])
+
+
+func test_the_thrust_hits_once_from_7_to_12_and_kills_nobody() -> void:
+	for c: Array in [[1, 73, 5], [27, 95, 6], [60, 126, 7]]:
+		for percent: int in [0, 120]:
+			var sim := _sim([200, 232])
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			var hits: Array[Dictionary] = []
+			for t in 130:
+				hits.append_array(_of(_step(sim, [_in(SP, 127) if t < c[0] else N]), "hit"))
+			assert_eq(hits.size(), 1, "held %d" % c[0])
+			assert_almost_eq((g.percent - percent * 1000) / 100, c[1], 3, "held %d" % c[0])
+			assert_almost_eq(int(hits[0].hitlag), c[2], 1)
+			assert_eq(g.stocks, 99, "held %d at %d %%" % [c[0], percent])
+			gut.p("thrust held %d at %d %%: kb %d, ended %d px away" % [c[0], percent, hits[0].kb, g.x / SUB - 232])
+
+
+func test_the_thrust_beside_the_stage_sinks_slowly_once_and_takes_the_edge() -> void:
+	var sim := _sim([200, 300])
+	var f: Fighter = sim.fighters[0]
+	f.x = sim.stage.floor_left - 60 * SUB
+	_lift(f, -10)
+	var from: int = f.y
+	var home := false
+	for t in 120:
+		_step(sim, [_in(SP, 127) if t < 60 else _in(0, 127)])
+		if t == 38:
+			assert_almost_eq((f.y - from) / SUB, 9, 2, "he sinks slowly")
+		home = home or f.state == S.LEDGE_HANG or f.ground >= 0
+	assert_true(home)
+	sim = _sim([200, 300])
+	_lift(sim.fighters[0], 120)
+	_thrust(sim, 1)
+	_step(sim, [], 14)
+	_step(sim, [_in(SP, 127)])
+	assert_eq(sim.fighters[0].state, S.HELPLESS)
+
+
+func test_a_blow_stops_the_thrust() -> void:
+	var sim := _sim([200, 226])
+	_step(sim, [_in(SP, 127)], 20)
+	_step(sim, [_in(SP, 127), _in(InputFrame.ATTACK)], 12)
+	assert_ne(sim.fighters[0].state, S.SPECIAL)
+	assert_eq(sim.fighters[1].percent, 0)
+
+
 # --- all of them ---
-
-func test_the_side_special_still_does_nothing() -> void:
-	var a := _sim([200, 300])
-	var b := _sim([200, 300])
-	_step(a, [_in(SP, 127)], 20)
-	_step(b, [_in(0, 127)], 20)
-	assert_eq([a.fighters[0].x, a.fighters[0].state], [b.fighters[0].x, b.fighters[0].state])
-
 
 func test_specials_roll_back() -> void:
 	var a := _sim([200, 240])
@@ -374,7 +439,7 @@ func test_specials_roll_back() -> void:
 			fail_test("frame %d differs" % t)
 			return
 		seen[_does(a.fighters[0])] = true
-	for who: String in ["nspecial", "uspecial", "dspecial", "cleave", "cleave_land", "plunge", "crash"]:
+	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "cleave_land", "plunge", "crash"]:
 		assert_true(seen.has(who), who + " came up")
 
 
@@ -392,13 +457,13 @@ func test_the_cpu_uses_them_and_never_drops_beside_the_floor() -> void:
 				if now in ["dspecial", "plunge", "cleave"] and (f.x < sim.stage.floor_left or f.x > sim.stage.floor_right):
 					fail_test("%s beside the floor" % now)
 	gut.p(seen)
-	for who: String in ["nspecial", "uspecial", "dspecial"]:
+	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial"]:
 		assert_gt(int(seen.get(who, 0)), 0, who)
 
 
-func test_the_cpu_gets_home_with_the_corkscrew() -> void:
+func test_the_cpu_gets_home_with_his_specials() -> void:
 	for way: int in [-1, 1]:
-		for c: Array in [[20, 30], [24, 50]]:
+		for c: Array in [[20, 30], [24, 50], [60, 0]]:
 			var sim := _sim([200, 300])
 			var f: Fighter = sim.fighters[0]
 			f.x = sim.stage.surface_end(0, way) + c[0] * SUB * way

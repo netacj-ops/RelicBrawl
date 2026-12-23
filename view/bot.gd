@@ -52,6 +52,8 @@ const BREATHE_TO := 75     # and gets up, keeping them, when he is this near
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
 const DROP_ROOM := 40  # px of floor he keeps on both sides before he comes down on his feet, and the least fall onto one below him
+const THRUST_HOME := Vector2i(45, 10)  # px past the edge and under the floor: farther out and no lower, his flight behind the blade brings him in, not the climb
+const THRUST_NEAR := 24  # px, and to its reach: where his thrust starts
 const STRONG := 70  # tenths of a %: a blow worth the counter
 const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
 const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his line
@@ -101,7 +103,7 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special()):  # before the air dodge: it goes farther
-			if _leaps_home(st, f, home):
+			if _leaps_home(st, f, home) or _flies_home(st, f, home):
 				return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
 		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
@@ -821,6 +823,8 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (runs != null and runs.on_land >= 0 and dice >= 35 and dice < 70 and f.ground >= 0 and not t.shielding() and t.state != S.STUCK
 			and d >= LEAP.x and d <= LEAP.y and room >= d + 26):
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if _flies(runs) and dice >= 35 and dice < 55 and room >= RUN_ROOM and d >= THRUST_NEAR and d <= _far(runs) and t.ground >= 0 and not t.shielding():
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	var cloak: Moves.Move = _special(f, 3)
 	if cloak != null and cloak.answer_stop > 0 and f.ground >= 0 and d <= CLOAK and dice < (40 if t.shielding() else 12):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
@@ -856,11 +860,13 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		if f.state_frame > mv.hold_at + 1 or in_reach:
 			return N
 		return InputFrame.pack(InputFrame.SHIELD if f.charge > 0 and (f.charge >= mv.hold_store or absi(ahead) < BREATHE_TO) else InputFrame.SPECIAL, 0, 0)
-	if mv.next >= 0:  # the slide: the kick, if it finds him and comes down on the floor
+	if mv.next >= 0 and not mv.helpless:  # the slide: the kick, if it finds him and comes down on the floor
 		var end: int = f.x + f.facing * SLIDE_KICK * SUB
 		var kick: bool = ahead > 0 and ahead <= SLIDE_KICK and not t.shielding() and not t.intangible() and end >= st.floor_left and end <= st.floor_right
 		return InputFrame.pack(InputFrame.SPECIAL if kick and f.state_frame % 2 == 0 else 0, 0, 0)
-	if mv.helpless and mv.hold_at >= 0:  # under his turning staff: home, or down
+	if _flies(mv) and f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right):  # home, as far as it goes
+		return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
+	if mv.helpless and mv.hold_place == 1:  # under his turning staff: home, or down
 		var out: bool = f.x < st.floor_left or f.x > st.floor_right
 		return InputFrame.pack(InputFrame.SPECIAL if out else 0, 127 * home if out else 0, 0)
 	if mv.hold_at >= 0 and mv.shot < 0:  # he strikes a few frames after letting go, so a little before he is in reach
@@ -871,7 +877,7 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 	if mv.hold_at >= 0:
 		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and ahead > SHOT_NEAR.y else 0, 0, 0)
 	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
-	if mv.on_land >= 0 and mv.steer[-1] == 0:
+	if mv.on_land >= 0 and mv.steer.max() == 0:
 		return N  # a dive or a flying kick: nothing to steer
 	if mv.on_land >= 0 and (f.state_frame + 1 < mv.movement[0].x or (mv.seize_under and f.ground >= 0)):  # still on the floor: a stick back would turn him round
 		return N
@@ -905,6 +911,16 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		if ahead <= RUN_END:
 			return InputFrame.pack(InputFrame.ATTACK if dice % 3 == 0 else InputFrame.GRAB, 0, 0)
 	return InputFrame.pack(0, 127 * home if off else 0, 0)
+
+
+## A special whose flight goes farther the longer it is held (the Knight's thrust).
+static func _flies(mv: Moves.Move) -> bool:
+	return mv != null and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO)
+
+
+static func _flies_home(st: Stage, f: Fighter, home: int) -> bool:
+	return (_flies(_special(f, 1)) and (f.air_used >> 1) & 1 == 0 and (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB > THRUST_HOME.x
+			and (f.y - st.floor_y) / SUB <= THRUST_HOME.y)
 
 
 ## Too far out for a climb: his leap, if he has one and it is not spent, flies farther over but does not rise,

@@ -62,6 +62,7 @@ class Move:
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
 	var movement: Array[Vector3i] = []  # (from, to, vx)
 	var rise: Array[Vector2i] = []  # beside each movement entry: (vy, 1) if it sets vy
+	var fuller: Array[Vector2i] = []  # beside each movement entry: what the longest hold adds to (vx, vy), a shorter one its share
 	var move_aim: Array[int] = []  # -1 = every aim
 	var move_in: Array[int] = []  # 0 = only on the ground, 1 = only in the air, -1 = both
 	var steer: Array[int] = []  # the speed a full stick adds to vx, either way
@@ -492,6 +493,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			if (mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y) or (on >= mv.safe.x and on <= mv.safe.y)
 					or on in mv.rehit or on == mv.aim_frame or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last)):
 				errors.append("%s: it moves, hits, aims or is safe on the frame it is held on (%d)." % [at, on])
+	if mv.hold_at < 0 and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO):
+		errors.append("%s: a movement entry has a \"full_\" speed, but the move has no \"hold\"." % at)
 	for h in mv.hitboxes:
 		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
 			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
@@ -767,6 +770,10 @@ static func _read_movement(mv: Move, v: Variant, errors: PackedStringArray) -> v
 		mv.rise.append(Vector2i(_num(v[i], "vy", -4000, 4000, at, errors), 1) if v[i].has("vy") else Vector2i.ZERO)
 		if v[i].has("vy") and mv.kind != Kind.SPECIAL:
 			errors.append("%s: only a special has a \"vy\"." % at)
+		mv.fuller.append(Vector2i(_num(v[i], "full_vx", -4000, 4000, at, errors) - mv.movement[-1].z if v[i].has("full_vx") else 0,
+				_num(v[i], "full_vy", -4000, 4000, at, errors) - mv.rise[-1].x if v[i].has("full_vy") else 0))
+		if (v[i].has("full_vx") or v[i].has("full_vy")) and not v[i].has("vy"):
+			errors.append("%s: \"full_vx\" and \"full_vy\" are for an entry with a \"vy\"." % at)
 
 
 ## A whole number from d[field] within lo to hi. A problem goes in errors, naming the place and the field.
