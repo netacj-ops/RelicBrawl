@@ -82,6 +82,10 @@ func follow(fighters: Array) -> void:
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
 						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))})
+			elif r.has("every"):  # shed along his way: it stays where it fell
+				var n := f.state_frame - int(r.from)
+				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):
+					_shed(i, f, r, "%s/%d" % [id, n])
 			elif r.has("ticks"):
 				_burst(i, f, r, id, before[0] == doing and before[1] < f.state_frame and before[1] >= int(r.from))
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
@@ -124,7 +128,18 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,
-		colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
+		colour = _floor_colour(r)})
+
+
+## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
+func _shed(i: int, f: Fighter, r: Dictionary, id: String) -> void:
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = 0, who = i, id = id,
+		row = (f.state_frame - int(r.from)) / int(r.every) % int(sheets[r.sheet].rows), colour = _floor_colour(r)})
+
+
+func _floor_colour(r: Dictionary) -> Color:
+	return Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE
 
 
 ## A step further along his path.
@@ -168,9 +183,10 @@ func _length(r: Dictionary) -> float:
 	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx._alive >= 3 else 1.0)
 
 
-## Added to u: tells the shader (GRID) of a sheet on the Knight's coarser grid.
-static func _grid(s: Dictionary) -> float:
-	return 2.0 if s.px > 1.0 else 0.0
+## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 1.1 art px the Knight's, 0.886 the other drawn fighters'.
+static func _grid(s: Dictionary, scale := 1.0) -> float:
+	var texel: float = s.px * scale
+	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0
 
 
 func _draw() -> void:
@@ -265,12 +281,14 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	for c: Vector2 in [Vector2.ZERO, Vector2(s.cell.x, 0), s.cell, Vector2(0, s.cell.y)]:
 		var p: Vector2 = turn * ((c - s.anchor) * big)
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
-	var l: float = float(k) / s.frames + _grid(s)
-	var r: float = float(k + 1) / s.frames + _grid(s)
+	var l: float = float(k) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var r: float = float(k + 1) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var top: float = float(b.get("row", 0)) / s.rows
+	var low: float = top + 1.0 / s.rows
 	var strength: Array = b.rule.get("strength", [])
 	var c := Color(b.colour, float(strength[k]) if k < strength.size() else 1.0)
 	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), verts, PackedColorArray([c, c, c, c]),
-			PackedVector2Array([Vector2(l, 0), Vector2(r, 0), Vector2(r, 1), Vector2(l, 1)]), PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
+			PackedVector2Array([Vector2(l, top), Vector2(r, top), Vector2(r, low), Vector2(l, low)]), PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
 
 
 func clear() -> void:
