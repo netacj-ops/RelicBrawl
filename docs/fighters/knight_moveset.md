@@ -123,7 +123,7 @@ Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he h
   hang, 14). 20 % for whoever he lands on, 6 % and a small push beside him, never both; 46 frames open. Off the stage he
   falls to his end and takes no edge.
 - **Side special, the rising thrust:** draws the sword back 12 frames, held up to 30 more, then thrusts low and flies up
-  behind the blade for 9: 37 forward and 32 up on a short press, 54 and 46 at the longest hold; 7 % to 12 %, one light blow
+  behind the blade for 9: 37 forward and 32 up on a short press, 54 and 46 at the longest hold; the point (last fifth of the blade) 11 % to 17 %, the rest 6 % to 10 %, one blow
   at 45 degrees. Helpless until he lands, and 16 frames after it. In the air he sinks slowly while he holds it, once until
   he lands; he takes the edge from frame 26.
 

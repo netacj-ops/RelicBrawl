@@ -65,10 +65,10 @@ func test_his_file_is_good() -> void:
 	assert_eq(m.errors, PackedStringArray())
 
 
-## His back throw 30 px from the edge knocks a Gladiator out from about 70 %, as the other fighters' do (73 to 80 %).
+## His back throw 30 px from the edge knocks a Gladiator out from 90 %, the other fighters' from 94 to 119 % (the wider kill lines of 23 December; the owner accepted the later kills).
 func test_his_back_throw_kills_no_sooner_than_the_others() -> void:
 	var out := []
-	for percent: int in [64, 78]:
+	for percent: int in [84, 94]:
 		var sim := _sim(0, 0)
 		var a: Fighter = sim.fighters[0]
 		var t: Fighter = sim.fighters[1]
@@ -105,9 +105,9 @@ func test_truce_hits_harder_the_longer_he_waits() -> void:
 
 
 ## The owner, 2026-12-22: "kills to early on some things". Mid-stage, the Gladiator standing, no stick: the forward smash
-## (it was 52 %) and the loaded Truce (50 %) KO at the second number, not yet at the first.
+## (it was 52 %) and the loaded Truce (50 %) KO at the second number, not yet at the first (106 % and 83 % since the wider kill lines; the owner accepted it).
 func test_he_does_not_kill_too_early() -> void:
-	for at: Array in [["fsmash", 75, 95], ["Truce", 65, 85]]:
+	for at: Array in [["fsmash", 95, 110], ["Truce", 65, 85]]:
 		var out := []
 		for p: int in [at[1], at[2]]:
 			var sim := _sim(226, 240)
