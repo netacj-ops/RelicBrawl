@@ -155,7 +155,7 @@ func test_a_mirror_match_shows_both_cloths() -> void:
 	for i in 4:
 		var swap: Dictionary = game.alt_swap(i)
 		assert_eq(swap.is_empty(), i < 2, "seat %d" % i)
-		var m := game.versus._fighters[i].material as ShaderMaterial
+		var m := game.versus._fighters[i].body.material as ShaderMaterial
 		assert_eq(m.get_shader_parameter("alt_count"), (swap.get("from", PackedVector3Array()) as PackedVector3Array).size(), "seat %d" % i)
 
 
