@@ -1,59 +1,30 @@
 class_name MovesScreen
-extends CanvasLayer
-## How to play, and every fighter's moves (view/moves_list.gd, made from his moves file): a tab for the rules, then one
-## a fighter. On a fighter's page he shows his moves one after the other, and the row of the move he is doing is lit;
-## each row has the input as this player has it bound. From the menu (How to play) and the pause panel (Moves, opened
-## on the fighter of whoever paused). Arrows or the stick choose a tab, Enter or the pad's right button opens it; Esc,
-## the pad's Back or its bottom button go back. Built like the controls screen, on the menu's backdrop.
+extends Menu.ListScreen
+## How to play, and every fighter's moves (view/moves_list.gd, made from his moves file): the rules, the tips, then each
+## fighter, turned with left and right. On a fighter's pages up and down pick a move, and he shows that one again and
+## again; under the lines stands what else it does, and what this player has bound. From the menu (How to play) and the
+## pause (Moves, opened on the fighter of whoever paused). Esc, the pad's Back or its bottom button go back.
 
-signal back
 signal turned(id: String)  # another page is open: view/main.gd lets the last one's art go
 
-const HOW := ""  # the tab of the rules; the others are fighters' names (content/fighters)
-const TIPS := "tips"  # the tab after it: the general tips of content/tips.json (VersusScreen.tips), in two columns
-const REST := 24  # frames he stands between two moves
-const KEYS_HINT := "Arrows: choose a page      Enter: open      Esc: back"
-const PAD_HINT := "D-pad or stick: choose a page      Right button: open      Bottom button: back"
-const FIGURE := Vector2(150, 300)  # the room he shows his moves in, his feet at its foot
+const HOW := ""  # the page of the rules; the others are fighters' names (content/fighters)
+const TIPS := "tips"  # the page after it: the general tips of content/tips.json (VersusScreen.tips)
+const REST := 24  # frames he stands before he shows the move again
+const WORDS := 850.0  # how wide the rules and tips run
 
 var page := HOW
 var player := 0  # whose bindings the rows name
-var _tabs := {}  # page -> its tab
-var _body := HBoxContainer.new()
-var _keys: Label = _label("", 13, Tempest.GOLD, 0)  # this player's keys or buttons, once above the rows: in every row they wrapped it past the screen
-var _figure: FramePlayer = null
+var tabs: PackedStringArray = PackedStringArray([HOW, TIPS]) + Sim.fighter_list()
 var _rows: Array[Dictionary] = []  # the page's rows (MovesList.rows)
-var _lit: Array[Label] = []  # each row's input label, lit while he does its move
-var _shown: PackedInt32Array = []  # the rows he has a drawing for, in order: the ones he shows
-var _t := 0
-var _armed: BaseButton = null
+var _since := 0.0  # _t when the chosen move was first shown
 
 
 ## `fighter`: the page to open on, "" = how to play. `who`: the player whose keys or pad the rows name.
 func _init(fighter := HOW, who := 0) -> void:
+	super("HOW TO PLAY", "steppe", "", Vector2(760, 410))
 	player = who
-	var box: VBoxContainer = Menu.panel(self, "HOW TO PLAY", 30, 0.55, true)
-	box.add_theme_constant_override("separation", 6)  # Back stays clear of the hint line
-	var tabs := HBoxContainer.new()
-	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(tabs)
-	for id: String in PackedStringArray([HOW, TIPS]) + Sim.fighter_list():
-		var b: Button = Menu.add_button(tabs, "Rules" if id == HOW else ("Tips" if id == TIPS else FighterSelect.shown(id)), show_page.bind(id))
-		b.toggle_mode = true
-		_tabs[id] = b
-	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_keys.autowrap_mode = TextServer.AUTOWRAP_OFF
-	box.add_child(_keys)
-	_body.add_theme_constant_override("separation", 14)
-	_body.custom_minimum_size = Vector2(0, FIGURE.y)
-	box.add_child(_body)
-	var end := HBoxContainer.new()
-	end.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(end)
-	Menu.add_button(end, "Back", back.emit)
-	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
-	show_page(fighter if _tabs.has(fighter) else HOW)
-	(_tabs[page] as Button).grab_focus.call_deferred()
+	pitch = 44.0
+	show_page(fighter if fighter in tabs else HOW)
 
 
 ## The rules in a few lines, with this player's own keys or buttons in them.
@@ -75,64 +46,100 @@ static func how_lines(p: int) -> PackedStringArray:
 	])
 
 
-## Opens `id`'s page: the rules, or a fighter's moves beside him.
+## Opens `id`'s page: the rules, the tips, or a fighter's moves beside him.
 func show_page(id: String) -> void:
 	page = id
 	turned.emit(id)
-	for key: String in _tabs:
-		(_tabs[key] as Button).set_pressed_no_signal(key == page)
-	for old in _body.get_children():
-		_body.remove_child(old)
-		old.queue_free()
-	_figure = null
+	drop()
 	_rows.clear()
-	_lit.clear()
-	_shown.clear()
-	_t = 0
-	_keys.text = keys_line(player)
-	_keys.visible = not page in [HOW, TIPS] and _keys.text != ""
-	if page == TIPS:
-		var general: Array = VersusScreen.tips().general
-		for half in 2:
-			var column := VBoxContainer.new()
-			column.add_theme_constant_override("separation", 5)
-			for n in range(half * ((general.size() + 1) / 2), general.size() if half == 1 else (general.size() + 1) / 2):
-				column.add_child(_label(String(general[n]), 14, Tempest.CREAM, 433))
-			_body.add_child(column)
+	pages = PackedInt32Array([0])
+	stand("" if id in [HOW, TIPS] else id)
+	if not id in [HOW, TIPS]:
+		_rows = MovesList.rows(id)
+	for k in _rows.size():  # on the ground, in the air, then his specials and the grab
+		row(_rows[k].input)
+		var part: int = _part(k)
+		if part > 0 and part != _part(k - 1):
+			pages.append(k)
+	_since = _t
+	if is_inside_tree():
+		link()
+		if lines.is_empty():
+			get_viewport().gui_release_focus()
+		else:
+			band_to(rect_of(0), true)
+			lines[0].grab_focus.call_deferred()
+
+
+func _part(k: int) -> int:
+	return 2 if _rows[k].action in ["special", "grab"] else int(_rows[k].input.contains("air"))
+
+
+## The page `d` further, round and round.
+func turn(d: int) -> void:
+	Tempest.Sound.play("move")
+	show_page(tabs[posmod(tabs.find(page) + d, tabs.size())])
+
+
+func _choose(k: int) -> void:
+	super(k)
+	_since = _t
+
+
+static func page_name(id: String) -> String:
+	return "Rules" if id == HOW else ("Tips" if id == TIPS else FighterSelect.shown(id))
+
+
+## A row's words apart: [its damage, "" for none; the frame it hits on; the rest].
+static func facts_of(row_facts: String) -> PackedStringArray:
+	var out := PackedStringArray(["", "", ""])
+	var rest := PackedStringArray()
+	for part in row_facts.split(MovesList.BETWEEN, false):
+		if out[0] == "" and part.ends_with("%") and part.trim_prefix("up to ").trim_suffix("%").is_valid_float():
+			out[0] = part
+		elif out[1] == "" and part.begins_with("frame "):
+			out[1] = part
+		else:
+			rest.append(part)
+	out[2] = MovesList.BETWEEN.join(rest)
+	return out
+
+
+func draw_head(p: int) -> void:
+	var x: float = LABEL_X + _wide(title, 36) + 66.0
+	var name: String = page_name(page)
+	var end: float = _carve(x, 49.0, name, 28, Tempest.PLAQUE_INK)
+	for a: Array in [[x - 24.0, -1], [end + 24.0, 1]]:
+		_arrow(Vector2(a[0], 48), a[1], 40.0)
+		_spots.append([Rect2(a[0] - 14.0, 30, 28, 36), turn.bind(a[1])])
+	if _rows.is_empty():
+		var y := 86.0
+		var tips: bool = page == TIPS
+		for text: String in (VersusScreen.tips().general if tips else Array(how_lines(player))):
+			y += draw_text(LABEL_X, y, text, 20 if tips else 19, Tempest.CREAM, WORDS) + (0.0 if tips else 7.0)
 		return
-	if page == HOW:
-		var rules := VBoxContainer.new()
-		rules.add_theme_constant_override("separation", 5)
-		for line in how_lines(player):
-			rules.add_child(_label(line, 14, Tempest.CREAM, 880))
-		_body.add_child(rules)
-		return
-	var room := Control.new()
-	room.custom_minimum_size = FIGURE
-	_body.add_child(room)
-	_figure = FramePlayer.new(page)
-	_figure.position = Vector2(FIGURE.x / 2.0, FIGURE.y - 40.0)
-	room.add_child(_figure)
-	_rows = MovesList.rows(page)
-	var column: VBoxContainer = null
-	var second := false
-	for n in _rows.size():
-		var late: bool = _rows[n].action == "special" or _rows[n].move == "grab"
-		if column == null or (late and not second):  # two columns: his attacks, then his specials and the grab
-			second = column != null
-			column = VBoxContainer.new()
-			column.add_theme_constant_override("separation", 3)
-			_body.add_child(column)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var input: Label = _label(_rows[n].input, 13, Tempest.CREAM, 150)
-		row.add_child(input)
-		row.add_child(_label(_rows[n].facts, 13, Tempest.MUTED, 220))
-		column.add_child(row)
-		_lit.append(input)
-		if _rows[n].move != "" and _figure.anims.has(_rows[n].move):
-			_shown.append(n)
-	_show_move()
+	var last: int = (pages[p + 1] if p + 1 < pages.size() else lines.size()) - 1
+	var more: String = facts_of(_rows[chosen].facts)[2]
+	if more != "":
+		draw_text(LABEL_X, minf(rect_of(last).end.y + 8.0, 430.0), more.left(1).to_upper() + more.substr(1), 18, Tempest.PLAQUE_INK, 580.0)
+	draw_text(LABEL_X, 460.0, keys_line(player), 16, Tempest.CREAM, 880.0)
+
+
+func draw_line(k: int, r: Rect2, on: bool) -> void:
+	var y: float = r.get_center().y
+	var quiet: Color = Tempest.PLAQUE_INK if on else QUIET
+	var facts: PackedStringArray = facts_of(_rows[k].facts)
+	_pixels(LABEL_X, y, lines[k].text, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+	if facts[0].begins_with("up to "):
+		_pixels(292.0, y, "up to", quiet)
+	if facts[0] != "":
+		_carve(366.0, y, facts[0].trim_prefix("up to "), 24, Tempest.PLAQUE_INK)
+	_pixels(460.0, y, facts[1], quiet)
+
+
+func hints() -> Array:
+	var out: Array = [["Left, right", "page"], [button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back]]
+	return out if _rows.is_empty() else [["Up, down", "move"]] + out
 
 
 ## "Attack [J]   Smash [K] ...": what player `p` has bound for the actions the rows name; "" with nothing bound.
@@ -145,61 +152,30 @@ static func keys_line(p: int) -> String:
 	return "      ".join(said)
 
 
-static func _label(text: String, size: int, colour: Color, width: float) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(width, 0)
-	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", colour)
-	return l
-
-
-## [the row he shows now, the frame of its move], from the page's clock: each move in full, then REST frames of his
-## idle (row -1). [-1, t] for a fighter with nothing to show.
+## [the row he shows now, the frame of its move]: the chosen move in full, then REST frames of his idle (row -1).
+## [-1, t] with nothing to show.
 func showing() -> Array:
-	var t: int = _t
-	if _shown.is_empty() or _figure == null:
+	var t: int = int(_t - _since)
+	if _man == null or chosen >= _rows.size() or not _man.anims.has(_rows[chosen].move):
 		return [-1, t]
-	var total := 0
-	for n in _shown:
-		total += int(_figure.anims[_rows[n].move].len) + REST
-	t = t % total
-	for n in _shown:
-		var length: int = int(_figure.anims[_rows[n].move].len)
-		if t < length:
-			return [n, t]
-		if t < length + REST:
-			return [-1, t - length]
-		t -= length + REST
-	return [-1, t]
+	var length: int = int(_man.anims[_rows[chosen].move].len)
+	t %= length + REST
+	return [chosen, t] if t < length else [-1, t - length]
 
 
-func _show_move() -> void:
-	if _figure == null:
-		return
+func _pose(t: int) -> void:
 	var now: Array = showing()
-	if now[0] < 0 or not _figure.play(_rows[now[0]].move, now[1]):
-		_figure.play("idle", _t)
-	for n in _lit.size():
-		_lit[n].add_theme_color_override("font_color", Tempest.GOLD if n == now[0] else Tempest.CREAM)
-
-
-func _physics_process(_delta: float) -> void:
-	_t += 1
-	_show_move()
+	if now[0] < 0 or not _man.play(_rows[now[0]].move, now[1]):
+		super(t)
 
 
 func _input(event: InputEvent) -> void:
 	if is_queued_for_deletion():
 		return
-	var key := event as InputEventKey
-	var button := event as InputEventJoypadButton
-	if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
-		get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press the focused tab
-		if event.is_pressed() and not event.is_echo():
-			Tempest.Sound.play("back")
-			back.emit()
+	var d: int = side(event)
+	if d == 0:
+		super(event)
 		return
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+	seen(event)
+	get_viewport().set_input_as_handled()
+	turn(d)
