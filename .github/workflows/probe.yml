@@ -1,0 +1,37 @@
+# The same few test files on several commits, one at a time on a machine of their own: which commit brought an abort at exit.
+name: probe
+on: {push: {branches: ['ci/probe']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy: {fail-fast: false, max-parallel: 12, matrix: {sha: ['c303e19de20ac53e1fd56ed4942ea604ec1a3d25','1b36732d62a70c07424241d5f597a897f0808e85','7ba1118f1d48425e9e3e3059a3397f87ba7cabb9','f76b2cb4d990aebe6ae22c66e29e0450fb5ce98d','157f3f0ec7745bf5569048faa4293bc76adfcc8e','b9500230efdf1b76ab6d58f929954da6ae7a63c4','4b2795271cc025d5065ebe10c8c1bc6a4fcc86bd','3f9259ee2e92ead5b85afb36a3d28393e11dc051','c0b628f71a151dd55419d1ed5e8c062a3cb24971','44c1ca4af2b89043cd5d5eff350c3d7e4c1b005a','12e9631d2fb84cc6fa0243bb421992235d4c4bca','e886bcc244e451bef87500b8d0cfd7f908be7035']}}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ matrix.sha }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ matrix.sha }}', restore-keys: import2-4.7.2-}
+      - run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          "./$GODOT" --headless --path game --import > import.log 2>&1 || true
+      - run: |
+          for n in 1 2; do for f in test_camera test_controls test_stages test_shield_bubble; do
+            c=0; timeout 100 "./$GODOT" --headless --path game -s res://addons/gut/gut_cmdln.gd -gtest=res://tests/view/$f.gd -gexit > log.txt 2>&1 || c=$?
+            echo "PROBE ${{ matrix.sha }} $f exit $c | $(grep -aE 'corrupt|double free|malloc|free\(\)|invalid pointer' log.txt | tail -1)"
+          done; done
+          for n in 1 2 3; do c=0; timeout 60 "./$GODOT" --headless --path game --quit-after 200 > log.txt 2>&1 || c=$?
+            echo "PROBE ${{ matrix.sha }} the_game_itself exit $c | $(tail -1 log.txt)"; done
