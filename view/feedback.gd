@@ -21,7 +21,8 @@ const STEAM_RISE := 0.3  # world px a frame
 const STEAM_LIFE := 20
 const STEAM_SCALE := 0.5  # the mist sheet is a floor's width: half of it is a head's
 const STEAM_ROOM := 8  # places of Effects.MAX_FX it leaves free: steam never pushes a spark out
-## The sky twinkle: a KO over the top line that is not his last stock glints once, where he left, a moment later.
+## The sky twinkle: a KO over the top line that is not his last stock glints once, where he left, a moment later. Not
+## where the blood sprays in (Effects.ko_burst): it would come up in the middle of it.
 const TWINKLE := true
 const TWINKLE_WAIT := 20
 const TWINKLE_DOWN := 24.0  # world px under the view's top
@@ -98,7 +99,7 @@ func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE
 					_flights[int(e.target)] = {near = false, key = e.get("key")}
 			"ko":  # online it comes only once confirmed
 				_flights.erase(who)
-				if TWINKLE and int(e.get("line", -1)) == Sim.Line.TOP and int(e.get("lives", 0)) > 0 and not KoShow.takes(e):
+				if TWINKLE and int(e.get("line", -1)) == Sim.Line.TOP and int(e.get("lives", 0)) > 0 and not KoShow.takes(e) and not _bled(e):
 					_later.append({due = at_frame + TWINKLE_WAIT, what = "twinkle", who = who, x = float(e.get("x", 0)) / Fighter.SUB})
 	for t: int in _flights.keys():
 		var g: Fighter = fighters[t] if t < fighters.size() else null
@@ -134,6 +135,12 @@ func heard(events: Array[Dictionary], sim: Sim, confirmed := FightCamera.OFFLINE
 			if fx._sheet("mist_pale", Vector2(f.x, f.y - Fighter.HEIGHT) / Fighter.SUB, Color(1, 1, 1, minf(a, 1.0))):
 				fx._fx[-1].merge({life = STEAM_LIFE, scale = STEAM_SCALE, steam = i}, true)
 				_steam.append(fx._fx[-1])
+
+
+## True when Effects showed this KO's burst of blood, in the step just before.
+func _bled(e: Dictionary) -> bool:
+	var at := Vector2(int(e.get("x", 0)), int(e.get("y", 0))) / Fighter.SUB
+	return fx._fx.any(func(x: Dictionary) -> bool: return x.has("blast") and at.is_equal_approx(x.blast))
 
 
 ## True when his body is within GASP_NEAR px of a side or the bottom blast line (the top is the sky's twinkle).

@@ -159,10 +159,19 @@ func test_steam_rises_from_a_fighter_at_100_percent() -> void:
 	assert_true(_kinds(fx, "mist_pale").all(func(e: Dictionary) -> bool: return e.steam == 0), "the other fighter has none")
 
 
-func test_a_ko_off_the_top_twinkles_in_the_sky() -> void:
+func test_a_ko_off_the_top_twinkles_in_the_sky_unless_the_blood_sprays() -> void:
 	var sim := _sim()
 	var fx := _effects()
 	var ko := {"type": "ko", "player": 1, "target": 1, "x": 300 * SUB, "y": -80 * SUB, "lives": 1, "line": Sim.Line.TOP, "dx": 0, "dy": -2000, "attacker": -1}
+	_run(fx, sim, 1, [ko] as Array[Dictionary])
+	assert_eq(_kinds(fx, "ko_edge").size(), 1, "the blood sprays in")
+	var bled: int = fx.plays
+	for k in 40:
+		_run(fx, sim)
+		assert_eq(_kinds(fx, "fastfall_glint").size(), 0, "no twinkle in it")
+	assert_eq(fx.plays, bled, "and no chime")
+	fx.clear()
+	fx.sheets.erase("ko_edge")
 	_run(fx, sim, 1, [ko] as Array[Dictionary])
 	var plays: int = fx.plays
 	_run(fx, sim, Feedback.TWINKLE_WAIT - 1)
