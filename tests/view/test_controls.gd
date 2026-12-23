@@ -510,6 +510,11 @@ func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 	screen._rows["grab"].pressed.emit()
 	_button(screen, JOY_BUTTON_BACK)
 	assert_eq(screen.capturing, "", "Back cancels")
+	screen._step("device", 0)
+	assert_eq(screen.kind, "keys")
+	screen._rows["grab"].pressed.emit()
+	_button(screen, JOY_BUTTON_A)
+	assert_eq(screen.capturing, "", "waiting for a key, a pad's bottom button cancels")
 	assert_signal_not_emitted(screen, "back")
 
 

@@ -269,7 +269,8 @@ func _capture(action: String, add := false) -> void:
 func _take(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	var button := event as InputEventJoypadButton
-	if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index == JOY_BUTTON_BACK):
+	if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and (button.button_index == JOY_BUTTON_BACK
+			or (kind == "keys" and button.button_index == JOY_BUTTON_A))):  # on the pad's own page the bottom button is an input to give
 		_end("")
 		return
 	var code: String = _code(event)
