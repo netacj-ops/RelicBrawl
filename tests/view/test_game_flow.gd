@@ -318,7 +318,7 @@ func test_f8_online_opens_the_controls_with_the_volumes() -> void:
 	assert_string_contains(game.hud.banner, "F8: sound and controls", "the lobby says so")
 	_key(game, KEY_F8)
 	assert_not_null(game.controls)
-	assert_eq(game.controls.find_children("*", "HSlider", true, false).size(), 2, "Music and Effects")
+	assert_eq(game.controls.find_children("*", "HSlider", true, false).size(), 3, "Music, Effects and the Announcer")
 	_tick(game, 2)  # the room ticks on behind it
 	_pad(game, JOY_BUTTON_DPAD_RIGHT)
 	_pad(game, JOY_BUTTON_START)

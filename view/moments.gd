@@ -51,6 +51,7 @@ func _init() -> void:
 	for who in Sfx.FIGHTERS if ON else PackedStringArray():
 		takes("win_" + who)
 		takes("pick_" + who)
+	Announcer.warm()
 
 
 ## Plays a moment's sound; false when it has no files. Any screen can call it, as Sfx.ui().
