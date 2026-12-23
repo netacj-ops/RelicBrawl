@@ -185,7 +185,7 @@
         {"from": 17, "to": 38, "vx": 0, "steer": 222}
       ],
       "hitboxes": [
-        {"id": 0, "from": 16, "to": 18, "x": -4, "y": -30, "x2": 12, "y2": -28, "r": 8, "damage": 30, "angle": 95, "bkb": 93, "kbg": 0, "hitlag": 60, "flip": "POS", "tags": [], "set_kb": 1},
+        {"id": 0, "from": 16, "to": 18, "x": -4, "y": -30, "x2": 8, "y2": -28, "r": 8, "damage": 30, "angle": 95, "bkb": 93, "kbg": 0, "hitlag": 60, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 21, "to": 22, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 75, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 26, "to": 27, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 56, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 31, "to": 32, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 36, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
@@ -258,7 +258,7 @@
         {"from": 30, "to": 98, "vx": 0, "vy": 2048}
       ],
       "hitboxes": [
-        {"id": 0, "from": 30, "to": 98, "x": -7, "y": -6, "x2": 7, "y2": -6, "r": 6, "damage": 200, "angle": 60, "bkb": 60, "kbg": 70, "hitlag": 60, "flip": "POS", "tags": []}
+        {"id": 0, "from": 30, "to": 98, "x": -5, "y": -8, "x2": 5, "y2": -8, "r": 8, "damage": 200, "angle": 60, "bkb": 60, "kbg": 70, "hitlag": 60, "flip": "POS", "tags": []}
       ]
     },
     "cleave": {
@@ -272,8 +272,9 @@
       ],
       "hitboxes": [
         {"id": 0, "from": 9, "to": 9, "x": 8, "y": -38, "x2": 30, "y2": -55, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
-        {"id": 0, "from": 10, "to": 11, "x": 14, "y": -30, "x2": 37, "y2": -34, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
-        {"id": 0, "from": 12, "to": 98, "x": 14, "y": -20, "x2": 36, "y2": -4, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []}
+        {"id": 0, "from": 10, "to": 11, "x": 18, "y": -30, "x2": 33, "y2": -44, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
+        {"id": 0, "from": 12, "to": 13, "x": 16, "y": -25, "x2": 35, "y2": -17, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []},
+        {"id": 0, "from": 14, "to": 98, "x": 14, "y": -20, "x2": 30, "y2": -4, "r": 6, "damage": 80, "angle": 50, "bkb": 50, "kbg": 45, "hitlag": 60, "flip": "F", "tags": []}
       ]
     },
     "cleave_land": {
@@ -292,7 +293,7 @@
         {"from": 14, "to": 98, "vx": 0, "vy": 2048}
       ],
       "hitboxes": [
-        {"id": 0, "from": 14, "to": 98, "x": -7, "y": -6, "x2": 7, "y2": -6, "r": 6, "damage": 200, "angle": 60, "bkb": 60, "kbg": 70, "hitlag": 60, "flip": "POS", "tags": []}
+        {"id": 0, "from": 14, "to": 98, "x": -5, "y": -8, "x2": 5, "y2": -8, "r": 8, "damage": 200, "angle": 60, "bkb": 60, "kbg": 70, "hitlag": 60, "flip": "POS", "tags": []}
       ]
     },
     "crash": {

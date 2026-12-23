@@ -75,6 +75,7 @@ func test_the_katana_meets_the_same_checks() -> void:
 func test_the_longsword_meets_the_same_checks() -> void:
 	var keep := moves
 	moves = Moves.from_file(Sim.MOVES_DIR + "longsword.json")
+	moves.list.resize(Moves.NAMES.size())  # his specials: test_knight_specials.gd
 	weapon = "longsword"
 	assert_true(_moves_loaded(), "all 16 moves loaded")
 	test_every_move_agrees_with_timings_json()

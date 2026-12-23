@@ -883,7 +883,7 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 	if mv.hold_at >= 0:
 		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and ahead > SHOT_NEAR.y else 0, 0, 0)
 	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
-	if mv.on_land >= 0 and mv.steer.max() == 0:
+	if mv.on_land >= 0 and mv.steer.count(0) == mv.steer.size():
 		return N  # a dive or a flying kick: nothing to steer
 	if mv.on_land >= 0 and (f.state_frame + 1 < mv.movement[0].x or (mv.seize_under and f.ground >= 0)):  # still on the floor: a stick back would turn him round
 		return N

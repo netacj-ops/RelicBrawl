@@ -161,7 +161,7 @@ func test_the_knights_data() -> void:
 	assert_eq(def.get("moves"), "longsword")
 	var moves := Moves.from_file(Sim.MOVES_DIR + "longsword.json")
 	assert_eq(moves.errors, PackedStringArray())
-	assert_eq(moves.list.size(), Moves.NAMES.size(), "all 16 moves")
+	assert_eq(moves.list.size(), Moves.NAMES.size() + 8, "all 16 moves, four specials and what they go on to")
 	assert_eq(Array(moves.grab.boxes[0]).slice(0, 3), [8, 9, 37], "his standing grab: out on 8 and 9, 37 long")
 
 

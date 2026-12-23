@@ -99,6 +99,7 @@ func test_the_data_names_real_moves_and_every_sheet_is_whole() -> void:
 		for k in range(1, r.ticks.size()):
 			assert_gt(int(r.ticks[k]), int(r.ticks[k - 1]), str(r))
 	var all := _names(layers.rules)
+	all.KNB = 17  # no rule: Effects puts it up piece by piece (the Knight's climb)
 	var real := Effects.load_sheets(FxLayers.DIR)
 	for n: String in real:  # whatever pictures are there already
 		var s: Dictionary = real[n]
@@ -459,7 +460,9 @@ func test_rollbacks_never_double_a_layer_or_leave_one_behind() -> void:
 	var gone := {}
 	var took := 0  # layers up as their hit was taken back
 	var bad := []
-	for t in 2400:
+	for t in 4800:
+		if t >= 2400 and took > 0:  # long enough, and a hit was taken back: not in every fight that early
+			break
 		LoopbackTransport.step(hub)
 		for p in 2:
 			for m: Array in nets[p].poll():
