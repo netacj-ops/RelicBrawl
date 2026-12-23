@@ -1,0 +1,412 @@
+extends GutTest
+## The Knight's specials (the owner, 22 December, from the clips): the burning sword (neutral), the corkscrew with its
+## slam (up) and the landing on his feet (down). The side special comes later.
+
+const N := InputFrame.NEUTRAL
+const S := Fighter.State
+const SUB := Fighter.SUB
+const SP := InputFrame.SPECIAL
+
+
+func _in(buttons: int, sx := 0, sy := 0) -> int:
+	return InputFrame.pack(buttons, sx, sy)
+
+
+func _sim(at: Array, names: Array = ["knight", "huscarl"]) -> Sim:
+	var sim := Sim.new(names.size(), 1, 99, Tuning.new(), null, PackedStringArray(names))
+	sim.start_left = 0
+	for i in names.size():
+		var f: Fighter = sim.fighters[i]
+		f.spawn(0, 0)
+		f.x = at[i] * SUB
+		f.y = sim.stage.floor_y
+		f.ground = 0
+		f.state = S.IDLE
+		f.facing = 1 if i == 0 or at[i] < at[0] else -1
+	return sim
+
+
+func _step(sim: Sim, inputs: Array = [], frames := 1) -> Array[Dictionary]:
+	var seen: Array[Dictionary] = []
+	for k in frames:
+		var row := PackedInt32Array()
+		for i in sim.fighters.size():
+			row.append(inputs[i] if i < inputs.size() else N)
+		sim.step(row)
+		seen.append_array(sim.events)
+	return seen
+
+
+func _of(seen: Array[Dictionary], type: String) -> Array[Dictionary]:
+	return seen.filter(func(e: Dictionary) -> bool: return e.type == type)
+
+
+func _lift(f: Fighter, up_px: int) -> void:
+	f.ground = -1
+	f.state = S.AIR
+	f.y -= up_px * SUB
+
+
+func _does(f: Fighter) -> String:
+	return f._now().name if f.state == S.SPECIAL else ""
+
+
+## Holds the neutral special for `held` ticks of the press, lets go, and steps until its blow is out.
+func _burn(sim: Sim, held: int) -> Array[Dictionary]:
+	var seen := _step(sim, [_in(SP)], held)
+	seen.append_array(_step(sim, [N], 20))
+	return seen
+
+
+# --- the burning sword ---
+
+func test_the_moves_load() -> void:
+	assert_eq(Moves.from_file("res://content/moves/longsword.json").errors, PackedStringArray())
+
+
+func test_the_blow_comes_14_ticks_after_letting_go_and_54_open() -> void:
+	for held: int in [20, 60, 130]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, [_in(SP)], held)
+		assert_eq([_does(f), f.state_frame], ["nspecial", 14], "he holds")
+		var t := 0
+		while f.state_frame < 29:
+			_step(sim)
+			t += 1
+		assert_eq(t, 15)  # the tick he lets go on, then 14
+		while f.state == S.SPECIAL:
+			_step(sim)
+			t += 1
+		assert_eq(t, 15 + 54)
+		assert_eq(f.x, 200 * SUB, "rooted")
+
+
+func test_four_steps_by_the_hold() -> void:
+	var last := 0
+	for c: Array in [[16, 136, 6], [32, 136, 6], [34, 189, 8], [59, 189, 8], [61, 262, 11], [104, 262, 11], [106, 336, 14], [149, 336, 14]]:
+		var sim := _sim([200, 241])
+		var g: Fighter = sim.fighters[1]
+		var hits := _of(_burn(sim, c[0]), "hit")
+		assert_eq(hits.size(), 1, "one blow, held %d" % c[0])
+		assert_almost_eq(g.percent / 100, c[1], 1, "held %d" % c[0])
+		assert_almost_eq(int(hits[0].hitlag), c[2], 1, "the stop, held %d" % c[0])
+		var kb: int = hits[0].kb
+		assert_gte(kb, last)
+		last = kb
+
+
+## How far the Jarl is flung at 0 %: the clip's 67, 101, 163 and 260.
+func test_how_far_they_fly() -> void:
+	for c: Array in [[24, 67], [50, 101], [80, 163], [130, 260]]:
+		var sim := _sim([110, 151])
+		var g: Fighter = sim.fighters[1]
+		var from: int = g.x
+		_burn(sim, c[0])
+		var k := 0
+		while g.ground < 0 and g.state != S.RESPAWN and g.y < sim.stage.floor_y and k < 200:
+			_step(sim)
+			k += 1
+		gut.p("held %d: %d px, after %d ticks, state %d" % [c[0], (g.x - from) / SUB, k, g.state])
+		assert_almost_eq((g.x - from) / SUB, c[1], 25, "held %d" % c[0])
+
+
+func test_it_falls_by_itself() -> void:
+	var sim := _sim([200, 450])
+	var f: Fighter = sim.fighters[0]
+	var t := 0
+	while f.state_frame < 29 and t < 300:
+		_step(sim, [_in(SP)])
+		t += 1
+	assert_eq(t, 1 + 150 + 14)
+
+
+func test_any_hit_stops_it() -> void:
+	var sim := _sim([200, 226])
+	var f: Fighter = sim.fighters[0]
+	_step(sim, [_in(SP)], 100)
+	var hits := _of(_step(sim, [_in(SP), _in(InputFrame.ATTACK)], 20), "hit")
+	assert_gt(hits.size(), 0)
+	assert_ne(f.state, S.SPECIAL)
+	_step(sim, [_in(SP)], 60)
+	assert_eq(sim.fighters[1].percent, 0, "and nothing comes of it")
+
+
+func test_a_full_shield_holds_at_every_step() -> void:
+	for held: int in [20, 50, 80, 140]:
+		var sim := _sim([200, 241])
+		var g: Fighter = sim.fighters[1]
+		_step(sim, [_in(SP)], held)
+		g.shield_hp = sim.tuning.shield_max
+		var seen := _step(sim, [N, _in(InputFrame.SHIELD)], 24)
+		assert_eq(_of(seen, "shield_hit").size(), 1, "held %d" % held)
+		assert_eq(_of(seen, "shield_break").size(), 0, "held %d" % held)
+		assert_eq(g.percent, 0)
+		gut.p("shield, held %d: pushed %d px, left %d" % [held, g.x / SUB - 241, g.shield_hp])
+
+
+func test_nothing_behind_him() -> void:
+	var sim := _sim([200, 180])
+	sim.fighters[0].facing = 1
+	assert_eq(_of(_burn(sim, 130), "hit").size(), 0)
+
+
+func test_in_the_air_he_falls_with_it_and_keeps_the_heat() -> void:
+	var sim := _sim([200, 450])
+	var f: Fighter = sim.fighters[0]
+	_lift(f, 60)
+	var fell := 0
+	while f.ground < 0:
+		_step(sim, [_in(SP)])
+		fell += 1
+	assert_lt(fell, 40)
+	assert_eq(_does(f), "nspecial")
+	var had: int = f.charge
+	_step(sim, [_in(SP)], 10)
+	assert_eq(f.charge, had + 10, "the landing does not end the hold")
+	sim = _sim([200, 235])
+	_lift(sim.fighters[0], 70)
+	_lift(sim.fighters[1], 60)
+	assert_eq(_of(_burn(sim, 16), "hit").size(), 1, "and it strikes in the air")
+
+
+# --- the corkscrew ---
+
+func test_how_high_and_how_far_aside() -> void:
+	for c: Array in [[0, 6], [127, 26], [-127, -14]]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, [_in(SP, 0, -127)])
+		var top: int = f.y
+		var at := 0
+		for t in 60:
+			_step(sim, [_in(0, c[0]) if t > 6 else N])
+			if f.y < top:
+				top = f.y
+				at = f.state_frame
+			if f.state_frame == 38 and _does(f) == "uspecial":
+				assert_almost_eq(f.x / SUB - 200, c[1], 1)
+		assert_almost_eq((sim.stage.floor_y - top) / SUB, 65, 1)
+		assert_almost_eq(at, 38, 1)
+
+
+func test_the_climb_takes_him_along_and_throws_him_off() -> void:
+	for who: String in ["huscarl", "monk", "ronin", "chief", "gladiator", "knight"]:
+		for percent: int in [0, 60, 120]:
+			for gap: int in [14, 20, 24]:
+				var sim := _sim([200, 200 + gap], ["knight", who])
+				var g: Fighter = sim.fighters[1]
+				g.percent = percent * 1000
+				_step(sim, [_in(SP, 0, -127)])
+				var hits := _of(_step(sim, [], 75), "hit")
+				assert_eq(hits.size(), 6, "%s at %d %%, %d px" % [who, percent, gap])
+				if hits.size() == 6:
+					assert_almost_eq((g.percent - percent * 1000) / 100, 100, 8)
+					assert_gt(int(hits[5].kb), int(hits[4].kb), "the last one throws")
+
+
+func test_the_corkscrew_in_the_air_once_helpless_and_the_edge() -> void:
+	var sim := _sim([200, 450])
+	var f: Fighter = sim.fighters[0]
+	_lift(f, 40)
+	_step(sim, [_in(SP, 0, -127)])
+	assert_eq(_does(f), "uspecial")
+	_step(sim, [], 46)
+	assert_eq(f.state, S.HELPLESS)
+	_step(sim, [_in(SP, 0, -127)])
+	assert_eq(f.state, S.HELPLESS)
+	while f.ground < 0:
+		_step(sim)
+	assert_eq([f.state, f.land_lag], [S.LANDING, 16])
+	sim = _sim([200, 300])
+	f = sim.fighters[0]
+	f.x = sim.stage.floor_left - 20 * SUB
+	_lift(f, -50)
+	_step(sim, [_in(SP, 0, -127)])
+	var k := 0
+	while f.state != S.LEDGE_HANG and k < 70:
+		_step(sim, [_in(0, 60)])
+		k += 1
+	assert_eq(f.state, S.LEDGE_HANG)
+
+
+func test_the_slam() -> void:
+	for c: Array in [[31, true], [45, true], [20, false], [47, false]]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, [_in(SP, 0, -127)])
+		_step(sim, [], c[0] - f.state_frame - 1)
+		var saw: Array[String] = []
+		for t in 90:
+			_step(sim, [_in(SP) if t == 0 else N])
+			if saw.is_empty() or saw.back() != _does(f):
+				saw.append(_does(f))
+		assert_eq("cleave" in saw, c[1], "pressed on %d" % c[0])
+		if c[1]:
+			assert_eq(saw.slice(-3), ["cleave", "cleave_land", ""] as Array[String])
+
+
+func test_the_slam_strikes_once() -> void:
+	var seen := {}
+	for gap: int in [24, 36, 44]:
+		var sim := _sim([200, 200 + 6 + gap])
+		var g: Fighter = sim.fighters[1]
+		_step(sim, [_in(SP, 0, -127)])
+		_step(sim, [], 36)
+		var hits := _of(_step(sim, [_in(SP)]) + _step(sim, [], 60), "hit")
+		assert_eq(hits.size(), 1, "%d px" % gap)
+		seen[g.percent / 1000] = true
+	assert_true(seen.has(8), "the blade: 8 %%, got %s" % [seen.keys()])
+
+
+func test_the_slam_off_the_stage_falls_on() -> void:
+	var sim := _sim([200, 300])
+	var f: Fighter = sim.fighters[0]
+	f.x = sim.stage.floor_left - 14 * SUB
+	_lift(f, 30)
+	f._start_special(f._moves.names.find("cleave"))
+	for t in 60:
+		_step(sim)
+		assert_ne(f.state, S.LEDGE_HANG)
+
+
+# --- the landing ---
+
+func test_the_landing_from_the_ground() -> void:
+	for c: Array in [[0, 0], [127, 28], [-127, -28]]:
+		var sim := _sim([200, 450])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, [_in(SP, 0, 127)])
+		var t := 0
+		var top: int = f.y
+		while _does(f) == "dspecial" and t < 80:
+			_step(sim, [_in(0, c[0]) if t > 6 else N])
+			top = mini(top, f.y)
+			t += 1
+		assert_eq(_does(f), "crash")
+		assert_almost_eq(t, 34, 1)
+		assert_almost_eq((sim.stage.floor_y - top) / SUB, 32, 1)
+		assert_almost_eq(f.x / SUB - 200, c[1], 1)
+		_step(sim, [], 45)
+		assert_eq(_does(f), "crash")
+		_step(sim)
+		assert_eq(f.state, S.IDLE, "46 ticks open")
+
+
+func test_on_him_or_beside_him_never_both() -> void:
+	for c: Array in [[0, 210, true], [12, 210, true], [26, 63, false], [34, 63, false]]:
+		for percent: int in [0, 150]:
+			var sim := _sim([200, 200 + c[0]])
+			var g: Fighter = sim.fighters[1]
+			g.percent = percent * 1000
+			_step(sim, [_in(SP, 0, 127)])
+			var hits := _of(_step(sim, [], 60), "hit")
+			assert_eq(hits.size(), 1, "%d px" % c[0])
+			assert_almost_eq((g.percent - percent * 1000) / 100, c[1], 1, "%d px" % c[0])
+			if not c[2]:
+				_step(sim, [], 60)
+				assert_eq([g.ground >= 0, g.stocks], [true, 99], "a push along the floor")
+	var far := _sim([200, 250])
+	_step(far, [_in(SP, 0, 127)])
+	assert_eq(_of(_step(far, [], 60), "hit").size(), 0)
+
+
+func test_the_landing_from_the_air_and_off_the_stage() -> void:
+	var sim := _sim([200, 200])
+	var f: Fighter = sim.fighters[0]
+	_lift(f, 90)
+	_step(sim, [_in(SP, 0, 127)])
+	assert_eq(_does(f), "plunge")
+	var hits := _of(_step(sim, [], 40), "hit")
+	assert_eq(hits.size(), 1)
+	assert_almost_eq(sim.fighters[1].percent / 100, 210, 1)
+	sim = _sim([200, 300])
+	f = sim.fighters[0]
+	f.x = sim.stage.floor_left - 14 * SUB
+	_lift(f, 40)
+	_step(sim, [_in(SP, 0, 127)])
+	var t := 0
+	while f.state != S.RESPAWN and t < 120:
+		_step(sim, [_in(0, 127)])
+		assert_ne(f.state, S.LEDGE_HANG)
+		t += 1
+	assert_lt(t, 110, "he falls to his end")
+
+
+func test_half_a_shield() -> void:
+	var sim := _sim([200, 200])
+	var g: Fighter = sim.fighters[1]
+	_step(sim, [_in(SP, 0, 127)], 20)
+	g.shield_hp = sim.tuning.shield_max
+	var seen := _step(sim, [N, _in(InputFrame.SHIELD)], 20)
+	assert_eq([_of(seen, "shield_hit").size(), _of(seen, "shield_break").size()], [1, 0])
+	assert_between(g.shield_hp * 100 / sim.tuning.shield_max, 35, 65)
+
+
+# --- all of them ---
+
+func test_the_side_special_still_does_nothing() -> void:
+	var a := _sim([200, 300])
+	var b := _sim([200, 300])
+	_step(a, [_in(SP, 127)], 20)
+	_step(b, [_in(0, 127)], 20)
+	assert_eq([a.fighters[0].x, a.fighters[0].state], [b.fighters[0].x, b.fighters[0].state])
+
+
+func test_specials_roll_back() -> void:
+	var a := _sim([200, 240])
+	var b := _sim([200, 240])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var seen := {}
+	var held: Array[int] = [N, N]
+	for t in 6000:
+		for p in 2:
+			if rng.randi_range(0, 9) == 0 and (rng.randi_range(0, 3) == 0 or a.fighters[p].charge == 0 or a.fighters[p].charge > 100):
+				held[p] = _in([0, SP, SP, SP, InputFrame.JUMP, InputFrame.ATTACK, InputFrame.SHIELD][rng.randi_range(0, 6)],
+						[0, 0, 60, -60][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])
+		var s := b.save_state()
+		_step(b, [_in(SP, 0, -127), held[0]], 3)
+		b.load_state(s)
+		_step(a, held)
+		_step(b, held)
+		if a.checksum() != b.checksum():
+			fail_test("frame %d differs" % t)
+			return
+		seen[_does(a.fighters[0])] = true
+	for who: String in ["nspecial", "uspecial", "dspecial", "cleave", "cleave_land", "plunge", "crash"]:
+		assert_true(seen.has(who), who + " came up")
+
+
+func test_the_cpu_uses_them_and_never_drops_beside_the_floor() -> void:
+	var seen := {}
+	for level: int in [3, 9]:
+		for foe: String in ["huscarl", "ronin", "knight"]:
+			var sim := _sim([150, 330], ["knight", foe])
+			for t in 5400:
+				var was: String = _does(sim.fighters[0])
+				sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT, level), Bot.think(sim, 1, Bot.Mode.FIGHT, level)]))
+				var f: Fighter = sim.fighters[0]
+				var now: String = _does(f)
+				seen[now] = int(seen.get(now, 0)) + int(now != was)
+				if now in ["dspecial", "plunge", "cleave"] and (f.x < sim.stage.floor_left or f.x > sim.stage.floor_right):
+					fail_test("%s beside the floor" % now)
+	gut.p(seen)
+	for who: String in ["nspecial", "uspecial", "dspecial"]:
+		assert_gt(int(seen.get(who, 0)), 0, who)
+
+
+func test_the_cpu_gets_home_with_the_corkscrew() -> void:
+	for way: int in [-1, 1]:
+		for c: Array in [[20, 30], [24, 50]]:
+			var sim := _sim([200, 300])
+			var f: Fighter = sim.fighters[0]
+			f.x = sim.stage.surface_end(0, way) + c[0] * SUB * way
+			_lift(f, -c[1])
+			f.jumps_left = 0
+			f.dodged = 1
+			var home := false
+			for t in 120:
+				_step(sim, [Bot.think(sim, 0, Bot.Mode.FIGHT)])
+				home = home or f.state == S.LEDGE_HANG or f.ground >= 0
+			assert_true(home, "%d px out, %d under, side %d" % [c[0], c[1], way])

@@ -51,6 +51,7 @@ const BREATHE_FROM := 130  # px: he takes his breaths while the other one is thi
 const BREATHE_TO := 75     # and gets up, keeping them, when he is this near
 const RUN_END := 46  # and ends in its touch or its chop this near
 const RUN_ROOM := 100  # px of stage it needs ahead
+const DROP_ROOM := 40  # px of floor he keeps on both sides before he comes down on his feet, and the least fall onto one below him
 const STRONG := 70  # tenths of a %: a blow worth the counter
 const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
 const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his line
@@ -355,6 +356,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return _tap(press, InputFrame.JUMP, 0, 0)
 		if f.state == S.AIR and f.vy >= 0 and f.jumps_left > 0:  # the hop fell short (a step of 78 px or more): the air jump
 			return _tap(press, InputFrame.JUMP, 60 * toward, 0)
+	var drops: int = _drop_on(f, t, st, dx, dy, dice, press) if not safe else -1
+	if drops != -1:
+		return drops
 	if not safe and ground and absi(dx) <= reach - (9 - level) * 2 and absi(dy) <= 30:  # a lower level walks in too close
 		if f.state == S.SHIELD or f.state == S.SHIELD_STUN:  # an Attack here is a grab: only in reach, else drop the shield
 			return _tap(press, InputFrame.GRAB, 0, 0) if absi(dx) <= grab and f.facing == toward else N
@@ -474,7 +478,8 @@ static func _threat(sim: Sim, me: int, react := 0) -> int:
 		var o: Fighter = sim.fighters[i]
 		var d: int = absi((o.x - f.x) / SUB)
 		if (i != me and o.attacking() and o.state_frame >= react and _lag(o) == 0 and (d < 60 or d < _far(o._now())) and absi((o.y - f.y) / SUB) < 40
-				and (best < 0 or d < best_d) and not _mate(sim, me, i, true)):
+				and (best < 0 or d < best_d) and not _mate(sim, me, i, true)
+				and not (o.state == S.SPECIAL and o.charge > 0 and o.state_frame == o._now().hold_at)):  # he still holds it: a shield would only wear down
 			best = i
 			best_d = d
 	return best
@@ -825,6 +830,22 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	return -1
 
 
+## A down special that comes down on his feet (the Knight's), from the air on one under him (dice 0 to 29) or off the ground
+## (8 to 13), and his climb with the other one on his sword (0 to 7). Only well inside the floor: he cannot stop the fall.
+static func _drop_on(f: Fighter, t: Fighter, st: Stage, dx: int, dy: int, dice: int, press: bool) -> int:
+	var falls: Moves.Move = _special(f, 3)
+	if (falls == null or falls.air < 0 or falls.on_land < 0 or falls.movement[-1].z != 0 or falls.steer[-1] != 0 or t.shielding() or f.y > st.floor_y
+			or f.x < st.floor_left + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB):
+		return -1
+	if f.state == S.AIR and dy >= DROP_ROOM and absi(dx) <= 12 and dice < 30:
+		return _tap(press, InputFrame.SPECIAL, 0, 127)
+	if f.ground < 0 or not f.state in ACT_STATES or absi(dy) > 16 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
+		return -1
+	if dice < 8 and absi(dx) <= 24 and f.has_up_special():
+		return _tap(press, InputFrame.SPECIAL, 40 * signi(dx), -127)
+	return _tap(press, InputFrame.SPECIAL, 40 * signi(dx), 127) if dice >= 8 and dice < 14 and absi(dx) <= 34 else -1
+
+
 ## In a special: the hold for the far bite, the hook's aim, how the run ends, the lean until he is in reach (let go of by Shield with him behind), the climb's
 ## aim, where the leap comes down, else the stick toward the stage.
 static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int) -> int:
@@ -854,6 +875,11 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		return N  # a dive or a flying kick: nothing to steer
 	if mv.on_land >= 0 and (f.state_frame + 1 < mv.movement[0].x or (mv.seize_under and f.ground >= 0)):  # still on the floor: a stick back would turn him round
 		return N
+	if mv.on_land >= 0 and mv.steer[-1] == 0:  # straight down: only the hop before it is steered, over the foe and never past the end of the floor
+		var to: int = f.x + signi(t.x - f.x) * DROP_ROOM * SUB
+		return InputFrame.pack(0, clampi((t.x - f.x) * 8 / SUB, -127, 127) if to > st.floor_left and to < st.floor_right else 0, 0)
+	if mv.next_attack and not off and f.state_frame >= mv.next_from and (t.y - f.y) / SUB >= 30 and ahead >= 0 and ahead <= _far(f._moves.get_move(mv.next)) and dice < 60:
+		return InputFrame.pack(InputFrame.SPECIAL, 0, 0)  # the climb's second press, down on one who stands before him
 	if mv.on_land >= 0:  # the blade, 26 px ahead of him, on the foe, and never past the end of the floor
 		var way: Vector2i = _leap_way(f)
 		var end: int = f.x + f.facing * way.y * SUB
