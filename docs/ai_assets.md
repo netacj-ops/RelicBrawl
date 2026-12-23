@@ -2269,6 +2269,8 @@ His Grave Leap (side special), his Turncloak (down special, on the ground and in
 
 His cloak half fallen after a held smash (`sheet_7.png`: `fsmash_release`, `usmash_release`, `dsmash_release`): **AI art**, one picture each, 23 December 2026, an image model edited the cloak on his own drawings (order: `redesigns/chief_one_axe/ORDERS.md`, part B; the tool's version is not confirmed here; raws `C:/RelicBrawl-work2/jarl_cloak/raw/`). Only the cloak is taken from it, the man is the older drawing.
 
+His helpless fall (`helpless` on `sheet_7.png`): **AI art**, one row of four, 23 December 2026, drawn from his own fall in Gemini by the supervisor's workers (order: `redesigns/more_moves/ORDERS.md`, N1; raw `C:/RelicBrawl-work2/more_moves/raw/jarl_helpless_01_04_b.png`). The cloak's free end is set waving by whole pixels in each picture.
+
 His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art: pixelfx's own frames bent along his axe's and sword's path (`art/fx/CREDITS_pixelfx.txt`). His stock head (`art/ui/portraits/hud/huscarl_stock.png`, 15 x 15) is set by hand from his drawing.
 
 ## The seven new maps (2026-12-22)
