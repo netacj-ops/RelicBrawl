@@ -983,7 +983,7 @@ func _net_tick() -> void:
 	if s != null:
 		net.note_fps(Engine.get_frames_per_second())
 		if net.slow != "" and net.over == "" and sim.winner() == -1:
-			hud.corner += "   " + net.slow  # small, beside the room's code: whose computer holds the match up
+			hud.corner += "\n" + net.slow  # small, under the room's code, clear of the clock: whose computer holds the match up
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
 		_close_versus()  # in time for the fight, and off a message the players must read

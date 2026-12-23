@@ -883,6 +883,20 @@ func test_the_ko_fan_is_rooted_on_every_edge_and_its_drops_fall_down() -> void:
 		assert_true(absf(late.x) < 0.001 and late.y > 5.0, "%s: then the drops fall down" % way)
 
 
+## Out of HP on his last life (KoShow.Show.LIE): the burst comes out of the body lying on the floor, not from above it.
+func test_the_lying_knockout_bursts_from_his_body() -> void:
+	var fx := _effects()
+	var show := KoShow.new()
+	show.fx = fx
+	autofree(show)
+	var sim := Sim.new(2)
+	sim.frame = KoShow.LIE_LONG
+	show._sounds({show = KoShow.Show.LIE, who = 1, f = 0, at = Vector2(120, 200), x = 0.25, floor = 200.0, layers = [], done = 2}, sim)
+	assert_eq(fx._fx[0].kind, "ko_burst")
+	var middle: Vector2 = KoBlast.transform_of(fx._fx[0], fx.view) * Vector2(KoBlast.MIDDLE, 0.0)
+	assert_true(middle.is_equal_approx(Vector2(120, 200.0 - Fighter.HEIGHT_PX / 4.0)), str(middle))
+
+
 ## A blast inside the view, the finishing blow's: the round burst, its spray wholly in the view, in the map's light.
 func test_a_burst_inside_the_view_is_the_round_one() -> void:
 	var fx := _effects()

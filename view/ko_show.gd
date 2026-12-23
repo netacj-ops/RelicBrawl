@@ -257,7 +257,7 @@ func _sounds(s: Dictionary, sim: Sim) -> void:
 				var below: bool = s.show == Show.SCREEN or s.floor == INF
 				at = _in_view(Vector2(s.x, 1.0)) if below else Vector2(at.x, s.floor - Fighter.HEIGHT_PX / 4.0)
 				_layers(s, ["ko_boom", "ko_chime"], at)
-				fx.ko_burst(at, s.who, Vector2.UP)
+				fx.ko_burst(at, s.who, Vector2.UP if below else Vector2.ZERO)  # lying: out of his body, not a body's height over it
 
 
 ## The KO's layers (Sfx.ko_layers) whose slots begin so.
