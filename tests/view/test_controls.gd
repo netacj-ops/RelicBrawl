@@ -592,6 +592,20 @@ func test_every_line_is_reached_and_left_and_right_work_on_it() -> void:
 	assert_eq(screen._ids[screen.chosen], "mod" if not screen._rows["mod"].disabled else "tap_jump", "the first line of page 2 that a pad has")
 
 
+func test_the_announcers_volume_shows_only_when_he_has_lines() -> void:
+	Announcer._takes.clear()
+	var mute := ControlsScreen.new()
+	add_child_autofree(mute)
+	assert_false("announcer" in mute._ids, "no voice, no line for it")
+	assert_eq(mute.find_children("*", "HSlider", true, false).size(), 2)
+	Announcer._takes["fight"] = AudioStreamWAV.new()
+	var voiced := ControlsScreen.new()
+	add_child_autofree(voiced)
+	assert_true("announcer" in voiced._ids, "his files are there: the line is back")
+	assert_eq(voiced.find_children("*", "HSlider", true, false).size(), 3)
+	Announcer._takes.clear()
+
+
 func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
 	var real := Music.path
 	Music.path = "user://test_audio_controls_%d.json" % OS.get_process_id()
@@ -599,7 +613,7 @@ func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
 	var screen := ControlsScreen.new()
 	add_child_autofree(screen)
 	var sliders: Array = screen.find_children("*", "HSlider", true, false)
-	assert_eq(sliders.size(), 2, "Music and Effects")
+	assert_eq(sliders.size(), 2, "Music and Effects: the Announcer has no lines in the repository")
 	(sliders[0] as HSlider).value = 0.35
 	assert_almost_eq(Music.get_volume("Music"), 0.35, 0.0001, "the music's")
 	assert_true(FileAccess.file_exists(Music.path), "saved at once")
