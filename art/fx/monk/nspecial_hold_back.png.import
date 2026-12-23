@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgj4u5kuusakc"
-path="res://.godot/imported/nspecial_air.png-8f02047904f0fab5003af7adb6b5a6f1.ctex"
+uid="uid://l8782h0crqtl"
+path="res://.godot/imported/nspecial_hold_back.png-b3194c1c73d656315f92e6b91f4384b2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/monk/nspecial_air.png"
-dest_files=["res://.godot/imported/nspecial_air.png-8f02047904f0fab5003af7adb6b5a6f1.ctex"]
+source_file="res://art/fx/monk/nspecial_hold_back.png"
+dest_files=["res://.godot/imported/nspecial_hold_back.png-b3194c1c73d656315f92e6b91f4384b2.ctex"]
 
 [params]
 

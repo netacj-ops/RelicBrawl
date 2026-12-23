@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvyicw7vu6ruv"
-path="res://.godot/imported/nspecial_full.png-b417c6c5bd633d6d39e36325b23c3470.ctex"
+uid="uid://mbtnrsipigtv"
+path="res://.godot/imported/nspecial_back.png-fd4d1f6e903dfaa503e3f2831db5357d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/monk/nspecial_full.png"
-dest_files=["res://.godot/imported/nspecial_full.png-b417c6c5bd633d6d39e36325b23c3470.ctex"]
+source_file="res://art/fx/monk/nspecial_back.png"
+dest_files=["res://.godot/imported/nspecial_back.png-fd4d1f6e903dfaa503e3f2831db5357d.ctex"]
 
 [params]
 

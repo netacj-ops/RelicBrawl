@@ -17,7 +17,8 @@ the entry does nothing. The manifest names those still in use.
 them alone: the fighter select shows "idle" before anything else is read, so what it reads must be small.
 repack.py lays out again without the cut drawings.
 Every drawing is scaled on the same grid from the ground point, so nothing shimmers; equal drawings are stored once.
-view/frame_player.gd reads the manifest: "rects" is [sheet, x, y, w, h, left, top] a drawing, left and top from the ground point.
+view/frame_player.gd reads the manifest: "rects" is [sheet, x, y, w, h, left, top] a drawing, left and top from the ground point,
+and "cuts" the name of each (a fighter with a stripes.json: view/stripes.gd finds a drawing's stripes by it).
 """
 import json
 import sys
@@ -130,10 +131,11 @@ def main(recipe: Path) -> None:
                 arts.append((box, offset))
             ids.append(keep[key])
         starts = np.concatenate([[0], np.cumsum(ticks)])
-        anims[move] = {"frames": len(ids), "at": [round(float(s), 2) for s in starts[:-1]], "len": max(1, round(float(starts[-1]))), "loop": loop, "ids": ids}
+        anims[move] = {"frames": len(ids), "at": [round(float(s), 2) for s in starts[:-1]], "len": max(1, round(float(starts[-1]))), "loop": loop, "ids": ids,
+                       "cuts": [f"{move}_{i:02d}" for i in range(1, len(ids) + 1)]}
 
     def join(name: str, parts: list[str]) -> dict:
-        at, ids, t = [], [], 0.0
+        at, ids, cuts, t = [], [], [], 0.0
         for p in parts:
             move, _, run = p.rstrip("]").partition("[")
             e = anims[move]
@@ -141,8 +143,9 @@ def main(recipe: Path) -> None:
             starts = e["at"] + [e["len"]]
             at += [round(t + s - starts[first - 1], 2) for s in starts[first - 1:last]]
             ids += e["ids"][first - 1:last]
+            cuts += e["cuts"][first - 1:last]
             t += starts[last] - starts[first - 1]
-        return {"frames": len(ids), "at": at, "len": round(t), "loop": name in r.get("loops", []), "ids": ids}
+        return {"frames": len(ids), "at": at, "len": round(t), "loop": name in r.get("loops", []), "ids": ids, "cuts": cuts}
 
     drawn = set(anims)
     stand_in = {k: v for k, v in r.get("stand_in", {}).items() if k not in drawn}
@@ -164,6 +167,8 @@ def main(recipe: Path) -> None:
     final = {}
     for move, e in [*anims.items(), *scenes.items()]:
         ids = e.pop("ids")
+        if not (out / "stripes.json").exists():
+            del e["cuts"]
         e["rects"] = [[spots[k][0], spots[k][1], spots[k][2], arts[k][0].shape[1], arts[k][0].shape[0], *arts[k][1]] for k in ids]
         for name in names.get(move, [move]):
             final[name] = e

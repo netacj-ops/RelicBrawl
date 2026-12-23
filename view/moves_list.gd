@@ -70,6 +70,8 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 	for h in mv.hitboxes:
 		first = h.first if first < 0 else mini(first, h.first)
 	var said := PackedStringArray()
+	if mv.whirl_to >= 0:  # every small blow of a full one, and the last
+		most += least * (1 + Array(mv.rehit).filter(func(at: int) -> bool: return at <= mv.hold_at + mv.whirl_len[1]).size())
 	if mv.counter != Moves.NONE:
 		said.append("counter: gives a blow caught from the front back at %d%%" % mv.answer_share)
 	elif most > 0:
@@ -82,11 +84,11 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 		said.append("charge")
 	if mv.hold_at >= 0:
 		said.append("hold for more")
-	if mv.hold_store > 0:
-		said.append("Shield keeps the breath")
+	if mv.whirl_to >= 0:
+		said.append("steer the whirl, press again to rise" + BETWEEN + "%d in each life" % Fighter.CHARGES)
 	if mv.kind == Moves.Kind.TILT and mv.next >= 0:
 		said.append("press again when it lands")
-	if mv.shot >= 0 and mv.shot_held == 0:
+	if mv.shot >= 0:
 		said.append("throws his weapon")
 	if mv.seize != Moves.NONE:
 		said.append("comes down on a head, not on a shield" if mv.seize_under else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))

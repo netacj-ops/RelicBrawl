@@ -276,8 +276,8 @@ const STUCK_PRESS := 30      # less for each press,
 const STUCK_WAIT := 90       # and not again for so many frames
 const STUCK_SAFE := 8        # intangible as he hops out
 const ECHO_LAG := 8          # the ancestor's blow lands this long after the smash's: both freeze until it does
-const BREATH_LOST := 20      # a blow that knocks him off his feet costs one stored breath,
-const SLEEVE_FRAMES := 600   # and what is in his sleeve, which else is his this long
+const CHARGES := 5           # whirls a life (Moves.Move.whirl_to)
+const SLEEVE_FRAMES := 600   # what is in his sleeve is his this long, if no blow knocks him off his feet
 const SHOT_REST := 24        # a spent axe is back in his hand after this long
 const HAUL_FRAMES := 8       # one pull up the line, for each third of its reach
 const HAUL_HANG := 4         # he hangs still when the hook bites
@@ -330,7 +330,8 @@ var shot_dir := 1
 var shot_age := 0
 var shot_left := 0     # frames it still flies; below 0 it is stuck or spent, and back in his hand at 0
 var shot_mask := 0     # as hit_mask
-var breath := 0        # what he has stored of a hold (Moves.Move.hold_store), in frames held
+var charges := CHARGES # whirls he has left in this life: one goes as a whirl starts
+var lifts := 0         # presses that have lifted him in this whirl
 var sleeve := 0        # frames he still keeps the thrown weapon he took (Moves.Move.pockets); its blow is in
 var sleeve_blow := 0   # here, tenths of a %, until he takes another: `caught` is for the answers given at once
 var hitlag := 0        # frozen frames left
@@ -391,7 +392,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"line", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"breath", &"sleeve", &"sleeve_blow"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
@@ -462,7 +463,8 @@ func spawn(px: int, py: int) -> void:
 	shot_age = 0
 	shot_left = 0
 	shot_mask = 0
-	breath = 0
+	charges = CHARGES
+	lifts = 0
 	sleeve = 0
 	sleeve_blow = 0
 	hit_mask = 0
@@ -643,6 +645,14 @@ func climbing() -> bool:
 		return false
 	var mv: Moves.Move = _moves.get_move(move)
 	return mv.haul or state_frame <= mv.climb
+
+
+## He whirls: whom it has struck comes along (Sim._drag_along).
+func whirling() -> bool:
+	if state != State.SPECIAL:
+		return false
+	var mv: Moves.Move = _moves.get_move(move)
+	return mv.whirl_to >= 0 and state_frame > mv.hold_at and state_frame <= mv.whirl_to
 
 
 ## A smash waits on its charge frame right now.
