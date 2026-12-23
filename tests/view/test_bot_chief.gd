@@ -44,7 +44,7 @@ func _roll(sim: Sim, me: int, lo: int, hi: int) -> void:
 func test_he_comes_home() -> void:
 	for level: int in [5, 9]:
 		var home := 0
-		var hooks := 0  # of those, with his up special
+		var birds := 0  # of those, with his up special
 		var tries := 0
 		for stage: String in ["", "causeway"]:
 			for side in 2:
@@ -58,20 +58,20 @@ func test_he_comes_home() -> void:
 							f.x = sim.stage.ledge_x(side) - sim.stage.ledge_side(side) * out * SUB
 							f.y = sim.stage.floor_y + down * SUB
 							f.jumps_left = jumps
-							var hooked := false
+							var called := false
 							tries += 1
 							for n in 300:
 								sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, level), N]))
-								hooked = hooked or (f.state == S.SPECIAL and f.move == USP)
+								called = called or (f.state == S.SPECIAL and f.move == USP)
 								if f.lives < 3:
 									break
 								if f.ground >= 0 or f.state == S.LEDGE_HANG:
 									home += 1
-									hooks += int(hooked)
+									birds += int(called)
 									break
 		assert_gte(home * 10, tries * 9, "level %d: home from %d of %d places" % [level, home, tries])
-		gut.p("level %d: %d of %d by the hook" % [level, hooks, home])
-		assert_gte(hooks * 5, home, "level %d: the hook brings him home where his jump does not: %d of %d" % [level, hooks, home])
+		gut.p("level %d: %d of %d by the vulture" % [level, birds, home])
+		assert_gte(birds * 5, home, "level %d: the vulture brings him home where his jump does not: %d of %d" % [level, birds, home])
 
 
 ## 20 matches at mixed levels against everybody: he is never KO'd without a hit since he last stood or hung, and his three

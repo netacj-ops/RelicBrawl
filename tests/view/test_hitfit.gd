@@ -99,7 +99,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 		var met := {}  # the centres that are on the drawing at some time,
 		var off := []  # and those that are not: [centre, what to say]
 		for h in mv.hitboxes:
-			if h.ghost or h.hook or (mv.name == "slam" and h.id == 3):  # the hook flies on its own line; the slam's wave is the floor's dust
+			if h.ghost or "%s/%s" % [fighter, mv.name] == "chief/uspecial" or (mv.name == "slam" and h.id == 3):  # the vulture's wings: test_fighter_props.gd; the slam's wave is the floor's dust
 				continue
 			for f in range(h.first, h.last + 1):
 				var r: Array = e.rects[FramePlayer.frame_at(e, f)]

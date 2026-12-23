@@ -8,11 +8,9 @@ highest, l the lowest, or a point "9=42,-62" (px of the 960x540 screen from his 
 are found by their steel, so a repack (tools/art/atlas/pack.py) needs only another run. `weak` is a second, fainter arc;
 "~" before a swing lays it behind his body. Look at the result with every change of his drawings.
 """
-import ast
 import json
 import os
 import pathlib
-import re
 import sys
 
 import numpy as np
@@ -48,7 +46,6 @@ SWINGS = {
     "dair": (HEAVY, ["2u 3u 4u 5u 6u 7f", "2l 3l 4l 5l 6l 7l"]),   # not 8: the axes rest there, after the hit
     "chop": (HEAVY, ["3u 4u 5u 6u 7f 8f", "3b 4b 5f 6f 7l 8l"]),
     "chop_air": (HEAVY, ["1u 2u 3f", "1f 2f 3l"]),
-    "over": (HEAVY, ["6u 7u 8f 9f"]),   # not 10: the axe rests there, after the hit
     "nspecial": (HEAVY, ["6u 7u 8u 9=42,-62"]),
     "nspecial_air": (HEAVY, ["3b 4u 5=32,-60"]),
     "throw_f": (LIGHT, ["4f 5u 6f 7f"]),
@@ -206,21 +203,6 @@ def spin(src):
     return out
 
 
-def hook(move, src):
-    """The hook turning at his hand before the throw, where view/fighter_props.gd (HANDS, SWING, SWING_SEEN, _line()) has it."""
-    props = (ROOT / "view/fighter_props.gd").read_text(encoding="utf-8")
-    hands = ast.literal_eval(re.search(r"const HANDS := (\{.*?\n\})", props, re.S)[1])[move]
-    a, b = ast.literal_eval(re.search(r"const SWING := (\[.*?\])", props)[1])
-    first = max(a + 1, ast.literal_eval(re.search(r"const SWING_SEEN := (\{.*?\})", props)[1])[move])
-    begin, out = [int(v) for v in MAN["anims"][move]["at"]], []
-    for g in range(first, b):
-        cell, hand = np.zeros((SIZE[1], SIZE[0], 4), np.uint8), np.array(hands[max(i for i, v in enumerate(begin) if v <= g)], float)
-        turn = 2 * np.pi * np.linspace(max(g - 3, first - 1) - a, g - a, 6) / (b - a)
-        arc(cell, [hand + np.array([np.sin(t), np.cos(t)]) * 15 for t in turn], HEAVY, src[ns.FX["melee/sword-slash"][0][-1]], ns.OPACITY, None, hand)
-        out.append(cell)
-    return first, out
-
-
 def main(only):
     global SIZE, ANCHOR, PIVOT
     os.environ.setdefault("PIXELFX_DIR", "C:/Users/netac/pixelfx")
@@ -232,12 +214,12 @@ def main(only):
     man = json.loads((out / "slash.json").read_text(encoding="utf-8")) if only else {"_note": "His weapon trails from pixelfx's "
            "sword-slash frames (tools/art/fx/axe_trails.py); same format as native_slash.py's.", "slash": {}}
     jobs = [(m, d, s, steel, ns.OPACITY) for m, (d, s) in SWINGS.items()] + [(m, HEAVY, s, pale, CLUB_OPACITY) for m, s in CLUB.items()]
-    jobs += [(m, LIGHT, s, steel, ns.OPACITY / 2) for m, s in FAINT.items()] + [(m, 0, None, steel, 0) for m in ("uspecial", "uspecial_air") if WHO == "chief"]
+    jobs += [(m, LIGHT, s, steel, ns.OPACITY / 2) for m, s in FAINT.items()]
     for m, depth, swings, src, strength in jobs:
         if only and m not in only:
             continue
         SIZE, ANCHOR, PIVOT = PLACES.get(m, USUAL)
-        start, cs = cells(m, depth, swings, src, strength) if swings else hook(m, src)
+        start, cs = cells(m, depth, swings, src, strength)
         assert all(c[..., 3].any() for c in (cs[0], cs[-1])), m
         img, cols = wrap_slash.sheet(cs)
         img.save(out / f"{m}.png")

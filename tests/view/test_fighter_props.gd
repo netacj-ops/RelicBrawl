@@ -1,5 +1,5 @@
 extends GutTest
-## What the game draws beside a fighter (view/fighter_props.gd): the thrown axe, the line and its hook, the ancestor.
+## What the game draws beside a fighter (view/fighter_props.gd): the thrown axe, the vulture, the ancestor.
 
 const S := Fighter.State
 
@@ -80,26 +80,64 @@ func test_a_pause_holds_the_ancestor_still() -> void:
 	assert_eq(_props.back.modulate.a, a)
 
 
-func test_the_line_runs_from_his_hand_to_the_hook() -> void:
+func _hangs(frame: int, sim_frame: int, anim := "uspecial") -> void:
 	var f: Fighter = _sim.fighters[0]
-	f.state = S.SPECIAL
+	f.state = S.SPECIAL if anim == "uspecial" else S.HITSTUN
 	f.move = _move("uspecial")
-	var mv: Moves.Move = f._moves.get_move(f.move)
-	f.state_frame = mv.line_at + 1
-	f.hook_x = 260 * Fighter.SUB
-	f.hook_y = 90 * Fighter.SUB
-	_show("uspecial", 5)
-	assert_true(_props._hook.visible)
-	assert_eq(_props._rope[-1], Vector2(520, 180), "the hook's place")
-	_show("idle", 6)
-	assert_false(_props._hook.visible)
-	assert_eq(_props._rope.size(), 0)
+	f.state_frame = frame
+	_show(anim, sim_frame)
 
 
-## Every drawing of a strip that holds the line has its hand in the table, or the rope would hang from an old one.
-func test_every_line_drawing_has_its_hand() -> void:
-	for anim: String in FighterProps.HANDS:
-		assert_eq(FighterProps.HANDS[anim].size(), int(_who.anims[anim].frames), anim)
+## The vulture dives in, holds his hands, lets go and breaks up, as in the clip (redesigns/chief/up_b_vulture).
+func test_the_vulture_comes_holds_him_and_goes() -> void:
+	_hangs(1, 1)
+	assert_false(_props._bird.visible)
+	_hangs(2, 2)
+	assert_true(_props._bird.visible)
+	assert_lt(_props._bird.position.x, 300.0, "from behind and above")
+	var claws := Vector2(400, 300) + FighterProps.FISTS + Vector2(0, 2)
+	for k in range(13, 49):
+		_hangs(k, k)
+		assert_almost_eq(_props._bird.position + FighterProps.CLAWS, claws, Vector2.ONE)
+		assert_true(_props._claws.visible and _props._claws.position == _props._bird.position, "frame %d" % k)
+		assert_almost_eq(_props._bird.modulate.a, 0.78, 0.001)
+	_hangs(49, 49)
+	assert_true(_props._bird.visible and not _props._claws.visible, "let go")
+	for k in range(50, 74):
+		_hangs(k, k)
+	assert_false(_props._bird.visible, "gone before he is helpless")
+
+
+## Hit in its claws he loses it at once: the last feathers, five frames. Hit or on the ledge after the throw, it goes its own way.
+func test_a_hit_scatters_the_vulture() -> void:
+	for k in range(40, 46):
+		_hangs(k, k)
+	var at: Vector2 = _props._bird.position
+	_hangs(1, 46, "hit")
+	assert_true(_props._bird.visible and not _props._claws.visible)
+	assert_almost_eq(_props._bird.position, at, Vector2.ONE)
+	assert_eq(_props._bird.body.region_rect.position, Vector2(_who.anims.vulture.rects[-1][1], _who.anims.vulture.rects[-1][2]))
+	_hangs(1, 46, "hit")
+	assert_true(_props._bird.visible, "a pause holds it")
+	_hangs(6, 51, "hit")
+	assert_false(_props._bird.visible)
+	for k in range(40, 56):
+		_hangs(k, 100 + k)
+	_hangs(1, 156, "hit")
+	assert_eq(_props._bird_t, 54, "it had let him go already")
+
+
+## The box over his head is on the drawn bird in every frame it strikes.
+func test_the_wings_strike_where_they_are_drawn() -> void:
+	var mv: Moves.Move = _sim.fighters[0]._moves.get_move(_move("uspecial"))
+	var e: Dictionary = _who.anims.vulture
+	var h: Moves.Hitbox = mv.hitboxes[0]
+	for k in range(h.first, h.last + 1):
+		var r: Array = e.rects[FramePlayer.frame_at(e, k - FighterProps.BIRD[0])]
+		var png := Image.load_from_file(ProjectSettings.globalize_path("res://art/frames/chief/sheet_%d.png" % int(r[0])))
+		for p: Vector2 in [Vector2(h.x, h.y), Vector2(h.x2, h.y2)]:
+			var c: Vector2 = (p * 2.0 - FighterProps.FISTS - Vector2(0, 2) + FighterProps.CLAWS) / _who._zoom - Vector2(r[5], r[6])
+			assert_true(Rect2(Vector2.ZERO, Vector2(r[3], r[4])).has_point(c) and png.get_pixelv(Vector2i(c) + Vector2i(int(r[1]), int(r[2]))).a > 0.0, "frame %d, %s" % [k, p])
 
 
 ## The down smash strikes in front, then behind: the ancestor repeats the blow that landed, on its side.
@@ -122,15 +160,9 @@ func test_the_ancestor_turns_to_the_side_the_down_smash_hit() -> void:
 	assert_eq(_props.back.scale.x, float(f.facing))
 
 
-## The reviewers' four: the hook at his fist, the tossed axe in every frame his hand is empty, no third axe, streaks at the axes.
+## The tossed axe in every frame his hand is empty, no third axe, streaks at the axes.
 func test_the_pieces_stay_at_his_hands_and_axes() -> void:
 	var f: Fighter = _sim.fighters[0]
-	f.state = S.SPECIAL
-	f.move = _move("uspecial")
-	for k in 11:
-		f.state_frame = k
-		_show("uspecial", 10 + k)
-		assert_eq(_props._hook.visible, k >= 7, "ground, frame %d" % k)
 	f.state = S.AIR_ATTACK
 	f.move = _move("uair")
 	for k in range(6, 19):
