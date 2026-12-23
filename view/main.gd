@@ -1911,7 +1911,7 @@ func _place(i: int) -> void:
 		var trail := trail_frame(f)
 		drawn.slash_fade = whirl_light(f)
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
-				("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
+				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
 		drawn.set_sunk(deep * VIEW_SCALE)
 	else:

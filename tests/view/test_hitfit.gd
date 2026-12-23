@@ -54,6 +54,8 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 	var cols := int(man.get("cols", 1 << 30))
 	var bad := PackedStringArray()
 	for mv in moves.list:
+		if mv == null:  # a special he does not have yet
+			continue
 		var e: Dictionary = man.anims[mv.name]
 		var strip := _image(dir + str(e.png))
 		var s: Dictionary = fx.get(mv.name, {})

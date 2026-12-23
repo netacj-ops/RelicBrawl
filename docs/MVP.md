@@ -531,6 +531,7 @@ Rules for both files:
 | `aim_turn` | optional | A back stick on `aim_frame` turns him round, and a sideways one counts as straight |
 | `in`, `held` | on a special's movement entry (`in`) or any hitbox | `"in": "ground"` or `"air"`: it counts only there. `"held": {from, to}`: the hitbox is out only if the move was held that many frames (`to` may be left out). Two hitboxes with one `id` may share a frame when they can never be out together |
 | `steer` | on a special's movement entry | The speed a full stick adds to `vx`, either way |
+| `full_vx`, `full_vy` | on a movement entry with a `vy`, of a special with a `hold` | `vx` and `vy` at the longest hold; a shorter one goes evenly between |
 | `air_len`, `helpless_drift`, `on_land` | special only | It ends on this frame in the air; the % of his air speed in the helpless fall; the special that landing in it starts |
 | `on_hit`, `on_block` | special only | The special it goes on to after its freeze: once it has struck a body; once a shield or a counter stopped it |
 | `next_attack`, `ledge_front_from` | special only | Attack goes on to `next` too; as `ledge_from`, but only a ledge he faces |
