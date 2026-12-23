@@ -166,7 +166,6 @@ static func touch_only() -> bool:
 ## A recorded fight: what the game showed of it, piece by piece, in the game's own view px.
 class Duel:
 	extends Node2D
-	const ROPE := [FighterProps.ROPE_DARK, FighterProps.ROPE]
 	var cells: Array = []  # [x, y, w, h, ground x, ground y, view px a texel, scale] in the picture
 	var ticks: Array = []  # [behind the men, the men, before them]: pieces [cell, x, y (x10), scale x, y (x1000), turn (x100), tint]
 	var tex: Texture2D
@@ -225,11 +224,6 @@ class Duel:
 
 	func _pieces(on: Node2D) -> void:
 		for p: Array in ticks[_n][0 if on == _behind else 2]:
-			if p[0] is Array:  # the Warchief's line
-				var line := PackedVector2Array(p.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])))
-				on.draw_polyline(line, ROPE[0], 2.2)
-				on.draw_polyline(line, ROPE[1], 1.1)
-				continue
 			var c: Array = cells[p[0]]
 			on.draw_set_transform_matrix(_placed(p, c))
 			on.draw_texture_rect_region(tex, Rect2(-Vector2(c[4], c[5]), Vector2(c[2], c[3])), Rect2(c[0], c[1], c[2], c[3]), _tints[p[6]])

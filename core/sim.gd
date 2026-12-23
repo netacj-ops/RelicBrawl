@@ -1538,12 +1538,7 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 		var ay: int = f.y + h.y * Fighter.SUB
 		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
 		var by: int = f.y + h.y2 * Fighter.SUB
-		if h.hook:
-			ax = f.hook_x
-			ay = f.hook_y
-			bx = ax
-			by = ay
-		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and bx == ax and by == ay and not h.hook else null
+		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and bx == ax and by == ay else null
 		if was != null and was.x2 == was.x and was.y2 == was.y:
 			var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
 			var py: int = f._y0 + was.y * Fighter.SUB

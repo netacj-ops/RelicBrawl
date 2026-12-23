@@ -268,7 +268,6 @@ enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, T
 	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE, EDGE_SLIP, REBOUND, STOOLED, TREAD_FALL,
 	SPECIAL, HELPLESS, TAUNT, STUCK }  # new states go at the end: the numbers are in old recordings
 
-enum Line { NONE, LEDGE, WALL, EDGE }  # EDGE: the end of a floor that has no ledges (the causeway)
 const COUP_FRAMES := 360     # 6 s
 const STUCK_BASE := 450      # stuck in the floor: tenths of a frame, and half a frame for each % he had before the blow,
 const STUCK_MAX := 1200      # at most,
@@ -279,8 +278,6 @@ const ECHO_LAG := 8          # the ancestor's blow lands this long after the sma
 const CHARGES := 5           # whirls a life (Moves.Move.whirl_to)
 const SLEEVE_FRAMES := 600   # what is in his sleeve is his this long, if no blow knocks him off his feet
 const SHOT_REST := 24        # a spent axe is back in his hand after this long
-const HAUL_FRAMES := 8       # one pull up the line, for each third of its reach
-const HAUL_HANG := 4         # he hangs still when the hook bites
 const LINE_INSIDE := 20 * SUB  # over the edge he ends standing this far in
 
 var x := 0             # feet, centre
@@ -318,10 +315,9 @@ var delay := 0         # frames this smash's second blow has been held back (Mov
 var caught := 0        # a counter's answer: the damage it gives back, tenths of a % (Moves.Hitbox.answer)
 var coup := 0          # frames left in which his next smash is repeated by his ancestor
 var ghost := 0         # 1 in a smash that is
-var line := Line.NONE  # what his hook bit: he climbs to it (core/fighter_special.gd)
-var hook_x := 0        # the hook's point, world
+var hook_x := 0        # the Stepping Stone's place (Sim._stone), world
 var hook_y := 0
-var hook_angle := 0    # hundredths of a degree above the horizontal, the way he faces
+var hook_angle := 0    # the way of a climb or a throw (Moves.Move.along): hundredths of a degree above the horizontal, the way he faces
 # His thrown weapon, one in the world at a time. The Sim moves it (_step_shots): it flies on while he is hit or frozen.
 var shot := 0          # its move's id: the hitboxes' frames count its flight; 0 = none
 var shot_x := 0
@@ -391,7 +387,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"dodge_rest", &"locks", &"kb_from", &"fly_f0", &"fly_f", &"sdi_wait", &"sdi_buf", &"sdi_mult", &"short_hop", &"stale",
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
-	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"line", &"hook_x", &"hook_y", &"hook_angle",
+	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"hook_x", &"hook_y", &"hook_angle",
 	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
@@ -452,7 +448,6 @@ func spawn(px: int, py: int) -> void:
 	caught = 0
 	coup = 0
 	ghost = 0
-	line = Line.NONE
 	hook_x = 0
 	hook_y = 0
 	hook_angle = 0
@@ -639,12 +634,11 @@ func countering() -> bool:
 	return state == State.SPECIAL and _within(_moves.get_move(move).counter)
 
 
-## The line or the edge moves him: no gravity, no floor, no walls.
+## The edge moves him: no gravity, no floor, no walls.
 func climbing() -> bool:
 	if state != State.SPECIAL:
 		return false
-	var mv: Moves.Move = _moves.get_move(move)
-	return mv.haul or state_frame <= mv.climb
+	return state_frame <= _moves.get_move(move).climb
 
 
 ## He whirls: whom it has struck comes along (Sim._drag_along).

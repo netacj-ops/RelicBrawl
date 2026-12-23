@@ -255,21 +255,6 @@
    "start": 6,
    "any": true
   },
-  "over": {
-   "file": "over.png",
-   "cell": [
-    99,
-    106
-   ],
-   "anchor": [
-    25,
-    109
-   ],
-   "frames": 10,
-   "ticks": 1,
-   "start": 18,
-   "any": true
-  },
   "nspecial": {
    "file": "nspecial.png",
    "cell": [
@@ -538,36 +523,6 @@
    "frames": 4,
    "ticks": 1,
    "start": 5,
-   "any": true
-  },
-  "uspecial": {
-   "file": "uspecial.png",
-   "cell": [
-    31,
-    41
-   ],
-   "anchor": [
-    -1,
-    65
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 7,
-   "any": true
-  },
-  "uspecial_air": {
-   "file": "uspecial_air.png",
-   "cell": [
-    47,
-    88
-   ],
-   "anchor": [
-    -4,
-    101
-   ],
-   "frames": 8,
-   "ticks": 1,
-   "start": 3,
    "any": true
   }
  }

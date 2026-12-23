@@ -108,17 +108,11 @@ class Move:
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
-	var line_at := -1            # specials: the hook leaves (line_x, line_y) px here and is line_reach px out on line_to
-	var line_to := -1
-	var line_x := 0
-	var line_y := 0
-	var line_reach := 0
-	var line_near := 0           # px: it bites a ledge or a wall this near
-	var line_haul := -1          # the climb, a move with "haul"
-	var haul := false            # specials: he climbs the line to what it bit, then hangs, kicks off (haul_wall) or is over (haul_edge)
-	var haul_wall := -1
-	var haul_edge := -1
-	var haul_over := -1          # Attack on the last pull, at a ledge
+	var throw_at := -1           # specials: its movement "along" goes one way, throw_angle degrees up, set on this frame, the first of it;
+	var throw_angle := 0         # until then a floor under him does not end the move
+	var throw_steer := false     # the tuning switch "steer": the stick tilts it, from throw_low to throw_high
+	var throw_low := 0
+	var throw_high := 0
 	var climb := -1              # specials: over the edge to stand Fighter.LINE_INSIDE in on this frame
 	var hold_place := -1         # as move_in: where it can be held
 	var branch_to := 999         # the last frame its branches' presses count
@@ -192,8 +186,7 @@ class Hitbox:
 	var ghost := false           # it is out only in a smash the ancestor repeats
 	var echo := 0                # tenths of a % the ancestor adds to it, Fighter.ECHO_LAG later
 	var answer := false          # its damage is the blow he caught
-	var hook := false            # it is at the hook, not at x, y
-	var apart := false           # not on his own arms (the hook, the ancestor): it never clanks
+	var apart := false           # not on his own arms (the ancestor, the vulture): it never clanks
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 	var push := 0                # the speed it pushes a raised shield away at, sub-pixels per frame; 0 = by its damage (Combat.shield_push)
 
@@ -262,7 +255,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -446,8 +439,6 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	for h in mv.hitboxes:
 		if (h.ghost or h.echo > 0) and mv.kind != Kind.SMASH:
 			errors.append("%s: only a smash is repeated (\"ghost\", \"echo\")." % at)
-		if h.hook and mv.line_at < 0:
-			errors.append("%s: a hitbox is at the \"hook\", but the move has no \"line\"." % at)
 	if d.has("armour"):
 		var ar: Variant = d["armour"]
 		if typeof(ar) != TYPE_DICTIONARY:
@@ -529,9 +520,9 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			errors.append("%s: \"%s\" needs \"%s\"." % [at, pair[0], pair[1]])
 
 
-## The parts a special may have: branches, a counter, a thrown weapon, a line and the climbs it leads to.
+## The parts a special may have: branches, a counter, a thrown weapon, a throw of himself, a climb.
 static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
-	for part: String in ["branch", "counter", "shot", "line", "haul"]:
+	for part: String in ["branch", "counter", "shot", "throw"]:
 		if d.has(part) and typeof(d[part]) != TYPE_DICTIONARY:
 			errors.append("%s: \"%s\" is not written as { ... }." % [at, part])
 			return
@@ -562,22 +553,17 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
-	if d.has("line"):
-		var l: Dictionary = d["line"]
-		mv.line_at = _num(l, "from", 1, mv.len - 1, at + ", line", errors)
-		mv.line_to = _num(l, "to", mv.line_at, mv.len - 1, at + ", line", errors)
-		mv.line_x = _num(l, "x", -100, 100, at + ", line", errors)
-		mv.line_y = _num(l, "y", -100, 0, at + ", line", errors)
-		mv.line_reach = _num(l, "reach", 1, 300, at + ", line", errors)
-		mv.line_near = _num(l, "near", 1, 40, at + ", line", errors)
-		mv.line_haul = _special_id(l, "haul", at + ", line", errors, all)
-	if d.has("haul"):
-		mv.haul = true
-		mv.haul_wall = _special_id(d["haul"], "wall", at + ", haul", errors, all)
-		mv.haul_edge = _special_id(d["haul"], "edge", at + ", haul", errors, all)
-		mv.haul_over = _special_id(d["haul"], "over", at + ", haul", errors, all)
-		if mv.landing_lag == 0:
-			errors.append("%s: letting go of the line needs a \"landing_lag\"." % at)
+	if d.has("throw"):
+		var t: Dictionary = d["throw"]
+		var flight: int = mv.along.find_custom(func(v: int) -> bool: return v > 0)
+		if flight < 0:
+			errors.append("%s: a \"throw\" needs a movement \"along\"." % at)
+		else:
+			mv.throw_at = mv.movement[flight].x
+		mv.throw_low = _num(t, "low", 0, 90, at + ", throw", errors)
+		mv.throw_high = _num(t, "high", mv.throw_low, 90, at + ", throw", errors)
+		mv.throw_angle = _num(t, "angle", mv.throw_low, mv.throw_high, at + ", throw", errors)
+		mv.throw_steer = t.get("steer", false) == true
 	if d.has("climb"):
 		mv.climb = _num(d, "climb", 1, mv.iasa - 1, at, errors)
 
@@ -747,8 +733,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 	h.gain = d.get("gain", false) == true
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
-	h.hook = d.get("hook", false) == true
-	h.apart = h.hook or h.answer or h.ghost or d.get("apart", false) == true
+	h.apart = h.answer or h.ghost or d.get("apart", false) == true
 	if d.has("on"):
 		h.on = PLACE_NAMES.find(str(d["on"]))
 		if h.on < 0:
