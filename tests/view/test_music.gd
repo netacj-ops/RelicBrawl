@@ -378,3 +378,36 @@ func test_the_table_keeps_both_sets_of_levels() -> void:
 	assert_eq(t.tension_db_follow, [-6.0, 6.0])
 	assert_eq(t.states.last_stock.levels.drone, -6.0, "the first levels, for FOLLOW off")
 	assert_eq(t.states.last_stock.levels_follow.theme, -7.0, "the swamp's song, a little up on the last stock")
+
+
+## The web's loading page plays the theme first (tools/net/web_shell.html): the game's copy takes over at the page's
+## place, after the page's has faded out, in a fast fade; with no copy sounding the theme starts as it always did.
+func test_the_theme_goes_on_where_the_loading_page_left_it() -> void:
+	var asked := []
+	var real: Callable = Music.page_at
+	Music.page_at = func(fade: float) -> float:
+		asked.append(fade)
+		return 30.0
+	var m := _music()
+	m.set_state("menu")
+	var p: Music.Piece = m.pieces.main_theme
+	m._process(TICK)
+	assert_eq([asked, p.is_playing()], [[Music.HAND_S], false], "asked once; silent while the page's copy fades out")
+	for n in 12:
+		m._process(TICK)
+	assert_true(p.is_playing(), "it comes in when the page's is out")
+	assert_between(p.players[0].get_playback_position(), 30.0 + Music.HAND_S, 30.6, "where the page's ended, not at its start")
+	for n in 12:
+		m._process(TICK)
+	assert_eq(p.level, 1.0, "in within a fifth of a second, not the 2 s of a first start")
+	m.set_state("select")
+	m._process(TICK)
+	assert_eq([asked.size(), p.starts], [1, 1], "the page is asked once, and the theme never restarts")
+	Music.page_at = func(_fade: float) -> float: return -1.0
+	var plain := _music()
+	plain.set_state("menu")
+	plain._process(TICK)
+	var q: Music.Piece = plain.pieces.main_theme
+	assert_true(q.is_playing(), "no copy on the page: at once, as before")
+	assert_almost_eq(q.players[0].get_playback_position(), q.from, 0.2, "from its own start")
+	Music.page_at = real
