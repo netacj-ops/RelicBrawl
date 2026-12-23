@@ -138,7 +138,7 @@ func test_the_smaller_ancestors_have_fine_marks_too() -> void:
 	f.move = _move("fsmash")
 	f.ghost = 1
 	var sparks := []
-	for t in range(20, 45):
+	for t in range(19, 45):
 		f.state_frame = t
 		_show("fsmash", 100 + t)
 		if _props._fine[2].visible:
@@ -263,7 +263,9 @@ func test_the_pieces_stay_at_his_hands() -> void:
 	_show("nspecial", 60)
 	assert_true(_props._arm.visible, "his ancestor hands it over in the throw")
 	_show("idle", 61)
-	assert_false(_props._arm.visible, "not to a man with both axes")
+	assert_true(_props._arm.visible, "and as he stands with one axe")
+	_show("walk", 62)
+	assert_false(_props._arm.visible, "on the move he just has it again")
 
 
 ## The wind and the bird go with the ball, the bounce has its ring on the floor, and all but the ring ends when he is hit.
