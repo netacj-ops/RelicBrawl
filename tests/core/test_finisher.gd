@@ -323,14 +323,47 @@ func test_the_chunks_hop_once_and_lie() -> void:
 	show.free()
 
 
-## The release at full speed, then the slow beat, then full speed again; the whole at most 2.5 s with the freeze.
+## The release at full speed, after a hard blow faster and without the slow beat a soft one has; the whole at most 2.5 s with the freeze.
 func test_the_time_it_takes() -> void:
-	assert_eq(Finisher.clock(1) - Finisher.clock(0), 1.0)
-	assert_eq(Finisher.clock(Finisher.SLOW_FROM + 1) - Finisher.clock(Finisher.SLOW_FROM), Finisher.PACE)
-	assert_eq(Finisher.clock(60) - Finisher.clock(59), 1.0)
-	assert_lte(Sim.FINISH_FREEZE + Finisher.BURST + Finisher.FLAT, 150)
+	var soft: float = Finisher.POWER.x
+	var hard: float = Finisher.POWER.y
+	assert_eq(Finisher.clock(1, soft) - Finisher.clock(0, soft), 1.0)
+	assert_eq(Finisher.clock(Finisher.SLOW_FROM + 1, soft) - Finisher.clock(Finisher.SLOW_FROM, soft), Finisher.PACE)
+	assert_eq(Finisher.clock(1, hard) - Finisher.clock(0, hard), 1.0 + Finisher.RUSH)
+	for from: int in [Finisher.POOF, Finisher.SLOW_FROM, 59]:
+		assert_eq(Finisher.clock(from + 1, hard) - Finisher.clock(from, hard), 1.0)
+	assert_lte(Sim.FINISH_FREEZE + Finisher._hold(Finisher.POWER.y, true) + Finisher.BURST + Finisher.FLAT, 150)
 	for kind: String in Finisher.WAYS:
 		assert_eq(Finisher.WAYS[kind].size(), 3)
+
+
+## The harder the blow, the longer the hold, the faster and farther the pieces, the less slow beat; a spike counts for more.
+func test_a_hard_blow_bursts_faster() -> void:
+	var soft: float = Finisher.power({kb = 80, angle = 4000}, false)
+	var smash: float = Finisher.power({kb = 170, angle = 4000}, false)
+	var spike: float = Finisher.power({kb = 170, angle = 27000}, false)
+	assert_true(soft < smash and smash < spike)
+	assert_eq(Finisher.power({kb = 170, angle = 4000}, true), spike)
+	assert_lt(Finisher._hold(soft, false), Finisher._hold(spike, false))
+	assert_eq([Finisher._hold(soft, true), Finisher._slow(spike)], [0, 0.0])
+	assert_gt(Finisher._slow(soft), 5.0)
+	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+	var floor_y: float = sim.stage.floor_y / float(SUB)
+	var far: Array[float] = []
+	for hard: float in [soft, smash, spike]:
+		var show := Finisher.new()
+		show.fx = autofree(Effects.new())
+		show.fx.sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/fx.json")).fx
+		show._show = {who = 1, by = 0, at = Vector2(240, floor_y - 80.0), way = Vector2.from_angle(-0.7), flat = -1, torn = false, across = true, power = hard, kb = 140.0 * hard, seed = 7, face = 1.0,
+			own = Finisher.drawn().huscarl, done = 2, clock = 0.0, flown = 0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []}
+		show._part(sim)
+		var out: Vector2 = show._show.chunks[0].at
+		for _n in 3:
+			show._fly(sim, 1.0)
+			show._show.flown += 1
+		far.append(out.distance_to(show._show.chunks[0].at))
+		show.free()
+	assert_true(far[0] * 1.5 < far[1] and far[1] < far[2], str(far))
 
 
 func test_the_switch_is_kept() -> void:
