@@ -1165,6 +1165,7 @@ func _restart() -> void:
 
 ## The view's own memory, for a new sim.
 func _reset_view() -> void:
+	Announcer.clear()
 	InputReader._attack.clear()  # fresh fighters: the next read is their first (online, _net_tick knows if it was this one)
 	inputs.resize(count)
 	_phase.resize(count)

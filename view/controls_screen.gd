@@ -21,10 +21,10 @@ const SAY_FRAMES := 240  # drawn frames a plain message keeps the foot line (4 s
 const VALUE_X := 264.0  # where a line's value starts
 const PLUS_X := 608.0
 const PAGES: Array[Array] = [["player", "device", "jump", "attack", "smash", "shield", "special", "grab", "taunt"],
-	["left", "right", "up", "down", "mod", "tap_jump", "light_attack", "right_stick"],
-	["whose", "rumble", "music", "effects", "birds", "finisher", "full", "reset", "delete"]]
+	["left", "right", "up", "down", "mod", "tap_jump", "light_attack", "right_stick", "whose"],
+	["rumble", "music", "effects", "announcer", "birds", "finisher", "full", "reset", "delete"]]
 const LABELS := {"player": "Player", "device": "Device", "tap_jump": "Tap jump", "light_attack": "Light attack",
-	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects", "birds": "Birds",
+	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects", "announcer": "Announcer", "birds": "Birds",
 	"finisher": "Finishing blows"}
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
@@ -54,8 +54,8 @@ func _init() -> void:
 		for id: String in ids:
 			_ids.append(id)
 			match id:
-				"music", "effects":
-					add_slider(LABELS[id], PausePanel.BUSES[int(id == "effects")], _volume, VALUE_X)
+				"music", "effects", "announcer":  # his all the way down: nobody speaks
+					add_slider(LABELS[id], {"music": "Music", "effects": "SFX", "announcer": "Announcer"}[id], _volume, VALUE_X)
 				"full":
 					add_full_screen()
 				"reset":
@@ -223,6 +223,8 @@ func _volume(place: float, bus: String) -> void:
 	Music.set_volume(bus, place)
 	if bus == "SFX":
 		Tempest.Sound.play("move")  # the effects' level is heard as it moves, as on the pause panel
+	elif bus == "Announcer" and not Announcer._speaks():
+		Announcer.say("fight")
 
 
 ## The live test: each action's name lights while one of its inputs is held on the device shown; the pad's name.
