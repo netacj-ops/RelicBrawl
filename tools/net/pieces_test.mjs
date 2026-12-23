@@ -37,6 +37,12 @@ function setUp(pieces, faults) {
 	return { pack, seen, fetchPack };
 }
 
+// What a read gives once the notice is up ("waits": nothing). On a busy computer the four tries take their time: 10 s at most.
+async function afterNotice(seen, read) {
+	for (let k = 0; k < 1000 && seen.notice === ""; k++) await new Promise((r) => setTimeout(r, 10));
+	return Promise.race([read, new Promise((r) => setTimeout(() => r("waits"), 50))]);
+}
+
 const pieces = Array.from({ length: 9 }, (_, k) => Buffer.alloc(1000 + 37 * k, k + 1));
 
 {  // a clean download
@@ -60,14 +66,14 @@ const pieces = Array.from({ length: 9 }, (_, k) => Buffer.alloc(1000 + 37 * k, k
 	const reader = (await fetchPack("index.pck")).body.getReader();
 	const first = await reader.read(), second = await reader.read();
 	assert(Buffer.from(first.value).equals(pieces[0]) && Buffer.from(second.value).equals(pieces[1]));
-	const third = await Promise.race([reader.read(), new Promise((r) => setTimeout(() => r("waits"), 200))]);
+	const third = await afterNotice(seen, reader.read());
 	assert.equal(third, "waits", "nothing wrong is handed on");
 	assert.match(seen.notice, /did not arrive \(2 of 9\)/);
 }
 {  // a page of an older version after a new one went up: its piece is gone (404), never another's content
 	const { seen, fetchPack } = setUp(pieces, { 0: ["404", "404", "404", "404"] });
 	const reader = (await fetchPack("index.pck")).body.getReader();
-	assert.equal(await Promise.race([reader.read(), new Promise((r) => setTimeout(() => r("waits"), 200))]), "waits");
+	assert.equal(await afterNotice(seen, reader.read()), "waits");
 	assert.match(seen.notice, /refresh the page/);
 }
 console.log("pieces_test: all passed");
