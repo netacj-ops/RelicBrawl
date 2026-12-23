@@ -232,11 +232,15 @@ def trimmed(who, name, a, rows):
 
 
 def grounded(name, rows):
-    """Standing, walking and running, his striding feet are body nowhere for half the time: one leg down to the ground, for the low blows."""
+    """Standing, walking and running, his striding feet are body nowhere for half the time: one leg down to the ground, for the low blows.
+    The Shaolin up on his staff in his emote: the staff under him."""
     low = max(rows, key=lambda r: max(r[1], r[3]) + r[4])
     if name in ("idle", "walk", "run") and max(low[1], low[3]) + low[4] < -2:
         x, y = max((low[1], low[0]), (low[3], low[2]))[::-1]
         rows = rows + [[int(x), int(y), int(x), -5, 5]]
+    elif name == "taunt" and max(low[1], low[3]) + low[4] < -40:
+        x, y = max((low[1], low[0]), (low[3], low[2]))[::-1]
+        rows = rows + [[int(x), int(y), int(x), -3, 3]]
     return rows
 
 
@@ -258,6 +262,8 @@ def bake(who, only=()):
             cells = [grounded(name, fit(m, OPEN.get(who, 3.0)))]
         else:
             cells = [trimmed(who, name, art.cell(name, i), fit(m, OPEN.get(who, 3.0))) for i, m in enumerate(masks)]
+        if name == "taunt":
+            cells = [grounded(name, c) for c in cells]
         cells = [own.get(str(i), c) for i, c in enumerate(cells)]
         for i, c in enumerate(cells):
             if not c:

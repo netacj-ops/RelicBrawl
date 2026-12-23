@@ -269,7 +269,7 @@ func test_the_pulls() -> void:
 	sim = _sim()
 	g = sim.fighters[1]
 	_lift(sim.fighters[0], sim, 200, 100)
-	_lift(g, sim, 212, 135)
+	_lift(g, sim, 208, 135)
 	var hits := _of(_step(sim, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_UP), 14), "hit")
 	assert_eq(hits.size(), 1)
 	_step(sim, N, 8)
