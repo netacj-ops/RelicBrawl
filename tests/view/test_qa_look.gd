@@ -108,7 +108,7 @@ func test_a_mirror_swaps_cloth_not_skin() -> void:
 
 ## Play audit #16: every walk picture has a foot on the ground row (the idle's lowest drawn row).
 func test_the_walk_keeps_a_foot_down() -> void:
-	for fighter: String in ["gladiator"]:  # the last one with strips
+	for fighter: String in ["gladiator", "ronin"]:
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [fighter, fighter]))
 		var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
 		var ground := _lowest(_image("res://art/frames/%s/%s" % [fighter, man.anims.idle.png]), Vector2i.ZERO, cell)

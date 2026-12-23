@@ -2,7 +2,6 @@ extends GutTest
 ## The swarm's art repairs to the Gladiator's and the Ronin's strips (no new drawing): stray drawings cut out of the
 ## rolls, drawings lifted onto the ground row, trails that lay off their blow hidden, and the Gladiator's taunt.
 
-## The Ronin's repaired strips lie in tools/art/boxes/strips/ronin/ now; fine.py holds his sheets to them.
 const FEET_ROW := 143  # the manifests' anchor y - 1, as tools/art/boxes/bake.py's feet_row
 
 
@@ -15,7 +14,7 @@ func _cell(p: FramePlayer, anim: String, i: int) -> Image:
 
 ## Each roll had a tumbling drawing after he stood: he rose, lay on his back for 2 to 4 frames, and stood again.
 func test_a_roll_ends_standing_without_a_stray_tumble() -> void:
-	for c: Array in [["gladiator", "roll_f"], ["gladiator", "roll_b"]]:
+	for c: Array in [["gladiator", "roll_f"], ["gladiator", "roll_b"], ["ronin", "roll_f"], ["ronin", "roll_b"], ["ronin", "getup_roll_b"]]:
 		var p := FramePlayer.new(c[0])
 		add_child_autofree(p)
 		var n := int(p.anims[c[1]].frames)
@@ -37,7 +36,7 @@ func test_a_roll_ends_standing_without_a_stray_tumble() -> void:
 ## ledge and a held man is carried: those stand on nothing.
 func test_no_drawing_stands_more_than_four_px_under_the_ground_row() -> void:
 	var bad := PackedStringArray()
-	for who: String in ["gladiator"]:
+	for who: String in ["gladiator", "ronin"]:
 		var p := FramePlayer.new(who)
 		add_child_autofree(p)
 		for anim: String in p.anims:
@@ -97,6 +96,14 @@ func test_the_gladiator_the_ronin_and_the_knight_taunt_for_as_long_as_their_stri
 		for k in f._moves.taunt:
 			sim.step(PackedInt32Array([none, none]))
 		assert_ne(f.state, Fighter.State.TAUNT, who + ": then he is free again")
-		if who != "gladiator":  # the same places on his sheets
+		if who == "knight":  # the same places on his sheets
 			for r: Array in p.anims.taunt.rects:
-				assert_has(p.anims.victory.rects, r, who + ": a taunt drawing is a victory drawing")
+				assert_has(p.anims.victory.rects, r, "knight: a taunt drawing is a victory drawing")
+		elif who != "gladiator":  # pasted whole: every drawing of the taunt is one of his victory's
+			var won := p.strip("victory").get_image()
+			var cells: Array = []
+			for i in int(p.anims.victory.frames):
+				cells.append(won.get_region(Rect2i(i % 16 * 256, i / 16 * 160, 256, 160)).get_data())
+			for i in int(p.anims.taunt.frames):
+				assert_true(cells.has(_cell(p, "taunt", i).get_data()) or cells.has(p.strip("taunt").get_image().get_region(Rect2i(i % 16 * 256, i / 16 * 160, 256, 160)).get_data()),
+					"%s taunt drawing %d is a victory drawing" % [who, i])

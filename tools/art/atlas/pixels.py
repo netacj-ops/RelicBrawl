@@ -1,6 +1,6 @@
 """Makes a finely sampled drawing of the Knight pixel art again (the owner: "Still keep him a little pixely"): a hard edge,
 an outline of one dark texel, a few clear steps a material and his mail as one calm check that stands still on him.
-fine.py calls it for a fighter whose <fighter>_fine.json says "stepped". nearest() is the plainer way for any other fighter."""
+fine.py calls it for a fighter whose <fighter>_fine.json says "stepped"."""
 import numpy as np
 from scipy import ndimage as nd
 
@@ -69,18 +69,6 @@ def stepped(art, left, top, rings):
     ring = np.stack([nd.median_filter(out[..., c], 3) for c in range(3)], -1)
     known = np.concatenate([INK[None], STEEL, CLOTH, LEATHER])
     out[lone] = known[np.abs(ring[lone][:, None] - known).sum(-1).argmin(1)]
-    return np.dstack([np.where(on[..., None], out, 0), on * 255]).astype(np.uint8)
-
-
-def nearest(art, palette):
-    """`art` (sample()'s RGBA) with a hard edge, an outline of one dark texel and each texel in the nearest colour of `palette`."""
-    on = art[..., 3] > 127
-    rgb = art[..., :3].astype(float)
-    known = np.concatenate([INK[None], palette])
-    out = known[(np.abs(rgb[:, :, None] - known) @ [1, 1.3, 0.9]).argmin(-1)]
-    inner = nd.binary_erosion(on, CROSS)
-    thin = on & ~inner & ~nd.binary_dilation(inner, np.ones((3, 3)))               # a point with no inside keeps its colour
-    out[on & ~inner & ~thin] = INK
     return np.dstack([np.where(on[..., None], out, 0), on * 255]).astype(np.uint8)
 
 

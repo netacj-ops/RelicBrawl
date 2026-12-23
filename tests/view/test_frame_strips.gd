@@ -17,7 +17,7 @@ func test_a_second_player_of_a_fighter_loads_no_file() -> void:
 
 ## strips.py wraps a strip into rows of "cols" cells: drawing i is at column i % cols, row i / cols.
 func test_a_wrapped_strip_shows_each_drawing_from_its_row() -> void:
-	for who: String in ["gladiator"]:  # the last fighter with strips
+	for who: String in ["ronin", "gladiator"]:
 		var p := FramePlayer.new(who)
 		add_child_autofree(p)
 		var cols: int = p._cols
@@ -30,10 +30,10 @@ func test_a_wrapped_strip_shows_each_drawing_from_its_row() -> void:
 			assert_eq(p.region_rect, Rect2(last % cols * 256, last / cols * 160, 256, 160), "%s %s" % [who, anim])
 			assert_true(p.texture.get_width() <= 4096 and p.texture.get_height() <= 4096, "%s %s fits 4096" % [who, anim])
 			assert_eq(p.texture.get_height(), ceili(n / 16.0) * 160, "%s %s: one row per 16 drawings" % [who, anim])
-	var r := FramePlayer.new("gladiator")
+	var r := FramePlayer.new("ronin")
 	add_child_autofree(r)
 	var fs: Dictionary = r.anims.fsmash
-	assert_gt(int(fs.frames), 16, "his fsmash has a second row")
+	assert_gt(int(fs.frames), 16, "the Ronin's fsmash has a second row")
 	var t := 0
 	while FramePlayer.frame_at(fs, t) < 16:
 		t += 1
@@ -42,15 +42,15 @@ func test_a_wrapped_strip_shows_each_drawing_from_its_row() -> void:
 
 
 func test_a_broken_strip_names_itself() -> void:
-	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/gladiator/gladiator.json"))
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/ronin/ronin.json"))
 	man.anims.idle.png = "no_such_strip.png"
 	man.anims.fsmash.frames = int(man.anims.fsmash.frames) + 16
-	var got := FramePlayer.load_strips("res://art/frames/gladiator", man)
+	var got := FramePlayer.load_strips("res://art/frames/ronin", man)
 	assert_false(got.strips.has("idle"))
 	assert_false(got.strips.has("fsmash"))
 	assert_true(got.strips.has("run"), "the good strips still load")
 	assert_eq(got.errors.size(), 2)
-	assert_string_contains(got.errors[0], "res://art/frames/gladiator/no_such_strip.png")
+	assert_string_contains(got.errors[0], "res://art/frames/ronin/no_such_strip.png")
 	assert_string_contains(got.errors[0], "missing")
 	assert_string_contains(got.errors[1], "fsmash")
 

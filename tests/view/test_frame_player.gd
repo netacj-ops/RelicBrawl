@@ -82,7 +82,7 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 			sheets += int(not s.is_empty())
 			if not s.is_empty() and not windows.is_empty() and int(s.start) != windows[0][0] - 1:
 				bad.append("%s: the slash starts on frame %d, not just before the first active one, %d" % [at, int(s.start), windows[0][0]])
-	assert_eq(sheets, 16, "a slash sheet for each of the strip fighter's 16 moves")
+	assert_eq(sheets, 32, "a slash sheet for each of the two strip fighters' 16 moves")
 	assert_true(bad.is_empty(), "\n".join(bad))
 
 
@@ -152,16 +152,16 @@ func test_every_strip_loads_and_fits_in_4096_px() -> void:
 
 ## A broken manifest (a strip that is not there, a cell count the strip does not have) gives one clear line per strip.
 func test_a_broken_manifest_names_each_broken_strip() -> void:
-	var dir := "res://art/frames/gladiator"
-	var man := _json(dir + "/gladiator.json")
+	var dir := "res://art/frames/ronin"
+	var man := _json(dir + "/ronin.json")
 	man.anims.fair.png = "no_such_strip.png"
 	man.anims.fsmash.frames = int(man.anims.fsmash.frames) + 16  # a third row the strip does not have
 	var got := FramePlayer.load_strips(dir, man)
 	var errors: PackedStringArray = got.errors
 	assert_eq(errors.size(), 2, "\n".join(errors))
 	var all := "\n".join(errors)
-	assert_string_contains(all, "fair: strip res://art/frames/gladiator/no_such_strip.png is missing")
-	assert_string_contains(all, "fsmash: strip res://art/frames/gladiator/fsmash.png is")
+	assert_string_contains(all, "fair: strip res://art/frames/ronin/no_such_strip.png is missing")
+	assert_string_contains(all, "fsmash: strip res://art/frames/ronin/fsmash.png is")
 	assert_false(got.strips.has("fair") or got.strips.has("fsmash"), "a broken strip is left out")
 	assert_true(got.strips.has("jab1"), "the others still load")
 
@@ -215,7 +215,7 @@ func test_a_warrior_with_slash_sheets_draws_his_moves_slash_over_his_frame() -> 
 		assert_true(p.slash.visible, what)
 		assert_eq(p.slash.texture, load("res://art/fx/ronin/%s.png" % c[0]), what)
 		assert_eq(p.slash.region_rect, Rect2(float(s.cell[0]) * c[1], 0, s.cell[0], s.cell[1]), what)
-		assert_eq(p.slash.offset, -Vector2(s.anchor[0], s.anchor[1]), what + ": its anchor on his ground point")
+		assert_eq(p.slash.offset - p.offset, Vector2(112 - float(s.anchor[0]), 144 - float(s.anchor[1])), what + ": from his anchor, 112,144 of the cell the trail was drawn in")
 	var ftilt: Dictionary = man.ftilt
 	for t: int in [int(ftilt.start) - 1, int(ftilt.start) + int(ftilt.frames)]:
 		p.play("ftilt", t)

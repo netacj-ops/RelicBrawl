@@ -159,7 +159,7 @@ def build():
         for m in names:
             blades, at, active, length, size = (ronin if who == "ronin" else gladiator)(m)
             MISSES.clear()
-            strip = np.array(Image.open(ROOT / ("tools/art/boxes/strips" if who == "ronin" else "art/frames") / who / f"{m}.png").convert("RGBA"))
+            strip = np.array(Image.open(ROOT / f"art/frames/{who}/{m}.png").convert("RGBA"))
             body = [strip[:, 256 * i:256 * (i + 1)] for i in range(strip.shape[1] // 256)]
             start, cs = cells(blades, at, active, length, size, STEEL_BLUE if who == "ronin" else BRONZE,
                               hits[who][m] if REACH else None, body)
@@ -290,7 +290,7 @@ def sample():
         blades, at, active, length, (cw, ch) = (ronin if who == "ronin" else gladiator)(m)
         start, new = cells(blades, at, active, length, (cw, ch), STEEL_BLUE if who == "ronin" else BRONZE)
         if who == "ronin":
-            strip = np.array(Image.open(ROOT / f"tools/art/boxes/strips/ronin/{m}.png").convert("RGBA"))
+            strip = np.array(Image.open(ROOT / f"art/frames/ronin/{m}.png").convert("RGBA"))
             old_strip = strip
             s = slash[m]
             old_sheet = np.array(Image.open(ROOT / "art/fx/ronin" / s["file"]).convert("RGBA"))
