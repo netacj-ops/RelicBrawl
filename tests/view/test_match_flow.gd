@@ -641,12 +641,20 @@ func test_an_online_tie_is_a_draw_when_the_players_changed() -> void:
 		assert_false(game.net.rules.sudden, "the room's rules are as picked")
 		game.net.has = Sim.fighter_list()  # the art is read under drawn frames, which this test has none of
 		game._confirm()
+		_others_again(room)
 		_step(room, 5)
 		assert_ne(game.sim, first, "Enter: the rematch")
 		assert_eq(game.sim.fighters.size(), 2 if dropped else 4)
 		assert_false(game.sim.rules.sudden)
 		_leave_all(room)
 	await wait_process_frames(1)
+
+
+## The friends press Again too: the rematch starts at once (NetGame.OPEN_MS).
+func _others_again(room: Array) -> void:
+	for g: NetGame in room[2]:
+		if g.net.id in room[0].ids:
+			g.confirm()
 
 
 ## A tie, its decider tied and that one's decider tied too: online it is a draw for everybody, on the host's screen
@@ -684,6 +692,7 @@ func test_an_online_decider_that_ends_in_ties_is_a_draw() -> void:
 		assert_gt(same, 3, "sums were compared")
 		game.net.has = Sim.fighter_list()
 		game._confirm()
+		_others_again(room)
 		_step(room, 5)
 		assert_ne(game.sim, last, "seat %d: Enter: the rematch" % mine)
 		assert_false(game.sim.rules.sudden)
@@ -703,6 +712,7 @@ func test_a_guest_is_not_stuck_when_no_decider_comes() -> void:
 	assert_not_null(game.results, "then it is a draw")
 	var first: Sim = game.sim
 	game._confirm()
+	_others_again(room)
 	_step(room, 5)
 	assert_ne(game.sim, first, "and Enter works again")
 	_leave_all(room)
@@ -724,6 +734,7 @@ func test_the_online_set_ends_when_the_players_change() -> void:
 		_step(room, 40)
 		var old: Sim = game.sim
 		game.net.confirm()
+		_others_again(room)
 		_step(room, 5)
 		assert_ne(game.sim, old, "the next match")
 	again.call()
@@ -764,6 +775,7 @@ func test_an_online_win_counts_under_f8_when_the_host_goes_on() -> void:
 	assert_eq([Array(game.wins), heard], [[0, 1, 0, 0], [1]])
 	var old: Sim = game.sim
 	host.confirm()
+	game.net.confirm()
 	_step(room, 5)
 	assert_ne(game.sim, old, "the next match")
 	for g: NetGame in [host, game.net]:

@@ -167,8 +167,11 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	for note in notes:
 		col.add_child(_quiet(note, Tempest.MUTED))
 	if online:
-		line = _quiet("", Tempest.CREAM)
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line = _quiet("", Tempest.CREAM)  # always two lines high, and cut, never wrapped: the buttons under it do not move
+		line.add_theme_font_size_override("font_size", 12)
+		line.add_theme_constant_override("line_spacing", -2)
+		line.custom_minimum_size.y = 32
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(line)
 	else:
 		var gap2 := Control.new()

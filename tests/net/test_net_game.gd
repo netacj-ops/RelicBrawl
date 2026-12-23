@@ -135,7 +135,8 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 		waited += 1
 		_run(60)
 	assert_lt(waited, 200, "somebody won")
-	left[1].confirm()  # the guest asks
+	for g: NetGame in [left[1], left[0]]:  # the guest asks
+		g.confirm()
 	_run(40)
 	assert_eq(left[0].session.sim.fighters.size(), 2, "a new match for the two")
 	assert_eq(left[1].session.sim.fighters.size(), 2)
@@ -284,7 +285,8 @@ func test_the_code_is_dead_once_the_host_has_left() -> void:
 	while waited < 200 and not (left[0].session.decided() and left[1].session.decided()):
 		waited += 1
 		_run(60)
-	left[0].confirm()
+	for g in left:
+		g.confirm()
 	_run(40)
 	assert_eq(left[0].session.sim.fighters.size(), 2, "the rematch of the two")
 	assert_false(left[0].open_to_join() or left[1].open_to_join(), "nor in their rematch")
@@ -605,7 +607,8 @@ func test_every_peer_holds_the_same_start_frames() -> void:
 		_run(60)
 	assert_lt(waited, 200, "somebody won")
 	var old: Rollback = _games[1].session
-	_games[1].confirm()  # the guest asks for the rematch
+	for g: NetGame in [_games[1], _games[0]]:  # the guest asks for the rematch
+		g.confirm()
 	n = 0
 	while (_games[0].session == old or _games[1].session == old or _games[0].session.sim.frame == 0) and n < 120:
 		_run(1)
@@ -738,7 +741,8 @@ func test_a_dropped_player_rejoins_the_room_for_the_rematch() -> void:
 	_run(60)
 	assert_eq(back.over, "", "he waits for the host, not told it started without him")
 	assert_string_contains(left[0].notice, "Player 3 joined for the rematch")
-	left[0].confirm()
+	for g in left:
+		g.confirm()
 	_run(60)
 	for g in _games:
 		assert_not_null(g.session, "seat %d plays" % g.net.me)
@@ -789,6 +793,7 @@ func test_a_silent_newcomer_does_not_hold_the_rematch() -> void:
 	assert_eq(host.notice, "Player 3 did not answer and was dropped")
 	var old: Rollback = host.session
 	host.confirm()
+	_games[1].confirm()
 	_run(30)
 	assert_false(host.session == old, "the rematch started")
 	assert_eq(host.session.sim.fighters.size(), 2)
@@ -857,6 +862,7 @@ func test_who_leaves_after_the_win_and_rejoins_is_waited_for_with_his_new_pick()
 	_games[2] = back
 	_run(60)
 	_games[0].confirm()
+	_games[1].confirm()
 	_run(20)
 	assert_null(back.session, "the rematch waits: he is still reading his art")
 	back.loading = false
@@ -1037,14 +1043,15 @@ func test_guest_and_host_change_fighters_for_the_rematch() -> void:
 	_decided(2)
 	_games[1].choose(true)
 	_run(10)
-	assert_eq(_games[0].choice_line(), "P2 is choosing a fighter")
+	assert_eq(_games[0].choice_line(), "P2 is choosing a fighter\n")
 	_games[1].fighter = "ronin"
 	_games[1].alt = 2
 	_games[1].choose(false)
 	_run(10)
-	assert_eq(_games[0].choice_line(), "P2: Ronin next")
-	assert_eq(_games[1].choice_line(), "You: Ronin next")
-	_games[0].confirm()
+	assert_eq(_games[0].choice_line(), "P2: Ronin next\n")
+	assert_eq(_games[1].choice_line(), "You: Ronin next\n")
+	for g in _games:
+		g.confirm()
 	_run(400)
 	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "the guest's")
 	assert_eq(Array(_games[0].session.sim.rules.alts), [-1, 2], "and his colour")
@@ -1057,7 +1064,8 @@ func test_guest_and_host_change_fighters_for_the_rematch() -> void:
 	_games[0].choose(false)
 	_games[1].choose(false)
 	_run(10)
-	_games[1].confirm()  # a guest may ask too
+	for g: NetGame in [_games[1], _games[0]]:  # a guest may ask too
+		g.confirm()
 	_run(400)
 	assert_eq(_fighters(), [["knight", "chief"], ["knight", "chief"]], "both")
 	_assert_same(_games, 5)
@@ -1071,12 +1079,14 @@ func test_the_rematch_waits_for_who_is_choosing_but_not_for_ever() -> void:
 	_games[0].confirm()
 	_run(40)
 	assert_eq(_games[0].session, old, "it waits")
-	assert_string_contains(_games[0].choice_line(), "P2 is choosing a fighter,  the rematch waits, ")
+	assert_string_contains(_games[0].choice_line(), "P2 is choosing a fighter\nThe match starts in ")
 	assert_between(_games[1].hurry(), 1, 20, "he is told how long he has")
 	_games[1].fighter = "ronin"
 	_games[1].has = PackedStringArray(["gladiator"])
 	_games[1].choose(false)
 	_run(40)
+	assert_eq([_games[0].hurry(), _games[1].hurry()], [-1, -1])
+	assert_string_contains(_games[0].choice_line(), "Getting the match ready")
 	assert_eq(_games[0].session, old, "until everyone has read the new fighter")
 	_games[1].has = Sim.fighter_list()
 	_run(60)
@@ -1089,7 +1099,8 @@ func test_the_rematch_waits_for_who_is_choosing_but_not_for_ever() -> void:
 	_games[1].confirm()
 	_run(40)
 	assert_eq(_games[0].session, old)
-	_games[0]._asked_at -= NetGame.CHOOSE_MS
+	_games[0]._open_until = 1  # both waits are long over
+	_games[0]._until = 1
 	_run(30)
 	assert_eq(_fighters(), [["gladiator", "gladiator"], ["gladiator", "gladiator"]], "too long: the last fighters")
 	assert_false(_games[0].choosing or _games[1].choosing)
@@ -1108,7 +1119,8 @@ func test_someone_leaving_while_he_chooses_holds_nobody_up() -> void:
 	_run(120)
 	var left: Array[NetGame] = [_games[1], _games[2]]
 	_games = left
-	_games[0].confirm()
+	for g in _games:
+		g.confirm()
 	_run(400)
 	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]])
 	_assert_same(_games, 5)
@@ -1116,6 +1128,7 @@ func test_someone_leaving_while_he_chooses_holds_nobody_up() -> void:
 	_games[2].choose(true)
 	_run(10)
 	_games[0].confirm()
+	_games[1].confirm()
 	_run(10)
 	_games[2].leave()
 	_run(120)
@@ -1126,12 +1139,12 @@ func test_what_a_player_says_after_a_match_is_checked() -> void:
 	_decided(3)
 	var host: NetGame = _games[0]
 	host._control(2, {"links": 2.0, "fighter": "nobody", "choosing": "yes", "hurry": 1e30, "seat": 1.0})
-	assert_eq(host.choice_line(), "", "no such fighter, no such word: nothing changes, for him or another seat")
+	assert_eq(host.choice_line(), "\n", "no such fighter, no such word: nothing changes, for him or another seat")
 	assert_eq(_games[1].hurry(), 0)
 	_games[1]._control(2, {"links": 2.0, "fighter": "ronin", "hurry": 9.0})
 	assert_eq(_games[1].hurry(), 0, "only who is in charge sets the countdown")
 	_games[1]._control(0, {"links": 2.0, "hurry": 1e30})
-	assert_between(_games[1].hurry(), 0, 20)
+	assert_between(_games[1].hurry(), -1, 20)
 	host.rules.sudden = true  # a decider: the last match's fighters, whatever was taken since
 	host.rules.seats = PackedInt32Array([0, 2])
 	host.fighter = "knight"
@@ -1143,3 +1156,41 @@ func test_what_a_player_says_after_a_match_is_checked() -> void:
 	assert_true(host.session.sim.rules.sudden)
 	host._control(2, {"links": 2.0, "fighter": "chief"})
 	assert_eq(host._picks[2], "ronin", "nothing is taken while a match runs")
+
+
+## The owner: after the first Again the others have 15 seconds to open the fighter select, and who opened it has 20 to choose.
+func test_a_quick_again_leaves_the_others_time_to_change() -> void:
+	assert_eq([NetGame.OPEN_MS, NetGame.CHOOSE_MS], [15000, 20000])
+	_decided(2)
+	var host: NetGame = _games[0]
+	var old: Rollback = host.session
+	host.confirm()
+	host.confirm()  # pressing twice is still one player
+	_run(40)
+	assert_eq(host.session, old, "the guest has not pressed Again")
+	assert_string_contains(host.choice_line(), "or once all press Again")
+	assert_between(_games[1].hurry(), 1, 15, "he is told how long he has")
+	var before: int = host._until
+	host._open_until = Time.get_ticks_msec() + 2000  # 13 of the 15 seconds are gone
+	host._until = host._open_until
+	_games[1].choose(true)
+	_run(10)
+	assert_gte(host._until, before + 4000, "opened in time: 20 seconds from here")
+	host._until -= 1000
+	var given: int = host._until
+	_run(10)
+	assert_eq(host._until, given, "given once only")
+	assert_eq(host.session, old)
+	_games[1].fighter = "ronin"
+	_games[1].choose(false)
+	_run(60)
+	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "he has chosen: it starts at once")
+	_decided(2)
+	host = _games[0]
+	old = host.session
+	host.confirm()
+	_run(10)
+	host._open_until = 1  # nobody opened it in 15 seconds
+	host._until = 1
+	_run(20)
+	assert_ne(host.session, old, "it starts by itself")

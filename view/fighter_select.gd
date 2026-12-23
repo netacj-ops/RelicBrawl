@@ -212,7 +212,7 @@ func _physics_process(_delta: float) -> void:
 			InputReader.split(k)  # a keyboard and a pad both steering one seat are two people: the pad takes the next seat
 	for p in _cpu.size():
 		if not _cpu[p]:
-			feed(p, InputReader.read(p))
+			feed(p, _device(p))
 		elif p < Bindings.KEYBOARDS and not InputReader.has_pad(p):  # a keyboard seat the CPU holds: Attack takes it
 			var used: int = InputReader.keys_used[p]
 			var input: int = InputReader.read(p)
@@ -307,6 +307,11 @@ func snaps(p: int) -> bool:
 	return not InputReader.has_pad(p)
 
 
+## Player p's input now. With one seat (online, solo) every pad is his, as in the fight: a pad may sit in seat 2 (decision 156).
+func _device(p: int) -> int:
+	return InputReader.read_online() if online else InputReader.read(p)
+
+
 ## One player's input for this frame (an InputFrame int).
 func feed(p: int, input: int) -> void:
 	var was: int = _last[p]
@@ -323,7 +328,7 @@ func feed(p: int, input: int) -> void:
 	if picked[p]:
 		if y_push and absi(x) <= PUSH:
 			PlayerNames.cycle(p, 1 if y > 0 else -1)
-			_last[p] = InputReader.read(p)  # his own controls from here on: the key still held is no fresh press in them
+			_last[p] = _device(p)  # his own controls from here on: the key still held is no fresh press in them
 		elif x_push and absi(y) <= PUSH:
 			step_colour(p, signi(x))
 	elif snaps(p):
@@ -539,7 +544,7 @@ func edit_name(p: int) -> void:
 	_edit.text_submitted.connect(func(text: String) -> void:
 		PlayerNames.rename(p, text)
 		PlayerNames.save_file()
-		_last[p] = InputReader.read(p)  # as after cycle(): Enter is still held
+		_last[p] = _device(p)  # as after cycle(): Enter is still held
 		_close_edit())
 	_edit.focus_exited.connect(_close_edit.call_deferred)
 	add_child(_edit)
@@ -590,6 +595,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if button != null and button.pressed and button.button_index in StageSelect.PAD_MOVES:  # the d-pad steps, as on the stage select
 		var p: int = InputReader.seats.find(button.device)
+		if online and p > 0:
+			p = 0
 		if p >= 0 and p < _cpu.size() and not _cpu[p] and not picked[p]:
 			var d: Vector2i = StageSelect.PAD_MOVES[button.button_index]
 			step(p, d.x, d.y)

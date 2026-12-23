@@ -449,7 +449,7 @@ func _train() -> void:
 func _solo() -> void:
 	if _solo_kept.is_empty():
 		_solo_kept = {"count": count, "picks": picks.duplicate(), "stage": stage_id, "lives": lives_arg, "minutes": MatchClock.minutes,
-				"cpu": cpu_args.duplicate(), "mode": cpu_mode, "levels": FighterSelect.levels.duplicate(), "rules": rules}
+				"cpu": cpu_args.duplicate(), "mode": cpu_mode, "levels": FighterSelect.levels.duplicate(), "alts": FighterSelect.alts.duplicate(), "rules": rules}
 	solo = SoloScreen.kind()
 	_close_menu()
 	paused = false
@@ -497,6 +497,7 @@ func _solo_leave() -> void:
 	cpu_args = _solo_kept["cpu"]
 	cpu_mode = _solo_kept["mode"]
 	FighterSelect.levels = _solo_kept["levels"]
+	FighterSelect.alts = _solo_kept["alts"]
 	rules = _solo_kept["rules"]
 	if _solo_kept["stage"] != stage_id:
 		_set_stage(_solo_kept["stage"])
@@ -744,7 +745,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		for i in chose.size():
 			picks[i] = chose[i]
 		_chosen = maxi(_chosen, chose.size())
-		if solo == "":  # solo's foes are not Local play's picks
+		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
@@ -949,7 +950,7 @@ func _net_tick() -> void:
 	if results != null and results.line != null:
 		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
 	if chooser != null:
-		_hurry.text = "" if net.hurry() == 0 else "The others are ready: the match starts in %d s" % net.hurry()
+		_hurry.text = "" if net.hurry() <= 0 else "Again was pressed: the match starts in %d s" % net.hurry()
 	var s: Rollback = net.session
 	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
 	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")

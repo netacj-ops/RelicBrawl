@@ -405,6 +405,7 @@ func test_a_restarted_ladder_fight_costs_its_time_and_a_stock() -> void:
 func test_a_horde_can_be_played_again_with_another_fighter() -> void:
 	var g := _game()
 	var local: PackedStringArray = g.picks.duplicate()
+	FighterSelect.alts = PackedInt32Array([1, 2, 3, 0])
 	Horde.begin("endless", "ronin", 2)
 	_solo(g)
 	g.sim.fighters[0].lives = 0
@@ -417,10 +418,13 @@ func test_a_horde_can_be_played_again_with_another_fighter() -> void:
 	g._physics_process(1.0 / 60.0)
 	assert_true(g.results != null and g.results.visible, "back: the results again")
 	g.results.fighters.emit()
+	FighterSelect.alts = PackedInt32Array([2, -1, -1, -1])  # as the one-seat select leaves them
 	g.chooser.chosen.emit(PackedStringArray(["knight"]))
 	assert_eq([g.sim.fighter_names[0], g.sim.fighters.size(), SoloScreen.kind(), Horde.mode], ["knight", 4, "horde", "endless"])
 	g._open_menu()
 	assert_eq(g.picks, local, "Local play keeps its picks")
+	assert_eq(FighterSelect.alts, PackedInt32Array([1, 2, 3, 0]), "and its colours")
+	FighterSelect.alts.fill(-1)
 	Trials.begin("the_wall")
 	assert_false(SoloScreen.can_change(), "a trial names its fighter")
 	Ladder.begin("ronin", 1)

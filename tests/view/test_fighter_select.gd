@@ -637,3 +637,25 @@ func test_the_menu_reads_the_selects_pictures_one_at_a_time_and_they_are_kept() 
 	var screen := FighterSelect.new(PackedStringArray(["gladiator", "chief", "random", "random"]), func() -> Array[bool]: return [false, true] as Array[bool])
 	assert_eq(FighterSelect._tex, kept, "opening it reads nothing more")
 	screen.free()
+
+
+## Review of the change-fighter button: a pad that sits in seat 2 (keyboard 1 was played) steers the one seat online and in
+## solo, as it does in the fight.
+func test_a_pad_in_seat_2_steers_the_one_seat_select() -> void:
+	cpu = [false]
+	screen.online = true
+	screen._refresh()
+	InputReader.seats[1] = 77
+	var at: int = screen._at[0]
+	var e := InputEventJoypadButton.new()
+	e.device = 77
+	e.button_index = JOY_BUTTON_DPAD_RIGHT
+	e.pressed = true
+	screen._input(e)
+	assert_ne(screen._at[0], at, "the d-pad moves his chip")
+	InputReader.taps.append("%s@77" % Bindings.players[1].pad.binds.attack[0])
+	assert_true(InputFrame.held(screen._device(0), InputFrame.ATTACK), "and its Attack is his")
+	screen.online = false
+	assert_false(InputFrame.held(screen._device(0), InputFrame.ATTACK), "with more seats it stays player 2's")
+	InputReader.taps.clear()
+	InputReader.seats[1] = -1

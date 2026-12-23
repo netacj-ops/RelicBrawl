@@ -1064,6 +1064,7 @@ func test_a_player_changes_his_fighter_after_an_online_match() -> void:
 	assert_eq(game.net.session, old, "the rematch waits")
 	assert_string_contains(game._hurry.text, "the match starts in")
 	assert_string_contains(guest.choice_line(), "s at most")
+	var height: float = game.results._buttons[0].global_position.y
 	_pad(game, JOY_BUTTON_START)
 	assert_eq(game.net.session, old, "a pad's Start starts nothing under the select")
 	game.chooser.back.emit()
@@ -1074,6 +1075,12 @@ func test_a_player_changes_his_fighter_after_an_online_match() -> void:
 	assert_true(game.results != null and game.results.visible, "back: the same results")
 	assert_eq(told[0], 0, "and the match is not told twice")
 	assert_string_contains(game.results.line.text, "P2 is choosing a fighter")
+	assert_eq(game.results._buttons[0].global_position.y, height, "the line does not push the buttons")
+	game.results.visible = false
+	game.results._unlock()  # the reveal is over
+	game.get_viewport().gui_release_focus()
+	game.results.visible = true
+	assert_eq(game.get_viewport().gui_get_focus_owner(), game.results._buttons[0], "Again has the focus, for the pad")
 	game.results.fighters.emit()
 	game.chooser.chosen.emit(PackedStringArray(["knight"]))
 	guest.choose(false)
