@@ -6,6 +6,7 @@ extends GutTest
 const Main := preload("res://view/main.gd")
 const READS := "(?<![\\w.])load\\(|get_file_as_string|FileAccess\\.open|ResourceLoader\\.load"
 const KNOWN: Array[String] = [
+	"ambience.gd:show_map",
 	"announcer.gd:has",
 	"archive_screen.gd:_init",
 	"aura.gd:warm",
