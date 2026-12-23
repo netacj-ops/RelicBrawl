@@ -10,6 +10,19 @@ const SLOTS := ["whiff_light", "whiff_heavy", "hit_light", "thump", "mat_steel",
 		"shield_block", "shield_break", "ko", "body_fall", "jump", "land", "grab", "throw", "footstool",
 		"metal_tick", "metal_ring", "shield_clank", "ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "ko_crowd",
 		"ko_crowd_last", "ko_crowd_game", "ko_horn", "ko_horn_game", "ko_chime", "ko_chime_game", "crowd_gasp"]
+## The fighters' own sounds, art/sfx/own/<fighter>_<slot>_<k>.wav: their licence lets them be heard in the game but not handed
+## on as files, so never in git. tools/art/sfx/own_sounds.sh puts them there for an export; without them everything sounds from
+## the shared slots. A shared slot's name there (body_fall_0.wav) replaces that slot. Each slot, and the shared one whose RANK
+## and CAP it takes ("": none).
+const OWN_ON := true  # the switch: false, and the game sounds as before
+const OWN_DIR := DIR + "own/"
+const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing_big": "whiff_heavy", "hit": "", "hit_heavy": "", "gear": "jump", "step": "jump",
+		"fire": "", "slam": "", "haft": "", "draw": "", "shield": "", "throw_spin": "", "chime": "", "push": "", "hum": "", "voice": "", "hurt": "", "block": "",
+		"jump": "jump", "land": "land", "body_fall": "body_fall", "hit_light": "", "grab": "", "throw": "",
+		"ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
+		"hush": "ko_hit", "smack": "ko_hit", "cut": "ko_hit", "poosh": "ko_hit", "bones": "", "squash": "ko_hit", "chunk": "land", "drop": "", "weapon": "", "staff": ""}  # the finishing blow's (view/finisher.gd): finish_hush ...
+const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # the shared swish anywhere else is his own too
+const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi"]
 const TAKES := 5  # at most, a slot
 const VOICES := 14  # sounds at once: a new one takes a free voice, else the oldest it outranks (a KO is 5 at once)
 const RANK := {"ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,
@@ -85,16 +98,36 @@ var _was_state: PackedInt32Array = []  # moves(): each fighter's state at the la
 var _was_jumps: PackedInt32Array = []  # and his air jumps left
 var _moved := {}  # [slot, fighter, cue] -> the sim frame it sounded on: a rollback's re-step is not heard twice
 
+var skip := 0.0  # seconds into its take the next sound starts (view/effects.gd _own_swings)
+
+var names := PackedStringArray()  # who each player is, from view/effects.gd: his own takes go before the shared ones
+
 
 func _init() -> void:
 	for slot: String in SLOTS:
-		var a: Array = []
-		for k in TAKES:
-			var path := "%s%s_%d.wav" % [DIR, slot, k]  # not Ogg: that builds a decoder at each start, 2 ms late in the browser
-			if ResourceLoader.exists(path):
-				a.append(load(path))
-		if not a.is_empty():
-			takes[slot] = a
+		if OWN_ON:
+			_load_takes(OWN_DIR, slot)
+		if not takes.has(slot):
+			_load_takes(DIR, slot)
+	for who: String in FIGHTERS + PackedStringArray(["finish"]) if OWN_ON else PackedStringArray():
+		for slot: String in OWN:
+			_load_takes(OWN_DIR, who + "_" + slot)
+
+
+func _load_takes(dir: String, slot: String) -> void:
+	var a: Array = []
+	for k in TAKES:
+		var path := "%s%s_%d.wav" % [dir, slot, k]  # not Ogg: that builds a decoder at each start, 2 ms late in the browser
+		if not ResourceLoader.exists(path):
+			break
+		a.append(load(path))
+	if not a.is_empty():
+		takes[slot] = a
+
+
+## The shared slot whose RANK and CAP a slot goes by: its own name, unless it is a fighter's own sound.
+static func like(slot: String) -> String:
+	return slot if SLOTS.has(slot) else String(OWN.get(slot.substr(slot.find("_") + 1), slot))
 
 
 func _ready() -> void:
@@ -225,11 +258,12 @@ func _allowed(slot: String, frame: int, rank: int) -> bool:
 			_frame_n = 0
 		if _frame_n >= FRAME_MAX and rank < 2:
 			return false
-	if CAP.has(slot):
+	var cap := int(CAP.get(like(slot), 0))
+	if cap > 0:
 		var n := 0
 		for k in _voices.size():
 			n += int(_voices[k].playing and _slot[k] == slot)
-		if n >= int(CAP[slot]):
+		if n >= cap:
 			return false
 	if frame >= 0:
 		_started[slot] = frame
@@ -239,16 +273,20 @@ func _allowed(slot: String, frame: int, rank: int) -> bool:
 
 ## who: the fighter it belongs to (-1: none); frame: the sim frame (-1: any take); x: -1 (left edge) to 1 (right).
 func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0) -> void:
+	if who >= 0 and who < names.size() and SLOTS.has(slot):
+		var own: String = names[who] + "_" + String(SWISH.get(slot, slot))
+		slot = own if takes.has(own) else slot
 	var a: Array = takes.get(slot, [])
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
-	if a.is_empty() or _voices.is_empty() or not _allowed(slot, frame, int(RANK.get(slot, 1))):
+	var rank := int(RANK.get(like(slot), 1))
+	if a.is_empty() or _voices.is_empty() or not _allowed(slot, frame, rank):
 		return
 	var h: int = (hash([slot, who, frame]) if frame >= 0 else randi()) & 0x7fffffff  # hash() may be negative
 	var key := "%s/%d" % [slot, who]
 	var k := pick(h, a.size(), int(_last.get(key, -1)))
 	_last[key] = k
-	var v := _free(int(RANK.get(slot, 1)))
+	var v := _free(rank)
 	if v < 0:  # every voice holds a sound that outranks it
 		return
 	var p: AudioStreamPlayer = _voices[v]
@@ -261,7 +299,7 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0)
 	if _dip[v] != null:
 		_dip[v].kill()
 	_base[v] = p.volume_db
-	p.play()
+	p.play(skip)
 	if KO_HYPE and slot in DUCK and is_inside_tree():
 		_duck(v)
 
