@@ -157,7 +157,7 @@
   "specials": {
     "_note": "Owner, 22 Dec: four clips approved as shown (docs/fighters/knight_moveset.md, Specials). nspecial, the burning sword: 15 ticks up, held 0 to 135 more, 14 down; held 18, 45 and 90 are the red blade, the flames and the hot flames. uspecial, the corkscrew: he and the one he caught climb 65; a press near the top goes on into cleave. dspecial, the landing: he shoots down on his feet (plunge from the air), crash is the floor. sspecial, the rising thrust: held 0 to 30 at frame 11, then he flies 37 forward and 32 up, 54 and 46 at the longest hold.",
     "nspecial": {
-      "kind": "special", "len": 83, "iasa": 83, "hold": {"at": 14, "max": 135}, "drift": 60,
+      "kind": "special", "len": 83, "iasa": 83, "hold": {"at": 14, "max": 135}, "turns": {"from": 5, "to": 25}, "drift": 60,
       "hitboxes": [
         {"id": 0, "from": 26, "to": 26, "x": 23, "y": -28, "x2": 37, "y2": -44, "r": 6, "damage": 130, "angle": 43, "bkb": 51, "kbg": 60, "hitlag": 41, "flip": "F", "tags": [], "held": {"from": 0, "to": 17}},
         {"id": 0, "from": 26, "to": 26, "x": 23, "y": -28, "x2": 37, "y2": -44, "r": 6, "damage": 180, "angle": 41, "bkb": 51, "kbg": 48, "hitlag": 45, "flip": "F", "tags": [], "held": {"from": 18, "to": 44}},

@@ -128,6 +128,7 @@ class Move:
 	var slow_fall := 0           # specials: the fastest he falls in it, the first time in the air
 	var air := -1                # specials: started instead of this one when he is in the air
 	var turn := -1               # specials: the frame he turns round on
+	var turns := NONE            # specials: on these frames the stick the other way turns him round, as often as he likes
 	var answer_stop := 0         # the counter only stops the blow: its giver freezes this long, he does not
 	var drop := NONE             # specials, a rolling ball: in the air it goes round and round on these frames as long as there is a
 	var drop_first := 0          # floor under it; from drop_first to drop.y a landing starts `on_land`, before and after it the move
@@ -628,6 +629,9 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	for pair: Array in [["slow_fall", 900], ["ledge_up", 60], ["turn", mv.len - 1]]:
 		if d.has(pair[0]):
 			mv.set(pair[0], _num(d, pair[0], 1, pair[1], at, errors))
+	mv.turns = _window(d, "turns", mv.len, at, errors)
+	if mv.turns != NONE and (d.has("whirl") or mv.hitboxes.any(func(h: Hitbox) -> bool: return h.first <= mv.turns.y)):
+		errors.append("%s: \"turns\" ends before it strikes, and a \"whirl\" turns by itself." % at)
 	if d.has("edge"):
 		mv.edge = _special_id(d, "edge", at, errors, all)
 	if d.has("air"):

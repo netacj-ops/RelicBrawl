@@ -252,6 +252,95 @@ func test_in_the_air_he_falls_with_it_and_keeps_the_heat() -> void:
 	assert_eq(_of(_burn(sim, 16), "hit").size(), 1, "and it strikes in the air")
 
 
+## The owner, 23 December: "turn the neutral B of the knight around. During the attack."
+func test_the_stick_turns_him_while_he_holds() -> void:
+	var sim := _sim([200, 159])
+	var f: Fighter = sim.fighters[0]
+	_step(sim, [_in(SP)], 40)
+	var had: int = f.charge
+	_step(sim, [_in(SP, -127)])
+	assert_eq([f.facing, f.charge, f.state_frame], [-1, had + 1, 14], "at once, and the hold goes on")
+	for k in 12:
+		_step(sim, [_in(SP, -127)])
+		assert_eq(f.facing, -1, "a held stick does not turn him back")
+	_step(sim, [_in(SP, 127)])
+	_step(sim, [_in(SP, -127)])
+	assert_eq(f.facing, 1, "the next turn waits for this one")
+	_step(sim, [_in(SP, -127)], Fighter.TURN_HELD - 1)
+	assert_eq(f.facing, -1, "and then comes")
+	_step(sim, [_in(SP)], 10)
+	assert_eq(f.facing, -1, "letting go of the stick does not turn him")
+	var hits := _of(_step(sim, [N], 20), "hit")
+	assert_eq(hits.size(), 1, "the foe who was behind him")
+	assert_almost_eq(sim.fighters[1].percent / 100, 277, 1, "with all he had charged: the flames")
+
+
+func test_a_snap_back_does_not_turn_him() -> void:
+	var sim := _sim([200, 450])
+	_step(sim, [_in(SP)], 30)
+	_step(sim, [_in(SP, 60)], 5)
+	_step(sim, [_in(SP, -40)])
+	_step(sim, [_in(SP)], 5)
+	assert_eq(sim.fighters[0].facing, 1)
+	_step(sim, [_in(SP, -40)], 2)
+	assert_eq(sim.fighters[0].facing, -1, "a light push does")
+
+
+func test_he_turns_up_to_the_last_frame_before_the_blow() -> void:
+	for late in 2:
+		var sim := _sim([200, 159])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, [_in(SP)], 20)
+		while f.state_frame < 24 + late:
+			_step(sim)
+		var hits := _step(sim, [_in(0, -127)])
+		assert_eq([f.state_frame, f.facing], [25 + late, 1 if late else -1])
+		hits.append_array(_step(sim, [_in(0, -127)], 8))
+		assert_eq(f.facing, 1 if late else -1, "the side is settled")
+		assert_eq(_of(hits, "hit").size(), 1 - late)
+
+
+func test_turning_does_not_change_his_flight() -> void:
+	var one := _sim([200, 450])
+	var two := _sim([200, 450])
+	two.fighters[0].facing = -1
+	for sim: Sim in [one, two]:
+		_lift(sim.fighters[0], 90)
+		_step(sim, [_in(SP)], 10)
+	for k in 8:
+		for sim: Sim in [one, two]:
+			_step(sim, [_in(SP, -127)])
+		var a: Fighter = one.fighters[0]
+		var b: Fighter = two.fighters[0]
+		assert_eq([a.facing, a.x, a.y, a.vx, a.vy, a.charge], [-1, b.x, b.y, b.vx, b.vy, b.charge])
+	assert_lt(one.fighters[0].ground, 0, "still in the air")
+
+
+func test_a_turn_rolls_back() -> void:
+	var sim := _sim([200, 450])
+	_step(sim, [_in(SP)], 30)
+	_step(sim, [_in(SP, -127)], 2)
+	var s := sim.save_state()
+	var ends: Array[int] = []
+	for k in 2:
+		sim.load_state(s)
+		_step(sim, [_in(SP, 127)], 2)
+		assert_eq(sim.fighters[0].facing, -1, "the turn still takes its time")
+		_step(sim, [_in(SP, 127)])
+		assert_eq(sim.fighters[0].facing, 1)
+		ends.append(sim.checksum())
+		_step(sim, [N], 30)
+	assert_eq(ends[0], ends[1])
+
+
+func test_the_cpu_turns_to_a_foe_behind_him() -> void:
+	var sim := _sim([200, 159])
+	_step(sim, [_in(SP)], 20)
+	for k in 6:
+		_step(sim, [Bot.think(sim, 0, Bot.Mode.FIGHT, 9)])
+	assert_eq([_does(sim.fighters[0]), sim.fighters[0].facing], ["nspecial", -1])
+
+
 # --- the corkscrew ---
 
 func test_how_high_and_how_far_aside() -> void:

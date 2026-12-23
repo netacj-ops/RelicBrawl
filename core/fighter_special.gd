@@ -89,6 +89,8 @@ func _special(stage: Stage) -> void:
 		facing = -facing
 		vx = -vx
 		_spend_x()
+	if mv.turns != Moves.NONE:
+		_turn_held(mv)
 	if state_frame == mv.turn:
 		facing = -facing
 	if mv.whirl_to >= 0 and state_frame <= mv.hold_at + 1 and _waiting(InputFrame.SHIELD):  # the shield, the roll or the air dodge: what he gathered is lost
@@ -159,6 +161,16 @@ func _special(stage: Stage) -> void:
 	else:
 		_enter(State.AIR)
 		_air()
+
+
+## He turns to the stick at once, his flight goes on; the next turn waits for this one. A light push counts from its second
+## frame: a pad's snap-back past the centre lasts one.
+func _turn_held(mv: Moves.Move) -> void:
+	lifts = maxi(lifts - 1, 0)
+	var back: int = -_left_x() * facing
+	if lifts == 0 and _within(mv.turns) and (back >= DODGE_STICK or (back >= TURN_STICK and x_age >= 2)):
+		facing = -facing
+		lifts = TURN_HELD
 
 
 ## The rolling ball in the air: over a floor it stays a ball until it lands, past every floor it ends in its own time.

@@ -114,6 +114,8 @@ Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he h
 - **Neutral special, the burning sword:** 15 frames to lift it, held up to 135 more, 14 to bring it down (blow 26 to 30,
   83 in all). Steel to tick 17: 13 %. Red from 18: 18 %. Flames from 45: 22 %. Hot from 90: 26 %. At the longest hold it
   falls by itself. Any hit stops it; no armour. A shield stops the blow, and nothing hits behind him.
+  The stick the other way turns him round, as often as he likes, 4 frames apart, up to the last frame before the blow; what he
+  has charged and his flight go on (the owner, 23 Dec: "turn the neutral B of the knight around. During the attack").
   A longer hold always launches harder. The owner, 23 Dec: two full charges from 0 % finish nobody, three may (near the edge; at the
   centre it takes four). On a foe above 100 % the flames and the hot step hurt a quarter more (`over`).
 - **Up special, the corkscrew:** 16 frames to start, then he turns round his sword up to 65 units high: 3 %, four times 1 %,

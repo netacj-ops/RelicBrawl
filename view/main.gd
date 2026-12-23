@@ -66,6 +66,7 @@ static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("
 const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9, "shinobi": 11}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
 const BALL_LOW := 4.4
 const SQUASH := Vector2(1.12, 0.84)  # and pressed flat
+const TURN_DIP := Vector2(0.88, 0.95)  # turning round in a special (Moves.Move.turns)
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
 ## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
@@ -2074,7 +2075,8 @@ func _place(i: int) -> void:
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
 	var now := f._now()
 	node.visible = now == null or f.state != S.SPECIAL or not f._within(now.gone)
-	node.scale = Vector2(a[2], 1.0) if _touch(f) == 0.0 else Vector2(a[2] * SQUASH.x, SQUASH.y)
+	var press: Vector2 = SQUASH if _touch(f) != 0.0 else (TURN_DIP if f.state == S.SPECIAL and f.lifts > 0 and now.turns != Moves.NONE else Vector2.ONE)
+	node.scale = Vector2(a[2] * press.x, press.y)
 	var swap: Dictionary = alt_swap(i)
 	if show_frames:
 		drawn.set_alt(swap)
