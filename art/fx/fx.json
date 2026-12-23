@@ -421,6 +421,144 @@
    ],
    "use": "behind the stage's floor and platforms, round the two",
    "source": "a soft round dark"
+  },
+  "kn_crack_0": {
+   "file": "kn_crack_0.png",
+   "cell": [
+    22,
+    8
+   ],
+   "frames": 62,
+   "ticks": 2,
+   "anchor": [
+    11,
+    1
+   ],
+   "use": "the Knight's burning sword: the crack where it meets the floor, by its heat",
+   "source": "pixelfx impacts/ground-slam"
+  },
+  "kn_crack_1": {
+   "file": "kn_crack_1.png",
+   "cell": [
+    30,
+    8
+   ],
+   "frames": 62,
+   "ticks": 2,
+   "anchor": [
+    15,
+    1
+   ],
+   "use": "the Knight's burning sword: the crack where it meets the floor, by its heat",
+   "source": "pixelfx impacts/ground-slam"
+  },
+  "kn_crack_2": {
+   "file": "kn_crack_2.png",
+   "cell": [
+    46,
+    14
+   ],
+   "frames": 62,
+   "ticks": 2,
+   "anchor": [
+    23,
+    1
+   ],
+   "use": "the Knight's burning sword: the crack where it meets the floor, by its heat",
+   "source": "pixelfx impacts/ground-slam"
+  },
+  "kn_crack_3": {
+   "file": "kn_crack_3.png",
+   "cell": [
+    66,
+    19
+   ],
+   "frames": 62,
+   "ticks": 2,
+   "anchor": [
+    33,
+    1
+   ],
+   "use": "the Knight's burning sword: the crack where it meets the floor, by its heat",
+   "source": "pixelfx impacts/ground-slam"
+  },
+  "kn_fire_1": {
+   "file": "kn_fire_1.png",
+   "cell": [
+    35,
+    67
+   ],
+   "frames": 20,
+   "ticks": 2,
+   "anchor": [
+    13,
+    65
+   ],
+   "use": "the Knight's burning sword: the small fire on the floor, by its heat",
+   "source": "pixelfx fire/torch"
+  },
+  "kn_fire_2": {
+   "file": "kn_fire_2.png",
+   "cell": [
+    49,
+    67
+   ],
+   "frames": 20,
+   "ticks": 2,
+   "anchor": [
+    26,
+    65
+   ],
+   "use": "the Knight's burning sword: the small fire on the floor, by its heat",
+   "source": "pixelfx fire/torch"
+  },
+  "kn_fire_3": {
+   "file": "kn_fire_3.png",
+   "cell": [
+    81,
+    67
+   ],
+   "frames": 20,
+   "ticks": 2,
+   "anchor": [
+    39,
+    65
+   ],
+   "use": "the Knight's burning sword: the small fire on the floor, by its heat",
+   "source": "pixelfx fire/torch"
+  },
+  "kn_slam": {
+   "file": "kn_slam.png",
+   "cell": [
+    138,
+    44
+   ],
+   "frames": 29,
+   "ticks": 2,
+   "alpha": 0.8,
+   "anchor": [
+    70,
+    29
+   ],
+   "use": "the Knight's landing on his feet; his slam from its fifth cell",
+   "source": "pixelfx impacts/heavy-landing from its fifth picture on"
+  },
+  "kn_cork": {
+   "file": "kn_cork.png",
+   "cell": [
+    65,
+    49
+   ],
+   "frames": 17,
+   "rows": 6,
+   "ticks": 2,
+   "alpha": 0.95,
+   "anchor": [
+    32,
+    48
+   ],
+   "use": "the Knight's climb: the ribbon in the air, a row a piece of it",
+   "source": "Drawn by an image model (UB_trail)"
   }
  }
 }

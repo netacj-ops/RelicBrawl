@@ -5,8 +5,9 @@ extends GutTest
 ## `python tools/art/model3d/hitfit.py --check`, which prints where each bad centre is and can fit it (--fit).
 
 const GAP := 5  # hitfit.py's GAP
-## "fighter move hitbox id" centres allowed off the art, each with the owner's word. Empty: both fighters are on the art.
-const ALLOWED: PackedStringArray = []
+## "fighter move hitbox id" centres allowed off the art, each with the owner's word. The Knight's landing
+## strikes 25 px to both sides of him with the dust and the broken floor (his clip of 22 Dec: "6 % beside him").
+const ALLOWED: PackedStringArray = ["knight crash 0"]
 
 var _images := {}  # res path -> Image
 
@@ -54,6 +55,8 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 	var cols := int(man.get("cols", 1 << 30))
 	var bad := PackedStringArray()
 	for mv in moves.list:
+		if mv == null:  # a special he does not have yet
+			continue
 		var e: Dictionary = man.anims[mv.name]
 		var strip := _image(dir + str(e.png))
 		var s: Dictionary = fx.get(mv.name, {})

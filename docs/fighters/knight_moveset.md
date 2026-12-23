@@ -107,22 +107,31 @@ his feet, hitbox radius included; the getup attack and all others from `content/
 | dair | 49 | 20 | 48 | 25 | 20 | 34 |
 | getup_attack | 45 | 45 | 46 | 45 | 31 | 27 |
 
-## Not in this version of the game (design only, wave 2)
+## Specials (in the game now: the owner's four clips of 22 Dec)
 
-The game has no specials yet. So his kit is planned as a whole:
+Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he has held the sword up (60 = 1 second).
+
+- **Neutral special, the burning sword:** 15 frames to lift it, held up to 135 more, 14 to bring it down (blow 26 to 30,
+  83 in all). Steel to tick 17: 13 %. Red from 18: 18 %. Flames from 45: 25 %. Hot from 90: 32 %. At the longest hold it
+  falls by itself. Any hit stops it; no armour. A shield stops the blow, and nothing hits behind him.
+  A longer hold always launches harder. Low base knockback, much growth: the longest hold is meant to finish the Jarl from
+  about 50 % at the centre, nobody at 0 % (the clip's 260 px at 0 % did).
+- **Up special, the corkscrew:** 16 frames to start, then he turns round his sword up to 65 units high: 3 %, four times 1 %,
+  3 % and off. A second press near the top, once, brings the blade down before him: 8 % in the air, 4 % on the floor, 47
+  frames open. Helpless after it; he takes the edge from frame 39.
+- **Down special, the landing:** gathers 10, hops 12, hangs 8, then shoots down on his feet (from the air it starts with the
+  hang, 14). 20 % for whoever he lands on, 6 % and a small push beside him, never both; 46 frames open. Off the stage he
+  falls to his end and takes no edge.
+- **Side special, the rising thrust:** draws the sword back 12 frames, held up to 30 more, then thrusts low and flies up
+  behind the blade for 9: 37 forward and 32 up on a short press, 54 and 46 at the longest hold; 7 % to 12 %, one light blow
+  at 45 degrees. Helpless until he lands, and 16 frames after it. In the air he sinks slowly while he holds it, once until
+  he lands; he takes the edge from frame 26.
+
+## Not in this version of the game (design only)
 
 - **Trait, Plate:** heavy armour. During the wind-up of his smashes he does not flinch from hits under 4 %
   (super armour, like Sephiroth's wing on his up and down smash, or Guts' armour). He still takes the damage.
   Needs a small engine change (Game).
-- **Neutral special, Great Zornhau:** hold to charge in three stages, each glowing brighter, then release one huge
-  overhead cut. A full charge is his strongest hit in the game. From Monster Hunter's Great Sword ("True Charged
-  Slash") and Ike's Eruption.
-- **Side special, Half-sword lunge (Halbschwert):** he grips the blade and drives the point forward in a long
-  armoured lunge that crosses half a stage. Hits shields hard.
-- **Up special, Rising cleave:** he spins the sword overhead and climbs, then (optionally) crashes down with the
-  sword first. From Ike's Aether and Cloud's Climhazzard.
-- **Down special, Absetzen (setting aside):** a counter stance with the sword held across; if hit, he sets the attack
-  aside and answers with a pommel strike. From Ike's Counter and Siegfried's Chief Stance.
 
 ## Grab and throws (in the game now, so these are real)
 
@@ -188,7 +197,7 @@ King K. Rool, Ike) and SmashWiki (KO % only). Frames below are counted from 1, a
 | Forward air | 12, 46, 14 / -4 | 14, 44, 17 / -7 | 11, 41, 13 / -9 | 11, 54, 15.5 / -5 | 11, 51, 13 / -9 |
 | Neutral air | 9, 48, 11 / -5 | 7, 40, 12 / -5 | 8, 47, 6 / -12 | 7, 45, 12 / -4 | 10, 59, 7.5 / -5 |
 | Fastest out of shield | grab 9, neutral air 12 | neutral air 10 | up special 6 | up smash 6 | back air 10 |
-| Recovery | jump + air dodge only (no specials yet) | among the worst | good | very good | poor, linear |
+| Recovery | jump, air dodge and the corkscrew (65 units up) | among the worst | good | very good | poor, linear |
 
 His on-shield numbers are worked out with the game's formula: shieldstun = 0.8 × damage + 2 frames for a ground
 move, × 0.725 more for a smash, × 0.33 for an aerial (then the aerial's landing lag counts). The Ultimate on-shield
@@ -198,8 +207,8 @@ values are the pages' own.
 the heavies' band on startup, endlag and on-shield. His back air is Ganondorf's (fast, safe, kills). He is less
 extreme than any of them in one way each: no armour (Bowser, K. Rool), a faster forward smash than Ganondorf or Ike,
 and he lacks Bowser's and K. Rool's 6-frame escape out of shield, so pressure on his shield is safer than against
-them. That is on purpose: he is the roster's heavy, but the game has no specials yet, so his recovery and his
-out-of-shield options are kept honest.
+them. That is on purpose: he is the roster's heavy, and his corkscrew climbs straight up
+and starts slowly, so his recovery and his out-of-shield options stay honest.
 
 KO %: Ultimate's heavies KO with an uncharged forward smash at about 56 to 65 % (Ganondorf) and 75 % (Ike) at the
 centre of Final Destination (SmashWiki). This game KOs later overall (the Ronin's best forward smash: 105 %, the
@@ -222,7 +231,7 @@ measures both.
 |---|---|
 | Losing to speed up close | Jab 1 hits on 7 against their 5 and 6, and is -16 on shield (their shield grab on frame 6 punishes it) |
 | Out of shield | Fastest options: shield grab on frame 9 (theirs: 6), neutral air on 12 (theirs: 9). The Gladiator's down tilt (-8) and jab (-11) are safe against him; so are both fighters' aerials (-3 to -9) and the Ronin's tip forward tilt (-12 at 58 px, just outside his neutral air) |
-| Landing | Falls 12 % faster, 21 % more gravity, heavy landing lag 6. No up special to land with |
+| Landing | Falls 12 % faster, 21 % more gravity, heavy landing lag 6. His up special leaves him helpless |
 | Recovery | Double jump rises 61 px against their 76 (-20 %); comes back toward the ledge at 2.1 px a frame against 2.5 and 2.3 |
 | Everything is slow to finish | Free on 40 (forward tilt), 50 (dash attack), 68 (forward smash): 6 to 16 frames later than theirs |
 
@@ -384,7 +393,7 @@ full hop boost 2392 and rise 911, double jump 1373. Starting values: measure the
 "air_accel_add": 30}`. Every key is in `Tuning.KEYS` and inside `content/tuning.json`'s limits (weight max 150).
 
 What this means in play: he is the easiest fighter to combo and juggle (falls fast, heavy) but the hardest to KO;
-off-stage he has the weakest recovery (low jumps, slow air speed, no up special yet), so the stage must stay
+off-stage he has the weakest recovery (low jumps, slow air speed, an up special that goes straight up), so the stage must stay
 recoverable for him. Check: his double jump plus air speed must still reach the ledge from where the others can.
 
 ### How the movement looks (heavy)
@@ -629,7 +638,7 @@ a subtle effect.
   ledges must be checked for him (`multi_fighter_proposal.md`), and fighter_check needs his own tuning loaded.
 - Damage went up for the owner's "a lot of damage"; the KO targets may come out too early. First knob: knockback
   growth on the edge hits.
-- The trait and specials need engine work; the game has no specials yet.
+- The trait needs engine work.
 - Ultimate numbers are from ultimateframedata.com (Ike and Sephiroth read today); Cloud, Hero and the other games are
   cited for their style, not their numbers.
 
