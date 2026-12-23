@@ -150,6 +150,8 @@ var results: ResultsScreen = null  # after a win (view/results_screen.gd)
 var title: TitleScreen = null  # the title, first thing in a run (view/title_screen.gd)
 var picker: StageSelect = null
 var versus: VersusScreen = null
+var room: RoomScreen = null  # online without a match: the lobby, or how it ended (view/room_screen.gd)
+var _asked := ""  # the code this player typed; "": he made the room
 var loader: LoadScreen = null  # after it, while the fighters' art is still being read (view/load_screen.gd)
 static var splash: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes straight to the fight
 var _met := ""  # online: the players and fighters the splash last showed, so a rematch of the same ones has none
@@ -221,7 +223,7 @@ func _process(_delta: float) -> void:
 			figure.free()
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
-		visible = hud.visible and versus == null and loader == null and title == null and menu == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
+		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
 	var top: String = _top_screen()
 	if top != _top and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen
 		Transition.change(self, _top, top)
@@ -954,6 +956,9 @@ func _go_online(code: String, link: Transport = null) -> void:
 		net.stage_id = stage_id  # the host's pick goes out in the start message; a guest takes the host's
 		net.lives = lives_arg  # and the room's rules, from his stage select: his stocks (0: the tuning's) and time limit
 		net.time_frames = MatchClock.frames(MatchClock.minutes)
+	_asked = code
+	_told_code = false
+	_show_room()
 
 
 ## Online, after a match: the fighter select was confirmed (_open_results). NetGame tells the others.
@@ -1014,6 +1019,8 @@ func _net_tick() -> void:
 		stats.withdraw(gone)
 	if results != null and results.line != null:
 		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
+		results.wait.say("Rematch" if net.session != null and net.over == "" and net.hurry() != 0 else "")
+		results.line.position.x = CloseView.X + (Ticker.ROOM if results.wait.visible else 0.0)
 	if chooser != null:
 		_hurry.text = "" if net.hurry() <= 0 else "Rematch was pressed: the match starts in %d s" % net.hurry()
 	var s: Rollback = net.session
@@ -1032,6 +1039,7 @@ func _net_tick() -> void:
 	# the lobby's own line names Enter only (net/net_game.gd): a pad's Start does the same
 	hud.banner = net.over + "\nEnter or Start: the menu" if net.over != "" else (net.status.replace("Press Enter to start", "Enter or Start: begin") if s == null else
 		(net.waiting + "\nEsc or Back: leave" if net.waiting != "" else ("Waiting for the other players…\nEsc or Back: leave" if _stalled >= WAIT_FRAMES else "")))
+	hud.wait.say(hud.banner.get_slice("\n", 0).trim_suffix("…") if s != null and net.over == "" else "")
 	if s == null or not net._gone.is_empty():
 		_room = []  # whoever takes the seat next is not the one who won there
 	if s == null and net.over == "":
@@ -1048,6 +1056,34 @@ func _net_tick() -> void:
 		if net.net.me == 0 and not _told_code:  # tools/net's two.html (two games in one tab, for testing) opens the second game with it
 			_told_code = true
 			JavaScriptBridge.eval("if (parent !== window) parent.postMessage('%s', location.origin)" % net.net.code)
+	_show_room()
+
+
+## The room's own screen while no match runs, and when the session has ended (not over the results, which stay).
+func _show_room() -> void:
+	if net.session != null and (net.over == "" or results != null):
+		if room != null:
+			room.queue_free()
+			room = null
+		return
+	if room == null:
+		room = RoomScreen.new(_asked == "", _asked)
+		room.begin.connect(_confirm)
+		room.leave.connect(_back)
+		room.copy.connect(_copy_link)
+		add_child(room)
+	room.show_state(RoomScreen.of(net, _asked == "", _asked), hud._message if hud._message_left > 0 else "")
+
+
+## Try again, after a room that gave no answer: the same code once more, or another new room.
+func _retry() -> void:
+	net.leave()
+	_go_online(_asked)
+
+
+func _copy_link() -> void:
+	DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
+	hud.show_message("Link copied: send it to your friend")
 
 
 func _read_args() -> void:
@@ -2254,6 +2290,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_confirm()
 		elif button.button_index == JOY_BUTTON_BACK:
 			_back()
+		elif room != null and not restarted and not _screen_open() and button.button_index in [JOY_BUTTON_B, JOY_BUTTON_A, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+			match button.button_index:  # as in the menus: the right button confirms, the bottom one goes back
+				JOY_BUTTON_B:
+					_confirm()
+				JOY_BUTTON_A:
+					_back()
+				_:
+					room.turn()
 		elif net != null and net.net.me == 0 and net.session == null and controls == null and button.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
 			net.delay_choice = clampi(net.delay_choice + (1 if button.button_index == JOY_BUTTON_DPAD_RIGHT else -1), -1, 4)  # the lobby's Left/Right on a pad
 	var key := event as InputEventKey
@@ -2278,13 +2322,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_LEFT, KEY_RIGHT:  # the host sets the input delay in the lobby (decision 165)
 				if net.net.me == 0 and net.session == null:
 					net.delay_choice = clampi(net.delay_choice + (1 if key.physical_keycode == KEY_RIGHT else -1), -1, 4)
+			KEY_UP, KEY_DOWN when room != null:
+				room.turn()
 			KEY_C:
 				if net.session != null and not net.session.desync.is_empty():  # the ending's "Press C to copy a report"
 					DisplayServer.clipboard_set(net.desync_report())
 					hud.show_message("Report copied: paste it to the game's maker", 240)
 				elif net.net.code != "" and net.open_to_join() and (net.session == null or net.session.decided()) and OS.has_feature("web"):
-					DisplayServer.clipboard_set(str(JavaScriptBridge.eval("location.origin + location.pathname")) + "?join=" + net.net.code)
-					hud.show_message("Link copied: send it to your friend")
+					_copy_link()
 	if key.physical_keycode in [KEY_F2, KEY_PERIOD, KEY_F3, KEY_F4, KEY_F5] and not Hud.dev:
 		return  # the freeze, its step, the paper doll, the tuning panel and the reload are the developer's (style audit #5)
 	if key.physical_keycode == KEY_F7 and not Hud.dev and sim.winner() == -1:
@@ -2325,7 +2370,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## the same stage; after an online session ended, the menu. F2's freeze stops the beat, so there it is again at once.
 func _confirm() -> void:
 	if net != null and net.over != "":
-		_leave()
+		if room != null and room.again():
+			_retry()
+		else:
+			_leave()
 	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
 		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:

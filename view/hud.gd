@@ -112,6 +112,7 @@ var _canvas := Node2D.new()
 var _faces := {}  # fighter -> [his 42 px bust, his 15 px stock head] (either may be null)
 var _font: Font = Tempest.BODY
 var _head: Font = Tempest.HEAD  # the damage, the winner, the lobby: Cinzel
+var wait := Ticker.new(Vector2(VIEW.x / 2, 150))  # an online match that stands still: for whom (view/main.gd), in the banner's place
 var _message := ""
 var _message_left := 0
 var _seen := PackedInt32Array()  # each fighter's % last frame, to shake the meter on a hit
@@ -138,6 +139,8 @@ var _sheets := {}  # fx name -> [texture, cells, cell size]
 func _init() -> void:
 	layer = 5
 	add_child(_canvas)
+	wait.centred = true
+	add_child(wait)
 	_canvas.draw.connect(_paint)
 
 
@@ -592,7 +595,10 @@ func _paint() -> void:
 	_tally()
 	if look != "":
 		_text_centred(Vector2(VIEW.x / 2, VIEW.y - 14), look, 15, Color(Tempest.MUTED, 0.9))
-	if banner != "":
+	if wait.visible:  # a strip, no card
+		_band(Rect2(0, 136, VIEW.x, 62), 0.7)
+		Tempest.pixels(_canvas, Vector2(VIEW.x / 2, 182), "ESC OR BACK: LEAVE", Tempest.MUTED, Tempest.INK, 2)
+	elif banner != "":
 		_card(banner.split("\n"))
 	if _message_left > 0:  # a short note on a small plate
 		var mw: float = _font.get_string_size(_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 40

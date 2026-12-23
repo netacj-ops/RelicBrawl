@@ -57,6 +57,7 @@ var note := ""  # the line that explains the choice
 var error := ""  # in its place: what is wrong with a code
 var offline := ""  # beside ONLINE where there is none
 var back_word := "Title"
+var go_word := "Confirm"  # "": nothing to confirm (view/room_screen.gd)
 var code: LineEdit = null  # its line and name are drawn while it is shown
 var _rows: Array = []  # [button, Sprite2D, baseline, the frame it comes in from]
 var _clock := 0.0  # the weather's seconds, the title's going on
@@ -358,7 +359,7 @@ func _write() -> void:
 	if code != null and code.is_visible_in_tree():
 		CloseView.say(_text, X, 317.0, "Friend's code", Tempest.PLAQUE_INK if code.has_focus() else CloseView.QUIET)
 		CloseView.edge(_text, X, X + 230.0, 374.0)
-	CloseView.hints(_text, 920.0, FOOT_Y, back_word)
+	CloseView.hints(_text, 920.0, FOOT_Y, back_word, 0.0, go_word)
 
 
 ## One fighter on the stones, in his own drawings and the Causeway's light, with his mirror image before him.

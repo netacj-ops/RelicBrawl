@@ -129,10 +129,12 @@ static func dots(on: CanvasItem, at: Vector2, meant: JoyButton) -> void:
 			on.draw_rect(Rect2(at + d[1] + ink[0] + Vector2(0, 1), Vector2(5, 3)), ink[1])
 
 
-## The two hints, back's word first, right-aligned at `right`; the second only where it stays clear of `clear`.
-static func hints(on: CanvasItem, right: float, y: float, back: String, clear := 0.0) -> void:
+## The two hints, back's word first, right-aligned at `right`; the second (`go`; empty: none) only where it stays clear of `clear`.
+static func hints(on: CanvasItem, right: float, y: float, back: String, clear := 0.0, go := "Confirm") -> void:
 	var x := right
-	for h: Array in [["Esc", JOY_BUTTON_A, back], ["Enter", JOY_BUTTON_B, "Confirm"]]:
+	for h: Array in [["Esc", JOY_BUTTON_A, back], ["Enter", JOY_BUTTON_B, go]]:
+		if h[2] == "":
+			continue
 		var key: float = 24.0 if Menu.on_pad else MapScreen._width(h[0]) + 10.0
 		x -= MapScreen._width(h[2]) + key
 		if x < clear:

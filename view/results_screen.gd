@@ -54,6 +54,7 @@ static var next_label := "Rematch"  # the first button's word
 static var notes := PackedStringArray()  # lines under the title
 static var more: Array = []  # extra buttons: [label: String, pressed: Callable] each
 
+var wait: Ticker = null  # beside its second line while a rematch waits for the others
 var line: Label = null  # online: who is choosing a fighter, who has taken another (view/main.gd writes it)
 var men := {}  # player -> his FramePlayer here; view/main.gd gives them the colours they fought in
 var _figure: FramePlayer  # the winner's
@@ -158,6 +159,9 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	if online:
 		line = _small("", Tempest.CREAM, 128)
 		top.add_child(line)
+		wait = Ticker.new(Vector2(CloseView.X, 146))
+		wait.bare = true
+		top.add_child(wait)
 	elif not under.is_empty():
 		top.add_child(_small("\n".join(under), Tempest.CREAM, 128))
 	var score: Variant = extra.get("score")  # after a decider the first match's, as its rows
