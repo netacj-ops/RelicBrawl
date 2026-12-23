@@ -167,12 +167,13 @@ func test_a_broken_manifest_names_each_broken_strip() -> void:
 
 
 ## The move's hitbox windows as [first, last] frames, merged where they touch or overlap.
+## `own`: the blows of his own drawings: not the ancestor's, nor the Jarl's arms, which only catch before his axe comes down.
 static func _merged_windows(mv: Moves.Move, own := false) -> Array:
 	var out := []
 	for f in mv.len:
 		var on := false
 		for h in mv.hitboxes:
-			on = on or (f >= h.first and f <= h.last and not (own and h.ghost))
+			on = on or (f >= h.first and f <= h.last and not (own and (h.ghost or (mv.seize_blows and h.first < mv.hitboxes[0].first))))
 		if on and not out.is_empty() and out[-1][1] == f - 1:
 			out[-1][1] = f
 		elif on:

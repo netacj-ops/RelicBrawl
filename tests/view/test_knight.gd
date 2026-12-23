@@ -33,6 +33,8 @@ func _game(picks: Array) -> Node2D:
 ## "" when fighter i is drawn from the Knight's own strips this frame, else what is wrong.
 func _off(game: Node2D, i: int, what: String) -> String:
 	game._place(i)
+	if game.finisher.has(i):
+		return ""  # in pieces: the finishing blow draws him
 	var drawn: FramePlayer = game.frames[i]
 	if not drawn.visible or game.dolls[i].doll.visible:
 		return what + ": no drawing"
