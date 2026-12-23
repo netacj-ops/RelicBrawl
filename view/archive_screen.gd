@@ -8,10 +8,9 @@ const OTHERS: Array = [["Sound test", "res://view/sound_test.gd"], ["Replays", "
 
 
 func _init() -> void:
-	super("ARCHIVE")
+	super("ARCHIVE", "oldstones", "ronin")
 	row("Records", func() -> void: Menu.over(self, RecordsScreen.new(false)))
 	row("Feats", func() -> void: Menu.over(self, RecordsScreen.new(true)))
 	for other: Array in OTHERS:
 		if ResourceLoader.exists(other[1]):
 			row(other[0], func() -> void: Menu.over(self, load(other[1]).new()))
-	row("Back", back.emit)
