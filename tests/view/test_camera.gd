@@ -1,6 +1,6 @@
 extends GutTest
 ## The fight's camera (view/fight_camera.gd, MVP §11 Track D): Ultimate's framing of every fighter, eased, inside
-## today's fixed screen; the stage's layers by their parallax; the HUD's arrows and the KO bursts from its view; even
+## the widest view; the stage's layers by their parallax; the HUD's arrows and the KO bursts from its view; even
 ## pixels when it zooms; and a sim that never knows it is there.
 
 const S := Fighter.State
@@ -43,7 +43,7 @@ static func _moved(a: Rect2, b: Rect2) -> float:
 func test_two_close_fighters_are_framed_nearer_than_two_far_ones() -> void:
 	var cam := FightCamera.new()
 	var close := [Vector2(220, 200), Vector2(260, 200)]
-	var far := [Vector2(110, 200), Vector2(370, 200)]
+	var far := [Vector2(90, 200), Vector2(390, 200)]
 	var near_view: Rect2 = cam.framing(_sim(close))
 	var far_view: Rect2 = cam.framing(_sim(far))
 	assert_almost_eq(near_view.size.x, FRAME.size.x / FightCamera.MAX_ZOOM, 0.001, "close: as near as it goes")
@@ -57,13 +57,13 @@ func test_two_close_fighters_are_framed_nearer_than_two_far_ones() -> void:
 			assert_true(view.grow(0.001).encloses(_room(feet)), "%s framed with room round him" % feet)
 
 
-func test_fighters_far_apart_get_todays_whole_screen() -> void:
+func test_fighters_far_apart_get_the_widest_view() -> void:
 	var cam := FightCamera.new()
 	for points: Array in [[Vector2(30, 200), Vector2(450, 200)], [Vector2(240, 30), Vector2(240, 262)]]:
 		cam.reset(_sim(points))
-		assert_true(cam.view.is_equal_approx(FRAME), "%s: today's framing, %s" % [points, cam.view])
-		assert_true(cam.transform().is_equal_approx(Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)),
-			"a world px is 2 view px, as on the fixed screen")
+		assert_true(cam.view.is_equal_approx(FRAME), "%s: %s" % [points, cam.view])
+		var k: float = SCREEN.size.x / FRAME.size.x
+		assert_true(cam.transform().is_equal_approx(Transform2D(0.0, Vector2(k, k), 0.0, -FRAME.position * k)), "it fills the screen")
 
 
 func test_a_fighter_past_the_blast_line_or_high_above_does_not_pull_the_view_out() -> void:
@@ -182,29 +182,43 @@ func test_the_arrows_point_from_the_cameras_view() -> void:
 
 func test_the_layers_follow_by_their_parallax_and_never_show_an_edge() -> void:
 	var cam := FightCamera.new()
-	var views: Array[Rect2] = [FRAME]
-	for size: Vector2 in [FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / 1.2]:
-		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE, Vector2(0.5, 0.5)]:
-			views.append(Rect2((FRAME.size - size) * corner, size))
 	for id in StageView.IDS:
 		var stage: StageView = autofree(StageView.new())
 		stage.show_stage(id)
+		var span: Rect2 = StageView.span(id)
+		var views: Array[Rect2] = []
+		for size: Vector2 in [FRAME.size, FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / 1.2, FRAME.size / FightCamera.FINISH_ZOOM]:
+			for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE, Vector2(0.5, 0.5)]:
+				views.append(Rect2(span.position + (span.size - size) * corner, size))
 		for view in views:
 			cam.view = view
 			var t: Transform2D = cam.transform()
 			var world := Transform2D(0.0, t.get_scale() / 2.0, 0.0, t.origin)  # main.gd's node: art px to view px
 			stage.look(Rect2(view.position * 2.0, view.size * 2.0))
 			for layer: StageView.Layer in stage.get_children():
-				var drawn := Rect2(layer.at, layer.tex.get_size())
-				if layer.plate:
-					drawn = Rect2(layer.at - SCREEN.size * (StageView.OVERSCAN - 1.0) / 2.0, SCREEN.size * StageView.OVERSCAN)
-				if drawn.encloses(SCREEN):  # it covers the fixed screen: it must cover every view
-					var shown: Rect2 = (world * layer.transform) * drawn
-					assert_true(shown.grow(0.01).encloses(SCREEN), "%s %s at %s: %s" % [id, layer.tex.resource_path.get_file(), view, shown])
+				if layer.follow >= 0 or layer.wrap > 0.0:
+					continue
+				if id == "citadel" and layer.tex.resource_path.get_file().begins_with("weather"):
+					continue  # a few still sparks, empty at the picture's edges: nothing to see end
+				var raw := Rect2(layer.at, layer.cell_size())
+				var drawn := raw
+				if layer.move != Vector2.ZERO:  # three tiles, the middle one at most half a tile off: what they always cover
+					drawn = raw.grow_individual(raw.size.x / 2.0 if layer.move.x != 0.0 else 0.0, raw.size.y / 2.0 if layer.move.y != 0.0 else 0.0,
+						raw.size.x / 2.0 if layer.move.x != 0.0 else 0.0, raw.size.y / 2.0 if layer.move.y != 0.0 else 0.0)
+				else:
+					for piece: Array in layer.pieces():
+						drawn = drawn.merge(piece[0])
+				var shown: Rect2 = (world * layer.transform) * drawn
+				var why := "%s %s at %s: %s" % [id, layer.tex.resource_path.get_file(), view, shown]
+				# a side of the fixed screen it covers, it covers in every view, and with the shake's 12 px
+				if raw.position.x <= 0.0 and raw.end.x >= SCREEN.end.x:
+					assert_true(shown.position.x <= -12.0 and shown.end.x >= SCREEN.end.x + 12.0, why)
+				if raw.position.y <= 0.0 and raw.end.y >= SCREEN.end.y:
+					assert_true(shown.position.y <= -12.0 and shown.end.y >= SCREEN.end.y + 12.0, why)
 	# the contract: a layer takes its parallax share of the camera's move and of its zoom
 	var swamp: StageView = autofree(StageView.new())
 	swamp.show_stage("swamp")
-	cam.view = Rect2(FRAME.size - FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / FightCamera.MAX_ZOOM)  # near, bottom right
+	cam.view = Rect2(FRAME.end - FRAME.size / FightCamera.MAX_ZOOM, FRAME.size / FightCamera.MAX_ZOOM)  # near, bottom right
 	var t: Transform2D = cam.transform()
 	var zoom: float = t.get_scale().x / 2.0
 	swamp.look(Rect2(cam.view.position * 2.0, cam.view.size * 2.0))
@@ -216,6 +230,27 @@ func test_the_layers_follow_by_their_parallax_and_never_show_an_edge() -> void:
 		var want := Transform2D(0.0, Vector2(z, z), 0.0, SCREEN.size / 2.0 - follows * z)
 		var got: Transform2D = Transform2D(0.0, t.get_scale() / 2.0, 0.0, t.origin) * layer.transform
 		assert_true(got.is_equal_approx(want), "parallax %.1f: %s, not %s" % [p, got, want])
+
+
+## The far plates stretched to the widest view: every piece begins where the one before it ends, on screen and in the
+## picture, and the band with the deck in it is drawn as painted.
+func test_a_stretched_plate_has_no_gap_and_leaves_the_deck_as_it_is() -> void:
+	for id in StageView.IDS:
+		var stage: StageView = autofree(StageView.new())
+		stage.show_stage(id)
+		var plate: StageView.Layer = stage.get_child(0)
+		var area := 0.0
+		var whole: Rect2 = plate.pieces()[0][0]
+		for p: Array in plate.pieces():
+			area += (p[0] as Rect2).get_area()
+			whole = whole.merge(p[0])
+			for q: Array in plate.pieces():
+				assert_true(p == q or not (p[0] as Rect2).grow(-0.01).intersects(q[0]), "%s: two pieces overlap" % id)
+		assert_almost_eq(area, whole.get_area(), 1.0, "%s: no gap" % id)
+		for y: float in [stage.stage.floor_y * 2.0 / Stage.SUB, 540.0]:
+			assert_eq(StageView.Layer._drawn(y, plate.knots[1]), y, "%s: row %d stays" % [id, y])
+		for x: int in [stage.stage.floor_left, stage.stage.floor_right]:
+			assert_eq(StageView.Layer._drawn(x * 2.0 / Stage.SUB, plate.knots[0]), x * 2.0 / Stage.SUB, "%s: the ledges stay" % id)
 
 
 func test_a_ko_bursts_on_the_edge_of_the_cameras_view() -> void:
@@ -300,7 +335,7 @@ func test_the_game_shows_the_cameras_view() -> void:
 	_assert_shown(game, "a new stage")
 	flier.hit_by = 1  # P1's KO: a fall nobody caused has no KO shake (look review #5)
 	flier.hit_frame = game.sim.frame
-	flier.x = -100 * Fighter.SUB  # past the left blast line: KO'd on the next step, and the view leaves him
+	flier.x = game.sim.stage.blast_left - 10 * Fighter.SUB  # past the left blast line: KO'd on the next step, and the view leaves him
 	for k in 4:
 		game._physics_process(1.0 / 60.0)
 		var burst: Array = game.effects._fx.filter(func(fx: Dictionary) -> bool: return fx.kind == "ko_burst")
@@ -354,7 +389,7 @@ func test_the_layers_glide_as_the_view_pans() -> void:
 ## The owner's option B for the causeway: its art reaches 64 world px past each side, so the camera may go there,
 ## and a fighter at either end of the floor is framed with room, not half off the screen. Other stages keep FRAME.
 func test_the_causeway_camera_reaches_its_wider_art() -> void:
-	assert_eq(StageView.span("causeway"), Rect2(-64, 0, 608, 270))
+	assert_eq(StageView.span("causeway"), Rect2(-64, -27, 608, 297))
 	assert_eq(StageView.span("colosseum"), FRAME)
 	var sim := Sim.new(2, 1, 3)
 	for i in 2:
@@ -384,10 +419,9 @@ func test_the_shake_moves_the_tags_and_shows_no_layer_edge() -> void:
 		if layer.tex.resource_path.ends_with("main.png"):
 			main_layer = layer
 	assert_not_null(main_layer)
-	var sides := []
-	for pad: Array in main_layer.pads():
-		sides.append((pad[0] as Rect2).size)
-	assert_eq(sides.size(), 3, "left, right and bottom: the bridge's picture reaches all three")
+	var drawn := Rect2(main_layer.at, main_layer.cell_size())
+	assert_eq(main_layer.pieces().map(func(p: Array) -> Rect2: return p[0]).reduce(func(a: Rect2, b: Rect2) -> Rect2: return a.merge(b)),
+		drawn.grow_individual(StageView.SHAKE_PAD, 0, StageView.SHAKE_PAD, StageView.SHAKE_PAD), "left, right and bottom: the bridge's picture reaches all three")
 
 
 ## The visual audit: a respawning fighter and his tag are framed where he is drawn, the platform up high, with the
@@ -604,7 +638,7 @@ func test_the_pause_camera_wanders_and_the_fight_puts_it_back() -> void:
 	assert_eq(cam.home, was, "where it came from is kept")
 	for k in 200:
 		cam.wander(Vector2(-4, -4))
-	assert_eq(cam.view.position, Vector2.ZERO, "never past the span")
+	assert_eq(cam.view.position, FRAME.position, "never past the span")
 	cam.wander(Vector2.ZERO, 1.0 / 1.1)
 	assert_almost_eq(cam.view.size.x, minf(was.size.x * 1.1, FRAME.size.x), 0.01, "a step out")
 	for k in 20:

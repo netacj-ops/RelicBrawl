@@ -1,22 +1,22 @@
 class_name FightCamera
 extends RefCounted
 ## The fight's camera (MVP §11 Track D), after Ultimate's (docs/research/parity/08_match_camera.md N5): it keeps every
-## fighter on screen with room round him, zooms in when they are close, and eases toward that framing. Today's fixed
-## screen is the widest view and the camera's range, so it never shows past the stages' art or the blast lines (their
-## tuning ranges keep them off the screen). A fighter past the range is framed at its edge, as Melee clamps him; a
+## fighter on screen with room round him, zooms in when they are close, and eases toward that framing. FRAME is
+## the widest view and the camera's range: it never shows past the stages' art (view/stage_view.gd stretches it that far)
+## or the blast lines (tests/view/test_new_maps.gd). A fighter past the range is framed at its edge, as Melee clamps him; a
 ## respawning one at his respawn point, where his platform comes down (Melee's rule). View only: main.gd calls follow()
 ## after each sim step, and nothing the sim, the inputs or the online code read comes from here.
 
-const FRAME := Rect2(0, 0, 480, 270)  # world px: today's whole screen, the widest view
+const FRAME := Rect2(-24, -27, 528, 297)  # world px: the widest view, a tenth over the 480 x 270 the maps are painted for (the owner: "a little too zoomed in")
 const VIEW := Vector2(960, 540)  # the view's px
-const MAX_ZOOM := 1.5  # the nearest view is FRAME's size / this (ours: Ultimate's per-stage distances were not found)
-const ROOM := Rect2(-64, -64, 128, 120)  # world px round a fighter's centre that the camera frames (ours)
+const MAX_ZOOM := 1.375  # 384 px wide: the nearest view is FRAME's size / this (ours: Ultimate's per-stage distances were not found)
+const ROOM := Rect2(-80, -76, 160, 140)  # world px round a fighter's centre that the camera frames (ours)
 const BODY := Rect2(-24, -32, 48, 64)  # round his centre: the view widens fast to keep it in view (ours)
 const FOLLOW := 0.08  # each frame the view goes this share of the way to its framing (ours)
 const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look lasts: the launch is seen (ours)
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
-const FINISH_ZOOM := 2.0  # the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
+const FINISH_ZOOM := 2.2  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
 const FINISH_IN := 8  # frames the close-up takes to come in, eased (VFX_KO_SPEC_v2 §4.2)
 const FINISH_DIM := 0.30  # the stage's dim under the finish, Tempest.INK's share; 0.0: no dim (its one switch)
 const DIM_IN := 4  # frames the dim takes to come in, and to go

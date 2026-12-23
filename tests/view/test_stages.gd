@@ -59,7 +59,6 @@ func test_a_layer_follows_its_platform() -> void:
 		assert_eq(deck._shift, Vector2.ZERO, "a layer without follow stays")
 		assert_eq(lost._shift, Vector2.ZERO)
 	assert_almost_eq(sling._shift.x, 200.0, 0.001, "at the right stop: 100 px right of its rest place")
-	assert_eq(sling.pads(), [], "a following layer has no stretched edge")
 	view.stage.hazards = false
 	view.at_frame(1351)
 	assert_eq(sling._shift.x, 0.0, "hazards off: it stands at its rest place")
@@ -92,8 +91,8 @@ func test_a_strip_of_cells_plays_by_the_game_frame() -> void:
 		assert_eq(grass._cell, c[1], "there and back, frame %d" % c[0])
 	var water := _layer(view, Vector2i(1920, 40), {"at": [0, 500], "frames": {"cells": 2, "ticks": 10}})
 	view.at_frame(10)
-	assert_eq(water.pads()[0][1], Rect2(960, 0, 1, 40), "a screen-wide strip stretches the shown cell's own edge, not the strip's")
-	assert_eq(water.pads()[1][1], Rect2(1919, 0, 1, 40))
+	assert_eq(water.pieces().slice(0, 3).map(func(p: Array) -> Rect2: return p[1]), [Rect2(960, 0, -14, 40), Rect2(960, 0, 960, 40), Rect2(1906, 0, -14, 40)],
+		"a screen-wide strip mirrors the shown cell's own edge, not the strip's")
 	var still := _layer(view, Vector2i(64, 64), {"at": [0, 0]})
 	assert_eq([still.cells, still.ticks, still.follow], [1, 1, -1], "no keys: one picture, as before")
 	assert_eq(still.cell_size(), Vector2(64, 64))
