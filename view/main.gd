@@ -119,6 +119,7 @@ var decisive := Decisive.new()  # the rare last knockout into the screen (view/d
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
 var _here := 0  # how many others are in the online room
 var birds := BirdView.new()
+var ambience := Ambience.new()  # the map's wind, water or crickets
 var camera := FightCamera.new()
 var draw_size := DrawSize.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
@@ -306,6 +307,7 @@ func _ready() -> void:
 	birds.material = pixels
 	birds.texture_filter = TEXTURE_FILTER_LINEAR
 	add_child(birds)  # over the map, under every fighter (their z_index)
+	add_child(ambience)
 	_set_stage(stage_id)
 	for i in MAX_PLAYERS:
 		var doll := DollPlayer.new(WARRIOR)
@@ -916,6 +918,7 @@ func _set_stage(id: String) -> void:
 	stage_id = id
 	stage.show_stage(id)
 	birds.clear()  # the old map's, over a held fight
+	ambience.show_map(id)
 	camera.span = StageView.span(id)  # the causeway's art reaches 64 px past each side (the owner's option B)
 	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
 		drawn.set_light(StageView.info(id).get("light", {}))
@@ -1710,6 +1713,7 @@ func _after_step() -> void:
 	ko_show.heard(events, sim, _dress)
 	effects.moments.quiet = hud.muted or Training.on
 	effects.moments.heard(events, sim, stage_id, camera.confirmed)
+	ambience.step(events, hud.muted)
 	for e in birds.step(sim, events):
 		if BirdView.on:
 			effects._play("footstool", -8.0, int(e.player), e.at, 1.5)  # shortcut: the footstool's puff stands in until there is a feather sound
