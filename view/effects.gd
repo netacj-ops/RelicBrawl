@@ -48,7 +48,7 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
-const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk"]
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
@@ -152,6 +152,8 @@ const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/
 	"huscarl/dsmash": [Vector2(-8, -34), Vector2(-6, -61)],
 	"monk/fsmash": [Vector2(-56, -63), Vector2(16, -44)], "monk/usmash": [Vector2(18, -76), Vector2(18, -39)],
 	"monk/dsmash": [Vector2(-32, -18), Vector2(39, -18)],
+	"shinobi/fsmash": [Vector2(53, -128), Vector2(69, -111)], "shinobi/usmash": [Vector2(18, -64), Vector2(24, -44)],
+	"shinobi/dsmash": [Vector2(84, -87), Vector2(101, -51)],
 	"gladiator/fsmash": [Vector2(-35, -81), Vector2(-27, -77)], "gladiator/usmash": [Vector2(-31, -34), Vector2(-23, -36)],
 	"gladiator/dsmash": [Vector2(-18, -46), Vector2(-16, -53)],
 	"ronin/fsmash": [Vector2(-32, -106), Vector2(-18, -90)], "ronin/usmash": [Vector2(1, -92), Vector2(-1, -70)],
