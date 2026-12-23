@@ -677,8 +677,9 @@ func _resolve_clanks() -> void:
 			var dt := 0
 			var la := 0  # the hitlag multiplier of that box
 			var lt := 0
+			var theirs := hitboxes(t)  # once, not once for each of a's boxes
 			for ha in hitboxes(a):
-				for ht in hitboxes(t):
+				for ht in theirs:
 					var ba: Moves.Hitbox = fm.hitboxes[ha[5]]
 					var bt: Moves.Hitbox = gm.hitboxes[ht[5]]
 					if ba.apart or bt.apart or not Combat.touches(ha, ht):
@@ -934,9 +935,10 @@ func _footstool(a: int, t: int) -> void:
 func _find_hits() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for a in fighters.size():
-		var own := hitboxes(a)
-		if not own.is_empty():
-			_find_hits_of(a, own, false, out)
+		if fighters[a].move >= 0 and fighters[a].attacking():  # else hitboxes() has none: no empty list made for it
+			var own := hitboxes(a)
+			if not own.is_empty():
+				_find_hits_of(a, own, false, out)
 		if fighters[a].shot != 0:
 			_find_hits_of(a, shot_boxes(a), true, out)
 	return out
@@ -950,6 +952,8 @@ func _hit_birds() -> void:
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
 		for thrown: bool in [false, true]:
+			if (f.shot == 0) if thrown else (f.move < 0 or not f.attacking()):  # neither list would hold a box
+				continue
 			var boxes: Array[PackedInt32Array] = shot_boxes(a) if thrown else hitboxes(a)
 			if boxes.is_empty():
 				continue
