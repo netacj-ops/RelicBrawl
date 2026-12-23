@@ -144,6 +144,7 @@ class Move:
 	var edge := -1               # specials: at the end of a floor without ledges, the climb a ledge would have been
 	var seize := NONE            # specials: it catches a fighter as a grab does, in seize_box: [x, y, x2, y2, r] px
 	var seize_box := PackedInt32Array()
+	var seize_air := PackedInt32Array()  # the same off the ground; empty: seize_box
 	var seize_go := -1           # the special he goes on to, holding him
 	var seize_marked := false    # it catches only whom hit_mask names: the one whose blow the counter took
 	var seize_damage := 0        # tenths of a %
@@ -650,6 +651,11 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			for field: String in ["x", "y", "x2", "y2"]:
 				mv.seize_box.append(_num(s, field, -100, 100, at + ", seize", errors))
 			mv.seize_box.append(_num(s, "r", 1, 40, at + ", seize", errors))
+			if s.has("air"):
+				if typeof(s["air"]) != TYPE_ARRAY or s["air"].size() != 5 or not s["air"].all(func(v: Variant) -> bool: return Tuning._whole(v)) or int(s["air"][4]) < 1:
+					errors.append("%s, seize: \"air\" must be [x, y, x2, y2, r] in whole numbers." % at)
+				else:
+					mv.seize_air = PackedInt32Array(s["air"])
 		mv.seize_go = _special_id(s, "go", at + ", seize", errors, all)
 		if s.has("damage"):
 			mv.seize_damage = _num(s, "damage", 0, 300, at + ", seize", errors)

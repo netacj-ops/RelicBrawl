@@ -945,6 +945,8 @@ func _find_hits() -> Array[Dictionary]:
 ## Who strikes a bird this step (core/birds.gd), for the view only. A blow that stays out tells it every frame: which
 ## was the first is the view's to keep, since nothing of a bird is saved.
 func _hit_birds() -> void:
+	if not Birds.KINDS.has(stage.id):
+		return
 	var birds: Array[PackedInt32Array] = []
 	var asked := false  # most steps nobody has a box out: then the birds' places are not worked out at all
 	for a in fighters.size():
@@ -1341,6 +1343,8 @@ func _find_grabs() -> Array[int]:
 ## blow is: the axe head on its way up hooks whom it meets, instead of hitting him.
 static func _seize_box(f: Fighter) -> PackedInt32Array:
 	var b: PackedInt32Array = f._now().seize_box
+	if f.ground < 0 and not f._now().seize_air.is_empty():
+		b = f._now().seize_air
 	for h in f._now().hitboxes:
 		if h.id == 0 and f.state_frame >= h.first and f.state_frame <= h.last:
 			b = PackedInt32Array([h.x, h.y, h.x2, h.y2, h.r])
@@ -1713,7 +1717,10 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 			py = qy
 			qx = sx
 			qy = sy
-		if maxi(maxi(absi(px - ax), absi(py - ay)), maxi(absi(qx - bx), absi(qy - by))) <= SWEEP_LINE:
+		var tx: int = f.x - f._x0  # his own way does not count against the blade's
+		var ty: int = f.y - f._y0
+		if (maxi(maxi(absi(px + tx - ax), absi(py + ty - ay)), maxi(absi(qx + tx - bx), absi(qy + ty - by))) <= SWEEP_LINE
+				and absi(tx) <= SWEEP_MAX and absi(ty) <= SWEEP_MAX):
 			out.append(PackedInt32Array([px, py, ax, ay, h.r * Fighter.SUB, n]))
 			out.append(PackedInt32Array([qx, qy, bx, by, h.r * Fighter.SUB, n]))
 	return out

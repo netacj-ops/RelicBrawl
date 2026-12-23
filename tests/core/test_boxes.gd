@@ -10,10 +10,32 @@ func _tiny() -> Dictionary:
 			{"hurt": [[1, -30, 2, -50, 0], [3, -10, 1, -30, 1]], "box": [-13, -64, 16, 2], "blade": [10, -40, 60, -42], "sweep": [[10, -40, 50, -70]]}]}}}
 
 
-## The fighters with baked boxes. shortcut: tools/art/boxes/bake.py bakes from small strips (the Knight's are in its strips/)
-## and finds one blade, not the Warchief's two axes; only the F1 picture reads these files, so teach it when the sim starts to.
+## The fighters baked by tools/art/boxes/bake.py, with a blade; the others (tools/art/boxes/bodies.py) have bodies only.
 func _baked() -> Array:
-	return ["gladiator", "knight", "ronin"]
+	return ["gladiator", "ronin"]
+
+
+## Every drawing the sim can ask for has a body, on the timing of his strips, and a corner where the picture has one.
+func test_the_bodies_follow_the_strips() -> void:
+	for who in ["chief", "huscarl", "knight", "monk", "shinobi"]:
+		var b := Boxes.from_file(who)
+		assert_eq(b.errors, PackedStringArray(), who)
+		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
+		var bad := PackedStringArray()
+		for anim: String in b.anims:
+			var a: Boxes.Anim = b.anims[anim]
+			var e: Dictionary = man.anims[anim]
+			if a.length != int(e.len) or a.corner.is_empty() == e.has("corner"):
+				bad.append(anim)
+			if not a.steady:
+				for t in a.length + 3:
+					if b.cell(anim, t) != FramePlayer.frame_at(e, t):
+						bad.append("%s frame %d" % [anim, t])
+						break
+		for anim: String in Moves.NAMES + PackedStringArray(["idle", "walk", "run", "jump", "fall", "crouch", "shield", "hit", "tumble", "knockdown", "getup", "ledge_hang", "grab", "held"]):
+			if man.anims.has(anim) and not b.has(anim):
+				bad.append("%s is not baked" % anim)
+		assert_true(bad.is_empty(), "%s, bake again (tools/art/boxes/bodies.py): %s" % [who, ", ".join(bad)])
 
 
 func test_every_fighter_has_a_boxes_file_that_loads() -> void:
@@ -49,7 +71,7 @@ func test_a_bad_file_loads_as_no_boxes() -> void:
 	d.anims.jab1.cells[0].hurt[0][4] = 3
 	cases.append([d, "part"])
 	d = _tiny()
-	d.version = 2
+	d.version = 3
 	cases.append([d, "version"])
 	d = _tiny()
 	d.anims.jab1.at = [0, 6]

@@ -318,7 +318,7 @@ func _grab_holds() -> bool:
 func _stool() -> int:
 	var g: Fighter = sim.fighters[1]
 	var top: int = g.y
-	for hurt in g.hurtboxes():
+	for hurt in g.column():
 		top = mini(top, mini(hurt[1], hurt[3]) - hurt[4])
 	var f: Fighter = sim.fighters[0]
 	f.x = g.x
