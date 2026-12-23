@@ -664,6 +664,31 @@ func test_a_returning_guest_is_not_dropped_for_his_old_silence() -> void:
 	back.close()
 
 
+## The 4-player lag hunt (23 Dec): every game waits for the slowest and nobody could tell whose laptop it was.
+func test_the_others_read_whose_computer_is_slow_and_he_reads_that_it_is_his() -> void:
+	_open(3)
+	_run(60)
+	_games[0].confirm()
+	_run(30)
+	assert_eq(_games[2].me, 2)
+	for t in 900:  # seat 2's page manages 3 ticks of every 4: 45 a second
+		LoopbackTransport.step(_hub)
+		for g in _games:
+			if g.over == "" and (g != _games[2] or t % 4 != 3):
+				g.tick(Bot.think(g.session.sim, g.me, Bot.Mode.FIGHT))
+	for g in _games.slice(0, 2):
+		assert_eq(g.over, "", "seat %d plays on" % g.net.me)
+		assert_eq(g.slow, "P3's computer is running slow", "seat %d" % g.net.me)
+	assert_eq(_games[2].slow, "", "he runs ahead of nobody")
+	for t in NetGame.SLOW_TICKS + 1:
+		_games[2].note_fps(40.0)
+	_games[2]._note_slow(-1)
+	assert_eq(_games[2].slow, NetGame.SLOW_ME, "his own slow frames tell him")
+	_run(600)  # he keeps up again
+	for g in _games.slice(0, 2):
+		assert_eq(g.slow, "", "seat %d: the line is gone" % g.net.me)
+
+
 ## Decision 165: the host sets the input delay; every peer's session takes it, whatever the ping says.
 func test_the_host_sets_the_input_delay() -> void:
 	_open(2)

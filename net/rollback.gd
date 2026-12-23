@@ -26,6 +26,7 @@ var sim: Sim
 var local: int  # the player this peer plays
 var delay: int  # input delay in frames
 var match_id := 1  # every packet's first byte: a packet from the match before a rematch is dropped
+var waits_for := -1  # the player this peer runs ahead of and slows for (the time sync), -1 = nobody
 var stalled := false  # the last tick() did not step: the wait at MAX_ROLLBACK, or the time sync
 var rollbacks := 0  # how many times it rolled back
 var last_rollback := 0  # frames re-stepped by the newest rollback
@@ -170,9 +171,13 @@ func _add_remote(p: int, f: int, input: int) -> void:
 ## of us. 0 = not ahead. A slow device (50 Hz against 60) keeps it up, so the wait grows with it (the audit's #21).
 func _lead() -> int:
 	var lead := 0
+	waits_for = -1
 	for p in _known.size():
 		if p != local and _bot_from[p] < 0 and _their_frame[p] > 0:
-			lead = maxi(lead, ((sim.frame - _known[p]) - _their_lag[p]) / 2)
+			var ahead: int = ((sim.frame - _known[p]) - _their_lag[p]) / 2
+			if ahead > lead:
+				lead = ahead
+				waits_for = p
 	return lead
 
 

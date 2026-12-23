@@ -12,6 +12,9 @@ const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped
 const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
 const TIME_MAX := 60 * 3600  # the longest time limit (MatchRules.time): an hour
 const TAIL := 40  # a dropped player's last inputs passed around, far more than peers can differ by
+const SLOW_TICKS := 120  # ticks (2 s) of running ahead of one player before the others read that his computer is slow
+const SLOW_FPS := 50.0
+const SLOW_ME := "Your computer is running slow: close other tabs, plug it in"
 ## Physics ticks one frame may run to catch up, online (Godot's default is 8). A 4-player rollback can take most of
 ## a frame (the audit's #22); 8 of them in one frame on the single-threaded web build make that frame so long that
 ## the next is due at once, and the page never gets to its network messages. A late game waits for the others
@@ -55,6 +58,7 @@ var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting);
 var room_delay := ""  # a guest's lobby: the room's input delay as the host last told it, "2 frames (set by host)"
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
 var choosing := false  ## this player has the fighter select open after a match; set with choose()
+var slow := ""  # in a match: "<name>'s computer is running slow", or that this one is; else empty. Each game works it out itself
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
 var _tuning: Tuning
 var _moves: Moves
@@ -94,6 +98,7 @@ var _ticks := 0
 var _slowest := 0  # the longest session tick since the last NET line, in usec (re-stepped frames included)
 var _since: Dictionary = {}  # the host's lobby: seat still connecting -> since when, ms
 var _reopened := false  # the match is decided and the room takes players again, for the rematch (decision 167)
+var _behind: Dictionary = {}  # player -> ticks (with a slow decay) this game has run ahead of him; -1: this game's own slow frames
 var _stood_at := 0  # when this game last came back from standing still for over TIMEOUT_MS (a hidden tab), ms
 
 
@@ -387,6 +392,7 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 	var began: int = Time.get_ticks_usec()
 	var stepped: bool = session.tick(local_input)
 	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
+	_note_slow(session.waits_for)
 	for seat in _live():
 		net.send(seat, session.make_packet(_seats.find(seat)))
 	if stepped and session.sim.frame % 300 == 0:  # a line every 5 s for bug reports: every player's lines must agree
@@ -540,6 +546,30 @@ func _say_waiting(others: PackedInt32Array) -> void:
 			var left: int = ceili((TIMEOUT_MS - silence) / 1000.0)
 			waiting = "Waiting for %s, %s in %d" % [name_of(_seats.find(seat)), "CPU takes over" if _live().size() > 1 else
 				"the match ends", maxi(left, 1)]
+
+
+## Who holds the match up (the 4-player lag hunt, 23 Dec: every game waits for the slowest, and nobody could tell whose
+## laptop it was). `ahead_of`: the player this game ran ahead of on this tick, -1 = nobody. A hitch is short and says
+## nothing; SLOW_TICKS of it within a few seconds names him, and the line goes a second or two after he keeps up again.
+func _note_slow(ahead_of: int) -> void:
+	for p: int in _behind.keys():
+		if p != ahead_of and p >= 0:
+			_behind[p] = maxi(_behind[p] - 1, 0)
+	if ahead_of >= 0:
+		_behind[ahead_of] = mini(_behind.get(ahead_of, 0) + 2, SLOW_TICKS * 2)
+	slow = ""
+	if _behind.get(-1, 0) >= SLOW_TICKS:
+		slow = SLOW_ME
+		return
+	for p: int in _behind:
+		if p >= 0 and _behind[p] >= SLOW_TICKS and not is_bot(p):
+			slow = "%s's computer is running slow" % name_of(p)
+			return
+
+
+## The view's drawn frames a second, once a tick: a page under SLOW_FPS for SLOW_TICKS is told it is the slow one.
+func note_fps(fps: float) -> void:
+	_behind[-1] = clampi(_behind.get(-1, 0) + (1 if fps < SLOW_FPS else -1), 0, SLOW_TICKS * 2)
 
 
 ## A link's round trip for the lobby: "ping 40 ms, good" (good to 50 ms, fair to 110, then slow: Rollback.delay_for's steps).
@@ -711,6 +741,8 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_forget_choice()
 	_reopened = false
 	waiting = ""
+	slow = ""
+	_behind.clear()
 	_began = Time.get_ticks_msec()
 	net.lock()  # every player's game: from here its own links say who left, not the room
 	print("NET seat %d stage %s fighters %s" % [net.me, stage_id, ",".join(picks)])

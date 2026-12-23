@@ -980,6 +980,10 @@ func _net_tick() -> void:
 	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
 	hud.corner += "" if s == null or not Hud.dev else "   ping %s ms   rollback %d   delay %d%s%s" % [net.ping_ms if net.ping_ms >= 0 else "?",
 		s.last_rollback, s.delay, "   " + net.net.route if net.net.route != "" else "", "   waiting" if s.stalled else ""]
+	if s != null:
+		net.note_fps(Engine.get_frames_per_second())
+		if net.slow != "" and net.over == "" and sim.winner() == -1:
+			hud.corner += "   " + net.slow  # small, beside the room's code: whose computer holds the match up
 	_stalled = _stalled + 1 if s != null and s.stalled else 0
 	if sim.start_left <= VERSUS_OFF or _stalled >= WAIT_FRAMES or net.over != "":
 		_close_versus()  # in time for the fight, and off a message the players must read
