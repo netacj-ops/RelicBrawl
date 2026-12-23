@@ -71,10 +71,11 @@ static var _loaded := false
 static var _far := {}  # fighter -> _limits()
 static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
 
+static var _art := {}  # file -> picture: about 1 MB for all fighters, kept
 var fx: Effects
 var _blow: Dictionary = {}  # the last heavy blow on a last life: {who, by, f, across, torn, next: the state to read next}
 var _burst_at := -1  # the frame of this match's burst, kept after the show for wait()
-var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, face, node, done, flown, clock, chunks, bits, drops, sprays, marks, pool}
+var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, face, node, done, flown, clock, chunks, bits, drops, sprays, marks}
 var _shown := 0  # frames since it opened, as last placed
 var _grip := -1  # frames into the freeze of a blow that may be one, -1: none
 var _hushed := -1  # the blow whose freeze was heard
@@ -123,6 +124,19 @@ static func drawn() -> Dictionary:
 	if _man.is_empty() and FileAccess.file_exists(PATH + "finish.json"):
 		_man = JSON.parse_string(FileAccess.get_file_as_string(PATH + "finish.json"))
 	return _man
+
+
+## Reads the next of fighter `who`'s pictures not read yet and keeps it, one a call as FramePlayer.warm_next(); false once none is left.
+static func warm_next(who: String) -> bool:
+	if not drawn().has(who):
+		return false
+	var own: Dictionary = drawn()[who]
+	for file: String in [own.file] + own.get("bits", []).map(func(c: Array) -> String: return c[0]):
+		if not _art.has(file):
+			_art[file] = load(PATH + file)
+			Transition.read(_art[file])
+			return true
+	return false
 
 
 ## A smash, a dair or a HEAVY special, by the move's strongest part (a held one's: at full charge). A slam's launch is a "throw".
@@ -514,12 +528,11 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 		for key: String in ["ambient_strength", "rim_strength", "shade", "contact", "feet_dark", "zoom"]:
 			(_top.material as ShaderMaterial).set_shader_parameter(key, 0.0)
 		(_top.material as ShaderMaterial).set_shader_parameter("exposure", 1.0)
-	var art := {}  # held here: a picture only drawn from is freed at once
-	for c: Array in own.get("bits", []):
-		art[c[0]] = load(PATH + String(c[0]))
+	while warm_next(fx._kind(_blow.who)):  # read before the countdown (main.gd _warm_next): nothing is left here
+		pass
 	_top.z_index = Doll.Z_SPAN * 5
-	_show = _blow.merged({art = art, open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
-		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, clock = 0.0, chunks = [], bits = [], drops = [], sprays = [], marks = [], pool = -1.0, jets = []})
+	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
+		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, clock = 0.0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []})
 
 
 ## True while main.gd leaves fighter i as last drawn: held on the blow, the cut not open yet.
@@ -573,7 +586,7 @@ func _cues(sim: Sim) -> void:
 			s.at.y = sim.stage.surface_y(s.flat) / float(Fighter.SUB)
 			at = s.at
 			_sound("finish_squash", {"body_fall": 4.0}, at)
-			_crushed()
+			_crushed(sim)
 		elif not s.torn:
 			_sound("finish_cut", {}, at)
 		if boss == null:  # it ducks every other sound
@@ -612,10 +625,11 @@ func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1) -> void:
 
 
 ## Under the weapon the blood shoots out low to both sides, and the floor round him takes it.
-func _crushed() -> void:
+func _crushed(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
-	_show.pool = 0.0
+	for k: int in [0, -1, 1]:  # these run together into one wide puddle
+		_mark(sim, _show.at + Vector2(13.0 * k, 0), 2.0 * k, true, _show.seed + k)
 	_spray("gore_crown", _show.at, 0.0, 0.0)
 	for way: float in [-0.1, PI + 0.1, -0.4, PI + 0.4]:
 		_spray("gore_spray", _show.at + Vector2(cos(way) * 14.0, -3.0), way, absf(sin(way)) * 3.0)
@@ -690,15 +704,24 @@ func _spray(sheet: String, at: Vector2, angle: float, late: float, chunk := -1) 
 
 func _drop(at: Vector2, v: Vector2, k: int) -> void:
 	if _show.drops.size() < (MOST_DROPS if boss == null else FEW_DROPS):
-		_show.drops.append({at = at, v = v, some = k, age = 0.0, down = false})
+		_show.drops.append({at = at, v = v, some = k, age = 0.0, down = false, off = FloorBlood.deep(fx.stage.id if fx.stage != null else "", k)})
 
 
-## A spot that stays: on the main floor for good (FloorBlood), on another surface with this show.
-func _mark(sim: Sim, at: Vector2, sheet: String, k: int, v := Vector2.ZERO) -> void:
-	if floor_blood != null and absf(at.y - sim.stage.floor_y / float(Fighter.SUB)) < 1.0:
-		floor_blood.stain(sim.stage, fx.sheets, at, sheet, k, v)
-	elif _show.marks.size() < MOST_MARKS:
-		_show.marks.append({at = at, sheet = sheet, k = k})
+## A puddle: on the main floor for good, `off` art px before its line (FloorBlood); on a thin platform a small one, with this show.
+func _mark(sim: Sim, at: Vector2, off: float, big: bool, some: int) -> void:
+	if _on_floor(sim, at):
+		if floor_blood != null:
+			floor_blood.stain(sim.stage, fx.sheets, at, off, big, some)
+		return
+	for k in sim.stage.platforms.size():
+		var p: Vector3i = sim.stage.platforms[k]
+		if absf(at.y - p.z / float(Fighter.SUB)) < 1.0 and k != Stage.MOVING.get(sim.stage.id, -1) and _show.marks.size() < MOST_MARKS:
+			_show.marks.append({at = Vector2(clampf(at.x, p.x / float(Fighter.SUB) + 7.0, p.y / float(Fighter.SUB) - 7.0), at.y), k = FloorBlood.pick(fx.sheets.gore_puddles, false, some, 5)})
+			return
+
+
+func _on_floor(sim: Sim, at: Vector2) -> bool:
+	return absf(at.y - sim.stage.floor_y / float(Fighter.SUB)) < 1.0
 
 
 ## The floor's dust, in its own colour and on the fighters' pixel size: the ring before it left out.
@@ -787,7 +810,7 @@ func _landed(sim: Sim, c: Dictionary, low: float) -> void:
 		return
 	_dust(foot + Vector2(-8, 0), -1.0)
 	_dust(foot + Vector2(8, 0), 1.0, 2.0)
-	_mark(sim, foot, "gore_pool", int(c.v.x > 0.0))
+	_mark(sim, foot, 1.0, true, _show.seed + _show.chunks.find(c))
 	_jolt([1, 1, 4], Vector2.DOWN)
 	if c.stick != INF:
 		_sound("finish_weapon", {"metal_ring": -8.0}, foot)
@@ -801,8 +824,10 @@ func _drip(sim: Sim, dt: float) -> void:
 		if not d.down and _moved(sim, d, 0.0, dt):
 			d.down = true
 			d.age = 60.0
+			if not _on_floor(sim, d.at):
+				d.off = 0.0
 		elif d.down and d.age >= 60.0 + SPLASH:
-			_mark(sim, d.at, "gore_splash", int(d.some) * 7 % 4, d.v)
+			_mark(sim, d.at, d.off, false, d.some)
 	_show.drops = _show.drops.filter(func(d: Dictionary) -> bool: return d.age < (60.0 + SPLASH if d.down else 60.0))
 
 
@@ -865,7 +890,7 @@ func place(sim: Sim) -> void:
 func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at: Vector2, turn: float, size := Vector2.ONE) -> void:
 	var own: Dictionary = _show.own
 	var body: Sprite2D = node.body
-	body.texture = load(PATH + String(own.file))
+	body.texture = _art[own.file]
 	body.region_enabled = true
 	body.region_rect = Rect2(c[0], c[1], c[2], c[3])
 	body.offset = -hold
@@ -880,23 +905,14 @@ func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at:
 	node.position = at * 2.0
 
 
-## The floor's blood, on the fighters' own pixel size as all of it: the spots and smears that stay, the crushed one's pool spreading.
+## The puddles on the thin platforms, on the fighters' own pixel size as all the blood.
 func _draw_floor() -> void:
 	if _show.is_empty():
 		return
-	if _show.pool >= 0.0:  # the crown's last drawing, its lowest rows, wider and wider
-		var s: Dictionary = fx.sheets.gore_crown
-		var wide: float = roundf(lerpf(20.0, s.cell.x, smoothstep(0.0, 40.0, _show.clock + _shown * 0.2)))
-		_cut_out(_under, s, Rect2((s.frames - 1) * s.cell.x + s.anchor.x - wide / 2.0, s.anchor.y - 1.0, wide, s.cell.y - s.anchor.y + 1.0), _show.at, Vector2(wide / 2.0, 1.0))
+	var s: Dictionary = fx.sheets.gore_puddles
 	for m: Dictionary in _show.marks:
-		var s: Dictionary = fx.sheets[m.sheet]
-		var tall: float = 4.0 if m.sheet == "gore_pool" else 2.0
-		_cut_out(_under, s, Rect2(m.k * s.cell.x, s.cell.y - tall - 1.0, s.cell.x, tall), m.at, Vector2(s.anchor.x, tall - 1.0))
-
-
-func _cut_out(canvas: Node2D, s: Dictionary, from: Rect2, at: Vector2, hold: Vector2) -> void:
-	canvas.draw_set_transform((at * 2.0).round(), 0.0, Vector2(TEXEL, TEXEL))
-	canvas.draw_texture_rect_region(s.tex, Rect2(-hold, from.size), from)
+		_under.draw_set_transform((m.at * 2.0).round(), 0.0, Vector2(TEXEL, TEXEL))
+		_under.draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(m.k, FloorBlood.STEPS - 1) * s.cell, s.cell))
 
 
 ## What flies: the small bones and scraps, the strands, the fine drops and the mist, the drops (their cells go from short to
@@ -915,7 +931,7 @@ func _draw_air() -> void:
 		var c: Array = b.cell
 		var size := Vector2(c[3], c[4])
 		_top.draw_set_transform((b.at * 2.0).round(), deg_to_rad(snappedf(b.turn, 30.0)), Vector2(TEXEL, TEXEL))
-		_top.draw_texture_rect_region(_show.art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size))
+		_top.draw_texture_rect_region(_art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size))
 	for spray: Dictionary in _show.sprays:
 		one = spray
 		var s: Dictionary = fx.sheets[one.sheet]
@@ -926,7 +942,7 @@ func _draw_air() -> void:
 		var s: Dictionary = fx.sheets.gore_splash if d.down else fx.sheets.gore_drops
 		var most: int = s.frames - 1
 		var fast: int = int(d.v.length() / 9.0 * most) + (int(d.some) * 5) % 3 - 1
-		_blood(s, int(d.some) * 7 % s.frames if d.down else clampi(fast, 0, most), d.at, 0.0 if d.down else snappedf(d.v.angle() + LEAN, PI / 12.0))
+		_blood(s, int(d.some) * 7 % s.frames if d.down else clampi(fast, 0, most), d.at + Vector2(0, d.off / 2.0 * minf(d.age / 20.0, 1.0)), 0.0 if d.down else snappedf(d.v.angle() + LEAN, PI / 12.0))
 
 
 func _blood(s: Dictionary, k: int, at: Vector2, angle: float, flip := 1.0, tint := Color.WHITE) -> void:

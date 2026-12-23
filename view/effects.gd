@@ -319,7 +319,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			continue
 		Transition.read(tex)
 		out[fx_name] = {tex = tex, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
-			ticks = int(e.get("ticks", 1)), anchor = Vector2(e.anchor[0], e.anchor[1]),
+			ticks = int(e.get("ticks", 1)), anchor = Vector2(e.anchor[0], e.anchor[1]), sizes = e.get("sizes", []),
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
 			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx

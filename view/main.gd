@@ -1160,7 +1160,7 @@ func _warm_some() -> void:
 
 func _warm_next() -> bool:
 	for fighter in _warming:
-		if FramePlayer.warm_next(fighter) or _read_one(_extras(fighter), _ahead):
+		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or _read_one(_extras(fighter), _ahead):
 			return true
 	return effects.sound.warm_next()
 
