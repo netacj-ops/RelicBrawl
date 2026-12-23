@@ -2,6 +2,7 @@
 
   python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi]     bake and write
   python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
+  python tools/art/boxes/bodies.py knight --fix                            only lay the hand corrections over the baked file
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
 
 Head, trunk, arms and legs count; weapons, cloak, feather crown and loose cloth do not. A drawing is brought to the size it is
@@ -196,6 +197,15 @@ def names(who, man):
     return [n for n in man["anims"] if n in want]
 
 
+def grounded(name, rows):
+    """Standing, walking and running, his striding feet are body nowhere for half the time: one leg down to the ground, for the low blows."""
+    low = max(rows, key=lambda r: max(r[1], r[3]) + r[4])
+    if name in ("idle", "walk", "run") and max(low[1], low[3]) + low[4] < -2:
+        x, y = max((low[1], low[0]), (low[3], low[2]))[::-1]
+        rows = rows + [[int(x), int(y), int(x), -5, 5]]
+    return rows
+
+
 def bake(who, only=()):
     art = Art(who)
     fixp = Path(__file__).parent / "fix" / f"{who}_body.json"
@@ -211,7 +221,7 @@ def bake(who, only=()):
             time = np.diff(a["at"] + [a["len"]])
             share = sum(m * float(t) for m, t in zip(masks, time)) / sum(time)
             m = biggest(ndimage.binary_opening(share >= STEADY[name], disk(2)))
-            cells = [fit(m, OPEN.get(who, 3.0))]
+            cells = [grounded(name, fit(m, OPEN.get(who, 3.0)))]
         else:
             cells = [fit(m, OPEN.get(who, 3.0)) for m in masks]
         cells = [own.get(str(i), c) for i, c in enumerate(cells)]
@@ -277,6 +287,13 @@ if __name__ == "__main__":
     if "--sheet" in args:
         k = args.index("--sheet")
         sheet(args[0], json.loads((ROOT / f"content/boxes/{args[0]}.json").read_text("utf-8")), args[k + 1], args[k + 2:])
+    elif "--fix" in args:
+        path = ROOT / f"content/boxes/{args[0]}.json"
+        side = json.loads(path.read_text("utf-8"))
+        for name, own in json.loads((Path(__file__).parent / f"fix/{args[0]}_body.json").read_text("utf-8")).items():
+            for i, rows in own.items():
+                side["anims"][name]["cells"][int(i)] = rows
+        path.write_text(dumps(side), "utf-8", newline="\n")
     elif "--only" in args:
         path = ROOT / f"content/boxes/{args[0]}.json"
         side = json.loads(path.read_text("utf-8"))
