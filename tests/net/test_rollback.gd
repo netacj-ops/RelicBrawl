@@ -458,6 +458,22 @@ func test_a_remote_fighter_corrected_in_a_calm_state_eases_over_three_frames() -
 	assert_eq(r.ease_offset(0), Vector2i.ZERO, "this player's own fighter is never eased")
 
 
+## A dash guessed as standing puts him some 24 px off: he is drawn no more than 8 px from where he can be hit.
+func test_a_long_correction_is_drawn_near() -> void:
+	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
+	var dash: int = InputFrame.pack(0, -127, 0)
+	for f in 80:
+		r._add_remote(1, f, N)
+		r.tick(N)
+	for f in 6:
+		r.tick(N)
+	for f in range(80, 87):
+		r._add_remote(1, f, dash)
+	r.tick(N)
+	assert_true(r.sim.fighters[1].state in Rollback.EASE_STATES, "a calm state: %d" % r.sim.fighters[1].state)
+	assert_eq(r.ease_offset(1), Vector2i(8 * Fighter.SUB, 0))
+
+
 ## A correction that leaves him rolling (a shield and a tilt, guessed standing) snaps: easing a dodge would lie
 ## about where he can be hit.
 func test_a_correction_into_a_dodge_is_not_eased() -> void:

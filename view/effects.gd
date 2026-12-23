@@ -1014,6 +1014,8 @@ func _blows(key: String, mv: Moves.Move) -> Array:
 			if h.ghost:
 				ghosts[h.first - 1] = true
 				continue
+			if mv.seize_blows and h.first < mv.hitboxes[0].first:
+				continue  # his body in the leap: the swish is the axe's
 			if h.first > last + 1:
 				his[h.first - 1] = true
 			last = maxi(last, h.last)

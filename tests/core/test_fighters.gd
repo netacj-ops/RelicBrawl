@@ -84,7 +84,10 @@ func test_his_jab_swings_his_own_hitboxes() -> void:
 	for i in 12:
 		sim.step(PackedInt32Array([N, N]))
 		for p in 2:
-			seen[p] = maxi(seen[p], sim.hitboxes(p).size())
+			var out := {}  # by id: one that changes its place also has the ways of its two ends
+			for b in sim.hitboxes(p):
+				out[sim.fighters[p]._now().hitboxes[b[5]].id] = true
+			seen[p] = maxi(seen[p], out.size())
 	for p in 2:  # one box a hit id at a time: a box that follows the drawn blade is one entry a drawing
 		var ids := {}
 		for h: Moves.Hitbox in sim.fighters[p]._moves.get_move(Moves.id_of("jab1")).hitboxes:

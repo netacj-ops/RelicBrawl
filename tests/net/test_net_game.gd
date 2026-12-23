@@ -862,6 +862,17 @@ func test_the_ping_is_the_lowest_of_the_last_eight() -> void:
 	NetGame.lowest_ping = true
 
 
+## The next friend on a seat starts without the last one's pings: the lowest of them would count for four seconds.
+func test_a_seat_left_forgets_its_ping() -> void:
+	_open(2)
+	var g: NetGame = _games[0]
+	g._heard[3] = Time.get_ticks_msec()
+	g._pings[3] = 10
+	g._ping_log[3] = [10]
+	_run(1)
+	assert_false(g._pings.has(3) or g._ping_log.has(3))
+
+
 ## Only the picked fighters' art is read (twenty fighters do not fit in memory): the host tells everyone who is picked,
 ## and the match waits until every player has read all of them.
 func test_the_start_waits_until_everyone_has_read_the_picked_fighters() -> void:

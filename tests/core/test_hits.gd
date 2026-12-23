@@ -225,6 +225,31 @@ func test_a_blade_strikes_on_its_way_between_two_frames() -> void:
 		assert_eq(_events("hit").size(), 0 if far else 1, "from %d" % top)
 
 
+## The hitbox's way of now meets a head that pokes out, its way in the bubble: blocked. Another hitbox's way does not block it.
+func test_the_bubble_stops_a_blade_anywhere_on_its_way() -> void:
+	var bubble := PackedInt32Array([0, 0, 0, 0, 10 * SUB, -1, 0])
+	var head := PackedInt32Array([0, -30 * SUB, 0, -20 * SUB, 5 * SUB, 2, 0])
+	var now := PackedInt32Array([0, -30 * SUB, 0, -30 * SUB, 2 * SUB, 0])
+	for n in 2:
+		var boxes: Array[PackedInt32Array] = [now, PackedInt32Array([0, -30 * SUB, 0, 0, 2 * SUB, n])]
+		var hurts: Array[PackedInt32Array] = [bubble, head]
+		assert_eq(Sim._first_touch(boxes, hurts)[1][5], [-1, 2][n])
+
+
+## A box that counts only on the ground was not out while he was still in the air: no sweep back to there on the frame he lands.
+func test_a_ground_box_does_not_sweep_from_the_air() -> void:
+	_setup()
+	var f := _stand(0, 200)
+	_set_into(0, "jab1", 5)
+	var mv: Moves.Move = _jab1([{"id": 0, "from": 4, "to": 6}]).get_move(f.move)
+	mv.hitboxes[0].plain = false
+	mv.hitboxes[0].place = 0
+	f._ground0 = -1
+	assert_null(Sim._out_on(f, mv, 0, 4))
+	f._ground0 = 0
+	assert_eq(Sim._out_on(f, mv, 0, 4), mv.hitboxes[0])
+
+
 func test_flips_pick_the_launch_side() -> void:
 	var flips := ["F", "B", "POS"]
 	# [target offset px, attacker facing, F, B, POS]

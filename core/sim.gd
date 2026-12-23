@@ -1011,9 +1011,15 @@ static func _open_to(mv: Moves.Move, boxes: Array[PackedInt32Array], g: Fighter)
 
 
 ## The first of the attacker's hitboxes, in order, to touch one of the target's hurtboxes (the bubble, body, legs,
-## head), skipping intangible ones: [hitbox, hurtbox], or [] if none.
+## head), skipping intangible ones: [hitbox, hurtbox], or [] if none. The bubble stops a hitbox that meets it anywhere on its way.
 static func _first_touch(boxes: Array[PackedInt32Array], hurts: Array[PackedInt32Array]) -> Array[PackedInt32Array]:
+	var bubble: bool = not hurts.is_empty() and hurts[0][5] < 0
 	for box in boxes:
+		if bubble:
+			for way in boxes:
+				if way[5] == box[5] and Combat.touches(way, hurts[0]):
+					var blocked: Array[PackedInt32Array] = [way, hurts[0]]
+					return blocked
 		for hurt in hurts:
 			if hurt[6] != 2 and Combat.touches(box, hurt):
 				var pair: Array[PackedInt32Array] = [box, hurt]
@@ -1550,6 +1556,7 @@ func _carry(a: int, t: int) -> void:
 	if mv.carry_damage > 0:
 		_extra(t, _shown(mv.carry_damage * 100))
 	f.partner = 0
+	f.hit_mask |= 1 << t  # he has had his damage: the move that let him go does not strike him as well
 	g.release(1, 0, false)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "let_go", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "stone": mv.stone_to >= 0})

@@ -157,7 +157,7 @@ func tick(local_input: int) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
-				for told: Dictionary in [_links, _picks, _names, _has, _alts, _choosing]:  # nor is he ready by what they said
+				for told: Dictionary in [_links, _picks, _names, _has, _alts, _choosing, _pings, _ping_log]:  # nor is he ready by what they said, or as near
 					told.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
@@ -320,6 +320,8 @@ func _lobby(others: PackedInt32Array) -> void:
 			elif now - _heard[seat] > TIMEOUT_MS:
 				net.drop(seat)
 				_heard.erase(seat)
+				_pings.erase(seat)
+				_ping_log.erase(seat)
 				notice = "Player %d did not answer and was dropped" % (seat + 1)
 				print("NET seat %d dropped silent seat %d in the lobby" % [net.me, seat])
 		others = net.peers()

@@ -235,6 +235,7 @@ func test_when_the_leap_lets_go() -> void:
 	assert_eq(g.percent, 13200)
 	_step(sim, [], 2)
 	assert_eq(g.state, S.AIR)
+	assert_eq(g.percent, 13200, "and he is not struck on the way out")
 	sim = _sim([200, 216, 420], ["huscarl", "gladiator", "gladiator"])
 	for i in 2:
 		_lift(sim.fighters[i], 200 + i * 16, sim.stage.floor_y - 90 * SUB)
@@ -245,6 +246,28 @@ func test_when_the_leap_lets_go() -> void:
 	_step(sim, [], 2)
 	assert_ne(sim.fighters[1].state, S.HELD)
 	assert_eq([sim.fighters[0].partner, sim.fighters[1].partner], [0, 0])
+
+
+## A landing just inside the floor's end, looking out: whichever of his blows reaches him, one, and nobody stays in his hands.
+func test_he_lands_with_him_at_the_edge() -> void:
+	var landed := 0
+	for back in range(2, 34, 4):
+		var sim := _sim([200, 216])
+		var end: int = sim.stage.floor_right / SUB
+		_lift(sim.fighters[0], end - back, sim.stage.floor_y - 40 * SUB)
+		_lift(sim.fighters[1], end - back + 12, sim.stage.floor_y - 40 * SUB)
+		_start(sim, "airleap", 5)
+		var hits := 0
+		var down := false
+		for k in 30:
+			hits += _of(_step(sim), "hit").size()
+			down = down or _in_move(sim.fighters[0], "slam")
+		if down:
+			landed += 1
+			assert_eq(hits, 1, "%d px from the end" % back)
+		assert_ne(sim.fighters[1].state, S.HELD, "%d px from the end" % back)
+		assert_eq(sim.fighters[0].partner, 0)
+	assert_gt(landed, 0)
 
 
 ## On a thin platform nobody is driven in: the blade flings him, once.
