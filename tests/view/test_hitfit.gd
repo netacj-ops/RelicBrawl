@@ -89,7 +89,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.name in ["axe", "answer", "gift", "palm"]:
+		if mv == null or mv.name in ["axe", "answer", "palm"]:
 			continue
 		var e: Dictionary = man.anims[mv.name]
 		var s: Dictionary = fx.get(mv.name, {})

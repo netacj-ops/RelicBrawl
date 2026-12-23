@@ -452,38 +452,6 @@
    "any": true,
    "zoom": 0.88
   },
-  "dspecial_hit": {
-   "file": "dspecial_hit.png",
-   "cell": [
-    49,
-    38
-   ],
-   "anchor": [
-    -35,
-    68
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 8,
-   "any": true,
-   "zoom": 0.88
-  },
-  "bow": {
-   "file": "bow.png",
-   "cell": [
-    57,
-    33
-   ],
-   "anchor": [
-    -27,
-    71
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 10,
-   "any": true,
-   "zoom": 0.88
-  },
   "short": {
    "file": "short.png",
    "cell": [

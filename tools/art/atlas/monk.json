@@ -74,9 +74,6 @@
   "su_ledge": [
    "ledge_catch"
   ],
-  "sd_air": [
-   "dspecial_air"
-  ],
   "ss_land": [
    "gate_land"
   ],
@@ -85,12 +82,6 @@
   ],
   "ss_air": [
    "airkick"
-  ],
-  "sd_full": [
-   "pocket"
-  ],
-  "sd_bow": [
-   "bow"
   ]
  },
  "_stand_in": "moves not drawn yet: [their length, drawings of finished moves]. Each stops counting as soon as moves.txt has the move",
@@ -453,37 +444,6 @@
   "su_land": [
    20,
    "land"
-  ],
-  "sd_in": [
-   8,
-   "jab1[1:2]"
-  ],
-  "sd_sweep": [
-   7,
-   "grab[2:3]"
-  ],
-  "sd_fold": [
-   24,
-   "grab[4:6]"
-  ],
-  "sd_full": [
-   24,
-   "grab[4:6]"
-  ],
-  "sd_slap": [
-   29,
-   "grab[3:6]"
-  ],
-  "sd_bow": [
-   33,
-   "crouch[1:3]",
-   "land[2:4]"
-  ],
-  "sd_air": [
-   39,
-   "nair[1:2]",
-   "grab[3:4]",
-   "nair[13:16]"
   ]
  },
  "pins": {
@@ -588,30 +548,11 @@
   ],
   "helpless": [
    "fall"
-  ],
-  "dspecial": [
-   "sd_in",
-   "sd_sweep",
-   "sd_fold"
-  ],
-  "dspecial_hit": [
-   "sd_in",
-   "sd_slap[3:7]"
   ]
  },
  "lift": {},
  "_caps_by_hand": "the staff's ends in drawings whose row has no caps line in points.txt yet, read off the cut drawings: a caps line there wins",
  "caps_by_hand": {
-  "bair_03": {
-   "rear": [
-    59,
-    499
-   ],
-   "front": [
-    465,
-    499
-   ]
-  },
   "uair_02": {
    "rear": [
     167,

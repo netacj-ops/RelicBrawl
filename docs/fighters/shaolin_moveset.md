@@ -16,7 +16,7 @@ then snap out. He is light (84) and flies early.
 | Up smash | handstand kick on the staff | 14 | 15 |
 | Down smash | seated, both ends | 12 | 12 |
 | Neutral air | the staff turns round him | 7, 12, 17 | 3, 3, 5 |
-| Forward, back, up, down air | | 10, 9, 8, 15 | 9; 8 to 11; 8; 12 |
+| Forward, back, up, down air | | 10, 11, 8, 15 | 9; a kick, 12, late 8; 8; 12 |
 | Throws: forward, back, up, down | | | 7, 8, 7, 6 |
 
 **Special: Four Breaths.** Hold to breathe, let go for the palm: 8, 12, 16 %, and with a full breath 21 % from a wind that leaves his
@@ -28,5 +28,6 @@ until he lands, and he can take the ledge.
 
 **Up Special.** The staff spins overhead like a fan and lifts him. Hold Special to sink slowly. He can do nothing more until he lands.
 
-**Down Special: the Empty Sleeve.** A thrown weapon goes into his sleeve and stays there up to 10 seconds; press again and he bows and gives
-it back harder. Somebody right in front of him is only slapped away (6 %). A hard blow or a grab knocks the weapon out of the sleeve.
+**Down Special: the Slide.** Feet first along the floor, a third of the deck, 6 %, under what flies at his head; it always stops at the edge.
+Press again for a flying kick with both feet, 8 %, which can carry him over the edge. In the air he dives down ahead, foot first, 9 %: he
+bounces off whom he hits, and has it once until he lands or is hit. Off the stage it ends by itself and leaves him his jump and his staff.
