@@ -139,6 +139,20 @@ func test_the_sickle_catches_and_sends_him_up() -> void:
 	assert_eq(far.fighters[0].state, S.IDLE)
 
 
+func test_the_sickle_catches_a_foe_in_the_air() -> void:
+	for gap: int in [40, 60, 70]:
+		for under: int in [0, 15]:  # how far under him the foe is
+			var sim := _sim("shinobi", gap)
+			for i in 2:
+				var f: Fighter = sim.fighters[i]
+				f.y -= (110 - i * under) * SUB
+				f.ground = -1
+				f.state = S.AIR
+			var seen := _step(sim, _in(SP, 100), 2)
+			seen.append_array(_step(sim, N, 70))
+			assert_eq(_of(seen, "throw").size(), 1, "from %d px, %d under him" % [gap, under])
+
+
 func _teleport(x: int, y: int, facing: int, up: int, at: int, floor_i := -1) -> Array:  # [the sim, how far he went, px]
 	var sim := _sim("shinobi", 300, 0, 120)
 	var me: Fighter = sim.fighters[0]
