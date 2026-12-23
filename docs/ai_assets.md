@@ -2351,3 +2351,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The Warchief with one axe (2026-12-23)
 
 `idle_one`, `walk_one`, `run_one`, `jump_one`, `fall_one` and `land_one` in `art/frames/chief/sheet_12.png` (73 drawings): his own drawings with **AI art** round the emptied hand, 23 December 2026, Google Gemini as ordered (the exact model is not confirmed here). Order and prompts: `redesigns/chief_one_axe/ORDERS.md`; raws, references and cutting scripts: `C:/RelicBrawl-work2/chief_one_axe/`. Only the part round the hand comes from the new pictures; all the rest, the other axe included, is the old drawing. The small marks on the same sheet (`anc_wisps_small`, `anc_glint`) are **not** AI art: pixelfx's own drawings, as on sheet 11 (MIT, `art/fx/CREDITS_pixelfx.txt`).
+
+## The finishing blow: the Jarl cut in two, and its blood (2026-12-23)
+
+`art/fx/finish/*.png`, `art/fx/gore_*.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026, from the game's own fighters; cut by the drawer's `redesigns/finisher/cut.py`, `cut_chunks.py` and `cut_bits.py`. The bones and scraps (`bones.png`, `bits_*.png`) are from the same tool (`cut_gear.py`, `cut_bone.py`). `gore_fine`, `gore_mist`, `gore_crown` and `gore_streak` are not AI art: rendered with pixelfx (MIT, `art/fx/CREDITS_pixelfx.txt`) by `cut_pfx.py`.

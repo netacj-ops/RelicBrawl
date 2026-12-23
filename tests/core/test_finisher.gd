@@ -1,0 +1,311 @@
+extends GutTest
+## The finishing blow (view/finisher.gd): it starts only on a KO nobody can still change, it leaves the sim as it was,
+## and its limits hold against every move there is.
+
+const SUB := Fighter.SUB
+const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "chief", "monk"]
+static var FIGHTERS := NAMES + (PackedStringArray(["shinobi"]) if FileAccess.file_exists(Sim.FIGHTERS_DIR + "shinobi.json") else PackedStringArray())
+const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
+
+
+static func _sim(by: String, percent: int, x: int, blow: int, lives := 1, seed_value := 5, held := 3, gap := 30) -> Dictionary:
+	var sim := Sim.new(2, seed_value, lives, Tuning.new(), null, PackedStringArray([by, "huscarl"]), "")
+	for i in 2:
+		var f: Fighter = sim.fighters[i]
+		f.x = x + i * gap * SUB
+		f.y = sim.stage.floor_y
+		f.ground = 0
+		f.state = Fighter.State.IDLE
+		f.invuln = 0
+		f.facing = 1 if i == 0 else -1
+	sim.fighters[1].percent = percent * 1000
+	var hit := {}
+	for n in 160:
+		sim.step(PackedInt32Array([blow if n >= 2 and n < 2 + held else InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
+		for e in sim.events:
+			if e.type == "hit" and int(e.target) == 1 and Finisher.heavy(e, sim):
+				hit = e
+		var f: Fighter = sim.fighters[1]
+		if not hit.is_empty() and f.launched == 1 and f.hitlag == 0 and f.state == Fighter.State.TUMBLE:
+			return {sim = sim, hit = hit}
+	return {}
+
+
+func test_a_blow_that_is_shown_always_ends_the_match() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 77
+	var shown := 0
+	var special := 0
+	for k in 96:
+		var dir: int = [InputFrame.C_RIGHT, InputFrame.C_UP, InputFrame.C_DOWN][k % 3]
+		var by: String = FIGHTERS[(k / 3) % FIGHTERS.size()] if k < 72 else "huscarl"  # then the Jarl's held neutral special
+		var got := _sim(by, dice.randi_range(120, 260), dice.randi_range(110, 350) * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, dir) if k < 72 else InputFrame.pack(InputFrame.SPECIAL, 0, 0), 1, 5, 3 if k < 72 else 45)
+		if got.is_empty():
+			continue
+		var sim: Sim = got.sim
+		var state: PackedInt64Array = sim.save_state()
+		var t: int = Finisher.flight(sim, state, 1)
+		assert_eq(sim.save_state(), state, "the sim is as it was")
+		if t < 0:
+			continue
+		shown += 1
+		special += int(k >= 72)
+		for play in 8:  # everybody presses whatever they like
+			sim.load_state(state)
+			var held := PackedInt32Array([0, 0])
+			for n in t:
+				if n % (1 + play) == 0:
+					for i in 2:
+						held[i] = InputFrame.pack(MASH[dice.randi() % MASH.size()] if dice.randf() < 0.7 else 0, dice.randi_range(-127, 127), dice.randi_range(-127, 127))
+				assert_eq(sim.winner(), -1, "not before")
+				sim.step(held)
+			assert_eq(sim.winner(), 0, "%s, %d frames: the loser is out, on that frame" % [by, t])
+	assert_gt(special, 3, "the Jarl's special too")
+	assert_gt(shown, 15, "and it is shown often enough to mean something")
+	gut.p("shown %d of 96, %d with the special" % [shown, special])
+
+
+func test_a_weak_launch_is_not_shown() -> void:
+	var got := _sim("knight", 60, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+	assert_false(got.is_empty(), "it does launch")
+	if not got.is_empty():
+		assert_eq(Finisher.flight(got.sim, got.sim.save_state(), 1), -1, "nowhere near a line")
+
+
+func test_only_the_last_life_of_the_last_side() -> void:
+	var rules := MatchRules.new()
+	rules.teams = PackedInt32Array([0, 0, 1, 1])
+	var sim := Sim.new(4, 5, 1, Tuning.new(), null, PackedStringArray(), "", 0, rules)
+	assert_false(Finisher.last(sim, 3), "a team mate is still in")
+	sim.fighters[2].lives = 0
+	assert_true(Finisher.last(sim, 3))
+	sim.fighters[3].lives = 2
+	assert_false(Finisher.last(sim, 3))
+	var free := Sim.new(3, 5, 1, Tuning.new())
+	assert_false(Finisher.last(free, 2), "two others still fight on")
+
+
+## By the hit alone: the same answer each time, and about as often as finish.json says.
+func test_the_chance() -> void:
+	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+	for kind: String in ["heavy", "other"]:
+		var e: Dictionary = got.hit.duplicate()
+		if kind == "other":
+			e.damage = 1
+		assert_eq(Finisher.heavy(e, got.sim), kind == "heavy")
+		var n := 0
+		for k in 4000:
+			e.x = k * 37
+			e.f = 600 + k % 91
+			var yes: bool = Finisher.rolls(e, got.sim)
+			n += int(yes)
+			if k % 100 == 0:
+				assert_eq(Finisher.rolls(e.duplicate(), got.sim), yes)
+		assert_almost_eq(n / 40.0, float(Finisher.drawn().chance[kind]), 4.0, kind)
+	Finisher.force = true
+	assert_true(Finisher.rolls(got.hit, got.sim))
+	Finisher.force = false
+
+
+## Steps a fight of `players` in which the Knight strikes the Jarl's last life away, as main.gd does, `frames` long; `each` hears every frame.
+func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Finisher:
+	var names := PackedStringArray(["knight", "huscarl", "chief", "monk"]).slice(0, players)
+	var sim := Sim.new(players, 5, 1, Tuning.new(), null, names, "", 0, rules)
+	for i in players:
+		var f: Fighter = sim.fighters[i]
+		f.x = [200, 230, 110, 130][i] * SUB
+		f.y = sim.stage.floor_y
+		f.ground = 0
+		f.state = Fighter.State.IDLE
+		f.invuln = 0
+		f.facing = 1 if i == 0 else -1
+	sim.fighters[1].percent = (rules.hp - 1 if rules.mode == MatchRules.Mode.STAMINA else 260) * 1000
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	fx.names = names
+	var show := Finisher.new()
+	show.fx = fx
+	add_child_autofree(show)
+	Finisher.force = true
+	var smash: int = InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT)
+	for n in frames:
+		var row := PackedInt32Array()
+		row.resize(players)
+		row[0] = smash if n >= 2 and n < 5 else 0
+		sim.step(row)
+		fx.stage = sim.stage
+		show.step(sim.events, sim, FightCamera.OFFLINE, func(k: int) -> PackedInt64Array: return sim.save_state() if k == sim.frame else PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+		show.place(sim)
+		each.call(sim, show)
+	Finisher.force = false
+	return show
+
+
+## With others still in the fight it is shown beside it: no stop, no dark, no camera, fewer parts, and at last nothing is left of it but the stains.
+func test_while_others_fight_on() -> void:
+	var team := MatchRules.new()
+	team.teams = PackedInt32Array([0, 1, 1, 0])
+	for rules: MatchRules in [MatchRules.new(), team]:
+		var seen := {open = 0, most = 0, blood = 0.0}
+		var show := _play(4, rules, 420, func(sim: Sim, s: Finisher) -> void:
+			assert_true(s._show.is_empty(), "never the match's own")
+			assert_eq([s.dark(sim), s.tilt(sim), s.jerk(sim), s.tremble(0), s.middle()], [0.0, 0.0, Vector2.ZERO, Vector2.ZERO, Vector2.INF])
+			if s.others.has(1) and not s.others[1]._show.is_empty():
+				var one: Dictionary = s.others[1]._show
+				seen.open += 1
+				seen.most = maxi(seen.most, one.chunks.size() + one.bits.size() + one.drops.size())
+				seen.blood = maxf(seen.blood, s.stained(0)))
+		assert_gt(seen.open, Finisher.FADE, "it was shown")
+		assert_lte(seen.most, 10 + Finisher.FEW_BITS + Finisher.FEW_DROPS)
+		assert_eq(seen.blood, 1.0)
+		assert_true(show.others[1]._show.is_empty(), "and it is over")
+		assert_eq([show.has(1), show.stained(0)], [false, 0.0])
+
+
+## The one that ends the match gets it all, in teams and in stamina too.
+func test_the_last_one_in_every_mode() -> void:
+	var team := MatchRules.new()
+	team.teams = PackedInt32Array([0, 1])
+	var stamina := MatchRules.new()
+	stamina.mode = MatchRules.Mode.STAMINA
+	for rules: MatchRules in [MatchRules.new(), team, stamina]:
+		var seen := {dark = 0.0, stop = 0, most = 0}
+		var show := _play(2, rules, 260, func(sim: Sim, s: Finisher) -> void:
+			seen.dark = maxf(seen.dark, s.dark(sim))
+			seen.stop += int(s._grip >= 0)
+			if not s._show.is_empty():
+				seen.most = maxi(seen.most, s._show.chunks.size() + s._show.bits.size() + s._show.drops.size()))
+		assert_eq(seen.dark, Finisher.DARK, "mode %d" % rules.mode)
+		assert_gt(seen.stop, 8)
+		assert_between(seen.most, 20, 10 + Finisher.BITS + Finisher.MOST_DROPS)
+		assert_true(show.others.is_empty())
+		assert_eq(show.stained(0), 1.0, "till the results")
+
+
+## Four fighters who press whatever they like: whoever is shown going out does go out, on that frame.
+func test_nobody_shown_in_a_crowd_survives() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 11
+	var shown := 0
+	for k in 24:
+		var sim := Sim.new(4, 5, 1, Tuning.new(), null, PackedStringArray([FIGHTERS[k % FIGHTERS.size()], "huscarl", FIGHTERS[(k + 1) % FIGHTERS.size()], FIGHTERS[(k + 3) % FIGHTERS.size()]]), "")
+		for i in 4:
+			var f: Fighter = sim.fighters[i]
+			f.x = [240, 270, 90 + k * 5, 400 - k * 4][i] * SUB
+			f.y = sim.stage.floor_y
+			f.ground = 0
+			f.state = Fighter.State.IDLE
+			f.invuln = 0
+			f.facing = 1 if i == 0 else -1
+		sim.fighters[1].percent = (160 + k * 5) * 1000
+		for n in 120:
+			sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT) if n >= 2 and n < 5 else 0, 0, 0, 0]))
+			if sim.fighters[1].launched == 1 and sim.fighters[1].hitlag == 0 and sim.fighters[1].state == Fighter.State.TUMBLE:
+				break
+		var state: PackedInt64Array = sim.save_state()
+		var t: int = Finisher.flight(sim, state, 1)
+		if t < 0:
+			continue
+		shown += 1
+		for play in 6:
+			sim.load_state(state)
+			var held := PackedInt32Array([0, 0, 0, 0])
+			for n in t:
+				assert_eq(sim.fighters[1].lives, 1, "not before")
+				if n % (1 + play) == 0:
+					for i in 4:
+						held[i] = InputFrame.pack(MASH[dice.randi() % MASH.size()] if dice.randf() < 0.7 else 0, dice.randi_range(-127, 127), dice.randi_range(-127, 127))
+				sim.step(held)
+			assert_eq(sim.fighters[1].lives, 0)
+	assert_gt(shown, 4)
+	gut.p("shown %d of 24 in a crowd" % shown)
+
+
+func test_the_heavy_blows() -> void:
+	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+	assert_false(got.is_empty(), "a smash is one")
+	assert_true(_sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 1, 5, 3, 18).is_empty(), "its weak part by the hilt is not")
+	for who: String in ["huscarl", "chief", "knight", "monk"]:
+		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
+		for m: String in Finisher.HEAVY[who] + Finisher.CRUSH.get(who, []):
+			assert_true(moves.names.has(m), "%s has %s" % [who, m])
+
+
+## SOONEST, TRAVEL, FALL and REACH are the most that is in content/: a new move past them needs new numbers here.
+func test_nothing_is_faster_than_the_limits() -> void:
+	for who in NAMES:
+		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
+		for id in moves.names.size():
+			var mv: Moves.Move = moves.get_move(id)
+			if mv == null:
+				continue
+			for h in mv.hitboxes:
+				for at: Vector2i in [Vector2i(h.x, h.y), Vector2i(h.x2, h.y2)]:
+					assert_lte(Vector2(at.x, at.y + Fighter.HEIGHT_PX / 2).length() + h.r + 12.0, Finisher.REACH / float(SUB), "%s %s reaches" % [who, mv.name])
+			var gone := 0.0
+			for k in 60:
+				for n in mv.movement.size():
+					if k >= mv.movement[n].x and k <= mv.movement[n].y:
+						var more: Vector2i = mv.fuller[n] if n < mv.fuller.size() else Vector2i.ZERO
+						gone += Vector2(absi(mv.movement[n].z) + absi(more.x) + absi(mv.steer[n]), absi(mv.rise[n].x) + absi(more.y)).length()
+						assert_lte(mv.rise[n].x, Finisher.FALL, "%s %s falls" % [who, mv.name])
+				assert_lte(gone, float(Finisher.TRAVEL) * (k + 1), "%s %s travels, frame %d" % [who, mv.name, k])
+
+
+## The chunks: one low hop on the floor, then they lie; past the edge they fall on. The slow beat costs them no way.
+func test_the_chunks_hop_once_and_lie() -> void:
+	var sim := Sim.new(2, 5, 1, Tuning.new())
+	var floor_y: float = sim.stage.floor_y / float(SUB)
+	var show := Finisher.new()
+	show.fx = autofree(Effects.new())
+	show.fx.sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/fx.json")).fx
+	var over := {at = Vector2(sim.stage.floor_left / SUB + 60, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, half = Vector2(5, 6), lie = 90.0, stick = INF, big = false, hops = 1, hit = 0, rest = false, bleed = -99.0, near = -1.0}
+	var past := {at = Vector2(sim.stage.floor_right / SUB + 20, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, half = Vector2(5, 6), lie = 90.0, stick = INF, big = false, hops = 1, hit = 0, rest = false, bleed = -99.0, near = -1.0}
+	show._show = {who = 0, done = 2, clock = 0.0, chunks = [over, past], bits = [], drops = [], marks = [], jets = [], flown = 5}
+	var ups := 0
+	for k in 80:
+		var fell: bool = over.v.y > 0.0
+		show._fly(sim, 1.0)
+		ups += int(fell and over.v.y < 0.0)
+	assert_eq(ups, 1)
+	assert_true(over.rest and not past.rest)
+	assert_almost_eq(over.at.y, floor_y - 5.0, 1.1, "on the floor")
+	assert_gt(past.at.y, floor_y)
+	for k in 500:
+		show._drop(Vector2.ZERO, Vector2.ZERO, k)
+		show._mark(sim, Vector2.ZERO, "gore_splash", 0)
+	assert_eq([show._show.drops.size(), show._show.marks.size()], [Finisher.MOST_DROPS, Finisher.MOST_MARKS], "never more")
+	show._show = {}
+	show.free()
+
+
+## The release at full speed, then the slow beat, then full speed again; the whole at most 2.5 s with the freeze.
+func test_the_time_it_takes() -> void:
+	assert_eq(Finisher.clock(1) - Finisher.clock(0), 1.0)
+	assert_eq(Finisher.clock(Finisher.SLOW_FROM + 1) - Finisher.clock(Finisher.SLOW_FROM), Finisher.PACE)
+	assert_eq(Finisher.clock(60) - Finisher.clock(59), 1.0)
+	assert_lte(Sim.FINISH_FREEZE + Finisher.BURST + Finisher.FLAT, 150)
+	for kind: String in Finisher.WAYS:
+		assert_eq(Finisher.WAYS[kind].size(), 3)
+
+
+func test_the_switch_is_kept() -> void:
+	var was: Array = [Finisher.on, Finisher.path]
+	Finisher.path = "user://test_finisher.cfg"
+	Finisher.set_on(false)
+	Finisher.on = true
+	Finisher._loaded = false
+	Finisher.load_saved()
+	assert_false(Finisher.on)
+	DirAccess.remove_absolute(Finisher.path)
+	Finisher.path = was[1]
+	Finisher.on = was[0]
+
+
+func test_a_won_match_lets_the_spark_burn_out() -> void:
+	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+	sim.fighters[0].hitlag = 5  # the sim stops with it
+	var fx: Effects = autofree(Effects.new())
+	assert_true(fx._frozen(0, sim.fighters))
+	fx.over = 1
+	assert_false(fx._frozen(0, sim.fighters))
