@@ -104,7 +104,9 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		if (press and f.vy > 0 and f.jumps_left == 0 and f.dodged == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and (f.x < st.floor_left or f.x > st.floor_right)):  # the last way home: an air dodge at the ledge
 			var ex: int = (st.floor_left if f.x < st.floor_left else st.floor_right) - f.x
-			var ey: int = st.floor_y - f.y
+			if not st.walk_off and absi(ex) <= Fighter.GRAB_BACK and f.y <= st.floor_y + Fighter.GRAB_BOTTOM:
+				return InputFrame.pack(0, 127 * home, 0)  # falling on, he lands or takes the ledge: a dodge takes neither for 24 frames
+			var ey: int = st.floor_y - f.y - absi(ex)  # up and in: a level one falls short from 120 px
 			var m: int = maxi(absi(ex), absi(ey))
 			return InputFrame.pack(InputFrame.SHIELD, ex * 127 / m, ey * 127 / m)
 		return InputFrame.pack(InputFrame.JUMP if jump else 0, 127 * home, 0)
