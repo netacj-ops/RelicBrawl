@@ -233,6 +233,7 @@ var view := SCREEN:  # the camera's view in world px (main.gd): a KO bursts on i
 		for fx in _fx:
 			if fx.has("blast"):
 				_on_edge(fx)
+var over := 0  # frames since the match was won, set by main.gd: the sim stands still from then on, the effects still run out
 var finish_hold := 0  # the sim's finish freeze, set by main.gd: sparks, shakes and the vibration read it
 var finishing := false  # FightCamera.finishing(sim), set by main.gd: the 2.0x close-up is on, so a spark is drawn at half
 var sheets: Dictionary = {}  # name -> {tex, cell, frames, ticks, anchor, hold_cell, rows, under, alpha} from art/fx/fx.json
@@ -462,7 +463,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					at.y -= Fighter.HEIGHT_PX  # the event is at his feet; his head touched the underside
 				var turn: float = [0.0, PI / 2.0 * signf(at.x - SCREEN.get_center().x), PI][clampi(int(e.surface), 0, 2)]
 				_floor("land_dust", at, Color.WHITE, turn, 1.0, true)  # a body off a surface: the slam
-			"ko" when KoShow.takes(e):  # its sounds and burst come with its show
+			"ko" when KoShow.takes(e) or e.has("cut"):  # its sounds and burst come with its show
 				pass
 			"ko":  # the sheet is drawn pointing right: turned to point from the blast line into the screen
 				_play("ko", 0.0, int(e.player), at)
@@ -500,7 +501,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 
 ## True while fighter `target` is in a freeze, from saved state alone: his own hitlag, or the sim's finish hold.
 func _frozen(target: int, fighters: Array) -> bool:
-	return target >= 0 and target < fighters.size() and (finish_hold > 0 or fighters[target].hitlag > 0)
+	return target >= 0 and target < fighters.size() and over == 0 and (finish_hold > 0 or fighters[target].hitlag > 0)
 
 
 ## The spark tier of a hit, 1 to 5 (tick, light, solid, heavy, kill mark), by knockback: hitlag moves with the player
