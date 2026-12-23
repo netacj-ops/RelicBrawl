@@ -61,8 +61,9 @@ func test_a_blow_that_is_shown_always_ends_the_match() -> void:
 	gut.p("shown %d of 72" % shown)
 
 
-func test_a_weak_launch_and_a_wall_of_floor_are_not_shown() -> void:
-	var got := _sim("knight", 20, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+func test_a_weak_launch_is_not_shown() -> void:
+	var got := _sim("knight", 60, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+	assert_false(got.is_empty(), "it does launch")
 	if not got.is_empty():
 		assert_eq(Finisher.flight(got.sim, got.sim.save_state(), 1), -1, "nowhere near a line")
 

@@ -7,7 +7,7 @@ extends Node2D
 ## state, the same for all; until then the loser is only held in the freeze: nothing shown is ever taken back.
 
 const PATH := "res://art/fx/finish/"
-const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "monk": ["nspecial", "sspecial", "palm"],
+const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "monk": ["sspecial"],
 	"knight": ["nspecial", "sspecial", "plunge", "dspecial"]}  # specials: only what deals BIG or more
 const BIG := 130  # tenths of a %, before the 1 on 1's x1.2
 const SMALL := 80  # a smash's; its small first cuts and tails are under it
@@ -22,10 +22,10 @@ const BURST := 58
 const DROP := 0.3  # world px a frame a frame
 
 ## How near anybody could get, by the most there is in content/ (tests/core/test_finisher.gd): no blow lands sooner after
-## a start, nothing travels faster (the Jarl's leap) or falls faster (the Knight's plunge), no reach is longer (with half a body).
+## a start, nothing travels faster or falls faster (the Jarl's leap both), no reach is longer (with half a body).
 const SOONEST := 3
 const TRAVEL := 13 * Fighter.SUB
-const FALL := 9 * Fighter.SUB
+const FALL := 11 * Fighter.SUB
 const REACH := 95 * Fighter.SUB
 
 static var on := true  # the player's own switch, "Finishing blows": this screen only
@@ -121,7 +121,8 @@ static func _flight(sim: Sim, t: int) -> int:
 		way.append(Vector2(f.x, f.y))
 		if stage.outside_blast_zone(f):
 			break
-		if f.stun == 0 or f.state != Fighter.State.TUMBLE or f.ground >= 0 or f._bounce >= 0 or f._teched >= 0:
+		if f.stun == 0 or f.state != Fighter.State.TUMBLE or f.ground >= 0 or f._bounce >= 0 or f._teched >= 0 \
+				or (f.state_frame >= Fighter.CANCEL_DODGE_FROM and f.kb_speed < Fighter.CANCEL_DODGE_SPEED):  # an air dodge would end the hitstun
 			way.clear()
 			break
 	f._probe = false
