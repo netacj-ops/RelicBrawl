@@ -344,6 +344,10 @@ func feed(p: int, input: int) -> void:
 			confirm()
 		elif not picked[p]:  # a chip already down: nothing to do, nothing to hear
 			drop(p)
+	elif picked[p] and InputReader.has_pad(p) and InputFrame.pressed(input, was, InputFrame.JUMP):
+		edit_name(p, true)
+	elif picked[p] and not InputReader.has_pad(p) and InputFrame.pressed(was, input, InputFrame.TAUNT):
+		edit_name(p)  # as the key comes up: held, it would type itself
 	elif InputFrame.pressed(input, was, InputFrame.SPECIAL):
 		Tempest.Sound.play("back")
 		if picked[p]:
@@ -566,8 +570,9 @@ func confirm() -> void:
 	chosen.emit(out)
 
 
-## Types player p's name in a box over his card: Enter keeps it, Esc or a click elsewhere drops it.
-func edit_name(p: int) -> void:
+## Types player p's name in a box over his card: Enter keeps it, Esc or a click elsewhere drops it. With `by_pad` he picks
+## its letters (Menu.Letters).
+func edit_name(p: int, by_pad := false) -> void:
 	_close_edit()
 	_edit_for = p
 	_edit = LineEdit.new()
@@ -581,13 +586,20 @@ func edit_name(p: int) -> void:
 		PlayerNames.save_file()
 		_last[p] = _device(p)  # as after cycle(): Enter is still held
 		_close_edit())
-	_edit.focus_exited.connect(_close_edit.call_deferred)
 	add_child(_edit)
+	if by_pad:
+		var letters := Menu.Letters.new(_edit)
+		letters.back.connect(_close_edit)
+		Menu.over(self, letters)
+		return
+	_edit.focus_exited.connect(_close_edit.call_deferred)
 	_edit.grab_focus()
 	_edit.select_all()
 
 
 func _close_edit() -> void:
+	if _edit_for >= 0:
+		_last[_edit_for] = _device(_edit_for)  # the button that closed it is no fresh press here
 	if _edit != null:
 		_edit.queue_free()
 	_edit = null
@@ -1035,7 +1047,10 @@ func _draw_gate(p: int) -> void:
 		_pixels(_top, Vector2(_name_rect(p).get_center().x, line + 0.5), words.left(int(_name_rect(p).size.x / 6.0)), Tempest.CREAM, Color("180e0c"))
 	var edited: bool = p in _focus  # a CPU somebody changes now
 	if (picked[p] and not _cpu[p] or edited) and alts[p] >= 0:  # his fighter's colour: left and right step it, a CPU's Attack
-		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), "COLOUR %d / %d" % [alts[p] + 1, COLOURS], Color("c8bca8"), Color("0c0808"))
+		var write := ""  # what writes his name
+		if not edited and p == _me():
+			write = _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
+		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("COLOUR %d / %d" % [alts[p] + 1, COLOURS] + ("   %s: NAME" % write if write != "" else "")).to_upper(), Color("c8bca8"), Color("0c0808"))
 	var change: String = _first(Bindings.device(_me(), "pad").binds.shield, false, InputReader.seats[_me()]) if Menu.on_pad else ""
 	if wide and _cpu[p] and not edited and not online and change != "":  # how a pad changes him, said where he stands
 		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("%s: CHANGE" % change).to_upper(), Color("c8bca8"), Color("0c0808"))

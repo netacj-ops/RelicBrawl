@@ -53,12 +53,12 @@ const TRIGGER_NAMES := {JOY_AXIS_TRIGGER_LEFT: "L trigger", JOY_AXIS_TRIGGER_RIG
 const DPAD_SHORT := {JOY_BUTTON_DPAD_UP: "Up", JOY_BUTTON_DPAD_DOWN: "Down", JOY_BUTTON_DPAD_LEFT: "Left",
 	JOY_BUTTON_DPAD_RIGHT: "Right"}
 ## A pad's four face buttons by the names printed on it: [words in the pad's own name (lower case), bottom, right,
-## left, top]. The first row with a word in the name wins; a pad no row knows keeps PAD_NAMES' words.
+## left, top]. A browser gives the maker's number with it (045e, 054c, 057e). The first row with a word in the name wins; a pad no row knows keeps PAD_NAMES' words.
 const FACES: Array[int] = [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]
 const FACE_NAMES: Array[Array] = [
-	[["xbox", "xinput", "x-box", "microsoft"], "A", "B", "X", "Y"],
-	[["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony"], "Cross", "Circle", "Square", "Triangle"],
-	[["nintendo", "switch", "pro controller", "joy-con"], "B", "A", "Y", "X"]]
+	[["xbox", "xinput", "x-box", "microsoft", "045e"], "A", "B", "X", "Y"],
+	[["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony", "054c"], "Cross", "Circle", "Square", "Triangle"],
+	[["nintendo", "switch", "pro controller", "joy-con", "057e"], "B", "A", "Y", "X"]]
 
 static var path := "user://controls.json"  # tests point it elsewhere
 static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserved()); tests flip it

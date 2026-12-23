@@ -299,6 +299,8 @@ func _ready() -> void:
 	add_child(panel)
 	panel.value_changed.connect(func(_key: StringName, _value: int) -> void: sim.apply_tuning())
 	_restart()
+	add_child(Menu.Held.new(func() -> bool:  # the fighter select repeats its own, each player's
+		return title == null and versus == null and (chooser == null or chooser._edit != null) and (_screen_open() or results != null)))
 	if _param("norender") != "":
 		RenderingServer.render_loop_enabled = false  # the headless test runs several games on one PC
 		visible = false  # and nothing is drawn either: the Compatibility renderer builds GL buffers for every circle and
