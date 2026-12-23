@@ -67,7 +67,10 @@ func test_the_weather_is_faded() -> void:
 ## #16: the swamp slab's pale top lip is not in the added glow (the glow on it made a pure white line).
 func test_the_swamp_lip_is_not_glowing() -> void:
 	var glow := _image("res://art/stages/swamp/main_glow.png")
-	for y in 4:
+	var top := {}  # where each layer's picture starts
+	for l: Dictionary in StageView.layers("swamp"):
+		top[l.file] = int(l.at[1])
+	for y in maxi(4 - (top["main_glow.png"] - top["main.png"]), 0):
 		for x in glow.get_width():
 			if glow.get_pixel(x, y).a > 0.0:
 				fail_test("glow on the lip at %d, %d" % [x, y])

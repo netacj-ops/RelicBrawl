@@ -343,20 +343,22 @@ def backdrop(im, side, up):
     return flat(a)
 
 
-def whole(im, spec, box, side, up):
+def whole(im, spec, box, side, up, pad=0):
     """A painting with its deck in it, as the seven have: scaled evenly and moved so that the deck lies on the layout, what that
-    uncovers mirrored on; main.png is the deck cut from it, so weather passes behind it. (far, main, lift)."""
+    uncovers mirrored on; main.png is the deck cut from it, so weather passes behind it. `pad`: px at 960 wide that
+    the picture itself reaches past each side of the screen. (far, main, lift)."""
     row, outline = box
     shape = Image.new("L", (W, H))
     ImageDraw.Draw(shape).polygon(outline, fill=1)
     left, right = run(np.asarray(shape)[row])
     l, r = spec["main"][0] * 2, spec["main"][1] * 2
     k = (r - l) / (right - left)  # px of the screen a px of the picture at 960 wide
-    im = im.resize((round(W * k), round(W * k * im.height / im.width)), Image.LANCZOS)
+    wide = (W + 2 * pad) * k
+    im = im.resize((round(wide), round(wide * im.height / im.width)), Image.LANCZOS)
     x, y = round((left + right) / 2 * k - (l + r) / 2), round(row * k) - FLOOR
     a = np.asarray(im)
     turn = lambda v, n: np.where((v := np.abs(v)) >= n, 2 * (n - 1) - v, v)
-    a = pixel(a[turn(np.arange(-up, H) + y, a.shape[0])][:, turn(np.arange(-side, W + side) + x, a.shape[1])])
+    a = pixel(a[turn(np.arange(-up, H) + y, a.shape[0])][:, turn(np.arange(-side, W + side) + x + round(pad * k), a.shape[1])])
     far = flat(a)
     shape = Image.new("L", (W, H))
     ImageDraw.Draw(shape).polygon([(px * k - x, py * k - y) for px, py in outline], fill=1)
@@ -403,14 +405,14 @@ def matched(im, to):
     return im.point(out)
 
 
-def swaying(pictures, spec, box, side):
+def swaying(pictures, spec, box, side, pad=0):
     """What moves in a W picture, from it and its two sisters (W<n>_<id>_2.png and _3.png: the same picture, only its grass, water or
     cloud drawn further on): a strip of 3 drawings, played there and back (4 on the wide map would pass the
     4096 px some web devices take), painted only where the three differ and never on the deck, so that
     nothing else flickers. It lies on far.png. (picture, first row)."""
     cells = []
     for im in pictures:
-        far, main, _ = whole(matched(im, pictures[0]), spec, box, side, 0)
+        far, main, _ = whole(matched(im, pictures[0]), spec, box, side, 0, pad)
         cells.append(np.asarray(far, float)[LIVES:])
         if len(cells) == 1:
             stone = np.pad(main[LIVES:, :, 3], ((0, 0), (side, side))) > 0

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cybvhxqdl76sl"
-path="res://.godot/imported/near.png-fc1857bbe054c30d8e89dd7289d083f6.ctex"
+uid="uid://dgbnr03r6dmes"
+path="res://.godot/imported/foot.png-c5bfa7a1ff5441248de45b84e6628a74.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/swamp/near.png"
-dest_files=["res://.godot/imported/near.png-fc1857bbe054c30d8e89dd7289d083f6.ctex"]
+source_file="res://art/stages/swamp/foot.png"
+dest_files=["res://.godot/imported/foot.png-c5bfa7a1ff5441248de45b84e6628a74.ctex"]
 
 [params]
 

@@ -2282,3 +2282,7 @@ Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, ra
 `art/fx/layers/` (`B2` blood, `S2`, `S3`, `S4` sparks, `T1` to `T3` torn air behind a launch, `E01` the Jarl's pound, `E02` the Knight's smash). **AI art**: drawn in Adobe Firefly with Google's Nano Banana 2.1 by the supervisor's workers, 0 credits; orders, prompts and raw pictures in `D:/RelicBrawl-work/redesigns/fx/` (outside the repo), cut there and copied in by `tools/art/fx/layers/take.py`. The owner approved them from clips. `S4` is in the folder but switched off (`content/fx_layers.json`).
 
 `art/stages/quay/`: `wave.png`, `gust_rain.png` and `gull.png` are **not** AI art: pixelfx frames (MIT) of its breaking wave, storm rain and bird, recoloured. `crests.png` is cut from the Quay's own `foot.png`, so it is **AI art** like that one. The owner on the clip: "Good like that".
+
+## The Fjord, the Swamp and the Causeway redrawn (2026-12-22)
+
+`far.png`, `main.png`, the Swamp's `main_glow.png` and each map's `foot.png` (what moves) in `art/stages/{fjord,swamp,causeway}/`: **AI art**, whole pictures drawn over the old maps in Google Flow with Google's Nano Banana 2.1, brought to the game by `tools/art/stages/build_old3.py`. The Swamp's mist and fireflies are now pixelfx frames (MIT). The Fjord's snow and the Causeway's rain are as they were.

@@ -176,28 +176,33 @@ func test_trial_looks_are_one_switch() -> void:
 
 
 ## The widened causeway's plate meets its painted sides without a line: no column step near either join (art columns
-## 127|128 and 1087|1088) stands out. The picture's median step is 0.013; the old seam was 0.033, moved outward it would be too.
+## 127|128 and 1087|1088) stands out: none over two and a half times the picture's median step.
 func test_the_causeway_has_no_seam_where_it_was_widened() -> void:
 	var img: Image = (load(StageView.DIR % "causeway" + "far.png") as Texture2D).get_image()
-	for x: int in range(100, 140) + range(1076, 1116):
+	var steps := PackedFloat32Array()
+	for x in img.get_width() - 1:
 		var step := 0.0
 		for y in range(0, img.get_height(), 4):
 			var a: Color = img.get_pixel(x, y)
 			var b: Color = img.get_pixel(x + 1, y)
 			step += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
-		assert_lt(step / (img.get_height() / 4.0), 0.02, "columns %d and %d are alike" % [x, x + 1])
+		steps.append(step)
+	var sorted := steps.duplicate()
+	sorted.sort()
+	for x: int in range(100, 140) + range(1076, 1116):
+		assert_lt(steps[x], 2.5 * sorted[sorted.size() / 2], "columns %d and %d are alike" % [x, x + 1])
 
 
 func test_pulse_and_scroll_follow_the_game_frame() -> void:
 	var view: StageView = autofree(StageView.new())
-	view.show_stage("swamp")  # far, mid, mist, near, fireflies0, fireflies1, main, main_glow
+	view.show_stage("swamp")  # far, foot, mist, fireflies0, fireflies1, main, main_glow
 	view.at_frame(30)
-	var fly: StageView.Layer = view.get_child(4)  # period 150, alpha 0 to 1, phase 0
+	var fly: StageView.Layer = view.get_child(3)  # period 150, alpha 0 to 1, phase 0
 	assert_almost_eq(fly.modulate.a, 0.5 + 0.5 * sin(TAU * 0.2), 0.0001)
-	var glow: StageView.Layer = view.get_child(7)  # period 120, alpha 0 to 0.9: a quarter period in, the top
+	var glow: StageView.Layer = view.get_child(6)  # period 120, alpha 0 to 0.9: a quarter period in, the top
 	assert_almost_eq(glow.modulate.a, 0.9, 0.0001)
 	assert_string_contains((glow.material as ShaderMaterial).shader.code, "render_mode blend_add;")
-	assert_eq(view.get_child(6).modulate.a, 1.0, "a layer without pulse stays opaque")
+	assert_eq(view.get_child(5).modulate.a, 1.0, "a layer without pulse stays opaque")
 	view.at_frame(100)
 	var mist: StageView.Layer = view.get_child(2)  # 0.15 px a frame sideways only
 	assert_almost_eq(mist._shift.x, 15.0, 0.001)

@@ -1,5 +1,5 @@
 {
- "_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
+ "_note": "Made by tools/art/stages/build_old3.py from the redrawn picture V_causeway.png. Same format as the other stages; `geometry` is unchanged.",
  "name": "The Drowned Causeway",
  "thumb": "thumb.png",
  "size": [
@@ -52,15 +52,28 @@
     373
    ],
    "parallax": 1.0
+  },
+  {
+   "file": "foot.png",
+   "at": [
+    -128,
+    376
+   ],
+   "parallax": 1.0,
+   "frames": {
+    "cells": 3,
+    "ticks": 18,
+    "back": true
+   }
   }
  ],
  "lift": 27,
  "dust": "#9aa39a",
  "light": {
-  "ambient": "#695659",
+  "ambient": "#674741",
   "ambient_strength": 0.42,
-  "exposure": 0.91,
-  "rim": "#928486",
+  "exposure": 0.93,
+  "rim": "#a55d4d",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,

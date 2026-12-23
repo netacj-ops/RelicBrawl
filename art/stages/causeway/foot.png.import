@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5qovx3ra3x2d"
-path="res://.godot/imported/mid.png-f92c7383434ff27aed7f49def799fa26.ctex"
+uid="uid://b4dpc33ckoecg"
+path="res://.godot/imported/foot.png-dc799defbe982ad1e4ebeec4c4dc8d9b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/stages/swamp/mid.png"
-dest_files=["res://.godot/imported/mid.png-f92c7383434ff27aed7f49def799fa26.ctex"]
+source_file="res://art/stages/causeway/foot.png"
+dest_files=["res://.godot/imported/foot.png-dc799defbe982ad1e4ebeec4c4dc8d9b.ctex"]
 
 [params]
 

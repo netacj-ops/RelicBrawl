@@ -1,9 +1,9 @@
 {
  "causeway": {
-  "ambient": "#695659",
+  "ambient": "#674741",
   "ambient_strength": 0.42,
-  "exposure": 0.91,
-  "rim": "#928486",
+  "exposure": 0.93,
+  "rim": "#a55d4d",
   "rim_strength": 0.75,
   "rim_dir": [
    -0.8,
@@ -28,13 +28,13 @@
   "contact": 0.45
  },
  "fjord": {
-  "ambient": "#9eabba",
+  "ambient": "#9eb1bf",
   "ambient_strength": 0.42,
-  "exposure": 0.97,
-  "rim": "#e0e4eb",
+  "exposure": 0.99,
+  "rim": "#e9ede3",
   "rim_strength": 0.75,
   "rim_dir": [
-   -0.8,
+   0.8,
    -0.6
   ],
   "feet_dark": 0.14,
@@ -84,13 +84,13 @@
   "contact": 0.45
  },
  "swamp": {
-  "ambient": "#3d4f49",
-  "ambient_strength": 0.4,
-  "exposure": 0.9,
-  "rim": "#7f887a",
+  "ambient": "#75836c",
+  "ambient_strength": 0.42,
+  "exposure": 0.95,
+  "rim": "#e3e9ca",
   "rim_strength": 0.75,
   "rim_dir": [
-   -0.8,
+   0.8,
    -0.6
   ],
   "feet_dark": 0.14,

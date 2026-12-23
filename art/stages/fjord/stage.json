@@ -1,5 +1,5 @@
 {
- "_note": "Made by tools/art/stages/build_stages_v2.py in the owner's chosen look (the direction B title card). Same format as the other stages; main.png starts `lift` px above the collision line, so its `at` y is 400 - lift. Mist and particle tiles scroll and wrap as in docs/handoff/stages-wiring.md.",
+ "_note": "Made by tools/art/stages/build_old3.py from the redrawn picture V_fjord.png. Same format as the other stages; `geometry` is unchanged.",
  "name": "Frozen Fjord",
  "thumb": "thumb.png",
  "size": [
@@ -35,6 +35,19 @@
    "parallax": 0.1
   },
   {
+   "file": "foot.png",
+   "at": [
+    0,
+    376
+   ],
+   "parallax": 1.0,
+   "frames": {
+    "cells": 3,
+    "ticks": 18,
+    "back": true
+   }
+  },
+  {
    "file": "snow.png",
    "at": [
     0,
@@ -58,22 +71,22 @@
   {
    "file": "main.png",
    "at": [
-    180,
+    178,
     379
    ],
    "parallax": 1.0
   }
  ],
- "lift": 21,
+ "lift": 20,
  "dust": "#e8eef5",
  "light": {
-  "ambient": "#9eabba",
+  "ambient": "#9eb1bf",
   "ambient_strength": 0.42,
-  "exposure": 0.97,
-  "rim": "#e0e4eb",
+  "exposure": 0.99,
+  "rim": "#e9ede3",
   "rim_strength": 0.75,
   "rim_dir": [
-   -0.8,
+   0.8,
    -0.6
   ],
   "feet_dark": 0.14,
