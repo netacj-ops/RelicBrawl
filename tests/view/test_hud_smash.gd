@@ -379,24 +379,16 @@ func test_a_decider_shades_from_the_edge_to_a_line_that_came_in() -> void:
 
 func test_the_pause_panel_has_a_camera_button() -> void:
 	var p: PausePanel = add_child_autofree(PausePanel.new(0, [0, 1]))  # with both players' controls cards
-	for bar: Node in p.find_children("*", "Label", true, false):
-		if bar is Menu.HintBar:
-			bar.text = bar.pad  # the longer of its two lines
 	watch_signals(p)
 	var rows: Array = p.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Camera")
 	assert_eq(rows.size(), 1)
 	rows[0].pressed.emit()
 	assert_signal_emitted(p, "camera")
 	await wait_physics_frames(2)
-	assert_eq(rows[0].get_parent().get_children().map(func(b: Button) -> String: return b.text), ["Change fighters", "Camera"], "beside it, so the column grows no taller")
-	var column: Rect2 = p.box.get_parent().get_global_rect()
-	assert_true(Rect2(262, 0, 436, 540).encloses(column), "on the screen, between the players' cards: %s" % column)
-	for card: Node in p.find_children("Card*", "Label", true, false):
-		assert_false((card.get_parent() as Control).get_global_rect().intersects(column), "clear of %s" % card.name)
 	Training.add_rows(p, Bot.Mode.STAND, func(_m: int) -> void: pass)
-	await wait_physics_frames(2)
-	column = p.box.get_parent().get_global_rect()
-	assert_true(Rect2(262, 0, 436, 540 - 8).encloses(column), "training's rows too, the hint line in it: %s" % column)
+	assert_eq(p.lines.map(func(b: Button) -> String: return b.text), ["Resume", "Training options", "Restart", "Change fighters", "Camera",
+		"Controls", "Moves", "Menu", "Music", "Effects", "Full screen (F11)"])
+	assert_lt(p.rect_of(p.lines.size() - 1).end.y, Hud.VIEW.y - Hud.METER.y - 8.0, "training's row too: over the damage cards")
 
 
 # --- with the sim's own rules (part 2 of the plan) ---

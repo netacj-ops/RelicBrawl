@@ -489,7 +489,7 @@ func test_the_screen_takes_a_key_cancels_and_refuses_a_reserved_one() -> void:
 
 func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 	var screen := _screen()
-	screen._kinds["pad"].pressed.emit()
+	screen._pick_kind("pad")
 	assert_eq(screen._rows["left"].text, "Left stick", "the pad moves with its left stick")
 	assert_true(screen._rows["left"].disabled)
 	screen._rows["smash"].grab_focus()
@@ -516,25 +516,45 @@ func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 func test_reset_switches_players_and_back() -> void:
 	var screen := _screen()
 	Bindings.assign(Bindings.device(0, "keys"), "attack", KJ)
-	screen._tap.button_pressed = false
+	screen._step("tap_jump", 1)
 	assert_false(Bindings.device(0, "keys").tap_jump, "the switch turns tap jump off")
 	_find(screen, "Reset to defaults").pressed.emit()
 	assert_eq(Bindings.players[0], Bindings.defaults()[0], "P1's two devices are the defaults again")
-	assert_true(screen._tap.button_pressed, "and the screen shows it")
-	screen._players[2].pressed.emit()
-	assert_eq([screen.player, screen.kind, screen._kinds["keys"].visible], [2, "pad", false], "P3: only a gamepad")
+	assert_eq(screen._choices("tap_jump")[1], 0, "and the screen shows it")
+	screen._step("player", 2)
+	assert_eq([screen.player, screen.kind, screen._choices("device")[0].size()], [2, "pad", 1], "P3: only a gamepad")
 	screen._rows["attack"].grab_focus()
 	_button(screen, JOY_BUTTON_A)
 	assert_signal_emitted(screen, "back", "the bottom face button goes back (Ultimate's B)")
 	assert_eq(screen.capturing, "", "and does not also press the focused row")
 	_key(screen, KEY_ESCAPE)
 	_button(screen, JOY_BUTTON_BACK)
-	_find(screen, "Back").pressed.emit()
-	assert_signal_emit_count(screen, "back", 4, "Esc, Back and the Back button too")
+	assert_signal_emit_count(screen, "back", 3, "Esc and Back too")
 
 
 ## Swarm sound #3: the volumes and full screen are on the controls screen too (the menu and, online, F8 open it), and
 ## a slider's move is saved at once.
+## Down leads through the three pages; Right on an input's line adds a second; left and right step a choice.
+func test_every_line_is_reached_and_left_and_right_work_on_it() -> void:
+	var screen := _screen()
+	await wait_process_frames(1)
+	var seen := {}
+	for n in screen.lines.size():
+		seen[screen._ids[screen.chosen]] = true
+		get_viewport().gui_get_focus_owner().find_valid_focus_neighbor(SIDE_BOTTOM).grab_focus()
+	assert_eq(seen.size(), screen.lines.size() - 2, "all but a pad's right stick and a name's set")
+	screen._rows["attack"].grab_focus()
+	_key(screen, KEY_RIGHT)
+	assert_eq([screen.capturing, screen.adding], ["attack", true])
+	_key(screen, KEY_ESCAPE)
+	screen.lines[screen._ids.find("device")].grab_focus()
+	_key(screen, KEY_RIGHT)
+	assert_eq(screen.kind, "pad")
+	screen._turn_to(1)
+	await wait_process_frames(2)
+	assert_eq(screen._ids[screen.chosen], "mod" if not screen._rows["mod"].disabled else "tap_jump", "the first line of page 2 that a pad has")
+
+
 func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
 	var real := Music.path
 	Music.path = "user://test_audio_controls_%d.json" % OS.get_process_id()
@@ -547,9 +567,6 @@ func test_the_controls_screen_sets_and_saves_the_volumes() -> void:
 	assert_almost_eq(Music.get_volume("Music"), 0.35, 0.0001, "the music's")
 	assert_true(FileAccess.file_exists(Music.path), "saved at once")
 	assert_not_null(_find(screen, "Full screen (F11)"))
-	var column: Node = (sliders[0] as Node).get_parent().get_parent()
-	assert_true(column is VBoxContainer and column == (sliders[1] as Node).get_parent().get_parent(), "one above the other: a pad reaches both")
-	assert_lt(_find(screen, "Full screen (F11)").get_index(), column.get_index(), "full screen before them in the row")
 	DirAccess.remove_absolute(Music.path)
 	Music.path = real
 	Music._volumes = {}
@@ -595,7 +612,7 @@ func test_esc_or_start_pauses_a_local_fight_and_leads_to_the_controls() -> void:
 	assert_not_null(game.pause, "Esc in a running fight: the pause panel")
 	game._physics_process(1.0 / 60.0)
 	assert_eq(game.sim.frame, 1, "the fight waits")
-	assert_true(game.hud.hint, "with the key hint")
+	assert_false(game.hud.hint, "the key hint gives way to the title")
 	game.pause._input(esc)
 	assert_null(game.pause, "Esc again: back to the fight")
 	var start := InputEventJoypadButton.new()
@@ -904,27 +921,23 @@ func test_the_jump_row_names_the_tap_jump() -> void:
 	Bindings.device(0, "keys").tap_jump = true
 	screen._show()
 	assert_false(screen._rows["jump"].has_theme_color_override("font_color"), "W jumps again: no warning")
-	screen._tap.button_pressed = false  # the switch itself, as a click does
+	screen._step("tap_jump", 1)  # the switch itself, as a click does
 	assert_string_contains(screen.message.text, "Jump has no input now", "and the switch says so when it leaves nothing to jump with")
-	screen._tap.button_pressed = true
+	screen._step("tap_jump", -1)
 	assert_eq(screen.message.text, "", "on again: the warning goes")
 
 
-## The column was 556 px tall on a 540 px screen: the capture prompt and the warnings were half under the foot. They
-## are on the foot line now, in the hint's place while they say something, and the column ends over that line.
+## The capture prompt and the warnings stand on the foot line, in the hints' place, and every line ends over it.
 func test_the_message_is_on_the_foot_line_in_the_hints_place() -> void:
 	var screen := _screen()
-	assert_eq(screen.message.get_parent(), screen, "not a row of the column")
-	assert_eq([screen.message.offset_top, screen.message.offset_bottom], [screen._hint.offset_top, screen._hint.offset_bottom], "where the hint is")
-	assert_true(screen._hint.visible and screen.message.text == "", "nothing to say: the hint")
+	assert_eq(screen.message.get_rect(), MapScreen.FOOT, "where the hints are")
+	assert_true(not screen.hints().is_empty() and screen.message.text == "", "nothing to say: the hint")
 	screen._rows["attack"].pressed.emit()
-	assert_false(screen._hint.visible, "the prompt takes the line")
+	assert_true(screen.hints().is_empty(), "the prompt takes the line")
 	_key(screen, KEY_ESCAPE)
-	assert_true(screen._hint.visible, "cancelled: the hint again")
-	await wait_process_frames(2)  # the containers lay out
-	var column: Control = screen._rows["attack"].get_parent().get_parent()
-	assert_lte(column.get_global_rect().end.y, 540.0 + screen._hint.offset_top, "the column ends over the foot line")
-	assert_gte(column.get_global_rect().position.y, 0.0, "and starts on the screen")
+	assert_false(screen.hints().is_empty(), "cancelled: the hint again")
+	for k in screen.lines.size():
+		assert_lt(screen.rect_of(k).end.y, MapScreen.FOOT.position.y - 25.0, "line %d, over the page mark" % k)
 
 
 ## A swap that leaves a direction with no input says so, and that row shows "none" in a warning colour.
@@ -985,9 +998,9 @@ func test_the_screen_adds_a_second_input_and_clears_one() -> void:
 	assert_eq(keys.binds.special, [], "Delete clears the focused row")
 	assert_eq(screen._rows["special"].text, "None")
 	assert_signal_not_emitted(screen, "back")
-	screen._adds["left"].grab_focus()
+	screen._rows["left"].grab_focus()
 	_key(screen, KEY_BACKSPACE)
-	assert_eq(keys.binds.left, [], "Backspace on a row's +: that row")
+	assert_eq(keys.binds.left, [], "Backspace too")
 	assert_string_contains(screen.message.text, "Left has no input now", "an empty direction warns")
 	screen._pick_kind("pad")
 	screen._rows["grab"].grab_focus()
@@ -1002,39 +1015,39 @@ func test_the_live_test_lights_held_actions_and_names_the_pad() -> void:
 	var screen := _screen()
 	screen._process(0.0)
 	if ControlsScreen.LIVE_TEST:
-		assert_string_contains(screen._pad_name.text, "none yet", "no pad yet")
+		assert_string_contains(screen._pad_name, "none yet", "no pad yet")
 	var e := InputEventKey.new()
 	e.physical_keycode = KEY_K
 	e.pressed = true
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 	screen._process(0.0)
-	var lit: bool = screen._labels["special"].has_theme_color_override("font_color")
-	var dark: bool = screen._labels["attack"].has_theme_color_override("font_color")
+	var lit: bool = screen._lit.get("special", false)
+	var dark: bool = screen._lit.get("attack", false)
 	var up := InputEventKey.new()
 	up.physical_keycode = KEY_K
 	Input.parse_input_event(up)
 	Input.flush_buffered_events()
 	assert_eq([lit, dark], [ControlsScreen.LIVE_TEST, false], "K held: Special lights, Attack does not")
 	screen._process(0.0)
-	assert_false(screen._labels["special"].has_theme_color_override("font_color"), "let go: dark again")
+	assert_false(screen._lit.get("special", false), "let go: dark again")
 	InputReader.seats[0] = 5
 	screen._process(0.0)
-	assert_string_contains(screen._pad_name.text, "P1's gamepad: ", "a seated pad is named")
-	assert_false(screen._pad_name.text.contains("none yet"))
+	assert_string_contains(screen._pad_name, "P1's gamepad: ", "a seated pad is named")
+	assert_false(screen._pad_name.contains("none yet"))
 
 
 ## Decision 159: a pad's right stick mode on the screen (Smash, Tilt, Special), saved, and an old file reads Smash.
 func test_the_right_stick_mode_is_picked_and_saved() -> void:
 	var screen := _screen()
-	assert_false(screen._right.visible, "a keyboard has no right stick")
+	var line: Button = screen.lines[screen._ids.find("right_stick")]
+	assert_false(line.visible, "a keyboard has no right stick")
 	screen._pick_kind("pad")
-	assert_eq([screen._right.visible, screen._right.text], [true, "Right stick: Smash"])
-	screen._right.pressed.emit()
-	assert_eq([Bindings.device(0, "pad").right_stick, screen._right.text], ["tilt", "Right stick: Tilt"])
-	screen._right.pressed.emit()
-	screen._right.pressed.emit()
-	screen._right.pressed.emit()
+	assert_eq([line.visible, screen._choices("right_stick")], [true, [["Smash", "Tilt", "Special"], 0]])
+	screen._step("right_stick", 1)
+	assert_eq([Bindings.device(0, "pad").right_stick, screen._choices("right_stick")[1]], ["tilt", 1])
+	for n in 3:
+		screen._step("right_stick", 1)
 	assert_eq(Bindings.device(0, "pad").right_stick, "tilt", "Special, Smash, Tilt: round again")
 	Bindings.players = Bindings.defaults()
 	assert_eq(Bindings.load_file(), "")
@@ -1074,10 +1087,10 @@ func test_the_tilt_stick_tilts_and_never_jumps_or_fast_falls() -> void:
 func test_the_switches_are_theme_plaques_that_say_on_or_off() -> void:
 	var screen := _screen()
 	assert_eq(screen.find_children("*", "CheckButton", true, false).size(), 0, "no stock pill")
-	screen._tap.button_pressed = false
-	assert_true(screen._tap.text.ends_with("Off"), screen._tap.text)
-	screen._tap.button_pressed = true
-	assert_true(screen._tap.text.ends_with("On"), screen._tap.text)
+	screen._step("tap_jump", 1)
+	assert_eq(screen._choices("tap_jump"), [["On", "Off"], 1])
+	screen._step("tap_jump", -1)
+	assert_eq(screen._choices("tap_jump"), [["On", "Off"], 0])
 	assert_true(Bindings.device(0, "keys").tap_jump)
 
 
@@ -1087,11 +1100,11 @@ func test_a_plain_message_gives_the_foot_line_back_to_the_hints() -> void:
 	var screen := _screen()
 	screen._end("Attack: cleared")
 	screen._process(0.0)
-	assert_false(screen._hint.visible, "just said: the message")
+	assert_true(screen.hints().is_empty(), "just said: the message")
 	screen._said_at -= ControlsScreen.SAY_FRAMES + 1
 	screen._process(0.0)
-	assert_true(screen._hint.visible and screen.message.text == "", "read: the hints again")
+	assert_true(not screen.hints().is_empty() and screen.message.text == "", "read: the hints again")
 	screen._end("Attack: cleared   Warning: Up has no input now")
 	screen._said_at -= ControlsScreen.SAY_FRAMES + 1
 	screen._process(0.0)
-	assert_false(screen._hint.visible, "a warning stays")
+	assert_true(screen.hints().is_empty(), "a warning stays")

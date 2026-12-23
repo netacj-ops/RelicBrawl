@@ -169,14 +169,22 @@ class ListScreen extends MapScreen:
 	var confirms := true  # false: the lines are only read, and the foot has no Confirm
 	var top := 80.0
 	var pitch := 58.0
+	var mark_y := FOOT.position.y - 15.0  # the middle of the page mark
 	var _armed: BaseButton = null
 	var _first: Button = null  # the chosen line: refocus() goes back to it
 
-	func _init(heading: String, map: String, fighter: String) -> void:
-		super(map, fighter, Vector2(694, 410))
+	func _init(heading: String, map: String, fighter: String, feet := Vector2(694, 410)) -> void:
+		super(map, fighter, feet)
 		title = heading
 
 	func _ready() -> void:
+		link()
+		if not lines.is_empty():
+			band_to(rect_of(chosen), true)
+			lines[chosen].grab_focus()
+
+	## The lines' order for the focus, and their places: after one came or went.
+	func link() -> void:
 		var n: int = lines.size()
 		for i in n:
 			lines[i].focus_neighbor_top = lines[i].get_path_to(lines[i - 1])  # round and round
@@ -184,11 +192,24 @@ class ListScreen extends MapScreen:
 			lines[i].focus_neighbor_left = ^"."
 			lines[i].focus_neighbor_right = ^"."
 		_lay()
-		if n > 0:
-			band_to(rect_of(0), true)
-			lines[0].grab_focus()
+		if n == 0:
+			band_to(Rect2(), true)
+		_canvas.queue_redraw()
 
-	func row(text: String, pressed := Callable()) -> Button:
+	## Takes line `b` out, or every line.
+	func drop(b: Button = null) -> void:
+		for old: Button in ([b] if b != null else lines.duplicate()):
+			lines.erase(old)
+			_canvas.remove_child(old)
+			old.queue_free()
+		chosen = clampi(chosen, 0, maxi(lines.size() - 1, 0)) if b != null else 0
+		_first = null
+		if b != null and is_inside_tree():
+			link()
+			lines[chosen].grab_focus()
+
+	## A new line, the last or at place `at`.
+	func row(text: String, pressed := Callable(), at := -1) -> Button:
 		var b := Button.new()
 		b.text = text
 		b.self_modulate.a = 0.0
@@ -197,10 +218,53 @@ class ListScreen extends MapScreen:
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if pressed.is_valid():
 			b.pressed.connect(pressed)
-		b.focus_entered.connect(_choose.bind(lines.size()))
-		lines.append(b)
+		b.focus_entered.connect(func() -> void: _choose(lines.find(b)))
 		_canvas.add_child(b)
+		if at < 0:
+			lines.append(b)
+			return b
+		_canvas.move_child(b, lines[at].get_index())
+		lines.insert(at, b)
+		if is_inside_tree():
+			chosen += int(chosen >= at)
+			link()
+			band_to(rect_of(chosen), true)
 		return b
+
+	## A line with a bus's volume: left and right set it, and the mouse drags it. `changed(place, bus)` hears it.
+	func add_slider(text: String, bus: String, changed: Callable, x: float) -> HSlider:
+		var b: Button = row(text)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := HSlider.new()
+		s.max_value = 1.0
+		s.step = 0.05
+		s.focus_mode = Control.FOCUS_NONE
+		s.self_modulate.a = 0.0
+		s.position = Vector2(x, 0)
+		s.size = Vector2(SLIDER_W, 30)
+		var i: int = AudioServer.get_bus_index(bus)
+		s.value = sqrt(db_to_linear(AudioServer.get_bus_volume_db(i))) if i >= 0 else 1.0  # its place (Music.to_db())
+		s.value_changed.connect(changed.bind(bus))
+		s.value_changed.connect(func(_v: float) -> void:
+			b.grab_focus()
+			_canvas.queue_redraw())
+		b.add_child(s)
+		return s
+
+	func add_full_screen() -> Button:
+		return row("Full screen (F11)", func() -> void:
+			var w: Window = get_window()
+			w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN)
+
+	func slider_of(k: int) -> HSlider:
+		return lines[k].get_child(0) as HSlider if lines[k].get_child_count() > 0 else null
+
+	## Left (-1) or right (1) on line k; false: nothing there takes it.
+	func step_line(k: int, d: int) -> bool:
+		var s: HSlider = slider_of(k)
+		if s != null:
+			s.value += s.step * d
+		return s != null
 
 	func page_of(k: int) -> int:
 		return pages.bsearch(k, false) - 1
@@ -231,15 +295,25 @@ class ListScreen extends MapScreen:
 		draw_scene(title, besides[p] if p < besides.size() else "")
 		draw_head(p)
 		for k in lines.size():
-			if page_of(k) == p:
+			if page_of(k) == p and lines[k].visible:
 				draw_line(k, rect_of(k), k == chosen)
 		if pages.size() > 1:
-			draw_page_mark(p + 1, pages.size(), func() -> void: lines[pages[(p + 1) % pages.size()]].grab_focus.call_deferred())
-		var hints: Array = [["D-pad" if Menu.on_pad else "Up, down", "pick"]]
+			draw_page_mark(p + 1, pages.size(), _turn_to.bind((p + 1) % pages.size()), mark_y)
+		draw_foot(hints())
+
+	## Page p, on its first line that takes the focus.
+	func _turn_to(p: int) -> void:
+		for k in range(pages[p], lines.size()):
+			if lines[k].visible and lines[k].focus_mode != Control.FOCUS_NONE:
+				lines[k].grab_focus.call_deferred()
+				return
+
+	func hints() -> Array:
+		var out: Array = [["D-pad" if Menu.on_pad else "Up, down", "pick"]]
 		if confirms:
-			hints.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
-		hints.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back])
-		draw_foot(hints)
+			out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
+		out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back])
+		return out
 
 	## What page p shows besides its lines.
 	func draw_head(_p: int) -> void:
@@ -266,6 +340,10 @@ class ListScreen extends MapScreen:
 			get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press a row as well
 			if event.is_pressed() and not event.is_echo():
 				_go_back()
+			return
+		var d: int = side(event)
+		if d != 0 and chosen < lines.size() and lines[chosen].has_focus() and step_line(chosen, d):
+			get_viewport().set_input_as_handled()
 			return
 		if Menu.refocus(event, get_viewport(), _first):
 			return
