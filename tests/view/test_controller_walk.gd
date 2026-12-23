@@ -66,11 +66,24 @@ func test_the_menu_and_its_lists() -> void:
 		await _walk(m, "menu, online %s" % online)
 		remove_child(m)
 	for make: Callable in [SoloScreen.new, func() -> CanvasLayer: return (autofree(SoloScreen.new()) as SoloScreen)._trials(), ArchiveScreen.new,
-			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), CreditsScreen.new, MovesScreen.new, MovesScreen.new.bind("ronin"),
+			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), MovesScreen.new, MovesScreen.new.bind("ronin"),
 			load("res://view/sound_test.gd").new, load("res://view/replay_screen.gd").new]:
 		var screen: CanvasLayer = add_child_autofree(make.call())  # one at a time: each takes the focus as it opens
 		await _walk(screen, str(screen.get_script().resource_path) + " " + str(screen.get("title")))
 		remove_child(screen)
+
+
+## The credits have nothing to press (up and down read on, the bottom button goes back: test_simple_screens_pad.gd), and
+## no direction may wake a button of the list they lie over.
+func test_the_credits_wake_nothing_under_them() -> void:
+	var archive: ArchiveScreen = add_child_autofree(ArchiveScreen.new())
+	add_child_autofree(Menu.Held.new(func() -> bool: return true))
+	await wait_process_frames(3)
+	Menu.over(archive, CreditsScreen.new())
+	await wait_process_frames(3)
+	for d in DIRS:
+		_press(d)
+		assert_null(get_viewport().gui_get_focus_owner(), "direction %d" % d)
 
 
 func test_the_controls_screen() -> void:
