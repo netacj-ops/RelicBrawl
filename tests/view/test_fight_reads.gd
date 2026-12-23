@@ -8,6 +8,7 @@ const READS := "(?<![\\w.])load\\(|get_file_as_string|FileAccess\\.open|Resource
 const KNOWN: Array[String] = [
 	"ahead.gd:come",
 	"ahead.gd:finish",
+	"announcer.gd:has",
 	"archive_screen.gd:_init",
 	"aura.gd:warm",
 	"bindings.gd:load_file",

@@ -205,6 +205,8 @@ func tick() -> void:
 			var heavy: bool = count == "GO" and (sim.rules.sudden or sim.start_lives == 1)  # all hangs on one stock
 			if not (heavy and Moments.play("count_go_last")):
 				Sfx.ui("count_go" if count == "GO" else "count_" + count)
+			if count == "GO":
+				Announcer.say("fight")
 		_count_heard = count
 		var last: String = MatchClock.final_count(sim)[0] if sim.winner() == -1 else ""
 		if last != _final_heard and last != "" and not muted:
