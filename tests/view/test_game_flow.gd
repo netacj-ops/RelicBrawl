@@ -1022,6 +1022,12 @@ func test_the_results_offer_change_fighters_offline() -> void:
 	assert_not_null(game.results, "the results")
 	assert_eq(game.results._buttons.size(), 3, "Again, Choose a stage, Change fighters")
 	assert_eq(game.results._buttons[0].text, "Again", "Again is still first")
+	var old: Sim = game.sim
+	game.results._unlock()
+	for k in [1, 2]:
+		game.results._buttons[k].grab_focus()
+		_key(game, KEY_ENTER)
+		assert_eq(game.sim, old, "Enter on %s is no rematch" % game.results._buttons[k].text)
 	game.results.fighters.emit()
 	assert_not_null(game.chooser, "the fighter select")
 	await wait_process_frames(1)
@@ -1054,6 +1060,11 @@ func test_a_player_changes_his_fighter_after_an_online_match() -> void:
 	game.match_over.connect(func(_s: Dictionary) -> void: told[0] += 1)
 	assert_eq(game.results._buttons[2].text, "Change fighter")
 	assert_eq(game.results._buttons[2].get_index(), 1, "right beside Again")
+	game.results._unlock()
+	game.results._buttons[2].grab_focus()
+	_key(game, KEY_ENTER)  # the press; the button itself acts as the key comes up
+	run.call(func() -> bool: return false, 5)
+	assert_eq([game.net.hurry(), guest.hurry()], [0, 0], "Enter on Change fighter asks nobody for a rematch")
 	game.results.fighters.emit()
 	assert_true(game.chooser.online, "his own seat only")
 	run.call(func() -> bool: return false, 5)

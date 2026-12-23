@@ -2115,7 +2115,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9:
 			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")
 		KEY_ENTER, KEY_KP_ENTER:
-			_confirm()
+			if results == null or not get_viewport().gui_get_focus_owner() in results._buttons.slice(1):  # a button acts as the key comes up and lets the press through: on Change fighter or Leave it is not Again too
+				_confirm()
 		KEY_ESCAPE:
 			if not _try_pause(PausePanel.KEYBOARD):
 				_back()
