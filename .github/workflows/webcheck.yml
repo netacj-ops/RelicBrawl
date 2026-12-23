@@ -1,0 +1,56 @@
+# One trial: can the online check (browser pages against a web build served on the same machine) run on GitHub? No upload, no deploy.
+name: webcheck
+on: {push: {branches: ['ci/webcheck']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4, SHA: d75905b66eff83a8bde9ab728301b4fede26eadf}
+defaults: {run: {shell: bash}}
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ env.SHA }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ env.SHA }}', restore-keys: import2-4.7.2-}
+      - name: Godot and the web template
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          curl -fsSL --retry 3 -o godot.zip "$B/$GODOT.zip"; echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          time curl -fsSL --retry 3 -o t.tpz "$B/Godot_v4.7.2-stable_export_templates.tpz"
+          T=$HOME/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $T
+          unzip -q -j t.tpz 'templates/web_release.zip' 'templates/web_debug.zip' 'templates/version.txt' -d $T; rm t.tpz; ls -l $T
+      - name: Export
+        run: |
+          tar -C game -xf game/.godot/imports.tar || true
+          (cd game && time "../$GODOT" --headless --path . --import > ../import.log 2>&1; grep -c ERROR ../import.log || true)
+          # export_web.sh looks for Godot where Windows keeps it
+          export LOCALAPPDATA=$RUNNER_TEMP/la; P=$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe; mkdir -p $P
+          ln -s "$PWD/$GODOT" "$P/Godot_v4.7.2-stable_win64_console.exe"
+          cd game; time bash tools/net/export_web.sh out > ../export.log 2>&1 || { tail -40 ../export.log; exit 1; }
+          tail -5 ../export.log; ls out/pck | wc -l; du -sh out
+      - name: Check
+        run: |
+          set +e +o pipefail
+          nproc; free -m | head -2; export PATH=$(ls -d /opt/hostedtoolcache/node/2[2-9]*/x64/bin | tail -1):$PATH; node --version; microsoft-edge --version
+          mkdir -p r; python3 game/tools/net/serve_web.py 8775 game/out > /dev/null 2>&1 & sleep 2
+          U=http://127.0.0.1:8775/index.html; E='s#"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"#"/usr/bin/microsoft-edge"#; s#"--headless=new",#"--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",#; s#"D:/RelicBrawl-work/scratch/edge-profiles"#"/tmp/edge"#g'
+          sed -e "$E" -e "s/const GRID = {.*};/const GRID = { gladiator: 0, ronin: 1, knight: 2, huscarl: 4, chief: 12 };/" -e "s/picks.every((p) => p === want)/picks.every((p) => p === picks[0] \&\& p.split(',').sort().join() === want.split(',').sort().join())/" game/tools/net/two_tab_test.mjs > gate.mjs
+          sed -e "$E" ci/webcheck/test10.mjs > page.mjs
+          t=$SECONDS; NET=60,30,5 SPECIALS=1 FIGHTER=chief,gladiator,ronin,chief timeout 330 node gate.mjs $U 60 4 drop > r/four.txt 2>&1; echo "FOUR ONLINE exit $? in $((SECONDS - t)) s"; tail -30 r/four.txt
+          t=$SECONDS; NOPAD=1 timeout 240 node page.mjs http://127.0.0.1:8775/ r/one chief > r/one.txt 2>&1; echo "ONE OFFLINE exit $? in $((SECONDS - t)) s"; tail -30 r/one.txt
+          cp /tmp/rb-two-tab.png r/ 2> /dev/null; true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: webcheck, path: r, retention-days: 1}
