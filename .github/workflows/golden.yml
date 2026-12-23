@@ -1,0 +1,60 @@
+# The small check of a joined update, then its recorded matches written anew, on one machine (handoff/golden.sh). Red small check: nothing is written.
+name: golden
+on: {push: {branches: ['ci/golden']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  golden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, persist-credentials: false}
+      - run: echo "SHA=$(cat ci/sha)" >> "$GITHUB_ENV"; mkdir out
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ env.SHA }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ env.SHA }}', restore-keys: import2-4.7.2-}
+      - name: Godot and the import
+        run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          "./$GODOT" --headless --path game --import > out/import.log 2>&1 || { tail -50 out/import.log; exit 1; }
+          grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' out/import.log | sort | uniq -c | head -20 || true
+      - name: The small check
+        run: |
+          mkdir game/_parse; cp ci/parse_all.gd game/_parse/
+          timeout 60 "./$GODOT" --headless --path game -s res://_parse/parse_all.gd > out/parse.txt 2>&1 || true; rm -r game/_parse   # information; the tests decide
+          grep -E -A1 'PARSE|Parse Error|Compile Error|SCRIPT ERROR' out/parse.txt | head -60 || true
+          python3 ci/ci_suite.py run game "$GODOT" out/check 2 $(cat ci/files)
+          python3 -c "import json,sys; sys.exit(any(r['red'] for r in json.load(open('out/check/result.json'))))"
+      - name: The recordings
+        run: |
+          cp -r game/tests/fixtures/replays before
+          RELIC_GOLDEN_WRITE=1 python3 ci/ci_suite.py run game "$GODOT" out/golden 1 tests/core/test_golden.gd
+          mkdir out/replays; cp game/tests/fixtures/replays/{ronin_ronin,ronin_gladiator,gladiator_gladiator}.json out/replays/
+          python3 ci/golden_diff.py before out/replays | tee out/changes.txt
+          python3 -c "import json,sys; sys.exit(any(r['red'] for r in json.load(open('out/golden/result.json'))))"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden
+          path: |
+            out/**/result.json
+            out/**/log.txt
+            out/import.log
+            out/changes.txt
+            out/parse.txt
+            out/replays
+          retention-days: 1
