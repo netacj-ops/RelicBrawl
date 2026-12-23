@@ -10,7 +10,7 @@ static var on := false  # this page fetches packs behind the game
 static var stalled := false  # the connection dropped: the page goes on asking by itself, where it stopped
 static var gone := false  # a newer version went up, or a pack would not mount: the rest needs a fresh page
 static var waits := ""  # what a fight waits for, in words (view/main.gd sets it, view/transition.gd shows it); "" nothing
-static var _packs: Dictionary = {}  # "fighter/<id>" -> [bytes, bytes in, 1 once its file is written, the file]
+static var _packs: Dictionary = {}  # "fighter/<id>" or "title/<pair>" (a fight of view/title_screen.gd) -> [bytes, bytes in, 1 once its file is written, the file]
 static var _here: Dictionary = {}  # the groups mounted
 static var _tried: Dictionary = {}  # each pack is mounted once
 static var _looked := false
@@ -40,7 +40,8 @@ static func take(state: Dictionary) -> PackedStringArray:
 			_tried[group] = true
 			if ProjectSettings.load_resource_pack(String(_packs[group][3]), false):
 				_here[group] = true
-				out.append(group.get_slice("/", 1))
+				if group.begins_with("fighter/"):  # the title looks for its fights itself
+					out.append(group.get_slice("/", 1))
 			else:
 				push_error("Packs: %s would not mount" % group)
 				gone = true
@@ -49,9 +50,14 @@ static func take(state: Dictionary) -> PackedStringArray:
 
 ## True while fighter `id`'s files are still on their way: he is not to be shown or picked, nor stood in for.
 static func missing(id: String) -> bool:
+	return coming("fighter/" + id)
+
+
+## True while the pack `group` is not mounted yet; one the page does not know is in the first pack.
+static func coming(group: String) -> bool:
 	if not _looked:
 		poll()  # the first fighter is made before the first frame
-	return on and _packs.has("fighter/" + id) and not _here.has("fighter/" + id)
+	return on and _packs.has(group) and not _here.has(group)
 
 
 ## Those of `ids` still on their way.
