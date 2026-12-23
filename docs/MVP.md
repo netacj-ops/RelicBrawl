@@ -569,7 +569,7 @@ Rules for both files:
 | `flip` | Which way is forward for `angle` (Ultimate's flipper). `"F"`: the way the attacker faces. `"B"`: the other way. `"POS"`: away from the attacker, by where the two fighters stand; the way he faces when both stand at the same `x` |
 | `tags` | Words for the view only (`sweetspot`, `sourspot`, `late`, `meteor`, `back`). The sim ignores them |
 
-**Shape and sweep.** A hitbox is a circle, or a capsule when it has `x2` and `y2`. On each frame it also covers the line from where it was on the attacker's previous frame of the same move to where it is now. This is Ultimate's hitbox interpolation: a fast hitbox cannot jump past a fighter between two frames. A hitbox does not sweep on its first frame. A stretched one that changed covers the ways of its two ends, if neither went more than 40 px. Hurtboxes never sweep. §5 gives the exact rules.
+**Shape and sweep.** A hitbox is a circle, or a capsule when it has `x2` and `y2`. On each frame it also covers the line from where it was on the attacker's previous frame of the same move to where it is now. This is Ultimate's hitbox interpolation: a fast hitbox cannot jump past a fighter between two frames. A hitbox does not sweep on its first frame. A stretched one that changed covers the ways of its two ends, if neither went more than 40 px, his own run or fall not counted. Hurtboxes never sweep. §5 gives the exact rules.
 
 **The file must agree with `art/anims/timings.json`** for `classes.short_sword`, because the animations were made to those numbers:
 - `len` is the same.
@@ -1597,7 +1597,7 @@ The movement, ledge and respawn values that are still unverified are listed once
 
 **Hitboxes.** `hitboxes(A)` gives each hitbox that is out on A's `state_frame`, in file order, as a capsule from (ax, ay) to (bx, by) with radius `r × 256`, in sub-pixels, world space:
 - (ax, ay) is its centre now: `A.x + A.facing × x × 256`, `A.y + y × 256`.
-- With `x2`, `y2`: (bx, by) is that second centre, worked out the same way. If another entry with the same `id` was out on the previous frame, two more capsules with the same n follow it: the way of each end since then (the ends paired the shorter way round), unless one went more than `SWEEP_LINE` = 10240 sub-pixels (40 px) on an axis.
+- With `x2`, `y2`: (bx, by) is that second centre, worked out the same way. If another entry with the same `id` was out on the previous frame, two more capsules with the same n follow it: the way of each end since then (the ends paired the shorter way round), unless one went more than `SWEEP_LINE` = 10240 sub-pixels (40 px) on an axis, not counting his own way (`x − _x0`, `y − _y0`), or he himself more than `SWEEP_MAX`.
 - Else, if it sweeps, (bx, by) is the centre it had on A's previous frame. That is the entry with the same `id` that was out on frame `_f0`, placed with `_x0`, `_y0` and `_facing0` (§4.6, step 0). It sweeps only if `_move0 == move`, `state_frame − _f0` is 0 or 1, such an entry exists (so never on its first frame, [09] UNSURE), that entry is not stretched, and the two centres are at most `SWEEP_MAX` = 32768 sub-pixels (128 px) apart on each axis (so a teleport draws no line). [09] SURE that hitboxes sweep.
 - Else (bx, by) = (ax, ay): a circle.
 - A frozen attacker has the same centre twice, so his hitboxes are circles. They stay out.
