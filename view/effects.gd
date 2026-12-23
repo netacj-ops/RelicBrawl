@@ -90,7 +90,7 @@ const KICKS := {
 	"monk/dsmash": [[11, 18, "land_dust", SOFT], [15, -18, "dash_dust", SOFT]],
 	"monk/getup_attack": [[18, -16, "dash_dust", SOFT], [23, 16, "dash_dust", SOFT]],
 	"monk/nspecial": [[10, -8, "dash_dust", SOFT], [28, -8, "dash_dust", SOFT], [52, -8, "dash_dust", SOFT], [76, -8, "dash_dust", SOFT]], "monk/sspecial": [[15, -6, "dash_dust", SOFT]],
-	"monk/uspecial": [[8, 0, "land_dust", SOFT]], "monk/taunt": [[22, 0, "dash_dust", SOFT], [135, 0, "land_dust", 0]],
+	"monk/uspecial": [[8, 0, "land_dust", SOFT]], "monk/taunt": [[22, 0, "dash_dust", SOFT], [138, 0, "land_dust", 0]],
 	"monk/dspecial": [[5, -7, "dash_dust", 1], [12, -10, "dash_dust", SOFT], [19, -10, "dash_dust", SOFT]], "monk/slide_kick": [[1, -4, "dash_dust", 2]],
 	"monk/kick_land": [[0, 0, "land_dust", 2]], "monk/dive_land": [[0, 3, "land_dust", 1], [0, -4, "dash_dust", 3]],
 	"monk/throw_f": [[14, 5, "dash_dust", SOFT]], "monk/throw_b": [[18, -7, "dash_dust", SOFT]], "monk/throw_u": [[15, 5, "dash_dust", SOFT]], "monk/throw_d": [[18, 11, "land_dust", SOFT]],
@@ -113,7 +113,7 @@ const CUES := {
 	"monk/nspecial": [[1, "jump", -6.0], [112, "thump", -2.0], [118, "mat_wood", -8.0]], "monk/spent": [[1, "jump", -8.0]],  # cloth; the last blow; his staff on the stone
 	"monk/uspecial": [[8, "jump", -2.0]], "monk/usmash": [[2, "mat_wood", -10.0]],
 	"monk/taunt": [[6, "mat_wood", -10.0], [22, "jump", -4.0], [31, "whiff_light", -10.0], [70, "whiff_light", -8.0], [81, "mat_wood", -16.0, 1.3], [130, "jump", -4.0],
-		[135, "land", 0.0], [135, "mat_wood", -10.0]],  # his staff on the floor, up it, he nearly falls, and down
+		[138, "land", 0.0], [138, "mat_wood", -10.0]],  # his staff on the floor, up it, he nearly falls, and down
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.

@@ -96,5 +96,5 @@
     "recoil": {"kind": "special", "len": 18, "iasa": 18, "movement": [{"from": 0, "to": 4, "vx": -400, "vy": -420}], "hitboxes": []},
     "spent": {"kind": "special", "len": 26, "iasa": 26, "drift": 60, "hitboxes": []}
   },
-  "taunt": 153
+  "taunt": 156
 }
