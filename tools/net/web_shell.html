@@ -192,18 +192,30 @@ const engine = new Engine(GODOT_CONFIG);
 		// The engine draws its first frame inside startGame(), before its promise settles, and that frame can be seconds in:
 		// the plate stays until view/main.gd calls relicReady() after it (play audit #1). Set it first, or the call finds nothing.
 		window.relicReady = hide;
-		// index.pck comes in pieces (tools/net/export_web.sh writes PCK's values), handed to the engine as one file. A piece
-		// that fails is asked for 4 times. Then the notice is shown from here: the engine waits for ever on a broken download.
-		const PCK = { name: '@PCK_NAME@', piece: +'@PCK_PIECE@', total: +'@PCK_TOTAL@' };
-		const pieces = Math.ceil(PCK.total / PCK.piece);
+		// index.pck comes in pieces (tools/net/cut_pck.py writes PCK's values), handed to the engine as one file, in order.
+		// Each piece is [file, bytes, the first 32 hex of its SHA-256]: a piece is taken only with that size and content,
+		// so a half download, a broken cache entry or a file of another version is never used. A piece that fails is asked
+		// for 4 times, past the browser's cache. Then the notice is shown from here: the engine waits for ever on a broken
+		// download. AHEAD pieces are on their way at once.
+		const PCK = { name: '@PCK_NAME@', total: +'@PCK_TOTAL@', pieces: JSON.parse('@PCK_LIST@') };
+		const AHEAD = 4;
+		const pieces = PCK.pieces.length;
 		const realFetch = window.fetch;
+		async function contentOf(data) {
+			if (!(window.crypto && crypto.subtle)) return null;  // a page not on https or localhost: the size alone is checked
+			const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+			return Array.from(sum.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+		}
 		async function fetchPiece(i) {
+			const [file, bytes, content] = PCK.pieces[i];
 			for (let attempt = 1; ; attempt++) {
 				try {
-					const r = await realFetch('pck/' + PCK.name + '.' + String(i).padStart(3, '0'), { cache: attempt > 1 ? 'reload' : 'default' });
+					const r = await realFetch('pck/' + file, { cache: attempt > 1 ? 'reload' : 'default' });
 					const data = new Uint8Array(r.ok ? await r.arrayBuffer() : 0);
-					if (data.length === Math.min(PCK.piece, PCK.total - i * PCK.piece)) return data;
-					throw new Error('status ' + r.status + ', ' + data.length + ' bytes');
+					if (data.length !== bytes) throw new Error('status ' + r.status + ', ' + data.length + ' bytes');
+					const got = await contentOf(data);
+					if (got !== null && got !== content) throw new Error('not the content the page lists');
+					return data;
 				} catch (err) {
 					console.warn('Game data, part ' + (i + 1) + ' of ' + pieces + ', try ' + attempt + ': ' + err.message);
 					if (attempt === 4) throw err;
@@ -213,11 +225,22 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		window.fetch = function (url, options) {
 			if (url !== 'index.pck') return realFetch(url, options);
+			const coming = [];
 			let i = 0;
+			function ask() {  // the next AHEAD pieces not asked for yet
+				while (coming.length < pieces && coming.length < i + AHEAD) {
+					const piece = fetchPiece(coming.length);
+					piece.catch(() => {});  // heard when its turn comes, below
+					coming.push(piece);
+				}
+			}
 			return Promise.resolve(new Response(new ReadableStream({
 				async pull(out) {
 					try {
-						out.enqueue(await fetchPiece(i++));
+						ask();
+						const data = await coming[i];
+						coming[i++] = null;  // let go of its bytes
+						out.enqueue(data);
 						if (i === pieces) out.close();
 					} catch (err) {
 						displayFailureNotice('Part of the game did not arrive (' + i + ' of ' + pieces + ').\nCheck your connection, then refresh the page: what has arrived is kept.');

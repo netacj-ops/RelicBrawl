@@ -17,15 +17,14 @@ trap 'bash tools/art/sfx/own_sounds.sh out' EXIT
 if bash tools/art/sfx/own_sounds.sh in; then "$G" --headless --path . --import; fi
 "$G" --headless --path . --export-release "Web" "$OUT/index.html"
 gzip -9 -n -f "$OUT/index.wasm"   # Cloudflare's 25 MiB file limit (web-release.md); -n: no date in it, so an update does not fetch it again
-# index.pck goes up in pieces, for the same limit; tools/net/web_shell.html joins them. Their name is the hash of the
-# whole, so a page never mixes two versions. Small pieces: the bar moves with each, and a retry costs little.
-PIECE=$((4 * 1024 * 1024))
-NAME=$(sha256sum "$OUT/index.pck" | cut -c1-16)
-mkdir "$OUT/pck" && split -b $PIECE -d -a 3 "$OUT/index.pck" "$OUT/pck/$NAME."
-sed -i "s/@PCK_NAME@/$NAME/; s/@PCK_PIECE@/$PIECE/; s/@PCK_TOTAL@/$(stat -c %s "$OUT/index.pck")/" "$OUT/index.html"
-cat "$OUT/pck/$NAME."* | cmp - "$OUT/index.pck"
-grep -q "name: '$NAME'" "$OUT/index.html"
-rm "$OUT/index.pck"
+# index.pck goes up in pieces, for the same limit; tools/net/web_shell.html joins them. tools/net/cut_pck.py cuts it
+# where its files end and names each piece by its own content, so a returning player fetches only what an update
+# changed; the page lists every piece's size and content and takes no other. It checks that the pieces join to the
+# pack byte for byte, writes the list into index.html and removes index.pck.
+# PCK_CUT=old bash tools/net/export_web.sh ...   the former way (4 MiB pieces named by the whole pack), if the new one ever fails.
+PY=$(command -v python || command -v python3)
+"$PY" tools/net/cut_pck.py "$OUT" ${PCK_CUT:-}
+"$PY" tools/net/cut_pck.py --check "$OUT"
 # The loading page's art (tools/net/web_shell.html loads it from loader/): tools/ is not exported, so it is copied here.
 mkdir -p "$OUT/loader" && cp tools/net/loader/loader_backdrop.png tools/net/loader/loader_plate.png art/ui/fonts/alegreya/Alegreya.ttf "$OUT/loader/"
 # Several games in one tab, for testing alone: a hidden tab stops running, frames in one tab do not.
@@ -51,7 +50,8 @@ addEventListener("message", function code(e) {  // only from our own game: any p
 });
 </script>
 HTML
-# No other site may put the game in a frame, and a piece's name never gets other content, so browsers keep it without
+# No other site may put the game in a frame, and a piece's name never gets other content (it is its content's hash; the
+# former way's is the whole pack's hash and a number), so browsers keep it without
 # asking again (Cloudflare's static assets read this file). The two Cross-Origin lines are what a browser asks for before
 # it allows threads: without them the game does not start. Threads keep the sound whole while a frame is slow.
 echo "/*
@@ -62,4 +62,5 @@ echo "/*
   Cache-Control: public, max-age=31536000, immutable" > "$OUT/_headers"
 BIG=$(find "$OUT" -type f -size +25600k)
 [ -z "$BIG" ] || { echo "Over Cloudflare's 25 MiB a file: $BIG"; exit 1; }
+[ "$(find "$OUT" -type f | wc -l)" -le 15000 ] || { echo "Over 15,000 files (Cloudflare takes 20,000 a version)"; exit 1; }
 ls -la "$OUT"

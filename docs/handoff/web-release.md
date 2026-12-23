@@ -27,10 +27,20 @@ the wasm is gzipped to `index.wasm.gz` (10 MB) and the original deleted. The pre
 (Chrome/Edge 80+, Firefox 113+, Safari 16.4+). No R2 bucket or Worker code needed.
 If you ever see a stuck loading bar, check that `index.wasm.gz` exists and `index.wasm` does not.
 
-`index.pck` is cut into 4 MiB pieces, `pck/<hash>.000` and on, and the script writes the hash and the size into
-`index.html`. `tools/net/web_shell.html` fetches them in order and hands them to the engine as one file. The hash is that
-of the whole `index.pck`, so every version has names of its own: old and new pieces cannot mix, and `_headers` lets
-browsers keep them for a year. A piece that fails is tried 4 times, then the loading page says so.
+`index.pck` goes up in pieces, written by `tools/net/cut_pck.py` (run by the export script). The pack is cut where
+the files inside it end: a file of 256 KB or more is a piece of its own, small files go in runs, no piece is over
+8 MiB. Each piece is named by its own content (the first 32 hex of its SHA-256), so a piece whose files did not change
+has the same name in the next update and a returning player's browser already holds it: only what changed is fetched.
+The script writes the list (name, bytes, content) into `index.html`; `tools/net/web_shell.html` fetches four at a time,
+takes a piece only with the listed size and content, asks again up to 4 times past the browser's cache, and hands them
+to the engine in order as one file. Then the loading page says so. A page of an older version can never get a newer
+version's data: its list names contents, and a piece that is gone is a 404. `_headers` lets browsers keep `pck/*` for a
+year, which is right only because a name never gets other content.
+`PCK_CUT=old bash tools/net/export_web.sh ...` cuts the former way (4 MiB pieces named `<pack's hash>.000` and on), should
+the new one ever fail; the page reads both. Checks: `python tools/net/cut_pck.py --check <export folder>` (every listed
+piece whole, they join to the pack), `--against <older export> <export folder>` (MB a returning player fetches),
+`--self-test`, and `node tools/net/pieces_test.mjs` (the page's download lines against a pretend server with faults).
+Cloudflare's limits: 25 MiB a file, 20,000 files a Worker version (https://developers.cloudflare.com/workers/platform/limits/#static-assets).
 
 ## Re-export and re-deploy (after a game change)
 
