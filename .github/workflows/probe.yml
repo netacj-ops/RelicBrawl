@@ -1,0 +1,35 @@
+name: probe
+on: {push: {branches: ['ci/probe']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy: {fail-fast: false, max-parallel: 14, matrix: {sha: ['c303e19de20ac53e1fd56ed4942ea604ec1a3d25','1b36732d62a70c07424241d5f597a897f0808e85','b648037036fccc426b2198caf180c614bcbb3154','7ba1118f1d48425e9e3e3059a3397f87ba7cabb9','f76b2cb4d990aebe6ae22c66e29e0450fb5ce98d','157f3f0ec7745bf5569048faa4293bc76adfcc8e','02f1a6aec5bd903deb21b4ff83a7eb252075961f','4b2795271cc025d5065ebe10c8c1bc6a4fcc86bd','c0b628f71a151dd55419d1ed5e8c062a3cb24971','44c1ca4af2b89043cd5d5eff350c3d7e4c1b005a','e886bcc244e451bef87500b8d0cfd7f908be7035']}}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '${{ matrix.sha }}'
+          path: game
+          filter: 'blob:none'
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/reference/
+            !/art/models/
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with: {path: game/.godot, key: 'import2-4.7.2-${{ matrix.sha }}', restore-keys: import2-4.7.2-}
+      - run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          tar -C game --skip-old-files -xf game/.godot/imports.tar || true
+          "./$GODOT" --headless --path game --import > import.log 2>&1 || true
+      - run: |
+          for n in 1 2; do for f in test_monk_whirl_view test_shield_bubble test_stages test_monk_aura test_monk_fx test_controls test_new_maps test_monk_states test_camera test_shinobi_states test_records test_chief_states test_jarl_states test_frame_player; do
+            echo '{"dirs":[],"tests":["res://tests/view/F.gd"],"should_exit":true,"log_level":1}' | sed "s/F.gd/$f.gd/" > conf.json   # without it .gutconfig.json starts every test
+            c=0; timeout 100 "./$GODOT" --headless --path game -s res://addons/gut/gut_cmdln.gd -gconfig=$PWD/conf.json > log.txt 2>&1 || c=$?
+            echo "PROBE ${{ matrix.sha }} $f exit $c | $(grep -aE 'Passing Tests' log.txt | tr -s ' ') | $(tail -1 log.txt)"
+          done; done
