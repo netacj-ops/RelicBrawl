@@ -876,6 +876,8 @@ Credits: 386.25 (309 jobs x 1.25: 276 kept, 33 replaced takes; balance 1999.5 ->
 | d387466d-e0d8-43f8-8103-4b0d19712b26 | gpt_image_2_6 | 1.25 | `art/reference/ronin/dtilt_a/draw_02.png` | Full set: dtilt drawing 02 |
 | 4e139795-ba72-484d-9d17-416187804c34 | gpt_image_2_6 | 1.25 | `art/reference/ronin/double_jump_a/draw_07.png` | Full set: double_jump drawing 07 |
 
+2026-12-23: the game shows a finer cut of the same drawings (0.55 game px a texel, the grid the owner picked for the Knight; 22 colours and a hard outline, no new drawing: `tools/art/atlas/fine.py`, `ronin_fine.json`, `ronin_cells.json`; the longer sword as before). The small strips live on in `tools/art/boxes/strips/ronin/` for the hit boxes.
+
 ## Effects upgrade, sample (2026-12-10)
 
 The owner: "also i want higher quality effects across the board and the samuri will also need nice VFX". Sample of four effects as 3x3 sheets (9 drawings each, five-colour ramps for hits, four greys for the tinted shield ring), gpt_image_2_6, 1:1, 0.75 credits each, 3.75 credits. Same route as the first effects (`generate2dsprite.py process --rows 3 --cols 3 --pad-to-grid`, `hibit_fx.py pixelize`). Raw pictures and pixel frames: `art/previews/fx/v2/` (git-ignored pixel sources, as before); nothing is in `art/fx/` yet.

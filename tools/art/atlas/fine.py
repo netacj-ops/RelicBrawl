@@ -5,12 +5,14 @@
 Three files say what is where; nothing here measures or decides a pose:
 - art/frames/<fighter>/<fighter>.json has the animations and all their times. Only "sheets", "zoom" and "rects" are written.
 - tools/art/atlas/<fighter>_cells.json has one row a drawing shown, in the order of "at":
-  [drawing (a name, or a whole path), x, y, scale, dx, dy, lean x, lean y, mirrored]. x, y: the px of the big drawing on his ground point; scale: big px a game
+  [drawing (a name, or a whole path), x, y, scale, dx, dy, lean x, lean y, mirrored, and may be how many game px longer
+  than drawn his sword is]. x, y: the px of the big drawing on his ground point; scale: big px a game
   px; dx, dy: moved by that many game px; lean: his body that far over feet that stay (keys.py lean()). keys.py writes
   the Knight's; any tool may write another fighter's.
 - tools/art/atlas/<fighter>_fine.json: "drawings", the folders to look in, the first that has it wins (a flat background or a
   transparent one); "first", as in pack.py; "grade", his materials' colours (grade()); "art_source"; "zoom", his own game px a
-  texel; "stepped": cut as pixel art with few colours and a hard outline (pixels.py).
+  texel; "stepped": cut as pixel art with few colours and a hard outline (pixels.py), "palette": those colours, without it
+  the Knight's.
 Every drawing is sampled on one grid from the ground point, so nothing shimmers. A drawing shown twice is stored once.
 """
 import hashlib
@@ -24,15 +26,16 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[1] / "model3d")]
 import keys  # noqa: E402
 import pack  # noqa: E402
 import pixels  # noqa: E402
+import redraw  # noqa: E402
 from repack import write  # noqa: E402
 
 ROOT, HERE = Path(__file__).resolve().parents[3], Path(__file__).resolve().parent
 ZOOM, SUB = 0.4432, 4                   # game px a texel, as the Warchief's and the Jarl's, unless <fighter>_fine.json has his own; samples a texel each way
-CUT = 4                                 # one more whenever clean(), grade(), sample() or pixels.py changes: the kept cuts are made again
+CUT = 9                                 # one more whenever clean(), grade(), sample() or pixels.py changes: the kept cuts are made again
 LUM = np.array([0.299, 0.587, 0.114])
 
 
@@ -137,20 +140,70 @@ def sample(a, x, y, s, lean_x=0, lean_y=0, mirrored=False):
     return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1], x0 + int(xs.min()), y0 + int(ys.min())
 
 
+def sword(a):
+    """redraw.sword() of a fine cut: its hands are as bright as steel, but warm."""
+    steel = a.copy()
+    steel[a[..., 0].astype(int) - a[..., 2] > 24] = 0
+    return redraw.sword(steel)
+
+
+def longer(art, left, top, px):
+    """`art` with his sword `px` game px longer: its outer end is copied that far out, as redraw.py lengthen() does in the small
+    strips (the owner: "make his sword slightly longer"). Below 0: that much off the
+    drawing's bottom, where his point would go through the floor."""
+    if px < 0:
+        end = len(art) - round(-px / ZOOM)
+        art = art[:end].copy()
+        low = art[-1, :, 3] > 0
+        art[-1, low] = art[art[..., 3] > 0][art[art[..., 3] > 0][:, :3].sum(1).argmin()]   # the outline's colour
+        xs = np.nonzero(art[..., 3].any(0))[0]
+        return art[:, xs.min():xs.max() + 1], left + int(xs.min()), top
+    pad = int(np.ceil(px / ZOOM)) + 2
+    a = np.pad(art, ((pad, pad), (pad, pad), (0, 0)))
+    best, _, u, along = sword(a)
+    best, far, step = np.array(best), along.max() - along, px / ZOOM
+    mid = [best[abs(far - k * step) <= 2].mean(0) for k in (1, 2)]
+    dy, dx = np.rint(mid[0] - mid[1]).astype(int)              # along his curve: the copy's start lies on the join
+    out, old = np.zeros(a.shape[:2], bool), np.zeros(a.shape[:2], bool)
+    for (y, x), d in zip(best, far):
+        if d <= 2 * step:
+            out[y - 1:y + 2, x - 1:x + 2] = True
+        if d <= step - 1:
+            old[y - 2:y + 3, x - 2:x + 3] = True
+    ys, xs = np.nonzero(out & (a[..., 3] > 0))
+    new = a.copy()
+    air = ndimage.uniform_filter((a[..., 3] == 0).astype(float), 9) > 0.35   # not where his point lies before his body
+    new[old & air] = 0                                         # the old point: the copy comes over it
+    new[ys + dy, xs + dx] = a[ys, xs]
+    ys, xs = np.nonzero(new[..., 3])
+    return new[ys.min():ys.max() + 1, xs.min():xs.max() + 1], left - pad + int(xs.min()), top - pad + int(ys.min())
+
+
 def cut_once(path, recipe, key):
     """sample(drawing()), kept in the temp folder until the drawing, its row, the grade or CUT changes: hundreds of drawings take minutes."""
     r = json.loads(recipe)
-    grade_now = json.dumps([r.get("grade"), ZOOM, r.get("stepped")])
+    grade_now = json.dumps([r.get("grade"), ZOOM, r.get("stepped"), *([r["palette"]] if "palette" in r else [])])
     name = hashlib.sha1(repr((CUT, key, path.stat().st_mtime_ns, path.stat().st_size, grade_now)).encode()).hexdigest()
     kept = Path(tempfile.gettempdir()) / "fine_cuts" / f"{name}.npz"
     if kept.exists():
         got = np.load(kept)
         return got["art"], int(got["at"][0]), int(got["at"][1]), got["soft"]
     big = drawing(path, recipe)
-    art, left, top = sample(big, *key[1:])
+    if "palette" in r:                                         # the Ronin's drawings have a faint glow round them
+        big = np.where(big[..., 3:] < 0.5, 0, big)
+        lab, _ = ndimage.label(big[..., 3] > 0, np.ones((3, 3)))   # one has left-over background in its corners and a speck
+        many = np.bincount(lab.ravel())
+        many[0] = 0
+        edge = (set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) | set(np.nonzero(many < 200)[0])) - {many.argmax()}
+        big = np.where(np.isin(lab, list(edge))[..., None], 0, big)
+    art, left, top = sample(big, *key[1:7])
+    if key[7:]:
+        art, left, top = longer(art, left, top, key[7])
     soft = art
-    if r.get("stepped"):
-        rings = sample(np.dstack([(pixels.mail(big) * big[..., 3])[..., None].repeat(3, 2), big[..., 3]]), *key[1:])[0][..., 0]
+    if "palette" in r:
+        art = pixels.nearest(art, np.array(r["palette"], float))
+    elif r.get("stepped"):
+        rings = sample(np.dstack([(pixels.mail(big) * big[..., 3])[..., None].repeat(3, 2), big[..., 3]]), *key[1:7])[0][..., 0]
         art = pixels.stepped(art, left, top, rings)
     kept.parent.mkdir(exist_ok=True)
     half = kept.with_suffix(".half.npz")                       # a run stopped in the middle leaves no broken one behind
@@ -169,8 +222,8 @@ def cells(fighter):
     assert not gone, f"no drawing: {gone}"
     arts, kept, shown = [], {}, {}
     todo = [(row[0], n, i, row) for n, rows in table.items() for i, row in enumerate(rows)]
-    for k, n, i, (_, x, y, s, dx, dy, lx, ly, mirrored) in sorted(todo, key=lambda t: t[:3]):
-        key = (k, x, y, s, lx, ly, mirrored)
+    for k, n, i, (_, x, y, s, dx, dy, lx, ly, mirrored, *more) in sorted(todo, key=lambda t: t[:3]):
+        key = (k, x, y, s, lx, ly, mirrored, *more)
         if key not in kept:
             kept[key] = len(arts)
             arts.append(cut_once(path(k), recipe, key))
