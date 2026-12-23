@@ -190,6 +190,30 @@ func test_the_shinobis_specials_have_his_chain_shadow_and_bomb() -> void:
 	assert_has(fx.heard, ["shinobi_stick", 0.0, 0.0])
 
 
+## The owner, 2026-12-23: "the Shinobi's weapon, the swinging doesn't have a sound."
+func test_every_swing_of_the_shinobi_is_heard_and_the_chain_with_the_ball() -> void:
+	var fx := _effects("shinobi", ["swing_light", "swing_heavy", "swing_big", "chain", "chain_long"])
+	for move in Moves.NAMES:
+		var got: Array = _through(fx, "shinobi", move).values().reduce(func(a: Array, row: Array) -> Array: return a + row.map(func(h: Array) -> String: return h[0]), [])
+		assert_true(got.any(func(s: String) -> bool: return s.begins_with("shinobi_swing")), "%s swings: %s" % [move, got])
+		var links: Array = Effects.FULL_BLOWS.get("shinobi/" + move, {}).values().filter(func(s: String) -> bool: return s != "")
+		assert_eq(got.filter(func(s: String) -> bool: return s.begins_with("shinobi_chain")), links.map(func(s: String) -> String: return "shinobi_" + s), move)
+	for key: String in Effects.FULL_BLOWS:  # a chain is cut to the heavy swing's lead: never beside a light one
+		var move := key.get_slice("/", 1)
+		assert_true(Effects.HEAVY_SLASH.has(move) or Effects.SWINGS.get(key, [""])[0] == "whiff_heavy" or not "chain" in Effects.FULL_BLOWS[key].values(), key)
+	assert_eq([Effects.SWING_LEAD.swing_heavy, Effects.SWING_LEAD.swing_big], [8, 8])
+
+
+func test_the_fighters_swings_stand_out_of_the_music_and_under_their_hits() -> void:
+	var fx := _effects("knight", ["swing_light", "hit", "step"])
+	var level := func(slot: String) -> float:
+		fx.sound.play(slot, 0, -1, 0.0)
+		return fx.sound._voices[fx.sound._slot.rfind(slot)].volume_db
+	assert_almost_eq(level.call("knight_swing_light"), Sfx.GAIN_DB + 5.5, Sfx.LEVEL_DB + 0.01)
+	assert_almost_eq(level.call("knight_hit"), Sfx.GAIN_DB + 6.0, Sfx.LEVEL_DB + 0.01)
+	assert_almost_eq(level.call("knight_step"), Sfx.GAIN_DB, Sfx.LEVEL_DB + 0.01, "the rest as before")
+
+
 func test_a_shared_sound_is_his_own_when_he_has_it() -> void:
 	var fx := _effects("knight", ["land", "swing_light"])
 	fx.sound.play("land", 0, 5, 0.0)

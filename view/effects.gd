@@ -57,6 +57,11 @@ const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair",
 ## The fighters' own sounds (Sfx.OWN), each used once its files are there, else today's shared ones as before. A swing's
 ## loudest point lies SWING_LEAD frames into its take (the cutting program sees to it), so it starts that long before the blow.
 const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8}
+## A move's full blows, by the frame each strikes, and the chain that rattles with it ("": the sickle alone). Only these swing: the ball
+## may strike all along its way out, and that is one swing. A move not here swings on its own first frames (_blows()).
+const FULL_BLOWS := {"shinobi/jab3": {6: "chain"}, "shinobi/ftilt": {11: "chain"}, "shinobi/dash_attack": {8: "", 14: "chain"}, "shinobi/nair": {5: ""},
+	"shinobi/fair": {12: "chain"}, "shinobi/bair": {11: "chain"}, "shinobi/uair": {8: "chain"}, "shinobi/dair": {13: "chain"}, "shinobi/getup_attack": {18: "", 23: "chain"},
+	"shinobi/fsmash": {19: "chain_long"}, "shinobi/usmash": {13: "chain_long"}, "shinobi/dsmash": {10: "chain_long", 18: "chain"}}
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL}
 const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield"}  # not with the weapon's edge
@@ -74,6 +79,7 @@ const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thum
 ## Sounds only he has, on a move's own frames: [frame, slot, dB]; none without his files. Each starts so that its loudest point falls on
 ## what is seen: a turn of the ball, the step out of sight and back, the uppercut.
 const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shinobi/uspecial": SHADOW, "shinobi/uspecial_air": SHADOW,
+	"shinobi/snare": [[1, "pull", 0.0], [26, "swing_heavy", 1.0], [29, "vanish", 0.0], [42, "appear", 0.0]],
 	"shinobi/dspecial": [[8, "toss", -2.0]], "shinobi/toss_air": [[5, "toss", -2.0]],
 	"shinobi/reel": [[1, "pull", 0.0], [10, "swing_heavy", 2.0]], "shinobi/reel_air": [[1, "pull", 0.0], [6, "swing_heavy", 2.0]]}
 const SPIN := [[5, "whirl", -3.0], [17, "whirl", 0.0], [29, "whirl", 0.0], [41, "whirl", 0.0], [53, "whirl", 0.0], [65, "whirl", -1.0], [77, "whirl", -3.0]]
@@ -145,7 +151,7 @@ const CUES := {
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial": ["whiff_heavy", 2.0], "knight/uspecial": ["whiff_light", 1.0], "knight/cleave": ["whiff_heavy", 4.0],
 	"knight/plunge": ["whiff_heavy", 2.0], "knight/dspecial": ["whiff_heavy", 2.0], "chief/sspecial": ["whiff_heavy", 0.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
-	"shinobi/sspecial": ["toss", 0.0], "shinobi/throw_air": ["toss", 0.0],
+	"shinobi/ftilt": ["whiff_heavy", 4.0], "shinobi/uair": ["whiff_heavy", 4.0], "shinobi/sspecial": ["toss", 0.0], "shinobi/throw_air": ["toss", 0.0],
 	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
@@ -1022,6 +1028,10 @@ func _blows(key: String, mv: Moves.Move) -> Array:
 		for at in mv.rehit:
 			if not his.has(at):  # its own box starts the frame after: one swish
 				his[at - 1] = true
+		if FULL_BLOWS.has(key):
+			his.clear()
+			for at: int in FULL_BLOWS[key]:
+				his[at - 1] = true
 		_blow_at[key] = [his, ghosts, last]
 	return _blow_at[key]
 
@@ -1052,6 +1062,8 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 			if _passed(start, from, f) and (ghost == 0 or (f.ghost == 1 and f.hit_mask & 15 == 0)):  # his ancestor's own, if he missed
 				_skip = (SWING_LEAD[kind] - (at + 1 - start)) / 60.0
 				_play_once(own, 0.0 if ghost == 1 else float(swing[1]), i, f, frame, start, 0.76 if f.charge >= TRUCE_FULL and key == "huscarl/nspecial" else 1.0)
+				if FULL_BLOWS.has(key) and FULL_BLOWS[key][at + 1] != "":
+					_play_own(FULL_BLOWS[key][at + 1], float(swing[1]), i, f, frame, start)  # cut to the heavy swing's lead, so it starts as far in
 				_skip = 0.0
 				if at == blows[0].keys().min() and VOICED.has(f._moves.names[f.move]):
 					_play_own("voice", -2.0, i, f, frame, start)

@@ -19,8 +19,12 @@ const OWN_DIR := DIR + "own/"
 const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing_big": "whiff_heavy", "hit": "", "hit_heavy": "", "gear": "jump", "step": "jump",
 		"fire": "", "slam": "", "haft": "", "draw": "", "shield": "", "throw_spin": "", "chime": "", "push": "", "hum": "", "voice": "", "hurt": "", "block": "",
 		"jump": "jump", "land": "land", "body_fall": "body_fall", "hit_light": "", "grab": "", "throw": "",
-		"ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
+		"chain": "", "chain_long": "", "ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
 		"hush": "ko_hit", "smack": "ko_hit", "cut": "ko_hit", "poosh": "ko_hit", "bones": "", "squash": "ko_hit", "chunk": "land", "drop": "", "weapon": "", "staff": ""}  # the finishing blow's (view/finisher.gd): finish_hush ...
+## dB on the fighters' own takes, over the level they were cut to (the owner, 2026-12-23: "the swinging doesn't have a sound. It should
+## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
+const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
+		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0}
 const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # the shared swish anywhere else is his own too
 const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi"]
 const TAKES := 5  # at most, a slot
@@ -277,6 +281,8 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0)
 		var own: String = names[who] + "_" + String(SWISH.get(slot, slot))
 		slot = own if takes.has(own) else slot
 	var a: Array = takes.get(slot, [])
+	if not SLOTS.has(slot):
+		db += float(OWN_DB.get(slot.substr(slot.find("_") + 1), 0.0))
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
 	var rank := int(RANK.get(like(slot), 1))
