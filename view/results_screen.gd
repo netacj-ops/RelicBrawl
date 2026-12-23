@@ -185,6 +185,11 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	_buttons[0].pressed.connect(Moments.play.bind("rematch"))
 	if run == "":  # a lost horde run is nobody's victory
 		Moments.play("draw" if w < 0 else "win_" + (String(sim.fighter_names[w]) if not sim.fighter_names.is_empty() else "gladiator"))
+		if w >= 0 and w < _sim_names.size():
+			var team: int = sim.rules.teams[w] if w < sim.rules.teams.size() else -1
+			var spotless: bool = _stats != null and w < _stats.taken.size() and _stats.taken[w] == 0 and sim.fighters[w].lives == sim.start_lives \
+					and sim.rules.mode != MatchRules.Mode.TIME
+			create_tween().tween_callback(Announcer.results.bind(_sim_names[w], team, spotless)).set_delay(0.9)  # after his own tune's first notes
 	for k in rows.size():  # a small stroke as each place comes up, after the title and the headings
 		reveal.tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)
 	if Array(notes).any(func(n: String) -> bool: return "A new best" in n or n.begins_with("Feat")):
