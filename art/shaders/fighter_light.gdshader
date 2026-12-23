@@ -29,8 +29,7 @@ uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
 uniform int alt_count = 0;                // a mirror match's later player: these drawn colours swapped (main.gd alt_swap)
 uniform vec3 alt_from[9];
 uniform vec3 alt_to[9];
-uniform vec2 alt_hues = vec2(0.0);        // for a fighter drawn in thousands of colours: his cloth is what lies between these hues (0 to 1), and takes alt_to[0]'s
-uniform vec3 alt_tones = vec3(0.32, 0.1, 0.85);  // and is at least this full of colour, and this bright, from and to
+uniform float alt_cloth = 0.0;            // his cloth, marked in his sheets by tools/art/atlas/cloth.py (alpha 254 for 255), takes alt_to[0], this many times as bright as drawn; 0 = as drawn
 
 varying float facing;  // -1 when the node is mirrored: the light stays on its side when he turns
 varying vec4 modulate_c;  // the node's modulate (the invincibility blink's alpha)
@@ -48,23 +47,20 @@ void fragment() {
 	vec2 fw = fwidth(uv);
 	vec2 seam = floor(uv + 0.5);
 	vec2 sharp = seam + clamp((uv - seam) / max(fw, vec2(1e-5)), -0.5, 0.5);
-	vec4 c = texture(TEXTURE, mix(sharp, floor(uv) + 0.5, step(0.99, fw) * step(fw, vec2(1.01))) / size) * modulate_c;
+	vec4 c = texture(TEXTURE, mix(sharp, floor(uv) + 0.5, step(0.99, fw) * step(fw, vec2(1.01))) / size);
+	c.a = c.a > 0.995 ? 1.0 : c.a;  // the cloth's mark is not to be seen
+	c *= modulate_c;
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 tc = (floor(uv) + 0.5) / size;  // this texel's centre: the lighting is worked out per art pixel
-	vec3 texel = texture(TEXTURE, tc).rgb;
+	vec4 drawn = texture(TEXTURE, tc);
+	vec3 texel = drawn.rgb;
 	for (int k = 0; k < alt_count; k++) {  // his cloth only, by exact colour: skin and metal stay as drawn
 		if (distance(texel, alt_from[k]) < 0.004) {
 			c.rgb = alt_to[k] * modulate_c.rgb;
 		}
 	}
-	if (alt_hues.y > 0.0) {
-		float top = max(texel.r, max(texel.g, texel.b));
-		float low = min(texel.r, min(texel.g, texel.b));
-		float span = max(top - low, 0.001);
-		float hue = texel.r == top ? (texel.g - texel.b) / span / 6.0 : (texel.g == top ? (2.0 + (texel.b - texel.r) / span) / 6.0 : 1.0);  // no blue is asked for
-		if (hue > alt_hues.x && hue < alt_hues.y && top - low > alt_tones.x * top && top > alt_tones.y && top < alt_tones.z) {
-			c.rgb = alt_to[0] * top * modulate_c.rgb;
-		}
+	if (alt_cloth > 0.0 && drawn.a > 0.994 && drawn.a < 0.998) {
+		c.rgb = min(alt_to[0] * max(texel.r, max(texel.g, texel.b)) * alt_cloth, vec3(1.0)) * modulate_c.rgb;
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
 	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point
