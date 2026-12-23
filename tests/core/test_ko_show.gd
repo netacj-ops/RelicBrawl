@@ -1,0 +1,105 @@
+extends GutTest
+## How a KO is shown (view/ko_show.gd): only over the top, the same for the same match, never in the match's last KO, a
+## decider or a clock's last 5 seconds, and nothing of it in the sim.
+
+const SUB := Fighter.SUB
+
+
+## Fighter 1 of `sim` over the top at `frame`, launched up at `speed` a frame; his KO's event.
+static func _over(sim: Sim, frame: int, speed := 1600) -> Dictionary:
+	sim.frame = frame
+	var f: Fighter = sim.fighters[1]
+	f.spawn(240, 0)
+	f.state = Fighter.State.TUMBLE
+	f.stun = 60
+	f.kb_angle = 9000
+	f.state_frame = 10
+	f.kb_speed = speed
+	f.y = sim.stage.blast_top + 100
+	var row := PackedInt32Array()
+	row.resize(sim.fighters.size())
+	row.fill(InputFrame.NEUTRAL)
+	sim.step(row)
+	for e in sim.events:
+		if e.type == "ko":
+			var out := e.duplicate()
+			out["show"] = KoShow.kind(e, sim)
+			return out
+	return {}
+
+
+static func _sim(lives := 9, rules: MatchRules = null, seed_value := 5) -> Sim:
+	return Sim.new(3, seed_value, lives, Tuning.new(), null, PackedStringArray(), "", 0, rules)
+
+
+func test_all_three_come_and_the_same_match_shows_the_same() -> void:
+	var seen := {}
+	for k in 60:
+		var a := _sim()
+		var b := _sim()
+		var e := _over(a, 300 + k)
+		assert_false(e.is_empty(), "he is KO'd over the top")
+		assert_eq(e.get("show"), _over(b, 300 + k).get("show"))
+		seen[e.get("show")] = int(seen.get(e.get("show"), 0)) + 1
+	assert_eq(seen.size(), 3)
+	for s: int in seen:
+		assert_between(int(seen[s]), 8, 32, "about a third each")
+
+
+func test_the_dice_stay_as_they_were() -> void:
+	var sim := _sim()
+	var before: int = sim.rng.state
+	_over(sim, 300)
+	assert_eq(sim.rng.state, before)
+
+
+func test_always_the_burst() -> void:
+	var sudden := MatchRules.new()
+	sudden.sudden = true
+	var clock := MatchRules.new()
+	clock.mode = MatchRules.Mode.TIME
+	clock.time = 3600
+	for k in 30:
+		assert_eq(_over(_sim(9, sudden), 300 + k).show, KoShow.Show.BLAST, "a decider")
+		var timed := _sim(9, clock)
+		assert_eq(_over(timed, timed.time_frames - 290 + k).show, KoShow.Show.BLAST, "the last 5 seconds")
+		assert_eq(_over(_sim(), 300 + k, 5000).show, KoShow.Show.BLAST, "too fast")
+		var last := Sim.new(2, 5, 1, Tuning.new())
+		assert_eq(_over(last, 300 + k).show, KoShow.Show.BLAST, "the match's last KO")
+
+
+func test_online_a_ko_that_comes_late_is_shown_the_same() -> void:
+	var row := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+	for k in 20:
+		var sim := _sim()
+		var e := _over(sim, 300 + k)
+		e["f"] = 300 + k
+		for n in 8:
+			sim.step(row)
+		assert_eq(KoShow.kind(e, sim), e.show)
+
+
+func test_off_marks_nothing() -> void:
+	var events: Array[Dictionary] = [{"type": "ko", "player": 0}]
+	assert_false(KoShow.on, "off until the owner has seen the clip")
+	KoShow.tag(events, _sim())
+	assert_false(events[0].has("show"))
+
+
+func test_the_last_life_in_stamina_lies() -> void:
+	var rules := MatchRules.new()
+	rules.mode = MatchRules.Mode.STAMINA
+	for lives: int in [2, 1]:
+		var sim := _sim(lives, rules)
+		sim.fighters[1].percent = rules.hp * 1000
+		var row := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
+		sim.step(row)
+		assert_eq(KoShow.kind(sim.events.filter(func(e: Dictionary) -> bool: return e.type == "ko")[0], sim), KoShow.Show.LIE if lives == 1 else KoShow.Show.BLAST)
+
+
+func test_the_spot_is_away_from_the_others_and_the_time_is_the_same() -> void:
+	assert_eq(KoShow.spot([]), 0.5)
+	assert_eq(KoShow.spot([0.3]), 0.8)
+	assert_eq(KoShow.spot([0.2, 0.9]), 0.5)
+	assert_lte(KoShow.STAR_FLIGHT + 16, Fighter.RESPAWN_GONE)
+	assert_lte(KoShow.SCREEN_IN + KoShow.SCREEN_HOLD + KoShow.SCREEN_DOWN, Fighter.RESPAWN_GONE)
