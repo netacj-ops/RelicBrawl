@@ -126,6 +126,21 @@ func test_four_peers_stay_identical() -> void:
 	_assert_in_sync(peers)
 
 
+## A confirmed frame's state is never loaded again, so it is not written (the 4-player lag hunt, 23 Dec): the match
+## must come out the same, on a bad line with rollbacks and on a perfect one where delay keeps every frame confirmed.
+func test_confirmed_frames_are_not_saved_again_and_the_match_is_the_same() -> void:
+	var peers: Array[Rollback] = [_session(0, 2, 4), _session(1, 2, 4), _session(2, 2, 4), _session(3, 2, 4)]
+	_play(peers, LoopbackTransport.hub(7, 3, 2, 100), 900, PackedInt32Array([0, 2, 0, 3]))
+	_assert_in_sync(peers)
+	for r in peers:
+		assert_gt(r.rollbacks, 20, "peer %d rolled back" % r.local)
+		assert_gt(r.unsaved, 0, "peer %d left confirmed frames unsaved" % r.local)
+	var calm: Array[Rollback] = [_session(0, 2), _session(1, 2)]
+	_play(calm, LoopbackTransport.hub(3, 1, 0, 0), 900, PackedInt32Array([0, 0]))
+	_assert_in_sync(calm)
+	assert_gt(calm[0].unsaved, 600, "with every input here ahead of time almost no frame is saved")
+
+
 func test_it_waits_at_eight_frames_instead_of_running_on() -> void:
 	var r := _session(0, 0)
 	var stepped := 0

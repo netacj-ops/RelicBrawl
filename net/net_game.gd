@@ -27,7 +27,8 @@ const OPEN_MS := 15000  # after the first Again the others have this long to ope
 const CHOOSE_MS := 20000  # and who has it open has this long to choose
 const READ_MS := 10000  # and then the new fighters' art this long to be read
 const PING := 2
-const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
+const PING_KEEP := 8  # a ping waits for a drawn frame at each end before it is read, long on a slow page: the lowest of
+# this many (4 s) waited least and is the link's own round trip, at any frame rate (the 4-player lag hunt, 23 Dec)
 const PONG := 3
 const HIDDEN := "This window was hidden too long, so you dropped out"
 
@@ -52,6 +53,7 @@ var over := ""  # why the session ended (an error, everyone left, a desync); emp
 var ping_ms := -1  # the worst round trip among the players
 var alt := -1  ## the colour he picked for his fighter, 0 to 3 (MatchRules.alts), -1 = dealt out; carried like his fighter
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
+var room_delay := ""  # a guest's lobby: the room's input delay as the host last told it, "2 frames (set by host)"
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
 var choosing := false  ## this player has the fighter select open after a match; set with choose()
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
@@ -64,7 +66,8 @@ var _frozen: Dictionary = {}  # seat -> true: being dropped, his packets are no 
 var _drops: Dictionary = {}  # in charge only: seat being dropped -> {seat: [known, tail]} answers so far
 var _told: Dictionary = {}  # frozen seat -> the seat in charge that was told about it
 var _heard: Dictionary = {}  # seat -> when his last packet came, ms
-var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
+var _pings: Dictionary = {}  # seat -> round trip, ms: the lowest of his last PING_KEEP
+var _ping_log: Dictionary = {}  # seat -> those round trips, oldest first
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
 var _has: Dictionary = {}  # and guest seat -> the fighters he has read
@@ -189,7 +192,8 @@ func _tell_picks(others: PackedInt32Array) -> void:
 	room_picks = PackedStringArray(_picked())
 	if _ticks % 30 == 2:
 		for seat in others:
-			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict()})
+			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
+				"set": delay_choice >= 0})
 
 
 ## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
@@ -273,11 +277,12 @@ func _to_lobby() -> void:
 	rules.teams = _room_teams.duplicate()
 	fighters = PackedStringArray()
 	names = PackedStringArray()
-	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings]:
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings, _ping_log]:
 		told.clear()
 	_forget_choice()
 	_reopened = false
 	_start_wanted = false
+	delay_choice = -1  # set for the friends who left, on their lines: the next ones get it from theirs
 	_said_ready = 0
 	ping_ms = -1  # the next friend on that seat is not the one who left
 	waiting = ""
@@ -320,7 +325,7 @@ func _lobby(others: PackedInt32Array) -> void:
 			("Press Enter to start with %d players" % (others.size() + 1) if can_start() else
 			("Starting as soon as everyone is connected..." if _start_wanted else "Connecting everyone...")))
 		if not others.is_empty():
-			lines.append("Input delay: %d frames (%s)" % [_delay(Array(others) + [net.me]), "auto" if delay_choice < 0 else "set by host"])
+			lines.append("Input delay: %s" % _delay_words(_delay(Array(others) + [net.me]), delay_choice >= 0))
 		if others.size() > 1:
 			lines.append("3 and 4 players is in testing: it may drop players")
 		lines.append(ALONE if others.is_empty() and net.joining().is_empty() else KEEP_IN_FRONT)
@@ -340,8 +345,8 @@ func _lobby(others: PackedInt32Array) -> void:
 		_host_seen = true
 		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
 			_tell(0, _myself())
-		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
-			quality(ping_ms), KEEP_IN_FRONT]
+		status = "In room %s with %d players\n%s\n%sWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
+			quality(ping_ms), "Input delay: %s\n" % room_delay if room_delay != "" else "", KEEP_IN_FRONT]
 	elif _host_seen:
 		_end(_out("The host left the room", _back_in(true)))
 	else:
@@ -678,6 +683,11 @@ static func _moved(list: PackedInt32Array, old: Array, none: int) -> PackedInt32
 	return out
 
 
+## The lobby's words for the room's input delay, the host's and the guests' alike.
+static func _delay_words(frames: int, chosen: bool) -> String:
+	return "%d frames (%s)" % [frames, "set by host" if chosen else "auto"]
+
+
 ## The input delay for a match of these seats: the host's choice, else from the worst round trip any of them reported.
 func _delay(seats: Array) -> int:
 	if delay_choice >= 0:
@@ -733,9 +743,13 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 		if data.decode_u8(0) == PING:
 			net.send(seat, _stamp(PONG, data.decode_u32(1)))
 		elif data.decode_u8(0) == PONG:
-			var rtt: int = maxi(((Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF) - TICK_WAIT_MS, 0)
+			var rtt: int = (Time.get_ticks_msec() - data.decode_u32(1)) & 0xFFFFFFFF
 			if rtt < 5000:
-				_pings[seat] = rtt if not _pings.has(seat) else (_pings[seat] * 3 + rtt) / 4
+				var kept: Array = _ping_log.get_or_add(seat, [])
+				kept.append(rtt)
+				if kept.size() > PING_KEEP:
+					kept.remove_at(0)
+				_pings[seat] = kept.min()
 				ping_ms = 0
 				for other in net.peers():
 					ping_ms = maxi(ping_ms, _pings.get(other, 0))
@@ -768,6 +782,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 		var known: PackedStringArray = Sim.fighter_list()
 		if msg.get("rules") is Dictionary:  # the host's rules, for the lobby to show
 			rules = MatchRules.from_dict(msg.rules)
+		if msg.get("delay") is float:  # and his input delay: it is everyone's, so everyone reads it
+			room_delay = _delay_words(clampi(int(msg.delay), 0, 4), msg.get("set") is bool and msg.set)
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 8).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:

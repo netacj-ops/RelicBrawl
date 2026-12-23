@@ -29,6 +29,7 @@ var match_id := 1  # every packet's first byte: a packet from the match before a
 var stalled := false  # the last tick() did not step: the wait at MAX_ROLLBACK, or the time sync
 var rollbacks := 0  # how many times it rolled back
 var last_rollback := 0  # frames re-stepped by the newest rollback
+var unsaved := 0  # steps that wrote no saved state, their frame being confirmed already
 var desync: Dictionary = {}  # empty, or {frame, mine, theirs, peer}: the first failed sync check
 var sums: Dictionary = {}  # check frame -> this peer's checksum of the confirmed state at its start
 var _inputs: Array[PackedInt32Array] = []  # per player, by frame: the input used (real up to _known, else predicted)
@@ -178,7 +179,12 @@ func _lead() -> int:
 
 func _step() -> void:
 	var f: int = sim.frame
-	_states[f % RING] = sim.save_state()
+	# A frame every player's real input is here for is never loaded again (a correction starts after confirmed()), so its
+	# state is not written, a re-step's least of all. A check frame's is: _check() reads it from here.
+	if f > confirmed() or f % CHECK_EVERY == 0:
+		_states[f % RING] = sim.save_state()
+	else:
+		unsaved += 1
 	var inputs := PackedInt32Array()
 	for p in _known.size():
 		if _bot_from[p] >= 0 and f >= _bot_from[p]:  # the CPU: worked out again on every step, re-steps too
