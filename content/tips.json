@@ -26,7 +26,7 @@
 		],
 		"ronin": [
 			"The Ronin is light: only the Shaolin flies further.",
-			"The Ronin runs faster than anyone.",
+			"Only the Shinobi runs faster than the Ronin.",
 			"The tip of the Ronin's blade hits harder than its middle.",
 			"The Ronin's up throw launches low: follow it in the air."
 		],
@@ -49,10 +49,16 @@
 			"Only the Knight runs slower than the Jarl."
 		],
 		"monk": [
-			"The Shaolin is the lightest fighter: he flies furthest.",
+			"Only the Shinobi is lighter than the Shaolin.",
 			"When a tilt of the Shaolin lands, attack again for a second one.",
 			"The Shaolin has five whirls in each life. Only letting go costs one.",
 			"The Shaolin slides under what flies at his head."
+		],
+		"shinobi": [
+			"No smash reaches as far as the Shinobi's: he throws the ball.",
+			"Aim the Shinobi's bomb with the stick as he throws it.",
+			"The Shinobi's side special pulls you in, then sends you up.",
+			"Strike the Shinobi when the wheel of his chain stops: he is open."
 		]
 	},
 	"stages": {
