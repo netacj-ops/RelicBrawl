@@ -7,6 +7,7 @@ extends "res://core/fighter_air.gd"
 const BRANCH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SHIELD, InputFrame.GRAB]  # in Moves.Branch order
 const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from this to straight up; without the stick, up
 const SLOWED := 1 << 3    # in air_used, the down special's place: one slow fall in the air, whichever special gives it
+const OFF_FLOOR := 800   # a way along the stick begun on a floor (Moves.Move.any_way) rises this much at least
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
 
 
@@ -129,6 +130,12 @@ func _special(stage: Stage) -> void:
 		shot_age = 0
 		shot_left = mv.shot_life + charge
 		shot_mask = 0
+		var thrown: Moves.Move = _moves.get_move(shot)
+		if thrown.burst >= 0:  # its speed goes in hook_x and hook_y, which only the Stepping Stone uses besides
+			var to: Vector2i = thrown.throws[_way()]
+			hook_x = facing * to.x
+			hook_y = to.y
+			shot_dir = signi(hook_x) if hook_x != 0 else facing
 		if _moves.get_move(shot).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.answer):
 			sleeve = 0
 	if mv.air_wait and ground < 0 and state_frame >= mv.len:
@@ -197,6 +204,16 @@ func _whirl(mv: Moves.Move) -> void:
 		vy = -mv.whirl_lift[0]
 	if state_frame - mv.hold_at > _by_charge(mv, mv.whirl_len) + lifts * mv.whirl_lift[1]:
 		state_frame = mv.whirl_to + 1
+
+
+## Which way the stick points (Moves.Way); at rest it counts as down.
+func _way() -> int:
+	var ahead: int = _left_x() * facing
+	if maxi(absi(ahead), absi(_left_y())) < TURN_STICK:
+		return Moves.Way.DOWN
+	if absi(_left_y()) > absi(ahead):
+		return Moves.Way.UP if _left_y() < 0 else Moves.Way.DOWN
+	return Moves.Way.AHEAD if ahead > 0 else Moves.Way.BACK
 
 
 func _by_charge(mv: Moves.Move, ends: PackedInt32Array) -> int:
@@ -283,6 +300,9 @@ func _special_path(mv: Moves.Move) -> void:
 			if mv.throw_at >= 0:
 				if state_frame == mv.throw_at:
 					hook_angle = _throw_angle(mv)
+			elif mv.any_way:
+				if k == mv.along.find_custom(func(v: int) -> bool: return v > 0) and state_frame == m.x:
+					_aim_any_way()
 			elif state_frame == m.x:
 				hook_angle = 9000
 				if _left_x() * facing > 0:
@@ -317,6 +337,18 @@ func _special_path(mv: Moves.Move) -> void:
 			_t.air_friction if kb_speed == 0 else 0)
 	elif kb_speed == 0:
 		vx = _approach(vx, 0, _t.air_friction)
+
+
+## The stick's way, whichever it is, and he turns to it; at rest straight up. From a floor never along it or into it.
+func _aim_any_way() -> void:
+	var x: int = _left_x()
+	if x * facing <= -TURN_STICK:
+		facing = -facing
+	hook_angle = 9000
+	if maxi(absi(x), absi(_left_y())) >= TURN_STICK:
+		hook_angle = Fixed.iatan2(-_left_y(), x * facing)
+		if ground >= 0:
+			hook_angle = OFF_FLOOR if hook_angle < OFF_FLOOR or hook_angle >= 18000 else hook_angle
 
 
 ## The way the vulture throws him: always the same, or the stick's within its limits where the file's "steer" is on.

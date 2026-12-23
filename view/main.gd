@@ -1971,6 +1971,9 @@ func _place(i: int) -> void:
 		var trail := trail_frame(f)
 		drawn.slash_fade = whirl_light(f)
 		drawn.held = f.charge if f.state == S.ATTACK else 0
+		if drawn.chain != null and f.partner > 0:
+			var g: Fighter = sim.fighters[f.partner - 1]
+			drawn.chain.foe = Vector2((g.x - f.x) * f.facing, g.y - f.y) / Fighter.SUB * VIEW_SCALE / drawn._zoom
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
 				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
@@ -1978,7 +1981,7 @@ func _place(i: int) -> void:
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
-	node.visible = true
+	node.visible = f.state != S.SPECIAL or not f._within(f._now().gone)
 	node.scale = Vector2(a[2], 1.0) if _touch(f) == 0.0 else Vector2(a[2] * SQUASH.x, SQUASH.y)
 	var swap: Dictionary = alt_swap(i)
 	if show_frames:

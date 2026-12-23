@@ -14,6 +14,7 @@ const JUMP := 40.0  # a longer way in one tick is a rollback or a respawn, no fl
 const FLUTTER := 3  # ticks a drawing of the wake stays
 const FADE := 9.0  # art px a tick the wake falls behind once its move is over
 const OPENS := 40.0  # art px over which its ends narrow
+const LOW := 3072  # a bomb goes off "on the ground" up to so far over a floor, 12 px
 const CROWD := 0.65  # with three or more alive: this much of a wake's length
 
 var sheets: Dictionary = {}
@@ -24,6 +25,8 @@ var _wakes: Dictionary = {}  # "fighter number/move/entry" -> {rule, points: Arr
 var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
 var _chases: Array[Dictionary] = []  # {rule, target, left, id, key}: a wake behind one he has struck
 var _was: Array = []  # each fighter's [move, its frame] a step ago
+var _strewn: Dictionary = {}  # "fighter number/move/entry" -> {last, frame, n}: pieces laid on his way
+var _shots: Array = []  # each fighter's [shot, its age] a step ago
 var _clock := 0
 var _drawn := false
 
@@ -60,7 +63,7 @@ func replaces(move: String) -> bool:
 ## Once a sim step, after the fighters moved.
 func follow(fighters: Array) -> void:
 	_clock += 1
-	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false)))  # made anew below
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false) or b.rule.has("roll")))  # made anew below
 	for b in _bursts:
 		if b.rule.has("on") or not _fx._frozen(b.who, fighters):  # a blow's own glint plays out in the blow's stillness
 			b.age += 1
@@ -85,13 +88,18 @@ func follow(fighters: Array) -> void:
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
 						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))})
+			elif r.has("strew"):
+				_strew(i, f, r, id)
 			elif r.get("loop", false):
+				if f.state_frame < int(r.get("from", 0)) or f.state_frame > int(r.get("to", 9999)):
+					continue
 				_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = _clock % int(r.ticks[-1]),
 					who = i, id = id, colour = Color.WHITE})
 			elif r.has("ticks"):
 				_burst(i, f, r, id, before[0] == doing and before[1] < f.state_frame and before[1] >= int(r.from))
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
 				_wake(f, r, id, _fx._frozen(i, fighters))
+		_shot(i, f)
 	for c in _chases:
 		_wake(fighters[c.target], c.rule, c.id, false)
 		if not _fx._frozen(c.target, fighters):
@@ -113,10 +121,10 @@ func follow(fighters: Array) -> void:
 ## A blow landed at world point `at`: the entries of that move whose `on` is one of its tags ("sweetspot").
 func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var i := int(e.get("attacker", -1))
-	if i < 0 or i >= fighters.size() or not e.has("move") or fighters[i]._moves == null:
+	if i < 0 or i >= fighters.size() or fighters[i]._moves == null or (not e.has("move") and fighters[i].state != Fighter.State.SPECIAL):
 		return
 	var names: PackedStringArray = fighters[i]._moves.names
-	var id := int(e.move)
+	var id := int(e.get("move", fighters[i].move))  # a special that throws the one it held: he is still in it
 	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
 	tags.append("blow")
@@ -131,6 +139,61 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 func withdraw(keys: Array) -> void:
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("key") == null or not keys.has(b.key))
 	_chases = _chases.filter(func(c: Dictionary) -> bool: return not keys.has(c.key))
+
+
+## What a bomb he has thrown shows on its own way (Moves.Move.bomb), and what it goes off as: rules by the names of those two moves.
+## `roll`: so many drawings a turn, it turns as far as it has gone (on its hitbox's radius); any others are for its sparks.
+func _shot(i: int, f: Fighter) -> void:
+	_shots.resize(maxi(_shots.size(), i + 1))
+	var was: Array = _shots[i] if _shots[i] != null else [0, 0]
+	_shots[i] = [f.shot, f.shot_age]
+	if f.shot == 0 or f.shot_left <= 0:
+		return
+	var mv: Moves.Move = f._moves.get_move(f.shot)
+	var name: String = f._moves.names[f.shot] if f.shot < f._moves.names.size() else ""
+	var at := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
+	var low: bool = _fx.stage != null and _fx.stage.landing(f.shot_x, f.shot_y, f.shot_y + LOW) >= 0
+	var entries: Array = rules.get("%s/%s" % [_fx._kind(i), name], [])
+	for k in entries.size():
+		var r: Dictionary = entries[k]
+		if not sheets.has(r.sheet) or (r.has("in") and low != (r["in"] == "ground")) or (r.get("floor", false) and not low):
+			continue
+		var id := "%d/%s/%d" % [i, name, k]
+		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
+		if r.has("ticks") and not r.get("loop", false):
+			if was[0] != f.shot or was[1] > f.shot_age:
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id,
+					colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
+		elif r.has("roll"):
+			var turns: int = r.roll
+			var more: int = int(sheets[r.sheet].frames) / turns
+			var angle: float = f.shot_x / float(mv.bomb[5] * Fighter.SUB) / TAU * turns
+			_bursts.append({rule = r, at = here, side = 1, age = 0, who = -1, id = id, colour = Color.WHITE, frame = posmod(roundi(angle), turns) * more + f.shot_age / 2 % more})
+		elif r.get("loop", false):
+			_bursts.append({rule = r, at = here, side = f.shot_dir, age = _clock % int(r.ticks[-1]), who = -1, id = id, colour = Color.WHITE})
+		else:
+			_lay(here, r, id, f.shot_dir, false)
+
+
+## A drawn piece every `strew` art px of the way he goes from frame `from` to `to`, turned along it, every second one upside down;
+## each lies where he was and goes through its stages. So a long way is one dark streak and nothing is stretched.
+func _strew(i: int, f: Fighter, r: Dictionary, id: String) -> void:
+	if f.state_frame < int(r.from) or f.state_frame > int(r.to):
+		return
+	var at := Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing)
+	var s: Dictionary = _strewn.get(id, {})
+	if s.is_empty() or f.state_frame <= s.frame:
+		_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 20)  # a rollback lays them again
+		s = {last = at, frame = f.state_frame, n = 0}
+		_strewn[id] = s
+	s.frame = f.state_frame
+	var step: float = float(r.strew) * ART
+	while s.last.distance_to(at) >= step:
+		var way: Vector2 = s.last.direction_to(at)
+		s.last += way * step
+		s.n += 1
+		_bursts.append({rule = r, at = s.last, side = f.facing, age = 0, who = -1, id = id, colour = Color.WHITE,
+			turn = 0.0 if r.get("flat", false) else rad_to_deg(atan2(way.y, way.x * f.facing)), over = s.n % 2 == 0 and not r.get("flat", false)})
 
 
 ## What he does, by the names of the rules: his move, else his state ("dash", "jumpsquat", "roll_f", "landing").
@@ -159,10 +222,13 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 
 ## A step further along his path.
 func _wake(f: Fighter, r: Dictionary, id: String, frozen: bool) -> void:
-	var at := Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing)
+	_lay(Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), r, id, f.facing, frozen)
+
+
+func _lay(at: Vector2, r: Dictionary, id: String, side: int, frozen: bool) -> void:
 	var w: Dictionary = _wakes.get(id, {})
 	if w.is_empty() or w.off > 0.0 or w.last.distance_to(at) > JUMP:
-		w = {rule = r, points = [] if r.has("coil") else [Vector3(at.x, at.y, 0.0)], off = 0.0, side = f.facing, spin = deg_to_rad(float(r.coil[2])) if r.has("coil") else 0.0, last = at}
+		w = {rule = r, points = [] if r.has("coil") else [Vector3(at.x, at.y, 0.0)], off = 0.0, side = side, spin = deg_to_rad(float(r.coil[2])) if r.has("coil") else 0.0, last = at}
 		_wakes[id] = w
 	w.live = true
 	w.rule = r
@@ -172,7 +238,7 @@ func _wake(f: Fighter, r: Dictionary, id: String, frozen: bool) -> void:
 		var steps := 6
 		for s in steps:
 			w.spin += TAU / float(r.coil[1]) / steps
-			var c: Vector2 = w.last.lerp(at, float(s + 1) / steps) + Vector2(cos(w.spin) * f.facing, sin(w.spin) * 0.28) * float(r.coil[0]) * ART
+			var c: Vector2 = w.last.lerp(at, float(s + 1) / steps) + Vector2(cos(w.spin) * side, sin(w.spin) * 0.28) * float(r.coil[0]) * ART
 			w.points.append(Vector3(c.x, c.y, float(sin(w.spin) > 0.0)))
 	elif w.last.distance_to(at) > 0.5:
 		w.points.append(Vector3(at.x, at.y, 0.0))
@@ -289,12 +355,12 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	var k := 0
 	while k < b.rule.ticks.size() - 2 and b.age >= int(b.rule.ticks[k + 1]):
 		k += 1
-	k = mini(k, int(s.frames) - 1)
+	k = mini(int(b.get("frame", k)), int(s.frames) - 1)
 	var big: float = ART * s.px * float(b.rule.get("scale", 1.0))
 	var turn := Transform2D(deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0)))), Vector2.ZERO)  # degrees down from ahead
 	var verts := PackedVector2Array()
 	for c: Vector2 in [Vector2.ZERO, Vector2(s.cell.x, 0), s.cell, Vector2(0, s.cell.y)]:
-		var p: Vector2 = turn * ((c - s.anchor) * big)
+		var p: Vector2 = turn * ((c - s.anchor) * big * Vector2(1, -1 if b.get("over", false) else 1))
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
 	var l: float = float(k) / s.frames + _grid(s)
 	var r: float = float(k + 1) / s.frames + _grid(s)
@@ -309,5 +375,7 @@ func clear() -> void:
 	_bursts.clear()
 	_chases.clear()
 	_was.clear()
+	_strewn.clear()
+	_shots.clear()
 	queue_redraw()
 	back.queue_redraw()
