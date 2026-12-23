@@ -336,6 +336,24 @@ func test_a_tie_for_the_ledge_goes_to_who_was_hit_longer_ago() -> void:
 		assert_eq([sim.fighters[late].state, sim.fighters[1 - late].state], [S.TRUMPED, S.LEDGE_HANG], "player %d was hit last" % late)
 
 
+## Two, three or four exactly level on one ledge: over as many frames each of them keeps it once.
+func test_a_dead_heat_for_the_ledge_goes_round() -> void:
+	for n: int in [2, 3, 4]:
+		var kept := []
+		for k in n:
+			sim = Sim.new(n, 1, 99)
+			sim.frame = 60 + k
+			for g: Fighter in sim.fighters:
+				g.state = S.LEDGE_HANG
+				g.state_frame = 0
+				g.ledge = 0
+			sim._resolve_ledges()
+			for i in n:
+				if sim.fighters[i].state == S.LEDGE_HANG:
+					kept.append(i)
+		assert_eq(kept, range(n), "%d of them" % n)
+
+
 ## Vanilla trump: first actionable frame 28 (HDR and WuBor changelogs both start from 28).
 func test_a_trumped_fighter_acts_on_frame_28() -> void:
 	_hang_left()
