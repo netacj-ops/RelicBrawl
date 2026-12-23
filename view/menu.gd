@@ -96,6 +96,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if refocus(event, get_viewport(), _first):
 		return
+	if pad != null and not pad.pressed and pad.button_index == JOY_BUTTON_B and _code.has_focus():
+		get_viewport().set_input_as_handled()
+		over(self, Letters.new(_code))  # a pad has no keys to type the code with
+		return
 	wasd(event, get_viewport())
 	_armed = pad_confirm(event, get_viewport(), _armed)
 
@@ -290,6 +294,123 @@ static func over(screen: CanvasLayer, sub: CanvasLayer) -> void:
 		if is_instance_valid(focused):
 			focused.grab_focus()
 	sub.connect(&"back", close, CONNECT_ONE_SHOT)
+
+
+## Letters and digits to pick with a pad, for the box `edit` (a friend's code on the menu, a name on the fighter select):
+## open it with over(). Done, or Start, hands the text in as Enter does; the bottom button goes back and changes nothing.
+class Letters extends CanvasLayer:
+	signal back
+
+	const CHARS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	const HINT := "D-pad or stick: choose      Right button: type      Left button: erase      Start: done      Bottom button: back"
+
+	var _edit: LineEdit
+	var _shown := Label.new()
+	var _first: Button = null
+	var _armed: BaseButton = null
+
+	func _init(edit: LineEdit) -> void:
+		_edit = edit
+		var box: VBoxContainer = Menu.panel(self, edit.placeholder_text.to_upper(), 24, 0.55, true)
+		_shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_shown.add_theme_color_override("font_color", Tempest.GOLD)
+		_shown.add_theme_font_size_override("font_size", 28)
+		box.add_child(_shown)
+		var grid := GridContainer.new()
+		grid.columns = 9
+		box.add_child(grid)
+		for c in CHARS:
+			var b: Button = Menu.add_button(grid, c, func() -> void: _write(_shown.text + c))
+			b.custom_minimum_size = Vector2(54, 0)
+			_first = b if _first == null else _first
+		var end := HBoxContainer.new()
+		end.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_child(end)
+		Menu.add_button(end, "Erase", _erase)
+		Menu.add_button(end, "Done", _done)
+		add_child(Menu.HintBar.new(HINT, HINT))
+		_write(edit.text)
+
+	func _ready() -> void:
+		_first.grab_focus()
+
+	func _write(text: String) -> void:
+		_shown.text = text if _edit.max_length <= 0 else text.left(_edit.max_length)
+
+	func _erase() -> void:
+		_shown.text = _shown.text.left(-1)
+
+	func _done() -> void:
+		back.emit()
+		_edit.text_submitted.emit(_shown.text)
+
+	func _input(event: InputEvent) -> void:
+		if is_queued_for_deletion():
+			return
+		var pad := event as InputEventJoypadButton
+		if Menu.is_back(event) or (pad != null and pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_START]):
+			get_viewport().set_input_as_handled()
+			if event.is_pressed() and not event.is_echo():
+				Tempest.Sound.play("back" if pad == null or pad.button_index != JOY_BUTTON_START else "click")
+				if pad != null and pad.button_index == JOY_BUTTON_X:
+					_erase()
+				elif pad != null and pad.button_index == JOY_BUTTON_START:
+					_done()
+				else:
+					back.emit()
+			return
+		if Menu.refocus(event, get_viewport(), _first):
+			return
+		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+
+
+## For every menu at once (view/main.gd has one): a seated pad's d-pad or left stick held on repeats, as a held arrow key
+## does, and a direction pressed with nothing focused (a click beside the buttons, a panel just closed) focuses the first
+## button of the screen on top. `on`: whether a menu is up.
+class Held extends Node:
+	const STICK := 0.6
+	const WAIT := Vector2i(24, 6)  # frames before the first repeat, and between the next
+	const DIRS: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
+	const AIMS := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
+
+	var on: Callable
+	var _was := []  # [the pad, the direction] held last frame, or empty
+	var _for := 0
+
+	func _init(when: Callable) -> void:
+		on = when
+
+	func _physics_process(_delta: float) -> void:
+		var now: Array = held()
+		if now != _was or now.is_empty():
+			_for = 0
+		else:
+			_for = _for + 1 if on.call() else -1000000  # held since the fight: no push in a menu, until it is let go
+		_was = now
+		if _for >= WAIT.x and (_for - WAIT.x) % WAIT.y == 0:
+			var e := InputEventJoypadButton.new()  # the d-pad's press again: every screen knows it, the stick's too
+			e.device = now[0]
+			e.button_index = now[1]
+			e.pressed = true
+			get_viewport().push_input(e)
+
+	static func held() -> Array:
+		for device: int in InputReader.seats.filter(func(d: int) -> bool: return d >= 0):
+			var v := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
+			for d in DIRS:
+				if Input.is_joy_button_pressed(device, d) or v.dot(AIMS[d]) > STICK:
+					return [device, d]
+		return []
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if get_viewport().gui_get_focus_owner() != null or not on.call():
+			return
+		var best: Button = null
+		for b: Button in get_parent().find_children("*", "Button", true, false):
+			if b.is_visible_in_tree() and not b.disabled and b.focus_mode == Control.FOCUS_ALL \
+					and (best == null or b.get_canvas_layer_node().layer > best.get_canvas_layer_node().layer):
+				best = b
+		Menu.refocus(event, get_viewport(), best)
 
 
 static func add_button(parent: Node, text: String, pressed: Callable) -> Button:

@@ -266,3 +266,73 @@ func test_the_hints_fit_the_screen() -> void:
 				for ch in (str(r[0]) + str(r[1])).to_upper():
 					assert_true(ch in FighterSelect.PIXELS, "'%s' can be drawn" % ch)
 			assert_lte(wide, 960, "pad %s, state %d" % [pad, state])
+
+
+
+
+## A name of his own without a keyboard.
+func test_a_name_is_written_with_a_pad() -> void:
+	var s: FighterSelect = await _select()
+	await _press(JOY_BUTTON_B)
+	await _press(JOY_BUTTON_Y)
+	assert_not_null(s._edit, "the top button: his name")
+	await _press(JOY_BUTTON_B)
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	await _press(JOY_BUTTON_B)
+	await _press(JOY_BUTTON_START)
+	assert_eq(PlayerNames.list[0], "AB")
+	assert_null(s._edit)
+	assert_true(s.picked[0] and game.chooser == s, "his chip is still down, and Start went no further")
+	await _press(JOY_BUTTON_Y)
+	await _press(JOY_BUTTON_A)
+	assert_eq(PlayerNames.list[0], "AB", "back: as it was")
+	assert_true(s.picked[0], "and the same press does not lift his chip")
+
+
+## The same with keyboard 1: T (Taunt) opens the box, Enter keeps the name.
+func test_a_name_is_written_with_the_keyboard() -> void:
+	game._pick_fighters(game._pick_stage)
+	var s: FighterSelect = game.chooser
+	s.drop(0)
+	s.feed(0, InputFrame.TAUNT)
+	assert_null(s._edit, "not on the press: it would type itself")
+	s.feed(0, InputFrame.NEUTRAL)
+	assert_not_null(s._edit)
+	s._edit.text_submitted.emit("Bo")
+	assert_eq(PlayerNames.list[0].to_upper(), "BO")
+	assert_null(s._edit)
+
+
+## A held direction goes on through a list, the stick as the d-pad; one held since the fight moves nothing.
+func test_a_held_direction_walks_the_menus() -> void:
+	game._open_menu()
+	await wait_process_frames(2)
+	await _press(JOY_BUTTON_LEFT_STICK)
+	var first: String = _focus()
+	await wait_process_frames(1)  # out of the physics tick, as a real push comes
+	_axis(JOY_AXIS_LEFT_Y, 1.0)
+	await wait_physics_frames(2)
+	var second: String = _focus()
+	assert_ne(second, first, "one step at once")
+	await wait_physics_frames(12)
+	assert_eq(_focus(), second, "then it waits")
+	await wait_physics_frames(24)
+	assert_ne(_focus(), second, "and goes on")
+	game._close_menu()
+	await wait_physics_frames(3)
+	game._open_menu()
+	await wait_physics_frames(45)
+	assert_eq(_focus(), first, "held into a new menu: nothing until it is let go")
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+
+
+## A click beside the buttons drops the focus: a direction brings it back on every screen.
+func test_a_lost_focus_comes_back() -> void:
+	game._close_menu()
+	game._restart()
+	await _press(JOY_BUTTON_LEFT_STICK)
+	await _press(JOY_BUTTON_START)
+	await wait_process_frames(2)
+	get_viewport().gui_release_focus()
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	assert_eq(_focus(), "Resume")
