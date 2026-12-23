@@ -168,8 +168,8 @@ func test_a_steered_chip_follows_at_once_and_a_key_step_glides() -> void:
 	assert_ne(screen._coins[0], screen._coin_at(0), "the key step glides")
 
 
-## Review #10: Attack on a chip already down did the drop and its sound again.
-func test_attack_on_a_chip_already_down_does_nothing() -> void:
+## Review #10: Attack on a chip already down did the drop and its sound again. It asks whoever still has to pick instead.
+func test_attack_on_a_chip_already_down_drops_nothing() -> void:
 	screen.feed(0, ATTACK)
 	screen.feed(0, InputFrame.NEUTRAL)
 	assert_true(screen.picked[0])
@@ -177,7 +177,7 @@ func test_attack_on_a_chip_already_down_does_nothing() -> void:
 	Sfx.last_ui = ""
 	var at: int = screen._dropped[0]
 	screen.feed(0, ATTACK)
-	assert_eq(Sfx.last_ui, "", "no sound")
+	assert_eq(Sfx.last_ui, "chip_blocked", "not the drop's sound")
 	assert_eq(screen._dropped[0], at)
 
 
