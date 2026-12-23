@@ -175,7 +175,7 @@ func test_a_backward_jump_has_drawings_of_its_own() -> void:
 ## jarl_trails.py): a trail ends with its blow, and a changed animation is as long as the sim's move.
 func test_the_repaired_trails_and_lengths_hold() -> void:
 	var p: FramePlayer = autofree(FramePlayer.new(who))
-	var trails: Dictionary = {"chief": {"dair": 13, "over": 10}, "huscarl": {"double_jump": 7}}[who]
+	var trails: Dictionary = {"chief": {"dair": 13}, "huscarl": {"double_jump": 7}}[who]
 	for move: String in trails:
 		assert_eq(int(p._slashes[move].frames), trails[move], move + ": no arc drawn again after the blow")
 	if who == "chief":

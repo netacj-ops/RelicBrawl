@@ -92,8 +92,8 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 		said.append("throws his weapon")
 	if mv.seize != Moves.NONE:
 		said.append("comes down on a head, not on a shield" if mv.seize_under else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))
-	if mv.line_at >= 0:
-		said.append("a line to ledges and walls")
+	if mv.throw_at >= 0:
+		said.append("a vulture lifts him and throws him up and ahead")
 	if meteor:
 		said.append("spikes")
 	if mv.armour_from >= 0:
