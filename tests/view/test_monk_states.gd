@@ -11,7 +11,7 @@ func test_every_move_has_a_drawing_of_its_own() -> void:
 	var game := _game()
 	var has: Dictionary = game.frames[0].anims
 	for mv: Moves.Move in game.sim.fighters[0]._moves.list:
-		if mv != null and mv.name not in ["gift", "palm"]:  # what leaves his hands, no pose of his
+		if mv != null and mv.name != "palm":  # what leaves his hand, no pose of his
 			assert_true(has.has(mv.name), mv.name + " would be drawn as the stand")
 			if has.has(mv.name):
 				assert_almost_eq(float(has[mv.name].len), float(mv.len), 10.0, mv.name + ": as long as the move")
@@ -28,8 +28,8 @@ func test_the_turn_ends_and_the_pivot_grab_reaches_the_way_the_game_faces_him() 
 	assert_true(p.anims.has("turn") and p.anims.has("grab_pivot"))
 
 
-## The breath: while Special is held he stands and breathes; a full one has its own palm, one that finds a body its own slap.
-func test_his_breath_and_his_slap_show() -> void:
+## The breath: while Special is held he stands and breathes; a full one has its own palm.
+func test_his_breath_shows() -> void:
 	var game := _game()
 	var f: Fighter = game.sim.fighters[0]
 	f.state = S.SPECIAL
@@ -44,27 +44,6 @@ func test_his_breath_and_his_slap_show() -> void:
 	assert_eq(game._anim(0, f)[0], "nspecial")
 	f.charge = mv.shot_held
 	assert_eq(game._anim(0, f)[0], "nspecial_full")
-	f.move = f._moves.names.find("dspecial")
-	f.charge = 0
-	f.state_frame = 12
-	assert_eq(game._anim(0, f)[0], "dspecial")
-	f.hit_mask = Fighter.LANDED
-	assert_eq(game._anim(0, f)[0], "dspecial_hit")
-
-
-## What he gives back is the Warchief's axe, and only a match with a Warchief in it has one.
-func test_the_axe_out_of_his_sleeve_is_seen() -> void:
-	var p: FramePlayer = autofree(FramePlayer.new(who))
-	assert_null(FighterProps.make(p, PackedStringArray(["monk", "ronin"])))
-	var axe: Node = autofree(FighterProps.make(p, PackedStringArray(["monk", "chief"])))
-	assert_not_null(axe)
-	var game := _game()  # he stays, and the Warchief comes only for the next match
-	game.picks[1] = "gladiator"
-	game._restart()
-	assert_null(game.props[0])
-	game.picks[1] = "chief"
-	game._restart()
-	assert_not_null(game.props[0])
 
 
 ## The Jarl's slam lifts him too: every fighter has a place in carry.json.

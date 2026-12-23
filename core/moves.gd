@@ -69,7 +69,8 @@ class Move:
 	var rehit := PackedInt32Array()  # on these frames it may hit everyone again
 	var ticks := false           # it has an aim_frame or a rehit: Fighter._move_tick() has something to do
 	var no_body := NONE          # his push body is off, on the ground and in the air
-	var low := NONE              # his hurtboxes are the crouch's
+	var low := NONE              # his hurtboxes are the crouch's,
+	var flat := false            # or, lower still, those of one who slides on the floor feet first
 	var safe := NONE             # intangible
 	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
 	var hold_max := 0
@@ -79,6 +80,8 @@ class Move:
 	var aim_turn := false        # a back stick on aim_frame turns him round
 	var next_attack := false     # an Attack press goes on to `next` too
 	var on_land := -1            # specials: landing in it starts this one
+	var on_hit := -1             # specials: once it has struck a body it goes on to this one,
+	var on_block := -1           # and once only a shield, or a counter, has stopped it, to this one
 	var air_len := 0             # specials: it ends here in the air; 0 = at iasa
 	var helpless_drift := 100    # specials: % of his air speed in the helpless fall after it
 	var ledge_front_from := -1   # specials: as ledge_from, but only a ledge he faces
@@ -252,7 +255,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.answer, mv.full, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -419,6 +422,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	mv.ticks = mv.aim_frame >= 0 or not mv.rehit.is_empty()
 	mv.no_body = _window(d, "no_body", mv.len, at, errors)
 	mv.low = _window(d, "low", mv.len, at, errors)
+	mv.flat = mv.low != NONE and d["low"].get("flat", false) == true
 	mv.safe = _window(d, "safe", mv.len, at, errors)
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
@@ -468,6 +472,9 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 		mv.on_land = all.find(str(d["on_land"]))
 		if mv.on_land < NAMES.size():
 			errors.append("%s: \"on_land\" is \"%s\", which is not a special." % [at, str(d["on_land"])])
+	for go: String in ["on_hit", "on_block"]:
+		if d.has(go):
+			mv.set(go, _special_id(d, go, at, errors, all))
 	if d.has("drift"):
 		mv.drift = _num(d, "drift", 0, 100, at, errors)
 	_read_parts(mv, d, at, errors, all)

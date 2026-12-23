@@ -55,7 +55,7 @@ const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "hus
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
 const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood"}
-const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/nspecial", "monk/sspecial", "monk/palm", "monk/dspecial"]
+const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/palm", "monk/dspecial", "monk/slide_kick", "monk/dive"]
 const AGAIN := 10  # frames: longer than a rollback (8), shorter than anything of his takes to come round again
 const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
@@ -90,6 +90,8 @@ const KICKS := {
 	"monk/getup_attack": [[18, -16, "dash_dust", SOFT], [23, 16, "dash_dust", SOFT]],
 	"monk/nspecial": [[9, 9, "dash_dust", SOFT]], "monk/sspecial": [[15, -6, "dash_dust", SOFT]],
 	"monk/uspecial": [[8, 0, "land_dust", SOFT]],
+	"monk/dspecial": [[5, -7, "dash_dust", 1], [12, -10, "dash_dust", SOFT], [19, -10, "dash_dust", SOFT]], "monk/slide_kick": [[1, -4, "dash_dust", 2]],
+	"monk/kick_land": [[0, 0, "land_dust", 2]], "monk/dive_land": [[0, 3, "land_dust", 1], [0, -4, "dash_dust", 3]],
 	"monk/throw_f": [[14, 5, "dash_dust", SOFT]], "monk/throw_b": [[18, -7, "dash_dust", SOFT]], "monk/throw_u": [[15, 5, "dash_dust", SOFT]], "monk/throw_d": [[18, 11, "land_dust", SOFT]],
 	"monk/grab_dash": [[9, 5, "dash_dust", SOFT]], "monk/grab_pivot": [[7, 4, "dash_dust", SOFT]],
 }
@@ -105,12 +107,12 @@ const CUES := {
 	"monk/sspecial": [[13, "jump", 2.0], [16, "metal_ring", -8.0, 1.8], [19, "metal_ring", -7.0, 2.0],
 		[22, "metal_ring", -6.0, 2.25], [26, "metal_ring", -5.0, 2.6], [26, "thump", 0.0, 0.8]],  # cloth, then a ching a ghost and the shove
 	"monk/uspecial": [[8, "jump", -2.0]], "monk/usmash": [[2, "mat_wood", -10.0]],
-	"monk/dspecial": [[4, "jump", 0.0]], "monk/pocket": [[1, "jump", 2.0], [8, "land", -8.0]], "monk/bow": [[10, "throw", 0.0]],
+	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
 	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
-	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["jump", 2.0]}
+	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
 	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)],
@@ -342,8 +344,6 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("clank", at)
 			"shot_back" when _kind(int(e.player)) == "monk":  # what he gave back stays away
 				pass
-			"counter" when _kind(int(e.player)) == "monk":  # into the sleeve: cloth, no ring
-				_play("jump", 5.0, int(e.player), at)
 			"shot_back":  # his ancestor gives it back
 				_play("grab", -8.0, int(e.player), at)
 				if int(e.player) < fighters.size():
@@ -509,7 +509,6 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		if Sfx.KO_HYPE and finish_hold > 0:
 			_play("ko_hit", Sfx.KO_DB.ko_hit, who, at)
 	var bare := false
-	var gift := false  # the axe out of the Shaolin's sleeve is still an axe
 	if not truce and e.has("move"):  # a sword: a quiet second swish, then the bronze or the steel. No fist.
 		var by: Fighter = fighters[who] if who >= 0 and who < fighters.size() else null
 		if by != null and by.state == Fighter.State.SPECIAL and _doing(by) == "touch":
@@ -519,13 +518,12 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
 		var did: String = by._moves.names[int(e.move)] if by != null and _kind(who) == "monk" else ""
 		bare = BARE.has("monk/" + did)
-		gift = did == "gift"
-		_play("hit_light" if bare else ("mat_steel" if gift else MATTER.get(_kind(who), "mat_steel")), (-4.0 if heavy else -4.5) - drop, who, at)
+		_play("hit_light" if bare else MATTER.get(_kind(who), "mat_steel"), (-4.0 if heavy else -4.5) - drop, who, at)
 		if Sfx.KO_HYPE and finish_hold > 0:  # the finishing blow: the heavy impact, then the launch's whoosh after the hold
 			_play("ko_hit", Sfx.KO_DB.ko_hit, who, at)
 		for l: Array in hit_sounds(kb, e.get("tags", PackedStringArray()) as PackedStringArray):  # the metal and the thump, by the blow's size
 			var sound: String = l[0]
-			if _kind(who) == "monk" and not gift and sound.begins_with("metal"):  # his staff is wood: a strong blow cracks where steel would ring
+			if _kind(who) == "monk" and sound.begins_with("metal"):  # his staff is wood: a strong blow cracks where steel would ring
 				if bare or sound == "metal_tick":
 					continue
 				sound = "wood_crack"
@@ -542,7 +540,7 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		_truce_hit(e, g, t, fighters[who])
 		layers._trails.erase(t)  # its own wake follows
 	else:
-		_spark(level, e, at, "dull" if bare else ("flint" if gift else _metal(who, e)), step, not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0))
+		_spark(level, e, at, "dull" if bare else _metal(who, e), step, not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0))
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
 	if _trails.has(t) and (_trails[t].get("puffed", true) or layers._trails.has(t)):  # or the drawn trail of a new launch takes its place  # a lighter blow ends the smoke of the one before, not of a launch still to start

@@ -115,6 +115,11 @@ func _special(stage: Stage) -> void:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
 				return
+	if hit_mask & HIT_PLAYERS != 0:
+		var go: int = mv.on_hit if hit_mask & LANDED != 0 else mv.on_block
+		if go >= 0:
+			_start_special(go)
+			return
 	if state_frame == mv.shot_at and charge >= mv.shot_held:
 		shot = mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
