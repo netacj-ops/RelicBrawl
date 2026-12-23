@@ -95,7 +95,7 @@ jobs:
           path: |
             out/result.json
             out/*/log.txt
-          retention-days: 5
+          retention-days: 1
   summary:
     needs: [import, part]
     if: always() && needs.import.result == 'success'
@@ -112,4 +112,4 @@ jobs:
         run: python3 ci/.github/ci/ci_suite.py sum game results "$PARTS" "$FULL" | tee -a summary.md "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v7
-        with: {name: summary, path: summary.md, retention-days: 5}
+        with: {name: summary, path: summary.md, retention-days: 1}
