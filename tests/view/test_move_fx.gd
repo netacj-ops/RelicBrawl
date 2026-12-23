@@ -110,8 +110,41 @@ func test_the_perfect_tip_has_its_own_glint_until_a_rollback_takes_it_back() -> 
 
 func test_the_knights_pictures_lie_on_his_coarser_grid() -> void:
 	var m: MoveFx = _setup("knight", {})[1].moving
-	for name: String in ["steel", "steel_thin", "gust", "wind", "tip"]:
+	for name: String in ["steel", "steel_thin", "gust", "wind", "tip", "glints", "dust", "chips"]:
 		assert_eq(m.sheets[name].px, 1.1, name)
 		assert_eq(MoveFx._grid(m.sheets[name]), 2.0, name)
 	assert_eq(MoveFx._grid(m.sheets.storm), 0.0)
+	assert_eq(MoveFx._grid(m.sheets.ghost_lift), 4.0, "the Jarl's own pixels")
+	assert_eq(MoveFx._grid(m.sheets.dust, 0.806), 4.0, "and the shared dust made to his size")
 	assert_almost_eq(m._length({"sheet": "wind"}), 184 * 1.1, 0.01)
+
+
+func test_small_pieces_fall_off_along_his_way_and_stay() -> void:
+	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "shed_rose", "from": 14, "to": 18, "every": 2, "ticks": [0, 60], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	for k in 8:
+		_do(f, "sspecial", 13 + k)
+		f.x += 4 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	var b: Array = s[1].moving._bursts
+	assert_eq(b.map(func(p: Dictionary) -> int: return p.row), [0, 1, 2], "another drawing each time, none after `to`")
+	assert_eq([b[1].at.x - b[0].at.x, b[2].at.x - b[1].at.x], [8.0, 8.0], "each where he was")
+	_do(f, "sspecial", 16)
+	s[1].step(NONE, s[0].fighters, 9)
+	assert_eq(s[1].moving._bursts.size(), 3, "a rollback lets the same one go again, not one more")
+
+
+func test_the_golden_trail_never_outlasts_the_golden_men() -> void:
+	var s := _setup("monk", {"monk/sspecial": _all()["monk/sspecial"]})
+	var f: Fighter = s[0].fighters[0]
+	for k in range(14, 43):  # his ghosts are drawn on the frames 16 to 42 (tools/art/fx/monk_ghosts.py)
+		_do(f, "sspecial", k)
+		s[1].step(NONE, s[0].fighters, k)
+		if k == 33:
+			assert_false(s[1].moving._wakes.is_empty() or s[1].moving._bursts.is_empty(), "both are there while they strike")
+	assert_true(s[1].moving._wakes.is_empty() and s[1].moving._bursts.is_empty(), "gone with them")
+	_do(f, "sspecial", 25)
+	s[1].step(NONE, s[0].fighters, 60)
+	f.state = Fighter.State.IDLE
+	s[1].step(NONE, s[0].fighters, 61)
+	assert_true(s[1].moving._wakes.is_empty() and s[1].moving._bursts.is_empty(), "and at once when he is hit out of it")

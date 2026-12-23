@@ -82,12 +82,22 @@ func follow(fighters: Array) -> void:
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
 						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))})
+			elif r.has("every"):  # shed along his way: it stays where it fell
+				var n := f.state_frame - int(r.from)
+				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):
+					_shed(i, f, r, "%s/%d" % [id, n])
 			elif r.has("ticks"):
 				_burst(i, f, r, id, before[0] == doing and before[1] < f.state_frame and before[1] >= int(r.from))
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
-				_wake(f, r, id, _fx._frozen(i, fighters))
+				_wake(i, f, r, id, _fx._frozen(i, fighters))
+	for o: Dictionary in _wakes.values() + _bursts:
+		_wane(o, fighters)
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("left", 1.0) > 0.01)
 	for id: String in _wakes.keys():
 		var w: Dictionary = _wakes[id]
+		if w.get("left", 1.0) <= 0.01:
+			_wakes.erase(id)
+			continue
 		if not w.live:
 			w.off += float(w.rule.get("fade", FADE))
 			if w.off >= _length(w.rule):
@@ -97,6 +107,20 @@ func follow(fighters: Array) -> void:
 		queue_redraw()
 		back.queue_redraw()
 	_drawn = any
+
+
+## `over`: it fades within so many ticks once its last frame is past; `with`: gone at once when the move breaks off.
+func _wane(o: Dictionary, fighters: Array) -> void:
+	if not o.rule.has("over"):
+		return
+	var f: Fighter = fighters[o.who]
+	var runs: bool = _fx._doing(f) == o.move
+	if runs and f.state_frame <= int(o.rule.to):
+		o.left = 1.0
+	elif o.rule.get("with", false) and not runs:
+		o.left = 0.0
+	else:
+		o.left = float(o.get("left", 1.0)) - 1.0 / float(o.rule.over)
 
 
 ## A blow landed at world point `at`: the entries of that move whose `on` is one of its tags ("sweetspot").
@@ -124,15 +148,26 @@ func _burst(i: int, f: Fighter, r: Dictionary, id: String, past: bool) -> void:
 		return
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)  # a rollback starts it again: the first goes
 	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, 0, f.facing), side = f.facing, age = f.state_frame - int(r.from), who = i, id = id,
-		colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
+		colour = _floor_colour(r)})
+
+
+## One of the sheet's rows by turns, let go at his place of this frame. A rollback lets it go again: the first goes.
+func _shed(i: int, f: Fighter, r: Dictionary, id: String) -> void:
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.id != id or b.age > 8)
+	_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = 0, who = i, id = id, move = _was[i][0],
+		row = (f.state_frame - int(r.from)) / int(r.every) % int(sheets[r.sheet].rows), colour = _floor_colour(r)})
+
+
+func _floor_colour(r: Dictionary) -> Color:
+	return Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE
 
 
 ## A step further along his path.
-func _wake(f: Fighter, r: Dictionary, id: String, frozen: bool) -> void:
+func _wake(i: int, f: Fighter, r: Dictionary, id: String, frozen: bool) -> void:
 	var at := Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing)
 	var w: Dictionary = _wakes.get(id, {})
 	if w.is_empty() or w.off > 0.0 or w.last.distance_to(at) > JUMP:
-		w = {rule = r, points = [] if r.has("coil") else [Vector3(at.x, at.y, 0.0)], off = 0.0, side = f.facing, spin = deg_to_rad(float(r.coil[2])) if r.has("coil") else 0.0, last = at}
+		w = {rule = r, points = [] if r.has("coil") else [Vector3(at.x, at.y, 0.0)], off = 0.0, side = f.facing, spin = deg_to_rad(float(r.coil[2])) if r.has("coil") else 0.0, last = at, who = i, move = _was[i][0]}
 		_wakes[id] = w
 	w.live = true
 	if frozen:
@@ -168,9 +203,10 @@ func _length(r: Dictionary) -> float:
 	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx._alive >= 3 else 1.0)
 
 
-## Added to u: tells the shader (GRID) of a sheet on the Knight's coarser grid.
-static func _grid(s: Dictionary) -> float:
-	return 2.0 if s.px > 1.0 else 0.0
+## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 1.1 art px the Knight's, 0.886 the other drawn fighters'.
+static func _grid(s: Dictionary, scale := 1.0) -> float:
+	var texel: float = s.px * scale
+	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0
 
 
 func _draw() -> void:
@@ -195,7 +231,7 @@ func _ribbon(canvas: Node2D, w: Dictionary, behind: bool) -> void:
 	var long := _length(w.rule)
 	var half: float = s.cell.y * s.px * float(w.rule.get("wide", w.rule.get("scale", 1.0))) * ART / 2.0
 	var row: int = int(_clock / FLUTTER) % int(s.rows)
-	var alpha := float(w.rule.get("strength", 1.0))
+	var alpha := float(w.rule.get("strength", 1.0)) * float(w.get("left", 1.0))
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()
@@ -265,12 +301,14 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	for c: Vector2 in [Vector2.ZERO, Vector2(s.cell.x, 0), s.cell, Vector2(0, s.cell.y)]:
 		var p: Vector2 = turn * ((c - s.anchor) * big)
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
-	var l: float = float(k) / s.frames + _grid(s)
-	var r: float = float(k + 1) / s.frames + _grid(s)
+	var l: float = float(k) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var r: float = float(k + 1) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var top: float = float(b.get("row", 0)) / s.rows
+	var low: float = top + 1.0 / s.rows
 	var strength: Array = b.rule.get("strength", [])
-	var c := Color(b.colour, float(strength[k]) if k < strength.size() else 1.0)
+	var c := Color(b.colour, (float(strength[k]) if k < strength.size() else 1.0) * float(b.get("left", 1.0)))
 	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), verts, PackedColorArray([c, c, c, c]),
-			PackedVector2Array([Vector2(l, 0), Vector2(r, 0), Vector2(r, 1), Vector2(l, 1)]), PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
+			PackedVector2Array([Vector2(l, top), Vector2(r, top), Vector2(r, low), Vector2(l, low)]), PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
 
 
 func clear() -> void:
