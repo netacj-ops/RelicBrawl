@@ -211,6 +211,11 @@ func has(anim: String) -> bool:
 	return anims.has(anim)
 
 
+## One set for the whole animation: his place in it need not be known.
+func steady(anim: String) -> bool:
+	return anims.has(anim) and anims[anim].steady
+
+
 func length(anim: String) -> int:
 	return anims[anim].length if anims.has(anim) else 1
 

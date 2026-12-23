@@ -4,8 +4,8 @@ extends GutTest
 
 const S := Fighter.State
 ## What the sim cannot know, or need not: which walk or idle it is (one body for all), a getup out of a tech, a shield that was
-## up already, a hold after a pummel.
-const SAME := {"idle2": "idle", "walk_start": "walk", "walk_stop": "idle", "walk_slow": "walk", "walk_middle": "walk", "jump_back": "jump"}
+## up already, a hold after a pummel; and a double jump cut drawing by drawing (the Ronin's), whose frame it does not keep.
+const SAME := {"idle2": "idle", "walk_start": "walk", "walk_stop": "idle", "walk_slow": "walk", "walk_middle": "walk", "jump_back": "jump", "double_jump": "jump"}
 const SKIP: Array = [S.SHIELD, S.SHIELD_STUN, S.GRAB_HOLD, S.HELD, S.STUCK, S.OUT, S.RESPAWN, S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B]
 
 
@@ -39,7 +39,7 @@ func test_the_sim_and_the_picture_have_the_same_drawing() -> void:
 					continue
 				seen[d[0]] = true
 				var b: Boxes.Anim = f._body.anims[d[0]]
-				var same: bool = SAME.get(a[0], a[0]) == d[0] and (b.steady or FramePlayer.frame_at(game.frames[i].anims[a[0]], int(a[1])) == f._body.cell(d[0], d[1])) and a[2] == d[2]
+				var same: bool = d[0] in [a[0], SAME.get(a[0], a[0])] and (b.steady or FramePlayer.frame_at(game.frames[i].anims[a[0]], int(a[1])) == f._body.cell(d[0], d[1])) and a[2] == d[2]
 				if not same:
 					bad["%s %s: drawn %s, hit as %s" % [picks[i], S.keys()[f.state], a.slice(0, 3), d]] = true
 		assert_gt(seen.size(), 25, "%s: enough was seen" % [picks])

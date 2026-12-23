@@ -733,7 +733,7 @@ func drawn() -> Array:
 				return ["footstool_jump", (STOOL_WAIT - stool_wait) * _body.length("footstool_jump") / STOOL_WAIT, facing]
 			if fast_fall != 0 and _body.has("fastfall"):
 				return ["fastfall", 0, facing]
-			return ["fall" if vy >= 0 else ("double_jump" if jumps_left == 0 else "jump"), 0, facing]
+			return ["fall" if vy >= 0 else ("double_jump" if jumps_left == 0 and _body.steady("double_jump") else "jump"), 0, facing]
 		State.LANDING:
 			if came >= 0 and came < Moves.NAMES.size() and _body.has(Moves.NAMES[came] + "_land"):
 				return _paced(Moves.NAMES[came] + "_land", land_lag)
@@ -795,7 +795,7 @@ func drawn() -> Array:
 			var throw: String = ["throw_f", "throw_b", "throw_u", "throw_d"][grab_kind]
 			return [throw, mini(t, _body.length(throw) - 1), facing] if _body.has(throw) else []
 		State.SHIELD_DROP:
-			return ["parry" if _body.has("parry") else "shield", t, facing] if parrying() and _body.has("shield") else ["idle", 0, facing]
+			return ["parry" if _body.has("parry") else "shield", t, facing] if parrying() else ["idle", 0, facing]
 		State.STUCK:
 			return []
 	var plain: String = PLAIN.get(state, "")

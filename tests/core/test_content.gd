@@ -315,7 +315,7 @@ func test_short_hop_aerials_hit_a_standing_fighter() -> void:
 ## fsmash tip lands 3 px out on frame 13 and 2 px further on frame 14, a band of 5). A sweetspot is an id with its
 ## "back" and "late" tags: the entries that split it by drawing are one sweetspot, and so is a piece that fills the ball's way
 ## from the ball's own place with its blow (the Shinobi's id 5). Geometry only, frame by frame through the move, as
-## Sim.hitboxes() (without the sweep) and Sim._first_touch() (file order) see it.
+## Sim.hitboxes() (without the sweep) and Sim._first_touch() (file order) see it. A shot flies on past him meanwhile.
 func test_every_sweetspot_can_land() -> void:
 	var bad := PackedStringArray()
 	for fighter in Sim.fighter_list():
@@ -334,7 +334,8 @@ func test_every_sweetspot_can_land() -> void:
 					sweet[key] = sweet.get(key, []) + [n]
 			if sweet.is_empty():
 				continue
-			var boxes := _boxes_by_frame(mv)
+			var fly: int = mv.movement[0].z if mvs.list.any(func(o: Moves.Move) -> bool: return o.shot >= 0 and mvs.get_move(o.shot) == mv) and not mv.movement.is_empty() else 0
+			var boxes := _boxes_by_frame(mv, fly)
 			var scans := [_first_touches(boxes, range(-100 * SUB, 100 * SUB + 1, SUB / 4).map(
 					func(x: int) -> Vector2i: return Vector2i(x, 0)))]
 			for key: String in sweet:
@@ -351,14 +352,14 @@ func test_every_sweetspot_can_land() -> void:
 
 
 ## Per move frame, the move's hitboxes out then, as Sim.hitboxes() makes them for an attacker at (0, 0) facing right.
-static func _boxes_by_frame(mv: Moves.Move) -> Array:
+static func _boxes_by_frame(mv: Moves.Move, fly := 0) -> Array:
 	var out := []
 	for f in mv.len:
 		var boxes: Array[PackedInt32Array] = []
 		for n in mv.hitboxes.size():
 			var h: Moves.Hitbox = mv.hitboxes[n]
 			if f >= h.first and f <= h.last:
-				boxes.append(PackedInt32Array([h.x * SUB, h.y * SUB, h.x2 * SUB, h.y2 * SUB, h.r * SUB, n]))
+				boxes.append(PackedInt32Array([h.x * SUB + fly * f, h.y * SUB, h.x2 * SUB + fly * f, h.y2 * SUB, h.r * SUB, n]))
 		if not boxes.is_empty():
 			out.append(boxes)
 	return out

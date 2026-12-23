@@ -262,7 +262,7 @@ def bake(who, only=()):
         for i, c in enumerate(cells):
             if not c:
                 print(f"{who} {name} drawing {i}: no body")
-        e = {"at": [0] if name in STEADY else [math.ceil(v) for v in a["at"]], "len": a["len"], "static": name in STEADY, "loop": bool(a.get("loop")), "cells": cells}
+        e = {"at": [0] if name in STEADY else [int(v) for v in a["at"]], "len": a["len"], "static": name in STEADY, "loop": bool(a.get("loop")), "cells": cells}
         if "corner" in a:
             e["corner"] = [math.floor(v + 0.5) for v in a["corner"][:2]] + [math.ceil(v) for v in a["corner"][2:]]
         anims[name] = e
