@@ -29,6 +29,7 @@ const STAR_POSES := {
 	"knight": [["tumble", [0, 1, 2, 3, 4, 5]], ["hurt_heavy", [0, 2, 3, 4]], ["hurt_spike", [0, 1]], ["tumble", [4, 5, 6, 0]]],
 	"chief": [["tumble", [0, 1, 2, 3, 4, 5, 6, 7, 8]], ["double_jump", [1, 2, 3, 4, 5, 6, 7]]],
 	"huscarl": [["tumble", [0, 1, 2, 3, 4, 5, 6, 7]], ["hurt_air", [1, 2]], ["hurt_spike", [1, 2]], ["tumble", [5, 6, 7, 8]]],
+	"shinobi": [["tumble", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], ["double_jump", [1, 2, 3, 4, 5]], ["hurt_air", [0, 1, 2]], ["hurt_spike", [0, 1, 2]]],
 	"monk": [["tumble", [0, 1, 2, 3, 4]], ["thrown", [0]], ["hurt_spike", [0, 1, 2]], ["hurt_air", [3]], ["tumble", [4, 0, 1, 2, 3, 4]]],
 }
 ## What stands far off on each map's plate (art/stages/<id>/far.png), its top edge as [x, y] in art px: he goes behind it.
