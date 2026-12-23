@@ -2296,3 +2296,9 @@ His Golden Whirl (three gathering and seven whirling drawings, `redesigns/shaoli
 ## Wind on Mont-Saint-Michel and the Colosseum (2026-12-22)
 
 `art/stages/colosseum/`: `foot_dust.png`, `gust_dust.png`, `gust_glow.png`, `gust_wisps.png` and `gull.png` come from `tools/art/stages/gusts.py`; the gull is the pixelfx bird (MIT), recoloured, **not** AI art. `art/stages/montsaintmichel/crests.png` is cut by the same script from the map's own `foot.png`, so it is **AI art** like that one. The owner on the clip: "Yes, put it in".
+
+## The title on the new Causeway (2026-12-22)
+
+`art/ui/bg/title_plate.png` and `title_waves.png`: **AI art**, the Causeway's own pictures (Google's Nano Banana 2.1, the entry above) from further off, the cloud at its top mirrored on; made by `tools/art/stages/build_old3.py <raw folder> title`. `art/ui/title/*.png`: pieces cut unchanged but for their size from the fighters' and effects' sheets already listed here, `tools/art/ui/pack_duel.py`; the fights are recorded by `tools/art/ui/record_duel.gd`.
+
+Its rain (the owner: "Make it raining in the title"): `title_rain.png` and `title_drops.png` are the pixelfx storm, crown and ripple (MIT, `tools/art/stages/pfx_frames.mjs`), recoloured, **not** AI art; `title_lit.png` is **AI art**, the lit clouds and the deck's lightest strokes cut from `title_plate.png`. All three by the same `build_old3.py ... title`.

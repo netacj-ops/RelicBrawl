@@ -244,6 +244,14 @@ func set_light(light: Dictionary) -> void:
 		if back != null:
 			back.material = s
 			back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := light_material(light)
+	m.set_shader_parameter("zoom", _zoom)  # the shade and the contact shadow work in game px from the ground point (play())
+	body.material = m
+	if stripes != null:
+		stripes.set_light(m)
+
+
+static func light_material(light: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = LIGHT
 	for key: String in light:
@@ -253,10 +261,7 @@ func set_light(light: Dictionary) -> void:
 		elif v is Array:
 			v = Vector2(v[0], v[1])
 		m.set_shader_parameter(key, v)
-	m.set_shader_parameter("zoom", _zoom)  # the shade and the contact shadow work in game px from the ground point (play())
-	body.material = m
-	if stripes != null:
-		stripes.set_light(m)
+	return m
 
 
 ## A mirror match's later player: main.gd alt_swap()'s {from, to} drawn colours swapped by the light shader; {} none.

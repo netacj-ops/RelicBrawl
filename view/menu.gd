@@ -2,8 +2,8 @@ class_name Menu
 extends CanvasLayer
 ## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
 ## (view/controls_screen.gd), Solo and Archive (two plain lists that open over it). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
-## its release, like the stage select; the bottom one is back on every screen (the owner, 2026-12-23: "stay with Nintendo controls").
-## Its helpers below also build the pause panel and the controls screen. Esc, the pad's bottom button or its Back: the title (back).
+## its release, like the stage select; the bottom one is back on every other screen (the owner, 2026-12-23: "stay with Nintendo controls") and does nothing on this one, the top.
+## Its helpers below also build the pause panel and the controls screen. Esc or the pad's Back: the title (back).
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
 
@@ -19,7 +19,7 @@ signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/so
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
-const PAD_HINT := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
+const PAD_HINT := "D-pad or stick: choose      Right button: confirm"
 const LIST_KEYS := KEYS_HINT + "      Esc: back"  # a ListScreen's hints
 const LIST_PAD := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
 
@@ -33,6 +33,7 @@ var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code
 var _armed: BaseButton = null  # the button the pad's right face button went down on
 var _first: Button = null
+var _hints := HintBar.new(KEYS_HINT, PAD_HINT)
 
 
 func _init() -> void:
@@ -79,12 +80,17 @@ func _init() -> void:
 			b.focus_mode = Control.FOCUS_NONE
 		_code.editable = false
 		_code.focus_mode = Control.FOCUS_NONE
-	add_child(HintBar.new(KEYS_HINT, PAD_HINT))
+	add_child(_hints)
 	_first.grab_focus.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
 	var pad := event as InputEventJoypadButton
+	if pad != null and pad.button_index == JOY_BUTTON_A:  # nothing behind this one; ui_accept too, so never the engine's
+		get_viewport().set_input_as_handled()
+		if pad.pressed:
+			_hints.light("Right button: confirm")
+		return
 	if is_back(event) or (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_BACK):
 		get_viewport().set_input_as_handled()
 		Tempest.Sound.play("back")
@@ -299,6 +305,7 @@ static var last_pad := -1  # that pad: the hint bars name its buttons as it prin
 class HintBar extends Label:
 	var keys := ""
 	var pad := ""
+	var _lit := 0  # light() calls still showing
 
 	func _init(on_keys: String, on_pad_text: String, top := false) -> void:
 		visible = HINT_BAR
@@ -317,8 +324,19 @@ class HintBar extends Label:
 		pad = on_pad_text
 		text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
 
+	## Only this part of the hints, in gold, for a second: the button he was looking for.
+	func light(part: String) -> void:
+		_lit += 1
+		text = Bindings.pad_words(part, Menu.last_pad)
+		add_theme_color_override("font_color", Tempest.GOLD)
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			_lit -= 1
+			if _lit == 0:
+				add_theme_color_override("font_color", Tempest.MUTED)
+				set_texts(keys, pad))
+
 	func _input(event: InputEvent) -> void:
-		if Menu.saw(event):
+		if Menu.saw(event) and _lit == 0:
 			text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
 
 

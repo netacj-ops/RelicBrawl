@@ -35,16 +35,32 @@ func test_a_wrong_sized_strip_is_dropped_when_first_shown() -> void:
 	FramePlayer._cache.erase("ronin")  # the next test reads him afresh
 
 
-## #1: the title reads only its duel's strips.
-func test_the_title_loads_only_the_duels_strips() -> void:
+## #1: the title reads no fighter's sheets, only the small picture of the pair on its bridge, and both pairs come round.
+func test_the_title_loads_one_pairs_picture_at_a_time() -> void:
 	FramePlayer._cache.clear()
 	var title: TitleScreen = autofree(TitleScreen.new())
-	var duel: Array = title._duel.anims
-	for warrior: String in ["gladiator", "ronin"]:
-		var n := _cached(warrior)
-		assert_gt(n, 0, warrior)
-		assert_true(n <= duel.size(), "%s: %d strips for a duel of %d animations" % [warrior, n, duel.size()])
-		assert_lt(n, (FramePlayer._cache[warrior].man.anims as Dictionary).size(), warrior + ": not all of them")
+	for k in TitleScreen.PAIRS.size() + 1:
+		var pair: String = TitleScreen.PAIRS[k % TitleScreen.PAIRS.size()]
+		assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + pair + ".png")
+		assert_lte(title._duel.tex.get_width() * title._duel.tex.get_height(), 2048 * 2560, "%s: no more to load than the first title's 60 strips" % pair)
+		for tick: Array in title._duel.ticks:
+			assert_eq(tick[1].size(), 2, pair + ": both are there")
+			if tick[1].size() != 2:
+				break
+		title._process(title._duel.ticks.size() / 120.0)  # half way: still this pair
+		assert_eq(title._pair, k % TitleScreen.PAIRS.size())
+		title._process(title._duel.ticks.size() / 120.0 + 0.02)
+	assert_eq(FramePlayer._cache.size(), 0, "no fighter's own sheets")
+
+
+## The title's rain falls over the bridge and the fighters and under the letters, and costs a handful of pictures, not a node a drop.
+func test_the_titles_rain_keeps_its_place() -> void:
+	var title: TitleScreen = autofree(TitleScreen.new())
+	assert_lt(title._far.get_index(), title._duel.get_index(), "the fine rain far off is behind the fighters")
+	assert_lt(title._duel.get_index(), title._rain.get_index(), "the near rain is before them")
+	assert_lt(title._rain.get_index(), title._press.get_index(), "PRESS START stays easy to read")
+	assert_eq(title._rain.get_index() + 1, title._press.get_index() - 1, "and so does the logo, the one thing between")
+	assert_eq(title._far.get_child_count() + title._rain.get_child_count(), 0)
 
 
 ## #1: 12 s of the web page's boot was the browser compiling the engine's own 3D shader, made however the game is drawn.
