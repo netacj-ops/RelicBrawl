@@ -943,15 +943,17 @@ func _find_hits() -> Array[Dictionary]:
 ## Who strikes a bird this step (core/birds.gd), for the view only. A blow that stays out tells it every frame: which
 ## was the first is the view's to keep, since nothing of a bird is saved.
 func _hit_birds() -> void:
-	var birds: Array[PackedInt32Array] = Birds.flying(stage.id, rng.state, frame + 1)  # where this step's picture shows them
-	if birds.is_empty():
-		return
+	var birds: Array[PackedInt32Array] = []
+	var asked := false  # most steps nobody has a box out: then the birds' places are not worked out at all
 	for a in fighters.size():
 		var f: Fighter = fighters[a]
 		for thrown: bool in [false, true]:
 			var boxes: Array[PackedInt32Array] = shot_boxes(a) if thrown else hitboxes(a)
 			if boxes.is_empty():
 				continue
+			if not asked:
+				asked = true
+				birds = Birds.flying(stage.id, rng.state, frame + 1)  # where this step's picture shows them
 			var mv: Moves.Move = f._moves.get_move(f.shot if thrown else f.move)
 			for b in birds:
 				var body: PackedInt32Array = Birds.body(stage.id, b)
