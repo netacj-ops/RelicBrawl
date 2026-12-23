@@ -208,6 +208,56 @@ const Loader = (() => {
 	return { progress, fail, hide };
 })();
 		</script>
+		<script>
+// Music first: the main theme (theme.ogg, the game's art/music/main_theme/full.ogg, copied by export_web.sh) is asked
+// for before the engine and the game's pieces, and plays under the loading screen from an <audio> element, which the
+// browser plays off this page's busy thread. A browser lets sound start only after a click, key or touch on the page
+// (a gamepad press does not count): it is tried at once, and else starts with the first of those; until then the
+// screen says so. When the game's own music starts, view/music.gd calls relicTheme.handOver(): this copy fades out
+// and stops for good, and the game's comes in where this one ended. Any failure here (no Ogg in this browser, the
+// file missing, sound refused) leaves relicTheme answering -1: the game then starts its music as it always did.
+window.relicTheme = (() => {
+	const LEVEL = 0.72;  // shortcut: adaptive.json's level_db -6 with the menu row's +3.2 dB, fixed here; read the table at export if they change
+	const BEFORE_END = 2;  // s: the game starts the theme this long before its loop's end (adaptive.json start_s -2)
+	const TOUCH = ['click', 'keydown', 'touchend', 'pointerup'], none = { handOver: () => -1 };
+	const audio = new Audio(), made = [];
+	let place = 0.84;  // view/music.gd's default slider place; the game leaves the saved one here (Music.save)
+	try { const kept = parseFloat(localStorage.getItem('relicMusic')); if (kept >= 0 && kept <= 1) place = kept; } catch (e) { /* no storage: the default */ }
+	if (!audio.canPlayType('audio/ogg; codecs="vorbis"') || place === 0) return none;
+	// The engine's own sound, so a touch on this page wakes it too (the loading screen lies over the game's canvas).
+	const Real = window.AudioContext;
+	if (Real) window.AudioContext = class extends Real { constructor(options) { super(options); made.push(this); } };
+	const say = (text) => { if (Loader.note) Loader.note(text); };  // a small line in the loading screen's letters
+	let over = false, heard = false;
+	function drop() { TOUCH.forEach((e) => removeEventListener(e, start, true)); }
+	function start() {
+		made.forEach((ctx) => { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); });
+		if (over || heard) return;
+		audio.play().then(() => { heard = true; say(''); }, () => { if (!over && !heard) say('Click for sound'); });
+	}
+	function stop() { over = true; say(''); drop(); audio.pause(); audio.removeAttribute('src'); audio.load(); }
+	audio.loop = true; audio.preload = 'auto'; audio.volume = LEVEL * place * place;
+	audio.addEventListener('loadedmetadata', () => { if (audio.duration > BEFORE_END && audio.currentTime === 0) audio.currentTime = audio.duration - BEFORE_END; }, { once: true });
+	audio.addEventListener('error', () => { if (!over) stop(); });
+	TOUCH.forEach((e) => addEventListener(e, start, true));
+	audio.src = 'theme.ogg';
+	start();
+	return {
+		// The game takes over: where this copy is, in s, or -1 if it is not sounding. It fades out in `fade` s and never plays again.
+		handOver(fade) {
+			if (over) return -1;
+			const at = heard && !audio.paused ? audio.currentTime : -1, from = audio.volume, began = performance.now();
+			over = true; say(''); drop();
+			if (at < 0) { stop(); return -1; }
+			const step = setInterval(() => {
+				const u = (performance.now() - began) / (fade * 1000);
+				if (u >= 1) { clearInterval(step); stop(); } else audio.volume = from * (1 - u);
+			}, 15);
+			return at;
+		},
+	};
+})();
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;

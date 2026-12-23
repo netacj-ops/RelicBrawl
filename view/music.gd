@@ -24,11 +24,18 @@ const FOLLOW := true
 const FIGHT_ROWS: PackedStringArray = ["fight_start", "close", "last_stock"]  # a stage's own piece plays these
 const OPEN_HZ := 20000.0  # the low-pass's cutoff when not paused, where it is switched off
 const QUIET := 0.0001  # linear: -80 dB, a silent stem
+## On the web the loading page plays the main theme first (tools/net/web_shell.html, relicTheme). When this player
+## first starts that piece it asks the page where its copy is: the page's fades out in HAND_S and stops for good, and
+## this one comes in where that ended, as fast. No overlap, so no echo; a small dip at most.
+const PAGE_PIECE := "main_theme"
+const HAND_S := 0.15
+const HAND_LAG_S := 0.05  # shortcut: a guess at how late a started player is heard; tune by ear in a browser
 
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://audio.json"  # "": nothing read or kept; tests point it elsewhere
 static var unsaved := false  # a volume set with keep false, not yet written
 static var _volumes: Dictionary = {}  # bus -> linear 0..1; {} until loaded
 static var _player: Music = null
+static var page_at: Callable = _ask_page  # (fade s) -> the page's place in s, or -1: no copy sounding. Tests set their own.
 
 
 ## One piece: its stems, each on its own player.
@@ -91,6 +98,10 @@ const DIP_DB := -4.0
 const DIP_S := 0.3
 var _dip_left := 0.0  # s
 var _fight := false  # a fight is on: a KO ducks
+var _asked := false  # the page was asked once: after that its copy is silent for good
+var _hand_in := 0.0  # s until this player takes the theme over from the page
+var _hand_at := 0.0  # and the place it starts at then
+var _quick := 0.0  # s left of the taken-over piece's fast fade in
 var held := false  # the sound test holds a piece and a row: the screens' rows wait (hold(), release())
 
 
@@ -162,7 +173,37 @@ func _init() -> void:
 func _ready() -> void:
 	var p := pieces.get(piece) as Piece  # asked for before the player was in the tree
 	if p != null:
+		_start(p)
+
+
+static func _ask_page(fade: float) -> float:
+	if not OS.has_feature("web"):
+		return -1.0
+	return float(JavaScriptBridge.eval("window.relicTheme ? window.relicTheme.handOver(%f) : -1" % fade, true))
+
+
+## Starts the piece that is to play; the main theme's first start waits HAND_S if the page's copy is sounding (_process).
+func _start(p: Piece) -> void:
+	if not _asked and p.players[0].is_inside_tree():
+		_asked = true  # whatever piece is first, the page's copy ends here
+		var at: float = page_at.call(HAND_S)
+		if at >= 0.0 and piece == PAGE_PIECE and not p.is_playing():
+			_hand_at = at + HAND_S + HAND_LAG_S
+			_hand_in = HAND_S
+	if _hand_in <= 0.0:
 		p.sound()
+
+
+## The page's copy has faded out: the theme goes on from where it was, and fades in as fast.
+func _take_over() -> void:
+	var p := pieces.get(PAGE_PIECE) as Piece
+	if p == null or piece != PAGE_PIECE or p.is_playing():
+		return  # another piece was asked for meanwhile: that one plays, from its own start
+	var kept: float = p.from
+	p.from = fposmod(_hand_at, p.players[0].stream.get_length())
+	p.sound()
+	p.from = kept  # a later start is from its start_s again
+	_quick = HAND_S
 
 
 ## This screen and fight's row, and the pause. Called every frame.
@@ -252,7 +293,7 @@ func set_state(row: String, stage := "") -> void:
 	_aim_stems(p)
 	if not p.is_playing():  # a piece comes in from its start at its row's levels (the spec's rule 4)
 		p.gain = p.target.duplicate()
-	p.sound()
+	_start(p)
 
 
 func _aim_stems(p: Piece) -> void:
@@ -277,18 +318,23 @@ func _process(delta: float) -> void:
 	duck_db = move_toward(duck_db, to, delta * absf(duck) / float(table.get("duck_in_s" if to < duck_db else "duck_out_s", 1.0)))
 	var dip := float(table.get("pause_db", -6.0))
 	pause_db = move_toward(pause_db, dip if still else 0.0, delta * absf(dip) / float(table.get("pause_in_s" if still else "pause_out_s", 1.0)))
+	if _hand_in > 0.0:
+		_hand_in -= delta
+		if _hand_in <= 0.0:
+			_take_over()
+	_quick = maxf(_quick - delta, 0.0)
 	for id: String in pieces:
 		var p: Piece = pieces[id]
-		p.level = move_toward(p.level, 1.0 if id == piece else 0.0, delta / float(table.get("piece_fade_s", 2.0)))
+		p.level = move_toward(p.level, 1.0 if id == piece else 0.0, delta / (HAND_S if _quick > 0.0 and id == piece else float(table.get("piece_fade_s", 2.0))))
 		if id == piece:
 			_aim_stems(p)
 		var whole := float(table.get("level_db", 0.0)) + duck_db + pause_db
 		for k in p.stems.size():
 			p.gain[k] = move_toward(p.gain[k], p.target[k], delta / fade)  # silent to full takes fade_s
 			p.players[k].volume_db = whole + linear_to_db(maxf(p.gain[k] * p.level, QUIET))
-		if id == piece:
+		if id == piece and _hand_in <= 0.0:
 			p.sound()
-		elif p.level <= 0.0:
+		elif id != piece and p.level <= 0.0:
 			p.stop()  # faded out: the next time it plays, it starts from its start_s
 	var shut := float(table.get("pause_hz", 800.0))
 	hz = exp(move_toward(log(hz), log(shut if still else OPEN_HZ),
@@ -329,6 +375,8 @@ static func save() -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"version": VERSION, "volumes": _volumes}))
+	if OS.has_feature("web"):  # the loading page plays the theme before the game can read its file
+		JavaScriptBridge.eval("try { localStorage.setItem('relicMusic', '%f') } catch (e) {}" % float(_volumes.get("Music", DEFAULTS["Music"])))
 
 
 ## Loads the saved volumes once (no file or a bad one: DEFAULTS) and sets the buses. Sfx and the player call it.
