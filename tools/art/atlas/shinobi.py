@@ -102,11 +102,12 @@ STAND_IN = {  # a move not drawn yet: [its length, his own drawings instead], to
     "hurt_air": [15, "hurt_heavy[1:3]"], "grab_hold": [24, "pummel[1:1]"], "taunt": [94, "win"]}
 NAMES = {"win": ["victory"], "hurt_light": ["hit"], "pummel": ["grab_pummel"], "grabbed": ["held"], "grabbed_hit": ["held_hit"], "footstool": ["footstool_jump"],
          "dash_start": ["dash"], "stepped_ground": ["stooled"], "stepped_air": ["tread_fall"], "land": ["land", "landing_lag"], "getup_rollf": ["getup_roll_f"], "getup_rollb": ["getup_roll_b"],
-         "lying": ["lying", "down_wait"], "grab_reel": ["grab_pull"]}
+         "grab_reel": ["grab_pull"]}
 PLATE, VEST = 118, 62           # brightest channel, middle value, of his steel and vest in the stand
 # The aimed air attacks: one wind-up and one way home, three casts between them.
 SCENES = {       # his specials, from the clips' parts (pack.py joins them); the ticks are the clips'
     "nspecial": ["nb_start", *[f"nb_whirl[{k // 2 + 1}:{k // 2 + 1}]" for k in range(24)], *["nb_whirl"] * 4, "nb_open"], "nspecial_air": ["nb_air"] * 5 + ["nb_aopen", "fall"],
+    "knockdown": ["lying[1:2]"], "down_wait": ["lying[2:3]"],
     "sspecial": ["sb_throw", *["sb_throw[9:9]"] * 3, "sb_miss"], "reel": ["sb_pull", "sb_upper"],
     "throw_air": ["sb_air", *["sb_air[6:6]"] * 2, "fall"], "reel_air": ["sb_apull", "sb_upper[4:11]"],
     "uspecial": ["ub_call", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"], "uspecial_air": ["ub_acall", "ub_acall[3:3]", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"],
