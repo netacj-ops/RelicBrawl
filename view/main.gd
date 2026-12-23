@@ -138,6 +138,7 @@ var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
 var _ticks := 0
 var _stalled := 0  # online: ticks in a row the match has stood still (the others are silent)
+const TAP_KEEP := 6  # online: a tap made on a skipped tick is kept this many skipped ticks (0.1 s), not into a long wait's end
 var _leave_asked := 0  # online: frames left in which a second Esc or Back leaves
 var net: NetGame = null  # an online match, or null
 var menu: Menu = null
@@ -1255,7 +1256,10 @@ func _physics_process(_delta: float) -> void:
 			_advance()
 	elif effects.calm():  # paused or a screen: the shake would freeze on (attack audit #61)
 		_look()
-	InputReader.taps.clear()  # a tap counts for one tick, the next, whether the sim stepped on it or not
+	# a tap counts for one tick, the next, whether the sim stepped on it or not; but online a tick the session skipped
+	# (it waits for a slower player) took no input at all, so the tap waits for the next that does, TAP_KEEP ticks at most
+	if not (net != null and net.session != null and _stalled > 0 and _stalled <= TAP_KEEP):
+		InputReader.taps.clear()
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
