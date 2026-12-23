@@ -37,6 +37,7 @@ var stripes: Stripes = null  # the Shaolin's, on his arm: a fighter with a strip
 var chain: ChainView = null  # the flying end of the Shinobi's: a fighter with a chain.json
 var held := 0  # the fight sets it before play(): how long the smash he is in was held (Fighter.charge)
 var shown: Array = []  # [animation, drawing] play() put up last
+const WINNER_BLOOD := false  # off: this one floats over him (the owner, 23 Dec 2026); on again with the one laid on each drawing
 var _bloody := false  # set_blood() has put some on him
 var _zoom := 1.0
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
@@ -306,7 +307,7 @@ func set_sunk(deep: float) -> void:
 
 ## The blood of a finishing blow on his front and his weapon, 0 to 1.
 func set_blood(much: float) -> void:
-	if body.material is ShaderMaterial and (much > 0.0 or _bloody):
+	if WINNER_BLOOD and body.material is ShaderMaterial and (much > 0.0 or _bloody):
 		if _bloody != (much > 0.0):
 			_bloody = much > 0.0
 			(body.material as ShaderMaterial).set_shader_parameter("worn", load("res://art/fx/finish/worn.png") if _bloody else null)
