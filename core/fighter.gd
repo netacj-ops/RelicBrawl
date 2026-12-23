@@ -678,7 +678,7 @@ func charging() -> bool:
 ## 2 intangible. His body in the drawing on show (core/boxes.gd) when the tuning's drawn_bodies is on and that drawing is
 ## baked, else the column.
 func hurtboxes() -> Array[PackedInt32Array]:
-	if _t.drawn_bodies == 0 or _body == null:
+	if _t.drawn_bodies == 0 or _body == null or _flat():
 		return column()
 	var d: Array = drawn()
 	if d.is_empty() or not _body.has(d[0]):
@@ -838,11 +838,18 @@ func _drawn_move() -> Array:
 	return [strip + "_air" if state == State.SPECIAL and ground < 0 and _body.has(strip + "_air") else strip, t, facing]
 
 
+## The Shaolin's slide: a rule of the move, he passes under what flies at his head, though his drawn head is higher.
+func _flat() -> bool:
+	return _moves.has_windows and move >= 0 and attacking() and _moves.get_move(move).flat and _within(_moves.get_move(move).low)
+
+
 ## The column of old: body, legs and head round his ground point, the posture by the state (MVP §5). The footstool still goes by it.
 func column() -> Array[PackedInt32Array]:
 	var p: Array[int] = HURT_STAND
-	if state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
-		p = HURT_SLIDE if move >= 0 and attacking() and _moves.get_move(move).flat else HURT_CROUCH
+	if _flat():
+		p = HURT_SLIDE
+	elif state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
+		p = HURT_CROUCH
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE
 	var status: int = 2 if intangible() else (1 if invincible() else 0)

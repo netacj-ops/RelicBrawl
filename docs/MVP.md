@@ -1579,6 +1579,7 @@ The movement, ledge and respawn values that are still unverified are listed once
 - `Fighter.drawn()` names that drawing from the saved state alone, in whole numbers, by the rules of the view's `_anim` (§8.6); `tests/view/test_drawn_body.gd` holds the two together over real fights. A saved field, `came`, keeps the move he landed out of.
 - Idle, walks, runs, jumps and falls have one body for all their drawings: where in them he is only the view knows.
 - Ledge drawings hang from the stage's corner, and so do their capsules.
+- A `low` window with `"flat": true` (the Shaolin's slide) keeps its low shape: he goes under what flies at his head.
 - Pushing, the floor, ledge grabs, the kill lines and the footstool stay with the column (`Fighter.column()`, below). So do the Gladiator, the drawings nobody has baked, and every fighter in a core test: the default in the code is 0.
 - Bake again after a change of a drawing: `python tools/art/boxes/bodies.py <fighter>`, then look at `--sheet`.
 
