@@ -114,9 +114,7 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
 		for anim: String in ["idle", "run", "hit", "fsmash"]:
 			var e: Dictionary = man.anims[anim]
-			var at := Rect2i(0, 0, int(man.cell[0]), int(man.cell[1]))
-			if e.has("rects"):
-				at = Rect2i(int(e.rects[0][1]), int(e.rects[0][2]), int(e.rects[0][3]), int(e.rects[0][4]))
+			var at := Rect2i(int(e.rects[0][1]), int(e.rects[0][2]), int(e.rects[0][3]), int(e.rects[0][4])) if e.has("rects") else Rect2i(0, 0, int(man.cell[0]), int(man.cell[1]))
 			var img := _image("res://art/frames/%s/%s" % [who, man.sheets[int(e.rects[0][0])] if e.has("rects") else e.png]).get_region(at)
 			var marked := 0
 			var drawn := 0
