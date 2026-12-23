@@ -224,6 +224,95 @@
    "frames": 12,
    "ticks": 1,
    "start": 16
+  },
+  "nspecial_hold": {
+   "file": "nspecial_hold.png",
+   "cell": [
+    49,
+    81
+   ],
+   "anchor": [
+    26,
+    165
+   ],
+   "frames": 68,
+   "ticks": 2,
+   "start": 1
+  },
+  "nspecial_warm": {
+   "file": "nspecial_warm.png",
+   "cell": [
+    128,
+    118
+   ],
+   "anchor": [
+    27,
+    118
+   ],
+   "frames": 45,
+   "ticks": 1,
+   "start": 15,
+   "cols": 32
+  },
+  "nspecial_red": {
+   "file": "nspecial_red.png",
+   "cell": [
+    128,
+    118
+   ],
+   "anchor": [
+    27,
+    118
+   ],
+   "frames": 47,
+   "ticks": 1,
+   "start": 15,
+   "cols": 32
+  },
+  "nspecial_kindled": {
+   "file": "nspecial_kindled.png",
+   "cell": [
+    142,
+    125
+   ],
+   "anchor": [
+    30,
+    122
+   ],
+   "frames": 48,
+   "ticks": 1,
+   "start": 15,
+   "cols": 28
+  },
+  "nspecial_flames": {
+   "file": "nspecial_flames.png",
+   "cell": [
+    139,
+    128
+   ],
+   "anchor": [
+    32,
+    125
+   ],
+   "frames": 48,
+   "ticks": 1,
+   "start": 15,
+   "cols": 29
+  },
+  "nspecial_hot": {
+   "file": "nspecial_hot.png",
+   "cell": [
+    140,
+    128
+   ],
+   "anchor": [
+    32,
+    125
+   ],
+   "frames": 48,
+   "ticks": 1,
+   "start": 15,
+   "cols": 29
   }
  }
 }

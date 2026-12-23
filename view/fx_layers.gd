@@ -226,6 +226,13 @@ func loose(pick: String, at: Vector2, angle: int, target := -1, victim := -1) ->
 	_put(pick, at, angle, r, {target = target, victim = victim, life = mini(life, CROWD_TICKS + 1) if _crowd() else life, behind = false})
 
 
+## Piece `row` of a ribbon that stays in the air behind all fighters (the Knight's climb).
+func piece(pick: String, at: Vector2, row: int, flip: float) -> void:
+	if sheets.has(pick):
+		var ticks: Array = range(0, int(sheets[pick].frames) * 2 + 1, 2)
+		_put(pick, at, 0, {ticks = ticks}, {target = -1, life = ticks[-1], behind = true, row = row, flip = flip})
+
+
 func _put(pick: String, at: Vector2, angle: int, r: Dictionary, more: Dictionary) -> void:
 	var flip: float = -1.0 if angle > 9000 and angle < 27000 else 1.0
 	var off: Array = r.get("at", [0, 0])
