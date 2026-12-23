@@ -50,6 +50,8 @@ var weapon := "short_sword"  # timings.json's class for `moves`
 # approved spike, and the getup attack's reach.
 const KATANA_OWNER_ITEMS: PackedStringArray = ["bair hitbox 1: angle 280 is not one of the band's [[28, 72], 361]",
 	"getup_attack hitbox 0: r is 12, outside the band 10 to 11", "getup_attack hitbox 1: r is 12, outside the band 10 to 11"]
+# longsword.json's: the get-up attack's second blow is as thin as the drawn sword (the hit area review, 23 Dec 2026).
+const LONGSWORD_ITEMS: PackedStringArray = ["getup_attack hitbox 1: r is 8, outside the band 10 to 11"]
 
 
 func before_all() -> void:
@@ -156,12 +158,11 @@ func test_moves_sit_in_the_sword_bands() -> void:
 			_band(bad, mv.name, "landing_lag", mv.landing_lag, [7, 14])
 			_band(bad, mv.name, "autocancel_before + 1", mv.autocancel_before + 1, b[9][0])
 			_band(bad, mv.name, "autocancel_from + 1", mv.autocancel_from + 1, b[9][1])
-	if weapon == "katana":
-		for item in KATANA_OWNER_ITEMS:
-			var at: int = bad.find(item)
-			assert_gte(at, 0, "still a departure, or take it off the list: " + item)
-			if at >= 0:
-				bad.remove_at(at)
+	for item: String in {"katana": KATANA_OWNER_ITEMS, "longsword": LONGSWORD_ITEMS}.get(weapon, PackedStringArray()):
+		var at: int = bad.find(item)
+		assert_gte(at, 0, "still a departure, or take it off the list: " + item)
+		if at >= 0:
+			bad.remove_at(at)
 	assert_true(bad.is_empty(), "\n".join(bad))
 
 
@@ -312,7 +313,8 @@ func test_short_hop_aerials_hit_a_standing_fighter() -> void:
 ## meteor and the up-moves' tips only land on a target above or below). Where the move's first touch is the
 ## sweetspot, it lands; its band is how wide those places are, added up along the scan (stream 1's measure: the
 ## fsmash tip lands 3 px out on frame 13 and 2 px further on frame 14, a band of 5). A sweetspot is an id with its
-## "back" and "late" tags: the entries that split it by drawing are one sweetspot. Geometry only, frame by frame through the move, as
+## "back" and "late" tags: the entries that split it by drawing are one sweetspot, and so is a piece that fills the ball's way
+## from the ball's own place with its blow (the Shinobi's id 5). Geometry only, frame by frame through the move, as
 ## Sim.hitboxes() (without the sweep) and Sim._first_touch() (file order) see it.
 func test_every_sweetspot_can_land() -> void:
 	var bad := PackedStringArray()
@@ -324,6 +326,11 @@ func test_every_sweetspot_can_land() -> void:
 				var h: Moves.Hitbox = mv.hitboxes[n]
 				if h.tags.has("sweetspot"):
 					var key := "id %d%s%s" % [h.id, " back" if h.tags.has("back") else "", " late" if h.tags.has("late") else ""]
+					for o: Moves.Hitbox in mv.hitboxes:
+						if o.id < h.id and o.tags == h.tags and o.aim == h.aim and o.first <= h.first and o.last >= h.first \
+								and [o.x, o.y, o.damage, o.angle, o.bkb, o.kbg] == [h.x, h.y, h.damage, h.angle, h.bkb, h.kbg]:
+							key = key.replace("id %d" % h.id, "id %d" % o.id)
+							break
 					sweet[key] = sweet.get(key, []) + [n]
 			if sweet.is_empty():
 				continue
