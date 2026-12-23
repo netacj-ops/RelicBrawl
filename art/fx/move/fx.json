@@ -317,6 +317,97 @@
    ],
    "frames": 4,
    "rows": 1
+  },
+  "sh_run": {
+   "file": "sh_run.png",
+   "anchor": [
+    0,
+    15
+   ],
+   "cell": [
+    130,
+    31
+   ],
+   "frames": 1,
+   "rows": 2
+  },
+  "px_grit": {
+   "file": "px_grit.png",
+   "anchor": [
+    61,
+    33
+   ],
+   "cell": [
+    123,
+    42
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "sh_wisp": {
+   "file": "sh_wisp.png",
+   "anchor": [
+    0,
+    7
+   ],
+   "cell": [
+    96,
+    15
+   ],
+   "frames": 1,
+   "rows": 2
+  },
+  "sh_smoulder": {
+   "file": "sh_smoulder.png",
+   "anchor": [
+    38,
+    65
+   ],
+   "cell": [
+    50,
+    68
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "px_wind": {
+   "file": "px_wind.png",
+   "anchor": [
+    25,
+    89
+   ],
+   "cell": [
+    54,
+    83
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "sh_dust": {
+   "file": "sh_dust.png",
+   "anchor": [
+    44,
+    25
+   ],
+   "cell": [
+    88,
+    28
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "px_embers": {
+   "file": "px_embers.png",
+   "anchor": [
+    22,
+    60
+   ],
+   "cell": [
+    45,
+    44
+   ],
+   "frames": 12,
+   "rows": 1
   }
  }
 }

@@ -22,6 +22,7 @@ var back := Node2D.new()  # under every fighter
 var _fx: Effects
 var _wakes: Dictionary = {}  # "fighter number/move/entry" -> {rule, points: Array[Vector3] (world px, z 1: before him), off, live, side, spin}
 var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
+var _chases: Array[Dictionary] = []  # {rule, target, left, id, key}: a wake behind one he has struck
 var _was: Array = []  # each fighter's [move, its frame] a step ago
 var _clock := 0
 var _drawn := false
@@ -59,7 +60,7 @@ func replaces(move: String) -> bool:
 ## Once a sim step, after the fighters moved.
 func follow(fighters: Array) -> void:
 	_clock += 1
-	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not b.rule.get("ride", false))  # made anew below
+	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return not (b.rule.get("ride", false) or b.rule.get("loop", false)))  # made anew below
 	for b in _bursts:
 		if b.rule.has("on") or not _fx._frozen(b.who, fighters):  # a blow's own glint plays out in the blow's stillness
 			b.age += 1
@@ -79,15 +80,23 @@ func follow(fighters: Array) -> void:
 			var r: Dictionary = entries[k]
 			if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and (f.ground >= 0) != (r["in"] == "ground")):
 				continue
-			var id := "%d/%s/%d" % [i, doing, k]
+			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
 						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))})
+			elif r.get("loop", false):
+				_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing, age = _clock % int(r.ticks[-1]),
+					who = i, id = id, colour = Color.WHITE})
 			elif r.has("ticks"):
 				_burst(i, f, r, id, before[0] == doing and before[1] < f.state_frame and before[1] >= int(r.from))
 			elif f.state_frame >= int(r.from) and f.state_frame <= int(r.to):
 				_wake(f, r, id, _fx._frozen(i, fighters))
+	for c in _chases:
+		_wake(fighters[c.target], c.rule, c.id, false)
+		if not _fx._frozen(c.target, fighters):
+			c.left -= 1
+	_chases = _chases.filter(func(c: Dictionary) -> bool: return c.left > 0)
 	for id: String in _wakes.keys():
 		var w: Dictionary = _wakes[id]
 		if not w.live:
@@ -110,14 +119,18 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var id := int(e.move)
 	var tags := (e.get("tags", PackedStringArray()) as PackedStringArray).duplicate()
 	tags.append("heavy" if Effects.size(int(e.get("kb", 0)), int(e.get("damage", 0)), int(e.get("hitlag", 0)), tags) >= 4 else "light")
+	tags.append("blow")
 	for r: Dictionary in rules.get("%s/%s" % [_fx._kind(i), names[id] if id >= 0 and id < names.size() else ""], []) + rules.get(_fx._kind(i) + "/hit", []):
-		if r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
+		if r.has("foe") and sheets.has(r.sheet) and tags.has(r.on):
+			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
+		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
 			_bursts.append({rule = r, at = at, side = fighters[i].facing, age = 0, who = i, id = "hit/%d" % i, colour = Color.WHITE, key = _fx._key})
 
 
 ## A rollback took these events back.
 func withdraw(keys: Array) -> void:
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("key") == null or not keys.has(b.key))
+	_chases = _chases.filter(func(c: Dictionary) -> bool: return not keys.has(c.key))
 
 
 ## What he does, by the names of the rules: his move, else his state ("dash", "jumpsquat", "roll_f", "landing").
@@ -152,6 +165,7 @@ func _wake(f: Fighter, r: Dictionary, id: String, frozen: bool) -> void:
 		w = {rule = r, points = [] if r.has("coil") else [Vector3(at.x, at.y, 0.0)], off = 0.0, side = f.facing, spin = deg_to_rad(float(r.coil[2])) if r.has("coil") else 0.0, last = at}
 		_wakes[id] = w
 	w.live = true
+	w.rule = r
 	if frozen:
 		return
 	if r.has("coil"):  # wound round him: [half its width, ticks a turn, where it begins], both halves of a turn known apart
@@ -293,6 +307,7 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 func clear() -> void:
 	_wakes.clear()
 	_bursts.clear()
+	_chases.clear()
 	_was.clear()
 	queue_redraw()
 	back.queue_redraw()
