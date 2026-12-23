@@ -406,23 +406,25 @@ recoverable for him. Check: his double jump plus air speed must still reach the 
 Hitbox 0 is always the **edge** (outer half of the blade, strong) and 1 the **haft** (inner half, weak); 2 is a
 late hit (the blade hitting the floor, or the arc's tail). Lowest id wins when two touch.
 
+**Slower swings, 2026-12-22.** The owner: "His reach is insane, but I think we can leave it as long as we make him slower. He needs to be slower because he does so much damage." The wind-ups are 1 to 5 frames longer (held on the drawing with the sword drawn back; the swing itself is as quick as before) and the recoveries about 15 % longer, landings too, jabs excepted. The table is the current one; frame numbers in the text elsewhere are the older ones.
+
 | Move | len | Hits on | Free on | Charge | Landing lag | Damage % (edge / haft / late) | Launch (angle, bkb/kbg): edge; haft; late |
 |---|---|---|---|---|---|---|---|
-| jab1 | 23 | 5-6 | 21 | | | 2.5 | 361, 15/10 (edge and haft) |
-| jab2 | 23 | 5-7 | 21 | | | 2.5 | 361, 25/20 (haft: 361, 25/15) |
-| jab3 | 37 | 6-9 | 34 | | | 4 / 3 | 361, 60/80; 361, 55/60 |
-| ftilt | 39 | 10-13 | 36 | | | 13.5 / 9.5 | 361, 40/80; 361, 35/60 |
-| utilt | 39 | 9-14 | 36 | | | 13 / 8.5 / 7.5 (behind, late) | 95, 45/90; 90, 40/70; 100, 40/70 |
-| dtilt | 26 | 8-10 | 23 | | | 11 / 7.5 | 30, 40/70; 30, 35/50 |
-| dash_attack | 52 | 14-20 | 49 | | | 15 / 10.5 / 8 (ground) | 50, 70/80; 50, 60/60; 60, 50/60 |
-| fsmash | 63 | 21-27 | 58 | 9 | | 23 / 16 / 13 (ground) | 361, 45/85; 361, 50/60; 45, 60/55 |
-| usmash | 64 | 16-22 | 61 | 7 | | 19.5 / 13 | 88, 40/100; 85, 45/80 |
-| dsmash | 66 | 10-12, 21-23 | 63 | 6 | | 17 front / 19 back / 12 haft | 30, 40/90; 30, 40/95 (back); 30, 50/60 |
-| nair | 50 | 8-17 | 47 | | 9 | 11 / 7.5 | 361, 40/70; 361, 30/60 |
-| fair | 41 | 10-13 | 38 | | 9 | 14 / 10 | 361, 35/80; 361, 30/60 |
-| bair | 41 | 9-11 | 38 | | 9 | 15 / 10.5 | 361, 35/90; 361, 30/70 |
-| uair | 46 | 9-13 | 43 | | 8 | 13 / 9 | 80, 35/90; 80, 30/70 |
-| dair | 57 | 15-19 | 54 | | 10 | 17 (meteor, f16-17 only) / 12.5 / 9.5 | 270, 20/85; 60, 30/70; 60, 30/60 |
+| jab1 | 24 | 6-7 | 22 | | | 2.5 | 361, 15/10 (edge and haft) |
+| jab2 | 24 | 6-8 | 22 | | | 2.5 | 361, 25/20 (haft: 361, 25/15) |
+| jab3 | 38 | 7-10 | 35 | | | 4 / 3 | 361, 60/80; 361, 55/60 |
+| ftilt | 45 | 12-15 | 41 | | | 13.5 / 9.5 | 361, 40/80; 361, 35/60 |
+| utilt | 45 | 10-16 | 41 | | | 13 / 8.5 / 7.5 (behind, late) | 95, 45/90; 90, 40/70; 100, 40/70 |
+| dtilt | 30 | 10-12 | 27 | | | 11 / 7.5 | 30, 40/70; 30, 35/50 |
+| dash_attack | 59 | 16-22 | 55 | | | 15 / 10.5 / 8 (ground) | 50, 70/80; 50, 60/60; 60, 50/60 |
+| fsmash | 72 | 25-31 | 66 | 9 | | 23 / 16 / 13 (ground) | 361, 45/85; 361, 50/60; 45, 60/55 |
+| usmash | 73 | 19-25 | 70 | 7 | | 19.5 / 13 | 88, 40/100; 85, 45/80 |
+| dsmash | 77 | 15-17, 26-28 | 74 | 6 | | 17 front / 19 back / 12 haft | 30, 40/90; 30, 40/95 (back); 30, 50/60 |
+| nair | 57 | 10-19 | 53 | | 10 | 11 / 7.5 | 361, 40/70; 361, 30/60 |
+| fair | 48 | 13-16 | 45 | | 10 | 14 / 10 | 361, 35/80; 361, 30/60 |
+| bair | 48 | 12-14 | 45 | | 10 | 15 / 10.5 | 361, 35/90; 361, 30/70 |
+| uair | 53 | 11-15 | 49 | | 9 | 13 / 9 | 80, 35/90; 80, 30/70 |
+| dair | 65 | 17-21 | 61 | | 12 | 17 (meteor, f16-17 only) / 12.5 / 9.5 | 270, 20/85; 60, 30/70; 60, 30/60 |
 | getup_attack | 45 | 18-19, 23-24 | 45 | | | 7 | 48, 80/48 (the shared rule) |
 
 Damage and knockback above are the first draft; `content/moves/longsword.json` holds the current numbers (lengths, hit frames and first free

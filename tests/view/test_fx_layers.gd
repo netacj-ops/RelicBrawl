@@ -167,24 +167,24 @@ func test_a_moves_own_layer_runs_on_his_frames_both_ways_and_speaks_alone() -> v
 	var f: Fighter = sim.fighters[0]
 	for facing: int in [1, -1]:
 		f.facing = facing
-		_do(f, "fsmash", 20)
+		_do(f, "fsmash", 24)
 		fx.step(NONE, sim.fighters)
 		assert_eq(_own(fx), [], "nothing before the blow lands")
-		f.state_frame = 21
+		f.state_frame = 25
 		f.hitlag = 5
 		for k in 5:
 			fx.step(NONE, sim.fighters)
 			assert_eq([_own(fx), fx.layers._stage(fx.layers._moves[0])], [["E02"], 0], "it rests with him")
 		f.hitlag = 0
 		assert_eq([fx.layers._moves[0].at, fx.layers._moves[0].flip], [Vector2(f.x, f.y) / SUB + Vector2(36.0 * facing, -1.5), float(facing)])
-		for c: Array in [[22, 1], [27, 3], [35, 5]]:
+		for c: Array in [[26, 1], [31, 3], [39, 5]]:
 			f.state_frame = c[0]
 			fx.step(NONE, sim.fighters)
 			assert_eq(fx.layers._stage(fx.layers._moves[0]), c[1], "frame %d" % c[0])
-		f.state_frame = 36
+		f.state_frame = 40
 		fx.step(NONE, sim.fighters)
 		assert_eq(_own(fx), [])
-	_do(f, "fsmash", 21)
+	_do(f, "fsmash", 25)
 	fx.step(_blow(sim, "fsmash", 80), sim.fighters)
 	assert_eq([_own(fx), _live(fx)], [["E02"], []], "no extra sparks beside it")
 	fx.step(_blow(sim, "fsmash", 200), sim.fighters)
@@ -193,7 +193,7 @@ func test_a_moves_own_layer_runs_on_his_frames_both_ways_and_speaks_alone() -> v
 	fx.step(NONE, sim.fighters)
 	assert_eq(_own(fx), [], "no floor, no embers off it")
 	f.ground = 0
-	_do(f, "dsmash", 22)
+	_do(f, "dsmash", 27)
 	fx.step(NONE, sim.fighters)
 	assert_eq([fx.layers._moves[0].flip, fx.layers._moves[0].behind], [-1.0 * f.facing, true], "the second sweep is mirrored, behind them")
 	await wait_process_frames(2)
@@ -203,7 +203,7 @@ func test_a_move_taken_back_leaves_no_layer_and_a_hit_taken_back_takes_all_of_it
 	var names := PackedStringArray(["knight", "gladiator"])
 	var fx := _effects(names)
 	var sim := _sim(names)
-	_do(sim.fighters[0], "fsmash", 24)
+	_do(sim.fighters[0], "fsmash", 28)
 	fx.step(NONE, sim.fighters)
 	fx.step(NONE, sim.fighters)
 	assert_eq(_own(fx).size(), 1, "stepped twice on one frame: still one")
@@ -307,7 +307,7 @@ func test_four_fighters_stay_under_the_limit() -> void:
 	var names := PackedStringArray(["knight", "gladiator", "gladiator", "gladiator"])
 	var fx := _effects(names)
 	var sim := _sim(names)
-	_do(sim.fighters[0], "fsmash", 21)
+	_do(sim.fighters[0], "fsmash", 25)
 	for i in range(1, 4):
 		_fly(sim.fighters[i], 12 * SUB)
 	var most := 0
@@ -428,7 +428,7 @@ func test_without_the_pictures_all_stays_as_it_was() -> void:
 	var fx := _effects(names)
 	assert_true(fx.layers.sheets.is_empty())
 	var sim := _sim(names)
-	_do(sim.fighters[0], "fsmash", 21)
+	_do(sim.fighters[0], "fsmash", 25)
 	_fly(sim.fighters[1])
 	fx.sheets["trail_0"] = {}
 	fx.step(_blow(sim, "fsmash", 200, {"tumble": true}), sim.fighters)

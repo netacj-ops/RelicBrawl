@@ -48,7 +48,7 @@ const WITHDRAW_AGE := 8  # frames: a rollback's wrong guess is taken back sooner
 const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash", "dsmash", "fair", "bair", "dair",
 	"getup_attack"]
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
-const BLADE_DOWN := {"knight/dash_attack": [13, 14], "knight/fsmash": [24, 37], "knight/dsmash": [10, 30]}
+const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
 const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.

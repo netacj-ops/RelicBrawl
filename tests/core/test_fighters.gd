@@ -250,7 +250,7 @@ func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> v
 		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 127, 0), N]))
 		assert_eq(k._moves.get_move(k.move).name, "fsmash")
 		for i in 70:
-			if dodge and k.state_frame <= 23:
+			if dodge and k.state_frame <= 27:
 				g.invuln = 2  # a spot dodge's intangible frames, without the dodge
 			sim.step(PackedInt32Array([N, N]))
 			for e in sim.events:

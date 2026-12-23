@@ -13,7 +13,7 @@
    ],
    "frames": 7,
    "ticks": 1,
-   "start": 3
+   "start": 4
   },
   "jab2": {
    "file": "jab2.png",
@@ -27,7 +27,7 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 3
+   "start": 4
   },
   "jab3": {
    "file": "jab3.png",
@@ -41,7 +41,7 @@
    ],
    "frames": 9,
    "ticks": 1,
-   "start": 4
+   "start": 5
   },
   "ftilt": {
    "file": "ftilt.png",
@@ -55,7 +55,7 @@
    ],
    "frames": 9,
    "ticks": 1,
-   "start": 8
+   "start": 10
   },
   "utilt": {
    "file": "utilt.png",
@@ -69,7 +69,7 @@
    ],
    "frames": 12,
    "ticks": 1,
-   "start": 6
+   "start": 8
   },
   "dtilt": {
    "file": "dtilt.png",
@@ -83,7 +83,7 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 6
+   "start": 8
   },
   "dash_attack": {
    "file": "dash_attack.png",
@@ -97,7 +97,7 @@
    ],
    "frames": 12,
    "ticks": 1,
-   "start": 12
+   "start": 14
   },
   "fsmash": {
    "file": "fsmash.png",
@@ -111,7 +111,7 @@
    ],
    "frames": 12,
    "ticks": 1,
-   "start": 19
+   "start": 23
   },
   "usmash": {
    "file": "usmash.png",
@@ -125,7 +125,7 @@
    ],
    "frames": 12,
    "ticks": 1,
-   "start": 14
+   "start": 17
   },
   "dsmash": {
    "file": "dsmash.png",
@@ -139,7 +139,7 @@
    ],
    "frames": 19,
    "ticks": 1,
-   "start": 8
+   "start": 13
   },
   "nair": {
    "file": "nair.png",
@@ -153,7 +153,7 @@
    ],
    "frames": 15,
    "ticks": 1,
-   "start": 6
+   "start": 8
   },
   "fair": {
    "file": "fair.png",
@@ -167,7 +167,7 @@
    ],
    "frames": 9,
    "ticks": 1,
-   "start": 8
+   "start": 11
   },
   "bair": {
    "file": "bair.png",
@@ -181,7 +181,7 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 7
+   "start": 10
   },
   "uair": {
    "file": "uair.png",
@@ -195,7 +195,7 @@
    ],
    "frames": 10,
    "ticks": 1,
-   "start": 7
+   "start": 9
   },
   "dair": {
    "file": "dair.png",
@@ -209,7 +209,7 @@
    ],
    "frames": 10,
    "ticks": 1,
-   "start": 13
+   "start": 15
   },
   "getup_attack": {
    "file": "getup_attack.png",

@@ -93,7 +93,7 @@ func test_the_steps_between_his_stand_and_his_walk() -> void:
 
 func test_his_down_air_still_spikes() -> void:
 	var spikes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json")).moves.dair.hitboxes.filter(func(h: Dictionary) -> bool: return int(h.angle) == 270)
-	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 16, 17])
+	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 18, 19])
 
 
 ## Every press shows at once: the drawing on the next frame is clearly another one, from a stand, a walk or the air.
@@ -169,7 +169,7 @@ func test_every_cloth_colour_has_its_swap() -> void:
 func test_the_forward_smash_kicks_up_dust_at_its_point() -> void:
 	var game := _game(["knight", "knight"])
 	var seen: Array = []
-	for i in 90:
+	for i in 100:
 		if i == 60:  # they have landed
 			game.effects._fx.clear()
 			game.sim.fighters[0].facing = 1
@@ -187,7 +187,7 @@ func test_the_forward_smash_kicks_up_dust_at_its_point() -> void:
 ## Near a ledge the point comes down past the floor: no dust hangs in the air there.
 func test_no_dust_past_the_ledge() -> void:
 	var game := _game(["knight", "knight"])
-	for i in 90:
+	for i in 100:
 		if i == 60:  # they have landed
 			game.effects._fx.clear()
 			var f: Fighter = game.sim.fighters[0]
