@@ -40,6 +40,15 @@
    {"sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 0]},
    {"sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 180]}
   ],
+  "monk/dspecial": [
+   {"sheet": "chi_thin", "from": 5, "to": 23, "at": [34, -7], "wide": 0.65, "strength": 0.9}
+  ],
+  "monk/slide_kick": [
+   {"sheet": "kick", "from": 4, "ticks": [0, 2, 4, 6, 8, 10], "at": [50, -24], "ride": true}
+  ],
+  "monk/dive": [
+   {"sheet": "chi_thin", "from": 8, "to": 25, "at": [[8, 38, -6], [11, 34, -2]], "wide": 0.6, "strength": 0.9}
+  ],
   "knight/uspecial": [
    {"sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -46], "coil": [40, 12, 0]}
   ],
