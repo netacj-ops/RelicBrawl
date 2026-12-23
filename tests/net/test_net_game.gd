@@ -678,6 +678,22 @@ func test_the_host_sets_the_input_delay() -> void:
 		assert_eq(g.session.delay, 3, "seat %d" % g.net.me)
 
 
+## The 4-player lag hunt (23 Dec): the host's Left/Right set the whole room's input delay and only his lobby said so;
+## and a room that became a lobby again kept the choice made for the friends who had left.
+func test_every_player_reads_the_input_delay_and_an_emptied_room_is_on_auto_again() -> void:
+	_open(3)
+	_run(90)
+	for g in _games.slice(1):
+		assert_string_contains(g.status, "Input delay: ", "seat %d" % g.net.me)
+		assert_string_contains(g.status, "frames (auto)", "seat %d" % g.net.me)
+	_games[0].delay_choice = 4
+	_run(40)
+	for g in _games:
+		assert_string_contains(g.status, "Input delay: 4 frames (set by host)", "seat %d" % g.net.me)
+	_games[0]._to_lobby()
+	assert_eq(_games[0].delay_choice, -1, "a lobby again: automatic")
+
+
 ## Decision 166: the lobby shows each link's quality, and how long a friend has been connecting.
 func test_the_lobby_shows_link_quality_and_connecting_time() -> void:
 	_hub = LoopbackTransport.hub(31, 2, 2, 50)
