@@ -1501,7 +1501,7 @@ func _advance_phase(i: int) -> void:
 		_cycle[i] = c
 	if c != "" and f.vx * f.facing > 0 and _ground(i, c) > 0.0:
 		var was: float = _phase[i]
-		_phase[i] += absf(f.vx) * VIEW_SCALE / Fighter.SUB / _ground(i, c)
+		_phase[i] = FramePlayer.walk_on(frames[i].anims[c].ground if _drawn(i, c) else _ground(i, c), _phase[i], absf(f.vx) * VIEW_SCALE / Fighter.SUB)
 		if c == "run":
 			var half: float = _cycle_frames(i, c) / 2.0
 			var before: float = 1.0 - PLANTS.get(_who(i), 0.3)
@@ -1550,7 +1550,8 @@ func _cycle_frames(i: int, anim: String) -> int:
 
 func _ground(i: int, anim: String) -> float:
 	if _drawn(i, anim):
-		return float(frames[i].anims[anim].get("ground", 0.0))
+		var g: Variant = frames[i].anims[anim].get("ground", 0.0)  # a list: each drawing's own (FramePlayer.walk_on)
+		return float(g[0]) if g is Array else float(g)
 	return float(DOLL_GROUND.get(anim, 0.0))
 
 

@@ -69,7 +69,7 @@
    ],
    "len": 24,
    "loop": true,
-   "ground": 4.828125,
+   "ground": [8.83, 9.86, 4.21, 3.19, 4.47, 5.24, 6.78, 8.83, 10.2, 3.96, 3.19, 5.75],
    "art_source": "Redraw route: rig poses tools/art/model3d/anims_gladiator/walk.json, drawn by an image model (docs/ai_assets.md), cut by tools/art/model3d/redraw.py, packed by strips.py"
   },
   "run": {

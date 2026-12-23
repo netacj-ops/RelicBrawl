@@ -266,6 +266,22 @@ static func frame_at(entry: Dictionary, t: int) -> int:
 	return i
 
 
+## A walk or run cycle's place (drawing + how far through it) after `px` more of ground. `ground`: the px every drawing covers,
+## or a list with each drawing's own (what its planted foot moves back to the next), so the foot stays put through uneven steps.
+static func walk_on(ground: Variant, phase: float, px: float) -> float:
+	if not ground is Array:
+		return phase + px / float(ground)
+	var each: Array = ground
+	while true:
+		var g: float = maxf(float(each[int(phase) % each.size()]), 0.01)
+		var room: float = (floorf(phase) + 1.0 - phase) * g
+		if px < room:
+			return phase + px / g
+		phase = floorf(phase) + 1.0
+		px -= room
+	return phase
+
+
 ## Show game frame t of an animation; false when this warrior has no drawn frames for it.
 ## charging = a smash attack held on its charge frame (the sim holds t there; the fighter trembles). `clock`: the sim
 ## frame the tremble follows, so it stops with the sim; left out (-1), the engine's physics frame as before.

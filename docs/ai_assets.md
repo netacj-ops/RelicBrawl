@@ -2277,6 +2277,8 @@ Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, ra
 
 `art/frames/monk/` (`sheet_0.png` to `sheet_7.png`, `monk.json`): his finished drawings from the design picture. **AI art**: drawn by an image model run by the supervisor's workers (`D:/RelicBrawl-work/redesigns/shaolin/`, outside the repo), packed by `tools/art/atlas/monk_pack.py`. Every move has drawings of its own; a few in-between drawings are still to come. His trails (`art/fx/monk/`, `tools/art/fx/monk_trails.py`), the fan of his staff and the wood marks (`art/fx/dyn/mark_wood_*`) are pixelfx frames, **not** AI art; his sounds are Kenney's (CC0). His stock head (`art/ui/portraits/hud/monk_stock.png`, 15 x 15) is set by hand.
 
+His Golden Ghosts (side special, `art/fx/monk/sspecial.png`): **AI art**, four drawings (`redesigns/shaolin/chi/cut/ghost_1.png` to `ghost_4.png`, outside the repo) from Adobe Firefly with Google's Nano Banana 2, 1K, 0 credits, 22 December; cut and coloured by script, laid together by `tools/art/fx/monk_ghosts.py`. The owner on the clip: "looks good".
+
 ## Attack effect layers and the Quay's gusts (2026-12-22)
 
 `art/fx/layers/` (`B2` blood, `S2`, `S3`, `S4` sparks, `T1` to `T3` torn air behind a launch, `E01` the Jarl's pound, `E02` the Knight's smash). **AI art**: drawn in Adobe Firefly with Google's Nano Banana 2.1 by the supervisor's workers, 0 credits; orders, prompts and raw pictures in `D:/RelicBrawl-work/redesigns/fx/` (outside the repo), cut there and copied in by `tools/art/fx/layers/take.py`. The owner approved them from clips. `S4` is in the folder but switched off (`content/fx_layers.json`).
@@ -2286,3 +2288,7 @@ Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, ra
 ## The Fjord, the Swamp and the Causeway redrawn (2026-12-22)
 
 `far.png`, `main.png`, the Swamp's `main_glow.png` and each map's `foot.png` (what moves) in `art/stages/{fjord,swamp,causeway}/`: **AI art**, whole pictures drawn over the old maps in Google Flow with Google's Nano Banana 2.1, brought to the game by `tools/art/stages/build_old3.py`. The Swamp's mist and fireflies are now pixelfx frames (MIT). The Fjord's snow and the Causeway's rain are as they were.
+
+## Wind on Mont-Saint-Michel and the Colosseum (2026-12-22)
+
+`art/stages/colosseum/`: `foot_dust.png`, `gust_dust.png`, `gust_glow.png`, `gust_wisps.png` and `gull.png` come from `tools/art/stages/gusts.py`; the gull is the pixelfx bird (MIT), recoloured, **not** AI art. `art/stages/montsaintmichel/crests.png` is cut by the same script from the map's own `foot.png`, so it is **AI art** like that one. The owner on the clip: "Yes, put it in".

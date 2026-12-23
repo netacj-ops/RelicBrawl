@@ -35,8 +35,9 @@ func test_each_fighter_has_his_own_moves_and_tuning() -> void:
 	var sim := _sim()
 	var g: Fighter = sim.fighters[0]
 	var r: Fighter = sim.fighters[1]
-	assert_same(g._t, sim.tuning, "no overrides: the sim's own tuning, so the F4 panel reaches him at once")
-	assert_eq([r._t.weight, r._t.walk_speed, r._t.dash_speed, r._t.run_speed, r._t.air_speed], [90, 750, 1205, 1125, 589])
+	assert_eq(g._t.walk_speed, 264, "only his walk is his own")
+	assert_eq([g._t.weight, g._t.run_speed], [sim.tuning.weight, sim.tuning.run_speed], "the rest is the sim's")
+	assert_eq([r._t.weight, r._t.walk_speed, r._t.dash_speed, r._t.run_speed, r._t.air_speed], [90, 288, 1205, 1125, 589])
 	assert_eq(r._t.gravity, sim.tuning.gravity, "the rest is the sim's")
 	var jab := Moves.id_of("jab1")
 	assert_ne(g._moves, r._moves)
@@ -53,11 +54,12 @@ func test_a_tuning_change_reaches_the_overridden_fighter_but_keeps_his_values() 
 	var sim := _sim()
 	sim.tuning.gravity += 7
 	sim.tuning.walk_speed = 500
+	sim.tuning.run_speed = 900
 	sim.apply_tuning()  # what the F4 panel and F5 do
 	var r: Fighter = sim.fighters[1]
 	assert_eq(r._t.gravity, sim.tuning.gravity)
-	assert_eq(r._t.walk_speed, 750, "his own walk stays on top")
-	assert_eq(sim.fighters[0]._t.walk_speed, 500)
+	assert_eq(r._t.walk_speed, 288, "his own walk stays on top")
+	assert_eq([sim.fighters[0]._t.walk_speed, sim.fighters[0]._t.run_speed], [264, 900], "the Gladiator: his walk his own, the run the sim's")
 
 
 func test_the_ronin_walks_faster_by_his_own_data() -> void:
@@ -167,7 +169,7 @@ func test_the_knights_data() -> void:
 func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
 	var sim := _sim(["gladiator", "knight"])
 	var k: Fighter = sim.fighters[1]
-	var want := {"weight": 118, "walk_speed": 455, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
+	var want := {"weight": 118, "walk_speed": 280, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
 		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911,
 		"air_jump": 1373, "landing_frames": 3, "heavy_landing_frames": 6, "turn_frames": 6, "traction": 48,
 		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 18, "run_accel_add": 45, "air_accel_add": 30}

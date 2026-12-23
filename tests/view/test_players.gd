@@ -614,7 +614,7 @@ func test_the_tips_that_compare_are_still_true() -> void:
 			if body[id][key] < body[best][key]:
 				best = id
 		return best
-	assert_eq([least.call("weight"), most.call("walk_speed"), most.call("run_speed")], ["monk", "ronin", "ronin"])
+	assert_eq([least.call("weight"), most.call("run_speed")], ["monk", "ronin"])
 	assert_eq([most.call("weight"), most.call("fall_max"), least.call("run_speed")], ["knight", "knight", "knight"])
 	assert_eq(least.call("walk_speed"), "huscarl")
 	for id: String in body:

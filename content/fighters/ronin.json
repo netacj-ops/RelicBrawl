@@ -1,7 +1,7 @@
 {
   "name": "ronin",
-  "_note": "See gladiator.json. The tuning keys are Tuning.KEYS; anything not listed is content/tuning.json's value. Speeds in sub-pixels a frame (256 = 1 px): walk 1.40 u, dash 2.25 u, run 2.10 u and air 1.10 u of Ultimate, between Marth's and Roy's; weight 90 is Marth's.",
+  "_note": "See gladiator.json. The tuning keys are Tuning.KEYS; anything not listed is content/tuning.json's value. Speeds in sub-pixels a frame (256 = 1 px): walk 0.54 u (slowed 22 Dec 2026 so his drawn steps fit: 3.6 a second), dash 2.25 u, run 2.10 u and air 1.10 u of Ultimate, between Marth's and Roy's; weight 90 is Marth's.",
   "moves": "katana",
   "frames": "art/frames/ronin/ronin.json",
-  "tuning": {"weight": 90, "push_weight": 50, "walk_speed": 750, "dash_speed": 1205, "run_speed": 1125, "air_speed": 589}
+  "tuning": {"weight": 90, "push_weight": 50, "walk_speed": 288, "dash_speed": 1205, "run_speed": 1125, "air_speed": 589}
 }

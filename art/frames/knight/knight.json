@@ -2446,7 +2446,7 @@
     ]
    ],
    "art_source": "Key-pose route: 24 key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py",
-   "ground": 3.667
+   "ground": [3.31, 3.02, 3.9, 2.13, 6.83, 2.13, 6.83, 6.83, 2.13, 2.13, 2.13, 2.13, 3.31, 3.02, 3.9, 2.13, 6.83, 2.13, 6.83, 6.83, 2.13, 2.13, 2.13, 2.13]
   },
   "run": {
    "png": "run.png",
