@@ -70,9 +70,16 @@ HEAD = {"double_jump_01": 288, "double_jump_02": 640, "double_jump_03": 1167, "d
          "fall_08": 1765, "jump_01": 250, "jump_02": 284, "jump_03": 746, "jump_04": 1217, "jump_05": 1684, "jump_06": 359, "jump_07": 749, "jump_back_01":
          1091, "jump_back_02": 1587, "jump_back_03": 2009, "jumpsquat_01": 299, "jumpsquat_02": 287, "jumpsquat_03": 580, "land_01": 1034, "land_02": 2050,
          "land_03": 304, "land_04": 765}
-# Repairs of single drawings, in the raw row's pixels: ["wipe", corner points], ["chain", from, to, how far it sags], ["ball", place], ["floor"]: the floor line drawn under him.
+# Repairs of single drawings, in the raw row's pixels: ["wipe", corner points], ["chain", from, to, how far it sags], ["ball", place], ["piece", a drawing of the row it is in, corner points there, how far it moves], ["floor"]: the floor line drawn under him.
 REPAIR = {
-    "grab_11": [["wipe", (958, 100), (1400, 100), (1400, 710), (985, 710), (985, 500), (968, 430), (958, 400)]],
+    "grab_11": [["wipe", (925, 100), (1400, 100), (1400, 710), (960, 710), (960, 500), (940, 470), (925, 440)], ["piece", "grab_cross_05", [(1234, 335), (1330, 335), (1330, 440), (1290, 440), (1262, 386), (1246, 386), (1234, 372)], (-317, 63)]],
+    "grab_hold_02": [["wipe", (105, 445), (150, 432), (158, 434), (162, 440), (170, 455), (130, 500), (105, 500)]],
+    "grab_hold_03": [["wipe", (540, 480), (578, 478), (588, 484), (590, 500), (560, 530), (540, 530)]],
+    "grab_dash_09": [["wipe", (40, 560), (94, 551), (102, 560), (106, 572), (70, 605), (40, 605)]],
+    "throw_u_02": [["wipe", (1274, 100), (1340, 100), (1340, 160), (1284, 150), (1276, 140)], ["wipe", (1192, 140), (1222, 138), (1226, 170), (1192, 172)], ["chain", (1190, 158), (1234, 148), 0]],
+    "throw_u_03": [["wipe", (75, 480), (120, 480), (126, 490), (126, 512), (75, 512)]],
+    "ledge_hang_01": [["piece", "ledge_hang_01", [(955, 25), (1125, 25), (1125, 95), (955, 95)], (-816, -43)]],
+    "ledge_hang_03": [["piece", "ledge_hang_01", [(955, 25), (1125, 25), (1125, 95), (955, 95)], (-408, -43)]],
     "uair_06": [["wipe", (392, 95), (720, 95), (720, 215), (470, 215), (392, 140)]],
     "uair_07": [["wipe", (1394, 95), (1700, 95), (1700, 250), (1394, 250)]],
     "dair_08": [["wipe", (1155, 303), (1200, 303), (1200, 430), (1155, 430)]],
@@ -259,7 +266,7 @@ DONE: set = set()
 
 def redraw(s: Image.Image, name: str, row: str) -> Image.Image:
     """The chains and balls of REPAIR, laid at game size with the links and balls of the clips."""
-    ops = [op for op in REPAIR.get(name, []) if op[0] in ("chain", "ball")]
+    ops = [op for op in REPAIR.get(name, []) if op[0] in ("chain", "ball", "piece")]
     if not ops:
         return s
     x0, y0, x1, y1 = (int(v) for v in wm.mc.CACHE[row][1][int(wm.mc.G[name][1]) - 1][:4])
@@ -276,6 +283,19 @@ def redraw(s: Image.Image, name: str, row: str) -> Image.Image:
     for op, *arg in ops:
         if op == "ball":
             lay(c["BALLS"][0], at(arg[0]))
+            continue
+        if op == "piece":
+            raw(arg[0])
+            im, _, mask, _ = wm.mc.CACHE[wm.mc.G[arg[0]][0]]
+            on = Image.new("L", im.size)
+            ImageDraw.Draw(on).polygon(arg[1], fill=255)
+            p = im.convert("RGB").convert("RGBA")
+            p.putalpha(Image.fromarray((np.asarray(on) * mask.astype(bool)).astype(np.uint8)))
+            x, y, *_ = box = p.getbbox()
+            p = p.crop(box).convert("RGBa")
+            p = p.resize((round(p.width * f), round(p.height * f)), Image.BOX).convert("RGBA")
+            p.putalpha(p.getchannel("A").point(lambda v: 255 * (v > 127)))
+            out.alpha_composite(p, tuple(int(v) for v in at((x + arg[2][0], y + arg[2][1])).round()))
             continue
         a, b, sag = at(arg[0]), at(arg[1]), np.array(arg[2] if isinstance(arg[2], tuple) else (0, arg[2])) * f
         line = [a + (b - a) * u + sag * 4 * u * (1 - u) for u in np.linspace(0, 1, 200)]
