@@ -2314,7 +2314,7 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 ## The new knockouts (2026-12-23)
 
-`art/fx/ko_glass/{knight,chief,huscarl,monk}.png`, each fighter flat against the screen's glass: **AI art**, one picture each, 23 December 2026 (`C:/RelicBrawl-work2/ko_glass_raw/`, with its log), from his own approved drawings; cut and sized by `tools/art/ko_glass.py`. The flight into the distance uses the fighters' own tumble drawings; its sounds are the game's own.
+`art/fx/ko_glass/{knight,chief,huscarl,monk}.png`, each fighter flat against the screen's glass: **AI art**, one picture each, 23 December 2026, Google Flow, Nano Banana 3 as ordered (the log does not confirm the model; `C:/RelicBrawl-work2/ko_glass_raw/`), from his own approved drawings; cut and sized by `tools/art/ko_glass.py`. The flight into the distance uses the fighters' own tumble drawings; its sounds are the game's own.
 
 ## The Shaolin's emote: a handstand on his staff (2026-12-23)
 
