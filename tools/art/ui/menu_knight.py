@@ -64,13 +64,25 @@ def breath(still, o, up):
     return out
 
 
+def low(still, chest, hem):
+    """Breathed out: chest and shoulders of one drawing, the hem of another, and the still one's helm a px lower."""
+    y = np.mgrid[:still.shape[0], :still.shape[1]][0]
+    out = breath(still, np.where((y < 90)[..., None], chest, hem), 0)
+    for col in range(54, 90):
+        edge = 39 + round((col - 57) * 5 / 27)
+        out[1:edge + 2, col] = still[:edge + 1, col]
+    return out
+
+
 def main(folder):
     folder = Path(folder)
     still = blade(drawing(folder / "knight_proud.png"))
     drawn = [drawing(folder / ("proud_idle_%d.png" % k)) for k in (1, 2, 3)]
-    for o in drawn[:2]:  # their helm lies half a px lower: the still one's
+    for o in drawn:  # the still one's helm for all: theirs lies half a px lower, and in 3 it turned to the viewer
         o[:46, 54:90] = np.where((np.mgrid[:46, 54:90][0] <= 39 + (np.mgrid[:46, 54:90][1] - 57) * 5 / 27 + 1)[..., None], still[:46, 54:90], o[:46, 54:90])
     cells = [still] + [breath(still, o, up) for o, up in zip(drawn, (0, 1, 1))]
+    five, six = (drawing(folder / ("proud_idle_%d.png" % k)) for k in (5, 6))  # in 4 the helm turns; in 5 the shoulders had not sunk
+    cells += [low(still, six, five), low(still, six, six)]
     y, x = np.where(still[..., 3])
     foot = int(y.max()) - 5  # between his two soles, as deep as the point of his sword
     middle = (int(x[y > foot - 15].min()) + 100) // 2
@@ -80,9 +92,9 @@ def main(folder):
         out.paste(Image.fromarray(o), (150 * k, 0))
         rects.append([0, 150 * k, 0, 150, still.shape[0], -middle, -foot])
     out.save(OUT / "knight.png", optimize=True)
-    turn = [0, 1, 2, 3, 2, 1]  # in and out again
-    at = [0, 26, 40, 54, 78, 92]
-    man = {"zoom": ZOOM, "sheets": ["knight.png"], "anims": {"idle": {"len": 106, "loop": True, "at": at, "rects": [rects[k] for k in turn]}}}
+    turn = [0, 1, 2, 3, 2, 1, 0, 5, 4, 5]  # in, out again, a little lower than he stands, and back
+    at = [0, 20, 34, 48, 72, 86, 100, 116, 130, 154]
+    man = {"zoom": ZOOM, "sheets": ["knight.png"], "anims": {"idle": {"len": 168, "loop": True, "at": at, "rects": [rects[k] for k in turn]}}}
     (OUT / "knight.json").write_text(json.dumps(man, separators=(",", ":")), encoding="utf-8", newline="\n")
     print("%d drawings, ground at %d, %d" % (len(cells), middle, foot))
 
