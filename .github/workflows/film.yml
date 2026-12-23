@@ -1,0 +1,97 @@
+# The title on GitHub, one run for all of it: record its fights, pack them, film, test, compare. Sent by handoff/title_screen/run.sh; made from ci_film_files/film.yml.
+name: title
+on: {push: {branches: [ci/film]}}
+permissions: {contents: read}
+env:
+  GODOT: Godot_v4.7.2-stable_linux.x86_64
+  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+  WANTED: |
+    /*
+    !/art/reference/
+    !/art/models/
+defaults: {run: {shell: bash}}
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with: {path: ask, persist-credentials: false}
+      - id: ask
+        run: |
+          mkdir -p out
+          sha=$(jq -r .sha ask/film/request.json); [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with: {ref: '${{ steps.ask.outputs.sha }}', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: '${{ env.WANTED }}', persist-credentials: false}
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: game/.godot
+          key: import2-4.7.2-${{ steps.ask.outputs.sha }}
+          restore-keys: import2-4.7.2-
+      - uses: actions/cache@v6
+        with: {path: debs, key: film-debs-1}
+      - name: Godot, screen, ffmpeg
+        timeout-minutes: 4  # normally half a minute
+        run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c
+          unzip -q godot.zip
+          P="xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6"
+          if ls debs/*.deb > /dev/null 2>&1 && sudo timeout 60 dpkg -i debs/*.deb > apt.log 2>&1; then exit 0; fi  # kept from an earlier film: no mirror needed
+          # the mirrors sometimes hang: at most 50 s a try, from the second on without Azure's mirror
+          for i in 1 2 3; do
+            if sudo timeout -k 5 50 bash -c "apt-get update -qq && apt-get install -y -qq --no-install-recommends $P" > apt.log 2>&1; then mkdir -p debs; cp /var/cache/apt/archives/*.deb debs/ || true; exit 0; fi
+            echo "try $i failed or hung"; tail -5 apt.log; sudo dpkg --configure -a || true; sudo sed -i 's/azure\.archive/archive/' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/* 2> /dev/null || true
+          done; exit 1
+      - if: steps.cache.outputs.cache-hit == 'true'
+        run: tar -C game -xf game/.godot/imports.tar
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          "./$GODOT" --headless --path game --import > import.log 2>&1 || { tail -50 import.log; exit 1; }
+      - name: Record and pack
+        run: |
+          pip install -q --break-system-packages pillow numpy
+          mkdir -p game/build; rm -f game/build/duel_*.json
+          todo=$(jq -r '.pairs' ask/film/request.json | wc -w)
+          for p in $(jq -r '.pairs' ask/film/request.json); do n=${p/,/_}
+            # the search shares what is left until 13 minutes; a pair needs about 100 s more, for its last matches and the recording itself
+            m=$(awk -v most=$(jq -r .minutes ask/film/request.json) -v left=$(( 780 - $(date +%s) + T0 )) -v n=$todo 'BEGIN { m = (left / n - 100) / 60; if (m > most) m = most; if (m < 0.2) m = 0.2; print m }'); todo=$((todo - 1)); echo "$p: $m minutes"
+            timeout $(awk -v m=$m 'BEGIN { print int(m * 60 + 220) }') "./$GODOT" --headless --path game -s res://tools/art/ui/record_duel.gd -- stage=causeway cpu=1,2 players=2 lives=3 pair=$p minutes=$m > out/rec_$n.txt 2>&1 || echo "$p: ended with $?"
+            grep -aE "^$p:|level|ERROR|did not" out/rec_$n.txt | cut -c1-900 || true
+            if [ -s game/build/duel_$n.json ] && python3 -B game/tools/art/ui/pack_duel.py $n; then have="${have:-}\"$n\", "; else echo "$p: NOT RECORDED"; rm -f game/art/ui/title/$n.*; [ -n "${have:-}" ] || { tail -30 out/rec_$n.txt; exit 1; }; fi  # the first one not even recorded: no more minutes for this
+          done
+          [ -n "${have:-}" ]; cd game
+          sed -i "s/^const PAIRS: PackedStringArray = .*/const PAIRS: PackedStringArray = [${have%, }]/" view/title_screen.gd; grep -n "^const PAIRS" view/title_screen.gd
+          "../$GODOT" --headless --path . --import > ../out/import2.log 2>&1 || true
+          mkdir -p ../out/title; cp art/ui/title/* ../out/title/; cp build/duel_*.json ../out/
+          echo REC=1 >> "$GITHUB_ENV"; echo "recorded after $(( $(date +%s) - T0 )) s"
+      - name: Film
+        env: {LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: llvmpipe}
+        run: |
+          mkdir -p game/_film; cp ask/film/*.gd game/_film/
+          ( while sleep 5; do if grep -aA1 'SCRIPT ERROR' out/film.log 2> /dev/null | grep -q 'at: .*res://_film/film\.gd'; then sleep 5; pkill Godot; break; fi; done ) &
+          timeout 330 xvfb-run -a -s "-screen 0 1920x1080x24" "./$GODOT" --path game --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
+            --write-movie "$PWD/film.avi" --fixed-fps 60 -s res://_film/film.gd > out/film.log 2>&1 || echo "film ended with $?"
+          grep -aE 'FILM|SCRIPT ERROR|Parse Error|SHADER ERROR' -A2 out/film.log | head -40 || true
+          ffmpeg -y -loglevel error -i film.avi -an -vf "scale=1280:720:flags=lanczos" -c:v libx264 -crf 16 -preset fast -pix_fmt yuv420p out/film.mp4
+          echo "filmed after $(( $(date +%s) - T0 )) s"
+      - name: Tests
+        if: always() && env.REC == '1'
+        run: |
+          mv game/_film _film || true  # nothing of the film is part of the game
+          left=$(( 1400 - $(date +%s) + T0 )); timeout $(( left < 420 ? left : 420 )) python3 ask/.github/ci/ci_suite.py run game "$GODOT" tests_out 2 $(jq -r .tests ask/film/request.json) | tee out/tests.txt || true
+          cp tests_out/result.json out/ || true; mv _film game/_film || true; echo "tested after $(( $(date +%s) - T0 )) s"
+      - name: Match beside title
+        if: always() && env.REC == '1'
+        env: {LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: llvmpipe}
+        run: |
+          left=$(( 1380 - $(date +%s) + T0 )); [ $left -gt 40 ] || { echo "no time left for it"; exit 0; }
+          timeout $left xvfb-run -a -s "-screen 0 1920x1080x24" "./$GODOT" --path game --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 \
+            -s res://_film/cmp.gd -- stage=causeway cpu=1,2 players=2 lives=3 > out/cmp.log 2>&1 || echo "ended with $?"
+          grep -aE 'CMP|SCRIPT ERROR' -A1 out/cmp.log | tail -20 || true; cp -r game/_film/cmp out/ || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: title, path: out, retention-days: 1}
