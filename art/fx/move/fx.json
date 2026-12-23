@@ -200,6 +200,19 @@
    "frames": 5,
    "rows": 1,
    "px": 1.1
+  },
+  "kick": {
+   "file": "kick.png",
+   "anchor": [
+    55,
+    32
+   ],
+   "cell": [
+    56,
+    64
+   ],
+   "frames": 5,
+   "rows": 1
   }
  }
 }
