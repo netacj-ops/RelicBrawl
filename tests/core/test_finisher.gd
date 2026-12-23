@@ -120,6 +120,7 @@ func test_the_chunks_bounce_once_and_fall_away() -> void:
 	var sim := Sim.new(2, 5, 1, Tuning.new())
 	var floor_y: float = sim.stage.floor_y / float(SUB)
 	var show := Finisher.new()
+	show.fx = autofree(Effects.new())
 	var over := {at = Vector2(sim.stage.floor_left / SUB + 60, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, hit = false}
 	var past := {at = Vector2(sim.stage.floor_right / SUB + 20, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, hit = false}
 	show._show = {chunks = [over, past], drops = [], flown = Finisher.TRAILS}
