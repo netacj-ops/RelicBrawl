@@ -239,6 +239,43 @@ func test_no_take_twice_in_a_row_and_the_shared_ranks_and_caps_hold() -> void:
 	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), int(Sfx.CAP.jump), "steps never pile up")
 
 
+## Every fighter's four throws: something of his own before he lets go, and the thrown one's way through the air as he does.
+func test_every_throw_is_heard_from_the_grip_to_the_letting_go() -> void:
+	for who: String in ["knight", "chief", "huscarl", "monk", "shinobi"]:
+		var fx := _effects(who, ["gear", "grab", "voice", "swing_light", "swing_heavy", "slam", "step", "haft", "push", "pull", "chain", "stick"])
+		fx.names = PackedStringArray([who, who])
+		for slot: String in ["fling_side", "fling_up", "fling_down", "fling_free"]:
+			fx.sound.takes[slot] = [_tone()]
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
+		var f: Fighter = sim.fighters[0]
+		var none: Array[Dictionary] = []
+		for dir in 4:
+			var row: PackedInt32Array = f._moves.grab.throws[dir]
+			fx.clear()
+			f.state = S.IDLE
+			fx.step(none, sim.fighters, 1000 * dir)
+			f.state = S.THROW
+			f.grab_kind = dir
+			var before := 0
+			for k in row[0]:
+				f.state_frame = k
+				fx.heard.clear()
+				fx.step(none, sim.fighters, 1000 * dir + 1 + k)
+				before += fx.heard.size()
+			assert_gt(before, 0, "%s %s" % [who, Moves.THROW_DIRS[dir]])
+			for c: Array in Effects.OWN_ONLY["%s/throw_%s" % [who, Moves.THROW_DIRS[dir]]]:
+				assert_lte(int(c[0]), row[0], "%s %s: %s before he lets go" % [who, Moves.THROW_DIRS[dir], c])
+			fx.heard.clear()
+			fx.step([{"type": "throw", "attacker": 0, "target": 1, "dir": dir, "x": 0, "y": 0, "damage": 70, "kb": 60, "angle": 45, "facing": 1}] as Array[Dictionary], sim.fighters, 1000 * dir + 1 + row[0])
+			var got: Array = fx.heard.map(func(h: Array) -> String: return h[0])
+			assert_has(got, Effects.FLINGS[dir])
+			assert_does_not_have(got, "throw")
+		fx.heard.clear()
+		fx.step([{"type": "release", "attacker": 0, "target": 1, "x": 0, "y": 0, "air": false}] as Array[Dictionary], sim.fighters, 9000)
+		assert_has(fx.heard, ["fling_free", -4.0, 0.0])
+	assert_eq(FileAccess.file_exists("res://art/sfx/own/fling_side_0.wav"), false, "never in git")
+
+
 ## A KO into the screen and into the distance: their own sounds, the shared ones under them; as before without the files.
 func test_a_ko_at_the_screen_and_far_off_has_its_own_sounds() -> void:
 	var own := ["rush", "glass", "splash", "slide", "away", "far"]
