@@ -81,4 +81,5 @@ def main():
         o.write("\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

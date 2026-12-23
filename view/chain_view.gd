@@ -6,12 +6,13 @@ extends Node2D
 ## FramePlayer.body, so it is in his texels, turns and fades with him. View only: the blow is the move's own hitbox.
 
 const STEPS := 48  # pieces the line is measured in
-enum { HAND_X, HAND_Y, BALL_X, BALL_Y, BOW_X, BOW_Y, BEHIND, TRAIL }
+enum { HAND_X, HAND_Y, BALL_X, BALL_Y, BOW_X, BOW_Y, BEHIND, TRAIL, PIECE, ON_FOE }  # PIECE: of "pieces" at the end instead of the ball; ON_FOE: 1, the end is that far from the foe he holds
 
 var _d: Dictionary
 var _tex: Texture2D
 var _row: Array = []
 var _ball := Vector2.ZERO
+var foe := Vector2.ZERO  # the fight sets it before play(): the ground point of the one he holds, texels from his, ahead is right
 var _behind := Node2D.new()  # what of it lies behind him: the trail, and all of it on some frames
 
 
@@ -34,7 +35,7 @@ func show_on(anim: String, t: int, held: int) -> void:
 	_row = row if row is Array else []
 	visible = not _row.is_empty()
 	if visible:
-		_ball = ball(anim, t, held)
+		_ball = ball(anim, t, held) + (foe if _row.size() > ON_FOE and int(_row[ON_FOE]) == 1 else Vector2.ZERO)
 	queue_redraw()
 	_behind.queue_redraw()
 
@@ -77,7 +78,8 @@ func _lay(on: Node2D, back: bool) -> void:
 		return
 	if back and int(_row[TRAIL]) >= 0:
 		var r: Array = _d.trails[int(_row[TRAIL])]
-		on.draw_texture_rect_region(_tex, Rect2(r[4], r[5], r[2] * 2, r[3] * 2), Rect2(r[0], r[1], r[2], r[3]))
+		var size := Vector2(r[2], r[3]) * (float(r[6]) if r.size() > 6 else 2.0)
+		on.draw_texture_rect_region(_tex, Rect2(Vector2(r[4], r[5]), size), Rect2(r[0], r[1], r[2], r[3]))
 	if (int(_row[BEHIND]) == 1) != back:
 		return
 	var hand := Vector2(_row[HAND_X], _row[HAND_Y])
@@ -89,12 +91,17 @@ func _lay(on: Node2D, back: bool) -> void:
 		line.append(hand + (_ball - hand) * u + bow * 4.0 * u * (1.0 - u))
 		if i > 0:
 			far.append(far[-1] + line[i].distance_to(line[i - 1]))
-	var end: float = far[-1] - float(_d.cap)
+	var piece: int = int(_row[PIECE]) if _row.size() > PIECE else -1
+	var end: float = far[-1] - (float(_d.cap) if piece < 0 else 0.0)
 	var count := roundi(end / float(_d.pitch))
 	for i in count:
 		var s := (i + 0.5) * end / count
 		var way := _along(line, far, s + 3.5) - _along(line, far, s - 3.5)
 		_put(on, _d.links[posmod(roundi(rad_to_deg(-way.angle()) / 4.0), 45)], _along(line, far, s))
+	if piece >= 0:
+		var p: Array = _d.pieces[piece]
+		_put(on, p, _ball + Vector2(p[4], p[5]))
+		return
 	var back_way := _along(line, far, maxf(far[-1] - float(_d.cap) * 1.6, 0.0)) - _ball
 	_put(on, _d.balls[posmod(roundi(rad_to_deg(-back_way.angle()) / 90.0), 4)], _ball)
 

@@ -59,6 +59,10 @@ const RUN_ROOM := 100  # px of stage it needs ahead
 const DROP_ROOM := 40  # px of floor he keeps on both sides before he comes down on his feet, and the least fall onto one below him
 const THRUST_HOME := Vector2i(45, 10)  # px past the edge and under the floor: farther out and no lower, his flight behind the blade brings him in, not the climb
 const THRUST_NEAR := 30  # px, and to its reach: where his thrust strikes with its point
+const REEL := Vector2i(36, 68)  # px between them where his thrown sickle catches
+const BOMB := Vector2i(60, 190)  # and where a bomb is worth throwing: ahead of him from BOMB_AHEAD on, else dropped short
+const BOMB_AHEAD := 100
+const RING := 42  # px: this near his wheel (a neutral special that goes on striking) reaches
 const STRONG := 70  # tenths of a %: a blow worth the counter
 const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
 const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his vulture
@@ -841,7 +845,18 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (throws != null and throws.shot < 0 and throws.hold_at >= 0 and dice < 15 and d >= LEAN.x and d <= LEAN.y
 			and not t.shielding()):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	if runs != null and runs.seize != Moves.NONE and runs.on_land < 0 and runs.movement.is_empty() and dice >= 35 and dice < 60 and d >= REEL.x and d <= REEL.y and not t.intangible():
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if cloak != null and _bombs(cloak, f) and f.shot == 0 and dice < 25 and d >= BOMB.x and d <= BOMB.y:
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+	if throws != null and not throws.rehit.is_empty() and f.ground >= 0 and d <= RING and dice >= 60 and dice < (80 if t.attacking() else 66) and not t.shielding():
+		return _tap(press, InputFrame.SPECIAL, 0, 0)
 	return -1
+
+
+## A special that throws a bomb (Moves.Move.bomb).
+static func _bombs(mv: Moves.Move, f: Fighter) -> bool:
+	return mv.shot >= 0 and f._moves.get_move(mv.shot).burst >= 0
 
 
 ## A down special that comes down on his feet (the Knight's), from the air on one under him (dice 0 to 29) or off the ground
@@ -888,6 +903,8 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 			return InputFrame.pack(InputFrame.SPECIAL | (InputFrame.SHIELD if (f.state_frame + f.charge) % 2 == 0 else 0), 0, 0)
 		var gap: int = ahead + (t.vx - f.vx) * f.facing * 6 / SUB
 		return InputFrame.pack(InputFrame.SPECIAL if gap > _far(mv) or t.intangible() else 0, 0, 0)
+	if _bombs(mv, f):  # the stick as he lets go aims it
+		return InputFrame.pack(0, 127 * signi(t.x - f.x) if absi(ahead) >= BOMB_AHEAD or ahead < 0 else 0, 0)
 	if mv.hold_at >= 0:
 		return InputFrame.pack(InputFrame.SPECIAL if f.state_frame <= mv.hold_at + 1 and ahead > SHOT_NEAR.y else 0, 0, 0)
 	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)

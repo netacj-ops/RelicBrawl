@@ -100,3 +100,145 @@ func test_his_smashes_kill_latest_of_all() -> void:
 			line += ", %s %d" % [who, other]
 			assert_gt(his, other, "%s, held %d, x %d: %s" % [c[0], c[1], c[2], who])
 		gut.p(line)
+
+
+# --- his specials ---
+
+func _in(b: int, x := 0, y := 0) -> int:
+	return InputFrame.pack(b, x, y)
+
+
+func _step(sim: Sim, mine: int, frames: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in frames:
+		sim.step(PackedInt32Array([mine, N]))
+		out.append_array(sim.events)
+	return out
+
+
+func _of(seen: Array[Dictionary], what: String) -> Array[Dictionary]:
+	return seen.filter(func(e: Dictionary) -> bool: return e.type == what)
+
+
+const SP := InputFrame.SPECIAL
+
+
+func test_the_sickle_catches_and_sends_him_up() -> void:
+	for gap: int in [40, 60, 70]:
+		var sim := _sim("shinobi", gap)
+		var seen := _step(sim, _in(SP, 100), 2)
+		seen.append_array(_step(sim, N, 70))
+		var thrown := _of(seen, "throw")
+		assert_eq(thrown.size(), 1, "from %d px" % gap)
+		if thrown.size() == 1:
+			assert_between(int(thrown[0].angle), 70, 90, "up")
+	var far := _sim("shinobi", 120)
+	var none := _step(far, _in(SP, 100), 2)
+	none.append_array(_step(far, N, 80))
+	assert_eq(_of(none, "throw").size() + _of(none, "hit").size(), 0, "out of its reach")
+	assert_eq(far.fighters[0].state, S.IDLE)
+
+
+func _teleport(x: int, y: int, facing: int, up: int, at: int, floor_i := -1) -> Array:  # [the sim, how far he went, px]
+	var sim := _sim("shinobi", 300, 0, 120)
+	var me: Fighter = sim.fighters[0]
+	me.x = at * SUB
+	me.facing = facing
+	if floor_i < 0:
+		me.y = sim.stage.floor_y - up * SUB
+		me.ground = -1
+		me.state = S.AIR
+	_step(sim, _in(SP, 0, -100), 2)
+	_step(sim, _in(0, x, y), 11)
+	var from := Vector2i(me.x, me.y)
+	_step(sim, _in(0, x, y), 17)
+	return [sim, Vector2(Vector2i(me.x, me.y) - from) / SUB]
+
+
+func test_the_teleport_goes_the_sticks_way_equally_far() -> void:
+	for way: Vector2i in [Vector2i(0, 0), Vector2i(0, -100), Vector2i(100, 0), Vector2i(-100, 0), Vector2i(80, -80), Vector2i(-80, -80)]:
+		var got: Array = _teleport(way.x, way.y, 1, 60, 240)
+		assert_almost_eq(got[1].length(), 118.0, 6.0, str(way))
+		if way != Vector2i.ZERO:
+			assert_almost_eq(Vector2(way).angle_to(got[1]), 0.0, 0.1, str(way))
+		assert_eq(got[0].fighters[0].move, got[0].fighters[0]._moves.names.find("uspecial_air"))
+
+
+func test_the_teleport_never_ends_inside_the_stage() -> void:
+	for x in range(20, 470, 15):
+		for up in [2, 40, 90]:
+			for way: Vector2i in [Vector2i(0, 100), Vector2i(90, 60), Vector2i(-90, 60)]:
+				var sim: Sim = _teleport(way.x, way.y, 1, up, x)[0]
+				var me: Fighter = sim.fighters[0]
+				var st: Stage = sim.stage
+				assert_false(me.x > st.floor_left and me.x < st.floor_right and me.y > st.floor_y and me.y - Fighter.HEIGHT < st.floor_bottom,
+					"from %d, %d over the floor, %s" % [x, up, way])
+	for x in [Vector2i(100, 0), Vector2i(100, 100), Vector2i(-100, 100)]:
+		var sim: Sim = _teleport(x.x, x.y, 1, 0, 240, 0)[0]
+		assert_lt(sim.fighters[0].y, sim.stage.floor_y + 1, "from the floor never into it")
+
+
+func test_after_the_teleport_he_is_helpless() -> void:
+	var sim: Sim = _teleport(0, -100, 1, 60, 240)[0]
+	_step(sim, N, 18)
+	assert_eq(sim.fighters[0].state, S.HELPLESS)
+
+
+func _bomb(x: int, y: int, gap := 300, at := 200) -> Array:  # [its places px from him, the events]
+	var sim := _sim("shinobi", gap, 0, at)
+	sim.fighters[1].y -= 200 * SUB if gap == 300 else 0
+	var me: Fighter = sim.fighters[0]
+	var seen: Array[Dictionary] = []
+	var way: Array[Vector2i] = []
+	var from: int = me.x
+	for k in 130:
+		seen.append_array(_step(sim, _in(SP if k < 2 else 0, 0 if k < 2 else x, 100 if k < 2 else y) if k < 16 else N, 1))
+		if me.shot != 0 and me._moves.names[me.shot] == "pot":
+			way.append(Vector2i(me.shot_x - from, me.shot_y - sim.stage.floor_y) / SUB)
+	return [way, seen]
+
+
+func test_the_bomb_flies_where_the_stick_points_bounces_and_rolls() -> void:
+	var ends := {}
+	for aim: String in ["ahead", "back", "up", "down", "none"]:
+		var stick: Vector2i = {"ahead": Vector2i(100, 0), "back": Vector2i(-100, 0), "up": Vector2i(0, -100), "down": Vector2i(0, 100), "none": Vector2i.ZERO}[aim]
+		var got: Array = _bomb(stick.x, stick.y)
+		var way: Array = got[0]
+		ends[aim] = way[-1].x
+		assert_between(_of(got[1], "bomb_bounce").size(), 2, 4, aim)
+		assert_eq(_of(got[1], "bomb_burst").size(), 1, aim)
+		assert_almost_eq(way[-1].y, -4, 1, aim + ": it lies on the floor in the end")
+		assert_lte(absi(way[-1].x - way[-2].x), 2, aim + ": and rolls slowly")
+		if aim == "up":
+			assert_lt(way.map(func(p: Vector2i) -> int: return p.y).min(), -60)
+	assert_gt(ends.ahead, ends.none + 40)
+	assert_lt(ends.back, -60)
+	assert_eq(ends.down, ends.none)
+
+
+func test_the_bomb_goes_off_on_a_foe_and_there_is_one() -> void:
+	var got: Array = _bomb(100, 0, 70)
+	assert_eq(_of(got[1], "bomb_burst").size(), 1)
+	assert_eq(_of(got[1], "hit").size(), 1)
+	assert_lt(got[0].size(), 60, "at his touch, not at the end of its fuse")
+	var sim := _sim("shinobi", 300)
+	_step(sim, _in(SP, 0, 100), 2)
+	_step(sim, N, 45)
+	assert_ne(sim.fighters[0].shot, 0)
+	_step(sim, _in(SP, 0, 100), 2)
+	assert_ne(sim.fighters[0].state, S.SPECIAL, "one bomb at a time")
+
+
+func test_the_bomb_falls_over_the_edge_and_stays_out_of_the_stage() -> void:
+	var sim := _sim("shinobi", -200, 0, 400)
+	var me: Fighter = sim.fighters[0]
+	var st: Stage = sim.stage
+	me.x = st.floor_right - 20 * SUB
+	_step(sim, _in(SP, 0, 100), 2)
+	var fell := false
+	for k in 110:
+		_step(sim, _in(0, 100) if k < 15 else N, 1)
+		if me.shot != 0 and me._moves.names[me.shot] == "pot":
+			fell = fell or me.shot_y > st.floor_y
+			assert_false(me.shot_x > st.floor_left and me.shot_x < st.floor_right and me.shot_y > st.floor_y and me.shot_y < st.floor_bottom, "inside the stage")
+	assert_true(fell)

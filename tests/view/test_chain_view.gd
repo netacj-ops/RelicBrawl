@@ -11,7 +11,7 @@ func before_each() -> void:
 
 func test_every_move_with_a_flying_ball_has_a_row_a_frame() -> void:
 	var m := Moves.from_file("res://content/moves/kusarigama.json")
-	for move: String in ["ftilt", "fsmash", "usmash", "dsmash"]:
+	for move: String in ["ftilt", "fsmash", "usmash", "dsmash", "sspecial", "throw_air", "reel", "reel_air"]:
 		assert_eq(man.chain._d.anims[move].size(), m.get_move(m.names.find(move)).len, move)
 		assert_eq(int(man.anims[move].len), m.get_move(m.names.find(move)).len, move)
 
