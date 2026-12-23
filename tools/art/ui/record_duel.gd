@@ -1,24 +1,36 @@
 extends SceneTree
-## Records the title's background fights (view/title_screen.gd; the owner: "record a real cpu fight to use", "the new
-## fighters fighting each other"): real CPU matches, played by the game's own sim and bots on the Causeway. For each pair it
-## plays seeds until it has a lively stretch of LENGTH frames in which both stay on the bridge, under the logo and alive,
-## and writes down what view/main.gd shows of it: fighters, slashes, thrown things, ancestors, sparks, dust. Nothing is drawn here.
-##   godot --headless --path . -s res://tools/art/ui/record_duel.gd -- stage=causeway cpu=1,2 lives=3 seed=1 seeds=40
+## Records the title's background fights (view/title_screen.gd; the owner: "record a real cpu fight to use", then "actual
+## matches of level 9s"): real matches, level 9 CPU against level 9 CPU, played by the game's own sim and bots on the Causeway.
+## For each pair it plays seeds until its time is up, picks the liveliest stretch in which both stay on the bridge, under the
+## logo and alive, plays that match again with the game's own view, and writes down what the view shows of the stretch: every
+## drawing from the back forward, wakes, shield bubbles, broken ground. One stretch is one uncut piece of one match, at its own
+## speed. Nothing is drawn here.
+##   godot --headless --path . -s res://tools/art/ui/record_duel.gd -- stage=causeway cpu=1,2 players=2 lives=3 minutes=7
 ##   python -B tools/art/ui/pack_duel.py          cuts the pieces it names into art/ui/title/<pair>.png and .json
-## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one.
+## Both again whenever a fighter's drawings or moves change. pair=monk,knight: only that one; seed=7 from=600 length=1500: that
+## stretch, unsearched. A new pair: a line in PAIRS here and in view/title_screen.gd.
 
-const PAIRS := ["chief,huscarl", "monk,knight"]
-const LENGTH := 960  # 16 s
-const MATCH := 40 * 60
+const PAIRS := ["monk,huscarl", "knight,chief"]
+const LEVEL := 9  # both CPUs
+const LENGTHS := [1500, 1200, 960]  # 25 s if there is one good enough, never under 16: a longer one no longer fits its picture
+const AT_ONCE := 3  # matches searched side by side
+const MATCH := 3 * 60 * 60
+const STEP := 30  # frames between two stretches looked at
+const IDLE := 100  # frames with no move begun and no blow: longer is a lull
 const SIDE := 14.0  # world px both keep from the bridge's ends
 const TOP := 100.0  # world y of the highest ground point: over it a head would reach the logo
 const OUT := "res://build/duel_%s.json"
 const S := Fighter.State
+const SPECIALS: PackedStringArray = ["nspecial", "sspecial", "uspecial", "dspecial"]
+enum Kind { PLAIN, LIT, STRIPE, GLOW, SPENT }  # which of the game's materials a piece has: TitleScreen.Duel.Kind
 
 var game: Node2D
-var cells: Array = []  # [picture, x, y, w, h, ground x, ground y in it, game px a texel, lit]
+var cells: Array = []  # [picture, x, y, w, h, ground x, ground y in it, game px a texel, room for his shadow]
 var _cell_at: Dictionary = {}
 var tints: Array = []
+var rules: Array = []  # the entries of content/move_fx.json that showed, as they were
+var wakes: Array = []  # {rule, side, points}: every joint a wake ever had
+var _known: Array = []  # [MoveFx's wake, its number in `wakes`, its last joint]
 
 
 func _initialize() -> void:
@@ -29,33 +41,60 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame  # the game's _ready has run: its sim and tuning exist
-	FighterSelect.levels.fill(9)
-	var seeds := int(_arg("seeds", "40"))
+	FighterSelect.levels.fill(LEVEL)
+	if game.cpu_mode != Bot.Mode.FIGHT or not game._is_cpu(0) or not game._is_cpu(1):
+		push_error("both have to be the CPU, fighting: cpu=1,2")
+		quit(1)
+		return
 	DirAccess.make_dir_recursive_absolute("res://build")
-	for pair: String in ([_arg("pair", "")] if _arg("pair", "") != "" else PAIRS):
+	var pairs: Array = [_arg("pair", "")] if _arg("pair", "") != "" else PAIRS
+	for pair: String in pairs:
 		var best := {score = -1.0}
-		for s in range(1, seeds + 1):
-			var got := _look_for(pair, s)
-			print("  %s" % got)
-			if got.score > best.score:
-				best = got
+		if _arg("from", "") != "":
+			best = {score = 0.0, seed = int(_arg("seed", "1")), from = int(_arg("from", "0")), length = int(_arg("length", "1500"))}
+			_start(pair, best.seed)
+			for n in best.from + best.length:
+				_think(game.sim)
+			best.sum = _sum(game.sim)
+		else:
+			var until: int = Time.get_ticks_msec() + int(float(_arg("minutes", "7")) * 60000.0)
+			var s := 0
+			while Time.get_ticks_msec() < until and s < int(_arg("seeds", "9999")):
+				var threads: Array[Thread] = []
+				for k in AT_ONCE:
+					s += 1
+					_start(pair, s)
+					threads.append(Thread.new())
+					threads[-1].start(_look_for.bind(game.sim, s))
+				for t in threads:
+					var got: Dictionary = t.wait_to_finish()
+					print("  %s" % got)
+					if got.score > best.score:
+						best = got
 		print("%s: %s" % [pair, best])
-		if best.score < 0.0:
-			continue
-		cells.clear()
-		_cell_at.clear()
-		tints.clear()
-		_start(pair, best.seed)
-		for n in best.from:
-			_step()
-		var ticks: Array = []
-		for n in LENGTH:
-			_step()
-			ticks.append(_seen())
-		var file := FileAccess.open(OUT % pair.replace(",", "_"), FileAccess.WRITE)
-		file.store_string(JSON.stringify({"cells": cells, "tints": tints, "ticks": ticks}))
-		print("  %d ticks, %d pieces" % [ticks.size(), cells.size()])
+		if best.score >= 0.0:
+			_record(pair, best)
 	quit()
+
+
+func _record(pair: String, best: Dictionary) -> void:
+	for a: Array in [cells, tints, rules, wakes, _known]:
+		a.clear()
+	_cell_at.clear()
+	_start(pair, best.seed)
+	for n in best.from:
+		_step()
+	var ticks: Array = []
+	for n in best.length:
+		_step()
+		ticks.append(_seen())
+	if best.sum != _sum(game.sim):  # the match watched is the match found
+		push_error("%s: the match did not play the same twice" % pair)
+		return
+	var file := FileAccess.open(OUT % pair.replace(",", "_"), FileAccess.WRITE)
+	file.store_string(JSON.stringify({"match": {"stage": game.stage_id, "seed": best.seed, "from": best.from, "levels": FighterSelect.levels.slice(0, 2)},
+			"cells": cells, "tints": tints, "rules": rules, "wakes": wakes, "ticks": ticks}))
+	print("  level %d v level %d, %d ticks, %d pieces" % [FighterSelect.levels[0], FighterSelect.levels[1], ticks.size(), cells.size()])
 
 
 func _arg(key: String, other: String) -> String:
@@ -78,91 +117,138 @@ func _step() -> void:
 	game._advance()
 	for i in 2:
 		game._place(i)
+	game._draw_over()
 
 
-## The liveliest stretch of match `number`: {score, seed, from, moves}. A move counts once for each fighter, a special three times.
-func _look_for(pair: String, number: int) -> Dictionary:
-	_start(pair, number)
+## The match alone, one step on: main.gd _advance() without the view, which the sim never reads.
+func _think(sim: Sim) -> void:
+	var inputs := PackedInt32Array([0, 0])
+	for i in 2:
+		inputs[i] = Bot.think(sim, i, Bot.Mode.FIGHT, FighterSelect.levels[i])
+	sim.step(inputs)
+
+
+func _sum(sim: Sim) -> Array:
+	return sim.fighters.map(func(f: Fighter) -> Array: return [f.x, f.y, f.state, f.state_frame, f.percent, f.lives])
+
+
+## The liveliest stretch of `sim`, match `number`: {score, seed, from, length, sum, hits, lull, moves}. Every special each man shows
+## counts most, then his other moves, the blows, the Shaolin's aura; a lull costs.
+func _look_for(sim: Sim, number: int) -> Dictionary:
 	var did: Array = []  # per frame: null when it may not be shown, else what began on it
+	var sums: Array = []
 	var last := ["", ""]
 	for n in MATCH:
-		_step()
-		if game.sim.winner() != -1:
+		_think(sim)
+		if sim.winner() != -1:
 			break
 		var row := PackedStringArray()
 		var fine := true
 		for i in 2:
-			var f: Fighter = game.sim.fighters[i]
+			var f: Fighter = sim.fighters[i]
 			var at := Vector2(f.x, f.y) / Fighter.SUB
 			fine = fine and f.state not in [S.OUT, S.RESPAWN] and at.x > SIDE and at.x < 480 - SIDE and at.y > TOP and at.y < 201.0
 			var now := ""
-			if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL] and f.move >= 0:
-				now = f._moves.names[f.move]
+			if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL] and f.move >= 0 and f.move < f._moves.names.size():
+				now = "%d %s" % [i, f._moves.names[f.move]]
 			if now != "" and now != last[i]:
-				row.append("%d %s%s" % [i, "*" if f.state == S.SPECIAL else "", now])
+				row.append(now)
 			last[i] = now
-		for e: Dictionary in game.sim.events:
+			if Combat.aura(f.percent, f._t):
+				row.append("aura")
+		for e: Dictionary in sim.events:
 			if e.type == "hit":
 				row.append("hit")
 		did.append(row if fine else null)
-	var best := {score = -1.0, seed = number, from = 0}
+		sums.append(_sum(sim))
+	var best := {score = -1.0, seed = number, longest = 0}
 	var run := 0
 	for row: Variant in did:
 		run = run + 1 if row != null else 0
-		best.longest = maxi(best.get("longest", 0), run)
-	for from in range(0, did.size() - LENGTH, 30):
-		var part: Array = did.slice(from, from + LENGTH)
-		if part.has(null):
-			continue
-		var moves := {}
-		var hits := 0
-		for row: PackedStringArray in part:
-			for w in row:
-				if w == "hit":
-					hits += 1
-				else:
-					moves[w] = true
-		var each := [0.0, 0.0]
-		for m: String in moves:
-			each[int(m[0])] += 3.0 if "*" in m else 1.0
-		var score: float = minf(each[0], each[1]) * 2.0 + maxf(each[0], each[1]) + minf(hits, 14)
-		if score > best.score:
-			best = {longest = best.longest, score = score, seed = number, from = from, hits = hits, moves = moves.keys()}
+		best.longest = maxi(best.longest, run)
+	for length: int in LENGTHS:
+		for from in range(0, did.size() - length, STEP):
+			var part: Array = did.slice(from, from + length)
+			if part.has(null):
+				continue
+			var got := _worth(part)
+			if got.score > best.score:
+				best.merge(got, true)
+				best.merge({from = from, length = length, sum = sums[from + length - 1]}, true)
 	return best
 
 
-## What the game shows now: [behind the fighters, the fighters, before them], each a list of pieces from the back forward.
+func _worth(part: Array) -> Dictionary:
+	var moves := {}
+	var hits := 0
+	var aura := 0
+	var quiet := 0
+	var lull := 0
+	for row: PackedStringArray in part:
+		quiet += 1
+		for w in row:
+			if w == "aura":
+				aura += 1
+				continue
+			quiet = 0
+			if w == "hit":
+				hits += 1
+			else:
+				moves[w] = moves.get(w, 0) + 1
+		lull = maxi(lull, quiet)
+	var score: float = minf(hits, 25) * 0.4 + (5.0 if aura > 120 else 0.0) - maxf(lull - IDLE, 0.0) * 0.1 + part.size() / 300.0
+	for m: String in moves:
+		score += 8.0 if m.get_slice(" ", 1) in SPECIALS else 0.7
+	return {score = score, hits = hits, lull = lull, aura = aura, moves = moves}
+
+
+## What the game shows now, in its own order from the back forward: [pieces under the shield bubbles, pieces over them, the rest].
+## The rest, only what there is: "wakes" [number, first joint, last, behind by, alive], "bursts", "bubbles", "ground" (broken up round
+## a man stuck in it: [colour, line, its corners]).
 func _seen() -> Array:
-	var behind: Array = []
-	var men: Array = []
-	var front: Array = []
-	_layers(true, behind)
+	var under: Array = []
+	var over: Array = []
+	var fx: Effects = game.effects
+	var dark: Array = fx.dark()
+	if not dark.is_empty():  # StageView.darken(): behind the floor, so nothing of it under the walking line
+		var size: Vector2 = dark[0].get_size()
+		var at: Vector2 = dark[1] * 2.0
+		_piece(under, dark[0], Rect2(Vector2.ZERO, Vector2(size.x, minf(size.y, 400.0 - at.y + size.y / 2.0))), -size / 2.0, at, Vector2.ONE, 0.0, Color(1, 1, 1, dark[2]))
+	_layers(true, under)
 	for i in 2:
 		var p: FighterProps = game.props[i]
 		if p != null and p.visible:
-			for n: FramePlayer in [p.back, p._bird, p._arm]:
-				_man(n, behind, behind)
+			for n: FramePlayer in [p._ring] + p._roll:
+				_man(n, under)
+			_man(p.back, under, Kind.LIT)
+			_man(p._bird, under)
+			_man(p._arm, under, Kind.LIT)
 	var order: Array = [game.frames[0], game.frames[1]]
 	order.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.z_index < b.z_index)
 	for n: FramePlayer in order:
-		_man(n, men, front, true)
+		_man(n, under, Kind.LIT, true)
 	for i in 2:
 		var p: FighterProps = game.props[i]
-		if p == null:
-			continue
-		for n: FramePlayer in [p._claws, p._loose]:
-			_man(n, front, front)
-	var fx: Effects = game.effects
+		if p != null:
+			_man(p._claws, under)
+			_man(p._loose, under, Kind.LIT)
 	for e: Dictionary in fx._fx:  # as Effects._draw(); a KO's burst never comes here
 		var s: Dictionary = fx.sheets.get(e.get("sheet", e.kind), {})
-		if s.is_empty() or e.kind == "truce_dark" or e.has("aim"):
+		if s.is_empty() or e.kind == "truce_dark" or e.has("blast"):
 			continue
 		var k: int = fx._cell(e, s) if e.has("tail") else mini(int(e.age) / int(s.ticks), int(s.frames) - 1)
-		var y: float = s.cell.y * int(e.get("row", 0)) * (2 if s.under else 1)
-		var big: float = fx.spark_scale(e) * float(e.get("scale", 1.0))
-		_piece(front, s.tex, Rect2(Vector2(s.cell.x * k, y), s.cell), -s.anchor, e.at * 2.0, Vector2(e.flip * big, big), e.angle, Color(e.colour, e.colour.a * float(s.alpha)))
-	_layers(false, front)
-	return [behind, men, front]
+		var src := Rect2(Vector2(s.cell.x * k, s.cell.y * int(e.get("row", 0)) * (2 if s.under else 1)), s.cell)
+		var size: Vector2 = Vector2(e.flip, 1.0) * fx.spark_scale(e) * float(e.get("scale", 1.0))
+		if e.has("edge"):
+			for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+				_piece(over, s.tex, src, -s.anchor, e.at * 2.0 + (o * size).rotated(e.angle), size, e.angle, Color(Tempest.INK, Effects.DARK_EDGE))
+		_piece(over, s.tex, src, -s.anchor, e.at * 2.0, size, e.angle, Color(e.colour, e.colour.a * float(s.alpha)))
+	_layers(false, over)
+	var rest := {}
+	_moving(fx.moving, rest)
+	_bubbles(rest)
+	_ground(rest)
+	return [under, over, rest]
 
 
 func _layers(back: bool, to: Array) -> void:  # as FxLayers._draw_on()
@@ -172,24 +258,114 @@ func _layers(back: bool, to: Array) -> void:  # as FxLayers._draw_on()
 			continue
 		var s: Dictionary = l.sheets[e.sheet]
 		var k: int = mini(l._stage(e), int(s.frames) - 1)
-		_piece(to, s.tex, Rect2(Vector2(s.cell.x * k, s.cell.y * e.row), s.cell), -s.anchor, e.at * 2.0, Vector2(e.flip, 1.0), 0.0,
+		_piece(to, s.tex, Rect2(Vector2(s.cell.x * k, s.cell.y * e.row), s.cell), -s.anchor, e.at * 2.0, Vector2(e.flip, 1.0) * game.effects.spark_scale(e), 0.0,
 				Color(e.colour, e.strength[k] if k < e.strength.size() else 1.0))
 
 
-## A FramePlayer as it stands: his drawing to `to`, his slash to `over`.
-func _man(n: FramePlayer, to: Array, over: Array, lit := false) -> void:
+func _add(rest: Dictionary, key: String, what: Array) -> void:
+	if not rest.has(key):
+		rest[key] = []
+	rest[key].append(what)
+
+
+## What MoveFx draws: the title hands the same wakes and bursts to a MoveFx of its own, which draws them (TitleScreen.Duel).
+func _moving(m: MoveFx, rest: Dictionary) -> void:
+	for w: Dictionary in m._wakes.values():
+		var own: Array = []
+		for k: Array in _known:
+			if is_same(k[0], w):
+				own = k
+		if own.is_empty():
+			own = [w, wakes.size(), null]
+			_known.append(own)
+			wakes.append({"rule": _rule(w.rule), "side": w.side, "points": []})
+		var points: Array = wakes[own[1]].points
+		for k in range(w.points.rfind(own[2]) + 1 if own[2] != null else 0, w.points.size()):
+			var p: Vector3 = w.points[k]
+			points.append([roundi(p.x * 20), roundi(p.y * 20), int(p.z)])
+			own[2] = p
+		_add(rest, "wakes", [own[1], points.size() - w.points.size(), points.size(), w.off, int(w.live)])
+	for b: Dictionary in m._bursts:
+		_add(rest, "bursts", [_rule(b.rule), roundi(b.at.x * 20), roundi(b.at.y * 20), b.side, b.age, b.colour.to_html(), roundi(float(b.get("turn", b.rule.get("turn", 0.0))))])
+
+
+func _rule(r: Dictionary) -> int:
+	if not rules.has(r):
+		rules.append(r)
+	return rules.find(r)
+
+
+func _bubbles(rest: Dictionary) -> void:
+	for b: ColorRect in game.bubbles:
+		if not b.visible:
+			continue
+		var m := b.material as ShaderMaterial
+		var says := {}
+		for key: String in ["px", "health", "tick", "age", "hit_age"]:
+			says[key] = snappedf(m.get_shader_parameter(key), 0.001)
+		var c: Vector3 = m.get_shader_parameter("colour")
+		var d: Variant = m.get_shader_parameter("hit_dir")
+		_add(rest, "bubbles", [b.position.x, b.position.y, b.size.x, says, [c.x, c.y, c.z], [d.x, d.y] if d != null else [1, 0]])
+
+
+func _ground(rest: Dictionary) -> void:  # as main.gd _draw_over()
+	for i in 2:
+		if game.sim.fighters[i].state != S.STUCK:
+			continue
+		for slab: Array in game.SLABS:
+			var at: Vector2 = game._shown_pos(i)
+			var corners: Array = []
+			for k in 4:
+				corners.append_array([snappedf(at.x + slab[0][2 * k], 0.01), snappedf(at.y + slab[0][2 * k + 1], 0.01)])
+			_add(rest, "ground", [game.SLAB_TONES[slab[1]].to_html(), "2a211b", corners])
+
+
+## A FramePlayer as it stands, with all that hangs on it: the aura's edge and far strips, the far half of his slash, he, his
+## stripes, the aura's near strips, his slash. `fighter`: he casts a shadow and can be stuck in the floor.
+func _man(n: FramePlayer, to: Array, kind := Kind.PLAIN, fighter := false) -> void:
 	if not n.visible or n.body.texture == null:
 		return
 	var b: Sprite2D = n.body
 	var zoom: float = 1.0 if b == n else b.scale.y
-	_piece(to, b.texture, b.region_rect, b.offset, n.position, n.scale * zoom, n.rotation, n.modulate, zoom, lit)
-	if n.slash != null and n.slash.visible:
-		_piece(over, n.slash.texture, n.slash.region_rect, n.slash.offset, n.position, n.scale, n.rotation, Color.WHITE)
+	var a: Aura = n.aura if n.aura != null and n.aura.visible else null
+	if a != null:
+		var m := a._glow.material as ShaderMaterial
+		_piece(to, b.texture, b.region_rect, b.offset, n.position, n.scale * zoom, n.rotation, n.modulate, zoom, fighter,
+				[Kind.GLOW, snappedf(m.get_shader_parameter("line"), 0.001), snappedf(m.get_shader_parameter("shine"), 0.001)])
+		_strips(a, n, true, to)
+	_slash(n, n.back, to)
+	var says: Array = [] if kind == Kind.PLAIN else [kind, 0, 0]
+	if fighter:
+		var m := b.material as ShaderMaterial
+		var sunk: Variant = m.get_shader_parameter("sunk")
+		says = [kind, int(m.get_shader_parameter("grounded")), sunk if sunk != null else 0]
+	_piece(to, b.texture, b.region_rect, b.offset, n.position, n.scale * zoom, n.rotation, n.modulate, zoom, fighter, says)
+	if n.stripes != null:
+		for s: Sprite2D in n.stripes.get_children():
+			if s.visible:
+				_piece(to, s.texture, s.region_rect, s.offset, n.position, n.scale * zoom, n.rotation, n.modulate, zoom, false,
+						[Kind.SPENT, n.stripes._age, 0] if s.material == n.stripes._spend else [Kind.STRIPE, 0, says[2]])
+	if a != null:
+		_strips(a, n, false, to)
+	_slash(n, n.slash, to)
 
 
-## One piece: [cell, x, y (view px x10), scale x, scale y (x1000), turn (x100), tint].
-func _piece(to: Array, tex: Texture2D, src: Rect2, off: Vector2, at: Vector2, size: Vector2, turn: float, tint: Color, zoom := 1.0, lit := false) -> void:
-	var cell := [tex.resource_path, int(src.position.x), int(src.position.y), int(src.size.x), int(src.size.y), -off.x, -off.y, zoom, int(lit)]
+func _slash(n: FramePlayer, s: Sprite2D, to: Array) -> void:
+	if s != null and s.visible:  # his own tint and blink are undone on it (FramePlayer.slash_untinted)
+		_piece(to, s.texture, s.region_rect, s.offset, n.position, n.scale * s.scale, n.rotation, s.self_modulate)
+
+
+func _strips(a: Aura, n: FramePlayer, behind: bool, to: Array) -> void:  # as Aura._draw_on(); its node undoes his facing
+	for s: Dictionary in a._strips:
+		if s.behind == behind:
+			_piece(to, Aura.SHEET, Rect2(Vector2(s.cell, int(behind)) * Aura.CELL, Aura.CELL), -Aura.CELL / 2.0, n.position + s.at, Vector2.ONE * s.art, 0.0,
+					Color(n.modulate, n.modulate.a * s.strength))
+
+
+## One piece: [cell, x, y (view px x10), scale x, scale y (x1000), turn (x100), tint], then `says`: its Kind and that one's two numbers
+## (LIT: on the ground, stuck so deep; GLOW: its line, its shine; SPENT: its age).
+func _piece(to: Array, tex: Texture2D, src: Rect2, off: Vector2, at: Vector2, size: Vector2, turn: float, tint: Color, zoom := 1.0, room := false, says: Array = []) -> void:
+	var cell := [tex.resource_path, int(src.position.x), int(src.position.y), int(src.size.x), int(src.size.y), -off.x, -off.y, zoom, int(room)]
 	var key := str(cell)
 	if not _cell_at.has(key):
 		_cell_at[key] = cells.size()
@@ -197,4 +373,4 @@ func _piece(to: Array, tex: Texture2D, src: Rect2, off: Vector2, at: Vector2, si
 	var hex := tint.to_html()
 	if not tints.has(hex):
 		tints.append(hex)
-	to.append([_cell_at[key], roundi(at.x * 10), roundi(at.y * 10), roundi(size.x * 1000), roundi(size.y * 1000), roundi(turn * 100), tints.find(hex)])
+	to.append([_cell_at[key], roundi(at.x * 10), roundi(at.y * 10), roundi(size.x * 1000), roundi(size.y * 1000), roundi(turn * 100), tints.find(hex)] + says)

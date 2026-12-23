@@ -3,6 +3,7 @@ effects' own sheets into one small picture, art/ui/title/<pair>.png, with its .j
 Usage: python -B tools/art/ui/pack_duel.py [pair ...]
 """
 import json
+import re
 import sys
 from pathlib import Path
 import numpy as np
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FINE = 0.6  # the drawings finer than the game's px, kept at this: a little under what a 1920 px screen shows of men this small, and a third less to load
 GAP = 3  # empty px round each piece: the light looks 2 px beside it
 WIDE = 2048
+LOADED = re.compile(r"res://art/fx/((dyn|layers)/)?[^/]+$")  # the effects' sheets, which the game has read before its title: used as they are
 SHADOW = 21, 5  # view px round the ground point kept free for the contact shadow
 
 
@@ -41,7 +43,8 @@ def cut(sheets, cell):
 def pack(pair):
     got = json.loads((ROOT / "build" / ("duel_%s.json" % pair)).read_text(encoding="utf-8"))
     sheets = {}
-    cuts = [cut(sheets, c) for c in got["cells"]]
+    old, new = got["cells"], [c for c in got["cells"] if not LOADED.match(c[0])]
+    cuts = [cut(sheets, c) for c in new]
     at, x, y, row = [None] * len(cuts), GAP, GAP, 0
     for k in sorted(range(len(cuts)), key=lambda k: -cuts[k][0].height):
         im = cuts[k][0]
@@ -55,8 +58,10 @@ def pack(pair):
         out.paste(im, p)
     out.save(ROOT / "art/ui/title" / (pair + ".png"), optimize=True)
     # a finer piece is drawn larger by what it was made smaller: its scale is in the cell
-    cells = [[*p, c[0].width, c[0].height, round(c[1], 1), round(c[2], 1), round(c[3], 4), round(c[3] / old[7], 4)] for c, p, old in zip(cuts, at, got["cells"])]
-    text = json.dumps({"cells": cells, "tints": got["tints"], "ticks": got["ticks"]}, separators=(",", ":"))
+    cells = [[*p, c[0].width, c[0].height, round(c[1], 1), round(c[2], 1), round(c[3], 4), round(c[3] / was[7], 4)] for c, p, was in zip(cuts, at, new)]
+    place = iter(cells)
+    cells = [[*c[1:7], 1, 1, c[0]] if LOADED.match(c[0]) else next(place) for c in old]
+    text = json.dumps(got | {"cells": cells}, separators=(",", ":"))
     (ROOT / "art/ui/title" / (pair + ".json")).write_text(text, encoding="utf-8", newline="\n")
     print("%s: %d pieces, %d x %d, %d kB and %d kB of text" % (pair, len(cells), WIDE, high, (ROOT / "art/ui/title" / (pair + ".png")).stat().st_size // 1024, len(text) // 1024))
 

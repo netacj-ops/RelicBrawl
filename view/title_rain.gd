@@ -4,7 +4,7 @@ extends Node2D
 ## (StageView.gust): FAR is dense and fine and falls behind the fighters, FRONT holds the two before them and the drops that land, crowns
 ## on the bridge and rings on the water. The pictures: tools/art/stages/build_old3.py storm().
 
-enum Depth { FAR, FRONT }
+enum Depth { FAR, FRONT, NAME }
 
 const TILES: Texture2D = preload("res://art/ui/bg/title_rain.png")  # the far tile over the near one
 const DROPS: Texture2D = preload("res://art/ui/bg/title_drops.png")
@@ -20,6 +20,10 @@ const MOMENTS := 12
 const DECK := Rect2(62, 428, 836, 17)
 const POOLS: Array[Rect2] = [Rect2(375, 506, 300, 28), Rect2(395, 484, 60, 16), Rect2(508, 484, 60, 16), Rect2(6, 500, 54, 34),
 	Rect2(110, 518, 130, 16), Rect2(760, 516, 150, 18), Rect2(915, 494, 40, 40)]  # open water
+
+## The tops of BLOODLINES' letters, as Tempest.logo() sets it on the title.
+const TOPS: Array[Rect2] = [Rect2(204, 79, 22, 0), Rect2(261, 79, 14, 0), Rect2(327, 78, 18, 0), Rect2(396, 78, 18, 0), Rect2(451, 79, 24, 0),
+	Rect2(518, 79, 14, 0), Rect2(569, 79, 16, 0), Rect2(610, 79, 6, 0), Rect2(677, 79, 28, 0), Rect2(740, 79, 12, 0)]
 
 var depth := Depth.FRONT
 var _f := 0
@@ -38,7 +42,10 @@ func _draw() -> void:
 			_drop(k, 0, 2, DECK, 0.75)
 		for k in 21:
 			_drop(k, 4, 4, POOLS[k % POOLS.size()], 0.4)
-	for l: Array in LAYERS[depth]:
+	if depth == Depth.NAME:  # light splashes on the letters, nothing falling over them
+		for k in TOPS.size():
+			_drop(k * 3 + 1, 0, 2, TOPS[k], 0.4)
+	for l: Array in LAYERS.get(depth, []):
 		_layer(l[0], l[1], l[2], l[3] + l[4] * _wind.x)
 
 
@@ -65,6 +72,6 @@ func _drop(k: int, kind: int, ticks: int, where: Rect2, alpha: float) -> void:
 		return
 	var h: int = hash(Vector3i(k, f / every, kind))
 	var at_px := (where.position + where.size * Vector2(h % 1009 / 1008.0, h / 1009 % 97 / 96.0)).round()
-	var big: float = 1.0 if at_px.y < where.get_center().y else 2.0
+	var big: float = 1.0 if depth == Depth.NAME or at_px.y < where.get_center().y else 2.0
 	draw_texture_rect_region(DROPS, Rect2(at_px - Vector2(CELL / 2, 12) * big, Vector2(CELL, CELL) * big),
 		Rect2((kind + h % 4) * CELL, moment * CELL, CELL, CELL), Color(1, 1, 1, alpha))
