@@ -218,7 +218,7 @@ func test_the_bomb_flies_where_the_stick_points_bounces_and_rolls() -> void:
 	var ends := {}
 	for aim: String in ["ahead", "back", "up", "down", "none"]:
 		var stick: Vector2i = {"ahead": Vector2i(100, 0), "back": Vector2i(-100, 0), "up": Vector2i(0, -100), "down": Vector2i(0, 100), "none": Vector2i.ZERO}[aim]
-		var got: Array = _bomb(stick.x, stick.y, 300, 340 if aim == "back" else 200)  # room behind him on the floor
+		var got: Array = _bomb(stick.x, stick.y, 300, 340 if aim == "back" else 140)  # room on the floor for the whole way
 		var way: Array = got[0]
 		ends[aim] = way[-1].x
 		assert_between(_of(got[1], "bomb_bounce").size(), 2, 4, aim)
@@ -326,7 +326,7 @@ func _air_blow(stick: int, at: Vector2i, from := 0, fall := 0) -> Array:
 			foe.vy = fall
 			if t < from:
 				foe.x += 200 * SUB
-		sim.step(PackedInt32Array([InputFrame.pack(0, 0, 0, stick) if k < 2 else N, N]))
+		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SMASH, 0, 0, stick) if k < 2 else N, N]))
 		for e: Dictionary in sim.events:
 			if e.type == "hit":
 				got = [me.state_frame if got[0] < 0 else got[0], maxi(got[1], foe.percent), got[2] + 1]
@@ -344,7 +344,7 @@ func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
 
 ## A weak ball on its way out struck him first and took the full blow from him.
 func test_the_forward_smash_strikes_fully_from_near_to_far() -> void:
-	for gap: int in [41, 50, 60, 70, 80]:
+	for gap: int in [44, 50, 60, 70, 80]:  # nearer the ball flies over his head and the chain strikes, 8 %
 		var sim := _sim("shinobi", gap)
 		var hits := []
 		for k in 60:

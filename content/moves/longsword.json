@@ -186,12 +186,12 @@
       ],
       "hitboxes": [
         {"id": 0, "from": 16, "to": 18, "x": -4, "y": -30, "x2": 6, "y2": -28, "r": 8, "damage": 30, "angle": 95, "bkb": 93, "kbg": 0, "hitlag": 60, "flip": "POS", "tags": [], "set_kb": 1},
-        {"id": 1, "from": 16, "to": 18, "x": 0, "y": -46, "x2": 0, "y2": -68, "r": 4, "damage": 30, "angle": 95, "bkb": 93, "kbg": 0, "hitlag": 60, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 21, "to": 22, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 75, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 26, "to": 27, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 56, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 31, "to": 32, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 36, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 36, "to": 37, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 10, "angle": 98, "bkb": 24, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 0, "from": 38, "to": 40, "x": -6, "y": -34, "x2": 6, "y2": -34, "r": 8, "damage": 30, "angle": 70, "bkb": 45, "kbg": 60, "hitlag": 90, "flip": "POS", "tags": []},
+        {"id": 1, "from": 16, "to": 18, "x": 0, "y": -46, "x2": 0, "y2": -68, "r": 4, "damage": 30, "angle": 95, "bkb": 93, "kbg": 0, "hitlag": 60, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 1, "from": 21, "to": 22, "x": 0, "y": -46, "x2": 0, "y2": -72, "r": 4, "damage": 10, "angle": 98, "bkb": 75, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 1, "from": 26, "to": 27, "x": 0, "y": -46, "x2": 0, "y2": -72, "r": 4, "damage": 10, "angle": 98, "bkb": 56, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},
         {"id": 1, "from": 31, "to": 32, "x": 0, "y": -46, "x2": 0, "y2": -72, "r": 4, "damage": 10, "angle": 98, "bkb": 36, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "set_kb": 1},

@@ -259,7 +259,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 		_man(root, i, light, Vector2(at[k], FAR_ON.get(_stage, FAR)), 1.0, at[k] > middle, won).set_haze(air)
 	if w >= 0:
 		light.rim_strength = 0.28 if bright else 0.45
-		_figure = _man(root, w, light, Vector2(middle - ASIDE.get(_sim_names[w], 0.0), STAND), 2.0, true, true)
+		_figure = _man(root, w, light, Vector2(middle - ASIDE.get(_sim_names[w] if w < _sim_names.size() else "", 0.0), STAND), 2.0, true, true)
 
 
 func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:

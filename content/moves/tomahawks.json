@@ -112,8 +112,8 @@
     "dspecial": {"kind": "special", "len": 55, "iasa": 54, "drift": 30, "counter": {"from": 6, "to": 24, "answer": "answer", "share": 120, "least": 80, "most": 280}, "hitboxes": []},
     "answer": {"kind": "special", "len": 36, "iasa": 34, "safe": {"from": 0, "to": 12}, "hitboxes": [
       {"id": 0, "from": 10, "to": 12, "x": 14, "y": -24, "x2": 48, "y2": 4, "r": 14, "damage": 80, "angle": 361, "bkb": 50, "kbg": 60, "hitlag": 130, "flip": "F", "tags": [], "answer": true},
-      {"id": 2, "from": 10, "to": 12, "x": 47, "y": -30, "x2": 48, "y2": -12, "r": 8, "damage": 80, "angle": 361, "bkb": 50, "kbg": 60, "hitlag": 130, "flip": "F", "tags": [], "answer": true},
-      {"id": 1, "from": 10, "to": 12, "x": 24, "y": -50, "x2": 42, "y2": -44, "r": 13, "damage": 80, "angle": 361, "bkb": 50, "kbg": 60, "hitlag": 130, "flip": "F", "tags": [], "answer": true}]}
+      {"id": 1, "from": 10, "to": 12, "x": 24, "y": -50, "x2": 42, "y2": -44, "r": 13, "damage": 80, "angle": 361, "bkb": 50, "kbg": 60, "hitlag": 130, "flip": "F", "tags": [], "answer": true},
+      {"id": 2, "from": 10, "to": 12, "x": 47, "y": -30, "x2": 48, "y2": -12, "r": 8, "damage": 80, "angle": 361, "bkb": 50, "kbg": 60, "hitlag": 130, "flip": "F", "tags": [], "answer": true}]}
   },
   "taunt": 90
 }
