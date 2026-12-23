@@ -175,6 +175,7 @@ const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0
 const THRUST_GLINT := 17  # ticks his thrust has been held
 const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
 const CORK_PIECES := 6
+const CORK_UP := 41.0  # world px from his feet up to its sheet's anchor
 const LOADS := {"knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
@@ -975,7 +976,7 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 	if doing == "uspecial":
 		for k in CORK_PIECES:
 			if _passed(16 + k * CORK_EVERY, from, f) and not _again([doing, i, k], frame):
-				if _sheet("kn_cork", feet, Color.WHITE, 0.0, f.facing):
+				if _sheet("kn_cork", feet - Vector2(0, CORK_UP), Color.WHITE, 0.0, f.facing):
 					_fx[-1].row = k
 				layers.piece("KNB", feet, k, f.facing)
 		return

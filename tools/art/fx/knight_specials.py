@@ -312,7 +312,7 @@ def main_floor():
     out["kn_slam"] = dict(cell=cell, frames=len(cells), ticks=2, alpha=.8, anchor=[88 - x, 60 - y], use="the Knight's landing on his feet; his slam from its fifth cell", source="pixelfx impacts/heavy-landing from its fifth picture on")
     front, back = ribbon()
     cell, (x, y) = row_sheet(front, ROOT / "art/fx/kn_cork.png")
-    out["kn_cork"] = dict(cell=cell, frames=len(front[0]), rows=len(front), ticks=2, alpha=.95, anchor=[RIB[0] - x, RIB[1] - y], use="the Knight's climb: the ribbon in the air, a row a piece of it", source="Drawn by an image model (UB_trail)")
+    out["kn_cork"] = dict(cell=cell, frames=len(front[0]), rows=len(front), ticks=2, alpha=.95, anchor=[RIB[0] - x, RIB[1] - y - 82], use="the Knight's climb: the ribbon in the air, a row a piece of it", source="Drawn by an image model (UB_trail)")
     cell, (x, y) = row_sheet(back, ROOT / "art/fx/layers/KNB.png")
     path = ROOT / "art/fx/layers/fx.json"
     raw = path.read_bytes()
