@@ -1,5 +1,5 @@
-"""The knockout's burst of blood (view/ko_blast.gd) from its ten drawn stages.
-python tools/art/fx/ko_burst.py <raw 1.png> ... <raw 10.png>   each square, on flat blue, flying to the right.
+"""The knockout's burst of blood (view/ko_blast.gd) from its nine drawn stages.
+python tools/art/fx/ko_burst.py <raw 1.png> ... <raw 9.png>   each square, on flat blue, flying to the right.
 Row 0 of art/fx/ko_burst.png is the blood, row 1 its few loose drops in grey, which the game gives the player's colour."""
 import sys
 import numpy as np
@@ -29,5 +29,5 @@ def cut(im):
 
 
 if __name__ == "__main__":
-    assert len(sys.argv) == 11, __doc__
+    assert len(sys.argv) == 10, __doc__
     Image.fromarray(np.hstack([cut(Image.open(f)) for f in sys.argv[1:]])).save("art/fx/ko_burst.png")

@@ -1,11 +1,11 @@
 class_name KoBlast
 extends Node2D
 ## The burst of blood every knockout ends with (the owner's pick, "The whoosh"): it shoots in from the edge, opens and is
-## flung apart in half a second. Ten drawn stages (art/fx/ko_burst.png: the blood, under it the few drops that take the
+## flung apart in half a second. Nine drawn stages (art/fx/ko_burst.png: the blood, under it the few drops that take the
 ## player's colour), started by Effects.ko_burst(). Drawn by sprites, so that the blood stands in the map's light as the
 ## fighters do. A child of Effects; it only shows what is in Effects' list. View only.
 
-const STARTS: PackedInt32Array = [0, 1, 2, 4, 6, 8, 11, 15, 20, 25]  # the frame each drawn stage comes on
+const STARTS: PackedInt32Array = [0, 1, 2, 4, 6, 9, 13, 18, 24]  # the frame each drawn stage comes on
 const LIFE := 30
 const MIDDLE := 75.0  # art px from the picture's edge to the middle of the spray, and the spray's radius
 const RADIUS := 57.0

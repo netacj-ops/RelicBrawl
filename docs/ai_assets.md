@@ -270,7 +270,7 @@ The owner: "use the pixle vfx skill for the hits and stuff". Skill: agent-sprite
 | hit_strong | `6d7a6678-f133-488b-a76a-4a928e7aef5a` |
 | shield_ring | `baf8a75a-6b5f-485b-a545-e23757e3c1a5` |
 | clank | `f56172da-63fc-4ad4-bf95-e467c47821db` |
-| ko_burst | `867cbce0-be76-4776-9317-295922682355` |
+| ko_burst (replaced on 2026-12-23, see "The new knockouts") | `867cbce0-be76-4776-9317-295922682355` |
 | land_dust | `4bcfa77c-c29b-424f-b8da-4d574e762ab5` |
 | dash_dust | `9f4268f7-465a-4ca5-8b11-a384c392ef1c` |
 
@@ -2322,7 +2322,9 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 ## The new knockouts (2026-12-23)
 
-`art/fx/ko_glass/{knight,chief,huscarl,monk}.png`, each fighter flat against the screen's glass: **AI art**, one picture each, 23 December 2026, Google Flow, Nano Banana 3 as ordered (the log does not confirm the model; `C:/RelicBrawl-work2/ko_glass_raw/`), from his own approved drawings; cut and sized by `tools/art/ko_glass.py`. The flight into the distance uses the fighters' own tumble drawings; its sounds are the game's own.
+`art/fx/ko_glass/{knight,chief,huscarl,monk}.png`, each fighter flat against the screen's glass: **AI art**, one picture each, 23 December 2026, Google Flow, Nano Banana 3 as ordered (the log does not confirm the model; `C:/RelicBrawl-work2/ko_glass_raw/`), from his own approved drawings; cut and sized by `tools/art/ko_glass.py`. The Warchief's and the Jarl's were drawn again the same day with a squashed face, the Jarl now holding his axe: Adobe Firefly, Gemini 3.1 (Nano Banana 2), 1K, raws `KO_glass_chief_face.png` and `KO_glass_jarl_face.png` in the same folder. The flight into the distance uses the fighters' own tumble drawings; its sounds are the game's own.
+
+`art/fx/ko_burst.png`, the burst of blood every knockout ends with, nine drawn stages: **AI art**, 23 December 2026, Adobe Firefly, Gemini 3.1 (Nano Banana 2), 1K, one picture a stage over a rough guide of ours; the owner's pick "The whoosh". Prompts: `redesigns/knockouts/BLAST_ORDERS.md`; raws: `C:/RelicBrawl-work2/ko_pop_raw/` P01, P02_b, P03, P04, P05_c, P07_c, P08_c, P09, P10_cut (P10 with one stray comet taken out by script); cut to the game's size and reds and packed by `tools/art/fx/ko_burst.py`. It replaces pixelfx's plasma explosion.
 
 ## The Shaolin's emote: a handstand on his staff (2026-12-23)
 

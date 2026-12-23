@@ -855,7 +855,7 @@ func test_a_ko_burst_points_back_the_way_he_came_with_drops_in_his_colour() -> v
 	var none: Array[Dictionary] = []
 	for k in 29:
 		fx.step(none)
-	assert_eq([_kinds(fx), KoBlast.stage_at(int(fx._fx[0].age))], [["ko_burst"], 9], "frame 30: its last stage")
+	assert_eq([_kinds(fx), KoBlast.stage_at(int(fx._fx[0].age))], [["ko_burst"], 8], "frame 30: its last stage")
 	fx.step(none)
 	assert_eq(_kinds(fx), [], "then gone")
 
