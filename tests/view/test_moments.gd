@@ -1,0 +1,139 @@
+extends GutTest
+## The big moments' own sounds (view/moments.gd). Their files are never in git, so silent takes stand in for them here.
+
+const NAMES := ["mood_crowd", "mood_storm", "first", "danger", "heart", "last_stock", "comeback", "double", "lead", "shield_break", "counter", "aura", "game", "count_go"]
+
+
+func before_each() -> void:
+	for name: String in NAMES:
+		var w := AudioStreamWAV.new()
+		w.data.resize(200)
+		Moments._takes[name] = [w]
+	Moments.last = ""
+
+
+func after_each() -> void:
+	Moments._takes.clear()
+
+
+func _sim(n := 2, lives := 3) -> Sim:
+	var s := Sim.new(n, 1, lives)
+	s.frame = 1000
+	return s
+
+
+## What this step's events sound: the last moment started, "" for none.
+func _step(m: Moments, sim: Sim, events: Array, stage := "swamp", confirmed := FightCamera.OFFLINE) -> String:
+	Moments.last = ""
+	var typed: Array[Dictionary] = []
+	typed.assign(events)
+	m.heard(typed, sim, stage, confirmed)
+	sim.frame += 1
+	return Moments.last
+
+
+func _ko(sim: Sim, who: int, by: int) -> Dictionary:
+	sim.fighters[who].lives -= 1
+	return {"type": "ko", "player": who, "attacker": by, "lives": sim.fighters[who].lives}
+
+
+func test_without_files_todays_sound_plays() -> void:
+	Moments._takes.clear()
+	assert_false(Moments.play("game"))
+	Sfx.ui("count_go")
+	assert_eq(Sfx.last_ui, "count_go")
+	for who in Sfx.FIGHTERS:
+		assert_false(Moments.play("win_" + who), "none is in the repository")
+
+
+func test_the_map_opens_with_its_own_air_once() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	sim.start_left = 100
+	assert_eq(_step(m, sim, [], "colosseum"), "mood_crowd")
+	assert_eq(_step(m, sim, [], "colosseum"), "")
+	m.clear()
+	m.quiet = true
+	assert_eq(_step(m, sim, []), "", "not behind the versus screen")
+	m.quiet = false
+	assert_eq(_step(m, sim, []), "mood_storm")
+
+
+func test_the_first_hit_and_one_that_may_kill() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	var hit := {"type": "hit", "attacker": 0, "target": 1, "damage": 30, "kb": 40}
+	assert_eq(_step(m, sim, [hit]), "first")
+	assert_eq(_step(m, sim, [hit]), "", "once a match")
+	hit.kb = 150
+	assert_eq(_step(m, sim, [hit]), "", "he is fresh: it will not kill")
+	sim.fighters[1].percent = 120000
+	assert_eq(_step(m, sim, [hit]), "danger")
+	assert_eq(_step(m, sim, [hit]), "", "not twice in 1.5 s")
+
+
+func test_stocks_the_last_one_a_double_and_a_comeback() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	assert_eq(_step(m, sim, [_ko(sim, 0, 1)]), "", "two left: the knockout's own sounds are enough")
+	sim.frame += 200
+	assert_eq(_step(m, sim, [_ko(sim, 0, 1)]), "last_stock")
+	sim.frame += 200
+	assert_eq(_step(m, sim, [_ko(sim, 1, 0)]), "", "still one behind")
+	sim.frame += 200
+	assert_eq(_step(m, sim, [_ko(sim, 1, 0)]), "comeback", "from two behind to level")
+	sim = _sim(4)
+	m.clear()
+	_step(m, sim, [_ko(sim, 0, 1)])
+	assert_eq(_step(m, sim, [_ko(sim, 2, 1)]), "double")
+
+
+func test_a_hurt_last_stock_beats_in_a_duel_and_the_end_is_silent() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	sim.fighters[0].lives = 1
+	assert_eq(_step(m, sim, []), "")
+	sim.fighters[0].percent = 110000
+	assert_eq(_step(m, sim, []), "heart")
+	assert_eq(_step(m, sim, []), "", "with a pause between two beats")
+	sim.frame += Moments.HEART_EVERY
+	sim.fighters[1].lives = 0
+	assert_eq(_step(m, sim, []), "", "one left")
+
+
+func test_a_new_leader_on_the_clock() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	sim.rules.mode = MatchRules.Mode.TIME
+	var ko := {"type": "ko", "player": 1, "attacker": 0, "lives": 3}
+	sim.score = PackedInt32Array([1, -1])
+	assert_eq(_step(m, sim, [ko]), "", "the first lead is no change")
+	sim.frame += 200
+	sim.score = PackedInt32Array([1, 1])
+	assert_eq(_step(m, sim, [ko]), "", "level")
+	sim.frame += 200
+	sim.score = PackedInt32Array([1, 2])
+	assert_eq(_step(m, sim, [ko]), "lead")
+
+
+func test_online_a_hit_waits_until_it_is_sure() -> void:
+	var m := Moments.new()
+	var sim := _sim()
+	var hit := {"type": "hit", "attacker": 0, "target": 1, "damage": 30, "kb": 40, "key": "a", "f": 1000}
+	assert_eq(_step(m, sim, [hit], "swamp", 999), "")
+	assert_eq(_step(m, sim, [], "swamp", 1000), "")
+	assert_eq(_step(m, sim, [], "swamp", 1001), "first")
+	m.clear()
+	assert_eq(_step(m, sim, [hit], "swamp", 999), "")
+	m.withdraw(["a"])
+	_step(m, sim, [], "swamp", 1001)
+	assert_eq(_step(m, sim, [], "swamp", 1002), "", "the guess was wrong")
+
+
+func test_every_moment_has_its_level_and_its_place() -> void:
+	for name in Moments.ORDER + Moments.DIPS:
+		assert_true(Moments.DB.has(name), name)
+	for stage in StageView.IDS:
+		assert_true(Moments.DB.has(Moments.mood(stage)), stage)
+	for db: float in Moments.DB.values():
+		assert_between(db, -14.0, 14.0)
