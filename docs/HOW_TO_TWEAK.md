@@ -49,8 +49,8 @@ A match has 2 fighters. F7 makes it 3 or 4.
 | Attack | Left mouse button (LMB) | Numpad 1 | Right face button (A on Switch, B on Xbox) |
 | Smash (the right stick) | Right mouse button (RMB), aimed with W A S D | Numpad 4, aimed with the arrows | Right stick |
 | Shield, and with a direction a dodge | Space | Numpad 3 | Either trigger, past half |
-| Special (the getup attack while lying; nothing else yet) | K | Numpad 2 | Bottom face button (B on Switch, A on Xbox) |
-| Grab (nothing yet) | I | Numpad 5 | Either bumper |
+| Special (the getup attack while lying; nothing else yet) | E, the middle mouse button (MMB) or K | Numpad 2 | Bottom face button (B on Switch, A on Xbox) |
+| Grab (nothing yet) | Q or I | Numpad 5 | Either bumper |
 | Taunt (nothing yet) | T | | D-pad |
 | Stick jump (up jumps) | on | off | on. **F9** turns it off or on for every gamepad; the screen says which |
 | Light attack (Attack never smashes) | on | off | off |

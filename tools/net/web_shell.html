@@ -122,7 +122,8 @@ const Loader = (() => {
 	const WIDE = [84, 54, 80, 72, 80, 72, 82, 72, 78, 82, 96];  // the numerals' own widths in digits.webp's 130 px cells
 	// From content/tips.json; one a visit. Keep to what the game does today.
 	const TIPS = ['Tap down in the air to fall faster.', 'A grab goes through a shield.', 'Hold a smash to charge it.',
-		'Let go of shield just before a hit to parry it.', 'You can jump once more in the air.', 'Knocked off the stage? Hold toward a ledge to catch it.'];
+		'Let go of shield just before a hit to parry it.', 'You can jump once more in the air.', 'Knocked off the stage? Hold toward a ledge to catch it.',
+		'Press E for your specials, with a direction for more. Q grabs.'];
 	const mine = TIPS[Math.floor(Math.random() * TIPS.length)];
 	const font = new Image(), link = document.getElementById('tick');
 	let written = [], failed = false, gone = false, last = performance.now(), share = 0, words = 'Downloading the game', beat = 0;

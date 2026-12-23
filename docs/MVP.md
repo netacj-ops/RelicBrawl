@@ -234,8 +234,8 @@ The gamepad follows Ultimate's default Pro Controller layout, by button position
 | Attack | The left mouse button (LMB), a light attack | Numpad 1 | The right face button (`JOY_BUTTON_B`) |
 | Smash (the right stick) | The right mouse button (RMB), aimed with W A S D | Numpad 4, aimed with the arrows | Right stick |
 | Shield | Space | Numpad 3 | The triggers, past half (`JOY_AXIS_TRIGGER_LEFT`, `JOY_AXIS_TRIGGER_RIGHT`) |
-| Special (his specials, §3.1, if he has them; the getup attack while lying) | K | Numpad 2 | The bottom face button (`JOY_BUTTON_A`) |
-| Grab | I | Numpad 5 | The bumpers (`JOY_BUTTON_LEFT_SHOULDER`, `JOY_BUTTON_RIGHT_SHOULDER`) |
+| Special (his specials, §3.1, if he has them; the getup attack while lying) | E, the middle mouse button (MMB) or K | Numpad 2 | The bottom face button (`JOY_BUTTON_A`) |
+| Grab | Q or I | Numpad 5 | The bumpers (`JOY_BUTTON_LEFT_SHOULDER`, `JOY_BUTTON_RIGHT_SHOULDER`) |
 | Taunt (does nothing yet) | T | none | D-pad, any direction |
 | Stick jump | On (the owner's W) | Off | On. F9 turns it off or on for every gamepad |
 | Light attack: Attack holds the stick at 86 | On (the owner's "Jab/Light Attack") | Off | Off |
@@ -487,7 +487,7 @@ Keyboard 1's defaults: W A S D, Space, Shift, K I T and both mouse buttons. The 
 **Key hint** (Track D, drawn with the HUD, no key of its own). Lines of small text at the top of the screen, shown through the countdown and the first 10 seconds of fighting (the menu and the stage select, which cover it, do not count) and whenever the game is paused (F2 or the pause panel). The first is player 1's controls as bound (`Bindings.hint(0)`: keyboard 1's, or his gamepad's once he holds one), so a remap changes it; the second the debug keys; a third the gamepads (who holds which, or how to join). A line too long for the screen (four long gamepad names) is drawn smaller, down to size 8. With the defaults:
 
 ```
-Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Special K   Shield/dodge Space   Grab I   Walk: hold Shift   Fast fall: tap S
+Move A D   Jump W (tap: short hop)   Attack LMB   Smash RMB + direction   Special E/MMB/K   Shield/dodge Space   Grab Q/I   Walk: hold Shift   Fast fall: tap S
 F1 boxes   F2 freeze   . step   F4 tuning   F5 reload   F7 players   F6 CPU   F9 pad stick jump   F11 full screen   Esc pause   Enter restart
 ```
 
@@ -2871,7 +2871,7 @@ The target tests, exactly. They share the KO test's set-up: 2 fighters, `Tuning.
 | | `test_one_stick_push_moves_one_tile` | Pushed past 0.6: one tile; held, with another pad's idle stick between: no more; back to the centre and pushed again: the next tile; down: the row below |
 | | `test_the_mouse_points_and_clicks` | Pointing at a tile moves the cursor there; a click on it picks it |
 | | `test_the_game_goes_menu_select_fight_rematch_and_back` | `main.tscn` with no command-line words: the menu; Local play: the stage select, and the sim waits; castle: its layers and a new fight; Esc mid-fight: the pause panel, not the stage select, and Resume; after a win, Enter: a new sim on castle; Esc: the stage select on castle; back: the menu |
-| tests/view/test_controls.gd | `test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad` | Keyboard 1: A D W S, Shift, no Jump key, LMB, RMB, Space, K I T, stick jump and light attack on. Keyboard 2: its old keys but Numpad Add for Ctrl (a browser's Ctrl with W or T closes or opens a tab), both switches off. Every player's pad: Ultimate's layout, stick jump on. Players 3 and 4: no keyboard |
+| tests/view/test_controls.gd | `test_the_defaults_are_the_owners_layout_keyboard_2_and_ultimates_pad` | Keyboard 1: A D W S, Shift, no Jump key, LMB, RMB, Space, E MMB K, Q I, T, stick jump and light attack on. Keyboard 2: its old keys but Numpad Add for Ctrl (a browser's Ctrl with W or T closes or opens a tab), both switches off. Every player's pad: Ultimate's layout, stick jump on. Players 3 and 4: no keyboard |
 | | `test_the_owners_keys_give_their_frames` | `keys_frame()` from held inputs: W = the stick up at 127 with `TAP_JUMP`; W + LMB = Attack with the stick at 86; RMB + W = an up smash with the stick at 0; RMB; Space; Shift + D at 86; LMB + D + S at 86 on both axes |
 | | `test_keyboard_2_and_the_pad_read_as_before` | Keyboard 2 and `pad_frame()` give what the old reader gave (Numpad Add for Ctrl): Numpad Add at 86, Numpad 4 aimed by the arrows (left before right), no stick jump or light attack; every pad button, both jump buttons = `JUMP_BOTH`; the right stick's larger axis, a tie up, under 64 not pushed |
 | | `test_a_pad_button_bound_to_smash_aims_with_the_left_stick` | Smash on the right stick's press: down aims and y reads 0; a small push gives no direction |
