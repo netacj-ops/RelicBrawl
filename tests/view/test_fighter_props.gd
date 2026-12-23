@@ -16,6 +16,7 @@ func before_each() -> void:
 
 
 func _show(anim: String, frame: int) -> void:
+	_props.hide_all()  # as main.gd does before every picture
 	_props.show_for(_sim.fighters[0], Vector2(400, 300), anim, _sim.fighters[0].state_frame, _who.anims[anim], frame)
 
 
@@ -160,8 +161,8 @@ func test_the_ancestor_turns_to_the_side_the_down_smash_hit() -> void:
 	assert_eq(_props.back.scale.x, float(f.facing))
 
 
-## The tossed axe in every frame his hand is empty, no third axe, streaks at the axes.
-func test_the_pieces_stay_at_his_hands_and_axes() -> void:
+## The tossed axe in every frame his hand is empty, no third axe.
+func test_the_pieces_stay_at_his_hands() -> void:
 	var f: Fighter = _sim.fighters[0]
 	f.state = S.AIR_ATTACK
 	f.move = _move("uair")
@@ -175,7 +176,40 @@ func test_the_pieces_stay_at_his_hands_and_axes() -> void:
 	assert_true(_props._arm.visible, "his ancestor hands it over in the throw")
 	_show("idle", 61)
 	assert_false(_props._arm.visible, "not to a man with both axes")
-	f.state_frame = 5
-	f.facing = -1
-	_show("sspecial", 62)
-	assert_eq(_props._lines, [Vector2(453, 243), Vector2(453, 264)] as Array[Vector2])
+
+
+## The wind and the bird go with the ball, the bounce has its ring on the floor, and all but the ring ends when he is hit.
+func test_the_wind_ball_has_its_drawings() -> void:
+	var f: Fighter = _sim.fighters[0]
+	f.state = S.SPECIAL
+	f.move = _move("sspecial")
+	for k in 57:
+		f.state_frame = k
+		_show("sspecial", 1 + k)
+		assert_true(_props._roll.all(func(n: FramePlayer) -> bool: return n.visible), "frame %d" % k)
+	assert_eq(int(_who.anims.roll_bird.len), f._now().len)
+	f.move = _move("bounce")
+	f.ground = -1
+	f.vy = -f._now().bounce
+	f.hitlag = 3
+	f.state_frame = 8
+	_show("bounce", 60)
+	assert_true(_props._ring.visible)
+	assert_eq(_props._roll.map(func(n: FramePlayer) -> bool: return n.visible), [false, true], "the bird, not the wind")
+	var at: Vector2 = _props._ring.position
+	f.hitlag = 0
+	f.vy = 0
+	f.x += 20 * Fighter.SUB
+	_show("bounce", 64)
+	assert_eq(_props._ring.position, at, "it stays where he struck the floor")
+	f.state = S.HITSTUN
+	_show("hit", 65)
+	assert_true(_props._ring.visible and not _props._roll.any(func(n: FramePlayer) -> bool: return n.visible))
+	_show("hit", 69)
+	_show("hit", 73)
+	assert_false(_props._ring.visible)
+	f.state = S.SPECIAL
+	f.move = _move("sspecial")
+	f.state_frame = 56
+	_show("sspecial", 80)
+	assert_false(_props._roll[1].visible, "it has gone from one who only falls")

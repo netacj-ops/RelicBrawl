@@ -67,8 +67,6 @@ const KICKS := {
 	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
 	"chief/dsmash": [[9, 26, "land_dust", 0], [14, -10, "dash_dust", SOFT], [20, -26, "land_dust", SOFT]],
 	"chief/getup_attack": [[18, -8, "dash_dust", SOFT]], "chief/nspecial": [[15, 14, "dash_dust", SOFT]],
-	"chief/sspecial": [[1, -3, "dash_dust", 0], [10, -3, "dash_dust", SOFT], [22, -3, "dash_dust", SOFT]],
-	"chief/chop": [[8, 17, "land_dust", 0]], "chief/stop": [[1, 8, "dash_dust", 0]], "chief/touch": [[14, -6, "dash_dust", SOFT]],
 	"chief/uspecial": [[15, 0, "launch_puff", 0]],
 	"chief/throw_f": [[12, -3, "dash_dust", SOFT]], "chief/throw_b": [[9, -6, "land_dust", SOFT]], "chief/throw_d": [[18, -5, "land_dust", SOFT]],
 	"chief/grab_dash": [[7, -4, "dash_dust", SOFT]], "chief/grab_pivot": [[7, 4, "dash_dust", SOFT]],
@@ -101,7 +99,8 @@ const CUES := {
 	"knight/nspecial": [[24, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
 	"knight/sspecial": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
 	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
-	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
+	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[3, "jump", -6.0, 0.7], [12, "jump", 0.0], [30, "jump", -5.0, 1.1]],
+	"chief/bounce": [[0, "thump", -2.0, 1.1], [0, "jump", 0.0, 0.8]], "chief/rise": [[0, "land", -3.0]], "chief/rise_hit": [[0, "land", -3.0]], "chief/rise_bounce": [[0, "land", -1.0]],
 	"chief/uspecial": [[3, "whiff_light", -8.0], [13, "grab", -6.0], [19, "whiff_heavy", -6.0, 0.7], [29, "whiff_heavy", -7.0, 0.75], [49, "throw", 0.0]],  # the dive, the grip, two wing beats, the throw
 	"chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/answer": [[10, "thump", 0.0]],
@@ -117,8 +116,8 @@ const CUES := {
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
-const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
-	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
+const SWINGS := {"chief/sspecial": ["whiff_heavy", 0.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
+	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
@@ -363,7 +362,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("grab", -8.0, int(e.player), at)
 				if int(e.player) < fighters.size():
 					_gleam(int(e.player), fighters[int(e.player)], Vector2(-40, -44), PALE)
-			"coup":  # the quiet hit: a pat and one gleam at his palm, no spark, no shake
+			"coup":  # he has earned it: a pat and one gleam where he struck
 				_play("footstool", -8.0, int(e.player), at)
 				_twinkle(int(e.player), at, PALE)
 			"counter":  # the hafts take the blow
@@ -526,8 +525,6 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var bare := false
 	if not truce and e.has("move"):  # a sword: a quiet second swish, then the bronze or the steel. No fist.
 		var by: Fighter = fighters[who] if who >= 0 and who < fighters.size() else null
-		if by != null and by.state == Fighter.State.SPECIAL and _doing(by) == "touch":
-			return  # the "coup" event shows it
 		var slot := _slash_slot(int(e.move))
 		var heavy := slot == "whiff_heavy"
 		_play(slot, (-8.0 if heavy else -1.0) - drop, who, at)
