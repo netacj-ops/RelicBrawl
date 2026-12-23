@@ -187,3 +187,18 @@ func test_the_repaired_trails_and_lengths_hold() -> void:
 		assert_eq(p.anims.hurt_low.rects, p.anims.hurt_back.rects, "hit low on the ground he bends, he does not dive")
 		assert_eq(int(p.anims.double_jump.frames), 7, "without the one drawing with the axe over his head")
 		assert_eq(int(p.anims.double_jump.len), 29)
+
+
+## Blown off the ground he is never drawn back on his feet in mid-air: the tumble takes over from hurt_heavy before that.
+func test_a_hard_blow_goes_into_the_tumble_before_he_stands_again() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f.state = S.TUMBLE
+	f.ground = -1
+	f.stun = 40
+	var blown: int = game.BLOWN[who]
+	assert_has(game.frames[0].anims.hurt_heavy.at, float(blown), "a drawing starts there: none is cut short")
+	f.state_frame = blown - 1
+	assert_eq(game._anim(0, f)[0], "hurt_heavy")
+	f.state_frame = blown
+	assert_eq(game._anim(0, f).slice(0, 2), ["tumble", 0.0], "and starts at its first drawing")

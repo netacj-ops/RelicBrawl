@@ -63,6 +63,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
+const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
 ## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
@@ -1734,7 +1735,7 @@ func _anim(i: int, f: Fighter) -> Array:
 			return [hurt if _has(i, hurt) else "hit", t, face, true]
 		S.TUMBLE:
 			if _has(i, "hurt_heavy"):
-				var heavy: int = _len(i, "hurt_heavy")
+				var heavy: int = BLOWN.get(frames[i].warrior, _len(i, "hurt_heavy"))
 				return ["hurt_heavy", t, face, true] if t < heavy else ["tumble", t - heavy, face, true]
 			return ["tumble", t, face, true]
 		S.KNOCKDOWN:  # the bound, then lying
