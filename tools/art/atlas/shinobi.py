@@ -119,6 +119,7 @@ FISTS = json.loads((HERE / "shinobi_hands.json").read_text())
 EIGHTH = 67.5                   # raw px
 OFF = {"floor": [5, 4, 3, 1.5], "out": [4, 2.8, 1.7, 0.8]}
 MIRROR = ("turn_06",)
+PINS = {"getup_roll_f": {"len": 35}, "getup_roll_b": {"len": 35}, "ledge_roll": {"len": 45}}   # as long as the sim's
 STEPS = {"walk": 3.7, "run": 10.0}   # view px of ground a drawing
 FIRST = ["idle", "walk", "run", "turn", "dash", "jump", "double_jump", "fall", "land", "crouch", "shield"]
 LATER = r"p_|win$|lose$|ko$|jab_rush$"  # loose pieces and specials: not in this build yet; jab_rush 06 is to be redrawn; turn: its rows need their sizes and 06 is drawn mirrored; win, lose and ko are kept below
@@ -685,7 +686,7 @@ def main() -> None:
 
     (OUT / "moves.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     recipe = {"fighter": "shinobi", "first": FIRST, "cut": str(cut), "moves": str(OUT / "moves.txt"), "ground": GROUND, "detail": 1, "height": TILE, "names": NAMES,
-              "stand_in": STAND_IN, "scenes": SCENES, "loops": LOOPS, "steps": STEPS, "art_source": "Drawn by an image model (docs/ai_assets.md), cut, placed and packed by tools/art/atlas/shinobi.py"}
+              "stand_in": STAND_IN, "scenes": SCENES, "loops": LOOPS, "steps": STEPS, "pins": PINS, "art_source": "Drawn by an image model (docs/ai_assets.md), cut, placed and packed by tools/art/atlas/shinobi.py"}
     (OUT / "recipe.json").write_text(json.dumps(recipe), encoding="utf-8")
     print("left out, too few drawings:", ", ".join(short))
     pack.main(OUT / "recipe.json")
