@@ -118,6 +118,13 @@ func _init() -> void:
 			_load_takes(OWN_DIR, who + "_" + slot)
 
 
+## A fighter's own takes, once his pack has arrived (view/packs.gd): at _init they were not there yet.
+func read_own(who: String) -> void:
+	for slot: String in OWN if OWN_ON else {}:
+		if not takes.has(who + "_" + slot):
+			_load_takes(OWN_DIR, who + "_" + slot)
+
+
 func _load_takes(dir: String, slot: String) -> void:
 	var a: Array = []
 	for k in TAKES:

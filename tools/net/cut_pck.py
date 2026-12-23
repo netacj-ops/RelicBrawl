@@ -5,6 +5,8 @@ already has it. tools/net/export_web.sh runs it; it opens no picture and no soun
 
     python tools/net/cut_pck.py <export folder>            cut, check, write the list into index.html, remove index.pck
     python tools/net/cut_pck.py <export folder> old        the former way: 4 MiB pieces named <pack's hash>.000 and on
+    python tools/net/cut_pck.py <export folder> first [repo]   title first: a first pack the game starts with, and one pack a
+                                                           fighter that the page fetches behind the title (view/packs.gd)
     python tools/net/cut_pck.py --check <export folder>    a finished export: every listed piece is there, whole, and they join to the pack
     python tools/net/cut_pck.py --against <older export> <export folder>   MB a player who has the older one still fetches
     python tools/net/cut_pck.py --self-test
@@ -21,7 +23,12 @@ BIG = 256 * 1024  # a file this large is a piece of its own
 MOST = 8 * 1024 * 1024  # no piece is larger (Cloudflare: 25 MiB a file)
 RUN = 64  # small files: a new piece starts at about one file in RUN, picked by that file's own content
 FILES_MOST = 5000  # pieces at most (Cloudflare: 20,000 files a Worker version on the free plan)
-LIST = re.compile(r"JSON\.parse\('(\[.*?\])'\)")
+LIST = re.compile(r"pieces: JSON\.parse\('(\[.*?\])'\)")
+LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
+# Title first. Everything is in the first pack but the fighters' own folders (art/frames/<id>/, art/fx/<id>/) and own
+# sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The maps (5 MB together) and the music stay in the
+# first pack. These few files of a fighter's folders are read as the game starts and stay in it too:
+FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
 
 
 def digest(data: bytes) -> str:
@@ -76,10 +83,11 @@ def cuts(pack: bytes) -> list[tuple[int, int]]:
     return whole
 
 
-def write_list(folder: pathlib.Path, name: str, total: int, pieces: list) -> None:
+def write_list(folder: pathlib.Path, name: str, total: int, pieces: list, later: list = []) -> None:
     page = folder / "index.html"
     text = page.read_text(encoding="utf-8")
-    for mark, value in [("@PCK_NAME@", name), ("@PCK_TOTAL@", str(total)), ("@PCK_LIST@", json.dumps(pieces, separators=(",", ":")))]:
+    for mark, value in [("@PCK_NAME@", name), ("@PCK_TOTAL@", str(total)), ("@PCK_LIST@", json.dumps(pieces, separators=(",", ":"))),
+            ("@PCK_LATER@", json.dumps(later, separators=(",", ":")))]:
         if text.count(mark) != 1:
             sys.exit("cut_pck: index.html has %d of %s, not one (is tools/net/web_shell.html the shell?)" % (text.count(mark), mark))
         text = text.replace(mark, value)
@@ -94,6 +102,120 @@ def read_list(folder: pathlib.Path) -> tuple[str, int, list]:
     if not (found and name and total):
         sys.exit("cut_pck: %s/index.html has no piece list (an export from before update 13?)" % folder)
     return name.group(1), int(total.group(1)), json.loads(found.group(1))
+
+
+def read_later(folder: pathlib.Path) -> list:
+    """The packs fetched behind the title: [[group, bytes, the pack's hash, pieces], ...]; [] for an export in one pack."""
+    found = LATER.search((folder / "index.html").read_text(encoding="utf-8"))
+    return json.loads(found.group(1)) if found else []
+
+
+def entries(pack: bytes) -> tuple[int, int, list]:
+    """A pack's file base, where its directory starts, and its files as [path bytes, start, size, md5, flags], in the
+    directory's order. Only the plain kind the web export writes (v3 or later, nothing encrypted)."""
+    version, = struct.unpack_from("<I", pack, 4)
+    flags, = struct.unpack_from("<I", pack, 20)
+    if pack[:4] != b"GDPC" or version < 3 or flags != 2:
+        sys.exit("cut_pck: this pack (version %d, flags %d) is not one this script can split: export without `first`" % (version, flags))
+    base, directory = struct.unpack_from("<QQ", pack, 24)
+    count, = struct.unpack_from("<I", pack, directory)
+    at = directory + 4
+    out = []
+    for _ in range(count):
+        length, = struct.unpack_from("<I", pack, at)
+        path = pack[at + 4:at + 4 + length]
+        at += 4 + length
+        offset, size = struct.unpack_from("<QQ", pack, at)
+        out.append([path, base + offset, size, pack[at + 16:at + 32], struct.unpack_from("<I", pack, at + 32)[0]])
+        at += 36
+    return base, directory, out
+
+
+def name_of(path: bytes) -> str:
+    return path.rstrip(b"\0").decode("utf-8").removeprefix("res://")
+
+
+def group_of(source: str, fighters: set) -> str:
+    """The pack a file of the game goes in: "" the first, or "fighter/<id>"."""
+    plain = source.removesuffix(".import")
+    if plain in FIRST_ALSO:
+        return ""
+    found = re.match(r"art/(?:frames|fx)/([a-z0-9_]+)/", plain) or re.match(r"art/sfx/own/([a-z0-9]+)_", plain)
+    if found:  # a fighter's name with a "_" in it would need its own rule for his sounds: none has one
+        return "fighter/" + found.group(1) if found.group(1) in fighters else ""
+    return ""
+
+
+def split(pack: bytes) -> dict:
+    """The pack as several: {"": the first, "fighter/<id>": ...}, each a whole pack of its own
+    with the same header, its files' bytes as they were (their padding too) and a directory of its files only."""
+    base, directory, files = entries(pack)
+    names = [name_of(f[0]) for f in files]
+    fighters = {n.split("/")[2] for n in names if re.fullmatch(r"art/frames/([a-z0-9_]+)/\1\.json", n)}
+    made = {}  # an imported file (.godot/imported/...) goes where its source goes: the .import beside the source names it
+    for f, n in zip(files, names):
+        if n.endswith(".import"):
+            for target in re.findall(r'path(?:\.\w+)?="res://([^"]+)"', pack[f[1]:f[1] + f[2]].decode("utf-8", "replace")):
+                made[target] = n
+    starts = sorted({f[1] for f in files}) + [directory]
+    after = {s: starts[k + 1] for k, s in enumerate(starts[:-1])}
+    groups: dict = {}
+    for f, n in zip(files, names):
+        groups.setdefault(group_of(made.get(n, n), fighters), []).append(f)
+    out = {}
+    for group, mine in groups.items():
+        head = bytearray(pack[:base])
+        data = bytearray()
+        listing = bytearray(struct.pack("<I", len(mine)))
+        for path, start, size, md5, flags in mine:
+            listing += struct.pack("<I", len(path)) + path + struct.pack("<QQ", len(data), size) + md5 + struct.pack("<I", flags)
+            data += pack[start:after[start]] if size else b""  # with its padding, so the next file starts as evenly as before
+        struct.pack_into("<Q", head, 32, base + len(data))
+        out[group] = bytes(head + data + listing)
+        back = entries(out[group])  # read back as the engine would: every file's bytes are the ones it had
+        assert all(out[group][b[1]:b[1] + b[2]] == pack[m[1]:m[1] + m[2]] for b, m in zip(back[2], mine)), group
+    assert sum(len(v) for v in groups.values()) == len(files) and "" in out
+    return out
+
+
+def check_sources(repo: pathlib.Path, pack: bytes) -> None:
+    """No script, scene or theme may name by its full path (a preload) a file that is not in the first pack."""
+    _, _, files = entries(pack)
+    fighters = {m.group(1) for m in (re.fullmatch(r"art/frames/([a-z0-9_]+)/\1\.json", name_of(f[0])) for f in files) if m}
+    bad = []
+    for kind in ["*.gd", "*.tscn", "*.tres"]:
+        for file in list(repo.glob("view/**/" + kind)) + list(repo.glob("core/**/" + kind)) + list(repo.glob("net/**/" + kind)) + list(repo.glob("art/ui/**/" + kind)):
+            for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
+                for path in re.findall(r'(?:preload\(|path=|static var[^"]*)"res://(art/[^"%]+\.[a-z0-9]+)"', line):
+                    if group_of(path, fighters):
+                        bad.append("%s names %s, which is in %s" % (file, path, group_of(path, fighters)))
+    if bad:
+        sys.exit("cut_pck: read as the game starts but not in the first pack (add to FIRST_ALSO):\n  " + "\n  ".join(bad))
+
+
+def cut_first(folder: pathlib.Path, repo: pathlib.Path | None) -> None:
+    pack = (folder / "index.pck").read_bytes()
+    if repo is not None:
+        check_sources(repo, pack)
+    packs = split(pack)
+    (folder / "pck").mkdir()
+
+    def pieces_of(data: bytes) -> list:
+        out = []
+        for a, b in cuts(data):
+            part = data[a:b]
+            (folder / "pck" / digest(part)[:32]).write_bytes(part)
+            out.append([digest(part)[:32], len(part), digest(part)[:32]])
+        return out
+
+    first = packs.pop("")
+    # the small ones first: three fighters can be picked within seconds; the game moves the one wanted to the front
+    later = [[group, len(data), digest(data)[:16], pieces_of(data)] for group, data in sorted(packs.items(), key=lambda p: len(p[1]))]
+    write_list(folder, digest(first)[:16], len(first), pieces_of(first), later)
+    check(folder, first)
+    (folder / "index.pck").unlink()
+    print("cut_pck: title first: the first pack %.1f MB, then %d packs, %.1f MB (largest %s %.1f MB)" % (len(first) / 1e6, len(later),
+        sum(p[1] for p in later) / 1e6, max(later, key=lambda p: p[1])[0], max(p[1] for p in later) / 1e6))
 
 
 def cut(folder: pathlib.Path, old: bool) -> None:
@@ -134,7 +256,16 @@ def check(folder: pathlib.Path, pack: bytes | None = None) -> None:
             sys.exit("cut_pck: piece %s is %d bytes, over %d" % (file, length, MOST))
         joined.update(part)
         size += length
-    extra = {p.name for p in (folder / "pck").iterdir()} - {p[0] for p in pieces}
+    listed = {p[0] for p in pieces}
+    for group, length, whole, parts in read_later(folder):
+        data = b"".join((folder / "pck" / p[0]).read_bytes() for p in parts)
+        if len(data) != length or digest(data)[:16] != whole or any(digest((folder / "pck" / p[0]).read_bytes())[:32] != p[2] or p[1] > MOST for p in parts):
+            sys.exit("cut_pck: the pieces of %s are not what the page lists" % group)
+        entries(data)  # it reads as a pack
+        listed |= {p[0] for p in parts}
+        if not re.fullmatch(r"[a-z]+/[a-z0-9_]+", group):
+            sys.exit("cut_pck: a pack named %r" % group)
+    extra = {p.name for p in (folder / "pck").iterdir()} - listed
     if extra:
         sys.exit("cut_pck: files in pck/ the page does not list: %s" % ", ".join(sorted(extra)[:5]))
     if size != total or joined.hexdigest()[:16] != name or (pack is not None and joined.hexdigest() != digest(pack)):
@@ -144,8 +275,10 @@ def check(folder: pathlib.Path, pack: bytes | None = None) -> None:
 
 
 def against(older: pathlib.Path, folder: pathlib.Path) -> None:
-    had = {p[2] for p in read_list(older)[2]}
+    had = {p[2] for p in read_list(older)[2]} | {p[2] for g in read_later(older) for p in g[3]}
     _, total, pieces = read_list(folder)
+    pieces = pieces + [p for g in read_later(folder) for p in g[3]]
+    total += sum(g[1] for g in read_later(folder))
     fetch = sum(p[1] for p in pieces if p[2] not in had)
     print("cut_pck: of %.1f MB a player who has %s fetches %.1f MB (%d of %d pieces)" % (total / 1e6, older, fetch / 1e6, sum(p[2] not in had for p in pieces), len(pieces)))
 
@@ -176,6 +309,30 @@ def self_test() -> None:
     names_a = {digest(a[x:y]) for x, y in cuts(a)}
     kept = sum(y - x for x, y in cuts(b) if digest(b[x:y]) in names_a)
     assert kept > 0.95 * len(b), "one small file more must leave nearly every piece as it was: %d of %d" % (kept, len(b))
+    # title first: a pack as the web export writes it (v3: the directory at the end, 32-byte padding)
+    named = {"view/main.gdc": b"code", "art/frames/chief/chief.json": b"{}", "art/frames/chief/sheet_0.png.import": b'path="res://.godot/imported/sheet_0.png-ab.ctex"',
+        ".godot/imported/sheet_0.png-ab.ctex": content(1, 5000), "art/sfx/own/chief_hit_0.wav.import": b'path="res://.godot/imported/chief_hit_0.wav-cd.sample"',
+        ".godot/imported/chief_hit_0.wav-cd.sample": content(2, 700), "art/frames/monk/monk.json": b"{}", "art/fx/monk/aura.png.import": b'path="res://.godot/imported/aura.png-ef.ctex"',
+        ".godot/imported/aura.png-ef.ctex": content(3, 900), "art/stages/quay/far.png.import": b'path="res://.godot/imported/far.png-01.ctex"',
+        ".godot/imported/far.png-01.ctex": content(4, 3000), "art/stages/quay/stage.json": b"{}", "art/stages/causeway/rain.png.import": b'path="res://.godot/imported/rain.png-02.ctex"',
+        ".godot/imported/rain.png-02.ctex": content(5, 100), "art/ui/empty.txt": b""}
+    data = b""
+    listing = struct.pack("<I", len(named))
+    for path, body in named.items():
+        raw = path.encode() + bytes(-len(path) % 4)
+        listing += struct.pack("<I", len(raw)) + raw + struct.pack("<QQ", len(data), len(body)) + hashlib.md5(body).digest() + struct.pack("<I", 0)
+        data += body + bytes(-len(body) % 32)
+    whole = b"GDPC" + struct.pack("<5I", 3, 4, 7, 2, 2) + struct.pack("<QQ", 112, 112 + len(data)) + bytes(72) + data + listing
+    packs = split(whole)
+    where = {name_of(f[0]): group for group, made in packs.items() for f in entries(made)[2]}
+    assert set(packs) == {"", "fighter/chief", "fighter/monk"}, set(packs)
+    assert where[".godot/imported/sheet_0.png-ab.ctex"] == where["art/frames/chief/sheet_0.png.import"] == where[".godot/imported/chief_hit_0.wav-cd.sample"] == "fighter/chief"
+    assert where[".godot/imported/aura.png-ef.ctex"] == where["art/stages/quay/stage.json"] == where[".godot/imported/rain.png-02.ctex"] == where["view/main.gdc"] == ""
+    assert where[".godot/imported/far.png-01.ctex"] == "" and where["art/frames/monk/monk.json"] == "fighter/monk"
+    for made in packs.values():
+        for path, start, size, md5, _ in entries(made)[2]:
+            assert made[start:start + size] == named[name_of(path)] and hashlib.md5(made[start:start + size]).digest() == md5
+    assert sum(len(entries(made)[2]) for made in packs.values()) == len(named)
     print("cut_pck: self-test passed")
 
 
@@ -188,6 +345,8 @@ if __name__ == "__main__":
         print("cut_pck: %s is whole" % args[1])
     elif args[:1] == ["--against"] and len(args) == 3:
         against(pathlib.Path(args[1]), pathlib.Path(args[2]))
+    elif len(args) in (2, 3) and not args[0].startswith("-") and args[1] == "first":
+        cut_first(pathlib.Path(args[0]), pathlib.Path(args[2]) if len(args) == 3 else None)
     elif len(args) in (1, 2) and not args[0].startswith("-") and args[1:] in ([], ["old"]):
         cut(pathlib.Path(args[0]), args[1:] == ["old"])
     else:
