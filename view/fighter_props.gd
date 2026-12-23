@@ -161,7 +161,6 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 	var t := 0
 	var way: int = f.facing
 	var ahead := 0
-	var shows: float = FADE_IN[mini(_in / 2, 3)]
 	mist = false
 	if f.state == Fighter.State.ATTACK and f.ghost == 1 and REPEATS.has(anim.trim_suffix("_charge")):
 		drawn = REPEATS[anim.trim_suffix("_charge")][0]
@@ -178,9 +177,7 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		t = _clock
 	elif anim == "answer":
 		drawn = "anc_answer"
-		t = f.state_frame - BLOW[0] + BLOW[1] if f.state_frame >= BLOW[0] else mini(_in, BLOW[1] - 1)
 		ahead = AHEAD
-		shows = SHAPING[mini(t / 3, 3)]
 	elif anim == "taunt" and f.state_frame >= NOD_AT:
 		drawn = "anc_nod"
 		t = f.state_frame - NOD_AT
@@ -191,6 +188,10 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		mist = _in == 0
 		_in += maxi(steps, int(_in == 0))
 		_out = STEP_OUT
+		var shows: float = FADE_IN[mini(_in / 2, 3)]
+		if drawn == "anc_answer":
+			t = f.state_frame - BLOW[0] + BLOW[1] if f.state_frame >= BLOW[0] else mini(_in, BLOW[1]) - 1
+			shows = SHAPING[mini(t / 3, 3)]
 		_put(back, drawn, t, at + Vector2(ahead * way, 0), way, shows)
 		var swung: int = f.state_frame - ARC_FROM
 		if drawn == "anc_answer" and swung >= 0 and swung < int(_arc.anims.anc_arc.len):
