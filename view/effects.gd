@@ -97,8 +97,8 @@ const CUES := {
 	"knight/nspecial": [[24, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
 	"knight/sspecial": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
 	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
-	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[3, "jump", -6.0, 0.7], [12, "jump", 0.0], [30, "jump", -5.0, 1.1]],
-	"chief/bounce": [[0, "thump", -2.0, 1.1], [0, "jump", 0.0, 0.8]], "chief/rise": [[0, "land", -3.0]], "chief/rise_hit": [[0, "land", -3.0]], "chief/rise_bounce": [[0, "land", -1.0]],
+	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "jump", -6.0, 0.7], [6, "jump", 0.0], [20, "jump", -5.0, 1.1]],
+	"chief/bounce": [[0, "thump", -2.0, 1.1], [0, "jump", 0.0, 0.8]], "chief/rise": [[0, "land", -3.0]], "chief/rise_hit": [[0, "land", -3.0]], "chief/rise_block": [[0, "land", -1.0]],
 	"chief/uspecial": [[3, "whiff_light", -8.0], [13, "grab", -6.0], [19, "whiff_heavy", -6.0, 0.7], [29, "whiff_heavy", -7.0, 0.75], [49, "throw", 0.0]],  # the dive, the grip, two wing beats, the throw
 	"chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/answer": [[10, "thump", 0.0]],
