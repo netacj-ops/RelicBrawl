@@ -89,6 +89,15 @@ def drift():
     return cells
 
 
+def veil(o):
+    """A thin haze round the threads, in two steps, so they are smoke and not string."""
+    near = nd.gaussian_filter((o[..., 3] > 0).astype(float), 1.6)
+    out = np.zeros_like(o)
+    out[near > .1] = [*SMOKE[1], 60]
+    out[near > .22] = [*SMOKE[1], 115]
+    return np.where(o[..., 3:] > 0, o, out)
+
+
 def main():
     man = json.loads((OUT / "fx.json").read_text(encoding="utf-8"))
     for name, (file, boxes, high, turn, floor) in ROWS.items():
@@ -107,14 +116,14 @@ def main():
         h, w = (max(c.shape[i] for c in cells) for i in (0, 1))
         out = []
         for c in cells:
-            o = np.zeros((h + 2, w + 2, 4), "uint8")
+            o = np.zeros((h + 6, w + 6, 4), "uint8")
             y = h - c.shape[0] if floor else (h - c.shape[0]) // 2
             x = w - c.shape[1] if turn else (w - c.shape[1]) // 2
-            o[y + 1:y + 1 + c.shape[0], x + 1:x + 1 + c.shape[1]] = c
-            out.append(o)
-        man["fx"][name] = sheet(name, out, w if turn else w // 2 + 1, h if floor else h // 2 + 1)
-    cells = drift()
-    man["fx"]["sm_drift"] = sheet("sm_drift", cells, cells[0].shape[1] // 2, len(cells[0]) - 1)
+            o[y + 3:y + 3 + c.shape[0], x + 3:x + 3 + c.shape[1]] = c
+            out.append(veil(o))
+        man["fx"][name] = sheet(name, out, w + 2 if turn else w // 2 + 3, h + 2 if floor else h // 2 + 3)
+    cells = [veil(np.pad(c, ((2, 2), (2, 2), (0, 0)))) for c in drift()]
+    man["fx"]["sm_drift"] = sheet("sm_drift", cells, cells[0].shape[1] // 2, len(cells[0]) - 3)
     with open(OUT / "fx.json", "w", newline="\n") as o:
         json.dump(man, o, indent=1)
         o.write("\n")
