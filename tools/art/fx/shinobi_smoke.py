@@ -7,6 +7,7 @@ import pathlib
 import sys
 
 import numpy as np
+from PIL import Image
 from scipy import ndimage as nd
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -23,7 +24,8 @@ ROWS = {
     "sm_puff": ("W2_run_wisps", [(480, 0, 900, 384), (900, 0, W, 384), (0, 384, 480, H), (480, 384, 900, H)], 10, 0, False),
     "sm_fall": ("A5_fall_wisps", [(0, 0, 340, H), (340, 0, 690, H), (690, 0, 1030, H), (1030, 0, W, H)], 34, 0, True),
     "sm_land": ("A6_landing", [(0, 0, 540, 330), (580, 0, W, 330), (0, 345, 480, 735)], 17, 0, True),
-    "sm_dodge": ("A7_dodge", [(450, 0, 880, 384), (880, 0, W, 384), (0, 384, 460, H), (460, 384, 900, H), (900, 384, W, H)], 34, 0, False),
+    "sm_dash": ("W3_dash_wisps", [(60, 40, 300, 340), (340, 40, 780, 340), (800, 40, 1290, 340), (60, 420, 660, 700), (720, 420, 900, 700)], 20, 0, False),
+    "sm_dodge": ("W7_dodge_wisps_white", [(100, 40, 360, 356), (540, 40, 880, 356), (1000, 20, 1300, 356), (80, 460, 370, 712), (550, 460, 800, 700)], 31, 0, True),
 }
 
 
@@ -47,9 +49,20 @@ def thin(c):
 
 
 def drawn(c):
-    """Ordered thin already (W2 and on): as it is, its red squares grey, half see-through in the rules."""
-    c[(c[..., 0].astype(int) - c[..., 2] > 25) & (c[..., 3] > 0), :3] = SMOKE[1]
+    """Ordered thin already (W2 and on): only its shades, to be seen on a light map as on a dark one, and its red squares grey."""
+    light = c[..., :3].astype(int).min(-1)
+    light[c[..., 0].astype(int) - c[..., 2] > 25] = 130
+    c[..., :3] = SMOKE[np.digitize(light, (135, 172))]
+    c[c[..., 3] == 0] = 0
     return c
+
+
+def white(file, box):
+    """As cutout(), from a white ground."""
+    a = np.asarray(Image.open(file).convert("RGB").crop(box)).astype(float)
+    on = a.min(-1) < 200
+    ys, xs = np.nonzero(on)
+    return np.dstack([a, on * 255])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def main():
@@ -57,7 +70,9 @@ def main():
     for name, (file, boxes, high, turn, floor) in ROWS.items():
         cuts = []
         for l, t, r, b in boxes:
-            c = cutout(RAW + file + ".png", (l, t, r, b))
+            c = (white if "white" in file else cutout)(RAW + file + ".png", (l, t, r, b))
+            if "dash" in file:                              # the threads spread away from him
+                c = c[:, ::-1]
             if "smoulder" in file:                          # without the line it stands on
                 c = c[:-8]
             cuts.append(np.rot90(c, turn // 90))

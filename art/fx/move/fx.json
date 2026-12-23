@@ -516,12 +516,12 @@
   "sm_dodge": {
    "file": "sm_dodge.png",
    "anchor": [
-    24,
-    18
+    15,
+    31
    ],
    "cell": [
-    53,
-    35
+    30,
+    33
    ],
    "frames": 5,
    "rows": 1
@@ -537,6 +537,19 @@
     12
    ],
    "frames": 4,
+   "rows": 1
+  },
+  "sm_dash": {
+   "file": "sm_dash.png",
+   "anchor": [
+    26,
+    11
+   ],
+   "cell": [
+    53,
+    22
+   ],
+   "frames": 5,
    "rows": 1
   }
  }

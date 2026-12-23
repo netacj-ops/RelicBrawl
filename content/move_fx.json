@@ -64,7 +64,7 @@
   "shinobi/dash": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -36], "strength": [0.6, 0.6, 0.51, 0.36]},
    {"sheet": "sm_puff", "strew": 60, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -8], "strength": [0.5, 0.5, 0.425, 0.3]},
-   {"sheet": "sm_heel", "from": 1, "ticks": [0, 3, 6, 9, 13], "at": [-10, 0], "strength": [0.6, 0.5, 0.4, 0.25], "floor": true}
+   {"sheet": "sm_dash", "from": 1, "ticks": [0, 2, 5, 8, 11, 14], "at": [-16, -12], "strength": [0.6, 0.6, 0.55, 0.4, 0.3]}
   ],
   "shinobi/run": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -36], "strength": [0.6, 0.6, 0.51, 0.36]},
@@ -74,7 +74,7 @@
   "shinobi/turn_dash": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -36], "strength": [0.6, 0.6, 0.51, 0.36]},
    {"sheet": "sm_puff", "strew": 60, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -8], "strength": [0.5, 0.5, 0.425, 0.3]},
-   {"sheet": "sm_heel", "from": 1, "ticks": [0, 3, 6, 9, 13], "at": [-10, 0], "strength": [0.6, 0.5, 0.4, 0.25], "floor": true}
+   {"sheet": "sm_dash", "from": 1, "ticks": [0, 2, 5, 8, 11, 14], "at": [-16, -12], "strength": [0.6, 0.6, 0.55, 0.4, 0.3]}
   ],
   "shinobi/run_turn": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -10], "strength": [0.5, 0.5, 0.425, 0.3]}
@@ -99,26 +99,26 @@
    {"sheet": "px_grit", "from": 1, "ticks": [0, 3, 7, 12, 18, 24], "at": [0, 0], "floor": true, "tint": true, "strength": [0.8, 0.8, 0.7, 0.6, 0.4]}
   ],
   "shinobi/spot_dodge": [
-   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -30], "strength": [0.45, 0.45, 0.4, 0.3, 0.2]}
+   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, 0], "strength": [0.6, 0.6, 0.5, 0.4, 0.3]}
   ],
   "shinobi/roll_f": [
-   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -30], "strength": [0.45, 0.45, 0.4, 0.3, 0.2]},
+   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, 0], "strength": [0.6, 0.6, 0.5, 0.4, 0.3]},
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -12], "strength": [0.5, 0.5, 0.425, 0.3]}
   ],
   "shinobi/roll_b": [
-   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -30], "strength": [0.45, 0.45, 0.4, 0.3, 0.2]},
+   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, 0], "strength": [0.6, 0.6, 0.5, 0.4, 0.3]},
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -12], "strength": [0.5, 0.5, 0.425, 0.3]}
   ],
   "shinobi/getup_roll_f": [
-   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -30], "strength": [0.45, 0.45, 0.4, 0.3, 0.2]},
+   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, 0], "strength": [0.6, 0.6, 0.5, 0.4, 0.3]},
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -12], "strength": [0.5, 0.5, 0.425, 0.3]}
   ],
   "shinobi/getup_roll_b": [
-   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -30], "strength": [0.45, 0.45, 0.4, 0.3, 0.2]},
+   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, 0], "strength": [0.6, 0.6, 0.5, 0.4, 0.3]},
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -12], "strength": [0.5, 0.5, 0.425, 0.3]}
   ],
   "shinobi/air_dodge": [
-   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -30], "strength": [0.45, 0.45, 0.4, 0.3, 0.2]},
+   {"sheet": "sm_dodge", "from": 2, "ticks": [0, 3, 6, 9, 12, 15], "at": [0, -12], "strength": [0.6, 0.6, 0.5, 0.4, 0.3]},
    {"sheet": "px_embers", "from": 0, "loop": true, "ticks": [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36], "at": [-6, 0], "strength": [0, 0.7, 0.7, 0, 0, 0, 0, 0, 0.7, 0, 0, 0]}
   ],
   "shinobi/dash_attack": [
