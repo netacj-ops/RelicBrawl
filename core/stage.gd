@@ -1,7 +1,7 @@
 class_name Stage
 extends RefCounted
 ## The stage's layout (MVP §1.3, §4.7): a solid main platform with a ledge at each top corner and no thin platforms
-## (the owner's pick), blast zones just off the fixed 480 x 270 screen. All in sub-pixels. Every stage in
+## (the owner's pick), blast zones well off the camera's widest view (view/fight_camera.gd). All in sub-pixels. Every stage in
 ## view/stage_view.gd's IDS has this layout, at the middle of its painted deck (DECKS), but the causeway: its floor runs from screen edge to
 ## screen edge and its ends are no ledges, a walk-off (MVP §1.3). Its art/stages/<id>/stage.json `geometry` matches (tests/view/test_stages.gd).
 
@@ -18,10 +18,10 @@ var floor_bottom: int = 240 * SUB
 ## (MVP §1.3); the platform tests add the old three (tests/core/stage_fixture.gd).
 var platforms: Array[Vector3i] = []  # products in plain int, never inside a Vector3i (MVP §13)
 # The M2 KO % test tunes these so side and top KOs come at similar % (PLAN §3.4).
-var blast_left: int = -60 * SUB
-var blast_right: int = 540 * SUB
-var blast_top: int = -70 * SUB
-var blast_bottom: int = 330 * SUB
+var blast_left: int = -100 * SUB
+var blast_right: int = 580 * SUB
+var blast_top: int = -100 * SUB
+var blast_bottom: int = 360 * SUB
 var spawns_px: Array[Vector2i] = [Vector2i(150, 200), Vector2i(330, 200), Vector2i(210, 200), Vector2i(270, 200)]
 var respawns_px: Array[Vector2i] = [Vector2i(150, 76), Vector2i(330, 76), Vector2i(215, 76), Vector2i(265, 76)]  # 76: his head, tag and a margin fit under the top (the visual audit)
 ## The main platform's ends are no ledges: a walk goes off them, none is grabbed, and the side blast lines move out
