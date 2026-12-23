@@ -535,3 +535,15 @@ func test_a_move_layer_switched_off_is_as_if_it_were_not_there() -> void:
 		assert_eq(layers.layers.rules.moves[m].size(), raw.moves[m].filter(func(r: Dictionary) -> bool: return not r.get("off", false)).size(), m)
 		if not raw.moves[m].any(func(r: Dictionary) -> bool: return not r.get("off", false)):
 			assert_false(layers.layers.has_own(m), m)
+
+
+func test_a_won_match_lets_the_layer_run_out() -> void:
+	var names := PackedStringArray(["knight", "huscarl"])
+	var fx := _effects(names)
+	var sim := _sim(names)
+	_do(sim.fighters[0], "fsmash", 34)  # he stays on this frame: the sim has stopped
+	fx.step(NONE, sim.fighters, 1)
+	assert_eq(_own(fx), ["E02"])
+	fx.over = 6
+	fx.step(NONE, sim.fighters, 7)
+	assert_eq(_own(fx), [])

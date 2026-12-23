@@ -111,6 +111,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
 var birds := BirdView.new()
 var camera := FightCamera.new()
@@ -304,6 +305,11 @@ func _ready() -> void:
 	ko_show.fx = effects
 	ko_show.camera = camera
 	add_child(ko_show)
+	Finisher.load_saved()
+	finisher.fx = effects
+	camera.show = finisher
+	hud.gone = finisher.has
+	add_child(finisher)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
 	hud.raised = _raised
@@ -1083,6 +1089,7 @@ func _reset_view() -> void:
 	ko_show.clear()
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
+	finisher.clear()
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
@@ -1268,6 +1275,7 @@ func _physics_process(_delta: float) -> void:
 	for i in MAX_PLAYERS:
 		_place(i)
 	ko_show.place(sim)
+	finisher.place(sim)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
 	var bots: Array[bool] = []
@@ -1302,7 +1310,7 @@ func _physics_process(_delta: float) -> void:
 func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
-	hud.game_age = sim.frame - _won_at if won else -1
+	hud.game_age = maxi(sim.frame - _won_at - finisher.wait(_won_at), 0) if won else -1
 	var aside: bool = chooser != null and (net != null or solo != "")  # the fighter select over the results, which wait behind it
 	var decider: bool = won and _ties()
 	if decider:
@@ -1312,7 +1320,7 @@ func _show_results() -> void:
 					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
 		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
-	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip):
+	if won and results == null and (sim.frame - _won_at >= RESULTS_AT + finisher.wait(_won_at) or _skip):
 		if decider and (net != null or not _screen_open()):  # online the match runs on under F8's screen, and the others wait
 			_start_decider()
 		elif not decider and not _screen_open():
@@ -1512,20 +1520,19 @@ func _after_step() -> void:
 		_won_at = sim.frame
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
+	finisher.step(events, sim, FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed(), _state_of, _dress)
 	KoShow.tag(events, sim)
 	effects.stage = sim.stage
 	effects.ground = stage_id  # what its floor raises
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
+	effects.over = sim.frame - _won_at if _won_at >= 0 else 0
 	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
 	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
-	ko_show.heard(events, sim, func(i: int, drawn: FramePlayer) -> void:  # dressed as fighter i is
-		drawn.set_light(StageView.info(stage_id).get("light", {}))
-		drawn.set_alt(alt_swap(i))
-		drawn.modulate = Color.WHITE if not alt_swap(i).is_empty() else alt_tint(i))
+	ko_show.heard(events, sim, _dress)
 	for e in birds.step(sim, events):
 		if BirdView.on:
 			effects._play("footstool", -8.0, int(e.player), e.at, 1.5)  # shortcut: the footstool's puff stands in until there is a feather sound
@@ -1539,6 +1546,20 @@ func _after_step() -> void:
 	_look(shake)
 	for i in count:
 		_advance_phase(i)
+
+
+## Gives a drawing of fighter i the map's light and the colours that fighter wears.
+func _dress(i: int, drawn: FramePlayer) -> void:
+	drawn.set_light(StageView.info(stage_id).get("light", {}))
+	drawn.set_alt(alt_swap(i))
+	drawn.modulate = Color.WHITE if not alt_swap(i).is_empty() else alt_tint(i)
+
+
+## The saved state frame k started from; online one of the last few, [] for an older one.
+func _state_of(k: int) -> PackedInt64Array:
+	if k == sim.frame:
+		return sim.save_state()
+	return net.session._states[k % Rollback.RING] if net != null and net.session != null and k > sim.frame - Rollback.RING else PackedInt64Array()
 
 
 ## The gamepads in the hands of whoever plays fighter i himself, for the rumble (view/rumble.gd): his seat's pad;
@@ -1557,8 +1578,13 @@ func _pads_of(i: int) -> Array:
 ## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
 func _look(shake := Vector2.ZERO) -> void:
 	var t: Transform2D = camera.transform()
-	scale = t.get_scale() / VIEW_SCALE
-	position = t.origin + shake
+	var lean: float = finisher.tilt(sim)
+	var fill: float = 1.0 + absf(lean) * 1.9  # the leaning picture still covers the screen's corners
+	var mid := FightCamera.VIEW / 2.0
+	shake += finisher.jerk(sim) * t.get_scale()
+	scale = t.get_scale() / VIEW_SCALE * fill
+	rotation = lean
+	position = mid + ((t.origin - mid) * fill).rotated(lean) + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
 	birds.modulate = stage.modulate
@@ -1664,7 +1690,10 @@ func _anim(i: int, f: Fighter) -> Array:
 		_states[i] = Vector2i(f.state, _states[i].x)
 	if f.state != S.AIR:
 		_air_anim[i] = ""
-	if sim.winner() == i and (not Poses.GROUNDED_VICTORY or f.ground >= 0 or f.state == S.RESPAWN):
+	var swing: int = finisher.swing(i, sim)
+	if swing >= 0:
+		t += swing
+	elif sim.winner() == i and (not Poses.GROUNDED_VICTORY or f.ground >= 0 or f.state == S.RESPAWN):
 		return ["victory", float(sim.frame - _won_at), face, false]  # a winner in the air keeps his own drawing: he does not stand on nothing
 	if sim.start_left == 0 and sim.frame < Sim.START_COUNT:
 		_entrance = false  # the countdown was taken away after the reset (tests do): no entrance without one
@@ -1919,6 +1948,11 @@ func _touch(f: Fighter) -> float:
 func _place(i: int) -> void:
 	var drawn: FramePlayer = frames[i]
 	var doll: Doll = dolls[i].doll
+	if finisher.holds(i, sim):
+		if sim.fighters[i].state == S.OUT and _has(i, "hurt_heavy"):  # out of HP: the sim has no freeze for it
+			drawn.play("hurt_heavy", 0, false, false)
+		drawn.visible = true
+		return
 	drawn.visible = false
 	doll.visible = false
 	if props[i] != null:
@@ -1926,6 +1960,8 @@ func _place(i: int) -> void:
 	if i >= count:
 		return
 	var f: Fighter = sim.fighters[i]
+	if finisher.has(i):
+		return
 	var won: bool = sim.winner() == i  # the fight stopped on its last KO: his fields are frozen, his victory is not (MVP §8.6)
 	if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 		return
@@ -1951,7 +1987,7 @@ func _place(i: int) -> void:
 		deep = float(CARRY.stuck.get(_who(i), {}).get("sink", 0.0))
 		pos += Vector2(0.5 if _stun_was[i] - f.stun > 10 else 0.0, deep)  # each press shakes him a px
 	_stun_was[i] = f.stun
-	pos *= VIEW_SCALE
+	pos = pos * VIEW_SCALE + finisher.tremble(i)
 	if _drawn(i, anim) and frames[i].anims[anim].has("corner"):
 		pos = _at_corner(f, frames[i].anims[anim].corner, float(a[1]), pos)
 	if a[3]:
@@ -1974,6 +2010,7 @@ func _place(i: int) -> void:
 				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
 		drawn.set_sunk(deep * VIEW_SCALE)
+		drawn.set_blood(finisher.stained(i))
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
@@ -2286,6 +2323,8 @@ func _draw() -> void:
 		var f: Fighter = sim.fighters[i]
 		var won: bool = sim.winner() == i  # as in _place(): the winner stands at his point
 		if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
+			continue
+		if finisher.has(i) and not finisher.holds(i, sim):  # in pieces, while the sim's own flies on
 			continue
 		if f.state == S.HELD and not _carried(i, f).is_empty():  # overhead: his mark would hang in the air
 			continue

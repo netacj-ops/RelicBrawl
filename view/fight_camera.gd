@@ -17,6 +17,7 @@ const FINISH_OUT := 0.3  # the same after the finish's close-up, while its look 
 const CATCH_UP := 12.0  # world px an edge may move in a frame to keep a BODY in view, so never a cut (ours)
 const FINISH_CLOSE_UP := true  # false: no close-up on the finishing blow (the one switch for its sample)
 const FINISH_ZOOM := 2.2  # 240 px wide: the finishing blow's close-up shows FRAME's size / this, round its victim: whole art pixels (ours)
+const AFTER_ZOOM := 1.5  # the finishing blow's pieces landing, until the results
 const FINISH_IN := 8  # frames the close-up takes to come in, eased (VFX_KO_SPEC_v2 §4.2)
 const FINISH_DIM := 0.30  # the stage's dim under the finish, Tempest.INK's share; 0.0: no dim (its one switch)
 const DIM_IN := 4  # frames the dim takes to come in, and to go
@@ -28,6 +29,7 @@ var span := FRAME  # world px the view may show: FRAME, wider on a stage whose a
 var confirmed := OFFLINE  # online, the session's last frame every peer's input is known for (main.gd sets it)
 var dim := 0.0  # the stage's dim now, 0 to FINISH_DIM: main.gd darkens the stage layer by it, under fighters and effects
 var home := Rect2()  # the view the pause camera (wander()) left; the next follow() or reset() goes back to it. No area: none
+var show: Finisher  # set by main.gd: the finishing blow's place is framed, not the fighter who flies on unseen
 var _finish_seen := -1  # the finish_frame whose close-up is coming in, and where and when it started
 var _finish_from := FRAME
 var _finish_age := 0
@@ -50,6 +52,8 @@ func follow(sim: Sim) -> void:
 		home = Rect2()
 	var look := finish_shown(sim, confirmed)
 	dim = move_toward(dim, FINISH_DIM if look else 0.0, FINISH_DIM / (DIM_IN if look else DIM_OUT) + 0.0001)  # a hair over: float sums land on 0 on time
+	if show != null:
+		dim = maxf(dim, show.dark(sim))
 	if finishing(sim, confirmed):  # both fighters are still, so the close-up cuts no one off
 		if _finish_seen != sim.finish_frame:
 			_finish_seen = sim.finish_frame
@@ -62,11 +66,11 @@ func follow(sim: Sim) -> void:
 		view = Rect2(_finish_from.position.lerp(to.position, k), _finish_from.size.lerp(to.size, k))
 		return
 	var goal := framing(sim)
-	var rate: float = FINISH_OUT if look else FOLLOW
+	var rate: float = FINISH_OUT if look else FOLLOW * 2.0 if show != null and show.middle() != Vector2.INF else FOLLOW
 	view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
 	var held := view
 	for i in sim.fighters.size():
-		if _shown(sim, i):
+		if _shown(sim, i) and not (show != null and show.has(i)):
 			var lift: float = _lift(sim, i)
 			var body := Rect2(_centre(sim, i) - Vector2(0, lift) + BODY.position, BODY.size)
 			if lift > 0.0:  # a respawn platform: his tag and its margin too (the visual audit: the crest was cut)
@@ -163,8 +167,15 @@ class Look extends Node:
 ## Where the camera heads: every fighter on show with ROOM round him, no nearer than MAX_ZOOM, inside FRAME.
 func framing(sim: Sim) -> Rect2:
 	var box := Rect2()
+	if show != null and show.close(sim):
+		var size: Vector2 = FRAME.size / FINISH_ZOOM
+		return Rect2((show.middle() - size / 2.0).clamp(span.position, span.end - size), size)
+	if show != null and show.middle() != Vector2.INF:
+		var size: Vector2 = FRAME.size / AFTER_ZOOM  # still near, on the winner and what lies about them
+		var at := Vector2((show.middle().x + show.winner_x(sim)) / 2.0, show.middle().y - size.y / 8.0)
+		return Rect2((at - size / 2.0).clamp(span.position, span.end - size), size)
 	for i in sim.fighters.size():
-		if _shown(sim, i):
+		if _shown(sim, i) and not (show != null and show.has(i)):
 			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
 			box = box.merge(room) if box.has_area() else room
 	return _fit(box.intersection(span) if box.has_area() else FRAME)

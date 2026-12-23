@@ -289,6 +289,12 @@ func set_sunk(deep: float) -> void:
 		stripes.set_sunk(deep)
 
 
+## The blood of a finishing blow on his front and his weapon.
+func set_blood(on: bool) -> void:
+	if body.material is ShaderMaterial:
+		(body.material as ShaderMaterial).set_shader_parameter("blood", 1.0 if on else 0.0)
+
+
 ## Far off: the air's colour over him, its alpha how much. Transparent: none.
 func set_haze(air: Color) -> void:
 	if body.material is ShaderMaterial:
