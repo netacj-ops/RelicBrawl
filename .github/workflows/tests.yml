@@ -44,8 +44,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: game/.godot
-          key: import-4.7.2-${{ steps.split.outputs.sha }}
-          restore-keys: import-4.7.2-
+          key: import2-4.7.2-${{ steps.split.outputs.sha }}
+          restore-keys: import2-4.7.2-
       - &godot
         name: Godot
         run: |
@@ -57,12 +57,14 @@ jobs:
           time "./$GODOT" --headless --path game --import > import.log 2>&1 || { tail -50 import.log; exit 1; }
           grep -E 'ERROR' import.log | sort | uniq -c | head -20 || true
           test -s game/.godot/global_script_class_cache.cfg
+          # Godot writes a .import beside every picture that came without one: they travel in the cache too
+          git -C game ls-files -o -z -- '*.import' | tar -C game --null -T - -cf imports.tar && mv imports.tar game/.godot/
           du -sh game/.godot
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: game/.godot
-          key: import-4.7.2-${{ steps.split.outputs.sha }}
+          key: import2-4.7.2-${{ steps.split.outputs.sha }}
   part:
     needs: import
     runs-on: ubuntu-24.04
@@ -80,8 +82,9 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: game/.godot
-          key: import-4.7.2-${{ needs.import.outputs.sha }}
+          key: import2-4.7.2-${{ needs.import.outputs.sha }}
           fail-on-cache-miss: true
+      - run: tar -C game -xf game/.godot/imports.tar
       - *godot
       - env: {FILES: '${{ matrix.part.files }}', AT_ONCE: '${{ matrix.part.at_once }}'}
         run: python3 ci/.github/ci/ci_suite.py run game "$GODOT" out "$AT_ONCE" $FILES
