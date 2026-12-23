@@ -63,7 +63,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
-const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
+const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9, "shinobi": 11}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
 const BALL_LOW := 4.4
 const SQUASH := Vector2(1.12, 0.84)  # and pressed flat
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
@@ -1880,7 +1880,7 @@ func _at_corner(f: Fighter, corner: Array, t: float, pos: Vector2) -> Vector2:
 ## Fighter i in the hands of the Jarl's body slam, or lying under it in its freeze: {anim, t, face, pos (world px), behind}; {} is not.
 func _carried(i: int, f: Fighter) -> Dictionary:
 	var h: int = (f.partner if f.state == S.HELD else (f.kb_from if f.hitlag > 0 and f.grab_immune > 0 else 0)) - 1
-	if h < 0 or h >= sim.fighters.size() or h == i or sim.fighters[h].state != S.SPECIAL or not CARRY.ground.has(_who(i)):
+	if h < 0 or h >= sim.fighters.size() or h == i or sim.fighters[h].state != S.SPECIAL or _who(h) != "huscarl" or not CARRY.ground.has(_who(i)):
 		return {}
 	var by: Fighter = sim.fighters[h]
 	var mv: Moves.Move = by._now()

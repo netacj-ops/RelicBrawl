@@ -1141,7 +1141,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			fighters[a].stale = Combat.push_stale(fighters[a].stale, first.move, on_shield)
 			if not thrown:
 				fighters[a].hit_mask |= Fighter.QUEUED  # not set by a void record: that leaves nothing (the Fable audit's L2)
-		if thrown and found.any(func(r: Dictionary) -> bool: return r.thrown and r.a == a):
+		if thrown and found.any(func(r: Dictionary) -> bool: return r.thrown and r.a == a and not r.h.apart):  # a blast burns on
 			_spend_shot(a, "shot_hit")
 
 
