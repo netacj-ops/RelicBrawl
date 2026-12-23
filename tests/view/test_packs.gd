@@ -1,0 +1,63 @@
+extends GutTest
+## view/packs.gd, title first on the web: a fighter whose pack is still on its way is known as missing, is drawn as
+## nothing (never as another fighter), cannot be picked, and the words for the wait fit the pixel font.
+
+
+func after_each() -> void:
+	Packs.on = false
+	Packs.stalled = false
+	Packs.gone = false
+	Packs.waits = ""
+	Packs._packs = {}
+	Packs._here = {}
+	Packs._tried = {}
+
+
+func _on_the_way() -> void:
+	Packs._looked = true
+	assert_eq(Packs.take({"packs": {"fighter/monk": [1000.0, 250.0, 0.0, "/tmp/none.pck"]}, "stalled": false, "gone": false}), PackedStringArray())
+
+
+func test_off_every_fighter_is_here() -> void:
+	Packs._looked = true
+	assert_false(Packs.missing("monk"))
+	assert_eq(Packs.words(PackedStringArray(["monk"])), "")
+	assert_false(FramePlayer.new("monk").anims.is_empty())
+
+
+func test_a_fighter_on_his_way_is_missing_and_drawn_as_nobody() -> void:
+	_on_the_way()
+	assert_true(Packs.missing("monk"))
+	assert_false(Packs.missing("chief"), "one with no pack of his own is in the first pack")
+	assert_eq(Packs.late(PackedStringArray(["monk", "chief", "monk"])), PackedStringArray(["monk"]))
+	var drawn := FramePlayer.new("monk")
+	assert_eq(drawn.warrior, "monk")
+	assert_true(drawn.anims.is_empty(), "nothing of his is read, and nobody stands in for him")
+	assert_false(drawn.play("idle", 0))
+	drawn.free()
+
+
+func test_the_words_fit_the_pixel_font() -> void:
+	_on_the_way()
+	var who := PackedStringArray(["monk"])
+	assert_eq(Packs.words(who), "LOADING 25 OF 100")
+	Packs.stalled = true
+	assert_string_contains(Packs.words(who), "NO CONNECTION")
+	Packs.gone = true
+	assert_string_contains(Packs.words(who), "REFRESH")
+	for text: String in [Packs.words(who), "LOADING 25 OF 100", "NO CONNECTION: IT GOES ON BY ITSELF, 25 OF 100"]:
+		for letter in text:
+			assert_true(letter in FighterSelect.PIXELS, "the pixel font has '%s'" % letter)
+
+
+func test_he_cannot_be_picked_and_a_cpu_takes_one_who_is_here() -> void:
+	_on_the_way()
+	var picks := PackedStringArray(["monk", "monk", "monk", "monk"])
+	var select := FighterSelect.new(picks, func() -> Array[bool]: return [false, true])
+	add_child_autofree(select)
+	select._refresh()
+	assert_ne(select._ids[select.cursor[1]], "monk", "the CPU plays one who is here")
+	select._at[0] = select._slot_of(select._ids.find("monk"))
+	assert_false(select.drop(0), "the chip does not go down on him")
+	for n in 40:
+		assert_ne(select._ids[select._any()], "monk")

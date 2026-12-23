@@ -176,6 +176,7 @@ var _stage_files := PackedStringArray()
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
 var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
+var _waiting: Ticker = null  # shown while a fight waits for a fighter still downloading and no tempest hides it (_process)
 var _trickle := false  # the stage was just picked and the versus splash comes next: _warm_up leaves the art to _warm_some under it
 static var holds_start := DisplayServer.get_name() != "headless"  # the count's first tick waits for the cloud to be made (_process); tests step without one
 var _held := false  # a paused fight is behind the controls or the fighter select: its music plays on
@@ -201,9 +202,20 @@ static var _left := false  # an online session was left in this run; kept across
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
+	if Packs.on and Engine.get_process_frames() % Packs.EVERY == 0:
+		_packs_in(Packs.poll())
 	draw_size.busy = not _warming.is_empty()
 	if versus != null:
 		versus.wait.say("Loading the fighters" if draw_size.busy else "")
+	if not draw_size.busy:
+		Packs.waits = ""  # nothing is read, so nothing is waited for
+	var said: String = Packs.waits if not Transition.covering() and chooser == null and title == null and menu == null else ""
+	if said != "" and _waiting == null:  # no tempest to say it (reduced motion): the small chain ticker (view/ticker.gd), on the HUD's layer
+		_waiting = Ticker.new(StageView.SCREEN / 2.0)
+		_waiting.centred = true
+		hud.add_child(_waiting)
+	if _waiting != null:
+		_waiting.say(said)
 	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER and Transition.current.shot != null  # on screen
 	if breeze and (net == null or not draw_size.busy):
 		pass  # 0.4 s: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
@@ -218,13 +230,14 @@ func _process(_delta: float) -> void:
 	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
 		_figure_at += 1
+		Packs.want(id)  # last time's fighters first (view/packs.gd)
 		if id != FighterSelect.RANDOM:
 			var figure := FramePlayer.new(id)
 			figure.strip("idle")
 			figure.free()
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
-		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null  # these screens are opaque: the fight under them is not drawn (play audit #5)
+		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null and Packs.waits == ""  # these screens are opaque: the fight under them is not drawn (play audit #5)
 	var top: String = _top_screen()
 	if top != _top and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen
 		Transition.change(self, _top, top)
@@ -1188,7 +1201,7 @@ func _reset_view() -> void:
 func _show_fighters() -> void:
 	for i in sim.fighters.size():
 		var fighter: String = _who(i)
-		if frames[i].warrior != fighter:
+		if frames[i].warrior != fighter or (frames[i].anims.is_empty() and not Packs.missing(fighter)):  # or his pack came in
 			var drawn := FramePlayer.new(fighter)
 			drawn.slash_untinted = true  # the slash keeps the weapon's colours
 			drawn.z_index = frames[i].z_index
@@ -1220,6 +1233,8 @@ func _show_fighters() -> void:
 ## lobby waits for it (NetGame.loading): read in one block as the match began, the others heard nothing from this game
 ## for seconds and dropped it.
 func _warm_some() -> void:
+	if _late():
+		return  # online `loading` stays set: this player is not ready, so no match starts without his files
 	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null else WARM_USEC)
 	while _warm_next():
 		if Time.get_ticks_usec() >= until:
@@ -1230,6 +1245,25 @@ func _warm_some() -> void:
 				net.has.append(id)
 		net.loading = false
 	_warming.clear()
+
+
+## True while a fighter to be read is still downloading (view/packs.gd): his pack goes first, and the shut tempest
+## (or the ticker, where there is no tempest: _process) says how far it is. Nothing of him is read, nor called read, until then.
+func _late() -> bool:
+	var ids: PackedStringArray = Packs.late(_warming) if Packs.on else PackedStringArray()
+	Packs.waits = Packs.words(ids)
+	if ids.is_empty():
+		return false
+	Packs.want(ids[0])
+	return true
+
+
+## Fighters whose packs came in: their own sounds, and their drawings where one stands empty in the fight.
+func _packs_in(ids: PackedStringArray) -> void:
+	for id in ids:
+		effects.sound.read_own(id)
+	if not ids.is_empty() and sim != null:
+		_show_fighters()
 
 
 func _warm_next() -> bool:
@@ -1302,6 +1336,8 @@ func _warm_up() -> void:
 
 ## What is left of the _warming fighters' art, in one block.
 func _warm_all() -> void:
+	if _late():
+		return  # _warm_some goes on once he is here; the fight waits (_physics_process)
 	while _warm_next():
 		pass
 	_warming.clear()
@@ -1387,7 +1423,9 @@ func _physics_process(_delta: float) -> void:
 	if net != null:
 		_net_tick()
 	elif not paused and not _screen_open():
-		if not (sim.start_left > 0 and (Transition.covering() or holds_start and _top != "fight")):  # the count waits until the cloud has cleared; never online
+		if Packs.on and title == null and not Packs.late(sim.fighter_names).is_empty():  # the one made behind the title is not seen
+			_warming = sim.fighter_names.duplicate()  # a fight begun before its fighters are down: it stands until they are (_late)
+		elif not (sim.start_left > 0 and (Transition.covering() or holds_start and _top != "fight")):  # the count waits until the cloud has cleared; never online
 			_advance()
 	elif effects.calm():  # paused or a screen: the shake would freeze on (attack audit #61)
 		_look()
