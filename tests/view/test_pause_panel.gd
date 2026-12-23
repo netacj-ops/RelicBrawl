@@ -57,18 +57,8 @@ func test_restart_asks_first_and_the_ask_ends_with_the_focus() -> void:
 
 
 func test_it_says_who_paused() -> void:
-	var said := func(p: PausePanel) -> bool:
-		for l: Label in p.find_children("*", "Label", true, false):
-			if l.text.begins_with("Paused by"):
-				return true
-		return false
-	assert_false(said.call(_panel()), "nobody named when not known")
-	var p := _panel(1)
-	assert_true(said.call(p), "P2's pause")
-	var who := ""
-	for l: Label in p.find_children("*", "Label", true, false):
-		who = l.text if l.text.begins_with("Paused by") else who
-	assert_eq(who, "Paused by " + PlayerNames.shown(1))
+	assert_true(_panel().besides.is_empty(), "nobody named when not known")
+	assert_eq(_panel(1).besides[0], "by " + PlayerNames.shown(1))
 
 
 func test_the_sliders_set_the_buses_and_leave_a_missing_one_alone() -> void:
@@ -105,30 +95,31 @@ func test_the_full_screen_button_flips_the_window() -> void:
 	assert_eq(box.mode, Window.MODE_WINDOWED)
 
 
-## The owner ("stay with Nintendo controls"): a pad's bottom button is back, in two steps: to Resume, then it resumes.
-## Start and Esc resume at once.
-func test_the_pads_bottom_button_goes_back_and_start_resumes() -> void:
+func _pad(p: PausePanel, b: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = down
+		get_viewport().push_input(e)
+
+
+## The owner's rule (2026-12-23): the right button confirms, the bottom one goes back, to Resume and then to the fight.
+## Through the viewport, as a real press comes: the bottom button is Godot's own ui_accept as well (swarm, menus #2).
+func test_the_right_button_confirms_and_the_bottom_one_goes_back() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var restart := _button(p, "Restart")
 	restart.grab_focus()
-	var e := InputEventJoypadButton.new()
-	e.button_index = JOY_BUTTON_A
-	e.pressed = true
-	p._input(e)
-	e.pressed = false
-	p._input(e)
-	assert_signal_not_emitted(p, "resume", "the first press only goes to Resume")
-	assert_eq(restart.text, "Restart", "and presses nothing")
-	assert_eq(get_viewport().gui_get_focus_owner(), _button(p, "Resume"))
-	for down: bool in [true, false]:
-		e.pressed = down
-		p._input(e)
-	assert_signal_emit_count(p, "resume", 1, "the second resumes")
-	var start := InputEventJoypadButton.new()
-	start.button_index = JOY_BUTTON_START
-	start.pressed = true
-	p._input(start)
+	_pad(p, JOY_BUTTON_B)
+	assert_eq(restart.text, PausePanel.RESTART_SURE, "one press asks")
+	assert_signal_not_emitted(p, "restart", "and does not answer for the player")
+	_pad(p, JOY_BUTTON_A)
+	assert_signal_not_emitted(p, "restart")
+	assert_signal_not_emitted(p, "resume")
+	assert_eq(get_viewport().gui_get_focus_owner(), _button(p, "Resume"), "back: to Resume")
+	_pad(p, JOY_BUTTON_A)
+	assert_signal_emit_count(p, "resume", 1, "and back again: the fight")
+	_pad(p, JOY_BUTTON_START)
 	assert_signal_emit_count(p, "resume", 2, "Start")
 
 
@@ -161,24 +152,6 @@ func test_each_person_gets_a_controls_card() -> void:
 	assert_false("Smash  right stick" in lines, "and not on smash")
 	InputReader.seats.assign(seats)
 	assert_null(_card(_panel(), 1), "nobody named: no cards")
-
-
-## Swarm, menus #2: the pad's bottom button is Godot's own ui_accept as well. Sent through the viewport, as a real
-## press comes, the engine pressed the focused button a second time on the same release: Restart and Menu skipped
-## their "Press again" and the fight was lost on one press.
-func test_one_press_of_the_bottom_button_is_one_press() -> void:
-	var p := _panel()
-	await wait_process_frames(1)
-	var restart := _button(p, "Restart")
-	restart.grab_focus()
-	for down: bool in [true, false]:
-		var e := InputEventJoypadButton.new()
-		e.button_index = JOY_BUTTON_A
-		e.pressed = down
-		get_viewport().push_input(e)
-	assert_eq(restart.text, "Restart", "back presses nothing")
-	assert_signal_not_emitted(p, "restart")
-	assert_signal_not_emitted(p, "resume", "one press: to Resume, no further")
 
 
 func _resumes(p: PausePanel, event: InputEvent) -> bool:
@@ -220,3 +193,51 @@ func test_only_the_pauser_resumes_with_start_or_esc() -> void:
 	assert_true(_resumes(typed, esc), "Esc does")
 	assert_true(PausePanel.may_resume(3, 7), "a pauser with no device left (his pad came out): anyone")
 	InputReader.seats = seats
+
+
+func _press(p: PausePanel, code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = true
+	p._input(e)
+
+
+## The cards show only while Controls is chosen: two side by side; of three or four one, the pauser's first, and left
+## and right show the others.
+func test_the_cards_show_on_controls_only_and_the_pausers_first() -> void:
+	var seats := InputReader.seats.duplicate()
+	InputReader.seats.assign([0, 1, 2, -1])
+	var shown := func(p: PausePanel) -> Array: return p._cards.filter(func(c: Label) -> bool: return c.visible).map(func(c: Label) -> String: return c.name)
+	var two := PausePanel.new(0, [0, 1])
+	add_child_autofree(two)
+	assert_eq(shown.call(two), [], "on Resume: none")
+	_button(two, "Controls").grab_focus()
+	assert_eq(shown.call(two), ["Card1", "Card2"])
+	var p := PausePanel.new(1, [0, 1, 2])
+	add_child_autofree(p)
+	_button(p, "Controls").grab_focus()
+	assert_eq(shown.call(p), ["Card2"], "P2 paused")
+	_press(p, KEY_RIGHT)
+	assert_eq(shown.call(p), ["Card3"])
+	_press(p, KEY_RIGHT)
+	assert_eq(shown.call(p), ["Card1"], "round")
+	_press(p, KEY_LEFT)
+	_press(p, KEY_LEFT)
+	assert_eq(shown.call(p), ["Card2"])
+	_button(p, "Moves").grab_focus()
+	assert_eq(shown.call(p), [])
+	InputReader.seats.assign(seats)
+
+
+## Left and right set a volume's level on its line.
+func test_left_and_right_move_a_slider() -> void:
+	var p := _panel()
+	p.sliders[0].get_parent().grab_focus()
+	p.sliders[0].value = 0.5
+	_press(p, KEY_LEFT)
+	assert_almost_eq(p.sliders[0].value, 0.45, 0.001)
+	_press(p, KEY_RIGHT)
+	_press(p, KEY_RIGHT)
+	assert_almost_eq(p.sliders[0].value, 0.55, 0.001)
+	Music._volumes = {}
+	Music.apply_volumes()

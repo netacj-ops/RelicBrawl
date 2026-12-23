@@ -217,19 +217,25 @@ static func delete(path: String) -> void:
 		DirAccess.remove_absolute(path)
 
 
-## A row of the list: date, fighters, stage, length; a file that cannot be played says why.
+## A row of the list in one line: date, fighters, stage, length; a file that cannot be played says why.
 static func row_text(r: Dictionary) -> String:
+	var said: PackedStringArray = row_words(r)
+	return "%s   %s" % [said[1], said[0]] if r.has("error") else "%s   %s   %s" % [said[1].get_slice(", ", 0), said[0], said[1].get_slice(", ", 1) + "   " + said[1].get_slice(", ", 2)]
+
+
+## The same in two: the fighters, with their players when `named`; the date, stage and length.
+static func row_words(r: Dictionary, named := true) -> PackedStringArray:
 	var stamp: String = String(r.get("path", "")).get_file().get_basename()
 	var date: String = stamp
 	if stamp.length() == 15:
 		date = "%s-%s-%s %s:%s" % [stamp.substr(0, 4), stamp.substr(4, 2), stamp.substr(6, 2), stamp.substr(9, 2), stamp.substr(11, 2)]
 	if r.has("error"):
-		return "%s   %s" % [date, r.error]
+		return PackedStringArray([r.error, date])
 	var who := PackedStringArray()
 	for i in r.fighters.size():
-		who.append("%s (%s)" % [FighterSelect.shown(r.fighters[i]), r.names[i]])
+		who.append(FighterSelect.shown(r.fighters[i]) + (" (%s)" % r.names[i] if named else ""))
 	var stage: Dictionary = StageView.info(r.stage)
-	return "%s   %s   %s   %d:%02d" % [date, " v ".join(who), stage.get("short", stage.get("name", r.stage)), r.frames / 3600, r.frames / 60 % 60]
+	return PackedStringArray([" v ".join(who), "%s, %s, %d:%02d" % [date, stage.get("short", stage.get("name", r.stage)), r.frames / 3600, r.frames / 60 % 60]])
 
 
 ## How many sim steps this frame takes: one in a fight; a watched replay by its speed, none while its panel is open.

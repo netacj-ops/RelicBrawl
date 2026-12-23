@@ -180,9 +180,23 @@ func test_the_solo_list() -> void:
 	var s: SoloScreen = add_child_autofree(SoloScreen.new())
 	watch_signals(s)
 	var first: String = Ladder.roster()[0]
-	assert_eq(_texts(s), ["Fighter: " + FighterSelect.shown(first), "Ladder", "Hundred", "Three minutes", "Endless", "Merciless", "Trials", "Back"])
+	assert_eq(_texts(s), ["Fighter: " + FighterSelect.shown(first), "Ladder", "Hundred", "Three minutes", "Endless", "Merciless", "Trials"])
 	_press(s, "Fighter")
 	assert_eq(SoloScreen.fighter, Ladder.roster()[1], "the row steps through the roster")
+	s.lines[0].grab_focus()
+	for step: Array in [[KEY_LEFT, 0], [KEY_A, -1], [KEY_D, 0], [KEY_RIGHT, 1]]:
+		var e := InputEventKey.new()
+		e.physical_keycode = step[0]
+		e.pressed = true
+		s._input(e)
+		assert_eq(SoloScreen.fighter, Ladder.roster()[step[1]], "left and right too")
+		assert_eq(s._man.warrior, SoloScreen.fighter, "and he comes to stand there")
+	for push: Array in [[0.7, 2], [0.9, 2], [0.1, 2], [-0.8, 1], [-0.7, 1], [0.0, 1]]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_LEFT_X
+		e.axis_value = push[0]
+		s._input(e)
+		assert_eq(SoloScreen.fighter, Ladder.roster()[push[1]], "one push of the stick, one step (%.1f)" % push[0])
 	_press(s, "Merciless")
 	assert_signal_emitted(s, "play")
 	assert_eq([SoloScreen.kind(), Horde.mode, Horde.fighter], ["horde", "merciless", Ladder.roster()[1]])
@@ -192,7 +206,7 @@ func test_the_solo_list() -> void:
 	_press(s, "Trials")
 	var list: Menu.ListScreen = s.get_child(s.get_child_count() - 1)
 	var rows: Array = _texts(list)
-	assert_eq(rows.size(), 9, "the eight and Back")
+	assert_eq(rows.size(), 8)
 	assert_eq(rows[0], "Gladiator: Win with one stock each")
 	assert_eq(rows[2], "Knight: You start every life at 100 %   (cleared)", "a cleared trial has its mark")
 	_press(list, "Jarl")
