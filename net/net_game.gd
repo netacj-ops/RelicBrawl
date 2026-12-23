@@ -438,6 +438,8 @@ func _reopen() -> void:
 		_alts.erase(seat)
 		_choosing.erase(seat)
 		_heard.erase(seat)  # a rejoin on his seat is heard afresh
+		_pings.erase(seat)
+		_ping_log.erase(seat)
 
 
 ## The rematch's seats: those still playing, and anyone who joined the reopened room and reached everyone.

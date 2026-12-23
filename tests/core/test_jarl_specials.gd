@@ -251,7 +251,7 @@ func test_when_the_leap_lets_go() -> void:
 ## A landing just inside the floor's end, looking out: whichever of his blows reaches him, one, and nobody stays in his hands.
 func test_he_lands_with_him_at_the_edge() -> void:
 	var landed := 0
-	for back in range(2, 34, 4):
+	for back in range(30, 62, 4):
 		var sim := _sim([200, 216])
 		var end: int = sim.stage.floor_right / SUB
 		_lift(sim.fighters[0], end - back, sim.stage.floor_y - 40 * SUB)
