@@ -1515,7 +1515,7 @@ func _after_step() -> void:
 	effects.stage = sim.stage
 	effects.ground = stage_id  # what its floor raises
 	effects.names = sim.fighter_names  # whose sounds: the Gladiator's bronze, the Ronin's steel
-	effects.over = sim.winner() != -1
+	effects.over = sim.frame - _won_at if _won_at >= 0 else 0
 	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
 	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
