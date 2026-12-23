@@ -2486,7 +2486,7 @@ func _draw() -> void:
 
 
 ## Sample S0 (decisions 63, 64): with F1, the boxes baked from the drawings (content/boxes/, core/boxes.gd) are drawn
-## beside today's. The sim does not read them yet. false = F1 shows today's boxes only, as before.
+## beside the sim's, unless the sim uses the same ones (Fighter.hurtboxes). false = F1 shows the sim's boxes only.
 const BAKED_BOXES := true
 const PART_COLOURS: Array[Color] = [Color("3cdc5a"), Color("3ca0ff"), Color("ffdc3c"), Color("ff8c28"), Color("be6eff")]  # body, legs, head, arm, back leg
 var _boxes: Dictionary = {}  # fighter -> Boxes, for the sim they were read for (F5 makes a new sim: read again)
@@ -2523,7 +2523,7 @@ func _draw_baked(i: int, f: Fighter) -> void:
 	var c: int = 0 if b.anims[shown[0]].steady else shown[1]
 	var y: int = f.y - (int(Hud.respawn_lift(f) * sub) if f.state == S.RESPAWN and sim.winner() != i else 0)
 	var face: int = int(signf(frames[i].scale.x))
-	for h in b.hurt_rows(shown[0], c, f.x, y, face):
+	for h in ([] as Array[PackedInt32Array]) if f._body != null and f._t.drawn_bodies != 0 else b.hurt_rows(shown[0], c, f.x, y, face):
 		_capsule(Vector2(h[0], h[1]) / sub, Vector2(h[2], h[3]) / sub, h[4] / sub, PART_COLOURS[h[5] % PART_COLOURS.size()], false)
 	for s in b.sweep_rows(shown[0], c, f.x, y, face):
 		over.draw_line(Vector2(s[0], s[1]) / sub, Vector2(s[2], s[3]) / sub, Color("ff961e"), 0.5)
