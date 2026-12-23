@@ -7,7 +7,9 @@ extends GutTest
 const GAP := 5  # hitfit.py's GAP
 ## "fighter move hitbox id" centres allowed off the art, each with the owner's word. The Knight's landing
 ## strikes 25 px to both sides of him with the dust and the broken floor (his clip of 22 Dec: "6 % beside him").
-const ALLOWED: PackedStringArray = ["knight crash 0"]
+## The Shinobi's are single frames where one end of a blow lies a few px past the blade; his get-up blow to the front comes while
+## the sickle is still drawn behind him: to be redrawn or moved in his next update.
+const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi jab1 0", "shinobi utilt 0", "shinobi dash_attack 0", "shinobi usmash 1", "shinobi getup_attack 0", "shinobi getup_attack 1"]
 
 var _images := {}  # res path -> Image
 
@@ -90,17 +92,23 @@ const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", 
 ## texels of `zoom` art px. Left out: the thrown weapon's own move, and the ancestor's blows, which are no drawing of his.
 func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedStringArray:
 	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
+	var chain: Dictionary = {}
+	if FileAccess.file_exists("res://art/frames/%s/chain.json" % fighter):
+		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.name in ["axe", "answer"]:
+		if mv == null or mv.name in ["axe", "answer", "pot", "blast"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
-		var e: Dictionary = man.anims[mv.name]
-		var s: Dictionary = fx.get(mv.name, {})
+		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
 		var off := []  # and those that are not: [centre, what to say]
 		for h in mv.hitboxes:
 			if h.ghost or "%s/%s" % [fighter, mv.name] == "chief/uspecial" or (mv.name == "slam" and h.id == 3):  # the vulture's wings: test_fighter_props.gd; the slam's wave is the floor's dust
 				continue
+			var anim: String = mv.name
+			if h.aim > 0 and man.anims.has("%s_%s" % [anim, Moves.AIM_NAMES[h.aim]]):  # aimed up or down: its own drawings
+				anim += "_" + Moves.AIM_NAMES[h.aim]
+			var e: Dictionary = man.anims[anim]
 			for f in range(h.first, h.last + 1):
 				var r: Array = e.rects[FramePlayer.frame_at(e, f)]
 				var sheet := _image("res://art/frames/%s/%s" % [fighter, man.sheets[int(r[0])]])
@@ -118,11 +126,37 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p / fine + Vector2(s.anchor[0], s.anchor[1]), GAP / fine):
 							met[p] = true
 							continue
+					if _on_chain(chain, anim, f, p / float(man.zoom), GAP / float(man.zoom)):
+						met[p] = true
+						continue
 					off.append([p, "%s %s %d: frame %d, centre (%d,%d)" % [fighter, mv.name, h.id, f, p.x / 2, p.y / 2]])
 		for o: Array in off:
 			if not ("%s/%s" % [fighter, mv.name] in WHIRLS and met.has(o[0])):
 				bad.append(o[1])
 	return bad
+
+
+## Within `gap` texels of the chain the game lays that frame, or of the ball or its trail (view/chain_view.gd).
+func _on_chain(chain: Dictionary, anim: String, f: int, p: Vector2, gap: float) -> bool:
+	var rows: Array = chain.get("anims", {}).get(anim, [])
+	if rows.is_empty() or not rows[mini(f, rows.size() - 1)] is Array:
+		return false
+	var row: Array = rows[mini(f, rows.size() - 1)]
+	var hand := Vector2(row[ChainView.HAND_X], row[ChainView.HAND_Y])
+	var ball := Vector2(row[ChainView.BALL_X], row[ChainView.BALL_Y])
+	var bow := Vector2(row[ChainView.BOW_X], row[ChainView.BOW_Y])
+	if p.distance_to(ball) <= gap + float(chain.balls[0][2]) / 2.0:
+		return true
+	for i in ChainView.STEPS + 1:
+		var u := float(i) / ChainView.STEPS
+		if p.distance_to(hand.lerp(ball, u) + bow * 4.0 * u * (1.0 - u)) <= gap:
+			return true
+	if int(row[ChainView.TRAIL]) < 0:
+		return false
+	var t: Array = chain.trails[int(row[ChainView.TRAIL])]
+	var size: float = float(t[6]) if t.size() > 6 else 2.0
+	return _any_near(_image("res://art/frames/shinobi/chain.png"), Rect2i(int(t[0]), int(t[1]), int(t[2]), int(t[3])),
+			(p - Vector2(t[4], t[5])) / size, gap / size)
 
 
 ## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image.

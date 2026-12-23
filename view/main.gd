@@ -1981,7 +1981,8 @@ func _place(i: int) -> void:
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
-	node.visible = f.state != S.SPECIAL or not f._within(f._now().gone)
+	var now := f._now()
+	node.visible = now == null or f.state != S.SPECIAL or not f._within(now.gone)
 	node.scale = Vector2(a[2], 1.0) if _touch(f) == 0.0 else Vector2(a[2] * SQUASH.x, SQUASH.y)
 	var swap: Dictionary = alt_swap(i)
 	if show_frames:
