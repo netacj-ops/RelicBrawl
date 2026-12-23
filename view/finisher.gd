@@ -18,19 +18,28 @@ const BIG := 130  # tenths of a %, before the 1 on 1's x1.2
 const CLEAN := 90  # % of the move's strongest box it must deal: no weak edge, no first cut, no worn-out move
 const SURE := 45  # frames from the launch to the line at the most
 const DEEP := 170.0  # world px: how far under him the floor may be, to be crushed on it
-const FLAT := 8  # frames until the crushed one bursts; for SQUASH of them he is still being pressed
+const FLAT := 8  # frames until the crushed one bursts, fewer after a hard blow; for SQUASH of them he is still being pressed
 const SQUASH: Array[Vector2] = [Vector2(0.75, 1.5), Vector2(1.15, 0.7), Vector2(1.05, 0.85)]  # his flat drawing's width and height
 const STEEP := 60.0  # degrees from level: from here on the cut goes down the middle
 
-const FREEZE := 12  # stamina: the sim stops on the blow, so the freeze is made here; longer than any rollback
+const FREEZE := Vector2(4, 20)  # frames he is held where the sim itself does not stop for it: after the softest and the hardest blow
+const LONGER := 11.0  # and where it does: this much on top for each `power` over 1.2
 const HELD := Rollback.MAX_ROLLBACK  # online the cut opens this long after the launch: its answer is there by then
 const PART := 3  # frames the cut halves stand, the second drawing from frame 1; then the chunks fly
-const SLOW_FROM := 2  # frames after the parting: the short slow beat, SLOW frames at PACE
+const SLOW_FROM := 5  # frames after the parting: the short slow beat, SLOW frames at PACE; the harder the blow the shorter, at last none (_slow())
 const SLOW := 10
 const PACE := 0.25
+const POOF := 3  # frames right after the parting that run RUSH faster after a hard blow: gone at once, and at rest where they would be anyway
+const RUSH := 0.5
 const BURST := 86  # the win's words wait for it: the last pieces have come to rest, and it was quiet for half a second
 const GRAVITY := 0.5  # world px a frame a frame
-const DRAG := 0.945  # they leave fast and are soon spent, so they land in the picture
+const AIR := 0.0065  # the air's drag, by the speed squared: the first frame is the fastest, and they still land in the picture
+const BIG_AIR := 0.012  # the big pieces', the small ones', the bones' and scraps': these leave faster and are stopped sooner
+const SMALL_AIR := 0.016
+const BIT_AIR := 0.03
+const SOFT := 2.5  # world px a frame: who comes down slower than this does not hop,
+const SKID := 1.0  # and who still goes along faster than this then skids on, leaving blood every SMEAR world px
+const SMEAR := 12.0
 const DROPS := 14  # drops at the parting; then each chunk trails its own for TRAILS frames
 const TRAILS := 26
 const MOST_DROPS := 48  # in the air at once, and the spots on the floor: what a frame costs at the most
@@ -50,6 +59,9 @@ const DARK := 0.72  # the stage's dim in the freeze
 const TILT := 0.038  # radians the view leans into the blow before it breaks
 const JERK := 8.0  # world px the view is thrown along the blow as it does
 const KB := 140.0  # a blow this strong throws as WAYS says
+const POWER := Vector2(0.55, 1.9)  # the least and the most `power`: the blow's launch speed in KBs, SPIKE more if it goes down. All goes by it: the hold, the burst, the pieces, the blood
+const SPIKE := 0.35
+const LAUNCH := 0.063  # world px a frame he is launched at, a point of knockback (tuning's launch_speed): the pieces take it along
 ## How the chunks fly, three ways a kind of blow, by the blow itself, so everybody sees the same: [px a frame out from his
 ## middle, with the blow, up, the spin, whether one comes past the camera].
 const WAYS := {
@@ -370,6 +382,21 @@ func _crossed(e: Dictionary, sim: Sim) -> void:
 	_due.erase(t)
 
 
+## How hard the blow e was, 1 for one of KB: everything in its show goes by this.
+static func power(e: Dictionary, above: bool) -> float:
+	var down: bool = above or -sin(deg_to_rad(int(e.angle) / 100.0)) > 0.5
+	return clampf(int(e.kb) / KB + (SPIKE if down else 0.0), POWER.x, POWER.y)
+
+
+## Frames he is held for it where the sim itself does not stop (`held`: where it does, on top of that).
+static func _hold(hard: float, held: bool) -> int:
+	return maxi(roundi((hard - 1.2) * LONGER), 0) if held else roundi(remap(hard, POWER.x, POWER.y, FREEZE.x, FREEZE.y))
+
+
+static func _slow(hard: float) -> float:
+	return roundf(SLOW * clampf((1.3 - hard) / 0.5, 0.0, 1.0))
+
+
 ## The blow e may be one: what its show needs to know of it.
 func _struck_down(e: Dictionary, sim: Sim) -> void:
 	var by: Fighter = sim.fighters[int(e.attacker)]
@@ -377,7 +404,7 @@ func _struck_down(e: Dictionary, sim: Sim) -> void:
 	var move := "%s/%s" % [fx._kind(int(e.attacker)), mv.name if mv != null else ""]
 	var f: int = int(e.get("f", sim.frame - 1))
 	var slope: float = absf(rad_to_deg(asin(sin(deg_to_rad(int(e.angle) / 100.0)))))
-	_blow = {who = int(e.target), by = int(e.attacker), f = f, across = slope < STEEP, above = _from_above(e, sim), lag = int(e.get("hitlag", 0)), next = f + 1, force = clampf(int(e.kb) / KB, 0.9, 1.3), seed = _seed(e, sim),
+	_blow = {who = int(e.target), by = int(e.attacker), f = f, across = slope < STEEP, above = _from_above(e, sim), lag = int(e.get("hitlag", 0)), next = f + 1, kb = minf(int(e.kb), 2.0 * KB), power = power(e, _from_above(e, sim)), seed = _seed(e, sim),
 		torn = TORN.has(move) or fx.layers.rules.get("blunt", []).has(move) or (e.type == "throw" and (mv == null or mv.slam.is_empty())),  # no edge: the body bursts at once
 		way = Vector2.from_angle(-deg_to_rad(int(e.angle) / 100.0))}
 
@@ -447,7 +474,7 @@ func tremble(i: int) -> Vector2:
 func dark(sim: Sim) -> float:
 	if _grip >= 0:
 		return DARK * minf(1.0, (_grip + 1) / 3.0)
-	return 0.0 if _show.is_empty() else DARK * clampf(1.0 - float(sim.frame - int(_show.open) - _part_at() - SLOW) / 12.0, 0.0, 1.0)
+	return 0.0 if _show.is_empty() else DARK * clampf(1.0 - float(sim.frame - int(_show.open) - _part_at() - _slow(_show.power)) / 12.0, 0.0, 1.0)
 
 
 ## The view's lean, radians: into the blow in the freeze, thrown the other way as it breaks.
@@ -465,7 +492,7 @@ func tilt(sim: Sim) -> float:
 ## The view thrown along the blow, world px.
 func jerk(sim: Sim) -> Vector2:
 	var t: int = sim.frame - int(_show.open) if not _show.is_empty() else -1
-	return -_show.way * JERK * pow(0.8, t) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
+	return -_show.way * JERK * float(_show.power) * pow(0.8, t) if t >= 0 and t < 24 and Effects.SHAKE_ON else Vector2.ZERO
 
 
 ## How much blood fighter i, whose blow it was, has on him, 0 to 1.
@@ -480,12 +507,12 @@ func stained(i: int) -> float:
 
 ## The frame since the opening the chunks fly from.
 func _part_at() -> int:
-	return FLAT if _show.flat >= 0 else 0 if _show.torn else PART
+	return clampi(roundi(FLAT / pow(_show.power, 2.0)), 2, FLAT) if _show.flat >= 0 else 0 if _show.torn else PART if _show.power < 1.3 else PART - 1
 
 
-## The show's own time, n frames after the parting: with the slow beat in it.
-static func clock(n: float) -> float:
-	return n - clampf(n - SLOW_FROM, 0.0, SLOW) * (1.0 - PACE)
+## The show's own time, n frames after the parting of a blow this `hard`: the POOF first, then the slow beat.
+static func clock(n: float, hard: float) -> float:
+	return n + minf(n, POOF) * RUSH * clampf((hard - 1.0) * 4.0, 0.0, 1.0) - clampf(n - SLOW_FROM, 0.0, _slow(hard)) * (1.0 - PACE)
 
 
 ## Stamina: the blow took the last HP, so it is the KO and the sim stands still. At a line: he is over it on frame _blow.f.
@@ -501,7 +528,7 @@ func _spent(sim: Sim, confirmed: int, dress: Callable) -> void:
 			_show.at = _blow.line
 			_show.face = -1.0 if _blow.way.x < 0.0 else 1.0
 		else:
-			_begin(sim, _blow.f + 1 + (FREEZE if boss == null else maxi(int(_blow.lag), 0 if confirmed == FightCamera.OFFLINE else HELD)), 0, dress)
+			_begin(sim, _blow.f + 1 + (maxi(_hold(_blow.power, false), HELD + 1) if boss == null else maxi(int(_blow.lag), 0 if confirmed == FightCamera.OFFLINE else HELD)), 0, dress)
 			_show.hp = true
 	if confirmed >= _blow.f:
 		_show.sure = true
@@ -530,7 +557,7 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 			else:
 				if _show.is_empty():
 					var held: bool = boss != null or (sim.finish_target == _blow.who and sim.finish_frame >= int(_blow.f))  # else the sim did not stop for it: he is held here
-					_begin(sim, k + maxi(0 if confirmed == FightCamera.OFFLINE else HELD, 0 if held else FREEZE), t, dress)
+					_begin(sim, k + maxi(0 if confirmed == FightCamera.OFFLINE else HELD, 0 if boss != null else _hold(_blow.power, held)), t, dress)
 					if not held:
 						_show.f = k  # its stop begins here
 				_show.sure = final
@@ -604,7 +631,7 @@ func stays() -> bool:
 
 ## True until the slow beat is over: the camera stays close.
 func close(sim: Sim) -> bool:
-	return middle() != Vector2.INF and sim.frame < int(_show.open) + _part_at() + SLOW_FROM + SLOW
+	return middle() != Vector2.INF and sim.frame < int(_show.open) + _part_at() + SLOW_FROM + _slow(_show.power)
 
 
 ## Where the winner stands, world px.
@@ -637,7 +664,7 @@ func _cues(sim: Sim) -> void:
 		_part(sim)
 		_sound("finish_poosh", {"ko": 0.0, "thump": 2.0}, at)
 	while s.done == 2 and s.flown < t - part:
-		_fly(sim, clock(s.flown + 1) - clock(s.flown) if boss == null else 1.0)
+		_fly(sim, clock(s.flown + 1, s.power) - clock(s.flown, s.power) if boss == null else 1.0)
 		s.flown += 1
 		if s.flown == 2 and Sfx.KO_HYPE and boss == null:
 			for layer: Array in Sfx.ko_layers(sim.fighters, s.who):
@@ -662,30 +689,32 @@ func _sound(slot: String, instead: Dictionary, at: Vector2, who := -1) -> void:
 		fx._play(other, instead[other], who, at)
 
 
-## Under the weapon the blood shoots out low to both sides, and the floor round him takes it.
+## Under the weapon the blood shoots out low to both sides; its pool comes with the burst (_part()).
 func _crushed(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
-	for k: int in [0, -1, 1]:  # these run together into one wide puddle
-		_mark(sim, _show.at + Vector2(13.0 * k, 0), 2.0 * k, true, _show.seed + k)
 	_spray("gore_crown", _show.at, 0.0, 0.0)
 	for way: float in [-0.1, PI + 0.1, -0.4, PI + 0.4]:
 		_spray("gore_spray", _show.at + Vector2(cos(way) * 14.0, -3.0), way, absf(sin(way)) * 3.0)
 	for k in DROPS + 8:
-		var low := Vector2(dice.randf_range(4.0, 12.0) * (1 if k % 2 else -1), dice.randf_range(-2.4, -0.4))
+		var low := Vector2(dice.randf_range(4.0, 12.0) * (1 if k % 2 else -1), dice.randf_range(-2.4, -0.4)) * float(_show.power)
 		_drop(_show.at - Vector2(0, 3), low, k)
 	for side: float in [-1.0, 1.0]:
 		_dust(_show.at + Vector2(16.0 * side, 0), side)
 		_dust(_show.at + Vector2(30.0 * side, 0), side, 3.0)
 
 
-## The parting: every chunk goes out from his middle and with the blow, one of three WAYS. Heavy fighters slower, strong blows farther.
+## The parting: every chunk goes out from his middle, one of three WAYS, and takes his own launch along. Heavy fighters and
+## big pieces slower; a hard blow far faster, a soft one lets them drop close by.
 func _part(sim: Sim) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = _show.seed
 	var kind: String = "crush" if _show.flat >= 0 else "line" if _show.has("line") else "torn" if _show.torn else "across" if _show.across else "down"
 	var way: Array = WAYS[kind][dice.randi() % 3]
-	var hard: float = float(_show.force) * sqrt(100.0 / sim.fighters[_show.who]._t.weight)
+	var hard: float = pow(_show.power, 1.8) * sqrt(100.0 / sim.fighters[_show.who]._t.weight)
+	var along_v: Vector2 = _show.way * float(_show.kb) * LAUNCH / 9.0  # by WAYS' share, 9 the whole of it
+	var snap: float = maxf(_show.power, 1.0)  # a hard blow's first frames are faster still, and spent as much sooner
+	var hops: int = 1 + int(_show.power > 1.1) + int(_show.power > 1.5)
 	var own: Dictionary = _show.own
 	var near: int = dice.randi_range(1, 2) if way[4] else -1
 	var weapon: Array = own.get("weapon", [-1, 0.0])
@@ -700,36 +729,40 @@ func _part(sim: Sim) -> void:
 		elif kind == "down":
 			out = Vector2(signf(from.x), out.y * 0.5)
 		var with: float = 0.35 if kind == "across" and out.y > 0.2 else 1.0  # the legs stay behind
-		var v: Vector2 = (out * way[0] + _show.way * way[1] * with - Vector2(0, way[2])) * hard * dice.randf_range(0.8, 1.2)
-		v.y = maxf(v.y, -11.0)
+		var big: bool = c[2] * c[3] > 2000
+		var v: Vector2 = ((out * way[0] - Vector2(0, way[2])) * hard + along_v * way[1] * with) * dice.randf_range(0.8, 1.2) * (0.85 if big else 1.2) * snap
+		v.y = maxf(v.y, -11.0 * clampf(hard, 1.0, 1.5) * snap)
 		var half := Vector2(c[2], c[3]) * float(own.zoom) / 4.0
 		var lie: float = 90.0 if half.y > half.x else 0.0
 		if k == near:  # off to the free side, not over the winner
 			v.x = absf(v.x) * _show.face
 		if kind == "crush":
 			from.y = 2.0 - minf(half.x, half.y)
-		_show.chunks.append({at = _show.at + from, v = v, turn = lie if kind == "crush" else 0.0, spin = signf(v.x) * way[3] * dice.randf_range(9.0, 24.0),
+		_show.chunks.append({at = _show.at + from, v = v, turn = lie if kind == "crush" else 0.0, spin = signf(v.x) * way[3] * dice.randf_range(9.0, 24.0) * float(_show.power), air = (BIG_AIR if big else SMALL_AIR) * sqrt(snap),
 			half = half, lie = lie, stick = float(weapon[1]) * _show.face if k == weapon[0] else INF,
-			big = c[2] * c[3] > 2000, hops = 1, hit = 0, rest = false, bleed = dice.randf(), near = 0.0 if k == near else -1.0})
+			big = big, hops = hops, hit = 0, rest = false, bleed = dice.randf(), near = 0.0 if k == near else -1.0})
 	var bits: Array = own.get("bits", [])
 	var first: int = dice.randi()
 	for k in mini(BITS if boss == null else FEW_BITS, bits.size()):
 		var c: Array = bits[(k + first) % bits.size()]
-		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, 0.0)) * Vector2(1.5, 1.0) * dice.randf_range(3.0, 7.0) * (1.4 if maxi(c[3], c[4]) < 24 else 0.9) + _show.way * way[1] * 0.7
-		v.y = maxf(v.y, -9.0)
-		_show.bits.append({at = _show.at - Vector2(0, dice.randf_range(4.0, Fighter.HEIGHT_PX) if kind != "crush" else 4.0), v = v * float(_show.force), turn = dice.randf() * 360.0, spin = signf(v.x) * dice.randf_range(14.0, 34.0),
+		var v: Vector2 = Vector2.from_angle(dice.randf_range(-PI, 0.0)) * Vector2(1.5, 1.0) * dice.randf_range(3.0, 7.0) * (2.0 if maxi(c[3], c[4]) < 24 else 1.3) * hard + along_v * way[1] * 0.7
+		v.y = maxf(v.y, -11.0 * clampf(hard, 1.0, 1.5))
+		v *= snap
+		_show.bits.append({at = _show.at - Vector2(0, dice.randf_range(4.0, Fighter.HEIGHT_PX) if kind != "crush" else 4.0), v = v, air = BIT_AIR * sqrt(snap), turn = dice.randf() * 360.0, spin = signf(v.x) * dice.randf_range(14.0, 34.0),
 			half = Vector2(c[3], c[4]) * TEXEL / 4.0, lie = 90.0 if c[4] > c[3] else 0.0, stick = INF, big = false, hops = 0 if c[5] else 2, soft = c[5] == 1, hit = 0, rest = false, bleed = -99.0, near = -1.0, cell = c})
 	var mid: Vector2 = middle() if kind != "crush" else _show.at - Vector2(0, 6)
+	for k: int in ([0, -1, 1] if kind == "crush" else []):  # these run together into one wide puddle
+		_mark(sim, _show.at + Vector2(13.0 * k, 0), 2.0 * k, true, _show.seed + k)
 	for k in DROPS:
-		_drop(mid, Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) + _show.way * way[1] * 0.4, k)
+		_drop(mid, Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) * float(_show.power) + along_v * way[1] * 0.4, k)
 	for k in mini(4, _show.chunks.size()):  # strands off the cut faces, back to where they were one
 		var c: Dictionary = _show.chunks[k]
 		_spray("gore_spray", c.at, (mid - c.at).angle() if c.at.distance_to(mid) > 4.0 else (-c.v).angle(), k * 0.7, k)
 	_spray("gore_fine", mid + Vector2(0, 8), 0.0, 0.0)
 	var along: Vector2 = _show.way if kind != "crush" else Vector2(_show.face, -0.25).normalized()
-	_show.jets = [{chunk = -1, at = mid, way = along, from = 0.0, to = 9.0, fast = 13.0, owed = 0.0}]  # along the blow, then two spurts out of the big pieces
+	_show.jets = [{chunk = -1, at = mid, way = along, from = 0.0, to = 9.0, fast = 13.0 * float(_show.power), owed = 0.0}]  # along the blow, then two spurts out of the big pieces
 	for k in 3 if boss == null else 1:
-		_spray("gore_burst", mid + along * 9.0 * k, snappedf(along.angle() + [0.0, -0.35, 0.3][k], PI / 12.0), k * 1.5)
+		_spray("gore_burst", mid + along * 9.0 * k * float(_show.power), snappedf(along.angle() + [0.0, -0.35, 0.3][k], PI / 12.0), k * 1.5)
 	for k in mini(2, _show.chunks.size()):
 		_spray("gore_burst", mid, -PI / 2.0 + 0.5 * along.x, 9.0 + k * 7.0, k)
 		_show.jets.append({chunk = k, at = mid, way = Vector2(along.x * 0.6 + 0.3 * (1 - 2 * k), -0.8).normalized(), from = 9.0 + k * 7.0, to = 14.0 + k * 7.0, fast = 6.0, owed = 0.0})
@@ -802,12 +835,16 @@ func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
 		c.at += (c.v + Vector2(0, 1.5)) * dt * 0.8
 		c.turn += c.spin * 0.5 * dt
 		return
+	if c.get("skids", false):
+		_skid(sim, c, dt)
+		return
 	if c.get("soft", false) and c.v.y > 0.0:  # cloth and feathers sway down
 		c.v = Vector2(c.v.x * pow(0.93, dt) + 0.25 * sin(_show.clock * 0.25 + c.lie) * dt, minf(c.v.y, 1.5))
 		c.spin *= pow(0.93, dt)
 	var flat: float = minf(c.half.x, c.half.y)
 	var low: float = _deep(c)
 	var landed: bool = _moved(sim, c, low, dt, low - flat + 1.0)
+	_wall(sim, c, dt)
 	if c.hit == 0:
 		c.turn += c.spin * dt
 	else:  # it settles on its long side
@@ -821,12 +858,49 @@ func _tumble(sim: Sim, c: Dictionary, dt: float) -> void:
 		c.rest = true
 		c.turn = c.stick
 		c.at.y += low - _deep(c) + 4.0  # it stands on its point
-	elif c.hit > c.hops:
-		c.rest = true
+	elif c.hit > c.hops or c.v.y < SOFT:
+		c.v.y = 0.0
+		c.rest = absf(c.v.x) < SKID
+		c.skids = not c.rest
 		c.turn = c.lie + roundf((c.turn - c.lie) / 180.0) * 180.0
 		c.at.y += low - flat + 1.0
 	else:
-		c.v = Vector2(c.v.x * 0.5, -minf(absf(c.v.y) * 0.3, 2.6))
+		if c.big and c.hit > 1:
+			_mark(sim, Vector2(c.at.x, c.at.y + low), 1.0, false, c.hit)
+		c.v = Vector2(c.v.x * 0.7, -minf(c.v.y * 0.35, 5.0))
+
+
+## Along the floor on its long side till it is spent; a big one paints it. Over the edge it falls on.
+func _skid(sim: Sim, c: Dictionary, dt: float) -> void:
+	var foot: float = c.at.y + minf(c.half.x, c.half.y) - 1.0
+	c.v.x *= pow(0.86, dt)
+	c.at.x += c.v.x * dt
+	c.smear = c.get("smear", 0.0) + absf(c.v.x) * dt
+	if sim.stage.landing(int(c.at.x * Fighter.SUB), int((foot - 2.0) * Fighter.SUB), int((foot + 2.0) * Fighter.SUB)) < 0:
+		c.skids = false
+	elif c.big and c.smear >= SMEAR:
+		c.smear = 0.0
+		_mark(sim, Vector2(c.at.x, foot), 1.0, false, int(c.at.x))
+	c.rest = c.skids and absf(c.v.x) < 0.4
+
+
+## The main platform's side throws back what flies into it, and it bleeds there; its underside stops what comes from below.
+func _wall(sim: Sim, c: Dictionary, dt: float) -> void:
+	var s: Stage = sim.stage
+	var from: float = s.floor_left / float(Fighter.SUB)
+	var to: float = s.floor_right / float(Fighter.SUB)
+	if c.at.y <= s.floor_y / float(Fighter.SUB) + 2.0 or c.at.y >= s.floor_bottom / float(Fighter.SUB) or c.at.x <= from or c.at.x >= to:
+		return
+	var was: float = c.at.x - c.v.x * dt
+	if was > from and was < to:
+		c.at.y = maxf(c.at.y, s.floor_bottom / float(Fighter.SUB))
+		c.v.y = absf(c.v.y) * 0.35
+		return
+	c.at.x = from if c.v.x > 0.0 else to
+	c.v.x *= -0.45
+	if c.big:
+		for k in 3:
+			_drop(c.at, Vector2(c.v.x * (0.4 + 0.3 * k), -1.0 - k), k)
 
 
 ## How far down it reaches from its middle, turned as it is, world px.
@@ -873,7 +947,7 @@ func _drip(sim: Sim, dt: float) -> void:
 func _moved(sim: Sim, one: Dictionary, low: float, dt: float, slack := 0.0) -> bool:
 	if one.get("down", false):
 		return false
-	one.v = Vector2(one.v.x * pow(DRAG, dt), one.v.y + GRAVITY * dt)
+	one.v = one.v / (1.0 + float(one.get("air", AIR)) * one.v.length() * dt) + Vector2(0, GRAVITY * dt)
 	var was: float = one.at.y + low - slack
 	one.at += one.v * dt
 	if one.v.y <= 0.0:
