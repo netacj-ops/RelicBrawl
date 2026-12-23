@@ -205,6 +205,10 @@ func _step() -> void:
 				_held.append(e)
 			else:
 				_events.append(e)
+		elif e.type == "ko":  # the same KO by a corrected way out: its show (KoShow.kind()) goes by the true line and speed
+			for was in _held:
+				if was.key == key:
+					was.merge(e, true)
 	if sim.winner() == -1:
 		_won = -1
 	elif _won < 0:

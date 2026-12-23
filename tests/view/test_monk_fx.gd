@@ -116,3 +116,7 @@ func test_coup_counter_axe_back_and_axe_gone_are_heard() -> void:
 
 func test_a_touch_is_quiet() -> void:
 	pass_test("his")
+
+
+func test_the_wind_ball_is_heard() -> void:
+	pass_test("his")

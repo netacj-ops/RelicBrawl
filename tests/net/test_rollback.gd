@@ -285,6 +285,19 @@ func test_a_wrongly_guessed_ko_is_never_handed_out_and_the_real_one_once() -> vo
 
 
 ## He is guessed standing still and is hit; his real input shielded. The phantom hit's key is withdrawn once.
+func test_a_held_ko_takes_the_corrected_way_out() -> void:
+	var r := _session(0, 2)
+	var f: int = r.sim.frame
+	var guess := {"type": "ko", "player": 1, "line": Sim.Line.TOP, "f": f}
+	guess["key"] = Rollback.event_key(f, guess)
+	r._held.append(guess)
+	r._shown[guess.key] = f
+	r.sim.start_left = 0
+	r.sim.fighters[1].x = r.sim.stage.blast_right + 100 * Fighter.SUB
+	r._step()
+	assert_eq(r._held.map(func(e: Dictionary) -> Array: return [e.type, e.line, e.f, e.key]), [["ko", Sim.Line.RIGHT, f, guess.key]])
+
+
 func test_a_phantom_hit_is_withdrawn_once() -> void:
 	var r := Rollback.new(Sim.new(2, 5, 3, Tuning.new(), Fixture.moves()), 0, 0)
 	var guard := N | InputFrame.SHIELD
