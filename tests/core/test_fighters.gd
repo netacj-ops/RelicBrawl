@@ -240,7 +240,7 @@ func test_the_knight_jumps_lower() -> void:
 	assert_between(pct[2], 74, 86, "double jump: %d %% of the Gladiator's" % pct[2])
 
 
-## One Knight forward smash on a standing Gladiator 65 px ahead (past the haft): the edge of the arc hits once, and the blade's
+## One Knight forward smash on a standing Gladiator 58 px ahead (past the haft): the edge of the arc hits once, and the blade's
 ## late hit in the floor does not hit him again. A Gladiator that was intangible through the arc takes the late hit.
 func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> void:
 	var t := Tuning.new()
@@ -250,7 +250,7 @@ func test_the_forward_smash_late_floor_hit_lands_only_when_the_arc_missed() -> v
 		var k: Fighter = sim.fighters[0]
 		var g: Fighter = sim.fighters[1]
 		_place(k, 150, 1)
-		_place(g, 215, -1)
+		_place(g, 208, -1)
 		var got: Array[int] = []
 		sim.step(PackedInt32Array([InputFrame.pack(InputFrame.ATTACK, 127, 0), N]))
 		assert_eq(k._moves.get_move(k.move).name, "fsmash")
