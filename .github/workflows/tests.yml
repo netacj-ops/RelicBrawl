@@ -1,0 +1,115 @@
+# The whole test suite on GitHub's own Linux machines. How to use it: D:/RelicBrawl-work/handoff/CI.md
+name: tests
+run-name: tests ${{ inputs.ref || github.sha }} ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref: {description: 'commit or branch to test (empty: the branch this is started on)', required: false}
+      files: {description: 'test files, with spaces between (empty: all)', required: false}
+      tag: {description: 'a mark by which ci.sh finds its run', required: false}
+  push:
+    branches: ['ci/**']
+permissions: {contents: read}
+env:
+  GODOT: Godot_v4.7.2-stable_linux.x86_64
+  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+  # art/reference and art/models are 1.9 of the 2.1 GB, and nothing in the game or its tests reads them
+  WANTED: |
+    /*
+    !/art/reference/
+    !/art/models/
+defaults: {run: {shell: bash}}
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      parts: ${{ steps.split.outputs.parts }}
+      sha: ${{ steps.split.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, sparse-checkout: .github, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with: {ref: '${{ inputs.ref || github.sha }}', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: '${{ env.WANTED }}', persist-credentials: false}
+      - id: split
+        env: {FILES: '${{ inputs.files }}'}
+        run: |
+          python3 ci/.github/ci/ci_suite.py check
+          read -ra files <<< "$FILES"
+          parts=$(python3 ci/.github/ci/ci_suite.py split game "${files[@]}")
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git -C game rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "$parts"
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: game/.godot
+          key: import2-4.7.2-${{ steps.split.outputs.sha }}
+          restore-keys: import2-4.7.2-
+      - &godot
+        name: Godot
+        run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c
+          unzip -q godot.zip
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          time "./$GODOT" --headless --path game --import > import.log 2>&1 || { tail -50 import.log; exit 1; }
+          grep -E 'ERROR' import.log | sort | uniq -c | head -20 || true
+          test -s game/.godot/global_script_class_cache.cfg
+          # Godot writes a .import beside every picture that came without one: they travel in the cache too
+          git -C game ls-files -o -z -- '*.import' | tar -C game --null -T - -cf imports.tar && mv imports.tar game/.godot/
+          du -sh game/.godot
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: game/.godot
+          key: import2-4.7.2-${{ steps.split.outputs.sha }}
+  part:
+    needs: import
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.import.outputs.parts) }}
+    name: part ${{ matrix.part.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, sparse-checkout: .github, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with: {ref: '${{ needs.import.outputs.sha }}', path: game, filter: 'blob:none', sparse-checkout-cone-mode: false, sparse-checkout: '${{ env.WANTED }}', persist-credentials: false}
+      - uses: actions/cache/restore@v6
+        with:
+          path: game/.godot
+          key: import2-4.7.2-${{ needs.import.outputs.sha }}
+          fail-on-cache-miss: true
+      - run: tar -C game -xf game/.godot/imports.tar
+      - *godot
+      - env: {FILES: '${{ matrix.part.files }}', AT_ONCE: '${{ matrix.part.at_once }}'}
+        run: python3 ci/.github/ci/ci_suite.py run game "$GODOT" out "$AT_ONCE" $FILES
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part.name }}
+          path: |
+            out/result.json
+            out/*/log.txt
+          retention-days: 5
+  summary:
+    needs: [import, part]
+    if: always() && needs.import.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: ci, sparse-checkout: .github, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with: {ref: '${{ needs.import.outputs.sha }}', path: game, filter: 'blob:none', sparse-checkout: tests, persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {pattern: part-*, path: results}
+      - env: {PARTS: '${{ needs.import.outputs.parts }}', FULL: "${{ inputs.files == '' || inputs.files == null }}"}
+        run: python3 ci/.github/ci/ci_suite.py sum game results "$PARTS" "$FULL" | tee -a summary.md "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: summary, path: summary.md, retention-days: 5}
