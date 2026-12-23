@@ -248,6 +248,11 @@ func _top_screen() -> String:
 	return "menu" if is_instance_valid(Replays.screen) else "fight"  # the replay list
 
 
+## A lambda left in a static variable is freed only while Godot shuts down, and breaks its memory there.
+func _exit_tree() -> void:
+	Transition.wait = Callable()
+
+
 func _ready() -> void:
 	var sweep_layer := CanvasLayer.new()  # the selection sweep over the focused button, on every screen
 	sweep_layer.layer = 55
