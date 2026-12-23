@@ -4,9 +4,10 @@ effect side by side), size (art px: a wake's length, or the widest stage's width
 the ground line) or the middle; x: where the anchor lies, 0 left to 1 right; pick: the drawings used, in order; right: nothing beyond this
 px of the drawing; flat: a wake this many times thinner than drawn; see, tail, red, lift: a ghost; rows: where the strips stand if they touch;
 px: art px a texel where it is not one (the Knight's grid: 1.1), size is then in texels; fill: how much of a texel must be drawn (0.5), less keeps thin threads;
-frame: the stages stand in equal frames so many px wide and keep their places.
+frame: the stages stand in equal frames so many px wide and keep their places; part: how far each stage's two halves are pushed outward, texels.
+kind "pixelfx": no drawing but real pixelfx frames, rendered by ../dyn/fx/<fx>.js with opts, a row for each of seeds, a texel two of the fighter's own px.
 One art px takes the commonest colour of its patch of the drawing; nothing is painted in or blended."""
-import json, os, sys
+import json, os, sys, tempfile
 import numpy as np
 from PIL import Image
 
@@ -68,7 +69,22 @@ def small(idx, pal, x0, y0, w, h, p, py=None, fill=0.5):
     return np.dstack([pal[cnt.argmax(-1)], (cnt.sum(-1) >= SUB * SUB * fill) * 255]).astype("uint8")
 
 
+def rendered(name, o):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../dyn"))
+    import build_dyn
+    sh = dict(rows=[(o["fx"], {**o["opts"], "seed": k}) for k in o["seeds"]], n=len(o["seeds"]), vars=1, hold=0, alpha=1, use="")
+    with tempfile.TemporaryDirectory() as tmp:
+        build_dyn.render({name: sh}, tmp)
+        img, e = build_dyn.assemble(sh)
+    assert img.shape[1] <= 4096, name
+    Image.fromarray(img).save(OUT + name + ".png", optimize=True)
+    print(name, e["cell"], e["frames"])
+    return dict(file=name + ".png", anchor=e["anchor"], cell=e["cell"], frames=e["frames"], rows=e["rows"], px=o["px"])
+
+
 def cut(name, o):
+    if o["kind"] == "pixelfx":
+        return rendered(name, o)
     idx, pal = load(o)
     on = idx >= 0
     n = o.get("n") or len(o.get("rows", [])) or sum(len(l[2]) + 1 if isinstance(l[2], list) else l[2] for l in o["lines"])
@@ -119,7 +135,14 @@ def cut(name, o):
                 own[t:b, l:r] = np.concatenate([idx[t:b, m:r], idx[t:b, l:m]], 1)
             cell = small(own, pal, x0, y0, w, h, p, fill=o.get("fill", 0.5))
             cell[:, : o.get("keep", 0), 3] = 0  # only its front part, from this art px on
+            if "part" in o:
+                d, m = o["part"][len(cells)], cell.shape[1] // 2
+                wide = np.zeros((h, cell.shape[1] + 2 * max(o["part"]), 4), "uint8")
+                g = max(o["part"]) - d
+                wide[:, g : g + m], wide[:, g + m + 2 * d : g + 2 * d + cell.shape[1]] = cell[:, :m], cell[:, m:]
+                cell = wide
             cells.append(cell)
+        w = cells[0].shape[1]
         img, anchor = np.concatenate(cells, 1), [round(w * o.get("x", 0.5)), h - 3 if o.get("floor") else h // 2]
         entry = dict(cell=[w, h], frames=len(pick), rows=1)
     if "px" in o:

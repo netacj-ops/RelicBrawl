@@ -577,6 +577,160 @@
    ],
    "frames": 6,
    "rows": 1
+  },
+  "dust": {
+   "file": "dust.png",
+   "anchor": [
+    64,
+    29
+   ],
+   "cell": [
+    128,
+    32
+   ],
+   "frames": 5,
+   "rows": 1,
+   "px": 1.1
+  },
+  "chips": {
+   "file": "chips.png",
+   "anchor": [
+    79,
+    25
+   ],
+   "cell": [
+    150,
+    26
+   ],
+   "frames": 14,
+   "rows": 1,
+   "px": 1.1
+  },
+  "glints": {
+   "file": "glints.png",
+   "anchor": [
+    0,
+    99
+   ],
+   "cell": [
+    84,
+    213
+   ],
+   "frames": 12,
+   "rows": 1,
+   "px": 1.1
+  },
+  "ghost_reach": {
+   "file": "ghost_reach.png",
+   "anchor": [
+    0,
+    74
+   ],
+   "cell": [
+    62,
+    75
+   ],
+   "frames": 14,
+   "rows": 1,
+   "px": 0.886
+  },
+  "ghost_lift": {
+   "file": "ghost_lift.png",
+   "anchor": [
+    136,
+    108
+   ],
+   "cell": [
+    195,
+    109
+   ],
+   "frames": 19,
+   "rows": 1,
+   "px": 0.886
+  },
+  "ghost_heave": {
+   "file": "ghost_heave.png",
+   "anchor": [
+    5,
+    105
+   ],
+   "cell": [
+    72,
+    106
+   ],
+   "frames": 18,
+   "rows": 1,
+   "px": 0.886
+  },
+  "chips_small": {
+   "file": "chips_small.png",
+   "anchor": [
+    44,
+    19
+   ],
+   "cell": [
+    87,
+    20
+   ],
+   "frames": 14,
+   "rows": 1,
+   "px": 1.1
+  },
+  "shed_steel": {
+   "file": "shed_steel.png",
+   "anchor": [
+    18,
+    11
+   ],
+   "cell": [
+    36,
+    48
+   ],
+   "frames": 14,
+   "rows": 4,
+   "px": 1.1
+  },
+  "shed_rose": {
+   "file": "shed_rose.png",
+   "anchor": [
+    18,
+    31
+   ],
+   "cell": [
+    37,
+    48
+   ],
+   "frames": 19,
+   "rows": 4,
+   "px": 0.886
+  },
+  "shed_gold": {
+   "file": "shed_gold.png",
+   "anchor": [
+    17,
+    29
+   ],
+   "cell": [
+    34,
+    45
+   ],
+   "frames": 19,
+   "rows": 4,
+   "px": 0.886
+  },
+  "shed_sky": {
+   "file": "shed_sky.png",
+   "anchor": [
+    19,
+    32
+   ],
+   "cell": [
+    39,
+    51
+   ],
+   "frames": 19,
+   "rows": 4,
+   "px": 0.886
   }
  }
 }
