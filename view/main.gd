@@ -2011,7 +2011,7 @@ const ALTS := {
 	"ronin": {"from": ["4d382e", "74513e", "785c45"], "oxblood": ["75242a", "9f3d37", "a9453d"],
 		"indigo": ["363a5f", "515682", "595e8c"], "olive": ["515126", "72723a", "808047"]},
 	"knight": {"cloth": 1.0, "oxblood": ["cf3a33"], "indigo": ["4661cf"], "olive": ["4f9a45"]},  # his surcoat
-	"chief": {"cloth": 1.25, "oxblood": ["d63a30"], "indigo": ["4a66dc"], "olive": ["4fa045"]},  # his buckskin
+	"chief": {"cloth": 1.25, "oxblood": ["ac2f28"], "indigo": ["3f55b0"], "olive": ["447f3b"]},  # his buckskin, dyed: deeper than the others' cloth
 	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
 	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
 }

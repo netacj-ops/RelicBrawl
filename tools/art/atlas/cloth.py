@@ -5,6 +5,8 @@ A cloth px has alpha 254 where the others have 255: no second picture to load, a
 alone cannot tell a brown robe from a brown arm, so each drawing is looked at for itself: `seed` is what is surely
 cloth and lies in a patch `thick` px across, from there the mark spreads `grow` px over `body`, what may be cloth.
 `skin` is the same for what must stay. `piece`: what dark lines close in goes whole or not at all.
+`learnt`: where no such rule holds, a small network taught on some 60 of his drawings, coloured in by hand, says it px by px
+from what lies around each (near()); it was taught turned to all four sides, for his rolls.
 A new fighter: measure his cloth, skin and leather (hue in degrees, fullness, brightness), write his line in WORN, look
 at all his drawings, then "cloth" and three colours in ALTS."""
 import json
@@ -21,10 +23,8 @@ BLOCK = np.ones((3, 3))
 WORN = {
     "gladiator": dict(seed=(5, 24, .4, .68, .27, .46), body=(0, 24, .38, .75, .22, .47), thick=4, grow=6, least=95, rim=(24, 38, .6, .75, .5, .9, 22)),  # his shield's face
     "knight": dict(seed=(18, 60, .105, .5, .42, 1.01), body=(10, 60, .105, .55, .40, 1.01), thick=3, grow=5, least=6),  # his surcoat
-    "chief": dict(seed=(18, 42, .40, .75, .19, .82), body=(4, 50, .36, .95, .12, .80), skin=(-10, 20.5, .50, .95, .52, .9), skin_body=(-10, 21, .5, .95, .3, .9),
-                  skin_least=12, skin_grow=12, thick=6, grow=14, least=40, close=2, piece=.17, piece_hue=19.5, pale=(.48, .6), stick_hue=40,
-                  far=(-18, 24, .27, .50, .19, .41, 8), belt=(20, .50, .33)),  # his buckskin
-    "huscarl": dict(cape=True, thick=4, grow=14, least=130, close=1, piece=.105),  # his cloak, near black: by which of red, green and blue leads
+    "chief": dict(learnt="chief_cloth.npz"),  # his vest, flaps and leggings; his boots are the same buckskin, so no rule of colour parts them
+    "huscarl": dict(learnt="huscarl_cloth.npz", may=(-181, 181, -1, .62, .055, .34)),  # his cloak, near black
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -62,45 +62,22 @@ def cloth(drawing, w):
     if solid.sum() < 200 or np.median((rgb[..., 2] - rgb[..., 0])[solid]) > .08:  # a spirit, a bird, a wind: pale blue, no cloth
         return np.zeros(solid.shape, bool)
     h, s, v = hsv(rgb)
-    if "cape" in w:
-        lit = solid & (v > .125)
-        n = np.maximum(nd.uniform_filter(lit.astype(float), 5), 1e-6)
-        r, g, b = [nd.uniform_filter(np.where(lit, rgb[..., i], 0), 5) / n for i in range(3)]
-        mean, square = [nd.uniform_filter(np.where(lit, a, 0), 5) / n for a in (v, v * v)]
-        hood = (mean < .24) & (square - mean ** 2 < .065 ** 2) & (g - b > -.031) & (g - r > -.009) & (g - r < .0045)  # bluer; his mail is as blue, but lighter and rough
-        body = solid & (v > .09) & (v < .32) & (g - r > -.0165) & ((g - b > -.010) | hood)
-        seed = body & (g - r > -.015) & (g - b > .004) & (v > .12)
-        seed |= nd.binary_opening(body & (v < .2) & (g - r > -.009) & (g - b > -.008), disc(7))  # its dark inside
-        seed |= nd.binary_opening(body & hood & (mean > .15), disc(9))
-    else:
-        if "full" in w:  # some drawings came out fuller of colour than the others: measured on his skin
-            skin = solid & (h > 5) & (h < 26) & (s > .35) & (v > .62)
-            if skin.sum() > 60:
-                s = s - np.clip(np.median(s[skin]) - w["full"], -.03, .09)
-        seed = within(h, s, v, w["seed"]) & solid
-        body = (within(h, s, v, w["body"]) | seed) & solid
-        if "pale" in w:  # the feathers of his bonnet
-            pale = (s < w["pale"][0]) & (v > w["pale"][1])
-            body &= ~pale
-            seed &= ~pale
-        if "belt" in w:  # redder than his buckskin, in a pattern of both
-            around = [nd.median_filter(np.where(solid, ch, 0), 7) for ch in (h, s, v)]
-            belt = (around[0] < w["belt"][0]) & (around[1] > w["belt"][1]) & (around[2] > w["belt"][2])
-            body &= ~belt
-            seed &= ~belt
+    if "learnt" in w:
+        return learnt(solid, rgb, h, s, v, w)
+    if "full" in w:  # some drawings came out fuller of colour than the others: measured on his skin
+        skin = solid & (h > 5) & (h < 26) & (s > .35) & (v > .62)
+        if skin.sum() > 60:
+            s = s - np.clip(np.median(s[skin]) - w["full"], -.03, .09)
+    seed = within(h, s, v, w["seed"]) & solid
+    body = (within(h, s, v, w["body"]) | seed) & solid
     if "skin" in w:
         skin = at_least(within(h, s, v, w["skin"]) & solid, w["skin_least"])
         skin = nd.binary_dilation(skin, iterations=w["skin_grow"], mask=(within(h, s, v, w["skin_body"]) & solid) | skin)
         body &= ~skin
         seed &= ~skin
     if "close" in w:
-        seed = nd.binary_closing(seed, BLOCK, iterations=w["close"]) & solid & (v > .14 if "cape" not in w else v > .1)
+        seed = nd.binary_closing(seed, BLOCK, iterations=w["close"]) & solid & (v > .14)
     seed = nd.binary_opening(seed, disc(w["thick"]))
-    if "far" in w:  # the leg and the coat's tail on his far side, drawn in dark
-        dark = nd.binary_closing(within(h, s, v, w["far"]) & solid, BLOCK) & solid
-        dark = nd.binary_dilation(nd.binary_opening(dark, disc(w["far"][6])), iterations=5, mask=dark)
-        seed |= dark
-        body |= dark
     m = nd.binary_dilation(seed, iterations=w["grow"], mask=body)
     may = body
     if "piece" in w:
@@ -110,31 +87,13 @@ def cloth(drawing, w):
         lab, n = nd.label(solid & (v > w["piece"]) & body)
         share = np.bincount(lab.ravel(), m.ravel(), n + 1) / np.maximum(np.bincount(lab.ravel(), minlength=n + 1), 1)
         share[0] = 0
-        if "piece_hue" in w and n:  # his belt and the axes' wood are redder than his buckskin
+        if "piece_hue" in w and n:  # wood is redder than his robe
             each = np.arange(1, n + 1)
             share[1:][(nd.median(h, lab, each) < w["piece_hue"]) & (nd.median(v, lab, each) > .33)] = 0
-        if "far" in w:
-            share[lab[dark]] = 1
-            share[0] = 0
         m = (m & ~((lab > 0) & (share[lab] < .35))) | ((share[lab] >= .4) & body)
         m |= nd.binary_closing(m, BLOCK) & may
-    if "cape" in w:  # a dark fold the cloth closes in all round
-        lab, n = nd.label(solid & ~m & (v > .1) & (v < .32) & (g - r > -.022) & (g - b > -.027))
-        if n:
-            ring = nd.grey_dilation(lab, footprint=BLOCK) * (lab == 0) * (solid & (v > .1))
-            share = np.bincount(ring.ravel(), m.ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
-            share[0] = 0
-            m |= (share[lab] > .6) & (np.bincount(lab.ravel(), minlength=n + 1)[lab] < 500)
-        m &= ~((nd.uniform_filter((solid & (v > .33) & (s < .25)).astype(float), 7) > .14) & (g - b < .004))  # his mail in the cloak's shade
-        m &= ~((mean > .165) & (g - r < -.007) & (g - b < .001))  # shaded, it leans to purple
     if "stick_hue" in w:
         m &= ~sticks(m, h, w["stick_hue"])
-    if "pale" in w:  # between the feathers
-        lab, n = nd.label(m, BLOCK)
-        ring = nd.grey_dilation(lab, size=(5, 5)) * (lab == 0) * solid
-        share = np.bincount(ring.ravel(), pale.ravel(), n + 1) / np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
-        share[0] = 0
-        m &= (share[lab] < .35) & (nd.uniform_filter(pale.astype(float), 9) < .25)  # nor among the bones on his chest
     if "rim" in w:  # a sliver of the shield counts beside its bronze rim; his belt has none
         lab, n = nd.label(m, BLOCK)
         ring = nd.grey_dilation(lab, size=(5, 5)) * (lab == 0) * solid
@@ -142,6 +101,62 @@ def cloth(drawing, w):
         share[0] = 0
         return at_least(m, w["least"]) | at_least(m & (share[lab] > .3), w["rim"][6])
     return at_least(m, w["least"])
+
+
+def near(solid, rgb, h, s, v, may=None):
+    """What may be cloth, and for each px of it: its own colour, then how much of each kind of thing lies around it.
+    `may`: the hue, fullness and brightness of a dark cloth; None: the Warchief's buckskin."""
+    pale = solid & (s < .45) & (v > .6)
+    teal = solid & (h > 60) & (h <= 180) & (s > .12) & (v > .2)
+    skin = solid & (h > 4) & (h < 19) & (s > .5) & (v > .52)
+    step = [np.abs(np.diff(v, axis=i, prepend=0)) * solid * 4 for i in (1, 0)]
+    if may:
+        may = within(h, s, v, may) & solid
+        r, g, b = [rgb[..., i] * solid for i in range(3)]
+        skin = solid & (h > 5) & (h < 35) & (s > .25) & (v > .55)
+        steel = solid & (s < .25) & (v > .33)
+        kinds = [solid, r * 2, g * 2, b * 2, solid & (v < .1), steel, skin] + step
+        own, middles = [r[may] * 4, (g - r)[may] * 20, (g - b)[may] * 20], (solid, steel, skin)
+    else:
+        may = solid & (h > -20) & (h < 48) & (s > .24) & (v > .13) & (v < .86) & ~pale
+        own, middles = [h[may] / 40, s[may] * 2, v[may] * 2], (solid, pale, teal, skin)
+        kinds = [solid, teal, pale, solid & (v < .2), solid & (h < 8) & (h > -40) & (s > .55) & (v > .2), skin,
+                 solid & (s < .25) & (v > .25) & (v < .8), solid & (h > 17) & (h < 44) & (s > .4) & (v > .3)] + step
+    ys, xs = np.nonzero(may)
+    high, wide = v.shape
+    out = own
+    for kind in kinds:
+        kind = kind.astype(np.float32)
+        out += [nd.gaussian_filter(kind, soft)[may] for soft in (1, 2.5, 6)]
+        for soft, rings in ((4, (11, 24)), (9, (46,))):
+            blur = nd.gaussian_filter(kind, soft)
+            for far in rings:
+                for turn in np.arange(8) * np.pi / 4:
+                    y, x = np.rint(ys + far * np.sin(turn)).astype(int), np.rint(xs + far * np.cos(turn)).astype(int)
+                    out.append(np.where((y >= 0) & (y < high) & (x >= 0) & (x < wide), blur[np.clip(y, 0, high - 1), np.clip(x, 0, wide - 1)], 0))
+    for kind in middles:
+        cy, cx = nd.center_of_mass(kind) if kind.any() else (high / 2, wide / 2)
+        out += [(ys - cy) / 80, (xs - cx) / 80]
+    return may, np.stack(out, 1).astype(np.float32)
+
+
+def learnt(solid, rgb, h, s, v, w):
+    """The mean of three small networks, evened out over neighbouring px."""
+    net = np.load(Path(__file__).with_name(w["learnt"]))
+    may, x = near(solid, rgb, h, s, v, w.get("may"))
+    votes = 0
+    for i in range(3):
+        a = np.maximum(x @ net["a%d" % i].astype(np.float32) + net["b%d" % i], 0)
+        a = np.maximum(a @ net["c%d" % i] + net["d%d" % i], 0)
+        votes = votes + (a @ net["e%d" % i] + net["f%d" % i])[:, 0] / 3
+    field = np.zeros(may.shape, np.float32)
+    field[may] = np.clip(votes, -6, 6)
+    m = at_least(may & (nd.gaussian_filter(field, 1.) > 0), 25)
+    lab, n = nd.label(may & ~m)  # a speck left in the cloth
+    ring = nd.grey_dilation(lab, footprint=BLOCK) * (lab == 0) * may
+    count = np.maximum(np.bincount(ring.ravel(), minlength=n + 1), 1)
+    share = np.bincount(ring.ravel(), m.ravel(), n + 1) / count
+    return m | ((lab > 0) & (share[lab] > .9) & (count[lab] > 5) & (np.bincount(lab.ravel())[lab] < 15))
 
 
 def sticks(m, h, hue):
