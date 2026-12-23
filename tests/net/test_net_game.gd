@@ -526,6 +526,19 @@ func test_an_online_session_runs_at_most_two_catch_up_ticks_a_frame_and_puts_god
 	assert_eq(Engine.max_physics_steps_per_frame, before)
 
 
+## The trial of four catch-up ticks is off unless switched on, and puts Godot's setting back as well.
+func test_the_four_tick_trial_is_off_until_it_is_switched_on() -> void:
+	_games.clear()
+	var before: int = Engine.max_physics_steps_per_frame
+	assert_false(NetGame.four_ticks, "off by default")
+	NetGame.four_ticks = true
+	var a := NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(LoopbackTransport.hub(1, 1, 0, 0), 0), Bot.think.bind(Bot.Mode.FIGHT))
+	NetGame.four_ticks = false
+	assert_eq(Engine.max_physics_steps_per_frame, mini(NetGame.CATCH_UP_TRIAL, before))
+	a = null
+	assert_eq(Engine.max_physics_steps_per_frame, before)
+
+
 func test_a_start_with_an_unknown_fighter_is_refused_and_none_means_gladiators() -> void:
 	_open(2)
 	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["ronin", "nobody"]})
@@ -977,6 +990,30 @@ func test_random_stages_change_from_match_to_match() -> void:
 	_run(30)
 	assert_ne(_games[0].stage_id, "temple")
 	assert_eq(_games[1].stage_id, _games[0].stage_id)
+
+
+## The host's lobby message names the next match's stage, so everybody reads its pictures before the start: his pick,
+## and under Random the one drawn for the rematch, which then starts on it.
+func test_everybody_hears_the_next_stage_before_it_starts() -> void:
+	_open(2)
+	_games[0].stage_id = "temple"
+	_run(60)
+	assert_eq(_games[1].room_stage, "temple", "the host's pick, in the lobby")
+	_games[0].rules.stage_pick = MatchRules.StagePick.RANDOM
+	_games[0].confirm()
+	_run(30)
+	var next: String = _games[0]._next_stage()
+	assert_ne(next, "temple", "Random: drawn before the rematch")
+	assert_eq(_games[0]._next_stage(), next, "and once")
+	_games[0]._ticks = 2  # the tick the lobby message goes out on
+	_games[0]._tell_picks(PackedInt32Array([1]))
+	_run(10)
+	assert_eq(_games[1].room_stage, next, "told while the results are up")
+	_games[0]._start(PackedInt32Array([1]))
+	_run(30)
+	assert_eq([_games[0].stage_id, _games[1].stage_id], [next, next], "and the rematch is on it")
+	_games[1]._control(0, {"picks": [], "stage": "no such stage"})
+	assert_eq(_games[1].room_stage, next, "a stage nobody has is not taken")
 
 
 ## A decider (MatchRules.sudden) is a start message like any rematch's: the rules in it name who fights. Its seats

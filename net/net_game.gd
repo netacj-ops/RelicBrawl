@@ -20,6 +20,11 @@ const SLOW_ME := "Your computer is running slow: close other tabs, plug it in"
 ## the next is due at once, and the page never gets to its network messages. A late game waits for the others
 ## (Rollback's time sync), so fewer catch-up ticks cost only a moment of slow motion.
 const CATCH_UP := 2
+## A trial, off until it is measured (view/main.gd turns it on for ticks4=1 in the page's address or the command
+## line): 4, with the screen work once a drawn frame (main.gd _show), so a page that draws only 20 to 30 frames a
+## second still runs its 60 ticks and does not slow the others down. 8 starved the page (above); 4 is to be tried.
+const CATCH_UP_TRIAL := 4
+static var four_ticks := false
 static var _sessions := 0  # NetGames alive: the first one lowers Godot's catch-up, the last one puts it back
 static var _catch_up_before := 8
 ## Shown in every lobby: a browser stops a hidden tab, and after TIMEOUT_MS the others hand his fighter to the CPU.
@@ -73,6 +78,8 @@ var _pings: Dictionary = {}  # seat -> smoothed round trip, ms
 var _links: Dictionary = {}  # the host's lobby: guest seat -> how many players he is connected to
 var _picks: Dictionary = {}  # the host's lobby: guest seat -> his fighter
 var _has: Dictionary = {}  # and guest seat -> the fighters he has read
+var room_stage := ""  # the next match's stage as the host last told it, in the lobby and after a match: the view reads its pictures ahead
+var _drawn := ""  # the host's: the stage the rules' Random drew for the next rematch (_next_stage)
 var room_picks := PackedStringArray()  # everyone's fighters as the host last told, for the view to read; the host's own list
 var has := Sim.fighter_list()  # the fighters this player has read: all, for a game with no view; view/main.gd empties it and fills it
 var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
@@ -110,7 +117,7 @@ func _init(tuning: Tuning, moves: Moves, net_: Transport, bot: Callable) -> void
 	_bot = bot
 	if _sessions == 0:
 		_catch_up_before = Engine.max_physics_steps_per_frame
-		Engine.max_physics_steps_per_frame = mini(CATCH_UP, _catch_up_before)
+		Engine.max_physics_steps_per_frame = mini(CATCH_UP_TRIAL if four_ticks else CATCH_UP, _catch_up_before)
 	_sessions += 1
 
 
@@ -193,10 +200,21 @@ func _picked() -> Array:
 ## The host tells the room who is picked, so each player reads those fighters' art before the start, and no others.
 func _tell_picks(others: PackedInt32Array) -> void:
 	room_picks = PackedStringArray(_picked())
+	room_stage = _next_stage()
 	if _ticks % 30 == 2:
 		for seat in others:
 			_tell(seat, {"picks": Array(room_picks), "rules": rules.to_dict(), "delay": _delay(Array(others) + [net.me]),
-				"set": delay_choice >= 0})
+				"set": delay_choice >= 0, "stage": room_stage})
+
+
+## The stage of the next match, known before it starts so the host can tell it: his pick, or under the rules' Random
+## the one drawn for the rematch (once: _start() takes it).
+func _next_stage() -> String:
+	if _seats.is_empty() or rules.stage_pick != MatchRules.StagePick.RANDOM or rules.sudden:
+		return stage_id
+	if _drawn == "" or _drawn == stage_id:
+		_drawn = StageSelect.draw(stage_id)
+	return _drawn
 
 
 ## The lobby's seats for a screen to draw, lowest first: [{"seat": 0, "you": true, "ready": true}, ...].
@@ -678,7 +696,8 @@ func _start(others: PackedInt32Array) -> void:
 		_room_start = rules.start.duplicate()
 		_room_teams = rules.teams.duplicate()
 	elif rules.stage_pick == MatchRules.StagePick.RANDOM and not rules.sudden:  # the rules' Random: another stage each match
-		stage_id = StageSelect.draw(stage_id)
+		stage_id = _next_stage()  # as told ahead
+	_drawn = ""
 	_reseat(seats)
 	rules.alts = worn
 	var start := {"start": (randi() & 0x7FFFFFFF) | 1, "delay": _delay(seats),
@@ -810,6 +829,8 @@ func _control(seat: int, msg: Dictionary) -> void:
 			rules = MatchRules.from_dict(msg.rules)
 		if msg.get("delay") is float:  # and his input delay: it is everyone's, so everyone reads it
 			room_delay = _delay_words(clampi(int(msg.delay), 0, 4), msg.get("set") is bool and msg.set)
+		if msg.get("stage") is String and msg.stage in StageView.IDS:  # and the next match's stage, to read its pictures ahead
+			room_stage = msg.stage
 		room_picks = PackedStringArray((msg.picks as Array).slice(0, 8).filter(func(id: Variant) -> bool: return id is String and id in known))
 		return
 	if session == null:

@@ -162,6 +162,11 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
+var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
+var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
+var _stage_told := ""
+var _stage_files := PackedStringArray()
+var _show_due := false  # the ticks4 trial: a tick ran and its screen work waits for the drawn frame (_process)
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
 var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
@@ -190,9 +195,14 @@ static var _left := false  # an online session was left in this run; kept across
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
+	if _show_due:
+		_show_due = false
+		_show()
 	draw_size.busy = not _warming.is_empty()
 	if draw_size.busy:
 		_warm_some()
+	elif _read_stage_ahead():
+		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
 	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
 		_figure_at += 1
@@ -234,6 +244,7 @@ func _ready() -> void:
 	add_child(draw_size)
 	Transition.warm(self)
 	_read_args()
+	NetGame.four_ticks = _param("ticks4") != ""  # a trial, off by default (net/net_game.gd CATCH_UP_TRIAL)
 	_load_last()
 	var kept: MatchRules = RulesScreen.load_file()  # the four sets too
 	if OS.get_cmdline_user_args().is_empty():  # a test run or a recording says what it wants, as for _load_last
@@ -1147,9 +1158,50 @@ func _warm_some() -> void:
 
 func _warm_next() -> bool:
 	for fighter in _warming:
-		if FramePlayer.warm_next(fighter):
+		if FramePlayer.warm_next(fighter) or _read_one(_extras(fighter), _ahead):
 			return true
 	return effects.sound.warm_next()
+
+
+## A fighter's pictures that are no strips, each read at its first use till now: his stripes, his glass drawing and
+## his two heads on the HUD.
+static func _extras(id: String) -> PackedStringArray:
+	return PackedStringArray([FramePlayer.PATH % [id, "stripes.png"], KoShow.GLASS % id, Hud.BUST % id, Hud.STOCK % id])
+
+
+## Every picture a match on stage `id` shows that is not a fighter's: its layers, its birds, the HUD's three effects.
+static func stage_files(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for l: Dictionary in StageView.layers(id):
+		out.append(StageView.DIR % id + String(l.file))
+	if Birds.KINDS.has(id):
+		for sheet: String in ["fly", "hit"]:
+			out.append(BirdView.DIR % [Birds.KINDS[id][0], sheet])
+	for fx: String in ["ember", "glint", "burst"]:
+		out.append(Hud.FX % fx + ".png")
+	return out
+
+
+## Reads the first of `paths` not in `held` yet and keeps it there (null: no such file), so the load() at its first
+## use finds it read; false when none is left.
+static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
+	for path in paths:
+		if not held.has(path):
+			held[path] = load(path) if ResourceLoader.exists(path) else null
+			return true
+	return false
+
+
+## Online, in the lobby and once a match is decided: one picture a drawn frame of the stage the host has told, so the
+## start does not read them in one block (a first match stood still for seconds there). One stage is held ahead,
+## never two: with the one on screen that is no more than the start itself held for a moment.
+func _read_stage_ahead() -> bool:
+	var told: String = net.room_stage if net != null else ""
+	if told != _stage_told:
+		_stage_told = told
+		_stage_ahead.clear()
+		_stage_files = stage_files(told) if told != "" else PackedStringArray()
+	return net != null and (net.session == null or net.session.decided()) and _read_one(_stage_files, _stage_ahead)
 
 
 ## Decision EN6: before GO, what the fight will first use is made ready: what _warm_some has not read yet of its
@@ -1264,6 +1316,15 @@ func _physics_process(_delta: float) -> void:
 	# (it waits for a slower player) took no input at all, so the tap waits for the next that does, TAP_KEEP ticks at most
 	if not (net != null and net.session != null and _stalled > 0 and _stalled <= TAP_KEEP):
 		InputReader.taps.clear()
+	if NetGame.four_ticks and net != null:
+		_show_due = true  # the trial: up to four ticks a drawn frame, laid out once, after the last of them (_process)
+	else:
+		_show()
+
+
+## What a tick puts on the screen: the stage's frame, the fighters' places, the HUD, the results, the music.
+## shortcut: under the ticks4 trial the HUD's own clocks (a message's time, the card's nudge) run once a drawn frame, so slower on a slow page; give Hud.tick() the ticks that passed if the trial is kept.
+func _show() -> void:
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)

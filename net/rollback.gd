@@ -14,6 +14,10 @@ const INPUT_MASK := 0x0FFFFFFF  # bits 28 to 31 of an input are always 0 (MVP §
 const MASK := 0xFFFFFFFF
 const HELD: PackedStringArray = ["ko", "bird"]  # events that cannot be taken back once shown: handed out once their frame is confirmed
 const LEADS := 16  # ticks of leads the time sync looks back over
+## Per mille of its ticks a game skips for each frame it is ahead: an eighth, so 1 frame ahead skips every 8th tick and
+## 8 skip all. The same as before at 1, 2 and 4 frames, but 3 skip 3 in 8 (was every 2nd) and 5 to 7 no longer stand
+## still (were every tick): the others slow down evenly instead of stopping and going.
+const SKIP_PER_LEAD := 125
 ## A remote fighter moved by a correction is drawn easing from where he was shown to where he is over this many
 ## frames (decision 168), in calm states only. View only: the sim is never touched. 0 = off, he snaps.
 const EASE_FRAMES := 3
@@ -50,6 +54,7 @@ var _shown: Dictionary = {}  # event_key() -> its frame: events already made, so
 var _held: Array[Dictionary] = []  # HELD events made but not yet confirmed: a KO boom cannot be taken back
 var _withdrawn: PackedStringArray = []  # keys handed out that a re-step did not make again, for take_withdrawn()
 var _stale: Dictionary = {}  # during a re-step: keys made from the dirty frame on that it has not made again yet
+var _owed := 0  # per mille of a skipped tick saved up (_skip)
 var _leads := PackedInt32Array()  # the last LEADS ticks' leads: the time sync waits on their least, not on one late packet
 var _ease: Array[PackedInt32Array] = []  # per player: [dx, dy, frames left] of his drawn offset after a correction
 
@@ -101,13 +106,25 @@ func tick(local_input: int) -> bool:
 	_leads.append(_lead())
 	if _leads.size() > LEADS:
 		_leads.remove_at(0)
-	var lead: int = Array(_leads).min()  # wait more often the further ahead: 1 frame ahead every 8th tick, 4 or more every tick
-	stalled = sim.frame - confirmed() > MAX_ROLLBACK or (lead > 0 and _ticks % maxi(8 / lead, 1) == 0)
+	var lead: int = Array(_leads).min()  # wait more often the further ahead: 1 frame ahead every 8th tick, 8 every tick
+	if lead == 0:
+		waits_for = -1  # ahead for a tick or two only, by the wire's jitter: it slows for nobody (NetGame's slow line reads this)
+	var skip: bool = _skip(lead)
+	stalled = sim.frame - confirmed() > MAX_ROLLBACK or skip
 	if stalled or not desync.is_empty():
 		return false
 	_inputs[local].append(local_input & INPUT_MASK)  # for frame sim.frame + delay
 	_known[local] += 1
 	_step()
+	return true
+
+
+## True on the ticks a game `lead` frames ahead leaves out: SKIP_PER_LEAD of them, spread evenly.
+func _skip(lead: int) -> bool:
+	_owed += maxi(lead, 0) * SKIP_PER_LEAD  # kept while it is level for a moment: a lead that flickers between 1 and 0 is still worked off
+	if _owed < 1000:
+		return false
+	_owed = mini(_owed - 1000, 999)  # further ahead than 8: nothing saved up for when it is level again
 	return true
 
 
