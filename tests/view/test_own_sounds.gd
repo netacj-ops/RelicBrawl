@@ -154,6 +154,10 @@ func test_the_knights_specials_have_his_swings_fire_and_slam() -> void:
 				assert_false(String(h[0]).begins_with("whiff"), "%s: %s" % [move, h])
 	assert_eq(fx._own_cue("knight/crash", 0, [0, "thump", 3.0, 0.85])[1], "knight_slam")
 	assert_eq(fx._own_cue("knight/nspecial", 0, [0, "whiff_light", -7.0, 0.6])[1], "knight_fire")
+	var jarl := _effects("huscarl", ["draw", "slam"])
+	assert_eq(Effects.TRUCE_LOADS[27].map(func(s: Array) -> String: return jarl._own_cue("huscarl/nspecial", 0, [0, s[0], s[1], s[2]])[1]), ["huscarl_draw", "huscarl_slam"], "his full charge")
+	var chief := _effects("chief", ["push", "gear"])
+	assert_eq([_through(chief, "chief", "answer")[6][0][0], _through(chief, "chief", "dspecial")[1][0][0]], ["chief_push", "chief_gear"])
 	assert_eq(fx._own_cue("ronin/jab1", 0, [0, "thump", 0.0]), [0, "thump", 0.0], "nobody else's")
 
 
