@@ -786,8 +786,11 @@ func test_an_online_win_counts_under_f8_when_the_host_goes_on() -> void:
 	game.net.confirm()
 	_step(room, 5)
 	assert_ne(game.sim, old, "the next match")
-	for g: NetGame in [host, game.net]:
-		g.session.sim.fighters[0].lives = 0
+	for k in 10:  # each on his own frame 10: after a rematch one of them runs a frame ahead
+		for g: NetGame in [host, game.net]:
+			if g.session.sim.frame == 10:
+				g.session.sim.fighters[0].lives = 0
+		_step(room)
 	_step(room, Main.RESULTS_AT + 20)
 	assert_not_null(game.results)
 	assert_eq([Array(game.wins), heard], [[0, 2, 0, 0], [1, 1]], "with the results: once too")
