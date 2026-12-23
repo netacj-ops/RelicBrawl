@@ -1127,7 +1127,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 		if side == 0:
 			side = r.a_facing
 		r.stun = Combat.shieldstun(r.d, r.kind, tuning)
-		r.push = Combat.shield_push(r.d, r.kind, tuning) * side
+		r.push = (h.push if h.push > 0 else Combat.shield_push(r.d, r.kind, tuning)) * side
 		target.no_grab_from = r.a + 1  # this attacker may not grab him for 0.8 x (shieldstun + the 11-frame drop)
 		target.no_grab_wait = Fighter.NO_GRAB_RATE * (r.stun + Fighter.SHIELD_DROP_FRAMES) / 10
 		r.rebound = -side * Combat.shield_rebound(r.d, tuning)

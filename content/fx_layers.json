@@ -27,7 +27,7 @@
  "crowd": {"S3": "S2"},
  "_blunt": "Moves with neither edge nor blade: no blood, no sparks, none off a shield either. The Shaolin's are wood and palm.",
  "blunt": ["gladiator/dash_attack",
-  "monk/jab1", "monk/jab2", "monk/jab3", "monk/ftilt", "monk/ftilt2", "monk/utilt", "monk/utilt2", "monk/dtilt", "monk/dtilt2", "monk/dash_attack", "monk/fsmash", "monk/usmash", "monk/dsmash", "monk/nair", "monk/fair", "monk/bair", "monk/uair", "monk/dair", "monk/getup_attack", "monk/airkick", "monk/short", "monk/nspecial", "monk/palm", "monk/uspecial", "monk/dspecial"],
+  "monk/jab1", "monk/jab2", "monk/jab3", "monk/ftilt", "monk/ftilt2", "monk/utilt", "monk/utilt2", "monk/dtilt", "monk/dtilt2", "monk/dash_attack", "monk/fsmash", "monk/usmash", "monk/dsmash", "monk/nair", "monk/fair", "monk/bair", "monk/uair", "monk/dair", "monk/getup_attack", "monk/nspecial", "monk/sspecial", "monk/palm", "monk/uspecial", "monk/dspecial"],
  "clap": "G4",
  "clash": "S2",
  "_hits": "off: as in moves. ticks count from the end of the freeze: drawing 0 is the contact, and all that shows in the freeze. at: art px from the hit point, along the blow. blood: the only kind shown beside a move's own layer.",

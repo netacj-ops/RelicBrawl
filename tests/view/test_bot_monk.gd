@@ -65,7 +65,7 @@ func test_he_never_throws_himself_off_and_uses_his_moves() -> void:
 			falls.append("match %d" % m)
 	gut.p("won %d of 20; %s" % [wins, used])
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
-	for who: String in ["nspecial", "sspecial", "uspecial", "stand"]:  # the sleeve has its own test below
+	for who: String in ["nspecial", "sspecial", "uspecial"]:  # the sleeve has its own test below
 		assert_gt(used.get(who, 0), 0, who)
 	assert_gt(used.get("ftilt2", 0) + used.get("dtilt2", 0) + used.get("utilt2", 0), 0, "a tilt's other end")
 

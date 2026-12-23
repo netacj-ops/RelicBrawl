@@ -109,7 +109,8 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 					if k >= 0 and k < int(s.frames):
 						var cell := Vector2i(int(s.cell[0]), int(s.cell[1]))
 						var cols := int(s.get("cols", 1 << 30))
-						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p + Vector2(s.anchor[0], s.anchor[1]), GAP):
+						var fine := float(s.get("zoom", 1.0))
+						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p / fine + Vector2(s.anchor[0], s.anchor[1]), GAP / fine):
 							met[p] = true
 							continue
 					off.append([p, "%s %s %d: frame %d, centre (%d,%d)" % [fighter, mv.name, h.id, f, p.x / 2, p.y / 2]])

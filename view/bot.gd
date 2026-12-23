@@ -44,7 +44,7 @@ const RUN_IN := Vector2i(50, 130)  # px: the side special runs in from here,
 const LEAP := Vector2i(89, 150)  # px: his leap comes down there, steered
 const CLOAK := 34  # px: the hand out of the cloak reaches a little farther
 const LEAN := Vector2i(60, 110)  # px: he leans on his axe while the other one comes in
-const GATE := Vector2i(48, 86)  # px: the Shaolin's vault comes down on a head here, steered
+const GATE := Vector2i(43, 78)  # px: the Shaolin's golden ghosts shove hardest here
 const BREATHE_FROM := 130  # px: he takes his breaths while the other one is this far away,
 const BREATHE_TO := 75     # and gets up, keeping them, when he is this near
 const RUN_END := 46  # and ends in its touch or its chop this near
@@ -468,7 +468,7 @@ static func _threat(sim: Sim, me: int, react := 0) -> int:
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
 		var d: int = absi((o.x - f.x) / SUB)
-		if (i != me and o.attacking() and o.state_frame >= react and _lag(o) == 0 and d < 60 and absi((o.y - f.y) / SUB) < 40
+		if (i != me and o.attacking() and o.state_frame >= react and _lag(o) == 0 and (d < 60 or d < _far(o._now())) and absi((o.y - f.y) / SUB) < 40
 				and (best < 0 or d < best_d) and not _mate(sim, me, i, true)):
 			best = i
 			best_d = d
@@ -810,7 +810,7 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 		if f.shot == 0 and (d >= BREATHE_FROM and not full or (d <= _far(throws) and full and dice < 45 and not t.shielding())):
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 		var over: Moves.Move = _special(f, 1)
-		if over != null and over.seize_under and dice >= 50 and dice < 62 and d >= GATE.x and d <= GATE.y and room >= d + 40 and not t.shielding() and t.ground >= 0:
+		if over != null and not over.hitboxes.is_empty() and dice >= 50 and dice < 62 and d >= GATE.x and d <= GATE.y and not t.shielding() and t.ground >= 0:
 			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 		if f.sleeve > 0 and f.shot == 0 and dice < 45 and d >= GATE.x and d <= SHOT_FAR.y:
 			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)

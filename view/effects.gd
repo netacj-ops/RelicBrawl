@@ -55,7 +55,7 @@ const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "hus
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
 const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood"}
-const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/airkick", "monk/short", "monk/nspecial", "monk/palm", "monk/dspecial"]
+const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/nspecial", "monk/sspecial", "monk/palm", "monk/dspecial"]
 const AGAIN := 10  # frames: longer than a rollback (8), shorter than anything of his takes to come round again
 const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a spark
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
@@ -82,18 +82,18 @@ const KICKS := {
 	"huscarl/dspecial": [[15, 8, "dash_dust", SOFT]],
 	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_u": [[18, 6, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 12, "land_dust", SOFT]],
 	"huscarl/grab_dash": [[11, 6, "dash_dust", SOFT]], "huscarl/grab_pivot": [[8, 4, "dash_dust", SOFT]],
-	"monk/jab3": [[6, 14, "dash_dust", SOFT]], "monk/ftilt": [[9, 12, "dash_dust", SOFT]], "monk/ftilt2": [[6, 12, "dash_dust", SOFT]],
-	"monk/utilt2": [[6, 6, "dash_dust", SOFT]], "monk/dtilt": [[5, 20, "dash_dust", SOFT]], "monk/dtilt2": [[7, 24, "dash_dust", SOFT]],
-	"monk/dash_attack": [[2, 8, "dash_dust", SOFT], [7, -4, "dash_dust", 0], [20, 8, "dash_dust", SOFT]],
-	"monk/fsmash": [[16, 14, "dash_dust", SOFT], [17, 36, "land_dust", 0]], "monk/usmash": [[10, 10, "dash_dust", SOFT], [34, 0, "land_dust", SOFT]],
-	"monk/dsmash": [[11, 20, "land_dust", SOFT], [15, -20, "dash_dust", SOFT]],
-	"monk/getup_attack": [[18, -18, "dash_dust", SOFT], [23, 18, "dash_dust", SOFT]],
-	"monk/nspecial": [[9, 10, "dash_dust", SOFT]], "monk/sspecial": [[1, -3, "dash_dust", SOFT], [7, 12, "land_dust", SOFT]],
-	"monk/uspecial": [[8, 0, "land_dust", SOFT]], "monk/stand": [[29, 6, "land_dust", SOFT]],
-	"monk/throw_f": [[14, 6, "dash_dust", SOFT]], "monk/throw_b": [[18, -8, "dash_dust", SOFT]], "monk/throw_u": [[15, 6, "dash_dust", SOFT]], "monk/throw_d": [[18, 12, "land_dust", SOFT]],
-	"monk/grab_dash": [[9, 6, "dash_dust", SOFT]], "monk/grab_pivot": [[7, 4, "dash_dust", SOFT]],
+	"monk/jab3": [[6, 12, "dash_dust", SOFT]], "monk/ftilt": [[9, 11, "dash_dust", SOFT]], "monk/ftilt2": [[6, 11, "dash_dust", SOFT]],
+	"monk/utilt2": [[6, 5, "dash_dust", SOFT]], "monk/dtilt": [[5, 18, "dash_dust", SOFT]], "monk/dtilt2": [[7, 21, "dash_dust", SOFT]],
+	"monk/dash_attack": [[2, 7, "dash_dust", SOFT], [7, -4, "dash_dust", 0], [20, 7, "dash_dust", SOFT]],
+	"monk/fsmash": [[16, 12, "dash_dust", SOFT], [17, 32, "land_dust", 0]], "monk/usmash": [[10, 9, "dash_dust", SOFT], [34, 0, "land_dust", SOFT]],
+	"monk/dsmash": [[11, 18, "land_dust", SOFT], [15, -18, "dash_dust", SOFT]],
+	"monk/getup_attack": [[18, -16, "dash_dust", SOFT], [23, 16, "dash_dust", SOFT]],
+	"monk/nspecial": [[9, 9, "dash_dust", SOFT]], "monk/sspecial": [[15, -6, "dash_dust", SOFT]],
+	"monk/uspecial": [[8, 0, "land_dust", SOFT]],
+	"monk/throw_f": [[14, 5, "dash_dust", SOFT]], "monk/throw_b": [[18, -7, "dash_dust", SOFT]], "monk/throw_u": [[15, 5, "dash_dust", SOFT]], "monk/throw_d": [[18, 11, "land_dust", SOFT]],
+	"monk/grab_dash": [[9, 5, "dash_dust", SOFT]], "monk/grab_pivot": [[7, 4, "dash_dust", SOFT]],
 }
-## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB].
+## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
@@ -102,21 +102,22 @@ const CUES := {
 	"huscarl/sspecial": [[14, "jump", 0.0]], "huscarl/slam": [[0, "thump", 0.0], [0, "land", 2.0]],
 	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[1, "whiff_light", -8.0], [15, "whiff_light", -2.0]], "huscarl/snatch": [[8, "whiff_light", -2.0]],
 	"huscarl/lift": [[12, "whiff_light", -4.0]], "huscarl/heave": [[12, "whiff_light", -4.0]],  # the grab and throw events sound the rest
-	"monk/sspecial": [[7, "mat_wood", -6.0], [10, "jump", 0.0]], "monk/stand": [[0, "footstool", -4.0], [14, "jump", -4.0]],
+	"monk/sspecial": [[13, "jump", 2.0], [16, "metal_ring", -8.0, 1.8], [19, "metal_ring", -7.0, 2.0],
+		[22, "metal_ring", -6.0, 2.25], [26, "metal_ring", -5.0, 2.6], [26, "thump", 0.0, 0.8]],  # cloth, then a ching a ghost and the shove
 	"monk/uspecial": [[8, "jump", -2.0]], "monk/usmash": [[2, "mat_wood", -10.0]],
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/pocket": [[1, "jump", 2.0], [8, "land", -8.0]], "monk/bow": [[10, "throw", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
 	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
-	"monk/nspecial": ["whiff_light", -6.0], "monk/dspecial": ["jump", 2.0]}
+	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["jump", 2.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
 const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/usmash": [Vector2(-33, -37), Vector2(-14, -28)],
 	"chief/dsmash": [Vector2(-33, -76), Vector2(-5, -89)],
 	"huscarl/fsmash": [Vector2(-8, -36), Vector2(-6, -64)], "huscarl/usmash": [Vector2(-8, -32), Vector2(-10, -64)],
 	"huscarl/dsmash": [Vector2(-8, -34), Vector2(-6, -61)],
-	"monk/fsmash": [Vector2(-64, -72), Vector2(18, -50)], "monk/usmash": [Vector2(20, -86), Vector2(20, -44)],
-	"monk/dsmash": [Vector2(-36, -20), Vector2(44, -20)],
+	"monk/fsmash": [Vector2(-56, -63), Vector2(16, -44)], "monk/usmash": [Vector2(18, -76), Vector2(18, -39)],
+	"monk/dsmash": [Vector2(-32, -18), Vector2(39, -18)],
 	"gladiator/fsmash": [Vector2(-35, -81), Vector2(-27, -77)], "gladiator/usmash": [Vector2(-31, -34), Vector2(-23, -36)],
 	"gladiator/dsmash": [Vector2(-18, -46), Vector2(-16, -53)],
 	"ronin/fsmash": [Vector2(-32, -106), Vector2(-18, -90)], "ronin/usmash": [Vector2(1, -92), Vector2(-1, -70)],
@@ -158,7 +159,7 @@ const HEAVY_VY := 880
 const TRUCE_FULL := 27
 const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
 const BREATHS := {20: [["mat_wood", -14.0, 1.5]], 40: [["mat_wood", -13.0, 1.4]], 60: [["mat_wood", -11.0, 1.2]]}  # a bead for each breath he takes
-const BREATH_AT := Vector2(8, -34)  # world px: his mouth as he breathes
+const BREATH_AT := Vector2(7, -30)  # world px: his mouth as he breathes
 const LOADS := {"huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": BREATHS}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
@@ -895,7 +896,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				_puff(i, f, k[1], k[2], k[3])
 		for c: Array in CUES.get(key, []):
 			if _passed(c[0], from, f):
-				_play_once(c[1], c[2], i, f, frame, c[0])
+				_play_once(c[1], c[2], i, f, frame, c[0], c[3] if c.size() > 3 else 1.0)
 		if f.state in [S.ATTACK, S.AIR_ATTACK, S.SPECIAL] and SWING_A_BLOW.has(_kind(i)):
 			var blows := _blows(key, f._moves.get_move(f.move))
 			var slot := _slash_slot(f.move)

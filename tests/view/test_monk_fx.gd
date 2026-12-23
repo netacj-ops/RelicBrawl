@@ -16,7 +16,7 @@ func _hit_with(move: String, kb: int) -> void:
 
 func test_the_staff_is_wood_the_hand_is_a_hand_and_the_axe_is_an_axe() -> void:
 	for row: Array in [["fsmash", 200, "mat_wood", "mark_wood"], ["ftilt", 60, "mat_wood", "mark_wood"], ["palm", 200, "hit_light", "mark_dull"],
-			["gift", 60, "mat_steel", "mark_flint"]]:
+			["sspecial", 200, "hit_light", "mark_dull"], ["gift", 60, "mat_steel", "mark_flint"]]:
 		_hit_with(row[0], row[1])
 		assert_true(_slots().has(row[2]), "%s: %s" % [row[0], _slots()])
 		assert_true(_kinds().any(func(k: String) -> bool: return k.begins_with(row[3])), "%s: %s" % [row[0], _kinds()])

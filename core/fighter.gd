@@ -659,11 +659,12 @@ func hurtboxes() -> Array[PackedInt32Array]:
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE
 	var status: int = 2 if intangible() else (1 if invincible() else 0)
+	var px: int = SUB * _t.size / 100
 	var out: Array[PackedInt32Array] = []
 	for part in 3:
 		var i: int = part * 4
-		out.append(PackedInt32Array([x + facing * p[i] * SUB, y + p[i + 1] * SUB, x + facing * p[i + 2] * SUB,
-			y + p[i + 3] * SUB, p[12] * SUB, part, status]))
+		out.append(PackedInt32Array([x + facing * p[i] * px, y + p[i + 1] * px, x + facing * p[i + 2] * px,
+			y + p[i + 3] * px, p[12] * px, part, status]))
 	return out
 
 

@@ -13,7 +13,7 @@ func test_every_move_has_a_drawing_of_its_own() -> void:
 	for mv: Moves.Move in game.sim.fighters[0]._moves.list:
 		if mv != null and mv.name not in ["gift", "palm"]:  # what leaves his hands, no pose of his
 			assert_true(has.has(mv.name), mv.name + " would be drawn as the stand")
-			if has.has(mv.name) and mv.name not in ["sspecial", "short"]:  # these end where he lands
+			if has.has(mv.name):
 				assert_almost_eq(float(has[mv.name].len), float(mv.len), 10.0, mv.name + ": as long as the move")
 
 
@@ -50,21 +50,6 @@ func test_his_breath_and_his_slap_show() -> void:
 	assert_eq(game._anim(0, f)[0], "dspecial")
 	f.hit_mask = Fighter.LANDED
 	assert_eq(game._anim(0, f)[0], "dspecial_hit")
-
-
-## He stands on a head: the foe is drawn crouched where he is, behind him, then on his face.
-func test_the_foe_under_his_feet() -> void:
-	var game := _game()
-	var f: Fighter = game.sim.fighters[0]
-	var g: Fighter = game.sim.fighters[1]
-	f._start_special(f._moves.names.find("stand"))
-	f.partner = 2
-	g.state = S.HELD
-	g.partner = 1
-	for at: Array in [[5, "crouch"], [24, "knockdown"]]:
-		f.state_frame = at[0]
-		var c: Dictionary = game._carried(1, g)
-		assert_eq([c.anim, c.behind], [at[1], true])
 
 
 ## What he gives back is the Warchief's axe, and only a match with a Warchief in it has one.

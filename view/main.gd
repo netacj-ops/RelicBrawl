@@ -63,7 +63,6 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 ## States shown by state_frame with one animation (MVP §8.6); the rest are worked out in _anim().
 ## The Jarl's body slam and the foe his leap drives into the floor: where each fighter is drawn (art/frames/huscarl/carry.json).
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
-const STEP_OFF := 18  # frame of the Shaolin's stand on a head on which it goes down
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
 ## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
@@ -1784,9 +1783,6 @@ func _carried(i: int, f: Fighter) -> Dictionary:
 	var mv: Moves.Move = by._now()
 	if mv == null or mv.carry_at.is_empty():
 		return {}
-	if mv.name == "stand":  # under the Shaolin's foot, then on his face
-		return {anim = "crouch", t = float(by.state_frame), face = f.facing, pos = _shown_pos(i), behind = true} if by.state_frame < STEP_OFF \
-				else {anim = "knockdown", t = 0.0, face = f.facing, pos = _shown_pos(i), behind = true}
 	var ahead: int = -by.facing if mv.turn >= 0 and by.state_frame >= mv.turn else by.facing  # the way he faced at its start
 	var row: Array = []
 	if f.state == S.HELD:

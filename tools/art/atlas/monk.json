@@ -24,7 +24,7 @@
   "run": 18.7
  },
  "detail": 0.5,
- "height": 0.2216,
+ "height": 0.195,
  "art_source": "Drawn by an image model (docs/ai_assets.md), cut by the supervisor's fin.py, packed by tools/art/atlas/monk_pack.py",
  "_walk": "the owner's kung fu dance is his walk; it keeps its own time (no step), so its holds and snaps stay",
  "names": {
@@ -487,6 +487,8 @@
   ]
  },
  "pins": {
+  "sspecial": {"2": 5, "3": 13, "4": 15, "5": 26, "6": 30, "7": 41, "8": 46, "9": 51, "len": 56},
+  "sspecial_air": {"2": 4, "3": 8, "4": 13, "5": 15, "6": 30, "7": 41, "8": 46, "9": 51, "len": 56},
   "ledge_roll": {
    "len": 45
   },
@@ -559,12 +561,8 @@
    "sn_sink[4:4]",
    "sn_air"
   ],
-  "sspecial": [
-   "ss_run",
-   "ss_plant",
-   "ss_vault",
-   "ss_kick"
-  ],
+  "sspecial": ["sn_palm[1:4]", "sn_palm[4:8]"],
+  "sspecial_air": ["sn_air"],
   "stand": [
    "ss_stand",
    "ss_off"
@@ -1109,32 +1107,32 @@
  "_corner": "the ledge's drawings hang round the stage's corner (stage top at canvas y 380, 400 in ledge_jump, 240 in ledge_hang); the last number is the frame of his first drawing on his own ground",
  "corner": {
   "ledge_hang": [
-   -10,
-   98
+   -8.8,
+   86.2
   ],
   "ledge_climb": [
-   -10,
-   66,
+   -8.8,
+   58.1,
    24
   ],
   "ledge_attack": [
-   -10,
-   66,
+   -8.8,
+   58.1,
    12
   ],
   "ledge_jump": [
-   -10,
-   62,
+   -8.8,
+   54.6,
    6
   ],
   "ledge_roll": [
-   -10,
-   66,
+   -8.8,
+   58.1,
    14.5
   ],
   "ledge_catch": [
-   -27,
-   83
+   -23.8,
+   73
   ]
  }
 }

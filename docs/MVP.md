@@ -560,6 +560,7 @@ Rules for both files:
 | `hitlag` | Hitlag multiplier in hundredths. 100 = ×1 |
 | `set_kb` | Optional, 1 to 300: set knockback (decision 74). The knockback is §6.2's formula with the target at 10 % and `d` = this value, no rage: the same at any percent. Weight and crouch cancel still count |
 | `sdi` | Optional, 0 to 300, default 100: the hit's SDI strength in hundredths (decision 74, §6.7) |
+| `push` | Optional, 1 to 1600: the speed, in sub-pixels per frame, at which it pushes a raised shield away, in place of the one its damage gives. A parry and a shield break do not read it |
 | `on`, `sticks`, `apart` | Optional. `on`: `"ground"` or `"air"`, where a fighter must be to be hit by it. `sticks` (with `on` ground): one on the main floor is driven into it (STUCK) in place of the launch. `apart`: it meets no other blow, so it neither clanks nor is stopped by one |
 | `flip` | Which way is forward for `angle` (Ultimate's flipper). `"F"`: the way the attacker faces. `"B"`: the other way. `"POS"`: away from the attacker, by where the two fighters stand; the way he faces when both stand at the same `x` |
 | `tags` | Words for the view only (`sweetspot`, `sourspot`, `late`, `meteor`, `back`). The sim ignores them |

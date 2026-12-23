@@ -41,6 +41,7 @@
     {"key": "ledge_stick", "value": 64, "default": 64, "min": 24, "max": 127, "step": 1, "unit": "stick", "group": "Ledge", "label": "Ledge: stick needed to climb or drop"},
     {"key": "ledge_jump_lockout", "value": 0, "default": 0, "min": 0, "max": 60, "step": 1, "unit": "frames", "group": "Ledge", "label": "Ledge: no regrab for this long after a ledge jump"},
     {"key": "weight", "value": 100, "default": 100, "min": 50, "max": 150, "step": 1, "unit": "count", "group": "Body", "label": "Weight (heavier = launched less)"},
+    {"key": "size", "value": 100, "default": 100, "min": 50, "max": 150, "step": 1, "unit": "percent", "group": "Body", "label": "Size of the body that can be hit"},
     {"key": "push_speed", "value": 375, "default": 375, "min": 0, "max": 1500, "step": 15, "unit": "subpx", "group": "Body", "label": "Body push: how fast overlapping fighters slide apart (0 = fighters pass through each other)"},
     {"key": "push_front", "value": 8, "default": 8, "min": 0, "max": 60, "step": 1, "unit": "px", "group": "Body", "label": "Body push: how far his body blocks in front of his feet"},
     {"key": "push_back", "value": 8, "default": 8, "min": 0, "max": 60, "step": 1, "unit": "px", "group": "Body", "label": "Body push: how far his body blocks behind his feet"},

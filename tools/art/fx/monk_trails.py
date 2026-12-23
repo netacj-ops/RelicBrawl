@@ -15,6 +15,7 @@ import jarl_trails as jt
 jt.RECIPE = json.loads((at.ROOT / "tools/art/atlas/monk.json").read_text(encoding="utf-8"))
 jt.POINTS = json.loads((at.ROOT / "tools/art/fx/monk_points.json").read_text(encoding="utf-8"))
 at.use("monk", "staff")
+at.Z, jt.RECIPE["height"] = 0.4432, 0.2216  # the points by hand were read at this size; `zoom` in slash.json shows the trails at his own
 LIGHT, HEAVY = at.LIGHT, at.HEAVY
 SWINGS = {
     "jab1": (LIGHT, ["3f 4f"]),
@@ -115,3 +116,8 @@ if __name__ == "__main__":
                   for i, a in enumerate(at.MAN["anims"][m]["at"])))
     else:
         at.main(sys.argv[1].split(",") if len(sys.argv) > 1 else None)
+        out = at.ROOT / "art/fx/monk/slash.json"
+        man = json.loads(out.read_text(encoding="utf-8"))
+        for e in man["slash"].values():
+            e.setdefault("zoom", 0.88)
+        out.write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")

@@ -1,6 +1,6 @@
 extends GutTest
 ## The Shaolin's follow-up tilts and four specials (content/moves/staff.json) and the parts of the sim they brought: a tilt's
-## other end, a held breath that stays his, a sleeve for thrown weapons, a vault that comes down on a head.
+## other end, a held breath that stays his, a sleeve for thrown weapons, golden ghosts that shove.
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -42,14 +42,6 @@ func _of(seen: Array[Dictionary], type: String) -> Array[Dictionary]:
 
 func _id(sim: Sim, who: String) -> int:
 	return sim.fighters[0]._moves.names.find(who)
-
-
-func _until(sim: Sim, who: String, input := N, other := N) -> bool:
-	for k in 60:
-		if sim.fighters[0].move == _id(sim, who):
-			return true
-		_step(sim, input, 1, other)
-	return false
 
 
 func test_his_file_is_good_and_he_is_on_the_list() -> void:
@@ -125,7 +117,7 @@ func test_every_follow_up_ends_by_itself() -> void:
 						_step(sim, input)
 						left -= 1
 					assert_gt(left, 0, "%s, %d up, foe at %d" % [names[id], up, near])
-	assert_gt(tried, 5)
+	assert_eq(tried, 5)
 
 
 ## Four Breaths: harder with each 20 frames held, by his palm on frame 13; a full one leaves his hand and he stays free.
@@ -173,38 +165,70 @@ func test_shield_keeps_the_breath_and_a_hard_blow_costs_one() -> void:
 	assert_eq(f.breath, 0, "struck: they are gone")
 
 
-## The Gate: over a standing fighter and down on his head, off it and he lies on his face; past nobody he lands.
-func test_he_vaults_onto_a_head() -> void:
-	var sim := _sim(200, 270)
-	assert_true(_until(sim, "stand", _in(SP, 127)))
-	assert_eq([sim.fighters[1].state, sim.fighters[0].x], [S.HELD, sim.fighters[1].x])
-	var seen := _step(sim, N, 60)
-	assert_eq(_of(seen, "throw").size() + _of(seen, "hit").size() > 0, true)
-	assert_ne(sim.fighters[1].state, S.HELD)
-	assert_between(int(sim.fighters[1].percent), 6000, 14000)
-	sim = _sim(140, 420)
-	assert_true(_until(sim, "gate_land", _in(SP, 127)))
-	assert_between((sim.fighters[0].x) / SUB - 140, 60, 100)
-	sim = _sim(200, 262)
-	sim.fighters[1].state = S.SHIELD
-	assert_false(_until(sim, "stand", _in(SP, 127), _in(SH)), "not on a raised shield")
-
-
-func test_attack_cuts_the_vault_short_and_the_air_has_its_kick() -> void:
-	var sim := _sim(200, 262)
-	var kicked := false
-	for k in 40:
+## The Golden Ghosts: one shove on frame 26 all along the lane, hardest at the palms, nobody behind him; on the floor he stays put.
+func test_the_golden_ghosts_shove_once() -> void:
+	for row: Array in [[16, 10000], [38, 10000], [62, 13000], [74, 13000], [90, 0], [-16, 0]]:
+		var sim := _sim(200, 200 + int(row[0]))
 		var f: Fighter = sim.fighters[0]
-		_step(sim, _in(AT if f.state_frame >= 11 and f.state_frame & 1 else 0) if k > 0 else _in(SP, 127))
-		kicked = kicked or f.move == _id(sim, "short")
-	assert_true(kicked)
-	sim = _sim(200, 420)
-	var g: Fighter = sim.fighters[0]
-	g.ground = -1
-	g.state = S.AIR
-	g.y -= 60 * SUB
+		var got := []
+		for k in 90:
+			for e: Dictionary in _of(_step(sim, _in(SP, 127) if k == 0 else N), "hit"):
+				got.append([f.state_frame, int(e.damage) * 100 / 126, int(e.hitlag)])
+		assert_eq(got, [[26, row[1], 10]] if row[1] > 0 else [], "%d px" % row[0])
+		assert_eq(f.x, 200 * SUB)
+
+
+## A raised shield slides far back from the palms, and stays in reach close in.
+func test_the_ghosts_push_a_shield_away() -> void:
+	for row: Array in [[62, 38, 42], [20, 5, 15]]:
+		var sim := _sim(150, 150 + int(row[0]))
+		var g: Fighter = sim.fighters[1]
+		g.state = S.SHIELD
+		sim.fighters[0]._start_special(_id(sim, "sspecial"))
+		_step(sim, N, 70, _in(SH))
+		assert_eq(g.percent, 0)
+		assert_between(g.x / SUB - 150 - int(row[0]), row[1], row[2], "from %d px" % row[0])
+
+
+## Struck before frame 26, early or at the last moment, he leaves no ghost behind that could still hit.
+func test_a_blow_before_the_shove_ends_the_ghosts() -> void:
+	for at: int in [5, 16]:  # the Gladiator's forward tilt hits 8 frames later
+		var sim := _sim(200, 224)
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP, 127))
+		_step(sim, N, at)
+		assert_eq([f.move, f.state_frame], [_id(sim, "sspecial"), at])
+		sim.fighters[1]._start_attack(Moves.id_of("ftilt"), -1)
+		_step(sim, N, 90)
+		assert_gt(f.percent, 0)
+		assert_eq(sim.fighters[1].percent, 0, "struck from frame %d" % at)
+
+
+## In the air the shove draws him 30 px on, once until he lands; from 55 px out, where no hand reaches (33 px does), to the ledge.
+func test_the_ghosts_draw_him_on_in_the_air() -> void:
+	var sim := _sim()
+	var f: Fighter = sim.fighters[0]
+	f.y -= 100 * SUB
+	f.ground = -1
+	f.state = S.AIR
 	_step(sim, _in(SP, 127))
-	assert_eq(g.move, _id(sim, "airkick"))
+	assert_eq(f.move, _id(sim, "sspecial"))
+	_step(sim, N, 56)
+	assert_eq([f.state, f.x], [S.AIR, 230 * SUB])
+	_step(sim, _in(SP, 127))
+	assert_eq(f.state, S.AIR, "not a second time")
+	sim = _sim()
+	f = sim.fighters[0]
+	f.x = sim.stage.ledge_x(0) - 55 * SUB
+	f.y += 8 * SUB
+	f.ground = -1
+	f.state = S.AIR
+	_step(sim, _in(SP, 127))
+	for k in 45:
+		if f.state == S.LEDGE_HANG:
+			break
+		_step(sim)
+	assert_eq([f.state, f.ledge], [S.LEDGE_HANG, 0])
 
 
 ## His down air at a foe in the air, his feet `dy` under the monk's: the hit event, and the way he flies.
@@ -295,31 +319,6 @@ func test_his_sleeve_takes_a_thrown_axe_and_gives_it_back() -> void:
 	f._start_special(_id(sim, "dspecial"))
 	assert_eq(_of(_step(sim, N, 30), "hit").size(), 1, "a body in front of it is slapped")
 	assert_eq(f.sleeve, 0)
-
-
-## The vault between the two takes nothing out of the sleeve, and comes down with its own weight only.
-func test_a_vault_leaves_the_axe_in_his_sleeve() -> void:
-	var hurt := []
-	for held: int in [0, 200]:
-		var sim := _sim(200, 270)
-		var f: Fighter = sim.fighters[0]
-		var g: Fighter = sim.fighters[1]
-		f.sleeve = 300 if held > 0 else 0
-		f.sleeve_blow = held
-		assert_true(_until(sim, "stand", _in(SP, 127)))
-		_step(sim, N, 90)
-		hurt.append(int(g.percent))
-		if held > 0:
-			assert_gt(f.sleeve, 0)
-			f._start_special(_id(sim, "bow"))
-			g.state = S.IDLE
-			g.x = f.x + f.facing * 80 * SUB
-			g.y = f.y
-			g.ground = f.ground
-			var hits := _of(_step(sim, N, 45), "hit")
-			assert_eq(hits.size(), 1)
-			assert_gt(int(g.percent) - hurt[1], 15000)
-	assert_eq(hurt[0], hurt[1], "the slam is the same with an axe in his sleeve")
 
 
 ## A late flick back turns the palm round, with breaths kept or without.

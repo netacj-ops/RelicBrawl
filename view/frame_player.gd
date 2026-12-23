@@ -298,6 +298,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		if slash.visible:
 			slash.texture = _slash_tex(s)
 			slash.offset = -Vector2(float(s.anchor[0]), float(s.anchor[1]))
+			slash.scale = Vector2.ONE * float(s.get("zoom", 1.0))  # view px a sheet px
 			var n := k / int(s.ticks)
 			var cols := int(s.get("cols", 1 << 30))  # a sheet over 4096 px is wrapped in rows (tools/art/fx/wrap_slash.py)
 			slash.region_rect = Rect2(n % cols * float(s.cell[0]), n / cols * float(s.cell[1]), float(s.cell[0]), float(s.cell[1]))
