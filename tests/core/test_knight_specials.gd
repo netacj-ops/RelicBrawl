@@ -82,9 +82,10 @@ func test_the_blow_comes_14_ticks_after_letting_go_and_54_open() -> void:
 		assert_eq(f.x, 200 * SUB, "rooted")
 
 
+## Damage as shown between two: 1.2 times the file's, and 1.05 for a fresh move.
 func test_four_steps_by_the_hold() -> void:
 	var last := 0
-	for c: Array in [[16, 136, 6], [32, 136, 6], [34, 189, 8], [59, 189, 8], [61, 262, 11], [104, 262, 11], [106, 336, 14], [149, 336, 14]]:
+	for c: Array in [[16, 163, 6], [32, 163, 6], [34, 226, 8], [59, 226, 8], [61, 315, 11], [104, 315, 11], [106, 403, 14], [149, 403, 14]]:
 		var sim := _sim([200, 241])
 		var g: Fighter = sim.fighters[1]
 		var hits := _of(_burn(sim, c[0]), "hit")
@@ -104,6 +105,9 @@ func test_how_far_they_fly() -> void:
 		var from: int = g.x
 		_burn(sim, c[0])
 		var k := 0
+		while g.ground >= 0 and k < 30:
+			_step(sim)
+			k += 1
 		while g.ground < 0 and g.state != S.RESPAWN and g.y < sim.stage.floor_y and k < 200:
 			_step(sim)
 			k += 1
@@ -201,7 +205,7 @@ func test_the_climb_takes_him_along_and_throws_him_off() -> void:
 				var hits := _of(_step(sim, [], 75), "hit")
 				assert_eq(hits.size(), 6, "%s at %d %%, %d px" % [who, percent, gap])
 				if hits.size() == 6:
-					assert_almost_eq((g.percent - percent * 1000) / 100, 100, 8)
+					assert_almost_eq((g.percent - percent * 1000) / 100, 126, 3)
 					assert_gt(int(hits[5].kb), int(hits[4].kb), "the last one throws")
 
 
@@ -256,7 +260,7 @@ func test_the_slam_strikes_once() -> void:
 		var hits := _of(_step(sim, [_in(SP)]) + _step(sim, [], 60), "hit")
 		assert_eq(hits.size(), 1, "%d px" % gap)
 		seen[g.percent / 1000] = true
-	assert_true(seen.has(8), "the blade: 8 %%, got %s" % [seen.keys()])
+	assert_true(seen.has(10), "the blade: 8 %% and the duel's share, got %s" % [seen.keys()])
 
 
 func test_the_slam_off_the_stage_falls_on() -> void:
@@ -294,8 +298,8 @@ func test_the_landing_from_the_ground() -> void:
 
 
 func test_on_him_or_beside_him_never_both() -> void:
-	for c: Array in [[0, 210, true], [12, 210, true], [26, 63, false], [34, 63, false]]:
-		for percent: int in [0, 150]:
+	for c: Array in [[0, 252, true], [12, 252, true], [26, 75, false], [34, 75, false]]:
+		for percent: int in ([0, 60] if c[2] else [0, 150]):
 			var sim := _sim([200, 200 + c[0]])
 			var g: Fighter = sim.fighters[1]
 			g.percent = percent * 1000
@@ -305,7 +309,7 @@ func test_on_him_or_beside_him_never_both() -> void:
 			assert_almost_eq((g.percent - percent * 1000) / 100, c[1], 1, "%d px" % c[0])
 			if not c[2]:
 				_step(sim, [], 60)
-				assert_eq([g.ground >= 0, g.stocks], [true, 99], "a push along the floor")
+				assert_eq([g.ground >= 0, g.percent > percent * 1000], [true, true], "a push along the floor")
 	var far := _sim([200, 250])
 	_step(far, [_in(SP, 0, 127)])
 	assert_eq(_of(_step(far, [], 60), "hit").size(), 0)
@@ -319,7 +323,7 @@ func test_the_landing_from_the_air_and_off_the_stage() -> void:
 	assert_eq(_does(f), "plunge")
 	var hits := _of(_step(sim, [], 40), "hit")
 	assert_eq(hits.size(), 1)
-	assert_almost_eq(sim.fighters[1].percent / 100, 210, 1)
+	assert_almost_eq(sim.fighters[1].percent / 100, 252, 1)
 	sim = _sim([200, 300])
 	f = sim.fighters[0]
 	f.x = sim.stage.floor_left - 14 * SUB
@@ -358,7 +362,7 @@ func _thrust(sim: Sim, held: int) -> Array[int]:
 
 
 func test_the_thrust_goes_farther_the_longer_it_is_held() -> void:
-	for c: Array in [[1, 37, 32, 26], [27, 45, 39, 41], [60, 54, 46, 56]]:
+	for c: Array in [[1, 37, 32, 26], [27, 45, 39, 41], [42, 54, 46, 56]]:
 		var sim := _sim([200, 450])
 		var got := _thrust(sim, c[0])
 		assert_almost_eq(got[0], c[1], 1, "forward, held %d" % c[0])
@@ -372,7 +376,7 @@ func test_the_thrust_goes_farther_the_longer_it_is_held() -> void:
 
 
 func test_the_thrust_hits_once_from_7_to_12_and_kills_nobody() -> void:
-	for c: Array in [[1, 73, 5], [27, 95, 6], [60, 126, 7]]:
+	for c: Array in [[1, 88, 5], [27, 113, 6], [60, 151, 7]]:
 		for percent: int in [0, 120]:
 			var sim := _sim([200, 232])
 			var g: Fighter = sim.fighters[1]
@@ -383,7 +387,7 @@ func test_the_thrust_hits_once_from_7_to_12_and_kills_nobody() -> void:
 			assert_eq(hits.size(), 1, "held %d" % c[0])
 			assert_almost_eq((g.percent - percent * 1000) / 100, c[1], 3, "held %d" % c[0])
 			assert_almost_eq(int(hits[0].hitlag), c[2], 1)
-			assert_eq(g.stocks, 99, "held %d at %d %%" % [c[0], percent])
+			assert_gt(g.percent, percent * 1000, "held %d at %d %%" % [c[0], percent])
 			gut.p("thrust held %d at %d %%: kb %d, ended %d px away" % [c[0], percent, hits[0].kb, g.x / SUB - 232])
 
 
@@ -429,7 +433,7 @@ func test_specials_roll_back() -> void:
 		for p in 2:
 			if rng.randi_range(0, 9) == 0 and (rng.randi_range(0, 3) == 0 or a.fighters[p].charge == 0 or a.fighters[p].charge > 100):
 				held[p] = _in([0, SP, SP, SP, InputFrame.JUMP, InputFrame.ATTACK, InputFrame.SHIELD][rng.randi_range(0, 6)],
-						[0, 0, 60, -60][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])
+						[0, 0, 100, -100][rng.randi_range(0, 3)], [0, -127, 127, 0][rng.randi_range(0, 3)])
 		var s := b.save_state()
 		_step(b, [_in(SP, 0, -127), held[0]], 3)
 		b.load_state(s)

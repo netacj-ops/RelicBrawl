@@ -199,7 +199,7 @@
       ]
     },
     "sspecial": {
-      "kind": "special", "len": 37, "iasa": 37, "hold": {"at": 11, "max": 30}, "slow_fall": 64, "helpless": true, "air_once": true, "landing_lag": 16, "ledge_from": 26,
+      "kind": "special", "len": 37, "iasa": 37, "hold": {"at": 11, "max": 30}, "slow_fall": 1, "helpless": true, "air_once": true, "landing_lag": 16, "ledge_from": 26,
       "movement": [
         {"from": 0, "to": 10, "vx": 0, "vy": 64, "in": "air"},
         {"from": 12, "to": 16, "vx": 0, "vy": 0},
