@@ -69,6 +69,10 @@ const SPLAT := {"gladiator": ["tumble", 20], "ronin": ["shield_break", 16], "kni
 	"huscarl": ["ko", 0], "monk": ["ko", 0]}
 const LIES := {"monk": "lying"}  # else his "down_wait"
 
+## Its own sounds (Sfx.OWN, show_<slot>; not in git, without them the older ones play), dB, and how far the KO's shared ones go under them.
+const SOUND_DB := {"show_rush": 3.0, "show_glass": 8.5, "show_splash": 4.5, "show_slide": 1.0, "show_away": 0.0, "show_far": 7.5}
+const UNDER_DB := -6.0
+
 var fx: Effects
 var camera: FightCamera
 var _glass := {}  # fighter -> his GLASS, read before the fight
@@ -227,47 +231,66 @@ static func spot(others: Array[float]) -> float:
 func _sounds(s: Dictionary, sim: Sim) -> void:
 	var cues: Array = [[0, "leave"], [STAR_FLIGHT + STAR_REST, "glint"]]
 	if s.show == Show.SCREEN:
-		cues = [[0, "leave"], [SCREEN_IN, "splat"], [SCREEN_IN + SCREEN_HOLD + SCREEN_DOWN - 6, "burst"]]
+		cues = [[0, "leave"], [SCREEN_IN, "splat"], [SCREEN_IN + 2, "show_splash"], [SCREEN_IN + SCREEN_HOLD, "show_slide"], [SCREEN_IN + SCREEN_HOLD + SCREEN_DOWN - 6, "burst"]]
 	elif s.show == Show.LIE:
 		cues = [[0, "leave"], [_drop_time(s), "fall"], [LIE_LONG, "burst"]]
 	while s.done < cues.size() and sim.frame - int(s.f) >= int(cues[s.done][0]):
 		var what: String = cues[s.done][1]
 		s.done += 1
 		var at: Vector2 = s.at
+		var under: float = UNDER_DB if _has(s) else 0.0
 		match what:
 			"leave":
-				fx._play("ko", 0.0, s.who, at)
-				if s.show != Show.LIE:
+				fx._play("ko", under, s.who, at)
+				if _has(s):
+					_own("show_rush" if s.show == Show.SCREEN else "show_away", s.who, at)
+				elif s.show != Show.LIE:
 					fx._play("whiff_heavy", 4.0, s.who, at)
-				_layers(s, ["ko_crowd", "ko_horn"], at)
+				_layers(s, ["ko_crowd", "ko_horn"], at, under)
 			"glint":
 				at = _in_view(_star_end(s)) - Vector2(0.0, 3.0)  # over the edge he went behind
 				if fx._sheet("shield_twinkle", at):
 					fx._fx[-1].scale = 3.0  # alone in the sky it is lost at its own size
 					fx._fx[-1].edge = true
-					_layers(s, ["ko_chime"], at)
+					if not _has(s):
+						_layers(s, ["ko_chime"], at)
+				if _has(s):
+					_own("show_far", s.who, at)
 			"splat":
 				at = _in_view(Vector2(s.x, s.y))
-				fx._play("body_fall", 5.0, s.who, at, 0.8)
-				fx._play("thump", 2.0, s.who, at)
+				_own("show_glass", s.who, at)
+				fx._play("body_fall", 1.0 if _has(s) else 5.0, s.who, at, 0.8)  # his own: mail, or cloth and leather
+				if not _has(s):
+					fx._play("thump", 2.0, s.who, at)
 				fx._shake(Effects.SHAKE_KO, Vector2.DOWN, -1)
+			"show_splash", "show_slide":
+				_own(what, s.who, _in_view(Vector2(s.x, s.y)))
 			"fall":
 				if s.floor < INF:
 					fx._play("body_fall", -2.5, s.who, at)
 			"burst":
 				var below: bool = s.show == Show.SCREEN or s.floor == INF
 				at = _in_view(Vector2(s.x, 1.0)) if below else Vector2(at.x, s.floor - Fighter.HEIGHT_PX / 4.0)
-				_layers(s, ["ko_boom", "ko_chime"], at)
+				_layers(s, ["ko_boom", "ko_chime"], at, under)
 				fx.ko_burst(at, s.who, Vector2.UP if below else Vector2.ZERO)  # lying: out of his body, not a body's height over it
 
 
-## The KO's layers (Sfx.ko_layers) whose slots begin so.
-func _layers(s: Dictionary, which: Array, at: Vector2) -> void:
+## Whether this one's own sounds are there.
+func _has(s: Dictionary) -> bool:
+	return fx.sound.takes.has({Show.SCREEN: "show_glass", Show.STAR: "show_far"}.get(s.show, ""))
+
+
+func _own(slot: String, who: int, at: Vector2) -> void:
+	fx._play(slot, SOUND_DB[slot], who, at)
+
+
+## The KO's layers (Sfx.ko_layers) whose slots begin so, `db` over their own level.
+func _layers(s: Dictionary, which: Array, at: Vector2, db := 0.0) -> void:
 	if not Sfx.KO_HYPE:
 		return
 	for layer: Array in s.layers:
 		if which.any(func(w: String) -> bool: return String(layer[0]).begins_with(w)):
-			fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
+			fx._play(layer[0], layer[1] + db, s.who, at if layer[2] else Vector2.INF)
 
 
 ## Every drawn frame: each one where the sim's frame has him. The view's shares, so the camera's moves do not carry him off.
