@@ -198,6 +198,7 @@ class Hitbox:
 	var apart := false           # not on his own arms (the ancestor, the vulture): it never clanks
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 	var push := 0                # the speed it pushes a raised shield away at, sub-pixels per frame; 0 = by its damage (Combat.shield_push)
+	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
 ## Never crashes: a missing or broken file gives an empty list and the problem in `errors`.
@@ -756,6 +757,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.sdi = _num(d, "sdi", 0, 300, at, errors)
 	if d.has("push"):
 		h.push = _num(d, "push", 1, 1600, at, errors)
+	if d.has("over"):
+		h.over = _num(d, "over", 1, 100, at, errors)
 	h.gain = d.get("gain", false) == true
 	h.ghost = d.get("ghost", false) == true
 	h.answer = d.get("answer", false) == true
