@@ -11,7 +11,7 @@ const MAX := 10
 const SCAN := 64  # clean() reads at most this many characters
 const PRESETS: PackedStringArray = ["", "ACE", "BLADE", "VIPER", "TITAN", "GHOST", "RAVEN", "STORM", "WOLF", "NOVA"]  # a pad picks from these ("" = P1...)
 
-static var path := "user://names.json"  # tests point it elsewhere
+static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://names.json"  # "": nothing read or kept; tests point it elsewhere
 static var list := PackedStringArray(["", "", "", ""])
 const VERSION := 2  # 2: {"version", "seats", "names"}; before it the file was the four seats' names alone
 const KEPT := 16
@@ -80,6 +80,8 @@ static func load_file() -> void:
 
 
 static func save_file() -> bool:
+	if path == "":
+		return true
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false

@@ -7,7 +7,7 @@ extends RefCounted
 
 const VERSION := 1
 
-static var path := "user://rumble.json"  # tests point it elsewhere
+static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://rumble.json"  # "": nothing read or kept; tests point it elsewhere
 static var on := true
 static var _loaded := false
 
@@ -63,6 +63,8 @@ static func set_on(value: bool) -> void:
 	on = value
 	if not on and Bindings.named.is_empty():  # a name may have his own switch: view/main.gd _pads_of
 		stop()
+	if path == "":
+		return
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"version": VERSION, "on": on}))

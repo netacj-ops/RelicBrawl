@@ -60,7 +60,7 @@ const FACE_NAMES: Array[Array] = [
 	[["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony", "054c"], "Cross", "Circle", "Square", "Triangle"],
 	[["nintendo", "switch", "pro controller", "joy-con", "057e"], "B", "A", "Y", "X"]]
 
-static var path := "user://controls.json"  # tests point it elsewhere
+static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://controls.json"  # "": nothing read or kept; tests point it elsewhere
 static var web := OS.has_feature("web")  # a browser keeps Ctrl and Meta (reserved()); tests flip it
 static var _dropped := 0  # reserved codes the last load_file() left out
 static var players: Array[Dictionary] = defaults()  # per player {"keys": device (players 1 and 2), "pad": device}
@@ -144,6 +144,8 @@ static func load_file() -> String:
 
 ## Writes every player's controls to `path`. A browser keeps the file in IndexedDB once it is closed.
 static func save_file() -> bool:
+	if path == "":
+		return true
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false

@@ -865,6 +865,20 @@ func test_a_release_build_has_no_dev_keys_and_no_ping_line() -> void:
 	await wait_process_frames(1)
 
 
+## Back from a screen of the menu's own, the menu stands on the line that opened it.
+func test_the_menu_comes_back_on_the_line_it_was_left_by() -> void:
+	var game := _game()
+	for line: Array in [["Controls and sound", "controls"], ["How to play", "guide"], ["Credits", "credits"]]:
+		game._open_menu()
+		for b: Button in game.menu.find_children("*", "Button", true, false):
+			if b.text == line[0]:
+				b.pressed.emit()
+		game.get(line[1]).back.emit()
+		await wait_process_frames(2)
+		var on := get_viewport().gui_get_focus_owner() as Button
+		assert_eq(on.text if on != null else "", line[0])
+
+
 ## Play audit #14: Esc on the main menu did nothing; it goes back to the title now.
 func test_esc_on_the_menu_goes_back_to_the_title() -> void:
 	var game := _game()

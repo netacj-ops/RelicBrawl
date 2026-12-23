@@ -12,6 +12,7 @@ var _online := false
 
 func before_all() -> void:
 	_online = Menu.online
+	Bindings.load_file()  # no names left by another file
 
 
 func after_each() -> void:
@@ -228,3 +229,10 @@ func test_a_code_is_written_with_a_pad() -> void:
 	assert_signal_emit_count(m, "join", 1, "the bottom button in the letters only goes back")
 	assert_true(m.is_processing_input())
 	assert_eq(get_viewport().gui_get_focus_owner(), m._code, "to the box")
+	m._code.text = ""
+	Menu.on_pad = true
+	var join: Button = m.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Join")[0]
+	join.grab_focus()
+	_press(JOY_BUTTON_B)
+	Menu.on_pad = false
+	assert_true(m.get_children().any(func(n: Node) -> bool: return n is Menu.Letters and not n.is_queued_for_deletion()), "Join without a code: the letters")

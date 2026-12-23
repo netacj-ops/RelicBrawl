@@ -13,6 +13,7 @@ var _rumble_path := ""
 func before_all() -> void:
 	_rumble_path = Rumble.path
 	Rumble.path = "user://test_rumble_%d.json" % OS.get_process_id()
+	Bindings.load_file()  # no names left by another file: a name has his own rumble switch
 
 
 func after_each() -> void:

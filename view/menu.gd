@@ -57,7 +57,11 @@ func _init() -> void:
 	_code.custom_minimum_size = Vector2(150, 0)
 	_code.text_submitted.connect(join_code)
 	row.add_child(_code)
-	var joining: Button = add_button(row, "Join", func() -> void: join_code(_code.text))
+	var joining: Button = add_button(row, "Join", func() -> void:
+		if _code.text == "" and on_pad:
+			over(self, Letters.new(_code))
+		else:
+			join_code(_code.text))
 	joining.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var about := HBoxContainer.new()
 	box.add_child(about)
@@ -80,6 +84,13 @@ func _init() -> void:
 		_code.focus_mode = Control.FOCUS_NONE
 	add_child(_hints)
 	_first.grab_focus.call_deferred()
+
+
+## Starts on the line named `text`: back from the screen it opened.
+func at(text: String) -> void:
+	for b: Button in find_children("*", "Button", true, false):
+		if b.text == text:
+			b.grab_focus.call_deferred()
 
 
 func _input(event: InputEvent) -> void:

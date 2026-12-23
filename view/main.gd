@@ -358,7 +358,7 @@ func _open_title() -> void:
 	add_child(title)
 
 
-func _open_menu() -> void:
+func _open_menu(line := "") -> void:
 	_close_menu()
 	_want = 0  # seats picked and then backed out of: not for the next restart
 	_solo_leave()
@@ -372,13 +372,14 @@ func _open_menu() -> void:
 	menu.local.connect(_pick_rules)
 	menu.host.connect(_pick_rules.bind(true))
 	menu.join.connect(func(code: String) -> void: _pick_fighters(_go_online.bind(code), true))
-	menu.controls.connect(_open_controls.bind(_open_menu))
+	menu.controls.connect(_open_controls.bind(_open_menu.bind("Controls and sound")))
 	menu.training.connect(_train)
 	menu.solo.connect(_solo)
-	menu.how.connect(_open_moves.bind(_open_menu))
+	menu.how.connect(_open_moves.bind(_open_menu.bind("How to play")))
 	menu.credits.connect(_open_credits)
 	menu.back.connect(_open_title)  # Esc on the menu: the title, the screen before it (play audit #14)
 	add_child(menu)
+	menu.at(line)
 	_figure_at = 0  # a fight since then has dropped the standing drawings (FramePlayer.keep)
 
 
@@ -445,7 +446,7 @@ func _open_moves(back_to: Callable, fighter := "", player := 0) -> void:
 func _open_credits() -> void:
 	_close_menu()
 	credits = CreditsScreen.new()
-	credits.back.connect(_open_menu)
+	credits.back.connect(_open_menu.bind("Credits"))
 	add_child(credits)
 
 

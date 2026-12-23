@@ -28,6 +28,7 @@ var f: Fighter
 func before_all() -> void:
 	_real_path = Bindings.path
 	Bindings.path = path
+	Bindings.load_file()
 
 
 func before_each() -> void:
@@ -510,7 +511,7 @@ func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 	screen._rows["grab"].pressed.emit()
 	_button(screen, JOY_BUTTON_BACK)
 	assert_eq(screen.capturing, "", "Back cancels")
-	screen._step("device", 0)
+	screen._pick_kind("keys")
 	assert_eq(screen.kind, "keys")
 	screen._rows["grab"].pressed.emit()
 	_button(screen, JOY_BUTTON_A)

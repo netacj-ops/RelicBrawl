@@ -260,7 +260,7 @@ func _clear_focused() -> void:
 func _capture(action: String, add := false) -> void:
 	capturing = action
 	adding = add
-	_say(PROMPTS[kind] % Bindings.action_name(action))
+	_say(PROMPTS[kind].replace("Esc", "Bottom button" if Menu.on_pad else "Esc") % Bindings.action_name(action))
 	_show()
 
 

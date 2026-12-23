@@ -25,7 +25,7 @@ const FIGHT_ROWS: PackedStringArray = ["fight_start", "close", "last_stock"]  # 
 const OPEN_HZ := 20000.0  # the low-pass's cutoff when not paused, where it is switched off
 const QUIET := 0.0001  # linear: -80 dB, a silent stem
 
-static var path := "user://audio.json"  # tests point it elsewhere
+static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://audio.json"  # "": nothing read or kept; tests point it elsewhere
 static var unsaved := false  # a volume set with keep false, not yet written
 static var _volumes: Dictionary = {}  # bus -> linear 0..1; {} until loaded
 static var _player: Music = null
@@ -307,6 +307,8 @@ static func set_volume(bus: String, linear: float, keep := true) -> void:
 ## Writes the volumes to `path`. The pause panel's drag saves once, when the panel closes (on the web each write syncs).
 static func save() -> void:
 	unsaved = false
+	if path == "":
+		return
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"version": VERSION, "volumes": _volumes}))

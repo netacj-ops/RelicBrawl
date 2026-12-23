@@ -13,6 +13,8 @@ const BACK := JOY_BUTTON_A
 func after_each() -> void:
 	Menu.on_pad = false
 	SoloScreen.leave()
+	Bindings.load_file()  # the switches it turned
+	Rumble.on = true
 
 
 func _press(b: JoyButton, times := 1) -> void:
