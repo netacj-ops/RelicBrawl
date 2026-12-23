@@ -16,3 +16,5 @@ art/models/**/*_0.png
 art/models/**/*_0.jpg
 build/
 build_id.json
+# Licensed recordings: never in git, put there for an export by tools/art/sfx/own_sounds.sh
+art/sfx/own/

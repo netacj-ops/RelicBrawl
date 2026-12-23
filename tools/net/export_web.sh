@@ -12,6 +12,9 @@ echo "{\"commit\": \"$(git rev-parse --short HEAD)$([ -z "$(git status --porcela
 rm -rf "$OUT" && mkdir -p "$OUT"
 # The folder above names the Worker: the preview's is written here, the main link's build/package.json is kept.
 [ "$OUT" != build/online/web ] || echo '{"name":"relic-brawl-online","private":true}' > build/online/package.json
+# The fighters' own sounds are licensed recordings and never in git: in for this export only, gone after it. None made yet: as before.
+trap 'bash tools/art/sfx/own_sounds.sh out' EXIT
+if bash tools/art/sfx/own_sounds.sh in; then "$G" --headless --path . --import; fi
 "$G" --headless --path . --export-release "Web" "$OUT/index.html"
 gzip -9 -n -f "$OUT/index.wasm"   # Cloudflare's 25 MiB file limit (web-release.md); -n: no date in it, so an update does not fetch it again
 # index.pck goes up in pieces, for the same limit; tools/net/web_shell.html joins them. Their name is the hash of the

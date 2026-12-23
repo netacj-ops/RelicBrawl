@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# The fighters' own sounds, for an export only. Their licence lets them be heard in the game but not handed
+# on as files, so they live outside the repository,
+# art/sfx/own/ is git-ignored, and this only copies files by name: nothing here opens a sound.
+#   bash tools/art/sfx/own_sounds.sh in [folder]   copies them to art/sfx/own/; exit 1 when there are none
+#   bash tools/art/sfx/own_sounds.sh out           takes them out again (the tests expect the game without them)
+# tools/net/export_web.sh does both. For another export: in, Godot's --import, the export, out.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+TO=art/sfx/own
+FROM="${2:-${RB_SOUNDS:-/d/RelicBrawl-work/redesigns/sounds/free/game}}"
+case "${1:-}" in
+out) rm -rf "$TO" ;;
+in)
+	rm -rf "$TO"
+	n=0
+	for f in "$FROM"/*.wav; do
+		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z]+)*_[0-4]\.wav$ ]] && [ -s "$f" ] || continue
+		mkdir -p "$TO"
+		cp "$f" "$TO/"
+		n=$((n + 1))
+	done
+	echo "own sounds: $n files from $FROM"
+	[ $n -gt 0 ] || { echo "own sounds: none, the game sounds from its shared ones"; exit 1; }
+	;;
+*) echo "in or out"; exit 2 ;;
+esac

@@ -1,0 +1,229 @@
+extends GutTest
+## The fighters' own sounds (view/sfx.gd OWN, view/effects.gd): his own when its files are there, today's shared ones when
+## not. The files are licensed and never in git, so silent takes stand in for them here.
+
+const S := Fighter.State
+
+
+class Heard extends Effects:
+	var heard: Array = []  # [slot, dB, seconds skipped]
+
+	func _play(slot: String, db := 0.0, who := -1, at := Vector2.INF, pitch := 1.0) -> void:
+		heard.append([slot, db, snappedf(_skip, 0.001)])
+		super._play(slot, db, who, at, pitch)
+
+
+func _effects(who: String, own: Array, n := 3) -> Heard:
+	var fx := Heard.new()
+	add_child_autofree(fx)
+	fx.colours = [Color.RED, Color.BLUE]
+	fx.names = PackedStringArray([who, "ronin"])
+	for slot: String in own:
+		fx.sound.takes["%s_%s" % [who, slot]] = range(n).map(func(_k: int) -> AudioStream: return _tone())
+	return fx
+
+
+func _tone() -> AudioStreamWAV:
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = 44100
+	w.data.resize(44100)
+	return w
+
+
+## Plays one move through, frame by frame: {frame: [[slot, dB, skipped], ...]}.
+func _through(fx: Heard, who: String, move: String, charge := 0) -> Dictionary:
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
+	var f: Fighter = sim.fighters[0]
+	var none: Array[Dictionary] = []
+	fx.clear()
+	fx.step(none, sim.fighters, 99)
+	f.state = S.AIR_ATTACK if move in ["nair", "fair", "bair", "uair", "dair"] else (S.ATTACK if Moves.NAMES.has(move) else S.SPECIAL)
+	f.move = f._moves.names.find(move)
+	assert_gte(f.move, 0, move)
+	f.charge = charge
+	var out := {}
+	for k in f._moves.get_move(f.move).len:
+		f.state_frame = k
+		fx.heard.clear()
+		fx.step(none, sim.fighters, 100 + k)
+		if not fx.heard.is_empty():
+			out[k] = fx.heard.duplicate(true)
+	return out
+
+
+func _hit(fx: Heard, kb: int, damage: int, move: String, tags := PackedStringArray()) -> Array:
+	var who := fx.names[0]
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
+	var events: Array[Dictionary] = [{"type": "hit", "attacker": 0, "target": 1, "x": 0, "y": 0, "damage": damage, "kb": kb,
+			"move": sim.fighters[0]._moves.names.find(move), "tags": tags}]
+	fx.heard.clear()
+	fx.step(events, sim.fighters)
+	return fx.heard.map(func(h: Array) -> Array: return [h[0], h[1]])
+
+
+func test_the_files_are_not_in_the_repository() -> void:
+	assert_false(DirAccess.dir_exists_absolute("res://art/sfx/own"), "tools/art/sfx/own_sounds.sh out")
+	var s: Sfx = autofree(Sfx.new())
+	for slot: String in s.takes:
+		assert_true(Sfx.SLOTS.has(slot), slot)
+
+
+func test_without_his_files_every_fighter_sounds_as_today() -> void:
+	for who in Sfx.FIGHTERS:
+		var fx := _effects(who, [])
+		for move in Moves.NAMES:
+			for row: Array in _through(fx, who, move).values():
+				for h: Array in row:
+					assert_true(Sfx.SLOTS.has(h[0]) and h[2] == 0.0, "%s %s: %s" % [who, move, h])
+		assert_true(_hit(fx, 40, 30, "jab1")[0][0] == "whiff_light", who)
+
+
+## The take's loudest point lies SWING_LEAD frames in: start + lead - skipped is the first frame that can hit.
+func test_every_swing_peaks_on_the_frame_its_blow_can_hit() -> void:
+	for who in Sfx.FIGHTERS:
+		var fx := _effects(who, ["swing_light", "swing_heavy"])
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([who, "ronin"]))
+		var moves: Moves = sim.fighters[0]._moves
+		for move in Moves.NAMES:
+			var mv: Moves.Move = moves.get_move(moves.names.find(move))
+			var blows: Array = fx._blows("%s/%s" % [who, move], mv)[0].keys()
+			var peaks: Array = []
+			var got := _through(fx, who, move)
+			for k: int in got:
+				for h: Array in got[k]:
+					assert_false(String(h[0]).begins_with("whiff"), "%s %s: the shared swish is gone" % [who, move])
+					if "swing" in h[0]:
+						assert_true(k > mv.charge or mv.charge < 0, "%s %s: not before a held smash is let go" % [who, move])
+						peaks.append(k + int(Effects.SWING_LEAD[String(h[0]).trim_prefix(who + "_")]) - roundi(h[2] * 60.0) - 1)
+			assert_false(peaks.is_empty(), "%s %s swings" % [who, move])
+			for at: int in peaks:
+				assert_has(blows, at, "%s %s" % [who, move])
+			assert_has(peaks, blows.min(), "%s %s: the first blow" % [who, move])
+
+
+func test_only_a_smash_and_a_full_charge_ring() -> void:
+	var rings := func(fx: Heard, who: String, move: String, charge := 0) -> bool:
+		return _through(fx, who, move, charge).values().any(func(row: Array) -> bool: return row.any(func(h: Array) -> bool: return h[0] == who + "_swing_big"))
+	for who in Sfx.FIGHTERS:
+		var fx := _effects(who, ["swing_light", "swing_heavy", "swing_big"])
+		for move in Moves.NAMES:
+			assert_eq(rings.call(fx, who, move), move in ["fsmash", "usmash", "dsmash"], "%s %s" % [who, move])
+	var fx := _effects("knight", ["swing_light", "swing_heavy", "swing_big"])
+	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "plunge"]:
+		assert_false(rings.call(fx, "knight", move, 89), move)
+		assert_eq(rings.call(fx, "knight", move, 90), move == "nspecial", move + ", full")
+
+
+func test_an_own_hit_grows_with_the_blow_and_leaves_the_shared_metal_out() -> void:
+	var fx := _effects("knight", ["hit", "hit_heavy"])
+	assert_eq(_hit(fx, 40, 30, "jab1"), [["knight_hit", -5.5]], "a light one")
+	assert_eq(_hit(fx, 80, 80, "ftilt"), [["knight_hit", -4.5]])
+	assert_eq(_hit(fx, 130, 90, "ftilt"), [["knight_hit_heavy", -4.5], ["thump", -9.0]], "a strong one")
+	assert_eq(_hit(fx, 200, 185, "fsmash"), [["knight_hit_heavy", -4.0], ["thump", -3.0]])
+	assert_eq(_hit(fx, 80, 185, "fsmash"), [["knight_hit_heavy", -4.0]], "a smash at no damage: heavy by its own")
+	assert_eq(_hit(fx, 40, 0, "jab1"), [["knight_hit", -11.5]], "one that deals nothing is quieter")
+	fx = _effects("huscarl", ["hit", "haft"])
+	assert_eq(_hit(fx, 40, 30, "jab1"), [["huscarl_haft", -5.5]], "with the wood")
+	assert_eq(_hit(fx, 130, 90, "ftilt")[0][0], "huscarl_hit", "no heavy file: the plain one")
+	fx = _effects("monk", ["hit"])
+	assert_true(_hit(fx, 80, 80, "usmash").any(func(h: Array) -> bool: return h[0] == "hit_light"), "his bare foot stays a foot")
+
+
+func test_armour_steps_the_drawn_sword_and_the_ground() -> void:
+	var fx := _effects("knight", ["gear", "step", "slam"])
+	var got := _through(fx, "knight", "dash_attack")
+	assert_has(got[1], ["knight_gear", 3.0, 0.0], "before a heavy blow")
+	assert_eq(got.values().reduce(func(n: int, r: Array) -> int: return n + r.count(["knight_gear", -3.0, 0.0]), 0), 1, "and once after it")
+	assert_false(_through(fx, "knight", "jab1").has(1), "a jab has no wind-up")
+	fx.heard.clear()
+	fx.foot_down(0, Fighter.new())
+	assert_eq(fx.heard, [["knight_step", 0.0, 0.0]])
+	fx = _effects("huscarl", ["draw"])
+	assert_has(_through(fx, "huscarl", "fsmash")[2], ["huscarl_draw", -2.0, 0.0])
+
+
+func test_the_knights_specials_have_his_swings_fire_and_slam() -> void:
+	var fx := _effects("knight", ["swing_light", "swing_heavy", "slam", "fire", "voice"])
+	var got := _through(fx, "knight", "nspecial")
+	assert_has(got[18], ["knight_swing_heavy", 4.0, 0.0], "its loudest point on 26, the blow")
+	assert_has(got[18], ["knight_voice", -2.0, 0.0])
+	for move: String in ["nspecial", "sspecial", "uspecial", "dspecial", "cleave", "plunge", "crash", "cleave_land"]:
+		for row: Array in _through(fx, "knight", move).values():
+			for h: Array in row:
+				assert_false(String(h[0]).begins_with("whiff"), "%s: %s" % [move, h])
+	assert_eq(fx._own_cue("knight/crash", 0, [0, "thump", 3.0, 0.85])[1], "knight_slam")
+	assert_eq(fx._own_cue("knight/nspecial", 0, [0, "whiff_light", -7.0, 0.6])[1], "knight_fire")
+	assert_eq(fx._own_cue("ronin/jab1", 0, [0, "thump", 0.0]), [0, "thump", 0.0], "nobody else's")
+
+
+func test_the_shinobis_specials_have_his_chain_shadow_and_bomb() -> void:
+	var fx := _effects("shinobi", ["swing_light", "swing_heavy", "toss", "pull", "vanish", "appear", "hit", "ball", "stick", "bounce", "blast", "fuse"])
+	var got := _through(fx, "shinobi", "uspecial")
+	assert_eq([got[13], got[26]], [[["shinobi_vanish", 0.0, 0.0]], [["shinobi_appear", 0.0, 0.0]]], "out of sight and back")
+	got = _through(fx, "shinobi", "sspecial")
+	assert_eq(got, {14: [["shinobi_toss", 0.0, 0.0]]}, "loudest on 20, as it can bite")
+	assert_eq(_through(fx, "shinobi", "reel"), {1: [["shinobi_pull", 0.0, 0.0]], 10: [["shinobi_swing_heavy", 2.0, 0.0]]})
+	assert_eq(_hit(fx, 80, 80, "ftilt")[0][0], "shinobi_hit", "the blade")
+	assert_eq(_hit(fx, 80, 80, "ftilt", PackedStringArray(["sweetspot"]))[0][0], "shinobi_ball", "the ball")
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["shinobi", "ronin"]))
+	var f: Fighter = sim.fighters[0]
+	fx.clear()
+	fx.step([] as Array[Dictionary], sim.fighters, 499)
+	fx.heard.clear()
+	f.shot = f._moves.names.find("pot")
+	f.shot_left = 90
+	for k in 90:
+		f.shot_age = k
+		fx.step([] as Array[Dictionary], sim.fighters, 500 + k)
+	assert_eq(fx.heard.map(func(h: Array) -> String: return h[0]), ["shinobi_fuse", "shinobi_fuse"], "it hisses all its life")
+	fx.heard.clear()
+	fx.step([{"type": "bomb_bounce", "player": 0, "x": 0, "y": 0}, {"type": "bomb_burst", "player": 0, "x": 0, "y": 0}] as Array[Dictionary], sim.fighters, 600)
+	assert_eq(fx.heard.map(func(h: Array) -> String: return h[0]), ["shinobi_bounce", "shinobi_blast"])
+	f.state = S.SPECIAL
+	fx.heard.clear()
+	fx.step([{"type": "grab", "attacker": 0, "target": 1, "x": 0, "y": 0}] as Array[Dictionary], sim.fighters, 601)
+	assert_has(fx.heard, ["shinobi_stick", 0.0, 0.0])
+
+
+func test_a_shared_sound_is_his_own_when_he_has_it() -> void:
+	var fx := _effects("knight", ["land", "swing_light"])
+	fx.sound.play("land", 0, 5, 0.0)
+	assert_true(fx.sound._last.has("knight_land/0"))
+	fx.sound.play("whiff_light", 0, 6, 0.0)
+	assert_true(fx.sound._last.has("knight_swing_light/0"))
+	fx.sound.play("land", 1, 7, 0.0)
+	assert_true(fx.sound._last.has("land/1"), "the other keeps the shared one")
+
+
+func test_no_take_twice_in_a_row_and_the_shared_ranks_and_caps_hold() -> void:
+	var s: Sfx = _effects("knight", ["hit", "step"]).sound
+	var last := -1
+	for frame in 40:
+		s.play("knight_hit", 0, frame, 0.0)
+		assert_ne(int(s._last["knight_hit/0"]), last)
+		last = int(s._last["knight_hit/0"])
+	assert_eq(["knight_swing_heavy", "monk_step", "ko_hit", "knight_hit", "finish_poosh"].map(Sfx.like), ["whiff_heavy", "jump", "ko_hit", "", "ko_hit"])
+	s = _effects("knight", ["step"]).sound
+	for frame in 9:
+		s.play("knight_step", 0, frame, 0.0)
+	assert_eq(s._voices.filter(func(p: AudioStreamPlayer) -> bool: return p.playing).size(), int(Sfx.CAP.jump), "steps never pile up")
+
+
+func test_the_music_steps_back_a_little_and_a_ko_still_ducks_it_more() -> void:
+	var m := Music.new()
+	add_child_autofree(m)
+	m.set_process(false)
+	m._dip_left = Music.DIP_S
+	for k in 12:
+		m._process(1.0 / 60.0)
+	assert_almost_eq(m.duck_db, Music.DIP_DB, 0.01)
+	for k in 60:
+		m._process(1.0 / 60.0)
+	assert_eq(m.duck_db, 0.0, "and is back")
+	m._fight = true
+	m._dip_left = Music.DIP_S
+	m.duck()
+	for k in 25:
+		m._process(1.0 / 60.0)
+	assert_almost_eq(m.duck_db, float(m.table.get("duck_db", -12.0)), 0.01)
