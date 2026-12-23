@@ -3,6 +3,7 @@ extends "res://core/fighter.gd"
 ## flicks, and what a stick or a Smash press means (MVP §2.3, §2.4, §4.5).
 
 const FLICK_UP := 5               # the stick jump's slot in `flicks`: it waits like a press, without the hold rule
+const BUTTONS := (1 << BUFFERED) - 1  # the input's bits that have an age in `buffer`
 const HOP_BOTH := 1 << 28         # in `buffer`, past the 7 ages: both jump buttons were held in this jumpsquat
 
 
@@ -15,13 +16,20 @@ func _read(input: int) -> void:
 	var psy: int = _deadzone(InputFrame.stick_y(prev_input))
 	var grow: int = 0 if hitlag > 0 else 1
 	var out: int = buffer & HOP_BOTH
-	for slot in BUFFERED:
-		var age: int = (buffer >> (slot * 4)) & NO_PRESS
-		if InputFrame.pressed(input, prev_input, 1 << slot):
-			age = 0
-		elif age < NO_PRESS:
-			age += grow
-		out |= _held_age(age, InputFrame.held(input, 1 << slot)) << (slot * 4)
+	if (buffer & BUFFER_EMPTY) == BUFFER_EMPTY and (input & BUTTONS) == 0:
+		out |= BUFFER_EMPTY  # nothing waits, nothing is pressed or held: every age stays NO_PRESS (most steps of a match)
+	else:
+		var fresh: int = input & ~prev_input
+		var hold_cap: int = maxi(_t.buffer - HOLD_LIFE, 0)
+		for slot in BUFFERED:  # as _held_age() and InputFrame.pressed(), written out: this loop was 40 % of a fighter's step
+			var age: int = (buffer >> (slot * 4)) & NO_PRESS
+			if fresh & (1 << slot):
+				age = 0
+			elif age < NO_PRESS:
+				age += grow
+			if input & (1 << slot) and age < _t.buffer:
+				age = mini(age, hold_cap)
+			out |= age << (slot * 4)
 	buffer = out
 	# while an Attack press waits in the freeze the stick's age holds too, so a smash typed in it is a smash after it
 	# (boxes-input review #2); with no press waiting it ages, so a slow push in a freeze is no flick
