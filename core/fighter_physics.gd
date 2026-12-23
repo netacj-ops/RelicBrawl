@@ -307,7 +307,7 @@ func _land(stage: Stage, g: int) -> void:
 		_start_special(_now().on_land)
 		hit_mask |= had
 		return
-	if state == State.SPECIAL and _now().landing_lag == 0:
+	if state == State.SPECIAL and (_now().landing_lag == 0 or state_frame < _now().throw_at):
 		kb_speed = 0  # it goes on, on the ground
 		return
 	if state == State.SHIELD_BREAK:

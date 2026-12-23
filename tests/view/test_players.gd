@@ -648,7 +648,7 @@ func test_the_tips_that_compare_are_still_true() -> void:
 		assert_true(move == "fsmash" or top.call(long.moves[move]) < 185, move)
 	assert_eq(top.call(long.moves.fsmash), 185)
 	var chief: Dictionary = moves.call("tomahawks").specials
-	assert_true(chief.nspecial.has("shot") and chief.dspecial.has("counter") and chief.uspecial.has("line"))
+	assert_true(chief.nspecial.has("shot") and chief.dspecial.has("counter") and chief.uspecial.has("throw"))
 	assert_eq([chief.sspecial.branch.attack, chief.sspecial.branch.shield], ["chop", "stop"])
 
 

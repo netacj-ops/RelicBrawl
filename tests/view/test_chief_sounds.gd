@@ -76,8 +76,8 @@ func test_every_blow_is_heard_the_frame_before_it_can_hit() -> void:
 	var moves: Moves = _me()._moves
 	for id in moves.list.size():
 		var mv: Moves.Move = moves.get_move(id)
-		if mv == null or mv.name in ["axe", "over", "uspecial", "pummel"] or not mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return not h.ghost):
-			continue  # the axe is thrown by nspecial; the climb is not started here; the hook is its throw
+		if mv == null or mv.name in ["axe", "uspecial", "pummel"] or not mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return not h.ghost):
+			continue  # the axe is thrown by nspecial; the vulture's wing beats are heard too
 		_fight()
 		_start(id)
 		var want := {}

@@ -1,6 +1,6 @@
 extends GutTest
 ## The Warchief's four specials (content/moves/tomahawks.json) and the parts of the sim they brought: the thrown axe,
-## the coup and the ancestor's blow, the counter, the line. redesigns/plans/chief.md has the design.
+## the coup and the ancestor's blow, the counter, the vulture. redesigns/plans/chief.md has the design.
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -256,78 +256,171 @@ func _off(stage: String, out: int, down: int, side := 0) -> Sim:
 	return sim
 
 
-func test_the_line_brings_him_home_on_every_stage() -> void:
-	for id: String in ["", "colosseum", "fjord", "temple", "castle", "pyramid"]:
-		for side in 2:
-			var home := 0
-			var bites := {}
-			for out in range(12, 70, 12):
-				for down in range(20, 110, 10):
-					var sim := _off(id, out, down, side)
-					var f: Fighter = sim.fighters[0]
-					_step(sim, _in(SP, 0, -127), 1)
-					for k in 130:
-						if f.line != Fighter.Line.NONE:
-							bites[f.line] = true
-						if f.state == S.LEDGE_HANG or f.lives < 99:
-							break
-						_step(sim)
-					home += int(f.state == S.LEDGE_HANG)
-			gut.p("%s side %d: home from %d of 45 places" % [id, side, home])
-			assert_gt(home, 12, "%s, side %d" % [id, side])
-			assert_eq(bites.size(), 2, "%s: both the ledge and the wall: %s" % [id, bites])
-
-
-## On the causeway there is no ledge: the climb ends standing on the floor, 20 px in.
-func test_the_line_on_the_causeway() -> void:
-	var stood := 0
-	for out in range(12, 60, 10):
-		for down in range(20, 100, 10):
-			var sim := _off("causeway", out, down)
+## The vulture (redesigns/chief/up_b_vulture/VULTURE.md): let go 66 px up, 120 up and 63 ahead at the top, helpless on 74, 18 to land.
+## The stick changes nothing: the throw always goes the clip's way.
+func test_the_vulture_lifts_him_and_throws_him_at_a_slant() -> void:
+	for side: int in [1, -1]:
+		for stick: Vector2i in [Vector2i.ZERO, Vector2i(127, 0), Vector2i(-127, 0), Vector2i(0, -127), Vector2i(0, 127)]:
+			var sim := _sim(240, 420 if side == 1 else 60)
 			var f: Fighter = sim.fighters[0]
+			f.facing = side
+			var x0: int = f.x
+			var y0: int = f.y
 			_step(sim, _in(SP, 0, -127), 1)
-			var bit := false
-			for k in 130:
-				bit = bit or f.line == Fighter.Line.EDGE
+			assert_eq([f.state, f.move], [S.SPECIAL, _id(sim, "uspecial")])
+			var top: int = f.y
+			while f.state == S.SPECIAL:
+				var in_hand: bool = f.state_frame > Fighter.REVERSE_LAST
+				_step(sim, _in(0, stick.x, stick.y) if in_hand else N)
+				if f.state == S.SPECIAL and f.state_frame == 15:
+					assert_eq([f.ground, f.x, f.y], [0, x0, y0], "he stands until it has his hands")
+				if f.state == S.SPECIAL and f.state_frame == 48:
+					assert_eq((y0 - f.y) / SUB, 66, "let go")
+				if f.state == S.SPECIAL and f.state_frame == 73:
+					top = f.y
+					assert_almost_eq((f.x - x0) * side, 63 * SUB, SUB)
+			assert_almost_eq(y0 - top, 120 * SUB, SUB)
+			assert_eq(f.state, S.HELPLESS, "side %d, stick %s" % [side, stick])
+			while f.ground < 0 and f.lives == 99:
 				_step(sim)
-			if bit:
-				assert_eq(f.ground, 0)
-				assert_almost_eq(f.x, sim.stage.floor_left + 20 * SUB, SUB)
-				stood += 1
-	assert_gt(stood, 2)
+			assert_eq([f.state, f.land_lag], [S.LANDING, 18])
 
 
-func test_over_the_edge_with_a_chop_and_letting_go() -> void:
-	var sim := _off("", 40, 80)
+## The tuning switch "steer" (content/moves/tomahawks.json) is off; on, the stick tilts the throw from 35 to 60 degrees.
+func test_the_steering_switch() -> void:
+	assert_false(_sim().fighters[0]._moves.list[18].throw_steer)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/tomahawks.json"))
+	data.specials.uspecial.throw.steer = true
+	var ways := []
+	for stick: Vector2i in [Vector2i(127, 0), Vector2i.ZERO, Vector2i(0, -127)]:
+		var sim := Sim.new(2, 1, 99, Tuning.new(), Moves.from_dict(data))
+		sim.start_left = 0
+		var f: Fighter = sim.fighters[0]
+		f.ground = -1
+		f._start_special(18)
+		_step(sim, _in(0, stick.x, stick.y), 49)
+		ways.append(f.hook_angle)
+	assert_eq(ways, [3500, 4700, 6000])
+
+
+## Close over the floor he sinks onto it before it comes: it still takes him.
+func test_a_floor_under_him_does_not_send_the_vulture_away() -> void:
+	var sim := _sim()
+	var f: Fighter = sim.fighters[0]
+	f.y -= SUB
+	f.ground = -1
+	f.state = S.AIR
+	_step(sim, _in(SP, 0, -127), 1)
+	_step(sim, N, 14)
+	assert_eq([f.ground, f.state], [0, S.SPECIAL])
+	_step(sim, N, 30)
+	assert_lt(f.y, sim.stage.floor_y - 50 * SUB)
+	assert_false(f.has_up_special(), "once in the air")
+
+
+## The ledge: from frame 49 and not before, on every map that has ledges, at both ends.
+func test_the_vulture_brings_him_to_the_ledge_on_every_stage() -> void:
+	for id: String in Stage.DECKS:
+		if Stage.new(id).walk_off:
+			continue
+		for side in 2:
+			for at: Vector2i in [Vector2i(30, 60), Vector2i(60, 100), Vector2i(12, 120)]:
+				var sim := _off(id, at.x, at.y, side)
+				var f: Fighter = sim.fighters[0]
+				_step(sim, _in(SP, 0, -127), 1)
+				var from := 0
+				for k in 160:
+					if f.state != S.SPECIAL and f.state != S.HELPLESS or f.lives < 99:
+						break
+					from = f.state_frame if f.state == S.SPECIAL else 99
+					_step(sim)
+				assert_eq(f.state, S.LEDGE_HANG, "%s side %d from %s" % [id, side, at])
+				assert_gte(from, 48)
+
+
+## On the causeway there is no ledge: he lands on top, or not at all.
+func test_the_vulture_on_the_causeway() -> void:
+	for row: Array in [[30, 60, true], [30, 125, false]]:
+		var sim := _off("causeway", row[0], row[1])
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP, 0, -127), 1)
+		for k in 200:
+			if f.ground >= 0 or f.lives < 99:
+				break
+			_step(sim)
+		assert_eq(f.ground >= 0 and f.lives == 99, row[2], "from %d px below" % row[1])
+
+
+## No armour, all the way: a blow takes him out of its claws like any other, and he gets the move back.
+func test_a_hit_takes_him_out_of_its_claws() -> void:
+	for at: int in [5, 14, 25, 40, 48, 60]:
+		var sim := _off("", 120, 0)
+		var f: Fighter = sim.fighters[0]
+		_step(sim, _in(SP, 0, -127), 1)
+		_step(sim, N, at)
+		assert_eq([f.state, f.state_frame], [S.SPECIAL, at])
+		assert_false(f.has_up_special())
+		f.take_hit(20000, 4500, 2, 1, 3)
+		assert_true(f.has_up_special())
+		_step(sim, N, 4)
+		assert_true(f.state == S.TUMBLE or f.state == S.HITSTUN, "frame %d" % at)
+
+
+## Its wings strike as it grips, frames 13 to 15: 3 %, a weak push, over his head only.
+func test_the_wings_strike_as_it_grips() -> void:
+	for row: Array in [[60, 1], [0, 0]]:  # the foe's px over the floor, the hits
+		var sim := _sim(200, 210)
+		var foe: Fighter = sim.fighters[1]
+		_step(sim, _in(SP, 0, -127), 1)
+		var seen: Array[Dictionary] = []
+		for k in 40:
+			if row[0] > 0 and k < 30:
+				foe.y = sim.stage.floor_y - row[0] * SUB
+				foe.ground = -1
+				foe.vy = 0
+				if foe.state == S.IDLE:
+					foe.state = S.AIR
+			var got := _of(_step(sim), "hit")
+			if not got.is_empty():
+				assert_between(sim.fighters[0].state_frame, 13, 15)
+			seen.append_array(got)
+		assert_eq(seen.size(), row[1])
+		if row[1] == 1:
+			assert_eq(int(seen[0].damage) * 100 / 126, 3000)
+			assert_false(seen[0].tumble)
+
+
+## Under the stage he goes up to its underside and along it, never through.
+func test_a_roof_stops_him_and_not_the_vulture() -> void:
+	var sim := _off("", -60, 90)
 	var f: Fighter = sim.fighters[0]
 	_step(sim, _in(SP, 0, -127), 1)
-	assert_true(_until(sim, "haul"))
-	var over := false
-	for k in 60:
-		_step(sim, _in(InputFrame.ATTACK) if k % 2 == 0 else N)
-		over = over or f.move == _id(sim, "over")
-	assert_true(over)
-	assert_eq(f.ground, 0)
-	sim = _off("", 40, 80)
-	f = sim.fighters[0]
-	_step(sim, _in(SP, 0, -127), 1)
-	assert_true(_until(sim, "haul"))
-	_step(sim, N, 6)
-	_step(sim, _in(InputFrame.JUMP), 1)
-	assert_eq(f.state, S.HELPLESS)
-	assert_lt(f.vy, 0)
-
-
-func test_a_miss_leaves_him_helpless_and_a_hit_gives_it_back() -> void:
-	var sim := _off("", 120, 0)
-	var f: Fighter = sim.fighters[0]
-	_step(sim, _in(SP, -127 * 0, -127), 1)
-	for k in 40:
+	while f.state == S.SPECIAL:
 		_step(sim)
-	assert_eq(f.state, S.HELPLESS)
-	assert_false(f.has_up_special())
-	f.take_hit(20000, 4500, 2, 1, 3)
-	assert_true(f.has_up_special())
+		assert_gte(f.y - Fighter.HEIGHT, sim.stage.floor_bottom)
+
+
+## Going back to any frame of the move, with a foe's axe in the way or not, and playing on gives the same match.
+func test_rollback_at_every_frame_of_the_vulture() -> void:
+	for blow in 2:
+		var sim := _sim(200, 300, "", "chief")
+		var script: Array[PackedInt32Array] = []
+		var states: Array[PackedInt64Array] = []
+		var sums := PackedInt64Array()
+		for k in 130:
+			script.append(PackedInt32Array([_in(SP, 0, -127) if k == 0 else _in(0, 127 if k % 40 < 20 else -127),
+				_in(SP, 0, -127) if k == 30 else (_in(InputFrame.JUMP | InputFrame.ATTACK) if blow == 1 and k == 8 else N)]))
+			states.append(sim.save_state())
+			sim.step(script[k])
+			sums.append(sim.checksum())
+		for at in 100:
+			sim.load_state(states[at])
+			for k in range(at, at + 30):
+				sim.step(script[k])
+			if sim.checksum() != sums[at + 29]:
+				fail_test("differs after going back to %d" % at)
+				return
+	pass_test("same")
 
 
 ## Every button at random, two Warchiefs among four: loading any earlier state and playing on gives the same match.
@@ -365,62 +458,6 @@ func test_rollback_and_mirror_safe() -> void:
 				return
 		gut.p("match %d: %s" % [m, seen])
 	pass_test("same")
-
-
-## A drop from the ledge and Hawk's Line at once: what the hook bit, he may hold (both ends, any wait).
-func test_the_line_after_a_ledge_drop() -> void:
-	for side in 2:
-		for wait in 9:
-			var sim := _off("", 10, 25, side)
-			var f: Fighter = sim.fighters[0]
-			_step(sim, N, 60)
-			assert_eq(f.state, S.LEDGE_HANG)
-			_step(sim, _in(0, 0, 127), 1)  # lets go
-			_step(sim, N, wait)
-			_step(sim, _in(SP, 0, -127), 1)
-			var home := false
-			for k in 100:
-				_step(sim)
-				home = home or f.state == S.LEDGE_HANG
-				if home or f.lives < 99:
-					break
-			assert_true(home, "side %d, up special %d frames after the drop" % [side, wait])
-
-
-## Only a Jump press made on the line lets go of it, not one from before the bite.
-func test_a_jump_from_before_the_bite_does_not_let_go() -> void:
-	for at in [0, 10, 12]:  # held all along; pressed as the hook flies (it bites on 13)
-		var sim := _off("", 40, 95)
-		var f: Fighter = sim.fighters[0]
-		f.jumps_left = 0
-		_step(sim, _in(SP | (InputFrame.JUMP if at == 0 else 0), 0, -127), 1)
-		var home := false
-		for k in 60:
-			_step(sim, _in(InputFrame.JUMP) if at == 0 or k == at else N)
-			home = home or f.state == S.LEDGE_HANG
-			if home or f.lives < 99:
-				break
-		assert_true(home, "jump at %d" % at)
-
-
-## A blow on the way over the edge launches him from where he is, not from the top of the stage.
-func test_a_hit_on_the_climb_does_not_lift_him_onto_the_stage() -> void:
-	for at in [2, 6, 10]:
-		var sim := _off("", 30, 62)
-		var f: Fighter = sim.fighters[0]
-		_step(sim, _in(SP, 0, -127), 1)
-		assert_true(_until(sim, "haul"))
-		f.line = Fighter.Line.LEDGE
-		f.hook_y = sim.stage.floor_y
-		for k in 40:
-			if f.move == _id(sim, "over") and f.state_frame == at:
-				break
-			_step(sim, _in(InputFrame.ATTACK) if k % 2 == 0 else N)
-		assert_eq(f.move, _id(sim, "over"))
-		var y: int = f.y
-		f.take_hit(40000, 27000, 2, 1, 0)
-		_step(sim)
-		assert_gt(f.y, y - 8 * SUB, "frame %d: a spike must not lift him" % at)
 
 
 func test_set_knockback_pushes_and_the_first_blow_holds_him() -> void:
@@ -472,17 +509,6 @@ func test_a_traded_touch_is_the_same_in_both_seats() -> void:
 		assert_eq(a.state, S.TUMBLE)
 		left.append(a.coup)
 	assert_eq(left, [0, 0])
-
-
-func test_the_hook_does_not_bite_through_the_underside() -> void:
-	var sim := _off("", 18, 110)
-	var f: Fighter = sim.fighters[0]
-	_step(sim, _in(SP, 0, -127), 1)
-	for k in 25:
-		_step(sim, _in(0, 127, -89))  # 35 degrees; he drifts in a little
-		if f.lives < 99:
-			break
-		assert_eq(f.line, Fighter.Line.NONE, "step %d: no side within 12 px" % k)
 
 
 ## Side special from any distance: the touch lands on a foe who stands, walks or runs at him.
@@ -601,23 +627,6 @@ func test_an_axe_past_the_blast_line_rests_too() -> void:
 	assert_eq(_of(_step(sim, N, 30), "shot_back").size(), 1)
 
 
-## Causeway: wherever the hook bites, he ends standing on top, hands off.
-func test_on_the_causeway_every_bite_brings_him_home() -> void:
-	var bites := 0
-	for side in 2:
-		for out in range(8, 72, 4):
-			for down in range(0, 120, 10):
-				var sim := _off("causeway", out, down, side)
-				var f: Fighter = sim.fighters[0]
-				_step(sim, _in(SP, 0, -127), 1)
-				if not _until(sim, "haul", N, 25):
-					continue
-				bites += 1
-				_step(sim, N, 70)
-				assert_true(f.lives == 99 and f.ground == 0 and f.state == S.IDLE, "side %d, %d out, %d down" % [side, out, down])
-	assert_gt(bites, 40)
-
-
 ## Neutral air and up air: who takes the first blow takes the second.
 func test_the_first_blow_of_the_air_moves_holds_for_the_second() -> void:
 	for up: bool in [false, true]:
@@ -650,18 +659,3 @@ func test_a_shield_does_not_swallow_the_ancestor() -> void:
 		sim.fighters[1].x = sim.fighters[0].x + 24 * SUB
 		assert_eq(_of(_step(sim, N, 4, _in(InputFrame.SHIELD)), "shield_hit").size(), 1 if coup > 0 else 0)
 	assert_eq(worn[0], worn[1], "no ancestor in the blocked blow")
-
-
-## The hook is not on his arm: a blow that meets it on the ground does not throw him back.
-func test_the_hook_does_not_clank() -> void:
-	for gap in range(30, 70, 4):
-		for lead in range(4, 14):
-			var sim := _sim(200, 200 + gap)
-			var seen := _step(sim, _in(SP, 0, -127), 1)
-			seen.append_array(_step(sim, N, lead))
-			seen.append_array(_step(sim, N, 1, _in(InputFrame.ATTACK)))
-			seen.append_array(_step(sim, N, 20))
-			if not _of(seen, "clank").is_empty():
-				assert_true(false, "gap %d lead %d" % [gap, lead])
-				return
-	pass_test("no clank")

@@ -68,7 +68,7 @@ const KICKS := {
 	"chief/getup_attack": [[18, -8, "dash_dust", SOFT]], "chief/nspecial": [[15, 14, "dash_dust", SOFT]],
 	"chief/sspecial": [[1, -3, "dash_dust", 0], [10, -3, "dash_dust", SOFT], [22, -3, "dash_dust", SOFT]],
 	"chief/chop": [[8, 17, "land_dust", 0]], "chief/stop": [[1, 8, "dash_dust", 0]], "chief/touch": [[14, -6, "dash_dust", SOFT]],
-	"chief/over": [[24, 27, "land_dust", 0]],
+	"chief/uspecial": [[15, 0, "launch_puff", 0]],
 	"chief/throw_f": [[12, -3, "dash_dust", SOFT]], "chief/throw_b": [[9, -6, "land_dust", SOFT]], "chief/throw_d": [[18, -5, "land_dust", SOFT]],
 	"chief/grab_dash": [[7, -4, "dash_dust", SOFT]], "chief/grab_pivot": [[7, 4, "dash_dust", SOFT]],
 	"huscarl/jab3": [[6, 16, "dash_dust", SOFT]], "huscarl/ftilt": [[11, 14, "dash_dust", SOFT]], "huscarl/dtilt": [[9, 22, "land_dust", SOFT]],
@@ -98,8 +98,8 @@ const KICKS := {
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
-	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
-	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
+	"chief/uspecial": [[3, "whiff_light", -8.0], [13, "grab", -6.0], [19, "whiff_heavy", -6.0, 0.7], [29, "whiff_heavy", -7.0, 0.75], [49, "throw", 0.0]],  # the dive, the grip, two wing beats, the throw
+	"chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/answer": [[10, "thump", 0.0]],
 	"huscarl/sspecial": [[14, "jump", 0.0]], "huscarl/slam": [[0, "thump", 0.0], [0, "land", 2.0]],
 	"huscarl/stone": [[1, "grab", -3.0]], "huscarl/dspecial": [[1, "whiff_light", -8.0], [15, "whiff_light", -2.0]], "huscarl/snatch": [[8, "whiff_light", -2.0]],
@@ -111,7 +111,7 @@ const CUES := {
 	"monk/dspecial": [[4, "jump", 0.0]], "monk/dive": [[1, "jump", -4.0]], "monk/kick_land": [[0, "land", -2.0]], "monk/dive_land": [[0, "land", 0.0]],
 }
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
-const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/over": ["whiff_heavy", 4.0], "chief/answer": ["whiff_heavy", 4.0],
+const SWINGS := {"chief/chop": ["whiff_heavy", 4.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
 	"chief/touch": ["whiff_light", -6.0], "huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
 ## Where a charged smash gleams, two places on his steel by turns: view px from his ground point.
@@ -202,7 +202,6 @@ var _was_vy: PackedInt32Array = []  # and his fall speed: how hard the landing a
 var _blow_at: Dictionary = {}  # "fighter/move" -> [frames his blows' swishes start on, those of the ancestor's]
 var _given: Dictionary = {}  # what _again() let through: its key -> the sim frame
 var _was_move: PackedInt32Array = []
-var _was_line: PackedInt32Array = []  # what his hook had bitten
 var _was_shot: PackedInt32Array = []  # his thrown axe's age
 var sound := Sfx.new()  # the fight's sounds: takes, pitch, level and pan per play
 var names := PackedStringArray()  # who each player is, set by main.gd: the Gladiator's bronze, the Ronin's steel
@@ -850,13 +849,13 @@ func _passed(at: int, from: int, f: Fighter) -> bool:
 
 
 ## The frames a move's swishes start on, each the frame before a blow can hit: its first hitbox, each `rehit`, each
-## hitbox after a gap. The hook is a throw, not a blow.
+## hitbox after a gap.
 func _blows(key: String, mv: Moves.Move) -> Array:
 	if not _blow_at.has(key):
 		var his := {}
 		var ghosts := {}
 		var last := -9
-		var boxes := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return not h.hook)
+		var boxes := mv.hitboxes.duplicate()
 		boxes.sort_custom(func(a: Moves.Hitbox, b: Moves.Hitbox) -> bool: return a.first < b.first)
 		for h: Moves.Hitbox in boxes:
 			if h.ghost:
@@ -873,7 +872,7 @@ func _blows(key: String, mv: Moves.Move) -> Array:
 
 
 ## What a lively fighter adds to the shared dust: under his jump, his rolls and his moves, the gleams of a charge and of
-## the coup he holds, his hook's bite and his thrown axe.
+## the coup he holds, and his thrown axe.
 func _lively(i: int, f: Fighter, frame: int) -> void:
 	const S := Fighter.State
 	if f.state != _was[i] and not _again(["state", i, f.state], frame):
@@ -905,10 +904,6 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			for at: int in blows[1]:
 				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
-		if doing == "kick" and _passed(2, from, f) and not _crowded() and not _again([key, i], frame) and _sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(15.0 * f.facing, -16.0),
-				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
-			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
-			_fx[-1].dust = i
 	if LOADS.has(key) and f.ground >= 0 and f.state_frame == f._now().hold_at:  # not once he has let go
 		for at: int in LOADS[key]:
 			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):
@@ -922,13 +917,6 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			_fx[-1].charge = i
 	elif f.coup > 0 and f.coup < Fighter.COUP_FRAMES and f.coup % (40 if f.coup > 60 else 15) == 0 and f.hitlag == 0:
 		_gleam(i, f, COUP_AT, PALE)
-	if f.line != 0 and _was_line[i] == 0 and not _again(["bite", i], frame):  # the hook bites: a chip flies, grit falls
-		var hook := Vector2(f.hook_x, f.hook_y) / Fighter.SUB
-		_play("metal_tick", 0.0, i, hook)
-		_play("clank", -8.0, i, hook)
-		_sheet("rebound", hook, Color(1, 1, 1, 0.8), 0.0, f.facing)
-		if not _crowded() and _sheet("edge_slip", hook, Color(1, 1, 1, 0.7), 0.0, f.facing):
-			_fx[-1].dust = i
 	if f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
@@ -951,14 +939,12 @@ func _dust(fighters: Array, frame := -1) -> void:
 		_was_ff.resize(fighters.size())
 		_was_vy.resize(fighters.size())
 		_was_move.resize(fighters.size())
-		_was_line.resize(fighters.size())
 		_was_shot.resize(fighters.size())
 		for i in fighters.size():
 			_was[i] = fighters[i].state
 			_was_f[i] = fighters[i].state_frame
 			_was_ff[i] = fighters[i].fast_fall
 			_was_move[i] = fighters[i].move
-			_was_line[i] = fighters[i].line
 			_was_shot[i] = fighters[i].shot_age
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
@@ -1009,7 +995,6 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if LIVELY.has(_kind(i)):
 			_lively(i, f, frame)
 		_was_move[i] = f.move
-		_was_line[i] = f.line
 		_was_shot[i] = f.shot_age
 		_was[i] = f.state
 		_was_f[i] = f.state_frame
@@ -1078,7 +1063,6 @@ func clear() -> void:
 	_was_ff.clear()
 	_was_vy.clear()
 	_was_move.clear()
-	_was_line.clear()
 	_was_shot.clear()
 	_given.clear()
 	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one
