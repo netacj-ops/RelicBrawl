@@ -401,7 +401,7 @@ class Watch extends Node:
 		results._buttons[2].hide()  # Change fighters
 		for bar: Label in results.find_children("*", "Label", true, false):
 			if bar is Menu.HintBar:
-				bar.set_texts("Enter: again      Esc: leave", "Start: again      Bottom button: leave")
+				bar.set_texts(ResultsScreen.KEYS_HINT % "Esc: leave", ResultsScreen.PAD_HINT % "again")
 
 	func open() -> void:
 		var main: Node = get_parent()
@@ -422,10 +422,11 @@ class WatchPanel extends CanvasLayer:
 	signal leave
 
 	var _armed: BaseButton = null
+	var _first: Button = null  # Resume, the bottom button's way back
 
 	func _init() -> void:
 		var box: VBoxContainer = Menu.panel(self, "REPLAY", 28)
-		var first: Button = Menu.add_button(box, "Resume", queue_free)
+		_first = Menu.add_button(box, "Resume", queue_free)
 		var pace := Button.new()
 		pace.text = "Speed: " + Replays.SPEED_NAMES[Replays.speed]
 		pace.pressed.connect(func() -> void:
@@ -437,7 +438,7 @@ class WatchPanel extends CanvasLayer:
 			leave.emit())
 		Replays.paused = true
 		tree_exiting.connect(func() -> void: Replays.paused = false)
-		first.grab_focus.call_deferred()
+		_first.grab_focus.call_deferred()
 
 	func _input(event: InputEvent) -> void:
 		if is_queued_for_deletion():
@@ -451,7 +452,7 @@ class WatchPanel extends CanvasLayer:
 				queue_free()
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed, true)
+		_armed = Menu.pad_confirm(event, get_viewport(), _armed, _first)
 
 	func _unhandled_input(_event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # nothing falls through to the game's own keys

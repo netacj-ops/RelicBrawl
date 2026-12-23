@@ -13,6 +13,8 @@ signal fighters  # the fighter select: offline for everyone, with no trip throug
 const GRADE := Color(0.9, 0.85, 0.9)
 const FADE := 0.6  # seconds the screen fades in over the frozen fight
 const POSE_AFTER_FADE := true  # decision 52: the winner's pose starts once the fade is done, so all of it is seen
+const KEYS_HINT := "Arrows: choose      Enter: confirm      %s"
+const PAD_HINT := "D-pad or stick: choose      Right button: confirm      Start: %s      Bottom button: back"
 const PLACES: PackedStringArray = ["1st", "2nd", "3rd", "4th"]
 
 ## Set before the screen is made, by whoever hears view/main.gd's `match_over` (the ladder, a replay): main puts them
@@ -191,9 +193,9 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	for pair: Array in more:
 		_buttons.append(Menu.add_button(buttons, str(pair[0]), pair[1]))
 	if online:  # Esc and Back ask first (view/main.gd _ask_leave): one press by mistake must not end the session
-		root.add_child(Menu.HintBar.new("Enter: again      Esc twice: leave", "Start: again      Back twice: leave", true))
+		root.add_child(Menu.HintBar.new(KEYS_HINT % "Esc twice: leave", PAD_HINT % "again", true))
 	else:  # decision 152; at the top, as the HUD's cards are along the foot
-		root.add_child(Menu.HintBar.new("Enter: again      Esc: choose a stage", "Start: again      Bottom button: choose a stage", true))
+		root.add_child(Menu.HintBar.new(KEYS_HINT % "Esc: choose a stage", PAD_HINT % "again", true))
 	for b: Button in _buttons:
 		b.disabled = true  # unseen results are not skipped: both wait for the reveal
 	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the buttons
@@ -359,15 +361,16 @@ func _input(event: InputEvent) -> void:
 	if _buttons[0].disabled and _confirms(event):
 		get_viewport().set_input_as_handled()  # before view/main.gd's Enter and Start, and the GUI's Space and pad A
 		return
-	if Menu.is_back(event):  # decision 152: the one back, Esc or the pad's bottom button
-		if _online and event is InputEventKey:
+	if event is InputEventKey and Menu.is_back(event):  # a pad's bottom button: Menu.pad_confirm, in two steps, so Change fighters is never left by surprise
+		if _online:
 			return  # online Esc reaches view/main.gd, which asks first; a second press leaves
-		get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press Again
-		if not _online:
-			back.emit()
+		get_viewport().set_input_as_handled()
+		back.emit()
+		return
+	if Menu.refocus(event, get_viewport(), _buttons[0]):
 		return
 	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+	_armed = Menu.pad_confirm(event, get_viewport(), _armed, _buttons[1])
 
 
 ## A press or release that would pick a button: Enter, Space, the pad's A, B or Start.

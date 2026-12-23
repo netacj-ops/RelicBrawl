@@ -1,0 +1,268 @@
+extends GutTest
+## Everything with a controller alone (the owner, 2026-12-23: "Only some things work with only mouse when they don't. I need
+## controller support."). Real joypad events through Input, as a pad's driver sends them, to the whole game: what the
+## pad's buttons do on the results, the pause and the fighter select.
+
+const Main := preload("res://view/main.gd")
+const PAD := 6
+const LT := JOY_AXIS_TRIGGER_LEFT
+
+var game: Node2D
+var _controls_path := ""
+var _names_path := ""
+
+
+func before_all() -> void:
+	_controls_path = Bindings.path
+	_names_path = PlayerNames.path
+	Bindings.path = "user://test_controller_%d.json" % OS.get_process_id()
+	PlayerNames.path = "user://test_controller_names_%d.json" % OS.get_process_id()
+
+
+func after_all() -> void:
+	for path: String in [Bindings.path, PlayerNames.path]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	Bindings.path = _controls_path
+	PlayerNames.path = _names_path
+
+
+func before_each() -> void:
+	Bindings.players = Bindings.defaults()
+	PlayerNames.list = PackedStringArray(["", "", "", ""])
+	InputReader.seats.fill(-1)
+	InputReader._left.clear()
+	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)
+	FighterSelect.levels.fill(9)
+	FighterSelect.alts.fill(-1)
+	Main.cpu_mode = Bot.Mode.FIGHT
+	game = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._close_menu()
+	await wait_process_frames(2)  # the title is gone: it would take the first press
+
+
+func after_each() -> void:
+	InputReader.seats.fill(-1)
+	InputReader._left.clear()
+	FighterSelect.levels.fill(9)
+	FighterSelect.alts.fill(-1)
+	Menu.on_pad = false
+	Menu.last_pad = -1
+
+
+func _button(b: JoyButton, down: bool, device := PAD) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = device
+	e.button_index = b
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func _axis(a: JoyAxis, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = PAD
+	e.axis = a
+	e.axis_value = v
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## One press, held a few ticks, and let go: the select reads the pads once a tick.
+func _press(b: JoyButton, device := PAD) -> void:
+	_button(b, true, device)
+	await wait_physics_frames(2)
+	_button(b, false, device)
+	await wait_physics_frames(2)
+
+
+func _push(a: JoyAxis, v: float) -> void:
+	_axis(a, v)
+	await wait_physics_frames(2)
+	_axis(a, 0.0)
+	await wait_physics_frames(2)
+
+
+func _focus() -> String:
+	var c: Control = get_viewport().gui_get_focus_owner()
+	return str(c.get("text")) if c != null else "nothing"
+
+
+func _win() -> void:
+	game._close_menu()
+	game._restart()
+	game.sim.fighters[1].lives = 0
+	for k in Main.RESULTS_AT + 10:
+		game._physics_process(1.0 / 60.0)
+	game.results._unlock()
+	await wait_process_frames(2)
+
+
+## The owner: "with my controller, I can't go over to the change fighter". An Xbox pad's A is back: on Change
+## fighters it opened the stage select at once, and online it did nothing. Now it only goes to the way-back button first.
+func test_change_fighters_after_a_match() -> void:
+	for stick: bool in [false, true]:
+		await _win()
+		assert_eq(_focus(), "Again")
+		if stick:
+			await _push(JOY_AXIS_LEFT_X, 1.0)
+		else:
+			await _press(JOY_BUTTON_DPAD_RIGHT)
+		assert_eq(_focus(), "Change fighters", "the stick" if stick else "the d-pad")
+		await _press(JOY_BUTTON_A)
+		assert_null(game.picker, "the bottom button leaves nothing by surprise")
+		assert_eq(_focus(), "Choose a stage", "it goes to the way back")
+		await _press(JOY_BUTTON_DPAD_LEFT)
+		assert_eq(_focus(), "Change fighters")
+		await _press(JOY_BUTTON_B)
+		assert_not_null(game.chooser, "the right button opens the fighter select")
+		assert_null(game.picker, "not the stage select")
+
+
+func test_change_fighter_online_and_back_leaves_nothing() -> void:
+	game._close_menu()
+	game.sim.fighters[1].lives = 0
+	game.sim.fighters[1].state = Fighter.State.OUT
+	var screen := ResultsScreen.new(game.sim, [Color.RED, Color.BLUE] as Array[Color], 3, true)
+	add_child_autofree(screen)
+	screen._unlock()
+	watch_signals(screen)
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	assert_eq(_focus(), "Change fighter")
+	await _press(JOY_BUTTON_B)
+	assert_signal_emit_count(screen, "fighters", 1, "once")
+	assert_signal_not_emitted(screen, "again")
+	await _press(JOY_BUTTON_A)
+	assert_eq(_focus(), "Leave")
+	assert_signal_not_emitted(screen, "back", "one press leaves nothing")
+	await _press(JOY_BUTTON_A)
+	assert_signal_emit_count(screen, "back", 1, "a second does")
+	get_viewport().gui_release_focus()  # a click beside the buttons
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	assert_eq(_focus(), "Again", "a press brings the focus back")
+
+
+func test_the_pads_back_button_on_the_results_goes_to_the_stages() -> void:
+	await _win()
+	await _press(JOY_BUTTON_A)
+	assert_null(game.picker)
+	await _press(JOY_BUTTON_A)
+	assert_not_null(game.picker, "the bottom button, twice")
+	await _win()
+	await _press(JOY_BUTTON_BACK)
+	assert_not_null(game.picker)
+
+
+func test_change_fighters_in_the_pause() -> void:
+	game._close_menu()
+	game._restart()
+	await _press(JOY_BUTTON_DPAD_UP)  # joins
+	await _press(JOY_BUTTON_START)
+	assert_not_null(game.pause)
+	if game.pause == null:
+		return
+	await wait_process_frames(2)
+	for k in 2:
+		await _press(JOY_BUTTON_DPAD_DOWN)
+	if _focus() == "Camera":  # beside it on the same line
+		await _press(JOY_BUTTON_DPAD_LEFT)
+	assert_eq(_focus(), "Change fighters")
+	await _press(JOY_BUTTON_B)
+	assert_not_null(game.chooser)
+
+
+## The select over a fresh fight, the pad seated as player 1, player 2 the CPU.
+func _select() -> FighterSelect:
+	game._pick_fighters(game._pick_stage)
+	await _press(JOY_BUTTON_LEFT_STICK)  # joins; a button that does nothing here
+	assert_eq(InputReader.seats[0], PAD, "player 1's pad")
+	assert_eq(game.chooser._cpu, [false, true] as Array[bool])
+	return game.chooser
+
+
+## The owner: "when adding a CPU or changing its level, I can't do it with a controller", "I also can't change the CPU's
+## character". Shield and Grab did nothing until his own chip was down, and once it was the hints for them were gone.
+func test_a_cpu_is_added_changed_and_taken_away() -> void:
+	var s: FighterSelect = await _select()
+	for down: bool in [false, true]:  # his own chip in the hand, then down
+		if down:
+			await _press(JOY_BUTTON_B)
+			assert_true(s.picked[0], "his own fighter")
+		var mine: Array = [s.cursor[0], s.picked[0], s._free[0], FighterSelect.alts[0]]
+		assert_true(s.hint_rows().any(func(r: Array) -> bool: return r[1] == "add a CPU"), "the foot says so, chip down %s" % down)
+		assert_true(s.hint_rows().any(func(r: Array) -> bool: return r[1] == "change the CPU"))
+		await _press(JOY_BUTTON_LEFT_SHOULDER)
+		assert_eq(s._cpu.size(), 3, "a bumper adds a CPU")
+		assert_eq(s._focus[0], 2, "his to edit at once")
+		var who: int = s.cursor[2]
+		await _press(JOY_BUTTON_DPAD_RIGHT)
+		assert_ne(s.cursor[2], who, "d-pad right: his next fighter")
+		await _press(JOY_BUTTON_DPAD_LEFT)
+		assert_eq(s.cursor[2], who, "and back")
+		await _push(JOY_AXIS_LEFT_X, 1.0)
+		assert_ne(s.cursor[2], who, "the stick too")
+		FighterSelect.levels[2] = 5
+		await _press(JOY_BUTTON_DPAD_UP)
+		assert_eq(FighterSelect.levels[2], 6, "up: a level more")
+		await _push(JOY_AXIS_LEFT_Y, 1.0)
+		assert_eq(FighterSelect.levels[2], 5, "down: one less")
+		var colour: int = FighterSelect.alts[2]
+		await _press(JOY_BUTTON_B)
+		assert_ne(FighterSelect.alts[2], colour, "Attack: his next colour")
+		await _press(JOY_BUTTON_RIGHT_SHOULDER)
+		assert_eq(s._cpu.size(), 2, "a bumper on the last seat takes him away")
+		assert_eq(s._focus[0], -1, "and he is back on his own chip")
+		await _push(LT, 1.0)
+		assert_eq(s._focus[0], 1, "a trigger: the CPU that was there")
+		await _press(JOY_BUTTON_A)
+		assert_eq(s._focus[0], -1, "Special: done")
+		assert_eq([s.cursor[0], s.picked[0], s._free[0], FighterSelect.alts[0]], mine, "his own pick never moved")
+	assert_not_null(game.chooser, "and the screen never closed")
+
+
+## Held on, a direction repeats: 1 to 9 without nine presses.
+func test_a_held_direction_repeats() -> void:
+	var s: FighterSelect = await _select()
+	await _push(LT, 1.0)
+	_button(JOY_BUTTON_DPAD_DOWN, true)
+	await wait_physics_frames(FighterSelect.REPEAT.x / 2)
+	assert_eq(FighterSelect.levels[1], 8, "one step at first")
+	await wait_physics_frames(FighterSelect.REPEAT.x + FighterSelect.REPEAT.y * 8)
+	_button(JOY_BUTTON_DPAD_DOWN, false)
+	assert_eq(FighterSelect.levels[1], 1, "then on down to 1")
+	assert_eq(s._focus[0], 1)
+
+
+## Two pads: either may set the CPU's seat, neither touches the other's chip.
+func test_a_second_pad_edits_the_cpu_and_nobody_elses_pick() -> void:
+	var s: FighterSelect = await _select()
+	await _press(JOY_BUTTON_LEFT_STICK, PAD + 1)
+	assert_eq(InputReader.seats[1], PAD + 1)
+	await _press(JOY_BUTTON_B)
+	var his: Array = [s.cursor[0], s.picked[0], FighterSelect.alts[0]]
+	await _press(JOY_BUTTON_LEFT_SHOULDER, PAD + 1)
+	assert_eq(s._focus[1], 2, "player 2 added a CPU")
+	var who: int = s.cursor[2]
+	await _press(JOY_BUTTON_DPAD_RIGHT, PAD + 1)
+	assert_ne(s.cursor[2], who)
+	await _press(JOY_BUTTON_DPAD_UP, PAD + 1)
+	assert_eq([s.cursor[0], s.picked[0], FighterSelect.alts[0]], his)
+	await _press(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_eq(s._cpu.size(), 4, "player 1 is on no seat: his bumper adds one, and takes nobody's away")
+	assert_eq([s._focus[0], s._focus[1]], [3, 2])
+
+
+## The hints fit the screen on every pad and keyboard 1, in every state.
+func test_the_hints_fit_the_screen() -> void:
+	var s: FighterSelect = await _select()
+	for pad: bool in [true, false]:
+		for state in 3:
+			Menu.on_pad = pad
+			s.picked[0] = state == 1
+			s._focus[0] = 1 if state == 2 else -1
+			var wide := -14
+			for r: Array in s.hint_rows():
+				wide += (str(r[0]).length() + str(r[1]).length()) * 6 + 25
+				for ch in (str(r[0]) + str(r[1])).to_upper():
+					assert_true(ch in FighterSelect.PIXELS, "'%s' can be drawn" % ch)
+			assert_lte(wide, 960, "pad %s, state %d" % [pad, state])

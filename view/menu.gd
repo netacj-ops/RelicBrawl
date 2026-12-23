@@ -2,7 +2,7 @@ class_name Menu
 extends CanvasLayer
 ## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
 ## (view/controls_screen.gd), Solo and Archive (two plain lists that open over it). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
-## its release, like the stage select; here and on the pause the bottom one does too (an Xbox pad's A, play audit #12).
+## its release, like the stage select; the bottom one is back on every other screen (the owner, 2026-12-23: "stay with Nintendo controls") and does nothing on this one, the top.
 ## Its helpers below also build the pause panel and the controls screen. Esc or the pad's Back: the title (back).
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
@@ -19,9 +19,7 @@ signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/so
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
-const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm"
-const LIST_KEYS := KEYS_HINT + "      Esc: back"  # a ListScreen's hints
-const LIST_PAD := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
+const PAD_HINT := "D-pad or stick: choose      Right button: confirm"
 
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
@@ -33,6 +31,7 @@ var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code
 var _armed: BaseButton = null  # the button the pad's right face button went down on
 var _first: Button = null
+var _hints := HintBar.new(KEYS_HINT, PAD_HINT)
 
 
 func _init() -> void:
@@ -79,15 +78,18 @@ func _init() -> void:
 			b.focus_mode = Control.FOCUS_NONE
 		_code.editable = false
 		_code.focus_mode = Control.FOCUS_NONE
-	add_child(HintBar.new(KEYS_HINT, PAD_HINT))
+	add_child(_hints)
 	_first.grab_focus.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
-	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
-	if event.is_pressed() and not event.is_echo() and ((key != null and key.physical_keycode == KEY_ESCAPE) or
-			(pad != null and pad.button_index == JOY_BUTTON_BACK)):
+	if pad != null and pad.button_index == JOY_BUTTON_A:  # nothing behind this one; ui_accept too, so never the engine's
+		get_viewport().set_input_as_handled()
+		if pad.pressed:
+			_hints.light("Right button: confirm")
+		return
+	if is_back(event) or (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_BACK):
 		get_viewport().set_input_as_handled()
 		Tempest.Sound.play("back")
 		back.emit()
@@ -95,7 +97,7 @@ func _input(event: InputEvent) -> void:
 	if refocus(event, get_viewport(), _first):
 		return
 	wasd(event, get_viewport())
-	_armed = pad_confirm(event, get_viewport(), _armed, true)
+	_armed = pad_confirm(event, get_viewport(), _armed)
 
 
 ## A move, confirm or pad press with no button focused (a click on the backdrop drops it): `first` again, F11 untouched.
@@ -148,57 +150,124 @@ static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0
 	return box
 
 
-## A plain list under a title on the menu's backdrop, no frame: Solo, Archive, Records (view/solo_screen.gd,
-## archive_screen.gd, records_screen.gd). Esc, the pad's Back or its bottom button: back; its right button confirms.
-class ListScreen extends CanvasLayer:
+## A plain list in the match rules' look (view/map_screen.gd): Solo, Trials, Archive, Records and Feats
+## (view/solo_screen.gd, archive_screen.gd, records_screen.gd). Each line is a real button that does not draw itself, so
+## focus, the mouse and the pad work as on any menu; the screen draws its words. Down on a page's last line turns the
+## page. Esc, the pad's Back or its bottom button: back; its right button confirms.
+class ListScreen extends MapScreen:
 	signal back
 
-	var box: VBoxContainer
+	var lines: Array[Button] = []
+	var chosen := 0  # the line the band is on
+	var title := ""
+	var pages := PackedInt32Array([0])  # each page's first line
+	var besides := PackedStringArray()  # a page's word beside the title
+	var confirms := true  # false: the lines are only read, and the foot has no Confirm
+	var top := 80.0
+	var pitch := 58.0
 	var _armed: BaseButton = null
-	var _first: Button = null
+	var _first: Button = null  # the chosen line: refocus() goes back to it
 
-	func _init(title: String) -> void:
-		box = Menu.panel(self, title, 30, 0.55, true)
-		box.add_theme_constant_override("separation", 5)  # the Trials rows end above the hint bar
-		add_child(Menu.HintBar.new(Menu.LIST_KEYS, Menu.LIST_PAD))
+	func _init(heading: String, map: String, fighter: String) -> void:
+		super(map, fighter, Vector2(694, 410))
+		title = heading
 
 	func _ready() -> void:
-		var buttons: Array[Node] = box.find_children("*", "Button", true, false)
-		if not buttons.is_empty():
-			_first = buttons[0]
-			_first.grab_focus()
+		var n: int = lines.size()
+		for i in n:
+			lines[i].focus_neighbor_top = lines[i].get_path_to(lines[i - 1])  # round and round
+			lines[i].focus_neighbor_bottom = lines[i].get_path_to(lines[(i + 1) % n])
+			lines[i].focus_neighbor_left = ^"."
+			lines[i].focus_neighbor_right = ^"."
+		_lay()
+		if n > 0:
+			band_to(rect_of(0), true)
+			lines[0].grab_focus()
 
 	func row(text: String, pressed := Callable()) -> Button:
 		var b := Button.new()
 		b.text = text
+		b.self_modulate.a = 0.0
+		b.clip_text = true
+		b.add_theme_font_size_override("font_size", 8)  # never taller than its line
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		if pressed.is_valid():
 			b.pressed.connect(pressed)
-		box.add_child(b)
+		b.focus_entered.connect(_choose.bind(lines.size()))
+		lines.append(b)
+		_canvas.add_child(b)
 		return b
 
-	func line(text: String, colour := Tempest.CREAM, parent: Node = null) -> Label:
-		var l := Label.new()
-		l.text = text
-		l.add_theme_font_size_override("font_size", 15)
-		l.add_theme_color_override("font_color", colour)
-		(parent if parent != null else box).add_child(l)
-		return l
+	func page_of(k: int) -> int:
+		return pages.bsearch(k, false) - 1
+
+	func rect_of(k: int) -> Rect2:
+		return line_rect(k - pages[page_of(k)], 1, top, pitch)
+
+	func _choose(k: int) -> void:
+		var turned: bool = page_of(k) != page_of(chosen)
+		chosen = k
+		_first = lines[k]
+		var who: String = who_of(k)
+		if who != "":
+			stand(who)
+		if turned:
+			_lay()
+		band_to(rect_of(k), turned)
+
+	## The buttons of the page shown on their lines, the others off the screen, where the focus still reaches them.
+	func _lay() -> void:
+		for k in lines.size():
+			var r: Rect2 = rect_of(k)
+			lines[k].position = r.position if page_of(k) == page_of(chosen) else Vector2(-2000, 0)
+			lines[k].size = r.size
+
+	func _draw_screen() -> void:
+		var p: int = page_of(chosen)
+		draw_scene(title, besides[p] if p < besides.size() else "")
+		draw_head(p)
+		for k in lines.size():
+			if page_of(k) == p:
+				draw_line(k, rect_of(k), k == chosen)
+		if pages.size() > 1:
+			draw_page_mark(p + 1, pages.size(), func() -> void: lines[pages[(p + 1) % pages.size()]].grab_focus.call_deferred())
+		var hints: Array = [["D-pad" if Menu.on_pad else "Up, down", "pick"]]
+		if confirms:
+			hints.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
+		hints.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back])
+		draw_foot(hints)
+
+	## What page p shows besides its lines.
+	func draw_head(_p: int) -> void:
+		pass
+
+	## The fighter who comes to stand there with line k; "": who is there stays.
+	func who_of(_k: int) -> String:
+		return ""
+
+	func draw_line(k: int, r: Rect2, on: bool) -> void:
+		draw_word(r, lines[k].text, 28, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+
+	func _go_back() -> void:
+		Tempest.Sound.play("back")
+		back.emit()
 
 	func _input(event: InputEvent) -> void:
 		if is_queued_for_deletion():
 			return
+		seen(event)
 		var key := event as InputEventKey
-		var button := event as InputEventJoypadButton
-		if (key != null and key.physical_keycode == KEY_ESCAPE) or (button != null and button.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
+		var pad := event as InputEventJoypadButton
+		if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index in [JOY_BUTTON_BACK, JOY_BUTTON_A]):
 			get_viewport().set_input_as_handled()  # the bottom button is ui_accept too: it must not press a row as well
 			if event.is_pressed() and not event.is_echo():
-				Tempest.Sound.play("back")
-				back.emit()
+				_go_back()
 			return
 		if Menu.refocus(event, get_viewport(), _first):
 			return
 		Menu.wasd(event, get_viewport())
 		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		clicked(event)
 
 
 ## Opens `sub` over `screen` (the menu, or a list): what is under it is hidden and deaf until sub's `back`, which
@@ -231,8 +300,9 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 	return b
 
 
-## The pad's right face button presses the focused button on its release, if it went down on it; with `bottom` the
-## bottom one too (an Xbox pad's A). Feed every event; keep what it returns as `armed`. The right button is not marked
+## The pad's right face button presses the focused button on its release, if it went down on it. With `back`, the
+## screen's way back, the bottom one moves the focus to that button, and presses it once it is there: nobody who means
+## to confirm leaves by surprise (an Xbox pad's A; the results, the pause, a replay's panel). Feed every event; keep what it returns as `armed`. The right button is not marked
 ## handled: view/main.gd seats a pad on its first press. The bottom one is Godot's own ui_accept as well, so the
 ## engine pressed the button a second time on the same release: Restart and Menu on the pause skipped their "Press
 ## again", and the menu opened its next screen twice. Its release is marked handled, and its press too once the pad
@@ -240,16 +310,20 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 ## shortcut: a pad's very first press, on the bottom button, still reaches the engine (it must reach main.gd), so that
 ## one button is drawn pressed until the focus moves; seat pads before the menus if that is ever seen.
 ## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
-static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, bottom := false) -> BaseButton:
+static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, back: Button = null) -> BaseButton:
 	if not is_instance_valid(armed):
 		armed = null
 	var b := event as InputEventJoypadButton
-	if b == null or not (b.button_index == JOY_BUTTON_B or (bottom and b.button_index == JOY_BUTTON_A)):
+	if b == null or not (b.button_index == JOY_BUTTON_B or (back != null and b.button_index == JOY_BUTTON_A)):
 		return armed
 	var focused := viewport.gui_get_focus_owner() as BaseButton
 	if b.pressed:
 		if b.button_index == JOY_BUTTON_A and b.device in InputReader.seats:
 			viewport.set_input_as_handled()
+		if b.button_index == JOY_BUTTON_A and focused != back:
+			Tempest.Sound.play("back")
+			back.grab_focus()
+			return null
 		return focused
 	if focused != null and focused == armed and not focused.disabled:
 		click(focused)
@@ -313,6 +387,14 @@ class HintBar extends Label:
 		keys = on_keys
 		pad = on_pad_text
 		text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
+
+	## Only this part of the hints, in gold, for a second: the button he was looking for.
+	func light(part: String) -> void:
+		text = Bindings.pad_words(part, Menu.last_pad)
+		add_theme_color_override("font_color", Tempest.GOLD)
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			add_theme_color_override("font_color", Tempest.MUTED)
+			set_texts(keys, pad))
 
 	func _input(event: InputEvent) -> void:
 		if Menu.saw(event):
