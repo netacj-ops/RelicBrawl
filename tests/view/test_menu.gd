@@ -85,9 +85,9 @@ func test_without_webrtc_host_and_join_are_greyed_out_at_once() -> void:
 	assert_false(on._why.visible, "with WebRTC: no line")
 
 
-## Play audit #12 and #14: an Xbox pad's A (the bottom button) confirms here, on its release; and once a click on the
+## The owner ("stay with Nintendo controls"): the bottom button is back here too; play audit #14: once a click on the
 ## backdrop has dropped the focus, a key or a pad press gives it back to the first button instead of doing nothing.
-func test_the_bottom_button_confirms_and_a_key_brings_the_focus_back() -> void:
+func test_the_bottom_button_is_back_and_a_key_brings_the_focus_back() -> void:
 	var m: Menu = add_child_autofree(Menu.new())
 	watch_signals(m)
 	await wait_process_frames(1)
@@ -95,10 +95,10 @@ func test_the_bottom_button_confirms_and_a_key_brings_the_focus_back() -> void:
 	a.button_index = JOY_BUTTON_A
 	a.pressed = true
 	m._input(a)
-	assert_signal_not_emitted(m, "local", "not on the press")
 	a.pressed = false
 	m._input(a)
-	assert_signal_emitted(m, "local", "the bottom button pressed Local play on its release")
+	assert_signal_emit_count(m, "back", 1, "the title, once")
+	assert_signal_not_emitted(m, "local", "and presses nothing")
 	m.get_viewport().gui_release_focus()
 	var down := InputEventKey.new()
 	down.physical_keycode = KEY_DOWN

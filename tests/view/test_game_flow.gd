@@ -461,7 +461,7 @@ func test_the_results_name_the_players() -> void:
 
 
 ## Fable flow-view #1: online, one Esc or one press of the pad's bottom button on the results left the session. Esc
-## now goes on to view/main.gd, which asks first; the bottom button does nothing there. Offline both still go back.
+## now goes on to view/main.gd, which asks first; the bottom button goes to the way-back button first, and leaves on a second press.
 func test_online_one_back_on_the_results_does_not_leave() -> void:
 	var sim := Sim.new(2, 1, 3)
 	sim.fighters[1].lives = 0
@@ -480,8 +480,11 @@ func test_online_one_back_on_the_results_does_not_leave() -> void:
 		var backs: Array[int] = [0]
 		screen.back.connect(func() -> void: backs[0] += 1)
 		screen._input(esc)
+		bottom.pressed = true
 		screen._input(bottom)
-		assert_eq(backs[0], 0 if online else 2, "online: no leave on one press" if online else "offline: back")
+		bottom.pressed = false
+		screen._input(bottom)
+		assert_eq(backs[0], 0 if online else 1, "online: no leave on one press" if online else "offline: Esc is back")
 	await wait_process_frames(1)
 
 

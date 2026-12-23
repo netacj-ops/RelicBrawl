@@ -2,8 +2,8 @@ class_name Menu
 extends CanvasLayer
 ## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
 ## (view/controls_screen.gd), Solo and Archive (two plain lists that open over it). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
-## its release, like the stage select; here and on the pause the bottom one does too (an Xbox pad's A, play audit #12).
-## Its helpers below also build the pause panel and the controls screen. Esc or the pad's Back: the title (back).
+## its release, like the stage select; the bottom one is back on every screen (the owner, 2026-12-23: "stay with Nintendo controls").
+## Its helpers below also build the pause panel and the controls screen. Esc, the pad's bottom button or its Back: the title (back).
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
 
@@ -19,7 +19,7 @@ signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/so
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
-const PAD_HINT := "D-pad or stick: choose      Bottom or right button: confirm"
+const PAD_HINT := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
 const LIST_KEYS := KEYS_HINT + "      Esc: back"  # a ListScreen's hints
 const LIST_PAD := "D-pad or stick: choose      Right button: confirm      Bottom button: back"
 
@@ -84,10 +84,8 @@ func _init() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
-	if event.is_pressed() and not event.is_echo() and ((key != null and key.physical_keycode == KEY_ESCAPE) or
-			(pad != null and pad.button_index == JOY_BUTTON_BACK)):
+	if is_back(event) or (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_BACK):
 		get_viewport().set_input_as_handled()
 		Tempest.Sound.play("back")
 		back.emit()
@@ -95,7 +93,7 @@ func _input(event: InputEvent) -> void:
 	if refocus(event, get_viewport(), _first):
 		return
 	wasd(event, get_viewport())
-	_armed = pad_confirm(event, get_viewport(), _armed, true)
+	_armed = pad_confirm(event, get_viewport(), _armed)
 
 
 ## A move, confirm or pad press with no button focused (a click on the backdrop drops it): `first` again, F11 untouched.
@@ -231,8 +229,9 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 	return b
 
 
-## The pad's right face button presses the focused button on its release, if it went down on it; with `bottom` the
-## bottom one too (an Xbox pad's A). Feed every event; keep what it returns as `armed`. The right button is not marked
+## The pad's right face button presses the focused button on its release, if it went down on it. With `back`, the
+## screen's way back, the bottom one moves the focus to that button, and presses it once it is there: nobody who means
+## to confirm leaves by surprise (an Xbox pad's A; the results, the pause, a replay's panel). Feed every event; keep what it returns as `armed`. The right button is not marked
 ## handled: view/main.gd seats a pad on its first press. The bottom one is Godot's own ui_accept as well, so the
 ## engine pressed the button a second time on the same release: Restart and Menu on the pause skipped their "Press
 ## again", and the menu opened its next screen twice. Its release is marked handled, and its press too once the pad
@@ -240,16 +239,20 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 ## shortcut: a pad's very first press, on the bottom button, still reaches the engine (it must reach main.gd), so that
 ## one button is drawn pressed until the focus moves; seat pads before the menus if that is ever seen.
 ## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
-static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, bottom := false) -> BaseButton:
+static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, back: Button = null) -> BaseButton:
 	if not is_instance_valid(armed):
 		armed = null
 	var b := event as InputEventJoypadButton
-	if b == null or not (b.button_index == JOY_BUTTON_B or (bottom and b.button_index == JOY_BUTTON_A)):
+	if b == null or not (b.button_index == JOY_BUTTON_B or (back != null and b.button_index == JOY_BUTTON_A)):
 		return armed
 	var focused := viewport.gui_get_focus_owner() as BaseButton
 	if b.pressed:
 		if b.button_index == JOY_BUTTON_A and b.device in InputReader.seats:
 			viewport.set_input_as_handled()
+		if b.button_index == JOY_BUTTON_A and focused != back:
+			Tempest.Sound.play("back")
+			back.grab_focus()
+			return null
 		return focused
 	if focused != null and focused == armed and not focused.disabled:
 		click(focused)

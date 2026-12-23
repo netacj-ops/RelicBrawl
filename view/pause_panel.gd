@@ -2,7 +2,7 @@ class_name PausePanel
 extends CanvasLayer
 ## The pause panel (MVP §2.5): Esc or the pad's Start during a local fight. Who paused; Resume, Restart, Change
 ## fighters, Controls, Menu (a second press confirms: the fight is lost); the music and effects volumes and full screen (add_sound()). Esc or Start
-## resume too; a pad's bottom button confirms here, as the right one does (an Xbox pad's A, play audit #12). A controls card for each person playing,
+## resume too; a pad's bottom button goes back to Resume, and there resumes (Menu.pad_confirm). A controls card for each person playing,
 ## from view/bindings.gd, beside the column (decision 153). The fight waits while it is open (view/main.gd). Buttons confirm on their release, so the confirming
 ## press never reaches the fight.
 
@@ -23,11 +23,12 @@ const CARDS := true  # decision 153's controls cards (false: none)
 const CAMERA := true  # the Camera button (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
 const KEYS_HINT := "Arrows: choose      Enter: confirm      Esc: resume"
-const PAD_HINT := "Stick: choose   Bottom or right button: confirm   Start: resume"  # with the cards beside it the column has 436 px
+const PAD_HINT := "Stick: choose   Right button: confirm   Bottom button: back"  # with the cards beside it the column has 436 px
 
 var _armed: BaseButton = null
 var box: VBoxContainer  # the column: training puts its rows in it (view/training.gd)
 var _menu_button: Button
+var _resume_button: Button
 var _restart_button: Button
 var sliders: Array[HSlider] = []  # one a bus in BUSES
 var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = anyone's, KEYBOARD = Esc only
@@ -44,6 +45,7 @@ func _init(by := -1, people: Array = []) -> void:
 		who.add_theme_color_override("font_color", Tempest.MUTED)
 		box.add_child(who)
 	var first: Button = Menu.add_button(box, "Resume", resume.emit)
+	_resume_button = first
 	_restart_button = Menu.add_button(box, "Restart", _ask.bind("Restart", RESTART_SURE, restart))
 	var others := HBoxContainer.new()  # Camera beside it: no line more, and the next row has no room for a fourth
 	box.add_child(others)
@@ -193,4 +195,4 @@ func _input(event: InputEvent) -> void:
 			resume.emit()
 		return
 	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed, true)
+	_armed = Menu.pad_confirm(event, get_viewport(), _armed, _resume_button)

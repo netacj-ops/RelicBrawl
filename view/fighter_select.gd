@@ -13,9 +13,10 @@ extends CanvasLayer
 ## A name brings its own controls along, if it has them (view/bindings.gd).
 ## Colours: with his chip down, left and right step through his fighter's four (main.gd ALT_PICKS), past any that
 ## another seat on the same fighter holds; a chip that drops takes the first one free. His figure wears it at once.
-## CPU seats (offline): a click on an empty seat, or a picked person's Grab, adds one; the X on the last seat, or Grab
-## while editing it, takes it away. A picked person's Shield steps through the CPU seats: left and right move that
-## CPU's chip, up and down his level. A click on a CPU's chip lifts it for the mouse; a click on a fighter drops it.
+## CPU seats (offline): a click on an empty seat, or anybody's Grab, adds one; the X on the last seat, or Grab
+## while editing it, takes it away. Anybody's Shield steps through the CPU seats, his own chip waiting where it is (an
+## added seat is his to edit at once): left and right (stick, d-pad or keys) change that CPU's fighter, up and down his
+## level, Attack his colour, Special lets go. A click on a CPU's chip lifts it for the mouse; a click on a fighter drops it.
 ## The scene is the stage itself (StageView); the art is art/ui/arena (tools/art/ui/causeway_art.py, arena_art.py); the style's rules are docs/ui_arena_style.md.
 ## Motion (the owner: "use the pixleFX skill so it's pixel type transitions"): real pixelfx frames (art/ui/arena/fx,
 ## tools/art/ui/arena_fx.py) for the dust, the chip's glint and the embers; everything else moves in whole pixels on
@@ -60,6 +61,7 @@ const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
+const REPEAT := Vector2i(24, 6)  # frames a held direction waits before it repeats, and then between steps
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
 const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.7 s
@@ -81,6 +83,8 @@ var _ids := Sim.fighter_list()
 var _grid: Array[String] = []  # GRID, with any fighter it does not name put in a sealed slot
 var _cpu: Array[bool] = []
 var _focus: Array[int] = [-1, -1, -1, -1]  # the CPU seat each player edits by pad or keys (Shield steps it), -1 none
+var _held: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]  # the way each player pushes, stick, d-pad or keys
+var _held_for := PackedInt32Array([0, 0, 0, 0])  # and for how many frames
 static var levels: Array[int] = [9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
 const COLOURS := 4  # a fighter's colours: main.gd ALT_PICKS
 static var alts := PackedInt32Array([-1, -1, -1, -1])  # each seat's colour, 0 = as drawn; -1 = none picked, dealt out in the fight (main.gd alt_of)
@@ -109,6 +113,7 @@ var _dropped := PackedInt32Array([-99, -99, -99, -99])  # the frame each chip la
 var _refused := PackedInt32Array([-99, -99, -99, -99])  # the frame a drop was refused: the chip shakes its head
 var _was_picked: Array[bool] = [false, false, false, false]
 var _no_pad := PackedInt32Array([-999, -999, -999, -999])  # the frame a click asked a seat with no device to join
+var _cpu_added := -1  # the player whose Grab asked for a CPU seat: he edits it once it is there (_refresh)
 var _mouse_cpu := -1  # the CPU seat whose chip the mouse has lifted
 var _ready_at := -1  # the frame everyone was ready: the banner's sweep
 var _figures := Control.new()  # the fighters, over their glows and under their plaques
@@ -238,6 +243,9 @@ func _refresh() -> void:
 				_free[p] = _slot(_at[p]).get_center()
 	if _mouse_cpu >= now.size() or (_mouse_cpu >= 0 and not now[_mouse_cpu]):
 		_mouse_cpu = -1  # the lifted chip's seat is gone or a person's now: the mouse lets go of it
+	if _cpu_added >= 0 and now.size() > _cpu.size() and now[-1]:
+		_focus[_cpu_added] = now.size() - 1
+	_cpu_added = -1
 	_cpu = now.duplicate()  # its own copy: a players() that hands back one array it grows would hide the change
 	_show()
 
@@ -319,26 +327,18 @@ func feed(p: int, input: int) -> void:
 	if _edit_cpu(p, input, was):
 		_show()
 		return
-	var x: int = InputFrame.stick_x(input)
-	var x_was: int = InputFrame.stick_x(was)
-	var y: int = InputFrame.stick_y(input)
-	var y_was: int = InputFrame.stick_y(was)
-	var x_push: bool = absi(x) > PUSH and (absi(x_was) <= PUSH or signi(x) != signi(x_was))
-	var y_push: bool = absi(y) > PUSH and (absi(y_was) <= PUSH or signi(y) != signi(y_was))
-	if picked[p]:
-		if y_push and absi(x) <= PUSH:
-			PlayerNames.cycle(p, 1 if y > 0 else -1)
-			_last[p] = _device(p)  # his own controls from here on: the key still held is no fresh press in them
-		elif x_push and absi(y) <= PUSH:
-			step_colour(p, signi(x))
-	elif snaps(p):
-		if x_push:
-			step(p, signi(x), 0)
-		elif y_push:
-			step(p, 0, signi(y))
-	elif absi(x) > DEAD or absi(y) > DEAD:
-		var push := Vector2(x, y) / 127.0
-		hold(p, (_free[p] + push.limit_length(1.0) * SPEED).clamp(WALL.position, WALL.end))
+	var free: bool = _focus[p] < 0 and not picked[p] and not snaps(p)  # his stick carries his chip
+	var push := Vector2i.ZERO if free else _pushed(input)
+	if push != Vector2i.ZERO and push != _pushed(was):
+		_nudge(p, push)
+	if free:
+		var to := Vector2(InputFrame.stick_x(input), InputFrame.stick_y(input))
+		if maxf(absf(to.x), absf(to.y)) > DEAD:
+			hold(p, (_free[p] + (to / 127.0).limit_length(1.0) * SPEED).clamp(WALL.position, WALL.end))
+	_repeat(p, push if push != Vector2i.ZERO else _dpad(p))
+	if _focus[p] >= 0:
+		_show()
+		return  # Attack and Special were the CPU's (_edit_cpu)
 	if InputFrame.pressed(input, was, InputFrame.ATTACK):
 		if picked[p] and all_ready():
 			confirm()
@@ -352,6 +352,53 @@ func feed(p: int, input: int) -> void:
 		else:
 			back.emit()
 	_show()
+
+
+## The way an input's stick is pushed, one step's worth: its larger axis.
+static func _pushed(input: int) -> Vector2i:
+	var x: int = InputFrame.stick_x(input)
+	var y: int = InputFrame.stick_y(input)
+	if maxi(absi(x), absi(y)) <= PUSH:
+		return Vector2i.ZERO
+	return Vector2i(signi(x), 0) if absi(x) >= absi(y) else Vector2i(0, signi(y))
+
+
+## The d-pad direction player p holds: _input takes its press, this its repeat.
+func _dpad(p: int) -> Vector2i:
+	for device: int in (InputReader.seats if online else InputReader.seats.slice(p, p + 1)):
+		for b: int in StageSelect.PAD_MOVES:
+			if device >= 0 and Input.is_joy_button_pressed(device, b as JoyButton):
+				return StageSelect.PAD_MOVES[b]
+	return Vector2i.ZERO
+
+
+## A direction held on steps again and again (REPEAT).
+func _repeat(p: int, d: Vector2i) -> void:
+	_held_for[p] = _held_for[p] + 1 if d == _held[p] and d != Vector2i.ZERO else 0
+	_held[p] = d
+	if _held_for[p] >= REPEAT.x and (_held_for[p] - REPEAT.x) % REPEAT.y == 0:
+		_nudge(p, d)
+
+
+## One step of player p's stick, d-pad or keys: the CPU he edits (his fighter, his level), else his own chip in the hand
+## (a tile), or down (his colour, his name).
+func _nudge(p: int, d: Vector2i) -> void:
+	var c: int = _focus[p]
+	if c >= 0 and c < _cpu.size() and _cpu[c]:
+		if d.x != 0:
+			move(c, d.x)
+			if _ids[cursor[c]] == RANDOM:
+				move(c, d.x)
+		else:
+			levels[c] = clampi(levels[c] - d.y, 1, 9)  # up raises it
+			Tempest.Sound.play("move")
+	elif not picked[p]:
+		step(p, d.x, d.y)
+	elif d.x != 0:
+		step_colour(p, d.x)
+	else:
+		PlayerNames.cycle(p, d.y)
+		_last[p] = _device(p)  # his own controls from here on: the key still held is no fresh press in them
 
 
 ## Player p's held chip goes to `at`: the tile under it is his fighter, if it is one he can play.
@@ -442,45 +489,33 @@ func move(p: int, dx: int) -> void:
 	_show()
 
 
-## A picked player's Shield steps through the CPU seats; on one, left and right change his fighter, up and down
-## his level, Special lets go. True when the input went to a CPU seat.
+## The buttons a person works the CPU seats with, his own chip in the hand or down: Shield goes to the next CPU seat,
+## and past the last one back to his chip; Grab adds a CPU, his to edit at once. On the last CPU seat Grab takes it away
+## (can_remove); on any, Attack gives it its next colour, Special lets go; the directions are _nudge's. True when a button was used.
 func _edit_cpu(p: int, input: int, was: int) -> bool:
-	if _focus[p] >= 0 and (not picked[p] or _focus[p] >= _cpu.size() or not _cpu[_focus[p]]):
-		_focus[p] = -1  # unpicked, or the seat is no CPU now
-	if picked[p] and InputFrame.pressed(input, was, InputFrame.GRAB):
-		if _focus[p] >= 0 and can_remove(_focus[p]):
-			remove_cpu()
-		elif _focus[p] < 0:
-			add_cpu()
-		return true
-	if picked[p] and InputFrame.pressed(input, was, InputFrame.SHIELD):
-		var next := -1
-		for k in range(_focus[p] + 1, _cpu.size()):
-			if _cpu[k]:
-				next = k
-				break
-		_focus[p] = next
-		Tempest.Sound.play("move" if next >= 0 else "back")
-		return true
-	var c: int = _focus[p]
-	if c < 0:
+	if _focus[p] >= 0 and (_focus[p] >= _cpu.size() or not _cpu[_focus[p]]):
+		_focus[p] = -1  # the seat is gone, or a person's now
+	if online:
 		return false
-	if InputFrame.pressed(input, was, InputFrame.SPECIAL):
+	var c: int = _focus[p]
+	if InputFrame.pressed(input, was, InputFrame.GRAB):
+		if c >= 0 and can_remove(c):
+			_focus[p] = -1
+			remove_cpu()
+		elif _cpu.size() < SEAT_SLOTS:
+			add_cpu()
+			_cpu_added = p
+		return true
+	if InputFrame.pressed(input, was, InputFrame.SHIELD):
+		_focus[p] = _cpu.find(true, c + 1)
+		Tempest.Sound.play("move" if _focus[p] >= 0 else "back")
+		return true
+	if c >= 0 and InputFrame.pressed(input, was, InputFrame.SPECIAL):
 		_focus[p] = -1
 		Tempest.Sound.play("back")
 		return true
-	var x: int = InputFrame.stick_x(input)
-	var x_was: int = InputFrame.stick_x(was)
-	if absi(x) > PUSH and (absi(x_was) <= PUSH or signi(x) != signi(x_was)):
-		move(c, signi(x))
-		if _ids[cursor[c]] == RANDOM:
-			move(c, signi(x))
-		return true
-	var y: int = InputFrame.stick_y(input)
-	var y_was: int = InputFrame.stick_y(was)
-	if absi(y) > PUSH and absi(x) <= PUSH and (absi(y_was) <= PUSH or signi(y) != signi(y_was)):
-		levels[c] = clampi(levels[c] + (1 if y < 0 else -1), 1, 9)  # up raises it
-		Tempest.Sound.play("move")
+	if c >= 0 and InputFrame.pressed(input, was, InputFrame.ATTACK):
+		step_colour(c, 1)
 		return true
 	return false
 
@@ -575,17 +610,23 @@ func _input(event: InputEvent) -> void:
 		elif key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and not _cpu.is_empty() and not _cpu[0] and not picked[0]:
 			get_viewport().set_input_as_handled()  # keyboard 1's Attack is the mouse, which this screen keeps: Enter picks (audit #31)
 			InputReader.keys_used[0] = Engine.get_process_frames()  # somebody is at keyboard 1: a pad pressed beside it is a second person (split())
-			drop(0)
+			if _focus[0] >= 0:
+				_focus[0] = -1  # the CPU's seat first: back to his own chip
+			else:
+				drop(0)
 			_show()
-		elif key.physical_keycode in ARROWS and not _cpu.is_empty() and not _cpu[0] and not picked[0] and (_cpu.size() < 2 or _cpu[1]):
+		elif key.physical_keycode in ARROWS and not _cpu.is_empty() and not _cpu[0] and (_cpu.size() < 2 or _cpu[1]):
 			var d: Vector2i = ARROWS[key.physical_keycode]  # the menu before said "Arrows": they are keyboard 2's, whose seat is the CPU's
 			InputReader.keys_used[0] = Engine.get_process_frames()  # as Enter above
-			step(0, d.x, d.y)
+			_nudge(0, d)
 			_show()
 		elif key.physical_keycode == KEY_ESCAPE:
 			Tempest.Sound.play("back")
 			get_viewport().set_input_as_handled()
-			back.emit()
+			if _focus[0] >= 0:
+				_focus[0] = -1
+			else:
+				back.emit()
 		return
 	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
 	if button != null and button.pressed and button.button_index == JOY_BUTTON_START and all_ready() \
@@ -597,9 +638,8 @@ func _input(event: InputEvent) -> void:
 		var p: int = InputReader.seats.find(button.device)
 		if online and p > 0:
 			p = 0
-		if p >= 0 and p < _cpu.size() and not _cpu[p] and not picked[p]:
-			var d: Vector2i = StageSelect.PAD_MOVES[button.button_index]
-			step(p, d.x, d.y)
+		if p >= 0 and p < _cpu.size() and not _cpu[p]:
+			_nudge(p, StageSelect.PAD_MOVES[button.button_index])
 			_show()
 		return
 	var motion := event as InputEventMouseMotion
@@ -835,23 +875,30 @@ func _draw_screen() -> void:
 ## pad's buttons, the first input of each action; an action with no input has no hint. Keyboard 1's Attack is the
 ## mouse, which this screen keeps for the chip: Enter or a click drops it. Online only player 1 picks, and what
 ## comes next is the room, not the stage select.
-## While player 1's chip is down: what his left, right, up and down do now.
+## While his chip is down: what his left, right, up and down do now; on a CPU's seat, what they do there. A pad's hints are
+## those of the player who used it last (_me).
 ## shortcut: five hints with long key names can pass the screen's edges; drop the last hint if a layout ever does.
 func hint_rows() -> Array:
 	var go: String = "go on" if online else "choose a stage"
 	if not REAL_BUTTONS:
 		if all_ready():
 			return [["Attack, Enter or Start", go]]
-		var plain: Array = [["Move", "your chip"], ["Attack", "drop it"], ["Special", "lift it, or back"], ["Shield", "move a CPU's chip"], ["Grab", "add or remove a CPU"]]
+		var plain: Array = [["Move", "your chip"], ["Attack", "drop it"], ["Special", "lift it, or back"], ["Shield", "change the CPU"], ["Grab", "add a CPU"]]
 		return plain.slice(0, 3) if online else plain
 	var pad: bool = Menu.on_pad
-	var b: Dictionary = Bindings.device(0, "pad" if pad else "keys").binds
-	var joy: int = InputReader.seats[0] if pad else -1  # his pad's own button names (Bindings.face_name)
+	var me: int = _me()
+	var b: Dictionary = Bindings.device(me, "pad" if pad else "keys").binds
+	var joy: int = InputReader.seats[me] if pad else -1  # his pad's own button names (Bindings.face_name)
 	var attack: String = _first(b.attack, not pad, joy)
+	var sides: String = "Left, right" if pad else Bindings.codes_name(b.left + b.right, " ")
+	var heights: String = "Up, down" if pad else Bindings.codes_name(b.up + b.down, " ")
+	var add: Array = [_first(b.grab, not pad, joy), "add a CPU"] if _cpu.size() < SEAT_SLOTS else ["", ""]
+	if _focus[me] >= 0:
+		return [[sides, "fighter"], [heights, "level"], [attack, "colour"], [_first(b.shield, not pad, joy), "next CPU"],
+			[add[0], "take him away"] if can_remove(_focus[me]) else add, [_first(b.special, not pad, joy), "done"]].filter(func(row: Array) -> bool: return row[0] != "")
 	var rows: Array = [[("Start or " + attack if attack != "" else "Start") if pad else "Enter", go]] if all_ready() else []
-	if not _cpu.is_empty() and not _cpu[0] and picked[0]:
-		rows.append_array([["Stick left, right" if pad else Bindings.codes_name(b.left + b.right, " "), "colour"],
-			["Up, down" if pad else Bindings.codes_name(b.up + b.down, " "), "name"], [_first(b.special, not pad, joy), "lift it"]])
+	if me < _cpu.size() and not _cpu[me] and picked[me]:
+		rows.append_array([[sides, "colour"], [heights, "name"], [_first(b.special, not pad, joy), "lift it"]])
 	elif not all_ready():
 		rows.append(["Stick or d-pad" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " ") + " or mouse", "your chip"])
 		if pad:
@@ -859,9 +906,16 @@ func hint_rows() -> Array:
 		else:
 			var back: String = _first(b.special, true)
 			rows.append_array([[(attack + " or " if attack != "" else "") + "Enter or click", "drop it"], [(back + " or " if back != "" else "") + "Esc", "lift it, or back"]])
-	if not online and not all_ready():
-		rows.append_array([[_first(b.shield, not pad, joy), "move a CPU's chip"], [_first(b.grab, not pad, joy), "add or remove a CPU"]])
+	if not online:  # everyone ready too: with one person and a CPU that is as soon as his chip is down
+		if true in _cpu:
+			rows.append([_first(b.shield, not pad, joy), "change the CPU"])
+		rows.append(add)
 	return rows.filter(func(row: Array) -> bool: return row[0] != "")
+
+
+## The player whose controls the hints name: the one whose pad was used last, or player 1 (at the keyboard, or alone).
+func _me() -> int:
+	return maxi(InputReader.seats.find(Menu.last_pad), 0) if Menu.on_pad and Menu.last_pad >= 0 and not online else 0
 
 
 ## The name of the first of these codes (`keys_only`: the first key, as the mouse is the chip's here), or "".
@@ -947,7 +1001,8 @@ func _draw_gate(p: int) -> void:
 		_carve(_top, at + Vector2(0, -14 if wide else -8), "PRESS A BUTTON", size, Color("e0d4c2"), Color("0c0808"))
 		_carve(_top, at + Vector2(0, 12 if wide else 8), "TO JOIN", size, Color("e0d4c2"), Color("0c0808"))
 		if wide:
-			_pixels(_top, at + Vector2(0, 34), "OR CLICK: ADD A CPU", Color("e8dcc8"), Color("0c0808"))
+			var key: String = _first(Bindings.device(_me(), "pad").binds.grab, false, InputReader.seats[_me()]) if Menu.on_pad else "click"
+			_pixels(_top, at + Vector2(0, 34), ("OR %s: ADD A CPU" % key).to_upper(), Color("e8dcc8"), Color("0c0808"))
 		return
 	var colour: Color = colours[p] if not _cpu[p] else CPU_GREY
 	var pl := _plaque(p)
@@ -978,9 +1033,13 @@ func _draw_gate(p: int) -> void:
 	_pixels(_top, Vector2(wx, line + 0.5), word, Tempest.GOLD if picked[p] else Color("c8bca8"), Color("0c0808"))
 	if words != "":
 		_pixels(_top, Vector2(_name_rect(p).get_center().x, line + 0.5), words.left(int(_name_rect(p).size.x / 6.0)), Tempest.CREAM, Color("180e0c"))
-	if not _cpu[p] and picked[p] and alts[p] >= 0:  # his fighter's colour: left and right step it
+	var edited: bool = p in _focus  # a CPU somebody changes now
+	if (picked[p] and not _cpu[p] or edited) and alts[p] >= 0:  # his fighter's colour: left and right step it, a CPU's Attack
 		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), "COLOUR %d / %d" % [alts[p] + 1, COLOURS], Color("c8bca8"), Color("0c0808"))
-	if KEYS2_HINT and wide and p == 1 and _cpu[p] and not online and not InputReader.has_pad(p):  # nothing said how a friend at the same keyboard gets in
+	var change: String = _first(Bindings.device(_me(), "pad").binds.shield, false, InputReader.seats[_me()]) if Menu.on_pad else ""
+	if wide and _cpu[p] and not edited and not online and change != "":  # how a pad changes him, said where he stands
+		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("%s: CHANGE" % change).to_upper(), Color("c8bca8"), Color("0c0808"))
+	elif not edited and KEYS2_HINT and wide and p == 1 and _cpu[p] and not online and not InputReader.has_pad(p):  # nothing said how a friend at the same keyboard gets in
 		var take: Array = Bindings.device(p, "keys").binds.attack
 		if not take.is_empty():
 			_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("KEYBOARD 2: %s TO PLAY" % Bindings.codes_name(take, " OR ")).to_upper(), Color("c8bca8"), Color("0c0808"))
