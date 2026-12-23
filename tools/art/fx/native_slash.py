@@ -157,10 +157,10 @@ YAW = {"nair": {2: -180, 7: -20, 8: 0, 10: 20, 11: 150, 13: 180, 14: 200, 16: 34
 RING = (11, -66, 76, 0.22)     # the ring its point runs on: middle (art px from the anchor), radius, how flat
 
 
-def figure(who, e, g):
+def figure(who, m, e, g):
     """Where his drawing of game frame g covers the cell."""
     n = max(i for i, f in enumerate(e["at"]) if f <= g)
-    return np.array(Image.open(bp.ROOT / f"art/frames/{who}/{e['png']}").convert("RGBA"))[n // 16 * 160:][:160, n % 16 * 256:][:, :256, 3] > 0
+    return np.array(Image.open(bp.ROOT / f"tools/art/boxes/strips/{who}/{m}.png").convert("RGBA"))[n // 16 * 160:][:160, n % 16 * 256:][:, :256, 3] > 0
 
 
 def on_blade(who, m, cache):
@@ -194,7 +194,7 @@ def on_blade(who, m, cache):
             if (m, g) in SPIKE:
                 dart = cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92].copy()
                 tx, ty = np.round(blades[max(i for i, f in enumerate(e["at"]) if f <= g)][1]).astype(int)
-                dart[..., 3] = dart[..., 3] * OPACITY * ~figure(who, e, g)[ty - 12:ty + 12, tx - 72:tx]
+                dart[..., 3] = dart[..., 3] * OPACITY * ~figure(who, m, e, g)[ty - 12:ty + 12, tx - 72:tx]
                 cell[ty - 12:ty + 12, tx - 72:tx] = dart
             continue
         if age > len(fade) or (m not in YAW and e["blades"][now] is None):
@@ -230,7 +230,7 @@ def on_blade(who, m, cache):
         px, py = np.floor(x).astype(int), np.floor(y).astype(int)
         ok = (px >= 0) & (px < size[0]) & (py >= 0) & (py < size[1]) & (col[..., 3] > 0)
         if m in YAW:           # the half of the ring behind him is hidden by him
-            ok &= (np.sin(way) > 0) | ~figure(who, e, g)[py.clip(0, 159), px.clip(0, 255)]
+            ok &= (np.sin(way) > 0) | ~figure(who, m, e, g)[py.clip(0, 159), px.clip(0, 255)]
         cell[py[ok], px[ok]] = col[ok]
         if (m, g) in SPIKE:    # the down air's spike: pixelfx's thrust, turned to fall with the point, without its star
             dart = np.rot90(cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92], -1).repeat(2, 1)

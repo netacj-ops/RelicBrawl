@@ -36,16 +36,18 @@ func _off(game: Node2D, i: int, what: String) -> String:
 	var drawn: FramePlayer = game.frames[i]
 	if not drawn.visible or game.dolls[i].doll.visible:
 		return what + ": no drawing"
-	if drawn.texture == null or not drawn.texture.resource_path.begins_with(DIR):
-		return "%s: shows %s" % [what, drawn.texture.resource_path if drawn.texture != null else "nothing"]
+	var tex: Texture2D = drawn.body.texture
+	if tex == null or not tex.resource_path.begins_with(DIR):
+		return "%s: shows %s" % [what, tex.resource_path if tex != null else "nothing"]
 	return ""
 
 
-func test_every_strip_is_his_own_file() -> void:
+func test_every_animation_is_drawn_from_his_own_sheets() -> void:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "knight.json"))
 	for anim: String in man.anims:
-		assert_false(str(man.anims[anim].png).contains("/"), "%s: %s" % [anim, man.anims[anim].png])
-		assert_true(ResourceLoader.exists(DIR + str(man.anims[anim].png)), anim)
+		assert_eq(man.anims[anim].rects.size(), int(man.anims[anim].frames), anim)
+	for file: String in man.sheets:
+		assert_true(ResourceLoader.exists(DIR + file), file)
 	var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/gladiator/gladiator.json"))
 	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json"))
 	for anim: String in theirs.anims:
@@ -118,7 +120,7 @@ func test_every_press_shows_on_the_next_frame() -> void:
 					_tick(game, N)
 			var was := _shown(game)
 			_tick(game, b.pack(presses[press][0], presses[press][1], presses[press][2]))
-			if _differ(was, _shown(game)) < 400:
+			if _differ(was, _shown(game)) < 2000:  # texels: 5 to a game px
 				late.append("%s from %s: %s, %d px" % [press, from, S.keys()[game.sim.fighters[0].state], _differ(was, _shown(game))])
 	assert_eq("\n".join(late), "")
 
@@ -130,15 +132,21 @@ func _tick(game: Node2D, pad: int) -> void:
 
 
 func _shown(game: Node2D) -> Image:
-	var drawn: FramePlayer = game.frames[0]
-	var strip: Image = drawn.texture.get_image()
-	if strip.is_compressed():
-		strip.decompress()
-	strip.convert(Image.FORMAT_RGBA8)
-	return strip.get_region(Rect2i(drawn.region_rect))
+	return _drawing(game.frames[0])
 
 
-## How many art px of two cells are not the same.
+## The drawing a player shows, laid on one canvas by its ground point (300, 400).
+func _drawing(drawn: FramePlayer) -> Image:
+	var sheet: Image = drawn.body.texture.get_image()
+	if sheet.is_compressed():
+		sheet.decompress()
+	sheet.convert(Image.FORMAT_RGBA8)
+	var out := Image.create_empty(600, 480, false, Image.FORMAT_RGBA8)
+	out.blit_rect(sheet, Rect2i(drawn.body.region_rect), Vector2i(300, 400) + Vector2i(drawn.body.offset))
+	return out
+
+
+## How many px of two pictures are not the same.
 func _differ(a: Image, b: Image) -> int:
 	var n := 0
 	for y in a.get_height():
@@ -147,22 +155,32 @@ func _differ(a: Image, b: Image) -> int:
 	return n
 
 
-## A mirror match's second Knight changes every cloth colour keys.py draws, by exact colour.
-func test_every_cloth_colour_has_its_swap() -> void:
-	var from: Array = preload("res://view/main.gd").ALTS.knight.from
+## A mirror match's second Knight changes his whole surcoat, found by its hue (fighter_light.gdshader alt_hues), and no steel.
+func test_his_other_colours_take_the_surcoat_and_leave_the_steel() -> void:
+	var alt: Dictionary = preload("res://view/main.gd").ALTS.knight
 	for ramp: String in ["oxblood", "indigo", "olive"]:
-		assert_eq((preload("res://view/main.gd").ALTS.knight[ramp] as Array).size(), from.size())
-	assert_string_contains((load("res://art/shaders/fighter_light.gdshader") as Shader).code, "alt_from[%d]" % from.size())
-	var strip := (load("res://art/frames/knight/nair.png") as Texture2D).get_image()
-	if strip.is_compressed():
-		strip.decompress()
-	var left := {}
-	for y in strip.get_height():
-		for x in strip.get_width():
-			var c := strip.get_pixel(x, y)
-			if c.a > 0.5 and c.r - c.b > 0.09 and c.get_luminance() > 0.47 and not from.has(c.to_html(false)):
-				left[c.to_html(false)] = true
-	assert_eq(left.keys(), [])
+		assert_eq((alt[ramp] as Array).size(), 1, ramp)
+	var p: FramePlayer = autofree(FramePlayer.new("knight"))
+	for anim: String in ["idle", "nair", "fsmash"]:
+		p.play(anim, 12)
+		var img := _drawing(p)
+		var cloth := 0
+		var kept := 0
+		var steel := 0
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a < 0.99:
+					continue
+				var on: bool = c.h > alt.hues.x and c.h < alt.hues.y and c.s > alt.tones.x and c.v > alt.tones.y and c.v < alt.tones.z
+				if c.r - c.b > 0.13 and c.v > 0.7:
+					cloth += 1
+					kept += int(not on)
+				elif c.r - c.b < 0.03:
+					steel += int(on)
+		assert_gt(cloth, 1500, anim + ": his surcoat is there")
+		assert_lt(kept * 50, cloth, anim + ": of it, left in its own colour")
+		assert_eq(steel, 0, anim + ": steel recoloured")
 
 
 ## His blade comes down on the floor in front of him: dust there, once a swing.
@@ -364,9 +382,8 @@ func test_hit_in_the_air_he_is_drawn_in_the_air() -> void:
 ## front-on drawing, and the getup attack's sweep comes on the rear hit's first frame (longsword.json: 18).
 func test_his_jump_starts_off_the_floor_and_his_getup_sweep_comes_with_the_hit() -> void:
 	var p: FramePlayer = autofree(FramePlayer.new("knight"))
-	var img := p.strip("jump").get_image()
-	img.convert(Image.FORMAT_RGBA8)
-	assert_lt(img.get_region(Rect2i(0, 0, 256, 160)).get_used_rect().end.y, 140, "his feet are over the ground row (143) on the jump's first drawing")
+	p.play("jump", 0)
+	assert_lt((_drawing(p).get_used_rect().end.y - 400) * p._zoom, -3.0, "his feet are over the ground on the jump's first drawing")
 	assert_eq(int(p.anims.jump.len), 14, "as long as before")
 	assert_eq(int(p.anims.hit.frames), 5)
 	assert_has(p.anims.getup_attack.at, 18.0, "a new drawing on the rear hit's first frame")

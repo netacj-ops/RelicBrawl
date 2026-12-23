@@ -29,6 +29,7 @@ from strips import cell_box  # noqa: E402
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "content/boxes"
 FIX = Path(__file__).parent / "fix"
+STRIPS = Path(__file__).parent / "strips"             # the small drawings of a fighter the game shows finer ones of (atlas/fine.py): his boxes stay on these
 VERSION, SCALE = 1, 2
 PARTS = ["body", "legs", "head", "arm", "leg_back"]   # 0-2 as Fighter.hurtboxes(); 3 (decision 65) is never baked yet
 RADII = [14, 12, 12, 8, 10]                            # art px, FEEL_SPEC_v2 2.2's; today is 14 (7 game px) for all three. One set for both fighters (per-fighter sizes are decision 66)
@@ -56,7 +57,12 @@ def rnd(v):
 
 def load(fighter):
     d = ROOT / "art/frames" / fighter
-    return json.loads((d / f"{fighter}.json").read_text("utf-8")), d
+    man = json.loads((d / f"{fighter}.json").read_text("utf-8"))
+    if "sheets" in man:
+        d = STRIPS / fighter
+        for name, a in man["anims"].items():
+            a["png"] = f"{name}.png"
+    return man, d
 
 
 def baked_anims(man):
