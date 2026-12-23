@@ -1,4 +1,5 @@
 {
+ "zoom": 0.55, "stepped": true,
  "drawings": ["D:/RelicBrawl-work/scratch/knight_keys/smooth"],
  "first": ["idle", "walk", "run", "walk_start", "walk_stop", "dash", "turn", "jump", "double_jump", "fall", "land", "crouch", "shield"],
  "grade": [

@@ -9,7 +9,8 @@ Three files say what is where; nothing here measures or decides a pose:
   px; dx, dy: moved by that many game px; lean: his body that far over feet that stay (keys.py lean()). keys.py writes
   the Knight's; any tool may write another fighter's.
 - tools/art/atlas/<fighter>_fine.json: "drawings", the folders to look in, the first that has it wins (a flat background or a
-  transparent one); "first", as in pack.py; "grade", his materials' colours (grade()); "art_source".
+  transparent one); "first", as in pack.py; "grade", his materials' colours (grade()); "art_source"; "zoom", his own game px a
+  texel; "stepped": cut as pixel art with few colours and a hard outline (pixels.py).
 Every drawing is sampled on one grid from the ground point, so nothing shimmers. A drawing shown twice is stored once.
 """
 import hashlib
@@ -26,11 +27,12 @@ from scipy import ndimage
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 import keys  # noqa: E402
 import pack  # noqa: E402
+import pixels  # noqa: E402
 from repack import write  # noqa: E402
 
 ROOT, HERE = Path(__file__).resolve().parents[3], Path(__file__).resolve().parent
-ZOOM, SUB = 0.4432, 4                   # game px a texel, as the Warchief's and the Jarl's; samples a texel each way
-CUT = 2                                 # one more whenever clean(), grade() or sample() changes: the kept cuts are made again
+ZOOM, SUB = 0.4432, 4                   # game px a texel, as the Warchief's and the Jarl's, unless <fighter>_fine.json has his own; samples a texel each way
+CUT = 4                                 # one more whenever clean(), grade(), sample() or pixels.py changes: the kept cuts are made again
 LUM = np.array([0.299, 0.587, 0.114])
 
 
@@ -137,18 +139,24 @@ def sample(a, x, y, s, lean_x=0, lean_y=0, mirrored=False):
 
 def cut_once(path, recipe, key):
     """sample(drawing()), kept in the temp folder until the drawing, its row, the grade or CUT changes: hundreds of drawings take minutes."""
-    grade_now = json.dumps(json.loads(recipe).get("grade"))
+    r = json.loads(recipe)
+    grade_now = json.dumps([r.get("grade"), ZOOM, r.get("stepped")])
     name = hashlib.sha1(repr((CUT, key, path.stat().st_mtime_ns, path.stat().st_size, grade_now)).encode()).hexdigest()
     kept = Path(tempfile.gettempdir()) / "fine_cuts" / f"{name}.npz"
     if kept.exists():
         got = np.load(kept)
-        return got["art"], int(got["at"][0]), int(got["at"][1])
-    art, left, top = sample(drawing(path, recipe), *key[1:])
+        return got["art"], int(got["at"][0]), int(got["at"][1]), got["soft"]
+    big = drawing(path, recipe)
+    art, left, top = sample(big, *key[1:])
+    soft = art
+    if r.get("stepped"):
+        rings = sample(np.dstack([(pixels.mail(big) * big[..., 3])[..., None].repeat(3, 2), big[..., 3]]), *key[1:])[0][..., 0]
+        art = pixels.stepped(art, left, top, rings)
     kept.parent.mkdir(exist_ok=True)
     half = kept.with_suffix(".half.npz")                       # a run stopped in the middle leaves no broken one behind
-    np.savez_compressed(half, art=art, at=[left, top])
+    np.savez_compressed(half, art=art, at=[left, top], soft=soft)
     half.replace(kept)
-    return art, left, top
+    return art, left, top, soft
 
 
 def cells(fighter):
@@ -166,9 +174,18 @@ def cells(fighter):
         if key not in kept:
             kept[key] = len(arts)
             arts.append(cut_once(path(k), recipe, key))
-        box, left, top = arts[kept[key]]
+        _, left, top, _ = arts[kept[key]]
         shown.setdefault(n, {})[i] = (kept[key], left + round((-dx if mirrored else dx) / ZOOM), top + round((dy - 1) / ZOOM))   # -1: the feet's lowest row is the one above the ground point, as in the strips
-    return {n: [shown[n][i] for i in range(len(shown[n]))] for n in table}, [a[0] for a in arts]
+    shown = {n: [shown[n][i] for i in range(len(shown[n]))] for n in table}
+    if json.loads(recipe).get("stepped"):
+        first = json.loads(recipe).get("first", [])
+        done = set()
+        for n in sorted(shown, key=lambda n: first.index(n) if n in first else len(first)):
+            for i, (k, left, top) in enumerate(shown[n]):
+                for b, bl, bt in dict.fromkeys(shown[n][q] for q in (0, i - 1) if i and k not in done and shown[n][q][0] != k):
+                    pixels.settle(arts[k][0], arts[k][3], arts[b][0], arts[b][3], bl - left, bt - top)
+                done.add(k)
+    return shown, [a[0] for a in arts]
 
 
 def misplaced(fighter, man, shown, arts):
@@ -187,7 +204,9 @@ def misplaced(fighter, man, shown, arts):
 
 
 def main(fighter):
+    global ZOOM
     r = json.loads((HERE / f"{fighter}_fine.json").read_text("utf-8"))
+    ZOOM = r.get("zoom", ZOOM)
     out = ROOT / "art/frames" / fighter
     path = out / f"{fighter}.json"
     raw = path.read_bytes()

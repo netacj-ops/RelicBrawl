@@ -120,7 +120,7 @@ func test_every_press_shows_on_the_next_frame() -> void:
 					_tick(game, N)
 			var was := _shown(game)
 			_tick(game, b.pack(presses[press][0], presses[press][1], presses[press][2]))
-			if _differ(was, _shown(game)) < 2000:  # texels: 5 to a game px
+			if _differ(was, _shown(game)) < 1300:  # texels: 3.3 to a game px
 				late.append("%s from %s: %s, %d px" % [press, from, S.keys()[game.sim.fighters[0].state], _differ(was, _shown(game))])
 	assert_eq("\n".join(late), "")
 
@@ -178,7 +178,7 @@ func test_his_other_colours_take_the_surcoat_and_leave_the_steel() -> void:
 					kept += int(not on)
 				elif c.r - c.b < 0.03:
 					steel += int(on)
-		assert_gt(cloth, 1500, anim + ": his surcoat is there")
+		assert_gt(cloth, 1000, anim + ": his surcoat is there")
 		assert_lt(kept * 50, cloth, anim + ": of it, left in its own colour")
 		assert_eq(steel, 0, anim + ": steel recoloured")
 
