@@ -1961,7 +1961,7 @@ func _carried(i: int, f: Fighter) -> Dictionary:
 		return {}
 	var by: Fighter = sim.fighters[h]
 	var mv: Moves.Move = by._now()
-	if mv == null or mv.carry_at.is_empty():
+	if mv == null or mv.carry_at.is_empty() or mv.on_land >= 0:  # caught in his leap he hangs on the axe where the sim has him
 		return {}
 	var ahead: int = -by.facing if mv.turn >= 0 and by.state_frame >= mv.turn else by.facing  # the way he faced at its start
 	var row: Array = []

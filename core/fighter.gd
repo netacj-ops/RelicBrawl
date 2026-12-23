@@ -401,6 +401,7 @@ var _y0 := 0
 var _f0 := 0
 var _move0 := -1
 var _facing0 := 1
+var _ground0 := -1
 var _stunned := false
 var _landed_now := false
 var _bounce := -1

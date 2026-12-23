@@ -148,6 +148,7 @@ class Move:
 	var seize_damage := 0        # tenths of a %
 	var seize_shield := false    # it opens a raised shield
 	var seize_below := false     # it also catches one who is lower than he is: a slow fall holds him up over him
+	var seize_blows := false     # it catches with its own blows, whom they would strike, while he is over the main floor; who is not caught is struck
 	var seize_under := false     # it catches a fighter on a floor under him, all round, and he stands on that one's head
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
@@ -636,9 +637,11 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	mv.seize = _window(d, "seize", mv.len, at, errors)
 	if mv.seize != NONE:
 		var s: Dictionary = d["seize"]
-		for field: String in ["x", "y", "x2", "y2"]:
-			mv.seize_box.append(_num(s, field, -100, 100, at + ", seize", errors))
-		mv.seize_box.append(_num(s, "r", 1, 40, at + ", seize", errors))
+		mv.seize_blows = s.get("blows", false) == true
+		if not mv.seize_blows:
+			for field: String in ["x", "y", "x2", "y2"]:
+				mv.seize_box.append(_num(s, field, -100, 100, at + ", seize", errors))
+			mv.seize_box.append(_num(s, "r", 1, 40, at + ", seize", errors))
 		mv.seize_go = _special_id(s, "go", at + ", seize", errors, all)
 		if s.has("damage"):
 			mv.seize_damage = _num(s, "damage", 0, 300, at + ", seize", errors)

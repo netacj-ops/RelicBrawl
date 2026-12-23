@@ -705,6 +705,8 @@ static func _hit_in(t: Fighter) -> int:
 	var mv: Moves.Move = t._moves.get_move(t.move) if t.attacking() else null
 	if mv == null or (mv.hitboxes.is_empty() and mv.seize == Moves.NONE):
 		return 99
+	if mv.seize_blows:  # the leap: its fall is what comes at one on the floor
+		return mv.hitboxes[0].first - t.state_frame
 	var first: int = mv.seize.x if mv.seize != Moves.NONE else 99
 	for h in mv.hitboxes:
 		first = mini(first, h.first)

@@ -12,6 +12,17 @@ const GAP := 5  # hitfit.py's GAP
 ## His thrown sickle catches 14 px below the blade, 28 in the air: it flies over the head of a man who stands.
 const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi jab1 0", "shinobi utilt 0", "shinobi dash_attack 0", "shinobi usmash 1", "shinobi getup_attack 0", "shinobi getup_attack 1", "shinobi sspecial 0", "shinobi throw_air 0"]
 
+## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
+## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.
+const RIM := 18
+const RIM_FIGHTERS: PackedStringArray = ["chief", "huscarl", "knight", "monk"]
+## Meant to be wider than the drawing: the landing's 25 px to both sides, the turn of the neutral air and of the corkscrew, the
+## cleave's first frames for the one still on his sword, the arm's side of the up tilt and of the forward smash. The get-up blow
+## behind him reaches 11 px past the tip: on the owner's list.
+const RIM_ALLOWED: PackedStringArray = ["knight utilt 0", "knight fsmash 1", "knight nair 1", "knight getup_attack 0", "knight uspecial 0", "knight cleave 0", "knight crash 0"]
+## The Knight's up smash, frame 24: the area still stands before him when the blade is over his back: on the owner's list.
+const BARE_ALLOWED: PackedStringArray = ["knight usmash 24"]
+
 var _images := {}  # res path -> Image
 
 
@@ -25,6 +36,51 @@ func test_every_hitbox_centre_sits_on_the_drawing() -> void:
 				bad.append(line)
 	assert_true(bad.is_empty(), "hitbox centres more than %d art px off the drawing (python tools/art/model3d/hitfit.py --check):\n%s"
 			% [GAP, "\n".join(bad)])
+
+
+func test_no_area_reaches_far_past_the_drawing() -> void:
+	var bad := PackedStringArray()
+	for fighter in RIM_FIGHTERS:
+		for line in _off_sheets(fighter, Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json"), _manifest(fighter), true):
+			if not RIM_ALLOWED.has(line.get_slice(":", 0)):
+				bad.append(line)
+	assert_true(bad.is_empty(), "areas that reach more than %d art px past the drawing:\n%s" % [RIM, "\n".join(bad)])
+
+
+## That gate itself: a blow whose radius is a few px too big is caught.
+func test_an_area_too_big_is_caught() -> void:
+	var moves := Moves.from_file(Sim.MOVES_DIR + "dane_axe.json")
+	for h in moves.get_move(Moves.id_of("fair")).hitboxes:
+		h.r += 8
+	var bad := _off_sheets("huscarl", moves, _manifest("huscarl"), true)
+	assert_true(bad.size() > 0 and bad[0].begins_with("huscarl fair 0:"), "named: %s" % [bad])
+
+
+## No hole in the blade: while a blow of the Knight is out, the outer two thirds of his drawn sword lie in its areas (his manifest
+## has the blade of every drawing).
+func test_the_drawn_blade_strikes() -> void:
+	var moves := Moves.from_file(Sim.MOVES_DIR + "longsword.json")
+	var man := _manifest("knight")
+	var bad := PackedStringArray()
+	for name in Moves.NAMES:
+		var mv: Moves.Move = moves.get_move(Moves.id_of(name))
+		var e: Dictionary = man.anims[name]
+		for f in mv.len:
+			var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return f >= h.first and f <= h.last)
+			var blade: Variant = e.blades[FramePlayer.frame_at(e, f)] if e.has("blades") else null
+			if out.is_empty() or blade == null:
+				continue
+			var hilt := Vector2(blade[0], blade[1]) / 2.0
+			var tip := Vector2(blade[2], blade[3]) / 2.0
+			for k in 5:
+				var p := hilt.lerp(tip, 0.35 + 0.65 * k / 4.0)
+				var covers := func(h: Moves.Hitbox) -> bool:
+					return Geometry2D.get_closest_point_to_segment(p, Vector2(h.x, h.y), Vector2(h.x2, h.y2)).distance_to(p) <= h.r + 1.0
+				if not out.any(covers):
+					var where := "knight %s %d" % [name, f]
+					if not BARE_ALLOWED.has(where) and not bad.has(where):
+						bad.append(where)
+	assert_true(bad.is_empty(), "frames with a piece of the blade outside every area: %s" % ", ".join(bad))
 
 
 ## The gate itself: a centre pushed off the drawing is caught, and named.
@@ -44,10 +100,14 @@ func test_a_hitbox_off_the_drawing_is_caught() -> void:
 	assert_true(bad.size() > 0 and bad[0].begins_with("chief ftilt %d:" % h.id), "named: %s" % [bad])
 
 
+func _manifest(fighter: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [fighter, fighter]))
+
+
 ## One line per centre off the drawing on one frame: "fighter move id: frame f, centre (x,y)".
 func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 	var dir := "res://art/frames/%s/" % fighter
-	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + fighter + ".json"))
+	var man := _manifest(fighter)
 	if man.has("sheets"):
 		return _off_sheets(fighter, moves, man)
 	var fx: Dictionary = {}
@@ -91,7 +151,10 @@ const WHIRLS: PackedStringArray = ["monk/nair", "monk/dsmash", "monk/uspecial", 
 
 ## The same for a fighter packed on sheets (tools/art/atlas/pack.py): each drawing has its own place and size there, in
 ## texels of `zoom` art px. Left out: the thrown weapon's own move, and the ancestor's blows, which are no drawing of his.
-func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedStringArray:
+## `rim`: not the centres and GAP, but the points of the area's rim and RIM.
+func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -> PackedStringArray:
+	var gap := RIM if rim else GAP
+	var step := 2 if rim else 1
 	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/%s/slash.json" % fighter)).slash
 	var chain: Dictionary = {}
 	if FileAccess.file_exists("res://art/frames/%s/chain.json" % fighter):
@@ -116,18 +179,21 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 				var k: int = (f - int(s.start)) / int(s.ticks) if not s.is_empty() and f >= int(s.start) else -1
 				if s.has("loop") and k >= int(s.frames):  # FramePlayer._show_slash
 					k = int(s.frames) - int(s.loop) + (k - int(s.frames)) % int(s.loop)
-				for p: Vector2 in [Vector2(h.x, h.y) * 2.0, Vector2(h.x2, h.y2) * 2.0]:
-					if _any_near(sheet, Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])), p / float(man.zoom) - Vector2(r[5], r[6]), GAP / float(man.zoom)):
+				var points: Array = [Vector2(h.x, h.y) * 2.0, Vector2(h.x2, h.y2) * 2.0]
+				if rim:
+					points = _rim(h)
+				for p: Vector2 in points:
+					if _any_near(sheet, Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])), p / float(man.zoom) - Vector2(r[5], r[6]), gap / float(man.zoom), step):
 						met[p] = true
 						continue
 					if k >= 0 and k < int(s.frames):
 						var cell := Vector2i(int(s.cell[0]), int(s.cell[1]))
 						var cols := int(s.get("cols", 1 << 30))
 						var fine := float(s.get("zoom", 1.0))
-						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p / fine + Vector2(s.anchor[0], s.anchor[1]), GAP / fine):
+						if _any_near(_image("res://art/fx/%s/%s" % [fighter, s.file]), Rect2i(Vector2i(k % cols, k / cols) * cell, cell), p / fine + Vector2(s.anchor[0], s.anchor[1]), gap / fine, step):
 							met[p] = true
 							continue
-					if _on_chain(chain, anim, f, p / float(man.zoom), GAP / float(man.zoom)):
+					if _on_chain(chain, anim, f, p / float(man.zoom), gap / float(man.zoom)) or (fighter == "chief" and _on_tossed_axe(anim, f, p, gap)):
 						met[p] = true
 						continue
 					off.append([p, "%s %s %d: frame %d, centre (%d,%d)" % [fighter, mv.name, h.id, f, p.x / 2, p.y / 2]])
@@ -135,6 +201,27 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary) -> PackedString
 			if not ("%s/%s" % [fighter, mv.name] in WHIRLS and met.has(o[0])):
 				bad.append(o[1])
 	return bad
+
+
+## Eight points round each end of the area, without those on the side of its other end; art px from his feet.
+static func _rim(h: Moves.Hitbox) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var a := Vector2(h.x, h.y)
+	var b := Vector2(h.x2, h.y2)
+	for ends: Array in [[a, b], [b, a]]:
+		for k in 8:
+			var d := Vector2.from_angle(k * PI / 4.0)
+			if d.dot(ends[1] - ends[0]) <= 0.001:
+				out.append((ends[0] + d * h.r) * 2.0)
+	return out
+
+
+## Within `gap` art px of the axe the Warchief's up air throws over his head (view/fighter_props.gd draws it; 16 art px to its rim).
+static func _on_tossed_axe(anim: String, f: int, p: Vector2, gap: float) -> bool:
+	if anim != "uair" or f <= FighterProps.TOSS[0] or f >= FighterProps.TOSS[1]:
+		return false
+	var u := float(f - FighterProps.TOSS[0]) / (FighterProps.TOSS[1] - FighterProps.TOSS[0])
+	return p.distance_to(FighterProps.TOSS_PATH[0].bezier_interpolate(FighterProps.TOSS_PATH[1], FighterProps.TOSS_PATH[2], FighterProps.TOSS_PATH[3], u)) <= gap + 16.0
 
 
 ## Within `gap` texels of the chain the game lays that frame, or of the ball or its trail (view/chain_view.gd).
@@ -160,10 +247,10 @@ func _on_chain(chain: Dictionary, anim: String, f: int, p: Vector2, gap: float) 
 			(p - Vector2(t[4], t[5])) / size, gap / size)
 
 
-## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image.
-static func _any_near(image: Image, area: Rect2i, c: Vector2, gap: float) -> bool:
-	for y in range(maxi(0, floori(c.y - gap)), mini(area.size.y, ceili(c.y + gap) + 1)):
-		for x in range(maxi(0, floori(c.x - gap)), mini(area.size.x, ceili(c.x + gap) + 1)):
+## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image; every `step`th pixel is looked at.
+static func _any_near(image: Image, area: Rect2i, c: Vector2, gap: float, step := 1) -> bool:
+	for y in range(maxi(0, floori(c.y - gap)), mini(area.size.y, ceili(c.y + gap) + 1), step):
+		for x in range(maxi(0, floori(c.x - gap)), mini(area.size.x, ceili(c.x + gap) + 1), step):
 			if Vector2(x, y).distance_to(c) <= gap and image.get_pixel(area.position.x + x, area.position.y + y).a8 > 0:
 				return true
 	return false

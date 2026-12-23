@@ -22,6 +22,7 @@ const SKIP_PER_LEAD := 125
 ## frames (decision 168), in calm states only. View only: the sim is never touched. 0 = off, he snaps.
 const EASE_FRAMES := 3
 const EASE_MAX := 48 * Fighter.SUB  # a correction farther than this (a respawn, a throw) snaps: easing would lie
+const EASE_NEAR := 12 * Fighter.SUB  # a longer one is eased from here on, 8 px off on its first frame: nobody is drawn far from where he can be hit
 const EASE_STATES := [Fighter.State.IDLE, Fighter.State.WALK, Fighter.State.DASH, Fighter.State.RUN, Fighter.State.RUN_TURN,
 	Fighter.State.CROUCH, Fighter.State.JUMPSQUAT, Fighter.State.LANDING, Fighter.State.AIR, Fighter.State.SKID,
 	Fighter.State.TURN, Fighter.State.TURN_DASH, Fighter.State.TEETER]
@@ -261,7 +262,7 @@ func _resim() -> void:
 		var f: Fighter = sim.fighters[p]
 		var d := Vector2i(shown[p * 2] - f.x, shown[p * 2 + 1] - f.y)
 		var calm: bool = p != local and f.state in EASE_STATES and absi(d.x) <= EASE_MAX and absi(d.y) <= EASE_MAX
-		_ease[p] = PackedInt32Array([d.x, d.y, EASE_FRAMES - 1 if calm and EASE_FRAMES > 0 and d != Vector2i.ZERO else 0])
+		_ease[p] = PackedInt32Array([clampi(d.x, -EASE_NEAR, EASE_NEAR), clampi(d.y, -EASE_NEAR, EASE_NEAR), EASE_FRAMES - 1 if calm and EASE_FRAMES > 0 and d != Vector2i.ZERO else 0])
 	for key: String in _stale:  # made on a wrong guess only
 		_shown.erase(key)
 		var was := func(e: Dictionary) -> bool: return e.key == key

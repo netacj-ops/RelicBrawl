@@ -10,6 +10,7 @@ func step(input: int, stage: Stage) -> void:
 	_f0 = state_frame
 	_move0 = move
 	_facing0 = facing
+	_ground0 = ground
 	_stunned = false
 	_landed_now = false
 	_bounce = -1

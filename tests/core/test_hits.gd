@@ -209,6 +209,22 @@ func test_a_hitbox_sweeps_between_frames() -> void:
 			assert_eq(hits.size(), 0, "case %d: no sweep" % c)
 
 
+## A blade over his head on one frame and before him on the next has gone through him; one that is more than 40 px away on the
+## next has not (it went round behind its bearer).
+func test_a_blade_strikes_on_its_way_between_two_frames() -> void:
+	for far in [false, true]:
+		var top: int = -62 if far else -52
+		_setup(2, _jab1([{"id": 0, "from": 4, "to": 4, "x": 20, "y": top, "x2": 22, "y2": top, "r": 2},
+			{"id": 0, "from": 5, "to": 5, "x": 34, "y": -16, "x2": 36, "y2": -16, "r": 2}]))
+		_stand(0, 200)
+		_stand(1, 220, -1)
+		_set_into(0, "jab1", 4)
+		_step()
+		assert_eq(_events("hit").size(), 0, "over his head")
+		_step()
+		assert_eq(_events("hit").size(), 0 if far else 1, "from %d" % top)
+
+
 func test_flips_pick_the_launch_side() -> void:
 	var flips := ["F", "B", "POS"]
 	# [target offset px, attacker facing, F, B, POS]

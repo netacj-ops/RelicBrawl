@@ -254,6 +254,9 @@
    "5": 21,
    "len": 100
   },
+  "reap": {
+   "len": 100
+  },
   "snatch_air": {
    "2": 8,
    "len": 45
@@ -385,6 +388,9 @@
   ],
   "airleap": [
    "ss_airleap"
+  ],
+  "reap": [
+   "ss_airleap[5:5]"
   ],
   "slam": [
    "ss_slam",

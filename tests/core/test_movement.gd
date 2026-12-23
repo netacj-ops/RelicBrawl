@@ -323,6 +323,19 @@ func test_a_new_grab_trumps_the_fighter_already_hanging() -> void:
 	assert_gt(f.ledge_cooldown, 0)
 
 
+## Two on one ledge on the same frame: not the lower player number, but whoever was hit longer ago.
+func test_a_tie_for_the_ledge_goes_to_who_was_hit_longer_ago() -> void:
+	for late in 2:
+		sim = Sim.new(2, 1, 99)
+		for i in 2:
+			sim.fighters[i].state = S.LEDGE_HANG
+			sim.fighters[i].state_frame = 0
+			sim.fighters[i].ledge = 0
+			sim.fighters[i].hit_frame = 50 if i == late else 10
+		sim._resolve_ledges()
+		assert_eq([sim.fighters[late].state, sim.fighters[1 - late].state], [S.TRUMPED, S.LEDGE_HANG], "player %d was hit last" % late)
+
+
 ## Vanilla trump: first actionable frame 28 (HDR and WuBor changelogs both start from 28).
 func test_a_trumped_fighter_acts_on_frame_28() -> void:
 	_hang_left()

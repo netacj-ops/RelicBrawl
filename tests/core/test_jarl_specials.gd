@@ -152,16 +152,112 @@ func test_who_cannot_be_stuck() -> void:
 	assert_ne(sim.fighters[1].state, S.STUCK, "a thin platform")
 
 
-## In the air the blade strikes down and the body throws; one hit in the whole move, fall and landing.
+## One in the air whom he cannot take along (just let go by another): the blade strikes down and the body throws, one hit in the
+## whole move, fall and landing.
 func test_a_foe_in_the_air_is_struck_once() -> void:
 	for c: Array in [[18, 27000], [2, 4500]]:
 		var sim := _sim([200, 240])
 		_lift(sim.fighters[0], 200, sim.stage.floor_y - 60 * SUB)
 		_lift(sim.fighters[1], 200 + c[0], sim.stage.floor_y - 58 * SUB)
+		sim.fighters[1].grab_immune = Fighter.GRAB_IMMUNE
 		_start(sim, "airleap", 21)
 		var hits := _of(_step(sim, [], 30), "hit")
 		assert_eq(hits.size(), 1, "%d px" % c[0])
 		assert_eq(int(hits[0].angle), c[1])
+
+
+## The owner, 2026-12-23: "catch them in the air and then bring them to the ground". On his way up, over them and down, from the
+## floor and in the air: on the axe until he lands, then the blade drives him in with its 15 %, and nothing besides.
+func test_he_catches_one_in_the_air_and_brings_him_down() -> void:
+	for c: Array in [["sspecial", 13, 18, -10, 0], ["sspecial", 20, 10, -20, 50], ["sspecial", 32, 22, 4, 45], ["airleap", 5, 12, 0, 60], ["airleap", 30, 22, -6, 60]]:
+		var sim := _sim([200, 200])
+		var f: Fighter = sim.fighters[0]
+		var g: Fighter = sim.fighters[1]
+		if c[4] > 0:
+			_lift(f, 200, sim.stage.floor_y - c[4] * SUB)
+		_lift(g, 200 + c[2], sim.stage.floor_y - (c[4] - c[3]) * SUB)
+		_start(sim, "reap")  # not through _start_special's own way: off the floor the leap would turn into the one in the air
+		f.move = f._moves.names.find(c[0])
+		f.state_frame = c[1]
+		assert_eq(_of(_step(sim), "grab").size(), 1, str(c))
+		assert_eq(g.state, S.HELD, str(c))
+		var seen: Array[Dictionary] = []
+		var n := 0
+		while not _in_move(f, "slam") and n < 40:
+			assert_eq([g.state, g.percent], [S.HELD, 0], str(c))
+			seen = _step(sim)
+			n += 1
+		assert_lt(n, 14, "%s: down at once" % [c])
+		assert_eq([g.state, f.partner, g.partner], [S.STUCK, 0, 0], str(c))
+		assert_eq((g.x - f.x) / SUB, 26, str(c))
+		assert_eq(_of(seen, "hit").size(), 1, str(c))
+		assert_eq(g.percent * 100 / 126, 15000, str(c))
+
+
+## The nearest is taken along, the other struck, once; nobody on a floor, with a shield or without, nor one after a respawn.
+func test_whom_the_leap_takes_along() -> void:
+	var sim := _sim([200, 212, 216], ["huscarl", "gladiator", "gladiator"])
+	for i in 3:
+		_lift(sim.fighters[i], [200, 212, 216][i], sim.stage.floor_y - 80 * SUB)
+	_start(sim, "airleap", 5)
+	var hits := _of(_step(sim, [], 60), "hit")
+	assert_eq(hits.filter(func(e: Dictionary) -> bool: return e.target == 2).size(), 1, "the other: one blow")
+	assert_eq(hits.filter(func(e: Dictionary) -> bool: return e.target == 1).size(), 1, "the one he took: the landing")
+	for c: Array in [[N, 0, 0], [_in(InputFrame.SHIELD), 0, 0], [N, 12, 60]]:
+		sim = _sim([200, 218])
+		_step(sim, [N, c[0]], 10)
+		if c[1] > 0:
+			_lift(sim.fighters[1], 218, sim.stage.floor_y - c[1] * SUB)
+			sim.fighters[1].invincibility = c[2]
+		_start(sim, "sspecial", 13)
+		for k in 6:
+			_step(sim, [N, c[0]])
+			assert_ne(sim.fighters[1].state, S.HELD, str(c))
+
+
+## Past the floor's height beside the stage he lets go of him: 11 %, his jump back, and no way down together. A blow on the
+## Jarl frees him as well.
+func test_when_the_leap_lets_go() -> void:
+	var sim := _sim([200, 220])
+	var f: Fighter = sim.fighters[0]
+	var g: Fighter = sim.fighters[1]
+	var at: int = sim.stage.floor_right / SUB + 10
+	_lift(f, at, sim.stage.floor_y - 60 * SUB)
+	_lift(g, at + 14, f.y)
+	g.jumps_left = 0
+	_start(sim, "airleap", 5)
+	var n := 0
+	while (n == 0 or g.state == S.HELD) and n < 60:
+		_step(sim)
+		n += 1
+	assert_between(f.y, sim.stage.floor_y, sim.stage.floor_y + 16 * SUB)
+	assert_eq([f.partner, g.jumps_left], [0, g._t.air_jumps])
+	assert_eq(g.percent, 13200)
+	_step(sim, [], 2)
+	assert_eq(g.state, S.AIR)
+	sim = _sim([200, 216, 420], ["huscarl", "gladiator", "gladiator"])
+	for i in 2:
+		_lift(sim.fighters[i], 200 + i * 16, sim.stage.floor_y - 90 * SUB)
+	_start(sim, "airleap", 5)
+	_step(sim, [], 2)
+	assert_eq(sim.fighters[1].state, S.HELD)
+	sim.fighters[0].take_hit(90000, 13500, 3, 1, 0)
+	_step(sim, [], 2)
+	assert_ne(sim.fighters[1].state, S.HELD)
+	assert_eq([sim.fighters[0].partner, sim.fighters[1].partner], [0, 0])
+
+
+## On a thin platform nobody is driven in: the blade flings him, once.
+func test_he_brings_him_down_on_a_platform() -> void:
+	var sim := _sim([200, 216])
+	sim.stage.platforms.append(Vector3i(180 * SUB, 320 * SUB, 150 * SUB))
+	for i in 2:
+		_lift(sim.fighters[i], 200 + i * 16, 100 * SUB)
+	_start(sim, "airleap", 5)
+	assert_gte(_until(sim, "slam"), 0)
+	assert_eq(sim.fighters[0].ground, 1)
+	assert_eq(sim.fighters[1].percent * 100 / 126, 15000)
+	assert_ne(sim.fighters[1].state, S.STUCK)
 
 
 ## 5 % round the blade on the floor, him flung away, never through a jab, never on one in the air.
@@ -560,14 +656,14 @@ func test_his_counter_falls_as_he_does() -> void:
 
 
 func test_a_rollback_in_every_part() -> void:
-	for who: String in ["slam", "snatch", "lift", "heave"]:
+	for who: String in ["slam", "snatch", "lift", "heave", "airleap"]:
 		for players: int in [2, 3, 4]:
 			var names: Array = ["huscarl", "gladiator", "knight", "ronin"].slice(0, players)
 			var sim := _sim([200, 226, 300, 330], names)
-			if who == "heave":
+			if who in ["heave", "airleap"]:
 				for i in 2:
 					_lift(sim.fighters[i], 200 + 26 * i, sim.stage.floor_y - (100 + i) * SUB)
-			_start(sim, "slam" if who == "slam" else ("snatch" if who == "snatch" else "dspecial"), -1 if who == "slam" else 7 if who == "snatch" else 14)
+			_start(sim, who if who in ["slam", "snatch", "airleap"] else "dspecial", {"slam": -1, "snatch": 7, "airleap": 5}.get(who, 14))
 			sim.fighters[0].hit_mask = 2 if who == "snatch" else 0
 			_step(sim, [], 6)
 			var kept := sim.save_state()

@@ -83,7 +83,7 @@ real look:
 | Down air | The sword swings in an arc under him, front to back; the bottom of the arc spikes | Meteor at the arc's lowest point |
 | Getup attack | A low sweep behind, then in front (shared timing) | Game rule |
 
-## Reach on the drawn blade (2026-12-18)
+## Reach on the drawn blade (2026-12-18, after the hitbox review of 2026-12-23)
 
 Every hitbox sits on the drawn sword (or his hands and body, for the close ones), drawing by drawing. Damage, knockback, angles and frames are as before. Game px from
 his feet, hitbox radius included; the getup attack and all others from `content/moves/longsword.json`:
@@ -92,20 +92,20 @@ his feet, hitbox radius included; the getup attack and all others from `content/
 |---|---|---|---|---|---|---|
 | jab1 | 41 | 35 | 1 | 1 | 33 | 30 |
 | jab2 | 51 | 40 | 0 | 0 | 45 | 37 |
-| jab3 | 57 | 41 | 3 | 3 | 53 | 33 |
-| ftilt | 68 | 41 | 1 | 3 | 48 | 36 |
-| utilt | 55 | 18 | 53 | 27 | 77 | 60 |
-| dtilt | 65 | 45 | 0 | 0 | 14 | 16 |
-| dash_attack | 96 | 50 | 0 | 0 | 70 | 34 |
-| fsmash | 83 | 50 | 10 | 6 | 87 | 40 |
-| usmash | 61 | 37 | 57 | 24 | 87 | 66 |
-| dsmash | 67 | 40 | 69 | 36 | 16 | 26 |
-| nair | 61 | 55 | 61 | 26 | 89 | 50 |
-| fair | 70 | 46 | 2 | 4 | 90 | 30 |
-| bair | 3 | 4 | 72 | 44 | 64 | 49 |
-| uair | 17 | 18 | 8 | 11 | 101 | 73 |
-| dair | 49 | 20 | 48 | 25 | 20 | 34 |
-| getup_attack | 45 | 45 | 46 | 45 | 31 | 27 |
+| jab3 | 57 | 38 | 3 | 3 | 53 | 33 |
+| ftilt | 68 | 37 | 1 | 3 | 48 | 35 |
+| utilt | 55 | 25 | 53 | 22 | 77 | 55 |
+| dtilt | 65 | 41 | 0 | -2 | 14 | 16 |
+| dash_attack | 96 | 43 | 0 | 1 | 70 | 31 |
+| fsmash | 83 | 44 | 10 | 6 | 87 | 40 |
+| usmash | 61 | 32 | 57 | 18 | 87 | 60 |
+| dsmash | 67 | 36 | 69 | 32 | 16 | 33 |
+| nair | 61 | 46 | 61 | 35 | 89 | 50 |
+| fair | 70 | 40 | 2 | 4 | 90 | 29 |
+| bair | 3 | 4 | 72 | 34 | 64 | 39 |
+| uair | 17 | 18 | 8 | 9 | 101 | 72 |
+| dair | 49 | 20 | 48 | 22 | 20 | 34 |
+| getup_attack | 45 | 39 | 46 | 45 | 31 | 24 |
 
 ## Specials (in the game now: the owner's four clips of 22 Dec)
 

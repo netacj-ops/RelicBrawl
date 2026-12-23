@@ -10,6 +10,7 @@ const FNV_PRIME := 16777619
 const HEADER := 8  # frame, rng state, fighter count, then STATE
 const STATE: Array[StringName] = [&"start_left", &"finish_hold", &"finish_left", &"finish_target", &"finish_frame"]
 const SWEEP_MAX := 32768  # a hitbox sweeps only this far on each axis (128 px), so a teleport draws no line
+const SWEEP_LINE := 10240  # a stretched one 40 px: a blade that goes from his front to his back strikes twice, not through him
 # The match's presentation state (VFX_KO_SPEC_v2 §4.1, §5). Frames; "ours" where Ultimate gives no number.
 const BOUNCES := 8        # a thrown bomb's bounces stand in Fighter.shot_mask from this bit (_roll_bomb)
 const BOMB_FALL := 1280   # the fastest it falls, 5 px a frame,
@@ -31,7 +32,7 @@ const SUDDEN_SIDE := 20 * Fighter.SUB    # until the side lines are this far out
 const SUDDEN_TOP := 40 * Fighter.SUB     # the top line is at this y,
 const SUDDEN_BOTTOM := 30 * Fighter.SUB  # and the bottom line this far under the main platform's underside
 # What a step leaves on a fighter beside FIELDS: the kill check puts these back too, so it changes nothing at all.
-const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_stunned", &"_landed_now",
+const SCRATCH: Array[StringName] = [&"_set_vy", &"_x0", &"_y0", &"_f0", &"_move0", &"_facing0", &"_ground0", &"_stunned", &"_landed_now",
 	&"_bounce", &"_stool", &"_stooled", &"_teched", &"_wall", &"_wall_jumped", &"_input", &"_sx", &"_sy"]
 
 var frame: int = 0
@@ -298,6 +299,8 @@ func step(inputs: PackedInt32Array) -> void:
 		if held_to_break[i]:
 			var c: Vector3i = f.shield_circle()
 			events.append({"type": "shield_break", "target": i, "x": c.x, "y": c.y})
+	for f in fighters:
+		_set_down(f)
 	_resolve_ledges()
 	var catches: Array[int] = _find_grabs()  # before the hits: a hit on the grabber this frame beats his grab
 	_resolve_clanks()
@@ -970,15 +973,13 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
-			if t == a or _mates(a, t) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
+			if t == a or _mates(a, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
 				hurts.push_front(PackedInt32Array([c.x, c.y, c.x, c.y, c.z, -1, 0]))
-			var open: Array[PackedInt32Array] = boxes.filter(func(b: PackedInt32Array) -> bool:
-				return mv.hitboxes[b[5]].on < 0 or mv.hitboxes[b[5]].on == int(g.ground < 0))
-			var touch: Array[PackedInt32Array] = _first_touch(open, hurts)
+			var touch: Array[PackedInt32Array] = _first_touch(_open_to(mv, boxes, g), hurts)
 			if touch.is_empty():
 				continue
 			var box: PackedInt32Array = touch[0]
@@ -999,6 +1000,12 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 				"a_x": f.shot_x - f.shot_dir * Fighter.HALF_W * 2 if thrown else f.x, "move": mv.id, "kind": mv.kind, "thrown": thrown,
 				"echo": Fighter.ECHO_LAG if h.echo > 0 and f.ghost == 1 and not thrown else 0, "first": mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
 				"parry": false, "broke": false})
+
+
+## Those of a move's boxes that may strike g where he is: on a floor, or in the air (Moves.Hitbox.on).
+static func _open_to(mv: Moves.Move, boxes: Array[PackedInt32Array], g: Fighter) -> Array[PackedInt32Array]:
+	return boxes.filter(func(b: PackedInt32Array) -> bool:
+		return mv.hitboxes[b[5]].on < 0 or mv.hitboxes[b[5]].on == int(g.ground < 0))
 
 
 ## The first of the attacker's hitboxes, in order, to touch one of the target's hurtboxes (the bubble, body, legs,
@@ -1288,6 +1295,8 @@ func _find_grabs() -> Array[int]:
 		var reach: int = f.facing * signi(b[4])  # the side the box reaches: behind him for a pivot grab
 		if by != null:
 			reach = 0 if by.seize_under or by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
+		if by != null and by.seize_blows and f.y > stage.floor_y:
+			continue  # beside the stage or under it: he could only take him down with him
 		var best_d := -1
 		for t in n:
 			var g: Fighter = fighters[t]
@@ -1296,18 +1305,23 @@ func _find_grabs() -> Array[int]:
 						and absi(g.x - f.x) <= MARKED_X and absi(g.y - f.y) <= MARKED_Y:
 					out[a] = t
 				continue
+			if by != null and by.seize_blows and (f.hit_mask >> t) & 1 != 0:
+				continue  # one blow or one catch in the whole move
 			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or ((g.y > f.y and (by == null or not by.seize_below)) if by == null or not by.seize_under else g.ground < 0) or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
+			var tries: Array[PackedInt32Array] = []
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
-			var box := PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
-				f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r]) if by == null else _seize_box(f)
-			for hurt in g.hurtboxes():
-				if Combat.touches(box, hurt):
-					var d: int = absi(g.x - f.x)
-					if best_d < 0 or d < best_d:  # a tie keeps the lower player number
-						best_d = d
-						out[a] = t
-					break
+			if by != null and by.seize_blows:
+				tries = _open_to(by, hitboxes(a), g)
+			else:
+				tries.append(PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,
+					f.x + f.facing * b[4] * Fighter.SUB, f.y + b[5] * Fighter.SUB, r]) if by == null else _seize_box(f))
+			var hurts: Array[PackedInt32Array] = g.hurtboxes()
+			if tries.any(func(box: PackedInt32Array) -> bool: return hurts.any(func(hurt: PackedInt32Array) -> bool: return Combat.touches(box, hurt))):
+				var d: int = absi(g.x - f.x)
+				if best_d < 0 or d < best_d:  # a tie keeps the lower player number
+					best_d = d
+					out[a] = t
 	return out
 
 
@@ -1433,7 +1447,9 @@ func _catch(a: int, t: int) -> void:
 		else:
 			if not by.seize_marked:
 				f.caught = 0  # his own reach: no blow to give back
+			var had: int = f.hit_mask & Fighter.HIT_PLAYERS if by.seize_blows else 0  # whom the leap struck, the fall with the caught one leaves alone
 			f._start_special(by.seize_go)
+			f.hit_mask |= had
 		if by.seize_damage > 0:
 			_extra(t, _shown(by.seize_damage * 100))
 	f.partner = t + 1
@@ -1524,7 +1540,7 @@ func _carry(a: int, t: int) -> void:
 		if g.y == stage.surface_y(k) and stage.on_surface(k, g.x):
 			g.ground = k
 			g.airtime = 0
-	if left > 1:
+	if left > 1 and not (mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
 		return
 	if not mv.slam.is_empty():
 		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 else 0, 0)
@@ -1535,6 +1551,21 @@ func _carry(a: int, t: int) -> void:
 	g.release(1, 0, false)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "let_go", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "stone": mv.stone_to >= 0})
+
+
+## He has landed with the one he caught in the air, in a move that carries nobody: before its first blow is tried that one
+## stands free where the blow falls, or as near to there as the floor goes.
+func _set_down(f: Fighter) -> void:
+	if f.partner == 0 or f.state != Fighter.State.SPECIAL or f.ground < 0 or f._now().carry != Moves.NONE:
+		return
+	var g: Fighter = fighters[f.partner - 1]
+	f.partner = 0
+	if g.state != Fighter.State.HELD:
+		return
+	g.x = clampi(f.x + f.facing * f._now().hitboxes[0].x * Fighter.SUB, stage.surface_end(f.ground, -1), stage.surface_end(f.ground, 1))
+	g.y = f.y
+	g.ground = f.ground
+	g.release(1, 0, false)
 
 
 ## The held fighter is HOLD_X in front of his grabber, facing him, at his height: on his ground, or in the air past
@@ -1608,7 +1639,8 @@ func _shown(d: int) -> int:
 
 ## Fighter i's hitboxes out now, in file order: [ax, ay, bx, by, r, n], sub-pixels, world space (MVP §5).
 ## A capsule from the centre now to its second centre (stretched), to its centre on the previous frame (the
-## sweep), or to itself (a circle). n is its index in Move.hitboxes.
+## sweep), or to itself (a circle). n is its index in Move.hitboxes. A stretched one that changed since the previous frame
+## comes with two more of the same n: the ways its two ends went.
 func hitboxes(i: int) -> Array[PackedInt32Array]:
 	var out: Array[PackedInt32Array] = []
 	var f: Fighter = fighters[i]
@@ -1626,21 +1658,39 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 		var ay: int = f.y + h.y * Fighter.SUB
 		var bx: int = f.x + f.facing * h.x2 * Fighter.SUB
 		var by: int = f.y + h.y2 * Fighter.SUB
-		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps and bx == ax and by == ay else null
-		if was != null and was.x2 == was.x and was.y2 == was.y:
-			var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
-			var py: int = f._y0 + was.y * Fighter.SUB
+		var was: Moves.Hitbox = _out_on(f, mv, h.id, f._f0) if sweeps else null
+		if was == null:
+			out.append(PackedInt32Array([ax, ay, bx, by, h.r * Fighter.SUB, n]))
+			continue
+		var px: int = f._x0 + f._facing0 * was.x * Fighter.SUB
+		var py: int = f._y0 + was.y * Fighter.SUB
+		var circle: bool = h.x2 == h.x and h.y2 == h.y and was.x2 == was.x and was.y2 == was.y
+		if circle:
 			if absi(px - ax) <= SWEEP_MAX and absi(py - ay) <= SWEEP_MAX:
 				bx = px
 				by = py
 		out.append(PackedInt32Array([ax, ay, bx, by, h.r * Fighter.SUB, n]))
+		if circle or was == h:  # the same entry only goes with his body: no gap that a body fits in
+			continue
+		var qx: int = f._x0 + f._facing0 * was.x2 * Fighter.SUB
+		var qy: int = f._y0 + was.y2 * Fighter.SUB
+		if absi(qx - ax) + absi(qy - ay) + absi(px - bx) + absi(py - by) < absi(px - ax) + absi(py - ay) + absi(qx - bx) + absi(qy - by):
+			var sx: int = px  # its ends are written the other way round
+			var sy: int = py
+			px = qx
+			py = qy
+			qx = sx
+			qy = sy
+		if maxi(maxi(absi(px - ax), absi(py - ay)), maxi(absi(qx - bx), absi(qy - by))) <= SWEEP_LINE:
+			out.append(PackedInt32Array([px, py, ax, ay, h.r * Fighter.SUB, n]))
+			out.append(PackedInt32Array([qx, qy, bx, by, h.r * Fighter.SUB, n]))
 	return out
 
 
-## The entry with this id that was out on move frame `at`, or null.
+## The entry with this id that was out on move frame `at`, the previous one, or null: also when it counts only where he then was not.
 static func _out_on(f: Fighter, mv: Moves.Move, id: int, at: int) -> Moves.Hitbox:
 	for h in mv.hitboxes:
-		if h.id == id and at >= h.first and at <= h.last and (h.plain or f.box_on(h)):
+		if h.id == id and at >= h.first and at <= h.last and (h.plain or (f.box_on(h) and (h.place < 0 or h.place == int(f._ground0 < 0)))):
 			return h
 	return null
 
@@ -1724,12 +1774,13 @@ func tied() -> PackedInt32Array:
 
 
 ## One fighter per ledge: the newest grab keeps it and pushes the holder off (ledge trump).
-## Two grabs on the same frame: the lower player number keeps it.
+## Two grabs on the same frame: whoever was hit longer ago keeps it, and if that is level too, the frame number decides.
 func _resolve_ledges() -> void:
 	for l in 2:
 		var keeper: Fighter = null
 		for f in fighters:
-			if f.state == Fighter.State.LEDGE_HANG and f.ledge == l and (keeper == null or f.state_frame < keeper.state_frame):
+			if f.state == Fighter.State.LEDGE_HANG and f.ledge == l and (keeper == null or f.state_frame < keeper.state_frame
+					or (f.state_frame == keeper.state_frame and (f.hit_frame < keeper.hit_frame or (f.hit_frame == keeper.hit_frame and frame % 2 == 1)))):
 				keeper = f
 		for f in fighters:
 			if f != keeper and f.state == Fighter.State.LEDGE_HANG and f.ledge == l:
