@@ -1,0 +1,196 @@
+{
+ "_note": "Written by tools/art/fx/layers/take.py. When each shows: content/fx_layers.json.",
+ "fx": {
+  "E01": {
+   "file": "E01.png",
+   "cell": [
+    110,
+    70
+   ],
+   "anchor": [
+    55,
+    70
+   ],
+   "frames": 6,
+   "rows": 1,
+   "angles": [
+    0
+   ]
+  },
+  "E02": {
+   "file": "E02.png",
+   "cell": [
+    54,
+    66
+   ],
+   "anchor": [
+    0,
+    66
+   ],
+   "frames": 6,
+   "rows": 1,
+   "angles": [
+    0
+   ]
+  },
+  "B2": {
+   "file": "B2.png",
+   "cell": [
+    31,
+    34
+   ],
+   "anchor": [
+    6,
+    25
+   ],
+   "frames": 6,
+   "rows": 3,
+   "angles": [
+    0,
+    40,
+    80
+   ]
+  },
+  "S2": {
+   "file": "S2.png",
+   "cell": [
+    45,
+    50
+   ],
+   "anchor": [
+    12,
+    33
+   ],
+   "frames": 6,
+   "rows": 4,
+   "angles": [
+    0,
+    15,
+    40,
+    80
+   ]
+  },
+  "S3": {
+   "file": "S3.png",
+   "cell": [
+    54,
+    64
+   ],
+   "anchor": [
+    17,
+    37
+   ],
+   "frames": 6,
+   "rows": 4,
+   "angles": [
+    0,
+    15,
+    40,
+    80
+   ]
+  },
+  "T1": {
+   "file": "T1.png",
+   "cell": [
+    36,
+    36
+   ],
+   "anchor": [
+    18,
+    18
+   ],
+   "frames": 6,
+   "rows": 13,
+   "angles": [
+    -90,
+    -75,
+    -60,
+    -45,
+    -30,
+    -15,
+    0,
+    15,
+    30,
+    45,
+    60,
+    75,
+    90
+   ]
+  },
+  "T2": {
+   "file": "T2.png",
+   "cell": [
+    33,
+    33
+   ],
+   "anchor": [
+    17,
+    16
+   ],
+   "frames": 6,
+   "rows": 13,
+   "angles": [
+    -90,
+    -75,
+    -60,
+    -45,
+    -30,
+    -15,
+    0,
+    15,
+    30,
+    45,
+    60,
+    75,
+    90
+   ]
+  },
+  "T3": {
+   "file": "T3.png",
+   "cell": [
+    34,
+    34
+   ],
+   "anchor": [
+    17,
+    17
+   ],
+   "frames": 5,
+   "rows": 13,
+   "angles": [
+    -90,
+    -75,
+    -60,
+    -45,
+    -30,
+    -15,
+    0,
+    15,
+    30,
+    45,
+    60,
+    75,
+    90
+   ]
+  },
+  "S4": {
+   "file": "S4.png",
+   "cell": [
+    36,
+    35
+   ],
+   "anchor": [
+    13,
+    24
+   ],
+   "frames": 6,
+   "rows": 4,
+   "angles": [
+    0,
+    15,
+    40,
+    80
+   ]
+  }
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "_note": "Drawn effect layers (view/fx_layers.gd): which sheet of art/fx/layers/ shows when. View only: the sim never reads this. A sheet whose picture is missing is not shown. `ticks`: the tick each drawing starts on, then the tick it is gone. `at`: art px from his ground point, facing right (2 = 1 world px). `strength`: how opaque, one number a drawing; left out: 1.",
+ "_moves": "fighter/move: ticks are the move's own frames, so a layer rests in the hit freeze with him. behind: under all fighters. floor: only over a floor. tint: in the colour of the stage's floor. mirror: turned round. off: not shown; take it out once the owner has seen that one in motion.",
+ "moves": {
+  "huscarl/slam": [{"sheet": "E01", "ticks": [0, 1, 3, 6, 10, 14, 18], "at": [52, 0], "behind": true, "floor": true, "tint": true, "strength": [1, 1, 0.92, 0.8, 0.6, 0.4]}],
+  "huscarl/lift": [{"off": true, "sheet": "E01_small", "ticks": [25, 26, 28, 30, 33, 36, 39], "at": [-44, 0], "behind": true, "floor": true, "tint": true, "strength": [1, 1, 0.92, 0.8, 0.6, 0.4]}],
+  "knight/fsmash": [{"sheet": "E02", "ticks": [21, 22, 24, 27, 30, 33, 36], "at": [72, -3], "floor": true, "strength": [1, 1, 1, 0.9, 0.75, 0.5]}],
+  "knight/dash_attack": [{"off": true, "sheet": "E07", "ticks": [14, 15, 17, 19, 20, 22, 24], "at": [38, -42], "behind": true}],
+  "knight/dsmash": [
+   {"off": true, "sheet": "E10", "ticks": [10, 11, 12, 14, 15, 17, 19], "at": [50, 0], "behind": true, "floor": true, "tint": true},
+   {"off": true, "sheet": "E10", "ticks": [21, 22, 23, 25, 27, 29, 31], "at": [-46, 0], "behind": true, "floor": true, "tint": true, "mirror": true}],
+  "ronin/fsmash": [{"off": true, "sheet": "E03b", "ticks": [14, 15, 18, 20, 22, 25, 28], "at": [62, -34]}],
+  "gladiator/fsmash": [{"off": true, "sheet": "E04", "ticks": [14, 15, 17, 19, 22, 24, 26], "at": [42, -4], "floor": true}],
+  "gladiator/dash_attack": [{"off": true, "sheet": "E06", "ticks": [12, 13, 14, 16, 17, 19, 20], "at": [46, -38]}],
+  "chief/answer": [{"off": true, "sheet": "E09", "ticks": [10, 11, 13, 15, 17, 19, 22], "at": [56, -50]}]
+ },
+ "_struck": "What the struck one gives to a light (size step 1-2), a middle (3) and a heavy blow (4-5): a sheet of `hits`, or \"\" for the mark alone. `shield`: a raised shield, empty: the owner chose \"no spark, only the ripple\"; <fighter>/shield: his own, where it has a picture. An unknown fighter gives nothing new.",
+ "struck": {
+  "gladiator": ["", "B1", "B2"],
+  "chief": ["", "B1", "B2"],
+  "ronin": ["G5", "G5", "B2"],
+  "huscarl": ["S1", "S2", "B2"],
+  "knight": ["S1", "S2", "S3"],
+  "shield": ["", "", ""],
+  "gladiator/shield": ["", "", ""]
+ },
+ "crowd": {"S3": "S2"},
+ "_blunt": "Moves with neither edge nor blade: no blood, no sparks, none off a shield either. The Shaolin's are wood and palm.",
+ "blunt": ["gladiator/dash_attack",
+  "monk/jab1", "monk/jab2", "monk/jab3", "monk/ftilt", "monk/ftilt2", "monk/utilt", "monk/utilt2", "monk/dtilt", "monk/dtilt2", "monk/dash_attack", "monk/fsmash", "monk/usmash", "monk/dsmash", "monk/nair", "monk/fair", "monk/bair", "monk/uair", "monk/dair", "monk/getup_attack", "monk/airkick", "monk/short", "monk/nspecial", "monk/palm", "monk/uspecial", "monk/dspecial"],
+ "clap": "G4",
+ "clash": "S2",
+ "_hits": "off: as in moves. ticks count from the end of the freeze: drawing 0 is the contact, and all that shows in the freeze. at: art px from the hit point, along the blow. blood: the only kind shown beside a move's own layer.",
+ "hits": {
+  "B1": {"ticks": [0, 1, 2, 4, 6, 7, 8], "at": [8, -4], "blood": true, "strength": [1, 1, 1, 1, 0.9, 0.6]},
+  "B2": {"ticks": [0, 1, 2, 4, 6, 7, 8], "at": [8, -4], "blood": true, "strength": [1, 1, 1, 1, 0.9, 0.6]},
+  "S1": {"ticks": [0, 1, 2, 4, 6, 8, 10], "strength": [1, 1, 1, 1, 0.9, 0.6]},
+  "S2": {"ticks": [0, 1, 2, 4, 6, 8, 10], "strength": [1, 1, 1, 1, 0.9, 0.6]},
+  "S3": {"ticks": [0, 1, 2, 4, 7, 9, 12], "strength": [1, 1, 1, 1, 0.9, 0.6]},
+  "S4": {"off": true, "ticks": [0, 1, 2, 4, 6, 8, 10], "strength": [1, 1, 1, 1, 0.9, 0.6]},
+  "G4": {"ticks": [0, 1, 3, 5, 7, 9, 11]},
+  "G5": {"ticks": [0, 1, 3, 6, 9, 12, 15]}
+ },
+ "_trail": "Behind a fighter sent flying, the sheet by his speed: `from` so many world px a tick. A piece every `every` art px of his path, shown once he is `past` art px beyond its middle. places: the drawing the newest piece, the one before it, ... has reached at least; as many pieces as there are places.",
+ "trail": {"every": 28, "past": 34, "places": [0, 1, 3, 4], "sheets": [
+  {"sheet": "T1", "from": 2.5, "ticks": [0, 2, 4, 6, 8, 10, 12], "strength": [0.6, 0.6, 0.6, 0.55, 0.5, 0.4]},
+  {"sheet": "T2", "from": 5, "ticks": [0, 2, 4, 6, 8, 10, 12], "strength": [0.6, 0.6, 0.6, 0.55, 0.5, 0.4]},
+  {"sheet": "T3", "from": 7.4, "ticks": [0, 2, 4, 6, 8, 10], "strength": [1, 1, 1, 0.9, 0.8]}]}
+}

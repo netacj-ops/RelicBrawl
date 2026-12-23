@@ -209,6 +209,7 @@ var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -
 var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age, key}: each its own size and end
 var shield_hits: Dictionary = {}  # target -> {at, age, key}: his last shield_hit, for the bubble's ripple (view/main.gd)
 var shimmer: PackedInt32Array = [0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
+var layers := FxLayers.new(self)  # the hand-drawn layers of moves, blows and launches (view/fx_layers.gd)
 var _key: Variant = null  # the event being shown's key (net/rollback.gd), put on what it starts so withdraw() finds it
 
 
@@ -216,6 +217,7 @@ func _init() -> void:
 	sheets = load_sheets(FX_DIR)
 	sheets.merge(load_sheets(DYN_DIR))
 	add_child(sound)
+	add_child(layers)
 
 
 ## A sound slot for fighter who, panned to world point at; Sfx picks the take from the sim frame.
@@ -244,14 +246,16 @@ static func load_sheets(dir: String) -> Dictionary:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fx.json"))
 	for fx_name: String in man.fx:
 		var e: Dictionary = man.fx[fx_name]
+		if not ResourceLoader.exists(dir + String(e.file)):  # no picture yet, or not imported (a fresh clone run headless): it draws nothing
+			continue
 		var tex: Texture2D = load(dir + String(e.file))
-		if tex == null:  # not imported (a fresh clone run headless): it draws nothing
+		if tex == null:
 			continue
 		out[fx_name] = {tex = tex, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
-			ticks = int(e.ticks), anchor = Vector2(e.anchor[0], e.anchor[1]),
+			ticks = int(e.get("ticks", 1)), anchor = Vector2(e.anchor[0], e.anchor[1]),
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
-			vars = int(e.get("vars", 1))}  # each direction row `vars` times over, another seed each: row = var * rows + direction
+			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
 	return out
 
 
@@ -266,6 +270,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			fx.hold += 1
 			fx.life = fx.hold + 1 + fx.tail  # the frame it started on, the freeze, then the tail
 	_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.age < fx.life)
+	layers.age(fighters)
 	for i in mini(fighters.size(), shimmer.size()):
 		var frozen := _frozen(i, fighters)
 		if not frozen:
@@ -291,6 +296,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if _truce(int(e.get("attacker", -1)), fighters):  # where the axe's head is
 					var turned: float = float(fighters[int(e.attacker)].facing)
 					_sheet("truce_sparks", Vector2(fighters[int(e.target)].x, fighters[int(e.target)].y) / Fighter.SUB + Vector2(-10.0 * turned, -23.0), Color.WHITE, 0.0, turned)
+				else:
+					layers.shield(e, at, fighters)
 				shield_hits[int(e.target)] = {at = at, age = maxi(frame - 1 - int(e.f), 0) if e.has("f") and frame >= 0 else 0, key = _key}
 			"parry":  # the perfect shield: its own sheet, no screen flash
 				_play("parry", 2.5, int(e.target), at)
@@ -301,10 +308,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					_play("jump", 6.0, int(e.attacker), at)
 				else:
 					_play("grab", 0.0, int(e.attacker), at)
-				_sheet("grab_catch", at, colours[int(e.attacker)])
+				if not layers.clap(at):
+					_sheet("grab_catch", at, colours[int(e.attacker)])
 			"pummel":  # the small spark; its own short life, not the pummel's freeze
 				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
 				_spark(1, e, at)  # blunt, the tick
+				layers.hit(e, at, fighters, 0)
 			"throw":  # dust at the thrower's back foot, turned with him
 				_play("throw", 6.5, int(e.get("attacker", -1)), at)
 				var by: int = int(e.get("attacker", -1))
@@ -317,7 +326,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"clank":
 				var wood: bool = _kind(int(e.get("attacker", -1))) == "monk" or _kind(int(e.get("target", -1))) == "monk"
 				_play("wood_crack" if wood else "clank", 3.0, -1, at)
-				if _sheet("clank", at):
+				if not layers.clash(at, int(e.get("attacker", -1)), int(e.get("target", -1)), fighters) and _sheet("clank", at):
 					_sync(int(e.get("target", -1)), 8, lag)
 			"shot_hit":  # the bite's own spark and sound come with its "hit"
 				pass
@@ -354,7 +363,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_sheet("rebound", at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
 				_play("footstool", -1.0, int(e.attacker), at)
-				_sheet("footstool_hit", at, colours[int(e.attacker)])
+				if not layers.clap(at):
+					_sheet("footstool_hit", at, colours[int(e.attacker)])
 				_sheet("footstool_puff", Vector2(float(e.feet_x), float(e.feet_y)) / Fighter.SUB)
 			"edge_slip":
 				_sheet("edge_slip", at, Color.WHITE, 0.0, float(int(e.facing)))
@@ -395,6 +405,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 	_frame = frame
 	_key = null
 	_dust(fighters, frame)
+	layers.follow(fighters)
 	queue_redraw()
 	var out := Vector2.ZERO
 	for s in _shakes:
@@ -528,14 +539,15 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 	var step := size(kb, int(e.damage), int(e.get("hitlag", 0)), e.get("tags", PackedStringArray()) as PackedStringArray, level == 5)
 	if truce and g != null and sheets.has("truce_hit"):
 		_truce_hit(e, g, t, fighters[who])
+		layers._trails.erase(t)  # its own wake follows
 	else:
-		_spark(level, e, at, "dull" if bare else ("flint" if gift else _metal(who, e)), step)
+		_spark(level, e, at, "dull" if bare else ("flint" if gift else _metal(who, e)), step, not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0))
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
-	if _trails.has(t) and _trails[t].get("puffed", true):  # a lighter blow ends the smoke of the one before, not of a launch still to start
+	if _trails.has(t) and (_trails[t].get("puffed", true) or layers._trails.has(t)):  # or the drawn trail of a new launch takes its place  # a lighter blow ends the smoke of the one before, not of a launch still to start
 		_trails.erase(t)
 	var dyn := sheets.has("trail_0") and not truce  # the Truce keeps its own mark and wake
-	if SMOKE_ON and g != null and LIVELY.has(_kind(who)) and (level >= 4 or (dyn and step >= TRAIL_FROM and bool(e.get("tumble", false)))):
+	if SMOKE_ON and g != null and (truce or not layers.trails()) and LIVELY.has(_kind(who)) and (level >= 4 or (dyn and step >= TRAIL_FROM and bool(e.get("tumble", false)))):
 		_trails[t] = {last = Vector2(g.x, g.y - Fighter.HEIGHT / 2) / Fighter.SUB, left = TRAIL_PUFFS[step] if dyn else _smoke(),
 			who = who, key = _key, puffed = false, wake = "truce_wake" if truce else "launch_puff"}
 		if dyn:
@@ -605,8 +617,9 @@ static func _smoke() -> int:
 ## The spark of tier `level` at `at`, living `tail` frames past the victim's freeze; the tick lives its 8 frames.
 ## With the dynamic sheets: the weapon's mark at the blow's size step, in the row of its direction (mirrored when it
 ## sends him leftward, never turned), and over it what the blow knocks loose, thrown along it: more for a bigger blow,
-## in the metal's colour, one of the sheet's variants. A blunt blow has the mark alone.
-func _spark(level: int, e: Dictionary, at: Vector2, metal := "dull", step := 0) -> void:
+## in the metal's colour, one of the sheet's variants. A blunt blow has the mark alone, and so has one whose loose bits
+## are drawn by hand (`spray` false: view/fx_layers.gd).
+func _spark(level: int, e: Dictionary, at: Vector2, metal := "dull", step := 0, spray := true) -> void:
 	var who: int = int(e.get("attacker", -1))
 	var t: int = int(e.get("target", -1))
 	var angle: int = int(e.get("angle", 0))
@@ -622,7 +635,7 @@ func _spark(level: int, e: Dictionary, at: Vector2, metal := "dull", step := 0) 
 			_fx = _fx.filter(func(fx: Dictionary) -> bool: return fx.get("mark", -1) != mine[0].mark or fx.get("victim", -1) != t)
 		var id: int = _frame * 8 + maxi(who, 0)  # this blow's two layers
 		var layers: Array = [[mark, Color(1, 1, 1, MARK_ALPHA[step if level > 1 else 0]), 0]]
-		var amount: int = SPRAYS[step] if level > 1 and SPRAY_TINTS.has(metal) else -1  # nothing flies off wood or a body
+		var amount: int = SPRAYS[step] if spray and level > 1 and SPRAY_TINTS.has(metal) else -1  # nothing flies off wood or a body
 		if amount >= 0:
 			amount = mini(amount, CROWD_SPRAY) if crowd else amount
 			layers.append(["spray_%d" % amount, SPRAY_TINTS[metal], _variant(e, int(sheets.get("spray_%d" % amount, {}).get("vars", 1)))])
@@ -1050,6 +1063,7 @@ func withdraw(keys: Array) -> void:
 	for i: int in shield_hits.keys():
 		if not keep.call(shield_hits[i]):
 			shield_hits.erase(i)
+	layers.withdraw(keys)
 	queue_redraw()
 
 
@@ -1078,6 +1092,7 @@ func clear() -> void:
 	_heard.clear()  # a rematch restarts the sim frames: its first landing is not an old one
 	_shakes.clear()
 	_trails.clear()
+	layers.clear()
 	queue_redraw()
 
 

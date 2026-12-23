@@ -2276,3 +2276,9 @@ Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, ra
 ## The Shaolin's fighting art (2026-12-22)
 
 `art/frames/monk/` (`sheet_0.png` to `sheet_7.png`, `monk.json`): his finished drawings from the design picture. **AI art**: drawn by an image model run by the supervisor's workers (`D:/RelicBrawl-work/redesigns/shaolin/`, outside the repo), packed by `tools/art/atlas/monk_pack.py`. Every move has drawings of its own; a few in-between drawings are still to come. His trails (`art/fx/monk/`, `tools/art/fx/monk_trails.py`), the fan of his staff and the wood marks (`art/fx/dyn/mark_wood_*`) are pixelfx frames, **not** AI art; his sounds are Kenney's (CC0). His stock head (`art/ui/portraits/hud/monk_stock.png`, 15 x 15) is set by hand.
+
+## Attack effect layers and the Quay's gusts (2026-12-22)
+
+`art/fx/layers/` (`B2` blood, `S2`, `S3`, `S4` sparks, `T1` to `T3` torn air behind a launch, `E01` the Jarl's pound, `E02` the Knight's smash). **AI art**: drawn in Adobe Firefly with Google's Nano Banana 2.1 by the supervisor's workers, 0 credits; orders, prompts and raw pictures in `D:/RelicBrawl-work/redesigns/fx/` (outside the repo), cut there and copied in by `tools/art/fx/layers/take.py`. The owner approved them from clips. `S4` is in the folder but switched off (`content/fx_layers.json`).
+
+`art/stages/quay/`: `wave.png`, `gust_rain.png` and `gull.png` are **not** AI art: pixelfx frames (MIT) of its breaking wave, storm rain and bird, recoloured. `crests.png` is cut from the Quay's own `foot.png`, so it is **AI art** like that one. The owner on the clip: "Good like that".

@@ -8,6 +8,7 @@ func _effects() -> Effects:
 	var fx := Effects.new()
 	var colours: Array[Color] = [Color.RED, Color.BLUE]
 	fx.colours = colours
+	fx.layers.sheets.clear()  # without the hand-drawn layers (tests/view/test_fx_layers.gd): what shows then is pinned here
 	add_child_autofree(fx)
 	return fx
 
