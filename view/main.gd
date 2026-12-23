@@ -108,6 +108,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var birds := BirdView.new()
 var camera := FightCamera.new()
 var draw_size := DrawSize.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
@@ -253,6 +254,9 @@ func _ready() -> void:
 	stage.texture_filter = TEXTURE_FILTER_LINEAR
 	stage.show_behind_parent = true  # under _draw's respawn plate and colour marks, and so under everything
 	add_child(stage)
+	birds.material = pixels
+	birds.texture_filter = TEXTURE_FILTER_LINEAR
+	add_child(birds)  # over the map, under every fighter (their z_index)
 	_set_stage(stage_id)
 	for i in MAX_PLAYERS:
 		var doll := DollPlayer.new(WARRIOR)
@@ -1052,6 +1056,7 @@ func _reset_view() -> void:
 		results.queue_free()
 		results = null
 	effects.clear()
+	birds.clear()
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
@@ -1488,6 +1493,9 @@ func _after_step() -> void:
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
+	for e in birds.step(sim, events):
+		if BirdView.on:
+			effects._play("footstool", -8.0, int(e.player), e.at, 1.5)  # shortcut: the footstool's puff stands in until there is a feather sound
 	hud.heard(events)  # the KO glint (decision 34)
 	_solo_heard(events)
 	var dark: Array = effects.dark()
@@ -1520,6 +1528,7 @@ func _look(shake := Vector2.ZERO) -> void:
 	position = t.origin + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
+	birds.modulate = stage.modulate
 	hud.world = Transform2D(t.x, t.y, t.origin + shake)  # the tags shake with the world (attack audit #62)
 	hud.shake = shake  # the arrows leave the shake out
 	effects.view = camera.view

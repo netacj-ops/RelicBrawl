@@ -43,6 +43,7 @@ var _delete: Button = null  # a name's set given up; shown with that set
 var _sure := false  # its first press is in: the next one deletes, while the message asks for it
 var _seats_own := false  # the seat's set is shown though his name has one
 var _rumble := Button.new()
+var _birds := Button.new()
 var _armed: BaseButton = null
 
 
@@ -87,6 +88,14 @@ func _init() -> void:
 	_rumble.toggle_mode = true
 	_rumble.toggled.connect(_switch_rumble)
 	switches.add_child(_rumble)  # one switch for every pad (view/rumble.gd), or this name's own
+	BirdView.load_file()
+	_birds.toggle_mode = true
+	_birds.set_pressed_no_signal(BirdView.on)
+	_birds.text = "Birds: " + ("on" if BirdView.on else "off")
+	_birds.toggled.connect(func(on: bool) -> void:
+		BirdView.set_on(on)
+		_birds.text = "Birds: " + ("on" if on else "off"))
+	switches.add_child(_birds)  # the birds over the maps (view/birds.gd): a picture only, each player's own
 	var end := HBoxContainer.new()
 	box.add_child(end)
 	Menu.add_button(end, "Reset to defaults", _reset)
