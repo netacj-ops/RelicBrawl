@@ -1,7 +1,7 @@
 {
  "chance": {
   "heavy": 50,
-  "other": 25
+  "other": 50
  },
  "huscarl": {
   "file": "huscarl.png",
