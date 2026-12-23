@@ -248,6 +248,11 @@ func _top_screen() -> String:
 	return "menu" if is_instance_valid(Replays.screen) else "fight"  # the replay list
 
 
+## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
+func _exit_tree() -> void:
+	Transition.wait = Callable()
+
+
 func _ready() -> void:
 	var sweep_layer := CanvasLayer.new()  # the selection sweep over the focused button, on every screen
 	sweep_layer.layer = 55
