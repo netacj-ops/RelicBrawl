@@ -33,7 +33,7 @@ var cursor := 0
 var note := ""  # "Saved to Rules 2"
 var _picking := false  # a set was just named on the last row and not loaded: a confirm there loads it
 var _lives := 3  # the tuning's stocks, shown while rules.lives is 0
-var _head: Texture2D = load("res://art/ui/portraits/hud/gladiator_stock.png")
+var _head: Texture2D = load("res://art/ui/portraits/hud/gladiator_sign.png")
 var _aims := {}
 var _sticks := {}
 
@@ -473,6 +473,6 @@ func _draw_row(k: int, id: String, x: float) -> void:
 			var end: float = draw_value(r, x, value(id), 38, on, _click.bind(k))
 			var lives: int = rules.lives if rules.lives > 0 else _lives
 			for i in lives if lives <= 6 else 0:  # more do not fit: the number says it
-				_canvas.draw_texture_rect(_head, Rect2(end + 52.0 + i * 38.0, roundf(r.get_center().y) - 15.0, 30, 30), false)
+				_canvas.draw_texture_rect_region(_head, Rect2(end + 52.0 + i * 40.0, roundf(r.get_center().y) - 22.0, 44, 44), Rect2(0, 0, Hud.SIGN, Hud.SIGN))
 		_:
 			draw_value(r, x, value(id), 28 if x == VALUE_X[0] else 24 if r.size.y > 32.0 else 20 if r.size.y > 22.0 else 17, on, _click.bind(k))
