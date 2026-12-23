@@ -48,7 +48,7 @@ func test_nobody_walks_or_runs_through_a_stander() -> void:
 				var a: Fighter = sim.fighters[0]
 				var b: Fighter = sim.fighters[1]
 				var least := 1 << 30
-				for t in 70:
+				for t in 70 if stick == 127 else 160:  # the walks are slow (22 December)
 					_step(sim, [_in(0, stick * way), N])
 					least = mini(least, (b.x - a.x) * way)
 				assert_true(least >= REST - 1, "%s stick %d way %d: %d" % [names, stick, way, least])

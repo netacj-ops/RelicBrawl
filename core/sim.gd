@@ -157,6 +157,8 @@ func apply_tuning() -> void:
 		if not t.errors.is_empty():
 			push_error("Fighter %s's tuning: %s" % [fighter_names[i], "; ".join(t.errors)])
 		t.launch_rate = t.launch_rate * rules.launch / 100  # the rules' launch rate, on his own copy: the shared tuning stays as it is
+		if rules.sudden or rules.mode == MatchRules.Mode.STAMINA:
+			t.aura_from = 0  # a decider starts at 300 %, and in stamina the damage is his HP: no aura
 		fighters[i]._t = t
 
 
@@ -945,7 +947,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
 			target.percent = mini(target.percent + r.shown, 999000)
 			dealt += r.shown
-			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
+			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.force(r.a_percent, fighters[r.a]._t, had, target._t), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo, Combat.HITLAG_CAP)
 			r.coup = h.gain
@@ -1462,11 +1464,12 @@ func _launch(a: int, t: int, w: PackedInt32Array, raw: int, lag: int, kind: int,
 	var g: Fighter = fighters[t]
 	var d: int = Combat.staled(raw, s)
 	var p: int = g.percent + d
+	var force: int = Combat.force(f.percent, f._t, g.percent, g._t)
 	g.percent = mini(g.percent + _shown(d), 999000)
 	f.partner = 0
 	g.partner = 0
 	var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
-	var kb: int = Combat.knockback(p, Combat.kb_damage(raw, s), w[5], w[4], false, Combat.rage(f.percent), g._t)
+	var kb: int = Combat.knockback(p, Combat.kb_damage(raw, s), w[5], w[4], false, force, g._t)
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
 	g.hitlag = lag
 	f.hitlag = maxi(f.hitlag, lag)

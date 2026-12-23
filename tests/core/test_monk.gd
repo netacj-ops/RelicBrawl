@@ -1,6 +1,6 @@
 extends GutTest
 ## The Shaolin's follow-up tilts and four specials (content/moves/staff.json) and the parts of the sim they brought: a tilt's
-## other end, a held breath that stays his, a sleeve for thrown weapons, golden ghosts that shove.
+## other end, a held breath that stays his, golden ghosts that shove.
 
 const N := InputFrame.NEUTRAL
 const S := Fighter.State
@@ -94,12 +94,12 @@ func test_a_tilt_ends_by_itself() -> void:
 
 
 ## What only another move leads to (test_fighters.gd starts the rest): each is over by itself, on the ground and in the air,
-## with the button held or not. The gift and the palm fly on their own.
+## with the button held or not. The palm flies on its own.
 func test_every_follow_up_ends_by_itself() -> void:
 	var names: PackedStringArray = _sim().fighters[0]._moves.names
 	var tried := 0
 	for id in range(Moves.NAMES.size() + Moves.SPECIALS.size(), names.size()):
-		if names[id] in ["gift", "palm"]:
+		if names[id] == "palm":
 			continue
 		tried += 1
 		for up: int in [0, 150]:
@@ -117,7 +117,7 @@ func test_every_follow_up_ends_by_itself() -> void:
 						_step(sim, input)
 						left -= 1
 					assert_gt(left, 0, "%s, %d up, foe at %d" % [names[id], up, near])
-	assert_eq(tried, 5)
+	assert_eq(tried, 12)
 
 
 ## Four Breaths: harder with each 20 frames held, by his palm on frame 13; a full one leaves his hand and he stays free.
@@ -204,7 +204,7 @@ func test_a_blow_before_the_shove_ends_the_ghosts() -> void:
 		assert_eq(sim.fighters[1].percent, 0, "struck from frame %d" % at)
 
 
-## In the air the shove draws him 30 px on, once until he lands; from 55 px out, where no hand reaches (33 px does), to the ledge.
+## In the air the shove draws him 80 px on (the old move did about twice that), once until he lands; from 55 px out, where no hand reaches (33 px does), to the ledge.
 func test_the_ghosts_draw_him_on_in_the_air() -> void:
 	var sim := _sim()
 	var f: Fighter = sim.fighters[0]
@@ -214,7 +214,8 @@ func test_the_ghosts_draw_him_on_in_the_air() -> void:
 	_step(sim, _in(SP, 127))
 	assert_eq(f.move, _id(sim, "sspecial"))
 	_step(sim, N, 56)
-	assert_eq([f.state, f.x], [S.AIR, 230 * SUB])
+	assert_eq(f.state, S.AIR)
+	assert_between(f.x, 275 * SUB, 285 * SUB)
 	_step(sim, _in(SP, 127))
 	assert_eq(f.state, S.AIR, "not a second time")
 	sim = _sim()
@@ -289,36 +290,6 @@ func test_the_staff_lifts_him() -> void:
 				held.append(k)
 				break
 	assert_gt(held[1], held[0] + 15, "held, he comes down later")
-
-
-## Empty Sleeve: a thrown axe goes in and comes out harder; a blow is only slapped away, a hard one knocks it out of him.
-func test_his_sleeve_takes_a_thrown_axe_and_gives_it_back() -> void:
-	var sim := _sim(200, 320, "", "chief")
-	var f: Fighter = sim.fighters[0]
-	var g: Fighter = sim.fighters[1]
-	_step(sim, N, 1, _in(SP))
-	var took := false
-	for k in 120:
-		var near: bool = g.shot != 0 and absi(g.shot_x - f.x) < 70 * SUB
-		_step(sim, _in(SP, 0, 127) if near and f.state != S.SPECIAL else N)
-		if f.sleeve > 0:
-			took = true
-			break
-	assert_true(took)
-	assert_eq(f.percent, 0)
-	_step(sim, N, 60)
-	g.state = S.IDLE
-	g.x = 290 * SUB
-	_step(sim, _in(SP, 0, 127))
-	assert_eq(f.move, _id(sim, "bow"))
-	var hits := _of(_step(sim, N, 45), "hit")
-	assert_eq([hits.size(), f.sleeve], [1, 0])
-	assert_gt(int(g.percent), 6000)
-	sim = _sim(200, 222)
-	f = sim.fighters[0]
-	f._start_special(_id(sim, "dspecial"))
-	assert_eq(_of(_step(sim, N, 30), "hit").size(), 1, "a body in front of it is slapped")
-	assert_eq(f.sleeve, 0)
 
 
 ## A late flick back turns the palm round, with breaths kept or without.

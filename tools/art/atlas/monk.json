@@ -73,24 +73,6 @@
   ],
   "su_ledge": [
    "ledge_catch"
-  ],
-  "sd_air": [
-   "dspecial_air"
-  ],
-  "ss_land": [
-   "gate_land"
-  ],
-  "ss_short": [
-   "short"
-  ],
-  "ss_air": [
-   "airkick"
-  ],
-  "sd_full": [
-   "pocket"
-  ],
-  "sd_bow": [
-   "bow"
   ]
  },
  "_stand_in": "moves not drawn yet: [their length, drawings of finished moves]. Each stops counting as soon as moves.txt has the move",
@@ -388,50 +370,6 @@
    "grab[3:4]",
    "nair[15:16]"
   ],
-  "ss_run": [
-   7,
-   "run[1:4]"
-  ],
-  "ss_plant": [
-   3,
-   "jumpsquat"
-  ],
-  "ss_vault": [
-   7,
-   "usmash[5:8]"
-  ],
-  "ss_kick": [
-   4,
-   "su_top[1:3]"
-  ],
-  "ss_land": [
-   25,
-   "land"
-  ],
-  "ss_short": [
-   12,
-   "dash_attack[4:5]"
-  ],
-  "ss_stand": [
-   14,
-   "utilt[4:4]"
-  ],
-  "ss_off": [
-   16,
-   "jump[2:3]",
-   "land[1:3]"
-  ],
-  "ss_shield": [
-   18,
-   "jump"
-  ],
-  "ss_air": [
-   46,
-   "jumpsquat",
-   "jump[1:2]",
-   "dash_attack[4:5]",
-   "fall"
-  ],
   "su_aentry": [
    8,
    "su_entry"
@@ -453,42 +391,31 @@
   "su_land": [
    20,
    "land"
-  ],
-  "sd_in": [
-   8,
-   "jab1[1:2]"
-  ],
-  "sd_sweep": [
-   7,
-   "grab[2:3]"
-  ],
-  "sd_fold": [
-   24,
-   "grab[4:6]"
-  ],
-  "sd_full": [
-   24,
-   "grab[4:6]"
-  ],
-  "sd_slap": [
-   29,
-   "grab[3:6]"
-  ],
-  "sd_bow": [
-   33,
-   "crouch[1:3]",
-   "land[2:4]"
-  ],
-  "sd_air": [
-   39,
-   "nair[1:2]",
-   "grab[3:4]",
-   "nair[13:16]"
   ]
  },
  "pins": {
-  "sspecial": {"2": 5, "3": 13, "4": 15, "5": 26, "6": 30, "7": 41, "8": 46, "9": 51, "len": 56},
-  "sspecial_air": {"2": 4, "3": 8, "4": 13, "5": 15, "6": 30, "7": 41, "8": 46, "9": 51, "len": 56},
+  "sspecial": {
+   "2": 5,
+   "3": 13,
+   "4": 15,
+   "5": 26,
+   "6": 30,
+   "7": 41,
+   "8": 46,
+   "9": 51,
+   "len": 56
+  },
+  "sspecial_air": {
+   "2": 4,
+   "3": 8,
+   "4": 13,
+   "5": 15,
+   "6": 30,
+   "7": 41,
+   "8": 46,
+   "9": 51,
+   "len": 56
+  },
   "ledge_roll": {
    "len": 45
   },
@@ -561,11 +488,12 @@
    "sn_sink[4:4]",
    "sn_air"
   ],
-  "sspecial": ["sn_palm[1:4]", "sn_palm[4:8]"],
-  "sspecial_air": ["sn_air"],
-  "stand": [
-   "ss_stand",
-   "ss_off"
+  "sspecial": [
+   "sn_palm[1:4]",
+   "sn_palm[4:8]"
+  ],
+  "sspecial_air": [
+   "sn_air"
   ],
   "uspecial": [
    "su_entry",
@@ -588,30 +516,11 @@
   ],
   "helpless": [
    "fall"
-  ],
-  "dspecial": [
-   "sd_in",
-   "sd_sweep",
-   "sd_fold"
-  ],
-  "dspecial_hit": [
-   "sd_in",
-   "sd_slap[3:7]"
   ]
  },
  "lift": {},
  "_caps_by_hand": "the staff's ends in drawings whose row has no caps line in points.txt yet, read off the cut drawings: a caps line there wins",
  "caps_by_hand": {
-  "bair_03": {
-   "rear": [
-    59,
-    499
-   ],
-   "front": [
-    465,
-    499
-   ]
-  },
   "uair_02": {
    "rear": [
     167,
@@ -822,8 +731,26 @@
     310
    ]
   },
-  "su_alift_01": {"rear": [215, 114], "front": [531, 237]},
-  "su_alift_02": {"rear": [222, 82], "front": [559, 227]},
+  "su_alift_01": {
+   "rear": [
+    215,
+    114
+   ],
+   "front": [
+    531,
+    237
+   ]
+  },
+  "su_alift_02": {
+   "rear": [
+    222,
+    82
+   ],
+   "front": [
+    559,
+    227
+   ]
+  },
   "su_lift_04": {
    "rear": [
     215,

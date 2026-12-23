@@ -153,7 +153,7 @@ func test_the_others_answer_his_specials() -> void:
 	for foe: String in ["gladiator", "knight", "ronin", "chief"]:
 		var hit := 0
 		for seed_value in range(1, 21):
-			var sim := _pair(["chief", foe], 150, seed_value)
+			var sim := _pair(["chief", foe], 100, seed_value)  # each CPU has a distance at which every axe finds its run's stop
 			for n in 60:
 				sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SPECIAL, 0, 0) if n < 26 else N, Bot.think(sim, 1, FIGHT, 9)]))
 				for e in sim.events:
@@ -183,5 +183,5 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[2410, 44429, 51200, 72255, 1, 84480, 19456, 0, 0], [1989, 60246, 51200, 49185, 1, 84480, 19456, 0, 0],
-		[1655, 32482, 51200, 79277, 1, 84480, 19456, 0, 0]])  # recorded again: attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, and a slower Knight
+	assert_eq(ends, [[2111, 79079, 31509, 110847, 1, 84480, 19456, 0, 0], [1384, 38043, 51200, 32367, 1, 84480, 19456, 0, 0],
+		[2631, 81365, 51200, 103177, 1, 84480, 19456, 0, 0]])  # recorded again: attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks

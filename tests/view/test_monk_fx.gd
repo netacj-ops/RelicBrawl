@@ -14,16 +14,15 @@ func _hit_with(move: String, kb: int) -> void:
 		kb = kb, damage = 120, angle = 4000, hitlag = 8, tags = PackedStringArray()}] as Array[Dictionary], game.sim.fighters, game.sim.frame)
 
 
-func test_the_staff_is_wood_the_hand_is_a_hand_and_the_axe_is_an_axe() -> void:
+func test_the_staff_is_wood_and_the_hand_is_a_hand() -> void:
 	for row: Array in [["fsmash", 200, "mat_wood", "mark_wood"], ["ftilt", 60, "mat_wood", "mark_wood"], ["palm", 200, "hit_light", "mark_dull"],
-			["sspecial", 200, "hit_light", "mark_dull"], ["gift", 60, "mat_steel", "mark_flint"]]:
+			["sspecial", 200, "hit_light", "mark_dull"], ["dspecial", 60, "hit_light", "mark_dull"]]:
 		_hit_with(row[0], row[1])
 		assert_true(_slots().has(row[2]), "%s: %s" % [row[0], _slots()])
 		assert_true(_kinds().any(func(k: String) -> bool: return k.begins_with(row[3])), "%s: %s" % [row[0], _kinds()])
 		assert_eq(_slots().has("wood_crack"), row[0] == "fsmash", row[0] + ": only a strong blow of wood cracks")
-		if row[0] != "gift":
-			assert_false(_slots().any(func(s: String) -> bool: return s in ["mat_steel", "metal_tick", "metal_ring"]), row[0] + ": no steel")
-			assert_false(_kinds().any(func(k: String) -> bool: return k.begins_with("spray_")), row[0] + ": no sparks")
+		assert_false(_slots().any(func(s: String) -> bool: return s in ["mat_steel", "metal_tick", "metal_ring"]), row[0] + ": no steel")
+		assert_false(_kinds().any(func(k: String) -> bool: return k.begins_with("spray_")), row[0] + ": no sparks")
 
 
 func test_his_staff_against_a_blade_and_his_grab_are_not_mail() -> void:

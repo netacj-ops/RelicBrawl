@@ -7,7 +7,7 @@ const Fixture := preload("res://tests/core/combat_fixture.gd")
 
 func test_default_tuning_equals_todays_constants() -> void:
 	var t := Tuning.new()
-	assert_eq(Tuning.KEYS.size(), 101, "the 101 keys of MVP §3.3")
+	assert_eq(Tuning.KEYS.size(), 104, "the 104 keys of MVP §3.3")
 	var constants: Dictionary = (load("res://core/fighter.gd") as Script).get_script_constant_map()
 	var seen := {}
 	var swapped := 0

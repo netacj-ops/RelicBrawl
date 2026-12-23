@@ -1082,7 +1082,7 @@ func _show_fighters() -> void:
 				props[i].queue_free()
 				props[i] = null
 		if props[i] == null:  # looked at each match: the Shaolin's hang on who else is in it (null for most, at no cost)
-			props[i] = FighterProps.make(frames[i], sim.fighter_names)
+			props[i] = FighterProps.make(frames[i])
 			if props[i] != null:
 				props[i].set_light(StageView.info(stage_id).get("light", {}))
 				add_child(props[i])
@@ -1134,6 +1134,8 @@ func _warm_up() -> void:
 	bubble.shader = BUBBLE
 	bubble.set_shader_parameter("px", 1.0)  # a bubble 1 art px across draws nothing
 	Transition.prime(hud, bubble)
+	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
+		Transition.prime(hud, Aura.warm())
 
 
 ## What is left of the _warming fighters' art, in one block.
@@ -1914,6 +1916,7 @@ func _place(i: int) -> void:
 				effects.mist(i, f, sim.frame, (props[i].back.position.x - pos.x) * f.facing / VIEW_SCALE)
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player

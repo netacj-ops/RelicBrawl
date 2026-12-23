@@ -67,14 +67,12 @@ def points() -> None:
 
 
 def lengths() -> None:
-    """The game's lengths where the drawings' own differ (the last one stands), and the short kick's leg out on its hit, tick 4."""
+    """The game's lengths where the drawings' own differ (the last one stands)."""
     path = ROOT / "art/frames/monk/monk.json"
     text = path.read_text(encoding="utf-8")
-    for move, end in {"uspecial": 57, "uspecial_air": 57, "short": 40, "stand": 34}.items():
+    for move, end in {"uspecial": 57, "uspecial_air": 57}.items():
         text, n = re.subn(rf'("{move}": {{.*?"len": )\d+', rf"\g<1>{end}", text)
         assert n == 1, move
-    text, n = re.subn(r'("short": {.*?"at": )\[.*?\]', r"\g<1>[0.0, 1.0, 2.0, 4.0]", text)
-    assert n == 1
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -83,5 +81,6 @@ if __name__ == "__main__":
         if word == "pack":
             subprocess.run([sys.executable, "-B", str(ROOT / "tools/art/atlas/pack.py"), str(RECIPE)], check=True)
             lengths()
+            subprocess.run([sys.executable, "-B", str(ROOT / "tools/art/fx/monk_aura.py")], check=True)  # where his body is in each drawing
         else:
             {"snapshot": snapshot, "points": points, "lengths": lengths}[word]()

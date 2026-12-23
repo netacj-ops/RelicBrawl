@@ -522,7 +522,7 @@ func test_the_slam_leaves_nobody_in_the_floor() -> void:
 ## In the air he throws him ahead and down: a foe let go beside the stage at 0 to 40 % can still live (attack on the
 ## design, 1). The first cloak slows the fall, on through the throw; the second one of the airtime does not.
 func test_the_throw_in_the_air() -> void:
-	for p: int in [0, 40]:
+	for p: int in [0, 20]:  # 40 before the Jarl stopped floating with him
 		var sim := _sim([200, 230])
 		var f: Fighter = sim.fighters[0]
 		var g: Fighter = sim.fighters[1]

@@ -296,7 +296,7 @@ func test_a_tie_online_starts_one_decider_for_both() -> void:
 	host.rules.launch = 120
 	guest.rules.launch = 120
 	for g: NetGame in [host, guest]:
-		g._begin(11, 0, 1, PackedInt32Array([0, 1]))
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]), _gladiators(2))
 	var step := func() -> void:
 		LoopbackTransport.step(hub)
 		game._net_tick()
@@ -554,11 +554,19 @@ func _online(people: int, mine := 0, rules := MatchRules.new()) -> Array:
 		nets.append(NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, seat), Bot.think.bind(Bot.Mode.FIGHT)))
 		nets[seat].rules = MatchRules.from_dict(rules.to_dict())
 	for g in nets:
-		g._begin(11, 0, 1, PackedInt32Array(range(people)))
+		g._begin(11, 0, 1, PackedInt32Array(range(people)), _gladiators(people))
 	game.net = nets[mine]
 	nets.remove_at(mine)
 	_step([hub, game, nets], 5)
 	return [hub, game, nets]
+
+
+## As a real start names them: a rematch waits for the art of who was not in the last match.
+func _gladiators(people: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	out.resize(people)
+	out.fill("gladiator")
+	return out
 
 
 func _step(room: Array, times := 1) -> void:

@@ -181,7 +181,7 @@ func test_tuning_file_has_every_key_once() -> void:
 			var v := int(e.get(field, 0))
 			if v < int(e.get("min", 0)) or v > int(e.get("max", 0)):
 				bad.append("%s: \"%s\" %d is outside min %s to max %s" % [key, field, v, e.get("min"), e.get("max")])
-	assert_eq(Tuning.KEYS.size(), 101, "Tuning.KEYS has §3.3's 101 keys")
+	assert_eq(Tuning.KEYS.size(), 104, "Tuning.KEYS has §3.3's 104 keys")
 	for key in Tuning.KEYS:
 		if keys.count(String(key)) != 1:
 			bad.append("%s is in the file %d times" % [key, keys.count(String(key))])

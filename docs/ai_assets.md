@@ -2279,6 +2279,8 @@ Their weather and mist are **not** AI art: pixelfx frames (MIT; petals, snow, ra
 
 His Golden Ghosts (side special, `art/fx/monk/sspecial.png`): **AI art**, four drawings (`redesigns/shaolin/chi/cut/ghost_1.png` to `ghost_4.png`, outside the repo) from Adobe Firefly with Google's Nano Banana 2, 1K, 0 credits, 22 December; cut and coloured by script, laid together by `tools/art/fx/monk_ghosts.py`. The owner on the clip: "looks good".
 
+His back air kick (10 pictures, twelve drawings), his slide, its kick and the dive (13 pictures) and the light strips of his Chi Aura (`art/fx/monk/aura.png`): **AI art**, all from Adobe Firefly with Google's Nano Banana 2, 1K, 0 credits, 22 December; raw pictures and prompts outside the repo in `redesigns/shaolin` (raw/BK3 to BK20, raw/DS1 to DS6, chi/raw/strips.png). Cut by script, packed by `tools/art/atlas/monk_pack.py`; the aura's edge and shine are drawn by a shader. The owner on the clips: "Yes, the monk back kick is good.", "Yes, like that".
+
 ## Attack effect layers and the Quay's gusts (2026-12-22)
 
 `art/fx/layers/` (`B2` blood, `S2`, `S3`, `S4` sparks, `T1` to `T3` torn air behind a launch, `E01` the Jarl's pound, `E02` the Knight's smash). **AI art**: drawn in Adobe Firefly with Google's Nano Banana 2.1 by the supervisor's workers, 0 credits; orders, prompts and raw pictures in `D:/RelicBrawl-work/redesigns/fx/` (outside the repo), cut there and copied in by `tools/art/fx/layers/take.py`. The owner approved them from clips. `S4` is in the folder but switched off (`content/fx_layers.json`).

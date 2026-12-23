@@ -255,10 +255,10 @@ func test_the_sim_is_the_same_with_and_without_the_camera() -> void:
 	add_child_autofree(game)  # on the menu: the engine's frames step nothing
 	game.count = 2
 	game.lives_arg = 3
-	game.seed_value = 16  # a fight with a KO at frame 2018
+	game.seed_value = 28  # a fight with a KO at frame 1586
 	game._set_stage("swamp")  # the usual layout, as before the painted-lip floors: its bots' fight reaches a KO in time
 	game._restart()
-	var bare := Sim.new(2, 16, 3, game.tuning, game.moves, PackedStringArray(), game.stage_id)  # the game's stage and its floor
+	var bare := Sim.new(2, 28, 3, game.tuning, game.moves, game.sim.fighter_names, game.stage_id)  # the game's stage and its floor
 	bare.start_left = Sim.START_COUNT  # as the game's match start
 	var same := true
 	var kos := 0

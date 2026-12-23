@@ -28,6 +28,8 @@ var _folder := ""
 static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second player of a fighter loads no file
 static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
+var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
+var bright := 0.0  # 0 to 1: how bright the map is, by its light: the aura is a touch clearer there
 var body: Sprite2D = self  # draws his frame: this node, or a child at `zoom` when he has sheets
 var _zoom := 1.0
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
@@ -211,6 +213,7 @@ static func _undo(v: float) -> float:
 ## For the fight only: the fighter select and the move viewer leave him nearest, with no material.
 ## Keys left out keep the shader's defaults, which light nothing. The slash arcs, a child, stay unlit like the effects.
 func set_light(light: Dictionary) -> void:
+	bright = smoothstep(0.4, 0.7, Color(String(light.get("ambient", "#000000"))).get_luminance())
 	# The shader also keeps his pixels even under the camera's zoom (it samples sharp bilinear), so he keeps it unlit too,
 	# with its neutral defaults, and is filtered linearly; at 1x it draws exactly as nearest did.
 	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

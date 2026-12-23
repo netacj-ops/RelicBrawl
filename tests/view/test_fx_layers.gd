@@ -453,7 +453,7 @@ func test_rollbacks_never_double_a_layer_or_leave_one_behind() -> void:
 	var peers: Array[Rollback] = []
 	var nets: Array[LoopbackTransport] = []
 	for p in 2:
-		peers.append(Rollback.new(Sim.new(2, 5, 3, Tuning.new(), null, names), p, 1))
+		peers.append(Rollback.new(Sim.new(2, 8, 3, Tuning.new(), null, names), p, 1))
 		peers[p].bot = Bot.think.bind(Bot.Mode.FIGHT)
 		nets.append(LoopbackTransport.new(hub, p))
 	var gone := {}

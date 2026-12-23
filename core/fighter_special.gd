@@ -115,6 +115,11 @@ func _special(stage: Stage) -> void:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
 				return
+	if hit_mask & HIT_PLAYERS != 0:
+		var go: int = mv.on_hit if hit_mask & LANDED != 0 else mv.on_block
+		if go >= 0:
+			_start_special(go)
+			return
 	if state_frame == mv.shot_at and charge >= mv.shot_held:
 		shot = mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
@@ -270,7 +275,7 @@ func _special_path(mv: Moves.Move) -> void:
 	if state_frame <= mv.stone_to:
 		_step_up(mv)
 		return
-	if delay == 1 and ground < 0 and vy > mv.slow_fall:
+	if delay == 1 and ground < 0 and vy > mv.slow_fall and (mv.carry == Moves.NONE or state_frame <= mv.carry.y):  # one who holds a foe: only as long
 		vy = mv.slow_fall
 	for k in mv.movement.size():
 		var m: Vector3i = mv.movement[k]

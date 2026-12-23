@@ -32,21 +32,19 @@ SWINGS = {
     "dsmash": (HEAVY, ["5f 6f", "~6r 7r 8=0,-24 9f", "9f 10f 11f 12f"]),
     "nair": (LIGHT, ["3f 4f 5r 6r", "~3r 4r 5f 6f", "7f 8f 9f 10f", "~7r 8r 9r 10r", "11f 12f 13f 14f", "15f 16f 17f"]),
     "fair": (HEAVY, ["4f 5f 6f"]),
-    "bair": (HEAVY, ["1=-30,-52 2r 3r"]),
+    "bair": (HEAVY, ["4=-52,-20 5=-54,-48"]),  # his foot
     "uair": (LIGHT, ["2f 3f 4f", "2r 3r 4r"]),
     "dair": (HEAVY, ["4f 5f 6f"]),
     "getup_attack": (LIGHT, ["4=0,-80 5=45,-45", "6=0,-80 7=-42,-45"]),  # his feet
     "ftilt2": (LIGHT, ["2r 3f 4f 5f 6f", "6f 7f"]),
-    "airkick": (HEAVY, ["t13=35,-34 t17=47,-49"]),  # his foot
     "throw_b": (LIGHT, ["t11=-3,-110 t13=-55,-88 t16=-73,-25"]),
     "throw_u": (LIGHT, ["t12=44,-45 t13=50,-74 t18=43,-105"]),
     "throw_d": (LIGHT, ["t13=32,-82 t17=72,-2"]),
     "uspecial": (LIGHT, ["fan"]), "uspecial_air": (LIGHT, ["fan"]), "uspecial_hold": (LIGHT, ["fan"]),  # fan()
 }
-FAINT = {  # half as strong, as the Warchief's touch: his bare hand and his sleeve
+FAINT = {  # half as strong, as the Warchief's touch: his bare hand
     "nspecial": ["t8=11,-64 t12=34,-60"], "nspecial_full": ["t8=11,-64 t12=34,-60"], "nspecial_air": ["t7=22,-53 t12=37,-67"],
-    "dspecial_hit": ["t5=42,-42 t8=75,-65"], "bow": ["t3=22,-55 t10=75,-68"],
-    "short": ["t2=20,-30 t4=35,-8"], "ledge_attack": ["t17=45,-24 t20=80,-14"],
+    "ledge_attack": ["t17=45,-24 t20=80,-14"],
     "grab": ["t0=20,-45 t3=45,-63"], "grab_dash": ["t3=38,-22 t7=52,-60"], "grab_pivot": ["t5=25,-40 t7=44,-60"],
     "double_jump": ["~t0=43,-16 t5=40,-37 t8=43,-44 t12=41,-55", "~t0=-47,-16 t5=-45,-37 t8=-42,-44 t12=-42,-55"],
 }

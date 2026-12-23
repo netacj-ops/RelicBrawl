@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkbhxvi2cduag"
-path="res://.godot/imported/short.png-5f63e1753341267deb8fd38742944954.ctex"
+uid="uid://bp6lba3ilnvfw"
+path="res://.godot/imported/aura.png-31d02190bfe3d1f84e2e93a24c0bdb72.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/monk/short.png"
-dest_files=["res://.godot/imported/short.png-5f63e1753341267deb8fd38742944954.ctex"]
+source_file="res://art/fx/monk/aura.png"
+dest_files=["res://.godot/imported/aura.png-31d02190bfe3d1f84e2e93a24c0bdb72.ctex"]
 
 [params]
 

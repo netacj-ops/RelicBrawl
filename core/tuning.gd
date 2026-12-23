@@ -16,7 +16,7 @@ const KEYS: Array[StringName] = [
 	&"gravity", &"fall_max", &"fast_fall", &"air_speed", &"air_accel_base", &"air_accel_add", &"air_friction",
 	&"fall_through_stick",
 	&"ledge_stick", &"ledge_jump_lockout",
-	&"weight", &"size",
+	&"weight", &"size", &"aura_from", &"aura_launch",
 	&"push_speed", &"push_front", &"push_back", &"push_weight", &"push_off_edge", &"push_air",
 	&"buffer", &"smash_window_side", &"smash_window_updown", &"fsmash_stick",
 	&"launch_rate", &"launch_speed", &"launch_decay", &"hitstun_factor", &"tumble_frames", &"hitlag_scale", &"di_max",
@@ -35,7 +35,7 @@ const KEYS: Array[StringName] = [
 
 # Hard limits (MVP §3.3): kept whatever the file says, because breaking them breaks the sim, not just the feel.
 const MAY_BE_NEGATIVE: Array[StringName] = [&"blast_left", &"blast_top"]
-const AT_LEAST_ONE: Array[StringName] = [&"charge_max", &"weight", &"size", &"push_weight", &"shield_max", &"jumpsquat_frames",
+const AT_LEAST_ONE: Array[StringName] = [&"charge_max", &"weight", &"size", &"aura_launch", &"push_weight", &"shield_max", &"jumpsquat_frames",
 	&"landing_frames", &"heavy_landing_frames", &"dash_frames", &"turn_frames", &"getup_frames", &"down_frames",
 	&"lock_frames", &"airdodge_frames", &"airdodge_dir_frames", &"airdodge_up_frames", &"airdodge_down_frames",
 	&"airdodge_land_lag", &"airdodge_dir_land_lag", &"airdodge_dir_land_lag_max"]
@@ -89,6 +89,8 @@ var ledge_jump_lockout: int = 0
 # Body
 var weight: int = 100
 var size: int = 100  # percent: how big the body is that can be hit (Fighter.hurtboxes)
+var aura_from: int = 0  # %: from this damage on he has his aura (Combat.aura); 0 = he has none
+var aura_launch: int = 200  # percent: the knockback he then deals and takes
 # Body push (MVP §5 step 2b): fighters block and shove each other
 var push_speed: int = 375  # Ultimate's 0.7 u: how fast an overlap closes; 0 = no body push at all
 var push_front: int = 8  # px from his feet to the end of his push body, the way he faces ...
