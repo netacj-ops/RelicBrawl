@@ -19,10 +19,12 @@ const FLIP_NAMES: PackedStringArray = ["F", "B", "POS"]  # in Flip order
 enum Kind { JAB, TILT, DASH, SMASH, AERIAL, GETUP, SPECIAL }
 enum Branch { ATTACK, SHIELD, GRAB, END }
 enum Aim { STRAIGHT, UP, DOWN }  # Fighter.aim
+enum Way { AHEAD, BACK, UP, DOWN }  # Move.throws
 enum Flip { F, B, POS }
 
 const NAME_KINDS: Array[int] = [Kind.JAB, Kind.JAB, Kind.JAB, Kind.TILT, Kind.TILT, Kind.TILT, Kind.DASH, Kind.SMASH,
 	Kind.SMASH, Kind.SMASH, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.AERIAL, Kind.GETUP]  # by id
+const WAY_NAMES: PackedStringArray = ["ahead", "back", "up", "down"]  # in Way order
 const PLACE_NAMES: PackedStringArray = ["ground", "air"]  # "in": where an entry counts
 const AIM_NAMES: PackedStringArray = ["straight", "up", "down"]  # in Aim order
 const BRANCH_NAMES: PackedStringArray = ["attack", "shield", "grab", "end"]  # in Branch order
@@ -109,6 +111,11 @@ class Move:
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
+	var burst := -1              # a shot that falls, bounces and rolls (Sim._roll_bomb): it goes off as this one, touched or at the end of its life
+	var bomb := PackedInt32Array()        # [fall, keep_up, keep_along, hops, slow, r]: sub-px a frame it falls faster; % of its speeds a bounce keeps;
+	var throws: Array[Vector2i] = []      # bounces before it rolls; what the roll loses a frame; px. And its speeds, sub-px, by Way: the stick's as he lets go
+	var any_way := false         # its movement "along" goes the stick's way, any of them, read once on the first frame of it
+	var gone := NONE             # specials: there is nothing to see of him on these frames
 	var throw_at := -1           # specials: its movement "along" goes one way, throw_angle degrees up, set on this frame, the first of it;
 	var throw_angle := 0         # until then a floor under him does not end the move
 	var throw_steer := false     # the tuning switch "steer": the stick tilts it, from throw_low to throw_high
@@ -267,7 +274,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -553,7 +560,7 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 
 ## The parts a special may have: branches, a counter, a thrown weapon, a throw of himself, a climb.
 static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStringArray, all: PackedStringArray) -> void:
-	for part: String in ["branch", "counter", "shot", "throw"]:
+	for part: String in ["branch", "counter", "shot", "throw", "bomb"]:
 		if d.has(part) and typeof(d[part]) != TYPE_DICTIONARY:
 			errors.append("%s: \"%s\" is not written as { ... }." % [at, part])
 			return
@@ -584,6 +591,21 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
+	if d.has("bomb"):
+		var b: Dictionary = d["bomb"]
+		mv.burst = _special_id(b, "burst", at + ", bomb", errors, all)
+		for field: Array in [["fall", 1, 400], ["keep_up", 0, 100], ["keep_along", 0, 100], ["hops", 0, 20], ["slow", 0, 400], ["r", 1, 20]]:
+			mv.bomb.append(_num(b, field[0], field[1], field[2], at + ", bomb", errors))
+		for way in WAY_NAMES:
+			var v: Variant = b.get(way)
+			if typeof(v) != TYPE_ARRAY or v.size() != 2:
+				errors.append("%s, bomb: \"%s\" must be [vx, vy]." % [at, way])
+			else:
+				mv.throws.append(Vector2i(clampi(int(v[0]), -2000, 2000), clampi(int(v[1]), -2000, 2000)))
+	mv.gone = _window(d, "gone", mv.len, at, errors)
+	mv.any_way = d.get("any_way", false) == true
+	if mv.any_way and not mv.along.any(func(v: int) -> bool: return v > 0):
+		errors.append("%s: \"any_way\" needs a movement \"along\"." % at)
 	if d.has("throw"):
 		var t: Dictionary = d["throw"]
 		var flight: int = mv.along.find_custom(func(v: int) -> bool: return v > 0)

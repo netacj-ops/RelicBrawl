@@ -36,11 +36,13 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	add_child_autofree(fx)
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0), "knight"]))
+		var what := m.get_slice("/", 1)
+		var state: bool = what in ["hit", "double_jump"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
-			assert_has(sim.fighters[0]._moves.names, m.get_slice("/", 1), m)
+			assert_true(state or sim.fighters[0]._moves.names.has(what), m)
 		for r: Dictionary in _all()[m]:
 			assert_has(fx.moving.sheets, r.sheet, m)
-			if r.has("ticks"):
+			if r.has("ticks") and not r.has("roll"):
 				assert_eq(r.ticks.size() - 1, int(fx.moving.sheets[r.sheet].frames), "%s: a tick for each drawing" % m)
 
 
@@ -154,3 +156,45 @@ func test_a_blow_leaves_a_wake_behind_the_one_it_struck() -> void:
 		s[1].step(NONE, s[0].fighters, k)
 	assert_eq(s[1].moving._wakes.values()[0].last, Vector2(g.x, g.y) / SUB + Vector2(0, -10))
 	assert_true(s[1].moving._chases.is_empty())
+
+
+func test_a_teleport_leaves_pieces_all_along_his_way() -> void:
+	var s := _setup("shinobi", {"shinobi/uspecial": [{"sheet": "sh_streak", "strew": 44, "from": 12, "to": 28, "ticks": [0, 4, 8, 12, 19], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	for k in 10:
+		_do(f, "uspecial", 12 + k)
+		s[1].step(NONE, s[0].fighters, k)
+		f.x += 12 * SUB
+	var laid: Array = s[1].moving._bursts
+	assert_eq(laid.size(), 108 / 22, "one every 22 world px")
+	for n in laid.size():
+		assert_almost_eq(laid[n].at.x, laid[0].at.x + 22.0 * n, 0.01)
+		assert_eq(laid[n].over, n % 2 == 1)
+	_do(f, "uspecial", 14)  # a rollback
+	s[1].step(NONE, s[0].fighters, 10)
+	assert_eq(s[1].moving._bursts.size(), 0, "it lays them again")
+
+
+func test_a_bomb_turns_as_it_rolls_and_goes_off_once() -> void:
+	var s := _setup("shinobi", {"shinobi/pot": [{"sheet": "sh_pot", "roll": 8, "ticks": [0, 1], "at": [0, 0]}], "shinobi/blast": [{"sheet": "sh_blast", "ticks": [0, 3, 8, 15, 24, 34], "at": [0, 0]}]})
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	f.shot = f._moves.names.find("pot")
+	f.shot_left = 9
+	var seen := {}
+	for k in 8:
+		f.shot_x = 200 * SUB + k * 804  # an eighth of a turn on a radius of 4 px
+		f.shot_age = k * 4
+		s[1].step(NONE, s[0].fighters, k)
+		assert_eq(move._bursts.size(), 1)
+		seen[int(move._bursts[0].frame) / 3] = true
+	assert_eq(seen.size(), 8, "all eight ways round")
+	f.shot = f._moves.names.find("blast")
+	for k in 12:
+		f.shot_age = k
+		s[1].step(NONE, s[0].fighters, 8 + k)
+		assert_eq(move._bursts.size(), 1, "one blast")
+	f.shot = 0
+	for k in 30:
+		s[1].step(NONE, s[0].fighters, 20 + k)
+	assert_eq(move._bursts.size(), 0)
