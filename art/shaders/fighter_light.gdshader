@@ -23,6 +23,7 @@ uniform float grounded = 0.0;             // 1 while he stands on something (vie
 uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
 uniform float sunk = 0.0;                 // stuck in the floor this deep, game px: nothing of him shows under it
 uniform vec4 haze = vec4(0.0);            // far off, a KO into the distance (view/ko_show.gd): this much of the air's colour over him
+uniform float blood = 0.0;               // 1: the finishing blow's blood on his front and his weapon (view/finisher.gd)
 uniform float zoom = 0.0;                 // game px per texel; 0 = nobody set it: no shade, no contact shadow
 uniform float body_half = 22.0;           // px from the ground point to the body's side, for the shade
 uniform vec2 shadow_r = vec2(20.0, 3.5);  // the contact shadow's radii, px
@@ -68,6 +69,14 @@ void fragment() {
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
 	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point
+	if (blood > 0.0 && zoom > 0.0 && lp.x > 3.0 && lp.y < -14.0) {  // spots of 2 to 4 px, thicker out at the weapon
+		vec2 spot = floor(lp / 4.0);
+		float much = fract(sin(dot(spot, vec2(12.9898, 78.233))) * 43758.5453);
+		float edge_of = fract(sin(dot(floor(lp), vec2(39.346, 11.135))) * 24634.6345);
+		if (much > (lp.x > 24.0 ? 0.62 : 0.84) && edge_of > 0.25) {
+			c.rgb = mix(vec3(0.27, 0.02, 0.04), vec3(0.62, 0.09, 0.1), max(c.r, c.g));
+		}
+	}
 	float thick = zoom > 0.0 ? max(1.0, round(1.0 / zoom)) : 1.0;  // texels in one game px
 	if (c.a > 0.0) {
 		vec3 lum = vec3(0.299, 0.587, 0.114);

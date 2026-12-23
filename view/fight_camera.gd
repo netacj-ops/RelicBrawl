@@ -51,6 +51,8 @@ func follow(sim: Sim) -> void:
 		home = Rect2()
 	var look := finish_shown(sim, confirmed)
 	dim = move_toward(dim, FINISH_DIM if look else 0.0, FINISH_DIM / (DIM_IN if look else DIM_OUT) + 0.0001)  # a hair over: float sums land on 0 on time
+	if show != null:
+		dim = maxf(dim, show.dark(sim))
 	if finishing(sim, confirmed):  # both fighters are still, so the close-up cuts no one off
 		if _finish_seen != sim.finish_frame:
 			_finish_seen = sim.finish_frame
@@ -63,7 +65,7 @@ func follow(sim: Sim) -> void:
 		view = Rect2(_finish_from.position.lerp(to.position, k), _finish_from.size.lerp(to.size, k))
 		return
 	var goal := framing(sim)
-	var rate: float = FINISH_OUT if look else FOLLOW
+	var rate: float = FINISH_OUT if look else FOLLOW * 2.0 if show != null and show.middle() != Vector2.INF else FOLLOW
 	view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
 	var held := view
 	for i in sim.fighters.size():
@@ -169,6 +171,8 @@ func framing(sim: Sim) -> Rect2:
 		return Rect2((show.middle() - size / 2.0).clamp(span.position, span.end - size), size)
 	if show != null and show.middle() != Vector2.INF:
 		box = Rect2(show.middle() + ROOM.position, ROOM.size)
+		for at: Vector2 in show.pieces():
+			box = box.expand(at)
 	for i in sim.fighters.size():
 		if _shown(sim, i) and not (show != null and show.has(i)):
 			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)

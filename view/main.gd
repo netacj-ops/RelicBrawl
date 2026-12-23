@@ -1310,7 +1310,7 @@ func _show_results() -> void:
 					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
 		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
-	if won and results == null and (sim.frame - _won_at >= RESULTS_AT or _skip):
+	if won and results == null and (sim.frame - _won_at >= RESULTS_AT + finisher.wait(_won_at) or _skip):
 		if decider and (net != null or not _screen_open()):  # online the match runs on under F8's screen, and the others wait
 			_start_decider()
 		elif not decider and not _screen_open():
@@ -1568,8 +1568,13 @@ func _pads_of(i: int) -> Array:
 ## not snap 2D to whole px: either would make the layers judder a px against the zoomed world as the view pans.
 func _look(shake := Vector2.ZERO) -> void:
 	var t: Transform2D = camera.transform()
-	scale = t.get_scale() / VIEW_SCALE
-	position = t.origin + shake
+	var lean: float = finisher.tilt(sim)
+	var fill: float = 1.0 + absf(lean) * 1.9  # the leaning picture still covers the screen's corners
+	var mid := FightCamera.VIEW / 2.0
+	shake += finisher.jerk(sim) * t.get_scale()
+	scale = t.get_scale() / VIEW_SCALE * fill
+	rotation = lean
+	position = mid + ((t.origin - mid) * fill).rotated(lean) + shake
 	stage.look(Rect2(camera.view.position * VIEW_SCALE, camera.view.size * VIEW_SCALE))
 	stage.modulate = Color.WHITE.lerp(Tempest.INK, camera.dim)  # the finish's dim (decision 26)
 	birds.modulate = stage.modulate
@@ -1966,7 +1971,7 @@ func _place(i: int) -> void:
 		deep = float(CARRY.stuck.get(_who(i), {}).get("sink", 0.0))
 		pos += Vector2(0.5 if _stun_was[i] - f.stun > 10 else 0.0, deep)  # each press shakes him a px
 	_stun_was[i] = f.stun
-	pos *= VIEW_SCALE
+	pos = pos * VIEW_SCALE + finisher.tremble(i)
 	if _drawn(i, anim) and frames[i].anims[anim].has("corner"):
 		pos = _at_corner(f, frames[i].anims[anim].corner, float(a[1]), pos)
 	if a[3]:
@@ -1989,6 +1994,7 @@ func _place(i: int) -> void:
 				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
 		drawn.set_sunk(deep * VIEW_SCALE)
+		drawn.set_blood(finisher.stained(i))
 	else:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)

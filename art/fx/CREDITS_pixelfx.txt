@@ -1,6 +1,7 @@
 These frames were rendered with pixelfx, code-driven pixel-art effects by Patch.
   https://github.com/patch-gg/pixelfx  (version 0.3.1, commit 5294518ce7c72e48b6100a744596e0acf57f2826)
   effect impacts/hit-spark (Hit spark), options {"palette": ["#6e1a1a", "#d2462a", "#f5a03c", "#ffe08a", "#ffffff"]}
+  effects water/splash, spawn/disintegrate and nature/acid-splash in dark reds: gore_fine, gore_mist, gore_crown
 
 pixelfx is MIT licensed. Its license and notice follow; keep them with these frames and credit pixelfx
 in the game's credits. (The Patch Pixel font in pixelfx's gallery is not MIT and was not used.)

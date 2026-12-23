@@ -1,6 +1,51 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_crown": {
+      "file": "gore_crown.png",
+      "cell": [
+        110,
+        33
+      ],
+      "frames": 6,
+      "ticks": 2,
+      "anchor": [
+        54,
+        27
+      ],
+      "use": "the finishing blow, the crush: thrown up all round (view/finisher.gd)",
+      "source": "pixelfx nature/acid-splash, redesigns/finisher/cut_pfx.py"
+    },
+    "gore_mist": {
+      "file": "gore_mist.png",
+      "cell": [
+        90,
+        65
+      ],
+      "frames": 11,
+      "ticks": 3,
+      "anchor": [
+        22,
+        32
+      ],
+      "use": "the finishing blow, the thin mist that drifts off, to the right (view/finisher.gd)",
+      "source": "pixelfx spawn/disintegrate, redesigns/finisher/cut_pfx.py"
+    },
+    "gore_fine": {
+      "file": "gore_fine.png",
+      "cell": [
+        103,
+        39
+      ],
+      "frames": 9,
+      "ticks": 2,
+      "anchor": [
+        55,
+        39
+      ],
+      "use": "the finishing blow, fine drops round a cut (view/finisher.gd)",
+      "source": "pixelfx water/splash, redesigns/finisher/cut_pfx.py"
+    },
     "gore_pool": {
       "file": "gore_pool.png",
       "cell": [
@@ -34,16 +79,16 @@
     "gore_spray": {
       "file": "gore_spray.png",
       "cell": [
-        72,
-        61
+        46,
+        39
       ],
-      "frames": 5,
-      "ticks": 4,
+      "frames": 4,
+      "ticks": 2,
       "anchor": [
         1,
-        30
+        19
       ],
-      "use": "the finishing blow's spray, pointing right (view/finisher.gd)",
+      "use": "the finishing blow's strands, thrown to the right off a cut (view/finisher.gd)",
       "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
     },
     "gore_drops": {

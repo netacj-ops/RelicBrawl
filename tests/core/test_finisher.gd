@@ -115,25 +115,41 @@ func test_nothing_is_faster_than_the_limits() -> void:
 				assert_lte(gone, float(Finisher.TRAVEL) * (k + 1), "%s %s travels, frame %d" % [who, mv.name, k])
 
 
-## The chunks: one bounce on the floor, then through it and gone; past the edge none.
-func test_the_chunks_bounce_once_and_fall_away() -> void:
+## The chunks: one low hop on the floor, then they lie; past the edge they fall on. The slow beat costs them no way.
+func test_the_chunks_hop_once_and_lie() -> void:
 	var sim := Sim.new(2, 5, 1, Tuning.new())
 	var floor_y: float = sim.stage.floor_y / float(SUB)
 	var show := Finisher.new()
 	show.fx = autofree(Effects.new())
-	var over := {at = Vector2(sim.stage.floor_left / SUB + 60, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, hit = false}
-	var past := {at = Vector2(sim.stage.floor_right / SUB + 20, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, hit = false}
-	show._show = {chunks = [over, past], drops = [], flown = Finisher.TRAILS}
+	show.fx.sheets = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/fx.json")).fx
+	var over := {at = Vector2(sim.stage.floor_left / SUB + 60, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, low = 5.0, lie = 90.0, stick = INF, big = false, hops = 1, hit = 0, rest = false, bleed = -99.0, near = -1.0}
+	var past := {at = Vector2(sim.stage.floor_right / SUB + 20, floor_y - 60), v = Vector2(1, 2), turn = 0.0, spin = 9.0, low = 5.0, lie = 90.0, stick = INF, big = false, hops = 1, hit = 0, rest = false, bleed = -99.0, near = -1.0}
+	show._show = {who = 0, done = 2, clock = 0.0, chunks = [over, past], bits = [], drops = [], marks = [], flown = 5}
 	var ups := 0
-	for k in Finisher.LIFE:
+	for k in 80:
 		var fell: bool = over.v.y > 0.0
-		show._fly(sim)
+		show._fly(sim, 1.0)
 		ups += int(fell and over.v.y < 0.0)
 	assert_eq(ups, 1)
-	assert_true(over.hit and not past.hit)
-	assert_gt(over.at.y, floor_y, "through the floor")
+	assert_true(over.rest and not past.rest)
+	assert_almost_eq(over.at.y, floor_y - 5.0, 0.01, "on the floor")
+	assert_gt(past.at.y, floor_y)
+	for k in 500:
+		show._drop(Vector2.ZERO, Vector2.ZERO, k)
+		show._mark(Vector2.ZERO, "gore_splash", 0)
+	assert_eq([show._show.drops.size(), show._show.marks.size()], [Finisher.MOST_DROPS, Finisher.MOST_MARKS], "never more")
 	show._show = {}
 	show.free()
+
+
+## The release at full speed, then the slow beat, then full speed again; the whole at most 2.5 s with the freeze.
+func test_the_time_it_takes() -> void:
+	assert_eq(Finisher.clock(1) - Finisher.clock(0), 1.0)
+	assert_eq(Finisher.clock(Finisher.SLOW_FROM + 1) - Finisher.clock(Finisher.SLOW_FROM), Finisher.PACE)
+	assert_eq(Finisher.clock(60) - Finisher.clock(59), 1.0)
+	assert_lte(Sim.FINISH_FREEZE + Finisher.BURST + Finisher.FLAT, 150)
+	for kind: String in Finisher.WAYS:
+		assert_eq(Finisher.WAYS[kind].size(), 3)
 
 
 func test_the_switch_is_kept() -> void:
