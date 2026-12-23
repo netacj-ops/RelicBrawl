@@ -40,6 +40,44 @@
    {"sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 0]},
    {"sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 180]}
   ],
+  "monk/dspecial": [
+   {"sheet": "chi_thin", "from": 5, "to": 23, "at": [34, -7], "wide": 0.65, "strength": 0.9}
+  ],
+  "monk/slide_kick": [
+   {"sheet": "kick", "from": 4, "ticks": [0, 2, 4, 6, 8, 10], "at": [50, -24], "ride": true}
+  ],
+  "monk/dive": [
+   {"sheet": "chi_thin", "from": 8, "to": 25, "at": [[8, 38, -6], [11, 34, -2]], "wide": 0.6, "strength": 0.9}
+  ],
+  "huscarl/dspecial": [
+   {"sheet": "storm_thin", "from": 14, "to": 19, "at": [[14, 6, -46], [17, 44, -56], [19, 48, -56]], "wide": 0.8, "strength": 0.6},
+   {"sheet": "ghost_reach", "from": 14, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, 0]}
+  ],
+  "huscarl/snatch": [
+   {"sheet": "storm_thin", "from": 6, "to": 12, "at": [[6, 6, -46], [10, 44, -56], [12, 48, -56]], "wide": 0.8, "strength": 0.6},
+   {"sheet": "ghost_reach", "from": 7, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, 0]}
+  ],
+  "huscarl/lift": [
+   {"sheet": "storm_thin", "from": 4, "to": 25, "at": [[4, 54, -30], [9, 16, -70], [14, -8, -86], [20, -12, -86], [25, -44, -16]], "strength": 0.6},
+   {"sheet": "ghost_lift", "from": 4, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38], "at": [0, 0]},
+   {"sheet": "dust", "from": 25, "ticks": [0, 2, 4, 8, 13, 19], "at": [-44, 0], "floor": true, "tint": true, "scale": 0.806},
+   {"sheet": "chips", "from": 25, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [-44, 0], "floor": true, "tint": true, "scale": 0.806}
+  ],
+  "huscarl/heave": [
+   {"sheet": "storm_thin", "from": 5, "to": 18, "at": [[5, 28, -46], [9, 0, -86], [17, 16, -74], [18, 50, -30]], "strength": 0.6},
+   {"sheet": "ghost_heave", "from": 5, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36], "at": [0, 0]}
+  ],
+  "knight/cleave": [
+   {"sheet": "steel", "from": 8, "to": 98, "at": [[8, 46, -110], [10, 69, -95], [12, 70, -33], [14, 62, -4]]},
+   {"sheet": "glints", "from": 8, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], "at": [0, 0]}
+  ],
+  "knight/cleave_land": [
+   {"sheet": "chips_small", "from": 0, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [84, 0], "floor": true, "tint": true}
+  ],
+  "knight/crash": [
+   {"sheet": "dust", "from": 0, "ticks": [0, 2, 4, 8, 13, 19], "at": [0, 0], "floor": true, "tint": true},
+   {"sheet": "chips", "from": 1, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, 0], "floor": true, "tint": true, "behind": false}
+  ],
   "knight/uspecial": [
    {"sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -46], "coil": [40, 12, 0]}
   ],

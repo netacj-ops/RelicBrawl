@@ -200,6 +200,117 @@
    "frames": 5,
    "rows": 1,
    "px": 1.1
+  },
+  "kick": {
+   "file": "kick.png",
+   "anchor": [
+    55,
+    32
+   ],
+   "cell": [
+    56,
+    64
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "dust": {
+   "file": "dust.png",
+   "anchor": [
+    64,
+    29
+   ],
+   "cell": [
+    128,
+    32
+   ],
+   "frames": 5,
+   "rows": 1,
+   "px": 1.1
+  },
+  "chips": {
+   "file": "chips.png",
+   "anchor": [
+    79,
+    25
+   ],
+   "cell": [
+    150,
+    26
+   ],
+   "frames": 14,
+   "rows": 1,
+   "px": 1.1
+  },
+  "glints": {
+   "file": "glints.png",
+   "anchor": [
+    0,
+    99
+   ],
+   "cell": [
+    84,
+    213
+   ],
+   "frames": 12,
+   "rows": 1,
+   "px": 1.1
+  },
+  "ghost_reach": {
+   "file": "ghost_reach.png",
+   "anchor": [
+    0,
+    74
+   ],
+   "cell": [
+    62,
+    75
+   ],
+   "frames": 14,
+   "rows": 1,
+   "px": 0.886
+  },
+  "ghost_lift": {
+   "file": "ghost_lift.png",
+   "anchor": [
+    59,
+    108
+   ],
+   "cell": [
+    118,
+    109
+   ],
+   "frames": 19,
+   "rows": 1,
+   "px": 0.886
+  },
+  "ghost_heave": {
+   "file": "ghost_heave.png",
+   "anchor": [
+    5,
+    105
+   ],
+   "cell": [
+    72,
+    106
+   ],
+   "frames": 18,
+   "rows": 1,
+   "px": 0.886
+  },
+  "chips_small": {
+   "file": "chips_small.png",
+   "anchor": [
+    44,
+    19
+   ],
+   "cell": [
+    87,
+    20
+   ],
+   "frames": 14,
+   "rows": 1,
+   "px": 1.1
   }
  }
 }

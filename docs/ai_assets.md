@@ -2316,6 +2316,8 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 `art/fx/move/*.png`: **AI art**, drawn for this game, 23 December 2026, with Google's Nano Banana, as ordered in `redesigns/fx/movement/ORDERS.md` (the version set is not confirmed here; raws `C:/RelicBrawl-work2/fx_raw/` and `redesigns/fx/movement/raw/`); cut, coloured and set on the game's grid by `tools/art/fx/move/cut.py`. `storm*` is the Jarl's; `spirit` is the Warchief's, `chi*` the Shaolin's, `steel*`, `wind`, `gust` and `tip` the Knight's, on his 0.55 px grid; `content/move_fx.json` says which move shows which.
 
+Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_reach.png`, `ghost_lift.png` and `ghost_heave.png` are frames rendered with pixelfx's core (MIT, art/fx/CREDITS_pixelfx.txt) by `tools/art/fx/dyn/fx/chips.js` and `motes.js`, laid over the drawn pieces.
+
 ## Birds over the maps (2026-12-23)
 
 `art/birds/*_fly.png` and `*_hit.png`, 12 birds: **AI art**, drawn in Google Gemini and, for the last ones, Adobe Firefly with Nano Banana 2, 23 December 2026 (log: `redesigns/birds/LOG_DRAW.md`, raws `C:/RelicBrawl-work2/birds_raw/`); cut and set on the game's grid by `tools/art/birds/build_birds.py` and `tails.py`. The Colosseum's painted `gull.png` is no longer used.
@@ -2327,6 +2329,10 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 `art/fx/ko_edge.png`, the blood a knockout sprays in over the screen's edge, eight drawn stages: **AI art**, 23 December 2026, Adobe Firefly, Gemini 3.1 (Nano Banana 2), 1K, one picture a stage over our own simulated guide. Order: `redesigns/knockouts/BLAST_ORDERS.md`; raws: `C:/RelicBrawl-work2/ko_pop_raw/` F1_b, F2_b, F3, F4, F5, F6, F7, F8_cut (F8 with added splashes cut away by script); packed by `tools/art/fx/ko_burst.py`.
 
 `art/fx/ko_burst.png`, the round burst of the finishing blow, nine drawn stages: **AI art**, 23 December 2026, Adobe Firefly, Gemini 3.1 (Nano Banana 2), 1K, one picture a stage over a rough guide of ours; the owner's pick "The whoosh". Prompts: `redesigns/knockouts/BLAST_ORDERS.md`; raws: `C:/RelicBrawl-work2/ko_pop_raw/` P01, P02_b, P03, P04, P05_c, P07_c, P08_c, P09, P10_cut (P10 with one stray comet taken out by script); cut to the game's size and reds and packed by `tools/art/fx/ko_burst.py`. It replaces pixelfx's plasma explosion.
+
+## The Shaolin twirls his staff (2026-12-23)
+
+`art/frames/monk/twirl.png` and its stripes in `stripes.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026; cut by the drawer's `redesigns/shaolin/emote/cuttwirl.py` (one size by the head, the staff's ends pushed in on two drawings, the front foot drawn in on two), packed by `tools/art/atlas/monk_emote.py`. His second idle, in the place of the staff's roll over his shoulders: in a fight, on the select and on the versus splash. The swish is the game's own. The owner's order: "just twirls his staff in a circle".
 
 ## The Shaolin's emote: a handstand on his staff (2026-12-23)
 

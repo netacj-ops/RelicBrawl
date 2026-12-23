@@ -110,8 +110,10 @@ func test_the_perfect_tip_has_its_own_glint_until_a_rollback_takes_it_back() -> 
 
 func test_the_knights_pictures_lie_on_his_coarser_grid() -> void:
 	var m: MoveFx = _setup("knight", {})[1].moving
-	for name: String in ["steel", "steel_thin", "gust", "wind", "tip"]:
+	for name: String in ["steel", "steel_thin", "gust", "wind", "tip", "glints", "dust", "chips"]:
 		assert_eq(m.sheets[name].px, 1.1, name)
 		assert_eq(MoveFx._grid(m.sheets[name]), 2.0, name)
 	assert_eq(MoveFx._grid(m.sheets.storm), 0.0)
+	assert_eq(MoveFx._grid(m.sheets.ghost_lift), 4.0, "the Jarl's own pixels")
+	assert_eq(MoveFx._grid(m.sheets.dust, 0.806), 4.0, "and the shared dust made to his size")
 	assert_almost_eq(m._length({"sheet": "wind"}), 184 * 1.1, 0.01)

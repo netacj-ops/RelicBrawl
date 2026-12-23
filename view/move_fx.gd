@@ -168,9 +168,10 @@ func _length(r: Dictionary) -> float:
 	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx._alive >= 3 else 1.0)
 
 
-## Added to u: tells the shader (GRID) of a sheet on the Knight's coarser grid.
-static func _grid(s: Dictionary) -> float:
-	return 2.0 if s.px > 1.0 else 0.0
+## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 1.1 art px the Knight's, 0.886 the other drawn fighters'.
+static func _grid(s: Dictionary, scale := 1.0) -> float:
+	var texel: float = s.px * scale
+	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0
 
 
 func _draw() -> void:
@@ -265,8 +266,8 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	for c: Vector2 in [Vector2.ZERO, Vector2(s.cell.x, 0), s.cell, Vector2(0, s.cell.y)]:
 		var p: Vector2 = turn * ((c - s.anchor) * big)
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
-	var l: float = float(k) / s.frames + _grid(s)
-	var r: float = float(k + 1) / s.frames + _grid(s)
+	var l: float = float(k) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
+	var r: float = float(k + 1) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
 	var strength: Array = b.rule.get("strength", [])
 	var c := Color(b.colour, float(strength[k]) if k < strength.size() else 1.0)
 	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), verts, PackedColorArray([c, c, c, c]),
