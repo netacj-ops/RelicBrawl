@@ -186,8 +186,8 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[3357, 23040, 51200, 143306, 1, 84480, 19456, 0, 0], [2523, 29915, 51200, 106164, 1, 84480, 19456, 0, 0],
-		[1787, 38400, 19456, 0, 0, 88086, 51200, 128471, 1]])  # recorded again: wider kill lines, the Knight's CPU uses his four specials, attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks
+	assert_eq(ends, [[3357, 23040, 51200, 143306, 1, 84480, 19456, 0, 0], [1797, 23040, 51200, 49056, 1, 84480, 19456, 0, 0],
+		[1787, 38400, 19456, 0, 0, 88086, 51200, 128471, 1]])  # recorded again: the Knight's softer burning sword, wider kill lines, the Knight's CPU uses his four specials, attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks
 
 
 func test_he_calls_no_vulture_from_under_the_stage() -> void:
