@@ -2314,7 +2314,7 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 
 ## The Jarl's spirit serpent and the movement effects (2026-12-23)
 
-`art/fx/move/*.png`: **AI art**, drawn for this game, 23 December 2026, with Google's Nano Banana, as ordered in `redesigns/fx/movement/ORDERS.md` (the version set is not confirmed here; raws `C:/RelicBrawl-work2/fx_raw/` and `redesigns/fx/movement/raw/`); cut, coloured and set on the game's grid by `tools/art/fx/move/cut.py`. `storm*` is the Jarl's; `spirit` (Warchief), `chi*` (Shaolin) and `steel*` (Knight) are in the folder but switched off in `content/move_fx.json`.
+`art/fx/move/*.png`: **AI art**, drawn for this game, 23 December 2026, with Google's Nano Banana, as ordered in `redesigns/fx/movement/ORDERS.md` (the version set is not confirmed here; raws `C:/RelicBrawl-work2/fx_raw/` and `redesigns/fx/movement/raw/`); cut, coloured and set on the game's grid by `tools/art/fx/move/cut.py`. `storm*` is the Jarl's; `spirit` is the Warchief's, `chi*` the Shaolin's, `steel*`, `wind`, `gust` and `tip` the Knight's, on his 0.55 px grid; `content/move_fx.json` says which move shows which.
 
 ## Birds over the maps (2026-12-23)
 
