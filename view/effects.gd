@@ -735,20 +735,32 @@ func _slash_slot(move_id: int) -> String:
 	return "whiff_light"
 
 
-## The burst every knockout ends with (view/ko_blast.gd): from `at`, on the view's edge when that is outside it, along
-## `aim`, or toward the view's centre for ZERO, with a few drops in player `who`'s colour. It lasts KoBlast.LIFE frames.
+## The burst every knockout ends with (view/ko_blast.gd), a few of its drops in player `who`'s colour, KoBlast.LIFE frames
+## long. `at` outside the view, or on its edge: the blast is out there, and its blood sprays in over that edge. Inside
+## (the finishing blow): the round burst there, along `aim`, or toward the view's centre for ZERO.
 func ko_burst(at: Vector2, who: int, aim := Vector2.ZERO) -> void:
-	if not _sheet("ko_burst", at, colours[who]):
+	var inward := KoBlast.inward(at, view)
+	if not _sheet("ko_burst" if inward == Vector2.ZERO else "ko_edge", at, colours[who]):
 		return
 	_fx[-1].merge({blast = at, life = KoBlast.LIFE}, true)
-	if aim != Vector2.ZERO:
+	if inward != Vector2.ZERO:
+		_fx[-1].inward = inward
+	elif aim != Vector2.ZERO:
 		_fx[-1].aim = aim
 	_on_edge(_fx[-1])
 
 
-## A KO burst on the camera's view's edge nearest its blast point, pointing along its aim, or at the view's centre.
+## A KO burst in the camera's view, pointing along its aim or at the view's centre; one from outside on its edge of the view.
 func _on_edge(fx: Dictionary) -> void:
 	fx.at = (fx.blast as Vector2).clamp(view.position, view.end)
+	if fx.has("inward"):  # never off the edge, however the camera moves
+		var side: Vector2 = fx.inward
+		fx.angle = side.angle()
+		if side.x != 0.0:
+			fx.at.x = view.position.x if side.x > 0.0 else view.end.x
+		else:
+			fx.at.y = view.position.y if side.y > 0.0 else view.end.y
+		return
 	fx.angle = (fx.aim as Vector2).angle() if fx.has("aim") else (view.get_center() - fx.at).angle()
 
 

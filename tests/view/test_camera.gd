@@ -260,11 +260,13 @@ func test_a_ko_bursts_on_the_edge_of_the_cameras_view() -> void:
 	fx.view = Rect2(160, 90, 320, 180)
 	var events: Array[Dictionary] = [{"type": "ko", "player": 0, "x": -100 * Fighter.SUB, "y": 135 * Fighter.SUB, "lives": 2}]
 	fx.step(events)
-	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_burst", Vector2(160, 135)], "on the view's left edge, level with him")
-	assert_almost_eq(float(fx._fx[0].angle), (Vector2(320, 180) - Vector2(160, 135)).angle(), 0.001, "pointing into the view")
+	assert_eq([fx._fx[0].kind, fx._fx[0].at], ["ko_edge", Vector2(160, 135)], "on the view's left edge, level with him")
+	assert_almost_eq(float(fx._fx[0].angle), 0.0, 0.001, "pointing straight in")
 	fx.view = Rect2(200, 100, 240, 135)  # the camera moves in, as it does after a KO: the burst keeps to its edge
 	assert_eq(fx._fx[0].at, Vector2(200, 135), "still on the view's left edge, level with him")
-	assert_almost_eq(float(fx._fx[0].angle), (Vector2(320, 167.5) - Vector2(200, 135)).angle(), 0.001, "still pointing into it")
+	assert_almost_eq(float(fx._fx[0].angle), 0.0, 0.001, "still pointing straight in")
+	fx.view = Rect2(-150, 0, 480, 270)  # and out past where he was: never off the edge
+	assert_eq(fx._fx[0].at, Vector2(-150, 135), "still on the edge")
 
 
 func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
@@ -338,7 +340,7 @@ func test_the_game_shows_the_cameras_view() -> void:
 	flier.x = game.sim.stage.blast_left - 10 * Fighter.SUB  # past the left blast line: KO'd on the next step, and the view leaves him
 	for k in 4:
 		game._physics_process(1.0 / 60.0)
-		var burst: Array = game.effects._fx.filter(func(fx: Dictionary) -> bool: return fx.kind == "ko_burst")
+		var burst: Array = game.effects._fx.filter(func(fx: Dictionary) -> bool: return fx.kind == "ko_edge")
 		assert_eq(burst.size(), 1, "frame %d: the KO burst" % k)
 		if burst.size() == 1:
 			assert_almost_eq(float(burst[0].at.x), cam.view.position.x, 0.001, "frame %d: on the moving view's left edge" % k)
