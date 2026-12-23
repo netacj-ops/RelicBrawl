@@ -37,10 +37,15 @@ var stage := Stage.new()
 var _rest := PackedInt32Array()  # each thin platform's left end as built, sub-pixels
 
 
+static var _infos: Dictionary = {}
+
+
 ## Stage `id`'s stage.json, or {} if it cannot be read.
 static func info(id: String) -> Dictionary:
-	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR % id + "stage.json"))
-	return v if v is Dictionary else {}
+	if not _infos.has(id):  # read once: a knockout asks three times
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR % id + "stage.json"))
+		_infos[id] = v if v is Dictionary else {}
+	return _infos[id]
 
 
 ## Stage `id`'s layers as drawn: one with "trial" only when the trial looks are on (true) or off (false).

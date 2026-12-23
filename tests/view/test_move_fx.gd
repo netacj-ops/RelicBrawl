@@ -65,6 +65,49 @@ func test_the_wake_lies_on_his_path_and_goes_with_the_move() -> void:
 	assert_true(s[1].moving._wakes.is_empty(), "it fell behind and is gone")
 
 
+## The Shaolin's up B: two coils, each drawn behind him and before him. Each is built once a tick, not once a drawing.
+func test_a_coil_is_built_once_a_tick_for_both_its_halves() -> void:
+	var s := _setup("monk", _all())
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	for k in 20:
+		_do(f, "uspecial", 8 + k)
+		f.y -= 3 * SUB
+		s[1].step(NONE, s[0].fighters, k)
+	var coils: Array = move._wakes.values().filter(func(w: Dictionary) -> bool: return w.rule.has("coil"))
+	assert_eq(coils.size(), 2)
+	var before: int = MoveFx.built
+	for again in 2:  # a second drawing of the same tick builds none
+		move._draw_on(move, false)
+		move._draw_on(move.back, true)
+	assert_eq(MoveFx.built - before, 2, "one strip a coil")
+	var strip: Array = coils[0].strip
+	assert_eq(strip[0].size(), strip[2].size() * 2, "two corners a joint")
+	assert_true(Array(strip[2]).has(0.0) and Array(strip[2]).has(1.0), "both halves of a turn are in the one strip")
+	s[1].step(NONE, s[0].fighters, 20)
+	assert_false(coils[0].has("strip"), "the next tick builds it anew")
+
+
+## The Knight's down B sheds a piece every second tick, 14 alive at a time: they go to the graphics card in one call.
+func test_pieces_of_one_sheet_are_one_draw_call() -> void:
+	var s := _setup("knight", _all())
+	var f: Fighter = s[0].fighters[0]
+	var move: MoveFx = s[1].moving
+	for k in 30:
+		_do(f, "dspecial", 30 + k)
+		s[1].step(NONE, s[0].fighters, k)
+	var shed: Array = move._bursts.filter(func(b: Dictionary) -> bool: return b.rule.sheet == "shed_steel")
+	assert_gt(shed.size(), 8, "many pieces in the air")
+	var before: int = MoveFx.calls
+	move._draw_on(move, false)
+	move._draw_on(move.back, true)
+	var sheets := {}
+	for b: Dictionary in move._bursts:
+		sheets[[b.rule.sheet, bool(b.rule.get("behind", true))]] = true
+	assert_lte(MoveFx.calls - before, sheets.size(), "a call a sheet, not a call a piece")
+	assert_eq(move._run_verts.size(), 0, "nothing is left over for the next drawing")
+
+
 func test_a_jump_of_a_rollback_draws_no_line() -> void:
 	var s := _setup("huscarl", {"huscarl/sspecial": [{"sheet": "storm", "from": 14, "to": 100, "at": [0, -40]}]})
 	var f: Fighter = s[0].fighters[0]

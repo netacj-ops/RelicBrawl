@@ -1,0 +1,129 @@
+extends GutTest
+## A file read in the middle of a fight is a dropped frame (the owner, on update 10: "makes the game lag a little bit").
+## Everything a fight needs is read before the countdown ends and kept. This test knows every function in view/ that
+## reads a file: a new one fails here, so whoever adds it sees to it that it runs before the fight, and then lists it.
+
+const READS := "(?<![\\w.])load\\(|get_file_as_string|FileAccess\\.open|ResourceLoader\\.load"
+const KNOWN: Array[String] = [
+	"archive_screen.gd:_init",
+	"aura.gd:warm",
+	"bindings.gd:load_file",
+	"bindings.gd:save_file",
+	"birds.gd:_cell",
+	"birds.gd:load_file",
+	"birds.gd:set_on",
+	"credits_screen.gd:_init",
+	"doll.gd:_init",
+	"doll.gd:_json",
+	"effects.gd:load_sheets",
+	"effects.gd:_read_slashes",
+	"fighter_select.gd:_init",
+	"fighter_select.gd:warm_next",
+	"fighter_select.gd:_art",
+	"fighter_select.gd:_main",
+	"finisher.gd:drawn",
+	"finisher.gd:_begin",
+	"finisher.gd:_draw_part",
+	"frame_player.gd:_init",
+	"frame_player.gd:_read",
+	"frame_player.gd:_sheet",
+	"frame_player.gd:_slash_tex",
+	"frame_player.gd:load_strip",
+	"frame_player.gd:set_blood",
+	"fx_layers.gd:_init",
+	"hud.gd:_heads",
+	"hud.gd:_fx",
+	"ko_show.gd:warm",
+	"main.gd:(top)",
+	"main.gd:_load_last",
+	"main.gd:_save_last",
+	"main.gd:_read_one",
+	"map_screen.gd:_init",
+	"move_fx.gd:_init",
+	"music.gd:_init",
+	"music.gd:save",
+	"music.gd:apply_volumes",
+	"player_names.gd:load_file",
+	"player_names.gd:save_file",
+	"records.gd:load_file",
+	"records.gd:save_file",
+	"records.gd:feats",
+	"replays.gd:(top)",
+	"replays.gd:save",
+	"replays.gd:read",
+	"replays.gd:watch",
+	"replays.gd:open",
+	"rules_screen.gd:(top)",
+	"rules_screen.gd:load_file",
+	"rules_screen.gd:save_file",
+	"rumble.gd:load_file",
+	"rumble.gd:set_on",
+	"sfx.gd:_load_takes",
+	"sfx.gd:ui",
+	"sound_test.gd:pieces",
+	"stage_select.gd:_init",
+	"stage_view.gd:info",
+	"stage_view.gd:_sharp_add",
+	"stage_view.gd:show_stage",
+	"tempest.gd:painted",
+	"tempest.gd:piece",
+	"tempest.gd:box",
+	"tempest.gd:play",
+	"tempest.gd:_init",
+	"title_screen.gd:read",
+	"training.gd:(top)",
+	"trials.gd:list",
+	"tuning_panel.gd:_entries",
+	"tuning_panel.gd:_save_file",
+	"versus_screen.gd:tips",
+]
+
+
+func test_no_new_place_in_the_view_reads_a_file() -> void:
+	var reads := RegEx.create_from_string(READS)
+	var head := RegEx.create_from_string("^\\s*(?:static )?func (\\w+)")
+	var found: Array[String] = []
+	for file: String in DirAccess.get_files_at("res://view"):
+		if not file.ends_with(".gd"):
+			continue
+		var fn := "(top)"
+		for line: String in FileAccess.get_file_as_string("res://view/" + file).split("\n"):
+			var m := head.search(line)
+			if m != null:
+				fn = m.get_string(1)
+			if reads.search(line.get_slice("#", 0)) != null and not found.has(file + ":" + fn):
+				found.append(file + ":" + fn)
+	assert_gt(found.size(), 40, "the view's files were read")
+	for place: String in found:
+		assert_true(KNOWN.has(place), place + " reads a file: make sure it runs before the countdown ends, then list it here")
+
+
+## Every sheet of a fighter that is read is handed on to be drawn once (Transition.Toucher): none waits for his move.
+func test_every_picture_read_is_drawn_once_before_it_is_needed() -> void:
+	FramePlayer._cache.erase("knight")
+	Transition.touching = true
+	Transition.fresh.clear()
+	var before: int = FramePlayer.loads
+	while FramePlayer.warm_next("knight"):
+		pass
+	var p: FramePlayer = autofree(FramePlayer.new("knight"))
+	assert_gt(Transition.fresh.size(), 5, "his sheets and his trails")
+	for file: String in p._sheets:
+		assert_true(Transition.fresh.has(p._sheet(file)), file)
+	for move: String in p._slashes:
+		assert_true(Transition.fresh.has(p._slashes[move].tex), move + "'s trail")
+	assert_lte(Transition.fresh.size(), FramePlayer.loads - before, "each once")
+	Transition.touching = false
+	Transition.fresh.clear()
+	FramePlayer._cache.erase("knight")
+
+
+func test_a_map_and_a_fighters_trails_are_parsed_once() -> void:
+	assert_same(StageView.info("swamp"), StageView.info("swamp"), "stage.json: a knockout asks three times")
+	var fx: Effects = autofree(Effects.new())
+	fx.names = PackedStringArray(["knight", "huscarl"])
+	assert_eq(fx.slash_reads, 2, "read when the fighters are known, before the fight")
+	for move in Moves.NAMES.size():
+		fx._slash_start(0, move)
+		fx._slash_start(1, move)
+	assert_eq(fx.slash_reads, 2, "and never again, a move without a trail too")

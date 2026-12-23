@@ -29,6 +29,13 @@ var _strewn: Dictionary = {}  # "fighter number/move/entry" -> {last, frame, n}:
 var _shots: Array = []  # each fighter's [shot, its age] a step ago
 var _clock := 0
 var _drawn := false
+static var built := 0  # ribbons built in script so far: tests count them
+static var calls := 0  # draw calls for the pictures so far
+var _run: Texture2D = null  # pictures of one sheet that follow each other go to the graphics card as one mesh (_flush)
+var _run_idx := PackedInt32Array()
+var _run_verts := PackedVector2Array()
+var _run_cols := PackedColorArray()
+var _run_uvs := PackedVector2Array()
 
 
 func _init(fx: Effects) -> void:
@@ -117,6 +124,7 @@ func follow(fighters: Array) -> void:
 	_bursts = _bursts.filter(func(b: Dictionary) -> bool: return b.get("left", 1.0) > 0.01)
 	for id: String in _wakes.keys():
 		var w: Dictionary = _wakes[id]
+		w.erase("strip")  # it moved on: _ribbon() builds it anew, once
 		if w.get("left", 1.0) <= 0.01:
 			_wakes.erase(id)
 			continue
@@ -271,6 +279,7 @@ func _lay(at: Vector2, r: Dictionary, id: String, side: int, frozen: bool) -> vo
 		_wakes[id] = w
 	w.live = true
 	w.rule = r
+	w.erase("strip")
 	if frozen:
 		return
 	if r.has("coil"):  # wound round him: [half its width, ticks a turn, where it begins], both halves of a turn known apart
@@ -321,28 +330,51 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 	for b in _bursts:
 		if bool(b.rule.get("behind", true)) == behind:
 			_picture(canvas, b)
+	_flush(canvas)
 
 
-## The wake's drawing laid along his path, its right end at him. One mesh, one draw call.
+## The wake's drawing laid along his path, its right end at him. One mesh, one draw call. A coil is drawn twice a frame,
+## its far half behind him and its near half before him: both from the one strip built this tick (_strip).
 func _ribbon(canvas: Node2D, w: Dictionary, behind: bool) -> void:
 	var s: Dictionary = sheets[w.rule.sheet]
+	if not w.has("strip"):
+		w.strip = _strip(w, s)
+	var m: Array = w.strip
+	if m.is_empty():
+		return
+	var open: bool = w.rule.has("coil")
+	var near: PackedFloat32Array = m[2]
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for j in near.size():
+		var c := Color(1, 1, 1, float(m[3]) * (0.0 if open and (near[j] > 0.5) == behind else 1.0))
+		cols.append_array([c, c])
+		var n := j * 2 + 2
+		if n >= 4 and (not open or c.a > 0.0):
+			idx.append_array([n - 4, n - 3, n - 2, n - 3, n - 1, n - 2])
+	if idx.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), idx, m[0], cols, m[1], PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
+
+
+## The ribbon's joints from his end back: [corners, their place in the picture, which half of a turn each joint is on, its strength],
+## or [] when there is nothing to draw yet.
+func _strip(w: Dictionary, s: Dictionary) -> Array:
+	built += 1
 	var pts := _smooth(w.points)
 	if pts.size() < 2:
-		return
+		return []
 	var long := _length(w.rule)
 	var half: float = s.cell.y * s.px * float(w.rule.get("wide", w.rule.get("scale", 1.0))) * ART / 2.0
 	var row: int = int(_clock / FLUTTER) % int(s.rows)
-	var alpha := float(w.rule.get("strength", 1.0)) * float(w.get("left", 1.0))
 	var verts := PackedVector2Array()
 	var uvs := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
+	var near := PackedFloat32Array()
 	var all := 0.0  # art px of the path, and how far along it from his end
 	for k in pts.size() - 1:
 		all += Vector2(pts[k].x, pts[k].y).distance_to(Vector2(pts[k + 1].x, pts[k + 1].y)) / ART
 	var way := 0.0
 	var narrow := 0.35 if w.live else 0.0
-	var open: bool = w.rule.has("coil")
 	for k in range(pts.size() - 1, -1, -1):
 		var p := Vector2(pts[k].x, pts[k].y)
 		if k < pts.size() - 1:
@@ -354,16 +386,10 @@ func _ribbon(canvas: Node2D, w: Dictionary, behind: bool) -> void:
 		var x: float = 1.0 - minf(u / long, 1.0) + _grid(s)
 		verts.append_array([p + side * wide, p - side * wide])
 		uvs.append_array([Vector2(x, float(row) / s.rows), Vector2(x, float(row + 1) / s.rows)])
-		var c := Color(1, 1, 1, alpha * (0.0 if open and (pts[k].z > 0.5) == behind else 1.0))
-		cols.append_array([c, c])
-		var n := verts.size()
-		if n >= 4 and (not open or c.a > 0.0):
-			idx.append_array([n - 4, n - 3, n - 2, n - 3, n - 1, n - 2])
+		near.append(pts[k].z)
 		if u >= long:
 			break
-	if idx.is_empty():
-		return
-	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), idx, verts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
+	return [verts, uvs, near, float(w.rule.get("strength", 1.0)) * float(w.get("left", 1.0))]
 
 
 ## His path without corners: each point eased between its neighbours, then joints every STEP.
@@ -382,6 +408,9 @@ static func _smooth(points: Array) -> Array[Vector3]:
 		var c := soft[k + 1]
 		var d := soft[mini(k + 2, soft.size() - 1)]
 		var n := maxi(1, ceili(Vector2(b.x, b.y).distance_to(Vector2(c.x, c.y)) / STEP))
+		if n == 1:  # the joint itself: a coil's are all this close
+			out.append(b)
+			continue
 		for j in n:
 			var q := b.cubic_interpolate(c, a, d, float(j) / n)
 			out.append(Vector3(q.x, q.y, b.z))
@@ -408,8 +437,27 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	var low: float = top + 1.0 / s.rows
 	var strength: Array = b.rule.get("strength", [])
 	var c := Color(b.colour, (float(strength[k]) if k < strength.size() else 1.0) * float(b.get("left", 1.0)))
-	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), verts, PackedColorArray([c, c, c, c]),
-			PackedVector2Array([Vector2(l, top), Vector2(r, top), Vector2(r, low), Vector2(l, low)]), PackedInt32Array(), PackedFloat32Array(), s.tex.get_rid())
+	if _run != s.tex:
+		_flush(canvas)
+		_run = s.tex
+	var n := _run_verts.size()
+	_run_idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	_run_verts.append_array(verts)
+	_run_cols.append_array([c, c, c, c])
+	_run_uvs.append_array([Vector2(l, top), Vector2(r, top), Vector2(r, low), Vector2(l, low)])
+
+
+## The pictures gathered since the last: one mesh, one draw call. The Knight's down B sheds 14 from one sheet at a time,
+## each its own call before (the owner: "lag things on the knight for his special abilities").
+func _flush(canvas: Node2D) -> void:
+	if _run != null:
+		calls += 1
+		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _run_idx, _run_verts, _run_cols, _run_uvs, PackedInt32Array(), PackedFloat32Array(), _run.get_rid())
+	_run = null
+	_run_idx = PackedInt32Array()
+	_run_verts = PackedVector2Array()
+	_run_cols = PackedColorArray()
+	_run_uvs = PackedVector2Array()
 
 
 func clear() -> void:

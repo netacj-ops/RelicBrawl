@@ -183,6 +183,7 @@ func strip(anim: String) -> Texture2D:
 func _sheet(file: String) -> Texture2D:
 	if not _strips.has(file):
 		_strips[file] = load(PATH % [_folder, file])
+		Transition.read(_strips[file])
 		loads += 1
 	return _strips[file]
 
@@ -190,6 +191,7 @@ func _sheet(file: String) -> Texture2D:
 func _slash_tex(s: Dictionary) -> Texture2D:
 	if not s.has("tex"):
 		s.tex = load(SLASH_PATH % [_folder, s.file])
+		Transition.read(s.tex)
 		loads += 1
 	return s.tex
 
@@ -217,6 +219,7 @@ static func load_strip(dir: String, man: Dictionary, anim: String) -> Variant:
 	if not ResourceLoader.exists(file):
 		return "%s: strip %s is missing" % [anim, file]
 	var tex: Texture2D = load(file)
+	Transition.read(tex)
 	loads += 1
 	var n := int(e.frames)
 	var want := Vector2i(mini(n, cols) * cell.x, ceili(float(n) / cols) * cell.y)

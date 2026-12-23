@@ -1190,6 +1190,7 @@ static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
 	for path in paths:
 		if not held.has(path):
 			held[path] = load(path) if ResourceLoader.exists(path) else null
+			Transition.read(held[path])
 			return true
 	return false
 

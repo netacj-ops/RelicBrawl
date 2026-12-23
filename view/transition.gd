@@ -149,6 +149,29 @@ static func prime(parent: Node, mat: Material) -> void:
 	RenderingServer.frame_post_draw.connect(dot.queue_free, CONNECT_ONE_SHOT)
 
 
+static var fresh: Array[Texture2D] = []  # pictures read and not yet drawn (Toucher)
+static var touching := DisplayServer.get_name() != "headless"  # tests draw nothing: they would only hold every picture
+
+
+## A picture was read from the disk: it is drawn once at the next frame, so the graphics card has it before a fight shows it.
+static func read(tex: Texture2D) -> void:
+	if touching and tex != null:
+		fresh.append(tex)
+
+
+## Draws each picture just read once, one faint pixel behind everything. A browser may hand a picture to the graphics
+## card only when it is first drawn: for a fighter's 16 MB sheet that was a stopped frame in the middle of his move.
+class Toucher extends Node2D:
+	func _process(_delta: float) -> void:
+		if not Transition.fresh.is_empty():
+			queue_redraw()
+
+	func _draw() -> void:
+		for tex: Texture2D in Transition.fresh:
+			draw_texture_rect(tex, Rect2(0, 0, 1, 1), false, Color(1, 1, 1, 0.01))
+		Transition.fresh.clear()
+
+
 ## Draws each shader once, one pixel behind everything, at the start of a run (under the title): a browser takes 50 to
 ## 560 ms to compile one at its first draw, which would land on the first breeze, tempest and pause.
 static func warm(host: Node) -> void:
@@ -167,6 +190,11 @@ static func warm(host: Node) -> void:
 		layer.add_child(dot)
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
+	var under := CanvasLayer.new()  # stays: pictures are read all through a run
+	under.name = "PictureWarmUp"
+	under.layer = -100
+	under.add_child(Toucher.new())
+	host.add_child(under)
 
 
 

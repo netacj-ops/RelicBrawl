@@ -254,6 +254,8 @@ var sound := Sfx.new()  # the fight's sounds: takes, pitch, level and pan per pl
 var names := PackedStringArray():
 	set(v):
 		names = v
+		for who: String in v:
+			_read_slashes(who if who != "" else "gladiator")
 		sound.names = v  # who each player is, set by main.gd: the Gladiator's bronze, the Ronin's steel
 var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
@@ -315,6 +317,7 @@ static func load_sheets(dir: String) -> Dictionary:
 		var tex: Texture2D = load(dir + String(e.file))
 		if tex == null:
 			continue
+		Transition.read(tex)
 		out[fx_name] = {tex = tex, cell = Vector2(e.cell[0], e.cell[1]), frames = int(e.frames),
 			ticks = int(e.get("ticks", 1)), anchor = Vector2(e.anchor[0], e.anchor[1]),
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
@@ -798,6 +801,7 @@ func _cell(fx: Dictionary, s: Dictionary) -> int:
 	return mini(k, n - 1)
 
 
+var slash_reads := 0  # slash.json files parsed: one a fighter
 var _slash_at: Dictionary = {}  # "gladiator/jab1" -> the trail's first state_frame (art/fx/<fighter>/slash.json)
 
 
@@ -807,16 +811,22 @@ func _slash_start(i: int, move_id: int) -> int:
 		return 0
 	var who := _kind(i)
 	var key := "%s/%s" % [who, Moves.NAMES[move_id]]
-	if not _slash_at.has(key):
-		var path := "res://art/fx/%s/slash.json" % who
-		if FileAccess.file_exists(path):
-			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-			if data is Dictionary:
-				for move: String in (data as Dictionary).slash:
-					_slash_at["%s/%s" % [who, move]] = int((data as Dictionary).slash[move].start)
-		if not _slash_at.has(key):
-			_slash_at[key] = 0
-	return int(_slash_at[key])
+	_read_slashes(who)
+	return int(_slash_at.get(key, 0))
+
+
+## Fighter `who`'s slash.json into _slash_at, once.
+func _read_slashes(who: String) -> void:
+	if _slash_at.has(who):
+		return
+	_slash_at[who] = 0
+	slash_reads += 1
+	var path := "res://art/fx/%s/slash.json" % who
+	if FileAccess.file_exists(path):
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if data is Dictionary:
+			for move: String in (data as Dictionary).slash:
+				_slash_at["%s/%s" % [who, move]] = int((data as Dictionary).slash[move].start)
 
 
 ## Light swish, or the heavier one for a finisher, a smash, a dash attack, or a strong aerial.
