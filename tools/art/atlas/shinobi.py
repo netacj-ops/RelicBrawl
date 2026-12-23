@@ -105,6 +105,12 @@ NAMES = {"win": ["victory"], "hurt_light": ["hit"], "pummel": ["grab_pummel"], "
          "lying": ["lying", "down_wait"], "grab_reel": ["grab_pull"]}
 PLATE, VEST = 118, 62           # brightest channel, middle value, of his steel and vest in the stand
 # The aimed air attacks: one wind-up and one way home, three casts between them.
+SCENES = {       # his specials, from the clips' parts (pack.py joins them); the ticks are the clips'
+    "nspecial": ["nb_start", *[f"nb_whirl[{k // 2 + 1}:{k // 2 + 1}]" for k in range(24)], *["nb_whirl"] * 4, "nb_open"], "nspecial_air": ["nb_air"] * 5 + ["nb_aopen", "fall"],
+    "sspecial": ["sb_throw", *["sb_throw[9:9]"] * 3, "sb_miss"], "reel": ["sb_pull", "sb_upper"],
+    "throw_air": ["sb_air", *["sb_air[6:6]"] * 2, "fall"], "reel_air": ["sb_apull", "sb_upper[4:11]"],
+    "uspecial": ["ub_call", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"], "uspecial_air": ["ub_acall", "ub_acall[3:3]", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"],
+    "dspecial": ["db_throw"], "toss_air": ["db_air"]}
 JOIN = {a + s: [f"{a}_wind", f"{a}_{m}", f"{a}_home"] for a in ("fair", "bair") for s, m in (("", "mid"), ("_up", "up"), ("_down", "down"))}
 # The moves whose drawings end at the far fist (shinobi_hands.json: where that is in the raw row): there the free end is laid from the ball's column of MOTIONS.md,
 # "angle:eighths of the free chain", T taut. A ball on the floor or at the foe: how many eighths off it is, drawing by drawing.
@@ -678,10 +684,12 @@ def main() -> None:
 
     (OUT / "moves.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     recipe = {"fighter": "shinobi", "first": FIRST, "cut": str(cut), "moves": str(OUT / "moves.txt"), "ground": GROUND, "detail": 1, "height": TILE, "names": NAMES,
-              "stand_in": STAND_IN, "loops": LOOPS, "steps": STEPS, "art_source": "Drawn by an image model (docs/ai_assets.md), cut, placed and packed by tools/art/atlas/shinobi.py"}
+              "stand_in": STAND_IN, "scenes": SCENES, "loops": LOOPS, "steps": STEPS, "art_source": "Drawn by an image model (docs/ai_assets.md), cut, placed and packed by tools/art/atlas/shinobi.py"}
     (OUT / "recipe.json").write_text(json.dumps(recipe), encoding="utf-8")
     print("left out, too few drawings:", ", ".join(short))
     pack.main(OUT / "recipe.json")
+    import shinobi_specials
+    shinobi_specials.main()
 
 
 def look(move: str) -> None:

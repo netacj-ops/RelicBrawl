@@ -349,6 +349,13 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					_sync(int(e.get("target", -1)), 8, lag)
 			"shot_hit":  # the bite's own spark and sound come with its "hit"
 				pass
+			"bomb_bounce":
+				_play("land", -10.0, int(e.player), at)
+			"bomb_burst":
+				_play("thump", 0.0, int(e.player), at)
+				_play("wood_crack", -6.0, int(e.player), at)
+			"shot_end" when _kind(int(e.player)) == "shinobi":  # his bomb's smoke is gone, or it fell off the world
+				pass
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
 					_play("whiff_light", -10.0, int(e.player), at)
@@ -949,7 +956,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			_fx[-1].charge = i
 	elif f.coup > 0 and f.coup < Fighter.COUP_FRAMES and f.coup % (40 if f.coup > 60 else 15) == 0 and f.hitlag == 0:
 		_gleam(i, f, COUP_AT, PALE)
-	if f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
+	if f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i] and _kind(i) != "shinobi":
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
 		if f.shot_age - was > 8:  # not a rollback's jump: he was not looked at before

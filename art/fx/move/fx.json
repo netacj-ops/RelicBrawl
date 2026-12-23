@@ -395,6 +395,149 @@
    ],
    "frames": 1,
    "rows": 2
+  },
+  "sh_pot": {
+   "file": "sh_pot.png",
+   "anchor": [
+    18,
+    18
+   ],
+   "cell": [
+    37,
+    37
+   ],
+   "frames": 24,
+   "rows": 1
+  },
+  "sh_blast": {
+   "file": "sh_blast.png",
+   "anchor": [
+    44,
+    40
+   ],
+   "cell": [
+    88,
+    81
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "sh_streak": {
+   "file": "sh_streak.png",
+   "anchor": [
+    112,
+    22
+   ],
+   "cell": [
+    113,
+    43
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sh_return": {
+   "file": "sh_return.png",
+   "anchor": [
+    32,
+    28
+   ],
+   "cell": [
+    67,
+    56
+   ],
+   "frames": 3,
+   "rows": 1
+  },
+  "sh_wind": {
+   "file": "sh_wind.png",
+   "anchor": [
+    16,
+    87
+   ],
+   "cell": [
+    34,
+    89
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "px_burst": {
+   "file": "px_burst.png",
+   "anchor": [
+    112,
+    111
+   ],
+   "cell": [
+    223,
+    95
+   ],
+   "frames": 6,
+   "rows": 1
+  },
+  "sm_heel": {
+   "file": "sm_heel.png",
+   "anchor": [
+    8,
+    27
+   ],
+   "cell": [
+    17,
+    29
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sm_fall": {
+   "file": "sm_fall.png",
+   "anchor": [
+    6,
+    33
+   ],
+   "cell": [
+    13,
+    35
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "sm_land": {
+   "file": "sm_land.png",
+   "anchor": [
+    22,
+    17
+   ],
+   "cell": [
+    45,
+    19
+   ],
+   "frames": 3,
+   "rows": 1
+  },
+  "sm_dodge": {
+   "file": "sm_dodge.png",
+   "anchor": [
+    24,
+    18
+   ],
+   "cell": [
+    53,
+    35
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "sm_puff": {
+   "file": "sm_puff.png",
+   "anchor": [
+    17,
+    6
+   ],
+   "cell": [
+    34,
+    12
+   ],
+   "frames": 4,
+   "rows": 1
   }
  }
 }

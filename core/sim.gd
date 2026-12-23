@@ -11,6 +11,9 @@ const HEADER := 8  # frame, rng state, fighter count, then STATE
 const STATE: Array[StringName] = [&"start_left", &"finish_hold", &"finish_left", &"finish_target", &"finish_frame"]
 const SWEEP_MAX := 32768  # a hitbox sweeps only this far on each axis (128 px), so a teleport draws no line
 # The match's presentation state (VFX_KO_SPEC_v2 §4.1, §5). Frames; "ours" where Ultimate gives no number.
+const BOUNCES := 8        # a thrown bomb's bounces stand in Fighter.shot_mask from this bit (_roll_bomb)
+const BOMB_FALL := 1280   # the fastest it falls, 5 px a frame,
+const BOMB_REST := 130    # and a bounce slower than this is its last
 const START_COUNT := 220   # a real match's countdown (decision 45): 3, 2, 1 at 60 frames each, then GO for GO_FRAMES
 const GO_FRAMES := 40      # inputs are locked while start_left is above this
 const FINISH_FREEZE := 20  # the finishing blow (decision 26): the whole sim holds this long (ours),
@@ -727,6 +730,9 @@ func _step_shots() -> void:
 				events.append({"type": "shot_back", "player": i, "x": f.x, "y": f.y})
 			continue
 		f.shot_age += 1
+		if f._moves.get_move(f.shot).burst >= 0:
+			_roll_bomb(i)
+			continue
 		var by: Vector2i = _shot_step(f)
 		f.shot_x += by.x
 		f.shot_y += by.y
@@ -734,6 +740,58 @@ func _step_shots() -> void:
 		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
 				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom):
 			_spend_shot(i, "shot_end")
+
+
+## A thrown bomb's step (Moves.Move.bomb): it falls, bounces, and rolls on slower and slower; over an edge it falls again, a
+## side of the stage throws it back. Touched by a foe, or at the end of its life, it goes off. Its speed is hook_x and hook_y,
+## the bounces it has had stand in shot_mask above the players' bits; more than `hops`: it rolls.
+func _roll_bomb(i: int) -> void:
+	var f: Fighter = fighters[i]
+	var mv: Moves.Move = f._moves.get_move(f.shot)
+	var r: int = mv.bomb[5] * Fighter.SUB
+	var had: int = f.shot_mask >> BOUNCES
+	var foot: int = f.shot_y + r
+	if had > mv.bomb[3] and stage.landing(f.shot_x, foot, foot) < 0:
+		had = mv.bomb[3]  # past the edge: the next floor it meets it rolls on
+	var from_x: int = f.shot_x
+	f.shot_x += f.hook_x
+	if had > mv.bomb[3]:
+		f.hook_x = signi(f.hook_x) * maxi(absi(f.hook_x) - mv.bomb[4], 0)
+	else:
+		f.hook_y = mini(f.hook_y + mv.bomb[0], BOMB_FALL)
+		f.shot_y += f.hook_y
+		var k: int = stage.landing(f.shot_x, foot, f.shot_y + r) if f.hook_y > 0 else -1
+		if k >= 0:
+			f.shot_y = stage.surface_y(k) - r
+			f.hook_y = -f.hook_y * mv.bomb[1] / 100
+			f.hook_x = f.hook_x * mv.bomb[2] / 100
+			had += 1
+			if had > mv.bomb[3] or f.hook_y > -BOMB_REST:
+				had = mv.bomb[3] + 1
+				f.hook_y = 0
+			events.append({"type": "bomb_bounce", "player": i, "x": f.shot_x, "y": f.shot_y})
+		elif f.shot_x > stage.floor_left - r and f.shot_x < stage.floor_right + r and f.shot_y + r > stage.floor_y and f.shot_y - r < stage.floor_bottom:
+			if from_x > stage.floor_left - r and from_x < stage.floor_right + r:  # from under the stage
+				f.shot_y = stage.floor_bottom + r
+				f.hook_y = 0
+			else:
+				f.shot_x = stage.floor_left - r if from_x <= stage.floor_left - r else stage.floor_right + r
+				f.hook_x = -f.hook_x * mv.bomb[2] / 100
+	f.shot_mask = had << BOUNCES
+	f.shot_left -= 1
+	if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom:
+		_spend_shot(i, "shot_end")
+		return
+	var ball := PackedInt32Array([f.shot_x, f.shot_y, f.shot_x, f.shot_y, r])
+	for t in fighters.size():
+		if f.shot_left == 0 or (t != i and not _mates(i, t) and fighters[t].state != Fighter.State.OUT and fighters[t].hurtboxes().any(
+				func(h: PackedInt32Array) -> bool: return h[6] != 2 and Combat.touches(ball, h))):  # one who slips through is not touched
+			f.shot = mv.burst
+			f.shot_age = 0
+			f.shot_left = f._moves.get_move(mv.burst).len
+			f.shot_mask = 0
+			events.append({"type": "bomb_burst", "player": i, "x": f.shot_x, "y": f.shot_y})
+			return
 
 
 static func _shot_step(f: Fighter) -> Vector2i:
@@ -778,6 +836,8 @@ func _clank_shots() -> void:
 		for box in shot_boxes(a):
 			var f: Fighter = fighters[a]
 			var mv: Moves.Move = f._moves.get_move(f.shot)
+			if mv.hitboxes[box[5]].apart:  # a blast: no blow puts it out
+				continue
 			var d: int = _blow(f, mv, mv.hitboxes[box[5]], 0, f.shot_mask)[2]
 			for t in fighters.size():
 				if t == a or a in gone or _mates(a, t):
