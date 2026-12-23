@@ -132,7 +132,8 @@ func test_a_pad_seated_beside_a_keyboard_nobody_is_at() -> void:
 		_forget()
 		InputReader.keys_used[0] = Engine.get_process_frames()
 		game._open_menu()
-		await _press(JOY_BUTTON_LEFT_SHOULDER)  # one the menu has no use for
+		await _press(JOY_BUTTON_LEFT_SHOULDER)  # the first only gives the menu's first line the focus (Menu.refocus)
+		await _press(JOY_BUTTON_LEFT_SHOULDER)
 		assert_eq(InputReader.seats[1], PAD, "seated beside keyboard 1")
 		await _to_select()
 		await _press(JOY_BUTTON_DPAD_RIGHT)
