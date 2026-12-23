@@ -19,6 +19,8 @@ func test_no_slash_sheet_keeps_the_empty_space_round_its_trail() -> void:
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)).slash
 		for move: String in man:
 			var e: Dictionary = man[move]
+			if e.has("rects"):  # each picture is cut close by itself
+				continue
 			var img := Image.load_from_file(ProjectSettings.globalize_path("res://art/fx/%s/%s" % [who, e.file]))  # the PNG: headless has no texture data
 			var cell := Vector2i(int(e.cell[0]), int(e.cell[1]))
 			var cols := int(e.get("cols", 1 << 30))
@@ -42,6 +44,13 @@ func test_every_slash_sheet_is_at_most_4096_px_and_holds_its_frames_in_rows_of_c
 		for move: String in man:
 			var e: Dictionary = man[move]
 			var size := Vector2i((load("res://art/fx/%s/%s" % [who, e.file]) as Texture2D).get_size())
+			if e.has("rects"):
+				assert_true(size.x <= 2048 and size.y <= 2048, "%s %s is %s" % [who, move, size])
+				assert_eq(e.rects.size(), int(e.frames), "%s %s: a box a frame" % [who, move])
+				for r: Array in e.rects:
+					assert_true(Rect2(Vector2.ZERO, size).encloses(Rect2(r[0], r[1], r[2], r[3])), "%s %s: %s is off its sheet" % [who, move, r])
+				seen += 1
+				continue
 			var cols := int(e.get("cols", 1 << 30))
 			var n := int(e.frames)
 			var want := Vector2i(mini(n, cols) * int(e.cell[0]), ceili(float(n) / cols) * int(e.cell[1]))
@@ -67,3 +76,15 @@ func test_the_wrapped_gladiator_nair_shows_each_old_single_row_cell() -> void:
 			alpha += cell[i]
 		assert_eq(p.slash.region_rect.size, Vector2(s.cell[0], s.cell[1]), "nair frame %d: one cell" % k)
 		assert_eq(alpha, NAIR_ALPHA[k], "nair frame %d: the cell the old single-row sheet had" % k)
+
+
+## The Knight's burning blade is as fine as he is, and lies on his sword: the picture's box round the drawn blade.
+func test_the_burning_sword_is_as_fine_as_the_knight_and_lies_on_his_blade() -> void:
+	var p := FramePlayer.new("knight")
+	add_child_autofree(p)
+	assert_true(p.play("nspecial_hold", 60))
+	assert_true(p.slash.visible)
+	assert_eq(p.slash.scale, p.body.scale)
+	var flames := Rect2(p.slash.offset * p.slash.scale, p.slash.region_rect.size * p.slash.scale)
+	var blade: Array = p.anims.nspecial_hold.blades[p.shown[1]]
+	assert_true(flames.grow(3.0).has_point(Vector2(blade[0] + blade[2], blade[1] + blade[3]) / 2.0), "%s, blade %s" % [flames, blade])

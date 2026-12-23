@@ -35,6 +35,8 @@ def recut():
     for man_path in sorted((ROOT / "art/fx").glob("*/slash.json")):
         man = json.loads(man_path.read_text(encoding="utf-8"))
         for e in man["slash"].values():
+            if "rects" in e:
+                continue
             png = man_path.parent / e["file"]
             old = np.array(Image.open(png).convert("RGBA"))
             w = e["cell"][0]
@@ -61,6 +63,8 @@ def crop(folder):
     man = json.loads(raw.decode("utf-8"))
     before = after = 0
     for e in man["slash"].values():
+        if "rects" in e:
+            continue  # cut close already
         png = man_path.parent / e["file"]
         old = np.array(Image.open(png).convert("RGBA"))
         before += old.shape[0] * old.shape[1] * 4
