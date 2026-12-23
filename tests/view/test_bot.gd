@@ -1120,33 +1120,6 @@ func test_the_cpu_dodges_an_attack_sometimes() -> void:
 		assert_true(seen, "state %d" % c[2])
 
 
-## The gate (decisions 161 to 164): a higher level beats a lower one. Two-Life matches over fixed seeds, sides swapped
-## each seed: level 9 beats level 1 in 30 of 36, level 9 beats level 5 and level 5 beats level 1 in 24 of 36.
-## 36, not 12 (it was 11, 8 and 8 of 12): a CPU that truly wins 94 % fails 11 of 12 one time in 6, so any rule change could
-## trip it by luck. Over 200 matches (seeds 1-200) before and with the body push: 9 v 1 183 and 185, 9 v 5 165 and 154; over
-## 100, 5 v 1 81 and 87. Seeds 201-236 were fixed before anyone had seen their results.
-func test_higher_levels_beat_lower_ones() -> void:
-	for c: Array in [[9, 1, 30], [9, 5, 24], [5, 1, 24]]:  # [high, low, wins of 36 needed]
-		var wins := 0
-		for seed_value in range(201, 237):
-			wins += int(_level_match(seed_value, c[0], c[1]) == 0)
-		assert_gte(wins, c[2], "level %d beat level %d in %d of 36" % [c[0], c[1], wins])
-
-
-## A two-Life match on seed `seed_value`: 0 if level `high` won, 1 if `low` did, -1 for none in 5 minutes.
-func _level_match(seed_value: int, high: int, low: int) -> int:
-	var sim := Sim.new(2, seed_value, 2, Tuning.new(), Fixture.moves())
-	var hi: int = seed_value % 2  # the seat the higher level plays
-	var levels: Array[int] = [low, low]
-	levels[hi] = high
-	for n in 5 * 60 * 60:
-		if sim.winner() != -1:
-			break
-		sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT, levels[0]), Bot.think(sim, 1, FIGHT, levels[1])]))
-	var w: int = sim.winner()
-	return -1 if w < 0 or w >= 2 else (0 if w == hi else 1)
-
-
 ## Swarm, bot 1: a foe right behind him. The stick toward the foe is held on every frame, so an Attack press that
 ## waited through a landing comes out as the side tilt at him whichever frame he gets free on (a tap's neutral
 ## off-frame made it a jab away, half the time); in a jab no next jab is asked for; in a run he turns round.

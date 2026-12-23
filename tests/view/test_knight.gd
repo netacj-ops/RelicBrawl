@@ -103,11 +103,13 @@ func test_every_press_shows_on_the_next_frame() -> void:
 		"jump": [b.JUMP, 0, 0], "shield": [b.SHIELD, 0, 0], "grab": [b.GRAB, 0, 0], "dash": [0, 127, 0], "turn": [0, -62, 0],
 		"crouch": [0, 0, 127], "walk": [0, 62, 0]}
 	var late := PackedStringArray()
+	var game := _game(["knight", "knight"])  # one, with a rematch a press
 	for from: String in ["stand", "walk", "air"]:
 		for press: String in presses:
 			if (from == "walk" and press in ["walk", "dash"]) or (from == "air" and press in ["shield", "dash", "turn", "crouch", "walk", "ftilt", "fsmash"]):
 				continue
-			var game := _game(["knight", "knight"])
+			game._restart()
+			game.sim.start_left = 0
 			for t in 80:
 				_tick(game, b.pack(0, 62, 0) if from == "walk" and t > 74 else N)
 			if from == "air":
@@ -118,7 +120,6 @@ func test_every_press_shows_on_the_next_frame() -> void:
 			_tick(game, b.pack(presses[press][0], presses[press][1], presses[press][2]))
 			if _differ(was, _shown(game)) < 400:
 				late.append("%s from %s: %s, %d px" % [press, from, S.keys()[game.sim.fighters[0].state], _differ(was, _shown(game))])
-			game.free()
 	assert_eq("\n".join(late), "")
 
 
@@ -202,8 +203,10 @@ func test_no_dust_past_the_ledge() -> void:
 func test_every_move_as_attacker_and_victim() -> void:
 	var bad := PackedStringArray()
 	for pair: Array in [["knight", "gladiator"], ["knight", "ronin"], ["knight", "knight"], ["gladiator", "knight"], ["ronin", "knight"]]:
+		var game := _game(pair)  # one a pair, a rematch a move: loading the whole game 75 times took minutes
 		for id in Moves.NAMES.size():
-			var game := _game(pair)
+			game._restart()
+			game.sim.start_left = 0
 			var a: Fighter = game.sim.fighters[0]
 			var v: Fighter = game.sim.fighters[1]
 			var mv: Moves.Move = a._moves.get_move(id)
@@ -236,7 +239,7 @@ func test_every_move_as_attacker_and_victim() -> void:
 							bad.append(off)
 			if not hit:
 				bad.append("%s's %s missed the %s %d px ahead" % [pair[0], mv.name, pair[1], ahead])
-			game.free()
+		game.free()
 	assert_eq("\n".join(bad), "")
 
 
