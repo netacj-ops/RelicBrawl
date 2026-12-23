@@ -1,9 +1,9 @@
-"""The Shaolin's emote (his taunt: a handstand on his staff) and his second idle (he twirls it) on sheets of their own, beside what monk_pack.py packs:
+"""The Shaolin's emote (his taunt: a handstand on his staff) his second idle (he twirls it) and his helpless fall on sheets of their own, beside what monk_pack.py packs:
 
   python -B tools/art/atlas/monk_emote.py     after every pack.py and stripes.py bake for him: both know nothing of it; then cloth.py
 
 His cuts here are 768 x 1024 with the ground at 936, taller than the canvas of all his others (redesigns/shaolin/emote,
-ORDER.md there; the twirl: STAFF_TWIRL.md). Writes art/frames/monk/emote.png and twirl.png, "taunt" and "idle2" in monk.json, their stripes under those in stripes.png and
+ORDER.md there; the twirl: STAFF_TWIRL.md; the fall: emote/cuthelpless.py, on the twirl's sheet). Writes art/frames/monk/emote.png and twirl.png, "taunt", "idle2" and "helpless" in monk.json, their stripes under those in stripes.png and
 stripes.json, and its bodies in art/fx/monk/aura.json (monk_aura.py). A second run replaces the first.
 """
 import json
@@ -27,6 +27,7 @@ ORDER = [("round", 6), ("plant", 7), ("crouch", 9), ("spring", 4), ("swing1", 5)
 REST = ("taunt_09", 5)  # then his idle
 ROUND = [(f"twirl_{i:02d}", 3) for i in range(5, 11)]  # half a turn of the staff
 TWIRL = [("twirl_01", 6), ("twirl_02", 5), ("twirl_03", 4), ("twirl_04", 4), *ROUND, *ROUND, ("twirl_11", 4), ("twirl_12", 4), ("twirl_13", 5), ("twirl_14", 8)]
+HELPLESS = [("helpless_01", 8), ("helpless_02", 7), ("helpless_03", 8), ("helpless_02", 7)]
 
 order = [(n, t) for n, t in ORDER if (DRAWN / f"emote/cut/{n}.png").exists()]
 recipe = json.loads((pack.ROOT / "tools/art/atlas/monk.json").read_text(encoding="utf-8"))
@@ -66,10 +67,11 @@ last = next(r for e in man["anims"].values() for c, r in zip(e["cuts"], e["rects
 at = sheet_of("emote.png", [n for n, _ in order])
 man["anims"]["taunt"] = anim([f"emote_{n}" for n, _ in order] + [REST[0]], [at[n] for n, _ in order] + [last], [t for _, t in order] + [REST[1]], False)
 man["anims"]["taunt"]["tall"] = True  # his name goes up with him (view/main.gd _raised())
-at = sheet_of("twirl.png", sorted({n for n, _ in TWIRL}))
+at = sheet_of("twirl.png", sorted({n for n, _ in TWIRL + HELPLESS}))
 man["anims"]["idle2"] = anim([f"emote_{n}" for n, _ in TWIRL], [at[n] for n, _ in TWIRL], [t for _, t in TWIRL], True)
+man["anims"]["helpless"] = anim([f"emote_{n}" for n, _ in HELPLESS], [at[n] for n, _ in HELPLESS], [t for _, t in HELPLESS], True)
 repack.write(OUT / "monk.json", man, b"\r\n" in raw)
-drawn = [n for n, _ in order] + sorted({n for n, _ in TWIRL})
+drawn = [n for n, _ in order] + sorted({n for n, _ in TWIRL + HELPLESS})
 
 # the stripes: stripes.py works on squares, so these cuts go on one of 1024 with the ground point at 512,936
 sys.path[:0] = [str(DRAWN / "chi")]
