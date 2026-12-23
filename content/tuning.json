@@ -102,9 +102,9 @@
     {"key": "getup_frames", "value": 29, "default": 29, "min": 10, "max": 90, "step": 1, "unit": "frames", "group": "Knockdown", "label": "Getup length"},
     {"key": "getup_invuln", "value": 22, "default": 22, "min": 0, "max": 90, "step": 1, "unit": "frames", "group": "Knockdown", "label": "Getup safe frames"},
     {"key": "lives", "value": 3, "default": 3, "min": 1, "max": 99, "step": 1, "unit": "count", "group": "Match", "label": "Lives per player"},
-    {"key": "blast_left", "value": -60, "default": -60, "min": -400, "max": 0, "step": 5, "unit": "px", "group": "Stage", "label": "Left KO line"},
-    {"key": "blast_right", "value": 540, "default": 540, "min": 480, "max": 900, "step": 5, "unit": "px", "group": "Stage", "label": "Right KO line"},
-    {"key": "blast_top", "value": -70, "default": -70, "min": -500, "max": 0, "step": 5, "unit": "px", "group": "Stage", "label": "Top KO line"},
-    {"key": "blast_bottom", "value": 330, "default": 330, "min": 270, "max": 700, "step": 5, "unit": "px", "group": "Stage", "label": "Bottom KO line"}
+    {"key": "blast_left", "value": -100, "default": -100, "min": -400, "max": -30, "step": 5, "unit": "px", "group": "Stage", "label": "Left KO line"},
+    {"key": "blast_right", "value": 580, "default": 580, "min": 510, "max": 900, "step": 5, "unit": "px", "group": "Stage", "label": "Right KO line"},
+    {"key": "blast_top", "value": -100, "default": -100, "min": -500, "max": -50, "step": 5, "unit": "px", "group": "Stage", "label": "Top KO line"},
+    {"key": "blast_bottom", "value": 360, "default": 360, "min": 270, "max": 700, "step": 5, "unit": "px", "group": "Stage", "label": "Bottom KO line"}
   ]
 }

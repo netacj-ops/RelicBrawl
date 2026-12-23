@@ -217,7 +217,7 @@ func test_forward_smash_kos_between_90_and_140_at_centre_stage() -> void:
 func test_other_kill_moves_ko_in_their_bands() -> void:
 	if not _moves_loaded():
 		return
-	assert_between(_lowest_ko(236, InputFrame.C_UP), 115, 130, "usmash's lowest KO % (the model: 125; -1 = none)")
+	assert_between(_lowest_ko(236, InputFrame.C_UP), 120, 140, "usmash's lowest KO % (the model: 125, before the wider kill lines; -1 = none)")
 	assert_between(_lowest_ko(210, InputFrame.C_DOWN), 135, 155, "dsmash's lowest KO % (the model: 145; -1 = none)")
 	assert_between(_lowest_ko(215, InputFrame.C_LEFT, true), 135, 155,
 			"bair's lowest KO % from the air (the model: 136; -1 = none)")

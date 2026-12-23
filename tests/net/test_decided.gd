@@ -11,7 +11,7 @@ func test_a_guessed_win_decides_nothing_until_the_real_inputs_confirm_it() -> vo
 	var r := Rollback.new(Sim.new(2, 5, 1, Tuning.new(), Fixture.moves()), 0, 0)
 	r.bot = Bot.think.bind(Bot.Mode.FIGHT)
 	var him: Fighter = r.sim.fighters[1]
-	him.spawn(40, 325)  # left of the stage, 5 px above the bottom line, falling, on his last life, his air jump unused
+	him.spawn(40, 355)  # left of the stage, 5 px above the bottom line, falling, on his last life, his air jump unused
 	him.vy = 600
 	# Nothing has come from him: his input is guessed neutral, and the guess drops him past the line.
 	while r.sim.winner() == -1 and r.sim.frame < Rollback.MAX_ROLLBACK:
@@ -69,7 +69,7 @@ func test_a_win_taken_back_by_its_own_packet_does_not_reopen_the_room() -> void:
 	var r := Rollback.new(Sim.new(2, 5, 1, Tuning.new(), Fixture.moves()), 0, 0)
 	r.match_id = 99  # none of the old match's packets count
 	var him: Fighter = r.sim.fighters[1]
-	him.spawn(40, 325)  # as above: the guess drops him past the line, his real jump does not
+	him.spawn(40, 355)  # as above: the guess drops him past the line, his real jump does not
 	him.vy = 600
 	games[0].session = r
 	while r.sim.winner() == -1 and r.sim.frame < Rollback.MAX_ROLLBACK:

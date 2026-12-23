@@ -326,7 +326,7 @@ func test_a_match_on_the_causeway_builds_it_on_every_peer_and_stays_in_sync() ->
 	for g in _games:
 		var st: Stage = g.session.sim.stage
 		assert_eq([g.stage_id, st.floor_left, st.floor_right, st.walk_off, st.blast_left], ["causeway", 0, 480 * Fighter.SUB,
-			true, -150 * Fighter.SUB], "seat %d" % g.net.me)
+			true, -190 * Fighter.SUB], "seat %d" % g.net.me)
 	_run(600)
 	_assert_same(_games, 10)
 
