@@ -3,6 +3,7 @@ extends GutTest
 ## Everything a fight needs is read before the countdown ends and kept. This test knows every function in view/ that
 ## reads a file: a new one fails here, so whoever adds it sees to it that it runs before the fight, and then lists it.
 
+const Main := preload("res://view/main.gd")
 const READS := "(?<![\\w.])load\\(|get_file_as_string|FileAccess\\.open|ResourceLoader\\.load"
 const KNOWN: Array[String] = [
 	"archive_screen.gd:_init",
@@ -133,6 +134,22 @@ func test_nothing_is_read_while_a_breeze_plays() -> void:
 	assert_gt(FramePlayer.loads, before, "right after it")
 	game._warm_all()
 	FramePlayer._cache.erase("knight")
+	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
+
+
+## A shader drawn only as a dot is not ready for triangle meshes: the boot draws one triangle with the move effects'
+## shader and one with the plain one. And a fight's warm-up reads its map's birds and the HUD's bursts.
+func test_the_boot_draws_a_mesh_and_the_warm_up_reads_the_maps_small_pictures() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	var meshes: Node = game.get_node("MeshWarmUp")
+	var shaders: Array = meshes.get_children().map(func(tri: Node2D) -> Shader: return (tri.material as ShaderMaterial).shader if tri.material != null else null)
+	assert_eq(shaders, [MoveFx.GRID, null])
+	game._ahead.clear()
+	game._warming = PackedStringArray(["gladiator"])
+	game._warm_all()
+	for path: String in Main.stage_files(game.stage_id).slice(StageView.layers(game.stage_id).size()):
+		assert_true(game._ahead.has(path), path)
+	assert_true(game._ahead.has(Hud.FX % "burst" + ".png"))
 	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
 
 

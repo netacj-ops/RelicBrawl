@@ -1166,6 +1166,8 @@ func _warm_next() -> bool:
 	for fighter in _warming:
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or _read_one(_extras(fighter), _ahead):
 			return true
+	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
+		return true  # they were read at the first bird and the first lost stock, in the fight
 	return effects.sound.warm_next()
 
 

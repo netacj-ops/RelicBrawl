@@ -163,6 +163,18 @@ static func read(tex: Texture2D) -> void:
 		fresh.append(tex)
 
 
+## One see-through triangle of one pixel, drawn as a mesh.
+class Tri extends Node2D:
+	static var dot: ImageTexture = null
+
+	func _draw() -> void:
+		if dot == null:
+			dot = ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8))
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2]),
+				PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(0, 1)]), PackedColorArray([Color(1, 1, 1, 0.01), Color(1, 1, 1, 0.01), Color(1, 1, 1, 0.01)]),
+				PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), PackedInt32Array(), PackedFloat32Array(), dot.get_rid())
+
+
 ## Draws each picture just read once, one faint pixel behind everything. A browser may hand a picture to the graphics
 ## card only when it is first drawn: for a fighter's 16 MB sheet that was a stopped frame in the middle of his move.
 class Toucher extends Node2D:
@@ -210,6 +222,19 @@ static func warm(host: Node) -> void:
 		layer.add_child(dot)
 	host.add_child(layer)
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
+	# a shader is built once for rectangles and once more for triangle meshes: the move effects draw only meshes, so the
+	# dot above did not make theirs ready (a freeze at the Knight's first effect move), nor the plain one's (first HUD arrow)
+	var meshes := CanvasLayer.new()
+	meshes.name = "MeshWarmUp"
+	meshes.layer = -100
+	for made: Shader in [MoveFx.GRID, null]:
+		var tri := Tri.new()
+		if made != null:
+			tri.material = ShaderMaterial.new()
+			(tri.material as ShaderMaterial).shader = made
+		meshes.add_child(tri)
+	host.add_child(meshes)
+	RenderingServer.frame_post_draw.connect(meshes.queue_free, CONNECT_ONE_SHOT)
 	var under := CanvasLayer.new()  # stays: pictures are read all through a run
 	under.name = "PictureWarmUp"
 	under.layer = -100
