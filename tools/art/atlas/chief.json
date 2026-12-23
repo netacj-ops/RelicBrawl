@@ -323,6 +323,30 @@
    "5": 11,
    "6": 13,
    "len": 16
+  },
+  "anc_wisps": {
+   "2": 3,
+   "3": 6,
+   "4": 9,
+   "5": 12,
+   "6": 15,
+   "len": 18
+  },
+  "anc_sparks": {
+   "2": 1,
+   "3": 3,
+   "4": 5,
+   "5": 7,
+   "6": 9,
+   "len": 11
+  },
+  "axe_flecks": {
+   "2": 2,
+   "3": 5,
+   "4": 7,
+   "5": 10,
+   "6": 12,
+   "len": 15
   }
  },
  "_scenes": "moves joined into one, a part may be a run of drawings: name[first:last]",
@@ -463,6 +487,21 @@
    "loop",
    6,
    3
+  ],
+  "anc_wisps": [
+   "once",
+   6,
+   3
+  ],
+  "anc_sparks": [
+   "once",
+   6,
+   3
+  ],
+  "axe_flecks": [
+   "loop",
+   6,
+   3
   ]
  },
  "middle": [
@@ -472,6 +511,9 @@
  "lift": {
   "anc_answer": 616,
   "anc_arc": 616,
-  "axe_trail": 616
+  "axe_trail": 616,
+  "anc_wisps": 616,
+  "anc_sparks": 616,
+  "axe_flecks": 616
  }
 }
