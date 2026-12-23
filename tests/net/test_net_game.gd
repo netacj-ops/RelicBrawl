@@ -1013,3 +1013,133 @@ func test_the_lobby_has_the_picked_teams_again_after_a_smaller_rematch() -> void
 	assert_eq([Array(host.rules.teams), Array(host.rules.start)], [[0, 1], [0, 50]])
 	host._to_lobby()
 	assert_eq([Array(host.rules.teams), Array(host.rules.start)], [[0, 1, 0, 1], [0, 50, 100, 150]])
+
+
+## A decided match of `n` players, everyone still in the room.
+func _decided(n: int) -> void:
+	_open(n, 1)
+	_run(60)
+	_games[0].confirm()
+	var waited := 0
+	while waited < 300 and not _games.all(func(g: NetGame) -> bool: return g.session != null and g.session.decided()):
+		waited += 1
+		_run(60)
+	assert_lt(waited, 300, "decided")
+	_run(40)
+
+
+func _fighters() -> Array:
+	return _games.filter(func(g: NetGame) -> bool: return g.over == "").map(func(g: NetGame) -> Array: return Array(g.session.sim.fighter_names))
+
+
+## The owner: "change characters at the end of an online match". Each tells every other; the next start has them all.
+func test_guest_and_host_change_fighters_for_the_rematch() -> void:
+	_decided(2)
+	_games[1].choose(true)
+	_run(10)
+	assert_eq(_games[0].choice_line(), "P2 is choosing a fighter")
+	_games[1].fighter = "ronin"
+	_games[1].alt = 2
+	_games[1].choose(false)
+	_run(10)
+	assert_eq(_games[0].choice_line(), "P2: Ronin next")
+	assert_eq(_games[1].choice_line(), "You: Ronin next")
+	_games[0].confirm()
+	_run(400)
+	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "the guest's")
+	assert_eq(Array(_games[0].session.sim.rules.alts), [-1, 2], "and his colour")
+	_assert_same(_games, 5)
+	_decided(2)
+	_games[0].choose(true)
+	_games[1].choose(true)
+	_games[0].fighter = "knight"
+	_games[1].fighter = "chief"
+	_games[0].choose(false)
+	_games[1].choose(false)
+	_run(10)
+	_games[1].confirm()  # a guest may ask too
+	_run(400)
+	assert_eq(_fighters(), [["knight", "chief"], ["knight", "chief"]], "both")
+	_assert_same(_games, 5)
+
+
+func test_the_rematch_waits_for_who_is_choosing_but_not_for_ever() -> void:
+	_decided(2)
+	var old: Rollback = _games[0].session
+	_games[1].choose(true)
+	_run(10)
+	_games[0].confirm()
+	_run(40)
+	assert_eq(_games[0].session, old, "it waits")
+	assert_string_contains(_games[0].choice_line(), "P2 is choosing a fighter,  the rematch waits, ")
+	assert_between(_games[1].hurry(), 1, 20, "he is told how long he has")
+	_games[1].fighter = "ronin"
+	_games[1].has = PackedStringArray(["gladiator"])
+	_games[1].choose(false)
+	_run(40)
+	assert_eq(_games[0].session, old, "until everyone has read the new fighter")
+	_games[1].has = Sim.fighter_list()
+	_run(60)
+	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "then it starts by itself")
+	_decided(2)
+	old = _games[0].session
+	_games[0].choose(true)  # the host himself must not hold it either
+	_games[1].choose(true)
+	_run(10)
+	_games[1].confirm()
+	_run(40)
+	assert_eq(_games[0].session, old)
+	_games[0]._asked_at -= NetGame.CHOOSE_MS
+	_run(30)
+	assert_eq(_fighters(), [["gladiator", "gladiator"], ["gladiator", "gladiator"]], "too long: the last fighters")
+	assert_false(_games[0].choosing or _games[1].choosing)
+
+
+func test_someone_leaving_while_he_chooses_holds_nobody_up() -> void:
+	_decided(3)
+	_games[2].fighter = "ronin"
+	_games[2].choose(true)
+	_games[2].choose(false)
+	_games[0].choose(true)
+	_run(10)
+	_games[1].confirm()
+	_run(10)
+	_games[0].leave()  # the host, choosing: seat 1 is in charge now, and knows seat 2's fighter
+	_run(120)
+	var left: Array[NetGame] = [_games[1], _games[2]]
+	_games = left
+	_games[0].confirm()
+	_run(400)
+	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]])
+	_assert_same(_games, 5)
+	_decided(3)
+	_games[2].choose(true)
+	_run(10)
+	_games[0].confirm()
+	_run(10)
+	_games[2].leave()
+	_run(120)
+	assert_eq([_games[0].me, _games[0].session.sim.fighters.size()], [0, 2], "a guest who leaves: the rematch of the others starts")
+
+
+func test_what_a_player_says_after_a_match_is_checked() -> void:
+	_decided(3)
+	var host: NetGame = _games[0]
+	host._control(2, {"links": 2.0, "fighter": "nobody", "choosing": "yes", "hurry": 1e30, "seat": 1.0})
+	assert_eq(host.choice_line(), "", "no such fighter, no such word: nothing changes, for him or another seat")
+	assert_eq(_games[1].hurry(), 0)
+	_games[1]._control(2, {"links": 2.0, "fighter": "ronin", "hurry": 9.0})
+	assert_eq(_games[1].hurry(), 0, "only who is in charge sets the countdown")
+	_games[1]._control(0, {"links": 2.0, "hurry": 1e30})
+	assert_between(_games[1].hurry(), 0, 20)
+	host.rules.sudden = true  # a decider: the last match's fighters, whatever was taken since
+	host.rules.seats = PackedInt32Array([0, 2])
+	host.fighter = "knight"
+	_games[2].fighter = "ronin"
+	_run(40)
+	host._start(PackedInt32Array([1, 2]))
+	_run(20)
+	assert_eq(_fighters()[1], ["gladiator", "gladiator", "gladiator"])
+	assert_true(host.session.sim.rules.sudden)
+	host._control(2, {"links": 2.0, "fighter": "chief"})
+	assert_eq(host._picks[2], "ronin", "nothing is taken while a match runs")

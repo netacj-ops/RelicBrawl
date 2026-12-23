@@ -231,7 +231,7 @@ func test_main_makes_the_solo_match_and_puts_local_play_back() -> void:
 	g._skip = true
 	g._physics_process(1.0 / 60.0)
 	assert_eq(ResultsScreen.notes[0], "Endless: 1 KOs   A new best")
-	assert_eq(g.results._buttons.filter(func(b: Button) -> bool: return b.visible).map(func(b: Button) -> String: return b.text), ["Again", "Leave"])
+	assert_eq(g.results._buttons.filter(func(b: Button) -> bool: return b.visible).map(func(b: Button) -> String: return b.text), ["Again", "Leave", "Change fighter"])
 	g._back()
 	assert_not_null(g.menu, "Leave is the menu")
 	assert_eq(SoloScreen.kind(), "")
@@ -398,3 +398,35 @@ func test_a_restarted_ladder_fight_costs_its_time_and_a_stock() -> void:
 	g._solo_heard([] as Array[Dictionary])  # the steps under the results
 	g._restart()
 	assert_eq([Ladder.index, Ladder.lost, Ladder.frames], [1, 2, 3 * 420], "Next is no restart")
+
+
+## The owner: change characters at the end of any match. A horde begins again with the new fighter; a trial and a ladder
+## half climbed keep theirs.
+func test_a_horde_can_be_played_again_with_another_fighter() -> void:
+	var g := _game()
+	var local: PackedStringArray = g.picks.duplicate()
+	Horde.begin("endless", "ronin", 2)
+	_solo(g)
+	g.sim.fighters[0].lives = 0
+	g._physics_process(1.0 / 60.0)
+	g._skip = true
+	g._physics_process(1.0 / 60.0)
+	g.results.fighters.emit()
+	assert_not_null(g.chooser)
+	g.chooser.back.emit()
+	g._physics_process(1.0 / 60.0)
+	assert_true(g.results != null and g.results.visible, "back: the results again")
+	g.results.fighters.emit()
+	g.chooser.chosen.emit(PackedStringArray(["knight"]))
+	assert_eq([g.sim.fighter_names[0], g.sim.fighters.size(), SoloScreen.kind(), Horde.mode], ["knight", 4, "horde", "endless"])
+	g._open_menu()
+	assert_eq(g.picks, local, "Local play keeps its picks")
+	Trials.begin("the_wall")
+	assert_false(SoloScreen.can_change(), "a trial names its fighter")
+	Ladder.begin("ronin", 1)
+	assert_false(SoloScreen.can_change(), "one fighter climbs the ladder")
+	Ladder.cleared = true
+	assert_true(SoloScreen.can_change(), "cleared: a new run")
+	SoloScreen.change("knight")
+	assert_eq([Ladder.fighter, Ladder.index, Ladder.cleared], ["knight", 0, false])
+	SoloScreen.leave()

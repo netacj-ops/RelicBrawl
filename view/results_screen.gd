@@ -8,7 +8,7 @@ extends CanvasLayer
 
 signal again
 signal back
-signal fighters  # offline: back to the fighter select, with no trip through the stage select
+signal fighters  # the fighter select: offline for everyone, with no trip through the stage select; online for this player
 
 const GRADE := Color(0.9, 0.85, 0.9)
 const FADE := 0.6  # seconds the screen fades in over the frozen fight
@@ -23,6 +23,7 @@ static var more: Array = []  # extra buttons: [label: String, pressed: Callable]
 
 var _stats: MatchStats = null  # the match's numbers (view/match_stats.gd), or null: the old one-line rows
 
+var line: Label = null  # online: who is choosing a fighter, who has taken another (view/main.gd writes it)
 var _figure: FramePlayer
 var _loser: FramePlayer  # the beaten fighter of a two-player match in his drawn defeat, if he has one (view/poses.gd)
 var _tally: Array = []  # [KOs scored, falls nobody caused] by player (the HUD's count), or empty
@@ -165,17 +166,25 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		col.add_child(_row(row, colours, score))
 	for note in notes:
 		col.add_child(_quiet(note, Tempest.MUTED))
-	var gap2 := Control.new()
-	gap2.custom_minimum_size = Vector2(0, 4 if tall else 22)
-	col.add_child(gap2)
+	if online:
+		line = _quiet("", Tempest.CREAM)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	else:
+		var gap2 := Control.new()
+		gap2.custom_minimum_size = Vector2(0, 4 if tall else 22)
+		col.add_child(gap2)
 	var buttons := HFlowContainer.new()  # a longer word or an extra button goes to a second row, not off the screen
 	buttons.alignment = FlowContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("h_separation", 14)
 	buttons.add_theme_constant_override("v_separation", 4)
 	col.add_child(buttons)
 	_buttons = [Menu.add_button(buttons, next_label, again.emit), Menu.add_button(buttons, "Leave" if online else "Choose a stage", back.emit)]
-	if not online:  # Again stays first: the focus and Enter or Start do not change
-		_buttons.append(Menu.add_button(buttons, "Change fighters", fighters.emit))
+	_buttons.append(Menu.add_button(buttons, "Change fighter" if online else "Change fighters", fighters.emit))
+	buttons.move_child(_buttons[2], 1)  # right beside Again, which stays first: the focus and Enter or Start do not change
+	visibility_changed.connect(func() -> void:  # back from the fighter select (view/main.gd _show_results)
+		if visible and not _buttons[0].disabled:
+			_buttons[0].grab_focus())
 	for pair: Array in more:
 		_buttons.append(Menu.add_button(buttons, str(pair[0]), pair[1]))
 	if online:  # Esc and Back ask first (view/main.gd _ask_leave): one press by mistake must not end the session
@@ -342,6 +351,8 @@ func pose_frame() -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if not visible:
+		return  # the fighter select is up
 	if _buttons[0].disabled and _confirms(event):
 		get_viewport().set_input_as_handled()  # before view/main.gd's Enter and Start, and the GUI's Space and pad A
 		return

@@ -23,6 +23,7 @@ static var _catch_up_before := 8
 const KEEP_IN_FRONT := "Keep this window in front: hidden for 5 s, you drop out"
 const ALONE := "The room waits 10 minutes for a friend, even behind another window"  # net/worker HOST_DEAD_MS
 const WAIT_MS := 1000  # a player silent this long: the banner names him and counts down to the CPU (decision 166)
+const CHOOSE_MS := 20000  # a rematch somebody asked for waits this long at most for who is still choosing a fighter
 const PING := 2
 const TICK_WAIT_MS := 17  # a ping waits for a tick to be read at each end, 0 to 33 ms: taken off, it is the link's round trip
 const PONG := 3
@@ -50,6 +51,7 @@ var ping_ms := -1  # the worst round trip among the players
 var alt := -1  ## the colour he picked for his fighter, 0 to 3 (MatchRules.alts), -1 = dealt out; carried like his fighter
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
+var choosing := false  ## this player has the fighter select open after a match; set with choose()
 var waiting := ""  # in a match: "Waiting for <name>, CPU takes over in 3", while a player is silent; else empty
 var _tuning: Tuning
 var _moves: Moves
@@ -68,6 +70,9 @@ var room_picks := PackedStringArray()  # everyone's fighters as the host last to
 var has := Sim.fighter_list()  # the fighters this player has read: all, for a game with no view; view/main.gd empties it and fills it
 var _names: Dictionary = {}  # the host's lobby: guest seat -> his name, cleaned
 var _alts: Dictionary = {}  # and guest seat -> the colour he picked
+var _choosing: Dictionary = {}  # seat -> true: he has the fighter select open after the match
+var _asked_at := 0  # in charge only: when the rematch was asked for, ms; it starts by itself once everyone is ready
+var _hurry := 0  # the others: the seconds a chooser has left, as whoever is in charge last told
 var _their_pings: Dictionary = {}  # seat -> the worst round trip he reported, ms: the input delay covers guest-to-guest links
 var _room_start := PackedInt32Array()  # the host's: rules.start and rules.teams as picked, for the next lobby; _reseat() cuts them to who plays
 var _room_teams := PackedInt32Array()
@@ -135,7 +140,7 @@ func tick(local_input: int) -> bool:
 		for seat: int in _heard.keys():
 			if not seat in others and (session == null or not seat in _seats or _gone.has(seat)):
 				_heard.erase(seat)
-				for told: Dictionary in [_links, _picks, _names, _has, _alts]:  # nor is he ready by what they said
+				for told: Dictionary in [_links, _picks, _names, _has, _alts, _choosing]:  # nor is he ready by what they said
 					told.erase(seat)
 	if _ticks % 30 == 1:
 		for seat in others:
@@ -143,6 +148,8 @@ func tick(local_input: int) -> bool:
 	if session == null:
 		_lobby(others)
 		return false
+	if _asked_at > 0 and _in_charge() == net.me:
+		_again(false)
 	return _play(others, local_input)
 
 
@@ -261,8 +268,9 @@ func _to_lobby() -> void:
 	rules.teams = _room_teams.duplicate()
 	fighters = PackedStringArray()
 	names = PackedStringArray()
-	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _their_pings, _since, _pings]:
+	for told: Dictionary in [_gone, _frozen, _drops, _told, _heard, _links, _picks, _has, _names, _alts, _choosing, _their_pings, _since, _pings]:
 		told.clear()
+	_forget_choice()
 	_reopened = false
 	_start_wanted = false
 	_said_ready = 0
@@ -326,7 +334,7 @@ func _lobby(others: PackedInt32Array) -> void:
 	if 0 in others:
 		_host_seen = true
 		if _ticks % 30 == 2 and not loading:  # unheard, the host sees him still connecting, and his pings keep his seat
-			_tell(0, {"links": others.size(), "fighter": fighter, "has": Array(has), "name": player_name, "alt": alt, "ping": ping_ms})
+			_tell(0, _myself())
 		status = "In room %s with %d players\n%s\nWaiting for the host to start...\n%s" % [net.code, others.size() + 1,
 			quality(ping_ms), KEEP_IN_FRONT]
 	elif _host_seen:
@@ -366,6 +374,8 @@ func _play(others: PackedInt32Array, local_input: int) -> bool:
 				_heard.erase(seat)
 				_links.erase(seat)
 				notice = "Player %d did not answer and was dropped" % (seat + 1)
+	if _reopened and _ticks % 30 == 3:
+		_tell_myself()
 	var began: int = Time.get_ticks_usec()
 	var stepped: bool = session.tick(local_input)
 	_slowest = maxi(_slowest, Time.get_ticks_usec() - began)
@@ -393,6 +403,7 @@ func _reopen() -> void:
 		_has.erase(seat)
 		_names.erase(seat)
 		_alts.erase(seat)
+		_choosing.erase(seat)
 		_heard.erase(seat)  # a rejoin on his seat is heard afresh
 
 
@@ -405,16 +416,83 @@ func _rematch() -> PackedInt32Array:
 	return out
 
 
-## Starts the rematch, unless someone who joined the reopened room is still connecting: he would be left out.
-func _again() -> void:
+## Starts the rematch, unless someone who joined the reopened room is still connecting: he would be left out. It also
+## waits for who is choosing another fighter and for that fighter's art, CHOOSE_MS at most: then it starts with the
+## fighters last confirmed. Asked for once, it starts by itself (tick: not `pressed`). A decider changes no fighter.
+func _again(pressed := true) -> void:
+	if _asked_at == 0 and not rules.sudden:
+		_asked_at = Time.get_ticks_msec()
+		_tell_myself()
 	var ready: bool = net.joining().is_empty()
 	for seat in net.peers():
 		ready = ready and (seat in _live() or not _reopened or (_links.get(seat, -1) == net.peers().size()
 			and (net.me != 0 or (_read_all(has) and _read_all(_has.get(seat, []))))))
-	if ready:
+	if ready and (rules.sudden or _all_chose() or Time.get_ticks_msec() - _asked_at >= CHOOSE_MS):
 		_start(_rematch())
-	else:
-		notice = "A player is joining: the rematch waits for him"
+	elif not ready:
+		if pressed:
+			notice = "A player is joining: the rematch waits for him"
+		rules.sudden = false  # asked for again each tick while it can be (view/main.gd _start_decider); if never, the next match is a plain one
+		rules.seats = PackedInt32Array()
+
+
+## Nobody of this match is choosing a fighter, and everybody has read those that are new.
+func _all_chose() -> bool:
+	var fresh: Array = _picked().filter(func(id: String) -> bool: return not id in fighters)
+	return not choosing and fresh.all(func(id: String) -> bool: return id in has) and Array(_live()).all(func(seat: int) -> bool:
+		return not _choosing.has(seat) and fresh.all(func(id: String) -> bool: return id in _has.get(seat, [])))
+
+
+## The view opened or closed the fighter select after a match: the others are told at once, with the fighter he has now.
+func choose(on: bool) -> void:
+	if on != choosing and _reopened:
+		choosing = on
+		_tell_myself()
+
+
+## What this player says of himself: to the host in the lobby, and to everyone once a match is decided.
+func _myself() -> Dictionary:
+	return {"links": net.peers().size(), "fighter": fighter, "has": Array(has), "name": player_name, "alt": alt, "ping": ping_ms,
+		"choosing": choosing, "hurry": hurry()}
+
+
+## To everyone, not to the host alone: whoever is in charge once he has left knows the picks too.
+func _tell_myself() -> void:
+	for seat in net.peers():
+		_tell(seat, _myself())
+
+
+## The seconds until a rematch that was asked for starts without waiting for who is choosing; 0: none was.
+func hurry() -> int:
+	if _in_charge() != net.me:
+		return _hurry
+	return 0 if _asked_at == 0 else maxi(ceili((CHOOSE_MS - Time.get_ticks_msec() + _asked_at) / 1000.0), 0)
+
+
+## The results' line: who is choosing a fighter, and who has taken which one for the next match.
+func choice_line() -> String:
+	var out := PackedStringArray()
+	var busy := false
+	for i in _seats.size():
+		var seat: int = _seats[i]
+		if _gone.has(seat) or i >= fighters.size():
+			continue
+		var pick: String = fighter if seat == net.me else _picks.get(seat, fighters[i])
+		if _choosing.has(seat):
+			busy = true
+			out.append("%s is choosing a fighter" % name_of(i))
+		elif pick != fighters[i]:
+			out.append("%s: %s next" % ["You" if seat == net.me else name_of(i), FighterSelect.shown(pick)])
+	if busy and hurry() > 0:
+		out.append("the rematch waits, %d s at most" % hurry())
+	return ",  ".join(out)
+
+
+func _forget_choice() -> void:
+	choosing = false
+	_choosing.clear()
+	_asked_at = 0
+	_hurry = 0
 
 
 ## The banner while a player is silent (decision 166): who, and the seconds until he is dropped. Empty otherwise.
@@ -504,6 +582,7 @@ func _take_over(seat: int, last: int, inputs: PackedInt32Array) -> void:
 		_end("Lost sync when a player left")
 		return
 	_gone[seat] = true
+	_hurry = 0  # was he in charge, the rematch asked of him is forgotten
 	_frozen.erase(seat)
 	_drops.erase(seat)
 	net.drop(seat)
@@ -518,19 +597,19 @@ func _start(others: PackedInt32Array) -> void:
 	if seats.size() < 2:
 		_end("Everyone else left the game")
 		return
-	var picks := PackedStringArray()  # mine, else the last match's (a rematch, maybe without the host), else his lobby pick
+	if rules.sudden and seats != Array(_seats):  # a decider's seats are the last match's fighters: someone came or went, so a plain rematch
+		rules.sudden = false
+		rules.seats = PackedInt32Array()
+	var picks := PackedStringArray()  # mine, else what he last told, else the last match's; a decider: the last match's
 	var called := PackedStringArray()  # the names, the same way
 	var worn := PackedInt32Array()  # and the colours; two alike on one fighter: the lower seat keeps it (view/main.gd alt_swap)
 	for seat: int in seats:
 		var last: int = _seats.find(seat)
 		var again: bool = last >= 0 and last < fighters.size() and not _gone.has(seat)  # a rejoined seat: his new pick
-		picks.append(fighter if seat == net.me else (fighters[last] if again else _picks.get(seat, "gladiator")))
-		called.append(PlayerNames.clean(player_name) if seat == net.me else (names[last] if again and last < names.size() else
-			_names.get(seat, "")))
-		worn.append(rules.alts[last] if again and last < rules.alts.size() else (alt if seat == net.me else _alts.get(seat, -1)))
-	if rules.sudden and seats != Array(_seats):  # a decider's seats are the last match's fighters: someone came or went, so a plain rematch
-		rules.sudden = false
-		rules.seats = PackedInt32Array()
+		picks.append(fighters[last] if rules.sudden else (fighter if seat == net.me else _picks.get(seat, fighters[last] if again else "gladiator")))
+		called.append(PlayerNames.clean(player_name) if seat == net.me else _names.get(seat, names[last] if again and last < names.size() else ""))
+		var wore: int = rules.alts[last] if again and last < rules.alts.size() else -1
+		worn.append(wore if rules.sudden else (alt if seat == net.me else _alts.get(seat, wore)))
 	if _seats.is_empty():  # the room's first match
 		_room_start = rules.start.duplicate()
 		_room_teams = rules.teams.duplicate()
@@ -590,6 +669,7 @@ func _begin(seed_value: int, delay: int, match_id: int, seats: PackedInt32Array,
 	_drops.clear()
 	_told.clear()
 	_heard.clear()
+	_forget_choice()
 	_reopened = false
 	waiting = ""
 	_began = Time.get_ticks_msec()
@@ -632,7 +712,7 @@ func _read(seat: int, data: PackedByteArray, reliable: bool) -> void:
 		session.read_packet(_seats.find(seat), data)
 
 
-## The host's: what a guest in the lobby, or in the room reopened after a match, says of himself.
+## What a guest in the lobby, or anyone in the room reopened after a match, says of himself: only ever his own seat's.
 func _guest_said(seat: int, msg: Dictionary) -> void:
 	_links[seat] = int(msg.links) if msg.links is float else -1
 	_has[seat] = (msg.has as Array).slice(0, 64) if msg.get("has") is Array else []
@@ -641,6 +721,12 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 	if msg.get("name") is String:
 		_names[seat] = PlayerNames.clean(msg.name)
 	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, 3)
+	if msg.get("choosing") is bool and msg.choosing:
+		_choosing[seat] = true
+	else:
+		_choosing.erase(seat)
+	if session != null and seat == _in_charge():
+		_hurry = MatchRules._int(msg.get("hurry"), 0, 0, CHOOSE_MS / 1000)
 
 
 ## A control message from another player's machine: every field is checked before use.
@@ -668,6 +754,12 @@ func _control(seat: int, msg: Dictionary) -> void:
 			_guest_said(seat, msg)
 		elif msg.has("links"):
 			_tell(seat, {"started": 1})  # still in the lobby: told, or he waits for the host for ever
+		return
+	if msg.has("links"):  # a player of this match, after it: his fighter for the next one, or that he is choosing
+		if _reopened:
+			_guest_said(seat, msg)
+			if net.me != 0 and not 0 in _live():
+				room_picks = PackedStringArray(_picked())  # the host, who tells it, is gone
 		return
 	var who := -1  # the seat a drop message is about
 	for key: String in ["lost", "drop", "have", "bot"]:

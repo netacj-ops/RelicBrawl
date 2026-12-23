@@ -48,6 +48,21 @@ static func kind() -> String:
 	return "ladder" if Ladder.on else ("horde" if Horde.on else ("trial" if Trials.on else ""))
 
 
+## May he change his fighter on the results? A horde, and a ladder he has cleared: the next match is a new run. A trial
+## names its fighter, and a ladder half climbed is climbed by one.
+static func can_change() -> bool:
+	return Horde.on or (Ladder.on and Ladder.cleared)
+
+
+## The same mode again from its start, with `who`.
+static func change(who: String) -> void:
+	fighter = who
+	if Horde.on:
+		Horde.begin(Horde.mode, who, randi())
+	else:
+		Ladder.begin(who, randi())
+
+
 static func leave() -> void:
 	Ladder.on = false
 	Horde.on = false

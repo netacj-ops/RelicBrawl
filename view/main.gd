@@ -144,6 +144,7 @@ var versus: VersusScreen = null
 static var splash: bool = DisplayServer.get_name() != "headless"  # headless (the tests) goes straight to the fight
 var _met := ""  # online: the players and fighters the splash last showed, so a rematch of the same ones has none
 var chooser: FighterSelect = null
+var _hurry: Label = null  # online: the countdown on it (_change_online)
 var pause: PausePanel = null
 var controls: ControlsScreen = null
 var guide: MovesScreen = null  # how to play and the moves (view/moves_screen.gd), from the menu or the pause panel
@@ -519,13 +520,14 @@ func _solo_over(summary: Dictionary) -> void:
 		ResultsScreen.next_label = SoloScreen.next_label()
 
 
-## The results are open (where they are made): in solo the fighters and the stage are set, so its buttons are Again (or
-## Next) and Leave, which is the menu (_solo_back).
+## The results are open (where they are made): in solo the foes and the stage are set, so its buttons are Again (or
+## Next) and Leave, which is the menu (_solo_back), and Change fighter where a new run begins (SoloScreen.can_change).
 func _solo_results() -> void:
 	if results == null or SoloScreen.kind() == "":
 		return
 	results._buttons[1].text = "Leave"
-	results._buttons[2].hide()  # Change fighters
+	results._buttons[2].text = "Change fighter"
+	results._buttons[2].visible = SoloScreen.can_change()
 	for bar: Menu.HintBar in results.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l is Menu.HintBar):
 		bar.set_texts("Enter: %s      Esc: leave" % SoloScreen.next_label().to_lower(), "Start: %s      Bottom button: leave" % SoloScreen.next_label().to_lower())
 
@@ -742,7 +744,8 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		for i in chose.size():
 			picks[i] = chose[i]
 		_chosen = maxi(_chosen, chose.size())
-		_save_last()
+		if solo == "":  # solo's foes are not Local play's picks
+			_save_last()
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		then.call())
@@ -887,6 +890,13 @@ func _go_online(code: String, link: Transport = null) -> void:
 		net.time_frames = MatchClock.frames(MatchClock.minutes)
 
 
+## Online, after a match: the fighter select was confirmed (_open_results). NetGame tells the others.
+func _take_pick() -> void:
+	net.fighter = picks[0]
+	net.player_name = PlayerNames.list[0]
+	net.alt = FighterSelect.alts[0]
+
+
 ## Reads the art of every fighter picked in the room that is not read yet: his own at once, the others' as the host tells.
 func _read_picks() -> void:
 	for id: String in PackedStringArray([net.fighter]) + net.room_picks:
@@ -898,19 +908,24 @@ func _read_picks() -> void:
 ## One online tick: this player's input comes from keyboard 1 and every seated gamepad, whichever fighter he is.
 func _net_tick() -> void:
 	_read_picks()
+	net.choose(chooser != null)
 	var memory: Dictionary = InputReader._attack.duplicate()
 	var played: bool = net.session != null
-	var stepped: bool = net.tick(InputFrame.NEUTRAL if controls != null else  # F8's screen: its keys are not the fighter's
+	var stepped: bool = net.tick(InputFrame.NEUTRAL if controls != null or chooser != null else  # F8's screen: its keys are not the fighter's
 			InputReader.read_online(net.session != null and net.session.sim.fighters[net.session.local].hitlag > 0))
 	if not stepped:  # the session dropped this read (the lobby, a stall): light attack's memory ages only with the frames the sim gets
 		InputReader._attack = memory
+	if chooser != null and (net.over != "" or net.session == null):
+		_close_menu()  # the room ended or is a lobby again: that is what he must read now
 	if played and net.session == null and net.over == "":  # the last friend left: the host is back in his lobby (NetGame._to_lobby)
 		_close_versus()
 		_met = ""  # the same friend back in: the splash again
 		_restart()  # a fresh fight behind the lobby, as when the room was made: no results, no win banner
 	if net.session != null and net.session.sim != sim:  # the match, or a rematch, began
-		if controls != null:
-			_close_menu()  # opened in the lobby: he would stand still behind it
+		if chooser != null:
+			hud.show_message("The match began: you keep your fighter", 240)
+		if controls != null or chooser != null:
+			_close_menu()  # opened in the lobby, or a fighter not chosen in time: he would stand still behind it
 		var first: Dictionary = InputReader._attack.duplicate() if stepped else {}  # it took this read as its first input
 		sim = net.session.sim
 		_set_stage(net.stage_id)
@@ -931,6 +946,10 @@ func _net_tick() -> void:
 		var gone: PackedStringArray = net.session.take_withdrawn()
 		effects.withdraw(gone)
 		stats.withdraw(gone)
+	if results != null and results.line != null:
+		results.line.text = net.choice_line() if net.session != null and net.over == "" else ""
+	if chooser != null:
+		_hurry.text = "" if net.hurry() == 0 else "The others are ready: the match starts in %d s" % net.hurry()
 	var s: Rollback = net.session
 	# the owner: "the multiplay join code is gone and i need it in the game". Not a code that lets nobody in any more.
 	hud.corner = "" if s == null or (net.net.me == 0 and net.over != "") else ("Room code:  " + net.net.code if net.open_to_join() else "Host left: nobody new can join")
@@ -1248,6 +1267,7 @@ func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
 	hud.game_age = sim.frame - _won_at if won else -1
+	var aside: bool = chooser != null and (net != null or solo != "")  # the fighter select over the results, which wait behind it
 	var decider: bool = won and _ties()
 	if decider:
 		hud.banner = "SUDDEN DEATH"  # in the GAME beat's place: the HUD shows no beat under a banner
@@ -1261,9 +1281,11 @@ func _show_results() -> void:
 			_start_decider()
 		elif not decider and not _screen_open():
 			_open_results()
-	elif (not won or _screen_open()) and results != null:  # a new fight, a taken-back win, or the stage select over it
+	elif (not won or (_screen_open() and not aside)) and results != null:  # a new fight, a taken-back win, or the stage select over it
 		results.queue_free()
 		results = null
+	if results != null:
+		results.visible = not aside
 
 
 ## True when the match that just ended is a tie that a sudden death settles: the rule is on, it is no training and
@@ -1370,7 +1392,14 @@ func _open_results() -> void:
 		results._loser.set_light({})
 		results._loser.set_alt(alt_swap(1 - w))
 	results.again.connect(_confirm)
-	results.fighters.connect(_pick_fighters.bind(_pick_stage, false, _pick_stage.bind(false, true)))  # offline only: online it has no such button; its back, the stage select: the set goes on
+	if net != null:
+		results.fighters.connect(_change_online)
+	elif solo != "":  # his seat only: the mode picks the foes
+		results.fighters.connect(_pick_fighters.bind(func() -> void:
+			SoloScreen.change(picks[0])
+			_solo(), true, _close_menu))
+	else:
+		results.fighters.connect(_pick_fighters.bind(_pick_stage, false, _pick_stage.bind(false, true)))  # its back, the stage select: the set goes on
 	results.back.connect(func() -> void:
 		if net != null:
 			_leave()
@@ -1378,6 +1407,16 @@ func _open_results() -> void:
 			_back())
 	add_child(results)
 	_solo_results()
+
+
+## Online, the results' Change fighter: the fighter select for this player's own seat, then the results again. The line on
+## it counts down once somebody has asked for the rematch (NetGame.CHOOSE_MS).
+func _change_online() -> void:
+	_pick_fighters(_take_pick, true, _close_menu)
+	_hurry = ResultsScreen._quiet("", Tempest.GOLD)
+	_hurry.position = Vector2(480, 250)
+	_hurry.size = Vector2(440, 24)
+	chooser.add_child(_hurry)
 
 
 ## True once someone has the wins the rules' "First to" asks for.
@@ -2086,7 +2125,7 @@ func _confirm() -> void:
 	elif sim.winner() != -1 and results == null and _won_at >= 0 and not paused and not _screen_open():
 		_skip = _skip or sim.frame - _won_at >= SKIP_FROM
 	elif net != null:
-		if controls == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
+		if controls == null and chooser == null and not (net.session != null and _ties()):  # F8's screen is open: a pad's Start starts no match under it; nor a plain rematch in place of a decider
 			net.confirm()
 	elif sim.winner() != -1 and not _screen_open():
 		_next_match()
@@ -2096,7 +2135,8 @@ func _confirm() -> void:
 ## (the GAME beat is not skipped, decision 46) or in F2's freeze, where they never come.
 func _back() -> void:
 	if net != null:
-		_ask_leave()
+		if chooser == null:  # its question would be hidden behind the fighter select
+			_ask_leave()
 	elif Replays.watching(sim) and sim.winner() != -1:
 		Replays.leave(self)
 	elif sim.winner() != -1 and (results != null or paused) and not _screen_open():

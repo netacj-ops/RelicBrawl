@@ -1025,3 +1025,60 @@ func test_the_results_offer_change_fighters_offline() -> void:
 	game.results.fighters.emit()
 	assert_not_null(game.chooser, "the fighter select")
 	await wait_process_frames(1)
+
+
+## The owner: "change characters at the end of an online match". Change fighter opens the select for his own seat, over
+## the results; the friend's rematch waits for him, and starts by itself with what he took.
+func test_a_player_changes_his_fighter_after_an_online_match() -> void:
+	var game := _game()
+	var hub := LoopbackTransport.hub(5, 0, 0, 0)
+	game._go_online("", LoopbackTransport.new(hub, 0))
+	game.net.lives = 1
+	var guest := NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, 1), Bot.think.bind(Bot.Mode.FIGHT))
+	var run := func(until: Callable, most: int) -> void:
+		for t in most:
+			if until.call():
+				return
+			LoopbackTransport.step(hub)
+			game._process(1.0 / 60.0)
+			game._physics_process(1.0 / 60.0)
+			guest.tick(InputFrame.pack(0, 127, 0) if guest.session != null and not guest.session.decided() else InputFrame.NEUTRAL)  # he walks off the edge
+	run.call(game.net.can_start, 3000)
+	game._confirm()
+	run.call(func() -> bool: return game.results != null, 3000)
+	assert_not_null(game.results, "the guest fell")
+	if game.results == null:
+		return
+	var old: Rollback = game.net.session
+	var told: Array[int] = [0]
+	game.match_over.connect(func(_s: Dictionary) -> void: told[0] += 1)
+	assert_eq(game.results._buttons[2].text, "Change fighter")
+	assert_eq(game.results._buttons[2].get_index(), 1, "right beside Again")
+	game.results.fighters.emit()
+	assert_true(game.chooser.online, "his own seat only")
+	run.call(func() -> bool: return false, 5)
+	assert_false(game.results.visible, "behind the select")
+	assert_string_contains(guest.choice_line(), "P1 is choosing a fighter")
+	guest.confirm()
+	run.call(func() -> bool: return false, 40)
+	assert_eq(game.net.session, old, "the rematch waits")
+	assert_string_contains(game._hurry.text, "the match starts in")
+	assert_string_contains(guest.choice_line(), "s at most")
+	_pad(game, JOY_BUTTON_START)
+	assert_eq(game.net.session, old, "a pad's Start starts nothing under the select")
+	game.chooser.back.emit()
+	assert_null(game.chooser)
+	guest.choose(true)  # keeps the room waiting, to look at the results
+	game.net._choosing[1] = true
+	run.call(func() -> bool: return false, 5)
+	assert_true(game.results != null and game.results.visible, "back: the same results")
+	assert_eq(told[0], 0, "and the match is not told twice")
+	assert_string_contains(game.results.line.text, "P2 is choosing a fighter")
+	game.results.fighters.emit()
+	game.chooser.chosen.emit(PackedStringArray(["knight"]))
+	guest.choose(false)
+	run.call(func() -> bool: return game.net.session != old and guest.session != null and guest.session.sim.frame > 5, 3000)
+	assert_eq(game.sim.fighter_names, PackedStringArray(["knight", "gladiator"]), "the rematch started by itself")
+	assert_eq(guest.session.sim.fighter_names, game.sim.fighter_names, "the same on the other side")
+	assert_null(game.chooser)
+	await wait_process_frames(1)
