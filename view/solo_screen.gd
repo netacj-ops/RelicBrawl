@@ -1,6 +1,6 @@
 class_name SoloScreen
 extends Menu.ListScreen
-## Solo (the menu's Solo): things to do alone, a plain list. The fighter to play, then the ladder (view/ladder.gd),
+## Solo (the menu's Solo): things to do alone, a plain list. The fighter to play (left and right change him), then the ladder (view/ladder.gd),
 ## the four hordes (view/horde.gd) and the trials (view/trials.gd). A pick readies its mode and emits `play`.
 ## Its static half is what view/main.gd asks while a solo match runs: which mode is on (kind), the match to make
 ## (setup), and the hooks for its start, its events and its end. Offline only.
@@ -10,15 +10,14 @@ signal play
 static var fighter := ""  # the fighter last played here
 
 
+var _roster: PackedStringArray = Ladder.roster()
+
+
 func _init() -> void:
-	super("SOLO")
-	var roster: PackedStringArray = Ladder.roster()
-	if not fighter in roster:
-		fighter = roster[0]
-	var who: Button = row("Fighter: " + FighterSelect.shown(fighter))
-	who.pressed.connect(func() -> void:
-		fighter = roster[(roster.find(fighter) + 1) % roster.size()]
-		who.text = "Fighter: " + FighterSelect.shown(fighter))
+	if not fighter in _roster:
+		fighter = _roster[0]
+	super("SOLO", "fjord", fighter)
+	row("Fighter: " + FighterSelect.shown(fighter), _step.bind(1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its two arrows take the clicks
 	row("Ladder", func() -> void:
 		Ladder.begin(fighter, randi())
 		play.emit())
@@ -27,20 +26,67 @@ func _init() -> void:
 			Horde.begin(Horde.MODES[k], fighter, randi())
 			play.emit())
 	row("Trials", func() -> void: Menu.over(self, _trials()))
-	row("Back", back.emit)
 
 
-## The trials' list: a row each, its fighter and its words; a cleared one says so.
+## The fighter d places on in the roster.
+func _step(d: int) -> void:
+	fighter = _roster[posmod(_roster.find(fighter) + d, _roster.size())]
+	lines[0].text = "Fighter: " + FighterSelect.shown(fighter)
+	stand(fighter)
+	lines[0].grab_focus.call_deferred()  # a click beside a button drops the focus
+	_canvas.queue_redraw()
+
+
+func draw_line(k: int, r: Rect2, on: bool) -> void:
+	if k > 0:
+		super(k, r, on)
+		return
+	draw_label(r, "Fighter", on, lines[0].grab_focus.call_deferred)
+	draw_value(r, 240.0, FighterSelect.shown(fighter), 28, on, _step)
+
+
+func _input(event: InputEvent) -> void:
+	var d: int = side(event)
+	if d != 0 and lines[0].has_focus() and not is_queued_for_deletion():
+		seen(event)
+		get_viewport().set_input_as_handled()
+		Tempest.Sound.play("move")
+		_step(d)
+		return
+	super(event)
+
+
 func _trials() -> Menu.ListScreen:
-	var list := Menu.ListScreen.new("TRIALS")
-	var done: Array = Records.read()["trials"]
-	for t in Trials.list():
-		var id: String = t["id"]
-		list.row("%s: %s%s" % [FighterSelect.shown(t["fighter"]), t["words"], "   (cleared)" if id in done else ""], func() -> void:
-			Trials.begin(id)
-			play.emit())
-	list.row("Back", list.back.emit)
+	var list := TrialList.new()
+	list.play.connect(play.emit)
 	return list
+
+
+## The trials: a line each, its fighter and its words; a cleared one says so.
+class TrialList extends Menu.ListScreen:
+	signal play
+
+	var _done: Array = Records.read()["trials"]
+
+	func _init() -> void:
+		super("TRIALS", "fjord", "")
+		pitch = 50.0
+		for t in Trials.list():
+			var id: String = t["id"]
+			row("%s: %s%s" % [FighterSelect.shown(t["fighter"]), t["words"], "   (cleared)" if id in _done else ""], func() -> void:
+				Trials.begin(id)
+				play.emit())
+
+	func who_of(k: int) -> String:
+		return Trials.list()[k]["fighter"]
+
+	func draw_line(k: int, r: Rect2, on: bool) -> void:
+		var t: Dictionary = Trials.list()[k]
+		var cleared: bool = t["id"] in _done
+		_pixels(LABEL_X, r.get_center().y, FighterSelect.shown(t["fighter"]), Tempest.PLAQUE_INK if on else QUIET)
+		draw_word(r, t["words"], 18, Tempest.PLAQUE_INK if on or cleared else Tempest.CREAM, 190.0, 480.0)
+		if cleared:
+			draw_right(568.0, r.get_center().y, "cleared", Tempest.PLAQUE_INK)
 
 
 ## "" | "ladder" | "horde" | "trial": the solo mode that is on (the match summary's "solo").

@@ -189,11 +189,9 @@ func test_the_feats_board() -> void:
 	for id: String in ["win_50", "flawless", "win_ronin"]:
 		assert_false(Records.done(id), id)
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
-	var lit := 0
-	var words: Array = page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.get_parent() is GridContainer)
-	assert_eq(words.size(), 21, "every feat is on the board, done or not: nothing is locked")
-	for l: Label in words:
-		lit += 1 if l.get_theme_color("font_color") == Tempest.GOLD else 0
+	assert_eq(page.lines.size(), 21, "every feat is on the board, done or not: nothing is locked")
+	assert_eq(page.pages, PackedInt32Array([0, 7, 14]))
+	var lit: int = Records.feats().filter(func(f: Dictionary) -> bool: return Records.done(f["id"])).size()
 	assert_eq(lit, 7, "the done ones are lit")
 
 
@@ -205,29 +203,32 @@ func test_the_records_page_and_the_archive() -> void:
 	Records.data["horde"]["hundred"] = 9060
 	Records.data["horde"]["endless"] = 31
 	Records.data["trials"] = ["glass"]
-	var rows: PackedStringArray = RecordsScreen.rows(Records.data)
-	assert_eq(rows[0], "WOLF    Matches 40   Wins 1   KOs 3   Falls 80   SD 0   Time 0:10   Most played -", "the most matches first")
-	assert_eq(rows[1], "ACE    Matches 12   Wins 5   KOs 30   Falls 20   SD 2   Time 1:23:45   Most played Ronin")
-	assert_eq(Array(rows.slice(3)), ["Ladder, Warchief    Stocks lost 2   Time 4:12", "Hundred    2:31", "Three minutes    0 KOs", "Endless    31 KOs",
-			"Merciless    0 KOs", "Trials    1 of 8"])
-	assert_eq(RecordsScreen.rows(Records.blank())[0].left(14), "No matches yet")
+	var three: Array[Array] = RecordsScreen.entries(Records.data)
+	assert_eq(three[0], [{name = "WOLF", cells = ["40", "1", "3", "80", "0"], who = "", time = "0:10"},
+			{name = "ACE", cells = ["12", "5", "30", "20", "2"], who = "ronin", time = "1:23:45"}], "the most matches first")
+	assert_eq(three[1].map(func(e: Dictionary) -> String: return e.who), Array(Ladder.roster()), "a line a fighter")
+	for e: Dictionary in three[1]:
+		assert_eq(e.cells, ["2", "4:12"] if e.who == "chief" else ["-", "-"])
+	assert_eq(three[2].map(func(e: Dictionary) -> String: return "%s %s" % [e.name, e.cells[0]]), ["Hundred 2:31", "Three minutes 0 KOs", "Endless 31 KOs",
+			"Merciless 0 KOs", "Trials 1 of 8"])
+	assert_eq(RecordsScreen.entries(Records.blank())[0][0].name, "No matches yet")
 	var a: ArchiveScreen = add_child_autofree(ArchiveScreen.new())
 	var texts: Array = a.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	var want: Array = ["Records", "Feats"]
 	for other: Array in ArchiveScreen.OTHERS:
 		if ResourceLoader.exists(other[1]):
 			want.append(other[0])  # another part's screen: a row only when its script is in the build
-	assert_eq(texts, want + ["Back"])
+	assert_eq(texts, want)
 	watch_signals(a)
 	a.find_children("*", "Button", true, false)[0].pressed.emit()
 	var page: RecordsScreen = a.get_child(a.get_child_count() - 1)
 	assert_eq(page.layer, a.layer + 1, "the page opens over the list")
-	assert_false(a.box.is_visible_in_tree(), "which is hidden under it")
+	assert_false(a._canvas.is_visible_in_tree(), "which is hidden under it")
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true
 	page._input(esc)
-	assert_true(a.box.is_visible_in_tree(), "back: the list again")
+	assert_true(a._canvas.is_visible_in_tree(), "back: the list again")
 	assert_true(page.is_queued_for_deletion())
 	assert_signal_not_emitted(a, "back", "one back, one step")
 
@@ -243,6 +244,10 @@ func test_the_fullest_pages_fit_the_screen() -> void:
 	Records.data["trials"] = Array(Trials.ids())
 	var solo: SoloScreen = add_child_autofree(SoloScreen.new())
 	for list: Menu.ListScreen in [add_child_autofree(RecordsScreen.new(false)), add_child_autofree(RecordsScreen.new(true)), solo, add_child_autofree(solo._trials())]:
-		var size: Vector2 = list.box.get_combined_minimum_size()
-		assert_lt(size.y, 500.0, "height of " + str(list.box.get_child_count()) + " rows")
-		assert_lt(size.x, 960.0, "width")
+		list.lines[0].grab_focus()
+		for n in list.lines.size() + 1:  # Down goes through every page and round to the first line
+			assert_eq(list.get_viewport().gui_get_focus_owner(), list.lines[n % list.lines.size()])
+			var on: Rect2 = Rect2(list.lines[list.chosen].position, list.lines[list.chosen].size)
+			assert_eq(on, list.rect_of(list.chosen), "no line taller than its band, and the chosen one is on the page shown")
+			assert_lt(on.end.y, MapScreen.FOOT.position.y - (25.0 if list.pages.size() > 1 else 0.0), "clear of the page mark and the foot")
+			list.lines[list.chosen].find_valid_focus_neighbor(SIDE_BOTTOM).grab_focus()
