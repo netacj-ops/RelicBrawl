@@ -73,7 +73,8 @@ body { background: #000; overflow: hidden; touch-action: none; }
 	.far + .stage { -webkit-mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); }
 }
 @media (prefers-reduced-motion: reduce) {
-	#load *, #load { animation: none !important; transition-duration: .01s !important; }
+	/* all but the rain: it falls on the game's title too, whatever Windows says, and shows that the page is alive */
+	#load :not(.rain i), #load { animation: none !important; transition-duration: .01s !important; }
 	.head i { opacity: .9 !important; transform: translate(calc(var(--u) * var(--x) * .5), calc(var(--u) * var(--y) * .5)); }
 	#name i { opacity: 0; }
 }
