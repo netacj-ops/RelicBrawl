@@ -925,6 +925,9 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			var h: Moves.Hitbox = mv.hitboxes[box[5]]
 			var shield: bool = hurt[5] < 0 or g.parrying()  # parrying, a hit on his body is parried too (intangible)
 			var blow: PackedInt32Array = _blow(f, mv, h, f.charge, mask, f.short_hop == 1 and mv.kind == Moves.Kind.AERIAL, shield)
+			if h.over > 0 and not shield and g.percent > 100000:
+				blow[0] = blow[0] * (100 + h.over) / 100
+				blow[2] = Combat.staled(blow[0], blow[1])
 			var tx: int = box[0] + (hurt[0] - box[0]) / 2  # a shield hit's touch point: halfway to the bubble's centre
 			var ty: int = box[1] + (hurt[1] - box[1]) / 2
 			if not shield:
