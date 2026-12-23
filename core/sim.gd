@@ -1302,7 +1302,7 @@ func _find_grabs() -> Array[int]:
 			continue
 		var reach: int = f.facing * signi(b[4])  # the side the box reaches: behind him for a pivot grab
 		if by != null:
-			reach = 0 if by.seize_under or by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
+			reach = 0 if by.seize_under or by.seize_beneath or by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
 		if by != null and by.seize_blows and f.y > stage.floor_y:
 			continue  # beside the stage or under it: he could only take him down with him
 		var best_d := -1
@@ -1315,6 +1315,8 @@ func _find_grabs() -> Array[int]:
 				continue
 			if by != null and by.seize_blows and (f.hit_mask >> t) & 1 != 0:
 				continue  # one blow or one catch in the whole move
+			if by != null and by.seize_beneath and (f.ground == 0 or g.y - f.y < Fighter.HEIGHT / 2):
+				continue
 			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or ((g.y > f.y and (by == null or not by.seize_below)) if by == null or not by.seize_under else g.ground < 0) or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
 			var tries: Array[PackedInt32Array] = []
@@ -1445,7 +1447,7 @@ func _catch(a: int, t: int) -> void:
 	if by != null and by.seize_under:
 		f.x = g.x
 		f.y = g.y - Fighter.HEIGHT
-	elif g.x != f.x:
+	elif g.x != f.x and (by == null or not by.seize_beneath):
 		f.facing = signi(g.x - f.x)
 	if by == null:
 		f._enter(Fighter.State.GRAB_HOLD)
@@ -1529,6 +1531,8 @@ func _carry(a: int, t: int) -> void:
 	if mv.stone_to >= 0:
 		if on:
 			g.y += (f.hook_y + STONE_SHOULDER - g.y) / left
+	elif mv.carry_hang > 0:
+		_hang(f, g, maxi(mv.carry_hang - f.state_frame + 1, 1))
 	else:
 		g.x += f.x - f._x0
 		g.y += f.y - f._y0
@@ -1548,10 +1552,14 @@ func _carry(a: int, t: int) -> void:
 		if g.y == stage.surface_y(k) and stage.on_surface(k, g.x):
 			g.ground = k
 			g.airtime = 0
+	if f.state_frame in mv.carry_hits:
+		g.percent = mini(g.percent + _shown(mv.carry_hit * 100), 999000)
+		_credit(t, a)
+		events.append({"type": "pummel", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "damage": _shown(mv.carry_hit * 100), "hitlag": 0})
 	if left > 1 and not (mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
 		return
 	if not mv.slam.is_empty():
-		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 else 0, 0)
+		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 or mv.carry_hang > 0 else 0, 0)
 		return
 	if mv.carry_damage > 0:
 		_extra(t, _shown(mv.carry_damage * 100))
@@ -1575,6 +1583,19 @@ func _set_down(f: Fighter) -> void:
 	g.y = f.y
 	g.ground = f.ground
 	g.release(1, 0, false)
+
+
+## One hangs right under the other `left` frames from now: a foe who is lower comes up to him. One who is nearer is never pressed
+## down, into a floor or out of the world: he goes up himself, if he is in the air.
+func _hang(f: Fighter, g: Fighter, left: int) -> void:
+	g.x += (f.x - g.x) / left
+	var near: int = f.y + Fighter.HEIGHT - g.y
+	if near < 0:
+		g.y += near / left
+	elif f.ground < 0:
+		var py: int = f.y
+		f.y -= near / left
+		f._push_out_of_main_platform(stage, f.x, py, false)
 
 
 ## The held fighter is HOLD_X in front of his grabber, facing him, at his height: on his ground, or in the air past

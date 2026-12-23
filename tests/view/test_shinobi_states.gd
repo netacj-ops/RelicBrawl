@@ -76,13 +76,13 @@ func test_the_foe_he_pulls_in_is_drawn_where_he_is() -> void:
 	assert_eq(game._anim(1, g)[0], "held")
 
 
-## His up special was once another one: nothing of it is left; the step's drawings lie on few sheets.
+## His up special was once another one: nothing of it is left, and the step's drawings and its catch's lie on few sheets.
 func test_his_up_special_has_only_the_shadow_step() -> void:
 	var game := _game()
 	var man: FramePlayer = game.frames[0]
 	for anim: String in man.anims:
 		assert_false(anim.left(3) in ["nb_", "sb_", "ub_", "db_"] or anim == "snare_hold", anim + " is a loose piece")
-	for anim: String in ["uspecial", "uspecial_air"]:
+	for anim: String in ["uspecial", "uspecial_air", "snare"]:
 		var sheets := {}
 		for r: Array in man.anims[anim].rects:
 			sheets[int(r[0])] = true

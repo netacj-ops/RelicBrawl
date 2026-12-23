@@ -344,3 +344,125 @@ func test_a_foe_who_comes_in_on_the_way_back_is_struck_more_weakly() -> void:
 	assert_eq([out[2], back[2]], [1, 1])
 	assert_gt(int(back[0]), 14)
 	assert_between(float(back[1]) / maxf(float(out[1]), 1.0), 0.6, 0.8)
+
+## He starts his up special `up` px over a foe who stands `aside` px beside the place under him, or hangs in the air.
+func _over(up: int, aside := 0, high := 0, percent := 0) -> Sim:
+	var sim := _sim("shinobi", 0, percent)
+	for i in 2:
+		var f: Fighter = sim.fighters[i]
+		f.y -= (high + (up if i == 0 else 0)) * SUB
+		if f.y < sim.stage.floor_y:
+			f.ground = -1
+			f.state = S.AIR
+	sim.fighters[1].x += aside * SUB
+	return sim
+
+
+func test_the_teleport_catches_one_right_under_him_strikes_four_times_and_sends_him_up() -> void:
+	for up: int in [30, 45, 55]:
+		for high: int in [0, 60]:
+			var what := "%d px over him, %d over the floor" % [up, high]
+			var sim := _over(up, 0, high)
+			var seen := _step(sim, _in(SP, 0, -100), 2)
+			seen.append_array(_step(sim, _in(0, 0, -100), 36))
+			assert_eq(_of(seen, "pummel").size(), 4, what)
+			var thrown := _of(seen, "throw")
+			assert_eq(thrown.size(), 1, what)
+			if thrown.size() == 1:
+				assert_almost_eq(int(thrown[0].angle), 9000, 300, what)
+			assert_almost_eq(sim.fighters[1].percent, 12000, 300, "10 %, 12 between two: " + what)
+			assert_lt(sim.fighters[1].y, sim.stage.floor_y - high * SUB, what)
+
+
+func test_the_teleport_catches_nobody_beside_over_or_far_under_him_nor_a_shield() -> void:
+	for at: Array in [[45, 40], [45, -40], [0, 0], [-45, 0], [100, 0]]:
+		var sim := _over(at[0], at[1], 60)
+		var seen := _step(sim, _in(SP, 0, -100), 2)
+		seen.append_array(_step(sim, _in(0, 0, -100), 40))
+		assert_eq(_of(seen, "grab").size() + _of(seen, "damage").size(), 0, str(at))
+	var sim := _over(45)
+	for k in 40:
+		sim.step(PackedInt32Array([_in(SP, 0, -100) if k > 1 and k < 4 else N, _in(InputFrame.SHIELD)]))
+		assert_ne(sim.fighters[1].state, S.HELD, "a shield")
+
+
+## With a catch he comes as far as without, is helpless after it, and the foe can act before he can.
+func test_after_the_catch_the_teleport_is_the_same() -> void:
+	var sim := _over(45)
+	var me: Fighter = sim.fighters[0]
+	var foe: Fighter = sim.fighters[1]
+	_step(sim, _in(SP, 0, -100), 2)
+	var from := Vector2i.ZERO
+	var free := -1
+	for k in 110:
+		_step(sim, _in(0, 0, -100) if k < 60 else N, 1)
+		if me.state == S.SPECIAL and me.state_frame == 27:
+			from = Vector2i(me.x, me.y)
+		if me.state == S.SPECIAL and me.state_frame == 44:
+			assert_almost_eq((Vector2(Vector2i(me.x, me.y) - from) / SUB).length(), 118.0, 6.0)
+		if me.state == S.SPECIAL and me.state_frame == 57:
+			free = k
+		if free == k - 2 and free >= 0:
+			assert_eq(me.state, S.HELPLESS)
+			assert_true(foe.stun <= 25, "%d frames left" % foe.stun)
+	assert_ne(free, -1)
+
+
+func test_struck_while_he_holds_him_he_lets_go() -> void:
+	var sim := Sim.new(3, 1, 3, Tuning.from_file(), null, PackedStringArray(["shinobi", "gladiator", "knight"]))
+	sim.start_left = 0
+	for i in 3:
+		var f: Fighter = sim.fighters[i]
+		f.spawn(0, 0)
+		f.x = (240 + (70 if i == 2 else 0)) * SUB
+		f.y = sim.stage.floor_y - (45 * SUB if i == 0 else 0)
+		f.ground = -1 if i == 0 else 0
+		f.state = S.AIR if i == 0 else S.IDLE
+		f.invincibility = 0
+	var me: Fighter = sim.fighters[0]
+	for k in 12:
+		sim.step(PackedInt32Array([_in(SP, 0, -100) if k < 2 else N, N, N]))
+	assert_eq(sim.fighters[1].state, S.HELD)
+	me.take_hit(90000, 4500, 3, 1, 0)
+	sim.step(PackedInt32Array([N, N, N]))
+	assert_ne(sim.fighters[1].state, S.HELD)
+	assert_eq([me.partner, sim.fighters[1].partner], [0, 0])
+
+
+## Under the stage's end, close to the bottom line: nobody is carried down.
+func test_the_catch_takes_nobody_lower() -> void:
+	var sim := _over(25)
+	for i in 2:
+		sim.fighters[i].x = (sim.stage.floor_left / SUB - 60) * SUB
+		sim.fighters[i].y = sim.stage.blast_bottom - (30 if i == 0 else 5) * SUB
+		sim.fighters[i].ground = -1
+		sim.fighters[i].state = S.AIR
+	sim.fighters[1].vy = -40
+	var held := 0
+	for k in 28:
+		_step(sim, _in(SP, 0, -100) if k < 2 else N, 1)
+		held += int(sim.fighters[1].state == S.HELD)
+		if held > 1:
+			assert_lte(sim.fighters[1].y, sim.stage.blast_bottom)
+	assert_gt(held, 15)
+
+
+func test_rollback_at_every_frame_of_the_catch() -> void:
+	for blow in 2:
+		var sim := _over(45)
+		var script: Array[PackedInt32Array] = []
+		var states: Array[PackedInt64Array] = []
+		var sums := PackedInt64Array()
+		for k in 110:
+			script.append(PackedInt32Array([_in(SP, 0, -127) if k < 2 else _in(0, 127 if k % 40 < 20 else -127, -60), _in(InputFrame.JUMP | InputFrame.ATTACK) if blow == 1 and k % 9 == 0 else N]))
+			states.append(sim.save_state())
+			sim.step(script[k])
+			sums.append(sim.checksum())
+		for at in 80:
+			sim.load_state(states[at])
+			for k in range(at, at + 30):
+				sim.step(script[k])
+			if sim.checksum() != sums[at + 29]:
+				fail_test("differs after going back to %d" % at)
+				return
+	pass_test("same")

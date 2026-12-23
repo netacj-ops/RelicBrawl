@@ -150,10 +150,14 @@ class Move:
 	var seize_shield := false    # it opens a raised shield
 	var seize_below := false     # it also catches one who is lower than he is: a slow fall holds him up over him
 	var seize_blows := false     # it catches with its own blows, whom they would strike, while he is over the main floor; who is not caught is struck
+	var seize_beneath := false   # it catches only one right under him, all round, and never through the floor of the stage
 	var seize_under := false     # it catches a fighter on a floor under him, all round, and he stands on that one's head
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
 	var carry_at: Array[Vector3i] = []  # where to: [frame, px ahead of the way he faced at its start, px], the last on carry.y,
+	var carry_hang := 0                 # or: until this frame the two draw together, one right under the other: the foe comes up, never down, or he goes up himself
+	var carry_hits := PackedInt32Array()       # on these frames he strikes the one he holds,
+	var carry_hit := 0                  # so hard, tenths of a %
 	var slam := PackedInt32Array()      # and how he is launched there, as a throw's row: [0, 0, damage, angle, bkb, kbg]
 	var slam_lag := 0                   # both freeze this long, if he is on a floor
 	var stone_to := -1           # the carry is the Stepping Stone (Sim._stone): the boot lifts him until this frame
@@ -653,6 +657,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.seize_marked = s.get("marked", false) == true
 		mv.seize_below = s.get("below", false) == true
 		mv.seize_under = s.get("under", false) == true
+		mv.seize_beneath = s.get("beneath", false) == true
 	mv.carry = _window(d, "carry", mv.iasa, at, errors)
 	if mv.carry != NONE:
 		var c: Dictionary = d["carry"]
@@ -660,8 +665,17 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.carry_damage = _num(c, "damage", 0, 300, at + ", carry", errors)
 		if c.has("lift_to"):
 			mv.stone_to = _num(c, "lift_to", mv.carry.y + 1, mv.iasa - 1, at + ", carry", errors)
-		if c.has("lift_to") == c.has("at"):
-			errors.append("%s, carry: it needs \"at\" or \"lift_to\", not both." % at)
+		if int(c.has("lift_to")) + int(c.has("at")) + int(c.has("hang")) != 1:
+			errors.append("%s, carry: it needs one of \"at\", \"lift_to\" and \"hang\"." % at)
+		if c.has("hang"):
+			mv.carry_hang = _num(c, "hang", mv.carry.x + 1, mv.carry.y, at + ", carry", errors)
+		if c.has("hits"):
+			mv.carry_hit = _num(c, "hit", 1, 300, at + ", carry", errors)
+			for k: Variant in c["hits"]:
+				if not _whole(k) or k < 1 or k >= mv.carry.y:
+					errors.append("%s, carry: \"hits\" are frames before the last of it." % at)
+				else:
+					mv.carry_hits.append(int(k))
 		if c.has("at"):
 			_read_points(mv, c["at"], at + ", carry", errors)
 		if c.has("slam") and typeof(c["slam"]) == TYPE_DICTIONARY:
