@@ -817,7 +817,7 @@ func _show() -> void:
 	for p in 4:
 		var want: String = _ids[cursor[p]] if p < _cpu.size() and _ids[cursor[p]] != RANDOM else ""
 		if Packs.missing(want):
-			if _cpu[p] and _ids.any(func(id: String) -> bool: return id != RANDOM and not Packs.missing(id)):
+			if _cpu[p] and Array(_ids).any(func(id: String) -> bool: return id != RANDOM and not Packs.missing(id)):
 				cursor[p] = _any()  # a CPU does not wait: he plays one who is here
 				want = _ids[cursor[p]]
 			else:
