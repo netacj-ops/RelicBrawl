@@ -170,6 +170,7 @@ func test_the_shinobis_specials_have_his_chain_shadow_and_bomb() -> void:
 	assert_eq(_through(fx, "shinobi", "reel"), {1: [["shinobi_pull", 0.0, 0.0]], 10: [["shinobi_swing_heavy", 2.0, 0.0]]})
 	assert_eq(_hit(fx, 80, 80, "ftilt")[0][0], "shinobi_hit", "the blade")
 	assert_eq(_hit(fx, 80, 80, "ftilt", PackedStringArray(["sweetspot"]))[0][0], "shinobi_ball", "the ball")
+	assert_eq(_hit(fx, 80, 80, "ftilt", PackedStringArray(["late"]))[0][0], "shinobi_ball", "the ball on its way back")
 	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["shinobi", "ronin"]))
 	var f: Fighter = sim.fighters[0]
 	fx.clear()
