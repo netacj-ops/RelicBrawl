@@ -21,11 +21,12 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 		"jump": "jump", "land": "land", "body_fall": "body_fall", "hit_light": "", "grab": "", "throw": "",
 		"chain": "", "chain_long": "", "ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
 		"hush": "ko_hit", "smack": "ko_hit", "cut": "ko_hit", "poosh": "ko_hit", "bones": "", "squash": "ko_hit", "chunk": "land", "drop": "", "weapon": "", "staff": "",  # the finishing blow's (view/finisher.gd): finish_hush ...
-		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "deep": "ko_hit", "flood": "ko_hit", "shimmer": "ko_hit"}  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
+		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "deep": "ko_hit", "flood": "ko_hit", "shimmer": "ko_hit",  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
+		"side": "", "up": "", "down": "", "free": ""}  # a throw's (view/effects.gd FLINGS): fling_side ...
 ## dB on the fighters' own takes, over the level they were cut to (the owner, 2026-12-23: "the swinging doesn't have a sound. It should
 ## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
 const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
-		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0}
+		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0, "grab": 6.0}
 ## dB on a fighter's running steps, his jumps and his normal landing (the owner, 2026-12-23: "All the walk sounds should be quieter for
 ## every character.", "The walk and the jump sounds can be kind of quiet."): measured, so that every fighter's step, jump and landing is
 ## as loud as the next one's, about 9 dB (steps) and 6 dB (the others) under what they were. Without a fighter's row: QUIET_ANY.
@@ -89,6 +90,12 @@ const UI_VOICES := 4
 const MOVE_SOUNDS := true
 const MOVE_DB := {"air_jump": 1.0, "bounce": -4.0, "edge_slip": -6.0, "ledge": -10.0, "reach": -8.0}
 const REACHES := [Fighter.State.ROLL_F, Fighter.State.ROLL_B, Fighter.State.SPOT_DODGE, Fighter.State.AIR_DODGE, Fighter.State.GRAB]
+## What was still silent, from his own takes only: his armour, leather or cloth as he gets up, climbs, rolls, dodges, lifts and drops
+## his shield or is stepped on, and his feet as he turns or brakes. [slot, dB]
+const STATE_SOUNDS := {Fighter.State.GRAB: ["gear", 9.0], Fighter.State.ROLL_F: ["gear", 10.0], Fighter.State.ROLL_B: ["gear", 10.0], Fighter.State.SPOT_DODGE: ["gear", 8.0], Fighter.State.AIR_DODGE: ["gear", 8.0],
+		Fighter.State.GETUP: ["gear", 9.0], Fighter.State.GETUP_ROLL_F: ["gear", 11.0], Fighter.State.GETUP_ROLL_B: ["gear", 11.0],
+		Fighter.State.LEDGE_CLIMB: ["gear", 9.0], Fighter.State.LEDGE_ROLL: ["gear", 11.0], Fighter.State.LEDGE_JUMP: ["jump", 7.0], Fighter.State.TEETER: ["gear", 5.0],
+		Fighter.State.SHIELD: ["gear", 5.0], Fighter.State.SHIELD_DROP: ["gear", 1.0], Fighter.State.STOOLED: ["gear", 11.0], Fighter.State.SKID: ["step", 3.0], Fighter.State.RUN_TURN: ["step", 3.0]}
 
 static var _ui: Array[AudioStreamPlayer] = []
 static var _ui_streams := {}  # name -> AudioStream, or null with no file
@@ -125,7 +132,7 @@ func _init() -> void:
 			_load_takes(OWN_DIR, slot)
 		if not takes.has(slot):
 			_load_takes(DIR, slot)
-	for who: String in FIGHTERS + PackedStringArray(["finish", "show"]) if OWN_ON else PackedStringArray():
+	for who: String in FIGHTERS + PackedStringArray(["finish", "show", "fling"]) if OWN_ON else PackedStringArray():
 		for slot: String in OWN:
 			_load_takes(OWN_DIR, who + "_" + slot)
 
@@ -243,6 +250,8 @@ func moves(events: Array[Dictionary], fighters: Array, frame: int, view: Rect2) 
 				_move("grab", float(MOVE_DB.ledge), i, frame, f.x, view, entered)
 			elif f.state in REACHES:
 				_move("whiff_light", float(MOVE_DB.reach), i, frame, f.x, view, entered)
+			if STATE_SOUNDS.has(f.state) and _was_state[i] != Fighter.State.SHIELD_STUN and i < names.size():  # a blow on the shield is no new shield
+				_move(names[i] + "_" + String(STATE_SOUNDS[f.state][0]), float(STATE_SOUNDS[f.state][1]) + quiet(names[i], String(STATE_SOUNDS[f.state][0])), i, frame, f.x, view, entered)
 		_was_state[i] = f.state
 		_was_jumps[i] = f.jumps_left
 

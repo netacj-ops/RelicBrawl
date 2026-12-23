@@ -81,7 +81,22 @@ const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thum
 const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shinobi/uspecial": SHADOW, "shinobi/uspecial_air": SHADOW,
 	"shinobi/snare": [[1, "pull", 0.0], [26, "swing_heavy", 1.0], [29, "vanish", 0.0], [42, "appear", 0.0]],
 	"shinobi/dspecial": [[8, "toss", -2.0]], "shinobi/toss_air": [[5, "toss", -2.0]],
-	"shinobi/reel": [[1, "pull", 0.0], [10, "swing_heavy", 2.0]], "shinobi/reel_air": [[1, "pull", 0.0], [6, "swing_heavy", 2.0]]}
+	"shinobi/reel": [[1, "pull", 0.0], [10, "swing_heavy", 2.0]], "shinobi/reel_air": [[1, "pull", 0.0], [6, "swing_heavy", 2.0]],
+	# the throws, on their drawings: the wind-up's armour or cloth, then what strikes or shoves, loudest as he lets go
+	"knight/throw_f": [[4, "gear", 10.0], [11, "swing_light", -4.0], [14, "voice", -2.0]], "knight/throw_b": [[5, "gear", 10.0], [10, "swing_heavy", 0.0], [20, "voice", -2.0]],
+	"knight/throw_u": [[5, "gear", 10.0], [13, "gear", 8.0], [16, "voice", -2.0]], "knight/throw_d": [[6, "gear", 10.0], [21, "swing_light", 0.0], [24, "slam", -6.0]],
+	"chief/throw_f": [[2, "gear", 9.0], [9, "swing_light", 0.0]], "chief/throw_b": [[3, "gear", 9.0], [9, "step", 8.0], [15, "swing_light", 0.0]],
+	"chief/throw_u": [[4, "swing_light", -3.0], [12, "swing_light", 0.0]], "chief/throw_d": [[2, "gear", 9.0], [10, "swing_light", -2.0], [13, "step", 8.0], [17, "swing_light", 0.0]],
+	"huscarl/throw_f": [[3, "gear", 10.0], [13, "swing_light", -3.0], [16, "haft", -3.0]], "huscarl/throw_b": [[3, "gear", 10.0], [11, "gear", 8.0], [17, "swing_light", 0.0]],
+	"huscarl/throw_u": [[3, "haft", -5.0], [13, "gear", 10.0]], "huscarl/throw_d": [[3, "step", 8.0], [8, "gear", 10.0], [19, "swing_light", 0.0]],
+	"monk/throw_f": [[5, "gear", 10.0], [10, "push", -4.0]], "monk/throw_b": [[8, "swing_light", 0.0], [15, "swing_light", 0.0]],
+	"monk/throw_u": [[4, "gear", 10.0], [12, "swing_light", 0.0]], "monk/throw_d": [[3, "gear", 10.0], [15, "swing_light", 0.0]],
+	"shinobi/throw_f": [[3, "gear", 10.0], [9, "pull", -2.0], [14, "chain", -2.0]], "shinobi/throw_b": [[3, "gear", 10.0], [15, "swing_light", 0.0]],
+	"shinobi/throw_u": [[1, "chain", -3.0], [8, "pull", -2.0], [16, "chain", 0.0]], "shinobi/throw_d": [[3, "gear", 10.0], [9, "swing_heavy", 0.0], [19, "stick", -3.0]]}
+## A throw lets go (fling_<...>, not in git): the thrown one's way through the air by the throw's direction, down with the floor in it.
+const FLINGS: PackedStringArray = ["fling_side", "fling_side", "fling_up", "fling_down"]  # Moves.THROW_DIRS
+const FLING_DB := {"fling_side": 1.0, "fling_up": 0.0, "fling_down": 4.0, "fling_free": -4.0}
+const FLING_WEIGHT := 0.005  # its pitch, a count of weight under or over 95: a Knight goes low and slow
 const SPIN := [[5, "whirl", -3.0], [17, "whirl", 0.0], [29, "whirl", 0.0], [41, "whirl", 0.0], [53, "whirl", 0.0], [65, "whirl", -1.0], [77, "whirl", -3.0]]
 const SHADOW := [[13, "vanish", 0.0], [26, "appear", 0.0]]
 const FUSE_AT: PackedInt32Array = [1, 46]  # a thrown bomb's ages its hiss starts on: a take lasts 0.9 s, the bomb 90 frames
@@ -305,6 +320,12 @@ func _own(i: int, slot: String) -> String:
 	return own if sound.takes.has(own) else ""
 
 
+## Fighter i's armour, leather or cloth, when it is there.
+func _gear(i: int, db: float, at: Vector2) -> void:
+	if _own(i, "gear") != "":
+		_play(_own(i, "gear"), db, i, at)
+
+
 ## The fighter's kind for his sounds: the Gladiator until main.gd names them (WARRIOR there).
 func _kind(i: int) -> String:
 	return names[i] if i >= 0 and i < names.size() and names[i] != "" else "gladiator"
@@ -382,7 +403,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if _sheet("parry", at):
 					_sync(int(e.target), 8, lag)
 			"grab":  # fable-refine's grey catch, tinted with the grabber's colour, at the grab
-				if _kind(int(e.attacker)) == "monk":  # a bare hand and a wide sleeve: the takes of "grab" are mail
+				_gear(int(e.target), 9.0, at)  # what he has hold of: mail, leather or cloth
+				if _own(int(e.attacker), "grab") == "" and _kind(int(e.attacker)) == "monk":  # a bare hand and a wide sleeve: the takes of "grab" are mail
 					_play("jump", 6.0, int(e.attacker), at)
 				elif _own(int(e.attacker), "stick") != "" and int(e.attacker) < fighters.size() and fighters[int(e.attacker)].state == Fighter.State.SPECIAL:
 					_play(_own(int(e.attacker), "stick"), 0.0, int(e.attacker), at)  # his sickle bites and holds
@@ -392,17 +414,24 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 					_sheet("grab_catch", at, colours[int(e.attacker)])
 			"pummel":  # the small spark; its own short life, not the pummel's freeze
 				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
+				_gear(int(e.get("target", -1)), 6.0, at)
 				_spark(1, e, at)  # blunt, the tick
 				layers.hit(e, at, fighters, 0)
 			"throw":  # dust at the thrower's back foot, turned with him
-				_play("throw", 6.5, int(e.get("attacker", -1)), at)
 				var by: int = int(e.get("attacker", -1))
+				var fling: String = FLINGS[clampi(int(e.get("dir", 0)), 0, 3)] if by >= 0 and by < fighters.size() and fighters[by].state == Fighter.State.THROW else ""  # a special's throw has its own sounds
+				if not sound.takes.has(fling):
+					_play("throw", 6.5, by, at)
 				if by < 0 or by >= fighters.size() or fighters[by].ground >= 0:  # not under one who throws in the air
 					_floor("dash_dust", at, Color.WHITE, 0.0, float(int(e.get("facing", 1))))  # as the dash puffs it
 				var t: int = int(e.get("target", -1))  # and the hit on him: spark and shake as any hit (attack audit #39)
 				if t >= 0 and t < fighters.size():
 					var g: Fighter = fighters[t]
+					if sound.takes.has(fling):
+						_play(fling, FLING_DB[fling], t, at, clampf(1.0 - FLING_WEIGHT * (g._t.weight - 95), 0.85, 1.15))
 					_hit(e, Vector2(float(g.x), float(g.y - Fighter.HEIGHT / 2)) / Fighter.SUB, fighters)
+					if sound.takes.has(fling):
+						_gear(t, 9.0, at)
 			"clank":
 				var wood: bool = _kind(int(e.get("attacker", -1))) == "monk" or _kind(int(e.get("target", -1))) == "monk"
 				_play("wood_crack" if wood else "clank", 3.0, -1, at)
@@ -451,6 +480,12 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_floor("land_dust", at, Color.WHITE, 0.0, 1.0, true)
 			"rebound", "grab_clash", "release":
 				_sheet("rebound", at)
+				if e.type == "release":  # he tears himself loose
+					if sound.takes.has("fling_free"):
+						_play("fling_free", FLING_DB.fling_free, int(e.target), at)
+					_gear(int(e.target), 9.0, at)
+				elif e.type == "grab_clash" and _own(int(e.attacker), "grab") != "":  # hand against hand
+					_play(_own(int(e.attacker), "grab"), -2.0, int(e.attacker), at)
 			"footstool":  # the puff under the jumper's feet, the hit on the head he used
 				_play("footstool", -1.0, int(e.attacker), at)
 				if not layers.clap(at):
