@@ -34,6 +34,8 @@ var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is t
 var slash_fade := 1.0  # the fight sets it before play(): how strong both show
 var body: Sprite2D = self  # draws his frame: this node, or a child at `zoom` when he has sheets
 var stripes: Stripes = null  # the Shaolin's, on his arm: a fighter with a stripes.json
+var chain: ChainView = null  # the flying end of the Shinobi's: a fighter with a chain.json
+var held := 0  # the fight sets it before play(): how long the smash he is in was held (Fighter.charge)
 var shown: Array = []  # [animation, drawing] play() put up last
 var _zoom := 1.0
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
@@ -78,6 +80,9 @@ func _init(warrior: String) -> void:
 				loads += 1
 			stripes = Stripes.new(c.stripe_tex, c.stripes)
 			body.add_child(stripes)
+		if c.has("chain"):
+			chain = ChainView.new(c.chain, _sheet("chain.png"))
+			body.add_child(chain)
 	else:
 		_cell = Vector2i(int(man.cell[0]), int(man.cell[1]))
 		_cols = int(man.get("cols", _cols))
@@ -116,6 +121,9 @@ static func _read(folder: String, path: String) -> Dictionary:
 	var out := {man = man, strips = {}, slashes = slashes}
 	if FileAccess.file_exists(PATH % [folder, "stripes.json"]):
 		out.stripes = JSON.parse_string(FileAccess.get_file_as_string(PATH % [folder, "stripes.json"]))
+		loads += 1
+	if FileAccess.file_exists(PATH % [folder, "chain.json"]):
+		out.chain = JSON.parse_string(FileAccess.get_file_as_string(PATH % [folder, "chain.json"]))
 		loads += 1
 	return out
 
@@ -250,6 +258,8 @@ func set_light(light: Dictionary) -> void:
 	body.material = m
 	if stripes != null:
 		stripes.set_light(m)
+	if chain != null:
+		chain.set_light(m)
 
 
 static func light_material(light: Dictionary) -> ShaderMaterial:
@@ -346,6 +356,8 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		body.offset = Vector2(r[5], r[6])
 		if stripes != null:
 			stripes.show_on(entry.cuts[i] if entry.has("cuts") else "")
+		if chain != null:
+			chain.show_on(anim, t, held)
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
