@@ -59,9 +59,9 @@ const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair",
 const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big": 8}
 ## A move's full blows, by the frame each strikes, and the chain that rattles with it ("": the sickle alone). Only these swing: the ball
 ## may strike all along its way out, and that is one swing. A move not here swings on its own first frames (_blows()).
-const FULL_BLOWS := {"shinobi/jab3": {6: "chain"}, "shinobi/ftilt": {11: "chain"}, "shinobi/dash_attack": {8: "", 14: "chain"}, "shinobi/nair": {5: ""},
-	"shinobi/fair": {12: "chain"}, "shinobi/bair": {11: "chain"}, "shinobi/uair": {8: "chain"}, "shinobi/dair": {13: "chain"}, "shinobi/getup_attack": {18: "", 23: "chain"},
-	"shinobi/fsmash": {19: "chain_long"}, "shinobi/usmash": {13: "chain_long"}, "shinobi/dsmash": {10: "chain_long", 18: "chain"}}
+const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}, "shinobi/dash_attack": {8: "", 14: "chain"}, "shinobi/nair": {5: ""},
+	"shinobi/fair": {9: "chain"}, "shinobi/bair": {8: "chain"}, "shinobi/uair": {7: "chain"}, "shinobi/dair": {13: "chain"}, "shinobi/getup_attack": {18: "", 23: "chain"},
+	"shinobi/fsmash": {16: "chain_long"}, "shinobi/usmash": {11: "chain_long"}, "shinobi/dsmash": {8: "chain_long", 16: "chain"}}
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL}
 const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield"}  # not with the weapon's edge

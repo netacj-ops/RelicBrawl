@@ -296,6 +296,10 @@ func test_the_ball_strikes_on_every_frame_of_its_way() -> void:
 	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 9, 16], ["bair", 8, 15], ["uair", 7, 13], ["dair", 13, 16]]:
 		var mv := _move(c[0])
 		for aim: int in ([0, 1, 2] if c[0] in ["fair", "bair"] else [-1]):
+			var ball := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.aim == aim and h.r > 4)
+			var most: int = ball.map(func(h: Moves.Hitbox) -> int: return h.damage).max()
+			var first: Array = ball.filter(func(h: Moves.Hitbox) -> bool: return h.first == c[1])
+			assert_true(first.all(func(h: Moves.Hitbox) -> bool: return h.damage * 100 >= most * 90), c[0] + ": the way out is the full blow from its first frame")
 			for t in range(c[1], int(c[2]) + 1):
 				var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.first <= t and h.last >= t and h.aim == aim and h.r > 4)
 				assert_false(out.is_empty(), "%s frame %d, aim %d" % [c[0], t, aim])
@@ -336,6 +340,18 @@ func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
 			var got: Array = _air_blow(InputFrame.C_RIGHT, c[0], c[1], fall)
 			assert_eq(got[2], 1, "%s, falling %d: once" % [c[0], fall])
 			assert_between(int(got[0]), int(c[1]), int(c[1]) + 1, "%s, falling %d" % [c[0], fall])
+
+
+## A weak ball on its way out struck him first and took the full blow from him.
+func test_the_forward_smash_strikes_fully_from_near_to_far() -> void:
+	for gap: int in [41, 50, 60, 70, 80]:
+		var sim := _sim("shinobi", gap)
+		var hits := []
+		for k in 60:
+			sim.step(PackedInt32Array([InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT) if k == 0 else N, N]))
+			hits.append_array(_of(sim.events, "hit"))
+		assert_eq(hits.size(), 1, "%d px" % gap)
+		assert_between(sim.fighters[1].percent, 16000, 18000, "14 %%, 1.2 times between two: %d px" % gap)
 
 
 func test_a_foe_who_comes_in_on_the_way_back_is_struck_more_weakly() -> void:
