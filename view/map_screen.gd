@@ -16,9 +16,18 @@ const UNDER := Color("140c0c")
 const DARK_LINE := Color("0e090e")
 const SLIDE := 3  # held frames (Tempest.Motion.TICKS each) the band takes to the next line
 
+## The maps whose stage is not in their far.png: drawn whole (view/stage_view.gd) and sunk by one colour each, so a map
+## keeps its own hue and the words stay at 6:1, the quiet ones near 4:1.
+const SUNK := {"fjord": Color(0.33, 0.36, 0.38), "montsaintmichel": Color(0.34, 0.37, 0.33), "steppe": Color(0.39, 0.36, 0.28),
+	"swamp": Color(0.33, 0.37, 0.32), "quay": Color(0.31, 0.38, 0.39), "citadel": Color(0.50, 0.46, 0.62),
+	"oldstones": Color(0.39, 0.39, 0.41), "pyramid": Color(0.51, 0.66, 0.63)}
+
 var _canvas := Control.new()
-var _map: Texture2D
-var _man: FramePlayer
+var _glow := Control.new()  # his light, under him
+var _motes := Control.new()  # and over him
+var _map: Texture2D = null
+var _stage: StageView = null  # in _map's place on the SUNK maps
+var _man: FramePlayer = null  # null: nobody stands there
 var _feet: Vector2
 var _t := 0.0  # ticks since the screen opened
 var _drawn := -1  # the held frame shown now
@@ -27,31 +36,54 @@ var _from := Rect2()
 var _to := Rect2()
 var _slid := SLIDE
 var _spots: Array = []  # what a click does, as last drawn: [Rect2, Callable], the topmost last
+var _leaning := {}  # pad -> the side its stick is pushed to (side())
 var _pad_words := []  # [Menu.on_pad, Menu.last_pad] of the foot's words
 
 
-## `map`: a folder of art/stages; `feet`: where its painting has room on the stage, right of the lines.
+## `map`: a folder of art/stages; `feet`: where its painting has room on the stage, right of the lines; `fighter` "": nobody.
 func _init(map: String, fighter: String, feet: Vector2) -> void:
 	layer = 10
-	_map = load("res://art/stages/%s/far.png" % map)
 	_feet = feet
-	_man = FramePlayer.new(fighter)
-	_man.set_light({})  # unlit: even pixels at any window size
-	_man.scale = Vector2(-2, 2)  # he looks at the lines
-	_man.position = feet
-	_man.play("idle", 0)
-	var glow := Control.new()
-	var motes := Control.new()
+	if SUNK.has(map):
+		_stage = StageView.new()
+		_stage.show_stage(map)
+		_stage.modulate = SUNK[map]
+		_stage.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		for part in _stage.get_children():  # the moving platform would hang behind the words
+			part.visible = (part as StageView.Layer).follow < 0
+		add_child(_stage)
+	else:
+		_map = load("res://art/stages/%s/far.png" % map)
 	_canvas.draw.connect(func() -> void:
 		_spots.clear()
 		_draw_screen())
-	glow.draw.connect(func() -> void: _field(glow, false))
-	motes.draw.connect(func() -> void: _field(motes, true))
-	for c: Control in [_canvas, glow, motes]:
+	_glow.draw.connect(func() -> void: _field(_glow, false))
+	_motes.draw.connect(func() -> void: _field(_motes, true))
+	for c: Control in [_canvas, _glow, _motes]:
 		c.size = StageView.SCREEN
 		c.mouse_filter = Control.MOUSE_FILTER_STOP if c == _canvas else Control.MOUSE_FILTER_IGNORE
-	for c: CanvasItem in [_canvas, glow, _man, motes]:
 		add_child(c)
+	stand(fighter)
+
+
+## `fighter` on the stage in the place of who stood there; "" nobody.
+func stand(fighter: String) -> void:
+	if _man != null:
+		if _man.warrior == fighter:
+			return
+		_man.free()
+		_man = null
+	_glow.visible = fighter != ""
+	_motes.visible = fighter != ""
+	if fighter == "":
+		return
+	_man = FramePlayer.new(fighter)
+	_man.set_light({})  # unlit: even pixels at any window size
+	_man.scale = Vector2(-2, 2)  # he looks at the lines
+	_man.position = _feet
+	_man.play("idle", 0)
+	add_child(_man)
+	move_child(_man, _motes.get_index())
 
 
 ## The screen's own drawing.
@@ -65,9 +97,12 @@ func _process(delta: float) -> void:
 	if held == _drawn:
 		return
 	_drawn = held
-	_man.play("idle", int(_t))
-	get_child(1).queue_redraw()
-	get_child(3).queue_redraw()
+	if _stage != null:
+		_stage.at_frame(int(_t))
+	if _man != null:
+		_man.play("idle", int(_t))
+		_glow.queue_redraw()
+		_motes.queue_redraw()
 	if _slid < SLIDE:  # quick off the line, whole pixels
 		_slid += 1
 		var k: float = 1.0 - pow(1.0 - float(_slid) / SLIDE, 2.0)
@@ -103,6 +138,25 @@ func seen(event: InputEvent) -> void:
 		_canvas.queue_redraw()
 
 
+## -1 or 1 for a press to the left or right: an arrow (held, it repeats), A or D, the D-pad, one push of the stick.
+func side(event: InputEvent) -> int:
+	var stick := event as InputEventJoypadMotion
+	if stick != null:
+		if stick.axis != JOY_AXIS_LEFT_X:
+			return 0
+		var to: int = int(signf(stick.axis_value)) if absf(stick.axis_value) > 0.6 else 0
+		var was: int = _leaning.get(stick.device, 0)
+		_leaning[stick.device] = to
+		return to if to != was else 0
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	if not event.is_pressed():
+		return 0
+	if key != null:
+		return {KEY_LEFT: -1, KEY_A: -1, KEY_RIGHT: 1, KEY_D: 1}.get(key.physical_keycode, 0)
+	return {JOY_BUTTON_DPAD_LEFT: -1, JOY_BUTTON_DPAD_RIGHT: 1}.get(pad.button_index, 0) if pad != null else 0
+
+
 ## The mouse: a hand over what can be clicked, and a left click does it.
 func clicked(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
@@ -120,11 +174,14 @@ func clicked(event: InputEvent) -> void:
 
 ## The dimmed map, the title with a note beside it, and the band.
 func draw_scene(title: String, note := "") -> void:
-	_canvas.draw_texture(_map, ((StageView.SCREEN - _map.get_size()) / 2.0).round())
-	_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.5))
+	if _map != null:
+		_canvas.draw_texture(_map, ((StageView.SCREEN - _map.get_size()) / 2.0).round())
+		_canvas.draw_rect(Rect2(Vector2.ZERO, StageView.SCREEN), Color(Tempest.INK, 0.5))
 	var end: float = _carve(LABEL_X, 48, title, 36, Tempest.PLAQUE_INK)
 	if note != "":
 		_pixels(end + 30.0, 50, note, Tempest.GOLD)
+	if not _band.has_area():  # a screen without lines
+		return
 	_canvas.draw_rect(_band, Tempest.PLAQUE)
 	_canvas.draw_rect(Rect2(_band.position + Vector2(0, 1), Vector2(_band.size.x, 1)), Color("a07238"))
 	_edges(_band)
@@ -168,6 +225,32 @@ func draw_door(r: Rect2, x: float, text: String, on: bool, open: Callable) -> vo
 	if on:
 		_arrow(Vector2(end + 22.0, r.get_center().y), 1, r.size.y)
 	_spots.append([r, open])
+
+
+## Capitals on a line from x on, smaller when they would pass `end`; returns where they end.
+func draw_word(r: Rect2, text: String, size: int, ink: Color, x := LABEL_X, end := VALUE_END) -> float:
+	while size > 12 and _wide(text, size) > end - x:
+		size -= 1
+	return _carve(x, r.get_center().y, text, size, ink)
+
+
+## "2 OF 3" over the foot, its arrow down while a page follows and up on the last; a click calls `turn`.
+func draw_page_mark(n: int, of: int, turn: Callable) -> void:
+	var y: float = FOOT.position.y - 15.0
+	draw_arrow_down(n == of)
+	var end: float = _pixels(84.0, y, "%d of %d" % [n, of], QUIET)
+	_spots.append([Rect2(LABEL_X, y - 12.0, end - LABEL_X + 8.0, 24), turn])
+
+
+## The small arrow over the foot: more below, or with `up` back to the top.
+func draw_arrow_down(up := false) -> void:
+	for i in 6:
+		_canvas.draw_rect(Rect2(LABEL_X + i, FOOT.position.y - 18.0 + (5 - i if up else i), 11 - 2 * i, 1), Tempest.PLAQUE_INK)
+
+
+## Small words on a line that end at x.
+func draw_right(x: float, y: float, text: String, ink: Color) -> void:
+	_pixels(x - _width(text), y, text, ink)
 
 
 ## The crimson band with the one word that goes on: READY TO FIGHT's cloth, its weave and folds.
