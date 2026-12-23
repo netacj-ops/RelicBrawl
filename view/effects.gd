@@ -648,7 +648,7 @@ func _own_hit(e: Dictionary, key: String, heavy: bool, drop: float, at: Vector2)
 	var tags: PackedStringArray = e.get("tags", PackedStringArray())
 	var step := hit_step(int(e.kb), tags)
 	var own := _own(who, OWN_HITS.get(key, "hit_heavy" if step >= 2 or (heavy and int(e.damage) >= HEAVY_DAMAGE) else "hit"))
-	if own in ["", _own(who, "hit")] and tags.has("sweetspot") and _own(who, "ball") != "":  # the ball at the chain's end, not the blade
+	if own in ["", _own(who, "hit")] and (tags.has("sweetspot") or tags.has("late")) and _own(who, "ball") != "":  # the ball at the chain's end, not the blade
 		own = _own(who, "ball")
 	var pitch := METEOR_PITCH if tags.has("meteor") else 1.0
 	_play(own if own != "" else _own(who, "hit"), (-4.0 if heavy else -4.5) - (1.0 if step == 0 else 0.0) - drop, who, at,
