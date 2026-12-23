@@ -68,7 +68,9 @@ const OWN_CUES := {"monk/sspecial": {"metal_ring": ["chime", 6.0, 0.5, 0], "thum
 	"monk/nspecial": {"metal_ring": ["hum", 12.0, 1.4, 0], "thump": ["push", 0.0, 1.0, 4]},
 	"huscarl/slam": {"thump": ["slam", 0.0, 1.0, 0]}, "chief/bounce": {"thump": ["push", 0.0, 1.0, 0]}, "chief/nspecial": {"throw": ["throw_spin", -1.0, 1.0, 0]},
 	"knight/nspecial": {"whiff_light": ["fire", 4.0, 1.7, 0]}, "knight/crash": {"thump": ["slam", -3.0, 1.1, 0]},
-	"knight/cleave_land": {"thump": ["slam", 0.0, 1.0, 0]}}
+	"knight/cleave_land": {"thump": ["slam", 0.0, 1.0, 0]},
+	"huscarl/nspecial": {"metal_ring": ["draw", 7.0, 1.6, 0], "thump": ["slam", 0.0, 1.2, 0]},
+	"chief/answer": {"thump": ["push", 0.0, 0.85, 4]}, "chief/dspecial": {"metal_tick": ["gear", 6.0, 0.9, 0]}}
 ## Sounds only he has, on a move's own frames: [frame, slot, dB]; none without his files. Each starts so that its loudest point falls on
 ## what is seen: a turn of the ball, the step out of sight and back, the uppercut.
 const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shinobi/uspecial": SHADOW, "shinobi/uspecial_air": SHADOW,
