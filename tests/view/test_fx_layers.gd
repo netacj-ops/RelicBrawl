@@ -376,7 +376,7 @@ func test_a_real_clank_sparks_off_blades_only() -> void:
 			f.ground = 0
 			f.y = sim.stage.surface_y(0)
 			f.facing = 1 - 2 * i
-			_do(f, "ftilt", -1)
+			_do(f, "ftilt", 1 if c[i] == "knight" else -1)  # his blow comes later than the Shaolin's
 		var clanked := false
 		for k in 20:
 			sim.step(PackedInt32Array([0, 0]))
@@ -449,7 +449,7 @@ func test_without_the_pictures_all_stays_as_it_was() -> void:
 func test_rollbacks_never_double_a_layer_or_leave_one_behind() -> void:
 	var names := PackedStringArray(["knight", "ronin"])
 	var fx := _effects(names)
-	var hub := LoopbackTransport.hub(11, 4, 3, 150)
+	var hub := LoopbackTransport.hub(13, 4, 3, 150)
 	var peers: Array[Rollback] = []
 	var nets: Array[LoopbackTransport] = []
 	for p in 2:
