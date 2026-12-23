@@ -92,6 +92,8 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 		said.append("throws his weapon")
 	if mv.seize != Moves.NONE:
 		said.append("comes down on a head, not on a shield" if mv.seize_under else "catches like a grab" + (", shield or not" if mv.seize_shield else ""))
+	if mv.drop != Moves.NONE:
+		said.append("from the air a harder bounce")
 	if mv.on_land >= 0:  # its landing, told only if it strikes softer
 		var landing: int = m.list[mv.on_land].hitboxes.reduce(func(a: int, h: Moves.Hitbox) -> int: return maxi(a, h.damage), 0)
 		if landing > 0 and landing < most:

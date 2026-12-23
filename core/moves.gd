@@ -122,6 +122,14 @@ class Move:
 	var air := -1                # specials: started instead of this one when he is in the air
 	var turn := -1               # specials: the frame he turns round on
 	var answer_stop := 0         # the counter only stops the blow: its giver freezes this long, he does not
+	var drop := NONE             # specials, a rolling ball: in the air it goes round and round on these frames as long as there is a
+	var drop_first := 0          # floor under it; from drop_first to drop.y a landing starts `on_land`, before and after it the move
+	var drop_near := 0           # goes on. Falling within drop_near px of that floor its aim is DOWN: the harder hitboxes
+	var bounce := 0              # specials: begun by such a landing, it leaves the floor at this speed,
+	var bounce_hold := 0         # after this many frames on it
+	var bounce_turn := 0         # and turns on from the drawing he landed in: the ball's round is so many frames,
+	var bounce_open := 0         # and ends on this frame of the bounce
+	var air_wait := false        # specials: over in the air, he holds its last frame until he lands, and may only call his up special
 	var ledge_up := 0            # specials: px higher than usual a ledge may be
 	var edge := -1               # specials: at the end of a floor without ledges, the climb a ledge would have been
 	var seize := NONE            # specials: it catches a fighter as a grab does, in seize_box: [x, y, x2, y2, r] px
@@ -412,7 +420,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		if aimed >= 0 and mv.aim_frame < 0:
 			errors.append("%s: a movement entry has an \"aim\", but the move has no \"aim_frame\"." % at)
 	for h in mv.hitboxes:
-		if h.aim >= 0 and (mv.aim_frame < 0 or h.first < mv.aim_frame):
+		if h.aim >= 0 and not d.has("drop") and (mv.aim_frame < 0 or h.first < mv.aim_frame):
 			errors.append("%s: a hitbox has an \"aim\", so \"aim_frame\" must come first." % at)
 	if d.has("rehit"):
 		if typeof(d["rehit"]) != TYPE_ARRAY:
@@ -476,6 +484,21 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.set(go, _special_id(d, go, at, errors, all))
 	if d.has("drift"):
 		mv.drift = _num(d, "drift", 0, 100, at, errors)
+	mv.air_wait = d.get("air_wait", false) == true
+	mv.drop = _window(d, "drop", mv.len, at, errors)
+	if mv.drop != NONE:
+		mv.drop_first = _num(d["drop"], "first", 0, mv.drop.x, at + ", drop", errors)
+		mv.drop_near = _num(d["drop"], "near", 0, 100, at + ", drop", errors)
+		if mv.on_land < 0 or mv.drop.y >= mv.iasa - 1:
+			errors.append("%s: a \"drop\" needs an \"on_land\", and an end after it." % at)
+	if d.has("bounce"):
+		if typeof(d["bounce"]) != TYPE_DICTIONARY:
+			errors.append("%s: \"bounce\" is not written as { ... }." % at)
+		else:
+			mv.bounce = _num(d["bounce"], "up", 1, 2000, at + ", bounce", errors)
+			mv.bounce_hold = _num(d["bounce"], "hold", 0, 10, at + ", bounce", errors)
+			mv.bounce_turn = _num(d["bounce"], "turn", 1, 60, at + ", bounce", errors)
+			mv.bounce_open = _num(d["bounce"], "open", mv.bounce_turn, mv.len - 1, at + ", bounce", errors)
 	_read_parts(mv, d, at, errors, all)
 	_read_catch(mv, d, at, errors, all)
 	if d.has("hold"):

@@ -44,8 +44,6 @@ SWINGS = {
     "bair": (HEAVY, ["2b 3b 4b 5b 6b 7b"]),
     "uair": (LIGHT, ["1f 2f 3u 4u", "8=30,-70 9u 10u"]),
     "dair": (HEAVY, ["2u 3u 4u 5u 6u 7f", "2l 3l 4l 5l 6l 7l"]),   # not 8: the axes rest there, after the hit
-    "chop": (HEAVY, ["3u 4u 5u 6u 7f 8f", "3b 4b 5f 6f 7l 8l"]),
-    "chop_air": (HEAVY, ["1u 2u 3f", "1f 2f 3l"]),
     "nspecial": (HEAVY, ["6u 7u 8u 9=42,-62"]),
     "nspecial_air": (HEAVY, ["3b 4u 5=32,-60"]),
     "throw_f": (LIGHT, ["4f 5u 6f 7f"]),
@@ -57,10 +55,8 @@ SWINGS = {
     "grab_pivot": (LIGHT, ["2f 3f 4f 5f"]),
     "ledge_attack": (HEAVY, ["6u 7u 8u 9f"]),
 }
-FAINT = {  # half as strong: his somersault, and the touch of his bare hand (its points by hand)
+FAINT = {  # half as strong: his somersault
     "double_jump": ["~1f 2f 3l 4b 5b 6b 7u 8u 9f", "~1b 2b 3u 4f 5f 6f 7l 8b 9b"],
-    "touch": ["1=26,-34 2=36,-42 3=46,-53"],
-    "touch_air": ["1=16,-40 2=34,-64"],
 }
 PLACES = {"ledge_attack": ((256, 208), (112, 192), np.array([5.0, -112.0]))}  # he ends up on the ledge, high over his ground point
 USUAL = SIZE, ANCHOR, PIVOT

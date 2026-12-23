@@ -114,11 +114,13 @@ func _special(stage: Stage) -> void:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
 				return
-	if hit_mask & HIT_PLAYERS != 0:
+	if hit_mask & HIT_PLAYERS != 0 and (mv.drop == Moves.NONE or aim != Moves.Aim.DOWN):  # the ball that strikes as it comes down bounces on
 		var go: int = mv.on_hit if hit_mask & LANDED != 0 else mv.on_block
 		if go >= 0:
 			_start_special(go)
 			return
+	if mv.drop != Moves.NONE:
+		_roll_on(stage, mv)
 	if state_frame == mv.shot_at:
 		shot = mv.shot
 		shot_x = x + facing * mv.shot_x * SUB
@@ -129,6 +131,10 @@ func _special(stage: Stage) -> void:
 		shot_mask = 0
 		if _moves.get_move(shot).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.answer):
 			sleeve = 0
+	if mv.air_wait and ground < 0 and state_frame >= mv.len:
+		if _special_press(true):
+			return
+		state_frame = mv.len - 1
 	var end: int = mv.air_len if ground < 0 and mv.air_len > 0 else mv.iasa - _hit_cut(mv)
 	if state_frame < end or (ground >= 0 and state_frame < mv.len - _hit_cut(mv) and not _wants_to_act()):
 		if mv.ticks:
@@ -144,6 +150,29 @@ func _special(stage: Stage) -> void:
 	else:
 		_enter(State.AIR)
 		_air()
+
+
+## The rolling ball in the air: over a floor it stays a ball until it lands, past every floor it ends in its own time.
+func _roll_on(stage: Stage, mv: Moves.Move) -> void:
+	aim = Moves.Aim.STRAIGHT
+	if ground >= 0:
+		return
+	var under: int = stage.landing(x, y, stage.blast_bottom)
+	if under < 0:
+		return
+	if state_frame == mv.drop.y + 1:
+		state_frame = mv.drop.x
+	if state_frame >= mv.drop.x and state_frame <= mv.drop.y and vy > 0 and stage.surface_y(under) - y <= mv.drop_near * SUB:
+		aim = Moves.Aim.DOWN
+
+
+## It landed as a ball on frame `was` of the roll: held on the floor for a moment, then up and on round from that drawing.
+func _bounce_off(was: int) -> void:
+	var mv: Moves.Move = _now()
+	state_frame = posmod(was + mv.bounce_open, mv.bounce_turn)
+	ground = -1
+	vy = -mv.bounce
+	hitlag = mv.bounce_hold
 
 
 ## The whirl's clock: a charge goes as it starts, a press lifts him and makes it last longer, and once its frames are over
