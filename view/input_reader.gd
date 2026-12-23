@@ -17,6 +17,7 @@ const BUTTON_KEYS := {"jump": InputFrame.JUMP, "attack": InputFrame.ATTACK, "sma
 
 static var seats: Array[int] = [-1, -1, -1, -1]  # the gamepad device in each player's seat, -1 = none
 static var mouse_down: Array[int] = []  # mouse buttons pressed on the fight, not on the tuning panel or a menu (view/main.gd)
+static var _sent: Dictionary = {}  # pad * 8 + axis -> the stick value last given (steady())
 static var taps: Array[String] = []  # codes pressed on the fight since the last tick, held or let go already (view/main.gd)
 static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
 static var _aimed := {}  # slot -> true while the up or down key a Smash press aimed is still held after Smash let go
@@ -298,4 +299,18 @@ static func _held(code: String, pad: int) -> bool:
 
 
 static func _stick(axis: int, pad: int) -> int:
-	return roundi(Input.get_joy_axis(pad, axis as JoyAxis) * 127.0)
+	return steady(roundi(Input.get_joy_axis(pad, axis as JoyAxis) * 127.0), pad * 8 + axis)
+
+
+## A stick's value without its wobble (the 4-player lag hunt, 23 Dec). Online every changed input is a wrong guess on
+## each other machine and a re-step there; a held stick wobbles by a step nearly every frame, a resting one inside its
+## dead zone. So: an axis the sim reads as 0 anyway (under Fighter.DEADZONE) is 0, and a value one step from the last
+## one given stays that one; 0 and full tilt are always themselves. The same offline and online: the sim gets what the
+## reader gives. At most one step of 127 off the true value. `slot`: the pad's axis, for its last value.
+static func steady(v: int, slot: int) -> int:
+	if absi(v) < Fighter.DEADZONE:
+		v = 0
+	elif absi(v) < 127 and absi(v - int(_sent.get(slot, 0))) == 1:
+		v = _sent[slot]
+	_sent[slot] = v
+	return v

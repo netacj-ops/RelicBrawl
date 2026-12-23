@@ -979,6 +979,30 @@ func test_random_stages_change_from_match_to_match() -> void:
 	assert_eq(_games[1].stage_id, _games[0].stage_id)
 
 
+## The host's lobby message names the next match's stage, so everybody reads its pictures before the start: his pick,
+## and under Random the one drawn for the rematch, which then starts on it.
+func test_everybody_hears_the_next_stage_before_it_starts() -> void:
+	_open(2)
+	_games[0].stage_id = "temple"
+	_run(60)
+	assert_eq(_games[1].room_stage, "temple", "the host's pick, in the lobby")
+	_games[0].rules.stage_pick = MatchRules.StagePick.RANDOM
+	_games[0].confirm()
+	_run(30)
+	var next: String = _games[0]._next_stage()
+	assert_ne(next, "temple", "Random: drawn before the rematch")
+	assert_eq(_games[0]._next_stage(), next, "and once")
+	_games[0]._ticks = 2  # the tick the lobby message goes out on
+	_games[0]._tell_picks(PackedInt32Array([1]))
+	_run(10)
+	assert_eq(_games[1].room_stage, next, "told while the results are up")
+	_games[0]._start(PackedInt32Array([1]))
+	_run(30)
+	assert_eq([_games[0].stage_id, _games[1].stage_id], [next, next], "and the rematch is on it")
+	_games[1]._control(0, {"picks": [], "stage": "no such stage"})
+	assert_eq(_games[1].room_stage, next, "a stage nobody has is not taken")
+
+
 ## A decider (MatchRules.sudden) is a start message like any rematch's: the rules in it name who fights. Its seats
 ## are the last match's fighters, so with a player more or fewer it is a plain rematch.
 func test_a_decider_rides_the_rematchs_start_message() -> void:

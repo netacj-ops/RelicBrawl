@@ -321,6 +321,30 @@ func test_a_phantom_hit_is_withdrawn_once() -> void:
 	assert_eq(r.take_withdrawn(), PackedStringArray(), "and not again")
 
 
+## Time sync: a game ahead skips an eighth of its ticks for each frame of lead, never two in a row under 5 frames, and
+## stands still only at 8. Before, 3 frames ahead skipped every 2nd tick and 5 every tick: stop and go.
+func test_a_game_ahead_skips_an_even_share_of_its_ticks() -> void:
+	var r := _session(0, 0)
+	for lead in range(1, 9):
+		r._owed = 0
+		var row := 0
+		var longest := 0
+		var skipped := 0
+		for t in 80:
+			row = row + 1 if r._skip(lead) else 0
+			longest = maxi(longest, row)
+			skipped += 1 if row > 0 else 0
+		assert_eq(skipped, lead * 10, "%d ahead" % lead)
+		if lead <= 4:
+			assert_eq(longest, 1, "%d ahead: never two ticks in a row" % lead)
+	r._owed = 0
+	var flicker := 0  # a lead that comes and goes, 1 and 0 by turns, is worked off too: it stood for ever before this
+	for t in 160:
+		flicker += 1 if r._skip(t % 2) else 0
+	assert_eq(flicker, 10, "half of one frame's share")
+	assert_false(r._skip(0), "level: none")
+
+
 ## Time sync: one late burst (every packet of 8 ticks, 133 ms, held back) must not make a peer wait. Waiting on the
 ## newest lead alone, it stalled once here.
 func test_one_late_packet_does_not_move_the_clock() -> void:
