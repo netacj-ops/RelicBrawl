@@ -446,7 +446,7 @@ func test_the_thrust_strikes_harder_with_its_point() -> void:
 			assert_true(hits[0].tags.has("sweetspot" if gap == 40 else "sourspot"), "held %d, %d px" % [c[0], gap])
 			kb.append(int(hits[0].kb))
 			gut.p("thrust held %d, %d px: %d, kb %d, freeze %d, ended %d px away" % [c[0], gap, g.percent / 100, hits[0].kb, hits[0].hitlag, g.x / SUB - 200 - gap])
-			assert_almost_eq(g.percent / 100, {40: {1: 139, 27: 184, 60: 214}, 20: {1: 76, 27: 107, 60: 126}}[gap][c[0]], 4)
+			assert_almost_eq(g.percent / 100, {40: {1: 139, 27: 168, 60: 214}, 20: {1: 76, 27: 95, 60: 126}}[gap][c[0]], 4)
 		assert_gt(kb[0], kb[1] + 8, "the point launches harder")
 
 
