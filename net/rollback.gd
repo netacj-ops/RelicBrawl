@@ -12,6 +12,7 @@ const MAX_INPUTS := 32  # inputs in one packet
 const HEAD := 22  # packet bytes before the inputs
 const INPUT_MASK := 0x0FFFFFFF  # bits 28 to 31 of an input are always 0 (MVP §8.7)
 const MASK := 0xFFFFFFFF
+const HELD: PackedStringArray = ["ko", "bird"]  # events that cannot be taken back once shown: handed out once their frame is confirmed
 const LEADS := 16  # ticks of leads the time sync looks back over
 ## A remote fighter moved by a correction is drawn easing from where he was shown to where he is over this many
 ## frames (decision 168), in calm states only. View only: the sim is never touched. 0 = off, he snaps.
@@ -45,7 +46,7 @@ var _next_check := CHECK_EVERY
 var _ticks := 0
 var _events: Array[Dictionary] = []  # events of the frames stepped since take_events(), re-steps' too
 var _shown: Dictionary = {}  # event_key() -> its frame: events already made, so a re-step's copy is not handed out again
-var _held: Array[Dictionary] = []  # "ko" events made but not yet confirmed: a KO boom cannot be taken back
+var _held: Array[Dictionary] = []  # HELD events made but not yet confirmed: a KO boom cannot be taken back
 var _withdrawn: PackedStringArray = []  # keys handed out that a re-step did not make again, for take_withdrawn()
 var _stale: Dictionary = {}  # during a re-step: keys made from the dirty frame on that it has not made again yet
 var _leads := PackedInt32Array()  # the last LEADS ticks' leads: the time sync waits on their least, not on one late packet
@@ -201,10 +202,14 @@ func _step() -> void:
 			_shown[key] = f
 			e["f"] = f
 			e["key"] = key
-			if e.type == "ko":
+			if e.type in HELD:
 				_held.append(e)
 			else:
 				_events.append(e)
+		elif e.type in HELD:  # made again before it was handed out: the re-step's numbers are the true ones
+			for h in _held:
+				if h.key == key:
+					h.merge(e, true)
 	if sim.winner() == -1:
 		_won = -1
 	elif _won < 0:
@@ -261,7 +266,7 @@ static func event_key(f: int, e: Dictionary) -> String:
 
 ## The events (Sim.events) of every frame stepped since the last call, for the effects: a rollback's re-stepped
 ## frames give theirs too (a KO the late input revealed), each one once, with its frame `f` and `key`
-## (event_key()). A "ko" comes only once its frame is confirmed (at most MAX_ROLLBACK frames late), so never a false one.
+## (event_key()). A "ko" or a "bird" (HELD) comes only once its frame is confirmed (at most MAX_ROLLBACK frames late), so never a false one.
 func take_events() -> Array[Dictionary]:
 	var out := _events
 	_events = []
