@@ -73,7 +73,7 @@
   "shinobi/dash": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -36], "strength": [0.6, 0.6, 0.51, 0.36]},
    {"sheet": "sm_puff", "strew": 60, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -8], "strength": [0.5, 0.5, 0.425, 0.3]},
-   {"sheet": "sm_dash", "from": 1, "ticks": [0, 2, 5, 8, 11, 14], "at": [-16, -12], "strength": [0.6, 0.6, 0.55, 0.4, 0.3]}
+   {"sheet": "sm_dash", "from": 1, "ticks": [0, 2, 5, 9, 14], "at": [-16, -12], "strength": [0.6, 0.6, 0.5, 0.35]}
   ],
   "shinobi/run": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -36], "strength": [0.6, 0.6, 0.51, 0.36]},
@@ -83,7 +83,7 @@
   "shinobi/turn_dash": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -36], "strength": [0.6, 0.6, 0.51, 0.36]},
    {"sheet": "sm_puff", "strew": 60, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -8], "strength": [0.5, 0.5, 0.425, 0.3]},
-   {"sheet": "sm_dash", "from": 1, "ticks": [0, 2, 5, 8, 11, 14], "at": [-16, -12], "strength": [0.6, 0.6, 0.55, 0.4, 0.3]}
+   {"sheet": "sm_dash", "from": 1, "ticks": [0, 2, 5, 9, 14], "at": [-16, -12], "strength": [0.6, 0.6, 0.5, 0.35]}
   ],
   "shinobi/run_turn": [
    {"sheet": "sm_puff", "strew": 44, "flat": true, "from": 0, "to": 999, "ticks": [0, 2, 4, 7, 10], "at": [-8, -10], "strength": [0.5, 0.5, 0.425, 0.3]}
