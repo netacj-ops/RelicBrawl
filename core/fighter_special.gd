@@ -114,7 +114,7 @@ func _special(stage: Stage) -> void:
 			if mv.branch[k] >= 0 and _use(BRANCH_BUTTONS[k]):
 				_start_special(mv.branch[k])
 				return
-	if hit_mask & HIT_PLAYERS != 0 and (mv.drop == Moves.NONE or aim != Moves.Aim.DOWN):  # the ball that strikes as it comes down bounces on
+	if hit_mask & HIT_PLAYERS != 0 and (mv.drop == Moves.NONE or aim != Moves.Aim.DOWN or hit_mask & LANDED == 0):  # the ball that strikes as it comes down bounces on
 		var go: int = mv.on_hit if hit_mask & LANDED != 0 else mv.on_block
 		if go >= 0:
 			_start_special(go)
@@ -140,7 +140,9 @@ func _special(stage: Stage) -> void:
 		if mv.ticks:
 			_move_tick(mv)
 		_special_path(mv)
-	elif mv.branch[Moves.Branch.END] >= 0:
+		if mv.drop != Moves.NONE:
+			_come_down(stage, mv)
+	elif mv.branch[Moves.Branch.END] >= 0 and (ground >= 0 or mv.air_len == 0):
 		_start_special(mv.branch[Moves.Branch.END])
 	elif ground >= 0:
 		_enter(State.IDLE)
@@ -162,14 +164,23 @@ func _roll_on(stage: Stage, mv: Moves.Move) -> void:
 		return
 	if state_frame == mv.drop.y + 1:
 		state_frame = mv.drop.x
-	if state_frame >= mv.drop.x and state_frame <= mv.drop.y and vy > 0 and stage.surface_y(under) - y <= mv.drop_near * SUB:
+	if state_frame >= mv.drop_first and state_frame <= mv.drop.y and vy >= mv.drop_fall / 2 and stage.surface_y(under) - y <= mv.drop_near * SUB:
 		aim = Moves.Aim.DOWN
 
 
-## It landed as a ball on frame `was` of the roll: held on the floor for a moment, then up and on round from that drawing.
-func _bounce_off(was: int) -> void:
+## Over a floor the ball drops faster and faster, at its own pull.
+func _come_down(stage: Stage, mv: Moves.Move) -> void:
+	if ground < 0 and state_frame >= mv.drop_first and state_frame <= mv.drop.y and stage.landing(x, y, stage.blast_bottom) >= 0:
+		vy = mini((state_frame - mv.drop_first + 1) * mv.drop_pull, mv.drop_fall)
+		_set_vy = true
+
+
+## It landed as a ball on frame `was` of the roll `by`: held on the floor for a moment, then up. He is free again at the top, so
+## the roll stays spent until he truly lands.
+func _bounce_off(was: int, by: int) -> void:
 	var mv: Moves.Move = _now()
-	state_frame = posmod(was + mv.bounce_open, mv.bounce_turn)
+	charge = was % mv.bounce_turn
+	air_used |= 1 << (by - Moves.NAMES.size())
 	ground = -1
 	vy = -mv.bounce
 	hitlag = mv.bounce_hold

@@ -803,7 +803,7 @@ func _bite_edge(_stage: Stage, _mv: Moves.Move) -> void:
 
 
 ## The real one is in core/fighter_special.gd: his ball has struck the floor.
-func _bounce_off(_was: int) -> void:
+func _bounce_off(_was: int, _by: int) -> void:
 	pass
 
 

@@ -134,8 +134,8 @@ func _in_the_air(sim: Sim, up: int, i := 0) -> void:
 func test_the_roll_goes_its_way_and_he_gets_up() -> void:
 	var sim := _sim(100, 420)
 	var ran: Array = _side(sim)
-	assert_eq(ran[0], 57 + 35, "open until he stands")
-	assert_almost_eq((sim.fighters[0].x - 100 * SUB) / float(SUB), 145.0, 1.0, "from the first step to the full stand: no slide as he gets up")
+	assert_eq(ran[0], 40 + 20, "open until he stands")
+	assert_almost_eq((sim.fighters[0].x - 100 * SUB) / float(SUB), 145.0, 1.0, "from the first step to the full stand")
 	assert_eq(sim.fighters[0].coup, 0, "nobody met")
 	var edge := _sim(360, 100)
 	_side(edge)
@@ -149,7 +149,7 @@ func test_a_roll_strikes_once_and_a_shield_throws_him_back() -> void:
 	assert_eq(hits.size(), 1)
 	assert_eq(int(hits[0].damage) * 100 / 126, 11000)
 	assert_eq(_of(ran[1], "coup").size(), 1, "it earns the coup")
-	assert_true(ran[0] < 57 + 35, "a hit pays: he is up sooner")
+	assert_true(ran[0] < 40 + 12, "a hit pays: he is up sooner")
 	sim = _sim(120, 200)
 	_step(sim, N, 10, _in(InputFrame.SHIELD))
 	assert_eq(_of(_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD)), "hit").size(), 0)
@@ -161,7 +161,7 @@ func test_a_roll_strikes_once_and_a_shield_throws_him_back() -> void:
 		open += 1
 	assert_lt(sim.fighters[0].x, at, "back from the shield")
 	assert_eq(sim.fighters[0].coup, 0, "not off a shield")
-	assert_gt(open, 40, "and open long enough to be punished")
+	assert_gt(open, 30, "and open long enough to be punished")
 
 
 ## Until he is in move `who` with the other one's shield up.
@@ -173,20 +173,40 @@ func _met(sim: Sim, who: String) -> bool:
 	return false
 
 
-## From the air he stays the ball until he lands, bounces once, and gets up slowest.
+## From the air he stays the ball until he lands, bounces once, high and ahead, and at the top he is free: but not for another ball.
 func test_from_the_air_the_ball_bounces_once() -> void:
 	for up: int in [30, 60, 92, 130]:
 		var sim := _sim(110, 420)
 		_in_the_air(sim, up)
 		_step(sim, _in(SP, 127), 1)
 		var parts := []
+		var free := false
 		for k in 220:
+			var f: Fighter = sim.fighters[0]
+			if not free and f.state == S.AIR:
+				free = true
+				assert_gt(sim.stage.floor_y - f.y, 45 * SUB, "%d px up: high over the floor" % up)
+				assert_lt(absi(f.vy), 200, "at the top")
+				assert_eq(f.jumps_left, 1)
+				_step(sim, _in(SP, 127), 1)
+				assert_eq(f.state, S.AIR, "no second ball before he lands")
 			var who: String = sim.fighters[0]._moves.names[sim.fighters[0].move] if sim.fighters[0].state == S.SPECIAL else ""
 			if parts.is_empty() or parts[-1] != who:
 				parts.append(who)
 			_step(sim, N)
-		assert_eq(parts, ["sspecial", "bounce", "rise_bounce", ""], "%d px up" % up)
+		assert_eq(parts, ["sspecial", "bounce", ""], "%d px up" % up)
 		assert_eq(sim.fighters[0].ground, 0)
+
+
+## A shield stops the ball from the air too: thrown back, down, and the slow get-up.
+func test_a_shield_throws_the_ball_from_the_air_back() -> void:
+	for gap: int in [50, 70, 90]:
+		var sim := _sim(110, 110 + gap)
+		_step(sim, N, 10, _in(InputFrame.SHIELD))
+		_in_the_air(sim, 70)
+		_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD))
+		assert_true(_met(sim, "recoil"), "%d px" % gap)
+		assert_true(_met(sim, "rise_block"), "%d px" % gap)
 
 
 ## Whatever he meets and wherever: the roll or the bounce, never both, and the bounce is the harder one.
@@ -214,9 +234,9 @@ func test_with_no_floor_under_him_he_opens_and_still_has_the_vulture() -> void:
 	var f: Fighter = sim.fighters[0]
 	_in_the_air(sim, 60)
 	_step(sim, _in(SP, 127), 1)
-	_step(sim, N, 57)
+	_step(sim, N, 40)
 	assert_eq(f.move, _id(sim, "sspecial"))
-	assert_eq(f.state_frame, 56, "open, falling")
+	assert_eq(f.state_frame, 39, "open, falling")
 	_step(sim, _in(InputFrame.ATTACK), 1)
 	_step(sim, _in(InputFrame.JUMP), 1)
 	assert_eq(f.move, _id(sim, "sspecial"), "nothing else")

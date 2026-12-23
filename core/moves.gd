@@ -124,10 +124,12 @@ class Move:
 	var answer_stop := 0         # the counter only stops the blow: its giver freezes this long, he does not
 	var drop := NONE             # specials, a rolling ball: in the air it goes round and round on these frames as long as there is a
 	var drop_first := 0          # floor under it; from drop_first to drop.y a landing starts `on_land`, before and after it the move
-	var drop_near := 0           # goes on. Falling within drop_near px of that floor its aim is DOWN: the harder hitboxes
+	var drop_near := 0           # goes on. Falling fast within drop_near px of that floor its aim is DOWN: the harder hitboxes
+	var drop_pull := 0           # over that floor it comes down by so much more speed each frame,
+	var drop_fall := 0           # this much at most
 	var bounce := 0              # specials: begun by such a landing, it leaves the floor at this speed,
 	var bounce_hold := 0         # after this many frames on it
-	var bounce_turn := 0         # and turns on from the drawing he landed in: the ball's round is so many frames,
+	var bounce_turn := 0         # and turns on from the drawing he landed in (Fighter.charge): the ball's round is so many frames,
 	var bounce_open := 0         # and ends on this frame of the bounce
 	var air_wait := false        # specials: over in the air, he holds its last frame until he lands, and may only call his up special
 	var ledge_up := 0            # specials: px higher than usual a ledge may be
@@ -490,6 +492,8 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	if mv.drop != NONE:
 		mv.drop_first = _num(d["drop"], "first", 0, mv.drop.x, at + ", drop", errors)
 		mv.drop_near = _num(d["drop"], "near", 0, 100, at + ", drop", errors)
+		mv.drop_pull = _num(d["drop"], "pull", 1, 1000, at + ", drop", errors)
+		mv.drop_fall = _num(d["drop"], "fall", 1, 3000, at + ", drop", errors)
 		if mv.on_land < 0 or mv.drop.y >= mv.iasa - 1:
 			errors.append("%s: a \"drop\" needs an \"on_land\", and an end after it." % at)
 	if d.has("bounce"):

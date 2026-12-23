@@ -28,9 +28,9 @@ const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [6
 ## The wind ball's own drawings (redesigns/chief/side_b_fx), each strip made round his ground point ROLL_AT view px behind the
 ## place it is packed at, and played by the ball's clock (_roll_clock()): [strip, how much it shows, in the bounce too, the ball's frame it begins on].
 ## A new effect is a new strip and a line here.
-const ROLL := [["roll_wind", 0.85, false, 12], ["roll_wrap", 0.95, true, 0], ["roll_bird", 0.9, true, 0]]
+const ROLL := [["roll_wind", 0.85, false, 5], ["roll_wrap", 0.95, true, 0], ["roll_bird", 0.9, true, 0]]
 const ROLL_AT := 85.1
-const HIT_STOP := 9  # the freeze of its hit
+const HIT_STOP := 6  # the freeze of its hit
 const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
 var front := Node2D.new()
 var back: FramePlayer  # the ancestor
@@ -240,8 +240,17 @@ func _wind_ball(f: Fighter, at: Vector2, steps: int) -> void:
 				_ring_t = -1
 
 
+## Where in its strip (two rounds of the ball, then it opens) the bounce is: from the drawing he landed in to the opening always in the
+## same time, so its last round turns a little slower or faster.
+static func bounce_tick(f: Fighter, mv: Moves.Move) -> float:
+	var left: int = mv.bounce_turn - f.charge
+	if left < mv.bounce_turn * 2 / 3:
+		left += mv.bounce_turn
+	return mv.bounce_turn * 2 - left * maxf(mv.bounce_open - f.state_frame, 0.0) / mv.bounce_open + maxi(f.state_frame - mv.bounce_open, 0)
+
+
 ## Where on the side special's own frames he is, in whichever of its parts, for the drawings that go with it; -1: in none, or the ball
-## has opened and he only falls. The ball's round is 16 frames; it goes on through the freeze of a hit.
+## has opened and he only falls. It goes on through the freeze of a hit.
 static func _roll_clock(f: Fighter) -> int:
 	if f.state != Fighter.State.SPECIAL:
 		return -1
@@ -256,7 +265,7 @@ static func _roll_clock(f: Fighter) -> int:
 			t += maxi(HIT_STOP - f.hitlag, 0)
 		return t if f.state_frame >= opens or t < opens else ball.drop.x + (t - opens) % (opens - ball.drop.x)
 	if mv.bounce > 0:
-		return opens + f.state_frame - mv.bounce_open if f.state_frame >= mv.bounce_open else ball.drop.x + posmod(f.state_frame - mv.bounce_open, mv.bounce_turn)
+		return opens + f.state_frame - mv.bounce_open if f.state_frame >= mv.bounce_open else ball.drop.x + int(bounce_tick(f, mv)) % mv.bounce_turn
 	if mv.id == ball.on_hit or mv.id == ball.on_block:
 		return opens + f.state_frame
 	if mv.id == ball.branch[Moves.Branch.END] or mv.id == f._moves.get_move(ball.on_hit).branch[Moves.Branch.END]:

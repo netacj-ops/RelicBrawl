@@ -184,15 +184,23 @@ func test_the_wind_ball_has_its_drawings() -> void:
 	f.ground = 0
 	f.state = S.SPECIAL
 	f.move = _move("sspecial")
-	for k in 57:
+	for k in 40:
 		f.state_frame = k
 		_show("sspecial", 1 + k)
-		assert_eq(_props._roll.map(func(n: FramePlayer) -> bool: return n.visible), [k >= 12 and k < 47, true, true], "frame %d: the gust and the streaks, the wrap, the bird" % k)
+		assert_eq(_props._roll.map(func(n: FramePlayer) -> bool: return n.visible), [k >= 5 and k < 32, true, true], "frame %d: the gust and the streaks, the wrap, the bird" % k)
 	assert_eq([int(_who.anims.roll_wrap.len), int(_who.anims.roll_bird.len)], [f._now().len, f._now().len])
 	f.move = _move("bounce")
 	f.ground = -1
 	f.vy = -f._now().bounce
 	f.hitlag = 3
+	f.state_frame = 8
+	_show("bounce", 60)
+	for landed in f._now().bounce_turn:  # whatever drawing he lands in, he opens at the same time and no drawing jumps
+		f.charge = landed
+		f.state_frame = 0
+		assert_almost_eq(fmod(FighterProps.bounce_tick(f, f._now()), f._now().bounce_turn), float(landed), 0.01)
+		f.state_frame = f._now().bounce_open
+		assert_almost_eq(FighterProps.bounce_tick(f, f._now()), f._now().bounce_turn * 2.0, 0.01)
 	f.state_frame = 8
 	_show("bounce", 60)
 	assert_true(_props._ring.visible)
@@ -211,6 +219,6 @@ func test_the_wind_ball_has_its_drawings() -> void:
 	assert_false(_props._ring.visible)
 	f.state = S.SPECIAL
 	f.move = _move("sspecial")
-	f.state_frame = 56
+	f.state_frame = 39
 	_show("sspecial", 80)
 	assert_false(_props._roll[2].visible, "it has gone from one who only falls")

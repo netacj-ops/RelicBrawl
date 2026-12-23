@@ -99,7 +99,7 @@
   "sb_stand": [
    "rise",
    "rise_hit",
-   "rise_bounce"
+   "rise_block"
   ],
   "sb_wind": [
    "roll_wind"
@@ -255,28 +255,28 @@
    "len": 26
   },
   "rise": {
-   "2": 3,
-   "3": 12,
-   "4": 20,
-   "5": 26,
-   "6": 31,
-   "len": 35
+   "2": 2,
+   "3": 7,
+   "4": 11,
+   "5": 15,
+   "6": 18,
+   "len": 20
   },
   "rise_hit": {
+   "2": 1,
+   "3": 4,
+   "4": 6,
+   "5": 8,
+   "6": 10,
+   "len": 12
+  },
+  "rise_block": {
    "2": 2,
    "3": 9,
    "4": 15,
    "5": 20,
-   "6": 24,
-   "len": 28
-  },
-  "rise_bounce": {
-   "2": 3,
-   "3": 15,
-   "4": 25,
-   "5": 32,
-   "6": 38,
-   "len": 42
+   "6": 23,
+   "len": 26
   }
  },
  "_scenes": "moves joined into one, a part may be a run of drawings: name[first:last]",
@@ -339,7 +339,7 @@
    "sd_open"
   ],
   "bounce": [
-   "sb_ball[5:8]",
+   "sb_ball",
    "sb_ball",
    "sb_flip"
   ],

@@ -65,6 +65,7 @@ const DOLL_GROUND := {"walk": 618 * 2.0 / 256.0, "run": Fighter.RUN_SPEED * 2.0 
 static var CARRY: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/carry.json"))
 const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
 const BALL_LOW := 4.4
+const SQUASH := Vector2(1.12, 0.84)  # and pressed flat
 const HOP := {21: 4.0, 22: 6.0, 23: 4.0, 24: 1.0}  # frame of his body slam -> world px
 ## The floor broken up round a foe stuck in it: each slab [corners in world px from his ground point, its tone].
 const SLABS := [[[-17, 1, -15, -2, -11, -3, -9, 1], 0], [[-10, 1.5, -10, -3, -8, -5.5, -5, 1.5], 1], [[-6, 2, -4, -2, 0, -2.5, 1, 2], 2],
@@ -1725,6 +1726,8 @@ func _anim(i: int, f: Fighter) -> Array:
 			var strip: String = aimed if f.aim != Moves.Aim.STRAIGHT and _has(i, aimed) else mv.name
 			if f.state == S.AIR_ATTACK:
 				_aerial[i] = mv.name
+			if f.state == S.SPECIAL and mv.bounce > 0:
+				t = FighterProps.bounce_tick(f, mv)
 			if f.charging() and _has(i, strip + "_charge"):
 				return [strip + "_charge", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
@@ -1963,7 +1966,7 @@ func _place(i: int) -> void:
 		doll.position = pos
 		dolls[i].show(anim, a[1], f.charging() and not won, sim.frame)
 	node.visible = true
-	node.scale.x = a[2]
+	node.scale = Vector2(a[2], 1.0) if _touch(f) == 0.0 else Vector2(a[2] * SQUASH.x, SQUASH.y)
 	var swap: Dictionary = alt_swap(i)
 	if show_frames:
 		drawn.set_alt(swap)
