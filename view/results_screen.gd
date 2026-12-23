@@ -182,6 +182,13 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 		if visible and not _buttons[0].disabled:
 			_buttons[0].grab_focus())
 	Sfx.ui("results_reveal")
+	_buttons[0].pressed.connect(Moments.play.bind("rematch"))
+	if run == "":  # a lost horde run is nobody's victory
+		Moments.play("draw" if w < 0 else "win_" + (String(sim.fighter_names[w]) if not sim.fighter_names.is_empty() else "gladiator"))
+	for k in rows.size():  # a small stroke as each place comes up, after the title and the headings
+		reveal.tween_callback(Moments.play.bind("tally", k)).set_delay(0.35 + (k + 2) * 0.12)
+	if Array(notes).any(func(n: String) -> bool: return "A new best" in n or n.begins_with("Feat")):
+		create_tween().tween_callback(Moments.play.bind("record")).set_delay(1.6)  # not the reveal's: the buttons do not wait for it
 
 
 ## One part of the reveal, over the whole screen.

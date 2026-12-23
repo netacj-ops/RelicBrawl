@@ -202,11 +202,13 @@ func tick() -> void:
 		_count_frame = sim.frame
 		var count: String = countdown(sim.start_left)[0] if COUNTDOWN else ""
 		if count != _count_heard and count != "" and not muted:
-			Sfx.ui("count_go" if count == "GO" else "count_" + count)
+			var heavy: bool = count == "GO" and (sim.rules.sudden or sim.start_lives == 1)  # all hangs on one stock
+			if not (heavy and Moments.play("count_go_last")):
+				Sfx.ui("count_go" if count == "GO" else "count_" + count)
 		_count_heard = count
 		var last: String = MatchClock.final_count(sim)[0] if sim.winner() == -1 else ""
 		if last != _final_heard and last != "" and not muted:
-			Sfx.ui("count_%d" % mini(int(last), 3))  # the countdown's tick: 5 and 4 take 3's
+			Sfx.ui("count_%d" % mini(int(last), 3), 1.0 - int(last) if not Moments.takes("count_1").is_empty() else 0.0)  # the countdown's tick: 5 and 4 take 3's
 		_final_heard = last
 	if GAME_BEAT and game_age >= GAME_AT and sim.winner() != -1:
 		if not _game_heard:  # a paused or stalled tick holds game_age; a late-decided win skips past GAME_AT
