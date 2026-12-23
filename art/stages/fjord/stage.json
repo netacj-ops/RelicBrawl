@@ -44,7 +44,8 @@
    "frames": {
     "cells": 3,
     "ticks": 18,
-    "back": true
+    "back": true,
+    "hurry": 1.2
    }
   },
   {
@@ -55,7 +56,10 @@
    ],
    "parallax": 0.8,
    "scroll": -0.3,
-   "scroll_y": 0.8
+   "scroll_y": 0.8,
+   "wind": {
+    "push": -2.4
+   }
   },
   {
    "file": "mist.png",
@@ -69,12 +73,54 @@
    "trial": true
   },
   {
+   "file": "gust_wisps.png",
+   "at": [
+    0,
+    44
+   ],
+   "parallax": 0.25,
+   "scroll": -0.25,
+   "alpha": 0.1,
+   "wind": {
+    "push": -1.6,
+    "alpha": 0.14
+   }
+  },
+  {
+   "file": "gust_wisps.png",
+   "at": [
+    0,
+    336
+   ],
+   "parallax": 0.4,
+   "scroll": -0.3,
+   "alpha": 0.14,
+   "wind": {
+    "push": -2.0,
+    "alpha": 0.3
+   }
+  },
+  {
    "file": "main.png",
    "at": [
     178,
     379
    ],
    "parallax": 1.0
+  },
+  {
+   "file": "foot_dust.png",
+   "at": [
+    0,
+    456
+   ],
+   "parallax": 1.0,
+   "scroll": -0.5,
+   "alpha": 0.08,
+   "wind": {
+    "push": -3.0,
+    "alpha": 0.45
+   }
   }
  ],
  "lift": 20,
