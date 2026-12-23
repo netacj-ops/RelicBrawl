@@ -22,9 +22,9 @@ const VALUE_X := 264.0  # where a line's value starts
 const PLUS_X := 608.0
 const PAGES: Array[Array] = [["player", "device", "jump", "attack", "smash", "shield", "special", "grab", "taunt"],
 	["left", "right", "up", "down", "mod", "tap_jump", "light_attack", "right_stick"],
-	["whose", "rumble", "music", "effects", "full", "reset", "delete"]]
+	["whose", "rumble", "music", "effects", "birds", "full", "reset", "delete"]]
 const LABELS := {"player": "Player", "device": "Device", "tap_jump": "Tap jump", "light_attack": "Light attack",
-	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects"}
+	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects", "birds": "Birds"}
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
 
@@ -110,6 +110,9 @@ func _choices(id: String) -> Array:
 		"rumble":
 			Rumble.load_file()
 			return [["On", "Off"], int(not (Bindings.named[_named()].rumble if _named() != "" else Rumble.on))]
+		"birds":
+			BirdView.load_file()
+			return [["On", "Off"], int(not BirdView.on)]  # the birds over the maps, a picture only: each player's own
 	return []
 
 
@@ -135,6 +138,9 @@ func _step(id: String, d: int) -> void:
 				_switch_whose()
 		"rumble":
 			_switch_rumble(to == 0)
+		"birds":
+			BirdView.set_on(to == 0)
+			_show()
 
 
 func step_line(k: int, d: int) -> bool:

@@ -980,7 +980,7 @@ class Checker:
 					_event_player(e, "target")
 				"damage":
 					_event_player(e, "target")
-				"rebound", "edge_slip", "land", "tech", "walljump":
+				"rebound", "edge_slip", "land", "tech", "walljump", "bird":
 					_event_player(e, "player")
 				"grab", "pummel", "throw", "release", "grab_clash", "clank", "footstool", "let_go", "stuck":  # research [04], [09], [07]
 					_event_player(e, "attacker")
