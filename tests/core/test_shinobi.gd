@@ -1,5 +1,5 @@
 extends GutTest
-## The Shinobi (content/moves/kusarigama.json), not in the game yet: his file, the reach of his smashes, the longest there
+## The Shinobi (content/moves/kusarigama.json): his file, the reach of his smashes, the longest there
 ## is, and that they kill later than everybody's (the owner, 23 Dec 2026).
 
 const N := InputFrame.NEUTRAL
@@ -43,10 +43,10 @@ func _blow(who: String, smash: String, gap: int, percent: int, hold: int, at := 
 	return [foe.percent / 1000 - percent, launch, false]
 
 
-func test_his_file_is_good_and_he_is_not_in_the_game_yet() -> void:
+func test_his_file_is_good_and_he_is_in_the_game() -> void:
 	assert_eq(Moves.from_file("res://content/moves/kusarigama.json").errors, PackedStringArray())
 	assert_false(Sim.fighter_def("shinobi").is_empty())
-	assert_false(Sim.fighter_list().has("shinobi"), "a draft: nobody can pick him")
+	assert_true(Sim.fighter_list().has("shinobi"))
 
 
 func _reach(who: String, smash: String) -> Vector3i:  # ahead, up, behind: the edge of the hit boxes, px
