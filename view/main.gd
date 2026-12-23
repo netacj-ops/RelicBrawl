@@ -1730,6 +1730,8 @@ func _anim(i: int, f: Fighter) -> Array:
 				t = FighterProps.bounce_tick(f, mv)
 			if f.charging() and _has(i, strip + "_charge"):
 				return [strip + "_charge", float(f.charge), face, false]
+			if f.state == S.ATTACK and f.charge > 0 and f.state_frame == mv.charge + 1 and _has(i, strip + "_release"):  # let go: his cloak half fallen
+				return [strip + "_release", 0.0, face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
 				return [strip + "_hold", float(f.charge), face, false]
 			if f.whirling():

@@ -2267,6 +2267,8 @@ His trails (`art/fx/chief/`, `tools/art/fx/axe_trails.py`) and the launch smoke 
 
 His Grave Leap (side special), his Turncloak (down special, on the ground and in the air) and his neutral air are second ones too, made the same way (`ss_*`, `sd*`, `nair_01-17`, prompts beside them); the first hook, cloak and neutral air are out of the pack. `art/frames/huscarl/carry.json`, where a carried or stuck foe is drawn, is measured by script, not AI. The Truce's effects (`nspecial_hold/half/full.png`, `art/fx/truce_*.png`) are pixelfx frames, **not** AI art; the broken floor round a stuck foe is drawn by code.
 
+His cloak half fallen after a held smash (`sheet_7.png`: `fsmash_release`, `usmash_release`, `dsmash_release`): **AI art**, one picture each, 23 December 2026, an image model edited the cloak on his own drawings (order: `redesigns/chief_one_axe/ORDERS.md`, part B; the tool's version is not confirmed here; raws `C:/RelicBrawl-work2/jarl_cloak/raw/`). Only the cloak is taken from it, the man is the older drawing.
+
 His trails (`art/fx/huscarl/`, `tools/art/fx/jarl_trails.py`) are **not** AI art: pixelfx's own frames bent along his axe's and sword's path (`art/fx/CREDITS_pixelfx.txt`). His stock head (`art/ui/portraits/hud/huscarl_stock.png`, 15 x 15) is set by hand from his drawing.
 
 ## The seven new maps (2026-12-22)

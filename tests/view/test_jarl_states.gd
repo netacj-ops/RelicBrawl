@@ -171,3 +171,20 @@ func test_the_truce_lands_with_its_own_mark() -> void:
 		for n in 14:
 			fx.step([] as Array[Dictionary], sim.fighters, 6 + n)
 		assert_true(fx.dark().is_empty(), "the shade is gone")
+
+
+## A held smash let go: his cloak half fallen for one frame, between streaming and hanging; a tapped one never streams.
+func test_the_cloak_falls_as_a_held_smash_is_let_go() -> void:
+	var game := _game()
+	var f: Fighter = game.sim.fighters[0]
+	f.state = S.ATTACK
+	for smash in ["fsmash", "usmash", "dsmash"]:
+		f.move = f._moves.names.find(smash)
+		var mv: Moves.Move = f._moves.get_move(f.move)
+		for held in [0, 1, 60]:
+			f.charge = held
+			var seen := []
+			for k in 3:
+				f.state_frame = mv.charge + k
+				seen.append(game._anim(0, f)[0])
+			assert_eq(seen, [smash + "_charge", smash + "_release", smash] if held > 0 else [smash, smash, smash], "%s held for %d" % [smash, held])
