@@ -906,6 +906,8 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		var way: int = -f.facing if ahead < 0 and f._within(mv.turns) else f.facing  # behind him: he turns, if he can
 		var gap: int = ahead * way * f.facing + (t.vx - f.vx) * way * 6 / SUB
 		return InputFrame.pack(InputFrame.SPECIAL if gap > _far(mv) or t.intangible() else 0, 0 if way == f.facing else 127 * way, 0)
+	if ahead < 0 and f._within(mv.turns):  # his axe or his counter, and the foe is behind him
+		return InputFrame.pack(0, -127 * f.facing, 0)
 	if _bombs(mv, f):  # the stick as he lets go aims it
 		return InputFrame.pack(0, 127 * signi(t.x - f.x) if absi(ahead) >= BOMB_AHEAD or ahead < 0 else 0, 0)
 	if mv.hold_at >= 0:
