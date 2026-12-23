@@ -36,10 +36,10 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	add_child_autofree(fx)
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0), "knight"]))
-		var what := m.get_slice("/", 1)
+		var what := m.get_slice("/", 1).replace("air_land", "air")
 		var state: bool = what in ["hit", "double_jump"] or Fighter.State.has(what.to_upper())
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
-			assert_true(state or sim.fighters[0]._moves.names.has(what.replace("air_land", "air")), m)
+			assert_true(state or sim.fighters[0]._moves.names.has(what), m)
 		for r: Dictionary in _all()[m]:
 			assert_has(fx.moving.sheets, r.sheet, m)
 			if r.has("ticks") and not r.has("roll"):

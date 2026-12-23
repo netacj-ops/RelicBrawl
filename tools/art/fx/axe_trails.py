@@ -27,6 +27,7 @@ WHO = "chief"
 SIZE, ANCHOR = (256, 160), (112, 144)
 PIVOT = np.array([2.0, -58.0])  # his chest: the arms swing round it
 LIGHT, HEAVY = 0.30, 0.46       # how much of the arm's length the arc covers, from the head inward
+HAIR = 0.07                     # only an edge at the blade, half as long and half as strong
 SWINGS = {
     "jab1": (LIGHT, ["3f 4f 5f 6f 7f"]),
     "jab2": (LIGHT, ["4u 5f 6f 7f 8f"]),
@@ -42,7 +43,7 @@ SWINGS = {
     "nair": (LIGHT, ["1f 3f 4f", "~1b 2b 3b 4b", "5f 6f 7f 8f", "5b 6b 7b 8b"]),
     "fair": (HEAVY, ["3u 4u 5f 6f 7f"]),
     "bair": (HEAVY, ["2b 3b 4b 5b 6b 7b"]),
-    "uair": (LIGHT, ["1f 2f 3u 4u", "8=30,-70 9u 10u"]),
+    "uair": (HAIR, ["2f 3u 4u", "8=30,-70 9u 10u"]),   # the owner, 23 Dec: far smaller, the rest is specks (content/move_fx.json)
     "dair": (HEAVY, ["2u 3u 4u 5u 6u 7f", "2l 3l 4l 5l 6l 7l"]),   # not 8: the axes rest there, after the hit
     "nspecial": (HEAVY, ["6u 7u 8u 9=42,-62"]),
     "nspecial_air": (HEAVY, ["3b 4u 5=32,-60"]),
@@ -142,6 +143,9 @@ def arc(cell, pts, depth, src, strength, hide, pivot):
     if abs(ang[-1] - ang[0]) < ns.SWEEP / 2:  # a short way: the arc still reads as one
         ang = np.concatenate([[ang[-1] - (np.sign(ang[-1] - ang[0]) or 1) * ns.SWEEP / 2], ang[-1:]])
         far = far[[0, -1]]
+    if depth == HAIR:
+        ang, far = (np.interp(np.linspace(len(v) - 1 - (len(v) - 1) / 2, len(v) - 1, 9), range(len(v)), v) for v in (ang, far))
+        strength /= 2
     k, u = np.meshgrid(np.linspace(0, 1, 700), np.linspace(1 - depth, 1.02, 200))
     way = np.concatenate([[0], np.cumsum(np.abs(np.diff(ang)) + 1e-6)])
     a, r = np.interp(k * way[-1], way, ang), np.interp(k * way[-1], way, far) * u

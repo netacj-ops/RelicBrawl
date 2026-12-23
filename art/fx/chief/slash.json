@@ -200,16 +200,16 @@
   "uair": {
    "file": "uair.png",
    "cell": [
-    43,
-    84
+    40,
+    26
    ],
    "anchor": [
-    -4,
+    -6,
     99
    ],
-   "frames": 23,
+   "frames": 21,
    "ticks": 1,
-   "start": 2
+   "start": 4
   },
   "dair": {
    "file": "dair.png",

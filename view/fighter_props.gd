@@ -183,11 +183,7 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 		var u: float = float(f.state_frame - TOSS[0]) / (TOSS[1] - TOSS[0])
 		var q: Vector2 = TOSS_PATH[0].bezier_interpolate(TOSS_PATH[1], TOSS_PATH[2], TOSS_PATH[3], u)
 		_put(_loose, "axe_spin", posmod(TURN - int(u * TURN), TURN), at + Vector2(q.x * f.facing, q.y), f.facing)
-		_put(_trail, "axe_trail", f.state_frame - TOSS[0], _loose.position, f.facing)
-		var way: Vector2 = TOSS_PATH[0].bezier_derivative(TOSS_PATH[1], TOSS_PATH[2], TOSS_PATH[3], u)
-		_trail.rotation = way.angle() * f.facing
-		_put(_fine[0], FINE[0], f.state_frame - TOSS[0], _loose.position, f.facing)
-		_fine[0].rotation = _trail.rotation
+		_loose.slash.visible = false  # no wind and no arcs round it here, only the specks of content/move_fx.json
 
 
 func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:

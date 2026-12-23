@@ -258,6 +258,7 @@ func test_the_pieces_stay_at_his_hands() -> void:
 		f.state_frame = k
 		_show("uair", 30 + k)
 		assert_eq(_props._loose.visible, k > 7 and k < 17, "up air, frame %d" % k)
+		assert_false(_props._trail.visible or _props._fine[0].visible or (_props._loose.visible and _props._loose.slash.visible), "no wind round it, frame %d" % k)
 	f.shot = 1
 	f.shot_left = -6
 	_show("nspecial", 60)
