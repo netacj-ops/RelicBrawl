@@ -541,17 +541,22 @@ func test_the_throw_in_the_air() -> void:
 			_step(sim)
 			n += 1
 		assert_eq(g.lives, 99, "at %d %% he gets his turn again" % p)
-	var sim := _sim([200, 420])
-	var f: Fighter = sim.fighters[0]
-	_lift(f, 200, sim.stage.floor_y - 200 * SUB)
+
+
+## The owner, 2026-12-22: "I don't think Jarl should be floating in the air when he is using his counter."
+func test_his_counter_falls_as_he_does() -> void:
 	var fell := []
-	for k in 2:
-		_start(sim, "dspecial")
+	for with: bool in [false, true]:
+		var sim := _sim([200, 420])
+		var f: Fighter = sim.fighters[0]
+		_lift(f, 200, sim.stage.floor_y - 200 * SUB)
+		f.vy = 300
 		var from: int = f.y
+		if with:
+			_start(sim, "dspecial")
 		_step(sim, [], 15)
 		fell.append(f.y - from)
-		f._enter(S.AIR)
-	assert_lt(fell[0] * 2, fell[1], "only the first of an airtime")
+	assert_eq(fell[1], fell[0])
 
 
 func test_a_rollback_in_every_part() -> void:
