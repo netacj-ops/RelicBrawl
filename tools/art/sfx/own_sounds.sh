@@ -14,8 +14,8 @@ out) rm -rf "$TO" ;;
 in)
 	rm -rf "$TO"
 	n=0
-	for f in "$FROM"/*.wav; do
-		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z]+)*_[0-4]\.wav$ ]] && [ -s "$f" ] || continue
+	for f in "$FROM"/*.wav "$FROM"/air_*.ogg; do  # Ogg: the maps' long loops only
+		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z]+)*_[0-4]\.(wav|ogg)$ ]] && [ -s "$f" ] || continue
 		mkdir -p "$TO"
 		cp "$f" "$TO/"
 		n=$((n + 1))
