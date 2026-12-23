@@ -1,34 +1,65 @@
 {
  "_note": "Hit and impact effects. Each sheet is `frames` cells of `cell` in a row; `anchor` is the cell px that goes on the event's point; each cell shows for `ticks` game frames. Code-drawn by pixelfx (MIT, see CREDITS_pixelfx.txt), made by tools/art/fx/build_pfx.py.",
  "fx": {
+    "gore_pool": {
+      "file": "gore_pool.png",
+      "cell": [
+        66,
+        31
+      ],
+      "frames": 2,
+      "ticks": 5,
+      "anchor": [
+        33,
+        30
+      ],
+      "use": "the crush (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
+    "gore_splash": {
+      "file": "gore_splash.png",
+      "cell": [
+        28,
+        14
+      ],
+      "frames": 4,
+      "ticks": 1,
+      "anchor": [
+        14,
+        13
+      ],
+      "use": "where a drop lands (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
+    "gore_spray": {
+      "file": "gore_spray.png",
+      "cell": [
+        72,
+        61
+      ],
+      "frames": 5,
+      "ticks": 4,
+      "anchor": [
+        1,
+        30
+      ],
+      "use": "the finishing blow's spray, pointing right (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
+    },
     "gore_drops": {
       "file": "gore_drops.png",
       "cell": [
-        8,
-        8
+        41,
+        24
       ],
-      "frames": 8,
+      "frames": 6,
+      "ticks": 1,
       "anchor": [
-        4,
-        4
+        20,
+        12
       ],
-      "use": "the finishing blow's flying drops (view/finisher.gd)",
-      "source": "the small drops of gore.png"
-    },
-    "gore": {
-      "file": "gore.png",
-      "cell": [
-        44,
-        100
-      ],
-      "frames": 7,
-      "ticks": 3,
-      "anchor": [
-        22,
-        100
-      ],
-      "use": "the finishing blow's cut (view/finisher.gd)",
-      "source": "drawn with Firefly: redesigns/finisher/raw/F3_blood.png"
+      "use": "the finishing blow's flying drops, short to long (view/finisher.gd)",
+      "source": "drawn with Firefly: redesigns/finisher/raw/E_blood.png"
     },
   "hit_weak": {
    "file": "hit_weak.png",

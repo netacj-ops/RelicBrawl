@@ -28,8 +28,11 @@ const BURST := 44
 const LIFE := 52  # frames a chunk is there, fading over the last FADE
 const FADE := 14
 const GRAVITY := 0.42  # world px a frame a frame
-const DROPS := 26  # drops of blood at the parting; then each chunk trails its own for TRAILS frames
+const DROPS := 16  # drops of blood at the parting; then each chunk trails its own for TRAILS frames
 const TRAILS := 20
+const TEXEL := 0.4432  # game px a drawn px of blood is: the fighters' own
+const LEAN := 0.51  # the drops are drawn flying up by this
+const SPLASH := 9  # frames a landed drop's splash stays
 
 ## How near anybody could get, by the most there is in content/ (tests/core/test_finisher.gd): no blow lands sooner after
 ## a start, nothing travels faster or falls faster (the Jarl's leap both), no reach is longer (with half a body).
@@ -46,7 +49,8 @@ static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two ce
 var fx: Effects
 var _blow: Dictionary = {}  # the last heavy blow on a last life: {who, by, f, across, torn, next: the state to read next}
 var _burst_at := -1  # the frame of this match's burst, kept after the show for wait()
-var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, floor, face, node, done}
+var _show: Dictionary = {}  # the blow's, and {open, burst, sure, hp, at, flat, face, node, done, flown, chunks, drops, sprays}
+var _shown := 0  # frames since it opened, as last placed
 
 
 static func set_on(value: bool) -> void:
@@ -293,7 +297,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 		node.visible = false
 		parts.add_child(node)
 	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
-		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, chunks = [], drops = []})
+		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, chunks = [], drops = [], sprays = []})
 
 
 ## True while main.gd leaves fighter i as last drawn: held on the blow, the cut not open yet.
@@ -347,7 +351,10 @@ func _cues(sim: Sim) -> void:
 		fx._shake(Effects.SHAKE_FINISH, Vector2.DOWN, -1)
 		var dice := RandomNumberGenerator.new()
 		dice.seed = int(s.open)
-		for k in DROPS * 2:  # low along the floor to both sides, a few up
+		s.sprays.append({at = s.at, angle = 0.0, since = t, pool = true})
+		for way: float in [-0.12, PI + 0.12]:
+			s.sprays.append({at = s.at - Vector2(0, 4), angle = way, since = t})
+		for k in DROPS + 4:  # low along the floor to both sides, a few up
 			var low := Vector2(dice.randf_range(3.0, 9.0) * (1 if k % 2 else -1), dice.randf_range(-2.2, -0.4))
 			_drop(s.at - Vector2(0, 3), low if k % 5 else Vector2(dice.randf_range(-1.5, 1.5), dice.randf_range(-7.0, -3.0)), k)
 	if s.flat >= 0 and s.done == 1:
@@ -361,7 +368,9 @@ func _cues(sim: Sim) -> void:
 				fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
 		fx._shake(Effects.SHAKE_FINISH, s.way, -1)
 		if s.flat < 0:
-			fx._sheet("gore", at, Color.WHITE, 0.0, s.face)
+			var out: Array = [s.way] if s.across else [Vector2(-0.5, -1), Vector2(0.5, -1)]
+			for way: Vector2 in out:
+				s.sprays.append({at = at, angle = way.angle(), since = t})
 	while s.done == 2 and s.flown < t - part:
 		_fly(sim)
 		s.flown += 1
@@ -388,7 +397,7 @@ func _part(sim: Sim) -> void:
 		var v: Vector2 = out * 4.0 + Vector2(0, -2.2)
 		if _show.flat >= 0:  # from under the weapon, out to the sides
 			from.y *= 0.15
-			v = Vector2((signf(from.x) if from.x != 0.0 else 1.0) * dice.randf_range(6.0, 9.0), dice.randf_range(-4.5, -1.5))
+			v = Vector2((1.0 if _show.chunks.size() % 2 else -1.0) * dice.randf_range(4.0, 9.0), dice.randf_range(-7.5, -3.5))
 		elif _show.across:
 			v += _show.way * (5.0 if out.y < 0.2 else -2.0)
 		else:
@@ -400,7 +409,7 @@ func _part(sim: Sim) -> void:
 
 
 func _drop(at: Vector2, v: Vector2, k: int) -> void:
-	_show.drops.append({at = at, v = v, cell = k % int(fx.sheets.gore_drops.frames), age = 0, down = false})
+	_show.drops.append({at = at, v = v, some = k, age = 0, down = false})
 
 
 ## One frame of the flight: each chunk bounces once, then falls through what is under it and is gone; the drops stay where they land.
@@ -410,9 +419,10 @@ func _fly(sim: Sim) -> void:
 		c.turn += c.spin
 		if _moved(sim, c, 8.0) and not c.hit:
 			c.hit = true
+			fx._floor("land_dust", c.at + Vector2(0, 8))
 			c.v = Vector2(c.v.x * 0.7, -absf(c.v.y) * 0.45)
 			c.spin *= 0.6
-		if _show.flown < TRAILS and (_show.flown + k) % 2 == 0:
+		if _show.flown < TRAILS and (_show.flown + k) % 3 == 0:
 			_drop(c.at, c.v * 0.35, k + _show.flown)
 	_drip(sim)
 
@@ -420,7 +430,9 @@ func _fly(sim: Sim) -> void:
 func _drip(sim: Sim) -> void:
 	for d: Dictionary in _show.drops:
 		d.age += 1
-		d.down = d.down or _moved(sim, d, 0.0)
+		if not d.down and _moved(sim, d, 0.0):
+			d.down = true
+			d.age = 34 - SPLASH
 	_show.drops = _show.drops.filter(func(d: Dictionary) -> bool: return d.age < 34)
 
 
@@ -445,6 +457,7 @@ func place(sim: Sim) -> void:
 	if _show.is_empty():
 		return
 	var t: int = sim.frame - int(_show.open)
+	_shown = t
 	var own: Dictionary = _show.own
 	for k in _show.node.get_child_count():
 		var node: FramePlayer = _show.node.get_child(k)
@@ -485,11 +498,24 @@ func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at:
 	node.position = at * 2.0
 
 
-## The drops, one art px a drawn one. shortcut: they lie over the winner too (one node), split it if that ever looks wrong.
+## The blood, drawn, on the fighters' own pixel size: the sprays, the drops (their cells go from short to long: the faster
+## the longer) turned along their flight, and where one lands its splash.
 func _draw() -> void:
 	if _show.is_empty():
 		return
-	var s: Dictionary = fx.sheets.gore_drops
+	for one: Dictionary in _show.sprays:
+		var spray: Dictionary = fx.sheets.gore_pool if one.has("pool") else fx.sheets.gore_spray
+		var k: int = (_shown - int(one.since)) / int(spray.ticks)
+		if k >= 0 and k < spray.frames:
+			_blood(spray, k, one.at, one.angle)
 	for d: Dictionary in _show.drops:
-		var size: Vector2 = s.cell * (Vector2(1.5, 0.4) if d.down else Vector2.ONE)  # a landed one lies flat
-		draw_texture_rect_region(s.tex, Rect2((d.at * 2.0 - s.anchor * size / s.cell).round(), size), Rect2(Vector2(d.cell * s.cell.x, 0), s.cell))
+		var s: Dictionary = fx.sheets.gore_splash if d.down else fx.sheets.gore_drops
+		var most: int = s.frames - 1
+		var fast: int = int(d.v.length() / 9.0 * most) + (int(d.some) * 5) % 3 - 1
+		_blood(s, int(d.some) * 7 % s.frames if d.down else clampi(fast, 0, most), d.at, 0.0 if d.down else snappedf(d.v.angle() + LEAN, PI / 12.0))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _blood(s: Dictionary, k: int, at: Vector2, angle: float) -> void:
+	draw_set_transform((at * 2.0).round(), angle, Vector2(TEXEL, TEXEL))
+	draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k * s.cell.x, 0), s.cell))

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kqhqd1hk2dwk"
-path="res://.godot/imported/gore.png-1a0fba8e5debc57d4f5872f4c9dc8fa2.ctex"
+uid="uid://bs5o64pxjoy7m"
+path="res://.godot/imported/gore_spray.png-99d0663d55400e46edf1acdee3a98f8e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/gore.png"
-dest_files=["res://.godot/imported/gore.png-1a0fba8e5debc57d4f5872f4c9dc8fa2.ctex"]
+source_file="res://art/fx/gore_spray.png"
+dest_files=["res://.godot/imported/gore_spray.png-99d0663d55400e46edf1acdee3a98f8e.ctex"]
 
 [params]
 
