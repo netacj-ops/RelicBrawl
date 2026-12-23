@@ -2327,3 +2327,7 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 ## The Shaolin's emote: a handstand on his staff (2026-12-23)
 
 `art/frames/monk/emote.png` and its stripes in `stripes.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026; cut and set on one common staff by the drawer's `redesigns/shaolin/emote/cutemote.py`, packed by `tools/art/atlas/monk_emote.py`. Sounds and landing dust are the game's own. The owner's order: "he balances with one hand, holding himself up on a handstand on his staff"; on the clip: yes.
+
+## The finishing blow: the Jarl cut in two, and its blood (2026-12-23)
+
+`art/fx/finish/huscarl.png` and `art/fx/gore.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026, from the game's own Jarl; cut by the drawer's `redesigns/finisher/cut.py` and `cut_blood.py`.
