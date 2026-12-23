@@ -5,9 +5,6 @@ extends "res://core/fighter_air.gd"
 
 
 const BRANCH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SHIELD, InputFrame.GRAB]  # in Moves.Branch order
-const LINE_ANGLE := 5500  # the hook's way up without the stick, hundredths of a degree,
-const LINE_LOW := 3500    # and how far the stick aims it
-const LINE_HIGH := 8000
 const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from this to straight up; without the stick, up
 const SLOWED := 1 << 3    # in air_used, the down special's place: one slow fall in the air, whichever special gives it
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
@@ -62,7 +59,6 @@ func _start_special(id: int) -> void:
 	charge = 0
 	aim = 0
 	ghost = 0
-	line = Line.NONE
 	lifts = 0
 	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).whirl_to >= 0:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
@@ -85,9 +81,6 @@ func _spend_special() -> void:
 ## SPECIAL, on the ground and in the air: the reverse, the hold, the second press, its end, else its path.
 func _special(stage: Stage) -> void:
 	var mv: Moves.Move = _moves.get_move(move)
-	if mv.haul:
-		_haul(stage, mv)
-		return
 	if state_frame <= mv.climb:
 		_climb(stage, mv)
 		return
@@ -136,8 +129,6 @@ func _special(stage: Stage) -> void:
 		shot_mask = 0
 		if _moves.get_move(shot).hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.answer):
 			sleeve = 0
-	if mv.line_at >= 0 and state_frame >= mv.line_at and state_frame <= mv.line_to and _throw_line(stage, mv):
-		return
 	var end: int = mv.air_len if ground < 0 and mv.air_len > 0 else mv.iasa - _hit_cut(mv)
 	if state_frame < end or (ground >= 0 and state_frame < mv.len - _hit_cut(mv) and not _wants_to_act()):
 		if mv.ticks:
@@ -190,79 +181,6 @@ func _fall_helpless(mv: Moves.Move) -> void:
 	helpless_drift = mv.helpless_drift
 	_enter(State.HELPLESS)
 	_helpless()
-
-
-## The hook on its way out: straight along hook_angle, its full reach on line_to. In the air it bites a ledge, the
-## stage's side or, on a floor without ledges, the floor's end. True once it has.
-func _throw_line(stage: Stage, mv: Moves.Move) -> bool:
-	if state_frame == mv.line_at:
-		hook_angle = LINE_ANGLE
-		if _left_x() != 0 or _left_y() < 0:
-			hook_angle = clampi(Fixed.iatan2(maxi(-_left_y(), 0), maxi(_left_x() * facing, 0)), LINE_LOW, LINE_HIGH)
-	var out: int = mv.line_reach * SUB * (state_frame - mv.line_at + 1) / (mv.line_to - mv.line_at + 1)
-	hook_x = x + facing * (mv.line_x * SUB + out * Fixed.icos(hook_angle) / 10000)
-	hook_y = y + mv.line_y * SUB - out * Fixed.isin(hook_angle) / 10000
-	if ground >= 0:
-		return false
-	var side: int = 0 if facing == 1 else 1
-	var lx: int = stage.ledge_x(side)
-	if (lx - x) * facing < HALF_W:
-		return false  # he is not outside the end he faces
-	var near: int = mv.line_near * SUB
-	var over: int = hook_y - stage.floor_y
-	var bit: int = Line.NONE
-	if absi(hook_x - lx) <= near and absi(over) <= near:
-		bit = Line.EDGE if stage.walk_off else Line.LEDGE
-		hook_y = stage.floor_y
-	elif absi(hook_x - lx) <= near and over > 0 and hook_y <= stage.floor_bottom:
-		bit = Line.WALL
-		if stage.walk_off:  # no ledge to kick up to: the climb there always ends on top
-			bit = Line.EDGE
-			hook_y = stage.floor_y
-	if bit == Line.NONE:
-		return false
-	hook_x = lx
-	_use(InputFrame.JUMP)  # only a press made on the line lets go of it
-	var full: int = mv.line_reach * SUB
-	var gap: int = Fixed.isqrt((hook_x - x) * (hook_x - x) + (hook_y - y - mv.line_y * SUB) * (hook_y - y - mv.line_y * SUB))
-	_start_special(mv.line_haul)
-	line = bit
-	charge = clampi((gap * 3 + full - 1) / full, 1, 3)  # how many pulls it takes: one for each third
-	vx = 0
-	vy = 0
-	return true
-
-
-## Up the line in even steps to the hang under what it bit; then the ledge, the kick off the wall, or over the edge.
-func _haul(stage: Stage, mv: Moves.Move) -> void:
-	var side: int = 0 if facing == 1 else 1
-	var last: int = HAUL_HANG + HAUL_FRAMES * charge
-	vx = 0
-	vy = 0
-	if state_frame > HAUL_HANG and _use(InputFrame.JUMP):
-		vy = -_t.short_hop / 2
-		_fall_helpless(mv)
-		return
-	if line == Line.LEDGE and state_frame > last - HAUL_FRAMES and _use(InputFrame.ATTACK):
-		_start_special(mv.haul_over)
-		return
-	var tx: int = stage.ledge_x(side) - facing * HANG_X
-	var ty: int = hook_y + HANG_Y
-	if state_frame > HAUL_HANG:
-		var left: int = last - state_frame + 1
-		x += (tx - x) / left
-		y += (ty - y) / left
-	if state_frame < last:
-		return
-	if line == Line.WALL:
-		_start_special(mv.haul_wall)
-	elif line == Line.EDGE:
-		_start_special(mv.haul_edge)
-	else:
-		if ledge_grabs < LEDGE_GRABS_MAX:  # whatever the wait after letting go: he would drop to his death from the ledge he climbed to
-			_try_grab(stage)
-		if state != State.LEDGE_HANG:
-			_fall_helpless(mv)
 
 
 ## Over the edge: up outside it, then in, to standing inside it on frame `climb`. Never through the corner: a blow
@@ -322,7 +240,10 @@ func _special_path(mv: Moves.Move) -> void:
 				or (mv.move_in[k] >= 0 and mv.move_in[k] != int(ground < 0)):
 			continue
 		if mv.along[k] > 0:
-			if state_frame == m.x:
+			if mv.throw_at >= 0:
+				if state_frame == mv.throw_at:
+					hook_angle = _throw_angle(mv)
+			elif state_frame == m.x:
 				hook_angle = 9000
 				if _left_x() * facing > 0:
 					hook_angle = maxi(Fixed.iatan2(maxi(-_left_y(), 0), _left_x() * facing), ALONG_LOW)
@@ -356,6 +277,13 @@ func _special_path(mv: Moves.Move) -> void:
 			_t.air_friction if kb_speed == 0 else 0)
 	elif kb_speed == 0:
 		vx = _approach(vx, 0, _t.air_friction)
+
+
+## The way the vulture throws him: always the same, or the stick's within its limits where the file's "steer" is on.
+func _throw_angle(mv: Moves.Move) -> int:
+	if mv.throw_steer and (_left_x() * facing > 0 or _left_y() < 0):
+		return clampi(Fixed.iatan2(maxi(-_left_y(), 0), maxi(_left_x() * facing, 0)), mv.throw_low * 100, mv.throw_high * 100)
+	return mv.throw_angle * 100
 
 
 ## HELPLESS: only drift and the fast fall, until he lands, takes a ledge or is hit.

@@ -1701,10 +1701,6 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip, float(mv.hold_at + 1 + (n if f.charge * 2 >= mv.whirl_full else n * 2 / 3)), face, false]  # a short one turns slower
 			if f.state == S.SPECIAL and f.hit_mask & Fighter.LANDED != 0 and _has(i, strip + "_hit"):
 				return [strip + "_hit", t, face, false]
-			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
-				strip += "_wall"
-			if f.state == S.SPECIAL and t < Fighter.HAUL_HANG and _has(i, strip + "_hang"):  # the hook has just bitten
-				strip += "_hang"
 			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]

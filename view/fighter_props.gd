@@ -1,6 +1,6 @@
 class_name FighterProps
 extends Node2D
-## What a fighter's own drawing does not hold: his thrown weapon, the line and its hook, and the ancestor who repeats a
+## What a fighter's own drawing does not hold: his thrown weapon, the vulture that carries him, and the ancestor who repeats a
 ## smash, answers a counter, nods at a taunt and hands the thrown axe back. Drawn from his own sheets (FramePlayer), from the
 ## sim's state alone, and only for a fighter whose sheets have the pieces. View only: nothing is written back.
 ## Everything here is in main.gd's px (the 960x540 view); `front` lies over all fighters, `back` behind them.
@@ -17,28 +17,25 @@ const NOD_AT := 30  # of the taunt
 const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
 const TOSS_PATH: Array[Vector2] = [Vector2(37, -92), Vector2(30, -122), Vector2(12, -122), Vector2(8, -86)]
-const SWING := [2, 11]  # the hook turns at his hand before the throw, frames of the up special
-const SWING_SEEN := {"uspecial": 7, "uspecial_air": 2}  # from here: on the ground his arms are folded until then
-const ROPE := Color("b5713d")
-const ROPE_DARK := Color("33190c")
+## The vulture (redesigns/chief/up_b_vulture/clip.py is the clip the owner approved). Frames of the up special: it dives in from
+## the first, its claws are over his hands from the second to the third, on which it lets go. Its two strips run on without a gap.
+const BIRD := [2, 13, 49]
+const FISTS := Vector2(9.5, -85.1)  # the middle of his two, from the ground point, in every drawing in which he hangs
+const CLAWS := Vector2(0, -17.7)  # the middle of its claws in its strips
+const DIVES := Vector3(150, 110, 1.6)  # from so far behind and above, and how steeply it levels out
+const FEATHERS := 66  # of its strip: the last few feathers, all that is left when he is hit in its claws
+const SEE_THROUGH := [[0, 0.45], [4, 0.62], [7, 0.78], [55, 0.7], [58, 0.62], [62, 0.55], [66, 0.5]]  # from this frame of its strip
 const STREAK := Color("c8d4e4")
 const RUNS := {"sspecial": [Vector2(-53, -57), Vector2(-53, -36)], "sspecial_air": [Vector2(-54, -54)]}  # his axe heads in the run
-## Where the hand that has the line is, from the ground point, a drawing each.
-const HANDS := {
-	"haul": [[24, -74], [19, -76], [21, -65], [34, -57], [18, -64], [19, -84], [17, -70], [16, -70]],
-	"haul_wall": [[25, -72], [30, -53], [42, -51], [52, -85], [24, -85], [48, -76], [32, -76], [26, -70]],
-	"haul_hang": [[19, -85], [16, -85]],
-	"uspecial": [[30, -44], [28, -46], [30, -44], [24, -42], [24, -42], [39, -49], [27, -52], [22, -38], [22, -40], [16, -52]],
-	"uspecial_air": [[28, -45], [24, -46], [28, -39], [16, -50], [28, -39], [28, -36], [20, -40], [20, -52], [24, -66], [29, -78], [29, -80],
-		[28, -44], [20, -45], [20, -58], [10, -50]],
-}
-
 var front := Node2D.new()
 var back: FramePlayer  # the ancestor
 var _arm: FramePlayer
 var _loose: FramePlayer  # the axe
-var _hook: FramePlayer
-var _rope := PackedVector2Array()
+var _bird: FramePlayer
+var _claws: FramePlayer
+var _bird_t := -1  # the frame of its strip shown last; -1: it is not here
+var _bird_at := Vector2.ZERO  # where it let go of him, and which way it flew
+var _bird_way := 1
 var _in := 0  # frames the ancestor has been here
 var _out := 0  # frames left of his going
 var _clock := 0  # frames since his swing began: it runs on through a freeze, as his blow does
@@ -58,30 +55,34 @@ func _init(warrior: String) -> void:
 	back = FramePlayer.new(warrior)
 	_arm = FramePlayer.new(warrior)
 	_loose = FramePlayer.new(warrior)
-	_hook = FramePlayer.new(warrior)
+	_bird = FramePlayer.new(warrior)
+	_claws = FramePlayer.new(warrior)
 	add_child(back)
+	add_child(_bird)
 	add_child(_arm)
 	add_child(front)
 	z_index = 1  # behind every fighter, before the stage
 	front.z_as_relative = false
 	front.z_index = Doll.Z_SPAN * 5 - 1  # over every fighter, under the bubbles and effects
-	front.draw.connect(_draw_rope)
-	front.add_child(_hook)
+	front.draw.connect(_draw_streaks)
+	front.add_child(_claws)
 	front.add_child(_loose)
 	hide_all()
 
 
 func hide_all() -> void:
-	for n: Node2D in [back, _arm, _loose, _hook]:
+	for n: Node2D in [back, _arm, _loose, _bird, _claws]:
 		n.visible = false
-	_rope.clear()
+	_bird_t = -1
 	_lines.clear()
 	front.queue_redraw()
 
 
 func set_light(light: Dictionary) -> void:
-	for n: FramePlayer in [back, _arm, _loose, _hook]:
+	for n: FramePlayer in [back, _arm, _loose]:
 		n.set_light(light)
+	for n: FramePlayer in [_bird, _claws]:  # no body of this world: the stage's light passes through it
+		n.set_light({})
 
 
 ## Once a drawn frame. `at` is his drawn ground point, `anim` and `t` what he shows, `frame` the sim's.
@@ -90,10 +91,11 @@ func show_for(f: Fighter, at: Vector2, anim: String, t: float, entry: Dictionary
 	if frame - _seen > 4 or frame < _seen:  # he was away, or a new match: no ancestor from before
 		_out = 0
 		_in = 0
+		_bird_t = -1
 	_seen = frame
 	_axe(f, at, anim)
 	_ancestor(f, at, anim, steps)
-	_line(f, at, anim, t, entry)
+	_vulture(f, at, anim, steps)
 	if RUNS.has(anim) and t > 1.0:
 		for head: Vector2 in RUNS[anim]:
 			_lines.append(at + Vector2(head.x * f.facing, head.y))
@@ -172,50 +174,42 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		back.visible = _out > 0
 
 
-func _line(f: Fighter, at: Vector2, anim: String, t: float, entry: Dictionary) -> void:
-	_hook.visible = false
-	_rope.clear()
-	if not HANDS.has(anim):
+## It comes down to his hands, holds them, and after the throw flies on by itself and breaks up. He is hit in its claws: gone at
+## once, but for the last feathers.
+func _vulture(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
+	_claws.visible = false
+	if anim == "uspecial":
+		_bird_t = f.state_frame - BIRD[0]
+		if f.state_frame < BIRD[2]:
+			_bird_way = f.facing
+			_bird_at = at + Vector2(FISTS.x * f.facing, FISTS.y + 2.0)
+	elif _bird_t + BIRD[0] >= BIRD[2] - 1:
+		_bird_t += steps
+	elif _bird_t >= 0:
+		_bird_t = FEATHERS
+		_bird_at = _bird.position + CLAWS - _adrift()  # they start where it was
+	_bird.visible = _bird_t >= 0 and _bird_t < int(_bird.anims.vulture.len)
+	if not _bird.visible:
+		if anim != "uspecial":
+			_bird_t = -1
 		return
-	var h: Array = HANDS[anim][mini(FramePlayer.frame_at(entry, int(t)), HANDS[anim].size() - 1)]
-	var hand := at + Vector2(float(h[0]) * f.facing, float(h[1]))
-	var mv: Moves.Move = f._moves.get_move(f.move) if f.move >= 0 else null
-	if mv == null:
-		return
-	var tip := Vector2(f.hook_x, f.hook_y) / Fighter.SUB * 2.0
-	var slack := 0.0
-	if mv.line_at < 0:  # hauling: tight, with a small sway a pull
-		slack = 2.0 * sin(TAU * f.state_frame / Fighter.HAUL_FRAMES)
-		_hang(hand, tip, slack, Vector2(f.facing, 0.6))
-	elif f.state_frame < mv.line_at:
-		if f.state_frame >= SWING_SEEN[anim]:
-			var turn: float = TAU * (f.state_frame - SWING[0]) / (SWING[1] - SWING[0])
-			var out := Vector2(sin(turn) * f.facing, cos(turn))
-			_hang(hand, hand + out * 12.0, 0.0, out)
-	elif f.state_frame <= mv.line_to:
-		_hang(hand, tip, 4.0, tip - hand)
-	else:  # a miss: the line drops slack and comes in
-		var u: float = float(f.state_frame - mv.line_to) / 12.0
-		if u < 1.0:
-			var end := tip.lerp(hand, u) + Vector2(0, 40.0 * u * (1.0 - u))
-			_hang(hand, end, 18.0 * (1.0 - u), end - hand)
+	var far: float = maxf(float(BIRD[1] - BIRD[0] - _bird_t) / (BIRD[1] - BIRD[0]), 0.0)
+	var p := _bird_at - CLAWS + _adrift() - Vector2(DIVES.x * far * _bird_way, DIVES.y * pow(far, DIVES.z))
+	var alpha := 0.0
+	for step: Array in SEE_THROUGH:
+		if _bird_t >= step[0]:
+			alpha = step[1]
+	_put(_bird, "vulture", _bird_t, p, _bird_way, alpha)
+	if anim == "uspecial" and f.state_frame >= BIRD[1] and f.state_frame < BIRD[2]:
+		_put(_claws, "vulture_claws", f.state_frame - BIRD[1], p, _bird_way, 0.92)
 
 
-## The line from his hand to the hook, sagging by `slack` px in its middle; the hook points along `dir`.
-func _hang(hand: Vector2, tip: Vector2, slack: float, dir: Vector2) -> void:
-	for k in 9:
-		var u: float = k / 8.0
-		_rope.append(hand.lerp(tip, u) + Vector2(0, slack * 4.0 * u * (1.0 - u)))
-	var flip: int = -1 if dir.x < 0.0 else 1
-	_put(_hook, "hook", 2, tip, flip)
-	_hook.rotation = dir.angle() if flip > 0 else dir.angle() - PI
+## How far it has flown on since it let go.
+func _adrift() -> Vector2:
+	return Vector2(0.2 * _bird_way, -0.5) * maxi(_bird_t + BIRD[0] - BIRD[2] + 1, 0)
 
 
-func _draw_rope() -> void:
+func _draw_streaks() -> void:
 	for head in _lines:  # two px-thin streaks, a hard step at half way
 		front.draw_line(head, head - Vector2(14 * _way, 0), Color(STREAK, 0.35), 1.0)
 		front.draw_line(head - Vector2(14 * _way, 0), head - Vector2(28 * _way, 0), Color(STREAK, 0.18), 1.0)
-	if _rope.size() < 2:
-		return
-	front.draw_polyline(_rope, ROPE_DARK, 2.2)
-	front.draw_polyline(_rope, ROPE, 1.1)
