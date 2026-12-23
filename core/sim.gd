@@ -302,6 +302,7 @@ func step(inputs: PackedInt32Array) -> void:
 	_resolve_hits(_find_hits())
 	_apply_rebounds()
 	_resolve_grabs(catches)
+	_hit_birds()
 	for i in fighters.size():
 		var f: Fighter = fighters[i]
 		var past: bool = stage.outside_blast_zone(f)
@@ -873,6 +874,29 @@ func _find_hits() -> Array[Dictionary]:
 		if fighters[a].shot != 0:
 			_find_hits_of(a, shot_boxes(a), true, out)
 	return out
+
+
+## Who strikes a bird this step (core/birds.gd), for the view only. A blow that stays out tells it every frame: which
+## was the first is the view's to keep, since nothing of a bird is saved.
+func _hit_birds() -> void:
+	var birds: Array[PackedInt32Array] = Birds.flying(stage.id, rng.state, frame + 1)  # where this step's picture shows them
+	if birds.is_empty():
+		return
+	for a in fighters.size():
+		var f: Fighter = fighters[a]
+		for thrown: bool in [false, true]:
+			var boxes: Array[PackedInt32Array] = shot_boxes(a) if thrown else hitboxes(a)
+			if boxes.is_empty():
+				continue
+			var mv: Moves.Move = f._moves.get_move(f.shot if thrown else f.move)
+			for b in birds:
+				var body: PackedInt32Array = Birds.body(stage.id, b)
+				for box in boxes:
+					var h: Moves.Hitbox = mv.hitboxes[box[5]]
+					if h.on != 0 and Combat.touches(box, body):  # on 0: only against one on the ground
+						events.append({"type": "bird", "player": a, "n": b[0], "x": b[1], "y": b[2], "move": mv.id, "damage": h.damage,
+							"angle": Combat.world_angle(Combat.launch_angle(h.angle, 0, false), h.flip, f.shot_dir if thrown else f.facing, signi(b[1] - f.x))})
+						break
 
 
 ## The hits of fighter a's own boxes, or of his thrown weapon's.
