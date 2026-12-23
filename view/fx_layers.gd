@@ -101,18 +101,19 @@ func _crowd() -> bool:
 	return _fx._alive >= 3
 
 
-## The layers of what he does now, on its own frames.
+## The layers of what he does now, on its own frames; once the match is won his frame stands still, and they run out by the clock.
 func _own(i: int, f: Fighter) -> void:
 	var doing := _fx._doing(f)
 	if doing == "" or _fx.moving.replaces("%s/%s" % [_fx._kind(i), doing]):
 		return
+	var now: int = f.state_frame + _fx.over
 	for r: Dictionary in rules.get("moves", {}).get("%s/%s" % [_fx._kind(i), doing], []):
-		if not sheets.has(r.sheet) or f.state_frame < int(r.ticks[0]) or f.state_frame >= int(r.ticks[-1]):
+		if not sheets.has(r.sheet) or now < int(r.ticks[0]) or now >= int(r.ticks[-1]):
 			continue
 		var off := Vector2(r.at[0] * f.facing, r.at[1]) * ART
 		if r.get("floor", false) and (f.ground < 0 or (_fx.stage != null and not _fx.stage.on_surface(f.ground, f.x + int(off.x) * Fighter.SUB))):
 			continue
-		_moves.append({sheet = r.sheet, at = Vector2(f.x, f.y) / Fighter.SUB + off, age = f.state_frame, ticks = r.ticks, row = 0,
+		_moves.append({sheet = r.sheet, at = Vector2(f.x, f.y) / Fighter.SUB + off, age = now, ticks = r.ticks, row = 0,
 			flip = float(-f.facing if r.get("mirror", false) else f.facing), behind = r.get("behind", false), strength = r.get("strength", []),
 			colour = Effects.GROUNDS[_fx.ground][1] if r.get("tint", false) and Effects.GROUNDS.has(_fx.ground) else Color.WHITE})
 

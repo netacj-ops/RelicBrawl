@@ -28,6 +28,7 @@ var span := FRAME  # world px the view may show: FRAME, wider on a stage whose a
 var confirmed := OFFLINE  # online, the session's last frame every peer's input is known for (main.gd sets it)
 var dim := 0.0  # the stage's dim now, 0 to FINISH_DIM: main.gd darkens the stage layer by it, under fighters and effects
 var home := Rect2()  # the view the pause camera (wander()) left; the next follow() or reset() goes back to it. No area: none
+var show: Finisher  # set by main.gd: the finishing blow's place is framed, not the fighter who flies on unseen
 var _finish_seen := -1  # the finish_frame whose close-up is coming in, and where and when it started
 var _finish_from := FRAME
 var _finish_age := 0
@@ -66,7 +67,7 @@ func follow(sim: Sim) -> void:
 	view = Rect2(view.position.lerp(goal.position, rate), view.size.lerp(goal.size, rate))
 	var held := view
 	for i in sim.fighters.size():
-		if _shown(sim, i):
+		if _shown(sim, i) and not (show != null and show.has(i)):
 			var lift: float = _lift(sim, i)
 			var body := Rect2(_centre(sim, i) - Vector2(0, lift) + BODY.position, BODY.size)
 			if lift > 0.0:  # a respawn platform: his tag and its margin too (the visual audit: the crest was cut)
@@ -163,8 +164,13 @@ class Look extends Node:
 ## Where the camera heads: every fighter on show with ROOM round him, no nearer than MAX_ZOOM, inside FRAME.
 func framing(sim: Sim) -> Rect2:
 	var box := Rect2()
+	if show != null and show.close(sim):
+		var size: Vector2 = FRAME.size / FINISH_ZOOM
+		return Rect2((show.middle() - size / 2.0).clamp(span.position, span.end - size), size)
+	if show != null and show.middle() != Vector2.INF:
+		box = Rect2(show.middle() + ROOM.position, ROOM.size)
 	for i in sim.fighters.size():
-		if _shown(sim, i):
+		if _shown(sim, i) and not (show != null and show.has(i)):
 			var room := Rect2(_centre(sim, i) - Vector2(0, _lift(sim, i)) + ROOM.position, ROOM.size)
 			box = box.merge(room) if box.has_area() else room
 	return _fit(box.intersection(span) if box.has_area() else FRAME)
