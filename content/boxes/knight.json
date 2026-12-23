@@ -1,4 +1,4 @@
-{"version": 1, "fighter": "knight", "scale": 2, "art_hash": "45492367dfa59ae7c70395fe47e4e58be518f657", "parts": ["body", "legs", "head", "arm", "leg_back"], "radii": [14, 12, 12, 8, 10],
+{"version": 1, "fighter": "knight", "scale": 2, "art_hash": "f95f29d9afa61fa77e18834661a836cafcd030d3", "parts": ["body", "legs", "head", "arm", "leg_back"], "radii": [14, 12, 12, 8, 10],
  "anims": {
   "jab1": {"at": [0, 1, 3, 4, 5, 6, 9, 11, 13, 17, 18, 20], "len": 24, "static": false, "cells": [
    {"hurt": [[4, -27, 9, -52, 0], [16, -14, 4, -27, 1], [9, -52, 13, -69, 2], [-13, -10, 4, -27, 4]], "box": [-23, -81, 28, 0], "blade": [3, -73, -32, -91], "sweep": []},

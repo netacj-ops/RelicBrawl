@@ -1,0 +1,9 @@
+{
+ "drawings": ["D:/RelicBrawl-work/scratch/knight_keys/smooth"],
+ "first": ["idle", "walk", "run", "walk_start", "walk_stop", "dash", "turn", "jump", "double_jump", "fall", "land", "crouch", "shield"],
+ "grade": [
+  {"full": [0, 0.28], "light": [70, 125], "to": [150, 150, 149], "all": true},
+  {"hue": [18, 58], "full": [0.1, 1], "light": [130, 255], "to": [235, 220, 192], "bright": true}
+ ],
+ "art_source": "Drawn by an image model (docs/ai_assets.md), placed by tools/art/keys.py, cut and packed by tools/art/atlas/fine.py"
+}

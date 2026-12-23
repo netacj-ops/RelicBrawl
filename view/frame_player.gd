@@ -34,6 +34,7 @@ var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is t
 var slash_fade := 1.0  # the fight sets it before play(): how strong both show
 var body: Sprite2D = self  # draws his frame: this node, or a child at `zoom` when he has sheets
 var stripes: Stripes = null  # the Shaolin's, on his arm: a fighter with a stripes.json
+var shown: Array = []  # [animation, drawing] play() put up last
 var _zoom := 1.0
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
@@ -328,6 +329,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		return false
 	var entry: Dictionary = anims[anim]
 	var i := frame_at(entry, t)
+	shown = [anim, i]
 	if _sheets.is_empty():
 		texture = _strips[anim]
 		region_rect = Rect2(i % _cols * _cell.x, i / _cols * _cell.y, _cell.x, _cell.y)

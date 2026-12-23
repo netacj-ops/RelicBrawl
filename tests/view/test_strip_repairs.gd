@@ -96,7 +96,10 @@ func test_the_gladiator_the_ronin_and_the_knight_taunt_for_as_long_as_their_stri
 		for k in f._moves.taunt:
 			sim.step(PackedInt32Array([none, none]))
 		assert_ne(f.state, Fighter.State.TAUNT, who + ": then he is free again")
-		if who != "gladiator":  # pasted whole: every drawing of the taunt is one of his victory's
+		if who == "knight":  # the same places on his sheets
+			for r: Array in p.anims.taunt.rects:
+				assert_has(p.anims.victory.rects, r, "knight: a taunt drawing is a victory drawing")
+		elif who != "gladiator":  # pasted whole: every drawing of the taunt is one of his victory's
 			var won := p.strip("victory").get_image()
 			var cells: Array = []
 			for i in int(p.anims.victory.frames):

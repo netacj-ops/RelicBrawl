@@ -22,6 +22,9 @@
 - Held keys: nothing here draws an in-between (the owner turned down eased tweening).
 The manifest also gets the drawn blade of every key ("blades", for tools/art/boxes/bake.py). Ends with a fresh bake of his
 boxes (content/boxes).
+- The game shows him finer (22 Dec 2026): the strips made here go to tools/art/boxes/strips/<fighter>, where only his boxes
+  are read from them; which drawing stands where goes to tools/art/atlas/<fighter>_cells.json, and atlas/fine.py cuts and packs
+  the same drawings by it. The times of his moves were changed in the manifest since: a run without names would undo that.
 """
 import json
 import sys
@@ -500,10 +503,18 @@ def study(path):
             "middle": (box[0] + box[-1]) / 2, "centre": him.mean(0)[::-1], "feet": feet(mask, helm) if stands else None, "blade": BLADE.get(who) or blade(mask, helm)}
 
 
+def write_cells(path, cells):
+    """One animation a line."""
+    path.write_text("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in cells.items()) + "\n}\n", "utf-8")
+
+
 def build(fighter, keys_dir, names):
     out = ROOT / "art/frames" / fighter
     out.mkdir(parents=True, exist_ok=True)
-    man_path = out / f"{fighter}.json"
+    man_path, cells_path = out / f"{fighter}.json", TIMING.parent / f"atlas/{fighter}_cells.json"
+    cells = json.loads(cells_path.read_text("utf-8")) if cells_path.exists() else {}
+    if cells:
+        out = TIMING.parent / "boxes/strips" / fighter
     man = json.loads(man_path.read_text("utf-8")) if man_path.exists() and names else {
         "warrior": fighter, "cell": list(CELL), "anchor": list(ANCHOR), "cols": COLS, "anims": {}}
     data, files = moves_of(fighter), {p.stem: p for p in Path(keys_dir).glob("*_k*.png")}
@@ -544,6 +555,7 @@ def build(fighter, keys_dir, names):
                 side = -1 if name in MIRRORED else 1
                 blades.append(b and [v for x, y in (b[:2], b[2:]) for v in (lambda q: (side * q[0], q[1]))(leaned(x + dx, y + dy, *by))])
             strip.save(out / f"{name}.png")
+            cells[name] = [[k, *map(float, drawn[k][0][2]), float(drawn[k][0][3]), dx, dy, *(by or (0, 0)), int(name in MIRRORED)] for _, k, dx, dy, *by in plan]
             e = {"png": f"{name}.png", "frames": len(plan), "at": [p[0] for p in plan], "len": length, "loop": loop, "blades": blades,
                  "art_source": f"Key-pose route: {len(drawn)} key drawings (docs/ai_assets.md), held, cut and palette-voted by tools/art/keys.py"}
             if hit:
@@ -558,6 +570,8 @@ def build(fighter, keys_dir, names):
             man["anims"][name] = e
             print(f"{name}: {[(p[0], p[1]) for p in plan]} of {length}" + (f", hits {hit}" if hit else "") + (f", ground {e['ground']}" if "ground" in e else ""), flush=True)
     man_path.write_text(json.dumps(man, indent=1) + "\n", "utf-8")
+    if cells_path.exists():
+        write_cells(cells_path, cells)
     print("\n".join(refused))
     return bool(refused)
 
@@ -566,6 +580,10 @@ if __name__ == "__main__":
     who, folder, only = sys.argv[1], sys.argv[2], sys.argv[3:]
     self_check()
     refused = build(who, folder, only)
+    if (TIMING.parent / f"atlas/{who}_cells.json").exists():
+        sys.path.insert(0, str(TIMING.parent / "atlas"))
+        import fine  # noqa: E402
+        fine.main(who)
     sys.path.insert(0, str(Path(__file__).parent / "boxes"))
     import bake  # noqa: E402
     sys.exit(bake.main([who]) or refused)
