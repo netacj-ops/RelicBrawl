@@ -83,5 +83,6 @@ if __name__ == "__main__":
         if word == "pack":
             subprocess.run([sys.executable, "-B", str(ROOT / "tools/art/atlas/pack.py"), str(RECIPE)], check=True)
             lengths()
+            subprocess.run([sys.executable, "-B", str(ROOT / "tools/art/fx/monk_aura.py")], check=True)  # where his body is in each drawing
         else:
             {"snapshot": snapshot, "points": points, "lengths": lengths}[word]()

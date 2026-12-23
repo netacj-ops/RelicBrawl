@@ -1082,7 +1082,7 @@ func _show_fighters() -> void:
 				props[i].queue_free()
 				props[i] = null
 		if props[i] == null:  # looked at each match: the Shaolin's hang on who else is in it (null for most, at no cost)
-			props[i] = FighterProps.make(frames[i], sim.fighter_names)
+			props[i] = FighterProps.make(frames[i])
 			if props[i] != null:
 				props[i].set_light(StageView.info(stage_id).get("light", {}))
 				add_child(props[i])
@@ -1134,6 +1134,8 @@ func _warm_up() -> void:
 	bubble.shader = BUBBLE
 	bubble.set_shader_parameter("px", 1.0)  # a bubble 1 art px across draws nothing
 	Transition.prime(hud, bubble)
+	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
+		Transition.prime(hud, Aura.warm())
 
 
 ## What is left of the _warming fighters' art, in one block.
@@ -1558,6 +1560,14 @@ static func trail_frame(f: Fighter) -> int:
 	return f.state_frame + f.delay if f.state_frame + f.delay < mv.rehit[0] else -2
 
 
+## How strong the light round a whirl shows: it comes in five frames and goes in five after the last blow. 1 beside a whirl.
+static func whirl_light(f: Fighter) -> float:
+	var mv: Moves.Move = f._now() if f.state == S.SPECIAL else null
+	if mv == null or mv.whirl_to < 0 or f.state_frame <= mv.hold_at:
+		return 1.0
+	return clampf(minf((f.state_frame - mv.hold_at) / 5.0, (mv.whirl_to + 7 - f.state_frame) / 5.0), 0.0, 1.0)
+
+
 ## The walk for this speed; the slower two only once they exist (MVP §8.6's switch points, ours).
 func _walk_name(i: int, f: Fighter) -> String:
 	var v: int = absi(f.vx)
@@ -1686,8 +1696,9 @@ func _anim(i: int, f: Fighter) -> Array:
 				return [strip + "_charge", float(f.charge), face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
 				return [strip + "_hold", float(f.charge), face, false]
-			if f.state == S.SPECIAL and mv.shot_held > 0 and f.charge >= mv.shot_held and _has(i, strip + "_full"):
-				return [strip + "_full", t, face, false]
+			if f.whirling():
+				var n: int = f.state_frame - mv.hold_at - 1
+				return [strip, float(mv.hold_at + 1 + (n if f.charge * 2 >= mv.whirl_full else n * 2 / 3)), face, false]  # a short one turns slower
 			if f.state == S.SPECIAL and f.hit_mask & Fighter.LANDED != 0 and _has(i, strip + "_hit"):
 				return [strip + "_hit", t, face, false]
 			if f.state == S.SPECIAL and f.line == Fighter.Line.WALL and _has(i, strip + "_wall"):
@@ -1896,6 +1907,7 @@ func _place(i: int) -> void:
 			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
 		drawn.position = pos  # before play(): it adds the charge tremble
 		var trail := trail_frame(f)
+		drawn.slash_fade = whirl_light(f)
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
 				("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)
@@ -1914,6 +1926,7 @@ func _place(i: int) -> void:
 				effects.mist(i, f, sim.frame, (props[i].back.position.x - pos.x) * f.facing / VIEW_SCALE)
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
+	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player

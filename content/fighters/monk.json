@@ -6,6 +6,8 @@
   "tuning": {
     "weight": 84,
     "size": 88,
+    "aura_from": 170,
+    "aura_launch": 200,
     "walk_speed": 300,
     "dash_speed": 1155,
     "run_speed": 1050,

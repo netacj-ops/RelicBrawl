@@ -404,86 +404,6 @@
    "cols": 35,
    "zoom": 0.88
   },
-  "nspecial": {
-   "file": "nspecial.png",
-   "cell": [
-    21,
-    25
-   ],
-   "anchor": [
-    -21,
-    83
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 12,
-   "any": true,
-   "zoom": 0.88
-  },
-  "nspecial_full": {
-   "file": "nspecial_full.png",
-   "cell": [
-    21,
-    25
-   ],
-   "anchor": [
-    -21,
-    83
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 12,
-   "any": true,
-   "zoom": 0.88
-  },
-  "nspecial_air": {
-   "file": "nspecial_air.png",
-   "cell": [
-    19,
-    28
-   ],
-   "anchor": [
-    -26,
-    71
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 12,
-   "any": true,
-   "zoom": 0.88
-  },
-  "dspecial_hit": {
-   "file": "dspecial_hit.png",
-   "cell": [
-    49,
-    38
-   ],
-   "anchor": [
-    -35,
-    68
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 8,
-   "any": true,
-   "zoom": 0.88
-  },
-  "bow": {
-   "file": "bow.png",
-   "cell": [
-    57,
-    33
-   ],
-   "anchor": [
-    -27,
-    71
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 10,
-   "any": true,
-   "zoom": 0.88
-  },
   "short": {
    "file": "short.png",
    "cell": [
@@ -613,6 +533,80 @@
    "any": true,
    "zoom": 0.5,
    "cols": 11
+  },
+  "nspecial": {
+   "file": "nspecial.png",
+   "cell": [
+    146,
+    164
+   ],
+   "anchor": [
+    74,
+    159
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 10,
+   "len": 108,
+   "loop": 14,
+   "any": true,
+   "zoom": 0.5
+  },
+  "nspecial_back": {
+   "file": "nspecial_back.png",
+   "cell": [
+    148,
+    196
+   ],
+   "anchor": [
+    74,
+    173
+   ],
+   "frames": 14,
+   "ticks": 1,
+   "start": 10,
+   "len": 108,
+   "loop": 14,
+   "any": true,
+   "zoom": 0.5
+  },
+  "nspecial_hold": {
+   "file": "nspecial_hold.png",
+   "cell": [
+    108,
+    156
+   ],
+   "anchor": [
+    55,
+    151
+   ],
+   "frames": 54,
+   "ticks": 2,
+   "start": 0,
+   "len": 211,
+   "loop": 24,
+   "any": true,
+   "zoom": 0.5,
+   "cols": 37
+  },
+  "nspecial_hold_back": {
+   "file": "nspecial_hold_back.png",
+   "cell": [
+    135,
+    188
+   ],
+   "anchor": [
+    67,
+    165
+   ],
+   "frames": 54,
+   "ticks": 2,
+   "start": 0,
+   "len": 211,
+   "loop": 24,
+   "any": true,
+   "zoom": 0.5,
+   "cols": 30
   }
  }
 }

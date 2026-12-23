@@ -527,11 +527,12 @@ Rules for both files:
 | `taunt` | top, optional | The taunt's frames (state TAUNT). Without it the Taunt button does nothing |
 | `aim_frame` | optional | The stick is read once on this frame: up, straight or down (`Fighter.aim`). A hitbox or a movement entry with `"aim": "up"`, `"straight"` or `"down"` counts only for that one. The view shows `<move>_up` or `<move>_down` when he has it |
 | `rehit` | optional | A list of frames on which the move may hit everyone again |
-| `no_body`, `low`, `safe` | optional | `{from, to}`: no push body, so he passes through fighters (unlike `close_in`); the crouch's hurtboxes; intangible |
+| `no_body`, `low`, `safe` | optional | `{from, to}`: no push body, so he passes through fighters (unlike `close_in`); the crouch's hurtboxes, or with `"flat": true` those of a slide, lower still; intangible |
 | `aim_turn` | optional | A back stick on `aim_frame` turns him round, and a sideways one counts as straight |
 | `in`, `held` | on a special's movement entry (`in`) or any hitbox | `"in": "ground"` or `"air"`: it counts only there. `"held": {from, to}`: the hitbox is out only if the move was held that many frames (`to` may be left out). Two hitboxes with one `id` may share a frame when they can never be out together |
 | `steer` | on a special's movement entry | The speed a full stick adds to `vx`, either way |
 | `air_len`, `helpless_drift`, `on_land` | special only | It ends on this frame in the air; the % of his air speed in the helpless fall; the special that landing in it starts |
+| `on_hit`, `on_block` | special only | The special it goes on to after its freeze: once it has struck a body; once a shield or a counter stopped it |
 | `next_attack`, `ledge_front_from` | special only | Attack goes on to `next` too; as `ledge_from`, but only a ledge he faces |
 | `hold` | special only | `{at, max}`: it waits on frame `at` while Special is held, `max` frames at most. Nothing may move, hit, aim or be safe on that frame |
 | `next`, `next_from`, `next_from_whiff` | special only | The special a fresh Special press goes on to, as in the jabs |
@@ -781,6 +782,8 @@ Every number the owner may tweak. One entry per number:
 | Ledge | ledge_stick | 64 | 24 | 127 | 1 | stick | Ledge: stick needed to climb or drop | unverified |
 | Ledge | ledge_jump_lockout | 0 | 0 | 60 | 1 | frames | Ledge: no regrab for this long after a ledge jump | unverified |
 | Body | weight | 100 | 50 | 150 | 1 | count | Weight (heavier = launched less) | P |
+| Body | aura_from | 0 | 0 | 999 | 10 | percent | Aura: the damage it starts at (0 = no aura) | the owner (the Shaolin: 170) |
+| Body | aura_launch | 200 | 100 | 300 | 5 | percent | Aura: knockback dealt and taken while it lasts | the owner |
 | Body | push_speed | 375 | 0 | 1500 | 15 | subpx | Body push: how fast overlapping fighters slide apart (0 = fighters pass through each other) | U (0.7 u) |
 | Body | push_front | 8 | 0 | 60 | 1 | px | Body push: how far his body blocks in front of his feet | P: Ultimate's 1.8 u is 4 px on our scale, *unverified* whether that is the whole area; at 8 px apart our bodies still hide each other |
 | Body | push_back | 8 | 0 | 60 | 1 | px | Body push: how far his body blocks behind his feet | P, as push_front |
@@ -1665,6 +1668,7 @@ KB    = (inner + 18000) * kbg / 100 + bkb * 1000
 KB    = KB * launch_rate / 100
 if T is in CROUCH: KB = KB * 85 / 100                    # crouch cancel, [02] SURE
 rage  = 100000 + (clampi(A_percent, 35000, 150000) - 35000) * 10000 / 115000
+rage  = rage * aura / 100                                # aura: the larger of the two fighters' aura_launch, 100 without (Combat.force)
 KB    = KB * rage / 100000                               # 1.0 at 35 % or less, 1.1 at 150 % or more
 KB    = mini(KB, 2500000)
 ```

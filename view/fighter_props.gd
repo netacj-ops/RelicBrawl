@@ -44,18 +44,13 @@ var _out := 0  # frames left of his going
 var _clock := 0  # frames since his swing began: it runs on through a freeze, as his blow does
 var _seen := -1  # the sim frame last shown: a pause holds everything still
 var _turned := false  # the down smash's first blow landed: he repeats that one, on its side
-var gift := false  # only what comes back out of a sleeve
 var mist := false  # true on the frame his ancestor comes or starts to go: main.gd has the effects lay mist at his feet
 var _way := 1
 var _lines: Array[Vector2] = []  # the axes' streaks in his run: heads, the line runs back from each
 
 
-## Null for a fighter who has none of it. The Shaolin gives back the axe he took in his sleeve: the Warchief's picture.
-static func make(who: FramePlayer, all: PackedStringArray = []) -> FighterProps:
-	if who.warrior == "monk" and all.has("chief"):  # shortcut: the only thing thrown today; keep what was taken when another fighter throws
-		var p := FighterProps.new("chief")
-		p.gift = true
-		return p
+## Null for a fighter who has none of it.
+static func make(who: FramePlayer) -> FighterProps:
 	return FighterProps.new(who.warrior) if who.anims.has("anc_answer") else null
 
 
@@ -96,11 +91,6 @@ func show_for(f: Fighter, at: Vector2, anim: String, t: float, entry: Dictionary
 		_out = 0
 		_in = 0
 	_seen = frame
-	if gift:
-		_loose.visible = false
-		if f.shot != 0 and f._moves.names[f.shot] == "gift":
-			_axe(f, at, "")
-		return
 	_axe(f, at, anim)
 	_ancestor(f, at, anim, steps)
 	_line(f, at, anim, t, entry)

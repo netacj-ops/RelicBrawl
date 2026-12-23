@@ -58,7 +58,6 @@ func take_hit(kb: int, angle: int, from: int, toward: int, lag: int) -> void:
 	ledge_cooldown = HIT_LEDGE_LOCKOUT
 	if state == State.TUMBLE:
 		coup = 0  # knocked off his feet
-		breath = maxi(breath - BREATH_LOST, 0)
 		sleeve = 0
 	ledge_grabs = 0
 	dodged = 0
@@ -146,6 +145,8 @@ func _off_edge(stage: Stage, dx: int) -> void:
 				_stop_at_edge(stage, dx)
 				if toward_facing:
 					_enter(State.TEETER)
+		State.SPECIAL when whirling() and _left_x() * dx > 0:  # the whirl goes over the edge only if he steers it there
+			ground = -1
 		_:
 			_stop_at_edge(stage, dx)
 	if state == State.AIR:

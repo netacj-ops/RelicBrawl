@@ -69,16 +69,26 @@ class Move:
 	var rehit := PackedInt32Array()  # on these frames it may hit everyone again
 	var ticks := false           # it has an aim_frame or a rehit: Fighter._move_tick() has something to do
 	var no_body := NONE          # his push body is off, on the ground and in the air
-	var low := NONE              # his hurtboxes are the crouch's
+	var low := NONE              # his hurtboxes are the crouch's,
+	var flat := false            # or, lower still, those of one who slides on the floor feet first
 	var safe := NONE             # intangible
 	var hold_at := -1            # specials: the frame it waits on while Special is held, `hold_max` frames at most
 	var hold_max := 0
-	var hold_store := 0          # what he has held stays with him (Fighter.breath), this much at most: Shield ends the hold and keeps it
+	var whirl_to := -1           # specials: let go of, he whirls from the frame after hold_at to this one at most (Fighter._whirl); it costs a
+	var whirl_len := PackedInt32Array()    # charge (Fighter.charges). For how many frames, at how much speed and with
+	var whirl_speed := PackedInt32Array()  # which charge it is full: [let go of at once, full]
+	var whirl_full := 0
+	var whirl_air := 100         # % of that speed in the air
+	var whirl_fall := 0          # the fastest he falls in it
+	var whirl_lift := PackedInt32Array()   # a press in it: [the speed it lifts him at, frames it adds, how many count]
+	var spent := -1              # without a charge the press starts this one instead
 	var helpless := false        # specials: ending in the air it leaves him helpless
 	var air_once := false        # specials: once until he lands, takes a ledge or is hit
 	var aim_turn := false        # a back stick on aim_frame turns him round
 	var next_attack := false     # an Attack press goes on to `next` too
 	var on_land := -1            # specials: landing in it starts this one
+	var on_hit := -1             # specials: once it has struck a body it goes on to this one,
+	var on_block := -1           # and once only a shield, or a counter, has stopped it, to this one
 	var air_len := 0             # specials: it ends here in the air; 0 = at iasa
 	var helpless_drift := 100    # specials: % of his air speed in the helpless fall after it
 	var ledge_front_from := -1   # specials: as ledge_from, but only a ledge he faces
@@ -98,7 +108,6 @@ class Move:
 	var shot_x := 0
 	var shot_y := 0
 	var shot_life := 0           # frames it flies, and as many more as he held the move
-	var shot_held := 0           # it leaves only if he held the move this long, and then flies no longer for it
 	var line_at := -1            # specials: the hook leaves (line_x, line_y) px here and is line_reach px out on line_to
 	var line_to := -1
 	var line_x := 0
@@ -177,6 +186,7 @@ class Hitbox:
 	var held := Vector2i(0, 999)  # it is out only if the move was held this many frames
 	var aim := -1                # it is out only with this Fighter.aim; -1 = always
 	var set_kb := 0              # Ultimate's set knockback (Combat.hit_knockback); 0 = none
+	var steady := false          # its base knockback and no more, whatever the match's launch rate: it is there to hold him
 	var plain := true            # no aim, place, hold or ancestor decides whether it is out: Fighter.box_on() is not asked
 	var gain := false            # landing on a body it earns the coup
 	var ghost := false           # it is out only in a smash the ancestor repeats
@@ -252,7 +262,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.answer, mv.full, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.line_haul, mv.haul_wall, mv.haul_edge, mv.haul_over] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -419,6 +429,7 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 	mv.ticks = mv.aim_frame >= 0 or not mv.rehit.is_empty()
 	mv.no_body = _window(d, "no_body", mv.len, at, errors)
 	mv.low = _window(d, "low", mv.len, at, errors)
+	mv.flat = mv.low != NONE and d["low"].get("flat", false) == true
 	mv.safe = _window(d, "safe", mv.len, at, errors)
 	if kind == Kind.SPECIAL:
 		_read_special(mv, d, at, errors, all)
@@ -468,6 +479,9 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 		mv.on_land = all.find(str(d["on_land"]))
 		if mv.on_land < NAMES.size():
 			errors.append("%s: \"on_land\" is \"%s\", which is not a special." % [at, str(d["on_land"])])
+	for go: String in ["on_hit", "on_block"]:
+		if d.has(go):
+			mv.set(go, _special_id(d, go, at, errors, all))
 	if d.has("drift"):
 		mv.drift = _num(d, "drift", 0, 100, at, errors)
 	_read_parts(mv, d, at, errors, all)
@@ -479,12 +493,26 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
 			mv.hold_max = _num(d["hold"], "max", 1, 600, at + ", hold", errors)
 			mv.hold_place = _read_place(d["hold"], at + ", hold", errors)
-			if d["hold"].has("store"):
-				mv.hold_store = _num(d["hold"], "store", 1, mv.hold_max, at + ", hold", errors)
 			var on: int = mv.hold_at  # it would go on, or come again, for the whole hold
 			if (mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y) or (on >= mv.safe.x and on <= mv.safe.y)
 					or on in mv.rehit or on == mv.aim_frame or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last)):
 				errors.append("%s: it moves, hits, aims or is safe on the frame it is held on (%d)." % [at, on])
+	if d.has("whirl"):
+		if typeof(d["whirl"]) != TYPE_DICTIONARY or mv.hold_at < 0:
+			errors.append("%s: \"whirl\" is written as { ... } and needs a \"hold\"." % at)
+		else:
+			var w: Dictionary = d["whirl"]
+			var where := at + ", whirl"
+			mv.whirl_to = _num(w, "to", mv.hold_at + 1, mv.iasa - 2, where, errors)
+			mv.whirl_full = _num(w, "full", 1, mv.hold_max, where, errors)
+			mv.whirl_len = PackedInt32Array([_num(w, "short", 1, 200, where, errors), _num(w, "long", 1, 200, where, errors)])
+			mv.whirl_speed = PackedInt32Array([_num(w, "slow", 1, 1600, where, errors), _num(w, "fast", 1, 1600, where, errors)])
+			mv.whirl_air = _num(w, "air", 1, 100, where, errors)
+			mv.whirl_fall = _num(w, "fall", 1, 900, where, errors)
+			mv.whirl_lift = PackedInt32Array([_num(w, "lift", 1, 1600, where, errors), _num(w, "more", 0, 30, where, errors), _num(w, "lifts", 0, 9, where, errors)])
+			mv.spent = _special_id(w, "spent", where, errors, all)
+			if maxi(mv.whirl_len[0], mv.whirl_len[1]) + mv.whirl_lift[1] * mv.whirl_lift[2] > mv.whirl_to - mv.hold_at:
+				errors.append("%s: with every lift it lasts longer than to frame %d." % [where, mv.whirl_to])
 	for h in mv.hitboxes:
 		if h.held != Vector2i(0, 999) and mv.hold_at < 0:
 			errors.append("%s: a hitbox has \"held\", but the move has no \"hold\"." % at)
@@ -534,8 +562,6 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.shot_x = _num(s, "x", -100, 100, at + ", shot", errors)
 		mv.shot_y = _num(s, "y", -100, 0, at + ", shot", errors)
 		mv.shot_life = _num(s, "life", 1, 200, at + ", shot", errors)
-		if s.has("held"):
-			mv.shot_held = _num(s, "held", 1, 600, at + ", shot", errors)
 	if d.has("line"):
 		var l: Dictionary = d["line"]
 		mv.line_at = _num(l, "from", 1, mv.len - 1, at + ", line", errors)
@@ -711,6 +737,7 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 			h.held.x = _num(d["held"], "from", 0, 600, at + ", held", errors)
 			if d["held"].has("to"):
 				h.held.y = _num(d["held"], "to", h.held.x, 999, at + ", held", errors)
+	h.steady = d.get("steady", false) == true
 	if d.has("set_kb"):
 		h.set_kb = _num(d, "set_kb", 1, 300, at, errors)
 	if d.has("sdi"):

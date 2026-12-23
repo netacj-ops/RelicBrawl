@@ -157,6 +157,8 @@ func apply_tuning() -> void:
 		if not t.errors.is_empty():
 			push_error("Fighter %s's tuning: %s" % [fighter_names[i], "; ".join(t.errors)])
 		t.launch_rate = t.launch_rate * rules.launch / 100  # the rules' launch rate, on his own copy: the shared tuning stays as it is
+		if rules.sudden or rules.mode == MatchRules.Mode.STAMINA:
+			t.aura_from = 0  # a decider starts at 300 %, and in stamina the damage is his HP: no aura
 		fighters[i]._t = t
 
 
@@ -271,6 +273,7 @@ func step(inputs: PackedInt32Array) -> void:
 		if locked:
 			_count_in(fighters[i], inputs[i])
 		held_to_break.append(not was and fighters[i].state == Fighter.State.SHIELD_BREAK)
+	_drag_along()
 	_push_in_air()
 	_push_on_ground(had)
 	_step_shots()
@@ -331,6 +334,36 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "land", "player": i, "x": f.x, "y": f.y, "state": f.state})
 	_judge()
 	frame += 1
+
+
+const DRAG_REACH := Vector2i(40, 48)  # px: he loses whom he is farther from
+const DRAG_AT := Vector2i(8, 6)  # px beside him and above his feet: where the struck one is drawn to
+const DRAG_WAY := 170  # sub-pixels a frame: a full stick takes him out of it, after three blows or so
+const DRAG_OUT := 16  # px past the floor's end: from here he takes nobody farther out
+
+
+## A whirl (Moves.Move.whirl_to) carries along whom it has struck while the blow's hitstun lasts: he goes where the whirl
+## goes, drawn to it if he does not steer, along it and out at its side if he does. All of it from saved state.
+func _drag_along() -> void:
+	for a in fighters.size():
+		var f: Fighter = fighters[a]
+		if f.hitlag > 0 or not f.whirling() or f.x < stage.floor_left - DRAG_OUT * Fighter.SUB or f.x > stage.floor_right + DRAG_OUT * Fighter.SUB:
+			continue
+		for g in fighters:
+			if (g.state != Fighter.State.HITSTUN or g.kb_from != a + 1 or g.hitlag > 0 or g.ground >= 0
+					or absi(g.x - f.x) > DRAG_REACH.x * Fighter.SUB or absi(g.y - f.y) > DRAG_REACH.y * Fighter.SUB):
+				continue
+			var px: int = g.x
+			var py: int = g.y
+			var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
+			g.kb_speed = 0
+			g.vx = 0
+			g.vy = 0
+			g.x += f.x - f._x0 + (g._left_x() * DRAG_WAY / 127 if g._left_x() != 0 else (f.x + side * DRAG_AT.x * Fighter.SUB - g.x) / 4)
+			g.y += (f.y - DRAG_AT.y * Fighter.SUB - g.y) / 4
+			if stage.platforms.any(func(p: Vector3i) -> bool: return py <= p.z and g.y > p.z and g.x >= p.x and g.x <= p.y):
+				g.y = py  # not down through a thin platform
+			g._push_out_of_main_platform(stage, px, py, false)
 
 
 const PUSH_CLOSE := 4 * Fighter.SUB  # on a move's `close_in` frames
@@ -945,7 +978,7 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
 			target.percent = mini(target.percent + r.shown, 999000)
 			dealt += r.shown
-			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.rage(r.a_percent), target._t)  # the victim's weight
+			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.force(r.a_percent, fighters[r.a]._t, had, target._t), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo, Combat.HITLAG_CAP)
 			r.coup = h.gain
@@ -1042,7 +1075,7 @@ func _catch_blow(found: Array[Dictionary], t: int, victim_lag: Array[int], attac
 	var best: Dictionary = {}
 	var spent: Dictionary = {}  # a thrown weapon that the cloak only swallows: there is nobody to seize
 	for r in found:
-		if r.t == t and (not mv.pockets or (r.thrown and not r.h.apart)):  # a sleeve takes only what flies, and no palm's wind
+		if r.t == t and (not mv.pockets or r.thrown):  # a sleeve takes only what flies
 			if (r.a_x - g.x) * g.facing < 0:
 				return
 			if stop > 0 and r.thrown:
@@ -1462,11 +1495,12 @@ func _launch(a: int, t: int, w: PackedInt32Array, raw: int, lag: int, kind: int,
 	var g: Fighter = fighters[t]
 	var d: int = Combat.staled(raw, s)
 	var p: int = g.percent + d
+	var force: int = Combat.force(f.percent, f._t, g.percent, g._t)
 	g.percent = mini(g.percent + _shown(d), 999000)
 	f.partner = 0
 	g.partner = 0
 	var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
-	var kb: int = Combat.knockback(p, Combat.kb_damage(raw, s), w[5], w[4], false, Combat.rage(f.percent), g._t)
+	var kb: int = Combat.knockback(p, Combat.kb_damage(raw, s), w[5], w[4], false, force, g._t)
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
 	g.hitlag = lag
 	f.hitlag = maxi(f.hitlag, lag)
