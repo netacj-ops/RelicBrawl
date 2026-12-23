@@ -59,7 +59,46 @@
    "frames": {
     "cells": 3,
     "ticks": 18,
-    "back": true
+    "back": true,
+    "hurry": 1.2
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    36
+   ],
+   "parallax": 0.25,
+   "scroll": 0.3,
+   "alpha": 0.14,
+   "wind": {
+    "push": 1.8,
+    "alpha": 0.16
+   },
+   "gust": {
+    "px": 14,
+    "period": 540
+   }
+  },
+  {
+   "file": "crests.png",
+   "at": [
+    0,
+    376
+   ],
+   "parallax": 1.0,
+   "alpha": 0.0,
+   "blend": "add",
+   "wind": {
+    "push": 0,
+    "alpha": 0.16
+   },
+   "frames": {
+    "cells": 3,
+    "ticks": 18,
+    "back": true,
+    "hurry": 1.2
    }
   },
   {
@@ -74,6 +113,10 @@
    "gust": {
     "px": 14,
     "period": 540
+   },
+   "wind": {
+    "push": 1.4,
+    "alpha": 0.2
    }
   },
   {
@@ -89,6 +132,10 @@
    "gust": {
     "px": 30,
     "period": 540
+   },
+   "wind": {
+    "push": 1.6,
+    "alpha": 0.15
    }
   },
   {
@@ -104,6 +151,10 @@
    "gust": {
     "px": 42,
     "period": 540
+   },
+   "wind": {
+    "push": 2.2,
+    "alpha": 0.15
    }
   },
   {
@@ -119,6 +170,10 @@
    "gust": {
     "px": 55,
     "period": 540
+   },
+   "wind": {
+    "push": 2.8,
+    "alpha": 0.1
    }
   },
   {

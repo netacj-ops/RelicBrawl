@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// pfx_frames.mjs <out dir>: the pixelfx frames build_maps6.py cuts its mist, cloud, motes and embers from (weather/fog and weather/fireflies,
+// pfx_frames.mjs <out dir>: the pixelfx frames build_maps6.py cuts its mist, cloud, motes and embers from (weather/fog and weather/fireflies),
+// and gusts.py its birds, breaking waves and driving rain (critters/bird, water/wave-crash, weather/storm;
 // https://github.com/patch-gg/pixelfx, MIT), each alone on transparency. PIXELFX_DIR is the checkout; nothing is written into it.
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -10,11 +11,16 @@ const lib = (f) => import(pathToFileURL(join(PFX, f)).href);
 const { renderFrames } = await lib("tools/lib/fxlib.mjs"), { encodePNG } = await lib("tools/lib/png.mjs");
 const night = Array(6).fill("#000000");
 const soft = ["#808080", "#888888", "#909090", "#9a9a9a", "#a6a6a6", "#b2b2b2", "#bcbcbc", "#c4c4c4"];  // its crests a shade over its body, no bright lines
-const JOBS = [["fog", "weather/fog", { palette: soft }, 1], ["flies", "weather/fireflies", { grass: night }, 4]];
+const sea = ["#3d6e78", "#4b7f88", "#5f959c", "#78aab0", "#93c0c4", "#b4d9da", "#d3efee", "#ecfaf8"];
+const plume = ["#3f6b74", "#4a7780", "#54828a", "#648f96", "#87adb1", "#a5c6c8", "#bcd8d8"];
+// name, effect, options, how many frames (0: every one), frames a second, only what it draws in front (the storm without its sky)
+const JOBS = [["fog", "weather/fog", { palette: soft }, 1, 4], ["flies", "weather/fireflies", { grass: night }, 4, 4],
+  ["gull", "critters/bird", { palette: plume, breast: plume.slice(2, 6) }, 0, 10], ["wave", "water/wave-crash", { palette: sea }, 0, 15],
+  ["storm", "weather/storm", {}, 0, 1, true]];
 mkdirSync(out, { recursive: true });
-for (const [name, id, opts, count] of JOBS) {
-  const mod = await lib(`src/fx/${id}.js`);
-  const r = renderFrames({ id, mod, meta: mod.meta }, { bg: "none", actor: false, options: opts, margin: 0, fps: 4 });
+for (const [name, id, opts, some, fps, front] of JOBS) {
+  const all = await lib(`src/fx/${id}.js`), mod = front ? { ...all, drawBack: undefined } : all;
+  const r = renderFrames({ id, mod, meta: mod.meta }, { bg: "none", actor: false, options: opts, margin: 0, fps }), count = some || r.n;
   for (let k = 0; k < count; k++) writeFileSync(join(out, `${name}_${k}.png`), encodePNG(r.w, r.h, r.frames[Math.floor((k * r.n) / count)].clear));
   console.log(name, r.w, r.h, r.n);
 }

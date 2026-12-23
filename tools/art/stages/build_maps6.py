@@ -593,6 +593,9 @@ def build(folder, sid, art=ART):
     small = Image.open(out / "thumb.png").convert("RGB")
     if small.getcolors(128) is None:
         small.quantize(128, dither=Image.Dither.NONE).convert("RGB").save(out / "thumb.png", optimize=True)
+    if art == ART:  # what the wind moves there; not in this file's own test
+        import gusts
+        gusts.add(folder, sid)
     say("light %s, rim %s, %d KB" % (lit["ambient"], lit["rim"], sum(f.stat().st_size for f in out.glob("*.png")) / 1024))
     return out, man
 
