@@ -379,8 +379,14 @@ func seat_colour(i: int) -> Color:
 	return Tempest.seat_colour(colours, teams if teams is PackedInt32Array else PackedInt32Array(), i)
 
 
+func _won_colour(w: int) -> Color:
+	return Tempest.CREAM if w < 0 or Horde.heading(w) != "" else seat_colour(w).lightened(0.45)
+
+
 ## The winner's line, as the results name him: with teams his team.
 func _won(w: int) -> String:
+	if Horde.heading(w) != "":
+		return Horde.heading(w)
 	var teams: Variant = rule(&"teams", null)
 	if teams is PackedInt32Array and w < teams.size():
 		return "TEAM %s WINS" % "AB"[teams[w]]
@@ -597,11 +603,11 @@ func _paint() -> void:
 			_pop(Vector2(VIEW.x / 2, 268), "DRAW" if w == -2 else ("TIME" if sim.timed_out() else "GAME"), 64, Color(Tempest.GOLD, out), game_age - GAME_AT)
 		if w >= 0 and game_age >= NAME_AT:
 			var won: String = _won(w)
-			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(seat_colour(w).lightened(0.45), out), true)
+			_text_centred(Vector2(VIEW.x / 2, 298), won, 22, Color(_won_colour(w), out), true)
 	elif w != -1 and banner == "" and not results:
 		_band(Rect2(0, 200, VIEW.x, 100), 0.7)
 		var won: String = "DRAW" if w == -2 else _won(w)
-		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, Tempest.CREAM if w < 0 else seat_colour(w).lightened(0.45), true)
+		_text_centred(Vector2(VIEW.x / 2, 250), won, 38, _won_colour(w), true)
 		_text_centred(Vector2(VIEW.x / 2, 284), after_win, 16, Tempest.MUTED)
 
 

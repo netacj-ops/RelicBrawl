@@ -76,6 +76,11 @@ static func heard(sim: Sim, events: Array[Dictionary]) -> void:
 			sim.fighters[i].lives = FOE_LIVES  # they never run out, so Endless ends only when he falls
 
 
+## The heading of a run that ended with his fall: its KOs. "" when he stood to the end (w: the sim's winner).
+static func heading(w: int) -> String:
+	return "%d KO%s" % [kos, "" if kos == 1 else "S"] if on and w > 0 else ""
+
+
 static func corner() -> String:
 	return "KOs %d" % kos
 

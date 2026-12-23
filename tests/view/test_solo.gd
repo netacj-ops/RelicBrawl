@@ -320,6 +320,27 @@ func test_leaving_in_mid_fight_keeps_local_plays_seats() -> void:
 			g._open_menu()
 
 
+func test_a_lost_horde_run_is_headed_by_its_kos() -> void:
+	var g := _game()
+	Horde.begin("endless", "gladiator", 5)
+	_solo(g)
+	Horde.kos = 12
+	g.sim.fighters[0].lives = 0
+	for k in 5 + Main.RESULTS_AT:
+		g._physics_process(1.0 / 60.0)
+	assert_gt(g.sim.winner(), 0, "for the sim a CPU has won")
+	assert_eq(g.hud._won(g.sim.winner()), "12 KOS")
+	var said: Array = g.results.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_has(said, "12 KOS")
+	assert_has(said, "ENDLESS")
+	for line: String in said:
+		assert_false("WINS" in line or "V I C T O R" in line, line)
+	assert_eq(Horde.heading(0), "", "he stood to the end: his win, as before")
+	Horde.kos = 1
+	assert_eq(Horde.heading(1), "1 KO")
+	await wait_process_frames(1)
+
+
 func test_three_minutes_ends_with_him_as_the_winner() -> void:
 	var g := _game()
 	Horde.begin("three", "gladiator", 5)

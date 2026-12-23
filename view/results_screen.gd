@@ -127,14 +127,17 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var title: String = "DRAW" if w < 0 else "%s WINS" % _fighter(w).to_upper()
 	if w >= 0 and w < sim.rules.teams.size():
 		title = "TEAM %s WINS" % "AB"[sim.rules.teams[w]]
+	var run: String = Horde.heading(w)  # a lost horde run: its KOs, and nobody's victory
+	if run != "":
+		title = run
 	var who := Tempest.heading(title, 48 if title.length() <= 12 else 36)  # a 10-letter name still fits the column
-	if w >= 0:
+	if w >= 0 and run == "":
 		who.material = null  # his colour, not gilt: the emboss shadow stays
 		who.add_theme_color_override("font_color", colours[w].lightened(0.45))
 	col.add_child(who)
-	var sub := Tempest.heading("V I C T O R Y" if w >= 0 else "N O   V I C T O R", 14)
+	var sub := Tempest.heading(Horde.NAMES[Horde.MODES.find(Horde.mode)].to_upper() if run != "" else ("V I C T O R Y" if w >= 0 else "N O   V I C T O R"), 14)
 	var sprig: Texture2D = Tempest.painted("results_laurel_small")
-	if w >= 0 and sprig != null:  # a gilt laurel sprig either side of VICTORY
+	if w >= 0 and run == "" and sprig != null:  # a gilt laurel sprig either side of VICTORY
 		var victory := HBoxContainer.new()
 		victory.alignment = BoxContainer.ALIGNMENT_CENTER
 		victory.add_theme_constant_override("separation", 10)

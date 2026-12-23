@@ -579,6 +579,21 @@ func _tie(room: Array, beat: int) -> void:
 	_step(room, beat)
 
 
+## The same, but on one frame of the fight in every game, as a real double KO is: their sums stay alike.
+func _tie_on(room: Array, frame: int, beat: int) -> void:
+	var games: Array = [room[1].net] + room[2]
+	for k in 200:
+		for g: NetGame in games:
+			if g.session.sim.frame == frame:
+				for f in g.session.sim.fighters:
+					f.lives = 0
+		if games.all(func(g: NetGame) -> bool: return g.session.sim.winner() == -2):
+			break
+		_step(room)
+	assert_true(games.all(func(g: NetGame) -> bool: return g.session.sim.winner() == -2), "a tie in every game")
+	_step(room, beat)
+
+
 func _leave_all(room: Array) -> void:
 	for g: NetGame in [room[1].net] + room[2]:
 		g.leave()
@@ -630,6 +645,49 @@ func test_an_online_tie_is_a_draw_when_the_players_changed() -> void:
 		assert_ne(game.sim, first, "Enter: the rematch")
 		assert_eq(game.sim.fighters.size(), 2 if dropped else 4)
 		assert_false(game.sim.rules.sudden)
+		_leave_all(room)
+	await wait_process_frames(1)
+
+
+## A tie, its decider tied and that one's decider tied too: online it is a draw for everybody, on the host's screen
+## and on a guest's, told once with the first match's places; the match after it is a plain one.
+func test_an_online_decider_that_ends_in_ties_is_a_draw() -> void:
+	for mine: int in [0, 1]:
+		var room: Array = _online(2, mine)
+		var game: Node2D = room[1]
+		var heard: Array = []
+		game.match_over.connect(func(summary: Dictionary) -> void: heard.append(summary))
+		for n in Main.DECIDERS:
+			var before: Sim = game.sim
+			_tie_on(room, 40, Main.RESULTS_AT)
+			if mine == 1:  # the host is a bare NetGame here: his screen's _start_decider
+				room[2][0].rules.sudden = true
+				room[2][0].rules.seats = PackedInt32Array([0, 1])
+				room[2][0].confirm()
+			_step(room, 20)
+			assert_ne(game.sim, before, "seat %d: decider %d starts" % [mine, n + 1])
+			assert_true(game.sim.rules.sudden)
+			assert_null(game.results)
+			assert_eq(heard.size(), 0, "seat %d: nothing is told before the end" % mine)
+		var last: Sim = game.sim
+		_tie_on(room, 40, Main.RESULTS_AT + Main.DECIDER_WAIT + 20)
+		assert_eq(game.sim, last, "seat %d: no third decider" % mine)
+		assert_not_null(game.results, "seat %d: the results" % mine)
+		assert_eq([heard.size(), heard[0].winner if not heard.is_empty() else 0], [1, -2], "seat %d: a draw, told once" % mine)
+		var other: NetGame = room[2][0]
+		assert_eq([game.net.over, other.over], ["", ""])
+		var same := 0
+		for f: int in game.net.session.sums:
+			if other.session.sums.has(f):
+				same += 1
+				assert_eq(game.net.session.sums[f], other.session.sums[f], "seat %d: the same at frame %d" % [mine, f])
+		assert_gt(same, 3, "sums were compared")
+		game.net.has = Sim.fighter_list()
+		game._confirm()
+		_step(room, 5)
+		assert_ne(game.sim, last, "seat %d: Enter: the rematch" % mine)
+		assert_false(game.sim.rules.sudden)
+		assert_false(other.session.sim.rules.sudden)
 		_leave_all(room)
 	await wait_process_frames(1)
 
