@@ -9,7 +9,8 @@ const GAP := 5  # hitfit.py's GAP
 ## strikes 25 px to both sides of him with the dust and the broken floor (his clip of 22 Dec: "6 % beside him").
 ## The Shinobi's are single frames where one end of a blow lies a few px past the blade; his get-up blow to the front comes while
 ## the sickle is still drawn behind him: to be redrawn or moved in his next update.
-const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi jab1 0", "shinobi utilt 0", "shinobi dash_attack 0", "shinobi usmash 1", "shinobi getup_attack 0", "shinobi getup_attack 1"]
+## His thrown sickle catches 14 px below the blade, 28 in the air: it flies over the head of a man who stands.
+const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi jab1 0", "shinobi utilt 0", "shinobi dash_attack 0", "shinobi usmash 1", "shinobi getup_attack 0", "shinobi getup_attack 1", "shinobi sspecial 0", "shinobi throw_air 0"]
 
 var _images := {}  # res path -> Image
 
