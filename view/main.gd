@@ -294,6 +294,7 @@ func _ready() -> void:
 	add_child(effects)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
+	hud.raised = _raised
 	hud.lens_of = lens_of
 	add_child(hud)
 	add_child(panel)
@@ -1805,6 +1806,14 @@ func _anim(i: int, f: Fighter) -> Array:
 func _shown_pos(i: int) -> Vector2:
 	var f: Fighter = sim.fighters[i]
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
+
+
+## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him.
+func _raised(i: int) -> float:
+	var drawn: FramePlayer = frames[i]
+	if sim.fighters[i].state != S.TAUNT or not drawn.visible or not drawn.anims.get("taunt", {}).has("tall"):
+		return 0.0
+	return maxf(-drawn.body.offset.y * drawn.body.scale.y / VIEW_SCALE - Fighter.HEIGHT_PX, 0.0)
 
 
 ## Hud.LENS: fighter i's drawing as it shows now, for his lens while he is off screen: [texture, region, offset, scale
