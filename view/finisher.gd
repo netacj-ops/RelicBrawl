@@ -368,9 +368,7 @@ func _cues(sim: Sim) -> void:
 				fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
 		fx._shake(Effects.SHAKE_FINISH, s.way, -1)
 		if s.flat < 0:
-			var out: Array = [s.way] if s.across else [Vector2(-0.5, -1), Vector2(0.5, -1)]
-			for way: Vector2 in out:
-				s.sprays.append({at = at, angle = way.angle(), since = t})
+			s.sprays.append({at = at, angle = s.way.angle() if s.across else -PI / 2.0, since = t})
 	while s.done == 2 and s.flown < t - part:
 		_fly(sim)
 		s.flown += 1

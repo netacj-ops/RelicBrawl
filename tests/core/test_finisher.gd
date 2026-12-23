@@ -147,3 +147,12 @@ func test_the_switch_is_kept() -> void:
 	DirAccess.remove_absolute(Finisher.path)
 	Finisher.path = was[1]
 	Finisher.on = was[0]
+
+
+func test_a_won_match_lets_the_spark_burn_out() -> void:
+	var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", "huscarl"]), "")
+	sim.fighters[0].hitlag = 5  # the sim stops with it
+	var fx: Effects = autofree(Effects.new())
+	assert_true(fx._frozen(0, sim.fighters))
+	fx.over = true
+	assert_false(fx._frozen(0, sim.fighters))
