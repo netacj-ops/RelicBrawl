@@ -38,6 +38,7 @@ const KNOWN: Array[String] = [
 	"main.gd:_load_last",
 	"main.gd:_save_last",
 	"main.gd:_read_one",
+	"load_screen.gd:_init",
 	"map_screen.gd:_init",
 	"menu_scene.gd:cut",
 	"move_fx.gd:_init",
