@@ -530,7 +530,7 @@ func _solo_results() -> void:
 	results._buttons[2].text = "Change fighter"
 	results._buttons[2].visible = SoloScreen.can_change()
 	for bar: Menu.HintBar in results.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l is Menu.HintBar):
-		bar.set_texts("Enter: %s      Esc: leave" % SoloScreen.next_label().to_lower(), "Start: %s      Bottom button: leave" % SoloScreen.next_label().to_lower())
+		bar.set_texts(ResultsScreen.KEYS_HINT % "Esc: leave", ResultsScreen.PAD_HINT % SoloScreen.next_label().to_lower())
 
 
 ## The pause panel is open (_open_pause): no Change fighters in solo, for the same reason.

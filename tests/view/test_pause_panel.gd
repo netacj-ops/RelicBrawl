@@ -105,9 +105,9 @@ func test_the_full_screen_button_flips_the_window() -> void:
 	assert_eq(box.mode, Window.MODE_WINDOWED)
 
 
-## Play audit #12 (supervisor's rule: A confirms): a pad's bottom button (an Xbox pad's A) presses the focused button
-## on its release, as the right one does; neither resumes on its own. Start and Esc resume.
-func test_the_pads_bottom_button_confirms_and_start_resumes() -> void:
+## The owner ("stay with Nintendo controls"): a pad's bottom button is back, in two steps: to Resume, then it resumes.
+## Start and Esc resume at once.
+func test_the_pads_bottom_button_goes_back_and_start_resumes() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var restart := _button(p, "Restart")
@@ -116,15 +116,20 @@ func test_the_pads_bottom_button_confirms_and_start_resumes() -> void:
 	e.button_index = JOY_BUTTON_A
 	e.pressed = true
 	p._input(e)
-	assert_signal_not_emitted(p, "resume", "the bottom button is no back here")
 	e.pressed = false
 	p._input(e)
-	assert_ne(restart.text, "Restart", "it pressed Restart, which asks first")
+	assert_signal_not_emitted(p, "resume", "the first press only goes to Resume")
+	assert_eq(restart.text, "Restart", "and presses nothing")
+	assert_eq(get_viewport().gui_get_focus_owner(), _button(p, "Resume"))
+	for down: bool in [true, false]:
+		e.pressed = down
+		p._input(e)
+	assert_signal_emit_count(p, "resume", 1, "the second resumes")
 	var start := InputEventJoypadButton.new()
 	start.button_index = JOY_BUTTON_START
 	start.pressed = true
 	p._input(start)
-	assert_signal_emitted(p, "resume", "Start")
+	assert_signal_emit_count(p, "resume", 2, "Start")
 
 
 func _card(p: PausePanel, n: int) -> Label:
@@ -171,8 +176,9 @@ func test_one_press_of_the_bottom_button_is_one_press() -> void:
 		e.button_index = JOY_BUTTON_A
 		e.pressed = down
 		get_viewport().push_input(e)
-	assert_eq(restart.text, PausePanel.RESTART_SURE, "it asks")
-	assert_signal_not_emitted(p, "restart", "and does not answer for the player")
+	assert_eq(restart.text, "Restart", "back presses nothing")
+	assert_signal_not_emitted(p, "restart")
+	assert_signal_not_emitted(p, "resume", "one press: to Resume, no further")
 
 
 func _resumes(p: PausePanel, event: InputEvent) -> bool:
