@@ -98,6 +98,8 @@ static func facts(m: Moves, mv: Moves.Move) -> String:
 		var landing: int = m.list[mv.on_land].hitboxes.reduce(func(a: int, h: Moves.Hitbox) -> int: return maxi(a, h.damage), 0)
 		if landing > 0 and landing < most:
 			said.append("the landing " + percent(landing))
+	if mv.kind == Moves.Kind.SPECIAL and ["sweetspot", "sourspot"].all(func(tag: String) -> bool: return mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return h.tags.has(tag))):
+		said.append("hardest with the tip")
 	if meteor:
 		said.append("spikes")
 	if mv.armour_from >= 0:

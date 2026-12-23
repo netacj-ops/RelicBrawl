@@ -293,6 +293,33 @@ func test_the_slam_strikes_once() -> void:
 	assert_true(seen.has(10), "the blade: 8 %% and the duel's share, got %s" % [seen.keys()])
 
 
+## Whoever is still on his sword goes down with it: never less than the climb left alone, thrown down, and not out at once.
+func test_the_slam_takes_the_one_on_his_sword() -> void:
+	for who: String in ["huscarl", "monk", "gladiator", "chief", "ronin", "knight"]:
+		for gap: int in [0, 8, 14]:
+			var alone := 0
+			for at: int in [0, 31, 34, 37]:
+				var sim := _sim([200, 200 + gap], ["knight", who])
+				var f: Fighter = sim.fighters[0]
+				var g: Fighter = sim.fighters[1]
+				var hits: Array[Dictionary] = []
+				var pressed := false
+				var where := ""
+				for t in 140:
+					var go: bool = at > 0 and not pressed and _does(f) == "uspecial" and f.state_frame >= at and f.hitlag == 0
+					pressed = pressed or go
+					hits.append_array(_of(_step(sim, [_in(SP, 0, -127) if t == 0 else (_in(SP) if go else N)]), "hit"))
+					if _does(f) == "cleave" and f.state_frame == 9 and where == "":
+						where = "%d, %d" % [(g.x - f.x) / SUB, (f.y - g.y) / SUB]
+				if at == 0:
+					alone = g.percent
+				gut.p("slam, %s, %d px, pressed on %d: %d hits, %d, he was at (%s)" % [who, gap, at, hits.size(), g.percent / 100, where])
+				if at > 0:
+					assert_gte(g.percent, alone, "%s, %d px, pressed on %d" % [who, gap, at])
+					assert_gt(int(hits.back().angle), 18000, "down")
+					assert_ne(g.state, S.RESPAWN)
+
+
 func test_the_slam_off_the_stage_falls_on() -> void:
 	var sim := _sim([200, 300])
 	var f: Fighter = sim.fighters[0]
@@ -405,20 +432,47 @@ func test_the_thrust_goes_farther_the_longer_it_is_held() -> void:
 		assert_eq([f.state, f.land_lag], [S.LANDING, 16])
 
 
-func test_the_thrust_hits_once_from_7_to_12_and_kills_nobody() -> void:
-	for c: Array in [[1, 88, 5], [27, 113, 6], [60, 151, 7]]:
-		for percent: int in [0, 120]:
-			var sim := _sim([200, 232])
+## The point is the last fifth of the blade.
+func test_the_thrust_strikes_harder_with_its_point() -> void:
+	for c: Array in [[1], [27], [60]]:
+		var kb: Array[int] = []
+		for gap: int in [40, 20]:
+			var sim := _sim([200, 200 + gap])
 			var g: Fighter = sim.fighters[1]
-			g.percent = percent * 1000
 			var hits: Array[Dictionary] = []
 			for t in 130:
 				hits.append_array(_of(_step(sim, [_in(SP, 127) if t < c[0] else N]), "hit"))
-			assert_eq(hits.size(), 1, "held %d" % c[0])
-			assert_almost_eq((g.percent - percent * 1000) / 100, c[1], 3, "held %d" % c[0])
-			assert_almost_eq(int(hits[0].hitlag), c[2], 1)
-			assert_gt(g.percent, percent * 1000, "held %d at %d %%" % [c[0], percent])
-			gut.p("thrust held %d at %d %%: kb %d, ended %d px away" % [c[0], percent, hits[0].kb, g.x / SUB - 232])
+			assert_eq(hits.size(), 1, "held %d, %d px" % [c[0], gap])
+			assert_true(hits[0].tags.has("sweetspot" if gap == 40 else "sourspot"), "held %d, %d px" % [c[0], gap])
+			kb.append(int(hits[0].kb))
+			gut.p("thrust held %d, %d px: %d, kb %d, freeze %d, ended %d px away" % [c[0], gap, g.percent / 100, hits[0].kb, hits[0].hitlag, g.x / SUB - 200 - gap])
+			assert_almost_eq(g.percent / 100, {40: {1: 139, 27: 184, 60: 214}, 20: {1: 76, 27: 107, 60: 126}}[gap][c[0]], 4)
+		assert_gt(kb[0], kb[1] + 8, "the point launches harder")
+
+
+## He, `percent`, `at`, hit by the longest thrust's point: out, though he comes back as the CPU does?
+func _pierced(who: String, at: int, percent: int) -> bool:
+	var sim := _sim([at - 40, at], ["knight", who])
+	var g: Fighter = sim.fighters[1]
+	g.percent = percent * 1000
+	for t in 360:
+		_step(sim, [_in(SP, 127) if t < 60 else N, Bot.think(sim, 1, Bot.Mode.STAND) if t > 44 else N])
+		if g.state == S.RESPAWN or g.state == S.OUT:
+			return true
+	return false
+
+
+func test_when_the_point_finishes() -> void:
+	for c: Array in [["huscarl", 350], ["monk", 350], ["huscarl", 240], ["monk", 240]]:
+		var from := 200
+		for p in range(60, 200, 5):
+			if _pierced(c[0], c[1], p):
+				from = p
+				break
+		gut.p("the point, %s at %d: finishes from %d %%" % [c[0], c[1], from])
+		assert_gte(from, 80, "%s at %d" % c)
+		if c[0] == "huscarl" and c[1] == 350:
+			assert_between(from, 95, 125)
 
 
 func test_the_thrust_beside_the_stage_sinks_slowly_once_and_takes_the_edge() -> void:

@@ -117,13 +117,13 @@ Numbers: `content/moves/longsword.json`, "specials". Damage is by the ticks he h
   A longer hold always launches harder. Low base knockback, much growth: the longest hold is meant to finish the Jarl from
   about 50 % at the centre, nobody at 0 % (the clip's 260 px at 0 % did).
 - **Up special, the corkscrew:** 16 frames to start, then he turns round his sword up to 65 units high: 3 %, four times 1 %,
-  3 % and off. A second press near the top, once, brings the blade down before him: 8 % in the air, 4 % on the floor, 47
+  3 % and off. A second press near the top, once, brings the blade down: 6 % and straight down for one still on his sword, 8 % for one before him, 4 % on the floor, 47
   frames open. Helpless after it; he takes the edge from frame 39.
 - **Down special, the landing:** gathers 10, hops 12, hangs 8, then shoots down on his feet (from the air it starts with the
   hang, 14). 20 % for whoever he lands on, 6 % and a small push beside him, never both; 46 frames open. Off the stage he
   falls to his end and takes no edge.
 - **Side special, the rising thrust:** draws the sword back 12 frames, held up to 30 more, then thrusts low and flies up
-  behind the blade for 9: 37 forward and 32 up on a short press, 54 and 46 at the longest hold; 7 % to 12 %, one light blow
+  behind the blade for 9: 37 forward and 32 up on a short press, 54 and 46 at the longest hold; the point (last fifth of the blade) 11 % to 17 %, the rest 6 % to 10 %, one blow
   at 45 degrees. Helpless until he lands, and 16 frames after it. In the air he sinks slowly while he holds it, once until
   he lands; he takes the edge from frame 26.
 
