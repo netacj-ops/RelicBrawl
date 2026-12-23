@@ -135,6 +135,9 @@ static func shader(code: String) -> Shader:
 	return _shaders[code]
 
 
+const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")  # view/main.gd's, the same resource
+
+
 ## Draws `mat` on one pixel for one frame, so it is compiled at a moment of our choosing (view/main.gd's shield
 ## bubble). Give it parameters that draw nothing.
 static func prime(parent: Node, mat: Material) -> void:
@@ -153,7 +156,10 @@ static func warm(host: Node) -> void:
 	layer.name = "TransitionWarmUp"
 	layer.layer = -100  # the fight, the menu and the title all cover it
 	# and the swamp's adding light (StageView._sharp_add), else compiled on the swamp's first draw
-	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add()]:
+	# and what a fight draws with: compiled at its first use, each stopped the first match for a moment (the fighters'
+	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the spent stripe, the shield)
+	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add(),
+			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE]:
 		var dot := ColorRect.new()
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()

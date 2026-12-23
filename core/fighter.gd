@@ -759,15 +759,215 @@ func _drive(t: int, a: int, b: int) -> void:
 		vx = _approach(vx, t, b)
 
 
+## FIELDS, written out: a rollback saves every fighter on every frame it steps again, and 94 look-ups by name each
+## were a good part of that (the 4-player lag hunt, 23 Dec). The same numbers in the same places as the by-name
+## versions below; a field added to FIELDS goes into both lists here too, in its place (tests/core/test_state_copy.gd
+## fails until it does).
 func write_state(out: PackedInt64Array, at: int) -> void:
+	out[at + 0] = x
+	out[at + 1] = y
+	out[at + 2] = vx
+	out[at + 3] = vy
+	out[at + 4] = state
+	out[at + 5] = state_frame
+	out[at + 6] = facing
+	out[at + 7] = ground
+	out[at + 8] = jumps_left
+	out[at + 9] = fast_fall
+	out[at + 10] = boost
+	out[at + 11] = ledge
+	out[at + 12] = ledge_cooldown
+	out[at + 13] = ledge_drop
+	out[at + 14] = ledge_grabs
+	out[at + 15] = airtime
+	out[at + 16] = invuln
+	out[at + 17] = lives
+	out[at + 18] = buffer
+	out[at + 19] = x_age
+	out[at + 20] = y_age
+	out[at + 21] = prev_input
+	out[at + 22] = percent
+	out[at + 23] = move
+	out[at + 24] = charge
+	out[at + 25] = hit_mask
+	out[at + 26] = hitlag
+	out[at + 27] = stun
+	out[at + 28] = kb_speed
+	out[at + 29] = kb_angle
+	out[at + 30] = shield_hp
+	out[at + 31] = dodged
+	out[at + 32] = land_lag
+	out[at + 33] = guard_hits
+	out[at + 34] = shield_wait
+	out[at + 35] = rebound
+	out[at + 36] = tilt_x
+	out[at + 37] = tilt_y
+	out[at + 38] = dodge_stale
+	out[at + 39] = dodge_tick
+	out[at + 40] = dodge_rest
+	out[at + 41] = locks
+	out[at + 42] = kb_from
+	out[at + 43] = fly_f0
+	out[at + 44] = fly_f
+	out[at + 45] = sdi_wait
+	out[at + 46] = sdi_buf
+	out[at + 47] = sdi_mult
+	out[at + 48] = short_hop
+	out[at + 49] = stale
+	out[at + 50] = smash_dir
+	out[at + 51] = flicks
+	out[at + 52] = top_fall
+	out[at + 53] = invincibility
+	out[at + 54] = launched
+	out[at + 55] = parry_lock
+	out[at + 56] = parried
+	out[at + 57] = grab_kind
+	out[at + 58] = partner
+	out[at + 59] = hold
+	out[at + 60] = grab_immune
+	out[at + 61] = no_grab_from
+	out[at + 62] = no_grab_wait
+	out[at + 63] = hold_armour
+	out[at + 64] = catch_wait
+	out[at + 65] = stool_wait
+	out[at + 66] = out_frame
+	out[at + 67] = doomed
+	out[at + 68] = hit_frame
+	out[at + 69] = hit_by
+	out[at + 70] = aim
+	out[at + 71] = air_used
+	out[at + 72] = helpless_drift
+	out[at + 73] = delay
+	out[at + 74] = caught
+	out[at + 75] = coup
+	out[at + 76] = ghost
+	out[at + 77] = hook_x
+	out[at + 78] = hook_y
+	out[at + 79] = hook_angle
+	out[at + 80] = shot
+	out[at + 81] = shot_x
+	out[at + 82] = shot_y
+	out[at + 83] = shot_dir
+	out[at + 84] = shot_age
+	out[at + 85] = shot_left
+	out[at + 86] = shot_mask
+	out[at + 87] = stuck_wait
+	out[at + 88] = tech_wait
+	out[at + 89] = wall_jumps
+	out[at + 90] = charges
+	out[at + 91] = lifts
+	out[at + 92] = sleeve
+	out[at + 93] = sleeve_blow
+
+
+func read_state(src: PackedInt64Array, at: int) -> void:
+	x = src[at + 0]
+	y = src[at + 1]
+	vx = src[at + 2]
+	vy = src[at + 3]
+	state = src[at + 4]
+	state_frame = src[at + 5]
+	facing = src[at + 6]
+	ground = src[at + 7]
+	jumps_left = src[at + 8]
+	fast_fall = src[at + 9]
+	boost = src[at + 10]
+	ledge = src[at + 11]
+	ledge_cooldown = src[at + 12]
+	ledge_drop = src[at + 13]
+	ledge_grabs = src[at + 14]
+	airtime = src[at + 15]
+	invuln = src[at + 16]
+	lives = src[at + 17]
+	buffer = src[at + 18]
+	x_age = src[at + 19]
+	y_age = src[at + 20]
+	prev_input = src[at + 21]
+	percent = src[at + 22]
+	move = src[at + 23]
+	charge = src[at + 24]
+	hit_mask = src[at + 25]
+	hitlag = src[at + 26]
+	stun = src[at + 27]
+	kb_speed = src[at + 28]
+	kb_angle = src[at + 29]
+	shield_hp = src[at + 30]
+	dodged = src[at + 31]
+	land_lag = src[at + 32]
+	guard_hits = src[at + 33]
+	shield_wait = src[at + 34]
+	rebound = src[at + 35]
+	tilt_x = src[at + 36]
+	tilt_y = src[at + 37]
+	dodge_stale = src[at + 38]
+	dodge_tick = src[at + 39]
+	dodge_rest = src[at + 40]
+	locks = src[at + 41]
+	kb_from = src[at + 42]
+	fly_f0 = src[at + 43]
+	fly_f = src[at + 44]
+	sdi_wait = src[at + 45]
+	sdi_buf = src[at + 46]
+	sdi_mult = src[at + 47]
+	short_hop = src[at + 48]
+	stale = src[at + 49]
+	smash_dir = src[at + 50]
+	flicks = src[at + 51]
+	top_fall = src[at + 52]
+	invincibility = src[at + 53]
+	launched = src[at + 54]
+	parry_lock = src[at + 55]
+	parried = src[at + 56]
+	grab_kind = src[at + 57]
+	partner = src[at + 58]
+	hold = src[at + 59]
+	grab_immune = src[at + 60]
+	no_grab_from = src[at + 61]
+	no_grab_wait = src[at + 62]
+	hold_armour = src[at + 63]
+	catch_wait = src[at + 64]
+	stool_wait = src[at + 65]
+	out_frame = src[at + 66]
+	doomed = src[at + 67]
+	hit_frame = src[at + 68]
+	hit_by = src[at + 69]
+	aim = src[at + 70]
+	air_used = src[at + 71]
+	helpless_drift = src[at + 72]
+	delay = src[at + 73]
+	caught = src[at + 74]
+	coup = src[at + 75]
+	ghost = src[at + 76]
+	hook_x = src[at + 77]
+	hook_y = src[at + 78]
+	hook_angle = src[at + 79]
+	shot = src[at + 80]
+	shot_x = src[at + 81]
+	shot_y = src[at + 82]
+	shot_dir = src[at + 83]
+	shot_age = src[at + 84]
+	shot_left = src[at + 85]
+	shot_mask = src[at + 86]
+	stuck_wait = src[at + 87]
+	tech_wait = src[at + 88]
+	wall_jumps = src[at + 89]
+	charges = src[at + 90]
+	lifts = src[at + 91]
+	sleeve = src[at + 92]
+	sleeve_blow = src[at + 93]
+	_move0 = -1  # no sweep until the next step
+
+
+## The same by name, as it was: what the written-out copies are tested against.
+func write_state_by_name(out: PackedInt64Array, at: int) -> void:
 	for i in FIELDS.size():
 		out[at + i] = get(FIELDS[i])
 
 
-func read_state(src: PackedInt64Array, at: int) -> void:
+func read_state_by_name(src: PackedInt64Array, at: int) -> void:
 	for i in FIELDS.size():
 		set(FIELDS[i], src[at + i])
-	_move0 = -1  # no sweep until the next step
+	_move0 = -1
 
 
 ## Free on the ground (MVP §4.4). The real one is in core/fighter_move.gd; this one is here so the parts before it

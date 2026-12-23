@@ -35,6 +35,7 @@ func after_each() -> void:
 			JOY_AXIS_TRIGGER_RIGHT]:
 		_axis(axis, 0.0)
 	InputReader.taps.clear()
+	InputReader._sent.clear()
 
 
 func after_all() -> void:
@@ -405,6 +406,26 @@ func test_real_keys_and_a_real_pad_merge() -> void:
 	assert_eq(InputFrame.c_dir(InputReader.read(1)), InputFrame.C_LEFT, "the pad's right stick beats Numpad 4's aim")
 	_axis(JOY_AXIS_RIGHT_X, 0.0)
 	assert_eq(InputFrame.c_dir(InputReader.read(1)), InputFrame.C_UP, "not pushed: Numpad 4 aimed by Up")
+
+
+# --- a stick without its wobble ---
+
+## Online a changed input is a wrong guess on every other machine. A held stick's last digit and a resting stick's
+## noise must not be one; a real move of the stick, the dead zone's edge and full tilt must come through.
+func test_a_wobbling_stick_gives_a_steady_value() -> void:
+	InputReader._sent.clear()
+	var got := PackedInt32Array()
+	for v: int in [0, 3, -5, 23, 24, 25, 24, 25, 26, 27, 90, 89, 91, 90, 126, 127, 126, 23, -127, -126, -125]:
+		got.append(InputReader.steady(v, 99))
+	assert_eq(Array(got), [0, 0, 0, 0, 24, 24, 24, 24, 26, 26, 90, 90, 90, 90, 126, 127, 127, 0, -127, -127, -125])
+	assert_eq(InputReader.steady(64, 98), 64, "another axis has its own last value")
+	var changes := 0  # a stick held half way up and right, wobbling by one step: no change at all
+	var last := -1
+	for i in 120:
+		var now: int = InputFrame.pack(0, InputReader.steady(70 + i % 2, 97), InputReader.steady(-70 - (i / 2) % 2, 96))
+		changes += 1 if i > 0 and now != last else 0
+		last = now
+	assert_eq(changes, 0, "inputs that changed while the stick was held")
 
 
 # --- a tap inside one drawn frame (VIEW-10) ---

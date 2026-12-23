@@ -633,8 +633,7 @@ func _flies_out(f: Fighter, input: int) -> bool:
 		if f.stun == 0 or f.state != Fighter.State.TUMBLE or (k % 4 == 3 and not _can_reach(f)):
 			break
 	f._probe = false
-	for i in Fighter.FIELDS.size():
-		f.set(Fighter.FIELDS[i], _probe_state[i])
+	f.read_state(_probe_state, 0)  # it also clears _move0, which is one of SCRATCH: put back just below
 	for i in SCRATCH.size():
 		f.set(SCRATCH[i], scratch[i])
 	return out
