@@ -11,7 +11,7 @@ extends CanvasLayer
 ## When everyone has dropped, READY TO FIGHT sweeps across; Attack, Enter, Start or a click on it goes on.
 ## Names (view/player_names.gd): with his chip down, up and down step through the saved names; a click types one.
 ## A name brings its own controls along, if it has them (view/bindings.gd).
-## Colours: with his chip down, left and right step through his fighter's four (main.gd ALT_PICKS), past any that
+## Colours: with his chip down, left and right step through his fighter's own (main.gd alt_count), past any that
 ## another seat on the same fighter holds; a chip that drops takes the first one free. His figure wears it at once.
 ## CPU seats (offline): a click on an empty seat, or anybody's Grab, adds one; the X on the last seat, or Grab
 ## while editing it, takes it away. Anybody's Shield steps through the CPU seats, his own chip waiting where it is (an
@@ -88,9 +88,8 @@ var _focus: Array[int] = [-1, -1, -1, -1]  # the CPU seat each player edits by p
 var _held: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]  # the way each player pushes, stick, d-pad or keys
 var _held_for := PackedInt32Array([0, 0, 0, 0])  # and for how many frames
 static var levels: Array[int] = [9, 9, 9, 9]  # each seat's CPU level, 1-9 (Bot.think's level); a click on it steps it
-const COLOURS := 4  # a fighter's colours: main.gd ALT_PICKS
 static var alts := PackedInt32Array([-1, -1, -1, -1])  # each seat's colour, 0 = as drawn; -1 = none picked, dealt out in the fight (main.gd alt_of)
-static var _game: Variant = null  # view/main.gd, for its alt_look(); loaded when first needed, as main.gd names this class
+static var _game: Variant = null  # view/main.gd, for its alt_look() and alt_count(); loaded when first needed, as main.gd names this class
 var _worn := PackedInt32Array([-2, -2, -2, -2])  # the colour each seat's figure wears now
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 var _previews: Array[FramePlayer] = [null, null, null, null]
@@ -468,13 +467,24 @@ func _colour_held(p: int, c: int) -> bool:
 	return false
 
 
+static func _main() -> Variant:
+	if _game == null:
+		_game = load("res://view/main.gd")
+	return _game
+
+
+## How many colours the fighter under seat p's chip has.
+func _colours(p: int) -> int:
+	return _main().alt_count(_ids[cursor[p]])
+
+
 ## Seat p's colour is one nobody else on his fighter holds: his own if it is free, else the first free. Random has
 ## none until the confirm deals the fighters out.
 func _settle(p: int) -> void:
 	if _ids[cursor[p]] == RANDOM:
 		alts[p] = -1
-	elif alts[p] < 0 or alts[p] >= COLOURS or _colour_held(p, alts[p]):
-		for c in COLOURS:
+	elif alts[p] < 0 or alts[p] >= _colours(p) or _colour_held(p, alts[p]):
+		for c in _colours(p):
 			if not _colour_held(p, c):
 				alts[p] = c
 				break
@@ -484,8 +494,8 @@ func _settle(p: int) -> void:
 func step_colour(p: int, d: int) -> void:
 	if alts[p] < 0:
 		return
-	for k in range(1, COLOURS):
-		var c: int = posmod(alts[p] + d * k, COLOURS)
+	for k in range(1, _colours(p)):
+		var c: int = posmod(alts[p] + d * k, _colours(p))
 		if not _colour_held(p, c):
 			alts[p] = c
 			Tempest.Sound.play("move")
@@ -629,7 +639,7 @@ func confirm() -> void:
 	for p in range(out.size(), alts.size()):
 		alts[p] = -1  # an empty seat has none
 	for p in out.size():  # Random's fighter is known now: he takes the first colour free on it
-		var free: Array = range(COLOURS).filter(func(c: int) -> bool:
+		var free: Array = range(_main().alt_count(out[p])).filter(func(c: int) -> bool:
 			return not range(out.size()).any(func(q: int) -> bool: return q != p and out[q] == out[p] and alts[q] == c))
 		if alts[p] < 0 and not free.is_empty():
 			alts[p] = free[0]
@@ -819,9 +829,7 @@ func _show() -> void:
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
-				if _game == null:
-					_game = load("res://view/main.gd")
-				_previews[p].set_alt(_game.alt_look(want, wear))
+				_previews[p].set_alt(_main().alt_look(want, wear))
 			Poses.answer(_previews[p], _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1, _t)
 			_previews[p].modulate = Color(0.96, 0.93, 0.92) if picked[p] else Color(0.78, 0.75, 0.8)  # in shade until his chip is down
 	_canvas.queue_redraw()
@@ -1126,7 +1134,7 @@ func _draw_gate(p: int) -> void:
 		var write := ""  # what writes his name
 		if not edited and p == _me():
 			write = _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
-		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("COLOUR %d / %d" % [alts[p] + 1, COLOURS] + ("   %s: NAME" % write if write != "" else "")).to_upper(), Color("c8bca8"), Color("0c0808"))
+		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("COLOUR %d / %d" % [alts[p] + 1, _colours(p)] + ("   %s: NAME" % write if write != "" else "")).to_upper(), Color("c8bca8"), Color("0c0808"))
 	var change: String = _first(Bindings.device(_me(), "pad").binds.shield, false, InputReader.seats[_me()]) if Menu.on_pad else ""
 	if wide and _cpu[p] and not edited and not online and change != "":  # how a pad changes him, said where he stands
 		_pixels(_top, Vector2(pl.get_center().x, line + 12.5), ("%s: CHANGE" % change).to_upper(), Color("c8bca8"), Color("0c0808"))

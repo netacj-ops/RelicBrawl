@@ -102,7 +102,7 @@ func test_a_dictionary_from_elsewhere_is_clamped_and_a_wrong_type_is_the_default
 	assert_eq(Array(r.start), [300, 50, 0, 20], "300 at most, in steps of 10, four seats")
 	assert_eq(Array(r.teams), [1, 0, 1], "a team of 7 is team 1")
 	assert_eq([r.team_attack, r.hazards, r.sudden, r.pause], [false, true, true, false], "not a bool: the default")
-	assert_eq([Array(r.seats), Array(r.alts), r.stage_pick], [[3, 0], [-1, 3], MatchRules.StagePick.PLAYERS])
+	assert_eq([Array(r.seats), Array(r.alts), r.stage_pick], [[3, 0], [-1, 5], MatchRules.StagePick.PLAYERS])
 	assert_eq(_rules({"launch": 1e30, "lives": NAN, "time": 1e30}).launch, 200)
 	assert_eq(_rules({"launch": 20, "time": 1e30}).time, 216000)
 	assert_eq(_rules({"launch": 20}).launch, 50)

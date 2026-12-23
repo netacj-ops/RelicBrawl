@@ -2018,11 +2018,18 @@ const ALTS := {
 	"chief": {"cloth": 1.25, "oxblood": ["ac2f28"], "indigo": ["3f55b0"], "olive": ["447f3b"]},  # his buckskin, dyed: deeper than the others' cloth
 	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
 	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
+	"shinobi": {"cloth": 3.2, "oxblood": ["e8261c", "ffc648"], "indigo": ["2058f4", "ffc648"], "olive": ["26b23e", "ffc648"], "white": ["e6f0fc", "ffc648"], "gold": ["f6b41c", "fff4d0"]},  # his suit, near black, and what is steel on it
 }
 
 
-## The four colours a player picks from on the fighter select (FighterSelect.alts): as drawn, then ALTS' three ramps.
-const ALT_PICKS: PackedStringArray = ["", "oxblood", "indigo", "olive"]
+## The colours a player picks from on the fighter select (FighterSelect.alts): as drawn, then ALTS' ramps; the last two only
+## where a fighter has them (alt_count).
+const ALT_PICKS: PackedStringArray = ["", "oxblood", "indigo", "olive", "white", "gold"]
+
+
+## How many of ALT_PICKS `fighter` has.
+static func alt_count(fighter: String) -> int:
+	return 6 if ALTS.get(fighter, {}).has("gold") else 4
 
 
 ## Seat i's picked colour, a place in ALT_PICKS, or -1: dealt out as before (a later player on a fighter takes a ramp).
@@ -2033,13 +2040,13 @@ func alt_of(i: int) -> int:
 	var picks_now: PackedInt32Array = FighterSelect.alts if net == null else PackedInt32Array()
 	if r != null and "alts" in r and not r.alts.is_empty():
 		picks_now = r.alts
-	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < ALT_PICKS.size() else -1
+	return picks_now[i] if i < picks_now.size() and picks_now[i] >= 0 and picks_now[i] < alt_count(sim.fighter_names[i]) else -1
 
 
 ## `fighter` in colour `pick` of ALT_PICKS, as FramePlayer.set_alt() takes it: {from, to} as PackedVector3Array and
 ## cloth. Colour 0 swaps nothing; {} for a fighter with no ramps.
 static func alt_look(fighter: String, pick: int) -> Dictionary:
-	if not ALTS.has(fighter) or pick < 0 or pick >= ALT_PICKS.size():
+	if not ALTS.has(fighter) or pick < 0 or pick >= alt_count(fighter):
 		return {}
 	var alt: Dictionary = ALTS[fighter]
 	var from := PackedVector3Array()
@@ -2071,7 +2078,7 @@ func alt_swap(i: int) -> Dictionary:
 				worn[alt_of(j)] = j
 		for j: int in same:
 			if not j in worn.values():
-				worn[range(ALT_PICKS.size()).filter(func(c: int) -> bool: return not worn.has(c))[0]] = j  # four colours, at most four seats
+				worn[range(alt_count(names[i])).filter(func(c: int) -> bool: return not worn.has(c))[0]] = j  # four colours or more, at most four seats
 		return alt_look(names[i], worn.find_key(i))
 	var taken := PackedStringArray()  # the ramps the earlier alternates on his fighter took, in seat order
 	for j in i:

@@ -30,6 +30,7 @@ uniform int alt_count = 0;                // a mirror match's later player: thes
 uniform vec3 alt_from[9];
 uniform vec3 alt_to[9];
 uniform float alt_cloth = 0.0;            // his cloth, marked in his sheets by tools/art/atlas/cloth.py (alpha 254 for 255), takes alt_to[0], this many times as bright as drawn; 0 = as drawn
+uniform bool alt_gold = false;            // and his steel fittings, alpha 253, take alt_to[1]
 
 varying float facing;  // -1 when the node is mirrored: the light stays on its side when he turns
 varying vec4 modulate_c;  // the node's modulate (the invincibility blink's alpha)
@@ -48,7 +49,7 @@ void fragment() {
 	vec2 seam = floor(uv + 0.5);
 	vec2 sharp = seam + clamp((uv - seam) / max(fw, vec2(1e-5)), -0.5, 0.5);
 	vec4 c = texture(TEXTURE, mix(sharp, floor(uv) + 0.5, step(0.99, fw) * step(fw, vec2(1.01))) / size);
-	c.a = c.a > 0.995 ? 1.0 : c.a;  // the cloth's mark is not to be seen
+	c.a = c.a > 0.991 ? 1.0 : c.a;  // the marks of cloth and gold are not to be seen
 	c *= modulate_c;
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	vec2 tc = (floor(uv) + 0.5) / size;  // this texel's centre: the lighting is worked out per art pixel
@@ -61,6 +62,9 @@ void fragment() {
 	}
 	if (alt_cloth > 0.0 && drawn.a > 0.994 && drawn.a < 0.998) {
 		c.rgb = min(alt_to[0] * max(texel.r, max(texel.g, texel.b)) * alt_cloth, vec3(1.0)) * modulate_c.rgb;
+	}
+	if (alt_gold && drawn.a > 0.990 && drawn.a < 0.994) {
+		c.rgb = alt_to[1] * max(texel.r, max(texel.g, texel.b)) * modulate_c.rgb;
 	}
 	vec2 d = normalize(vec2(rim_dir.x * facing, rim_dir.y));
 	vec2 lp = (floor(uv) + 0.5 - ground) * zoom;  // game px from his ground point

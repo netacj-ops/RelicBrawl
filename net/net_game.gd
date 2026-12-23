@@ -53,7 +53,7 @@ var names := PackedStringArray()  # the last start's, one per seat, each cleaned
 var notice := ""  # a one-off line for the screen ("Player 3 left..."); the view empties it
 var over := ""  # why the session ended (an error, everyone left, a desync); empty while it is alive
 var ping_ms := -1  # the worst round trip among the players
-var alt := -1  ## the colour he picked for his fighter, 0 to 3 (MatchRules.alts), -1 = dealt out; carried like his fighter
+var alt := -1  ## the colour he picked for his fighter, 0 to 5 (MatchRules.alts), -1 = dealt out; carried like his fighter
 var delay_choice := -1  ## the host's input delay, 0 to 4 (the lobby's setting); -1 = from the ping (Rollback.delay_for)
 var room_delay := ""  # a guest's lobby: the room's input delay as the host last told it, "2 frames (set by host)"
 var loading := false  ## the view is still reading art (view/main.gd): this player is not ready, so no match starts and stalls on it
@@ -791,7 +791,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		_picks[seat] = msg.fighter
 	if msg.get("name") is String:
 		_names[seat] = PlayerNames.clean(msg.name)
-	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, 3)
+	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, 5)
 	if msg.get("choosing") is bool and msg.choosing:
 		_choosing[seat] = true
 	else:

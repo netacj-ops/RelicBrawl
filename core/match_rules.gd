@@ -48,7 +48,7 @@ static func from_dict(d: Dictionary) -> MatchRules:
 	r.sudden_death = _bool(d.get("sudden_death"), true)
 	r.sudden = _bool(d.get("sudden"), false)
 	r.seats = _ints(d.get("seats"), 0, 0, 3)
-	r.alts = _ints(d.get("alts"), -1, -1, 3)
+	r.alts = _ints(d.get("alts"), -1, -1, 5)
 	r.first_to = _int(d.get("first_to"), 1, 1, 3)
 	r.stage_pick = _int(d.get("stage_pick"), 0, 0, 3) as StagePick
 	r.pause = _bool(d.get("pause"), true)

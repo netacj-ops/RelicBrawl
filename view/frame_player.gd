@@ -283,6 +283,7 @@ func set_alt(swap: Dictionary) -> void:
 		m.set_shader_parameter("alt_from", swap.get("from", PackedVector3Array()))
 		m.set_shader_parameter("alt_to", swap.get("to", PackedVector3Array()))
 		m.set_shader_parameter("alt_cloth", swap.get("cloth", 0.0))
+		m.set_shader_parameter("alt_gold", swap.get("cloth", 0.0) > 0.0 and swap.to.size() > 1)
 
 
 ## Whether he stands on something this frame: the contact shadow shows only then.
