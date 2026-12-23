@@ -20,6 +20,11 @@ const KO_CREDIT := 10800   # a KO is his last hitter's for this long after the h
 const CHECK_MAX := 180     # the kill check steps the victim alone at most this far
 const MEMO_MAX := 256      # verdicts the kill check remembers
 enum Line { LEFT, RIGHT, TOP, BOTTOM }  # a "ko" event's `line`: the blast line he crossed ("hp": a stamina match's HP ran out)
+## A "ko" event's `show`, how it is shown and nothing else: the burst at the line, away into the distance, into the
+## screen, or (the last life in stamina) he drops, lies and then bursts (view/ko_show.gd).
+enum Show { BLAST, STAR, SCREEN, LIE }
+const SHOW_FAST := 3210    # 6 u a frame: launched over the top faster than this, always the burst (ours; Smash's limit was not found)
+const SHOW_LAST := 300     # and in a clock's last 5 seconds
 const TIME_DEFAULT := 10800       # a Time match with no time picked lasts this long (3 minutes)
 const SUDDEN_PERCENT := 300000    # a decider (rules.sudden): everybody starts at 300 %
 const SUDDEN_SHRINK_FROM := 1200  # a decider: from this frame every blast line comes in 1 px each SUDDEN_SHRINK_EVERY frames,
@@ -320,12 +325,17 @@ func step(inputs: PackedInt32Array) -> void:
 			# dx, dy: how he moved this step, screen y. attacker: his last hitter, if recent.
 			# net/rollback.gd's event key reads player first: one per victim
 			events.append({"type": "ko", "player": i, "target": i, "x": f.x, "y": f.y, "lives": f.lives - 1, "line": line,
-				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by})
+				"dx": f.x - f._x0, "dy": f.y - f._y0, "attacker": by,
+				"show": Show.LIE if line is String and f.lives == 1 else (_ko_show(i) if line is int and line == Line.TOP else Show.BLAST)})
 			f.ko(stage.respawns_px[i])  # lose a Life; Gold comes later (PLAN §3.1)
 			f.percent = _start_damage(i)
 			f.facing = 1 if f.x < (stage.floor_left + stage.floor_right) / 2 else -1  # toward the middle, as at the start
 			if f.lives <= 0:
 				f.out_frame = frame
+	if winner() != -1:  # the match's last KO is the burst
+		for e in events:
+			if e.type == "ko" and e.show != Show.LIE:
+				e.show = Show.BLAST
 	for i in fighters.size():  # view-only: the landing dust, keyed like any event so a rollback can take it back
 		var f: Fighter = fighters[i]
 		var tech: bool = f._teched == 0  # he met the floor too
@@ -536,6 +546,18 @@ func _credit(t: int, a: int) -> void:
 		return
 	fighters[t].hit_frame = frame
 	fighters[t].hit_by = a + 1
+
+
+## How fighter i's KO over the top is shown, one in three each. From the match's seed, the frame and his number alone:
+## the match's own dice are read, never thrown, so the state, its checksum and old replays stay as they were.
+func _ko_show(i: int) -> Show:
+	var f: Fighter = fighters[i]
+	if rules.sudden or f.partner != 0 or f._y0 - f.y > SHOW_FAST or (time_frames > 0 and time_frames - frame <= SHOW_LAST):
+		return Show.BLAST
+	var dice := Rng.new(rng.state ^ (frame * 7919) ^ ((i + 1) * 104729))
+	for _k in 3:  # near seeds start alike
+		dice.next_u32()
+	return dice.range_int(Show.BLAST, Show.SCREEN) as Show
 
 
 ## The kill check (VFX_KO_SPEC_v2 §4.1), with exactly two fighters alive: a fighter launched this step is `doomed` if

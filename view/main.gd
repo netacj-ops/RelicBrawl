@@ -108,6 +108,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
 var camera := FightCamera.new()
 var draw_size := DrawSize.new()
 var over := Node2D.new()  # shield bubbles and the F1 boxes, over the fighters
@@ -292,6 +293,8 @@ func _ready() -> void:
 	effects.scale = Vector2(VIEW_SCALE, VIEW_SCALE)
 	effects.colours = PLAYER_COLOURS
 	add_child(effects)
+	ko_show.fx = effects
+	add_child(ko_show)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
 	hud.lens_of = lens_of
@@ -1052,6 +1055,7 @@ func _reset_view() -> void:
 		results.queue_free()
 		results = null
 	effects.clear()
+	ko_show.clear()
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
@@ -1235,6 +1239,7 @@ func _physics_process(_delta: float) -> void:
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
+	ko_show.place(sim)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
 	var bots: Array[bool] = []
@@ -1488,6 +1493,10 @@ func _after_step() -> void:
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
+	ko_show.heard(events, sim, func(i: int, drawn: FramePlayer) -> void:  # dressed as fighter i is
+		drawn.set_light(StageView.info(stage_id).get("light", {}))
+		drawn.set_alt(alt_swap(i))
+		drawn.modulate = Color.WHITE if not alt_swap(i).is_empty() else alt_tint(i))
 	hud.heard(events)  # the KO glint (decision 34)
 	_solo_heard(events)
 	var dark: Array = effects.dark()
