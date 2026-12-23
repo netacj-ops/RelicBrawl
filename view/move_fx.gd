@@ -38,7 +38,7 @@ var _run_cols := PackedColorArray()
 var _run_uvs := PackedVector2Array()
 
 
-func _init(fx: Effects) -> void:
+func _init(fx: Effects) -> void:  # null: the title's, which is told what to draw
 	_fx = fx
 	sheets = Effects.load_sheets(DIR)
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RULES))
@@ -310,7 +310,7 @@ static func _spot(at: Array, frame: int, facing: int) -> Vector2:
 
 
 func _length(r: Dictionary) -> float:
-	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx._alive >= 3 else 1.0)
+	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)
 
 
 ## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 1.1 art px the Knight's, 0.886 the other drawn fighters'.

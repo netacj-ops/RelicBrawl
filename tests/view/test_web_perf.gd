@@ -44,14 +44,37 @@ func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
 		var pair: String = TitleScreen.PAIRS[k % TitleScreen.PAIRS.size()]
 		assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + pair + ".png")
 		assert_lte(title._duel.tex.get_width() * title._duel.tex.get_height(), 2048 * 2560, "%s: no more to load than the first title's 60 strips" % pair)
-		for tick: Array in title._duel.ticks:
-			assert_eq(tick[1].size(), 2, pair + ": both are there")
-			if tick[1].size() != 2:
-				break
+		assert_between(title._duel.ticks.size(), 1200, 2400, pair + ": 20 to 40 s")
+		assert_true(title._duel.ticks.all(func(tick: Array) -> bool:
+			return tick[0].filter(func(p: Array) -> bool: return p.size() > 7 and p[7] == TitleScreen.Duel.Kind.LIT).size() >= 1), pair + ": somebody is always there")
+		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TitleScreen.DIR + pair + ".json"))["match"]
+		assert_eq(told.levels, [9.0, 9.0], pair + ": level 9 against level 9, as the owner asked")
 		title._process(title._duel.ticks.size() / 120.0)  # half way: still this pair
 		assert_eq(title._pair, k % TitleScreen.PAIRS.size())
 		title._process(title._duel.ticks.size() / 120.0 + 0.02)
 	assert_eq(FramePlayer._cache.size(), 0, "no fighter's own sheets")
+
+
+## The press sounds once, the screen changes after the clash, and a second press does not wait for it.
+func test_the_titles_press_waits_for_the_clash_and_no_longer() -> void:
+	for again in [false, true]:
+		var title: TitleScreen = add_child_autofree(TitleScreen.new())
+		title.set_process(false)
+		watch_signals(title)
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_ENTER
+		key.pressed = true
+		title._input(key)
+		title._process((TitleScreen.LEAVE - 1) / 60.0)
+		assert_signal_not_emitted(title, "start", "the blades meet first")
+		if again:
+			title._input(key)
+		else:
+			title._process(2 / 60.0)
+		title._input(key)
+		title._process(1.0)
+		assert_signal_emit_count(title, "start", 1)
+	assert_lte(TitleScreen.LEAVE, 30, "half a second at most")
 
 
 ## The title's rain falls over the bridge and the fighters and under the letters, and costs a handful of pictures, not a node a drop.

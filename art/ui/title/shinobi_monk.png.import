@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ci4eej417mivc"
-path="res://.godot/imported/chief_huscarl.png-5efedabd1530d23754cfca9e060785a1.ctex"
+uid="uid://bvu6mqcjvhl5u"
+path="res://.godot/imported/shinobi_monk.png-4d6ae8517830c68b6a402783ca893a96.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/title/chief_huscarl.png"
-dest_files=["res://.godot/imported/chief_huscarl.png-5efedabd1530d23754cfca9e060785a1.ctex"]
+source_file="res://art/ui/title/shinobi_monk.png"
+dest_files=["res://.godot/imported/shinobi_monk.png-4d6ae8517830c68b6a402783ca893a96.ctex"]
 
 [params]
 

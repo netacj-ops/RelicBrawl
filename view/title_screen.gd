@@ -1,8 +1,8 @@
 class_name TitleScreen
 extends CanvasLayer
 ## The title (the owner's direction B, made calm: "more subtle"; then "the new Causeway map. The new fighters fighting
-## each other"): the causeway at dusk from far off, its sea moving, the fighters on it (recorded CPU matches), driving pixelfx rain (view/title_rain.gd), now and then soft lightning within the far clouds, the logo, and a
-## gently pulsing PRESS START. Any key, click or pad button goes on to the menu. view/main.gd opens it first.
+## each other"): the causeway at dusk from far off, its sea moving, the fighters on it (recorded CPU matches), driving pixelfx rain (view/title_rain.gd), now and then soft lightning within the far clouds, the logo with
+## the light running over it (view/title_shine.gd), and a gently pulsing PRESS START. Any key, click or pad button goes on to the menu, on a blade drawn into a clash. view/main.gd opens it first.
 
 signal start
 
@@ -19,7 +19,7 @@ const LIT_DECK := 426.0  # the row the shine lies on
 var _t := 0.0
 var _press := Label.new()
 var _bolt := [Sprite2D.new(), Sprite2D.new()]  # the light in the clouds, left and right
-var _shine := Sprite2D.new()
+var _wet := Sprite2D.new()  # the deck's shine
 var _far := TitleRain.new()
 var _rain := TitleRain.new()
 var _sea := AtlasTexture.new()
@@ -31,10 +31,16 @@ var _from := 0  # the frame it began on
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
 ## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. Every pair is
 ## read under the loading page: one read at the seam froze the rain for a third of a second in a browser.
-const PAIRS: PackedStringArray = ["chief_huscarl", "monk_knight"]
+const PAIRS: PackedStringArray = ["monk_huscarl", "knight_chief", "shinobi_monk"]
 const DIR := "res://art/ui/title/"
 const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
 const SEAM := 24  # frames of fade out and in where one pair makes way for the other
+## The owner on the press: "the sounds of ching of like two swords". The file may not be in git (its licence): without it, the menu's own sound.
+const START := "res://art/sfx/own/ui_start_0.wav"
+const CLASH := 15  # frames from the press to its clash: the light crosses the name there
+const LEAVE := 25  # and to the change of screen, which the ring outlasts; a second press goes at once
+var _shine: TitleShine
+var _pressed := -1  # the frame of the press; -1: none yet
 var _gone := false
 
 
@@ -53,7 +59,7 @@ func _init() -> void:
 	add_child(sea)
 	for k in 2:
 		_lay(_bolt[k], Rect2(480 * k, 0, 480, LIT_SKY), Vector2(480 * k, 0))
-	_lay(_shine, Rect2(0, LIT_SKY, 960, LIT.get_height() - LIT_SKY), Vector2(0, LIT_DECK))
+	_lay(_wet, Rect2(0, LIT_SKY, 960, LIT.get_height() - LIT_SKY), Vector2(0, LIT_DECK))
 	var veil := TextureRect.new()  # the fog: none in the sky, thickening down to the sea
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(FOG, 0.0))
@@ -85,6 +91,7 @@ func _init() -> void:
 	column.size = Vector2(960, 0)
 	add_child(column)
 	Tempest.logo(column, 62)
+	_shine = TitleShine.new(column)
 	_press.text = "P R E S S   S T A R T"
 	_press.add_theme_font_override("font", Tempest.HEAD)
 	_press.add_theme_font_size_override("font_size", 16)
@@ -138,12 +145,15 @@ func _process(delta: float) -> void:
 	_press.modulate.a = 0.8 + 0.2 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
 	_far.at(now)
 	_rain.at(now)
+	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)
+	if _pressed >= 0 and now - _pressed >= LEAVE:
+		_leave()
 	var w := fposmod(_t, 9.0) - 5.0  # every 9 s light swells twice within the clouds far off, left and right in turn
 	var flash: float = (0.5 * exp(-pow((w - 0.25) / 0.12, 2.0)) + exp(-pow((w - 0.75) / 0.22, 2.0))) * 0.5
 	var side: int = int(_t / 9.0) % 2
 	_bolt[side].modulate.a = flash
 	_bolt[1 - side].modulate.a = 0.0
-	_shine.modulate.a = 0.55 + 0.12 * sin(_t * 1.7) + 0.2 * StageView.gust(now).x + 0.3 * flash
+	_wet.modulate.a = 0.55 + 0.12 * sin(_t * 1.7) + 0.2 * StageView.gust(now).x + 0.3 * flash
 
 
 func _input(event: InputEvent) -> void:
@@ -151,10 +161,21 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_F11:
 		return  # full screen, main.gd's (attack audit #68)
-	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton:
-		_gone = true
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton:  # a finger is a mouse button too
 		get_viewport().set_input_as_handled()
-		Tempest.Sound.play("click")
+		if _pressed >= 0:
+			_leave()
+			return
+		_pressed = int(_t * 60.0)
+		if ResourceLoader.exists(START):
+			Sfx.ui(START)
+		else:
+			Tempest.Sound.play("click")
+
+
+func _leave() -> void:
+	if not _gone:
+		_gone = true
 		start.emit()  # main.gd's transition (a far bolt, the veil draining like rain) takes it to the menu
 
 
@@ -165,38 +186,63 @@ static func touch_only() -> bool:
 	return bool(JavaScriptBridge.eval("window.matchMedia('(pointer: fine)').matches === false"))
 
 
-## A recorded fight: what the game showed of it, piece by piece, in the game's own view px.
+## A recorded fight: what the game showed of it, piece by piece, in the game's own view px and order (tools/art/ui/record_duel.gd _seen()).
 class Duel:
 	extends Node2D
-	var cells: Array = []  # [x, y, w, h, ground x, ground y, view px a texel, scale] in the picture
-	var ticks: Array = []  # [behind the men, the men, before them]: pieces [cell, x, y (x10), scale x, y (x1000), turn (x100), tint]
+	enum Kind { PLAIN, LIT, STRIPE, GLOW, SPENT }  # record_duel.gd's: the material a piece has in the fight
+	const BUBBLE := preload("res://art/shaders/shield_bubble.gdshader")
+	const TWINKLE := preload("res://art/fx/shield_twinkle.png")
+	const RIPPLE := preload("res://art/fx/shield_ripple.png")
+	var cells: Array = []  # [x, y, w, h, ground x, ground y, view px a texel, scale] in the picture; with a ninth, in that sheet of the effects
+	var ticks: Array = []  # [pieces under the shield bubbles, over them, the rest]: pieces [cell, x, y (x10), scale x, y (x1000), turn (x100), tint, kind, its two numbers]
 	var tex: Texture2D
 	var _tints: Array = []
-	var _read := {}  # a pair's path: [its cells, ticks, tints, picture]
-	var _men: Array[Sprite2D] = []
-	var _behind := Node2D.new()
-	var _front := Node2D.new()
-	var _n := 0
+	var _wakes: Array = []
+	var _rules: Array = []
+	var _read := {}  # a pair's path: [its cells, ticks, tints, picture, wakes, rules]
+	var _light: ShaderMaterial = FramePlayer.light_material(StageView.info("causeway").get("light", {}))
+	var _under := Node2D.new()  # a sprite a piece, made as they are first needed
+	var _over := Node2D.new()
+	var _world := Node2D.new()  # world px: the broken ground and the bubbles
+	var _chain: Node2D = null  # this pair's flying chain (ChainView), hung on its man's piece
+	var _moving := MoveFx.new(null)  # it draws the wakes and bursts, as in the fight
+	var _broken: Array = []
 
 	func _init() -> void:
-		var light: Dictionary = StageView.info("causeway").get("light", {})
-		add_child(_behind)
+		_moving.remove_child(_moving.back)
+		_world.draw.connect(_ground)
+		for n: Node2D in [_moving.back, _under, _world, _over, _moving]:
+			add_child(n)
+		for n: Node2D in [_moving.back, _world, _moving]:
+			n.scale = Vector2(2, 2)
 		for k in 2:
-			var m := Sprite2D.new()
-			m.centered = false
-			m.region_enabled = true
-			m.material = FramePlayer.light_material(light)
-			m.texture_filter = TEXTURE_FILTER_LINEAR
-			add_child(m)
-			_men.append(m)
-		add_child(_front)
-		for n: Node2D in [_behind, _front]:
-			n.texture_filter = TEXTURE_FILTER_LINEAR
-			n.draw.connect(_pieces.bind(n))
+			var b := ColorRect.new()
+			var m := ShaderMaterial.new()
+			m.shader = BUBBLE
+			m.set_shader_parameter("twinkle", TWINKLE)
+			m.set_shader_parameter("ripple", RIPPLE)
+			b.material = m
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_world.add_child(b)
 
 	func read(path: String) -> void:
 		var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
-		_read[path] = [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png")]
+		for w: Dictionary in got.wakes:
+			w.points = w.points.map(func(p: Array) -> Vector3: return Vector3(p[0] / 20.0, p[1] / 20.0, p[2]))
+		for c: Array in got.cells:
+			if c.size() > 8:
+				c[8] = load(c[8])  # the game has it already (Effects.sheets)
+		_read[path] = [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png"), got.wakes, got.rules, _hung(got.get("chain", ""))]
+
+	func _hung(who: String) -> Node2D:
+		if who == "":
+			return null
+		var at := "res://art/frames/%s/chain." % who
+		var made: Node2D = load("res://view/chain_view.gd").new(JSON.parse_string(FileAccess.get_file_as_string(at + "json")), load(at + "png"))
+		made.set_light(_light)
+		made.visible = false
+		add_child(made)
+		return made
 
 	func turn(path: String) -> void:
 		var got: Array = _read[path]
@@ -204,34 +250,115 @@ class Duel:
 		ticks = got[1]
 		_tints = got[2]
 		tex = got[3]
+		_wakes = got[4]
+		_rules = got[5]
+		if _chain != null:
+			_chain.visible = false
+		_chain = got[6]
 
 	func show_tick(n: int) -> void:
-		_n = n
-		for k in _men.size():
-			var m := _men[k]
-			m.visible = k < ticks[n][1].size()
-			if not m.visible:
+		if _chain != null:
+			_chain.visible = false
+		_show(_under, ticks[n][0])
+		_show(_over, ticks[n][1])
+		var rest: Dictionary = ticks[n][2]
+		_moving._clock = n
+		_moving._wakes.clear()
+		for w: Array in rest.get("wakes", []):
+			var of: Dictionary = _wakes[w[0]]
+			if _moving.sheets.has(_rules[w[5]].sheet):
+				_moving._wakes[w[0]] = {rule = _rules[w[5]], points = of.points.slice(w[1], w[2]), off = w[3], live = w[4] > 0, side = of.side}
+		_moving._bursts.clear()
+		for b: Array in rest.get("bursts", []):
+			if _moving.sheets.has(_rules[b[0]].sheet):
+				_moving._bursts.append({rule = _rules[b[0]], at = Vector2(b[1], b[2]) / 20.0, side = b[3], age = b[4], colour = Color(b[5]), turn = b[6], over = b[7] > 0})
+				if b[8] >= 0:
+					_moving._bursts[-1].frame = b[8]
+		_moving.queue_redraw()
+		_moving.back.queue_redraw()
+		_broken = rest.get("ground", [])
+		_world.queue_redraw()
+		var bubbles: Array = rest.get("bubbles", [])
+		for k in 2:
+			var c: ColorRect = _world.get_child(k)
+			c.visible = k < bubbles.size() and modulate.a == 1.0  # its glass knows no fading: it waits for the seam's end
+			if c.visible:
+				var b: Array = bubbles[k]
+				c.position = Vector2(b[0], b[1])
+				c.size = Vector2(b[2], b[2])
+				var m := c.material as ShaderMaterial
+				for key: String in b[3]:
+					m.set_shader_parameter(key, b[3][key] if key in ["px", "health"] else int(b[3][key]))
+				m.set_shader_parameter("colour", Vector3(b[4][0], b[4][1], b[4][2]))
+				m.set_shader_parameter("hit_dir", Vector2(b[5][0], b[5][1]))
+
+	func _show(on: Node2D, pieces: Array) -> void:
+		for k in range(on.get_child_count(), pieces.size()):
+			var made := Sprite2D.new()
+			made.centered = false
+			made.region_enabled = true
+			made.texture_filter = TEXTURE_FILTER_LINEAR
+			on.add_child(made)
+		for k in on.get_child_count():
+			var s: Sprite2D = on.get_child(k)
+			s.visible = k < pieces.size()
+			if not s.visible:
 				continue
-			var p: Array = ticks[n][1][k]
+			var p: Array = pieces[k]
 			var c: Array = cells[p[0]]
-			m.texture = tex
-			m.region_rect = Rect2(c[0], c[1], c[2], c[3])
-			m.offset = -Vector2(c[4], c[5])
-			m.transform = _placed(p, c)
-			m.modulate = _tints[p[6]]
-			var light := m.material as ShaderMaterial
-			light.set_shader_parameter("zoom", c[6])
-			light.set_shader_parameter("ground", Vector2(c[0] + c[4], c[1] + c[5]))
-			light.set_shader_parameter("grounded", 1.0 if p[2] == MID.y * 20.0 else 0.0)
-		_behind.queue_redraw()
-		_front.queue_redraw()
+			s.texture = c[8] if c.size() > 8 else tex
+			s.region_rect = Rect2(c[0], c[1], c[2], c[3])
+			s.offset = -Vector2(c[4], c[5])
+			s.transform = Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * c[7], 0.0, Vector2(p[1], p[2]) / 10.0)
+			s.modulate = _tints[p[6]]
+			_dress(s, p, c)
+			if p.size() > 10:
+				_chain.reparent(s, false)
+				_chain.scale = Vector2.ONE / c[7]  # his piece may be smaller than his drawing, whose texels it goes by
+				_chain._row = p[10][0]
+				_chain._ball = Vector2(p[10][1], p[10][2])
+				_chain.visible = true
+				_chain.queue_redraw()
+				_chain._behind.queue_redraw()
 
-	static func _placed(p: Array, c: Array) -> Transform2D:
-		return Transform2D(p[5] / 100.0, Vector2(p[3], p[4]) / 1000.0 * c[7], 0.0, Vector2(p[1], p[2]) / 10.0)
+	## The fight's own material on a piece, one of each kind a sprite, made once.
+	func _dress(s: Sprite2D, p: Array, c: Array) -> void:
+		var kind: int = int(p[7]) if p.size() > 7 else Kind.PLAIN
+		if kind == Kind.PLAIN:
+			s.material = null
+			return
+		if not s.has_meta("kind_%d" % kind):
+			var made := ShaderMaterial.new()
+			match kind:
+				Kind.LIT:
+					made = _light.duplicate()
+				Kind.STRIPE:
+					made = Stripes.lit(_light)
+				Kind.GLOW:
+					made.shader = Aura.EDGE
+				Kind.SPENT:
+					made.shader = Stripes.SPEND
+			s.set_meta("kind_%d" % kind, made)
+		var m: ShaderMaterial = s.get_meta("kind_%d" % kind)
+		s.material = m
+		match kind:
+			Kind.LIT, Kind.STRIPE:
+				m.set_shader_parameter("zoom", c[6])
+				m.set_shader_parameter("ground", Vector2(c[0] + c[4], c[1] + c[5]))
+				m.set_shader_parameter("grounded", p[8])
+				m.set_shader_parameter("sunk", p[9])
+			Kind.GLOW:
+				m.set_shader_parameter("box", Vector4(c[0], c[1], c[2], c[3]))
+				m.set_shader_parameter("px", 1.0 / c[6])
+				m.set_shader_parameter("line", p[8])
+				m.set_shader_parameter("shine", p[9])
+			Kind.SPENT:
+				Stripes.go(m, int(p[8]))
 
-	func _pieces(on: Node2D) -> void:
-		for p: Array in ticks[_n][0 if on == _behind else 2]:
-			var c: Array = cells[p[0]]
-			on.draw_set_transform_matrix(_placed(p, c))
-			on.draw_texture_rect_region(tex, Rect2(-Vector2(c[4], c[5]), Vector2(c[2], c[3])), Rect2(c[0], c[1], c[2], c[3]), _tints[p[6]])
-		on.draw_set_transform_matrix(Transform2D.IDENTITY)
+	func _ground() -> void:
+		for slab: Array in _broken:
+			var points := PackedVector2Array()
+			for k in 4:
+				points.append(Vector2(slab[2][2 * k], slab[2][2 * k + 1]))
+			_world.draw_colored_polygon(points, Color(slab[0]))
+			_world.draw_polyline(points, Color(slab[1]), 0.5)
