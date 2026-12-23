@@ -141,6 +141,47 @@ func _play(players: int, rules: MatchRules, frames: int, each: Callable) -> Fini
 	return show
 
 
+## A blow that was to get it and could not promise it: he bursts at the line instead, inside the view, and nobody is bloody.
+## Without a foe's blow behind it, or after a later one that was not to get it, the KO plays as ever.
+func test_at_the_line() -> void:
+	for how: String in ["blow", "fell", "later"]:
+		var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
+		var sim: Sim = got.sim
+		var fx := Effects.new()
+		add_child_autofree(fx)
+		fx.names = sim.fighter_names
+		fx.stage = sim.stage
+		var show := Finisher.new()
+		show.fx = fx
+		add_child_autofree(show)
+		var step := func(events: Array[Dictionary]) -> void: show.step(events, sim, FightCamera.OFFLINE, func(_k: int) -> PackedInt64Array: return PackedInt64Array(), func(_i: int, node: FramePlayer) -> void: node.set_light({}))
+		Finisher.force = true
+		step.call([got.hit] as Array[Dictionary])
+		assert_true(show._show.is_empty(), "nothing is promised")
+		Finisher.force = false
+		if how == "later":
+			var weak: Dictionary = got.hit.duplicate()
+			while Finisher.rolls(weak, sim):
+				weak.x += 37
+			step.call([weak] as Array[Dictionary])
+		sim.fighters[1].lives = 0
+		sim.fighters[1].out_frame = sim.frame - 1
+		var ko := {type = "ko", player = 1, x = 9000 * SUB, y = 100 * SUB, lives = 0, line = Sim.Line.RIGHT, dx = 900, dy = 0, attacker = -1 if how == "fell" else 0}
+		step.call([ko] as Array[Dictionary])
+		assert_eq([show.has(1), ko.has("cut")], [how == "blow", how == "blow"], how)
+		if how != "blow":
+			continue
+		assert_true(show.stays())
+		for _n in 30:
+			sim.frame += 1
+			step.call([] as Array[Dictionary])
+			show.place(sim)
+		assert_gt(show._show.chunks.size(), 4)
+		assert_true(fx.view.has_point(show.middle()))
+		assert_lt(show._show.chunks.reduce(func(sum: float, c: Dictionary) -> float: return sum + c.at.x - show.middle().x, 0.0), 0.0, "back into the view")
+		assert_eq(show.stained(0), 0.0)
+
+
 ## With others still in the fight it is shown beside it: no stop, no dark, no camera, fewer parts, and at last nothing is left of it but the stains.
 func test_while_others_fight_on() -> void:
 	var team := MatchRules.new()

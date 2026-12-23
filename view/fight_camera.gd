@@ -167,6 +167,8 @@ class Look extends Node:
 ## Where the camera heads: every fighter on show with ROOM round him, no nearer than MAX_ZOOM, inside FRAME.
 func framing(sim: Sim) -> Rect2:
 	var box := Rect2()
+	if show != null and show.stays():
+		return view
 	if show != null and show.close(sim):
 		var size: Vector2 = FRAME.size / FINISH_ZOOM
 		return Rect2((show.middle() - size / 2.0).clamp(span.position, span.end - size), size)
