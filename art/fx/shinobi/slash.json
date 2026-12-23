@@ -4,12 +4,12 @@
   "jab1_back": {
    "file": "jab1_back.png",
    "cell": [
-    68,
+    60,
     69
    ],
    "anchor": [
-    13,
-    95
+    5,
+    94
    ],
    "frames": 10,
    "ticks": 1,
@@ -18,12 +18,12 @@
   "jab2_back": {
    "file": "jab2_back.png",
    "cell": [
-    61,
-    81
+    47,
+    82
    ],
    "anchor": [
-    1,
-    88
+    -12,
+    89
    ],
    "frames": 10,
    "ticks": 1,
@@ -32,12 +32,12 @@
   "utilt_back": {
    "file": "utilt_back.png",
    "cell": [
-    105,
-    104
+    104,
+    103
    ],
    "anchor": [
     48,
-    108
+    107
    ],
    "frames": 10,
    "ticks": 1,
@@ -46,11 +46,11 @@
   "dtilt_back": {
    "file": "dtilt_back.png",
    "cell": [
-    69,
-    35
+    66,
+    36
    ],
    "anchor": [
-    -3,
+    -5,
     34
    ],
    "frames": 10,
@@ -60,12 +60,12 @@
   "dash_attack_back": {
    "file": "dash_attack_back.png",
    "cell": [
-    89,
-    86
+    81,
+    87
    ],
    "anchor": [
-    34,
-    87
+    27,
+    89
    ],
    "frames": 10,
    "ticks": 1,
@@ -74,12 +74,12 @@
   "nair_back": {
    "file": "nair_back.png",
    "cell": [
-    101,
-    98
+    100,
+    95
    ],
    "anchor": [
-    49,
-    95
+    48,
+    94
    ],
    "frames": 16,
    "ticks": 1,
@@ -88,12 +88,12 @@
   "getup_attack_back": {
    "file": "getup_attack_back.png",
    "cell": [
-    77,
+    73,
     49
    ],
    "anchor": [
     53,
-    60
+    59
    ],
    "frames": 10,
    "ticks": 1,

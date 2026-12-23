@@ -144,5 +144,18 @@
  "nb_air_08": [1025, 60],
  "nb_aopen_01": [1439, 268],
  "nb_aopen_02": [304, 420],
- "nb_aopen_03": [359, 156]
+ "nb_aopen_03": [359, 156],
+ "getup_attack_04": [84, 512],
+ "getup_attack_05": [594, 512],
+ "getup_attack_06": [1295, 474],
+ "getup_attack_07": [589, 499],
+ "getup_attack_08": [1285, 517],
+ "getup_attack_09": [653, 538],
+ "getup_attack_10": [1321, 550],
+ "getup_attack_11": [604, 538],
+ "getup_attack_12": [1216, 302],
+ "snare_01": [225, 272],
+ "snare_02": [507, 217],
+ "snare_04": [905, 405],
+ "snare_05": [1200, 305]
 }

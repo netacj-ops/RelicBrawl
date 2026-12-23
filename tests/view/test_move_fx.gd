@@ -251,7 +251,7 @@ func test_a_blow_leaves_a_wake_behind_the_one_it_struck() -> void:
 
 
 func test_a_teleport_leaves_pieces_all_along_his_way() -> void:
-	var s := _setup("shinobi", {"shinobi/uspecial": [{"sheet": "sh_streak", "strew": 44, "from": 12, "to": 28, "ticks": [0, 4, 8, 12, 19], "at": [0, 0]}]})
+	var s := _setup("shinobi", {"shinobi/uspecial": [{"sheet": "sm_dash", "strew": 44, "from": 12, "to": 28, "ticks": [0, 4, 8, 12, 19], "at": [0, 0]}]})
 	var f: Fighter = s[0].fighters[0]
 	for k in 10:
 		_do(f, "uspecial", 12 + k)

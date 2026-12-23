@@ -1,7 +1,7 @@
 """The sickle on its flying chain in the Shinobi's side special, put into art/frames/shinobi/chain.json and chain.png after shinobi.py has
 made them (it calls this): python -B tools/art/atlas/shinobi_specials.py
-As in the clip the owner approved on 23 Dec 2026 (shinobi_build/special_clips2.py): four drawn pieces of the sickle, and the drawn
-shadow X7 bent on the way it really flies, close behind the blade. Places in texels from his ground point."""
+The drawn sickle turns as it flies, the chain ends in the ring on its handle and whips, and only a glint follows its point (the owner,
+23 Dec 2026: "the sickle and the chain are detached, and the sickle looks a little stiff"). Places in texels from his ground point."""
 import json
 import sys
 from pathlib import Path
@@ -9,68 +9,86 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.interpolate import CubicSpline
-from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), "D:/RelicBrawl-work/redesigns/shinobi/clip_programs"]
 import pack  # noqa: E402
 
 GROUND, CANVAS = (360, 400), (760, 460)
-FAR = (302, -95)
-FLIGHT = CubicSpline((0, 3, 6, 9, 11), ((70, -175), (165, -265), (265, -250), (325, -160), FAR))
-FISTS = {1: (-60, -85), 2: (-55, -95), 3: (22, -76), 4: (32, -110), 5: (-40, -52), 6: (-30, -105), 7: (30, -78)}   # his hand in sb_upper
+FAR = (264, -98)
+# Its middle on the way out, over the ground and from the air (flatter: a foe there is often lower), and back along the floor or straight to him.
+OUT, OUT_AIR = (CubicSpline((0, 3, 6, 9, 11), way) for way in (((60, -158), (145, -180), (232, -174), (286, -130), FAR),
+                                                              ((72, -138), (148, -148), (238, -140), (288, -104), (272, -88))))
+SNAP = (0, .4, 1.1, 2.8, 5.0, 7.2, 8.8, 9.8, 10.5, 10.9, 11, 11)       # how far along on each frame: slow, then it snaps out and hangs
+TURN = (120, 100, 55, 10, -20, -34, -24, -4, -14, -2, -10, -5)      # which way its head points, degrees: the blade leads, swings through, trembles
+HOLDS = {"sspecial": ((20, (20, -155)), (22, (92, -118)), (24, (60, -105)), (32, (65, -82)), (37, (70, -72)), (42, (38, -73)), (47, (15, -128))),
+         "throw_air": ((20, (23, -178)), (23, (93, -125)), (35, (35, -148))),
+         "reel": ((0, (78, -108)), (3, (68, -108)), (6, (17, -90)), (8, (-40, -120)), (11, (-25, -80)), (14, (-25, -72)), (16, (-32, -12))),
+         "reel_air": ((0, (60, -130)), (4, (22, -107)), (8, (-35, -85)))}     # his hand on the chain, from which frame
+FISTS = {1: (-60, -85), 2: (-55, -93), 3: (-15, -180), 4: (-24, -180), 5: (-40, -52), 6: (-30, -103), 7: (28, -78)}   # the same in sb_upper
 UPPER = (2, 1, 1, 5, 5, 4, 4)       # ticks of its drawings until the sickle is in his hand again
 RISE = lambda q: float(np.interp(q, (0, 2, 4, 8, 13, 18, 22), (0, 2, 22, 62, 70, 38, 0)))      # his hop in it; the moves file's vy
+TURNS = 24                          # so many drawn turns of the sickle, 15 degrees apart
+RING, ROOT, POINT = (-48, -17), (38, -16), (30, 25)      # on the sickle lying level, from its middle: the ring on its handle, where the blade begins, its point
 
 
-def fly(q):
-    return FLIGHT(min(q, 11))
+def fly(q: int, air: bool = False) -> np.ndarray:
+    """Its middle on frame q of the flight; at full reach it trembles."""
+    q = min(q, 11)
+    return (OUT_AIR if air else OUT)(SNAP[q]) + ((0, 0) if q < 8 else (3 * (-1) ** q, 2 * (-1) ** q))
 
 
-def shrink(im: Image.Image, f: float) -> Image.Image:
-    a = np.asarray(im).astype(float)
-    a[..., :3] *= a[..., 3:] / 255
-    size = (max(1, round(im.width * f)), max(1, round(im.height * f)))
-    g = np.dstack([np.asarray(Image.fromarray(a[..., i].astype("float32")).resize(size, Image.BOX)) for i in range(4)])
-    g[..., :3] /= np.maximum(g[..., 3:], 2) / 255
-    g[..., 3] = (g[..., 3] > 127) * 255
-    out = Image.fromarray(g.clip(0, 255).astype("uint8"))
-    return out.crop(out.getbbox())
+def turned(deg: float) -> int:
+    return round(deg / 360 * TURNS) % TURNS
 
 
-def pieces() -> list[tuple[Image.Image, tuple]]:
-    """The sickle turned four ways, and where its middle lies from the end of the chain."""
+def spun(p, deg: float) -> np.ndarray:
+    r = np.radians(deg)
+    return np.array([p[0] * np.cos(r) + p[1] * np.sin(r), p[1] * np.cos(r) - p[0] * np.sin(r)])
+
+
+def on_it(p, deg: float) -> np.ndarray:
+    """Where a place on the sickle lies from its middle, as it is drawn: in one of its turns."""
+    return spun(p, turned(deg) * 360 / TURNS)
+
+
+def pieces() -> list[Image.Image]:
+    """The drawn sickle turned all round before it is brought to size, so its px stay clean; its middle is the picture's."""
     import mc
-    a, b = (shrink(mc.man(n)[0], 0.235) for n in ("p_fang_01", "p_fang_03"))
-    return [(a, (a.width / 2 - 6, 0)), (b, (0, 0)), (a.transpose(Image.FLIP_LEFT_RIGHT), (6 - a.width / 2, 0)), (b.transpose(Image.FLIP_TOP_BOTTOM), (0, 0))]
+    im = mc.man("p_fang_01")[0].convert("RGBA")
+    im = im.crop(im.getbbox())
+    side = 2 * int(np.hypot(*im.size) / 2 + 9)
+    n = 2 * round(side * 0.235 / 2)
+    big = Image.new("RGBA", (side, side))
+    big.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    out = []
+    for k in range(TURNS):
+        a = np.asarray(big.rotate(k * 360 / TURNS, Image.NEAREST)).astype(float)
+        a[..., :3] *= a[..., 3:] / 255
+        g = np.dstack([np.asarray(Image.fromarray(a[..., i].astype("float32")).resize((n, n), Image.BOX)) for i in range(4)])
+        g[..., :3] /= np.maximum(g[..., 3:], 2) / 255
+        g[..., 3] = (g[..., 3] > 127) * 255
+        out.append(Image.fromarray(g.clip(0, 255).astype("uint8")))
+    return out
 
 
-X7 = np.asarray(Image.open("C:/RelicBrawl-work2/fx_raw/X7_wake.png").convert("RGB")).astype(float)
-X7 = np.dstack([np.minimum(X7, np.maximum(X7[..., 0], X7[..., 2])[..., None]), X7[..., 1] - np.maximum(X7[..., 0], X7[..., 2]) < 40])
-MIDS, HALF = (138, 365, 543, 688), (105, 95, 65, 48)      # its four strips
-
-
-def wake(q: float, off=(0, 0), life=5.5, end=11) -> Image.Image | None:
-    a, b = max(0, q - life), min(q, end)
-    if b - a < 0.4:
+def glint(way: list, big: int = 2) -> Image.Image | None:
+    """What the blade's point leaves for three frames: a thin line of light that breaks up into grains of shadow. `way`: (middle, degrees) a frame."""
+    if len(way) < 2:
         return None
-    way = np.array([fly(v) + off for v in np.linspace(a, b, 160)])
-    far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(way, axis=0).T))])
-    far = far[-1] - far
-    gap = (26, 8, 30, 8)[int(q) // 2 % 4] if q < 9 else 26 if q <= end else 0       # it begins behind the blade
-    if far[0] < gap + 45:
-        return None
-    i = 0 if q <= 6 else 1 if q <= 9 else 2 if q <= end else 3
-    ys, xs = np.mgrid[0:CANVAS[1], 0:CANVAS[0]] + 0.5
-    at = np.stack([xs - GROUND[0], ys - GROUND[1]], -1)
-    d, k = cKDTree(way).query(at)
-    t = np.gradient(way, axis=0)[k]
-    o = at - way[k]
-    side = np.sign(t[..., 0] * o[..., 1] - t[..., 1] * o[..., 0]) * d
-    px, py = 1190 - (far[k] - gap) / (far[0] - gap) * 1080, MIDS[i] + side / 0.2
-    ok = (d < 24) & (np.abs(py - MIDS[i]) < HALF[i]) & (k > 0) & (far[k] > gap)
-    v = X7[py.clip(0, 767).astype(int), px.clip(0, 1375).astype(int)]
-    return Image.fromarray(np.dstack([v[..., :3], v[..., 3] * ok * 255]).astype("uint8"))
+    out = np.zeros((CANVAS[1], CANVAS[0], 4), np.uint8)
+    grain = np.random.default_rng(7).random((CANVAS[1] // big + 1, CANVAS[0] // big + 1))
+    for t in np.linspace(0, len(way) - 1, 220):
+        i = min(int(t), len(way) - 2)
+        at, deg = (np.array(way[i][n]) + (np.array(way[i + 1][n]) - way[i][n]) * (t - i) for n in (0, 1))
+        old = 1 - t / (len(way) - 1)
+        x, y = at + spun(POINT, float(deg)) + GROUND
+        x, y = int(x) // big, int(y + old * 6) // big
+        for dx, dy in ((0, 0),) if old < .3 else ((0, 0), (1, 1), (-1, 2)):
+            if 0 <= x + dx < CANVAS[0] // big and 0 <= y + dy < CANVAS[1] // big and grain[y + dy, x + dx] > old * 1.1 - .2:
+                tone = (232, 228, 240, 220) if old < .25 else (152, 143, 166, 170) if old < .6 else (112, 102, 128, 120)
+                out[(y + dy) * big:(y + dy + 1) * big, (x + dx) * big:(x + dx + 1) * big] = tone
+    return Image.fromarray(out)
 
 
 def arc(t: float, a, b, h: float) -> np.ndarray:
@@ -116,44 +134,61 @@ def main() -> None:
         page = page.crop((0, 0, page.width, c["own_from"]))
         c["trails"] = [t for t in c["trails"] if len(t) < 7]
     fangs = pieces()
-    ends = [np.array([-x, -y]) for _, (x, y) in fangs]
     images: list = []
 
-    def row(hand, at, k, bow=(0, 0), im=None, foe=0) -> list:
-        """`at`: the sickle's middle."""
-        trail = -1
+    def row(hand, at, deg, bow=(0, 0), way=(), foe=0, wave=0.0, phase=0.0) -> list:
+        """`at`: the sickle's middle, `deg`: where its head points. The chain ends in the ring on its handle; `wave`: how far a wave on it swings out."""
+        trail, im = -1, glint(list(way))
         if im is not None and im.getbbox():
             images.append(im)
             trail = len(c["trails"]) + len(images) - 1
-        return [round(float(v), 1) for v in (*hand, *(np.array(at, float) + ends[k % 4]), *bow)] + [0, trail, k % 4, foe]
+        return [round(float(v), 1) for v in (*hand, *(np.array(at, float) + on_it(RING, deg)), *bow)] + [0, trail, turned(deg), foe, round(wave, 1), round(phase % 1, 2)]
 
-    def throw(off, length: int, back: bool) -> list:
+    def held(move: str, t: int) -> tuple:
+        return [p for w, p in HOLDS[move] if w <= t][-1]
+
+    def throw(move: str, length: int, back: int, home) -> list:
+        """Out in 12 frames, slack and whipping, tight at full reach; it touched nobody: `back` frames home, `home`(u) its middle and turn there."""
+        way = [(fly(q, move == "throw_air"), TURN[q]) for q in range(12)] + [home((q + 1) / back) for q in range(back)]
         rows: list = [0] * length
-        off = np.array(off)
-        for q in range(12):
-            rows[20 + q] = row(np.array((80, -118) if q > 1 else (55, -150)) + off, fly(q) + off, q // 2 if q < 9 else 0, (0, -18 * (1 - q / 10)), wake(q, off))
-        for q in range(19 if back else 0):      # it touched nobody: along the floor to him and up into his hand
-            ts, vs = (0, 3, 6, 12, 15, 19), (FAR, (335, -22), (325, -20), (190, -20), (110, -70), (45, -125))
-            hand = ((70, -80), (70, -70), (38, -72), (25, -85))[min(q // 5, 3)]
-            rows[32 + q] = row(hand, [np.interp(q, ts, [v[n] for v in vs]) for n in (0, 1)], 0 if q < 13 else q // 2, (0, 14), wake(q + 11) if 0 < q < 5 else None)
-        for q in range(0 if back else 9):       # in the air straight back to him
-            rows[32 + q] = row((80, -110), arc(q / 9, np.array(FAR) + off, (75, -120), -8), q // 2, (0, 10))
+        for q, (at, deg) in enumerate(way):
+            loose = max(0, 1 - q / 8) if q < 12 else .35
+            rows[20 + q] = row(held(move, 20 + q), at, deg, (0, 16 * loose), way[max(0, q - 3):q + 1], 0, 14 * loose if q < 12 else 7, q * .23)
+        return rows
+
+    def floor(u: float) -> tuple:       # it tumbles down, is dragged along the floor and flies up into his open hand
+        x, y, deg = (float(np.interp(u, (0, .25, .5, .8, 1), v)) for v in ((264, 262, 180, 85, 20), (-98, -34, -30, -62, -160), (-5, -355, -368, -400, -270)))
+        return np.array([x, y]), deg
+
+    def straight(u: float) -> tuple:
+        return arc(u, (272, -92), (45, -178), 6), -10 - 280 * u
+
+    def hung(move: str, length: int) -> list:
+        """The blade sits behind the foe's shoulder, the handle points at him who pulls; each new pull shakes it."""
+        rows = []
+        for q in range(length):
+            since = q - [w for w, _ in HOLDS[move] if w <= q][-1]
+            shake = (12, -8, 4)[since] if since < 3 else 0
+            rows.append(row(held(move, q), (-14, -118 + shake / 3), shake - 6, (0, 0), (), 1, (9, 5, 2)[since] if since < 3 else 0, since * .3))
         return rows
 
     def home(first: int, n: int, a, h: float, rise) -> list:
-        """The uppercut, from its drawing `first`: the sickle comes round over him into his hand."""
+        """The uppercut, from its drawing `first`: the sickle comes round over him, turning, into his hand."""
         drawn = [k for k, t in enumerate(UPPER[first - 1:], first) for _ in range(t)]
-        return [row(FISTS[k], arc((q - 1) / n, a, (40, -125), h) + (0, rise(q)), q // 2, (-10, 20)) for q, k in enumerate(drawn)]
+        way = [(arc((q - 1) / n, a, (30, -165), h) + (0, rise(q)), -6 + 456 * min(1, q / n)) for q in range(len(drawn))]
+        return [row(FISTS[k], *way[q], (-10, 14), way[max(0, q - 3):q + 1], 0, 6, q * .2) for q, k in enumerate(drawn)]
 
-    pull = ((0, (78, -110)), (3, (70, -110)), (6, (20, -90)), (8, (-40, -118)), (11, (-25, -80)), (14, (-25, -70)), (16, (0, -65)))
-    c["anims"]["sspecial"] = throw((0, 0), 66, True)
-    c["anims"]["reel"] = [row([p for w, p in pull if w <= q][-1], (-28, -95), 0, foe=1) for q in range(18)] + home(1, 21, (75, -110), 150, RISE) + [0] * 18
-    c["anims"]["throw_air"] = throw((10, -10), 56, False)
-    c["anims"]["reel_air"] = [row(((65, -130), (25, -105), (-35, -80), (-35, -80))[min(q // 4, 3)], (-28, -95), 0, foe=1) for q in range(14)] \
-        + home(4, 18, (75, -120), 120, lambda q: 0.0) + [0] * 18
+    c["anims"]["sspecial"] = throw("sspecial", 66, 19, floor)
+    c["anims"]["reel"] = hung("reel", 18) + home(1, 21, (75, -110), 130, RISE) + [0] * 18
+    c["anims"]["throw_air"] = throw("throw_air", 56, 6, straight)
+    c["anims"]["reel_air"] = hung("reel_air", 14) + home(4, 18, (75, -120), 100, lambda q: 0.0) + [0] * 18
+    # he holds one right under him: the chain straight down from his fists to that one's chest, the ball bound on it, jerked to either side
+    fists = [f for n, *f in c["snared"] for _ in range(n)]
+    c["anims"]["snare"] = [[*fists[q], 0, -120, 12 * (-1) ** (q // 4) if 8 <= q < 20 else 0, 0, 0, -1, -1, 1] for q in range(27)] + [0] * 31
     whirl(c, page, images)
     boxes = [im.getbbox() for im in images]
-    parts = [f for f, _ in fangs] + [im.crop(b) for im, b in zip(images, boxes)]
+    cuts = [f.getbbox() for f in fangs]
+    parts = [f.crop(b) for f, b in zip(fangs, cuts)] + [im.crop(b) for im, b in zip(images, boxes)]
     x, y, high, where = 0, page.height + 2, 0, {}
     for p in sorted(range(len(parts)), key=lambda i: -parts[i].height):
         if x + parts[p].width > page.width:
@@ -166,8 +201,9 @@ def main() -> None:
     for p, r in where.items():
         new.paste(parts[p], (r[0], r[1]))
     new.save(out / "chain.png")
-    c["pieces"] = [where[k] + [round(v, 1) for v in fangs[k][1]] for k in range(4)]
-    c["trails"] += [where[4 + k] + [(b[0] - im.info.get("at", GROUND)[0]) * im.info.get("big", 1), (b[1] - im.info.get("at", GROUND)[1]) * im.info.get("big", 1),
+    c["pieces"] = [where[k] + [round(float(v), 1) for v in np.array([(b[0] + b[2] - fangs[k].width) / 2, (b[1] + b[3] - fangs[k].height) / 2]) - on_it(RING, k * 360 / TURNS)]
+                   for k, b in enumerate(cuts)]
+    c["trails"] += [where[TURNS + k] + [(b[0] - im.info.get("at", GROUND)[0]) * im.info.get("big", 1), (b[1] - im.info.get("at", GROUND)[1]) * im.info.get("big", 1),
                     im.info.get("big", 1)] for k, (b, im) in enumerate(zip(boxes, images))]
     c["own_from"] = page.height
     (out / "chain.json").write_text("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in c.items()) + "\n}\n", encoding="utf-8")

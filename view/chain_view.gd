@@ -6,7 +6,7 @@ extends Node2D
 ## FramePlayer.body, so it is in his texels, turns and fades with him. View only: the blow is the move's own hitbox.
 
 const STEPS := 48  # pieces the line is measured in
-enum { HAND_X, HAND_Y, BALL_X, BALL_Y, BOW_X, BOW_Y, BEHIND, TRAIL, PIECE, ON_FOE }  # PIECE: of "pieces" at the end instead of the ball; ON_FOE: 1, the end is that far from the foe he holds
+enum { HAND_X, HAND_Y, BALL_X, BALL_Y, BOW_X, BOW_Y, BEHIND, TRAIL, PIECE, ON_FOE, WAVE, PHASE }  # WAVE: how far a wave on the chain swings out, texels, PHASE: where it is, 0 to 1; PIECE: of "pieces" at the end instead of the ball; ON_FOE: 1, the end is that far from the foe he holds
 
 var _d: Dictionary
 var _tex: Texture2D
@@ -86,11 +86,14 @@ func _lay(on: Node2D, back: bool) -> void:
 		return
 	var hand := Vector2(_row[HAND_X], _row[HAND_Y])
 	var bow := Vector2(_row[BOW_X], _row[BOW_Y])
+	var wave: float = float(_row[WAVE]) if _row.size() > PHASE else 0.0
+	var side := (_ball - hand).normalized().orthogonal()
 	var line := PackedVector2Array()
 	var far := PackedFloat32Array([0.0])
 	for i in STEPS + 1:
 		var u := float(i) / STEPS
-		line.append(hand + (_ball - hand) * u + bow * 4.0 * u * (1.0 - u))
+		line.append(hand + (_ball - hand) * u + bow * 4.0 * u * (1.0 - u)
+				+ (side * wave * sin(PI * u) * sin(TAU * (1.5 * u - float(_row[PHASE]))) if wave > 0.0 else Vector2.ZERO))
 		if i > 0:
 			far.append(far[-1] + line[i].distance_to(line[i - 1]))
 	var piece: int = int(_row[PIECE]) if _row.size() > PIECE else -1

@@ -43,8 +43,8 @@ TILE = 0.4432                   # view px a texel, as the Warchief's
 
 # Which part of him keeps its place: the rear foot (left out), "hood" its front edge (walk, run), "box" the middle of the drawing (rolling, lying),
 # "air" the middle of the drawing AIR texels over the ground point.
-BY = {**{m: "air" for m in ("nair", "uair", "dair", *(a + b for a in ("fair", "bair") for b in ("", "_up", "_down")))}, **{m: "air" for m in ("nb_air", "nb_aopen", "sb_air", "sb_apull", "ub_acall", "ub_melt", "ub_out", "ub_fall", "db_air")}, "sb_upper": "body", "dash_attack": "body", "grab_dash": "body", "walk": "hood", "run": "hood", "tumble": "air", "air_dodge": "air", "hurt_air": "air", "hurt_spike": "air", "ko": "air", "thrown": "air",
-      "stepped_air": "air", "footstool": "air", "lying": "box", "turn": "box", "getup": "box", "roll_f": "box", "roll_b": "box", "tech": "box", "grabbed": "air", "grabbed_hit": "air"}
+BY = {**{m: "air" for m in ("nair", "uair", "dair", *(a + b for a in ("fair", "bair") for b in ("", "_up", "_down")))}, **{m: "air" for m in ("nb_air", "nb_aopen", "sb_air", "sb_apull", "ub_acall", "ub_melt", "ub_out", "ub_fall", "db_air", "snare_hold")}, "sb_upper": "body", "dash_attack": "body", "grab_dash": "body", "walk": "hood", "run": "hood", "tumble": "air", "air_dodge": "air", "hurt_air": "air", "hurt_spike": "air", "ko": "air", "thrown": "air",
+      "stepped_air": "air", "footstool": "air", "lying": "box", "turn": "box", "getup": "box", "roll_f": "box", "roll_b": "box", "tech": "box", "ledge_roll": "box", "grabbed": "air", "grabbed_hit": "air"}
 AIR = 104
 HOOD = 88                       # raw px the hood's front edge is ahead of the ground point in the walk and run
 # A calm breath, as in the clip shinobi_idle_calm.mp4
@@ -61,7 +61,7 @@ HOODS = {"dash_start_01_05_n": 75, "dash_attack_06_07_08_n": 76, "dash_attack_09
          "nb_q1_n": 88, "nb_q2_n": 88, "nb_q3_n": 88, "rx2_n": 109, "nb_q5_n2": 92, "nb_q6_n": 96, "nb_sb_q7_n": 83, "sb_q8_n": 74, "sb_q9_n2": 87, "sb_q10_n": 87, "sb_r1_n": 92,
          "ub_call_01_02_03": 113, "ub_call_04_acall_01_02": 114, "ub_acall_03_out_01_02": 109, "ub_melt_01_02": 113, "ub_melt_03_04": 103, "ub_melt_05_06": 110,
          "ub_out_03_04_05": 104, "ub_out_06_fall_01": 124, "ub_fall_02_03": 115, "ub_land_01_02_throw_11": 113, "ub_land_03_04_throw_12": 104,
-         "tumble_fix_n": 125, "sb_miss_01": 100, "rx_n": 124, "sb_air_06": 98, "sb_apull_01": 108, "nb_aopen_02": 116,
+         "tumble_fix_n": 125, "snare_01_05": 71, "sb_miss_01": 100, "rx_n": 124, "sb_air_06": 98, "sb_apull_01": 108, "nb_aopen_02": 116,
          "jump_01_02_03_n": 98, "jump_02_03_04_05_n": 85, "jump_06_07_back_n": 71, "land_dj_mix3_n": 71, "double_jump_01_05_n2": 75, "double_jump_01_05_n": 78,
          "jumpsquat_land_n": 66, "fall_01_06_n": 74, "jsq_land_fall_fix_n": 72}
 # The middle of the hood in the raw row, read by eye: it is what holds still in the jumps; in the air at its height in the stand.
@@ -72,7 +72,6 @@ HEAD = {"double_jump_01": 288, "double_jump_02": 640, "double_jump_03": 1167, "d
          "land_03": 304, "land_04": 765}
 # Repairs of single drawings, in the raw row's pixels: ["wipe", corner points], ["chain", from, to, how far it sags], ["ball", place], ["floor"]: the floor line drawn under him.
 REPAIR = {
-    "hurt_light_01": [["wipe", (10, 115), (50, 115), (62, 185), (60, 215), (10, 215)]],
     "grab_11": [["wipe", (958, 100), (1400, 100), (1400, 710), (985, 710), (985, 500), (968, 430), (958, 400)]],
     "uair_06": [["wipe", (392, 95), (720, 95), (720, 215), (470, 215), (392, 140)]],
     "uair_07": [["wipe", (1394, 95), (1700, 95), (1700, 250), (1394, 250)]],
@@ -82,7 +81,8 @@ REPAIR = {
     "dtilt_05": [["wipe", (1030, 385), (1092, 385), (1092, 450), (1030, 450)], ["chain", (1008, 408), (1094, 418), 10]],
     "nair_land_01": [["wipe", (775, 462), (1000, 448), (1012, 440), (1012, 490), (775, 490)]],
     "double_jump_03": [["wipe", (905, 165), (985, 165), (985, 255), (905, 255)], ["ball", (948, 212)]],
-    "lose_07": [["wipe", (1000, 322), (1024, 322), (1030, 345), (1018, 362), (1000, 350)]],
+    "lose_06": [["wipe", [612, 281], [632, 281], [633, 295], [624, 309], [612, 301]], ["wipe", [647, 298], [659, 298], [659, 312], [643, 312]], ["wipe", [487, 420], [542, 412], [553, 424], [503, 474], [487, 474]]],
+    "lose_07": [["wipe", [1139, 355], [1157, 355], [1157, 367], [1140, 370]], ["wipe", [1147, 382], [1164, 380], [1164, 394], [1147, 394]], ["wipe", [949, 399], [1000, 391], [1001, 415], [960, 427], [949, 421]]],
     "ko_01": [["wipe", (985, 380), (1036, 380), (1034, 400), (1000, 414), (985, 410)]],
     "dash_attack_13": [["wipe", (908, 484), (928, 484), (928, 499), (908, 499)]],
     "dash_attack_14": [["wipe", (1409, 484), (1430, 484), (1430, 500), (1409, 500)]],
@@ -105,12 +105,15 @@ NAMES = {"win": ["victory"], "hurt_light": ["hit"], "pummel": ["grab_pummel"], "
          "grab_reel": ["grab_pull"]}
 PLATE, VEST = 118, 62           # brightest channel, middle value, of his steel and vest in the stand
 # The aimed air attacks: one wind-up and one way home, three casts between them.
+# He holds one right under him: two heavy pulls, he coils, he rips him up. The drawings change on the blows of the moves file.
+SNARE = [("snare_01", 8), ("snare_02", 4), ("snare_01", 4), ("snare_02", 4), ("snare_04", 6), ("snare_05", 2)]
 SCENES = {       # his specials, from the clips' parts (pack.py joins them); the ticks are the clips'
     "nspecial": ["nb_start", *[f"nb_whirl[{k // 2 + 1}:{k // 2 + 1}]" for k in range(24)], *["nb_whirl"] * 4, "nb_open"], "nspecial_air": ["nb_air"] * 5 + ["nb_aopen", "fall[1:2]"],
     "knockdown": ["lying[1:2]"], "down_wait": ["lying[2:3]"],
     "sspecial": ["sb_throw", *["sb_throw[9:9]"] * 3, "sb_miss"], "reel": ["sb_pull", "sb_upper"],
-    "throw_air": ["sb_air", *["sb_air[6:6]"] * 2, "fall"], "reel_air": ["sb_apull", "sb_upper[4:11]"],
+    "throw_air": ["sb_air", *["sb_air[6:6]"] * 3, "sb_apull[3:3]", "fall[1:3]"], "reel_air": ["sb_apull[1:3]", "sb_apull[3:3]", "sb_upper[4:11]"],
     "uspecial": ["ub_call", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"], "uspecial_air": ["ub_acall", "ub_acall[3:3]", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"],
+    "snare": ["snare_hold", "ub_melt", *["ub_melt[6:6]"] * 8, "ub_out"],
     "dspecial": ["db_throw"], "toss_air": ["db_air"]}
 JOIN = {a + s: [f"{a}_wind", f"{a}_{m}", f"{a}_home"] for a in ("fair", "bair") for s, m in (("", "mid"), ("_up", "up"), ("_down", "down"))}
 # The moves whose drawings end at the far fist (shinobi_hands.json: where that is in the raw row): there the free end is laid from the ball's column of MOTIONS.md,
@@ -121,8 +124,20 @@ OFF = {"floor": [5, 4, 3, 1.5], "out": [4, 2.8, 1.7, 0.8]}
 MIRROR = ("turn_06",)
 PINS = {"getup_roll_f": {"len": 35}, "getup_roll_b": {"len": 35}, "ledge_roll": {"len": 45}}   # as long as the sim's
 STEPS = {"walk": 3.7, "run": 10.0}   # view px of ground a drawing
-FIRST = ["idle", "walk", "run", "turn", "dash", "jump", "double_jump", "fall", "land", "crouch", "shield"]
-LATER = r"p_|win$|lose$|ko$|jab_rush$"  # loose pieces and specials: not in this build yet; jab_rush 06 is to be redrawn; turn: its rows need their sizes and 06 is drawn mirrored; win, lose and ko are kept below
+# Packed first, so that the drawings a match needs at once and those of one move lie together on few sheets.
+FIRST = ["idle", "walk", "run", "turn", "dash", "jump", "double_jump", "fall", "land", "crouch", "shield", "uspecial", "uspecial_air", "snare", "nspecial", "nspecial_air",
+         "sspecial", "throw_air", "reel", "reel_air", "dspecial", "toss_air", "jab1", "jab2", "jab3", "ftilt", "utilt", "dtilt", "dash_attack", "fsmash", "fsmash_charge", "usmash", "usmash_charge",
+         "dsmash", "dsmash_charge", "nair", "fair", "fair_up", "fair_down", "bair", "bair_up", "bair_down", "uair", "dair", "grab", "getup_attack"]
+PARTS = r"(nb|sb|ub|db)_|snare_hold$"   # only joined into his specials: not in the game's files by themselves
+# The sickle's point (62 texels behind and 201 over his ground point in ledge_hang_01) hooked over the stage's corner; from frame `until` on he is on the stage (pack.py, corner).
+HOOK = [round((62 + 12) * TILE, 1), round((201 + 1) * TILE, 1)]
+CORNER = {"ledge_hang": HOOK, "ledge_climb": [*HOOK, 12], "ledge_roll": [*HOOK, 8], "ledge_jump": [*HOOK, 6], "ledge_attack": [*HOOK, 4]}
+# How far a drawing is moved so that the point stays where it is while he pulls, then his body goes on up over the edge: texels.
+MOVED = {("ledge_hang", 2): (0, -4), ("ledge_climb", 1): (-9, -23), ("ledge_climb", 2): (-32, -92), ("ledge_climb", 3): (-59, -167), ("ledge_roll", 1): (-9, -23), ("ledge_roll", 2): (-32, -92),
+         ("ledge_jump", 1): (-9, -23), ("ledge_jump", 2): (-32, -92), ("ledge_attack", 1): (-38, 4)}
+LEDGE_ROLL = [("ledge_climb_01", 4), ("ledge_climb_02", 4), ("ledge_roll_01", 5), ("ledge_roll_02", 5), ("ledge_roll_03", 5), ("ledge_roll_04", 5), ("roll_f_05", 3), ("roll_f_06", 3),
+              ("ledge_climb_06", 4), ("ledge_climb_07", 4), ("ledge_climb_08", 3)]
+LATER = r"p_|ub_fall$|ub_land$|win$|lose$|ko$|jab_rush$"  # loose pieces and specials: not in this build yet; jab_rush 06 is to be redrawn; turn: its rows need their sizes and 06 is drawn mirrored; win, lose and ko are kept below
 KEEP = ("win", "lose", "ko")
 
 # One game move beside the clip's clock: (game frame, clip tick) pairs, even between them; the clip holds two turns of the charge, the game as many
@@ -290,7 +305,7 @@ def placed(name: str, turned: int = 0, by: str = "") -> Image.Image:
         kept.write_bytes(pickle.dumps(put(name, row, turned, by)))
     wm.HW[row] = usual
     out = deepen(pickle.loads(kept.read_bytes()))
-    if name in ("lose_06", "lose_07"):
+    if name in ("lose_05b", "lose_06", "lose_07"):
         laid_down(out)
     return out
 
@@ -460,6 +475,7 @@ def phase(t: int) -> float:
 
 COMET = FX / "B2_comet_arc_b.png"   # six stages of the ball's trail, drawn flying right, two a line; the ball's own place is the round it is open for
 EYES = [(616, 134), (1275, 134), (616, 370), (1275, 370), (616, 615), (1275, 615)]
+TOP, LOW_END = 160, 80              # texels over and under the canvas the trail may reach: the upward smash throws the ball that high, the down airs that low
 LINES = [(0, 262), (262, 490), (490, 768)]
 
 
@@ -482,7 +498,7 @@ def comet(way: list, frame: int, reach: int = 215, floor: bool = False) -> Image
     far = far[-24] - far                                    # texels behind the ball
     a = QUIET if quiet else LOW if floor else COMETS
     (x0, y0), (x1, y1) = ((line + GROUND).min(0) - 60).astype(int), ((line + GROUND).max(0) + 60).astype(int)
-    x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, CANVAS[0]), min(y1, CANVAS[1])
+    x0, y0, x1, y1 = max(x0, 0), max(y0, -TOP), min(x1, CANVAS[0]), min(y1, CANVAS[1] + LOW_END)
     x0, y0, x1, y1 = x0 // 2 * 2, y0 // 2 * 2, x1 // 2 * 2, y1 // 2 * 2
     ys, xs = np.mgrid[y0 * 2:y1 * 2, x0 * 2:x1 * 2] / 2.0 + 0.25
     dots = np.full(xs.shape, -1)
@@ -507,8 +523,8 @@ def comet(way: list, frame: int, reach: int = 215, floor: bool = False) -> Image
     v = v.reshape((y1 - y0) // 2, 4, (x1 - x0) // 2, 4, 4).transpose(0, 2, 1, 3, 4).reshape((y1 - y0) // 2, (x1 - x0) // 2, 16, 4)
     on = v[..., 3].sum(-1) >= 8
     out = np.dstack([v[..., :3].sum(-2) / np.maximum(v[..., 3].sum(-1), 1)[..., None], on * 255 * (0.5 if quiet else 0.92)])
-    im = Image.new("RGBA", (CANVAS[0] // 2, CANVAS[1] // 2))
-    im.paste(Image.fromarray(out.round().clip(0, 255).astype(np.uint8), "RGBA"), (x0 // 2, y0 // 2))
+    im = Image.new("RGBA", (CANVAS[0] // 2, (CANVAS[1] + TOP + LOW_END) // 2))
+    im.paste(Image.fromarray(out.round().clip(0, 255).astype(np.uint8), "RGBA"), (x0 // 2, (y0 + TOP) // 2))
     return im if im.getbbox() else None
 
 
@@ -562,12 +578,17 @@ def main() -> None:
 
     def write(move: str, loop: bool, parts: list[tuple[Image.Image, float]]) -> None:
         for i, (im, _) in enumerate(parts, 1):
+            if (move, i) in MOVED:
+                on = np.asarray(im)[..., 3] > 0
+                im = im.transform(im.size, Image.AFFINE, (1, 0, -MOVED[move, i][0], 0, 1, -MOVED[move, i][1]))
+                assert (np.asarray(im)[..., 3] > 0).sum() == on.sum(), f"{move} {i} is moved off the canvas"
             im.save(cut / f"{move}_{i:02d}.png")
         lines.append(f"{move}: {'loop' if loop else 'once'} " + " ".join(f"d*{n:g}" for _, n in parts))
 
     # --- his moves without a flying ball ---
     alias = dict(wm.al)
-    held, says = ticks(), balls()
+    held, says = {**ticks(), "snare_hold": SNARE, "ledge_roll": LEDGE_ROLL}, balls()
+    held["lose"] = [p for d, n in held["lose"] for p in ([("lose_05b", 5), (d, n - 5)] if d == "lose_06" else [(d, n)])]     # a drawing between, from his heels to his hands
     chain: dict = {"anims": {}, "release": {}}
     for move, three in JOIN.items():
         held[move + "!"] = [d for part in three for d in held[part]]
@@ -585,7 +606,7 @@ def main() -> None:
                 turned ^= how == "180"
             if src in wm.mc.G:
                 try:
-                    parts.append([placed(src, turned, BY.get(move, "")), n, name, says.get(name, ("palm", 0, False))])
+                    parts.append([placed(src, turned, BY.get(name[:-3] if move == "ledge_roll" else move, "")), n, name, says.get(name, ("palm", 0, False))])
                     continue
                 except ValueError as e:
                     print(f"NOT CUT: {e}")
@@ -604,7 +625,9 @@ def main() -> None:
         if gaps:
             print(f"{move}: held longer for {' '.join(gaps)}")
         write(move, move in LOOPS, [p[:2] for p in parts])
-        if any("fist" in p[0].info for p in parts):
+        if move == "snare_hold":        # shinobi_specials.py lays that chain
+            chain["snared"] = [[p[1], *(round(v, 1) for v in p[0].info["fist"])] for p in parts]
+        elif any("fist" in p[0].info for p in parts):
             chain["anims"][NAMES.get(move, [move])[0]] = flight(parts, -1 if move == "grab_pivot" else 1, int(move.startswith("bair")), BY.get(move) != "air", move == "dash_attack", move in ("nb_whirl", "nb_air"))
 
     # --- the forward tilt and the smashes: the clips' men, hands and ball ---
@@ -674,7 +697,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     page.save(out / "chain.png")
     rects = [[x, y, *im.size] for im, (_, x, y) in zip(pieces, spots)]
-    chain.update(links=rects[:45], balls=rects[45:49], trails=[[*r, b[0] * 2 - GROUND[0], b[1] * 2 - GROUND[1]] for r, b in zip(rects[49:], boxes)],
+    chain.update(links=rects[:45], balls=rects[45:49], trails=[[*r, b[0] * 2 - GROUND[0], b[1] * 2 - TOP - GROUND[1]] for r, b in zip(rects[49:], boxes)],
                  pitch=round(float(c["PITCH"] * T), 3), cap=round(c["CAP"] * T, 2))
     for row, k, dx, dy in moved:
         e = [*chain["trails"][k][:4], chain["trails"][k][4] + dx, chain["trails"][k][5] + dy]
@@ -686,12 +709,18 @@ def main() -> None:
 
     (OUT / "moves.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     recipe = {"fighter": "shinobi", "first": FIRST, "cut": str(cut), "moves": str(OUT / "moves.txt"), "ground": GROUND, "detail": 1, "height": TILE, "names": NAMES,
-              "stand_in": STAND_IN, "scenes": SCENES, "loops": LOOPS, "steps": STEPS, "pins": PINS, "art_source": "Drawn by an image model (docs/ai_assets.md), cut, placed and packed by tools/art/atlas/shinobi.py"}
+              "stand_in": STAND_IN, "scenes": SCENES, "loops": LOOPS, "steps": STEPS, "pins": PINS, "corner": CORNER, "art_source": "Drawn by an image model (docs/ai_assets.md), cut, placed and packed by tools/art/atlas/shinobi.py"}
     (OUT / "recipe.json").write_text(json.dumps(recipe), encoding="utf-8")
     print("left out, too few drawings:", ", ".join(short))
     pack.main(OUT / "recipe.json")
     import shinobi_specials
     shinobi_specials.main()
+    for file, key in ((out / "chain.json", "anims"), (out / "shinobi.json", "anims")):
+        d = json.loads(file.read_text(encoding="utf-8"))
+        kept = {k: v for k, v in d[key].items() if not re.match(PARTS, k)}
+        d.pop("snared", None)
+        head = {k: v for k, v in d.items() if k != key}
+        file.write_text(json.dumps(head, ensure_ascii=False)[:-1] + ', "anims": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in kept.items()) + "\n}}\n", encoding="utf-8")
 
 
 def look(move: str) -> None:

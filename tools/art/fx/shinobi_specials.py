@@ -1,7 +1,6 @@
 """What the Shinobi's specials show in the air, from the drawings the owner approved in the clips of 23 Dec 2026 (shinobi_build/special_clips3.py
 and ub_118.py), into art/fx/move/: python -B tools/art/fx/shinobi_specials.py  (after move/cut.py; needs what shinobi_pfx.py needs)
-sh_pot: the bomb turned eight ways, three sparks on its fuse each; sh_blast; sh_streak: the four stages of a piece of the teleport's shadow,
-its front end the anchor; sh_return; sh_wind: the gust that goes up with his blows (A8); px_burst: the clods and grit that pixelfx's
+sh_pot: the bomb turned eight ways, three sparks on its fuse each; sh_blast; sh_return; sh_wind: the gust that goes up with his blows (A8); px_burst: the clods and grit that pixelfx's
 explosions/dirt-explosion throws up, in his colours, without its cloud, ring and hole."""
 import json
 import os
@@ -67,17 +66,6 @@ def lay(cells, ax, ay):
     return out, w // 2, h // 2
 
 
-def soft(a):
-    """The drawn cloud was cut flat below: its own upper part, upside down, lies under it (ub_118.py)."""
-    im = Image.fromarray(a)
-    w, h = im.size
-    t = im.crop((0, 0, w, round(h * .62))).transpose(Image.FLIP_TOP_BOTTOM)
-    o = Image.new("RGBA", (w + round(w * .07), h + round(h * .38)))
-    o.paste(t, (0, h - round(h * .24)), t)
-    o.paste(im, (w * 7 // 100, 0), im)
-    return np.asarray(o)
-
-
 def pots():
     key = np.array([197, 88, 172])
     body = cutout(POT, (110, 280, 245, 460), key)
@@ -103,10 +91,6 @@ def main():
     blast = [shrink(cutout(RAW + "X8_bomb_burst.png", b), big) for b in ((0, 0, 195, 768), (205, 0, 500, 768), (515, 0, 925, 768), (955, 0, 1376, 768))]
     cells, x, y = lay(few(blast + [shrink(cutout(RAW + "X0a_melt_c.png", (688, 384, 1376, 768)), .4 * ART)], 10), .5, .5)
     fx["sh_blast"] = sheet("sh_blast", cells, x, y)
-    streak = [soft(shrink(cutout(RAW + n + ".png", b), f * ART)) for n, f, b in
-              (("X0a_melt_d", .19, (0, 0, 1376, 206)), ("X0a_melt_d", .19, (0, 208, 1376, 392)), ("X0a_melt_c", .3, (0, 384, 688, 768)))]
-    cells, x, y = lay(few([np.array(c) for c in streak] + [shrink(cutout(RAW + "X0a_melt_c.png", (688, 384, 1376, 768)), .3 * ART)], 10), 1, .5)
-    fx["sh_streak"] = sheet("sh_streak", cells, x, y)
     row = np.asarray(Image.open(RAW + "X0b_return.png").convert("RGB")).astype(int)
     parts, n = nd.label(nd.binary_dilation((row[..., 1] - np.maximum(row[..., 0], row[..., 2]) < 40).any(0), iterations=6))
     at = [o[0] for o in nd.find_objects(parts)]

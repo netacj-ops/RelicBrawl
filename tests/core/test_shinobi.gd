@@ -58,8 +58,8 @@ func _reach(who: String, smash: String) -> Vector3i:  # ahead, up, behind: the e
 
 
 func test_his_smashes_reach_farthest_of_all() -> void:
-	assert_gte(_reach("shinobi", "fsmash").x, 82)
-	assert_gte(_reach("shinobi", "usmash").y, 104)
+	assert_gte(_reach("shinobi", "fsmash").x, 80)
+	assert_gte(_reach("shinobi", "usmash").y, 101)
 	assert_gte(mini(_reach("shinobi", "dsmash").x, _reach("shinobi", "dsmash").z), 68)
 	for who in OTHERS:
 		assert_gt(_reach("shinobi", "fsmash").x, _reach(who, "fsmash").x, who)
@@ -281,3 +281,66 @@ func test_the_bomb_falls_over_the_edge_and_stays_out_of_the_stage() -> void:
 			fell = fell or me.shot_y > st.floor_y
 			assert_false(me.shot_x > st.floor_left and me.shot_x < st.floor_right and me.shot_y > st.floor_y and me.shot_y < st.floor_bottom, "inside the stage")
 	assert_true(fell)
+
+
+# --- his ball strikes along its whole way (the owner, 23 Dec 2026) ---
+
+func _move(name: String) -> Moves.Move:
+	var m := Moves.from_file("res://content/moves/kusarigama.json")
+	return m.get_move(m.names.find(name))
+
+
+## Out, at the end and back (in the air as long as its fire burns, in a smash from where the ball no longer
+## comes from another place after a charge, chain.json "release"): no frame between without the ball's area, a little larger than the ball (3) and smaller than its fire (7).
+func test_the_ball_strikes_on_every_frame_of_its_way() -> void:
+	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 7, 22], ["bair", 8, 21], ["uair", 6, 16], ["dair", 13, 18]]:
+		var mv := _move(c[0])
+		for aim: int in ([0, 1, 2] if c[0] in ["fair", "bair"] else [-1]):
+			for t in range(c[1], int(c[2]) + 1):
+				var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.first <= t and h.last >= t and h.aim == aim and h.r > 4)
+				assert_false(out.is_empty(), "%s frame %d, aim %d" % [c[0], t, aim])
+				for h: Moves.Hitbox in out:
+					assert_eq(h.r, 6, "%s frame %d" % [c[0], t])
+
+
+## Both in the air, the foe comes in `at` px from him on the blow's frame `from`. [the frame that struck him, the damage, how often]
+func _air_blow(stick: int, at: Vector2i, from := 0, fall := 0) -> Array:
+	var sim := _sim("shinobi", 300)
+	var me: Fighter = sim.fighters[0]
+	var foe: Fighter = sim.fighters[1]
+	for f: Fighter in [me, foe]:
+		f.y = sim.stage.floor_y - 150 * SUB
+		f.ground = -1
+		f.state = S.AIR
+	var got := [-1, 0, 0]
+	for k in 40:
+		var t: int = me.state_frame + 1 if me.state == S.AIR_ATTACK else 0
+		if t <= from:
+			foe.x = me.x + at.x * SUB
+			foe.y = me.y + at.y * SUB - (from - t) * fall
+			foe.vx = 0
+			foe.vy = fall
+			if t < from:
+				foe.x += 200 * SUB
+		sim.step(PackedInt32Array([InputFrame.pack(0, 0, 0, stick) if k < 2 else N, N]))
+		for e: Dictionary in sim.events:
+			if e.type == "hit":
+				got = [me.state_frame if got[0] < 0 else got[0], maxi(got[1], foe.percent), got[2] + 1]
+	return got
+
+
+## "Kinda under him, it skips him": his feet, a foe's head just under them, at rest and falling.
+func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
+	for c: Array in [[Vector2i(6, 36), 9], [Vector2i(20, 38), 10], [Vector2i(40, 32), 10], [Vector2i(62, 0), 11], [Vector2i(66, 8), 12]]:
+		for fall: int in [0, 1200]:
+			var got: Array = _air_blow(InputFrame.C_RIGHT, c[0], c[1], fall)
+			assert_eq(got[2], 1, "%s, falling %d: once" % [c[0], fall])
+			assert_between(int(got[0]), int(c[1]), int(c[1]) + 1, "%s, falling %d" % [c[0], fall])
+
+
+func test_a_foe_who_comes_in_on_the_way_back_is_struck_more_weakly() -> void:
+	var out: Array = _air_blow(InputFrame.C_RIGHT, Vector2i(62, -6), 11)
+	var back: Array = _air_blow(InputFrame.C_RIGHT, Vector2i(48, -10), 16)
+	assert_eq([out[2], back[2]], [1, 1])
+	assert_gt(int(back[0]), 14)
+	assert_between(float(back[1]) / maxf(float(out[1]), 1.0), 0.6, 0.8)

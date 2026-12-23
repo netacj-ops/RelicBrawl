@@ -74,3 +74,22 @@ func test_the_foe_he_pulls_in_is_drawn_where_he_is() -> void:
 	g.partner = 1
 	assert_true(game._carried(1, g).is_empty())
 	assert_eq(game._anim(1, g)[0], "held")
+
+
+## His up special was once another one: nothing of it is left; the step's drawings lie on few sheets.
+func test_his_up_special_has_only_the_shadow_step() -> void:
+	var game := _game()
+	var man: FramePlayer = game.frames[0]
+	for anim: String in man.anims:
+		assert_false(anim.left(3) in ["nb_", "sb_", "ub_", "db_"] or anim == "snare_hold", anim + " is a loose piece")
+	for anim: String in ["uspecial", "uspecial_air"]:
+		var sheets := {}
+		for r: Array in man.anims[anim].rects:
+			sheets[int(r[0])] = true
+		assert_lte(sheets.size(), 2, anim)
+	var f: Fighter = game.sim.fighters[0]
+	for on_floor: bool in [true, false]:
+		f.ground = 0 if on_floor else -1
+		f._start_special(Moves.NAMES.size() + 2)
+		assert_eq(game._anim(0, f)[0], "uspecial" if on_floor else "uspecial_air")
+	assert_false(man.chain._d.anims.has("uspecial"), "no chain flies in it")

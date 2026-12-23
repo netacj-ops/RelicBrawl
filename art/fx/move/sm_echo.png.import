@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmg6s7gwjerv"
-path="res://.godot/imported/sh_smoulder.png-eb7f84263f0b070d03683a40fe618852.ctex"
+uid="uid://bqslojoliensb"
+path="res://.godot/imported/sm_echo.png-dca26be8b8b5b3bbdcc2e6a8515f251d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/move/sh_smoulder.png"
-dest_files=["res://.godot/imported/sh_smoulder.png-eb7f84263f0b070d03683a40fe618852.ctex"]
+source_file="res://art/fx/move/sm_echo.png"
+dest_files=["res://.godot/imported/sm_echo.png-dca26be8b8b5b3bbdcc2e6a8515f251d.ctex"]
 
 [params]
 

@@ -7,10 +7,7 @@ extends GutTest
 const GAP := 5  # hitfit.py's GAP
 ## "fighter move hitbox id" centres allowed off the art, each with the owner's word. The Knight's landing
 ## strikes 25 px to both sides of him with the dust and the broken floor (his clip of 22 Dec: "6 % beside him").
-## The Shinobi's are single frames where one end of a blow lies a few px past the blade; his get-up blow to the front comes while
-## the sickle is still drawn behind him: to be redrawn or moved in his next update.
-## His thrown sickle catches 14 px below the blade, 28 in the air: it flies over the head of a man who stands.
-const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi jab1 0", "shinobi utilt 0", "shinobi dash_attack 0", "shinobi usmash 1", "shinobi getup_attack 0", "shinobi getup_attack 1", "shinobi sspecial 0", "shinobi throw_air 0"]
+const ALLOWED: PackedStringArray = ["knight crash 0"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
 ## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.
@@ -233,6 +230,8 @@ func _on_chain(chain: Dictionary, anim: String, f: int, p: Vector2, gap: float) 
 	var hand := Vector2(row[ChainView.HAND_X], row[ChainView.HAND_Y])
 	var ball := Vector2(row[ChainView.BALL_X], row[ChainView.BALL_Y])
 	var bow := Vector2(row[ChainView.BOW_X], row[ChainView.BOW_Y])
+	if row.size() > ChainView.PIECE and int(row[ChainView.PIECE]) >= 0 and _on_piece(chain, row, p, gap):
+		return true
 	if p.distance_to(ball) <= gap + float(chain.balls[0][2]) / 2.0:
 		return true
 	for i in ChainView.STEPS + 1:
@@ -245,6 +244,55 @@ func _on_chain(chain: Dictionary, anim: String, f: int, p: Vector2, gap: float) 
 	var size: float = float(t[6]) if t.size() > 6 else 2.0
 	return _any_near(_image("res://art/frames/shinobi/chain.png"), Rect2i(int(t[0]), int(t[1]), int(t[2]), int(t[3])),
 			(p - Vector2(t[4], t[5])) / size, gap / size)
+
+
+## Within `gap` texels of the sickle at the chain's end, as ChainView._put lays it.
+func _on_piece(chain: Dictionary, row: Array, p: Vector2, gap: float) -> bool:
+	var q: Array = chain.pieces[int(row[ChainView.PIECE])]
+	var corner := Vector2(row[ChainView.BALL_X], row[ChainView.BALL_Y]) + Vector2(q[4], q[5]) - Vector2(q[2], q[3]) / 2.0
+	return _any_near(_image("res://art/frames/shinobi/chain.png"), Rect2i(int(q[0]), int(q[1]), int(q[2]), int(q[3])), p - corner, gap)
+
+
+## The owner, 23 Dec 2026: "the sickle and the chain are detached". On every frame the chain ends on the sickle it draws and begins at
+## the drawn body, within 1 px of the game (4.5 texels).
+func test_the_chain_holds_the_sickle_and_his_hand_holds_the_chain() -> void:
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/shinobi/shinobi.json"))
+	var chain: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/shinobi/chain.json"))
+	var seen := 0
+	for move: String in ["sspecial", "throw_air", "reel", "reel_air"]:
+		var e: Dictionary = man.anims[move]
+		for f in chain.anims[move].size():
+			if not chain.anims[move][f] is Array:
+				continue
+			var row: Array = chain.anims[move][f]
+			assert_true(_on_piece(chain, row, Vector2(row[ChainView.BALL_X], row[ChainView.BALL_Y]), 4.5), "%s frame %d: the ring" % [move, f])
+			var r: Array = e.rects[FramePlayer.frame_at(e, f)]
+			assert_true(_any_near(_image("res://art/frames/shinobi/%s" % man.sheets[int(r[0])]), Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])),
+					Vector2(row[ChainView.HAND_X] - r[5], row[ChainView.HAND_Y] - r[6]), 4.5), "%s frame %d: his hand" % [move, f])
+			seen += 1
+	assert_gt(seen, 100)
+
+
+## The owner, 23 Dec 2026: "he grabs the ledge in the wrong area". Every fighter's hang is drawn with something of him (hand, blade) within
+## 3 px of the stage's corner, where the game draws him (view/main.gd _at_corner()).
+func test_every_fighter_hangs_on_the_corner() -> void:
+	for fighter in Sim.fighter_list():
+		var dir := "res://art/frames/%s/" % fighter
+		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + fighter + ".json"))
+		var e: Dictionary = man.anims.ledge_hang
+		var from := Vector2(Fighter.HANG_X, -Fighter.HANG_Y) * 2.0 / Fighter.SUB  # the corner from his ground point, art px
+		if e.has("corner"):
+			from = -Vector2(e.corner[0], e.corner[1])
+		for k in int(e.frames):
+			if man.has("sheets"):
+				var r: Array = e.rects[k]
+				assert_true(_any_near(_image(dir + str(man.sheets[int(r[0])])), Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])),
+						from / float(man.zoom) - Vector2(r[5], r[6]), 6.0 / float(man.zoom)), "%s, drawing %d" % [fighter, k + 1])
+			else:
+				var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
+				var cols := int(man.get("cols", 1 << 30))
+				assert_true(_any_near(_image(dir + str(e.png)), Rect2i(Vector2i(k % cols, k / cols) * cell, cell),
+						from + Vector2(man.anchor[0], man.anchor[1]), 6.0), "%s, drawing %d" % [fighter, k + 1])
 
 
 ## A pixel with any alpha within `gap` of c (from the corner of `area`), inside `area` of the image; every `step`th pixel is looked at.
