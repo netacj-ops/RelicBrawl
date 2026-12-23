@@ -207,6 +207,36 @@ func test_attack_cuts_the_vault_short_and_the_air_has_its_kick() -> void:
 	assert_eq(g.move, _id(sim, "airkick"))
 
 
+## His down air at a foe in the air, his feet `dy` under the monk's: the hit event, and the way he flies.
+func _dair(dy: int) -> Array:
+	var sim := _sim(200, 206)
+	for f: Fighter in sim.fighters:
+		f.ground = -1
+		f.state = S.AIR
+	sim.fighters[0].y -= 100 * SUB
+	sim.fighters[0]._start_attack(Moves.id_of("dair"), 1)
+	for k in 30:
+		sim.fighters[1].x = sim.fighters[0].x + 6 * SUB
+		sim.fighters[1].y = sim.fighters[0].y + dy * SUB
+		var hits := _of(_step(sim), "hit")
+		if not hits.is_empty():
+			_step(sim, N, 20)
+			return [hits[0], sim.fighters[1].kb_angle]
+	return []
+
+
+## Only the staff's lower tip spikes; the shaft above it knocks away. Where both touch, the tip wins.
+func test_the_tip_of_his_staff_spikes() -> void:
+	for dy: int in [30, 0]:
+		var tip := _dair(dy)
+		assert_true(tip.size() == 2 and (tip[0].tags as PackedStringArray).has("meteor"), "tip, %d" % dy)
+		assert_eq(tip[1], 27000)  # straight down
+	var shaft := _dair(-14)
+	assert_eq(shaft.size(), 2)
+	assert_false((shaft[0].tags as PackedStringArray).has("meteor"))
+	assert_between(int(shaft[1]), 1, 17999)  # up and away
+
+
 ## The staff turns over his head and lifts him: about two and a half bodies, then he sinks slowly while Special is held.
 func test_the_staff_lifts_him() -> void:
 	var rise := []
