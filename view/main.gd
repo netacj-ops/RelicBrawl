@@ -294,6 +294,7 @@ func _ready() -> void:
 	add_child(effects)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
+	hud.raised = _raised
 	hud.lens_of = lens_of
 	add_child(hud)
 	add_child(panel)
@@ -1807,6 +1808,14 @@ func _shown_pos(i: int) -> Vector2:
 	return (Vector2(f.x, f.y) + (Vector2(net.session.ease_offset(i)) if net != null and net.session != null else Vector2.ZERO)) / float(Fighter.SUB)
 
 
+## Hud.raised: on top of his staff (a taunt marked "tall") the Shaolin is drawn at twice his height, and his name goes up with him.
+func _raised(i: int) -> float:
+	var drawn: FramePlayer = frames[i]
+	if sim.fighters[i].state != S.TAUNT or not drawn.visible or not drawn.anims.get("taunt", {}).has("tall"):
+		return 0.0
+	return maxf(-drawn.body.offset.y * drawn.body.scale.y / VIEW_SCALE - Fighter.HEIGHT_PX, 0.0)
+
+
 ## Hud.LENS: fighter i's drawing as it shows now, for his lens while he is off screen: [texture, region, offset, scale
 ## (x under 0: he faces left), material, modulate]; [] while he is not drawn or the paper doll shows: the HUD keeps his arrow.
 func lens_of(i: int) -> Array:
@@ -1951,10 +1960,7 @@ const ALTS := {
 	"gladiator": {"from": ["5e3227"], "oxblood": ["903636"], "indigo": ["373b61"], "olive": ["42421e"]},
 	"ronin": {"from": ["4d382e", "74513e", "785c45"], "oxblood": ["75242a", "9f3d37", "a9453d"],
 		"indigo": ["363a5f", "515682", "595e8c"], "olive": ["515126", "72723a", "808047"]},
-	"knight": {"from": ["8e816e", "998d78", "a59983", "b1a58e", "bdb199", "c4b8a1", "ccc0a9", "dbd1b9", "eae2c9"],
-		"oxblood": ["4f1a20", "621f25", "75242a", "802a2d", "8c3030", "953633", "9f3d37", "ab4740", "b8524a"],
-		"indigo": ["2b2f50", "303457", "363a5f", "3e4269", "474b74", "505480", "595e8c", "616797", "6a70a2"],
-		"olive": ["40401f", "484822", "515126", "5a5a2a", "63632f", "6a6a34", "72723a", "7f7f43", "8c8c4c"]},
+	"knight": {"hues": Vector2(18, 60) / 360.0, "tones": Vector3(0.105, 0.42, 1.01), "from": [], "oxblood": ["c95951"], "indigo": ["747ab1"], "olive": ["999953"]},  # his surcoat, the only warm light thing on him
 	"chief": {"hues": Vector2(22, 46) / 360.0, "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["cccc68"]},  # his buckskin, by hue: each times how bright it is drawn
 	"huscarl": {"hues": Vector2(45, 160) / 360.0, "tones": Vector3(0.05, 0.07, 0.36), "lift": 2.2, "from": [], "oxblood": ["ff5a50"], "indigo": ["7f8cff"], "olive": ["b4e070"]},  # his cloak, a green near black: lifted, or no ramp shows on it
 	"monk": {"hues": Vector2(9, 37) / 360.0, "tones": Vector3(0.62, 0.12, 0.95), "from": [], "oxblood": ["d9544b"], "indigo": ["8088cc"], "olive": ["b4b858"]},  # his robe: fuller of colour than his skin
@@ -2264,12 +2270,7 @@ func _baked(i: int) -> Boxes:
 ## shows. Read off the node, so the boxes are the ones of the picture on screen and _anim()'s memory is not touched.
 func _shown(i: int) -> Array:
 	var drawn: FramePlayer = frames[i]
-	if not drawn.visible or drawn.texture == null:
-		return []
-	var anim: Variant = drawn._strips.find_key(drawn.texture)
-	if anim == null:
-		return []
-	return [anim, int(drawn.region_rect.position.y / drawn._cell.y) * drawn._cols + int(drawn.region_rect.position.x / drawn._cell.x)]
+	return drawn.shown if drawn.visible else []
 
 
 ## The baked body (outlines, a colour a part), blade (white, the hilt ringed) and in-between blades (orange) of the

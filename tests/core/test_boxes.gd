@@ -10,11 +10,10 @@ func _tiny() -> Dictionary:
 			{"hurt": [[1, -30, 2, -50, 0], [3, -10, 1, -30, 1]], "box": [-13, -64, 16, 2], "blade": [10, -40, 60, -42], "sweep": [[10, -40, 50, -70]]}]}}}
 
 
-## The fighters drawn on strips. shortcut: tools/art/boxes/bake.py reads no packed sheets (the Warchief) and finds one blade,
-## not two axes; only the F1 picture reads these files, so teach it when the sim starts to.
+## The fighters with baked boxes. shortcut: tools/art/boxes/bake.py bakes from small strips (the Knight's are in its strips/)
+## and finds one blade, not the Warchief's two axes; only the F1 picture reads these files, so teach it when the sim starts to.
 func _baked() -> Array:
-	return Array(Sim.fighter_list()).filter(func(who: String) -> bool: return not JSON.parse_string(
-		FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who])).has("sheets"))
+	return ["gladiator", "knight", "ronin"]
 
 
 func test_every_fighter_has_a_boxes_file_that_loads() -> void:

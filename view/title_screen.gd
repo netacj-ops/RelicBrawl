@@ -29,8 +29,8 @@ var _from := 0  # the frame it began on
 
 ## The fight behind the logo (the owner: "this should be animated where they are fighting in the backround", then
 ## "record a real cpu fight to use"): real CPU matches recorded by tools/art/ui/record_duel.gd and cut out by pack_duel.py,
-## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. Only the pair
-## on the bridge is loaded, and of it only the drawings it shows.
+## played back here on the bridge at the card's size, one pair after the other, fading out and in at the seam. Every pair is
+## read under the loading page: one read at the seam froze the rain for a third of a second in a browser.
 const PAIRS: PackedStringArray = ["chief_huscarl", "monk_knight"]
 const DIR := "res://art/ui/title/"
 const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/stage.gd), set on the bridge's middle
@@ -76,7 +76,9 @@ func _init() -> void:
 	_duel.scale = Vector2(SIZE, SIZE)
 	_duel.position = Vector2(480, DECK) - MID * 2.0 * SIZE
 	add_child(_duel)
-	_next()  # now, under the loading page
+	for pair in PAIRS:
+		_duel.read(DIR + pair)
+	_next()
 	add_child(_rain)  # over the fighters, under the logo and PRESS START
 	var column := VBoxContainer.new()
 	column.position = Vector2(0, 62)
@@ -116,11 +118,11 @@ func _ready() -> void:
 	Music.follow("title", null, 0)  # the title theme from the first frame (view/music.gd)
 
 
-## The next pair comes on; the one before it is let go of.
+## The next pair comes on.
 func _next() -> void:
 	_pair = (_pair + 1) % PAIRS.size()
 	_from = int(_t * 60.0)
-	_duel.read(DIR + PAIRS[_pair])
+	_duel.turn(DIR + PAIRS[_pair])
 
 
 func _process(delta: float) -> void:
@@ -170,6 +172,7 @@ class Duel:
 	var ticks: Array = []  # [behind the men, the men, before them]: pieces [cell, x, y (x10), scale x, y (x1000), turn (x100), tint]
 	var tex: Texture2D
 	var _tints: Array = []
+	var _read := {}  # a pair's path: [its cells, ticks, tints, picture]
 	var _men: Array[Sprite2D] = []
 	var _behind := Node2D.new()
 	var _front := Node2D.new()
@@ -193,10 +196,14 @@ class Duel:
 
 	func read(path: String) -> void:
 		var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
-		cells = got.cells
-		ticks = got.ticks
-		_tints = got.tints.map(func(hex: String) -> Color: return Color(hex))
-		tex = load(path + ".png")
+		_read[path] = [got.cells, got.ticks, got.tints.map(func(hex: String) -> Color: return Color(hex)), load(path + ".png")]
+
+	func turn(path: String) -> void:
+		var got: Array = _read[path]
+		cells = got[0]
+		ticks = got[1]
+		_tints = got[2]
+		tex = got[3]
 
 	func show_tick(n: int) -> void:
 		_n = n

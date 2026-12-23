@@ -35,10 +35,11 @@ func test_a_wrong_sized_strip_is_dropped_when_first_shown() -> void:
 	FramePlayer._cache.erase("ronin")  # the next test reads him afresh
 
 
-## #1: the title reads no fighter's sheets, only the small picture of the pair on its bridge, and both pairs come round.
-func test_the_title_loads_one_pairs_picture_at_a_time() -> void:
+## #1: the title reads no fighter's sheets, only the small pictures of its pairs, and both come round.
+func test_the_title_reads_only_its_pairs_and_all_before_the_first() -> void:
 	FramePlayer._cache.clear()
 	var title: TitleScreen = autofree(TitleScreen.new())
+	assert_eq(title._duel._read.size(), TitleScreen.PAIRS.size(), "every pair is read before the first shows: no freeze at the seam")
 	for k in TitleScreen.PAIRS.size() + 1:
 		var pair: String = TitleScreen.PAIRS[k % TitleScreen.PAIRS.size()]
 		assert_eq(title._duel.tex.resource_path, TitleScreen.DIR + pair + ".png")

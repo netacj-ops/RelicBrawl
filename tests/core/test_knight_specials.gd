@@ -492,7 +492,7 @@ func test_when_the_point_finishes() -> void:
 		gut.p("the point, %s at %d: finishes from %d %%" % [c[0], c[1], from])
 		assert_gte(from, 80, "%s at %d" % c)
 		if c[0] == "huscarl" and c[1] == 350:
-			assert_between(from, 95, 125)
+			assert_between(from, 125, 150)  # 105 before the wider kill lines, 135 since; the owner accepted later kills
 
 
 func test_the_thrust_beside_the_stage_sinks_slowly_once_and_takes_the_edge() -> void:

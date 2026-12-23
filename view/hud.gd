@@ -98,6 +98,7 @@ var game_age := -1  # sim frames since the final KO, once the win stands (main.g
 var corner := ""  # online: the room's code (a debug build adds ping and rollback), top right
 var world := Transform2D(0.0, Vector2(WORLD_SCALE, WORLD_SCALE), 0.0, Vector2.ZERO)  # world px to view px: the camera's (main.gd)
 var shown := Callable()  # func(i) -> where fighter i is drawn, world px (main.gd: eased online); unset: his sim position
+var raised := Callable()  # func(i) -> world px his drawing stands over a man's height: his tag goes up with it (main.gd _raised); unset: 0
 var shake := Vector2.ZERO  # the screen shake in view px that `world` carries (main.gd _look): the arrows leave it out
 var lens_of := Callable()  # func(i) -> [texture, region, offset, scale, material, modulate]: fighter i's drawing now (main.gd lens_of); unset or []: his arrow
 var wins := PackedInt32Array()  # a set's wins per seat, with teams per team (the match flow sets it); empty: no dots
@@ -858,7 +859,7 @@ func tag_tip(i: int) -> Vector2:
 	var feet: Vector2 = shown.call(i) if shown.is_valid() else Vector2(f.x, f.y) / float(Fighter.SUB)
 	if not lifted and not on_screen(f):  # his arrow instead
 		return Vector2.INF
-	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0)))
+	var head: Vector2 = world * (feet - Vector2(0, Fighter.HEIGHT_PX + (respawn_lift(f) if lifted else 0.0) + (raised.call(i) if raised.is_valid() else 0.0)))
 	if f.state == Fighter.State.STUCK:  # he is in the floor to his thighs (carry.json)
 		head.y += 20.0 * world.y.y
 	return Vector2(head.x, maxf(head.y - TAG_LIFT, 22.0))
