@@ -305,10 +305,13 @@ func _land(stage: Stage, g: int) -> void:
 		kb_speed = 0
 		var had: int = hit_mask & HIT_PLAYERS  # whom the fall struck, the landing leaves alone
 		var was: int = state_frame - _now().drop_first
+		var by: int = move
+		var body: int = hit_mask & LANDED
 		_start_special(_now().on_land)
 		hit_mask |= had
 		if _now().bounce > 0:
-			_bounce_off(was)
+			hit_mask |= body
+			_bounce_off(was, by)
 		return
 	if state == State.SPECIAL and (_now().landing_lag == 0 or state_frame < _now().throw_at):
 		kb_speed = 0  # it goes on, on the ground
