@@ -48,15 +48,6 @@ func _id(sim: Sim, who: String) -> int:
 	return sim.fighters[0]._moves.names.find(who)
 
 
-## Until he is in move `who`, at most `most` steps.
-func _until(sim: Sim, who: String, input := N, most := 60) -> bool:
-	for k in most:
-		if sim.fighters[0].move == _id(sim, who):
-			return true
-		_step(sim, input)
-	return sim.fighters[0].move == _id(sim, who)
-
-
 func test_his_file_is_good() -> void:
 	var m := Moves.from_file("res://content/moves/tomahawks.json")
 	assert_eq(m.errors, PackedStringArray())
@@ -122,42 +113,116 @@ func test_the_axe_on_a_shield_and_against_a_blow() -> void:
 	assert_gt(met, 0, "a tilt at the right moment knocks it down")
 
 
-## The run goes on to the touch by itself; the touch lands 1 %, earns the coup and slips past.
-func test_the_touch_earns_the_coup() -> void:
-	var sim := _sim(150, 290)
-	var seen := _step(sim, _in(SP, 127), 1)
-	assert_true(_until(sim, "touch"))
-	seen = _step(sim, N, 45)
-	assert_eq(_of(seen, "coup").size(), 1)
-	assert_eq(sim.fighters[1].percent, 1260)
-	assert_gt(sim.fighters[0].coup, 300)
-	assert_gt(sim.fighters[0].x, sim.fighters[1].x, "he is past them")
-	sim = _sim(150, 290)
-	_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD))
-	for k in 80:
-		_step(sim, N, 1, _in(InputFrame.SHIELD))
-	assert_eq(sim.fighters[0].coup, 0, "not off a shield")
+## Until he can act again after his side special, at most 200 steps: [steps, events].
+func _side(sim: Sim, other := N) -> Array:
+	var seen := _step(sim, _in(SP, 127), 1, other)
+	var n := 1
+	while sim.fighters[0].state == S.SPECIAL and n < 200:
+		seen.append_array(_step(sim, N, 1, other))
+		n += 1
+	return [n - 1, seen]
 
 
-func test_the_runs_other_endings_and_the_edge() -> void:
-	for c: Array in [[InputFrame.ATTACK, "chop"], [InputFrame.SHIELD, "stop"], [InputFrame.GRAB, "touch"]]:
-		var sim := _sim(150, 420)
-		_step(sim, _in(SP, 127), 1)
-		_step(sim, N, 14)
-		_step(sim, _in(c[0]), 1)
-		assert_eq(sim.fighters[0].move, _id(sim, c[1]), c[1])
+func _in_the_air(sim: Sim, up: int, i := 0) -> void:
+	var f: Fighter = sim.fighters[i]
+	f.y -= up * SUB
+	f.ground = -1
+	f.state = S.AIR
+
+
+## The wind ball on the floor: at most half of a usual floor (300 px), then the whole get-up; it never leaves the floor.
+func test_the_roll_goes_its_way_and_he_gets_up() -> void:
+	var sim := _sim(100, 420)
+	var ran: Array = _side(sim)
+	assert_eq(ran[0], 57 + 35, "open until he stands")
+	assert_almost_eq((sim.fighters[0].x - 100 * SUB) / SUB, 145, 2)
+	assert_eq(sim.fighters[0].coup, 0, "nobody met")
 	var edge := _sim(360, 100)
-	_step(edge, _in(SP, 127), 1)
-	_step(edge, N, 80)
-	assert_eq(edge.fighters[0].ground, 0, "he does not run off")
-	var air := _sim(150, 420)
-	air.fighters[0].y -= 90 * SUB
-	air.fighters[0].ground = -1
-	air.fighters[0].state = S.AIR
-	var from: int = air.fighters[0].x
-	_step(air, _in(SP, 127), 1)
-	assert_true(_until(air, "touch", N, 20))
-	assert_almost_eq((air.fighters[0].x - from) / SUB, 45, 4)
+	_side(edge)
+	assert_eq(edge.fighters[0].ground, 0, "he does not roll off")
+
+
+func test_a_roll_strikes_once_and_a_shield_throws_him_back() -> void:
+	var sim := _sim(120, 200)
+	var ran: Array = _side(sim)
+	var hits := _of(ran[1], "hit")
+	assert_eq(hits.size(), 1)
+	assert_eq(int(hits[0].damage) * 100 / 126, 11000)
+	assert_eq(_of(ran[1], "coup").size(), 1, "it earns the coup")
+	assert_true(ran[0] < 57 + 35, "a hit pays: he is up sooner")
+	sim = _sim(120, 200)
+	_step(sim, N, 10, _in(InputFrame.SHIELD))
+	assert_eq(_of(_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD)), "hit").size(), 0)
+	assert_true(_met(sim, "recoil"))
+	var at: int = sim.fighters[0].x
+	var open := 0
+	while sim.fighters[0].state == S.SPECIAL and open < 90:
+		_step(sim, N, 1, _in(InputFrame.SHIELD))
+		open += 1
+	assert_lt(sim.fighters[0].x, at, "back from the shield")
+	assert_eq(sim.fighters[0].coup, 0, "not off a shield")
+	assert_gt(open, 40, "and open long enough to be punished")
+
+
+## Until he is in move `who` with the other one's shield up.
+func _met(sim: Sim, who: String) -> bool:
+	for k in 90:
+		if sim.fighters[0].move == _id(sim, who):
+			return true
+		_step(sim, N, 1, _in(InputFrame.SHIELD))
+	return false
+
+
+## From the air he stays the ball until he lands, bounces once, and gets up slowest.
+func test_from_the_air_the_ball_bounces_once() -> void:
+	for up: int in [30, 60, 92, 130]:
+		var sim := _sim(110, 420)
+		_in_the_air(sim, up)
+		_step(sim, _in(SP, 127), 1)
+		var parts := []
+		for k in 220:
+			var who: String = sim.fighters[0]._moves.names[sim.fighters[0].move] if sim.fighters[0].state == S.SPECIAL else ""
+			if parts.is_empty() or parts[-1] != who:
+				parts.append(who)
+			_step(sim, N)
+		assert_eq(parts, ["sspecial", "bounce", "rise_bounce", ""], "%d px up" % up)
+		assert_eq(sim.fighters[0].ground, 0)
+
+
+## Whatever he meets and wherever: the roll or the bounce, never both, and the bounce is the harder one.
+func test_nobody_takes_the_roll_and_the_bounce() -> void:
+	var found := {}
+	for up: int in [40, 70, 92, 120]:
+		for foe_up: int in [0, 30, 60]:
+			for gap in range(20, 170, 6):
+				var sim := _sim(110, 110 + gap)
+				_in_the_air(sim, up)
+				if foe_up > 0:
+					_in_the_air(sim, foe_up, 1)
+				var hits := _of(_side(sim)[1], "hit")
+				assert_lt(hits.size(), 2, "%d up, the foe %d up and %d px off" % [up, foe_up, gap])
+				if not hits.is_empty():
+					var d: int = int(hits[0].damage) * 100 / 126
+					found[d] = found.get(d, 0) + 1
+	assert_eq(found.keys().size(), 2, str(found))
+	assert_true(found.has(11000) and found.has(16000), str(found))
+
+
+## Past the end of the floor the ball opens in its own time; then only his up special is his, once.
+func test_with_no_floor_under_him_he_opens_and_still_has_the_vulture() -> void:
+	var sim := _sim(395, 100)
+	var f: Fighter = sim.fighters[0]
+	_in_the_air(sim, 60)
+	_step(sim, _in(SP, 127), 1)
+	_step(sim, N, 57)
+	assert_eq(f.move, _id(sim, "sspecial"))
+	assert_eq(f.state_frame, 56, "open, falling")
+	_step(sim, _in(InputFrame.ATTACK), 1)
+	_step(sim, _in(InputFrame.JUMP), 1)
+	assert_eq(f.move, _id(sim, "sspecial"), "nothing else")
+	_step(sim, N)
+	_step(sim, _in(SP, 0, -127), 1)
+	assert_eq(f.move, _id(sim, "uspecial"))
 
 
 ## With a coup a smash's last blow does 4 % more and holds both 8 frames longer; the coup is spent, hit or miss.
@@ -481,7 +546,7 @@ func test_set_knockback_pushes_and_the_first_blow_holds_him() -> void:
 	assert_eq(hits, 2, "the first blow holds him for the second")
 
 
-func test_a_traded_touch_is_the_same_in_both_seats() -> void:
+func test_a_traded_roll_is_the_same_in_both_seats() -> void:
 	var left := []
 	for seat in 2:
 		var sim := Sim.new(2, 1, 99, Tuning.new(), null, PackedStringArray(["chief", "chief"]))
@@ -496,8 +561,8 @@ func test_a_traded_touch_is_the_same_in_both_seats() -> void:
 		a.x = 200 * SUB
 		a.facing = 1
 		a.percent = 200000
-		a._start_special(a._moves.names.find("touch"))
-		a.state_frame = 4  # both blows are out on the next step
+		a._start_special(a._moves.names.find("sspecial"))
+		a.state_frame = 14  # both blows are out on the next step
 		b.x = 222 * SUB
 		b.y -= 4 * SUB
 		b.ground = -1
@@ -511,57 +576,16 @@ func test_a_traded_touch_is_the_same_in_both_seats() -> void:
 	assert_eq(left, [0, 0])
 
 
-## Side special from any distance: the touch lands on a foe who stands, walks or runs at him.
-func test_the_touch_lands_on_a_foe_who_comes_at_him() -> void:
-	for foe: String in ["gladiator", "ronin", "knight", "chief"]:
-		for stick: int in [0, -45, -127]:
-			for gap in range(20, 164, 12):
-				var sim := _sim(120, 120 + gap, "", foe)
-				var seen := _step(sim, _in(SP, 127), 1, _in(0, stick))
-				seen.append_array(_step(sim, N, 60, _in(0, stick)))
-				assert_eq(_of(seen, "coup").size(), 1, "%s, stick %d, %d px" % [foe, stick, gap])
+## Side special from any distance on its way: the ball strikes a foe who stands or walks at him.
+func test_the_roll_strikes_a_foe_on_its_way() -> void:
+	for foe: String in ["gladiator", "ronin", "knight", "chief", "huscarl", "monk"]:
+		for stick: int in [0, -45]:
+			for gap in range(20, 141, 12):
+				var sim := _sim(100, 100 + gap, "", foe)
+				assert_eq(_of(_side(sim, _in(0, stick))[1], "coup").size(), 1, "%s, stick %d, %d px" % [foe, stick, gap])
 
 
-## Blocked or missed, he is open: a foe who turns and strikes at once still hits him in the touch.
-func test_a_blocked_or_missed_touch_can_be_punished() -> void:
-	for blocked: bool in [true, false]:
-		var sim := _sim(150, 200)
-		var f: Fighter = sim.fighters[0]
-		var foe: Fighter = sim.fighters[1]
-		if not blocked:
-			foe.y -= 120 * SUB  # over his head
-			foe.ground = -1
-			foe.state = S.AIR
-		_step(sim, _in(SP, 127), 1, _in(InputFrame.SHIELD) if blocked else N)
-		assert_true(_until(sim, "touch") if not blocked else _blocked_touch(sim))
-		assert_eq(f.coup, 0)
-		var open := 0
-		while f.move == _id(sim, "touch") and open < 60:
-			open += 1
-			_step(sim, N, 1, N)
-		assert_gt(open, 20 if blocked else 28, "frames he is open")
-
-
-## Steps with the foe's shield up until the touch is blocked.
-func _blocked_touch(sim: Sim) -> bool:
-	for k in 60:
-		if not _of(_step(sim, N, 1, _in(InputFrame.SHIELD)), "shield_hit").is_empty():
-			return true
-	return false
-
-
-## Only a special he pressed turns round: a push back leaves the touch its way.
-func test_the_touch_keeps_its_way() -> void:
-	for at in range(0, 5):
-		var sim := _sim(150, 200)
-		_step(sim, _in(SP, 127), 1)
-		assert_true(_until(sim, "touch"))
-		_step(sim, N, at)
-		var seen := _step(sim, _in(0, -127), 30)
-		assert_eq(_of(seen, "coup").size(), 1, "back on frame %d" % at)
-
-
-## As above for the ancestor's answer.
+## Only a special he pressed turns round: a stick held back leaves the ancestor's answer its way.
 func test_the_answer_keeps_its_way() -> void:
 	for at in range(12, 34, 2):
 		var sim := _sim(200, 224)
@@ -571,23 +595,6 @@ func test_the_answer_keeps_its_way() -> void:
 			for e in _of(_step(sim, _in(0, -127) if k >= at else N), "hit"):
 				hits += int(e.attacker == 0)
 		assert_eq(hits, 1, "back from step %d" % at)
-
-
-## A shield held from before is no "stop": the air surge flies its way. A new press still stops the run.
-func test_a_held_shield_does_not_stop_the_surge() -> void:
-	var sim := _sim(150, 420)
-	var f: Fighter = sim.fighters[0]
-	f.y -= 90 * SUB
-	f.ground = -1
-	f.state = S.AIR
-	f.dodged = 1
-	_step(sim, _in(InputFrame.SHIELD), 3)
-	assert_eq(f.state, S.AIR)
-	var from: int = f.x
-	_step(sim, _in(SP | InputFrame.SHIELD, 127), 1)
-	_step(sim, _in(InputFrame.SHIELD), 12)
-	assert_eq(f.move, _id(sim, "sspecial"))
-	assert_gt(f.x, from + 25 * SUB)
 
 
 ## With a coup the down smash is repeated on both sides, so it is never spent for nothing.

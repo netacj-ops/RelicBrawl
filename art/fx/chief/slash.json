@@ -225,36 +225,6 @@
    "ticks": 1,
    "start": 5
   },
-  "chop": {
-   "file": "chop.png",
-   "cell": [
-    107,
-    111
-   ],
-   "anchor": [
-    47,
-    106
-   ],
-   "frames": 12,
-   "ticks": 1,
-   "start": 3,
-   "any": true
-  },
-  "chop_air": {
-   "file": "chop_air.png",
-   "cell": [
-    58,
-    73
-   ],
-   "anchor": [
-    13,
-    86
-   ],
-   "frames": 6,
-   "ticks": 1,
-   "start": 6,
-   "any": true
-  },
   "nspecial": {
    "file": "nspecial.png",
    "cell": [
@@ -493,36 +463,6 @@
    "frames": 18,
    "ticks": 1,
    "start": 2,
-   "any": true
-  },
-  "touch": {
-   "file": "touch.png",
-   "cell": [
-    38,
-    35
-   ],
-   "anchor": [
-    -16,
-    56
-   ],
-   "frames": 7,
-   "ticks": 1,
-   "start": 2,
-   "any": true
-  },
-  "touch_air": {
-   "file": "touch_air.png",
-   "cell": [
-    23,
-    39
-   ],
-   "anchor": [
-    -19,
-    68
-   ],
-   "frames": 4,
-   "ticks": 1,
-   "start": 5,
    "any": true
   }
  }

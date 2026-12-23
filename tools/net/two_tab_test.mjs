@@ -161,7 +161,7 @@ for (let t = 0; t < seconds * 2; t++) {
   }
   for (let i = 0; i < live; i++) {
     for (const k of ["a", "d", "w", "s"]) key(games[i], "keyUp", k);
-    if (process.env.SPECIALS && t % 3 === i % 3) click(games[i]); // Attack: the side special's chop, and blows to answer
+    if (process.env.SPECIALS && t % 3 === i % 3) click(games[i]); // Attack: blows to answer
   }
 }
 for (let i = 0; i < live; i++) {

@@ -117,8 +117,8 @@ func test_the_trail_of_a_held_forward_smash() -> void:
 	assert_false(who.slash.visible)
 
 
-func test_his_jump_touch_and_ledge_attack_have_trails() -> void:
+func test_his_jump_and_ledge_attack_have_trails() -> void:
 	var who: FramePlayer = autofree(FramePlayer.new("chief"))
-	for row: Array in [["ledge_attack", 22], ["double_jump", 8], ["touch", 5], ["touch_air", 5]]:
+	for row: Array in [["ledge_attack", 22], ["double_jump", 8]]:
 		who.play(row[0], row[1], false, false)
 		assert_true(who.slash.visible, row[0])
