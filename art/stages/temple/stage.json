@@ -35,6 +35,20 @@
    "parallax": 0.1
   },
   {
+   "file": "gust_wisps.png",
+   "at": [
+    0,
+    40
+   ],
+   "parallax": 0.25,
+   "scroll": 0.25,
+   "alpha": 0.1,
+   "wind": {
+    "push": 1.6,
+    "alpha": 0.14
+   }
+  },
+  {
    "file": "sand.png",
    "at": [
     0,
@@ -43,7 +57,25 @@
    "parallax": 0.8,
    "scroll": 0.8,
    "scroll_y": 0.15,
-   "alpha": 0.6
+   "alpha": 0.6,
+   "wind": {
+    "push": 3.0,
+    "alpha": 0.4
+   }
+  },
+  {
+   "file": "gust_wisps.png",
+   "at": [
+    0,
+    340
+   ],
+   "parallax": 0.4,
+   "scroll": 0.3,
+   "alpha": 0.12,
+   "wind": {
+    "push": 2.2,
+    "alpha": 0.35
+   }
   },
   {
    "file": "main.png",
@@ -52,6 +84,20 @@
     381
    ],
    "parallax": 1.0
+  },
+  {
+   "file": "foot_dust.png",
+   "at": [
+    0,
+    452
+   ],
+   "parallax": 1.0,
+   "scroll": 0.5,
+   "alpha": 0.1,
+   "wind": {
+    "push": 3.0,
+    "alpha": 0.5
+   }
   }
  ],
  "lift": 19,

@@ -66,6 +66,41 @@ GUSTS = {
                            {"file": "gust_dust.png", "at": [0, 300], "parallax": 0.7, "scroll": 1.2, "alpha": 0.0,
                             "wind": {"push": 3.5, "alpha": 0.9}}],
                   "front": [low("foot_dust.png", 446, 0.5, 3.0, 0.12, 0.6)]},
+    "steppe": {"wind": {"mist.png": (1.4, 0.2), "weather_far.png": (2.0, 0.2), "weather.png": (2.8, 0.1)}, "hurry": 1.2, "crests": (50, 118, 0.14),
+               "sky": [wisps("mist.png", 30, 0.25, 1.8, 0.08, 0.12)]},
+    # the surf runs up faster; no breaking wave: the sea lies on the side the wind blows to
+    "hotgates": {"wind": {"mist.png": (1.2, 0.2), "weather_far.png": (2.2, 0.3), "weather.png": (1.8, 0)}, "hurry": 1.2, "crests": (50, 130, 0.17),
+                 "sky": [wisps("mist.png", 40, 0.2, 1.5, 0.1, 0.12)]},
+    # a night breeze: mist, thin cloud over the moon, sparks off the lamps
+    "citadel": {"wind": {"mist.png": (1.0, 0.15), "foot.png": (1.0, 0.25)}, "tiles": {"gust_motes.png": (b.MOTES0, 0.6, "#f0a850", 540)},
+                "sky": [wisps("mist.png", 34, 0.2, 1.4, 0.16, 0.2)],
+                "near": [{"file": "gust_motes.png", "at": [0, 0], "parallax": 0.7, "scroll": 0.25, "scroll_y": -0.25, "alpha": 0.0,
+                          "wind": {"push": 1.6, "alpha": 0.8}}]},
+    "cloudstep": {"wind": {"wisps.png": (-1.0, 0.2), "mist.png": (-1.4, 0.15), "weather_far.png": (-1.3, 0.2), "weather.png": (-1.2, 0),
+                           "foot.png": (-1.0, 0.2)}},
+    "oldstones": {"wind": {"mist.png": (-1.4, 0.15), "weather_far.png": (-0.9, 0.12), "weather.png": (-1.4, 0.12), "foot.png": (-1.0, 0.2)},
+                  "rain": ((139, 137, 148), (212, 210, 221)),
+                  "sky": [wisps("mist.png", 36, -0.25, -1.6, 0.1, 0.12)],
+                  "near": [driven(0.3)]},
+    "temple": {"wind": {"sand.png": (3.0, 0.4)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#fff0d0", 86), "foot_dust.png": (b.MIST, 1, "#fff0d0", 86)},
+               "sky": [wisps("gust_wisps.png", 40, 0.25, 1.6, 0.1, 0.14)],
+               "near": [low("gust_wisps.png", 340, 0.3, 2.2, 0.12, 0.35, 0.4)], "front": [low("foot_dust.png", 452, 0.5, 3.0, 0.1, 0.5)]},
+    # its petals stay its first layer (test_trial_looks_are_one_switch): all that is new lies over them
+    "castle": {"wind": {"petals.png": (-1.2, 0)}, "tiles": {"gust_wisps.png": (b.MIST, 1, "#8890b8", 86), "foot_dust.png": (b.MIST, 1, "#6870a0", 86)},
+               "near": [wisps("gust_wisps.png", 60, -0.2, -1.4, 0.12, 0.16), low("gust_wisps.png", 336, -0.25, -1.6, 0.12, 0.25, 0.4)],
+               "front": [low("foot_dust.png", 452, -0.3, -1.6, 0.1, 0.25)]},
+    "pyramid": {"wind": {"rain.png": (-1.4, 0.1)}, "rain": ((96, 128, 122), (176, 206, 198)), "tiles": {"gust_wisps.png": (b.MIST, 1, "#7ea096", 86)},
+                "sky": [wisps("gust_wisps.png", 40, -0.25, -1.6, 0.08, 0.12)],
+                "near": [low("gust_wisps.png", 330, -0.2, -1.6, 0.12, 0.25, 0.4), driven(0.4)]},
+    # these three on their redrawn pictures (build_old3.py)
+    "fjord": {"wind": {"snow.png": (-2.4, 0)}, "hurry": 1.2, "tiles": {"gust_wisps.png": (b.MIST, 1, "#e9ede3", 86), "foot_dust.png": (b.MIST, 1, "#f0f4f4", 86)},
+              "near": [wisps("gust_wisps.png", 44, -0.25, -1.6, 0.1, 0.14), low("gust_wisps.png", 336, -0.3, -2.0, 0.14, 0.3, 0.4)],
+              "front": [low("foot_dust.png", 456, -0.5, -3.0, 0.08, 0.45)]},
+    # no wind under these trees: the mist breathes and the water stirs, no more; it is full as it is
+    "swamp": {"wind": {"mist.png": (0.8, 0.3)}, "hurry": 0.8},
+    "causeway": {"wind": {"rain.png": (-1.4, 0.1)}, "hurry": 1.2, "rain": ((128, 92, 88), (214, 170, 160)),
+                 "tiles": {"gust_wisps.png": (b.MIST, 1, "#a07068", 86)},
+                 "sky": [wisps("gust_wisps.png", 40, -0.25, -1.6, 0.08, 0.12)], "near": [driven(0.35)]},
 }
 
 
@@ -164,8 +199,6 @@ def bare(man):
 
 
 def add(folder, sid, art=b.ART):
-    if sid not in GUSTS:
-        return  # a map without wind yet
     g, out = GUSTS[sid], Path(art) / sid
     man = json.loads((out / "stage.json").read_text(encoding="utf-8"))
     man["layers"] = bare(man)

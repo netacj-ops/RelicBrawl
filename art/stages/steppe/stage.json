@@ -59,7 +59,42 @@
    "frames": {
     "cells": 3,
     "ticks": 18,
-    "back": true
+    "back": true,
+    "hurry": 1.2
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    30
+   ],
+   "parallax": 0.25,
+   "scroll": 0.25,
+   "alpha": 0.08,
+   "wind": {
+    "push": 1.8,
+    "alpha": 0.12
+   }
+  },
+  {
+   "file": "crests.png",
+   "at": [
+    -60,
+    376
+   ],
+   "parallax": 1.0,
+   "alpha": 0.0,
+   "blend": "add",
+   "wind": {
+    "push": 0,
+    "alpha": 0.14
+   },
+   "frames": {
+    "cells": 3,
+    "ticks": 18,
+    "back": true,
+    "hurry": 1.2
    }
   },
   {
@@ -70,7 +105,11 @@
    ],
    "parallax": 0.4,
    "scroll": 0.3,
-   "alpha": 0.4
+   "alpha": 0.4,
+   "wind": {
+    "push": 1.4,
+    "alpha": 0.2
+   }
   },
   {
    "file": "weather_far.png",
@@ -81,7 +120,11 @@
    "parallax": 0.5,
    "scroll": 0.6,
    "scroll_y": 0.1,
-   "alpha": 0.45
+   "alpha": 0.45,
+   "wind": {
+    "push": 2.0,
+    "alpha": 0.2
+   }
   },
   {
    "file": "weather.png",
@@ -92,7 +135,11 @@
    "parallax": 0.8,
    "scroll": 1.1,
    "scroll_y": 0.25,
-   "alpha": 0.8
+   "alpha": 0.8,
+   "wind": {
+    "push": 2.8,
+    "alpha": 0.1
+   }
   },
   {
    "file": "main.png",

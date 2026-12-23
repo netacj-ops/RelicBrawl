@@ -35,6 +35,20 @@
    "parallax": 0.1
   },
   {
+   "file": "gust_wisps.png",
+   "at": [
+    0,
+    40
+   ],
+   "parallax": 0.25,
+   "scroll": -0.25,
+   "alpha": 0.08,
+   "wind": {
+    "push": -1.6,
+    "alpha": 0.12
+   }
+  },
+  {
    "file": "rain.png",
    "at": [
     0,
@@ -43,7 +57,40 @@
    "parallax": 0.8,
    "scroll": -0.6,
    "scroll_y": 9.0,
-   "alpha": 0.5
+   "alpha": 0.5,
+   "wind": {
+    "push": -1.4,
+    "alpha": 0.1
+   }
+  },
+  {
+   "file": "gust_wisps.png",
+   "at": [
+    0,
+    330
+   ],
+   "parallax": 0.4,
+   "scroll": -0.2,
+   "alpha": 0.12,
+   "wind": {
+    "push": -1.6,
+    "alpha": 0.25
+   }
+  },
+  {
+   "file": "gust_rain.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.9,
+   "scroll": -5.5,
+   "scroll_y": 13.0,
+   "alpha": 0.0,
+   "wind": {
+    "push": 0,
+    "alpha": 0.4
+   }
   },
   {
    "file": "main.png",
