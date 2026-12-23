@@ -45,7 +45,8 @@ func _frames(t: Transition) -> int:
 func test_each_screen_change_has_its_transition() -> void:
 	var K := Transition.Kind
 	assert_eq(Transition.between("", "menu"), [], "the first screen of a run: none")
-	assert_eq(Transition.between("title", "menu"), [K.DRIFT, 1])
+	assert_eq(Transition.between("title", "menu"), [], "the menu glides in by itself (view/menu_scene.gd)")
+	assert_eq(Transition.between("menu", "title"), [K.DRIFT, -1])
 	assert_eq(Transition.between("menu", "fighters"), [K.DRIFT, 1])
 	assert_eq(Transition.between("stages", "fighters"), [K.DRIFT, -1], "back: the other way")
 	assert_eq(Transition.between("stages", "fight"), [K.COVER, 1], "into a fight: the tempest")

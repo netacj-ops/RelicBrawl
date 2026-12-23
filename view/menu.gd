@@ -1,9 +1,11 @@
 class_name Menu
 extends CanvasLayer
-## The first screen: Local play, Host online, Join with a code (docs/net/DESIGN.md), Controls
-## (view/controls_screen.gd), Solo and Archive (two plain lists that open over it). Keyboard, mouse or gamepad: the pad's right face button confirms too (Ultimate's A), on
-## its release, like the stage select; the bottom one is back on every other screen (the owner, 2026-12-23: "stay with Nintendo controls") and does nothing on this one, the top.
-## Its helpers below also build the pause panel and the controls screen. Esc or the pad's Back: the title (back).
+## The first screen: Local play, Solo, Training, How to play and Online as large words, Controls and sound, Credits, Archive
+## and Quit in a quiet row at the foot (view/menu_scene.gd draws them and what stands beside them). Online opens in the same
+## place: Host, Join and the friend's code (docs/net/DESIGN.md). Solo and Archive are two plain lists that open over it.
+## Every line is a real button that does not draw itself. Keyboard, mouse or gamepad: the pad's right face button confirms
+## (Ultimate's A), on its release, like the stage select; the bottom one, Esc and the pad's Back go back, here to the title.
+## Its helpers below also build the pause panel and the controls screen.
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
 
@@ -18,92 +20,196 @@ signal credits  # view/credits_screen.gd
 signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/solo_screen.gd holds which)
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
-const KEYS_HINT := "Arrows or Tab: choose      Enter or click: confirm"
-const PAD_HINT := "D-pad or stick: choose      Right button: confirm"
 
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
 const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
 const NO_ONLINE := "Online play: browser version only"
 
+const NOTES := {"Local play": "Up to 4 fighters, one screen", "Solo": "Ladder, hordes, trials", "Training": "Try any move, in your own time",
+	"How to play": "The rules, and every move", "Online": "Play a friend far away", "Host": "Get a code and send it to a friend",
+	"Join": "Type the code your friend sent", "Controls and sound": "Buttons, rumble, music, full screen", "Credits": "The people behind the game",
+	"Archive": "Your fights, records and feats", "Quit": "Close the game"}
+
 static var last_code := ""  # the last code joined with: back on the menu (refused, dropped) it is in the field again
+static var left := ""  # the line it was last left by: it opens on it again
+var scene := MenuScene.new()
+var _main := Control.new()  # the first list, and what Online opens in its place
+var _net := Control.new()
 var _code := LineEdit.new()
-var _why := Label.new()  # what is wrong with a refused code
+var _why := Label.new()  # what is wrong with a refused code: carried here, drawn by the scene
 var _armed: BaseButton = null  # the button the pad's right face button went down on
 var _first: Button = null
-var _hints := HintBar.new(KEYS_HINT, PAD_HINT)
+var _online: Button = null
 
 
 func _init() -> void:
-	var box: VBoxContainer = panel(self, "", 46, 0.0, true)
-	var play := HBoxContainer.new()  # Solo and, by Quit, Archive share a row: the column is as tall as it was. Both open over this menu (over())
-	box.add_child(play)
-	_first = add_button(play, "Local play", local.emit)
-	_first.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_button(play, "Solo", func() -> void:
+	layer = 10
+	add_child(scene)
+	for box: Control in [_main, _net]:
+		box.size = StageView.SCREEN
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(box)
+	_net.hide()
+	_first = _word(_main, "Local play", 164, local.emit)
+	_word(_main, "Solo", 223, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
-		over(self, list)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var alone := HBoxContainer.new()  # two to a row: the column stays on the screen
-	box.add_child(alone)
-	add_button(alone, "Training", training.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_button(alone, "How to play", how.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hosting: Button = add_button(box, "Host online: get a join code", host.emit)
-	hosting.tooltip_text = "Get a code for a friend"
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	_code.placeholder_text = "Friend's code"
-	_code.text = last_code  # shown only, never joined by itself: a refused code would be refused again, with no way out
-	_code.custom_minimum_size = Vector2(150, 0)
-	_code.text_submitted.connect(join_code)
-	row.add_child(_code)
-	var joining: Button = add_button(row, "Join", func() -> void:
+		over(self, list))
+	_word(_main, "Training", 282, training.emit)
+	_word(_main, "How to play", 341, how.emit)
+	_online = _word(_main, "Online", 391, func() -> void: _show_net(true))
+	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
+	if CreditsScreen.SHOWN:
+		_quiet("Credits", credits.emit)
+	_quiet("Archive", func() -> void: over(self, ArchiveScreen.new()))
+	if not web:
+		_quiet("Quit", func() -> void: get_tree().quit())
+	var hosting: Button = _word(_net, "Host", 226, host.emit)
+	var joining: Button = _word(_net, "Join", 288, func() -> void:
 		if _code.text == "" and on_pad:
 			over(self, Letters.new(_code))
 		else:
 			join_code(_code.text))
-	joining.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var about := HBoxContainer.new()
-	box.add_child(about)
-	add_button(about, "Controls and sound", controls.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL  # the volumes and full screen are on that screen too
-	if CreditsScreen.SHOWN:
-		add_button(about, "Credits", credits.emit).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var last := HBoxContainer.new()
-	box.add_child(last)
-	add_button(last, "Archive", func() -> void: over(self, ArchiveScreen.new())).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not web:
-		add_button(last, "Quit", func() -> void: get_tree().quit()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(_why)
-	_why.visible = not online  # else until a code is refused: no empty line under the menu
-	_why.text = NO_ONLINE
+	_code.placeholder_text = "Friend's code"
+	_code.text = last_code  # shown only, never joined by itself: a refused code would be refused again, with no way out
+	_code.position = Vector2(MenuScene.X, 334)
+	_code.size = Vector2(230, 40)
+	for look: StringName in [&"normal", &"focus", &"read_only"]:  # free letters: the scene draws the line under them
+		_code.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	_code.add_theme_font_override("font", Tempest.crisp())
+	_code.add_theme_font_size_override("font_size", 28)
+	_code.add_theme_color_override("font_color", Tempest.CREAM)
+	_code.add_theme_color_override("caret_color", Tempest.PLAQUE_INK)
+	_code.add_theme_color_override("font_placeholder_color", Color.TRANSPARENT)  # its name stands over it
+	_code.text_submitted.connect(join_code)
+	_code.text_changed.connect(func(_now: String) -> void: _wrong(""))
+	_code.focus_entered.connect(func() -> void: _choose(null, "Join"))
+	_net.add_child(_code)
+	scene.code = _code
+	_why.self_modulate.a = 0.0
+	_why.hide()
+	add_child(_why)
 	if not online:  # play audit 15: said here, not after the fighter and stage selects
-		for b: BaseButton in [hosting, joining]:
+		_wrong(NO_ONLINE)
+		for b: BaseButton in [_online, hosting, joining]:
 			b.disabled = true
 			b.focus_mode = Control.FOCUS_NONE
 		_code.editable = false
 		_code.focus_mode = Control.FOCUS_NONE
-	add_child(_hints)
+	var out := Control.new()  # the foot's last hint, for the mouse and a finger
+	out.position = Vector2(790, 496)
+	out.size = Vector2(170, 44)
+	out.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	out.gui_input.connect(func(event: InputEvent) -> void:
+		var hit := event as InputEventMouseButton
+		if hit != null and hit.pressed and hit.button_index == MOUSE_BUTTON_LEFT:
+			_go_back())
+	add_child(out)
 	_first.grab_focus.call_deferred()
+
+
+func _ready() -> void:
+	var lines := []
+	for b: Button in _main.get_children():
+		if not b.disabled and (not b in scene.quiet or b == scene.quiet[0]):
+			lines.append(b)
+	for list: Array in [lines, _net.get_children()]:  # round and round
+		for i in list.size():
+			var c: Control = list[i]
+			c.focus_neighbor_top = c.get_path_to(list[i - 1])
+			c.focus_neighbor_bottom = c.get_path_to(list[(i + 1) % list.size()])
+			c.focus_neighbor_left = ^"."
+			c.focus_neighbor_right = ^"."
+	for i in scene.quiet.size():
+		var b: Button = scene.quiet[i]
+		b.focus_neighbor_top = b.get_path_to(lines[-2])
+		b.focus_neighbor_bottom = b.get_path_to(lines[0])
+		b.focus_neighbor_left = b.get_path_to(scene.quiet[i - 1])
+		b.focus_neighbor_right = b.get_path_to(scene.quiet[(i + 1) % scene.quiet.size()])
+
+
+## A line of the menu: a button that does not draw itself. The mouse moving over it chooses it, as the arrows do.
+func _line(on: Control, text: String, where: Rect2, pressed: Callable) -> Button:
+	var b: Button = add_button(on, text, func() -> void:
+		left = text
+		pressed.call())
+	b.self_modulate.a = 0.0
+	b.set_meta(MenuScene.OWN_LIGHT, true)
+	b.clip_text = true
+	b.add_theme_font_size_override("font_size", 8)  # never taller than its line
+	b.position = where.position
+	b.size = where.size
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.focus_entered.connect(_choose.bind(b, text))
+	b.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseMotion and not b.disabled and not b.has_focus():
+			b.grab_focus())
+	return b
+
+
+func _word(on: Control, text: String, base: float, pressed: Callable) -> Button:
+	var small: bool = text == "Online"
+	var b: Button = _line(on, text, Rect2(0, base - (35.0 if small else 45.0), 430, 49 if small else 59), pressed)
+	scene.add_word(b, base)
+	return b
+
+
+func _quiet(text: String, pressed: Callable) -> void:
+	var x: float = scene.quiet[-1].position.x + scene.quiet[-1].size.x if not scene.quiet.is_empty() else MenuScene.X - 13.0
+	scene.quiet.append(_line(_main, text, Rect2(x, 494, MapScreen._width(text) + 26.0, 46), pressed))
+
+
+func _choose(b: Button, text: String) -> void:
+	scene.note = NOTES[text]
+	scene.choose(b, text)
 
 
 ## Starts on the line named `text`: back from the screen it opened.
 func at(text: String) -> void:
 	for b: Button in find_children("*", "Button", true, false):
-		if b.text == text:
+		if b.text == text and not b.disabled:
+			if b.get_parent() == _net:
+				_show_net(true)
 			b.grab_focus.call_deferred()
 
 
+## Online's own list in the first one's place, or the first one again.
+func _show_net(on: bool) -> void:
+	_net.visible = on
+	_main.visible = not on
+	scene.back_word = "Back" if on else "Title"
+	_wrong("")
+	_first = _net.get_child(0) if on else _main.get_child(0)
+	(_first if on else _online).grab_focus()
+
+
+## `text`: what is wrong with the code, or with online here; "": nothing.
+func _wrong(text: String) -> void:
+	_why.visible = text != ""
+	_why.text = text
+	scene.offline = "Browser version only" if text == NO_ONLINE else ""
+	# the pixel letters have no quotes and not every sign: there it says only what may be in a code
+	scene.error = "" if text == NO_ONLINE else text.get_slice(", no ", 0)
+
+
+func _go_back() -> void:
+	Tempest.Sound.play("back")
+	if _net.visible:
+		_show_net(false)
+	else:
+		back.emit()
+
+
 func _input(event: InputEvent) -> void:
+	saw(event)
 	var pad := event as InputEventJoypadButton
-	if pad != null and pad.button_index == JOY_BUTTON_A:  # nothing behind this one; ui_accept too, so never the engine's
-		get_viewport().set_input_as_handled()
-		if pad.pressed:
-			_hints.light("Right button: confirm")
-		return
 	if is_back(event) or (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_BACK):
 		get_viewport().set_input_as_handled()
-		Tempest.Sound.play("back")
-		back.emit()
+		_go_back()
+		return
+	if pad != null and pad.button_index == JOY_BUTTON_A:  # its release: ui_accept too, so never the engine's
+		get_viewport().set_input_as_handled()
 		return
 	if refocus(event, get_viewport(), _first):
 		return
@@ -580,7 +686,6 @@ static var last_pad := -1  # that pad: the hint bars name its buttons as it prin
 class HintBar extends Label:
 	var keys := ""
 	var pad := ""
-	var _lit := 0  # light() calls still showing
 
 	func _init(on_keys: String, on_pad_text: String, top := false) -> void:
 		visible = HINT_BAR
@@ -599,19 +704,8 @@ class HintBar extends Label:
 		pad = on_pad_text
 		text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
 
-	## Only this part of the hints, in gold, for a second: the button he was looking for.
-	func light(part: String) -> void:
-		_lit += 1
-		text = Bindings.pad_words(part, Menu.last_pad)
-		add_theme_color_override("font_color", Tempest.GOLD)
-		get_tree().create_timer(1.0).timeout.connect(func() -> void:
-			_lit -= 1
-			if _lit == 0:
-				add_theme_color_override("font_color", Tempest.MUTED)
-				set_texts(keys, pad))
-
 	func _input(event: InputEvent) -> void:
-		if Menu.saw(event) and _lit == 0:
+		if Menu.saw(event):
 			text = Bindings.pad_words(pad, Menu.last_pad) if Menu.on_pad else keys
 
 
@@ -638,7 +732,7 @@ static func click(b: BaseButton) -> void:
 
 ## Joins the room in `text`: a code, or the invite link the host copied (...?join=CODE). A code the room server would
 ## refuse (3 to 8 letters or digits: net/worker/src/index.js, as net/webrtc_transport.gd checks it) is not tried: it
-## stays in the field, and the line under the menu says what is wrong. view/main.gd sends a link's code here too.
+## stays in the field, and the line under the words says what is wrong. view/main.gd sends a link's code here too.
 func join_code(text: String) -> void:
 	var code: String = (text.get_slice("join=", 1) if text.contains("join=") else text).get_slice("&", 0).get_slice("#", 0)
 	code = code.strip_edges().to_upper()
@@ -646,17 +740,18 @@ func join_code(text: String) -> void:
 	if bad == null and code.length() >= 3 and code.length() <= 8:
 		if online:
 			last_code = code
+			left = "Join"
 			join.emit(code)
 			return
 	_code.text = code
-	if online:
-		_code.grab_focus()
-	_why.visible = true
 	if not online:  # a link's ?join= on desktop: the menu says why instead of failing after the fighter select
-		_why.text = NO_ONLINE
-	elif code == "":
-		_why.text = "Type a code or paste the link"
+		_wrong(NO_ONLINE)
+		return
+	_show_net(true)
+	_code.grab_focus()
+	if code == "":
+		_wrong("Type a code or paste the link")
 	elif bad != null:
-		_why.text = "Letters and digits only, no \"%s\"" % bad.get_string()
-	else:  # each line no wider than the menu's buttons
-		_why.text = "Too %s: 3 to 8 letters or digits" % ("short" if code.length() < 3 else "long")
+		_wrong("Letters and digits only, no \"%s\"" % bad.get_string())
+	else:
+		_wrong("Too %s: 3 to 8 letters or digits" % ("short" if code.length() < 3 else "long"))

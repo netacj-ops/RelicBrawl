@@ -137,10 +137,16 @@ func test_the_pause_panel_has_the_training_row() -> void:
 	assert_true(Training.boxes)
 
 
-func test_the_framed_menu_stays_on_the_screen() -> void:
+func test_the_menus_lines_are_on_the_screen_and_none_lies_over_another() -> void:
+	Menu.online = true
 	var menu: Menu = add_child_autofree(Menu.new())
-	var high: float = (menu._first.get_parent().get_parent() as Control).get_combined_minimum_size().y
-	assert_between(high, 200.0, 540.0 - Menu.FOOT, "the column fits over its hints")
+	for list: Control in [menu._main, menu._net]:
+		for a: Control in list.get_children():
+			assert_true(Rect2(0, 0, 960, 540).encloses(a.get_rect()), str(a.get("text")))
+			assert_gte(a.size.y, 40.0, "room for a finger")
+			for b: Control in list.get_children():
+				assert_true(a == b or not a.get_rect().intersects(b.get_rect()), "%s, %s" % [a.get("text"), b.get("text")])
+	Menu.online = WebRtcTransport.works()
 
 
 func test_the_dummy_is_put_back_to_the_damage_picked_when_he_stands() -> void:

@@ -204,6 +204,8 @@ static func between(from: String, to: String) -> Array:
 		return []
 	if reduced:
 		return [Kind.DITHER, 1]
+	if from == "title":
+		return []  # the menu glides in by itself (MenuScene.arrive)
 	if to == "fight":
 		return [Kind.COVER, 1]
 	return [Kind.DRIFT, -1 if DEPTH[to] < DEPTH[from] else 1]

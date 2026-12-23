@@ -70,6 +70,9 @@ func test_the_menu_and_its_lists() -> void:
 		Menu.online = online
 		var m: Menu = add_child_autofree(Menu.new())
 		await _walk(m, "menu, online %s" % online)
+		if online:
+			m._online.pressed.emit()
+			await _walk(m, "menu, Online opened")
 		remove_child(m)
 	for make: Callable in [SoloScreen.new, func() -> CanvasLayer: return (autofree(SoloScreen.new()) as SoloScreen)._trials(), ArchiveScreen.new,
 			RecordsScreen.new.bind(false), RecordsScreen.new.bind(true), load("res://view/sound_test.gd").new]:
@@ -215,6 +218,7 @@ func test_a_code_is_written_with_a_pad() -> void:
 	watch_signals(m)
 	InputReader.seats[0] = PAD
 	await wait_process_frames(2)
+	m._online.pressed.emit()
 	m._code.grab_focus()
 	_press(JOY_BUTTON_B)
 	var letters: Array = m.get_children().filter(func(n: Node) -> bool: return n is Menu.Letters)
