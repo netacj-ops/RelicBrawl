@@ -246,6 +246,28 @@ func test_the_bomb_goes_off_on_a_foe_and_there_is_one() -> void:
 	assert_ne(sim.fighters[0].state, S.SPECIAL, "one bomb at a time")
 
 
+func test_a_bomb_that_rolls_slowly_off_the_edge_falls_beside_the_stage() -> void:
+	for side: int in [1, -1]:
+		for back in range(90, 151, 10):  # so far before the edge he throws it
+			var sim := _sim("shinobi", -200, 0, 400)
+			var me: Fighter = sim.fighters[0]
+			var st: Stage = sim.stage
+			sim.fighters[1].y -= 200 * SUB
+			me.facing = side
+			me.x = (st.floor_right if side > 0 else st.floor_left) - side * back * SUB
+			_step(sim, _in(SP, 0, 100), 2)
+			var last := 0
+			var most := 0
+			for k in 110:
+				_step(sim, _in(0, 100 * side) if k < 15 else N, 1)
+				if me.shot != 0 and me._moves.names[me.shot] == "pot" and me.shot_left > 0:
+					if last != 0:
+						most = maxi(most, absi(me.shot_y - last))
+					last = me.shot_y
+			assert_gt(last, 0, "it was thrown")
+			assert_lt(most, 7 * SUB, "no jump under the stage, %d px before the edge, side %d" % [back, side])
+
+
 func test_the_bomb_falls_over_the_edge_and_stays_out_of_the_stage() -> void:
 	var sim := _sim("shinobi", -200, 0, 400)
 	var me: Fighter = sim.fighters[0]

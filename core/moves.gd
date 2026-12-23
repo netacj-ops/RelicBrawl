@@ -147,6 +147,7 @@ class Move:
 	var seize_marked := false    # it catches only whom hit_mask names: the one whose blow the counter took
 	var seize_damage := 0        # tenths of a %
 	var seize_shield := false    # it opens a raised shield
+	var seize_below := false     # it also catches one who is lower than he is: a slow fall holds him up over him
 	var seize_under := false     # it catches a fighter on a floor under him, all round, and he stands on that one's head
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
@@ -643,6 +644,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 			mv.seize_damage = _num(s, "damage", 0, 300, at + ", seize", errors)
 		mv.seize_shield = s.get("shield", false) == true
 		mv.seize_marked = s.get("marked", false) == true
+		mv.seize_below = s.get("below", false) == true
 		mv.seize_under = s.get("under", false) == true
 	mv.carry = _window(d, "carry", mv.iasa, at, errors)
 	if mv.carry != NONE:

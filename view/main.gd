@@ -1971,9 +1971,9 @@ func _place(i: int) -> void:
 		var trail := trail_frame(f)
 		drawn.slash_fade = whirl_light(f)
 		drawn.held = f.charge if f.state == S.ATTACK else 0
-		if drawn.chain != null and f.partner > 0:
-			var g: Fighter = sim.fighters[f.partner - 1]
-			drawn.chain.foe = Vector2((g.x - f.x) * f.facing, g.y - f.y) / Fighter.SUB * VIEW_SCALE / drawn._zoom
+		if drawn.chain != null:
+			var g: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 else null
+			drawn.chain.foe = Vector2.INF if g == null else Vector2((g.x - f.x) * f.facing, g.y - f.y) / Fighter.SUB * VIEW_SCALE / drawn._zoom
 		drawn.play(anim, int(a[1]), f.charging() and not won, f.attacking() and trail != -2, sim.frame, trail,  # the sim's clock: no tremble while paused
 				Effects.burn_trail(f.charge) if anim == "nspecial" and _who(i) == "knight" else ("nspecial_full" if f.charge >= Effects.TRUCE_FULL else "nspecial_half" if f.charge >= 7 else "") if anim == "nspecial" else "")
 		drawn.set_grounded(f.ground >= 0)

@@ -12,7 +12,7 @@ var _d: Dictionary
 var _tex: Texture2D
 var _row: Array = []
 var _ball := Vector2.ZERO
-var foe := Vector2.ZERO  # the fight sets it before play(): the ground point of the one he holds, texels from his, ahead is right
+var foe := Vector2.ZERO  # the fight sets it before play(): the ground point of the one he holds, texels from his, ahead is right; INF: he was knocked off the sickle, no chain
 var _behind := Node2D.new()  # what of it lies behind him: the trail, and all of it on some frames
 
 
@@ -33,6 +33,8 @@ func show_on(anim: String, t: int, held: int) -> void:
 	var rows: Array = _d.anims.get(anim, [])
 	var row: Variant = rows[clampi(t, 0, rows.size() - 1)] if not rows.is_empty() else 0
 	_row = row if row is Array else []
+	if _row.size() > ON_FOE and int(_row[ON_FOE]) == 1 and foe == Vector2.INF:
+		_row = []
 	visible = not _row.is_empty()
 	if visible:
 		_ball = ball(anim, t, held) + (foe if _row.size() > ON_FOE and int(_row[ON_FOE]) == 1 else Vector2.ZERO)

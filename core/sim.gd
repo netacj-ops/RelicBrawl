@@ -771,12 +771,14 @@ func _roll_bomb(i: int) -> void:
 				f.hook_y = 0
 			events.append({"type": "bomb_bounce", "player": i, "x": f.shot_x, "y": f.shot_y})
 		elif f.shot_x > stage.floor_left - r and f.shot_x < stage.floor_right + r and f.shot_y + r > stage.floor_y and f.shot_y - r < stage.floor_bottom:
-			if from_x > stage.floor_left - r and from_x < stage.floor_right + r:  # from under the stage
+			if foot - 2 * r >= stage.floor_bottom:  # from under the stage
 				f.shot_y = stage.floor_bottom + r
 				f.hook_y = 0
 			else:
-				f.shot_x = stage.floor_left - r if from_x <= stage.floor_left - r else stage.floor_right + r
-				f.hook_x = -f.hook_x * mv.bomb[2] / 100
+				var left: bool = from_x < (stage.floor_left + stage.floor_right) / 2  # out at the nearer end
+				f.shot_x = stage.floor_left - r if left else stage.floor_right + r
+				if (f.hook_x > 0) == left:
+					f.hook_x = -f.hook_x * mv.bomb[2] / 100
 	f.shot_mask = had << BOUNCES
 	f.shot_left -= 1
 	if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom:
@@ -1295,7 +1297,7 @@ func _find_grabs() -> Array[int]:
 						and absi(g.x - f.x) <= MARKED_X and absi(g.y - f.y) <= MARKED_Y:
 					out[a] = t
 				continue
-			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or ((g.y > f.y) if by == null or not by.seize_under else g.ground < 0) or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
+			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or ((g.y > f.y and (by == null or not by.seize_below)) if by == null or not by.seize_under else g.ground < 0) or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
 			var r: int = b[6] * Fighter.SUB / (1 if g.ground >= 0 else 2)
 			var box := PackedInt32Array([f.x + f.facing * b[3] * Fighter.SUB, f.y + b[5] * Fighter.SUB,

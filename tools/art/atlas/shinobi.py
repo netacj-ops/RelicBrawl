@@ -106,7 +106,7 @@ NAMES = {"win": ["victory"], "hurt_light": ["hit"], "pummel": ["grab_pummel"], "
 PLATE, VEST = 118, 62           # brightest channel, middle value, of his steel and vest in the stand
 # The aimed air attacks: one wind-up and one way home, three casts between them.
 SCENES = {       # his specials, from the clips' parts (pack.py joins them); the ticks are the clips'
-    "nspecial": ["nb_start", *[f"nb_whirl[{k // 2 + 1}:{k // 2 + 1}]" for k in range(24)], *["nb_whirl"] * 4, "nb_open"], "nspecial_air": ["nb_air"] * 5 + ["nb_aopen", "fall"],
+    "nspecial": ["nb_start", *[f"nb_whirl[{k // 2 + 1}:{k // 2 + 1}]" for k in range(24)], *["nb_whirl"] * 4, "nb_open"], "nspecial_air": ["nb_air"] * 5 + ["nb_aopen", "fall[1:2]"],
     "knockdown": ["lying[1:2]"], "down_wait": ["lying[2:3]"],
     "sspecial": ["sb_throw", *["sb_throw[9:9]"] * 3, "sb_miss"], "reel": ["sb_pull", "sb_upper"],
     "throw_air": ["sb_air", *["sb_air[6:6]"] * 2, "fall"], "reel_air": ["sb_apull", "sb_upper[4:11]"],
