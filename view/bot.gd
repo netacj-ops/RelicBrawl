@@ -930,6 +930,8 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		if off or end < st.floor_left + 20 * SUB or end > st.floor_right - 20 * SUB:
 			return InputFrame.pack(0, 127 * home, 0)
 		var miss: int = ahead + t.vx * f.facing * way.x / SUB - (0 if mv.seize_under else 26) - way.y
+		if f.state_frame <= Fighter.REVERSE_LAST and f._from_a_press():
+			miss = maxi(miss, 0)  # so early a stick back would turn him round
 		return InputFrame.pack(0, clampi(miss * 127 * SUB / (mv.steer[-1] * maxi(way.x, 1)), -127, 127) * f.facing, 0)
 	if off and mv.along.any(func(v: int) -> bool: return v > 0):  # at the ledge, a little over it
 		var side: int = maxi((st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB, 0)
