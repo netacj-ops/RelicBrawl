@@ -314,6 +314,20 @@ func test_a_won_match_lets_the_spark_burn_out() -> void:
 	assert_false(fx._frozen(0, sim.fighters))
 
 
+## His pictures are read one a call, before the fight, each once; a fighter without any reads none.
+func test_the_pictures_are_read_ahead() -> void:
+	Finisher._art = {}
+	for who: String in Finisher.drawn():
+		if who == "chance":
+			continue
+		var n := 0
+		while Finisher.warm_next(who):
+			n += 1
+		assert_between(n, 2, 3, who)
+		assert_not_null(Finisher._art.get(Finisher.drawn()[who].file), who)
+	assert_false(Finisher.warm_next("gladiator"))
+
+
 ## The puddles: on every stage each lies whole on the drawn deck, drops all over its depth, at most two drip over the edge.
 func test_the_puddles_lie_on_the_deck() -> void:
 	var sheets: Dictionary = Effects.load_sheets("res://art/fx/")

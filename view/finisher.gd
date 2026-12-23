@@ -71,6 +71,7 @@ static var _loaded := false
 static var _far := {}  # fighter -> _limits()
 static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
 
+static var _art := {}  # file -> picture: about 1 MB for all fighters, kept
 var fx: Effects
 var _blow: Dictionary = {}  # the last heavy blow on a last life: {who, by, f, across, torn, next: the state to read next}
 var _burst_at := -1  # the frame of this match's burst, kept after the show for wait()
@@ -123,6 +124,19 @@ static func drawn() -> Dictionary:
 	if _man.is_empty() and FileAccess.file_exists(PATH + "finish.json"):
 		_man = JSON.parse_string(FileAccess.get_file_as_string(PATH + "finish.json"))
 	return _man
+
+
+## Reads the next of fighter `who`'s pictures not read yet and keeps it, one a call as FramePlayer.warm_next(); false once none is left.
+static func warm_next(who: String) -> bool:
+	if not drawn().has(who):
+		return false
+	var own: Dictionary = drawn()[who]
+	for file: String in [own.file] + own.get("bits", []).map(func(c: Array) -> String: return c[0]):
+		if not _art.has(file):
+			_art[file] = load(PATH + file)
+			Transition.read(_art[file])
+			return true
+	return false
 
 
 ## A smash, a dair or a HEAVY special, by the move's strongest part (a held one's: at full charge). A slam's launch is a "throw".
@@ -514,11 +528,10 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 		for key: String in ["ambient_strength", "rim_strength", "shade", "contact", "feet_dark", "zoom"]:
 			(_top.material as ShaderMaterial).set_shader_parameter(key, 0.0)
 		(_top.material as ShaderMaterial).set_shader_parameter("exposure", 1.0)
-	var art := {}  # held here: a picture only drawn from is freed at once
-	for c: Array in own.get("bits", []):
-		art[c[0]] = load(PATH + String(c[0]))
+	while warm_next(fx._kind(_blow.who)):  # read before the countdown (main.gd _warm_next): nothing is left here
+		pass
 	_top.z_index = Doll.Z_SPAN * 5
-	_show = _blow.merged({art = art, open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
+	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
 		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, clock = 0.0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []})
 
 
@@ -877,7 +890,7 @@ func place(sim: Sim) -> void:
 func _draw_part(node: FramePlayer, c: Array, hold: Vector2, ground: Vector2, at: Vector2, turn: float, size := Vector2.ONE) -> void:
 	var own: Dictionary = _show.own
 	var body: Sprite2D = node.body
-	body.texture = load(PATH + String(own.file))
+	body.texture = _art[own.file]
 	body.region_enabled = true
 	body.region_rect = Rect2(c[0], c[1], c[2], c[3])
 	body.offset = -hold
@@ -918,7 +931,7 @@ func _draw_air() -> void:
 		var c: Array = b.cell
 		var size := Vector2(c[3], c[4])
 		_top.draw_set_transform((b.at * 2.0).round(), deg_to_rad(snappedf(b.turn, 30.0)), Vector2(TEXEL, TEXEL))
-		_top.draw_texture_rect_region(_show.art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size))
+		_top.draw_texture_rect_region(_art[c[0]], Rect2(-(size / 2.0).round(), size), Rect2(Vector2(c[1], c[2]), size))
 	for spray: Dictionary in _show.sprays:
 		one = spray
 		var s: Dictionary = fx.sheets[one.sheet]
