@@ -1,0 +1,226 @@
+{
+ "_note": "Written by tools/art/fx/move/cut.py. When each shows: content/move_fx.json.",
+ "fx": {
+  "storm": {
+   "file": "storm.png",
+   "anchor": [
+    0,
+    29
+   ],
+   "cell": [
+    330,
+    58
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "storm_land": {
+   "file": "storm_land.png",
+   "anchor": [
+    107,
+    30
+   ],
+   "cell": [
+    214,
+    33
+   ],
+   "frames": 2,
+   "rows": 1
+  },
+  "storm_head": {
+   "file": "storm_head.png",
+   "anchor": [
+    79,
+    40
+   ],
+   "cell": [
+    132,
+    80
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "storm_head_end": {
+   "file": "storm_head_end.png",
+   "anchor": [
+    79,
+    40
+   ],
+   "cell": [
+    132,
+    80
+   ],
+   "frames": 1,
+   "rows": 1
+  },
+  "storm_off": {
+   "file": "storm_off.png",
+   "anchor": [
+    131,
+    47
+   ],
+   "cell": [
+    134,
+    50
+   ],
+   "frames": 6,
+   "rows": 1
+  },
+  "chi": {
+   "file": "chi.png",
+   "anchor": [
+    0,
+    17
+   ],
+   "cell": [
+    220,
+    34
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "storm_thin": {
+   "file": "storm_thin.png",
+   "anchor": [
+    0,
+    8
+   ],
+   "cell": [
+    170,
+    17
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "storm_up": {
+   "file": "storm_up.png",
+   "anchor": [
+    0,
+    20
+   ],
+   "cell": [
+    215,
+    40
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "chi_thin": {
+   "file": "chi_thin.png",
+   "anchor": [
+    0,
+    9
+   ],
+   "cell": [
+    230,
+    18
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "spirit": {
+   "file": "spirit.png",
+   "anchor": [
+    0,
+    20
+   ],
+   "cell": [
+    210,
+    41
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "steel": {
+   "file": "steel.png",
+   "anchor": [
+    0,
+    13
+   ],
+   "cell": [
+    210,
+    26
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "steel_thin": {
+   "file": "steel_thin.png",
+   "anchor": [
+    0,
+    8
+   ],
+   "cell": [
+    240,
+    16
+   ],
+   "frames": 1,
+   "rows": 4
+  },
+  "storm_shards": {
+   "file": "storm_shards.png",
+   "anchor": [
+    77,
+    36
+   ],
+   "cell": [
+    154,
+    73
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "storm_surf": {
+   "file": "storm_surf.png",
+   "anchor": [
+    107,
+    62
+   ],
+   "cell": [
+    214,
+    65
+   ],
+   "frames": 2,
+   "rows": 1
+  },
+  "storm_bite": {
+   "file": "storm_bite.png",
+   "anchor": [
+    2,
+    65
+   ],
+   "cell": [
+    109,
+    68
+   ],
+   "frames": 5,
+   "rows": 1
+  },
+  "storm_jaws": {
+   "file": "storm_jaws.png",
+   "anchor": [
+    79,
+    40
+   ],
+   "cell": [
+    132,
+    80
+   ],
+   "frames": 4,
+   "rows": 1
+  },
+  "storm_swell": {
+   "file": "storm_swell.png",
+   "anchor": [
+    107,
+    28
+   ],
+   "cell": [
+    214,
+    31
+   ],
+   "frames": 2,
+   "rows": 1
+  }
+ }
+}

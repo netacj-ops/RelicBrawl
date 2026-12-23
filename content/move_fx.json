@@ -1,0 +1,56 @@
+{
+ "_note": "What a fighter's own movement leaves in the air (view/move_fx.gd). View only. \"fighter/move\": a list of wakes and bursts; frames are the move's own. A fighter without specials needs only an entry here once he has them.",
+ "_wake": "from, to: the frames it is laid. at: art px from his ground point, facing right (2 = 1 world px): one place, or [frame, x, y] by the drawings. scale: of the drawing, both ways; wide: another height. fade: art px a tick it falls behind once the move is over. coil: wound round him, [half its width in art px, ticks a turn, degrees it begins at], half of it before him. strength: how opaque.",
+ "_burst": "ticks: counted from `from`, one a drawing, then the end; it stays where it began. turn: degrees down from ahead. floor: only on a floor. behind: under all fighters (left out: yes). instead: takes the place of the move's layer in fx_layers.json. in: ground or air only. ride: it goes with him, turned along his way.",
+ "_on": "on: shown where a blow of this move lands that has this tag (sweetspot).",
+ "_off": "off: not shown; take it out once the owner has seen that one in motion.",
+ "moves": {
+  "huscarl/sspecial": [
+   {"off": true, "sheet": "storm", "from": 14, "to": 100, "at": [-6, -44]},
+   {"off": true, "sheet": "storm_thin", "from": 14, "to": 100, "at": [[14, -25, -24], [18, -43, -74], [26, -12, -93], [30, 4, -83], [33, 38, -46]]},
+   {"off": true, "sheet": "storm_head", "from": 23, "ticks": [0, 3, 7, 13, 90], "at": [20, -40], "ride": true},
+   {"off": true, "sheet": "storm_jaws", "from": 23, "ticks": [0, 3, 7, 13, 90], "at": [20, -40], "ride": true, "behind": false, "strength": [0.6, 0.6, 0.6, 0.6]},
+   {"off": true, "sheet": "storm_shards", "from": 27, "ticks": [0, 3, 8, 13, 18], "at": [16, -46], "turn": 24},
+   {"off": true, "sheet": "storm_shards", "from": 32, "ticks": [0, 3, 8, 13, 18], "at": [18, -30], "turn": 68},
+   {"off": true, "sheet": "storm_off", "from": 14, "ticks": [0, 2, 5, 10, 16, 22, 28], "at": [4, 0]}
+  ],
+  "huscarl/airleap": [
+   {"off": true, "sheet": "storm", "from": 0, "to": 100, "at": [-6, -44]},
+   {"off": true, "sheet": "storm_thin", "from": 0, "to": 100, "at": [[0, -25, -24], [3, -43, -74], [14, -12, -93], [18, 4, -83], [21, 38, -46]]},
+   {"off": true, "sheet": "storm_head", "from": 10, "ticks": [0, 3, 7, 13, 90], "at": [20, -40], "ride": true},
+   {"off": true, "sheet": "storm_jaws", "from": 10, "ticks": [0, 3, 7, 13, 90], "at": [20, -40], "ride": true, "behind": false, "strength": [0.6, 0.6, 0.6, 0.6]},
+   {"off": true, "sheet": "storm_shards", "from": 14, "ticks": [0, 3, 8, 13, 18], "at": [16, -46], "turn": 24},
+   {"off": true, "sheet": "storm_shards", "from": 19, "ticks": [0, 3, 8, 13, 18], "at": [18, -30], "turn": 68}
+  ],
+  "huscarl/slam": [
+   {"off": true, "sheet": "storm_swell", "from": 0, "ticks": [0, 2, 4], "at": [40, 0], "floor": true, "instead": true},
+   {"off": true, "sheet": "storm_surf", "from": 4, "ticks": [0, 4, 8], "at": [40, 0], "floor": true},
+   {"off": true, "sheet": "storm_land", "from": 12, "ticks": [0, 6, 13], "at": [40, 0], "floor": true},
+   {"off": true, "sheet": "storm_bite", "from": 0, "ticks": [0, 2, 4, 7, 11, 17], "at": [40, 0], "floor": true},
+   {"off": true, "sheet": "storm_head_end", "from": 0, "ticks": [0, 5], "at": [30, -40], "turn": 66}
+  ],
+  "huscarl/uspecial": [
+   {"off": true, "sheet": "storm_up", "from": 18, "to": 31, "at": [-4, -40]},
+   {"off": true, "sheet": "storm_off", "from": 17, "ticks": [0, 2, 5, 10, 16, 22, 28], "at": [10, 0], "floor": true}
+  ],
+  "huscarl/stone": [
+   {"off": true, "sheet": "storm_up", "from": 8, "to": 29, "at": [-4, -40]}
+  ],
+  "chief/uspecial": [
+   {"off": true, "sheet": "spirit", "from": 49, "to": 73, "at": [-4, -44]}
+  ],
+  "monk/sspecial": [
+   {"off": true, "sheet": "chi", "from": 16, "to": 38, "at": [[16, 24, -48], [27, 136, -48], [38, 160, -48]]}
+  ],
+  "monk/uspecial": [
+   {"off": true, "sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 0]},
+   {"off": true, "sheet": "chi_thin", "from": 8, "to": 43, "at": [0, -56], "coil": [30, 14, 180]}
+  ],
+  "knight/uspecial": [
+   {"off": true, "sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -46], "coil": [40, 12, 0]}
+  ],
+  "knight/sspecial": [
+   {"off": true, "sheet": "steel", "from": 12, "to": 27, "at": [[12, 46, -36], [14, 62, -36], [16, 62, -72], [17, 66, -98]]}
+  ]
+ }
+}
