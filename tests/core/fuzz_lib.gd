@@ -836,17 +836,19 @@ class Checker:
 			var own: Moves.Move = f._now() if s == S.SPECIAL else null  # a leap or a step may be faster than he runs or falls
 			if own != null:
 				for k in own.movement.size():
-					vx_max = maxi(vx_max, absi(own.movement[k].z) + own.steer[k])
+					vx_max = maxi(vx_max, absi(own.movement[k].z) + absi(own.fuller[k].x) + own.steer[k])
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vx_max = 1680  # a directional air dodge's pull (MVP §6.6): 1680 on its first frame
 			_range("vx", i, f.vx, -vx_max, vx_max)
+			var rise_max: int = maxi(f._t.full_hop_boost, 1680)
 			var vy_max: int = f._t.fast_fall  # his own: a fighter file may set it (the Knight's 1615)
 			if own != null:
-				for r in own.rise:
-					vy_max = maxi(vy_max, r.x)
+				for k in own.rise.size():
+					vy_max = maxi(vy_max, own.rise[k].x)
+					rise_max = maxi(rise_max, -own.rise[k].x - own.fuller[k].y)  # and up: the Knight's thrust
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vy_max = maxi(vy_max, 1680)  # the pull may point down
-			_range("vy", i, f.vy, -maxi(f._t.full_hop_boost, 1680), vy_max)
+			_range("vy", i, f.vy, -rise_max, vy_max)
 			_range("kb_speed", i, f.kb_speed, 0, 44000)
 			_range("rebound", i, f.rebound, -600, 600)
 			_seen("vx", f.vx)

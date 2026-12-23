@@ -57,6 +57,8 @@ func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
 			continue  # test_a_sheet_fighters_drawings_match_his_moves
 		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
 		for mv in moves.list:
+			if mv == null:  # a special he does not have yet
+				continue
 			var at := "%s %s" % [fighter, mv.name]
 			var e: Dictionary = man.anims.get(mv.name, {})
 			if e.is_empty():

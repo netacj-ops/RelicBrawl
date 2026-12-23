@@ -61,6 +61,7 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
+	"knight/sspecial": [[12, -10, "dash_dust", 0]], "knight/nspecial": [[29, 29, "dash_dust", SOFT], [29, 49, "dash_dust", SOFT]], "knight/uspecial": [[15, 6, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
 	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
 	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
@@ -97,6 +98,9 @@ const KICKS := {
 }
 ## Sounds on a move's own frames, beside its swishes (a lively fighter has one a blow: _blows()): [frame, slot, dB, and its pitch if not 1].
 const CUES := {
+	"knight/nspecial": [[24, "whiff_heavy", 4.0, 0.9]], "knight/uspecial": [[15, "jump", 2.0], [16, "whiff_heavy", 2.0], [21, "whiff_light", -4.0], [26, "whiff_light", -4.0], [31, "whiff_light", -4.0], [37, "whiff_heavy", 0.0]],
+	"knight/sspecial": [[12, "whiff_light", 2.0], [16, "whiff_heavy", 2.0, 1.1], [17, "jump", 0.0]], "knight/cleave": [[8, "whiff_heavy", 4.0]], "knight/cleave_land": [[0, "thump", 0.0], [0, "metal_ring", -8.0, 0.8]],
+	"knight/dspecial": [[10, "jump", 2.0], [30, "whiff_heavy", 2.0, 0.8]], "knight/plunge": [[14, "whiff_heavy", 2.0, 0.8]], "knight/crash": [[0, "thump", 3.0, 0.85], [0, "land", 2.0]],
 	"chief/nspecial": [[16, "throw", 3.0]], "chief/sspecial": [[1, "whiff_light", 0.0]], "chief/stop": [[1, "land", -3.0]],
 	"chief/uspecial": [[4, "whiff_light", -8.0], [11, "throw", 0.0]], "chief/dspecial": [[1, "metal_tick", -8.0]],
 	"chief/haul": [[4, "grab", -10.0], [12, "grab", -10.0], [20, "grab", -10.0]], "chief/kick": [[2, "land", 0.0]],
@@ -162,7 +166,16 @@ const HEAVY_VY := 880
 const TRUCE_FULL := 27
 const TRUCE_LOADS := {7: [["metal_tick", -9.0, 0.8]], 27: [["metal_ring", -7.0, 0.5], ["thump", -12.0, 0.7]]}
 const CHI := {30: [["metal_ring", -16.0, 0.6]], 60: [["metal_ring", -15.0, 0.7]], 90: [["metal_ring", -14.0, 0.8]]}  # what he gathers hums, a tone higher each step
-const LOADS := {"huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
+## The Knight's burning sword: from which charge it shows the trail of each heat (art/fx/knight/slash.json), from which it strikes as
+## red, flames and hot (his moves file's "held"), how far ahead of him it meets the floor, world px, and its sounds.
+const BURN_TRAILS := {90: "nspecial_hot", 54: "nspecial_flames", 45: "nspecial_kindled", 18: "nspecial_red", 6: "nspecial_warm", 0: ""}
+const BURN_STEPS: PackedInt32Array = [18, 45, 90]
+const BURN_AT := 41.0
+const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0, 0.6]], 90: [["metal_ring", -10.0, 0.5], ["whiff_light", -5.0, 0.5]]}
+const THRUST_GLINT := 17  # ticks his thrust has been held
+const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
+const CORK_PIECES := 6
+const LOADS := {"knight/nspecial": BURN_LOADS, "huscarl/nspecial": TRUCE_LOADS, "monk/nspecial": CHI}
 const TRUCE_SOUNDS := [["clank", 0.0, 0.33], ["metal_ring", 0.0, 0.55], ["thump", 2.0, 0.7], ["mat_steel", 0.0, 1.0]]
 ## A hit's sound by its knockback, four sizes (Smash's): the tick small and high, the tick, the ring and the thump,
 ## then both louder and lower with the heavy swish. [slot, dB, pitch]; a sweet spot sounds one size up, a meteor
@@ -905,10 +918,16 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			for at: int in blows[1]:
 				if _passed(at, from, f) and f.ghost == 1 and f.hit_mask & 15 == 0:  # his ancestor's own, if he missed
 					_play_once(swing[0], 0.0, i, f, frame, at)
+		if _kind(i) == "knight":
+			_knight(i, f, doing, from, frame)
 		if doing == "kick" and _passed(2, from, f) and not _crowded() and not _again([key, i], frame) and _sheet("land_dust", Vector2(f.x, f.y) / Fighter.SUB + Vector2(15.0 * f.facing, -16.0),
 				Color(1, 1, 1, 0.7), PI / 2.0 * f.facing):  # against the wall he pushes off
 			_fx[-1].age = SOFT * int(sheets.land_dust.ticks)
 			_fx[-1].dust = i
+	if key == "knight/sspecial" and f.state_frame == f._now().hold_at and f.charge >= THRUST_GLINT and f.charge < THRUST_GLINT + 8 and not _again([key, "glint", i], frame):
+		var point := Vector2(f.x, f.y) / Fighter.SUB + Vector2(21.5 * f.facing, -40.5)  # a small gleam on the point: he is about full
+		_sheet("fastfall_glint", point, Color(1, 1, 1, 0.7))
+		_play("metal_tick", -10.0, i, point, 1.3)
 	if LOADS.has(key) and f.ground >= 0 and f.state_frame == f._now().hold_at:  # not once he has let go
 		for at: int in LOADS[key]:
 			if f.charge >= at and f.charge <= at + 8 and not _again(["load", i, at], frame):
@@ -939,6 +958,40 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			_twinkle(i, axe + Vector2(6.0 * f.shot_dir, 0.0), STEEL)
 		if turn > ceili(float(was) / AXE_TURN) and not _again(["whirr", i, turn], frame):
 			_play("whiff_light", -8.0, i, axe)
+
+
+## The heat trail over his neutral special's fall, by how long he held it.
+static func burn_trail(charge: int) -> String:
+	for at: int in BURN_TRAILS:
+		if charge >= at:
+			return BURN_TRAILS[at]
+	return ""
+
+
+## The Knight's specials: the crack and the small fire where the burning sword meets the floor, the steel ribbon that hangs
+## in the air where his climb went by, and the broken ground under his slam and his landing.
+func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
+	var feet := Vector2(f.x, f.y) / Fighter.SUB
+	if doing == "uspecial":
+		for k in CORK_PIECES:
+			if _passed(16 + k * CORK_EVERY, from, f) and not _again([doing, i, k], frame):
+				if _sheet("kn_cork", feet, Color.WHITE, 0.0, f.facing):
+					_fx[-1].row = k
+				layers.piece("KNB", feet, k, f.facing)
+		return
+	var ahead: float = BURN_AT if doing == "nspecial" else (31.0 if doing == "cleave_land" else 0.0)
+	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(29 if doing == "nspecial" else 0, from, f) or f.ground < 0 \
+			or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)) or _again([doing, i], frame):
+		return
+	feet.x += ahead * f.facing
+	if doing != "nspecial":
+		if _sheet("kn_slam", feet, Color.WHITE, 0.0, f.facing) and doing == "cleave_land":
+			_fx[-1].age = 4 * int(sheets.kn_slam.ticks)
+		return
+	var step: int = Array(BURN_STEPS).filter(func(at: int) -> bool: return f.charge >= at).size()
+	_sheet("kn_crack_%d" % step, feet, Color.WHITE, 0.0, f.facing)
+	_sheet("kn_fire_%d" % step, feet, Color.WHITE, 0.0, f.facing)
+	_play("thump", -2.0 + step, i, feet, 1.0 - 0.06 * step)
 
 
 ## Dust, the fast-fall glint and the ledge catch for changes the sim sends no event for: behind the back foot when a dash
