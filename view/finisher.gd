@@ -20,6 +20,7 @@ const SLID := 9  # frames after the cut opens: the halves well apart, down, the 
 const DOWN := 26
 const BURST := 58
 const DROP := 0.3  # world px a frame a frame
+const FLOAT := 0.06  # the same over the abyss: the pieces are still in view when they burst
 
 ## How near anybody could get, by the most there is in content/ (tests/core/test_finisher.gd): no blow lands sooner after
 ## a start, nothing travels faster or falls faster (the Jarl's leap both), no reach is longer (with half a body).
@@ -261,7 +262,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	var node := FramePlayer.new(fx._kind(_blow.who))
 	dress.call(_blow.who, node)
 	node.set_grounded(false)
-	node.z_index = Doll.Z_SPAN
+	node.z_index = Doll.Z_SPAN * 5 - 2  # over every fighter: the winner stands in the pieces
 	node.visible = false
 	add_child(node)
 	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, floor = INF,
@@ -300,8 +301,13 @@ func swing(i: int, sim: Sim) -> int:
 
 
 ## Where the camera looks for the show: the loser's middle in world px, INF without one.
-func middle() -> Vector2:
-	return Vector2.INF if _show.is_empty() or _show.at == Vector2.INF else _show.at - Vector2(0, Fighter.HEIGHT_PX / 2.0)
+func middle(sim: Sim) -> Vector2:
+	return Vector2.INF if _show.is_empty() or _show.at == Vector2.INF else _feet(sim) - Vector2(0, Fighter.HEIGHT_PX / 2.0)
+
+
+## True until the burst: the camera stays close.
+func close(sim: Sim) -> bool:
+	return middle(sim) != Vector2.INF and sim.frame < int(_show.open) + int(_show.burst)
 
 
 ## The cues, each once, as its frame comes.
@@ -329,7 +335,7 @@ func _cues(sim: Sim) -> void:
 					for layer: Array in Sfx.ko_layers(sim.fighters, s.who):
 						fx._play(layer[0], layer[1], s.who, at if layer[2] else Vector2.INF)
 				_gore(at, s.face)
-				if fx._sheet("ko_burst", at, fx.colours[s.who]):
+				if fx._sheet("ko_burst", _feet(sim), fx.colours[s.who]):
 					fx._fx[-1].merge({aim = Vector2.UP, angle = -PI / 2.0, life = Effects.KO_CELLS * int(fx.sheets.ko_burst.ticks)}, true)
 				fx._shake(Effects.SHAKE_KO, Vector2.UP, -1)
 			"end":
@@ -345,8 +351,8 @@ func _gore(at: Vector2, face: float) -> void:
 
 ## The loser's ground point now: down to the floor under it, or on out of the view.
 func _feet(sim: Sim) -> Vector2:
-	var t: float = maxf(sim.frame - int(_show.open), 0.0)
-	return Vector2(_show.at.x, minf(_show.at.y + DROP * t * t / 2.0, _show.floor))
+	var t: float = clampf(sim.frame - int(_show.open), 0.0, _show.burst)
+	return Vector2(_show.at.x, minf(_show.at.y + (FLOAT if _show.floor == INF else DROP) * t * t / 2.0, _show.floor))
 
 
 ## Every drawn frame: the halves' drawing of this moment, in the fighter's own light.

@@ -2272,6 +2272,8 @@ func _draw() -> void:
 		var won: bool = sim.winner() == i  # as in _place(): the winner stands at his point
 		if f.state == S.OUT or (not won and f.state == S.RESPAWN and f.state_frame < Fighter.RESPAWN_GONE):
 			continue
+		if finisher.has(i) and not finisher.holds(i, sim):  # in pieces, while the sim's own flies on
+			continue
 		if f.state == S.HELD and not _carried(i, f).is_empty():  # overhead: his mark would hang in the air
 			continue
 		var feet := _shown_pos(i)
