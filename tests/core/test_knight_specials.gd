@@ -85,7 +85,7 @@ func test_the_blow_comes_14_ticks_after_letting_go_and_54_open() -> void:
 ## Damage as shown between two: 1.2 times the file's, and 1.05 for a fresh move.
 func test_four_steps_by_the_hold() -> void:
 	var last := 0
-	for c: Array in [[16, 163, 6], [32, 163, 6], [34, 226, 8], [59, 226, 8], [61, 315, 11], [104, 315, 11], [106, 403, 14], [149, 403, 14]]:
+	for c: Array in [[16, 163, 6], [32, 163, 6], [34, 226, 8], [59, 226, 8], [61, 277, 11], [104, 277, 11], [106, 328, 14], [149, 328, 14]]:
 		var sim := _sim([200, 241])
 		var g: Fighter = sim.fighters[1]
 		var hits := _of(_burn(sim, c[0]), "hit")
@@ -133,7 +133,7 @@ func _finishes(who: String, at: int, percent: int, held := 130) -> bool:
 
 
 func test_when_the_longest_hold_finishes() -> void:
-	for c: Array in [["huscarl", 240, 40, 65, 130], ["huscarl", 350, 15, 45, 130], ["monk", 240, 30, 60, 130], ["monk", 350, 10, 45, 130], ["huscarl", 240, 75, 110, 80]]:
+	for c: Array in [["huscarl", 240, 65, 105, 130], ["huscarl", 350, 40, 75, 130], ["monk", 240, 55, 95, 130], ["monk", 350, 30, 65, 130], ["huscarl", 240, 80, 130, 80]]:
 		var from := -1
 		for p in range(0, 200, 5):
 			if _finishes(c[0], c[1], p, c[4]):
@@ -143,6 +143,54 @@ func test_when_the_longest_hold_finishes() -> void:
 		assert_between(from, c[2] + 5, c[3], "held %d, %s at %d" % [c[4], c[0], c[1]])
 	for who: String in ["ronin", "chief", "gladiator", "knight"]:
 		assert_false(_finishes(who, 350, 0), who + " at 0 % near the edge")
+
+
+## The number of the full charge, one after the other from 0 % at the same place, that finishes him.
+func _charges_to_finish(who: String, at: int, up := 0) -> int:
+	var percent := 0
+	var stale := 0
+	for n in range(1, 7):
+		var sim := _sim([mini(at - 41, 386), 450], ["knight", who])
+		var g: Fighter = sim.fighters[1]
+		_step(sim, [_in(SP)], 130)
+		sim.fighters[0].stale = stale
+		while sim.fighters[0].state_frame < 25:
+			_step(sim)
+		g.x = at * SUB
+		g.y = sim.stage.floor_y
+		g.vy = 0
+		g.ground = 0
+		g.state = S.IDLE
+		if up > 0:
+			_lift(g, up)
+		g.percent = percent
+		assert_eq(_of(_step(sim, [], 6), "hit").size(), 1, "one blow")
+		percent = g.percent
+		stale = sim.fighters[0].stale
+		for t in 300:
+			_step(sim, [N, Bot.think(sim, 1, Bot.Mode.STAND)])
+			if g.state == S.RESPAWN or g.state == S.OUT:
+				return n
+	return 9
+
+
+## The owner, 23 December: two full charges from 0 % never knock out, three may.
+func test_two_full_charges_do_not_finish() -> void:
+	for who: String in ["huscarl", "knight", "gladiator", "ronin", "chief", "monk"]:
+		var at_n: Array = [[240, 0], [350, 0], [385, 0], [385, 25]].map(func(c: Array) -> int: return _charges_to_finish(who, c[0], c[1]))
+		gut.p("%s: centre, 40 px, 5 px from the edge, there in the air: full charge %s" % [who, at_n])
+		assert_gte(at_n.min(), 3, who)
+		assert_lte(at_n[0], 5, who + " at the centre")
+		assert_lte(at_n[2], 4, who + " at the edge")
+
+
+func test_over_100_it_hurts_a_quarter_more() -> void:
+	for c: Array in [[80, 100000, 277], [80, 100001, 346], [130, 150000, 409], [50, 150000, 226]]:
+		var sim := _sim([200, 241])
+		var g: Fighter = sim.fighters[1]
+		g.percent = c[1]
+		_burn(sim, c[0])
+		assert_almost_eq((g.percent - int(c[1])) / 100, c[2], 1, "held %d at %d" % [c[0], c[1]])
 
 
 func test_it_falls_by_itself() -> void:
