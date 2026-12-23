@@ -6,7 +6,7 @@ one row a drawing for tools/art/atlas/fine.py, which cuts the big drawings.
 TABLE is the clips' timing (NEUTRAL_B, UP_B_CORKSCREW, DOWN_B_LANDING, SIDE_B_THRUST): per animation [frame it starts on, cell, dx, dy, lean x,
 lean y, mirrored], art px. The cells are 256x160 with his ground point at (112,143), as tools/art/keys.py makes them; so a
 finer cut needs only the same table and, from cells_source.json, where each big drawing stands on that point. Run
-tools/art/atlas/fine.py knight, tools/art/boxes/bake.py knight and tools/art/fx/knight_specials.py after it.
+tools/art/atlas/fine.py knight, tools/art/boxes/bodies.py knight and tools/art/fx/knight_specials.py after it.
 """
 import json
 import sys

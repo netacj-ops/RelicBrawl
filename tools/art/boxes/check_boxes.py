@@ -108,6 +108,6 @@ def check(fighter):
 
 if __name__ == "__main__":
     stale = B.main(["--check"])
-    n = sum(check(p.stem) for p in sorted(B.OUT.glob("*.json")))
+    n = sum(check(p.stem) for p in sorted(B.OUT.glob("*.json")) if json.loads(p.read_text("utf-8"))["version"] == B.VERSION)
     print(f"\ncheck_boxes: {n} failures" + (", and a sidecar is not a fresh bake" if stale else ""))
     sys.exit(1 if n or stale else 0)

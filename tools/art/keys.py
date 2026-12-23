@@ -585,5 +585,10 @@ if __name__ == "__main__":
         import fine  # noqa: E402
         fine.main(who)
     sys.path.insert(0, str(Path(__file__).parent / "boxes"))
+    import bodies  # noqa: E402
+    if who in bodies.MOVES:
+        path = bodies.ROOT / f"content/boxes/{who}.json"
+        path.write_text(bodies.dumps(bodies.bake(who)), "utf-8", newline="\n")
+        sys.exit(refused)
     import bake  # noqa: E402
     sys.exit(bake.main([who]) or refused)
