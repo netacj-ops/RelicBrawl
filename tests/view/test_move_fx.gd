@@ -37,7 +37,7 @@ func test_every_entry_names_a_sheet_and_a_move_he_has() -> void:
 	for m: String in _all():
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([m.get_slice("/", 0), "knight"]))
 		if sim.fighters[0]._moves.names.has("nspecial"):  # one whose specials are not in yet may have his entry before them
-			assert_has(sim.fighters[0]._moves.names, m.get_slice("/", 1), m)
+			assert_has(sim.fighters[0]._moves.names, m.get_slice("/", 1).replace("air_land", "air"), m)
 		for r: Dictionary in _all()[m]:
 			assert_has(fx.moving.sheets, r.sheet, m)
 			if r.has("ticks"):
@@ -82,6 +82,22 @@ func test_a_burst_starts_once_and_stays() -> void:
 		s[1].step(NONE, s[0].fighters, k)
 	assert_eq(s[1].moving._bursts.size(), 1)
 	assert_eq(s[1].moving._bursts[0].at.x, float(f.x) / SUB - 12.0)
+
+
+func test_a_falling_attacks_landing_shows_its_own_once() -> void:
+	var rule := {"huscarl/dair_land": [{"sheet": "hit_steel", "from": 0, "ticks": [0, 60], "at": [0, 0]}]}
+	for lag: int in [14, Fighter.HEAVY_LANDING_FRAMES]:
+		var s := _setup("huscarl", rule)
+		var f: Fighter = s[0].fighters[0]
+		_do(f, "dair", 20)
+		f.state = Fighter.State.AIR_ATTACK
+		s[1].step(NONE, s[0].fighters, 0)
+		f.state = Fighter.State.LANDING
+		f.land_lag = lag
+		for k in 4:
+			f.state_frame = k
+			s[1].step(NONE, s[0].fighters, 1 + k)
+		assert_eq(s[1].moving._bursts.size(), 1 if lag == 14 else 0, "landing lag %d" % lag)
 
 
 func test_switched_off_shows_nothing() -> void:

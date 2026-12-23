@@ -71,6 +71,8 @@ func follow(fighters: Array) -> void:
 		var f: Fighter = fighters[i]
 		var doing := _fx._doing(f)
 		var before: Array = _was[i] if _was[i] != null else ["", 0]
+		if doing == "" and f.state == Fighter.State.LANDING and f.land_lag > Fighter.HEAVY_LANDING_FRAMES:  # an air attack's own landing: "dair_land"
+			doing = before[0] if before[0].ends_with("air_land") else before[0] + "_land" if before[0].ends_with("air") else ""
 		_was[i] = [doing, f.state_frame]
 		var entries: Array = rules.get("%s/%s" % [_fx._kind(i), doing], []) if doing != "" else []
 		for k in entries.size():
