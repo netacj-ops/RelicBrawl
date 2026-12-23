@@ -405,21 +405,6 @@
    "start": 4,
    "any": true
   },
-  "anc_answer": {
-   "file": "anc_answer.png",
-   "cell": [
-    114,
-    97
-   ],
-   "anchor": [
-    46,
-    103
-   ],
-   "frames": 12,
-   "ticks": 1,
-   "start": 13,
-   "any": true
-  },
   "axe_spin": {
    "file": "axe_spin.png",
    "cell": [

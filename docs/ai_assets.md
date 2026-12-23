@@ -2331,3 +2331,7 @@ The blade that turns red and burns (`art/fx/knight/nspecial_*.png`) is his own d
 ## The Shaolin's emote: a handstand on his staff (2026-12-23)
 
 `art/frames/monk/emote.png` and its stripes in `stripes.png`: **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2 (Gemini 3.1), 23 December 2026; cut and set on one common staff by the drawer's `redesigns/shaolin/emote/cutemote.py`, packed by `tools/art/atlas/monk_emote.py`. Sounds and landing dust are the game's own. The owner's order: "he balances with one hand, holding himself up on a handstand on his staff"; on the clip: yes.
+
+## The Warchief's larger ancestor and the axe's wind (2026-12-23)
+
+`art/frames/chief/sheet_11.png` (anc_answer, 10 drawings; anc_arc, 4; axe_trail, 6): **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2, 23 December 2026, from our own approved ancestor, Warchief and wind drawings. Prompts: `redesigns/chief/ANCESTOR_ORDERS.md`; raws and cutting scripts: `redesigns/chief/ancestor/`. The ice-blue tint, the see-through edges and shins are set by the cutting script. The owner: "it materializes and then boom, smacks you"; "There should be a trail on the tomahawk".

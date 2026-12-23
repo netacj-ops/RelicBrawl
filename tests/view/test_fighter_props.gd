@@ -67,6 +67,45 @@ func test_the_ancestor_comes_with_a_coup_smash_only_and_leaves_after_it() -> voi
 	assert_false(_props.back.visible)
 
 
+## The owner, 23 Dec 2026: larger, out before the Warchief so that he is seen whole, he takes shape and then strikes.
+func test_the_ancestor_of_the_counter_takes_shape_ahead_and_strikes_on_the_hits_frame() -> void:
+	var f: Fighter = _sim.fighters[0]
+	var man: Dictionary = _props.back.anims.anc_answer
+	var first: int = f._moves.get_move(_move("answer")).hitboxes[0].first
+	assert_eq(first, 10, "no later than before he was made larger")
+	f.state = S.SPECIAL
+	f.move = _move("answer")
+	var shown := []
+	for n in 5 + first + 1:  # a jab's freeze, then the answer
+		f.state_frame = maxi(n - 5, 0)
+		_show("answer", 100 + n)
+		shown.append(_props.back.shown[1])
+		assert_eq(_props.back.position, Vector2(400 + FighterProps.AHEAD * f.facing, 300))
+	var sorted_ones := shown.duplicate()
+	sorted_ones.sort()
+	assert_eq(shown, sorted_ones, "never back")
+	assert_eq(shown[4 + first], 5, "the club is on its way down")
+	assert_eq(shown[5 + first], 6, "and down on the frame it hits")
+	assert_gt(shown.count(2), 3, "he stands there whole before he swings, even after a jab")
+	assert_true(_props._arc.visible, "with the wind of his club")
+	var tall: float = -float(man.rects[2][6]) / -float(_who.anims.answer.rects[0][6])
+	assert_between(tall, 1.35, 1.8, "larger than the Warchief: 1.4 times to his hair, his feathers and club above it")
+
+
+func test_the_thrown_axe_trails_wind_behind_every_fighter() -> void:
+	var f: Fighter = _sim.fighters[0]
+	f.shot = 1
+	f.shot_left = 10
+	f.shot_dir = -1
+	_show("idle", 2)
+	assert_true(_props._trail.visible)
+	assert_eq(_props._trail.position, _props._loose.position)
+	assert_eq(_props._trail.scale.x, -1.0)
+	assert_eq(_props._trail.get_parent(), _props, "not among what lies over the fighters")
+	f.shot_left = -Fighter.SHOT_REST
+	_show("idle", 3)
+	assert_false(_props._trail.visible, "it struck")
+
 func test_a_pause_holds_the_ancestor_still() -> void:
 	var f: Fighter = _sim.fighters[0]
 	f.state = S.ATTACK

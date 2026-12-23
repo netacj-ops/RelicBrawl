@@ -13,6 +13,11 @@ const FADE_IN := [0.2, 0.4, 0.6, 0.75]  # the ancestor comes in hard steps, 2 fr
 const STEP_OUT := 10
 ## His ancestor's drawing for a move, and the frame of the move his swing starts on (its blow then falls on the hit's frame).
 const REPEATS := {"fsmash": ["anc_fsmash", 19], "usmash": ["anc_usmash", 19], "dsmash": ["anc_dsmash", 17]}
+## His answer to a counter is the larger ancestor, made whole before the Warchief: his ground point is so many view px ahead of him.
+const AHEAD := 60
+const BLOW := [6, 10]  # the answer's frame his swing starts on, and that drawing's own; until then he takes shape, through the freeze too
+const ARC_FROM := 9  # the answer's frame his club comes over the top
+const SHAPING := [0.6, 0.75, 0.9, 0.95]  # how much he shows, 3 frames each
 const NOD_AT := 30  # of the taunt
 const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
 const TOSS := [7, 17]  # the up air throws the axe over his head and catches it
@@ -36,6 +41,8 @@ var front := Node2D.new()
 var back: FramePlayer  # the ancestor
 var _arm: FramePlayer
 var _loose: FramePlayer  # the axe
+var _trail: FramePlayer  # the wind it leaves
+var _arc: FramePlayer  # the wind of the larger ancestor's club
 var _bird: FramePlayer
 var _claws: FramePlayer
 var _bird_t := -1  # the frame of its strip shown last; -1: it is not here
@@ -62,6 +69,8 @@ func _init(warrior: String) -> void:
 	back = FramePlayer.new(warrior)
 	_arm = FramePlayer.new(warrior)
 	_loose = FramePlayer.new(warrior)
+	_trail = FramePlayer.new(warrior)
+	_arc = FramePlayer.new(warrior)
 	_bird = FramePlayer.new(warrior)
 	_claws = FramePlayer.new(warrior)
 	_ring = FramePlayer.new(warrior)
@@ -69,7 +78,9 @@ func _init(warrior: String) -> void:
 	for strip: Array in ROLL:
 		_roll.append(FramePlayer.new(warrior))
 		add_child(_roll[-1])
+	add_child(_arc)
 	add_child(back)
+	add_child(_trail)  # behind every fighter: it hides nobody
 	add_child(_bird)
 	add_child(_arm)
 	add_child(front)
@@ -82,14 +93,14 @@ func _init(warrior: String) -> void:
 
 
 func hide_all() -> void:
-	for n: Node2D in [back, _arm, _loose, _bird, _claws, _ring] + _roll:
+	for n: Node2D in [back, _arc, _arm, _loose, _trail, _bird, _claws, _ring] + _roll:
 		n.visible = false
 
 
 func set_light(light: Dictionary) -> void:
 	for n: FramePlayer in [back, _arm, _loose]:
 		n.set_light(light)
-	for n: FramePlayer in [_bird, _claws, _ring] + _roll:  # no body of this world: the stage's light passes through it
+	for n: FramePlayer in [_arc, _trail, _bird, _claws, _ring] + _roll:  # no body of this world: the stage's light passes through it
 		n.set_light({})
 
 
@@ -123,6 +134,8 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 		var p := Vector2(f.shot_x, f.shot_y) / Fighter.SUB * 2.0
 		if f.shot_left > 0:
 			_put(_loose, "axe_spin", f.shot_age % TURN, p, f.shot_dir)
+			_put(_trail, "axe_trail", f.shot_age, p, f.shot_dir)
+			_trail.rotation = 0.0
 			return
 		var gone: int = REST + f.shot_left  # frames since it stopped
 		if gone < REST - HAND_OVER:  # it sticks where it struck, or drops away from the one it hit, and fades in 3 steps
@@ -138,12 +151,17 @@ func _axe(f: Fighter, at: Vector2, anim: String) -> void:
 		var u: float = float(f.state_frame - TOSS[0]) / (TOSS[1] - TOSS[0])
 		var q: Vector2 = TOSS_PATH[0].bezier_interpolate(TOSS_PATH[1], TOSS_PATH[2], TOSS_PATH[3], u)
 		_put(_loose, "axe_spin", posmod(TURN - int(u * TURN), TURN), at + Vector2(q.x * f.facing, q.y), f.facing)
+		_put(_trail, "axe_trail", f.state_frame - TOSS[0], _loose.position, f.facing)
+		var way: Vector2 = TOSS_PATH[0].bezier_derivative(TOSS_PATH[1], TOSS_PATH[2], TOSS_PATH[3], u)
+		_trail.rotation = way.angle() * f.facing
 
 
 func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 	var drawn := ""
 	var t := 0
 	var way: int = f.facing
+	var ahead := 0
+	var shows: float = FADE_IN[mini(_in / 2, 3)]
 	mist = false
 	if f.state == Fighter.State.ATTACK and f.ghost == 1 and REPEATS.has(anim.trim_suffix("_charge")):
 		drawn = REPEATS[anim.trim_suffix("_charge")][0]
@@ -160,17 +178,23 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		t = _clock
 	elif anim == "answer":
 		drawn = "anc_answer"
-		t = f.state_frame + 8  # his club comes down on the answer's hit
+		t = f.state_frame - BLOW[0] + BLOW[1] if f.state_frame >= BLOW[0] else mini(_in, BLOW[1] - 1)
+		ahead = AHEAD
+		shows = SHAPING[mini(t / 3, 3)]
 	elif anim == "taunt" and f.state_frame >= NOD_AT:
 		drawn = "anc_nod"
 		t = f.state_frame - NOD_AT
 		if t >= int(back.anims[drawn].len):
 			drawn = ""
+		ahead = NOD_X
 	if drawn != "":
 		mist = _in == 0
 		_in += maxi(steps, int(_in == 0))
 		_out = STEP_OUT
-		_put(back, drawn, t, at + Vector2(NOD_X * way if drawn == "anc_nod" else 0, 0), way, FADE_IN[mini(_in / 2, 3)])
+		_put(back, drawn, t, at + Vector2(ahead * way, 0), way, shows)
+		var swung: int = f.state_frame - ARC_FROM
+		if drawn == "anc_answer" and swung >= 0 and swung < int(_arc.anims.anc_arc.len):
+			_put(_arc, "anc_arc", swung, back.position, way)
 	elif _out > 0:  # he stays where he was as he goes
 		mist = _in > 0
 		_out = maxi(_out - steps, 0)
