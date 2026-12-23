@@ -6,6 +6,9 @@ extends Node2D
 ## TRIAL_LOOKS on, false only with it off (layers()); `parallax` is its share of the camera's move and zoom
 ## (look()). `follow`: k draws it moved with thin platform k (the moving one: Stage.MOVING); `frames`: {"cells": n,
 ## "ticks": t} shows cell (game frame / t) % n of a strip of n equal cells side by side, so a pause stops it; "back": true plays it there and back. `gust`: {"px", "period"} lets its scroll run ahead and fall back, as wind does.
+## The gusts (gust()), one wind for the whole map: `wind`: {"push", "alpha"} adds that many px a frame and that much alpha at a
+## gust's height; a strip's "hurry" plays it that much faster then, its "gust": k plays it once, k frames into each gust,
+## and "phase" starts it that many cells on; `wrap` is how far a small moving picture goes before it comes round.
 ## The fight's layout is core/stage.gd's for the id (Sim.new takes it), which each `geometry` must equal
 ## (tests/view/test_stages.gd).
 
@@ -18,6 +21,10 @@ const SHAKE_PAD := 12.0  # px the screen shake moves the world at most: a layer'
 ## The swarm's trial looks (tools/art/stages/stage_touches.py): haze behind the causeway's fighters, softer petals on the
 ## castle, drifting dust on the colosseum and blown snow on the fjord. Off until the owner has seen the before and after.
 const TRIAL_LOOKS := false
+const GUST_FIRST := 120  # game frames before the first gust, from one to the next, and how long one blows
+const GUST_EVERY := 600
+const GUST_LONG := 330
+const GUST_FORCE: Array[float] = [1.0, 0.6, 0.85]  # one after the other, so they are not all the same
 
 ## The view's own copy of the layout, for the layers that follow a platform: never the sim's, which only the sim
 ## moves. Its `hazards` is set as the sim's stage's is.
@@ -91,12 +98,27 @@ func use_layout(id: String) -> void:
 		_rest.append(p.x)
 
 
+## The wind at game frame `f`: x its force now, 0 to 1; y the sum of it over all frames so far, so a layer it pushes never
+## jumps; z the frames into this gust. From the frame alone: a pause holds it and a rollback finds the same wind.
+static func gust(f: int) -> Vector3:
+	var g: int = maxi(f - GUST_FIRST, 0)
+	var n: int = g / GUST_EVERY
+	var u: int = mini(g % GUST_EVERY, GUST_LONG)
+	var sum := 0.0
+	for k in GUST_FORCE.size():
+		sum += GUST_FORCE[k] * ((n + GUST_FORCE.size() - 1 - k) / GUST_FORCE.size())  # the gusts of this force that are over
+	var force: float = GUST_FORCE[n % GUST_FORCE.size()]
+	var now: float = force * pow(sin(PI * u / GUST_LONG), 2.0)
+	return Vector3(now, sum * GUST_LONG / 2.0 + force * (u / 2.0 - GUST_LONG / (4.0 * PI) * sin(TAU * u / GUST_LONG)), g % GUST_EVERY if f >= GUST_FIRST else -1)
+
+
 ## Moves and fades the layers to game frame `f`: they follow the sim, so a pause stops them.
 func at_frame(f: int) -> void:
 	stage.at_frame(maxi(f - 1, 0))  # the sim's last step, the one that made frame f, had the platform there
+	var blow: Vector3 = gust(f)
 	for c in get_children():
 		var layer := c as Layer
-		layer.at_frame(f)
+		layer.at_frame(f, blow)
 		if layer.follow >= 0 and layer.follow < _rest.size():
 			layer.carry((stage.platforms[layer.follow].x - _rest[layer.follow]) * 2.0 / Stage.SUB)  # 2 art px a world px
 
@@ -143,6 +165,13 @@ class Layer extends Node2D:
 	var cells: int  # the cells of its strip, side by side; 1 = one picture
 	var ticks: int  # game frames a cell shows
 	var back: bool  # there and back: 0 1 2 1, not 0 1 2
+	var hurry: float  # game frames its strip runs ahead at a gust's height, each frame
+	var once: int  # the frame of a gust its strip plays once from; -1 = it runs all the time
+	var phase: int
+	var wrap: float  # px it goes before it comes round, 0 = its own width
+	var push: float
+	var calm: float  # its alpha without wind, and what a gust adds
+	var gale: float
 	var _shift := Vector2.ZERO
 	var _cell := 0
 
@@ -162,6 +191,14 @@ class Layer extends Node2D:
 		cells = maxi(int(strip.get("cells", 1)), 1)
 		ticks = maxi(int(strip.get("ticks", 1)), 1)
 		back = strip.get("back", false)
+		hurry = float(strip.get("hurry", 0.0))
+		once = int(strip.get("gust", -1))
+		phase = int(strip.get("phase", 0))
+		wrap = float(l.get("wrap", 0.0))
+		var wind: Dictionary = l.get("wind", {})
+		push = float(wind.get("push", 0.0))
+		gale = float(wind.get("alpha", 0.0))
+		calm = modulate.a
 
 	## One cell's size: the whole picture without `frames`.
 	func cell_size() -> Vector2:
@@ -173,9 +210,18 @@ class Layer extends Node2D:
 			_shift.x = px
 			queue_redraw()
 
-	func at_frame(f: int) -> void:
-		if cells > 1:
-			var c: int = (f / ticks) % (2 * cells - 2 if back else cells)
+	func at_frame(f: int, blow := Vector3(0, 0, -1)) -> void:
+		if gale != 0.0:
+			modulate.a = calm + gale * blow.x
+			visible = modulate.a > 0.004
+		if once >= 0:
+			var k: int = int(blow.z) - once
+			visible = k >= 0 and k < cells * ticks
+			if visible and k / ticks != _cell:
+				_cell = k / ticks
+				queue_redraw()
+		elif cells > 1:
+			var c: int = (int(f + hurry * blow.y) / ticks + phase) % (2 * cells - 2 if back else cells)
 			c = mini(c, 2 * cells - 2 - c) if back else c
 			if c != _cell:
 				_cell = c
@@ -185,7 +231,10 @@ class Layer extends Node2D:
 			modulate.a = float(pulse.min) + (float(pulse.max) - float(pulse.min)) * wave
 		if move != Vector2.ZERO:
 			var ahead: float = float(gust.px) * sin(TAU * f / float(gust.period)) if not gust.is_empty() else 0.0
-			_shift = Vector2(fposmod(move.x * f + ahead, cell_size().x), fposmod(move.y * f, cell_size().y))
+			var gone: float = move.x * f + push * blow.y + ahead
+			_shift = Vector2(fposmod(gone, cell_size().x), fposmod(move.y * f, cell_size().y))
+			if wrap > 0.0:  # it leaves past one side of the screen and comes back at the other
+				_shift.x = fposmod(at.x + cell_size().x + gone, wrap) - cell_size().x - at.x
 			queue_redraw()
 
 	func _draw() -> void:
@@ -200,7 +249,7 @@ class Layer extends Node2D:
 		var size: Vector2 = cell_size()
 		for pad: Array in pads():
 			draw_texture_rect_region(tex, pad[0], pad[1])
-		for ox: float in ([-size.x, 0.0, size.x] if move.x != 0.0 else [0.0]):  # a moving layer wraps: drawn a tile
+		for ox: float in ([-size.x, 0.0, size.x] if move.x != 0.0 and wrap == 0.0 else [0.0]):  # a moving layer wraps: drawn a tile
 			for oy: float in ([-size.y, 0.0, size.y] if move.y != 0.0 else [0.0]):  # each side, so the shake finds no edge
 				if cells > 1:
 					draw_texture_rect_region(tex, Rect2(at + _shift + Vector2(ox, oy), size), Rect2(Vector2(_cell * size.x, 0), size))

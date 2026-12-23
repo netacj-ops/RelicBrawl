@@ -110,8 +110,11 @@ func test_every_new_map_matches_its_layout_and_has_its_pictures() -> void:
 		view.show_stage(id)
 		assert_eq(view.get_child_count(), StageView.layers(id).size(), "%s: every picture loads" % id)
 		var over: Array = StageView.layers(id).map(func(l: Dictionary) -> String: return String(l.file))
-		over = over.slice(over.find("main.png") + 1).filter(func(f: String) -> bool: return f not in ["foot_far.png", "foot.png"])
+		over = over.slice(over.find("main.png") + 1).filter(func(f: String) -> bool: return f not in ["foot_far.png", "foot.png", "wave.png"])
 		assert_eq(over, ["sling.png"] if Stage.MOVING.has(id) else [], "%s: only what lives at its foot is drawn over the deck" % id)
+		for l: Dictionary in StageView.layers(id):
+			if String(l.file) == "wave.png":  # it breaks on the posts, well under the fighters' feet (2 art px a world px)
+				assert_gte(float(l.at[1]), st.floor_y / Stage.SUB * 2.0 + 32.0, "%s: a wave under the walking line" % id)
 
 
 func test_the_drawn_deck_and_platforms_lie_on_the_layout() -> void:
@@ -186,7 +189,7 @@ func test_every_map_has_its_light_and_effects() -> void:
 				assert_lt(n, deck, "%s %s: behind the deck" % [id, l.file])
 				if String(l.file) not in ["mist.png", "wisps.png", "tide.png"]:
 					depths[float(l.parallax)] = true
-			if adds:
+			if adds and not l.has("wind"):  # a gust swells and dies in 5 s: no flash either
 				assert_gte(int(l.pulse.period), 120, "%s %s: a slow pulse, no flash" % [id, l.file])
 		assert_gte(depths.size(), 2 if fresh else 1, "%s: weather, how many depths" % id)
 		if fresh:

@@ -65,7 +65,99 @@
    "frames": {
     "cells": 3,
     "ticks": 18,
-    "back": true
+    "back": true,
+    "hurry": 1.2
+   }
+  },
+  {
+   "file": "mist.png",
+   "at": [
+    0,
+    40
+   ],
+   "parallax": 0.25,
+   "scroll": -0.3,
+   "alpha": 0.1,
+   "wind": {
+    "push": -1.8,
+    "alpha": 0.12
+   }
+  },
+  {
+   "file": "gull.png",
+   "at": [
+    330,
+    66
+   ],
+   "parallax": 0.3,
+   "scroll": 0.22,
+   "wrap": 1200,
+   "alpha": 0.75,
+   "wind": {
+    "push": -0.8
+   },
+   "frames": {
+    "cells": 24,
+    "ticks": 6,
+    "phase": 0
+   }
+  },
+  {
+   "file": "gull.png",
+   "at": [
+    385,
+    88
+   ],
+   "parallax": 0.3,
+   "scroll": 0.2,
+   "wrap": 1200,
+   "alpha": 0.7,
+   "wind": {
+    "push": -0.85
+   },
+   "frames": {
+    "cells": 24,
+    "ticks": 6,
+    "phase": 9
+   }
+  },
+  {
+   "file": "gull.png",
+   "at": [
+    820,
+    48
+   ],
+   "parallax": 0.3,
+   "scroll": 0.26,
+   "wrap": 1200,
+   "alpha": 0.65,
+   "wind": {
+    "push": -0.75
+   },
+   "frames": {
+    "cells": 24,
+    "ticks": 6,
+    "phase": 15
+   }
+  },
+  {
+   "file": "crests.png",
+   "at": [
+    0,
+    376
+   ],
+   "parallax": 1.0,
+   "alpha": 0.0,
+   "blend": "add",
+   "wind": {
+    "push": 0,
+    "alpha": 0.3
+   },
+   "frames": {
+    "cells": 3,
+    "ticks": 18,
+    "back": true,
+    "hurry": 1.2
    }
   },
   {
@@ -76,7 +168,11 @@
    ],
    "parallax": 0.4,
    "scroll": -0.2,
-   "alpha": 0.5
+   "alpha": 0.5,
+   "wind": {
+    "push": -1.6,
+    "alpha": 0.2
+   }
   },
   {
    "file": "weather_far.png",
@@ -87,7 +183,11 @@
    "parallax": 0.5,
    "scroll": -0.4,
    "scroll_y": 6.0,
-   "alpha": 0.28
+   "alpha": 0.28,
+   "wind": {
+    "push": -0.9,
+    "alpha": 0.1
+   }
   },
   {
    "file": "spray.png",
@@ -98,7 +198,11 @@
    "parallax": 0.6,
    "scroll": -0.7,
    "scroll_y": -0.12,
-   "alpha": 0.35
+   "alpha": 0.35,
+   "wind": {
+    "push": -4.0,
+    "alpha": 0.4
+   }
   },
   {
    "file": "weather.png",
@@ -109,7 +213,26 @@
    "parallax": 0.8,
    "scroll": -0.6,
    "scroll_y": 9.0,
-   "alpha": 0.45
+   "alpha": 0.45,
+   "wind": {
+    "push": -1.4,
+    "alpha": 0.1
+   }
+  },
+  {
+   "file": "gust_rain.png",
+   "at": [
+    0,
+    0
+   ],
+   "parallax": 0.9,
+   "scroll": -5.5,
+   "scroll_y": 13.0,
+   "alpha": 0.0,
+   "wind": {
+    "push": 0,
+    "alpha": 0.4
+   }
   },
   {
    "file": "main.png",
@@ -118,6 +241,48 @@
     382
    ],
    "parallax": 1.0
+  },
+  {
+   "file": "wave.png",
+   "at": [
+    740,
+    432
+   ],
+   "parallax": 1.0,
+   "alpha": 1.0,
+   "frames": {
+    "cells": 14,
+    "ticks": 4,
+    "gust": 140
+   }
+  },
+  {
+   "file": "wave.png",
+   "at": [
+    566,
+    446
+   ],
+   "parallax": 1.0,
+   "alpha": 0.85,
+   "frames": {
+    "cells": 14,
+    "ticks": 4,
+    "gust": 172
+   }
+  },
+  {
+   "file": "wave.png",
+   "at": [
+    120,
+    434
+   ],
+   "parallax": 1.0,
+   "alpha": 0.95,
+   "frames": {
+    "cells": 14,
+    "ticks": 4,
+    "gust": 216
+   }
   },
   {
    "file": "sling.png",
