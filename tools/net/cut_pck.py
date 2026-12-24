@@ -140,10 +140,12 @@ def name_of(path: bytes) -> str:
 
 
 def group_of(source: str, fighters: set) -> str:
-    """The pack a file of the game goes in: "" the first, "fighter/<id>" or "title/<pair>"."""
+    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>" or "air/maps"."""
     plain = source.removesuffix(".import")
     if plain in FIRST_ALSO:
         return ""
+    if plain.startswith("art/sfx/own/air_"):  # the maps' own air (view/ambience.gd): a map without it yet is silent
+        return "air/maps"
     fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
     if fight:
         return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
@@ -228,7 +230,8 @@ def cut_first(folder: pathlib.Path, repo: pathlib.Path | None) -> None:
     # game moves the one wanted to the front
     order = sorted(packs.items(), key=lambda p: len(p[1]))
     men = [p for p in order if p[0].startswith("fighter/")]
-    order = men[:3] + [p for p in order if p not in men] + men[3:]
+    air = [p for p in order if p[0].startswith("air/")]  # last: nothing waits for it
+    order = men[:3] + [p for p in order if p not in men and p not in air] + men[3:] + air
     later = [[group, len(data), digest(data)[:16], pieces_of(data)] for group, data in order]
     write_list(folder, digest(first)[:16], len(first), pieces_of(first), later)
     check(folder, first)
@@ -338,7 +341,8 @@ def self_test() -> None:
         "art/frames/shinobi/chain.json": b"[]", "art/frames/shinobi/chain.png.import": b'path="res://.godot/imported/chain.png-03.ctex"',
         ".godot/imported/chain.png-03.ctex": content(6, 300000), "art/ui/title/monk_huscarl.json": b"{}", "art/ui/title/shinobi_monk.json": b"{}",
         "art/ui/title/shinobi_monk.png.import": b'path="res://.godot/imported/shinobi_monk.png-04.ctex"', ".godot/imported/shinobi_monk.png-04.ctex": content(7, 400),
-        "art/frames/shinobi/shinobi.json": b"{}"}
+        "art/frames/shinobi/shinobi.json": b"{}", "art/sfx/own/air_quay_0.ogg.import": b'path="res://.godot/imported/air_quay_0.ogg-05.oggvorbisstr"',
+        ".godot/imported/air_quay_0.ogg-05.oggvorbisstr": content(8, 600)}
     data = b""
     listing = struct.pack("<I", len(named))
     for path, body in named.items():
@@ -348,7 +352,8 @@ def self_test() -> None:
     whole = b"GDPC" + struct.pack("<5I", 3, 4, 7, 2, 2) + struct.pack("<QQ", 112, 112 + len(data)) + bytes(72) + data + listing
     packs = split(whole)
     where = {name_of(f[0]): group for group, made in packs.items() for f in entries(made)[2]}
-    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/shinobi", "title/shinobi_monk"}, set(packs)
+    assert set(packs) == {"", "fighter/chief", "fighter/monk", "fighter/shinobi", "title/shinobi_monk", "air/maps"}, set(packs)
+    assert where[".godot/imported/air_quay_0.ogg-05.oggvorbisstr"] == where["art/sfx/own/air_quay_0.ogg.import"] == "air/maps"
     fight = {name_of(f[0]) for f in entries(packs["title/shinobi_monk"])[2]}
     chain = {"art/frames/shinobi/chain.json", "art/frames/shinobi/chain.png.import", ".godot/imported/chain.png-03.ctex"}
     assert fight == chain | {n for n in named if "shinobi_monk" in n} and where["art/ui/title/monk_huscarl.json"] == ""
