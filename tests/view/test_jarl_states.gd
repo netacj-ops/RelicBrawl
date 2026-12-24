@@ -96,7 +96,7 @@ func test_a_foe_in_the_floor_is_drawn_sunk() -> void:
 	game._place(1)
 	var deep: float = game.CARRY.stuck[game._who(1)].sink * 2.0
 	assert_almost_eq(game.frames[1].position.y, stands + deep, 1.0)
-	assert_eq((game.frames[1].body.material as ShaderMaterial).get_shader_parameter("sunk"), deep)
+	assert_eq((game.frames[1].body.material as ShaderMaterial).get_shader_parameter("sunk"), deep - (game.OWN_HOLE if game._has(1, "stuck") else game.HOLE))
 	assert_gt(game.hud.tag_tip(1).y, tag.y)
 	game.sim.fighters[0].lives = 0
 	game.sim.fighters[0].state = S.OUT

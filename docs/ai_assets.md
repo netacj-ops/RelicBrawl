@@ -2295,6 +2295,8 @@ His Golden Whirl (three gathering and seven whirling drawings, `redesigns/shaoli
 
 `art/fx/layers/` (`B2` blood, `S2`, `S3`, `S4` sparks, `T1` to `T3` torn air behind a launch, `E01` the Jarl's pound, `E02` the Knight's smash). **AI art**: drawn in Adobe Firefly with Google's Nano Banana 2.1 by the supervisor's workers, 0 credits; orders, prompts and raw pictures in `D:/RelicBrawl-work/redesigns/fx/` (outside the repo), cut there and copied in by `tools/art/fx/layers/take.py`. The owner approved them from clips. `S4` is in the folder but switched off (`content/fx_layers.json`).
 
+`art/fx/buried/` (the floor broken round a fighter driven into it: holes, burst, loose slabs, crumbs) and `art/frames/<fighter>/stuck.png` (his two drawings in the hole; the Ronin and the Gladiator show drawings they had): **AI art**, drawn in Adobe Firefly with Google's Nano Banana 2.1, 0 credits (23 Dec 2026). Orders and raw pictures: `D:/RelicBrawl-work/redesigns/buried/` (outside the repo). Cut by `tools/art/fx/buried/cut.py`, `stuck.py` and `monk_stripes.py` (the stripes on his arm are drawn by script): made smaller, the front slabs pushed up to the back ones, the stone turned grey and coloured per map in `view/buried.gd`.
+
 `art/stages/quay/`: `wave.png`, `gust_rain.png` and `gull.png` are **not** AI art: pixelfx frames (MIT) of its breaking wave, storm rain and bird, recoloured. `crests.png` is cut from the Quay's own `foot.png`, so it is **AI art** like that one. The owner on the clip: "Good like that".
 
 ## The Fjord, the Swamp and the Causeway redrawn (2026-12-22)
