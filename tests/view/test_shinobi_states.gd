@@ -33,9 +33,14 @@ func test_he_lands_from_each_aerial_in_its_own_pose() -> void:
 		f.state = S.AIR_ATTACK
 		f.move = Moves.id_of(name)
 		game._anim(0, f)
-		f.state = S.LANDING
-		f.state_frame = 0
+		f._enter(S.LANDING)
 		assert_eq(game._anim(0, f)[0], name + "_land")
+		f.state = S.AIR_ATTACK
+		f.move = Moves.id_of(name)
+		game._anim(0, f)
+		f._enter(S.AIR)  # the move ends on the step he lands: a plain landing, as the rules have it
+		f._enter(S.LANDING)
+		assert_eq(game._anim(0, f)[0], "landing_lag" if f.land_lag > f._t.heavy_landing_frames else "land")
 
 
 ## A blocked blow leaves him behind his shield: he has no drawing for the push.

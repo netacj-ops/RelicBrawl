@@ -61,12 +61,11 @@ func test_he_lands_from_each_aerial_in_its_own_pose() -> void:
 		f.state = S.AIR_ATTACK
 		f.move = Moves.id_of(name)
 		game._anim(0, f)
-		f.state = S.LANDING
-		f.state_frame = 0
+		f._enter(S.LANDING)
 		got.append(game._anim(0, f)[0])
 	f.state = S.HELPLESS
 	game._anim(0, f)
-	f.state = S.LANDING
+	f._enter(S.LANDING)
 	got.append(game._anim(0, f)[0])
 	assert_eq(got, ["nair_land", "fair_land", "bair_land", "uair_land", "dair_land", "special_land"])
 
