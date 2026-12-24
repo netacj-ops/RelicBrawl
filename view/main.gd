@@ -169,7 +169,7 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
-const MEDJAY_FX: PackedStringArray = ["res://art/fx/medjay/light.png"]  # his sun and blaze: read with his strips
+const MEDJAY_FX: PackedStringArray = ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"]  # his sun, fist, fire balls and hits: read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -1213,6 +1213,10 @@ func _show_fighters() -> void:
 			dolls[i] = doll
 			_doll_who[i] = fighter
 	FramePlayer.keep(sim.fighter_names + _warming)
+	effects.moving.keep(sim.fighter_names)
+	if not "medjay" in sim.fighter_names + _warming:
+		for path in MEDJAY_FX:
+			_ahead.erase(path)  # large, unlike the rest of _ahead
 	if net != null:
 		net.has = PackedStringArray(Array(net.has).filter(func(id: String) -> bool: return id in sim.fighter_names))
 
