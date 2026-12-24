@@ -106,6 +106,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 	for i in player_count:
 		var f := Fighter.new()
 		f._moves = self.moves
+		f._arena = stage
 		var over := {}
 		if not names.is_empty():
 			var def: Dictionary = fighter_def(names[i])
@@ -116,6 +117,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 					loaded[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
 				f._moves = loaded[def.moves]
 				over = def.tuning
+				f._body = Boxes.of(names[i])
 		_overrides.append(over)
 		fighters.append(f)
 	apply_tuning()  # gives each fighter his _t, before spawn(), which reads it
@@ -901,7 +903,7 @@ func _stool_target(i: int) -> int:
 		if absi(f.x - g.x) >= near:  # the last test below, first: it fails nearly always and needs no hurtboxes built
 			continue
 		var top: int = g.y
-		for hurt in g.hurtboxes():  # the top of his body in its posture: a lying fighter's is 12 px up (audit #9)
+		for hurt in g.column():  # the top of his body in its posture: a lying fighter's is 12 px up (audit #9)
 			top = mini(top, mini(hurt[1], hurt[3]) - hurt[4])
 		if f.y <= top and f.y >= top - Fighter.STOOL_H * Fighter.SUB and absi(f.x - g.x) < near:
 			near = absi(f.x - g.x)
@@ -947,6 +949,8 @@ func _find_hits() -> Array[Dictionary]:
 ## Who strikes a bird this step (core/birds.gd), for the view only. A blow that stays out tells it every frame: which
 ## was the first is the view's to keep, since nothing of a bird is saved.
 func _hit_birds() -> void:
+	if not Birds.KINDS.has(stage.id):
+		return
 	var birds: Array[PackedInt32Array] = []
 	var asked := false  # most steps nobody has a box out: then the birds' places are not worked out at all
 	for a in fighters.size():
@@ -1345,6 +1349,8 @@ func _find_grabs() -> Array[int]:
 ## blow is: the axe head on its way up hooks whom it meets, instead of hitting him.
 static func _seize_box(f: Fighter) -> PackedInt32Array:
 	var b: PackedInt32Array = f._now().seize_box
+	if f.ground < 0 and not f._now().seize_air.is_empty():
+		b = f._now().seize_air
 	for h in f._now().hitboxes:
 		if h.id == 0 and f.state_frame >= h.first and f.state_frame <= h.last:
 			b = PackedInt32Array([h.x, h.y, h.x2, h.y2, h.r])
@@ -1717,7 +1723,10 @@ func hitboxes(i: int) -> Array[PackedInt32Array]:
 			py = qy
 			qx = sx
 			qy = sy
-		if maxi(maxi(absi(px - ax), absi(py - ay)), maxi(absi(qx - bx), absi(qy - by))) <= SWEEP_LINE:
+		var tx: int = f.x - f._x0  # his own way does not count against the blade's
+		var ty: int = f.y - f._y0
+		if (maxi(maxi(absi(px + tx - ax), absi(py + ty - ay)), maxi(absi(qx + tx - bx), absi(qy + ty - by))) <= SWEEP_LINE
+				and absi(tx) <= SWEEP_MAX and absi(ty) <= SWEEP_MAX):
 			out.append(PackedInt32Array([px, py, ax, ay, h.r * Fighter.SUB, n]))
 			out.append(PackedInt32Array([qx, qy, bx, by, h.r * Fighter.SUB, n]))
 	return out

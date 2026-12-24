@@ -16,7 +16,7 @@ const KEYS: Array[StringName] = [
 	&"gravity", &"fall_max", &"fast_fall", &"air_speed", &"air_accel_base", &"air_accel_add", &"air_friction",
 	&"fall_through_stick",
 	&"ledge_stick", &"ledge_jump_lockout",
-	&"weight", &"size", &"aura_from", &"aura_launch",
+	&"weight", &"size", &"drawn_bodies", &"aura_from", &"aura_launch",
 	&"push_speed", &"push_front", &"push_back", &"push_weight", &"push_off_edge", &"push_air",
 	&"buffer", &"smash_window_side", &"smash_window_updown", &"fsmash_stick",
 	&"launch_rate", &"launch_speed", &"launch_decay", &"hitstun_factor", &"tumble_frames", &"hitlag_scale", &"di_max",
@@ -88,7 +88,8 @@ var ledge_stick: int = 64
 var ledge_jump_lockout: int = 0
 # Body
 var weight: int = 100
-var size: int = 100  # percent: how big the body is that can be hit (Fighter.hurtboxes)
+var size: int = 100  # percent: how big the column is that can be hit (Fighter.column)
+var drawn_bodies: int = 0  # 1: a fighter is hit where his body is drawn (Fighter.hurtboxes), as the game's file has it; 0: the column for all
 var aura_from: int = 0  # %: from this damage on he has his aura (Combat.aura); 0 = he has none
 var aura_launch: int = 200  # percent: the knockback he then deals and takes
 # Body push (MVP §5 step 2b): fighters block and shove each other
