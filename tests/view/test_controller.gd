@@ -59,9 +59,9 @@ func _button(b: JoyButton, down: bool, device := PAD) -> void:
 	Input.flush_buffered_events()
 
 
-func _axis(a: JoyAxis, v: float) -> void:
+func _axis(a: JoyAxis, v: float, device := PAD) -> void:
 	var e := InputEventJoypadMotion.new()
-	e.device = PAD
+	e.device = device
 	e.axis = a
 	e.axis_value = v
 	Input.parse_input_event(e)
@@ -324,6 +324,52 @@ func test_a_held_direction_walks_the_menus() -> void:
 	await wait_physics_frames(45)
 	assert_eq(_focus(), first, "held into a new menu: nothing until it is let go")
 	_axis(JOY_AXIS_LEFT_Y, 0.0)
+
+
+## The owner on update 13: "I have an Xbox controller plugged in, and it can only control some of the menu." and "Let anyone
+## control the menu if connected". The title takes a pad's first press, so it has no seat; and the game reads its events
+## inside a tick, where the engine's own focus is deaf to the stick.
+func test_every_pad_works_the_menu_after_the_title_seated_or_not() -> void:
+	game._open_title()
+	await wait_physics_frames(2)
+	for n in 2:
+		if game.title != null:
+			await _press(JOY_BUTTON_B)
+	await wait_process_frames(60)
+	assert_null(game.title, "two presses: the menu")
+	assert_not_null(game.menu)
+	InputReader.seats.fill(-1)
+	for pad: int in [PAD, PAD + 1]:
+		var first: String = _focus()
+		var walk := PackedStringArray()
+		for n in 2:
+			await _press(JOY_BUTTON_DPAD_DOWN, pad)
+			walk.append(_focus())
+		assert_ne(walk[0], first, "pad %d: the d-pad" % pad)
+		for n in 2:
+			await _press(JOY_BUTTON_DPAD_UP, pad)
+		assert_eq(_focus(), first)
+		var seen := PackedStringArray()
+		for n in 2:
+			await wait_physics_frames(2)  # so this runs inside a tick
+			_axis(JOY_AXIS_LEFT_Y, 0.7, pad)
+			_axis(JOY_AXIS_LEFT_Y, 1.0, pad)
+			seen.append(_focus())
+			await wait_physics_frames(2)
+			_axis(JOY_AXIS_LEFT_Y, 0.0, pad)
+		assert_eq(seen, walk, "pad %d: one push of the stick, one step, where the d-pad goes" % pad)
+		_axis(JOY_AXIS_LEFT_Y, -1.0, pad)
+		var once: String = _focus()
+		await wait_physics_frames(Menu.Held.WAIT.x + 4)
+		assert_ne(_focus(), once, "pad %d: held on, it repeats" % pad)
+		_axis(JOY_AXIS_LEFT_Y, 0.0, pad)
+		assert_eq(InputReader.seats, [-1, -1, -1, -1] as Array[int], "with no seat")
+		await wait_physics_frames(2)
+	game.menu._first.grab_focus()
+	var menu: Menu = game.menu
+	await _press(JOY_BUTTON_B, PAD + 1)
+	await wait_process_frames(2)
+	assert_true(game.menu != menu, "and any pad confirms")
 
 
 ## A click beside the buttons drops the focus: a direction brings it back on every screen.

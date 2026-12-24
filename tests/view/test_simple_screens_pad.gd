@@ -10,8 +10,13 @@ const OK := JOY_BUTTON_B
 const BACK := JOY_BUTTON_A
 
 
+func before_each() -> void:
+	add_child_autofree(Menu.Held.new(func() -> bool: return true))  # the game's own: it makes the stick a d-pad
+
+
 func after_each() -> void:
 	Menu.on_pad = false
+	Menu.last_pad = -1
 	SoloScreen.leave()
 	Bindings.load_file()  # the switches it turned
 	Rumble.on = true
@@ -31,7 +36,7 @@ func _push(axis: JoyAxis, to: float) -> void:
 		var e := InputEventJoypadMotion.new()
 		e.axis = axis
 		e.axis_value = value
-		Input.parse_input_event(e)  # the engine moves the focus by Input's own state of a stick
+		Input.parse_input_event(e)
 		Input.flush_buffered_events()
 
 
