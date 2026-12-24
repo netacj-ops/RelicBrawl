@@ -51,6 +51,16 @@ func test_the_planted_foot_stays_put_on_the_slowed_walks() -> void:
 		assert_between(ticks / 5.0, 30.0, 42.0, "%s: 3 to 4 steps a second, as the Jarl" % id)
 
 
+## The foot under the Knight goes back in steps: two drawings between standing on it and pushing off (tools/art/atlas/knight_run_in.py).
+func test_the_knights_run_has_its_in_betweens_and_its_old_pace() -> void:
+	var run: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/knight/knight.json")).anims.run
+	assert_eq([run.frames, run.at.size(), run.rects.size(), run.blades.size(), run.ground.size()].map(func(n: float) -> int: return int(n)), [24, 24, 24, 24, 24])
+	var cycle := 0.0
+	for g: float in run.ground:
+		cycle += g
+	assert_almost_eq(cycle, 172.0, 0.5, "two steps cover the ground they did")
+
+
 func test_the_jarl_keeps_his_speed_and_his_feet_cover_what_they_are_drawn_to() -> void:
 	assert_eq(int(Sim.fighter_def("huscarl").tuning.walk_speed), 260)
 	assert_eq(float(_walk("huscarl").ground), 8.4)
