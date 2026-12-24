@@ -106,8 +106,16 @@ def grey(im):
     return Image.fromarray(a.astype(np.uint8))
 
 
-# the stock signs: six drawn for it (redesigns/hud/raw/signs_1.png: each thing's cut on its grey tile) and two helms from the approved busts (cut, outline round the helm)
-DRAWN = {"knight": (82, 40, 406, 356), "chief": (530, 40, 848, 356), "huscarl": (970, 40, 1294, 356), "monk": (82, 412, 406, 728), "shinobi": (530, 412, 848, 728), "medjay": (970, 412, 1294, 728)}
+# the stock signs: six drawn for it, whole and broken (redesigns/hud/raw/signs_1.png, signs_2.png: each thing's cut on its
+# grey tile, and what of the broken one is its left part), and two helms from the approved busts (cut, outline round the helm)
+DRAWN = {
+    "knight": ((82, 40, 406, 356), [(82, 40), (232, 40), (225, 95), (240, 120), (246, 170), (268, 200), (268, 295), (286, 315), (288, 356), (82, 356)]),
+    "chief": ((530, 40, 848, 356), [(530, 190), (610, 205), (668, 250), (668, 356), (530, 356)]),
+    "huscarl": ((970, 40, 1294, 356), [(970, 180), (1050, 212), (1112, 250), (1112, 356), (970, 356)]),
+    "monk": ((82, 412, 406, 728), [(82, 412), (344, 412), (344, 470), (240, 520), (243, 590), (262, 625), (310, 635), (310, 728), (82, 728)]),
+    "shinobi": ((530, 412, 848, 728), [(530, 480), (668, 480), (690, 540), (760, 540), (760, 728), (530, 728)]),
+    "medjay": ((970, 412, 1294, 728), [(970, 412), (1100, 540), (1150, 560), (1150, 728), (970, 728)]),
+}
 HELMS = {
     "gladiator": ((70, 0, 290, 215), [(20, 60), (40, 0), (160, 0), (160, 80), (215, 125), (215, 142), (172, 150), (166, 214), (100, 172), (0, 178), (0, 145)]),
     "ronin": ((55, 0, 285, 190), [(0, 100), (60, 0), (229, 0), (229, 110), (215, 185), (110, 130), (80, 180), (0, 175)]),
@@ -115,49 +123,90 @@ HELMS = {
 CELL = 22
 
 
-def sign(name, folder):
-    if name in DRAWN:
-        im = Image.open(folder / "../hud/raw/signs_1.png").convert("RGB").crop(DRAWN[name])
-        a = np.asarray(im).astype(int)
-        grey = np.abs(a - (175, 177, 182)).max(-1) < 14
-        parts, n = ndimage.label(grey)
-        size = ndimage.sum_labels(grey, parts, range(1, n + 1))
-        out = np.isin(parts, np.setdiff1d(parts[0], [0]) if name == "knight" else 1 + np.flatnonzero(size > 60))  # the tile, and what shows of it through the beads and the chain; the helm's steel is as grey
-        out = ndimage.binary_dilation(out, iterations=5 if name != "shinobi" else 2, mask=out | (a.max(-1) < 60) | ndimage.binary_dilation(out, iterations=2))  # its own outline goes: the sign gets one a pixel wide below
-        keep = ~out
-        if name == "knight":  # his eye slit is a pixel high at this size: a little wider before it is brought down, or it blurs away
-            slit = (110, 148, 275, 188)
-            im.paste(im.crop(slit).filter(ImageFilter.MinFilter(9)), slit)
-    else:
-        box, shape = HELMS[name]
-        im = Image.open(RAW / f"{name}.png").convert("RGB").crop(box)
-        m = Image.new("1", im.size)
-        ImageDraw.Draw(m).polygon(shape, fill=1)
-        keep = ~backdrop(np.asarray(im), False) & np.asarray(m)
+def shaped(size, shape):
+    m = Image.new("1", size)
+    ImageDraw.Draw(m).polygon(shape, fill=1)
+    return np.asarray(m)
+
+
+def solid(im, keep):
+    """im where `keep` is, without specks."""
     parts, n = ndimage.label(keep)
     keep = np.isin(parts, 1 + np.flatnonzero(ndimage.sum_labels(keep, parts, range(1, n + 1)) > 300))
-    im = Image.fromarray(np.dstack([np.asarray(im), keep * np.uint8(255)]))
-    im = im.crop(im.getbbox())
+    return Image.fromarray(np.dstack([np.asarray(im), keep * np.uint8(255)]))
+
+
+def off_tile(name, im):
+    """A drawn sign off its tile and out of its own thick outline: it gets one a pixel wide in small()."""
+    a = np.asarray(im).astype(int)
+    grey = (np.abs(a - (175, 177, 182)).max(-1) < 14) | ((a.min(-1) > 195) & (np.ptp(a, -1) < 10) & (name != "knight"))  # the tile, or the light in a break
+    parts, n = ndimage.label(grey)
+    size = ndimage.sum_labels(grey, parts, range(1, n + 1))
+    out = np.isin(parts, np.setdiff1d(parts[0], [0]) if name == "knight" else 1 + np.flatnonzero(size > 60))  # also what shows of the tile through the beads and the chain; the helm's steel is as grey
+    out = ndimage.binary_dilation(out, iterations=5 if name != "shinobi" else 2, mask=out | (a.max(-1) < 60) | ndimage.binary_dilation(out, iterations=2))
+    if name == "knight":  # his eye slit is a pixel high at this size: a little wider before it is brought down, or it blurs away
+        slit = (110, 148, 275, 188)
+        im.paste(im.crop(slit).filter(ImageFilter.MinFilter(9)), slit)
+    return solid(im, ~out)
+
+
+def small(im, box, lit):
+    """What `box` of im shows, brought down to a cell; `lit`: brighter where the light from the upper left meets a dark thing."""
+    im = im.crop(box)
     k = min((CELL - 4) / im.width, (CELL - 4) / im.height)  # room for the dark line round it
     size = (max(1, round(im.width * k)), max(1, round(im.height * k)))
     a = np.asarray(im).astype(float)
-    solid = np.asarray(im.getchannel("A").resize(size, Image.BOX)) > 90
+    on = np.asarray(im.getchannel("A").resize(size, Image.BOX)) > 90
     flat = [np.asarray(Image.fromarray((a[..., c] * a[..., 3] / 255).astype(np.uint8)).resize(size, Image.LANCZOS)).astype(float) for c in range(3)]
-    small = np.stack(flat, -1) / np.maximum(np.asarray(im.getchannel("A").resize(size, Image.LANCZOS)) / 255.0, 0.3)[..., None]
-    small = Image.fromarray(small.clip(0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1, 130, 0))
-    small = small.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    whole = Image.new("RGBA", (CELL, CELL))
-    whole.paste(Image.fromarray(np.dstack([np.asarray(small), solid * np.uint8(255)])), ((CELL - size[0]) // 2, (CELL - size[1]) // 2))
+    rgb = np.stack(flat, -1) / np.maximum(np.asarray(im.getchannel("A").resize(size, Image.LANCZOS)) / 255.0, 0.3)[..., None]
+    rgb = Image.fromarray(rgb.clip(0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1, 130, 0))
+    rgb = np.asarray(rgb.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")).astype(float)
+    if lit:
+        wide = np.pad(on, 1)
+        edge = on & ~(wide[:-2, 1:-1] & wide[1:-1, :-2])
+        rgb[edge] = rgb[edge] * 1.35 + 20
+    out = np.zeros((CELL, CELL, 4), np.uint8)
+    x, y = (CELL - size[0]) // 2, (CELL - size[1]) // 2
+    out[y : y + size[1], x : x + size[0]] = np.dstack([rgb.clip(0, 255).astype(np.uint8), on * np.uint8(255)])
+    return outlined(out)
+
+
+def outlined(a):
+    a[a[..., 3] == 0] = 0
+    line = ndimage.binary_dilation(a[..., 3] > 0) & (a[..., 3] == 0)
+    a[line] = (18, 10, 12, 255)
+    return Image.fromarray(a)
+
+
+def sign(name, folder):
+    if name in DRAWN:
+        box, shape = DRAWN[name]
+        whole, broken = [Image.open(folder / f"../hud/raw/signs_{k}.png").convert("RGB").crop(box) for k in (1, 2)]
+        left = shaped(whole.size, [(x - box[0], y - box[1]) for x, y in shape])
+        whole, broken = off_tile(name, whole), off_tile(name, broken)
+        if name == "shinobi":  # his came back whole: the ball cracks and the chain tears at its second link
+            ImageDraw.Draw(broken).line([(72, 138), (104, 172), (92, 204), (128, 232), (118, 268)], fill=(8, 6, 10, 255), width=16)
+            broken.paste((0, 0, 0, 0), (112, 34, 152, 82))
+        a = np.asarray(broken).copy()
+        parts = []
+        for side in (left, ~left):
+            p = a.copy()
+            p[~side, 3] = 0
+            parts.append(Image.fromarray(p))
+        frames = [whole.getbbox()] + [p.getbbox() for p in parts]
+        box = (*np.min(frames, 0)[:2], *np.max(frames, 0)[2:])  # one scale and one place for all three
+        return cells([small(im, box, name in ("chief", "shinobi")) for im in [whole] + parts])
+    box, shape = HELMS[name]
+    im = Image.open(RAW / f"{name}.png").convert("RGB").crop(box)
+    im = solid(im, ~backdrop(np.asarray(im), False) & shaped(im.size, shape))
+    a = np.asarray(small(im, im.getbbox(), False))
     seam = np.array([CELL // 2 + (3 - y) // 6 + (0, 1, 2, 1, 0, -1)[y % 6] + 1 for y in range(CELL)])
     left = np.arange(CELL)[None] < seam[:, None]
-    out = []
-    for part in (np.ones_like(left), left, ~left):
-        p = np.asarray(whole).copy()
-        p[~part] = 0
-        on = p[..., 3] > 0
-        line = ndimage.binary_dilation(on) & ~on
-        p[line] = (18, 10, 12, 255)
-        out.append(Image.fromarray(p))
+    out = [Image.fromarray(a)]
+    for side in (left, ~left):
+        p = a.copy()
+        p[~side | (a[..., :3] == (18, 10, 12)).all(-1)] = 0
+        out.append(outlined(p))
     return cells(out)
 
 
