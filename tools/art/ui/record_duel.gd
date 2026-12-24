@@ -3,7 +3,7 @@ extends SceneTree
 ## matches of level 9s"): real matches, level 9 CPU against level 9 CPU, played by the game's own sim and bots on the Causeway.
 ## For each pair it plays seeds until its time is up, picks the liveliest stretch in which both stay on the bridge, under the
 ## logo and alive, plays that match again with the game's own view, and writes down what the view shows of the stretch: every
-## drawing from the back forward, wakes, shield bubbles, broken ground. One stretch is one uncut piece of one match, at its own
+## drawing from the back forward, wakes, shield bubbles. One stretch is one uncut piece of one match, at its own
 ## speed. Nothing is drawn here.
 ##   godot --headless --path . -s res://tools/art/ui/record_duel.gd -- stage=causeway cpu=1,2 players=2 lives=3 minutes=7
 ##   python -B tools/art/ui/pack_duel.py          cuts the pieces it names into art/ui/title/<pair>.png and .json
@@ -205,8 +205,7 @@ func _worth(part: Array) -> Dictionary:
 
 
 ## What the game shows now, in its own order from the back forward: [pieces under the shield bubbles, pieces over them, the rest].
-## The rest, only what there is: "wakes" [number, first joint, last, behind by, alive], "bursts", "bubbles", "ground" (broken up round
-## a man stuck in it: [colour, line, its corners]).
+## The rest, only what there is: "wakes" [number, first joint, last, behind by, alive], "bursts", "bubbles".
 func _seen() -> Array:
 	var under: Array = []
 	var over: Array = []
@@ -217,6 +216,7 @@ func _seen() -> Array:
 		var at: Vector2 = dark[1] * 2.0
 		_piece(under, dark[0], Rect2(Vector2.ZERO, Vector2(size.x, minf(size.y, 400.0 - at.y + size.y / 2.0))), -size / 2.0, at, Vector2.ONE, 0.0, Color(1, 1, 1, dark[2]))
 	_layers(true, under)
+	_broken(-1, under)
 	for i in 2:
 		var p: FighterProps = game.props[i]
 		if p != null and p.visible:
@@ -224,7 +224,9 @@ func _seen() -> Array:
 	var order: Array = [game.frames[0], game.frames[1]]
 	order.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.z_index < b.z_index)
 	for n: FramePlayer in order:
+		_broken(4 + game.frames.find(n), under)
 		_man(n, under, Kind.LIT, true)
+		_broken(game.frames.find(n), under)
 	for i in 2:
 		var p: FighterProps = game.props[i]
 		if p != null:
@@ -244,7 +246,6 @@ func _seen() -> Array:
 	var rest := {}
 	_moving(fx.moving, rest)
 	_bubbles(rest)
-	_ground(rest)
 	return [under, over, rest]
 
 
@@ -264,6 +265,11 @@ func _layers(back: bool, to: Array) -> void:  # as FxLayers._draw_on()
 		var k: int = mini(l._stage(e), int(s.frames) - 1)
 		_piece(to, s.tex, Rect2(Vector2(s.cell.x * k, s.cell.y * e.row), s.cell), -s.anchor, e.at * 2.0, Vector2(e.flip, 1.0) * game.effects.spark_scale(e), 0.0,
 				Color(e.colour, e.strength[k] if k < e.strength.size() else 1.0))
+
+
+func _broken(layer: int, to: Array) -> void:  # the floor round a man driven into it, as Buried._draw_on()
+	for p: Array in game.effects.buried.pieces(layer):
+		_piece(to, p[0], p[1], p[2], p[3] * 2.0, Vector2.ONE, p[4], p[5])
 
 
 func _add(rest: Dictionary, key: String, what: Array) -> void:
@@ -310,18 +316,6 @@ func _bubbles(rest: Dictionary) -> void:
 		var c: Vector3 = m.get_shader_parameter("colour")
 		var d: Variant = m.get_shader_parameter("hit_dir")
 		_add(rest, "bubbles", [b.position.x, b.position.y, b.size.x, says, [c.x, c.y, c.z], [d.x, d.y] if d != null else [1, 0]])
-
-
-func _ground(rest: Dictionary) -> void:  # as main.gd _draw_over()
-	for i in 2:
-		if game.sim.fighters[i].state != S.STUCK:
-			continue
-		for slab: Array in game.SLABS:
-			var at: Vector2 = game._shown_pos(i)
-			var corners: Array = []
-			for k in 4:
-				corners.append_array([snappedf(at.x + slab[0][2 * k], 0.01), snappedf(at.y + slab[0][2 * k + 1], 0.01)])
-			_add(rest, "ground", [game.SLAB_TONES[slab[1]].to_html(), "2a211b", corners])
 
 
 ## A FramePlayer as it stands, with all that hangs on it: the aura's edge and far strips, the far half of his slash, he, his

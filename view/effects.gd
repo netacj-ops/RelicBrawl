@@ -287,6 +287,7 @@ var _heard: Dictionary = {}  # [slot, fighter, the frame he entered the state] -
 var _shakes: Array[Dictionary] = []  # {dir, kick, px, total, left, target, age, key}: each its own size and end
 var shield_hits: Dictionary = {}  # target -> {at, age, key}: his last shield_hit, for the bubble's ripple (view/main.gd)
 var shimmer: PackedInt32Array = [0, 0, 0, 0]  # each fighter's frames outside a freeze: the clock of his bubble's shimmer
+var buried := Buried.new(self)  # a fighter driven into the floor: the hole, the slabs (view/buried.gd)
 var layers := FxLayers.new(self)  # the hand-drawn layers of moves, blows and launches (view/fx_layers.gd)
 var moving := MoveFx.new(self)  # what the up and side specials leave in the air (view/move_fx.gd)
 var _key: Variant = null  # the event being shown's key (net/rollback.gd), put on what it starts so withdraw() finds it
@@ -296,6 +297,7 @@ func _init() -> void:
 	sheets = load_sheets(FX_DIR)
 	sheets.merge(load_sheets(DYN_DIR))
 	add_child(sound)
+	add_child(buried)
 	add_child(layers)
 	add_child(moving)
 	add_child(KoBlast.new(self))
@@ -475,7 +477,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"let_go":  # dropped from the hook, or stepped on
 				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
 				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
-			"stuck":  # driven into the floor: the earth breaks round him
+			"stuck":  # driven into the floor: `buried` breaks it round him
 				_play("body_fall", 0.0, int(e.target), at)
 				_floor("land_dust", at, Color.WHITE, 0.0, 1.0, true)
 			"rebound", "grab_clash", "release":
@@ -527,6 +529,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 	_key = null
 	_dust(fighters, frame)
 	layers.follow(fighters)
+	buried.follow(fighters)
 	moving.follow(fighters)
 	queue_redraw()
 	var out := Vector2.ZERO
@@ -1379,6 +1382,7 @@ func clear() -> void:
 	_shakes.clear()
 	_trails.clear()
 	layers.clear()
+	buried.clear()
 	moving.clear()
 	queue_redraw()
 
