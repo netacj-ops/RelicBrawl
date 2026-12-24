@@ -144,8 +144,8 @@ func test_a_ledge_grab_flashes_once_on_the_corner() -> void:
 	await wait_process_frames(2)  # _draw runs with it
 
 
-## A rollback re-steps frames: a fighter shown entering his jump on frame 10, then put back to frame 9 and stepped
-## into it again on frame 10, jumps once in sound. Entering it on another frame is a new jump.
+## A rollback re-steps frames: a state's sound on frame 10 is heard once, however often frame 10 is stepped. On another
+## frame it is a new one. The jump off the floor has none (the owner, 2026-12-23: "Don't use any sound there").
 func test_a_rollbacks_re_step_does_not_play_a_state_sound_twice() -> void:
 	var fx: Effects = autofree(Effects.new())
 	var f := Fighter.new()
@@ -155,17 +155,13 @@ func test_a_rollbacks_re_step_does_not_play_a_state_sound_twice() -> void:
 	fx.step(none, fighters, 9)
 	f.state = Fighter.State.JUMPSQUAT
 	fx.step(none, fighters, 10)
-	assert_eq(fx.plays, 1, "the jump")
-	f.state = Fighter.State.IDLE  # the rollback: back to frame 9, then frame 10 again
-	fx.step(none, fighters, 9)
-	f.state = Fighter.State.JUMPSQUAT
-	fx.step(none, fighters, 10)
-	assert_eq(fx.plays, 1, "the re-step's jump is not heard again")
-	f.state = Fighter.State.IDLE
-	fx.step(none, fighters, 20)
-	f.state = Fighter.State.JUMPSQUAT
-	fx.step(none, fighters, 21)
-	assert_eq(fx.plays, 2, "a new jump is")
+	assert_eq(fx.plays, 0, "no sound as he jumps off the floor")
+	fx._play_once("whiff_light", 0.0, 0, f, 10)
+	assert_eq(fx.plays, 1, "a state's sound")
+	fx._play_once("whiff_light", 0.0, 0, f, 10)
+	assert_eq(fx.plays, 1, "the re-step's is not heard again")
+	fx._play_once("whiff_light", 0.0, 0, f, 21)
+	assert_eq(fx.plays, 2, "a new one is")
 
 
 ## The dynamic sounds (view/sfx.gd): a take from the hash, moved on one when it is the take that fighter had last.
@@ -297,19 +293,13 @@ func _trail_start(move: String) -> int:
 	return int(JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/gladiator/slash.json")).slash[move].start)
 
 
-## clear() forgets the sounds heard: a rematch restarts the sim frames and its first jump is heard.
-func test_a_rematch_plays_the_first_jump_sound() -> void:
+## clear() forgets the sounds heard: a rematch restarts the sim frames and its first sound is heard.
+func test_a_rematch_plays_the_first_sound() -> void:
 	var fx: Effects = autofree(Effects.new())
 	var f := Fighter.new()
-	var fighters := [f]
-	var none: Array[Dictionary] = []
 	for match_no in 2:
-		f.state = S.IDLE
-		f.state_frame = 0
-		fx.step(none, fighters, 9)
-		f.state = S.JUMPSQUAT
-		fx.step(none, fighters, 10)
-		assert_eq(fx.plays, match_no + 1, "match %d jumps with a sound" % (match_no + 1))
+		fx._play_once("whiff_light", 0.0, 0, f, 10)
+		assert_eq(fx.plays, match_no + 1, "match %d has its sound" % (match_no + 1))
 		fx.clear()
 
 

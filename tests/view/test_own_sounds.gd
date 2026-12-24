@@ -244,7 +244,7 @@ func test_steps_jumps_and_landings_are_quiet_for_every_fighter() -> void:
 		f.state = S.JUMPSQUAT
 		f.state_frame = 0
 		fx.step(none, sim.fighters, 101)
-		assert_has(fx.heard, ["jump", 3.0 + float(Sfx.QUIET[who].jump), 0.0], who)
+		assert_eq(fx.heard, [], who + ": no sound as he jumps off the floor")
 		fx.step([{"type": "land", "player": 0, "x": 0, "y": 0, "state": S.LANDING}] as Array[Dictionary], sim.fighters, 130)
 		assert_has(fx.heard, ["land", 2.5 + float(Sfx.QUIET[who].land), 0.0], who)
 		for slot: String in ["step", "jump", "land"]:

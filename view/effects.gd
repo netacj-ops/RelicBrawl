@@ -1301,8 +1301,6 @@ func _dust(fighters: Array, frame := -1) -> void:
 		if f.state != _was[i] or (f.state == Fighter.State.DASH and f.state_frame < _was_f[i]):
 			var feet := Vector2(f.x, f.y) / Fighter.SUB
 			match f.state:
-				Fighter.State.JUMPSQUAT:
-					_play_once("jump", 3.0 + Sfx.quiet(_kind(i), "jump"), i, f, frame)
 				Fighter.State.LANDING when _was[i] in [Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL] and _was_move[i] >= 0:
 					var out_of: String = LAND_SOUNDS.get("%s/%s" % [_kind(i), f._moves.names[_was_move[i]]], "")
 					if out_of != "":
