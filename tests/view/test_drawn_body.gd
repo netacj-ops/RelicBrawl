@@ -5,7 +5,7 @@ extends GutTest
 const S := Fighter.State
 ## What the sim cannot know, or need not: which walk or idle it is (one body for all), a getup out of a tech, a shield that was
 ## up already, a hold after a pummel; and a double jump cut drawing by drawing (the Ronin's), whose frame it does not keep.
-const SAME := {"idle2": "idle", "walk_start": "walk", "walk_stop": "idle", "walk_slow": "walk", "walk_middle": "walk", "jump_back": "jump", "double_jump": "jump"}
+const SAME := {"idle2": "idle", "walk_start": "walk", "walk_stop": "idle", "dash_stop": "idle", "walk_slow": "walk", "walk_middle": "walk", "jump_back": "jump", "double_jump": "jump"}
 const SKIP: Array = [S.SHIELD, S.SHIELD_STUN, S.GRAB_HOLD, S.HELD, S.STUCK, S.OUT, S.RESPAWN, S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B]
 
 

@@ -174,8 +174,9 @@ func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
 	var k: Fighter = sim.fighters[1]
 	var want := {"weight": 118, "walk_speed": 280, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
 		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911,
-		"air_jump": 1373, "landing_frames": 3, "heavy_landing_frames": 6, "turn_frames": 6, "traction": 48,
-		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 18, "run_accel_add": 45, "air_accel_add": 30}
+		"air_jump": 1373, "landing_frames": 2, "heavy_landing_frames": 5, "turn_frames": 3, "traction": 48,
+		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 40, "run_accel_add": 80, "air_accel_add": 36,
+		"dash_first": 60, "stop_brake": 200, "run_turn_brake": 400, "skid_dash_frame": 4}
 	for key: String in want:
 		assert_eq(k._t.get(key), want[key], key)
 	assert_eq(k._t.errors, PackedStringArray(), "every value is inside content/tuning.json's limits")

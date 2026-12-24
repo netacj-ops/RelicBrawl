@@ -1876,6 +1876,8 @@ func _anim(i: int, f: Fighter) -> Array:
 	match f.state:
 		S.IDLE when _states[i].y == S.WALK and _has(i, "walk_stop") and t < _len(i, "walk_stop"):
 			return ["walk_stop", t, face, false]
+		S.IDLE when _states[i].y == S.DASH and _has(i, "dash_stop") and t < _len(i, "dash_stop"):  # still sliding: he brakes
+			return ["dash_stop", t, face, false]
 		S.WALK when _states[i].y == S.IDLE and _has(i, "walk_start") and t < _len(i, "walk_start"):
 			return ["walk_start", t, face, false]
 		S.WALK:
