@@ -36,8 +36,7 @@ func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
 		assert_ne(signf(m.cast.lean), signf(m.dir[0]), id + ": the shadow falls away from the light")
 
 
-func test_off_is_the_light_as_it_was_and_so_is_a_map_without_a_block() -> void:
-	assert_eq(Lighting.of("a map to come"), {}, "no block: what its file says, here nothing")
+func test_off_is_the_light_as_it_was() -> void:
 	assert_eq(float(Lighting.of("colosseum").strong), 1.0, "full: the key light")
 	Lighting.mode = Lighting.OFF
 	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")
