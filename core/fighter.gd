@@ -287,8 +287,8 @@ const STUCK_SAFE := 8        # intangible as he hops out
 const ECHO_LAG := 8          # the ancestor's blow lands this long after the smash's: both freeze until it does
 const CHARGES := 5           # whirls a life (Moves.Move.whirl_to)
 const SLEEVE_FRAMES := 600   # what is in his sleeve is his this long, if no blow knocks him off his feet
-const SUN_FULL := 1560       # 26 s of holding fill the bar of the sun's power, in as many goes as he likes (Moves.Move.sun),
-const SUN_POWER := 420       # and it lasts 7 s: his blows launch twice as hard (Combat.SUN_LAUNCH), blows hurt him twice and
+const SUN_FULL := 334        # 5.6 s of holding fill the bar of the sun's power, in as many goes as he likes (Moves.Move.sun),
+const SUN_POWER := 420       # and it lasts 7 s: his blows launch half as hard again (Combat.SUN_LAUNCH), blows hurt him twice and
 							 # move him not at all, no throw either (Sim._hurt, Sim._launch),
 const SUN_PACE := 50         # and he walks, runs and drifts at this % of his speed; his attacks are as fast as ever
 const SHOT_REST := 24        # a spent axe is back in his hand after this long

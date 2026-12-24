@@ -68,7 +68,7 @@ func test_a_full_bar_waits_for_a_press_and_gives_seven_seconds() -> void:
 	var sim := _sim()
 	var me: Fighter = sim.fighters[0]
 	_step(sim, _in(SP), Fighter.SUN_FULL + 60)
-	assert_eq(me.sun_bar(), Fighter.SUN_FULL, "26 seconds of holding")
+	assert_eq(me.sun_bar(), Fighter.SUN_FULL, "5.6 seconds of holding")
 	assert_eq([me.powered(), me.state], [false, S.IDLE], "a held button is no press")
 	_step(sim, N, 5)
 	_step(sim, _in(SP), 2)
@@ -89,7 +89,7 @@ func test_a_full_bar_waits_for_a_press_and_gives_seven_seconds() -> void:
 
 
 func test_one_hit_empties_the_bar_and_a_blocked_one_does_not() -> void:
-	for bar: int in [500, Fighter.SUN_FULL]:
+	for bar: int in [200, Fighter.SUN_FULL]:
 		for shield: bool in [false, true]:
 			var sim := _sim(22)
 			var me: Fighter = sim.fighters[0]
@@ -105,7 +105,7 @@ func test_one_hit_empties_the_bar_and_a_blocked_one_does_not() -> void:
 func test_a_throw_empties_the_bar() -> void:
 	var sim := _sim(20)
 	var me: Fighter = sim.fighters[0]
-	me.sleeve_blow = 700
+	me.sleeve_blow = 200
 	var seen := _step(sim, N, 2, _in(InputFrame.GRAB))
 	seen.append_array(_step(sim, N, 25))
 	seen.append_array(_step(sim, N, 40, _in(0, -100)))
@@ -150,7 +150,7 @@ func test_with_the_power_a_throw_hurts_him_and_does_not_throw_him() -> void:
 	assert_eq([me.partner, sim.fighters[1].partner], [0, 0], "let go")
 
 
-func test_with_the_power_his_blows_launch_twice_as_hard() -> void:
+func test_with_the_power_his_blows_launch_half_as_hard_again() -> void:
 	var kb: Array[int] = []
 	for power: bool in [false, true]:
 		var sim := _sim(28)
@@ -163,7 +163,7 @@ func test_with_the_power_his_blows_launch_twice_as_hard() -> void:
 		if hits.size() == 1:
 			kb.append(int(hits[0].kb))
 	if kb.size() == 2:
-		assert_almost_eq(kb[1], kb[0] * 2, 2)
+		assert_almost_eq(kb[1], kb[0] * 3 / 2, 2)
 
 
 func test_with_the_power_he_runs_at_half_speed() -> void:

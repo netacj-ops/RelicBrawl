@@ -63,7 +63,7 @@ static func rage(attacker_percent: int) -> int:
 	return 100000 + (clampi(attacker_percent, 35000, 150000) - 35000) * 10000 / 115000
 
 
-const SUN_LAUNCH := 200  # percent: the knockback dealt with the sun's power (Fighter.powered)
+const SUN_LAUNCH := 150  # percent: the knockback dealt with the sun's power (Fighter.powered)
 
 
 ## Whether a fighter with this damage and tuning has his aura (the Shaolin from 170 %, until that life ends).
