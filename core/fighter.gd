@@ -279,6 +279,7 @@ const PLAIN: Dictionary = {State.CROUCH: "crouch", State.JUMPSQUAT: "jumpsquat",
 	State.STOOLED: "stooled", State.TREAD_FALL: "tread_fall", State.REBOUND: "hit", State.TAUNT: "taunt"}
 
 const COUP_FRAMES := 360     # 6 s
+const HOPPED := 1 << 45      # in air_used, past every special's place: the one spring of an aerial (Moves.Move.hop)
 const STUCK_BASE := 450      # stuck in the floor: tenths of a frame, and half a frame for each % he had before the blow,
 const STUCK_MAX := 1200      # at most,
 const STUCK_PRESS := 30      # less for each press,

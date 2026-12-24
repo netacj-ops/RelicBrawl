@@ -151,6 +151,12 @@ func _air_attack() -> void:
 	else:
 		if mv.ticks:
 			_move_tick(mv)
+		if state_frame == mv.hop.x and air_used & HOPPED == 0:
+			air_used |= HOPPED
+			vy = mini(vy, -mv.hop.y)
+			fast_fall = 0
+		if state_frame == mv.falls:
+			fast_fall = 1
 		if state_frame > mv.aim_frame and _fast_fall_starts():  # until then the stick aims the move
 			fast_fall = 1
 		_drift()

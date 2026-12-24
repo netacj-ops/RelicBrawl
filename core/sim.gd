@@ -305,6 +305,8 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "sun_full", "player": i, "x": f.x, "y": f.y})
 		if f._moves.sun >= 0 and f.sleeve_blow == 0 and f._sun0 < 0:
 			events.append({"type": "sun_end", "player": i, "x": f.x, "y": f.y})
+		if f.state == Fighter.State.SPECIAL and f.state_frame == 0 and f.hitlag == 0 and f._now().pull != Moves.NONE:
+			events.append({"type": "chain", "player": i, "x": f.hook_x, "y": f.hook_y, "foe": -1})
 		if held_to_break[i]:
 			var c: Vector3i = f.shield_circle()
 			events.append({"type": "shield_break", "target": i, "x": c.x, "y": c.y})
@@ -1369,7 +1371,7 @@ func _resolve_shield_hits(found: Array[Dictionary], t: int, victim_lag: Array[in
 			if not r.thrown and (rebound_from[r.a].is_empty() or r.stun > rebound_from[r.a].stun):
 				rebound_from[r.a] = r
 			continue
-		target.shield_hp -= r.d * tuning.shield_damage / 100
+		target.shield_hp -= r.d * tuning.shield_damage / 100 * (100 + h.guard) / 100
 		target.sdi_wait = 1
 		target.sdi_buf = 0
 		r.broke = target.shield_hp <= 0
@@ -1465,6 +1467,11 @@ static func _seize_box(f: Fighter) -> PackedInt32Array:
 	for h in f._now().hitboxes:
 		if h.id == 0 and f.state_frame >= h.first and f.state_frame <= h.last:
 			b = PackedInt32Array([h.x, h.y, h.x2, h.y2, h.r])
+	if f._now().chain_go >= 0:  # the thrown chain runs out: as long as it is by now
+		var part: int = clampi(f.state_frame - f._now().chain.x + 1, 0, f._now().chain_out)
+		b = b.duplicate()
+		b[2] = b[0] + (b[2] - b[0]) * part / f._now().chain_out
+		b[3] = b[1] + (b[3] - b[1]) * part / f._now().chain_out
 	return PackedInt32Array([f.x + f.facing * b[0] * Fighter.SUB, f.y + b[1] * Fighter.SUB,
 		f.x + f.facing * b[2] * Fighter.SUB, f.y + b[3] * Fighter.SUB, b[4] * Fighter.SUB])
 
@@ -1614,6 +1621,8 @@ func _catch(a: int, t: int) -> void:
 		g.facing = -f.facing
 	_credit(t, a)  # not _struck: a catch is no launch for the kill check or the trade rule
 	events.append({"type": "grab", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2})
+	if by != null and by.chain_go >= 0:
+		events.append({"type": "chain", "player": a, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "foe": t})
 
 
 const STONE_DOWN := 30 * Fighter.SUB      # the Stepping Stone lowers him this far at most

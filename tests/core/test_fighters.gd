@@ -20,7 +20,7 @@ static func _place(g: Fighter, px: int, facing: int) -> void:
 
 
 func test_the_fighter_files_load() -> void:
-	assert_eq(Sim.fighter_list(), PackedStringArray(["chief", "gladiator", "huscarl", "knight", "medjay", "monk", "ronin", "shinobi"]))
+	assert_eq(Sim.fighter_list(), PackedStringArray(["chief", "gladiator", "huscarl", "jaguar", "knight", "medjay", "monk", "ronin", "shinobi"]))
 	for name: String in Sim.fighter_list():
 		var def: Dictionary = Sim.fighter_def(name)
 		assert_false(def.is_empty(), name)

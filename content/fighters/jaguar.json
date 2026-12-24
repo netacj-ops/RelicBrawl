@@ -1,0 +1,7 @@
+{
+  "name": "jaguar",
+  "_note": "See gladiator.json. The Jaguar (redesigns/jaguar, WEIGHT_CLASSES.md): medium, weight 100, run 3.8, air 2.75 px a frame, falls and jumps 108 %. He walks as his steps are drawn.",
+  "moves": "macuahuitl",
+  "frames": "art/frames/jaguar/jaguar.json",
+  "tuning": {"weight": 100, "push_weight": 54, "walk_speed": 331, "dash_speed": 1070, "run_speed": 973, "air_speed": 704, "fall_max": 972, "fast_fall": 1555, "short_hop": 1015, "full_hop_boost": 2576, "full_hop_rise": 981, "air_jump": 1450}
+}

@@ -170,6 +170,9 @@ func _attack() -> void:
 	if mv.kind == Moves.Kind.DASH and state_frame < BOOST_GRAB_FRAMES and _grab_press():
 		_start_grab(1)  # the boost grab: a dash grab that keeps the dash attack's speed
 		return
+	if mv.on_hit >= 0 and hit_mask & LANDED != 0:
+		_start_special(mv.on_hit)  # the shield charge: only a bash that struck a body drives on
+		return
 	# Grab or a held Attack continues a jab, but the finisher needs a fresh press: jab 2 into a grab or tilt (decision 77)
 	var more: bool = mv.next >= 0 and _moves.get_move(mv.next).next >= 0
 	if mv.next >= Moves.NAMES.size() and hit_mask & LANDED != 0 and state_frame >= mv.next_from and _use(InputFrame.ATTACK):

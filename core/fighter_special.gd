@@ -7,6 +7,7 @@ extends "res://core/fighter_air.gd"
 const BRANCH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SHIELD, InputFrame.GRAB]  # in Moves.Branch order
 const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from this to straight up; without the stick, up
 const SLOWED := 1 << 3    # in air_used, the down special's place: one slow fall in the air, whichever special gives it
+const CHAIN_HAND := 40 * SUB  # over his feet: from here a thrown chain (Moves.Move.chain) flies
 const OFF_FLOOR := 800   # a way along the stick begun on a floor (Moves.Move.any_way) rises this much at least
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
 
@@ -142,6 +143,8 @@ func _special(stage: Stage) -> void:
 		if go >= 0:
 			_start_special(go)
 			return
+	if mv.chain_go >= 0 and _within(mv.chain) and _chain_bites(stage, mv):
+		return
 	if mv.drop != Moves.NONE:
 		_roll_on(stage, mv)
 	if state_frame == mv.shot_at:
@@ -291,6 +294,14 @@ func _fall_helpless(mv: Moves.Move) -> void:
 ## Over the edge: up outside it, then in, to standing inside it on frame `climb`. Never through the corner: a blow
 ## there would find him in the stage, which lifts him on top.
 func _climb(stage: Stage, mv: Moves.Move) -> void:
+	if state_frame <= mv.pull.y:
+		vx = 0
+		vy = 0
+		if state_frame > mv.pull.x:
+			var in_by: int = mv.pull.y - state_frame + 1
+			x += (hook_x - facing * HANG_X - x) / in_by
+			y += (clampi(y, hook_y, hook_y + HANG_Y) - y) / in_by
+		return
 	var up: bool = state_frame <= mv.climb - CLIMB_IN
 	var left: int = mv.climb - (CLIMB_IN if up else 0) - state_frame + 1
 	x += (stage.ledge_x(0 if facing == 1 else 1) + facing * (-HANG_X if up else LINE_INSIDE) - x) / left
@@ -311,6 +322,22 @@ func _bite_edge(stage: Stage, mv: Moves.Move) -> void:
 			vy = 0
 			_start_special(mv.edge)
 			return
+
+
+## The thrown chain reaches a ledge ahead of him, from the air outside the stage: hook_x, hook_y is where it holds.
+func _chain_bites(stage: Stage, mv: Moves.Move) -> bool:
+	if ground >= 0 or ledge_cooldown > 0:
+		return false
+	var i: int = 0 if facing == 1 else 1
+	var far: int = mv.chain_reach * SUB * mini(state_frame - mv.chain.x + 1, mv.chain_out) / mv.chain_out
+	var ahead: int = (stage.ledge_x(i) - x) * facing
+	var up: int = y - CHAIN_HAND - stage.floor_y
+	if ahead < 0 or up < -CHAIN_HAND or ahead * ahead + up * up > far * far:
+		return false
+	_start_special(mv.chain_go)
+	hook_x = stage.ledge_x(i)
+	hook_y = stage.floor_y
+	return true
 
 
 ## The Stepping Stone (Sim._stone set hook_x, hook_y and charge): still while they look at each other, then up to the

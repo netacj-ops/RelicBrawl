@@ -61,6 +61,7 @@ class Move:
 	var next_from := -1          # after this jab hit a fighter or a shield
 	var next_from_whiff := -1    # after a miss; equals next_from when the file has none
 	var landing_lag := 0
+	var hop := Vector2i(-1, 0)   # an aerial: (frame, speed) of a spring up in it, once until he lands
 	var autocancel_before := 0
 	var autocancel_from := 0
 	var hitboxes: Array[Hitbox] = []  # file order: by id, then by first
@@ -124,6 +125,12 @@ class Move:
 	var throw_steer := false     # the tuning switch "steer": the stick tilts it, from throw_low to throw_high
 	var throw_low := 0
 	var throw_high := 0
+	var falls := -1              # an aerial: from this frame he falls fast by himself
+	var chain := NONE            # specials: thrown up ahead on these frames, it bites a ledge in front of him within chain_reach px of his hand
+	var chain_reach := 0         # (all of it after chain_out frames) and he goes on to chain_go. Whom it catches is a "seize" (Fighter._chain_bites)
+	var chain_out := 1
+	var chain_go := -1
+	var pull := NONE             # with a climb: still until the first frame, drawn in under the ledge by the second
 	var climb := -1              # specials: over the edge to stand Fighter.LINE_INSIDE in on this frame
 	var hold_place := -1         # as move_in: where it can be held
 	var branch_to := 999         # the last frame its branches' presses count
@@ -223,6 +230,7 @@ class Hitbox:
 	var apart := false           # not on his own arms (the ancestor, the vulture): it never clanks
 	var sdi := 100               # SDI strength in hundredths (Ultimate's per-hitbox SDI multiplier)
 	var push := 0                # the speed it pushes a raised shield away at, sub-pixels per frame; 0 = by its damage (Combat.shield_push)
+	var guard := 0               # % more damage to a raised shield
 	var over := 0                # % more damage on one who already has more than 100 %; never on a shield
 
 
@@ -290,7 +298,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun, mv.chain_go] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -442,6 +450,13 @@ static func _read_move(id: int, d: Dictionary, errors: PackedStringArray, all: P
 		mv.landing_lag = _num(d, "landing_lag", 1, 60, at, errors)
 		mv.autocancel_before = _num(d, "autocancel_before", 0, mv.len, at, errors)
 		mv.autocancel_from = _num(d, "autocancel_from", 0, mv.len, at, errors)
+		if d.has("falls"):
+			mv.falls = _num(d, "falls", 1, mv.len - 1, at, errors)
+		if d.has("hop"):
+			var hop: Dictionary = d["hop"] if typeof(d["hop"]) == TYPE_DICTIONARY else {}
+			mv.hop = Vector2i(_num(hop, "at", 1, mv.len - 1, at + ", hop", errors), _num(hop, "vy", 1, 1500, at + ", hop", errors))
+	if mv.kind == Kind.DASH and d.has("on_hit"):
+		mv.on_hit = _special_id(d, "on_hit", at, errors, all)
 	if d.has("movement"):
 		_read_movement(mv, d["movement"], errors)
 	if d.has("aim_frame"):
@@ -665,6 +680,15 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.throw_steer = t.get("steer", false) == true
 	if d.has("climb"):
 		mv.climb = _num(d, "climb", 1, mv.iasa - 1, at, errors)
+	mv.pull = _window(d, "pull", mv.len, at, errors)
+	if mv.pull != NONE and mv.pull.y >= mv.climb - 6:
+		errors.append("%s: \"pull\" must be over before the climb's last frames." % at)
+	mv.chain = _window(d, "chain", mv.len, at, errors)
+	if mv.chain != NONE:
+		var c: Dictionary = d["chain"]
+		mv.chain_go = _special_id(c, "go", at + ", chain", errors, all)
+		mv.chain_reach = _num(c, "reach", 1, 200, at + ", chain", errors)
+		mv.chain_out = _num(c, "out", 1, 60, at + ", chain", errors)
 
 
 ## A catch that is not the grab, and what he does with the fighter he caught; the reach of a special that hooks a ledge.
@@ -850,6 +874,8 @@ static func _read_hitbox(v: Variant, move_len: int, at: String, errors: PackedSt
 		h.sdi = _num(d, "sdi", 0, 300, at, errors)
 	if d.has("push"):
 		h.push = _num(d, "push", 1, 1600, at, errors)
+	if d.has("guard"):
+		h.guard = _num(d, "guard", 1, 300, at, errors)
 	if d.has("over"):
 		h.over = _num(d, "over", 1, 100, at, errors)
 	h.gain = d.get("gain", false) == true
