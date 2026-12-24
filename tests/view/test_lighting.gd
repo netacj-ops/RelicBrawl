@@ -1,0 +1,162 @@
+extends GutTest
+## The map's light on the fight (view/lighting.gd): one block a map, three levels, and nothing of it in the sim.
+
+var _mode := 0
+var _path := ""
+
+
+func before_each() -> void:
+	_mode = Lighting.mode
+	_path = Lighting.path
+	Lighting.path = ""  # nothing read or kept
+	Lighting._loaded = true
+	Lighting.mode = Lighting.FULL
+
+
+func after_each() -> void:
+	Lighting.mode = _mode
+	Lighting.path = _path
+	DrawSize.low = false
+
+
+func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
+	for id: String in ["colosseum", "castle"]:
+		assert_false(Lighting.block(id).is_empty(), id + " has its block")
+	for id: String in StageView.IDS:
+		var m: Dictionary = Lighting.block(id)
+		if m.is_empty():
+			continue  # the light it had, until its block is made
+		for key: String in Lighting.BASE:
+			assert_true(m.has(key), "%s: %s, its own or the usual" % [id, key])
+		for key: String in Lighting.BASE.cast:
+			assert_true(m.cast.has(key), "%s: cast.%s" % [id, key])
+		for key: String in Lighting.LIMITS:
+			assert_between(float(m[key]), float(Lighting.LIMITS[key][0]), float(Lighting.LIMITS[key][1]), "%s: %s" % [id, key])
+		assert_almost_eq(Vector2(m.dir[0], m.dir[1]).length(), 1.0, 0.05, id + ": a direction")
+		assert_lt(float(m.dir[1]), 0.0, id + ": the light comes from above")
+		assert_ne(signf(m.cast.lean), signf(m.dir[0]), id + ": the shadow falls away from the light")
+
+
+func test_off_is_the_light_as_it_was_and_so_is_a_map_without_a_block() -> void:
+	assert_eq(Lighting.of("fjord"), StageView.info("fjord").get("light", {}), "no block yet")
+	assert_eq(float(Lighting.of("colosseum").strong), 1.0, "full: the key light")
+	Lighting.mode = Lighting.OFF
+	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")
+
+
+func test_simple_looks_at_no_outline_and_a_slow_pc_gets_it() -> void:
+	assert_eq(float(Lighting.of("castle").reach), 1.0, "full: the bands follow his outline")
+	assert_eq(float(Lighting.of("castle").contact), 0.0, "and the cast shadow has the oval at his feet")
+	Lighting.mode = Lighting.SIMPLE
+	var simple: Dictionary = Lighting.of("castle")
+	assert_eq([float(simple.reach), float(simple.outline)], [0.0, 0.0], "no extra reads of his drawing")
+	assert_gt(float(simple.contact), 0.0, "the oval under his feet, as before")
+	Lighting.mode = Lighting.FULL
+	DrawSize.low = true
+	assert_eq(Lighting.level(), Lighting.SIMPLE, "the PC turned out slow")
+
+
+func _fight(stage: String) -> Node2D:
+	var game: Node2D = load("res://view/main.tscn").instantiate()
+	add_child_autofree(game)
+	game.set_physics_process(false)
+	game.seed_value = 7
+	game.count = 2
+	game._set_stage(stage)
+	game._restart()
+	game._close_menu()
+	game.sim.start_left = 0
+	return game
+
+
+func _run(game: Node2D, frames: int) -> void:
+	for n in frames:
+		game._physics_process(1.0 / 60.0)
+
+
+func test_in_a_fight_each_level_shows_what_it_should() -> void:
+	var game := _fight("colosseum")
+	var light: Lighting = game.lighting
+	_run(game, 3)
+	var body := game.frames[0].body.material as ShaderMaterial
+	assert_eq(body.get_shader_parameter("strong"), 1.0, "his key light")
+	var box: Rect2 = game.frames[0].body.region_rect
+	assert_eq(body.get_shader_parameter("region"), Vector4(box.position.x, box.position.y, box.size.x, box.size.y), "his drawing's own box: no look into the next one")
+	assert_true(light._shadows[0].visible and light._shadows[1].visible, "both stand: each has his shadow")
+	assert_false(light._shadows[2].visible, "nobody there")
+	assert_eq(light._shadows[0].position.y, game.sim.stage.floor_y / float(Fighter.SUB) * 2.0, "on the floor line")
+	assert_true(light._ring.visible, "the corners")
+	game.sim.fighters[0].ground = -1
+	game.sim.fighters[0].y -= 40 * Fighter.SUB
+	_run(game, 1)
+	assert_gt(float((light._shadows[0].material as ShaderMaterial).get_shader_parameter("air")), 0.0, "in the air: the small oval under him")
+	Lighting.mode = Lighting.SIMPLE
+	light._process(0.0)
+	_run(game, 2)
+	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("reach"), 0.0, "simple, in the middle of the fight")
+	assert_false(light._shadows[0].visible or light._ring.visible, "no cast shadow, no corners")
+	Lighting.mode = Lighting.OFF
+	light._process(0.0)
+	_run(game, 2)
+	assert_null((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("strong"), "off: the light as it was")
+	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("exposure"), StageView.info("colosseum").light.exposure)
+
+
+func test_a_hit_lights_the_fighters_for_a_moment() -> void:
+	var game := _fight("castle")
+	var light: Lighting = game.lighting
+	_run(game, 2)
+	var at: Vector2 = game.frames[0].position / 2.0 + Vector2(10, -30)
+	var events: Array[Dictionary] = [{"type": "hit", "x": int(at.x * Fighter.SUB), "y": int(at.y * Fighter.SUB), "damage": 12, "hitlag": 4, "f": game.sim.frame}]
+	light.heard(events, game.sim.frame)
+	light.follow(game.frames, game.sim)
+	var body := game.frames[0].body.material as ShaderMaterial
+	assert_eq((body.get_shader_parameter("flash") as Color).a, 1.0, "at once, in full")
+	assert_lt(((body.get_shader_parameter("flash_at") as Vector3) - Vector3(20, -60, Lighting.FLASH_REACH)).length(), 1.5, "where it landed, from his feet")
+	var none: Array[Dictionary] = []
+	light.heard(none, game.sim.frame + 40)
+	light.follow(game.frames, game.sim)
+	assert_eq((body.get_shader_parameter("flash") as Color).a, 0.0, "and gone")
+
+
+## The recordings must not change: the same fight, with blows, ends in the same state at every level.
+func test_the_sim_is_the_same_at_every_level() -> void:
+	var sums := []
+	var hits := 0
+	for level: int in [Lighting.OFF, Lighting.SIMPLE, Lighting.FULL]:
+		Lighting.mode = level
+		var game := _fight("colosseum")
+		for i in 2:
+			game.sim.fighters[i].x = (225 + 30 * i) * Fighter.SUB
+		for n in 240:
+			game.inputs[0] = InputFrame.pack(InputFrame.ATTACK if n % 30 == 5 else 0, 0, 0)
+			game.inputs[1] = InputFrame.pack(InputFrame.JUMP if n % 90 == 50 else 0, 0, 0)
+			game.sim.step(game.inputs)
+			game._after_step()
+			for i in 2:
+				game._place(i)
+			game.lighting.follow(game.frames, game.sim)
+		hits = game.sim.fighters[1].percent
+		sums.append(game.sim.checksum())
+		remove_child(game)
+		game.queue_free()
+	assert_gt(hits, 0, "blows landed")
+	assert_eq(sums[0], sums[1], "off and simple")
+	assert_eq(sums[0], sums[2], "off and full")
+
+
+func test_the_setting_is_on_the_controls_screen() -> void:
+	var real: String = Bindings.path
+	Bindings.path = "user://test_lighting_%d.json" % OS.get_process_id()
+	Bindings.load_file()
+	var screen := ControlsScreen.new()
+	add_child_autofree(screen)
+	assert_eq(screen._choices("light"), [["Full", "Simple", "Off"], 0])
+	screen._step("light", 1)
+	assert_eq(Lighting.mode, Lighting.SIMPLE)
+	screen._step("light", 1)
+	assert_eq(Lighting.mode, Lighting.OFF)
+	screen._step("light", 1)
+	assert_eq(Lighting.mode, Lighting.FULL, "round and round")
+	Bindings.path = real
+	Bindings.load_file()
