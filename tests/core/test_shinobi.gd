@@ -58,8 +58,8 @@ func _reach(who: String, smash: String) -> Vector3i:  # ahead, up, behind: the e
 
 
 func test_his_smashes_reach_farthest_of_all() -> void:
-	assert_gte(_reach("shinobi", "fsmash").x, 80)
-	assert_gte(_reach("shinobi", "usmash").y, 101)
+	assert_gte(_reach("shinobi", "fsmash").x, 79)
+	assert_gte(_reach("shinobi", "usmash").y, 100)
 	assert_gte(mini(_reach("shinobi", "dsmash").x, _reach("shinobi", "dsmash").z), 68)
 	for who in OTHERS:
 		assert_gt(_reach("shinobi", "fsmash").x, _reach(who, "fsmash").x, who)
@@ -329,20 +329,21 @@ func _move(name: String) -> Moves.Move:
 
 
 ## Out, at the end and back (in the air as long as its fire burns, in a smash from where the ball no longer
-## comes from another place after a charge, chain.json "release"): no frame between without the ball's area, a little larger than the ball (3) and smaller than its fire (7).
-func test_the_ball_strikes_on_every_frame_of_its_way() -> void:
-	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 9, 16], ["bair", 8, 15], ["uair", 7, 13], ["dair", 13, 16]]:
+## comes from another place after a charge, chain.json "release"): no frame between without the ball's area, a little larger than the ball (3), and nothing
+## but the ball: "make the hitbox smaller and make the chain not hit, only follow the ball" (the owner, 23 Dec 2026).
+func test_only_the_ball_strikes_on_every_frame_of_its_way() -> void:
+	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 9, 16], ["bair", 8, 15], ["uair", 7, 13], ["dair", 13, 16], ["nair", 5, 16]]:
 		var mv := _move(c[0])
 		for aim: int in ([0, 1, 2] if c[0] in ["fair", "bair"] else [-1]):
-			var ball := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.aim == aim and h.r > 4)
+			var ball := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.aim == aim)
 			var most: int = ball.map(func(h: Moves.Hitbox) -> int: return h.damage).max()
 			var first: Array = ball.filter(func(h: Moves.Hitbox) -> bool: return h.first == c[1])
 			assert_true(first.all(func(h: Moves.Hitbox) -> bool: return h.damage * 100 >= most * 90), c[0] + ": the way out is the full blow from its first frame")
 			for t in range(c[1], int(c[2]) + 1):
-				var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.first <= t and h.last >= t and h.aim == aim and h.r > 4)
+				var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.first <= t and h.last >= t and h.aim == aim)
 				assert_false(out.is_empty(), "%s frame %d, aim %d" % [c[0], t, aim])
 				for h: Moves.Hitbox in out:
-					assert_eq(h.r, 6, "%s frame %d" % [c[0], t])
+					assert_eq(h.r, 4, "%s frame %d" % [c[0], t])
 
 
 ## Both in the air, the foe comes in `at` px from him on the blow's frame `from`. [the frame that struck him, the damage, how often]
@@ -382,7 +383,7 @@ func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
 
 ## A weak ball on its way out struck him first and took the full blow from him.
 func test_the_forward_smash_strikes_fully_from_near_to_far() -> void:
-	for gap: int in [44, 50, 60, 70, 80]:  # nearer the ball flies over his head and the chain strikes, 8 %
+	for gap: int in [44, 50, 60, 70, 80]:  # nearer the ball flies over his head and strikes on its way back
 		var sim := _sim("shinobi", gap)
 		var hits := []
 		for k in 60:
