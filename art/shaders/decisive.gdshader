@@ -158,7 +158,7 @@ vec4 dead(vec4 o, vec2 q) {
 	float light = steps(clamp(0.84 + 0.5 * (d.x - d.y) / (240.0 * k_size) + 0.5 * (soaks - 0.5) + 0.3 * (own - 0.5), 0.55, 1.0), 5.0) * k_lit;  // it falls off in steps that follow his shapes
 	vec3 p = c.rgb * light;
 	float cloth = p.g > p.r * 0.72 ? clamp((p.r - p.b) * 4.25, 0.0, 1.0) : 0.0;
-	if (soaks - 1.0 + k_soak + 0.1 * cloth > 0.13) {
+	if (c.a > 0.9 && soaks - 1.0 + k_soak + 0.1 * cloth > 0.13) {  // less alpha: a face that stays readable
 		p = red(min(1.4 + own * 3.2 * min(light + 0.15, 1.0), 5.0));
 	}
 	return vec4(p, 1.0);
