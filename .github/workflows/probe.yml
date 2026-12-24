@@ -1,0 +1,26 @@
+name: probe
+on: {push: {branches: ['ci/probe']}}
+permissions: {contents: read}
+env: {GODOT: Godot_v4.7.2-stable_linux.x86_64, GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4}
+defaults: {run: {shell: bash}}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: repo, fetch-depth: 0, filter: 'blob:none', sparse-checkout: core, persist-credentials: false}
+      - run: |
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$GODOT.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum -c; unzip -q godot.zip
+          for c in 9d0eafdd75d8d3fb074c1fed958da2df58737d57 259456de5c2099793ab58e46263b11aac88274ea fadca79409a95555ecc57ec993444b57c7308d76; do
+            git -C repo worktree add -q --no-checkout ../g_$c $c
+            git -C g_$c sparse-checkout set --no-cone '/*' '!/art/' '!/docs/'; git -C g_$c checkout -q $c
+            "./$GODOT" --headless --path g_$c --import > import.log 2>&1 || true
+          done
+          echo "SPEED machine $(grep -m1 'model name' /proc/cpuinfo)"
+          for n in 1 2 3 4 5 6; do for c in 9d0eafdd75d8d3fb074c1fed958da2df58737d57 259456de5c2099793ab58e46263b11aac88274ea fadca79409a95555ecc57ec993444b57c7308d76; do for f in test_sim test_match; do
+            echo "{\"dirs\":[],\"tests\":[\"res://tests/core/$f.gd\"],\"should_exit\":true,\"log_level\":1}" > conf.json
+            timeout 100 "./$GODOT" --headless --path g_$c -s res://addons/gut/gut_cmdln.gd -gconfig=$PWD/conf.json > log.txt 2>&1 || true
+            echo "SPEED $c $f $(grep -aoE 'sim step[a-z ]*: [0-9.]+' log.txt | head -1) $(grep -aE 'Passing Tests' log.txt | tr -s ' ')"
+          done; done; done
