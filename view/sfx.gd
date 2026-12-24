@@ -36,7 +36,7 @@ const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss
 const QUIET := {"gladiator": {"step": -7.5, "jump": -6.0, "land": -6.0}, "ronin": {"step": -13.0, "jump": -8.0, "land": -10.0},
 		"knight": {"step": -4.5, "jump": -7.5, "land": -4.5}, "chief": {"step": 0.0, "jump": -4.0, "land": -0.5},
 		"huscarl": {"step": -8.0, "jump": -5.5, "land": -4.0}, "monk": {"step": -7.5, "jump": -6.0, "land": -5.0},
-		"shinobi": {"step": -8.5, "jump": -6.0, "land": -6.0}}
+		"shinobi": {"step": -8.5, "jump": -6.0, "land": -6.0}, "medjay": {"step": -4.5, "jump": -4.5, "land": -5.5}}
 const QUIET_ANY := {"step": -8.0, "jump": -9.0}  # the shared landing is soft as it is
 ## Takes left out: the hard, bright or clanking ones among a fighter's steps, jumps and landings, by their attack and brightness.
 const HARD := {"gladiator_step": [2], "gladiator_land": [2], "ronin_jump": [1, 3], "ronin_land": [0, 4], "chief_step": [1, 2, 4], "chief_land": [1, 3], "shinobi_jump": [0, 2, 4]}

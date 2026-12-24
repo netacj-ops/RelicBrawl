@@ -251,7 +251,7 @@ func test_steps_jumps_and_landings_are_quiet_for_every_fighter() -> void:
 			assert_lte(Sfx.quiet(who, slot), 0.0, who + " " + slot)
 			assert_lt(Sfx.HARD.get(who + "_" + slot, []).size(), Sfx.TAKES - 1, "two takes stay")
 		assert_eq(Sfx.quiet(who, "hit"), 0.0)
-	assert_eq(Sfx.quiet("medjay", "jump"), float(Sfx.QUIET_ANY.jump))
+	assert_eq(Sfx.quiet("nobody", "jump"), float(Sfx.QUIET_ANY.jump))
 
 
 func test_a_shared_sound_is_his_own_when_he_has_it() -> void:
