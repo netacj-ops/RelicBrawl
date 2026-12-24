@@ -63,6 +63,13 @@ func take(moves: Dictionary, all := false) -> void:
 			rules[m] = on
 
 
+## Before a match: a fighter's own large sheets ("who" in fx.json, read ahead by main.gd) are held only while he is in it.
+func keep(fighters: PackedStringArray) -> void:
+	for s: Dictionary in sheets.values():
+		if s.who != "":
+			s.tex = load(s.path) if s.who in fighters else null
+
+
 ## Whether "fighter/move" shows a burst that takes the place of its older drawn layer.
 func replaces(move: String) -> bool:
 	return rules.get(move, []).any(func(r: Dictionary) -> bool: return r.get("instead", false) and sheets.has(r.sheet))
@@ -442,6 +449,8 @@ static func _smooth(points: Array) -> Array[Vector3]:
 
 func _picture(canvas: Node2D, b: Dictionary) -> void:
 	var s: Dictionary = sheets[b.rule.sheet]
+	if s.tex == null:
+		return  # keep()
 	var k := 0
 	while k < b.rule.ticks.size() - 2 and b.age >= int(b.rule.ticks[k + 1]):
 		k += 1
