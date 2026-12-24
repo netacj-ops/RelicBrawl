@@ -21,7 +21,7 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 		"jump": "jump", "land": "land", "body_fall": "body_fall", "hit_light": "", "grab": "", "throw": "",
 		"chain": "", "chain_long": "", "ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
 		"hush": "ko_hit", "smack": "ko_hit", "cut": "ko_hit", "poosh": "ko_hit", "bones": "", "squash": "ko_hit", "chunk": "land", "drop": "", "weapon": "", "staff": "",  # the finishing blow's (view/finisher.gd): finish_hush ...
-		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "deep": "ko_hit", "flood": "ko_hit", "shimmer": "ko_hit",  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
+		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "wha": "ko_hit", "bam": "ko_hit",  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
 		"side": "", "up": "", "down": "", "free": ""}  # a throw's (view/effects.gd FLINGS): fling_side ...
 ## dB on the fighters' own takes, over the level they were cut to (the owner, 2026-12-23: "the swinging doesn't have a sound. It should
 ## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
@@ -69,8 +69,8 @@ const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  
 ## for a last stock, then a game end (ko_layers). tools/art/sfx/make_ko_sfx.py. Off: the KO exactly as before.
 const KO_HYPE := true
 const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": [13.0, 12.0, 9.0], "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them. The crowd by tier: as loud as the explosion, so its roar is heard after it
-const KO_PITCH := {"ko_chime": 0.008, "ko_chime_game": 0.008}  # the chime is the same every KO: only a hair of pitch
-const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "finish_smack", "show_glass", "show_deep", "show_flood"]  # these duck every other fight sound, so they land
+const KO_PITCH := {"show_wha": 0.0, "show_bam": 0.0, "ko_chime": 0.008, "ko_chime_game": 0.008}  # the chime is the same every KO: only a hair of pitch
+const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "finish_smack", "show_glass", "show_wha", "show_bam"]  # these duck every other fight sound, so they land
 const DUCK_DB := 8.0
 const DUCK_BACK := 0.45  # seconds to come back up
 const CEILING_DB := -1.5  # the Master limiter: two KOs on one frame would pass 0 dB; one alone hardly touches it
@@ -343,6 +343,13 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0)
 	p.play(skip)
 	if KO_HYPE and slot in DUCK and is_inside_tree():
 		_duck(v)
+
+
+## Stops a sound still playing.
+func stop(slot: String) -> void:
+	for k in _voices.size():
+		if _slot[k] == slot:
+			_voices[k].stop()
 
 
 ## Every other fight sound playing now dips DUCK_DB and comes back over DUCK_BACK, under a KO's impact; KO layers stay.

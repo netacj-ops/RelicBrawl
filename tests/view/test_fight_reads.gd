@@ -14,6 +14,7 @@ const KNOWN: Array[String] = [
 	"birds.gd:load_file",
 	"birds.gd:set_on",
 	"credits_screen.gd:_init",
+	"decisive.gd:warm_next",
 	"doll.gd:_init",
 	"doll.gd:_json",
 	"effects.gd:load_sheets",

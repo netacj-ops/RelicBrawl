@@ -86,6 +86,7 @@ static var _loaded := false
 static var _far := {}  # fighter -> _limits()
 static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
 
+static var _over_top := false  # flight()'s last answer goes over the top line
 static var _art := {}  # file -> picture: about 1 MB for all fighters, kept
 var fx: Effects
 var _blow: Dictionary = {}  # the last heavy blow on a last life: {who, by, f, across, torn, next: the state to read next}
@@ -250,6 +251,7 @@ static func _flight(sim: Sim, t: int, most: int) -> int:
 			if way[k].distance_to(Vector2(g.x, g.y)) <= far.x + far.y * (k - from):
 				return -1
 		lives_on = lives_on or not last(sim, t) or g.lives > 1 or _falls_in(g, stage) > way.size() - (0 if g.ground < 0 else from)
+	_over_top = f.x >= stage.blast_left and f.x <= stage.blast_right and f.y < stage.blast_top
 	return way.size() if lives_on else -1
 
 
@@ -373,6 +375,8 @@ func _whose(t: int, sim: Sim) -> Finisher:
 func _crossed(e: Dictionary, sim: Sim) -> void:
 	var t: int = int(e.player)
 	if not _due.has(t) or not e.line is int or int(e.lives) > 0 or int(e.get("attacker", -1)) < 0 or has(t):
+		return
+	if int(e.line) == Sim.Line.TOP and last(sim, t) and Decisive.due(sim, t):  # view/decisive.gd's
 		return
 	var over := Vector2(float(e.x), float(e.y)) / Fighter.SUB
 	var view: Rect2 = fx.view.grow(-IN)
@@ -552,7 +556,7 @@ func _launched(sim: Sim, confirmed: int, state_of: Callable, dress: Callable) ->
 				return
 			_blow.asked = true
 			var t: int = flight(sim, state, _blow.who)
-			if t < 0:
+			if t < 0 or (boss == null and _over_top and Decisive.due(sim, _blow.who)):  # that one is view/decisive.gd's
 				_stop()
 			else:
 				if _show.is_empty():
