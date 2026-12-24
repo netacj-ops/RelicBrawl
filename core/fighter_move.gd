@@ -184,7 +184,7 @@ func _stand() -> void:
 	else:
 		if state != State.TEETER:
 			_become(State.IDLE)
-		vx = _approach(vx, 0, _t.traction)
+		vx = _approach(vx, 0, _stop())
 
 
 func _walk_accel() -> int:
@@ -209,7 +209,7 @@ func _turn() -> void:
 		_drive(_sx * _pace(_t.walk_speed) / 127, _walk_accel() * 3 / 10, _t.traction)
 
 
-## A dash stands still on its first frame, unless it comes out of a landing (MVP §4.7.3).
+## A dash has dash_first of its speed on its first frame (0: he stands still), all of it out of a landing (MVP §4.7.3).
 func _start_dash() -> void:
 	_enter(State.DASH)
 	if _landed_now:
@@ -249,7 +249,7 @@ func _dash() -> void:
 
 func _dash_speed() -> void:
 	if state_frame == 0:
-		vx = 0
+		vx = facing * _pace(_t.dash_speed) * _t.dash_first / 100
 	elif state_frame <= DASH_KEEP:
 		vx = facing * _pace(_t.dash_speed)  # whatever the stick
 	else:
@@ -291,7 +291,11 @@ func _skid() -> void:
 	elif state_frame >= _t.skid_dash_frame and _dash_flick(facing):
 		_start_dash()
 	else:
-		vx = _approach(vx, 0, _t.traction)
+		vx = _approach(vx, 0, _stop())
+
+
+func _stop() -> int:
+	return _t.traction * _t.stop_brake / 100
 
 
 ## The run turnaround faces the new way at once and brakes from the dash speed in the old direction (MVP 4.7.4); out
