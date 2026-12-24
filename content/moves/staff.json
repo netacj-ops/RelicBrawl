@@ -37,9 +37,9 @@
       {"id": 0, "from": 11, "to": 18, "x": 7, "y": -6, "x2": 16, "y2": -4, "r": 6, "damage": 120, "angle": 30, "bkb": 46, "kbg": 55, "hitlag": 110, "flip": "POS", "tags": []},
       {"id": 1, "from": 11, "to": 18, "x": -7, "y": -6, "x2": -16, "y2": -4, "r": 6, "damage": 120, "angle": 30, "bkb": 46, "kbg": 55, "hitlag": 110, "flip": "POS", "tags": ["back"]}]},
     "nair": {"kind": "aerial", "len": 42, "iasa": 42, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 34, "rehit": [11, 16], "hitboxes": [
-      {"id": 0, "from": 6, "to": 8, "x": -14, "y": -19, "x2": 15, "y2": -21, "r": 7, "damage": 30, "angle": 70, "bkb": 0, "kbg": 55, "hitlag": 70, "flip": "POS", "tags": [], "set_kb": 18},
-      {"id": 0, "from": 11, "to": 13, "x": -14, "y": -21, "x2": 15, "y2": -19, "r": 7, "damage": 30, "angle": 70, "bkb": 0, "kbg": 55, "hitlag": 70, "flip": "POS", "tags": [], "set_kb": 18},
-      {"id": 1, "from": 16, "to": 18, "x": -14, "y": -19, "x2": 15, "y2": -21, "r": 7, "damage": 50, "angle": 361, "bkb": 38, "kbg": 74, "hitlag": 100, "flip": "POS", "tags": []}]},
+      {"id": 0, "from": 6, "to": 8, "x": 0, "y": -21, "x2": 0, "y2": -21, "r": 20, "damage": 30, "angle": 70, "bkb": 0, "kbg": 55, "hitlag": 70, "flip": "POS", "tags": [], "set_kb": 18},
+      {"id": 0, "from": 11, "to": 13, "x": 0, "y": -21, "x2": 0, "y2": -21, "r": 20, "damage": 30, "angle": 70, "bkb": 0, "kbg": 55, "hitlag": 70, "flip": "POS", "tags": [], "set_kb": 18},
+      {"id": 1, "from": 16, "to": 18, "x": 0, "y": -21, "x2": 0, "y2": -21, "r": 20, "damage": 50, "angle": 361, "bkb": 38, "kbg": 74, "hitlag": 100, "flip": "POS", "tags": []}]},
     "fair": {"kind": "aerial", "len": 38, "iasa": 38, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 31, "hitboxes": [
       {"id": 0, "from": 9, "to": 9, "x": 5, "y": -25, "x2": 18, "y2": -16, "r": 6, "damage": 90, "angle": 361, "bkb": 34, "kbg": 72, "hitlag": 110, "flip": "F", "tags": []},
       {"id": 0, "from": 10, "to": 11, "x": 7, "y": -23, "x2": 24, "y2": -23, "r": 6, "damage": 90, "angle": 361, "bkb": 34, "kbg": 72, "hitlag": 110, "flip": "F", "tags": []}]},
