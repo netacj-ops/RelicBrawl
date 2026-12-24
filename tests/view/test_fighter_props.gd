@@ -249,6 +249,36 @@ func test_the_ancestor_turns_to_the_side_the_down_smash_hit() -> void:
 	assert_eq(_props.back.scale.x, float(f.facing))
 
 
+## His areas are out on both sides of the down smash, so he is drawn on both, and he goes from both.
+func test_the_ancestor_is_on_both_sides_of_the_down_smash() -> void:
+	var f: Fighter = _sim.fighters[0]
+	f.state = S.ATTACK
+	f.move = _move("dsmash")
+	f.ghost = 1
+	var ghosts: Array = f._moves.get_move(f.move).hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.ghost)
+	for k in range(1, ghosts[0].first + 1):
+		f.state_frame = k
+		_show("dsmash", k)
+		assert_true(_props.back.visible and _props._twin.visible)
+		assert_eq(_props._twin.scale.x, -_props.back.scale.x)
+	assert_eq(_props.back.shown, _props._twin.shown, "both strike with the areas")
+	assert_eq(_props._twin_clock, FighterProps.SMACKS.anc_dsmash[0], "the club is down")
+	f.state = S.IDLE
+	f.ghost = 0
+	_show("idle", ghosts[0].first + 1)
+	assert_true(_props._twin.visible, "he goes")
+	_show("idle", ghosts[0].first + 5)
+	_show("idle", ghosts[0].first + 9)
+	_show("idle", ghosts[0].first + 13)
+	assert_false(_props._twin.visible, "gone")
+	f.state = S.ATTACK
+	f.move = _move("fsmash")
+	f.ghost = 1
+	f.state_frame = 1
+	_show("fsmash", ghosts[0].first + 14)
+	assert_false(_props._twin.visible, "one is enough for the others")
+
+
 ## The tossed axe in every frame his hand is empty, no third axe.
 func test_the_pieces_stay_at_his_hands() -> void:
 	var f: Fighter = _sim.fighters[0]
