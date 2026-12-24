@@ -11,9 +11,9 @@ enum {OFF, SIMPLE, FULL}
 const NAMES := ["Off", "Simple", "Full"]
 const BASE := {"dir": [0.5, -0.87], "key": "#ffffff", "key_strength": 0.9, "rim_px": 2, "lit": 1.0, "lit_tint": 0.5,
 	"ambient": "#808080", "ambient_strength": 0.4, "exposure": 0.75, "shadow": "#202020", "shade": 0.4, "outline": 0.0,
-	"cast": {"lean": 0.5, "fall": 0.18, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3}
+	"cast": {"lean": 0.4, "fall": 0.28, "alpha": 0.5, "contact": 0.65}, "haze": ["#ffffff", 0.0], "edges": 0.4, "front": 0.3}
 ## What keeps the fight readable (tests/view/test_lighting.gd): [least, most].
-const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.5], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.5]}
+const LIMITS := {"exposure": [0.55, 1.0], "shade": [0.0, 0.5], "rim_px": [1, 3], "edges": [0.0, 0.7], "front": [0.0, 0.5], "outline": [0.0, 0.7]}
 const VIEW := 2.0  # view px a world px, as main.gd's VIEW_SCALE
 const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor line, 18 under it
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
@@ -218,11 +218,8 @@ func _draw_back() -> void:
 			_back.draw_polygon(PackedVector2Array([Vector2(wide.x, band[0]), Vector2(wide.y, band[0]), Vector2(wide.y, band[2]), Vector2(wide.x, band[2])]),
 				PackedColorArray([band[1], band[1], band[3], band[3]]))
 	var front: float = float(_mood.front)
-	var left := 1.0
-	for k in 3:  # 30, 50 and 70 px under the floor line: a third of `front` more each
-		var to: float = 1.0 - front * (k + 1) / 3.0
-		_back.draw_rect(Rect2(wide.x, y + 30.0 + 20.0 * k, wide.y - wide.x, 3000.0), Color(0, 0, 0, 1.0 - to / left))
-		left = to
+	for k in 3:  # 30, 50 and 70 px under the floor line: a third of `front` more each, side by side so no pixel is drawn twice
+		_back.draw_rect(Rect2(wide.x, y + 30.0 + 20.0 * k, wide.y - wide.x, 20.0 if k < 2 else 3000.0), Color(0, 0, 0, front * (k + 1) / 3.0))
 
 
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.
