@@ -246,7 +246,7 @@ func _thrown(stick: Vector2i, air := false, side := 1) -> Vector2i:
 	for k in 20:
 		if me.shot != 0:
 			break
-		_step(sim, _in(0, stick.x * side, stick.y), 1)
+		_step(sim, _in(0, stick.x * side, stick.y) if k >= 5 else N, 1)  # aimed once the first frames are over: a push back in them turns him round
 	assert_ne(me.shot, 0, "it was thrown")
 	return Vector2i(me.hook_x * side, me.hook_y)
 

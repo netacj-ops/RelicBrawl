@@ -297,7 +297,7 @@
    ],
    "frames": 30,
    "ticks": 1,
-   "start": 10,
+   "start": 5,
    "any": true
   },
   "uspecial_air": {
@@ -312,7 +312,7 @@
    ],
    "frames": 29,
    "ticks": 1,
-   "start": 12,
+   "start": 7,
    "any": true
   },
   "stone": {
