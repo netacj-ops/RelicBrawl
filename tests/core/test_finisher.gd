@@ -4,7 +4,7 @@ extends GutTest
 
 const SUB := Fighter.SUB
 const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "chief", "monk"]
-static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
+static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
 const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
 
 
@@ -266,7 +266,7 @@ func test_the_heavy_blows() -> void:
 	var got := _sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT))
 	assert_false(got.is_empty(), "a smash is one")
 	assert_true(_sim("knight", 200, 240 * SUB, InputFrame.pack(InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT), 1, 5, 3, 18).is_empty(), "its weak part by the hilt is not")
-	for who: String in ["huscarl", "chief", "knight", "monk", "medjay"]:
+	for who: String in ["huscarl", "chief", "knight", "monk", "medjay", "jaguar"]:
 		var moves: Moves = Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray([who, who])).fighters[0]._moves
 		for m: String in Finisher.HEAVY.get(who, []) + Finisher.CRUSH.get(who, []):
 			assert_true(moves.names.has(m), "%s has %s" % [who, m])

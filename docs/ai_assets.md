@@ -2375,3 +2375,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The Jaguar's portraits (2026-12-24)
 
 `art/ui/portraits/jaguar.png`, `art/ui/portraits/hud/jaguar_bust.png` and `art/ui/arena/{slot,tile}_jaguar.png`: his face paint, lost when the colours were reduced, was put back from `art/ui/raw/portraits/jaguar.png`; the pictures themselves are those of 2026-12-21. `art/ui/portraits/hud/jaguar_head.png` is cut by `tools/art/ui/hud_busts.py` from the same AI design picture. `art/ui/portraits/hud/jaguar_sign.png`, his club whole and broken, is set by hand, no AI art. `art/fx/ko_glass/jaguar.png`, the Jaguar flat against the glass: **AI art**, one picture, 24 December 2026, from his own approved drawing; cut and sized by `tools/art/ko_glass.py`, the rest of its pink ground taken out by script, his cloth marked by `tools/art/atlas/cloth.py`.
+
+## The Jaguar's finishing blow and the hole (2026-12-24)
+
+`art/fx/finish/{jaguar,bits_jaguar,decisive_jaguar}.png` and `art/frames/jaguar/stuck.png`: **AI art**, drawn in Adobe Firefly and Google Flow with Google's Nano Banana, 24 December 2026, from his own approved drawing; keyed, cut and sized by script, the arm hole of his chest roughened, one ear of the hood taken from a second picture, his cloth marked by the rule in `tools/art/atlas/cloth.py`. The stuck drawings are cut by `tools/art/fx/buried/stuck.py`.

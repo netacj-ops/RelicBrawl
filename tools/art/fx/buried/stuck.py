@@ -28,6 +28,8 @@ JOBS = {
     "medjay": dict(raw="F8_medjay_stuck", size=0.2, floor=650, low=5, middle=(385, 1067), lift=1, loose=3, stand="medjay_stand",
         khopesh=dict(line=638, box=(84, 639, 604, 750), fist=((133, 638, 207, 703), (207, 638, 218, 651)), grip=(114, 131), axis=665, low=0.55, by=682),
         waist=[(207, 246, 600, 625), (218, 246, 600, 640), (246, 520, 596, 640), (886, 930, 600, 640), (930, 1170, 596, 640)]),
+    "jaguar": dict(raw="F9_jaguar_stuck", size=0.212, floor=729, low=5, middle=(345, 1032), lift=1, loose=3, stand="jaguar_stand",
+        waist=[(30, 62, 690, 722), (196, 500, 668, 722), (728, 758, 690, 722), (884, 1190, 668, 722)]),
 }
 
 INK = (12, 9, 16, 255)
