@@ -67,7 +67,7 @@ Wave 1 is Ultimate's game, rule for rule, for everything listed here (PLAN §3; 
 | Set knockback and set weight [02, 09] | wave 2, docs/PARITY.md |
 | Autolink angles 362 to 368 (multi-hit moves that carry the target) [02, 09] | wave 2, docs/PARITY.md |
 | Electric hits (hitlag ×1.5), flinchless hits (windboxes), trip chance, and ASDI with the hits that have it (electric, paralyze, crumple, autoshift) [02, 09] | wave 2, docs/PARITY.md |
-| Armour on the moves, with Ultimate's damage and knockback thresholds [02, 09]. The heavy armour rule itself is built (the `armour` field, §3.1; decision 81); no move has it yet | wave 2, docs/PARITY.md |
+| Armour on the moves, with Ultimate's damage and knockback thresholds [02, 09]. The heavy armour rule itself is built (the `armour` field, §3.1; decision 81), and the slow ground moves have it by weight (ours: Knight and Jarl the most, Shaolin and Shinobi none; tests/core/test_armour.gd has the table) | wave 2, docs/PARITY.md |
 | Multi-hit moves: rehit rates, part groups, per-hitbox hitstun, SDI and shieldstun multipliers, SDI ×1.15 after every 5 hits in a row [02, 09] | wave 2, docs/PARITY.md |
 | Ground and air masks on hitboxes (and the bit that lets a hitbox miss a lying fighter); hurtbox-part masks [09] | wave 2, docs/PARITY.md |
 | Attack height, and the flinch animation it picks [09] | wave 2, docs/PARITY.md |

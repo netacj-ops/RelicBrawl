@@ -79,7 +79,7 @@
     },
     "fsmash": {
       "kind": "smash", "len": 53, "iasa": 51, "iasa_hit": 44, "charge": 6,
-      "hitboxes": [
+      "armour": {"from": 10, "to": 17, "kb": 80}, "hitboxes": [
         {"id": 0, "from": 14, "to": 15, "x": 20, "y": -5, "r": 9, "damage": 150, "angle": 361, "bkb": 40, "kbg": 58, "hitlag": 100, "flip": "F", "tags": ["sweetspot"]},
         {"id": 0, "from": 16, "to": 17, "x": 17, "y": -3, "r": 8, "damage": 150, "angle": 361, "bkb": 40, "kbg": 58, "hitlag": 100, "flip": "F", "tags": ["sweetspot"]},
         {"id": 1, "from": 14, "to": 15, "x": 8, "y": -24, "x2": 14, "y2": -10, "r": 9, "damage": 120, "angle": 361, "bkb": 50, "kbg": 44, "hitlag": 100, "flip": "F", "tags": ["sourspot"]},
@@ -88,7 +88,7 @@
     },
     "usmash": {
       "kind": "smash", "len": 60, "iasa": 58, "iasa_hit": 42, "charge": 5,
-      "hitboxes": [
+      "armour": {"from": 8, "to": 15, "kb": 80}, "hitboxes": [
         {"id": 0, "from": 11, "to": 11, "x": 5, "y": -44, "r": 11, "damage": 130, "angle": 88, "bkb": 40, "kbg": 80, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 0, "from": 12, "to": 13, "x": 12, "y": -38, "r": 10, "damage": 130, "angle": 88, "bkb": 40, "kbg": 80, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
         {"id": 0, "from": 14, "to": 15, "x": 0, "y": -41, "r": 10, "damage": 130, "angle": 88, "bkb": 40, "kbg": 80, "hitlag": 100, "flip": "POS", "tags": ["sweetspot"]},
