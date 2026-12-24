@@ -515,10 +515,11 @@
    {"sheet": "mdj_sand_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
   ],
   "medjay/fist": [
-   {"sheet": "mdj_fist_back", "in": "ground", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true},
-   {"sheet": "mdj_fist", "in": "ground", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true, "behind": false},
-   {"sheet": "mdj_fist_air_back", "in": "air", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true},
-   {"sheet": "mdj_fist_air", "in": "air", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true, "behind": false},
+   {"sheet": "mdj_fist_floor", "in": "ground", "ticks": [0, 2, 4, 8, 13, 19], "at": [0, 0], "ride": true},
+   {"sheet": "mdj_fist_back", "in": "ground", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 23, 27, 31, 35, 43], "at": [0, 0], "ride": true},
+   {"sheet": "mdj_fist", "in": "ground", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 23, 27, 31, 35, 43], "at": [0, 0], "ride": true, "behind": false},
+   {"sheet": "mdj_fist_air_back", "in": "air", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 23, 27, 31, 35, 43], "at": [0, 0], "ride": true},
+   {"sheet": "mdj_fist_air", "in": "air", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 23, 27, 31, 35, 43], "at": [0, 0], "ride": true, "behind": false},
    {"sheet": "mdj_sand_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
   ],
   "medjay/dspecial_air": [

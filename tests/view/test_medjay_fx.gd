@@ -2,6 +2,7 @@ extends GutTest
 ## The Medjay's sand and sun: every blow shows its effect by its first live tick, on him, and none outlasts its drawing; the
 ## blaze round him is there exactly as long as the sun's power is.
 
+const Main := preload("res://view/main.gd")
 const DIR := "res://art/fx/medjay/"
 ## What has no blow of its own, and the tick by which it shows.
 const SPECIALS := {"sspecial": 6, "sspecial_air": 6, "uspecial": 20, "uspecial_fwd": 5, "uspecial_bwd": 5, "let_go": 0,
@@ -179,3 +180,23 @@ func test_no_picture_is_missing() -> void:
 		if m.begins_with("medjay/"):
 			for r: Dictionary in rules[m]:
 				assert_has(fx.moving.sheets, r.sheet, m)
+
+
+## His own large sheets are in memory only while he plays, and all are read before the fight.
+func test_his_sheets_are_held_only_for_his_matches() -> void:
+	var fx := Effects.new()
+	add_child_autofree(fx)
+	assert_null(fx.moving.sheets.mdj_fist.tex, "not in a match without him")
+	fx.moving.keep(PackedStringArray(["knight", "medjay"]))
+	var used: Array = [DIR + "light.png"]
+	for s: Dictionary in fx.moving.sheets.values():
+		if s.who == "medjay":
+			assert_not_null(s.tex, s.path)
+			if not used.has(s.path):
+				used.append(s.path)
+	used.sort()
+	var ahead: Array = Array(Main.MEDJAY_FX)
+	ahead.sort()
+	assert_eq(ahead, used, "all are read ahead")
+	fx.moving.keep(PackedStringArray(["knight"]))
+	assert_null(fx.moving.sheets.mdj_fist.tex, "let go")
