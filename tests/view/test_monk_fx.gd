@@ -87,6 +87,10 @@ func test_a_hit_ends_it_and_nothing_is_left_standing() -> void:
 		var g: Fighter = game.sim.fighters[1]
 		g.x = _me().x + 24 * SUB
 		g.facing = -1
+		if at == 60 or at == 95:  # he is up on his staff: a blow from the ground goes under him (the owner, 24 Dec 2026), one in the air strikes him
+			g.y = _me().y - 45 * SUB
+			g.ground = -1
+			g.state = Fighter.State.AIR
 		game.sim.step(PackedInt32Array([N, InputFrame.pack(InputFrame.ATTACK, 0, 0)]))
 		game._after_step()
 		for t in 12:

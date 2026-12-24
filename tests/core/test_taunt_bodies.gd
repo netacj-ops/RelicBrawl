@@ -29,7 +29,8 @@ func test_every_taunt_has_a_body_a_drawing() -> void:
 			continue
 		var e: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who])).anims.taunt
 		var f: Fighter = _taunting(who).fighters[0]
-		assert_eq([f._moves.taunt, b.length("taunt")], [int(e.len), int(e.len)], who + ": his button, his boxes and his strip are as long")
+		assert_eq(b.length("taunt"), int(e.len), who + ": his boxes and his strip are as long")
+		assert_true(f._moves.taunt >= int(e.len), who + ": his button does the whole of it (the Warchief stands in his last drawing a little longer)")
 		for t in int(e.len):
 			if b.cell("taunt", t) != FramePlayer.frame_at(e, t):
 				fail_test("%s frame %d is on another drawing" % [who, t])
