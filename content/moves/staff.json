@@ -62,9 +62,9 @@
       "whirl": {"to": 111, "short": 42, "long": 86, "full": 90, "slow": 589, "fast": 768, "air": 80, "fall": 256, "lift": 461, "more": 4, "lifts": 4, "spent": "spent"},
       "no_body": {"from": 10, "to": 113}, "rehit": [28, 40, 52, 64, 76, 88, 100, 112], "hitboxes": [
       {"id": 0, "from": 16, "to": 111, "x": -8, "y": -9, "x2": 8, "y2": -9, "r": 6, "damage": 15, "angle": 90, "bkb": 42, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "steady": true, "apart": true},
-      {"id": 0, "from": 112, "to": 113, "x": -12, "y": -20, "x2": 12, "y2": -20, "r": 10, "damage": 40, "angle": 55, "bkb": 46, "kbg": 60, "hitlag": 100, "flip": "POS", "tags": [], "apart": true, "held": {"from": 0, "to": 44}},
-      {"id": 0, "from": 112, "to": 113, "x": -12, "y": -20, "x2": 12, "y2": -20, "r": 10, "damage": 50, "angle": 55, "bkb": 48, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": [], "apart": true, "held": {"from": 45, "to": 89}},
-      {"id": 0, "from": 112, "to": 113, "x": -12, "y": -20, "x2": 12, "y2": -20, "r": 10, "damage": 60, "angle": 55, "bkb": 50, "kbg": 80, "hitlag": 100, "flip": "POS", "tags": [], "apart": true, "held": {"from": 90}},
+      {"id": 0, "from": 112, "to": 113, "x": -7, "y": -20, "x2": 7, "y2": -20, "r": 10, "damage": 40, "angle": 55, "bkb": 46, "kbg": 60, "hitlag": 100, "flip": "POS", "tags": [], "apart": true, "held": {"from": 0, "to": 44}},
+      {"id": 0, "from": 112, "to": 113, "x": -7, "y": -20, "x2": 7, "y2": -20, "r": 10, "damage": 50, "angle": 55, "bkb": 48, "kbg": 70, "hitlag": 100, "flip": "POS", "tags": [], "apart": true, "held": {"from": 45, "to": 89}},
+      {"id": 0, "from": 112, "to": 113, "x": -7, "y": -20, "x2": 7, "y2": -20, "r": 10, "damage": 60, "angle": 55, "bkb": 50, "kbg": 80, "hitlag": 100, "flip": "POS", "tags": [], "apart": true, "held": {"from": 90}},
       {"id": 1, "from": 16, "to": 111, "x": -13, "y": -27, "x2": 13, "y2": -27, "r": 7, "damage": 15, "angle": 90, "bkb": 42, "kbg": 0, "hitlag": 40, "flip": "POS", "tags": [], "steady": true, "apart": true}]},
     "sspecial": {"kind": "special", "len": 56, "iasa": 56, "air_once": true, "ledge_front_from": 29, "movement": [{"from": 0, "to": 28, "vx": 0, "vy": 130}, {"from": 29, "to": 38, "vx": 768, "vy": 130, "in": "air"}], "hitboxes": [
       {"id": 0, "from": 26, "to": 28, "x": 62, "y": -25, "r": 12, "damage": 100, "angle": 35, "bkb": 62, "kbg": 78, "hitlag": 80, "flip": "F", "tags": ["sweetspot"], "apart": true, "push": 1090},

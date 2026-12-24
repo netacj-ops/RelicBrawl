@@ -728,7 +728,7 @@ func test_a_rollback_in_every_part() -> void:
 			var sim := _sim([200, 226, 300, 330], names)
 			if who in ["heave", "airleap"]:
 				for i in 2:
-					_lift(sim.fighters[i], 200 + 26 * i, sim.stage.floor_y - (100 + i) * SUB)
+					_lift(sim.fighters[i], 200 + (22 if who == "heave" else 26) * i, sim.stage.floor_y - (100 + i) * SUB)
 			_start(sim, who if who in ["slam", "snatch", "airleap"] else "dspecial", {"slam": -1, "snatch": 7, "airleap": 5}.get(who, 14))
 			sim.fighters[0].hit_mask = 2 if who == "snatch" else 0
 			_step(sim, [], 6)
