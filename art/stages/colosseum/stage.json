@@ -153,5 +153,5 @@
   "shade": 0.2,
   "contact": 0.45
  },
- "mood": {"dir": [0.62, -0.78], "key": "#ffc078", "ambient": "#925c3b", "ambient_strength": 0.5, "exposure": 0.66, "shadow": "#5a2630", "shade": 0.42, "rim_px": 2, "cast": {"lean": -0.7, "alpha": 0.62, "contact": 0.65}, "haze": ["#ffc48a", 0.16], "edges": 0.5, "front": 0.36, "shafts": {"from": [565, 165], "slope": [-0.75, -0.35], "alpha": 0.17}}
+ "mood": {"dir": [0.62, -0.78], "key": "#ffc078", "ambient": "#925c3b", "ambient_strength": 0.5, "exposure": 0.66, "shadow": "#5a2630", "shade": 0.42, "rim_px": 2, "cast": {"lean": -0.42, "alpha": 0.62, "contact": 0.65}, "haze": ["#ffc48a", 0.16], "edges": 0.5, "front": 0.36, "shafts": {"from": [565, 165], "slope": [-0.75, -0.35], "alpha": 0.17}}
 }

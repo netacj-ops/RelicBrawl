@@ -49,8 +49,8 @@ void fragment() {
 			ivec2 b = from(p + vec2(0.0, 1.0), tall);
 			bool wide = (l.x >= 0 && texelFetch(TEXTURE, l, 0).a >= 0.5) || (r.x >= 0 && texelFetch(TEXTURE, r, 0).a >= 0.5);
 			bool deep = (u.x >= 0 && texelFetch(TEXTURE, u, 0).a >= 0.5) || (b.x >= 0 && texelFetch(TEXTURE, b, 0).a >= 0.5);
-			float hgt = p.y / fall;
-			a = wide && deep ? dark * (hgt < 0.33 * tall ? 1.0 : (hgt < 0.66 * tall ? 0.75 : 0.5)) : 0.0;
+			float part = p.y / (quad.y - 3.0);  // three flat steps down the piece of floor: the far end is the faintest
+			a = wide && deep ? dark * (part < 0.34 ? 1.0 : (part < 0.67 ? 0.75 : 0.5)) : 0.0;
 		}
 		e /= vec2(19.0, 3.5);
 		float r2 = dot(e, e);
