@@ -97,6 +97,7 @@ var _duck_left := 0.0  # s
 const DIP_DB := -4.0
 const DIP_S := 0.3
 var _dip_left := 0.0  # s
+var _mute_left := 0.0  # s
 var _fight := false  # a fight is on: a KO ducks
 var _asked := false  # the page was asked once: after that its copy is silent for good
 var _hand_in := 0.0  # s until this player takes the theme over from the page
@@ -242,6 +243,12 @@ static func dip() -> void:
 		_player._dip_left = DIP_S
 
 
+## Nothing at all for `secs`, sinking as fast as under a KO; 0 lets it come back (view/decisive.gd).
+static func silence(secs: float) -> void:
+	if _player != null and is_instance_valid(_player):
+		_player._mute_left = secs
+
+
 ## The fight's intensity, 0 to 1: the most hurt fighter's % over tension_pct, or 1 when everyone still in is on the
 ## same stocks and at least tension_even_pct hurt (the spec's).
 static func heat(sim: Sim, t: Dictionary) -> float:
@@ -313,8 +320,9 @@ func _process(delta: float) -> void:
 	var fade: float = float(table.get("states", {}).get(state, {}).get("fade_s", 2.0))
 	_duck_left = maxf(_duck_left - delta, 0.0)
 	_dip_left = maxf(_dip_left - delta, 0.0)
+	_mute_left = maxf(_mute_left - delta, 0.0)
 	var duck := float(table.get("duck_db", -12.0))
-	var to := duck if _duck_left > 0.0 else (DIP_DB if _dip_left > 0.0 else 0.0)
+	var to := -60.0 if _mute_left > 0.0 else duck if _duck_left > 0.0 else (DIP_DB if _dip_left > 0.0 else 0.0)
 	duck_db = move_toward(duck_db, to, delta * absf(duck) / float(table.get("duck_in_s" if to < duck_db else "duck_out_s", 1.0)))
 	var dip := float(table.get("pause_db", -6.0))
 	pause_db = move_toward(pause_db, dip if still else 0.0, delta * absf(dip) / float(table.get("pause_in_s" if still else "pause_out_s", 1.0)))

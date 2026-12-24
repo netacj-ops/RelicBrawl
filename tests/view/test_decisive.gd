@@ -30,13 +30,14 @@ func test_every_row_has_its_place_in_the_shader() -> void:
 	var code: String = Decisive.SHADER.code
 	for key: String in Decisive.TABLE:
 		var row: Array = Decisive.TABLE[key]
-		assert_true(key in ["leak", "fly", "fly2"] or code.contains("uniform float k_%s " % key), key)
+		assert_true(key in ["leak", "hang", "fly", "fly2"] or code.contains("uniform float k_%s " % key), key)
 		for k in range(1, row.size()):
 			assert_gt(float(row[k][0]), float(row[k - 1][0]), key + " goes forward")
 		assert_lte(float(row[-1][0]), float(Decisive.LONG), key)
-	assert_almost_eq(Decisive.at("size", Decisive.HITS), 1.12, 0.001, "he fills the screen at the hit")
-	assert_eq(Decisive.at("up", Decisive.BAM - 1), 0.0)
-	assert_eq(Decisive.at("up", Decisive.BAM), 1.0, "the words hit on their frame")
+	assert_almost_eq(Decisive.at("size", Decisive.HITS), 1.16, 0.001, "he fills the screen at the hit")
+	assert_eq(Decisive.at("up", Decisive.BAM - 3), 0.0, "black before them")
+	assert_eq(Decisive.at("up", Decisive.BAM), 1.0, "the words are there")
+	assert_eq(Decisive.at("push", Decisive.BAM), 1.0, "and hit on their frame")
 
 
 func test_it_plays_over_the_top_line_only() -> void:

@@ -1,7 +1,7 @@
 // DECISIVE VICTORY (view/decisive.gd), one pass over the whole screen on a grid of 320 x 180: the dark, the blood on
 // the glass, the words, the loser's body. A square is there or not there; only the dark over the arena is see-through. Every k_ is
 // a row of Decisive.TABLE, in px of 480 x 270. The same sums draw the sample clips:
-// redesigns/finisher/decisive/round4/film.py.
+// redesigns/finisher/decisive/round5/film.py.
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 
@@ -13,7 +13,7 @@ const vec2 MID = vec2(240.0, 138.0);  // the words' middle
 
 uniform sampler2D blood : filter_nearest;  // three pictures, one under the other: the splash, the burst, the spray over him
 uniform sampler2D map : filter_nearest;  // three: how late a square fills, its shade, its runs | the letters' runs, how his cloth soaks, - | how late it is scraped, how clean, -
-uniform sampler2D words : filter_nearest;  // three sizes: 100, 108, 84 %
+uniform sampler2D words : filter_nearest;  // sizes: 100, 108 %, the third is not used
 uniform sampler2D body : filter_nearest;
 uniform float him = 240.0;  // where the winner stands
 uniform float k_dark = 0.0;
@@ -31,9 +31,9 @@ uniform float k_flow = 0.0;
 uniform float k_over = 0.0;
 uniform float k_wipe = -40.0;
 uniform float k_dim = 1.0;
-uniform float k_race = -1.0;
 uniform float k_word = 1.0;
 uniform float k_up = 0.0;
+uniform float k_push = 1.0;  // how much nearer the words are
 uniform float k_band = -99.0;
 uniform float k_drip = 0.0;
 uniform float k_burst = 1.0;
@@ -106,26 +106,25 @@ vec4 behind(vec4 o, vec2 q) {
 
 vec4 letters(vec4 o, vec2 q) {
 	vec2 px = (q + 0.5) / S;
-	vec4 m = cell(words, k_word > 1.0 ? 1.0 : (k_word < 1.0 ? 2.0 : 0.0), q);
+	if (k_up > 0.0) {
+		q = floor(((px - MID) / k_push + MID) * S);
+	}
+	vec4 m = on_screen(q) ? cell(words, k_word > 1.0 ? 1.0 : 0.0, q) : vec4(0.0);
 	float tone = m.a > 0.5 ? max(m.r, max(m.g, m.b)) : 0.0;
 	bool shown = k_up > 0.0;
 	float light = 1.0;
 	if (!shown) {
 		vec2 s = cell(map, 2.0, q).rg;
 		float front = s.r * 330.0 - 30.0 - k_wipe;
-		bool gone = front < 0.0 && k_race < 0.0;
+		bool gone = front < 0.0;
 		bool clean = gone && s.g > 0.52;
 		if (clean) {
-			o = vec4(s.g > 0.93 ? vec3(0.118, 0.094, 0.118) : vec3(0.067, 0.043, 0.063), 1.0);
+			o = vec4((s.g > 0.93 ? vec3(0.118, 0.094, 0.118) : vec3(0.067, 0.043, 0.063)) * k_dim, 1.0);
 		} else if (gone && s.g > 0.01) {
-			o = vec4(red(1.0 + s.g * 9.0), 1.0);
+			o = vec4(red(1.0 + s.g * 9.0) * k_dim, 1.0);
 		}
 		shown = clean;  // his body scrapes them clean, brightest just over his head
-		light = front > -46.0 && tone > 0.5 ? 1.45 : (front > -90.0 ? 0.85 : 0.6);
-		if (k_race >= 0.0) {
-			shown = abs(abs(px.x - 240.0) - k_race) < 24.0 && tone > 0.6;
-			light = 1.2;
-		}
+		light = (front > -46.0 && tone > 0.5 ? 1.45 : (front > -90.0 ? 0.85 : 0.6)) * k_dim;  // the black swallows them again
 	}
 	if (abs(px.x + 0.45 * px.y - k_band) < 12.0 && tone > 0.42 && px.y < 175.0) {
 		light += 0.55;
@@ -133,7 +132,7 @@ vec4 letters(vec4 o, vec2 q) {
 	if (shown && m.a > 0.5) {
 		o = vec4(min(m.rgb * light, vec3(0.93)), 1.0);
 	}
-	float late = cell(map, 1.0, q).r * 3.0;
+	float late = on_screen(q) ? cell(map, 1.0, q).r * 3.0 : 3.0;
 	if (k_up > 0.0 && k_drip > late && late < 2.95) {
 		o = vec4(k_drip - late < 0.05 ? RED[6] : RED[4], 1.0);
 	}

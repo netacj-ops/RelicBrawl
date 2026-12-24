@@ -2,52 +2,53 @@ class_name Decisive
 extends Node2D
 ## Very rarely, the knockout that ends a close match: he is thrown against the screen, dragged down it, and his body scrapes
 ## DECISIVE VICTORY out of the blood; then the words hit the same glass. Then the results. main.gd owns one and steps it.
-## View only. Its pictures and the sample clips: redesigns/finisher/decisive/round4 (bake.py, film.py).
+## View only. Its pictures and the sample clips: redesigns/finisher/decisive/round5 (bake.py, film.py).
 
 const SHADER := preload("res://art/shaders/decisive.gdshader")
 const FILES := {"blood": "decisive_blood.png", "map": "decisive_map.png", "words": "decisive_words.png"}  # in Finisher.PATH, by the shader's names
 const HIS := "decisive_%s.png"  # the loser's body; a fighter without one gets the usual finishing blow
 const S := 2.0 / 3.0  # squares of the grid a px of the table
-const HITS := 10  # he is on the glass
-const SLIPS := 23
-const BAM := 38  # the words are
-const LONG := 156  # then the results
+const HITS := 96  # he is on the glass
+const SLIPS := 145
+const BAM := 190  # the words are
+const LONG := 300  # then the results
 const SOUNDS := [[0, "show_wha", 12.0], [BAM, "show_bam", 12.0]]  # frame, sound, dB: his way to the glass and down it, the words. Only in an export (Sfx.OWN)
-const STAND_INS := [[0, "whiff_heavy", 2.0], [HITS, "ko", 0.0], [HITS, "body_fall", 4.0], [BAM, "ko", 2.0], [BAM + 6, "ko_crowd", 0.0]]  # without those files
+const STAND_INS := [[0, "ko", 0.0], [HITS - 6, "whiff_heavy", 2.0], [HITS, "ko", 0.0], [HITS, "body_fall", 4.0], [BAM, "ko", 2.0], [BAM + 6, "ko_crowd", 0.0]]  # without those files
 ## Every value by frame: [frame, value], straight from one to the next, or by a power (a third number: over 1 slow at first);
 ## before the first and after the last it stays. The screen is 480 x 270 here, drawn on a grid of 320 x 180. Each is the shader's k_ of that name, but
-## leak (the blood out of his face), fly and fly2 (rags thrown past the edges at the two blows).
+## leak (the blood out of his face), hang (drops in the air round him), fly and fly2 (rags thrown past the edges at the two blows).
 const TABLE := {
-	"dark": [[0, 0.55], [5, 0.7], [9, 0.8], [10, 0.97]],
-	"x": [[6, 240], [9, 240], [10, 240], [23, 240], [24, 241], [34, 292, 2.4]],
-	"y": [[6, 26], [7, 58], [8, 124], [9, 196], [10, 226], [23, 227], [24, 229], [34, 600, 2.4]],
-	"size": [[5, 0], [6, 0.12], [7, 0.22], [8, 0.45], [9, 0.85], [10, 1.12], [11, 1.04], [12, 1.05], [14, 1], [34, 1], [35, 0]],
-	"wide": [[10, 1], [11, 1.06], [13, 1]],
-	"high": [[10, 1], [11, 0.97], [13, 1]],
-	"turn": [[6, -30], [10, -8], [11, -7], [23, -7], [24, -5], [34, 14, 1.8]],
-	"lit": [[6, 0.55], [9, 0.8], [10, 1.08], [24, 1], [34, 0.8]],
-	"soak": [[10, 0.36], [23, 0.56]],
-	"leak": [[11, 0], [23, 1], [30, 1.3]],
-	"splash": [[10, 0], [11, 1]],
-	"fill": [[12, 0.12], [18, 0.55, 0.8], [23, 1]],
-	"flow": [[11, 0.1], [156, 2]],
-	"over": [[10, 0], [11, 1], [24, 1], [28, 0]],
-	"fly": [[10, 0], [15, 1, 0.7]],
-	"wipe": [[24, -40], [34, 330, 2.4]],
-	"dim": [[10, 1], [33, 1], [34, 0.4], [37, 0.3], [38, 0.62], [43, 0.62], [68, 0.45]],
-	"race": [[33, -1], [34, 0], [37, 260, 0.8], [38, -1]],
-	"word": [[33, 1], [34, 0.84], [37, 0.84], [38, 1.08], [42, 1.08], [43, 1]],
-	"up": [[37, 0], [38, 1]],
-	"band": [[47, -60], [62, 640, 1.2]],
-	"drip": [[44, 0], [156, 2.9]],
-	"burst": [[37, 0], [38, 0.92], [39, 1.04], [43, 1.18], [64, 1.26, 0.5]],
-	"burst_a": [[37, 0], [38, 1], [47, 1], [82, 0.25]],
-	"fly2": [[37, 0], [44, 1, 0.7]],
-	"drain": [[60, 0], [84, 1, 0.6]],
-	"close": [[145, 0], [154, 1, 1.5]],
-	"shift_y": [[9, 0], [10, 7], [11, -6], [12, 4], [13, -2.5], [14, 1.5], [15, 0], [24, 0], [25, 1], [26, -1.5], [27, 1.5], [28, -1], [29, 1.5], [30, -1.5], [31, 1], [32, -1.5], [33, 0], [37, 0], [38, 9], [39, -7], [40, 5], [41, -3], [42, 1.5], [43, 0]],
-	"shift_x": [[9, 0], [10, 1.5], [11, -2.5], [12, 2], [13, -1], [14, 0.5], [15, 0], [37, 0], [38, -1.5], [39, 3], [40, -2], [41, 1], [42, -0.5], [43, 0]],
-	"locked": [[38, 0], [39, 1], [42, 1], [43, 0]],
+	"dark": [[0, 0], [42, 0.6], [93, 0.88], [96, 0.97]],
+	"hang": [[36, 0], [93, 1], [97, 5]],
+	"x": [[36, 240], [145, 240], [146, 241], [160, 292, 2.4]],
+	"y": [[36, 14], [93, 112, 1.3], [94, 150], [95, 196], [96, 226], [144, 233], [146, 236], [160, 600, 2.4]],
+	"size": [[36, 0], [37, 0.07], [93, 0.46, 1.7], [94, 0.6], [95, 0.9], [96, 1.16], [97, 1.04], [98, 1.06], [100, 1], [160, 1], [161, 0]],
+	"wide": [[96, 1], [97, 1.08], [100, 1]],
+	"high": [[96, 1], [97, 0.96], [100, 1]],
+	"turn": [[36, -62], [93, -26], [96, -8], [97, -7], [144, -7], [146, -5], [160, 14, 1.8]],
+	"lit": [[37, 0.3], [93, 0.72], [96, 1.08], [145, 1], [160, 0.8]],
+	"soak": [[96, 0.36], [144, 0.62]],
+	"leak": [[97, 0], [144, 1.05], [156, 1.3]],
+	"splash": [[96, 0], [97, 1]],
+	"fill": [[98, 0.08], [112, 0.4, 0.8], [144, 1]],
+	"flow": [[97, 0.1], [300, 2]],
+	"over": [[96, 0], [97, 1], [145, 1], [150, 0]],
+	"fly": [[96, 0], [102, 1, 0.7]],
+	"wipe": [[146, -40], [160, 330, 2.4]],
+	"dim": [[96, 1], [158, 1], [162, 0.2], [165, 0.04], [189, 0.04], [190, 0.72], [196, 0.62], [230, 0.48]],
+	"word": [[187, 1], [188, 1.08], [195, 1.08], [196, 1]],
+	"up": [[187, 0], [188, 1]],
+	"push": [[188, 1.9], [189, 1.35], [190, 1], [203, 1], [204, 1.035], [208, 1], [212, 1], [298, 1.07]],
+	"band": [[212, -60], [234, 640, 1.2]],
+	"drip": [[196, 0], [300, 2.9]],
+	"burst": [[189, 0], [190, 0.92], [191, 1.06], [196, 1.2], [203, 1.23], [204, 1.31], [300, 1.5, 0.7]],
+	"burst_a": [[189, 0], [190, 1], [215, 1], [290, 0.4]],
+	"fly2": [[189, 0], [197, 1, 0.7]],
+	"drain": [[240, 0], [274, 1, 0.6]],
+	"close": [[289, 0], [298, 1, 1.5]],
+	"shift_y": [[95, 0], [96, 12], [97, -10], [98, 8], [99, -6], [100, 4.5], [101, -3], [102, 1.5], [103, 0], [145, 0], [146, 1], [147, -1.5], [148, 1.5], [149, -1], [150, 1.5], [151, -1.5], [152, 1], [153, 1], [154, -1.5], [155, 1.5], [156, -1], [157, 1.5], [158, -1.5], [160, 0], [189, 0], [190, 15], [191, -13], [192, 10], [193, -8], [194, 6], [195, -4.5], [196, 3], [197, -1.5], [198, 0], [203, 0], [204, 7], [205, -6], [206, 4], [207, -3], [208, 1.5], [209, 0]],
+	"shift_x": [[95, 0], [96, 2], [97, -4], [98, 3], [99, -2], [100, 1], [101, 0], [189, 0], [190, -3], [191, 6], [192, -5], [193, 3.5], [194, -2], [195, 1], [196, 0], [203, 0], [204, 2], [205, -2], [206, 1], [207, 0]],
+	"locked": [[190, 0], [191, 1], [195, 1], [196, 0]],
 }
 
 static var force := false  # tests and films: every one that can be is
@@ -93,6 +94,7 @@ func clear() -> void:
 	if _f >= 0:
 		for cue: Array in SOUNDS:
 			fx.sound.stop(cue[1])
+		Music.silence(0.0)
 	_f = -1
 	_heard = 0
 	_layer.visible = false
@@ -147,6 +149,7 @@ func step(events: Array[Dictionary], sim: Sim) -> void:
 func _start(e: Dictionary, sim: Sim) -> void:
 	_f = int(e.get("f", sim.frame - 1))
 	_who = Finisher._name(sim, int(e.player))
+	Music.silence(LONG / 60.0)
 	while Finisher.warm_next(_who) or warm_next(_who):  # read before the countdown (main.gd _warm_next): nothing is left here
 		pass
 	for key: String in FILES:
@@ -161,7 +164,7 @@ func place(sim: Sim) -> void:
 		return
 	_t = sim.frame - _f
 	for key: String in TABLE:
-		if not key in ["leak", "fly", "fly2"]:
+		if not key in ["leak", "hang", "fly", "fly2"]:
 			var v: float = at(key, _t)
 			_ink.set_shader_parameter("k_" + key, roundf(v * S) if key.begins_with("shift") else v)
 	_loose.queue_redraw()
@@ -190,6 +193,16 @@ func _draw_loose() -> void:
 			var long := int(float(run[2]) * S * pow(leak, 1.5))
 			for y in range(0, long, 4):  # it wavers a square
 				_loose.draw_rect(Rect2(from + Vector2(int(1.4 * sin(y / 11.0 + float(run[0]))), y), Vector2(2 if y == 0 else 1, mini(4, long - y))), Color8(62, 6, 12) if y + 4 < long else Color8(128, 18, 21))
+	var hang: float = at("hang", _t)
+	if hang > 0.0 and hang < 5.0:
+		for i in 26:
+			var turn: float = i * 2.39996
+			var far: float = (50.0 + i * i * 7 % 113) * (0.35 + 0.65 * hang)
+			var n := 1 + int(i % 5 * minf(hang, 1.5))
+			var drop: Vector2 = ((Vector2(240, 120) + Vector2(cos(turn) * 1.4, sin(turn)) * far) * S).floor()
+			_loose.draw_rect(Rect2(drop, Vector2(n, n + n / 2)), Color8(92, 10, 16))
+			if n > 2:
+				_loose.draw_rect(Rect2(drop, Vector2(n - 2, 1)), Color8(172, 38, 34))
 	var rags: Array = own.get("bits", []).filter(func(b: Array) -> bool: return b[0] != "bones.png")
 	for burst: Array in [["fly", 8, Vector2(240, 150), 110.0], ["fly2", 12, Vector2(240, 138), 178.0]]:
 		var k: float = at(burst[0], _t)
