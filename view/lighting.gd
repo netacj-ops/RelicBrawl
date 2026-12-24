@@ -165,7 +165,7 @@ func follow(frames: Array, sim: Sim) -> void:
 	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
 		var t: Transform2D = get_global_transform()
 		var tall: float = get_viewport_rect().size.y
-		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y, t.get_scale().y) / tall)
+		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y / tall, tall / t.get_scale().y))
 	for i in _shadows.size():
 		var s: Shade = _shadows[i]
 		s.visible = false
