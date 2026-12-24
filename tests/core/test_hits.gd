@@ -225,6 +225,23 @@ func test_a_blade_strikes_on_its_way_between_two_frames() -> void:
 		assert_eq(_events("hit").size(), 0 if far else 1, "from %d" % top)
 
 
+## The 40 px are the blade's own way: how far he ran or fell in that frame neither ends its sweep nor lets a longer one through.
+## A teleport draws no line.
+func test_his_own_way_does_not_count_against_the_sweep() -> void:
+	# [the blade's way, his way across, his way down, rows]
+	for c: Array in [[36, 0, 0, 3], [36, 10, 0, 3], [36, 0, 45, 3], [44, 0, 0, 1], [44, -10, 0, 1], [36, 130, 0, 1]]:
+		_setup(2, _jab1([{"id": 0, "from": 4, "to": 4, "x": 0, "y": -30, "x2": 2, "y2": -30, "r": 2},
+			{"id": 0, "from": 5, "to": 5, "x": c[0], "y": -30, "x2": c[0] + 2, "y2": -30, "r": 2}]))
+		var f := _stand(0, 200)
+		_set_into(0, "jab1", 6)  # he stands on frame 5 now
+		f._f0 = 4
+		f._move0 = f.move
+		f._facing0 = f.facing
+		f._x0 = f.x - c[1] * SUB
+		f._y0 = f.y - c[2] * SUB
+		assert_eq(sim.hitboxes(0).size(), c[3], str(c))
+
+
 ## The hitbox's way of now meets a head that pokes out, its way in the bubble: blocked. Another hitbox's way does not block it.
 func test_the_bubble_stops_a_blade_anywhere_on_its_way() -> void:
 	var bubble := PackedInt32Array([0, 0, 0, 0, 10 * SUB, -1, 0])

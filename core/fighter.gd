@@ -261,6 +261,8 @@ const HURT_STAND: Array[int] = [0, -14, 0, -26, 0, -7, 0, -14, 0, -26, 0, -33, 7
 const HURT_CROUCH: Array[int] = [0, -11, 0, -20, 0, -7, 0, -11, 0, -20, 0, -25, 7]
 const HURT_SLIDE: Array[int] = [-2, -9, -2, -12, 0, -7, 14, -7, -2, -12, -3, -12, 7]  # Moves.Move.flat: he sits, his legs ahead, just under a thrown axe
 const HURT_LIE: Array[int] = [-9, -6, 4, -6, 4, -6, 15, -6, -17, -6, -9, -6, 6]
+const FELL := -2
+const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9, "shinobi": 11}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
 const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of the body (our pick)
 
 enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
@@ -268,6 +270,13 @@ enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, T
 	SPOT_DODGE, AIR_DODGE, HITSTUN, TUMBLE, KNOCKDOWN, DOWN_DAMAGE, GETUP, TURN, TURN_DASH, SKID, TEETER, GETUP_ROLL_F,
 	GETUP_ROLL_B, GRAB, GRAB_HOLD, GRAB_PUMMEL, THROW, HELD, GRAB_RELEASE, EDGE_SLIP, REBOUND, STOOLED, TREAD_FALL,
 	SPECIAL, HELPLESS, TAUNT, STUCK }  # new states go at the end: the numbers are in old recordings
+
+## drawn(): the states with one animation shown by state_frame, as main.gd's ANIMS and STAND_FOR.
+const PLAIN: Dictionary = {State.CROUCH: "crouch", State.JUMPSQUAT: "jumpsquat", State.SKID: "skid", State.TEETER: "teeter",
+	State.TRUMPED: "tumble", State.EDGE_SLIP: "tumble", State.LEDGE_CLIMB: "ledge_climb", State.LEDGE_ROLL: "ledge_roll",
+	State.SHIELD: "shield", State.SHIELD_STUN: "shield_stun", State.DIZZY: "dizzy", State.GETUP_ROLL_F: "getup_roll_f",
+	State.GETUP_ROLL_B: "getup_roll_b", State.GRAB_PUMMEL: "grab_pummel", State.GRAB_RELEASE: "grab_release", State.HELD: "held",
+	State.STOOLED: "stooled", State.TREAD_FALL: "tread_fall", State.REBOUND: "hit", State.TAUNT: "taunt"}
 
 const COUP_FRAMES := 360     # 6 s
 const STUCK_BASE := 450      # stuck in the floor: tenths of a frame, and half a frame for each % he had before the blow,
@@ -331,6 +340,7 @@ var charges := CHARGES # whirls he has left in this life: one goes as a whirl st
 var lifts := 0         # presses that have lifted him in this whirl; in a move with "turns" the frames of his turn left
 var sleeve := 0        # frames he still keeps the thrown weapon he took (Moves.Move.pockets); its blow is in
 var sleeve_blow := 0   # here, tenths of a %, until he takes another: `caught` is for the answers given at once
+var came := -1         # LANDING: the move he came down in, FELL out of a helpless fall, else -1 (the landing's drawing)
 var hitlag := 0        # frozen frames left
 var stun := 0          # hitstun or shieldstun left; DIZZY: tenths of a frame; lying: the down timer
 var kb_speed := 0      # launch speed along kb_angle
@@ -389,11 +399,17 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 	&"smash_dir", &"flicks", &"top_fall", &"invincibility", &"launched", &"parry_lock", &"parried",
 	&"grab_kind", &"partner", &"hold", &"grab_immune", &"no_grab_from", &"no_grab_wait", &"hold_armour", &"catch_wait", &"stool_wait", &"out_frame", &"doomed", &"hit_frame",
 	&"hit_by", &"aim", &"air_used", &"helpless_drift", &"delay", &"caught", &"coup", &"ghost", &"hook_x", &"hook_y", &"hook_angle",
-	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow"]
+	&"shot", &"shot_x", &"shot_y", &"shot_dir", &"shot_age", &"shot_left", &"shot_mask", &"stuck_wait", &"tech_wait", &"wall_jumps", &"charges", &"lifts", &"sleeve", &"sleeve_blow", &"came"]
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
 var _moves: Moves
+var _body: Boxes  # his body in each drawing; null: the column
+var _arena: Stage  # for the ledge drawings, which hang from its corner
+
+# hurtboxes() as last worked out, and what for: not state, a wrong one is never used.
+var _hurt_for: Array = []
+var _hurt: Array[PackedInt32Array] = []
 
 # Scratch, written first in every step (MVP §4.6 step 0): where the step began, for the hitboxes' sweep (MVP §5),
 # and this step's flags.
@@ -464,6 +480,7 @@ func spawn(px: int, py: int) -> void:
 	lifts = 0
 	sleeve = 0
 	sleeve_blow = 0
+	came = -1
 	hit_mask = 0
 	hitlag = 0
 	stun = 0
@@ -657,12 +674,182 @@ func charging() -> bool:
 	return mv != null and charge > 0 and state_frame == mv.charge
 
 
-## Body, legs and head as [ax, ay, bx, by, r, part, status], sub-pixels, world space. part 0 body, 1 legs,
-## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
+## Where he can be hit and grabbed, as [ax, ay, bx, by, r, part, status], sub-pixels, world space; status 0 normal, 1 invincible,
+## 2 intangible. His body in the drawing on show (core/boxes.gd) when the tuning's drawn_bodies is on and that drawing is
+## baked, else the column.
 func hurtboxes() -> Array[PackedInt32Array]:
+	if _t.drawn_bodies == 0 or _body == null or _flat():
+		return column()
+	var d: Array = drawn()
+	if d.is_empty() or not _body.has(d[0]):
+		return column()
+	var key: Array = [d[0], _body.cell(d[0], d[1]), d[2], x, y, 2 if intangible() else (1 if invincible() else 0)]
+	var corner: PackedInt32Array = _body.anims[d[0]].corner
+	var px: int = x
+	var py: int = y
+	if not corner.is_empty() and _arena != null:  # as main.gd's _at_corner
+		if corner.size() > 2 and d[1] >= corner[2]:
+			py = mini(y, _arena.floor_y)
+		else:
+			px = _arena.ledge_x(0 if facing == 1 else 1) + facing * corner[0]
+			py = _arena.floor_y + corner[1]
+	key.append(px)
+	key.append(py)
+	if key != _hurt_for:
+		_hurt_for = key
+		_hurt = _body.hurt_rows(d[0], key[1], px, py, d[2])
+		for i in _hurt.size():
+			var row: PackedInt32Array = _hurt[i]
+			row.append(key[5])
+			_hurt[i] = row
+	return _hurt.duplicate()  # the caller may put the bubble before them
+
+
+## [animation, frame, facing] of the drawing main.gd's _anim shows for this state, as far as it can be told from the state alone
+## (tests/view/test_drawn_body.gd compares the two); [] = the column. Walks, runs, jumps and falls have one body for all their drawings.
+func drawn() -> Array:
+	var t: int = state_frame
+	match state:
+		State.IDLE, State.RESPAWN:
+			return ["idle", 0, facing]
+		State.WALK:
+			return ["walk", 0, facing]
+		State.RUN:
+			return ["run", 0, facing]
+		State.DASH:
+			return ["dash" if _body.has("dash") else "run", t, facing]
+		State.TURN:
+			return _paced("turn", _t.turn_frames) if _body.has("turn") else ["idle", 0, facing]
+		State.TURN_DASH:
+			if _body.has("turn_dash"):
+				return ["turn_dash", t, facing]
+			return _paced("turn", TURN_DASH_FRAMES) if _body.has("turn") else ["run", 0, facing]
+		State.RUN_TURN:
+			if _body.has("turn_run"):
+				return ["turn_run", t, facing]
+			return ["skid", t, -facing if vx * facing < 0 else facing]
+		State.AIR:
+			if stool_wait > 0 and vy < 0 and _body.has("footstool_jump"):
+				return ["footstool_jump", (STOOL_WAIT - stool_wait) * _body.length("footstool_jump") / STOOL_WAIT, facing]
+			if fast_fall != 0 and _body.has("fastfall"):
+				return ["fastfall", 0, facing]
+			return ["fall" if vy >= 0 else ("double_jump" if jumps_left == 0 and _body.steady("double_jump") else "jump"), 0, facing]
+		State.LANDING:
+			if came >= 0 and came < Moves.NAMES.size() and _body.has(Moves.NAMES[came] + "_land"):
+				return _paced(Moves.NAMES[came] + "_land", land_lag)
+			if (came == FELL or came >= Moves.NAMES.size()) and _body.has("special_land"):
+				return _paced("special_land", land_lag)
+			return _paced("landing_lag" if land_lag > _t.heavy_landing_frames else "land", land_lag)
+		State.LEDGE_HANG:
+			var catch_len: int = _body.length("ledge_catch") if _body.has("ledge_catch") else 0
+			return ["ledge_catch", t, facing] if t < catch_len else ["ledge_hang", t - catch_len, facing]
+		State.LEDGE_JUMP:
+			return ["ledge_jump" if _body.has("ledge_jump") else "jump", t, facing]
+		State.ATTACK, State.AIR_ATTACK, State.SPECIAL:
+			return _drawn_move()
+		State.HELPLESS:
+			return ["helpless" if _body.has("helpless") else "fall", t, facing]
+		State.SHIELD_BREAK:
+			return ["shield_break", mini(t, 39), facing]
+		State.DIZZY_END:
+			var out_len: int = _body.length("dizzy_out") if _body.has("dizzy_out") else 0
+			return ["dizzy_out", t - (DIZZY_END_FRAMES - out_len), facing] if out_len > 0 and t >= DIZZY_END_FRAMES - out_len else ["dizzy", t, facing]
+		State.BREAK_DOWN:
+			var down: int = _body.length("knockdown")
+			if t < 25:
+				return ["knockdown", mini(t * down / 25, down - 1), facing]
+			return ["getup", (t - 25) * _body.length("getup") / maxi(_t.break_stand_frames, 1), facing]
+		State.ROLL_F:
+			return _paced("roll_f", _dodge_frames())
+		State.ROLL_B:
+			return _paced("roll_b", _dodge_frames())
+		State.SPOT_DODGE:
+			return _paced("spot_dodge", _dodge_frames())
+		State.AIR_DODGE:
+			return _paced("air_dodge", _dodge_frames())
+		State.HITSTUN:
+			if ground < 0 and _body.has("hurt_spike") and absi(kb_angle - 27000) <= 4500:
+				return ["hurt_spike", t, facing]
+			if ground < 0 and _body.has("hurt_air"):
+				return ["hurt_air", t, facing]
+			var hurt: String = "hurt_high" if absi(kb_angle - 9000) <= 2500 else ("hurt_low" if t + stun >= 18 else "hit")
+			return [hurt if _body.has(hurt) else "hit", t, facing]
+		State.TUMBLE:
+			if _body.has("hurt_heavy"):
+				var heavy: int = BLOWN.get(_body.fighter, _body.length("hurt_heavy"))
+				return ["hurt_heavy", t, facing] if t < heavy else ["tumble", t - heavy, facing]
+			return ["tumble", t, facing]
+		State.KNOCKDOWN:
+			return ["down_wait", t - DOWN_BOUND, facing] if t >= DOWN_BOUND and _body.has("down_wait") else ["knockdown", t, facing]
+		State.DOWN_DAMAGE:
+			return ["knockdown", _body.length("knockdown") - 1, facing] if _body.has("knockdown") else []
+		State.GETUP:
+			return _paced("getup", _t.getup_frames)
+		State.GRAB:
+			var grab: String = ["grab", "grab_dash", "grab_pivot"][grab_kind]
+			return [grab, mini(t, _body.length(grab) - 1), -facing if grab_kind == 2 else facing] if _body.has(grab) else []
+		State.GRAB_HOLD:  # the view shows no second pull after a pummel: a few frames
+			var pull: int = _body.length("grab_pull") if _body.has("grab_pull") else 0
+			return ["grab_pull", t, facing] if t < pull else ["grab_hold", t - pull, facing]
+		State.THROW:
+			var throw: String = ["throw_f", "throw_b", "throw_u", "throw_d"][grab_kind]
+			return [throw, mini(t, _body.length(throw) - 1), facing] if _body.has(throw) else []
+		State.SHIELD_DROP:
+			return ["parry" if _body.has("parry") else "shield", t, facing] if parrying() else ["idle", 0, facing]
+		State.STUCK:
+			return []
+	var plain: String = PLAIN.get(state, "")
+	return [plain, t, facing] if plain != "" and _body.has(plain) else []
+
+
+## Strip `anim` spread over `frames` frames of the state.
+func _paced(anim: String, frames: int) -> Array:
+	return [anim, state_frame * _body.length(anim) / maxi(frames, 1), facing] if _body.has(anim) else []
+
+
+## drawn() in a move: main.gd's _anim for ATTACK, AIR_ATTACK and SPECIAL.
+func _drawn_move() -> Array:
+	var mv: Moves.Move = _moves.get_move(move)
+	if mv == null:
+		return []
+	var t: int = state_frame
+	var strip: String = mv.name
+	if aim != Moves.Aim.STRAIGHT and _body.has("%s_%s" % [mv.name, Moves.AIM_NAMES[aim]]):
+		strip = "%s_%s" % [mv.name, Moves.AIM_NAMES[aim]]
+	if state == State.SPECIAL and mv.bounce > 0:  # FighterProps.bounce_tick, in whole numbers
+		var left: int = mv.bounce_turn - charge
+		if left < mv.bounce_turn * 2 / 3:
+			left += mv.bounce_turn
+		t = mv.bounce_turn * 2 - (left * maxi(mv.bounce_open - t, 0) + mv.bounce_open - 1) / mv.bounce_open + maxi(t - mv.bounce_open, 0)
+	if charging() and _body.has(strip + "_charge"):
+		return [strip + "_charge", charge, facing]
+	if state == State.ATTACK and charge > 0 and state_frame == mv.charge + 1 and _body.has(strip + "_release"):
+		return [strip + "_release", 0, facing]
+	if state == State.SPECIAL and charge > 0 and state_frame == mv.hold_at and _body.has(strip + "_hold"):
+		return [strip + "_hold", charge, facing]
+	if whirling():
+		var n: int = state_frame - mv.hold_at - 1
+		return [strip, mv.hold_at + 1 + (n if charge * 2 >= mv.whirl_full else n * 2 / 3), facing]
+	if state == State.SPECIAL and hit_mask & LANDED != 0 and _body.has(strip + "_hit"):
+		if mv.drop == Moves.NONE:
+			return [strip + "_hit", t, facing]
+		if aim == Moves.Aim.STRAIGHT and hitlag > 0:
+			return [strip + "_hit", maxi(_body.length(strip + "_hit") - hitlag, 0), facing]
+	return [strip + "_air" if state == State.SPECIAL and ground < 0 and _body.has(strip + "_air") else strip, t, facing]
+
+
+## The Shaolin's slide: a rule of the move, he passes under what flies at his head, though his drawn head is higher.
+func _flat() -> bool:
+	return _moves.has_windows and move >= 0 and attacking() and _moves.get_move(move).flat and _within(_moves.get_move(move).low)
+
+
+## The column of old: body, legs and head round his ground point, the posture by the state (MVP §5). The footstool still goes by it.
+func column() -> Array[PackedInt32Array]:
 	var p: Array[int] = HURT_STAND
-	if state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
-		p = HURT_SLIDE if move >= 0 and attacking() and _moves.get_move(move).flat else HURT_CROUCH
+	if _flat():
+		p = HURT_SLIDE
+	elif state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
+		p = HURT_CROUCH
 	elif state == State.KNOCKDOWN or state == State.DOWN_DAMAGE or state == State.BREAK_DOWN:
 		p = HURT_LIE
 	var status: int = 2 if intangible() else (1 if invincible() else 0)
@@ -723,6 +910,8 @@ func _enter(s: int) -> void:
 		dodge_rest = DODGE_STALE_REST
 	if state == State.STUCK:
 		stuck_wait = STUCK_WAIT  # whichever way he came out
+	if s == State.LANDING:
+		came = move if state == State.AIR_ATTACK or state == State.SPECIAL else (FELL if state == State.HELPLESS else -1)
 	state = s
 	state_frame = 0
 	if s != State.ATTACK and s != State.AIR_ATTACK and s != State.SPECIAL:
@@ -761,7 +950,7 @@ func _drive(t: int, a: int, b: int) -> void:
 		vx = _approach(vx, t, b)
 
 
-## FIELDS, written out: a rollback saves every fighter on every frame it steps again, and 94 look-ups by name each
+## FIELDS, written out: a rollback saves every fighter on every frame it steps again, and 95 look-ups by name each
 ## were a good part of that (the 4-player lag hunt, 23 Dec). The same numbers in the same places as the by-name
 ## versions below; a field added to FIELDS goes into both lists here too, in its place (tests/core/test_state_copy.gd
 ## fails until it does).
@@ -860,6 +1049,7 @@ func write_state(out: PackedInt64Array, at: int) -> void:
 	out[at + 91] = lifts
 	out[at + 92] = sleeve
 	out[at + 93] = sleeve_blow
+	out[at + 94] = came
 
 
 func read_state(src: PackedInt64Array, at: int) -> void:
@@ -957,6 +1147,7 @@ func read_state(src: PackedInt64Array, at: int) -> void:
 	lifts = src[at + 91]
 	sleeve = src[at + 92]
 	sleeve_blow = src[at + 93]
+	came = src[at + 94]
 	_move0 = -1  # no sweep until the next step
 
 
