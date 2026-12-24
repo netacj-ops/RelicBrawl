@@ -774,6 +774,8 @@ func drawn() -> Array:
 		State.LANDING:
 			if came >= 0 and came < Moves.NAMES.size() and _body.has(Moves.NAMES[came] + "_land"):
 				return _paced(Moves.NAMES[came] + "_land", land_lag)
+			if came >= Moves.NAMES.size() and _moves.names[came].ends_with("_air") and _body.has(_moves.names[came] + "_land"):  # the Medjay's kick
+				return _paced(_moves.names[came] + "_land", land_lag)
 			if (came == FELL or came >= Moves.NAMES.size()) and _body.has("special_land"):
 				return _paced("special_land", land_lag)
 			return _paced("landing_lag" if land_lag > _t.heavy_landing_frames else "land", land_lag)
@@ -863,7 +865,9 @@ func _drawn_move() -> Array:
 	if state == State.ATTACK and charge > 0 and state_frame == mv.charge + 1 and _body.has(strip + "_release"):
 		return [strip + "_release", 0, facing]
 	if state == State.SPECIAL and charge > 0 and state_frame == mv.hold_at and _body.has(strip + "_hold"):
-		return [strip + "_hold", charge, facing]
+		return [strip + ("_air_hold" if ground < 0 and _body.has(strip + "_air_hold") else "_hold"), charge, facing]
+	if state == State.SPECIAL and _body.has(strip + "_fwd") and state_frame >= mv.movement[-1].x and absi(vx) >= SUB / 2:  # he hangs from the scarab
+		return [strip + ("_fwd" if vx * facing > 0 else "_bwd"), state_frame - mv.movement[-1].x, facing]
 	if whirling():
 		var n: int = state_frame - mv.hold_at - 1
 		return [strip, mv.hold_at + 1 + (n if charge * 2 >= mv.whirl_full else n * 2 / 3), facing]

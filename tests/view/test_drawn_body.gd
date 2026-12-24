@@ -10,7 +10,7 @@ const SKIP: Array = [S.SHIELD, S.SHIELD_STUN, S.GRAB_HOLD, S.HELD, S.STUCK, S.OU
 
 
 func test_the_sim_and_the_picture_have_the_same_drawing() -> void:
-	for picks: Array in [["knight", "chief", "huscarl", "monk"], ["shinobi", "monk", "ronin", "knight"]]:
+	for picks: Array in [["knight", "chief", "huscarl", "monk"], ["shinobi", "monk", "ronin", "knight"], ["medjay", "chief", "medjay", "huscarl"]]:
 		var game: Node2D = load("res://view/main.tscn").instantiate()
 		add_child_autofree(game)
 		game.count = 4

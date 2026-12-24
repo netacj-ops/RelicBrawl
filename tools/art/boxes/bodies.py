@@ -1,6 +1,6 @@
 """Bakes the body that can be hit from a fighter's drawings: content/boxes/<fighter>.json, version 2 (update 14).
 
-  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi]     bake and write
+  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay]     bake and write
   python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
   python tools/art/boxes/bodies.py knight --fix                            only lay the hand corrections over the baked file
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama"}
+MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh"}
 STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
@@ -30,7 +30,13 @@ STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag 
  throw_b throw_u throw_d thrown held held_hit stooled tread_fall parry taunt helpless teeter dizzy grab_hold""".split()
 W, H, GX, GY = 360, 360, 170, 250  # the px a drawing is laid on
 MOST, LEAST = 8, 45  # capsules a drawing, and the px a further one must add
-OPEN = {"monk": 2.0, "huscarl": 2.5, "shinobi": 2.5}  # px: half as thick as the thinnest limb, thicker than half a weapon's shaft; 3 for the others
+OPEN = {"monk": 2.0, "huscarl": 2.5, "shinobi": 2.5, "medjay": 2.0}  # px: half as thick as the thinnest limb, thicker than half a weapon's shaft; 3 for the others
+# where shield() cannot find the Medjay's shield: it is seen from its inner side, all wood (ftilt: it lies across his trunk).
+# {anim: {drawing: [[x, y, x, y, half its width] down its middle]}}, px of the drawing from his feet
+INSIDE = {"hurt_heavy": {0: [[33, -66, 16, -21, 9]], 1: [[31, -61, 9, -21, 9]]}, "hurt_air": {0: [[5, -84, 10, -36, 7]]}, "knockdown": {0: [[-26, -58, 16, -28, 8]]},
+          "shield_break": {0: [[26, -99, 49, -54, 9]]}, "held_hit": {0: [[20, -80, 13, -28, 9]]}, "bair": {2: [[-21, -80, -21, -28, 9]]},
+          "sun_burst": {4: [[25, -63, 13, -25, 9]], 5: [[22, -71, 9, -31, 9]]}, "ledge_climb": {1: [[-27, -99, -3, -99, 10]]}, "ledge_roll": {1: [[-27, -99, -3, -99, 10]]},
+          "ftilt": {8: [[-9, -37, 10, -39, 9], [27, -36, 38, -38, 6]]}}
 SIDE = 15  # px: the widest capsule's radius
 
 
@@ -71,17 +77,46 @@ def not_body(who, a):
     return np.zeros(on.shape, bool)
 
 
+def shield(a):
+    """The Medjay's cowhide shield, of a drawing at its own size: what hangs together with the hide's cream patches inside the dark outlines,
+    no farther than the rim lies from them. Seen from the inside it has no patches: INSIDE."""
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    on = a[..., 3] > 0
+    lab, n = ndimage.label(ndimage.binary_opening(on & (r > 170) & (g > 150) & (b > 115) & (r - b < 85), np.ones((3, 3))), np.ones((3, 3)))
+    cream = (lab > 0) & (np.bincount(lab.ravel()) >= 22)[lab]
+    if cream.sum() < 60:
+        return np.zeros(on.shape, bool)
+    lab, n = ndimage.label(on & (a[..., :3].max(-1) > 58))
+    whole = np.isin(lab, np.setdiff1d(lab[cream], 0))
+    whole = ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(whole, 6), disk(3))[6:-6, 6:-6])
+    y, x = np.nonzero(cream)
+    turn = np.radians(np.arange(0, 360, 10))  # the patches' hull and 8 px round it
+    yy, xx = np.mgrid[:on.shape[0], :on.shape[1]]
+    near = np.ones(on.shape, bool)
+    for c, s in zip(np.cos(turn), np.sin(turn)):
+        near &= xx * c + yy * s <= (x * c + y * s).max() + 8
+    return whole & near & on
+
+
 class Art:
     def __init__(self, who):
         self.who, self.dir = who, ROOT / "art/frames" / who
         self.man = json.loads((self.dir / f"{who}.json").read_text("utf-8"))
         self.sheets = [Image.open(self.dir / s).convert("RGBA") for s in self.man["sheets"]]
 
-    def cell(self, name, i):
+    def cell(self, name, i, bare=False):
         s, x, y, w, h, left, top = self.man["anims"][name]["rects"][i]
         z = self.man["zoom"]
         a = np.array(self.sheets[s].crop((x, y, x + w, y + h)))
         a[a[..., 3] < 128] = 0
+        if bare and self.who == "medjay":
+            by_hand = INSIDE.get(name, {}).get(i, [])
+            if not by_hand:
+                a[ndimage.binary_dilation(shield(a))] = 0
+            for x0, y0, x1, y1, r in by_hand:
+                d = ImageDraw.Draw(img := Image.new("1", (w, h)))
+                d.line([x0 / z - left, y0 / z - top, x1 / z - left, y1 / z - top], fill=1, width=round(2 * r / z))
+                a[np.array(img)] = 0
         im = Image.fromarray(a).resize((max(1, round(w * z)), max(1, round(h * z))), Image.NEAREST)
         out = Image.new("RGBA", (W, H))
         out.paste(im, (round(GX + left * z), round(GY + top * z)))
@@ -108,7 +143,7 @@ class Art:
         return ndimage.binary_opening(core, disk(2.5))
 
     def body(self, name, i):
-        a = self.cell(name, i)
+        a = self.cell(name, i, True)
         m = (a[..., 3] > 0) & ~not_body(self.who, a)
         line = self.man["anims"][name].get("blades")
         if line and line[i]:
@@ -193,7 +228,7 @@ def names(who, man):
     own = [n for part in (mv, mv.get("moves", {}), mv.get("specials", {})) for n, v in part.items() if isinstance(v, dict) and "kind" in v]
     want = set(STATES) | set(STEADY)
     for n in own:
-        want |= {n} | {n + s for s in ("_charge", "_release", "_hold", "_hit", "_air", "_land", "_up", "_down", "_up_land", "_down_land")}
+        want |= {n} | {n + s for s in ("_charge", "_release", "_hold", "_hit", "_air", "_land", "_up", "_down", "_up_land", "_down_land", "_air_hold", "_fwd", "_bwd")}
     return [n for n in man["anims"] if n in want]
 
 
