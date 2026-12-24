@@ -1298,6 +1298,9 @@ func _warm_up() -> void:
 	Transition.prime(hud, bubble)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
+	if sim.fighter_names.has("medjay"):
+		SunLight.warm()
+		Transition.prime(hud, Aura.warm())
 
 
 ## What is left of the _warming fighters' art, in one block.
@@ -1652,6 +1655,7 @@ func _after_step() -> void:
 	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
 	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
+	effects.moving.rain = sim.rain_balls
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
@@ -2158,6 +2162,7 @@ func _place(i: int) -> void:
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
+	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player

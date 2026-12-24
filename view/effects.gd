@@ -48,7 +48,7 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
-const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi"]
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
@@ -197,7 +197,7 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
-const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood"}
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
 	"iron": Color("ffb868")}
 const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step
@@ -345,6 +345,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
 			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx
+			rects = e.get("rects", []),  # each drawing its own box, for MoveFx: x, y, width, height, then its place from the point
 			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
 	return out
 
@@ -642,7 +643,9 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		_truce_hit(e, g, t, fighters[who])
 		layers._trails.erase(t)  # its own wake follows
 	else:
-		_spark(level, e, at, "dull" if bare else _metal(who, e), step, not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0))
+		var spray: bool = not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0)
+		if not e.has("move") or who < 0 or who >= fighters.size() or not moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]):  # his own drawn hit
+			_spark(level, e, at, "dull" if bare else _metal(who, e), step, spray)
 	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does

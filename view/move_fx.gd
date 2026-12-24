@@ -20,6 +20,7 @@ const CROWD := 0.65  # with three or more alive: this much of a wake's length
 var sheets: Dictionary = {}
 var rules: Dictionary = {}  # "fighter/move" -> its entries
 var back := Node2D.new()  # under every fighter
+var rain := Callable()  # Sim.rain_balls, set by the fight: the Medjay's six fire balls are one shot
 var _fx: Effects
 var _wakes: Dictionary = {}  # "fighter number/move/entry" -> {rule, points: Array[Vector3] (world px, z 1: before him), off, live, side, spin}
 var _bursts: Array[Dictionary] = []  # {rule, at, side, age, who, id, colour}
@@ -168,6 +169,10 @@ func hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 			_chases.append({rule = r, target = int(e.target), left = int(r.foe), id = "foe/%d" % int(e.target), key = _fx._key})
 		elif r.has("on") and sheets.has(r.sheet) and tags.has(r.on):
 			_bursts.append({rule = r, at = at, side = fighters[i].facing, age = 0, who = i, id = "hit/%d" % i, colour = Color.WHITE, key = _fx._key})
+			if r.get("along", false):  # turned the way he sends him
+				var way: float = int(e.get("angle", 0)) / 100.0
+				_bursts[-1].side = 1 if cos(deg_to_rad(way)) >= -0.01 else -1
+				_bursts[-1].turn = -way if _bursts[-1].side > 0 else way - 180.0
 
 
 ## A rollback took these events back.
@@ -189,13 +194,19 @@ func _shot(i: int, f: Fighter) -> void:
 	var at := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 	var low: bool = _fx.stage != null and _fx.stage.landing(f.shot_x, f.shot_y, f.shot_y + LOW) >= 0
 	var entries: Array = rules.get("%s/%s" % [_fx._kind(i), name], [])
+	if name == "rain":
+		_rain(i, f, entries)
+		return
 	for k in entries.size():
 		var r: Dictionary = entries[k]
-		if not sheets.has(r.sheet) or (r.has("in") and low != (r["in"] == "ground")) or (r.get("floor", false) and not low):
+		if r.has("on") or not sheets.has(r.sheet) or (r.has("in") and low != (r["in"] == "ground")) or (r.get("floor", false) and not low):
 			continue
 		var id := "%d/%s/%d" % [i, name, k]
 		var here := at + _spot(r.at, f.shot_age, f.shot_dir)
-		if r.has("roll"):
+		if r.get("ride", false):  # by the shot's own age: it waits when the shot does
+			if f.shot_age < int(r.ticks[-1]):
+				_bursts.append({rule = r, at = here, side = f.shot_dir, age = f.shot_age, who = -1, id = id, colour = Color.WHITE})
+		elif r.has("roll"):
 			var turns: int = r.roll
 			var more: int = int(sheets[r.sheet].frames) / turns
 			var angle: float = f.shot_x / float(mv.bomb[5] * Fighter.SUB) / TAU * turns
@@ -208,6 +219,16 @@ func _shot(i: int, f: Fighter) -> void:
 			_bursts.append({rule = r, at = here, side = f.shot_dir, age = _clock % int(r.ticks[-1]), who = -1, id = id, colour = Color.WHITE})
 		else:
 			_lay(here, r, id, f.shot_dir, false)
+
+
+## The Medjay's fire balls, each where the sim has it: entry 0 as it leaves his hand, 1 in flight, 2 its burst on the floor.
+func _rain(i: int, f: Fighter, entries: Array) -> void:
+	var drawn := entries.filter(func(r: Dictionary) -> bool: return not r.has("on") and sheets.has(r.sheet))
+	if drawn.size() < 3 or not rain.is_valid():
+		return
+	for b: PackedInt32Array in rain.call(i):  # [which, x, y, ticks it has flown, ticks since it burst or -1]
+		var r: Dictionary = drawn[2 if b[4] >= 0 else (0 if b[3] < int(drawn[0].ticks[-1]) else 1)]
+		_bursts.append({rule = r, at = Vector2(b[1], b[2]) / Fighter.SUB, side = f.shot_dir, age = b[4] if b[4] >= 0 else b[3] % int(r.ticks[-1]), who = -1, id = "%d/rain/%d" % [i, b[0]], colour = Color.WHITE})
 
 
 ## A drawn piece every `strew` art px of the way he goes from frame `from` to `to`, turned along it, every second one upside down;
@@ -428,13 +449,23 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	var big: float = ART * s.px * float(b.rule.get("scale", 1.0))
 	var turn := Transform2D(deg_to_rad(float(b.get("turn", b.rule.get("turn", 0.0)))), Vector2.ZERO)  # degrees down from ahead
 	var verts := PackedVector2Array()
-	for c: Vector2 in [Vector2.ZERO, Vector2(s.cell.x, 0), s.cell, Vector2(0, s.cell.y)]:
-		var p: Vector2 = turn * ((c - s.anchor) * big * Vector2(1, -1 if b.get("over", false) else 1))
+	var box: Array = s.rects[k] if not s.get("rects", []).is_empty() else []
+	var size: Vector2 = s.cell if box.is_empty() else Vector2(box[2], box[3])
+	var anchor: Vector2 = s.anchor if box.is_empty() else -Vector2(box[4], box[5])
+	for c: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
+		var p: Vector2 = turn * ((c - anchor) * big * Vector2(1, -1 if b.get("over", false) else 1))
 		verts.append(b.at + Vector2(p.x * b.side, p.y))
 	var l: float = float(k) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
 	var r: float = float(k + 1) / s.frames + _grid(s, float(b.rule.get("scale", 1.0)))
 	var top: float = float(b.get("row", 0)) / s.rows
 	var low: float = top + 1.0 / s.rows
+	if not box.is_empty():
+		var all: Vector2 = s.tex.get_size()
+		var more: float = _grid(s, float(b.rule.get("scale", 1.0)))
+		l = box[0] / all.x + more
+		r = (box[0] + box[2]) / all.x + more
+		top = box[1] / all.y
+		low = (box[1] + box[3]) / all.y
 	var strength: Array = b.rule.get("strength", [])
 	var c := Color(b.colour, (float(strength[k]) if k < strength.size() else 1.0) * float(b.get("left", 1.0)))
 	if _run != s.tex:

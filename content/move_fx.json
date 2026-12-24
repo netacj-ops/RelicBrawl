@@ -1,7 +1,7 @@
 {
  "_note": "What a fighter's own movement leaves in the air (view/move_fx.gd). View only. \"fighter/move\": a list of wakes and bursts; frames are the move's own. A fighter without specials needs only an entry here once he has them.",
  "_wake": "from, to: the frames it is laid. at: art px from his ground point, facing right (2 = 1 world px): one place, or [frame, x, y] by the drawings. scale: of the drawing, both ways; wide: another height. fade: art px a tick it falls behind once the move is over. coil: wound round him, [half its width in art px, ticks a turn, degrees it begins at], half of it before him. strength: how opaque.",
- "_burst": "ticks: counted from `from`, one a drawing, then the end; it stays where it began. turn: degrees down from ahead. floor: only on a floor. behind: under all fighters (left out: yes). instead: takes the place of the move's layer in fx_layers.json. in: ground or air only. ride: it goes with him, turned along his way.",
+ "_burst": "ticks: counted from `from`, one a drawing, then the end; it stays where it began. turn: degrees down from ahead. floor: only on a floor. behind: under all fighters (left out: yes). instead: takes the place of the move's layer in fx_layers.json. in: ground or air only. ride: it goes with him, turned along his way. along: with \"on\", turned the way the blow sends him. A shot that stands (\"fist\") rides by its own age.",
  "_every": "every: a small piece let go at `at` each so many frames from `from` to `to`, a row of the sheet by turns; it stays where it fell.",
  "_over": "over: ticks after `to` (or after the move breaks off) in which all of it fades and is gone. with: gone at once when the move breaks off.",
  "_loop": "loop: a burst that stays with him, its drawings round and round as long as the move or state lasts. as: a name; the wakes of several states that share it are one, so it runs on from the dash into the run. foe: with \"on\", a wake for so many frames behind the one he struck; every blow has the tag \"blow\".",
@@ -456,6 +456,73 @@
   ],
   "shinobi/nspecial_air": [
    {"sheet": "px_embers", "from": 12, "to": 82, "loop": true, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], "at": [0, 0], "strength": [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]}
+  ],
+  "medjay/jab1": [
+   {"sheet": "mdj_gold_l", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/jab2": [
+   {"sheet": "mdj_gold_l", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/dtilt": [
+   {"sheet": "mdj_gold_l", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/getup_attack": [
+   {"sheet": "mdj_gold_l", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/rain": [
+   {"sheet": "mdj_ball_out", "ticks": [0, 2], "at": [0, 0], "behind": false},
+   {"sheet": "mdj_ball", "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16], "at": [0, 0], "behind": false},
+   {"sheet": "mdj_ball_burst", "ticks": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "at": [0, 0], "behind": false},
+   {"sheet": "mdj_gold_l", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/jab3": [
+   {"sheet": "mdj_gold_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/ftilt": [
+   {"sheet": "mdj_gold_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/utilt": [
+   {"sheet": "mdj_gold_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/dash_attack": [
+   {"sheet": "mdj_gold_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/ledge_attack": [
+   {"sheet": "mdj_gold_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/fsmash": [
+   {"sheet": "mdj_gold_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/usmash": [
+   {"sheet": "mdj_gold_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/nair": [
+   {"sheet": "mdj_sand_l", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/fair": [
+   {"sheet": "mdj_sand_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/bair": [
+   {"sheet": "mdj_sand_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/uair": [
+   {"sheet": "mdj_sand_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/dair": [
+   {"sheet": "mdj_sand_m", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/dsmash": [
+   {"sheet": "mdj_sand_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/fist": [
+   {"sheet": "mdj_fist_back", "in": "ground", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true},
+   {"sheet": "mdj_fist", "in": "ground", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true, "behind": false},
+   {"sheet": "mdj_fist_air_back", "in": "air", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true},
+   {"sheet": "mdj_fist_air", "in": "air", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43], "at": [0, 0], "ride": true, "behind": false},
+   {"sheet": "mdj_sand_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
+  ],
+  "medjay/dspecial_air": [
+   {"sheet": "mdj_sand_h", "on": "blow", "ticks": [0, 1, 2, 3, 4, 6, 8, 10, 12, 14], "at": [0, 0], "along": true, "behind": false, "instead": true}
   ]
  }
 }

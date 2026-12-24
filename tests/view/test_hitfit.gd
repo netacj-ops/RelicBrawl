@@ -186,7 +186,20 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 					if _any_near(sheet, Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])), p / float(man.zoom) - Vector2(r[5], r[6]), gap / float(man.zoom), step):
 						met[p] = true
 						continue
-					if k >= 0 and k < int(s.frames):
+					if s.has("rects"):  # each picture its own box, before him and behind
+						var near := false
+						var fine := float(s.get("zoom", 1.0))
+						for part: String in [mv.name, mv.name + "_back"]:
+							var q: Dictionary = fx.get(part, {})
+							var n: int = (f - int(q.get("start", 0))) / int(q.get("ticks", 1))
+							if q.is_empty() or f < int(q.start) or n >= int(q.frames):
+								continue
+							var c: Array = q.rects[n]
+							near = near or _any_near(_image("res://art/fx/%s/%s" % [fighter, q.file]), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / fine - Vector2(c[4], c[5]), gap / fine, step)
+						if near:
+							met[p] = true
+							continue
+					elif k >= 0 and k < int(s.frames):
 						var cell := Vector2i(int(s.cell[0]), int(s.cell[1]))
 						var cols := int(s.get("cols", 1 << 30))
 						var fine := float(s.get("zoom", 1.0))
