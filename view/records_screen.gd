@@ -23,7 +23,7 @@ func _init(feats: bool) -> void:
 		pages = PackedInt32Array(range(0, lines.size(), FEATS_A_PAGE))
 		return
 	top = 112.0
-	pitch = 47.0  # eight fighters clear of the page mark
+	pitch = 42.0  # nine fighters clear of the page mark
 	pages.clear()
 	besides = PackedStringArray(["", "ladder", "solo"])
 	for page: Array in entries(Records.read()):

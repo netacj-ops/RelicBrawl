@@ -152,7 +152,7 @@ func test_his_figure_on_the_select_wears_it() -> void:
 
 
 func test_the_shinobi_has_six_colours_and_his_steel_turns_to_gold() -> void:
-	assert_eq([Main.alt_count("shinobi"), Main.alt_count("medjay"), Main.alt_count("gladiator"), Main.alt_count("nobody")], [6, 6, 4, 4])
+	assert_eq([Main.alt_count("shinobi"), Main.alt_count("medjay"), Main.alt_count("jaguar"), Main.alt_count("gladiator"), Main.alt_count("nobody")], [6, 6, 6, 4, 4])
 	assert_eq(Main.alt_look("gladiator", 4), {}, "no white for him")
 	_select(["shinobi", "gladiator", "gladiator", "gladiator"])
 	_tap(0, ATTACK)

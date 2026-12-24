@@ -31,6 +31,8 @@ WORN = {
                     gold=dict(learnt="shinobi_gold.npz", may=(-181, 181, -1, .36, .27, 1.01), least=6)),
     "medjay": dict(learnt="medjay_kilt.npz", may=(-181, 181, -1, .66, .075, .47), glass=2,  # his kilt; second colour: the red cloth before it; found on his drawings before they were brightened: never run it on his finished sheets
                    gold=dict(learnt="medjay_panel.npz", may=(-30, 24, .45, 1.01, .16, .85), least=12)),
+    "jaguar": dict(seed=(74, 160, .2, 1.01, .16, 1.01), body=(66, 166, .12, 1.01, .07, 1.01), thick=1, grow=3, least=4,  # nothing else on him is green: belt, cloth, feathers
+                   gold=dict(seed=(166, 222, .38, 1.01, .28, 1.01), body=(158, 232, .22, 1.01, .14, 1.01), thick=1, grow=3, least=5)),  # his blue feathers
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -45,6 +47,8 @@ def hsv(rgb):
 
 
 def within(h, s, v, box):
+    if box[1] > 181:  # blue: hue goes on past 180
+        h = h % 360
     return (h > box[0]) & (h < box[1]) & (s > box[2]) & (s < box[3]) & (v > box[4]) & (v < box[5])
 
 

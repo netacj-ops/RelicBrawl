@@ -25,6 +25,7 @@ WHO = {
     "monk": ("monk", 5.12, 114, 36, [(119, 0), (150, 0), (150, 80), (124, 49), (119, 49)]),
     "shinobi": ("shinobi", 5.12, 117, 43, [(60, 40), (82, 40), (82, 57), (77, 57), (72, 61), (60, 61)]),
     "medjay": ("medjay_elite", 5.12, 118, 34, []),
+    "jaguar": ("jaguar_aztec", 5.12, 122, 44, []),  # his nose, the cat's; his own eyes. His sign is set by hand
     "gladiator": ("", 6.1, 39, 26, [(41, 24), (69, 20), (69, 69), (36, 69), (39, 40)]),
     "ronin": ("", 6.73, 40, 16, [(44, 10), (62, 10), (62, 62), (44, 62)]),
 }
@@ -270,7 +271,7 @@ if __name__ == "__main__":
         a = np.asarray(im)[..., 3] > 0
         assert a[-1].any() and not a[0].all() and 0.12 < a.mean() < 0.8, (name, a.mean())  # he reaches the blade and his backdrop is gone
         cells([im, blood(im), grey(im)]).save(OUT / f"{name}_head.png")
-    for name in WHO:
+    for name in [*DRAWN, *HELMS]:
         im = sign(name, folder)
         assert all(im.crop((k * CELL, 0, k * CELL + CELL, CELL)).getbbox() for k in range(3)), name
         im.save(OUT / f"{name}_sign.png")
@@ -280,4 +281,4 @@ if __name__ == "__main__":
     assert f'FIGURES := "{FIGURES}"' in display and all(str(row) in display for row in steps), steps  # its FIGURE_STEPS
     whirls().save("art/ui/fx/hud_whirl.png")
     blade().save("art/ui/fx/hud_blade.png")
-    print("HUD PICTURES OK", len(WHO), len(WHO))
+    print("HUD PICTURES OK", len(WHO), len(DRAWN) + len(HELMS))

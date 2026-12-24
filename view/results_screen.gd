@@ -23,7 +23,7 @@ const FAR := 449.0
 const FAR_ON := {"swamp": 465.0}  # its deck shows no top
 const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.0, 780.0, 870.0]]  # the others', by how many
 ## A pose played to its end goes on breathing: over and over from this drawing on, that many times slower. The rest hold their last one.
-const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3],
+const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3], "jaguar/victory": [5, 4],
 	"chief/lose": [3, 3], "huscarl/lose": [1, 2], "monk/lose": [6, 3], "knight/lose": [5, 1], "medjay/lose": [3, 2]}
 const COLUMNS: Array[float] = [306.0, 386.0, 474.0, 290.0, 386.0, 480.0]  # the middles of the numbers, and of those behind Details
 const ASIDE := {"shinobi": 50.0}  # px further left as the winner: his pose steps back over the one behind him

@@ -1622,6 +1622,7 @@ func _catch(a: int, t: int) -> void:
 	_credit(t, a)  # not _struck: a catch is no launch for the kill check or the trade rule
 	events.append({"type": "grab", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2})
 	if by != null and by.chain_go >= 0:
+		f.air_used &= ~(1 << (by.id - Moves.NAMES.size()))  # he has it still: a catch on his way home must not be the end of both
 		events.append({"type": "chain", "player": a, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "foe": t})
 
 

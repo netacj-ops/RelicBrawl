@@ -78,6 +78,18 @@ const RAIN_FAR := Vector2i(80, 125)  # px: one who walks up from here meets them
 const KICK_OUT := 50   # px past the edge the sand kick is worth going to,
 const KICK_DEEP := 100  # and px under the floor its end may leave him: the scarab lifts him 134
 const SCARAB_OUT := 90  # px past the edge: farther out he falls nearer before he calls it, to BIRD_HIGH under the floor
+const BOUND := Vector2i(40, 130)  # px: the Jaguar's three bounds of the leaping grab, 24 to 97 frames after the press, catch one in here,
+const BOUND_HIGH := 44  # or let go a little before he is that near, and no higher over him than this
+const BOUND_AIR := Vector2i(16, 52)  # and his one bound in the air
+const BOUND_ROOM := 60  # px of floor he wants ahead: the bounds stop at its end, but short of it they find nobody
+const SNAKE := Vector2i(34, 76)  # px: the snake of his punch bites here,
+const SNAKE_AT := 25  # this many frames after the press
+const CHAIN := Vector2i(18, 66)  # px ahead: the monkey chain, 45 degrees up, finds one in the air here,
+const CHAIN_HIGH := Vector2i(28, 62)  # and his middle this much higher over the Jaguar's feet than he is far
+const CHAIN_AT := 13  # frames from the press until it is out there
+const CHAIN_TRY := 26  # frames a throw at the ledge is tried for on a copy of him
+const CHAIN_FAR := Vector2i(75, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
+const CHAIN_LOW := 65  # px lower under the floor than he is out from the edge: no chain gets there
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -119,6 +131,8 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 		return _in_sun(sim, me, sim.fighters[t], home, level)
 	if f.state == S.SPECIAL and f._now().air_wait and air and f.state_frame >= f._now().len - 1:  # the ball has opened off the stage: home, by the vulture if need be
 		return _bird_home(f, st, home, press)
+	if f.state == S.SPECIAL and _chains(f) and f._now().hold_at >= 0:
+		return _in_crouch(f, sim.fighters[t], st)
 	if f.state == S.SPECIAL:
 		return _in_special(f, sim.fighters[t], st, home, _dice(sim.frame, me, _salt(sim)))
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
@@ -130,9 +144,13 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 				return kick
 			if f.jumps_left == 0 and f.has_up_special() and (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB > SCARAB_OUT and f.y < st.floor_y + BIRD_HIGH * SUB:
 				return InputFrame.pack(0, 127 * home, 0)
+		if _chains(f):
+			var chain: int = _chain_home(f, st, home, press)
+			if chain != -1:
+				return chain
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
-				and f.has_up_special()):  # before the air dodge: it goes farther
+				and f.has_up_special() and not _chains(f)):  # before the air dodge: it goes farther
 			if _leaps_home(st, f, home) or _flies_home(st, f, home):
 				return InputFrame.pack(InputFrame.SPECIAL, 127 * home, 0)
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
@@ -254,13 +272,7 @@ static func _tech(sim: Sim, me: int, t: Fighter, fight: bool, level: int) -> int
 ## False if it comes too early, or if it would be an air dodge: the hitstun's cancel (Fighter.CANCEL_DODGE_FROM) opens, or
 ## the stun ends, while the press waits. Tried on a copy of him; the sim is not touched.
 static func _press_techs(f: Fighter, st: Stage, sx: int) -> bool:
-	var g := Fighter.new()
-	g._t = f._t
-	g._moves = f._moves
-	var fields := PackedInt64Array()
-	fields.resize(Fighter.FIELDS.size())
-	f.write_state(fields, 0)
-	g.read_state(fields, 0)
+	var g: Fighter = _copy(f)
 	for k in Fighter.TECH_WINDOW:
 		g.step(InputFrame.pack(InputFrame.SHIELD if k == 0 else 0, sx, 0), st)
 		if g._bounce > 0:
@@ -270,6 +282,18 @@ static func _press_techs(f: Fighter, st: Stage, sx: int) -> bool:
 		if g.stun == 0:
 			return false
 	return false
+
+
+## A fighter to try a press on.
+static func _copy(f: Fighter) -> Fighter:
+	var g := Fighter.new()
+	g._t = f._t
+	g._moves = f._moves
+	var fields := PackedInt64Array()
+	fields.resize(Fighter.FIELDS.size())
+	f.write_state(fields, 0)
+	g.read_state(fields, 0)
+	return g
 
 
 ## His launch, going on as it goes now (`fall` down a frame), takes him against a side of the main platform within the
@@ -356,6 +380,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		var his: int = _sun_fight(sim, me, t, safe, threat, dice, press, fresh, sure)
 		if his != -1:
 			return his
+	if _chains(f):
+		var cat: int = _cat_fight(f, t, st, safe, dice, press, sure)
+		if cat != -1:
+			return cat
 	if (ground and (f.state == S.DASH or f.state == S.RUN) and lag > 0 and not safe and sure and dx * f.facing > 0
 			and absi(dx) <= reach + DASH_IN.y and absi(dy) <= 30):  # decision 163: the run in is held, and ends in the dash attack
 		var strike: bool = press and absi(dx) <= reach + DASH_IN.x and (f.state == S.RUN or f.state_frame >= Fighter.DASH_ATTACK_FROM)
@@ -804,7 +832,7 @@ static func _leap_lands(sim: Sim, me: int, level: int) -> int:
 	var f: Fighter = sim.fighters[me]
 	for i in sim.fighters.size():
 		var o: Fighter = sim.fighters[i]
-		if i == me or o.state != S.SPECIAL or o._now().on_land < 0 or _rolls(o._now()) or o.state_frame < (9 - level) * 2 \
+		if i == me or o.state != S.SPECIAL or o._now().on_land < 0 or _rolls(o._now()) or o._now().movement.is_empty() or (o._now().hitboxes.is_empty() and not o._now().seize_under) or o.state_frame < (9 - level) * 2 \
 				or _dice(sim.frame - o.state_frame, me + 6, _salt(sim)) >= 20 + level * 5:
 			continue
 		var way: Vector2i = _leap_way(o)
@@ -835,7 +863,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16 or _suns(f):  # _sun_fight has had its say
+	if absi(dy) > 16 or _suns(f) or _chains(f):  # _sun_fight and _cat_fight have had their say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -895,7 +923,7 @@ static func _drop_on(f: Fighter, t: Fighter, st: Stage, dx: int, dy: int, dice: 
 		return _tap(press, InputFrame.SPECIAL, 0, 127)
 	if f.ground < 0 or not f.state in ACT_STATES or absi(dy) > 16 or t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE:
 		return -1
-	if dice < 8 and absi(dx) <= 24 and f.has_up_special():
+	if dice < 8 and absi(dx) <= 24 and f.has_up_special() and not _chains(f):
 		return _tap(press, InputFrame.SPECIAL, 40 * signi(dx), -127)
 	return _tap(press, InputFrame.SPECIAL, 40 * signi(dx), 127) if dice >= 8 and dice < 14 and absi(dx) <= 34 else -1
 
@@ -1200,6 +1228,103 @@ static func _in_sun(sim: Sim, me: int, t: Fighter, home: int, level: int) -> int
 		return InputFrame.pack(0, 127 * x, -127)
 	var lets_go: bool = out <= -20 and f.state_frame >= mv.branch_from and f.state_frame % 2 == 0
 	return InputFrame.pack(InputFrame.SHIELD if lets_go else 0, 127 * side, 0)
+
+
+## One who throws the monkey chain (the Jaguar): the CPU's rules for his specials are from here to _in_crouch. His slam is _drop_on's.
+static func _chains(f: Fighter) -> bool:
+	return f._moves.names.find("chain_climb") >= 0
+
+
+## The chain, thrown now toward `home`, would snag the ledge: tried on a copy of him, the sim is not touched.
+static func _chain_bites(f: Fighter, st: Stage, home: int) -> bool:
+	var g: Fighter = _copy(f)
+	var climb: int = f._moves.names.find("chain_climb")
+	for k in CHAIN_TRY:
+		g.step(InputFrame.pack(InputFrame.SPECIAL if k == 0 else 0, 60 * home, -127), st)
+		if g.state == S.LEDGE_HANG or (g.state == S.SPECIAL and g.move == climb):
+			return true
+		if g.hitlag == 0 and g.state != S.SPECIAL:
+			return false
+	return false
+
+
+## Off the stage: the air jump, the bound if he would come down too far out for the chain, then toward the ledge until the chain
+## would snag it, and he throws it. -1: the chain is spent, or he is too low for it.
+static func _chain_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
+	var out: int = (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB
+	var under: int = (f.y - st.floor_y) / SUB
+	if press and f.vy > 0 and (f.state == S.AIR or f.state == S.TUMBLE):
+		if f.jumps_left > 0:
+			return InputFrame.pack(InputFrame.JUMP, 127 * home, 0)
+		var fall: int = maxi(CHAIN_FAR.y - under, 0) * SUB / f._t.fall_max  # frames until he is that low
+		if under < 0 and out - fall * f._t.air_speed / SUB > CHAIN_FAR.x and _air_bound(f) != null:
+			return InputFrame.pack(InputFrame.SPECIAL, 40 * home, 0)
+		if f.has_up_special() and under >= -DODGE_ABOVE and _chain_bites(f, st, home):
+			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
+	return InputFrame.pack(0, 127 * home, 0) if f.jumps_left > 0 or (f.has_up_special() and under - out <= CHAIN_LOW) else -1
+
+
+## His one bound in the air, or null when it is spent.
+static func _air_bound(f: Fighter) -> Moves.Move:
+	var leap: Moves.Move = _special(f, 0)
+	var mv: Moves.Move = f._moves.get_move(leap.air) if leap != null and leap.air >= 0 else null
+	return mv if mv != null and _unspent(f, mv) else null
+
+
+## The chain, thrown now, finds t in the air over the stage, with floor enough round him to come down on: a miss, and the
+## throw too, leaves him helpless.
+static func _chain_meets(f: Fighter, t: Fighter, st: Stage) -> bool:
+	if t.ground >= 0 or not f.has_up_special() or f.x < st.floor_left + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB:
+		return false
+	var tx: int = t.x + t.vx * CHAIN_AT
+	var ahead: int = absi(tx - f.x) / SUB
+	var high: int = (f.y - t.y - t.vy * CHAIN_AT + Fighter.HEIGHT / 2) / SUB - ahead
+	return tx > st.floor_left and tx < st.floor_right and ahead >= CHAIN.x and ahead <= CHAIN.y and high >= CHAIN_HIGH.x and high <= CHAIN_HIGH.y
+
+
+## What he does before the rules all share. On his feet: the snake punch at one stuck in a missed move or standing where it bites
+## (dice 50 to 61), the leaping grab at one a little way off (35 to 47; a shield to 64, for it does not stop him), the chain at one
+## in the air. In the air over the stage: the chain, the fist down at one under his nose (55 to 69), the bound (35 to 49).
+## Every one of them leaves him open when it misses. -1: none.
+static func _cat_fight(f: Fighter, t: Fighter, st: Stage, safe: bool, dice: int, press: bool, sure: bool) -> int:
+	if safe or t.intangible() or t.x < st.floor_left or t.x > st.floor_right:
+		return -1
+	var dx: int = (t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	var d: int = absi(dx)
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
+	var lies: bool = t.state == S.KNOCKDOWN or t.state == S.DOWN_DAMAGE or t.state == S.STUCK
+	if (f.state in ACT_STATES or f.state == S.AIR) and sure and dice < (45 if t.stun > CHAIN_AT else 12) and _chain_meets(f, t, st):
+		return _tap(press, InputFrame.SPECIAL, 60 * toward, -127)
+	if f.state == S.AIR:
+		if lies or room < AERIAL_ROOM or f.x < st.floor_left + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB:
+			return -1
+		if dice >= 55 and dice < 70 and d >= 6 and d <= 30 and dy >= 0 and dy <= 30 and not t.shielding():
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+		if dice >= 35 and dice < 50 and d >= BOUND_AIR.x and d <= BOUND_AIR.y and absi(dy) <= 24 and _air_bound(f) != null:
+			return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+		return -1
+	if not f.state in ACT_STATES or lies:
+		return -1
+	if t.ground >= 0 and absi(dy) <= 16 and d >= SNAKE.x and d <= SNAKE.y and not t.shielding() and ((sure and _lag(t) > SNAKE_AT) or (dice >= 50 and dice < 62)):
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if dy <= 16 and dy >= -BOUND_HIGH and d >= BOUND.x and d <= BOUND.y and room >= maxi(BOUND_ROOM, d) and dice >= 35 and dice < (65 if t.shielding() else 48):
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	return -1
+
+
+## In the sprinter's crouch: held while nobody is there to be caught, let go of when the bounds would reach one ahead of him; behind him, he turns if he can.
+static func _in_crouch(f: Fighter, t: Fighter, st: Stage) -> int:
+	var mv: Moves.Move = f._now()
+	if f.state_frame > mv.hold_at + 1:
+		return N
+	var ahead: int = (t.x - f.x) * f.facing / SUB
+	if ahead < 0 and f._within(mv.turns):
+		return InputFrame.pack(InputFrame.SPECIAL, -127 * f.facing, 0)
+	var over: bool = t.x >= st.floor_left and t.x <= st.floor_right
+	var waits: bool = t.intangible() or t.invincible() or not over or ahead < 0 or ahead > BOUND.y or t.y < f.y - BOUND_HIGH * SUB
+	return InputFrame.pack(InputFrame.SPECIAL if waits else 0, 0, 0)
 
 
 ## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).

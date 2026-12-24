@@ -2371,3 +2371,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The Medjay's portrait (2026-12-24)
 
 `art/ui/raw/portraits/medjay.png` and every picture cut from it (`art/ui/portraits/medjay.png`, `art/ui/portraits/hud/medjay_bust.png`, `art/ui/arena/{slot,slot_off,tile,relief}_medjay.png`): **AI art**, drawn in Adobe Firefly with Google's Nano Banana from the game's own Medjay, cut with `bust_raws.py` and `pieces()` of `redesign_icons.py`; his beads and the whites of his eyes were put back after the colours were reduced. They replace his pictures of 2026-12-21: running `redesign_icons.py` whole would bring the old ones back. `art/ui/portraits/hud/medjay_stock.png` (15 x 15) is set by hand, no AI art.
+
+## The Jaguar's portraits (2026-12-24)
+
+`art/ui/portraits/jaguar.png`, `art/ui/portraits/hud/jaguar_bust.png` and `art/ui/arena/{slot,tile}_jaguar.png`: his face paint, lost when the colours were reduced, was put back from `art/ui/raw/portraits/jaguar.png`; the pictures themselves are those of 2026-12-21. `art/ui/portraits/hud/jaguar_head.png` is cut by `tools/art/ui/hud_busts.py` from the same AI design picture. `art/ui/portraits/hud/jaguar_sign.png`, his club whole and broken, is set by hand, no AI art. `art/fx/ko_glass/jaguar.png`, the Jaguar flat against the glass: **AI art**, one picture, 24 December 2026, from his own approved drawing; cut and sized by `tools/art/ko_glass.py`, the rest of its pink ground taken out by script, his cloth marked by `tools/art/atlas/cloth.py`.

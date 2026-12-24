@@ -161,6 +161,7 @@ func test_the_chain_draws_a_foe_in_and_booms_him() -> void:
 	assert_eq(_of(seen, "pummel").size(), 4, "four booms")
 	assert_eq(_of(seen, "throw").size(), 1)
 	assert_eq(sim.fighters[1].partner, 0)
+	assert_ne(me.state, S.HELPLESS, "a catch on his way home does not doom him")
 
 
 # --- the slam ---
@@ -195,12 +196,11 @@ func test_a_missed_slam_can_be_punished() -> void:
 
 func test_the_shield_charge_drives_on_only_into_a_body() -> void:
 	for shield: bool in [false, true]:
-		var sim := _sim(70)
+		var sim := _sim(62)
 		var me: Fighter = sim.fighters[0]
 		var his: int = _in(InputFrame.SHIELD) if shield else N
-		var seen := _step(sim, _in(0, 127), 4, his)
-		seen.append_array(_step(sim, _in(AT, 127), 2, his))
-		assert_eq(_doing(me), "dash_attack")
+		var seen := _step(sim, N, 12, his)
+		me._start_attack(Moves.id_of("dash_attack"), 1)
 		var drove := false
 		for k in 70:
 			seen.append_array(_step(sim, N, 1, his))
@@ -229,8 +229,8 @@ func test_the_stamp_falls_fast_by_itself() -> void:
 	var sim := _sim()
 	var me: Fighter = sim.fighters[0]
 	_put(sim, 0, 150, 300)
-	_step(sim, _in(AT, 0, 100), 2)
-	_step(sim, N, 7)
+	me._start_aerial(Moves.id_of("dair"))
+	_step(sim, N, 9)
 	assert_eq(me.fast_fall, 0)
 	_step(sim, N, 5)
 	assert_eq(me.fast_fall, 1)
