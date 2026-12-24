@@ -438,7 +438,7 @@ def print_table(fighter, table):
 def main(argv):
     check = "--check" in argv
     folder = argv[argv.index("--sheet") + 1] if "--sheet" in argv else None
-    who = [a for a in argv if not a.startswith("--") and a != folder] or sorted(p.stem for p in OUT.glob("*.json"))
+    who = [a for a in argv if not a.startswith("--") and a != folder] or sorted(p.stem for p in OUT.glob("*.json") if json.loads(p.read_text("utf-8"))["version"] == VERSION)  # the others: bodies.py
     bad = 0
     for fighter in who:
         report = []

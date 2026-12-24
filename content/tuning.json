@@ -42,6 +42,7 @@
     {"key": "ledge_jump_lockout", "value": 0, "default": 0, "min": 0, "max": 60, "step": 1, "unit": "frames", "group": "Ledge", "label": "Ledge: no regrab for this long after a ledge jump"},
     {"key": "weight", "value": 100, "default": 100, "min": 50, "max": 150, "step": 1, "unit": "count", "group": "Body", "label": "Weight (heavier = launched less)"},
     {"key": "size", "value": 100, "default": 100, "min": 50, "max": 150, "step": 1, "unit": "percent", "group": "Body", "label": "Size of the body that can be hit"},
+    {"key": "drawn_bodies", "value": 1, "default": 0, "min": 0, "max": 1, "step": 1, "unit": "on/off", "group": "Body", "label": "Hit fighters where their body is drawn (0: the old column)"},
     {"key": "aura_from", "value": 0, "default": 0, "min": 0, "max": 999, "step": 10, "unit": "percent", "group": "Body", "label": "Aura: the damage it starts at (0 = no aura)"},
     {"key": "aura_launch", "value": 200, "default": 200, "min": 100, "max": 300, "step": 5, "unit": "percent", "group": "Body", "label": "Aura: knockback dealt and taken while it lasts"},
     {"key": "push_speed", "value": 375, "default": 375, "min": 0, "max": 1500, "step": 15, "unit": "subpx", "group": "Body", "label": "Body push: how fast overlapping fighters slide apart (0 = fighters pass through each other)"},

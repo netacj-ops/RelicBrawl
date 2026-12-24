@@ -132,7 +132,7 @@ func _body(f: Fighter, anim: String, t: int) -> Vector3:
 	if i < rows.size():
 		return Vector3(rows[i][0], rows[i][1], rows[i][2])
 	var top := 0.0
-	for h in f.hurtboxes():
+	for h in f.column():
 		top = minf(top, float(mini(h[1], h[3]) - h[4] - f.y) / Fighter.SUB * 2.0)
 	return Vector3(0.0, 0.0, -top)
 

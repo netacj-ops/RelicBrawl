@@ -105,7 +105,7 @@ his feet, hitbox radius included; the getup attack and all others from `content/
 | bair | 3 | 4 | 72 | 34 | 64 | 39 |
 | uair | 17 | 18 | 8 | 9 | 101 | 72 |
 | dair | 49 | 20 | 48 | 22 | 20 | 34 |
-| getup_attack | 45 | 39 | 46 | 45 | 31 | 24 |
+| getup_attack | 45 | 39 | 46 | 34 | 31 | 24 |
 
 ## Specials (in the game now: the owner's four clips of 22 Dec)
 
