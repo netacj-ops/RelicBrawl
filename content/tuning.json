@@ -15,6 +15,8 @@
     {"key": "run_turn_brake", "value": 200, "default": 200, "min": 100, "max": 400, "step": 10, "unit": "x100", "group": "Ground", "label": "Run turnaround braking (× grip)"},
     {"key": "skid_act_frame", "value": 3, "default": 3, "min": 0, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Skid: frame attacks, shield and dodges open"},
     {"key": "skid_dash_frame", "value": 6, "default": 6, "min": 0, "max": 20, "step": 1, "unit": "frames", "group": "Ground", "label": "Skid: frame a new dash opens"},
+    {"key": "dash_first", "value": 0, "default": 0, "min": 0, "max": 100, "step": 5, "unit": "%", "group": "Ground", "label": "Dash: speed on its first frame"},
+    {"key": "stop_brake", "value": 100, "default": 100, "min": 50, "max": 400, "step": 10, "unit": "x100", "group": "Ground", "label": "Stopping: braking once the stick is let go (× grip)"},
     {"key": "teeter_stick", "value": 95, "default": 95, "min": 24, "max": 127, "step": 1, "unit": "stick", "group": "Ground", "label": "Walking into an edge: stick needed to walk off"},
     {"key": "jumpsquat_frames", "value": 3, "default": 3, "min": 1, "max": 10, "step": 1, "unit": "frames", "group": "Jump", "label": "Crouch before a jump"},
     {"key": "short_hop", "value": 977, "default": 977, "min": 300, "max": 2500, "step": 8, "unit": "subpx", "group": "Jump", "label": "Short hop strength"},
