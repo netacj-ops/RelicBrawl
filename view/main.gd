@@ -2184,6 +2184,7 @@ const ALTS := {
 	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
 	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
 	"shinobi": {"cloth": 3.2, "oxblood": ["e8261c", "ffc648"], "indigo": ["2058f4", "ffc648"], "olive": ["26b23e", "ffc648"], "white": ["e6f0fc", "ffc648"], "gold": ["f6b41c", "fff4d0"]},  # his suit, near black, and what is steel on it
+	"medjay": {"cloth": 2.4, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
 }
 
 

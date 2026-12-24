@@ -70,7 +70,7 @@ static var force := false  # tests and films: every one that can be shown is
 static var path := "user://finisher.cfg"
 static var _loaded := false
 static var _far := {}  # fighter -> _limits()
-static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
+static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; gore: [blood strands, spurting pieces], else 4 and 2; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
 
 static var _art := {}  # file -> picture: about 1 MB for all fighters, kept
 var fx: Effects
@@ -685,17 +685,18 @@ func _part(sim: Sim) -> void:
 	var mid: Vector2 = middle() if kind != "crush" else _show.at - Vector2(0, 6)
 	for k in DROPS:
 		_drop(mid, Vector2.from_angle(dice.randf_range(-PI, 0.3)) * dice.randf_range(2.0, 9.0) + _show.way * way[1] * 0.4, k)
-	for k in mini(4, _show.chunks.size()):  # strands off the cut faces, back to where they were one
+	var gore: Array = own.get("gore", [4, 2]) if boss == null else [4, 2]
+	for k in mini(int(gore[0]), _show.chunks.size()):  # strands off the cut faces, back to where they were one
 		var c: Dictionary = _show.chunks[k]
 		_spray("gore_spray", c.at, (mid - c.at).angle() if c.at.distance_to(mid) > 4.0 else (-c.v).angle(), k * 0.7, k)
 	_spray("gore_fine", mid + Vector2(0, 8), 0.0, 0.0)
 	var along: Vector2 = _show.way if kind != "crush" else Vector2(_show.face, -0.25).normalized()
-	_show.jets = [{chunk = -1, at = mid, way = along, from = 0.0, to = 9.0, fast = 13.0, owed = 0.0}]  # along the blow, then two spurts out of the big pieces
+	_show.jets = [{chunk = -1, at = mid, way = along, from = 0.0, to = 9.0, fast = 13.0, owed = 0.0}]  # along the blow, then spurts out of the big pieces
 	for k in 3 if boss == null else 1:
 		_spray("gore_burst", mid + along * 9.0 * k, snappedf(along.angle() + [0.0, -0.35, 0.3][k], PI / 12.0), k * 1.5)
-	for k in mini(2, _show.chunks.size()):
+	for k in mini(int(gore[1]), _show.chunks.size()):
 		_spray("gore_burst", mid, -PI / 2.0 + 0.5 * along.x, 9.0 + k * 7.0, k)
-		_show.jets.append({chunk = k, at = mid, way = Vector2(along.x * 0.6 + 0.3 * (1 - 2 * k), -0.8).normalized(), from = 9.0 + k * 7.0, to = 14.0 + k * 7.0, fast = 6.0, owed = 0.0})
+		_show.jets.append({chunk = k, at = mid, way = Vector2(along.x * 0.6 + 0.3 * (1 - 2 * (k % 2)), -0.8).normalized(), from = 9.0 + k * 7.0, to = 14.0 + k * 7.0, fast = 6.0, owed = 0.0})
 	_spray("gore_mist", mid, 0.0, 1.0)
 
 

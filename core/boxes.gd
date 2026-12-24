@@ -10,7 +10,7 @@ extends RefCounted
 
 const DIR := "res://content/boxes/"
 const VERSION := 2  # and 1, the Ronin's and the Gladiator's
-const DRAWN: PackedStringArray = ["chief", "huscarl", "knight", "monk", "ronin", "shinobi"]  # the Gladiator keeps the column until he is cut
+const DRAWN: PackedStringArray = ["chief", "huscarl", "knight", "medjay", "monk", "ronin", "shinobi"]  # the Gladiator keeps the column until he is cut
 const MAX_CELLS := 255  # a frame's drawing is one byte
 
 static var _kept: Dictionary = {}  # fighter -> Boxes, read once for every Sim

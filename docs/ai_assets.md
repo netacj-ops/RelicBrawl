@@ -2359,3 +2359,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The loading screen: the Shinobi's chain on the Knight's sword (2026-12-23)
 
 `art/ui/loader/*`: no new drawings. Cut by `D:/RelicBrawl-work/redesigns/loading/work/build.py` from the game's own art: the menu's Causeway (`art/ui/close/causeway.png`), one drawing each of the Shinobi and the Knight, the Shinobi's chain (`art/frames/shinobi/chain.png`), the title's rain and the 5 x 7 letters. The owner's pick. Shown by the web page (`tools/net/web_shell.html`) and in the game (`view/load_screen.gd`). It takes the place of `tools/net/loader/`, which nothing shows any more.
+
+## The Medjay's portrait (2026-12-24)
+
+`art/ui/raw/portraits/medjay.png` and every picture cut from it (`art/ui/portraits/medjay.png`, `art/ui/portraits/hud/medjay_bust.png`, `art/ui/arena/{slot,slot_off,tile,relief}_medjay.png`): **AI art**, drawn in Adobe Firefly with Google's Nano Banana from the game's own Medjay, cut with `bust_raws.py` and `pieces()` of `redesign_icons.py`; his beads and the whites of his eyes were put back after the colours were reduced. They replace his pictures of 2026-12-21: running `redesign_icons.py` whole would bring the old ones back. `art/ui/portraits/hud/medjay_stock.png` (15 x 15) is set by hand, no AI art.

@@ -798,7 +798,7 @@ class Checker:
 			_range("dodge_rest", i, f.dodge_rest, 0, Fighter.DODGE_STALE_REST)
 			_range("dodged", i, f.dodged, 0, 2)
 			_range("guard_hits", i, f.guard_hits, 0, Fighter.GUARD_CANCEL)
-			_range("charge", i, f.charge, 0, t.charge_max + t.charge_hold)
+			_range("charge", i, f.charge, 0, Fighter.SUN_FULL if f._moves.sun >= 0 else t.charge_max + t.charge_hold)
 			_range("ledge_cooldown", i, f.ledge_cooldown, 0, Fighter.LEDGE_REGRAB)
 			_range("ledge_drop", i, f.ledge_drop, 0, Fighter.LEDGE_REGRAB)
 			_range("airtime", i, f.airtime, 0, Fighter.AGE_CAP)
@@ -836,7 +836,7 @@ class Checker:
 			var own: Moves.Move = f._now() if s == S.SPECIAL else null  # a leap or a step may be faster than he runs or falls
 			if own != null:
 				for k in own.movement.size():
-					vx_max = maxi(vx_max, absi(own.movement[k].z) + absi(own.fuller[k].x) + own.steer[k])
+					vx_max = maxi(vx_max, maxi(own.along[k], absi(own.movement[k].z) + absi(own.fuller[k].x) + own.steer[k]))
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vx_max = 1680  # a directional air dodge's pull (MVP §6.6): 1680 on its first frame
 			_range("vx", i, f.vx, -vx_max, vx_max)
@@ -845,7 +845,10 @@ class Checker:
 			if own != null:
 				for k in own.rise.size():
 					vy_max = maxi(vy_max, own.rise[k].x)
-					rise_max = maxi(rise_max, -own.rise[k].x - own.fuller[k].y)  # and up: the Knight's thrust
+					rise_max = maxi(rise_max, -own.rise[k].x - own.fuller[k].y + own.steer_y[k])  # and up: the Knight's thrust
+				for v in own.along:  # the Shinobi's step goes any way
+					vy_max = maxi(vy_max, v)
+					rise_max = maxi(rise_max, v)
 			if s == S.AIR_DODGE and f.dodged == 2 and f.state_frame < Fighter.AIR_DODGE_PULL:
 				vy_max = maxi(vy_max, 1680)  # the pull may point down
 			_range("vy", i, f.vy, -rise_max, vy_max)
@@ -987,7 +990,7 @@ class Checker:
 					_event_player(e, "target")
 					if e.attacker == e.target:
 						bad("grab_event", int(e.target), "a fighter grabbed himself: %s" % [e])
-				"shot_hit", "shot_end", "bomb_bounce", "bomb_burst", "shot_clank", "coup", "counter", "shot_back":  # the specials
+				"shot_hit", "shot_end", "bomb_bounce", "bomb_burst", "shot_clank", "coup", "counter", "shot_back", "rain_ball", "rain_burst", "sun_full", "sun_lost", "sun_end":  # the specials
 					_event_player(e, "player")
 				"bounce":
 					_event_player(e, "player")

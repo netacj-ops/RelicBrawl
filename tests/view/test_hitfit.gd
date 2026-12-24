@@ -160,7 +160,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.name in ["axe", "answer", "pot", "blast"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
