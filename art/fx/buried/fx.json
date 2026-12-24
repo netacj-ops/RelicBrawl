@@ -1,0 +1,96 @@
+{
+ "_note": "Written by tools/art/fx/buried/cut.py; shown by view/buried.gd.",
+ "fx": {
+  "hole_stone": {
+   "file": "hole_stone.png",
+   "cell": [
+    103,
+    50
+   ],
+   "anchor": [
+    51,
+    24
+   ],
+   "frames": 3,
+   "rows": 2
+  },
+  "slabs_stone": {
+   "file": "slabs_stone.png",
+   "cell": [
+    16,
+    16
+   ],
+   "anchor": [
+    8,
+    8
+   ],
+   "frames": 4,
+   "rows": 3
+  },
+  "burst_stone": {
+   "file": "burst_stone.png",
+   "cell": [
+    84,
+    86
+   ],
+   "anchor": [
+    42,
+    73
+   ],
+   "frames": 6,
+   "rows": 1
+  },
+  "crumbs": {
+   "file": "crumbs.png",
+   "cell": [
+    6,
+    6
+   ],
+   "anchor": [
+    3,
+    3
+   ],
+   "frames": 8,
+   "rows": 1
+  },
+  "hole_wood": {
+   "file": "hole_wood.png",
+   "cell": [
+    103,
+    50
+   ],
+   "anchor": [
+    51,
+    24
+   ],
+   "frames": 3,
+   "rows": 2
+  },
+  "burst_wood": {
+   "file": "burst_wood.png",
+   "cell": [
+    84,
+    86
+   ],
+   "anchor": [
+    42,
+    73
+   ],
+   "frames": 6,
+   "rows": 1
+  },
+  "slabs_wood": {
+   "file": "slabs_wood.png",
+   "cell": [
+    20,
+    20
+   ],
+   "anchor": [
+    10,
+    10
+   ],
+   "frames": 4,
+   "rows": 3
+  }
+ }
+}
