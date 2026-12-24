@@ -199,5 +199,6 @@
   "feet_dark": 0.14,
   "shade": 0.2,
   "contact": 0.45
- }
+ },
+ "mood": {"dir": [0.35, -0.94], "key": "#eefbe6", "ambient": "#b5c7a9", "exposure": 0.8, "shadow": "#3c4c38", "shade": 0.43, "rim_px": 2, "cast": {"lean": -0.2, "alpha": 0.46, "contact": 0.6}, "haze": ["#e4f2da", 0.12], "edges": 0.18, "front": 0.24, "lit": 1.05, "pool": 0.08}
 }
