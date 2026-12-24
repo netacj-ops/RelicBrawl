@@ -49,7 +49,7 @@ func test_a_bad_file_loads_as_no_boxes() -> void:
 	d.anims.jab1.cells[0].hurt[0][4] = 3
 	cases.append([d, "part"])
 	d = _tiny()
-	d.version = 2
+	d.version = 3
 	cases.append([d, "version"])
 	d = _tiny()
 	d.anims.jab1.at = [0, 6]

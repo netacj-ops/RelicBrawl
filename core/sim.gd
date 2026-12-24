@@ -116,6 +116,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 					loaded[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
 				f._moves = loaded[def.moves]
 				over = def.tuning
+				f._taunt_body = Boxes.of_taunt(names[i])
 		_overrides.append(over)
 		fighters.append(f)
 	apply_tuning()  # gives each fighter his _t, before spawn(), which reads it

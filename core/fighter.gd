@@ -393,6 +393,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
+var _taunt_body: Boxes  # his body in each drawing of his taunt; null: the column
 var _moves: Moves
 
 # Scratch, written first in every step (MVP §4.6 step 0): where the step began, for the hitboxes' sweep (MVP §5),
@@ -660,6 +661,13 @@ func charging() -> bool:
 ## Body, legs and head as [ax, ay, bx, by, r, part, status], sub-pixels, world space. part 0 body, 1 legs,
 ## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
 func hurtboxes() -> Array[PackedInt32Array]:
+	if state == State.TAUNT and _taunt_body != null:  # where he is drawn: the Shaolin is up on his staff
+		var rows := _taunt_body.hurt_rows("taunt", _taunt_body.cell("taunt", state_frame), x, y, facing)
+		for i in rows.size():
+			var row: PackedInt32Array = rows[i]
+			row.append(2 if intangible() else (1 if invincible() else 0))
+			rows[i] = row
+		return rows
 	var p: Array[int] = HURT_STAND
 	if state == State.CROUCH or state == State.STUCK or (_moves.has_windows and move >= 0 and attacking() and _within(_moves.get_move(move).low)):
 		p = HURT_SLIDE if move >= 0 and attacking() and _moves.get_move(move).flat else HURT_CROUCH
