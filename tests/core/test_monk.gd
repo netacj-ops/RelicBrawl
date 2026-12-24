@@ -70,6 +70,20 @@ func test_a_tilt_that_lands_has_a_second_end() -> void:
 			assert_eq(second, how == "hit", "%s, %s" % [t[0], how])
 
 
+## The neutral air strikes in the round its staff is drawn turning in: who is over his head is hit by all three blows, who is past the ring is not.
+func test_the_neutral_air_is_round() -> void:
+	for at: Array in [[0, -32, 3], [48, 0, 0], [-48, 0, 0]]:
+		var sim := _sim(200, 200 + int(at[0]))
+		for i in 2:
+			var f: Fighter = sim.fighters[i]
+			f.y -= 90 * SUB - (int(at[1]) * SUB if i == 1 else 0)
+			f.ground = -1
+			f.state = S.AIR
+		var seen := _step(sim, _in(AT))
+		seen.append_array(_step(sim, N, 60))
+		assert_eq(_of(seen, "hit").size(), int(at[2]), "foe at %d, %d" % [at[0], at[1]])
+
+
 ## However it goes, a tilt without its second end is over when its frames are.
 func test_a_tilt_ends_by_itself() -> void:
 	for t: Array in [["ftilt", 24], ["utilt", 12], ["dtilt", 24]]:
