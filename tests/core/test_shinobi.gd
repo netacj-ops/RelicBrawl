@@ -232,6 +232,44 @@ func test_the_bomb_flies_where_the_stick_points_bounces_and_rolls() -> void:
 	assert_eq(ends.down, ends.none)
 
 
+## The speed it leaves his hand with, facing `side`, off the ground or on it.
+func _thrown(stick: Vector2i, air := false, side := 1) -> Vector2i:
+	var sim := _sim("shinobi", 300, 0, 240)
+	var me: Fighter = sim.fighters[0]
+	sim.fighters[1].y -= 200 * SUB
+	me.facing = side
+	if air:
+		me.y -= 120 * SUB
+		me.ground = -1
+		me.state = S.AIR
+	_step(sim, _in(SP, 0, 100), 2)
+	for k in 20:
+		if me.shot != 0:
+			break
+		_step(sim, _in(0, stick.x * side, stick.y), 1)
+	assert_ne(me.shot, 0, "it was thrown")
+	return Vector2i(me.hook_x * side, me.hook_y)
+
+
+func test_the_bomb_goes_at_the_angle_of_the_stick() -> void:
+	for air: bool in [false, true]:
+		for side: int in [1, -1]:
+			var said := "air %s, side %d" % [air, side]
+			var ahead := _thrown(Vector2i(127, 0), air, side)
+			var up := _thrown(Vector2i(0, -127), air, side)
+			var steep := 0.0
+			for lean: Vector2i in [Vector2i(127, 0), Vector2i(117, -48), Vector2i(127, -127), Vector2i(48, -117), Vector2i(0, -127)]:  # the d-pad's corner too
+				var to := _thrown(lean, air, side)
+				var angle := atan2(-to.y, to.x)
+				assert_gt(angle, steep, "steeper the higher he aims: %s, %s" % [lean, said])
+				steep = angle
+			var corner := _thrown(Vector2i(127, -127), air, side)
+			assert_almost_eq(corner.x, (ahead.x + up.x) / 2, 25, said)
+			assert_lt(_thrown(Vector2i(-127, -127), air, side).x, -300, "up and back, " + said)
+			assert_gt(_thrown(Vector2i(127, 127), air, side).y, ahead.y, "down and ahead is flatter, " + said)
+			assert_eq(_thrown(Vector2i(0, 127), air, side), _thrown(Vector2i.ZERO, air, side), "a stick left down is no aim, " + said)
+
+
 func test_the_bomb_goes_off_on_a_foe_and_there_is_one() -> void:
 	var got: Array = _bomb(100, 0, 70)
 	assert_eq(_of(got[1], "bomb_burst").size(), 1)
