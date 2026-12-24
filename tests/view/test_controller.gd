@@ -366,10 +366,9 @@ func test_every_pad_works_the_menu_after_the_title_seated_or_not() -> void:
 		assert_eq(InputReader.seats, [-1, -1, -1, -1] as Array[int], "with no seat")
 		await wait_physics_frames(2)
 	game.menu._first.grab_focus()
-	var menu: Menu = game.menu
 	await _press(JOY_BUTTON_B, PAD + 1)
 	await wait_process_frames(2)
-	assert_true(game.menu != menu, "and any pad confirms")
+	assert_null(game.menu, "and any pad confirms: Local play")
 
 
 ## A click beside the buttons drops the focus: a direction brings it back on every screen.
