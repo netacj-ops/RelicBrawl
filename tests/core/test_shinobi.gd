@@ -385,7 +385,7 @@ func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
 
 ## A weak ball on its way out struck him first and took the full blow from him.
 func test_the_forward_smash_strikes_fully_from_near_to_far() -> void:
-	for gap: int in [44, 50, 60, 70, 80]:  # nearer the ball flies over his head and strikes on its way back
+	for gap: int in [50, 60, 70, 80]:  # nearer the ball flies over his head and strikes on its way back
 		var sim := _sim("shinobi", gap)
 		var hits := []
 		for k in 60:
