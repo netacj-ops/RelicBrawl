@@ -559,8 +559,8 @@ class Letters extends CanvasLayer:
 		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 
 
-## For every menu at once (view/main.gd has one): a push of the left stick is one press of the d-pad, a seated pad's or the
-## last used one's d-pad or stick held on repeats, as a held arrow key does, and a direction pressed with nothing focused (a click beside the buttons, a panel just closed) focuses the first
+## For every menu at once (view/main.gd has one): a push of the left stick is one press of the d-pad, any
+## connected pad's d-pad or stick held on repeats, as a held arrow key does, and a direction pressed with nothing focused (a click beside the buttons, a panel just closed) focuses the first
 ## button of the screen on top. `on`: whether a menu is up.
 class Held extends Node:
 	const STICK := 0.6
@@ -626,7 +626,7 @@ class Held extends Node:
 			get_viewport().push_input(_press(now[0], now[1]))  # the d-pad's press again: every screen knows it, the stick's too
 
 	static func held() -> Array:
-		for device: int in (InputReader.seats + [Menu.last_pad]).filter(func(d: int) -> bool: return d >= 0):  # a menu needs no seat: the title's press gives none
+		for device: int in (InputReader.seats + Input.get_connected_joypads() + [Menu.last_pad]).filter(func(d: int) -> bool: return d >= 0):  # the owner: "Let anyone control the menu if connected"
 			var v := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
 			for d in DIRS:
 				if Input.is_joy_button_pressed(device, d) or v.dot(AIMS[d]) > STICK:
