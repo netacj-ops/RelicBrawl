@@ -198,7 +198,7 @@ func follow(frames: Array, sim: Sim) -> void:
 		sm.set_shader_parameter("facing", -1.0 if drawn.scale.x < 0.0 else 1.0)
 		sm.set_shader_parameter("lean", float(cast.lean))
 		sm.set_shader_parameter("fall", float(cast.fall))
-		sm.set_shader_parameter("dark", float(cast.alpha))
+		sm.set_shader_parameter("dark", float(cast.alpha) if f.ground <= 0 else 0.0)  # shortcut: on a thin platform only the oval at his feet, his shape would hang under it
 		sm.set_shader_parameter("contact", float(cast.contact))
 		sm.set_shader_parameter("colour", Color(String(_mood.shadow)) * 0.4)
 		sm.set_shader_parameter("quad", QUAD)

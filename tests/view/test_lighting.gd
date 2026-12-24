@@ -20,12 +20,11 @@ func after_each() -> void:
 
 
 func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
-	for id: String in ["colosseum", "castle"]:
-		assert_false(Lighting.block(id).is_empty(), id + " has its block")
 	for id: String in StageView.IDS:
 		var m: Dictionary = Lighting.block(id)
+		assert_false(m.is_empty(), id + " has its block")
 		if m.is_empty():
-			continue  # the light it had, until its block is made
+			continue
 		for key: String in Lighting.BASE:
 			assert_true(m.has(key), "%s: %s, its own or the usual" % [id, key])
 		for key: String in Lighting.BASE.cast:
@@ -38,7 +37,7 @@ func test_every_block_is_whole_and_keeps_the_fight_readable() -> void:
 
 
 func test_off_is_the_light_as_it_was_and_so_is_a_map_without_a_block() -> void:
-	assert_eq(Lighting.of("fjord"), StageView.info("fjord").get("light", {}), "no block yet")
+	assert_eq(Lighting.of("a map to come"), {}, "no block: what its file says, here nothing")
 	assert_eq(float(Lighting.of("colosseum").strong), 1.0, "full: the key light")
 	Lighting.mode = Lighting.OFF
 	assert_eq(Lighting.of("colosseum"), StageView.info("colosseum").get("light", {}), "off")

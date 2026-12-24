@@ -1,6 +1,6 @@
 // cast_shadow.gdshader: a fighter's own shape as a shadow on the floor under him (view/lighting.gd). The quad lies on the
-// floor, his texture on it; each game px of it looks up the one place in his drawing whose shadow falls there. Flat
-// steps, no blur. In the air: a small oval under him.
+// floor, his texture on it; each screen px of it looks up the one place in his drawing whose shadow falls there, so its
+// edge is as fine as his own pixels (by game px it broke into coarse steps). Flat steps of darkness, no blur. In the air: a small oval under him.
 shader_type canvas_item;
 
 uniform vec2 quad = vec2(400.0, 17.0);  // its size, game px; the point under him is (quad.x / 2, 3)
@@ -30,7 +30,7 @@ ivec2 from(vec2 p, float tall) {
 }
 
 void fragment() {
-	vec2 p = floor(UV * quad) + 0.5 - vec2(quad.x * 0.5, 3.0);
+	vec2 p = UV * quad - vec2(quad.x * 0.5, 3.0);
 	vec2 e = vec2(p.x, p.y - 1.0);
 	float a = 0.0;
 	if (air > 0.0) {
