@@ -1868,7 +1868,7 @@ func _anim(i: int, f: Fighter) -> Array:
 				_air_anim[i] = air
 				_air_from[i] = sim.frame
 			return [air, float(sim.frame - _air_from[i]), face, false]
-		S.LANDING when _states[i].y == S.AIR_ATTACK and _has(i, _aerial[i] + "_land"):
+		S.LANDING when (_states[i].y == S.AIR_ATTACK or (_states[i].y == S.SPECIAL and _aerial[i].ends_with("_air"))) and _has(i, _aerial[i] + "_land"):
 			return [_aerial[i] + "_land", t * _len(i, _aerial[i] + "_land") / maxi(f.land_lag, 1), face, false]
 		S.LANDING when (_states[i].y == S.HELPLESS or _states[i].y == S.SPECIAL) and _has(i, "special_land"):
 			return ["special_land", t * _len(i, "special_land") / maxi(f.land_lag, 1), face, false]
@@ -1888,7 +1888,7 @@ func _anim(i: int, f: Fighter) -> Array:
 				return ["idle", t, face, false]
 			var aimed: String = "%s_%s" % [mv.name, Moves.AIM_NAMES[f.aim]]  # fair_up, fair_down: the same frames as fair
 			var strip: String = aimed if f.aim != Moves.Aim.STRAIGHT and _has(i, aimed) else mv.name
-			if f.state == S.AIR_ATTACK:
+			if f.state == S.AIR_ATTACK or f.state == S.SPECIAL:  # the kick in the air has its own landing too: "dspecial_air_land"
 				_aerial[i] = mv.name
 			if f.state == S.SPECIAL and mv.bounce > 0:
 				t = FighterProps.bounce_tick(f, mv)
@@ -2189,7 +2189,7 @@ const ALTS := {
 	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
 	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
 	"shinobi": {"cloth": 3.2, "oxblood": ["e8261c", "ffc648"], "indigo": ["2058f4", "ffc648"], "olive": ["26b23e", "ffc648"], "white": ["e6f0fc", "ffc648"], "gold": ["f6b41c", "fff4d0"]},  # his suit, near black, and what is steel on it
-	"medjay": {"cloth": 2.4, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
+	"medjay": {"cloth": 1.7, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
 }
 
 
