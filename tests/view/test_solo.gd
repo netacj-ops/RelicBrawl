@@ -191,11 +191,13 @@ func test_the_solo_list() -> void:
 		s._input(e)
 		assert_eq(SoloScreen.fighter, Ladder.roster()[step[1]], "left and right too")
 		assert_eq(s._man.warrior, SoloScreen.fighter, "and he comes to stand there")
+	add_child_autofree(Menu.Held.new(func() -> bool: return true))  # the game's own: with a focus it makes the stick a d-pad
 	for push: Array in [[0.7, 2], [0.9, 2], [0.1, 2], [-0.8, 1], [-0.7, 1], [0.0, 1]]:
 		var e := InputEventJoypadMotion.new()
 		e.axis = JOY_AXIS_LEFT_X
 		e.axis_value = push[0]
-		s._input(e)
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
 		assert_eq(SoloScreen.fighter, Ladder.roster()[push[1]], "one push of the stick, one step (%.1f)" % push[0])
 	_press(s, "Merciless")
 	assert_signal_emitted(s, "play")

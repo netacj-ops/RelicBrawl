@@ -326,6 +326,41 @@ func test_a_held_direction_walks_the_menus() -> void:
 	_axis(JOY_AXIS_LEFT_Y, 0.0)
 
 
+## The owner on update 13: "I have an Xbox controller plugged in, and it can only control some of the menu." The title takes
+## the pad's first press, so it has no seat; and the game reads its events inside a tick, where the engine's own focus is deaf.
+func test_the_stick_works_in_the_menu_after_the_title() -> void:
+	game._open_title()
+	await wait_physics_frames(2)
+	for n in 2:
+		if game.title != null:
+			await _press(JOY_BUTTON_B)
+	await wait_process_frames(60)
+	assert_null(game.title, "two presses: the menu")
+	assert_not_null(game.menu)
+	var seen := PackedStringArray([_focus()])
+	for n in 2:
+		await wait_physics_frames(2)  # so this runs inside a tick
+		_axis(JOY_AXIS_LEFT_Y, 0.7)
+		_axis(JOY_AXIS_LEFT_Y, 1.0)
+		seen.append(_focus())
+		await wait_physics_frames(2)
+		_axis(JOY_AXIS_LEFT_Y, 0.0)
+	var walk := PackedStringArray([seen[0]])
+	await _press(JOY_BUTTON_DPAD_UP)
+	await _press(JOY_BUTTON_DPAD_UP)
+	assert_eq(_focus(), seen[0], "one push, one step: two up again are where it began")
+	for n in 2:
+		await _press(JOY_BUTTON_DPAD_DOWN)
+		walk.append(_focus())
+	assert_eq(seen, walk, "the stick goes where the d-pad goes")
+	assert_ne(seen[1], seen[0])
+	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	var once: String = _focus()
+	await wait_physics_frames(Menu.Held.WAIT.x + 4)
+	assert_ne(_focus(), once, "held on it repeats, with no seat")
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+
+
 ## A click beside the buttons drops the focus: a direction brings it back on every screen.
 func test_a_lost_focus_comes_back() -> void:
 	game._close_menu()

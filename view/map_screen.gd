@@ -145,7 +145,8 @@ func seen(event: InputEvent) -> void:
 		_canvas.queue_redraw()
 
 
-## -1 or 1 for a press to the left or right: an arrow (held, it repeats), A or D, the D-pad, one push of the stick.
+## -1 or 1 for a press to the left or right: an arrow (held, it repeats), A or D, the D-pad, one push of the stick (with a
+## focus it comes as the D-pad's press: Menu.Held).
 func side(event: InputEvent) -> int:
 	var stick := event as InputEventJoypadMotion
 	if stick != null:
@@ -154,7 +155,7 @@ func side(event: InputEvent) -> int:
 		var to: int = int(signf(stick.axis_value)) if absf(stick.axis_value) > 0.6 else 0
 		var was: int = _leaning.get(stick.device, 0)
 		_leaning[stick.device] = to
-		return to if to != was else 0
+		return to if to != was and get_viewport().gui_get_focus_owner() == null else 0
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
 	if not event.is_pressed():

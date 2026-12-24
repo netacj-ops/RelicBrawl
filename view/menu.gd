@@ -559,8 +559,8 @@ class Letters extends CanvasLayer:
 		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
 
 
-## For every menu at once (view/main.gd has one): a seated pad's d-pad or left stick held on repeats, as a held arrow key
-## does, and a direction pressed with nothing focused (a click beside the buttons, a panel just closed) focuses the first
+## For every menu at once (view/main.gd has one): a push of the left stick is one press of the d-pad, a seated pad's or the
+## last used one's d-pad or stick held on repeats, as a held arrow key does, and a direction pressed with nothing focused (a click beside the buttons, a panel just closed) focuses the first
 ## button of the screen on top. `on`: whether a menu is up.
 class Held extends Node:
 	const STICK := 0.6
@@ -571,9 +571,49 @@ class Held extends Node:
 	var on: Callable
 	var _was := []  # [the pad, the direction] held last frame, or empty
 	var _for := 0
+	var _sticks := {}  # each pad's left stick, from its own motion events
+	var _aims := {}  # the way it last pointed: one push, one step
 
 	func _init(when: Callable) -> void:
 		on = when
+
+	## The engine moves the focus by the stick too, but never for an event read inside a tick (main.gd flushes them there, so
+	## on the web always): it asks for a press "of this frame", which it counts as the next one's. So the stick is all ours.
+	func _ready() -> void:
+		for action: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]:
+			for e in InputMap.action_get_events(action):
+				if e is InputEventJoypadMotion:
+					InputMap.action_erase_event(action, e)
+		get_window().window_input.connect(_stick)  # before any screen can mark it handled
+
+	## With nothing focused the stage select, the rules and the pages of How to play read the stick themselves.
+	func _stick(event: InputEvent) -> void:
+		var stick := event as InputEventJoypadMotion
+		if stick == null or stick.axis > JOY_AXIS_LEFT_Y:
+			return
+		var v: Vector2 = _sticks.get(stick.device, Vector2.ZERO)
+		v[stick.axis] = stick.axis_value
+		_sticks[stick.device] = v
+		var aim := -1
+		for d in DIRS:
+			if v.dot(AIMS[d]) > STICK and v.dot(AIMS[d]) >= maxf(absf(v.x), absf(v.y)):
+				aim = d
+		var was: int = _aims.get(stick.device, -1)
+		_aims[stick.device] = aim
+		if aim < 0 or aim == was or not on.call():
+			return
+		var press: InputEventJoypadButton = _press(stick.device, aim)
+		if get_viewport().gui_get_focus_owner() != null:
+			get_viewport().push_input(press)
+		else:
+			_unhandled_input(press)
+
+	static func _press(device: int, d: int) -> InputEventJoypadButton:
+		var e := InputEventJoypadButton.new()
+		e.device = device
+		e.button_index = d as JoyButton
+		e.pressed = true
+		return e
 
 	func _physics_process(_delta: float) -> void:
 		var now: Array = held()
@@ -583,14 +623,10 @@ class Held extends Node:
 			_for = _for + 1 if on.call() else -1000000  # held since the fight: no push in a menu, until it is let go
 		_was = now
 		if _for >= WAIT.x and (_for - WAIT.x) % WAIT.y == 0:
-			var e := InputEventJoypadButton.new()  # the d-pad's press again: every screen knows it, the stick's too
-			e.device = now[0]
-			e.button_index = now[1]
-			e.pressed = true
-			get_viewport().push_input(e)
+			get_viewport().push_input(_press(now[0], now[1]))  # the d-pad's press again: every screen knows it, the stick's too
 
 	static func held() -> Array:
-		for device: int in InputReader.seats.filter(func(d: int) -> bool: return d >= 0):
+		for device: int in (InputReader.seats + [Menu.last_pad]).filter(func(d: int) -> bool: return d >= 0):  # a menu needs no seat: the title's press gives none
 			var v := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
 			for d in DIRS:
 				if Input.is_joy_button_pressed(device, d) or v.dot(AIMS[d]) > STICK:
