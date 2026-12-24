@@ -1,7 +1,8 @@
 class_name Lighting
 extends Node2D
 ## The map's light on the fight, all of it in one place: the fighters' key light (art/shaders/fighter_light.gdshader,
-## through of()), their cast shadows, the haze and the light's shafts behind them, the darker foreground and corners,
+## through of()), their cast shadows, the light's shafts behind them, the haze and the darker foreground and corners
+## (in the stage layers' own shader, art/shaders/stage_grade.gdshader),
 ## and a hit's light on the two fighters and the floor. One block a map: stage.json "mood"; what it leaves out comes
 ## from BASE. A map without one keeps the light it had. The player's setting: Full, Simple (the fighters' light without
 ## a look at their outline, no cast shadows, no corners: about the old cost) or Off (the light as it was).
@@ -19,6 +20,8 @@ const QUAD := Vector2(400, 21)  # a shadow's piece of floor: 3 px over the floor
 const WARM := Color(1.0, 0.72, 0.42)  # a spark's light, whatever the map's
 const FLASH_REACH := 80.0
 const FLASH_FRAMES := 8
+const SHARP := preload("res://view/sharp_pixels.gdshader")
+const GRADE := preload("res://art/shaders/stage_grade.gdshader")
 
 static var mode := FULL
 static var path: String = "" if DisplayServer.get_name() == "headless" or OS.has_feature("movie") else "user://lighting.json"  # "": nothing read or kept; tests point it elsewhere
@@ -32,11 +35,10 @@ var _level := -1
 var _floor := Rect2()  # the main floor's top line, view px: x and width, y; its height is the face a shadow falls on
 var _flash := {}  # {at: view px, f: the frame it came, life, strength}
 var _now := 0
-var _back := Node2D.new()  # the haze and the darker foreground
+var grade: ShaderMaterial = null  # the stage's layers' material (main.gd): on Full its shader also makes the haze, the darker foreground and corners
 var _beams := Node2D.new()  # the light's shafts, added
 var _glow := Node2D.new()  # a hit's light on the floor, added
 var _shadows: Array[Shade] = []
-var _ring := ColorRect.new()
 
 
 static func load_file() -> void:
@@ -87,8 +89,6 @@ static func of(id: String) -> Dictionary:
 
 
 func _init() -> void:
-	_back.draw.connect(_draw_back)
-	add_child(_back)
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_beams.material = add
@@ -104,20 +104,13 @@ func _init() -> void:
 	_glow.material = add
 	_glow.draw.connect(_draw_glow)
 	add_child(_glow)
-	var layer := CanvasLayer.new()
-	layer.layer = 1  # over the fight, under the HUD (5) and every screen
-	_ring.material = ShaderMaterial.new()
-	(_ring.material as ShaderMaterial).shader = preload("res://art/shaders/corner_ring.gdshader")
-	_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ring.visible = false
-	layer.add_child(_ring)
-	add_child(layer)
 
 
 ## The materials main.gd draws once under the loading cloud, so no shader is built in the fight's first frame.
 func warm() -> Array[Material]:
-	return [_shadows[0].material, _ring.material]
+	var graded := ShaderMaterial.new()
+	graded.shader = GRADE
+	return [_shadows[0].material, graded]
 
 
 ## Stage `id` is shown, with this layout.
@@ -128,11 +121,16 @@ func show_stage(id: String, layout: Stage) -> void:
 	var k: float = VIEW / Fighter.SUB
 	_floor = Rect2(layout.floor_left * k, layout.floor_y * k, (layout.floor_right - layout.floor_left) * k, 0.0)
 	_flash = {}
-	_ring.visible = _level == FULL and float(_mood.get("edges", 0.0)) > 0.0
-	(_ring.material as ShaderMaterial).set_shader_parameter("edges", float(_mood.get("edges", 0.0)))
+	if grade != null:
+		var on: bool = _level == FULL and not _mood.is_empty()
+		grade.shader = GRADE if on else SHARP
+		if on:
+			grade.set_shader_parameter("edges", float(_mood.edges))
+			grade.set_shader_parameter("front", float(_mood.front))
+			grade.set_shader_parameter("haze", Color(String(_mood.haze[0]), float(_mood.haze[1])))
 	for s in _shadows:
 		s.visible = false
-	for n: Node2D in [_back, _beams, _glow]:
+	for n: Node2D in [_beams, _glow]:
 		n.queue_redraw()
 
 
@@ -164,6 +162,10 @@ func flash_now() -> float:
 func follow(frames: Array, sim: Sim) -> void:
 	var lit: float = flash_now()
 	var cast: Dictionary = _mood.get("cast", {})
+	if grade != null and grade.shader == GRADE:  # where the floor line is on the screen now, for the haze and the foreground
+		var t: Transform2D = get_global_transform()
+		var tall: float = get_viewport_rect().size.y
+		grade.set_shader_parameter("line", Vector2((t * Vector2(0.0, _floor.position.y)).y, t.get_scale().y) / tall)
 	for i in _shadows.size():
 		var s: Shade = _shadows[i]
 		s.visible = false
@@ -202,24 +204,6 @@ func follow(frames: Array, sim: Sim) -> void:
 		sm.set_shader_parameter("quad", QUAD)
 		sm.set_shader_parameter("span", ends - Vector2.ONE * s.position.x)
 		sm.set_shader_parameter("air", air)
-
-
-## Behind the fight: the haze over the far map, ending over the floor; under it the foreground, darker in three steps.
-func _draw_back() -> void:
-	if _mood.is_empty() or _level != FULL:
-		return
-	var y: float = _floor.position.y
-	var haze := Color(String(_mood.haze[0]), float(_mood.haze[1]))
-	var none := Color(haze, 0.0)
-	var mid := Color(haze, haze.a * 0.656)  # 52 over the floor it is past its height, and falls to nothing 26 over it
-	var wide := Vector2(-2000.0, 3000.0)
-	if haze.a > 0.0:
-		for band: Array in [[y - 220.0, none, y - 95.0, haze], [y - 95.0, haze, y - 52.0, mid], [y - 52.0, mid, y - 26.0, none]]:
-			_back.draw_polygon(PackedVector2Array([Vector2(wide.x, band[0]), Vector2(wide.y, band[0]), Vector2(wide.y, band[2]), Vector2(wide.x, band[2])]),
-				PackedColorArray([band[1], band[1], band[3], band[3]]))
-	var front: float = float(_mood.front)
-	for k in 3:  # 30, 50 and 70 px under the floor line: a third of `front` more each, side by side so no pixel is drawn twice
-		_back.draw_rect(Rect2(wide.x, y + 30.0 + 20.0 * k, wide.y - wide.x, 20.0 if k < 2 else 3000.0), Color(0, 0, 0, front * (k + 1) / 3.0))
 
 
 ## The key light's shafts through the haze: soft-edged, fading in from their start and out over the floor.

@@ -85,7 +85,9 @@ func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	assert_true(light._shadows[0].visible and light._shadows[1].visible, "both stand: each has his shadow")
 	assert_false(light._shadows[2].visible, "nobody there")
 	assert_eq(light._shadows[0].position.y, game.sim.stage.floor_y / float(Fighter.SUB) * 2.0, "on the floor line")
-	assert_true(light._ring.visible, "the corners")
+	assert_eq(light.grade.shader, Lighting.GRADE, "the haze, the foreground and the corners, in the stage's own shader")
+	assert_eq(game.stage.material, light.grade)
+	assert_almost_eq((light.grade.get_shader_parameter("line") as Vector2).x * light.get_viewport_rect().size.y, (game.lighting.get_global_transform() * Vector2(0, 404)).y, 0.01, "the floor line, where it is on the screen")
 	game.sim.fighters[0].ground = -1
 	game.sim.fighters[0].y -= 40 * Fighter.SUB
 	_run(game, 1)
@@ -94,7 +96,8 @@ func test_in_a_fight_each_level_shows_what_it_should() -> void:
 	light._process(0.0)
 	_run(game, 2)
 	assert_eq((game.frames[0].body.material as ShaderMaterial).get_shader_parameter("reach"), 0.0, "simple, in the middle of the fight")
-	assert_false(light._shadows[0].visible or light._ring.visible, "no cast shadow, no corners")
+	assert_false(light._shadows[0].visible, "no cast shadow")
+	assert_eq(light.grade.shader, Lighting.SHARP, "and the stage as it was")
 	Lighting.mode = Lighting.OFF
 	light._process(0.0)
 	_run(game, 2)

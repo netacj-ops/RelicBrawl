@@ -304,6 +304,7 @@ func _ready() -> void:
 	birds.texture_filter = TEXTURE_FILTER_LINEAR
 	add_child(birds)  # over the map, under every fighter (their z_index)
 	lighting.relit.connect(_relight)
+	lighting.grade = pixels
 	add_child(lighting)  # over the birds, under every fighter too
 	add_child(ambience)
 	_set_stage(stage_id)
