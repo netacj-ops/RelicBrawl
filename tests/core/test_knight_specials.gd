@@ -688,21 +688,26 @@ func test_specials_roll_back() -> void:
 		assert_true(seen.has(who), who + " came up")
 
 
+## His down special off the ground is a rare choice (6 rolls in 100, close by): six fights, and up to twelve more until all four came up.
 func test_the_cpu_uses_them_and_never_drops_beside_the_floor() -> void:
+	const FOUR: Array = ["nspecial", "sspecial", "uspecial", "dspecial"]
 	var seen := {}
-	for level: int in [3, 9]:
-		for foe: String in ["huscarl", "ronin", "knight"]:
-			var sim := _sim([150, 330], ["knight", foe])
-			for t in 5400:
-				var was: String = _does(sim.fighters[0])
-				sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT, level), Bot.think(sim, 1, Bot.Mode.FIGHT, level)]))
-				var f: Fighter = sim.fighters[0]
-				var now: String = _does(f)
-				seen[now] = int(seen.get(now, 0)) + int(now != was)
-				if now in ["dspecial", "plunge", "cleave"] and (f.x < sim.stage.floor_left or f.x > sim.stage.floor_right):
-					fail_test("%s beside the floor" % now)
-	gut.p(seen)
-	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial"]:
+	for more in 3:
+		if more > 0 and seen.has_all(FOUR):
+			break
+		for level: int in [3, 9]:
+			for foe: String in ["huscarl", "ronin", "knight"]:
+				var sim := _sim([150 + 20 * more, 330], ["knight", foe])
+				for t in 5400:
+					var was: String = _does(sim.fighters[0])
+					sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT, level), Bot.think(sim, 1, Bot.Mode.FIGHT, level)]))
+					var f: Fighter = sim.fighters[0]
+					var now: String = _does(f)
+					seen[now] = int(seen.get(now, 0)) + int(now != was)
+					if now in ["dspecial", "plunge", "cleave"] and (f.x < sim.stage.floor_left or f.x > sim.stage.floor_right):
+						fail_test("%s beside the floor" % now)
+		gut.p([more, seen])
+	for who: String in FOUR:
 		assert_gt(int(seen.get(who, 0)), 0, who)
 
 
