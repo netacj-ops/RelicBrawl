@@ -44,3 +44,17 @@ func test_the_shaolin_on_his_staff_is_hit_up_there_and_not_at_the_staff() -> voi
 			assert_eq(h.size(), 7)
 			assert_lt(maxi(h[1], h[3]) + h[4], f.y - 35 * SUB, "frame %d" % t)
 			assert_gt(mini(h[1], h[3]) - h[4], f.y - 90 * SUB, "frame %d" % t)
+
+
+## Facing left it is the same body mirrored, and out of the taunt he has the column again.
+func test_it_turns_with_him_and_ends_with_the_taunt() -> void:
+	var f: Fighter = _taunting("monk", 64).fighters[0]
+	var right := f.hurtboxes()
+	f.facing = -1
+	var left := f.hurtboxes()
+	assert_eq(left.size(), right.size())
+	for i in left.size():
+		assert_eq([left[i][0] - f.x, left[i][2] - f.x, left[i][1]], [f.x - right[i][0], f.x - right[i][2], right[i][1]])
+	f.state = Fighter.State.IDLE
+	assert_eq(f.hurtboxes().size(), 3)
+	assert_eq(f.hurtboxes()[0][0], f.x)

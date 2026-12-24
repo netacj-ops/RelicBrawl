@@ -53,7 +53,7 @@ static func of_taunt(who: String) -> Boxes:
 	if not _kept.has(key):
 		_kept[key] = from_file(key)
 	var b: Boxes = _kept[key]
-	return b if b.errors.is_empty() else null
+	return b if b.has("taunt") else null
 
 
 static func from_file(who: String, dir: String = DIR) -> Boxes:
