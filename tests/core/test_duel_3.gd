@@ -8,7 +8,7 @@ func test_duels() -> void:
 		for stage: String in ["swamp", "colosseum"]:
 			for seat in 2:
 				for sd in 8:
-					for with: bool in [true]:
+					for with: bool in [false, true]:
 						_play(PackedStringArray(pair if seat == 0 else [pair[1], pair[0]]), stage, 1000 * sd + 11, with)
 	assert_true(true)
 
