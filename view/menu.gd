@@ -571,6 +571,7 @@ class Held extends Node:
 	var on: Callable
 	var _was := []  # [the pad, the direction] held last frame, or empty
 	var _for := 0
+	static var spent: InputEvent = null  # the stick's event that was a d-pad's press already: no screen steps by it again (MapScreen.side)
 	var _sticks := {}  # each pad's left stick, from its own motion events
 	var _aims := {}  # the way it last pointed: one push, one step
 
@@ -604,6 +605,7 @@ class Held extends Node:
 			return
 		var press: InputEventJoypadButton = _press(stick.device, aim)
 		if get_viewport().gui_get_focus_owner() != null:
+			spent = event
 			get_viewport().push_input(press)
 		else:
 			_unhandled_input(press)
