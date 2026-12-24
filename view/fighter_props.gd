@@ -20,7 +20,7 @@ const ARC_FROM := 9  # the answer's frame his club comes over the top
 const SHAPING := [0.6, 0.75, 0.9, 0.95]  # how much he shows, 3 frames each
 const STRIKES := 10  # the answer's frame his club lands: the sparks
 const PARTS := 21  # the answer's frame he begins to tear apart: the wisps leave him again
-const FINE := ["axe_flecks", "anc_wisps", "anc_sparks"]
+const FINE := ["axe_flecks", "anc_wisps", "anc_sparks", "anc_sparks"]  # the last is his twin's
 const NOD_AT := 30  # of the taunt
 const NOD_X := -44  # view px: he nods from behind the Warchief's shoulder, not from inside him
 ## While his thrown axe is out he shows one axe: the drawings that stand for his own then. The short ways between them (a turn, the
@@ -50,6 +50,7 @@ const HIT_STOP := 6  # the freeze of its hit
 const RING := "roll_ring"  # pressed out over the floor where the ball bounces; it stays there
 var front := Node2D.new()
 var back: FramePlayer  # the ancestor
+var _twin: FramePlayer  # the ancestor once more, turned round: the down smash is repeated on both sides
 var _arm: FramePlayer
 var _loose: FramePlayer  # the axe
 var _trail: FramePlayer  # the wind it leaves
@@ -64,6 +65,7 @@ var _wisp := 0  # frames his wisps have run
 var _in := 0  # frames the ancestor has been here
 var _out := 0  # frames left of his going
 var _clock := 0  # frames since his swing began: it runs on through a freeze, as his blow does
+var _twin_clock := 0
 var _seen := -1  # the sim frame last shown: a pause holds everything still
 var _turned := false  # the down smash's first blow landed: he repeats that one, on its side
 var mist := false  # true on the frame his ancestor comes or starts to go: main.gd has the effects lay mist at his feet
@@ -80,6 +82,7 @@ static func make(who: FramePlayer) -> FighterProps:
 
 func _init(warrior: String) -> void:
 	back = FramePlayer.new(warrior)
+	_twin = FramePlayer.new(warrior)
 	_arm = FramePlayer.new(warrior)
 	_loose = FramePlayer.new(warrior)
 	_trail = FramePlayer.new(warrior)
@@ -92,6 +95,7 @@ func _init(warrior: String) -> void:
 		_roll.append(FramePlayer.new(warrior))
 		add_child(_roll[-1])
 	add_child(_arc)
+	add_child(_twin)
 	add_child(back)
 	add_child(_trail)  # behind every fighter: it hides nobody
 	for k in FINE.size():
@@ -109,12 +113,12 @@ func _init(warrior: String) -> void:
 
 
 func hide_all() -> void:
-	for n: Node2D in [back, _arc, _arm, _loose, _trail, _bird, _claws, _ring] + _roll + _fine:
+	for n: Node2D in [back, _twin, _arc, _arm, _loose, _trail, _bird, _claws, _ring] + _roll + _fine:
 		n.visible = false
 
 
 func set_light(light: Dictionary) -> void:
-	for n: FramePlayer in [back, _arm, _loose]:
+	for n: FramePlayer in [back, _twin, _arm, _loose]:
 		n.set_light(light)
 	for n: FramePlayer in [_arc, _trail, _bird, _claws, _ring] + _roll + _fine:  # no body of this world: the stage's light passes through it
 		n.set_light({})
@@ -204,6 +208,7 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 				from = 8
 				way = -way
 		_clock = _clock + steps if f.state_frame > from else 0
+		_twin_clock = _twin_clock + steps if f.state_frame > int(REPEATS.dsmash[1]) else 0  # it strikes with the areas, whichever blow landed
 		t = _clock
 	elif anim == "answer":
 		drawn = "anc_answer"
@@ -231,7 +236,10 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 			_wisp = f.state_frame - PARTS if f.state_frame >= PARTS else _wisp
 			_spark(FINE[2], f.state_frame - STRIKES, back.position, way)
 		elif SMACKS.has(drawn):
-			_spark("anc_glint", t - SMACKS[drawn][0], back.position + Vector2(SMACKS[drawn][1].x * way, SMACKS[drawn][1].y), way)
+			_smack(2, drawn, t, way)
+			if drawn == "anc_dsmash":
+				_put(_twin, drawn, _twin_clock, back.position, -way, shows)
+				_smack(3, drawn, _twin_clock, -way)
 		_wisps()
 	elif _out > 0:  # he stays where he was as he goes
 		mist = _in > 0
@@ -241,11 +249,18 @@ func _ancestor(f: Fighter, at: Vector2, anim: String, steps: int) -> void:
 		_in = 0
 		back.modulate.a = FADE_IN[3] * ceilf(_out / 2.5) / 4.0
 		back.visible = _out > 0
+		_twin.modulate.a = back.modulate.a
+		_twin.visible = back.visible and back.shown[0] == "anc_dsmash"
 
 
-func _spark(anim: String, t: int, at: Vector2, way: int) -> void:
+func _spark(anim: String, t: int, at: Vector2, way: int, n := 2) -> void:
 	if t >= 0 and t < int(back.anims[anim].len):
-		_put(_fine[2], anim, t, at, way)
+		_put(_fine[n], anim, t, at, way)
+
+
+## Where the club of a smaller ancestor strikes; `n` is the player of FINE it is drawn with.
+func _smack(n: int, drawn: String, t: int, way: int) -> void:
+	_spark("anc_glint", t - SMACKS[drawn][0], back.position + Vector2(SMACKS[drawn][1].x * way, SMACKS[drawn][1].y), way, n)
 
 
 ## Round the ancestor shown last, fewer round a smaller one.
