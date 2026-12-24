@@ -70,9 +70,10 @@ func test_a_tilt_that_lands_has_a_second_end() -> void:
 			assert_eq(second, how == "hit", "%s, %s" % [t[0], how])
 
 
-## The neutral air strikes in the round its staff is drawn turning in: who is over his head is hit by all three blows, who is past the ring is not.
+## The neutral air strikes in the round its staff is drawn turning in: who is beside him takes all three blows, who is
+## over his head is hit once (it lifts him off while the Shaolin falls on), who is past the ring is not.
 func test_the_neutral_air_is_round() -> void:
-	for at: Array in [[0, -32, 3], [48, 0, 0], [-48, 0, 0]]:
+	for at: Array in [[12, 0, 3], [0, -32, 1], [48, 0, 0], [-48, 0, 0]]:
 		var sim := _sim(200, 200 + int(at[0]))
 		for i in 2:
 			var f: Fighter = sim.fighters[i]

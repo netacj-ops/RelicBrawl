@@ -25,9 +25,9 @@ func test_the_table() -> void:
 			assert_eq(mv.armour_kb, int(TABLE[who].get(move, 0)), "%s %s" % [who, move])
 			if mv.armour_kb == 0:
 				continue
-			var first: int = mv.hitboxes[0].from
+			var first: int = mv.hitboxes[0].first
 			for h in mv.hitboxes:
-				first = mini(first, h.from)
+				first = mini(first, h.first)
 			assert_between(mv.armour_from, mv.charge + 1 if mv.kind == Moves.Kind.SMASH else 1, first - 1, "%s %s: not while he charges, and before it strikes" % [who, move])
 			assert_between(mv.armour_to, first, mv.len - 1, "%s %s: until it has struck" % [who, move])
 
