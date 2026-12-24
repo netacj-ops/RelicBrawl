@@ -296,7 +296,8 @@ func test_his_body_goes_up_with_him_and_comes_down() -> void:
 		if _doing(me) == "dspecial" and me.state_frame >= 20 and me.state_frame <= 57:
 			assert_between((sim.stage.floor_y - low) / SUB, 34, 46, "frame %d" % me.state_frame)
 	assert_eq(me.state, S.IDLE)
-	assert_eq(me.hurtboxes().size(), 3, "his column again")
+	var feet: int = me.hurtboxes().map(func(h: PackedInt32Array) -> int: return maxi(h[1], h[3]) + h[4]).max()
+	assert_between((sim.stage.floor_y - feet) / SUB, -1, 6, "he stands on the floor again")
 
 
 func test_the_balls_hurt_one_who_stands_there_a_little_each() -> void:

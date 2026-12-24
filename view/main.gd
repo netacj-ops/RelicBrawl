@@ -1856,6 +1856,9 @@ func _anim(i: int, f: Fighter) -> Array:
 	_jumps[i] = f.jumps_left
 	if f.state != _states[i].x:
 		_states[i] = Vector2i(f.state, _states[i].x)
+		if f.state == S.LANDING and f.came >= 0:  # begun and landed in one step: the move itself was never on show
+			_states[i].y = S.AIR_ATTACK if f.came < Moves.NAMES.size() else S.SPECIAL
+			_aerial[i] = f._moves.names[f.came]
 	if f.state != S.AIR:
 		_air_anim[i] = ""
 	var swing: int = finisher.swing(i, sim)
