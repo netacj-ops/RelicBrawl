@@ -309,6 +309,7 @@
   "shade": 0.2,
   "contact": 0.45
  },
+ "mood": {"dir": [0.6, -0.8], "key": "#dcfaf4", "ambient": "#89b2b3", "exposure": 0.76, "shadow": "#1c3a40", "shade": 0.5, "cast": {"lean": -0.35, "alpha": 0.6, "contact": 0.73}, "haze": ["#bfe6e4", 0.14], "edges": 0.4, "front": 0.36},
  "wide": {
   "art_px_each_side": 0,
   "art_px_top": 96

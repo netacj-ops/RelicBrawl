@@ -22,9 +22,9 @@ const VALUE_X := 264.0  # where a line's value starts
 const PLUS_X := 608.0
 const PAGES: Array[Array] = [["player", "device", "jump", "attack", "smash", "shield", "special", "grab", "taunt"],
 	["left", "right", "up", "down", "mod", "tap_jump", "light_attack", "right_stick"],
-	["whose", "rumble", "music", "effects", "birds", "finisher", "full", "reset", "delete"]]
+	["whose", "rumble", "music", "effects", "birds", "light", "finisher", "full", "reset", "delete"]]
 const LABELS := {"player": "Player", "device": "Device", "tap_jump": "Tap jump", "light_attack": "Light attack",
-	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects", "birds": "Birds",
+	"right_stick": "Right stick", "whose": "Controls of", "rumble": "Rumble", "music": "Music", "effects": "Effects", "birds": "Birds", "light": "Lighting",
 	"finisher": "Finishing blows"}
 const PROMPTS := {"keys": "Press a key or mouse button for %s (Esc cancels)",
 	"pad": "Press a pad button or trigger for %s (Back cancels)"}
@@ -47,7 +47,7 @@ var _seats_own := false  # the seat's set is shown though his name has one
 
 func _init() -> void:
 	super("CONTROLS", "montsaintmichel", "knight")
-	pitch = 44.0
+	pitch = 40.0  # ten lines on the last page since the lighting has one
 	pages.clear()
 	for ids: Array in PAGES:
 		pages.append(lines.size())
@@ -114,6 +114,9 @@ func _choices(id: String) -> Array:
 		"birds":
 			BirdView.load_file()
 			return [["On", "Off"], int(not BirdView.on)]  # the birds over the maps, a picture only: each player's own
+		"light":
+			Lighting.load_file()
+			return [["Full", "Simple", "Off"], Lighting.FULL - Lighting.mode]  # a picture only: each player's own
 		"finisher":
 			Finisher.load_saved()
 			return [["On", "Off"], int(not Finisher.on)]
@@ -144,6 +147,9 @@ func _step(id: String, d: int) -> void:
 			_switch_rumble(to == 0)
 		"birds":
 			BirdView.set_on(to == 0)
+			_show()
+		"light":
+			Lighting.set_mode(Lighting.FULL - to)
 			_show()
 		"finisher":
 			Finisher.set_on(to == 0)
