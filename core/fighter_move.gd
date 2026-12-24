@@ -180,7 +180,7 @@ func _stand() -> void:
 		vx = 0
 	elif fwd > 0:
 		_become(State.WALK)
-		_drive(_sx * _t.walk_speed / 127, _walk_accel(), _t.traction)
+		_drive(_sx * _pace(_t.walk_speed) / 127, _walk_accel(), _t.traction)
 	else:
 		if state != State.TEETER:
 			_become(State.IDLE)
@@ -206,7 +206,7 @@ func _turn() -> void:
 		_enter(State.IDLE)
 		_stand()
 	else:
-		_drive(_sx * _t.walk_speed / 127, _walk_accel() * 3 / 10, _t.traction)
+		_drive(_sx * _pace(_t.walk_speed) / 127, _walk_accel() * 3 / 10, _t.traction)
 
 
 ## A dash stands still on its first frame, unless it comes out of a landing (MVP §4.7.3).
@@ -251,7 +251,7 @@ func _dash_speed() -> void:
 	if state_frame == 0:
 		vx = 0
 	elif state_frame <= DASH_KEEP:
-		vx = facing * _t.dash_speed  # whatever the stick
+		vx = facing * _pace(_t.dash_speed)  # whatever the stick
 	else:
 		_run_drive()
 	vx = clampi(vx, -GROUND_SPEED_MAX, GROUND_SPEED_MAX)
@@ -280,7 +280,7 @@ func _run() -> void:
 
 func _run_drive() -> void:
 	var push: int = maxi(_sx * facing, 0)
-	_drive(facing * _t.run_speed * push / 127, _t.run_accel_base + _t.run_accel_add * push / 127, _t.traction)
+	_drive(facing * _pace(_t.run_speed) * push / 127, _t.run_accel_base + _t.run_accel_add * push / 127, _t.traction)
 	vx = clampi(vx, -GROUND_SPEED_MAX, GROUND_SPEED_MAX)
 
 

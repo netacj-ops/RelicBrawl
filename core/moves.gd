@@ -41,6 +41,8 @@ var has_specials := false  # a value, not a call: every fighter asks it several 
 var has_windows := false   # some move of his has a "low", "safe" or "no_body" window
 var has_close_in := false
 var taunt := 0  # the taunt's frames; 0 = none
+var cools := false  # some special of his has a cooldown
+var sun := -1  # the special that sets off the full bar of a fighter who gathers the sun's power (Move.sun); -1 = he gathers none
 var ledge_attack := -1  # LEDGE_ATTACK's id; -1 = none
 var grab_id := NAMES.size()  # the pummel's stale id; throw k's (Fighter.grab_kind in THROW) is grab_id + 1 + k
 var grab := Grab.new()  # the grab, pummel and throws: the file's "grab" section, else Ultimate's sword-fighter defaults
@@ -68,6 +70,7 @@ class Move:
 	var move_aim: Array[int] = []  # -1 = every aim
 	var move_in: Array[int] = []  # 0 = only on the ground, 1 = only in the air, -1 = both
 	var steer: Array[int] = []  # the speed a full stick adds to vx, either way
+	var steer_y: Array[int] = []  # and to vy
 	var aim_frame := -1          # the stick is read once on this frame, into Fighter.aim; -1 = never
 	var rehit := PackedInt32Array()  # on these frames it may hit everyone again
 	var ticks := false           # it has an aim_frame or a rehit: Fighter._move_tick() has something to do
@@ -161,6 +164,11 @@ class Move:
 	var slam := PackedInt32Array()      # and how he is launched there, as a throw's row: [0, 0, damage, angle, bkb, kbg]
 	var slam_lag := 0                   # both freeze this long, if he is on a floor
 	var stone_to := -1           # the carry is the Stepping Stone (Sim._stone): the boot lifts him until this frame
+	var sun := -1                # specials: held, it fills his bar (Fighter.sun_bar); with the bar full the press starts this one instead
+	var cooldown := 0            # specials: frames after its end before he has it again, or another one with a cooldown (Fighter.cooling)
+	var stands := false          # a shot that stays where it rose: its first frame is 0, and when it is over he has nothing to catch
+	var balls: Array[PackedInt32Array] = []  # a shot of balls in one straight throw each: [the frame it leaves, x, y px, vx, vy sub-px a
+								 # frame]. Its first hitbox is a ball in flight, its second the burst (Sim._throw_balls)
 	var delay_at := -1           # a smash waits here while Attack is held, `delay_max` frames at most
 	var delay_max := 0
 	var close_in := NONE  # (from, to): he and a fighter in front stop at Sim.PUSH_CLOSE, not chest to chest; none
@@ -281,7 +289,7 @@ static func from_dict(data: Dictionary) -> Moves:
 		else:
 			found.append(_read_move(id, specials[m.names[id]], m.errors, m.names))
 	for mv in found:
-		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst] + mv.branch if mv != null else []):
+		for to: int in ([mv.next, mv.air, mv.edge, mv.seize_go, mv.on_land, mv.on_hit, mv.on_block, mv.answer, mv.full, mv.spent, mv.shot, mv.burst, mv.sun] + mv.branch if mv != null else []):
 			if to >= 0 and to < found.size() and found[to] == null:
 				m.errors.append("%s goes on to \"%s\", which he does not have." % [mv.name, m.names[to]])
 	if data.has("grab"):
@@ -290,6 +298,10 @@ static func from_dict(data: Dictionary) -> Moves:
 		m.list = found
 		m.has_specials = found.size() > NAMES.size()
 		m.ledge_attack = m.names.find(LEDGE_ATTACK)
+		for mv in found:
+			if mv != null and mv.sun >= 0:
+				m.sun = mv.sun
+			m.cools = m.cools or (mv != null and mv.cooldown > 0)
 		m.has_windows = found.any(func(mv: Move) -> bool: return mv != null and (mv.low != NONE or mv.safe != NONE or mv.no_body != NONE))
 		m.has_close_in = found.any(func(mv: Move) -> bool: return mv != null and mv.close_in != NONE)
 	return m
@@ -344,7 +356,10 @@ static func _read_grab(g: Grab, v: Variant, errors: PackedStringArray) -> void:
 		var length: int = _num(w, "len", 2, 120, at, errors)
 		g.throws[k] = PackedInt32Array([_num(w, "release", 0, length - 1, at, errors), length,
 			_num(w, "damage", 0, 400, at, errors), _num(w, "angle", 0, 361, at, errors), _num(w, "bkb", 0, 300, at, errors),
-			_num(w, "kbg", 0, 300, at, errors)])
+			_num(w, "kbg", 0, 300, at, errors), -1, 0, int(w.get("turn", false) == true)])
+		if typeof(w.get("step")) == TYPE_DICTIONARY:
+			g.throws[k][6] = _num(w["step"], "at", 1, length - 1, at + ", step", errors)
+			g.throws[k][7] = _num(w["step"], "x", -40, 40, at + ", step", errors)
 
 
 ## More ids than the stale queue's 6 bits hold would silently mix up staling: refuse them. `count`: his moves and
@@ -525,12 +540,21 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 			errors.append("%s: \"hold\" is not written as { ... }." % at)
 		else:
 			mv.hold_at = _num(d["hold"], "at", 0, mv.len - 2, at + ", hold", errors)
-			mv.hold_max = _num(d["hold"], "max", 1, 600, at + ", hold", errors)
+			mv.hold_max = _num(d["hold"], "max", 1, 1600, at + ", hold", errors)
 			mv.hold_place = _read_place(d["hold"], at + ", hold", errors)
 			var on: int = mv.hold_at  # it would go on, or come again, for the whole hold
 			if (mv.movement.any(func(m: Vector3i) -> bool: return on >= m.x and on <= m.y) or (on >= mv.safe.x and on <= mv.safe.y)
 					or on in mv.rehit or on == mv.aim_frame or mv.hitboxes.any(func(h: Hitbox) -> bool: return on >= h.first and on <= h.last)):
 				errors.append("%s: it moves, hits, aims or is safe on the frame it is held on (%d)." % [at, on])
+	if d.has("sun"):
+		mv.sun = _special_id(d, "sun", at, errors, all)
+		if mv.hold_at < 0:
+			errors.append("%s: \"sun\" needs a \"hold\"." % at)
+	if d.has("cooldown"):
+		mv.cooldown = _num(d, "cooldown", 1, 600, at, errors)
+	mv.stands = d.get("stands", false) == true
+	if d.has("balls"):
+		_read_balls(mv, d["balls"], at, errors)
 	if d.has("whirl"):
 		if typeof(d["whirl"]) != TYPE_DICTIONARY or mv.hold_at < 0:
 			errors.append("%s: \"whirl\" is written as { ... } and needs a \"hold\"." % at)
@@ -563,6 +587,20 @@ static func _read_special(mv: Move, d: Dictionary, at: String, errors: PackedStr
 	for pair: Array in [["next_attack", "next"], ["helpless_drift", "helpless"]]:
 		if d.has(pair[0]) and not d.has(pair[1]):
 			errors.append("%s: \"%s\" needs \"%s\"." % [at, pair[0], pair[1]])
+
+
+## "balls": a list of [frame, x, y, vx, vy], in the order they leave. Sim keeps the frame each burst on in 6 bits.
+static func _read_balls(mv: Move, list: Variant, at: String, errors: PackedStringArray) -> void:
+	if typeof(list) != TYPE_ARRAY or list.is_empty() or list.size() > 8 or mv.len > 63 or not mv.stands or mv.hitboxes.size() != 2:
+		errors.append("%s: \"balls\" are 1 to 8 rows in a shot that \"stands\", 63 frames at most, with two hitboxes: the ball and its burst." % at)
+		return
+	for row: Variant in list:
+		if typeof(row) != TYPE_ARRAY or row.size() != 5 or not row.all(Tuning._whole):
+			errors.append("%s: a ball is [frame, x, y, vx, vy], whole numbers." % at)
+			return
+		mv.balls.append(PackedInt32Array(row))
+		if mv.balls.size() > 1 and mv.balls[-1][0] <= mv.balls[-2][0]:
+			errors.append("%s: the balls must be in the order they leave." % at)
 
 
 ## The parts a special may have: branches, a counter, a thrown weapon, a throw of himself, a climb.
@@ -842,6 +880,9 @@ static func _read_movement(mv: Move, v: Variant, errors: PackedStringArray) -> v
 		mv.move_aim.append(_read_aim(v[i], at, errors))
 		mv.move_in.append(_read_place(v[i], at, errors))
 		mv.steer.append(_num(v[i], "steer", 0, 4000, at, errors) if v[i].has("steer") else 0)
+		mv.steer_y.append(_num(v[i], "steer_y", 0, 4000, at, errors) if v[i].has("steer_y") else 0)
+		if v[i].has("steer_y") and not v[i].has("vy"):
+			errors.append("%s: \"steer_y\" is for an entry with a \"vy\"." % at)
 		if mv.kind != Kind.SPECIAL and (v[i].has("steer") or v[i].has("in") or v[i].has("aim")):
 			errors.append("%s: only a special's movement has \"steer\", \"in\" or \"aim\"." % at)
 		mv.along.append(_num(v[i], "along", 1, 4000, at, errors) if v[i].has("along") else 0)

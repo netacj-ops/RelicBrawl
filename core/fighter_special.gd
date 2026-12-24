@@ -37,8 +37,14 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 	if mv != null and mv.spent >= 0 and charges == 0:
 		id = mv.spent
 		mv = _moves.get_move(id)
+	if mv != null and mv.sun >= 0 and sleeve_blow != 0:
+		if powered():
+			mv = null  # there is nothing to gather while it is on
+		elif sleeve_blow >= SUN_FULL:
+			id = mv.sun
+			mv = _moves.get_move(id)
 	_use(InputFrame.SPECIAL)  # used up even when he has none to give: it must not come out as another once the stick moves
-	if mv == null or (mv.shot >= 0 and shot != 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
+	if mv == null or (mv.shot >= 0 and _shot_out()) or (mv.cooldown > 0 and sleeve > 0) or (ground < 0 and mv.air_once and (air_used >> (id - Moves.NAMES.size())) & 1 != 0):
 		return false
 	if _sx * facing <= -TURN_STICK:
 		facing = -facing  # the turnaround special; a side special goes the stick's way
@@ -48,6 +54,14 @@ func _special_press(only_up: bool = false, side_too: bool = false) -> bool:
 		_spend_y()
 	_start_special(id)
 	return true
+
+
+## His thrown weapon is out or not back yet. One that stands where it rose is out only as long as it can strike.
+func _shot_out() -> bool:
+	if shot == 0:
+		return false
+	var mv: Moves.Move = _moves.get_move(shot)
+	return not mv.stands or mv.hitboxes.any(func(h: Moves.Hitbox) -> bool: return shot_age <= h.last)
 
 
 func _start_special(id: int) -> void:
@@ -63,6 +77,10 @@ func _start_special(id: int) -> void:
 	lifts = 0
 	if _moves.get_move(id).branch[Moves.Branch.SHIELD] >= 0 or _moves.get_move(id).whirl_to >= 0:
 		_use(InputFrame.SHIELD)  # one held from before is no press to stop his run
+	if _moves.get_move(id).cooldown > 0:
+		sleeve = _moves.get_move(id).iasa + _moves.get_move(id).cooldown
+	if id == _moves.sun:
+		sleeve_blow = -SUN_POWER
 	fast_fall = 0
 	delay = 0
 	vy = mini(vy, _t.fall_max)
@@ -103,9 +121,11 @@ func _special(stage: Stage) -> void:
 			_enter(State.AIR)
 			_air()
 		return
-	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max:
+	if mv.hold_at >= 0 and state_frame == mv.hold_at + 1 and mv.hold_place != int(ground >= 0) and InputFrame.held(_input, InputFrame.SPECIAL) and charge < mv.hold_max and (mv.sun < 0 or sleeve_blow < SUN_FULL):
 		state_frame = mv.hold_at
 		charge += 1
+		if mv.sun >= 0:
+			sleeve_blow += 1
 	elif whirling():
 		_whirl(mv)
 	if mv.next >= 0 and state_frame >= (mv.next_from if hit_mask != 0 else mv.next_from_whiff) and (_use(InputFrame.SPECIAL)
@@ -133,6 +153,11 @@ func _special(stage: Stage) -> void:
 		shot_left = mv.shot_life + charge
 		shot_mask = 0
 		var thrown: Moves.Move = _moves.get_move(shot)
+		if thrown.stands:
+			shot_age = -1  # the Sim makes it 0 on this step
+			shot_left += 1
+			hook_x = 0  # balls thrown, and the frames they burst on (Sim._throw_balls)
+			hook_y = 0
 		if thrown.burst >= 0:  # its speed goes in hook_x and hook_y, which only the Stepping Stone uses besides
 			var to: Vector2i = _throw_way(thrown.throws)
 			hook_x = facing * to.x
@@ -342,7 +367,7 @@ func _special_path(mv: Moves.Move) -> void:
 				delay = 1
 				air_used |= SLOWED
 		if ground < 0:
-			vy = mv.rise[k].x + mv.fuller[k].y * charge / maxi(mv.hold_max, 1)
+			vy = mv.rise[k].x + mv.fuller[k].y * charge / maxi(mv.hold_max, 1) + _left_y() * mv.steer_y[k] / 127
 			boost = 0
 			_set_vy = true
 		return
@@ -350,7 +375,7 @@ func _special_path(mv: Moves.Move) -> void:
 		vx = _approach(vx, 0, _t.traction)
 	elif mv.drift > 0:
 		var x: int = _left_x()
-		_drive(x * _t.air_speed / 127 * mv.drift / 100, (_t.air_accel_base + _t.air_accel_add * absi(x) / 127) * mv.drift / 100,
+		_drive(x * _pace(_t.air_speed) / 127 * mv.drift / 100, (_t.air_accel_base + _t.air_accel_add * absi(x) / 127) * mv.drift / 100,
 			_t.air_friction if kb_speed == 0 else 0)
 	elif kb_speed == 0:
 		vx = _approach(vx, 0, _t.air_friction)

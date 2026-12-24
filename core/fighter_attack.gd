@@ -199,6 +199,6 @@ func _take_off(full: bool) -> void:
 	vy = -_t.short_hop
 	boost = _t.boost_frames if full else 0
 	short_hop = 0 if full else 1
-	vx = clampi(vx * _t.jump_speed_x_mul / 100 + _left_x() * _t.jump_speed_x / 127, -_t.jump_speed_x_max, _t.jump_speed_x_max)
+	vx = _pace(clampi(vx * _t.jump_speed_x_mul / 100 + _left_x() * _t.jump_speed_x / 127, -_t.jump_speed_x_max, _t.jump_speed_x_max))
 	ground = -1
 	_enter(State.AIR)

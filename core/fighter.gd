@@ -278,6 +278,10 @@ const STUCK_SAFE := 8        # intangible as he hops out
 const ECHO_LAG := 8          # the ancestor's blow lands this long after the smash's: both freeze until it does
 const CHARGES := 5           # whirls a life (Moves.Move.whirl_to)
 const SLEEVE_FRAMES := 600   # what is in his sleeve is his this long, if no blow knocks him off his feet
+const SUN_FULL := 1560       # 26 s of holding fill the bar of the sun's power, in as many goes as he likes (Moves.Move.sun),
+const SUN_POWER := 420       # and it lasts 7 s: his blows launch twice as hard (Combat.SUN_LAUNCH), blows hurt him twice and
+							 # move him not at all, no throw either (Sim._hurt, Sim._launch),
+const SUN_PACE := 50         # and he walks, runs and drifts at this % of his speed; his attacks are as fast as ever
 const SHOT_REST := 24        # a spent axe is back in his hand after this long
 const LINE_INSIDE := 20 * SUB  # over the edge he ends standing this far in
 
@@ -329,8 +333,9 @@ var shot_left := 0     # frames it still flies; below 0 it is stuck or spent, an
 var shot_mask := 0     # as hit_mask
 var charges := CHARGES # whirls he has left in this life: one goes as a whirl starts
 var lifts := 0         # presses that have lifted him in this whirl; in a move with "turns" the frames of his turn left
-var sleeve := 0        # frames he still keeps the thrown weapon he took (Moves.Move.pockets); its blow is in
-var sleeve_blow := 0   # here, tenths of a %, until he takes another: `caught` is for the answers given at once
+var sleeve := 0        # frames until his cooldown is over (Moves.Move.cooldown), or: he still keeps the thrown weapon he took (Moves.Move.pockets); its blow is in
+var sleeve_blow := 0   # here, tenths of a %, until he takes another: `caught` is for the answers given at once. For one who gathers
+					   # the sun's power (Moves.sun) his bar stands here instead: frames gathered, below 0 the frames of power left
 var hitlag := 0        # frozen frames left
 var stun := 0          # hitstun or shieldstun left; DIZZY: tenths of a frame; lying: the down timer
 var kb_speed := 0      # launch speed along kb_angle
@@ -393,7 +398,7 @@ const FIELDS: Array[StringName] = [&"x", &"y", &"vx", &"vy", &"state", &"state_f
 
 # Settings, not state: the Sim sets both before spawn(). A Fighter made by hand gets the defaults and no moves.
 var _t: Tuning
-var _taunt_body: Boxes  # his body in each drawing of his taunt; null: the column
+var _taunt_body: Boxes  # his body in each drawing of his taunt, and of a special he is not at his place in (the Medjay floats); null: the column
 var _moves: Moves
 
 # Scratch, written first in every step (MVP §4.6 step 0): where the step began, for the hitboxes' sweep (MVP §5),
@@ -401,6 +406,7 @@ var _moves: Moves
 var _x0 := 0
 var _y0 := 0
 var _f0 := 0
+var _sun0 := 0  # his sun bar then (the Sim's "sun_full" and "sun_end")
 var _move0 := -1
 var _facing0 := 1
 var _ground0 := -1
@@ -612,6 +618,26 @@ func attacking() -> bool:
 	return state == State.ATTACK or state == State.AIR_ATTACK or state == State.SPECIAL
 
 
+## The sun's power is on.
+func powered() -> bool:
+	return _moves.sun >= 0 and sleeve_blow < 0
+
+
+## How full his bar is, 0 to SUN_FULL; the power left while it is on, 0 to SUN_POWER. For the view, with powered().
+func sun_bar() -> int:
+	return absi(sleeve_blow) if _moves.sun >= 0 else 0
+
+
+## Frames until a special with a cooldown is his again.
+func cooling() -> int:
+	return sleeve if _moves.cools else 0
+
+
+## A speed of his own steps or drift: the sun's power makes him slow.
+func _pace(speed: int) -> int:
+	return speed * SUN_PACE / 100 if powered() else speed
+
+
 ## In a move that clanks (on the ground) and whose armour counts.
 func clanks() -> bool:
 	return state == State.ATTACK or state == State.SPECIAL
@@ -661,8 +687,11 @@ func charging() -> bool:
 ## Body, legs and head as [ax, ay, bx, by, r, part, status], sub-pixels, world space. part 0 body, 1 legs,
 ## 2 head; status 0 normal, 1 invincible, 2 intangible. The posture follows the state (MVP §5).
 func hurtboxes() -> Array[PackedInt32Array]:
-	if state == State.TAUNT and _taunt_body != null:  # where he is drawn: the Shaolin is up on his staff
-		var rows := _taunt_body.hurt_rows("taunt", _taunt_body.cell("taunt", state_frame), x, y, facing)
+	var drawn: String = ""
+	if _taunt_body != null and (state == State.TAUNT or state == State.SPECIAL):
+		drawn = "taunt" if state == State.TAUNT else _moves.names[move]
+	if drawn != "" and _taunt_body.has(drawn):  # where he is drawn: the Shaolin is up on his staff
+		var rows := _taunt_body.hurt_rows(drawn, _taunt_body.cell(drawn, state_frame), x, y, facing)
 		for i in rows.size():
 			var row: PackedInt32Array = rows[i]
 			row.append(2 if intangible() else (1 if invincible() else 0))

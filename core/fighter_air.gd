@@ -88,7 +88,7 @@ func _air() -> void:
 	elif jumps_left > 0 and (_use(InputFrame.JUMP) or _stick_jump()):
 		jumps_left -= 1
 		vy = -_t.air_jump
-		vx = _left_x() * _t.air_speed * _t.air_jump_x / 12700  # it never turns the fighter
+		vx = _left_x() * _pace(_t.air_speed) * _t.air_jump_x / 12700  # it never turns the fighter
 		fast_fall = 0
 		boost = 0
 		short_hop = 0
@@ -101,7 +101,7 @@ func _air() -> void:
 ## Air drift; air friction does not slow a fighter the launch still carries (MVP §4.3).
 func _drift(percent := 100) -> void:
 	var x: int = _left_x()
-	_drive(x * _t.air_speed / 127 * percent / 100, _t.air_accel_base + _t.air_accel_add * absi(x) / 127, _t.air_friction if kb_speed == 0 else 0)
+	_drive(x * _pace(_t.air_speed) / 127 * percent / 100, _t.air_accel_base + _t.air_accel_add * absi(x) / 127, _t.air_friction if kb_speed == 0 else 0)
 	vx = clampi(vx, -AIR_SPEED_MAX, AIR_SPEED_MAX)
 
 
