@@ -9,7 +9,7 @@ const PATH := "res://content/tuning.json"
 const KEYS: Array[StringName] = [
 	&"walk_speed", &"walk_accel_base", &"walk_accel_add", &"dash_speed", &"run_speed", &"run_accel_base",
 	&"run_accel_add", &"traction", &"dash_frames", &"turn_frames", &"run_turn_brake", &"skid_act_frame",
-	&"skid_dash_frame", &"teeter_stick",
+	&"skid_dash_frame", &"dash_first", &"stop_brake", &"teeter_stick",
 	&"jumpsquat_frames", &"short_hop", &"full_hop_boost", &"boost_frames", &"full_hop_rise", &"air_jump", &"air_jumps",
 	&"landing_frames", &"heavy_landing_frames", &"heavy_landing_after", &"jump_speed_x", &"jump_speed_x_mul",
 	&"jump_speed_x_max", &"air_jump_x",
@@ -58,6 +58,8 @@ var turn_frames: int = 4  # the owner's pick (MVP §1.3); Ultimate's sword turns
 var run_turn_brake: int = 200
 var skid_act_frame: int = 3
 var skid_dash_frame: int = 6
+var dash_first: int = 0  # percent of the dash speed on the step a dash starts: 0 = he stands still on it
+var stop_brake: int = 100  # percent of the traction, once the stick is let go: the skid and standing still
 var teeter_stick: int = 95
 # Jump
 var jumpsquat_frames: int = 3

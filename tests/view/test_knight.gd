@@ -95,6 +95,18 @@ func test_the_steps_between_his_stand_and_his_walk() -> void:
 	assert_eq(got, ["idle", "walk_start", "walk_start", "walk", "walk_stop", "idle", "walk_start", "crouch", "idle"])
 
 
+## A short dash let go: he brakes in the drawings of a stop, he does not slide in his stand.
+func test_a_short_dash_ends_in_a_stop() -> void:
+	var game := _game(["knight", "knight"])
+	var f: Fighter = game.sim.fighters[0]
+	var got: Array = []
+	for s: Array in [[S.DASH, 9], [S.IDLE, 0], [S.IDLE, 8], [S.IDLE, 9]]:
+		f.state = s[0]
+		f.state_frame = s[1]
+		got.append(game._anim(0, f)[0])
+	assert_eq(got, ["dash", "dash_stop", "dash_stop", "idle"])
+
+
 func test_his_down_air_still_spikes() -> void:
 	var spikes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json")).moves.dair.hitboxes.filter(func(h: Dictionary) -> bool: return int(h.angle) == 270)
 	assert_eq([spikes.size(), int(spikes[0].from), int(spikes[0].to)], [1, 18, 19])

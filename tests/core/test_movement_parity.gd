@@ -226,6 +226,20 @@ func test_a_dash_out_of_a_landing_skips_five_frames() -> void:
 	assert_eq(f.state, S.RUN, "5 frames later")
 
 
+## dash_first and stop_brake (the Knight has them): he moves on the step of the press, and slides half as long.
+func test_a_dash_that_starts_at_once_and_a_stop_with_twice_the_grip() -> void:
+	sim.tuning.dash_first = 60
+	sim.tuning.stop_brake = 200
+	_hold(_in(0, 127))
+	assert_eq([f.state, f.vx], [S.DASH, 622])
+	_hold(_in(0, 127), 14)
+	assert_eq([f.state, f.vx], [S.RUN, 943])
+	_hold(N, 8)
+	assert_eq([f.state, f.vx], [S.SKID, 63])
+	_hold(N)
+	assert_eq([f.state, f.vx], [S.IDLE, 0])
+
+
 ## A dash flick waits DASH_BUFFER (6) frames, 7 if the stick is still past 108 on its second frame, and holding
 ## keeps it no longer (Ultimate's dash buffer, MVP §4.5). Each flick here comes k steps before a long landing ends.
 func test_a_dash_flick_waits_6_frames_7_when_held() -> void:
