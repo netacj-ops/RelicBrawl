@@ -796,7 +796,7 @@ func test_regrabs_wait_longer_and_their_getups_decay() -> void:
 	var waits: Array[int] = []
 	for n in range(1, 8):
 		waits.append(Fighter.ledge_wait(n))
-	assert_eq(waits, [19, 19, 20, 22, 23, 25, 25] as Array[int])
+	assert_eq(waits, [12, 12, 13, 15, 16, 18, 18] as Array[int])
 	var climbs: Array[int] = []
 	for n in range(1, 6):
 		climbs.append(Fighter.getup_decay(33, n))
@@ -809,9 +809,9 @@ func test_regrabs_wait_longer_and_their_getups_decay() -> void:
 	_hold(_in(0, -127))
 	_hold(_in(J))
 	assert_true(_wait_for(S.LEDGE_HANG, 120), "grab 3")
-	_hold(N, 18)
+	_hold(N, 11)
 	_hold(_in(0, 127))
-	assert_eq(f.state, S.LEDGE_HANG, "the 3rd grab's options open on its state_frame 20")
+	assert_eq(f.state, S.LEDGE_HANG, "the 3rd grab's options open on its state_frame 13")
 	_hold(N)
 	_hold(_in(0, 127))
 	assert_eq(f.state, S.LEDGE_CLIMB)
