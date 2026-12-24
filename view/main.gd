@@ -115,6 +115,7 @@ var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
 var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
+var decisive := Decisive.new()  # the rare last knockout into the screen (view/decisive.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
 var birds := BirdView.new()
 var camera := FightCamera.new()
@@ -238,6 +239,7 @@ func _process(_delta: float) -> void:
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
 		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null and Packs.waits == ""  # these screens are opaque: the fight under them is not drawn (play audit #5)
+		hud.visible = hud.visible and not decisive.plays()
 	var top: String = _top_screen()
 	if top != _top and not (top == "fight" and pause != null) and not (net != null and net.session != null and "controls" in [top, _top]):  # back to the pause panel: no tempest over it, nor over an online fight for F8's screen
 		Transition.change(self, _top, top)
@@ -350,6 +352,8 @@ func _ready() -> void:
 	camera.show = finisher
 	hud.gone = finisher.has
 	add_child(finisher)
+	decisive.fx = effects
+	add_child(decisive)
 	hud.colours = PLAYER_COLOURS
 	hud.shown = _shown_pos
 	hud.raised = _raised
@@ -1182,6 +1186,7 @@ func _reset_view() -> void:
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
 	finisher.clear()
+	decisive.clear()
 	camera.reset(sim)
 	_look()
 	hud.sim = sim
@@ -1267,7 +1272,7 @@ func _packs_in(ids: PackedStringArray) -> void:
 
 func _warm_next() -> bool:
 	for fighter in _warming:
-		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or _read_one(_extras(fighter), _ahead):
+		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead):
 			return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight
@@ -1437,6 +1442,7 @@ func _physics_process(_delta: float) -> void:
 		_place(i)
 	ko_show.place(sim)
 	finisher.place(sim)
+	decisive.place(sim)
 	var labels := PackedStringArray()
 	var tags := PackedStringArray()
 	var bots: Array[bool] = []
@@ -1471,7 +1477,7 @@ func _physics_process(_delta: float) -> void:
 func _show_results() -> void:
 	var won: bool = sim.winner() != -1 and _won_at >= 0 and (net == null or net.session == null or net.session.decided())
 	hud.results = results != null
-	hud.game_age = maxi(sim.frame - _won_at - finisher.wait(_won_at), 0) if won else -1
+	hud.game_age = (0 if decisive.plays() else maxi(sim.frame - _won_at - finisher.wait(_won_at), 0)) if won else -1
 	var aside: bool = chooser != null and (net != null or solo != "")  # the fighter select over the results, which wait behind it
 	var decider: bool = won and _ties()
 	if decider:
@@ -1481,7 +1487,7 @@ func _show_results() -> void:
 					"score": sim.score.duplicate() if sim.rules.mode == MatchRules.Mode.TIME else null}
 	if won and net != null and not _counted and not decider and sim.frame - _won_at >= (RESULTS_AT if sim.winner() == -2 else SKIP_FROM):
 		_told = _tell_match()  # not with the results: under F8's screen they never open, and the host's rematch may come before them
-	if won and results == null and (sim.frame - _won_at >= RESULTS_AT + finisher.wait(_won_at) or _skip):
+	if won and results == null and (sim.frame - _won_at >= (Decisive.LONG if decisive.plays() else RESULTS_AT + finisher.wait(_won_at)) or _skip):
 		if decider and (net != null or not _screen_open()):  # online the match runs on under F8's screen, and the others wait
 			_start_decider()
 		elif not decider and not _screen_open():
@@ -1584,6 +1590,7 @@ func _tell_match() -> Dictionary:
 
 ## The results (view/results_screen.gd) over the ended match, with its numbers.
 func _open_results() -> void:
+	decisive.clear()
 	var told: Dictionary = _told if not _told.is_empty() else _tell_match()
 	_told = {}
 	var colours: Array[Color] = []  # with teams the team's, as on the HUD
@@ -1681,6 +1688,7 @@ func _after_step() -> void:
 	# online, every frame the tick stepped, a rollback's re-steps too (net/rollback.gd take_events)
 	var events: Array[Dictionary] = sim.events if net == null or net.session == null else net.session.take_events()
 	finisher.step(events, sim, FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed(), _state_of, _dress)
+	decisive.step(events, sim)
 	KoShow.tag(events, sim)
 	effects.stage = sim.stage
 	effects.ground = stage_id  # what its floor raises
@@ -1703,6 +1711,7 @@ func _after_step() -> void:
 	_heard(events)
 	Rumble.heard(events, _pads_of)
 	camera.follow(sim)  # once a frame from this screen's sim, so online a rollback's correction is eased too
+	decisive.frame(camera, sim)
 	_look(shake)
 	for i in count:
 		_advance_phase(i)
