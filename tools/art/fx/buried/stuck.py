@@ -25,7 +25,12 @@ JOBS = {
         waist=[(188, 456, 530, 562), (884, 1156, 530, 562)]),
     "shinobi": dict(raw="F7_shinobi_stuck", size=0.21, floor=596, low=4, middle=(345, 1040), every_other=(582, 642), loose=3,
         waist=[(222, 468, 486, 526), (906, 1166, 486, 526)]),
+    "medjay": dict(raw="F8_medjay_stuck", size=0.2, floor=650, low=5, middle=(385, 1067), lift=1, loose=3, stand="medjay_stand",
+        khopesh=dict(line=638, box=(84, 639, 604, 750), fist=((133, 638, 207, 703), (207, 638, 218, 651)), grip=(114, 131), axis=665, low=0.55, by=682),
+        waist=[(207, 246, 600, 625), (218, 246, 600, 640), (246, 520, 596, 640), (886, 930, 600, 640), (930, 1170, 596, 640)]),
 }
+
+INK = (12, 9, 16, 255)
 
 
 def tidied(a, job):
@@ -67,13 +72,60 @@ def laid(a, job):
     return a
 
 
+def dropped(a, job):
+    """Without the black line along the cut; the Medjay's khopesh, cut out of his fist, lies flat on the floor before him in both poses."""
+    kh = job["khopesh"]
+    x0, y0, x1, y1 = kh["box"]
+    fists = [((x, y, r, b), a[y:b, x:r].copy()) for x, y, r, b in kh["fist"]]
+    for x, y, r, b in kh["fist"]:
+        a[y:b, x:r] = 0
+    sword = a[y0:y1, x0:x1].copy()
+    a[kh["line"]:] = 0
+    guard = kh["fist"][1][2] - x0
+    sword[:7, :guard] = 0  # the line ran here, and past the guard
+    sword[:7, guard + 25:] = 0
+    g0, g1 = kh["grip"][0] - x0, kh["grip"][1] - x0
+    for x in range(g1, guard + 2):  # the grip that his fist hid
+        sword[:, x] = sword[:, g0 + (x - g0) % (g1 - g0)]
+    axis = kh["axis"] - y0
+    rows = [axis + round(d / kh["low"]) for d in range(-int(axis * kh["low"]), int((y1 - kh["axis"]) * kh["low"]))]
+    sword = sword[rows]
+    top = kh["axis"] - int(axis * kh["low"])
+    for (x, y, r, b), was in fists:
+        a[y:b, x:r] = was
+    for by in (0, kh["by"]):
+        to = a[top:top + len(rows), x0 + by:x1 + by]
+        free = (to[..., 3] == 0) & (sword[..., 3] > 0)
+        to[free] = sword[free]
+    return a
+
+
+def toned(p, stand):
+    """The brightness of his body brought to that of his standing drawing, at five points; metal and red cloth stay. His dark outline is
+    made whole, for which the picture grows by one px on each side."""
+    light = lambda q: q[..., :3].astype(float) @ [0.3, 0.59, 0.11]
+    body = lambda q: (q[..., 3] > 0) & (light(q) > 22) & (light(q) < 112) & (q[..., 0].astype(float) - q[..., 2] < 75)
+    at = (10, 30, 50, 70, 90)
+    k, v = body(p), light(p)
+    new = np.interp(v, [0, *np.percentile(v[k], at), 150, 255], [0, *np.percentile(light(stand)[body(stand)], at), 150, 255])
+    k = v < 112
+    p[k, :3] = (p[k, :3] * (new / np.maximum(v, 1))[k][:, None]).clip(0, 255)
+    on = p[..., 3] > 0
+    p[on & (light(p) < 22) & (p[..., 2] > p[..., 0] + 6.0)] = INK  # the blue that shone into the outline
+    p = np.pad(p, ((1, 1), (1, 1), (0, 0)))
+    on = p[..., 3] > 0
+    bare = on & (light(p) > 50) & ndimage.binary_dilation(~on)  # light metal at the edge: its thin outline was lost in the shrinking
+    p[ndimage.binary_dilation(bare, np.ones((3, 3))) & ~on] = INK
+    return p
+
+
 def main():
     src, only = Path(sys.argv[1]), sys.argv[2:]
     carry = json.loads((ROOT / "art/frames/huscarl/carry.json").read_text("utf-8"))["stuck"]
     for who, job in JOBS.items():
         if only and who not in only:
             continue
-        a = keyed(src / (job["raw"] + ".png"))
+        a = keyed(sorted(src.glob(job["raw"] + ".*"))[-1])
         if "level" in job:
             a = tidied(a, job)
         for x0, x1, y0, y1 in job["waist"]:
@@ -84,6 +136,8 @@ def main():
             a = np.vstack([a[:y0], a[y0:y1:2], a[y1:]])
         if "axes" in job:
             a = laid(a, job)
+        if "khopesh" in job:
+            a = dropped(a, job)
         at = ROOT / f"art/frames/{who}/{who}.json"
         text = at.read_bytes().decode("utf-8")
         man = json.loads(text)
@@ -97,8 +151,11 @@ def main():
             ys, xs = np.nonzero(c[..., 3])
             t, l, b, r = ys.min(), xs.min(), ys.max() + 1, xs.max() + 1
             p = small(c[t:b, l:r], round((r - l) * job["size"]), round((b - t) * job["size"]))
+            if "stand" in job:
+                p = toned(p, np.asarray(Image.open(src / (job["stand"] + ".png")).convert("RGBA")))
+            grown = (p.shape[1] - round((r - l) * job["size"])) // 2
             sunk = (2 * carry[who]["sink"] - job["low"]) / zoom
-            rects.append([n, x, 4, p.shape[1], p.shape[0], round((l + half * k - job["middle"][k]) * job["size"]), round((t - job["floor"]) * job["size"] - sunk) - k * job.get("lift", 0)])
+            rects.append([n, x, 4, p.shape[1], p.shape[0], round((l + half * k - job["middle"][k]) * job["size"]) - grown, round((t - job["floor"]) * job["size"] - sunk) - k * job.get("lift", 0) - grown])
             cells.append(p)
             x += p.shape[1] + 6
         sheet = np.zeros((max(p.shape[0] for p in cells) + 8, x, 4), "uint8")

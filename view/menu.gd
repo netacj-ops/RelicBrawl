@@ -564,6 +564,7 @@ class Letters extends CanvasLayer:
 ## button of the screen on top. `on`: whether a menu is up.
 class Held extends Node:
 	const STICK := 0.6
+	const LET_GO := 0.4  # a push lasts until the stick is back under this: a hand shaking about STICK is one push
 	const WAIT := Vector2i(24, 6)  # frames before the first repeat, and between the next
 	const DIRS: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
 	const AIMS := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
@@ -595,11 +596,11 @@ class Held extends Node:
 		var v: Vector2 = _sticks.get(stick.device, Vector2.ZERO)
 		v[stick.axis] = stick.axis_value
 		_sticks[stick.device] = v
+		var was: int = _aims.get(stick.device, -1)
 		var aim := -1
 		for d in DIRS:
-			if v.dot(AIMS[d]) > STICK and v.dot(AIMS[d]) >= maxf(absf(v.x), absf(v.y)):
+			if v.dot(AIMS[d]) > (LET_GO if d == was else STICK) and v.dot(AIMS[d]) >= maxf(absf(v.x), absf(v.y)):
 				aim = d
-		var was: int = _aims.get(stick.device, -1)
 		_aims[stick.device] = aim
 		if aim < 0 or aim == was or not on.call():
 			return

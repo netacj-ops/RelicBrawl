@@ -119,6 +119,15 @@ func test_change_fighters_after_a_match() -> void:
 		assert_null(game.picker, "not the stage select")
 
 
+func test_a_shaking_stick_is_one_push() -> void:
+	await _win()
+	for v: float in [0.7, 0.55, 0.65, 0.5, 0.7]:
+		_axis(JOY_AXIS_LEFT_X, v)
+	await wait_physics_frames(2)
+	assert_eq(_focus(), "Change fighters", "one step, not three")
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+
+
 func test_change_fighter_online_and_back_leaves_nothing() -> void:
 	game._close_menu()
 	game.sim.fighters[1].lives = 0
