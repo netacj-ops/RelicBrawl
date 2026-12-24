@@ -257,14 +257,16 @@ func test_the_bomb_goes_at_the_angle_of_the_stick() -> void:
 			var said := "air %s, side %d" % [air, side]
 			var ahead := _thrown(Vector2i(127, 0), air, side)
 			var up := _thrown(Vector2i(0, -127), air, side)
+			for c: Array in [[Vector2i(127, 0), 0], [Vector2i(-127, 0), 1], [Vector2i(0, -127), 2], [Vector2i(0, 127), 3],
+					[Vector2i(123, -30), 0], [Vector2i(30, -123), 2], [Vector2i(-30, 123), 3]]:  # a thumb is never exact
+				assert_eq(_thrown(c[0], air, side), _move("pot").throws[c[1]] + Vector2i(0, _move("pot").bomb[0]), "straight, %s: %s" % [c[0], said])
 			var steep := 0.0
 			for lean: Vector2i in [Vector2i(127, 0), Vector2i(117, -48), Vector2i(127, -127), Vector2i(48, -117), Vector2i(0, -127)]:  # the d-pad's corner too
 				var to := _thrown(lean, air, side)
 				var angle := atan2(-to.y, to.x)
 				assert_gt(angle, steep, "steeper the higher he aims: %s, %s" % [lean, said])
 				steep = angle
-			var corner := _thrown(Vector2i(127, -127), air, side)
-			assert_almost_eq(corner.x, (ahead.x + up.x) / 2, 25, said)
+			assert_eq(_thrown(Vector2i(127, -127), air, side), (ahead + up) / 2, "the corner: half way, " + said)
 			assert_lt(_thrown(Vector2i(-127, -127), air, side).x, -300, "up and back, " + said)
 			assert_gt(_thrown(Vector2i(127, 127), air, side).y, ahead.y, "down and ahead is flatter, " + said)
 			assert_eq(_thrown(Vector2i(0, 127), air, side), _thrown(Vector2i.ZERO, air, side), "a stick left down is no aim, " + said)

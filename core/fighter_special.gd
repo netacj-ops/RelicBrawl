@@ -227,7 +227,10 @@ func _throw_way(ways: Array[Vector2i]) -> Vector2i:
 		return ways[Moves.Way.DOWN]
 	var side: Vector2i = ways[Moves.Way.AHEAD if ahead > 0 else Moves.Way.BACK]
 	var tall: Vector2i = ways[Moves.Way.UP if down < 0 else Moves.Way.DOWN]
-	return (side * absi(ahead) + tall * absi(down)) / (absi(ahead) + absi(down))
+	var slack: int = maxi(absi(ahead), absi(down)) / 4  # so far off straight is still straight: a thumb is never exact
+	var a: int = maxi(absi(ahead) - slack, 0)
+	var d: int = maxi(absi(down) - slack, 0)
+	return (side * a + tall * d) / (a + d)
 
 
 func _by_charge(mv: Moves.Move, ends: PackedInt32Array) -> int:
