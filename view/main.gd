@@ -163,6 +163,7 @@ var credits: CreditsScreen = null  # from the menu (view/credits_screen.gd)
 var _solo_kept := {}  # what Local play had picked, while a solo match runs (_solo)
 var _entrance := false  # this match began with a countdown: who has an entrance drawn kneels and rises under it (view/poses.gd)
 var stage := StageView.new()
+var lighting := Lighting.new()  # the map's light on the fight: shadows, haze, corners (view/lighting.gd)
 var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
@@ -304,6 +305,9 @@ func _ready() -> void:
 	birds.texture_filter = TEXTURE_FILTER_LINEAR
 	add_child(birds)  # over the map, under every fighter (their z_index)
 	add_child(ambience)
+	lighting.relit.connect(_relight)
+	lighting.grade = pixels
+	add_child(lighting)  # over the birds, under every fighter too
 	_set_stage(stage_id)
 	for i in MAX_PLAYERS:
 		var doll := DollPlayer.new(WARRIOR)
@@ -314,7 +318,7 @@ func _ready() -> void:
 		var drawn := FramePlayer.new(WARRIOR)
 		drawn.slash_untinted = true  # the slash keeps the weapon's colours
 		drawn.z_index = Doll.Z_SPAN * (i + 1)
-		drawn.set_light(StageView.info(stage_id).get("light", {}))
+		drawn.set_light(Lighting.of(stage_id))
 		add_child(drawn)
 		frames.append(drawn)
 		props.append(null)
@@ -915,12 +919,13 @@ func _set_stage(id: String) -> void:
 	stage.show_stage(id)
 	birds.clear()  # the old map's, over a held fight
 	ambience.show_map(id)
+	lighting.show_stage(id, stage.stage)
 	camera.span = StageView.span(id)  # the causeway's art reaches 64 px past each side (the owner's option B)
 	for drawn: FramePlayer in frames:  # the stage's light on the fighters (none before they are made)
-		drawn.set_light(StageView.info(id).get("light", {}))
+		drawn.set_light(Lighting.of(id))
 	for p in props:
 		if p != null:
-			p.set_light(StageView.info(id).get("light", {}))
+			p.set_light(Lighting.of(id))
 	effects.dust_tint = Effects.dust_of(StageView.info(id))  # its ground's dust
 	_look()  # the new layers take the camera's view
 
@@ -1215,7 +1220,7 @@ func _show_fighters() -> void:
 			var drawn := FramePlayer.new(fighter)
 			drawn.slash_untinted = true  # the slash keeps the weapon's colours
 			drawn.z_index = frames[i].z_index
-			drawn.set_light(StageView.info(stage_id).get("light", {}))
+			drawn.set_light(Lighting.of(stage_id))
 			add_child(drawn)
 			frames[i].queue_free()
 			frames[i] = drawn
@@ -1225,7 +1230,7 @@ func _show_fighters() -> void:
 		if props[i] == null:  # looked at each match: the Shaolin's hang on who else is in it (null for most, at no cost)
 			props[i] = FighterProps.make(frames[i])
 			if props[i] != null:
-				props[i].set_light(StageView.info(stage_id).get("light", {}))
+				props[i].set_light(Lighting.of(stage_id))
 				add_child(props[i])
 		if _doll_who[i] != fighter:
 			var doll := DollPlayer.new(fighter)
@@ -1345,6 +1350,8 @@ func _warm_up() -> void:
 	bubble.shader = BUBBLE
 	bubble.set_shader_parameter("px", 1.0)  # a bubble 1 art px across draws nothing
 	Transition.prime(hud, bubble)
+	for m in lighting.warm():
+		Transition.prime(hud, m)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
 	if sim.fighter_names.has("medjay"):
@@ -1454,6 +1461,7 @@ func _physics_process(_delta: float) -> void:
 	stage.at_frame(sim.frame)
 	for i in MAX_PLAYERS:
 		_place(i)
+	lighting.follow(frames, sim)
 	ko_show.place(sim)
 	finisher.place(sim)
 	decisive.place(sim)
@@ -1724,6 +1732,7 @@ func _after_step() -> void:
 		if BirdView.on:
 			effects._play("footstool", -8.0, int(e.player), e.at, 1.5)  # shortcut: the footstool's puff stands in until there is a feather sound
 	hud.heard(events)  # the KO glint (decision 34)
+	lighting.heard(events, sim.frame)
 	_solo_heard(events)
 	var dark: Array = effects.dark()
 	stage.darken(dark[0] if not dark.is_empty() else null, dark[1] * VIEW_SCALE if not dark.is_empty() else Vector2.ZERO, dark[2] if not dark.is_empty() else 0.0)
@@ -1736,9 +1745,20 @@ func _after_step() -> void:
 		_advance_phase(i)
 
 
+## The light's setting changed in the middle of a fight: every fighter's light anew.
+func _relight() -> void:
+	lighting.show_stage(stage_id, stage.stage)
+	for i in frames.size():
+		frames[i].set_light(Lighting.of(stage_id))
+		if i < count:
+			frames[i].set_alt(alt_swap(i))  # a paused fight draws him no new picture
+		if props[i] != null:
+			props[i].set_light(Lighting.of(stage_id))
+
+
 ## Gives a drawing of fighter i the map's light and the colours that fighter wears.
 func _dress(i: int, drawn: FramePlayer) -> void:
-	drawn.set_light(StageView.info(stage_id).get("light", {}))
+	drawn.set_light(Lighting.of(stage_id))
 	drawn.set_alt(alt_swap(i))
 	drawn.modulate = Color.WHITE if not alt_swap(i).is_empty() else alt_tint(i)
 

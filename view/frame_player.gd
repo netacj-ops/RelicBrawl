@@ -404,6 +404,8 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 			chain.show_on(anim, t, held)
 	if body.material is ShaderMaterial:
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
+		var r: Rect2 = body.region_rect  # the key light looks along his outline: not into the next drawing on the sheet
+		(body.material as ShaderMaterial).set_shader_parameter("region", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if back != null:
 		_show_slash(back, _slashes.get(slash_key + "_back", _slashes.get(anim + "_back", {})), anim, t, charging, with_slash)
