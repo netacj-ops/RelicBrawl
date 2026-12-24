@@ -179,6 +179,28 @@ func test_the_beard_finds_the_ledge_or_the_causeways_end() -> void:
 		assert_gt(best, 125, "%s: from this far under the floor" % stage)
 
 
+## "A little quicker to snap off", no farther (the owner, 23 Dec 2026): the first blow on 7, off on 13, and hook, blow, flight and drawings end together.
+func test_the_up_special_comes_out_quickly_and_reaches_as_far_as_before() -> void:
+	var sim := _sim()
+	var mv: Moves.Move = sim.fighters[0]._moves.get_move(_id(sim, "uspecial"))
+	assert_eq(mv.hitboxes.map(func(h: Moves.Hitbox) -> int: return h.first).min(), 7)
+	var flight: int = mv.along.find_custom(func(v: int) -> bool: return v > 0)
+	assert_eq([mv.movement[flight].x, mv.movement[flight].y, mv.along[flight]], [13, 26, 1554], "14 frames at the speed it had")
+	assert_eq(mv.hitboxes.map(func(h: Moves.Hitbox) -> int: return h.last).max(), 26)
+	assert_eq(mv.ledge_from, 27)
+	var f: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, -127), 1)
+	var top := f.y
+	var off := -1
+	for k in 40:
+		_step(sim, _in(0, 0, -127))
+		if off < 0 and f.ground < 0:
+			off = f.state_frame
+		top = mini(top, f.y)
+	assert_between(off, 13, 14, "in the air")
+	assert_almost_eq(float(sim.stage.floor_y - top) / SUB, 85.0, 3.0, "his climb")
+
+
 ## The Stepping Stone: they change places, he ends 35 px higher than his climb, the other one no more than 30 px lower
 ## and free with his jump and his up special.
 func test_the_stepping_stone() -> void:
