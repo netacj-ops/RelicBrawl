@@ -125,7 +125,7 @@ const KICKS := {
 	"huscarl/getup_attack": [[18, -20, "dash_dust", SOFT], [23, 14, "land_dust", SOFT]],
 	"huscarl/nspecial": [[19, 16, "land_dust", SOFT]], "huscarl/sspecial": [[14, -6, "dash_dust", 0]],
 	"huscarl/slam": [[0, 26, "land_dust", 0], [0, 40, "dash_dust", SOFT], [0, 6, "dash_dust", SOFT]], "huscarl/lift": [[25, 22, "land_dust", 0]],
-	"huscarl/uspecial": [[17, 0, "land_dust", 0]], "huscarl/over": [[22, 16, "land_dust", 0]],
+	"huscarl/uspecial": [[12, 0, "land_dust", 0]], "huscarl/over": [[22, 16, "land_dust", 0]],
 	"huscarl/dspecial": [[15, 8, "dash_dust", SOFT]],
 	"huscarl/throw_f": [[16, 8, "dash_dust", SOFT]], "huscarl/throw_u": [[18, 6, "dash_dust", SOFT]], "huscarl/throw_b": [[20, -10, "dash_dust", SOFT]], "huscarl/throw_d": [[22, 12, "land_dust", SOFT]],
 	"huscarl/grab_dash": [[11, 6, "dash_dust", SOFT]], "huscarl/grab_pivot": [[8, 4, "dash_dust", SOFT]],

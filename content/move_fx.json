@@ -29,9 +29,9 @@
    {"sheet": "chips", "from": 0, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [44, 0], "floor": true, "tint": true, "scale": 0.806}
   ],
   "huscarl/uspecial": [
-   {"sheet": "storm_up", "from": 18, "to": 31, "at": [-4, -40]},
-   {"sheet": "storm_off", "from": 17, "ticks": [0, 2, 5, 10, 16, 22, 28], "at": [10, 0], "floor": true},
-   {"sheet": "shed_rose", "from": 18, "to": 31, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38], "at": [-4, -40]}
+   {"sheet": "storm_up", "from": 13, "to": 26, "at": [-4, -40]},
+   {"sheet": "storm_off", "from": 12, "ticks": [0, 2, 5, 10, 16, 22, 28], "at": [10, 0], "floor": true},
+   {"sheet": "shed_rose", "from": 13, "to": 26, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38], "at": [-4, -40]}
   ],
   "huscarl/stone": [
    {"sheet": "storm_up", "from": 8, "to": 29, "at": [-4, -40]},

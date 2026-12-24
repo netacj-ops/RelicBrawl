@@ -134,7 +134,7 @@ func _special(stage: Stage) -> void:
 		shot_mask = 0
 		var thrown: Moves.Move = _moves.get_move(shot)
 		if thrown.burst >= 0:  # its speed goes in hook_x and hook_y, which only the Stepping Stone uses besides
-			var to: Vector2i = thrown.throws[_way()]
+			var to: Vector2i = _throw_way(thrown.throws)
 			hook_x = facing * to.x
 			hook_y = to.y
 			shot_dir = signi(hook_x) if hook_x != 0 else facing
@@ -224,14 +224,19 @@ func _whirl(mv: Moves.Move) -> void:
 		state_frame = mv.whirl_to + 1
 
 
-## Which way the stick points (Moves.Way); at rest it counts as down.
-func _way() -> int:
+## A bomb's speeds by the stick as he lets go: the file's four ways as they are, and between two of them a mix by how far the
+## stick leans to each (the owner, 23 Dec 2026: "where I can throw it angled"). At rest as down, which he held to begin it.
+func _throw_way(ways: Array[Vector2i]) -> Vector2i:
 	var ahead: int = _left_x() * facing
-	if maxi(absi(ahead), absi(_left_y())) < TURN_STICK:
-		return Moves.Way.DOWN
-	if absi(_left_y()) > absi(ahead):
-		return Moves.Way.UP if _left_y() < 0 else Moves.Way.DOWN
-	return Moves.Way.AHEAD if ahead > 0 else Moves.Way.BACK
+	var down: int = _left_y()
+	if maxi(absi(ahead), absi(down)) < TURN_STICK:
+		return ways[Moves.Way.DOWN]
+	var side: Vector2i = ways[Moves.Way.AHEAD if ahead > 0 else Moves.Way.BACK]
+	var tall: Vector2i = ways[Moves.Way.UP if down < 0 else Moves.Way.DOWN]
+	var slack: int = maxi(absi(ahead), absi(down)) / 4  # so far off straight is still straight: a thumb is never exact
+	var a: int = maxi(absi(ahead) - slack, 0)
+	var d: int = maxi(absi(down) - slack, 0)
+	return (side * a + tall * d) / (a + d)
 
 
 func _by_charge(mv: Moves.Move, ends: PackedInt32Array) -> int:

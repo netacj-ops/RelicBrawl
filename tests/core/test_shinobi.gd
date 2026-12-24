@@ -58,8 +58,8 @@ func _reach(who: String, smash: String) -> Vector3i:  # ahead, up, behind: the e
 
 
 func test_his_smashes_reach_farthest_of_all() -> void:
-	assert_gte(_reach("shinobi", "fsmash").x, 80)
-	assert_gte(_reach("shinobi", "usmash").y, 101)
+	assert_gte(_reach("shinobi", "fsmash").x, 79)
+	assert_gte(_reach("shinobi", "usmash").y, 100)
 	assert_gte(mini(_reach("shinobi", "dsmash").x, _reach("shinobi", "dsmash").z), 68)
 	for who in OTHERS:
 		assert_gt(_reach("shinobi", "fsmash").x, _reach(who, "fsmash").x, who)
@@ -232,6 +232,46 @@ func test_the_bomb_flies_where_the_stick_points_bounces_and_rolls() -> void:
 	assert_eq(ends.down, ends.none)
 
 
+## The speed it leaves his hand with, facing `side`, off the ground or on it.
+func _thrown(stick: Vector2i, air := false, side := 1) -> Vector2i:
+	var sim := _sim("shinobi", 300, 0, 240)
+	var me: Fighter = sim.fighters[0]
+	sim.fighters[1].y -= 200 * SUB
+	me.facing = side
+	if air:
+		me.y -= 120 * SUB
+		me.ground = -1
+		me.state = S.AIR
+	_step(sim, _in(SP, 0, 100), 2)
+	for k in 20:
+		if me.shot != 0:
+			break
+		_step(sim, _in(0, stick.x * side, stick.y) if k >= 5 else N, 1)  # aimed once the first frames are over: a push back in them turns him round
+	assert_ne(me.shot, 0, "it was thrown")
+	return Vector2i(me.hook_x * side, me.hook_y)
+
+
+func test_the_bomb_goes_at_the_angle_of_the_stick() -> void:
+	for air: bool in [false, true]:
+		for side: int in [1, -1]:
+			var said := "air %s, side %d" % [air, side]
+			var ahead := _thrown(Vector2i(127, 0), air, side)
+			var up := _thrown(Vector2i(0, -127), air, side)
+			for c: Array in [[Vector2i(127, 0), 0], [Vector2i(-127, 0), 1], [Vector2i(0, -127), 2], [Vector2i(0, 127), 3],
+					[Vector2i(123, -30), 0], [Vector2i(30, -123), 2], [Vector2i(-30, 123), 3]]:  # a thumb is never exact
+				assert_eq(_thrown(c[0], air, side), _move("pot").throws[c[1]] + Vector2i(0, _move("pot").bomb[0]), "straight, %s: %s" % [c[0], said])
+			var steep := 0.0
+			for lean: Vector2i in [Vector2i(127, 0), Vector2i(117, -48), Vector2i(127, -127), Vector2i(48, -117), Vector2i(0, -127)]:  # the d-pad's corner too
+				var to := _thrown(lean, air, side)
+				var angle := atan2(-to.y, to.x)
+				assert_gt(angle, steep, "steeper the higher he aims: %s, %s" % [lean, said])
+				steep = angle
+			assert_eq(_thrown(Vector2i(127, -127), air, side), (ahead + up) / 2, "the corner: half way, " + said)
+			assert_lt(_thrown(Vector2i(-127, -127), air, side).x, -300, "up and back, " + said)
+			assert_gt(_thrown(Vector2i(127, 127), air, side).y, ahead.y, "down and ahead is flatter, " + said)
+			assert_eq(_thrown(Vector2i(0, 127), air, side), _thrown(Vector2i.ZERO, air, side), "a stick left down is no aim, " + said)
+
+
 func test_the_bomb_goes_off_on_a_foe_and_there_is_one() -> void:
 	var got: Array = _bomb(100, 0, 70)
 	assert_eq(_of(got[1], "bomb_burst").size(), 1)
@@ -291,20 +331,21 @@ func _move(name: String) -> Moves.Move:
 
 
 ## Out, at the end and back (in the air as long as its fire burns, in a smash from where the ball no longer
-## comes from another place after a charge, chain.json "release"): no frame between without the ball's area, a little larger than the ball (3) and smaller than its fire (7).
-func test_the_ball_strikes_on_every_frame_of_its_way() -> void:
-	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 9, 16], ["bair", 8, 15], ["uair", 7, 13], ["dair", 13, 16]]:
+## comes from another place after a charge, chain.json "release"): no frame between without the ball's area, a little larger than the ball (3), and nothing
+## but the ball: "make the hitbox smaller and make the chain not hit, only follow the ball" (the owner, 23 Dec 2026).
+func test_only_the_ball_strikes_on_every_frame_of_its_way() -> void:
+	for c: Array in [["jab3", 5, 16], ["ftilt", 8, 22], ["fsmash", 16, 41], ["usmash", 11, 34], ["dsmash", 8, 41], ["fair", 9, 16], ["bair", 8, 15], ["uair", 7, 13], ["dair", 13, 16], ["nair", 5, 16]]:
 		var mv := _move(c[0])
 		for aim: int in ([0, 1, 2] if c[0] in ["fair", "bair"] else [-1]):
-			var ball := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.aim == aim and h.r > 4)
+			var ball := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.aim == aim)
 			var most: int = ball.map(func(h: Moves.Hitbox) -> int: return h.damage).max()
 			var first: Array = ball.filter(func(h: Moves.Hitbox) -> bool: return h.first == c[1])
 			assert_true(first.all(func(h: Moves.Hitbox) -> bool: return h.damage * 100 >= most * 90), c[0] + ": the way out is the full blow from its first frame")
 			for t in range(c[1], int(c[2]) + 1):
-				var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.first <= t and h.last >= t and h.aim == aim and h.r > 4)
+				var out := mv.hitboxes.filter(func(h: Moves.Hitbox) -> bool: return h.first <= t and h.last >= t and h.aim == aim)
 				assert_false(out.is_empty(), "%s frame %d, aim %d" % [c[0], t, aim])
 				for h: Moves.Hitbox in out:
-					assert_eq(h.r, 6, "%s frame %d" % [c[0], t])
+					assert_eq(h.r, 4, "%s frame %d" % [c[0], t])
 
 
 ## Both in the air, the foe comes in `at` px from him on the blow's frame `from`. [the frame that struck him, the damage, how often]
@@ -344,7 +385,7 @@ func test_the_forward_air_strikes_one_right_under_the_balls_way() -> void:
 
 ## A weak ball on its way out struck him first and took the full blow from him.
 func test_the_forward_smash_strikes_fully_from_near_to_far() -> void:
-	for gap: int in [44, 50, 60, 70, 80]:  # nearer the ball flies over his head and the chain strikes, 8 %
+	for gap: int in [50, 60, 70, 80]:  # nearer the ball flies over his head and strikes on its way back
 		var sim := _sim("shinobi", gap)
 		var hits := []
 		for k in 60:
