@@ -129,5 +129,6 @@
   "feet_dark": 0.14,
   "shade": 0.2,
   "contact": 0.45
- }
+ },
+ "mood": {"dir": [-0.6, -0.8], "key": "#cfdcff", "lit": 1.05, "ambient": "#4a5688", "ambient_strength": 0.42, "exposure": 0.72, "shadow": "#10122c", "shade": 0.5, "outline": 0.6, "cast": {"lean": 0.33, "alpha": 0.72, "contact": 0.78}, "haze": ["#98a4d8", 0.19], "edges": 0.62, "front": 0.42, "shafts": {"from": [190, 105], "slope": [0.55], "alpha": 0.105}}
 }
