@@ -13,6 +13,7 @@
 	{"id": "win_huscarl", "words": "Win with the Jarl", "record": "fighter:huscarl", "number": 1},
 	{"id": "win_monk", "words": "Win with the Shaolin", "record": "fighter:monk", "number": 1},
 	{"id": "win_shinobi", "words": "Win with the Shinobi", "record": "fighter:shinobi", "number": 1},
+	{"id": "win_medjay", "words": "Win with the Medjay", "record": "fighter:medjay", "number": 1},
 	{"id": "flawless", "words": "Win without losing a stock", "record": "flawless", "number": 1},
 	{"id": "ladder", "words": "Clear the ladder", "record": "ladder", "number": 1},
 	{"id": "ladder_clean", "words": "Clear the ladder without losing a stock", "record": "ladder_clean", "number": 1},

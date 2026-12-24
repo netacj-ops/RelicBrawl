@@ -59,6 +59,12 @@
 			"Aim the Shinobi's bomb with the stick as he throws it.",
 			"The Shinobi's side special pulls you in, then sends you up.",
 			"Strike the Shinobi when the wheel of his chain stops: he is open."
+		],
+		"medjay": [
+			"The Medjay gathers the sun while he holds it. One hit empties his bar.",
+			"Full sun: no blow moves the Medjay, but each does him twice the harm.",
+			"Steer the Medjay's beetle with the stick. Attack lets go of it early.",
+			"The Medjay's down special rains six balls. In the air it kicks down."
 		]
 	},
 	"stages": {

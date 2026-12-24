@@ -916,7 +916,7 @@ func shot_boxes(i: int) -> Array[PackedInt32Array]:
 		if f.shot_age >= h.first and f.shot_age <= h.last:
 			var ax: int = f.shot_x + f.shot_dir * h.x * Fighter.SUB
 			var ay: int = f.shot_y + h.y * Fighter.SUB
-			out.append(PackedInt32Array([ax, ay, ax - by.x, ay - by.y, h.r * Fighter.SUB, n]))
+			out.append(PackedInt32Array([ax, ay, ax - by.x + f.shot_dir * (h.x2 - h.x) * Fighter.SUB, ay - by.y + (h.y2 - h.y) * Fighter.SUB, h.r * Fighter.SUB, n]))
 	return out
 
 

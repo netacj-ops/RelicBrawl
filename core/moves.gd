@@ -186,9 +186,9 @@ class Grab:
 		PackedInt32Array([8, 9, 42, 8, 20, -15, 6]), PackedInt32Array([9, 10, 37, -8, -28, -15, 7])]
 	var pummel := PackedInt32Array([13, 6, 210])  # [damage, len after its hitlag, hitlag %]: Marth's 1.3 %
 	# forward, back, up, down: [release, len, damage, angle, bkb, kbg]. Marth's.
-	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50]),
-		PackedInt32Array([18, 44, 40, 140, 80, 60]), PackedInt32Array([12, 44, 50, 93, 70, 102]),
-		PackedInt32Array([19, 46, 40, 100, 95, 57])]
+	var throws: Array[PackedInt32Array] = [PackedInt32Array([17, 34, 40, 50, 100, 50, -1, 0, 0]),
+		PackedInt32Array([18, 44, 40, 140, 80, 60, -1, 0, 0]), PackedInt32Array([12, 44, 50, 93, 70, 102, -1, 0, 0]),
+		PackedInt32Array([19, 46, 40, 100, 95, 57, -1, 0, 0])]
 
 
 class Hitbox:

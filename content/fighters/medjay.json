@@ -1,7 +1,6 @@
 {
   "name": "medjay",
-  "draft": true,
-  "_note": "See gladiator.json. The Medjay (redesigns/medjay, WEIGHT_CLASSES.md): medium, weight 98, run 3.9, air 2.4 px a frame, falls and jumps as the Gladiator. draft: not in the game yet, he is not drawn: taking that line out is the switch (Sim.fighter_list()).",
+  "_note": "See gladiator.json. The Medjay (redesigns/medjay, WEIGHT_CLASSES.md): medium, weight 98, run 3.9, air 2.4 px a frame, falls and jumps as the Gladiator.",
   "moves": "khopesh",
   "frames": "art/frames/medjay/medjay.json",
   "tuning": {"weight": 98, "push_weight": 54, "walk_speed": 494, "dash_speed": 1098, "run_speed": 998, "air_speed": 614}

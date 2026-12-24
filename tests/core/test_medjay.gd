@@ -43,9 +43,9 @@ func _doing(f: Fighter) -> String:
 	return f._moves.names[f.move] if f.move >= 0 else ""
 
 
-func test_his_file_is_good_and_he_is_not_in_the_game_yet() -> void:
+func test_his_file_is_good_and_he_is_in_the_game() -> void:
 	assert_eq(Moves.from_file("res://content/moves/khopesh.json").errors, PackedStringArray())
-	assert_false("medjay" in Sim.fighter_list(), "a draft")
+	assert_true("medjay" in Sim.fighter_list())
 	assert_eq(_sim().fighters[0]._t.weight, 98)
 
 
@@ -286,6 +286,19 @@ func test_he_floats_and_six_balls_pepper_the_floor() -> void:
 	assert_eq(sim.rain_balls(0).size(), 0)
 
 
+func test_his_body_goes_up_with_him_and_comes_down() -> void:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	_step(sim, _in(SP, 0, 100), 2)
+	for k in 88:
+		_step(sim, N, 1)
+		var low: int = me.hurtboxes().map(func(h: PackedInt32Array) -> int: return maxi(h[1], h[3]) + h[4]).max()
+		if _doing(me) == "dspecial" and me.state_frame >= 20 and me.state_frame <= 57:
+			assert_between((sim.stage.floor_y - low) / SUB, 34, 46, "frame %d" % me.state_frame)
+	assert_eq(me.state, S.IDLE)
+	assert_eq(me.hurtboxes().size(), 3, "his column again")
+
+
 func test_the_balls_hurt_one_who_stands_there_a_little_each() -> void:
 	for gap: int in [34, 45, 56]:
 		var sim := _sim(gap)
@@ -427,7 +440,7 @@ func test_the_ledge_attack_brings_him_up_and_strikes() -> void:
 	assert_eq(me.state, S.LEDGE_HANG)
 	var seen := _step(sim, _in(InputFrame.ATTACK), 2)
 	assert_eq(_doing(me), "ledge_attack")
-	seen.append_array(_step(sim, N, 45))
+	seen.append_array(_step(sim, N, 55))  # his 36 frames and the blow's freeze
 	assert_eq(_of(seen, "hit").size(), 1)
 	assert_eq([me.ground, me.state], [0, S.IDLE])
 	assert_almost_eq((sim.stage.floor_right - me.x) / SUB, 28, 2)

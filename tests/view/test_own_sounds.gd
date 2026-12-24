@@ -191,7 +191,7 @@ func test_the_shinobis_specials_have_his_chain_shadow_and_bomb() -> void:
 
 
 func test_the_medjays_sand_sun_and_scarab() -> void:
-	var fx := _effects("medjay", ["swing_light", "swing_heavy", "sand_rise", "sand_form", "sand_punch", "sand_hit", "sand_fall", "sand_whirl", "sand_blast",
+	var fx := _effects("medjay", ["hit", "swing_light", "swing_heavy", "sand_rise", "sand_form", "sand_punch", "sand_hit", "sand_fall", "sand_whirl", "sand_blast",
 			"fire_throw", "fire_burst", "sun_hum", "sun_beat", "sun_lost", "scarab_buzz", "scarab_go"])
 	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "medjay_" + slot))
 	var got := _through(fx, "medjay", "sspecial")
