@@ -33,7 +33,7 @@
       {"id": 0, "from": 10, "to": 10, "x": 12, "y": -17, "x2": 25, "y2": -11, "r": 9, "damage": 90, "angle": 55, "bkb": 60, "kbg": 52, "hitlag": 100, "flip": "F", "tags": []},
       {"id": 0, "from": 11, "to": 11, "x": 12, "y": -17, "x2": 25, "y2": -11, "r": 9, "damage": 90, "angle": 55, "bkb": 60, "kbg": 52, "hitlag": 100, "flip": "F", "tags": []},
       {"id": 0, "from": 12, "to": 13, "x": 12, "y": -16, "x2": 21, "y2": -10, "r": 9, "damage": 90, "angle": 55, "bkb": 60, "kbg": 52, "hitlag": 100, "flip": "F", "tags": []}]},
-    "fsmash": {"kind": "smash", "len": 54, "iasa": 54, "charge": 8, "rehit": [22], "delay": {"at": 19, "max": 14}, "hitboxes": [
+    "fsmash": {"kind": "smash", "len": 54, "iasa": 54, "charge": 8, "rehit": [22], "delay": {"at": 19, "max": 14}, "armour": {"from": 11, "to": 23, "kb": 80}, "hitboxes": [
       {"id": 0, "from": 15, "to": 15, "x": 10, "y": -24, "x2": 26, "y2": -20, "r": 9, "damage": 60, "angle": 361, "bkb": 0, "kbg": 100, "hitlag": 80, "flip": "F", "tags": [], "set_kb": 14},
       {"id": 0, "from": 16, "to": 16, "x": 10, "y": -24, "x2": 26, "y2": -20, "r": 9, "damage": 60, "angle": 361, "bkb": 0, "kbg": 100, "hitlag": 80, "flip": "F", "tags": [], "set_kb": 14},
       {"id": 1, "from": 22, "to": 22, "x": 10, "y": -28, "x2": 22, "y2": -30, "r": 9, "damage": 110, "angle": 361, "bkb": 45, "kbg": 84, "hitlag": 120, "flip": "F", "tags": [], "echo": 40},
