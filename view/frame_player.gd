@@ -210,6 +210,10 @@ func _sheet(file: String) -> Texture2D:
 
 func _slash_tex(s: Dictionary) -> Texture2D:
 	if not s.has("tex"):
+		for other: Dictionary in _slashes.values():  # many moves on one sheet: it goes to the graphics card once
+			if other.file == s.file and other.has("tex"):
+				s.tex = other.tex
+				return s.tex
 		s.tex = load(SLASH_PATH % [_folder, s.file])
 		Transition.read(s.tex)
 		loads += 1
