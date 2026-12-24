@@ -48,11 +48,11 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
-const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay"]
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay", "jaguar"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
-const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood"}
+const MATTER := {"gladiator": "mat_bronze", "monk": "mat_wood", "jaguar": "mat_wood"}
 const BARE: PackedStringArray = ["monk/dash_attack", "monk/usmash", "monk/bair", "monk/nspecial", "monk/sspecial", "monk/dspecial", "monk/slide_kick", "monk/dive"]
 ## The fighters' own sounds (Sfx.OWN), each used once its files are there, else today's shared ones as before. A swing's
 ## loudest point lies SWING_LEAD frames into its take (the cutting program sees to it), so it starts that long before the blow.
@@ -66,7 +66,10 @@ const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL}
 const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
-	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst"}  # not with the weapon's edge
+	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst",
+	"jaguar/jab1": "kick_hit", "jaguar/jab2": "kick_hit", "jaguar/jab3": "kick_hit", "jaguar/dtilt": "kick_hit", "jaguar/dair": "kick_hit", "jaguar/ledge_attack": "kick_hit", "jaguar/ftilt": "snake_bite",
+	"jaguar/dash_attack": "shield_bash", "jaguar/dash_drive": "shield_bash", "jaguar/bair": "shield_bash", "jaguar/uair": "shield_bash", "jaguar/fsmash": "boom_hit", "jaguar/dsmash": "boom_hit", "jaguar/slam_land": "boom_hit",
+	"jaguar/nair": "paw_hit", "jaguar/sspecial": "snake_bite", "jaguar/sspecial_air": "snake_bite", "jaguar/chain_catch": "kick_hit", "jaguar/leap_catch": "kick_hit", "jaguar/leap_catch_air": "kick_hit"}  # not with the weapon's edge
 const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "chief/dair"]  # the back of the axe: BLUNT_PITCH
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
@@ -101,7 +104,32 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"medjay/dspecial": [[3, "gear", 3.0], [8, "glow", 0.0]], "medjay/dspecial_air": [[1, "sand_blast", 4.0], [1, "swing_heavy", 2.0]],
 	"medjay/throw_f": [[9, "swing_heavy", 0.0]], "medjay/throw_b": [[4, "swing_heavy", 0.0]], "medjay/throw_u": [[6, "swing_heavy", 0.0]], "medjay/throw_d": [[7, "swing_heavy", 0.0], [15, "shield", -3.0]],
 	"medjay/usmash": [[4, "shield", -14.0]],
-	"medjay/taunt": [[3, "shield", -14.0], [20, "wipe", 0.0], [40, "wipe", 0.0], [57, "wipe", 0.0], [70, "gear", 3.0], [85, "glint", 0.0], [100, "gear", 3.0]]}
+	"medjay/taunt": [[3, "shield", -14.0], [20, "wipe", 0.0], [40, "wipe", 0.0], [57, "wipe", 0.0], [70, "gear", 3.0], [85, "glint", 0.0], [100, "gear", 3.0]],
+	# the Jaguar: kicks, club, hide shield and his spirits; what leads up to a blow is loudest 6 frames in
+	"jaguar/jab3": [[22, "gear", 3.0], [26, "step", 4.0]], "jaguar/ftilt": [[1, "rattle", 0.0], [5, "snake_whip", 3.0]],
+	"jaguar/utilt": [[1, "gear", 3.0], [12, "eagle_cry", 0.0], [31, "eagle_dive", 3.0], [37, "club_slam", 0.0]], "jaguar/dtilt": [[1, "sweep", 3.0]],
+	"jaguar/dash_attack": [[2, "step", 3.0], [8, "step", 3.0], [10, "growl", -4.0], [14, "step", 3.0], [14, "shield_rush", 3.0], [30, "skid", -6.0]],
+	"jaguar/dash_drive": [[0, "voice", 0.0], [2, "shield_rush", 4.0], [16, "skid", -8.0]],
+	"jaguar/fsmash": [[15, "boom_kick", 0.0], [35, "stomp", -5.0]], "jaguar/usmash": [[10, "clap_high", 0.0]],
+	"jaguar/dsmash": [[10, "stomp", 0.0], [18, "clap_low", 0.0], [21, "boom_floor", 0.0]],
+	"jaguar/nair": [[1, "paw", 3.0]], "jaguar/fair": [[4, "club_slice", 3.0]], "jaguar/bair": [[3, "shield_rush", 3.0]],
+	"jaguar/uair": [[0, "spring", 0.0], [9, "clap_palm", 0.0]], "jaguar/dair": [[5, "fall_rush", 0.0], [11, "voice", 0.0]],
+	"jaguar/ledge_attack": [[1, "gear", 5.0], [10, "gear", 3.0], [10, "sweep", 5.0]],
+	"jaguar/throw_f": [[5, "shield_rush", 0.0], [11, "shield_bash", -4.0]], "jaguar/throw_b": [[2, "gear", 6.0], [6, "swing_heavy", 0.0], [14, "voice", 0.0]],
+	"jaguar/throw_u": [[2, "swing_heavy", 0.0], [10, "shield_bash", -5.0]], "jaguar/throw_d": [[2, "gear", 6.0], [9, "voice", 0.0], [16, "stomp", 2.0]],
+	"jaguar/nspecial": [[1, "gear", 4.0], [17, "growl", 0.0], [18, "bound", 3.0], [37, "pad_land", 0.0], [38, "bound", 3.0], [61, "pad_land", 1.0], [65, "bound", 4.0], [93, "pad_land", 2.0], [102, "skid", 0.0]],
+	"jaguar/nspecial_air": [[1, "growl", -2.0], [2, "bound", 4.0]],
+	"jaguar/leap_catch": [[4, "grab", 0.0], [15, "squeeze", 3.0], [16, "growl", 0.0], [28, "squeeze", 4.0], [40, "swing_heavy", 4.0], [46, "roar", 0.0]],
+	"jaguar/leap_catch_air": [[4, "grab", 0.0], [10, "squeeze", 3.0], [12, "growl", 0.0], [24, "swing_heavy", 4.0], [30, "roar", 0.0]],
+	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
+	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
+	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [23, "monkeys_off", 0.0]],
+	"jaguar/chain_climb": [[3, "chain_yank", 3.0], [18, "climb", 3.0], [26, "climb", 3.0], [33, "climb", 3.0], [40, "gear", 5.0]],
+	"jaguar/chain_catch": [[0, "chain_yank", 3.0], [8, "chain_yank", 4.0], [19, "grab", 0.0], [20, "growl", 0.0], [26, "chain_boom", 0.0], [29, "chain_boom", 0.0], [32, "chain_boom", 1.0], [35, "chain_boom", 3.0],
+		[40, "swing_heavy", 4.0], [52, "slam", -2.0], [55, "spring", 3.0]],
+	"jaguar/dspecial": [[2, "growl_low", 2.0], [4, "spring", 4.0], [26, "fall_rush", 3.0]], "jaguar/dspecial_air": [[1, "growl", -2.0], [2, "fall_rush", 3.0]],
+	"jaguar/slam_land": [[0, "slam", 0.0], [2, "slam_wave", 0.0]],
+	"jaguar/taunt": [[4, "spirit", 0.0], [40, "saw_call", 0.0], [73, "pet", 3.0], [76, "purr", 2.0], [100, "pet", 3.0], [118, "purr", 3.0], [135, "pet", 2.0], [172, "spirit", -3.0]]}
 ## A throw lets go (fling_<...>, not in git): the thrown one's way through the air by the throw's direction, down with the floor in it.
 const FLINGS: PackedStringArray = ["fling_side", "fling_side", "fling_up", "fling_down"]  # Moves.THROW_DIRS
 const FLING_DB := {"fling_side": 1.0, "fling_up": 0.0, "fling_down": 4.0, "fling_free": -4.0}
@@ -111,9 +139,9 @@ const FIST := [[0, "sand_rise", 0.0], [1, "sand_form", 0.0], [5, "voice", -2.0],
 const FIST_FALLS := 18  # the age of the Medjay's fist from which it runs out as sand
 ## Sounds held as long as he holds: [from which frame, to which, a take every so many frames, slot, dB]. A take swells and fades over 47
 ## frames, so two run into one another; Sfx.CAP holds them to two.
-const HUMS := {"medjay/nspecial": [16, 16, 24, "sun_hum", 0.0], "medjay/uspecial": [6, 90, 24, "scarab_buzz", 0.0]}
-const EVENT_SOUNDS := {"rain_ball": "fire_throw", "rain_burst": "fire_burst", "sun_full": "sun_full", "sun_lost": "sun_lost", "sun_end": "sun_end"}
-const LAND_SOUNDS := {"medjay/dair": "sand_land", "medjay/dspecial_air": "sand_land"}  # he comes down out of this move
+const HUMS := {"medjay/nspecial": [16, 16, 24, "sun_hum", 0.0], "medjay/uspecial": [6, 90, 24, "scarab_buzz", 0.0], "jaguar/nspecial": [16, 16, 24, "prowl", 0.0]}
+const EVENT_SOUNDS := {"rain_ball": "fire_throw", "rain_burst": "fire_burst", "sun_full": "sun_full", "sun_lost": "sun_lost", "sun_end": "sun_end", "chain": "chain_snag"}
+const LAND_SOUNDS := {"medjay/dair": "sand_land", "medjay/dspecial_air": "sand_land", "jaguar/dair": "stomp"}  # he comes down out of this move
 const SHADOW := [[13, "vanish", 0.0], [26, "appear", 0.0]]
 const FUSE_AT: PackedInt32Array = [1, 46]  # a thrown bomb's ages its hiss starts on: a take lasts 0.9 s, the bomb 90 frames
 const DRAWS: PackedStringArray = ["huscarl/fsmash", "huscarl/usmash", "huscarl/dsmash"]  # the sword out of his belt, on frame 2
@@ -436,7 +464,10 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if not layers.clap(at):
 					_sheet("grab_catch", at, colours[int(e.attacker)])
 			"pummel":  # the small spark; its own short life, not the pummel's freeze
-				_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
+				if _own(int(e.get("attacker", -1)), "squeeze") != "":  # his arms close tighter
+					_play(_own(int(e.attacker), "squeeze"), 3.0, int(e.attacker), at)
+				else:
+					_play("hit_light", -6.0, int(e.get("attacker", -1)), at)
 				_gear(int(e.get("target", -1)), 6.0, at)
 				_spark(1, e, at)  # blunt, the tick
 				layers.hit(e, at, fighters, 0)
@@ -1214,6 +1245,8 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 				_play(_own(i, "fuse"), 0.0, i, Vector2(f.shot_x, f.shot_y) / Fighter.SUB)
 	elif _kind(i) == "medjay":
 		_sun(i, f, key, frame)
+	elif _kind(i) == "jaguar":
+		_hold_hum(i, f, key, 0.25 * f.charge / 60.0, frame)  # he growls higher as he coils
 	elif f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
@@ -1229,12 +1262,7 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 ## The Medjay's held sounds: the sun he gathers, higher as his bar fills, and his scarab, higher as it climbs; the slow beat of the
 ## sun's power, twice as fast in its last two seconds; and his fist running out as sand.
 func _sun(i: int, f: Fighter, key: String, frame: int) -> void:
-	var hum: Array = HUMS.get(key, [])
-	if not hum.is_empty() and frame >= 0 and f.hitlag == 0 and f.state_frame >= hum[0] and f.state_frame <= hum[1] \
-			and absi(frame - int(_given.get(["hum", i], -999))) >= hum[2]:
-		_given[["hum", i]] = frame
-		var up: float = 0.5 * f.sun_bar() / Fighter.SUN_FULL if key == "medjay/nspecial" else 0.2 * clampf(-f.vy / 600.0, 0.0, 1.0)
-		_play(_own(i, hum[3]), hum[4], i, Vector2(f.x, f.y) / Fighter.SUB, 1.0 + up)
+	_hold_hum(i, f, key, 0.5 * f.sun_bar() / Fighter.SUN_FULL if key == "medjay/nspecial" else 0.2 * clampf(-f.vy / 600.0, 0.0, 1.0), frame)
 	if f.powered():
 		var every := 30 if f.sun_bar() <= 120 else 60
 		if f.sun_bar() % every == 0 and f.sun_bar() > 0 and f.hitlag == 0 and not _again(["beat", i], frame):
@@ -1242,6 +1270,15 @@ func _sun(i: int, f: Fighter, key: String, frame: int) -> void:
 	if f.shot != 0 and f._moves.names[f.shot] == "fist" and f.shot_age >= FIST_FALLS and f.shot_age <= FIST_FALLS + 8 and (_was_shot[i] < FIST_FALLS or _was_shot[i] > f.shot_age) \
 			and not _again(["fist", i], frame):
 		_play(_own(i, "sand_fall"), 0.0, i, Vector2(f.shot_x, f.shot_y) / Fighter.SUB)
+
+
+## A held sound of his (HUMS), its next take when it is due, `up` higher than cut.
+func _hold_hum(i: int, f: Fighter, key: String, up: float, frame: int) -> void:
+	var hum: Array = HUMS.get(key, [])
+	if not hum.is_empty() and frame >= 0 and f.hitlag == 0 and f.state_frame >= hum[0] and f.state_frame <= hum[1] \
+			and absi(frame - int(_given.get(["hum", i], -999))) >= hum[2]:
+		_given[["hum", i]] = frame
+		_play(_own(i, hum[3]), hum[4], i, Vector2(f.x, f.y) / Fighter.SUB, 1.0 + up)
 
 
 ## The heat trail over his neutral special's fall, by how long he held it.

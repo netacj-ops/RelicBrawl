@@ -209,6 +209,22 @@ func test_the_medjays_sand_sun_and_scarab() -> void:
 		assert_eq(Sfx.like(slot), "jump", "never cuts a blow short, two at most")
 
 
+func test_the_jaguars_claps_animals_and_growl() -> void:
+	var fx := _effects("jaguar", ["hit", "kick_hit", "shield_bash", "boom_kick", "boom_hit", "clap_high", "clap_low", "clap_palm", "eagle_cry", "eagle_dive", "snake_whip", "snake_punch", "chain_throw", "monkeys",
+			"chain_snag", "chain_boom", "slam", "prowl", "squeeze"])
+	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "jaguar_" + slot))
+	for row: Array in [["fsmash", "boom_kick", [15]], ["usmash", "clap_high", [10]], ["dsmash", "clap_low", [18]], ["uair", "clap_palm", [9]], ["utilt", "eagle_cry", [12]], ["utilt", "eagle_dive", [31]],
+			["ftilt", "snake_whip", [5]], ["sspecial", "snake_punch", [16]], ["uspecial", "chain_throw", [3]], ["chain_catch", "chain_boom", [26, 29, 32, 35]], ["slam_land", "slam", [0]], ["nspecial", "prowl", [16]]]:
+		assert_eq(said.call(_through(fx, "jaguar", row[0]), row[1]), row[2], "%s: %s" % [row[0], row[1]])
+	assert_eq([_hit(fx, 40, 30, "jab1")[0][0], _hit(fx, 80, 120, "fsmash")[0][0], _hit(fx, 80, 120, "bair")[0][0], _hit(fx, 40, 120, "utilt")[0][0]],
+			["jaguar_kick_hit", "jaguar_boom_hit", "jaguar_shield_bash", "jaguar_hit"])
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["jaguar", "ronin"]))
+	fx.heard.clear()
+	fx.step([{"type": "chain", "player": 0, "x": 0, "y": 0, "foe": -1}, {"type": "pummel", "attacker": 0, "target": 1, "x": 0, "y": 0}] as Array[Dictionary], sim.fighters, 600)
+	assert_eq(fx.heard.map(func(h: Array) -> String: return h[0]), ["jaguar_chain_snag", "jaguar_squeeze"])
+	assert_eq(Sfx.like("jaguar_prowl"), "jump", "never cuts a blow short")
+
+
 ## The owner, 2026-12-23: "the Shinobi's weapon, the swinging doesn't have a sound."
 func test_every_swing_of_the_shinobi_is_heard_and_the_chain_with_the_ball() -> void:
 	var fx := _effects("shinobi", ["swing_light", "swing_heavy", "swing_big", "chain", "chain_long"])

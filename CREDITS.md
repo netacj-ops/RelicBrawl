@@ -18,6 +18,12 @@ filtered, levelled, mixed to mono and saved as WAV.
 The Medjay's scarab is cut from a honey bee recorded in Yosemite National Park by the
 [US National Park Service](https://www.nps.gov/subjects/sound/sounds-bee.htm) (public domain).
 
+The Jaguar's animals are real ones. His sawing call is ["Jaguar saw"](https://commons.wikimedia.org/wiki/File:Jaguar_saw.flac) by About Zoos,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); his eagle is a [black hawk-eagle](https://www.inaturalist.org/observations/128910788)
+recorded by Rodrigo Paiva Lazaro (iNaturalist), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut, cleaned, pitched, layered
+and saved as WAV. The capuchins, rattlesnakes, lion, tiger and bald eagle are CC0 1.0 recordings from iNaturalist and Wikimedia Commons
+(no credit required).
+
 The KO's explosion and sword clash are cut, slowed, filtered and layered from CC0 1.0
 recordings (no credit is required, given anyway): ["25 CC0 bang / firework SFX"](https://opengameart.org/content/25-cc0-bang-firework-sfx)
 by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muffled-distant-explosion) by NenadSimic,
