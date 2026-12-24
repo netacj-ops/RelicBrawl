@@ -20,13 +20,16 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 		"fire": "", "slam": "", "haft": "", "draw": "", "shield": "", "throw_spin": "", "chime": "", "push": "", "hum": "", "voice": "", "hurt": "", "block": "",
 		"jump": "jump", "land": "land", "body_fall": "body_fall", "hit_light": "", "grab": "", "throw": "",
 		"chain": "", "chain_long": "", "ball": "", "stick": "", "pull": "", "toss": "whiff_light", "whirl": "", "fuse": "", "bounce": "land", "blast": "", "vanish": "", "appear": "",  # the Shinobi's
+		"ko": "ko", "sand_rise": "", "sand_form": "", "sand_punch": "", "sand_hit": "", "sand_fall": "", "sand_whirl": "", "sand_slice": "", "sand_blast": "", "sand_spout": "", "sand_drill": "", "sand_land": "",  # the Medjay's
+		"glow": "", "fire_throw": "", "fire_burst": "", "sun_hum": "jump", "sun_full": "", "sun_release": "", "sun_stop": "", "sun_lost": "", "sun_beat": "jump", "sun_end": "",
+		"scarab_come": "", "scarab_buzz": "jump", "scarab_grab": "", "scarab_go": "", "wipe": "", "glint": "",
 		"hush": "ko_hit", "smack": "ko_hit", "cut": "ko_hit", "poosh": "ko_hit", "bones": "", "squash": "ko_hit", "chunk": "land", "drop": "", "weapon": "", "staff": "",  # the finishing blow's (view/finisher.gd): finish_hush ...
 		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "wha": "ko_hit", "bam": "ko_hit",  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
 		"side": "", "up": "", "down": "", "free": ""}  # a throw's (view/effects.gd FLINGS): fling_side ...
 ## dB on the fighters' own takes, over the level they were cut to (the owner, 2026-12-23: "the swinging doesn't have a sound. It should
 ## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
 const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
-		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0, "grab": 6.0}
+		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0, "grab": 6.0, "sand_hit": 5.0}
 ## dB on a fighter's running steps, his jumps and his normal landing (the owner, 2026-12-23: "All the walk sounds should be quieter for
 ## every character.", "The walk and the jump sounds can be kind of quiet."): measured, so that every fighter's step, jump and landing is
 ## as loud as the next one's, about 9 dB (steps) and 6 dB (the others) under what they were. Without a fighter's row: QUIET_ANY.
@@ -39,7 +42,7 @@ const QUIET_ANY := {"step": -8.0, "jump": -9.0}  # the shared landing is soft as
 const HARD := {"gladiator_step": [2], "gladiator_land": [2], "ronin_jump": [1, 3], "ronin_land": [0, 4], "chief_step": [1, 2, 4], "chief_land": [1, 3], "shinobi_jump": [0, 2, 4]}
 const LOWER := {"ronin_step": 0.8}  # his iron soles click in every take: played slower, the click starts softer and duller
 const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # the shared swish anywhere else is his own too
-const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi"]
+const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi", "medjay"]
 const TAKES := 5  # at most, a slot
 const VOICES := 14  # sounds at once: a new one takes a free voice, else the oldest it outranks (a KO is 5 at once)
 const RANK := {"finish_smack": 2, "ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,
@@ -69,7 +72,7 @@ const METAL_TRIM := {"mat_steel": 2.0, "mat_bronze": 2.0, "shield_block": 1.5}  
 ## for a last stock, then a game end (ko_layers). tools/art/sfx/make_ko_sfx.py. Off: the KO exactly as before.
 const KO_HYPE := true
 const KO_DB := {"ko_hit": 8.0, "boom": 8.0, "crowd": [13.0, 12.0, 9.0], "horn": 4.0, "chime": 4.0}  # the files keep headroom; the voice lifts them. The crowd by tier: as loud as the explosion, so its roar is heard after it
-const KO_PITCH := {"show_wha": 0.0, "show_bam": 0.0, "ko_chime": 0.008, "ko_chime_game": 0.008}  # the chime is the same every KO: only a hair of pitch
+const KO_PITCH := {"show_wha": 0.0, "show_bam": 0.0, "ko_chime": 0.008, "ko_chime_game": 0.008, "medjay_sun_hum": 0.0, "medjay_scarab_buzz": 0.0}  # a held sound's takes run into one another; the chime is the same every KO: only a hair of pitch
 const DUCK := ["ko_hit", "ko_boom", "ko_boom_last", "ko_boom_game", "finish_smack", "show_glass", "show_wha", "show_bam"]  # these duck every other fight sound, so they land
 const DUCK_DB := 8.0
 const DUCK_BACK := 0.45  # seconds to come back up

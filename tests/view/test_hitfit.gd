@@ -8,7 +8,8 @@ const GAP := 5  # hitfit.py's GAP
 ## "fighter move hitbox id" centres allowed off the art, each with the owner's word. The Knight's landing
 ## strikes 25 px to both sides of him with the dust and the broken floor (his clip of 22 Dec: "6 % beside him").
 ## The Shinobi's force field is one disc over the ring his burning ball draws: its middle is in the ring's hollow.
-const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi nspecial 0", "shinobi nspecial_air 0"]
+## The Medjay's ledge attack is drawn from the stage's corner, not from his feet.
+const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
 ## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.
@@ -159,7 +160,7 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 		chain = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/chain.json" % fighter))
 	var bad := PackedStringArray()
 	for mv in moves.list:
-		if mv == null or mv.name in ["axe", "answer", "pot", "blast"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
+		if mv == null or mv.name in ["axe", "answer", "pot", "blast", "fist", "rain"]:  # not his body: test_fighter_props.gd, test_shinobi.gd
 			continue
 		var s: Dictionary = fx.get(mv.name, fx.get(mv.name + "_back", {}))
 		var met := {}  # the centres that are on the drawing at some time,
@@ -184,7 +185,20 @@ func _off_sheets(fighter: String, moves: Moves, man: Dictionary, rim := false) -
 					if _any_near(sheet, Rect2i(int(r[1]), int(r[2]), int(r[3]), int(r[4])), p / float(man.zoom) - Vector2(r[5], r[6]), gap / float(man.zoom), step):
 						met[p] = true
 						continue
-					if k >= 0 and k < int(s.frames):
+					if s.has("rects"):  # each picture its own box, before him and behind
+						var near := false
+						var fine := float(s.get("zoom", 1.0))
+						for part: String in [mv.name, mv.name + "_back"]:
+							var q: Dictionary = fx.get(part, {})
+							var n: int = (f - int(q.get("start", 0))) / int(q.get("ticks", 1))
+							if q.is_empty() or f < int(q.start) or n >= int(q.frames):
+								continue
+							var c: Array = q.rects[n]
+							near = near or _any_near(_image("res://art/fx/%s/%s" % [fighter, q.file]), Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])), p / fine - Vector2(c[4], c[5]), gap / fine, step)
+						if near:
+							met[p] = true
+							continue
+					elif k >= 0 and k < int(s.frames):
 						var cell := Vector2i(int(s.cell[0]), int(s.cell[1]))
 						var cols := int(s.get("cols", 1 << 30))
 						var fine := float(s.get("zoom", 1.0))

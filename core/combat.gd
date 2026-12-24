@@ -63,6 +63,9 @@ static func rage(attacker_percent: int) -> int:
 	return 100000 + (clampi(attacker_percent, 35000, 150000) - 35000) * 10000 / 115000
 
 
+const SUN_LAUNCH := 200  # percent: the knockback dealt with the sun's power (Fighter.powered)
+
+
 ## Whether a fighter with this damage and tuning has his aura (the Shaolin from 170 %, until that life ends).
 static func aura(percent: int, t: Tuning) -> bool:
 	return t.aura_from > 0 and percent >= t.aura_from * 1000
@@ -70,11 +73,11 @@ static func aura(percent: int, t: Tuning) -> bool:
 
 ## What knockback() takes as rage: the attacker's rage times the aura of either one. Two auras do not add up: the
 ## larger counts. Both percents as before the blow. `leads`: the blow leads into the next (a jab, the first half of a
-## tilt): rage alone, or the foe would be gone before the next one.
-static func force(a_percent: int, a_t: Tuning, v_percent: int, v_t: Tuning, leads := false) -> int:
+## tilt): rage alone, or the foe would be gone before the next one. `sun`: the attacker has the sun's power, which counts as an aura.
+static func force(a_percent: int, a_t: Tuning, v_percent: int, v_t: Tuning, leads := false, sun := false) -> int:
 	if leads:
 		return rage(a_percent)
-	return rage(a_percent) * maxi(a_t.aura_launch if aura(a_percent, a_t) else 100, v_t.aura_launch if aura(v_percent, v_t) else 100) / 100
+	return rage(a_percent) * maxi(SUN_LAUNCH if sun else 100, maxi(a_t.aura_launch if aura(a_percent, a_t) else 100, v_t.aura_launch if aura(v_percent, v_t) else 100)) / 100
 
 
 ## KB after launch_rate, crouch cancel and rage, capped. p: the target's % after this frame's hits (no 1v1 x1.2).

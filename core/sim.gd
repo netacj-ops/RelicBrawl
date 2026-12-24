@@ -13,6 +13,8 @@ const SWEEP_MAX := 32768  # a hitbox sweeps only this far on each axis (128 px),
 const SWEEP_LINE := 10240  # a stretched one 40 px: a blade that goes from his front to his back strikes twice, not through him
 # The match's presentation state (VFX_KO_SPEC_v2 §4.1, §5). Frames; "ours" where Ultimate gives no number.
 const BOUNCES := 8        # a thrown bomb's bounces stand in Fighter.shot_mask from this bit (_roll_bomb)
+const BALL_BITS := 6      # a shot's balls (Moves.Move.balls): Fighter.hook_x counts those thrown, hook_y keeps in so many bits each the frame of its way it burst on
+const BALL_BURST := 9     # frames a burst is there to be seen
 const BOMB_FALL := 1280   # the fastest it falls, 5 px a frame,
 const BOMB_REST := 130    # and a bounce slower than this is its last
 const START_COUNT := 220   # a real match's countdown (decision 45): 3, 2, 1 at 60 frames each, then GO for GO_FRAMES
@@ -118,6 +120,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 				f._moves = loaded[def.moves]
 				over = def.tuning
 				f._body = Boxes.of(names[i])
+				f._taunt_body = Boxes.of_taunt(names[i])
 		_overrides.append(over)
 		fighters.append(f)
 	apply_tuning()  # gives each fighter his _t, before spawn(), which reads it
@@ -298,6 +301,10 @@ func step(inputs: PackedInt32Array) -> void:
 			events.append({"type": "tech", "player": i, "kind": f._teched, "x": f.x, "y": f.y})
 		if f._wall_jumped != 0:  # side: the face of the main platform he left, -1 its left, 1 its right
 			events.append({"type": "walljump", "player": i, "side": f._wall_jumped, "x": f.x, "y": f.y})
+		if f._moves.sun >= 0 and f.sleeve_blow >= Fighter.SUN_FULL and f._sun0 < Fighter.SUN_FULL:
+			events.append({"type": "sun_full", "player": i, "x": f.x, "y": f.y})
+		if f._moves.sun >= 0 and f.sleeve_blow == 0 and f._sun0 < 0:
+			events.append({"type": "sun_end", "player": i, "x": f.x, "y": f.y})
 		if held_to_break[i]:
 			var c: Vector3i = f.shield_circle()
 			events.append({"type": "shield_break", "target": i, "x": c.x, "y": c.y})
@@ -649,8 +656,21 @@ func _flies_out(f: Fighter, input: int) -> bool:
 
 ## Damage outside a hit, pummel or throw (the grab's 1 % and 3 %), with a "damage" event so the % always adds up.
 func _extra(t: int, d: int) -> void:
-	fighters[t].percent = mini(fighters[t].percent + d, 999000)
-	events.append({"type": "damage", "target": t, "damage": d, "x": fighters[t].x, "y": fighters[t].y})
+	var dealt: int = _hurt(t, d)
+	events.append({"type": "damage", "target": t, "damage": dealt, "x": fighters[t].x, "y": fighters[t].y})
+
+
+## Damage `d`, as shown, lands on fighter t: what he takes of it. Twice as much with the sun's power on; one who still
+## gathers it, or has the full bar and has not set it off, loses all of it.
+func _hurt(t: int, d: int) -> int:
+	var f: Fighter = fighters[t]
+	if f.powered():
+		d *= 2
+	elif f._moves.sun >= 0 and f.sleeve_blow > 0 and d > 0:
+		f.sleeve_blow = 0
+		events.append({"type": "sun_lost", "player": t, "x": f.x, "y": f.y})
+	f.percent = mini(f.percent + d, 999000)
+	return d
 
 
 ## [09] N1: two grounded attacks whose hitboxes touch clank. Damage within 9 % (before the 1v1 x1.2): both moves end
@@ -734,8 +754,13 @@ func _step_shots() -> void:
 				f.shot = 0
 				events.append({"type": "shot_back", "player": i, "x": f.x, "y": f.y})
 			continue
+		var flies: Moves.Move = f._moves.get_move(f.shot)
+		if _balls_wait(f, flies):
+			continue
 		f.shot_age += 1
-		if f._moves.get_move(f.shot).burst >= 0:
+		if not flies.balls.is_empty():
+			_throw_balls(i, flies)
+		if flies.burst >= 0:
 			_roll_bomb(i)
 			continue
 		var by: Vector2i = _shot_step(f)
@@ -745,6 +770,67 @@ func _step_shots() -> void:
 		if f.shot_x < stage.blast_left or f.shot_x > stage.blast_right or f.shot_y > stage.blast_bottom or f.shot_left == 0 or (f.shot_x > stage.floor_left and f.shot_x < stage.floor_right
 				and f.shot_y > stage.floor_y and f.shot_y < stage.floor_bottom):
 			_spend_shot(i, "shot_end")
+
+
+## He throws them right now, in the move they come from. A freeze of his stops them too: they go by his arm.
+static func _throwing(f: Fighter) -> bool:
+	return f.state == Fighter.State.SPECIAL and f._now().shot == f.shot
+
+
+static func _balls_wait(f: Fighter, mv: Moves.Move) -> bool:
+	return not mv.balls.is_empty() and _throwing(f) and f.state_frame == f._f0
+
+
+## The balls of a shot (Moves.Move.balls): each leaves on its frame if he is still in the move then, flies straight, and
+## bursts on the first floor it meets, or on a body (_resolve_hits). Past an edge it falls on.
+func _throw_balls(i: int, mv: Moves.Move) -> void:
+	var f: Fighter = fighters[i]
+	for n in mv.balls.size():
+		var flown: int = f.shot_age - mv.balls[n][0]
+		var at: Vector2i = _ball_at(f, mv.balls[n], flown)
+		if flown == 0 and f.hook_x == n and _throwing(f):
+			f.hook_x = n + 1
+			events.append({"type": "rain_ball", "player": i, "n": n, "x": at.x, "y": at.y})
+		if flown > 0 and n < f.hook_x and _burst_on(f, n) == 0:
+			var k: int = stage.landing(at.x, _ball_at(f, mv.balls[n], flown - 1).y, at.y)
+			if k >= 0:
+				_burst_ball(i, n, at.x, stage.surface_y(k))
+
+
+static func _ball_at(f: Fighter, ball: PackedInt32Array, flown: int) -> Vector2i:
+	return Vector2i(f.shot_x + f.shot_dir * (ball[1] * Fighter.SUB + ball[3] * flown), f.shot_y + ball[2] * Fighter.SUB + ball[4] * flown)
+
+
+## The frame of its way ball n burst on; 0 = it has not.
+static func _burst_on(f: Fighter, n: int) -> int:
+	return (f.hook_y >> (n * BALL_BITS)) & 63
+
+
+func _burst_ball(i: int, n: int, x: int, y: int) -> void:
+	var f: Fighter = fighters[i]
+	if _burst_on(f, n) == 0:
+		f.hook_y |= (f.shot_age - f._moves.get_move(f.shot).balls[n][0]) << (n * BALL_BITS)
+		events.append({"type": "rain_burst", "player": i, "n": n, "x": x, "y": y})
+
+
+## Player's balls that are out, for the view and the CPU: [n, x, y, frames flown, frames since it burst or -1], sub-pixels.
+func rain_balls(player: int) -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	var f: Fighter = fighters[player]
+	if f.shot == 0 or f.shot_left < 0:
+		return out
+	var balls: Array[PackedInt32Array] = f._moves.get_move(f.shot).balls
+	for n in mini(f.hook_x, balls.size()):
+		var flown: int = f.shot_age - balls[n][0]
+		var burst: int = _burst_on(f, n)
+		var at: Vector2i = _ball_at(f, balls[n], burst if burst > 0 else flown)
+		if burst > 0:
+			var k: int = stage.landing(at.x, _ball_at(f, balls[n], burst - 1).y, at.y)
+			if k >= 0:
+				at.y = stage.surface_y(k)
+		if burst == 0 or flown - burst < BALL_BURST:
+			out.append(PackedInt32Array([n, at.x, at.y, flown, flown - burst if burst > 0 else -1]))
+	return out
 
 
 ## A thrown bomb's step (Moves.Move.bomb): it falls, bounces, and rolls on slower and slower; over an edge it falls again, a
@@ -813,6 +899,8 @@ static func _shot_step(f: Fighter) -> Vector2i:
 func _spend_shot(i: int, why: String) -> void:
 	var f: Fighter = fighters[i]
 	f.shot_left = -Fighter.SHOT_REST
+	if f._moves.get_move(f.shot).stands:
+		f.shot = 0
 	events.append({"type": why, "player": i, "x": f.shot_x, "y": f.shot_y})
 
 
@@ -823,13 +911,31 @@ func shot_boxes(i: int) -> Array[PackedInt32Array]:
 	if f.shot == 0 or f.shot_left < 0:
 		return out
 	var mv: Moves.Move = f._moves.get_move(f.shot)
+	if not mv.balls.is_empty():
+		return out if _balls_wait(f, mv) else _ball_boxes(f, mv)
 	var by: Vector2i = _shot_step(f)
 	for n in mv.hitboxes.size():
 		var h: Moves.Hitbox = mv.hitboxes[n]
 		if f.shot_age >= h.first and f.shot_age <= h.last:
 			var ax: int = f.shot_x + f.shot_dir * h.x * Fighter.SUB
 			var ay: int = f.shot_y + h.y * Fighter.SUB
-			out.append(PackedInt32Array([ax, ay, ax - by.x, ay - by.y, h.r * Fighter.SUB, n]))
+			out.append(PackedInt32Array([ax, ay, ax - by.x + f.shot_dir * (h.x2 - h.x) * Fighter.SUB, ay - by.y + (h.y2 - h.y) * Fighter.SUB, h.r * Fighter.SUB, n]))
+	return out
+
+
+## The hitboxes of a shot's balls, each with its ball's number at the end: in flight the first of the two, the second on the
+## one frame it bursts.
+static func _ball_boxes(f: Fighter, mv: Moves.Move) -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	for n in mini(f.hook_x, mv.balls.size()):
+		var flown: int = f.shot_age - mv.balls[n][0]
+		var burst: int = _burst_on(f, n)
+		var h: int = 0 if burst == 0 else 1
+		if flown <= 0 or (burst != 0 and burst != flown) or f.shot_age < mv.hitboxes[h].first or f.shot_age > mv.hitboxes[h].last:
+			continue
+		var at: Vector2i = _ball_at(f, mv.balls[n], flown)
+		var from: Vector2i = _ball_at(f, mv.balls[n], flown - 1) if h == 0 else at
+		out.append(PackedInt32Array([at.x, at.y, from.x, from.y, mv.hitboxes[h].r * Fighter.SUB, h, n]))
 	return out
 
 
@@ -983,6 +1089,8 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 		var mask: int = f.shot_mask if thrown else f.hit_mask
 		if not thrown and mv.hitboxes[boxes[0][5]].ghost:
 			mask &= ~(mask >> Fighter.BLOCKED & Fighter.HIT_PLAYERS)  # who blocked the smash can still be hit by the ancestor
+		if thrown and not mv.balls.is_empty():
+			mask &= ~Fighter.HIT_PLAYERS  # each ball strikes for itself, and is gone then
 		for t in fighters.size():
 			var g: Fighter = fighters[t]
 			if t == a or _mates(a, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
@@ -1007,7 +1115,7 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			if not shield:
 				tx = clampi(box[0], mini(hurt[0], hurt[2]) - hurt[4], maxi(hurt[0], hurt[2]) + hurt[4])
 				ty = clampi(box[1], mini(hurt[1], hurt[3]) - hurt[4], maxi(hurt[1], hurt[3]) + hurt[4])
-			out.append({"a": a, "t": t, "h": h, "n": box[5], "b": blow[0], "s": blow[1], "d": blow[2],
+			out.append({"a": a, "ball": box[6] if box.size() > 6 else -1, "t": t, "h": h, "n": box[5], "b": blow[0], "s": blow[1], "d": blow[2],
 				"a_percent": f.percent, "a_facing": f.shot_dir if thrown else f.facing,
 				"a_x": f.shot_x - f.shot_dir * Fighter.HALF_W * 2 if thrown else f.x, "move": mv.id, "kind": mv.kind, "thrown": thrown,
 				"echo": Fighter.ECHO_LAG if h.echo > 0 and f.ghost == 1 and not thrown else 0, "first": mask & Fighter.QUEUED == 0, "shield": shield, "part": hurt[5], "x": tx, "y": ty, "voided": false,
@@ -1088,18 +1196,17 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 				r.angle = Combat.world_angle(Combat.launch_angle(h.angle, 0, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 				r.lag = lag_a
 				continue
-			r.shown = r.d * 12 / 10 if n == 2 else r.d  # the 1v1 x1.2, on the % only
-			target.percent = mini(target.percent + r.shown, 999000)
+			r.shown = _hurt(t, _shown(r.d))  # the 1v1 x1.2, on the % only
 			dealt += r.shown
-			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.force(r.a_percent, fighters[r.a]._t, had, target._t, fighters[r.a]._moves.get_move(r.move).next >= 0), target._t)  # the victim's weight
+			r.kb = Combat.hit_knockback(h, p, Combat.kb_damage(r.b, r.s), crouch, Combat.force(r.a_percent, fighters[r.a]._t, had, target._t, fighters[r.a]._moves.get_move(r.move).next >= 0, fighters[r.a].powered()), target._t)  # the victim's weight
 			r.angle = Combat.world_angle(Combat.launch_angle(h.angle, r.kb, grounded), h.flip, r.a_facing, signi(target.x - r.a_x))
 			r.lag = mini(Combat.hitlag(r.d, h.hitlag, false, n, crouch, true, tuning) + r.echo, Combat.HITLAG_CAP)
 			r.coup = h.gain
 			victim_lag[t] = maxi(victim_lag[t], r.lag)
-			if target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
+			if target.powered() or target.clanks() and Combat.armoured(r.kb, target._moves.get_move(target.move), target.state_frame):
 				_credit(t, r.a)  # the damage counts toward a KO
 				r.kb = 0  # the hit event shows no launch
-				continue  # heavy armour: damage and hitlag, no launch (decision 81)
+				continue  # heavy armour, or the sun's power: damage and hitlag, no launch (decision 81)
 			if best.is_empty() or r.kb > best.kb:  # a tie keeps the lower attacker number
 				best = r
 		if not best.is_empty() and target.state == Fighter.State.HELD:
@@ -1125,6 +1232,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			# a new launch sets kb_from to this attacker; a stacked hit on someone else's launch leaves it
 			best.tumble = target.state == Fighter.State.TUMBLE and target.kb_from == best.a + 1
 	for r in found:
+		if r.ball >= 0:
+			_burst_ball(r.a, r.ball, r.x, r.y)
 		if r.voided:
 			continue
 		if r.get("coup", false) and fighters[r.a].state != Fighter.State.TUMBLE:  # after every launch: no port order
@@ -1167,6 +1276,8 @@ func _resolve_hits(found: Array[Dictionary]) -> void:
 			fighters[a].stale = Combat.push_stale(fighters[a].stale, first.move, on_shield)
 			if not thrown:
 				fighters[a].hit_mask |= Fighter.QUEUED  # not set by a void record: that leaves nothing (the Fable audit's L2)
+			elif first.ball >= 0:
+				fighters[a].shot_mask |= Fighter.QUEUED  # six balls, one use of the move
 		if thrown and found.any(func(r: Dictionary) -> bool: return r.thrown and r.a == a and not r.h.apart):  # a blast burns on
 			_spend_shot(a, "shot_hit")
 
@@ -1478,7 +1589,8 @@ func _catch(a: int, t: int) -> void:
 	f.vx = 0
 	g._enter(Fighter.State.HELD)
 	g.ledge = -1
-	g.sleeve = 0
+	if not g._moves.cools:
+		g.sleeve = 0
 	g.partner = a + 1
 	g.hold = Fighter.HOLD_BASE + g.percent * 17 / 10 if by == null else Fighter.SEIZED
 	g.hold_armour = 0
@@ -1565,9 +1677,9 @@ func _carry(a: int, t: int) -> void:
 			g.ground = k
 			g.airtime = 0
 	if f.state_frame in mv.carry_hits:
-		g.percent = mini(g.percent + _shown(mv.carry_hit * 100), 999000)
+		var dealt: int = _hurt(t, _shown(mv.carry_hit * 100))
 		_credit(t, a)
-		events.append({"type": "pummel", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "damage": _shown(mv.carry_hit * 100), "hitlag": 0})
+		events.append({"type": "pummel", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "damage": dealt, "hitlag": 0})
 	if left > 1 and not (mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
 		return
 	if not mv.slam.is_empty():
@@ -1613,7 +1725,7 @@ func _hang(f: Fighter, g: Fighter, left: int) -> void:
 ## The held fighter is HOLD_X in front of his grabber, facing him, at his height: on his ground, or in the air past
 ## its end, so a release there drops him instead of snapping him onto the stage.
 func _hold_at(f: Fighter, g: Fighter) -> void:
-	g.x = f.x + f.facing * Fighter.HOLD_X * Fighter.SUB
+	g.x = (f._x0 if f.state == Fighter.State.THROW and f.stepping_past() else f.x) + f.facing * Fighter.HOLD_X * Fighter.SUB
 	g.y = f.y
 	g.ground = f.ground if f.ground >= 0 and stage.on_surface(f.ground, g.x) else -1
 	g.facing = -f.facing
@@ -1628,13 +1740,13 @@ func _pummel_hit(a: int, t: int) -> void:
 	f.hit_mask = 1 << t  # his bit: bit 0 is player 0's, which made player 0 look already hit by himself
 	var d: int = Combat.staled(pm[0] * 100, Combat.stale_factor(f.stale, f._moves.grab_id, false))
 	f.stale = Combat.push_stale(f.stale, f._moves.grab_id, false)
-	g.percent = mini(g.percent + _shown(d), 999000)
+	var shown: int = _hurt(t, _shown(d))
 	_credit(t, a)
 	var lag: int = Combat.hitlag(d, pm[2], false, fighters.size(), false, true, tuning)
 	f.hitlag = lag
 	g.hitlag = lag
 	events.append({"type": "pummel", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2,
-		"damage": _shown(d), "hitlag": lag})
+		"damage": shown, "hitlag": lag})
 
 
 ## The throw lets go (research [04] 1.7): its damage, and a launch by its angle from the thrower's facing, with his
@@ -1656,21 +1768,26 @@ func _launch(a: int, t: int, w: PackedInt32Array, raw: int, lag: int, kind: int,
 	var g: Fighter = fighters[t]
 	var d: int = Combat.staled(raw, s)
 	var p: int = g.percent + d
-	var force: int = Combat.force(f.percent, f._t, g.percent, g._t)
-	g.percent = mini(g.percent + _shown(d), 999000)
+	var force: int = Combat.force(f.percent, f._t, g.percent, g._t, false, f.powered())
+	var shown: int = _hurt(t, _shown(d))
 	f.partner = 0
 	g.partner = 0
 	var side: int = signi(g.x - f.x) if g.x != f.x else f.facing
 	var kb: int = Combat.knockback(p, Combat.kb_damage(raw, s), w[5], w[4], false, force, g._t)
 	var angle: int = Combat.world_angle(Combat.launch_angle(w[3], kb, g.ground >= 0), Moves.Flip.F, f.facing, side)
-	g.hitlag = lag
-	f.hitlag = maxi(f.hitlag, lag)
-	g.sdi_mult = 100
-	g.take_hit(kb, angle, a + 1, -side, lag)
-	_struck(t, a)
+	if g.powered():  # it hurts him, and he stands where he is let go
+		kb = 0
+		g.release(1, 0, false)
+		_credit(t, a)
+	else:
+		g.hitlag = lag
+		f.hitlag = maxi(f.hitlag, lag)
+		g.sdi_mult = 100
+		g.take_hit(kb, angle, a + 1, -side, lag)
+		_struck(t, a)
 	g.grab_immune = Fighter.GRAB_IMMUNE
 	events.append({"type": "throw", "attacker": a, "target": t, "dir": kind, "x": f.x - f.facing * 8 * Fighter.SUB,
-		"y": f.y, "damage": _shown(d), "kb": kb / 1000, "angle": angle, "facing": f.facing,
+		"y": f.y, "damage": shown, "kb": kb / 1000, "angle": angle, "facing": f.facing,
 		"tumble": g.state == Fighter.State.TUMBLE})
 
 

@@ -29,6 +29,8 @@ WORN = {
     "huscarl": dict(learnt="huscarl_cloth.npz", may=(-181, 181, -1, .62, .055, .34)),  # his cloak, near black
     "shinobi": dict(learnt="shinobi_cloth.npz", may=(-181, 181, -1, .75, .045, .34), trim=True,  # his suit
                     gold=dict(learnt="shinobi_gold.npz", may=(-181, 181, -1, .36, .27, 1.01), least=6)),
+    "medjay": dict(learnt="medjay_kilt.npz", may=(-181, 181, -1, .66, .075, .47), glass=2,  # his kilt; second colour: the red cloth before it
+                   gold=dict(learnt="medjay_panel.npz", may=(-30, 24, .45, 1.01, .16, .85), least=12)),
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
@@ -194,6 +196,11 @@ def sticks(m, h, hue):
     return out[lab]
 
 
+def enlarged(cell, w, k):
+    """The mask found on the drawing `k` times as large: the glass picture is smaller than what the networks were taught on."""
+    return cloth(cell.repeat(k, 0).repeat(k, 1), w)[::k, ::k]
+
+
 def drawings(fighter):
     """file -> the rects of the drawings on it"""
     home = ROOT / "art/frames" / fighter
@@ -221,10 +228,11 @@ def mark(fighter, check=False):
         a = np.array(im)
         was = a.copy()
         a[..., 3][(a[..., 3] == MARK) | ((a[..., 3] == GOLD) & ("gold" in worn))] = 255
+        k = worn.get("glass", 1) if file.parent.name == "ko_glass" else 1
         for x, y, w, h in sorted(rects):
             cell = a[y:y + h, x:x + w]
-            on = cloth(cell, worn)
-            gold = cloth(cell, worn["gold"]) if "gold" in worn else None
+            on = enlarged(cell, worn, k)
+            gold = enlarged(cell, worn["gold"], k) if "gold" in worn else None
             cell[..., 3][on] = MARK
             if gold is not None:
                 cell[..., 3][gold] = GOLD

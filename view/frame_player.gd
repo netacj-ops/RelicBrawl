@@ -29,6 +29,7 @@ static var _cache: Dictionary = {}  # folder -> {man, strips, slashes}: a second
 static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
+var sun: SunLight = null  # the Medjay's sand and sun (view/sun_light.gd)
 var bright := 0.0  # 0 to 1: how bright the map is, by its light: the aura is a touch clearer there
 var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is the entry "<move>_back"
 var slash_fade := 1.0  # the fight sets it before play(): how strong both show
@@ -37,9 +38,13 @@ var stripes: Stripes = null  # the Shaolin's, on his arm: a fighter with a strip
 var chain: ChainView = null  # the flying end of the Shinobi's: a fighter with a chain.json
 var held := 0  # the fight sets it before play(): how long the smash he is in was held (Fighter.charge)
 var shown: Array = []  # [animation, drawing] play() put up last
+const DRILL := 26  # ticks of the Medjay's down air his sand turns: it unwinds if he lands before
 const WINNER_BLOOD := false  # off: this one floats over him (the owner, 23 Dec 2026); on again with the one laid on each drawing
 var _bloody := false  # set_blood() has put some on him
 var _zoom := 1.0
+var _came: Array = ["", 0]  # the animation before this one, and its last tick
+var _t := 0
+var _left: Dictionary = {}  # a slash that stays where it was from its tick "stay" on: {anim, t, at}
 var _sheets: Array = []  # file names; their textures are in _strips too, by file name
 var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, start, cols?, tex}
 ## The fight sets it: his modulate (main.gd's alternate-player tint and invincibility blink) is undone on his slash, so
@@ -375,6 +380,11 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		return false
 	var entry: Dictionary = anims[anim]
 	var i := frame_at(entry, t)
+	if not shown.is_empty() and shown[0] != anim:
+		_came = [shown[0], _t]
+	_t = t
+	if anim == "dair_land" and _came[0] == "dair" and _came[1] < DRILL:
+		slash_key = "dair_land_drill"
 	shown = [anim, i]
 	if _sheets.is_empty():
 		texture = _strips[anim]
@@ -392,7 +402,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 		(body.material as ShaderMaterial).set_shader_parameter("ground", body.region_rect.position - body.offset)
 	position = position.round() + Vector2(tremble(clock if clock >= 0 else Engine.get_physics_frames()) if charging else 0.0, 0.0)
 	if back != null:
-		_show_slash(back, _slashes.get(anim + "_back", {}), anim, t, charging, with_slash)
+		_show_slash(back, _slashes.get(slash_key + "_back", _slashes.get(anim + "_back", {})), anim, t, charging, with_slash)
 	if slash != null:
 		_show_slash(slash, _slashes.get(slash_key, _slashes.get(anim, {})), anim, slash_t if slash_t >= 0 else t, charging, with_slash)
 	return true
@@ -404,6 +414,12 @@ func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging:
 	var k: int = st - int(s.get("start", 0))
 	node.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.get("len", int(s.get("frames", 0)) * int(s.get("ticks", 1)))) \
 			and st >= int(TRAIL_FROM.get("%s/%s" % [_folder, anim], 0))
+	node.position = Vector2.ZERO
+	if node.visible and st >= int(s.get("stay", 1 << 30)):  # the blow is over: its sand and dust do not go on with him
+		if _left.get("anim", "") != anim or int(_left.t) > st:
+			_left = {anim = anim, t = st, at = position}
+		_left.t = st
+		node.position = (_left.at - position) * Vector2(signf(scale.x), 1.0)
 	if node.visible:
 		node.texture = _slash_tex(s)
 		node.scale = Vector2.ONE * float(s.get("zoom", 1.0))  # view px a sheet px

@@ -124,7 +124,7 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 					marked += int(a == 254)
 					drawn += int(a > 0)
 			if alts[who].has("cloth"):
-				assert_between(marked / float(drawn), 0.04, 0.6, "%s %s" % [who, anim])
+				assert_between(marked / float(drawn), 0.02 if who == "medjay" else 0.04, 0.6, "%s %s" % [who, anim])  # his kilt is small
 			else:
 				assert_eq(marked, 0, "%s %s" % [who, anim])
 

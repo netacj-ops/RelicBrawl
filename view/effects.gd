@@ -48,7 +48,7 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
-const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi"]
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
@@ -61,10 +61,12 @@ const SWING_LEAD := {"swing_light": 3, "toss": 6, "swing_heavy": 8, "swing_big":
 ## may strike all along its way out, and that is one swing. A move not here swings on its own first frames (_blows()).
 const FULL_BLOWS := {"shinobi/jab3": {5: "chain"}, "shinobi/ftilt": {8: "chain"}, "shinobi/dash_attack": {8: "", 14: "chain"}, "shinobi/nair": {5: ""},
 	"shinobi/fair": {9: "chain"}, "shinobi/bair": {8: "chain"}, "shinobi/uair": {7: "chain"}, "shinobi/dair": {13: "chain"}, "shinobi/getup_attack": {18: "", 23: "chain"},
-	"shinobi/fsmash": {16: "chain_long"}, "shinobi/usmash": {11: "chain_long"}, "shinobi/dsmash": {8: "chain_long", 16: "chain"}}
+	"shinobi/fsmash": {16: "chain_long"}, "shinobi/usmash": {11: "chain_long"}, "shinobi/dsmash": {8: "chain_long", 16: "chain"},
+	"medjay/nair": {6: "sand_whirl"}, "medjay/fair": {10: "sand_slice"}, "medjay/bair": {11: "sand_blast"}, "medjay/uair": {10: "sand_spout"}, "medjay/dair": {14: "sand_drill"}}  # the sand goes with the blade
 ## The moves whose swing rings (swing_big), from which charge: the smashes, and a special only when it is full.
 const RINGS := {"fsmash": 0, "usmash": 0, "dsmash": 0, "knight/nspecial": 90, "huscarl/nspecial": TRUCE_FULL}
-const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield"}  # not with the weapon's edge
+const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1": "haft", "huscarl/jab2": "haft", "gladiator/jab2": "shield",
+	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst"}  # not with the weapon's edge
 const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "chief/dair"]  # the back of the axe: BLUNT_PITCH
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
@@ -92,12 +94,26 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"monk/throw_f": [[5, "gear", 10.0], [10, "push", -4.0]], "monk/throw_b": [[8, "swing_light", 0.0], [15, "swing_light", 0.0]],
 	"monk/throw_u": [[4, "gear", 10.0], [12, "swing_light", 0.0]], "monk/throw_d": [[3, "gear", 10.0], [15, "swing_light", 0.0]],
 	"shinobi/throw_f": [[3, "gear", 10.0], [9, "pull", -2.0], [14, "chain", -2.0]], "shinobi/throw_b": [[3, "gear", 10.0], [15, "swing_light", 0.0]],
-	"shinobi/throw_u": [[1, "chain", -3.0], [8, "pull", -2.0], [16, "chain", 0.0]], "shinobi/throw_d": [[3, "gear", 10.0], [9, "swing_heavy", 0.0], [19, "stick", -3.0]]}
+	"shinobi/throw_u": [[1, "chain", -3.0], [8, "pull", -2.0], [16, "chain", 0.0]], "shinobi/throw_d": [[3, "gear", 10.0], [9, "swing_heavy", 0.0], [19, "stick", -3.0]],
+	"medjay/nspecial": [[2, "gear", 3.0], [18, "sun_stop", 0.0]], "medjay/sun_burst": [[0, "gear", 3.0], [3, "sun_release", 0.0]],
+	"medjay/sspecial": FIST, "medjay/sspecial_air": FIST,
+	"medjay/uspecial": [[0, "scarab_come", 0.0], [10, "scarab_grab", 0.0]], "medjay/let_go": [[0, "scarab_go", 0.0]],
+	"medjay/dspecial": [[3, "gear", 3.0], [8, "glow", 0.0]], "medjay/dspecial_air": [[1, "sand_blast", 4.0], [1, "swing_heavy", 2.0]],
+	"medjay/throw_f": [[9, "swing_heavy", 0.0]], "medjay/throw_b": [[4, "swing_heavy", 0.0]], "medjay/throw_u": [[6, "swing_heavy", 0.0]], "medjay/throw_d": [[7, "swing_heavy", 0.0], [15, "shield", -3.0]],
+	"medjay/usmash": [[4, "shield", -14.0]],
+	"medjay/taunt": [[3, "shield", -14.0], [20, "wipe", 0.0], [40, "wipe", 0.0], [57, "wipe", 0.0], [70, "gear", 3.0], [85, "glint", 0.0], [100, "gear", 3.0]]}
 ## A throw lets go (fling_<...>, not in git): the thrown one's way through the air by the throw's direction, down with the floor in it.
 const FLINGS: PackedStringArray = ["fling_side", "fling_side", "fling_up", "fling_down"]  # Moves.THROW_DIRS
 const FLING_DB := {"fling_side": 1.0, "fling_up": 0.0, "fling_down": 4.0, "fling_free": -4.0}
 const FLING_WEIGHT := 0.005  # its pitch, a count of weight under or over 95: a Knight goes low and slow
 const SPIN := [[5, "whirl", -3.0], [17, "whirl", 0.0], [29, "whirl", 0.0], [41, "whirl", 0.0], [53, "whirl", 0.0], [65, "whirl", -1.0], [77, "whirl", -3.0]]
+const FIST := [[0, "sand_rise", 0.0], [1, "sand_form", 0.0], [5, "voice", -2.0], [6, "sand_punch", 0.0]]
+const FIST_FALLS := 18  # the age of the Medjay's fist from which it runs out as sand
+## Sounds held as long as he holds: [from which frame, to which, a take every so many frames, slot, dB]. A take swells and fades over 47
+## frames, so two run into one another; Sfx.CAP holds them to two.
+const HUMS := {"medjay/nspecial": [16, 16, 24, "sun_hum", 0.0], "medjay/uspecial": [6, 90, 24, "scarab_buzz", 0.0]}
+const EVENT_SOUNDS := {"rain_ball": "fire_throw", "rain_burst": "fire_burst", "sun_full": "sun_full", "sun_lost": "sun_lost", "sun_end": "sun_end"}
+const LAND_SOUNDS := {"medjay/dair": "sand_land", "medjay/dspecial_air": "sand_land"}  # he comes down out of this move
 const SHADOW := [[13, "vanish", 0.0], [26, "appear", 0.0]]
 const FUSE_AT: PackedInt32Array = [1, 46]  # a thrown bomb's ages its hiss starts on: a take lasts 0.9 s, the bomb 90 frames
 const DRAWS: PackedStringArray = ["huscarl/fsmash", "huscarl/usmash", "huscarl/dsmash"]  # the sword out of his belt, on frame 2
@@ -196,7 +212,7 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
-const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood"}
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
 	"iron": Color("ffb868")}
 const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step
@@ -353,6 +369,7 @@ static func load_sheets(dir: String) -> Dictionary:
 			hold_cell = int(e.get("hold_cell", int(e.frames) / 2)),  # shortcut: an old sheet rests on its middle cell, until VC's sheets name theirs
 			rows = int(e.get("rows", 1)), under = bool(e.get("under", false)), alpha = float(e.get("alpha", 1.0)),
 			px = float(e.get("px", 1.0)),  # art px a texel, for MoveFx
+			rects = e.get("rects", []),  # each drawing its own box, for MoveFx: x, y, width, height, then its place from the point
 			vars = int(e.get("vars", 1)), angles = e.get("angles", [0])}  # each direction row `vars` times over, another seed each: row = var * rows + direction; `angles`: the rows' own, for FxLayers
 	return out
 
@@ -383,6 +400,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 		_key = e.get("key")
 		var at := Vector2(float(e.get("x", 0)), float(e.get("y", 0))) / Fighter.SUB
 		var lag: int = int(e.get("hitlag", 0))
+		if EVENT_SOUNDS.has(e.type):
+			_play(_own(int(e.player), EVENT_SOUNDS[e.type]), 0.0, int(e.player), at)
 		match String(e.type):
 			"hit":
 				_hit(e, at, fighters)
@@ -450,7 +469,7 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 			"bomb_burst":
 				_play("thump", 0.0, int(e.player), at)
 				_play("wood_crack", -6.0, int(e.player), at)
-			"shot_end" when _kind(int(e.player)) == "shinobi":  # his bomb's smoke is gone, or it fell off the world
+			"shot_end" when _kind(int(e.player)) in ["shinobi", "medjay"]:  # his bomb's smoke is gone, or it fell off the world; the Medjay's sand has run out
 				pass
 			"shot_end":  # stuck in a floor, or spent in the air: nothing to ring on there
 				if stage != null and at.y * Fighter.SUB <= stage.floor_y:
@@ -663,7 +682,9 @@ func _hit(e: Dictionary, at: Vector2, fighters: Array) -> void:
 		_truce_hit(e, g, t, fighters[who])
 		layers._trails.erase(t)  # its own wake follows
 	else:
-		_spark(level, e, at, "dull" if bare else _metal(who, e), step, not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0))
+		var spray: bool = not layers.hit(e, at, fighters, step, level == 5 or finish_hold > 0)
+		if not e.has("move") or who < 0 or who >= fighters.size() or not moving.replaces("%s/%s" % [_kind(who), fighters[who]._moves.names[int(e.move)]]):  # his own drawn hit
+			_spark(level, e, at, "dull" if bare else _metal(who, e), step, spray)
 	moving.hit(e, at, fighters)
 	var along := Vector2.from_angle(-deg_to_rad(int(e.get("angle", 0)) / 100.0))  # world angles go up, the screen's y down
 	_shake(SHAKE_FINISH if finish_hold > 0 else SHAKES[level - 1], along, t)  # no event says finish: the sim's hold does
@@ -1086,7 +1107,7 @@ func _own_swings(key: String, from: int, i: int, f: Fighter, frame: int) -> bool
 	var own := _own(i, kind)
 	if own == "":
 		return false
-	if OWN_ONLY.has(key):  # his blows there have their own sounds
+	if OWN_ONLY.has(key) and f.state == Fighter.State.SPECIAL:  # his blows there have their own sounds
 		return true
 	var mv: Moves.Move = f._moves.get_move(f.move)
 	var blows := _blows(key, mv)
@@ -1188,6 +1209,8 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 		for at in FUSE_AT:
 			if f.shot != 0 and f.shot_left > 0 and f.shot_age >= at and (_was_shot[i] < at or _was_shot[i] > f.shot_age) and _own(i, "fuse") != "" and not _again(["fuse", i, at], frame):
 				_play(_own(i, "fuse"), 0.0, i, Vector2(f.shot_x, f.shot_y) / Fighter.SUB)
+	elif _kind(i) == "medjay":
+		_sun(i, f, key, frame)
 	elif f.shot != 0 and f.shot_left > 0 and f.shot_age != _was_shot[i]:
 		var axe := Vector2(f.shot_x, f.shot_y) / Fighter.SUB
 		var was: int = _was_shot[i] if _was_shot[i] < f.shot_age else 0
@@ -1198,6 +1221,24 @@ func _lively(i: int, f: Fighter, frame: int) -> void:
 			_twinkle(i, axe + Vector2(6.0 * f.shot_dir, 0.0), STEEL)
 		if turn > ceili(float(was) / AXE_TURN) and not _again(["whirr", i, turn], frame):
 			_play("whiff_light", -8.0, i, axe)
+
+
+## The Medjay's held sounds: the sun he gathers, higher as his bar fills, and his scarab, higher as it climbs; the slow beat of the
+## sun's power, twice as fast in its last two seconds; and his fist running out as sand.
+func _sun(i: int, f: Fighter, key: String, frame: int) -> void:
+	var hum: Array = HUMS.get(key, [])
+	if not hum.is_empty() and frame >= 0 and f.hitlag == 0 and f.state_frame >= hum[0] and f.state_frame <= hum[1] \
+			and absi(frame - int(_given.get(["hum", i], -999))) >= hum[2]:
+		_given[["hum", i]] = frame
+		var up: float = 0.5 * f.sun_bar() / Fighter.SUN_FULL if key == "medjay/nspecial" else 0.2 * clampf(-f.vy / 600.0, 0.0, 1.0)
+		_play(_own(i, hum[3]), hum[4], i, Vector2(f.x, f.y) / Fighter.SUB, 1.0 + up)
+	if f.powered():
+		var every := 30 if f.sun_bar() <= 120 else 60
+		if f.sun_bar() % every == 0 and f.sun_bar() > 0 and f.hitlag == 0 and not _again(["beat", i], frame):
+			_play(_own(i, "sun_beat"), 0.0, i, Vector2(f.x, f.y) / Fighter.SUB)
+	if f.shot != 0 and f._moves.names[f.shot] == "fist" and f.shot_age >= FIST_FALLS and f.shot_age <= FIST_FALLS + 8 and (_was_shot[i] < FIST_FALLS or _was_shot[i] > f.shot_age) \
+			and not _again(["fist", i], frame):
+		_play(_own(i, "sand_fall"), 0.0, i, Vector2(f.shot_x, f.shot_y) / Fighter.SUB)
 
 
 ## The heat trail over his neutral special's fall, by how long he held it.
@@ -1260,6 +1301,10 @@ func _dust(fighters: Array, frame := -1) -> void:
 			match f.state:
 				Fighter.State.JUMPSQUAT:
 					_play_once("jump", 3.0 + Sfx.quiet(_kind(i), "jump"), i, f, frame)
+				Fighter.State.LANDING when _was[i] in [Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL] and _was_move[i] >= 0:
+					var out_of: String = LAND_SOUNDS.get("%s/%s" % [_kind(i), f._moves.names[_was_move[i]]], "")
+					if out_of != "":
+						_play_own(out_of, 0.0, i, f, frame)
 				Fighter.State.DASH, Fighter.State.SKID:  # a dash back stands still in TURN_DASH, then moves in DASH
 					_floor("dash_dust", feet - Vector2(BACK_FOOT * f.facing, 0.0), Color.WHITE, 0.0, f.facing)
 		if (f.state == Fighter.State.ATTACK or f.state == Fighter.State.AIR_ATTACK) and not f.charging() \

@@ -2367,3 +2367,7 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 ## The fight display: heads, stock signs, figures (2026-12-23, the owner's pick A)
 
 `art/ui/portraits/hud/*_head.png`, `*_sign.png`: no new drawings. Cut by `tools/art/ui/hud_busts.py` from the fighters' AI design pictures (`warrior_*.png`, ChatGPT, not in the repo) and the approved busts in `art/ui/raw/portraits/`; the blood on them is `art/fx/gore_*.png` (see above). Disclosed as AI art like their sources. Six of the signs were drawn for it in Adobe Firefly (AI art, `redesigns/hud/raw/signs_1.png` and `signs_2.png`, not in the repo); the Gladiator's and the Ronin's are the helms of their busts. `art/ui/fx/hud_{figures,blade,whirl}.png` are made by the same tool from Cinzel and plain shapes: not AI art.
+
+## The Medjay's portrait (2026-12-24)
+
+`art/ui/raw/portraits/medjay.png` and every picture cut from it (`art/ui/portraits/medjay.png`, `art/ui/portraits/hud/medjay_bust.png`, `art/ui/arena/{slot,slot_off,tile,relief}_medjay.png`): **AI art**, drawn in Adobe Firefly with Google's Nano Banana from the game's own Medjay, cut with `bust_raws.py` and `pieces()` of `redesign_icons.py`; his beads and the whites of his eyes were put back after the colours were reduced. They replace his pictures of 2026-12-21: running `redesign_icons.py` whole would bring the old ones back. `art/ui/portraits/hud/medjay_stock.png` (15 x 15) is set by hand, no AI art.

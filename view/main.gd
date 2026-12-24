@@ -1331,6 +1331,9 @@ func _warm_up() -> void:
 	Transition.prime(hud, bubble)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
+	if sim.fighter_names.has("medjay"):
+		SunLight.warm()
+		Transition.prime(hud, Aura.warm())
 
 
 ## What is left of the _warming fighters' art, in one block.
@@ -1692,6 +1695,7 @@ func _after_step() -> void:
 	effects.finish_hold = sim.finish_hold  # the finishing blow's freeze (decision 26)
 	camera.confirmed = FightCamera.OFFLINE if net == null or net.session == null else net.session.confirmed()
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
+	effects.moving.rain = sim.rain_balls
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
@@ -1934,7 +1938,9 @@ func _anim(i: int, f: Fighter) -> Array:
 			if f.state == S.ATTACK and f.charge > 0 and f.state_frame == mv.charge + 1 and _has(i, strip + "_release"):  # let go: his cloak half fallen
 				return [strip + "_release", 0.0, face, false]
 			if f.state == S.SPECIAL and f.charge > 0 and f.state_frame == f._moves.get_move(f.move).hold_at and _has(i, strip + "_hold"):
-				return [strip + "_hold", float(f.charge), face, false]
+				return [strip + ("_air_hold" if f.ground < 0 and _has(i, strip + "_air_hold") else "_hold"), float(f.charge), face, false]
+			if f.state == S.SPECIAL and mv.steer.any(func(v: int) -> bool: return v > 0) and f.state_frame >= mv.movement[-1].x and absi(f.vx) >= Fighter.SUB / 2 and _has(i, strip + "_fwd"):
+				return [strip + ("_fwd" if f.vx * f.facing > 0 else "_bwd"), t - mv.movement[-1].x, face, false]  # he hangs from the scarab: his legs trail the way it goes
 			if f.whirling():
 				var n: int = f.state_frame - mv.hold_at - 1
 				return [strip, float(mv.hold_at + 1 + (n if f.charge * 2 >= mv.whirl_full else n * 2 / 3)), face, false]  # a short one turns slower
@@ -2199,6 +2205,7 @@ func _place(i: int) -> void:
 	node.modulate = Color.WHITE if show_frames and not swap.is_empty() else alt_tint(i)  # the tint stays for the doll and a fighter with no ramps
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
+	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player
@@ -2225,6 +2232,7 @@ const ALTS := {
 	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third
 	"monk": {"cloth": 1.45, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["4c9f48"]},  # his robe
 	"shinobi": {"cloth": 3.2, "oxblood": ["e8261c", "ffc648"], "indigo": ["2058f4", "ffc648"], "olive": ["26b23e", "ffc648"], "white": ["e6f0fc", "ffc648"], "gold": ["f6b41c", "fff4d0"]},  # his suit, near black, and what is steel on it
+	"medjay": {"cloth": 2.4, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
 }
 
 

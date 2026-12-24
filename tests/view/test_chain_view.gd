@@ -41,7 +41,8 @@ func test_let_go_the_ball_never_jumps() -> void:
 ## The ball strikes where it is drawn: its hitbox on a frame ends on the ball of that frame.
 func test_the_blow_is_where_the_ball_is() -> void:
 	var m := Moves.from_file("res://content/moves/kusarigama.json")
-	for c: Array in [["ftilt", 11], ["ftilt", 12], ["fsmash", 19], ["fsmash", 21], ["usmash", 14], ["usmash", 16], ["dsmash", 11], ["dsmash", 19]]:
+	for c: Array in [["ftilt", 11], ["ftilt", 12], ["fsmash", 19], ["fsmash", 21], ["usmash", 14], ["usmash", 16], ["dsmash", 11], ["dsmash", 19],
+			["nspecial", 16], ["nspecial", 40], ["nspecial", 81], ["nspecial_air", 30], ["nspecial_air", 57]]:
 		var at := man.chain.ball(c[0], c[1], 0) * float(man.body.scale.x) / 2.0
 		var near := 99.0
 		for h: Moves.Hitbox in m.get_move(m.names.find(c[0])).hitboxes:

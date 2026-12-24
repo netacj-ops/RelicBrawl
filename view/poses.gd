@@ -8,7 +8,7 @@ extends RefCounted
 ## - the answer: a fighter picked on the select, and both on the versus splash, play that second idle once;
 ## - the defeat: everybody's "lose" behind the winner on the results screen (view/results_screen.gd).
 
-const ENTRANCES: PackedStringArray = ["huscarl", "chief", "monk"]  # who kneels and rises at the start; empty = nobody
+const ENTRANCES: PackedStringArray = ["huscarl", "chief", "monk", "medjay"]  # who kneels and rises at the start; empty = nobody
 const ENTRANCE_HOLD := 20  # frames on the knee before he rises
 const IDLE2 := true  # the second idle in a fight
 const ANSWER := true  # and as the answer to a pick and on the versus splash

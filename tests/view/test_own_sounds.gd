@@ -191,6 +191,24 @@ func test_the_shinobis_specials_have_his_chain_shadow_and_bomb() -> void:
 	assert_has(fx.heard, ["shinobi_stick", 0.0, 0.0])
 
 
+func test_the_medjays_sand_sun_and_scarab() -> void:
+	var fx := _effects("medjay", ["hit", "swing_light", "swing_heavy", "sand_rise", "sand_form", "sand_punch", "sand_hit", "sand_fall", "sand_whirl", "sand_blast",
+			"fire_throw", "fire_burst", "sun_hum", "sun_beat", "sun_lost", "scarab_buzz", "scarab_go"])
+	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "medjay_" + slot))
+	var got := _through(fx, "medjay", "sspecial")
+	assert_eq([said.call(got, "sand_rise"), said.call(got, "sand_form"), said.call(got, "sand_punch")], [[0], [1], [6]], "loudest on 9, as the fist can hit")
+	assert_eq([said.call(_through(fx, "medjay", "nair"), "sand_whirl"), said.call(_through(fx, "medjay", "bair"), "sand_blast")], [[3], [3]], "with the blade's swing")
+	assert_eq(said.call(_through(fx, "medjay", "uspecial"), "scarab_buzz"), [6, 30, 54, 78], "it hums as long as it flies")
+	assert_eq(_hit(fx, 80, 120, "fist")[0][0], "medjay_sand_hit")
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["medjay", "ronin"]))
+	fx.heard.clear()
+	fx.step([{"type": "rain_ball", "player": 0, "n": 0, "x": 0, "y": 0}, {"type": "rain_burst", "player": 0, "n": 0, "x": 0, "y": 0},
+			{"type": "sun_lost", "player": 0, "x": 0, "y": 0}] as Array[Dictionary], sim.fighters, 600)
+	assert_eq(fx.heard.map(func(h: Array) -> String: return h[0]), ["medjay_fire_throw", "medjay_fire_burst", "medjay_sun_lost"])
+	for slot in ["medjay_sun_hum", "medjay_scarab_buzz"]:
+		assert_eq(Sfx.like(slot), "jump", "never cuts a blow short, two at most")
+
+
 ## The owner, 2026-12-23: "the Shinobi's weapon, the swinging doesn't have a sound."
 func test_every_swing_of_the_shinobi_is_heard_and_the_chain_with_the_ball() -> void:
 	var fx := _effects("shinobi", ["swing_light", "swing_heavy", "swing_big", "chain", "chain_long"])

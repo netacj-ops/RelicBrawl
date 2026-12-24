@@ -67,6 +67,17 @@ const STRONG := 70  # tenths of a %: a blow worth the counter
 const LEAP_HOME := Vector2i(90, 50)  # px past the edge and under the floor: farther out and no lower, the leap gets home where the up special falls short
 const SURGE_FROM := 60  # px past the edge: farther out, the side special carries him in before his vulture
 const CLIMB_X := 60  # px: one on a platform above him and this near sideways gets the full hop up to it
+const SUN_FAR := 160   # px: the Medjay begins to gather the sun with every foe this far off,
+const SUN_NEAR := 110  # and lets go when one is this near: one blow empties his bar
+const SUN_SHOT := 170  # px: a shot this near and coming ends it too
+const SUN_BURST := Vector2i(45, 120)  # px: the full bar is set off with the foe in here
+const SUN_KILL := 35000  # thousandths of a %: with the sun's power, which launches twice as hard, the side smash comes from here
+const RAIN := Vector2i(34, 62)  # px ahead of him where the six balls of the golden rain come down
+const RAIN_EDGE := 16  # px to the ledge from which they fall on past it at one below
+const RAIN_FAR := Vector2i(80, 125)  # px: one who walks up from here meets them: the first leaves on frame 25
+const KICK_OUT := 50   # px past the edge the sand kick is worth going to,
+const KICK_DEEP := 100  # and px under the floor its end may leave him: the scarab lifts him 134
+const SCARAB_OUT := 90  # px past the edge: farther out he falls nearer before he calls it, to BIRD_HIGH under the floor
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -104,6 +115,8 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	if f.state == S.LEDGE_HANG:
 		return _ledge(f, st, _dice(sim.frame, me, _salt(sim)) if fight else 0, press, fresh)
 	var air: bool = f.ground < 0
+	if f.state == S.SPECIAL and _suns(f):
+		return _in_sun(sim, me, sim.fighters[t], home, level)
 	if f.state == S.SPECIAL and f._now().air_wait and air and f.state_frame >= f._now().len - 1:  # the ball has opened off the stage: home, by the vulture if need be
 		return _bird_home(f, st, home, press)
 	if f.state == S.SPECIAL:
@@ -111,6 +124,12 @@ static func think(sim: Sim, me: int, mode: int, level := 9) -> int:
 	if air and (f.x < st.floor_left or f.x > st.floor_right or f.y > st.floor_y):
 		if _special(f, 2) != null and _special(f, 2).throw_at >= 0:
 			return _bird_home(f, st, home, press)
+		if _suns(f):
+			var kick: int = _kick_out(f, sim.fighters[t], st, press) if fight and sure else -1
+			if kick != -1:
+				return kick
+			if f.jumps_left == 0 and f.has_up_special() and (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB > SCARAB_OUT and f.y < st.floor_y + BIRD_HIGH * SUB:
+				return InputFrame.pack(0, 127 * home, 0)
 		var jump: bool = press and f.vy > 0 and f.jumps_left > 0
 		if (press and f.vy > 0 and f.jumps_left == 0 and (f.state == S.AIR or f.state == S.TUMBLE) and f.y > st.floor_y - DODGE_ABOVE * SUB
 				and f.has_up_special()):  # before the air dodge: it goes farther
@@ -295,7 +314,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	# nothing can hurt him (the respawn, or on the ledge with grab intangibility, its 2 open frames too): no attack is started at him
 	var safe: bool = t.state == S.RESPAWN or t.invincible() or (t.state == S.LEDGE_HANG and (t.intangible() or t.invuln > 0))
 	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
-	var threat: bool = near >= 0
+	var threat: bool = near >= 0 and not f.powered()  # with the sun's power no blow moves him: he strikes through it
 	var a: Fighter = sim.fighters[near] if threat else t
 	if sure and _countering(t, (9 - level) * 2) and dx * t.facing < 0 and absi(dx) < 60 and (t._now().answer_stop == 0 or t._now().seize.x - t.state_frame > 10):  # only a grab beats it: else it waits
 		return _tap(press, InputFrame.GRAB, 0, 0) if f.state in ACT_STATES and absi(dx) <= grab and f.facing == toward else N
@@ -333,6 +352,10 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return _out_of_shield(st, f, t, dx, dice, press)
 	if f.state == S.GRAB_HOLD:
 		return _hold(st, f, t, dice, press)
+	if _suns(f):
+		var his: int = _sun_fight(sim, me, t, safe, threat, dice, press, fresh, sure)
+		if his != -1:
+			return his
 	if (ground and (f.state == S.DASH or f.state == S.RUN) and lag > 0 and not safe and sure and dx * f.facing > 0
 			and absi(dx) <= reach + DASH_IN.y and absi(dy) <= 30):  # decision 163: the run in is held, and ends in the dash attack
 		var strike: bool = press and absi(dx) <= reach + DASH_IN.x and (f.state == S.RUN or f.state_frame >= Fighter.DASH_ATTACK_FROM)
@@ -812,7 +835,7 @@ static func _counter_fits(f: Fighter, a: Fighter) -> bool:
 ## cloak (0 to 11, on a shield to 39).
 ## -1: none fits.
 static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, dice: int, press: bool, frame: int) -> int:
-	if absi(dy) > 16:
+	if absi(dy) > 16 or _suns(f):  # _sun_fight has had its say
 		return -1
 	var toward: int = signi(dx)
 	var d: int = absi(dx)
@@ -982,6 +1005,201 @@ static func _bird_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
 	if under > 0 and out < Fighter.HALF_W / SUB + 4:
 		return InputFrame.pack(0, -127 * home, 0)  # not in under the stage: it would carry him against the underside
 	return InputFrame.pack(0, 127 * home, 0)
+
+
+## One who gathers the sun's power (the Medjay): the CPU's rules for his specials are from here to _in_sun.
+static func _suns(f: Fighter) -> bool:
+	return f._moves.sun >= 0
+
+
+## Nobody can reach him soon, so he may gather: every foe `near` px off or more (half that while a blow still holds him), or
+## back on his respawn platform, and no shot on its way here.
+static func _sun_safe(sim: Sim, me: int, near: int) -> bool:
+	var f: Fighter = sim.fighters[me]
+	for i in sim.fighters.size():
+		var o: Fighter = sim.fighters[i]
+		if i == me or o.state == S.OUT or _mate(sim, me, i, true):
+			continue
+		var gap: int = (f.x - o.shot_x) * o.shot_dir / SUB
+		if o.shot != 0 and o.shot_left > 0 and gap >= -10 and gap <= SUN_SHOT and absi(f.y - Fighter.HEIGHT / 2 - o.shot_y) < 2 * Fighter.HEIGHT:
+			return false
+		if o.state != S.RESPAWN and absi(o.x - f.x) / SUB < (near / 2 if o.stun > 20 else near):
+			return false
+	return true
+
+
+## His special `mv`, once a flight, is still to be had.
+static func _unspent(f: Fighter, mv: Moves.Move) -> bool:
+	return f.ground >= 0 or not mv.air_once or (f.air_used >> (mv.id - Moves.NAMES.size())) & 1 == 0
+
+
+## Down B in the air, the sand kick; null while it cools, or while the sun makes him slow (he would not get back).
+static func _kick(f: Fighter) -> Moves.Move:
+	var down: Moves.Move = _special(f, 3)
+	return f._moves.get_move(down.air) if down != null and down.air >= 0 and f.cooling() == 0 and not f.powered() else null
+
+
+## How far the kick, begun now, has taken him down after `frames`, sub-pixels.
+static func _kick_fall(f: Fighter, mv: Moves.Move, frames: int) -> int:
+	var y := 0
+	var vy: int = f.vy
+	for n in frames:
+		vy = mini(vy + f._t.gravity, maxi(f._t.fall_max, vy))
+		for k in mv.movement.size():
+			if n >= mv.movement[k].x and n <= mv.movement[k].y and mv.rise[k].y != 0 and mv.move_in[k] != 0:
+				vy = mv.rise[k].x
+		y += vy
+	return y
+
+
+## The kick, begun now toward t, finds him if both go on as they go.
+static func _kick_meets(f: Fighter, t: Fighter, mv: Moves.Move) -> bool:
+	var way: int = signi(t.x - f.x) if t.x != f.x else f.facing
+	for h in mv.hitboxes:
+		var k: int = h.first + 1
+		var gx: int = (t.x - f.x + (t.vx - f.vx) * k) * way / SUB
+		var gy: int = (t.y - f.y + (t.vy * k if t.ground < 0 else 0) - _kick_fall(f, mv, k)) / SUB  # his feet under mine
+		if (gx >= mini(h.x, h.x2) - h.r - 4 and gx <= maxi(h.x, h.x2) + h.r + 4 and gy >= maxi(mini(h.y, h.y2) - h.r, -4)
+				and gy - Fighter.HEIGHT_PX <= maxi(h.y, h.y2) + h.r):
+			return true
+	return false
+
+
+## After a kick off the stage the scarab still brings him up to the ledge.
+static func _kick_back(f: Fighter, st: Stage, mv: Moves.Move) -> bool:
+	return (not st.walk_off and f.has_up_special() and f.x > st.floor_left - KICK_OUT * SUB and f.x < st.floor_right + KICK_OUT * SUB
+			and f.y + _kick_fall(f, mv, mv.len + 4) <= st.floor_y + KICK_DEEP * SUB)
+
+
+## In the air at one off the stage: the kick once it finds him, until then out over him, no lower than the floor and with
+## the air jump in hand. -1: neither, or he would not get back.
+static func _kick_out(f: Fighter, t: Fighter, st: Stage, press: bool) -> int:
+	var side: int = -1 if t.x < st.floor_left else (1 if t.x > st.floor_right else 0)
+	var mv: Moves.Move = _kick(f)
+	if (mv == null or side == 0 or f.state != S.AIR or t.state == S.LEDGE_HANG or t.state == S.RESPAWN or t.intangible() or t.invincible()
+			or not _kick_back(f, st, mv)):
+		return -1
+	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
+	if _kick_meets(f, t, mv):
+		return InputFrame.pack(InputFrame.SPECIAL, 40 * toward, 127) if press else InputFrame.pack(0, 40 * toward, 0)
+	var out: int = (f.x - (st.floor_right if side > 0 else st.floor_left)) * side / SUB
+	if f.jumps_left > 0 and f.y < st.floor_y and t.y > f.y and out >= -30 and out <= KICK_OUT - 10 and absi(t.x - f.x) <= 50 * SUB:
+		return InputFrame.pack(0, 127 * toward, 0)
+	return -1
+
+
+## From the edge of the floor: one off the stage is near enough to hop out at with the kick.
+static func _hunts(f: Fighter, t: Fighter, st: Stage) -> bool:
+	var side: int = -1 if t.x < st.floor_left else (1 if t.x > st.floor_right else 0)
+	if side == 0 or st.walk_off or f.ground != 0 or f.jumps_left == 0 or t.state == S.LEDGE_HANG or t.state == S.RESPAWN or _kick(f) == null:
+		return false
+	var edge: int = st.floor_right if side > 0 else st.floor_left
+	var past: int = (t.x - edge) * side / SUB
+	var dy: int = (t.y - f.y) / SUB
+	return (edge - f.x) * side / SUB <= 24 and past >= 4 and past <= KICK_OUT and dy >= -20 and dy <= 70
+
+
+## How far ahead of him the fist of sand strikes, px between their centres.
+static func _fist_far(f: Fighter, mv: Moves.Move) -> int:
+	return mv.shot_x + _far(f._moves.get_move(mv.shot))
+
+
+## The golden rain holds him for 81 frames and nothing falls right under him, so only: at the ledge one must come back over
+## (dice 0 to 39), on one lying down (0 to 44), before one who walks up (60 to 67; a runner is under him before it falls),
+## and over the end of a platform on one below (0 to 59).
+static func _rains(f: Fighter, t: Fighter, st: Stage, dice: int) -> bool:
+	if f.cooling() != 0 or f.shot != 0 or f.powered():
+		return false
+	var toward: int = signi(t.x - f.x) if t.x != f.x else f.facing
+	var d: int = absi(t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	if t.x < st.floor_left or t.x > st.floor_right:
+		var edge: int = ((st.floor_right if toward > 0 else st.floor_left) - f.x) * toward / SUB
+		return f.ground == 0 and edge >= RAIN_EDGE and edge <= RAIN.y and d <= edge + 100 and dy >= -20 and t.state != S.RESPAWN and dice < 40
+	if t.state == S.KNOCKDOWN:
+		return absi(dy) <= 16 and d >= RAIN.x and d <= RAIN.y and dice < 45
+	if t.ground < 0 or t.intangible() or t.invincible():
+		return false
+	if f.ground > 0 and dy >= 30:
+		return ((st.surface_end(f.ground, toward) - f.x) * toward / SUB < RAIN.x and d >= RAIN.x + dy * 49 / 100 and d <= RAIN.y + dy * 84 / 100
+				and dice < 60)
+	return absi(dy) <= 16 and d >= RAIN_FAR.x and d <= RAIN_FAR.y and t.state == S.WALK and t.vx * toward < 0 and dice >= 60 and dice < 68
+
+
+## What he does before the rules all share: the kick, the sun, the rain and the fist. -1: none of them.
+static func _sun_fight(sim: Sim, me: int, t: Fighter, safe: bool, threat: bool, dice: int, press: bool, fresh: bool, sure: bool) -> int:
+	var f: Fighter = sim.fighters[me]
+	var st: Stage = sim.stage
+	var dx: int = (t.x - f.x) / SUB
+	var dy: int = (t.y - f.y) / SUB
+	var toward: int = signi(dx) if dx != 0 else f.facing
+	var d: int = absi(dx)
+	var over: bool = t.x >= st.floor_left and t.x <= st.floor_right
+	var runs: Moves.Move = _special(f, 1)
+	var fist: bool = (not safe and runs != null and runs.shot >= 0 and f.shot == 0 and d > _reach(f) and d <= _fist_far(f, runs) and dy >= -30 and dy <= 16
+			and not t.shielding() and not t.intangible() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE)
+	if f.state == S.AIR:
+		if safe:
+			return -1
+		var out: int = _kick_out(f, t, st, press) if sure else -1
+		if out != -1:
+			return out
+		if f.x < st.floor_left + 10 * SUB or f.x > st.floor_right - 10 * SUB:
+			return -1
+		var kick: Moves.Move = _kick(f)
+		if kick != null and over and dice < 30 and not t.shielding() and _kick_meets(f, t, kick):
+			return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+		if fist and dice >= 35 and dice < 55 and _unspent(f, f._moves.get_move(runs.air) if runs.air >= 0 else runs):
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+		return -1
+	if f.state == S.JUMPSQUAT and sure and not safe and _hunts(f, t, st):
+		return InputFrame.pack(0, 127 * toward, 0)  # out at him, Jump let go of: a short hop
+	if not f.state in ACT_STATES:
+		return -1
+	if (not f.powered() and f.sun_bar() < Fighter.SUN_FULL and t.state != S.DIZZY and (dice < 65 or t.state == S.RESPAWN) and _sun_safe(sim, me, SUN_FAR)):
+		return _tap(press, InputFrame.SPECIAL, 0, 0)
+	if _rains(f, t, st, dice):
+		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
+	if safe:
+		return -1
+	if (not f.powered() and f.sun_bar() >= Fighter.SUN_FULL and not threat and over and absi(dy) < 60 and not _shot_comes(sim, me, 0)
+			and ((d >= SUN_BURST.x and d <= SUN_BURST.y) or t.stun > 20 or _lag(t) > 15)):
+		return _tap(press, InputFrame.SPECIAL, 0, 0)  # near enough that none of the 7 seconds is walked away
+	if fist and ((sure and over and _lag(t) > runs.shot_at + 3) or (dice < 65 if f.powered() else dice >= 35 and dice < 60)):
+		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if sure and dice < 60 and _hunts(f, t, st):
+		return _tap(press, InputFrame.JUMP, 127 * toward, 0)
+	if f.powered() and over and absi(dy) <= 30:  # slow and hurt twice, but nothing moves him: straight in, the side smash early
+		if d <= _reach(f):
+			if t.percent >= SUN_KILL and dice < 70 and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE:
+				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
+			return -1
+		if f.state == S.RUN and f.facing == toward and d <= _reach(f) + DASH_IN.x and press:
+			return InputFrame.pack(InputFrame.ATTACK, 127 * toward, 0)
+		return InputFrame.pack(0, 127 * toward, 0) if f.state == S.RUN or fresh else N
+	return -1
+
+
+## In a special of his: the charge held as long as nobody is near, the scarab steered, else the stick home off the stage.
+static func _in_sun(sim: Sim, me: int, t: Fighter, home: int, level: int) -> int:
+	var f: Fighter = sim.fighters[me]
+	var st: Stage = sim.stage
+	var mv: Moves.Move = f._now()
+	var off: bool = f.ground < 0 and (f.x < st.floor_left or f.x > st.floor_right)
+	if mv.sun >= 0:
+		var keep: bool = not off and f.state_frame <= mv.hold_at + 1 and f.sun_bar() < Fighter.SUN_FULL and _sun_safe(sim, me, SUN_NEAR - (9 - level) * 5)
+		var behind: bool = (t.x - f.x) * f.facing < -6 * SUB and f.state_frame > Fighter.REVERSE_LAST
+		return InputFrame.pack(InputFrame.SPECIAL if keep else 0, -60 * f.facing if keep and behind else 0, 0)
+	if f.move != Moves.NAMES.size() + 2:
+		return InputFrame.pack(0, 127 * home if off else 0, 0)
+	# the scarab: up outside the edge until his feet are over the floor, then in, and he lets go well inside it
+	var side: int = home if home != 0 else f.facing
+	var out: int = (st.ledge_x(0 if side > 0 else 1) - f.x) * side / SUB
+	if (st.floor_y - f.y) / SUB < 6:
+		var x: int = side if out > Fighter.HALF_W / SUB + 3 else (0 if out > Fighter.HALF_W / SUB else -side)
+		return InputFrame.pack(0, 127 * x, -127)
+	var lets_go: bool = out <= -20 and f.state_frame >= mv.branch_from and f.state_frame % 2 == 0
+	return InputFrame.pack(InputFrame.SHIELD if lets_go else 0, 127 * side, 0)
 
 
 ## 0 to 99, new every 16 frames. The two mixing lines stop the choices repeating in a fixed order (MVP §9).

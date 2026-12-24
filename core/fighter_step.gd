@@ -8,6 +8,7 @@ func step(input: int, stage: Stage) -> void:
 	_x0 = x
 	_y0 = y
 	_f0 = state_frame
+	_sun0 = sleeve_blow
 	_move0 = move
 	_facing0 = facing
 	_ground0 = ground
@@ -51,6 +52,8 @@ func step(input: int, stage: Stage) -> void:
 	stuck_wait = maxi(stuck_wait - 1, 0)
 	coup = maxi(coup - 1, 0)
 	sleeve = maxi(sleeve - 1, 0)
+	if powered() and move != _moves.sun:  # setting it off costs none of it
+		sleeve_blow += 1
 	if ground < 0 and (state < State.LEDGE_HANG or state > State.LEDGE_ROLL):  # hanging is not air time: a long hang must not buy more intangibility
 		airtime = mini(airtime + 1, AGE_CAP)
 	_recover_dodges()

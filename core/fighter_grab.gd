@@ -90,10 +90,22 @@ func _pummel() -> void:
 		state_frame = 1  # not the catch: a held stick throws at once (decision 83 is the catch's rule)
 
 
+## His one step in a throw (its "step"): past the one he holds, who stays where he is.
+func stepping_past() -> bool:
+	var w: PackedInt32Array = _moves.grab.throws[grab_kind]
+	return w[7] != 0 and state_frame == w[6]
+
+
 ## THROW: the Sim lets go on its release frame; it ends at its len.
 func _throw() -> void:
-	vx = _approach(vx, 0, _t.traction)
-	if state_frame >= _moves.grab.throws[grab_kind][1]:
+	var w: PackedInt32Array = _moves.grab.throws[grab_kind]
+	if stepping_past():
+		vx = facing * w[7] * SUB
+	else:
+		vx = _approach(vx, 0, _t.traction) if w[7] == 0 or state_frame != w[6] + 1 else 0
+	if state_frame >= w[1]:
+		if w[8] == 1:
+			facing = -facing  # the drawings have turned him round
 		_enter(State.IDLE)
 		_standing()
 
