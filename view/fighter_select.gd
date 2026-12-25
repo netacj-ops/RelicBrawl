@@ -33,12 +33,12 @@ const RANDOM := "random"
 ## name to NAMES) and, when both rows are full, one to COLS; up to 14 columns fit the screen. A long name wants short
 ## neighbours (tests/view/test_fighter_select.gd checks). The 8-player screen adds its seat row under this and changes nothing here.
 const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl", "celtic_champion", "shinobi", "horse_archer", "jaguar", "medjay",
-	"immortal", "iklwa", "chief", "hussar", "monk", "bestiarii", "han_vanguard", "napoleonic", "pirate", "hero_of_rome"]
+	"immortal", "iklwa", "chief", "hussar", "monk", "bestiarii", "han_vanguard", "napoleonic", "pirate", "legionary"]
 ## The names players see (the owner: "Give them all cool names like that"), on every screen, through shown(). A fighter not
 ## listed shows his id. Change one here and nowhere else.
 const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "iklwa": "Impi",
 	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Corsair",
-	"napoleonic": "Grenadier", "hero_of_rome": "Hero of Rome"}
+	"napoleonic": "Grenadier"}
 const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 10
 const SLOT := Vector2(82, 84)  # a face and the air about it
@@ -59,8 +59,7 @@ const BACK := Rect2(0, 0, 130, 38)  # for the mouse and a finger
 const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [4, -4, 3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
-const COIN := 40.0  # a chip in the hand, px
-const COIN_DOWN := 28.0  # and down
+const COIN := 32.0  # a chip, px: its drawing dot for dot, in the hand and down
 const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face it is over stays in view
 const DOCK_Y := 68.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
@@ -134,8 +133,7 @@ var _dip_by := PackedFloat32Array()
 var _high := PackedFloat32Array([HIGH, HIGH, HIGH, HIGH])  # how far each chip is over the faces
 var _fall := PackedFloat32Array([0, 0, 0, 0])
 var _landed: Array[bool] = [true, true, true, true]  # it touched down since it was dropped
-var _rings: Array = []  # a landing's ring of light: [where, the frame, whose colour]
-var _sparks: Array = []  # [where, its way a frame, the frame, whose colour]
+var _bursts := MenuFx.Bursts.new()  # what a chip, a colour, somebody joining knock loose
 var _lit := PackedFloat32Array([0, 0, 0, 0])  # how far each fighter is out of the dusk
 var _names: Array[Label] = [null, null, null, null]  # each seat's big word
 var _said: Array = [[], [], [], []]  # what it says: [word, ramp, size]
@@ -219,6 +217,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_scene.near.draw.connect(_draw_near)
 	add_child(_scene.near)
 	add_child(_scene.fog)
+	add_child(_scene.air[2])
 	_title = CloseView.word("CHOOSE YOUR FIGHTER", 28, "metal", 480, 34, true)
 	_ready_word = CloseView.word("READY TO FIGHT", 34, "metal", 480, 235, true)
 	_ready_word.hide()
@@ -228,6 +227,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.draw.connect(_draw_top)
 	add_child(_top)
+	add_child(_bursts)
 	_refresh()
 
 
@@ -240,11 +240,11 @@ static func warm_next() -> bool:
 		_crisp.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 		_crisp.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 		return true
-	for name: String in ["gate_dust", "chip_drop"]:
+	for name: String in ["gate_dust"]:
 		if not _tex.has(name):
 			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
-	for name: String in SelectScene.PARTS + ["hand"] + GRID.map(func(id: String) -> String: return "face_" + id):
+	for name: String in SelectScene.PARTS + ["rocks"] + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
@@ -268,7 +268,7 @@ func _physics_process(_delta: float) -> void:
 			_dropped[p] = _t
 			_landed[p] = false
 		elif _was_picked[p] and not on and p < _cpu.size():
-			play("chip_drop", _coins[p], 4, false)  # lifted: the glint's first cells
+			_bursts.add("lift", _coins[p], _light(p))
 		_was_picked[p] = on
 		_weigh(p)
 	var ready := all_ready()
@@ -311,12 +311,12 @@ func _refresh() -> void:
 				_free[p] = _slot(_at[p]).get_center()  # a person taking the seat later holds the chip there, not on Random
 			elif p < _cpu.size():  # a pad took a CPU's seat: the button that seated it is no fresh press (audit #29)
 				_last[p] = InputReader.read(p)
-				_scene.flare(p)
+				_came(p)
 				_at[p] = _slot_of(cursor[p])
 				_free[p] = _slot(_at[p]).get_center()
 	for p in range(_cpu.size(), mini(now.size(), 4)):
 		if _t > 0:
-			_scene.flare(p)  # somebody came
+			_came(p)
 	if _mouse_cpu >= now.size() or (_mouse_cpu >= 0 and not now[_mouse_cpu]):
 		_mouse_cpu = -1  # the lifted chip's seat is gone or a person's now: the mouse lets go of it
 	if _cpu_added >= 0 and now.size() > _cpu.size() and now[-1]:
@@ -324,6 +324,12 @@ func _refresh() -> void:
 	_cpu_added = -1
 	_cpu = now.duplicate()  # its own copy: a players() that hands back one array it grows would hide the change
 	_show()
+
+
+## Somebody took seat p, or a CPU was put there: his bowl flares up.
+func _came(p: int) -> void:
+	_scene.flare(p)
+	_bursts.add("join", _feet(p), colours[p])
 
 
 ## Starts a pixelfx strip at `at` (its anchor goes there): all of it, or its first `cells`; under the fighters
@@ -361,14 +367,10 @@ func _weigh(p: int) -> void:
 	if _t < 20:
 		return  # down since the screen opened
 	var at := _coin_at(p)
-	_rings.append([at, _t, _light(p)])
-	play("chip_drop", at, -1, false)
+	_bursts.add("land", at, _light(p))
 	if _at[p] >= 0:
 		_dip_by[_at[p]] += 2.6
 		_warm[_at[p]] = 1.0
-	if not Transition.reduced:
-		for k in 7:
-			_sparks.append([at, Vector2(randf_range(-2.4, 2.4), randf_range(-3.0, -0.8)), _t, _light(p).lerp(Color(1, 0.9, 0.6), 0.5)])
 
 
 ## True if chip p lies on a face: dropped or a CPU's, in nobody's hand and not the one somebody changes now.
@@ -400,9 +402,12 @@ func _shine(ready: bool) -> void:
 		_scene.want_colour[p] = SelectScene.FIRE.lerp(_light(p), 0.35 if _cpu[p] else 0.6) if here else SelectScene.FIRE
 		if here and _dropped[p] == _t:
 			_scene.flare(p)
+			_bursts.add("embers", _scene.bowl(p) - Vector2(0, 16), _light(p))
 		_lit[p] += (float(here and picked[p]) - _lit[p]) * 0.16
-	_rings = _rings.filter(func(r: Array) -> bool: return _t - int(r[1]) < 24)
-	_sparks = _sparks.filter(func(s: Array) -> bool: return _t - int(s[2]) < 24)
+	if ready and _ready_at == _t:
+		for p in 4:
+			_scene.flare(p)
+			_bursts.add("embers", _scene.bowl(p) - Vector2(0, 16), SelectScene.FIRE)
 	_scene.tick()
 
 
@@ -622,6 +627,7 @@ func _settle(p: int) -> void:
 		for c in _colours(p):
 			if not _colour_held(p, c):
 				alts[p] = c
+			_bursts.add("colour", _feet(p) - Vector2(0, 50), colours[p])
 				break
 
 
@@ -912,7 +918,7 @@ func _input(event: InputEvent) -> void:
 			return
 		var picking: bool = not _cpu.is_empty() and not _cpu[0] and not picked[0]
 		for p in _cpu.size():  # a click on a CPU's chip lifts it, but player 1's own pick comes first: the chip sits on the bust
-			if _cpu[p] and not picking and _coins[p].distance_to(click.position) < COIN_DOWN / 2.0:
+			if _cpu[p] and not picking and _coins[p].distance_to(click.position) < COIN / 2.0:
 				_pressed = click.position
 				_mouse_cpu = p
 				_free[p] = click.position
@@ -1061,7 +1067,7 @@ func _coin_at(p: int) -> Vector2:
 			i += int(q < p)
 			n += 1
 	var r := _tile(cursor[p])
-	var apart: float = minf(COIN_DOWN - 2.0, (SLOT.x - COIN_DOWN) / maxi(n - 1, 1))
+	var apart: float = minf(COIN - 2.0, (SLOT.x - COIN) / maxi(n - 1, 1))
 	var y: float = r.get_center().y + 22.0 if _ids[cursor[p]] == RANDOM else r.position.y + DOCK_Y
 	return Vector2(roundf(r.get_center().x + (i - (n - 1) / 2.0) * apart), y)
 
@@ -1144,24 +1150,17 @@ func _draw_faces() -> void:
 ## The light over the fighters: his colour pooled at each one's feet, the hands' on the faces, a landing's ring and sparks.
 func _draw_near() -> void:
 	for n in _warm.size():
-		_scene.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(150, 140), _hue[n], 0.3 * _warm[n])
+		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(150, 140), _hue[n], 0.3 * _warm[n])
 	for p in _cpu.size():
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
 		var bloom: float = clampf(1.0 - since / 26.0, 0.0, 1.0) if picked[p] else 0.0
 		var much: float = (0.3 + 0.45 * _lit[p] + 0.35 * bloom) * (0.75 + 0.25 * _scene.fire(mini(p, 3)))
 		var k: float = 1.0 if slots <= 4 else 0.5
-		_scene.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
-		_scene.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.10 * _lit[p] + 0.12 * bloom)
-	for r: Array in _rings:
-		var u: float = 1.0 - pow(1.0 - (_t - int(r[1])) / 24.0, 3.0)
-		_scene.glow(_scene.near, r[0], Vector2(1.0, 0.62) * lerpf(24.0, 108.0, u), Color(r[2], 1.0), 0.8 * (1.0 - u), true)
-	for s: Array in _sparks:
-		var age: float = _t - int(s[2])
-		var at: Vector2 = s[0] + s[1] * age + Vector2(0, 0.09 * age * age)
-		_scene.near.draw_rect(Rect2((at / 2.0).round() * 2.0, Vector2(2, 2)), Color(s[3], 1.0 - age / 24.0))
+		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
+		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.10 * _lit[p] + 0.12 * bloom)
 	if _ready_at >= 0:
-		_scene.glow(_scene.near, BANNER.get_center(), Vector2(620, 110), SelectScene.FIRE, 0.34 * clampf((_t - _ready_at) / 14.0, 0.0, 1.0))
+		MenuFx.glow(_scene.near, BANNER.get_center(), Vector2(620, 110), SelectScene.FIRE, 0.34 * clampf((_t - _ready_at) / 14.0, 0.0, 1.0))
 
 
 ## Why nobody stands in seat p's place under his held chip, or "".
@@ -1403,7 +1402,7 @@ func _draw_seat(p: int) -> void:
 		_line(two, below, CloseView.QUIET)
 
 
-## Player p's chip. In his hand its front, a crested helmet, over its own shadow; as it falls it turns, and down on a face
+## Player p's chip. In his gloved hand, his number on the cuff, its front, a crested helmet, over its own shadow; as it falls it turns, and down on a face
 ## its plain back shows his number large. A CPU's is bare iron.
 func _coin(p: int) -> void:
 	var up: float = clampf(_high[p] / HIGH, 0.0, 1.0)
@@ -1418,16 +1417,21 @@ func _coin(p: int) -> void:
 	var turn := 3
 	if not _landed[p]:
 		turn = (0 if up > 0.75 else (1 if up > 0.5 else 2)) if _is_down(p) else (0 if up > 0.9 else (5 if up > 0.6 else 4))
-	var high: float = roundf(lerpf(COIN_DOWN, COIN, up))
+	var held: bool = not _cpu[p] and slots <= 4 and up > 0.05  # a gloved hand has it
 	var ink: Color = Color("aab0ba") if _cpu[p] else colours[p].lerp(Color.WHITE, 0.12)
-	var foot := at + Vector2(0, high / 2.0)
-	_scene.cell(_top, "coin", turn, foot + Vector2(2, 2 + roundf(_high[p] * 0.7)), high, Color(0, 0, 0, 0.42))
+	var foot := at + Vector2(0, COIN / 2.0)
+	_scene.cell(_top, "coin", turn, foot + Vector2(2, 2 + roundf(_high[p] * 0.7)), COIN, Color(0, 0, 0, 0.42))
 	foot.y -= roundf(_high[p] * 0.3)
-	_scene.cell(_top, "coin", turn, foot, high, Color(ink * 1.25, 1.0))
-	if turn in [0, 3]:
-		Tempest.pixels(_top, foot - Vector2(0, high / 2.0 - (10.0 if turn == 0 else 0.0)), str(p + 1), Color("fff6dc"), Color("120a0c"), 2)
-	if _tex.has("hand") and not _cpu[p] and up > 0.05:
-		_scene.cell(_top, "hand", 1 if not picked[p] else 2, foot + Vector2(18, 26), 56.0, Color(1, 1, 1, up))
+	var glove := Rect2(foot + Vector2(-33, -34), Vector2(62, 86))  # as it is drawn, the chip's middle at 33, 18
+	if held:
+		_top.draw_texture_rect_region(_tex.hand, glove, Rect2(62 if picked[p] else 0, 0, 62, 86), Color(1, 1, 1, up))
+	_scene.cell(_top, "coin", turn, foot, COIN, Color(ink * 1.25, 1.0))
+	if held:
+		if not picked[p]:  # the thumb lies over the chip
+			_top.draw_texture_rect_region(_tex.hand, glove, Rect2(124, 0, 62, 86), Color(1, 1, 1, up))
+		Tempest.pixels(_top, glove.position + Vector2(48, 69), str(p + 1), Color(colours[p].lerp(Color.WHITE, 0.35), up), Color("120a0c"), 2)
+	elif turn in [0, 3]:
+		Tempest.pixels(_top, foot - Vector2(0, COIN / 2.0), str(p + 1), Color("fff6dc"), Color("120a0c"), 2)
 
 
 ## Letters cut into stone or bronze, centred on `at`: the ink, and the same letters a pixel down and right.

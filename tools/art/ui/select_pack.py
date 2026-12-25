@@ -2,7 +2,8 @@
 takes its place by file name (view/select_scene.gd draws each to a set size, so any resolution fits).
 Run from the repo root:
   python -B tools/art/ui/select_pack.py scene <host.png> <folder of pixelfx fire/torch frames> <fire/brazier frames>
-  python -B tools/art/ui/select_pack.py faces <folder of the drawn face_<id>.png, 500 x 580>
+  python -B tools/art/ui/select_pack.py drawn <folder of the drawn parts: face_<id>.png 500 x 580, sky, army, hill, mist, coin, hand>
+Everything drawn is brought down once, here, to the dots it is shown with: nothing is scaled softly in the game.
 """
 import glob, pathlib, sys
 import numpy as np
@@ -84,7 +85,6 @@ def backdrop(host):
     f[:26] *= np.linspace(0.4, 1, 26)[:, None, None]
     h = f.shape[0]
     edge = 12 + 5 * np.abs(np.linspace(-1, 1, 500)) ** 2 * -1 + 7 * noise(500, 2, 46, 2)[0] + 3 * noise(500, 2, 8, 2)[1]
-    save(rgba(np.maximum(f, [5, 7, 11]), (np.arange(h)[:, None] > edge) * 1.0), "rocks")
     bowl = Image.open(host).convert("RGB").crop((184, 480, 300, 540)); b = np.asarray(bowl.resize((40, 21), Image.BOX)).astype(float)
     yy, xx = np.mgrid[0:21, 0:40]; inside = ((xx - 19.5) / 19.5) ** 2 + ((yy - 4.5) / 16.0) ** 2 < 1
     inside &= yy > 2
@@ -156,6 +156,7 @@ def coin():  # an old iron coin: front, tilted, on edge, its back, on edge, tilt
 
 def faces(folder):  # once down to the size they are shown at: a hard outline, soft only where the chest goes out
     for f in sorted(pathlib.Path(folder).glob("face_*.png")):
+        if f.stem == "face_gladiator_new": continue  # until the new man can be played
         im = Image.open(f).convert("RGBa").resize((84, 97), Image.BOX).convert("RGBA"); a = np.asarray(im).astype(float).copy()
         hard = (a[..., 3] > 127) * 255.0; k = np.clip((np.arange(97) - 74) / 4, 0, 1)[:, None]
         inside = hard * np.minimum(1, a[..., 3].max(1) / 255.0)[:, None]  # a row's own fading, its outline hard
@@ -163,8 +164,36 @@ def faces(folder):  # once down to the size they are shown at: a hard outline, s
         save(a, f.stem)
 
 
+def small(im, w, h, hard=True):  # averaged down, its outline hard
+    a = np.asarray(im.convert("RGBa").resize((w, h), Image.BOX).convert("RGBA")).astype(float).copy()
+    if hard: a[..., 3] = (a[..., 3] > 127) * 255
+    return a
+
+
+def drawn(folder):
+    f = pathlib.Path(folder); pic = lambda n: Image.open(f / f"{n}.png").convert("RGBA")
+    save(small(pic("sky"), 480, 270)[..., :3], "sky")
+    for n in ["army", "army_up", "hill"]:
+        a = pic(n); a = a.crop((0, a.getbbox()[1], a.width, a.height)); w, h = 500, round(a.height * 500 / a.width)
+        if n != "hill":  # a spear is thinner than a dot: any dot it touches well is its own
+            m = np.asarray(a.getchannel("A").resize((w, h), Image.BOX)) > 70; c = small(a, w, h, False); c[..., 3] = m * 255; save(c, n)
+        else:
+            save(small(a, w, h), n)
+    for n, h in [("mist_1", 64), ("mist_2", 72), ("mist_3", 60)]:  # the bank twice, half a round apart: no gap where it joins itself
+        a = small(pic(n), 640, h, False); b = np.roll(a[:, ::-1], 320, 1); u = np.maximum(a[..., 3:], b[..., 3:])
+        rgb = (a[..., :3] * a[..., 3:] + b[..., :3] * b[..., 3:]) / np.maximum(a[..., 3:] + b[..., 3:], 1)
+        save(np.dstack([rgb, u]), n)
+    cells = []
+    for n, box in [("coin", (28, 24, 1012, 755))] + [(f"coin_turn_{k}", None) for k in range(1, 7)]:
+        a = pic(n); a = a.crop(box or a.getbbox()); w = 32 if n in ["coin", "coin_turn_6"] else round(a.width * 32 / 361)
+        a = small(a, w, min(32, round(a.height * w / a.width))); a[..., :3] = np.clip((a[..., :3] - 20) * 1.55 + 14, 0, 250)
+        o = np.zeros((32, 32, 4)); y, x = (32 - a.shape[0]) // 2, (32 - w) // 2; o[y:y + a.shape[0], x:x + w] = a; cells.append(o)
+    save(np.concatenate(cells, 1), "coin")
+    save(np.concatenate([small(pic(n), 62, 86) for n in ["hand_hold", "hand_let_go", "hand_hold_thumb"]], 1), "hand")
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-if sys.argv[1] == "faces":
-    faces(sys.argv[2])
+if sys.argv[1] == "drawn":
+    faces(sys.argv[2]); drawn(sys.argv[2])
 else:
     backdrop(sys.argv[2]); mist(); light(); fires(sys.argv[3], sys.argv[4]); coin()

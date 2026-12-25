@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyofll42j5xcw"
-path="res://.godot/imported/tile_hero_of_rome.png-e6c10aa617ae8004bed450df80c7e58a.ctex"
+uid="uid://cyt2ki0iejiiw"
+path="res://.godot/imported/face_legionary.png-6bcbd8a97b26f602b6c0ab20ee43a95e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/arena/tile_hero_of_rome.png"
-dest_files=["res://.godot/imported/tile_hero_of_rome.png-e6c10aa617ae8004bed450df80c7e58a.ctex"]
+source_file="res://art/ui/select/face_legionary.png"
+dest_files=["res://.godot/imported/face_legionary.png-6bcbd8a97b26f602b6c0ab20ee43a95e.ctex"]
 
 [params]
 

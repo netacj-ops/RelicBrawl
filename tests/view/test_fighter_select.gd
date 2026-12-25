@@ -397,7 +397,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			named.append(id)
 	assert_eq(named.size(), 20)
 	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "celtic_champion", "shinobi", "jaguar", "medjay", "chief", "monk"] as Array[String], "the ten in the game")
-	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "hero_of_rome"]:
+	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "legionary"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:
 		var id: String = screen._grid[n]
@@ -705,11 +705,11 @@ func test_a_chip_has_weight_and_can_be_lifted_in_the_air() -> void:
 	_tap(0, SPECIAL)
 	assert_false(screen.picked[0], "lifted in the air")
 	screen._weigh(0)
-	assert_eq(screen._rings.size(), 0, "it never landed")
+	assert_eq(screen._bursts.live.filter(func(b: Dictionary) -> bool: return b.what == "land").size(), 0, "it never landed")
 	_tap(0, ATTACK)
 	for k in 40:
 		screen._weigh(0)
-	assert_eq([screen._high[0], screen._rings.size()], [0.0, 1], "down, with one ring for all its bouncing")
+	assert_eq([screen._high[0], screen._bursts.live.filter(func(b: Dictionary) -> bool: return b.what == "land").size()], [0.0, 1], "down, with one ring for all its bouncing")
 
 
 func test_four_players_choose_in_the_same_frame() -> void:
