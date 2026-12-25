@@ -2390,7 +2390,7 @@ His effects, `art/fx/jaguar/` (`on_0.png` to `on_4.png`, `slash.json`) and `art/
 
 ## The Highlander's fighting art and effects (2026-12-25)
 
-`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_13.png`, `celtic_champion.json`): his 762 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
+`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_13.png`, `celtic_champion.json`): his 768 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
 
 His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_7.png`, `slash.json`) and `art/fx/move/hl.png` (the `hl_*` entries of `fx.json`): the ghost bear, the wolf's head, the ancestor, the flames with faces and the soft ghostly particles round him and behind the claymore are made by our own script, which draws every tick once and packs it; bear, wolf and ancestor take their shapes from **AI art** drawn the same way. In the game nothing of this is computed, only shown. The particles that are always round him are single motes from `art/fx/celtic_champion/wisps.png`, of the same script, placed by `view/wisps.gd`.
 
