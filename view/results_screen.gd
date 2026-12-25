@@ -357,31 +357,26 @@ func _tag(i: int) -> String:
 	return port if who == "" or who == port else (who if i < _bots.size() and _bots[i] else "%s %s" % [port, who])
 
 
-## The choices along the foot, and the quiet row over them. Again is first, then what the three other screens always were.
+## The choices in one row over the foot, the small ones last; the hints under them. Again is first, then what the three other screens always were.
 func _choices(root: Control) -> void:
 	var part: Control = _part(root)
 	var foot := HBoxContainer.new()
-	foot.position = Vector2(CloseView.X, 478)
-	foot.add_theme_constant_override("separation", 22)
-	var quiet := HBoxContainer.new()
-	quiet.position = Vector2(CloseView.X, 438)
-	quiet.add_theme_constant_override("separation", 34)
-	part.add_child(quiet)
+	foot.position = Vector2(CloseView.X, 464)
+	foot.add_theme_constant_override("separation", 30)
 	part.add_child(foot)
 	_buttons = [_choice(foot, next_label, again.emit), _choice(foot, "Leave" if _online else "Stages", back.emit),
 		_choice(foot, "Change fighter" if _online else "Change fighters", fighters.emit)]
 	foot.move_child(_buttons[2], 1)  # right beside Again, which stays first: the focus and Enter or Start do not change
-	_details = _choice(quiet, "Details", _turn, true)
-	for pair: Array in more:
-		_buttons.append(_choice(quiet, str(pair[0]), pair[1], true))
 	_menu = _choice(foot, "Menu", menu.emit)
+	_details = _choice(foot, "Details", _turn, true)
+	for pair: Array in more:
+		_buttons.append(_choice(foot, str(pair[0]), pair[1], true))
 	_menu.visible = not _online  # Leave is the menu
 	_buttons.append(_menu)
 	_buttons.append(_details)
 	_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hints.draw.connect(func() -> void:
-		CloseView.hints(_hints, 934, 491, _buttons[1].text if _buttons[1].text == "Leave" else "Back", foot.position.x + foot.size.x + 16.0))
-	foot.resized.connect(_hints.queue_redraw)
+		CloseView.hints(_hints, 920, MapScreen.FOOT.get_center().y - 13.0, _buttons[1].text if _buttons[1].text == "Leave" else "Back"))
 	part.add_child(_hints)
 
 
@@ -427,11 +422,10 @@ func _unlock() -> void:
 		return
 	for b: Button in _buttons:
 		b.disabled = false
-	for row: Node in [_buttons[0].get_parent(), _details.get_parent()]:  # left and right stay in their row: the engine's nearest button may be in the other
-		var on: Array = row.get_children().filter(func(b: Button) -> bool: return b.visible)
-		for k in on.size():
-			on[k].focus_neighbor_left = on[k].get_path_to(on[maxi(k - 1, 0)])
-			on[k].focus_neighbor_right = on[k].get_path_to(on[mini(k + 1, on.size() - 1)])
+	var on: Array = _details.get_parent().get_children().filter(func(b: Button) -> bool: return b.visible)
+	for k in on.size():
+		on[k].focus_neighbor_left = on[k].get_path_to(on[maxi(k - 1, 0)])
+		on[k].focus_neighbor_right = on[k].get_path_to(on[mini(k + 1, on.size() - 1)])
 	_buttons[0].grab_focus()
 
 

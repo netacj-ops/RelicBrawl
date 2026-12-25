@@ -3,7 +3,7 @@ extends Control
 ## What the main menu shows (view/menu.gd has its buttons and what they do; the owner, 2026-12-23: "in the style of kind of the
 ## title screen ... but make it better", then "Do menu A"): the title's camera has come down onto the wet stones of the
 ## Causeway, in the same rain. The choices are free-standing letters on the left, the chosen one in bright metal over a
-## blade; fighters on the right answer it. From the title it glides in (arrive()), and a press counts from its first frame.
+## blade; fighters on the right answer it. From the title it fades in (arrive()), and a press counts from its first frame.
 ## All its pictures are small ones made for it by tools/art/ui/pack_menu.py: no fighter's sheets are read. View only. The map, blades, small
 ## words, hints and rain it shares with the win screen: view/close_view.gd.
 
@@ -24,12 +24,10 @@ const CALM := Color(0.9, 0.87, 0.87)  # over the words not chosen
 const DIM := Color("8d7a77")
 const ERROR := Color("f0a070")
 
-## The glide: the title's picture is this one from NEAR times further off, about the point EYE of the screen.
+## The title's picture is this one from NEAR times further off, about the point EYE of the screen; it fades over in GLIDE frames, neither moves.
 const NEAR := 1.68697
 const EYE := Vector2(450.65, 415.8)
-const GLIDE := 42  # frames
-const NAME_AT := Vector2(-42.0, 32.5)  # where the title's name, set as there, lies on the small one in the corner
-const NAME_SIZE := 0.484
+const GLIDE := 30
 const IN: Array[int] = [-24, -14, -8, -4, -2, 0]  # px a word comes in from, a held drawing each
 const FADE := 4  # held drawings in which the fighters sink into the mist, and the next come out of it
 const REST := 8  # frames a choice stands before its fighters come: running down the list brings only the last one's
@@ -76,7 +74,7 @@ var _rain := [CloseView.Rain.new(), CloseView.Rain.new()]
 var _dark := TextureRect.new()
 var _men := Node2D.new()
 var _name := Sprite2D.new()
-var _big: VBoxContainer = null  # the title's name on its way to the corner
+var _big: VBoxContainer = null  # the title's name as it goes
 var _blade := Sprite2D.new()
 var _warm := Sprite2D.new()  # the soft light behind the chosen word
 var _drop := 0.0  # how far off the blade still hangs on its way there
@@ -180,8 +178,8 @@ func choose(b: Button, of: String) -> void:
 	_stale = true
 
 
-## The title gives way: its picture comes nearer until it is this one, its fighters go into the mist, its name shrinks into
-## the corner, and the words come in. The title is ours from here on. With reduced motion it is only gone.
+## The title gives way: its picture fades into this one, its fighters go into the mist, its name goes,
+## and the words come in. The title is ours from here on. With reduced motion it is only gone.
 func arrive(title: TitleScreen) -> void:
 	_clock = title._t
 	set_process(true)
@@ -202,7 +200,7 @@ func arrive(title: TitleScreen) -> void:
 		if c is TitleRain or c is Control and not c is TextureRect:
 			c.hide()  # the rain goes on here, the name too
 	for i in _rows.size():
-		_rows[i][3] = 14.0 + 2.4 * i  # the name is out of their way by then
+		_rows[i][3] = 12.0 + 2.4 * i  # the name is out of their way by then
 	_big = VBoxContainer.new()
 	_big.position = Vector2(0, 62)
 	_big.size = Vector2(960, 0)
@@ -243,22 +241,14 @@ func _come(from: float, long: float) -> float:
 
 
 func _glide() -> void:
-	var u: float = 1.0 - pow(1.0 - clampf(_t / GLIDE, 0.0, 1.0), 3.0)
-	var near: float = pow(NEAR, u)
-	_title.transform = Transform2D(0.0, Vector2(near, near), 0.0, EYE * (1.0 - near))
-	var there: float = near / NEAR
-	_place.transform = Transform2D(0.0, Vector2(there, there), 0.0, EYE * (1.0 - there))
-	_place.modulate.a = _come(20, 16)
+	_place.modulate.a = _come(0, 26)
 	for c in _title.get_children():
 		if c is TitleScreen.Duel:
 			c._world.hide()  # its shield knows no fading
 			c.modulate.a = 1.0 - _come(0, 16)
-	_rain[1].lands = u > 0.99
-	_big.scale = Vector2.ONE * lerpf(1.0, NAME_SIZE, u)
-	_big.position = Vector2(0, 62).lerp(NAME_AT, u)
-	_big.get_child(1).modulate.a = 1.0 - _come(28, 8)  # THE TEMPEST is set wider there: it goes before the small name takes over, never two at once
-	_big.visible = _t < GLIDE
-	_name.visible = not _big.visible
+	_rain[1].lands = _t >= 26
+	_big.modulate.a = 1.0 - _come(0, 12)
+	_name.modulate.a = _come(12, 12)
 	_dark.modulate.a = _come(6, 24)
 	_text.modulate.a = _come(24, 12)
 	if _t >= GLIDE + 4:

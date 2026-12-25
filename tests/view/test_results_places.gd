@@ -225,8 +225,8 @@ func test_the_fullest_results_stay_on_the_screen() -> void:
 		for part: Control in words + screen._buttons:
 			assert_between(part.get_global_rect().end.y, 0.0, StageView.SCREEN.y, "%d fighters: %s, its foot" % [n, part.text])
 		var foot: Control = screen._buttons[0].get_parent()
-		assert_lt(foot.get_global_rect().end.x, 740.0, "%d fighters: the choices end before the hints" % n)
-		assert_true(foot.get_global_rect().position.y >= screen._details.get_global_rect().end.y, "the two rows do not overlap")
+		assert_lt(foot.get_global_rect().end.x, 940.0, "%d fighters: one row, on the screen" % n)
+		assert_lte(foot.get_global_rect().end.y, MapScreen.FOOT.position.y, "over the hints")
 
 
 ## Every fighter's name ends before his KOs, and what his win shows behind him stays out of the table.

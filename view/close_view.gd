@@ -78,6 +78,14 @@ static func letters(state: String, z: int, foot: float) -> ShaderMaterial:
 	return m
 
 
+## A word's letters in a player's colour.
+static func tint(l: Label, c: Color) -> void:
+	var m := l.material as ShaderMaterial
+	m.set_shader_parameter("ramp", PackedVector3Array([0.55, 0.45, 0.35, 0.2].map(func(u: float) -> Vector3:
+		var k: Color = c.lightened(u)
+		return Vector3(k.r, k.g, k.b))))
+
+
 ## A word on row `base`, from `x` on, or with its middle there.
 static func word(text: String, z: int, state: String, x: float, base: float, centred := false) -> Label:
 	var l := Label.new()

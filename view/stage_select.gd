@@ -40,6 +40,7 @@ const CONFIRM_BUTTONS := [JOY_BUTTON_B, JOY_BUTTON_START]  # Attack is the right
 const BACK_BUTTONS := [JOY_BUTTON_A]  # Special, the bottom one
 const STOCK_KEYS := {KEY_Q: -1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1, KEY_E: 1, KEY_EQUAL: 1, KEY_KP_ADD: 1}
 const STOCK_BUTTONS := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
+const CAPTION := Color("8f7f78")  # of a stage not chosen: calm, without an edge
 const STOCKS := Rect2(56, 428, 190, 36)  # the stocks picker: a click on its left half takes one, the right adds one
 const STOCKS_MAX := 99  # the tuning's own limit for lives
 const TIME := Rect2(270, 428, 250, 36)  # the time picker beside it (view/match_clock.gd): the left half steps back, the right on
@@ -386,7 +387,7 @@ func _draw_tile(k: int, r: Rect2) -> void:
 	if INFO and k < _thumbs.size():
 		for y in 6:  # the picture darkens toward its name
 			_canvas.draw_rect(Rect2(r.position.x, r.end.y - 24.0 + y * 4.0, r.size.x, 4), Color(UNDER, 0.16 + 0.13 * y))
-		_pixels(r.get_center().x - _width(_labels[k]) / 2.0, r.end.y - 10.0, _labels[k], Tempest.PLAQUE_INK if on else CALM)
+		PixelLetters.say(_canvas, r.get_center().x - _width(_labels[k]) / 2.0, r.end.y - 9.0, _labels[k], Tempest.PLAQUE_INK if on else CAPTION, UNDER if on else Color.TRANSPARENT)
 
 
 ## Stocks or time: a click on its left half steps back, on its right half on.

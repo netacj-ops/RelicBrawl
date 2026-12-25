@@ -1,13 +1,14 @@
 class_name VersusScreen
 extends CanvasLayer
 ## The versus splash, between the stage select and the fight: the menus' storm and fire (view/menu_storm.gd), the fighters on its
-## wet stones, each name cut over a thin blade that shoots in from his edge, VS between. No cards and no frames (the owner). View only: view/main.gd opens it, `done` closes it, and any press says done.
+## wet stones, over each his name in his player's colour above a thin blade that shoots out, VS between. No cards and no frames (the owner). View only: view/main.gd opens it, `done` closes it, and any press says done.
 ## Offline the fight waits under it; online the match runs on under it and it goes before the count ends.
 
 signal done
 
 const TIME := 210  # ticks it stays with no press
-const LIT := 24  # the first blade shoots in as the transition clears; the others STAGGER after each other
+const NAME_Y := 212.0  # the row the names stand on: over the longest sword
+const LIT := 24  # the first blade shoots out as the transition clears; the others STAGGER after each other
 const STAGGER := 6
 const SLAM := 48  # VS lands, after the last blade
 const CPU_SEAL := Color(0.44, 0.42, 0.47)  # the select's grey coin
@@ -46,9 +47,11 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	add_child(_over)
 	add_child(CloseView.word(String(StageView.info(stage_id).get("name", stage_id)).to_upper(), 36, "metal", MapScreen.LABEL_X, 61.0))
 	for i in seats.size():
-		_name(i)
-	_vs = CloseView.word("VS", 52, "metal", StageView.SCREEN.x / 2.0, 0.0, true)
-	_vs.set_meta("top", _vs.position.y + (143.0 if seats.size() == 2 else 161.0))
+		var name: Label = CloseView.word(FighterSelect.shown(seats[i].fighter).to_upper(), _size(i), "cream", seats[i].x, NAME_Y, true)
+		CloseView.tint(name, seats[i].colour)
+		add_child(name)
+	_vs = CloseView.word("VS", 52, "metal", StageView.SCREEN.x / 2.0, NAME_Y + 6.0 if seats.size() == 2 else 146.0, true)
+	_vs.set_meta("top", _vs.position.y)
 	add_child(_vs)
 	wait.centred = true
 	add_child(wait)
@@ -109,15 +112,6 @@ func _draw_over() -> void:
 	CloseView.say(_over, x + 24.0 * TIP_SIZE, 519.0, _tip, CloseView.QUIET)
 
 
-## Seat i's band, in from the left edge for the first half of the seats and from the right for the others.
-func band(i: int) -> Rect2:
-	var n: int = _seats.size()
-	if n == 2:
-		return Rect2(0 if i == 0 else 560, 96, 400, 56)
-	var left: bool = i < 2
-	return Rect2(0 if left else 560, 84 + (i if left else i - 2) * 62 + (31 if n == 3 and not left else 0), 400, 54)
-
-
 ## His own words, "" for an unnamed player's "P2": it is already on his coin.
 func _said(s: Dictionary, i: int) -> String:
 	return "" if s.words == _tag(s, i) else String(s.words)
@@ -127,40 +121,26 @@ func _tag(s: Dictionary, i: int) -> String:
 	return "cpu" if s.cpu else "P%d" % (i + 1)
 
 
-## His fighter's name beside his coin, smaller and higher when his own name goes under it (two()).
-func _name(i: int) -> void:
-	var r: Rect2 = band(i)
-	var name: String = FighterSelect.shown(_seats[i].fighter).to_upper()
-	var size: int = 26 if two(i) else 34
-	var x: float = 64.0 if r.position.x == 0.0 else 896.0 - CloseView.wide(name, size)
-	add_child(CloseView.word(name, size, "cream", x, roundf(r.get_center().y - (10.0 if two(i) else 0.0) + size * 0.36)))
+## How large his fighter's name is cut: never into his neighbour's room.
+func _size(i: int) -> int:
+	var size := 34 if _seats.size() < 4 else 30
+	while CloseView.wide(FighterSelect.shown(_seats[i].fighter).to_upper(), size) > (300.0 if _seats.size() < 4 else 212.0):
+		size -= 1
+	return size
 
 
-## Are both his names too long for one line?
-func two(i: int) -> bool:
-	var said: String = _said(_seats[i], i)
-	return said != "" and CloseView.wide(FighterSelect.shown(_seats[i].fighter).to_upper(), 34) + said.length() * 12.0 + 16.0 > 312.0
-
-
-## His blade from the screen's edge, his coin there, and his own name or level at the inner end or under the fighter's.
+## His blade under his name, out from its middle, and under it his coin and his own name or level.
 func _draw_band(i: int) -> void:
 	var s: Dictionary = _seats[i]
-	var r: Rect2 = band(i)
-	var left: bool = r.position.x == 0.0
+	var half: float = roundf(CloseView.wide(FighterSelect.shown(s.fighter).to_upper(), _size(i)) / 2.0 + 14.0)
 	var out: int = clampi(_t - LIT - i * STAGGER, 0, MapScreen.SLIDE)
 	if out > 0:
-		if not left:
-			_over.draw_set_transform(Vector2(StageView.SCREEN.x, 0), 0.0, Vector2(-1, 1))
-		CloseView.blade(_over, roundf(r.size.x * out / MapScreen.SLIDE), r.end.y - 3.0)
-		_over.draw_set_transform(Vector2.ZERO)
-	var y: float = r.get_center().y
+		half = roundf(half * out / MapScreen.SLIDE)
+		CloseView.edge(_over, s.x - half, s.x + half, NAME_Y + 9.0)
 	var words: String = _said(s, i)
-	var said: float = MapScreen._width(words)
-	if two(i):
-		CloseView.say(_over, 64.0 if left else 896.0 - said, y + 8.0, words, CloseView.QUIET)
-	elif words != "":
-		CloseView.say(_over, 376.0 - said if left else 584.0, y - 7.0, words, CloseView.QUIET)
-	var at := Vector2(36 if left else 924, y)
+	var wide: float = 24.0 + (8.0 + MapScreen._width(words) if words != "" else 0.0)
+	var at := Vector2(roundf(s.x - wide / 2.0) + 12.0, NAME_Y + 28.0)
+	CloseView.say(_over, at.x + 20.0, at.y - 7.0, words, CloseView.QUIET)
 	var face: Color = CPU_SEAL if s.cpu else s.colour
 	_over.draw_texture(Tempest.piece("coin_face_11"), at - Vector2(12, 12), face)
 	_over.draw_texture(Tempest.piece("coin_rim_11"), at - Vector2(12, 12))
