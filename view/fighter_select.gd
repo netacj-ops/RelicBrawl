@@ -1223,6 +1223,8 @@ func _row(p: int) -> Array:
 
 ## Seat p's small X, after its CPU's level: a click takes the seat away.
 func _remove_rect(p: int) -> Rect2:
+	if _cpu.size() > 4 and _side(p) < 0.0:  # on the outer side: the next one's words are near
+		return Rect2(_chip(p).position.x - 23.0, FEET_Y + 27, 22, 20)
 	return Rect2(_level_rect(p).end.x + 1.0, FEET_Y + 27, 22, 20)
 
 
@@ -1520,11 +1522,30 @@ func _light(p: int) -> Color:
 	return Tempest.CPU_LIGHT if _cpu[p] else colours[p]
 
 
+## Whether a hand or a chip lies over the small word at the foot of face n.
+func _covered(n: int, over: Array) -> bool:
+	var word := Rect2(_slot(n).get_center().x + _lean(n, _slot(n).end.y) - 16.0, _slot(n).end.y - 20.0, 32, 12)
+	return over.any(func(r: Rect2) -> bool: return r.intersects(word))
+
+
+## What player p's chip lies over, with the glove that holds it.
+func _lies(p: int) -> Rect2:
+	var up: float = clampf(_high[p] / HIGH, 0.0, 1.0)
+	var at: Vector2 = _coins[p] + HAND * up
+	var r := Rect2(at - Vector2(COIN, COIN) / 2.0, Vector2(COIN, COIN))
+	if not _cpu[p] and _cpu.size() <= 4 and up > 0.05:
+		r = r.merge(Rect2(at + Vector2(-35, -19 - _high[p] * 0.3), Vector2(67, 92)))
+	return r.grow(2.0)
+
+
 func _draw_top() -> void:
+	var over: Array = range(_cpu.size()).map(_lies)
 	for n in RANDOM_SLOT:
+		if _covered(n, over):  # no number over another word
+			continue
 		if _grid[n] == "":
 			_carve(_top, _slot(n).position + Vector2(SLOT.x / 2.0, 34), "?", 30, CloseView.QUIET, CloseView.UNDER)
-		elif _id_at(n) < 0 and not range(_cpu.size()).any(func(p: int) -> bool: return not _is_down(p) and _at[p] == n):
+		elif _id_at(n) < 0:
 			_pixels(_top, Vector2(_slot(n).get_center().x + _lean(n, _slot(n).end.y), _slot(n).end.y - 14.0), "SOON", Color("a88f62"), CloseView.UNDER)
 		elif _id_at(n) >= 0 and Packs.missing(_grid[n]):
 			_line(Vector2(_slot(n).get_center().x, _slot(n).position.y + 56), "%d" % Packs.part(PackedStringArray([_grid[n]])), Tempest.CREAM)
@@ -1538,10 +1559,6 @@ func _draw_top() -> void:
 	for p in range(_cpu.size() - 1, -1, -1):
 		if not _is_down(p):
 			_coin(p)
-	for p in _cpu.size():
-		if not _is_down(p) and _at[p] >= 0 and _id_at(_at[p]) < 0:
-			var r := _slot(_at[p])
-			CloseView.say(_top, roundf(r.get_center().x - MapScreen._width("Soon") / 2.0), r.end.y - 24.0, "Soon", Tempest.CREAM)
 	for h: Array in foot():
 		var x: float = h[0]
 		if h[1] != "":
@@ -1595,9 +1612,9 @@ func _tag(p: int) -> String:
 func _says(p: int) -> Array:
 	var colour: String = "%d/%d" % [alts[p] + 1, _colours(p)] if alts[p] >= 0 else ""
 	if _t - _asked[p] < 90 and not picked[p]:  # somebody wants to go on: his pick is missing
-		return ["Pick a fighter", Tempest.GOLD]
+		return ["Pick a fighter" if _cpu.size() <= 4 else "Pick one", Tempest.GOLD]
 	if _t - _no_pad[p] < 150:  # a click on a seat with no device for it: how to join instead
-		return ["Press a gamepad", Tempest.CREAM]
+		return ["Press a gamepad" if _cpu.size() <= 4 else "Use a pad", Tempest.CREAM]
 	if _cpu[p]:
 		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p], CloseView.QUIET]
 	if _soon(p) != "":

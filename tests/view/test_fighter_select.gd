@@ -965,3 +965,44 @@ func test_the_man_on_the_log_is_the_one_pointed_at() -> void:
 	screen._picked_at[0] = screen._t
 	screen._show()
 	assert_eq(screen._previews[0].body.texture, Seated.pictures.celtic_champion_pick, "picked, he answers")
+
+
+## The owner: "There is still overlapping text on the selection": no SOON under a hand or a chip, and all the others stay.
+func test_no_soon_shows_under_a_hand_or_a_chip() -> void:
+	cpu = [false, true]
+	screen._refresh()
+	var n: int = range(FighterSelect.COLS, FighterSelect.RANDOM_SLOT).filter(func(k: int) -> bool: return screen._id_at(k) < 0)[0]
+	screen._high[0] = FighterSelect.HIGH
+	screen._coins[0] = screen._slot(n - FighterSelect.COLS).get_center()
+	assert_true(screen._covered(n, [screen._lies(0)]), "his hand over the row above lies on it")
+	screen._coins[0] = Vector2(480, 400)
+	assert_false(screen._covered(n, [screen._lies(0)]))
+	screen._high[1] = 0.0
+	screen._coins[1] = Vector2(screen._slot(n).get_center().x, screen._slot(n).end.y - 14.0)
+	assert_true(screen._covered(n, [screen._lies(1)]), "a chip that lies there")
+
+
+## Whatever a seat says stays in its own share of the ground, the longest own name too.
+func test_a_seats_words_stay_in_its_place() -> void:
+	var was: Array = PlayerNames.list.duplicate()
+	screen.room = FighterSelect.MOST
+	FighterSelect.levels.resize(8)
+	FighterSelect.alts.resize(8)
+	for p in PlayerNames.list.size():
+		PlayerNames.list[p] = "WWWWWWWWWW"
+	for n in [4, 6, 8]:
+		cpu.resize(n)
+		for kind in 4:  # a person, asked to pick, a CPU, a CPU told to press a pad
+			cpu.fill(kind > 1)
+			screen._refresh()
+			for p in n:
+				screen._asked[p] = screen._t if kind == 1 else -999
+				screen._no_pad[p] = screen._t if kind == 3 else -999
+				var row: Array = screen._row(p)
+				assert_lte(row[1] + 8.0 + row[2], screen._seat_w(), "%d seats, kind %d, seat %d" % [n, kind, p])
+	for p in was.size():
+		PlayerNames.list[p] = was[p]
+	cpu.resize(4)
+	screen.room = 4
+	FighterSelect.levels.resize(4)
+	FighterSelect.alts.resize(4)
