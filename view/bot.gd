@@ -84,8 +84,6 @@ const BOUND_AIR := Vector2i(16, 52)  # and his one bound in the air
 const BOUND_ROOM := 60  # px of floor he wants ahead: the bounds stop at its end, but short of it they find nobody
 const SNAKE := Vector2i(34, 76)  # px: the snake of his punch bites here,
 const SNAKE_AT := 25  # this many frames after the press
-const CHAIN := Vector2i(18, 66)  # px ahead: the monkey chain, 45 degrees up, finds one in the air here,
-const CHAIN_HIGH := Vector2i(28, 62)  # and his middle this much higher over the Jaguar's feet than he is far
 const CHAIN_AT := 13  # frames from the press until it is out there
 const CHAIN_TRY := 26  # frames a throw at the ledge is tried for on a copy of him
 const CHAIN_FAR := Vector2i(75, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
@@ -1278,8 +1276,10 @@ static func _chain_meets(f: Fighter, t: Fighter, st: Stage) -> bool:
 		return false
 	var tx: int = t.x + t.vx * CHAIN_AT
 	var ahead: int = absi(tx - f.x) / SUB
-	var high: int = (f.y - t.y - t.vy * CHAIN_AT + Fighter.HEIGHT / 2) / SUB - ahead
-	return tx > st.floor_left and tx < st.floor_right and ahead >= CHAIN.x and ahead <= CHAIN.y and high >= CHAIN_HIGH.x and high <= CHAIN_HIGH.y
+	var high: int = (t.y + t.vy * CHAIN_AT - Fighter.HEIGHT / 2 - f.y) / SUB  # his middle
+	var at: PackedInt32Array = _special(f, 2).seize_box  # the chain, from the hand to the last monkey
+	var up: int = at[1] + (at[3] - at[1]) * (ahead - at[0]) / maxi(at[2] - at[0], 1)
+	return tx > st.floor_left and tx < st.floor_right and ahead >= at[0] and ahead <= at[2] and absi(high - up) <= at[4] + 12
 
 
 ## What he does before the rules all share. On his feet: the snake punch at one stuck in a missed move or standing where it bites

@@ -116,10 +116,13 @@ func test_the_chain_is_not_thrown_from_the_edge_of_the_floor() -> void:
 	var t: Fighter = sim.fighters[1]
 	t.ground = -1
 	t.state = S.AIR
-	t.y = f.y - 65 * SUB
+	var at: PackedInt32Array = Bot._special(f, 2).seize_box
+	var gap: int = (at[0] + at[2]) / 2 * SUB
+	t.x = f.x + gap
+	t.y = f.y + (at[1] + at[3]) / 2 * SUB + Fighter.HEIGHT / 2
 	assert_true(Bot._chain_meets(f, t, sim.stage), "over the middle of the stage")
 	f.x = sim.stage.floor_right - 20 * SUB
-	t.x = f.x - 40 * SUB
+	t.x = f.x - gap
 	assert_false(Bot._chain_meets(f, t, sim.stage), "not here: after it he is helpless")
 
 

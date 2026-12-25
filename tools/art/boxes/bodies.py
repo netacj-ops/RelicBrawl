@@ -1,6 +1,6 @@
 """Bakes the body that can be hit from a fighter's drawings: content/boxes/<fighter>.json, version 2 (update 14).
 
-  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay]     bake and write
+  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar]     bake and write
   python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
   python tools/art/boxes/bodies.py knight --fix                            only lay the hand corrections over the baked file
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh"}
+MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl"}
 STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
@@ -98,6 +98,62 @@ def shield(a):
     return whole & near & on
 
 
+def hull(m, more):
+    """The px inside the straight outline round mask m, and `more` px round it."""
+    y, x = np.nonzero(m)
+    yy, xx = np.mgrid[:m.shape[0], :m.shape[1]]
+    near = np.ones(m.shape, bool)
+    for t in np.radians(np.arange(0, 360, 10)):
+        near &= xx * np.cos(t) + yy * np.sin(t) <= (x * np.cos(t) + y * np.sin(t)).max() + more
+    return near
+
+
+def some(m, least):
+    lab, n = ndimage.label(m, np.ones((3, 3)))
+    size = np.bincount(lab.ravel(), minlength=n + 1)
+    return (lab > 0) & (size >= least)[lab]
+
+
+def jaguar(a):
+    """What is not the Jaguar's body, of a drawing at its own size: the wooden shield (its planks' hull and rim), the club and the cape's
+    dark lining, and of the spotted skin all but the hood and what lies over his trunk (inside the outline of skin, armour and belt)."""
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    on = a[..., 3] > 0
+    wood = on & (r > 58) & (r < 112) & (g - b >= 14) & (g * 100 > r * 54) & (b * 100 < r * 52)
+    lab, n = ndimage.label(ndimage.binary_opening(ndimage.binary_closing(wood, disk(1.5)), disk(4)), np.ones((3, 3)))
+    size = np.bincount(lab.ravel(), minlength=n + 1)[1:]
+    off = np.zeros(on.shape, bool)
+    if n and size.max() >= 150:
+        big = lab == size.argmax() + 1
+        cx, cy = middle(big)
+        for k in range(1, n + 1):
+            y, x = np.nonzero(lab == k)
+            if len(x) >= 40 and np.hypot(x - cx, y - cy).max() < 62:
+                big |= lab == k
+        off = hull(big, 9)
+    dark = on & (np.maximum(np.maximum(r, g), b) < 74)
+    share = ndimage.uniform_filter(dark.astype(float), 9) / np.maximum(ndimage.uniform_filter(on.astype(float), 9), 0.01)
+    off |= ndimage.binary_dilation(some(ndimage.binary_opening(on & (share > 0.66), disk(3)), 520), disk(2))  # his sandals are smaller
+    black = on & (np.maximum(np.maximum(r, g), b) < 50)
+    share = ndimage.uniform_filter(black.astype(float), 13) / np.maximum(ndimage.uniform_filter(on.astype(float), 13), 0.3)
+    off |= ndimage.binary_dilation(some(ndimage.binary_opening(on & (share > 0.36), disk(3)), 260), disk(3))  # the club: black glass in it
+    gold = on & (r > 120) & (r - b > 75) & (g * 100 > r * 56) & (g * 100 < r * 74)
+    lab, n = ndimage.label(ndimage.binary_closing(gold, disk(4)) & on & ~off, np.ones((3, 3)))
+    size = np.bincount(lab.ravel(), minlength=n + 1)
+    fur = ndimage.binary_opening((lab > 0) & (size >= 250)[lab], disk(3))
+    rest = some(ndimage.binary_opening(on & ~off & ~fur, disk(3.5)), 200)
+    red = ndimage.binary_opening(on & (r > 105) & (g * 100 < r * 40) & (b * 100 < r * 45), np.ones((2, 2)))  # his painted face
+    if rest.any():
+        keep = hull(rest, 8)
+        near = red & ndimage.binary_dilation(fur, disk(8)) & ndimage.binary_dilation(rest, disk(8))
+        if near.sum() >= 12:
+            hx, hy = middle(biggest(ndimage.binary_closing(near, disk(4))))
+            yy, xx = np.mgrid[:on.shape[0], :on.shape[1]]
+            keep |= np.hypot(xx - hx, yy - hy) < 36
+        off |= fur & ~keep
+    return off & on
+
+
 class Art:
     def __init__(self, who):
         self.who, self.dir = who, ROOT / "art/frames" / who
@@ -117,6 +173,8 @@ class Art:
                 d = ImageDraw.Draw(img := Image.new("1", (w, h)))
                 d.line([x0 / z - left, y0 / z - top, x1 / z - left, y1 / z - top], fill=1, width=round(2 * r / z))
                 a[np.array(img)] = 0
+        if bare and self.who == "jaguar":
+            a[jaguar(a)] = 0
         im = Image.fromarray(a).resize((max(1, round(w * z)), max(1, round(h * z))), Image.NEAREST)
         out = Image.new("RGBA", (W, H))
         out.paste(im, (round(GX + left * z), round(GY + top * z)))
@@ -155,7 +213,7 @@ class Art:
         m = ndimage.binary_opening(m, disk(OPEN.get(self.who, 3.0)))
         if self.who == "huscarl":
             m = self.jarl(a, m)
-        core = biggest(m)
+        core = biggest(m) if self.who != "jaguar" else some(m, 45)  # an arm or a foot the club or the lining cuts off
         if self.who == "chief":  # a face or an arm the crown cuts off from the trunk: skin
             r, g, b = (a[..., k].astype(int) for k in range(3))
             lab, n = ndimage.label(m, np.ones((3, 3)))
@@ -293,7 +351,9 @@ def bake(who, only=()):
         if name in STEADY:
             time = np.diff(a["at"] + [a["len"]])
             share = sum(m * float(t) for m, t in zip(masks, time)) / sum(time)
-            m = biggest(ndimage.binary_opening(share >= STEADY[name], disk(2)))
+            part = 0.34 if who == "jaguar" and "jump" in name else STEADY[name]  # his jumps are seven and nine poses
+            m = ndimage.binary_opening(share >= part, disk(2))
+            m = some(m, 110) if who == "jaguar" else biggest(m)
             cells = [grounded(name, fit(m, OPEN.get(who, 3.0)))]
         else:
             cells = [trimmed(who, name, art.cell(name, i), fit(m, OPEN.get(who, 3.0))) for i, m in enumerate(masks)]

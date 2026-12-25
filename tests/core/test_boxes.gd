@@ -17,7 +17,7 @@ func _baked() -> Array:
 
 ## Every drawing the sim can ask for has a body, on the timing of his strips, and a corner where the picture has one.
 func test_the_bodies_follow_the_strips() -> void:
-	for who in ["chief", "huscarl", "knight", "medjay", "monk", "shinobi"]:
+	for who in ["chief", "huscarl", "jaguar", "knight", "medjay", "monk", "shinobi"]:
 		var b := Boxes.from_file(who)
 		assert_eq(b.errors, PackedStringArray(), who)
 		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
