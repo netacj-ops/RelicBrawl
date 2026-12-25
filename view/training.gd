@@ -340,9 +340,13 @@ static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 		page.reset.connect(func() -> void:
 			panel.resume.emit()
 			reset(panel.get_parent()))
+		for part: Control in [panel._canvas, panel._words]:  # the page has its place; its words would shine through
+			part.hide()
 		panel.set_process_input(false)  # or it hears the same presses as the page: every row would step twice
 		page.tree_exited.connect(func() -> void:
 			panel.set_process_input(true)
+			for part: Control in [panel._canvas, panel._words]:
+				part.show()
 			if is_instance_valid(open) and open.is_inside_tree():
 				open.grab_focus())
 		panel.add_child(page))  # the panel's child: its keys come here first, and it goes when the panel does
@@ -370,6 +374,7 @@ class Page extends CanvasLayer:
 		box.add_child(end)
 		Menu.add_button(end, "Reset positions", reset.emit)
 		Menu.add_button(end, "Back", queue_free)
+		add_child(Menu.HintBar.new("Arrows: pick      Enter: change      Esc: back", "D-pad or stick: pick      Right button: change      Bottom button: back"))
 		(grid.get_child(0) as Button).grab_focus.call_deferred()
 
 	func _input(event: InputEvent) -> void:
@@ -391,7 +396,7 @@ class Page extends CanvasLayer:
 ## and player 1's inputs down the left edge; and the keys of the fight itself: "." or the pad's Select steps one
 ## frame with Frame step on, Backspace or Select with Shield held resets the positions.
 class Overlay extends Node2D:
-	static var FONT: Font = Tempest.crisp()
+	const FONT: Font = Tempest.HEAD
 
 	func _process(_delta: float) -> void:
 		if not Training.on:

@@ -59,6 +59,7 @@ var _t := 0.0  # ticks since the screen opened
 var _drawn := -1  # the held frame shown now
 var _band := Rect2()  # the band as drawn; it grows to _to
 var _to := Rect2()
+var _blade_low := 21.0  # how far under a line's middle its blade lies at most
 var _slid := SLIDE
 var _spots: Array = []  # what a click does, as last drawn: [Rect2, Callable], the topmost last
 var _leaning := {}  # pad -> the side its stick is pushed to (side())
@@ -208,7 +209,7 @@ func draw_scene(title: String, note := "") -> void:
 	if note != "":
 		_pixels(end + 30.0, 50, note, Tempest.GOLD)
 	if _band.has_area():  # else a screen without lines
-		CloseView.blade(_canvas, _band.end.x, roundf(_band.get_center().y + minf(21.0, _band.size.y / 2.0)))
+		CloseView.blade(_canvas, _band.end.x, roundf(_band.get_center().y + minf(_blade_low, _band.size.y / 2.0)))
 
 
 ## A line's label; a click anywhere on the line calls `pick`.

@@ -9,10 +9,10 @@ signal back
 
 const ROWS := {"Calm": "fight_start", "Close": "close", "Last stock": "last_stock"}  # what a row is called here -> the table's
 const COLUMNS := 2  # the effects' names side by side: three run off the 960 px screen
-const NAME_WIDTH := 160  # every piece's name: the rows' buttons line up, so Right goes on to the effects
+const NAME_WIDTH := 230  # every piece's name: the rows' buttons line up, so Right goes on to the effects
 const HEIGHT := 350  # both lists scroll under it
-const KEYS_HINT := "Arrows: choose      Enter: play      Esc: stop and back"
-const PAD_HINT := "D-pad or stick: choose      Right button: play      Bottom button: stop and back"
+const KEYS_HINT := "Arrows: pick      Enter: play      Esc: stop and back"
+const PAD_HINT := "D-pad or stick: pick      Right button: play      Bottom button: stop and back"
 
 var sound := Sfx.new()  # its own voices, on the SFX bus as the fight's
 var playing := ""  # "piece/row" of the music held, or "" (tests)

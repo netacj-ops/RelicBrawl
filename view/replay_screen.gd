@@ -26,6 +26,7 @@ func _init() -> void:
 	super("REPLAYS", first[0].fighters[0] if not first.is_empty() else "gladiator")
 	top = 78.0
 	pitch = 70.0
+	_blade_low = 32.0  # under both rows of words
 	mark_y = 434.0
 	_canvas.add_child(_yes)
 	_canvas.add_child(_no)

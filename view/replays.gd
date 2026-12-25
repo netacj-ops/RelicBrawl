@@ -439,6 +439,7 @@ class WatchPanel extends CanvasLayer:
 		Menu.add_button(box, "Leave", func() -> void:
 			queue_free()
 			leave.emit())
+		add_child(Menu.HintBar.new("Up, down: pick      Enter: confirm      Esc: resume", "D-pad or stick: pick      Right button: confirm      Bottom button: back"))
 		Replays.paused = true
 		tree_exiting.connect(func() -> void: Replays.paused = false)
 		_first.grab_focus.call_deferred()

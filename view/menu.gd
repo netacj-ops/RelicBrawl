@@ -280,6 +280,15 @@ static func words() -> Theme:
 			_words.set_color(ink, "Button", Tempest.PLAQUE_INK)
 		_words.set_color("font_color", "Button", CloseView.QUIET)
 		_words.set_color("font_color", "Label", Tempest.CREAM)
+		var name := StyleBoxEmpty.new()
+		name.content_margin_left = 8.0  # as a button's word
+		_words.set_stylebox("normal", "Label", name)
+		for part: Array in [["slider", CloseView.QUIET], ["grabber_area", Tempest.GOLD], ["grabber_area_highlight", Tempest.GOLD]]:
+			var bar := StyleBoxFlat.new()
+			bar.bg_color = part[1]
+			bar.content_margin_top = 2.0
+			bar.content_margin_bottom = 2.0
+			_words.set_stylebox(part[0], "HSlider", bar)
 		for kind: String in ["Button", "Label"]:
 			_words.set_color("font_outline_color", kind, CloseView.UNDER)
 			_words.set_constant("outline_size", kind, 2)
@@ -741,6 +750,7 @@ class HintBar extends Label:
 		visible = HINT_BAR
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		position = MapScreen.FOOT.position
+		size = MapScreen.FOOT.size  # it clips to it
 		for ink: String in ["font_color", "font_shadow_color", "font_outline_color"]:  # the words are its own drawing
 			add_theme_color_override(ink, Color.TRANSPARENT)
 		clip_text = true
