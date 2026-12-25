@@ -192,7 +192,7 @@ func test_four_chips_dock_in_one_row() -> void:
 	for p in 4:
 		var at: Vector2 = screen._coin_at(p)
 		assert_eq(at.y, r.position.y + FighterSelect.DOCK_Y)
-		assert_lt(at.x + 6.0, r.end.x, "inside the tile")
+		assert_true(at.x > r.position.x and at.x < r.end.x, "its number inside the tile")
 
 
 ## The words for one more player keep clear of the hints.

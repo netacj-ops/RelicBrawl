@@ -1140,7 +1140,7 @@ func _coin_at(p: int) -> Vector2:
 			n += 1
 	var r := _tile(cursor[p])
 	var row: int = mini(n, 4) if n <= 4 else ceili(n / 2.0)  # four side by side, their numbers clear of each other; more in two rows
-	var apart: float = minf(COIN - 4.0, 50.0 / maxi(row - 1, 1))
+	var apart: float = minf(COIN - 4.0, 60.0 / maxi(row - 1, 1))
 	var side: float = 0.0 if _ids[cursor[p]] == RANDOM or row > 1 else 23.0  # one lies beside his chin, more across his chest
 	var y: float = r.get_center().y + 22.0 if _ids[cursor[p]] == RANDOM else r.position.y + DOCK_Y
 	return Vector2(roundf(r.get_center().x + side + (i % maxi(row, 1) - (row - 1) / 2.0) * apart), y - i / maxi(row, 1) * 26.0)

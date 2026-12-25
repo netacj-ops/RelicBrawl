@@ -463,7 +463,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(id in named, "%s is there once" % id)
 			named.append(id)
 	assert_eq(named.size(), 20)
-	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "celtic_champion", "shinobi", "jaguar", "medjay", "chief", "monk"] as Array[String], "the ten in the game")
+	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "monk", "jaguar"] as Array[String], "the ten in the game")
 	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "legionary"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:
@@ -780,12 +780,13 @@ func test_four_players_choose_in_the_same_frame() -> void:
 	for p in 4:
 		for k in p:
 			_tap(p, InputFrame.pack(0, 127, 0))
+	screen.step(3, 0, 1)
 	for p in 4:
 		if screen._id_at(screen._at[p]) >= 0:
 			screen.feed(p, ATTACK)
-	assert_eq(range(4).map(func(p: int) -> bool: return screen.picked[p]), [true, true, true, false], "the Spartan is not in the game yet")
+	assert_eq(range(4).map(func(p: int) -> bool: return screen.picked[p]), [true, true, true, false], "the Impi is not in the game yet")
 	screen.feed(3, N)
-	_tap(3, InputFrame.pack(0, 127, 0))
+	screen.step(3, 0, 1)
 	_tap(3, ATTACK)
 	assert_true(screen.all_ready())
 	for k in 3:
