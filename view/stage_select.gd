@@ -369,7 +369,7 @@ func _draw_tile(k: int, r: Rect2) -> void:
 			_canvas.draw_rect(Rect2(r.position.x, r.end.y - 20.0 + y * 4.0, r.size.x, 4), Color(UNDER, 0.2 + 0.14 * y))
 		var name: String = _labels[k].trim_prefix("The ")
 		var size := 12
-		while size > 9 and _wide(name, size) > r.size.x - 12.0:
+		while size > 9 and _wide(name, size) > r.size.x - 6.0:
 			size -= 1
 		_carve(r.get_center().x - _wide(name, size) / 2.0, r.end.y - 9.0, name, size, Tempest.PLAQUE_INK if on else Tempest.CREAM)
 	if on:
