@@ -275,16 +275,19 @@ static func warm_next() -> bool:
 		return true
 	for name: String in ["gate_dust"]:
 		if not _tex.has(name):
-			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
+			if Ahead.come("res://art/ui/arena/fx/%s.png" % name):
+				_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
 	for name: String in SelectScene.PARTS + HOLDERS + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
-			_tex[name] = load(SelectScene.DIR + name + ".png")
+			if Ahead.come(SelectScene.DIR + name + ".png"):
+				_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
 	for id in GRID:
 		for also: String in ["", "_pick"]:
 			if not Seated.pictures.has(id + also) and Tempest.has_file(SelectScene.DIR + "sit_" + id + also + ".png"):
-				Seated.pictures[id + also] = load(SelectScene.DIR + "sit_" + id + also + ".png")
+				if Ahead.come(SelectScene.DIR + "sit_" + id + also + ".png"):
+					Seated.pictures[id + also] = load(SelectScene.DIR + "sit_" + id + also + ".png")
 				return true
 	if CampSound.warm_next():
 		return true

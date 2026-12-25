@@ -30,6 +30,8 @@ static func warm_next() -> bool:
 	for name: String in LOOPS + RARE.keys():
 		if not _streams.has(name):
 			var file: String = FILE % name
+			if not Ahead.come(file):
+				return true
 			_streams[name] = load(file) if ResourceLoader.exists(file) else null
 			if _streams[name] != null and name in LOOPS:
 				var bed: AudioStreamWAV = _streams[name]
