@@ -55,8 +55,8 @@ static func warm() -> void:
 		_tex = load(SHEET)
 
 
-## Once a step, after he is placed. Another fighter has none.
-static func follow(drawn: FramePlayer, f: Fighter, anim: String, frame: int) -> void:
+## Once a step, after he is placed; `feet`: under his drawn body, view px. Another fighter has none.
+static func follow(drawn: FramePlayer, f: Fighter, anim: String, frame: int, feet: Vector2) -> void:
 	if drawn.warrior != "celtic_champion":
 		return
 	if drawn.wisps == null:
@@ -68,10 +68,10 @@ static func follow(drawn: FramePlayer, f: Fighter, anim: String, frame: int) -> 
 		drawn.slash.visible = false
 		if drawn.back != null:
 			drawn.back.visible = false
-	drawn.wisps._go(drawn, f, frame)
+	drawn.wisps._go(drawn, f, frame, feet)
 
 
-func _go(drawn: FramePlayer, f: Fighter, frame: int) -> void:
+func _go(drawn: FramePlayer, f: Fighter, frame: int, feet: Vector2) -> void:
 	var tint: Color = drawn.modulate
 	for n: Node2D in [self, _back]:  # neither turned, squashed, tinted nor blinking with him
 		n.transform = drawn.transform.affine_inverse()
@@ -82,7 +82,7 @@ func _go(drawn: FramePlayer, f: Fighter, frame: int) -> void:
 		_at = Vector2.INF
 		_frame = frame - 1
 	for k in clampi(frame - _frame, 0, 4):  # paused or waiting online: none; a rollback's step back: none until the frame is new
-		_step(drawn.position, f, frame)
+		_step(feet, f, frame)
 	_frame = maxi(frame, _frame)
 	_guard = f.state_frame - f._now().counter.x if f.countering() else -1
 	_face = f.facing

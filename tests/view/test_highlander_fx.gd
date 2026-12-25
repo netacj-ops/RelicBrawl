@@ -105,6 +105,34 @@ func test_the_wisps_flow_on_through_every_state() -> void:
 	assert_lt(stream._motes.size(), 3, "back from a knockout: softly")
 
 
+## Up over the ledge his body moves in the drawings while his place stays at the corner: the stream goes with the body.
+func test_the_wisps_climb_the_ledge_with_him() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.count = 2
+	game.picks[0] = WHO
+	game._restart()
+	var f: Fighter = game.sim.fighters[0]
+	var top: float = game.sim.stage.floor_y / float(Fighter.SUB) * 2.0
+	f.facing = 1
+	f.x = game.sim.stage.ledge_x(0)
+	f.y = game.sim.stage.floor_y + 40 * Fighter.SUB
+	f.ground = -1
+	for row: Array in [[S.LEDGE_HANG, 60], [S.LEDGE_CLIMB, 34]]:
+		f.state = row[0]
+		for t: int in row[1]:
+			f.state_frame = t
+			game.sim.frame += 1
+			game._place(0)
+		var stream: Wisps = game.frames[0].wisps
+		var mean: float = stream._motes.reduce(func(sum: float, m: Dictionary) -> float: return sum + m.at.y, 0.0) / stream._motes.size()
+		if row[0] == S.LEDGE_HANG:
+			assert_gt(stream._at.y, top + 60.0, "he hangs under the edge")
+			assert_gt(mean, top)
+		else:
+			assert_almost_eq(stream._at.y, top, 20.0, "his feet are on the floor")
+			assert_lt(mean, top, "and what was round him came along")
+
+
 ## The claymore across before him, and its shimmer, just as long as the counter stops a blow; on the floor and in the air.
 func test_the_guard_is_seen_while_it_works() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
