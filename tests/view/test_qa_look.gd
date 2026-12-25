@@ -82,20 +82,20 @@ func test_the_swamp_lip_is_not_glowing() -> void:
 func test_a_mirror_swaps_cloth_not_skin() -> void:
 	var game := _game()
 	game.sim = Sim.new(4, 1, 3)
-	game.sim.fighter_names = PackedStringArray(["gladiator", "gladiator", "ronin", "gladiator"])
-	assert_eq(game.alt_swap(0), {}, "the first Gladiator as drawn")
-	assert_eq(game.alt_swap(2), {}, "the only Ronin as drawn")
+	game.sim.fighter_names = PackedStringArray(["knight", "knight", "huscarl", "knight"])
+	assert_eq(game.alt_swap(0), {}, "the first Knight as drawn")
+	assert_eq(game.alt_swap(2), {}, "the only Jarl as drawn")
 	var p2: Dictionary = game.alt_swap(1)
 	assert_gt(p2.cloth, 0.0, "his cloth as marked in his sheets")
-	var c := Color("3a5ee0")
+	var c := Color("4661cf")
 	assert_eq(p2.to[0], Vector3(c.r, c.g, c.b), "P2 takes indigo")
-	c = Color("3f9c3c")
+	c = Color("4f9a45")
 	assert_eq(game.alt_swap(3).to[0], Vector3(c.r, c.g, c.b), "P4 takes olive")
-	game.sim.fighter_names = PackedStringArray(["gladiator", "ronin", "gladiator", "gladiator"])
-	c = Color("d62b26")
+	game.sim.fighter_names = PackedStringArray(["knight", "huscarl", "knight", "knight"])
+	c = Color("cf3a33")
 	assert_eq(game.alt_swap(2).to[0], Vector3(c.r, c.g, c.b), "P3 (gold) takes the first ramp left")
 	assert_true((load("res://art/shaders/fighter_light.gdshader") as Shader).code.contains("alt_from"))
-	game.sim.fighter_names = PackedStringArray(["chief", "chief", "ronin", "gladiator"])
+	game.sim.fighter_names = PackedStringArray(["chief", "chief", "huscarl", "knight"])
 	var two: Dictionary = game.alt_swap(1)
 	assert_gt(two.cloth, 0.0, "the second Warchief's buckskin")
 	var drawn: FramePlayer = add_child_autofree(FramePlayer.new("chief"))
@@ -107,7 +107,7 @@ func test_a_mirror_swaps_cloth_not_skin() -> void:
 
 
 ## His cloth is marked in his sheets (tools/art/atlas/cloth.py, alpha 254 for 255): new sheets that were not run through it would
-## leave his other colours as drawn. The Ronin's go by exact colours still, and his sheets have no mark.
+## leave his other colours as drawn. A fighter without one goes by exact colours.
 func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 	var alts: Dictionary = preload("res://view/main.gd").ALTS
 	for who: String in alts:
@@ -128,22 +128,3 @@ func test_every_fighters_cloth_is_marked_in_his_drawings() -> void:
 			else:
 				assert_eq(marked, 0, "%s %s" % [who, anim])
 
-
-## Play audit #16: every walk picture has a foot on the ground row (the idle's lowest drawn row).
-func test_the_walk_keeps_a_foot_down() -> void:
-	for fighter: String in ["gladiator", "ronin"]:
-		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [fighter, fighter]))
-		var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
-		var ground := _lowest(_image("res://art/frames/%s/%s" % [fighter, man.anims.idle.png]), Vector2i.ZERO, cell)
-		var walk := _image("res://art/frames/%s/%s" % [fighter, man.anims.walk.png])
-		for k in int(man.anims.walk.frames):
-			var at := Vector2i(k % int(man.cols) * cell.x, k / int(man.cols) * cell.y)
-			assert_eq(_lowest(walk, at, cell), ground, "%s walk %d" % [fighter, k])
-
-
-func _lowest(img: Image, at: Vector2i, cell: Vector2i) -> int:
-	for y in range(cell.y - 1, -1, -1):
-		for x in cell.x:
-			if img.get_pixel(at.x + x, at.y + y).a > 0.0:
-				return y
-	return -1

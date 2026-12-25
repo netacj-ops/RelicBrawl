@@ -2347,11 +2347,8 @@ func alt_tint(i: int) -> Color:
 ## The ramp of EN7's alternates nearest each seat's colour (P3's gold has none: he takes the first one left).
 const ALT_RAMPS: PackedStringArray = ["oxblood", "indigo", "", "olive"]
 ## Each fighter's three other colours. `cloth`: tools/art/atlas/cloth.py has marked his cloth in his sheets, and the colour
-## goes on it times how bright it is drawn times this number. `from`: the drawn colours swapped one for one (the Ronin's).
+## goes on it times how bright it is drawn times this number. `from`: the drawn colours swapped one for one (for a fighter whose cloth is not marked).
 const ALTS := {
-	"gladiator": {"cloth": 1.9, "oxblood": ["d62b26"], "indigo": ["3a5ee0"], "olive": ["3f9c3c"]},  # his shield
-	"ronin": {"from": ["4d382e", "74513e", "785c45"], "oxblood": ["75242a", "9f3d37", "a9453d"],
-		"indigo": ["363a5f", "515682", "595e8c"], "olive": ["515126", "72723a", "808047"]},
 	"knight": {"cloth": 1.0, "oxblood": ["cf3a33"], "indigo": ["4661cf"], "olive": ["4f9a45"]},  # his surcoat
 	"chief": {"cloth": 1.25, "oxblood": ["ac2f28"], "indigo": ["3f55b0"], "olive": ["447f3b"]},  # his buckskin, dyed: deeper than the others' cloth
 	"huscarl": {"cloth": 2.6, "oxblood": ["e0372f"], "indigo": ["4468f0"], "olive": ["eab030"]},  # his cloak, near black as drawn and green already: gold for the third

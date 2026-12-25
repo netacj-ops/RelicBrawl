@@ -256,20 +256,6 @@ func _slash_tex(s: Dictionary) -> Texture2D:
 	return s.tex
 
 
-## Loads a manifest's strips from dir and checks each: {strips: anim -> texture, errors: one line per broken strip,
-## naming it}. A strip is missing, or its size is not its cell count in rows of "cols".
-static func load_strips(dir: String, man: Dictionary) -> Dictionary:
-	var strips: Dictionary = {}
-	var errors := PackedStringArray()
-	for anim: String in man.anims:
-		var got: Variant = load_strip(dir, man, anim)
-		if got is String:
-			errors.append(got)
-		else:
-			strips[anim] = got
-	return {strips = strips, errors = errors}
-
-
 ## One strip of a manifest, loaded and checked: its texture, or the line saying why it is broken.
 static func load_strip(dir: String, man: Dictionary, anim: String) -> Variant:
 	var cell := Vector2i(int(man.cell[0]), int(man.cell[1]))
