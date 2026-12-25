@@ -61,3 +61,24 @@ func test_he_cannot_be_picked_and_a_cpu_takes_one_who_is_here() -> void:
 	assert_false(select.drop(0), "the chip does not go down on him")
 	for n in 40:
 		assert_ne(select._ids[select._any()], "monk")
+
+
+## The engine's list of packed files has no lock: a pack is mounted only while no thread reads (view/ahead.gd, the title).
+func test_no_thread_reads_while_a_pack_is_mounted() -> void:
+	var file := "user://test_mount.pck"
+	var packer := PCKPacker.new()
+	assert_eq(packer.pck_start(file), OK)
+	packer.add_file("res://test_mount.txt", "res://content/tips.json")
+	assert_eq(packer.flush(), OK)
+	var state := {"packs": {"fighter/test_mount": [1.0, 1.0, 1.0, file]}}
+	TitleScreen.reading = true
+	assert_eq(Packs.take(state), PackedStringArray(), "the title reads: not now")
+	assert_false(Packs._tried.has("fighter/test_mount"), "but at a later look")
+	TitleScreen.reading = false
+	var path := "res://art/ui/arena/fx/gate_dust.png"
+	assert_eq(ResourceLoader.load_threaded_request(path), OK)
+	Ahead._asked[path] = true
+	assert_eq(Packs.take(state), PackedStringArray(["test_mount"]))
+	assert_eq(Ahead._asked, {}, "the reader is done before the mounting")
+	assert_true(Ahead.come(path), "and his file is there")
+	DirAccess.remove_absolute(file)

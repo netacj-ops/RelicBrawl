@@ -43,6 +43,7 @@ const LEAVE := 9  # and to the change of screen, which the ring outlasts; a seco
 var _shine: TitleShine
 static var _task := -1  # a fight that arrived behind the title (view/packs.gd) is being read, beside the game
 static var _came: Array = []  # what it read. Both outlive a title left meanwhile: the next one takes it
+static var reading := false  # a thread reads a fight now, also when its title has gone: no pack is mounted meanwhile (view/packs.gd)
 var _pressed := -1  # the frame of the press; -1: none yet
 var _gone := false
 
@@ -145,6 +146,7 @@ func _take_in() -> void:
 	if _task < 0:
 		for pair in PAIRS:
 			if not _duel.has(DIR + pair) and not Packs.coming("title/" + pair):
+				reading = true
 				_task = WorkerThreadPool.add_task(_read_beside.bind(DIR + pair))
 				return
 	elif WorkerThreadPool.is_task_completed(_task):
@@ -159,6 +161,7 @@ func _take_in() -> void:
 
 static func _read_beside(path: String) -> void:
 	_came = Duel.read(path)
+	reading = false
 
 
 func _process(delta: float) -> void:

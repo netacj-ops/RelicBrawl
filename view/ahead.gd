@@ -27,6 +27,14 @@ static func come(path: String) -> bool:
 	return true
 
 
+## Waits for every file a thread still reads: the engine's list of packed files has no lock, so none may be read while
+## a pack is mounted (Packs.take).
+static func finish() -> void:
+	for path: String in _asked:
+		_held.append(ResourceLoader.load_threaded_get(path))
+	_asked.clear()
+
+
 ## Whether the player pressed something a moment ago.
 static func player_first() -> bool:
 	return Time.get_ticks_msec() - pressed < REST_MS

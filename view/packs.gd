@@ -37,6 +37,9 @@ static func take(state: Dictionary) -> PackedStringArray:
 	gone = gone or bool(state.get("gone", false))
 	for group: String in _packs:
 		if int(_packs[group][2]) == 1 and not _tried.has(group):
+			if TitleScreen.reading:
+				return out  # its thread reads files now, and mounting must have them alone: at the next look
+			Ahead.finish()
 			_tried[group] = true
 			if ProjectSettings.load_resource_pack(String(_packs[group][3]), false):
 				_here[group] = true
