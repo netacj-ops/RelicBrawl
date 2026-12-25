@@ -55,7 +55,10 @@ func _init() -> void:
 	end.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(end)
 	var leave: Button = Menu.add_button(end, "Back", _leave)
-	PausePanel.add_sound(end, func(place: float, bus: String) -> void: Music.set_volume(bus, place), 110)
+	var foot: Array = [leave] + PausePanel.add_sound(end, func(place: float, bus: String) -> void: Music.set_volume(bus, place), 110)
+	foot.append(end.get_child(-1))  # full screen
+	for k in foot.size() - 1:  # down goes along the foot: left and right turn a slider
+		foot[k].focus_neighbor_bottom = foot[k].get_path_to(foot[k + 1])
 	add_child(Menu.HintBar.new(KEYS_HINT, PAD_HINT))
 	if _first == null:
 		_first = leave
