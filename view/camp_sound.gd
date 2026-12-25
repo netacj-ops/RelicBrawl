@@ -8,8 +8,8 @@ extends Node
 
 const LOOPS := ["camp_fire", "camp_night"]
 const RARE := {"camp_owl": -17.0, "camp_clink": -16.0}  # dB
-const NIGHT_DB := -13.0
-const FIRE_DB := -17.0  # as low as it burns; HOT_DB more when it roars
+const NIGHT_DB := -9.0
+const FIRE_DB := -13.0  # as low as it burns; HOT_DB more when it roars
 const HOT_DB := 9.0
 const GAP := Vector2(6.0, 21.0)  # seconds from one to the next
 const EASE := 0.012  # a tick, in and out: 1.4 s
