@@ -305,7 +305,7 @@ func draw_choices(r: Rect2, x: float, all: PackedStringArray, now: int, on: bool
 			_chevron(Vector2(x - 11.0, y), -1)
 			_chevron(Vector2(end + 11.0, y), 1)
 		if i == now:
-			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 1), Tempest.GOLD if on else CALM)
+			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 1), Color(Tempest.GOLD if on else CALM, _in(y)))
 		_spots.append([Rect2(x - 8.0, r.position.y, end - x + 16.0, r.size.y), step.bind(i - now)])
 		x = end + 30.0
 
@@ -407,7 +407,7 @@ static func button(b: JoyButton) -> String:
 
 ## A small gold chevron with its tip at `tip`, to the right (1) or the left (-1).
 func _chevron(tip: Vector2, way: int) -> void:
-	for ink: Array in [[1.0, UNDER], [0.0, Tempest.PLAQUE_INK]]:
+	for ink: Array in [[1.0, Color(UNDER, _in(tip.y))], [0.0, Color(Tempest.PLAQUE_INK, _in(tip.y))]]:
 		for i in 5:
 			for side: float in [-1.0, 1.0]:
 				_canvas.draw_rect(Rect2(tip.round() + Vector2(-way * i + ink[0], side * i + ink[0]), Vector2(2, 1)), ink[1])

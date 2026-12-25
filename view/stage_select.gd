@@ -62,7 +62,7 @@ var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
 const SHORT := {"colosseum": "Colosseum", "temple": "Sun Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
-	"fjord": "Fjord", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
+	"fjord": "Fjord", "steppe": "Grass Sea", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
 	"oldstones": "Old Stones", "quay": "The Quay"}  # on the small pictures; the whole name stands under the big one
 var _labels := PackedStringArray()  # the names on the tiles
 var _thumbs: Array[Texture2D] = []
