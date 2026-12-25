@@ -1218,7 +1218,15 @@ func _sweep(word: Label, since: int) -> void:
 func _draw_hints() -> void:
 	var rows: Array = [[]]
 	var wide := PackedFloat32Array([-26.0])
-	for h: Array in hint_rows():
+	var there: Array = []  # what the seats say themselves is not said twice
+	if slots <= 4 and not online and _focus[_me()] < 0:
+		if _cpu.size() < slots:
+			there.append("add a CPU")
+		if range(_cpu.size()).any(func(p: int) -> bool: return _cpu[p] and _changes(p) != ""):
+			there.append("change the CPU")
+		if _me() < _cpu.size() and picked[_me()] and not _cpu[_me()]:
+			there.append("name")
+	for h: Array in hint_rows().filter(func(row: Array) -> bool: return not row[1] in there):
 		var w: float = MapScreen._width(h[0]) + MapScreen._width(h[1]) + 36.0
 		if wide[-1] + w > 930.0:
 			if rows.size() == 2:
@@ -1344,7 +1352,7 @@ func _draw_seat(p: int) -> void:
 		_carve(_top, at, "PRESS A BUTTON", size, CloseView.RAMPS.stone[0], CloseView.UNDER)
 		_carve(_top, at + Vector2(0, 24 if wide else 14), "TO JOIN", size, CloseView.RAMPS.stone[0], CloseView.UNDER)
 		if wide:
-			_line(Vector2(x, FEET_Y + 14), "%s:" % (_first(Bindings.device(_me(), "pad").binds.grab, false, InputReader.seats[_me()]) if Menu.on_pad else "click"), Tempest.PLAQUE_INK)
+			_line(Vector2(x, FEET_Y + 14), "%s:" % (_first(Bindings.device(_me(), "pad").binds.grab, false, InputReader.seats[_me()]) if Menu.on_pad else " or ".join(PackedStringArray(["click", _first(Bindings.device(_me(), "keys").binds.grab, true)]).slice(0, 2 if _first(Bindings.device(_me(), "keys").binds.grab, true) != "" else 1))), Tempest.PLAQUE_INK)
 			_line(Vector2(x, FEET_Y + 31), "add a CPU", CloseView.QUIET)
 		return
 	var ink: Color = colours[p].lerp(Color.WHITE, 0.18) if not _cpu[p] else Color("a8b0be")
@@ -1380,8 +1388,8 @@ func _draw_seat(p: int) -> void:
 		_line(one, "Level %d" % levels[p], Tempest.CREAM)
 		if edited:
 			below = colour
-		elif not online and Menu.on_pad:  # how a pad changes him, said where he stands
-			below = "%s: change" % _first(Bindings.device(_me(), "pad").binds.shield, false, InputReader.seats[_me()])
+		elif _changes(p) != "":
+			below = "%s: change" % _changes(p)
 		elif KEYS2_HINT and p == 1 and not online and not InputReader.has_pad(p):  # how a friend at the same keyboard gets in
 			var take: Array = Bindings.device(p, "keys").binds.attack
 			below = "Keyboard 2: %s to play" % Bindings.codes_name(take, " or ") if not take.is_empty() else ""
@@ -1396,6 +1404,13 @@ func _draw_seat(p: int) -> void:
 		_line(one, "In progress", CloseView.QUIET)
 	if below != "":
 		_line(two, below, CloseView.QUIET)
+
+
+## The button that changes the CPU in seat p, said where he stands; "" if another line has that place.
+func _changes(p: int) -> String:
+	if online or not Menu.on_pad and KEYS2_HINT and p == 1 and not InputReader.has_pad(p):
+		return ""
+	return _first(Bindings.device(_me(), "pad" if Menu.on_pad else "keys").binds.shield, not Menu.on_pad, InputReader.seats[_me()] if Menu.on_pad else -1)
 
 
 ## Player p's chip. In his gloved hand, his number on the cuff, its front, a crested helmet, over its own shadow; as it falls it turns, and down on a face

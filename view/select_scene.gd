@@ -101,6 +101,7 @@ func _init(pictures: Dictionary) -> void:
 	air[1].room = Rect2(0, 200, 960, 330)
 	air[2].room = Rect2(0, 236, 960, 300)  # never over the faces
 	_rain.depth = TitleRain.Depth.FAR
+	_rain.modulate.a = 0.6  # on this dark ground it would stand out more than on the menu
 	add_child(_back)
 	add_child(_rain)
 	add_child(air[0])
