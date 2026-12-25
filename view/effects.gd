@@ -183,7 +183,7 @@ const KICKS := {
 	"huscarl/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 13, "dash_dust", SOFT]],
 	"huscarl/fsmash": [[25, 17, "land_dust", 0]], "huscarl/usmash": [[19, 8, "land_dust", 0]],
 	"huscarl/dsmash": [[18, 21, "land_dust", 0], [28, -23, "land_dust", SOFT]],
-	"huscarl/getup_attack": [[18, -21, "dash_dust", SOFT], [23, 15, "land_dust", SOFT]],
+	"huscarl/getup_attack": [[18, -12, "dash_dust", SOFT], [23, 15, "land_dust", SOFT]],
 	"huscarl/nspecial": [[19, 17, "land_dust", SOFT]], "huscarl/sspecial": [[14, -6, "dash_dust", 0]],
 	"huscarl/slam": [[0, 27, "land_dust", 0], [0, 42, "dash_dust", SOFT], [0, 6, "dash_dust", SOFT]], "huscarl/lift": [[25, 23, "land_dust", 0]],
 	"huscarl/uspecial": [[12, 0, "land_dust", 0]], "huscarl/over": [[22, 17, "land_dust", 0]],

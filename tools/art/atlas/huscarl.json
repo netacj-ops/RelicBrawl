@@ -305,7 +305,7 @@
    "land[4:5]"
   ],
   "getup_roll_f": [
-   "getup_rollf",
+   "getup_rollf[2:3]",
    "roll_f[3:5]",
    "ledge_roll[3:3]",
    "land[4:5]"

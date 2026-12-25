@@ -14,7 +14,7 @@
       {"id": 1, "from": 4, "to": 4, "x": 27, "y": -31, "r": 7, "damage": 20, "angle": 180, "bkb": 25, "kbg": 15, "hitlag": 100, "flip": "F", "tags": []}]},
     "jab3": {"kind": "jab", "len": 34, "iasa": 34, "movement": [{"from": 0, "to": 3, "vx": 256}], "hitboxes": [
       {"id": 0, "from": 5, "to": 7, "x": 8, "y": -29, "r": 9, "damage": 45, "angle": 361, "bkb": 50, "kbg": 55, "hitlag": 150, "flip": "F", "tags": []},
-      {"id": 1, "from": 5, "to": 5, "x": 12, "y": -32, "r": 8, "damage": 45, "angle": 361, "bkb": 50, "kbg": 55, "hitlag": 150, "flip": "F", "tags": []},
+      {"id": 1, "from": 5, "to": 5, "x": 21, "y": -32, "r": 8, "damage": 45, "angle": 361, "bkb": 50, "kbg": 55, "hitlag": 150, "flip": "F", "tags": []},
       {"id": 1, "from": 6, "to": 6, "x": 21, "y": -32, "r": 8, "damage": 45, "angle": 361, "bkb": 50, "kbg": 55, "hitlag": 150, "flip": "F", "tags": []},
       {"id": 1, "from": 7, "to": 7, "x": 28, "y": -32, "r": 8, "damage": 45, "angle": 361, "bkb": 50, "kbg": 55, "hitlag": 150, "flip": "F", "tags": []}]},
     "ftilt": {"kind": "tilt", "len": 34, "iasa": 34, "rehit": [12], "movement": [{"from": 9, "to": 12, "vx": 300}], "hitboxes": [
@@ -60,7 +60,7 @@
     "fair": {"kind": "aerial", "len": 35, "iasa": 35, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 28, "hitboxes": [
       {"id": 0, "from": 6, "to": 7, "x": 8, "y": -24, "r": 9, "damage": 70, "angle": 361, "bkb": 30, "kbg": 60, "hitlag": 100, "flip": "F", "tags": []},
       {"id": 0, "from": 8, "to": 8, "x": 8, "y": -24, "r": 9, "damage": 70, "angle": 361, "bkb": 30, "kbg": 60, "hitlag": 100, "flip": "F", "tags": []},
-      {"id": 1, "from": 6, "to": 6, "x": 15, "y": -21, "r": 9, "damage": 90, "angle": 361, "bkb": 32, "kbg": 68, "hitlag": 115, "flip": "F", "tags": ["sweetspot"]},
+      {"id": 1, "from": 6, "to": 6, "x": 22, "y": -30, "r": 9, "damage": 90, "angle": 361, "bkb": 32, "kbg": 68, "hitlag": 115, "flip": "F", "tags": ["sweetspot"]},
       {"id": 1, "from": 7, "to": 8, "x": 22, "y": -30, "r": 9, "damage": 90, "angle": 361, "bkb": 32, "kbg": 68, "hitlag": 115, "flip": "F", "tags": ["sweetspot"]},
       {"id": 2, "from": 7, "to": 7, "x": 8, "y": -46, "r": 9, "damage": 70, "angle": 361, "bkb": 30, "kbg": 60, "hitlag": 100, "flip": "F", "tags": []}]},
     "bair": {"kind": "aerial", "len": 38, "iasa": 38, "landing_lag": 9, "autocancel_before": 4, "autocancel_from": 30, "hitboxes": [
