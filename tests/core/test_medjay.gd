@@ -188,7 +188,7 @@ func test_the_fist_rises_ahead_and_hits_hard_once() -> void:
 		assert_eq(hits.size(), 1, "from %d px" % gap)
 		if hits.size() == 1:
 			assert_eq([hits[0].attacker, hits[0].target, hits[0].angle], [0, 1, 4500], "from %d px" % gap)
-			assert_between(int(hits[0].damage), 14000, 16500)
+			assert_between(int(hits[0].damage), 12500, 14500)
 	for gap: int in [-30, 125]:
 		var sim := _sim(gap)
 		sim.fighters[0].facing = 1

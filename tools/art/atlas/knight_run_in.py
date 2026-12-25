@@ -23,8 +23,7 @@ raw = (OUT / "knight.json").read_bytes().decode("utf-8")
 man = json.loads(raw)
 run, walk = man["anims"]["run"], man["anims"]["walk"]
 if run["frames"] == 20:
-    file = OUT / man["sheets"][1]
-    sheet = np.array(Image.open(file).convert("RGBA"))
+    sheet = np.array(Image.open(OUT / man["sheets"][1]).convert("RGBA"))
 
     def cell(rect: list) -> np.ndarray:
         s, x, y, w, h, left, top = rect
@@ -44,13 +43,16 @@ if run["frames"] == 20:
         ys, xs = np.nonzero(c[..., 3])
         l, r, t, b = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         new.append((c[t:b, l:r], int(l) - OX, int(t) - OY))
+    page_no = len(man["sheets"]) - 1  # the last sheet has room under its drawings
+    file = OUT / man["sheets"][page_no]
+    sheet = np.array(Image.open(file).convert("RGBA"))
     top, x = sheet.shape[0], 6
-    page = np.zeros((top + 6 + max(c.shape[0] for c, _, _ in new), sheet.shape[1], 4), np.uint8)
+    page = np.zeros((top + max(c.shape[0] for c, _, _ in new), sheet.shape[1], 4), np.uint8)
     page[:top] = sheet
     rects = []
     for c, left, up in new:
         page[top:top + c.shape[0], x:x + c.shape[1]] = c
-        rects.append([1, x, top, c.shape[1], c.shape[0], left, up])
+        rects.append([page_no, x, top, c.shape[1], c.shape[0], left, up])
         x += c.shape[1] + 6
     Image.fromarray(page).save(file, optimize=True)
 
