@@ -11,6 +11,7 @@ const HOW := ""  # the page of the rules; the others are fighters' names (conten
 const TIPS := "tips"  # the page after it: the general tips of content/tips.json (VersusScreen.tips)
 const REST := 24  # frames he stands before he shows the move again
 const WORDS := 850.0  # how wide the rules and tips run
+const WORD_SIZE := 16
 
 var page := HOW
 var player := 0  # whose bindings the rows name
@@ -21,7 +22,7 @@ var _since := 0.0  # _t when the chosen move was first shown
 
 ## `fighter`: the page to open on, "" = how to play. `who`: the player whose keys or pad the rows name.
 func _init(fighter := HOW, who := 0) -> void:
-	super("HOW TO PLAY", "steppe", "", Vector2(760, 410))
+	super("HOW TO PLAY", "", true, 760.0)
 	player = who
 	pitch = 44.0
 	show_page(fighter if fighter in tabs else HOW)
@@ -110,30 +111,30 @@ func draw_head(p: int) -> void:
 	var name: String = page_name(page)
 	var end: float = _carve(x, 49.0, name, 28, Tempest.PLAQUE_INK)
 	for a: Array in [[x - 24.0, -1], [end + 24.0, 1]]:
-		_arrow(Vector2(a[0], 48), a[1], 40.0)
+		_chevron(Vector2(a[0], 48), a[1])
 		_spots.append([Rect2(a[0] - 14.0, 30, 28, 36), turn.bind(a[1])])
 	if _rows.is_empty():
 		var y := 86.0
 		var tips: bool = page == TIPS
 		for text: String in (VersusScreen.tips().general if tips else Array(how_lines(player))):
-			y += draw_text(LABEL_X, y, text, 20 if tips else 19, Tempest.CREAM, WORDS) + (0.0 if tips else 7.0)
+			y += draw_text(LABEL_X, y, text, WORD_SIZE, Tempest.CREAM, WORDS) + (4.0 if tips else 9.0)
 		return
 	var last: int = (pages[p + 1] if p + 1 < pages.size() else lines.size()) - 1
 	var more: String = facts_of(_rows[chosen].facts)[2]
 	if more != "":
-		draw_text(LABEL_X, minf(rect_of(last).end.y + 8.0, 430.0), more.left(1).to_upper() + more.substr(1), 18, Tempest.PLAQUE_INK, 580.0)
-	draw_text(LABEL_X, 460.0, keys_line(player), 16, Tempest.CREAM, 880.0)
+		draw_text(LABEL_X, minf(rect_of(last).end.y + 8.0, 430.0), more.left(1).to_upper() + more.substr(1), 14, Tempest.PLAQUE_INK, 580.0)
+	draw_text(LABEL_X, 460.0, keys_line(player), 13, Tempest.CREAM, 600.0)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
 	var y: float = r.get_center().y
 	var quiet: Color = Tempest.PLAQUE_INK if on else QUIET
 	var facts: PackedStringArray = facts_of(_rows[k].facts)
-	_pixels(LABEL_X, y, lines[k].text, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+	_pixels(LABEL_X, y, lines[k].text, Tempest.PLAQUE_INK if on else QUIET)
 	if facts[0].begins_with("up to "):
 		_pixels(292.0, y, "up to", quiet)
 	if facts[0] != "":
-		_carve(366.0, y, facts[0].trim_prefix("up to "), 24, Tempest.PLAQUE_INK)
+		_carve(366.0, y, facts[0].trim_prefix("up to "), 24, Tempest.PLAQUE_INK if on else Tempest.CREAM)
 	_pixels(460.0, y, facts[1], quiet)
 
 

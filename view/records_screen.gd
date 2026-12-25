@@ -14,7 +14,7 @@ var _entries: Array[Dictionary] = []
 
 func _init(feats: bool) -> void:
 	_feats = feats
-	super("FEATS" if feats else "RECORDS", "pyramid" if feats else "swamp", "gladiator")
+	super("FEATS" if feats else "RECORDS", "gladiator")
 	confirms = false
 	if feats:
 		pitch = 42.0
@@ -70,7 +70,7 @@ func _columns(p: int) -> Dictionary:
 	return [PLAYER_COLUMNS, LADDER_COLUMNS, {"": 590.0}][p]
 
 
-## The columns' names, and under the fighter what the chosen player is known by.
+## The columns' names, and over the fighter what the chosen player is known by.
 func draw_head(p: int) -> void:
 	if _feats:
 		return
@@ -83,10 +83,10 @@ func draw_head(p: int) -> void:
 	if e.time == "":
 		return
 	if e.who != "":
-		_middle(438.0, "Most played")
+		_middle(168.0, "Most played")
 		var known: String = FighterSelect.shown(e.who)
-		_carve(_feet.x - _wide(known, 26) / 2.0, 463.0, known, 26, Tempest.PLAQUE_INK)
-	_middle(490.0, "Time " + e.time)
+		_carve(_feet.x - _wide(known, 26) / 2.0, 193.0, known, 26, Tempest.PLAQUE_INK)
+	_middle(218.0, "Time " + e.time)
 
 
 func _middle(y: float, text: String) -> void:
@@ -98,7 +98,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 	if _feats:
 		var f: Dictionary = Records.feats()[k]
 		var lit: bool = Records.done(f["id"])
-		_pixels(LABEL_X, r.get_center().y, f["words"], Tempest.PLAQUE_INK if lit else (Color("d6b684") if on else QUIET))
+		_pixels(LABEL_X, r.get_center().y, f["words"], Tempest.PLAQUE_INK if lit else (Tempest.CREAM if on else QUIET))
 		return
 	var e: Dictionary = _entries[k]
 	var ends: Array = _columns(page_of(k)).values()

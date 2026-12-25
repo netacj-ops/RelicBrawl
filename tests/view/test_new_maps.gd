@@ -78,7 +78,7 @@ func test_the_select_has_room_for_all_of_them() -> void:
 		for j in k:
 			assert_false(sel._tile(j).intersects(r), "tiles %d and %d" % [j, k])
 		if k < 14:
-			assert_lte(sel._font.get_string_size(sel._labels[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, r.size.x, "%s fits its tile" % sel._labels[k])
+			assert_lte(MapScreen._wide(sel._labels[k], StageSelect.TILE_INK), r.size.x - 4.0, "%s fits its tile" % sel._labels[k])
 	sel.cursor = 14
 	sel.move(1, 0)
 	assert_eq(sel.cursor, 12, "three across: right of Random wraps to its row's first")

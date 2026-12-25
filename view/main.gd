@@ -695,7 +695,7 @@ func _pick_rules(hosting := false) -> void:
 	var shown := MatchRules.from_dict(rules.to_dict())
 	shown.lives = lives_arg
 	shown.time = MatchClock.minutes * 3600
-	ruler = RulesScreen.new(shown, tuning.lives)
+	ruler = RulesScreen.new(shown, tuning.lives, picks.slice(0, 2))
 	ruler.online = hosting
 	ruler.done.connect(func() -> void:
 		var picked: MatchRules = ruler.rules

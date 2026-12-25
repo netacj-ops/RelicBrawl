@@ -9,10 +9,10 @@ signal back
 
 const ROWS := {"Calm": "fight_start", "Close": "close", "Last stock": "last_stock"}  # what a row is called here -> the table's
 const COLUMNS := 2  # the effects' names side by side: three run off the 960 px screen
-const NAME_WIDTH := 160  # every piece's name: the rows' buttons line up, so Right goes on to the effects
-const HEIGHT := 300  # both lists scroll under it
-const KEYS_HINT := "Arrows: choose      Enter: play      Esc: stop and back"
-const PAD_HINT := "D-pad or stick: choose      Right button: play      Bottom button: stop and back"
+const NAME_WIDTH := 230  # every piece's name: the rows' buttons line up, so Right goes on to the effects
+const HEIGHT := 350  # both lists scroll under it
+const KEYS_HINT := "Arrows: pick      Enter: play      Esc: stop and back"
+const PAD_HINT := "D-pad or stick: pick      Right button: play      Bottom button: stop and back"
 
 var sound := Sfx.new()  # its own voices, on the SFX bus as the fight's
 var playing := ""  # "piece/row" of the music held, or "" (tests)
@@ -22,7 +22,7 @@ var _first: Button = null
 
 func _init() -> void:
 	add_child(sound)
-	var box: VBoxContainer = Menu.panel(self, "Sound test", 30, 0.55, true)
+	var box: VBoxContainer = Menu.panel(self, "Sound test", true)
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 40)
 	box.add_child(sides)
@@ -52,7 +52,6 @@ func _init() -> void:
 	for b in ends:  # said, not found: a line scrolled down lies beside the sliders
 		b.focus_neighbor_right = b.get_path_to(grid.get_child(0))
 	var end := HBoxContainer.new()
-	end.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(end)
 	var leave: Button = Menu.add_button(end, "Back", _leave)
 	var foot: Array = [leave] + PausePanel.add_sound(end, func(place: float, bus: String) -> void: Music.set_volume(bus, place), 110)

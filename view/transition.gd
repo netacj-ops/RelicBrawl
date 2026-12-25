@@ -221,7 +221,7 @@ static func warm(host: Node) -> void:
 	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the spent stripe, the shield)
 	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add(),
 			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE,
-			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT)]:
+			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT), shader(MapScreen.CARVED), shader(MenuStorm.FIRE_CODE)]:
 		var dot := ColorRect.new()
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()

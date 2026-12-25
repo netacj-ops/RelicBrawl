@@ -598,8 +598,11 @@ func _paint() -> void:
 			_text(Vector2(10, top + 14 + n * 15), lines[n], 12, Color(1, 0.55, 0.45))
 	if corner != "":
 		var lines := corner.split("\n")
+		var was: Font = _font
+		_font = Tempest.HEAD if Training.on else was  # as the training tools' own words
 		for n in lines.size():
 			_text(Vector2(VIEW.x - 12 - _font.get_string_size(lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, top + 16 + n * 20), lines[n], 16, Tempest.CREAM)
+		_font = was
 	var clock: String = MatchClock.text(sim)
 	if clock != "" and banner == "" and not results and (sim.winner() == -1 or sim.timed_out()):  # top centre, under the hint's band; quiet until its last seconds; gone once a knockout has won, as `frame` counts on
 		_text_centred(Vector2(VIEW.x / 2, top + 20), clock, 22, Tempest.GOLD if MatchClock.seconds_left(sim) <= MatchClock.LOW else Tempest.CREAM, true)
