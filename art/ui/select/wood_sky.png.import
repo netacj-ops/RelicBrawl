@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dt4sxtwj8gtyh"
-path="res://.godot/imported/army_spears.png-04eb7b6d26abe25cfd256bf97f163369.ctex"
+uid="uid://ciljqr70nc7vu"
+path="res://.godot/imported/wood_sky.png-f67827a758e450a41a83ac2c1d5010f4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/army_spears.png"
-dest_files=["res://.godot/imported/army_spears.png-04eb7b6d26abe25cfd256bf97f163369.ctex"]
+source_file="res://art/ui/select/wood_sky.png"
+dest_files=["res://.godot/imported/wood_sky.png-f67827a758e450a41a83ac2c1d5010f4.ctex"]
 
 [params]
 

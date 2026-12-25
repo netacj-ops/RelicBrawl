@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy5rts1kupm6r"
-path="res://.godot/imported/stump.png-de3736070f043957afe4b7df2a51926f.ctex"
+uid="uid://cnifjtkkki0sf"
+path="res://.godot/imported/wood_tops.png-8fa8466fa99b48ebac37c6d9d1fecc2f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/stump.png"
-dest_files=["res://.godot/imported/stump.png-de3736070f043957afe4b7df2a51926f.ctex"]
+source_file="res://art/ui/select/wood_tops.png"
+dest_files=["res://.godot/imported/wood_tops.png-8fa8466fa99b48ebac37c6d9d1fecc2f.ctex"]
 
 [params]
 

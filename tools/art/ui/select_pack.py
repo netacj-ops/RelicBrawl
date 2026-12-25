@@ -1,6 +1,6 @@
 """The fighter select's pictures from the drawn parts -> art/ui/select/<name>.png (view/select_scene.gd, view/fighter_select.gd).
-Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts>
-Everything is brought down once, here, to the dots it is shown with, and the place takes the main menu's red evening:
+Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts> <folder of the camp's layers>
+Everything is brought down once, here, to the dots it is shown with:
 nothing is scaled softly or coloured in the game.
 """
 import pathlib, sys
@@ -17,29 +17,6 @@ def save(a, name):
 
 def rgba(rgb, alpha):
     return np.dstack([rgb, alpha * 255.0])
-
-
-RAMP = np.array([[9, 6, 9], [32, 19, 23], [66, 39, 41], [112, 67, 62], [156, 110, 102.0]])  # the main menu's: near-black wine to grey-rose
-
-
-def grade(a, gain, top=1.0):  # a picture's light alone, in the menu's colours; `top` holds its brightest down
-    lum = np.clip((a[..., :3] @ [0.3, 0.55, 0.15]) / 255.0 * gain, 0, 1) * top * 4
-    a[..., :3] = np.dstack([np.interp(lum, range(5), RAMP[:, c]) for c in range(3)])
-    return a
-
-
-def sky(im):  # its clouds over the menu's evening: dark wine, a dull red glow where the host stands (y 226 of 540)
-    a = small(im, 480, 150)[..., :3]; lum = a.mean(-1); tex = np.clip(lum / np.maximum(lum.mean(1, keepdims=True), 4), 0.7, 1.35)
-    ys = np.arange(270); keys = [(0, 15, 9, 13), (45, 36, 21, 26), (80, 70, 36, 38), (112, 146, 68, 55), (135, 112, 60, 54), (270, 60, 36, 38)]
-    col = np.stack([np.interp(ys, [k[0] for k in keys], [k[c] for k in keys]) for c in (1, 2, 3)], -1)[:, None].repeat(480, 1)
-    col[:150] *= tex[..., None]; x = np.abs(np.linspace(-1, 1, 480)); col *= (1 - 0.45 * x ** 2.5)[None, :, None]
-    return np.floor(col / 4.0 + np.tile(BAYER, (68, 120))[:270, :480, None]) * 4.0
-
-
-def banner():  # a torn one, its cloth alone
-    cloth = Image.new("L", (30, 22), 0); d = ImageDraw.Draw(cloth)
-    d.polygon([(0, 1), (29, 4), (20, 8), (27, 12), (17, 14), (22, 19), (0, 16)], fill=255); c = np.asarray(cloth) / 255.0
-    save(rgba(np.ones((22, 30, 3)) * np.array([66, 28, 32.0]) * (1.0 + 0.28 * np.sin(np.arange(30) * 0.55)[None, :, None]), c), "banner")
 
 
 def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, its ends torn
@@ -59,26 +36,38 @@ def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, its ends
     save(o, "ribbon")
 
 
-def stump():  # a stand-in for the painted one: bark in furrows, its cut face with rings; the fire is on its right
-    W, H = 48, 32; o = np.zeros((H, W, 4)); y, x = np.mgrid[0:H, 0:W].astype(float); u = (x - 23.5) / 19
-    foot = 27 + 3 * np.sqrt(np.clip(1 - u * u, 0, 1)); body = (abs(u) < 1 + 0.12 * np.clip((y - 22) / 8, 0, 1)) & (y > 8) & (y < foot)
-    furrow = np.sin(x * 1.25 + 0.7 * np.sin(y * 0.4)) + 0.7 * np.sin(x * 2.9 + 1)
-    v = 0.5 + 0.55 * np.clip(u, -1, 1) + 0.16 * furrow - 0.012 * (y - 10); o[body, :3] = (np.array([92, 52, 38.0]) * np.clip(v, 0.22, 1.5)[..., None])[body]; o[body, 3] = 255
-    r = np.hypot((x - 23.5) / 18.6, (y - 8.5) / 6.6); top = r < 1
-    ring = np.where(r > 0.86, 0.55, 1 + 0.16 * np.sin(r * 24 + 0.6 * np.sin(x))); ring[(abs(x - 23.5 - (y - 8.5) * 1.6) < 0.8) & (r < 0.8)] *= 0.6
-    o[top, :3] = (np.array([150, 98, 66.0]) * (ring * (0.72 + 0.32 * u))[..., None])[top]; o[top, 3] = 255; save(np.dstack([np.floor(o[..., :3] / 9) * 9, o[..., 3]]), "stump")
+def log():  # a stand-in for the painted one: bark in furrows, moss, the axed top, the sawn end to the fire at its right
+    W, H = 128, 24; o = np.zeros((H, W, 4)); y, x = np.mgrid[0:H, 0:W].astype(float)
+    edge = 1.2 * np.sin(x * 0.11) + 0.8 * np.sin(x * 0.29 + 2); body = (x > 3 + 1.5 * np.sin(y)) & (x < W - 8) & (y > 3 + edge * 0.5) & (y < 21 + edge * 0.6)
+    v = 1.05 - 0.045 * (y - 3) + 0.17 * np.sin(y * 1.7 + 1.5 * np.sin(x * 0.07) + 0.4 * np.sin(x * 0.5)) + 0.25 * x / W; col = np.array([64, 47, 39.0]) * np.clip(v, 0.25, 1.6)[..., None]
+    top = y < 7 + 0.7 * np.sin(x * 0.2); col[top] = (np.array([100, 78, 60.0]) * (0.75 + 0.3 * x / W + 0.12 * np.sin(x * 0.35 + y * 2))[..., None])[top]
+    moss = (np.sin(x * 0.16 + 1) + np.sin(x * 0.43) + 0.5 * np.sin(y * 1.3 + x) > 0.75) & (y > 5) & (y < 14); col[moss] = (np.array([50, 72, 42.0]) * (0.7 + 0.35 * np.sin(x * 1.9 + y) ** 2)[..., None])[moss]
+    o[body, :3] = col[body]; o[body, 3] = 255; r = np.hypot((x - (W - 9)) / 6.5, (y - 12) / 9.4); end = r < 1
+    ring = np.where(r > 0.86, 0.5, 1 + 0.18 * np.sin(r * 17)); o[end, :3] = (np.array([128, 96, 68.0]) * ring[..., None])[end]; o[end, 3] = 255
+    save(np.dstack([np.floor(o[..., :3] / 8) * 8, o[..., 3]]), "log_long")
 
 
-def logs():  # a stand-in too: stones in a ring, charred logs across it, coals between
-    im = Image.new("RGBA", (80, 30)); d = ImageDraw.Draw(im); d.ellipse((12, 12, 67, 26), fill=(34, 16, 16, 255))
-    stone = lambda cx, cy, w, k: (d.ellipse((cx - w, cy - 4, cx + w, cy + 4), fill=(20, 13, 16, 255)), d.ellipse((cx - w + 1, cy - 4, cx + w - 1, cy + 2), fill=(int(74 * k), int(50 * k), int(46 * k), 255)), d.line((cx - w + 3, cy - 3, cx + w - 4, cy - 3), fill=(int(126 * k), int(78 * k), int(56 * k), 255)))
-    for i in range(7): stone(16 + i * 8, 12 + (i % 2), 4, 0.8)
-    for i in range(30): px, py = 24 + rng.integers(0, 32), 17 + rng.integers(0, 6); d.point((px, py), fill=[(250, 150, 50, 255), (214, 74, 26, 255), (140, 34, 22, 255)][i % 3])
-    for a, b in [((17, 21), (56, 12)), ((63, 21), (25, 12)), ((29, 24), (50, 9))]:
-        d.line((*a, *b), fill=(22, 12, 14, 255), width=7); d.line((*a, *b), fill=(64, 34, 28, 255), width=5); d.line((a[0], a[1] - 2, b[0], b[1] - 2), fill=(122, 66, 40, 255), width=1)
-        d.ellipse((a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3), fill=(110, 66, 44, 255), outline=(26, 14, 14, 255))
-    for i in range(8): stone(11 + i * 8 + i // 4 * 2, 25 - abs(i - 3.5) // 2.5 * 2, 5, 1.0)
-    save(np.asarray(im, float), "logs")
+def woods(folder):  # shortcut: stand-ins out of the red camp, turned to a green night with drawn pines; the painted wood_*.png replace them
+    f = pathlib.Path(folder); W, H = 500, 281; pic = lambda n: np.asarray(Image.open(f / f"{n}.png").convert("RGBA").resize((W, H), Image.BOX), float)
+    def over(*n):
+        o = np.zeros((H, W, 4))
+        for a in map(pic, n): k = (a[..., 3:] > 128); o = np.where(k, np.dstack([a[..., :3], np.full((H, W), 255.0)]), o)
+        return o
+    def night(a, own, gain):
+        lum = a[..., :3] @ [0.3, 0.55, 0.15]; cold = np.stack([lum * 0.5, lum * 0.92 + 3, lum * 0.8 + 4], -1); a[..., :3] = np.floor((a[..., :3] * own + cold * (1 - own)) * gain / 5) * 5; return a
+    y, x = np.mgrid[0:H, 0:W].astype(float); s = night(pic("1_sky"), 0.0, 0.5); s[..., 3] = 255
+    s[..., :3] = np.floor((s[..., :3] * 0.5 + np.array([10, 24, 28.0]) * (0.5 + y / H)[..., None] + np.array([62, 92, 88.0]) * np.exp(-np.hypot((x - 250) / 110, (y - 128) / 42) ** 2)[..., None] * 0.7) / 4 + BAYER[(y % 4).astype(int), (x % 4).astype(int)][..., None]) * 4; save(s, "wood_sky")
+    def pines(o, n, foot, tall, ink):
+        for i in range(n):
+            cx, h, base = (i + rng.uniform(0.1, 0.9)) * W / n, tall * rng.uniform(0.75, 1.2), foot + rng.integers(-3, 4); k = base - y
+            tier = (k % 9) / 9; w = h * 0.2 * np.clip(1 - k / h, 0, 1) * (1.15 - 0.55 * tier) + rng.uniform(-1.3, 1.3, (H, W)); m = (((abs(x - cx) < w) & (k > h * 0.14)) | (abs(x - cx) < 1 + h / 60)) & (k >= 0) & (k < h)
+            o[m, :3] = np.array(ink) * rng.uniform(0.8, 1.15); o[m, 3] = 255
+    a = np.zeros((H, W, 4)); pines(a, 34, 168, 88, [20, 42, 42]); pines(a, 22, 174, 120, [15, 34, 33]); q = night(over("2_far_camp"), 0.5, 1.05); q[:166] = 0; k = q[..., 3] > 0; a[k] = q[k]; save(a, "wood_far")
+    a = np.zeros((H, W, 4)); pines(a, 9, 196, 210, [12, 27, 25]); keep = abs(x - 250) > 95; a[~keep] = 0; q = night(over("4_middle", "5_tent_left", "5_tent_right"), 0.45, 1.1); k = q[..., 3] > 0; a[k] = q[k]
+    a[y > 236] = 0; save(a, "wood_mid")
+    g = night(over("3_ground", "5_tent_left", "5_tent_right"), 0.4, 1.0); g[(y < 237) & (over("5_tent_left", "5_tent_right")[..., 3] > 0)] = 0; moss = np.sin(x * 0.07 + 3 * np.sin(y * 0.09)) + np.sin(x * 0.031 + y * 0.2) > 0.7; g[moss, :3] *= [0.75, 1.12, 0.78]; save(g, "wood_ground")
+    a = np.zeros((H, W, 4)); low = 26 + 9 * np.sin(x * 0.05) + 6 * np.sin(x * 0.17 + 1) + 22 * (abs(x - 250) / 250) ** 3 + rng.uniform(-3, 3, (H, W)); m = y < low; a[m, :3] = (np.array([13, 27, 23.0]) * (0.8 + 0.5 * rng.random((H, W)) * (y / 40))[..., None])[m]; a[m, 3] = 255; save(a, "wood_tops")
+    im = Image.open(f / "fire_ring.png").convert("RGBA"); a = small(im, 80, 46); a[..., :3] = np.clip(a[..., :3] * 1.25, 0, 255); save(a, "fire_pit")
 
 
 def light():  # white, its shape in the alpha: a soft disc and a thin ring, half a level of noise against bands
@@ -107,13 +96,8 @@ def small(im, w, h, hard=True):  # averaged down, its outline hard
 
 def drawn(folder):
     f = pathlib.Path(folder); pic = lambda n: Image.open(f / f"{n}.png").convert("RGBA")
-    save(sky(pic("sky")), "sky")
-    for n in ["army", "army_spears", "army_heads"]:  # a spear is thinner than a dot: any dot it touches well is its own
-        a = pic(n); a = a.crop((0, a.getbbox()[1], a.width, a.getbbox()[3])); h = round(a.height * 430 / a.width)
-        m = np.asarray(a.getchannel("A").resize((430, h), Image.BOX)) > 60; m = np.concatenate([m, m[:, ::-1][:, :70]], 1)
-        save(rgba(np.ones((h, 500, 3)) * np.array([[34, 19, 26.0], [48, 27, 32.0]][n == "army_spears"]), m), n)
-    for n, gain, top in [("hill", 1.9, 0.5), ("rocks", 1.7, 0.4)]:
-        a = pic(n); a = a.crop((0, a.getbbox()[1], a.width, a.height)); save(grade(small(a, 500, round(a.height * 500 / a.width)), gain, top), n)
+    a = pic("army"); a = a.crop((0, a.getbbox()[1], a.width, a.getbbox()[3])); h = round(a.height * 430 / a.width)  # the storm behind the other menus: view/menu_storm.gd
+    m = np.asarray(a.getchannel("A").resize((430, h), Image.BOX)) > 60; m = np.concatenate([m, m[:, ::-1][:, :70]], 1); save(rgba(np.ones((h, 500, 3)) * np.array([34, 19, 26.0]), m), "army")
     a = small(pic("bowl").crop((437, 217, 936, 563)), 40, 28); a[..., :3] *= [0.98, 0.86, 0.82]; save(a, "bowl")
     for n, h in [("mist_1", 64), ("mist_2", 72), ("mist_3", 60)]:  # the bank twice, half a round apart: no gap where it joins itself
         a = small(pic(n), 640, h, False); b = np.roll(a[:, ::-1], 320, 1); u = np.maximum(a[..., 3:], b[..., 3:])
@@ -129,4 +113,4 @@ def drawn(folder):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-faces(sys.argv[1]); drawn(sys.argv[1]); banner(); ribbon(); stump(); logs(); light()
+faces(sys.argv[1]); drawn(sys.argv[1]); woods(sys.argv[2]); ribbon(); log(); light()

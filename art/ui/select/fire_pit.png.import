@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dk64kh3ty8c0t"
-path="res://.godot/imported/logs.png-51b1944c27ba0bec8fb74ab02c1a6f27.ctex"
+uid="uid://dnb3q3h57wlhy"
+path="res://.godot/imported/fire_pit.png-11b6411150d58a76676db8f7394ad1dd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/logs.png"
-dest_files=["res://.godot/imported/logs.png-51b1944c27ba0bec8fb74ab02c1a6f27.ctex"]
+source_file="res://art/ui/select/fire_pit.png"
+dest_files=["res://.godot/imported/fire_pit.png-11b6411150d58a76676db8f7394ad1dd.ctex"]
 
 [params]
 

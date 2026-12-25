@@ -413,14 +413,14 @@ func test_who_comes_pushes_the_others_aside_and_who_goes_lets_them_close_up() ->
 	assert_gt(screen._place[0], was, "aside: closer to the fire")
 	assert_lt(screen._place[0], screen._spot(0), "gliding, not jumping")
 	assert_eq(screen._place[2], screen._spot(2), "the new one rises where he belongs")
-	assert_between(screen._scene.here[2], 0.01, 0.5, "his stump comes in")
+	assert_between(screen._scene.here[2], 0.01, 0.5, "his place comes in")
 	assert_true(screen.drop(0), "and nobody waits for it")
 	cpu = [false, true]
 	screen._refresh()
 	for k in 40:
 		screen._seat()
 	assert_eq(screen._place[0], was, "closed up again")
-	assert_eq(screen._scene.here[2], 0.0, "his stump is gone")
+	assert_eq(screen._scene.here[2], 0.0, "his place is gone")
 
 
 ## Across in a few ticks, back out as a chip is lifted, and never waited for.
@@ -430,7 +430,7 @@ func test_the_ribbon_snaps_across_and_whips_back() -> void:
 	for k in MenuFx.Ribbon.ACROSS + 1:
 		r.tick()
 	assert_eq(r.out, 1.0)
-	assert_gt(screen._scene.hush, 0, "the fires hold their breath")
+	assert_gt(screen._scene.hearth.hush, 0, "the fire holds its breath")
 	r.on = false
 	r.tick()
 	assert_lt(r.out, 1.0, "out at once")
@@ -817,3 +817,30 @@ func test_who_has_seated_drawings_sits() -> void:
 		seat.play(jarl, -1, t)
 		idled += int(jarl.shown[1] != rest)
 	assert_between(idled, 60, Seated.REST.y * 2, "idles, and quiet between")
+
+
+## Every player makes the fire hotter; joining, it ducks and shoots up, and nothing of it waits.
+func test_the_fire_answers_who_joins() -> void:
+	var one: CampFire = autofree(CampFire.new(FighterSelect._tex.fire_pit))
+	one.want = 0.4
+	for k in 120:
+		one.tick()
+	var before: float = one.fire()
+	one.whoosh()
+	for k in 5:
+		one.tick()
+	assert_lt(one.fire(), before, "the flames draw in")
+	for k in 5:
+		one.tick()
+	assert_gt(one.fire(), before + 0.4, "and shoot up")
+	for k in 120:
+		one.tick()
+	assert_almost_eq(one.fire(), before, 0.15, "and settle")
+	cpu = [false]
+	screen._refresh()
+	screen._shine(false)
+	var alone: float = screen._scene.hearth.want
+	cpu = [false, true, true, true]
+	screen._refresh()
+	screen._shine(false)
+	assert_gt(screen._scene.hearth.want, alone, "four burn hotter than one")

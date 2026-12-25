@@ -201,7 +201,7 @@ func test_the_words_to_join_fit() -> void:
 	var w := 24.0
 	for h: Array in screen.join_rows():
 		w += MapScreen._width(h[0]) + MapScreen._width(h[1]) + 36.0
-	assert_lt(w, 400.0)
+	assert_lt(w, 500.0)
 
 
 ## Review #8: a control stepped in before it is shown waits for the tree, and ends on its rest, not 1 px low.

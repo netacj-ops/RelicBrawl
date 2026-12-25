@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf3rhg06fth50"
-path="res://.godot/imported/rocks.png-b49481b8d92acf3d65084e7ebccbefcf.ctex"
+uid="uid://cecsi4cijnrd4"
+path="res://.godot/imported/wood_ground.png-57660d7fe4f293306b8ad6829dd6c749.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/rocks.png"
-dest_files=["res://.godot/imported/rocks.png-b49481b8d92acf3d65084e7ebccbefcf.ctex"]
+source_file="res://art/ui/select/wood_ground.png"
+dest_files=["res://.godot/imported/wood_ground.png-57660d7fe4f293306b8ad6829dd6c749.ctex"]
 
 [params]
 

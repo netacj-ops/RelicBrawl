@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5b105oleuv1y"
-path="res://.godot/imported/hill.png-786e2cf58e4dac102746349bb5daf9fb.ctex"
+uid="uid://c4j4s8no84ugg"
+path="res://.godot/imported/log_long.png-3902cc23ce0ac1cf7412b425bb3a66b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/hill.png"
-dest_files=["res://.godot/imported/hill.png-786e2cf58e4dac102746349bb5daf9fb.ctex"]
+source_file="res://art/ui/select/log_long.png"
+dest_files=["res://.godot/imported/log_long.png-3902cc23ce0ac1cf7412b425bb3a66b3.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bm2k500al3jqm"
-path="res://.godot/imported/sky.png-960cbbacafff266dc413142fd13d420a.ctex"
+uid="uid://b3f08iiubd66v"
+path="res://.godot/imported/wood_far.png-4fbd06c5fdff395a7a9a9c87ec9b284c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/sky.png"
-dest_files=["res://.godot/imported/sky.png-960cbbacafff266dc413142fd13d420a.ctex"]
+source_file="res://art/ui/select/wood_far.png"
+dest_files=["res://.godot/imported/wood_far.png-4fbd06c5fdff395a7a9a9c87ec9b284c.ctex"]
 
 [params]
 
