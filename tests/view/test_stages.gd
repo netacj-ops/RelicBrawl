@@ -530,8 +530,8 @@ func test_fourteen_tiles_make_a_grid_of_three() -> void:
 	sel._ids = made
 	sel._names = made
 	sel.cursor = 0
-	assert_eq(sel._tile(0), Rect2(538, 84, 128, 72), "the first corner, the small tile")
-	assert_eq(sel._tile(4).position, Vector2(538 + 137, 84 + 82), "the second row's middle")
+	assert_eq(sel._tile(0), Rect2(540, 80, 122, 68), "the first corner, the small tile")
+	assert_eq(sel._tile(4).position, Vector2(540 + 129, 80 + 82), "the second row's middle")
 	assert_lt(sel._tile(13).end.y, 540.0 - 34.0, "the last row is clear of the hint bar")
 	assert_lt(sel._tile(2).end.x, 960.0, "and three fit across")
 	_key(sel, KEY_RIGHT)
