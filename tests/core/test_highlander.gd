@@ -290,7 +290,7 @@ func test_a_shot_is_only_stopped() -> void:
 
 func test_the_cpu_uses_every_special_and_comes_home() -> void:
 	var used := {}
-	for seed_value in 4:
+	for seed_value in 10:  # his counter catches a body only now and then; most stop a thrown axe
 		for foe: String in ["gladiator", "chief"]:
 			var sim := Sim.new(2, 1 + seed_value, 3, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
 			for k in 3600:
