@@ -34,7 +34,7 @@ through a big arc, and the arc is the hitbox. Every main attack:
 | Style | Brawler behind a shield, chops from above | Spacer, quick cuts, tip hits | Heavy, sweeping arcs that cover a whole side of him |
 | Walk speed | 2.4 px a frame | 2.9 px a frame | 1.8 px a frame (slowest) |
 | Run speed | 3.7 px a frame | 4.4 px a frame | 3.0 px a frame (slowest) |
-| Weight | 100 | 90 | 118 (a true heavyweight: Ganondorf's) |
+| Weight | 100 | 90 | 130 (the heaviest of all, 25 Dec 2026; 118 before, which the numbers below still use) |
 | Jump height | shared | shared | about 77 % of theirs, falls faster |
 | Reach, forward tilt | 43 px | 58 px | 68 px |
 | Reach, forward smash | 47 px | 61 px | 78 px (plus a step) |
