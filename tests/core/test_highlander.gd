@@ -290,14 +290,14 @@ func test_a_shot_is_only_stopped() -> void:
 
 func test_the_cpu_uses_every_special_and_comes_home() -> void:
 	var used := {}
-	for seed_value in 10:  # his counter catches a body only now and then; most stop a thrown axe
+	for seed_value in 10:  # "collar": the counter answered a blow. Whether it then catches a body (pin) is luck; test_the_counter_pins_him_stabs_once_and_leaps_off has that
 		for foe: String in ["gladiator", "chief"]:
 			var sim := Sim.new(2, 1 + seed_value, 3, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
 			for k in 3600:
 				sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT, 9), Bot.think(sim, 1, Bot.Mode.FIGHT, 9)]))
 				if sim.fighters[0].state == S.SPECIAL:
 					used[_doing(sim.fighters[0])] = true
-	for move: String in ["nspecial", "sspecial", "uspecial", "ankles", "dspecial", "pin"]:
+	for move: String in ["nspecial", "sspecial", "uspecial", "ankles", "dspecial", "collar"]:
 		assert_true(used.has(move), "%s in %s" % [move, used.keys()])
 	for level: int in [1, 5, 9]:
 		var lost := []
