@@ -223,7 +223,7 @@ func test_no_line_covers_another_or_the_start() -> void:
 func test_the_mouse_picks_changes_starts_and_goes_back() -> void:
 	var s := _screen()
 	await wait_process_frames(3)  # the drawing says where a click does what
-	_click(s, Vector2(480, 470))
+	_click(s, RulesScreen.CLOTH.get_center())
 	assert_signal_emit_count(s, "done", 1, "START")
 	s._click(1, 1)
 	assert_eq([s.cursor, s.rules.lives], [1, 4], "a click on the stocks: that line, one more")
