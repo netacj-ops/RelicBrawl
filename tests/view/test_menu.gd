@@ -289,6 +289,7 @@ func test_a_confirm_acts_on_the_press_and_never_on_the_next_screen() -> void:
 ## In the game itself a key and the mouse act on the press too, and what is still down is not the fight's.
 func test_in_the_game_a_key_acts_on_its_press_and_a_held_button_waits_to_be_let_go() -> void:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	await wait_process_frames(2)  # the first menu asks for its focus a frame late
 	game._close_menu()
 	game._open_pause(0)
 	await wait_process_frames(2)
