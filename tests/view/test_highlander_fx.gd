@@ -89,7 +89,7 @@ func test_the_wisps_flow_on_through_every_state() -> void:
 			assert_false(game.frames[0].slash.visible and f.state == S.IDLE, "the drawing's own loop rests")
 			if not was.is_empty() and not stream._motes.is_empty() and stream._motes[0].age > 1:
 				assert_true(was.any(func(p: Vector2) -> bool: return p.distance_to(stream._motes[0].at) < 8.0), "none jumps")
-		assert_between(stream._motes.size(), 8, 90, S.keys()[state])
+		assert_between(stream._motes.size(), 12, 130, S.keys()[state])
 	var born: int = stream.born
 	game._place(0)
 	assert_eq(stream.born, born, "paused: none is born")
