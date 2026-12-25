@@ -30,6 +30,7 @@ static var loads := 0  # files read for the cache, for the test
 var slash: Sprite2D = null  # his slash arcs, a child so it moves, flips and blinks with him; null without slash.json
 var aura: Aura = null  # his chi aura, once he has had one (view/aura.gd)
 var sun: SunLight = null  # the Medjay's sand and sun (view/sun_light.gd)
+var wisps: Wisps = null  # the Highlander's ghostly particles (view/wisps.gd)
 var bright := 0.0  # 0 to 1: how bright the map is, by its light: the aura is a touch clearer there
 var back: Sprite2D = null  # and what of a slash goes behind him: its sheet is the entry "<move>_back"
 var slash_fade := 1.0  # the fight sets it before play(): how strong both show
