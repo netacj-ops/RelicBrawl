@@ -46,7 +46,7 @@ var _seats_own := false  # the seat's set is shown though his name has one
 
 
 func _init() -> void:
-	super("CONTROLS", "montsaintmichel", "knight")
+	super("CONTROLS", "knight")
 	pitch = 44.0
 	pages.clear()
 	for ids: Array in PAGES:

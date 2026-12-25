@@ -289,8 +289,8 @@ class ListScreen extends MapScreen:
 	var mark_y := FOOT.position.y - 15.0  # the middle of the page mark
 	var _first: Button = null  # the chosen line: refocus() goes back to it
 
-	func _init(heading: String, map: String, fighter: String, feet := Vector2(694, 410)) -> void:
-		super(map, fighter, feet)
+	func _init(heading: String, fighter: String, storm := true, x := 740.0) -> void:
+		super(storm, fighter, x)
 		title = heading
 
 	func _ready() -> void:

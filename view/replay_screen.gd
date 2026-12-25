@@ -23,7 +23,7 @@ var _no := _answer("No", NO, _fill)
 func _init() -> void:
 	rows = Replays.list()
 	var first: Array = rows.filter(func(r: Dictionary) -> bool: return not r.has("error"))
-	super("REPLAYS", "quay", first[0].fighters[0] if not first.is_empty() else "gladiator")
+	super("REPLAYS", first[0].fighters[0] if not first.is_empty() else "gladiator")
 	top = 78.0
 	pitch = 70.0
 	mark_y = 434.0

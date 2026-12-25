@@ -46,7 +46,7 @@ var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = a
 
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
 func _init(by := -1, people: Array = []) -> void:
-	super("PAUSED", "", "")
+	super("PAUSED", "", false)
 	pitch = 37.0
 	if by >= 0:
 		besides = PackedStringArray(["by %s" % PlayerNames.shown(by)])
