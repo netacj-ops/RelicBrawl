@@ -239,7 +239,7 @@ func test_a_solo_match_is_not_recorded_nor_offered() -> void:
 			assert_eq([Replays.last, results.get("more")], [{}, []], kind)
 
 
-func test_a_sudden_deaths_replay_says_it_is_only_that() -> void:
+func test_a_sudden_deaths_replay_can_be_saved() -> void:
 	var results := GDScript.new()
 	results.source_code = "extends RefCounted\nstatic var more: Array = []\nstatic var notes := PackedStringArray()\n"
 	results.reload()
@@ -248,7 +248,7 @@ func test_a_sudden_deaths_replay_says_it_is_only_that() -> void:
 	Replays.record(main, PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL]))
 	Replays.last.rules = {"sudden": true}
 	Replays.on_match_over({}, main)
-	assert_eq(results.get("more")[0][0], "Save replay of the sudden death")
+	assert_eq(results.get("more")[0][0], "Save replay")
 
 
 func test_a_watched_sudden_death_counts_its_own_numbers() -> void:

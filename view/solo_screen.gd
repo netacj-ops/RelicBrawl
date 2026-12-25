@@ -88,9 +88,12 @@ class TrialList extends Menu.ListScreen:
 		var t: Dictionary = Trials.list()[k]
 		var cleared: bool = t["id"] in _done
 		_pixels(LABEL_X, r.get_center().y, FighterSelect.shown(t["fighter"]), Tempest.PLAQUE_INK if on else QUIET)
-		draw_word(r, t["words"], 22, Tempest.PLAQUE_INK if on else Tempest.CREAM, 200.0, 560.0)
+		draw_word(r, t["words"], 22, Tempest.PLAQUE_INK if on or cleared else Tempest.CREAM, 200.0, 560.0)
 		if cleared:
-			draw_right(604.0, r.get_center().y, "✓", Tempest.PLAQUE_INK)
+			for ink: Array in [[1.5, UNDER], [0.0, Tempest.PLAQUE_INK]]:  # a tick in the small letters' dots
+				for k in 8:
+					var at := Vector2(592.0 + 1.5 * k, roundf(r.get_center().y) + 1.5 * (k if k < 3 else 4 - k))
+					_canvas.draw_rect(Rect2(at, Vector2(1.5, 4.5)).grow(ink[0]), ink[1])
 
 
 ## "" | "ladder" | "horde" | "trial": the solo mode that is on (the match summary's "solo").
