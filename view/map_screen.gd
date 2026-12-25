@@ -9,7 +9,7 @@ extends CanvasLayer
 const LINE_W := 640.0  # a line and its blade, in from the screen's left edge
 const LABEL_X := 56.0
 const VALUE_END := 616.0  # where a value ends at the latest: the fighter stands beyond it
-const CLOTH := Rect2(0, 444, 600, 50)
+const CLOTH := Rect2(0, 446, 600, 42)
 const FOOT := Rect2(0, 512, 960, 28)
 const QUIET := Color("bcaa9c")  # what is not chosen
 const UNDER := Color("140c0c")
@@ -53,6 +53,7 @@ void fragment() {
 var _canvas := Control.new()
 var _words := Control.new()  # the cut letters, over everything drawn on _canvas
 var _cut: Array = []  # what stands there: [text, size, from, ink]
+var _ribbon := MenuFx.Ribbon.new(CLOTH, "")
 var _storm: MenuStorm = null  # null: what is under the screen shows through
 var _man: FramePlayer = null  # null: nobody stands there
 var _feet: Vector2
@@ -77,6 +78,7 @@ func _init(storm: bool, fighter: String, x: float, bowls: Array = []) -> void:
 	_canvas.draw.connect(func() -> void:
 		_spots.clear()
 		_cut.clear()
+		_ribbon.hide()
 		_draw_screen()
 		_words.queue_redraw())
 	_words.draw.connect(_draw_words)
@@ -90,6 +92,8 @@ func _init(storm: bool, fighter: String, x: float, bowls: Array = []) -> void:
 		c.size = StageView.SCREEN
 		c.mouse_filter = Control.MOUSE_FILTER_STOP if c == _canvas else Control.MOUSE_FILTER_IGNORE
 		add_child(c)
+	_ribbon.hide()
+	add_child(_ribbon)
 	if storm:
 		add_child(_storm.front)
 		move_child(_storm.front, _canvas.get_index())
@@ -233,12 +237,12 @@ func draw_choices(r: Rect2, x: float, all: PackedStringArray, now: int, on: bool
 	for i in all.size():
 		var end: float = _carve(x, y, all[i], size, Tempest.PLAQUE_INK if i == now else (DARK_INK if on else QUIET))
 		if i == now and on:
-			_chevron(Vector2(x - 8.0, y), -1)
-			_chevron(Vector2(end + 8.0, y), 1)
+			_chevron(Vector2(x - 11.0, y), -1)
+			_chevron(Vector2(end + 11.0, y), 1)
 		elif i == now:
 			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 1), Tempest.GOLD)
 		_spots.append([Rect2(x - 8.0, r.position.y, end - x + 16.0, r.size.y), step.bind(i - now)])
-		x = end + 26.0
+		x = end + 30.0
 
 
 ## A line that opens a page: a quiet word on what is there, and an arrow when it is chosen.
@@ -294,12 +298,12 @@ func draw_text(x: float, y: float, text: String, size: int, ink: Color, wide: fl
 
 ## The crimson ribbon with the one word that goes on.
 func draw_cloth(word: String, go: Callable) -> void:
-	var t: Texture2D = preload("res://art/ui/select/ribbon.png")
-	var half := CLOTH.size.x / 2.0
-	for k in 2:  # its two torn ends, each with half of it
-		_canvas.draw_texture_rect_region(t, Rect2(half * k, CLOTH.position.y, half, 42), Rect2((480.0 - half / 2.0) * k, 0, half / 2.0, 21))
-	if word != "":
-		_carve(roundf((CLOTH.size.x - _wide(word, 30)) / 2.0), CLOTH.position.y + 19.0, word, 30, Tempest.PLAQUE_INK)
+	if word == "":
+		MenuFx.Ribbon.cloth(_canvas, CLOTH, 1.0, 99)
+	else:
+		_ribbon._word.text = word
+		_ribbon.on = true
+		_ribbon.show()
 	_spots.append([CLOTH, go])
 
 
@@ -343,11 +347,11 @@ func _carve(x: float, y: float, text: String, size: int, ink: Color) -> float:
 
 
 func _draw_words() -> void:
-	var font: Font = CloseView.face()
 	for w: Array in _cut:
+		var font: Font = CloseView.face() if w[1] >= 16 else Tempest.crisp()  # tiny ones need the window's own dots
 		var ink: Color = w[3]
 		var ramp: int = {Tempest.PLAQUE_INK: 101, Tempest.GOLD: 101, Tempest.CREAM: 102, QUIET: 100}.get(ink, 0)
-		if ramp > 0:
+		if ramp > 0 and w[1] >= 16:
 			ink = Color(ramp, w[2].y, maxf(4.0, roundf(w[1] * 0.7)))
 		_words.draw_string_outline(font, w[2], w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], 2, UNDER)
 		_words.draw_string(font, w[2] + (Vector2(2, 2) if w[1] >= 22 else Vector2.ONE), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], UNDER)
