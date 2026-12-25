@@ -122,29 +122,29 @@
    "file": "steel.png",
    "anchor": [
     0,
-    11
+    15
    ],
    "cell": [
-    184,
-    23
+    249,
+    30
    ],
    "frames": 1,
    "rows": 4,
-   "px": 1.1
+   "px": 0.886
   },
   "steel_thin": {
    "file": "steel_thin.png",
    "anchor": [
     0,
-    7
+    9
    ],
    "cell": [
-    210,
-    14
+    284,
+    18
    ],
    "frames": 1,
    "rows": 4,
-   "px": 1.1
+   "px": 0.886
   },
   "storm_shards": {
    "file": "storm_shards.png",
@@ -162,44 +162,44 @@
   "gust": {
    "file": "gust.png",
    "anchor": [
-    76,
-    26
+    103,
+    35
    ],
    "cell": [
-    85,
-    29
+    114,
+    38
    ],
    "frames": 6,
    "rows": 1,
-   "px": 1.1
+   "px": 0.886
   },
   "wind": {
    "file": "wind.png",
    "anchor": [
     0,
-    11
+    15
    ],
    "cell": [
-    184,
-    23
+    249,
+    30
    ],
    "frames": 1,
    "rows": 4,
-   "px": 1.1
+   "px": 0.886
   },
   "tip": {
    "file": "tip.png",
    "anchor": [
-    18,
-    19
+    24,
+    24
    ],
    "cell": [
-    36,
-    38
+    47,
+    48
    ],
    "frames": 5,
    "rows": 1,
-   "px": 1.1
+   "px": 0.886
   },
   "kick": {
    "file": "kick.png",
@@ -519,15 +519,15 @@
    "file": "glints.png",
    "anchor": [
     0,
-    99
+    133
    ],
    "cell": [
-    84,
-    213
+    113,
+    253
    ],
    "frames": 12,
    "rows": 1,
-   "px": 1.1
+   "px": 0.886
   },
   "ghost_reach": {
    "file": "ghost_reach.png",
@@ -588,16 +588,16 @@
   "shed_steel": {
    "file": "shed_steel.png",
    "anchor": [
-    18,
-    11
+    25,
+    15
    ],
    "cell": [
-    36,
-    48
+    49,
+    57
    ],
    "frames": 14,
    "rows": 4,
-   "px": 1.1
+   "px": 0.886
   },
   "shed_rose": {
    "file": "shed_rose.png",

@@ -712,7 +712,7 @@
   "kn_cork": {
    "file": "kn_cork.png",
    "cell": [
-    65,
+    72,
     49
    ],
    "frames": 17,
@@ -720,7 +720,7 @@
    "ticks": 2,
    "alpha": 0.95,
    "anchor": [
-    32,
+    36,
     48
    ],
    "use": "the Knight's climb: the ribbon in the air, a row a piece of it",

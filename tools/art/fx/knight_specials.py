@@ -28,7 +28,7 @@ import pack  # noqa: E402
 
 SRC, HIS = Path(sys.argv[1]), ROOT / "art/frames/knight"
 MAN = json.loads((HIS / "knight.json").read_text("utf-8"))
-Z = MAN["zoom"]
+Z = MAN["zoom"] / json.loads((ROOT / "tools/art/atlas/knight_fine.json").read_text("utf-8")).get("size", 1)  # everything here is measured at the strips' size
 F = 1 / Z  # texels an art px
 SHOWN = {}  # (drawing, lean) -> its box on his sheets
 for n in ("nspecial", "nspecial_hold"):
@@ -293,7 +293,7 @@ def main_blade():
         img = Image.fromarray(img)
         img.save(folder / f"{name}.png", optimize=True)
         rects = [[*spots[i][1:], arts[i][0].shape[1], arts[i][0].shape[0], *arts[i][1:]] for i in shown]
-        e = {"file": f"{name}.png", "rects": rects, "frames": len(cells), "ticks": ticks, "start": start, "zoom": Z}
+        e = {"file": f"{name}.png", "rects": rects, "frames": len(cells), "ticks": ticks, "start": start, "zoom": MAN["zoom"]}
         man["slash"][name] = e
         print(name, len(cells), "frames,", len(arts), "pictures", img.size)
     write(path, raw, man)
@@ -391,7 +391,7 @@ def ribbon():
             m = np.where(t < .45, 255, 0) * ((g > 165) if front else (g <= 165))
             p = np.dstack([g * .98 * m / 255, g * m / 255, np.minimum(255, g * 1.03 + 4) * m / 255, m]).astype("float32")
             s = 209 / (.86 * a.shape[0])
-            size = (round(round(w * s) * 1.35), round(a.shape[0] * s))
+            size = (round(round(w * s) * 1.35 * MAN["zoom"] / Z), round(a.shape[0] * s))
             p = np.dstack([np.asarray(Image.fromarray(p[..., i]).resize(size, Image.BOX)) for i in range(4)])
             p[..., :3] *= 255 / np.maximum(p[..., 3:], 1)
             p[..., 3] = np.where(p[..., 3] > 70, 255, 0)

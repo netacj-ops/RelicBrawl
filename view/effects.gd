@@ -169,8 +169,8 @@ const DUST_MAX := 4  # a lively fighter's live dust: his oldest goes, never a sp
 const SOFT := 6  # the cell a soft puff starts on, past the sheet's bright ring
 ## What a move kicks up: [its frame, world px ahead of him, sheet, first cell].
 const KICKS := {
-	"knight/sspecial": [[12, -10, "dash_dust", 0]], "knight/nspecial": [[29, 29, "dash_dust", SOFT], [29, 49, "dash_dust", SOFT]], "knight/uspecial": [[15, 6, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
-	"knight/cleave_land": [[0, 40, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
+	"knight/sspecial": [[12, -11, "dash_dust", 0]], "knight/nspecial": [[29, 32, "dash_dust", SOFT], [29, 53, "dash_dust", SOFT]], "knight/uspecial": [[15, 7, "land_dust", 0]], "knight/dspecial": [[9, 0, "land_dust", SOFT]],
+	"knight/cleave_land": [[0, 44, "land_dust", SOFT]], "knight/crash": [[4, 0, "land_dust", SOFT]],
 	"chief/jab3": [[9, -14, "dash_dust", SOFT]], "chief/dtilt": [[7, 22, "land_dust", SOFT]],
 	"chief/dash_attack": [[2, 10, "dash_dust", SOFT], [7, 10, "dash_dust", SOFT], [12, 10, "dash_dust", SOFT], [17, 10, "dash_dust", SOFT]],
 	"chief/fsmash": [[15, 16, "land_dust", 0], [25, 30, "land_dust", 0]], "chief/usmash": [[9, 0, "land_dust", 0], [21, -3, "land_dust", 0]],
@@ -244,8 +244,8 @@ const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/
 	"gladiator/dsmash": [Vector2(-18, -46), Vector2(-16, -53)],
 	"ronin/fsmash": [Vector2(-32, -106), Vector2(-18, -90)], "ronin/usmash": [Vector2(1, -92), Vector2(-1, -70)],
 	"ronin/dsmash": [Vector2(0, -18), Vector2(0, -40)],
-	"knight/fsmash": [Vector2(-26, -84), Vector2(-8, -78)], "knight/usmash": [Vector2(54, -8), Vector2(36, -14)],
-	"knight/dsmash": [Vector2(-34, -82), Vector2(-16, -74)],
+	"knight/fsmash": [Vector2(-28, -92), Vector2(-9, -85)], "knight/usmash": [Vector2(59, -9), Vector2(39, -15)],
+	"knight/dsmash": [Vector2(-37, -89), Vector2(-17, -81)],
 	"medjay/fsmash": [Vector2(-7, -93), Vector2(12, -101)], "medjay/usmash": [Vector2(4, -20), Vector2(20, -17)],
 	"medjay/dsmash": [Vector2(42, -11), Vector2(58, -13)],
 	"jaguar/fsmash": [Vector2(0, -17), Vector2(20, -7)], "jaguar/usmash": [Vector2(-78, -59), Vector2(-62, -61)],
@@ -292,7 +292,7 @@ const CHI := {30: [["metal_ring", -16.0, 0.6]], 60: [["metal_ring", -15.0, 0.7]]
 ## red, flames and hot (his moves file's "held"), how far ahead of him it meets the floor, world px, and its sounds.
 const BURN_TRAILS := {90: "nspecial_hot", 54: "nspecial_flames", 45: "nspecial_kindled", 18: "nspecial_red", 6: "nspecial_warm", 0: ""}
 const BURN_STEPS: PackedInt32Array = [18, 45, 90]
-const BURN_AT := 41.0
+const BURN_AT := 45.0
 const BURN_LOADS := {18: [["metal_tick", -14.0, 0.7]], 45: [["whiff_light", -7.0, 0.6]], 90: [["metal_ring", -10.0, 0.5], ["whiff_light", -5.0, 0.5]]}
 const THRUST_GLINT := 17  # ticks his thrust has been held
 const CORK_EVERY := 4  # frames of the Knight's climb one piece of its trail takes, and how many there are
@@ -1323,7 +1323,7 @@ func _knight(i: int, f: Fighter, doing: String, from: int, frame: int) -> void:
 					_fx[-1].row = k
 				layers.piece("KNB", feet, k, f.facing)
 		return
-	var ahead: float = BURN_AT if doing == "nspecial" else (31.0 if doing == "cleave_land" else 0.0)
+	var ahead: float = BURN_AT if doing == "nspecial" else (34.0 if doing == "cleave_land" else 0.0)
 	if not doing in ["nspecial", "cleave_land", "crash"] or not _passed(29 if doing == "nspecial" else 0, from, f) or f.ground < 0 \
 			or (stage != null and not stage.on_surface(f.ground, f.x + int(ahead) * f.facing * Fighter.SUB)) or _again([doing, i], frame):
 		return

@@ -154,22 +154,33 @@ def fill(blades):
 
 # A spin seen from the side: which way each drawing's blade points, degrees from his front through the viewer's side, by its first frame
 YAW = {"nair": {2: -180, 7: -20, 8: 0, 10: 20, 11: 150, 13: 180, 14: 200, 16: 340, 17: 360}}
+GROWN = {"knight": json.loads((bp.ROOT / "tools/art/atlas/knight_fine.json").read_text(encoding="utf-8")).get("size", 1)}  # how much bigger he stands than his strips
 RING = (11, -66, 76, 0.22)     # the ring its point runs on: middle (art px from the anchor), radius, how flat
+
+
+CANVAS, GROUND = (288, 184), (126, 163)   # the Knight's trails: a cell in art px and his ground point on it
 
 
 def figure(who, m, e, g):
     """Where his drawing of game frame g covers the cell."""
     n = max(i for i, f in enumerate(e["at"]) if f <= g)
-    return np.array(Image.open(bp.ROOT / f"tools/art/boxes/strips/{who}/{m}.png").convert("RGBA"))[n // 16 * 160:][:160, n % 16 * 256:][:, :256, 3] > 0
+    on = np.array(Image.open(bp.ROOT / f"tools/art/boxes/strips/{who}/{m}.png").convert("RGBA"))[n // 16 * 160:][:160, n % 16 * 256:][:, :256, 3] > 0
+    (w, h), (ax, ay), s = CANVAS, GROUND, GROWN[who]
+    row, col = (np.floor((np.arange(h) - ay) / s + 143).astype(int), np.floor((np.arange(w) - ax) / s + 112).astype(int))
+    out = np.zeros((h, w), bool)
+    ok = np.ix_((row >= 0) & (row < 160), (col >= 0) & (col < 256))
+    out[ok] = on[np.ix_(row[(row >= 0) & (row < 160)], col[(col >= 0) & (col < 256)])]
+    return out
 
 
 def on_blade(who, m, cache):
     """The Knight's trail: pixelfx's own crescent bent onto the path his blade takes from drawing to drawing (tools/art/keys.py
     stores the blades), its rim on the point and its bright end on the blade as drawn now. It starts again each time the
     blade has moved and goes out while he holds still. The heavy moves' covers more of the blade."""
-    e, size = json.loads((bp.ROOT / f"art/frames/{who}/{who}.json").read_text(encoding="utf-8"))["anims"][m], (256, 160)
+    e, size = json.loads((bp.ROOT / f"art/frames/{who}/{who}.json").read_text(encoding="utf-8"))["anims"][m], CANVAS
+    ax, ay = GROUND
     blades = [(np.array(b["hilt"], float), np.array(b["tip"], float)) for b in
-              fill([b and {"hilt": [112 + b[0], 143 + b[1]], "tip": [112 + b[2], 143 + b[3]]} for b in e["blades"]])]
+              fill([b and {"hilt": [ax + b[0], ay + b[1]], "tip": [ax + b[2], ay + b[3]]} for b in e["blades"]])]
     lean = lambda i: np.arctan2(*(blades[i][1] - blades[i][0])[::-1])   # noqa: E731
     turn = lambda i, j: (lean(j) - lean(i) + np.pi) % (2 * np.pi) - np.pi   # noqa: E731
     if "arc" not in cache:
@@ -214,9 +225,9 @@ def on_blade(who, m, cache):
         turns = lean(path[0]) + np.concatenate([[0], np.cumsum([turn(x, y) for x, y in zip(path, path[1:])])])
         mix = lambda v: v[i] * (1 - part) + v[np.minimum(i + 1, len(v) - 1)] * part   # noqa: E731, B023
         if m in YAW:
-            cx, cy, ring, flat = RING
+            cx, cy, ring, flat = [v * GROWN[who] for v in RING[:3]] + [RING[3]]
             way = np.radians(yaw[now] - 150 * (1 - k))
-            x, y = 112 + cx + np.cos(way) * ring * u, 143 + cy + np.sin(way) * ring * u * flat
+            x, y = ax + cx + np.cos(way) * ring * u, ay + cy + np.sin(way) * ring * u * flat
         else:
             x = mix(hilts[:, 0]) + np.cos(mix(turns)) * mix(longs) * u
             y = mix(hilts[:, 1]) + np.sin(mix(turns)) * mix(longs) * u
@@ -230,7 +241,7 @@ def on_blade(who, m, cache):
         px, py = np.floor(x).astype(int), np.floor(y).astype(int)
         ok = (px >= 0) & (px < size[0]) & (py >= 0) & (py < size[1]) & (col[..., 3] > 0)
         if m in YAW:           # the half of the ring behind him is hidden by him
-            ok &= (np.sin(way) > 0) | ~figure(who, m, e, g)[py.clip(0, 159), px.clip(0, 255)]
+            ok &= (np.sin(way) > 0) | ~figure(who, m, e, g)[py.clip(0, size[1] - 1), px.clip(0, size[0] - 1)]
         cell[py[ok], px[ok]] = col[ok]
         if (m, g) in SPIKE:    # the down air's spike: pixelfx's thrust, turned to fall with the point, without its star
             dart = np.rot90(cache.setdefault("dart", frames("melee/thrust", pt.STEEL_BLUE))[SPIKE[m, g]][30:54, 20:92], -1).repeat(2, 1)
@@ -307,7 +318,7 @@ def build(out, moves=None, fighters=("ronin", "gladiator")):
             assert any(c[..., 3].any() for c in cs), (who, m)
             img, cols = wrap_slash.sheet(cs)
             img.save(d / f"{m}.png")
-            man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [112, 144], "frames": len(cs),
+            man["slash"][m] = {"file": f"{m}.png", "cell": list(size), "anchor": [GROUND[0], GROUND[1] + 1] if who == "knight" else [112, 144], "frames": len(cs),
                                "ticks": 1, "start": start}
             if cols:
                 man["slash"][m]["cols"] = cols

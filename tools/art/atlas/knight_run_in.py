@@ -13,11 +13,11 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[3] / "art/frames/knight"
-W, H, OX, OY = 200, 190, 100, 170  # a canvas round his ground point
-BELT, SIDE, HEM = 96, 84, 121      # the canvas's rows and columns: over BELT, and left of SIDE down to HEM, he is run 6
+W, H, OX, OY = 271, 257, 135, 230  # a canvas round his ground point
+BELT, SIDE, HEM = 130, 113, 164      # the canvas's rows and columns: over BELT, and left of SIDE down to HEM, he is run 6
 OUTLINE = (17, 16, 21)
-# view px to the next drawing; 86 a step, as before. 6.1 is one tick at his run: the two in-betweens one each, the push-off two
-GROUND = [9.6, 9.6, 9.4, 3.6, 3.6, 3.6, 12.0, 6.1, 6.1, 6.1, 6.1, 10.2]
+# view px to the next drawing; 94 a step. 6.6 is one tick at his run: the two in-betweens one each, the push-off two
+GROUND = [10.5, 10.5, 10.2, 3.9, 3.9, 3.9, 13.1, 6.6, 6.6, 6.6, 6.6, 11.1]
 
 raw = (OUT / "knight.json").read_bytes().decode("utf-8")
 man = json.loads(raw)
@@ -37,10 +37,10 @@ if run["frames"] == 20:
     for k in (7, 8):
         c, up = cell(walk["rects"][k]), cell(run["rects"][6])
         c[:BELT] = up[:BELT]
-        c[BELT:HEM, :SIDE] = up[BELT:HEM, :SIDE] * (np.arange(BELT, HEM) < 118)[:, None, None]
-        if k == 8:  # the seam of the hem: a stray px goes, its edge gets the outline
-            c[121, 80:83] = 0
-            c[118:121, 84, :3] = OUTLINE
+        c[BELT:HEM, :SIDE] = up[BELT:HEM, :SIDE] * (np.arange(BELT, HEM) < HEM - 4)[:, None, None]
+        c[HEM - 4:HEM + 2, SIDE - 12:SIDE] = 0  # the seam of the hem: stray px go, its edge gets the outline
+        edge = c[HEM - 6:HEM + 1, SIDE]
+        edge[(edge[:, 3] > 0) & (c[HEM - 6:HEM + 1, SIDE - 1, 3] == 0), :3] = OUTLINE
         ys, xs = np.nonzero(c[..., 3])
         l, r, t, b = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         new.append((c[t:b, l:r], int(l) - OX, int(t) - OY))
@@ -59,7 +59,7 @@ if run["frames"] == 20:
 
     now = {**run, "frames": 24, "at": list(range(24)), "len": 24, "ground": GROUND * 2,
         "rects": put(run["rects"], rects), "blades": put(run["blades"], [run["blades"][6]] * 2)}
-    line = re.search(r'(?m)^(\s*"run": )(\{.*\})(,?)$', raw)
+    line = re.search(r'(?m)^(\s*"run": )(\{.*\})(,?)\r?$', raw)
     assert json.loads(line[2]) == run
     (OUT / "knight.json").write_bytes((raw[:line.start(2)] + json.dumps(now) + raw[line.end(2):]).encode("utf-8"))
 print("the Knight's run:", json.loads((OUT / "knight.json").read_text(encoding="utf-8"))["anims"]["run"]["frames"], "drawings")

@@ -10,7 +10,7 @@ Three files say what is where; nothing here measures or decides a pose:
   the Knight's; any tool may write another fighter's.
 - tools/art/atlas/<fighter>_fine.json: "drawings", the folders to look in, the first that has it wins (a flat background or a
   transparent one); "first", as in pack.py; "grade", his materials' colours (grade()); "art_source"; "zoom", his own game px a
-  texel; "stepped": cut as pixel art with few colours and a hard outline (pixels.py).
+  texel; "size": how much bigger than cells.json and the strips say he stands (1); "stepped": cut as pixel art with few colours and a hard outline (pixels.py).
 Every drawing is sampled on one grid from the ground point, so nothing shimmers. A drawing shown twice is stored once.
 """
 import hashlib
@@ -168,7 +168,9 @@ def cells(fighter):
     gone = sorted({row[0] for n, rows in table.items() for row in rows if path(row[0]) is None})
     assert not gone, f"no drawing: {gone}"
     arts, kept, shown = [], {}, {}
-    todo = [(row[0], n, i, row) for n, rows in table.items() for i, row in enumerate(rows)]
+    size = json.loads(recipe).get("size", 1)
+    grown = lambda k, x, y, s, dx, dy, lx, ly, m: (k, x, y, s / size, dx * size, dy * size, lx * size, ly * size, m)   # noqa: E731
+    todo = [(row[0], n, i, grown(*row)) for n, rows in table.items() for i, row in enumerate(rows)]
     for k, n, i, (_, x, y, s, dx, dy, lx, ly, mirrored) in sorted(todo, key=lambda t: t[:3]):
         key = (k, x, y, s, lx, ly, mirrored)
         if key not in kept:
@@ -188,17 +190,24 @@ def cells(fighter):
     return shown, [a[0] for a in arts]
 
 
-def misplaced(fighter, man, shown, arts):
+def misplaced(fighter, man, shown, arts, size=1):
     """The drawings that do not cover the place of the small strip his hit boxes are baked from: (name, cell, px off)."""
     bad, (cw, ch), (ax, ay), cols = [], man["cell"], man["anchor"], man["cols"]
     for n, rows in shown.items():
-        strip = Image.open(HERE.parent / f"boxes/strips/{fighter}/{n}.png").convert("RGBA")
+        if size != 1 and n.startswith("ledge_"):
+            continue                                           # the way up the stage does not grow with him: his rows say where he is
+        small = HERE.parent / f"boxes/strips/{fighter}/{n}.png"
+        strip = Image.open(small).convert("RGBA") if small.exists() else None
+        if strip is None or strip.width // cw * (strip.height // ch) < len(rows):
+            continue                                           # it shows other moves' drawings, which are looked at there
         for i, (k, left, top) in enumerate(rows):
             x, y = i % cols * cw, i // cols * ch
             x0, y0, x1, y1 = strip.crop((x, y, x + cw, y + ch)).getbbox()
+            edge = (x0 == 0, y0 == 0, x1 == cw, y1 == ch)
+            x0, y0, x1, y1 = ((v - a) * size + a for v, a in zip((x0, y0, x1, y1), (ax, ay, ax, ay)))
             h, w = arts[k].shape[:2]
-            off = [abs(a * ZOOM - b) for a, b, cut in ((left, x0 - ax, x0 == 0), (top, y0 - ay, y0 == 0), (left + w, x1 - ax, x1 == cw), (top + h, y1 - ay, y1 == ch)) if not cut]
-            if max(off) > 2.5:
+            off = [abs(a * ZOOM - b) for a, b, cut in ((left, x0 - ax, edge[0]), (top, y0 - ay, edge[1]), (left + w, x1 - ax, edge[2]), (top + h, y1 - ay, edge[3])) if not cut]
+            if off and max(off) > 2.5 * size:
                 bad.append((n, i, round(max(off), 1)))
     return bad
 
@@ -212,8 +221,9 @@ def main(fighter):
     raw = path.read_bytes()
     man = json.loads(raw.decode("utf-8"))
     shown, arts = cells(fighter)
+    others = {n: man["anims"].pop(n) for n in set(man["anims"]) - set(shown)}   # cut by another tool: run it again after this one
     assert set(shown) == set(man["anims"]), set(shown) ^ set(man["anims"])
-    bad = misplaced(fighter, man, shown, arts)
+    bad = misplaced(fighter, man, shown, arts, r.get("size", 1))
     assert not bad, f"not where his hit boxes are: {bad}"
     boxes, ids, rects = {}, {}, {}
     sx, sy = round(pack.SHADOW[0] / ZOOM), round(pack.SHADOW[1] / ZOOM)
@@ -246,6 +256,8 @@ def main(fighter):
     for old in out.glob("*.png.import"):
         if not old.with_suffix("").exists():
             old.unlink()
+    if others:
+        print("cut these again:", sorted(others))
     write(path, man, b"\r\n" in raw)
     print(f"{fighter}: {len(shown)} animations, {sum(map(len, shown.values()))} cells, {len(boxes)} stored, {len(pages)} sheets, "
           f"{sum(w * h for w, h in sheets) * 4 / 1e6:.0f} MB in memory, {sum(p.stat().st_size for p in out.glob('sheet_*.png')) / 1e6:.1f} MB on disk")

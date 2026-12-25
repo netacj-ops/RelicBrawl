@@ -359,7 +359,7 @@ func _length(r: Dictionary) -> float:
 	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)
 
 
-## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 1.1 art px the Knight's, 0.886 the other drawn fighters'.
+## Added to u: tells the shader (GRID) whose pixels the picture lies on, two of his to a texel: 0.886 art px. The shared dust and chips are cut at 1.1.
 static func _grid(s: Dictionary, scale := 1.0) -> float:
 	var texel: float = s.px * scale
 	return 0.0 if s.px == 1.0 else 2.0 if texel > 1.0 else 4.0

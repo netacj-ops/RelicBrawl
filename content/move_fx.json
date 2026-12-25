@@ -225,46 +225,46 @@
    {"sheet": "ghost_heave", "from": 5, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36], "at": [0, 0]}
   ],
   "knight/cleave": [
-   {"sheet": "steel", "from": 8, "to": 98, "wide": 0.8, "strength": 0.7, "scale": 0.75, "fade": 14, "at": [[8, 46, -110], [10, 69, -95], [12, 70, -33], [14, 62, -4]]},
+   {"sheet": "steel", "from": 8, "to": 98, "wide": 0.8, "strength": 0.7, "scale": 0.75, "fade": 14, "at": [[8, 50, -120], [10, 75, -104], [12, 76, -36], [14, 68, -4]]},
    {"sheet": "glints", "from": 8, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], "at": [0, 0]}
   ],
   "knight/cleave_land": [
-   {"sheet": "chips_small", "from": 0, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [84, 0], "floor": true, "tint": true}
+   {"sheet": "chips_small", "from": 0, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [92, 0], "floor": true, "tint": true, "scale": 0.806}
   ],
   "knight/crash": [
-   {"sheet": "dust", "from": 0, "ticks": [0, 2, 4, 8, 13, 19], "at": [0, 0], "floor": true, "tint": true},
-   {"sheet": "chips", "from": 1, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, 0], "floor": true, "tint": true, "behind": false}
+   {"sheet": "dust", "from": 0, "ticks": [0, 2, 4, 8, 13, 19], "at": [0, 0], "floor": true, "tint": true, "scale": 0.806},
+   {"sheet": "chips", "from": 1, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, 0], "floor": true, "tint": true, "behind": false, "scale": 0.806}
   ],
   "knight/fsmash": [
-   {"sheet": "chips_small", "from": 25, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [76, 0], "floor": true, "tint": true}
+   {"sheet": "chips_small", "from": 25, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [83, 0], "floor": true, "tint": true, "scale": 0.806}
   ],
   "knight/dash_attack": [
-   {"sheet": "chips_small", "from": 14, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [-12, 0], "floor": true, "tint": true},
-   {"sheet": "shed_steel", "from": 15, "to": 22, "over": 8, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[15, 62, -34], [18, 66, -41], [22, 60, -40]]}
+   {"sheet": "chips_small", "from": 14, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [-13, 0], "floor": true, "tint": true, "scale": 0.806},
+   {"sheet": "shed_steel", "from": 15, "to": 22, "over": 8, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[15, 68, -37], [18, 72, -45], [22, 65, -44]]}
   ],
   "knight/dsmash": [
-   {"sheet": "chips_small", "from": 15, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [54, 0], "floor": true, "tint": true},
-   {"sheet": "chips_small", "from": 26, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [-50, 0], "floor": true, "tint": true},
-   {"sheet": "shed_steel", "from": 14, "to": 18, "over": 8, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[14, 58, -22], [15, 54, -9], [18, 42, -8]]},
-   {"sheet": "shed_steel", "from": 23, "to": 28, "over": 8, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[23, -8, -5], [25, -42, -12], [28, -50, -19]]}
+   {"sheet": "chips_small", "from": 15, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [59, 0], "floor": true, "tint": true, "scale": 0.806},
+   {"sheet": "chips_small", "from": 26, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [-55, 0], "floor": true, "tint": true, "scale": 0.806},
+   {"sheet": "shed_steel", "from": 14, "to": 18, "over": 8, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[14, 63, -24], [15, 59, -10], [18, 46, -9]]},
+   {"sheet": "shed_steel", "from": 23, "to": 28, "over": 8, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[23, -9, -5], [25, -46, -13], [28, -55, -21]]}
   ],
   "knight/dspecial": [
-   {"sheet": "shed_steel", "from": 30, "to": 98, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, -14]}
+   {"sheet": "shed_steel", "from": 30, "to": 98, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, -15]}
   ],
   "knight/plunge": [
-   {"sheet": "shed_steel", "from": 14, "to": 98, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, -14]}
+   {"sheet": "shed_steel", "from": 14, "to": 98, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [0, -15]}
   ],
   "knight/uspecial": [
-   {"sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -46], "coil": [40, 12, 0]},
-   {"sheet": "shed_steel", "from": 16, "to": 38, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[16, 40, -46], [19, 0, -35], [22, -40, -46], [25, 0, -57], [28, 40, -46], [31, 0, -35], [34, -40, -46], [37, 0, -57]]},
-   {"sheet": "chips_small", "from": 15, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [4, 0], "floor": true, "tint": true}
+   {"sheet": "steel_thin", "from": 16, "to": 38, "at": [0, -50], "coil": [44, 12, 0]},
+   {"sheet": "shed_steel", "from": 16, "to": 38, "every": 2, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [[16, 44, -50], [19, 0, -38], [22, -44, -50], [25, 0, -62], [28, 44, -50], [31, 0, -38], [34, -44, -50], [37, 0, -62]]},
+   {"sheet": "chips_small", "from": 15, "ticks": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28], "at": [4, 0], "floor": true, "tint": true, "scale": 0.806}
   ],
   "knight/sspecial": [
-   {"sheet": "steel", "from": 12, "to": 25, "fade": 16, "at": [[12, 58, -36], [14, 74, -36], [16, 74, -87], [17, 79, -114]]},
-   {"sheet": "wind", "from": 17, "to": 30, "at": [-8, -44], "scale": 0.6, "wide": 1, "strength": 0.7},
+   {"sheet": "steel", "from": 12, "to": 25, "fade": 16, "at": [[12, 63, -39], [14, 81, -39], [16, 81, -95], [17, 86, -124]]},
+   {"sheet": "wind", "from": 17, "to": 30, "at": [-9, -48], "scale": 0.6, "wide": 1, "strength": 0.7},
    {"sheet": "gust", "from": 16, "ticks": [0, 2, 5, 8, 12, 16, 20], "at": [0, 0], "floor": true, "instead": true},
    {"sheet": "tip", "on": "sweetspot", "ticks": [0, 1, 3, 5, 7, 9], "at": [0, 0], "behind": false},
-   {"off": true, "sheet": "steel", "from": 12, "to": 25, "fade": 16, "at": [[12, 58, -36], [14, 74, -36], [16, 74, -87], [17, 79, -114]]}
+   {"off": true, "sheet": "steel", "from": 12, "to": 25, "fade": 16, "at": [[12, 63, -39], [14, 81, -39], [16, 81, -95], [17, 86, -124]]}
   ],
   "shinobi/idle": [
    {"sheet": "sm_heel", "from": 0, "loop": true, "ticks": [0, 11, 22, 33, 44], "at": [-5, 0], "strength": [0.51, 0.51, 0.51, 0.51]}

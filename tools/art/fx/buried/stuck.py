@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[4]
 # waist: boxes [x from, x to, y, down to] in the raw picture where his body ends at y, raggedly: the front slabs show there, before him and
 # under his hands and his weapon (the front edge is drawn before he is, view/buried.gd)
 JOBS = {
-    "knight": dict(raw="F1_knight_stuck", size=0.16, floor=655, low=7, middle=(300, 1000),
+    "knight": dict(raw="F1_knight_stuck", size=0.216, floor=655, low=7, middle=(300, 1000),
         waist=[(60, 134, 575, 646), (263, 480, 592, 648), (760, 830, 575, 646), (962, 1150, 592, 648)]),
     "monk": dict(raw="F6_monk_stuck", size=0.204, floor=655, low=7, middle=(300, 985),
         waist=[(110, 266, 575, 642), (338, 382, 585, 622), (790, 930, 575, 642), (990, 1028, 585, 622), (1028, 1054, 585, 642)]),
