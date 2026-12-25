@@ -21,7 +21,7 @@ var _scroll := ScrollContainer.new()
 
 
 func _init() -> void:
-	super("citadel", "", Vector2.ZERO)
+	super(true, "", 0.0, [880.0])
 	_scroll.position = ROOM.position
 	_scroll.size = ROOM.size
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

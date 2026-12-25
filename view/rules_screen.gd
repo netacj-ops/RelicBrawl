@@ -1,8 +1,7 @@
 class_name RulesScreen
 extends MapScreen
 ## The rules of a match (core/match_rules.gd), before the fighter select of Local play and of Host online
-## (view/main.gd), in the Colosseum at sunset with the Gladiator on its stage (the owner, 2026-12-22: "Pick the Colosseum
-## one"). Two pages: the few rules people change most, and behind the line More rules all the others. Up and down pick a
+## (view/main.gd), the two who fought last at a fire on the right. Two pages: the few rules people change most, and behind the line More rules all the others. Up and down pick a
 ## line, left and right change it, Enter or Attack starts (on More rules it opens them), Esc or Special goes back.
 ## On the last line left and right only name one of four saved rule sets: then a confirm loads it, and
 ## S or the pad's top button saves the rules into it. Standard is the game as it ships and cannot be overwritten.
@@ -19,6 +18,7 @@ const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "
 const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
 const SEATS := 4
+const COIN: Texture2D = preload(SelectScene.DIR + "coin.png")  # a stock, as the select's chips
 const STICK := 0.6
 const VALUE_X: Array[float] = [264.0, 300.0]  # where a value starts, on each page
 
@@ -33,13 +33,15 @@ var cursor := 0
 var note := ""  # "Saved to Rules 2"
 var _picking := false  # a set was just named on the last row and not loaded: a confirm there loads it
 var _lives := 3  # the tuning's stocks, shown while rules.lives is 0
-var _head: Texture2D = load("res://art/ui/portraits/hud/gladiator_sign.png")
+var _other: FramePlayer = null  # who faces _man over the fire
 var _aims := {}
 var _sticks := {}
 
 
-func _init(from: MatchRules, default_lives := 3) -> void:
-	super("colosseum", "gladiator", Vector2(694, 410))
+## `who`: two fighters' names, the last match's.
+func _init(from: MatchRules, default_lives := 3, who := PackedStringArray(["gladiator", "huscarl"])) -> void:
+	super(true, who[1], 880.0, [782.0])
+	_other = _place(who[0], 684.0, false)
 	rules = _plain(MatchRules.from_dict(from.to_dict()))
 	_lives = default_lives
 	_fill_sets()
@@ -134,6 +136,12 @@ func rows() -> PackedStringArray:
 			out.append("start%d" % i)
 	out.append_array(["launch", "stage_pick", "hazards", "pause", "sudden_death", "set"])
 	return out
+
+
+func _pose(t: int) -> void:
+	super(t)
+	_other.play("idle", t + 40)  # they do not breathe as one
+	_other.get_meta("wet").queue_redraw()
 
 
 ## The page the cursor is on: its first line and the line after its last, as places in rows().
@@ -452,7 +460,7 @@ func _draw_screen() -> void:
 	var go: String = "load" if _picking and not _is_set(shown_set) else "start"  # what _go does now
 	var ok: String = "open" if id == "more" else go
 	draw_cloth(go.to_upper(), _go.bind(true))
-	var hints: Array = [["D-pad", "pick, change"], [button(JOY_BUTTON_B), ok]] if Menu.on_pad else [["Up, down", "pick"], ["Left, right", "change"], ["Enter", ok]]
+	var hints: Array = [["D-pad", "change"], [button(JOY_BUTTON_B), ok]] if Menu.on_pad else [["Left, right", "change"], ["Enter", ok]]
 	if id == "set":
 		hints.append([button(JOY_BUTTON_Y) if Menu.on_pad else "S", "save", save_set])
 	hints.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _back])
@@ -462,7 +470,8 @@ func _draw_screen() -> void:
 func _draw_row(k: int, id: String, x: float) -> void:
 	var r: Rect2 = _rect(k)
 	var on: bool = k == cursor
-	draw_label(r, label(id), on, _click.bind(0, k))
+	_spots.append([r, _click.bind(0, k)])
+	draw_word(r, label(id), 25 if r.size.y > 44.0 else 20 if r.size.y > 22.0 else 16, Tempest.PLAQUE_INK if on else QUIET, LABEL_X, x - 34.0)
 	match id:
 		"more":
 			draw_door(r, x, value(id), on, _turn.bind(true))
@@ -473,6 +482,6 @@ func _draw_row(k: int, id: String, x: float) -> void:
 			var end: float = draw_value(r, x, value(id), 38, on, _click.bind(k))
 			var lives: int = rules.lives if rules.lives > 0 else _lives
 			for i in lives if lives <= 6 else 0:  # more do not fit: the number says it
-				_canvas.draw_texture_rect_region(_head, Rect2(end + 52.0 + i * 40.0, roundf(r.get_center().y) - 22.0, 44, 44), Rect2(0, 0, Hud.SIGN, Hud.SIGN))
+				_canvas.draw_texture_rect_region(COIN, Rect2(end + 40.0 + i * 38.0, roundf(r.get_center().y) - 17.0, 34, 34), Rect2(102, 0, 34, 34), Color("f0be6a"))
 		_:
 			draw_value(r, x, value(id), 28 if x == VALUE_X[0] else 24 if r.size.y > 32.0 else 20 if r.size.y > 22.0 else 17, on, _click.bind(k))

@@ -21,7 +21,7 @@ var _since := 0.0  # _t when the chosen move was first shown
 
 ## `fighter`: the page to open on, "" = how to play. `who`: the player whose keys or pad the rows name.
 func _init(fighter := HOW, who := 0) -> void:
-	super("HOW TO PLAY", "steppe", "", Vector2(760, 410))
+	super("HOW TO PLAY", "", true, 760.0)
 	player = who
 	pitch = 44.0
 	show_page(fighter if fighter in tabs else HOW)
@@ -110,7 +110,7 @@ func draw_head(p: int) -> void:
 	var name: String = page_name(page)
 	var end: float = _carve(x, 49.0, name, 28, Tempest.PLAQUE_INK)
 	for a: Array in [[x - 24.0, -1], [end + 24.0, 1]]:
-		_arrow(Vector2(a[0], 48), a[1], 40.0)
+		_chevron(Vector2(a[0], 48), a[1])
 		_spots.append([Rect2(a[0] - 14.0, 30, 28, 36), turn.bind(a[1])])
 	if _rows.is_empty():
 		var y := 86.0
