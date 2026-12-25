@@ -27,6 +27,7 @@ func _init() -> void:
 	sides.add_theme_constant_override("separation", 40)
 	box.add_child(sides)
 	var music := VBoxContainer.new()
+	var ends: Array[Button] = []  # each line's last button
 	_scroll(sides).add_child(music)
 	for id: String in pieces():
 		var line := HBoxContainer.new()
@@ -41,12 +42,15 @@ func _init() -> void:
 			if _first == null:
 				_first = b
 		music.add_child(line)
-	Menu.add_button(music, "Stop the music", stop)
+		ends.append(line.get_child(-1))
+	ends.append(Menu.add_button(music, "Stop the music", stop))
 	var grid := GridContainer.new()
 	grid.columns = COLUMNS
 	_scroll(sides).add_child(grid)
 	for slot: String in Sfx.SLOTS:
 		Menu.add_button(grid, slot.replace("_", " "), play_effect.bind(slot))
+	for b in ends:  # said, not found: a line scrolled down lies beside the sliders
+		b.focus_neighbor_right = b.get_path_to(grid.get_child(0))
 	var end := HBoxContainer.new()
 	end.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(end)
