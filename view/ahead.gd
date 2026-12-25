@@ -8,7 +8,7 @@ static var beside := false  # true while a menu reads ahead (view/main.gd); fals
 static var pressed := -REST_MS  # when the last press came, in ms
 static var waits := false  # come() said no since this was last set to false
 static var _asked := {}  # the files a thread reads now
-static var _held: Resource = null  # the last one that came, so the load() finds it
+static var _held: Array[Resource] = []  # the last few that came, so the load() finds them
 
 
 ## True when load(path) may be called: always, unless a menu reads ahead and the file is still on its way.
@@ -20,7 +20,9 @@ static func come(path: String) -> bool:
 	if beside and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		waits = true
 		return false
-	_held = ResourceLoader.load_threaded_get(path)
+	_held.append(ResourceLoader.load_threaded_get(path))
+	if _held.size() > 4:
+		_held.pop_front()
 	_asked.erase(path)
 	return true
 

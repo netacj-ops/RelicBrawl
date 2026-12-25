@@ -163,6 +163,8 @@ static func keep(warriors: PackedStringArray) -> void:
 ## Loads the next of a warrior's strips and slash sheets still unread, one file, so a caller can spread them over
 ## frames; false once none is left.
 static func warm_next(warrior: String) -> bool:
+	if not _comes(warrior):
+		return true
 	var f := FramePlayer.new(warrior)
 	var found := false
 	for anim: String in (f._sheets if not f._sheets.is_empty() else f.anims.keys()):
@@ -185,6 +187,24 @@ static func warm_next(warrior: String) -> bool:
 				break
 	f.free()
 	return found
+
+
+## False while the two pictures his making reads (his stripes, his chain) are on their way.
+static func _comes(warrior: String) -> bool:
+	return _cache.has(warrior) or (Ahead.come(PATH % [warrior, "stripes.png"]) and Ahead.come(PATH % [warrior, "chain.png"]))
+
+
+## His standing drawing read for a menu; false: it is on its way, ask again next frame.
+static func warm_idle(warrior: String) -> bool:
+	if not _comes(warrior):
+		return false
+	var f := FramePlayer.new(warrior)
+	var file: String = "" if not f.anims.has("idle") else String(f.anims.idle.png) if f._sheets.is_empty() else String(f._sheets[int(f.anims.idle.rects[0][0])])
+	var here: bool = file == "" or f._strips.has(file if not f._sheets.is_empty() else "idle") or Ahead.come(PATH % [warrior, file])
+	if here:
+		f.strip("idle")
+	f.free()
+	return here
 
 
 ## How many of them warm_next() has still to read.

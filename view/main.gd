@@ -242,12 +242,9 @@ func _process(_delta: float) -> void:
 		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
 	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and not StageSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
-		_figure_at += 1
 		Packs.want(id)  # last time's fighters first (view/packs.gd)
-		if id != FighterSelect.RANDOM:
-			var figure := FramePlayer.new(id)
-			figure.strip("idle")
-			figure.free()
+		if id == FighterSelect.RANDOM or FramePlayer.warm_idle(id):
+			_figure_at += 1
 	if RenderingServer.render_loop_enabled:  # norender=1 hides both for good
 		hud.visible = chooser == null and picker == null
 		visible = hud.visible and versus == null and loader == null and room == null and title == null and menu == null and Packs.waits == ""  # these screens are opaque: the fight under them is not drawn (play audit #5)
@@ -288,7 +285,8 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
-	get_window().window_input.connect(Ahead.heard)
+	if not get_window().window_input.is_connected(Ahead.heard):  # it stays: one listener for every game of a run
+		get_window().window_input.connect(Ahead.heard)
 	Menu.seat = _pad_join
 	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
 			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0"]:  # and the fight's
