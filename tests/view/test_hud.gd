@@ -93,6 +93,21 @@ func test_every_hint_line_fits_the_screen() -> void:
 	assert_eq(Hud.signs(0).size(), 7, "every action of keyboard 1 has its sign and room for it")
 
 
+func test_the_key_signs_of_a_pad_and_of_changed_keys() -> void:
+	Bindings.reset(0)
+	Bindings.device(0, "keys").binds.left = ["key:%d" % KEY_KP_4, "key:%d" % KEY_LEFT]
+	Bindings.device(0, "keys").binds.right = ["key:%d" % KEY_KP_6]
+	assert_eq(MovesList.keys(0, "move", 2), PackedStringArray(["Num 4", "Num 6"]), "the first of each side, whole")
+	InputReader.seats[0] = 0
+	assert_eq(MovesList.keys(0, "smash", 2), PackedStringArray(["R stick"]), "the right stick smashes")
+	assert_eq(MovesList.keys(0, "shield", 2), PackedStringArray(["LT", "RT"]))
+	assert_eq(Hud.signs(0).size(), 7, "all of a pad's have room")
+	Bindings.device(0, "pad").right_stick = "tilt"
+	assert_eq(MovesList.keys(0, "smash", 2).size(), 0)
+	InputReader.seats[0] = -1
+	Bindings.reset(0)
+
+
 ## The name tags go under the meters, which a fighter low on the screen has his tag behind (asked: not over the cards).
 class TagRecorder extends Recorder:
 	func _tag(i: int) -> void:

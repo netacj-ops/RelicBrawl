@@ -719,13 +719,10 @@ func _signs_hint() -> void:
 static func signs(p: int) -> Array:
 	var out: Array = []
 	for action: String in ["move", "jump", "attack", "smash", "special", "shield", "grab"]:
-		var said: String = MovesList.bound(p, action)
-		if said == "" or said == "None":
+		var said: PackedStringArray = MovesList.keys(p, action, 1)
+		if said.is_empty():
 			continue
-		said = said.replace("left stick", "L stick").replace(" bumper", "B").replace(" trigger", "T")
-		var one: Array = [Array(said.split(" ")).slice(0, 2) if action == "move" and not said.contains("stick") else [said.get_slice(" / ", 0)],
-			"Move" if action == "move" else Bindings.action_name(action)]
-		out.append(one)
+		out.append([said, "Move" if action == "move" else Bindings.action_name(action)])
 		if signs_wide(out) > VIEW.x - 20.0:
 			out.pop_back()
 			break

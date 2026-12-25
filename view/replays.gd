@@ -358,8 +358,7 @@ static func on_match_over(_summary: Dictionary, main: Node) -> void:
 	if main.net != null and main.net.session != null:
 		take_online(main.net)
 	if not last.is_empty() and last.frames > 0 and may_write():
-		var words: String = "Save replay of the sudden death" if last.rules.get("sudden", false) else "Save replay"
-		more.append([words, func() -> void: say(main, save())])
+		more.append(["Save replay", func() -> void: say(main, save())])
 
 
 

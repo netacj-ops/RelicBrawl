@@ -147,10 +147,9 @@ func _draw_plain() -> void:
 
 ## The signs of what player `player` has bound for `action`, `most` of them; returns where the next thing goes.
 func _draw_keys(x: float, y: float, action: String, most := 2) -> float:
-	var said: String = MovesList.bound(player, action)
-	if said == "" or said == "None":
-		return x
-	for b in said.split(" " if action == "move" and not said.contains("stick") else " / ").slice(0, most):
+	for b in MovesList.keys(player, action, most):
+		if most > 1 and x + PixelLetters.sign_wide(b) > 372.0:
+			break  # the words begin there
 		x = PixelLetters.sign(_canvas, x, y, b) + 6.0
 	return x
 

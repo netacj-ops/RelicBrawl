@@ -135,16 +135,27 @@ static func _chain(m: Moves, mv: Moves.Move) -> int:
 	return n
 
 
-## The inputs player `p` has for `action`, as his device names them ("K", "Right button"): his pad if one is seated,
-## else his keyboard; "" for a player with neither.
-static func bound(p: int, action: String) -> String:
+## The signs of the inputs player `p` has for `action`, as his device names them (["K"], ["Right button"]), `most` of
+## them: his pad's if one is seated, else his keyboard's; none for a player with neither.
+static func keys(p: int, action: String, most: int) -> PackedStringArray:
 	var pad: bool = InputReader.has_pad(p)
 	if not pad and p >= Bindings.KEYBOARDS:
-		return ""
+		return PackedStringArray()
 	var dev: Dictionary = Bindings.device(p, "pad" if pad else "keys")
 	var binds: Dictionary = dev.binds
 	if action == "jump" and binds.jump.is_empty() and dev.tap_jump and not pad:
 		action = "up"  # up jumps
+	var said := PackedStringArray()
 	if action == "move":
-		return "left stick" if pad else Bindings.codes_name(binds.left + binds.right, " ")
-	return Bindings.codes_name(binds.get(action, []), " / ", InputReader.seats[p] if pad else -1)
+		if pad:
+			return PackedStringArray(["L stick"])
+		for side: Array in [binds.left, binds.right]:
+			if not side.is_empty():
+				said.append(Bindings.code_name(side[0]))
+	elif not binds.get(action, []).is_empty():
+		said = Bindings.codes_name(binds[action], " / ", InputReader.seats[p] if pad else -1).split(" / ").slice(0, most)
+	elif pad and action == {"smash": "smash", "tilt": "attack", "special": "special"}.get(dev.right_stick, ""):
+		said.append("R stick")
+	for k in said.size():
+		said[k] = said[k].replace(" bumper", "B").replace(" trigger", "T").replace("Numpad ", "Num ")
+	return said
