@@ -262,7 +262,7 @@ const HURT_CROUCH: Array[int] = [0, -11, 0, -20, 0, -7, 0, -11, 0, -20, 0, -25, 
 const HURT_SLIDE: Array[int] = [-2, -9, -2, -12, 0, -7, 14, -7, -2, -12, -3, -12, 7]  # Moves.Move.flat: he sits, his legs ahead, just under a thrown axe
 const HURT_LIE: Array[int] = [-9, -6, 4, -6, 4, -6, 15, -6, -17, -6, -9, -6, 6]
 const FELL := -2
-const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9, "shinobi": 11, "medjay": 10}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
+const BLOWN := {"huscarl": 12, "chief": 10, "monk": 9, "shinobi": 11, "medjay": 10, "jaguar": 14}  # frame of hurt_heavy from which he is drawn back on his feet: he is still flying, so the tumble starts there (the others: at its end)
 const SHIELD_Y := 20 * SUB  # the bubble's centre above the feet: the middle of the body (our pick)
 
 enum State { IDLE, WALK, DASH, RUN, RUN_TURN, CROUCH, JUMPSQUAT, LANDING, AIR, TRUMPED, LEDGE_HANG, LEDGE_CLIMB, LEDGE_ROLL, LEDGE_JUMP, RESPAWN, OUT,
