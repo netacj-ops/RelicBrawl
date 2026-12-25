@@ -48,7 +48,7 @@ const HEAVY_SLASH: PackedStringArray = ["jab3", "dash_attack", "fsmash", "usmash
 ## The frame a blade (the dash attack's: his front foot) comes down on the floor and how far ahead of him, world px: a landing's dust there.
 const BLADE_DOWN := {"knight/dash_attack": [15, 14], "knight/fsmash": [28, 37], "knight/dsmash": [15, 30]}
 ## The fighters with dust under every fast step, a gleam on a charged smash and smoke behind a heavy launch.
-const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay", "jaguar"]
+const LIVELY: PackedStringArray = ["chief", "gladiator", "ronin", "knight", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]
 ## The fighters whose swings sound once a blow, the frame before it (_blows()); the others' swish comes with the trail.
 const SWING_A_BLOW: PackedStringArray = ["chief", "huscarl", "monk"]
 ## What a fighter's weapon sounds like on a body (steel: the others), and the moves that hit with a bare foot, hand or sleeve.
@@ -69,7 +69,8 @@ const OWN_HITS := {"shinobi/jab3": "ball", "shinobi/nair": "ball", "huscarl/jab1
 	"medjay/nair": "sand_hit", "medjay/fair": "sand_hit", "medjay/bair": "sand_hit", "medjay/uair": "sand_hit", "medjay/dair": "sand_hit", "medjay/fist": "sand_hit", "medjay/dspecial_air": "sand_hit", "medjay/rain": "fire_burst",
 	"jaguar/jab1": "kick_hit", "jaguar/jab2": "kick_hit", "jaguar/jab3": "kick_hit", "jaguar/dtilt": "kick_hit", "jaguar/dair": "kick_hit", "jaguar/ledge_attack": "kick_hit", "jaguar/ftilt": "snake_bite",
 	"jaguar/dash_attack": "shield_bash", "jaguar/dash_drive": "shield_bash", "jaguar/bair": "shield_bash", "jaguar/uair": "shield_bash", "jaguar/fsmash": "boom_hit", "jaguar/dsmash": "boom_hit", "jaguar/slam_land": "boom_hit",
-	"jaguar/nair": "paw_hit", "jaguar/sspecial": "snake_bite", "jaguar/sspecial_air": "snake_bite", "jaguar/chain_catch": "kick_hit", "jaguar/leap_catch": "kick_hit", "jaguar/leap_catch_air": "kick_hit"}  # not with the weapon's edge
+	"jaguar/nair": "paw_hit", "jaguar/sspecial": "snake_bite", "jaguar/sspecial_air": "snake_bite", "jaguar/chain_catch": "kick_hit", "jaguar/leap_catch": "kick_hit", "jaguar/leap_catch_air": "kick_hit",
+	"celtic_champion/utilt": "wolf_bite", "celtic_champion/nspecial": "bear_hit", "celtic_champion/sspecial": "bear_hit", "celtic_champion/sspecial_air": "bear_hit"}  # not with the weapon's edge
 const BLUNT: PackedStringArray = ["chief/utilt", "chief/dtilt", "chief/bair", "chief/dair"]  # the back of the axe: BLUNT_PITCH
 const BLUNT_PITCH := 0.92
 const HEAVY_DAMAGE := 110  # a heavy swing that deals this much (tenths of a %) lands with hit_heavy at any knockback
@@ -129,7 +130,23 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 		[40, "swing_heavy", 4.0], [52, "slam", -2.0], [55, "spring", 3.0]],
 	"jaguar/dspecial": [[2, "growl_low", 2.0], [4, "spring", 4.0], [26, "fall_rush", 3.0]], "jaguar/dspecial_air": [[1, "growl", -2.0], [2, "fall_rush", 3.0]],
 	"jaguar/slam_land": [[0, "slam", 0.0], [2, "slam_wave", 0.0]],
-	"jaguar/taunt": [[4, "spirit", 0.0], [40, "saw_call", 0.0], [73, "pet", 3.0], [76, "purr", 2.0], [100, "pet", 3.0], [118, "purr", 3.0], [135, "pet", 2.0], [172, "spirit", -3.0]]}
+	"jaguar/taunt": [[4, "spirit", 0.0], [40, "saw_call", 0.0], [73, "pet", 3.0], [76, "purr", 2.0], [100, "pet", 3.0], [118, "purr", 3.0], [135, "pet", 2.0], [172, "spirit", -3.0]],
+	# the Highlander: his claymore, and the ghosts of a bear, a wolf, three flames and an ancestor; what leads up to a blow is loudest 6 frames in
+	"celtic_champion/jab3": [[1, "gear", 3.0], [3, "step", 3.0]], "celtic_champion/ftilt": [[1, "gear", 3.0]],
+	"celtic_champion/utilt": [[1, "wolf_gather", 3.0], [8, "wolf_rush", 3.0], [18, "wolf_snap", 0.0]],
+	"celtic_champion/dash_attack": [[2, "step", 3.0], [8, "step", 3.0], [11, "lunge", 2.0], [28, "skid", -5.0]], "celtic_champion/fsmash": [[24, "ancestor", 2.0], [34, "gear", 3.0]],
+	"celtic_champion/usmash": [[18, "ancestor", 2.0]], "celtic_champion/dsmash": [[14, "ancestor", 0.0], [22, "ancestor", 2.0]], "celtic_champion/dair": [[2, "gear", 4.0]],
+	"celtic_champion/ledge_attack": [[1, "gear", 5.0], [10, "gear", 3.0], [8, "swing_heavy", 4.0]], "celtic_champion/throw_f": [[2, "gear", 6.0], [8, "lunge", 3.0]],
+	"celtic_champion/throw_b": [[2, "gear", 6.0], [13, "swing_over", 0.0]], "celtic_champion/throw_u": [[2, "gear", 6.0], [11, "lunge", 3.0]],
+	"celtic_champion/throw_d": [[2, "gear", 6.0], [15, "swing_over", 0.0], [21, "pin_down", 0.0]], "celtic_champion/nspecial": [[2, "bear_growl", 2.0], [18, "bear_swipe", 4.0]],
+	"celtic_champion/sspecial": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_run", 2.0], [21, "bear_run", 3.0], [28, "bear_run", 2.0], [35, "skid", 0.0]],
+	"celtic_champion/sspecial_air": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_swipe", 0.0]],
+	"celtic_champion/uspecial": [[1, "ghost_rise", 2.0], [8, "boom_1", 0.0], [21, "boom_2", 0.0], [34, "boom_3", 0.0], [42, "leap", 3.0]],
+	"celtic_champion/ankles": [[0, "ankle_grab", 0.0], [4, "swing_over", 3.0], [17, "throw_down", 0.0], [18, "leap", 2.0]], "celtic_champion/dspecial": [[2, "gear", 5.0]],
+	"celtic_champion/collar": [[1, "lunge", 2.0]],
+	"celtic_champion/pin": [[2, "gear", 6.0], [8, "pin_down", 0.0], [25, "swing_light", 0.0], [28, "stab", 0.0], [31, "blade_out", 3.0], [33, "leap", 0.0]],
+	"celtic_champion/pin_air": [[4, "leap", 2.0], [12, "swing_over", 0.0]], "celtic_champion/pin_off": [[0, "stab", 0.0], [1, "leap", 2.0], [3, "blade_out", 2.0]],
+	"celtic_champion/taunt": [[4, "wisp", 0.0], [17, "wisp", 0.0], [30, "wisp", 1.0], [43, "wisp", 1.0], [50, "gear", 4.0], [56, "blade_up", 0.0], [66, "aura", 3.0], [96, "gear", 3.0]]}
 ## A throw lets go (fling_<...>, not in git): the thrown one's way through the air by the throw's direction, down with the floor in it.
 const FLINGS: PackedStringArray = ["fling_side", "fling_side", "fling_up", "fling_down"]  # Moves.THROW_DIRS
 const FLING_DB := {"fling_side": 1.0, "fling_up": 0.0, "fling_down": 4.0, "fling_free": -4.0}
@@ -210,6 +227,7 @@ const CUES := {
 ## A lively fighter's own moves (not in HEAVY_SLASH's numbers) with the heavy swish, and the bare hand's quiet one.
 const SWINGS := {"knight/nspecial": ["whiff_heavy", 4.0], "knight/sspecial": ["whiff_heavy", 2.0], "knight/uspecial": ["whiff_light", 1.0], "knight/cleave": ["whiff_heavy", 4.0],
 	"knight/plunge": ["whiff_heavy", 2.0], "knight/dspecial": ["whiff_heavy", 2.0], "chief/sspecial": ["whiff_heavy", 0.0], "chief/uspecial": ["whiff_light", -6.0], "chief/answer": ["whiff_heavy", 4.0],
+	"celtic_champion/ftilt": ["whiff_heavy", 4.0], "celtic_champion/uair": ["whiff_heavy", 4.0], "celtic_champion/artos_cut": ["whiff_heavy", 4.0],
 	"shinobi/ftilt": ["whiff_heavy", 4.0], "shinobi/uair": ["whiff_heavy", 4.0], "shinobi/sspecial": ["toss", 0.0], "shinobi/throw_air": ["toss", 0.0],
 	"huscarl/nspecial": ["whiff_heavy", 4.0], "huscarl/sspecial": ["whiff_heavy", 4.0], "huscarl/airleap": ["whiff_heavy", 4.0], "huscarl/uspecial": ["whiff_heavy", 2.0],
 	"monk/nspecial": ["whiff_light", -6.0], "monk/sspecial": ["whiff_heavy", 2.0], "monk/dspecial": ["whiff_light", -2.0], "monk/slide_kick": ["whiff_light", 0.0], "monk/dive": ["whiff_light", 0.0]}
@@ -244,7 +262,7 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
-const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood"}
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood", "celtic_champion": "steel"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
 	"iron": Color("ffb868")}
 const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step
@@ -526,7 +544,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				_play("footstool", -8.0, int(e.player), at)
 				_twinkle(int(e.player), at, PALE)
 			"counter":  # the hafts take the blow
-				_play("parry", 0.0, int(e.player), at)
+				var caught := _own(int(e.player), "steel_catch")  # or his blade
+				_play(caught if caught != "" else "parry", 0.0, int(e.player), at)
 				_twinkle(int(e.player), at, PALE)
 			"let_go":  # dropped from the hook, or stepped on
 				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
