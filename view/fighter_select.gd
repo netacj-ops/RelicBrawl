@@ -157,6 +157,7 @@ var _dragged := false
 var _t := 0  # frames since the screen opened
 static var _tex: Dictionary = {}  # art/ui/arena pieces by name; kept for the run (some 30 small files), as reading them again stopped the web's music
 static var _crisp: FontFile = null  # Cinzel with hard edges, kept too: the copy takes 40 ms
+var _dusk := ColorRect.new()  # the camp comes in by a plain fade, never moving
 var _at := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])  # the slot each chip is over: a place in _grid, RANDOM_SLOT, or -1 off the tiles
 var _free: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where a held chip is
 var _coins: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]  # where each chip is drawn now
@@ -257,6 +258,10 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_top.draw.connect(_draw_top)
 	add_child(_top)
 	add_child(_bursts)
+	_dusk.color = Color("05070c")
+	_dusk.size = StageView.SCREEN
+	_dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dusk)
 	tree_entered.connect(func() -> void: get_tree().root.add_child.call_deferred(CampSound.new(self)))  # it fades out after this screen
 	_refresh()
 
@@ -371,6 +376,7 @@ func _refresh() -> void:
 ## Every seat a tick on: the rest glide aside for one who comes and close up behind one who goes; a log comes in with him, or goes.
 func _seat() -> void:
 	_scene.size = _size()
+	_scene.many = 4 if _cpu.size() <= 4 else (6 if _cpu.size() <= 6 else 8)
 	for p in room:
 		var here: bool = p < _cpu.size()
 		if here:
@@ -439,14 +445,9 @@ func _is_down(p: int) -> bool:
 ## The light a tick on: every value eases from where it is.
 func _shine(ready: bool) -> void:
 	var over := {}  # the faces under a chip still in the hand
-	var middle := 0.0
-	var hands := 0
 	for p in _cpu.size():
 		if not _is_down(p):
 			over[_at[p]] = p
-			middle += _coins[p].x
-			hands += 1
-	_scene.look = clampf((middle / hands - 480.0) / 480.0, -1.0, 1.0) if hands > 0 else 0.0
 	for n in _warm.size():
 		var on: bool = n in over
 		_warm[n] += (float(on) - _warm[n]) * (0.4 if on else 0.09)
@@ -468,6 +469,7 @@ func _shine(ready: bool) -> void:
 		for side: float in [-30.0, 0.0, 30.0]:
 			_bursts.add("embers", SelectScene.HEARTH + Vector2(side, -30), SelectScene.FIRE)
 	_scene.tick()
+	_dusk.modulate.a = 1.0 - minf(_t / 14.0, 1.0)
 
 
 ## The select's piece `name`: the painted art/ui/painted/select_<name>.png when it exists and is safe, else the
@@ -1082,12 +1084,12 @@ func _show() -> void:
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
 			if not Seated.play(_previews[p], maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
-			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.74, 0.8, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
+			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.88, 0.86, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			var lit := _previews[p].body.material as ShaderMaterial
 			lit.set_shader_parameter("rim_dir", Vector2(0.9 if _place[p] < 480.0 else -0.9, -0.3))  # the fire is between them
-			lit.set_shader_parameter("moon", Color(0.60, 0.78, 1.0, 0.55))
+			lit.set_shader_parameter("moon", Color(0.60, 0.78, 1.0, 0.42))
 			lit.set_shader_parameter("shade", 0.22)
-			lit.set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.5 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
+			lit.set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.9 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
 	_say_names()
 	_canvas.queue_redraw()
 	_faces.queue_redraw()

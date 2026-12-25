@@ -90,14 +90,14 @@ void fragment() {
 			float away = clamp(0.5 - 0.5 * side, 0.0, 1.0);
 			if (moon.a > 0.0) {
 				away = floor(away * 4.0 + 0.5) / 4.0;
-				col *= mix(vec3(1.12, 1.0, 0.84), moon.rgb, away);
+				col *= mix(vec3(1.32, 1.08, 0.80), moon.rgb, away);
 			}
 			col *= 1.0 - shade * away;
 		}
 		vec2 step1 = vec2(d.x > 0.38 ? 1.0 : (d.x < -0.38 ? -1.0 : 0.0), d.y > 0.38 ? 1.0 : (d.y < -0.38 ? -1.0 : 0.0));
 		if (moon.a > 0.0) {
 			float high = 1.0 - step(0.5, texture(TEXTURE, tc + vec2(d.x > 0.0 ? -1.0 : 1.0, -1.0) * thick * px).a);
-			col = mix(col, moon.rgb * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), moon.a * high);
+			col = mix(col, moon.rgb * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), moon.a * high * (1.0 - smoothstep(-60.0, -20.0, lp.y)));  // head and shoulders
 		}
 		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
 		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half

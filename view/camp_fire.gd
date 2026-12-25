@@ -5,8 +5,8 @@ extends Node2D
 ## at heart, throws more sparks and lights farther (fire()). It answers: whoosh() when somebody joins (the flames duck, shoot up, a
 ## wave of light runs out), puff() for a chip put down, in the player's colour for a moment, gust() for a pointer passing fast.
 ## Back to front: light on the ground, the pit, the wide slow flames, the main ones, tongues, the stones before them, sparks,
-## smoke, shimmer. The flames stay in the gap between the two inner fighters. All of it eases and may be started again any time.
-## It breathes, slowly (breath()), and everything it lights with it. Reduced motion: a still flame that hardly swells. A slow PC: no smoke, no shimmer, fewer sparks.
+## smoke. The flames stay in the gap between the two inner fighters. All of it eases and may be started again any time.
+## It breathes, slowly (breath()), and everything it lights with it. Reduced motion: a still flame that hardly swells. A slow PC: no smoke, fewer sparks.
 
 const ROOM := Vector2(176, 264)  # the flames', px
 const DOTS := Vector2(117, 176)  # and how many dots that is
@@ -45,16 +45,6 @@ void fragment() {
 	c.rgb = mix(c.rgb, COLOR.rgb * (0.5 + 0.5 * c.r), tint * (level < 3 ? 0.9 : 0.4));
 	COLOR = f > 0.0 && up > 0.09 * d * d ? c : vec4(0.0);
 }"""
-## The air over it wavers.
-const SHIMMER := """shader_type canvas_item;
-uniform sampler2D screen : hint_screen_texture, filter_nearest;
-uniform float t = 0.0;
-uniform float much = 0.0;
-void fragment() {
-	float edge = smoothstep(0.0, 0.3, UV.x) * smoothstep(1.0, 0.7, UV.x) * smoothstep(0.0, 0.5, UV.y) * smoothstep(1.0, 0.85, UV.y);
-	float x = sin(UV.y * 34.0 + t * 5.0) + 0.6 * sin(UV.y * 71.0 + t * 8.3);
-	COLOR = vec4(textureLod(screen, SCREEN_UV + vec2(x * 0.0011 * much * edge, 0.0), 0.0).rgb, edge > 0.01 ? 1.0 : 0.0);
-}"""
 
 var pit: Texture2D
 var want := 0.3
@@ -75,7 +65,6 @@ var _flames := Node2D.new()
 var _front := Node2D.new()
 var _light := Node2D.new()
 var _smoke := Node2D.new()
-var _shimmer: ColorRect = null
 
 
 func _init(picture: Texture2D) -> void:
@@ -96,14 +85,6 @@ func _init(picture: Texture2D) -> void:
 	_front.draw.connect(_draw_pit.bind(_front, true))
 	_light.draw.connect(_draw_light)
 	_smoke.draw.connect(_draw_smoke)
-	if not _calm and not DrawSize.low:
-		_shimmer = ColorRect.new()
-		_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var air := ShaderMaterial.new()
-		air.shader = Transition.shader(SHIMMER)
-		_shimmer.material = air
-		_shimmer.size = Vector2(150, 150)
-		add_child(_shimmer)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	for n: Node2D in [_bed, _flames, _front, _light, _smoke]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -159,12 +140,6 @@ func tick() -> void:
 	_bend += _bend_by
 	for n: Node2D in [ground, _bed, _flames, _front, _light, _smoke]:
 		n.queue_redraw()
-	if _shimmer != null:
-		var hot: float = clampf((fire() - 0.45) * 1.6, 0.0, 1.0)
-		_shimmer.visible = hot > 0.0
-		_shimmer.position = Vector2(-75, -COALS - _high() - 90.0)
-		(_shimmer.material as ShaderMaterial).set_shader_parameter("much", hot)
-		(_shimmer.material as ShaderMaterial).set_shader_parameter("t", fmod(_t / 60.0, 600.0))
 
 
 ## How high the flames stand, px.
@@ -175,7 +150,7 @@ func _high() -> float:
 func _draw_ground() -> void:
 	var f := maxf(fire() - 0.15, 0.0)  # a low fire's is in the picture
 	var ink := MenuFx.EMBER.lerp(tint, 0.45 * _tinted)
-	MenuFx.glow(ground, Vector2(0, -8), Vector2(560 + 420 * f, 120 + 60 * f), ink, 0.32 * f)
+	MenuFx.glow(ground, Vector2(0, -8), Vector2(560 + 420 * f, 120 + 60 * f), ink, 0.45 * f)
 	var age: float = (_t - _whooshed - DUCK) / 26.0
 	if age > 0.0 and age < 1.0 and not _calm:  # the wave of hot light
 		var u: float = 1.0 - pow(1.0 - age, 2.0)
