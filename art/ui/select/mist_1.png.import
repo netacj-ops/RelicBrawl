@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c12p6ed471erg"
-path="res://.godot/imported/slot_hero_of_rome.png-b818dfed051427aa49484d2e91699fcc.ctex"
+uid="uid://dfu147g7bt38y"
+path="res://.godot/imported/mist_1.png-46afbdbc768d0546a2f3681758fd8243.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/arena/slot_hero_of_rome.png"
-dest_files=["res://.godot/imported/slot_hero_of_rome.png-b818dfed051427aa49484d2e91699fcc.ctex"]
+source_file="res://art/ui/select/mist_1.png"
+dest_files=["res://.godot/imported/mist_1.png-46afbdbc768d0546a2f3681758fd8243.ctex"]
 
 [params]
 

@@ -1,0 +1,93 @@
+"""The fighter select's pictures from the drawn parts -> art/ui/select/<name>.png (view/select_scene.gd, view/fighter_select.gd).
+Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts>
+Everything is brought down once, here, to the dots it is shown with, and the place takes the main menu's red evening:
+nothing is scaled softly or coloured in the game.
+"""
+import pathlib, sys
+import numpy as np
+from PIL import Image, ImageDraw
+OUT = pathlib.Path(__file__).resolve().parents[3] / "art/ui/select"
+rng = np.random.default_rng(7)
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+
+def save(a, name):
+    Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(OUT / f"{name}.png", optimize=True)
+
+
+def rgba(rgb, alpha):
+    return np.dstack([rgb, alpha * 255.0])
+
+
+RAMP = np.array([[9, 6, 9], [32, 19, 23], [66, 39, 41], [112, 67, 62], [156, 110, 102.0]])  # the main menu's: near-black wine to grey-rose
+
+
+def grade(a, gain, top=1.0):  # a picture's light alone, in the menu's colours; `top` holds its brightest down
+    lum = np.clip((a[..., :3] @ [0.3, 0.55, 0.15]) / 255.0 * gain, 0, 1) * top * 4
+    a[..., :3] = np.dstack([np.interp(lum, range(5), RAMP[:, c]) for c in range(3)])
+    return a
+
+
+def sky(im):  # its clouds over the menu's evening: dark wine, a dull red glow where the host stands (y 226 of 540)
+    a = small(im, 480, 150)[..., :3]; lum = a.mean(-1); tex = np.clip(lum / np.maximum(lum.mean(1, keepdims=True), 4), 0.7, 1.35)
+    ys = np.arange(270); keys = [(0, 15, 9, 13), (45, 36, 21, 26), (80, 70, 36, 38), (112, 146, 68, 55), (135, 112, 60, 54), (270, 60, 36, 38)]
+    col = np.stack([np.interp(ys, [k[0] for k in keys], [k[c] for k in keys]) for c in (1, 2, 3)], -1)[:, None].repeat(480, 1)
+    col[:150] *= tex[..., None]; x = np.abs(np.linspace(-1, 1, 480)); col *= (1 - 0.45 * x ** 2.5)[None, :, None]
+    return np.floor(col / 4.0 + np.tile(BAYER, (68, 120))[:270, :480, None]) * 4.0
+
+
+def banner():  # a torn one, its cloth alone
+    cloth = Image.new("L", (30, 22), 0); d = ImageDraw.Draw(cloth)
+    d.polygon([(0, 1), (29, 4), (20, 8), (27, 12), (17, 14), (22, 19), (0, 16)], fill=255); c = np.asarray(cloth) / 255.0
+    save(rgba(np.ones((22, 30, 3)) * np.array([66, 28, 32.0]) * (1.0 + 0.28 * np.sin(np.arange(30) * 0.55)[None, :, None]), c), "banner")
+
+
+def light():  # white, its shape in the alpha: a soft disc and a thin ring, half a level of noise against bands
+    y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 62.0
+    disc = np.clip(1 - r, 0, 1) ** 2 * (1 + 0.6 * np.clip(1 - r, 0, 1)) / 1.6
+    ring = np.exp(-((r - 0.84) / 0.05) ** 2) * (r < 1)
+    a = np.concatenate([disc, ring], 1); a = np.floor(a * 255 + rng.random(a.shape) * (a > 0.002)) / 255
+    save(rgba(np.full((128, 256, 3), 255.0), a), "light")
+
+
+def faces(folder):  # once down to the size they are shown at: a hard outline, soft only where the chest goes out
+    for f in sorted(pathlib.Path(folder).glob("face_*.png")):
+        if f.stem == "face_gladiator_new": continue  # until the new man can be played
+        im = Image.open(f).convert("RGBa").resize((84, 97), Image.BOX).convert("RGBA"); a = np.asarray(im).astype(float).copy()
+        hard = (a[..., 3] > 127) * 255.0; k = np.clip((np.arange(97) - 74) / 4, 0, 1)[:, None]
+        inside = hard * np.minimum(1, a[..., 3].max(1) / 255.0)[:, None]  # a row's own fading, its outline hard
+        a[..., 3] = hard * (1 - k) + np.minimum(inside + (a[..., 3] > 40) * a[..., 3] * (inside == 0), 255) * k
+        save(a, f.stem)
+
+
+def small(im, w, h, hard=True):  # averaged down, its outline hard
+    a = np.asarray(im.convert("RGBa").resize((w, h), Image.BOX).convert("RGBA")).astype(float).copy()
+    if hard: a[..., 3] = (a[..., 3] > 127) * 255
+    return a
+
+
+def drawn(folder):
+    f = pathlib.Path(folder); pic = lambda n: Image.open(f / f"{n}.png").convert("RGBA")
+    save(sky(pic("sky")), "sky")
+    for n in ["army", "army_spears", "army_heads"]:  # a spear is thinner than a dot: any dot it touches well is its own
+        a = pic(n); a = a.crop((0, a.getbbox()[1], a.width, a.getbbox()[3])); h = round(a.height * 430 / a.width)
+        m = np.asarray(a.getchannel("A").resize((430, h), Image.BOX)) > 60; m = np.concatenate([m, m[:, ::-1][:, :70]], 1)
+        save(rgba(np.ones((h, 500, 3)) * np.array([[34, 19, 26.0], [48, 27, 32.0]][n == "army_spears"]), m), n)
+    for n, gain, top in [("hill", 1.9, 0.5), ("rocks", 1.7, 0.4)]:
+        a = pic(n); a = a.crop((0, a.getbbox()[1], a.width, a.height)); save(grade(small(a, 500, round(a.height * 500 / a.width)), gain, top), n)
+    a = small(pic("bowl").crop((437, 217, 936, 563)), 40, 28); a[..., :3] *= [0.98, 0.86, 0.82]; save(a, "bowl")
+    for n, h in [("mist_1", 64), ("mist_2", 72), ("mist_3", 60)]:  # the bank twice, half a round apart: no gap where it joins itself
+        a = small(pic(n), 640, h, False); b = np.roll(a[:, ::-1], 320, 1); u = np.maximum(a[..., 3:], b[..., 3:])
+        rgb = (a[..., :3] * a[..., 3:] + b[..., :3] * b[..., 3:]) / np.maximum(a[..., 3:] + b[..., 3:], 1)
+        save(np.dstack([rgb.mean(-1, keepdims=True) / 175.0 * np.array([142, 102, 98.0]), u]), n)
+    cells = []
+    for n, box in [("coin", (28, 24, 1012, 755))] + [(f"coin_turn_{k}", None) for k in range(1, 7)]:
+        a = pic(n); a = a.crop(box or a.getbbox()); w = 26 if n in ["coin", "coin_turn_6"] else round(a.width * 26 / 361)
+        a = small(a, w, min(26, round(a.height * w / a.width))); a[..., :3] = np.clip((a[..., :3] - 20) * 1.55 + 14, 0, 250)
+        o = np.zeros((26, 26, 4)); y, x = (26 - a.shape[0]) // 2, (26 - w) // 2; o[y:y + a.shape[0], x:x + w] = a; cells.append(o)
+    save(np.concatenate(cells, 1), "coin")
+    save(np.concatenate([small(pic(n), 62, 86) for n in ["hand_hold", "hand_let_go", "hand_hold_thumb"]], 1), "hand")
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+faces(sys.argv[1]); drawn(sys.argv[1]); banner(); light()

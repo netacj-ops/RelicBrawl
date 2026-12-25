@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2ufay72ckw1t"
-path="res://.godot/imported/slot_off_hero_of_rome.png-1c6e0c9318175f488588b5677f99c5de.ctex"
+uid="uid://bm2k500al3jqm"
+path="res://.godot/imported/sky.png-960cbbacafff266dc413142fd13d420a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/arena/slot_off_hero_of_rome.png"
-dest_files=["res://.godot/imported/slot_off_hero_of_rome.png-1c6e0c9318175f488588b5677f99c5de.ctex"]
+source_file="res://art/ui/select/sky.png"
+dest_files=["res://.godot/imported/sky.png-960cbbacafff266dc413142fd13d420a.ctex"]
 
 [params]
 

@@ -397,7 +397,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			named.append(id)
 	assert_eq(named.size(), 20)
 	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "celtic_champion", "shinobi", "jaguar", "medjay", "chief", "monk"] as Array[String], "the ten in the game")
-	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "hero_of_rome"]:
+	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "legionary"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:
 		var id: String = screen._grid[n]
@@ -405,11 +405,10 @@ func test_the_roster_shows_the_new_cast() -> void:
 			continue
 		var playable: bool = id in Sim.fighter_list()
 		assert_eq(screen._id_at(n) >= 0, playable, "%s can be picked only if he is in the game" % id)
-		var art: Texture2D = screen._tex.get("slot_" + id)
+		var art: Texture2D = screen._tex.get("face_" + id)
 		assert_not_null(art, "%s has a bust" % id)
 		if art != null:
-			assert_eq(art.get_size(), Vector2(FighterSelect.FACE, FighterSelect.FACE), id)
-			assert_false("slot_off_" in art.resource_path, "%s is in colour, not the grey stone relief" % id)
+			assert_eq(art.get_size(), FighterSelect.FACE, id)
 		if not playable:
 			screen.hold(0, screen._slot(n).get_center())
 			screen._refused[0] = -99
@@ -422,48 +421,32 @@ func test_the_roster_shows_the_new_cast() -> void:
 		var shown: String = FighterSelect.shown(id).to_upper()
 		for ch in shown:
 			assert_true(ch in FighterSelect.PIXELS, "%s: the pixel face has '%s'" % [shown, ch])
-		if n % FighterSelect.COLS > 0:  # names are centred a SLOT apart: a long one may lean into its neighbour's free space
-			var both: int = shown.length() * 6 + FighterSelect.shown(screen._grid[n - 1]).length() * 6 - 2
-			assert_gte(FighterSelect.SLOT.x - both / 2.0, 4.0, "%s is clear of the name before it" % shown)
-		assert_lte(screen._head.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 128.0, "%s fits a seat's plaque and the versus one, clear of the coin" % shown)
+		assert_lte(screen._head.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 128.0, "%s fits the versus screen's plaque, clear of the coin" % shown)
 		assert_lte(shown.length() * 6 - 1, int(92 - 13 - 6), "%s fits a plaque with eight seats" % shown)
 
 
-## The real words drawn: "SOON" stands in for the name under a chip held over a fighter not in the game yet, only there.
-class Spelled extends FighterSelect:
-	var spelled := PackedStringArray()
-	func _pixels(_on: CanvasItem, _at: Vector2, text: String, _ink: Color, _under: Color) -> void:
-		spelled.append(text)
-
-
-func test_soon_shows_under_a_chip_on_an_unfinished_fighter() -> void:
-	var s := Spelled.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
-	add_child_autofree(s)
-	s.set_physics_process(false)
+## "SOON" stands under the name of a fighter not in the game yet, in his seat while a chip is held over him, and nobody else does.
+func test_soon_shows_for_a_chip_on_an_unfinished_fighter() -> void:
 	for on: bool in [false, true]:
-		s.hold(0, s._slot(s._grid.find("hussar") if on else 0).get_center())
-		s.spelled.clear()
-		s._canvas.queue_redraw()
-		await wait_process_frames(2)
-		assert_eq("SOON" in s.spelled, on)
-		assert_eq("HUSSAR" in s.spelled, not on)
-		assert_true("WARCHIEF" in s.spelled, "he is in the game: his name")
+		screen.hold(0, screen._slot(screen._grid.find("hussar") if on else 0).get_center())
+		screen._show()
+		assert_eq(screen._soon(0), "SOON" if on else "")
+		assert_eq(screen._names[0].text, "HUSSAR" if on else "GLADIATOR")
+		assert_eq(screen._previews[0] == null, on, "nobody stands there for him")
 
 
 ## The Warchief is in the game: a chip over him shows his name and picks him, a CPU can be given him, and Random can be him.
 func test_the_warchief_can_be_picked_and_drawn() -> void:
 	var seen := {}
 	for k in 60:
-		var s := Spelled.new(PackedStringArray(["gladiator", FighterSelect.RANDOM, "gladiator", "gladiator"]), func() -> Array[bool]: return [false, true] as Array[bool])
+		var s := FighterSelect.new(PackedStringArray(["gladiator", FighterSelect.RANDOM, "gladiator", "gladiator"]), func() -> Array[bool]: return [false, true] as Array[bool])
 		add_child_autofree(s)
 		s.set_physics_process(false)
 		s.hold(0, s._slot(s._grid.find("chief")).get_center())
 		if k == 0:
-			s.spelled.clear()
-			s._canvas.queue_redraw()
-			await wait_process_frames(2)
-			assert_true("WARCHIEF" in s.spelled)
-			assert_false("SOON" in s.spelled)
+			s._show()
+			assert_eq(s._names[0].text, "WARCHIEF")
+			assert_eq(s._soon(0), "")
 		watch_signals(s)
 		assert_true(s.drop(0))
 		s.confirm()
@@ -487,18 +470,18 @@ func _tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func test_the_roster_floats_in_the_sky_and_the_seats_stand_on_the_causeway() -> void:
+func test_the_roster_and_the_seats_keep_clear_of_each_other() -> void:
 	for n in FighterSelect.RANDOM_SLOT + 1:
 		assert_eq(FighterSelect.WALL.encloses(screen._slot(n)), true, "slot %d is inside the roster's band" % n)
-		assert_lt(screen._slot(n).end.y, 210.0, "and over the fighters' heads")
-	assert_eq(FighterSelect.FEET_Y, float(StageView.info(FighterSelect.STAGE).geometry.main[1]) * 2.0, "the fighters stand on the stage's own floor")
+		assert_false(screen._slot(n).intersects(FighterSelect.BANNER.grow_individual(0, -6, 0, 0)), "clear of READY TO FIGHT")
+	assert_lte(FighterSelect.BANNER.end.y, FighterSelect.SEAT_Y, "and that of the seats")
 	for slots in [4, 8]:
 		screen.slots = slots
 		for p in slots:
 			assert_between(screen._card(p).position.x, 0.0, 960.0 - FighterSelect.SEAT_W[slots], "seat %d is on the screen" % p)
 			assert_eq(absf(screen._plaque(p).get_center().x - screen._feet(p).x) < 1.0, true, "its plaque is under its fighter")
-			assert_lt(screen._plaque(p).end.y + 14, 521.0, "its READY line clears the hints")
-		assert_lt(screen._plaque(0).end.x, screen._chip(1).position.x, "a plaque clears the next seat's seal")
+			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the hints")
+		assert_lt(screen._plaque(0).end.x, screen._chip(1).position.x, "a name clears the next seat's P2")
 
 
 func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
@@ -510,8 +493,8 @@ func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
 			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: a coin's width apart" % n)
 	for p in 4:
 		screen.cursor[p] = screen._ids.find("gladiator")
-	assert_gte(screen._coin_at(0).x - 9.5, screen._slot(0).position.x, "four stay inside their fighter's slot")
-	assert_lte(screen._coin_at(3).x + 9.5, screen._slot(0).end.x + 1.0)
+	assert_gte(screen._coin_at(0).x - FighterSelect.COIN / 2.0, screen._slot(0).position.x, "four stay inside their fighter's slot")
+	assert_lte(screen._coin_at(3).x + FighterSelect.COIN / 2.0, screen._slot(0).end.x + 1.0)
 
 
 func test_the_field_snaps_on_when_a_chip_drops() -> void:
@@ -663,3 +646,108 @@ func test_a_pad_in_seat_2_steers_the_one_seat_select() -> void:
 	assert_false(InputFrame.held(screen._device(0), InputFrame.ATTACK), "with more seats it stays player 2's")
 	InputReader.taps.clear()
 	InputReader.seats[1] = -1
+
+
+func _mouse(at: Vector2, pressed: bool) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	click.position = at
+	screen._input(click)
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	_mouse(from, true)
+	for k in 3:
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.position = from.lerp(to, (k + 1) / 3.0)
+		screen._input(motion)
+	_mouse(to, false)
+
+
+func _face(id: String) -> Vector2:
+	return screen._slot(screen._grid.find(id)).get_center()
+
+
+## A finger comes as the mouse (Godot's own emulation): it puts a chip down with a tap and drags it, a CPU's too.
+func test_a_chip_is_tapped_down_and_dragged() -> void:
+	_mouse(_face("chief"), true)
+	_mouse(_face("chief"), false)
+	assert_true(screen.picked[0], "a tap picks")
+	assert_eq(screen._ids[screen.cursor[0]], "chief")
+	_drag(_face("chief"), _face("monk"))
+	assert_true(screen.picked[0])
+	assert_eq(screen._ids[screen.cursor[0]], "monk", "dragged on to the Shaolin")
+	_drag(_face("monk"), _face("hussar"))
+	assert_false(screen.picked[0], "let go over one not in the game yet: it stays in the hand")
+	_mouse(_face("ronin"), true)
+	_mouse(_face("ronin"), false)
+	assert_eq(screen._ids[screen.cursor[0]], "ronin")
+	screen._coins[2] = screen._coin_at(2)
+	_drag(screen._coins[2], _face("knight"))
+	assert_eq(screen._ids[screen.cursor[2]], "knight", "a CPU's chip too")
+	assert_eq(screen._mouse_cpu, -1, "and it is let go")
+	assert_eq(screen._ids[screen.cursor[0]], "ronin", "his own stayed")
+
+
+## A chip falls, lands once with its ring, and can be lifted before it lands; the pick never waits for it.
+func test_a_chip_has_weight_and_can_be_lifted_in_the_air() -> void:
+	screen._t = 100
+	for k in 30:
+		screen._weigh(0)
+	assert_almost_eq(screen._high[0], FighterSelect.HIGH, 0.1, "in the hand it hangs over the faces")
+	_tap(0, ATTACK)
+	assert_true(screen.picked[0], "picked on the press")
+	screen._weigh(0)
+	screen._weigh(0)
+	assert_between(screen._high[0], 0.1, FighterSelect.HIGH - 1.0, "still falling")
+	_tap(0, SPECIAL)
+	assert_false(screen.picked[0], "lifted in the air")
+	screen._weigh(0)
+	assert_eq(screen._bursts.live.filter(func(b: Dictionary) -> bool: return b.what == "land").size(), 0, "it never landed")
+	_tap(0, ATTACK)
+	for k in 40:
+		screen._weigh(0)
+	assert_eq([screen._high[0], screen._bursts.live.filter(func(b: Dictionary) -> bool: return b.what == "land").size()], [0.0, 1], "down, with one ring for all its bouncing")
+
+
+func test_four_players_choose_in_the_same_frame() -> void:
+	cpu = [false, false, false, false]
+	screen._refresh()
+	for p in 4:
+		for k in p:
+			_tap(p, InputFrame.pack(0, 127, 0))
+	for p in 4:
+		if screen._id_at(screen._at[p]) >= 0:
+			screen.feed(p, ATTACK)
+	assert_eq(range(4).map(func(p: int) -> bool: return screen.picked[p]), [true, true, true, false], "the Spartan is not in the game yet")
+	screen.feed(3, N)
+	_tap(3, InputFrame.pack(0, 127, 0))
+	_tap(3, ATTACK)
+	assert_true(screen.all_ready())
+	for k in 3:
+		screen._shine(true)
+	assert_gt(screen._scene.raised, 0.0, "the host lifts its spears")
+
+
+func test_a_click_on_his_fighter_steps_his_colour_and_back_goes_back() -> void:
+	watch_signals(screen)
+	_tap(0, ATTACK)
+	var was: int = FighterSelect.alts[0]
+	_mouse(screen._feet(0) - Vector2(0, 60), true)
+	assert_ne(FighterSelect.alts[0], was)
+	assert_true(screen.picked[0])
+	_mouse(FighterSelect.BACK.get_center(), true)
+	assert_signal_emitted(screen, "back")
+	FighterSelect.alts.fill(-1)
+
+
+## A better picture takes its place by its file's name: whatever its size, a strip keeps its number of drawings.
+func test_the_scenes_pictures_are_there() -> void:
+	for name: String in SelectScene.PARTS:
+		assert_not_null(FighterSelect._tex.get(name), name)
+	for name: String in SelectScene.CELLS:
+		var t: Texture2D = FighterSelect._tex.get(name)
+		if t != null:
+			assert_eq(t.get_width() % int(SelectScene.CELLS[name]), 0, "%s: %d even cells" % [name, SelectScene.CELLS[name]])

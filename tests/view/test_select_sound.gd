@@ -191,7 +191,7 @@ func test_four_chips_dock_in_one_row() -> void:
 	var r: Rect2 = screen._tile(0)
 	for p in 4:
 		var at: Vector2 = screen._coin_at(p)
-		assert_eq(at.y, r.position.y + 31)
+		assert_eq(at.y, r.position.y + FighterSelect.DOCK_Y)
 		assert_lt(at.x + 6.0, r.end.x, "inside the tile")
 
 

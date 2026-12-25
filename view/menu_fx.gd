@@ -1,0 +1,158 @@
+class_name MenuFx
+## Layered effects for a menu, as the fights have them (the owner, 2026-12-25: "In the menus multi layer fx like the game"):
+## Drift, the small things in the air at one depth of three, and Bursts, what an action knocks loose, each made of several
+## parts at once: a drawn sheet of the fights' dust, specks, a ring and a glow. Small, soft and in the colour given. A screen
+## puts a Drift at each depth it wants, one Bursts over its choices, and calls add(). First used by view/fighter_select.gd.
+## With reduced motion the air stands empty and a burst is its glow alone; on a slow PC (DrawSize.low) there are fewer specks.
+
+const LIGHT: Texture2D = preload("res://art/ui/select/light.png")  # a soft disc, a thin ring, 128 px each
+const EMBER := Color(1.0, 0.56, 0.22)
+const PALE := Color(1.0, 0.9, 0.62)
+## The fights' ground dust (art/fx/dyn/fx.json): [picture, cell, drawings, the ground point in a cell]; white, two takes under each other.
+const SHEETS := {
+	"soft": [preload("res://art/fx/dyn/gnd_soft_land.png"), Vector2(49, 23), 19, Vector2(29, 22)],
+	"powder": [preload("res://art/fx/dyn/gnd_powder_land.png"), Vector2(60, 35), 23, Vector2(29, 34)],
+	"grit": [preload("res://art/fx/dyn/gnd_grit_land.png"), Vector2(66, 12), 13, Vector2(29, 11)]}
+const DUST := Color(0.78, 0.68, 0.64)
+## An action's parts. dust: [sheet, size, alpha, ticks it waits]. specks: [how many, px a tick to the sides, up at least, up at
+## most, what pulls them down, ticks they live]. ring, glow: [px across, ticks, strength].
+const PARTS := {
+	"lift": {"dust": [["soft", 1.0, 0.5, 0]], "specks": [5, 0.9, 0.6, 1.8, 0.05, 20], "glow": [84, 14, 0.45]},
+	"land": {"dust": [["powder", 1.0, 0.55, 2], ["grit", 1.0, 0.9, 0]], "specks": [10, 2.4, 0.8, 3.0, 0.13, 24], "ring": [104, 22, 0.7], "glow": [136, 20, 0.55]},
+	"colour": {"specks": [12, 1.6, 0.8, 2.6, 0.02, 34], "glow": [190, 20, 0.35]},
+	"join": {"dust": [["powder", 2.0, 0.5, 0], ["soft", 2.0, 0.5, 5]], "specks": [16, 1.8, 1.0, 3.4, 0.03, 40], "glow": [230, 26, 0.4]},
+	"embers": {"specks": [12, 0.8, 1.2, 3.2, -0.01, 48], "glow": [120, 22, 0.4]}}
+
+
+static func additive() -> CanvasItemMaterial:
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return m
+
+
+## A soft light (`ring`: a thin ring) of this size about `at`, on an additive node.
+static func glow(on: CanvasItem, at: Vector2, size: Vector2, ink: Color, much: float, ring := false) -> void:
+	if much > 0.004:
+		on.draw_texture_rect_region(LIGHT, Rect2(at - size / 2.0, size), Rect2(128 if ring else 0, 0, 128, 128), Color(ink, minf(much, 1.0)))
+
+
+## A speck on the pictures' 2 px grid.
+static func speck(on: CanvasItem, at: Vector2, ink: Color) -> void:
+	on.draw_rect(Rect2((at / 2.0).round() * 2.0, Vector2(2, 2)), ink)
+
+
+## What hangs in the air at one depth: ASH far behind, small, pale and slow; EMBERS rising in the middle; a few large soft
+## SPARKS near the eye, before everything. They lean against `look` (-1 to 1, where the hand is), the nearer the more.
+class Drift:
+	extends Node2D
+
+	enum Depth { ASH, EMBERS, SPARKS }
+	const MANY: Array[int] = [44, 20, 7]
+	const LEAN: Array[float] = [5.0, 16.0, 42.0]
+	const LIFE: Array[float] = [900.0, 420.0, 520.0]  # ticks one takes through the room
+	const WIND: Array[float] = [-0.12, 0.2, 0.42]
+	const WIDE := 1040.0
+	var depth: int
+	var look := 0.0
+	var ink := EMBER
+	var strength := 1.0
+	var room := Rect2(0, 0, 960, 540)  # they fade over its last 50 px at the head and the foot
+	var _t := 0
+	var _lean := 0.0
+
+	func _init(which: Depth) -> void:
+		depth = which
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if depth != Depth.ASH:
+			material = MenuFx.additive()
+
+	func _physics_process(_delta: float) -> void:
+		_t += 1
+		_lean += (look - _lean) * 0.05
+		queue_redraw()
+
+	func _draw() -> void:
+		if Transition.reduced:
+			return
+		for k in MANY[depth] / (2 if DrawSize.low else 1):
+			var a := fposmod(k * 0.618034, 1.0)  # each its own, the same every time
+			var b := fposmod(k * 0.754878 + 0.31, 1.0)
+			var c := fposmod(k * 0.569840 + 0.73, 1.0)
+			var u := fposmod(_t / (LIFE[depth] * (0.7 + 0.6 * b)) + c, 1.0)
+			var x: float = a * WIDE + sin(_t * (0.008 + 0.012 * c) + k) * (10.0 + 16.0 * b) + _t * WIND[depth] - _lean * LEAN[depth] * (0.7 + 0.6 * b)
+			var y: float = room.position.y + room.size.y * (u if depth == Depth.ASH else 1.0 - u)
+			var at := Vector2(fposmod(x, WIDE) - 40.0, y)
+			var seen: float = strength * clampf(minf(y - room.position.y, room.end.y - y) / 50.0, 0.0, 1.0)
+			match depth:
+				Depth.ASH:
+					MenuFx.speck(self, at, Color(0.85, 0.72, 0.68, seen * (0.14 + 0.2 * b)))
+				Depth.EMBERS:
+					MenuFx.speck(self, at, Color(ink.lerp(PALE, c * 0.6), seen * (0.45 + 0.3 * sin(_t * 0.09 + k * 2.0))))
+				Depth.SPARKS:
+					var size: float = 12.0 + 16.0 * b
+					MenuFx.glow(self, at, Vector2(size, size), ink.lerp(PALE, c * 0.5), seen * (0.26 + 0.1 * sin(_t * 0.05 + k)))
+					MenuFx.glow(self, at, Vector2(5, 5), PALE, seen * 0.5)
+
+
+## What the actions knock loose. add() starts one of PARTS; all of it runs by itself and never holds anything up.
+class Bursts:
+	extends Node2D
+
+	const LIMIT := 12  # at once: the oldest goes
+	const LAST := 60  # ticks the longest takes
+	var live: Array[Dictionary] = []
+	var _t := 0
+	var _light := Node2D.new()
+
+	func _init() -> void:
+		_light.material = MenuFx.additive()
+		_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_light.draw.connect(_draw_light)
+		add_child(_light)
+
+	func add(what: String, at: Vector2, ink: Color) -> void:
+		var specks := []
+		var s: Array = PARTS[what].specks
+		if not Transition.reduced:
+			for k in int(s[0]) / (2 if DrawSize.low else 1):
+				specks.append([Vector2(randf_range(-s[1], s[1]), -randf_range(s[2], s[3])), randf_range(0.6, 1.0), ink.lerp(PALE, randf_range(0.2, 0.8))])
+		live.append({"what": what, "at": at, "ink": Color(ink, 1.0), "from": _t, "specks": specks, "take": randi() % 2})
+		if live.size() > LIMIT:
+			live.pop_front()
+
+	func _physics_process(_delta: float) -> void:
+		_t += 1
+		live = live.filter(func(b: Dictionary) -> bool: return _t - int(b.from) < LAST)
+		queue_redraw()
+		_light.queue_redraw()
+
+	func _draw() -> void:
+		if Transition.reduced:
+			return
+		for b in live:
+			for d: Array in PARTS[b.what].get("dust", []):
+				var sheet: Array = SHEETS[d[0]]
+				var k: int = (_t - int(b.from) - int(d[3])) / 2
+				if k < 0 or k >= int(sheet[2]):
+					continue
+				var cell: Vector2 = sheet[1]
+				var size: float = d[1]
+				draw_texture_rect_region(sheet[0], Rect2(b.at - sheet[3] * size + Vector2(0, 8.0 * size), cell * size), Rect2(Vector2(k, b.take) * cell, cell),
+						Color(DUST.lerp(b.ink, 0.3), d[2]))
+
+	func _draw_light() -> void:
+		for b in live:
+			var parts: Dictionary = PARTS[b.what]
+			var age: float = _t - int(b.from)
+			var g: Array = parts.glow
+			if age < g[1]:
+				var u: float = age / g[1]
+				MenuFx.glow(_light, b.at, Vector2(1.0, 0.8) * float(g[0]) * (0.8 + 0.3 * u), b.ink, g[2] * (1.0 - u) * minf(1.0, (age + 1.0) / 3.0))
+			if parts.has("ring") and age < parts.ring[1] and not Transition.reduced:
+				var u: float = 1.0 - pow(1.0 - age / parts.ring[1], 3.0)
+				MenuFx.glow(_light, b.at, Vector2(1.0, 0.62) * lerpf(24.0, parts.ring[0], u), b.ink, parts.ring[2] * (1.0 - u), true)
+			var s: Array = parts.specks
+			for p: Array in b.specks:
+				var life: float = s[5] * p[1]
+				if age < life:
+					MenuFx.speck(_light, b.at + p[0] * age * (1.0 - 0.3 * age / life) + Vector2(0, s[4] * age * age), Color(p[2], 1.0 - pow(age / life, 2.0)))
