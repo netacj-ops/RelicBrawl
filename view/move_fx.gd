@@ -106,10 +106,15 @@ func follow(fighters: Array) -> void:
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
 					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
 						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))}
-					if r.has("hand"):  # the Jaguar's chain: from where it holds to his fist, cut to that length
+					if r.has("hand"):  # the Jaguar's chain: from where it holds, a ledge or the one he caught, to his fist, cut to that length
+						if r.has("held") and f.partner == 0:
+							continue
 						var hook := Vector2(f.hook_x, f.hook_y) / Fighter.SUB
+						if r.has("held"):
+							hook = Vector2(fighters[f.partner - 1].x, fighters[f.partner - 1].y) / Fighter.SUB + _spot(r.held, 0, f.facing)
 						var way: Vector2 = hook - Vector2(f.x, f.y) / Fighter.SUB - _hand(r.hand, f.state_frame, f.facing)
-						b.merge({at = hook, turn = rad_to_deg(atan2(way.y, way.x * f.facing)), reach = way.length()}, true)
+						b.merge({at = hook, turn = rad_to_deg(atan2(way.y, way.x * f.facing)), reach = way.length(),
+							frame = _clock / 3 % int(sheets[r.sheet].frames)}, true)  # it lives on while the move waits for a far one
 					_bursts.append(b)
 			elif r.has("every"):  # shed along his way: it stays where it fell
 				var n := f.state_frame - int(r.from)

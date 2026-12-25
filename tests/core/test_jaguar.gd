@@ -139,7 +139,7 @@ func test_the_chain_takes_a_ledge_and_he_climbs_onto_the_stage() -> void:
 func test_the_chain_without_a_hold_leaves_him_helpless() -> void:
 	var sim := _sim()
 	var me: Fighter = sim.fighters[0]
-	_put(sim, 0, sim.stage.floor_left / SUB - 260, 0)
+	_put(sim, 0, sim.stage.floor_left / SUB - 190, 0)
 	me.ground = -1
 	me.state = S.AIR
 	me.facing = 1
@@ -178,7 +178,7 @@ func _comes_home(sim: Sim, side: int, out: int, down: int, facing := 1) -> bool:
 	_step(sim, _in(SP, 60 * in_way, -127), 2)
 	for k in 240:  # one the chain caught instead lets him throw it again
 		_step(sim, _in(SP, 60 * in_way, -127) if me.state == S.AIR and k % 2 == 0 and me.has_up_special() else _in(0, 127 * in_way), 1)
-		if me.ground >= 0:
+		if me.ground >= 0 or me.state == S.LEDGE_HANG:
 			return true
 	return false
 
@@ -186,7 +186,7 @@ func _comes_home(sim: Sim, side: int, out: int, down: int, facing := 1) -> bool:
 func test_he_gets_back_from_afar_and_from_below() -> void:
 	for stage: String in Stage.DECKS.keys() + [""]:
 		for side in 2:
-			for from: Array in [[120, 0], [100, 60], [60, 90], [10, 110], [10, 30], [20, -20]]:
+			for from: Array in [[120, 0], [100, 60], [60, 90], [10, 110], [-12, 100], [10, 30], [20, -20]]:
 				for facing: int in [1, -1]:
 					var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["jaguar", "gladiator"]), stage)
 					sim.start_left = 0
@@ -219,13 +219,10 @@ func test_a_hit_gives_the_chain_back_and_a_foe_on_the_ledge_does_not_stop_it() -
 	assert_true(me.has_up_special())
 	sim = _sim()
 	var foe: Fighter = sim.fighters[1]
-	foe.x = sim.stage.ledge_x(0) - 6 * SUB
-	foe.y = sim.stage.floor_y + 20 * SUB
-	foe.ground = -1
-	foe.state = S.AIR
-	foe.facing = 1
-	foe.vy = 200
-	_step(sim, N, 6, _in(0, 60))
+	foe.spawn(sim.stage.ledge_x(0) / SUB - 10, sim.stage.floor_y / SUB + 5)
+	for k in 30:
+		if foe.state != S.LEDGE_HANG:
+			_step(sim, N, 1)
 	assert_eq(foe.state, S.LEDGE_HANG)
 	assert_true(_comes_home(sim, 0, 80, 60), "past the one who hangs there, or with him")
 

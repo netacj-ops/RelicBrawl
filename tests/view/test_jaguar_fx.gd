@@ -86,9 +86,10 @@ func test_nothing_is_left_after_the_drawing_and_nothing_stays_before_the_blow_is
 		assert_false(p.slash.visible or p.back.visible, "%s: gone when he stands" % key)
 
 
-## The climb: his chain runs from the ledge's corner to his fist, whatever the way between them, on either side.
-func test_his_chain_runs_from_the_corner_to_his_fist() -> void:
-	for side: int in [1, -1]:
+## His chain runs from the ledge's corner, or from the one it caught, to his fist, whatever the way between them, on either side.
+func test_his_chain_runs_from_what_it_holds_to_his_fist() -> void:
+	for c: Array in [[1, "chain_climb"], [-1, "chain_climb"], [1, "chain_catch"], [-1, "chain_catch"]]:
+		var side: int = c[0]
 		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["jaguar", "knight"]))
 		var fx := Effects.new()
 		fx.names = PackedStringArray(["jaguar", "knight"])
@@ -96,8 +97,11 @@ func test_his_chain_runs_from_the_corner_to_his_fist() -> void:
 		add_child_autofree(fx)
 		var f: Fighter = sim.fighters[0]
 		f.state = Fighter.State.SPECIAL
-		f.move = f._moves.names.find("chain_climb")
+		f.move = f._moves.names.find(c[1])
 		f.facing = side
+		f.partner = 2 if c[1] == "chain_catch" else 0
+		sim.fighters[1].x = f.x + side * 90 * Fighter.SUB
+		sim.fighters[1].y = f.y - 90 * Fighter.SUB
 		f.hook_x = f.x + side * 60 * Fighter.SUB
 		f.hook_y = f.y - 20 * Fighter.SUB
 		for t: int in [0, 5, 10, 16]:
@@ -110,6 +114,8 @@ func test_his_chain_runs_from_the_corner_to_his_fist() -> void:
 			var way := Vector2.from_angle(deg_to_rad(float(chains[0].turn))) * float(chains[0].reach)
 			var fist: Vector2 = Vector2(chains[0].at) - Vector2(way.x * side, way.y)
 			assert_almost_eq(fist, Vector2(f.x, f.y) / Fighter.SUB + MoveFx._hand(chains[0].rule.hand, t, side), Vector2(0.1, 0.1), "his fist on tick %d" % t)
+			if f.partner > 0:
+				assert_almost_eq(Vector2(chains[0].at).distance_to(Vector2(sim.fighters[1].x, sim.fighters[1].y) / Fighter.SUB), 32.0, 0.1, "on the one he holds")
 
 
 ## His own large sheets are in memory only while he plays, and all are read before the fight.

@@ -445,7 +445,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if dice >= 65 and t.percent >= 80000:
 			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
 		return _tap(press, InputFrame.ATTACK, 0, 0)
-	if (TIP_RANGE and not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < 75 and absi(dx) > REACH and absi(dy) <= 30
+	if (TIP_RANGE and not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < (45 if _chains(f) else 75) and absi(dx) > REACH and absi(dy) <= 30
 			and (not f._moves.has_specials or _chains(f)) and not f._moves.is_empty() and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE
 			and absi(dx) <= _far(f._moves.get_move(Moves.NAMES.find("ftilt"))) - (9 - level) * 2
 			and t.x >= st.floor_left and t.x <= st.floor_right):  # not at one off the stage: its held stick would walk him off (rule 14)
