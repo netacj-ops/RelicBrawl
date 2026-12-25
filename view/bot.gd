@@ -61,6 +61,7 @@ const THRUST_HOME := 45  # px past the edge: farther out, his flight behind the 
 const THRUST_TRY := 120  # frames that flight is tried for on a copy of him
 const THRUST_NEAR := 30  # px, and to its reach: where his thrust strikes with its point
 const REEL := Vector2i(36, 68)  # px between them where his thrown sickle catches
+const LONG_SMASH := Vector2i(40, 75)  # and where his side smash strikes a worn foe from outside the other's reach
 const BOMB := Vector2i(60, 240)  # and where a bomb is worth throwing: ahead of him from BOMB_AHEAD on, else dropped short
 const BOMB_AHEAD := 100
 const RING := 42  # px: this near his wheel (a neutral special that goes on striking) reaches
@@ -911,6 +912,9 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 			return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
 		if dice >= 35 and dice < 55 and d >= CHARGE.x and d <= CHARGE.y and room >= d and t.ground >= 0 and not t.shielding():
 			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if (cloak != null and _bombs(cloak, f) and dice >= 60 and t.percent >= 80000 and d >= LONG_SMASH.x and d <= LONG_SMASH.y
+			and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE):
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
 	if cloak != null and _bombs(cloak, f) and f.shot == 0 and dice < 25 and d >= BOMB.x and d <= BOMB.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	if throws != null and not throws.rehit.is_empty() and f.ground >= 0 and d <= RING and dice >= 60 and dice < (80 if t.attacking() else 66) and not t.shielding():

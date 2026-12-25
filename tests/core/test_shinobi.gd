@@ -100,6 +100,8 @@ func test_his_smashes_kill_latest_of_all() -> void:
 			line += ", %s %d" % [who, other]
 			assert_gt(his, other, "%s, held %d, x %d: %s" % [c[0], c[1], c[2], who])
 		gut.p(line)
+		if c[1] == 0 and c[2] == 240 and c[0] != "dsmash":  # the owner's 25 Dec: stronger, but not before these from the middle
+			assert_gte(his, 105 if c[0] == "fsmash" else 110, c[0])
 
 
 # --- his specials ---
@@ -523,3 +525,13 @@ func test_rollback_at_every_frame_of_the_catch() -> void:
 				fail_test("differs after going back to %d" % at)
 				return
 	pass_test("same")
+
+
+func test_the_cpu_swings_the_long_smash_from_afar_at_a_worn_foe() -> void:
+	for c: Array in [[60, 90, true], [60, 40, false], [100, 90, false]]:
+		var swung := 0
+		for at in 100:
+			var sim := _sim("shinobi", c[0], c[1])
+			var press: int = Bot._use_special(sim.fighters[0], sim.fighters[1], c[0], 0, 200, at, true, sim.frame)
+			swung += int(press != -1 and InputFrame.held(press, InputFrame.SMASH))
+		assert_eq(swung > 0, c[2], "%d px, %d %%" % [c[0], c[1]])
