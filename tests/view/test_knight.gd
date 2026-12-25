@@ -336,7 +336,7 @@ func test_an_online_match_with_him_stays_in_sync() -> void:
 	for g in games:
 		assert_eq(g.over, "")
 		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "knight"]))
-		assert_eq(g.session.sim.fighters[1]._t.weight, 118, "his own tuning")
+		assert_eq(g.session.sim.fighters[1]._t.weight, 130, "his own tuning")
 		for f: int in g.session.sums:
 			if games[0].session.sums.has(f):
 				same += 1

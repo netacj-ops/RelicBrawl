@@ -172,7 +172,7 @@ func test_the_knights_data() -> void:
 func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
 	var sim := _sim(["gladiator", "knight"])
 	var k: Fighter = sim.fighters[1]
-	var want := {"weight": 118, "walk_speed": 280, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
+	var want := {"weight": 130, "walk_speed": 280, "dash_speed": 990, "run_speed": 777, "air_speed": 536, "gravity": 63,
 		"fall_max": 1010, "fast_fall": 1615, "short_hop": 943, "full_hop_boost": 1830, "full_hop_rise": 911,
 		"air_jump": 1373, "landing_frames": 2, "heavy_landing_frames": 5, "turn_frames": 3, "traction": 48,
 		"walk_accel_base": 40, "walk_accel_add": 60, "run_accel_base": 40, "run_accel_add": 80, "air_accel_add": 36,
@@ -183,7 +183,14 @@ func test_the_knight_is_a_heavyweight_by_his_own_data() -> void:
 	assert_eq(k._moves.get_move(Moves.id_of("fsmash")).charge, 9, "longsword.json: the Zornhau's guard")
 
 
-## The same jab sends the 118 Knight away slower than the 100 Gladiator.
+func test_nobody_is_as_heavy_as_the_knight() -> void:
+	var his: int = Sim.fighter_def("knight").tuning.weight
+	for who in Sim.fighter_list():
+		if who != "knight":
+			assert_lt(int(Sim.fighter_def(who).get("tuning", {}).get("weight", 100)), his, who)
+
+
+## The same jab sends the 130 Knight away slower than the 100 Gladiator.
 func test_the_knight_flies_less_far_from_the_same_hit() -> void:
 	var speeds: Array[int] = []
 	for victim: String in ["gladiator", "knight"]:
@@ -199,7 +206,7 @@ func test_the_knight_flies_less_far_from_the_same_hit() -> void:
 			speed = maxi(speed, t.kb_speed)
 		speeds.append(speed)
 	assert_gt(speeds[1], 0, "the jab landed")
-	assert_lt(speeds[1], speeds[0], "weight 118 against 100")
+	assert_lt(speeds[1], speeds[0], "weight 130 against 100")
 
 
 ## His jumps are lower than the Gladiator's (knight_moveset.md, "Body": hops about 77 %, the double jump about 80 %).
