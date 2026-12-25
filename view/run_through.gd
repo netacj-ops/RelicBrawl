@@ -1,0 +1,137 @@
+class_name RunThrough
+extends Node2D
+## The blood of the Highlander's counter (his special "pin"): a burst where the blade goes in, a run down the steel and drops while
+## he turns it, a heavy spray the way he tears it out, and what stays on the main floor. The finishing blow's own drawn blood
+## (gore_*, view/finisher.gd), and its switch turns this off too. View only.
+
+const ENTRY := 40  # the frames of content/moves/claymore.json "pin"
+const TURN := 56
+const BOOT := 70
+const TEAR := 78
+const POOLS: PackedInt32Array = [44, 60, 74]
+const WOUND := Vector2(17, -9)  # world px from the Highlander's ground point, ahead of him
+const GUARD := 26.0  # world px of steel over the wound
+const FALL := 0.38
+const MOST := 70  # drops
+
+var _fx: Effects
+var _floor: FloorBlood
+var _sprays: Array[Dictionary] = []  # {sheet, at, angle, flip, age}
+var _drops: Array[Dictionary] = []  # {at, v, off, some, down, age}
+var _some := 0
+
+
+func _init(fx: Effects, floor_blood: FloorBlood) -> void:
+	_fx = fx
+	_floor = floor_blood
+	z_index = Doll.Z_SPAN * 5  # over every fighter
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func clear() -> void:
+	_sprays.clear()
+	_drops.clear()
+	queue_redraw()
+
+
+## The frame of "pin" in which `f` holds somebody, else -1.
+static func at(f: Fighter) -> int:
+	return f.state_frame if f.state == Fighter.State.SPECIAL and f.move >= 0 and f._moves.names[f.move] == "pin" else -1
+
+
+## Once a sim step.
+func step(sim: Sim) -> void:
+	if not Finisher.on:
+		return
+	for i in sim.fighters.size():
+		var f: Fighter = sim.fighters[i]
+		var t := at(f)
+		if t >= ENTRY and t <= TEAR and (f.partner > 0 or (t == TEAR and f.hitlag > 0)) and not _fx._again(["run_through", i, t], sim.frame):
+			_bleed(sim, f, t)
+	for s in _sprays:
+		s.age += 1
+	_sprays = _sprays.filter(func(s: Dictionary) -> bool: return s.age < int(_fx.sheets[s.sheet].frames) * int(_fx.sheets[s.sheet].ticks))
+	for d in _drops:
+		_fly(sim, d)
+	_drops = _drops.filter(func(d: Dictionary) -> bool: return d.age < 90 and not (d.down and d.age > 6))
+	queue_redraw()
+
+
+func _bleed(sim: Sim, f: Fighter, t: int) -> void:
+	var face := float(f.facing)
+	var wound := Vector2(f.x, f.y) / Fighter.SUB + Vector2(WOUND.x * face, WOUND.y)
+	match t:
+		ENTRY:
+			_spray("gore_burst", wound, Vector2(-0.45 * face, -1.0))
+			_spray("gore_fine", wound + Vector2(0, 6), Vector2.RIGHT)
+			for k in 9:
+				_drop(wound, Vector2(_mix(-1.8, 1.8), _mix(-4.4, -1.6)))
+		TURN:
+			_spray("gore_burst", wound, Vector2(0.7 * face, -1.0))
+			_spray("gore_spray", wound, Vector2(-0.8 * face, -0.6))
+			for k in 8:
+				_drop(wound, Vector2(_mix(-2.2, 2.2), _mix(-3.6, -1.0)))
+		TEAR:
+			var way := Vector2(face, -0.75)
+			_spray("gore_spray", wound, way)
+			_spray("gore_spray", wound + Vector2(6.0 * face, -8.0), way.rotated(-0.3 * face))
+			for turn: float in [0.0, -0.4, 0.35]:
+				_spray("gore_burst", wound + way * 5.0, way.rotated(turn * face))
+			_sprays.append({sheet = "gore_mist", at = wound, angle = 0.0, flip = face, age = 0})
+			for k in 26:
+				_drop(wound + way * _mix(0.0, 14.0), way.rotated(_mix(-0.6, 0.5)) * _mix(2.0, 8.5))
+	if t in POOLS and f.ground == 0 and _floor != null:  # it spreads under him
+		_floor.stain(sim.stage, _fx.sheets, Vector2(wound.x + 5.0 * face * (t % 3 - 1), sim.stage.floor_y / float(Fighter.SUB)), 4.0, true, f.x / Fighter.SUB + t)
+	if t < TEAR and t > ENTRY:
+		if t % (5 if t < TURN else 3) == 0:  # down the steel, from the guard into the wound
+			_drop(wound - Vector2(_mix(-1.0, 1.0), _mix(4.0, GUARD)), Vector2(0, 0.6))
+		if t % (4 if t < TURN else 2) == 0:
+			_drop(wound, Vector2(_mix(-1.3, 1.3), _mix(-1.8, -0.4) * (1.6 if t >= BOOT else 1.0)))
+
+
+## Evenly mixed, never two alike in a row.
+func _mix(from: float, to: float) -> float:
+	_some += 1
+	return lerpf(from, to, fposmod(_some * 0.618034, 1.0))
+
+
+func _spray(sheet: String, from: Vector2, way: Vector2) -> void:
+	_sprays.append({sheet = sheet, at = from, angle = snappedf(way.angle(), PI / 12.0), flip = 1.0, age = 0})
+
+
+func _drop(from: Vector2, v: Vector2) -> void:
+	if _drops.size() < MOST:
+		_some += 1
+		_drops.append({at = from, v = v, some = _some, down = false, age = 0, off = FloorBlood.deep(_fx.stage.id if _fx.stage != null else "", _some)})
+
+
+func _fly(sim: Sim, d: Dictionary) -> void:
+	d.age += 1
+	if d.down:
+		return
+	d.v = Vector2(d.v.x * 0.98, minf(d.v.y + FALL, 7.0))
+	var next: Vector2 = d.at + d.v
+	var on: int = sim.stage.landing(int(next.x * Fighter.SUB), int(d.at.y * Fighter.SUB), int(next.y * Fighter.SUB)) if d.v.y > 0.0 else -1
+	d.at = next
+	if on < 0:
+		return
+	d.at.y = sim.stage.surface_y(on) / float(Fighter.SUB)
+	d.down = true
+	d.age = 0
+	if on == 0 and _floor != null and int(d.some) % 2 == 0:
+		_floor.stain(sim.stage, _fx.sheets, d.at, d.off, false, d.some)
+
+
+func _draw() -> void:
+	for s: Dictionary in _sprays:
+		var sheet: Dictionary = _fx.sheets[s.sheet]
+		_put(sheet, int(s.age) / int(sheet.ticks), s.at, s.angle, s.flip)
+	for d: Dictionary in _drops:
+		var sheet: Dictionary = _fx.sheets.gore_splash if d.down else _fx.sheets.gore_drops
+		var k: int = int(d.some) * 7 % int(sheet.frames) if d.down else clampi(int(d.v.length() / 9.0 * (sheet.frames - 1)) + int(d.some) % 2, 0, sheet.frames - 1)
+		_put(sheet, k, d.at + Vector2(0, d.off / 2.0 * (1.0 if d.down else minf(d.age / 20.0, 1.0))), 0.0 if d.down else snappedf(d.v.angle() + Finisher.LEAN, PI / 12.0), 1.0)
+
+
+func _put(s: Dictionary, k: int, where: Vector2, angle: float, flip: float) -> void:
+	draw_set_transform((where * 2.0).round(), angle, Vector2(Finisher.TEXEL * flip, Finisher.TEXEL))
+	draw_texture_rect_region(s.tex, Rect2(-s.anchor, s.cell), Rect2(Vector2(k * s.cell.x, 0), s.cell))

@@ -1699,7 +1699,7 @@ func _carry(a: int, t: int) -> void:
 	if left > 1 and not (on and mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
 		return
 	if not mv.slam.is_empty():
-		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 or mv.carry_hang > 0 else 0, 0)
+		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught - mv.carry_hits.size() * mv.carry_hit) * 100, mv.slam_lag if g.ground >= 0 or mv.carry_hang > 0 else 0, 0)
 		if mv.on_hit >= 0:
 			f._start_special(mv.on_hit)
 		return

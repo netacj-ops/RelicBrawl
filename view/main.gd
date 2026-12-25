@@ -110,6 +110,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var run_through: RunThrough  # the blood of the Highlander's counter (view/run_through.gd)
 var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
 var decisive := Decisive.new()  # the rare last knockout into the screen (view/decisive.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
@@ -364,6 +365,8 @@ func _ready() -> void:
 	camera.show = finisher
 	hud.gone = finisher.has
 	add_child(finisher)
+	run_through = RunThrough.new(effects, finisher.floor_blood)
+	add_child(run_through)
 	decisive.fx = effects
 	add_child(decisive)
 	hud.colours = PLAYER_COLOURS
@@ -1199,6 +1202,7 @@ func _reset_view() -> void:
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
 	finisher.clear()
+	run_through.clear()
 	decisive.clear()
 	camera.reset(sim)
 	_look()
@@ -1724,6 +1728,7 @@ func _after_step() -> void:
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	effects.moving.rain = sim.rain_balls
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
+	run_through.step(sim)
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
 	ko_show.heard(events, sim, _dress)
@@ -2050,6 +2055,10 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.HELD:
 			var holder: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 and f.partner <= sim.fighters.size() else null
 			if holder != null and holder.state == S.SPECIAL and holder.state_frame >= 8 and holder._moves.names[holder.move] in ["pin", "pin_air"]:
+				var hurt := _shanked(f)
+				if hurt >= 0 and _has(i, "knockdown"):  # he folds up round the blade
+					var curl: int = CURL.get(_who(i), 0)
+					return ["knockdown", float(curl + (hurt if curl > 0 else 0)), face, false]
 				var lies: String = KoShow.LIES.get(_who(i), "down_wait")  # on his back under the Highlander
 				if _has(i, lies):
 					return [lies, 0.0 if lies == "down_wait" else float(_len(i, lies) - 1), face, false]
@@ -2150,6 +2159,20 @@ func _ledge_ease(i: int, f: Fighter, anim: String, t: int, pos: Vector2) -> Vect
 	return pos + now
 
 
+## Where the "knockdown" of these has him folded up on his back; the others' begins so.
+const CURL := {"gladiator": 4, "ronin": 4, "knight": 8}
+
+
+## Ticks since the Highlander's blade hurt the one he holds down, for the first 8; else -1.
+func _shanked(f: Fighter) -> int:
+	var by: Fighter = sim.fighters[f.partner - 1] if f.state == S.HELD and f.partner > 0 and f.partner <= sim.fighters.size() else null
+	var t: int = RunThrough.at(by) if by != null else -1
+	for at: int in by._now().carry_hits if t >= 0 else PackedInt32Array():
+		if t >= at and t < at + 8:
+			return t - at
+	return -1
+
+
 ## Fighter i in the hands of the Jarl's body slam, or lying under it in its freeze: {anim, t, face, pos (world px), behind}; {} is not.
 func _carried(i: int, f: Fighter) -> Dictionary:
 	var h: int = (f.partner if f.state == S.HELD else (f.kb_from if f.hitlag > 0 and f.grab_immune > 0 else 0)) - 1
@@ -2236,6 +2259,8 @@ func _place(i: int) -> void:
 	pos = _ledge_ease(i, f, anim, int(a[1]), pos)
 	if a[3]:
 		pos += effects.vibration(f)  # the victim's vibration in his freeze: 1-2 art px along the launch
+	if _shanked(f) >= 0:
+		pos.x += 1.0 if sim.frame / 2 % 2 == 0 else -1.0
 	var node: Node2D = doll
 	# His strip wins over a doll built for someone else, including while F3 is on. That doll is the Gladiator
 	# until _show_fighters() rebuilds it, and showing it is the daze identity swap.
@@ -2245,6 +2270,8 @@ func _place(i: int) -> void:
 		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.Z_SPAN * (i + 1)
 		if not carried.is_empty():  # just behind the one who carries him, or just before him
 			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
+		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8:  # before the Highlander, so the point is in him and not on him
+			drawn.z_index = Doll.Z_SPAN * f.partner + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
 			drawn.stripes.count(f.charges, sim.frame)
