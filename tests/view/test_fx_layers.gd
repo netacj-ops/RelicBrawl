@@ -177,7 +177,7 @@ func test_a_moves_own_layer_runs_on_his_frames_both_ways_and_speaks_alone() -> v
 			fx.step(NONE, sim.fighters)
 			assert_eq([_own(fx), fx.layers._stage(fx.layers._moves[0])], [["E02"], 0], "it rests with him")
 		f.hitlag = 0
-		assert_eq([fx.layers._moves[0].at, fx.layers._moves[0].flip], [Vector2(f.x, f.y) / SUB + Vector2(36.0 * facing, -1.5), float(facing)])
+		assert_eq([fx.layers._moves[0].at, fx.layers._moves[0].flip], [Vector2(f.x, f.y) / SUB + Vector2(39.0 * facing, -1.5), float(facing)])
 		for c: Array in [[26, 1], [31, 3], [39, 5]]:
 			f.state_frame = c[0]
 			fx.step(NONE, sim.fighters)

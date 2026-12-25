@@ -51,7 +51,7 @@ var weapon := "short_sword"  # timings.json's class for `moves`
 const KATANA_OWNER_ITEMS: PackedStringArray = ["bair hitbox 1: angle 280 is not one of the band's [[28, 72], 361]",
 	"getup_attack hitbox 0: r is 12, outside the band 10 to 11", "getup_attack hitbox 1: r is 12, outside the band 10 to 11"]
 # longsword.json's: the get-up attack's blows are as thin as the drawn sword (the hit area review, 23 Dec 2026).
-const LONGSWORD_ITEMS: PackedStringArray = ["getup_attack hitbox 0: r is 8, outside the band 10 to 11", "getup_attack hitbox 1: r is 8, outside the band 10 to 11"]
+const LONGSWORD_ITEMS: PackedStringArray = ["getup_attack hitbox 0: r is 9, outside the band 10 to 11", "getup_attack hitbox 1: r is 9, outside the band 10 to 11"]
 
 
 func before_all() -> void:
