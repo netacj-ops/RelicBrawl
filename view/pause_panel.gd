@@ -7,7 +7,7 @@ extends Menu.ListScreen
 ## Resume, and there it resumes (the owner's rule, 2026-12-23: Nintendo's buttons on every screen).
 ## While Controls is chosen, a controls card for each person playing, from view/bindings.gd
 ## (decision 153): with three or four the pauser's, and left and right show the others'. The fight waits while it is open
-## (view/main.gd). Buttons confirm on their release, so the confirming press never reaches the fight.
+## (view/main.gd). The confirming press never reaches the fight (InputReader.hush()).
 
 signal resume
 signal restart
@@ -273,5 +273,5 @@ func _input(event: InputEvent) -> void:
 	if Menu.refocus(event, get_viewport(), _first):
 		return
 	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed, _resume_button)
+	Menu.pad_confirm(event, get_viewport(), _resume_button)
 	clicked(event)

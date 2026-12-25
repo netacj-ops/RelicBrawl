@@ -4,7 +4,7 @@ extends CanvasLayer
 ## and Quit in a quiet row at the foot (view/menu_scene.gd draws them and what stands beside them). Online opens in the same
 ## place: Host, Join and the friend's code (docs/net/DESIGN.md). Solo and Archive are two plain lists that open over it.
 ## Every line is a real button that does not draw itself. Keyboard, mouse or gamepad: the pad's right face button confirms
-## (Ultimate's A), on its release, like the stage select; the bottom one, Esc and the pad's Back go back, here to the title.
+## (Ultimate's A), on its press, like the stage select; the bottom one, Esc and the pad's Back go back, here to the title.
 ## Its helpers below also build the pause panel and the controls screen.
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
@@ -21,6 +21,7 @@ signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/so
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 
+static var seat := Callable()  # view/main.gd's _pad_join(device): a pad's first press seats it before it changes a screen (take())
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
 const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
@@ -38,7 +39,6 @@ var _main := Control.new()  # the first list, and what Online opens in its place
 var _net := Control.new()
 var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code: carried here, drawn by the scene
-var _armed: BaseButton = null  # the button the pad's right face button went down on
 var _first: Button = null
 var _online: Button = null
 
@@ -218,7 +218,7 @@ func _input(event: InputEvent) -> void:
 		over(self, Letters.new(_code))  # a pad has no keys to type the code with
 		return
 	wasd(event, get_viewport())
-	_armed = pad_confirm(event, get_viewport(), _armed)
+	pad_confirm(event, get_viewport())
 
 
 ## A move, confirm or pad press with no button focused (a click on the backdrop drops it): `first` again, F11 untouched.
@@ -287,7 +287,6 @@ class ListScreen extends MapScreen:
 	var top := 80.0
 	var pitch := 58.0
 	var mark_y := FOOT.position.y - 15.0  # the middle of the page mark
-	var _armed: BaseButton = null
 	var _first: Button = null  # the chosen line: refocus() goes back to it
 
 	func _init(heading: String, map: String, fighter: String, feet := Vector2(694, 410)) -> void:
@@ -465,7 +464,7 @@ class ListScreen extends MapScreen:
 		if Menu.refocus(event, get_viewport(), _first):
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		Menu.pad_confirm(event, get_viewport())
 		clicked(event)
 
 
@@ -502,7 +501,6 @@ class Letters extends CanvasLayer:
 	var _edit: LineEdit
 	var _shown := Label.new()
 	var _first: Button = null
-	var _armed: BaseButton = null
 
 	func _init(edit: LineEdit) -> void:
 		_edit = edit
@@ -556,7 +554,7 @@ class Letters extends CanvasLayer:
 			return
 		if Menu.refocus(event, get_viewport(), _first):
 			return
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		Menu.pad_confirm(event, get_viewport())
 
 
 ## For every menu at once (view/main.gd has one): a push of the left stick is one press of the d-pad, any
@@ -565,7 +563,7 @@ class Letters extends CanvasLayer:
 class Held extends Node:
 	const STICK := 0.6
 	const LET_GO := 0.4  # a push lasts until the stick is back under this: a hand shaking about STICK is one push
-	const WAIT := Vector2i(24, 6)  # frames before the first repeat, and between the next
+	const WAIT := Vector2i(14, 4)  # frames before the first repeat, and between the next: every menu's pads
 	const DIRS: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
 	const AIMS := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
 
@@ -655,36 +653,32 @@ static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
 	return b
 
 
-## The pad's right face button presses the focused button on its release, if it went down on it. With `back`, the
-## screen's way back, the bottom one moves the focus to that button, and presses it once it is there: nobody who means
-## to confirm leaves by surprise (an Xbox pad's A; the results, the pause, a replay's panel). Feed every event; keep what it returns as `armed`. The right button is not marked
-## handled: view/main.gd seats a pad on its first press. The bottom one is Godot's own ui_accept as well, so the
-## engine pressed the button a second time on the same release: Restart and Menu on the pause skipped their "Press
-## again", and the menu opened its next screen twice. Its release is marked handled, and its press too once the pad
-## has a seat.
-## shortcut: a pad's very first press, on the bottom button, still reaches the engine (it must reach main.gd), so that
-## one button is drawn pressed until the focus moves; seat pads before the menus if that is ever seen.
-## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
-static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, back: Button = null) -> BaseButton:
-	if not is_instance_valid(armed):
-		armed = null
+## The pad's right face button presses the focused button, at once. With `back`, the screen's way back, the bottom one
+## moves the focus to that button, and presses it once it is there: nobody who means to confirm leaves by surprise (an
+## Xbox pad's A; the results, the pause, a replay's panel). Feed every event. A press that acts is used up (take()): the
+## next screen and the engine's own ui_accept (the bottom button) never see it, and the fight not before it is let go
+## (InputReader.hush()). A release does nothing.
+static func pad_confirm(event: InputEvent, viewport: Viewport, back: Button = null) -> void:
 	var b := event as InputEventJoypadButton
-	if b == null or not (b.button_index == JOY_BUTTON_B or (back != null and b.button_index == JOY_BUTTON_A)):
-		return armed
+	if b == null or not b.pressed or not (b.button_index == JOY_BUTTON_B or (back != null and b.button_index == JOY_BUTTON_A)):
+		return
 	var focused := viewport.gui_get_focus_owner() as BaseButton
-	if b.pressed:
-		if b.button_index == JOY_BUTTON_A and b.device in InputReader.seats:
-			viewport.set_input_as_handled()
-		if b.button_index == JOY_BUTTON_A and focused != back:
-			Tempest.Sound.play("back")
-			back.grab_focus()
-			return null
-		return focused
-	if focused != null and focused == armed and not focused.disabled:
-		click(focused)
-	if b.button_index == JOY_BUTTON_A:
-		viewport.set_input_as_handled()
-	return null
+	if b.button_index == JOY_BUTTON_A and focused != back:
+		take(event, viewport)
+		Tempest.Sound.play("back")
+		back.grab_focus()
+	elif focused != null and not focused.disabled:
+		take(event, viewport)
+		if is_instance_valid(focused) and focused.has_focus() and not focused.get_canvas_layer_node().is_queued_for_deletion():  # seating the pad may have started a fight
+			click(focused)
+
+
+## A press that a screen acts on goes no further. A pad without a seat gets it first, as view/main.gd would give it.
+static func take(event: InputEvent, viewport: Viewport) -> void:
+	var b := event as InputEventJoypadButton
+	if b != null and not b.device in InputReader.seats and seat.is_valid():
+		seat.call(b.device)
+	viewport.set_input_as_handled()
 
 
 const WASD := {KEY_W: SIDE_TOP, KEY_S: SIDE_BOTTOM, KEY_A: SIDE_LEFT, KEY_D: SIDE_RIGHT}  # keyboard 1's own keys, as the arrows

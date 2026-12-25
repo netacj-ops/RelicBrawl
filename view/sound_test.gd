@@ -17,7 +17,6 @@ const PAD_HINT := "D-pad or stick: choose      Right button: play      Bottom bu
 var sound := Sfx.new()  # its own voices, on the SFX bus as the fight's
 var playing := ""  # "piece/row" of the music held, or "" (tests)
 var last := ""  # the last effect played (tests)
-var _armed: BaseButton = null
 var _first: Button = null
 
 
@@ -115,4 +114,4 @@ func _input(event: InputEvent) -> void:
 	if Menu.refocus(event, get_viewport(), _first):
 		return
 	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+	Menu.pad_confirm(event, get_viewport())

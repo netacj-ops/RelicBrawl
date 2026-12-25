@@ -46,8 +46,7 @@ var _clash := -1
 
 ## Over the name in `column`, as Tempest.logo() has just made it.
 func _init(column: Control) -> void:
-	_light.shader = Shader.new()
-	_light.shader.code = LIGHT
+	_light.shader = Transition.shader(LIGHT)
 	_light.set_shader_parameter("lean", LEAN)
 	for n: Node in column.find_children("*", "Control", true, false):
 		if n is Label or n is ColorRect:  # both lines and the two rules

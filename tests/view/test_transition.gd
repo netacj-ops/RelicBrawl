@@ -90,15 +90,15 @@ func test_each_screen_change_has_its_transition() -> void:
 	var K := Transition.Kind
 	assert_eq(Transition.between("", "menu"), [], "the first screen of a run: none")
 	assert_eq(Transition.between("title", "menu"), [], "the menu glides in by itself (view/menu_scene.gd)")
-	assert_eq(Transition.between("menu", "title"), [K.DRIFT, -1])
-	assert_eq(Transition.between("menu", "fighters"), [K.DRIFT, 1])
-	assert_eq(Transition.between("stages", "fighters"), [K.DRIFT, -1], "back: the other way")
+	assert_eq(Transition.between("menu", "title"), [K.PUFF, -1])
+	assert_eq(Transition.between("menu", "fighters"), [K.PUFF, 1])
+	assert_eq(Transition.between("stages", "fighters"), [K.PUFF, -1], "back: the other way")
 	assert_eq(Transition.between("stages", "fight"), [K.COVER, 1], "into a fight: the tempest")
 	assert_eq(Transition.between("stages", "versus"), [K.DRIFT, 1], "the versus splash: the breeze")
 	assert_eq(Transition.between("versus", "fight"), [K.COVER, 1], "and from it the tempest")
 	assert_eq(Transition.between("results", "fight"), [K.COVER, 1], "and a rematch")
 	assert_eq(Transition.between("fight", "results"), [K.DRIFT, 1])
-	assert_eq(Transition.between("fight", "menu"), [K.DRIFT, -1])
+	assert_eq(Transition.between("fight", "menu"), [K.PUFF, -1])
 
 
 func test_it_ends_on_its_frame_and_a_press_plays_the_rest_at_three_times() -> void:
@@ -115,6 +115,12 @@ func test_it_ends_on_its_frame_and_a_press_plays_the_rest_at_three_times() -> vo
 	stick.axis_value = 1.0
 	moved._input(stick)
 	assert_eq(_frames(moved), Tempest.Motion.DRIFT, "the mouse or a stick moving is no press")
+
+
+func test_the_puff_between_menu_screens_is_short() -> void:
+	var t := Transition.play(self, Transition.Kind.PUFF)
+	assert_false(t._old.visible, "nothing of the old screen over the new one")
+	assert_eq(_frames(t), 10)
 
 
 func test_a_new_one_takes_over_from_the_one_in_flight() -> void:

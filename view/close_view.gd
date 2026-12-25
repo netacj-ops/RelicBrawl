@@ -49,7 +49,6 @@ void fragment() {
 """
 
 static var _face: FontVariation = null
-static var _shader: Shader = null
 
 
 ## Cinzel bold with hard edges, a dot of it a view px at any window size, as the drawings.
@@ -67,11 +66,8 @@ static func wide(text: String, z: int) -> float:
 
 ## The letters' material: `state` a ramp's name, `foot` the row they stand on.
 static func letters(state: String, z: int, foot: float) -> ShaderMaterial:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = LETTERS
 	var m := ShaderMaterial.new()
-	m.shader = _shader
+	m.shader = Transition.shader(LETTERS)
 	m.set_shader_parameter("ramp", PackedVector3Array(RAMPS[state].map(func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b))))
 	m.set_shader_parameter("foot", foot)
 	m.set_shader_parameter("high", maxf(4.0, roundf(z * 0.7)))

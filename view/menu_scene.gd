@@ -32,22 +32,24 @@ const NAME_SIZE := 0.484
 const IN: Array[int] = [-24, -14, -8, -4, -2, 0]  # px a word comes in from, a held drawing each
 const FADE := 4  # held drawings in which the fighters sink into the mist, and the next come out of it
 const REST := 8  # frames a choice stands before its fighters come: running down the list brings only the last one's
+const STRIKE := 5  # frames the blade takes to its full length: it is under the chosen word from the press on
 const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
 const NAME_PASS := 60
 
 const SCENES := {"Local play": "local", "Solo": "solo", "Training": "training", "How to play": "how", "Online": "online", "Host": "online", "Join": "join"}  # else "rest"
 ## Who stands there: [fighter, x, his acts, turned to the left, how much of the mist's dark is on him, ticks he is ahead].
-## An act: [animation, times, from its tick, how many times slower]. With any dark on him he stands further back.
+## An act: [animation, times, from its tick, how many times slower]. Who has come to rest holds his last drawing: the ones before
+## it move his seat or his feet. With any dark on him he stands further back.
 const CAST := {
 	"local": [["chief", 566, [["idle", 1]], false, 0.0, 0], ["huscarl", 838, [["idle", 1]], true, 0.0, 90]],
 	"solo": [["monk", 908, [["idle", 1]], true, 0.88, 40], ["chief", 806, [["idle", 1]], true, 0.88, 20], ["knight", 696, [["idle", 1]], true, 0.88, 0],
 		["huscarl", 524, [["idle", 1]], false, 0.0, 0]],
 	"training": [["monk", 600, [["taunt", 1], ["idle", 1], ["idle2", 1], ["idle", 1], ["idle2", 1], ["idle", 1]], false, 0.0, 0]],
 	"how": [["knight", 630, [["idle", 1]], false, 0.0, 0]],
-	"online": [["huscarl", 868, [["idle", 1]], true, 0.86, 0], ["chief", 540, [["victory", 1], ["victory", 40, 34, 3]], false, 0.0, 0]],
-	"join": [["huscarl", 868, [["idle", 1]], true, 0.01, 0], ["chief", 540, [["victory", 1], ["victory", 40, 34, 3]], false, 0.0, 0]],
-	"rest": [["huscarl", 620, [["lose", 40, 8]], false, 0.0, 0]]}
+	"online": [["huscarl", 868, [["idle", 1]], true, 0.86, 0], ["chief", 540, [["victory", 1], ["victory", 540, 62]], false, 0.0, 0]],
+	"join": [["huscarl", 868, [["idle", 1]], true, 0.01, 0], ["chief", 540, [["victory", 1], ["victory", 540, 62]], false, 0.0, 0]],
+	"rest": [["huscarl", 620, [["lose", 1, 70]], false, 0.0, 0]]}
 const MIST := Color("2c181b")
 
 static var _cut: Dictionary = {}  # words.json and men.json, read once
@@ -81,7 +83,6 @@ var _light := ShaderMaterial.new()
 var _shimmer := ShaderMaterial.new()
 var _on: Button = null
 var _since := 0.0  # the frame it was chosen
-var _blade_from := Vector2.ZERO  # its end and its row then
 var _scene := ""  # who stands there now
 var _want := "local"  # until the first choice
 var _fade := FADE  # held drawings they are out of the mist
@@ -151,13 +152,12 @@ func add_word(b: Button, base: float) -> void:
 	b.visibility_changed.connect(func() -> void:
 		for i in _rows.size():
 			if _rows[i][0] == b and _shown and b.is_visible_in_tree():
-				_rows[i][3] = _t + 2.0 * (i % 5)
+				_rows[i][3] = _t - 4.0 + i % 5  # all to be seen at once, in place after 10 frames
 		_stale = true)
 
 
 ## The choice moved to `b`. What it says and who stands there follow; before the first frame at once.
 func choose(b: Button, of: String) -> void:
-	_blade_from = _blade_to(_on) * Vector2(0.45, 1.0) if _on != null else Vector2.ZERO
 	_on = b
 	_since = _t
 	_want = SCENES.get(of, "rest")
@@ -220,6 +220,8 @@ func _process(delta: float) -> void:
 		_step()
 	elif _stale:
 		_step()
+	elif _on != null and _t - _since < 60.0:  # what follows a press is smooth
+		_strike()
 
 
 ## 0 to 1 over `long` frames from frame `from` of the arrival, in held steps.
@@ -302,17 +304,16 @@ func _mist() -> void:
 		_fade += 1
 
 
-## The blade under the chosen word: it slides to its row and shoots out to its point, and one light runs over the letters.
+## The blade under the chosen word: it is there at once and shoots out to its point, and one light runs over the letters.
 func _strike() -> void:
 	var to := _blade_to(_on) if _on != null else Vector2.ZERO
 	_blade.visible = to.x > 0.0
 	if not _blade.visible:
 		return
 	var row: Array = _rows.filter(func(r: Array) -> bool: return r[0] == _on)[0]
-	var n: float = 1.0 if Transition.reduced else clampf((_t - maxf(_since, row[3]) + 2.0) / 8.0, 0.0, 1.0)
+	var n: float = 1.0 if Transition.reduced else clampf((_t - maxf(_since, row[3]) + 1.0) / STRIKE, 0.0, 1.0)
 	n = 1.0 - pow(1.0 - n, 2.0)
-	var from: Vector2 = _blade_from if _blade_from.x > 0.0 else Vector2(0.0, to.y)
-	var at := from.lerp(to, n).round()
+	var at := Vector2(to.x * lerpf(0.5, 1.0, n), to.y).round()
 	_blade.region_rect = Rect2(CloseView.BLADE.get_width() - at.x, 0, at.x, CloseView.BLADE.get_height())
 	_blade.position = Vector2(0, at.y - 4.0)
 	var g: float = (_t - maxf(_since, row[3]) - 4.0) / GLINT

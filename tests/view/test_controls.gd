@@ -526,9 +526,9 @@ func test_the_pad_confirms_and_takes_a_trigger_by_its_push() -> void:
 	assert_true(screen._rows["left"].disabled)
 	screen._rows["smash"].grab_focus()
 	_button(screen, JOY_BUTTON_B)
-	assert_eq(screen.capturing, "", "the right face button confirms on its release")
+	assert_eq(screen.capturing, "smash", "the right face button confirms on its press")
 	_button(screen, JOY_BUTTON_B, false)
-	assert_eq(screen.capturing, "smash")
+	assert_eq(screen.capturing, "smash", "and its release is no input")
 	assert_string_contains(screen.message.text, "pad button or trigger")
 	_button(screen, JOY_BUTTON_START)
 	assert_eq(screen.capturing, "smash", "Start is the game's: refused")
@@ -618,9 +618,9 @@ func test_the_menu_has_controls_and_the_right_face_button_confirms() -> void:
 	assert_not_null(b, "a Controls entry")
 	b.grab_focus()
 	_button(menu, JOY_BUTTON_B)
-	assert_signal_not_emitted(menu, "controls", "not on the press")
+	assert_signal_emitted(menu, "controls", "on the press")
 	_button(menu, JOY_BUTTON_B, false)
-	assert_signal_emitted(menu, "controls", "on the release")
+	assert_signal_emit_count(menu, "controls", 1, "and only then")
 
 
 func test_the_stage_select_confirms_with_a_keyboards_attack_as_bound() -> void:
@@ -917,16 +917,6 @@ func test_an_unplugged_pad_pauses_and_its_fighter_waits() -> void:
 	assert_false(1 in game._unplugged, "plugged back in, he plays again")
 	for d in [5, 6]:
 		InputReader.leave(d)
-
-
-## Attack audit #69: a pad's confirm holding a button freed since is dropped, not a script error on every input.
-func test_pad_confirm_drops_a_freed_button() -> void:
-	var b := Button.new()
-	b.free()
-	var up := InputEventJoypadButton.new()
-	up.button_index = JOY_BUTTON_B
-	up.pressed = false
-	assert_null(Menu.pad_confirm(up, get_viewport(), b), "dropped")
 
 
 ## Attack audit #17: Smash let go a frame before W is no fresh flick up (no jump, drop or fast fall): the stick stays
