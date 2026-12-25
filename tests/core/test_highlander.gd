@@ -200,7 +200,7 @@ func test_he_gets_home_from_afar_and_from_below() -> void:
 				_step(sim, _in(SP, 60 * in_way, -127), 2)
 				var home := false
 				for k in 200:
-					_step(sim, _in(0, 127 * in_way), 1)
+					_step(sim, _in(0, 127 * in_way if from[0] > 10 or me.y < sim.stage.floor_y + 40 * SUB else 0), 1)  # beside the wall: up first, not in under it
 					if me.ground >= 0 or me.state == S.LEDGE_HANG:
 						home = true
 						break
@@ -246,14 +246,17 @@ func test_in_the_air_he_takes_him_down_or_stabs_there_and_springs_off() -> void:
 		sim.fighters[1].facing = -1
 		var seen := _countered(sim)
 		var did := PackedStringArray()
+		var low := 0
 		for k in 90:
 			seen.append_array(_step(sim, N, 1))
 			if not _doing(me) in did:
 				did.append(_doing(me))
+			if _doing(me) == "pin_air":
+				low = maxi(low, me.y)
 		assert_eq(_of(seen, "grab").size(), 1, "off the stage %s" % off)
 		assert_eq(_of(seen, "throw").size(), 1)
 		assert_true(("pin_off" if off else "pin") in did, "%s" % did)
-		assert_lt(me.y, sim.stage.floor_y + 60 * SUB, "never far under the floor")
+		assert_lt(low, sim.stage.floor_y + 20 * SUB, "he lets go of him before he is far under the floor")
 
 
 func test_a_missed_counter_stands_open_and_a_blow_from_behind_beats_it() -> void:
@@ -299,8 +302,10 @@ func test_the_cpu_uses_every_special_and_comes_home() -> void:
 	for level: int in [1, 5, 9]:
 		var lost := []
 		for side in 2:
-			for out: int in [30, 60, 90]:
-				for down: int in [-30, 20, 60]:
+			for out: int in [10, 30, 60, 90]:
+				for down: int in [-30, 20, 60, 100]:
+					if down == 100 and out > 30:
+						continue
 					var sim := _sim()
 					var me: Fighter = sim.fighters[0]
 					_put(sim, 0, sim.stage.ledge_x(side) / SUB - sim.stage.ledge_side(side) * out, -down)
@@ -314,4 +319,4 @@ func test_the_cpu_uses_every_special_and_comes_home() -> void:
 							break
 					if me.lives < lives:
 						lost.append([side, out, down])
-		assert_lte(lost.size(), 3, "level %d, of 18: %s" % [level, lost])
+		assert_lte(lost.size(), 3, "level %d, of 28: %s" % [level, lost])

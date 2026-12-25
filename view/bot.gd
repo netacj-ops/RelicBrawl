@@ -999,6 +999,9 @@ static func _in_special(f: Fighter, t: Fighter, st: Stage, home: int, dice: int)
 		var rise: int = maxi((f.y - st.floor_y) / SUB + 30, 1)
 		var m: int = maxi(side + 12, rise)
 		return InputFrame.pack(0, home * (side + 12) * 127 / m, -rise * 127 / m) if f.state_frame < mv.ledge_from else InputFrame.pack(0, 127 * home, 0)
+	if mv.seize_above and f.y > st.floor_y + 40 * SUB:  # under the lip: straight up beside the stage, not in under it
+		var side: int = (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB
+		return InputFrame.pack(0, 127 * home if side > 16 else (-127 * home if side < 9 else 0), 0)
 	return InputFrame.pack(0, 127 * home if off else 0, 0)
 
 
