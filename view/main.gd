@@ -908,7 +908,7 @@ func _load_last() -> void:
 	if typeof(lives) == TYPE_FLOAT and lives >= 1 and lives <= StageSelect.STOCKS_MAX and lives == floorf(lives):  # JSON hands every number over as a float
 		lives_arg = int(lives)
 	var cloth: Variant = got.get("alts")  # absent in a file from before the colour pick
-	if typeof(cloth) == TYPE_ARRAY and cloth.size() == MAX_PLAYERS and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and c in [-1.0, 0.0, 1.0, 2.0, 3.0]):
+	if typeof(cloth) == TYPE_ARRAY and cloth.size() == MAX_PLAYERS and cloth.all(func(c: Variant) -> bool: return typeof(c) == TYPE_FLOAT and int(c) == c and c >= -1 and c < ALT_PICKS.size()):
 		FighterSelect.alts = PackedInt32Array(cloth)
 	var out: Variant = got.get("random_out")  # the stages taken out of Random (part 4)
 	if typeof(out) == TYPE_ARRAY:
