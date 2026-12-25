@@ -25,7 +25,7 @@ const RESTART_SURE := "Restart? Press again"  # Restart loses the fight too (men
 const CARDS := true  # decision 153's controls cards (false: none)
 const CAMERA := true  # the Camera button (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
-const SIDE := Rect2(560, 316, 336, 38)  # the first line of the sound's own block
+const SIDE := Rect2(560, 292, 336, 36)  # the first line of the sound's own block, on the rows of the list beside it
 const SLIDER_X := 656.0
 const BLOCKS := [Vector2(100, 46), Vector2(256, 36)]  # the two on the left: where each begins, and its step
 const SPOT := 92.0  # px round whoever paused that stay light
@@ -69,6 +69,7 @@ func _init(by := -1, people: Array = []) -> void:
 	move_child(_shade, 0)
 	if by >= 0:
 		besides = PackedStringArray(["by %s" % PlayerNames.shown(by)])
+	_blade_low = 19.0  # as much air under the blade as between the other lines
 	_resume_button = row("Resume", resume.emit)
 	_restart_button = row("Restart", _ask.bind("Restart", RESTART_SURE, restart))
 	row("Change fighters", fighters.emit)
@@ -113,7 +114,7 @@ func _side() -> int:
 func rect_of(k: int) -> Rect2:
 	var side: int = _side()
 	if k >= side:
-		return Rect2(SIDE.position + Vector2(0, (k - side) * SIDE.size.y), SIDE.size - Vector2(0, 6))
+		return Rect2(SIDE.position + Vector2(0, (k - side) * SIDE.size.y), SIDE.size - Vector2(0, 4))
 	var second: int = maxi(lines.find(_controls_button) - int(CAMERA), 0)
 	var b: int = int(k >= second)
 	var step: float = minf(BLOCKS[b].y, 138.0 / second) if b == 0 else minf(BLOCKS[b].y, 150.0 / (side - second))

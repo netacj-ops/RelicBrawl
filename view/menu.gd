@@ -532,6 +532,7 @@ class Letters extends CanvasLayer:
 	const CELL := Vector2(70, 48)
 
 	var _edit: LineEdit
+	var _pad: int = Menu.last_pad if Menu.on_pad else -1  # whose name it is: no other pad types here
 	var _shown := CloseView.word("", 60, "metal", MapScreen.LABEL_X, 150.0)  # what is typed so far, large over the letters
 	var _first: Button = null
 
@@ -580,6 +581,12 @@ class Letters extends CanvasLayer:
 		if is_queued_for_deletion():
 			return
 		var pad := event as InputEventJoypadButton
+		if _pad >= 0 and (pad != null or event is InputEventJoypadMotion) and event.device != _pad:
+			if event.is_pressed() and pad != null:
+				Menu.take(event, get_viewport())  # it still gets its seat
+			else:
+				get_viewport().set_input_as_handled()
+			return
 		if Menu.is_back(event) or (pad != null and pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_START]):
 			get_viewport().set_input_as_handled()
 			if event.is_pressed() and not event.is_echo():

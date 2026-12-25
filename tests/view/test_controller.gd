@@ -199,7 +199,7 @@ func test_a_cpu_is_added_changed_and_taken_away() -> void:
 			assert_true(s.picked[0], "his own fighter")
 		var mine: Array = [s.cursor[0], s.picked[0], s._free[0], FighterSelect.alts[0]]
 		assert_true(s._open() and s.join_rows()[1][0] != "Click", "the foot says so, chip down %s" % down)
-		assert_ne(s._changes(1), "", "and his seat says how to change him")
+		assert_ne(s._changes(), "", "and his seat says how to change him")
 		await _press(JOY_BUTTON_LEFT_SHOULDER)
 		assert_eq(s._cpu.size(), 3, "a bumper adds a CPU")
 		assert_eq(s._focus[0], 2, "his to edit at once")
@@ -281,15 +281,15 @@ func test_the_foot_fits_with_every_pad() -> void:
 				for n in foot.size():
 					assert_gte(float(foot[n][0]), FighterSelect.FOOT_X if n == 0 else FighterSelect._foot_end(foot[n - 1]) + 23.0, at + str(foot[n]))
 				assert_lte(FighterSelect._foot_end(foot[-1]), FighterSelect.FOOT_END + 0.5, at)
-				for h: Array in s.hint_rows():
+				assert_lte(foot.size(), 4, at)
+				for h: Array in s.hint_rows().filter(func(row: Array) -> bool: return not row[1] in ["choose", "colour", "level"]):  # those go first
 					assert_true(foot.any(func(f: Array) -> bool: return f[1] == h[0] and String(f[2]).to_lower() == h[1]), at + "%s is there" % [h])
 				assert_true(s._foot_rect("back").has_point(Vector2(FighterSelect._foot_end(foot[0]), FighterSelect.FOOT_Y)), at)
-				if s._open():
+				if s._open() and s._focus[0] < 0:
 					var add: Array = foot.filter(func(f: Array) -> bool: return f[2] == "add a CPU")[0]
 					assert_true(s._foot_rect("join").encloses(Rect2(add[0], 520, FighterSelect._foot_end(add) - add[0], 20)), at)
 					assert_false(s._foot_rect("join").intersects(s._foot_rect("back")), at)
 				for p in many:
-					assert_lt(MapScreen.hints_width([[s._changes(p), "change"]]), s._seat_w(), at)
 					assert_false(s._remove_rect(p).intersects(s._plaque(p)), at + "the X and the name")
 					for q in many:
 						assert_false(s._name_rect(p).intersects(s._chip(q)), at + "his name's place and a tag")

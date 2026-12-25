@@ -238,8 +238,8 @@ func _process(delta: float) -> void:
 			_lit[action] = held
 			_canvas.queue_redraw()
 	var pad_name: String = Input.get_joy_name(pad) if pad >= 0 else ""
-	if pad >= 0 and pad_name == "":
-		pad_name = "pad %d" % pad
+	if pad >= 0 and (pad_name == "" or pad_name.to_lower().contains("standard gamepad")):  # what a browser calls one it does not know
+		pad_name = "Gamepad"
 	pad_name = "P%d's gamepad: %s" % [player + 1, pad_name if pad >= 0 else "none yet, press a button on one"]
 	if pad_name != _pad_name:
 		_pad_name = pad_name

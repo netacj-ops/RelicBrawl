@@ -334,7 +334,7 @@ func _strike() -> void:
 func _blade_to(b: Button) -> Vector2:
 	for r: Array in _rows:
 		if r[0] == b and is_instance_valid(b) and b.is_visible_in_tree():
-			return Vector2(X + cut("words")[b.text.to_upper() + "+"][6] + 74.0, r[2] + 12.0)
+			return Vector2(X + cut("words")[b.text.to_upper() + "+"][6] + 74.0, r[2] + 8.0)
 	return Vector2.ZERO
 
 
