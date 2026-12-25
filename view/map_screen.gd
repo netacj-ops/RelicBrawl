@@ -9,7 +9,7 @@ extends CanvasLayer
 const LINE_W := 640.0  # a line and its blade, in from the screen's left edge
 const LABEL_X := 56.0
 const VALUE_END := 616.0  # where a value ends at the latest: the fighter stands beyond it
-const CLOTH := Rect2(0, 446, 600, 42)
+const CLOTH := Rect2(0, 446, 480, 42)
 const FOOT := Rect2(0, 512, 960, 28)
 const QUIET := Color("bcaa9c")  # what is not chosen
 const UNDER := Color("140c0c")

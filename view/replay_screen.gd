@@ -9,8 +9,8 @@ const EMPTY := "No replays yet. \"Save replay\" on the results of a match keeps 
 const ASK := "Delete this replay?"
 const A_PAGE := 5
 const NAMED := 2  # a line has room for the players' names up to this many fighters
-const YES := Rect2(540, 444, 90, 50)  # on the crimson band, after the question
-const NO := Rect2(640, 444, 80, 50)
+const YES := Rect2(334, 442, 66, 50)  # on the crimson band, after the question
+const NO := Rect2(400, 442, 58, 50)
 
 var rows: Array[Dictionary] = []
 var asking := false
@@ -94,7 +94,7 @@ func draw_head(_p: int) -> void:
 		draw_right(620.0, 50.0, "%d of %d" % [rows.size(), Replays.CAP], QUIET)
 	if asking:
 		draw_cloth("", Callable())
-		draw_word(CLOTH, ASK, 28, Tempest.PLAQUE_INK, 190.0, YES.position.x)
+		draw_word(CLOTH, ASK, 28, Tempest.PLAQUE_INK, LABEL_X, YES.position.x - 8.0)
 		for b: Button in [_yes, _no]:
 			var end: float = draw_word(CLOTH, b.text, 28, Tempest.PLAQUE_INK if b.has_focus() else Color("d6b684"), b.position.x + 8.0, b.get_rect().end.x)
 			if b.has_focus():
