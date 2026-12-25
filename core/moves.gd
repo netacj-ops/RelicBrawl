@@ -94,7 +94,7 @@ class Move:
 	var aim_turn := false        # a back stick on aim_frame turns him round
 	var next_attack := false     # an Attack press goes on to `next` too
 	var on_land := -1            # specials: landing in it starts this one
-	var on_hit := -1             # specials: once it has struck a body it goes on to this one,
+	var on_hit := -1             # specials: once it has struck a body, or slammed the one it holds, it goes on to this one,
 	var on_block := -1           # and once only a shield, or a counter, has stopped it, to this one
 	var air_len := 0             # specials: it ends here in the air; 0 = at iasa
 	var helpless_drift := 100    # specials: % of his air speed in the helpless fall after it
@@ -163,6 +163,7 @@ class Move:
 	var seize_below := false     # it also catches one who is lower than he is: a slow fall holds him up over him
 	var seize_blows := false     # it catches with its own blows, whom they would strike, while he is over the main floor; who is not caught is struck
 	var seize_beneath := false   # it catches only one right under him, all round, and never through the floor of the stage
+	var seize_above := false     # it catches only one over him, all round, and he keeps looking the way he goes
 	var seize_under := false     # it catches a fighter on a floor under him, all round, and he stands on that one's head
 	var carry := NONE            # specials, holding a fighter: the frames that bring him in; he is let go on the last,
 	var carry_damage := 0        # with this damage, tenths of a %
@@ -729,6 +730,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.seize_below = s.get("below", false) == true
 		mv.seize_under = s.get("under", false) == true
 		mv.seize_beneath = s.get("beneath", false) == true
+		mv.seize_above = s.get("above", false) == true
 	mv.carry = _window(d, "carry", mv.iasa, at, errors)
 	if mv.carry != NONE:
 		var c: Dictionary = d["carry"]

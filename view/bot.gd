@@ -84,6 +84,9 @@ const BOUND_AIR := Vector2i(16, 52)  # and his one bound in the air
 const BOUND_ROOM := 60  # px of floor he wants ahead: the bounds stop at its end, but short of it they find nobody
 const SNAKE := Vector2i(34, 76)  # px: the snake of his punch bites here,
 const SNAKE_AT := 25  # this many frames after the press
+const BEAR := Vector2i(25, 66)  # px: the Highlander's ghost bear strikes here, 24 frames after the press,
+const CHARGE := Vector2i(60, 150)  # and his charge meets one who stands here
+const ANKLES := Vector2i(50, 110)  # px over him: his climb takes one there by the ankles
 const SLOW_UTILT := 20  # frames: an up tilt that hits later (the Jaguar's kick, 37) is nothing for one overhead: the up smash
 const CHAIN_AT := 10  # frames from the press until it leaves his hand; it runs out in Moves.Move.chain_out more
 const CHAIN_TRY := 30  # frames a throw at the ledge is tried for on a copy of him
@@ -339,7 +342,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 	var near: int = _threat(sim, me, (9 - level) * 2)  # any opponent's attack, seen after this level's reaction time
 	var threat: bool = near >= 0 and not f.powered()  # with the sun's power no blow moves him: he strikes through it
 	var a: Fighter = sim.fighters[near] if threat else t
-	if sure and _countering(t, (9 - level) * 2) and dx * t.facing < 0 and absi(dx) < 60 and (t._now().answer_stop == 0 or t._now().seize.x - t.state_frame > 10):  # only a grab beats it: else it waits
+	if sure and _countering(t, (9 - level) * 2) and dx * t.facing < 0 and absi(dx) < 60 and (t._now().answer_stop == 0 or t._now().seize == Moves.NONE or t._now().seize.x - t.state_frame > 10):  # only a grab beats it: else it waits
 		return _tap(press, InputFrame.GRAB, 0, 0) if f.state in ACT_STATES and absi(dx) <= grab and f.facing == toward else N
 	if (f.state == S.ATTACK and f._now().next >= Moves.NAMES.size() and f.hit_mask & Fighter.LANDED != 0 and f.state_frame >= f._now().next_from
 			and _dice(sim.frame - f.state_frame, me + 8, _salt(sim)) < 40 + level * 5):
@@ -404,6 +407,9 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		if absi(dx) <= grab and f.facing == toward:  # grab reach, and jabbed the shield on (attack audit #58): stop jabbing,
 			return _tap(press, InputFrame.GRAB, 0, 0)  # walk in and grab (a Grab press waits for the jab's iasa)
 		return InputFrame.pack(0, toward * 64, 0)
+	if (not safe and dice < 30 and _special(f, 2) != null and _special(f, 2).seize_above and f.has_up_special() and absi(dx) <= 14 and dy <= -ANKLES.x and dy >= -ANKLES.y
+			and (f.state in ACT_STATES or f.state == S.AIR)):
+		return _tap(press, InputFrame.SPECIAL, 0, -127)
 	if not safe and ground and dy < -30 and absi(dx) < 30:
 		if dice < 50 and dy >= -60 - maxi(t.vy, 0) * 6 / SUB:  # in the up tilt's reach, or falling into it: higher, the jump
 			if t.percent >= 90000 or _startup(f, "utilt") > SLOW_UTILT:
@@ -892,13 +898,18 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if _flies(runs) and dice >= 35 and dice < 55 and room >= RUN_ROOM and d >= THRUST_NEAR and d <= _far(runs) and t.ground >= 0 and not t.shielding():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	var cloak: Moves.Move = _special(f, 3)
-	if cloak != null and cloak.answer_stop > 0 and f.ground >= 0 and d <= CLOAK and dice < (40 if t.shielding() else 12):
+	if cloak != null and cloak.answer_stop > 0 and cloak.seize != Moves.NONE and f.ground >= 0 and d <= CLOAK and dice < (40 if t.shielding() else 12):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	if (throws != null and throws.shot < 0 and throws.hold_at >= 0 and dice < 15 and d >= LEAN.x and d <= LEAN.y
 			and not t.shielding()):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	if runs != null and runs.seize != Moves.NONE and runs.on_land < 0 and runs.movement.is_empty() and dice >= 35 and dice < 60 and d >= REEL.x and d <= REEL.y and not t.intangible():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
+	if cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE:  # the Highlander, the only one whose counter catches nobody by itself
+		if dice < 18 and d >= BEAR.x and d <= BEAR.y and not t.shielding():
+			return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
+		if dice >= 35 and dice < 55 and d >= CHARGE.x and d <= CHARGE.y and room >= d and t.ground >= 0 and not t.shielding():
+			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	if cloak != null and _bombs(cloak, f) and f.shot == 0 and dice < 25 and d >= BOMB.x and d <= BOMB.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	if throws != null and not throws.rehit.is_empty() and f.ground >= 0 and d <= RING and dice >= 60 and dice < (80 if t.attacking() else 66) and not t.shielding():

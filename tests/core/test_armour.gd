@@ -6,7 +6,7 @@ const TABLE := {
 	"shinobi": {}, "monk": {},
 	"ronin": {"fsmash": 40},
 	"chief": {"fsmash": 80}, "medjay": {"fsmash": 80},
-	"gladiator": {"fsmash": 80, "usmash": 80},
+	"gladiator": {"fsmash": 80, "usmash": 80}, "celtic_champion": {"fsmash": 80, "usmash": 80},
 	"huscarl": {"fsmash": 2500, "usmash": 2500, "dsmash": 110, "ftilt": 80, "dash_attack": 80},
 	"jaguar": {"fsmash": 2500, "usmash": 2500, "dsmash": 110, "ftilt": 80, "dash_attack": 80},
 	"knight": {"fsmash": 2500, "usmash": 2500, "dsmash": 2500, "ftilt": 110, "dash_attack": 110}}

@@ -1425,7 +1425,7 @@ func _find_grabs() -> Array[int]:
 			continue
 		var reach: int = f.facing * signi(b[4])  # the side the box reaches: behind him for a pivot grab
 		if by != null:
-			reach = 0 if by.seize_under or by.seize_beneath or by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
+			reach = 0 if by.seize_under or by.seize_beneath or by.seize_above or by.seize_go >= 0 and f._moves.get_move(by.seize_go).stone_to >= 0 else f.facing  # 0: all round him
 		if by != null and by.seize_blows and f.y > stage.floor_y:
 			continue  # beside the stage or under it: he could only take him down with him
 		var best_d := -1
@@ -1439,6 +1439,8 @@ func _find_grabs() -> Array[int]:
 			if by != null and by.seize_blows and (f.hit_mask >> t) & 1 != 0:
 				continue  # one blow or one catch in the whole move
 			if by != null and by.seize_beneath and (f.ground == 0 or g.y - f.y < Fighter.HEIGHT / 2):
+				continue
+			if by != null and by.seize_above and f.y - g.y < Fighter.HEIGHT / 2:
 				continue
 			if t == a or _mates(a, t) or not _grabbable(g, a) or (reach != 0 and signi(g.x - f.x) == -reach) or ((g.y > f.y and (by == null or not by.seize_below)) if by == null or not by.seize_under else g.ground < 0) or (by != null and not by.seize_shield and (g.shielding() or g.parrying())):  # never from under his floor
 				continue
@@ -1577,7 +1579,7 @@ func _catch(a: int, t: int) -> void:
 	if by != null and by.seize_under:
 		f.x = g.x
 		f.y = g.y - Fighter.HEIGHT
-	elif g.x != f.x and (by == null or not by.seize_beneath):
+	elif g.x != f.x and (by == null or not (by.seize_beneath or by.seize_above)):
 		f.facing = signi(g.x - f.x)
 	if by == null:
 		f._enter(Fighter.State.GRAB_HOLD)
@@ -1694,10 +1696,12 @@ func _carry(a: int, t: int) -> void:
 		var dealt: int = _hurt(t, _shown(mv.carry_hit * 100))
 		_credit(t, a)
 		events.append({"type": "pummel", "attacker": a, "target": t, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "damage": dealt, "hitlag": 0})
-	if left > 1 and not (mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
+	if left > 1 and not (on and mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
 		return
 	if not mv.slam.is_empty():
 		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 or mv.carry_hang > 0 else 0, 0)
+		if mv.on_hit >= 0:
+			f._start_special(mv.on_hit)
 		return
 	if mv.carry_damage > 0:
 		_extra(t, _shown(mv.carry_damage * 100))
