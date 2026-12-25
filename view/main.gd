@@ -139,7 +139,7 @@ const CYCLE_FROM := {
 	"shinobi": {"run": {S.DASH: 13}}, "medjay": {"run": {S.DASH: 6}}, "jaguar": {"run": {S.DASH: 3}, "walk": {S.IDLE: 6}},
 	"celtic_champion": {"run": {S.DASH: 3}, "walk": {S.IDLE: 1}},
 }
-const BRIEF: Array = [S.IDLE, S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-tick stand or walk hides behind
+const BRIEF: Array = [S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-tick stand or walk hides behind; not a stand: a press to walk shows at once
 const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
 const LEDGE_STEP := 24.0  # art px between two drawings' bodies from which it is a jump
 var _seen: Array[Dictionary] = [{}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only

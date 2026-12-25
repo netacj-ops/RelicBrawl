@@ -154,11 +154,11 @@
   "getup_attack": {
    "file": "getup_attack.png",
    "cell": [
-    127,
+    124,
     70
    ],
    "anchor": [
-    72,
+    69,
     49
    ],
    "frames": 15,
