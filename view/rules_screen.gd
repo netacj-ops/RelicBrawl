@@ -18,7 +18,7 @@ const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "
 const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
 const SEATS := 4
-const COIN: Texture2D = preload(SelectScene.DIR + "coin.png")  # a stock, as the select's chips
+const COIN: Texture2D = preload(MenuStorm.DIR + "coin.png")  # a stock, as the select's chips
 const STICK := 0.6
 const VALUE_X: Array[float] = [264.0, 300.0]  # where a value starts, on each page
 
