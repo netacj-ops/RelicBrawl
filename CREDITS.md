@@ -24,6 +24,10 @@ recorded by Rodrigo Paiva Lazaro (iNaturalist), [CC BY 4.0](https://creativecomm
 and saved as WAV. The capuchins, rattlesnakes, lion, tiger and bald eagle are CC0 1.0 recordings from iNaturalist and Wikimedia Commons
 (no credit required).
 
+The Highlander's ghost bear is a real grizzly recorded in Yellowstone by the [US National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm)
+and the Acoustic Atlas (Jennifer Jerrett), and his wolf is cut from ["Rallying"](https://commons.wikimedia.org/wiki/File:Rallying.ogg) by Retron (both public domain),
+cleaned, pitched and layered.
+
 The KO's explosion and sword clash are cut, slowed, filtered and layered from CC0 1.0
 recordings (no credit is required, given anyway): ["25 CC0 bang / firework SFX"](https://opengameart.org/content/25-cc0-bang-firework-sfx)
 by rubberduck, ["Muffled Distant Explosion"](https://opengameart.org/content/muffled-distant-explosion) by NenadSimic,

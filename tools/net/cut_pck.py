@@ -147,8 +147,11 @@ def group_of(source: str, fighters: set) -> str:
     fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
     if fight:
         return "title/" + fight.group(1) if fight.group(1) in TITLE_LATER else ""
-    found = re.match(r"art/(?:frames|fx)/([a-z0-9_]+)/", plain) or re.match(r"art/sfx/own/([a-z0-9]+)_", plain)
-    if found:  # a fighter's name with a "_" in it would need its own rule for his sounds: none has one
+    found = re.match(r"art/(?:frames|fx)/([a-z0-9_]+)/", plain)
+    if plain.startswith("art/sfx/own/"):  # <fighter>_<slot>_<n>: names have a "_" of their own
+        own = [f for f in fighters if plain.startswith("art/sfx/own/%s_" % f)]
+        return "fighter/" + max(own, key=len) if own else ""
+    if found:
         return "fighter/" + found.group(1) if found.group(1) in fighters else ""
     return ""
 
@@ -318,6 +321,8 @@ def self_test() -> None:
         block = hashlib.sha256(b"%d" % seed).digest()  # cheap: the same 32 bytes over and over, different for each seed
         return (block * (size // 32 + 1))[:size]
 
+    who = {"knight", "celtic_champion"}
+    assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
     files = [content(k, 300 + 7 * k) for k in range(400)] + [content(1000, 300_000), content(1001, 9_000_000)]
     a = pack_of(files)
     b = pack_of(files[:200] + [content(5000, 500)] + files[200:])  # one small file more in the middle

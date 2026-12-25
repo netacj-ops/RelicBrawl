@@ -225,6 +225,21 @@ func test_the_jaguars_claps_animals_and_growl() -> void:
 	assert_eq(Sfx.like("jaguar_prowl"), "jump", "never cuts a blow short")
 
 
+func test_the_highlanders_wolf_flames_counter_and_ancestor() -> void:
+	var fx := _effects("celtic_champion", ["hit", "wolf_bite", "wolf_gather", "wolf_snap", "bear_swipe", "bear_hit", "boom_1", "boom_2", "boom_3", "ancestor", "throw_down", "stab", "steel_catch", "swing_big"])
+	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "celtic_champion_" + slot))
+	for row: Array in [["utilt", "wolf_gather", [1]], ["utilt", "wolf_snap", [18]], ["nspecial", "bear_swipe", [18]], ["uspecial", "boom_1", [8]], ["uspecial", "boom_2", [21]], ["uspecial", "boom_3", [34]],
+			["ankles", "throw_down", [17]], ["pin", "stab", [28]], ["fsmash", "ancestor", [24]], ["dsmash", "ancestor", [14, 22]]]:
+		assert_eq(said.call(_through(fx, "celtic_champion", row[0]), row[1]), row[2], "%s: %s" % [row[0], row[1]])
+	assert_eq([_hit(fx, 40, 80, "utilt")[0][0], _hit(fx, 80, 120, "nspecial")[0][0], _hit(fx, 40, 30, "jab1")[0][0]], ["celtic_champion_wolf_bite", "celtic_champion_bear_hit", "celtic_champion_hit"])
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["celtic_champion", "ronin"]))
+	fx.heard.clear()
+	fx.step([{"type": "counter", "player": 0, "target": 1, "x": 0, "y": 0}] as Array[Dictionary], sim.fighters, 600)
+	assert_eq(fx.heard.map(func(h: Array) -> String: return h[0]), ["celtic_champion_steel_catch"])
+	assert_eq([Sfx.bare("celtic_champion_swing_light"), Sfx.bare("knight_hit"), Sfx.bare("finish_smack")], ["swing_light", "hit", "smack"], "a name with a _ of its own")
+	assert_eq(Sfx.like("celtic_champion_aura"), "jump", "never cuts a blow short")
+
+
 ## The owner, 2026-12-23: "the Shinobi's weapon, the swinging doesn't have a sound."
 func test_every_swing_of_the_shinobi_is_heard_and_the_chain_with_the_ball() -> void:
 	var fx := _effects("shinobi", ["swing_light", "swing_heavy", "swing_big", "chain", "chain_long"])

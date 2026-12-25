@@ -24,6 +24,7 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 		"glow": "", "fire_throw": "", "fire_burst": "", "sun_hum": "jump", "sun_full": "", "sun_release": "", "sun_stop": "", "sun_lost": "", "sun_beat": "jump", "sun_end": "",
 		"scarab_come": "", "scarab_buzz": "jump", "scarab_grab": "", "scarab_go": "", "wipe": "", "glint": "",
 		"growl_low": "", "growl": "", "roar": "", "purr": "jump", "saw_call": "", "kick_hit": "", "shield_bash": "", "shield_rush": "", "sweep": "", "stomp": "", "boom_kick": "", "boom_hit": "", "clap_high": "", "clap_palm": "", "clap_low": "", "boom_floor": "", "club_slice": "", "club_slam": "", "eagle_cry": "", "eagle_dive": "", "rattle": "", "snake_whip": "", "snake_bite": "", "snake_punch": "", "snake_slam": "", "snake_hiss": "", "paw": "", "paw_hit": "", "bound": "", "pad_land": "", "squeeze": "", "skid": "", "chain_throw": "", "monkeys": "", "chain_snag": "", "chain_yank": "", "climb": "", "chain_boom": "", "spring": "", "monkeys_off": "", "fall_rush": "", "slam_wave": "", "spirit": "", "pet": "", "prowl": "jump",  # the Jaguar's
+		"lunge": "", "bear_growl": "", "bear_swipe": "", "bear_run": "", "bear_hit": "", "wolf_gather": "", "wolf_rush": "", "wolf_snap": "", "wolf_bite": "", "ghost_rise": "", "boom_1": "", "boom_2": "", "boom_3": "", "leap": "", "ankle_grab": "", "swing_over": "", "throw_down": "", "steel_catch": "", "pin_down": "", "stab": "", "blade_out": "", "ancestor": "", "blade_up": "", "wisp": "", "aura": "jump",  # the Highlander's
 		"hush": "ko_hit", "smack": "ko_hit", "cut": "ko_hit", "poosh": "ko_hit", "bones": "", "squash": "ko_hit", "chunk": "land", "drop": "", "weapon": "", "staff": "",  # the finishing blow's (view/finisher.gd): finish_hush ...
 		"rush": "ko_hit", "glass": "ko_hit", "splash": "ko_hit", "slide": "", "away": "ko_hit", "far": "ko_hit", "wha": "ko_hit", "bam": "ko_hit",  # a KO's at the screen and in the distance (view/ko_show.gd), Decisive Victory's: show_rush ...
 		"side": "", "up": "", "down": "", "free": ""}  # a throw's (view/effects.gd FLINGS): fling_side ...
@@ -31,7 +32,7 @@ const OWN := {"swing_light": "whiff_light", "swing_heavy": "whiff_heavy", "swing
 ## have a sound"): swings and hits lay no louder than the music. The hits go up more, so every swing stays under its hit. {}: as before.
 const OWN_DB := {"swing_light": 5.5, "swing_heavy": 4.0, "swing_big": 4.0, "toss": 5.0, "whirl": 4.0, "throw_spin": 3.0, "chain": 5.0, "chain_long": 5.0,
 		"hit": 6.0, "hit_heavy": 5.0, "hit_light": 6.0, "ball": 5.0, "stick": 5.0, "haft": 5.0, "shield": 5.0, "grab": 6.0, "sand_hit": 5.0,
-		"kick_hit": 5.0, "shield_bash": 5.0, "snake_bite": 5.0, "paw_hit": 5.0, "boom_hit": 5.0}
+		"kick_hit": 5.0, "shield_bash": 5.0, "snake_bite": 5.0, "paw_hit": 5.0, "boom_hit": 5.0, "bear_hit": 5.0, "wolf_bite": 5.0, "stab": 5.0}
 ## dB on a fighter's running steps, his jumps and his normal landing (the owner, 2026-12-23: "All the walk sounds should be quieter for
 ## every character.", "The walk and the jump sounds can be kind of quiet."): measured, so that every fighter's step, jump and landing is
 ## as loud as the next one's, about 9 dB (steps) and 6 dB (the others) under what they were. Without a fighter's row: QUIET_ANY.
@@ -39,13 +40,13 @@ const QUIET := {"gladiator": {"step": -7.5, "jump": -6.0, "land": -6.0}, "ronin"
 		"knight": {"step": -4.5, "jump": -7.5, "land": -4.5}, "chief": {"step": 0.0, "jump": -4.0, "land": -0.5},
 		"huscarl": {"step": -8.0, "jump": -5.5, "land": -4.0}, "monk": {"step": -7.5, "jump": -6.0, "land": -5.0},
 		"shinobi": {"step": -8.5, "jump": -6.0, "land": -6.0}, "medjay": {"step": -4.5, "jump": -4.5, "land": -5.5},
-		"jaguar": {"step": -2.5, "jump": -3.0, "land": -1.0}}
+		"jaguar": {"step": -2.5, "jump": -3.0, "land": -1.0}, "celtic_champion": {"step": -3.5, "jump": -7.5, "land": -2.5}}
 const QUIET_ANY := {"step": -8.0, "jump": -9.0}  # the shared landing is soft as it is
 ## Takes left out: the hard, bright or clanking ones among a fighter's steps, jumps and landings, by their attack and brightness.
 const HARD := {"gladiator_step": [2], "gladiator_land": [2], "ronin_jump": [1, 3], "ronin_land": [0, 4], "chief_step": [1, 2, 4], "chief_land": [1, 3], "shinobi_jump": [0, 2, 4]}
 const LOWER := {"ronin_step": 0.8}  # his iron soles click in every take: played slower, the click starts softer and duller
 const SWISH := {"whiff_light": "swing_light", "whiff_heavy": "swing_heavy"}  # the shared swish anywhere else is his own too
-const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar"]
+const FIGHTERS: PackedStringArray = ["gladiator", "ronin", "knight", "chief", "huscarl", "monk", "shinobi", "medjay", "jaguar", "celtic_champion"]
 const TAKES := 5  # at most, a slot
 const VOICES := 14  # sounds at once: a new one takes a free voice, else the oldest it outranks (a KO is 5 at once)
 const RANK := {"finish_smack": 2, "ko": 2, "parry": 2, "jump": 0, "land": 0, "ko_hit": 2, "ko_boom": 2, "ko_boom_last": 2, "ko_boom_game": 2,
@@ -169,7 +170,15 @@ static func quiet(who: String, slot: String) -> float:
 
 ## The shared slot whose RANK and CAP a slot goes by: its own name, unless it is a fighter's own sound.
 static func like(slot: String) -> String:
-	return slot if SLOTS.has(slot) else String(OWN.get(slot.substr(slot.find("_") + 1), slot))
+	return slot if SLOTS.has(slot) else String(OWN.get(bare(slot), slot))
+
+
+## A fighter's own sound without his name: "celtic_champion_hit" is "hit". A name may have a "_" of its own.
+static func bare(slot: String) -> String:
+	for who in FIGHTERS:
+		if slot.begins_with(who + "_"):
+			return slot.trim_prefix(who + "_")
+	return slot.substr(slot.find("_") + 1)
 
 
 func _ready() -> void:
@@ -322,7 +331,7 @@ func play(slot: String, who: int, frame: int, x: float, db := 0.0, pitch := 1.0)
 		slot = own if takes.has(own) else slot
 	var a: Array = takes.get(slot, [])
 	if not SLOTS.has(slot):
-		db += float(OWN_DB.get(slot.substr(slot.find("_") + 1), 0.0))
+		db += float(OWN_DB.get(bare(slot), 0.0))
 	if HIT_METAL:
 		db -= float(METAL_TRIM.get(slot, 0.0))
 	pitch *= float(LOWER.get(slot, 1.0))
