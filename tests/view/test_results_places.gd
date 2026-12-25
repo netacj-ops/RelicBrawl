@@ -247,6 +247,7 @@ func test_a_long_name_and_a_wide_win_keep_clear_of_the_numbers() -> void:
 		var names: Array = words.filter(func(l: Label) -> bool: return l.text == FighterSelect.shown(who).to_upper())
 		var kos: Array = words.filter(func(l: Label) -> bool: return l.text == "10")
 		assert_eq([names.size(), kos.is_empty()], [2, false], who)
+		assert_lte(screen._title.get_global_rect().end.x, ResultsScreen._middle(2) - ResultsScreen.HEAD + 4.0, who + ": the title ends before the winner's head")
 		for l: Label in names:
 			assert_lt(l.get_global_rect().end.x + 4.0, kos[0].get_global_rect().position.x, who)
 		for f: FramePlayer in screen.men.values():

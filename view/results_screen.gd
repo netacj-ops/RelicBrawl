@@ -25,6 +25,7 @@ const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.
 ## A pose played to its end goes on breathing: over and over from this drawing on, that many times slower. The rest hold their last one.
 const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3], "jaguar/victory": [5, 4], "celtic_champion/victory": [13, 1],
 	"chief/lose": [3, 3], "huscarl/lose": [1, 2], "monk/lose": [6, 3], "knight/lose": [5, 1], "medjay/lose": [3, 2]}
+const HEAD := 104.0  # px before the winner's middle where the title ends: clear of his head as he rests
 const NAME_ROOM := 172.0  # a name's widest: clear of a two-figure number in the first column of either page
 const COLUMNS: Array[float] = [306.0, 386.0, 474.0, 290.0, 386.0, 480.0]  # the middles of the numbers, and of those behind Details
 const ASIDE := {"shinobi": 50.0}  # px further left as the winner: his pose steps back over the one behind him
@@ -149,7 +150,8 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	if run != "":
 		title = run
 	var z := 58
-	while z > 30 and CloseView.wide(title, z) > 780.0:
+	var room: float = 780.0 if w < 0 else _middle(sim.fighters.size()) - HEAD - CloseView.X
+	while z > 30 and CloseView.wide(title, z) > room:
 		z -= 2
 	var top: Control = _part(root)
 	_title = CloseView.word(title, z, "metal", CloseView.X, 84)
@@ -244,6 +246,11 @@ func _weather_on(root: Control, near: bool) -> void:
 		_weather.append(layer)
 
 
+## Where the winner stands among `n` fighters, view px.
+static func _middle(n: int) -> float:
+	return 700.0 if n > 2 else 720.0
+
+
 ## The fighters: the winner in front, twice as large as the others behind him, all turned to each other. Every dot of a drawing covers whole view px.
 func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 	var light: Dictionary = StageView.info(_stage).get("light", {}).duplicate()
@@ -251,7 +258,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 	var air := Color(LOOK.get(_stage, LOOK.causeway)[0], 0.3)
 	var others: Array = rows.map(func(r: Array) -> int: return r[1]).filter(func(i: int) -> bool: return i != w)
 	var at: Array = SPOTS[mini(others.size(), 4)]
-	var middle: float = 700.0 if others.size() > 1 else 720.0
+	var middle: float = _middle(rows.size())
 	var teams: PackedInt32Array = sim.rules.teams
 	for k in mini(others.size(), at.size()):
 		var i: int = others[k]
