@@ -5,6 +5,7 @@ class_name Ahead
 const REST_MS := 400  # after a press nothing new is begun for so long: the player comes first
 
 static var beside := false  # true while a menu reads ahead (view/main.gd); false: whoever needs a file reads it at once
+static var alone := OS.has_feature("web")  # no thread reads: in the browser it may need the main thread to go on, so a wait for it there can freeze the page
 static var pressed := -REST_MS  # when the last press came, in ms
 static var waits := false  # come() said no since this was last set to false
 static var _asked := {}  # the files a thread reads now
@@ -14,7 +15,7 @@ static var _held: Array[Resource] = []  # the last few that came, so the load() 
 ## True when load(path) may be called: always, unless a menu reads ahead and the file is still on its way.
 static func come(path: String) -> bool:
 	if not _asked.has(path):
-		if not beside or ResourceLoader.has_cached(path) or not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path) != OK:
+		if alone or not beside or ResourceLoader.has_cached(path) or not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path) != OK:
 			return true
 		_asked[path] = true
 	if beside and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
