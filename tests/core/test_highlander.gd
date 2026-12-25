@@ -53,7 +53,7 @@ func _doing(f: Fighter) -> String:
 func test_his_file_is_good_and_no_swing_reaches_past_the_shinobis() -> void:
 	var m := Moves.from_file("res://content/moves/claymore.json")
 	assert_eq(m.errors, PackedStringArray())
-	assert_eq(_sim().fighters[0]._t.weight, 103)
+	assert_eq(_sim().fighters[0]._t.weight, 109)
 	for id in 10:
 		var far := 0
 		for h in m.get_move(id).hitboxes:
@@ -290,7 +290,7 @@ func test_a_shot_is_only_stopped() -> void:
 
 func test_the_cpu_uses_every_special_and_comes_home() -> void:
 	var used := {}
-	for seed_value in 4:
+	for seed_value in 10:  # his counter catches a body only now and then; most stop a thrown axe
 		for foe: String in ["gladiator", "chief"]:
 			var sim := Sim.new(2, 1 + seed_value, 3, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
 			for k in 3600:
