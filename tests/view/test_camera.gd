@@ -274,7 +274,7 @@ func test_the_stage_and_the_fighters_keep_even_pixels_when_zoomed() -> void:
 	add_child_autofree(game)
 	var shader: Shader = load("res://view/sharp_pixels.gdshader")
 	for drawn: FramePlayer in game.frames:  # fable-refine's light shader, which also samples sharp bilinear
-		assert_eq([(drawn.material as ShaderMaterial).shader, drawn.texture_filter], [FramePlayer.LIGHT, CanvasItem.TEXTURE_FILTER_LINEAR])
+		assert_eq([(drawn.body.material as ShaderMaterial).shader, drawn.body.texture_filter], [FramePlayer.LIGHT, CanvasItem.TEXTURE_FILTER_LINEAR])
 		if drawn.slash != null and drawn.slash.material != null:  # a drawn fighter's slash is on his own sheet, in his light
 			assert_eq([(drawn.slash.material as ShaderMaterial).shader, drawn.slash.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])
 	assert_eq([(game.stage.material as ShaderMaterial).shader, game.stage.texture_filter], [shader, CanvasItem.TEXTURE_FILTER_LINEAR])

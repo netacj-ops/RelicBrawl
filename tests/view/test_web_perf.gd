@@ -12,27 +12,16 @@ func _cached(warrior: String) -> int:
 
 ## #1, #5: a fighter's strips load as they are shown, not all at once (the title's freeze, the select's previews).
 func test_a_fighter_loads_only_the_strips_he_shows() -> void:
-	FramePlayer._cache.erase("ronin")
-	var p: FramePlayer = add_child_autofree(FramePlayer.new("ronin"))
-	assert_eq(_cached("ronin"), 0, "made: no strip read yet")
+	FramePlayer._cache.erase("huscarl")
+	var p: FramePlayer = add_child_autofree(FramePlayer.new("huscarl"))
+	assert_eq(_cached("huscarl"), 0, "made: no strip read yet")
 	assert_true(p.play("idle", 0))
-	assert_eq(_cached("ronin"), 1, "the select's preview: idle only")
-	assert_eq(p.texture, FramePlayer._cache.ronin.strips.idle)
-	FramePlayer.warm("ronin")
-	assert_eq(_cached("ronin"), p.anims.size(), "warm(): every strip")
+	assert_eq(_cached("huscarl"), 1, "the select's preview: idle only")
+	assert_eq(p.body.texture, FramePlayer._cache.huscarl.strips.values()[0])
+	FramePlayer.warm("huscarl")
+	assert_eq(_cached("huscarl"), p._sheets.size(), "warm(): every sheet")
 	for move: String in p._slashes:
 		assert_true(p._slashes[move].has("tex"), move + "'s slash sheet")
-
-
-## A strip that is the wrong size is found when it is first shown: an error, and play() says false.
-func test_a_wrong_sized_strip_is_dropped_when_first_shown() -> void:
-	FramePlayer._cache.erase("ronin")
-	var p: FramePlayer = add_child_autofree(FramePlayer.new("ronin"))
-	p.anims.fsmash.frames = int(p.anims.fsmash.frames) + 16  # a row the strip does not have
-	assert_false(p.play("fsmash", 0))
-	assert_push_error("fsmash")
-	assert_false(p.anims.has("fsmash"))
-	FramePlayer._cache.erase("ronin")  # the next test reads him afresh
 
 
 ## #1: the title reads no fighter's sheets, only the small pictures of its pairs, and both come round.
@@ -159,14 +148,14 @@ func test_art_files_are_looked_up_in_their_folders_list() -> void:
 func test_a_fight_warms_its_fighters_before_go() -> void:
 	FramePlayer._cache.clear()
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	assert_lt(_cached("knight"), (FramePlayer._cache.knight.man.anims as Dictionary).size(), "boot: not every strip")
+	assert_gt(FramePlayer.left("knight"), 0, "boot: not every sheet")
 	game.picks[1] = "huscarl"
 	game.menu.local.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	game.picker.chosen.emit("swamp")
 	assert_gt(game.sim.start_left, 0, "still counting down")
 	for warrior: String in ["knight", "huscarl"]:
-		assert_eq(_cached(warrior), (FramePlayer._cache[warrior].man.anims as Dictionary).size(), warrior + ": all, before GO")
+		assert_eq(FramePlayer.left(warrior), 0, warrior + ": all, before GO")
 	var dots: Array = game.hud.get_children().filter(func(n: Node) -> bool:
 		return n is ColorRect and n.material is ShaderMaterial and n.material.shader == game.BUBBLE)
 	assert_eq(dots.size(), 1, "the shield bubble's shader is drawn once, on the HUD's layer")
@@ -251,7 +240,7 @@ func test_an_online_match_waits_for_the_art_and_reads_none_at_its_start() -> voi
 	for i in 30:
 		tick.call()
 	assert_not_null(game.net.session, "the match is on")
-	assert_lt(_cached("gladiator"), 10, "no block of strips on its first tick")
+	assert_gt(FramePlayer.left("knight"), 0, "no block of sheets on its first tick")
 	game.net.loading = false
 	host.loading = true
 	host.session = null

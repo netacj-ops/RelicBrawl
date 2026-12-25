@@ -124,8 +124,7 @@ func _off_art(fighter: String, moves: Moves) -> PackedStringArray:
 				var at := Vector2i(i % cols * cell.x, i / cols * cell.y)
 				var area := Rect2i()  # the slash cell out on this frame, on its sheet: its own cell, in rows of its cols
 				var corner := Vector2i.ZERO  # and where that cell's corner lies in the drawing's cell (their anchors meet)
-				if sheet != null and f >= int(s.start) and (f - int(s.start)) / int(s.ticks) < int(s.frames) \
-						and f >= int(FramePlayer.TRAIL_FROM.get("%s/%s" % [fighter, mv.name], 0)):  # a hidden trail is not drawn
+				if sheet != null and f >= int(s.start) and (f - int(s.start)) / int(s.ticks) < int(s.frames):
 					var k: int = (f - int(s.start)) / int(s.ticks)
 					var size := Vector2i(int(s.cell[0]), int(s.cell[1]))
 					var per_row := int(s.get("cols", 1 << 30))

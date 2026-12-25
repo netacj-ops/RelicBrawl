@@ -13,11 +13,6 @@ const STAND_IN := "knight"
 const SLASH_PATH := "res://art/fx/%s/%s"
 const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
 const SHARP := preload("res://view/sharp_pixels.gdshader")  # the slash arcs: even pixels under the camera's zoom
-## "<fighter>/<move>" -> the move frame from which its slash shows: a trail that lies off the blow stays hidden before
-## it (1 << 30 = for the whole move). The Gladiator's shield ram and back stab had an arc at his back hand and over his
-## thighs; the Ronin's getup cut had one at head height for its low blow behind. The sheets and their "start" stay,
-## so the swing still sounds on the trail's first frame (view/effects.gd). {} shows every trail as before.
-const TRAIL_FROM := {"gladiator/dash_attack": 1 << 30, "gladiator/bair": 1 << 30, "ronin/getup_attack": 21}
 
 var warrior := ""  # the name asked for, even when the stand-in shows
 var anims: Dictionary = {}  # name -> {png, frames, at, len, loop, active?, charge?}; shared by every player of him
@@ -436,8 +431,7 @@ func play(anim: String, t: int, charging := false, with_slash := true, clock := 
 ## frames, its last "loop" cells over and over.
 func _show_slash(node: Sprite2D, s: Dictionary, anim: String, st: int, charging: bool, with_slash: bool) -> void:
 	var k: int = st - int(s.get("start", 0))
-	node.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.get("len", int(s.get("frames", 0)) * int(s.get("ticks", 1)))) \
-			and st >= int(TRAIL_FROM.get("%s/%s" % [_folder, anim], 0))
+	node.visible = (with_slash or s.get("any", false)) and not charging and not s.is_empty() and k >= 0 and k < int(s.get("len", int(s.get("frames", 0)) * int(s.get("ticks", 1))))
 	node.position = Vector2.ZERO
 	if node.visible and st >= int(s.get("stay", 1 << 30)):  # the blow is over: its sand and dust do not go on with him
 		if _left.get("anim", "") != anim or int(_left.t) > st:

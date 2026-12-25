@@ -24,7 +24,7 @@ func _splash(want := 2) -> Node2D:
 		game.chooser.add_cpu()
 		game.chooser._refresh()  # the seat is there from the next tick
 	FighterSelect.alts.fill(-1)  # no chip was dropped: the colours are dealt out in the fight
-	game.chooser.chosen.emit(PackedStringArray(["gladiator", "ronin", "gladiator", "ronin"]).slice(0, want))
+	game.chooser.chosen.emit(PackedStringArray(["knight", "huscarl", "knight", "huscarl"]).slice(0, want))
 	game.picker.chosen.emit("colosseum")
 	return game
 
@@ -117,7 +117,7 @@ func test_two_to_four_fighters_stand_on_screen_face_each_other_and_have_their_na
 	for n: int in [2, 3, 4]:
 		var v: VersusScreen = _splash(n).versus
 		assert_eq(v._seats.size(), n)
-		assert_eq(v._seats.map(func(s: Dictionary) -> String: return s.fighter), ["gladiator", "ronin", "gladiator", "ronin"].slice(0, n))
+		assert_eq(v._seats.map(func(s: Dictionary) -> String: return s.fighter), ["knight", "huscarl", "knight", "huscarl"].slice(0, n))
 		assert_eq(v._seats.map(func(s: Dictionary) -> bool: return s.cpu), [false, true, true, true].slice(0, n))
 		assert_eq(v._seats[1].words, "LV %d" % FighterSelect.levels[1])
 		assert_gt(v._fighters[0].scale.x, 0.0, "the left one looks right")
@@ -131,7 +131,7 @@ func test_two_to_four_fighters_stand_on_screen_face_each_other_and_have_their_na
 ## The tips are content/tips.json's now; every one of them is checked in tests/view/test_players.gd.
 func test_the_tip_shown_is_one_of_the_files() -> void:
 	var v: VersusScreen = _splash().versus
-	var all: Array = VersusScreen.tips().general + VersusScreen.tips().fighters.gladiator + VersusScreen.tips().fighters.ronin + VersusScreen.tips().stages.colosseum
+	var all: Array = VersusScreen.tips().general + VersusScreen.tips().fighters.knight + VersusScreen.tips().fighters.huscarl + VersusScreen.tips().stages.colosseum
 	assert_true(all.any(func(tip: String) -> bool: return tip.to_upper() == v._tip), v._tip)
 	for ch in v._tip:
 		assert_true(ch == " " or ch in FighterSelect.PIXELS, "'%s' in: %s" % [ch, v._tip])
@@ -197,7 +197,7 @@ func test_online_a_stalled_match_shows_its_message() -> void:
 
 ## Review of batch C: the second of two on one fighter wears his second cloth here too, as in the fight.
 func test_a_mirror_match_shows_both_cloths() -> void:
-	var game := _splash(4)  # gladiator, ronin, gladiator, ronin
+	var game := _splash(4)  # knight, huscarl, knight, huscarl
 	for i in 4:
 		var swap: Dictionary = game.alt_swap(i)
 		assert_eq(swap.is_empty(), i < 2, "seat %d" % i)

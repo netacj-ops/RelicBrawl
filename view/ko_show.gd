@@ -24,8 +24,6 @@ const TRAIL := 11  # frames of air trail behind him
 const POSE_TICKS := 3
 ## The drawings he turns through on the way, one every POSE_TICKS: [anim, its drawings].
 const STAR_POSES := {
-	"gladiator": [["tumble", [0, 2, 4, 6, 8, 10, 12, 14]], ["double_jump", [1, 2, 3, 4, 5]], ["tumble", [2, 6, 10]]],
-	"ronin": [["tumble", [0, 2, 4, 6, 8, 10, 12, 14]], ["double_jump", [1, 2, 3, 4, 5]], ["tumble", [2, 6, 10]]],
 	"knight": [["tumble", [0, 1, 2, 3, 4, 5]], ["hurt_heavy", [0, 2, 3, 4]], ["hurt_spike", [0, 1]], ["tumble", [4, 5, 6, 0]]],
 	"chief": [["tumble", [0, 1, 2, 3, 4, 5, 6, 7, 8]], ["double_jump", [1, 2, 3, 4, 5, 6, 7]]],
 	"huscarl": [["tumble", [0, 1, 2, 3, 4, 5, 6, 7]], ["hurt_air", [1, 2]], ["hurt_spike", [1, 2]], ["tumble", [5, 6, 7, 8]]],
@@ -68,7 +66,7 @@ const GLASS := "res://art/fx/ko_glass/%s.png"
 const GLASS_RIM := 0.3  # how much of the map's light edge it keeps: made for a small fighter, whole it is a pale outline here
 const GLASS_SIZE := 1.14  # the root of its width x height, to his own height: all fill the glass alike, whatever the picture
 ## Without one, his most spread drawing from the fight, seen from the side: [anim, game frame].
-const SPLAT := {"gladiator": ["tumble", 20], "ronin": ["shield_break", 16], "knight": ["hurt_heavy", 999], "chief": ["shield_break", 12],
+const SPLAT := {"knight": ["hurt_heavy", 999], "chief": ["shield_break", 12],
 	"huscarl": ["ko", 0], "monk": ["ko", 0]}
 const LIES := {"monk": "lying"}  # else his "down_wait"
 

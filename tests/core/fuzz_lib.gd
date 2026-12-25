@@ -713,6 +713,8 @@ class Checker:
 						_seen("ledge_snap_dy_px", ddy / SUB)
 					elif s == S.HELD and f.state_frame == 0:
 						_seen("catch_snap_dx_px", ddx / SUB)  # a grab's catch puts him HOLD_X in front of his grabber (Sim._catch)
+					elif f.climbing() and ddx <= 12 * SUB and ddy <= Fighter.HANG_Y:
+						_seen("ledge_attack_climb_dy_px", ddy / SUB)  # a ledge attack is drawn from the corner; the Medjay is up in one step
 					else:
 						_seen("free_step_dx_px", ddx / SUB)
 						_seen("free_step_dy_px", ddy / SUB)

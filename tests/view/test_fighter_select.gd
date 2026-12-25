@@ -997,7 +997,7 @@ func test_the_faces_holder_swings_as_a_chip_lands() -> void:
 		screen._shine(false)
 	assert_ne(screen._swing.x, 0.0, "the left one swings")
 	assert_eq(screen._swing.y, 0.0, "the right one hangs still")
-	assert_eq(screen._gold[0], 1.0)
+	assert_eq(screen._gold[screen._grid.find("knight")], 1.0)
 	for k in 400:
 		screen._shine(false)
 	assert_almost_eq(screen._swing.x, 0.0, 0.1)

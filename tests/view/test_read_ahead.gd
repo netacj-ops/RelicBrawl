@@ -43,8 +43,8 @@ func test_a_fighters_small_pictures_are_read_with_his_strips() -> void:
 			pass
 		assert_eq(held.size(), 4, id + ": stripes, glass, his head and his sign, there or not")
 	var one := {}
-	assert_true(Main._read_one(Main._extras("gladiator").slice(2), one))
-	assert_same(load(Hud.BUST % "gladiator"), one[Hud.BUST % "gladiator"], "the HUD's own load is this picture")
+	assert_true(Main._read_one(Main._extras("knight").slice(2), one))
+	assert_same(load(Hud.BUST % "knight"), one[Hud.BUST % "knight"], "the HUD's own load is this picture")
 
 
 func test_one_stage_is_held_ahead_and_none_after_leaving() -> void:

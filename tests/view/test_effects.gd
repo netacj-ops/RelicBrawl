@@ -215,6 +215,7 @@ func test_a_sword_hit_is_a_swish_and_metal_not_a_punch() -> void:
 
 func test_a_swing_plays_with_the_trail_and_a_held_smash_stays_quiet() -> void:
 	var fx := _heard()
+	fx.names = PackedStringArray(["knight", "huscarl"])
 	var f := Fighter.new()
 	f.state = S.IDLE
 	var fighters: Array = [f]
@@ -288,9 +289,9 @@ func test_a_fight_sound_sits_twelve_db_under_the_take() -> void:
 	assert_lt(quiet, loud, "the quieter call stays under the louder one")
 
 
-## The first frame of the short sword's trail for a move: the swing sound plays with it.
+## art/fx/knight/slash.json's first trail frame for a move: the swing sound plays with it.
 func _trail_start(move: String) -> int:
-	return {"jab1": 3, "fsmash": 13}[move]
+	return int(JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/knight/slash.json")).slash[move].start)
 
 
 ## clear() forgets the sounds heard: a rematch restarts the sim frames and its first sound is heard.

@@ -2,7 +2,7 @@ extends GutTest
 ## The walk follows the ground drawing by drawing (FramePlayer.walk_on, the "ground" list in a fighter's frames json):
 ## the planted foot stays put, and the legs go at a man's pace. The owner, 22 Dec 2026, on the slower walks: "Yes, slower".
 
-const SLOWED: PackedStringArray = ["chief", "knight", "gladiator", "ronin"]
+const SLOWED: PackedStringArray = ["chief", "knight"]
 
 
 static func _walk(id: String) -> Dictionary:

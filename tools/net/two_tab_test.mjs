@@ -4,7 +4,7 @@
 //   node tools/net/two_tab_test.mjs [game URL] [seconds] [players] [drop]
 // Default game: http://127.0.0.1:8765/index.html?rooms=ws://localhost:8787  (python tools/net/serve_web.py 8765
 // build/online/web, and `cf dev --port 8787` in net/worker). Or pass the preview link.
-// FIGHTER=chief: every player picks him (FIGHTER=chief,ronin,knight: by seat). SPECIALS=1: all four specials, by turns.
+// FIGHTER=chief: every player picks him (FIGHTER=chief,huscarl,knight: by seat). SPECIALS=1: all four specials, by turns.
 // NET=60,30,5: every message is held 60 ms, an input packet up to 30 more, and 5 % of the input packets are lost, each way.
 // "drop" closes the last game halfway: the others must go on, with a CPU in its place, still agreeing.
 import { spawn } from "node:child_process";
@@ -101,7 +101,7 @@ const fighters = (process.env.FIGHTER || "knight").split(","); // by seat, the l
 const fighter = (seat) => fighters[Math.min(seat, fighters.length - 1)];
 // A click on his tile of the fighter select (his place in GRID, ten a row; view/fighter_select.gd _slot: the middle of a SLOT, the
 // open sky between the fifth and the sixth, on the 960x540 screen), which picks him at once; the canvas is scaled to fit, centred.
-const GRID = { gladiator: 0, ronin: 1, knight: 2, huscarl: 3, chief: 6 };
+const GRID = { knight: 2, huscarl: 3, chief: 6 };
 for (const f of fighters) if (!(f in GRID)) throw new Error("no tile known for " + f);
 const tile = (f) => ({ x: 47 + 33 + (GRID[f] % 10) * 66.5 + (GRID[f] % 10 >= 5 ? 202.5 : 0), y: 38 + 36 + Math.floor(GRID[f] / 10) * 73 });
 const hold = async (g) => {
