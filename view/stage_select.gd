@@ -115,7 +115,8 @@ static func thumb(id: String) -> Texture2D:
 static func warm_next() -> bool:
 	for id in StageView.IDS:
 		if not _thumb.has(id):
-			thumb(id)
+			if Ahead.come(StageView.DIR % id + String(StageView.info(id).get("thumb", "thumb.png"))):
+				Transition.read(thumb(id))
 			return true
 	return false
 
@@ -124,7 +125,7 @@ func _physics_process(_delta: float) -> void:
 	_frame += 1
 	if _rest > 0:
 		_rest -= 1
-	elif _rest == 0 and not _read_next():
+	elif _rest == 0 and not _read_next() and (Transition.fresh.is_empty() or not Transition.touching):
 		_rest = -1
 		_preview.show_stage(_ids[cursor])
 		_clip.show()
@@ -137,7 +138,9 @@ func _read_next() -> bool:
 	for l: Dictionary in StageView.layers(_ids[cursor]):
 		var path: String = StageView.DIR % _ids[cursor] + String(l.file)
 		if not _read.has(path):
-			_read[path] = load(path)
+			if Ahead.come(path):
+				_read[path] = load(path)
+				Transition.read(_read[path])  # to the graphics card one a frame, not all as the preview comes
 			return true
 	return false
 

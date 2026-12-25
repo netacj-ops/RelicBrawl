@@ -104,8 +104,9 @@ func clear() -> void:
 static func warm_next(who: String) -> bool:
 	for file: String in FILES.values() + [HIS % who]:
 		if not Finisher._art.has(file) and ResourceLoader.exists(Finisher.PATH + file):
-			Finisher._art[file] = load(Finisher.PATH + file)
-			Transition.read(Finisher._art[file])
+			if Ahead.come(Finisher.PATH + file):
+				Finisher._art[file] = load(Finisher.PATH + file)
+				Transition.read(Finisher._art[file])
 			return true
 	return false
 

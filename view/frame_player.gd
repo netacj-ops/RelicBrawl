@@ -148,6 +148,7 @@ static func _read(folder: String, path: String) -> Dictionary:
 
 ## Every strip and slash sheet of a warrior loaded now (the fight's warm-up, before GO): none loads mid-fight.
 static func warm(warrior: String) -> void:
+	Ahead.beside = false
 	while warm_next(warrior):
 		pass
 
@@ -166,17 +167,21 @@ static func warm_next(warrior: String) -> bool:
 	var found := false
 	for anim: String in (f._sheets if not f._sheets.is_empty() else f.anims.keys()):
 		if not f._strips.has(anim):
-			if f._sheets.is_empty():
-				f.strip(anim)
-			else:
-				f._sheet(anim)
 			found = true
+			var sheeted: bool = not f._sheets.is_empty()
+			if not Ahead.come(PATH % [warrior, anim if sheeted else String(f.anims[anim].png)]):
+				break
+			if sheeted:
+				f._sheet(anim)
+			else:
+				f.strip(anim)
 			break
 	if not found:
 		for move: String in f._slashes:
 			if not f._slashes[move].has("tex"):
-				f._slash_tex(f._slashes[move])
 				found = true
+				if Ahead.come(SLASH_PATH % [warrior, f._slashes[move].file]):
+					f._slash_tex(f._slashes[move])
 				break
 	f.free()
 	return found

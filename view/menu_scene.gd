@@ -31,6 +31,7 @@ const GLIDE := 30
 const IN: Array[int] = [-24, -14, -8, -4, -2, 0]  # px a word comes in from, a held drawing each
 const FADE := 4  # held drawings in which the fighters sink into the mist, and the next come out of it
 const REST := 8  # frames a choice stands before its fighters come: running down the list brings only the last one's
+const HASTE := 2.5  # the way in from the title runs so much faster than its frames below say: the lines are there in a sixth of a second
 const STRIKE := 5  # frames the blade takes to its full length: it is under the chosen word from the press on
 const GLINT := 21  # frames the light takes over the chosen word
 const NAME_EVERY := 480  # and the frames from one shimmer over the name to the next
@@ -216,7 +217,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_t += delta * 60.0
+	_t += delta * 60.0 * (HASTE if _title != null else 1.0)
 	if _title != null:
 		_glide()
 	var held := int(_t) / Tempest.Motion.TICKS

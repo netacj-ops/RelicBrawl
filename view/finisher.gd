@@ -152,8 +152,9 @@ static func warm_next(who: String) -> bool:
 	var own: Dictionary = drawn()[who]
 	for file: String in [own.file] + own.get("bits", []).map(func(c: Array) -> String: return c[0]):
 		if not _art.has(file):
-			_art[file] = load(PATH + file)
-			Transition.read(_art[file])
+			if Ahead.come(PATH + file):
+				_art[file] = load(PATH + file)
+				Transition.read(_art[file])
 			return true
 	return false
 

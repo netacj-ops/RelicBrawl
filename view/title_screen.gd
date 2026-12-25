@@ -38,8 +38,8 @@ const MID := Vector2(240, 200)  # the fight's floor centre, in world px (core/st
 const SEAM := 24  # frames of fade out and in where one pair makes way for the other
 ## The owner on the press: "the sounds of ching of like two swords". The file may not be in git (its licence): without it, the menu's own sound.
 const START := "res://art/sfx/own/ui_start_0.wav"
-const CLASH := 15  # frames from the press to its clash: the light crosses the name there
-const LEAVE := 25  # and to the change of screen, which the ring outlasts; a second press goes at once
+const CLASH := 2  # frames from the press to its clash: the light crosses the name there
+const LEAVE := 9  # and to the change of screen, which the ring outlasts; a second press goes at once
 var _shine: TitleShine
 static var _task := -1  # a fight that arrived behind the title (view/packs.gd) is being read, beside the game
 static var _came: Array = []  # what it read. Both outlive a title left meanwhile: the next one takes it

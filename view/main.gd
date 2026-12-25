@@ -210,7 +210,11 @@ static var _left := false  # an online session was left in this run; kept across
 ## A cloud transition (view/transition.gd) whenever the screen on top changes; checked after input and the step, so
 ## it is there before the new screen is first drawn. The pause panel is part of the fight: none for it.
 func _process(_delta: float) -> void:
-	if Packs.on and Engine.get_process_frames() % Packs.EVERY == 0:
+	# in a menu offline a thread reads, and nothing at all for a moment after a press
+	Ahead.beside = Transition.touching and net == null and loader == null and not Transition.waits() \
+			and (title != null or menu != null or ruler != null or chooser != null or picker != null or versus != null)
+	var player: bool = Ahead.beside and versus == null and Ahead.player_first()
+	if Packs.on and not player and Engine.get_process_frames() % Packs.EVERY == 0:
 		_packs_in(Packs.poll())
 	draw_size.busy = not _warming.is_empty()
 	if versus != null:
@@ -226,7 +230,7 @@ func _process(_delta: float) -> void:
 		_waiting.say(said)
 	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER \
 			and (Transition.current.shot != null or (Transition.current.kind == Transition.Kind.PUFF and Transition.touching))  # on screen
-	if breeze and (net == null or not draw_size.busy):
+	if player or (breeze and (net == null or not draw_size.busy)):
 		pass  # 0.4 s at most: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
 	elif draw_size.busy:
 		_warm_some()
@@ -284,6 +288,7 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
+	get_window().window_input.connect(Ahead.heard)
 	Menu.seat = _pad_join
 	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
 			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0"]:  # and the fight's
@@ -1265,8 +1270,9 @@ func _warm_some() -> void:
 	if _late():
 		return  # online `loading` stays set: this player is not ready, so no match starts without his files
 	var until: int = Time.get_ticks_usec() + (LOAD_USEC if loader != null or Transition.waits() else WARM_USEC)
+	Ahead.waits = false
 	while _warm_next():
-		if Time.get_ticks_usec() >= until:
+		if Ahead.waits or Time.get_ticks_usec() >= until:
 			return
 	if net != null:
 		for id in _warming:
@@ -1329,8 +1335,9 @@ static func stage_files(id: String) -> PackedStringArray:
 static func _read_one(paths: PackedStringArray, held: Dictionary) -> bool:
 	for path in paths:
 		if not held.has(path):
-			held[path] = load(path) if ResourceLoader.exists(path) else null
-			Transition.read(held[path])
+			if Ahead.come(path):
+				held[path] = load(path) if ResourceLoader.exists(path) else null
+				Transition.read(held[path])
 			return true
 	return false
 
@@ -1373,6 +1380,7 @@ func _warm_up() -> void:
 func _warm_all() -> void:
 	if _late():
 		return  # _warm_some goes on once he is here; the fight waits (_physics_process)
+	Ahead.beside = false  # all of it now, none by the thread
 	while _warm_next():
 		pass
 	_warming.clear()
