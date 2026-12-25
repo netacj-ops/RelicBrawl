@@ -552,6 +552,8 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				var caught := _own(int(e.player), "steel_catch")  # or his blade
 				_play(caught if caught != "" else "parry", 0.0, int(e.player), at)
 				_twinkle(int(e.player), at, PALE)
+				if caught != "":  # sparks off the blade
+					_sheet("clank", at)
 			"let_go":  # dropped from the hook, or stepped on
 				_play("footstool" if e.stone else "land", -4.0, int(e.attacker), at)
 				_sheet("footstool_puff" if e.stone else "dash_dust", at + Vector2(0, Fighter.HEIGHT / 2.0 / Fighter.SUB))
