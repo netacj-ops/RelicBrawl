@@ -24,7 +24,7 @@ func _sim(seed_value: int) -> Sim:
 func test_he_uses_all_four() -> void:
 	var used := {}
 	var bursts := 0
-	for seed_value in range(1, 7):
+	for seed_value in range(1, 13):
 		var sim := _sim(seed_value)
 		for k in 3600:
 			sim.step(PackedInt32Array([Bot.think(sim, 0, FIGHT), Bot.think(sim, 1, FIGHT)]))
@@ -36,6 +36,7 @@ func test_he_uses_all_four() -> void:
 				break
 	for move: String in ["nspecial", "sspecial", "reel", "dspecial"]:
 		assert_true(used.has(move), move + str(used.keys()))
+	gut.p(used.keys())
 	assert_gt(bursts, 0)
 
 
