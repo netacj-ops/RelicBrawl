@@ -18,6 +18,7 @@ func after_each() -> void:
 	Menu.on_pad = false
 	Menu.last_pad = -1
 	SoloScreen.leave()
+	Bindings.joy_names = {}
 	Bindings.load_file()  # the switches it turned
 	Rumble.on = true
 
@@ -198,3 +199,19 @@ func test_the_replays() -> void:
 		DirAccess.remove_absolute(Replays.dir + "/" + f)
 	DirAccess.remove_absolute(Replays.dir)
 	Replays.dir = dir
+
+
+## The foot's hints stay on the screen with every make of pad, and without one: they stand at its right.
+func test_the_foot_fits_with_every_pad() -> void:
+	var sel: StageSelect = _open(StageSelect.new("colosseum"))
+	var con: ControlsScreen = _open(ControlsScreen.new())
+	for pad: String in ["", "Some Gamepad", "Xbox 360 Controller", "Sony DualSense", "Nintendo Switch Pro Controller"]:
+		Menu.on_pad = pad != ""
+		Menu.last_pad = 0 if Menu.on_pad else -1
+		Bindings.joy_names = {0: pad}
+		var rows: Array = [sel.hints(true, true)]
+		for k in con.lines.size():
+			con.chosen = k
+			rows.append(con.hints())
+		for r: Array in rows:
+			assert_lte(MapScreen.hints_width(r), 920.0 - MapScreen.LABEL_X, "%s: %s" % [pad, r])

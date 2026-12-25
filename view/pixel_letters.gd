@@ -20,7 +20,7 @@ const GOLD_LOW := Color("7d5426")
 const KEY := Color("fce5ac")
 const ROUND := [5, 9, 11, 12, 13, 14, 14, 14, 14, 13, 12, 11, 9, 5]  # a round button's rows
 const SHOWN := {"Left, right": ["←", "→"], "Up, down": ["↑", "↓"], "D-pad": ["✚"], "Cross": ["×"], "Circle": ["○"], "Square": ["□"], "Triangle": ["△"],
-	"L bumper R bumper": ["LB", "RB"], "Q E": ["Q", "E"]}  # a hint's button: its signs; any other is one sign
+	"L bumper R bumper": ["LB", "RB"], "L1 R1": ["L1", "R1"], "Q E": ["Q", "E"]}  # a hint's button: its signs; any other is one sign
 const PLACES := {"Top button": 0, "Left button": 1, "Right button": 2, "Bottom button": 3}  # a pad nobody knows: which of the four
 
 

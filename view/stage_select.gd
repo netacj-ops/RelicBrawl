@@ -346,17 +346,23 @@ func _draw_screen() -> void:
 		_pixels(LABEL_X, PREVIEW.end.y + 55.0, layout_tag(_ids[cursor]), QUIET)
 	var stocked: bool = not online and not by_score
 	var timed: bool = MatchClock.CLOCK and not online
-	var hints: Array = []
 	if stocked:
 		_draw_rule(STOCKS, "Stocks", str(stocks))
-		hints.append(["%s %s" % [button(JOY_BUTTON_LEFT_SHOULDER), button(JOY_BUTTON_RIGHT_SHOULDER)] if Menu.on_pad else "Q E", "stocks"])
 	if timed:
 		_draw_rule(TIME, "Time limit", MatchClock.label(minutes).trim_prefix("TIME  "))
-		hints.append([button(JOY_BUTTON_Y) if Menu.on_pad else "T", "time"])
-	hints.append([button(JOY_BUTTON_X) if Menu.on_pad else "X", "random pool"])
-	hints.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
-	hints.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back"])
-	draw_foot(hints)
+	draw_foot(hints(stocked, timed))
+
+
+func hints(stocked: bool, timed: bool) -> Array:
+	var out: Array = []
+	if stocked:
+		out.append(["%s %s" % [button(JOY_BUTTON_LEFT_SHOULDER), button(JOY_BUTTON_RIGHT_SHOULDER)] if Menu.on_pad else "Q E", "stocks"])  # the shoulders
+	if timed:
+		out.append([button(JOY_BUTTON_Y) if Menu.on_pad else "T", "time"])
+	out.append([button(JOY_BUTTON_X) if Menu.on_pad else "X", "random pool"])
+	out.append([button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"])
+	out.append([button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back"])
+	return out
 
 
 ## A thin frame round picture r: a dark edge, iron with its upper side lit, or gilt.

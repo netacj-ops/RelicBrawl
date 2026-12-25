@@ -380,10 +380,14 @@ func draw_cloth(word: String, go: Callable) -> void:
 ## The foot's hints, each [the button, what it does] and, if a click does it too, a Callable.
 func draw_foot(hints: Array) -> void:
 	_pad_words = [Menu.on_pad, Menu.last_pad]
+	draw_hints(hints, 920.0 - hints_width(hints), FOOT.get_center().y - 6.0)
+
+
+static func hints_width(hints: Array) -> float:
 	var wide := -24.0
 	for h: Array in hints:
 		wide += PixelLetters.sign_wide(h[0]) + _width(h[1]) + 32.0
-	draw_hints(hints, 920.0 - wide, FOOT.get_center().y - 6.0)
+	return wide
 
 
 ## Hints in a row from x on, their middle on y.

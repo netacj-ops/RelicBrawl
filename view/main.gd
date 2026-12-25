@@ -2140,8 +2140,11 @@ func _ledge_ease(i: int, f: Fighter, anim: String, t: int, pos: Vector2) -> Vect
 		return pos
 	var rows: Array[PackedInt32Array] = f._body.hurt_rows(anim, f._body.cell(anim, t), 0, 0, f.facing)
 	var body := Vector2.ZERO
+	var low: float = 0.0 if rows.is_empty() else -INF
 	for r: PackedInt32Array in rows:
 		body += Vector2(r[0] + r[2], r[1] + r[3]) / 2.0 / rows.size()
+		low = maxf(low, maxi(r[1], r[3]) + r[4])
+	var feet := pos + Vector2(body.x, low) / Fighter.SUB * VIEW_SCALE
 	body = pos + body / Fighter.SUB * VIEW_SCALE
 	var shown: Array = [anim, FramePlayer.frame_at(frames[i].anims[anim], t)]
 	var was: Dictionary = _seen[i]
@@ -2155,7 +2158,7 @@ func _ledge_ease(i: int, f: Fighter, anim: String, t: int, pos: Vector2) -> Vect
 			from = sim.frame
 	var k: int = sim.frame - from
 	var now: Vector2 = off * LEDGE_EASE[k] if k >= 0 and k < LEDGE_EASE.size() else Vector2.ZERO
-	_seen[i] = {frame = sim.frame, shown = shown, at = body + now, off = off, from = from}
+	_seen[i] = {frame = sim.frame, shown = shown, at = body + now, off = off, from = from, feet = feet + now}
 	return pos + now
 
 
@@ -2319,7 +2322,8 @@ func _place(i: int) -> void:
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
-	Wisps.follow(drawn, f, anim, sim.frame)
+	# at the ledge his place stands still while his drawn body climbs: they go with the body
+	Wisps.follow(drawn, f, anim, sim.frame, _seen[i].feet if anim.begins_with("ledge_") and not _seen[i].is_empty() else drawn.position)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player
