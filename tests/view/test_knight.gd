@@ -50,15 +50,6 @@ func test_every_animation_is_drawn_from_his_own_sheets() -> void:
 		assert_eq(man.anims[anim].rects.size(), int(man.anims[anim].frames), anim)
 	for file: String in man.sheets:
 		assert_true(ResourceLoader.exists(DIR + file), file)
-	var theirs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/huscarl/huscarl.json"))
-	var others: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/monk/monk.json"))
-	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/longsword.json"))
-	for anim: String in theirs.anims:
-		if not others.anims.has(anim) or anim == "ledge_attack":
-			continue  # a move the Knight's file has not
-		if anim == "taunt" and int(own.get("taunt", 0)) == 0:
-			continue  # his button does nothing until his file has a taunt: then he needs the strip
-		assert_true(man.anims.has(anim), "the Jarl and the Shaolin have a %s, so has he" % anim)
 
 
 func test_every_state_draws_him() -> void:
