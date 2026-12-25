@@ -831,21 +831,26 @@ func test_the_scenes_pictures_are_there() -> void:
 			assert_eq(t.get_width() % int(SelectScene.CELLS[name]), 0, "%s: %d even cells" % [name, SelectScene.CELLS[name]])
 
 
-## Who has a seated picture sits, breathing, and nods as he is picked; who has none stands.
+## Who has a seated picture sits, his drawing never scaled, and answers as he is picked; who has none stands.
 func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
-	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1, 0), "he stands")
-	assert_true(Seated.play(knight, -1, 0))
+	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1), "he stands")
+	assert_true(Seated.play(knight, -1))
 	assert_eq(knight.body.texture, Seated.pictures.knight)
 	assert_eq(knight.body.offset.y, -float(Seated.pictures.knight.get_height()), "his feet on the ground")
 	knight.scale = Vector2(2, 2)
-	Seated.play(knight, Seated.NOD / 2, 0)
+	Seated.play(knight, 11)
 	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "his answer")
-	assert_lt(knight.scale.y, 2.0, "his nod")
-	knight.scale = Vector2(2, 2)
-	Seated.play(knight, 200, 0)
+	assert_eq(knight.scale, Vector2(2, 2), "as drawn")
+	Seated.play(knight, 200)
 	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "and stays so")
-	assert_eq(knight.scale.y, 2.0, "and sits on")
+	assert_eq(knight.scale, Vector2(2, 2), "and sits on")
+	for id: String in Seated.pictures:
+		if not id.ends_with("_pick"):
+			assert_true(Seated.MOUTH.has(id), id + " breathes")
+			assert_lt(Seated.mouth(id, true, 1.0).y, -90.0, "at his head")
+	assert_eq(Seated.breath(0, 0), 0.0)
+	assert_lt(Seated.breath(0, Seated.OUT), 0.0, "then none for a while")
 
 
 ## The fire breathes: with more players deeper, with reduced motion hardly; its pool of light goes with it.

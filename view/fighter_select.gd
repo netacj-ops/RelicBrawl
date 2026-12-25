@@ -1094,7 +1094,7 @@ func _show() -> void:
 				_worn[p] = wear
 				_previews[p].set_alt(_main().alt_look(want, wear))
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
-			if not Seated.play(_previews[p], maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t, _t - _swapped[p]):
+			if not Seated.play(_previews[p], maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.88, 0.86, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			var lit := _previews[p].body.material as ShaderMaterial
@@ -1351,6 +1351,12 @@ func _draw_near() -> void:
 		if picked[p]:  # the fire's light on the name that is chosen, as on the menus' line
 			MenuFx.glow(_scene.near, Vector2(_feet(p).x, FEET_Y + 17.0), Vector2(_plaque(p).size.x + 50.0, 40), MenuFx.EMBER, 0.22 * _scene.here[p])
 		var age: int = _t - _swapped[p]
+		var u: float = Seated.breath(p, _t)
+		if u >= 0.0 and age > Seated.SETTLE and not Transition.reduced and _previews[p] != null and Seated.MOUTH.has(_previews[p].warrior) and Seated.pictures.has(_previews[p].warrior):
+			var mouth: Vector2 = _previews[p].position + Seated.mouth(_previews[p].warrior, picked[p], -_side(p)) * k
+			for q in 3:  # his breath in the cold: small and clear, then wide and thin, off with the wind
+				var on: float = clampf(u * 1.3 - q * 0.12, 0.0, 1.0)
+				MenuFx.glow(_scene.near, mouth + Vector2(6.0 * on * (q - 1) + (10.0 + 40.0 * _scene._blow) * on * on, 5.0 - 20.0 * on) * k, Vector2(12, 9).lerp(Vector2(40, 28), on) * k, Color(0.72, 0.84, 0.95), 0.34 * sin(PI * sqrt(on)) * _scene.here[p])
 		if age < 8 and not Transition.reduced:
 			for q in 6:  # a few sparks as another man sits down
 				var fly := Vector2(((q * 37) % 70 - 35) * k - _side(p) * 14.0, -20.0 - (q * 29) % 90 * k) + Vector2(_side(p) * 2.0, -2.2) * age
