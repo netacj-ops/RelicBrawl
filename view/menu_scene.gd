@@ -20,7 +20,7 @@ const STAND := 464.0  # where the fighters stand, midway on the deck: wet stone 
 const FAR := 445.0  # and the ones further back in the mist
 const NOTE_Y := 470.0
 const FOOT_Y := 513.0
-const CALM := Color(0.83, 0.8, 0.8)  # over the words not chosen
+const CALM := Color(0.9, 0.87, 0.87)  # over the words not chosen
 const DIM := Color("8d7a77")
 const ERROR := Color("f0a070")
 
@@ -117,7 +117,7 @@ func _init() -> void:
 	_warm.region_rect = Rect2(64, 0, 64, 128)
 	_warm.centered = false
 	_warm.material = MenuFx.additive()
-	_warm.modulate = Color(MenuFx.EMBER, 0.34)
+	_warm.modulate = Color(MenuFx.EMBER, 0.3)
 	add_child(_warm)
 	_lay(self, _name, WORDS, Rect2(), Vector2.ZERO)
 	_put(_name, "NAME", 62)
@@ -332,7 +332,7 @@ func _strike() -> void:
 	_blade.position = Vector2(0, at.y - 4.0)
 	_blade.offset.y = roundf(_drop * (1.0 - n))
 	_warm.position = Vector2(0, at.y - 82.0 + _blade.offset.y)
-	_warm.scale = Vector2(at.x * 0.85 / 64.0, 1.0)
+	_warm.scale = Vector2(at.x * 1.25 / 64.0, 1.0)
 	var g: float = (_t - maxf(_since, row[3]) - 4.0) / GLINT
 	if g >= 0.0 and g <= 1.0 and not Transition.reduced:
 		row[1].material = _light

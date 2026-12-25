@@ -169,7 +169,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 	var b: Button = lines[k]
 	if s != null:
 		draw_label(r, LABELS[id], on, b.grab_focus.call_deferred)
-		draw_level(r, VALUE_X, s.value)
+		draw_level(r, VALUE_X, s.value, on)
 	elif id in Bindings.ACTIONS:
 		_pixels(LABEL_X, r.get_center().y, Bindings.action_name(id), Tempest.GOLD if _lit.get(id, false) else (Tempest.PLAQUE_INK if on else QUIET))
 		var ink: Color = b.get_theme_color("font_color") if b.has_theme_color_override("font_color") else (QUIET if b.disabled else (Tempest.PLAQUE_INK if on else Tempest.CREAM))

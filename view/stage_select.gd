@@ -378,7 +378,7 @@ func _draw_tile(k: int, r: Rect2) -> void:
 		_canvas.draw_rect(Rect2(r.position + Vector2(-1, 4), r.size + Vector2(6, 4)), Color(UNDER, 0.55))  # it stands off the wall
 	_frame_of(r, GILT if on else IRON)
 	if k < _thumbs.size() and _thumbs[k] != null:
-		_canvas.draw_texture_rect(_thumbs[k], r, false, Color(1.08, 1.06, 1.04) if on else Color(0.56, 0.52, 0.52) * (0.6 if out else 1.0))
+		_canvas.draw_texture_rect(_thumbs[k], r, false, Color.WHITE if on else Color(0.56, 0.52, 0.52) * (0.6 if out else 1.0))
 	else:
 		_carve(r.get_center().x - _wide("?", 40) / 2.0, r.get_center().y, "?", 40, Tempest.PLAQUE_INK if on else QUIET)
 	if out:
@@ -386,7 +386,7 @@ func _draw_tile(k: int, r: Rect2) -> void:
 	if INFO and k < _thumbs.size():
 		for y in 6:  # the picture darkens toward its name
 			_canvas.draw_rect(Rect2(r.position.x, r.end.y - 24.0 + y * 4.0, r.size.x, 4), Color(UNDER, 0.16 + 0.13 * y))
-		_pixels(r.get_center().x - _width(_labels[k]) / 2.0, r.end.y - 10.0, _labels[k], Tempest.PLAQUE_INK if on else QUIET)
+		_pixels(r.get_center().x - _width(_labels[k]) / 2.0, r.end.y - 10.0, _labels[k], Tempest.PLAQUE_INK if on else CALM)
 
 
 ## Stocks or time: a click on its left half steps back, on its right half on.

@@ -12,7 +12,7 @@ const QUIET := Color("beaaa3")
 const UNDER := Color("120a0c")
 const RAMPS := {  # from the capitals' head to their foot
 	"stone": [Color("c4b2aa"), Color("beaba3"), Color("b29e97"), Color("a08b85")],
-	"calm": [Color("a4938b"), Color("9e8d85"), Color("92817a"), Color("82726c")],  # what is not chosen beside it
+	"calm": [Color("b0a098"), Color("aa9a92"), Color("9d8c85"), Color("8c7b75")],  # what is not chosen beside it
 	"metal": [Color("fff0c8"), Color("fce5ac"), Color("f6d792"), Color("e4bc70")],
 	"cream": [Color("efe6d6"), Color("efe6d6"), Color("efe6d6"), Color("d6c8b8")]}
 const LETTERS := """

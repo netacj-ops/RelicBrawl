@@ -46,7 +46,7 @@ static func say(on: CanvasItem, x: float, y: float, text: String, ink: Color, un
 			var k: int = LETTERS.find(ch)
 			if k >= 0:
 				var w: int = int(WIDE[k])
-				on.draw_texture_rect_region(TEX, Rect2(at - Vector2(DOT, DOT), Vector2(w + 2, CELL) * DOT), Rect2(k * CELL, row * CELL, w + 2, CELL), Color(under, ink.a) if row == 1 else ink)
+				on.draw_texture_rect_region(TEX, Rect2(at - Vector2(DOT, DOT), Vector2(w + 2, CELL) * DOT), Rect2(k * CELL, row * CELL, w + 2, CELL), Color(under, under.a * ink.a) if row == 1 else ink)
 				at.x += (w + GAP) * DOT
 			else:
 				at.x += (SPACE + GAP) * DOT
@@ -88,7 +88,7 @@ static func sign(on: CanvasItem, x: float, y: float, button: String) -> float:
 				var o: Vector2 = [Vector2(6, 3), Vector2(3, 6), Vector2(9, 6), Vector2(6, 9)][i]
 				_rect(on, at, Rect2(o, Vector2(2, 2)), KEY if i == PLACES[s] else GOLD_LOW)
 		else:
-			say(on, at.x + (w - _dots(s.to_upper())) * DOT / 2.0, y - (0.0 if _round(s) else DOT), s, KEY, IRON_LOW)
+			say(on, at.x + (w - _dots(s.to_upper())) * DOT / 2.0, y - (0.0 if _round(s) else DOT), s, KEY, Color.TRANSPARENT)
 		at.x += (w + 2) * DOT
 	return at.x - 2.0 * DOT
 
@@ -99,14 +99,15 @@ static func _rect(on: CanvasItem, at: Vector2, r: Rect2, ink: Color) -> void:
 
 ## A key: the cap, and under it the lower edge of its front.
 static func _cap(on: CanvasItem, at: Vector2, w: int) -> void:
-	_rect(on, at, Rect2(0, -1, w, HIGH + 2), EDGE)
-	_rect(on, at, Rect2(-1, 0, w + 2, HIGH), EDGE)
-	_rect(on, at, Rect2(1, 0, w - 2, HIGH), GOLD_LOW)
-	_rect(on, at, Rect2(0, 1, w, HIGH - 2), GOLD_LOW)
-	_rect(on, at, Rect2(0, 1, w, HIGH - 4), GOLD)
+	at.y -= DOT
+	_rect(on, at, Rect2(0, -1, w, HIGH + 3), EDGE)
+	_rect(on, at, Rect2(-1, 0, w + 2, HIGH + 1), EDGE)
+	_rect(on, at, Rect2(1, 0, w - 2, HIGH + 1), GOLD_LOW)
+	_rect(on, at, Rect2(0, 1, w, HIGH - 1), GOLD_LOW)
+	_rect(on, at, Rect2(0, 1, w, HIGH - 3), GOLD)
 	_rect(on, at, Rect2(1, 0, w - 2, 1), GOLD_LIT)
-	_rect(on, at, Rect2(1, 1, w - 2, HIGH - 4), IRON)
-	_rect(on, at, Rect2(1, HIGH - 5, w - 2, 2), IRON_LOW)
+	_rect(on, at, Rect2(1, 1, w - 2, HIGH - 2), IRON)
+	_rect(on, at, Rect2(1, HIGH - 4, w - 2, 3), IRON_LOW)
 
 
 static func _disc(on: CanvasItem, at: Vector2) -> void:

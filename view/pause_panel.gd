@@ -25,7 +25,7 @@ const RESTART_SURE := "Restart? Press again"  # Restart loses the fight too (men
 const CARDS := true  # decision 153's controls cards (false: none)
 const CAMERA := true  # the Camera button (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
-const SIDE := Rect2(560, 292, 336, 38)  # the first line of the sound's own block
+const SIDE := Rect2(560, 316, 336, 38)  # the first line of the sound's own block
 const SLIDER_X := 656.0
 const BLOCKS := [Vector2(100, 46), Vector2(256, 36)]  # the two on the left: where each begins, and its step
 const SPOT := 92.0  # px round whoever paused that stay light
@@ -162,7 +162,7 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 			draw_word(r, lines[k].text, 28 if r.position.y < BLOCKS[1].x else 21, Tempest.PLAQUE_INK if on else QUIET)
 		return
 	draw_label(r, lines[k].text, on, lines[k].grab_focus.call_deferred)
-	draw_level(r, SLIDER_X, s.value)
+	draw_level(r, SLIDER_X, s.value, on)
 
 
 ## The sound and screen settings of the sound test: a Music and an Effects slider, each `wide` px at least, and full
@@ -216,19 +216,34 @@ static func card_lines(p: int) -> PackedStringArray:
 	return lines
 
 
-## A card a person, in small cut letters: two side by side; of more, one at a time, the pauser's first.
+## A person's card: the action calm, what plays it bright.
+class Card:
+	extends Label
+
+	func _init() -> void:
+		add_theme_color_override("font_color", Color.TRANSPARENT)
+		add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+		add_theme_color_override("font_outline_color", Color.TRANSPARENT)
+
+	func _draw() -> void:
+		var y := 8.0
+		for row in text.split("\n"):
+			var said: PackedStringArray = row.replace(" button", "").replace("right stick", "R stick").replace(" / ", "/").split("  ")
+			var end: float = PixelLetters.say(self, 0.0, y, said[0], CALM if y > 8.0 else Tempest.PLAQUE_INK)
+			if said.size() > 1:
+				PixelLetters.say(self, end + 9.0, y, said[1], Tempest.CREAM if y > 8.0 else CALM)
+			y += 20.0 if y > 8.0 else 26.0
+
+
+## A card a person, in the small letters: two side by side; of more, one at a time, the pauser's first.
 func _add_cards(people: Array, by: int) -> void:
 	for p: int in people:
 		var said := card_lines(p)
 		if said.is_empty():
 			continue
-		var card := Label.new()
+		var card := Card.new()
 		card.name = "Card%d" % (p + 1)
 		card.text = "\n".join(said)
-		card.add_theme_font_override("font", Tempest.crisp())
-		card.add_theme_font_size_override("font_size", 14)
-		card.add_theme_color_override("font_color", Tempest.CREAM)
-		card.add_theme_color_override("font_shadow_color", UNDER)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_canvas.add_child(card)
 		if p == by:

@@ -266,7 +266,7 @@ func draw_scene(title: String, note := "") -> void:
 			CloseView.edge(_canvas, _band.position.x, _band.end.x, y)
 		else:
 			CloseView.blade(_canvas, _band.end.x, y)
-		_halos.append(Rect2(_band.position.x, y - _band.size.y - 16.0, _band.size.x * 0.85, _band.size.y + 32.0))
+		_halos.append(Rect2(_band.position.x, y - _band.size.y - 16.0, _band.size.x * 1.25, _band.size.y + 32.0))
 
 
 ## A line's label; a click anywhere on the line calls `pick`.
@@ -352,13 +352,13 @@ func draw_right(x: float, y: float, text: String, ink: Color) -> void:
 
 
 ## A line's level, 0 to 1, from x on (ListScreen.add_slider lays the real slider over it).
-func draw_level(r: Rect2, x: float, level: float) -> void:
+func draw_level(r: Rect2, x: float, level: float, on := false) -> void:
 	var y: float = roundf(r.get_center().y)
 	var to: float = roundf(SLIDER_W * level)
 	_canvas.draw_rect(Rect2(x + 1.0, y, SLIDER_W, 3), UNDER)
 	_canvas.draw_rect(Rect2(x, y - 2.0, SLIDER_W, 3), QUIET)
-	_canvas.draw_rect(Rect2(x, y - 3.0, to, 5), Tempest.GOLD)
-	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Tempest.PLAQUE_INK)
+	_canvas.draw_rect(Rect2(x, y - 3.0, to, 5), Tempest.GOLD if on else Color("a5825a"))
+	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Tempest.PLAQUE_INK if on else Tempest.CREAM)
 
 
 ## Running words in small cut letters, wrapped at `wide`; returns how tall they are.
@@ -394,7 +394,7 @@ func draw_hints(hints: Array, x: float, y: float) -> void:
 	for h: Array in hints:
 		var from: float = x
 		x = PixelLetters.sign(_canvas, x, y, h[0]) + 8.0
-		x = _pixels(x, y, h[1], QUIET)
+		x = PixelLetters.say(_canvas, x, y, h[1], QUIET)
 		if h.size() > 2:
 			_spots.append([Rect2(from - 5.0, y - FOOT.size.y / 2.0, x - from + 10.0, FOOT.size.y), h[2]])
 		x += 24.0
@@ -423,7 +423,7 @@ func _carve(x: float, y: float, text: String, size: int, ink: Color) -> float:
 func _draw_warm() -> void:
 	for h in _halos:
 		var line: bool = h.position.x <= 0.0
-		_warm.draw_texture_rect_region(MenuFx.LIGHT, h, Rect2(64 if line else 0, 0, 64 if line else 128, 128), Color(MenuFx.EMBER, 0.34 * _in(h.get_center().y)))
+		_warm.draw_texture_rect_region(MenuFx.LIGHT, h, Rect2(64 if line else 0, 0, 64 if line else 128, 128), Color(MenuFx.EMBER, (0.3 if line else 0.16) * _in(h.get_center().y)))
 
 
 func _draw_words() -> void:
