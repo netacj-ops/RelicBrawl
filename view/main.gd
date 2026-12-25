@@ -2010,8 +2010,8 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE, S.AIR_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6); an air dodge's strip spans its own length (47 neutral, 64-103 with a direction)
 			var dodge: String = ANIMS[f.state]
 			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
-		S.HITSTUN, S.TUMBLE when _torn(f) and _has(i, "knockdown"):  # still on the floor while the blade comes out
-			return ["knockdown", float(CURL.get(_who(i), 0)), face, true]
+		S.HITSTUN, S.TUMBLE when _torn(f) and _has(i, _run_through(i, 0)[0]):  # still on the floor while the blade comes out
+			return _run_through(i, 0) + [face, true]
 		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
 			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
 			if f.ground < 0 and _has(i, "hurt_spike") and absi(f.kb_angle - 27000) <= 4500:
@@ -2057,13 +2057,9 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.HELD:
 			var holder: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 and f.partner <= sim.fighters.size() else null
 			if holder != null and holder.state == S.SPECIAL and holder.state_frame >= 8 and holder._moves.names[holder.move] in ["pin", "pin_air"]:
-				var hurt := _shanked(f)
-				if hurt >= 0 and _has(i, "knockdown"):  # he folds up round the blade
-					var curl: int = CURL.get(_who(i), 0)
-					return ["knockdown", float(curl + (hurt if curl > 0 else 0)), face, false]
-				var lies: String = KoShow.LIES.get(_who(i), "down_wait")  # on his back under the Highlander
-				if _has(i, lies):
-					return [lies, 0.0 if lies == "down_wait" else float(_len(i, lies) - 1), face, false]
+				var lies: Array = _run_through(i, _shanked(f))
+				if _has(i, lies[0]):
+					return lies + [face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2161,8 +2157,17 @@ func _ledge_ease(i: int, f: Fighter, anim: String, t: int, pos: Vector2) -> Vect
 	return pos + now
 
 
-## Where the "knockdown" of these has him folded up on his back; the others' begins so.
-const CURL := {"gladiator": 4, "ronin": 4, "knight": 8}
+## Where the "knockdown" of these has him folded up on his back; the others' begins so. -1: his would hide the blade, he only jerks.
+const CURL := {"gladiator": 4, "ronin": 4, "knight": 8, "chief": -1, "monk": -1, "jaguar": -1}
+
+
+## Fighter i on his back under the Highlander: [animation, its tick]. `hurt` ticks after the blade hurt him he is folded up round it; -1: flat.
+func _run_through(i: int, hurt: int) -> Array:
+	var curl: int = CURL.get(_who(i), 0)
+	if hurt >= 0 and curl >= 0 and _has(i, "knockdown"):
+		return ["knockdown", float(curl + (hurt if curl > 0 else 0))]
+	var lies: String = KoShow.LIES.get(_who(i), "down_wait")
+	return [lies, 0.0 if lies == "down_wait" else float(_len(i, lies) - 1)]
 
 
 ## Ticks since the Highlander's blade hurt the one he holds down, for the first 8; else -1.

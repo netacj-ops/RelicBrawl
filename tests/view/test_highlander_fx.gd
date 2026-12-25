@@ -111,7 +111,7 @@ func test_the_blade_goes_through_him_and_he_bleeds_where_the_switch_allows_it() 
 		Finisher.on = on
 		var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 		game.count = 2
-		game.picks[0] = "jaguar"
+		game.picks[0] = "knight"
 		game.picks[1] = WHO
 		game._restart()
 		var t: Fighter = game.sim.fighters[0]
