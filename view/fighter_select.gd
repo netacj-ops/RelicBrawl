@@ -183,6 +183,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	room = mini(_main().MAX_PLAYERS, MOST)
 	_grid = GRID.duplicate()
 	_grid.resize(RANDOM_SLOT)
+	Ahead.beside = false  # all of it now: with a thread reading, this would only turn until it is done
 	while warm_next():
 		pass
 	_head.base_font = _crisp

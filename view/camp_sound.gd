@@ -52,6 +52,7 @@ static func whoosh() -> void:
 
 func _init(select: FighterSelect) -> void:
 	_of = weakref(select)
+	Ahead.beside = false
 	while warm_next():
 		pass
 	for name: String in LOOPS:

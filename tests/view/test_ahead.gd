@@ -7,6 +7,7 @@ const FILE := "res://art/ui/arena/fx/gate_dust.png"
 
 func after_each() -> void:
 	Ahead.beside = false
+	Ahead.alone = false
 	Ahead.pressed = -Ahead.REST_MS
 
 
@@ -41,3 +42,35 @@ func test_a_press_comes_first() -> void:
 	key.pressed = true
 	Ahead.heard(key)
 	assert_true(Ahead.player_first())
+
+
+## The browser: no thread is ever asked, so no loop can wait for one. The camp opens with nothing read before.
+func test_in_the_browser_no_thread_reads() -> void:
+	Ahead.alone = true
+	Ahead.beside = true
+	FighterSelect._tex.clear()
+	Seated.pictures.clear()
+	CampSound._streams.clear()
+	var steps := 0
+	while FighterSelect.warm_next() and steps < 500:
+		steps += 1
+		assert_eq(Ahead._asked, {}, "step %d" % steps)
+	assert_between(steps, 1, 499, "every step reads one, then it is done")
+	while StageSelect.warm_next() and steps < 1000:
+		steps += 1
+	while FramePlayer.warm_next("knight") and steps < 2000:
+		steps += 1
+	assert_lt(steps, 1000, "the stages and a fighter too")
+	assert_eq(Ahead._asked, {})
+
+
+## Elsewhere the camp opened early, while a menu reads ahead, reads the rest itself.
+func test_the_camp_opens_while_a_menu_reads_ahead() -> void:
+	FighterSelect._tex.clear()
+	Seated.pictures.clear()
+	Ahead.beside = true
+	FighterSelect.warm_next()
+	var camp: FighterSelect = autofree(FighterSelect.new(PackedStringArray(["knight", "monk"]), func() -> Array[bool]: return [false, true] as Array[bool]))
+	assert_not_null(camp)
+	assert_eq(Ahead._asked, {}, "nothing is left on its way")
+	assert_false(FighterSelect.warm_next(), "and all of it is there")
