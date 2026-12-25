@@ -52,7 +52,7 @@ func _doing(f: Fighter) -> String:
 func test_his_file_is_good_and_he_is_in_the_game() -> void:
 	assert_eq(Moves.from_file("res://content/moves/macuahuitl.json").errors, PackedStringArray())
 	assert_true("jaguar" in Sim.fighter_list())
-	assert_eq(_sim().fighters[0]._t.weight, 100)
+	assert_eq(_sim().fighters[0]._t.weight, 116)  # a tank (the owner)
 
 
 # --- the leaping grab ---
@@ -139,12 +139,12 @@ func test_the_chain_takes_a_ledge_and_he_climbs_onto_the_stage() -> void:
 func test_the_chain_without_a_hold_leaves_him_helpless() -> void:
 	var sim := _sim()
 	var me: Fighter = sim.fighters[0]
-	_put(sim, 0, sim.stage.floor_left / SUB - 170, 0)
+	_put(sim, 0, sim.stage.floor_left / SUB - 260, 0)
 	me.ground = -1
 	me.state = S.AIR
 	me.facing = 1
 	var seen := _step(sim, _in(SP, 0, -100), 2)
-	seen.append_array(_step(sim, N, 36))
+	seen.append_array(_step(sim, N, 42))
 	assert_eq([me.state, _of(seen, "chain").size()], [S.HELPLESS, 0])
 
 
@@ -162,6 +162,72 @@ func test_the_chain_draws_a_foe_in_and_booms_him() -> void:
 	assert_eq(_of(seen, "throw").size(), 1)
 	assert_eq(sim.fighters[1].partner, 0)
 	assert_ne(me.state, S.HELPLESS, "a catch on his way home does not doom him")
+
+
+## The owner: "Make sure he can actually recover well also with his recovery." He at `out` px beside ledge `side`, `down` px under
+## the floor, no jump left; the up special at once, then the stick held to the stage.
+func _comes_home(sim: Sim, side: int, out: int, down: int, facing := 1) -> bool:
+	var me: Fighter = sim.fighters[0]
+	var in_way: int = sim.stage.ledge_side(side)
+	_put(sim, 0, sim.stage.ledge_x(side) / SUB - in_way * out, -down)
+	me.ground = -1
+	me.state = S.AIR
+	me.jumps_left = 0
+	me.facing = in_way * facing
+	_step(sim, _in(0, 127 * in_way), 8)  # held from before: no fresh push turns him
+	_step(sim, _in(SP, 60 * in_way, -127), 2)
+	for k in 240:  # one the chain caught instead lets him throw it again
+		_step(sim, _in(SP, 60 * in_way, -127) if me.state == S.AIR and k % 2 == 0 and me.has_up_special() else _in(0, 127 * in_way), 1)
+		if me.ground >= 0:
+			return true
+	return false
+
+
+func test_he_gets_back_from_afar_and_from_below() -> void:
+	for stage: String in Stage.DECKS.keys() + [""]:
+		for side in 2:
+			for from: Array in [[120, 0], [100, 60], [60, 90], [10, 110], [10, 30], [20, -20]]:
+				for facing: int in [1, -1]:
+					var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["jaguar", "gladiator"]), stage)
+					sim.start_left = 0
+					assert_true(_comes_home(sim, side, from[0], from[1], facing), "%s, ledge %d, %s px, facing %d" % [stage, side, from, facing])
+
+
+func test_the_drawn_chain_never_goes_through_a_corner() -> void:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	var at: PackedInt32Array = me._moves.get_move(me._moves.names.find("uspecial")).seize_box
+	for part in range(1, 5):  # the corner on the chain, a quarter of it out to the whole
+		_put(sim, 0, 0, 30)
+		me.x = sim.stage.ledge_x(0) - (at[0] + (at[2] - at[0]) * part / 4) * SUB
+		me.y = sim.stage.floor_y - (at[1] + (at[3] - at[1]) * part / 4) * SUB
+		me.facing = 1
+		me._start_special(me._moves.names.find("uspecial"))
+		me.state_frame = 21
+		assert_true(me._chain_bites(sim.stage, me._now()), "%d of 4" % part)
+
+
+func test_a_hit_gives_the_chain_back_and_a_foe_on_the_ledge_does_not_stop_it() -> void:
+	var sim := _sim()
+	var me: Fighter = sim.fighters[0]
+	_put(sim, 0, 40, 0)
+	me.ground = -1
+	me.state = S.AIR
+	_step(sim, _in(SP, 0, -127), 4)
+	assert_false(me.has_up_special())
+	me.take_hit(40000, 4500, 0, 1, 4)
+	assert_true(me.has_up_special())
+	sim = _sim()
+	var foe: Fighter = sim.fighters[1]
+	foe.x = sim.stage.ledge_x(0) - 6 * SUB
+	foe.y = sim.stage.floor_y + 20 * SUB
+	foe.ground = -1
+	foe.state = S.AIR
+	foe.facing = 1
+	foe.vy = 200
+	_step(sim, N, 6, _in(0, 60))
+	assert_eq(foe.state, S.LEDGE_HANG)
+	assert_true(_comes_home(sim, 0, 80, 60), "past the one who hangs there, or with him")
 
 
 # --- the slam ---

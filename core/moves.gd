@@ -131,6 +131,7 @@ class Move:
 	var chain_out := 1
 	var chain_go := -1
 	var pull := NONE             # with a climb: still until the first frame, drawn in under the ledge by the second
+	var wait := -1               # what the chain drew in from afar: he stands on this frame for Fighter.charge more
 	var climb := -1              # specials: over the edge to stand Fighter.LINE_INSIDE in on this frame
 	var hold_place := -1         # as move_in: where it can be held
 	var branch_to := 999         # the last frame its branches' presses count
@@ -681,6 +682,8 @@ static func _read_parts(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 	if d.has("climb"):
 		mv.climb = _num(d, "climb", 1, mv.iasa - 1, at, errors)
 	mv.pull = _window(d, "pull", mv.len, at, errors)
+	if d.has("wait"):
+		mv.wait = _num(d, "wait", 1, mv.iasa - 1, at, errors)
 	if mv.pull != NONE and mv.pull.y >= mv.climb - 6:
 		errors.append("%s: \"pull\" must be over before the climb's last frames." % at)
 	mv.chain = _window(d, "chain", mv.len, at, errors)
@@ -711,7 +714,7 @@ static func _read_catch(mv: Move, d: Dictionary, at: String, errors: PackedStrin
 		mv.seize_blows = s.get("blows", false) == true
 		if not mv.seize_blows:
 			for field: String in ["x", "y", "x2", "y2"]:
-				mv.seize_box.append(_num(s, field, -100, 100, at + ", seize", errors))
+				mv.seize_box.append(_num(s, field, -200, 200, at + ", seize", errors))
 			mv.seize_box.append(_num(s, "r", 1, 40, at + ", seize", errors))
 			if s.has("air"):
 				if typeof(s["air"]) != TYPE_ARRAY or s["air"].size() != 5 or not s["air"].all(func(v: Variant) -> bool: return Tuning._whole(v)) or int(s["air"][4]) < 1:

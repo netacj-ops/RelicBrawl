@@ -1590,6 +1590,8 @@ func _catch(a: int, t: int) -> void:
 			var had: int = f.hit_mask & Fighter.HIT_PLAYERS if by.seize_blows else 0  # whom the leap struck, the fall with the caught one leaves alone
 			f._start_special(by.seize_go)
 			f.hit_mask |= had
+			if by.chain_go >= 0:
+				f.charge = clampi((absi(g.x - f.x) / Fighter.SUB - CHAIN_IN) / 5, 0, 12)
 		if by.seize_damage > 0:
 			_extra(t, _shown(by.seize_damage * 100))
 	f.partner = t + 1
@@ -1626,6 +1628,7 @@ func _catch(a: int, t: int) -> void:
 		events.append({"type": "chain", "player": a, "x": g.x, "y": g.y - Fighter.HEIGHT / 2, "foe": t})
 
 
+const CHAIN_IN := 58  # px: one the chain caught farther off than this is drawn in for a frame more for every 5
 const STONE_DOWN := 30 * Fighter.SUB      # the Stepping Stone lowers him this far at most
 const STONE_SHOULDER := 30 * Fighter.SUB  # his shoulder, over his feet
 const STONE_LIFT := 35                    # px it takes the climber higher than his climb would have
@@ -1670,11 +1673,12 @@ func _carry(a: int, t: int) -> void:
 	else:
 		g.x += f.x - f._x0
 		g.y += f.y - f._y0
+		var late: int = f.charge if mv.wait >= 0 else 0  # frames he will stand still yet
 		var ahead: int = -f.facing if mv.turn >= 0 and f.state_frame >= mv.turn else f.facing  # the way he faced at its start
 		for p in mv.carry_at:
 			if f.state_frame <= p.x:
-				g.x += (f.x + ahead * p.y * Fighter.SUB - g.x) / (p.x - f.state_frame + 1)
-				g.y += (f.y + p.z * Fighter.SUB - g.y) / (p.x - f.state_frame + 1)
+				g.x += (f.x + ahead * p.y * Fighter.SUB - g.x) / (p.x - f.state_frame + 1 + late)
+				g.y += (f.y + p.z * Fighter.SUB - g.y) / (p.x - f.state_frame + 1 + late)
 				break
 	if py <= stage.floor_y and px >= stage.floor_left and px <= stage.floor_right and f.y > stage.floor_y:
 		g.x = clampi(g.x, stage.floor_left, stage.floor_right)  # a man over the stage is not pulled off it to one under it,

@@ -8,6 +8,9 @@ const BRANCH_BUTTONS: Array[int] = [InputFrame.ATTACK, InputFrame.SHIELD, InputF
 const ALONG_LOW := 6000   # a climb along the stick (Moves.Move.along) goes from this to straight up; without the stick, up
 const SLOWED := 1 << 3    # in air_used, the down special's place: one slow fall in the air, whichever special gives it
 const CHAIN_HAND := 40 * SUB  # over his feet: from here a thrown chain (Moves.Move.chain) flies
+const CHAIN_SLACK := 20 * SUB  # it snags this much past its length: his hand is as far ahead, and a near miss takes too
+const CHAIN_OVER := 24 * SUB   # and his feet may be this far over the floor
+const CHAIN_NEAR := 84         # px: from farther than this the climb takes a frame longer for every 8
 const OFF_FLOOR := 800   # a way along the stick begun on a floor (Moves.Move.any_way) rises this much at least
 const CLIMB_IN := 6       # the last frames of a climb over the edge, which take him in over it
 
@@ -101,9 +104,14 @@ func _spend_special() -> void:
 ## SPECIAL, on the ground and in the air: the reverse, the hold, the second press, its end, else its path.
 func _special(stage: Stage) -> void:
 	var mv: Moves.Move = _moves.get_move(move)
+	if charge > 0 and mv.wait >= 0 and state_frame == mv.wait + 1:
+		state_frame = mv.wait
+		charge -= 1
 	if state_frame <= mv.climb:
 		_climb(stage, mv)
 		return
+	if mv.chain_go >= 0 and state_frame <= REVERSE_LAST and _left_x() * facing <= -TURN_STICK:  # thrown to the side the stick is held, from before too; his flight goes on
+		facing = -facing
 	if state_frame <= REVERSE_LAST and _from_a_press() and charge == 0 and _left_x() * facing <= -TURN_STICK and x_age <= state_frame:
 		facing = -facing
 		vx = -vx
@@ -298,7 +306,7 @@ func _climb(stage: Stage, mv: Moves.Move) -> void:
 		vx = 0
 		vy = 0
 		if state_frame > mv.pull.x:
-			var in_by: int = mv.pull.y - state_frame + 1
+			var in_by: int = mv.pull.y - state_frame + 1 + charge
 			x += (hook_x - facing * HANG_X - x) / in_by
 			y += (clampi(y, hook_y, hook_y + HANG_Y) - y) / in_by
 		return
@@ -326,17 +334,18 @@ func _bite_edge(stage: Stage, mv: Moves.Move) -> void:
 
 ## The thrown chain reaches a ledge ahead of him, from the air outside the stage: hook_x, hook_y is where it holds.
 func _chain_bites(stage: Stage, mv: Moves.Move) -> bool:
-	if ground >= 0 or ledge_cooldown > 0:
+	if ground >= 0:
 		return false
 	var i: int = 0 if facing == 1 else 1
-	var far: int = mv.chain_reach * SUB * mini(state_frame - mv.chain.x + 1, mv.chain_out) / mv.chain_out
+	var far: int = mv.chain_reach * SUB * mini(state_frame - mv.chain.x + 1, mv.chain_out) / mv.chain_out + CHAIN_SLACK
 	var ahead: int = (stage.ledge_x(i) - x) * facing
 	var up: int = y - CHAIN_HAND - stage.floor_y
-	if ahead < 0 or up < -CHAIN_HAND or ahead * ahead + up * up > far * far:
+	if ahead < -HALF_W or up < -CHAIN_HAND - CHAIN_OVER or ahead * ahead + up * up > far * far:
 		return false
 	_start_special(mv.chain_go)
 	hook_x = stage.ledge_x(i)
 	hook_y = stage.floor_y
+	charge = clampi((Fixed.isqrt(ahead * ahead + up * up) / SUB - CHAIN_NEAR) / 8, 0, 10)
 	return true
 
 

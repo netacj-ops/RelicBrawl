@@ -123,7 +123,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"jaguar/leap_catch_air": [[4, "grab", 0.0], [10, "squeeze", 3.0], [12, "growl", 0.0], [24, "swing_heavy", 4.0], [30, "roar", 0.0]],
 	"jaguar/sspecial": [[1, "rattle", 2.0], [12, "voice", 0.0], [16, "snake_punch", 3.0], [22, "snake_slam", 0.0], [24, "snake_hiss", 2.0]],
 	"jaguar/sspecial_air": [[1, "rattle", 2.0], [9, "snake_punch", 3.0], [15, "snake_hiss", 2.0]],
-	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [23, "monkeys_off", 0.0]],
+	"jaguar/uspecial": [[1, "gear", 4.0], [3, "chain_throw", 3.0], [9, "monkeys", 0.0], [28, "monkeys_off", 0.0]],
 	"jaguar/chain_climb": [[3, "chain_yank", 3.0], [18, "climb", 3.0], [26, "climb", 3.0], [33, "climb", 3.0], [40, "gear", 5.0]],
 	"jaguar/chain_catch": [[0, "chain_yank", 3.0], [8, "chain_yank", 4.0], [19, "grab", 0.0], [20, "growl", 0.0], [26, "chain_boom", 0.0], [29, "chain_boom", 0.0], [32, "chain_boom", 1.0], [35, "chain_boom", 3.0],
 		[40, "swing_heavy", 4.0], [52, "slam", -2.0], [55, "spring", 3.0]],

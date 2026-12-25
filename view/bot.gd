@@ -84,10 +84,11 @@ const BOUND_AIR := Vector2i(16, 52)  # and his one bound in the air
 const BOUND_ROOM := 60  # px of floor he wants ahead: the bounds stop at its end, but short of it they find nobody
 const SNAKE := Vector2i(34, 76)  # px: the snake of his punch bites here,
 const SNAKE_AT := 25  # this many frames after the press
-const CHAIN_AT := 13  # frames from the press until it is out there
-const CHAIN_TRY := 26  # frames a throw at the ledge is tried for on a copy of him
-const CHAIN_FAR := Vector2i(75, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
-const CHAIN_LOW := 65  # px lower under the floor than he is out from the edge: no chain gets there
+const SLOW_UTILT := 20  # frames: an up tilt that hits later (the Jaguar's kick, 37) is nothing for one overhead: the up smash
+const CHAIN_AT := 10  # frames from the press until it leaves his hand; it runs out in Moves.Move.chain_out more
+const CHAIN_TRY := 30  # frames a throw at the ledge is tried for on a copy of him
+const CHAIN_FAR := Vector2i(130, 80)  # px past the edge and under the floor: past the first when he is as low as the second, the chain is short
+const CHAIN_LOW := 190  # px under the floor: no chain gets there
 const JUMP_EVERY := 60  # frames: the JUMP dummy's full hops
 const WALK_STICK := 80  # the stick of a walk, never a dash
 
@@ -405,7 +406,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 		return InputFrame.pack(0, toward * 64, 0)
 	if not safe and ground and dy < -30 and absi(dx) < 30:
 		if dice < 50 and dy >= -60 - maxi(t.vy, 0) * 6 / SUB:  # in the up tilt's reach, or falling into it: higher, the jump
-			if t.percent >= 90000:
+			if t.percent >= 90000 or _startup(f, "utilt") > SLOW_UTILT:
 				return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
 			return _tap(press, InputFrame.ATTACK, 0, -80)
 		if f.state == S.JUMPSQUAT:
@@ -445,14 +446,14 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return _tap(press, InputFrame.SMASH, 0, 0, c_toward)
 		return _tap(press, InputFrame.ATTACK, 0, 0)
 	if (TIP_RANGE and not safe and ground and f.state in ACT_STATES and f.state != S.RUN and dice < 75 and absi(dx) > REACH and absi(dy) <= 30
-			and not f._moves.has_specials and not f._moves.is_empty() and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE
+			and (not f._moves.has_specials or _chains(f)) and not f._moves.is_empty() and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE
 			and absi(dx) <= _far(f._moves.get_move(Moves.NAMES.find("ftilt"))) - (9 - level) * 2
 			and t.x >= st.floor_left and t.x <= st.floor_right):  # not at one off the stage: its held stick would walk him off (rule 14)
 		return InputFrame.pack(InputFrame.ATTACK if press else 0, 60 * toward, 0)  # past REACH his side tilt's tip still lands
 	if not ground:
 		var ahead: int = (st.floor_right - f.x if f.vx > 0 else f.x - st.floor_left) / SUB  # to the edge it is moving to
 		if not safe and absi(dx) <= reach and absi(dy) <= 34 and room >= AERIAL_ROOM and (f.vx == 0 or ahead >= AERIAL_ROOM):
-			return _aerial(dx, dy, dice, press, f.facing)
+			return _cat_air(f, dx, dy, dice, press) if _chains(f) else _aerial(dx, dy, dice, press, f.facing)
 		var deep: int = _dive_px(f)
 		if (deep > 0 and not safe and f.state == S.AIR and f.ground < 0 and t.ground >= 0 and dice < 40 and dy >= 40 and dy <= 100 and absi(absi(dx) - dy * deep / 100 - 10) <= 10
 				and f.x + toward * dy * deep / 100 * SUB > st.floor_left + 20 * SUB and f.x + toward * dy * deep / 100 * SUB < st.floor_right - 20 * SUB):
@@ -474,7 +475,7 @@ static func _fight(sim: Sim, me: int, t: Fighter, dice: int, press: bool, fresh:
 			return special
 	if (not safe and ground and f.state != S.JUMPSQUAT and absi(dx) >= 40 and absi(dx) <= 80 and absi(dy) <= 30 and dice >= 75
 			and room >= AERIAL_ROOM):
-		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * toward, 0)
+		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 0 if _chains(f) else 127 * toward, 0)
 	if safe and absi(dx) <= 60:
 		return N  # it waits for him, just out of his reach
 	if absi(dx) > (RUN_FROM if f._t.walk_speed >= SLOW_WALK else SLOW_RUN_FROM):
@@ -637,7 +638,7 @@ static func _out_of_shield(st: Stage, f: Fighter, t: Fighter, dx: int, dice: int
 		return _tap(press, InputFrame.GRAB, 0, 0)
 	var room: int = (st.floor_right - f.x if toward > 0 else f.x - st.floor_left) / SUB
 	if dice < 65 and room >= AERIAL_ROOM:
-		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 127 * toward, 0)
+		return _tap(press, InputFrame.JUMP | InputFrame.ATTACK, 0 if _chains(f) else 127 * toward, 0)
 	if dice < 85:
 		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
 	return _dodge(st, f, t, 99)
@@ -1259,7 +1260,7 @@ static func _chain_home(f: Fighter, st: Stage, home: int, press: bool) -> int:
 			return InputFrame.pack(InputFrame.SPECIAL, 40 * home, 0)
 		if f.has_up_special() and under >= -DODGE_ABOVE and _chain_bites(f, st, home):
 			return InputFrame.pack(InputFrame.SPECIAL, 60 * home, -127)
-	return InputFrame.pack(0, 127 * home, 0) if f.jumps_left > 0 or (f.has_up_special() and under - out <= CHAIN_LOW) else -1
+	return InputFrame.pack(0, 127 * home, 0) if f.jumps_left > 0 or (f.has_up_special() and under <= CHAIN_LOW) else -1
 
 
 ## His one bound in the air, or null when it is spent.
@@ -1274,10 +1275,11 @@ static func _air_bound(f: Fighter) -> Moves.Move:
 static func _chain_meets(f: Fighter, t: Fighter, st: Stage) -> bool:
 	if t.ground >= 0 or not f.has_up_special() or f.x < st.floor_left + DROP_ROOM * SUB or f.x > st.floor_right - DROP_ROOM * SUB:
 		return false
-	var tx: int = t.x + t.vx * CHAIN_AT
-	var ahead: int = absi(tx - f.x) / SUB
-	var high: int = (t.y + t.vy * CHAIN_AT - Fighter.HEIGHT / 2 - f.y) / SUB  # his middle
 	var at: PackedInt32Array = _special(f, 2).seize_box  # the chain, from the hand to the last monkey
+	var by: int = CHAIN_AT + clampi((absi(t.x - f.x) / SUB - at[0]) * _special(f, 2).chain_out / (at[2] - at[0]), 0, _special(f, 2).chain_out)  # it is that far out
+	var tx: int = t.x + t.vx * by
+	var ahead: int = absi(tx - f.x) / SUB
+	var high: int = (t.y + t.vy * by - Fighter.HEIGHT / 2 - f.y) / SUB  # his middle
 	var up: int = at[1] + (at[3] - at[1]) * (ahead - at[0]) / maxi(at[2] - at[0], 1)
 	return tx > st.floor_left and tx < st.floor_right and ahead >= at[0] and ahead <= at[2] and absi(high - up) <= at[4] + 12
 
@@ -1312,6 +1314,18 @@ static func _cat_fight(f: Fighter, t: Fighter, st: Stage, safe: bool, dice: int,
 	if dy <= 16 and dy >= -BOUND_HIGH and d >= BOUND.x and d <= BOUND.y and room >= maxi(BOUND_ROOM, d) and dice >= 35 and dice < (65 if t.shielding() else 48):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
 	return -1
+
+
+## His aerials in place of _aerial: the claws and the kick up strike high, and he rises past a low one with them, so those only
+## at one over him, the stomp only as he falls; the neutral air, low and round him, for all else.
+static func _cat_air(f: Fighter, dx: int, dy: int, dice: int, press: bool) -> int:
+	if absi(dx) <= 20 and dy <= -34:
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_UP)
+	if absi(dx) <= 16 and dy >= 20 and f.vy > 0:
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_DOWN)
+	if absi(dx) > 16 and dy <= -10 and dice < 70:
+		return _tap(press, InputFrame.ATTACK, 127 * signi(dx), 0)
+	return _tap(press, InputFrame.ATTACK, 0, 0)
 
 
 ## In the sprinter's crouch: held while nobody is there to be caught, let go of when the bounds would reach one ahead of him; behind him, he turns if he can.
