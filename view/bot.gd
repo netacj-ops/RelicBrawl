@@ -905,6 +905,9 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (throws != null and throws.shot < 0 and throws.hold_at >= 0 and dice < 15 and d >= LEAN.x and d <= LEAN.y
 			and not t.shielding()):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	if (cloak != null and _bombs(cloak, f) and dice >= 35 and t.percent >= 80000 and d >= LONG_SMASH.x and d <= LONG_SMASH.y
+			and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE):
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
 	if runs != null and runs.seize != Moves.NONE and runs.on_land < 0 and runs.movement.is_empty() and dice >= 35 and dice < 60 and d >= REEL.x and d <= REEL.y and not t.intangible():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	if cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE:  # the Highlander, the only one whose counter catches nobody by itself
@@ -912,9 +915,6 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 			return _tap(press, InputFrame.SPECIAL, 40 * toward if f.facing != toward else 0, 0)
 		if dice >= 35 and dice < 55 and d >= CHARGE.x and d <= CHARGE.y and room >= d and t.ground >= 0 and not t.shielding():
 			return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
-	if (cloak != null and _bombs(cloak, f) and dice >= 60 and t.percent >= 80000 and d >= LONG_SMASH.x and d <= LONG_SMASH.y
-			and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE):
-		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
 	if cloak != null and _bombs(cloak, f) and f.shot == 0 and dice < 25 and d >= BOMB.x and d <= BOMB.y:
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 127)
 	if throws != null and not throws.rehit.is_empty() and f.ground >= 0 and d <= RING and dice >= 60 and dice < (80 if t.attacking() else 66) and not t.shielding():
