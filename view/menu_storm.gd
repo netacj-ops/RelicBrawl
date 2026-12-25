@@ -88,6 +88,12 @@ func _physics_process(_delta: float) -> void:
 			n.queue_redraw()
 
 
+## The bowls there or not.
+func burn(on: bool) -> void:
+	for n: Node2D in [_coals, _flames, _glow]:
+		n.visible = on
+
+
 ## Where bowl k's coals lie.
 func bowl(k: int) -> Vector2:
 	return Vector2(_bowls[k], STAND - 14.0)

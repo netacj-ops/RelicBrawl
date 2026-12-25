@@ -355,21 +355,18 @@ class Page extends CanvasLayer:
 
 
 	func _init(list: Array) -> void:
-		var box: VBoxContainer = Menu.panel(self, "TRAINING OPTIONS", 24)
+		var box: VBoxContainer = Menu.panel(self, "Training options")
 		layer = 11  # over the pause panel
 		var grid := GridContainer.new()
 		grid.columns = 2
 		box.add_child(grid)
 		for row: Array in list:
-			var b := Button.new()
-			b.custom_minimum_size = Vector2(250, 0)
-			b.text = "%s: %s" % [row[0], row[1][row[2].call()]]
+			var b: Button = Menu.add_button(grid, "%s: %s" % [row[0], row[1][row[2].call()]])
+			b.custom_minimum_size = Vector2(400, 0)
 			b.pressed.connect(func() -> void:
 				row[3].call((row[2].call() + 1) % row[1].size())
 				b.text = "%s: %s" % [row[0], row[1][row[2].call()]])
-			grid.add_child(b)
 		var end := HBoxContainer.new()  # one line: with every bot row the page is as tall as the screen
-		end.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(end)
 		Menu.add_button(end, "Reset positions", reset.emit)
 		Menu.add_button(end, "Back", queue_free)
@@ -394,7 +391,7 @@ class Page extends CanvasLayer:
 ## and player 1's inputs down the left edge; and the keys of the fight itself: "." or the pad's Select steps one
 ## frame with Frame step on, Backspace or Select with Shield held resets the positions.
 class Overlay extends Node2D:
-	const FONT: Font = Tempest.BODY
+	static var FONT: Font = Tempest.crisp()
 
 	func _process(_delta: float) -> void:
 		if not Training.on:

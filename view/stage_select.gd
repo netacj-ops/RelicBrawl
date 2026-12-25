@@ -60,7 +60,11 @@ var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
-var _labels := PackedStringArray()  # the names on the tiles: a stage's "short" one, if it has one
+const TILE_INK := 12
+const SHORT := {"colosseum": "Colosseum", "temple": "Sun Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
+	"swamp": "Swamp", "montsaintmichel": "Mont St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
+	"oldstones": "Old Stones", "quay": "The Quay"}  # on the small pictures, all in one size; the whole name stands under the big one
+var _labels := PackedStringArray()  # the names on the tiles
 var _thumbs: Array[Texture2D] = []
 var _frame := 0
 var _rest := 0  # ticks until the preview comes for the tile the cursor rests on; -1: it is there
@@ -74,7 +78,7 @@ var _last := ""  # the stage Random may not draw: the one just played
 
 
 func _init(current: String, lives := 3, time := 0, scored := false, ids := StageView.IDS) -> void:
-	super(true, "", 0.0, [494.0])
+	super(true, "", 0.0)
 	stocks = clampi(lives, 1, STOCKS_MAX)
 	by_score = scored
 	minutes = time if time in RulesScreen.TIMES else 0
@@ -84,7 +88,7 @@ func _init(current: String, lives := 3, time := 0, scored := false, ids := Stage
 	for id in ids:
 		var d: Dictionary = StageView.info(id)
 		_names.append(String(d.get("name", id)))
-		_labels.append(String(d.get("short", d.get("name", id))))
+		_labels.append(String(SHORT.get(id, d.get("name", id))))
 		_thumbs.append(thumb(id))
 	_ids.append(RANDOM)
 	_names.append("Random")
@@ -367,11 +371,7 @@ func _draw_tile(k: int, r: Rect2) -> void:
 	if INFO and k < _thumbs.size():
 		for y in 5:  # the picture darkens toward its name
 			_canvas.draw_rect(Rect2(r.position.x, r.end.y - 20.0 + y * 4.0, r.size.x, 4), Color(UNDER, 0.2 + 0.14 * y))
-		var name: String = _labels[k].trim_prefix("The ")
-		var size := 12
-		while size > 9 and _wide(name, size) > r.size.x - 6.0:
-			size -= 1
-		_carve(r.get_center().x - _wide(name, size) / 2.0, r.end.y - 9.0, name, size, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+		_carve(r.get_center().x - _wide(_labels[k], TILE_INK) / 2.0, r.end.y - 9.0, _labels[k], TILE_INK, Tempest.PLAQUE_INK if on else Tempest.CREAM)
 	if on:
 		CloseView.edge(_canvas, r.position.x - 6.0, r.end.x + 6.0, r.end.y + 2.0)
 

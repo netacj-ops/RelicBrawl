@@ -693,7 +693,7 @@ func test_how_to_play_has_a_tips_page_after_the_rules() -> void:
 	assert_eq([m.page, m.lines.size()], [MovesScreen.TIPS, 0])
 	var tall := 86.0
 	for tip: String in VersusScreen.tips().general:
-		tall += Tempest.BODY.get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, MovesScreen.WORDS, 20).y
+		tall += Tempest.crisp().get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, MovesScreen.WORDS, MovesScreen.WORD_SIZE).y + 4.0
 	assert_lt(tall, 512.0, "every general tip over the foot")
 	m.show_page("ronin")
 	assert_not_null(m._man, "and the fighters' pages after it, as before")

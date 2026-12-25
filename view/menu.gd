@@ -235,40 +235,55 @@ static func refocus(event: InputEvent, view: Viewport, first: Button) -> bool:
 	return true
 
 
-## A screen on layer 10 with a centred column under a title: the menu, the pause panel, the controls screen.
-## art: the Tempest backdrop (the causeway at dusk, light rain) under the shade; else the fight shows through it.
-## An empty title is the game's logo.
-static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0.6, art := false) -> VBoxContainer:
+## A screen on layer 10 with free words under a title, at the plain screens' places (view/map_screen.gd): the letters for a pad,
+## the replay's panel, the training options, the sound test. `art`: the storm behind it; else the fight shows through a veil.
+static func panel(screen: CanvasLayer, title: String, art := false) -> VBoxContainer:
 	screen.layer = 10
 	if art:
-		Tempest.backdrop(screen, shade)
+		var storm := MenuStorm.new([])
+		screen.add_child(storm)
+		screen.add_child(storm.front)
 	else:
 		var dim := ColorRect.new()
-		dim.color = Color(Tempest.INK, shade)
+		dim.color = Color(Tempest.INK, 0.88)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		screen.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(centre)
+	screen.add_child(CloseView.word(title.to_upper(), 36, "metal", MapScreen.LABEL_X, 61.0))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	if title == "" or not art:  # the menu and the pause sit on the framed panel; the tall Controls column does not
-		centre.offset_bottom = -FOOT  # clear of the hint line
-		var frame := PanelContainer.new()
-		centre.add_child(frame)
-		frame.add_child(box)
-	else:
-		centre.add_child(box)
-	if title == "":
-		Tempest.logo(box, font_size)
-		var gap := Control.new()  # air between the logo and the buttons
-		gap.custom_minimum_size = Vector2(0, 14)
-		box.add_child(gap)
-	else:
-		box.add_child(Tempest.heading(title, font_size))
-		if not art:  # the tall Controls column has no room for it
-			box.add_child(Tempest.divider(220))
+	box.position = Vector2(MapScreen.LABEL_X - 8.0, 84.0)  # a word stands 8 px in
+	box.add_theme_constant_override("separation", 8)
+	box.theme = words()
+	screen.add_child(box)
 	return box
+
+
+static var _words: Theme = null
+
+
+## Buttons as free words in cut letters, the focused one bright over a thin gold line.
+static func words() -> Theme:
+	if _words == null:
+		_words = Theme.new()
+		_words.default_font = Tempest.crisp()
+		_words.default_font_size = 16
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			var free := StyleBoxFlat.new()
+			free.draw_center = false
+			free.border_color = Tempest.GOLD
+			free.border_width_bottom = int(state == "focus")
+			free.content_margin_left = 8.0
+			free.content_margin_right = 8.0
+			free.content_margin_top = 4.0
+			free.content_margin_bottom = 5.0
+			_words.set_stylebox(state, "Button", free)
+		for ink: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			_words.set_color(ink, "Button", Tempest.PLAQUE_INK)
+		_words.set_color("font_color", "Button", CloseView.QUIET)
+		_words.set_color("font_color", "Label", Tempest.CREAM)
+		for kind: String in ["Button", "Label"]:
+			_words.set_color("font_outline_color", kind, CloseView.UNDER)
+			_words.set_constant("outline_size", kind, 2)
+	return _words
 
 
 ## A plain list in the match rules' look (view/map_screen.gd): Solo, Trials, Archive, Records and Feats
@@ -504,8 +519,7 @@ class Letters extends CanvasLayer:
 
 	func _init(edit: LineEdit) -> void:
 		_edit = edit
-		var box: VBoxContainer = Menu.panel(self, edit.placeholder_text.to_upper(), 24, 0.55, true)
-		_shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var box: VBoxContainer = Menu.panel(self, edit.placeholder_text, true)
 		_shown.add_theme_color_override("font_color", Tempest.GOLD)
 		_shown.add_theme_font_size_override("font_size", 28)
 		box.add_child(_shown)
@@ -515,9 +529,9 @@ class Letters extends CanvasLayer:
 		for c in CHARS:
 			var b: Button = Menu.add_button(grid, c, func() -> void: _write(_shown.text + c))
 			b.custom_minimum_size = Vector2(54, 0)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_first = b if _first == null else _first
 		var end := HBoxContainer.new()
-		end.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(end)
 		Menu.add_button(end, "Erase", _erase)
 		Menu.add_button(end, "Done", _done)
@@ -645,10 +659,13 @@ class Held extends Node:
 		Menu.refocus(event, get_viewport(), best)
 
 
-static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
+static func add_button(parent: Node, text: String, pressed := Callable()) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.pressed.connect(pressed)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.set_meta(CloseView.OWN_LIGHT, true)  # a free word (words()): no band of light over a box that is not there
+	if pressed.is_valid():
+		b.pressed.connect(pressed)
 	parent.add_child(b)
 	return b
 
@@ -714,23 +731,36 @@ static var on_pad := false  # the last device used was a pad: every hint bar ope
 static var last_pad := -1  # that pad: the hint bars name its buttons as it prints them (Bindings.pad_words)
 
 
-## A line of hints along a screen's foot (`top`: its head, clear of the HUD's cards): `keys` until a pad is used, then
+## A line of hints at a screen's foot, as the plain screens': `keys` until a pad is used, then
 ## `pad`, and back on a key or the mouse. Hidden when HINT_BAR is off.
 class HintBar extends Label:
 	var keys := ""
 	var pad := ""
 
-	func _init(on_keys: String, on_pad_text: String, top := false) -> void:
+	func _init(on_keys: String, on_pad_text: String) -> void:
 		visible = HINT_BAR
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
-		offset_top = 6 if top else -34
-		offset_bottom = 28 if top else -12
-		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_theme_font_override("font", Tempest.BODY)
-		add_theme_font_size_override("font_size", 15)
-		add_theme_color_override("font_color", Tempest.MUTED)
+		position = MapScreen.FOOT.position
+		for ink: String in ["font_color", "font_shadow_color", "font_outline_color"]:  # the words are its own drawing
+			add_theme_color_override(ink, Color.TRANSPARENT)
+		clip_text = true
 		set_texts(on_keys, on_pad_text)
+
+	## Right-aligned, a hint's button bright. Those without room are left out, the first ones first.
+	func _draw() -> void:
+		var x: float = 920.0
+		var all: PackedStringArray = text.split("      ", false)
+		all.reverse()
+		for hint in all:
+			var said: PackedStringArray = hint.split(": ")
+			var key: float = MapScreen._width(said[0]) + (10.0 if said.size() > 1 else 0.0)
+			x -= key + (MapScreen._width(said[1]) if said.size() > 1 else 0.0)
+			if x < 40.0:
+				return
+			CloseView.say(self, x, 1.0, said[0], Tempest.PLAQUE_INK)
+			if said.size() > 1:
+				CloseView.say(self, x + key, 1.0, said[1], CloseView.QUIET)
+			x -= 22.0
 
 	func set_texts(on_keys: String, on_pad_text: String) -> void:
 		keys = on_keys

@@ -13,11 +13,9 @@ const CLOTH := Rect2(0, 446, 480, 42)
 const FOOT := Rect2(0, 512, 960, 28)
 const QUIET := Color("bcaa9c")  # what is not chosen
 const UNDER := Color("140c0c")
-const DARK_LINE := Color("0e090e")
 const SLIDER_W := 240.0
 const SLIDE := 4  # frames the band takes to its full width: it is on the new line from the press on
 
-const DARK_INK := Color("d6b684")  # a choice beside the picked one, on the chosen line
 ## CloseView.LETTERS for many words at once: a word's colour is [100 + its ramp, its foot's row, its height]; any other colour stays.
 const CARVED := """
 shader_type canvas_item;
@@ -68,12 +66,12 @@ var _pad_words := []  # [Menu.on_pad, Menu.last_pad] of the foot's words
 
 
 ## `storm` false: no place of its own, what is under the screen shows through (the pause). `fighter` "": nobody. `x`: where he
-## stands, right of the lines. `bowls`: the x of the fires, else one beside him.
+## stands, right of the lines. `bowls`: the x of the fires, else one beside him; with x 0 none.
 func _init(storm: bool, fighter: String, x: float, bowls: Array = []) -> void:
 	layer = 10
 	_feet = Vector2(x, MenuStorm.STAND)
 	if storm:
-		_storm = MenuStorm.new(bowls if not bowls.is_empty() else [minf(x + 120.0, 880.0)])
+		_storm = MenuStorm.new(bowls if x == 0.0 or not bowls.is_empty() else [minf(x + 120.0, 880.0)])
 		add_child(_storm)
 	_canvas.draw.connect(func() -> void:
 		_spots.clear()
@@ -107,6 +105,8 @@ func stand(fighter: String) -> void:
 			return
 		_man.free()
 		_man = null
+	if _storm != null and _feet.x > 0.0:
+		_storm.burn(fighter != "")  # nobody there: the page is all words
 	if fighter == "":
 		return
 	_man = _place(fighter, _feet.x, true)
@@ -231,15 +231,15 @@ func draw_value(r: Rect2, x: float, text: String, size: int, on: bool, step: Cal
 	return end
 
 
-## A line's few choices side by side, the one that holds bright over a thin line, or between chevrons when the line is chosen; `step` takes how far the clicked one is from it.
+## A line's few choices side by side, the one that holds bright over a thin line, and between chevrons when the line is chosen; `step` takes how far the clicked one is from it.
 func draw_choices(r: Rect2, x: float, all: PackedStringArray, now: int, on: bool, step: Callable, size := 28) -> void:
 	var y: float = r.get_center().y
 	for i in all.size():
-		var end: float = _carve(x, y, all[i], size, Tempest.PLAQUE_INK if i == now else (DARK_INK if on else QUIET))
+		var end: float = _carve(x, y, all[i], size, Tempest.PLAQUE_INK if i == now else QUIET)
 		if i == now and on:
 			_chevron(Vector2(x - 11.0, y), -1)
 			_chevron(Vector2(end + 11.0, y), 1)
-		elif i == now:
+		if i == now:
 			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 1), Tempest.GOLD)
 		_spots.append([Rect2(x - 8.0, r.position.y, end - x + 16.0, r.size.y), step.bind(i - now)])
 		x = end + 30.0
@@ -288,12 +288,12 @@ func draw_level(r: Rect2, x: float, level: float) -> void:
 	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Tempest.PLAQUE_INK)
 
 
-## Running words in the body letters, wrapped at `wide`; returns how tall they are.
+## Running words in small cut letters, wrapped at `wide`; returns how tall they are.
 func draw_text(x: float, y: float, text: String, size: int, ink: Color, wide: float) -> float:
-	var at := Vector2(x, y + Tempest.BODY.get_ascent(size))
+	var at := Vector2(x, y + Tempest.crisp().get_ascent(size))
 	for c: Array in [[Vector2.ONE, UNDER], [Vector2.ZERO, ink]]:
-		_canvas.draw_multiline_string(Tempest.BODY, at + c[0], text, HORIZONTAL_ALIGNMENT_LEFT, wide, size, -1, c[1])
-	return Tempest.BODY.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, size).y
+		_canvas.draw_multiline_string(Tempest.crisp(), at + c[0], text, HORIZONTAL_ALIGNMENT_LEFT, wide, size, -1, c[1])
+	return Tempest.crisp().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, size).y
 
 
 ## The crimson ribbon with the one word that goes on.

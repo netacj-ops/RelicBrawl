@@ -87,9 +87,9 @@ func who_of(k: int) -> String:
 
 func draw_head(_p: int) -> void:
 	if rows.is_empty():
-		draw_text(LABEL_X, 110.0, EMPTY, 21, Tempest.CREAM, 540.0)
+		draw_text(LABEL_X, 110.0, EMPTY, 16, Tempest.CREAM, 540.0)
 	elif _said != "":
-		draw_text(300.0, 38.0, _said, 16, Tempest.PLAQUE_INK, 320.0)
+		draw_text(300.0, 38.0, _said, 13, Tempest.PLAQUE_INK, 320.0)
 	else:
 		draw_right(620.0, 50.0, "%d of %d" % [rows.size(), Replays.CAP], QUIET)
 	if asking:
