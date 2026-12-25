@@ -864,8 +864,9 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		else:
 			_open_menu())
 	chooser.seat_toggled.connect(func(p: int) -> void:
-		if p in human_seats:
+		if p in human_seats or p in _unplugged:  # his pad came out while he chose: the seat is the CPU's again
 			human_seats.erase(p)
+			_unplugged.erase(p)
 		else:
 			human_seats.append(p))
 	chooser.seat_freed.connect(func(p: int) -> void:

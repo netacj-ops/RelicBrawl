@@ -291,6 +291,8 @@ func test_the_foot_fits_with_every_pad() -> void:
 				for p in many:
 					assert_lt(MapScreen.hints_width([[s._changes(p), "change"]]), s._seat_w(), at)
 					assert_false(s._remove_rect(p).intersects(s._plaque(p)), at + "the X and the name")
+					for q in many:
+						assert_false(s._name_rect(p).intersects(s._chip(q)), at + "his name's place and a tag")
 	Bindings.joy_names = {}
 
 
@@ -311,6 +313,19 @@ func test_a_name_is_written_with_a_pad() -> void:
 	await _press(JOY_BUTTON_A)
 	assert_eq(PlayerNames.list[0], "AB", "back: as it was")
 	assert_true(s.picked[0], "and the same press does not lift his chip")
+
+
+## While he writes, somebody else's name under it changes, so its old word is gone when the letters close.
+func test_a_seat_that_changes_under_the_letters_does_no_harm() -> void:
+	var s: FighterSelect = await _select()
+	await _press(JOY_BUTTON_B)
+	await _press(JOY_BUTTON_Y)
+	assert_not_null(s._edit)
+	s._names[1].free()
+	s._names[1] = null
+	s._said[1] = []
+	await _press(JOY_BUTTON_A)
+	assert_true(s._top.visible and s.is_processing_input(), "the screen is back and hears him")
 
 
 ## The same with keyboard 1: T (Taunt) opens the box, Enter keeps the name.

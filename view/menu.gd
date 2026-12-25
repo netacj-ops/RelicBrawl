@@ -513,8 +513,9 @@ static func over(screen: CanvasLayer, sub: CanvasLayer) -> void:
 	screen.add_child(sub)
 	var close := func() -> void:
 		sub.queue_free()
-		for c in hidden:
-			c.show()
+		for c: Variant in hidden:
+			if is_instance_valid(c):  # the screen may have changed under it meanwhile
+				c.show()
 		screen.set_process_input(true)
 		if is_instance_valid(focused):
 			focused.grab_focus()

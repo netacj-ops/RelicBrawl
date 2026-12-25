@@ -501,6 +501,9 @@ func test_a_click_on_seat_2s_chip_makes_it_a_person() -> void:
 	assert_false(game.chooser._cpu[1], "and the fighter select shows him")
 	game.chooser.seat_toggled.emit(1)
 	assert_true(game._is_cpu(1), "and back to the CPU")
+	game._unplugged.append(1)  # a pad sat there and came out as he chose
+	game.chooser.seat_toggled.emit(1)
+	assert_true(game._is_cpu(1), "one click: the CPU's too")
 
 
 ## The title covers the menu waiting under it: the focus sweep stays off its focused button (a grey box had slid

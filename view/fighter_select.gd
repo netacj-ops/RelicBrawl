@@ -889,7 +889,10 @@ func _close_edit() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	Menu.saw(event)  # the foot's hints follow the device last used
+	if event is InputEventMouseButton:
+		Menu.saw.call_deferred(event)  # after the click, which is on the foot as it stands now
+	else:
+		Menu.saw(event)  # the foot's hints follow the device last used
 	var key := event as InputEventKey
 	if _edit != null:
 		if key != null and key.pressed and key.physical_keycode == KEY_ESCAPE:
@@ -983,7 +986,7 @@ func _input(event: InputEvent) -> void:
 			return
 		var picking: bool = not _cpu.is_empty() and not _cpu[0] and not picked[0]
 		for p in _cpu.size():  # a click on a CPU's chip lifts it, but player 1's own pick comes first: the chip sits on the bust
-			if _cpu[p] and not picking and _coins[p].distance_to(click.position) < COIN / 2.0:
+			if _cpu[p] and not picking and (_coins[p] + HAND * clampf(_high[p] / HIGH, 0.0, 1.0)).distance_to(click.position) < COIN / 2.0:
 				_pressed = click.position
 				_mouse_cpu = p
 				_free[p] = click.position
@@ -1218,7 +1221,7 @@ func _chip(p: int) -> Rect2:
 
 ## A person's own name, beside his P1: a click there types it.
 func _name_rect(p: int) -> Rect2:
-	return Rect2(Vector2(_chip(p).end.x + 2, _chip(p).position.y), Vector2(126, 28))
+	return Rect2(Vector2(_chip(p).end.x + 2, _chip(p).position.y), Vector2(minf(126.0, _seat_w() - 64.0), 28))
 
 
 ## The name players see for a fighter's id.
