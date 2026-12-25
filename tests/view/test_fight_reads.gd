@@ -7,6 +7,7 @@ const Main := preload("res://view/main.gd")
 const READS := "(?<![\\w.])load\\(|get_file_as_string|FileAccess\\.open|ResourceLoader\\.load"
 const KNOWN: Array[String] = [
 	"ahead.gd:come",
+	"ahead.gd:finish",
 	"archive_screen.gd:_init",
 	"aura.gd:warm",
 	"bindings.gd:load_file",
