@@ -139,7 +139,7 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"celtic_champion/ledge_attack": [[1, "gear", 5.0], [10, "gear", 3.0], [8, "swing_heavy", 4.0]], "celtic_champion/throw_f": [[2, "gear", 6.0], [8, "lunge", 3.0]],
 	"celtic_champion/throw_b": [[2, "gear", 6.0], [13, "swing_over", 0.0]], "celtic_champion/throw_u": [[2, "gear", 6.0], [11, "lunge", 3.0]],
 	"celtic_champion/throw_d": [[2, "gear", 6.0], [15, "swing_over", 0.0], [21, "pin_down", 0.0]], "celtic_champion/nspecial": [[2, "bear_growl", 2.0], [18, "bear_swipe", 4.0]],
-	"celtic_champion/sspecial": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_run", 2.0], [21, "bear_run", 3.0], [28, "bear_run", 2.0], [35, "skid", 0.0]],
+	"celtic_champion/sspecial": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_run", 2.0], [24, "bear_run", 3.0], [34, "bear_run", 2.0], [44, "skid", 0.0]],
 	"celtic_champion/sspecial_air": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_swipe", 0.0]],
 	"celtic_champion/uspecial": [[1, "ghost_rise", 2.0], [8, "boom_1", 0.0], [21, "boom_2", 0.0], [34, "boom_3", 0.0], [42, "leap", 3.0]],
 	"celtic_champion/ankles": [[0, "ankle_grab", 0.0], [4, "swing_over", 3.0], [17, "throw_down", 0.0], [18, "leap", 2.0]], "celtic_champion/dspecial": [[2, "gear", 5.0]],
