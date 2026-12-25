@@ -1,7 +1,7 @@
 class_name PausePanel
 extends Menu.ListScreen
 ## The pause (MVP §2.5): Esc or the pad's Start during a local fight. The match rules' look (view/map_screen.gd) over the
-## held fight, which stands dark on the left under the lines and lighter on the right; the HUD's cards stay lit (`lit`).
+## held fight, dark all over but for whoever paused (`hero`): going on with the fight, what looks at it, and the sound at the side.
 ## Resume, Restart, Change fighters, Controls, Menu (a second press confirms: the fight is lost), the music and effects
 ## volumes and full screen. Esc or Start resume too. A pad's right button confirms; its bottom button goes back: to
 ## Resume, and there it resumes (the owner's rule, 2026-12-23: Nintendo's buttons on every screen).
@@ -25,18 +25,36 @@ const RESTART_SURE := "Restart? Press again"  # Restart loses the fight too (men
 const CARDS := true  # decision 153's controls cards (false: none)
 const CAMERA := true  # the Camera button (false: none)
 const CARD_ACTIONS: PackedStringArray = ["jump", "attack", "smash", "special", "shield", "grab"]
-const SLIDER_X := 160.0
+const SIDE := Rect2(560, 292, 336, 38)  # the first line of the sound's own block
+const SLIDER_X := 656.0
+const BLOCKS := [Vector2(100, 46), Vector2(256, 36)]  # the two on the left: where each begins, and its step
+const SPOT := 92.0  # px round whoever paused that stay light
 const CARD_AT := Vector2(436, 112)
 const CARD_STEP := 262.0
 const CARD_BAND := 410.0  # how wide the band is beside the cards
-const DARK := 0.64  # the shade under the lines
-const LIGHT := 0.38  # and on the right, over the fight
-const DIM := 0.76  # everywhere while the cards show
+const DARK := 0.76  # the shade over the held fight
+const DIM := 0.86  # while the cards show
+## The shade: even, darker toward the foot for the hints, and open round whoever paused.
+const SHADE := """
+shader_type canvas_item;
+uniform float dark;
+uniform vec3 hero;  // his middle and how far the light reaches; 0: nobody
+void fragment() {
+	vec2 at = UV * vec2(960.0, 540.0);
+	float a = mix(dark, 0.95, smoothstep(440.0, 530.0, at.y));
+	if (hero.z > 0.0) {
+		a *= 0.3 + 0.7 * smoothstep(0.35, 1.0, distance(at, hero.xy) / hero.z);
+	}
+	a = max(a, dark * (1.0 - smoothstep(330.0, 480.0, at.x)));  // the words keep their dark
+	COLOR = vec4(0.075, 0.03, 0.04, a);
+}
+"""
 
 var _menu_button: Button
 var _restart_button: Button
 var sliders: Array[HSlider] = []  # one a bus in BUSES
-var lit: Array[Rect2] = []  # what the shade leaves out: the HUD's cards (view/main.gd _open_pause)
+var hero := Vector2(-999, 0)  # the middle of whoever paused, on the screen (view/main.gd _open_pause)
+var _shade := ColorRect.new()
 var _controls_button: Button
 var _resume_button: Button
 var _cards: Array[Label] = []
@@ -47,7 +65,13 @@ var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = a
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
 func _init(by := -1, people: Array = []) -> void:
 	super("PAUSED", "", false)
-	pitch = 37.0
+	_shade.size = StageView.SCREEN
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = Transition.shader(SHADE)
+	_shade.material = m
+	add_child(_shade)
+	move_child(_shade, 0)
 	if by >= 0:
 		besides = PackedStringArray(["by %s" % PlayerNames.shown(by)])
 	_resume_button = row("Resume", resume.emit)
@@ -64,7 +88,7 @@ func _init(by := -1, people: Array = []) -> void:
 			b.text = pair[1]
 			_canvas.queue_redraw())
 	for bus in BUSES:
-		sliders.append(add_slider("Music" if bus == "Music" else "Effects", bus, set_volume, SLIDER_X))
+		sliders.append(add_slider("Music" if bus == "Music" else "Effects", bus, set_volume, SLIDER_X - SIDE.position.x))
 	add_full_screen()
 	if CARDS:
 		_add_cards(people, by)
@@ -74,11 +98,33 @@ func cards_shown() -> bool:
 	return not _cards.is_empty() and lines[chosen] == _controls_button
 
 
+## The line the sound's block begins with; before it the two others.
+func _side() -> int:
+	return lines.find(sliders[0].get_parent()) if not sliders.is_empty() else lines.size()
+
+
 func rect_of(k: int) -> Rect2:
-	var r: Rect2 = super(k)
+	var side: int = _side()
+	if k >= side:
+		return Rect2(SIDE.position + Vector2(0, (k - side) * SIDE.size.y), SIDE.size - Vector2(0, 6))
+	var second: int = maxi(lines.find(_controls_button) - int(CAMERA), 0)
+	var b: int = int(k >= second)
+	var step: float = minf(BLOCKS[b].y, 138.0 / second) if b == 0 else minf(BLOCKS[b].y, 150.0 / (side - second))
+	var r := Rect2(0, BLOCKS[b].x + step * (k - second * b), LINE_W * 0.8, step - 4.0)
 	if lines[k] == _controls_button and not _cards.is_empty():
 		r.size.x = CARD_BAND
 	return r
+
+
+## Right goes over to the sound, left from its last line back.
+func link() -> void:
+	super()
+	var side: int = _side()
+	if side >= lines.size():
+		return
+	for k in side:
+		lines[k].focus_neighbor_right = lines[k].get_path_to(lines[side])
+	lines[-1].focus_neighbor_left = lines[-1].get_path_to(lines[0])
 
 
 func _choose(k: int) -> void:
@@ -96,43 +142,24 @@ func step_line(k: int, d: int) -> bool:
 
 
 func _draw_screen() -> void:
-	_shade()
+	var m := _shade.material as ShaderMaterial
+	m.set_shader_parameter("dark", DIM if cards_shown() else DARK)
+	m.set_shader_parameter("hero", Vector3(hero.x, hero.y, 0.0 if cards_shown() else SPOT))
 	draw_scene(title, besides[0] if not besides.is_empty() else "")
 	for k in lines.size():
 		draw_line(k, rect_of(k), k == chosen)
 	if cards_shown() and _cards.size() > 2:
 		draw_hints([["D-pad" if Menu.on_pad else "Left, right", "%d of %d" % [_card + 1, _cards.size()]]], CARD_AT.x + 5.0, CARD_AT.y - 4.0)
-	var ok: Array = [button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"]
-	var go: Array = [button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back" if Menu.on_pad else "resume", resume.emit]
-	var wide: float = 22.0 + 24.0
-	for h: Array in [ok, go]:
-		wide += _width(h[0]) + _width(h[1]) + 12.0
-	draw_hints([ok, go], StageView.SCREEN.x - wide, 45.0)
-
-
-## The shade over the fight, in upright strips so the cards of the HUD stay out of it.
-func _shade() -> void:
-	var edges := PackedFloat32Array([0.0, StageView.SCREEN.x])
-	for x in range(480, 680, 8):
-		edges.append(x)
-	for r in lit:
-		edges.append_array([r.position.x, r.end.x])
-	edges.sort()
-	for i in edges.size() - 1:
-		var mid: float = (edges[i] + edges[i + 1]) / 2.0
-		var dark: float = DIM if cards_shown() else lerpf(DARK, LIGHT, clampf((mid - 480.0) / 200.0, 0.0, 1.0))
-		var ends: float = StageView.SCREEN.y
-		for r in lit:
-			if r.position.x < mid and mid < r.end.x:
-				ends = minf(ends, r.position.y)
-				_canvas.draw_rect(Rect2(edges[i], r.end.y, edges[i + 1] - edges[i], maxf(StageView.SCREEN.y - r.end.y, 0.0)), Color(Tempest.INK, dark))
-		_canvas.draw_rect(Rect2(edges[i], 0, edges[i + 1] - edges[i], ends), Color(Tempest.INK, dark))
+	draw_foot([[button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"], [button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back" if Menu.on_pad else "resume", resume.emit]])
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
 	var s: HSlider = slider_of(k)
 	if s == null:
-		draw_word(r, lines[k].text, 23, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+		if r.position.x > 0.0:
+			draw_label(r, lines[k].text, on, Callable())
+		else:
+			draw_word(r, lines[k].text, 28 if r.position.y < BLOCKS[1].x else 21, Tempest.PLAQUE_INK if on else QUIET)
 		return
 	draw_label(r, lines[k].text, on, lines[k].grab_focus.call_deferred)
 	draw_level(r, SLIDER_X, s.value)

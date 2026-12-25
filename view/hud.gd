@@ -290,6 +290,12 @@ func glint_age(i: int) -> int:
 	return sim.frame - int(_glint_at.get(i, NEVER)) if KO_GLINT else -NEVER
 
 
+## The middle of fighter i on the screen, view px.
+func middle(i: int) -> Vector2:
+	var f: Fighter = sim.fighters[i]
+	return _still() * (Vector2(f.x, f.y) / float(Fighter.SUB) - Vector2(0, Fighter.HEIGHT_PX / 2.0))
+
+
 ## Card i's plate in view px, along the bottom.
 func card(i: int) -> Rect2:
 	var centre := Vector2(VIEW.x * (i + 1) / (sim.fighters.size() + 1), VIEW.y - METER.y / 2 - 8)

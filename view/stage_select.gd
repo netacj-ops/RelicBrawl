@@ -40,14 +40,15 @@ const CONFIRM_BUTTONS := [JOY_BUTTON_B, JOY_BUTTON_START]  # Attack is the right
 const BACK_BUTTONS := [JOY_BUTTON_A]  # Special, the bottom one
 const STOCK_KEYS := {KEY_Q: -1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1, KEY_E: 1, KEY_EQUAL: 1, KEY_KP_ADD: 1}
 const STOCK_BUTTONS := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
-const STOCKS := Rect2(56, 414, 236, 30)  # the stocks picker: a click on its left half takes one, the right adds one
+const STOCKS := Rect2(56, 428, 190, 36)  # the stocks picker: a click on its left half takes one, the right adds one
 const STOCKS_MAX := 99  # the tuning's own limit for lives
-const TIME := Rect2(56, 448, 236, 30)  # the time picker under it (view/match_clock.gd): the left half steps back, the right on
+const TIME := Rect2(270, 428, 250, 36)  # the time picker beside it (view/match_clock.gd): the left half steps back, the right on
 const TIME_KEYS := {KEY_T: 1}
 const TIME_BUTTONS := {JOY_BUTTON_Y: 1}  # the top face button
-const INFO := true  # decision 147's look: tile names, the layout tag and the floor outline (false: as before)
-const OUTLINE := Rect2(300, 418, 160, 35)  # the floor outline's box, level with STOCKS
-const OUTLINE_WORLD := Rect2(-190, 123, 860, 185)  # world px the box shows: the widest stage's side KO lines
+const INFO := true  # decision 147's look: tile names and the layout tag (false: as before)
+const IRON := [Color("191112"), Color("4a3d3a"), Color("2b2222")]  # a picture's frame: its edge, its lit side, the iron
+const GILT := [Color("191112"), Color("fce5ac"), Color("d69e54")]  # and the chosen one's
+const LIFT := 6.0  # px the chosen picture grows to each side
 static var random_pick := ""  # the stage Random drew last, "" once a stage is picked by hand
 static var random_out := PackedStringArray()  # the stages Random never draws; kept with the last picks (view/main.gd)
 
@@ -60,10 +61,9 @@ var by_score := false  # a Time match: a clock always, and no stocks to pick
 var minutes := 0  # the match's time limit, 0 = none: view/main.gd reads it on `chosen`
 var _ids: PackedStringArray  # the stages offered, then Random
 var _names := PackedStringArray()
-const TILE_INK := 12
 const SHORT := {"colosseum": "Colosseum", "temple": "Sun Temple", "castle": "Castle", "pyramid": "Pyramid", "causeway": "Causeway",
-	"swamp": "Swamp", "montsaintmichel": "Mont St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
-	"oldstones": "Old Stones", "quay": "The Quay"}  # on the small pictures, all in one size; the whole name stands under the big one
+	"fjord": "Fjord", "swamp": "Swamp", "montsaintmichel": "St-Michel", "hotgates": "Hot Gates", "citadel": "Citadel", "cloudstep": "Monastery",
+	"oldstones": "Old Stones", "quay": "The Quay"}  # on the small pictures; the whole name stands under the big one
 var _labels := PackedStringArray()  # the names on the tiles
 var _thumbs: Array[Texture2D] = []
 var _frame := 0
@@ -306,6 +306,7 @@ func _act(dir: Vector2i, ok: bool, cancel: bool) -> void:
 func _show() -> void:
 	var random: bool = not _ids[cursor] in StageView.IDS  # Random: no stage to play in the preview
 	_clip.hide()
+	_slid = 0
 	_read.clear()
 	_rest = -1 if random else REST
 	_canvas.queue_redraw()
@@ -330,18 +331,18 @@ func _tile_at(p: Vector2) -> int:
 
 func _draw_screen() -> void:
 	draw_scene("CHOOSE A STAGE", "%s picks" % PlayerNames.shown(picker_seat) if picker_seat >= 0 else "")
-	_canvas.draw_rect(PREVIEW.grow(2), Color(UNDER, 0.8))
+	_frame_of(PREVIEW, IRON)
 	if _ids[cursor] == RANDOM:
 		_carve(PREVIEW.get_center().x - _wide("?", 110) / 2.0, PREVIEW.get_center().y, "?", 110, Tempest.PLAQUE_INK)
 	elif cursor < _thumbs.size() and _thumbs[cursor] != null:
 		_canvas.draw_texture_rect(_thumbs[cursor], PREVIEW, false)  # under the preview, until that plays
-	draw_word(Rect2(0, PREVIEW.end.y + 8.0, LINE_W, 34), _names[cursor], 28, Tempest.PLAQUE_INK, LABEL_X, PREVIEW.end.x)
+	draw_word(Rect2(0, PREVIEW.end.y + 10.0, LINE_W, 34), _names[cursor], 30, Tempest.GOLD, LABEL_X, PREVIEW.end.x)
 	for k in _ids.size():
-		_draw_tile(k, _tile(k))
+		if k != cursor:
+			_draw_tile(k, _tile(k))
+	_draw_tile(cursor, _tile(cursor))  # over its neighbours
 	if INFO:
-		_pixels(LABEL_X, PREVIEW.end.y + 54.0, layout_tag(_ids[cursor]), QUIET)
-		if _ids[cursor] != RANDOM:
-			_draw_outline(_ids[cursor])
+		_pixels(LABEL_X, PREVIEW.end.y + 55.0, layout_tag(_ids[cursor]), QUIET)
 	var stocked: bool = not online and not by_score
 	var timed: bool = MatchClock.CLOCK and not online
 	var hints: Array = []
@@ -357,48 +358,42 @@ func _draw_screen() -> void:
 	draw_foot(hints)
 
 
-## A stage's small picture with its name; the chosen one bright over a thin gold line, the others dim.
+## A thin frame round picture r: a dark edge, iron with its upper side lit, or gilt.
+func _frame_of(r: Rect2, inks: Array) -> void:
+	_canvas.draw_rect(r.grow(3), inks[0])
+	_canvas.draw_rect(r.grow(2), inks[2])
+	_canvas.draw_rect(Rect2(r.position - Vector2(2, 2), Vector2(r.size.x + 4.0, 1)), inks[1])
+	_canvas.draw_rect(Rect2(r.position - Vector2(2, 2), Vector2(1, r.size.y + 4.0)), inks[1])
+	_canvas.draw_rect(r, inks[0])
+
+
+## A stage's small picture with its name; the chosen one lifted, bright, in a gilt frame, the others dim in iron.
 func _draw_tile(k: int, r: Rect2) -> void:
 	var on: bool = k == cursor
 	var out: bool = _ids[k] in random_out  # not in Random's pool: darker, and it says so
-	_canvas.draw_rect(r.grow(1), Color(UNDER, 0.8))
+	if on:
+		var up: float = LIFT if Transition.reduced else roundf(LIFT * (1.0 - pow(1.0 - float(_slid) / SLIDE, 2.0)))
+		r = r.grow_individual(up, up * 0.56, up, up * 0.56)
+		_halos.append(r.grow(34.0))
+		_canvas.draw_rect(Rect2(r.position + Vector2(-1, 4), r.size + Vector2(6, 4)), Color(UNDER, 0.55))  # it stands off the wall
+	_frame_of(r, GILT if on else IRON)
 	if k < _thumbs.size() and _thumbs[k] != null:
-		_canvas.draw_texture_rect(_thumbs[k], r, false, Color.WHITE if on else Color(0.62, 0.58, 0.58) * (0.6 if out else 1.0))
+		_canvas.draw_texture_rect(_thumbs[k], r, false, Color(1.08, 1.06, 1.04) if on else Color(0.56, 0.52, 0.52) * (0.6 if out else 1.0))
 	else:
 		_carve(r.get_center().x - _wide("?", 40) / 2.0, r.get_center().y, "?", 40, Tempest.PLAQUE_INK if on else QUIET)
 	if out:
-		_pixels(r.get_center().x - _width("out") / 2.0, r.position.y + 24.0, "out", QUIET)
+		_pixels(r.get_center().x - _width("out") / 2.0, r.position.y + 22.0, "out", QUIET)
 	if INFO and k < _thumbs.size():
-		for y in 5:  # the picture darkens toward its name
-			_canvas.draw_rect(Rect2(r.position.x, r.end.y - 20.0 + y * 4.0, r.size.x, 4), Color(UNDER, 0.2 + 0.14 * y))
-		_carve(r.get_center().x - _wide(_labels[k], TILE_INK) / 2.0, r.end.y - 9.0, _labels[k], TILE_INK, Tempest.PLAQUE_INK if on else Tempest.CREAM)
-	if on:
-		CloseView.edge(_canvas, r.position.x - 6.0, r.end.x + 6.0, r.end.y + 2.0)
+		for y in 6:  # the picture darkens toward its name
+			_canvas.draw_rect(Rect2(r.position.x, r.end.y - 24.0 + y * 4.0, r.size.x, 4), Color(UNDER, 0.16 + 0.13 * y))
+		_pixels(r.get_center().x - _width(_labels[k]) / 2.0, r.end.y - 10.0, _labels[k], Tempest.PLAQUE_INK if on else QUIET)
 
 
-## Stocks or time, as a line of the rules: a click on its left half steps back, on its right half on.
+## Stocks or time: a click on its left half steps back, on its right half on.
 func _draw_rule(r: Rect2, label: String, value: String) -> void:
 	var y: float = r.get_center().y
 	_pixels(r.position.x, y, label, QUIET)
-	var end: float = _carve(r.position.x + 154.0, y, value, 22, Tempest.PLAQUE_INK)
-	_chevron(Vector2(r.position.x + 140.0, y), -1)
-	_chevron(Vector2(end + 14.0, y), 1)
-
-
-## Stage `id`'s floor, platforms, ledges and side KO lines, from core/stage.gd, in OUTLINE at one scale for every stage.
-func _draw_outline(id: String) -> void:
-	var s := Stage.new(id)
-	var sub := float(Stage.SUB)
-	var at := func(x: float, y: float) -> Vector2:
-		return OUTLINE.position + (Vector2(x, y) - OUTLINE_WORLD.position) * OUTLINE.size / OUTLINE_WORLD.size
-	var shift_l: float = (s.floor_left - Stage.FLOOR_LEFT) / sub  # Sim.apply_tuning moves the side lines with the floor
-	var shift_r: float = (s.floor_right - Stage.FLOOR_RIGHT) / sub
-	for x: float in [s.blast_left / sub + shift_l, s.blast_right / sub + shift_r]:
-		_canvas.draw_line(at.call(x, OUTLINE_WORLD.position.y), at.call(x, OUTLINE_WORLD.end.y), Color(0.8, 0.25, 0.2, 0.8), 1.0)
-	var top: Vector2 = at.call(s.floor_left / sub, s.floor_y / sub)
-	_canvas.draw_rect(Rect2(top, at.call(s.floor_right / sub, s.floor_bottom / sub) - top), Tempest.BRONZE)
-	for p: Vector3i in s.platforms:  # x from, x to, y: thin lines
-		_canvas.draw_line(at.call(p.x / sub, p.z / sub), at.call(p.y / sub, p.z / sub), Tempest.CREAM, 1.0)
-	if not s.walk_off:
-		for x: int in [s.floor_left, s.floor_right]:
-			_canvas.draw_circle(at.call(x / sub, s.floor_y / sub), 2.0, Tempest.GOLD)
+	var from: float = r.get_center().x + 6.0
+	var end: float = _carve(from, y, value, 24, Tempest.CREAM)
+	_chevron(Vector2(from - 12.0, y), -1)
+	_chevron(Vector2(end + 12.0, y), 1)

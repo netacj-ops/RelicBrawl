@@ -126,10 +126,10 @@ def words():
         names.append(name)
         cuts.append(im.crop(box))
         cells.append([box[2] - box[0], box[3] - box[1], box[0] - 20, box[1] - 110, wide])
-    for t, z in (("LOCAL PLAY", 42), ("SOLO", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 28)):
+    for t, z in (("LOCAL PLAY", 42), ("SOLO", 42), ("TRAINING", 42), ("HOW TO PLAY", 42), ("HOST", 42), ("JOIN", 42), ("ONLINE", 42)):
         add(t, word(t, z, "stone"), width(t, z))
         add(t + "+", word(t, z + 4, "metal"), width(t, z + 4))
-    add("ONLINE-", word("ONLINE", 28, "dim"), width("ONLINE", 28))
+    add("ONLINE-", word("ONLINE", 42, "dim"), width("ONLINE", 42))
     name = word("BLOODLINES", 30, "cream", 6)
     wide = width("BLOODLINES", 30, 6)
     sub = word("THE TEMPEST", 15, "cream", 2)
@@ -145,7 +145,8 @@ def words():
 def shade():
     """The dark beside and below the words."""
     y, x = np.mgrid[:540, :960]
-    a, f = 0.62 * np.clip((470 - x) / 330, 0, 1) ** 0.8, 0.72 * np.clip((y - 494) / 24, 0, 1)
+    a, u = 0.66 * np.clip((540 - x) / 400, 0, 1) ** 0.8, np.clip((y - 425) / 95, 0, 1)
+    f = 0.88 * u * u * (3 - 2 * u)  # up from the foot without an edge
     a = (1 - (1 - a) * (1 - f)) * 40  # in flat tones, one woven into the next on the pixel grid
     bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
     a = np.floor(a + bayer[y % 4, x % 4]) / 40

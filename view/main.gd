@@ -459,8 +459,10 @@ func _open_menu(line := Menu.left) -> void:
 func _open_pause(by := -1, sound := true) -> void:
 	_close_menu()
 	pause = PausePanel.new(by, range(count).filter(func(i: int) -> bool: return not _is_cpu(i)))
-	for i in sim.fighters.size():  # the damage stays lit: each card, and the head over it
-		pause.lit.append(hud.card(i).grow_side(SIDE_TOP, Hud.CROWN))
+	var people: Array = range(count).filter(func(i: int) -> bool: return not _is_cpu(i))
+	var who: int = by if by >= 0 else (people[0] if people.size() == 1 else -1)
+	if who >= 0 and who < sim.fighters.size():
+		pause.hero = hud.middle(who)
 	pause.pauser = by if by < 0 or not _is_cpu(by) else -1  # only his own Start or Esc resumes (view/pause_panel.gd)
 	pause.resume.connect(func() -> void:
 		Sfx.ui("pause_out")

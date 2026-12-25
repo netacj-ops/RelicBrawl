@@ -20,6 +20,7 @@ const STAND := 464.0  # where the fighters stand, midway on the deck: wet stone 
 const FAR := 445.0  # and the ones further back in the mist
 const NOTE_Y := 470.0
 const FOOT_Y := 513.0
+const CALM := Color(0.83, 0.8, 0.8)  # over the words not chosen
 const DIM := Color("8d7a77")
 const ERROR := Color("f0a070")
 
@@ -77,6 +78,8 @@ var _men := Node2D.new()
 var _name := Sprite2D.new()
 var _big: VBoxContainer = null  # the title's name on its way to the corner
 var _blade := Sprite2D.new()
+var _warm := Sprite2D.new()  # the soft light behind the chosen word
+var _drop := 0.0  # how far off the blade still hangs on its way there
 var _text := Control.new()
 var _sharp := ShaderMaterial.new()
 var _light := ShaderMaterial.new()
@@ -109,6 +112,13 @@ func _init() -> void:
 	_dark.texture = SHADE
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
+	_warm.texture = MenuFx.LIGHT
+	_warm.region_enabled = true
+	_warm.region_rect = Rect2(64, 0, 64, 128)
+	_warm.centered = false
+	_warm.material = MenuFx.additive()
+	_warm.modulate = Color(MenuFx.EMBER, 0.34)
+	add_child(_warm)
 	_lay(self, _name, WORDS, Rect2(), Vector2.ZERO)
 	_put(_name, "NAME", 62)
 	_lay(self, _blade, CloseView.BLADE, Rect2(), Vector2.ZERO)
@@ -158,6 +168,9 @@ func add_word(b: Button, base: float) -> void:
 
 ## The choice moved to `b`. What it says and who stands there follow; before the first frame at once.
 func choose(b: Button, of: String) -> void:
+	var was: float = _blade_to(_on).y if _on != null else 0.0
+	var now: float = _blade_to(b).y if b != null else 0.0
+	_drop = was - now if was > 0.0 and now > 0.0 and not Transition.reduced else 0.0
 	_on = b
 	_since = _t
 	_want = SCENES.get(of, "rest")
@@ -277,7 +290,7 @@ func _step() -> void:
 		var n: int = clampi(int((_t - r[3]) / 2.0), -1, IN.size() - 1)
 		_put(s, b.text.to_upper() + ("-" if b.disabled else "+" if b == _on else ""), r[2])
 		s.position.x += IN[maxi(n, 0)]
-		s.modulate.a = (n + 1.0) / IN.size()
+		s.modulate = Color(Color.WHITE if b == _on else CALM, (n + 1.0) / IN.size())
 		s.material = _sharp
 	_name.material = _sharp
 	var pass_at: float = fmod(_clock * 60.0, NAME_EVERY)
@@ -308,6 +321,7 @@ func _mist() -> void:
 func _strike() -> void:
 	var to := _blade_to(_on) if _on != null else Vector2.ZERO
 	_blade.visible = to.x > 0.0
+	_warm.visible = _blade.visible
 	if not _blade.visible:
 		return
 	var row: Array = _rows.filter(func(r: Array) -> bool: return r[0] == _on)[0]
@@ -316,6 +330,9 @@ func _strike() -> void:
 	var at := Vector2(to.x * lerpf(0.5, 1.0, n), to.y).round()
 	_blade.region_rect = Rect2(CloseView.BLADE.get_width() - at.x, 0, at.x, CloseView.BLADE.get_height())
 	_blade.position = Vector2(0, at.y - 4.0)
+	_blade.offset.y = roundf(_drop * (1.0 - n))
+	_warm.position = Vector2(0, at.y - 82.0 + _blade.offset.y)
+	_warm.scale = Vector2(at.x * 0.85 / 64.0, 1.0)
 	var g: float = (_t - maxf(_since, row[3]) - 4.0) / GLINT
 	if g >= 0.0 and g <= 1.0 and not Transition.reduced:
 		row[1].material = _light
@@ -347,14 +364,14 @@ func _write() -> void:
 	if error != "":
 		CloseView.say(_text, X, NOTE_Y, error, ERROR)
 	else:
-		CloseView.say(_text, X, NOTE_Y, note, Tempest.CREAM)
+		CloseView.say(_text, X, NOTE_Y, note, CloseView.QUIET)
 	if offline != "":
-		CloseView.say(_text, X + 141.0, 376.0, offline, DIM)
+		CloseView.say(_text, X + 196.0, 392.0, offline, DIM)
 	for b in quiet:
 		if not b.is_visible_in_tree():
 			continue
 		var from: float = b.position.x + 13.0
-		CloseView.say(_text, from, FOOT_Y, b.text, Tempest.PLAQUE_INK if b == _on else CloseView.QUIET)
+		CloseView.say(_text, from, FOOT_Y, b.text, Tempest.PLAQUE_INK if b == _on else MapScreen.CALM)
 		if b == _on:
 			CloseView.edge(_text, from - 14.0, from + MapScreen._width(b.text) + 14.0, 533.0)
 	if code != null and code.is_visible_in_tree():

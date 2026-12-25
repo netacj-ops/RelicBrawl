@@ -12,6 +12,7 @@ const QUIET := Color("beaaa3")
 const UNDER := Color("120a0c")
 const RAMPS := {  # from the capitals' head to their foot
 	"stone": [Color("c4b2aa"), Color("beaba3"), Color("b29e97"), Color("a08b85")],
+	"calm": [Color("a4938b"), Color("9e8d85"), Color("92817a"), Color("82726c")],  # what is not chosen beside it
 	"metal": [Color("fff0c8"), Color("fce5ac"), Color("f6d792"), Color("e4bc70")],
 	"cream": [Color("efe6d6"), Color("efe6d6"), Color("efe6d6"), Color("d6c8b8")]}
 const LETTERS := """
@@ -99,7 +100,7 @@ static func word(text: String, z: int, state: String, x: float, base: float, cen
 
 ## Small words in the pixel letters, `y` their head.
 static func say(on: CanvasItem, x: float, y: float, text: String, ink: Color) -> void:
-	Tempest.pixels(on, Vector2(x + MapScreen._width(text) / 2.0, y + 7.0), text.to_upper(), ink, UNDER, 2)
+	PixelLetters.say(on, x, y + 7.0, text, ink)
 
 
 ## The blade from the screen's left side to its point at `to`, on row `y`.
@@ -117,30 +118,20 @@ static func edge(on: CanvasItem, x: float, to: float, y: float) -> void:
 	on.draw_rect(Rect2(roundf((x + to) / 2.0) - 3.0, y - 1.0, 6, 1), Color("fff6dc"))
 
 
-## The four buttons on a pad's right, the one meant alight.
-static func dots(on: CanvasItem, at: Vector2, meant: JoyButton) -> void:
-	for d: Array in [[JOY_BUTTON_Y, Vector2(6, 0)], [JOY_BUTTON_X, Vector2(0, 6)], [JOY_BUTTON_B, Vector2(12, 6)], [JOY_BUTTON_A, Vector2(6, 12)]]:
-		for ink: Array in [[Vector2.ONE, UNDER], [Vector2.ZERO, Tempest.PLAQUE_INK if d[0] == meant else Color("7a625e")]]:
-			on.draw_rect(Rect2(at + d[1] + ink[0] + Vector2(1, 0), Vector2(3, 5)), ink[1])
-			on.draw_rect(Rect2(at + d[1] + ink[0] + Vector2(0, 1), Vector2(5, 3)), ink[1])
-
-
 ## The two hints, back's word first, right-aligned at `right`; the second (`go`; empty: none) only where it stays clear of `clear`.
 static func hints(on: CanvasItem, right: float, y: float, back: String, clear := 0.0, go := "Confirm") -> void:
 	var x := right
 	for h: Array in [["Esc", JOY_BUTTON_A, back], ["Enter", JOY_BUTTON_B, go]]:
 		if h[2] == "":
 			continue
-		var key: float = 24.0 if Menu.on_pad else MapScreen._width(h[0]) + 10.0
+		var button: String = MapScreen.button(h[1]) if Menu.on_pad else h[0]
+		var key: float = PixelLetters.sign_wide(button) + 8.0
 		x -= MapScreen._width(h[2]) + key
 		if x < clear:
 			return
+		PixelLetters.sign(on, x, y + 7.0, button)
 		say(on, x + key, y, h[2], QUIET)
-		if Menu.on_pad:
-			dots(on, Vector2(x, y - 1.0), h[1])
-		else:
-			say(on, x, y, h[0], Tempest.PLAQUE_INK)
-		x -= 22.0
+		x -= 24.0
 
 
 ## A drawing's mirror image on wet stones, down to `deep` px under its ground point's row, fainter to there, broken in streaks. `at`: its top left

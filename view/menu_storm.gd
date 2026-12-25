@@ -14,6 +14,8 @@ const ARMY: Texture2D = preload(DIR + "army.png")
 const FAR_MIST: Texture2D = preload(DIR + "mist_1.png")
 const NEAR_MIST: Texture2D = preload(DIR + "mist_3.png")
 const STAND := MenuScene.STAND
+const EYE := Vector2(480, STAND)  # what the picture comes nearer about
+const COMES := 14.0  # ticks: a screen passes to the next by the place moving on a little
 const SKYLINE := 434.0  # the deck's back edge: the host stands behind it
 const FLAME := Vector2(72, 128)  # the fire's room over a bowl, px: two to a dot
 const HOT := 0.75
@@ -51,6 +53,7 @@ void fragment() {
 
 var front := Node2D.new()
 var _bowls: Array  # the x of each fire on the deck
+var near := 1.0  # 1: at rest
 var _t := 0
 var _calm := Transition.reduced
 var _coals := Node2D.new()
@@ -84,6 +87,10 @@ func _init(bowls: Array) -> void:
 func _physics_process(_delta: float) -> void:
 	if is_visible_in_tree():
 		_t += 1
+		if _t <= COMES and not _calm:
+			near = 1.0 + 0.035 * pow(1.0 - _t / COMES, 2.0)
+			transform = Transform2D(0.0, Vector2(near, near), 0.0, EYE * (1.0 - near))
+			front.transform = transform
 		for n: Node2D in [self, _coals, _flames, _glow]:
 			n.queue_redraw()
 
@@ -99,7 +106,7 @@ func bowl(k: int) -> Vector2:
 	return Vector2(_bowls[k], STAND - 14.0)
 
 
-func _fire(k: int) -> float:
+func fire(k: int) -> float:
 	return HOT if _calm else HOT * (1.0 + 0.07 * sin(_t * 0.13 + k * 2.1) + 0.05 * sin(_t * 0.31 + k * 5.0) + 0.04 * sin(_t * 0.53 + k))
 
 
@@ -129,7 +136,7 @@ func _draw_flames() -> void:
 	(_flames.material as ShaderMaterial).set_shader_parameter("t", 0.4 if _calm else fmod(_t / 3 / 20.0, 200.0))
 	for k in _bowls.size():
 		var r := Rect2(bowl(k) - Vector2(FLAME.x / 2.0, FLAME.y - 6.0), FLAME)
-		var ink := Color(MenuFx.EMBER, _fire(k) / 1.6)
+		var ink := Color(MenuFx.EMBER, fire(k) / 1.6)
 		for id: float in [k + 8.0, float(k)]:
 			_flames.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
 					[Vector2(id, 0), Vector2(id + 1.0, 0), Vector2(id + 1.0, 1), Vector2(id, 1)])
@@ -138,7 +145,7 @@ func _draw_flames() -> void:
 ## Its light on the mist, on the stones and in its heart, and the embers off it.
 func _draw_glow() -> void:
 	for k in _bowls.size():
-		var f := _fire(k)
+		var f := fire(k)
 		var at := bowl(k) + Vector2(0, -14)
 		MenuFx.glow(_glow, at, Vector2(330, 260), MenuFx.EMBER, 0.3 * f)
 		MenuFx.glow(_glow, at + Vector2(0, 30), Vector2(280, 70), MenuFx.EMBER, 0.5 * f)
@@ -159,6 +166,7 @@ static func man(on: Node, fighter: String, x: float, left: bool) -> FramePlayer:
 	f.set_grounded(true)
 	f.scale = Vector2(-2 if left else 2, 2)
 	f.position = Vector2(x, STAND)
+	f.set_meta("x", x)
 	var wet := Node2D.new()
 	wet.show_behind_parent = true
 	wet.scale = Vector2(0.5, 0.5)  # the mirror counts in the screen's px

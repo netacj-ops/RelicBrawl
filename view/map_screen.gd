@@ -9,12 +9,14 @@ extends CanvasLayer
 const LINE_W := 640.0  # a line and its blade, in from the screen's left edge
 const LABEL_X := 56.0
 const VALUE_END := 616.0  # where a value ends at the latest: the fighter stands beyond it
-const CLOTH := Rect2(0, 446, 480, 42)
+const CLOTH := Rect2(42, 446, 444, 42)  # its solid part begins at LABEL_X
 const FOOT := Rect2(0, 512, 960, 28)
 const QUIET := Color("bcaa9c")  # what is not chosen
+const CALM := Color("a08e86")  # its small letters, a step darker
 const UNDER := Color("140c0c")
 const SLIDER_W := 240.0
-const SLIDE := 4  # frames the band takes to its full width: it is on the new line from the press on
+const SLIDE := 4  # frames the band takes to its full width and the blade to glide to its line; the line itself is chosen from the press on
+const COME := 6.0  # frames a line takes to come in as the screen opens, the last one begins as long after the first
 
 ## CloseView.LETTERS for many words at once: a word's colour is [100 + its ramp, its foot's row, its height]; any other colour stays.
 const CARVED := """
@@ -22,6 +24,7 @@ shader_type canvas_item;
 uniform vec3 stone[4];
 uniform vec3 metal[4];
 uniform vec3 cream[4];
+uniform vec3 fire;  // a bowl's place and how strongly it burns: its light on the letters near it
 varying vec2 at;
 varying vec4 ink;
 void vertex() { at = VERTEX; ink = COLOR; }
@@ -40,7 +43,9 @@ void fragment() {
 		} else if (texture(TEXTURE, here + 1.0 / size).a < 0.5) {
 			tone *= 0.74;
 		}
-		c.rgb = tone;
+		float near = max(0.0, 1.0 - distance(at, fire.xy) / 430.0);
+		c.rgb = tone * (1.0 + vec3(0.3, 0.08, -0.12) * near * fire.z) + vec3(0.42, 0.17, 0.04) * near * near * fire.z;
+		c.a *= ink.a;
 	} else {
 		c *= ink;
 	}
@@ -61,6 +66,12 @@ var _band := Rect2()  # the band as drawn; it grows to _to
 var _to := Rect2()
 var _blade_low := 21.0  # how far under a line's middle its blade lies at most
 var _slid := SLIDE
+var _drop := 0.0  # how far off the blade still hangs on its way to the line
+var _from := 0.0  # the tick the page came
+var _warm := Control.new()  # the soft light behind what is chosen
+var _halos: Array[Rect2] = []
+var _turned := -99.0  # the tick of the last change
+var _values := {}  # a line's row -> [its value, the tick it changed]: it turns over
 var _spots: Array = []  # what a click does, as last drawn: [Rect2, Callable], the topmost last
 var _leaning := {}  # pad -> the side its stick is pushed to (side())
 var _pad_words := []  # [Menu.on_pad, Menu.last_pad] of the foot's words
@@ -77,17 +88,22 @@ func _init(storm: bool, fighter: String, x: float, bowls: Array = []) -> void:
 	_canvas.draw.connect(func() -> void:
 		_spots.clear()
 		_cut.clear()
+		_halos.clear()
 		_ribbon.hide()
 		_draw_screen()
-		_words.queue_redraw())
+		_words.queue_redraw()
+		_warm.queue_redraw())
 	_words.draw.connect(_draw_words)
 	var m := ShaderMaterial.new()
 	m.shader = Transition.shader(CARVED)
 	for ramp: String in CloseView.RAMPS:
-		m.set_shader_parameter(ramp, PackedVector3Array(CloseView.RAMPS[ramp].map(func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b))))
+		m.set_shader_parameter({"calm": "stone", "stone": "unused"}.get(ramp, ramp), PackedVector3Array(CloseView.RAMPS[ramp].map(func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b))))
 	_words.material = m
 	_words.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for c: Control in [_canvas, _words]:
+	_warm.material = MenuFx.additive()
+	_warm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_warm.draw.connect(_draw_warm)
+	for c: Control in [_canvas, _warm, _words]:
 		c.size = StageView.SCREEN
 		c.mouse_filter = Control.MOUSE_FILTER_STOP if c == _canvas else Control.MOUSE_FILTER_IGNORE
 		add_child(c)
@@ -128,6 +144,14 @@ func _draw_screen() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta * 60.0
+	if _t - _turned < SLIDE + 2.0:
+		_canvas.queue_redraw()
+	if _coming():
+		_canvas.queue_redraw()
+		if _storm != null:
+			for c in get_children():
+				if c is FramePlayer:
+					c.position.x = MenuStorm.EYE.x + (c.get_meta("x") - MenuStorm.EYE.x) * _storm.near
 	if _slid < SLIDE:
 		_slid += 1
 		_band.size.x = roundf(_to.size.x * (1.0 - 0.15 * pow(1.0 - float(_slid) / SLIDE, 2.0)))
@@ -136,6 +160,8 @@ func _process(delta: float) -> void:
 	if held == _drawn:
 		return
 	_drawn = held
+	if _storm != null and _feet.x > 0.0:
+		(_words.material as ShaderMaterial).set_shader_parameter("fire", Vector3(_storm.bowl(0).x, _storm.bowl(0).y - 20.0, _storm.fire(0) if _man != null else 0.0))
 	if _man != null:
 		_pose(int(_t))
 		_man.get_meta("wet").queue_redraw()
@@ -148,10 +174,36 @@ func _pose(t: int) -> void:
 
 ## The band to line r, at once; its end shoots out over SLIDE frames, or with `at_once` not even that.
 func band_to(r: Rect2, at_once := false) -> void:
+	_drop = 0.0 if at_once or Transition.reduced or not _band.has_area() or _band.position.x != r.position.x else _blade_y(_band) + _hang() - _blade_y(r)
 	_to = r
 	_band = r
 	_slid = SLIDE if at_once else 0
 	_canvas.queue_redraw()
+
+
+## How far the blade still is from its line.
+func _hang() -> float:
+	return roundf(_drop * pow(1.0 - float(_slid) / SLIDE, 2.0))
+
+
+func _blade_y(r: Rect2) -> float:
+	return roundf(r.get_center().y + minf(_blade_low, r.size.y / 2.0))
+
+
+## The lines come in anew: the screen opened, or another page.
+func come() -> void:
+	_from = _t
+	_values.clear()
+	_canvas.queue_redraw()
+
+
+func _coming() -> bool:
+	return _t - _from <= COME * 2.0 + 2.0
+
+
+## How far in what stands on row y is, 0 to 1: one line after the other, all of them in a fifth of a second.
+func _in(y: float) -> float:
+	return 1.0 if Transition.reduced else 1.0 - pow(1.0 - clampf((_t - _from - COME * clampf((y - 60.0) / 440.0, 0.0, 1.0)) / COME, 0.0, 1.0), 2.0)
 
 
 ## Line k of n under the title: `tall` apart, closer when there are many, never over each other or the cloth.
@@ -207,15 +259,20 @@ func clicked(event: InputEvent) -> void:
 func draw_scene(title: String, note := "") -> void:
 	var end: float = _carve(LABEL_X, 48, title, 36, Tempest.PLAQUE_INK)
 	if note != "":
-		_pixels(end + 30.0, 50, note, Tempest.GOLD)
+		_pixels(end + 24.0, 51, note, Tempest.CREAM)
 	if _band.has_area():  # else a screen without lines
-		CloseView.blade(_canvas, _band.end.x, roundf(_band.get_center().y + minf(_blade_low, _band.size.y / 2.0)))
+		var y: float = _blade_y(_band) + _hang()
+		if _band.position.x > 0.0:  # a line beside the others
+			CloseView.edge(_canvas, _band.position.x, _band.end.x, y)
+		else:
+			CloseView.blade(_canvas, _band.end.x, y)
+		_halos.append(Rect2(_band.position.x, y - _band.size.y - 16.0, _band.size.x * 0.85, _band.size.y + 32.0))
 
 
 ## A line's label; a click anywhere on the line calls `pick`.
 func draw_label(r: Rect2, text: String, on: bool, pick: Callable) -> void:
 	_spots.append([r, pick])
-	_pixels(LABEL_X, r.get_center().y, text, Tempest.PLAQUE_INK if on else CloseView.QUIET)
+	_pixels(maxf(LABEL_X, r.position.x) + (_lean() if on else 0.0), r.get_center().y, text, Tempest.PLAQUE_INK if on else CALM)
 
 
 ## A line's value from x on, between two small chevrons when the line is chosen; `step` takes the -1 or 1 clicked. Returns its end.
@@ -223,7 +280,14 @@ func draw_value(r: Rect2, x: float, text: String, size: int, on: bool, step: Cal
 	var y: float = r.get_center().y
 	while size > 12 and _wide(text, size) > VALUE_END - x - 24.0:
 		size -= 1
-	var end: float = _carve(x, y, text, size, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+	var end: float = _carve(x, y, text, size, Tempest.CREAM)
+	var was: Array = _values.get(r.position, [text, -99.0])
+	if was[0] != text:
+		was = [text, _t]
+	_values[r.position] = was
+	_turned = maxf(_turned, was[1])
+	if _t - was[1] < SLIDE and not Transition.reduced:  # it turns over
+		_cut[-1].append(maxf(0.15, (_t - was[1]) / SLIDE))
 	_spots.append([Rect2(x - 4.0, r.position.y, end - x + 36.0, r.size.y), step.bind(1)])
 	if on:
 		_chevron(Vector2(x - 18.0, y), -1)
@@ -236,29 +300,37 @@ func draw_value(r: Rect2, x: float, text: String, size: int, on: bool, step: Cal
 func draw_choices(r: Rect2, x: float, all: PackedStringArray, now: int, on: bool, step: Callable, size := 28) -> void:
 	var y: float = r.get_center().y
 	for i in all.size():
-		var end: float = _carve(x, y, all[i], size, Tempest.PLAQUE_INK if i == now else QUIET)
+		var end: float = _carve(x, y, all[i], size, Tempest.CREAM if i == now else QUIET)
 		if i == now and on:
 			_chevron(Vector2(x - 11.0, y), -1)
 			_chevron(Vector2(end + 11.0, y), 1)
 		if i == now:
-			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 1), Tempest.GOLD)
+			_canvas.draw_rect(Rect2(x, y + 16.0, end - x, 1), Tempest.GOLD if on else CALM)
 		_spots.append([Rect2(x - 8.0, r.position.y, end - x + 16.0, r.size.y), step.bind(i - now)])
 		x = end + 30.0
 
 
 ## A line that opens a page: a quiet word on what is there, and an arrow when it is chosen.
 func draw_door(r: Rect2, x: float, text: String, on: bool, open: Callable) -> void:
-	var end: float = _pixels(x, r.get_center().y, text, Tempest.PLAQUE_INK if on else QUIET)
+	var end: float = _pixels(x, r.get_center().y, text, Tempest.CREAM)
 	if on:
 		_chevron(Vector2(end + 18.0, r.get_center().y), 1)
 	_spots.append([r, open])
 
 
-## Capitals on a line from x on, smaller when they would pass `end`; returns where they end.
+## Capitals on a line from x on, smaller when they would pass `end`; returns where they end. The chosen line's are larger and settle a little to the right.
 func draw_word(r: Rect2, text: String, size: int, ink: Color, x := LABEL_X, end := VALUE_END) -> float:
+	if ink == Tempest.PLAQUE_INK and x == LABEL_X:
+		size += 3
+		x += _lean()
 	while size > 12 and _wide(text, size) > end - x:
 		size -= 1
 	return _carve(x, r.get_center().y, text, size, ink)
+
+
+## The chosen line's words settle LEAN px to the right as the blade comes.
+func _lean() -> float:
+	return 3.0 if Transition.reduced else roundf(3.0 * _slid / SLIDE)
 
 
 ## "2 OF 3" over the foot, its arrow down while a page follows and up on the last; a click calls `turn`.
@@ -311,9 +383,9 @@ func draw_cloth(word: String, go: Callable) -> void:
 ## The foot's hints, each [the button, what it does] and, if a click does it too, a Callable.
 func draw_foot(hints: Array) -> void:
 	_pad_words = [Menu.on_pad, Menu.last_pad]
-	var wide := -22.0
+	var wide := -24.0
 	for h: Array in hints:
-		wide += _width(h[0]) + _width(h[1]) + 32.0
+		wide += PixelLetters.sign_wide(h[0]) + _width(h[1]) + 32.0
 	draw_hints(hints, 920.0 - wide, FOOT.get_center().y - 6.0)
 
 
@@ -321,11 +393,11 @@ func draw_foot(hints: Array) -> void:
 func draw_hints(hints: Array, x: float, y: float) -> void:
 	for h: Array in hints:
 		var from: float = x
-		x = _pixels(x, y, h[0], Tempest.PLAQUE_INK) + 10.0
+		x = PixelLetters.sign(_canvas, x, y, h[0]) + 8.0
 		x = _pixels(x, y, h[1], QUIET)
 		if h.size() > 2:
 			_spots.append([Rect2(from - 5.0, y - FOOT.size.y / 2.0, x - from + 10.0, FOOT.size.y), h[2]])
-		x += 22.0
+		x += 24.0
 
 
 ## A pad's button by the name printed on it.
@@ -347,15 +419,27 @@ func _carve(x: float, y: float, text: String, size: int, ink: Color) -> float:
 	return x + _wide(text, size)
 
 
+## The light behind the chosen line, from the left, and behind what else asked for it (_halos).
+func _draw_warm() -> void:
+	for h in _halos:
+		var line: bool = h.position.x <= 0.0
+		_warm.draw_texture_rect_region(MenuFx.LIGHT, h, Rect2(64 if line else 0, 0, 64 if line else 128, 128), Color(MenuFx.EMBER, 0.34 * _in(h.get_center().y)))
+
+
 func _draw_words() -> void:
 	for w: Array in _cut:
 		var font: Font = CloseView.face() if w[1] >= 16 else Tempest.crisp()  # tiny ones need the window's own dots
 		var ink: Color = w[3]
+		var here: float = _in(w[2].y)
 		var ramp: int = {Tempest.PLAQUE_INK: 101, Tempest.GOLD: 101, Tempest.CREAM: 102, QUIET: 100}.get(ink, 0)
 		if ramp > 0 and w[1] >= 16:
 			ink = Color(ramp, w[2].y, maxf(4.0, roundf(w[1] * 0.7)))
-		_words.draw_string_outline(font, w[2], w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], 2, UNDER)
-		_words.draw_string(font, w[2] + (Vector2(2, 2) if w[1] >= 22 else Vector2.ONE), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], UNDER)
+		ink.a *= here
+		var turn: float = w[4] if w.size() > 4 else 1.0
+		var mid: float = w[2].y - w[1] * 0.36
+		_words.draw_set_transform(Vector2(roundf(-16.0 * (1.0 - here)), mid * (1.0 - turn)), 0.0, Vector2(1.0, turn))
+		_words.draw_string_outline(font, w[2], w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], 2, Color(UNDER, here))
+		_words.draw_string(font, w[2] + (Vector2(2, 2) if w[1] >= 22 else Vector2.ONE), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], Color(UNDER, here))
 		_words.draw_string(font, w[2], w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1], ink)
 
 
@@ -363,11 +447,12 @@ static func _wide(text: String, size: int) -> float:
 	return CloseView.wide(text.to_upper(), size)
 
 
-## The pixel face at twice its size from x on, its middle on y; returns where it ends.
+## The small letters from x on, their middle on y; returns where they end.
 func _pixels(x: float, y: float, text: String, ink: Color) -> float:
-	Tempest.pixels(_canvas, Vector2(x + _width(text) / 2.0, y), text.to_upper(), ink, UNDER, 2)
+	var here: float = _in(y)
+	PixelLetters.say(_canvas, x - 16.0 * (1.0 - here), y, text, Color(ink, ink.a * here))
 	return x + _width(text)
 
 
 static func _width(text: String) -> float:
-	return text.length() * 12.0 - 2.0
+	return PixelLetters.wide(text)

@@ -95,7 +95,7 @@ func draw_head(_p: int) -> void:
 		draw_right(620.0, 50.0, "%d of %d" % [rows.size(), Replays.CAP], QUIET)
 	if asking:
 		draw_cloth("", Callable())
-		draw_word(CLOTH, ASK, 28, Tempest.PLAQUE_INK, LABEL_X, YES.position.x - 8.0)
+		draw_word(CLOTH, ASK, 28, Tempest.PLAQUE_INK, LABEL_X + 14.0, YES.position.x - 8.0)
 		for b: Button in [_yes, _no]:
 			var end: float = draw_word(CLOTH, b.text, 28, Tempest.PLAQUE_INK if b.has_focus() else Color("d6b684"), b.position.x + 8.0, b.get_rect().end.x)
 			if b.has_focus():

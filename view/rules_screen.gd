@@ -18,7 +18,9 @@ const PICKS: PackedStringArray = ["Players pick", "Take turns", "Loser picks", "
 const SIDES: PackedStringArray = ["Free for all", "Teams"]
 const SETS := 4
 const SEATS := 4
-const COIN: Texture2D = preload(MenuStorm.DIR + "coin.png")  # a stock, as the select's chips
+const COIN: Texture2D = preload("res://art/ui/menu/stock.png")  # a stock, struck with the tower (tools/art/ui/menu_kit.py)
+const DROP := 7.0  # frames a coin takes to fall into its place
+const APART := 24.0  # between what is fought for and who with
 const STICK := 0.6
 const VALUE_X: Array[float] = [264.0, 300.0]  # where a value starts, on each page
 
@@ -31,6 +33,7 @@ var rules: MatchRules  # what the rows show; view/main.gd takes it on `done`
 var online := false  # Host online's (view/main.gd _pick_rules)
 var cursor := 0
 var note := ""  # "Saved to Rules 2"
+var _coins := [0, -99.0]  # the stocks last drawn, and the tick a coin came
 var _picking := false  # a set was just named on the last row and not loaded: a confirm there loads it
 var _lives := 3  # the tuning's stocks, shown while rules.lives is 0
 var _other: FramePlayer = null  # who faces _man over the fire
@@ -138,6 +141,12 @@ func rows() -> PackedStringArray:
 	return out
 
 
+func _process(delta: float) -> void:
+	super(delta)
+	if _t - _coins[1] < DROP + 2.0:
+		_canvas.queue_redraw()
+
+
 func _pose(t: int) -> void:
 	super(t)
 	_other.play("idle", t + 40)  # they do not breathe as one
@@ -153,7 +162,9 @@ func page() -> Vector2i:
 ## Where line k stands, a line of the page shown. With teams and a handicap both on the second page has 17.
 func _rect(k: int) -> Rect2:
 	var p: Vector2i = page()
-	return line_rect(k - p.x, p.y - p.x, 84.0, 72.0) if p.x == 0 else line_rect(k - p.x, p.y - p.x)
+	if p.x == 0:
+		return Rect2(0, 100.0 + 52.0 * k + (APART if k >= p.y - 2 else 0.0), LINE_W, 46)
+	return line_rect(k - p.x, p.y - p.x)
 
 
 func label(id: String) -> String:
@@ -300,6 +311,7 @@ func _turn(open: bool) -> void:
 	note = ""
 	cursor = rows().find("more") + int(open)
 	band_to(_rect(cursor), true)
+	come()
 	Tempest.Sound.play("click" if open else "back")
 
 
@@ -472,7 +484,7 @@ func _draw_row(k: int, id: String, x: float) -> void:
 	var r: Rect2 = _rect(k)
 	var on: bool = k == cursor
 	_spots.append([r, _click.bind(0, k)])
-	draw_word(r, label(id), 25 if r.size.y > 44.0 else 20 if r.size.y > 22.0 else 16, Tempest.PLAQUE_INK if on else QUIET, LABEL_X, x - 34.0)
+	draw_word(r, label(id), 24 if r.size.y > 44.0 else 20 if r.size.y > 22.0 else 16, Tempest.PLAQUE_INK if on else QUIET, LABEL_X, x - 34.0)
 	match id:
 		"more":
 			draw_door(r, x, value(id), on, _turn.bind(true))
@@ -482,7 +494,10 @@ func _draw_row(k: int, id: String, x: float) -> void:
 		"stocks":
 			var end: float = draw_value(r, x, value(id), 38, on, _click.bind(k))
 			var lives: int = rules.lives if rules.lives > 0 else _lives
+			if lives != _coins[0]:
+				_coins = [lives, _t if lives > _coins[0] and not _coming() else -99.0]
 			for i in lives if lives <= 6 else 0:  # more do not fit: the number says it
-				_canvas.draw_texture_rect_region(COIN, Rect2(end + 40.0 + i * 38.0, roundf(r.get_center().y) - 17.0, 34, 34), Rect2(102, 0, 34, 34), Color(1.4, 1.02, 0.52))
+				var fall: float = 1.0 if Transition.reduced or i < lives - 1 else clampf((_t - _coins[1]) / DROP, 0.0, 1.0)
+				_canvas.draw_texture_rect(COIN, Rect2(snappedf(end + 38.0, 1.5) + i * 42.0, snappedf(r.get_center().y, 1.5) - 19.5 - roundf(20.0 * (1.0 - fall * fall)), 39, 39), false, Color(1, 1, 1, _in(r.get_center().y) * minf(1.0, fall * 2.0 + 0.2)))
 		_:
 			draw_value(r, x, value(id), 28 if x == VALUE_X[0] else 24 if r.size.y > 32.0 else 20 if r.size.y > 22.0 else 17, on, _click.bind(k))

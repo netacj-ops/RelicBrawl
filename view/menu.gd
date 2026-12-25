@@ -51,14 +51,14 @@ func _init() -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(box)
 	_net.hide()
-	_first = _word(_main, "Local play", 164, local.emit)
-	_word(_main, "Solo", 223, func() -> void:
+	_first = _word(_main, "Local play", 190, local.emit)
+	_word(_main, "Solo", 246, func() -> void:
 		var list := SoloScreen.new()
 		list.play.connect(solo.emit)
 		over(self, list))
-	_word(_main, "Training", 282, training.emit)
-	_word(_main, "How to play", 341, how.emit)
-	_online = _word(_main, "Online", 391, func() -> void: _show_net(true))
+	_word(_main, "Training", 302, training.emit)
+	_word(_main, "How to play", 358, how.emit)
+	_online = _word(_main, "Online", 414, func() -> void: _show_net(true))
 	_quiet("Controls and sound", controls.emit)  # the volumes and full screen are on that screen too
 	if CreditsScreen.SHOWN:
 		_quiet("Credits", credits.emit)
@@ -149,8 +149,7 @@ func _line(on: Control, text: String, where: Rect2, pressed: Callable) -> Button
 
 
 func _word(on: Control, text: String, base: float, pressed: Callable) -> Button:
-	var small: bool = text == "Online"
-	var b: Button = _line(on, text, Rect2(0, base - (35.0 if small else 45.0), 430, 49 if small else 59), pressed)
+	var b: Button = _line(on, text, Rect2(0, base - 43.0, 430, 56), pressed)
 	scene.add_word(b, base)
 	return b
 
@@ -421,6 +420,7 @@ class ListScreen extends MapScreen:
 			stand(who)
 		if turned:
 			_lay()
+			come()
 		band_to(rect_of(k), turned)
 
 	## The buttons of the page shown on their lines, the others off the screen, where the focus still reaches them.
@@ -763,14 +763,16 @@ class HintBar extends Label:
 		all.reverse()
 		for hint in all:
 			var said: PackedStringArray = hint.split(": ")
-			var key: float = MapScreen._width(said[0]) + (10.0 if said.size() > 1 else 0.0)
+			var key: float = PixelLetters.sign_wide(said[0]) + 8.0 if said.size() > 1 else MapScreen._width(said[0])
 			x -= key + (MapScreen._width(said[1]) if said.size() > 1 else 0.0)
 			if x < 40.0:
 				return
-			CloseView.say(self, x, 1.0, said[0], Tempest.PLAQUE_INK)
-			if said.size() > 1:
+			if said.size() == 1:
+				CloseView.say(self, x, 1.0, said[0], CloseView.QUIET)
+			else:
+				PixelLetters.sign(self, x, 8.0, said[0])
 				CloseView.say(self, x + key, 1.0, said[1], CloseView.QUIET)
-			x -= 22.0
+			x -= 24.0
 
 	func set_texts(on_keys: String, on_pad_text: String) -> void:
 		keys = on_keys

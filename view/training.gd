@@ -332,7 +332,6 @@ static func _switch(name: String, now: Callable, take: Callable, names: Array = 
 ## The pause panel's training row, over its Restart: "Training options" opens the page. `mode`: the dummy's CPU mode
 ## now; `set_mode` takes the next one.
 static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
-	panel.pitch = 34.0  # a line more, and still over the HUD's cards
 	var state: Array[int] = [mode]
 	var open: Button = panel.row("Training options", Callable(), panel.lines.find(panel._restart_button))
 	open.pressed.connect(func() -> void:
