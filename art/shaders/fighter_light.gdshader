@@ -19,6 +19,7 @@ uniform float feet_from = -44.8;          // game px from the ground where the d
 uniform float feet_to = 0.0;              // and where it is full (the soles)
 uniform float shade : hint_range(0.0, 1.0) = 0.0;    // how dark the side away from the light gets
 uniform float contact : hint_range(0.0, 1.0) = 0.0;  // the contact shadow's opacity
+uniform vec4 moon = vec4(0.0);           // at a fire by night (the fighter select): the side away from it takes this colour, in steps, its upper edge as strong as alpha
 uniform float grounded = 0.0;             // 1 while he stands on something (view/main.gd sets it every frame)
 uniform vec2 ground = vec2(0.0);          // the ground point of the drawing shown, texels of the whole texture (FramePlayer)
 uniform float sunk = 0.0;                 // stuck in the floor this deep, game px: nothing of him shows under it
@@ -86,9 +87,18 @@ void fragment() {
 		col *= 1.0 - feet_dark * smoothstep(feet_from, feet_to, lp.y);
 		if (zoom > 0.0) {  // the side away from the light in shade, the lit side as drawn
 			float side = clamp(lp.x / body_half * sign(d.x), -1.0, 1.0);
-			col *= 1.0 - shade * clamp(0.5 - 0.5 * side, 0.0, 1.0);
+			float away = clamp(0.5 - 0.5 * side, 0.0, 1.0);
+			if (moon.a > 0.0) {
+				away = floor(away * 4.0 + 0.5) / 4.0;
+				col *= mix(vec3(1.12, 1.0, 0.84), moon.rgb, away);
+			}
+			col *= 1.0 - shade * away;
 		}
 		vec2 step1 = vec2(d.x > 0.38 ? 1.0 : (d.x < -0.38 ? -1.0 : 0.0), d.y > 0.38 ? 1.0 : (d.y < -0.38 ? -1.0 : 0.0));
+		if (moon.a > 0.0) {
+			float high = 1.0 - step(0.5, texture(TEXTURE, tc + vec2(d.x > 0.0 ? -1.0 : 1.0, -1.0) * thick * px).a);
+			col = mix(col, moon.rgb * min(dot(c.rgb, lum) * 0.5 + 0.7, 1.1), moon.a * high);
+		}
 		float edge = 1.0 - step(0.5, texture(TEXTURE, tc + step1 * thick * px).a);  // the next pixel toward the light is empty
 		edge = max(edge, 0.5 * (1.0 - step(0.5, texture(TEXTURE, tc + 2.0 * step1 * thick * px).a)));  // a 2 px rim, its inner px half
 		col = mix(col, rim * min(dot(c.rgb, lum) * 0.4 + 0.8, 1.1), rim_strength * edge);  // near the sky's colour on the outline

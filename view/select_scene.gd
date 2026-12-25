@@ -40,13 +40,31 @@ const SWAYS := [
 const GRASS := [[3, -14, 556], [2, 88, 560], [6, 178, 552], [4, 262, 562], [5, 640, 560], [1, 712, 566], [2, 812, 562], [3, 880, 556], [6, 560, 554]]
 
 const NIGHT := Color(0.86, 0.93, 0.97)
-const LIT := Color(1.34, 1.16, 0.96)
+const LIT := Color(1.46, 1.22, 0.96)
+const NEAREST := Color(0.62, 0.74, 0.86)  # what lies before the fire, its dark side to us
 const MOON := Color(0.44, 0.72, 0.74)  # what the mist takes
 const BEAMS := [[440, 60, -110], [500, 70, -20], [560, 60, 80]]  # moonlight between the leaves: x at the top, how wide, how far it leans
 ## [picture, its height, its row, px a tick, how far it follows the hand, its alpha]: far to near
 const MIST := [["mist_1", 128, 200, 0.10, 3.0, 0.16], ["mist_2", 144, 268, -0.16, 3.5, 0.13]]
 const NEAR_MIST := ["mist_3", 120, 398, 0.27, 6.0, 0.08]
 const MIST_W := 1280.0
+## The night over the camp, and the fire's pool in it: five steps of light with ragged edges, warm by the fire, blue-black at the
+## picture's edges; the moon keeps the sky in the middle open. It only takes light away: how bright the pool is, _in_light says.
+const POOL := """shader_type canvas_item;
+render_mode blend_mul;
+uniform vec2 fire = vec2(481.0, 445.0);
+uniform float reach = 1.0;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 q = floor(at * 0.5);
+	vec2 d = (q * 2.0 - fire) / (vec2(560.0, q.y * 2.0 < fire.y ? 330.0 : 210.0) * reach);
+	float grain = mod(q.x + 2.0 * mod(q.x + q.y, 2.0), 4.0) * 0.25 - 0.375;
+	int level = clamp(int(floor(length(d) * 4.0 + grain * 0.55)), 0, 4);
+	vec3 steps[5] = {vec3(1.0, 0.93, 0.80), vec3(0.88, 0.81, 0.74), vec3(0.62, 0.67, 0.74), vec3(0.42, 0.52, 0.65), vec3(0.29, 0.39, 0.54)};
+	float sky = smoothstep(150.0, 60.0, abs(at.x - 490.0)) * smoothstep(330.0, 180.0, at.y);
+	COLOR = vec4(max(steps[level], vec3(0.74, 0.86, 0.96) * sky), 1.0);
+}"""
 ## Even dots at any size, as view/sharp_pixels.gdshader; within a spot (its middle, its half size) the picture goes aside by whole dots.
 const SWAY := """shader_type canvas_item;
 uniform vec4 spots[4];
@@ -115,6 +133,7 @@ var near := Node2D.new()  # additive too, over the fighters: the caller puts it 
 var fog := Node2D.new()  # what lies nearest: kettle, bags, ferns, the near mist, leaves
 var air: Array[MenuFx.Drift] = []  # ash far behind, embers before the woods, soft sparks near the eye: the caller puts the last in its place
 var _lean := 0.0
+var _cloud := 0.0  # how much of one is before the moon
 var _t := 0
 var _calm := Transition.reduced
 var _back := Node2D.new()
@@ -124,6 +143,7 @@ var behind := Control.new()  # the fighters who stand behind the logs
 var _fires := Node2D.new()
 var _glow := Node2D.new()
 var _logs := Node2D.new()
+var _pool := ColorRect.new()
 
 
 ## Where a picture's corner goes.
@@ -162,6 +182,12 @@ func _init(pictures: Dictionary) -> void:
 	burning.set_shader_parameter("dots", Vector2(9, 15))
 	_fires.material = burning
 	_fires.draw.connect(_draw_fires)
+	var dark := ShaderMaterial.new()
+	dark.shader = Transition.shader(POOL)
+	_pool.material = dark
+	_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pool.position = Vector2(-20, -20)
+	_pool.size = StageView.SCREEN + Vector2(40, 40)
 	_back.draw.connect(_draw_back)
 	_mid.draw.connect(_draw_mid)
 	behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -175,7 +201,7 @@ func _init(pictures: Dictionary) -> void:
 		air.append(MenuFx.Drift.new(depth))
 	air[1].room = Rect2(0, 200, 960, 330)
 	air[2].room = Rect2(0, 236, 960, 300)  # never over the faces
-	for n: CanvasItem in [_back, _fires, _mid, air[0], _glow, hearth.ground, behind, _logs, air[1]]:
+	for n: CanvasItem in [_back, _fires, _mid, air[0], _pool, _glow, hearth.ground, behind, _logs, air[1]]:
 		add_child(n)
 
 
@@ -200,6 +226,7 @@ func tick() -> void:
 		a.look = look
 		a.strength = 0.5 + 0.5 * minf(hearth.fire(), 1.2)
 	_sway()
+	(_pool.material as ShaderMaterial).set_shader_parameter("reach", 0.78 + 0.34 * hearth.fire())
 	for n: Node2D in [_back, _mid, _fires, _glow, _logs, near, fog, grass]:
 		n.queue_redraw()
 
@@ -248,15 +275,17 @@ func _bank(on: CanvasItem, m: Array) -> void:
 		on.draw_texture_rect(tex[m[0]], Rect2(snappedf(at, 0.5), m[2], MIST_W, m[1]), false, Color(MOON, m[5]))
 
 
-func _lay(on: Node2D, name: String, far: float, much: float) -> void:
+func _lay(on: Node2D, name: String, far: float, much: float, ink := Color.WHITE) -> void:
 	if tex.has(name):
-		on.draw_texture(tex[name], place(name) + Vector2(_follow(far), 0), _in_light(much))
+		on.draw_texture(tex[name], place(name) + Vector2(_follow(far), 0), _in_light(much) * ink)
 
 
 func _draw_back() -> void:
 	_lay(_back, "camp_far", 4.0, 0.25)
+	_cloud = 0.0
 	for k in 3:  # thin clouds pass before the moon, and are gone before the crowns
 		var u: float = fposmod((0.0 if _calm else _t * 0.00055) + k / 3.0, 1.0)
+		_cloud = maxf(_cloud, exp(-pow((lerpf(400.0, 580.0, u) - 490.0) / 45.0, 2.0)))
 		MenuFx.glow(_back, Vector2(roundf(lerpf(400.0, 580.0, u)), 34.0 + 22.0 * k), Vector2(150, 26), Color("24344c"), 0.55 * sin(PI * u))
 	_bank(_back, MIST[0])
 	_lay(_back, "camp_ground", 0.0, 0.9)
@@ -278,12 +307,13 @@ func _draw_fires() -> void:
 
 
 ## Two sit on a log: it lies in the middle between them, the first two are always there, one more rolls in with its first man.
-## The shadows fall away from the fire.
+## The shadows fall away from the fire, the lower it burns the longer.
 func _draw_logs() -> void:
+	var long: float = 1.5 - 0.6 * minf(hearth.fire(), 1.2)
 	for p in MOST:
 		if here[p] > 0.01:
 			var side: float = signf(feet_x[p] - MIDDLE)
-			MenuFx.glow(_logs, Vector2(feet_x[p] + side * 40.0 * size, ground(feet_x[p]) - 3.0), Vector2(190, 30) * size, Color.BLACK, 0.5 * here[p])
+			MenuFx.glow(_logs, Vector2(feet_x[p] + side * 74.0 * long * size, ground(feet_x[p]) - 5.0), Vector2(270.0 * long, 34) * size, Color("04070e"), 0.72 * here[p])
 	for first in [4, 5, 0, 1]:
 		var a: float = here[first]
 		if a <= 0.01 and first > 1:
@@ -301,13 +331,13 @@ func _draw_logs() -> void:
 func _draw_glow() -> void:
 	var more := maxf(hearth.fire() - 0.2, 0.0)  # the picture has a low fire's light in it
 	MenuFx.glow(_glow, HEARTH - Vector2(0, 90), Vector2(700 + 500 * more, 380 + 200 * more), FIRE, 0.22 * more)  # on the mist and the trunks
-	MenuFx.glow(_glow, HEARTH - Vector2(0, 10), Vector2(1100, 200), FIRE, 0.4 * more)  # on the ground
+	MenuFx.glow(_glow, HEARTH - Vector2(0, 10), Vector2(1000, 180), FIRE, 0.22 * more)  # on the ground
 	var flick: float = 0.0 if _calm else 0.05 * sin(_t * 0.11) + 0.04 * sin(_t * 0.27 + 1.0)
 	MenuFx.glow(_glow, FAR_FIRE + Vector2(_follow(4.0), -4.0), Vector2(110, 60), FIRE, 0.42 + 1.4 * flick)
-	MenuFx.glow(_glow, TENT + Vector2(_follow(4.0), 0), Vector2(90, 80), FIRE, 0.2 + flick)
+	MenuFx.glow(_glow, TENT + Vector2(_follow(4.0), 0), Vector2(100, 86), FIRE, 0.27 if _calm else 0.27 + 0.13 * sin(_t * 0.0105 + 2.0))  # slowly, in its own time
 	for k in BEAMS.size():
 		var b: Array = BEAMS[k]
-		var ink := Color(0.32, 0.55, 0.58, 0.06 if _calm else 0.055 + 0.045 * sin(_t * (0.0061 + 0.0017 * k) + k * 2.1))
+		var ink := Color(0.32, 0.55, 0.62, 0.07 if _calm else (0.06 + 0.035 * sin(_t * (0.0061 + 0.0017 * k) + k * 2.1)) * (2.6 - 1.8 * _cloud))
 		var top := Vector2(float(b[0]) + _follow(4.0), 0)
 		var foot := top + Vector2(b[2], 330)
 		var out := Vector2(b[1], 0)
@@ -337,7 +367,7 @@ func _draw_grass() -> void:
 		var t: Texture2D = tex["grass_%d" % g[0]]
 		var lean: float = 0.0 if _calm else 1.4 * sin(_t * 0.019 + k * 1.7) + 0.8 * sin(_t * 0.047 + k * 2.9)  # px at its tips
 		grass.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-lean / t.get_height(), 1.0), Vector2(float(g[1]) + _follow(-4.0), g[2])))
-		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5))
+		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5) * NEAREST)
 	grass.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var pass_by: float = (_t % 760) / 210.0  # now and then an ember goes by close to the eye, soft and dark
 	if pass_by < 1.0 and not _calm:
@@ -347,7 +377,7 @@ func _draw_grass() -> void:
 
 func _draw_fog() -> void:
 	for name: String in ["camp_gear", "camp_front"]:
-		_lay(fog, name, -3.0, 0.5)
+		_lay(fog, name, -3.0, 0.5, NEAREST)
 	if DrawSize.low:
 		return
 	_bank(fog, NEAR_MIST)

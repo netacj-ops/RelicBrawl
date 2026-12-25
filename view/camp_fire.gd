@@ -6,7 +6,7 @@ extends Node2D
 ## wave of light runs out), puff() for a chip put down, in the player's colour for a moment, gust() for a pointer passing fast.
 ## Back to front: light on the ground, the pit, the wide slow flames, the main ones, tongues, the stones before them, sparks,
 ## smoke, shimmer. The flames stay in the gap between the two inner fighters. All of it eases and may be started again any time.
-## Reduced motion: a still flame of the right height. A slow PC: no smoke, no shimmer, fewer sparks.
+## It breathes, slowly (breath()), and everything it lights with it. Reduced motion: a still flame that hardly swells. A slow PC: no smoke, no shimmer, fewer sparks.
 
 const ROOM := Vector2(176, 264)  # the flames', px
 const DOTS := Vector2(117, 176)  # and how many dots that is
@@ -138,9 +138,14 @@ func surge() -> float:
 	return 0.85 * minf((age - DUCK + 1) / 3.0, 1.0) * exp(-maxf(age - DUCK - 3, 0.0) / 13.0)
 
 
-## How bright it burns now, flicker and all, 0 to 1.6.
+## Its slow breathing, -1 to 1, a little over two seconds each, no two quite alike.
+func breath() -> float:
+	return sin(_t * TAU / 136.0 + 0.7 * sin(_t * 0.011))
+
+
+## How bright it burns now, flicker and all, 0 to 1.6: the hotter, the deeper it breathes.
 func fire() -> float:
-	var f: float = 0.0 if _calm else 0.07 * sin(_t * 0.13) + 0.05 * sin(_t * 0.31 + 5.0) + 0.04 * sin(_t * 0.53)
+	var f: float = 0.05 * breath() if _calm else (0.16 + 0.2 * heat) * breath() + 0.04 * sin(_t * 0.13) + 0.035 * sin(_t * 0.31 + 5.0) + 0.03 * sin(_t * 0.53)
 	return clampf((heat * (1.0 + f) + surge() + (0.0 if _calm else 0.24 * exp(-(_t - _puffed) / 9.0))) * (0.6 if hush > 0 else 1.0), 0.05, 1.6)
 
 
@@ -164,13 +169,13 @@ func tick() -> void:
 
 ## How high the flames stand, px.
 func _high() -> float:
-	return ROOM.y * minf(0.34 + 0.3 * fire(), 0.72)
+	return ROOM.y * minf(0.34 + 0.3 * fire() + (0.005 if _calm else 0.02 + 0.03 * heat) * breath(), 0.72)
 
 
 func _draw_ground() -> void:
 	var f := maxf(fire() - 0.15, 0.0)  # a low fire's is in the picture
 	var ink := MenuFx.EMBER.lerp(tint, 0.45 * _tinted)
-	MenuFx.glow(ground, Vector2(0, -8), Vector2(560 + 420 * f, 120 + 60 * f), ink, 0.5 * f)
+	MenuFx.glow(ground, Vector2(0, -8), Vector2(560 + 420 * f, 120 + 60 * f), ink, 0.32 * f)
 	var age: float = (_t - _whooshed - DUCK) / 26.0
 	if age > 0.0 and age < 1.0 and not _calm:  # the wave of hot light
 		var u: float = 1.0 - pow(1.0 - age, 2.0)
@@ -190,7 +195,7 @@ func _draw_pit(on: Node2D, front: bool) -> void:
 	on.draw_texture(pit, at, ink)
 	for k in 14:  # the coals
 		var spot := Vector2((k * 37 % 80) - 40, -14 + (k * 23 % 15))
-		MenuFx.speck(on, spot, Color(1.0, 0.32 + 0.3 * sin(_t * 0.03 + k * 1.7) * fire(), 0.12, 0.7))
+		MenuFx.speck(on, spot, Color(1.0, 0.26 + 0.3 * fire() + 0.16 * sin(_t * 0.03 + k * 1.7), 0.12, 0.7))
 
 
 func _draw_flames() -> void:

@@ -1083,7 +1083,11 @@ func _show() -> void:
 			if not Seated.play(_previews[p], maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.74, 0.8, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
-			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.5 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
+			var lit := _previews[p].body.material as ShaderMaterial
+			lit.set_shader_parameter("rim_dir", Vector2(0.9 if _place[p] < 480.0 else -0.9, -0.3))  # the fire is between them
+			lit.set_shader_parameter("moon", Color(0.60, 0.78, 1.0, 0.55))
+			lit.set_shader_parameter("shade", 0.22)
+			lit.set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.5 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
 	_say_names()
 	_canvas.queue_redraw()
 	_faces.queue_redraw()
@@ -1263,7 +1267,7 @@ func _draw_holders() -> void:
 		for j in ROWS:  # its rows go aside by whole dots, none at the pole, most at the foot; the fire's light flickers up it
 			var part := Rect2(0, roundf(j * high), size.x, roundf((j + 1) * high) - roundf(j * high))
 			var warm: float = 0.42 * fire * pow((j + 1.0) / ROWS, 2.0)
-			_holders.draw_texture_rect_region(t, Rect2(at + Vector2(roundf(wind * (j + 0.5) / ROWS), part.position.y), part.size), part, Color(0.96 + warm, 0.96 + 0.55 * warm, 0.98 + 0.15 * warm))
+			_holders.draw_texture_rect_region(t, Rect2(at + Vector2(roundf(wind * (j + 0.5) / ROWS), part.position.y), part.size), part, Color(0.84 + 1.3 * warm, 0.88 + 0.7 * warm, 0.97 + 0.15 * warm))
 	if _tex.has("hold_ropes"):
 		_holders.draw_texture(_tex.hold_ropes, SelectScene.place("hold_ropes"))
 

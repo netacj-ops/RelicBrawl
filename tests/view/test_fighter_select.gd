@@ -835,6 +835,24 @@ func test_who_has_a_seated_picture_sits() -> void:
 	assert_eq(knight.scale.y, 2.0, "and sits on")
 
 
+## The fire breathes: with more players deeper, with reduced motion hardly; its pool of light goes with it.
+func test_the_fire_breathes() -> void:
+	var swing := func(heat: float, calm: bool) -> float:
+		var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp_pit))
+		one._calm = calm
+		one.want = heat
+		one.heat = heat
+		var seen: Array[float] = []
+		for k in 300:
+			one.tick()
+			seen.append(one.fire())
+		return seen.max() - seen.min()
+	var alone: float = swing.call(0.3, false)
+	assert_gt(alone, 0.1)
+	assert_gt(swing.call(0.6, false), 2.0 * alone)
+	assert_lt(swing.call(0.6, true), 0.07)
+
+
 ## Every player makes the fire hotter; joining, it ducks and shoots up, and nothing of it waits.
 func test_the_fire_answers_who_joins() -> void:
 	var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp_pit))
