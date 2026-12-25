@@ -1349,6 +1349,8 @@ func _warm_up() -> void:
 	Transition.prime(hud, bubble)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
+	if sim.fighter_names.has("celtic_champion"):
+		Wisps.warm()
 	if sim.fighter_names.has("medjay"):
 		SunLight.warm()
 		Transition.prime(hud, Aura.warm())
@@ -2269,6 +2271,7 @@ func _place(i: int) -> void:
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
+	Wisps.follow(drawn, f, anim, sim.frame)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player

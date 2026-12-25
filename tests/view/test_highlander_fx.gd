@@ -58,3 +58,48 @@ func test_the_pinned_one_lies_on_his_back() -> void:
 		assert_eq(game._anim(1, t)[0], "held")
 		f.state_frame = 12
 		assert_eq(game._anim(1, t)[0], "lying" if foe == "monk" else "down_wait")
+
+
+## One stream of ghostly particles through every state: never restarted, never cut, in the world and not on the drawing.
+func test_the_wisps_flow_on_through_every_state() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.count = 2
+	game.picks[0] = WHO
+	game.picks[1] = "knight"
+	game._restart()
+	var f: Fighter = game.sim.fighters[0]
+	var stream: Wisps = null
+	for state: int in [S.IDLE, S.RUN, S.AIR, S.SHIELD, S.ATTACK, S.HITSTUN, S.CROUCH, S.IDLE]:
+		f.state = state as S
+		f.move = 0
+		for t in 60:
+			f.state_frame = t % 20
+			f.facing = -1 if t > 30 else 1
+			f.invincibility = t
+			f.x += 2 * Fighter.SUB if t < 30 else -2 * Fighter.SUB
+			game.sim.frame += 1
+			var was: Array = stream._motes.map(func(m: Dictionary) -> Vector2: return m.at) if stream != null else []
+			var share: float = stream._share if stream != null else 0.0
+			game._place(0)
+			if stream == null:
+				stream = game.frames[0].wisps
+			assert_same(game.frames[0].wisps, stream)
+			assert_almost_eq(stream._share, share, Wisps.EASE + 0.001, "the amount never jumps")
+			assert_almost_eq((game.frames[0].transform * stream.transform).get_origin(), Vector2.ZERO, Vector2(0.01, 0.01), "it lies in the world")
+			assert_false(game.frames[0].slash.visible and f.state == S.IDLE, "the drawing's own loop rests")
+			if not was.is_empty() and not stream._motes.is_empty() and stream._motes[0].age > 1:
+				assert_true(was.any(func(p: Vector2) -> bool: return p.distance_to(stream._motes[0].at) < 8.0), "none jumps")
+		assert_between(stream._motes.size(), 8, 90, S.keys()[state])
+	var born: int = stream.born
+	game._place(0)
+	assert_eq(stream.born, born, "paused: none is born")
+	game.sim.frame -= 5
+	game._place(0)
+	game.sim.frame += 5
+	game._place(0)
+	assert_eq(stream.born, born, "a rollback's old frames: none twice")
+	f.state = S.RESPAWN
+	f.state_frame = Fighter.RESPAWN_GONE
+	game.sim.frame += 60
+	game._place(0)
+	assert_lt(stream._motes.size(), 3, "back from a knockout: softly")
