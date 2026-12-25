@@ -195,7 +195,7 @@ func test_his_sheets_are_held_only_for_his_matches() -> void:
 			if not used.has(s.path):
 				used.append(s.path)
 	used.sort()
-	var ahead: Array = Array(Main.MEDJAY_FX)
+	var ahead: Array = Main.OWN_FX.medjay.duplicate()
 	ahead.sort()
 	assert_eq(ahead, used, "all are read ahead")
 	fx.moving.keep(PackedStringArray(["knight"]))

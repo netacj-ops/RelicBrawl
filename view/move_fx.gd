@@ -104,8 +104,9 @@ func follow(fighters: Array) -> void:
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
-					_bursts.append({rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
-						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))})
+					var from := Vector2(f.hook_x, f.hook_y) if r.get("hook", false) else Vector2(f.x, f.y)  # where the Jaguar's chain holds, or his ground point
+					_bursts.append({rule = r, at = from / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
+						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("hook", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))})
 			elif r.has("every"):  # shed along his way: it stays where it fell
 				var n := f.state_frame - int(r.from)
 				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):

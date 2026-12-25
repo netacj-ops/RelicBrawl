@@ -165,7 +165,7 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
-const MEDJAY_FX: PackedStringArray = ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"]  # his sun, fist, fire balls and hits: read with his strips, let go with him
+const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -1226,9 +1226,10 @@ func _show_fighters() -> void:
 			_doll_who[i] = fighter
 	FramePlayer.keep(sim.fighter_names + _warming)
 	effects.moving.keep(sim.fighter_names)
-	if not "medjay" in sim.fighter_names + _warming:
-		for path in MEDJAY_FX:
-			_ahead.erase(path)  # large, unlike the rest of _ahead
+	for id: String in OWN_FX:
+		if not id in sim.fighter_names + _warming:
+			for path: String in OWN_FX[id]:
+				_ahead.erase(path)  # large, unlike the rest of _ahead
 	if net != null:
 		net.has = PackedStringArray(Array(net.has).filter(func(id: String) -> bool: return id in sim.fighter_names))
 
@@ -1273,7 +1274,7 @@ func _packs_in(ids: PackedStringArray) -> void:
 func _warm_next() -> bool:
 	for fighter in _warming:
 		if FramePlayer.warm_next(fighter) or Finisher.warm_next(fighter) or Decisive.warm_next(fighter) or _read_one(_extras(fighter), _ahead) \
-				or (fighter == "medjay" and _read_one(MEDJAY_FX, _ahead)):
+				or (OWN_FX.has(fighter) and _read_one(PackedStringArray(OWN_FX[fighter]), _ahead)):
 			return true
 	if _read_one(stage_files(stage_id).slice(StageView.layers(stage_id).size()), _ahead):  # the map's birds and the HUD's bursts: small, kept
 		return true  # they were read at the first bird and the first lost stock, in the fight

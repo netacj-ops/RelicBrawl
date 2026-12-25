@@ -229,7 +229,9 @@ const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/
 	"knight/fsmash": [Vector2(-26, -84), Vector2(-8, -78)], "knight/usmash": [Vector2(54, -8), Vector2(36, -14)],
 	"knight/dsmash": [Vector2(-34, -82), Vector2(-16, -74)],
 	"medjay/fsmash": [Vector2(-7, -93), Vector2(12, -101)], "medjay/usmash": [Vector2(4, -20), Vector2(20, -17)],
-	"medjay/dsmash": [Vector2(42, -11), Vector2(58, -13)]}
+	"medjay/dsmash": [Vector2(42, -11), Vector2(58, -13)],
+	"jaguar/fsmash": [Vector2(0, -17), Vector2(20, -7)], "jaguar/usmash": [Vector2(-78, -59), Vector2(-62, -61)],
+	"jaguar/dsmash": [Vector2(-62, -68), Vector2(-48, -83)]}
 ## The dynamic effects: sheets in art/fx/dyn/, built by tools/art/fx/dyn/build_dyn.py; their rules are the constants here.
 const DYN_DIR := "res://art/fx/dyn/"
 ## A blow's size step, 0 to 5, by knockback: under SIZE_KB[0] the tick, then one step a threshold. Its mark, its spray
@@ -242,7 +244,7 @@ const SPRAYS: PackedInt32Array = [-1, 0, 1, 1, 2, 3]  # the spray sheet of a siz
 const CROWD_SPRAY := 1  # with 3 or more alive no spray is bigger than this, and nothing outlives CROWD_DYN_TAIL
 const CROWD_DYN_TAIL := 8
 ## What each fighter's weapon is made of: the mark's sheet and the colour of what it knocks loose.
-const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze"}
+const METALS := {"gladiator": "bronze", "ronin": "steel", "knight": "silver", "chief": "flint", "huscarl": "iron", "monk": "wood", "medjay": "bronze", "jaguar": "wood"}
 const SPRAY_TINTS := {"bronze": Color("ffd88c"), "steel": Color("cfe2ff"), "silver": Color("f0f0f4"), "flint": Color("f2d6b8"),
 	"iron": Color("ffb868")}
 const TRAIL_FROM := 3  # the size step a launch leaves smoke from, and how many puffs it may leave by step
