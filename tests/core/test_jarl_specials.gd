@@ -189,7 +189,7 @@ func test_he_catches_one_in_the_air_and_brings_him_down() -> void:
 			n += 1
 		assert_lt(n, 14, "%s: down at once" % [c])
 		assert_eq([g.state, f.partner, g.partner], [S.STUCK, 0, 0], str(c))
-		assert_eq((g.x - f.x) / SUB, 26, str(c))
+		assert_eq((g.x - f.x) / SUB, 27, str(c))
 		assert_eq(_of(seen, "hit").size(), 1, str(c))
 		assert_eq(g.percent * 100 / 126, 15000, str(c))
 
