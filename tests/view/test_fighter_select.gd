@@ -405,11 +405,10 @@ func test_the_roster_shows_the_new_cast() -> void:
 			continue
 		var playable: bool = id in Sim.fighter_list()
 		assert_eq(screen._id_at(n) >= 0, playable, "%s can be picked only if he is in the game" % id)
-		var art: Texture2D = screen._tex.get("slot_" + id)
+		var art: Texture2D = screen._tex.get("face_" + id)
 		assert_not_null(art, "%s has a bust" % id)
 		if art != null:
-			assert_eq(art.get_size(), Vector2(FighterSelect.FACE, FighterSelect.FACE), id)
-			assert_false("slot_off_" in art.resource_path, "%s is in colour, not the grey stone relief" % id)
+			assert_eq(art.get_size(), FighterSelect.FACE, id)
 		if not playable:
 			screen.hold(0, screen._slot(n).get_center())
 			screen._refused[0] = -99

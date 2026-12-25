@@ -26,7 +26,7 @@ var want_colour: Array[Color] = [FIRE, FIRE, FIRE, FIRE]
 var want := PackedFloat32Array([0.3, 0.3, 0.3, 0.3])  # how high each is to burn
 var heat := PackedFloat32Array([0.3, 0.3, 0.3, 0.3])
 var look := 0.0  # -1 to 1: where the hands are, the far things lean the other way
-var ready := false
+var all_down := false  # everybody has chosen
 var raised := 0.0
 var _lean := 0.0
 var _flared := PackedInt32Array([-99, -99, -99, -99])
@@ -96,9 +96,9 @@ func bowl(p: int) -> Vector2:
 func tick() -> void:
 	_t += 1
 	for p in 4:
-		heat[p] += (want[p] + (0.25 if ready else 0.0) - heat[p]) * 0.09
+		heat[p] += (want[p] + (0.25 if all_down else 0.0) - heat[p]) * 0.09
 		colour[p] = colour[p].lerp(want_colour[p], 0.12)
-	raised += (float(ready) - raised) * 0.14
+	raised += (float(all_down) - raised) * 0.14
 	_lean += ((0.0 if _calm else look) - _lean) * 0.05
 	for n: Node2D in [_back, _glow, near, fog]:
 		n.queue_redraw()

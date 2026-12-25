@@ -1,6 +1,8 @@
 """The fighter select's scene cut from one look picture -> art/ui/select/<name>.png, until the drawn parts come; a drawn part
 takes its place by file name (view/select_scene.gd draws each to a set size, so any resolution fits).
-Run from the repo root: python -B tools/art/ui/select_pack.py <host.png> <folder of pixelfx fire/torch frames> <fire/brazier frames>
+Run from the repo root:
+  python -B tools/art/ui/select_pack.py scene <host.png> <folder of pixelfx fire/torch frames> <fire/brazier frames>
+  python -B tools/art/ui/select_pack.py faces <folder of the drawn face_<id>.png, 500 x 580>
 """
 import glob, pathlib, sys
 import numpy as np
@@ -152,5 +154,17 @@ def coin():  # an old iron coin: front, tilted, on edge, its back, on edge, tilt
     save(np.concatenate(out, 1), "coin")
 
 
+def faces(folder):  # once down to the size they are shown at: a hard outline, soft only where the chest goes out
+    for f in sorted(pathlib.Path(folder).glob("face_*.png")):
+        im = Image.open(f).convert("RGBa").resize((84, 97), Image.BOX).convert("RGBA"); a = np.asarray(im).astype(float).copy()
+        hard = (a[..., 3] > 127) * 255.0; k = np.clip((np.arange(97) - 74) / 4, 0, 1)[:, None]
+        inside = hard * np.minimum(1, a[..., 3].max(1) / 255.0)[:, None]  # a row's own fading, its outline hard
+        a[..., 3] = hard * (1 - k) + np.minimum(inside + (a[..., 3] > 40) * a[..., 3] * (inside == 0), 255) * k
+        save(a, f.stem)
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-backdrop(sys.argv[1]); mist(); light(); fires(sys.argv[2], sys.argv[3]); coin()
+if sys.argv[1] == "faces":
+    faces(sys.argv[2])
+else:
+    backdrop(sys.argv[2]); mist(); light(); fires(sys.argv[3], sys.argv[4]); coin()

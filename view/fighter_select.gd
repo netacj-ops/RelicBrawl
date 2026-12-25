@@ -41,33 +41,33 @@ const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Hig
 	"napoleonic": "Grenadier", "hero_of_rome": "Hero of Rome"}
 const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 10
-const SLOT := Vector2(82, 78)  # a face and the air about it
-const GRID_AT := Vector2((960 - (COLS + 1) * 82) / 2, 44)  # the columns and Random, in the middle of the screen
-const FACE := 60.0  # px a face is drawn at: 3 screen px a dot of a 40 px drawing at 1080 lines, 2 at 720
+const SLOT := Vector2(82, 84)  # a face and the air about it
+const GRID_AT := Vector2((960 - (COLS + 1) * 82) / 2, 40)  # the columns and Random, in the middle of the screen
+const FACE := Vector2(84, 97)  # its drawing, dot for dot (tools/art/ui/select_pack.py bakes it): the head in the middle, the chest going out at its foot
 const TILE := 64.0
 const RANDOM_SLOT := 2 * COLS  # the medallion at the roster's right
-const WALL := Rect2(GRID_AT.x - 12, 38, (COLS + 1) * 82 + 24, 166)  # where a free chip may go
+const WALL := Rect2(GRID_AT.x - 12, 36, (COLS + 1) * 82 + 24, 176)  # where a free chip may go
 const SEAT_SLOTS := 4  # the seats along the stones; 8 stand closer, at the game's own size (SEAT_W)
 const SEAT_W := {4: 228.0, 8: 114.0}  # a seat's share of them
 const SEAT_GAP := {4: 0.0, 8: 0.0}
 const SEAT_X := 24.0
-const SEAT_Y := 236.0
-const SEAT_H := 264.0
-const FEET_Y := 432.0  # where the fighters stand
-const BANNER := Rect2(250, 194, 460, 42)  # READY TO FIGHT: covers no face and no seat
+const SEAT_Y := 242.0
+const SEAT_H := 262.0
+const FEET_Y := 434.0  # where the fighters stand
+const BANNER := Rect2(250, 204, 460, 38)  # READY TO FIGHT: covers no face and no seat
 const BACK := Rect2(0, 0, 130, 38)  # for the mouse and a finger
 const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [4, -4, 3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
 const COIN := 40.0  # a chip in the hand, px
 const COIN_DOWN := 28.0  # and down
-const HAND := Vector2(22, 24)  # it hangs down and right of its point: the face it is over stays in view
-const DOCK_Y := 52.0  # where chips lie on a face: across the chest
+const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face it is over stays in view
+const DOCK_Y := 68.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
 const LIGHT := {"ambient": "#7284ac", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22, "contact": 0.55}
 ## The faces: cool in the dusk, warm in a fire's light. The colour they are drawn with is the light on them, its alpha how
-## near it is; it comes from below, catches their lower edges, and their chests go out into the mist. Even dots at any size.
+## near it is; it comes from below, catches their lower edges. Even dots at any size.
 const FACES := """
 shader_type canvas_item;
 varying vec4 light;
@@ -84,7 +84,7 @@ void fragment() {
 	lit += c.rgb * light.rgb * low * (0.22 + 0.75 * light.a);
 	float edge = 1.0 - texture(TEXTURE, here + vec2(1.0, 1.0) / size).a;
 	lit += light.rgb * edge * light.a * 0.45 * step(here.x, 0.96);
-	COLOR = vec4(lit, c.a * (1.0 - smoothstep(0.76, 1.0, here.y)));
+	COLOR = vec4(lit, c.a );
 }
 """
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
@@ -180,9 +180,6 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 		if not id in _grid and "" in _grid:
 			_grid[_grid.find("")] = id
 	_ids.append(RANDOM)
-	for id in _grid:
-		if id != "" and not _tex.has("slot_" + id) and _art("slot_" + id) != null:
-			_tex["slot_" + id] = _art("slot_" + id)
 	for p in 4:
 		cursor[p] = maxi(_ids.find(picks[p]), 0)
 		_at[p] = _slot_of(cursor[p])
@@ -223,7 +220,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_scene.near)
 	add_child(_scene.fog)
 	_title = CloseView.word("CHOOSE YOUR FIGHTER", 28, "metal", 480, 34, true)
-	_ready_word = CloseView.word("READY TO FIGHT", 34, "metal", 480, 227, true)
+	_ready_word = CloseView.word("READY TO FIGHT", 34, "metal", 480, 235, true)
 	_ready_word.hide()
 	for l: Label in [_title, _ready_word]:
 		add_child(l)
@@ -251,7 +248,7 @@ static func warm_next() -> bool:
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
-	for name: String in ["font_5x7", "medallion"] + GRID.map(func(id: String) -> String: return "slot_" + id):
+	for name: String in ["font_5x7", "medallion"]:
 		if not _tex.has(name) and (Tempest.has_file(ART % name) or Tempest.has_file("res://art/ui/painted/select_%s.png" % name)):
 			_tex[name] = _art(name)
 			return true
@@ -390,7 +387,7 @@ func _shine(ready: bool) -> void:
 			middle += _coins[p].x
 			hands += 1
 	_scene.look = clampf((middle / hands - 480.0) / 480.0, -1.0, 1.0) if hands > 0 else 0.0
-	_scene.ready = ready
+	_scene.all_down = ready
 	for n in _warm.size():
 		var on: bool = n in over
 		_warm[n] += (float(on) - _warm[n]) * (0.4 if on else 0.09)
@@ -1133,15 +1130,15 @@ func _draw_screen() -> void:
 func _draw_faces() -> void:
 	for n in RANDOM_SLOT + 1:
 		var id: String = RANDOM if n == RANDOM_SLOT else _grid[n]
-		var art: Texture2D = _tex.medallion if id == RANDOM else _tex.get("face_" + id, _tex.get("slot_" + id))
+		var art: Texture2D = _tex.medallion if id == RANDOM else _tex.get("face_" + id)
 		if art == null:
 			continue
-		var wide: float = 72.0 if id == RANDOM else FACE
+		var size := Vector2(72, 72) if id == RANDOM else FACE
 		var r := _slot(n)
-		var foot := Vector2(r.get_center().x, r.get_center().y + 36.0 if id == RANDOM else r.position.y + FACE + 4.0)
+		var foot := Vector2(r.get_center().x, r.get_center().y + 36.0 if id == RANDOM else r.position.y + 92.0)
 		var far: float = 0.0 if Transition.reduced else 0.03 * sin(_t * 0.11 + n * 1.3)  # the fires' flicker, a breath apart
 		var near: float = clampf(_warm[n] + 0.10 + far + 0.12 * _scene.raised, 0.0, 1.0)
-		_faces.draw_texture_rect(art, Rect2(foot + Vector2(-wide / 2.0, -wide + roundf(_dip[n] - 4.0 * _warm[n])), Vector2(wide, wide)), false, Color(_hue[n], near))
+		_faces.draw_texture_rect(art, Rect2(foot + Vector2(-size.x / 2.0, -size.y + roundf(_dip[n] - 4.0 * _warm[n])), size), false, Color(_hue[n], near))
 
 
 ## The light over the fighters: his colour pooled at each one's feet, the hands' on the faces, a landing's ring and sparks.
@@ -1237,7 +1234,7 @@ func _draw_hints() -> void:
 		wide[-1] += w
 	for i in rows.size():
 		var x: float = roundf((960.0 - wide[i]) / 2.0)
-		var y: float = 522.0 - 17.0 * (rows.size() - 1 - i)
+		var y: float = 524.0 - 17.0 * (rows.size() - 1 - i)
 		for h: Array in rows[i]:
 			CloseView.say(_top, x, y, h[0], Tempest.PLAQUE_INK)
 			x += MapScreen._width(h[0]) + 10.0
@@ -1326,7 +1323,7 @@ func _draw_top() -> void:
 		var u: float = 1.0 if Transition.reduced else clampf((_t - _ready_at - 6) / 14.0, 0.0, 1.0)
 		if u > 0.0:
 			var w: float = 170.0 * (1.0 - pow(1.0 - u, 3.0))
-			CloseView.edge(_top, roundf(480.0 - w), roundf(480.0 + w), 235.0)
+			CloseView.edge(_top, roundf(480.0 - w), roundf(480.0 + w), 241.0)
 	_draw_hints()
 
 
