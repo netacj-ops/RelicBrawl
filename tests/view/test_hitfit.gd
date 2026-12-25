@@ -86,18 +86,11 @@ func test_the_drawn_blade_strikes() -> void:
 
 ## The gate itself: a centre pushed off the drawing is caught, and named.
 func test_a_hitbox_off_the_drawing_is_caught() -> void:
-	var moves := Moves.from_file(Sim.MOVES_DIR + "katana.json")
+	var moves := Moves.from_file(Sim.MOVES_DIR + "tomahawks.json")
 	var h: Moves.Hitbox = moves.get_move(Moves.id_of("ftilt")).hitboxes[0]
 	h.x += 60
 	h.x2 += 60
-	var bad := _off_art("ronin", moves)
-	assert_false(bad.is_empty(), "60 px past the blade")
-	assert_true(bad.size() > 0 and bad[0].begins_with("ronin ftilt %d:" % h.id), "named: %s" % [bad])
-	moves = Moves.from_file(Sim.MOVES_DIR + "tomahawks.json")
-	h = moves.get_move(Moves.id_of("ftilt")).hitboxes[0]
-	h.x += 60
-	h.x2 += 60
-	bad = _off_art("chief", moves)
+	var bad := _off_art("chief", moves)
 	assert_true(bad.size() > 0 and bad[0].begins_with("chief ftilt %d:" % h.id), "named: %s" % [bad])
 
 

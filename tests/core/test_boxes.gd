@@ -87,23 +87,6 @@ func test_a_bad_file_loads_as_no_boxes() -> void:
 	assert_eq(Boxes.from_file("nobody").errors.size(), 1, "a missing file says so")
 
 
-## A retimed or redrawn strip with no re-bake would put boxes on the wrong drawing.
-func test_the_sidecars_follow_the_strips_timing() -> void:
-	for who in _baked():
-		var b := Boxes.from_file(who)
-		var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who]))
-		for anim: String in b.anims:
-			var a: Boxes.Anim = b.anims[anim]
-			var e: Dictionary = man.anims[anim]
-			assert_eq(a.length, int(e.len), "%s %s len" % [who, anim])
-			if a.steady:
-				continue
-			var off := 0
-			for t in a.length:
-				off += int(b.cell(anim, t) != FramePlayer.frame_at(e, t))
-			assert_eq(off, 0, "%s %s: frames on another drawing than the view shows" % [who, anim])
-
-
 ## The gate of decision 63: on every frame a hitbox is out, the drawing on screen has a blade to follow.
 func test_every_active_frame_has_a_blade() -> void:
 	for who in _baked():

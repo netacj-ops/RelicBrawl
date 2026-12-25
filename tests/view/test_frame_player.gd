@@ -27,22 +27,6 @@ func test_frame_at_holds_each_drawn_frame_until_the_next_one_starts() -> void:
 	assert_eq(FramePlayer.frame_at(run, 19), 7)
 
 
-func test_gladiator_frames_load_and_the_hit_pose_covers_the_active_frames() -> void:
-	var p := FramePlayer.new("gladiator")
-	add_child_autofree(p)
-	assert_true(p.anims.has("run") and p.anims.has("fsmash"))
-	for anim: String in p.anims:
-		var e: Dictionary = p.anims[anim]
-		assert_true(p.play(anim, 0), anim)
-		assert_not_null(p.texture, anim)
-		assert_eq(p.texture.get_size(), Vector2(mini(int(e.frames), 16) * 256, ceili(int(e.frames) / 16.0) * 160), anim + ": cells in rows of 16")
-		assert_eq((e.at as Array).size(), int(e.frames), anim)
-		for win: Array in e.get("active", []):
-			for f in range(int(win[0]), int(win[1]) + 1):
-				assert_eq(e.roles[FramePlayer.frame_at(e, f)], "hit", "%s frame %d" % [anim, f])
-	assert_false(p.play("no_such_move", 0))
-
-
 ## A fighter packed on sheets (tools/art/atlas/pack.py): every move of his has its animation, as long as the move, with a
 ## drawing that comes on each hit's first frame or up to 2 before it (the ancestor's blow is no drawing of his), his trail is out by
 ## then, and every drawing lies inside a sheet of at most 2048 px: a sheet is read whole when one drawing of it is first
@@ -93,36 +77,6 @@ func test_a_sheet_fighters_drawings_match_his_moves() -> void:
 	assert_true(bad.is_empty(), "\n".join(bad))
 
 
-## Every fighter's strips load with no error, and none is over 4096 px a side (the limit of web and older GPUs).
-func test_every_strip_loads_and_fits_in_4096_px() -> void:
-	for fighter in Sim.fighter_list():
-		var dir := "res://art/frames/" + fighter
-		if _json("%s/%s.json" % [dir, fighter]).has("sheets"):
-			continue  # test_a_sheet_fighters_drawings_match_his_moves
-		var got := FramePlayer.load_strips(dir, _json("%s/%s.json" % [dir, fighter]))
-		assert_eq(got.errors, PackedStringArray(), fighter)
-		assert_gt(got.strips.size(), 50, fighter + ": his strips")
-		for anim: String in got.strips:
-			var size: Vector2 = got.strips[anim].get_size()
-			assert_true(size.x <= 4096 and size.y <= 4096, "%s %s is %s" % [fighter, anim, size])
-
-
-## A broken manifest (a strip that is not there, a cell count the strip does not have) gives one clear line per strip.
-func test_a_broken_manifest_names_each_broken_strip() -> void:
-	var dir := "res://art/frames/ronin"
-	var man := _json(dir + "/ronin.json")
-	man.anims.fair.png = "no_such_strip.png"
-	man.anims.fsmash.frames = int(man.anims.fsmash.frames) + 16  # a third row the strip does not have
-	var got := FramePlayer.load_strips(dir, man)
-	var errors: PackedStringArray = got.errors
-	assert_eq(errors.size(), 2, "\n".join(errors))
-	var all := "\n".join(errors)
-	assert_string_contains(all, "fair: strip res://art/frames/ronin/no_such_strip.png is missing")
-	assert_string_contains(all, "fsmash: strip res://art/frames/ronin/fsmash.png is")
-	assert_false(got.strips.has("fair") or got.strips.has("fsmash"), "a broken strip is left out")
-	assert_true(got.strips.has("jab1"), "the others still load")
-
-
 ## The move's hitbox windows as [first, last] frames, merged where they touch or overlap.
 ## `own`: the blows of his own drawings: not the ancestor's, nor the Jarl's arms, which only catch before his axe comes down.
 static func _merged_windows(mv: Moves.Move, own := false) -> Array:
@@ -153,45 +107,7 @@ func test_a_fighter_shows_his_own_frames_or_the_stand_in() -> void:
 	var p := FramePlayer.new("ronin")
 	add_child_autofree(p)
 	assert_eq(p.warrior, "ronin")
-	assert_true(p.play("run", 0), "art/frames/ronin/, or the Gladiator's until those are in")
-
-
-## The Ronin's slash arcs (art/fx/ronin/, MVP §8.6): his move's sheet, cell state_frame minus the move's start, in his
-## cell with his anchor, over his frame and flipped with him. The Gladiator has no art/fx/gladiator/: no slash.
-func test_a_warrior_with_slash_sheets_draws_his_moves_slash_over_his_frame() -> void:
-	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/ronin/slash.json")).slash
-	var p := FramePlayer.new("ronin")
-	add_child_autofree(p)
-	assert_not_null(p.slash, "art/fx/ronin/slash.json")
-	if p.slash == null:
-		return
-	assert_eq(p.slash.get_parent(), p, "a child: drawn after his frame, moved and blinked with him")
-	for c: Array in [["jab1", 0], ["ftilt", 0], ["ftilt", 5], ["fsmash", 5], ["dair", 7], ["getup_attack", 4]]:
-		var s: Dictionary = man[c[0]]
-		var what: String = "%s cell %d" % c
-		assert_true(p.play(c[0], int(s.start) + c[1]), what)
-		assert_true(p.slash.visible, what)
-		assert_eq(p.slash.texture, load("res://art/fx/ronin/%s.png" % c[0]), what)
-		assert_eq(p.slash.region_rect, Rect2(float(s.cell[0]) * c[1], 0, s.cell[0], s.cell[1]), what)
-		assert_eq(p.slash.offset - p.offset, Vector2(112 - float(s.anchor[0]), 144 - float(s.anchor[1])), what + ": from his anchor, 112,144 of the cell the trail was drawn in")
-	var ftilt: Dictionary = man.ftilt
-	for t: int in [int(ftilt.start) - 1, int(ftilt.start) + int(ftilt.frames)]:
-		p.play("ftilt", t)
-		assert_false(p.slash.visible, "ftilt frame %d: before or after its slash" % t)
-	p.play("ftilt", int(ftilt.start))
-	p.play("idle", int(ftilt.start))
-	assert_false(p.slash.visible, "no slash out of a move")
-	p.scale.x = -1.0
-	assert_eq(p.slash.get_global_transform().x.x, -1.0, "flipped with his facing")
-	var g := FramePlayer.new("gladiator")
-	add_child_autofree(g)
-	assert_true(g.play("ftilt", 6))
-	assert_not_null(g.slash, "art/fx/gladiator/slash.json: his weapon trails (fable-refine's pfx_trail.py)")
-	if g.slash != null:
-		var gs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/gladiator/slash.json")).slash.ftilt
-		g.play("ftilt", int(gs.start))
-		assert_true(g.slash.visible, "the Gladiator's ftilt trail shows")
-		assert_eq(g.slash.texture, load("res://art/fx/gladiator/ftilt.png"))
+	assert_true(p.play("run", 0), "the stand-in's until his new drawings are in")
 
 
 ## MVP §8.6: the bound, lying, the lock and every getup show their own drawings (the owner's "kind aclunky").

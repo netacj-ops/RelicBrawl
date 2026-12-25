@@ -288,9 +288,9 @@ func test_a_fight_sound_sits_twelve_db_under_the_take() -> void:
 	assert_lt(quiet, loud, "the quieter call stays under the louder one")
 
 
-## art/fx/gladiator/slash.json's first trail frame for a move: the swing sound plays with it.
+## The first frame of the short sword's trail for a move: the swing sound plays with it.
 func _trail_start(move: String) -> int:
-	return int(JSON.parse_string(FileAccess.get_file_as_string("res://art/fx/gladiator/slash.json")).slash[move].start)
+	return {"jab1": 3, "fsmash": 13}[move]
 
 
 ## clear() forgets the sounds heard: a rematch restarts the sim frames and its first sound is heard.

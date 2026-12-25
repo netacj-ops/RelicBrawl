@@ -150,7 +150,7 @@ func test_the_fight_under_an_opaque_select_is_not_drawn() -> void:
 
 ## #5: a file that is not there is known from its folder's list, not by asking every loader for it.
 func test_art_files_are_looked_up_in_their_folders_list() -> void:
-	assert_true(Tempest.has_file("res://art/ui/arena/tile_gladiator.png"))
+	assert_true(Tempest.has_file("res://art/ui/arena/tile_knight.png"))
 	assert_false(Tempest.has_file("res://art/ui/arena/no_such.png"))
 	assert_false(Tempest.has_file("res://no/such/folder/a.png"))
 

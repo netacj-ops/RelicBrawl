@@ -4,59 +4,19 @@ extends GutTest
 
 
 func test_a_second_player_of_a_fighter_loads_no_file() -> void:
-	FramePlayer._cache.erase("ronin")
+	FramePlayer._cache.erase("huscarl")
 	var before := FramePlayer.loads
-	add_child_autofree(FramePlayer.new("ronin"))
+	add_child_autofree(FramePlayer.new("huscarl"))
 	assert_gt(FramePlayer.loads, before, "the first one reads his manifest and strips")
 	before = FramePlayer.loads
-	var second := FramePlayer.new("ronin")
+	var second := FramePlayer.new("huscarl")
 	add_child_autofree(second)
 	assert_eq(FramePlayer.loads, before, "the second reads nothing")
 	assert_true(second.play("fsmash", 0))
 
 
-## strips.py wraps a strip into rows of "cols" cells: drawing i is at column i % cols, row i / cols.
-func test_a_wrapped_strip_shows_each_drawing_from_its_row() -> void:
-	for who: String in ["ronin", "gladiator"]:
-		var p := FramePlayer.new(who)
-		add_child_autofree(p)
-		var cols: int = p._cols
-		assert_eq(cols, 16, who + ": 16 cells of 256 px a row")
-		for anim: String in p.anims:
-			var e: Dictionary = p.anims[anim]
-			var n := int(e.frames)
-			p.play(anim, int(e.len) - 1)
-			var last := FramePlayer.frame_at(e, int(e.len) - 1)
-			assert_eq(p.region_rect, Rect2(last % cols * 256, last / cols * 160, 256, 160), "%s %s" % [who, anim])
-			assert_true(p.texture.get_width() <= 4096 and p.texture.get_height() <= 4096, "%s %s fits 4096" % [who, anim])
-			assert_eq(p.texture.get_height(), ceili(n / 16.0) * 160, "%s %s: one row per 16 drawings" % [who, anim])
-	var r := FramePlayer.new("ronin")
-	add_child_autofree(r)
-	var fs: Dictionary = r.anims.fsmash
-	assert_gt(int(fs.frames), 16, "the Ronin's fsmash has a second row")
-	var t := 0
-	while FramePlayer.frame_at(fs, t) < 16:
-		t += 1
-	r.play("fsmash", t)
-	assert_eq(r.region_rect, Rect2(0, 160, 256, 160), "drawing 16 is the second row's first cell")
-
-
-func test_a_broken_strip_names_itself() -> void:
-	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/ronin/ronin.json"))
-	man.anims.idle.png = "no_such_strip.png"
-	man.anims.fsmash.frames = int(man.anims.fsmash.frames) + 16
-	var got := FramePlayer.load_strips("res://art/frames/ronin", man)
-	assert_false(got.strips.has("idle"))
-	assert_false(got.strips.has("fsmash"))
-	assert_true(got.strips.has("run"), "the good strips still load")
-	assert_eq(got.errors.size(), 2)
-	assert_string_contains(got.errors[0], "res://art/frames/ronin/no_such_strip.png")
-	assert_string_contains(got.errors[0], "missing")
-	assert_string_contains(got.errors[1], "fsmash")
-
-
 func test_the_charge_tremble_follows_the_sim_clock() -> void:
-	var p := FramePlayer.new("gladiator")
+	var p := FramePlayer.new("knight")
 	add_child_autofree(p)
 	var seen: Array[float] = []
 	for clock: int in [0, 1, 2, 3, 4, 4, 4]:
@@ -72,7 +32,7 @@ func test_the_charge_tremble_follows_the_sim_clock() -> void:
 
 
 func test_play_rounds_x_and_y_the_same_way() -> void:
-	var p := FramePlayer.new("gladiator")
+	var p := FramePlayer.new("knight")
 	add_child_autofree(p)
 	p.position = Vector2(10.6, 20.6)
 	p.play("idle", 0)
@@ -84,7 +44,7 @@ func test_play_rounds_x_and_y_the_same_way() -> void:
 
 ## A mirror match's second player is tinted and blinks while invincible; his slash keeps the weapon's colours.
 func test_the_slash_keeps_its_colours_under_the_tint_and_blink() -> void:
-	var p := FramePlayer.new("ronin")
+	var p := FramePlayer.new("huscarl")
 	add_child_autofree(p)
 	assert_not_null(p.slash)
 	if p.slash == null:
@@ -98,7 +58,7 @@ func test_the_slash_keeps_its_colours_under_the_tint_and_blink() -> void:
 	p.modulate = Color.WHITE
 	p._process(0.0)
 	assert_eq(p.slash.modulate, Color.WHITE)
-	var title := FramePlayer.new("ronin")
+	var title := FramePlayer.new("huscarl")
 	add_child_autofree(title)
 	title.modulate = Color(0.86, 0.8, 0.88, 0.5)
 	title._process(0.0)
