@@ -725,3 +725,19 @@ func test_the_cpu_gets_home_with_his_specials() -> void:
 				_step(sim, [Bot.think(sim, 0, Bot.Mode.FIGHT)])
 				home = home or f.state == S.LEDGE_HANG or f.ground >= 0
 			assert_true(home, "%d px out, %d under, side %d" % [c[0], c[1], way])
+
+
+func test_the_cpu_thrusts_home_from_far_out_and_low() -> void:
+	for way: int in [-1, 1]:
+		var sim := _sim([200, 300])
+		var f: Fighter = sim.fighters[0]
+		f.x = sim.stage.surface_end(0, way) + 100 * SUB * way
+		_lift(f, -40)
+		f.vy = f._t.fall_max  # as after a launch
+		f.jumps_left = 0
+		f.dodged = 1
+		var home := false
+		for t in 120:
+			_step(sim, [Bot.think(sim, 0, Bot.Mode.FIGHT)])
+			home = home or f.state == S.LEDGE_HANG or f.ground >= 0
+		assert_true(home, "side %d" % way)
