@@ -1,7 +1,7 @@
 class_name MenuFx
 ## Layered effects for a menu, as the fights have them (the owner, 2026-12-25: "In the menus multi layer fx like the game"):
 ## Drift, the small things in the air at one depth of three, and Bursts, what an action knocks loose, each made of several
-## parts at once: a drawn sheet of the fights' dust, specks, a ring and a glow. Small, soft and in the colour given. A screen
+## parts at once: a drawn sheet of the fights' dust, specks, a ring and a glow; and Ribbon, the crimson one a word to press stands on. Small, soft and in the colour given. A screen
 ## puts a Drift at each depth it wants, one Bursts over its choices, and calls add(). First used by view/fighter_select.gd.
 ## With reduced motion the air stands empty and a burst is its glow alone; on a slow PC (DrawSize.low) there are fewer specks.
 
@@ -157,3 +157,172 @@ class Bursts:
 				var life: float = s[5] * p[1]
 				if age < life:
 					MenuFx.speck(_light, b.at + p[0] * age * (1.0 - 0.3 * age / life) + Vector2(0, s[4] * age * age), Color(p[2], 1.0 - pow(age / life, 2.0)))
+
+
+## A crimson ribbon with a word to press on it (the owner: "a ribbon goes ching. And then you click it and it turns on"). `on`: it
+## shoots across from the left in ACROSS ticks and snaps tight with a ring of steel, then breathes, a slow glint along its
+## gold; off, it whips back out the same way, from wherever it is. press(at) calls `pressed` for a click on it; light() makes it light up.
+## 42 px high and as wide as `rect`; nothing waits for it.
+class Ribbon:
+	extends Node2D
+
+	signal snapped
+	const TEX: Texture2D = preload("res://art/ui/select/ribbon.png")  # tools/art/ui/select_pack.py; 2 px a dot, 960 px long, aslant
+	const HIGH := 42.0
+	const ACROSS := 7
+	const BIG := 32  # its letters
+	var rect: Rect2
+	var on := false
+	var pressed := Callable()
+	var out := 0.0  # 0 away, 1 across
+	var _t := 0
+	var _tight := -999  # the tick it snapped tight
+	var _word: Label
+	var _gleam := Node2D.new()
+
+	func _init(where: Rect2, text: String) -> void:
+		rect = where
+		var sharp := ShaderMaterial.new()
+		sharp.shader = CloseView.SHARP
+		material = sharp
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_word = CloseView.word(text, BIG, "metal", 0.0, rect.position.y + 32.0)
+		_word.hide()
+		add_child(_word)
+		_gleam.material = MenuFx.additive()
+		_gleam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_gleam.draw.connect(_draw_gleam)
+		add_child(_gleam)
+
+	func press(at: Vector2) -> bool:
+		if not on or not rect.has_point(at):
+			return false
+		pressed.call()
+		return true
+
+	## Pressed: it lights up over whatever comes next, sparks off `from` with it.
+	func light(from: Array = []) -> void:
+		if out > 0.0 and is_inside_tree():
+			get_tree().root.add_child(Lit.new(rect, _word.text, from))
+			Sfx.ui("versus_slam")
+
+	func _physics_process(_delta: float) -> void:
+		tick()
+
+	func tick() -> void:
+		_t += 1
+		var was := out
+		out = move_toward(out, float(on), 1.0 if Transition.reduced else 1.0 / ACROSS)
+		if out >= 1.0 and was < 1.0:
+			_tight = _t
+			Sfx.ui("parry_0")  # the ring of steel
+			snapped.emit()
+		if out <= 0.0 and was <= 0.0:
+			return
+		var age: int = _t - _tight
+		var breath: float = 0.0 if Transition.reduced else 0.5 - 0.5 * cos(age * 0.045)
+		_word.visible = out > 0.0
+		_word.position.x = roundf(rect.get_center().x - CloseView.wide(_word.text, BIG) / 2.0 - (1.0 - out) * (rect.end.x + 10.0))
+		_word.modulate = Color(1.0 + 0.16 * breath, 1.0 + 0.13 * breath, 1.0 + 0.08 * breath)
+		var since: int = age % 170
+		(_word.material as ShaderMaterial).set_shader_parameter("band", floorf(lerpf(-20.0, _word.size.x + 40.0, float(since) / MenuScene.GLINT)) if out >= 1.0 and since <= MenuScene.GLINT and not Transition.reduced else -999.0)
+		queue_redraw()
+		_gleam.queue_redraw()
+
+	func _draw() -> void:
+		MenuFx.Ribbon.cloth(self, rect, out, _t - _tight)
+
+	## `u` of its way in, `age` ticks since it snapped tight: a wave runs out of it. Shorter than its picture, its two ends meet in the middle.
+	static func cloth(canvas: CanvasItem, where: Rect2, u: float, age: int, ink := Color.WHITE) -> void:
+		if u <= 0.0:
+			return
+		var x := 0.0
+		var i := 0
+		while x < where.size.x:
+			var wide: float = minf(40.0, where.size.x - x)
+			var far: bool = x >= where.size.x / 2.0  # its right half, measured from the right end
+			var wave: float = 0.0
+			if u < 1.0:
+				wave = 3.0 * sin(i * 0.8 + u * 9.0)
+			elif not Transition.reduced:
+				wave = 4.0 * sin(i * 0.9 - age * 0.9) * exp(-age / 5.0)
+			var from: float = 960.0 - where.size.x + x if far else x
+			var up: float = roundf((960.0 - where.size.x) / 240.0) if far else 0.0
+			canvas.draw_texture_rect_region(TEX, Rect2(where.position.x + x - roundf((1.0 - u) * (where.end.x + 10.0)), where.position.y + up + roundf(wave), wide, HIGH), Rect2(from / 2.0, 0, wide / 2.0, HIGH / 2.0), ink)
+			x += wide
+			i += 1
+
+	func _draw_gleam() -> void:
+		if out < 1.0 or Transition.reduced:
+			return
+		var age: int = _t - _tight
+		var quick: bool = age < 16
+		var u: float = age / 16.0 if quick else ((age - 60) % 170) / 60.0
+		if u < 0.0 or u > 1.0:
+			return
+		var x: float = lerpf(rect.position.x + 20.0, rect.end.x - 20.0, u)
+		for y: float in [rect.position.y + 7.0, rect.position.y + 37.0]:
+			MenuFx.glow(_gleam, Vector2(x, y - x / 960.0 * 4.0), Vector2(200 if quick else 150, 14), PALE, (0.9 if quick else 0.5) * minf(1.0, sin(u * PI) * 3.0))
+
+
+## A pressed Ribbon lit: gold runs through its letters from the middle outward. Over the change to the next screen, which has
+## begun already; it takes no input and goes by itself.
+class Lit:
+	extends CanvasLayer
+
+	const LAST := 34
+	var _t := 0
+	var _rect: Rect2
+	var _half: float  # the word's half width
+	var _cloth := Node2D.new()
+	var _glow := Node2D.new()
+	var _open := Control.new()  # as wide as the gold has run
+	var _word: Label
+	var _sparks := Bursts.new()
+
+	func _init(where: Rect2, text: String, from: Array) -> void:
+		layer = 61  # over the clouds (Transition)
+		_rect = where
+		_half = CloseView.wide(text, Ribbon.BIG) / 2.0 + 10.0
+		_word = CloseView.word(text, Ribbon.BIG, "metal", 0.0, 42.0)
+		_glow.material = MenuFx.additive()
+		_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_cloth.draw.connect(func() -> void: Ribbon.cloth(_cloth, _rect, 1.0, 99, Color(1.25, 1.1, 1.0, _left())))
+		_glow.draw.connect(_draw_glow)
+		_open.clip_contents = true
+		_open.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_open.add_child(_word)
+		for n: Node in [_cloth, _glow, _open, _sparks]:
+			add_child(n)
+		for at: Vector2 in from:
+			_sparks.add("embers", at, EMBER)
+		_sparks.add("snap", _rect.get_center(), PALE)
+		_run()
+
+	func _left() -> float:
+		return clampf((LAST - _t) / 16.0, 0.0, 1.0)
+
+	func _reach() -> float:
+		return _half if Transition.reduced else minf(30.0 + _t * _half / 8.0, _half)
+
+	func _physics_process(_delta: float) -> void:
+		_t += 1
+		if _t >= LAST:
+			queue_free()
+			return
+		_run()
+
+	func _run() -> void:
+		var middle: float = roundf(_rect.get_center().x)
+		_open.position = Vector2(middle - _reach(), _rect.position.y - 10.0)
+		_open.size = Vector2(_reach() * 2.0, 60)
+		_word.position.x = roundf(_reach() - _half + 10.0)
+		_word.modulate = Color(1.7, 1.5, 1.15, _left())
+		_cloth.queue_redraw()
+		_glow.queue_redraw()
+
+	func _draw_glow() -> void:
+		var u: float = minf(_t / 9.0, 1.0)
+		MenuFx.glow(_glow, _rect.get_center(), Vector2(200.0 + _rect.size.x * 0.7 * u, 110), EMBER, 0.55 * _left())
+		for side: float in [-1.0, 1.0]:
+			MenuFx.glow(_glow, _rect.get_center() + Vector2(side * _reach(), 0), Vector2(90, 60), PALE, 0.6 * (1.0 - u))

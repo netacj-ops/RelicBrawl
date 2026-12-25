@@ -374,7 +374,7 @@ func test_the_roster_has_a_place_for_everybody() -> void:
 
 
 ## The screen can lay out eight; the game holds MAX_PLAYERS, and no more can be asked for.
-func test_one_to_eight_seats_stand_evenly_and_clear() -> void:
+func test_one_to_eight_sit_round_the_fire_and_clear() -> void:
 	assert_eq(screen.room, load("res://view/main.gd").MAX_PLAYERS)
 	screen.room = FighterSelect.MOST
 	FighterSelect.levels.resize(8)
@@ -383,10 +383,12 @@ func test_one_to_eight_seats_stand_evenly_and_clear() -> void:
 		cpu.resize(n)
 		cpu.fill(true)
 		screen._refresh()
-		var first: Rect2 = screen._card(0)
-		assert_almost_eq(first.position.x + screen._card(n - 1).end.x, 960.0, 2.0, "%d seats: about the middle" % n)
-		assert_gte(first.position.x, 0.0, "%d fit across" % n)
 		for p in n:
+			assert_eq(signf(screen._feet(p).x - 480.0), 1.0 if p % 2 else -1.0, "left and right in turn")
+			assert_gte(absf(screen._feet(p).x - 480.0) - screen._seat_w() / 2.0, 71.0, "clear of the fire")
+			assert_true(Rect2(0, 0, 960, 540).encloses(screen._card(p)), "%d fit across" % n)
+			for q in p:
+				assert_false(screen._card(p).grow(-1.0).intersects(screen._card(q)), "%d seats: apart" % n)
 			assert_almost_eq(screen._plaque(p).get_center().x, screen._feet(p).x, 1.0, "the plaque is under its fighter")
 			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the foot")
 			assert_true(screen._card(p).grow(1.0).encloses(screen._plaque(p)), "%d seats: a name stays in its own" % n)
@@ -408,30 +410,35 @@ func test_who_comes_pushes_the_others_aside_and_who_goes_lets_them_close_up() ->
 	cpu = [false, true, true]
 	screen._refresh()
 	screen._seat()
-	assert_lt(screen._place[0], was, "aside")
-	assert_gt(screen._place[0], screen._spot(0), "gliding, not jumping")
+	assert_gt(screen._place[0], was, "aside: closer to the fire")
+	assert_lt(screen._place[0], screen._spot(0), "gliding, not jumping")
 	assert_eq(screen._place[2], screen._spot(2), "the new one rises where he belongs")
-	assert_between(screen._scene.here[2], 0.01, 0.5, "his bowl comes up")
+	assert_between(screen._scene.here[2], 0.01, 0.5, "his stump comes in")
 	assert_true(screen.drop(0), "and nobody waits for it")
 	cpu = [false, true]
 	screen._refresh()
 	for k in 40:
 		screen._seat()
 	assert_eq(screen._place[0], was, "closed up again")
-	assert_eq(screen._scene.here[2], 0.0, "his fire is out")
+	assert_eq(screen._scene.here[2], 0.0, "his stump is gone")
 
 
-## Across in RIBBON ticks, back out as a chip is lifted, and never waited for.
+## Across in a few ticks, back out as a chip is lifted, and never waited for.
 func test_the_ribbon_snaps_across_and_whips_back() -> void:
-	for k in FighterSelect.RIBBON + 1:
-		screen._pull(true)
-	assert_eq(screen._rib, 1.0)
-	assert_eq(screen._snapped, screen._t)
+	var r: MenuFx.Ribbon = screen._ribbon
+	r.on = true
+	for k in MenuFx.Ribbon.ACROSS + 1:
+		r.tick()
+	assert_eq(r.out, 1.0)
 	assert_gt(screen._scene.hush, 0, "the fires hold their breath")
-	screen._pull(false)
-	assert_lt(screen._rib, 1.0, "out at once")
-	screen._pull(true)
-	assert_eq(screen._rib, 1.0, "and in again from where it was")
+	r.on = false
+	r.tick()
+	assert_lt(r.out, 1.0, "out at once")
+	assert_false(r.press(FighterSelect.BANNER.get_center()), "and no longer to be pressed")
+	r.on = true
+	r.tick()
+	r.tick()
+	assert_eq(r.out, 1.0, "and in again from where it was")
 
 
 ## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 14
@@ -792,3 +799,21 @@ func test_the_scenes_pictures_are_there() -> void:
 		var t: Texture2D = FighterSelect._tex.get(name)
 		if t != null:
 			assert_eq(t.get_width() % int(SelectScene.CELLS[name]), 0, "%s: %d even cells" % [name, SelectScene.CELLS[name]])
+
+
+## The Jarl sits at the fire in drawings he has; who has none stands. Picked, he answers, then sits on, with an idle now and then.
+func test_who_has_seated_drawings_sits() -> void:
+	var jarl: FramePlayer = autofree(FramePlayer.new("huscarl"))
+	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
+	var seat := Seated.new()
+	assert_eq(seat.play(knight, -1, 0), knight.anims.has("sit"))
+	assert_true(seat.play(jarl, -1, 1))
+	assert_eq(jarl.shown[0], "lose")
+	var rest: int = jarl.shown[1]
+	seat.play(jarl, 20, 21)
+	assert_ne(jarl.shown[1], rest, "his answer")
+	var idled := 0
+	for t in range(80, 80 + Seated.REST.y * 4):
+		seat.play(jarl, -1, t)
+		idled += int(jarl.shown[1] != rest)
+	assert_between(idled, 60, Seated.REST.y * 2, "idles, and quiet between")

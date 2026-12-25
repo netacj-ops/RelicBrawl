@@ -1,18 +1,18 @@
 class_name FighterSelect
 extends CanvasLayer
-## Fighter select, before the stage select: the host in the mist at dusk, a fire bowl for each player (view/select_scene.gd; the owner,
+## Fighter select, before the stage select: the host in the mist at dusk, everybody round one camp fire (view/select_scene.gd; the owner,
 ## 2026-12-25: "The second but make the lighting really good and the whole thing feels good and interactive and animated",
 ## "Keep it in the spirit of our other menus too", "a refined good looking character selector").
-## GRID is the roster: two even rows of ten faces in the bowls' light, and Random beside them. All are in full colour (the
+## GRID is the roster: two even rows of ten faces in the fire's light, and Random beside them. All are in full colour (the
 ## owner: "Put them in full color"); one in content/fighters can be picked, one not in the game yet says "SOON" and refuses
 ## the chip; an empty name is a "?". Each player carries his own chip, an old iron coin in his colour: keys step it face to
 ## face, a stick or the mouse moves it freely, a finger drags it. Attack drops it on a fighter (never on one not in the game
 ## yet), Special lifts it again (or, with nothing picked, goes back). It has weight: it turns as it falls, bounces once,
 ## and the face under it gives way. The pick counts on the press; nothing that moves is ever waited for.
-## His fighter stands on the wet stones by his bowl: in the dusk until his chip is down, then in its light, his name in
+## His fighter sits by the fire, or stands while he has no seated drawings (view/seated.gd): in the dusk until his chip is down, then in its light, his name in
 ## metal over a blade as the menu's chosen word. Only those who joined have a place: another comes in, the rest glide aside.
-## When everyone has dropped, a crimson ribbon shoots across with a ring of steel, READY TO FIGHT on it, the bowls burn high
-## and the host lifts its spears; Attack, Enter, Start or a click on it goes on, and it lights up over the change (Flare).
+## When everyone has dropped, a crimson ribbon shoots across with a ring of steel, READY TO FIGHT on it, the fire burns high
+## and the host lifts its spears; Attack, Enter, Start or a click on it goes on, and it lights up over the change (MenuFx.Ribbon).
 ## Names (view/player_names.gd): with his chip down, up and down step through the saved names; a click types one.
 ## A name brings its own controls along, if it has them (view/bindings.gd).
 ## Colours: with his chip down, left and right (or a click on his fighter) step through his fighter's own (main.gd alt_count),
@@ -49,13 +49,13 @@ const TILE := 64.0
 const RANDOM_SLOT := 2 * COLS  # the medallion at the roster's right
 const WALL := Rect2(GRID_AT.x - 12, 28, (COLS + 1) * 82 + 24, 188)  # where a free chip may go
 const MOST := 8  # the seats this screen can lay out; how many the game holds is view/main.gd's MAX_PLAYERS (room)
-const SEAT_W: Array[float] = [300.0, 260.0, 248.0, 228.0, 182.0, 152.0, 130.0, 114.0]  # a seat's share of the ground, by how many there are
+const SEAT_W: Array[float] = [250.0, 250.0, 192.0, 192.0, 128.0, 128.0, 96.0, 96.0]  # a seat's share of the ground, by how many there are
+const HEARTH_W := 72.0  # half the fire's own room
 const SEAT_Y := 252.0
 const SEAT_H := 244.0
 const FEET_Y := SelectScene.GROUND  # where the fighters stand
 const BANNER := Rect2(0, 210, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
-const RIBBON := 7  # ticks it takes across
-const JOIN := Rect2(0, 498, 300, 42)  # the words for one more: a click adds a CPU
+const JOIN := Rect2(0, 508, 330, 32)  # the words for one more: a click adds a CPU
 ## The colours of seats five to eight, after the game's own four: apart in lightness too, for eyes that see no red or green.
 const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]
 const BACK := Rect2(0, 0, 130, 38)  # for the mouse and a finger
@@ -102,9 +102,9 @@ const MOUSE_RESTS := 180  # frames without the mouse after which it steers nobod
 const ARROWS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}  # player 1's too, while seat 2 is no person's
 const KEYS2_HINT := true  # under a CPU in seat 2: how a second person at the keyboard takes the seat (false: no line)
 
-var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN] + MORE:  # the game's (view/main.gd), and MORE after them
+var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN, MORE[0], MORE[1], MORE[2], MORE[3]]:  # the game's (view/main.gd), and MORE after them
 	set(v):
-		colours = v + MORE.slice(maxi(v.size() - 4, 0))
+		colours.assign(v + MORE.slice(maxi(v.size() - 4, 0)))
 var room := 4  # the seats there can be: the game's MAX_PLAYERS
 var players: Callable  # () -> Array[bool]: one entry per player in the fight, true = the CPU plays him
 var online := false  # only player 1 picks here (view/main.gd): nobody can join the empty seats, so they stay blank
@@ -123,7 +123,7 @@ static var _game: Variant = null  # view/main.gd, for its alt_look() and alt_cou
 var _worn := PackedInt32Array([-2, -2, -2, -2, -2, -2, -2, -2])  # the colour each seat's figure wears now
 var _last := PackedInt32Array([InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL, InputFrame.NEUTRAL])
 var _previews: Array[FramePlayer] = [null, null, null, null, null, null, null, null]
-var _scene: SelectScene = null  # the host, the bowls and their light, under everything
+var _scene: SelectScene = null  # the camp, the fire and its light, under everything
 var _clips: Array[Control] = []  # one a seat: his figure's parent
 var _edit: LineEdit = null  # typing a name; the player it is for is _edit_for
 var _edit_for := -1
@@ -132,10 +132,8 @@ var _head := FontVariation.new()  # Cinzel bold with hard edges: no half tones b
 var _fx: Dictionary = {}  # art/ui/arena/fx/fx.json: the pixelfx strips
 var _plays: Array = []  # effects playing now: [name, where, the frame it began, cells to play, on the canvas]
 var _place := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # where each seat's fighter stands now: it glides to _spot
-var _rib := 0.0  # the ribbon: 0 away, 1 across
-var _snapped := -999  # the frame it snapped tight
-var _ribbon := Node2D.new()
-var _gleam := Node2D.new()  # the light on its gold
+var _sits: Array = range(MOST).map(func(_p: int) -> Seated: return Seated.new())  # what each does on his stump
+var _ribbon := MenuFx.Ribbon.new(BANNER, "READY TO FIGHT")
 var _seen: Array[String] = ["", "", "", "", "", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
 var _faces := Control.new()  # the roster, in the light
 var _warm := PackedFloat32Array()  # how near a hand's light is to each face, 0 to 1
@@ -151,7 +149,6 @@ var _names: Array[Label] = [null, null, null, null, null, null, null, null]  # e
 var _said: Array = [[], [], [], [], [], [], [], []]  # what it says: [word, ramp, size]
 var _said_at := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var _title: Label = null
-var _ready_word: Label = null
 var _pressed := Vector2.INF  # where the mouse or a finger went down on a face or a CPU's chip
 var _dragged := false
 var _t := 0  # frames since the screen opened
@@ -230,20 +227,12 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_scene.fog)
 	add_child(_scene.air[2])
 	_title = CloseView.word("CHOOSE YOUR FIGHTER", 26, "metal", 480, 29, true)
-	_ready_word = CloseView.word("READY TO FIGHT", 32, "metal", 480, 242, true)
-	var sharp := ShaderMaterial.new()
-	sharp.shader = CloseView.SHARP
-	_ribbon.material = sharp
-	_ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_ribbon.draw.connect(func() -> void: _cloth(_ribbon, _rib, _t - _snapped))
+	add_child(_title)
+	_ribbon.snapped.connect(func() -> void:
+		_scene.hush = 6
+		Sfx.ui("ready", -4.0)
+		_bursts.add("snap", Vector2(948, BANNER.get_center().y - 3.0), MenuFx.PALE))
 	add_child(_ribbon)
-	_gleam.material = MenuFx.additive()
-	_gleam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_gleam.draw.connect(_draw_gleam)
-	add_child(_gleam)
-	_ready_word.hide()
-	for l: Label in [_title, _ready_word]:
-		add_child(l)
 	_top.size = StageView.SCREEN
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.draw.connect(_draw_top)
@@ -299,7 +288,7 @@ func _physics_process(_delta: float) -> void:
 	elif not ready:
 		_ready_at = -1
 	_shine(ready)
-	_pull(ready)
+	_ribbon.on = ready
 	_plays = _plays.filter(func(e: Array) -> bool: return _t - int(e[2]) < int(e[3]) * int(_fx[e[0]].ticks))
 	_refresh()
 	if _edit != null:
@@ -351,7 +340,7 @@ func _refresh() -> void:
 	_show()
 
 
-## Every seat a tick on: the rest glide aside for one who comes and close up behind one who goes; his bowl rises, or sinks.
+## Every seat a tick on: the rest glide aside for one who comes and close up behind one who goes; his stump slides in, or out.
 func _seat() -> void:
 	_scene.size = _size()
 	for p in room:
@@ -363,47 +352,9 @@ func _seat() -> void:
 		_scene.feet_x[p] = roundf(_place[p])
 
 
-## The ribbon a tick on: across in RIBBON ticks once everybody is ready, back out the same way when a chip is lifted.
-func _pull(ready: bool) -> void:
-	var was := _rib
-	_rib = move_toward(_rib, float(ready), 1.0 if Transition.reduced else 1.0 / RIBBON)
-	if _rib >= 1.0 and was < 1.0:
-		_snapped = _t
-		_scene.hush = 6
-		Sfx.ui("parry_0")  # the ring of steel
-		Sfx.ui("ready", -4.0)
-		_bursts.add("snap", Vector2(948, BANNER.get_center().y - 3.0), MenuFx.PALE)
-	_ribbon.queue_redraw()
-	_gleam.queue_redraw()
-
-
-## The ribbon, `u` of its way in from the left, `age` ticks since it snapped tight: a wave runs out of it.
-static func _cloth(on: CanvasItem, u: float, age: int, ink := Color.WHITE) -> void:
-	if u <= 0.0:
-		return
-	var t: Texture2D = _tex.ribbon
-	for i in 24:
-		var wave: float = 4.0 * sin(i * 0.9 - age * 0.9) * exp(-age / 5.0) if u >= 1.0 and not Transition.reduced else (0.0 if u >= 1.0 else 3.0 * sin(i * 0.8 + u * 9.0))
-		on.draw_texture_rect_region(t, Rect2(i * 40 - roundf((1.0 - u) * 970.0), BANNER.position.y + roundf(wave), 40, BANNER.size.y), Rect2(i * 20, 0, 20, t.get_height()), ink)
-
-
-## A glint runs along the gold as it snaps, and a slow one every now and then: it asks to be pressed.
-func _draw_gleam() -> void:
-	if _rib < 1.0 or Transition.reduced:
-		return
-	var age: int = _t - _snapped
-	var quick: bool = age < 16
-	var u: float = age / 16.0 if quick else ((age - 60) % 170) / 60.0
-	if u < 0.0 or u > 1.0:
-		return
-	var x: float = lerpf(-60.0, 1020.0, u)
-	for y: float in [BANNER.position.y + 7.0 - x / 960.0 * 4.0, BANNER.end.y - 3.0 - x / 960.0 * 4.0]:
-		MenuFx.glow(_gleam, Vector2(x, y), Vector2(200 if quick else 150, 14), MenuFx.PALE, 0.9 if quick else 0.5)
-
-
-## Somebody took seat p, or a CPU was put there: his bowl flares up.
+## Somebody took seat p, or a CPU was put there: his stump comes in and the fire flares up.
 func _came(p: int) -> void:
-	_scene.flare(p)
+	_scene.flare()
 	_bursts.add("join", _feet(p), colours[p])
 
 
@@ -473,16 +424,15 @@ func _shine(ready: bool) -> void:
 		_dip[n] = 0.0 if Transition.reduced else _dip[n] + _dip_by[n]
 	for p in room:
 		var here: bool = p < _cpu.size()
-		_scene.want[p] = (1.0 if picked[p] else 0.62) if here else 0.0
-		_scene.want_colour[p] = SelectScene.FIRE.lerp(_light(p), 0.35 if _cpu[p] else 0.6) if here else SelectScene.FIRE
 		if here and _dropped[p] == _t:
-			_scene.flare(p)
-			_bursts.add("embers", _scene.bowl(p) - Vector2(0, 16), _light(p))
+			_scene.flare()
+			_bursts.add("embers", SelectScene.HEARTH - Vector2(0, 50), _light(p))
 		_lit[p] += (float(here and picked[p]) - _lit[p]) * 0.16
+	_scene.want = 0.44 + 0.05 * _cpu.size() + 0.05 * picked.slice(0, _cpu.size()).count(true)
 	if ready and _ready_at == _t:
-		for p in _cpu.size():
-			_scene.flare(p)
-			_bursts.add("embers", _scene.bowl(p) - Vector2(0, 16), SelectScene.FIRE)
+		_scene.flare()
+		for side: float in [-30.0, 0.0, 30.0]:
+			_bursts.add("embers", SelectScene.HEARTH + Vector2(side, -50), SelectScene.FIRE)
 	_scene.tick()
 
 
@@ -856,10 +806,7 @@ func confirm() -> void:
 		if alts[p] < 0 and not free.is_empty():
 			alts[p] = free[0]
 	PlayerNames.save_file()
-	if _rib > 0.0 and is_inside_tree():  # its light stays over the change to the next screen
-		var at: Array = range(_cpu.size()).map(func(p: int) -> Vector2: return _scene.bowl(p))
-		get_tree().root.add_child(Flare.new(at))
-		Sfx.ui("versus_slam")
+	_ribbon.light([-60, -20, 20, 60].map(func(x: int) -> Vector2: return SelectScene.HEARTH + Vector2(x, -60)))
 	chosen.emit(out)
 
 
@@ -984,7 +931,7 @@ func _input(event: InputEvent) -> void:
 			Tempest.Sound.play("back")
 			back.emit()
 			return
-		if all_ready() and BANNER.has_point(click.position):
+		if all_ready() and BANNER.has_point(click.position):  # before the ribbon is across too
 			confirm()
 			return
 		var s := _slot_at(click.position)
@@ -1072,9 +1019,10 @@ func _show() -> void:
 		if want != "" and _previews[p] == null:
 			_worn[p] = -2
 			_previews[p] = FramePlayer.new(want)
-			_previews[p].set_light(LIGHT)  # the dusk, and the bowl beside him; it swaps the colours too
+			_previews[p].set_light(LIGHT)  # the dusk, and the fire; it swaps the colours too
+			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_dir", Vector2(_side(p) * -0.95, -0.3))
 			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0)
-			_previews[p].scale = Vector2(2, 2) * _size()
+			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
 			_clips[p].add_child(_previews[p])
 		if want != _seen[p]:  # a new fighter in the seat: dust at his feet
 			if want != "" and _t > 0:
@@ -1083,15 +1031,17 @@ func _show() -> void:
 		_clips[p].position = Vector2.ZERO
 		_clips[p].size = StageView.SCREEN
 		if _previews[p] != null:
-			_previews[p].scale = Vector2(2, 2) * _size()
-			_previews[p].position = _feet(p) - Vector2(roundf(4.0 * _size()), 0)
+			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
+			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0)
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
 				_previews[p].set_alt(_main().alt_look(want, wear))
-			Poses.answer(_previews[p], _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1, _t)
+			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
+			if not _sits[p].play(_previews[p], since, _t):
+				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = Color(0.7, 0.74, 0.86).lerp(Color.WHITE, _lit[p]) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
-			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_strength", clampf(_scene.fire(p) * (0.45 + 0.35 * _lit[p]), 0.0, 1.0))
+			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_strength", clampf(_scene.fire() * (0.5 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
 	_say_names()
 	_canvas.queue_redraw()
 	_faces.queue_redraw()
@@ -1152,7 +1102,7 @@ func _open() -> bool:
 	return not online and _cpu.size() < room
 
 
-## How large the fighters and bowls stand, 1 = twice the game's size: smaller by whole dots (at 1080 lines) as more join.
+## How large the fighters and stumps stand, 1 = twice the game's size: smaller by whole dots (at 1080 lines) as more join.
 func _size() -> float:
 	return 1.0 if _cpu.size() <= 4 else (0.75 if _cpu.size() <= 6 else 0.5)
 
@@ -1161,9 +1111,14 @@ func _seat_w() -> float:
 	return SEAT_W[clampi(_cpu.size(), 1, MOST) - 1]
 
 
-## Where seat p's fighter belongs: the seats spread evenly from the middle.
+## Which side of the fire seat p is on: -1 left, 1 right. They take turns, so nobody ever has to cross it.
+func _side(p: int) -> float:
+	return -1.0 if p % 2 == 0 else 1.0
+
+
+## Where seat p's fighter belongs: the first two by the fire, each later one outside them.
 func _spot(p: int) -> float:
-	return 480.0 + (p - (_cpu.size() - 1) / 2.0) * _seat_w()
+	return 480.0 + _side(p) * (HEARTH_W + (p / 2 + 0.5) * _seat_w())
 
 
 ## Seat p's share of the ground.
@@ -1173,7 +1128,7 @@ func _card(p: int) -> Rect2:
 
 ## Where seat p's fighter stands.
 func _feet(p: int) -> Vector2:
-	return Vector2(roundf(_place[p]), FEET_Y)
+	return Vector2(roundf(_place[p]), SelectScene.ground(_place[p]))
 
 
 ## The air over seat p's place, where his fighter stands.
@@ -1184,12 +1139,14 @@ func _niche(p: int) -> Rect2:
 
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
-	var size := Vector2(minf(_seat_w() - 40.0, 184.0), 28) if _cpu.size() <= 4 else Vector2(_seat_w() - 24.0, 18)
+	var size := Vector2(minf(_seat_w() - 40.0, 184.0), 28) if _cpu.size() <= 4 else Vector2(_seat_w() - 10.0, 18)
 	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 8), size)
 
 
-## Seat p's small X, after his fighter's name: a click takes the seat away.
+## Seat p's small X, after his fighter's name, or after CPU where the names fill their seats: a click takes the seat away.
 func _remove_rect(p: int) -> Rect2:
+	if _cpu.size() > 4:
+		return Rect2(_chip(p).position + Vector2(_chip(p).size.x + 2.0, 2), Vector2(24, 24))
 	var half: float = CloseView.wide(_said[p][0], _said[p][2]) / 2.0 if not _said[p].is_empty() else _plaque(p).size.x / 2.0
 	return Rect2(Vector2(minf(_feet(p).x + half + 4.0, _card(p).end.x - 24.0), FEET_Y + 8), Vector2(24, 24))
 
@@ -1249,7 +1206,7 @@ func _draw_near() -> void:
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
 		var bloom: float = clampf(1.0 - since / 26.0, 0.0, 1.0) if picked[p] else 0.0
-		var much: float = (0.3 + 0.45 * _lit[p] + 0.35 * bloom) * (0.75 + 0.25 * _scene.fire(p))
+		var much: float = (0.3 + 0.45 * _lit[p] + 0.35 * bloom) * (0.75 + 0.25 * _scene.fire())
 		var k: float = _size()
 		much *= _scene.here[p]
 		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
@@ -1299,11 +1256,6 @@ func _say_names() -> void:
 			_names[p].position.x = roundf(_feet(p).x - CloseView.wide(say[0], say[2]) / 2.0 - 14.0 * (1.0 - u))
 			_names[p].modulate.a = (0.35 + 0.65 * u) * _scene.here[p]
 			_sweep(_names[p], _t - _dropped[p] if picked[p] else -1)
-	_ready_word.visible = _rib > 0.0
-	_ready_word.position.x = roundf(480.0 - CloseView.wide(_ready_word.text, 32) / 2.0 - (1.0 - _rib) * 970.0)
-	var breath: float = 0.0 if Transition.reduced else 0.5 - 0.5 * cos((_t - _snapped) * 0.045)
-	_ready_word.modulate = Color(1.0 + 0.16 * breath, 1.0 + 0.13 * breath, 1.0 + 0.08 * breath)
-	_sweep(_ready_word, (_t - _snapped) % 170 if _rib >= 1.0 else -1)
 
 
 ## The light that runs once over a word as it is chosen, as on the menu's.
@@ -1316,7 +1268,7 @@ func _sweep(word: Label, since: int) -> void:
 func _draw_hints() -> void:
 	var rows := hint_rows()
 	var wide := func() -> float: return rows.reduce(func(sum: float, h: Array) -> float: return sum + MapScreen._width(h[0]) + MapScreen._width(h[1]) + 36.0, -26.0)
-	while not rows.is_empty() and wide.call() > (600.0 if _open() else 912.0):
+	while not rows.is_empty() and wide.call() > (560.0 if _open() else 912.0):
 		rows.pop_back()  # shortcut: very long key names push the last hints out; a shorter word if anybody misses one
 	var x: float = roundf(936.0 - wide.call())
 	for h: Array in rows:
@@ -1381,16 +1333,10 @@ func _draw_top() -> void:
 	if _open():
 		var add: String = _first(Bindings.device(_me(), "pad" if Menu.on_pad else "keys").binds.grab, not Menu.on_pad, InputReader.seats[_me()] if Menu.on_pad else -1)
 		add = add if add != "" else "Click"
-		CloseView.say(_top, 24, 505, add, Tempest.PLAQUE_INK)
-		CloseView.say(_top, 34.0 + MapScreen._width(add), 505, "add a CPU", CloseView.QUIET)
+		var x: float = 34.0 + MapScreen._width("Press a button to join") + 18.0
 		CloseView.say(_top, 24, 523, "Press a button to join", CloseView.QUIET)
-	for p in range(_cpu.size() - 1, -1, -1):  # the chips, P1 on top, the ones in a hand over the ones down
-		if _is_down(p):
-			_coin(p)
-	_draw_plays(_top, false)
-	for p in range(_cpu.size() - 1, -1, -1):
-		if not _is_down(p):
-			_coin(p)
+		CloseView.say(_top, x, 523, add, Tempest.PLAQUE_INK)
+		CloseView.say(_top, x + 10.0 + MapScreen._width(add), 523, "add a CPU", CloseView.QUIET)
 	_draw_hints()
 
 
@@ -1534,59 +1480,3 @@ func _pixels(on: CanvasItem, at: Vector2, text: String, ink: Color, under: Color
 			on.draw_texture_rect_region(_tex.font_5x7, Rect2(x + 1, y + 1, 5, 7), src, under)
 			on.draw_texture_rect_region(_tex.font_5x7, Rect2(x, y, 5, 7), src, ink)
 		x += widths[i]
-
-
-## READY TO FIGHT was pressed: its ribbon lights up, gold running through the letters from the middle outward, sparks off
-## every bowl, over the change to the next screen, which has begun already. It takes no input and goes by itself.
-class Flare:
-	extends CanvasLayer
-
-	const LAST := 34
-	var _t := 0
-	var _back := Node2D.new()
-	var _glow := Node2D.new()
-	var _open := Control.new()  # as wide as the gold has run
-	var _word := CloseView.word("READY TO FIGHT", 32, "metal", 480, 242, true)
-	var _sparks := MenuFx.Bursts.new()
-
-	func _init(bowls: Array) -> void:
-		layer = 61  # over the clouds (Transition)
-		_glow.material = MenuFx.additive()
-		_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_back.draw.connect(func() -> void: FighterSelect._cloth(_back, 1.0, 99, Color(1.25, 1.1, 1.0, _left())))
-		_glow.draw.connect(_draw_glow)
-		_open.clip_contents = true
-		_open.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_open.add_child(_word)
-		for n: Node in [_back, _glow, _open, _sparks]:
-			add_child(n)
-		for at: Vector2 in bowls:
-			_sparks.add("embers", at - Vector2(0, 30), MenuFx.EMBER)
-		_sparks.add("snap", FighterSelect.BANNER.get_center(), MenuFx.PALE)
-		_run()
-
-	func _left() -> float:
-		return clampf((LAST - _t) / 16.0, 0.0, 1.0)
-
-	func _physics_process(_delta: float) -> void:
-		_t += 1
-		if _t >= LAST:
-			queue_free()
-			return
-		_run()
-
-	func _run() -> void:
-		var half: float = 230.0 if Transition.reduced else minf(40.0 + _t * 26.0, 230.0)
-		_open.position = Vector2(480.0 - half, 200)
-		_open.size = Vector2(half * 2.0, 60)
-		_word.position.x = roundf(480.0 - CloseView.wide(_word.text, 32) / 2.0) - _open.position.x
-		_word.position.y = 242.0 - roundf(CloseView.face().get_ascent(32)) - 200.0
-		_word.modulate = Color(1.7, 1.5, 1.15, _left())
-		_back.queue_redraw()
-		_glow.queue_redraw()
-
-	func _draw_glow() -> void:
-		var u: float = minf(_t / 9.0, 1.0)
-		MenuFx.glow(_glow, FighterSelect.BANNER.get_center(), Vector2(200.0 + 700.0 * u, 110), MenuFx.EMBER, 0.55 * _left())
-		for side: float in [-1.0, 1.0]:
-			MenuFx.glow(_glow, Vector2(480.0 + side * (40.0 + _t * 26.0), 231), Vector2(90, 60), MenuFx.PALE, 0.6 * (1.0 - u))
