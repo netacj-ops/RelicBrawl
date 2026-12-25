@@ -2597,6 +2597,8 @@ func _draw() -> void:
 			continue
 		if f.state == S.HELD and not _carried(i, f).is_empty():  # overhead: his mark would hang in the air
 			continue
+		if f.state in [S.LEDGE_CLIMB, S.LEDGE_ROLL]:  # the sim brings his point up later than his drawing: his mark would hang under the edge
+			continue
 		var feet := _shown_pos(i)
 		if f.state == S.RESPAWN:
 			feet.y -= 0.0 if won else Hud.respawn_lift(f)
