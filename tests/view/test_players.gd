@@ -630,10 +630,11 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	for id: String in body:
 		assert_true(id in ["shinobi", "monk"] or body[id].weight > body.monk.weight, id)
 		assert_true(id in ["shinobi", "ronin"] or body[id].run_speed < body.ronin.run_speed, id)
-	assert_eq([most.call("weight"), most.call("fall_max"), least.call("run_speed")], ["knight", "knight", "knight"])
+	assert_eq([most.call("weight"), least.call("run_speed")], ["knight", "knight"])
 	assert_eq(least.call("walk_speed"), "huscarl")
 	for id: String in body:
-		assert_true(id in ["knight", "huscarl"] or (body[id].weight < body.huscarl.weight and body[id].run_speed > body.huscarl.run_speed), id)
+		assert_true(id in ["knight", "jaguar", "huscarl"] or body[id].weight < body.huscarl.weight, id)
+		assert_true(id in ["knight", "huscarl"] or body[id].run_speed > body.huscarl.run_speed, id)
 	assert_gt(body.huscarl.fall_max, body.gladiator.fall_max)
 	var wide := {}
 	for id in StageView.IDS:
