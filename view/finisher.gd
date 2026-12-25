@@ -11,7 +11,7 @@ extends Node2D
 
 const PATH := "res://art/fx/finish/"
 const HEAVY := {"huscarl": ["nspecial", "slam", "lift", "heave"], "chief": ["sspecial", "bounce"], "monk": ["sspecial"],
-	"knight": ["nspecial", "sspecial", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"]}  # specials: only what deals BIG or more
+	"knight": ["nspecial", "sspecial", "plunge", "dspecial"], "jaguar": ["dspecial", "dspecial_air", "slam_land"], "celtic_champion": ["nspecial", "pin", "pin_air"]}  # specials: only what deals BIG or more
 const TORN: PackedStringArray = ["shinobi/fsmash", "shinobi/usmash", "shinobi/dsmash",
 	"medjay/nair", "medjay/bair", "medjay/uair", "medjay/fist", "medjay/rain", "medjay/dspecial_air",
 	"jaguar/fsmash", "jaguar/usmash", "jaguar/dsmash"]  # the iron ball, sand and fire, the Jaguar's kick and claps; with fx_layers.json's "blunt": no edge

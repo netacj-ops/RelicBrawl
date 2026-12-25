@@ -2387,3 +2387,11 @@ Not AI art in that folder: `chips.png`, `chips_small.png`, `glints.png`, `ghost_
 His effects, `art/fx/jaguar/` (`on_0.png` to `on_4.png`, `slash.json`) and `art/fx/move/jag.png` (the `jag_*` entries of `fx.json`), are laid together from two sources:
 - **AI art**, drawn the same way and on the same day: the ghost viper of the whip and the snake punch (heads, skin, tail), the monkeys of the chain, the harpy eagle's head, the jaguar's paw, the spirit jaguar of the taunt, the swing of the club, the bursts of glass and earth and the waves of earth and air. The effect pictures were drawn from the game's own effect pictures of the Medjay. Script cut them, coloured them, made the spirits see-through, bent the viper along its moving curve and set the monkeys one behind the other as the chain.
 - **Not** AI art: the grains, clods, dust and glints are pixelfx's own frames or single grains cut out of them, in his colours (MIT, `art/fx/CREDITS_pixelfx.txt`); the glass slivers, the paths of the trails, the swirls round him, the falling grains and the fading are made by our own script, which draws every tick once and packs it. In the game nothing of this is computed, only shown.
+
+## The Highlander's fighting art and effects (2026-12-25)
+
+`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_12.png`, `celtic_champion.json`): his 751 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
+
+His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_6.png`, `slash.json`) and `art/fx/move/hl.png` (the `hl_*` entries of `fx.json`): the ghost bear, the wolf's head, the ancestor, the flames with faces, the wisps and the trails of the claymore are made of particles by our own script, which draws every tick once and packs it; bear, wolf and ancestor take their shapes from **AI art** drawn the same way. In the game nothing of this is computed, only shown.
+
+`art/ui/portraits/hud/celtic_champion_head.png` and `celtic_champion_sign.png` are cut by `tools/art/ui/hud_busts.py` from his portrait of 2026-12-21.

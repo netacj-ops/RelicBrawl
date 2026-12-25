@@ -396,7 +396,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(id in named, "%s is there once" % id)
 			named.append(id)
 	assert_eq(named.size(), 20)
-	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "shinobi", "jaguar", "medjay", "chief", "monk"] as Array[String], "the nine in the game")
+	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "celtic_champion", "shinobi", "jaguar", "medjay", "chief", "monk"] as Array[String], "the ten in the game")
 	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "hero_of_rome"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:

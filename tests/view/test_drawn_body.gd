@@ -15,7 +15,7 @@ const GAPS: Array = [["footstool_jump", "jump"], ["jump", "double_jump"]]
 
 
 func test_the_sim_and_the_picture_have_the_same_drawing() -> void:
-	for picks: Array in [["knight", "chief", "huscarl", "monk"], ["shinobi", "monk", "ronin", "knight"], ["medjay", "chief", "jaguar", "huscarl"]]:
+	for picks: Array in [["knight", "chief", "huscarl", "monk"], ["shinobi", "monk", "ronin", "celtic_champion"], ["medjay", "chief", "jaguar", "huscarl"]]:
 		var game: Node2D = load("res://view/main.tscn").instantiate()
 		add_child_autofree(game)
 		game.count = 4

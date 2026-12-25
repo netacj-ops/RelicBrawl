@@ -33,6 +33,7 @@ const STAR_POSES := {
 	"monk": [["tumble", [0, 1, 2, 3, 4]], ["thrown", [0]], ["hurt_spike", [0, 1, 2]], ["hurt_air", [3]], ["tumble", [4, 0, 1, 2, 3, 4]]],
 	"medjay": [["tumble", [0, 1, 2, 3]], ["hurt_air", [0, 1]], ["hurt_spike", [0, 1]], ["tumble", [2, 3]]],
 	"jaguar": [["tumble", [0, 1, 2, 3, 4, 5]], ["double_jump", [1, 2, 3, 4, 5, 6]], ["hurt_air", [0, 1]], ["tumble", [2, 3, 4]]],
+	"celtic_champion": [["tumble", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], ["double_jump", [1, 2, 3, 4, 5, 6]]],
 }
 ## What stands far off on each map's plate (art/stages/<id>/far.png), its top edge as [x, y] in art px: he goes behind it.
 ## Read off the plates by eye; a new plate needs new ones. None in view: he ends in the sky.

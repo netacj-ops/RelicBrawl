@@ -308,7 +308,7 @@ func test_the_win_screen_on_every_map() -> void:
 	for id in StageView.IDS:
 		assert_true(ResourceLoader.exists(CloseView.DIR + id + ".png"), id)
 		assert_true(ResultsScreen.LOOK.has(id), id)
-	for who: String in ["chief", "huscarl", "monk", "shinobi", "knight", "medjay", "jaguar"]:
+	for who: String in ["chief", "huscarl", "monk", "shinobi", "knight", "medjay", "jaguar", "celtic_champion"]:
 		var a: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/frames/%s/%s.json" % [who, who])).anims.victory
 		var key: String = who + "/victory"
 		assert_eq(ResultsScreen.pose_tick(a, key, 5), 5, "once through")

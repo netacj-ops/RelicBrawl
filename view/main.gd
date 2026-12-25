@@ -165,7 +165,7 @@ var stage_id: String = StageView.IDS[0]
 var picks := PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"])  # each player's fighter (view/fighter_select.gd)
 var _chosen := 0  # how many seats the fighter select has picked for: a CPU seat past them starts on Random
 var _told_code := false
-const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
+const OWN_FX := {"medjay": ["res://art/fx/medjay/light.png", "res://art/fx/move/mdj_0.png"], "jaguar": ["res://art/fx/move/jag.png"], "celtic_champion": ["res://art/fx/move/hl.png"]}  # large sheets of one fighter (his hits, his dust, the sun): read with his strips, let go with him
 var _ahead := {}  # path -> picture: a fighter's small pictures, read with his strips and held (_extras): few and small, kept
 var _stage_ahead := {}  # the same for the one stage the host has told (NetGame.room_stage): let go when he tells another
 var _stage_told := ""
@@ -2024,6 +2024,10 @@ func _anim(i: int, f: Fighter) -> Array:
 			return [throw, t * _len(i, throw) / maxi(w[1], 1), -face if f.grab_kind == 1 else face, false]
 		S.HELD:
 			var holder: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 and f.partner <= sim.fighters.size() else null
+			if holder != null and holder.state == S.SPECIAL and holder.state_frame >= 8 and holder._moves.names[holder.move] in ["pin", "pin_air"]:
+				var lies: String = KoShow.LIES.get(_who(i), "down_wait")  # on his back under the Highlander
+				if _has(i, lies):
+					return [lies, 0.0 if lies == "down_wait" else float(_len(i, lies) - 1), face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2249,6 +2253,7 @@ const ALTS := {
 	"shinobi": {"cloth": 3.2, "oxblood": ["e8261c", "ffc648"], "indigo": ["2058f4", "ffc648"], "olive": ["26b23e", "ffc648"], "white": ["e6f0fc", "ffc648"], "gold": ["f6b41c", "fff4d0"]},  # his suit, near black, and what is steel on it
 	"medjay": {"cloth": 1.7, "oxblood": ["d83028", "f4e6c8"], "indigo": ["2c58e0", "ffc648"], "olive": ["2ca058", "ffc648"], "white": ["f4ecdc", "3c70f4"], "gold": ["f4b028", "30909c"]},  # his kilt, and the red cloth hanging before it
 	"jaguar": {"cloth": 2.2, "oxblood": ["d83028", "ffd060"], "indigo": ["2c58e0", "ffd060"], "olive": ["9040e0", "ffd060"], "white": ["f4ecdc", "ff5a40"], "gold": ["f4b028", "ff5a40"]},  # his belt, its cloth and his green feathers: green as drawn, so violet for the third; and his blue feathers
+	"celtic_champion": {"cloth": 2.0, "oxblood": ["d83a34"], "indigo": ["4666e0"], "olive": ["eab030"]},  # his cloak, green as drawn: gold for the third
 }
 
 

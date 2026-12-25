@@ -11,7 +11,7 @@ const GAP := 5  # hitfit.py's GAP
 ## The Medjay's and the Jaguar's ledge attacks are drawn from the stage's corner, not from their feet. The Jaguar's slam sends its
 ## wave along the floor to both sides of him.
 const ALLOWED: PackedStringArray = ["knight crash 0", "shinobi nspecial 0", "shinobi nspecial_air 0", "medjay ledge_attack 0",
-	"jaguar ledge_attack 0", "jaguar slam_land 1"]
+	"jaguar ledge_attack 0", "jaguar slam_land 1", "celtic_champion ledge_attack 0"]
 
 ## The second gate: nor may an area's rim reach farther than RIM art px (9 px of the game) past everything drawn. Not yet for the
 ## Ronin and the Gladiator, nor for the Shinobi, whose moves are being changed.
