@@ -138,6 +138,7 @@ var _warm := PackedFloat32Array()  # how near a hand's light is to each face, 0 
 var _hue: Array[Color] = []  # and its colour
 var _dip := PackedFloat32Array()  # px a face gives way under a chip, and how fast
 var _dip_by := PackedFloat32Array()
+var _ready_burst := -999  # when the ribbon snapped tight
 var _holders := Control.new()  # HOLDERS, behind the faces
 var _cloth := Control.new()  # what shines on them: the light behind a face, the gold thread under it
 var _swing := Vector2.ZERO  # px each side's banner leans at its foot: a chip that lands sets it going
@@ -247,6 +248,8 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_title)
 	_ribbon.snapped.connect(func() -> void:
 		_scene.hearth.hush = 6
+		_scene.hearth.whoosh()
+		_ready_burst = _t
 		Sfx.ui("ready", -4.0)
 		_bursts.add("snap", Vector2(948, BANNER.get_center().y - 3.0), MenuFx.PALE))
 	add_child(_ribbon)
@@ -1077,7 +1080,7 @@ func _show() -> void:
 		_clips[p].size = StageView.SCREEN
 		if _previews[p] != null:
 			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
-			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0.0 if sits else -20.0 * _size())  # who has no seated picture stands behind the log
+			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0.0 if sits else -26.0 * _size())  # who has no seated picture stands behind the log
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
@@ -1256,13 +1259,17 @@ func _draw_holders() -> void:
 		var t: Texture2D = _tex[HOLDERS[k]]
 		var size := Vector2(t.get_size())
 		var wind := _wind(k)
-		var steps := absf(wind)
-		for shadow: bool in [true, false]:
-			var at := SelectScene.place(HOLDERS[k]) + (Vector2(5, 9) if shadow else Vector2.ZERO)
-			for j in int(steps) + 1:  # its rows go aside by whole dots: none at the pole, all of them at the foot
-				var top: float = roundf(maxf(j - 0.5, 0.0) / maxf(steps, 1.0) * size.y)
-				var low: float = size.y if j == int(steps) else roundf((j + 0.5) / steps * size.y)
-				_holders.draw_texture_rect_region(t, Rect2(at + Vector2(j * signf(wind), top), Vector2(size.x, low - top)), Rect2(0, top, size.x, low - top), Color(0, 0.02, 0.03, 0.42) if shadow else Color.WHITE)
+		var at := SelectScene.place(HOLDERS[k])
+		var dark := Color(0, 0.02, 0.03, 0.42)  # its shadow, where it shows: under the foot and at the side
+		_holders.draw_texture_rect_region(t, Rect2(at + Vector2(5 + wind, size.y - 31), Vector2(size.x, 40)), Rect2(0, size.y - 40, size.x, 40), dark)
+		_holders.draw_texture_rect_region(t, Rect2(at + Vector2(size.x - 19 + roundf(wind / 2.0), 9), Vector2(24, size.y - 40)), Rect2(size.x - 24, 0, 24, size.y - 40), dark)
+		const ROWS := 11
+		var high: float = size.y / ROWS
+		var fire: float = _scene.hearth.fire()
+		for j in ROWS:  # its rows go aside by whole dots, none at the pole, most at the foot; the fire's light flickers up it
+			var part := Rect2(0, roundf(j * high), size.x, roundf((j + 1) * high) - roundf(j * high))
+			var warm: float = 0.42 * fire * pow((j + 1.0) / ROWS, 2.0)
+			_holders.draw_texture_rect_region(t, Rect2(at + Vector2(roundf(wind * (j + 0.5) / ROWS), part.position.y), part.size), part, Color(0.96 + warm, 0.96 + 0.55 * warm, 0.98 + 0.15 * warm))
 	if _tex.has("hold_ropes"):
 		_holders.draw_texture(_tex.hold_ropes, SelectScene.place("hold_ropes"))
 
@@ -1277,6 +1284,7 @@ func _draw_cloth() -> void:
 			var line := PackedVector2Array()
 			for v: Array in SelectScene.thread(n):  # it hangs with the cloth
 				line.append(Vector2(v[0] + _lean(n, v[1]), v[1]))
+			line.resize(ceili(line.size() * clampf(on * 1.3, 0.0, 1.0)))  # the light runs along it
 			if line.size() > 1:
 				for way: Array in [[Vector2(0, 1), Color("a4682a")], [Vector2.ZERO, Color("f0c05c")]]:
 					_cloth.draw_polyline(Transform2D(0.0, way[0]) * line, Color(way[1], on), 1.0)
@@ -1308,12 +1316,21 @@ func _draw_near() -> void:
 		var k: float = _size()
 		much *= _scene.here[p]
 		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
-		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.10 * _lit[p] + 0.12 * bloom)
+		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.02 * _lit[p] + 0.14 * bloom)
 		var age: int = _t - _swapped[p]
 		if age < 8 and not Transition.reduced:
 			for q in 6:  # a few sparks as another man sits down
 				var fly := Vector2(((q * 37) % 70 - 35) * k - _side(p) * 14.0, -20.0 - (q * 29) % 90 * k) + Vector2(_side(p) * 2.0, -2.2) * age
 				MenuFx.speck(_scene.near, _feet(p) + fly.round(), Color(MenuFx.PALE, 1.0 - age / 8.0))
+	var rise: float = (_t - _ready_burst) / 100.0
+	if rise < 1.0 and not Transition.reduced:  # everybody ready: embers go up across the whole picture, behind the ribbon
+		for k in 48:
+			var u: float = clampf(rise * 1.5 - (k % 8) / 16.0, 0.0, 1.0)
+			var at := Vector2(480.0 + ((k * 97) % 960 - 480.0) * (0.35 + 0.65 * u) + 9.0 * sin(u * 9.0 + k), 470.0 - (300.0 + (k * 31) % 200) * u)
+			if k % 3 == 0:
+				MenuFx.speck(_scene.near, at, Color(MenuFx.PALE, sin(PI * u)))
+			else:
+				_scene.near.draw_rect(Rect2(at.round(), Vector2.ONE), Color(MenuFx.EMBER, sin(PI * u)))
 	if _ready_at >= 0:
 		MenuFx.glow(_scene.near, BANNER.get_center(), Vector2(620, 110), SelectScene.FIRE, 0.22 * clampf((_t - _ready_at) / 14.0, 0.0, 1.0))
 

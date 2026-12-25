@@ -51,6 +51,7 @@ const MIST_W := 1280.0
 const SWAY := """shader_type canvas_item;
 uniform vec4 spots[4];
 uniform vec2 moves[4];
+uniform int many = 4;
 varying vec2 at;
 varying vec4 ink;
 void vertex() { at = VERTEX; ink = COLOR; }
@@ -59,7 +60,7 @@ void fragment() {
 	vec2 uv = UV * size;
 	vec2 fw = fwidth(uv);
 	vec2 off = vec2(0.0);
-	for (int k = 0; k < 4; k++) {
+	for (int k = 0; k < many; k++) {
 		off += moves[k] * smoothstep(1.0, 0.25, length((at - spots[k].xy) / max(spots[k].zw, vec2(1.0))));
 	}
 	uv -= floor(off + 0.5);
@@ -142,6 +143,7 @@ func _init(pictures: Dictionary) -> void:
 	tex = pictures
 	hearth = CampFire.new(tex.camp_pit)
 	hearth.position = HEARTH
+	hearth.ground.position = HEARTH
 	for n: Node2D in [_back, _mid, fog]:
 		var sway := ShaderMaterial.new()
 		sway.shader = Transition.shader(SWAY)
@@ -173,7 +175,7 @@ func _init(pictures: Dictionary) -> void:
 		air.append(MenuFx.Drift.new(depth))
 	air[1].room = Rect2(0, 200, 960, 330)
 	air[2].room = Rect2(0, 236, 960, 300)  # never over the faces
-	for n: CanvasItem in [_back, _fires, _mid, air[0], _glow, behind, _logs, air[1]]:
+	for n: CanvasItem in [_back, _fires, _mid, air[0], _glow, hearth.ground, behind, _logs, air[1]]:
 		add_child(n)
 
 
@@ -222,6 +224,7 @@ func _sway() -> void:
 		spots[s[0]].append(Vector4(s[1].x, s[1].y, s[2].x, s[2].y))
 		moves[s[0]].append(Vector2(s[3]) * much)
 	for name: String in nodes:
+		((nodes[name] as Node2D).material as ShaderMaterial).set_shader_parameter("many", spots[name].size())
 		while spots[name].size() < 4:  # the shader's
 			spots[name].append(Vector4(-999, -999, 1, 1))
 			moves[name].append(Vector2.ZERO)
@@ -252,6 +255,9 @@ func _lay(on: Node2D, name: String, far: float, much: float) -> void:
 
 func _draw_back() -> void:
 	_lay(_back, "camp_far", 4.0, 0.25)
+	for k in 3:  # thin clouds pass before the moon, and are gone before the crowns
+		var u: float = fposmod((0.0 if _calm else _t * 0.00055) + k / 3.0, 1.0)
+		MenuFx.glow(_back, Vector2(roundf(lerpf(400.0, 580.0, u)), 34.0 + 22.0 * k), Vector2(150, 26), Color("24344c"), 0.55 * sin(PI * u))
 	_bank(_back, MIST[0])
 	_lay(_back, "camp_ground", 0.0, 0.9)
 	_bank(_back, MIST[1])
@@ -309,6 +315,10 @@ func _draw_glow() -> void:
 			_glow.draw_polygon([top, top + out * side * 0.5, foot + out * side, foot], [ink, Color(ink, 0.0), Color(ink, 0.0), Color(ink, 0.0)])
 	if _calm or DrawSize.low:
 		return
+	for k in 10:  # dust in the moonlight
+		var b: Array = BEAMS[k % 3]
+		var u: float = fposmod(_t * 0.0011 + k * 0.37, 1.0)
+		MenuFx.speck(_glow, Vector2(float(b[0]) + float(b[2]) * u + 14.0 + (k * 29) % 40 + 6.0 * sin(_t * 0.013 + k), 60.0 + 260.0 * u), Color(0.6, 0.82, 0.84, 0.26 * sin(PI * u)))
 	for k in 7:  # fireflies, far back
 		var at := Vector2(fposmod(k * 397.0, 960.0) + 34.0 * sin(_t * 0.006 + k * 2.0), 262.0 + (k * 53) % 80 + 12.0 * sin(_t * 0.011 + k))
 		var a: float = pow(maxf(sin(_t * 0.018 + k * 1.9), 0.0), 3.0)
@@ -329,6 +339,10 @@ func _draw_grass() -> void:
 		grass.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-lean / t.get_height(), 1.0), Vector2(float(g[1]) + _follow(-4.0), g[2])))
 		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5))
 	grass.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var pass_by: float = (_t % 760) / 210.0  # now and then an ember goes by close to the eye, soft and dark
+	if pass_by < 1.0 and not _calm:
+		var way: float = 1.0 if (_t / 760) % 2 == 0 else -1.0
+		MenuFx.glow(grass, Vector2(MIDDLE + way * (420.0 - 560.0 * pass_by), 500.0 - 150.0 * pass_by + 16.0 * sin(pass_by * 7.0)).round(), Vector2(17, 17), Color("b4481c"), 0.5 * sin(PI * pass_by))
 
 
 func _draw_fog() -> void:
