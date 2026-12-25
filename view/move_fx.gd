@@ -91,7 +91,7 @@ func follow(fighters: Array) -> void:
 		var doing := _state(f)
 		var before: Array = _was[i] if _was[i] != null else ["", 0]
 		if doing == "landing" and f.land_lag > Fighter.HEAVY_LANDING_FRAMES:  # an air attack's own landing: "dair_land"
-			var own: String = before[0] if before[0].ends_with("air_land") else before[0] + "_land"
+			var own: String = before[0] if before[0].ends_with("air_land") or before[0] == "helpless_land" else before[0] + "_land"
 			doing = own if rules.has("%s/%s" % [_fx._kind(i), own]) else doing
 		if before.size() > 2 and f.state == Fighter.State.AIR and f.jumps_left < before[2] and f.vy < 0:
 			_mark(i, f, "double_jump")
