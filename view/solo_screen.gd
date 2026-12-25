@@ -91,8 +91,8 @@ class TrialList extends Menu.ListScreen:
 		draw_word(r, t["words"], 22, Tempest.PLAQUE_INK if on or cleared else Tempest.CREAM, 200.0, 560.0)
 		if cleared:
 			for ink: Array in [[1.5, UNDER], [0.0, Tempest.PLAQUE_INK]]:  # a tick in the small letters' dots
-				for k in 8:
-					var at := Vector2(592.0 + 1.5 * k, roundf(r.get_center().y) + 1.5 * (k if k < 3 else 4 - k))
+				for i in 8:
+					var at := Vector2(592.0 + 1.5 * i, roundf(r.get_center().y) + 1.5 * (i if i < 3 else 4 - i))
 					_canvas.draw_rect(Rect2(at, Vector2(1.5, 4.5)).grow(ink[0]), ink[1])
 
 
