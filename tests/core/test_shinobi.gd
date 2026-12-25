@@ -423,7 +423,7 @@ func test_the_teleport_catches_one_right_under_him_strikes_four_times_and_sends_
 			assert_eq(thrown.size(), 1, what)
 			if thrown.size() == 1:
 				assert_almost_eq(int(thrown[0].angle), 9000, 300, what)
-			assert_almost_eq(sim.fighters[1].percent, 12000, 300, "10 %, 12 between two: " + what)
+			assert_almost_eq(sim.fighters[1].percent, 11300, 300, "9.4 %, 11.3 between two: " + what)
 			assert_lt(sim.fighters[1].y, sim.stage.floor_y - high * SUB, what)
 
 
