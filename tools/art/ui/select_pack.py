@@ -59,6 +59,28 @@ def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, a little
     save(o, "ribbon")
 
 
+def stump():  # a stand-in for the painted one: bark in furrows, its cut face with rings; the fire is on its right
+    W, H = 48, 32; o = np.zeros((H, W, 4)); y, x = np.mgrid[0:H, 0:W].astype(float); u = (x - 23.5) / 19
+    foot = 27 + 3 * np.sqrt(np.clip(1 - u * u, 0, 1)); body = (abs(u) < 1 + 0.12 * np.clip((y - 22) / 8, 0, 1)) & (y > 8) & (y < foot)
+    furrow = np.sin(x * 1.25 + 0.7 * np.sin(y * 0.4)) + 0.7 * np.sin(x * 2.9 + 1)
+    v = 0.5 + 0.55 * np.clip(u, -1, 1) + 0.16 * furrow - 0.012 * (y - 10); o[body, :3] = (np.array([92, 52, 38.0]) * np.clip(v, 0.22, 1.5)[..., None])[body]; o[body, 3] = 255
+    r = np.hypot((x - 23.5) / 18.6, (y - 8.5) / 6.6); top = r < 1
+    ring = np.where(r > 0.86, 0.55, 1 + 0.16 * np.sin(r * 24 + 0.6 * np.sin(x))); ring[(abs(x - 23.5 - (y - 8.5) * 1.6) < 0.8) & (r < 0.8)] *= 0.6
+    o[top, :3] = (np.array([150, 98, 66.0]) * (ring * (0.72 + 0.32 * u))[..., None])[top]; o[top, 3] = 255; save(np.dstack([np.floor(o[..., :3] / 9) * 9, o[..., 3]]), "stump")
+
+
+def logs():  # a stand-in too: stones in a ring, charred logs across it, coals between
+    im = Image.new("RGBA", (80, 30)); d = ImageDraw.Draw(im); d.ellipse((12, 12, 67, 26), fill=(34, 16, 16, 255))
+    stone = lambda cx, cy, w, k: (d.ellipse((cx - w, cy - 4, cx + w, cy + 4), fill=(20, 13, 16, 255)), d.ellipse((cx - w + 1, cy - 4, cx + w - 1, cy + 2), fill=(int(74 * k), int(50 * k), int(46 * k), 255)), d.line((cx - w + 3, cy - 3, cx + w - 4, cy - 3), fill=(int(126 * k), int(78 * k), int(56 * k), 255)))
+    for i in range(7): stone(16 + i * 8, 12 + (i % 2), 4, 0.8)
+    for i in range(30): px, py = 24 + rng.integers(0, 32), 17 + rng.integers(0, 6); d.point((px, py), fill=[(250, 150, 50, 255), (214, 74, 26, 255), (140, 34, 22, 255)][i % 3])
+    for a, b in [((17, 21), (56, 12)), ((63, 21), (25, 12)), ((29, 24), (50, 9))]:
+        d.line((*a, *b), fill=(22, 12, 14, 255), width=7); d.line((*a, *b), fill=(64, 34, 28, 255), width=5); d.line((a[0], a[1] - 2, b[0], b[1] - 2), fill=(122, 66, 40, 255), width=1)
+        d.ellipse((a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3), fill=(110, 66, 44, 255), outline=(26, 14, 14, 255))
+    for i in range(8): stone(11 + i * 8 + i // 4 * 2, 25 - abs(i - 3.5) // 2.5 * 2, 5, 1.0)
+    save(np.asarray(im, float), "logs")
+
+
 def light():  # white, its shape in the alpha: a soft disc and a thin ring, half a level of noise against bands
     y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 62.0
     disc = np.clip(1 - r, 0, 1) ** 2 * (1 + 0.6 * np.clip(1 - r, 0, 1)) / 1.6
@@ -107,4 +129,4 @@ def drawn(folder):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-faces(sys.argv[1]); drawn(sys.argv[1]); banner(); ribbon(); light()
+faces(sys.argv[1]); drawn(sys.argv[1]); banner(); ribbon(); stump(); logs(); light()
