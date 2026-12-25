@@ -10,9 +10,9 @@ signal back
 const ROWS := {"Calm": "fight_start", "Close": "close", "Last stock": "last_stock"}  # what a row is called here -> the table's
 const COLUMNS := 2  # the effects' names side by side: three run off the 960 px screen
 const NAME_WIDTH := 200  # every piece's name: the rows' buttons line up, so Right goes on to the effects
-const HEIGHT := 306  # both lists scroll under it
+const HEIGHT := 284  # both lists scroll under it
 const KEYS_HINT := "Arrows: pick      Enter: play      Esc: stop and back"
-const PAD_HINT := "D-pad or stick: pick      Right button: play      Bottom button: stop and back"
+const PAD_HINT := "D-pad: pick      Right button: play      Bottom button: stop and back"
 
 var sound := Sfx.new()  # its own voices, on the SFX bus as the fight's
 var playing := ""  # "piece/row" of the music held, or "" (tests)
@@ -36,6 +36,7 @@ func _init() -> void:
 		line.add_theme_constant_override("separation", 24)
 		var title := CloseView.Small.new(id.capitalize(), Tempest.CREAM, Vector2.ZERO)
 		title.custom_minimum_size = Vector2(NAME_WIDTH, 16)
+		title.add_theme_font_size_override("font_size", 8)  # its hidden words' height
 		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(title)
 		for row: String in ROWS:

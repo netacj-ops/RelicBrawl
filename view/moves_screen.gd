@@ -118,11 +118,11 @@ func draw_head(p: int) -> void:
 	var last: int = (pages[p + 1] if p + 1 < pages.size() else lines.size()) - 1
 	var more: String = facts_of(_rows[chosen].facts)[2]
 	if more != "":
-		draw_text(LABEL_X, minf(rect_of(last).end.y + 16.0, 432.0), more, Tempest.PLAQUE_INK, 600.0)
+		draw_text(LABEL_X, minf(rect_of(last).end.y + 16.0, 426.0), more, Tempest.PLAQUE_INK, 600.0)
 	var at: float = LABEL_X
 	for action: String in ["attack", "smash", "special", "grab"]:
-		at = _draw_keys(at, 474.0, action, 1)
-		at = _pixels(at + 2.0, 474.0, Bindings.action_name(action), QUIET) + 16.0
+		at = _draw_keys(at, 464.0, action, 1)
+		at = _pixels(at + 2.0, 464.0, Bindings.action_name(action), QUIET) + 16.0
 
 
 ## The rules, what the buttons do, or the tips: a gold word, the button's sign and few words a row.

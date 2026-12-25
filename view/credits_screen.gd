@@ -51,7 +51,8 @@ func _init() -> void:
 	words.material = soft
 	words.text = plain(FileAccess.get_file_as_string(PATH)).trim_prefix("Credits\n\n")  # the title says it
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.custom_minimum_size = Vector2(ROOM.size.x, 0)
+	words.custom_minimum_size = Vector2(ROOM.size.x - 88.0, 0)  # clear of the fire
+	words.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	words.add_theme_font_override("font", Tempest.crisp())
 	words.add_theme_font_size_override("font_size", 18)
 	words.add_theme_color_override("font_color", Tempest.CREAM)

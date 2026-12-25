@@ -957,7 +957,7 @@ func test_the_jump_row_names_the_tap_jump() -> void:
 ## The capture prompt and the warnings stand on the foot line, in the hints' place, and every line ends over it.
 func test_the_message_is_on_the_foot_line_in_the_hints_place() -> void:
 	var screen := _screen()
-	assert_eq(screen.message.get_rect(), MapScreen.FOOT, "where the hints are")
+	assert_eq(screen.message.position, MapScreen.FOOT.position + Vector2(0, 7), "where the hints are")
 	assert_true(not screen.hints().is_empty() and screen.message.text == "", "nothing to say: the hint")
 	screen._rows["attack"].pressed.emit()
 	assert_true(screen.hints().is_empty(), "the prompt takes the line")

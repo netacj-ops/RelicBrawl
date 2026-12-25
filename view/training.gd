@@ -341,11 +341,13 @@ static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 			reset(panel.get_parent()))
 		for part: Control in [panel._canvas, panel._words, panel._warm]:  # the page has its place; its words would shine through
 			part.hide()
+		(panel._shade.material as ShaderMaterial).set_shader_parameter("hero", Vector3.ZERO)  # no light under the values
 		panel.set_process_input(false)  # or it hears the same presses as the page: every row would step twice
 		page.tree_exited.connect(func() -> void:
 			panel.set_process_input(true)
 			for part: Control in [panel._canvas, panel._words, panel._warm]:
 				part.show()
+			panel._canvas.queue_redraw()
 			if is_instance_valid(open) and open.is_inside_tree():
 				open.grab_focus())
 		panel.add_child(page))  # the panel's child: its keys come here first, and it goes when the panel does
@@ -458,7 +460,7 @@ class Overlay extends Node2D:
 				top += 15 + hud.overlay.size() * 13 + 8
 			_text(Vector2(Hud.VIEW.x - 12 - FONT.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, top + 36), s, 14,
 				Tempest.GOLD if Training.combo > 1 else Tempest.CREAM)
-		if Training.inputs_on:
+		if Training.inputs_on and get_parent().get("pause") == null:  # they stand where the pause has its lines
 			for k in Training.seen.size():
 				var row: Array = Training.seen[k]
 				var at := Vector2(20, 150 + k * 16)

@@ -527,7 +527,7 @@ class Letters extends CanvasLayer:
 	signal back
 
 	const CHARS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	const HINT := "D-pad or stick: choose      Right button: type      Left button: erase      Start: done      Bottom button: back"
+	const HINT := "D-pad: choose      Right button: type      Left button: erase      Start: done      Bottom button: back"
 	const CELL := Vector2(70, 48)
 
 	var _edit: LineEdit
@@ -774,10 +774,10 @@ class HintBar extends Label:
 		visible = HINT_BAR
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		position = MapScreen.FOOT.position
-		size = MapScreen.FOOT.size  # it clips to it
+		size = MapScreen.FOOT.size
 		for ink: String in ["font_color", "font_shadow_color", "font_outline_color"]:  # the words are its own drawing
 			add_theme_color_override(ink, Color.TRANSPARENT)
-		clip_text = true
+		text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR  # never wider than that; clip_text would cut the signs' tops
 		set_texts(on_keys, on_pad_text)
 
 	## Right-aligned, a hint's button bright. Those without room are left out, the first ones first.

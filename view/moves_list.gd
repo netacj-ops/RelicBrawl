@@ -141,7 +141,10 @@ static func bound(p: int, action: String) -> String:
 	var pad: bool = InputReader.has_pad(p)
 	if not pad and p >= Bindings.KEYBOARDS:
 		return ""
-	var binds: Dictionary = Bindings.device(p, "pad" if pad else "keys").binds
+	var dev: Dictionary = Bindings.device(p, "pad" if pad else "keys")
+	var binds: Dictionary = dev.binds
+	if action == "jump" and binds.jump.is_empty() and dev.tap_jump and not pad:
+		action = "up"  # up jumps
 	if action == "move":
 		return "left stick" if pad else Bindings.codes_name(binds.left + binds.right, " ")
 	return Bindings.codes_name(binds.get(action, []), " / ", InputReader.seats[p] if pad else -1)

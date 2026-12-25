@@ -179,7 +179,8 @@ static func add_sound(box: Container, changed: Callable, wide := 160) -> Array[H
 	for bus in BUSES:
 		var row := HBoxContainer.new()
 		var label := CloseView.Small.new("Music" if bus == "Music" else "Effects", CloseView.QUIET, Vector2.ZERO)
-		label.custom_minimum_size = Vector2(74, 16)
+		label.custom_minimum_size = Vector2(86, 16)
+		label.add_theme_font_size_override("font_size", 8)  # its hidden words' height
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # level with its track (menus-music review #9)
 		row.add_child(label)
 		var s := HSlider.new()
