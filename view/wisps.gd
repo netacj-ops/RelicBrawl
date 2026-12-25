@@ -15,6 +15,9 @@ const EASE := 0.03  # how much that share changes in a tick
 const LAG := 0.22  # the last of its life a mote has stayed this much of his way behind
 const JUMP := 160.0  # view px in a tick: he was put somewhere else, the motes stay
 const GAP := 30  # ticks he was not drawn
+const BLADE := Vector2(-40, 26)  # view px from his ground point: the point and the guard of the claymore in his counter's guard
+const BLADE_Y := -68.0
+const GLINT := 9  # ticks
 const QUIET: Array = [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL, Fighter.State.THROW, Fighter.State.GRAB,
 	Fighter.State.GRAB_HOLD, Fighter.State.GRAB_PUMMEL, Fighter.State.TAUNT]
 
@@ -28,6 +31,9 @@ var _share := 0.0  # 0 to 1: how much of the stream flows now
 var _due := 0.0
 var _at := Vector2.INF
 var _frame := -1 - GAP
+var _guard := -1  # ticks his counter has been open; -1: it is not
+var _face := 1
+var _here := Vector2.ZERO
 
 
 func _init(of: FramePlayer) -> void:
@@ -78,6 +84,9 @@ func _go(drawn: FramePlayer, f: Fighter, frame: int) -> void:
 	for k in clampi(frame - _frame, 0, 4):  # paused or waiting online: none; a rollback's step back: none until the frame is new
 		_step(drawn.position, f, frame)
 	_frame = maxi(frame, _frame)
+	_guard = f.state_frame - f._now().counter.x if f.countering() else -1
+	_face = f.facing
+	_here = drawn.position
 	queue_redraw()
 	_back.queue_redraw()
 
@@ -120,11 +129,20 @@ func _draw() -> void:
 
 func _draw_on(canvas: Node2D, behind: bool) -> void:
 	var light := Color(1.0, 1.0, 1.0, 0.5 + 0.5 * _share)
+	if _guard >= 0 and not behind:  # the claymore he holds across: it shimmers as long as it stops a blow, and one glint runs along it at first
+		for n in 7:
+			_mote(canvas, _here + Vector2(lerpf(BLADE.x, BLADE.y, (n + 0.5) / 7.0) * _face, BLADE_Y), 4 + n % 3, 2.5 + 2.5 * sin(_guard * 0.28 + n * 2.4), Color.WHITE)
+		if _guard < GLINT:
+			_mote(canvas, _here + Vector2(lerpf(BLADE.y, BLADE.x, float(_guard) / (GLINT - 1)) * _face, BLADE_Y), 3, STEPS, Color.WHITE)
 	for m in _motes:
 		if m.front == behind:
 			continue
 		var glow: float = pow(sin(PI * pow(float(m.age) / m.life, 0.8)), 1.4) * (0.9 + 0.1 * sin(m.age * 0.21 + m.seed * TAU))
-		var step := roundi(glow * STEPS) - 1
-		if step >= 0:
-			canvas.draw_texture_rect_region(_tex, Rect2(m.at - Vector2.ONE * CELL * ZOOM / 2.0, Vector2.ONE * CELL * ZOOM),
-					Rect2(step * CELL, int(m.kind) * CELL, CELL, CELL), light)
+		_mote(canvas, m.at, int(m.kind), glow * STEPS, light)
+
+
+func _mote(canvas: Node2D, at: Vector2, kind: int, glow: float, light: Color) -> void:
+	var step := roundi(glow) - 1
+	if step >= 0:
+		canvas.draw_texture_rect_region(_tex, Rect2(at - Vector2.ONE * CELL * ZOOM / 2.0, Vector2.ONE * CELL * ZOOM),
+				Rect2(step * CELL, kind * CELL, CELL, CELL), light)
