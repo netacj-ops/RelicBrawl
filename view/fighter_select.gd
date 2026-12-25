@@ -49,8 +49,6 @@ const TILE := 64.0
 const RANDOM_SLOT := 2 * COLS  # the medallion at the roster's right
 const WALL := Rect2(GRID_AT.x - 12, 28, (COLS + 1) * 82 + 24, 188)  # where a free chip may go
 const MOST := 8  # the seats this screen can lay out; how many the game holds is view/main.gd's MAX_PLAYERS (room)
-const SEAT_W: Array[float] = [250.0, 250.0, 192.0, 192.0, 128.0, 128.0, 96.0, 96.0]  # a seat's share of the ground, by how many there are
-const HEARTH_W := 72.0  # half the fire's own room
 const SEAT_Y := 252.0
 const SEAT_H := 244.0
 const FEET_Y := SelectScene.GROUND  # where the fighters stand
@@ -1119,7 +1117,7 @@ func _size() -> float:
 
 
 func _seat_w() -> float:
-	return SEAT_W[clampi(_cpu.size(), 1, MOST) - 1]
+	return SelectScene.SEAT_W[clampi(_cpu.size(), 1, MOST) - 1]
 
 
 ## Which side of the fire seat p is on: -1 left, 1 right. They take turns, so nobody ever has to cross it.
@@ -1129,7 +1127,7 @@ func _side(p: int) -> float:
 
 ## Where seat p's fighter belongs: the first two by the fire, each later one outside them.
 func _spot(p: int) -> float:
-	return 480.0 + _side(p) * (HEARTH_W + (p / 2 + 0.5) * _seat_w())
+	return 480.0 + _side(p) * (SelectScene.HEARTH_W + (p / 2 + 0.5) * _seat_w())
 
 
 ## Seat p's share of the ground.

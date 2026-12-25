@@ -13,19 +13,26 @@ const PARTS := ["wood_sky", "wood_far", "wood_mid", "wood_ground", "wood_tops", 
 const LATER := ["wood_near", "camp_dice", "camp_pot", "camp_sleeper", "camp_standard", "camp_mail", "camp_wood", "camp_horse"]  # not drawn yet
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
-const GROUND := 446.0  # where the outermost sit; the inner ones a little farther back (ground)
-const HEARTH := Vector2(480, 512)  # the pit's foot, nearer to us than anybody
 const MOST := 8  # FighterSelect.MOST
+## THE LAYOUT: every place of the camp, all here, for the picture behind it: change these with it and nothing else.
+const GROUND := 446.0  # where the outermost sit; the inner ones a little farther back (ground)
+const ARC := 16.0  # so much farther back sit those by the fire
+const HEARTH := Vector2(480, 512)  # the pit's foot, nearer to us than anybody
+const HEARTH_W := 72.0  # half the fire's own room
+const SEAT_W: Array[float] = [250.0, 250.0, 192.0, 192.0, 128.0, 128.0, 96.0, 96.0]  # a seat's share of the ground, by how many there are
+const LOG := Vector2(256, 48)  # room for two
+const PIT := Vector2(160, 92)  # the pit's size
+const COALS := 30.0  # the flames' foot over the pit's
+const FAR_FIRES := [[401, 338, 0.35], [555, 346, 0.4], [220, 414, 0.8], [772, 428, 0.8]]  # the camp's others: x, y, size
+
 ## The woods, 1000 x 562 px each. [picture, how far it follows the hand, how much of the fire's light reaches it]
 const LAYERS := [["wood_sky", 2.0, 0.0], ["wood_far", 4.0, 0.45], ["wood_mid", 9.0, 0.8], ["wood_ground", 9.0, 1.0]]
 const WOODS := Rect2(-20, -11, 1000, 562)
 const NIGHT := Color(0.52, 0.64, 0.68)
 const LIT := Color(1.24, 1.08, 0.9)
 const MOON := Color(0.44, 0.72, 0.74)  # what the mist takes
-const FAR_FIRES := [[401, 338, 0.35], [555, 346, 0.4], [220, 414, 0.8], [772, 428, 0.8]]  # the camp's others: x, y, size
 const CAMP := {"camp_standard": [70, 392, 26], "camp_dice": [196, 404, 34], "camp_pot": [330, 396, 22], "camp_horse": [640, 392, 40], "camp_sleeper": [748, 408, 60], "camp_mail": [838, 398, 24], "camp_wood": [918, 392, 30]}  # their foot, and ticks a drawing
 const CAMP_CELLS := 4
-const LOG := Vector2(256, 48)  # room for two
 ## [picture, its height, its row, px a tick, how far it follows the hand, its alpha]: far to near
 const MIST := [["mist_1", 128, 216, 0.10, 6.0, 0.30], ["mist_2", 144, 290, -0.16, 11.0, 0.22]]
 const NEAR_MIST := ["mist_3", 120, 398, 0.27, 20.0, 0.12]
@@ -123,7 +130,7 @@ func cell(on: CanvasItem, name: String, k: int, foot: Vector2, high: float, ink 
 
 ## The ground's height at x: a half circle, those by the fire farther back.
 static func ground(x: float) -> float:
-	return GROUND - roundf(16.0 * clampf(1.0 - absf(x - HEARTH.x) / 360.0, 0.0, 1.0))
+	return GROUND - roundf(ARC * clampf(1.0 - absf(x - HEARTH.x) / 360.0, 0.0, 1.0))
 
 
 func tick() -> void:

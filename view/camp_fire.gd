@@ -9,8 +9,6 @@ extends Node2D
 ## Reduced motion: a still flame of the right height. A slow PC: no smoke, no shimmer, fewer sparks.
 
 const ROOM := Vector2(176, 264)  # the flames', px: two to a dot
-const PIT := Vector2(160, 92)
-const COALS := 30.0  # the flames' foot over the pit's
 const STONES := 0.36  # the pit's lower part, before the flames
 const DUCK := 6  # ticks the flames draw in before they shoot up
 const TONGUES: Texture2D = preload("res://art/fx/kn_fire_1.png")  # the Knight's small fire: a tongue tears off now and then
@@ -126,7 +124,7 @@ func tick() -> void:
 	if _shimmer != null:
 		var hot: float = clampf((fire() - 0.45) * 1.6, 0.0, 1.0)
 		_shimmer.visible = hot > 0.0
-		_shimmer.position = Vector2(-75, -COALS - _high() - 90.0)
+		_shimmer.position = Vector2(-75, -SelectScene.COALS - _high() - 90.0)
 		(_shimmer.material as ShaderMaterial).set_shader_parameter("much", hot)
 		(_shimmer.material as ShaderMaterial).set_shader_parameter("t", fmod(_t / 60.0, 600.0))
 
@@ -143,17 +141,18 @@ func _draw_ground() -> void:
 	var age: float = (_t - _whooshed - DUCK) / 26.0
 	if age > 0.0 and age < 1.0 and not _calm:  # the wave of hot light
 		var u: float = 1.0 - pow(1.0 - age, 2.0)
-		MenuFx.glow(_ground, Vector2(0, -20), Vector2(200 + 1700 * u, 60 + 420 * u), MenuFx.EMBER, 0.7 * (1.0 - age), true)
+		MenuFx.glow(_ground, Vector2(0, -20), Vector2(200 + 1700 * u, 60 + 420 * u), MenuFx.EMBER, 0.3 * (1.0 - age), true)
+		MenuFx.glow(_ground, Vector2(0, -20), Vector2(200 + 1500 * u, 60 + 380 * u), MenuFx.EMBER, 0.45 * (1.0 - age))
 
 
 ## The pit's picture from `from` of its height down.
 func _draw_pit(on: Node2D, from: float) -> void:
 	var lit: float = 0.75 + 0.5 * fire()
 	var size := Vector2(pit.get_size())
-	on.draw_texture_rect_region(pit, Rect2(-PIT.x / 2.0, -PIT.y * (1.0 - from), PIT.x, PIT.y * (1.0 - from)), Rect2(0, size.y * from, size.x, size.y * (1.0 - from)), Color(lit, lit * 0.94, lit * 0.86))
+	on.draw_texture_rect_region(pit, Rect2(-SelectScene.PIT.x / 2.0, -SelectScene.PIT.y * (1.0 - from), SelectScene.PIT.x, SelectScene.PIT.y * (1.0 - from)), Rect2(0, size.y * from, size.x, size.y * (1.0 - from)), Color(lit, lit * 0.94, lit * 0.86))
 	if from == 0.0:
 		for k in 16:  # the coals
-			var at := Vector2((k * 37 % 90) - 45, -COALS - 6 + (k * 23 % 15))
+			var at := Vector2((k * 37 % 90) - 45, -SelectScene.COALS - 6 + (k * 23 % 15))
 			MenuFx.speck(on, at, Color(1.0, 0.32 + 0.3 * sin(_t * 0.03 + k * 1.7) * fire(), 0.12, 0.85))
 
 
@@ -162,11 +161,11 @@ func _draw_flames() -> void:
 	m.set_shader_parameter("t", 0.4 if _calm else fmod(_burn / 3 / 20.0, 200.0))  # 20 drawings a second
 	m.set_shader_parameter("bend", _bend)
 	m.set_shader_parameter("hot", clampf(fire() - 0.35, 0.0, 1.0))
-	m.set_shader_parameter("tint", 0.8 * _tinted)
+	m.set_shader_parameter("tint", 0.4 * _tinted)
 	# which (8 and up: the wide slow ones), how far beside, how far down, how high
 	for f: Array in [[8.0, 0.0, 0.0, 1.0], [0.0, 0.0, 0.0, 1.0], [1.0, -26.0, 4.0, 0.42], [2.0, 27.0, 4.0, 0.36], [3.0, -8.0, 10.0, 0.2], [4.0, 14.0, 10.0, 0.16]]:
-		var r := Rect2(Vector2(f[1] - ROOM.x / 2.0, f[2] - COALS + 10.0 - ROOM.y), ROOM)
-		var ink := Color(MenuFx.EMBER.lerp(tint, _tinted), clampf(fire() * f[3] / 1.6, 0.0, 1.0))
+		var r := Rect2(Vector2(f[1] - ROOM.x / 2.0, f[2] - SelectScene.COALS + 10.0 - ROOM.y), ROOM)
+		var ink := Color(MenuFx.EMBER.lerp(tint, 0.7 * _tinted), clampf(fire() * f[3] / 1.6, 0.0, 1.0))
 		_flames.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
 				[Vector2(f[0], 0), Vector2(f[0] + 0.999, 0), Vector2(f[0] + 0.999, 1), Vector2(f[0], 1)])
 
@@ -174,17 +173,17 @@ func _draw_flames() -> void:
 ## The heart, the sparks and what tears off.
 func _draw_light() -> void:
 	var f := fire()
-	MenuFx.glow(_light, Vector2(0, -COALS - 24.0), Vector2(150, 150 + 40 * f), MenuFx.EMBER.lerp(MenuFx.PALE, 0.4), 0.34 * f)
+	MenuFx.glow(_light, Vector2(0, -SelectScene.COALS - 24.0), Vector2(150, 150 + 40 * f), MenuFx.EMBER.lerp(MenuFx.PALE, 0.4), 0.34 * f)
 	if _calm:
 		return
 	for k in int((8 + 34 * minf(f, 1.0)) / (2 if DrawSize.low else 1)):
 		var life: int = 80 + (k * 37) % 70
 		var u: float = float((_t + k * 53) % life) / life
-		var at := Vector2(((k * 17) % 53) - 26 + sin(_t * 0.04 + k * 2.0) * 12.0 * u + _bend * 160.0 * u, -COALS - 20.0 - u * (_high() * 0.8 + (k * 13) % 80))
+		var at := Vector2(((k * 17) % 53) - 26 + sin(_t * 0.04 + k * 2.0) * 12.0 * u + _bend * 160.0 * u, -SelectScene.COALS - 20.0 - u * (_high() * 0.8 + (k * 13) % 80))
 		MenuFx.speck(_light, at, Color(MenuFx.EMBER.lerp(MenuFx.PALE, 1.0 - u), sin(u * PI) * clampf(0.3 + f, 0.0, 1.0)))
 	var cell: int = (_t / 5) % 13  # six drawings of a tongue, then a rest
 	if cell < 6 and f > 0.4:
-		_light.draw_texture_rect_region(TONGUES, Rect2(Vector2([-22, 14, 2, -8][(_t / 65) % 4] - 35.0 + _bend * 90.0, -COALS - _high() * 0.62 - 134.0 * 0.7), TONGUE * 2.0), Rect2(Vector2(cell * TONGUE.x, 0), TONGUE), Color(1, 1, 1, 0.6 * clampf(f, 0.0, 1.0)))
+		_light.draw_texture_rect_region(TONGUES, Rect2(Vector2([-22, 14, 2, -8][(_t / 65) % 4] - 35.0 + _bend * 90.0, -SelectScene.COALS - _high() * 0.62 - 134.0 * 0.7), TONGUE * 2.0), Rect2(Vector2(cell * TONGUE.x, 0), TONGUE), Color(1, 1, 1, 0.6 * clampf(f, 0.0, 1.0)))
 
 
 func _draw_smoke() -> void:
@@ -193,4 +192,4 @@ func _draw_smoke() -> void:
 	for k in 5:
 		var u: float = fposmod(_t / 230.0 + k / 5.0, 1.0)
 		var wide: float = 34.0 + 70.0 * u
-		MenuFx.glow(_smoke, Vector2(sin(u * 5.0 + k * 2.0) * 12.0 + 24.0 * u + _bend * 200.0 * u, -COALS - _high() * 0.75 - 80.0 * u), Vector2(wide, wide), Color("8c9490"), 0.10 * sin(u * PI))
+		MenuFx.glow(_smoke, Vector2(sin(u * 5.0 + k * 2.0) * 12.0 + 24.0 * u + _bend * 200.0 * u, -SelectScene.COALS - _high() * 0.75 - 80.0 * u), Vector2(wide, wide), Color("8c9490"), 0.10 * sin(u * PI))

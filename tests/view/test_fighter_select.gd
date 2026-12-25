@@ -776,7 +776,7 @@ func test_four_players_choose_in_the_same_frame() -> void:
 	assert_true(screen.all_ready())
 	for k in 3:
 		screen._shine(true)
-	assert_gt(screen._scene.raised, 0.0, "the host lifts its spears")
+	assert_gt(screen._scene.hearth.want, 0.5, "the fire roars")
 
 
 func test_a_click_on_his_fighter_steps_his_colour_and_back_goes_back() -> void:
