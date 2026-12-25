@@ -41,7 +41,7 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 4
+   "start": 5
   },
   "ftilt": {
    "file": "ftilt.png",
@@ -181,7 +181,7 @@
    ],
    "frames": 11,
    "ticks": 1,
-   "start": 4
+   "start": 5
   },
   "bair": {
    "file": "bair.png",
