@@ -22,6 +22,7 @@ static var taps: Array[String] = []  # codes pressed on the fight since the last
 static var tuning: Tuning = null  # the game's (view/main.gd): its buffer is how long the sim keeps a press
 static var _aimed := {}  # slot -> true while the up or down key a Smash press aimed is still held after Smash let go
 static var _attack := {}  # light attack's memory: slot -> [the age of the device's last Attack press, held last frame]
+static var hushed := PackedStringArray()  # codes that pressed something on a screen and are still down (hush())
 static var _left := {}  # an unplugged gamepad's device -> the seat it had, kept for it till it joins again
 static var _dirs := {}  # last key wins: slot -> [left, right, up, down held last frame, x winner, y winner (-1, 0, 1)]
 static var keys_used: Array[int] = [-KEYS_FRESH - 1, -KEYS_FRESH - 1]  # the process frame a keyboard last gave a button or a push through read()
@@ -278,6 +279,29 @@ static func _aim(x: int, y: int) -> int:
 	return InputFrame.C_LEFT if x < 0 else InputFrame.C_RIGHT
 
 
+## A screen's button was pressed, or a screen closed: what may have done it does not count for the fight, or for the
+## fighter select, until it is let go (wake()). So menus can act on the press.
+static func hush() -> void:
+	taps.clear()
+	for device: int in Input.get_connected_joypads() + seats.filter(func(d: int) -> bool: return d >= 0):
+		for b: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_BACK, JOY_BUTTON_START]:
+			_hush("joy:%d@%d" % [b, device])
+	for k: int in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE] + Bindings.keys_of("attack") + Bindings.keys_of("special"):
+		_hush("key:%d" % k)
+
+
+static func _hush(code: String) -> void:
+	if not code in hushed and _down(code.get_slice("@", 0), int(code.get_slice("@", 1))):
+		hushed.append(code)
+
+
+## Once a tick, screens or not: a hushed code that was let go counts again.
+static func wake() -> void:
+	for code in hushed.duplicate():
+		if not _down(code.get_slice("@", 0), int(code.get_slice("@", 1))):
+			hushed.remove_at(hushed.find(code))
+
+
 ## Whether a code is held on the real devices; `pad` is the gamepad's device for "joy:" and "axis:" codes. A mouse
 ## button counts only when its press went to the fight (mouse_down). A key or click pressed since the last tick counts
 ## too (taps): the devices are read once a tick, after the drawn frame's events, so a tap let go in the frame it went
@@ -285,6 +309,12 @@ static func _aim(x: int, y: int) -> int:
 static func _held(code: String, pad: int) -> bool:
 	if code in taps or ("%s@%d" % [code, pad]) in taps:  # a gamepad's tap is its own device's (attack audit #64)
 		return true
+	if not hushed.is_empty() and (code in hushed or ("%s@%d" % [code, pad]) in hushed):
+		return false
+	return _down(code, pad)
+
+
+static func _down(code: String, pad: int) -> bool:
 	var n: int = int(code.get_slice(":", 1))
 	match code.get_slice(":", 0):
 		"key":

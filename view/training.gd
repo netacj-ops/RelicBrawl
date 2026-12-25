@@ -353,7 +353,6 @@ static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 class Page extends CanvasLayer:
 	signal reset
 
-	var _armed: BaseButton = null
 
 	func _init(list: Array) -> void:
 		var box: VBoxContainer = Menu.panel(self, "TRAINING OPTIONS", 24)
@@ -388,7 +387,7 @@ class Page extends CanvasLayer:
 				queue_free()
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		Menu.pad_confirm(event, get_viewport())
 
 
 ## Over the fight while training is on: the launch line in the world, the combo counter under the word "Training"

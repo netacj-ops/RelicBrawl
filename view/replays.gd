@@ -427,7 +427,6 @@ class Watch extends Node:
 class WatchPanel extends CanvasLayer:
 	signal leave
 
-	var _armed: BaseButton = null
 	var _first: Button = null  # Resume, the bottom button's way back
 
 	func _init() -> void:
@@ -458,7 +457,7 @@ class WatchPanel extends CanvasLayer:
 				queue_free()
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed, _first)
+		Menu.pad_confirm(event, get_viewport(), _first)
 
 	func _unhandled_input(_event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # nothing falls through to the game's own keys

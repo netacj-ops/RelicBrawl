@@ -383,10 +383,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if step != 0:  # held, it repeats
 			change(rows()[cursor], step)
-		elif key.echo:
-			return
 		elif row != 0:
 			move(row)
+		elif key.echo:
+			return
 		elif k == KEY_S:
 			save_set()
 		elif ok:

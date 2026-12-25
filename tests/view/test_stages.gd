@@ -237,14 +237,14 @@ func test_the_select_moves_and_wraps() -> void:
 	assert_eq(sel.cursor, 14, "a release moves nothing")
 
 
-func test_the_select_picks_on_the_confirm_release() -> void:
+func test_the_select_picks_on_the_confirm_press() -> void:
 	var sel := _select("colosseum")
 	_key(sel, KEY_KP_1, false)
 	assert_signal_not_emitted(sel, "chosen", "a release with no press here (keyboard 2's Attack held from the fight) picks nothing")
 	_key(sel, KEY_ENTER)
-	assert_signal_not_emitted(sel, "chosen", "not on the press, so the button is up when the fight starts")
-	_key(sel, KEY_ENTER, false)
 	assert_signal_emitted_with_parameters(sel, "chosen", ["colosseum"])
+	_key(sel, KEY_ENTER, false)
+	assert_signal_emit_count(sel, "chosen", 1, "and not again on the release")
 	_button(sel, JOY_BUTTON_DPAD_RIGHT)
 	_button(sel, JOY_BUTTON_DPAD_LEFT)
 	_button(sel, JOY_BUTTON_DPAD_DOWN)
@@ -303,33 +303,35 @@ func test_the_mouse_points_and_clicks() -> void:
 	assert_signal_emitted_with_parameters(sel, "chosen", ["pyramid"])
 
 
-## Fix plan stream 15: a click let go off the tiles picks nothing, and leaves nothing armed for a stray release later.
+## Releases of presses that went to another screen, or beside the tiles.
 func test_a_stray_release_picks_nothing() -> void:
 	var sel := _select()
+	var before: int = sel.cursor
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = sel._tile(4).get_center()
+	click.position = Vector2(4, 4)
 	click.pressed = true
 	_press(sel, click)
-	click.position = Vector2(4, 4)  # dragged off the tiles
+	click.position = sel._tile(before).get_center()  # let go over a tile
 	click.pressed = false
 	_press(sel, click)
-	assert_eq(sel._armed, -1, "the confirm's release clears it")
 	_key(sel, KEY_ENTER, false)  # a stray release: Enter held from before
 	_button(sel, JOY_BUTTON_B, false)
 	assert_signal_not_emitted(sel, "chosen")
 
 
-## A confirm pressed on one tile and let go after the cursor moved picks nothing: not the tile it moved to.
-func test_a_confirm_moved_off_its_tile_picks_nothing() -> void:
+## The cursor and its tile's picture are there with the step; the big preview is read and played once the cursor rests.
+func test_a_step_waits_for_no_preview() -> void:
 	var sel := _select()
-	_key(sel, KEY_ENTER, true)
-	_key(sel, KEY_RIGHT, true)
-	_key(sel, KEY_ENTER, false)
-	assert_signal_not_emitted(sel, "chosen")
-	_key(sel, KEY_ENTER, true)
-	_key(sel, KEY_ENTER, false)
-	assert_signal_emitted_with_parameters(sel, "chosen", [sel._ids[sel.cursor]])
+	_key(sel, KEY_RIGHT)
+	assert_false(sel._clip.visible, "the step builds no stage")
+	for k in StageSelect.REST:
+		sel._physics_process(1.0 / 60.0)
+	assert_false(sel._clip.visible)
+	for k in 40:
+		sel._physics_process(1.0 / 60.0)
+	assert_true(sel._clip.visible, "then it plays")
+	assert_gt(sel._preview.get_child_count(), 0)
 
 
 func test_the_game_goes_menu_select_fight_rematch_and_back() -> void:

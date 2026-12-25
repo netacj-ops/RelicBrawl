@@ -261,3 +261,112 @@ func test_solo_and_archive_open_over_the_menu() -> void:
 	assert_true(solo.is_visible_in_tree() and m.is_processing_input(), "back: the menu again")
 	assert_eq(m.get_viewport().gui_get_focus_owner(), solo, "with the focus where it was")
 	assert_true(list.is_queued_for_deletion())
+
+
+## The owner: "nice and crisp". A confirm acts on its press, once, whatever screen its release meets.
+func test_a_confirm_acts_on_the_press_and_never_on_the_next_screen() -> void:
+	Menu.online = true
+	var first: Menu = add_child_autofree(Menu.new())
+	var made: Array[Menu] = []
+	first.local.connect(func() -> void:
+		first.queue_free()
+		made.append(add_child_autofree(Menu.new()))
+		watch_signals(made[0])
+		made[0]._first.grab_focus())
+	await wait_process_frames(2)
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_B
+	e.pressed = true
+	get_viewport().push_input(e)
+	assert_eq(made.size(), 1, "on the press")
+	var up := e.duplicate() as InputEventJoypadButton
+	up.pressed = false
+	get_viewport().push_input(up)
+	assert_eq(made.size(), 1, "once")
+	assert_signal_not_emitted(made[0], "local", "its release does nothing on the next screen")
+
+
+## In the game itself a key and the mouse act on the press too, and what is still down is not the fight's.
+func test_in_the_game_a_key_acts_on_its_press_and_a_held_button_waits_to_be_let_go() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game._close_menu()
+	game._open_pause(0)
+	await wait_process_frames(2)
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	Input.parse_input_event(space)
+	Input.flush_buffered_events()
+	assert_null(game.pause, "Resume, on the press")
+	assert_eq(InputReader.taps, [] as Array[String], "no tap for the fight")
+	assert_false(InputReader._held("key:%d" % KEY_SPACE, -1), "held on from the menu: not the fight's")
+	InputReader.wake()
+	assert_false(InputReader._held("key:%d" % KEY_SPACE, -1), "nor a tick later")
+	var up := space.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	InputReader.wake()
+	Input.parse_input_event(space.duplicate())
+	Input.flush_buffered_events()
+	assert_true(InputReader._held("key:%d" % KEY_SPACE, -1), "let go and pressed again: the fight's")
+	Input.parse_input_event(up.duplicate())
+	Input.flush_buffered_events()
+	InputReader.taps.clear()
+
+
+## Held: 14 frames, then a step every 4.
+func test_a_held_direction_repeats_after_14_frames_and_every_4() -> void:
+	var held: Menu.Held = add_child_autofree(Menu.Held.new(func() -> bool: return true))
+	held.set_physics_process(false)
+	var m: Menu = add_child_autofree(Menu.new())
+	await wait_process_frames(2)
+	var e := InputEventJoypadButton.new()
+	e.device = 6
+	e.button_index = JOY_BUTTON_DPAD_DOWN
+	e.pressed = true
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	var at := PackedInt32Array()
+	var was: Control = get_viewport().gui_get_focus_owner()
+	assert_eq((was as Button).text, "Solo", "the press itself: one step, at once")
+	for k in 24:
+		held._physics_process(1.0 / 60.0)
+		if get_viewport().gui_get_focus_owner() != was:
+			was = get_viewport().gui_get_focus_owner()
+			at.append(k)
+	var up := e.duplicate() as InputEventJoypadButton
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	Menu.last_pad = -1
+	assert_eq(at, PackedInt32Array([14, 18, 22]))
+	assert_true(m.is_inside_tree())
+
+
+## The marks stand on the new line in the frame of the press.
+func test_the_mark_is_on_the_new_line_in_the_frame_of_the_press() -> void:
+	var m: Menu = add_child_autofree(Menu.new())
+	await wait_process_frames(2)
+	m.scene.set_process(false)
+	var solo: Button = m._main.get_child(1)
+	solo.grab_focus()
+	m.scene._process(1.0 / 60.0)
+	assert_eq(m.scene._blade.position.y, m.scene._blade_to(solo).y - 4.0, "the blade")
+	var list: ArchiveScreen = add_child_autofree(ArchiveScreen.new())
+	list.lines[1].grab_focus()
+	assert_eq(list._band.position, list.rect_of(1).position, "the band")
+	for k in MapScreen.SLIDE:
+		list._process(1.0 / 60.0)
+	assert_eq(list._band, list.rect_of(1), "and whole soon after")
+
+
+## The owner: Jarl "sitting down ... he's like rocking up and down". Who has settled holds one drawing.
+func test_who_has_settled_does_not_move() -> void:
+	for pair: Array in [["rest", 0, 0], ["online", 1, 70], ["join", 1, 70]]:
+		var who: Array = MenuScene.CAST[pair[0]][pair[1]]
+		var cells := {}
+		for t in range(pair[2], 1500):
+			cells[MenuScene.Man.cell_at(who[0], who[2], t)] = true
+		assert_eq(cells.size(), 1, "%s, %s" % [pair[0], who[0]])

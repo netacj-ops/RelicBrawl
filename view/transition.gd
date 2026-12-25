@@ -6,20 +6,23 @@ extends CanvasLayer
 ## reads nothing of the sim. view/main.gd calls change() when the screen on top changes.
 ##   DRIFT   a breeze, 24 frames: a band of curling cloud crosses; the old screen ahead of it, the new one behind
 ##   COVER   the tempest, 44 frames: winds in to its eye, one calm beat at night, unwinds into dawn light (into a fight)
+##   PUFF    between two menu screens, 10 frames: a small breeze over the new screen, which is there from the first; no old
+##           screen, as reading that back from the graphics card stops a browser for a moment
 ##   DITHER  reduced motion (Transition.reduced): the old screen dithers away in 8 frames, nothing moves
 ## Pixel rules: drawn on the 960 x 540 grid, colours stepped to 32 levels, every edge hard; the turn, the swirl and
-## the shape change once a drawing (Tempest.Motion.TICKS frames), never in between. Any press plays the rest at 3x.
+## the shape change once a drawing (Tempest.Motion.TICKS frames), never in between; a PUFF is too quick for that and has one a frame. Any press plays the rest at 3x.
 ## The plates are painted (docs/ai_assets.md, "Cloud transitions"), finished by tools/art/ui/vortex_plates.py.
 ## Calm, below, is the pause panel's and the results' still treatment of the frozen fight.
 
-enum Kind { DRIFT, COVER, DITHER }
+enum Kind { DRIFT, COVER, DITHER, PUFF }
 
 const PLATES := {  # each kind's two plates and their mean light (vortex_plates.py prints the art; the light is its mean)
 	Kind.DRIFT: [preload("res://art/ui/transition/vortex_band.png"), preload("res://art/ui/transition/vortex_band.png"), 0.211, 0.211],
 	Kind.COVER: [preload("res://art/ui/transition/vortex_dusk.png"), preload("res://art/ui/transition/vortex_night.png"), 0.283, 0.134],
+	Kind.PUFF: [preload("res://art/ui/transition/vortex_band.png"), preload("res://art/ui/transition/vortex_band.png"), 0.211, 0.211],
 }
-const FRAMES := {Kind.DRIFT: Tempest.Motion.DRIFT, Kind.COVER: Tempest.Motion.COVER, Kind.DITHER: Tempest.Motion.DITHER}
-const CUES := {Kind.DRIFT: "storm_drift", Kind.COVER: "storm_pass"}
+const FRAMES := {Kind.DRIFT: Tempest.Motion.DRIFT, Kind.COVER: Tempest.Motion.COVER, Kind.DITHER: Tempest.Motion.DITHER, Kind.PUFF: Tempest.Motion.PUFF}
+const CUES := {Kind.DRIFT: "storm_drift", Kind.COVER: "storm_pass", Kind.PUFF: "storm_drift"}
 const HURRY := 3.0
 # COVER: the eye's radius, a drawing, in units of 2 px. In 7, shut for 5 (the calm beat), out 10; big steps first.
 const EYE := [250, 190, 140, 95, 55, 20, -20, -90, -90, -90, -90, -90, 40, 105, 160, 205, 240, 268, 290, 306, 318, 326]
@@ -27,6 +30,7 @@ const WOUND := 7  # the drawing at which it is shut
 const CALM_BEAT := 5
 const FLICKERS := {8: Vector2(-14, 6), 10: Vector2(16, -9)}  # lightning deep in the eye: one drawing each, dim
 const DEPTH := {"title": 0, "menu": 1, "controls": 2, "fighters": 2, "stages": 3, "versus": 4, "fight": 4, "results": 4}
+const MENUS := ["title", "menu", "controls", "fighters", "stages"]
 const SHADER := """
 shader_type canvas_item;
 uniform sampler2D plate_a : filter_nearest, repeat_enable;
@@ -216,7 +220,8 @@ static func warm(host: Node) -> void:
 	# and what a fight draws with: compiled at its first use, each stopped the first match for a moment (the fighters'
 	# light, the even pixels of slashes and effects, the move trails, the aura's edge, the spent stripe, the shield)
 	for made: Shader in [shader(SHADER), shader(PULL), shader(CALM), shader(Tempest.DITHER), shader(Tempest.GILT_SHADER), StageView._sharp_add(),
-			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE]:
+			FramePlayer.LIGHT, FramePlayer.SHARP, MoveFx.GRID, Aura.EDGE, Stripes.SPEND, BUBBLE,
+			shader(CloseView.LETTERS), shader(ResultsScreen.DARK), shader(TitleShine.LIGHT)]:
 		var dot := ColorRect.new()
 		dot.size = Vector2.ONE
 		dot.material = ShaderMaterial.new()
@@ -255,7 +260,7 @@ static func between(from: String, to: String) -> Array:
 		return []  # the menu glides in by itself (MenuScene.arrive)
 	if to == "fight":
 		return [Kind.COVER, 1]
-	return [Kind.DRIFT, -1 if DEPTH[to] < DEPTH[from] else 1]
+	return [Kind.PUFF if to in MENUS else Kind.DRIFT, -1 if DEPTH[to] < DEPTH[from] else 1]
 
 
 ## Called by view/main.gd after the screens were swapped, before the new one is first drawn.
@@ -269,7 +274,7 @@ static func play(host: Node, k: Kind, direction := 1) -> Transition:
 	var made := Transition.new()
 	made.kind = k
 	made.dir = direction
-	if DisplayServer.get_name() != "headless":
+	if k != Kind.PUFF and DisplayServer.get_name() != "headless":
 		var image: Image = host.get_viewport().get_texture().get_image()
 		if image != null and not image.is_empty():
 			made.shot = ImageTexture.create_from_image(image)
@@ -366,9 +371,14 @@ func _process(delta: float) -> void:
 		if current == self:
 			current = null
 		queue_free()
-	elif int(at / Tempest.Motion.TICKS) != _drawn:
-		_drawn = int(at / Tempest.Motion.TICKS)
+	elif int(at / _hold()) != _drawn:
+		_drawn = int(at / _hold())
 		_show(_drawn)
+
+
+## Frames a drawing stands.
+func _hold() -> int:
+	return 1 if kind == Kind.PUFF else Tempest.Motion.TICKS
 
 
 func _show(d: int) -> void:
@@ -387,6 +397,10 @@ func _show(d: int) -> void:
 			"twist": 3.0 * smooth(d / float(WOUND)) * (1.0 - smooth(out)),
 			"night": clampf((d - 3) / 5.0, 0.0, 1.0), "dawn": 0.8 * clampf((d - WOUND - 1) / 5.0, 0.0, 1.0),
 			"flicker": Vector3(spot.x, spot.y, 1.0 if FLICKERS.has(d) else 0.0)}, true)
+	elif kind == Kind.PUFF:
+		var x := 480 - 60 * d  # from edge to edge
+		set_to.merge({"centre": Vector2(x if dir > 0 else 480 - x, 135), "metric": Vector2(1, 0), "inside": true, "open": 6.0, "base": PI / 2.0,
+			"spread": 0.0, "arms": 8.0, "reach": 600.0, "angle": 0.05 * d * dir, "twist": 0.9 * dir, "wisps": 24.0, "motes": 0.0}, true)
 	else:
 		var x := 610 - 62 * (d + 1)  # the band's middle, and the seam between the screens under it
 		var seam := clampi(x, 0, 480) * 2

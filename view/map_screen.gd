@@ -2,7 +2,7 @@ class_name MapScreen
 extends CanvasLayer
 ## What the plain screens share, first made for the match rules (view/rules_screen.gd; the owner, 2026-12-22: "I really
 ## like the Colosseum rule screen setup"): one of the game's maps, dimmed, with a fighter breathing on its stage; a title;
-## lines of a label and a value, a bronze band sliding to the chosen one; the crimson band that starts; the foot's hints.
+## lines of a label and a value, a bronze band on the chosen one; the crimson band that starts; the foot's hints.
 ## A screen extends this, gives the map and the fighter, and draws itself in _draw_screen() with the draw_ helpers.
 ## Each helper notes in _spots what a click there does; hand every event to seen(), and the mouse's to clicked().
 
@@ -15,7 +15,7 @@ const QUIET := Color("bcaa9c")  # what is not chosen
 const UNDER := Color("140c0c")
 const DARK_LINE := Color("0e090e")
 const SLIDER_W := 240.0
-const SLIDE := 3  # held frames (Tempest.Motion.TICKS each) the band takes to the next line
+const SLIDE := 4  # frames the band takes to its full width: it is on the new line from the press on
 
 ## The maps whose stage is not in their far.png: drawn whole (view/stage_view.gd) and sunk by one colour each, so a map
 ## keeps its own hue and the words stay at 6:1, the quiet ones near 4:1.
@@ -32,8 +32,7 @@ var _man: FramePlayer = null  # null: nobody stands there
 var _feet: Vector2
 var _t := 0.0  # ticks since the screen opened
 var _drawn := -1  # the held frame shown now
-var _band := Rect2()  # where the band is; it slides from _from to _to
-var _from := Rect2()
+var _band := Rect2()  # the band as drawn; it grows to _to
 var _to := Rect2()
 var _slid := SLIDE
 var _spots: Array = []  # what a click does, as last drawn: [Rect2, Callable], the topmost last
@@ -95,6 +94,10 @@ func _draw_screen() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta * 60.0
+	if _slid < SLIDE:
+		_slid += 1
+		_band.size.x = roundf(_to.size.x * (1.0 - 0.15 * pow(1.0 - float(_slid) / SLIDE, 2.0)))
+		_canvas.queue_redraw()
 	var held: int = int(_t) / Tempest.Motion.TICKS
 	if held == _drawn:
 		return
@@ -105,11 +108,6 @@ func _process(delta: float) -> void:
 		_pose(int(_t))
 		_glow.queue_redraw()
 		_motes.queue_redraw()
-	if _slid < SLIDE:  # quick off the line, whole pixels
-		_slid += 1
-		var k: float = 1.0 - pow(1.0 - float(_slid) / SLIDE, 2.0)
-		_band = Rect2(_from.position.lerp(_to.position, k).round(), _from.size.lerp(_to.size, k).round())
-		_canvas.queue_redraw()
 
 
 ## His drawing at tick t.
@@ -121,13 +119,11 @@ func _field(on: Control, front: bool) -> void:
 	Tempest.field(on, _feet, Color("d94040", 0.55), int(_t), 1000 + int(_t), true, front)
 
 
-## The band to line r: it slides there, or with `at_once` stands there.
+## The band to line r, at once; its end shoots out over SLIDE frames, or with `at_once` not even that.
 func band_to(r: Rect2, at_once := false) -> void:
-	_from = _band
 	_to = r
+	_band = r
 	_slid = SLIDE if at_once else 0
-	if at_once:
-		_band = r
 	_canvas.queue_redraw()
 
 

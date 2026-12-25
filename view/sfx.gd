@@ -412,17 +412,22 @@ func _free(rank: int) -> int:
 	return best
 
 
-## Plays art/sfx/ui/<name>.ogg (or a sound of the fight, art/sfx/<name>.wav, or a file by its whole path, at its own pitch) on one of a few shared voices on the SFX bus (the Effects slider), made on first use
-## under the tree's root, so menus with no Sfx node can call it. Local only: UI sound never needs to match online.
-static func ui(name: String, db := 0.0) -> void:
-	if not UI_SOUNDS:
-		return
+## Reads the file of a sound for ui() once and keeps it: view/main.gd reads the menus' own at the start, before a press needs them.
+static func ui_stream(name: String) -> AudioStream:
 	if not _ui_streams.has(name):
 		var path := name if name.begins_with("res://") else UI_DIR + name + ".ogg"
 		if not ResourceLoader.exists(path):
 			path = "res://art/sfx/%s.wav" % name
 		_ui_streams[name] = load(path) if ResourceLoader.exists(path) else null
-	var s: AudioStream = _ui_streams[name]
+	return _ui_streams[name]
+
+
+## Plays art/sfx/ui/<name>.ogg (or a sound of the fight, art/sfx/<name>.wav, or a file by its whole path, at its own pitch) on one of a few shared voices on the SFX bus (the Effects slider), made on first use
+## under the tree's root, so menus with no Sfx node can call it. Local only: UI sound never needs to match online.
+static func ui(name: String, db := 0.0) -> void:
+	if not UI_SOUNDS:
+		return
+	var s: AudioStream = ui_stream(name)
 	var tree := Engine.get_main_loop() as SceneTree
 	if s == null or tree == null:
 		return

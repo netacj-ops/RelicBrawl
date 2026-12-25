@@ -3,8 +3,8 @@ extends CanvasLayer
 ## Stage select (MVP §11), before a local fight as on Ultimate: a tile for each stage and a Random tile, the name, and
 ## a big preview that plays. Arrows, WASD, the d-pad or the left stick move; Enter, a keyboard's Attack key (as bound,
 ## view/bindings.gd), the pad's right face button or Start fight there; Esc, a keyboard's Special key or the pad's
-## bottom button go back. The mouse points and clicks. The fight starts on the confirm's release, so the button is up
-## again on its first frame. Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
+## bottom button go back. The mouse points and clicks. A confirm acts on its press; the fight does not take
+## it before it is let go (InputReader.hush()). Q and E, - and +, the pad's shoulders or a click on its arrows set the stocks (offline).
 ## Each tile has its name; under the preview a layout tag and the floor's outline from core/stage.gd (decision 147).
 ## Random never draws the stage just played, and the select reopens on Random after Random picked.
 ## From 9 tiles on the grid is three across with smaller tiles (15 places: 14 stages and Random). X or the pad's left face button takes the
@@ -28,6 +28,7 @@ const POOL_MIN := 2  # Random keeps this many stages at least
 const POOL_KEYS := [KEY_X]
 const POOL_BUTTONS := [JOY_BUTTON_X]  # the left face button
 const PREVIEW := Rect2(40, 84, 480, 270)
+const REST := 6  # ticks the cursor rests before the big preview plays; its tile's picture stands there meanwhile
 const STICK := 0.6  # the left stick moves one tile each time it is pushed past this
 const MOVES := {KEY_LEFT: Vector2i.LEFT, KEY_A: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_D: Vector2i.RIGHT,
 	KEY_UP: Vector2i.UP, KEY_W: Vector2i.UP, KEY_DOWN: Vector2i.DOWN, KEY_S: Vector2i.DOWN}
@@ -65,7 +66,9 @@ var _names := PackedStringArray()
 var _labels := PackedStringArray()  # the names on the tiles: a stage's "short" one, if it has one
 var _thumbs: Array[Texture2D] = []
 var _frame := 0
-var _armed := -1  # the tile a confirm was pressed on: its release picks it, if the cursor is still there
+var _rest := 0  # ticks until the preview comes for the tile the cursor rests on; -1: it is there
+var _read := {}  # its pictures, read one a tick, so no step of the cursor waits for them
+static var _thumb := {}  # stage -> its tile's picture, read once a run
 var _sticks := {}  # each pad's left stick, from its own motion events
 var _aims := {}  # the way each pad's stick last pointed, so one push moves one tile
 var _canvas := Control.new()
@@ -88,7 +91,7 @@ func _init(current: String, lives := 3, time := 0, scored := false, ids := Stage
 		var d: Dictionary = StageView.info(id)
 		_names.append(String(d.get("name", id)))
 		_labels.append(String(d.get("short", d.get("name", id))))
-		_thumbs.append(load(StageView.DIR % id + String(d.get("thumb", "thumb.png"))))
+		_thumbs.append(thumb(id))
 	_ids.append(RANDOM)
 	_names.append("Random")
 	_last = current
@@ -117,14 +120,45 @@ func _init(current: String, lives := 3, time := 0, scored := false, ids := Stage
 	_show()
 
 
+static func thumb(id: String) -> Texture2D:
+	if not _thumb.has(id):
+		_thumb[id] = load(StageView.DIR % id + String(StageView.info(id).get("thumb", "thumb.png")))
+	return _thumb[id]
+
+
+## Reads the next tile's picture, one a call, under the title and the menu (as FighterSelect.warm_next). False: all are read.
+static func warm_next() -> bool:
+	for id in StageView.IDS:
+		if not _thumb.has(id):
+			thumb(id)
+			return true
+	return false
+
+
 func _physics_process(_delta: float) -> void:
 	_frame += 1
-	_preview.at_frame(_frame)
+	if _rest > 0:
+		_rest -= 1
+	elif _rest == 0 and not _read_next():
+		_rest = -1
+		_preview.show_stage(_ids[cursor])
+		_clip.show()
+	if _clip.visible:
+		_preview.at_frame(_frame)
+
+
+## Reads one more picture of the preview; false once all are in.
+func _read_next() -> bool:
+	for l: Dictionary in StageView.layers(_ids[cursor]):
+		var path: String = StageView.DIR % _ids[cursor] + String(l.file)
+		if not _read.has(path):
+			_read[path] = load(path)
+			return true
+	return false
 
 
 ## The stage under the cursor: Random picks one of the stages.
 func confirm() -> void:
-	_armed = -1
 	Tempest.Sound.play("click")
 	var id: String = _ids[cursor]
 	random_pick = ""
@@ -204,6 +238,8 @@ func add_time(d: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_queued_for_deletion():
+		return  # picked or left already
 	var key := event as InputEventKey
 	if key != null:
 		var k: int = key.physical_keycode
@@ -221,20 +257,25 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			add_stocks(STOCK_KEYS[k])
 			return
-		if not key.echo and (MOVES.has(k) or ok or cancel):
+		if MOVES.has(k) or ok or cancel:
 			get_viewport().set_input_as_handled()
-			_act(key.pressed, MOVES.get(k, Vector2i.ZERO), ok, cancel)
+			if key.pressed and (not key.echo or not (ok or cancel)):  # held, a direction repeats
+				_act(MOVES.get(k, Vector2i.ZERO), ok, cancel)
 		return
-	var button := event as InputEventJoypadButton  # not marked handled: main.gd seats a pad on its first press
+	var button := event as InputEventJoypadButton  # only a confirm is marked handled: main.gd seats a pad on its first press
 	if button != null:
+		if not button.pressed:
+			return
 		var b: int = button.button_index
-		if button.pressed and STOCK_BUTTONS.has(b):
+		if STOCK_BUTTONS.has(b):
 			add_stocks(STOCK_BUTTONS[b])
-		if button.pressed and TIME_BUTTONS.has(b):
+		if TIME_BUTTONS.has(b):
 			add_time(TIME_BUTTONS[b])
-		if button.pressed and b in POOL_BUTTONS:
+		if b in POOL_BUTTONS:
 			toggle_pool()
-		_act(button.pressed, PAD_MOVES.get(b, Vector2i.ZERO), b in CONFIRM_BUTTONS, b in BACK_BUTTONS)
+		if b in CONFIRM_BUTTONS:
+			Menu.take(event, get_viewport())  # a Start would pause the training it begins
+		_act(PAD_MOVES.get(b, Vector2i.ZERO), b in CONFIRM_BUTTONS, b in BACK_BUTTONS)
 		return
 	var motion := event as InputEventJoypadMotion
 	if motion != null and motion.axis <= JOY_AXIS_LEFT_Y:
@@ -261,35 +302,27 @@ func _input(event: InputEvent) -> void:
 			add_stocks(-1 if click.position.x < STOCKS.get_center().x else 1)
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and TIME.has_point(click.position):
 			add_time(-1 if click.position.x < TIME.get_center().x else 1)
-		if click != null and click.button_index == MOUSE_BUTTON_LEFT:
-			if not click.pressed and k < 0:  # let go off the tiles: no later stray release picks
-				_armed = -1
-			_act(click.pressed, Vector2i.ZERO, k >= 0, false)
-
-
-## One press or release: a move or back on the press; a confirm on the release of a confirm pressed here.
-func _act(pressed: bool, dir: Vector2i, ok: bool, cancel: bool) -> void:
-	if not pressed:
-		if ok and _armed == cursor:
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and k >= 0:
+			get_viewport().set_input_as_handled()
 			confirm()
-		elif ok:
-			_armed = -1
-		return
+
+
+## What a press does. A release does nothing: keyboard 2's Attack held from the fight picks no stage.
+func _act(dir: Vector2i, ok: bool, cancel: bool) -> void:
 	if dir != Vector2i.ZERO:
 		move(dir.x, dir.y)
-	if ok and _armed < 0:
-		_armed = cursor
-	if cancel:
+	if ok:
+		confirm()
+	elif cancel:
 		Tempest.Sound.play("back")
 		back.emit()
 
 
 func _show() -> void:
 	var random: bool = not _ids[cursor] in StageView.IDS  # Random: no stage to play in the preview
-	_clip.visible = not random
-	if not random:
-		_preview.show_stage(_ids[cursor])
-		_preview.at_frame(_frame)
+	_clip.hide()
+	_read.clear()
+	_rest = -1 if random else REST
 	_canvas.queue_redraw()
 
 
@@ -321,6 +354,8 @@ func _draw_screen() -> void:
 	if _ids[cursor] == RANDOM:
 		_canvas.draw_rect(PREVIEW, Color(Tempest.INK, 0.9))
 		_centred(PREVIEW.get_center() + Vector2(0, 30), "?", 96)
+	elif cursor < _thumbs.size() and _thumbs[cursor] != null:
+		_canvas.draw_texture_rect(_thumbs[cursor], PREVIEW, false)  # under the preview, until that plays
 	_canvas.draw_string(Tempest.HEAD, Vector2(40, PREVIEW.end.y + 46), _names[cursor].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Tempest.CREAM)
 	for k in _ids.size():
 		var r := _tile(k)

@@ -223,9 +223,10 @@ func _process(_delta: float) -> void:
 		hud.add_child(_waiting)
 	if _waiting != null:
 		_waiting.say(said)
-	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER and Transition.current.shot != null  # on screen
+	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER \
+			and (Transition.current.shot != null or (Transition.current.kind == Transition.Kind.PUFF and Transition.touching))  # on screen
 	if breeze and (net == null or not draw_size.busy):
-		pass  # 0.4 s: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
+		pass  # 0.4 s at most: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
 	elif draw_size.busy:
 		_warm_some()
 		if loader != null:
@@ -234,7 +235,7 @@ func _process(_delta: float) -> void:
 				_close_versus()
 	elif _read_stage_ahead():
 		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
-	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
+	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and not StageSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
 		_figure_at += 1
 		Packs.want(id)  # last time's fighters first (view/packs.gd)
@@ -272,6 +273,7 @@ func _top_screen() -> String:
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
 	Transition.wait = Callable()
+	Menu.seat = Callable()
 
 
 func _ready() -> void:
@@ -281,6 +283,9 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
+	Menu.seat = _pad_join
+	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift"]:
+		Sfx.ui_stream(sound)
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
 	_read_args()
 	_load_last()
@@ -960,7 +965,7 @@ func _close_menu() -> void:
 	credits = null
 	ruler = null
 	InputReader.mouse_down.clear()
-	InputReader.taps.clear()
+	InputReader.hush()
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
@@ -1439,6 +1444,7 @@ func _pad_hint() -> String:
 
 func _physics_process(_delta: float) -> void:
 	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
+	InputReader.wake()
 	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
@@ -2485,7 +2491,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9:
 			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")
 		KEY_ENTER, KEY_KP_ENTER:
-			if results == null or not get_viewport().gui_get_focus_owner() in results._buttons.slice(1):  # a button acts as the key comes up and lets the press through: on Change fighter or Leave it is not Again too
+			if results == null or not get_viewport().gui_get_focus_owner() in results._buttons.slice(1):  # Leave acts as the key comes up and lets the press through: it is not Again too
 				_confirm()
 		KEY_ESCAPE:
 			if not _try_pause(PausePanel.KEYBOARD):
