@@ -103,7 +103,7 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 
 func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> void:
 	var last: int = screen._ids.size() - 1
-	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own tall slot")
+	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own slot")
 	assert_eq(screen._tile(screen._ids.find("gladiator")), screen._slot(0), "the Gladiator in the first")
 	assert_eq(screen._id_at(screen._slot_at(screen._tile(screen._ids.find("ronin")).get_center())), screen._ids.find("ronin"), "a click finds the Ronin's tile")
 	_tap(0, ATTACK)
@@ -221,27 +221,15 @@ func test_a_cpu_keeps_his_fighter_when_the_screen_reopens() -> void:
 	add_child_autofree(random)
 	assert_ne(random._ids[random.cursor[2]], FighterSelect.RANDOM, "Random settles on a fighter")
 
-## The screen with its words written down, not drawn.
-class Said extends FighterSelect:
-	var said := PackedStringArray()
-	func _centred(_at: Vector2, text: String, _size: int, _colour := Tempest.CREAM, _font: Font = null) -> void:
-		said.append(text)
-	func _carve(_on: CanvasItem, _at: Vector2, text: String, _size: int, _ink: Color, _under: Color) -> void:
-		said.append(text)
-
-
 ## Online only player 1 picks (view/main.gd): nobody can join the other cards, so they ask nobody to.
-func test_online_the_empty_seats_do_not_ask_to_join() -> void:
-	for online: bool in [false, true]:
-		var s := Said.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]),
-			func() -> Array[bool]: return [false] as Array[bool])
-		s.online = online
-		add_child_autofree(s)
-		s.set_physics_process(false)
-		s._canvas.queue_redraw()
-		s._top.queue_redraw()
-		await wait_process_frames(2)
-		assert_eq(s.said.has("TO JOIN"), not online, "online %s" % online)
+func test_online_nobody_is_asked_to_join() -> void:
+	assert_true(screen._open(), "three of four: one more can come")
+	screen.online = true
+	assert_false(screen._open())
+	screen.online = false
+	cpu = [false, false, true, true]
+	screen._refresh()
+	assert_false(screen._open(), "no more than the game holds")
 
 
 ## The players main.gd would give now: a new seat is a CPU (its _is_cpu: no pad), a taken one goes.
@@ -259,10 +247,10 @@ func test_cpu_seats_are_added_and_taken_away() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = s._card(3).get_center()
+	click.position = FighterSelect.JOIN.get_center()
 	s._input(click)
 	s._refresh()
-	assert_eq(s._cpu.size(), 4, "a click on the empty card: a fourth seat")
+	assert_eq(s._cpu.size(), 4, "a click on the words at the foot: a fourth seat")
 	assert_true(s._cpu[3], "a CPU")
 	assert_true(s.picked[3], "ready")
 	assert_ne(s._ids[s.cursor[3]], FighterSelect.RANDOM, "with a fighter on his card")
@@ -379,11 +367,71 @@ func test_a_click_on_a_fighter_picks_him_with_a_cpus_chip_on_him() -> void:
 	assert_eq(screen.cursor[0], screen.cursor[2], "the fighter under the chip")
 
 
-func test_eight_seats_fit_the_screen() -> void:
-	assert_eq(FighterSelect.SEAT_W[8] * 8 + FighterSelect.SEAT_GAP[8] * 7 <= 960.0, true, "the narrow gates fit eight across")
+func test_the_roster_has_a_place_for_everybody() -> void:
 	assert_lt(screen._slot(FighterSelect.RANDOM_SLOT - 1).end.y, FighterSelect.SEAT_Y, "the wall ends above the seats")
 	assert_lte(FighterSelect.GRID.size(), FighterSelect.RANDOM_SLOT, "every fighter has a place: raise COLS")
 	assert_eq(screen._grid.size(), FighterSelect.RANDOM_SLOT, "and every place is drawn")
+
+
+## The screen can lay out eight; the game holds MAX_PLAYERS, and no more can be asked for.
+func test_one_to_eight_seats_stand_evenly_and_clear() -> void:
+	assert_eq(screen.room, load("res://view/main.gd").MAX_PLAYERS)
+	screen.room = FighterSelect.MOST
+	FighterSelect.levels.resize(8)
+	FighterSelect.alts.resize(8)
+	for n in range(1, 9):
+		cpu.resize(n)
+		cpu.fill(true)
+		screen._refresh()
+		var first: Rect2 = screen._card(0)
+		assert_almost_eq(first.position.x + screen._card(n - 1).end.x, 960.0, 2.0, "%d seats: about the middle" % n)
+		assert_gte(first.position.x, 0.0, "%d fit across" % n)
+		for p in n:
+			assert_almost_eq(screen._plaque(p).get_center().x, screen._feet(p).x, 1.0, "the plaque is under its fighter")
+			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the foot")
+			assert_true(screen._card(p).grow(1.0).encloses(screen._plaque(p)), "%d seats: a name stays in its own" % n)
+			assert_false(screen._remove_rect(p).intersects(screen._level_rect(p)), "the X is clear of the level")
+	assert_eq(screen.colours.size(), 8)
+	cpu.resize(4)
+	screen.room = 4
+	screen._refresh()
+	FighterSelect.levels.resize(4)
+	FighterSelect.alts.resize(4)
+	FighterSelect.alts.fill(-1)
+
+
+func test_who_comes_pushes_the_others_aside_and_who_goes_lets_them_close_up() -> void:
+	cpu = [false, true]
+	screen._refresh()
+	var was: float = screen._place[0]
+	screen._t = 100
+	cpu = [false, true, true]
+	screen._refresh()
+	screen._seat()
+	assert_lt(screen._place[0], was, "aside")
+	assert_gt(screen._place[0], screen._spot(0), "gliding, not jumping")
+	assert_eq(screen._place[2], screen._spot(2), "the new one rises where he belongs")
+	assert_between(screen._scene.here[2], 0.01, 0.5, "his bowl comes up")
+	assert_true(screen.drop(0), "and nobody waits for it")
+	cpu = [false, true]
+	screen._refresh()
+	for k in 40:
+		screen._seat()
+	assert_eq(screen._place[0], was, "closed up again")
+	assert_eq(screen._scene.here[2], 0.0, "his fire is out")
+
+
+## Across in RIBBON ticks, back out as a chip is lifted, and never waited for.
+func test_the_ribbon_snaps_across_and_whips_back() -> void:
+	for k in FighterSelect.RIBBON + 1:
+		screen._pull(true)
+	assert_eq(screen._rib, 1.0)
+	assert_eq(screen._snapped, screen._t)
+	assert_gt(screen._scene.hush, 0, "the fires hold their breath")
+	screen._pull(false)
+	assert_lt(screen._rib, 1.0, "out at once")
+	screen._pull(true)
+	assert_eq(screen._rib, 1.0, "and in again from where it was")
 
 
 ## The owner's redesigns (2026-12-21): 20 fighters are named, each with his bust and a name that fits his place; the 14
@@ -475,13 +523,6 @@ func test_the_roster_and_the_seats_keep_clear_of_each_other() -> void:
 		assert_eq(FighterSelect.WALL.encloses(screen._slot(n)), true, "slot %d is inside the roster's band" % n)
 		assert_false(screen._slot(n).intersects(FighterSelect.BANNER.grow_individual(0, -6, 0, 0)), "clear of READY TO FIGHT")
 	assert_lte(FighterSelect.BANNER.end.y, FighterSelect.SEAT_Y, "and that of the seats")
-	for slots in [4, 8]:
-		screen.slots = slots
-		for p in slots:
-			assert_between(screen._card(p).position.x, 0.0, 960.0 - FighterSelect.SEAT_W[slots], "seat %d is on the screen" % p)
-			assert_eq(absf(screen._plaque(p).get_center().x - screen._feet(p).x) < 1.0, true, "its plaque is under its fighter")
-			assert_lte(screen._level_rect(p).end.y, 505.0, "the line under it clears the hints")
-		assert_lt(screen._plaque(0).end.x, screen._chip(1).position.x, "a name clears the next seat's P2")
 
 
 func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
@@ -490,11 +531,13 @@ func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
 		for p in 4:
 			screen.cursor[p] = 0 if p < n else 1
 		for p in n - 1:
-			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: a coin's width apart" % n)
+			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: their numbers clear" % n)
 	for p in 4:
 		screen.cursor[p] = screen._ids.find("gladiator")
-	assert_gte(screen._coin_at(0).x - FighterSelect.COIN / 2.0, screen._slot(0).position.x, "four stay inside their fighter's slot")
-	assert_lte(screen._coin_at(3).x + FighterSelect.COIN / 2.0, screen._slot(0).end.x + 1.0)
+	for p in 3:
+		assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 20.0, "four fan out: each number shows")
+	assert_gte(screen._coin_at(0).x, screen._slot(0).position.x, "about their own fighter")
+	assert_lte(screen._coin_at(3).x, screen._slot(0).end.x)
 
 
 func test_the_field_snaps_on_when_a_chip_drops() -> void:
@@ -553,27 +596,25 @@ func test_the_dpad_steps_the_pads_chip() -> void:
 func test_the_foot_hints_name_real_buttons() -> void:
 	Bindings.players = Bindings.defaults()
 	Menu.on_pad = false
-	var keys: Array = screen.hint_rows()
-	assert_eq(keys.slice(0, 3), [["W A S D or mouse", "your chip"], ["Enter or click", "drop it"], ["E or Esc", "lift it, or back"]])
-	assert_eq([keys[3][0], keys[4][0]], ["Space", "Q"], "Shield and Grab by their keys")
+	var all: Array = screen.hint_rows()
+	assert_eq(all, [["W A S D", "choose"], ["Enter", "drop"], ["E", "back"]])
 	Menu.on_pad = true
-	var pad: Array = screen.hint_rows()
-	assert_eq([pad[0][0], pad[1][0], pad[2][0]], ["Stick or d-pad", "Right button", "Bottom button"])
+	assert_eq(screen.hint_rows(), [["Stick", "choose"], ["Right button", "drop"], ["Bottom button", "back"]])
+	all += screen.hint_rows()
 	screen.online = true
-	assert_eq(screen.hint_rows().size(), 3, "online nobody adds a CPU")
 	screen.picked[0] = true
 	screen.picked[1] = true
-	assert_eq(screen.hint_rows(), [["Start or Right button", "go on"], ["Left, right", "colour"], ["Up, down", "name"], ["Bottom button", "lift it"]],
-		"everyone ready: how to go on, and not to a stage; and what his chip on the tile still does")
-	keys += screen.hint_rows()
+	assert_eq(screen.hint_rows(), [["Start", "go on"], ["Left, right", "colour"], ["Bottom button", "lift"]], "everyone ready: how to go on, and not to a stage")
 	screen.online = false
+	Menu.on_pad = false
+	assert_eq(screen.hint_rows(), [["Enter", "choose a stage"], ["A D", "colour"], ["E", "lift"]])
 	screen.picked[1] = false
-	Menu.on_pad = false
-	assert_eq(screen.hint_rows(), [["A D", "colour"], ["W S", "name"], ["E", "lift it"], ["Space", "change the CPU"], ["Q", "add a CPU"]], "his chip is down, another's is not")
-	screen.picked[1] = true
-	assert_eq(screen.hint_rows().slice(-2), [["Space", "change the CPU"], ["Q", "add a CPU"]], "everyone ready, as soon as one person against a CPU has picked: still said")
-	Menu.on_pad = false
-	for row: Array in keys + pad:
+	assert_eq(screen.hint_rows(), [["A D", "colour"], ["E", "lift"]], "his chip is down, another's is not")
+	screen._focus[0] = 2
+	all += screen.hint_rows()
+	assert_lte(screen.hint_rows().size(), 4)
+	screen._focus[0] = -1
+	for row: Array in all:
 		for ch in (str(row[0]) + str(row[1])).to_upper():
 			assert_true(ch in FighterSelect.PIXELS, "'%s' can be drawn" % ch)
 

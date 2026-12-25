@@ -1,17 +1,18 @@
 class_name SelectScene
 extends Node2D
-## The fighter select's place (view/fighter_select.gd): the host in the mist under the menu's red storm, four fire bowls before it. A bowl burns
-## low while its seat is empty, higher in its player's colour once he is there, high when his chip is down; its light falls on
+## The fighter select's place (view/fighter_select.gd): the host in the mist under the menu's red evening, a fire bowl for each player before it.
+## It rises and catches fire as he comes, burns in his colour, high when his chip is down, and goes out as he leaves; its light falls on
 ## the stones, the mist and the fighters. Everything eases from where it is, so any change may come at any time.
 ## The pictures are art/ui/select/<name>.png, each drawn to the size set here: a better one takes its place by file name.
 ## With reduced motion nothing drifts or flickers; on a PC that draws slowly (DrawSize.low) the embers and the near mist go.
 
 const DIR := "res://art/ui/select/"
-const PARTS := ["sky", "army", "army_spears", "army_heads", "banner", "hill", "rocks", "bowl", "mist_1", "mist_2", "mist_3", "coin", "hand"]
+const PARTS := ["sky", "army", "army_spears", "army_heads", "banner", "hill", "rocks", "bowl", "mist_1", "mist_2", "mist_3", "coin", "hand", "ribbon"]
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
 const BOWL_OFF := 80.0  # a bowl stands beside its fighter's feet, on the ground before him
-const BOWL_Y := 418.0  # its coals
+const GROUND := 446.0  # where he stands
+const MOST := 8  # FighterSelect.MOST
 ## [picture, its height, its row, px a tick, how far it follows the hand, its alpha]: far to near
 const MIST := [["mist_1", 128, 206, 0.10, 8.0, 0.30], ["mist_2", 144, 276, -0.16, 13.0, 0.26]]
 const NEAR_MIST := ["mist_3", 120, 392, 0.27, 20.0, 0.14]
@@ -22,7 +23,7 @@ const BANNERS := [[92, 146, 1.0], [246, 154, 0.8], [402, 150, 0.9], [598, 152, 0
 const FLAME := Vector2(72, 128)  # the fire's room over a bowl, px: two to a dot
 const TONGUES: Texture2D = preload("res://art/fx/kn_fire_1.png")  # the Knight's small fire: a tongue licks up now and then
 const TONGUE := Vector2(35, 67)
-## A bowl's fire: noise pulled upward, cut to dots and six steps of colour. UV.x's whole part tells one from the other, 4 and up
+## A bowl's fire: noise pulled upward, cut to dots and six steps of colour. UV.x's whole part tells one from the other, 8 and up
 ## the slower, wider one behind; COLOR is its player's colour, on its edges alone, and in the alpha its strength (of 1.6).
 const FIRE_CODE := """shader_type canvas_item;
 uniform float t = 0.0;
@@ -34,7 +35,7 @@ float noise(vec2 p) {
 void fragment() {
 	float id = floor(UV.x);
 	vec2 q = floor(vec2(fract(UV.x) * 36.0, UV.y * 64.0));
-	bool back = id > 3.5;
+	bool back = id > 7.5;
 	float s = COLOR.a * 1.6;
 	float up = 1.0 - (q.y + 0.5) / 64.0;
 	float x = (q.x + 0.5) / 36.0 - 0.5 + (noise(vec2(t * 1.7 + up * 2.2, id * 7.0)) - 0.5) * 0.42 * up;
@@ -52,21 +53,24 @@ void fragment() {
 }"""
 
 var tex: Dictionary  # FighterSelect._tex
-var feet_x := PackedFloat32Array([0, 0, 0, 0])
-var colour: Array[Color] = [FIRE, FIRE, FIRE, FIRE]  # each bowl's light, eased
-var want_colour: Array[Color] = [FIRE, FIRE, FIRE, FIRE]
-var want := PackedFloat32Array([0.3, 0.3, 0.3, 0.3])  # how high each is to burn
-var heat := PackedFloat32Array([0.3, 0.3, 0.3, 0.3])
+var feet_x := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
+var here := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # 0 nobody's, 1 his bowl stands
+var size := 1.0  # the bowls', with the fighters'
+var hush := 0  # ticks the fires hold their breath
+var colour: Array[Color] = [FIRE, FIRE, FIRE, FIRE, FIRE, FIRE, FIRE, FIRE]  # each bowl's light, eased
+var want_colour: Array[Color] = [FIRE, FIRE, FIRE, FIRE, FIRE, FIRE, FIRE, FIRE]
+var want := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # how high each is to burn
+var heat := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var look := 0.0  # -1 to 1: where the hands are, the far things lean the other way
 var all_down := false  # everybody has chosen
 var raised := 0.0
 var _lean := 0.0
-var _flared := PackedInt32Array([-99, -99, -99, -99])
+var _flared := PackedInt32Array([-99, -99, -99, -99, -99, -99, -99, -99])
 var _t := 0
+var _burn := 0  # the fires' own time
 var _calm := Transition.reduced
 var _back := Node2D.new()
 var _flames := Node2D.new()
-var _rain := TitleRain.new()  # the menu's own, behind the faces
 var _tongues := Node2D.new()
 var _glow := Node2D.new()
 var near := Node2D.new()  # additive too, over the fighters: the caller puts it in its place
@@ -100,10 +104,7 @@ func _init(pictures: Dictionary) -> void:
 		air.append(MenuFx.Drift.new(depth))
 	air[1].room = Rect2(0, 200, 960, 330)
 	air[2].room = Rect2(0, 236, 960, 300)  # never over the faces
-	_rain.depth = TitleRain.Depth.FAR
-	_rain.modulate.a = 0.6  # on this dark ground it would stand out more than on the menu
 	add_child(_back)
-	add_child(_rain)
 	add_child(air[0])
 	add_child(_flames)
 	add_child(_tongues)
@@ -127,21 +128,22 @@ func flare(p: int) -> void:
 func fire(p: int) -> float:
 	var f: float = 0.0 if _calm else 0.07 * sin(_t * 0.13 + p * 2.1) + 0.05 * sin(_t * 0.31 + p * 5.0) + 0.04 * sin(_t * 0.53 + p)
 	var up: float = 1.0 - (_t - _flared[p]) / 40.0
-	return heat[p] * (1.0 + f) + 0.35 * clampf(up, 0.0, 1.0)
+	return (heat[p] * (1.0 + f) + 0.35 * clampf(up, 0.0, 1.0)) * smoothstep(0.4, 1.0, here[p]) * (0.7 if hush > 0 else 1.0)
 
 
 func bowl(p: int) -> Vector2:
-	return Vector2(feet_x[p] + BOWL_OFF, BOWL_Y)
+	return Vector2(roundf(feet_x[p] + BOWL_OFF * size), roundf(GROUND - 16.0 * size + (1.0 - here[p]) * 18.0))
 
 
 func tick() -> void:
 	_t += 1
-	for p in 4:
+	hush = maxi(hush - 1, 0)
+	_burn += int(hush == 0)
+	for p in MOST:
 		heat[p] += (want[p] + (0.25 if all_down else 0.0) - heat[p]) * 0.09
 		colour[p] = colour[p].lerp(want_colour[p], 0.12)
 	if not all_down:
 		_lifted = _t
-	_rain.at(0 if _calm else _t)
 	raised += (float(all_down) - raised) * 0.14
 	_lean += ((0.0 if _calm else look) - _lean) * 0.05
 	for a in air:
@@ -178,9 +180,9 @@ func _draw_back() -> void:
 	_wide("hill", Vector2(-20.0 + _follow(8.0), 510))
 	_bank(_back, MIST[1])
 	_wide("rocks", Vector2(-20, 542))
-	for p in 4:
-		var at := bowl(p)
-		_back.draw_texture_rect(tex.bowl, Rect2(at - Vector2(40, 27), Vector2(80, 56)), false)  # the fire stands on its coals
+	for p in MOST:
+		if here[p] > 0.01:
+			_back.draw_texture_rect(tex.bowl, Rect2((bowl(p) - Vector2(40, 27) * size).round(), Vector2(80, 56) * size), false, Color(1, 1, 1, here[p]))  # the fire stands on its coals
 
 
 ## A picture 1000 px wide, its foot at `foot`'s height.
@@ -205,11 +207,13 @@ func _banner(i: int, far: Vector2) -> void:
 
 ## The fire in each bowl: the wide slow one, the quick one before it.
 func _draw_flames() -> void:
-	(_flames.material as ShaderMaterial).set_shader_parameter("t", 0.4 if _calm else fmod(_t / 3 / 20.0, 200.0))  # 20 drawings a second
-	for p in 4:
-		var r := Rect2(bowl(p) - Vector2(FLAME.x / 2.0, FLAME.y - 6.0), FLAME)
+	(_flames.material as ShaderMaterial).set_shader_parameter("t", 0.4 if _calm else fmod(_burn / 3 / 20.0, 200.0))  # 20 drawings a second
+	for p in MOST:
+		if here[p] <= 0.01:
+			continue
+		var r := Rect2(bowl(p) - Vector2(FLAME.x / 2.0, FLAME.y - 6.0) * size, FLAME * size)
 		var ink := Color(colour[p], clampf(fire(p) / 1.6, 0.0, 1.0))
-		for id: float in [p + 4.0, float(p)]:
+		for id: float in [p + 8.0, float(p)]:
 			_flames.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
 					[Vector2(id, 0), Vector2(id + 1.0, 0), Vector2(id + 1.0, 1), Vector2(id, 1)])
 
@@ -218,16 +222,18 @@ func _draw_flames() -> void:
 func _draw_tongues() -> void:
 	if _calm or DrawSize.low:
 		return
-	for p in 4:
+	for p in MOST:
+		if here[p] <= 0.01:
+			continue
 		var much: float = clampf(fire(p) * 1.3 - 0.2, 0.0, 1.0)
 		for k in 3:
 			var u: float = fposmod(_t / 150.0 + k / 3.0 + p * 0.21, 1.0)
-			var wide: float = 18.0 + 34.0 * u
-			MenuFx.glow(_tongues, bowl(p) + Vector2(sin(u * 5.0 + k * 2.0 + p) * 8.0 + 16.0 * u, -36.0 - 40.0 * much - 70.0 * u), Vector2(wide, wide), Color("a08c8c"), 0.16 * sin(u * PI) * much)
+			var wide: float = (18.0 + 34.0 * u) * size
+			MenuFx.glow(_tongues, bowl(p) + Vector2(sin(u * 5.0 + k * 2.0 + p) * 8.0 + 16.0 * u, -36.0 - 40.0 * much - 70.0 * u) * size, Vector2(wide, wide), Color("a08c8c"), 0.16 * sin(u * PI) * much)
 		var cell_no: int = (_t / 5 + p * 7) % 13  # six drawings of it, then a rest
 		if cell_no < 6:
-			var at := bowl(p) + Vector2([-10, 8, 0, -4][(_t / 65 + p) % 4], 2)
-			_tongues.draw_texture_rect_region(TONGUES, Rect2(at - Vector2(26, 130), TONGUE * 2.0), Rect2(Vector2(cell_no * TONGUE.x, 0), TONGUE), Color(1, 1, 1, much))
+			var at := bowl(p) + Vector2([-10, 8, 0, -4][(_t / 65 + p) % 4], 2) * size
+			_tongues.draw_texture_rect_region(TONGUES, Rect2(at - Vector2(26, 130) * size, TONGUE * 2.0 * size), Rect2(Vector2(cell_no * TONGUE.x, 0), TONGUE), Color(1, 1, 1, much))
 
 
 func _draw_glow() -> void:
@@ -235,22 +241,26 @@ func _draw_glow() -> void:
 	var run: float = (_t - _lifted) / 80.0
 	if run > 0.0 and run < 1.0 and not _calm:
 		MenuFx.glow(_glow, Vector2(lerpf(-140.0, 1100.0, run), 220), Vector2(340, 120), FIRE.lerp(MenuFx.PALE, 0.5), 0.5 * sin(run * PI))
-	for p in 4:
+	for p in MOST:
+		if here[p] <= 0.01:
+			continue
 		var f := fire(p)
 		var at := bowl(p) + Vector2(0, -14)
-		MenuFx.glow(_glow, at, Vector2(330, 260), colour[p], 0.42 * f)  # on the mist
-		MenuFx.glow(_glow, at + Vector2(0, 30), Vector2(280, 70), colour[p].lerp(FIRE, 0.5), 0.6 * f)  # on the stones
-		MenuFx.glow(_glow, at, Vector2(84, 84), FIRE.lerp(Color.WHITE, 0.3), 0.6 * f)  # and the heart of it
+		MenuFx.glow(_glow, at, Vector2(330, 260) * size, colour[p], 0.42 * f)  # on the mist
+		MenuFx.glow(_glow, at + Vector2(0, 30), Vector2(280, 70) * size, colour[p].lerp(FIRE, 0.5), 0.6 * f)  # on the stones
+		MenuFx.glow(_glow, at, Vector2(84, 84) * size, FIRE.lerp(Color.WHITE, 0.3), 0.6 * f)  # and the heart of it
 
 
 func _draw_near() -> void:
 	if _calm or DrawSize.low:
 		return
-	for p in 4:
+	for p in MOST:
+		if here[p] <= 0.01:
+			continue
 		for k in 7:  # embers off each bowl
 			var life: int = 80 + (k * 37 + p * 11) % 60
 			var age: int = (_t + k * 53 + p * 29) % life
 			var u: float = float(age) / life
-			var at := bowl(p) + Vector2(((k * 17) % 23) - 11 + sin(_t * 0.04 + k * 2.0) * 9.0 * u + 14.0 * u, -8.0 - u * (70.0 + k * 13.0))
+			var at := bowl(p) + Vector2(((k * 17) % 23) - 11 + sin(_t * 0.04 + k * 2.0) * 9.0 * u + 14.0 * u, -8.0 - u * (70.0 + k * 13.0)) * size
 			var a: float = sin(u * PI) * clampf(fire(p), 0.0, 1.0)
 			MenuFx.speck(near, at, Color(FIRE.lerp(MenuFx.PALE, 1.0 - u), a))
