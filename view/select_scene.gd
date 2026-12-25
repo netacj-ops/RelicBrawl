@@ -27,6 +27,10 @@ const FACE_STEP := Vector2(66.5, 73)
 const SKY := 202.5  # how wide it is
 const FAR_FIRE := Vector2(562, 295)
 const TENT := Vector2(402, 266)  # the light in it
+## Fireflies (the owner: "fireflies ... coming in and out in light glows that fade around"): so many among the trees, then nearer ones.
+const FLIES := 14
+const NEAR_FLIES := 8
+const FLY := Color(0.80, 0.96, 0.42)
 ## The clumps nearest to us, each swaying on its foot in its own time: [picture, its left edge, its foot]
 const GRASS := [[3, -14, 556], [2, 88, 560], [6, 178, 552], [4, 262, 562], [5, 640, 560], [1, 712, 566], [2, 812, 562], [3, 880, 556], [6, 560, 554]]
 
@@ -276,16 +280,42 @@ func _draw_glow() -> void:
 		var b: Array = BEAMS[k % 3]
 		var u: float = fposmod(_t * 0.0011 + k * 0.37, 1.0)
 		MenuFx.speck(_glow, Vector2(float(b[0]) + float(b[2]) * u + 14.0 + (k * 29) % 40 + 6.0 * sin(_t * 0.013 + k), 60.0 + 260.0 * u), Color(0.6, 0.82, 0.84, 0.26 * sin(PI * u)))
-	for k in 7:  # fireflies, far back
-		var at := Vector2(fposmod(k * 397.0, 960.0) + 34.0 * sin(_t * 0.006 + k * 2.0), 262.0 + (k * 53) % 80 + 12.0 * sin(_t * 0.011 + k))
-		var a: float = pow(maxf(sin(_t * 0.018 + k * 1.9), 0.0), 3.0)
-		MenuFx.glow(_glow, at, Vector2(14, 14), Color(0.66, 0.95, 0.45), 0.3 * a)
-		MenuFx.speck(_glow, at, Color(0.85, 1.0, 0.6, 0.7 * a))
+	for k in FLIES:
+		_draw_fly(_glow, k, 24.0, 0.34)
 
 
 ## Over the fighters: the fire's light on their fronts.
 func _draw_near() -> void:
 	MenuFx.glow(near, HEARTH - Vector2(0, 40), Vector2(900, 260), FIRE, 0.10 * hearth.fire() + 0.18 * maxf(hearth.surge(), 0.0))
+	if not _calm and not DrawSize.low:
+		for k in range(FLIES, FLIES + NEAR_FLIES):
+			_draw_fly(near, k, 58.0, 0.42)
+
+
+## Firefly k at tick t: where it is (x, y) and how bright (z, 0 to 1). It comes in out of the dark, wanders and glows three times,
+## goes out, and the next time it is somewhere else: beside the fire, under the faces and over the names.
+static func fly(k: int, t: int) -> Vector3:
+	var life: int = 440 + (k * 67) % 280
+	var age: int = t + k * 137
+	var u: float = float(age % life) / life
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([k, age / life])
+	var side: float = 1.0 if dice.randf() < 0.5 else -1.0
+	var x: float = MIDDLE + side * dice.randf_range(150.0, 420.0)
+	var y: float = dice.randf_range(250.0, 325.0) if k < FLIES else dice.randf_range(272.0, 392.0)
+	var turn: float = dice.randf() * TAU
+	x += 40.0 * sin(u * 5.0 + turn) + 9.0 * sin(u * 17.0 + turn)
+	y += 14.0 * sin(u * 8.0 + turn * 2.0) - 10.0 * u
+	return Vector3(x, y, sin(PI * u) * (0.12 + 0.88 * pow(sin(3.0 * PI * u), 2.0)))
+
+
+## Its light in three parts: a wide soft one on what is about it, a small bright one, the fly itself.
+func _draw_fly(on: Node2D, k: int, wide: float, much: float) -> void:
+	var f := fly(k, _t)
+	var at := Vector2(f.x, f.y)
+	MenuFx.glow(on, at, Vector2(wide, wide) * (0.7 + 0.3 * f.z), FLY, much * f.z)
+	MenuFx.glow(on, at, Vector2(wide, wide) * 0.36, FLY, 0.8 * f.z)
+	MenuFx.speck(on, at, Color(0.98, 1.0, 0.78, f.z))
 
 
 func _draw_grass() -> void:

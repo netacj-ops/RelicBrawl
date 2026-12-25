@@ -913,6 +913,23 @@ func test_the_fire_covers_nobody_and_the_names_are_clear_of_the_pit() -> void:
 		assert_gt(SelectScene.HEARTH.y - fire._high(), FighterSelect.BANNER.end.y - 4.0)
 
 
+## The fireflies come and go in the dark, never with a jump, and stay off the faces, the names and the fire.
+func test_the_fireflies_fade_in_and_out() -> void:
+	for k in SelectScene.FLIES + SelectScene.NEAR_FLIES:
+		var was := SelectScene.fly(k, 0)
+		var most := 0.0
+		for t in range(1, 1500):
+			var f := SelectScene.fly(k, t)
+			if f.z > 0.02 and was.z > 0.02:
+				assert_lt(Vector2(f.x, f.y).distance_to(Vector2(was.x, was.y)), 3.0)
+			if absf(f.z - was.z) > 0.08 or (f.z > 0.02 and (f.y < 225.0 or f.y > 412.0 or absf(f.x - SelectScene.MIDDLE) < 95.0)):
+				fail_test("firefly %d, tick %d: %s after %s" % [k, t, f, was])
+				return
+			most = maxf(most, f.z)
+			was = f
+		assert_gt(most, 0.8, "each is bright once")
+
+
 ## The night's sounds come with the screen and go out by themselves after it; joining is a whoosh.
 func test_the_night_comes_and_goes_with_the_screen() -> void:
 	var night := CampSound.new(screen)
