@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2ufay72ckw1t"
-path="res://.godot/imported/slot_off_hero_of_rome.png-1c6e0c9318175f488588b5677f99c5de.ctex"
+uid="uid://dw82t8pfsk7au"
+path="res://.godot/imported/sit_chief_pick.png-1aa1afab896733ef750ec759e2f7447b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/arena/slot_off_hero_of_rome.png"
-dest_files=["res://.godot/imported/slot_off_hero_of_rome.png-1c6e0c9318175f488588b5677f99c5de.ctex"]
+source_file="res://art/ui/select/sit_chief_pick.png"
+dest_files=["res://.godot/imported/sit_chief_pick.png-1aa1afab896733ef750ec759e2f7447b.ctex"]
 
 [params]
 

@@ -189,3 +189,18 @@ func test_the_blade_goes_through_him_and_he_bleeds_where_the_switch_allows_it() 
 		assert_eq(game._anim(0, t)[0], "down_wait")
 		assert_eq(game.run_through._drops.size() > 5, on)
 	Finisher.on = was
+
+
+## The ghost bear of the charge is whole only while it can strike: from the tick after that it goes.
+func test_the_bear_goes_when_its_blow_is_over() -> void:
+	var p: FramePlayer = autofree(FramePlayer.new(WHO))
+	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray([WHO, "knight"]))
+	var moves: Moves = sim.fighters[0]._moves
+	var last := 0
+	for h in moves.list[moves.names.find("sspecial")].hitboxes:
+		last = maxi(last, h.last)
+	var s: Dictionary = p._slashes["sspecial_back"]
+	var at := func(tick: int) -> Array: return s.rects[tick - int(s.start)].slice(0, 4)
+	var whole := range(14, last + 1).map(at)
+	for tick in range(last + 1, int(s.start) + int(s.frames)):
+		assert_false(whole.has(at.call(tick)), "tick %d" % tick)
