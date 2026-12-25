@@ -32,8 +32,8 @@ const SPOT := 92.0  # px round whoever paused that stay light
 const CARD_AT := Vector2(436, 112)
 const CARD_STEP := 262.0
 const CARD_BAND := 410.0  # how wide the band is beside the cards
-const DARK := 0.76  # the shade over the held fight
-const DIM := 0.86  # while the cards show
+const DARK := 0.84  # the shade over the held fight
+const DIM := 0.89  # while the cards show
 ## The shade: even, darker toward the foot for the hints, and open round whoever paused.
 const SHADE := """
 shader_type canvas_item;
@@ -43,7 +43,7 @@ void fragment() {
 	vec2 at = UV * vec2(960.0, 540.0);
 	float a = mix(dark, 0.95, smoothstep(440.0, 530.0, at.y));
 	if (hero.z > 0.0) {
-		a *= 0.3 + 0.7 * smoothstep(0.35, 1.0, distance(at, hero.xy) / hero.z);
+		a *= 0.42 + 0.58 * smoothstep(0.25, 1.0, distance(at, hero.xy) / hero.z);
 	}
 	a = max(a, dark * (1.0 - smoothstep(330.0, 480.0, at.x)));  // the words keep their dark
 	COLOR = vec4(0.075, 0.03, 0.04, a);

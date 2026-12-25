@@ -354,11 +354,12 @@ func draw_right(x: float, y: float, text: String, ink: Color) -> void:
 ## A line's level, 0 to 1, from x on (ListScreen.add_slider lays the real slider over it).
 func draw_level(r: Rect2, x: float, level: float, on := false) -> void:
 	var y: float = roundf(r.get_center().y)
+	var here: float = _in(y)
 	var to: float = roundf(SLIDER_W * level)
-	_canvas.draw_rect(Rect2(x + 1.0, y, SLIDER_W, 3), UNDER)
-	_canvas.draw_rect(Rect2(x, y - 2.0, SLIDER_W, 3), QUIET)
-	_canvas.draw_rect(Rect2(x, y - 3.0, to, 5), Tempest.GOLD if on else Color("a5825a"))
-	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Tempest.PLAQUE_INK if on else Tempest.CREAM)
+	_canvas.draw_rect(Rect2(x + 1.0, y, SLIDER_W, 3), Color(UNDER, here))
+	_canvas.draw_rect(Rect2(x, y - 2.0, SLIDER_W, 3), Color(QUIET, here))
+	_canvas.draw_rect(Rect2(x, y - 3.0, to, 5), Color(Tempest.GOLD if on else Color("a5825a"), here))
+	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Color(Tempest.PLAQUE_INK if on else Tempest.CREAM, here))
 
 
 ## Running words in small cut letters, wrapped at `wide`; returns how tall they are.

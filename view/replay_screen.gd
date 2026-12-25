@@ -38,6 +38,7 @@ func _answer(text: String, r: Rect2, does: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.self_modulate.a = 0.0
+	b.set_meta(CloseView.OWN_LIGHT, true)
 	b.position = r.position
 	b.size = r.size
 	b.visible = false
