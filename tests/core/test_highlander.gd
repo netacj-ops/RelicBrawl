@@ -294,6 +294,29 @@ func test_a_shot_is_only_stopped() -> void:
 	assert_eq([_of(seen, "counter").size(), _of(seen, "grab").size(), me.percent], [1, 0, 0])
 
 
+## An axe the caught one threw before flies past the one who holds him.
+func test_what_the_held_one_threw_before_does_not_free_him() -> void:
+	var sim := _sim(24, "chief")
+	var me: Fighter = sim.fighters[0]
+	var foe: Fighter = sim.fighters[1]
+	_countered(sim)
+	_step(sim, N, 20)
+	assert_eq([_doing(me), foe.state], ["pin", S.HELD])
+	for mv: Moves.Move in foe._moves.list:
+		if mv != null and mv.shot > 0:
+			foe.shot = mv.shot
+			foe.shot_left = 40
+	assert_gt(foe.shot, 0)
+	foe.shot_x = me.x + 40 * SUB * me.facing
+	foe.shot_y = me.y - 25 * SUB
+	foe.shot_dir = -me.facing
+	foe.shot_age = 0
+	foe.shot_mask = 0
+	_step(sim, N, 20)
+	assert_eq([_doing(me), me.percent, foe.state], ["pin", 0, S.HELD])
+	assert_lt((foe.shot_x - me.x) * me.facing, 0, "it went through his place")
+
+
 # --- the CPU ---
 
 func test_the_cpu_uses_every_special_and_comes_home() -> void:

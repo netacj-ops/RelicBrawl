@@ -10,7 +10,7 @@ const BOOT := 70
 const TEAR := 78
 const POOLS: PackedInt32Array = [44, 60, 74]
 const WOUND := Vector2(17, -9)  # world px from the Highlander's ground point, ahead of him
-const GUARD := 26.0  # world px of steel over the wound
+const PRESS := 64
 const FALL := 0.38
 const MOST := 70  # drops
 
@@ -72,6 +72,8 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 			_spray("gore_spray", wound, Vector2(-0.8 * face, -0.6))
 			for k in 8:
 				_drop(wound, Vector2(_dice.randf_range(-2.2, 2.2), _dice.randf_range(-3.6, -1.0)))
+		PRESS:
+			_spray("gore_fine", wound, Vector2(-0.6 * face, -1.0))
 		TEAR:
 			var way := Vector2(face, -0.75)
 			_spray("gore_spray", wound, way)
@@ -84,8 +86,9 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 	if t in POOLS and f.ground == 0 and _floor != null:  # it spreads under him
 		_floor.stain(sim.stage, _fx.sheets, Vector2(wound.x + 5.0 * face * (t % 3 - 1), sim.stage.floor_y / float(Fighter.SUB)), 4.0, true, f.x / Fighter.SUB + t)
 	if t < TEAR and t > ENTRY:
-		if t % (5 if t < TURN else 3) == 0:  # down the steel, from the guard into the wound
-			_drop(wound - Vector2(_dice.randf_range(-1.0, 1.0), _dice.randf_range(4.0, GUARD)), Vector2(0, 0.6))
+		var guard: float = 17.0 if t < TURN or t >= BOOT else (8.0 if t < PRESS else 3.0)  # how high it stands over the wound
+		if t % (5 if t < TURN else 2) == 0:  # down the steel, from the guard into the wound
+			_drop(wound - Vector2(_dice.randf_range(-1.5, 1.5), _dice.randf_range(minf(guard, 4.0), guard)), Vector2(0, 0.4))
 		if t % (4 if t < TURN else 2) == 0:
 			_drop(wound, Vector2(_dice.randf_range(-1.3, 1.3), _dice.randf_range(-1.8, -0.4) * (1.6 if t >= BOOT else 1.0)))
 
