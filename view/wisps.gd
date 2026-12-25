@@ -16,7 +16,7 @@ const LAG := 0.22  # the last of its life a mote has stayed this much of his way
 const JUMP := 160.0  # view px in a tick: he was put somewhere else, the motes stay
 const GAP := 30  # ticks he was not drawn
 const BLADE := Vector2(-40, 26)  # view px from his ground point: the point and the guard of the claymore in his counter's guard
-const BLADE_Y := -68.0
+const BLADE_Y := -71.0
 const GLINT := 9  # ticks
 const QUIET: Array = [Fighter.State.ATTACK, Fighter.State.AIR_ATTACK, Fighter.State.SPECIAL, Fighter.State.THROW, Fighter.State.GRAB,
 	Fighter.State.GRAB_HOLD, Fighter.State.GRAB_PUMMEL, Fighter.State.TAUNT]
@@ -131,7 +131,7 @@ func _draw_on(canvas: Node2D, behind: bool) -> void:
 	var light := Color(1.0, 1.0, 1.0, 0.5 + 0.5 * _share)
 	if _guard >= 0 and not behind:  # the claymore he holds across: it shimmers as long as it stops a blow, and one glint runs along it at first
 		for n in 7:
-			_mote(canvas, _here + Vector2(lerpf(BLADE.x, BLADE.y, (n + 0.5) / 7.0) * _face, BLADE_Y), 4 + n % 3, 2.5 + 2.5 * sin(_guard * 0.28 + n * 2.4), Color.WHITE)
+			_mote(canvas, _here + Vector2(lerpf(BLADE.x, BLADE.y, (n + 0.5) / 7.0) * _face, BLADE_Y), 3 + n % 3, 4.0 + 3.0 * sin(_guard * 0.28 + n * 2.4), Color.WHITE)
 		if _guard < GLINT:
 			_mote(canvas, _here + Vector2(lerpf(BLADE.y, BLADE.x, float(_guard) / (GLINT - 1)) * _face, BLADE_Y), 3, STEPS, Color.WHITE)
 	for m in _motes:
