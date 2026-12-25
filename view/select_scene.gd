@@ -22,9 +22,9 @@ const MIDDLE := 480.0
 const INNER: Array[float] = [178.0, 178.0, 165.0, 165.0, 150.0, 150.0, 140.0, 140.0]  # from there to the first on each side, by how many there are
 const SEAT_W: Array[float] = [214.0, 214.0, 152.0, 152.0, 108.0, 108.0, 88.0, 88.0]  # a seat's share of the ground
 const PIT_HALF := 97.0  # half the pit's width: no name comes nearer
-const FACES_AT := Vector2(20, 28)  # the first face; five on each side, the open sky between them
-const FACE_STEP := Vector2(78, 82)
-const SKY := 140.0  # how wide it is
+const FACES_AT := Vector2(47, 38)  # the first face's place; five on each banner, the open sky between them
+const FACE_STEP := Vector2(66.5, 73)
+const SKY := 202.5  # how wide it is
 const FAR_FIRE := Vector2(562, 295)
 const TENT := Vector2(402, 266)  # the light in it
 ## What moves a little: [the layer it is on, its middle, its half size, px it goes, 0 it sways or the ticks from one twitch to the next, how long one lasts]
@@ -119,7 +119,7 @@ var _calm := Transition.reduced
 var _back := Node2D.new()
 var _mid := Node2D.new()
 var grass := Node2D.new()  # over all of that, in fog
-var _shade := Node2D.new()
+var behind := Control.new()  # the fighters who stand behind the logs
 var _fires := Node2D.new()
 var _glow := Node2D.new()
 var _logs := Node2D.new()
@@ -130,6 +130,12 @@ static func place(name: String) -> Vector2:
 	if _places.is_empty():
 		_places = JSON.parse_string(FileAccess.get_file_as_string(DIR + "camp.json"))
 	return Vector2(_places[name][0], _places[name][1])
+
+
+## The gold thread under the face in slot n: points of [x, y].
+static func thread(n: int) -> Array:
+	place("camp_far")
+	return _places.get("thread", [])[n] if _places.has("thread") else []
 
 
 func _init(pictures: Dictionary) -> void:
@@ -156,7 +162,7 @@ func _init(pictures: Dictionary) -> void:
 	_fires.draw.connect(_draw_fires)
 	_back.draw.connect(_draw_back)
 	_mid.draw.connect(_draw_mid)
-	_shade.draw.connect(_draw_shade)
+	behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_logs.draw.connect(_draw_logs)
 	_glow.draw.connect(_draw_glow)
 	near.draw.connect(_draw_near)
@@ -167,7 +173,7 @@ func _init(pictures: Dictionary) -> void:
 		air.append(MenuFx.Drift.new(depth))
 	air[1].room = Rect2(0, 200, 960, 330)
 	air[2].room = Rect2(0, 236, 960, 300)  # never over the faces
-	for n: Node2D in [_back, _fires, _mid, _shade, air[0], _glow, _logs, air[1]]:
+	for n: CanvasItem in [_back, _fires, _mid, air[0], _glow, behind, _logs, air[1]]:
 		add_child(n)
 
 
@@ -254,19 +260,6 @@ func _draw_back() -> void:
 func _draw_mid() -> void:
 	_lay(_mid, "camp_middle", 3.0, 0.6)
 	_lay(_mid, "camp_big_trunks", -3.0, 0.7)
-
-
-## The wood behind the faces is darker, so that each stands out; the sky between them stays as it is.
-func _draw_shade() -> void:
-	var ink := Color(0.01, 0.03, 0.03, 0.45)
-	var none := Color(ink, 0.0)
-	var low: float = FACES_AT.y + FACE_STEP.y * 2.0
-	for side: float in [-1.0, 1.0]:
-		var xs: Array[float] = [MIDDLE + side * 500.0, MIDDLE + side * (SKY / 2.0 + 6.0), MIDDLE + side * (SKY / 2.0 - 34.0)]
-		for k in 2:
-			var far: Color = none if k == 1 else ink
-			_shade.draw_polygon([Vector2(xs[k], -5), Vector2(xs[k + 1], -5), Vector2(xs[k + 1], low - 40), Vector2(xs[k], low - 40)], [ink, far, far, ink])
-			_shade.draw_polygon([Vector2(xs[k], low - 40), Vector2(xs[k + 1], low - 40), Vector2(xs[k + 1], low + 30), Vector2(xs[k], low + 30)], [ink, far, none, none])
 
 
 ## The camp's other fire, small and far.

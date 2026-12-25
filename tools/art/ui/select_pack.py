@@ -1,11 +1,14 @@
 """The fighter select's pictures from the drawn parts -> art/ui/select/<name>.png (view/select_scene.gd, view/fighter_select.gd).
-Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts> <folder of the camp's layers>
+Run from the repo root:  python -B tools/art/ui/select_pack.py <folder of the drawn parts> <folder of the camp's layers> <folder of the banners and faces>
 Everything is brought down once, here, to the dots it is shown with:
 nothing is scaled softly or coloured in the game.
 """
 import json, pathlib, sys
 import numpy as np
 from PIL import Image
+from scipy import ndimage as nd
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "atlas"))
+from cloth import GOLD, MARK, at_least, hsv, within
 OUT = pathlib.Path(__file__).resolve().parents[3] / "art/ui/select"
 rng = np.random.default_rng(7)
 
@@ -47,8 +50,16 @@ def camp(folder):  # the painted camp, one canvas in layers (their list: its NAM
         a = np.asarray(c.convert("RGBa").resize((960 + 2 * EDGE, 540), Image.LANCZOS, box=box).convert("RGBA")).copy(); a[..., 3] = (a[..., 3] > 127) * 255; a[a[..., 3] == 0] = 0; return a
     def put(a, name):
         ys, xs = np.where(a[..., 3] > 0); x, y = int(xs.min()), int(ys.min()); at[name] = [x - EDGE, y]; save(a[y:ys.max() + 1, x:xs.max() + 1], name)
+    def ground(a):  # behind the logs it is only smeared along: the meadow goes on there
+        same = np.zeros(a.shape[:2], bool); same[:, 1:] = (np.abs(np.diff(a[..., :3].astype(int), axis=1)).max(2) <= 3) & (a[:, 1:, 3] > 0)
+        run = nd.uniform_filter1d(same.astype(float), 13, axis=1) > 0.7; run[:364] = False; run[434:] = False
+        run = nd.binary_dilation(nd.binary_closing(run, np.ones((3, 7))), np.ones((2, 5))); far = np.abs(np.arange(a.shape[1]) - MIDDLE - EDGE); was = a.copy()
+        for y in range(364, 434):
+            row = np.roll(was[332 + (y * 7 + 3) % 28], 37 * ((y - 364) // 9), 0)[:, :3]; warm = 0.45 * np.clip(1.25 - far / 300, 0.2, 1)[:, None]
+            new = row * (1 - warm) + np.array([74, 58, 34]) * warm * (row.mean(1, keepdims=True) / 60); a[y, run[y], :3] = np.clip(new, 0, 255)[run[y]]
+        return a
     for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "8_gear", "9_front"]:
-        put(layer(n), "camp_" + n[2:])
+        put(ground(layer(n)) if n == "2_ground" else layer(n), "camp_" + n[2:])
     a = layer("5_logs"); left = a.copy(); left[:, MIDDLE + EDGE:] = 0; a[:, :MIDDLE + EDGE] = 0; put(left, "camp_log_left"); put(a, "camp_log_right")
     for k in range(1, 7): save(np.asarray(Image.open(f / f"grass_{k}.png").convert("RGBA")), f"grass_{k}")  # clumps at their own size: SelectScene.GRASS
     for n in ["flame", "flame_far"]:  # the painted fires go out: only where they stood
@@ -56,8 +67,28 @@ def camp(folder):  # the painted camp, one canvas in layers (their list: its NAM
     (OUT / "camp.json").write_text(json.dumps(at, separators=(",", ":")) + "\n", newline="\n"); print(at)
 
 
-def seated(folder):  # a fighter's main pose, turned to us, as tall as he is shown: view/seated.gd
-    for f in sorted(pathlib.Path(folder).glob("sit_*.png")): save(np.asarray(Image.open(f).convert("RGBA")), f.stem)
+# A seated fighter's cloth, for his other colours (view/main.gd ALTS; the marks: tools/art/atlas/cloth.py). [mark, hue, fullness and
+# brightness from, to; the part of the picture: x from its middle, y from its top], and the parts that stay as drawn
+WORN = {"celtic_champion": [[MARK, (66, 170, .14, 1.01, .05, 1.01), (-90, 90, 20, 130)]],
+    "huscarl": [[MARK, (48, 170, .14, 1.01, .05, 1.01), (-60, 60, 28, 150)]],
+    "chief": [[MARK, (21, 50, .3, .75, .25, 1.01), (-46, 46, 50, 104)], [MARK, (12, 52, .25, .8, .2, 1.01), (-39, 39, 104, 134)]],
+    "knight": [[MARK, (20, 70, .1, .8, .16, 1.01), (-19, 20, 42, 70)], [MARK, (20, 70, .16, .8, .2, 1.01), (-32, 32, 89, 110)]],
+    "monk": [[MARK, (26, 50, .55, 1.01, .3, 1.01), (-34, 45, 50, 160)]],
+    "shinobi": [[MARK, (-181, 181, -1, .55, .03, .34), (-60, 62, 0, 98)]],
+    "medjay": [[MARK, (-20, 17, .5, 1.01, .25, 1.01), (-22, 22, 72, 118)]],
+    "jaguar": [[MARK, (74, 160, .2, 1.01, .12, 1.01), (-90, 90, 60, 170)], [GOLD, (161, 222, .3, 1.01, .2, 1.01), (-90, 90, 60, 170)]]}
+STAYS = {"chief": [(-46, -20, 86, 104)], "knight": [(-5, 6, 60, 170)], "monk": [(20, 42, 102, 124)], "shinobi": [(19, 62, 73, 170), (-60, -20, 0, 30), (-48, 6, 87, 98)]}
+
+
+def seated(folder):  # a fighter's main pose and his answer, turned to us, as tall as he is shown: view/seated.gd
+    for f in sorted(pathlib.Path(folder).glob("sit_*.png")):
+        a = np.asarray(Image.open(f).convert("RGBA")).copy(); who = f.stem[4:].removesuffix("_pick"); h, s, v = hsv(a[..., :3] / 255.0)
+        y, x = np.mgrid[:a.shape[0], :a.shape[1]]; x = x - a.shape[1] // 2; part = lambda p: (x >= p[0]) & (x < p[1]) & (y >= p[2]) & (y < p[3])
+        for mark, box, where in WORN[who]:
+            free = (a[..., 3] == 255) & part(where)
+            for p in STAYS.get(who, []): free &= ~part(p)
+            m = at_least(within(h, s, v, box) & free, 10); m |= nd.binary_closing(m, np.ones((3, 3))) & free & (v < .3); a[m, 3] = mark
+        save(a, f.stem)
 
 
 def light():  # white, its shape in the alpha: a soft disc and a thin ring, half a level of noise against bands
@@ -68,14 +99,10 @@ def light():  # white, its shape in the alpha: a soft disc and a thin ring, half
     save(rgba(np.full((128, 256, 3), 255.0), a), "light")
 
 
-def faces(folder):  # once down to the size they are shown at: a hard outline, soft only where the chest goes out
-    for f in sorted(pathlib.Path(folder).glob("face_*.png")):
-        if f.stem == "face_gladiator_new": continue  # until the new man can be played
-        im = Image.open(f).convert("RGBa").resize((76, 88), Image.BOX).convert("RGBA"); a = np.asarray(im).astype(float).copy()
-        hard = (a[..., 3] > 127) * 255.0; k = np.clip((np.arange(88) - 67) / 4, 0, 1)[:, None]
-        inside = hard * np.minimum(1, a[..., 3].max(1) / 255.0)[:, None]  # a row's own fading, its outline hard
-        a[..., 3] = hard * (1 - k) + np.minimum(inside + (a[..., 3] > 40) * a[..., 3] * (inside == 0), 255) * k
-        save(a, f.stem)
+def banners(folder):  # what the faces hang on, and the faces, each at its own size; hold.json: where each goes, and the gold thread under each
+    f = pathlib.Path(folder); at = json.loads((OUT / "camp.json").read_text()); at.update(json.loads((f / "hold.json").read_text()))
+    for p in sorted(f.glob("*.png")): save(np.asarray(Image.open(p).convert("RGBA")), p.stem)
+    (OUT / "camp.json").write_text(json.dumps(at, separators=(",", ":")) + "\n", newline="\n")
 
 
 def small(im, w, h, hard=True):  # averaged down, its outline hard
@@ -103,4 +130,4 @@ def drawn(folder):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-faces(sys.argv[1]); drawn(sys.argv[1]); camp(sys.argv[2]); seated(sys.argv[1]); ribbon(); light()
+drawn(sys.argv[1]); camp(sys.argv[2]); banners(sys.argv[3]); seated(sys.argv[1]); ribbon(); light()

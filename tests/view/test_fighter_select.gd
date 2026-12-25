@@ -475,7 +475,8 @@ func test_the_roster_shows_the_new_cast() -> void:
 		var art: Texture2D = screen._tex.get("face_" + id)
 		assert_not_null(art, "%s has a bust" % id)
 		if art != null:
-			assert_eq(art.get_size(), FighterSelect.FACE, id)
+			assert_true(art.get_width() <= FighterSelect.FACE.x and art.get_height() <= FighterSelect.FACE.y, id)
+			assert_true(screen._slot(n).grow(8).encloses(Rect2(SelectScene.place("face_" + id), art.get_size())), "%s hangs in his place" % id)
 		if not playable:
 			screen.hold(0, screen._slot(n).get_center())
 			screen._refused[0] = -99
@@ -499,7 +500,8 @@ func test_soon_shows_for_a_chip_on_an_unfinished_fighter() -> void:
 		screen._show()
 		assert_eq(screen._soon(0), "SOON" if on else "")
 		assert_eq(screen._names[0].text, "HUSSAR" if on else "GLADIATOR")
-		assert_eq(screen._previews[0] == null, on, "nobody stands there for him")
+		assert_eq(screen._previews[0].warrior, "gladiator", "the last man stays")
+		assert_eq(screen._previews[0].modulate.v < 0.4, on, "in the dark")
 
 
 ## The Warchief is in the game: a chip over him shows his name and picks him, a CPU can be given him, and Random can be him.
@@ -828,7 +830,7 @@ func test_who_has_a_seated_picture_sits() -> void:
 	assert_lt(knight.scale.y, 2.0, "his nod")
 	knight.scale = Vector2(2, 2)
 	Seated.play(knight, 200, 0)
-	assert_eq(knight.body.texture, Seated.pictures.knight)
+	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "and stays so")
 	assert_eq(knight.scale.y, 2.0, "and sits on")
 
 
@@ -915,3 +917,19 @@ func test_the_faces_holder_swings_as_a_chip_lands() -> void:
 	for k in 400:
 		screen._shine(false)
 	assert_almost_eq(screen._swing.x, 0.0, 0.1)
+
+
+## The owner: "When you switch around characters it should switch who is sitting on the logs": on the same tick, however fast.
+func test_the_man_on_the_log_is_the_one_pointed_at() -> void:
+	for id: String in ["knight", "huscarl", "shinobi", "ronin", "medjay", "chief", "celtic_champion"]:
+		screen.hold(0, _face(id))
+		screen._show()
+		assert_eq(screen._previews[0].warrior, id)
+		assert_eq(screen._clips[0].get_child_count() - int(screen._previews[0].get_index()), 1, "only he")
+		if id != "ronin":
+			assert_eq(screen._previews[0].body.texture, Seated.pictures[id])
+		assert_eq(screen._clips[0].get_parent() == screen._scene.behind, id == "ronin", "who has no seated picture stands behind the log")
+	screen.drop(0)
+	screen._picked_at[0] = screen._t
+	screen._show()
+	assert_eq(screen._previews[0].body.texture, Seated.pictures.celtic_champion_pick, "picked, he answers")

@@ -33,8 +33,8 @@ const RANDOM := "random"
 ## The roster, row by row; "" is a sealed slot, as is any place left over. To grow it: add the id here (and its shown
 ## name to NAMES) (both rows are full: then COLS too, and narrower faces). A long name wants short
 ## neighbours (tests/view/test_fighter_select.gd checks).
-const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl", "celtic_champion", "shinobi", "horse_archer", "jaguar", "medjay",
-	"immortal", "iklwa", "chief", "hussar", "monk", "bestiarii", "han_vanguard", "napoleonic", "pirate", "legionary"]
+const GRID: Array[String] = ["gladiator", "ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "hoplite", "pirate",
+	"horse_archer", "hussar", "immortal", "iklwa", "han_vanguard", "bestiarii", "napoleonic", "monk", "jaguar", "legionary"]
 ## The names players see (the owner: "Give them all cool names like that"), on every screen, through shown(). A fighter not
 ## listed shows his id. Change one here and nowhere else.
 const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "iklwa": "Impi",
@@ -44,7 +44,7 @@ const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk,
 const COLS := 10
 const SLOT := SelectScene.FACE_STEP  # a face and the air about it
 const GRID_AT := SelectScene.FACES_AT
-const FACE := Vector2(76, 88)  # its drawing, dot for dot (tools/art/ui/select_pack.py bakes it): the head in the middle, the chest going out at its foot
+const FACE := Vector2(62, 68)  # the most a bust takes up, dot for dot (tools/art/ui/select_pack.py bakes it)
 const TILE := 64.0
 const RANDOM_SLOT := 2 * COLS  # the medallion under the open sky, between the lower row's halves
 const WALL := Rect2(8, 28, 944, 180)  # where a free chip may go
@@ -53,16 +53,16 @@ const SEAT_Y := 252.0
 const SEAT_H := 244.0
 const FEET_Y := SelectScene.GROUND  # where the fighters stand
 const BANNER := Rect2(0, 210, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
-const JOIN := Rect2(0, 508, 330, 32)  # the words for one more: a click adds a CPU
+const JOIN := Rect2(100, 508, 330, 32)  # the words for one more: a click adds a CPU
 ## The colours of seats five to eight, after the game's own four: apart in lightness too, for eyes that see no red or green.
 const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]
-const BACK := Rect2(0, 0, 130, 38)  # for the mouse and a finger
+const BACK := Rect2(0, 502, 96, 38)  # for the mouse and a finger
 const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [4, -4, 3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
 const COIN := 34.0  # a chip, px: its drawing dot for dot, in the hand and down
 const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face it is over stays in view
-const DOCK_Y := 76.0  # where chips lie on a face: across the chest
+const DOCK_Y := 60.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
 const LIGHT := {"ambient": "#6f94a0", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22, "contact": 0.55}
@@ -85,31 +85,12 @@ void fragment() {
 	float edge = 1.0 - texture(TEXTURE, here + vec2(1.0, 1.0) / size).a;
 	lit += light.rgb * edge * light.a * 0.45 * step(here.x, 0.96);
 	if (light.a <= 0.001) {
-		lit = c.rgb * vec3(0.52, 0.47, 0.49);  // not in the game yet: no light reaches him
+		lit = c.rgb * vec3(0.30, 0.25, 0.29);  // not in the game yet: no light reaches him
 	}
 	COLOR = vec4(lit, c.a);
 }
 """
-## What holds the faces, behind them, once its picture is there: one banner for each side (hold_left, hold_right) or a shield for
-## each face (hold_face), its middle on theirs. A line of gold runs round one that is picked; one not in the game yet is dark.
-const HOLDERS := ["hold_left", "hold_right", "hold_face"]
-const HOLD := """
-shader_type canvas_item;
-varying vec4 state;  // r: how near a hand is, g: how much of the gold line, b: 1, or under it in the dark
-void vertex() { state = COLOR; }
-void fragment() {
-	vec2 size = vec2(textureSize(TEXTURE, 0));
-	vec2 uv = UV * size;
-	vec2 seam = floor(uv + 0.5);
-	vec2 at = (seam + clamp((uv - seam) / max(fwidth(uv), vec2(1e-5)), -0.5, 0.5)) / size;
-	vec4 c = texture(TEXTURE, at);
-	vec2 px = 2.0 / size;
-	float in_all = min(min(texture(TEXTURE, at + vec2(px.x, 0.0)).a, texture(TEXTURE, at - vec2(px.x, 0.0)).a), min(texture(TEXTURE, at + vec2(0.0, px.y)).a, texture(TEXTURE, at - vec2(0.0, px.y)).a));
-	c.rgb *= state.b * (1.0 + 0.3 * state.r);
-	c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.42), (1.0 - in_all) * max(state.g, 0.35 * state.r));
-	COLOR = c;
-}
-"""
+const HOLDERS := ["hold_left", "hold_right", "hold_ropes"]  # the war banners the faces hang on, one a side, and what ties their poles to the trunks
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
@@ -150,6 +131,7 @@ var _fx: Dictionary = {}  # art/ui/arena/fx/fx.json: the pixelfx strips
 var _plays: Array = []  # effects playing now: [name, where, the frame it began, cells to play, on the canvas]
 var _place := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # where each seat's fighter stands now: it glides to _spot
 var _ribbon := MenuFx.Ribbon.new(BANNER, "READY TO FIGHT")
+var _swapped := PackedInt32Array([-99, -99, -99, -99, -99, -99, -99, -99])  # when each seat got another man
 var _seen: Array[String] = ["", "", "", "", "", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
 var _faces := Control.new()  # the roster, in the light
 var _warm := PackedFloat32Array()  # how near a hand's light is to each face, 0 to 1
@@ -157,6 +139,7 @@ var _hue: Array[Color] = []  # and its colour
 var _dip := PackedFloat32Array()  # px a face gives way under a chip, and how fast
 var _dip_by := PackedFloat32Array()
 var _holders := Control.new()  # HOLDERS, behind the faces
+var _cloth := Control.new()  # what shines on them: the light behind a face, the gold thread under it
 var _swing := Vector2.ZERO  # px each side's banner leans at its foot: a chip that lands sets it going
 var _swing_by := Vector2.ZERO
 var _gold := PackedFloat32Array()  # how much each face is somebody's pick
@@ -233,10 +216,13 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_holders.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_holders.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var held := ShaderMaterial.new()
-	held.shader = Transition.shader(HOLD)
+	held.shader = CloseView.SHARP
 	_holders.material = held
 	_holders.draw.connect(_draw_holders)
 	add_child(_holders)
+	_cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cloth.draw.connect(_draw_cloth)
+	add_child(_cloth)
 	_faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_faces.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # with FACES: even dots
 	var look := ShaderMaterial.new()
@@ -257,7 +243,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_scene.near)
 	add_child(_scene.fog)
 	add_child(_scene.air[2])
-	_title = CloseView.word("CHOOSE YOUR FIGHTER", 22, "metal", 480, 25, true)
+	_title = CloseView.word("CHOOSE YOUR FIGHTER", 22, "metal", 480, 230, true)
 	add_child(_title)
 	_ribbon.snapped.connect(func() -> void:
 		_scene.hearth.hush = 6
@@ -439,7 +425,7 @@ func _weigh(p: int) -> void:
 	if _at[p] >= 0:
 		_dip_by[_at[p]] += 2.6
 		if _at[p] != RANDOM_SLOT:
-			_swing_by[int(_right(_at[p]))] += 1.1 if at.x < 480.0 else -1.1
+			_swing_by[int(_right(_at[p]))] += 0.75 if at.x < 480.0 else -0.75
 		_warm[_at[p]] = 1.0
 
 
@@ -1064,9 +1050,10 @@ func _show() -> void:
 				want = _ids[cursor[p]]
 			else:
 				Packs.want(want)  # the one a player points at is fetched next
-				want = ""  # nobody stands in his place: his tile says he is loading
-		if p < _cpu.size() and _soon(p) != "":
-			want = ""  # nobody to stand there yet: his name and SOON
+				if not Seated.pictures.has(want):
+					want = ""  # nobody stands in his place: his tile says he is loading
+		var sits: bool = Seated.pictures.has(want)
+		var gone: bool = p < _cpu.size() and _soon(p) == "SOON"  # nobody to sit there yet: the last man stays, in the dark
 		if _previews[p] != null and (want == "" or _previews[p].warrior != want):
 			_previews[p].queue_free()
 			_previews[p] = null
@@ -1074,34 +1061,37 @@ func _show() -> void:
 			_settle(p)  # a CPU's fighter may have changed under him, or a person's chip came down on it
 		if want != "" and _previews[p] == null:
 			_worn[p] = -2
-			_previews[p] = FramePlayer.new(want)
-			_previews[p].set_light(LIGHT)  # the dusk, and the fire; it swaps the colours too
+			_previews[p] = FramePlayer.new(want, sits)
+			_previews[p].set_light(Seated.LIGHT if sits else LIGHT)  # the dusk, and the fire; it swaps the colours too
 			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_dir", Vector2(_side(p) * -0.88, 0.47))
 			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("grounded", 1.0)
 			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
+			_clips[p].reparent(_figures if sits else _scene.behind, false)
 			_clips[p].add_child(_previews[p])
-		if want != _seen[p]:  # a new fighter in the seat: dust at his feet
-			if want != "" and _t > 0:
+		if want != _seen[p]:  # another man in the seat
+			_swapped[p] = _t
+			if want != "" and _seen[p] == "" and _t > 0:  # the seat's first: dust at his feet
 				play("gate_dust", _feet(p) + Vector2(0, 2), -1, true)
 			_seen[p] = want
 		_clips[p].position = Vector2.ZERO
 		_clips[p].size = StageView.SCREEN
 		if _previews[p] != null:
 			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
-			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0)
+			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0.0 if sits else -20.0 * _size())  # who has no seated picture stands behind the log
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
 				_previews[p].set_alt(_main().alt_look(want, wear))
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
-			if not Seated.play(_previews[p], since, _t):
+			if not Seated.play(_previews[p], maxi(since, 99) if _cpu[p] and _is_down(p) else since, _t, _t - _swapped[p]):
 				Poses.answer(_previews[p], since, _t)
-			_previews[p].modulate = Color(0.62, 0.72, 0.8).lerp(Color.WHITE, clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
+			_previews[p].modulate = (Color(0.17, 0.2, 0.25) if gone else Color(0.74, 0.8, 0.86)).lerp(Color.WHITE, 0.0 if gone else clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.5 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
 	_say_names()
 	_canvas.queue_redraw()
 	_faces.queue_redraw()
 	_holders.queue_redraw()
+	_cloth.queue_redraw()
 	_top.queue_redraw()
 
 
@@ -1150,9 +1140,10 @@ func _coin_at(p: int) -> Vector2:
 			n += 1
 	var r := _tile(cursor[p])
 	var row: int = mini(n, 4) if n <= 4 else ceili(n / 2.0)  # four side by side, their numbers clear of each other; more in two rows
-	var apart: float = minf(COIN - 4.0, 64.0 / maxi(row - 1, 1))
+	var apart: float = minf(COIN - 4.0, 50.0 / maxi(row - 1, 1))
+	var side: float = 0.0 if _ids[cursor[p]] == RANDOM or row > 1 else 23.0  # one lies beside his chin, more across his chest
 	var y: float = r.get_center().y + 22.0 if _ids[cursor[p]] == RANDOM else r.position.y + DOCK_Y
-	return Vector2(roundf(r.get_center().x + (i % maxi(row, 1) - (row - 1) / 2.0) * apart), y - i / maxi(row, 1) * 26.0)
+	return Vector2(roundf(r.get_center().x + side + (i % maxi(row, 1) - (row - 1) / 2.0) * apart), y - i / maxi(row, 1) * 26.0)
 
 
 ## True while one more can join.
@@ -1197,7 +1188,7 @@ func _niche(p: int) -> Rect2:
 
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
-	var size := Vector2(minf(_seat_w() - 40.0, 184.0), 28) if _cpu.size() <= 4 else Vector2(_seat_w() - 10.0, 18)
+	var size := Vector2(minf(_seat_w() - 18.0, 184.0), 28) if _cpu.size() <= 4 else Vector2(_seat_w() - 10.0, 18)
 	size.x = minf(size.x, 2.0 * (absf(_spot(p) - SelectScene.MIDDLE) - SelectScene.PIT_HALF))
 	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 8), size)
 
@@ -1247,31 +1238,48 @@ static func _right(n: int) -> bool:
 	return n % COLS >= COLS / 2
 
 
+## px the foot of banner k is aside now: the wind, in whole dots, and a chip that landed on it.
+func _wind(k: int) -> float:
+	return 0.0 if Transition.reduced else roundf(_swing[k] + 1.3 * sin(_t * 0.017 + k * 2.1) + 0.6 * sin(_t * 0.041 + k))
+
+
 ## How far a point at height y goes with its side's banner.
 func _lean(n: int, y: float) -> float:
 	if n == RANDOM_SLOT or not _tex.has("hold_left"):
 		return 0.0
-	return _swing[int(_right(n))] * (y - GRID_AT.y) / (SLOT.y * 2.0)
+	var k := int(_right(n))
+	return roundf(_wind(k) * (y - SelectScene.place(HOLDERS[k]).y) / _tex[HOLDERS[k]].get_height())
 
 
 func _draw_holders() -> void:
 	for k in 2 if _tex.has("hold_left") else 0:
 		var t: Texture2D = _tex[HOLDERS[k]]
-		var middle := (_slot(k * COLS / 2).position + _slot(COLS + (k + 1) * COLS / 2 - 1).end) / 2.0
-		var on: float = 0.0
-		for n in RANDOM_SLOT:
-			on = maxf(on, _warm[n] if _right(n) == (k == 1) else 0.0)
-		var top := Vector2(middle.x, middle.y - t.get_height() / 2.0)
-		_holders.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(_swing[k] / t.get_height(), 1.0), top))
-		_holders.draw_texture(t, Vector2(-t.get_width() / 2.0, 0).round(), Color(0.4 * on, 0, 1))
-	_holders.draw_set_transform_matrix(Transform2D.IDENTITY)
-	if not _tex.has("hold_face"):
-		return
-	var shield: Texture2D = _tex.hold_face
+		var size := Vector2(t.get_size())
+		var wind := _wind(k)
+		var steps := absf(wind)
+		for shadow: bool in [true, false]:
+			var at := SelectScene.place(HOLDERS[k]) + (Vector2(5, 9) if shadow else Vector2.ZERO)
+			for j in int(steps) + 1:  # its rows go aside by whole dots: none at the pole, all of them at the foot
+				var top: float = roundf(maxf(j - 0.5, 0.0) / maxf(steps, 1.0) * size.y)
+				var low: float = size.y if j == int(steps) else roundf((j + 0.5) / steps * size.y)
+				_holders.draw_texture_rect_region(t, Rect2(at + Vector2(j * signf(wind), top), Vector2(size.x, low - top)), Rect2(0, top, size.x, low - top), Color(0, 0.02, 0.03, 0.42) if shadow else Color.WHITE)
+	if _tex.has("hold_ropes"):
+		_holders.draw_texture(_tex.hold_ropes, SelectScene.place("hold_ropes"))
+
+
+func _draw_cloth() -> void:
 	for n in RANDOM_SLOT:
-		_holders.draw_set_transform(_slot(n).get_center() + Vector2(0, _dip[n] * 0.5), 0.0 if Transition.reduced else 0.012 * _dip[n] * (1.0 if n % 2 == 0 else -1.0))
-		_holders.draw_texture(shield, (-shield.get_size() / 2.0).round(), Color(_warm[n], _gold[n], 1.0 if _id_at(n) >= 0 else 0.45))
-	_holders.draw_set_transform_matrix(Transform2D.IDENTITY)
+		var at := _slot(n).get_center()
+		var much: float = maxf(0.60 * _gold[n], 0.34 * _warm[n])
+		MenuFx.glow(_cloth, at + Vector2(_lean(n, at.y), 2), Vector2(96, 104), Color("e8964a"), much)
+		var on: float = maxf(_gold[n], 0.45 * _warm[n])
+		if on > 0.02:
+			var line := PackedVector2Array()
+			for v: Array in SelectScene.thread(n):  # it hangs with the cloth
+				line.append(Vector2(v[0] + _lean(n, v[1]), v[1]))
+			if line.size() > 1:
+				for way: Array in [[Vector2(0, 1), Color("a4682a")], [Vector2.ZERO, Color("f0c05c")]]:
+					_cloth.draw_polyline(Transform2D(0.0, way[0]) * line, Color(way[1], on), 1.0)
 
 
 ## The roster: each face with the light on it.
@@ -1281,19 +1289,17 @@ func _draw_faces() -> void:
 		var art: Texture2D = _tex.medallion if id == RANDOM else _tex.get("face_" + id)
 		if art == null:
 			continue
-		var size := Vector2(72, 72) if id == RANDOM else FACE
-		var r := _slot(n)
-		var foot := Vector2(r.get_center().x, r.get_center().y + 36.0 if id == RANDOM else r.position.y + 87.0)
+		var size := Vector2(72, 72) if id == RANDOM else Vector2(art.get_size())
+		var at := _slot(n).get_center() - size / 2.0 if id == RANDOM else SelectScene.place("face_" + id)
 		var far: float = 0.0 if Transition.reduced else 0.03 * sin(_t * 0.11 + n * 1.3)  # the fires' flicker, a breath apart
 		var near: float = clampf(_warm[n] + 0.10 + far + 0.10 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)
-		_faces.draw_texture_rect(art, Rect2(foot + Vector2(-size.x / 2.0 + roundf(_lean(n, foot.y)), -size.y + roundf(_dip[n] - 4.0 * _warm[n])), size), false, Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0))
+		_faces.draw_texture_rect(art, Rect2(at + Vector2(_lean(n, at.y + size.y / 2.0), roundf(_dip[n] - 3.0 * _warm[n])), size), false, Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0))
 
 
 ## The light over the fighters: his colour pooled at each one's feet, the hands' on the faces, a landing's ring and sparks.
 func _draw_near() -> void:
 	for n in _warm.size():
-		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(150, 140), _hue[n], (0.2 if _id_at(n) >= 0 else 0.06) * _warm[n])
-		MenuFx.glow(_scene.near, _slot(n).get_center(), Vector2(130, 130), Color("ffcf70"), 0.16 * _gold[n] if _tex.has("hold_left") else 0.0)
+		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(120, 116), _hue[n], (0.12 if _id_at(n) >= 0 else 0.06) * _warm[n])
 	for p in _cpu.size():
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
@@ -1303,6 +1309,11 @@ func _draw_near() -> void:
 		much *= _scene.here[p]
 		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
 		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.10 * _lit[p] + 0.12 * bloom)
+		var age: int = _t - _swapped[p]
+		if age < 8 and not Transition.reduced:
+			for q in 6:  # a few sparks as another man sits down
+				var fly := Vector2(((q * 37) % 70 - 35) * k - _side(p) * 14.0, -20.0 - (q * 29) % 90 * k) + Vector2(_side(p) * 2.0, -2.2) * age
+				MenuFx.speck(_scene.near, _feet(p) + fly.round(), Color(MenuFx.PALE, 1.0 - age / 8.0))
 	if _ready_at >= 0:
 		MenuFx.glow(_scene.near, BANNER.get_center(), Vector2(620, 110), SelectScene.FIRE, 0.22 * clampf((_t - _ready_at) / 14.0, 0.0, 1.0))
 
@@ -1330,13 +1341,14 @@ func _word_of(p: int) -> String:
 
 ## The names under the fighters, in the menu's letters: stone while he chooses, metal once his chip is down.
 func _say_names() -> void:
+	var z: int = [24, 24, 24, 24, 19, 17, 14, 13][_cpu.size() - 1]  # one size for all: the longest name's
+	for p in _cpu.size():
+		while z > 10 and CloseView.wide(_word_of(p), z) > _plaque(p).size.x:
+			z -= 1
 	for p in room:
 		var say: Array = []
 		if p < _cpu.size():
-			var z: int = [24, 24, 24, 24, 19, 17, 14, 13][_cpu.size() - 1]
 			var word := _word_of(p)
-			while z > 10 and CloseView.wide(word, z) > _plaque(p).size.x:
-				z -= 1
 			say = [word, "metal" if picked[p] else "stone", z]
 		if say != _said[p]:
 			if _names[p] != null:
@@ -1364,9 +1376,9 @@ func _sweep(word: Label, since: int) -> void:
 
 ## The hints on one or two rows at the foot, in the menus' letters: the button bright, what it does quiet.
 func _draw_hints() -> void:
-	var rows := hint_rows()
+	var rows := hint_rows().filter(func(row: Array) -> bool: return row[1] != "back")  # that one is at the other end
 	var wide := func() -> float: return rows.reduce(func(sum: float, h: Array) -> float: return sum + MapScreen._width(h[0]) + MapScreen._width(h[1]) + 36.0, -26.0)
-	while not rows.is_empty() and wide.call() > (560.0 if _open() else 912.0):
+	while not rows.is_empty() and wide.call() > (420.0 if _open() else 780.0):
 		rows.pop_back()  # shortcut: very long key names push the last hints out; a shorter word if anybody misses one
 	var x: float = roundf(936.0 - wide.call())
 	for h: Array in rows:
@@ -1422,10 +1434,17 @@ func _light(p: int) -> Color:
 
 
 func _draw_top() -> void:
-	CloseView.say(_top, 24, 14, "Back", CloseView.QUIET)
+	var back := 24.0
+	for h: Array in hint_rows().filter(func(row: Array) -> bool: return row[1] == "back"):
+		CloseView.say(_top, back, 523, h[0], Tempest.PLAQUE_INK)
+		back += MapScreen._width(h[0]) + 10.0
+	CloseView.say(_top, back, 523, "Back", CloseView.QUIET)
+	_title.modulate.a = move_toward(_title.modulate.a, float(_ready_at < 0), 0.12)  # the ribbon comes where it stood
 	for n in RANDOM_SLOT:
 		if _grid[n] == "":
 			_carve(_top, _slot(n).position + Vector2(SLOT.x / 2.0, 34), "?", 30, CloseView.QUIET, CloseView.UNDER)
+		elif _id_at(n) < 0 and not range(_cpu.size()).any(func(p: int) -> bool: return not _is_down(p) and _at[p] == n):
+			_pixels(_top, Vector2(_slot(n).get_center().x + _lean(n, _slot(n).end.y), _slot(n).end.y - 14.0), "SOON", Color("a88f62"), CloseView.UNDER)
 		elif _id_at(n) >= 0 and Packs.missing(_grid[n]):
 			_line(Vector2(_slot(n).get_center().x, _slot(n).position.y + 56), "%d" % Packs.part(PackedStringArray([_grid[n]])), Tempest.CREAM)
 	_carve(_top, _slot(RANDOM_SLOT).get_center() + Vector2(0, -2 + _dip[RANDOM_SLOT] - 4.0 * _warm[RANDOM_SLOT]), "?", 38, Color("e3d3a0"), Color("1e0a0c"))
@@ -1443,7 +1462,7 @@ func _draw_top() -> void:
 			var r := _slot(_at[p])
 			CloseView.say(_top, roundf(r.get_center().x - MapScreen._width("Soon") / 2.0), r.end.y - 24.0, "Soon", Tempest.CREAM)
 	if _open():
-		var x := 24.0
+		var x := 112.0 + (MapScreen._width(hint_rows()[-1][0]) if hint_rows()[-1][1] == "back" else 0.0)
 		for h: Array in join_rows():
 			CloseView.say(_top, x, 523, h[0], Tempest.PLAQUE_INK)
 			x += MapScreen._width(h[0]) + (10.0 if h[0] != "" else 0.0)
@@ -1492,7 +1511,7 @@ func _draw_seat(p: int) -> void:
 		_line(one, "Lv %d" % levels[p] if _cpu[p] else ("%d / %d" % [alts[p] + 1, _colours(p)] if picked[p] and alts[p] >= 0 else _soon(p)), Tempest.CREAM)
 		return
 	var edited: bool = p in _focus  # a CPU somebody changes now
-	var colour: String = "Colour %d / %d" % [alts[p] + 1, _colours(p)] if alts[p] >= 0 else ""
+	var colour: String = "Colour %d/%d" % [alts[p] + 1, _colours(p)] if alts[p] >= 0 else ""
 	var below := ""
 	if _t - _asked[p] < 90 and not picked[p]:  # somebody wants to go on: his pick is missing
 		_line(one, "Pick a fighter", Tempest.GOLD)
