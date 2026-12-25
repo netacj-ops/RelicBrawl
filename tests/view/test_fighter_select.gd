@@ -818,16 +818,17 @@ func test_the_scenes_pictures_are_there() -> void:
 ## Who has a seated picture sits, breathing, and nods as he is picked; who has none stands.
 func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
-	var seat := Seated.new()
-	assert_false(seat.play(autofree(FramePlayer.new("ronin")), -1, 0), "he stands")
-	assert_true(seat.play(knight, -1, 0))
+	assert_false(Seated.play(autofree(FramePlayer.new("ronin")), -1, 0), "he stands")
+	assert_true(Seated.play(knight, -1, 0))
 	assert_eq(knight.body.texture, Seated.pictures.knight)
 	assert_eq(knight.body.offset.y, -float(Seated.pictures.knight.get_height()), "his feet on the ground")
 	knight.scale = Vector2(2, 2)
-	seat.play(knight, Seated.NOD / 2, 0)
+	Seated.play(knight, Seated.NOD / 2, 0)
+	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "his answer")
 	assert_lt(knight.scale.y, 2.0, "his nod")
 	knight.scale = Vector2(2, 2)
-	seat.play(knight, 200, 0)
+	Seated.play(knight, 200, 0)
+	assert_eq(knight.body.texture, Seated.pictures.knight)
 	assert_eq(knight.scale.y, 2.0, "and sits on")
 
 
@@ -903,6 +904,7 @@ func test_the_night_comes_and_goes_with_the_screen() -> void:
 func test_the_faces_holder_swings_as_a_chip_lands() -> void:
 	screen._t = 100
 	screen.hold(0, _face("gladiator"))
+	screen._weigh(0)  # in the hand
 	screen.drop(0)
 	for k in 30:
 		screen._weigh(0)

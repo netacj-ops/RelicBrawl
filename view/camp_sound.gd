@@ -1,18 +1,19 @@
 class_name CampSound
 extends Node
 ## The night about the select's camp, quiet under the menu's music (the owner: "Ambient nighttime vibes"): the fire, louder as it
-## burns hotter, crickets and wind in the leaves; now and then one of RARE, far off: never two alike running, no two gaps the same.
+## burns hotter, crickets and wind in the leaves; now and then one of RARE, far off, no two gaps the same.
 ## On the effects slider. It hangs on the tree's root: it comes with the select, and fades out by itself once that is gone.
-## Made by tools/art/sfx/make_camp_sfx.py; one whose file is not here is left out, and without any the camp is still.
+## All are recordings that are heard in the game but never handed on as files: art/sfx/own/, not in git (Sfx.OWN_DIR). One whose
+## file is not here is left out, and without any the camp is still.
 
 const LOOPS := ["camp_fire", "camp_night"]
-const RARE := {"camp_owl": -17.0, "camp_horse": -15.0, "camp_voices": -14.0, "camp_clink": -16.0}  # dB
+const RARE := {"camp_owl": -17.0, "camp_clink": -16.0}  # dB
 const NIGHT_DB := -13.0
 const FIRE_DB := -17.0  # as low as it burns; HOT_DB more when it roars
 const HOT_DB := 9.0
 const GAP := Vector2(6.0, 21.0)  # seconds from one to the next
 const EASE := 0.012  # a tick, in and out: 1.4 s
-const OWN_WHOOSH := Sfx.OWN_DIR + "camp_whoosh_0.wav"  # a recorded one, for the game only (Sfx.OWN)
+const FILE := Sfx.OWN_DIR + "%s_0.wav"
 
 static var _streams: Dictionary = {}
 
@@ -28,20 +29,20 @@ var _wait := 0.0
 static func warm_next() -> bool:
 	for name: String in LOOPS + RARE.keys():
 		if not _streams.has(name):
-			var file: String = Sfx.UI_DIR + name + ".ogg"
+			var file: String = FILE % name
 			_streams[name] = load(file) if ResourceLoader.exists(file) else null
 			if _streams[name] != null and name in LOOPS:
-				(_streams[name] as AudioStreamOggVorbis).loop = true
+				var bed: AudioStreamWAV = _streams[name]
+				bed.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				bed.loop_end = int(bed.get_length() * bed.mix_rate)
 			return true
 	return false
 
 
 ## The fire leaps as somebody joins.
 static func whoosh() -> void:
-	if ResourceLoader.exists(OWN_WHOOSH):
-		Sfx.ui(OWN_WHOOSH, 2.0)
-	elif ResourceLoader.exists(Sfx.UI_DIR + "camp_whoosh.ogg"):
-		Sfx.ui("camp_whoosh", 2.0)
+	if ResourceLoader.exists(FILE % "camp_whoosh"):
+		Sfx.ui(FILE % "camp_whoosh", 2.0)
 	else:
 		Sfx.ui("whiff_heavy_0", -5.0)  # the gust that feeds it, and its deep breath
 		Sfx.ui("thump_0", -9.0)
@@ -85,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	_beds[1].volume_db = NIGHT_DB + there
 	_wait -= delta
 	if on and _wait <= 0.0 and not _one.playing:
-		var left: Array = RARE.keys().filter(func(n: String) -> bool: return n != _last and _streams[n] != null)
+		var left: Array = RARE.keys().filter(func(n: String) -> bool: return _streams[n] != null)
 		if left.is_empty():
 			return
 		_last = left.pick_random()

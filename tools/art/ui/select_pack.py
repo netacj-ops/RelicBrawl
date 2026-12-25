@@ -47,9 +47,10 @@ def camp(folder):  # the painted camp, one canvas in layers (their list: its NAM
         a = np.asarray(c.convert("RGBa").resize((960 + 2 * EDGE, 540), Image.LANCZOS, box=box).convert("RGBA")).copy(); a[..., 3] = (a[..., 3] > 127) * 255; a[a[..., 3] == 0] = 0; return a
     def put(a, name):
         ys, xs = np.where(a[..., 3] > 0); x, y = int(xs.min()), int(ys.min()); at[name] = [x - EDGE, y]; save(a[y:ys.max() + 1, x:xs.max() + 1], name)
-    for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "8_gear", "9_front", "10_grass"]:
-        if (f / f"{n}.png").exists(): put(layer(n), "camp_" + n.split("_", 1)[1])
+    for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "8_gear", "9_front"]:
+        put(layer(n), "camp_" + n[2:])
     a = layer("5_logs"); left = a.copy(); left[:, MIDDLE + EDGE:] = 0; a[:, :MIDDLE + EDGE] = 0; put(left, "camp_log_left"); put(a, "camp_log_right")
+    for k in range(1, 7): save(np.asarray(Image.open(f / f"grass_{k}.png").convert("RGBA")), f"grass_{k}")  # clumps at their own size: SelectScene.GRASS
     for n in ["flame", "flame_far"]:  # the painted fires go out: only where they stood
         ys, xs = np.where(layer(n)[..., 3] > 0); low = xs[ys > ys.max() - 7]; at[n] = [int(low.mean()) - EDGE, int(ys.max())]
     (OUT / "camp.json").write_text(json.dumps(at, separators=(",", ":")) + "\n", newline="\n"); print(at)

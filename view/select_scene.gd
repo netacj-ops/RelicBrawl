@@ -10,18 +10,17 @@ extends Node2D
 ## the near mist, leaves and fireflies go.
 
 const DIR := "res://art/ui/select/"
-const PARTS := ["camp_far", "camp_ground", "camp_middle", "camp_big_trunks", "camp_log_left", "camp_log_right", "camp_pit", "camp_gear", "camp_front", "mist_1", "mist_2", "mist_3", "coin", "hand"]
-const LATER := ["camp_grass"]  # clumps before everything: not in every camp
+const PARTS := ["camp_far", "camp_ground", "camp_middle", "camp_big_trunks", "camp_log_left", "camp_log_right", "camp_pit", "camp_gear", "camp_front", "grass_1", "grass_2", "grass_3", "grass_4", "grass_5", "grass_6", "mist_1", "mist_2", "mist_3", "coin", "hand"]
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
 const MOST := 8  # FighterSelect.MOST
 ## THE LAYOUT: every place of the camp, all here, for the picture behind it: change these with it and nothing else.
 const GROUND := 442.0  # where the outermost sit; the inner ones a little farther back (ground)
 const ARC := 8.0  # so much farther back sit those by the fire
-const HEARTH := Vector2(476, 454)  # the flames' foot in the pit
+const HEARTH := Vector2(481, 453)  # the flames' foot in the pit
 const MIDDLE := 480.0
 const INNER: Array[float] = [178.0, 178.0, 165.0, 165.0, 150.0, 150.0, 140.0, 140.0]  # from there to the first on each side, by how many there are
-const SEAT_W: Array[float] = [250.0, 250.0, 152.0, 152.0, 108.0, 108.0, 88.0, 88.0]  # a seat's share of the ground
+const SEAT_W: Array[float] = [214.0, 214.0, 152.0, 152.0, 108.0, 108.0, 88.0, 88.0]  # a seat's share of the ground
 const PIT_HALF := 97.0  # half the pit's width: no name comes nearer
 const FACES_AT := Vector2(20, 28)  # the first face; five on each side, the open sky between them
 const FACE_STEP := Vector2(78, 82)
@@ -36,11 +35,9 @@ const SWAYS := [
 	["mid", Vector2(800, 300), Vector2(12, 24), Vector2(2.2, 0), 820, 70],  # and a tail
 	["back", Vector2(526, 280), Vector2(18, 28), Vector2(1.6, 0), 960, 150],  # a man at the far fire shifts
 	["fog", Vector2(60, 480), Vector2(110, 70), Vector2(1.8, 0.6), 0, 0],  # ferns
-	["fog", Vector2(910, 490), Vector2(100, 70), Vector2(1.8, 0.6), 0, 0],
-	["grass", Vector2(130, 500), Vector2(190, 90), Vector2(2.2, 0), 0, 0],
-	["grass", Vector2(370, 500), Vector2(190, 90), Vector2(2.2, 0), 0, 0],
-	["grass", Vector2(610, 500), Vector2(190, 90), Vector2(2.2, 0), 0, 0],
-	["grass", Vector2(850, 500), Vector2(190, 90), Vector2(2.2, 0), 0, 0]]
+	["fog", Vector2(910, 490), Vector2(100, 70), Vector2(1.8, 0.6), 0, 0]]
+## The clumps nearest to us, each swaying on its foot in its own time: [picture, its left edge, its foot]
+const GRASS := [[3, -14, 556], [2, 88, 560], [6, 178, 552], [4, 262, 562], [5, 640, 560], [1, 712, 566], [2, 812, 562], [3, 880, 556], [6, 560, 554]]
 
 const NIGHT := Color(0.86, 0.93, 0.97)
 const LIT := Color(1.34, 1.16, 0.96)
@@ -139,15 +136,16 @@ func _init(pictures: Dictionary) -> void:
 	tex = pictures
 	hearth = CampFire.new(tex.camp_pit)
 	hearth.position = HEARTH
-	for n: Node2D in [_back, _mid, fog, grass]:
+	for n: Node2D in [_back, _mid, fog]:
 		var sway := ShaderMaterial.new()
 		sway.shader = Transition.shader(SWAY)
 		n.material = sway
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
-	_logs.material = sharp
-	_logs.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for n: Node2D in [_logs, grass]:
+		n.material = sharp
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	for n: Node2D in [_glow, near]:
 		n.material = MenuFx.additive()
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -163,7 +161,7 @@ func _init(pictures: Dictionary) -> void:
 	_glow.draw.connect(_draw_glow)
 	near.draw.connect(_draw_near)
 	fog.draw.connect(_draw_fog)
-	grass.draw.connect(func() -> void: _lay(grass, "camp_grass", -3.0, 0.6))
+	grass.draw.connect(_draw_grass)
 	fog.add_child(grass)
 	for depth: MenuFx.Drift.Depth in [MenuFx.Drift.Depth.ASH, MenuFx.Drift.Depth.EMBERS, MenuFx.Drift.Depth.SPARKS]:
 		air.append(MenuFx.Drift.new(depth))
@@ -202,7 +200,7 @@ func tick() -> void:
 func _sway() -> void:
 	if _calm:
 		return
-	var nodes := {"back": _back, "mid": _mid, "fog": fog, "grass": grass}
+	var nodes := {"back": _back, "mid": _mid, "fog": fog}
 	var spots := {}
 	var moves := {}
 	for name: String in nodes:
@@ -328,6 +326,16 @@ func _draw_glow() -> void:
 ## Over the fighters: the fire's light on their fronts.
 func _draw_near() -> void:
 	MenuFx.glow(near, HEARTH - Vector2(0, 40), Vector2(900, 260), FIRE, 0.10 * hearth.fire() + 0.18 * maxf(hearth.surge(), 0.0))
+
+
+func _draw_grass() -> void:
+	for k in GRASS.size():
+		var g: Array = GRASS[k]
+		var t: Texture2D = tex["grass_%d" % g[0]]
+		var lean: float = 0.0 if _calm else 1.4 * sin(_t * 0.019 + k * 1.7) + 0.8 * sin(_t * 0.047 + k * 2.9)  # px at its tips
+		grass.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-lean / t.get_height(), 1.0), Vector2(float(g[1]) + _follow(-4.0), g[2])))
+		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5))
+	grass.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _draw_fog() -> void:

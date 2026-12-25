@@ -149,7 +149,6 @@ var _head := FontVariation.new()  # Cinzel bold with hard edges: no half tones b
 var _fx: Dictionary = {}  # art/ui/arena/fx/fx.json: the pixelfx strips
 var _plays: Array = []  # effects playing now: [name, where, the frame it began, cells to play, on the canvas]
 var _place := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # where each seat's fighter stands now: it glides to _spot
-var _sits: Array = range(MOST).map(func(_p: int) -> Seated: return Seated.new())  # what each does on his log
 var _ribbon := MenuFx.Ribbon.new(BANNER, "READY TO FIGHT")
 var _seen: Array[String] = ["", "", "", "", "", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
 var _faces := Control.new()  # the roster, in the light
@@ -287,12 +286,12 @@ static func warm_next() -> bool:
 		if not _tex.has(name):
 			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
-	for name: String in SelectScene.PARTS + SelectScene.LATER + HOLDERS + GRID.map(func(id: String) -> String: return "face_" + id):
+	for name: String in SelectScene.PARTS + HOLDERS + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
 	for id in GRID:
-		for also: String in Seated.ALSO:
+		for also: String in ["", "_pick"]:
 			if not Seated.pictures.has(id + also) and Tempest.has_file(SelectScene.DIR + "sit_" + id + also + ".png"):
 				Seated.pictures[id + also] = load(SelectScene.DIR + "sit_" + id + also + ".png")
 				return true
@@ -1095,7 +1094,7 @@ func _show() -> void:
 				_worn[p] = wear
 				_previews[p].set_alt(_main().alt_look(want, wear))
 			var since: int = _t - _picked_at[p] if picked[p] and _picked_at[p] >= 0 else -1
-			if not _sits[p].play(_previews[p], since, _t):
+			if not Seated.play(_previews[p], since, _t):
 				Poses.answer(_previews[p], since, _t)
 			_previews[p].modulate = Color(0.62, 0.72, 0.8).lerp(Color.WHITE, clampf(_lit[p] + 0.6 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)) * Color(1, 1, 1, _scene.here[p])  # in the dusk until his chip is down
 			(_previews[p].body.material as ShaderMaterial).set_shader_parameter("rim_strength", clampf(_scene.hearth.fire() * (0.5 + 0.4 * _lit[p]) * (1.1 - absf(_place[p] - 480.0) / 1200.0), 0.0, 1.0))
@@ -1151,7 +1150,7 @@ func _coin_at(p: int) -> Vector2:
 			n += 1
 	var r := _tile(cursor[p])
 	var row: int = mini(n, 4) if n <= 4 else ceili(n / 2.0)  # four side by side, their numbers clear of each other; more in two rows
-	var apart: float = minf(COIN - 4.0, 66.0 / maxi(row - 1, 1))
+	var apart: float = minf(COIN - 4.0, 64.0 / maxi(row - 1, 1))
 	var y: float = r.get_center().y + 22.0 if _ids[cursor[p]] == RANDOM else r.position.y + DOCK_Y
 	return Vector2(roundf(r.get_center().x + (i % maxi(row, 1) - (row - 1) / 2.0) * apart), y - i / maxi(row, 1) * 26.0)
 
