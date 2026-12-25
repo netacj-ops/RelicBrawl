@@ -311,17 +311,30 @@ func draw_cloth(word: String, go: Callable) -> void:
 ## The foot's hints, each [the button, what it does] and, if a click does it too, a Callable.
 func draw_foot(hints: Array) -> void:
 	_pad_words = [Menu.on_pad, Menu.last_pad]
+	draw_hints(hints, 920.0 - hints_width(hints), FOOT.get_center().y - 6.0)
+
+
+static func hints_width(hints: Array) -> float:
 	var wide := -22.0
 	for h: Array in hints:
-		wide += _width(h[0]) + _width(h[1]) + 32.0
-	draw_hints(hints, 920.0 - wide, FOOT.get_center().y - 6.0)
+		wide += (_width(h[0]) if _face(h[0]) < 0 else 17.0) + _width(h[1]) + 32.0
+	return wide
+
+
+## The face button a pad of no known make has under this name, else -1: it is shown by its place, as on the fighter select.
+static func _face(text: String) -> int:
+	return Bindings.PAD_NAMES.find_key(text) if text.ends_with(" button") else -1
 
 
 ## Hints in a row from x on, their middle on y.
 func draw_hints(hints: Array, x: float, y: float) -> void:
 	for h: Array in hints:
 		var from: float = x
-		x = _pixels(x, y, h[0], Tempest.PLAQUE_INK) + 10.0
+		if _face(h[0]) < 0:
+			x = _pixels(x, y, h[0], Tempest.PLAQUE_INK) + 10.0
+		else:
+			CloseView.dots(_canvas, Vector2(x, y - 8.0), _face(h[0]))
+			x += 27.0
 		x = _pixels(x, y, h[1], QUIET)
 		if h.size() > 2:
 			_spots.append([Rect2(from - 5.0, y - FOOT.size.y / 2.0, x - from + 10.0, FOOT.size.y), h[2]])

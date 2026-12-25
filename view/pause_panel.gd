@@ -104,10 +104,7 @@ func _draw_screen() -> void:
 		draw_hints([["D-pad" if Menu.on_pad else "Left, right", "%d of %d" % [_card + 1, _cards.size()]]], CARD_AT.x + 5.0, CARD_AT.y - 4.0)
 	var ok: Array = [button(JOY_BUTTON_B) if Menu.on_pad else "Enter", "confirm"]
 	var go: Array = [button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back" if Menu.on_pad else "resume", resume.emit]
-	var wide: float = 22.0 + 24.0
-	for h: Array in [ok, go]:
-		wide += _width(h[0]) + _width(h[1]) + 12.0
-	draw_hints([ok, go], StageView.SCREEN.x - wide, 45.0)
+	draw_hints([ok, go], StageView.SCREEN.x - hints_width([ok, go]) - 28.0, 45.0)
 
 
 ## The shade over the fight, in upright strips so the cards of the HUD stay out of it.
