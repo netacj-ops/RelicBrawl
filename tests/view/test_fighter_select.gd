@@ -358,6 +358,12 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	click.pressed = true
 	_tap(0, ATTACK)  # player 1 is in: until then a click on a fighter is his own pick
 	screen._coins[2] = screen._coin_at(2)
+	screen._high[2] = FighterSelect.HIGH  # raised, as while he is changed: it is drawn lower and to the right
+	click.position = screen._coins[2] + FighterSelect.HAND
+	screen._input(click)
+	assert_eq(screen._mouse_cpu, 2, "a raised one is lifted where it is drawn")
+	screen._put_cpu(-1)
+	screen._high[2] = 0.0
 	click.position = screen._coins[2]
 	screen._input(click)
 	assert_eq(screen._mouse_cpu, 2, "a click lifts the CPU's chip")
@@ -753,6 +759,7 @@ func test_a_chip_is_tapped_down_and_dragged() -> void:
 	_mouse(_face("ronin"), false)
 	assert_eq(screen._ids[screen.cursor[0]], "ronin")
 	screen._coins[2] = screen._coin_at(2)
+	screen._high[2] = 0.0  # it lies
 	_drag(screen._coins[2], _face("knight"))
 	assert_eq(screen._ids[screen.cursor[2]], "knight", "a CPU's chip too")
 	assert_eq(screen._mouse_cpu, -1, "and it is let go")
