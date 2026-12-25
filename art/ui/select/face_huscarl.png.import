@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c12p6ed471erg"
-path="res://.godot/imported/slot_hero_of_rome.png-b818dfed051427aa49484d2e91699fcc.ctex"
+uid="uid://c2k6x1vx02u6u"
+path="res://.godot/imported/face_huscarl.png-a8ab197f1f93815b38ad84c93e042c9d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/arena/slot_hero_of_rome.png"
-dest_files=["res://.godot/imported/slot_hero_of_rome.png-b818dfed051427aa49484d2e91699fcc.ctex"]
+source_file="res://art/ui/select/face_huscarl.png"
+dest_files=["res://.godot/imported/face_huscarl.png-a8ab197f1f93815b38ad84c93e042c9d.ctex"]
 
 [params]
 

@@ -18,6 +18,9 @@ filtered, levelled, mixed to mono and saved as WAV.
 The Medjay's scarab is cut from a honey bee recorded in Yosemite National Park by the
 [US National Park Service](https://www.nps.gov/subjects/sound/sounds-bee.htm) (public domain).
 
+The night at the fighter select's camp: the crickets and the spotted owl are recordings by the US National Park Service
+([crickets](https://www.nps.gov/subjects/sound/sounds-crickets.htm), [owl](https://www.nps.gov/subjects/sound/sounds-spotted-owl.htm), public domain).
+
 The Jaguar's animals are real ones. His sawing call is ["Jaguar saw"](https://commons.wikimedia.org/wiki/File:Jaguar_saw.flac) by About Zoos,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); his eagle is a [black hawk-eagle](https://www.inaturalist.org/observations/128910788)
 recorded by Rodrigo Paiva Lazaro (iNaturalist), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut, cleaned, pitched, layered

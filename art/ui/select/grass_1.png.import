@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvfh7wq88ajdv"
-path="res://.godot/imported/relief_hero_of_rome.png-d90b1a6578329e7bd8cec4a9a95ee8f2.ctex"
+uid="uid://d5a1ph83d7pht"
+path="res://.godot/imported/grass_1.png-adabaf9758ffd13109deaf36d694ec91.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/arena/relief_hero_of_rome.png"
-dest_files=["res://.godot/imported/relief_hero_of_rome.png-d90b1a6578329e7bd8cec4a9a95ee8f2.ctex"]
+source_file="res://art/ui/select/grass_1.png"
+dest_files=["res://.godot/imported/grass_1.png-adabaf9758ffd13109deaf36d694ec91.ctex"]
 
 [params]
 

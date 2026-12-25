@@ -53,11 +53,19 @@ var _slashes: Dictionary = {}  # move -> {file, cell, anchor, frames, ticks, sta
 var slash_untinted := false
 
 
-func _init(warrior: String) -> void:
+## `bare`: none of his files is read, only `body` is there for a picture of its own (view/seated.gd).
+func _init(warrior: String, bare := false) -> void:
 	centered = false
 	region_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	self.warrior = warrior
+	if bare:
+		region_enabled = false
+		body = Sprite2D.new()
+		body.centered = false
+		body.region_enabled = true
+		add_child(body)
+		return
 	if Packs.missing(warrior):
 		return  # his pack is still on its way (view/packs.gd): nothing is drawn, and nobody stands in for him
 	if not FileAccess.file_exists(PATH % [warrior, warrior + ".json"]) and FileAccess.file_exists(Sim.FIGHTERS_DIR + warrior + ".json"):
