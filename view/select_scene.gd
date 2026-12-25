@@ -107,6 +107,8 @@ var hearth: CampFire = null  # the caller puts it over the fighters
 var near := Node2D.new()  # additive too, over the fighters: the caller puts it in its place
 var fog := Node2D.new()  # what lies nearest: kettle, bags, ferns, the near mist, leaves
 var air: Array[MenuFx.Drift] = []  # ash far behind, embers before the woods, soft sparks near the eye: the caller puts the last in its place
+var _blow := 0.0  # the wind now, 0 to 1; what it moves is alive too: grass, flames, mist, leaves, never the painted camp
+var _blown := 0.0  # how far it has carried what hangs in it, in ticks of still air
 var _cloud := 0.0  # how much of one is before the moon
 var _t := 0
 var _calm := Transition.reduced
@@ -187,8 +189,17 @@ static func ground(x: float) -> float:
 	return GROUND - roundf(ARC * clampf(1.0 - (absf(x - MIDDLE) - 165.0) / 150.0, 0.0, 1.0))
 
 
+## The wind through the camp at tick t, 0 to 1: gusts of some seconds, no two gaps alike; view/camp_sound.gd plays the same ones.
+static func wind(t: int) -> float:
+	return smoothstep(0.2, 0.95, 0.6 * sin(t * 0.0083) + 0.5 * sin(t * 0.0131 + 1.3))
+
+
 func tick() -> void:
 	_t += 1
+	_blow = 0.0 if _calm else wind(_t)
+	_blown += 1.0 + 4.0 * _blow
+	if _blow > 0.0:
+		hearth.gust(9.0 * _blow)
 	hearth.tick()
 	for a in air:
 		a.strength = 0.5 + 0.5 * minf(hearth.fire(), 1.2)
@@ -203,7 +214,7 @@ func _in_light(much: float, seen := 1.0) -> Color:
 
 
 func _bank(on: CanvasItem, m: Array) -> void:
-	var x: float = fposmod((0.0 if _calm else _t * float(m[3])), MIST_W)
+	var x: float = fposmod((0.0 if _calm else _blown * float(m[3])), MIST_W)
 	for at: float in [x - MIST_W, x]:
 		on.draw_texture_rect(tex[m[0]], Rect2(snappedf(at, 0.5), m[2], MIST_W, m[1]), false, Color(MOON, m[4]))
 
@@ -280,6 +291,8 @@ func _draw_glow() -> void:
 		var b: Array = BEAMS[k % 3]
 		var u: float = fposmod(_t * 0.0011 + k * 0.37, 1.0)
 		MenuFx.speck(_glow, Vector2(float(b[0]) + float(b[2]) * u + 14.0 + (k * 29) % 40 + 6.0 * sin(_t * 0.013 + k), 60.0 + 260.0 * u), Color(0.6, 0.82, 0.84, 0.26 * sin(PI * u)))
+	for k in 12:  # dust the wind carries, far off
+		MenuFx.speck(_glow, _carried(k, 0.4, 236.0, 130.0), Color(0.6, 0.82, 0.84, 0.3 * _blow))
 	for k in FLIES:
 		_draw_fly(_glow, k, 24.0, 0.34)
 
@@ -309,10 +322,16 @@ static func fly(k: int, t: int) -> Vector3:
 	return Vector3(x, y, sin(PI * u) * (0.12 + 0.88 * pow(sin(3.0 * PI * u), 2.0)))
 
 
+## Where the wind has carried thing k of a depth (`fast`: how much of the wind it takes) in a band `high` px tall from `top` down.
+func _carried(k: int, fast: float, top: float, high: float) -> Vector2:
+	var x: float = fposmod(_blown * fast + k * 397.0, 1040.0) - 40.0
+	return Vector2(x, top + fposmod(k * 83.0, high) + 13.0 * sin(x * 0.021 + k * 1.7))
+
+
 ## Its light in three parts: a wide soft one on what is about it, a small bright one, the fly itself.
 func _draw_fly(on: Node2D, k: int, wide: float, much: float) -> void:
 	var f := fly(k, _t)
-	var at := Vector2(f.x, f.y)
+	var at := Vector2(f.x + 0.3 * wide * _blow, f.y)
 	MenuFx.glow(on, at, Vector2(wide, wide) * (0.7 + 0.3 * f.z), FLY, much * f.z)
 	MenuFx.glow(on, at, Vector2(wide, wide) * 0.36, FLY, 0.8 * f.z)
 	MenuFx.speck(on, at, Color(0.98, 1.0, 0.78, f.z))
@@ -322,10 +341,14 @@ func _draw_grass() -> void:
 	for k in GRASS.size():
 		var g: Array = GRASS[k]
 		var t: Texture2D = tex["grass_%d" % g[0]]
-		var lean: float = 0.0 if _calm else 1.4 * sin(_t * 0.019 + k * 1.7) + 0.8 * sin(_t * 0.047 + k * 2.9)  # px at its tips
+		var lean: float = 0.0 if _calm else 1.4 * sin(_t * 0.019 + k * 1.7) + 0.8 * sin(_t * 0.047 + k * 2.9) + _blow * (7.0 + 2.2 * sin(_t * 0.16 + k * 1.3))  # px at its tips
 		grass.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-lean / t.get_height(), 1.0), Vector2(g[1], g[2])))
 		grass.draw_texture(t, Vector2(0, -t.get_height()), _in_light(0.5) * NEAREST)
 	grass.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not _calm and not DrawSize.low:
+		for k in 3:  # and close to the eye, large, dark and out of focus
+			var at := _carried(k, 1.7, 400.0, 120.0)
+			MenuFx.glow(grass, at, Vector2(30, 13), Color("1a120c"), 0.8 * _blow)
 	var pass_by: float = (_t % 760) / 210.0  # now and then an ember goes by close to the eye, soft and dark
 	if pass_by < 1.0 and not _calm:
 		var way: float = 1.0 if (_t / 760) % 2 == 0 else -1.0
@@ -340,6 +363,9 @@ func _draw_fog() -> void:
 	_bank(fog, NEAR_MIST)
 	if _calm:
 		return
+	for k in 9:  # leaves the wind tears along, turning as they go
+		var at := _carried(k, 0.9, 262.0, 190.0)
+		fog.draw_rect(Rect2((at / 2.0).round() * 2.0, Vector2(4, 2) if sin(at.x * 0.09 + k) > 0.0 else Vector2(2, 4)), Color([0.58, 0.4, 0.66][k % 3], [0.4, 0.42, 0.3][k % 3], 0.14, 0.9 * _blow))
 	for k in 3:  # a leaf comes down now and then
 		var u: float = fposmod(_t / (700.0 + k * 90.0) + k * 0.37, 2.2)
 		if u > 1.0:

@@ -2,13 +2,15 @@ class_name CampSound
 extends Node
 ## The night about the select's camp, quiet under the menu's music (the owner: "Ambient nighttime vibes"): the fire, louder as it
 ## burns hotter, crickets and wind in the leaves; now and then one of RARE, far off, no two gaps the same.
+## The wind through the camp lies over that in three layers (WIND), and swells with the gusts that are seen (SelectScene.wind()).
 ## On the effects slider. It hangs on the tree's root: it comes with the select, and fades out by itself once that is gone.
 ## All are recordings that are heard in the game but never handed on as files: art/sfx/own/, not in git (Sfx.OWN_DIR). One whose
 ## file is not here is left out, and without any the camp is still.
 
-const LOOPS := ["camp_fire", "camp_night"]
+const LOOPS := ["camp_fire", "camp_night", "camp_wind", "camp_leaves", "camp_howl"]
+const WIND := {"camp_wind": Vector2(-14.0, -6.0), "camp_leaves": Vector2(-32.0, -9.0), "camp_howl": Vector2(-40.0, -17.0)}  # dB in still air and in a gust
 const RARE := {"camp_owl": -17.0, "camp_clink": -16.0}  # dB
-const NIGHT_DB := -9.0
+const NIGHT_DB := -7.0
 const FIRE_DB := -13.0  # as low as it burns; HOT_DB more when it roars
 const HOT_DB := 9.0
 const GAP := Vector2(6.0, 21.0)  # seconds from one to the next
@@ -19,6 +21,7 @@ static var _streams: Dictionary = {}
 
 var _of: WeakRef  # the FighterSelect
 var _much := 0.0
+var _gust := 0.0
 var _beds: Array[AudioStreamPlayer] = []
 var _one: AudioStreamPlayer = null
 var _last := ""
@@ -86,6 +89,10 @@ func _physics_process(delta: float) -> void:
 	var there := linear_to_db(_much * _much)
 	_beds[0].volume_db = lerpf(_beds[0].volume_db, FIRE_DB + HOT_DB * fire / 1.4, 0.15) if _much >= 1.0 else FIRE_DB + there
 	_beds[1].volume_db = NIGHT_DB + there
+	if on:
+		_gust = SelectScene.wind(select._scene._t)
+	for name: String in WIND:
+		_beds[LOOPS.find(name)].volume_db = lerpf(WIND[name].x, WIND[name].y, _gust) + there
 	_wait -= delta
 	if on and _wait <= 0.0 and not _one.playing:
 		var left: Array = RARE.keys().filter(func(n: String) -> bool: return _streams[n] != null)

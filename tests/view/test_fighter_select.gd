@@ -930,6 +930,32 @@ func test_the_fireflies_fade_in_and_out() -> void:
 		assert_gt(most, 0.8, "each is bright once")
 
 
+## One wind for the eye and the ear: it swells and dies down softly, and the leaves are heard only in it.
+func test_the_wind_is_seen_and_heard() -> void:
+	var most := 0.0
+	var least := 1.0
+	for t in 2400:
+		var w := SelectScene.wind(t)
+		if absf(SelectScene.wind(t + 1) - w) > 0.03:
+			fail_test("the wind jumps at tick %d" % t)
+			return
+		most = maxf(most, w)
+		least = minf(least, w)
+	assert_gt(most, 0.8)
+	assert_eq(least, 0.0)
+	var night := CampSound.new(screen)
+	add_child_autofree(night)
+	night._much = 1.0
+	var leaves: AudioStreamPlayer = night._beds[CampSound.LOOPS.find("camp_leaves")]
+	var calm := 0.0
+	for t in [range(2400).filter(func(k: int) -> bool: return SelectScene.wind(k) == 0.0)[0], range(2400).filter(func(k: int) -> bool: return SelectScene.wind(k) > 0.8)[0]]:
+		screen._scene._t = t
+		night._physics_process(0.02)
+		if calm == 0.0:
+			calm = leaves.volume_db
+	assert_gt(leaves.volume_db, calm + 12.0, "a gust in the leaves")
+
+
 ## The night's sounds come with the screen and go out by themselves after it; joining is a whoosh.
 func test_the_night_comes_and_goes_with_the_screen() -> void:
 	var night := CampSound.new(screen)
