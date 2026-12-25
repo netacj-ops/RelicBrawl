@@ -2397,3 +2397,12 @@ His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_7.png`, `slash.json`) 
 `art/ui/portraits/hud/celtic_champion_head.png` and `celtic_champion_sign.png` are cut by `tools/art/ui/hud_busts.py` from his portrait of 2026-12-21.
 
 `art/fx/finish/{celtic_champion,bits_celtic_champion,decisive_celtic_champion}.png`, `art/fx/ko_glass/celtic_champion.png` and `art/frames/celtic_champion/stuck.png`, his finishing blow, his picture against the glass and the hole: **AI art**, drawn in Google Flow and Adobe Firefly with Google's Nano Banana, 25 December 2026, from his own approved drawing; keyed, cut and sized by script, his cloak marked by the rule in `tools/art/atlas/cloth.py`. The stuck drawings are cut by `tools/art/fx/buried/stuck.py`.
+
+`art/ui/select/`, the fighter select's camp by the fire, 25 December 2026. **AI art**, drawn on Google's own pages and in Adobe Firefly; the log names Firefly for some pictures only and records neither the Google page nor the model of any, so none is given here:
+- `camp_*.png`: the painted night camp, one picture drawn over in several rounds; cut into layers by hand-written scripts, the smeared ground round the fire filled from its own earth, brought down to the game's dots by `tools/art/ui/select_pack.py`.
+- `sit_*.png`, `sit_*_pick.png`: the eight seated fighters and their answers to being picked, from the game's own approved fighters; keyed, sized and toned by script, their cloth marked by the rule in `tools/art/atlas/cloth.py`.
+- `face_*.png`: the faces, from the game's own fighters; keyed, cut and sized by script.
+- `grass_1.png` to `grass_6.png`, `hold_left.png`, `hold_right.png`, `hold_ropes.png` (the two war banners the faces hang on): drawn for this screen; keyed, cut and coloured by script.
+- `bowl.png` (the menus' fire bowl), `coin.png` (the players' coins), `mist_1.png` to `mist_3.png`, `hand.png`, `army.png` (the host behind the menus): drawn for the first look of this screen, now used by the menus too; keyed and sized by script, the mist laid over itself so it has no seam and coloured, the host turned into one flat shadow.
+
+Not made by an image model: `ribbon.png` and `light.png` there (`tools/art/ui/select_pack.py`), and `art/ui/menu/{cloth,cloth_long,letters,stock}.png` (`tools/art/ui/menu_kit.py`), all drawn by our own scripts, which were written with an AI assistant; the fires, sparks, rain and light in the menus are drawn by the game's code.
