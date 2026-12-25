@@ -580,9 +580,11 @@ func _paint() -> void:
 		_arrow(i)  # over every meter: with 3 or 4 fighters, one falling beside a ledge has his arrow where they stand
 	var top := 6.0
 	if (hint or debug) and look == "":  # keyboard 1's keys and the pads (MVP §2.5); with the F1 overlay the dev keys too
-		var lines := PackedStringArray([_keys_hint()])
-		if debug:
-			lines.append(ONLINE_KEYS if online else (DEBUG_KEYS if dev else DEBUG_KEYS.replace(DEV_KEYS, "")))
+		if not debug:
+			_signs_hint()
+			top = 62.0
+	if debug and look == "":
+		var lines := PackedStringArray([_keys_hint(), ONLINE_KEYS if online else (DEBUG_KEYS if dev else DEBUG_KEYS.replace(DEV_KEYS, ""))])
 		_band(Rect2(0, 0, VIEW.x, 19 + lines.size() * 15))
 		for n in lines.size():
 			_text(Vector2(10, 14 + n * 15), lines[n], _fit(lines[n]), Color(1, 1, 1, 0.9))
@@ -691,6 +693,52 @@ func _head_size(head: String) -> int:
 ## A plum plate with a bronze frame (the theme's panel).
 func _plate(r: Rect2) -> void:
 	_canvas.draw_style_box(_frame_l if r.size.y > 60 else _frame, r)  # the bronze filigree frame
+
+
+## The key hint: what player 1's buttons do, a sign and a word each, and under it who holds which gamepad, on a soft shade.
+func _signs_hint() -> void:
+	for y in 16:
+		_canvas.draw_rect(Rect2(0, y * 4.0, VIEW.x, 4), Color(Tempest.INK, 0.62 * (1.0 - pow(y / 16.0, 2.0))))
+	var all: Array = signs(0)
+	var x: float = roundf((VIEW.x - signs_wide(all)) / 2.0)
+	for s: Array in all:
+		for b: String in s[0]:
+			x = PixelLetters.sign(_canvas, x, 17.0, b) + 4.0
+		x = PixelLetters.say(_canvas, x + 3.0, 17.0, s[1], Tempest.CREAM) + 17.0
+	var under: String = pad_hint
+	if PixelLetters.wide(under) > VIEW.x - 40.0:
+		under = under.get_slice("   (", 0)  # who holds them is enough
+	while PixelLetters.wide(under) > VIEW.x - 40.0:
+		under = under.left(-1)
+	if OS.has_feature("web") and not InputReader.has_pad(0) and not under.contains("click the game"):
+		under = "Click the game first"
+	PixelLetters.say(_canvas, roundf((VIEW.x - PixelLetters.wide(under)) / 2.0), 42.0, under, Tempest.GOLD)
+
+
+## Player `p`'s buttons as signs: [[the signs], the word]; none for an action without one. As many as the screen holds.
+static func signs(p: int) -> Array:
+	var out: Array = []
+	for action: String in ["move", "jump", "attack", "smash", "special", "shield", "grab"]:
+		var said: String = MovesList.bound(p, action)
+		if said == "" or said == "None":
+			continue
+		said = said.replace("left stick", "L stick").replace(" bumper", "B").replace(" trigger", "T")
+		var one: Array = [Array(said.split(" ")).slice(0, 2) if action == "move" and not said.contains("stick") else [said.get_slice(" / ", 0)],
+			"Move" if action == "move" else Bindings.action_name(action)]
+		out.append(one)
+		if signs_wide(out) > VIEW.x - 20.0:
+			out.pop_back()
+			break
+	return out
+
+
+static func signs_wide(all: Array) -> float:
+	var wide := -17.0
+	for s: Array in all:
+		for b: String in s[0]:
+			wide += PixelLetters.sign_wide(b) + 4.0
+		wide += 3.0 + PixelLetters.wide(s[1]) + 17.0
+	return wide
 
 
 ## Player 1's controls, as they are bound now: his gamepad's if he holds one (as the pause's card), else keyboard 1's;

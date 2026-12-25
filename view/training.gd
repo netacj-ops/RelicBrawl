@@ -339,56 +339,81 @@ static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 		page.reset.connect(func() -> void:
 			panel.resume.emit()
 			reset(panel.get_parent()))
-		for part: Control in [panel._canvas, panel._words]:  # the page has its place; its words would shine through
+		for part: Control in [panel._canvas, panel._words, panel._warm]:  # the page has its place; its words would shine through
 			part.hide()
 		panel.set_process_input(false)  # or it hears the same presses as the page: every row would step twice
 		page.tree_exited.connect(func() -> void:
 			panel.set_process_input(true)
-			for part: Control in [panel._canvas, panel._words]:
+			for part: Control in [panel._canvas, panel._words, panel._warm]:
 				part.show()
 			if is_instance_valid(open) and open.is_inside_tree():
 				open.grab_focus())
 		panel.add_child(page))  # the panel's child: its keys come here first, and it goes when the panel does
 
 
-## The page "Training options": every row a button that steps to its next value, two to a line so the column stays
-## on the screen, then Reset positions and Back. Esc, Start or the pad's bottom button go back to the pause panel.
-class Page extends CanvasLayer:
+## The page "Training options" over the pause's shade: a label and its value a line, stepped with left and right or
+## Enter, the dummies' first; then Reset positions and Back. Esc, Start or the pad's bottom button go back to the pause panel.
+class Page extends Menu.ListScreen:
 	signal reset
 
+	const VALUE_X := 292.0
+	const FIRST := 8  # lines on the first page: the dummies' own
+
+	var _list: Array
 
 	func _init(list: Array) -> void:
-		var box: VBoxContainer = Menu.panel(self, "Training options")
+		super("TRAINING OPTIONS", "", false)
 		layer = 11  # over the pause panel
-		var grid := GridContainer.new()
-		grid.columns = 2
-		box.add_child(grid)
-		for row: Array in list:
-			var b: Button = Menu.add_button(grid, "%s: %s" % [row[0], row[1][row[2].call()]])
-			b.custom_minimum_size = Vector2(400, 0)
-			b.pressed.connect(func() -> void:
-				row[3].call((row[2].call() + 1) % row[1].size())
-				b.text = "%s: %s" % [row[0], row[1][row[2].call()]])
-		var end := HBoxContainer.new()  # one line: with every bot row the page is as tall as the screen
-		box.add_child(end)
-		Menu.add_button(end, "Reset positions", reset.emit)
-		Menu.add_button(end, "Back", queue_free)
-		add_child(Menu.HintBar.new("Arrows: pick      Enter: change      Esc: back", "D-pad or stick: pick      Right button: change      Bottom button: back"))
-		(grid.get_child(0) as Button).grab_focus.call_deferred()
+		pitch = 44.0
+		_list = list
+		for k in list.size():
+			row(_text(k), _step.bind(k, 1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its value takes the clicks
+		row("Reset positions", reset.emit)
+		row("Back", queue_free)
+		pages = PackedInt32Array([0, mini(FIRST, list.size() - 1)])
+		back.connect(queue_free)
+
+	func _text(k: int) -> String:
+		return "%s: %s" % [_list[k][0], _value(k)]
+
+	func _value(k: int) -> String:
+		return str(_list[k][1][_list[k][2].call()])
+
+	func _step(k: int, d: int) -> void:
+		_list[k][3].call(posmod(_list[k][2].call() + d, _list[k][1].size()))
+		for i in _list.size():
+			lines[i].text = _text(i)
+		lines[k].grab_focus.call_deferred()  # a click beside a button drops the focus
+		_canvas.queue_redraw()
+
+	func step_line(k: int, d: int) -> bool:
+		if k >= _list.size():
+			return false
+		Tempest.Sound.play("move")
+		_step(k, d)
+		return true
+
+	func draw_line(k: int, r: Rect2, on: bool) -> void:
+		if k >= _list.size():
+			draw_word(r, lines[k].text, 24, Tempest.PLAQUE_INK if on else Tempest.CREAM)
+			return
+		draw_label(r, _list[k][0], on, lines[k].grab_focus.call_deferred)
+		draw_value(r, VALUE_X, _value(k), 24, on, func(d: int) -> void: _step(k, d))
+
+	func hints() -> Array:
+		var out: Array = super()
+		if chosen < _list.size():
+			out[1] = ["Left, right", "change"]
+		return out
 
 	func _input(event: InputEvent) -> void:
-		if is_queued_for_deletion():
-			return
-		var key := event as InputEventKey
 		var pad := event as InputEventJoypadButton
-		if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index in [JOY_BUTTON_START, JOY_BUTTON_A]):
+		if pad != null and pad.button_index == JOY_BUTTON_START and not is_queued_for_deletion():
 			get_viewport().set_input_as_handled()  # the pause panel under it would resume the fight
-			if event.is_pressed() and not event.is_echo():
-				Tempest.Sound.play("back")
-				queue_free()
+			if event.is_pressed():
+				_go_back()
 			return
-		Menu.wasd(event, get_viewport())
-		Menu.pad_confirm(event, get_viewport())
+		super(event)
 
 
 ## Over the fight while training is on: the launch line in the world, the combo counter under the word "Training"
@@ -428,7 +453,7 @@ class Overlay extends Node2D:
 		if Training.combo_on:
 			var s: String = Training.combo_text()
 			var hud: Hud = get_parent().hud
-			var top: float = 40.0 if hud.hint or hud.debug else 6.0  # under the HUD's corner word, wherever its bands put it (view/hud.gd)
+			var top: float = 40.0 if hud.debug else 62.0 if hud.hint else 6.0  # under the HUD's corner word, wherever its bands put it (view/hud.gd)
 			if hud.debug:
 				top += 15 + hud.overlay.size() * 13 + 8
 			_text(Vector2(Hud.VIEW.x - 12 - FONT.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, top + 36), s, 14,

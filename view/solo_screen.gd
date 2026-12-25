@@ -7,6 +7,10 @@ extends Menu.ListScreen
 
 signal play
 
+const SAID: PackedStringArray = ["Left and right change your fighter", "Every fighter in turn, one after the other", "One stock. Knock out a hundred as fast as you can",
+	"One stock, three minutes. As many knockouts as you can", "One stock against foes who never stop coming", "You begin hurt, they begin fresh. See how long you last",
+	"Set fights, each with rules of its own"]  # a line's note at the foot
+
 static var fighter := ""  # the fighter last played here
 
 
@@ -35,6 +39,10 @@ func _step(d: int) -> void:
 	stand(fighter)
 	lines[0].grab_focus.call_deferred()  # a click beside a button drops the focus
 	_canvas.queue_redraw()
+
+
+func draw_head(_p: int) -> void:
+	_pixels(LABEL_X, mark_y, SAID[chosen], Tempest.CREAM)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
@@ -80,9 +88,9 @@ class TrialList extends Menu.ListScreen:
 		var t: Dictionary = Trials.list()[k]
 		var cleared: bool = t["id"] in _done
 		_pixels(LABEL_X, r.get_center().y, FighterSelect.shown(t["fighter"]), Tempest.PLAQUE_INK if on else QUIET)
-		draw_word(r, t["words"], 18, Tempest.PLAQUE_INK if on or cleared else Tempest.CREAM, 190.0, 480.0)
+		draw_word(r, t["words"], 22, Tempest.PLAQUE_INK if on else Tempest.CREAM, 200.0, 560.0)
 		if cleared:
-			draw_right(568.0, r.get_center().y, "cleared", Tempest.PLAQUE_INK)
+			draw_right(604.0, r.get_center().y, "✓", Tempest.PLAQUE_INK)
 
 
 ## "" | "ladder" | "horde" | "trial": the solo mode that is on (the match summary's "solo").

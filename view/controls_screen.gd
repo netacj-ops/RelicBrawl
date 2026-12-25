@@ -33,7 +33,7 @@ var player := 0
 var kind := "keys"  # the device shown: "keys" or "pad"
 var capturing := ""  # the action whose next press becomes its input, or ""
 var adding := false  # the capture adds its press beside the action's inputs (the row's "+"), not in place of them
-var message := Label.new()  # on the foot line, in the hint's place while it says something: the column is as tall as the screen
+var message := CloseView.Small.new("", Tempest.CREAM, FOOT.position + Vector2(0, 7), FOOT.size.x, HORIZONTAL_ALIGNMENT_CENTER)  # on the foot line, in the hint's place while it says something: the column is as tall as the screen
 var _said_at := 0  # the process frame of the last message: a plain one gives the foot line back to the hints (SAY_FRAMES)
 var _ids := PackedStringArray()  # each line's: an action, or one of the others in PAGES
 var _rows := {}  # action -> its line
@@ -68,14 +68,6 @@ func _init() -> void:
 				_:
 					row(LABELS[id], _step.bind(id, 1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its choices take the clicks
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	message.position = FOOT.position
-	message.size = FOOT.size
-	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message.clip_text = true  # a long warning is cut at the screen's edges
-	message.add_theme_font_override("font", Tempest.crisp())
-	message.add_theme_font_size_override("font_size", 13)
-	message.add_theme_color_override("font_color", Tempest.CREAM)
 	_canvas.add_child(message)
 	_show()
 
@@ -161,6 +153,11 @@ func step_line(k: int, d: int) -> bool:
 	Tempest.Sound.play("move")
 	_step(id, d)
 	return true
+
+
+func _draw_screen() -> void:
+	title = "SETTINGS" if page_of(chosen) == pages.size() - 1 else "CONTROLS"
+	super()
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:

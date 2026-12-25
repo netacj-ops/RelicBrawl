@@ -396,7 +396,7 @@ func test_a_pad_and_wasd_work_the_page_one_step_a_press() -> void:
 	p.lines[p.lines.find(p._restart_button) - 1].pressed.emit()
 	await wait_process_frames(3)
 	var page: Training.Page = p.get_children().filter(func(c: Node) -> bool: return c is Training.Page)[0]
-	var rows: Array = page.find_children("*", "GridContainer", true, false)[0].get_children()
+	var rows: Array = page.lines
 	var b: Button = rows.filter(func(r: Button) -> bool: return r.text == "Frame step: off")[0]
 	b.grab_focus()
 	var right := InputEventJoypadButton.new()
@@ -410,7 +410,7 @@ func test_a_pad_and_wasd_work_the_page_one_step_a_press() -> void:
 	s.physical_keycode = KEY_S
 	_push(s, true)
 	_push(s, false)
-	assert_eq(get_viewport().gui_get_focus_owner(), rows[2], "S: the row under it")
+	assert_eq(get_viewport().gui_get_focus_owner(), rows[1], "S: the row under it")
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	_push(esc, true)

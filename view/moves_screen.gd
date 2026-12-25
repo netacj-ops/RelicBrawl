@@ -1,6 +1,6 @@
 class_name MovesScreen
 extends Menu.ListScreen
-## How to play, and every fighter's moves (view/moves_list.gd, made from his moves file): the rules, the tips, then each
+## How to play, and every fighter's moves (view/moves_list.gd, made from his moves file): the rules, the buttons, the tips, then each
 ## fighter, turned with left and right. On a fighter's pages up and down pick a move, and he shows that one again and
 ## again; under the lines stands what else it does, and what this player has bound. From the menu (How to play) and the
 ## pause (Moves, opened on the fighter of whoever paused). Esc, the pad's Back or its bottom button go back.
@@ -8,14 +8,26 @@ extends Menu.ListScreen
 signal turned(id: String)  # another page is open: view/main.gd lets the last one's art go
 
 const HOW := ""  # the page of the rules; the others are fighters' names (content/fighters)
-const TIPS := "tips"  # the page after it: the general tips of content/tips.json (VersusScreen.tips)
+const BUTTONS := "buttons"
+const TIPS := "tips"  # the pages after them: the general tips of content/tips.json (VersusScreen.tips), A_PAGE each
+const MORE := "tips2"
+const PLAIN: PackedStringArray = [HOW, BUTTONS, TIPS, MORE]
+const A_PAGE := 8
+const TOP := 104.0  # the first of a page's rows, and their step
+const STEP := 48.0
+const RULES := [["Goal", "Knock the others off the stage"], ["Damage", "Every blow raises it. The higher, the further you fly"],
+	["Stocks", "Leave the screen and you lose one. The last one left wins"], ["Time", "At its end the most stocks win, then the least damage"],
+	["Ledge", "Knocked off? Jump back and hold toward the edge"], ["Specials", "Each fighter's own. The pages to the right show them"],
+	["Training", "A dummy that stands still, to try all of this on"]]
+const DEEDS := [["move", "Run left and right, and down to crouch"], ["jump", "And once more in the air"], ["attack", "Quick blows. A direction gives another one"],
+	["smash", "Slow and strong. Hold it to charge"], ["special", "A fighter's own moves, one a direction"],
+	["shield", "Let go just before a blow to parry"], ["", "Shield and a direction"], ["grab", "Goes through a shield. Then throw with a direction"]]
+const GOLDEN: PackedStringArray = ["down", "jump", "shield", "parry", "crouch", "dodge", "dodges", "grab", "smash", "ledge", "damage", "launched", "chip", "weaker"]  # a tip's key words
 const REST := 24  # frames he stands before he shows the move again
-const WORDS := 850.0  # how wide the rules and tips run
-const WORD_SIZE := 16
 
 var page := HOW
 var player := 0  # whose bindings the rows name
-var tabs: PackedStringArray = PackedStringArray([HOW, TIPS]) + Sim.fighter_list()
+var tabs: PackedStringArray = PLAIN + Sim.fighter_list()
 var _rows: Array[Dictionary] = []  # the page's rows (MovesList.rows)
 var _since := 0.0  # _t when the chosen move was first shown
 
@@ -24,27 +36,14 @@ var _since := 0.0  # _t when the chosen move was first shown
 func _init(fighter := HOW, who := 0) -> void:
 	super("HOW TO PLAY", "", true, 760.0)
 	player = who
-	pitch = 44.0
+	pitch = 42.0
 	show_page(fighter if fighter in tabs else HOW)
 
 
-## The rules in a few lines, with this player's own keys or buttons in them.
-static func how_lines(p: int) -> PackedStringArray:
-	var k := func(action: String) -> String:
-		var b: String = MovesList.bound(p, action)
-		return " (%s)" % b if b != "" and b != "None" else ""
-	return PackedStringArray([
-		"Knock the others off the stage. Every blow raises a fighter's damage, the % at the foot of the screen: the higher it is, the further he flies.",
-		"A fighter who leaves the screen loses a stock. The last one with stocks wins; with a time limit, whoever has the most stocks, then the least damage.",
-		"Move%s. Jump%s, and once more in the air." % [k.call("move"), k.call("jump")],
-		"Attack%s: quick blows; hold a direction for another one, on the ground or in the air." % k.call("attack"),
-		"Smash%s: slow and strong, the blow that ends a stock. Hold it to charge." % k.call("smash"),
-		"Special%s: a fighter's own moves, one a direction. Not every fighter has them: see his page." % k.call("special"),
-		"Shield%s: it shrinks as it is held or hit, and a worn-out one breaks. Let go just before a blow to parry it. A direction with it dodges." % k.call("shield"),
-		"Grab%s goes through a shield; then a direction throws." % k.call("grab"),
-		"Knocked off the stage: jump back, and hold toward a ledge to catch it.",
-		"The menu's Training has a dummy that stands still, to try all of this on.",
-	])
+## The tips of page `id`.
+static func tips_of(id: String) -> Array:
+	var all: Array = VersusScreen.tips().general
+	return all.slice(0, A_PAGE) if id == TIPS else all.slice(A_PAGE, 2 * A_PAGE)
 
 
 ## Opens `id`'s page: the rules, the tips, or a fighter's moves beside him.
@@ -54,8 +53,8 @@ func show_page(id: String) -> void:
 	drop()
 	_rows.clear()
 	pages = PackedInt32Array([0])
-	stand("" if id in [HOW, TIPS] else id)
-	if not id in [HOW, TIPS]:
+	stand("" if id in PLAIN else id)
+	if not id in PLAIN:
 		_rows = MovesList.rows(id)
 	for k in _rows.size():  # on the ground, in the air, then his specials and the grab
 		row(_rows[k].input)
@@ -88,7 +87,7 @@ func _choose(k: int) -> void:
 
 
 static func page_name(id: String) -> String:
-	return "Rules" if id == HOW else ("Tips" if id == TIPS else FighterSelect.shown(id))
+	return {HOW: "Rules", BUTTONS: "Buttons", TIPS: "Tips", MORE: "More tips"}.get(id, FighterSelect.shown(id))
 
 
 ## A row's words apart: [its damage, "" for none; the frame it hits on; the rest].
@@ -114,16 +113,46 @@ func draw_head(p: int) -> void:
 		_chevron(Vector2(a[0], 48), a[1])
 		_spots.append([Rect2(a[0] - 14.0, 30, 28, 36), turn.bind(a[1])])
 	if _rows.is_empty():
-		var y := 86.0
-		var tips: bool = page == TIPS
-		for text: String in (VersusScreen.tips().general if tips else Array(how_lines(player))):
-			y += draw_text(LABEL_X, y, text, WORD_SIZE, Tempest.CREAM, WORDS) + (4.0 if tips else 9.0)
+		_draw_plain()
 		return
 	var last: int = (pages[p + 1] if p + 1 < pages.size() else lines.size()) - 1
 	var more: String = facts_of(_rows[chosen].facts)[2]
 	if more != "":
-		draw_text(LABEL_X, minf(rect_of(last).end.y + 8.0, 430.0), more.left(1).to_upper() + more.substr(1), 14, Tempest.PLAQUE_INK, 580.0)
-	draw_text(LABEL_X, 460.0, keys_line(player), 13, Tempest.CREAM, 600.0)
+		draw_text(LABEL_X, minf(rect_of(last).end.y + 16.0, 432.0), more, Tempest.PLAQUE_INK, 600.0)
+	var at: float = LABEL_X
+	for action: String in ["attack", "smash", "special", "grab"]:
+		at = _draw_keys(at, 474.0, action, 1)
+		at = _pixels(at + 2.0, 474.0, Bindings.action_name(action), QUIET) + 16.0
+
+
+## The rules, what the buttons do, or the tips: a gold word, the button's sign and few words a row.
+func _draw_plain() -> void:
+	var y := TOP
+	if page == HOW or page == BUTTONS:
+		for r: Array in (RULES if page == HOW else DEEDS):
+			var word: String = r[0]
+			if page == BUTTONS:
+				word = {"": "Dodge", "move": "Move"}.get(r[0], str(r[0]).capitalize())
+				_draw_keys(196.0, y, "shield" if r[0] == "" else r[0])
+			_carve(LABEL_X, y, word, 25, Tempest.PLAQUE_INK)
+			_pixels(232.0 if page == HOW else 380.0, y, r[1], Tempest.CREAM)
+			y += STEP
+		return
+	for tip: String in tips_of(page):
+		var x: float = LABEL_X
+		for word in tip.split(" "):
+			x = _pixels(x, y, word, Tempest.PLAQUE_INK if word.to_lower().rstrip(".,?") in GOLDEN else Tempest.CREAM) + 7.5
+		y += STEP
+
+
+## The signs of what player `player` has bound for `action`, `most` of them; returns where the next thing goes.
+func _draw_keys(x: float, y: float, action: String, most := 2) -> float:
+	var said: String = MovesList.bound(player, action)
+	if said == "" or said == "None":
+		return x
+	for b in said.split(" " if action == "move" and not said.contains("stick") else " / ").slice(0, most):
+		x = PixelLetters.sign(_canvas, x, y, b) + 6.0
+	return x
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:
@@ -141,16 +170,6 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 func hints() -> Array:
 	var out: Array = [["Left, right", "page"], [button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back", _go_back]]
 	return out if _rows.is_empty() else [["Up, down", "move"]] + out
-
-
-## "Attack [J]   Smash [K] ...": what player `p` has bound for the actions the rows name; "" with nothing bound.
-static func keys_line(p: int) -> String:
-	var said := PackedStringArray()
-	for action: String in ["attack", "smash", "special", "grab"]:
-		var b: String = MovesList.bound(p, action)
-		if b != "" and b != "None":
-			said.append("%s [%s]" % [Bindings.action_name(action), b])
-	return "      ".join(said)
 
 
 ## [the row he shows now, the frame of its move]: the chosen move in full, then REST frames of his idle (row -1).

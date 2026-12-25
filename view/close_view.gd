@@ -197,11 +197,14 @@ class Choice:
 
 	const Z := 23
 	const FOOT := 28.0
+	var least := Vector2.ZERO  # its own room: the word stands in the middle of it (a small one at its left)
+	var _z := Z
 	var _small := false
 	var _looks: Array[ShaderMaterial] = []
 
-	func _init(words: String, act: Callable, small := false) -> void:
+	func _init(words: String, act: Callable, small := false, z := Z) -> void:
 		text = words
+		_z = z
 		_small = small
 		pressed.connect(act)
 		set_meta(OWN_LIGHT, true)
@@ -213,7 +216,7 @@ class Choice:
 		add_theme_font_size_override("font_size", 8)  # its own hidden text never widens it
 		custom_minimum_size = Vector2(_wide(), 40)
 		if not small:
-			_looks = [CloseView.letters("stone", Z, FOOT), CloseView.letters("metal", Z, FOOT)]
+			_looks = [CloseView.letters("stone", _z, _foot()), CloseView.letters("metal", _z, _foot())]
 			material = _looks[0]
 			focus_entered.connect(func() -> void: material = _looks[1])
 			focus_exited.connect(func() -> void: material = _looks[0])
@@ -221,21 +224,27 @@ class Choice:
 			if not disabled:
 				grab_focus())
 
+	func _foot() -> float:
+		return roundf(FOOT + (_z - Z) * 0.5)
+
 	func _wide() -> float:
-		return MapScreen._width(text) if _small else ceilf(CloseView.wide(text.to_upper(), Z))
+		return MapScreen._width(text) if _small else ceilf(CloseView.wide(text.to_upper(), _z))
 
 	func _draw() -> void:
 		var w: float = _wide()
-		if custom_minimum_size.x != w:
-			custom_minimum_size.x = w  # another word
+		if custom_minimum_size.x != maxf(w, least.x):
+			custom_minimum_size.x = maxf(w, least.x)  # another word
 		if _small:
-			CloseView.say(self, 0.0, 13.0, text, Tempest.PLAQUE_INK if has_focus() else QUIET)
+			var mid: float = roundf(size.y / 2.0)
+			CloseView.say(self, 0.0, mid - 7.0, text, Tempest.PLAQUE_INK if has_focus() else QUIET)
 			if has_focus():
-				CloseView.edge(self, -10.0, w + 10.0, 32.0)
+				CloseView.edge(self, -8.0, w + 8.0, mid + 12.0)
 			return
 		var t: String = text.to_upper()
-		draw_string_outline(CloseView.face(), Vector2(0, FOOT), t, HORIZONTAL_ALIGNMENT_LEFT, -1, Z, 2, UNDER)
-		draw_string(CloseView.face(), Vector2(2, FOOT + 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, Z, UNDER)
-		draw_string(CloseView.face(), Vector2(0, FOOT), t, HORIZONTAL_ALIGNMENT_LEFT, -1, Z, Color.WHITE)
+		var x: float = maxf(0.0, roundf((least.x - w) / 2.0))
+		var foot: float = _foot()
+		draw_string_outline(CloseView.face(), Vector2(x, foot), t, HORIZONTAL_ALIGNMENT_LEFT, -1, _z, 2, UNDER)
+		draw_string(CloseView.face(), Vector2(x + 2.0, foot + 2.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, _z, UNDER)
+		draw_string(CloseView.face(), Vector2(x, foot), t, HORIZONTAL_ALIGNMENT_LEFT, -1, _z, Color.WHITE)
 		if has_focus():
-			CloseView.edge(self, -14.0, w + 14.0, FOOT + 10.0)
+			CloseView.edge(self, x - 14.0, x + w + 14.0, foot + 10.0)

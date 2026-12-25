@@ -13,6 +13,9 @@ class Recorder extends Hud:
 	func _arrow(i: int) -> void:
 		calls.append(["arrow", i])
 
+	func _signs_hint() -> void:
+		pass
+
 	func _meter(i: int) -> void:
 		calls.append(["meter", i])
 
@@ -71,7 +74,7 @@ func test_every_hint_line_fits_the_screen() -> void:
 	hud.hint = true
 	hud.pad_hint = FOUR_PADS
 	var font: Font = hud._font
-	for case: Array in [[false, true], [true, true], [false, false]]:  # [online, F1 on]: without F1, the pad line alone
+	for case: Array in [[false, true], [true, true]]:  # [online, F1 on]; without F1 it is signs
 		var online: bool = case[0]
 		hud.online = online
 		hud.debug = case[1]
@@ -86,7 +89,8 @@ func test_every_hint_line_fits_the_screen() -> void:
 			assert_lte(right, Hud.VIEW.x - 10.0, "size %d ends at %.0f px: %s" % [c[3], right, c[2]])
 			if c[2] != FOUR_PADS:
 				assert_eq(c[3], 12, "it fits at 12: %s" % c[2])
-		assert_eq(lines, 3 if hud.debug else 2, "keyboard 1's keys and the pads (MVP 2.5); with F1 the dev keys too")
+		assert_eq(lines, 3, "keyboard 1's keys, the dev keys and the pads")
+	assert_eq(Hud.signs(0).size(), 7, "every action of keyboard 1 has its sign and room for it")
 
 
 ## The name tags go under the meters, which a fighter low on the screen has his tag behind (asked: not over the cards).
@@ -184,7 +188,7 @@ func test_no_tags_once_someone_has_won() -> void:
 ## The hint is for each fight's first 10 s (MVP 2.5): nothing after, unless F1 is on.
 func test_the_hint_is_gone_after_the_first_seconds_unless_f1_is_on() -> void:
 	var hud := _hud(2)
-	for case: Array in [[false, false, 0], [false, true, 3], [true, false, 2]]:  # [hint, F1, text lines]
+	for case: Array in [[false, false, 0], [false, true, 3], [true, false, 0]]:  # [hint, F1, text lines; the hint alone is signs]
 		hud.hint = case[0]
 		hud.debug = case[1]
 		hud.calls.clear()

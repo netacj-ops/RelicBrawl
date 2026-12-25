@@ -17,7 +17,8 @@ const LIT_SKY := 320
 const LIT_DECK := 426.0  # the row the shine lies on
 
 var _t := 0.0
-var _press := Label.new()
+var _press := CloseView.word("PRESS START", 30, "metal", 480.0, 475.0, true)
+var _warm := Node2D.new()  # the light behind it
 var _bolt := [Sprite2D.new(), Sprite2D.new()]  # the light in the clouds, left and right
 var _wet := Sprite2D.new()  # the deck's shine
 var _far := TitleRain.new()
@@ -95,20 +96,20 @@ func _init() -> void:
 	add_child(column)
 	Tempest.logo(column, 62)
 	_shine = TitleShine.new(column)
-	_press.text = "P R E S S   S T A R T"
-	_press.add_theme_font_override("font", Tempest.HEAD)
-	_press.add_theme_font_size_override("font_size", 16)
-	_press.add_theme_color_override("font_color", Tempest.CREAM)
-	_press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_press.position = Vector2(0, 455)
-	_press.size = Vector2(960, 24)
+	_warm.material = MenuFx.additive()
+	_warm.draw.connect(func() -> void:
+		var breath: float = 0.5 + 0.5 * cos(_t * TAU / 2.4)
+		MenuFx.glow(_warm, Vector2(480, 464), Vector2(520, 110), MenuFx.EMBER, 0.24 + 0.22 * breath))
+	_warm.show_behind_parent = true
+	_warm.position = -_press.position
+	_press.add_child(_warm)
 	if touch_only():  # a phone: say so before anyone tries to play with a thumb (attack audit #72)
 		var note := Label.new()
 		note.text = "Bloodlines needs a keyboard or a gamepad"
 		note.add_theme_font_size_override("font_size", 15)
 		note.add_theme_color_override("font_color", Tempest.MUTED)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.position = Vector2(0, 484)
+		note.position = Vector2(0, 492)
 		note.size = Vector2(960, 20)
 		add_child(note)
 	add_child(_press)
@@ -172,7 +173,8 @@ func _process(delta: float) -> void:
 	_duel.show_tick(n)
 	var cell: int = now / WAVE_TICKS % 4
 	_sea.region.position.y = _sea.region.size.y * mini(cell, 4 - cell)
-	_press.modulate.a = 0.8 + 0.2 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
+	_press.modulate.a = 0.88 + 0.12 * cos(_t * TAU / 2.4)  # a slow breath, 2.4 s
+	_warm.queue_redraw()
 	_far.at(now)
 	_rain.at(now)
 	_shine.at(now, _pressed + CLASH if _pressed >= 0 else -1)

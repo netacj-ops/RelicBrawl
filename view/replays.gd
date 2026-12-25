@@ -423,40 +423,70 @@ class Watch extends Node:
 			get_viewport().set_input_as_handled()
 
 
-## The watcher's panel: Resume, Speed, Leave. The replay stands while it is open.
-class WatchPanel extends CanvasLayer:
+## The watcher's panel: Resume, Speed, Leave, in the pause's look. The replay stands while it is open.
+class WatchPanel extends Menu.ListScreen:
 	signal leave
 
-	var _first: Button = null  # Resume, the bottom button's way back
-
 	func _init() -> void:
-		var box: VBoxContainer = Menu.panel(self, "Replay")
-		_first = Menu.add_button(box, "Resume", queue_free)
-		var pace: Button = Menu.add_button(box, "Speed: " + Replays.SPEED_NAMES[Replays.speed])
-		pace.pressed.connect(func() -> void:
-			Replays.speed = (Replays.speed + 1) % Replays.SPEEDS.size()
-			pace.text = "Speed: " + Replays.SPEED_NAMES[Replays.speed])
-		Menu.add_button(box, "Leave", func() -> void:
+		super("REPLAY", "", false)
+		var shade := PausePanel.shade()
+		add_child(shade)
+		move_child(shade, 0)
+		row("Resume", queue_free)
+		row(_pace(), _step.bind(1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its two arrows take the clicks
+		row("Leave", func() -> void:
 			queue_free()
 			leave.emit())
-		add_child(Menu.HintBar.new("Up, down: pick      Enter: confirm      Esc: resume", "D-pad or stick: pick      Right button: confirm      Bottom button: back"))
 		Replays.paused = true
 		tree_exiting.connect(func() -> void: Replays.paused = false)
-		_first.grab_focus.call_deferred()
+
+	func _pace() -> String:
+		return "Speed: " + Replays.SPEED_NAMES[Replays.speed]
+
+	func _step(d: int) -> void:
+		Replays.speed = posmod(Replays.speed + d, Replays.SPEEDS.size())
+		lines[1].text = _pace()
+		lines[1].grab_focus.call_deferred()  # a click beside a button drops the focus
+		_canvas.queue_redraw()
+
+	func step_line(k: int, d: int) -> bool:
+		if k == 1:
+			Tempest.Sound.play("move")
+			_step(d)
+		return k == 1
+
+	func draw_line(k: int, r: Rect2, on: bool) -> void:
+		if k != 1:
+			super(k, r, on)
+			return
+		draw_label(r, "Speed", on, lines[1].grab_focus.call_deferred)
+		draw_value(r, 180.0, Replays.SPEED_NAMES[Replays.speed], 28, on, _step)
+
+	func hints() -> Array:
+		var out: Array = super()
+		if chosen == 1:
+			out[1] = ["Left, right", "change"]
+		out[-1] = [button(JOY_BUTTON_A) if Menu.on_pad else "Esc", "back" if Menu.on_pad else "resume", _go_back]
+		return out
+
+	func _go_back() -> void:
+		super()
+		queue_free()
 
 	func _input(event: InputEvent) -> void:
 		if is_queued_for_deletion():
 			return
-		var key := event as InputEventKey
 		var pad := event as InputEventJoypadButton
-		if (key != null and key.physical_keycode == KEY_ESCAPE) or (pad != null and pad.button_index == JOY_BUTTON_START):
+		if pad != null and pad.button_index == JOY_BUTTON_START:
 			get_viewport().set_input_as_handled()
-			if event.is_pressed() and not event.is_echo():
-				Tempest.Sound.play("back")
-				queue_free()
+			if event.is_pressed():
+				_go_back()
 			return
-		Menu.wasd(event, get_viewport())
-		Menu.pad_confirm(event, get_viewport(), _first)
+		if pad != null and pad.pressed and pad.button_index == JOY_BUTTON_A:  # to Resume first: nobody leaves by surprise
+			seen(event)
+			Menu.pad_confirm(event, get_viewport(), lines[0])
+			return
+		super(event)
 
 	func _unhandled_input(_event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # nothing falls through to the game's own keys

@@ -15,7 +15,14 @@ const ROLL: Array[String] = ["Directed by", "Produced by", "Written by", "Game d
 const BY := "Austin Gear"
 const TRUTH := "And, truthfully"  # over the credits the licences ask for
 const ROLL_PITCH := 46.0
-const ROOM := Rect2(56, 84, 848, 396)  # where the words scroll, between the title and the arrow over the foot
+const HEAD := 24.0  # the first line stands clear of the fade
+const ROOM := Rect2(56, 76, 848, 412)  # where the words scroll, between the title and the arrow over the foot
+const FADE := """
+shader_type canvas_item;
+varying float y;
+void vertex() { y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y; }
+void fragment() { COLOR.a *= smoothstep(76.0, 112.0, y) * (1.0 - smoothstep(440.0, 484.0, y)); }
+"""  # the words come and go softly at both ends of ROOM
 
 var _scroll := ScrollContainer.new()
 
@@ -32,17 +39,21 @@ func _init() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 0)
 	_scroll.add_child(page)
+	var soft := ShaderMaterial.new()
+	soft.shader = Transition.shader(FADE)
 	var roll := Control.new()
-	roll.custom_minimum_size = Vector2(ROOM.size.x, ROLL.size() * ROLL_PITCH + 130.0)
+	roll.material = soft
+	roll.custom_minimum_size = Vector2(ROOM.size.x, HEAD + ROLL.size() * ROLL_PITCH + 130.0)
 	roll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	roll.draw.connect(_draw_roll.bind(roll))
 	page.add_child(roll)
 	var words := Label.new()
+	words.material = soft
 	words.text = plain(FileAccess.get_file_as_string(PATH)).trim_prefix("Credits\n\n")  # the title says it
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(ROOM.size.x, 0)
 	words.add_theme_font_override("font", Tempest.crisp())
-	words.add_theme_font_size_override("font_size", 16)
+	words.add_theme_font_size_override("font_size", 18)
 	words.add_theme_color_override("font_color", Tempest.CREAM)
 	words.add_theme_color_override("font_shadow_color", UNDER)
 	page.add_child(words)
@@ -52,10 +63,10 @@ func _init() -> void:
 func _draw_roll(roll: Control) -> void:
 	var mid: float = ROOM.size.x / 2.0
 	for i in ROLL.size():
-		var y: float = ROLL_PITCH * (i + 0.5)
-		Tempest.pixels(roll, Vector2(mid - 18.0 - _width(ROLL[i]) / 2.0, y), ROLL[i].to_upper(), Tempest.CREAM, UNDER, 2)
+		var y: float = HEAD + ROLL_PITCH * (i + 0.5)
+		PixelLetters.say(roll, mid - 18.0 - _width(ROLL[i]), y, ROLL[i], QUIET)
 		Tempest.carve(roll, Vector2(mid + 18.0 + _wide(BY, 32) / 2.0, y + 1.0), BY.to_upper(), 32, Tempest.PLAQUE_INK, UNDER)
-	var under: float = ROLL.size() * ROLL_PITCH + 68.0
+	var under: float = HEAD + ROLL.size() * ROLL_PITCH + 68.0
 	Tempest.carve(roll, Vector2(mid, under), TRUTH.to_upper(), 32, Tempest.PLAQUE_INK, UNDER)
 	roll.draw_rect(Rect2(mid - 60.0, under + 26.0, 120, 1), Tempest.GOLD)
 

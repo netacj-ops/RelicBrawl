@@ -135,13 +135,13 @@ func test_the_controls_screen() -> void:
 
 func test_how_to_play() -> void:
 	var m: MovesScreen = _open(MovesScreen.new())
-	_press(RIGHT, 2)
+	_press(RIGHT, MovesScreen.PLAIN.size())
 	assert_gt(m.lines.size(), 5, "a fighter's page")
 	await wait_process_frames(2)
 	_press(DOWN)
 	assert_eq(m.showing()[0], 1, "he shows the move picked")
 	_push(JOY_AXIS_LEFT_X, -1.0)
-	assert_eq(m.page, MovesScreen.TIPS)
+	assert_eq(m.page, MovesScreen.MORE)
 	_press(BACK)
 	assert_signal_emitted(m, "back")
 

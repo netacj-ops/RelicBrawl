@@ -86,7 +86,7 @@ func test_how_to_play_and_the_moves() -> void:
 	var m: MovesScreen = add_child_autofree(MovesScreen.new())
 	add_child_autofree(Menu.Held.new(func() -> bool: return true))
 	await wait_process_frames(3)
-	for page in 2:
+	for page in MovesScreen.PLAIN.size():
 		for d: JoyButton in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
 			_press(d)
 			assert_null(get_viewport().gui_get_focus_owner(), "page %d, direction %d" % [page, d])

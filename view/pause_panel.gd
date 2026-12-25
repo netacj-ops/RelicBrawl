@@ -54,7 +54,7 @@ var _menu_button: Button
 var _restart_button: Button
 var sliders: Array[HSlider] = []  # one a bus in BUSES
 var hero := Vector2(-999, 0)  # the middle of whoever paused, on the screen (view/main.gd _open_pause)
-var _shade := ColorRect.new()
+var _shade := shade()
 var _controls_button: Button
 var _resume_button: Button
 var _cards: Array[Label] = []
@@ -65,11 +65,6 @@ var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = a
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
 func _init(by := -1, people: Array = []) -> void:
 	super("PAUSED", "", false)
-	_shade.size = StageView.SCREEN
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = Transition.shader(SHADE)
-	_shade.material = m
 	add_child(_shade)
 	move_child(_shade, 0)
 	if by >= 0:
@@ -92,6 +87,18 @@ func _init(by := -1, people: Array = []) -> void:
 	add_full_screen()
 	if CARDS:
 		_add_cards(people, by)
+
+
+## The dark over a held fight.
+static func shade() -> ColorRect:
+	var over := ColorRect.new()
+	over.size = StageView.SCREEN
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = Transition.shader(SHADE)
+	m.set_shader_parameter("dark", DARK)
+	over.material = m
+	return over
 
 
 func cards_shown() -> bool:
@@ -171,9 +178,8 @@ static func add_sound(box: Container, changed: Callable, wide := 160) -> Array[H
 	var made: Array[HSlider] = []
 	for bus in BUSES:
 		var row := HBoxContainer.new()
-		var label := Label.new()
-		label.text = "Music" if bus == "Music" else "Effects"
-		label.custom_minimum_size = Vector2(70, 0)
+		var label := CloseView.Small.new("Music" if bus == "Music" else "Effects", CloseView.QUIET, Vector2.ZERO)
+		label.custom_minimum_size = Vector2(74, 16)
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # level with its track (menus-music review #9)
 		row.add_child(label)
 		var s := HSlider.new()
@@ -182,15 +188,17 @@ static func add_sound(box: Container, changed: Callable, wide := 160) -> Array[H
 		s.custom_minimum_size = Vector2(wide, 0)
 		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		s.focus_entered.connect(label.add_theme_color_override.bind("font_color", Tempest.GOLD))  # the focused slider's row shows
-		s.focus_exited.connect(label.remove_theme_color_override.bind("font_color"))
+		for pair: Array in [[s.focus_entered, Tempest.PLAQUE_INK], [s.focus_exited, CloseView.QUIET]]:  # the focused slider's row shows
+			pair[0].connect(func() -> void:
+				label.ink = pair[1]
+				label.queue_redraw())
 		var i: int = AudioServer.get_bus_index(bus)
 		s.value = sqrt(db_to_linear(AudioServer.get_bus_volume_db(i))) if i >= 0 else 1.0  # its place (Music.to_db())
 		s.value_changed.connect(changed.bind(bus))
 		row.add_child(s)
 		box.add_child(row)
 		made.append(s)
-	Menu.add_button(box, "Full screen (F11)", func() -> void:
+	Menu.add_word(box, "Full screen (F11)", func() -> void:
 		var w := box.get_window()
 		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN)
 	return made

@@ -108,7 +108,7 @@ func test_the_results_take_no_confirm_until_the_reveal_ends() -> void:
 	assert_signal_emitted(screen, "again", "after the reveal the pad's confirm picks Again")
 
 
-## Update 13's check in the browser: right from Rematch went up to "Save replay".
+## Update 13's check in the browser: right from Rematch went up to "Save replay", then on a row of its own.
 func test_left_and_right_stay_in_their_row() -> void:
 	var sim := _sim(2)
 	sim.fighters[1].lives = 0
@@ -125,7 +125,7 @@ func test_left_and_right_stay_in_their_row() -> void:
 		_push(e, true)
 		_push(e, false)
 		went.append((get_viewport().gui_get_focus_owner() as Button).text)
-	assert_eq(went, PackedStringArray(["Change fighter", "Leave", "Leave", "Change fighter", "Rematch"]))
+	assert_eq(went, PackedStringArray(["Change fighter", "Leave", "Details", "Leave", "Change fighter"]))
 
 
 ## Decision 52: the winner's pose waits on its first frame through the fade, then plays once in full.

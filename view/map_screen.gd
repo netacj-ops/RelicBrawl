@@ -358,12 +358,12 @@ func draw_level(r: Rect2, x: float, level: float, on := false) -> void:
 	_canvas.draw_rect(Rect2(x + to - 4.0, y - 10.0, 8, 19), Color(Tempest.PLAQUE_INK if on else Tempest.CREAM, here))
 
 
-## Running words in small cut letters, wrapped at `wide`; returns how tall they are.
-func draw_text(x: float, y: float, text: String, size: int, ink: Color, wide: float) -> float:
-	var at := Vector2(x, y + Tempest.crisp().get_ascent(size))
-	for c: Array in [[Vector2.ONE, UNDER], [Vector2.ZERO, ink]]:
-		_canvas.draw_multiline_string(Tempest.crisp(), at + c[0], text, HORIZONTAL_ALIGNMENT_LEFT, wide, size, -1, c[1])
-	return Tempest.crisp().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, size).y
+## Running words in the small letters, `y` the first row's middle, wrapped at `wide`; returns how tall they are.
+func draw_text(x: float, y: float, text: String, ink: Color, wide: float) -> float:
+	var rows: PackedStringArray = PixelLetters.wrap(text, wide)
+	for k in rows.size():
+		_pixels(x, y + 21.0 * k, rows[k], ink)
+	return 21.0 * rows.size()
 
 
 ## The crimson ribbon with the one word that goes on.

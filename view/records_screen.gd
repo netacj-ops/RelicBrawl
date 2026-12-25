@@ -6,6 +6,7 @@ extends Menu.ListScreen
 const ROWS := 6  # shortcut: only the players with the most matches are shown, give them more pages if more are wanted
 const FEATS_A_PAGE := 9
 const PLAYER_COLUMNS := {"Matches": 340.0, "Wins": 410.0, "KOs": 480.0, "Falls": 556.0, "SD": 612.0}  # where each ends
+const KNOWN_Y := 400.0
 const LADDER_COLUMNS := {"Stocks lost": 420.0, "Time": 570.0}
 
 var _feats: bool
@@ -70,7 +71,7 @@ func _columns(p: int) -> Dictionary:
 	return [PLAYER_COLUMNS, LADDER_COLUMNS, {"": 590.0}][p]
 
 
-## The columns' names, and over the fighter what the chosen player is known by.
+## The columns' names, and under the lines what the chosen player is known by.
 func draw_head(p: int) -> void:
 	if _feats:
 		return
@@ -83,14 +84,9 @@ func draw_head(p: int) -> void:
 	if e.time == "":
 		return
 	if e.who != "":
-		_middle(168.0, "Most played")
-		var known: String = FighterSelect.shown(e.who)
-		_carve(_feet.x - _wide(known, 26) / 2.0, 193.0, known, 26, Tempest.PLAQUE_INK)
-	_middle(218.0, "Time " + e.time)
-
-
-func _middle(y: float, text: String) -> void:
-	_pixels(_feet.x - _width(text) / 2.0, y, text, Tempest.CREAM)
+		_pixels(LABEL_X, KNOWN_Y, "Most played", QUIET)
+		_carve(LABEL_X + 130.0, KNOWN_Y, FighterSelect.shown(e.who), 24, Tempest.CREAM)
+	draw_right(PLAYER_COLUMNS["SD"], KNOWN_Y, "Time " + e.time, QUIET)
 
 
 func draw_line(k: int, r: Rect2, on: bool) -> void:

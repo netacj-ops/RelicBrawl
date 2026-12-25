@@ -223,8 +223,6 @@ func test_the_moves_screen_opens_on_a_fighter_and_shows_the_move_picked() -> voi
 	screen.show_page(MovesScreen.HOW)
 	assert_null(screen._man, "the rules have no fighter")
 	assert_eq(screen.showing()[0], -1)
-	assert_gt(MovesScreen.how_lines(0).size(), 5)
-	assert_string_contains(MovesScreen.keys_line(0), "Attack [", "player 1's keys, once under the rows")
 	assert_eq(Array(MovesScreen.facts_of("up to 12%" + MovesList.BETWEEN + "frame 9" + MovesList.BETWEEN + "hits twice")), ["up to 12%", "frame 9", "hits twice"])
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE

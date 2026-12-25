@@ -685,15 +685,19 @@ func test_the_versus_screen_tips_about_this_match_six_times_in_ten() -> void:
 	assert_true((own + t.general).any(func(tip: String) -> bool: return tip.to_upper() == v._tip), "shown in capitals: " + v._tip)
 
 
-func test_how_to_play_has_a_tips_page_after_the_rules() -> void:
+func test_how_to_play_has_the_tips_after_the_rules() -> void:
 	var m: MovesScreen = add_child_autofree(MovesScreen.new())
-	assert_eq(Array(m.tabs).slice(0, 2), [MovesScreen.HOW, MovesScreen.TIPS])
+	assert_eq(Array(m.tabs).slice(0, 4), Array(MovesScreen.PLAIN))
 	assert_eq(MovesScreen.page_name(MovesScreen.TIPS), "Tips")
-	m.turn(1)
+	m.turn(2)
 	assert_eq([m.page, m.lines.size()], [MovesScreen.TIPS, 0])
-	var tall := 86.0
+	assert_eq(MovesScreen.tips_of(MovesScreen.TIPS) + MovesScreen.tips_of(MovesScreen.MORE), VersusScreen.tips().general, "every general tip has a place")
+	assert_lt(MovesScreen.TOP + MovesScreen.STEP * (MovesScreen.A_PAGE - 1), 490.0, "over the foot")
 	for tip: String in VersusScreen.tips().general:
-		tall += Tempest.crisp().get_multiline_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, MovesScreen.WORDS, MovesScreen.WORD_SIZE).y + 4.0
-	assert_lt(tall, 512.0, "every general tip over the foot")
+		assert_lt(PixelLetters.wide(tip), 850.0, tip)
+	for r: Array in MovesScreen.RULES:
+		assert_lt(232.0 + PixelLetters.wide(r[1]), 930.0, r[1])
+	for r: Array in MovesScreen.DEEDS:
+		assert_lt(380.0 + PixelLetters.wide(r[1]), 930.0, r[1])
 	m.show_page("ronin")
 	assert_not_null(m._man, "and the fighters' pages after it, as before")

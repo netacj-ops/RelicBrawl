@@ -288,6 +288,12 @@ static func words() -> Theme:
 			bar.content_margin_top = 2.0
 			bar.content_margin_bottom = 2.0
 			_words.set_stylebox(part[0], "HSlider", bar)
+		var knob := Image.create_empty(8, 19, false, Image.FORMAT_RGBA8)  # a slider's, as MapScreen.draw_level
+		knob.fill(Tempest.CREAM)
+		var lit: Image = knob.duplicate()
+		lit.fill(Tempest.PLAQUE_INK)
+		for part: Array in [["grabber", knob], ["grabber_disabled", knob], ["grabber_highlight", lit]]:
+			_words.set_icon(part[0], "HSlider", ImageTexture.create_from_image(part[1]))
 		for kind: String in ["Button", "Label"]:
 			_words.set_color("font_outline_color", kind, CloseView.UNDER)
 			_words.set_constant("outline_size", kind, 2)
@@ -522,29 +528,37 @@ class Letters extends CanvasLayer:
 
 	const CHARS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 	const HINT := "D-pad or stick: choose      Right button: type      Left button: erase      Start: done      Bottom button: back"
+	const CELL := Vector2(70, 48)
 
 	var _edit: LineEdit
-	var _shown := Label.new()
+	var _shown := CloseView.word("", 60, "metal", MapScreen.LABEL_X, 150.0)  # what is typed so far, large over the letters
 	var _first: Button = null
 
 	func _init(edit: LineEdit) -> void:
 		_edit = edit
 		var box: VBoxContainer = Menu.panel(self, edit.placeholder_text, true)
-		_shown.add_theme_color_override("font_color", Tempest.GOLD)
-		_shown.add_theme_font_size_override("font_size", 28)
-		box.add_child(_shown)
+		var line := Control.new()
+		line.draw.connect(func() -> void: CloseView.edge(line, MapScreen.LABEL_X, MapScreen.LABEL_X + CELL.x * 9.0, 166.0))
+		add_child(line)
+		add_child(_shown)
+		box.position = Vector2(MapScreen.LABEL_X - 22.0, 190.0)  # the first column's letters under the title's left edge
 		var grid := GridContainer.new()
 		grid.columns = 9
 		box.add_child(grid)
 		for c in CHARS:
-			var b: Button = Menu.add_button(grid, c, func() -> void: _write(_shown.text + c))
-			b.custom_minimum_size = Vector2(54, 0)
-			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var b := CloseView.Choice.new(c, func() -> void: _write(_shown.text + c), false, 34)
+			b.least = CELL
+			b.custom_minimum_size = CELL
+			grid.add_child(b)
 			_first = b if _first == null else _first
 		var end := HBoxContainer.new()
+		end.add_theme_constant_override("separation", 40)
 		box.add_child(end)
-		Menu.add_button(end, "Erase", _erase)
-		Menu.add_button(end, "Done", _done)
+		for pair: Array in [["Erase", _erase], ["Done", _done]]:
+			var b := CloseView.Choice.new(pair[0], pair[1])
+			b.least = Vector2(130, 44)
+			b.custom_minimum_size = b.least
+			end.add_child(b)
 		add_child(Menu.HintBar.new(HINT, HINT))
 		_write(edit.text)
 
@@ -676,6 +690,15 @@ static func add_button(parent: Node, text: String, pressed := Callable()) -> But
 	b.set_meta(CloseView.OWN_LIGHT, true)  # a free word (words()): no band of light over a box that is not there
 	if pressed.is_valid():
 		b.pressed.connect(pressed)
+	parent.add_child(b)
+	return b
+
+
+## A button that is a word in the small letters, bright over the thin gold line while it has the focus.
+static func add_word(parent: Node, text: String, pressed: Callable) -> Button:
+	var b := CloseView.Choice.new(text, pressed, true)
+	b.least = Vector2(0, 30)
+	b.custom_minimum_size.y = 30
 	parent.add_child(b)
 	return b
 

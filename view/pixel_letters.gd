@@ -53,6 +53,20 @@ static func say(on: CanvasItem, x: float, y: float, text: String, ink: Color, un
 	return x + wide(text)
 
 
+## `text` in rows no wider than `room`.
+static func wrap(text: String, room: float) -> PackedStringArray:
+	var rows := PackedStringArray()
+	for part in text.replace(" · ", ", ").replace(";", ",").split("\n"):
+		var row := ""
+		for word in part.split(" ", false):
+			if row != "" and wide(row + " " + word) > room:
+				rows.append(row)
+				row = ""
+			row += word if row == "" else " " + word
+		rows.append(row)
+	return rows
+
+
 static func _signs(button: String) -> Array:
 	return SHOWN.get(button, [button])
 
