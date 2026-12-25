@@ -254,7 +254,7 @@ static func warm_next() -> bool:
 		if not _tex.has(name):
 			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
-	for name: String in SelectScene.PARTS + GRID.map(func(id: String) -> String: return "face_" + id):
+	for name: String in SelectScene.PARTS + SelectScene.LATER + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
@@ -326,9 +326,7 @@ func _refresh() -> void:
 				_came(p)
 				_at[p] = _slot_of(cursor[p])
 				_free[p] = _slot(_at[p]).get_center()
-	for p in range(_cpu.size(), mini(now.size(), room)):
-		if _t > 0:
-			_came(p)
+	var before: int = _cpu.size()
 	if _mouse_cpu >= now.size() or (_mouse_cpu >= 0 and not now[_mouse_cpu]):
 		_mouse_cpu = -1  # the lifted chip's seat is gone or a person's now: the mouse lets go of it
 	if _cpu_added >= 0 and now.size() > _cpu.size() and now[-1]:
@@ -337,6 +335,9 @@ func _refresh() -> void:
 	_cpu = now.duplicate()  # its own copy: a players() that hands back one array it grows would hide the change
 	if _t == 0:
 		_seat()
+	for p in range(before, mini(now.size(), room)) if _t > 0 else []:
+		_place[p] = _spot(p)  # he comes in where he belongs
+		_came(p)
 	_show()
 
 
@@ -428,7 +429,7 @@ func _shine(ready: bool) -> void:
 			_scene.flare()
 			_bursts.add("embers", SelectScene.HEARTH - Vector2(0, 50), _light(p))
 		_lit[p] += (float(here and picked[p]) - _lit[p]) * 0.16
-	_scene.want = 0.44 + 0.05 * _cpu.size() + 0.05 * picked.slice(0, _cpu.size()).count(true)
+	_scene.want = 0.42 + 0.035 * _cpu.size() + 0.03 * picked.slice(0, _cpu.size()).count(true)
 	if ready and _ready_at == _t:
 		_scene.flare()
 		for side: float in [-30.0, 0.0, 30.0]:
@@ -1201,7 +1202,7 @@ func _draw_faces() -> void:
 ## The light over the fighters: his colour pooled at each one's feet, the hands' on the faces, a landing's ring and sparks.
 func _draw_near() -> void:
 	for n in _warm.size():
-		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(150, 140), _hue[n], (0.3 if _id_at(n) >= 0 else 0.08) * _warm[n])
+		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(150, 140), _hue[n], (0.2 if _id_at(n) >= 0 else 0.06) * _warm[n])
 	for p in _cpu.size():
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
@@ -1278,6 +1279,13 @@ func _draw_hints() -> void:
 		x += MapScreen._width(h[1]) + 26.0
 
 
+## The words for one more player, at the foot's other end.
+func join_rows() -> Array:
+	var pad: bool = Menu.on_pad
+	var add: String = _first(Bindings.device(_me(), "pad" if pad else "keys").binds.grab, not pad, InputReader.seats[_me()] if pad else -1)
+	return [["", "Press a button to join"], [add if add != "" else "Click", "add a CPU"]]
+
+
 ## The foot's hints, four at most, each [the button, what it does], for the device last used (Menu.on_pad) and its player
 ## (_me). What belongs to a seat (its name, adding or changing a CPU) is said there (_draw_seat, _draw_top).
 func hint_rows() -> Array:
@@ -1326,17 +1334,24 @@ func _draw_top() -> void:
 	_carve(_top, _slot(RANDOM_SLOT).get_center() + Vector2(0, -2 + _dip[RANDOM_SLOT] - 4.0 * _warm[RANDOM_SLOT]), "?", 38, Color("e3d3a0"), Color("1e0a0c"))
 	for p in _cpu.size():
 		_draw_seat(p)
+	for p in range(_cpu.size() - 1, -1, -1):  # the chips, P1 on top, the ones in a hand over the ones down
+		if _is_down(p):
+			_coin(p)
+	_draw_plays(_top, false)
+	for p in range(_cpu.size() - 1, -1, -1):
+		if not _is_down(p):
+			_coin(p)
 	for p in _cpu.size():
 		if not _is_down(p) and _at[p] >= 0 and _id_at(_at[p]) < 0:
 			var r := _slot(_at[p])
 			CloseView.say(_top, roundf(r.get_center().x - MapScreen._width("Soon") / 2.0), r.end.y - 24.0, "Soon", Tempest.CREAM)
 	if _open():
-		var add: String = _first(Bindings.device(_me(), "pad" if Menu.on_pad else "keys").binds.grab, not Menu.on_pad, InputReader.seats[_me()] if Menu.on_pad else -1)
-		add = add if add != "" else "Click"
-		var x: float = 34.0 + MapScreen._width("Press a button to join") + 18.0
-		CloseView.say(_top, 24, 523, "Press a button to join", CloseView.QUIET)
-		CloseView.say(_top, x, 523, add, Tempest.PLAQUE_INK)
-		CloseView.say(_top, x + 10.0 + MapScreen._width(add), 523, "add a CPU", CloseView.QUIET)
+		var x := 24.0
+		for h: Array in join_rows():
+			CloseView.say(_top, x, 523, h[0], Tempest.PLAQUE_INK)
+			x += MapScreen._width(h[0]) + (10.0 if h[0] != "" else 0.0)
+			CloseView.say(_top, x, 523, h[1], CloseView.QUIET)
+			x += MapScreen._width(h[1]) + 26.0
 	_draw_hints()
 
 

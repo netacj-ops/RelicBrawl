@@ -10,7 +10,8 @@ extends Node2D
 ## With reduced motion nothing drifts or flickers; on a PC that draws slowly (DrawSize.low) the embers and the near mist go.
 
 const DIR := "res://art/ui/select/"
-const PARTS := ["sky", "army", "army_spears", "army_heads", "banner", "hill", "rocks", "logs", "stump", "mist_1", "mist_2", "mist_3", "coin", "hand", "ribbon", "far", "host", "near",
+const PARTS := ["sky", "army", "army_spears", "army_heads", "banner", "hill", "rocks", "logs", "stump", "mist_1", "mist_2", "mist_3", "coin", "hand", "ribbon"]
+const LATER := ["far", "host", "near",  # not drawn yet
 		"camp_dice", "camp_pot", "camp_sleeper", "camp_standard", "camp_mail", "camp_wood", "camp_horse"]
 const CELLS := {"coin": 7, "hand": 3}  # drawings side by side in a strip
 const FIRE := MenuFx.EMBER
@@ -80,6 +81,7 @@ var _back := Node2D.new()
 var _flames := Node2D.new()
 var _tongues := Node2D.new()
 var _glow := Node2D.new()
+var _logs := Node2D.new()  # over the glow: dark against the fire behind them
 var near := Node2D.new()  # additive too, over the fighters: the caller puts it in its place
 var fog := Node2D.new()  # the near mist
 var air: Array[MenuFx.Drift] = []  # ash far behind, embers before the hill, soft sparks near the eye: the caller puts the last in its place
@@ -90,7 +92,10 @@ func _init(pictures: Dictionary) -> void:
 	tex = pictures
 	var sharp := ShaderMaterial.new()
 	sharp.shader = CloseView.SHARP
-	for n: Node2D in [_back, fog]:
+	_logs.draw.connect(func() -> void:
+		var lit: float = 0.8 + 0.5 * fire()
+		_logs.draw_texture_rect(tex.logs, Rect2(HEARTH - Vector2(80, 40), Vector2(160, 60)), false, Color(lit, lit * 0.94, lit * 0.88)))
+	for n: Node2D in [_back, fog, _logs]:
 		n.material = sharp
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	for n: Node2D in [_glow, near]:
@@ -119,6 +124,7 @@ func _init(pictures: Dictionary) -> void:
 	add_child(_flames)
 	add_child(_tongues)
 	add_child(_glow)
+	add_child(_logs)
 	add_child(air[1])
 
 
@@ -154,7 +160,7 @@ func tick() -> void:
 	_t += 1
 	hush = maxi(hush - 1, 0)
 	_burn += int(hush == 0)
-	heat += (want + (0.2 if all_down else 0.0) - heat) * 0.07
+	heat += (want + (0.1 if all_down else 0.0) - heat) * 0.07
 	if not all_down:
 		_lifted = _t
 	raised += (float(all_down) - raised) * 0.14
@@ -162,7 +168,7 @@ func tick() -> void:
 	for a in air:
 		a.look = look
 		a.strength = 0.75 + 0.5 * raised
-	for n: Node2D in [_back, _flames, _tongues, _glow, near, fog]:
+	for n: Node2D in [_back, _flames, _tongues, _glow, _logs, near, fog]:
 		n.queue_redraw()
 
 
@@ -200,7 +206,6 @@ func _draw_back() -> void:
 			_back.draw_set_transform(at + Vector2(side * (34.0 * size + slid), 4.0 * size), 0.0, Vector2(-side, 1))
 			_back.draw_texture_rect(tex.stump, Rect2(-wide.x / 2.0, -wide.y, wide.x, wide.y), false, Color(1, 1, 1, here[p]))
 			_back.draw_set_transform(Vector2.ZERO)
-	_back.draw_texture_rect(tex.logs, Rect2(HEARTH - Vector2(80, 40), Vector2(160, 60)), false)
 
 
 ## The host in the mist, until the camp is painted.
@@ -246,7 +251,7 @@ func _banner(i: int, far: Vector2) -> void:
 func _draw_flames() -> void:
 	(_flames.material as ShaderMaterial).set_shader_parameter("t", 0.4 if _calm else fmod(_burn / 3 / 20.0, 200.0))  # 20 drawings a second
 	for f: Array in [[8.0, 0.0, 1.0], [1.0, -30.0, 0.5], [2.0, 32.0, 0.42], [0.0, 0.0, 1.0]]:  # which, how far beside, how high
-		var r := Rect2(HEARTH - Vector2(FLAME.x / 2.0 - f[1], FLAME.y - 2.0), FLAME)
+		var r := Rect2(HEARTH - Vector2(FLAME.x / 2.0 - f[1], FLAME.y + 14.0), FLAME)
 		var ink := Color(FIRE, clampf(fire() * f[2] / 1.6, 0.0, 1.0))
 		_flames.draw_polygon([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ink, ink, ink, ink],
 				[Vector2(f[0], 0), Vector2(f[0] + 0.999, 0), Vector2(f[0] + 0.999, 1), Vector2(f[0], 1)])
@@ -276,7 +281,7 @@ func _draw_glow() -> void:
 	var f := fire()
 	var at := HEARTH + Vector2(0, -50)
 	MenuFx.glow(_glow, at, Vector2(1000, 520), FIRE, 0.30 * f)  # on the mist
-	MenuFx.glow(_glow, HEARTH + Vector2(0, 6), Vector2(960, 130), FIRE, 0.55 * f)  # on the ground
+	MenuFx.glow(_glow, HEARTH + Vector2(0, 6), Vector2(1060, 170), FIRE, 0.7 * f)  # on the ground
 	MenuFx.glow(_glow, at, Vector2(230, 260), FIRE.lerp(Color.WHITE, 0.2), 0.45 * f)  # and the heart of it
 
 

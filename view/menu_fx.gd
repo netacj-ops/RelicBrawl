@@ -167,7 +167,7 @@ class Ribbon:
 	extends Node2D
 
 	signal snapped
-	const TEX: Texture2D = preload("res://art/ui/select/ribbon.png")  # tools/art/ui/select_pack.py; 2 px a dot, 960 px long, aslant
+	const TEX: Texture2D = preload("res://art/ui/select/ribbon.png")  # tools/art/ui/select_pack.py; 2 px a dot, 960 px long
 	const HIGH := 42.0
 	const ACROSS := 7
 	const BIG := 32  # its letters
@@ -232,25 +232,25 @@ class Ribbon:
 	func _draw() -> void:
 		MenuFx.Ribbon.cloth(self, rect, out, _t - _tight)
 
-	## `u` of its way in, `age` ticks since it snapped tight: a wave runs out of it. Shorter than its picture, its two ends meet in the middle.
+	## `u` of its way in, `age` ticks since it snapped tight: a wave runs out of it. A little aslant, up to the right. Shorter than its
+	## picture, its two ends meet in the middle.
 	static func cloth(canvas: CanvasItem, where: Rect2, u: float, age: int, ink := Color.WHITE) -> void:
 		if u <= 0.0:
 			return
 		var x := 0.0
-		var i := 0
 		while x < where.size.x:
-			var wide: float = minf(40.0, where.size.x - x)
-			var far: bool = x >= where.size.x / 2.0  # its right half, measured from the right end
-			var wave: float = 0.0
+			var wide: float = minf(10.0, where.size.x - x)
+			var wave := 0.0
 			if u < 1.0:
-				wave = 3.0 * sin(i * 0.8 + u * 9.0)
+				wave = 3.0 * sin(x * 0.02 + u * 9.0)
 			elif not Transition.reduced:
-				wave = 4.0 * sin(i * 0.9 - age * 0.9) * exp(-age / 5.0)
-			var from: float = 960.0 - where.size.x + x if far else x
-			var up: float = roundf((960.0 - where.size.x) / 240.0) if far else 0.0
-			canvas.draw_texture_rect_region(TEX, Rect2(where.position.x + x - roundf((1.0 - u) * (where.end.x + 10.0)), where.position.y + up + roundf(wave), wide, HIGH), Rect2(from / 2.0, 0, wide / 2.0, HIGH / 2.0), ink)
+				wave = 4.0 * sin(x * 0.0225 - age * 0.9) * exp(-age / 5.0)
+			var from: float = 960.0 - where.size.x + x if x >= where.size.x / 2.0 else x  # its right half, measured from the right end
+			canvas.draw_texture_rect_region(TEX, Rect2(where.position.x + x - roundf((1.0 - u) * (where.end.x + 10.0)), where.position.y + rise(x - where.size.x / 2.0) + roundf(wave), wide, HIGH), Rect2(from / 2.0, 0, wide / 2.0, HIGH / 2.0), ink)
 			x += wide
-			i += 1
+
+	static func rise(from_middle: float) -> float:
+		return -roundf(from_middle / 160.0)
 
 	func _draw_gleam() -> void:
 		if out < 1.0 or Transition.reduced:
@@ -261,8 +261,8 @@ class Ribbon:
 		if u < 0.0 or u > 1.0:
 			return
 		var x: float = lerpf(rect.position.x + 20.0, rect.end.x - 20.0, u)
-		for y: float in [rect.position.y + 7.0, rect.position.y + 37.0]:
-			MenuFx.glow(_gleam, Vector2(x, y - x / 960.0 * 4.0), Vector2(200 if quick else 150, 14), PALE, (0.9 if quick else 0.5) * minf(1.0, sin(u * PI) * 3.0))
+		for y: float in [rect.position.y + 6.0, rect.position.y + 35.0]:
+			MenuFx.glow(_gleam, Vector2(x, y + rise(x - rect.get_center().x)), Vector2(200 if quick else 150, 14), PALE, (0.9 if quick else 0.5) * minf(1.0, sin(u * PI) * 3.0))
 
 
 ## A pressed Ribbon lit: gold runs through its letters from the middle outward. Over the change to the next screen, which has
@@ -292,7 +292,7 @@ class Lit:
 		_open.clip_contents = true
 		_open.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_open.add_child(_word)
-		for n: Node in [_cloth, _glow, _open, _sparks]:
+		for n: Node in [_cloth, _open, _glow, _sparks]:
 			add_child(n)
 		for at: Vector2 in from:
 			_sparks.add("embers", at, EMBER)
@@ -324,5 +324,6 @@ class Lit:
 	func _draw_glow() -> void:
 		var u: float = minf(_t / 9.0, 1.0)
 		MenuFx.glow(_glow, _rect.get_center(), Vector2(200.0 + _rect.size.x * 0.7 * u, 110), EMBER, 0.55 * _left())
+		MenuFx.glow(_glow, _rect.get_center(), Vector2(_reach() * 2.4, 74), PALE, 0.8 * _left())  # the letters themselves
 		for side: float in [-1.0, 1.0]:
 			MenuFx.glow(_glow, _rect.get_center() + Vector2(side * _reach(), 0), Vector2(90, 60), PALE, 0.6 * (1.0 - u))

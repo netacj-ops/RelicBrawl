@@ -42,7 +42,7 @@ def banner():  # a torn one, its cloth alone
     save(rgba(np.ones((22, 30, 3)) * np.array([66, 28, 32.0]) * (1.0 + 0.28 * np.sin(np.arange(30) * 0.55)[None, :, None]), c), "banner")
 
 
-def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, a little aslant, its ends torn
+def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, its ends torn
     W, H, C = 480, 21, 16; o = np.zeros((H, W, 4)); x = np.arange(W)
     fold = 1 + 0.13 * np.sin(x * 0.045) + 0.07 * np.sin(x * 0.13 + 1.7) + 0.05 * rng.normal(size=(C, W))
     fold *= np.array([1.0, 1.0, 1.12, 1.16, 1.12, 1.06, 1, 1, 1, 1, 0.96, 0.9, 0.84, 0.76, 1, 1])[:, None]
@@ -51,7 +51,7 @@ def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, a little
     for r, c in [(0, [236, 196, 120]), (1, [150, 98, 48]), (C - 2, [206, 154, 84]), (C - 1, [112, 68, 36])]:
         rgb[r] = np.array(c, float) * gold[:, None]
     for c in x:
-        top = 3 - round(c / W * 2); o[top:top + C, c, :3] = rgb[:, c]; o[top:top + C, c, 3] = 255
+        top = 2; o[top:top + C, c, :3] = rgb[:, c]; o[top:top + C, c, 3] = 255
         o[top + C:top + C + 2, c] = [8, 4, 6, 120]
     for r in range(H):  # tears: long and short threads
         for side in (0, 1):

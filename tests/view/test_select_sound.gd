@@ -195,10 +195,13 @@ func test_four_chips_dock_in_one_row() -> void:
 		assert_lt(at.x + 6.0, r.end.x, "inside the tile")
 
 
-## Review #21: the empty gate says what to press, and it fits the gate.
-func test_the_empty_gate_line_fits() -> void:
-	var w: float = screen._head.get_string_size("PRESS A BUTTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	assert_lt(w, FighterSelect.SEAT_W[4] - 24.0)
+## The words for one more player keep clear of the hints.
+func test_the_words_to_join_fit() -> void:
+	assert_true(screen.join_rows().size() == 2)
+	var w := 24.0
+	for h: Array in screen.join_rows():
+		w += MapScreen._width(h[0]) + MapScreen._width(h[1]) + 36.0
+	assert_lt(w, 400.0)
 
 
 ## Review #8: a control stepped in before it is shown waits for the tree, and ends on its rest, not 1 px low.
