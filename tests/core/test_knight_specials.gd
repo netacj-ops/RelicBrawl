@@ -344,7 +344,7 @@ func test_the_cpu_turns_to_a_foe_behind_him() -> void:
 # --- the corkscrew ---
 
 func test_how_high_and_how_far_aside() -> void:
-	for c: Array in [[0, 6], [127, 26], [-127, -14]]:
+	for c: Array in [[0, 6], [127, 37], [-127, -25]]:
 		var sim := _sim([200, 450])
 		var f: Fighter = sim.fighters[0]
 		_step(sim, [_in(SP, 0, -127)])
@@ -357,7 +357,7 @@ func test_how_high_and_how_far_aside() -> void:
 				at = f.state_frame
 			if f.state_frame == 38 and _does(f) == "uspecial":
 				assert_almost_eq(f.x / SUB - 200, c[1], 1)
-		assert_almost_eq((sim.stage.floor_y - top) / SUB, 65, 1)
+		assert_almost_eq((sim.stage.floor_y - top) / SUB, 83, 1)
 		assert_almost_eq(at, 38, 1)
 
 
@@ -392,7 +392,7 @@ func test_the_corkscrew_in_the_air_once_helpless_and_the_edge() -> void:
 	sim = _sim([200, 300])
 	f = sim.fighters[0]
 	f.x = sim.stage.floor_left - 20 * SUB
-	_lift(f, -50)
+	_lift(f, -75)
 	_step(sim, [_in(SP, 0, -127)])
 	var k := 0
 	while f.state != S.LEDGE_HANG and k < 70:
