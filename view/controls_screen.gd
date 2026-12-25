@@ -46,7 +46,7 @@ var _seats_own := false  # the seat's set is shown though his name has one
 
 
 func _init() -> void:
-	super("CONTROLS", "montsaintmichel", "knight")
+	super("CONTROLS", "knight")
 	pitch = 44.0
 	pages.clear()
 	for ids: Array in PAGES:
@@ -73,8 +73,8 @@ func _init() -> void:
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	message.clip_text = true  # a long warning is cut at the screen's edges
-	message.add_theme_font_override("font", Tempest.BODY)
-	message.add_theme_font_size_override("font_size", 18)
+	message.add_theme_font_override("font", Tempest.crisp())
+	message.add_theme_font_size_override("font_size", 13)
 	message.add_theme_color_override("font_color", Tempest.CREAM)
 	_canvas.add_child(message)
 	_show()
@@ -171,8 +171,8 @@ func draw_line(k: int, r: Rect2, on: bool) -> void:
 		draw_label(r, LABELS[id], on, b.grab_focus.call_deferred)
 		draw_level(r, VALUE_X, s.value)
 	elif id in Bindings.ACTIONS:
-		_pixels(LABEL_X, r.get_center().y, Bindings.action_name(id), Tempest.GOLD if _lit.get(id, false) else (Tempest.PLAQUE_INK if on else Tempest.CREAM))
-		var ink: Color = b.get_theme_color("font_color") if b.has_theme_color_override("font_color") else (QUIET if b.disabled else Tempest.PLAQUE_INK)
+		_pixels(LABEL_X, r.get_center().y, Bindings.action_name(id), Tempest.GOLD if _lit.get(id, false) else (Tempest.PLAQUE_INK if on else QUIET))
+		var ink: Color = b.get_theme_color("font_color") if b.has_theme_color_override("font_color") else (QUIET if b.disabled else (Tempest.PLAQUE_INK if on else Tempest.CREAM))
 		draw_word(r, b.text, 24, ink, VALUE_X, PLUS_X - 16.0)
 		if on and not b.disabled:
 			_carve(PLUS_X, r.get_center().y, "+", 28, Tempest.PLAQUE_INK)

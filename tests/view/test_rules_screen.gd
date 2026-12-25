@@ -50,6 +50,15 @@ func test_the_rows_and_their_defaults() -> void:
 	assert_eq(s.rules.to_dict(), MatchRules.new().to_dict(), "opening it changes nothing")
 
 
+## The two who fought last face each other over the fire, clear of the lines.
+func test_the_last_two_stand_at_the_fire() -> void:
+	var s: RulesScreen = add_child_autofree(RulesScreen.new(MatchRules.new(), 3, PackedStringArray(["chief", "knight"])))
+	assert_eq([s._other.warrior, s._man.warrior], ["chief", "knight"])
+	assert_gt(s._other.scale.x, 0.0, "the left one looks right")
+	assert_lt(s._man.scale.x, 0.0)
+	assert_gt(s._other.position.x, MapScreen.LINE_W)
+
+
 func test_each_mode_shows_its_own_rows() -> void:
 	var s := _screen()
 	s.change("mode", 1)
@@ -214,7 +223,7 @@ func test_no_line_covers_another_or_the_start() -> void:
 func test_the_mouse_picks_changes_starts_and_goes_back() -> void:
 	var s := _screen()
 	await wait_process_frames(3)  # the drawing says where a click does what
-	_click(s, Vector2(480, 470))
+	_click(s, RulesScreen.CLOTH.get_center())
 	assert_signal_emit_count(s, "done", 1, "START")
 	s._click(1, 1)
 	assert_eq([s.cursor, s.rules.lives], [1, 4], "a click on the stocks: that line, one more")

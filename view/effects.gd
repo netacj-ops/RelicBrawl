@@ -139,12 +139,12 @@ const OWN_ONLY := {"shinobi/nspecial": SPIN, "shinobi/nspecial_air": SPIN, "shin
 	"celtic_champion/ledge_attack": [[1, "gear", 5.0], [10, "gear", 3.0], [8, "swing_heavy", 4.0]], "celtic_champion/throw_f": [[2, "gear", 6.0], [8, "lunge", 3.0]],
 	"celtic_champion/throw_b": [[2, "gear", 6.0], [13, "swing_over", 0.0]], "celtic_champion/throw_u": [[2, "gear", 6.0], [11, "lunge", 3.0]],
 	"celtic_champion/throw_d": [[2, "gear", 6.0], [15, "swing_over", 0.0], [21, "pin_down", 0.0]], "celtic_champion/nspecial": [[2, "bear_growl", 2.0], [18, "bear_swipe", 4.0]],
-	"celtic_champion/sspecial": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_run", 2.0], [24, "bear_run", 3.0], [34, "bear_run", 2.0], [44, "skid", 0.0]],
+	"celtic_champion/sspecial": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [19, "bear_run", 2.0], [28, "bear_run", 3.0], [37, "bear_run", 2.0], [44, "skid", 0.0]],
 	"celtic_champion/sspecial_air": [[1, "gear", 4.0], [3, "bear_growl", -2.0], [8, "lunge", 4.0], [14, "bear_swipe", 0.0]],
 	"celtic_champion/uspecial": [[1, "ghost_rise", 2.0], [8, "boom_1", 0.0], [21, "boom_2", 0.0], [34, "boom_3", 0.0], [42, "leap", 3.0]],
 	"celtic_champion/ankles": [[0, "ankle_grab", 0.0], [4, "swing_over", 3.0], [17, "throw_down", 0.0], [18, "leap", 2.0]], "celtic_champion/dspecial": [[2, "gear", 5.0]],
 	"celtic_champion/collar": [[1, "lunge", 2.0]],
-	"celtic_champion/pin": [[2, "gear", 6.0], [8, "pin_down", 0.0], [25, "swing_light", 0.0], [28, "stab", 0.0], [31, "blade_out", 3.0], [33, "leap", 0.0]],
+	"celtic_champion/pin": [[2, "gear", 6.0], [8, "pin_down", 0.0], [20, "gear", 3.0], [30, "voice", -2.0], [37, "swing_light", 0.0], [40, "stab", 2.0], [54, "gear", 5.0], [56, "stab", -3.0], [70, "gear", 4.0], [76, "blade_out", 4.0], [78, "voice", 0.0], [81, "leap", 0.0]],
 	"celtic_champion/pin_air": [[4, "leap", 2.0], [12, "swing_over", 0.0]], "celtic_champion/pin_off": [[0, "stab", 0.0], [1, "leap", 2.0], [3, "blade_out", 2.0]],
 	"celtic_champion/taunt": [[4, "wisp", 0.0], [17, "wisp", 0.0], [30, "wisp", 1.0], [43, "wisp", 1.0], [50, "gear", 4.0], [56, "blade_up", 0.0], [66, "aura", 3.0], [96, "gear", 3.0]]}
 ## A throw lets go (fling_<...>, not in git): the thrown one's way through the air by the throw's direction, down with the floor in it.
@@ -486,6 +486,9 @@ func step(events: Array[Dictionary], fighters: Array = [], frame := -1) -> Vecto
 				if not layers.clap(at):
 					_sheet("grab_catch", at, colours[int(e.attacker)])
 			"pummel":  # the small spark; its own short life, not the pummel's freeze
+				if int(e.get("attacker", -1)) in range(fighters.size()) and RunThrough.at(fighters[int(e.attacker)]) >= 0:  # the Highlander's blade in him: its own sounds and blood (view/run_through.gd)
+					_shake(SHAKES[3], Vector2.DOWN, -1)
+					continue
 				if _own(int(e.get("attacker", -1)), "squeeze") != "":  # his arms close tighter
 					_play(_own(int(e.attacker), "squeeze"), 3.0, int(e.attacker), at)
 				else:

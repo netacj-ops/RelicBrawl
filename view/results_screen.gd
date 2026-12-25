@@ -70,7 +70,6 @@ var _bots: Array[bool] = []  # who is a CPU: a typed name may start with "CPU" t
 var _online := false
 var _t := 0.0
 var _from := 0  # the fight's last frame: the weather goes on from it
-var _armed: BaseButton = null
 var _buttons: Array[Button] = []  # again, back, change fighters, the extra ones, menu, details: disabled until the reveal ends
 var _menu: Button
 var _details: Button
@@ -179,7 +178,7 @@ func _init(sim: Sim, colours: Array[Color], start_lives: int, online: bool, name
 	var reveal := create_tween().set_parallel()  # the reveal: the name, then the places one by one, the choices
 	for k in _parts.size():
 		_parts[k].modulate.a = 0.0
-		reveal.tween_property(_parts[k], "modulate:a", 1.0, 0.3).set_delay(0.35 + k * 0.12)
+		reveal.tween_property(_parts[k], "modulate:a", 1.0, 0.15).set_delay(0.2 + k * 0.06)  # the choices are there after 0.6 to 0.7 s
 	reveal.finished.connect(_unlock)
 	visibility_changed.connect(func() -> void:  # back from the fighter select (view/main.gd _show_results)
 		if visible and not _buttons[0].disabled:
@@ -424,6 +423,8 @@ static func _quiet(text: String, colour: Color) -> Label:
 
 ## The reveal is over: the buttons work, Again has the focus.
 func _unlock() -> void:
+	if not _buttons[0].disabled:
+		return
 	for b: Button in _buttons:
 		b.disabled = false
 	for row: Node in [_buttons[0].get_parent(), _details.get_parent()]:  # left and right stay in their row: the engine's nearest button may be in the other
@@ -534,7 +535,7 @@ func _input(event: InputEvent) -> void:
 	if Menu.refocus(event, get_viewport(), _buttons[0]):
 		return
 	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed, _buttons[1])
+	Menu.pad_confirm(event, get_viewport(), _buttons[1])
 
 
 ## A press or release that would pick a button: Enter, Space, the pad's A, B or Start.

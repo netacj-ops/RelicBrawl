@@ -2201,7 +2201,7 @@ Reused, not drawn: pivot grab = standing grab flipped, pummel wind-up = hold, gr
 
 | Asset | Source | What was changed | Human pass |
 |---|---|---|---|
-| `art/music/theme.ogg` (every screen, looping) | owner's `stage_swamp.mp3` (52 s) | `tools/art/music/make_loops.py`: the trailing silence after the song's own fade-out cut to 0.3 s so it loops whole, intro to fade-out (51.4 s); re-encoded to Ogg Vorbis q4. No notes changed | The owner chose the track; listen to the restart in a build |
+| `art/music/theme.ogg` (the swamp; taken out 2026-12-25, when the maps got their own composed songs, art/music/<map>/song.ogg) | owner's `stage_swamp.mp3` (52 s) | `tools/art/music/make_loops.py`: the trailing silence after the song's own fade-out cut to 0.3 s so it loops whole, intro to fade-out (51.4 s); re-encoded to Ogg Vorbis q4. No notes changed | The owner chose the track; listen to the restart in a build |
 
 ## Roster portraits (2026-12-18, owner: "The portraits are good")
 
@@ -2390,9 +2390,9 @@ His effects, `art/fx/jaguar/` (`on_0.png` to `on_4.png`, `slash.json`) and `art/
 
 ## The Highlander's fighting art and effects (2026-12-25)
 
-`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_12.png`, `celtic_champion.json`): his 751 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
+`art/frames/celtic_champion/` (`sheet_0.png` to `sheet_12.png`, `celtic_champion.json`): his 755 drawings. **AI art**, drawn on 24 and 25 December 2026 in Adobe Firefly and Google Flow with Google's Nano Banana, 0 credits, each from his own approved drawing; keyed, cut and sized by script, the mark of his cloak by the rule in `tools/art/atlas/cloth.py`.
 
-His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_7.png`, `slash.json`) and `art/fx/move/hl.png` (the `hl_*` entries of `fx.json`): the ghost bear, the wolf's head, the ancestor, the flames with faces and the soft ghostly particles round him and behind the claymore are made by our own script, which draws every tick once and packs it; bear, wolf and ancestor take their shapes from **AI art** drawn the same way. In the game nothing of this is computed, only shown.
+His effects, `art/fx/celtic_champion/` (`on_0.png` to `on_7.png`, `slash.json`) and `art/fx/move/hl.png` (the `hl_*` entries of `fx.json`): the ghost bear, the wolf's head, the ancestor, the flames with faces and the soft ghostly particles round him and behind the claymore are made by our own script, which draws every tick once and packs it; bear, wolf and ancestor take their shapes from **AI art** drawn the same way. In the game nothing of this is computed, only shown. The particles that are always round him are single motes from `art/fx/celtic_champion/wisps.png`, of the same script, placed by `view/wisps.gd`.
 
 `art/ui/portraits/hud/celtic_champion_head.png` and `celtic_champion_sign.png` are cut by `tools/art/ui/hud_busts.py` from his portrait of 2026-12-21.
 

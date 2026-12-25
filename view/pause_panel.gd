@@ -7,7 +7,7 @@ extends Menu.ListScreen
 ## Resume, and there it resumes (the owner's rule, 2026-12-23: Nintendo's buttons on every screen).
 ## While Controls is chosen, a controls card for each person playing, from view/bindings.gd
 ## (decision 153): with three or four the pauser's, and left and right show the others'. The fight waits while it is open
-## (view/main.gd). Buttons confirm on their release, so the confirming press never reaches the fight.
+## (view/main.gd). The confirming press never reaches the fight (InputReader.hush()).
 
 signal resume
 signal restart
@@ -46,7 +46,7 @@ var pauser := -1  # the player whose Start or Esc alone resumes (_input); -1 = a
 
 ## `by`: the player who paused, -1 if not known. `people`: the players a person plays (no CPU), each gets a card.
 func _init(by := -1, people: Array = []) -> void:
-	super("PAUSED", "", "")
+	super("PAUSED", "", false)
 	pitch = 37.0
 	if by >= 0:
 		besides = PackedStringArray(["by %s" % PlayerNames.shown(by)])
@@ -189,7 +189,7 @@ static func card_lines(p: int) -> PackedStringArray:
 	return lines
 
 
-## A card a person, in the body letters: two side by side; of more, one at a time, the pauser's first.
+## A card a person, in small cut letters: two side by side; of more, one at a time, the pauser's first.
 func _add_cards(people: Array, by: int) -> void:
 	for p: int in people:
 		var said := card_lines(p)
@@ -198,8 +198,8 @@ func _add_cards(people: Array, by: int) -> void:
 		var card := Label.new()
 		card.name = "Card%d" % (p + 1)
 		card.text = "\n".join(said)
-		card.add_theme_font_override("font", Tempest.BODY)
-		card.add_theme_font_size_override("font_size", 18)
+		card.add_theme_font_override("font", Tempest.crisp())
+		card.add_theme_font_size_override("font_size", 14)
 		card.add_theme_color_override("font_color", Tempest.CREAM)
 		card.add_theme_color_override("font_shadow_color", UNDER)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -273,5 +273,5 @@ func _input(event: InputEvent) -> void:
 	if Menu.refocus(event, get_viewport(), _first):
 		return
 	Menu.wasd(event, get_viewport())
-	_armed = Menu.pad_confirm(event, get_viewport(), _armed, _resume_button)
+	Menu.pad_confirm(event, get_viewport(), _resume_button)
 	clicked(event)

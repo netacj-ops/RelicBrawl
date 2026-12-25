@@ -16,7 +16,7 @@ var _roster: PackedStringArray = Ladder.roster()
 func _init() -> void:
 	if not fighter in _roster:
 		fighter = _roster[0]
-	super("SOLO", "fjord", fighter)
+	super("SOLO", fighter)
 	row("Fighter: " + FighterSelect.shown(fighter), _step.bind(1)).mouse_filter = Control.MOUSE_FILTER_IGNORE  # its two arrows take the clicks
 	row("Ladder", func() -> void:
 		Ladder.begin(fighter, randi())
@@ -65,7 +65,7 @@ class TrialList extends Menu.ListScreen:
 	var _done: Array = Records.read()["trials"]
 
 	func _init() -> void:
-		super("TRIALS", "fjord", "")
+		super("TRIALS", "")
 		pitch = 50.0
 		for t in Trials.list():
 			var id: String = t["id"]

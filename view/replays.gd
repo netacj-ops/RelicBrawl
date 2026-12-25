@@ -376,7 +376,7 @@ static func say(main: Node, text: String) -> void:
 	words.offset_top = -64
 	words.offset_bottom = -40
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	words.add_theme_font_override("font", Tempest.BODY)
+	words.add_theme_font_override("font", Tempest.crisp())
 	words.add_theme_color_override("font_color", Tempest.GOLD)
 	layer.add_child(words)
 	main.add_child(layer)
@@ -427,21 +427,19 @@ class Watch extends Node:
 class WatchPanel extends CanvasLayer:
 	signal leave
 
-	var _armed: BaseButton = null
 	var _first: Button = null  # Resume, the bottom button's way back
 
 	func _init() -> void:
-		var box: VBoxContainer = Menu.panel(self, "REPLAY", 28)
+		var box: VBoxContainer = Menu.panel(self, "Replay")
 		_first = Menu.add_button(box, "Resume", queue_free)
-		var pace := Button.new()
-		pace.text = "Speed: " + Replays.SPEED_NAMES[Replays.speed]
+		var pace: Button = Menu.add_button(box, "Speed: " + Replays.SPEED_NAMES[Replays.speed])
 		pace.pressed.connect(func() -> void:
 			Replays.speed = (Replays.speed + 1) % Replays.SPEEDS.size()
 			pace.text = "Speed: " + Replays.SPEED_NAMES[Replays.speed])
-		box.add_child(pace)
 		Menu.add_button(box, "Leave", func() -> void:
 			queue_free()
 			leave.emit())
+		add_child(Menu.HintBar.new("Up, down: pick      Enter: confirm      Esc: resume", "D-pad or stick: pick      Right button: confirm      Bottom button: back"))
 		Replays.paused = true
 		tree_exiting.connect(func() -> void: Replays.paused = false)
 		_first.grab_focus.call_deferred()
@@ -458,7 +456,7 @@ class WatchPanel extends CanvasLayer:
 				queue_free()
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed, _first)
+		Menu.pad_confirm(event, get_viewport(), _first)
 
 	func _unhandled_input(_event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # nothing falls through to the game's own keys

@@ -61,6 +61,7 @@ const THRUST_HOME := 45  # px past the edge: farther out, his flight behind the 
 const THRUST_TRY := 120  # frames that flight is tried for on a copy of him
 const THRUST_NEAR := 30  # px, and to its reach: where his thrust strikes with its point
 const REEL := Vector2i(36, 68)  # px between them where his thrown sickle catches
+const LONG_SMASH := Vector2i(40, 75)  # and where his side smash strikes a worn foe from outside the other's reach
 const BOMB := Vector2i(60, 240)  # and where a bomb is worth throwing: ahead of him from BOMB_AHEAD on, else dropped short
 const BOMB_AHEAD := 100
 const RING := 42  # px: this near his wheel (a neutral special that goes on striking) reaches
@@ -904,6 +905,9 @@ static func _use_special(f: Fighter, t: Fighter, dx: int, dy: int, room: int, di
 	if (throws != null and throws.shot < 0 and throws.hold_at >= 0 and dice < 15 and d >= LEAN.x and d <= LEAN.y
 			and not t.shielding()):
 		return _tap(press, InputFrame.SPECIAL, 40 * toward, 0)
+	if (cloak != null and _bombs(cloak, f) and dice >= 35 and t.percent >= 80000 and d >= LONG_SMASH.x and d <= LONG_SMASH.y
+			and not t.shielding() and t.state != S.KNOCKDOWN and t.state != S.DOWN_DAMAGE):
+		return _tap(press, InputFrame.SMASH, 0, 0, InputFrame.C_RIGHT if toward > 0 else InputFrame.C_LEFT)
 	if runs != null and runs.seize != Moves.NONE and runs.on_land < 0 and runs.movement.is_empty() and dice >= 35 and dice < 60 and d >= REEL.x and d <= REEL.y and not t.intangible():
 		return _tap(press, InputFrame.SPECIAL, 127 * toward, 0)
 	if cloak != null and cloak.answer_stop > 0 and cloak.seize == Moves.NONE:  # the Highlander, the only one whose counter catches nobody by itself

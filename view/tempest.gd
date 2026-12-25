@@ -395,14 +395,20 @@ class Sound:
 	const FILE := "res://art/sfx/menu_%s.ogg"
 	const BACK_TEXTS := ["Back", "Leave", "Menu"]  # buttons that go back
 	static var player: AudioStreamPlayer = null
+	const HOLD_BACK := ["Quit", "Leave"]  # these act as the mouse or the key comes up: a slip can still be taken back
 	static var _at := -1000
+	static var _last := ""
 	static var _streams := {}
 
 	static func play(kind: String) -> void:
 		if kind == "move" and not Sfx.UI_SOUNDS:
 			kind = "click"  # the old set has no move sound
-		if not is_instance_valid(player) or not player.is_inside_tree() or Time.get_ticks_msec() - _at < 80:  # its sweep can leave the tree at a match's end (web-release, online gate)
+		if not is_instance_valid(player) or not player.is_inside_tree():  # its sweep can leave the tree at a match's end (web-release, online gate)
 			return
+		# one press, one sound: no second one with it, and no move for the focus it set; a new press always sounds, a held one's repeats too
+		if Time.get_ticks_msec() - _at < (50 if kind == _last else 80 if kind == "move" else 16):
+			return
+		_last = kind
 		if Sfx.UI_SOUNDS:  # the stone and bronze set (view/sfx.gd); off: the old Kenney clicks
 			_at = Time.get_ticks_msec()
 			Sfx.ui({"click": "menu_confirm", "back": "menu_back", "move": "menu_move"}.get(kind, "menu_confirm"))
@@ -427,6 +433,7 @@ class Motion:
 	const DITHER := 8
 	const DRIFT := 24  # view/transition.gd: the breeze
 	const COVER := 44  # and the tempest
+	const PUFF := 10  # and the cloud between two menu screens
 	const BLOCKS := 24
 	const IRIS := 32
 	const FOCUS := 8  # the focus sweep's whole pass
@@ -450,8 +457,7 @@ class Motion:
 		var mat := c.material as ShaderMaterial
 		if mat == null or not c.has_meta(&"step"):
 			mat = ShaderMaterial.new()
-			mat.shader = Shader.new()
-			mat.shader.code = Tempest.DITHER
+			mat.shader = Transition.shader(Tempest.DITHER)
 			c.material = mat
 			c.set_meta(&"step", 0 if dir > 0 else drawings)
 			c.set_meta(&"rest", c.position)
@@ -534,7 +540,13 @@ class FocusSweep:
 		get_tree().node_added.connect(func(n: Node) -> void:  # every button: its press clicks, or goes back
 			var b := n as BaseButton
 			if b != null:
-				b.pressed.connect(func() -> void: Sound.play("back" if (b is Button and (b as Button).text in Sound.BACK_TEXTS) else "click")))
+				if not (b is Button and (b as Button).text in Sound.HOLD_BACK):
+					b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+				b.pressed.connect(func() -> void:
+					Sound.play("back" if (b is Button and (b as Button).text in Sound.BACK_TEXTS) else "click")
+					InputReader.hush()  # neither the fight nor the next screen takes this press too
+					if b.is_inside_tree():
+						b.get_viewport().set_input_as_handled()))
 
 	func _process(delta: float) -> void:
 		var now := get_viewport().gui_get_focus_owner()

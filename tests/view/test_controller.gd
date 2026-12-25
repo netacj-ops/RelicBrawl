@@ -323,7 +323,7 @@ func test_a_held_direction_walks_the_menus() -> void:
 	await wait_physics_frames(2)
 	var second: String = _focus()
 	assert_ne(second, first, "one step at once")
-	await wait_physics_frames(12)
+	await wait_physics_frames(8)
 	assert_eq(_focus(), second, "then it waits")
 	await wait_physics_frames(24)
 	assert_ne(_focus(), second, "and goes on")

@@ -110,6 +110,7 @@ var inputs := PackedInt32Array()
 var panel := TuningPanel.new()
 var hud := Hud.new()
 var effects := Effects.new()
+var run_through: RunThrough  # the blood of the Highlander's counter (view/run_through.gd)
 var finisher := Finisher.new()  # the heavy blow that ends the match (view/finisher.gd)
 var decisive := Decisive.new()  # the rare last knockout into the screen (view/decisive.gd)
 var ko_show := KoShow.new()  # the KOs into the distance and into the screen (view/ko_show.gd)
@@ -137,7 +138,7 @@ var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(
 const CYCLE_FROM := {
 	"knight": {"run": {S.DASH: 23, S.RUN_TURN: 10}}, "chief": {"run": {S.DASH: 4}, "walk": {S.IDLE: 16}}, "monk": {"run": {S.DASH: 5, S.RUN_TURN: 8}},
 	"shinobi": {"run": {S.DASH: 13}}, "medjay": {"run": {S.DASH: 6}}, "jaguar": {"run": {S.DASH: 3}, "walk": {S.IDLE: 6}},
-	"celtic_champion": {"run": {S.DASH: 3}, "walk": {S.IDLE: 1}},
+	"celtic_champion": {"run": {S.DASH: 3, S.RUN_TURN: 11}, "walk": {S.IDLE: 1}},
 }
 const BRIEF: Array = [S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-tick stand or walk hides behind; not a stand: a press to walk shows at once
 const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
@@ -223,9 +224,10 @@ func _process(_delta: float) -> void:
 		hud.add_child(_waiting)
 	if _waiting != null:
 		_waiting.say(said)
-	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER and Transition.current.shot != null  # on screen
+	var breeze: bool = is_instance_valid(Transition.current) and Transition.current.kind != Transition.Kind.COVER \
+			and (Transition.current.shot != null or (Transition.current.kind == Transition.Kind.PUFF and Transition.touching))  # on screen
 	if breeze and (net == null or not draw_size.busy):
-		pass  # 0.4 s: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
+		pass  # 0.4 s at most: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
 	elif draw_size.busy:
 		_warm_some()
 		if loader != null:
@@ -234,7 +236,7 @@ func _process(_delta: float) -> void:
 				_close_versus()
 	elif _read_stage_ahead():
 		draw_size.busy = true  # a frame spent reading says nothing of this computer's speed
-	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and _figure_at < MAX_PLAYERS:
+	elif (title != null or menu != null or ruler != null) and not FighterSelect.warm_next() and not StageSelect.warm_next() and _figure_at < MAX_PLAYERS:
 		var id: String = _start_picks()[_figure_at]  # then the fighters who will stand on it, one a frame
 		_figure_at += 1
 		Packs.want(id)  # last time's fighters first (view/packs.gd)
@@ -272,6 +274,7 @@ func _top_screen() -> String:
 ## A lambda left in a static var is freed after the engine's own parts: that broke the memory on closing.
 func _exit_tree() -> void:
 	Transition.wait = Callable()
+	Menu.seat = Callable()
 
 
 func _ready() -> void:
@@ -281,6 +284,10 @@ func _ready() -> void:
 	add_child(sweep_layer)
 	add_child(draw_size)
 	Transition.warm(self)
+	Menu.seat = _pad_join
+	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
+			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0"]:  # and the fight's
+		Sfx.ui_stream(sound)
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
 	_read_args()
 	_load_last()
@@ -358,6 +365,8 @@ func _ready() -> void:
 	camera.show = finisher
 	hud.gone = finisher.has
 	add_child(finisher)
+	run_through = RunThrough.new(effects, finisher.floor_blood)
+	add_child(run_through)
 	decisive.fx = effects
 	add_child(decisive)
 	hud.colours = PLAYER_COLOURS
@@ -686,7 +695,7 @@ func _pick_rules(hosting := false) -> void:
 	var shown := MatchRules.from_dict(rules.to_dict())
 	shown.lives = lives_arg
 	shown.time = MatchClock.minutes * 3600
-	ruler = RulesScreen.new(shown, tuning.lives)
+	ruler = RulesScreen.new(shown, tuning.lives, picks.slice(0, 2))
 	ruler.online = hosting
 	ruler.done.connect(func() -> void:
 		var picked: MatchRules = ruler.rules
@@ -960,7 +969,7 @@ func _close_menu() -> void:
 	credits = null
 	ruler = null
 	InputReader.mouse_down.clear()
-	InputReader.taps.clear()
+	InputReader.hush()
 
 
 ## Hosts a new room (code "") or joins one. The local fight stays on screen, frozen, until the match starts.
@@ -1193,6 +1202,7 @@ func _reset_view() -> void:
 	ko_show.warm(sim.fighter_names)
 	birds.clear()
 	finisher.clear()
+	run_through.clear()
 	decisive.clear()
 	camera.reset(sim)
 	_look()
@@ -1349,6 +1359,8 @@ func _warm_up() -> void:
 	Transition.prime(hud, bubble)
 	if sim.fighters.any(func(f: Fighter) -> bool: return f._t.aura_from > 0):
 		Transition.prime(hud, Aura.warm())
+	if sim.fighter_names.has("celtic_champion"):
+		Wisps.warm()
 	if sim.fighter_names.has("medjay"):
 		SunLight.warm()
 		Transition.prime(hud, Aura.warm())
@@ -1439,6 +1451,7 @@ func _pad_hint() -> String:
 
 func _physics_process(_delta: float) -> void:
 	Input.flush_buffered_events()  # Godot's web loop reads the pad after emptying its buffer: without this every press waits a page frame
+	InputReader.wake()
 	_leave_asked = maxi(_leave_asked - 1, 0)
 	if net != null:
 		_net_tick()
@@ -1715,6 +1728,7 @@ func _after_step() -> void:
 	effects.finishing = FightCamera.finishing(sim, camera.confirmed)  # its spark at half under the close-up
 	effects.moving.rain = sim.rain_balls
 	var shake: Vector2 = effects.step(events, sim.fighters, sim.frame) * VIEW_SCALE
+	run_through.step(sim)
 	effects.sound.moves(events, sim.fighters, sim.frame, effects.view)  # the air jump, bounces, the ledge, rolls and dodges (view/sfx.gd)
 	effects.feedback.heard(events, sim, camera.confirmed)  # the tech, wall jumps, steam, the sky twinkle, the gasp (view/feedback.gd)
 	ko_show.heard(events, sim, _dress)
@@ -1980,7 +1994,7 @@ func _anim(i: int, f: Fighter) -> Array:
 					return [strip + "_hit", t, face, false]
 				if f.aim == Moves.Aim.STRAIGHT and f.hitlag > 0:  # the ball opens in the freeze; the one that comes down stays a ball
 					return [strip + "_hit", maxf(_len(i, strip + "_hit") - f.hitlag, 0.0), face, false]
-			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
+			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and strip != "pin" and _has(i, strip + "_air") else strip, t, face, false]  # off the one he pinned he leaps in the same drawings
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
 		S.TAUNT:
@@ -1996,6 +2010,8 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE, S.AIR_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6); an air dodge's strip spans its own length (47 neutral, 64-103 with a direction)
 			var dodge: String = ANIMS[f.state]
 			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
+		S.HITSTUN, S.TUMBLE when _torn(f) and _has(i, _run_through(i, 0)[0]):  # still on the floor while the blade comes out
+			return _run_through(i, 0) + [face, true]
 		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
 			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
 			if f.ground < 0 and _has(i, "hurt_spike") and absi(f.kb_angle - 27000) <= 4500:
@@ -2041,9 +2057,9 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.HELD:
 			var holder: Fighter = sim.fighters[f.partner - 1] if f.partner > 0 and f.partner <= sim.fighters.size() else null
 			if holder != null and holder.state == S.SPECIAL and holder.state_frame >= 8 and holder._moves.names[holder.move] in ["pin", "pin_air"]:
-				var lies: String = KoShow.LIES.get(_who(i), "down_wait")  # on his back under the Highlander
-				if _has(i, lies):
-					return [lies, 0.0 if lies == "down_wait" else float(_len(i, lies) - 1), face, false]
+				var lies: Array = _run_through(i, _shanked(f))
+				if _has(i, lies[0]):
+					return lies + [face, false]
 			if holder != null and holder.state == S.THROW and _has(i, "thrown"):
 				return ["thrown", t, face, false]
 			if holder != null and holder.state == S.GRAB_PUMMEL and holder.hit_mask != 0 and _has(i, "held_hit"):
@@ -2141,6 +2157,34 @@ func _ledge_ease(i: int, f: Fighter, anim: String, t: int, pos: Vector2) -> Vect
 	return pos + now
 
 
+## Where the "knockdown" of these has him folded up on his back; the others' begins so. -1: his would hide the blade, he only jerks.
+const CURL := {"gladiator": 4, "ronin": 4, "knight": 8, "chief": -1, "monk": -1, "jaguar": -1}
+
+
+## Fighter i on his back under the Highlander: [animation, its tick]. `hurt` ticks after the blade hurt him he is folded up round it; -1: flat.
+func _run_through(i: int, hurt: int) -> Array:
+	var curl: int = CURL.get(_who(i), 0)
+	if hurt >= 0 and curl >= 0 and _has(i, "knockdown"):
+		return ["knockdown", float(curl + (hurt if curl > 0 else 0))]
+	var lies: String = KoShow.LIES.get(_who(i), "down_wait")
+	return [lies, 0.0 if lies == "down_wait" else float(_len(i, lies) - 1)]
+
+
+## Ticks since the Highlander's blade hurt the one he holds down, for the first 8; else -1.
+func _shanked(f: Fighter) -> int:
+	var by: Fighter = sim.fighters[f.partner - 1] if f.state == S.HELD and f.partner > 0 and f.partner <= sim.fighters.size() else null
+	var t: int = RunThrough.at(by) if by != null else -1
+	for at: int in by._now().carry_hits if t >= 0 else PackedInt32Array():
+		if t >= at and t < at + 8:
+			return t - at
+	return -1
+
+
+## In the freeze in which the Highlander tears his blade out of him.
+func _torn(f: Fighter) -> bool:
+	return f.state in [S.HITSTUN, S.TUMBLE] and f.hitlag > 0 and f.kb_from > 0 and f.kb_from <= sim.fighters.size() and RunThrough.at(sim.fighters[f.kb_from - 1]) == RunThrough.TEAR
+
+
 ## Fighter i in the hands of the Jarl's body slam, or lying under it in its freeze: {anim, t, face, pos (world px), behind}; {} is not.
 func _carried(i: int, f: Fighter) -> Dictionary:
 	var h: int = (f.partner if f.state == S.HELD else (f.kb_from if f.hitlag > 0 and f.grab_immune > 0 else 0)) - 1
@@ -2227,6 +2271,8 @@ func _place(i: int) -> void:
 	pos = _ledge_ease(i, f, anim, int(a[1]), pos)
 	if a[3]:
 		pos += effects.vibration(f)  # the victim's vibration in his freeze: 1-2 art px along the launch
+	if _shanked(f) >= 0:
+		pos.x += 1.0 if sim.frame / 2 % 2 == 0 else -1.0
 	var node: Node2D = doll
 	# His strip wins over a doll built for someone else, including while F3 is on. That doll is the Gladiator
 	# until _show_fighters() rebuilds it, and showing it is the daze identity swap.
@@ -2236,6 +2282,8 @@ func _place(i: int) -> void:
 		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.Z_SPAN * (i + 1)
 		if not carried.is_empty():  # just behind the one who carries him, or just before him
 			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
+		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
+			drawn.z_index = Doll.Z_SPAN * (f.kb_from if f.partner == 0 else f.partner) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
 			drawn.stripes.count(f.charges, sim.frame)
@@ -2269,6 +2317,7 @@ func _place(i: int) -> void:
 	node.modulate.a = 0.5 if not won and f.invincibility > 0 and (f.invincibility / 4) % 2 == 1 else 1.0
 	Aura.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
 	SunLight.follow(drawn, f, anim, int(a[1]), sim.frame, show_frames and not won and deep == 0.0)
+	Wisps.follow(drawn, f, anim, sim.frame)
 
 
 ## Ultimate's alternate colours, as a tint for now: the first player on a fighter shows him as drawn; a later player
@@ -2485,7 +2534,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9:
 			hud.show_message("Stick jump on" if Bindings.flip_pad_tap_jump() else "Stick jump off")
 		KEY_ENTER, KEY_KP_ENTER:
-			if results == null or not get_viewport().gui_get_focus_owner() in results._buttons.slice(1):  # a button acts as the key comes up and lets the press through: on Change fighter or Leave it is not Again too
+			if results == null or not get_viewport().gui_get_focus_owner() in results._buttons.slice(1):  # Leave acts as the key comes up and lets the press through: it is not Again too
 				_confirm()
 		KEY_ESCAPE:
 			if not _try_pause(PausePanel.KEYBOARD):
@@ -2593,6 +2642,8 @@ func _draw() -> void:
 		if finisher.has(i) and not finisher.holds(i, sim):  # in pieces, while the sim's own flies on
 			continue
 		if f.state == S.HELD and not _carried(i, f).is_empty():  # overhead: his mark would hang in the air
+			continue
+		if f.state in [S.LEDGE_CLIMB, S.LEDGE_ROLL]:  # the sim brings his point up later than his drawing: his mark would hang under the edge
 			continue
 		var feet := _shown_pos(i)
 		if f.state == S.RESPAWN:

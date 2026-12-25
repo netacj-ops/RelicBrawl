@@ -4,7 +4,7 @@ extends CanvasLayer
 ## and Quit in a quiet row at the foot (view/menu_scene.gd draws them and what stands beside them). Online opens in the same
 ## place: Host, Join and the friend's code (docs/net/DESIGN.md). Solo and Archive are two plain lists that open over it.
 ## Every line is a real button that does not draw itself. Keyboard, mouse or gamepad: the pad's right face button confirms
-## (Ultimate's A), on its release, like the stage select; the bottom one, Esc and the pad's Back go back, here to the title.
+## (Ultimate's A), on its press, like the stage select; the bottom one, Esc and the pad's Back go back, here to the title.
 ## Its helpers below also build the pause panel and the controls screen.
 ## Every other menu has one back (Esc, a pad's bottom button: is_back()) and a hint bar along its foot (HintBar); Quit on
 ## desktop only, as a browser tab cannot close itself (decision 152).
@@ -21,6 +21,7 @@ signal solo  # a ladder, a horde or a trial was picked on the Solo list (view/so
 
 const HINT_BAR := true  # decision 152's hint bar on every menu (false: none)
 
+static var seat := Callable()  # view/main.gd's _pad_join(device): a pad's first press seats it before it changes a screen (take())
 static var web := OS.has_feature("web")  # no Quit in a browser; tests flip it
 static var online := WebRtcTransport.works()  # no WebRTC (desktop): Host and Join greyed out at once; tests flip it
 const FOOT := 36.0  # px at the screen's foot kept for the hint line (HintBar)
@@ -38,7 +39,6 @@ var _main := Control.new()  # the first list, and what Online opens in its place
 var _net := Control.new()
 var _code := LineEdit.new()
 var _why := Label.new()  # what is wrong with a refused code: carried here, drawn by the scene
-var _armed: BaseButton = null  # the button the pad's right face button went down on
 var _first: Button = null
 var _online: Button = null
 
@@ -218,7 +218,7 @@ func _input(event: InputEvent) -> void:
 		over(self, Letters.new(_code))  # a pad has no keys to type the code with
 		return
 	wasd(event, get_viewport())
-	_armed = pad_confirm(event, get_viewport(), _armed)
+	pad_confirm(event, get_viewport())
 
 
 ## A move, confirm or pad press with no button focused (a click on the backdrop drops it): `first` again, F11 untouched.
@@ -235,40 +235,64 @@ static func refocus(event: InputEvent, view: Viewport, first: Button) -> bool:
 	return true
 
 
-## A screen on layer 10 with a centred column under a title: the menu, the pause panel, the controls screen.
-## art: the Tempest backdrop (the causeway at dusk, light rain) under the shade; else the fight shows through it.
-## An empty title is the game's logo.
-static func panel(screen: CanvasLayer, title: String, font_size: int, shade := 0.6, art := false) -> VBoxContainer:
+## A screen on layer 10 with free words under a title, at the plain screens' places (view/map_screen.gd): the letters for a pad,
+## the replay's panel, the training options, the sound test. `art`: the storm behind it; else the fight shows through a veil.
+static func panel(screen: CanvasLayer, title: String, art := false) -> VBoxContainer:
 	screen.layer = 10
 	if art:
-		Tempest.backdrop(screen, shade)
+		var storm := MenuStorm.new([])
+		screen.add_child(storm)
+		screen.add_child(storm.front)
 	else:
 		var dim := ColorRect.new()
-		dim.color = Color(Tempest.INK, shade)
+		dim.color = Color(Tempest.INK, 0.88)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		screen.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(centre)
+	screen.add_child(CloseView.word(title.to_upper(), 36, "metal", MapScreen.LABEL_X, 61.0))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	if title == "" or not art:  # the menu and the pause sit on the framed panel; the tall Controls column does not
-		centre.offset_bottom = -FOOT  # clear of the hint line
-		var frame := PanelContainer.new()
-		centre.add_child(frame)
-		frame.add_child(box)
-	else:
-		centre.add_child(box)
-	if title == "":
-		Tempest.logo(box, font_size)
-		var gap := Control.new()  # air between the logo and the buttons
-		gap.custom_minimum_size = Vector2(0, 14)
-		box.add_child(gap)
-	else:
-		box.add_child(Tempest.heading(title, font_size))
-		if not art:  # the tall Controls column has no room for it
-			box.add_child(Tempest.divider(220))
+	box.position = Vector2(MapScreen.LABEL_X - 8.0, 84.0)  # a word stands 8 px in
+	box.add_theme_constant_override("separation", 8)
+	box.theme = words()
+	screen.add_child(box)
 	return box
+
+
+static var _words: Theme = null
+
+
+## Buttons as free words in cut letters, the focused one bright over a thin gold line.
+static func words() -> Theme:
+	if _words == null:
+		_words = Theme.new()
+		_words.default_font = Tempest.crisp()
+		_words.default_font_size = 16
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			var free := StyleBoxFlat.new()
+			free.draw_center = false
+			free.border_color = Tempest.GOLD
+			free.border_width_bottom = int(state == "focus")
+			free.content_margin_left = 8.0
+			free.content_margin_right = 8.0
+			free.content_margin_top = 4.0
+			free.content_margin_bottom = 5.0
+			_words.set_stylebox(state, "Button", free)
+		for ink: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			_words.set_color(ink, "Button", Tempest.PLAQUE_INK)
+		_words.set_color("font_color", "Button", CloseView.QUIET)
+		_words.set_color("font_color", "Label", Tempest.CREAM)
+		var name := StyleBoxEmpty.new()
+		name.content_margin_left = 8.0  # as a button's word
+		_words.set_stylebox("normal", "Label", name)
+		for part: Array in [["slider", CloseView.QUIET], ["grabber_area", Tempest.GOLD], ["grabber_area_highlight", Tempest.GOLD]]:
+			var bar := StyleBoxFlat.new()
+			bar.bg_color = part[1]
+			bar.content_margin_top = 2.0
+			bar.content_margin_bottom = 2.0
+			_words.set_stylebox(part[0], "HSlider", bar)
+		for kind: String in ["Button", "Label"]:
+			_words.set_color("font_outline_color", kind, CloseView.UNDER)
+			_words.set_constant("outline_size", kind, 2)
+	return _words
 
 
 ## A plain list in the match rules' look (view/map_screen.gd): Solo, Trials, Archive, Records and Feats
@@ -287,11 +311,10 @@ class ListScreen extends MapScreen:
 	var top := 80.0
 	var pitch := 58.0
 	var mark_y := FOOT.position.y - 15.0  # the middle of the page mark
-	var _armed: BaseButton = null
 	var _first: Button = null  # the chosen line: refocus() goes back to it
 
-	func _init(heading: String, map: String, fighter: String, feet := Vector2(694, 410)) -> void:
-		super(map, fighter, feet)
+	func _init(heading: String, fighter: String, storm := true, x := 740.0) -> void:
+		super(storm, fighter, x)
 		title = heading
 
 	func _ready() -> void:
@@ -465,7 +488,7 @@ class ListScreen extends MapScreen:
 		if Menu.refocus(event, get_viewport(), _first):
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		Menu.pad_confirm(event, get_viewport())
 		clicked(event)
 
 
@@ -502,12 +525,10 @@ class Letters extends CanvasLayer:
 	var _edit: LineEdit
 	var _shown := Label.new()
 	var _first: Button = null
-	var _armed: BaseButton = null
 
 	func _init(edit: LineEdit) -> void:
 		_edit = edit
-		var box: VBoxContainer = Menu.panel(self, edit.placeholder_text.to_upper(), 24, 0.55, true)
-		_shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var box: VBoxContainer = Menu.panel(self, edit.placeholder_text, true)
 		_shown.add_theme_color_override("font_color", Tempest.GOLD)
 		_shown.add_theme_font_size_override("font_size", 28)
 		box.add_child(_shown)
@@ -517,9 +538,9 @@ class Letters extends CanvasLayer:
 		for c in CHARS:
 			var b: Button = Menu.add_button(grid, c, func() -> void: _write(_shown.text + c))
 			b.custom_minimum_size = Vector2(54, 0)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_first = b if _first == null else _first
 		var end := HBoxContainer.new()
-		end.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(end)
 		Menu.add_button(end, "Erase", _erase)
 		Menu.add_button(end, "Done", _done)
@@ -556,7 +577,7 @@ class Letters extends CanvasLayer:
 			return
 		if Menu.refocus(event, get_viewport(), _first):
 			return
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		Menu.pad_confirm(event, get_viewport())
 
 
 ## For every menu at once (view/main.gd has one): a push of the left stick is one press of the d-pad, any
@@ -565,7 +586,7 @@ class Letters extends CanvasLayer:
 class Held extends Node:
 	const STICK := 0.6
 	const LET_GO := 0.4  # a push lasts until the stick is back under this: a hand shaking about STICK is one push
-	const WAIT := Vector2i(24, 6)  # frames before the first repeat, and between the next
+	const WAIT := Vector2i(14, 4)  # frames before the first repeat, and between the next: every menu's pads
 	const DIRS: Array[JoyButton] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
 	const AIMS := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
 
@@ -647,44 +668,43 @@ class Held extends Node:
 		Menu.refocus(event, get_viewport(), best)
 
 
-static func add_button(parent: Node, text: String, pressed: Callable) -> Button:
+static func add_button(parent: Node, text: String, pressed := Callable()) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.pressed.connect(pressed)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.set_meta(CloseView.OWN_LIGHT, true)  # a free word (words()): no band of light over a box that is not there
+	if pressed.is_valid():
+		b.pressed.connect(pressed)
 	parent.add_child(b)
 	return b
 
 
-## The pad's right face button presses the focused button on its release, if it went down on it. With `back`, the
-## screen's way back, the bottom one moves the focus to that button, and presses it once it is there: nobody who means
-## to confirm leaves by surprise (an Xbox pad's A; the results, the pause, a replay's panel). Feed every event; keep what it returns as `armed`. The right button is not marked
-## handled: view/main.gd seats a pad on its first press. The bottom one is Godot's own ui_accept as well, so the
-## engine pressed the button a second time on the same release: Restart and Menu on the pause skipped their "Press
-## again", and the menu opened its next screen twice. Its release is marked handled, and its press too once the pad
-## has a seat.
-## shortcut: a pad's very first press, on the bottom button, still reaches the engine (it must reach main.gd), so that
-## one button is drawn pressed until the focus moves; seat pads before the menus if that is ever seen.
-## `armed` is untyped: the button it holds may have been freed since (attack audit #69), and is then dropped.
-static func pad_confirm(event: InputEvent, viewport: Viewport, armed: Variant, back: Button = null) -> BaseButton:
-	if not is_instance_valid(armed):
-		armed = null
+## The pad's right face button presses the focused button, at once. With `back`, the screen's way back, the bottom one
+## moves the focus to that button, and presses it once it is there: nobody who means to confirm leaves by surprise (an
+## Xbox pad's A; the results, the pause, a replay's panel). Feed every event. A press that acts is used up (take()): the
+## next screen and the engine's own ui_accept (the bottom button) never see it, and the fight not before it is let go
+## (InputReader.hush()). A release does nothing.
+static func pad_confirm(event: InputEvent, viewport: Viewport, back: Button = null) -> void:
 	var b := event as InputEventJoypadButton
-	if b == null or not (b.button_index == JOY_BUTTON_B or (back != null and b.button_index == JOY_BUTTON_A)):
-		return armed
+	if b == null or not b.pressed or not (b.button_index == JOY_BUTTON_B or (back != null and b.button_index == JOY_BUTTON_A)):
+		return
 	var focused := viewport.gui_get_focus_owner() as BaseButton
-	if b.pressed:
-		if b.button_index == JOY_BUTTON_A and b.device in InputReader.seats:
-			viewport.set_input_as_handled()
-		if b.button_index == JOY_BUTTON_A and focused != back:
-			Tempest.Sound.play("back")
-			back.grab_focus()
-			return null
-		return focused
-	if focused != null and focused == armed and not focused.disabled:
-		click(focused)
-	if b.button_index == JOY_BUTTON_A:
-		viewport.set_input_as_handled()
-	return null
+	if b.button_index == JOY_BUTTON_A and focused != back:
+		take(event, viewport)
+		Tempest.Sound.play("back")
+		back.grab_focus()
+	elif focused != null and not focused.disabled:
+		take(event, viewport)
+		if is_instance_valid(focused) and focused.has_focus() and not focused.get_canvas_layer_node().is_queued_for_deletion():  # seating the pad may have started a fight
+			click(focused)
+
+
+## A press that a screen acts on goes no further. A pad without a seat gets it first, as view/main.gd would give it.
+static func take(event: InputEvent, viewport: Viewport) -> void:
+	var b := event as InputEventJoypadButton
+	if b != null and not b.device in InputReader.seats and seat.is_valid():
+		seat.call(b.device)
+	viewport.set_input_as_handled()
 
 
 const WASD := {KEY_W: SIDE_TOP, KEY_S: SIDE_BOTTOM, KEY_A: SIDE_LEFT, KEY_D: SIDE_RIGHT}  # keyboard 1's own keys, as the arrows
@@ -720,23 +740,37 @@ static var on_pad := false  # the last device used was a pad: every hint bar ope
 static var last_pad := -1  # that pad: the hint bars name its buttons as it prints them (Bindings.pad_words)
 
 
-## A line of hints along a screen's foot (`top`: its head, clear of the HUD's cards): `keys` until a pad is used, then
+## A line of hints at a screen's foot, as the plain screens': `keys` until a pad is used, then
 ## `pad`, and back on a key or the mouse. Hidden when HINT_BAR is off.
 class HintBar extends Label:
 	var keys := ""
 	var pad := ""
 
-	func _init(on_keys: String, on_pad_text: String, top := false) -> void:
+	func _init(on_keys: String, on_pad_text: String) -> void:
 		visible = HINT_BAR
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
-		offset_top = 6 if top else -34
-		offset_bottom = 28 if top else -12
-		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_theme_font_override("font", Tempest.BODY)
-		add_theme_font_size_override("font_size", 15)
-		add_theme_color_override("font_color", Tempest.MUTED)
+		position = MapScreen.FOOT.position
+		size = MapScreen.FOOT.size  # it clips to it
+		for ink: String in ["font_color", "font_shadow_color", "font_outline_color"]:  # the words are its own drawing
+			add_theme_color_override(ink, Color.TRANSPARENT)
+		clip_text = true
 		set_texts(on_keys, on_pad_text)
+
+	## Right-aligned, a hint's button bright. Those without room are left out, the first ones first.
+	func _draw() -> void:
+		var x: float = 920.0
+		var all: PackedStringArray = text.split("      ", false)
+		all.reverse()
+		for hint in all:
+			var said: PackedStringArray = hint.split(": ")
+			var key: float = MapScreen._width(said[0]) + (10.0 if said.size() > 1 else 0.0)
+			x -= key + (MapScreen._width(said[1]) if said.size() > 1 else 0.0)
+			if x < 40.0:
+				return
+			CloseView.say(self, x, 1.0, said[0], Tempest.PLAQUE_INK)
+			if said.size() > 1:
+				CloseView.say(self, x + key, 1.0, said[1], CloseView.QUIET)
+			x -= 22.0
 
 	func set_texts(on_keys: String, on_pad_text: String) -> void:
 		keys = on_keys

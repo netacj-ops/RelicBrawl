@@ -201,11 +201,12 @@ class Ribbon:
 		pressed.call()
 		return true
 
-	## Pressed: it lights up over whatever comes next, and `blaze` (a CampFire, or null) shoots up with it. False: it was not out.
-	func light(blaze: CampFire = null) -> bool:
+	## Pressed: it lights up over whatever comes next, and `blaze` (a CampFire, or null) shoots up with it, sparks off `from` too.
+	## False: it was not out.
+	func light(blaze: CampFire = null, from: Array = []) -> bool:
 		if out <= 0.0 or not is_inside_tree():
 			return false
-		get_tree().root.add_child(Lit.new(rect, _word.text, blaze))
+		get_tree().root.add_child(Lit.new(rect, _word.text, blaze, from))
 		Sfx.ui("versus_slam")
 		return true
 
@@ -284,7 +285,7 @@ class Lit:
 	var _sparks := Bursts.new()
 	var _blaze: CampFire
 
-	func _init(where: Rect2, text: String, blaze: CampFire) -> void:
+	func _init(where: Rect2, text: String, blaze: CampFire, from: Array) -> void:
 		layer = 61  # over the clouds (Transition)
 		_rect = where
 		_half = CloseView.wide(text, Ribbon.BIG) / 2.0 + 10.0
@@ -298,6 +299,8 @@ class Lit:
 		_open.add_child(_word)
 		for n: Node in [_cloth, _open, _glow, _sparks]:
 			add_child(n)
+		for at: Vector2 in from:
+			_sparks.add("embers", at, EMBER)
 		_blaze = blaze
 		if _blaze != null:
 			add_child(_blaze)

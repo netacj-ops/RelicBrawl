@@ -198,8 +198,8 @@ func test_the_others_among_themselves_play_as_before() -> void:
 		var b: Fighter = sim.fighters[1]
 		ends.append([sim.frame, a.x, a.y, a.percent, a.lives, b.x, b.y, b.percent, b.lives])
 	gut.p(ends)
-	assert_eq(ends, [[2528, 23040, 51200, 84356, 1, 84480, 19456, 0, 0], [1921, 38400, 19456, 0, 0, 85872, 51200, 84157, 1],
-		[2616, 38400, 19456, 0, 0, 89364, 42282, 135073, 1]])  # recorded again: the Knight's quicker dash, stop and turns, super armour on the slow ground moves, the Knight's body on his drawings, the Knight's hit areas on his drawings, his softer burning sword, wider kill lines, the Knight's CPU uses his four specials, attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks, the Knight 109 % as big, his thrust home from far out and low
+	assert_eq(ends, [[2198, 99840, 51200, 79238, 1, 84480, 19456, 0, 0], [1711, 38400, 19456, 0, 0, 40821, 51200, 122020, 1],
+		[1764, 38400, 19456, 0, 0, 80857, 37662, 108200, 1]])  # recorded again: the Knight's quicker dash, stop and turns, super armour on the slow ground moves, the Knight's body on his drawings, the Knight's hit areas on his drawings, his softer burning sword, wider kill lines, the Knight's CPU uses his four specials, attacks out of a run, stale throws, teching CPUs, no hop off the stage, no air dodge at a ledge in reach, a slower Knight and slower walks, the Knight 109 % as big, his thrust home from far out and low, his weight of 130 and his higher climb
 
 
 func test_he_calls_no_vulture_from_under_the_stage() -> void:

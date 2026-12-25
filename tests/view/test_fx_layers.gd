@@ -177,12 +177,12 @@ func test_a_moves_own_layer_runs_on_his_frames_both_ways_and_speaks_alone() -> v
 			fx.step(NONE, sim.fighters)
 			assert_eq([_own(fx), fx.layers._stage(fx.layers._moves[0])], [["E02"], 0], "it rests with him")
 		f.hitlag = 0
-		assert_eq([fx.layers._moves[0].at, fx.layers._moves[0].flip], [Vector2(f.x, f.y) / SUB + Vector2(39.0 * facing, -1.5), float(facing)])
-		for c: Array in [[26, 1], [31, 3], [39, 5]]:
+		assert_eq([fx.layers._moves[0].at, fx.layers._moves[0].flip], [Vector2(f.x, f.y) / SUB + Vector2(25.0 * facing, -1.5), float(facing)])
+		for c: Array in [[26, 1], [28, 3], [31, 5]]:
 			f.state_frame = c[0]
 			fx.step(NONE, sim.fighters)
 			assert_eq(fx.layers._stage(fx.layers._moves[0]), c[1], "frame %d" % c[0])
-		f.state_frame = 40
+		f.state_frame = 32
 		fx.step(NONE, sim.fighters)
 		assert_eq(_own(fx), [])
 	_do(f, "fsmash", 25)
@@ -541,7 +541,7 @@ func test_a_won_match_lets_the_layer_run_out() -> void:
 	var names := PackedStringArray(["knight", "huscarl"])
 	var fx := _effects(names)
 	var sim := _sim(names)
-	_do(sim.fighters[0], "fsmash", 34)  # he stays on this frame: the sim has stopped
+	_do(sim.fighters[0], "fsmash", 30)  # he stays on this frame: the sim has stopped
 	fx.step(NONE, sim.fighters, 1)
 	assert_eq(_own(fx), ["E02"])
 	fx.over = 6

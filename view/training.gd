@@ -340,9 +340,13 @@ static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 		page.reset.connect(func() -> void:
 			panel.resume.emit()
 			reset(panel.get_parent()))
+		for part: Control in [panel._canvas, panel._words]:  # the page has its place; its words would shine through
+			part.hide()
 		panel.set_process_input(false)  # or it hears the same presses as the page: every row would step twice
 		page.tree_exited.connect(func() -> void:
 			panel.set_process_input(true)
+			for part: Control in [panel._canvas, panel._words]:
+				part.show()
 			if is_instance_valid(open) and open.is_inside_tree():
 				open.grab_focus())
 		panel.add_child(page))  # the panel's child: its keys come here first, and it goes when the panel does
@@ -353,27 +357,24 @@ static func add_rows(panel: PausePanel, mode: int, set_mode: Callable) -> void:
 class Page extends CanvasLayer:
 	signal reset
 
-	var _armed: BaseButton = null
 
 	func _init(list: Array) -> void:
-		var box: VBoxContainer = Menu.panel(self, "TRAINING OPTIONS", 24)
+		var box: VBoxContainer = Menu.panel(self, "Training options")
 		layer = 11  # over the pause panel
 		var grid := GridContainer.new()
 		grid.columns = 2
 		box.add_child(grid)
 		for row: Array in list:
-			var b := Button.new()
-			b.custom_minimum_size = Vector2(250, 0)
-			b.text = "%s: %s" % [row[0], row[1][row[2].call()]]
+			var b: Button = Menu.add_button(grid, "%s: %s" % [row[0], row[1][row[2].call()]])
+			b.custom_minimum_size = Vector2(400, 0)
 			b.pressed.connect(func() -> void:
 				row[3].call((row[2].call() + 1) % row[1].size())
 				b.text = "%s: %s" % [row[0], row[1][row[2].call()]])
-			grid.add_child(b)
 		var end := HBoxContainer.new()  # one line: with every bot row the page is as tall as the screen
-		end.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(end)
 		Menu.add_button(end, "Reset positions", reset.emit)
 		Menu.add_button(end, "Back", queue_free)
+		add_child(Menu.HintBar.new("Arrows: pick      Enter: change      Esc: back", "D-pad or stick: pick      Right button: change      Bottom button: back"))
 		(grid.get_child(0) as Button).grab_focus.call_deferred()
 
 	func _input(event: InputEvent) -> void:
@@ -388,14 +389,14 @@ class Page extends CanvasLayer:
 				queue_free()
 			return
 		Menu.wasd(event, get_viewport())
-		_armed = Menu.pad_confirm(event, get_viewport(), _armed)
+		Menu.pad_confirm(event, get_viewport())
 
 
 ## Over the fight while training is on: the launch line in the world, the combo counter under the word "Training"
 ## and player 1's inputs down the left edge; and the keys of the fight itself: "." or the pad's Select steps one
 ## frame with Frame step on, Backspace or Select with Shield held resets the positions.
 class Overlay extends Node2D:
-	const FONT: Font = Tempest.BODY
+	const FONT: Font = Tempest.HEAD
 
 	func _process(_delta: float) -> void:
 		if not Training.on:

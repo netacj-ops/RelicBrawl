@@ -45,6 +45,7 @@ const KNOWN: Array[String] = [
 	"move_fx.gd:_init",
 	"move_fx.gd:keep",
 	"music.gd:_init",
+	"music.gd:_add",
 	"music.gd:save",
 	"music.gd:apply_volumes",
 	"player_names.gd:load_file",
@@ -65,9 +66,10 @@ const KNOWN: Array[String] = [
 	"rumble.gd:load_file",
 	"rumble.gd:set_on",
 	"sfx.gd:_load_takes",
-	"sfx.gd:ui",
+	"sfx.gd:ui_stream",
 	"sound_test.gd:pieces",
-	"stage_select.gd:_init",
+	"stage_select.gd:thumb",
+	"stage_select.gd:_read_next",
 	"stage_view.gd:info",
 	"stage_view.gd:_sharp_add",
 	"stage_view.gd:show_stage",
@@ -83,6 +85,7 @@ const KNOWN: Array[String] = [
 	"tuning_panel.gd:_entries",
 	"tuning_panel.gd:_save_file",
 	"versus_screen.gd:tips",
+	"wisps.gd:warm",
 ]
 
 
