@@ -50,15 +50,11 @@ def camp(folder):  # the painted camp, one canvas in layers (their list: its NAM
         a = np.asarray(c.convert("RGBa").resize((960 + 2 * EDGE, 540), Image.LANCZOS, box=box).convert("RGBA")).copy(); a[..., 3] = (a[..., 3] > 127) * 255; a[a[..., 3] == 0] = 0; return a
     def put(a, name):
         ys, xs = np.where(a[..., 3] > 0); x, y = int(xs.min()), int(ys.min()); at[name] = [x - EDGE, y]; save(a[y:ys.max() + 1, x:xs.max() + 1], name)
-    def ground(a):  # under the logs and the pit it is only smeared along: the meadow goes on there
-        hole = (layer("5_logs")[..., 3] > 0) | (layer("6_pit")[..., 3] > 0); hole[:360] = False; ys, xs = np.where(hole)
-        gap = np.zeros_like(hole); gap[360:438, xs.min() - 6:xs.max() + 7] = True
-        same = np.zeros_like(hole); same[:, 1:] = (np.abs(np.diff(a[..., :3].astype(int), axis=1)).max(2) <= 3) & (a[:, 1:, 3] > 0)
-        hole = nd.binary_dilation(hole | (gap & (nd.uniform_filter1d(same.astype(float), 13, axis=1) > 0.6)), iterations=4) & gap
-        far = np.abs(np.arange(a.shape[1]) - MIDDLE - EDGE); was = a.copy()
-        for y in range(360, 438):
-            k = (y - 360) % 88; row = np.roll(was[317 + (k if k < 44 else 87 - k)], 61 if k < 44 else 144, 0)[:, :3]; warm = 0.5 * np.clip(1.2 - far / 260, 0.1, 1)[:, None] * min(1, (y - 356) / 24)
-            new = row * (1 - warm) + np.array([80, 62, 36]) * warm * (row.mean(1, keepdims=True) / 60); a[y, hole[y], :3] = np.clip(new, 0, 255)[hole[y]]
+    def ground(a):  # round the logs and the fire it is only smeared along: the trodden earth from its right goes on there
+        y, x = np.mgrid[354:440, EDGE + 176:EDGE + 792]; wide = 200; k = (x - EDGE) % (2 * wide)
+        new = a[y + 72, EDGE + 636 + np.where(k < wide, k, 2 * wide - 1 - k), :3] * (0.72 + 0.28 * np.clip((y - 354) / 60, 0, 1))[..., None]
+        edge = np.minimum(np.minimum(y - 354, 439 - y) / 16, np.minimum(x - x[0, 0], x[0, -1] - x) / 30)  # grain by grain into what is round it
+        grain = np.kron(rng.random((43, 154)), np.ones((2, 4))); on = grain < edge; a[354:440, EDGE + 176:EDGE + 792, :3][on] = new[on]
         return a
     for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "8_gear", "9_front"]:
         put(ground(layer(n)) if n == "2_ground" else layer(n), "camp_" + n[2:])

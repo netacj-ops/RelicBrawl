@@ -201,12 +201,12 @@ class Ribbon:
 		pressed.call()
 		return true
 
-	## Pressed: it lights up over whatever comes next, and `blaze` (a CampFire, or null) shoots up with it, sparks off `from` too.
+	## Pressed: it lights up over whatever comes next, sparks off `from` too.
 	## False: it was not out.
-	func light(blaze: CampFire = null, from: Array = []) -> bool:
+	func light(from: Array = []) -> bool:
 		if out <= 0.0 or not is_inside_tree():
 			return false
-		get_tree().root.add_child(Lit.new(rect, _word.text, blaze, from))
+		get_tree().root.add_child(Lit.new(rect, _word.text, from))
 		Sfx.ui("versus_slam")
 		return true
 
@@ -283,9 +283,8 @@ class Lit:
 	var _open := Control.new()  # as wide as the gold has run
 	var _word: Label
 	var _sparks := Bursts.new()
-	var _blaze: CampFire
 
-	func _init(where: Rect2, text: String, blaze: CampFire, from: Array) -> void:
+	func _init(where: Rect2, text: String, from: Array) -> void:
 		layer = 61  # over the clouds (Transition)
 		_rect = where
 		_half = CloseView.wide(text, Ribbon.BIG) / 2.0 + 10.0
@@ -301,13 +300,6 @@ class Lit:
 			add_child(n)
 		for at: Vector2 in from:
 			_sparks.add("embers", at, EMBER)
-		_blaze = blaze
-		if _blaze != null:
-			add_child(_blaze)
-			move_child(_blaze, 0)
-			_blaze.whoosh()
-			for side: float in [-24.0, 24.0]:
-				_sparks.add("whoosh", _blaze.position + Vector2(side, -60), EMBER)
 		_sparks.add("snap", _rect.get_center(), PALE)
 		_run()
 
@@ -319,9 +311,6 @@ class Lit:
 
 	func _physics_process(_delta: float) -> void:
 		_t += 1
-		if _blaze != null:
-			_blaze.tick()
-			_blaze.modulate.a = _left()
 		if _t >= LAST:
 			queue_free()
 			return

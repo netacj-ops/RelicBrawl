@@ -368,7 +368,7 @@ func _go(ok: bool) -> void:
 		return
 	if ok:
 		save_file(rules)
-		_ribbon.light(null, [_storm.bowl(0)])
+		_ribbon.light([_storm.bowl(0)])
 		done.emit()
 	else:
 		back.emit()

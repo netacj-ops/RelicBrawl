@@ -40,7 +40,6 @@ const GRID: Array[String] = ["gladiator", "ronin", "knight", "huscarl", "shinobi
 const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "iklwa": "Impi",
 	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Blackbeard",
 	"napoleonic": "Grenadier"}
-const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 10
 const SLOT := SelectScene.FACE_STEP  # a face and the air about it
 const GRID_AT := SelectScene.FACES_AT
@@ -844,12 +843,7 @@ func confirm() -> void:
 		if alts[p] < 0 and not free.is_empty():
 			alts[p] = free[0]
 	PlayerNames.save_file()
-	var blaze := CampFire.new(_tex.camp_pit)  # the fire's own answer burns on over the change to the next screen
-	blaze.position = SelectScene.HEARTH
-	blaze.want = 1.0
-	blaze.heat = _scene.hearth.heat
-	if not _ribbon.light(blaze):
-		blaze.free()
+	_ribbon.light()  # it alone goes on over the next screen; the fire stays with its camp
 	chosen.emit(out)
 
 
@@ -1145,7 +1139,7 @@ func _coin_at(p: int) -> Vector2:
 	var row: int = mini(n, 4) if n <= 4 else ceili(n / 2.0)  # four side by side, their numbers clear of each other; more in two rows
 	var apart: float = minf(COIN - 4.0, 60.0 / maxi(row - 1, 1))
 	var side: float = 0.0 if _ids[cursor[p]] == RANDOM or row > 1 else 23.0  # one lies beside his chin, more across his chest
-	var y: float = r.get_center().y + 22.0 if _ids[cursor[p]] == RANDOM else r.position.y + DOCK_Y
+	var y: float = r.get_center().y + 16.0 if _ids[cursor[p]] == RANDOM else r.position.y + DOCK_Y
 	return Vector2(roundf(r.get_center().x + side + (i % maxi(row, 1) - (row - 1) / 2.0) * apart), y - i / maxi(row, 1) * 26.0)
 
 
@@ -1297,7 +1291,7 @@ func _draw_faces() -> void:
 		var art: Texture2D = _tex.medallion if id == RANDOM else _tex.get("face_" + id)
 		if art == null:
 			continue
-		var size := Vector2(72, 72) if id == RANDOM else Vector2(art.get_size())
+		var size := Vector2(54, 54) if id == RANDOM else Vector2(art.get_size())
 		var at := _slot(n).get_center() - size / 2.0 if id == RANDOM else SelectScene.place("face_" + id)
 		var far: float = 0.0 if Transition.reduced else 0.03 * sin(_t * 0.11 + n * 1.3)  # the fires' flicker, a breath apart
 		var near: float = clampf(_warm[n] + 0.10 + far + 0.10 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)
@@ -1420,7 +1414,7 @@ func hint_rows() -> Array:
 	var b: Dictionary = Bindings.device(me, "pad" if pad else "keys").binds
 	var joy: int = InputReader.seats[me] if pad else -1  # his pad's own button names (Bindings.face_name)
 	var attack: String = _first(b.attack, not pad, joy)
-	var special: String = _first(b.special, not pad, joy)
+	var special: String = _back_key()
 	var sides: String = "Left, right" if pad else Bindings.codes_name(b.left + b.right, " ")
 	var rows: Array = [["Stick" if pad else Bindings.codes_name(b.up + b.left + b.down + b.right, " "), "choose"], [attack if pad else "Enter", "drop"], [special, "back"]]
 	if _focus[me] >= 0:
@@ -1430,6 +1424,13 @@ func hint_rows() -> Array:
 		if all_ready() or (pad and _only_idle()):
 			rows.push_front(["Start" if pad else "Enter", "go on" if online else "choose a stage"])
 	return rows.filter(func(row: Array) -> bool: return row[0] != "")
+
+
+## The key that leads back, by name; with a chip down it lifts that first.
+func _back_key() -> String:
+	var pad: bool = Menu.on_pad
+	var me: int = _me()
+	return _first(Bindings.device(me, "pad" if pad else "keys").binds.special, not pad, InputReader.seats[me] if pad else -1)
 
 
 ## The player whose controls the hints name: the one whose pad was used last, or player 1 (at the keyboard, or alone).
@@ -1451,10 +1452,9 @@ func _light(p: int) -> Color:
 
 
 func _draw_top() -> void:
-	var back := 24.0
-	for h: Array in hint_rows().filter(func(row: Array) -> bool: return row[1] == "back"):
-		CloseView.say(_top, back, 523, h[0], Tempest.PLAQUE_INK)
-		back += MapScreen._width(h[0]) + 10.0
+	var key := _back_key()
+	CloseView.say(_top, 24, 523, key, Tempest.PLAQUE_INK)
+	var back: float = 24.0 + (MapScreen._width(key) + 10.0 if key != "" else 0.0)
 	CloseView.say(_top, back, 523, "Back", CloseView.QUIET)
 	_title.modulate.a = move_toward(_title.modulate.a, float(_ready_at < 0), 0.12)  # the ribbon comes where it stood
 	for n in RANDOM_SLOT:
@@ -1464,7 +1464,7 @@ func _draw_top() -> void:
 			_pixels(_top, Vector2(_slot(n).get_center().x + _lean(n, _slot(n).end.y), _slot(n).end.y - 14.0), "SOON", Color("a88f62"), CloseView.UNDER)
 		elif _id_at(n) >= 0 and Packs.missing(_grid[n]):
 			_line(Vector2(_slot(n).get_center().x, _slot(n).position.y + 56), "%d" % Packs.part(PackedStringArray([_grid[n]])), Tempest.CREAM)
-	_carve(_top, _slot(RANDOM_SLOT).get_center() + Vector2(0, -2 + _dip[RANDOM_SLOT] - 4.0 * _warm[RANDOM_SLOT]), "?", 38, Color("e3d3a0"), Color("1e0a0c"))
+	_carve(_top, _slot(RANDOM_SLOT).get_center() + Vector2(0, -1 + _dip[RANDOM_SLOT] - 4.0 * _warm[RANDOM_SLOT]), "?", 28, Color("e3d3a0"), Color("1e0a0c"))
 	for p in _cpu.size():
 		_draw_seat(p)
 	for p in range(_cpu.size() - 1, -1, -1):  # the chips, P1 on top, the ones in a hand over the ones down
@@ -1479,7 +1479,7 @@ func _draw_top() -> void:
 			var r := _slot(_at[p])
 			CloseView.say(_top, roundf(r.get_center().x - MapScreen._width("Soon") / 2.0), r.end.y - 24.0, "Soon", Tempest.CREAM)
 	if _open():
-		var x := 112.0 + (MapScreen._width(hint_rows()[-1][0]) if hint_rows()[-1][1] == "back" else 0.0)
+		var x := 112.0 + MapScreen._width(_back_key())
 		for h: Array in join_rows():
 			CloseView.say(_top, x, 523, h[0], Tempest.PLAQUE_INK)
 			x += MapScreen._width(h[0]) + (10.0 if h[0] != "" else 0.0)
@@ -1551,8 +1551,6 @@ func _draw_seat(p: int) -> void:
 			below = "%s: name" % write if write != "" else ""
 	elif _soon(p) != "":
 		_line(one, _soon(p), Tempest.CREAM)
-	elif _ids[cursor[p]] in IN_PROGRESS:
-		_line(one, "In progress", CloseView.QUIET)
 	if below != "":
 		_line(two, below, CloseView.QUIET)
 
