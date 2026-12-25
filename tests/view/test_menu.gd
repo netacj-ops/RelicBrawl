@@ -304,6 +304,7 @@ func test_in_the_game_a_key_acts_on_its_press_and_a_held_button_waits_to_be_let_
 	assert_false(InputReader._held("key:%d" % KEY_SPACE, -1), "held on from the menu: not the fight's")
 	InputReader.wake()
 	assert_false(InputReader._held("key:%d" % KEY_SPACE, -1), "nor a tick later")
+	await wait_process_frames(2)  # the closed panel is gone
 	var up := space.duplicate() as InputEventKey
 	up.pressed = false
 	Input.parse_input_event(up)
