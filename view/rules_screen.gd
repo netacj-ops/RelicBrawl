@@ -40,8 +40,8 @@ var _sticks := {}
 
 ## `who`: two fighters' names, the last match's.
 func _init(from: MatchRules, default_lives := 3, who := PackedStringArray(["gladiator", "huscarl"])) -> void:
-	super(true, who[1], 880.0, [782.0])
-	_other = _place(who[0], 684.0, false)
+	super(true, who[1], 884.0, [784.0])
+	_other = _place(who[0], 674.0, false)
 	rules = _plain(MatchRules.from_dict(from.to_dict()))
 	_lives = default_lives
 	_fill_sets()
@@ -368,6 +368,7 @@ func _go(ok: bool) -> void:
 		return
 	if ok:
 		save_file(rules)
+		_ribbon.light([_storm.bowl(0)])
 		done.emit()
 	else:
 		back.emit()
@@ -482,6 +483,6 @@ func _draw_row(k: int, id: String, x: float) -> void:
 			var end: float = draw_value(r, x, value(id), 38, on, _click.bind(k))
 			var lives: int = rules.lives if rules.lives > 0 else _lives
 			for i in lives if lives <= 6 else 0:  # more do not fit: the number says it
-				_canvas.draw_texture_rect_region(COIN, Rect2(end + 40.0 + i * 38.0, roundf(r.get_center().y) - 17.0, 34, 34), Rect2(102, 0, 34, 34), Color("f0be6a"))
+				_canvas.draw_texture_rect_region(COIN, Rect2(end + 40.0 + i * 38.0, roundf(r.get_center().y) - 17.0, 34, 34), Rect2(102, 0, 34, 34), Color(1.4, 1.02, 0.52))
 		_:
 			draw_value(r, x, value(id), 28 if x == VALUE_X[0] else 24 if r.size.y > 32.0 else 20 if r.size.y > 22.0 else 17, on, _click.bind(k))
