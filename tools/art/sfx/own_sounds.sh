@@ -15,7 +15,7 @@ in)
 	rm -rf "$TO"
 	n=0
 	for f in "$FROM"/*.wav; do
-		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z]+)*_[0-4]\.wav$ ]] && [ -s "$f" ] || continue
+		[[ "$(basename "$f")" =~ ^[a-z]+(_[a-z0-9]+)*_[0-4]\.wav$ ]] && [ -s "$f" ] || continue
 		mkdir -p "$TO"
 		cp "$f" "$TO/"
 		n=$((n + 1))
