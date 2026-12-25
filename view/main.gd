@@ -1994,7 +1994,7 @@ func _anim(i: int, f: Fighter) -> Array:
 					return [strip + "_hit", t, face, false]
 				if f.aim == Moves.Aim.STRAIGHT and f.hitlag > 0:  # the ball opens in the freeze; the one that comes down stays a ball
 					return [strip + "_hit", maxf(_len(i, strip + "_hit") - f.hitlag, 0.0), face, false]
-			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and _has(i, strip + "_air") else strip, t, face, false]
+			return [strip + "_air" if f.state == S.SPECIAL and f.ground < 0 and strip != "pin" and _has(i, strip + "_air") else strip, t, face, false]  # off the one he pinned he leaps in the same drawings
 		S.HELPLESS:
 			return ["helpless" if _has(i, "helpless") else "fall", t, face, false]
 		S.TAUNT:
@@ -2010,6 +2010,8 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.ROLL_F, S.ROLL_B, S.SPOT_DODGE, S.AIR_DODGE:  # a stale dodge is longer: its strip slows with it, as Ultimate's does (MVP §8.6); an air dodge's strip spans its own length (47 neutral, 64-103 with a direction)
 			var dodge: String = ANIMS[f.state]
 			return [dodge, t * _len(i, dodge) / maxi(f._dodge_frames(), 1), face, false]
+		S.HITSTUN, S.TUMBLE when _torn(f) and _has(i, "knockdown"):  # still on the floor while the blade comes out
+			return ["knockdown", float(CURL.get(_who(i), 0)), face, true]
 		S.HITSTUN:  # steep launches snap his head back, the rest fold him; the sim has already turned him to the attacker
 			# and a weak level hit keeps the light one: frames shown + frames left = the whole hitstun, so no pick changes midway
 			if f.ground < 0 and _has(i, "hurt_spike") and absi(f.kb_angle - 27000) <= 4500:
@@ -2173,6 +2175,11 @@ func _shanked(f: Fighter) -> int:
 	return -1
 
 
+## In the freeze in which the Highlander tears his blade out of him.
+func _torn(f: Fighter) -> bool:
+	return f.state in [S.HITSTUN, S.TUMBLE] and f.hitlag > 0 and f.kb_from > 0 and f.kb_from <= sim.fighters.size() and RunThrough.at(sim.fighters[f.kb_from - 1]) == RunThrough.TEAR
+
+
 ## Fighter i in the hands of the Jarl's body slam, or lying under it in its freeze: {anim, t, face, pos (world px), behind}; {} is not.
 func _carried(i: int, f: Fighter) -> Dictionary:
 	var h: int = (f.partner if f.state == S.HELD else (f.kb_from if f.hitlag > 0 and f.grab_immune > 0 else 0)) - 1
@@ -2270,8 +2277,8 @@ func _place(i: int) -> void:
 		drawn.z_index = 1 if f.state == S.ROLL_F and ROLLS_BEHIND.has(_who(i)) else Doll.Z_SPAN * (i + 1)
 		if not carried.is_empty():  # just behind the one who carries him, or just before him
 			drawn.z_index = Doll.Z_SPAN * (f.partner if f.partner > 0 else f.kb_from) + (-2 if carried.behind else 2)
-		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8:  # before the Highlander, so the point is in him and not on him
-			drawn.z_index = Doll.Z_SPAN * f.partner + 2
+		if f.state == S.HELD and f.partner > 0 and RunThrough.at(sim.fighters[f.partner - 1]) >= 8 or _torn(f):  # before the Highlander, so the point is in him and not on him
+			drawn.z_index = Doll.Z_SPAN * (f.kb_from if f.partner == 0 else f.partner) + 2
 		drawn.position = pos  # before play(): it adds the charge tremble
 		if drawn.stripes != null:
 			drawn.stripes.count(f.charges, sim.frame)

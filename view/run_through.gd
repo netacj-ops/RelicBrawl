@@ -19,6 +19,7 @@ var _floor: FloorBlood
 var _sprays: Array[Dictionary] = []  # {sheet, at, angle, flip, age}
 var _drops: Array[Dictionary] = []  # {at, v, off, some, down, age}
 var _some := 0
+var _dice := RandomNumberGenerator.new()  # its own: the fight's is not touched
 
 
 func _init(fx: Effects, floor_blood: FloorBlood) -> void:
@@ -65,12 +66,12 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 			_spray("gore_burst", wound, Vector2(-0.45 * face, -1.0))
 			_spray("gore_fine", wound + Vector2(0, 6), Vector2.RIGHT)
 			for k in 9:
-				_drop(wound, Vector2(_mix(-1.8, 1.8), _mix(-4.4, -1.6)))
+				_drop(wound, Vector2(_dice.randf_range(-1.8, 1.8), _dice.randf_range(-4.4, -1.6)))
 		TURN:
 			_spray("gore_burst", wound, Vector2(0.7 * face, -1.0))
 			_spray("gore_spray", wound, Vector2(-0.8 * face, -0.6))
 			for k in 8:
-				_drop(wound, Vector2(_mix(-2.2, 2.2), _mix(-3.6, -1.0)))
+				_drop(wound, Vector2(_dice.randf_range(-2.2, 2.2), _dice.randf_range(-3.6, -1.0)))
 		TEAR:
 			var way := Vector2(face, -0.75)
 			_spray("gore_spray", wound, way)
@@ -79,20 +80,14 @@ func _bleed(sim: Sim, f: Fighter, t: int) -> void:
 				_spray("gore_burst", wound + way * 5.0, way.rotated(turn * face))
 			_sprays.append({sheet = "gore_mist", at = wound, angle = 0.0, flip = face, age = 0})
 			for k in 26:
-				_drop(wound + way * _mix(0.0, 14.0), way.rotated(_mix(-0.6, 0.5)) * _mix(2.0, 8.5))
+				_drop(wound + way * _dice.randf_range(0.0, 14.0), way.rotated(_dice.randf_range(-0.55, 0.7)) * _dice.randf_range(1.5, 6.0))
 	if t in POOLS and f.ground == 0 and _floor != null:  # it spreads under him
 		_floor.stain(sim.stage, _fx.sheets, Vector2(wound.x + 5.0 * face * (t % 3 - 1), sim.stage.floor_y / float(Fighter.SUB)), 4.0, true, f.x / Fighter.SUB + t)
 	if t < TEAR and t > ENTRY:
 		if t % (5 if t < TURN else 3) == 0:  # down the steel, from the guard into the wound
-			_drop(wound - Vector2(_mix(-1.0, 1.0), _mix(4.0, GUARD)), Vector2(0, 0.6))
+			_drop(wound - Vector2(_dice.randf_range(-1.0, 1.0), _dice.randf_range(4.0, GUARD)), Vector2(0, 0.6))
 		if t % (4 if t < TURN else 2) == 0:
-			_drop(wound, Vector2(_mix(-1.3, 1.3), _mix(-1.8, -0.4) * (1.6 if t >= BOOT else 1.0)))
-
-
-## Evenly mixed, never two alike in a row.
-func _mix(from: float, to: float) -> float:
-	_some += 1
-	return lerpf(from, to, fposmod(_some * 0.618034, 1.0))
+			_drop(wound, Vector2(_dice.randf_range(-1.3, 1.3), _dice.randf_range(-1.8, -0.4) * (1.6 if t >= BOOT else 1.0)))
 
 
 func _spray(sheet: String, from: Vector2, way: Vector2) -> void:

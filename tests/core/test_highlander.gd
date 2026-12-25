@@ -240,6 +240,7 @@ func test_the_counter_pins_him_drives_the_blade_in_turns_it_tears_it_out_and_lea
 	assert_eq([_of(seen, "pummel").size(), _of(seen, "throw").size()], [2, 1], "in, turned, out")
 	assert_eq(sim.fighters[1].percent, 18000, "15 %, as shown one on one")
 	assert_lt(me.ground, 0, "he leaps off")
+	assert_eq(me.drawn()[0], "pin")
 
 
 func test_in_the_air_he_takes_him_down_or_stabs_there_and_springs_off() -> void:
