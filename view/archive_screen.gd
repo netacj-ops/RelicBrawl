@@ -8,7 +8,7 @@ const OTHERS: Array = [["Sound test", "res://view/sound_test.gd"], ["Replays", "
 
 
 func _init() -> void:
-	super("ARCHIVE", "ronin")
+	super("ARCHIVE", "shinobi")
 	row("Records", func() -> void: Menu.over(self, RecordsScreen.new(false)))
 	row("Feats", func() -> void: Menu.over(self, RecordsScreen.new(true)))
 	for other: Array in OTHERS:

@@ -9,7 +9,7 @@ extends Sprite2D
 ## A strip is a grid of "cols" cells a row (tools/art/model3d/strips.py): no strip is over 4096 px, the size every GPU takes.
 
 const PATH := "res://art/frames/%s/%s"
-const STAND_IN := "gladiator"
+const STAND_IN := "knight"
 const SLASH_PATH := "res://art/fx/%s/%s"
 const LIGHT := preload("res://art/shaders/fighter_light.gdshader")
 const SHARP := preload("res://view/sharp_pixels.gdshader")  # the slash arcs: even pixels under the camera's zoom

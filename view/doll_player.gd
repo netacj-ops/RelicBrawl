@@ -22,7 +22,7 @@ var _from_root := Vector2.ZERO
 ## kind "full" = the warrior as drawn; "bare" = his bare body with his hair, armour, weapon and off-hand as items.
 func _init(warrior: String, kind := "full", weapon_class := "") -> void:
 	var reg := Doll.warriors()
-	var w: Dictionary = reg.warriors.get(warrior, reg.warriors[FramePlayer.STAND_IN])  # a newer fighter has drawings only
+	var w: Dictionary = reg.warriors.get(warrior, reg.warriors["gladiator"])  # a newer fighter has drawings only
 	var items: Array = w.full
 	if kind == "bare":
 		items = [w.bare, w.hair, w.armour.get("legs"), w.armour.get("body"), w.armour.get("helmet"), w.main, w.off].filter(func(i: Variant) -> bool: return i != null)

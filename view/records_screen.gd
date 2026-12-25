@@ -15,7 +15,7 @@ var _entries: Array[Dictionary] = []
 
 func _init(feats: bool) -> void:
 	_feats = feats
-	super("FEATS" if feats else "RECORDS", "gladiator")
+	super("FEATS" if feats else "RECORDS", "huscarl")
 	confirms = false
 	if feats:
 		pitch = 42.0
