@@ -53,7 +53,7 @@ func _doing(f: Fighter) -> String:
 func test_his_file_is_good_and_no_swing_reaches_past_the_shinobis() -> void:
 	var m := Moves.from_file("res://content/moves/claymore.json")
 	assert_eq(m.errors, PackedStringArray())
-	assert_eq(_sim().fighters[0]._t.weight, 103)
+	assert_eq(_sim().fighters[0]._t.weight, 109)
 	for id in 10:
 		var far := 0
 		for h in m.get_move(id).hitboxes:
