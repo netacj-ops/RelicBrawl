@@ -57,7 +57,8 @@ const ROLL_ROOM := 150  # and wants its whole way on the floor ahead
 const ROLL_AGAIN := Vector2i(240, 50)  # frames: only in the first 50 of every 240 does he begin one, which with its get-up takes longer: never two in a row
 const RUN_ROOM := 100  # px of stage it needs ahead
 const DROP_ROOM := 40  # px of floor he keeps on both sides before he comes down on his feet, and the least fall onto one below him
-const THRUST_HOME := Vector2i(45, 10)  # px past the edge and under the floor: farther out and no lower, his flight behind the blade brings him in, not the climb
+const THRUST_HOME := 45  # px past the edge: farther out, his flight behind the blade may bring him in where the climb does not
+const THRUST_TRY := 120  # frames that flight is tried for on a copy of him
 const THRUST_NEAR := 30  # px, and to its reach: where his thrust strikes with its point
 const REEL := Vector2i(36, 68)  # px between them where his thrown sickle catches
 const BOMB := Vector2i(60, 240)  # and where a bomb is worth throwing: ahead of him from BOMB_AHEAD on, else dropped short
@@ -1015,9 +1016,16 @@ static func _flies(mv: Moves.Move) -> bool:
 	return mv != null and mv.fuller.any(func(more: Vector2i) -> bool: return more != Vector2i.ZERO)
 
 
+## Out past the climb's sure reach: the thrust, tried on a copy of him, gets him home.
 static func _flies_home(st: Stage, f: Fighter, home: int) -> bool:
-	return (_flies(_special(f, 1)) and (f.air_used >> 1) & 1 == 0 and (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB > THRUST_HOME.x
-			and (f.y - st.floor_y) / SUB <= THRUST_HOME.y)
+	if not _flies(_special(f, 1)) or (f.air_used >> 1) & 1 != 0 or (st.ledge_x(0 if home > 0 else 1) - f.x) * home / SUB <= THRUST_HOME:
+		return false
+	var g: Fighter = _copy(f)
+	for k in THRUST_TRY:
+		g.step(InputFrame.pack(InputFrame.SPECIAL if k == 0 or g.state == S.SPECIAL else 0, 127 * home, 0), st)
+		if g.state == S.LEDGE_HANG or g.ground >= 0:
+			return true
+	return false
 
 
 ## Too far out for a climb: his leap, if he has one and it is not spent, flies farther over but does not rise,
