@@ -83,6 +83,7 @@ const KNOWN: Array[String] = [
 	"tuning_panel.gd:_entries",
 	"tuning_panel.gd:_save_file",
 	"versus_screen.gd:tips",
+	"wisps.gd:warm",
 ]
 
 
