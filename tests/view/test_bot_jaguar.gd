@@ -154,4 +154,4 @@ func test_he_never_throws_himself_off_and_uses_his_specials() -> void:
 	gut.p("won %d of 20; %s" % [wins, used])
 	assert_eq(", ".join(falls), "", "KO'd with no hit")
 	for who: String in ["nspecial", "sspecial", "uspecial", "dspecial"]:
-		assert_gt(used.get(who, 0), 0, who)
+		assert_gt(used.get(who, 0) + used.get(who + "_air", 0), 0, who)  # on the floor or in the air
