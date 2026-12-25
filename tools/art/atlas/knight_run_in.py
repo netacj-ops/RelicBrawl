@@ -16,7 +16,7 @@ OUT = Path(__file__).resolve().parents[3] / "art/frames/knight"
 W, H, OX, OY = 271, 257, 135, 230  # a canvas round his ground point
 BELT, SIDE, HEM = 130, 113, 164      # the canvas's rows and columns: over BELT, and left of SIDE down to HEM, he is run 6
 OUTLINE = (17, 16, 21)
-# view px to the next drawing; 94 a step. 6.6 is one tick at his run: the two in-betweens one each, the push-off two
+# view px to the next drawing; 94 a step. 6.6 is a tick at his run and a little: the two in-betweens one each, the push-off two
 GROUND = [10.5, 10.5, 10.2, 3.9, 3.9, 3.9, 13.1, 6.6, 6.6, 6.6, 6.6, 11.1]
 
 raw = (OUT / "knight.json").read_bytes().decode("utf-8")

@@ -48,7 +48,7 @@ func test_the_planted_foot_stays_put_on_the_slowed_walks() -> void:
 		assert_almost_eq(ticks * _pace(id), 5 * cycle, _pace(id), "%s: five cycles cover five times the ground his feet are drawn to cover" % id)
 		assert_eq(shown.size(), each.size(), "%s: every drawing is seen at full stick" % id)
 		assert_lt(int(shown.values().max()), 5 * 6, "%s: no drawing stands longer than a tenth of a second" % id)
-		assert_between(ticks / 5.0, 30.0, 42.0, "%s: 3 to 4 steps a second, as the Jarl" % id)
+		assert_between(ticks / 5.0, 30.0, 44.0, "%s: 3 to 4 steps a second, as the Jarl; the Knight, 109 %% as big at his old speed, a little under" % id)
 
 
 ## The foot under the Knight goes back in steps: two drawings between standing on it and pushing off (tools/art/atlas/knight_run_in.py).
@@ -58,7 +58,7 @@ func test_the_knights_run_has_its_in_betweens_and_its_old_pace() -> void:
 	var cycle := 0.0
 	for g: float in run.ground:
 		cycle += g
-	assert_almost_eq(cycle, 172.0, 0.5, "two steps cover the ground they did")
+	assert_almost_eq(cycle, 187.0, 0.5, "two steps cover the ground they did, 109 % as big")
 
 
 func test_the_jarl_keeps_his_speed_and_his_feet_cover_what_they_are_drawn_to() -> void:
