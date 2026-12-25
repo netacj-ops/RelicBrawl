@@ -18,18 +18,6 @@
 		"Left and right on a dropped chip change your fighter's colour."
 	],
 	"fighters": {
-		"gladiator": [
-			"The Gladiator's jab is three cuts: press attack three times.",
-			"The Gladiator's forward smash deals up to 15.",
-			"The Gladiator's back throw is his strongest throw: 11.",
-			"The Gladiator's down air is his hardest air blow: up to 12."
-		],
-		"ronin": [
-			"The Ronin is light: only the Shaolin flies further.",
-			"Only the Shinobi runs faster than the Ronin.",
-			"The tip of the Ronin's blade hits harder than its middle.",
-			"The Ronin's up throw launches low: follow it in the air."
-		],
 		"knight": [
 			"Hold the Knight's neutral special: his sword turns red, then burns.",
 			"The point of the Knight's side special hits far harder than the rest.",
@@ -45,7 +33,7 @@
 		"huscarl": [
 			"The Jarl walks slower than anyone.",
 			"Only the Knight and the Jaguar are heavier than the Jarl.",
-			"The Jarl falls faster than the Gladiator.",
+			"The Jarl falls faster than the Shinobi.",
 			"Only the Highlander and the Knight run slower than the Jarl."
 		],
 		"monk": [

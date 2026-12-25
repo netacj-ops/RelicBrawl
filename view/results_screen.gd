@@ -270,7 +270,7 @@ func _stand(root: Control, sim: Sim, w: int, rows: Array) -> void:
 
 
 func _man(root: Control, i: int, light: Dictionary, at: Vector2, dot: float, turned: bool, won: bool) -> FramePlayer:
-	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "gladiator")
+	var f := FramePlayer.new(_sim_names[i] if i < _sim_names.size() and _sim_names[i] != "" else "knight")
 	f.set_light(light)
 	f.set_grounded(true)
 	f.position = at

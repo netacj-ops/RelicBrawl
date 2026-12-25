@@ -159,13 +159,13 @@ func test_art_files_are_looked_up_in_their_folders_list() -> void:
 func test_a_fight_warms_its_fighters_before_go() -> void:
 	FramePlayer._cache.clear()
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	assert_lt(_cached("gladiator"), (FramePlayer._cache.gladiator.man.anims as Dictionary).size(), "boot: not every strip")
-	game.picks[1] = "ronin"
+	assert_lt(_cached("knight"), (FramePlayer._cache.knight.man.anims as Dictionary).size(), "boot: not every strip")
+	game.picks[1] = "huscarl"
 	game.menu.local.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	game.picker.chosen.emit("swamp")
 	assert_gt(game.sim.start_left, 0, "still counting down")
-	for warrior: String in ["gladiator", "ronin"]:
+	for warrior: String in ["knight", "huscarl"]:
 		assert_eq(_cached(warrior), (FramePlayer._cache[warrior].man.anims as Dictionary).size(), warrior + ": all, before GO")
 	var dots: Array = game.hud.get_children().filter(func(n: Node) -> bool:
 		return n is ColorRect and n.material is ShaderMaterial and n.material.shader == game.BUBBLE)
@@ -179,19 +179,19 @@ func test_a_fight_warms_its_fighters_before_go() -> void:
 func test_the_stage_select_reads_the_picked_fighters_strips() -> void:
 	FramePlayer._cache.clear()
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	game.picks[1] = "ronin"
+	game.picks[1] = "huscarl"
 	game.menu.local.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
-	var before := _cached("ronin")
+	var before := _cached("huscarl")
 	game._process(0.0)
-	assert_gt(FramePlayer._cache.gladiator.strips.size() + _cached("ronin"), before, "some on each frame")
-	assert_lt(_cached("ronin"), (FramePlayer._cache.ronin.man.anims as Dictionary).size() if FramePlayer._cache.has("ronin") else 1, "not all at once")
+	assert_gt(FramePlayer._cache.knight.strips.size() + _cached("huscarl"), before, "some on each frame")
+	assert_lt(_cached("huscarl"), (FramePlayer._cache.huscarl.man.anims as Dictionary).size() if FramePlayer._cache.has("huscarl") else 1, "not all at once")
 	var frames := 1
 	while not game._warming.is_empty() and frames < 500:
 		game._process(0.0)
 		frames += 1
 	assert_not_null(game.picker, "still on the stage select")
-	for warrior: String in ["gladiator", "ronin"]:
+	for warrior: String in ["knight", "huscarl"]:
 		assert_false(FramePlayer.warm_next(warrior), warrior + ": nothing left for the fight's start")
 
 
@@ -201,7 +201,7 @@ func test_a_quick_stage_pick_reads_the_rest_under_the_versus_splash() -> void:
 	FramePlayer._cache.clear()
 	Main.splash = true  # off when headless
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
-	game.picks[1] = "ronin"
+	game.picks[1] = "huscarl"
 	game.menu.local.emit()
 	game.chooser.chosen.emit(game.picks.slice(0, game.count))
 	var before := FramePlayer.loads
@@ -215,7 +215,7 @@ func test_a_quick_stage_pick_reads_the_rest_under_the_versus_splash() -> void:
 	assert_gt(FramePlayer.loads, before, "some on each frame under the splash")
 	game._close_versus()
 	assert_true(game._warming.is_empty(), "closed early: all read")
-	for warrior: String in ["gladiator", "ronin"]:
+	for warrior: String in ["knight", "huscarl"]:
 		assert_false(FramePlayer.warm_next(warrior), warrior + ": nothing left for the fight")
 	await wait_process_frames(1)  # let queue_free()d nodes go before GUT counts orphans
 

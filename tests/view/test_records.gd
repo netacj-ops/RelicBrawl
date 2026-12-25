@@ -38,19 +38,19 @@ func test_headless_keeps_no_file() -> void:
 
 
 func test_a_match_counts_the_named_humans_only() -> void:
-	Records.on_match_over(_match(0, [_seat(0, "ACE", "ronin", false, 2, 1), _seat(1, "P2", "knight"), _seat(2, "CPU", "chief", true, 1, 2)]))
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl", false, 2, 1), _seat(1, "P2", "knight"), _seat(2, "CPU", "chief", true, 1, 2)]))
 	var players: Dictionary = Records.data["players"]
 	assert_eq(players.keys(), ["ACE"], "not P2, who has no name of his own, and never a CPU")
-	assert_eq(players["ACE"], {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"ronin": {"matches": 1, "wins": 1}}})
+	assert_eq(players["ACE"], {"matches": 1, "wins": 1, "kos": 2, "falls": 1, "sds": 0, "frames": 3600, "fighters": {"huscarl": {"matches": 1, "wins": 1}}})
 	assert_eq(Array(Records.notes), ["Feats: Play a match, Win a match and 1 more"])
-	Records.on_match_over(_match(1, [_seat(0, "ACE", "knight", false, 0, 3, 1), _seat(1, "BLADE", "ronin", false, 3)]))
+	Records.on_match_over(_match(1, [_seat(0, "ACE", "knight", false, 0, 3, 1), _seat(1, "BLADE", "huscarl", false, 3)]))
 	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"], players["ACE"]["falls"], players["ACE"]["sds"]], [2, 1, 4, 1])
 	assert_eq(players["ACE"]["fighters"]["knight"], {"matches": 1, "wins": 0})
 	assert_eq(Array(Records.notes), ["Feat: Win without losing a stock"], "BLADE's; a feat is told once")
 	for solo: String in ["replay", "training"]:
-		Records.on_match_over(_match(0, [_seat(0, "ACE", "ronin")], solo))
+		Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl")], solo))
 	assert_eq(players["ACE"]["matches"], 2, "a replay and training count nothing")
-	Records.on_match_over(_match(-2, [_seat(0, "ACE", "ronin")]))
+	Records.on_match_over(_match(-2, [_seat(0, "ACE", "huscarl")]))
 	assert_eq([players["ACE"]["matches"], players["ACE"]["wins"]], [3, 1], "a draw is no win")
 	var kept: Dictionary = Records.data.duplicate(true)
 	Records.load_file()
@@ -72,13 +72,13 @@ func test_the_whole_team_wins() -> void:
 	g._skip = true
 	g._physics_process(1.0 / 60.0)
 	assert_eq(heard[0]["seats"].map(func(s: Dictionary) -> bool: return s["won"]), [true, false, true, false], "he who fell first won with his mate")
-	var seats: Array = [_seat(0, "ACE", "ronin", false, 1, 2), _seat(1, "BLADE", "knight"), _seat(2, "CLAW", "chief"), _seat(3, "DUSK", "knight")]
+	var seats: Array = [_seat(0, "ACE", "huscarl", false, 1, 2), _seat(1, "BLADE", "knight"), _seat(2, "CLAW", "chief"), _seat(3, "DUSK", "knight")]
 	for i in 4:
 		seats[i]["won"] = i % 2 == 0
 	Records.on_match_over(_match(2, seats))
 	var players: Dictionary = Records.data["players"]
 	assert_eq(["ACE", "BLADE", "CLAW", "DUSK"].map(func(n: String) -> int: return players[n]["wins"]), [1, 0, 1, 0])
-	assert_eq(players["ACE"]["fighters"]["ronin"]["wins"], 1)
+	assert_eq(players["ACE"]["fighters"]["huscarl"]["wins"], 1)
 
 
 func test_online_only_this_pcs_own_player_counts() -> void:
@@ -89,7 +89,7 @@ func test_online_only_this_pcs_own_player_counts() -> void:
 
 func test_many_new_feats_take_one_line() -> void:
 	Records.data["players"]["ACE"] = {"matches": 9, "wins": 9, "kos": 99, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
-	Records.on_match_over(_match(0, [_seat(0, "ACE", "ronin", false, 1)]))
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "huscarl", false, 1)]))
 	assert_eq(Array(Records.notes), ["Feats: Play a match, Play 10 matches and 5 more"])
 	assert_eq(Records.data["feats"].size(), 7, "all of them are kept")
 
@@ -99,14 +99,14 @@ func test_every_value_of_the_file_is_checked() -> void:
 	assert_eq(Records.clean({"players": [], "ladder": 3, "horde": "x", "trials": {}, "feats": null}), Records.blank())
 	var got: Dictionary = Records.clean({
 		"players": {"<b>ACE!": {"matches": 3.0, "wins": "many", "kos": 1e40, "falls": -2, "sds": 1.5, "frames": 60.0,
-				"fighters": {"nobody": {"matches": 1.0}, "ronin": {"matches": 2.0}, "knight": 7}},
+				"fighters": {"nobody": {"matches": 1.0}, "huscarl": {"matches": 2.0}, "knight": 7}},
 			"P1": {"matches": 9.0}, "": {"matches": 9.0}, "VIPER": "no row"},
-		"ladder": {"ronin": {"stocks_lost": 1.0, "frames": 5000.0}, "ghost": {"stocks_lost": 0.0, "frames": 9.0}, "knight": {"stocks_lost": 0.0}},
+		"ladder": {"huscarl": {"stocks_lost": 1.0, "frames": 5000.0}, "ghost": {"stocks_lost": 0.0, "frames": 9.0}, "knight": {"stocks_lost": 0.0}},
 		"horde": {"three": 12.0, "hundred": -5, "nonsense": 4.0},
 		"trials": ["glass", "glass", "nope", 3.0], "feats": ["play_1", "zzz", ["play_10"]], "more": true})
 	assert_eq(got["players"], {"bACE": {"matches": 3, "wins": 0, "kos": Records.TOP, "falls": 0, "sds": 0, "frames": 60,
-			"fighters": {"ronin": {"matches": 2, "wins": 0}}}}, "a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
-	assert_eq(got["ladder"], {"ronin": {"stocks_lost": 1, "frames": 5000}})
+			"fighters": {"huscarl": {"matches": 2, "wins": 0}}}}, "a name is cleaned, a wrong value is 0, an unknown fighter is dropped")
+	assert_eq(got["ladder"], {"huscarl": {"stocks_lost": 1, "frames": 5000}})
 	assert_eq(got["horde"], {"hundred": 0, "three": 12, "endless": 0, "merciless": 0})
 	assert_eq(got["trials"], ["glass"])
 	assert_eq(got["feats"], ["play_1"])
@@ -174,7 +174,7 @@ func test_the_solo_bests() -> void:
 
 func test_the_feats_board() -> void:
 	var feats: Array[Dictionary] = Records.feats()
-	assert_eq(feats.size(), 25)
+	assert_eq(feats.size(), 23)
 	var ids: Array = feats.map(func(f: Dictionary) -> String: return f["id"])
 	for f in feats:
 		assert_eq(ids.count(f["id"]), 1, f["id"])
@@ -183,13 +183,13 @@ func test_the_feats_board() -> void:
 	for id in Ladder.roster():
 		assert_has(ids, "win_" + id, "a feat for every fighter")
 	Records.data["players"]["ACE"] = {"matches": 49, "wins": 9, "kos": 99, "falls": 0, "sds": 0, "frames": 0, "fighters": {}}
-	Records.on_match_over(_match(0, [_seat(0, "ACE", "gladiator", false, 1, 1)]))
-	for id: String in ["play_1", "play_10", "play_50", "win_1", "win_10", "kos_100", "win_gladiator"]:
+	Records.on_match_over(_match(0, [_seat(0, "ACE", "knight", false, 1, 1)]))
+	for id: String in ["play_1", "play_10", "play_50", "win_1", "win_10", "kos_100", "win_knight"]:
 		assert_true(Records.done(id), id)
-	for id: String in ["win_50", "flawless", "win_ronin"]:
+	for id: String in ["win_50", "flawless", "win_huscarl"]:
 		assert_false(Records.done(id), id)
 	var page: RecordsScreen = add_child_autofree(RecordsScreen.new(true))
-	assert_eq(page.lines.size(), 25, "every feat is on the board, done or not: nothing is locked")
+	assert_eq(page.lines.size(), 23, "every feat is on the board, done or not: nothing is locked")
 	assert_eq(page.pages, PackedInt32Array([0, 9, 18]))
 	var lit: int = Records.feats().filter(func(f: Dictionary) -> bool: return Records.done(f["id"])).size()
 	assert_eq(lit, 7, "the done ones are lit")

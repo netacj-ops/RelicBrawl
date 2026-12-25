@@ -296,7 +296,7 @@ func test_a_tie_online_starts_one_decider_for_both() -> void:
 	host.rules.launch = 120
 	guest.rules.launch = 120
 	for g: NetGame in [host, guest]:
-		g._begin(11, 0, 1, PackedInt32Array([0, 1]), _gladiators(2))
+		g._begin(11, 0, 1, PackedInt32Array([0, 1]), _knights(2))
 	var step := func() -> void:
 		LoopbackTransport.step(hub)
 		game._net_tick()
@@ -502,13 +502,13 @@ func test_the_set_ends_with_new_fighters_not_with_a_look() -> void:
 	assert_eq(Array(game.wins), [2, 0, 0, 0])
 	game.picker.back.emit()
 	var other: PackedStringArray = game.picks.slice(0, 2)
-	other[0] = "ronin" if other[0] != "ronin" else "gladiator"
+	other[0] = "huscarl" if other[0] != "huscarl" else "knight"
 	game.chooser.chosen.emit(other)
 	assert_eq([Array(game.wins), game._loser], [[0, 0, 0, 0], 1], "new fighters: a new set, by the same people")
 	game.wins[0] = 1
 	game.picker.back.emit()
 	game.chooser.seats.emit(3)
-	game.chooser.chosen.emit(PackedStringArray([other[0], other[1], "gladiator"]))
+	game.chooser.chosen.emit(PackedStringArray([other[0], other[1], "knight"]))
 	assert_eq([Array(game.wins), game._loser], [[0, 0, 0, 0], -1], "a third player: all new")
 	game._close_menu()
 	game.wins[0] = 1
@@ -554,7 +554,7 @@ func _online(people: int, mine := 0, rules := MatchRules.new()) -> Array:
 		nets.append(NetGame.new(Tuning.from_file(), Moves.from_file(), LoopbackTransport.new(hub, seat), Bot.think.bind(Bot.Mode.FIGHT)))
 		nets[seat].rules = MatchRules.from_dict(rules.to_dict())
 	for g in nets:
-		g._begin(11, 0, 1, PackedInt32Array(range(people)), _gladiators(people))
+		g._begin(11, 0, 1, PackedInt32Array(range(people)), _knights(people))
 	game.net = nets[mine]
 	nets.remove_at(mine)
 	_step([hub, game, nets], 5)
@@ -562,10 +562,10 @@ func _online(people: int, mine := 0, rules := MatchRules.new()) -> Array:
 
 
 ## As a real start names them: a rematch waits for the art of who was not in the last match.
-func _gladiators(people: int) -> PackedStringArray:
+func _knights(people: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	out.resize(people)
-	out.fill("gladiator")
+	out.fill("knight")
 	return out
 
 

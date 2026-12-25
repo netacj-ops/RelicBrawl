@@ -118,7 +118,7 @@ func test_the_rooms_word_drops_a_player_only_if_his_link_is_silent_too() -> void
 
 func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	_open(3, 1)
-	_games[1].fighter = "ronin"
+	_games[1].fighter = "huscarl"
 	_games[2].player_name = "Bo"
 	_run(60)
 	_games[0].stage_id = "temple"
@@ -143,7 +143,7 @@ func test_the_host_dropping_hands_over_to_the_next_seat() -> void:
 	assert_eq(left[1].me, 1)
 	assert_eq([left[0].stage_id, left[1].stage_id], ["temple", "temple"], "the rematch keeps the stage, even with the host gone")
 	for g in left:
-		assert_eq(g.session.sim.fighter_names, PackedStringArray(["ronin", "gladiator"]), "and each one's fighter")
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["huscarl", "knight"]), "and each one's fighter")
 		assert_eq([g.name_of(0), g.name_of(1)], ["P1", "Bo"], "and name (numbers as in this match)")
 	_run(300)
 	_assert_same(left, 5)
@@ -169,12 +169,12 @@ func test_one_on_one_the_host_is_back_in_his_lobby_when_the_friend_leaves() -> v
 	var tuning := Tuning.new()
 	tuning.lives = 3  # as _open() gave the host
 	_games.append(NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 1), Bot.think.bind(Bot.Mode.FIGHT)))
-	_games[1].fighter = "ronin"
+	_games[1].fighter = "huscarl"
 	_run(60)
 	assert_true(host.can_start(), "the friend is back in, with the same code")
 	host.confirm()
 	_run(300)
-	assert_eq(host.session.sim.fighter_names, PackedStringArray(["gladiator", "ronin"]), "a new match, with his new pick")
+	assert_eq(host.session.sim.fighter_names, PackedStringArray(["knight", "huscarl"]), "a new match, with his new pick")
 	_assert_same(_games, 5)
 	host.leave()
 	_run(400)
@@ -460,14 +460,14 @@ func test_a_guest_lists_only_the_players_it_reached() -> void:
 
 func test_the_start_carries_every_seats_fighter() -> void:
 	_open(3)
-	_games[0].fighter = "ronin"
-	_games[2].fighter = "ronin"
+	_games[0].fighter = "huscarl"
+	_games[2].fighter = "huscarl"
 	_run(60)
 	_games[0].confirm()
 	_run(30)
 	for g in _games:
-		assert_eq(g.session.sim.fighter_names, PackedStringArray(["ronin", "gladiator", "ronin"]), "seat %d" % g.net.me)
-		assert_eq(g.session.sim.fighters[0]._t.weight, 90, "the Ronin's own tuning")
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["huscarl", "knight", "huscarl"]), "seat %d" % g.net.me)
+		assert_eq(g.session.sim.fighters[0]._t.weight, 110, "the Jarl's own tuning")
 	_run(400)
 	_assert_same(_games, 10)
 
@@ -494,7 +494,7 @@ func test_the_start_carries_every_seats_colour() -> void:
 
 func test_a_friend_in_a_left_guests_seat_gets_none_of_his_pick_name_or_ready() -> void:
 	_open(2)
-	_games[1].fighter = "ronin"
+	_games[1].fighter = "huscarl"
 	_games[1].player_name = "Old"
 	_run(60)
 	assert_true(_games[0].can_start())
@@ -510,7 +510,7 @@ func test_a_friend_in_a_left_guests_seat_gets_none_of_his_pick_name_or_ready() -
 	_games[0].confirm()
 	_run(30)
 	for g in _games:
-		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "gladiator"]), "seat %d" % g.net.me)
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["knight", "knight"]), "seat %d" % g.net.me)
 		assert_eq(g.name_of(1), "P2", "seat %d" % g.net.me)
 
 
@@ -526,16 +526,16 @@ func test_an_online_session_runs_at_most_two_catch_up_ticks_a_frame_and_puts_god
 	assert_eq(Engine.max_physics_steps_per_frame, before)
 
 
-func test_a_start_with_an_unknown_fighter_is_refused_and_none_means_gladiators() -> void:
+func test_a_start_with_an_unknown_fighter_is_refused_and_none_means_knights() -> void:
 	_open(2)
-	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["ronin", "nobody"]})
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["huscarl", "nobody"]})
 	assert_null(_games[1].session, "refused whole, not guessed")
-	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["ronin"]})
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": ["huscarl"]})
 	assert_null(_games[1].session, "one short")
-	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": "ronin"})
+	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0], "fighters": "huscarl"})
 	assert_null(_games[1].session, "not a list")
 	_games[1]._take_start({"start": 5.0, "delay": 1.0, "match": 9.0, "seats": [0.0, 1.0]})
-	assert_eq(_games[1].session.sim.fighter_names, PackedStringArray(["gladiator", "gladiator"]))
+	assert_eq(_games[1].session.sim.fighter_names, PackedStringArray(["knight", "knight"]))
 
 
 func test_the_start_carries_every_seats_name_cleaned() -> void:
@@ -563,7 +563,7 @@ func test_a_guest_cleans_the_names_in_a_start_and_a_bad_list_means_the_defaults(
 ## to the same checksum.
 func test_the_desync_report_replays_to_the_same_checksum() -> void:
 	_open(2)
-	_games[1].fighter = "ronin"
+	_games[1].fighter = "huscarl"
 	_run(60)
 	_games[0].stage_id = "temple"
 	_games[0].confirm()
@@ -571,7 +571,7 @@ func test_the_desync_report_replays_to_the_same_checksum() -> void:
 	var g: NetGame = _games[1]
 	var report: Dictionary = JSON.parse_string(g.desync_report())
 	var setup: Dictionary = report.match
-	assert_eq([setup.stage, setup.fighters, setup.seats, int(setup.delay)], ["temple", ["gladiator", "ronin"], [0.0, 1.0],
+	assert_eq([setup.stage, setup.fighters, setup.seats, int(setup.delay)], ["temple", ["knight", "huscarl"], [0.0, 1.0],
 		g.session.delay])
 	var at: int = g.session.sums.keys().max()
 	var sim := Sim.new(setup.seats.size(), int(setup.seed), Tuning.new().lives, Tuning.new(), Fixture.moves(),
@@ -622,7 +622,7 @@ func test_every_peer_holds_the_same_start_frames() -> void:
 func test_a_slow_link_between_two_guests_raises_the_delay() -> void:
 	_open(3)
 	_run(60)
-	_games[0]._control(2, {"links": 2.0, "fighter": "gladiator", "has": ["gladiator"], "ping": 250.0})  # guest 3 to guest 2: 250 ms
+	_games[0]._control(2, {"links": 2.0, "fighter": "knight", "has": ["knight"], "ping": 250.0})  # guest 3 to guest 2: 250 ms
 	_games[0].confirm()
 	_run(30)
 	for g in _games:
@@ -777,7 +777,7 @@ func test_a_dropped_player_rejoins_the_room_for_the_rematch() -> void:
 	var tuning := Tuning.new()
 	tuning.lives = 1  # as _open() gave the others
 	var back := NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT))
-	back.fighter = "ronin"
+	back.fighter = "huscarl"
 	_games[2] = back
 	_run(60)
 	assert_eq(back.over, "", "he waits for the host, not told it started without him")
@@ -788,7 +788,7 @@ func test_a_dropped_player_rejoins_the_room_for_the_rematch() -> void:
 	for g in _games:
 		assert_not_null(g.session, "seat %d plays" % g.net.me)
 		assert_eq(g.session.sim.fighters.size(), 3, "seat %d: three again" % g.net.me)
-		assert_eq(g.session.sim.fighter_names[2], "ronin", "seat %d: his new pick" % g.net.me)
+		assert_eq(g.session.sim.fighter_names[2], "huscarl", "seat %d: his new pick" % g.net.me)
 		assert_false(g.is_bot(2), "seat %d: a person again" % g.net.me)
 	_run(300)
 	_assert_same(_games, 5)
@@ -877,15 +877,15 @@ func test_a_seat_left_forgets_its_ping() -> void:
 ## and the match waits until every player has read all of them.
 func test_the_start_waits_until_everyone_has_read_the_picked_fighters() -> void:
 	_open(3)
-	_games[1].fighter = "ronin"
-	_games[2].fighter = "knight"
+	_games[1].fighter = "huscarl"
+	_games[2].fighter = "shinobi"
 	for g in _games:
 		g.has = PackedStringArray([g.fighter])
 	_run(90)
 	for g in _games:
 		var told := Array(g.room_picks)
 		told.sort()
-		assert_eq(told, ["gladiator", "knight", "ronin"], "seat %d is told who is picked" % g.net.me)
+		assert_eq(told, ["huscarl", "knight", "shinobi"], "seat %d is told who is picked" % g.net.me)
 	assert_false(_games[0].can_start(), "nobody has read the others' fighters")
 	_games[0].has = _games[0].room_picks
 	_games[1].has = _games[1].room_picks
@@ -897,7 +897,7 @@ func test_the_start_waits_until_everyone_has_read_the_picked_fighters() -> void:
 	_games[0].confirm()
 	_run(30)
 	for g in _games:
-		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "ronin", "knight"]), "seat %d" % g.net.me)
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["knight", "huscarl", "shinobi"]), "seat %d" % g.net.me)
 
 
 func test_who_leaves_after_the_win_and_rejoins_is_waited_for_with_his_new_pick() -> void:
@@ -918,7 +918,7 @@ func test_who_leaves_after_the_win_and_rejoins_is_waited_for_with_his_new_pick()
 	var tuning := Tuning.new()
 	tuning.lives = 1
 	var back := NetGame.new(tuning, Fixture.moves(), LoopbackTransport.new(_hub, 2), Bot.think.bind(Bot.Mode.FIGHT))
-	back.fighter = "chief"  # any fighter in Sim.fighter_list() but the Gladiator
+	back.fighter = "chief"  # any fighter in Sim.fighter_list() but the Knight
 	back.loading = true
 	_games[2] = back
 	_run(60)
@@ -1129,22 +1129,22 @@ func test_guest_and_host_change_fighters_for_the_rematch() -> void:
 	_games[1].choose(true)
 	_run(10)
 	assert_eq(_games[0].choice_line(), "P2 is choosing a fighter\n")
-	_games[1].fighter = "ronin"
+	_games[1].fighter = "huscarl"
 	_games[1].alt = 2
 	_games[1].choose(false)
 	_run(10)
-	assert_eq(_games[0].choice_line(), "P2: Ronin next\n")
-	assert_eq(_games[1].choice_line(), "You: Ronin next\n")
+	assert_eq(_games[0].choice_line(), "P2: Jarl next\n")
+	assert_eq(_games[1].choice_line(), "You: Jarl next\n")
 	for g in _games:
 		g.confirm()
 	_run(400)
-	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "the guest's")
+	assert_eq(_fighters(), [["knight", "huscarl"], ["knight", "huscarl"]], "the guest's")
 	assert_eq(Array(_games[0].session.sim.rules.alts), [-1, 2], "and his colour")
 	_assert_same(_games, 5)
 	_decided(2)
 	_games[0].choose(true)
 	_games[1].choose(true)
-	_games[0].fighter = "knight"
+	_games[0].fighter = "shinobi"
 	_games[1].fighter = "chief"
 	_games[0].choose(false)
 	_games[1].choose(false)
@@ -1152,7 +1152,7 @@ func test_guest_and_host_change_fighters_for_the_rematch() -> void:
 	for g: NetGame in [_games[1], _games[0]]:  # a guest may ask too
 		g.confirm()
 	_run(400)
-	assert_eq(_fighters(), [["knight", "chief"], ["knight", "chief"]], "both")
+	assert_eq(_fighters(), [["shinobi", "chief"], ["shinobi", "chief"]], "both")
 	_assert_same(_games, 5)
 
 
@@ -1166,8 +1166,8 @@ func test_the_rematch_waits_for_who_is_choosing_but_not_for_ever() -> void:
 	assert_eq(_games[0].session, old, "it waits")
 	assert_string_contains(_games[0].choice_line(), "P2 is choosing a fighter\nThe match starts in ")
 	assert_between(_games[1].hurry(), 1, 20, "he is told how long he has")
-	_games[1].fighter = "ronin"
-	_games[1].has = PackedStringArray(["gladiator"])
+	_games[1].fighter = "huscarl"
+	_games[1].has = PackedStringArray(["knight"])
 	_games[1].choose(false)
 	_run(40)
 	assert_eq([_games[0].hurry(), _games[1].hurry()], [-1, -1])
@@ -1175,7 +1175,7 @@ func test_the_rematch_waits_for_who_is_choosing_but_not_for_ever() -> void:
 	assert_eq(_games[0].session, old, "until everyone has read the new fighter")
 	_games[1].has = Sim.fighter_list()
 	_run(60)
-	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "then it starts by itself")
+	assert_eq(_fighters(), [["knight", "huscarl"], ["knight", "huscarl"]], "then it starts by itself")
 	_decided(2)
 	old = _games[0].session
 	_games[0].choose(true)  # the host himself must not hold it either
@@ -1187,13 +1187,13 @@ func test_the_rematch_waits_for_who_is_choosing_but_not_for_ever() -> void:
 	_games[0]._open_until = 1  # both waits are long over
 	_games[0]._until = 1
 	_run(30)
-	assert_eq(_fighters(), [["gladiator", "gladiator"], ["gladiator", "gladiator"]], "too long: the last fighters")
+	assert_eq(_fighters(), [["knight", "knight"], ["knight", "knight"]], "too long: the last fighters")
 	assert_false(_games[0].choosing or _games[1].choosing)
 
 
 func test_someone_leaving_while_he_chooses_holds_nobody_up() -> void:
 	_decided(3)
-	_games[2].fighter = "ronin"
+	_games[2].fighter = "huscarl"
 	_games[2].choose(true)
 	_games[2].choose(false)
 	_games[0].choose(true)
@@ -1207,7 +1207,7 @@ func test_someone_leaving_while_he_chooses_holds_nobody_up() -> void:
 	for g in _games:
 		g.confirm()
 	_run(400)
-	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]])
+	assert_eq(_fighters(), [["knight", "huscarl"], ["knight", "huscarl"]])
 	_assert_same(_games, 5)
 	_decided(3)
 	_games[2].choose(true)
@@ -1226,21 +1226,21 @@ func test_what_a_player_says_after_a_match_is_checked() -> void:
 	host._control(2, {"links": 2.0, "fighter": "nobody", "choosing": "yes", "hurry": 1e30, "seat": 1.0})
 	assert_eq(host.choice_line(), "\n", "no such fighter, no such word: nothing changes, for him or another seat")
 	assert_eq(_games[1].hurry(), 0)
-	_games[1]._control(2, {"links": 2.0, "fighter": "ronin", "hurry": 9.0})
+	_games[1]._control(2, {"links": 2.0, "fighter": "huscarl", "hurry": 9.0})
 	assert_eq(_games[1].hurry(), 0, "only who is in charge sets the countdown")
 	_games[1]._control(0, {"links": 2.0, "hurry": 1e30})
 	assert_between(_games[1].hurry(), -1, 20)
 	host.rules.sudden = true  # a decider: the last match's fighters, whatever was taken since
 	host.rules.seats = PackedInt32Array([0, 2])
-	host.fighter = "knight"
-	_games[2].fighter = "ronin"
+	host.fighter = "shinobi"
+	_games[2].fighter = "huscarl"
 	_run(40)
 	host._start(PackedInt32Array([1, 2]))
 	_run(20)
-	assert_eq(_fighters()[1], ["gladiator", "gladiator", "gladiator"])
+	assert_eq(_fighters()[1], ["knight", "knight", "knight"])
 	assert_true(host.session.sim.rules.sudden)
 	host._control(2, {"links": 2.0, "fighter": "chief"})
-	assert_eq(host._picks[2], "ronin", "nothing is taken while a match runs")
+	assert_eq(host._picks[2], "huscarl", "nothing is taken while a match runs")
 
 
 ## The owner: after the first Again the others have 15 seconds to open the fighter select, and who opened it has 20 to choose.
@@ -1266,10 +1266,10 @@ func test_a_quick_again_leaves_the_others_time_to_change() -> void:
 	_run(10)
 	assert_eq(host._until, given, "given once only")
 	assert_eq(host.session, old)
-	_games[1].fighter = "ronin"
+	_games[1].fighter = "huscarl"
 	_games[1].choose(false)
 	_run(60)
-	assert_eq(_fighters(), [["gladiator", "ronin"], ["gladiator", "ronin"]], "he has chosen: it starts at once")
+	assert_eq(_fighters(), [["knight", "huscarl"], ["knight", "huscarl"]], "he has chosen: it starts at once")
 	_decided(2)
 	host = _games[0]
 	old = host.session

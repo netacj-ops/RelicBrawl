@@ -345,7 +345,7 @@ var names := PackedStringArray():
 	set(v):
 		names = v
 		for who: String in v:
-			_read_slashes(who if who != "" else "gladiator")
+			_read_slashes(who if who != "" else "knight")
 		sound.names = v  # who each player is, set by main.gd: the Gladiator's bronze, the Ronin's steel
 var _frame := -1  # the sim frame being stepped: it picks each sound's take
 var plays := 0  # sounds started, for the tests
@@ -395,9 +395,9 @@ func _gear(i: int, db: float, at: Vector2) -> void:
 		_play(_own(i, "gear"), db, i, at)
 
 
-## The fighter's kind for his sounds: the Gladiator until main.gd names them (WARRIOR there).
+## The fighter's kind for his sounds: the Knight until main.gd names them (WARRIOR there).
 func _kind(i: int) -> String:
-	return names[i] if i >= 0 and i < names.size() and names[i] != "" else "gladiator"
+	return names[i] if i >= 0 and i < names.size() and names[i] != "" else "knight"
 
 
 ## fx.json's sheets: each is `frames` cells of `cell` art px in a row, `anchor` (art px in the cell) goes on the

@@ -132,7 +132,7 @@ var _place := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # where each seat's 
 var _ribbon := MenuFx.Ribbon.new(BANNER, "READY TO FIGHT")
 var _swapped := PackedInt32Array([-99, -99, -99, -99, -99, -99, -99, -99])  # when each seat got another man
 var _seen: Array[String] = ["", "", "", "", "", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
-var _sat: Array[String] = ["gladiator", "gladiator", "gladiator", "gladiator", "gladiator", "gladiator", "gladiator", "gladiator"]  # the last man in each seat, over the ? too
+var _sat: Array[String] = ["knight", "knight", "knight", "knight", "knight", "knight", "knight", "knight"]  # the last man in each seat, over the ? too
 var _faces := Control.new()  # the roster, in the light
 var _warm := PackedFloat32Array()  # how near a hand's light is to each face, 0 to 1
 var _hue: Array[Color] = []  # and its colour
@@ -1356,7 +1356,7 @@ func _draw_near() -> void:
 			var mouth: Vector2 = _previews[p].position + Seated.mouth(_previews[p].warrior, picked[p], -_side(p)) * k
 			for q in 3:  # his breath in the cold: small and clear, then wide and thin, off with the wind
 				var on: float = clampf(u * 1.3 - q * 0.12, 0.0, 1.0)
-				MenuFx.glow(_scene.near, mouth + Vector2(6.0 * on * (q - 1) + (10.0 + 40.0 * _scene._blow) * on * on, 5.0 - 20.0 * on) * k, Vector2(12, 9).lerp(Vector2(40, 28), on) * k, Color(0.72, 0.84, 0.95), 0.34 * sin(PI * sqrt(on)) * _scene.here[p])
+				MenuFx.glow(_scene.near, mouth + Vector2(4.0 + (34.0 + 5.0 * q + 26.0 * _scene._blow) * on, 5.0 - 17.0 * on) * k, Vector2(12, 9).lerp(Vector2(40, 28), on) * k, Color(0.72, 0.84, 0.95), 0.42 * sin(PI * pow(on, 0.8)) * _scene.here[p])
 		if age < 8 and not Transition.reduced:
 			for q in 6:  # a few sparks as another man sits down
 				var fly := Vector2(((q * 37) % 70 - 35) * k - _side(p) * 14.0, -20.0 - (q * 29) % 90 * k) + Vector2(_side(p) * 2.0, -2.2) * age

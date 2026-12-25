@@ -42,7 +42,7 @@ var _sticks := {}
 
 
 ## `who`: two fighters' names, the last match's.
-func _init(from: MatchRules, default_lives := 3, who := PackedStringArray(["gladiator", "huscarl"])) -> void:
+func _init(from: MatchRules, default_lives := 3, who := PackedStringArray(["knight", "huscarl"])) -> void:
 	super(true, who[1], 860.0, [760.0])  # the widest cloak behind him (98 px) stays in the picture
 	_other = _place(who[0], 650.0, false)
 	rules = _plain(MatchRules.from_dict(from.to_dict()))

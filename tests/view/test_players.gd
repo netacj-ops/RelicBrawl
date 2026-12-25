@@ -55,7 +55,7 @@ func _fresh() -> void:
 	InputReader.keys_used.fill(-InputReader.KEYS_FRESH - 1)
 
 
-func _select(picks: Array = ["gladiator", "gladiator", "gladiator", "gladiator"]) -> FighterSelect:
+func _select(picks: Array = ["knight", "knight", "knight", "knight"]) -> FighterSelect:
 	screen = FighterSelect.new(PackedStringArray(picks), func() -> Array[bool]: return cpu)
 	add_child_autofree(screen)
 	screen.set_physics_process(false)  # the test feeds the inputs
@@ -86,7 +86,7 @@ func test_a_dropped_chip_takes_the_first_free_colour_and_steps_past_one_held() -
 	assert_eq(FighterSelect.alts[1], 1, "the second on the same fighter: the first one free")
 	_tap(1, InputFrame.pack(0, RIGHT, 0))
 	assert_eq(FighterSelect.alts[1], 2, "right: the next")
-	assert_eq(screen._ids[screen.cursor[1]], "gladiator", "and his chip stays down")
+	assert_eq(screen._ids[screen.cursor[1]], "knight", "and his chip stays down")
 	_tap(0, InputFrame.pack(0, RIGHT, 0))
 	assert_eq(FighterSelect.alts[0], 1)
 	_tap(0, InputFrame.pack(0, RIGHT, 0))
@@ -98,7 +98,7 @@ func test_a_dropped_chip_takes_the_first_free_colour_and_steps_past_one_held() -
 
 
 func test_another_fighter_holds_no_colour_against_him_and_a_lifted_chip_keeps_its_own() -> void:
-	_select(["gladiator", "ronin", "gladiator", "gladiator"])
+	_select(["knight", "huscarl", "knight", "knight"])
 	_tap(0, ATTACK)
 	_tap(1, ATTACK)
 	assert_eq(Array(FighterSelect.alts).slice(0, 2), [0, 0], "two fighters: both as drawn")
@@ -113,7 +113,7 @@ func test_the_computer_players_and_random_get_a_free_colour_too() -> void:
 	cpu = [false, true, true]
 	_select()
 	for p in [1, 2]:
-		screen.cursor[p] = screen._ids.find("gladiator")
+		screen.cursor[p] = screen._ids.find("knight")
 	_tap(0, ATTACK)
 	screen._show()
 	var got: Array = Array(FighterSelect.alts).slice(0, 3)
@@ -127,7 +127,7 @@ func test_the_computer_players_and_random_get_a_free_colour_too() -> void:
 	assert_eq(got.size(), 3)
 	assert_true(got[0] != got[1] and got[1] != got[2], "the CPU that had it moved to a free one: %s" % [got])
 	cpu = [false, false]
-	_select(["gladiator", "random", "gladiator", "gladiator"])
+	_select(["knight", "random", "knight", "knight"])
 	FighterSelect.alts.fill(-1)
 	_tap(0, ATTACK)
 	_tap(1, ATTACK)
@@ -135,7 +135,7 @@ func test_the_computer_players_and_random_get_a_free_colour_too() -> void:
 	watch_signals(screen)
 	screen.confirm()
 	var chose: PackedStringArray = get_signal_parameters(screen, "chosen")[0]
-	assert_eq(FighterSelect.alts[1], 1 if chose[1] == "gladiator" else 0, "dealt on the confirm, clear of player 1's")
+	assert_eq(FighterSelect.alts[1], 1 if chose[1] == "knight" else 0, "dealt on the confirm, clear of player 1's")
 	assert_eq(Array(FighterSelect.alts).slice(2), [-1, -1], "an empty seat has none")
 
 
@@ -144,9 +144,8 @@ func test_his_figure_on_the_select_wears_it() -> void:
 	_tap(0, ATTACK)
 	_tap(0, InputFrame.pack(0, RIGHT, 0))
 	var m := screen._previews[0].body.material as ShaderMaterial
-	assert_gt(m.get_shader_parameter("alt_cloth"), 0.0, "the Gladiator's shield is swapped")
-	var c := Color("d62b26")
-	assert_eq((m.get_shader_parameter("alt_to") as PackedVector3Array)[0], Vector3(c.r, c.g, c.b), "to oxblood, the second colour")
+	assert_gt(m.get_shader_parameter("alt_cloth"), 0.0, "the Knight's cloth is swapped")
+	assert_eq((m.get_shader_parameter("alt_to") as PackedVector3Array)[0], Main.alt_look("knight", 1).to[0], "to the second colour")
 	_tap(0, InputFrame.pack(0, LEFT, 0))
 	assert_eq(m.get_shader_parameter("alt_cloth"), 0.0, "back to the first: as drawn")
 
@@ -258,10 +257,10 @@ func test_the_colours_are_kept_in_the_last_file_and_an_old_file_still_loads() ->
 	assert_eq(StageSelect.random_out, PackedStringArray(["fjord"]), "and the stages Random leaves out")
 	StageSelect.random_out = PackedStringArray()
 	assert_eq(FighterSelect.alts, PackedInt32Array([5, 4, 0, -1]))
-	_write(Main.last_path, {"picks": ["ronin", "ronin", "gladiator", "gladiator"], "lives": 2, "stage": "fjord"})
+	_write(Main.last_path, {"picks": ["huscarl", "huscarl", "knight", "knight"], "lives": 2, "stage": "fjord"})
 	game._load_last()
 	assert_eq(FighterSelect.alts, PackedInt32Array([-1, -1, -1, -1]), "a file from before the colours: dealt out")
-	assert_eq([game.picks[0], game.lives_arg, game.stage_id], ["ronin", 2, "fjord"], "and the rest of it is read")
+	assert_eq([game.picks[0], game.lives_arg, game.stage_id], ["huscarl", 2, "fjord"], "and the rest of it is read")
 	for bad: Variant in [[0, 1, 2], [0, 1, 2, 6], [0, 1, 2, 0.5], "0123", [0, 1, 2, "3"]]:
 		_write(Main.last_path, {"alts": bad})
 		game._load_last()
@@ -629,14 +628,13 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	assert_eq([least.call("weight"), most.call("run_speed")], ["shinobi", "shinobi"])
 	for id: String in body:
 		assert_true(id in ["shinobi", "monk"] or body[id].weight > body.monk.weight, id)
-		assert_true(id in ["shinobi", "ronin"] or body[id].run_speed < body.ronin.run_speed, id)
 	assert_eq([most.call("weight"), most.call("fall_max"), least.call("run_speed")], ["knight", "knight", "celtic_champion"])
 	assert_eq(least.call("walk_speed"), "huscarl")
 	for id: String in body:
 		assert_true(id in ["knight", "huscarl"] or ((id == "jaguar" or body[id].weight < body.huscarl.weight) and (id == "celtic_champion" or body[id].run_speed > body.huscarl.run_speed)), id)
 	assert_lt(body.knight.run_speed, body.huscarl.run_speed)
 	assert_gt(body.jaguar.weight, body.huscarl.weight)
-	assert_gt(body.huscarl.fall_max, body.gladiator.fall_max)
+	assert_gt(body.huscarl.fall_max, body.shinobi.fall_max)
 	var wide := {}
 	for id in StageView.IDS:
 		var s := Stage.new(id)
@@ -654,12 +652,6 @@ func test_the_tips_that_compare_are_still_true() -> void:
 	assert_eq([tops.call("citadel"), tops.call("cloudstep"), tops.call("oldstones")], [[43, 80], [44, 44, 88], [45, 45]], "low: up to 46, a full hop; high: 78 and more, two jumps")
 	var moves := func(file: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://content/moves/%s.json" % file))
 	var top := func(move: Dictionary) -> int: return int((move.hitboxes as Array).map(func(h: Dictionary) -> int: return int(h.damage)).max())
-	var sword: Dictionary = moves.call("short_sword")
-	assert_eq([top.call(sword.moves.fsmash), top.call(sword.moves.dair), int(sword.grab.throws.b.damage)], [150, 120, 110])
-	for aerial: String in ["nair", "fair", "bair", "uair"]:
-		assert_lt(top.call(sword.moves[aerial]), 120, aerial)
-	for way: String in ["f", "u", "d"]:
-		assert_lt(int(sword.grab.throws[way].damage), 110)
 	var long: Dictionary = moves.call("longsword")
 	for move: String in long.moves:
 		assert_true(move == "fsmash" or top.call(long.moves[move]) < 185, move)
@@ -671,17 +663,17 @@ func test_the_tips_that_compare_are_still_true() -> void:
 
 func test_the_versus_screen_tips_about_this_match_six_times_in_ten() -> void:
 	var t: Dictionary = VersusScreen.tips()
-	var own: Array = t.fighters.ronin + t.fighters.knight + t.stages.fjord
+	var own: Array = t.fighters.huscarl + t.fighters.knight + t.stages.fjord
 	var mine := 0
 	seed(7)
 	for n in 1000:
-		var tip: String = VersusScreen.tip_for(["ronin", "knight", "ronin"], "fjord")
+		var tip: String = VersusScreen.tip_for(["huscarl", "knight", "huscarl"], "fjord")
 		assert_true(tip in own or tip in t.general, tip)
 		mine += int(tip in own)
 	assert_between(mine, 540, 660, "about %d in 10" % VersusScreen.OWN_TIPS)
 	assert_true(VersusScreen.tip_for(["nobody"], "nowhere") in t.general, "nothing of its own: a general one")
 	var v: VersusScreen = add_child_autofree(VersusScreen.new("fjord", [
-		{"fighter": "ronin", "colour": Color.RED, "cpu": false, "words": "P1"}, {"fighter": "knight", "colour": Color.BLUE, "cpu": true, "words": "LV 9"}] as Array[Dictionary]))
+		{"fighter": "huscarl", "colour": Color.RED, "cpu": false, "words": "P1"}, {"fighter": "knight", "colour": Color.BLUE, "cpu": true, "words": "LV 9"}] as Array[Dictionary]))
 	assert_true((own + t.general).any(func(tip: String) -> bool: return tip.to_upper() == v._tip), "shown in capitals: " + v._tip)
 
 

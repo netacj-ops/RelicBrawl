@@ -325,6 +325,7 @@ func test_an_online_match_with_him_stays_in_sync() -> void:
 	var games: Array[NetGame] = []
 	for seat in 2:
 		games.append(NetGame.new(Tuning.new(), Fixture.moves(), LoopbackTransport.new(hub, seat), Bot.think.bind(Bot.Mode.FIGHT)))
+	games[0].fighter = "huscarl"
 	games[1].fighter = "knight"
 	for t in 700:
 		if t == 60:
@@ -335,7 +336,7 @@ func test_an_online_match_with_him_stays_in_sync() -> void:
 	var same := 0
 	for g in games:
 		assert_eq(g.over, "")
-		assert_eq(g.session.sim.fighter_names, PackedStringArray(["gladiator", "knight"]))
+		assert_eq(g.session.sim.fighter_names, PackedStringArray(["huscarl", "knight"]))
 		assert_eq(g.session.sim.fighters[1]._t.weight, 130, "his own tuning")
 		for f: int in g.session.sums:
 			if games[0].session.sums.has(f):

@@ -8,7 +8,8 @@ extends RefCounted
 const SETTLE := 7  # ticks from a new man's coming until he sits still
 ## Each one's mouth: px right of the middle and down from the top of his picture, then of the picked one
 const MOUTH := {"celtic_champion": [-1, 41, -1, 41], "chief": [0, 52, 0, 42], "huscarl": [0, 29, 0, 34], "jaguar": [0, 38, 0, 39], "knight": [0, 36, 0, 55],
-		"medjay": [0, 29, 0, 29], "monk": [2, 49, 2, 48], "shinobi": [-2, 31, -2, 33]}
+		"medjay": [0, 29, 0, 29], "monk": [2, 49, 2, 48], "shinobi": [2, 31, 2, 48]}
+const FOOT := {"shinobi": 11}  # rows of a picture under his feet: his ball and chain lie nearer to us
 const EVERY := 210  # ticks from breath to breath
 const OUT := 95  # and one hangs in the air so long
 ## The night is painted in already: little is taken away
@@ -25,7 +26,7 @@ static func play(f: FramePlayer, since: int, age := SETTLE) -> bool:
 	var size := Vector2(picture.get_size())
 	f.body.texture = picture
 	f.body.region_rect = Rect2(Vector2.ZERO, size)
-	f.body.offset = Vector2(-roundf(size.x / 2.0), -size.y)
+	f.body.offset = Vector2(-roundf(size.x / 2.0), FOOT.get(f.warrior, 0) - size.y)
 	f.body.scale = Vector2(0.5, 0.5)  # the select shows him at twice the game's size
 	if f.body.material is ShaderMaterial:
 		(f.body.material as ShaderMaterial).set_shader_parameter("ground", -f.body.offset)
@@ -38,7 +39,7 @@ static func play(f: FramePlayer, since: int, age := SETTLE) -> bool:
 ## Where his mouth is from his foot, in px of the select at full size, for a man who looks `way` (1 as drawn, -1 mirrored).
 static func mouth(warrior: String, picked: bool, way: float) -> Vector2:
 	var m: Array = MOUTH[warrior].slice(2 if picked else 0)
-	return Vector2(m[0] * way, m[1] - (pictures[warrior + "_pick"] if picked and pictures.has(warrior + "_pick") else pictures[warrior]).get_height())
+	return Vector2(m[0] * way, m[1] - (pictures[warrior + "_pick"] if picked and pictures.has(warrior + "_pick") else pictures[warrior]).get_height() + FOOT.get(warrior, 0))
 
 
 ## Seat p's breath at tick t, 0 to 1 from the mouth until it is gone; under 0 between two.

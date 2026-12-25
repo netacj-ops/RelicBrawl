@@ -132,7 +132,7 @@ func test_a_pad_seated_beside_a_keyboard_nobody_is_at() -> void:
 	for b: JoyButton in [CIRCLE, JOY_BUTTON_START]:
 		_forget()
 		InputReader.keys_used[0] = Engine.get_process_frames()
-		game.picks[1] = "gladiator"  # the Ronin is at his right; the last round's CPU may stand beside one who cannot be picked yet
+		game.picks[1] = "knight"  # the Jarl is at his right; the last round's CPU may stand beside one who cannot be picked yet
 		game._open_menu()
 		await _press(JOY_BUTTON_LEFT_SHOULDER)  # the first only gives the menu's first line the focus (Menu.refocus)
 		await _press(JOY_BUTTON_LEFT_SHOULDER)
@@ -140,7 +140,7 @@ func test_a_pad_seated_beside_a_keyboard_nobody_is_at() -> void:
 		await _to_select()
 		await _press(JOY_BUTTON_DPAD_RIGHT)
 		var his: String = game.chooser._ids[game.chooser.cursor[1]]
-		assert_eq(his, "ronin")
+		assert_eq(his, "huscarl")
 		await _to_fight(b)
 		assert_eq(InputReader.seats, [PAD, -1, -1, -1] as Array[int], "the pad has the idle seat")
 		assert_eq(game.picks[0], his, "with the fighter he picked")

@@ -6,8 +6,6 @@
 	{"id": "win_10", "words": "Win 10 matches", "record": "wins", "number": 10},
 	{"id": "win_50", "words": "Win 50 matches", "record": "wins", "number": 50},
 	{"id": "kos_100", "words": "Score 100 KOs", "record": "kos", "number": 100},
-	{"id": "win_gladiator", "words": "Win with the Gladiator", "record": "fighter:gladiator", "number": 1},
-	{"id": "win_ronin", "words": "Win with the Ronin", "record": "fighter:ronin", "number": 1},
 	{"id": "win_knight", "words": "Win with the Knight", "record": "fighter:knight", "number": 1},
 	{"id": "win_chief", "words": "Win with the Warchief", "record": "fighter:chief", "number": 1},
 	{"id": "win_huscarl", "words": "Win with the Jarl", "record": "fighter:huscarl", "number": 1},

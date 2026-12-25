@@ -49,7 +49,7 @@ var lives: int:  ## the room's stocks (rules.lives): 0 = the tuning's
 var time_frames: int:  ## the room's time limit as Sim.time_frames counts it, the countdown in it (rules.time has none): 0 = no clock
 	get: return rules.time + Sim.START_COUNT - Sim.GO_FRAMES if rules.time > 0 else 0
 	set(v): rules.time = clampi(v - Sim.START_COUNT + Sim.GO_FRAMES, 0, TIME_MAX)
-var fighter := "gladiator"  ## this player's pick (content/fighters): guests tell the host, whose start message carries every seat's
+var fighter := "knight"  ## this player's pick (content/fighters): guests tell the host, whose start message carries every seat's
 var fighters := PackedStringArray()  # the last start's, one per seat in _seats: a rematch keeps them
 var player_name := ""  ## this player's name (view/player_names.gd), "" = "P1"...; carried like his fighter
 var names := PackedStringArray()  # the last start's, one per seat, each cleaned ("" = the default)
@@ -691,7 +691,7 @@ func _start(others: PackedInt32Array) -> void:
 	for seat: int in seats:
 		var last: int = _seats.find(seat)
 		var again: bool = last >= 0 and last < fighters.size() and not _gone.has(seat)  # a rejoined seat: his new pick
-		picks.append(fighters[last] if rules.sudden and last < fighters.size() else (fighter if seat == net.me else _picks.get(seat, fighters[last] if again else "gladiator")))
+		picks.append(fighters[last] if rules.sudden and last < fighters.size() else (fighter if seat == net.me else _picks.get(seat, fighters[last] if again else "knight")))
 		called.append(PlayerNames.clean(player_name) if seat == net.me else _names.get(seat, names[last] if again and last < names.size() else ""))
 		var wore: int = rules.alts[last] if again and last < rules.alts.size() else -1
 		worn.append(wore if rules.sudden else (alt if seat == net.me else _alts.get(seat, wore)))
@@ -901,9 +901,9 @@ func _take_start(msg: Dictionary) -> void:
 			return
 	if seats.size() < 2 or not net.me in seats:
 		return
-	var picks := PackedStringArray()  # every seat's fighter; none at all (an older host) = all Gladiators
+	var picks := PackedStringArray()  # every seat's fighter; none at all (an older host) = all Knights
 	var known: PackedStringArray = Sim.fighter_list()
-	var listed: Variant = msg.get("fighters", Array(seats).map(func(_s: int) -> String: return "gladiator"))
+	var listed: Variant = msg.get("fighters", Array(seats).map(func(_s: int) -> String: return "knight"))
 	if not listed is Array:
 		return
 	for pick: Variant in listed:

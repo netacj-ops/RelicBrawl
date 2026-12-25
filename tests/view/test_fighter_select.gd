@@ -32,7 +32,7 @@ func before_each() -> void:
 	PlayerNames.list = PackedStringArray(["", "", "", ""])
 	PlayerNames.names = PlayerNames.PRESETS.slice(1)
 	cpu = [false, false, true]
-	screen = FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "gladiator", "gladiator"]), func() -> Array[bool]: return cpu)
+	screen = FighterSelect.new(PackedStringArray(["knight", "knight", "knight", "knight"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(screen)
 	screen.set_physics_process(false)  # the test feeds the inputs, not the real devices (after add_child, which turns it on)
 
@@ -44,25 +44,25 @@ func _tap(p: int, input: int) -> void:
 
 func test_each_player_moves_his_own_cursor_and_picks() -> void:
 	_tap(1, InputFrame.pack(0, 127, 0))
-	assert_eq(screen._ids[screen.cursor[1]], "ronin", "player 2 on the Ronin")
-	assert_eq(screen._ids[screen.cursor[0]], "gladiator", "player 1 did not move")
+	assert_eq(screen._ids[screen.cursor[1]], "huscarl", "player 2 on the Jarl")
+	assert_eq(screen._ids[screen.cursor[0]], "knight", "player 1 did not move")
 	screen.feed(1, InputFrame.pack(0, 127, 0))
 	screen.feed(1, InputFrame.pack(0, 120, 0))
-	assert_eq(screen._at[1], 2, "a held stick moves once")
+	assert_eq(screen._at[1], 4, "a held stick moves once")
 	_tap(1, InputFrame.pack(0, -127, 0))
-	assert_eq(screen._ids[screen.cursor[1]], "ronin", "back on the Ronin")
+	assert_eq(screen._ids[screen.cursor[1]], "huscarl", "back on the Jarl")
 	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "the CPU shows the fighter he plays")
 	assert_true(screen.picked[2], "and needs nobody")
 	_tap(0, ATTACK)
 	assert_false(screen.all_ready(), "player 2 has not picked")
 	_tap(1, ATTACK)
 	_tap(1, InputFrame.pack(0, 127, 0))
-	assert_eq(screen._ids[screen.cursor[1]], "ronin", "a picked cursor stays")
+	assert_eq(screen._ids[screen.cursor[1]], "huscarl", "a picked cursor stays")
 	watch_signals(screen)
 	_tap(0, ATTACK)
 	assert_signal_emitted(screen, "chosen")
 	var picks: PackedStringArray = get_signal_parameters(screen, "chosen")[0]
-	assert_eq(picks.slice(0, 2), PackedStringArray(["gladiator", "ronin"]))
+	assert_eq(picks.slice(0, 2), PackedStringArray(["knight", "huscarl"]))
 	assert_true(picks[2] in Sim.fighter_list(), "Random became a real fighter")
 	assert_eq(picks.size(), 3)
 
@@ -89,7 +89,7 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 	_tap(1, ATTACK)  # his chip is down: up and down name him now
 	_tap(1, InputFrame.pack(0, 0, 127))
 	assert_eq(PlayerNames.list[1], PlayerNames.PRESETS[1], "down: the next name")
-	assert_eq(screen._ids[screen.cursor[1]], "gladiator", "the fighter did not change")
+	assert_eq(screen._ids[screen.cursor[1]], "knight", "the fighter did not change")
 	_tap(1, InputFrame.pack(0, 0, -127))
 	assert_eq(PlayerNames.shown(1), "P2", "up: back to P2")
 	screen.edit_name(0)
@@ -104,8 +104,8 @@ func test_up_and_down_step_through_names_and_a_click_types_one() -> void:
 func test_the_roster_puts_random_last_and_a_click_on_the_banner_goes_on() -> void:
 	var last: int = screen._ids.size() - 1
 	assert_eq(screen._tile(last), screen._slot(FighterSelect.RANDOM_SLOT), "Random in its own slot")
-	assert_eq(screen._tile(screen._ids.find("gladiator")), screen._slot(0), "the Gladiator in the first")
-	assert_eq(screen._id_at(screen._slot_at(screen._tile(screen._ids.find("ronin")).get_center())), screen._ids.find("ronin"), "a click finds the Ronin's tile")
+	assert_eq(screen._tile(screen._ids.find("knight")), screen._slot(2), "the Knight in the third")
+	assert_eq(screen._id_at(screen._slot_at(screen._tile(screen._ids.find("huscarl")).get_center())), screen._ids.find("huscarl"), "a click finds the Jarl's tile")
 	_tap(0, ATTACK)
 	_tap(1, ATTACK)
 	assert_true(screen.all_ready())
@@ -177,7 +177,7 @@ func test_a_picked_player_edits_the_cpu_with_shield_and_the_stick() -> void:
 	assert_ne(screen._ids[screen.cursor[2]], FighterSelect.RANDOM, "never Random")
 	_tap(0, InputFrame.pack(0, 0, -127))
 	assert_eq(FighterSelect.levels[2], 6, "up: a level more")
-	assert_eq(screen._ids[screen.cursor[0]], "gladiator", "P1's own pick stays")
+	assert_eq(screen._ids[screen.cursor[0]], "knight", "P1's own pick stays")
 	_tap(0, InputFrame.pack(InputFrame.SPECIAL, 0, 0))
 	assert_eq(screen._focus[0], -1, "Special lets go")
 	assert_true(screen.picked[0], "and keeps his pick")
@@ -214,10 +214,10 @@ func test_a_chip_click_with_no_pad_keeps_the_seat() -> void:
 
 ## A CPU's fighter, picked on his card, is still his when the screen opens again; a stored Random becomes a fighter.
 func test_a_cpu_keeps_his_fighter_when_the_screen_reopens() -> void:
-	var again := FighterSelect.new(PackedStringArray(["gladiator", "gladiator", "ronin", "gladiator"]), func() -> Array[bool]: return cpu)
+	var again := FighterSelect.new(PackedStringArray(["knight", "knight", "huscarl", "knight"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(again)
-	assert_eq(again._ids[again.cursor[2]], "ronin", "reopened: the same fighter")
-	var random := FighterSelect.new(PackedStringArray(["gladiator", "gladiator", FighterSelect.RANDOM, "gladiator"]), func() -> Array[bool]: return cpu)
+	assert_eq(again._ids[again.cursor[2]], "huscarl", "reopened: the same fighter")
+	var random := FighterSelect.new(PackedStringArray(["knight", "knight", FighterSelect.RANDOM, "knight"]), func() -> Array[bool]: return cpu)
 	add_child_autofree(random)
 	assert_ne(random._ids[random.cursor[2]], FighterSelect.RANDOM, "Random settles on a fighter")
 
@@ -306,12 +306,13 @@ func test_an_added_cpu_seat_fights() -> void:
 
 func test_a_chip_steps_over_the_whole_wall_but_drops_only_on_a_fighter() -> void:
 	var soon: int = -1  # the first tile that is a fighter not in the game yet
-	for n in FighterSelect.RANDOM_SLOT:
+	var from: int = screen._at[0]
+	for n in range(from, FighterSelect.RANDOM_SLOT):
 		if screen._id_at(n) < 0 and screen._grid[n] != "":
 			soon = n
 			break
 	assert_gt(soon, 0, "the roster names fighters that are not in the game yet")
-	for k in soon:
+	for k in soon - from:
 		_tap(0, InputFrame.pack(0, 127, 0))
 	assert_eq(screen._at[0], soon, "the keys step the chip on to a fighter not in the game yet")
 	var was: int = screen.cursor[0]
@@ -349,9 +350,9 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	screen.feed(1, InputFrame.pack(0, 60, 0))  # a half push: no step, a glide
 	assert_almost_eq(screen._free[1].x - from.x, FighterSelect.SPEED * 60.0 / 127.0, 0.01, "the stick's reach sets the speed")
 	for k in 40:
-		if screen._at[1] != screen._grid.find("ronin"):
+		if screen._at[1] != screen._grid.find("huscarl"):
 			screen.feed(1, InputFrame.pack(0, 127, 0))
-	assert_eq(screen._ids[screen.cursor[1]], "ronin", "over the Ronin's tile he is the pick")
+	assert_eq(screen._ids[screen.cursor[1]], "huscarl", "over the Jarl's tile he is the pick")
 	InputReader.seats[1] = -1
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -367,10 +368,10 @@ func test_a_stick_moves_the_chip_freely_and_the_mouse_lifts_a_cpus_chip() -> voi
 	click.position = screen._coins[2]
 	screen._input(click)
 	assert_eq(screen._mouse_cpu, 2, "a click lifts the CPU's chip")
-	click.position = screen._tile(screen._ids.find("ronin")).get_center()
+	click.position = screen._tile(screen._ids.find("huscarl")).get_center()
 	screen._input(click)
 	assert_eq(screen._mouse_cpu, -1)
-	assert_eq(screen._ids[screen.cursor[2]], "ronin", "and the next click drops it on the Ronin")
+	assert_eq(screen._ids[screen.cursor[2]], "huscarl", "and the next click drops it on the Jarl")
 
 
 func test_a_click_on_a_fighter_picks_him_with_a_cpus_chip_on_him() -> void:
@@ -469,7 +470,7 @@ func test_the_roster_shows_the_new_cast() -> void:
 			assert_false(id in named, "%s is there once" % id)
 			named.append(id)
 	assert_eq(named.size(), 20)
-	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["gladiator", "ronin", "knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "monk", "jaguar"] as Array[String], "the ten in the game")
+	assert_eq(named.filter(func(id: String) -> bool: return id in Sim.fighter_list()), ["knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion", "monk", "jaguar"] as Array[String], "the eight in the game; the Gladiator and the Ronin come back in new art")
 	for id: String in ["chief", "hussar", "monk", "bestiarii", "han_vanguard", "pirate", "napoleonic", "legionary"]:
 		assert_true(id in named, id)
 	for n in FighterSelect.RANDOM_SLOT:
@@ -502,18 +503,18 @@ func test_the_roster_shows_the_new_cast() -> void:
 ## "SOON" stands under the name of a fighter not in the game yet, in his seat while a chip is held over him, and nobody else does.
 func test_soon_shows_for_a_chip_on_an_unfinished_fighter() -> void:
 	for on: bool in [false, true]:
-		screen.hold(0, screen._slot(screen._grid.find("hussar") if on else 0).get_center())
+		screen.hold(0, screen._slot(screen._grid.find("hussar") if on else 2).get_center())
 		screen._show()
 		assert_eq(screen._soon(0), "SOON" if on else "")
-		assert_eq(screen._names[0].text, "HUSSAR" if on else "GLADIATOR")
-		assert_eq(screen._previews[0].warrior, "gladiator", "the last man stays")
+		assert_eq(screen._names[0].text, "HUSSAR" if on else "KNIGHT")
+		assert_eq(screen._previews[0].warrior, "knight", "the last man stays")
 		assert_eq(screen._previews[0].modulate.v < 0.4, on, "in the dark")
 	screen.hold(0, screen._slot(FighterSelect.RANDOM_SLOT).get_center())
 	screen._show()
 	assert_null(screen._previews[0], "nobody for the ?")
 	screen.hold(0, screen._slot(screen._grid.find("hussar")).get_center())
 	screen._show()
-	assert_eq(screen._previews[0].warrior, "gladiator", "from the ? too the last man comes back")
+	assert_eq(screen._previews[0].warrior, "knight", "from the ? too the last man comes back")
 
 
 ## The Warchief is in the game: a chip over him shows his name and picks him, a CPU can be given him, and Random can be him.
@@ -566,11 +567,11 @@ func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
 		for p in n - 1:
 			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: their numbers clear" % n)
 	for p in 4:
-		screen.cursor[p] = screen._ids.find("gladiator")
+		screen.cursor[p] = screen._ids.find("knight")
 	for p in 3:
 		assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 20.0, "four fan out: each number shows")
-	assert_gte(screen._coin_at(0).x, screen._slot(0).position.x, "about their own fighter")
-	assert_lte(screen._coin_at(3).x, screen._slot(0).end.x)
+	assert_gte(screen._coin_at(0).x, screen._slot(2).position.x, "about their own fighter")
+	assert_lte(screen._coin_at(3).x, screen._slot(2).end.x)
 
 
 func test_the_field_snaps_on_when_a_chip_drops() -> void:
@@ -661,11 +662,11 @@ func test_the_arrows_step_player_1s_chip_while_seat_2_is_the_cpus() -> void:
 	right.physical_keycode = KEY_RIGHT
 	right.pressed = true
 	screen._input(right)
-	assert_eq(screen._ids[screen.cursor[0]], "ronin", "one tile right")
+	assert_eq(screen._ids[screen.cursor[0]], "huscarl", "one tile right")
 	cpu = [false, false]
 	screen._refresh()
 	screen._input(right)
-	assert_eq(screen._ids[screen.cursor[0]], "ronin", "seat 2 is a person's: the arrows are his")
+	assert_eq(screen._ids[screen.cursor[0]], "huscarl", "seat 2 is a person's: the arrows are his")
 
 
 ## A friend at the keyboard picks for player 1 with Enter or the arrows, which InputReader.read() never sees:
@@ -755,15 +756,15 @@ func test_a_chip_is_tapped_down_and_dragged() -> void:
 	assert_eq(screen._ids[screen.cursor[0]], "monk", "dragged on to the Shaolin")
 	_drag(_face("monk"), _face("hussar"))
 	assert_false(screen.picked[0], "let go over one not in the game yet: it stays in the hand")
-	_mouse(_face("ronin"), true)
-	_mouse(_face("ronin"), false)
-	assert_eq(screen._ids[screen.cursor[0]], "ronin")
+	_mouse(_face("huscarl"), true)
+	_mouse(_face("huscarl"), false)
+	assert_eq(screen._ids[screen.cursor[0]], "huscarl")
 	screen._coins[2] = screen._coin_at(2)
 	screen._high[2] = 0.0  # it lies
 	_drag(screen._coins[2], _face("knight"))
 	assert_eq(screen._ids[screen.cursor[2]], "knight", "a CPU's chip too")
 	assert_eq(screen._mouse_cpu, -1, "and it is let go")
-	assert_eq(screen._ids[screen.cursor[0]], "ronin", "his own stayed")
+	assert_eq(screen._ids[screen.cursor[0]], "huscarl", "his own stayed")
 
 
 ## A chip falls, lands once with its ring, and can be lifted before it lands; the pick never waits for it.
@@ -797,7 +798,7 @@ func test_four_players_choose_in_the_same_frame() -> void:
 	for p in 4:
 		if screen._id_at(screen._at[p]) >= 0:
 			screen.feed(p, ATTACK)
-	assert_eq(range(4).map(func(p: int) -> bool: return screen.picked[p]), [true, true, true, false], "the Impi is not in the game yet")
+	assert_eq(range(4).map(func(p: int) -> bool: return screen.picked[p]), [true, true, true, false], "the Bestiarius is not in the game yet")
 	screen.feed(3, N)
 	screen.step(3, 0, 1)
 	_tap(3, ATTACK)
@@ -838,6 +839,9 @@ func test_who_has_a_seated_picture_sits() -> void:
 	assert_true(Seated.play(knight, -1))
 	assert_eq(knight.body.texture, Seated.pictures.knight)
 	assert_eq(knight.body.offset.y, -float(Seated.pictures.knight.get_height()), "his feet on the ground")
+	var ninja: FramePlayer = autofree(FramePlayer.new("shinobi"))
+	Seated.play(ninja, -1)
+	assert_eq(ninja.body.offset.y, 11.0 - Seated.pictures.shinobi.get_height(), "his too: only his chain lies nearer")
 	knight.scale = Vector2(2, 2)
 	Seated.play(knight, 11)
 	assert_eq(knight.body.texture, Seated.pictures.knight_pick, "his answer")
@@ -985,7 +989,7 @@ func test_the_night_comes_and_goes_with_the_screen() -> void:
 ## Whatever holds the faces answers: a chip that lands sets its side swinging, it comes to rest, and the pick's gold comes on.
 func test_the_faces_holder_swings_as_a_chip_lands() -> void:
 	screen._t = 100
-	screen.hold(0, _face("gladiator"))
+	screen.hold(0, _face("knight"))
 	screen._weigh(0)  # in the hand
 	screen.drop(0)
 	for k in 30:
@@ -1001,14 +1005,13 @@ func test_the_faces_holder_swings_as_a_chip_lands() -> void:
 
 ## The owner: "When you switch around characters it should switch who is sitting on the logs": on the same tick, however fast.
 func test_the_man_on_the_log_is_the_one_pointed_at() -> void:
-	for id: String in ["knight", "huscarl", "shinobi", "ronin", "medjay", "chief", "celtic_champion"]:
+	for id: String in ["knight", "huscarl", "shinobi", "medjay", "chief", "celtic_champion"]:
 		screen.hold(0, _face(id))
 		screen._show()
 		assert_eq(screen._previews[0].warrior, id)
 		assert_eq(screen._clips[0].get_child_count() - int(screen._previews[0].get_index()), 1, "only he")
-		if id != "ronin":
-			assert_eq(screen._previews[0].body.texture, Seated.pictures[id])
-		assert_eq(screen._clips[0].get_parent() == screen._scene.behind, id == "ronin", "who has no seated picture stands behind the log")
+		assert_eq(screen._previews[0].body.texture, Seated.pictures[id])
+		assert_ne(screen._clips[0].get_parent(), screen._scene.behind, "he sits before the log")
 	screen.drop(0)
 	screen._picked_at[0] = screen._t
 	screen._show()

@@ -97,7 +97,7 @@ const key = (g, type, k) => call("Input.dispatchKeyEvent", k === "Enter" ? { typ
   : { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) }, g.sessionId);
 const click = (g) => ["mousePressed", "mouseReleased"].forEach((type) =>
   call("Input.dispatchMouseEvent", { type, x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId));
-const fighters = (process.env.FIGHTER || "gladiator").split(","); // by seat, the last one for the rest
+const fighters = (process.env.FIGHTER || "knight").split(","); // by seat, the last one for the rest
 const fighter = (seat) => fighters[Math.min(seat, fighters.length - 1)];
 // A click on his tile of the fighter select (his place in GRID, ten a row; view/fighter_select.gd _slot: the middle of a SLOT, the
 // open sky between the fifth and the sixth, on the 960x540 screen), which picks him at once; the canvas is scaled to fit, centred.

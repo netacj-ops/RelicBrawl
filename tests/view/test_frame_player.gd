@@ -43,49 +43,6 @@ func test_gladiator_frames_load_and_the_hit_pose_covers_the_active_frames() -> v
 	assert_false(p.play("no_such_move", 0))
 
 
-## FEEL 5.3's lock test, every fighter (overhaul stream 3): each move's strip is as long as the move, its "active"
-## windows are the union of the move's hitbox windows, merged where they touch, a drawing starts on each window's first
-## frame, and his slash sheet starts the frame before the first active one. The frames come from content/moves, not
-## from the strip's or the slash's own JSON. (The merged rule needs no exemption: the Gladiator's nair is one window.)
-func test_every_fighters_strips_and_slashes_match_his_moves() -> void:
-	var bad := PackedStringArray()
-	var sheets := 0
-	for fighter in Sim.fighter_list():
-		var moves := Moves.from_file(Sim.MOVES_DIR + str(Sim.fighter_def(fighter).moves) + ".json")
-		var man := _json("res://art/frames/%s/%s.json" % [fighter, fighter])
-		if man.has("sheets"):
-			continue  # test_a_sheet_fighters_drawings_match_his_moves
-		var slash: Dictionary = _json("res://art/fx/%s/slash.json" % fighter).get("slash", {})
-		for mv in moves.list:
-			if mv == null:  # a special he does not have yet
-				continue
-			var at := "%s %s" % [fighter, mv.name]
-			var e: Dictionary = man.anims.get(mv.name, {})
-			if e.is_empty():
-				bad.append(at + ": no strip")
-				continue
-			var windows := _merged_windows(mv)
-			var active := []
-			for w: Array in e.get("active", []):
-				active.append([int(w[0]), int(w[1])])
-			var starts := []
-			for t: Variant in e.at:
-				starts.append(int(t))
-			if int(e.len) != mv.len:
-				bad.append("%s: the strip is %d frames long, the move %d" % [at, int(e.len), mv.len])
-			if active != windows:
-				bad.append("%s: the strip's active windows are %s, the move's hitboxes are out on %s" % [at, active, windows])
-			for w: Array in windows:
-				if not starts.has(w[0]):
-					bad.append("%s: no drawing starts on frame %d, the first of window %s" % [at, w[0], w])
-			var s: Dictionary = slash.get(mv.name, {})
-			sheets += int(not s.is_empty())
-			if not s.is_empty() and not windows.is_empty() and int(s.start) != windows[0][0] - 1:
-				bad.append("%s: the slash starts on frame %d, not just before the first active one, %d" % [at, int(s.start), windows[0][0]])
-	assert_eq(sheets, 32, "a slash sheet for each of the two strip fighters' 16 moves")
-	assert_true(bad.is_empty(), "\n".join(bad))
-
-
 ## A fighter packed on sheets (tools/art/atlas/pack.py): every move of his has its animation, as long as the move, with a
 ## drawing that comes on each hit's first frame or up to 2 before it (the ancestor's blow is no drawing of his), his trail is out by
 ## then, and every drawing lies inside a sheet of at most 2048 px: a sheet is read whole when one drawing of it is first
@@ -258,7 +215,7 @@ func test_lying_and_getting_up_show_their_drawings() -> void:
 	f.state = S.SHIELD_DROP
 	f.parry_lock = 0
 	f.state_frame = 0
-	assert_eq(game._anim(0, f).slice(0, 2), ["shield", 0.0], "the parry keeps the shield pose")
+	assert_eq(game._anim(0, f).slice(0, 2), ["parry", 0.0], "the parry has its own drawing")
 	f.state_frame = game.sim.tuning.parry_frames
 	assert_eq(game._anim(0, f)[0], "idle", "after the window the shield is down")
 

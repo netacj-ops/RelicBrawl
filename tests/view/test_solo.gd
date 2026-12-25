@@ -209,7 +209,7 @@ func test_the_solo_list() -> void:
 	var list: Menu.ListScreen = s.get_child(s.get_child_count() - 1)
 	var rows: Array = _texts(list)
 	assert_eq(rows.size(), 8)
-	assert_eq(rows[0], "Gladiator: Win with one stock each")
+	assert_eq(rows[0], "Knight: Win with one stock each")
 	assert_eq(rows[2], "Knight: You start every life at 100 %   (cleared)", "a cleared trial has its mark")
 	_press(list, "Jarl")
 	assert_eq([SoloScreen.kind(), Trials.id], ["trial", "on_the_clock"])

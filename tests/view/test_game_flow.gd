@@ -707,14 +707,14 @@ func test_the_frame_time_is_on_the_overlay_and_off_by_default() -> void:
 	assert_true(Array(game.hud.overlay).any(func(l: String) -> bool: return re.search(l) != null), "a number: %s" % [game.hud.overlay])
 
 
-## Stream 14 kept a CPU's fighter when the select reopens, and main.gd started every pick as the Gladiator, so a CPU
-## was always the Gladiator the first time. A CPU seat nobody has picked for yet starts on Random.
+## Stream 14 kept a CPU's fighter when the select reopens, and main.gd started every pick as the Knight, so a CPU
+## was always the Knight the first time. A CPU seat nobody has picked for yet starts on Random.
 func test_a_cpu_seat_never_picked_for_starts_on_random() -> void:
 	var game := _game()
-	assert_eq(game._start_picks().slice(0, 2), PackedStringArray(["gladiator", FighterSelect.RANDOM]), "P1 a person, P2 the CPU")
+	assert_eq(game._start_picks().slice(0, 2), PackedStringArray(["knight", FighterSelect.RANDOM]), "P1 a person, P2 the CPU")
 	game.menu.local.emit()
-	game.chooser.chosen.emit(PackedStringArray(["ronin", "ronin"]))
-	assert_eq(game._start_picks().slice(0, 3), PackedStringArray(["ronin", "ronin", FighterSelect.RANDOM]), "picked for: kept; P3 never was")
+	game.chooser.chosen.emit(PackedStringArray(["huscarl", "huscarl"]))
+	assert_eq(game._start_picks().slice(0, 3), PackedStringArray(["huscarl", "huscarl", FighterSelect.RANDOM]), "picked for: kept; P3 never was")
 
 ## A local match starts with the sim's countdown (decision 45), which outlasts the fight's veil (view/transition.gd).
 func test_a_new_match_starts_with_the_countdown() -> void:
@@ -1002,7 +1002,7 @@ func test_the_last_picks_stocks_and_stage_are_kept() -> void:
 	file.store_string('{"picks": ["nobody", "x", "y", "z"], "lives": 2.5, "stage": "the moon"}')
 	file.close()
 	var third := _game()
-	assert_eq([third.picks[0], third.lives_arg, third.stage_id], ["gladiator", 0, StageView.IDS[0]], "a bad file: the defaults")
+	assert_eq([third.picks[0], third.lives_arg, third.stage_id], ["knight", 0, StageView.IDS[0]], "a bad file: the defaults")
 	await wait_process_frames(1)
 
 
@@ -1114,10 +1114,10 @@ func test_a_player_changes_his_fighter_after_an_online_match() -> void:
 	game.results.visible = true
 	assert_eq(game.get_viewport().gui_get_focus_owner(), game.results._buttons[0], "Again has the focus, for the pad")
 	game.results.fighters.emit()
-	game.chooser.chosen.emit(PackedStringArray(["knight"]))
+	game.chooser.chosen.emit(PackedStringArray(["shinobi"]))
 	guest.choose(false)
 	run.call(func() -> bool: return game.net.session != old and guest.session != null and guest.session.sim.frame > 5, 3000)
-	assert_eq(game.sim.fighter_names, PackedStringArray(["knight", "gladiator"]), "the rematch started by itself")
+	assert_eq(game.sim.fighter_names, PackedStringArray(["shinobi", "knight"]), "the rematch started by itself")
 	assert_eq(guest.session.sim.fighter_names, game.sim.fighter_names, "the same on the other side")
 	assert_null(game.chooser)
 	await wait_process_frames(1)

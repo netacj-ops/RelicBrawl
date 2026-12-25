@@ -105,7 +105,7 @@ func test_named_fighters_on_every_stage() -> void:
 			chk.after_step(ended)
 		if chk.count > 0:
 			gut.p(chk.report())
-		assert_eq(chk.count, 0, chk.label)
+		assert_eq(chk.count, 0, "" if chk.count == 0 else chk.label + "\n" + chk.report())
 		hits += chk.hits
 		k += 1
 	assert_gt(hits, 10, "the matches really fight")

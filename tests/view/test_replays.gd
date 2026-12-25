@@ -37,8 +37,8 @@ func _game(seed := 77) -> Node2D:
 	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
 	game.count = 2
 	game.cpu_args.assign([0, 1])
-	game.picks[0] = "ronin"
-	game.picks[1] = "gladiator"
+	game.picks[0] = "huscarl"
+	game.picks[1] = "knight"
 	game.seed_value = seed
 	game._set_stage("fjord")
 	game._restart()
@@ -90,13 +90,13 @@ func test_a_600_frame_cpu_match_saved_loaded_and_played_gives_the_same_checksums
 	var r: Dictionary = Replays.read(Replays.files()[0])
 	assert_false(r.has("error"))
 	assert_eq(r.inputs.size(), 1200, "a packed input a seat a frame")
-	game.picks[0] = "gladiator"  # the game has moved on since
+	game.picks[0] = "knight"  # the game has moved on since
 	game.seed_value = 5
 	game._set_stage("temple")
 	game.cpu_args.clear()
 	Main.cpu_mode = Bot.Mode.STAND
 	Replays.watch(game, r)
-	assert_eq(game.sim.fighter_names[0], "ronin")
+	assert_eq(game.sim.fighter_names[0], "huscarl")
 	assert_eq(game.stage_id, "fjord")
 	assert_eq(game.hud.corner, "Replay")
 	assert_eq(_play(game, 600), sums, "the same checksum at every 60th frame")
@@ -104,7 +104,7 @@ func test_a_600_frame_cpu_match_saved_loaded_and_played_gives_the_same_checksums
 	game._restart()  # Again, or a restart: it plays from its start
 	assert_eq(_play(game, 600), sums)
 	Replays.leave(game)
-	assert_eq(game.picks[0], "gladiator", "the game's own picks are back")
+	assert_eq(game.picks[0], "knight", "the game's own picks are back")
 	assert_eq(game.seed_value, 5)
 	assert_eq(game.stage_id, "temple")
 	assert_null(Replays.play_sim)
@@ -157,7 +157,7 @@ func test_a_broken_file_is_refused_without_an_error() -> void:
 	assert_eq(Replays.read(path).get("error"), Replays.BROKEN)
 	assert_eq(Replays.read(_dir + "/none.json").get("error"), Replays.BROKEN)
 	var cases: Array = [["inputs", good.inputs.left(-8)], ["inputs", "!" + good.inputs.substr(1)], ["inputs", 5], ["frames", 0],
-		["frames", "many"], ["fighters", ["ronin"]], ["fighters", ["ronin", "nobody"]], ["stage", "moon"], ["tuning", {}],
+		["frames", "many"], ["fighters", ["huscarl"]], ["fighters", ["huscarl", "nobody"]], ["stage", "moon"], ["tuning", {}],
 		["rules", []], ["names", ["CPU"]], ["cpus", [true]], ["cpus", [1, 0]], ["seed", null], ["lives", 0], ["time", -1]]
 	for c: Array in cases:
 		var d: Dictionary = good.duplicate(true)
@@ -311,7 +311,7 @@ func test_joined_again_plays_the_replay_from_its_start() -> void:
 	assert_null(game.results)
 	game._advance()
 	assert_true(Replays.watching(game.sim))
-	assert_eq([game.sim.frame, Replays.at, game.sim.fighter_names[0]], [1, 1, "ronin"])
+	assert_eq([game.sim.frame, Replays.at, game.sim.fighter_names[0]], [1, 1, "huscarl"])
 
 
 func test_joined_esc_after_a_replay_leaves_it_with_a_random_stage_too() -> void:
@@ -418,7 +418,7 @@ func test_the_results_get_save_replay_and_a_watched_replays_say_replay() -> void
 func test_an_online_match_is_taken_from_its_session_and_plays_the_same() -> void:
 	var game := _game()
 	game._go_online("", LoopbackTransport.new(LoopbackTransport.hub(1, 0, 0, 0), 0))
-	var sim := Sim.new(2, 9, 2, Tuning.from_file(), Moves.from_file(), PackedStringArray(["ronin", "gladiator"]), "fjord", 7200)
+	var sim := Sim.new(2, 9, 2, Tuning.from_file(), Moves.from_file(), PackedStringArray(["huscarl", "knight"]), "fjord", 7200)
 	sim.start_left = Sim.START_COUNT
 	var session := Rollback.new(sim, 0, 0)
 	session.bot = Bot.think.bind(Bot.Mode.FIGHT)
@@ -462,7 +462,7 @@ func test_the_list_shows_date_fighters_stage_and_length_and_deletes_only_on_yes(
 	DirAccess.rename_absolute(path, _dir + "/20261222_053607.json")
 	_write({"build": "x"}, "20240101_101010")
 	assert_eq(Replays.row_text(Replays.read(_dir + "/20261222_053607.json", false)),
-		"2026-12-22 05:36   Ronin (CPU) v Gladiator (CPU)   Frozen Fjord   0:02")
+		"2026-12-22 05:36   Jarl (CPU) v Knight (CPU)   Frozen Fjord   0:02")
 	Replays.open(game)
 	var screen: ReplayScreen = Replays.screen
 	assert_eq(screen.rows.size(), 2)
