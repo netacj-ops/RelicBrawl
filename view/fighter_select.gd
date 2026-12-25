@@ -90,7 +90,7 @@ void fragment() {
 	COLOR = vec4(lit, c.a);
 }
 """
-const HOLDERS := ["hold_left", "hold_right", "hold_ropes"]  # the war banners the faces hang on, one a side, and what ties their poles to the trunks
+const HOLDERS := ["hold_left", "hold_right", "hold_ropes", "hold_title"]  # the war banners the faces hang on, one a side, what ties their poles to the trunks, and the strip of their cloth between them that says what to do here
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
@@ -98,7 +98,6 @@ const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.
 const MIN_SEATS := 2
 const MOUSE_RESTS := 180  # frames without the mouse after which it steers nobody's chip (_idle)
 const ARROWS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}  # player 1's too, while seat 2 is no person's
-const KEYS2_HINT := true  # under a CPU in seat 2: how a second person at the keyboard takes the seat (false: no line)
 
 var colours: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN, MORE[0], MORE[1], MORE[2], MORE[3]]:  # the game's (view/main.gd), and MORE after them
 	set(v):
@@ -153,7 +152,6 @@ var _lit := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # how far each fighter
 var _names: Array[Label] = [null, null, null, null, null, null, null, null]  # each seat's big word
 var _said: Array = [[], [], [], [], [], [], [], []]  # what it says: [word, ramp, size]
 var _said_at := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
-var _title: Label = null
 var _pressed := Vector2.INF  # where the mouse or a finger went down on a face or a CPU's chip
 var _dragged := false
 var _t := 0  # frames since the screen opened
@@ -246,8 +244,6 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	add_child(_scene.near)
 	add_child(_scene.fog)
 	add_child(_scene.air[2])
-	_title = CloseView.word("CHOOSE YOUR FIGHTER", 22, "metal", 480, 230, true)
-	add_child(_title)
 	_ribbon.snapped.connect(func() -> void:
 		_scene.hearth.hush = 6
 		_scene.hearth.whoosh()
@@ -862,6 +858,7 @@ func edit_name(p: int, by_pad := false) -> void:
 	_edit.placeholder_text = PlayerNames.shown(p)
 	_edit.position = _name_rect(p).position
 	_edit.size = _name_rect(p).size
+	_edit.add_theme_font_size_override("font_size", 14)
 	_edit.text_submitted.connect(func(text: String) -> void:
 		PlayerNames.rename(p, text)
 		PlayerNames.save_file()
@@ -1081,10 +1078,12 @@ func _show() -> void:
 			_seen[p] = want
 			_sat[p] = want if want != "" else _sat[p]
 		_clips[p].position = Vector2.ZERO
-		_clips[p].size = StageView.SCREEN
+		var stands: bool = want != "" and not sits  # who has no seated picture stands behind the log: it hides his shins, and nothing of him shows under it
+		_clips[p].clip_contents = stands
+		_clips[p].size = Vector2(StageView.SCREEN.x, _feet(p).y - 36.0 * _size()) if stands else StageView.SCREEN
 		if _previews[p] != null:
 			_previews[p].scale = Vector2(-2.0 * _side(p), 2) * _size()
-			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0.0 if sits else -26.0 * _size())  # who has no seated picture stands behind the log
+			_previews[p].position = _feet(p) + Vector2(roundf(4.0 * _size() * _side(p)), 0.0 if sits else -10.0 * _size())
 			var wear: int = alts[p] if picked[p] or _cpu[p] else -1  # in the hand he is as drawn
 			if wear != _worn[p]:
 				_worn[p] = wear
@@ -1199,29 +1198,46 @@ func _niche(p: int) -> Rect2:
 
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
-	var size := Vector2(minf(_seat_w() - 18.0, 184.0), 28) if _cpu.size() <= 4 else Vector2(_seat_w() - 10.0, 18)
+	var size := Vector2(minf(_seat_w() - 10.0, 150.0), 20)
 	size.x = minf(size.x, 2.0 * (absf(_spot(p) - SelectScene.MIDDLE) - SelectScene.PIT_HALF))
-	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 8), size)
+	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 6), size)
 
 
-## Seat p's small X, after its CPU, clear of the longest name: a click takes the seat away.
+## The one small line under the name: [where it starts, how wide P1 or CPU is, how wide what follows is, in the smallest letters].
+func _row(p: int) -> Array:
+	var tag: String = _tag(p)
+	var said: String = _says(p)[0]
+	var more: float = PixelLetters.wide(said) if said != "" else 0.0
+	if _writes(p) != "":
+		more = MapScreen.hints_width([[_writes(p), "name"]])
+	if p == _edit_for:
+		more = 90.0
+	var small: bool = PixelLetters.wide(tag) + 8.0 + more > _seat_w() - 4.0
+	var first: float = tag.length() * 6.0 if small else PixelLetters.wide(tag)
+	more = said.length() * 6.0 if small and p != _edit_for else more
+	return [roundf(_feet(p).x - (first + (8.0 + more if more > 0.0 else 0.0)) / 2.0), first, more, small]
+
+
+## Seat p's small X, after its CPU's level: a click takes the seat away.
 func _remove_rect(p: int) -> Rect2:
-	return Rect2(_chip(p).position + Vector2(_chip(p).size.x + 2.0, 2), Vector2(24, 24))
+	return Rect2(_level_rect(p).end.x + 1.0, FEET_Y + 27, 22, 20)
 
 
-## Seat p's CPU level, on the line under his fighter's name: a click steps it.
+## Seat p's CPU level, under his fighter's name: a click steps it.
 func _level_rect(p: int) -> Rect2:
-	return Rect2(Vector2(_feet(p).x - 56, FEET_Y + 37), Vector2(112, 18))
+	return Rect2(_chip(p).end.x, FEET_Y + 27, maxf(_row(p)[2], 20.0) + 8.0, 20)
 
 
-## Seat p's P1 or CPU, over his fighter's head on the left: a click switches the seat between CPU and person.
+## Seat p's P1 or CPU, before it: a click switches the seat between CPU and person.
 func _chip(p: int) -> Rect2:
-	return Rect2(Vector2(_feet(p).x - minf(_seat_w(), 228.0) / 2.0 + 4.0, SEAT_Y + 4 + (1.0 - _size()) * 150.0), Vector2(56 if _cpu.size() <= 4 else 40, 28))
+	var row := _row(p)
+	return Rect2(row[0] - 6.0, FEET_Y + 27, row[1] + 10.0, 20)
 
 
 ## A person's own name, beside his P1: a click there types it.
 func _name_rect(p: int) -> Rect2:
-	return Rect2(Vector2(_chip(p).end.x + 2, _chip(p).position.y), Vector2(minf(126.0, _seat_w() - 64.0), 28))
+	var from: float = _chip(p).end.x
+	return Rect2(from, FEET_Y + 27, minf(126.0, _card(p).end.x - from), 20)
 
 
 ## The name players see for a fighter's id.
@@ -1277,6 +1293,9 @@ func _draw_holders() -> void:
 			_holders.draw_texture_rect_region(t, Rect2(at + Vector2(roundf(wind * (j + 0.5) / ROWS), part.position.y), part.size), part, Color(0.84 + 1.3 * warm, 0.88 + 0.7 * warm, 0.97 + 0.15 * warm))
 	if _tex.has("hold_ropes"):
 		_holders.draw_texture(_tex.hold_ropes, SelectScene.place("hold_ropes"))
+	if _tex.has("hold_title"):
+		var warm: float = 0.12 * _scene.hearth.fire()
+		_holders.draw_texture(_tex.hold_title, SelectScene.place("hold_title"), Color(0.84 + 1.3 * warm, 0.88 + 0.7 * warm, 0.97 + 0.15 * warm))
 
 
 func _draw_cloth() -> void:
@@ -1322,6 +1341,8 @@ func _draw_near() -> void:
 		much *= _scene.here[p]
 		MenuFx.glow(_scene.near, _feet(p) + Vector2(0, 2), Vector2(230 + 60 * bloom, 46) * k, ink, much)
 		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.02 * _lit[p] + 0.14 * bloom)
+		if picked[p]:  # the fire's light on the name that is chosen, as on the menus' line
+			MenuFx.glow(_scene.near, Vector2(_feet(p).x, FEET_Y + 17.0), Vector2(_plaque(p).size.x + 50.0, 40), MenuFx.EMBER, 0.22 * _scene.here[p])
 		var age: int = _t - _swapped[p]
 		if age < 8 and not Transition.reduced:
 			for q in 6:  # a few sparks as another man sits down
@@ -1343,7 +1364,7 @@ func _draw_near() -> void:
 ## The ground is darker under the words at each one's feet, over all that lies there.
 func _draw_shade() -> void:
 	for p in _cpu.size():
-		MenuFx.glow(_scene.grass, Vector2(_feet(p).x, FEET_Y + 36.0), Vector2(_plaque(p).size.x + 110.0, 130), Color.BLACK, 0.62 * _scene.here[p])
+		MenuFx.glow(_scene.grass, Vector2(_feet(p).x, FEET_Y + 26.0), Vector2(_plaque(p).size.x + 80.0, 84), Color.BLACK, 0.62 * _scene.here[p])
 
 
 ## Why nobody stands in seat p's place under his held chip, or "".
@@ -1363,7 +1384,7 @@ func _word_of(p: int) -> String:
 
 ## The names under the fighters, in the menu's letters: stone while he chooses, metal once his chip is down.
 func _say_names() -> void:
-	var z: int = [24, 24, 24, 24, 19, 17, 14, 13][_cpu.size() - 1]  # one size for all: the longest name's
+	var z: int = [16, 16, 16, 16, 14, 14, 13, 13][_cpu.size() - 1]  # one size for all: the longest name's
 	for p in _cpu.size():
 		while z > 10 and CloseView.wide(_word_of(p), z) > _plaque(p).size.x:
 			z -= 1
@@ -1377,7 +1398,7 @@ func _say_names() -> void:
 				_names[p].queue_free()
 				_names[p] = null
 			if not say.is_empty():
-				_names[p] = CloseView.word(say[0], say[2], say[1], 0.0, FEET_Y + 28.0)
+				_names[p] = CloseView.word(say[0], say[2], say[1], 0.0, FEET_Y + 22.0)
 				add_child(_names[p])
 				move_child(_names[p], _top.get_index())
 				if _said[p].is_empty() or _said[p][0] != say[0]:
@@ -1396,26 +1417,35 @@ func _sweep(word: Label, since: int) -> void:
 	(word.material as ShaderMaterial).set_shader_parameter("band", floorf(lerpf(-20.0, word.size.x + 40.0, float(since) / MenuScene.GLINT)) if on else -999.0)
 
 
-## The foot, each [where it starts, the button, what it does]: the way back and how one more joins from the left, the hints at the
-## right. Where they would meet, the words on joining go first (`tight`), then the last hints.
-func foot(tight := false) -> Array:
-	var left: Array = [[_back_key(), "Back"]]
-	if _open():
-		left += join_rows().slice(1 if tight else 0)
+## The foot, each [where it starts, the button, what it does], four at most: the way back and how one more joins at the left, what
+## counts now at the right. What everybody finds out by himself goes first: how to choose, then how to change a CPU.
+func foot() -> Array:
+	var rows := hint_rows()
+	var key := _back_key()
+	var way: int = rows.find_custom(func(row: Array) -> bool: return row[0] == key and row[1] in ["back", "lift", "done"])
+	var left: Array = [[key, String(rows.pop_at(way)[1]).capitalize() if way >= 0 else "Back"]]
+	if _focus[_me()] < 0:
+		if _open():
+			left.append(join_rows()[1])
+			if Array(Input.get_connected_joypads()).any(func(d: int) -> bool: return not d in InputReader.seats):
+				left.append(join_rows()[0])
+		if true in _cpu and _changes() != "":
+			rows.append([_changes(), "change"])
+	var spare: Array[String] = ["choose", "change", "colour", "level"]
+	while left.size() + rows.size() > 4 or FOOT_X + MapScreen.hints_width(left) + 24.0 + MapScreen.hints_width(rows) > FOOT_END:
+		var next: int = -1
+		while next < 0 and not spare.is_empty():
+			var word: String = spare.pop_front()
+			next = rows.find_custom(func(row: Array) -> bool: return row[1] == word)
+		if next < 0:
+			break
+		rows.remove_at(next)
 	var out := []
-	var x := FOOT_X
-	for h: Array in left:
-		out.append([x, h[0], h[1]])
-		x = _foot_end(out[-1]) + 24.0
-	var rows := hint_rows().filter(func(row: Array) -> bool: return row[1] != "back")
-	if not tight and _open() and x + MapScreen.hints_width(rows) > FOOT_END:
-		return foot(true)
-	while not rows.is_empty() and x + MapScreen.hints_width(rows) > FOOT_END:
-		rows.pop_back()  # shortcut: very long key names push the last hints out; a shorter word if anybody misses one
-	x = FOOT_END - MapScreen.hints_width(rows)
-	for h: Array in rows:
-		out.append([x, h[0], h[1]])
-		x = _foot_end(out[-1]) + 24.0
+	for side: Array in [[FOOT_X, left], [FOOT_END - MapScreen.hints_width(rows), rows]]:
+		var x: float = side[0]
+		for h: Array in side[1]:
+			out.append([x, h[0], h[1]])
+			x = _foot_end(out[-1]) + 24.0
 	return out
 
 
@@ -1428,6 +1458,8 @@ static func _foot_end(h: Array) -> float:
 func _foot_rect(which: String) -> Rect2:
 	var all := foot()
 	var joins: int = all.find_custom(func(h: Array) -> bool: return h[2] == "add a CPU")
+	if which == "join" and joins < 0:
+		return Rect2()
 	var from: float = 0.0 if which == "back" else _foot_end(all[0]) + 12.0
 	var to: float = _foot_end(all[0 if which == "back" else joins]) + 12.0
 	return Rect2(from, 502, to - from, 38)
@@ -1486,7 +1518,6 @@ func _light(p: int) -> Color:
 
 
 func _draw_top() -> void:
-	_title.modulate.a = move_toward(_title.modulate.a, float(_ready_at < 0), 0.12)  # the ribbon comes where it stood
 	for n in RANDOM_SLOT:
 		if _grid[n] == "":
 			_carve(_top, _slot(n).position + Vector2(SLOT.x / 2.0, 34), "?", 30, CloseView.QUIET, CloseView.UNDER)
@@ -1527,71 +1558,62 @@ func _line(at: Vector2, text: String, ink: Color) -> void:
 ## Seat p's words about his fighter: who plays him over his head, the blade under his name once he is ready, his colour or
 ## level and what changes it under that. An empty seat asks to be joined.
 func _draw_seat(p: int) -> void:
-	var wide: bool = _cpu.size() <= 4
-	var x: float = _feet(p).x
+	var row := _row(p)
+	var y: float = FEET_Y + 37.0
 	var ink: Color = colours[p].lerp(Color.WHITE, 0.18) if not _cpu[p] else Color("a8b0be")
-	var tag := _chip(p)
-	_carve(_top, tag.get_center(), "CPU" if _cpu[p] else "P%d" % (p + 1), 22 if wide else 16, ink, CloseView.UNDER)
-	if not _cpu[p] and p != _edit_for and PlayerNames.list[p] != "" and wide:
-		CloseView.say(_top, _name_rect(p).position.x, _name_rect(p).get_center().y - 6, PlayerNames.shown(p), Tempest.CREAM)
+	var from: float = row[0] + row[1] + 8.0
+	var said := _says(p)
+	if row[3]:
+		_pixels(_top, Vector2(row[0] + row[1] / 2.0, y), _tag(p), ink, CloseView.UNDER)
+		_pixels(_top, Vector2(from + row[2] / 2.0, y), String(said[0]).to_upper(), said[1], CloseView.UNDER)
+	else:
+		PixelLetters.say(_top, row[0], y, _tag(p), ink)
+		if _writes(p) != "":
+			PixelLetters.say(_top, PixelLetters.sign(_top, from, y, _writes(p)) + 8.0, y, "name", CloseView.QUIET)
+		elif p != _edit_for:
+			PixelLetters.say(_top, from, y, said[0], said[1])
 	if can_remove(p):
 		var at := _remove_rect(p).get_center()
-		for way: Array in [[Vector2(1, 1), CloseView.UNDER], [Vector2.ZERO, Tempest.PLAQUE_INK]]:
-			_top.draw_line(at + way[0] + Vector2(-4, -4), at + way[0] + Vector2(4, 4), way[1], 2.0)
-			_top.draw_line(at + way[0] + Vector2(-4, 4), at + way[0] + Vector2(4, -4), way[1], 2.0)
-	var y: float = FEET_Y + 33.0
-	var half: float = (CloseView.wide(_said[p][0], _said[p][2]) / 2.0 + 14.0) if not _said[p].is_empty() else 0.0
-	if picked[p]:
-		var u: float = 1.0 if Transition.reduced else clampf((_t - _dropped[p]) / 10.0, 0.0, 1.0)
-		if u > 0.0:
-			half *= 1.0 - pow(1.0 - u, 2.0)
-			CloseView.edge(_top, roundf(x - half), roundf(x + half), y)
-	for q in _cpu.size():  # a player changes this CPU now: his colour along the blade
+		for way: Array in [[Vector2(1, 1), CloseView.UNDER], [Vector2.ZERO, CloseView.QUIET]]:
+			_top.draw_line(at + way[0] + Vector2(-3, -3), at + way[0] + Vector2(4, 4), way[1], 2.0)
+			_top.draw_line(at + way[0] + Vector2(-3, 4), at + way[0] + Vector2(4, -3), way[1], 2.0)
+	for q in _cpu.size():  # a player changes this CPU now: the thin gold line, his colour under it
 		if _focus[q] == p:
-			_top.draw_rect(Rect2(roundf(x - half), y + 3.0, roundf(half * 2.0), 2), colours[q])
-	var one := Vector2(x, FEET_Y + 39)
-	var two := Vector2(x, FEET_Y + 57)
-	if not wide:
-		_line(one, "Lv %d" % levels[p] if _cpu[p] else ("%d / %d" % [alts[p] + 1, _colours(p)] if picked[p] and alts[p] >= 0 else _soon(p)), Tempest.CREAM)
-		return
-	var edited: bool = p in _focus  # a CPU somebody changes now
-	var colour: String = "Colour %d/%d" % [alts[p] + 1, _colours(p)] if alts[p] >= 0 else ""
-	var below := ""
+			CloseView.edge(_top, row[0], from + row[2], FEET_Y + 49.0)
+			_top.draw_rect(Rect2(row[0], FEET_Y + 51.0, from + row[2] - row[0], 1), colours[q])
+
+
+## Who plays seat p.
+func _tag(p: int) -> String:
+	return "CPU" if _cpu[p] else "P%d" % (p + 1)
+
+
+## What stands beside it, [the words, their ink]: a CPU's level, a person's own name or colour, or what is still to do.
+func _says(p: int) -> Array:
+	var colour: String = "%d/%d" % [alts[p] + 1, _colours(p)] if alts[p] >= 0 else ""
 	if _t - _asked[p] < 90 and not picked[p]:  # somebody wants to go on: his pick is missing
-		_line(one, "Pick a fighter", Tempest.GOLD)
-	elif _t - _no_pad[p] < 150:  # a click on a seat with no device for it: how to join instead
-		_line(one, "Press a gamepad", Tempest.CREAM)
-		below = "button to join"
-	elif _cpu[p]:
-		_line(one, "Level %d" % levels[p], Tempest.CREAM)
-		if edited:
-			below = colour
-		elif _changes(p) != "":
-			_sign_line(two, _changes(p), "change")
-		elif KEYS2_HINT and p == 1 and not online and not InputReader.has_pad(p):  # how a friend at the same keyboard gets in
-			var take: Array = Bindings.device(p, "keys").binds.attack
-			below = "Keyboard 2: %s to play" % Bindings.codes_name(take, " or ") if not take.is_empty() else ""
-	elif picked[p]:
-		_line(one, colour, Tempest.CREAM)
-		if p == _me():  # what writes his name
-			var write: String = _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
-			_sign_line(two, write, "name")
-	elif _soon(p) != "":
-		_line(one, _soon(p), Tempest.CREAM)
-	if below != "":
-		_line(two, below, CloseView.QUIET)
+		return ["Pick a fighter", Tempest.GOLD]
+	if _t - _no_pad[p] < 150:  # a click on a seat with no device for it: how to join instead
+		return ["Press a gamepad", Tempest.CREAM]
+	if _cpu[p]:
+		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p] + ("  " + colour if p in _focus and _cpu.size() <= 4 and colour != "" else ""), CloseView.QUIET]
+	if _soon(p) != "":
+		return [_soon(p), Tempest.CREAM]
+	if PlayerNames.list[p] != "":
+		return [PlayerNames.shown(p), Tempest.CREAM]
+	return ["Colour " + colour if picked[p] and colour != "" else "", CloseView.QUIET]
 
 
-## A button's sign and what it does, centred on `at` under a fighter.
-func _sign_line(at: Vector2, button: String, does: String) -> void:
-	if button != "":
-		var x: float = PixelLetters.sign(_top, roundf(at.x - MapScreen.hints_width([[button, does]]) / 2.0), at.y + 7.0, button)
-		PixelLetters.say(_top, x + 8.0, at.y + 7.0, does, CloseView.QUIET)
+## The button that writes the name of the player at the controls, said beside his P1 while he has none; else "".
+func _writes(p: int) -> String:
+	if _cpu[p] or not picked[p] or p != _me() or p == _edit_for or PlayerNames.list[p] != "" or _cpu.size() > 4 or _t - _no_pad[p] < 150:
+		return ""
+	return _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
 
 
-## The button that changes the CPU in seat p, said where he stands; "" if another line has that place.
-func _changes(p: int) -> String:
-	if online or not Menu.on_pad and KEYS2_HINT and p == 1 and not InputReader.has_pad(p):
+## The button that changes a CPU, for the foot.
+func _changes() -> String:
+	if online:
 		return ""
 	return _first(Bindings.device(_me(), "pad" if Menu.on_pad else "keys").binds.shield, not Menu.on_pad, InputReader.seats[_me()] if Menu.on_pad else -1)
 
