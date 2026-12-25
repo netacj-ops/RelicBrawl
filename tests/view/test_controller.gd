@@ -261,22 +261,37 @@ func test_a_second_pad_edits_the_cpu_and_nobody_elses_pick() -> void:
 	assert_eq([s._focus[0], s._focus[1]], [3, 2])
 
 
-## The hints fit the screen on every pad and keyboard 1, in every state.
-func test_the_hints_fit_the_screen() -> void:
+## The whole foot fits with every pad and keyboard 1, in every state: nothing on another, nothing cut or left out, and the
+## clicks lie on the words. The lines in the seats fit theirs, and the X is clear of the names.
+func test_the_foot_fits_with_every_pad() -> void:
 	var s: FighterSelect = await _select()
-	for pad: bool in [true, false]:
-		for state in 3:
-			Menu.on_pad = pad
-			s.picked[0] = state == 1
-			s._focus[0] = 1 if state == 2 else -1
-			var wide := -14
-			for r: Array in s.hint_rows():
-				wide += (str(r[0]).length() + str(r[1]).length()) * 6 + 25
-				for ch in (str(r[0]) + str(r[1])).to_upper():
-					assert_true(ch in FighterSelect.PIXELS, "'%s' can be drawn" % ch)
-			assert_lte(wide, 960, "pad %s, state %d" % [pad, state])
-
-
+	for pad: String in ["", "Some Gamepad", "Xbox 360 Controller", "Sony DualSense", "Nintendo Switch Pro Controller", "keys"]:
+		Menu.on_pad = pad != "keys"
+		Bindings.joy_names = {PAD: pad}
+		for many: int in [1, 2, 4]:
+			s._cpu.resize(many)
+			for state in 4:  # choosing, his chip down, a CPU being changed, everybody ready
+				s.picked[0] = state in [1, 3]
+				for p in range(1, many):
+					s._cpu[p] = state != 1
+					s.picked[p] = state != 1
+				s._focus[0] = many - 1 if state == 2 and many > 1 else -1
+				var at := "'%s', %d players, state %d: " % [pad, many, state]
+				var foot := s.foot()
+				for n in foot.size():
+					assert_gte(float(foot[n][0]), FighterSelect.FOOT_X if n == 0 else FighterSelect._foot_end(foot[n - 1]) + 23.0, at + str(foot[n]))
+				assert_lte(FighterSelect._foot_end(foot[-1]), FighterSelect.FOOT_END + 0.5, at)
+				for h: Array in s.hint_rows():
+					assert_true(foot.any(func(f: Array) -> bool: return f[1] == h[0] and String(f[2]).to_lower() == h[1]), at + "%s is there" % [h])
+				assert_true(s._foot_rect("back").has_point(Vector2(FighterSelect._foot_end(foot[0]), FighterSelect.FOOT_Y)), at)
+				if s._open():
+					var add: Array = foot.filter(func(f: Array) -> bool: return f[2] == "add a CPU")[0]
+					assert_true(s._foot_rect("join").encloses(Rect2(add[0], 520, FighterSelect._foot_end(add) - add[0], 20)), at)
+					assert_false(s._foot_rect("join").intersects(s._foot_rect("back")), at)
+				for p in many:
+					assert_lt(MapScreen.hints_width([[s._changes(p), "change"]]), s._seat_w(), at)
+					assert_false(s._remove_rect(p).intersects(s._plaque(p)), at + "the X and the name")
+	Bindings.joy_names = {}
 
 
 ## A name of his own without a keyboard.

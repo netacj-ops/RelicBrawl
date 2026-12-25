@@ -247,7 +247,7 @@ func test_cpu_seats_are_added_and_taken_away() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = FighterSelect.JOIN.get_center()
+	click.position = s._foot_rect("join").get_center()
 	s._input(click)
 	s._refresh()
 	assert_eq(s._cpu.size(), 4, "a click on the words at the foot: a fourth seat")
@@ -502,6 +502,12 @@ func test_soon_shows_for_a_chip_on_an_unfinished_fighter() -> void:
 		assert_eq(screen._names[0].text, "HUSSAR" if on else "GLADIATOR")
 		assert_eq(screen._previews[0].warrior, "gladiator", "the last man stays")
 		assert_eq(screen._previews[0].modulate.v < 0.4, on, "in the dark")
+	screen.hold(0, screen._slot(FighterSelect.RANDOM_SLOT).get_center())
+	screen._show()
+	assert_null(screen._previews[0], "nobody for the ?")
+	screen.hold(0, screen._slot(screen._grid.find("hussar")).get_center())
+	screen._show()
+	assert_eq(screen._previews[0].warrior, "gladiator", "from the ? too the last man comes back")
 
 
 ## The Warchief is in the game: a chip over him shows his name and picks him, a CPU can be given him, and Random can be him.
@@ -801,7 +807,7 @@ func test_a_click_on_his_fighter_steps_his_colour_and_back_goes_back() -> void:
 	_mouse(screen._feet(0) - Vector2(0, 60), true)
 	assert_ne(FighterSelect.alts[0], was)
 	assert_true(screen.picked[0])
-	_mouse(FighterSelect.BACK.get_center(), true)
+	_mouse(screen._foot_rect("back").get_center(), true)
 	assert_signal_emitted(screen, "back")
 	FighterSelect.alts.fill(-1)
 

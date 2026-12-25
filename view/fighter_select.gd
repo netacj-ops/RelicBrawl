@@ -50,12 +50,13 @@ const WALL := Rect2(8, 28, 944, 180)  # where a free chip may go
 const MOST := 8  # the seats this screen can lay out; how many the game holds is view/main.gd's MAX_PLAYERS (room)
 const SEAT_Y := 252.0
 const SEAT_H := 244.0
+const FOOT_X := 24.0  # the foot's line: where it starts, where it ends, its middle
+const FOOT_END := 936.0
+const FOOT_Y := 530.0
 const FEET_Y := SelectScene.GROUND  # where the fighters stand
 const BANNER := Rect2(0, 210, 960, 42)  # READY TO FIGHT's ribbon: covers no face and no seat
-const JOIN := Rect2(100, 508, 330, 32)  # the words for one more: a click adds a CPU
 ## The colours of seats five to eight, after the game's own four: apart in lightness too, for eyes that see no red or green.
 const MORE: Array[Color] = [Color("f0ece4"), Color("7fdcf0"), Color("f2a0c8"), Color("8a50c8")]
-const BACK := Rect2(0, 502, 96, 38)  # for the mouse and a finger
 const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [4, -4, 3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
@@ -132,6 +133,7 @@ var _place := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])  # where each seat's 
 var _ribbon := MenuFx.Ribbon.new(BANNER, "READY TO FIGHT")
 var _swapped := PackedInt32Array([-99, -99, -99, -99, -99, -99, -99, -99])  # when each seat got another man
 var _seen: Array[String] = ["", "", "", "", "", "", "", ""]  # the fighter last shown in each seat: a new one raises dust
+var _sat: Array[String] = ["gladiator", "gladiator", "gladiator", "gladiator", "gladiator", "gladiator", "gladiator", "gladiator"]  # the last man in each seat, over the ? too
 var _faces := Control.new()  # the roster, in the light
 var _warm := PackedFloat32Array()  # how near a hand's light is to each face, 0 to 1
 var _hue: Array[Color] = []  # and its colour
@@ -968,7 +970,7 @@ func _input(event: InputEvent) -> void:
 		_pressed = Vector2.INF
 		_dragged = false
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		if BACK.has_point(click.position):
+		if _foot_rect("back").has_point(click.position):
 			Tempest.Sound.play("back")
 			back.emit()
 			return
@@ -993,7 +995,7 @@ func _input(event: InputEvent) -> void:
 			picked[0] = false
 			hold(0, click.position)
 			drop(0)
-		if _open() and JOIN.has_point(click.position):
+		if _open() and _foot_rect("join").has_point(click.position):
 			add_cpu()
 			return
 		if can_remove(_cpu.size() - 1) and _remove_rect(_cpu.size() - 1).has_point(click.position):
@@ -1043,6 +1045,9 @@ func _any() -> int:
 func _show() -> void:
 	for p in room:
 		var want: String = _ids[cursor[p]] if p < _cpu.size() and _ids[cursor[p]] != RANDOM else ""
+		var gone: bool = p < _cpu.size() and _soon(p) == "SOON"  # nobody to sit there yet: the last man stays, in the dark
+		if gone and want == "":  # he came by the ?, whose seat is empty
+			want = _sat[p]
 		if Packs.missing(want):
 			if _cpu[p] and Array(_ids).any(func(id: String) -> bool: return id != RANDOM and not Packs.missing(id)):  # a packed array has no any()
 				cursor[p] = _any()  # a CPU does not wait: he plays one who is here
@@ -1052,7 +1057,6 @@ func _show() -> void:
 				if not Seated.pictures.has(want):
 					want = ""  # nobody stands in his place: his tile says he is loading
 		var sits: bool = Seated.pictures.has(want)
-		var gone: bool = p < _cpu.size() and _soon(p) == "SOON"  # nobody to sit there yet: the last man stays, in the dark
 		if _previews[p] != null and (want == "" or _previews[p].warrior != want):
 			_previews[p].queue_free()
 			_previews[p] = null
@@ -1072,6 +1076,7 @@ func _show() -> void:
 			if want != "" and _seen[p] == "" and _t > 0:  # the seat's first: dust at his feet
 				play("gate_dust", _feet(p) + Vector2(0, 2), -1, true)
 			_seen[p] = want
+			_sat[p] = want if want != "" else _sat[p]
 		_clips[p].position = Vector2.ZERO
 		_clips[p].size = StageView.SCREEN
 		if _previews[p] != null:
@@ -1196,12 +1201,9 @@ func _plaque(p: int) -> Rect2:
 	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 8), size)
 
 
-## Seat p's small X, after his fighter's name, or after CPU where the names fill their seats: a click takes the seat away.
+## Seat p's small X, after its CPU, clear of the longest name: a click takes the seat away.
 func _remove_rect(p: int) -> Rect2:
-	if _cpu.size() > 4:
-		return Rect2(_chip(p).position + Vector2(_chip(p).size.x + 2.0, 2), Vector2(24, 24))
-	var half: float = CloseView.wide(_said[p][0], _said[p][2]) / 2.0 if not _said[p].is_empty() else _plaque(p).size.x / 2.0
-	return Rect2(Vector2(minf(_feet(p).x + half + 4.0, _card(p).end.x - 24.0), FEET_Y + 8), Vector2(24, 24))
+	return Rect2(_chip(p).position + Vector2(_chip(p).size.x + 2.0, 2), Vector2(24, 24))
 
 
 ## Seat p's CPU level, on the line under his fighter's name: a click steps it.
@@ -1391,18 +1393,41 @@ func _sweep(word: Label, since: int) -> void:
 	(word.material as ShaderMaterial).set_shader_parameter("band", floorf(lerpf(-20.0, word.size.x + 40.0, float(since) / MenuScene.GLINT)) if on else -999.0)
 
 
-## The hints on one or two rows at the foot, in the menus' letters: the button bright, what it does quiet.
-func _draw_hints() -> void:
-	var rows := hint_rows().filter(func(row: Array) -> bool: return row[1] != "back")  # that one is at the other end
-	var wide := func() -> float: return rows.reduce(func(sum: float, h: Array) -> float: return sum + MapScreen._width(h[0]) + MapScreen._width(h[1]) + 36.0, -26.0)
-	while not rows.is_empty() and wide.call() > (420.0 if _open() else 780.0):
+## The foot, each [where it starts, the button, what it does]: the way back and how one more joins from the left, the hints at the
+## right. Where they would meet, the words on joining go first (`tight`), then the last hints.
+func foot(tight := false) -> Array:
+	var left: Array = [[_back_key(), "Back"]]
+	if _open():
+		left += join_rows().slice(1 if tight else 0)
+	var out := []
+	var x := FOOT_X
+	for h: Array in left:
+		out.append([x, h[0], h[1]])
+		x = _foot_end(out[-1]) + 24.0
+	var rows := hint_rows().filter(func(row: Array) -> bool: return row[1] != "back")
+	if not tight and _open() and x + MapScreen.hints_width(rows) > FOOT_END:
+		return foot(true)
+	while not rows.is_empty() and x + MapScreen.hints_width(rows) > FOOT_END:
 		rows.pop_back()  # shortcut: very long key names push the last hints out; a shorter word if anybody misses one
-	var x: float = roundf(936.0 - wide.call())
+	x = FOOT_END - MapScreen.hints_width(rows)
 	for h: Array in rows:
-		CloseView.say(_top, x, 523, h[0], Tempest.PLAQUE_INK)
-		x += MapScreen._width(h[0]) + 10.0
-		CloseView.say(_top, x, 523, h[1], CloseView.QUIET)
-		x += MapScreen._width(h[1]) + 26.0
+		out.append([x, h[0], h[1]])
+		x = _foot_end(out[-1]) + 24.0
+	return out
+
+
+## Where one of the foot's hints ends.
+static func _foot_end(h: Array) -> float:
+	return h[0] + (PixelLetters.sign_wide(h[1]) + 8.0 if h[1] != "" else 0.0) + PixelLetters.wide(h[2])
+
+
+## For the mouse and a finger: "back", or "join", the words for one more (a click adds a CPU), where they stand now.
+func _foot_rect(which: String) -> Rect2:
+	var all := foot()
+	var joins: int = all.find_custom(func(h: Array) -> bool: return h[2] == "add a CPU")
+	var from: float = 0.0 if which == "back" else _foot_end(all[0]) + 12.0
+	var to: float = _foot_end(all[0 if which == "back" else joins]) + 12.0
+	return Rect2(from, 502, to - from, 38)
 
 
 ## The words for one more player, at the foot's other end.
@@ -1458,10 +1483,6 @@ func _light(p: int) -> Color:
 
 
 func _draw_top() -> void:
-	var key := _back_key()
-	CloseView.say(_top, 24, 523, key, Tempest.PLAQUE_INK)
-	var back: float = 24.0 + (MapScreen._width(key) + 10.0 if key != "" else 0.0)
-	CloseView.say(_top, back, 523, "Back", CloseView.QUIET)
 	_title.modulate.a = move_toward(_title.modulate.a, float(_ready_at < 0), 0.12)  # the ribbon comes where it stood
 	for n in RANDOM_SLOT:
 		if _grid[n] == "":
@@ -1484,14 +1505,11 @@ func _draw_top() -> void:
 		if not _is_down(p) and _at[p] >= 0 and _id_at(_at[p]) < 0:
 			var r := _slot(_at[p])
 			CloseView.say(_top, roundf(r.get_center().x - MapScreen._width("Soon") / 2.0), r.end.y - 24.0, "Soon", Tempest.CREAM)
-	if _open():
-		var x := 112.0 + MapScreen._width(_back_key())
-		for h: Array in join_rows():
-			CloseView.say(_top, x, 523, h[0], Tempest.PLAQUE_INK)
-			x += MapScreen._width(h[0]) + (10.0 if h[0] != "" else 0.0)
-			CloseView.say(_top, x, 523, h[1], CloseView.QUIET)
-			x += MapScreen._width(h[1]) + 26.0
-	_draw_hints()
+	for h: Array in foot():
+		var x: float = h[0]
+		if h[1] != "":
+			x = PixelLetters.sign(_top, x, FOOT_Y, h[1]) + 8.0
+		PixelLetters.say(_top, x, FOOT_Y, h[2], CloseView.QUIET)
 
 
 ## Small words centred on `at`, in the menus' pixel letters; half the size where a seat is too narrow for them.
@@ -1546,7 +1564,7 @@ func _draw_seat(p: int) -> void:
 		if edited:
 			below = colour
 		elif _changes(p) != "":
-			below = "%s: change" % _changes(p)
+			_sign_line(two, _changes(p), "change")
 		elif KEYS2_HINT and p == 1 and not online and not InputReader.has_pad(p):  # how a friend at the same keyboard gets in
 			var take: Array = Bindings.device(p, "keys").binds.attack
 			below = "Keyboard 2: %s to play" % Bindings.codes_name(take, " or ") if not take.is_empty() else ""
@@ -1554,11 +1572,18 @@ func _draw_seat(p: int) -> void:
 		_line(one, colour, Tempest.CREAM)
 		if p == _me():  # what writes his name
 			var write: String = _first(Bindings.device(p, "pad").binds.jump, false, InputReader.seats[p]) if Menu.on_pad else _first(Bindings.device(p, "keys").binds.taunt, true)
-			below = "%s: name" % write if write != "" else ""
+			_sign_line(two, write, "name")
 	elif _soon(p) != "":
 		_line(one, _soon(p), Tempest.CREAM)
 	if below != "":
 		_line(two, below, CloseView.QUIET)
+
+
+## A button's sign and what it does, centred on `at` under a fighter.
+func _sign_line(at: Vector2, button: String, does: String) -> void:
+	if button != "":
+		var x: float = PixelLetters.sign(_top, roundf(at.x - MapScreen.hints_width([[button, does]]) / 2.0), at.y + 7.0, button)
+		PixelLetters.say(_top, x + 8.0, at.y + 7.0, does, CloseView.QUIET)
 
 
 ## The button that changes the CPU in seat p, said where he stands; "" if another line has that place.
