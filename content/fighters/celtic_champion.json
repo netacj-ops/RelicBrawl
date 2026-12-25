@@ -1,7 +1,6 @@
 {
   "name": "celtic_champion",
-  "draft": true,
-  "_note": "See gladiator.json. The Highlander: medium, weight 103, run 3.6, air 2.5 px a frame, jump 110 %. A draft until his drawings are in: they go to art/frames/celtic_champion, his bodies to content/boxes/celtic_champion.json.",
+  "_note": "See gladiator.json. The Highlander: medium, weight 103, run 3.6, air 2.5 px a frame, jump 110 %. His feet stay where they are on the floor as he walks and runs.",
   "moves": "claymore",
   "frames": "art/frames/celtic_champion/celtic_champion.json",
   "tuning": {"weight": 103, "walk_speed": 300, "dash_speed": 1014, "run_speed": 922, "air_speed": 640, "short_hop": 1025, "full_hop_boost": 2600, "full_hop_rise": 990, "air_jump": 1463}

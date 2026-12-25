@@ -1,5 +1,5 @@
 extends GutTest
-## The Highlander (content/moves/claymore.json; his file is a draft until his drawings are in): his four specials (the ghost
+## The Highlander (content/moves/claymore.json): his four specials (the ghost
 ## bear, the charge, the three steps with the ankle throw, the counter) and the up tilt whose wolf comes from above to in front.
 
 const N := InputFrame.NEUTRAL
@@ -57,7 +57,7 @@ func test_his_file_is_good_and_no_swing_reaches_past_the_shinobis() -> void:
 	for id in 10:
 		var far := 0
 		for h in m.get_move(id).hitboxes:
-			far = maxi(far, maxi(h.x, h.x2) + h.r)
+			far = maxi(far, maxi(absi(h.x), absi(h.x2)) + h.r)
 		assert_between(far, 44 if Moves.NAMES[id] == "usmash" else 53, 65, Moves.NAMES[id])
 
 

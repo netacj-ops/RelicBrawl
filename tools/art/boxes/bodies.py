@@ -1,6 +1,6 @@
 """Bakes the body that can be hit from a fighter's drawings: content/boxes/<fighter>.json, version 2 (update 14).
 
-  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar]     bake and write
+  python tools/art/boxes/bodies.py knight [chief huscarl monk shinobi medjay jaguar celtic_champion]     bake and write
   python tools/art/boxes/bodies.py knight --only idle run                  bake these again, keep the others
   python tools/art/boxes/bodies.py knight --fix                            only lay the hand corrections over the baked file
   python tools/art/boxes/bodies.py knight --sheet out.png [anim ...]       the capsules over the drawings, to be looked at
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl"}
+MOVES = {"knight": "longsword", "chief": "tomahawks", "huscarl": "dane_axe", "monk": "staff", "shinobi": "kusarigama", "medjay": "khopesh", "jaguar": "macuahuitl", "celtic_champion": "claymore"}
 STEADY = {"idle": 0.5, "walk": 0.5, "run": 0.5, "jump": 0.6, "fall": 0.5, "fastfall": 0.5, "double_jump": 0.5}  # the share of the time a px is body
 STATES = """dash turn turn_run turn_dash skid crouch jumpsquat land landing_lag special_land footstool_jump ledge_catch ledge_hang ledge_climb
  ledge_roll ledge_jump shield shield_stun shield_break dizzy_out knockdown down_wait getup getup_roll_f getup_roll_b roll_f roll_b spot_dodge
@@ -74,7 +74,45 @@ def not_body(who, a):
         lab, n = ndimage.label(cloth, np.ones((3, 3)))
         size = np.bincount(lab.ravel(), minlength=n + 1)
         return cloth & (size >= 90)[lab]
+    if who == "celtic_champion":  # his green cloak with its near black folds; the patches of green on his legs are small
+        green = ndimage.binary_opening(on & (g - r >= 6) & (g - b >= -2), np.ones((2, 2)))
+        return some(ndimage.binary_closing(green, disk(2)) & on, 120) | claymore(a)
     return np.zeros(on.shape, bool)
+
+
+def claymore(a):
+    """The px of the Highlander's blade: the longest straight run of steel in the drawing, and nothing if it is shorter than a blade."""
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    light = np.maximum(np.maximum(r, g), b)
+    steel = (a[..., 3] > 0) & (light > 80) & (b >= r - 6) & (light - np.minimum(np.minimum(r, g), b) < 95)
+    at = np.argwhere(steel).astype(float)
+    out = np.zeros(steel.shape, bool)
+    best = (0, 0)
+    pick = np.random.default_rng(1).integers(0, max(len(at), 1), (2500, 2))
+    for i, j in pick:
+        way = at[j] - at[i] if len(at) else np.zeros(2)
+        far = np.hypot(*way)
+        if not 14 < far < 60:
+            continue
+        way /= far
+        off = at - at[i]
+        near = np.abs(off @ np.array([-way[1], way[0]])) < 2.2
+        rows, edge = np.histogram((off @ way)[near], np.arange(-62, 63, 2))
+        run, end, long = 0, 0, 0
+        for k, n in enumerate(rows > 2):
+            run = run + 1 if n else 0
+            if run > long:
+                long, end = run, k
+        full = (long, rows[end - long + 1:end + 1].sum())
+        if full > best:
+            best, line = full, (at[i], way, edge[end - long + 1], edge[end + 1])
+    if best[0] < 18:  # 36 of its 53 px
+        return out
+    y, x = np.nonzero(a[..., 3] > 0)
+    off = np.stack([y, x], 1) - line[0]
+    on = (np.abs(off @ np.array([-line[1][1], line[1][0]])) < 4.2) & (off @ line[1] > line[2] - 1) & (off @ line[1] < line[3] + 6)
+    out[y[on], x[on]] = True
+    return out
 
 
 def shield(a):
@@ -213,6 +251,8 @@ class Art:
         m = ndimage.binary_opening(m, disk(OPEN.get(self.who, 3.0)))
         if self.who == "huscarl":
             m = self.jarl(a, m)
+        if self.who == "celtic_champion":  # the hood of the cloak parts his head from his trunk, its hem a leg
+            return ndimage.binary_closing(some(m, 45), disk(8)) & (a[..., 3] > 0)
         core = biggest(m) if self.who != "jaguar" else some(m, 45)  # an arm or a foot the club or the lining cuts off
         if self.who == "chief":  # a face or an arm the crown cuts off from the trunk: skin
             r, g, b = (a[..., k].astype(int) for k in range(3))
@@ -353,7 +393,7 @@ def bake(who, only=()):
             share = sum(m * float(t) for m, t in zip(masks, time)) / sum(time)
             part = 0.34 if who == "jaguar" and "jump" in name else STEADY[name]  # his jumps are seven and nine poses
             m = ndimage.binary_opening(share >= part, disk(2))
-            m = some(m, 110) if who == "jaguar" else biggest(m)
+            m = some(m, 110) if who in ("jaguar", "celtic_champion") else biggest(m)
             cells = [grounded(name, fit(m, OPEN.get(who, 3.0)))]
         else:
             cells = [trimmed(who, name, art.cell(name, i), fit(m, OPEN.get(who, 3.0))) for i, m in enumerate(masks)]

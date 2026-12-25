@@ -33,6 +33,7 @@ WORN = {
                    gold=dict(learnt="medjay_panel.npz", may=(-30, 24, .45, 1.01, .16, .85), least=12)),
     "jaguar": dict(seed=(74, 160, .2, 1.01, .16, 1.01), body=(66, 166, .12, 1.01, .07, 1.01), thick=1, grow=3, least=4,  # nothing else on him is green: belt, cloth, feathers
                    gold=dict(seed=(166, 222, .38, 1.01, .28, 1.01), body=(158, 232, .22, 1.01, .14, 1.01), thick=1, grow=3, least=5)),  # his blue feathers
+    "celtic_champion": dict(seed=(70, 165, .2, 1.01, .13, 1.01), body=(56, 248, .12, 1.01, .05, .3), thick=1.5, grow=12, least=40),  # his cloak
     "monk": dict(seed=(9, 42, .555, .80, .20, .75), body=(-20, 44, .46, .95, .09, .80), skin=(5, 25, .35, .57, .56, .9), skin_body=(-5, 21.5, .35, .61, .3, .9),
                  skin_least=25, skin_grow=25, thick=3, grow=16, least=25, close=1, piece=.14, piece_hue=14, stick_hue=19, full=.518),  # his robe
 }
