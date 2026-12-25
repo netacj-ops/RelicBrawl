@@ -566,15 +566,11 @@ func hold(p: int, at: Vector2) -> void:
 func step(p: int, dx: int, dy: int) -> void:
 	var s: int = _at[p] if _at[p] >= 0 else _slot_of(cursor[p])
 	if s == RANDOM_SLOT:
-		if dx != 0:
-			s = int(_free[p].y > GRID_AT.y + SLOT.y) * COLS + (COLS - 1 if dx < 0 else 0)
+		s = 2 * COLS - 1 if dx == 0 else (COLS - 1 if dx < 0 else 0)
 	else:
 		var col: int = s % COLS + dx
 		s = RANDOM_SLOT if col < 0 or col >= COLS else posmod(s / COLS + dy, 2) * COLS + col
-	var at := _slot(s).get_center()
-	if s == RANDOM_SLOT:  # he stays level with the row he came from, so left takes him back to it
-		at.y = _free[p].y
-	hold(p, at)
+	hold(p, _slot(s).get_center())
 	_glide[p] = true  # a whole tile: the gold frame moves at once, the chip glides after it
 
 

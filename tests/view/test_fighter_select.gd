@@ -493,8 +493,8 @@ func test_chips_down_on_one_fighter_do_not_cover_each_other() -> void:
 			assert_gte(screen._coin_at(p + 1).x - screen._coin_at(p).x, 19.0, "%d chips: a coin's width apart" % n)
 	for p in 4:
 		screen.cursor[p] = screen._ids.find("gladiator")
-	assert_gte(screen._coin_at(0).x - 14.0, screen._slot(0).position.x, "four stay inside their fighter's slot")
-	assert_lte(screen._coin_at(3).x + 14.0, screen._slot(0).end.x + 1.0)
+	assert_gte(screen._coin_at(0).x - FighterSelect.COIN / 2.0, screen._slot(0).position.x, "four stay inside their fighter's slot")
+	assert_lte(screen._coin_at(3).x + FighterSelect.COIN / 2.0, screen._slot(0).end.x + 1.0)
 
 
 func test_the_field_snaps_on_when_a_chip_drops() -> void:
