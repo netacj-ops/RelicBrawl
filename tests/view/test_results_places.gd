@@ -229,6 +229,30 @@ func test_the_fullest_results_stay_on_the_screen() -> void:
 		assert_true(foot.get_global_rect().position.y >= screen._details.get_global_rect().end.y, "the two rows do not overlap")
 
 
+## Every fighter's name ends before his KOs, and what his win shows behind him stays out of the table.
+func test_a_long_name_and_a_wide_win_keep_clear_of_the_numbers() -> void:
+	var stats := MatchStats.new()
+	var list: Array = []
+	for k in 10:
+		list.append({"type": "ko", "player": 1, "target": 1, "attacker": 0})
+	stats.heard(_events(list))
+	for who: String in Sim.fighter_list():
+		var sim := Sim.new(2, 1, 3, null, null, PackedStringArray([who, who]))
+		sim.fighters[1].lives = 0
+		var screen: ResultsScreen = add_child_autofree(ResultsScreen.new(sim, [Color.RED, Color.BLUE] as Array[Color], 3, false, PackedStringArray(), [] as Array[bool], [],
+			{"stats": stats, "frames": 60, "header": ""}))
+		screen._t = 3.0
+		await wait_process_frames(2)
+		var words: Array = screen.find_children("*", "Label", true, false)
+		var names: Array = words.filter(func(l: Label) -> bool: return l.text == FighterSelect.shown(who).to_upper())
+		var kos: Array = words.filter(func(l: Label) -> bool: return l.text == "10")
+		assert_eq([names.size(), kos.is_empty()], [2, false], who)
+		for l: Label in names:
+			assert_lt(l.get_global_rect().end.x + 4.0, kos[0].get_global_rect().position.x, who)
+		for f: FramePlayer in screen.men.values():
+			assert_true(f.back == null or not f.back.visible, who + ": nothing behind him")
+
+
 ## Smash plan 4.3: a time match places by the score; with teams the winner's mate comes before the losers.
 func test_a_time_match_places_by_score_and_a_team_together() -> void:
 	var rules := MatchRules.new()

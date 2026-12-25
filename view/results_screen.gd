@@ -25,6 +25,7 @@ const SPOTS := [[], [860.0], [562.0, 860.0], [562.0, 808.0, 880.0], [600.0, 690.
 ## A pose played to its end goes on breathing: over and over from this drawing on, that many times slower. The rest hold their last one.
 const BREATH := {"chief/victory": [6, 3], "huscarl/victory": [17, 3], "monk/victory": [8, 4], "shinobi/victory": [13, 4], "medjay/victory": [7, 3], "jaguar/victory": [5, 4], "celtic_champion/victory": [13, 1],
 	"chief/lose": [3, 3], "huscarl/lose": [1, 2], "monk/lose": [6, 3], "knight/lose": [5, 1], "medjay/lose": [3, 2]}
+const NAME_ROOM := 172.0  # a name's widest: clear of a two-figure number in the first column of either page
 const COLUMNS: Array[float] = [306.0, 386.0, 474.0, 290.0, 386.0, 480.0]  # the middles of the numbers, and of those behind Details
 const ASIDE := {"shinobi": 50.0}  # px further left as the winner: his pose steps back over the one behind him
 const GLINT := 7.0  # seconds from one light over the title to the next
@@ -309,7 +310,10 @@ func _table(root: Control, rows: Array, colours: Array[Color], score: Variant, l
 		var part: Control = _part(root)
 		part.add_child(CloseView.word(str(row[0]), 46 if first else 38, "metal" if first else "stone", CloseView.X, y))
 		var who: String = FighterSelect.shown(_sim_names[i]) if i < _sim_names.size() and _sim_names[i] != "" else "Player %d" % (i + 1)
-		part.add_child(CloseView.word(who.to_upper(), 27 if first else 24, plain, CloseView.X + 44.0, y - 6.0))
+		var z: int = 27 if first else 24
+		while CloseView.wide(who.to_upper(), z) > NAME_ROOM:
+			z -= 1
+		part.add_child(CloseView.word(who.to_upper(), z, plain, CloseView.X + 44.0, y - 6.0))
 		part.add_child(CloseView.Small.new(_tag(i), colours[i].lightened(0.25), Vector2(CloseView.X + 45.0, y + 3.0)))
 		var all: Array = _numbers(row, score)
 		for n in all.size():
@@ -477,6 +481,8 @@ func _process(delta: float) -> void:
 			pose = "idle"
 		if f.play(pose, pose_tick(f.anims.get(pose, {}), "%s/%s" % [f.warrior, pose], t), false, false) and f.has_meta("wet") and f.shown != was:
 			(f.get_meta("wet") as Node2D).queue_redraw()
+		if f.back != null:
+			f.back.hide()  # what stands behind him in the fight's win is wider than his side of this screen
 	var now: int = _from + int(_t * 60.0)
 	for node: Node2D in _weather:
 		if node is TitleRain:
