@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ciljqr70nc7vu"
-path="res://.godot/imported/wood_sky.png-f67827a758e450a41a83ac2c1d5010f4.ctex"
+uid="uid://c4e25t5p4v7jc"
+path="res://.godot/imported/sit_monk.png-f4135bf39ad02e81e164d0a71eeecf80.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/wood_sky.png"
-dest_files=["res://.godot/imported/wood_sky.png-f67827a758e450a41a83ac2c1d5010f4.ctex"]
+source_file="res://art/ui/select/sit_monk.png"
+dest_files=["res://.godot/imported/sit_monk.png-f4135bf39ad02e81e164d0a71eeecf80.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3f08iiubd66v"
-path="res://.godot/imported/wood_far.png-4fbd06c5fdff395a7a9a9c87ec9b284c.ctex"
+uid="uid://dl13ckyddjqc7"
+path="res://.godot/imported/sit_celtic_champion.png-b227ff327db0bd17f30b67814e87fcff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/wood_far.png"
-dest_files=["res://.godot/imported/wood_far.png-4fbd06c5fdff395a7a9a9c87ec9b284c.ctex"]
+source_file="res://art/ui/select/sit_celtic_champion.png"
+dest_files=["res://.godot/imported/sit_celtic_champion.png-b227ff327db0bd17f30b67814e87fcff.ctex"]
 
 [params]
 

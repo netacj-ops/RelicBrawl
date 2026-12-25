@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4j4s8no84ugg"
-path="res://.godot/imported/log_long.png-3902cc23ce0ac1cf7412b425bb3a66b3.ctex"
+uid="uid://dib2ymp46pyuu"
+path="res://.godot/imported/camp_gear.png-15e4b7f8e804660ffaf4ac927cdf5214.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/log_long.png"
-dest_files=["res://.godot/imported/log_long.png-3902cc23ce0ac1cf7412b425bb3a66b3.ctex"]
+source_file="res://art/ui/select/camp_gear.png"
+dest_files=["res://.godot/imported/camp_gear.png-15e4b7f8e804660ffaf4ac927cdf5214.ctex"]
 
 [params]
 

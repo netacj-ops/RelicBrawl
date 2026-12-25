@@ -31,7 +31,7 @@ signal seats(n: int)  # the players wanted now: a CPU seat added or taken away; 
 
 const RANDOM := "random"
 ## The roster, row by row; "" is a sealed slot, as is any place left over. To grow it: add the id here (and its shown
-## name to NAMES) and, when both rows are full, one to COLS; up to 14 columns fit the screen. A long name wants short
+## name to NAMES) (both rows are full: then COLS too, and narrower faces). A long name wants short
 ## neighbours (tests/view/test_fighter_select.gd checks).
 const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl", "celtic_champion", "shinobi", "horse_archer", "jaguar", "medjay",
 	"immortal", "iklwa", "chief", "hussar", "monk", "bestiarii", "han_vanguard", "napoleonic", "pirate", "legionary"]
@@ -42,12 +42,12 @@ const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Hig
 	"napoleonic": "Grenadier"}
 const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 10
-const SLOT := Vector2(82, 88)  # a face and the air about it
-const GRID_AT := Vector2((960 - (COLS + 1) * 82) / 2, 34)  # the columns and Random, in the middle of the screen
+const SLOT := SelectScene.FACE_STEP  # a face and the air about it
+const GRID_AT := SelectScene.FACES_AT
 const FACE := Vector2(76, 88)  # its drawing, dot for dot (tools/art/ui/select_pack.py bakes it): the head in the middle, the chest going out at its foot
 const TILE := 64.0
-const RANDOM_SLOT := 2 * COLS  # the medallion at the roster's right
-const WALL := Rect2(GRID_AT.x - 12, 28, (COLS + 1) * 82 + 24, 188)  # where a free chip may go
+const RANDOM_SLOT := 2 * COLS  # the medallion under the open sky, between the lower row's halves
+const WALL := Rect2(8, 28, 944, 180)  # where a free chip may go
 const MOST := 8  # the seats this screen can lay out; how many the game holds is view/main.gd's MAX_PLAYERS (room)
 const SEAT_Y := 252.0
 const SEAT_H := 244.0
@@ -90,8 +90,27 @@ void fragment() {
 	COLOR = vec4(lit, c.a);
 }
 """
+## What holds the faces, behind them, once its picture is there: one banner for each side (hold_left, hold_right) or a shield for
+## each face (hold_face), its middle on theirs. A line of gold runs round one that is picked; one not in the game yet is dark.
+const HOLDERS := ["hold_left", "hold_right", "hold_face"]
+const HOLD := """
+shader_type canvas_item;
+varying vec4 state;  // r: how near a hand is, g: how much of the gold line, b: 1, or under it in the dark
+void vertex() { state = COLOR; }
+void fragment() {
+	vec2 size = vec2(textureSize(TEXTURE, 0));
+	vec2 uv = UV * size;
+	vec2 seam = floor(uv + 0.5);
+	vec2 at = (seam + clamp((uv - seam) / max(fwidth(uv), vec2(1e-5)), -0.5, 0.5)) / size;
+	vec4 c = texture(TEXTURE, at);
+	vec2 px = 2.0 / size;
+	float in_all = min(min(texture(TEXTURE, at + vec2(px.x, 0.0)).a, texture(TEXTURE, at - vec2(px.x, 0.0)).a), min(texture(TEXTURE, at + vec2(0.0, px.y)).a, texture(TEXTURE, at - vec2(0.0, px.y)).a));
+	c.rgb *= state.b * (1.0 + 0.3 * state.r);
+	c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.42), (1.0 - in_all) * max(state.g, 0.35 * state.r));
+	COLOR = c;
+}
+"""
 const PIXELS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!-.' cpu:,/"  # font_5x7.png's letters, 6 px apart; cpu are 3 px wide
-const REPEAT := Vector2i(24, 6)  # frames a held direction waits before it repeats, and then between steps
 const PUSH := 64  # the stick steps a snapping chip once each time it is pushed past this
 const DEAD := 24  # a free chip ignores a stick inside this
 const SPEED := 7.0  # a free chip's pixels a frame at full stick: the wall in 1.7 s
@@ -138,6 +157,10 @@ var _warm := PackedFloat32Array()  # how near a hand's light is to each face, 0 
 var _hue: Array[Color] = []  # and its colour
 var _dip := PackedFloat32Array()  # px a face gives way under a chip, and how fast
 var _dip_by := PackedFloat32Array()
+var _holders := Control.new()  # HOLDERS, behind the faces
+var _swing := Vector2.ZERO  # px each side's banner leans at its foot: a chip that lands sets it going
+var _swing_by := Vector2.ZERO
+var _gold := PackedFloat32Array()  # how much each face is somebody's pick
 var _high := PackedFloat32Array([HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH])  # how far each chip is over the faces
 var _fall := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 var _landed: Array[bool] = [true, true, true, true, true, true, true, true]  # it touched down since it was dropped
@@ -195,6 +218,8 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_warm.resize(RANDOM_SLOT + 1)
 	_dip.resize(RANDOM_SLOT + 1)
 	_dip_by.resize(RANDOM_SLOT + 1)
+	_gold.resize(RANDOM_SLOT + 1)
+	_gold.fill(0.0)
 	_warm.fill(0.0)
 	_dip.fill(0.0)
 	_dip_by.fill(0.0)
@@ -206,6 +231,13 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_STOP  # a full screen: no click reaches the F4 panel under it
 	_canvas.draw.connect(_draw_screen)
 	add_child(_canvas)
+	_holders.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_holders.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var held := ShaderMaterial.new()
+	held.shader = Transition.shader(HOLD)
+	_holders.material = held
+	_holders.draw.connect(_draw_holders)
+	add_child(_holders)
 	_faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_faces.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # with FACES: even dots
 	var look := ShaderMaterial.new()
@@ -221,11 +253,12 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 		_figures.add_child(clip)
 		_clips.append(clip)
 	_scene.near.draw.connect(_draw_near)
+	_scene.grass.draw.connect(_draw_shade)
 	add_child(_scene.hearth)
 	add_child(_scene.near)
 	add_child(_scene.fog)
 	add_child(_scene.air[2])
-	_title = CloseView.word("CHOOSE YOUR FIGHTER", 26, "metal", 480, 29, true)
+	_title = CloseView.word("CHOOSE YOUR FIGHTER", 22, "metal", 480, 25, true)
 	add_child(_title)
 	_ribbon.snapped.connect(func() -> void:
 		_scene.hearth.hush = 6
@@ -237,6 +270,7 @@ func _init(picks: PackedStringArray, players_now: Callable) -> void:
 	_top.draw.connect(_draw_top)
 	add_child(_top)
 	add_child(_bursts)
+	tree_entered.connect(func() -> void: get_tree().root.add_child.call_deferred(CampSound.new(self)))  # it fades out after this screen
 	_refresh()
 
 
@@ -253,10 +287,17 @@ static func warm_next() -> bool:
 		if not _tex.has(name):
 			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
-	for name: String in SelectScene.PARTS + SelectScene.LATER + GRID.map(func(id: String) -> String: return "face_" + id):
+	for name: String in SelectScene.PARTS + SelectScene.LATER + HOLDERS + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
+	for id in GRID:
+		for also: String in Seated.ALSO:
+			if not Seated.pictures.has(id + also) and Tempest.has_file(SelectScene.DIR + "sit_" + id + also + ".png"):
+				Seated.pictures[id + also] = load(SelectScene.DIR + "sit_" + id + also + ".png")
+				return true
+	if CampSound.warm_next():
+		return true
 	for name: String in ["font_5x7", "medallion"]:
 		if not _tex.has(name) and (Tempest.has_file(ART % name) or Tempest.has_file("res://art/ui/painted/select_%s.png" % name)):
 			_tex[name] = _art(name)
@@ -355,9 +396,8 @@ func _seat() -> void:
 ## Somebody took seat p, or a CPU was put there: his place on a log, and the fire shoots up.
 func _came(p: int) -> void:
 	_scene.hearth.whoosh()
-	_bursts.add("whoosh", SelectScene.HEARTH - Vector2(0, 60), SelectScene.FIRE)
-	Sfx.ui("whiff_heavy_0", -5.0)  # the gust that feeds it, and its deep breath
-	Sfx.ui("thump_0", -9.0)
+	_bursts.add("whoosh", SelectScene.HEARTH - Vector2(0, 30), SelectScene.FIRE)
+	CampSound.whoosh()
 	_bursts.add("join", _feet(p), colours[p])
 
 
@@ -399,6 +439,8 @@ func _weigh(p: int) -> void:
 	_bursts.add("land", at, _light(p))
 	if _at[p] >= 0:
 		_dip_by[_at[p]] += 2.6
+		if _at[p] != RANDOM_SLOT:
+			_swing_by[int(_right(_at[p]))] += 1.1 if at.x < 480.0 else -1.1
 		_warm[_at[p]] = 1.0
 
 
@@ -424,17 +466,20 @@ func _shine(ready: bool) -> void:
 		_hue[n] = _hue[n].lerp(SelectScene.FIRE.lerp(_light(over[n]), 0.6) if on else SelectScene.FIRE, 0.3 if on else 0.06)
 		_dip_by[n] = (_dip_by[n] - _dip[n] * 0.3) * 0.72
 		_dip[n] = 0.0 if Transition.reduced else _dip[n] + _dip_by[n]
+		_gold[n] = move_toward(_gold[n], float(range(_cpu.size()).any(func(p: int) -> bool: return _is_down(p) and _slot_of(cursor[p]) == n)), 0.12)
+	_swing_by = (_swing_by - _swing * 0.05) * 0.95
+	_swing = Vector2.ZERO if Transition.reduced else _swing + _swing_by
 	for p in room:
 		var here: bool = p < _cpu.size()
 		if here and _dropped[p] == _t:
 			_scene.hearth.puff(_light(p))
-			_bursts.add("embers", SelectScene.HEARTH - Vector2(0, 60), _light(p))
+			_bursts.add("embers", SelectScene.HEARTH - Vector2(0, 30), _light(p))
 		_lit[p] += (float(here and picked[p]) - _lit[p]) * 0.16
 	_scene.hearth.want = 0.3 + 0.075 * (_cpu.size() - 1) + 0.02 * picked.slice(0, _cpu.size()).count(true) + 0.06 * float(ready)
 	if ready and _ready_at == _t:
 		_scene.hearth.puff(SelectScene.FIRE)
 		for side: float in [-30.0, 0.0, 30.0]:
-			_bursts.add("embers", SelectScene.HEARTH + Vector2(side, -60), SelectScene.FIRE)
+			_bursts.add("embers", SelectScene.HEARTH + Vector2(side, -30), SelectScene.FIRE)
 	_scene.tick()
 
 
@@ -548,11 +593,11 @@ func _dpad(p: int) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## A direction held on steps again and again (REPEAT).
+## A direction held on steps again and again (Menu.Held.WAIT).
 func _repeat(p: int, d: Vector2i) -> void:
 	_held_for[p] = _held_for[p] + 1 if d == _held[p] and d != Vector2i.ZERO else 0
 	_held[p] = d
-	if _held_for[p] >= REPEAT.x and (_held_for[p] - REPEAT.x) % REPEAT.y == 0:
+	if _held_for[p] >= Menu.Held.WAIT.x and (_held_for[p] - Menu.Held.WAIT.x) % Menu.Held.WAIT.y == 0:
 		_nudge(p, d)
 
 
@@ -589,14 +634,17 @@ func hold(p: int, at: Vector2) -> void:
 		cursor[p] = _id_at(s)
 
 
-## A snapping chip steps one tile: along the row and on to Random at its end, or between the two rows.
+## A snapping chip steps one tile: along its row and round its end, between the two rows, and in the lower one over Random in the middle.
 func step(p: int, dx: int, dy: int) -> void:
 	var s: int = _at[p] if _at[p] >= 0 else _slot_of(cursor[p])
 	if s == RANDOM_SLOT:
-		s = 2 * COLS - 1 if dx == 0 else (COLS - 1 if dx < 0 else 0)
+		s = (COLS if dx != 0 else 0) + COLS / 2 - int(dx <= 0)
 	else:
-		var col: int = s % COLS + dx
-		s = RANDOM_SLOT if col < 0 or col >= COLS else posmod(s / COLS + dy, 2) * COLS + col
+		var col: int = s % COLS
+		if s / COLS == 1 and dx != 0 and mini(col, col + dx) == COLS / 2 - 1 and maxi(col, col + dx) == COLS / 2:
+			s = RANDOM_SLOT
+		else:
+			s = posmod(s / COLS + dy, 2) * COLS + posmod(col + dx, COLS)
 	hold(p, _slot(s).get_center())
 	_glide[p] = true  # a whole tile: the gold frame moves at once, the chip glides after it
 
@@ -808,7 +856,7 @@ func confirm() -> void:
 		if alts[p] < 0 and not free.is_empty():
 			alts[p] = free[0]
 	PlayerNames.save_file()
-	var blaze := CampFire.new(_tex.fire_pit)  # the fire's own answer burns on over the change to the next screen
+	var blaze := CampFire.new(_tex.camp_pit)  # the fire's own answer burns on over the change to the next screen
 	blaze.position = SelectScene.HEARTH
 	blaze.want = 1.0
 	blaze.heat = _scene.hearth.heat
@@ -1054,14 +1102,16 @@ func _show() -> void:
 	_say_names()
 	_canvas.queue_redraw()
 	_faces.queue_redraw()
+	_holders.queue_redraw()
 	_top.queue_redraw()
 
 
-## Slot n in the sky: a place in _grid, the lower row half a step in under the upper one, RANDOM_SLOT the medallion at the upper one's end.
+## Slot n: a place in _grid, five on each side of the open sky; RANDOM_SLOT the medallion between them.
 func _slot(n: int) -> Rect2:
 	if n == RANDOM_SLOT:
-		return Rect2(GRID_AT + Vector2(COLS * SLOT.x, 0), SLOT)
-	return Rect2(GRID_AT + Vector2(n % COLS + n / COLS * 0.5, n / COLS) * SLOT, SLOT)
+		return Rect2(Vector2(SelectScene.MIDDLE - SLOT.x / 2.0, GRID_AT.y + SLOT.y), SLOT)
+	var col: int = n % COLS
+	return Rect2(GRID_AT + Vector2(col * SLOT.x + (SelectScene.SKY if col >= COLS / 2 else 0.0), n / COLS * SLOT.y), SLOT)
 
 
 ## Fighter k's tile (k an index into _ids).
@@ -1127,7 +1177,7 @@ func _side(p: int) -> float:
 
 ## Where seat p's fighter belongs: the first two by the fire, each later one outside them.
 func _spot(p: int) -> float:
-	return 480.0 + _side(p) * (SelectScene.HEARTH_W + (p / 2 + 0.5) * _seat_w())
+	return SelectScene.MIDDLE + _side(p) * (SelectScene.INNER[clampi(_cpu.size(), 1, MOST) - 1] + p / 2 * _seat_w())
 
 
 ## Seat p's share of the ground.
@@ -1149,6 +1199,7 @@ func _niche(p: int) -> Rect2:
 ## Where seat p's fighter's name stands, under his feet.
 func _plaque(p: int) -> Rect2:
 	var size := Vector2(minf(_seat_w() - 40.0, 184.0), 28) if _cpu.size() <= 4 else Vector2(_seat_w() - 10.0, 18)
+	size.x = minf(size.x, 2.0 * (absf(_spot(p) - SelectScene.MIDDLE) - SelectScene.PIT_HALF))
 	return Rect2(Vector2(_feet(p).x - size.x / 2.0, FEET_Y + 8), size)
 
 
@@ -1192,6 +1243,38 @@ func _draw_screen() -> void:
 	_draw_plays(_canvas, true)
 
 
+## True for a slot right of the open sky.
+static func _right(n: int) -> bool:
+	return n % COLS >= COLS / 2
+
+
+## How far a point at height y goes with its side's banner.
+func _lean(n: int, y: float) -> float:
+	if n == RANDOM_SLOT or not _tex.has("hold_left"):
+		return 0.0
+	return _swing[int(_right(n))] * (y - GRID_AT.y) / (SLOT.y * 2.0)
+
+
+func _draw_holders() -> void:
+	for k in 2 if _tex.has("hold_left") else 0:
+		var t: Texture2D = _tex[HOLDERS[k]]
+		var middle := (_slot(k * COLS / 2).position + _slot(COLS + (k + 1) * COLS / 2 - 1).end) / 2.0
+		var on: float = 0.0
+		for n in RANDOM_SLOT:
+			on = maxf(on, _warm[n] if _right(n) == (k == 1) else 0.0)
+		var top := Vector2(middle.x, middle.y - t.get_height() / 2.0)
+		_holders.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(_swing[k] / t.get_height(), 1.0), top))
+		_holders.draw_texture(t, Vector2(-t.get_width() / 2.0, 0).round(), Color(0.4 * on, 0, 1))
+	_holders.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not _tex.has("hold_face"):
+		return
+	var shield: Texture2D = _tex.hold_face
+	for n in RANDOM_SLOT:
+		_holders.draw_set_transform(_slot(n).get_center() + Vector2(0, _dip[n] * 0.5), 0.0 if Transition.reduced else 0.012 * _dip[n] * (1.0 if n % 2 == 0 else -1.0))
+		_holders.draw_texture(shield, (-shield.get_size() / 2.0).round(), Color(_warm[n], _gold[n], 1.0 if _id_at(n) >= 0 else 0.45))
+	_holders.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
 ## The roster: each face with the light on it.
 func _draw_faces() -> void:
 	for n in RANDOM_SLOT + 1:
@@ -1204,13 +1287,14 @@ func _draw_faces() -> void:
 		var foot := Vector2(r.get_center().x, r.get_center().y + 36.0 if id == RANDOM else r.position.y + 87.0)
 		var far: float = 0.0 if Transition.reduced else 0.03 * sin(_t * 0.11 + n * 1.3)  # the fires' flicker, a breath apart
 		var near: float = clampf(_warm[n] + 0.10 + far + 0.10 * maxf(_scene.hearth.surge(), 0.0), 0.0, 1.0)
-		_faces.draw_texture_rect(art, Rect2(foot + Vector2(-size.x / 2.0, -size.y + roundf(_dip[n] - 4.0 * _warm[n])), size), false, Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0))
+		_faces.draw_texture_rect(art, Rect2(foot + Vector2(-size.x / 2.0 + roundf(_lean(n, foot.y)), -size.y + roundf(_dip[n] - 4.0 * _warm[n])), size), false, Color(_hue[n], near) if _id_at(n) >= 0 else Color(0, 0, 0, 0))
 
 
 ## The light over the fighters: his colour pooled at each one's feet, the hands' on the faces, a landing's ring and sparks.
 func _draw_near() -> void:
 	for n in _warm.size():
 		MenuFx.glow(_scene.near, _slot(n).position + Vector2(SLOT.x / 2.0, _slot(n).size.y / 2.0 + 6.0), Vector2(150, 140), _hue[n], (0.2 if _id_at(n) >= 0 else 0.06) * _warm[n])
+		MenuFx.glow(_scene.near, _slot(n).get_center(), Vector2(130, 130), Color("ffcf70"), 0.16 * _gold[n] if _tex.has("hold_left") else 0.0)
 	for p in _cpu.size():
 		var ink := Color(_light(p), 1.0)
 		var since: int = _t - _dropped[p]
@@ -1222,6 +1306,12 @@ func _draw_near() -> void:
 		MenuFx.glow(_scene.near, _feet(p) - Vector2(0, 60) * k, Vector2(210, 250) * k, ink, 0.10 * _lit[p] + 0.12 * bloom)
 	if _ready_at >= 0:
 		MenuFx.glow(_scene.near, BANNER.get_center(), Vector2(620, 110), SelectScene.FIRE, 0.22 * clampf((_t - _ready_at) / 14.0, 0.0, 1.0))
+
+
+## The ground is darker under the words at each one's feet, over all that lies there.
+func _draw_shade() -> void:
+	for p in _cpu.size():
+		MenuFx.glow(_scene.grass, Vector2(_feet(p).x, FEET_Y + 36.0), Vector2(_plaque(p).size.x + 110.0, 130), Color.BLACK, 0.62 * _scene.here[p])
 
 
 ## Why nobody stands in seat p's place under his held chip, or "".

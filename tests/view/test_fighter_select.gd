@@ -322,9 +322,21 @@ func test_a_chip_steps_over_the_whole_wall_but_drops_only_on_a_fighter() -> void
 	assert_eq(screen._at[0], soon + FighterSelect.COLS, "down: the tile under it")
 	for n in FighterSelect.RANDOM_SLOT:
 		assert_true(screen._grid[n] == "" or screen._id_at(n) >= 0 or not screen._grid[n] in Sim.fighter_list(), "nobody unfinished is a pick")
-	for k in FighterSelect.COLS - soon % FighterSelect.COLS:
-		_tap(0, InputFrame.pack(0, 127, 0))
-	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT, "the row ends at Random")
+	screen.hold(0, screen._slot(FighterSelect.COLS + FighterSelect.COLS / 2 - 1).get_center())
+	screen.step(0, 1, 0)
+	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT, "Random in the middle of the lower row")
+	screen.step(0, 1, 0)
+	assert_eq(screen._at[0], FighterSelect.COLS + FighterSelect.COLS / 2, "and on")
+	screen.step(0, -1, 0)
+	assert_eq(screen._at[0], FighterSelect.RANDOM_SLOT)
+	screen.step(0, 0, -1)
+	assert_eq(screen._at[0], FighterSelect.COLS / 2 - 1, "up from it")
+	screen.step(0, 1, 0)
+	assert_eq(screen._at[0], FighterSelect.COLS / 2, "the upper row goes straight over the sky")
+	screen.hold(0, screen._slot(0).get_center())
+	screen.step(0, -1, 0)
+	assert_eq(screen._at[0], FighterSelect.COLS - 1, "round its end")
+	screen.hold(0, screen._slot(FighterSelect.RANDOM_SLOT).get_center())
 	_tap(0, ATTACK)
 	assert_true(screen.picked[0], "Random takes a chip")
 	assert_eq(screen._ids[screen.cursor[0]], FighterSelect.RANDOM)
@@ -795,33 +807,33 @@ func test_a_click_on_his_fighter_steps_his_colour_and_back_goes_back() -> void:
 func test_the_scenes_pictures_are_there() -> void:
 	for name: String in SelectScene.PARTS:
 		assert_not_null(FighterSelect._tex.get(name), name)
+	for name: String in SelectScene.PARTS.filter(func(n: String) -> bool: return n.begins_with("camp_")):
+		assert_true(Rect2(-20, -5, 1000, 550).has_point(SelectScene.place(name)), name + " has its place")
 	for name: String in SelectScene.CELLS:
 		var t: Texture2D = FighterSelect._tex.get(name)
 		if t != null:
 			assert_eq(t.get_width() % int(SelectScene.CELLS[name]), 0, "%s: %d even cells" % [name, SelectScene.CELLS[name]])
 
 
-## The Jarl sits at the fire in drawings he has; who has none stands. Picked, he answers, then sits on, with an idle now and then.
-func test_who_has_seated_drawings_sits() -> void:
-	var jarl: FramePlayer = autofree(FramePlayer.new("huscarl"))
+## Who has a seated picture sits, breathing, and nods as he is picked; who has none stands.
+func test_who_has_a_seated_picture_sits() -> void:
 	var knight: FramePlayer = autofree(FramePlayer.new("knight"))
 	var seat := Seated.new()
-	assert_eq(seat.play(knight, -1, 0), knight.anims.has("sit"))
-	assert_true(seat.play(jarl, -1, 1))
-	assert_eq(jarl.shown[0], "lose")
-	var rest: int = jarl.shown[1]
-	seat.play(jarl, 20, 21)
-	assert_ne(jarl.shown[1], rest, "his answer")
-	var idled := 0
-	for t in range(80, 80 + Seated.REST.y * 4):
-		seat.play(jarl, -1, t)
-		idled += int(jarl.shown[1] != rest)
-	assert_between(idled, 60, Seated.REST.y * 2, "idles, and quiet between")
+	assert_false(seat.play(autofree(FramePlayer.new("ronin")), -1, 0), "he stands")
+	assert_true(seat.play(knight, -1, 0))
+	assert_eq(knight.body.texture, Seated.pictures.knight)
+	assert_eq(knight.body.offset.y, -float(Seated.pictures.knight.get_height()), "his feet on the ground")
+	knight.scale = Vector2(2, 2)
+	seat.play(knight, Seated.NOD / 2, 0)
+	assert_lt(knight.scale.y, 2.0, "his nod")
+	knight.scale = Vector2(2, 2)
+	seat.play(knight, 200, 0)
+	assert_eq(knight.scale.y, 2.0, "and sits on")
 
 
 ## Every player makes the fire hotter; joining, it ducks and shoots up, and nothing of it waits.
 func test_the_fire_answers_who_joins() -> void:
-	var one: CampFire = autofree(CampFire.new(FighterSelect._tex.fire_pit))
+	var one: CampFire = autofree(CampFire.new(FighterSelect._tex.camp_pit))
 	one.want = 0.4
 	for k in 120:
 		one.tick()
@@ -844,3 +856,60 @@ func test_the_fire_answers_who_joins() -> void:
 	screen._refresh()
 	screen._shine(false)
 	assert_gt(screen._scene.hearth.want, alone, "four burn hotter than one")
+
+
+## However many burn it up, the fire stays under the ribbon and between the two beside it, and no name lies over the pit.
+func test_the_fire_covers_nobody_and_the_names_are_clear_of_the_pit() -> void:
+	for n in range(2, 5):
+		cpu.resize(n)
+		cpu.fill(true)
+		screen._refresh()
+		for k in 60:
+			screen._seat()
+		for p in n:
+			assert_gt(absf(screen._plaque(p).get_center().x - SelectScene.MIDDLE) - screen._plaque(p).size.x / 2.0, SelectScene.PIT_HALF - 2.0, "%d of %d" % [p, n])
+	var fire := screen._scene.hearth
+	fire.want = 1.1
+	for k in 200:
+		fire.tick()
+	fire.whoosh()
+	for k in 14:
+		fire.tick()
+		assert_gt(SelectScene.HEARTH.y - fire._high(), FighterSelect.BANNER.end.y - 4.0)
+
+
+## The night's sounds come with the screen and go out by themselves after it; joining is a whoosh.
+func test_the_night_comes_and_goes_with_the_screen() -> void:
+	var night := CampSound.new(screen)
+	add_child_autofree(night)
+	night._physics_process(0.1)
+	assert_gt(night._much, 0.0)
+	assert_true(night._beds.all(func(p: AudioStreamPlayer) -> bool: return (p.stream == null or p.stream.loop) and p.bus == &"SFX"))
+	night._wait = 0.0
+	night._physics_process(0.1)
+	if CampSound._streams.values().any(func(a: AudioStream) -> bool: return a != null):
+		assert_ne(night._last, "", "something far off")
+		assert_gt(night._wait, CampSound.GAP.x, "then quiet")
+	night._of = weakref(null)
+	for k in 5:
+		night._physics_process(0.1)
+	assert_true(night.is_queued_for_deletion())
+	Sfx.last_ui = ""
+	CampSound.whoosh()
+	assert_ne(Sfx.last_ui, "")
+
+
+## Whatever holds the faces answers: a chip that lands sets its side swinging, it comes to rest, and the pick's gold comes on.
+func test_the_faces_holder_swings_as_a_chip_lands() -> void:
+	screen._t = 100
+	screen.hold(0, _face("gladiator"))
+	screen.drop(0)
+	for k in 30:
+		screen._weigh(0)
+		screen._shine(false)
+	assert_ne(screen._swing.x, 0.0, "the left one swings")
+	assert_eq(screen._swing.y, 0.0, "the right one hangs still")
+	assert_eq(screen._gold[0], 1.0)
+	for k in 400:
+		screen._shine(false)
+	assert_almost_eq(screen._swing.x, 0.0, 0.1)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnifjtkkki0sf"
-path="res://.godot/imported/wood_tops.png-8fa8466fa99b48ebac37c6d9d1fecc2f.ctex"
+uid="uid://cw8s8seqxwbdc"
+path="res://.godot/imported/camp_far.png-8f896f36dea1ff29f88aaa929c476b71.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/wood_tops.png"
-dest_files=["res://.godot/imported/wood_tops.png-8fa8466fa99b48ebac37c6d9d1fecc2f.ctex"]
+source_file="res://art/ui/select/camp_far.png"
+dest_files=["res://.godot/imported/camp_far.png-8f896f36dea1ff29f88aaa929c476b71.ctex"]
 
 [params]
 

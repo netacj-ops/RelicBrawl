@@ -35,8 +35,8 @@ def ribbon():  # READY TO FIGHT's: dark crimson cloth, thin gold edges, its ends
     save(o, "ribbon")
 
 
-CUT, Z, EDGE = (118, 104, 1258, 745), 960 / 1140, 16  # the screen on the camp's canvas; its layers go EDGE px on at both sides, for the parallax
-MOVE = {"7_kettle": (-76, 42), "8_gear": (150, 40)}  # canvas px: clear of the seats, and of the names under them
+CUT, Z, EDGE = (48, 22, 1328, 742), 0.75, 16  # the screen on the camp's canvas; its layers go EDGE px on at both sides, for the parallax
+MOVE = {"8_gear": (129, 24)}  # canvas px: clear of the seats, and of the names under them
 MIDDLE = 480
 
 
@@ -47,9 +47,8 @@ def camp(folder):  # the painted camp, one canvas in layers (their list: its NAM
         a = np.asarray(c.convert("RGBa").resize((960 + 2 * EDGE, 540), Image.LANCZOS, box=box).convert("RGBA")).copy(); a[..., 3] = (a[..., 3] > 127) * 255; a[a[..., 3] == 0] = 0; return a
     def put(a, name):
         ys, xs = np.where(a[..., 3] > 0); x, y = int(xs.min()), int(ys.min()); at[name] = [x - EDGE, y]; save(a[y:ys.max() + 1, x:xs.max() + 1], name)
-    for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "7_kettle", "8_gear", "9_front"]:
-        if (f / f"{n}.png").exists(): put(layer(n), "camp_" + n[2:])
-        else: (OUT / f"camp_{n[2:]}.png").unlink(missing_ok=True)
+    for n in ["1_far", "2_ground", "3_middle", "4_big_trunks", "6_pit", "8_gear", "9_front", "10_grass"]:
+        if (f / f"{n}.png").exists(): put(layer(n), "camp_" + n.split("_", 1)[1])
     a = layer("5_logs"); left = a.copy(); left[:, MIDDLE + EDGE:] = 0; a[:, :MIDDLE + EDGE] = 0; put(left, "camp_log_left"); put(a, "camp_log_right")
     for n in ["flame", "flame_far"]:  # the painted fires go out: only where they stood
         ys, xs = np.where(layer(n)[..., 3] > 0); low = xs[ys > ys.max() - 7]; at[n] = [int(low.mean()) - EDGE, int(ys.max())]

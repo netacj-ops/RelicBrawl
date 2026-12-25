@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnb3q3h57wlhy"
-path="res://.godot/imported/fire_pit.png-11b6411150d58a76676db8f7394ad1dd.ctex"
+uid="uid://cksa5b0iknx75"
+path="res://.godot/imported/sit_jaguar.png-0ecf7a1311a1d3ebfb2078badf54feb9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/fire_pit.png"
-dest_files=["res://.godot/imported/fire_pit.png-11b6411150d58a76676db8f7394ad1dd.ctex"]
+source_file="res://art/ui/select/sit_jaguar.png"
+dest_files=["res://.godot/imported/sit_jaguar.png-0ecf7a1311a1d3ebfb2078badf54feb9.ctex"]
 
 [params]
 
