@@ -37,7 +37,7 @@ func test_the_sim_and_the_picture_have_the_same_drawing() -> void:
 				if f.state == S.OUT:
 					continue
 				var a: Array = game._anim(i, f)  # every frame: it remembers the state before
-				if f.state in SKIP or f._body == null:
+				if f.state in SKIP or f._body == null or (f.state in [S.IDLE, S.WALK] and f.state_frame == 0):  # that one tick the drawing before may stay up
 					continue
 				var d: Array = f.drawn()
 				if d.is_empty() or not f._body.has(d[0]):

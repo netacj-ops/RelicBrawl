@@ -133,6 +133,15 @@ var _air_anim := PackedStringArray()  # the AIR animation shown and the sim fram
 var _aerial: PackedStringArray = ["", "", "", "", "", "", "", ""]  # his last aerial, for its own landing
 var _air_from := PackedInt32Array()
 var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(): a drop is a double jump starting
+## The drawing his run or walk begins on, by the state before: the one whose feet stand as the last drawing of that state (0: the others).
+const CYCLE_FROM := {
+	"knight": {"run": {S.DASH: 23, S.RUN_TURN: 10}}, "chief": {"run": {S.DASH: 4}, "walk": {S.IDLE: 16}}, "monk": {"run": {S.DASH: 5, S.RUN_TURN: 8}},
+	"shinobi": {"run": {S.DASH: 13}}, "medjay": {"run": {S.DASH: 6}}, "jaguar": {"run": {S.DASH: 3}, "walk": {S.IDLE: 6}},
+}
+const BRIEF: Array = [S.IDLE, S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-tick stand or walk hides behind
+const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
+const LEDGE_STEP := 24.0  # art px between two drawings' bodies from which it is a jump
+var _seen: Array[Dictionary] = [{}, {}, {}, {}]  # each fighter's body as last shown (_ledge_ease), view only
 var _states: Array[Vector2i] = []  # each fighter's state at the last _anim() and the one before it, view only: the step between a stand and a walk
 var _won_at := -1
 var _skip := false  # the GAME beat was skipped: the results open now
@@ -1169,6 +1178,7 @@ func _reset_view() -> void:
 	_jumps.fill(0)
 	_states.resize(count)
 	_states.fill(Vector2i(-1, -1))
+	_seen = [{}, {}, {}, {}]
 	_won_at = -1
 	_skip = false
 	_entrance = sim.start_left > 0
@@ -1782,7 +1792,8 @@ func _advance_phase(i: int) -> void:
 		if c.begins_with("walk") and old.begins_with("walk"):
 			_phase[i] = _phase[i] / _cycle_frames(i, old) * _cycle_frames(i, c)
 		else:
-			_phase[i] = 0.0  # a new cycle; DASH into RUN keeps "run" and never gets here
+			var from: int = CYCLE_FROM.get(_who(i), {}).get(c, {}).get(_states[i].x, 0) if _drawn(i, c) else 0
+			_phase[i] = float(from % _cycle_frames(i, c))  # a new cycle, in step with the feet before it
 		_cycle[i] = c
 	if c != "" and f.vx * f.facing > 0 and _ground(i, c) > 0.0:
 		var was: float = _phase[i]
@@ -1886,6 +1897,10 @@ func _anim(i: int, f: Fighter) -> Array:
 		t -= Poses.idle_shift(_who(i), rise)
 	if effects.feedback.teched.has(i) and _has(i, "tech") and f.state in [S.GETUP, S.GETUP_ROLL_F, S.GETUP_ROLL_B]:  # up from a floor tech
 		return ["tech", t * _len(i, "tech") / maxi(sim.tuning.getup_frames if f.state == S.GETUP else Fighter.GETUP_ROLL_FRAMES, 1), face, false]
+	if f.state_frame == 0 and sim.frame > 0 and f.state in [S.IDLE, S.WALK] and _states[i].y in BRIEF and not use_doll:
+		var last: Array = frames[i].shown  # a stand or walk between two other things is often one tick long: the drawing before it stays that tick
+		if not last.is_empty() and frames[i].anims.has(last[0]):
+			return [last[0], float(frames[i].anims[last[0]].at[last[1]]), face, false]
 	match f.state:
 		S.IDLE when _states[i].y == S.WALK and _has(i, "walk_stop") and t < _len(i, "walk_stop"):
 			return ["walk_stop", t, face, false]
@@ -2054,7 +2069,7 @@ func _anim(i: int, f: Fighter) -> Array:
 		S.SHIELD_DROP:  # the parry is the shield pose inside the bubble; the rest of the drop is a stand
 			if f.parrying() and _has(i, "shield"):
 				return ["parry" if _has(i, "parry") else "shield", t, face, false]
-			return ["idle", t, face, false]
+			return ["idle", 0.0, face, false]  # the stand after it begins there too
 	if f.state == S.IDLE and _has(i, "idle2"):  # the second idle, once every two loops of the first (view/poses.gd)
 		var second: int = Poses.idle2_frame(int(t), _len(i, "idle"), _len(i, "idle2"))
 		if second >= 0:
@@ -2096,6 +2111,33 @@ func _at_corner(f: Fighter, corner: Array, t: float, pos: Vector2) -> Vector2:
 	if corner.size() > 2 and t >= float(corner[2]):
 		return Vector2(pos.x, minf(pos.y, at.y))
 	return at + Vector2(float(corner[0]) * f.facing, float(corner[1]))
+
+
+## A ledge drawing whose body is far from the one before comes in over three frames, not one: the whole picture slides, its blows and
+## the body that can be hit do not. The body is the middle of the drawn body's own boxes, so a blade held out does not count.
+func _ledge_ease(i: int, f: Fighter, anim: String, t: int, pos: Vector2) -> Vector2:
+	if f._body == null or not f._body.has(anim) or not _drawn(i, anim):
+		_seen[i] = {}
+		return pos
+	var rows: Array[PackedInt32Array] = f._body.hurt_rows(anim, f._body.cell(anim, t), 0, 0, f.facing)
+	var body := Vector2.ZERO
+	for r: PackedInt32Array in rows:
+		body += Vector2(r[0] + r[2], r[1] + r[3]) / 2.0 / rows.size()
+	body = pos + body / Fighter.SUB * VIEW_SCALE
+	var shown: Array = [anim, FramePlayer.frame_at(frames[i].anims[anim], t)]
+	var was: Dictionary = _seen[i]
+	var off := Vector2.ZERO
+	var from: int = sim.frame
+	if anim.begins_with("ledge_") and not was.is_empty() and sim.frame - int(was.frame) in [0, 1, 2]:
+		off = was.off
+		from = was.from
+		if was.shown != shown and body.distance_to(was.at) > LEDGE_STEP and not (f.attacking() and f.state_frame >= 8):
+			off = was.at - body
+			from = sim.frame
+	var k: int = sim.frame - from
+	var now: Vector2 = off * LEDGE_EASE[k] if k >= 0 and k < LEDGE_EASE.size() else Vector2.ZERO
+	_seen[i] = {frame = sim.frame, shown = shown, at = body + now, off = off, from = from}
+	return pos + now
 
 
 ## Fighter i in the hands of the Jarl's body slam, or lying under it in its freeze: {anim, t, face, pos (world px), behind}; {} is not.
@@ -2181,6 +2223,7 @@ func _place(i: int) -> void:
 	pos = pos * VIEW_SCALE + finisher.tremble(i)
 	if _drawn(i, anim) and frames[i].anims[anim].has("corner"):
 		pos = _at_corner(f, frames[i].anims[anim].corner, float(a[1]), pos)
+	pos = _ledge_ease(i, f, anim, int(a[1]), pos)
 	if a[3]:
 		pos += effects.vibration(f)  # the victim's vibration in his freeze: 1-2 art px along the launch
 	var node: Node2D = doll
