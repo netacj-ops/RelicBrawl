@@ -165,5 +165,5 @@ func test_the_glass_drawing_takes_over_on_the_glass() -> void:
 
 
 func test_the_glass_drawings_are_there() -> void:
-	for who: String in ["knight", "chief", "huscarl", "monk", "medjay", "jaguar"]:
+	for who: String in ["knight", "chief", "huscarl", "monk", "medjay", "jaguar", "celtic_champion"]:
 		assert_true(ResourceLoader.exists(KoShow.GLASS % who), who)

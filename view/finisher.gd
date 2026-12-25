@@ -86,7 +86,7 @@ static var force := false  # tests and films: every one that can be shown is
 static var path := "user://finisher.cfg"
 static var _loaded := false
 static var _far := {}  # fighter -> _limits()
-static var _man: Dictionary = {}  # fighter -> {file, zoom, across, down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; gore: [blood strands, spurting pieces], else 4 and 2; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
+static var _man: Dictionary = {}  # fighter -> {file, zoom, across (if drawn), down: two cells each, [x, y, w, h, feet x, feet y]; chunks: [x, y, w, h, the middle from the feet x, y], the big ones first; flat: a cell, if drawn; gore: [blood strands, spurting pieces], else 4 and 2; weapon: [its chunk, the turn it sticks in the floor at]; bits: [file, x, y, w, h, soft]; cloth: his scraps are marked to be coloured}; and "chance", % : {heavy, other}
 
 static var _over_top := false  # flight()'s last answer goes over the top line
 static var _art := {}  # file -> picture: about 1 MB for all fighters, kept
@@ -599,6 +599,7 @@ func _begin(sim: Sim, open: int, t: int, dress: Callable) -> void:
 	_top.z_index = Doll.Z_SPAN * 5
 	_show = _blow.merged({open = open, burst = maxi(BURST, t), sure = false, hp = false, at = Vector2.INF, flat = -1, own = own, done = 0, flown = 0,
 		face = 1.0 if sim.fighters[_blow.who].x >= sim.fighters[_blow.by].x else -1.0, node = parts, clock = 0.0, chunks = [], bits = [], drops = [], sprays = [], marks = [], jets = []})
+	_show.across = _show.across and own.has("across")  # not every fighter is drawn cut across the waist: then down the middle
 
 
 ## True while main.gd leaves fighter i as last drawn: held on the blow, the cut not open yet.

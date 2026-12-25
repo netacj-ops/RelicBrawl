@@ -4,7 +4,7 @@ extends GutTest
 
 const SUB := Fighter.SUB
 const NAMES: PackedStringArray = ["knight", "ronin", "gladiator", "huscarl", "chief", "monk"]
-static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
+static var FIGHTERS := NAMES + PackedStringArray(["shinobi", "medjay", "jaguar", "celtic_champion"].filter(func(who: String) -> bool: return FileAccess.file_exists(Sim.FIGHTERS_DIR + who + ".json")))
 const MASH: PackedInt32Array = [InputFrame.JUMP, InputFrame.SHIELD, InputFrame.SPECIAL, InputFrame.ATTACK, InputFrame.SMASH, InputFrame.GRAB]
 
 
@@ -364,6 +364,23 @@ func test_a_hard_blow_bursts_faster() -> void:
 		far.append(out.distance_to(show._show.chunks[0].at))
 		show.free()
 	assert_true(far[0] * 1.5 < far[1] and far[1] < far[2], str(far))
+
+
+## A fighter without drawings cut across the waist is cut down the middle by such a blow.
+func test_every_cut_has_its_drawings() -> void:
+	for who: String in FIGHTERS:
+		if not Finisher.drawn().has(who):
+			continue
+		var sim := Sim.new(2, 5, 1, Tuning.new(), null, PackedStringArray(["knight", who]), "")
+		for across: bool in [true, false]:
+			var show: Finisher = add_child_autofree(Finisher.new())
+			show.fx = autofree(Effects.new())
+			show.fx.names = PackedStringArray(["knight", who])
+			show._blow = {who = 1, by = 0, across = across, power = 1.0, seed = 7}
+			show._begin(sim, 0, 0, func(_i: int, _n: FramePlayer) -> void: pass)
+			var own: Dictionary = show._show.own
+			assert_eq(own.get("across" if show._show.across else "down", []).size() >= 2, true, "%s, across %s" % [who, across])
+			assert_eq(show._show.across, across and own.has("across"), who)
 
 
 func test_the_switch_is_kept() -> void:
