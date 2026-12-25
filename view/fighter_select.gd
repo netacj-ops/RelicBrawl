@@ -1596,7 +1596,7 @@ func _says(p: int) -> Array:
 	if _t - _no_pad[p] < 150:  # a click on a seat with no device for it: how to join instead
 		return ["Press a gamepad", Tempest.CREAM]
 	if _cpu[p]:
-		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p] + ("  " + colour if p in _focus and _cpu.size() <= 4 and colour != "" else ""), CloseView.QUIET]
+		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p], CloseView.QUIET]
 	if _soon(p) != "":
 		return [_soon(p), Tempest.CREAM]
 	if PlayerNames.list[p] != "":
