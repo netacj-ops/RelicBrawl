@@ -148,10 +148,6 @@ func _process(delta: float) -> void:
 		_canvas.queue_redraw()
 	if _coming():
 		_canvas.queue_redraw()
-		if _storm != null:
-			for c in get_children():
-				if c is FramePlayer:
-					c.position.x = MenuStorm.EYE.x + (c.get_meta("x") - MenuStorm.EYE.x) * _storm.near
 	if _slid < SLIDE:
 		_slid += 1
 		_band.size.x = roundf(_to.size.x * (1.0 - 0.15 * pow(1.0 - float(_slid) / SLIDE, 2.0)))
