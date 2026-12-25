@@ -38,7 +38,7 @@ const GRID: Array[String] = ["gladiator", "ronin", "knight", "hoplite", "huscarl
 ## The names players see (the owner: "Give them all cool names like that"), on every screen, through shown(). A fighter not
 ## listed shows his id. Change one here and nowhere else.
 const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Highlander", "horse_archer": "Khan", "iklwa": "Impi",
-	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Corsair",
+	"chief": "Warchief", "monk": "Shaolin", "bestiarii": "Beastmaster", "han_vanguard": "Vanguard", "pirate": "Blackbeard",
 	"napoleonic": "Grenadier"}
 const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 10
