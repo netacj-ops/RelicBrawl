@@ -222,17 +222,25 @@ func _countered(sim: Sim) -> Array[Dictionary]:
 	return _step(sim, N, 20)
 
 
-func test_the_counter_pins_him_stabs_once_and_leaps_off() -> void:
+func test_the_counter_pins_him_drives_the_blade_in_turns_it_tears_it_out_and_leaps_off() -> void:
 	var sim := _sim(24)
 	var me: Fighter = sim.fighters[0]
 	var seen := _countered(sim)
 	assert_eq([_of(seen, "counter").size(), _of(seen, "grab").size(), me.percent], [1, 1, 0])
 	assert_eq(_doing(me), "pin")
 	assert_eq(sim.fighters[1].y, sim.stage.floor_y, "on the floor before him")
-	seen = _step(sim, N, 45)
-	assert_eq(_of(seen, "throw").size(), 1, "one stab")
-	assert_gte(sim.fighters[1].percent, 16000)
+	var held := 0
+	seen = []
+	for k in 92:
+		seen.append_array(_step(sim, N, 1))
+		if sim.fighters[1].state == S.HELD and me.state_frame > 8:
+			held += 1
+			assert_eq([sim.fighters[1].x - me.x, sim.fighters[1].y], [16 * SUB * me.facing, sim.stage.floor_y], "he lies where the blade goes in")
+	assert_gt(held, 55)
+	assert_eq([_of(seen, "pummel").size(), _of(seen, "throw").size()], [2, 1], "in, turned, out")
+	assert_eq(sim.fighters[1].percent, 18000, "15 %, as shown one on one")
 	assert_lt(me.ground, 0, "he leaps off")
+	assert_eq(me.drawn()[0], "pin")
 
 
 func test_in_the_air_he_takes_him_down_or_stabs_there_and_springs_off() -> void:
@@ -247,7 +255,7 @@ func test_in_the_air_he_takes_him_down_or_stabs_there_and_springs_off() -> void:
 		var seen := _countered(sim)
 		var did := PackedStringArray()
 		var low := 0
-		for k in 90:
+		for k in 160:
 			seen.append_array(_step(sim, N, 1))
 			if not _doing(me) in did:
 				did.append(_doing(me))
@@ -286,11 +294,34 @@ func test_a_shot_is_only_stopped() -> void:
 	assert_eq([_of(seen, "counter").size(), _of(seen, "grab").size(), me.percent], [1, 0, 0])
 
 
+## An axe the caught one threw before flies past the one who holds him.
+func test_what_the_held_one_threw_before_does_not_free_him() -> void:
+	var sim := _sim(24, "chief")
+	var me: Fighter = sim.fighters[0]
+	var foe: Fighter = sim.fighters[1]
+	_countered(sim)
+	_step(sim, N, 20)
+	assert_eq([_doing(me), foe.state], ["pin", S.HELD])
+	for mv: Moves.Move in foe._moves.list:
+		if mv != null and mv.shot > 0:
+			foe.shot = mv.shot
+			foe.shot_left = 40
+	assert_gt(foe.shot, 0)
+	foe.shot_x = me.x + 40 * SUB * me.facing
+	foe.shot_y = me.y - 25 * SUB
+	foe.shot_dir = -me.facing
+	foe.shot_age = 0
+	foe.shot_mask = 0
+	_step(sim, N, 20)
+	assert_eq([_doing(me), me.percent, foe.state], ["pin", 0, S.HELD])
+	assert_lt((foe.shot_x - me.x) * me.facing, 0, "it went through his place")
+
+
 # --- the CPU ---
 
 func test_the_cpu_uses_every_special_and_comes_home() -> void:
 	var used := {}
-	for seed_value in 10:  # "collar": the counter answered a blow. Whether it then catches a body (pin) is luck; test_the_counter_pins_him_stabs_once_and_leaps_off has that
+	for seed_value in 10:  # "collar": the counter answered a blow. Whether it then catches a body (pin) is luck; the test of the counter has that
 		for foe: String in ["gladiator", "chief"]:
 			var sim := Sim.new(2, 1 + seed_value, 3, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
 			for k in 3600:

@@ -1097,6 +1097,8 @@ func _find_hits_of(a: int, boxes: Array[PackedInt32Array], thrown: bool, out: Ar
 			var g: Fighter = fighters[t]
 			if t == a or _mates(a, t) or (not thrown and f.partner == t + 1) or (not thrown and a < _catches.size() and _catches[a] == t) or (mask >> t) & 1 != 0 or (not thrown and (_clanked[a] >> t) & 1 != 0) or g.state == Fighter.State.OUT or g.state == Fighter.State.RESPAWN:
 				continue
+			if thrown and f.state == Fighter.State.HELD and f.partner == t + 1 and g.state == Fighter.State.SPECIAL and g._now().carry != Moves.NONE:
+				continue  # what he threw before he was caught does not free him from a special's grip; others still can
 			var hurts: Array[PackedInt32Array] = g.hurtboxes()
 			if g.shielding() or g.parrying():  # the bubble is tried first, hitbox by hitbox (part -1)
 				var c: Vector3i = g.shield_circle()
@@ -1699,7 +1701,7 @@ func _carry(a: int, t: int) -> void:
 	if left > 1 and not (on and mv.on_land >= 0 and f.y > stage.floor_y):  # past the floor's height without landing he takes nobody along
 		return
 	if not mv.slam.is_empty():
-		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught) * 100, mv.slam_lag if g.ground >= 0 or mv.carry_hang > 0 else 0, 0)
+		_launch(a, t, mv.slam, maxi(mv.slam[2], f.caught - mv.carry_hits.size() * mv.carry_hit) * 100, mv.slam_lag if g.ground >= 0 or mv.carry_hang > 0 else 0, 0)
 		if mv.on_hit >= 0:
 			f._start_special(mv.on_hit)
 		return

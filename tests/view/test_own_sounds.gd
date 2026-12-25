@@ -229,7 +229,7 @@ func test_the_highlanders_wolf_flames_counter_and_ancestor() -> void:
 	var fx := _effects("celtic_champion", ["hit", "wolf_bite", "wolf_gather", "wolf_snap", "bear_swipe", "bear_hit", "boom_1", "boom_2", "boom_3", "ancestor", "throw_down", "stab", "steel_catch", "swing_big"])
 	var said := func(got: Dictionary, slot: String) -> Array: return got.keys().filter(func(k: int) -> bool: return got[k].any(func(h: Array) -> bool: return h[0] == "celtic_champion_" + slot))
 	for row: Array in [["utilt", "wolf_gather", [1]], ["utilt", "wolf_snap", [18]], ["nspecial", "bear_swipe", [18]], ["uspecial", "boom_1", [8]], ["uspecial", "boom_2", [21]], ["uspecial", "boom_3", [34]],
-			["ankles", "throw_down", [17]], ["pin", "stab", [28]], ["fsmash", "ancestor", [24]], ["dsmash", "ancestor", [14, 22]]]:
+			["ankles", "throw_down", [17]], ["pin", "stab", [40, 56]], ["fsmash", "ancestor", [24]], ["dsmash", "ancestor", [14, 22]]]:
 		assert_eq(said.call(_through(fx, "celtic_champion", row[0]), row[1]), row[2], "%s: %s" % [row[0], row[1]])
 	assert_eq([_hit(fx, 40, 80, "utilt")[0][0], _hit(fx, 80, 120, "nspecial")[0][0], _hit(fx, 40, 30, "jab1")[0][0]], ["celtic_champion_wolf_bite", "celtic_champion_bear_hit", "celtic_champion_hit"])
 	var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["celtic_champion", "ronin"]))

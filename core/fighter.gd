@@ -877,7 +877,7 @@ func _drawn_move() -> Array:
 			return [strip + "_hit", t, facing]
 		if aim == Moves.Aim.STRAIGHT and hitlag > 0:
 			return [strip + "_hit", maxi(_body.length(strip + "_hit") - hitlag, 0), facing]
-	return [strip + "_air" if state == State.SPECIAL and ground < 0 and _body.has(strip + "_air") else strip, t, facing]
+	return [strip + "_air" if state == State.SPECIAL and ground < 0 and strip != "pin" and _body.has(strip + "_air") else strip, t, facing]
 
 
 ## The Shaolin's slide: a rule of the move, he passes under what flies at his head, though his drawn head is higher.

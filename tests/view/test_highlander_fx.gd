@@ -103,3 +103,37 @@ func test_the_wisps_flow_on_through_every_state() -> void:
 	game.sim.frame += 60
 	game._place(0)
 	assert_lt(stream._motes.size(), 3, "back from a knockout: softly")
+
+
+func test_the_blade_goes_through_him_and_he_bleeds_where_the_switch_allows_it() -> void:
+	var was: bool = Finisher.on
+	for on: bool in [true, false]:
+		Finisher.on = on
+		var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+		game.count = 2
+		game.picks[0] = "knight"
+		game.picks[1] = WHO
+		game._restart()
+		var t: Fighter = game.sim.fighters[0]
+		var f: Fighter = game.sim.fighters[1]
+		f.state = S.SPECIAL
+		f.move = f._moves.names.find("pin")
+		assert_eq(Array(f._now().carry_hits), [RunThrough.ENTRY, RunThrough.TURN])
+		assert_eq(f._now().carry.y, RunThrough.TEAR)
+		f.partner = 1
+		t.state = S.HELD
+		t.partner = 2
+		for frame in range(30, RunThrough.TEAR):
+			f.state_frame = frame
+			game.sim.frame += 1
+			game.run_through.step(game.sim)
+			game.run_through.step(game.sim)
+			if frame == RunThrough.ENTRY:
+				assert_eq(game._anim(0, t)[0], "knockdown", "he folds up round it")
+				assert_eq(game.run_through._drops.size(), 9 if on else 0, "once, stepped twice")
+				game._place(0)
+				game._place(1)
+				assert_gt(game.frames[0].z_index, game.frames[1].z_index, "the point is in him")
+		assert_eq(game._anim(0, t)[0], "down_wait")
+		assert_eq(game.run_through._drops.size() > 5, on)
+	Finisher.on = was
