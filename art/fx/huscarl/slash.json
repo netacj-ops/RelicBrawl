@@ -13,7 +13,8 @@
    ],
    "frames": 4,
    "ticks": 1,
-   "start": 5
+   "start": 5,
+   "zoom": 1.05
   },
   "jab2": {
    "file": "jab2.png",
@@ -27,7 +28,8 @@
    ],
    "frames": 5,
    "ticks": 1,
-   "start": 4
+   "start": 4,
+   "zoom": 1.05
   },
   "jab3": {
    "file": "jab3.png",
@@ -41,7 +43,8 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 5
+   "start": 5,
+   "zoom": 1.05
   },
   "ftilt": {
    "file": "ftilt.png",
@@ -55,7 +58,8 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 10
+   "start": 10,
+   "zoom": 1.05
   },
   "utilt": {
    "file": "utilt.png",
@@ -69,7 +73,8 @@
    ],
    "frames": 7,
    "ticks": 1,
-   "start": 7
+   "start": 7,
+   "zoom": 1.05
   },
   "dtilt": {
    "file": "dtilt.png",
@@ -83,7 +88,8 @@
    ],
    "frames": 11,
    "ticks": 1,
-   "start": 4
+   "start": 4,
+   "zoom": 1.05
   },
   "dash_attack": {
    "file": "dash_attack.png",
@@ -97,7 +103,8 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 12
+   "start": 12,
+   "zoom": 1.05
   },
   "fsmash": {
    "file": "fsmash.png",
@@ -111,7 +118,8 @@
    ],
    "frames": 7,
    "ticks": 1,
-   "start": 23
+   "start": 23,
+   "zoom": 1.05
   },
   "usmash": {
    "file": "usmash.png",
@@ -125,7 +133,8 @@
    ],
    "frames": 9,
    "ticks": 1,
-   "start": 19
+   "start": 19,
+   "zoom": 1.05
   },
   "dsmash": {
    "file": "dsmash.png",
@@ -139,7 +148,8 @@
    ],
    "frames": 17,
    "ticks": 1,
-   "start": 17
+   "start": 17,
+   "zoom": 1.05
   },
   "getup_attack": {
    "file": "getup_attack.png",
@@ -153,7 +163,8 @@
    ],
    "frames": 15,
    "ticks": 1,
-   "start": 16
+   "start": 16,
+   "zoom": 1.05
   },
   "nair": {
    "file": "nair.png",
@@ -167,7 +178,8 @@
    ],
    "frames": 22,
    "ticks": 1,
-   "start": 8
+   "start": 8,
+   "zoom": 1.05
   },
   "fair": {
    "file": "fair.png",
@@ -181,7 +193,8 @@
    ],
    "frames": 7,
    "ticks": 1,
-   "start": 12
+   "start": 12,
+   "zoom": 1.05
   },
   "bair": {
    "file": "bair.png",
@@ -195,7 +208,8 @@
    ],
    "frames": 8,
    "ticks": 1,
-   "start": 10
+   "start": 10,
+   "zoom": 1.05
   },
   "uair": {
    "file": "uair.png",
@@ -209,7 +223,8 @@
    ],
    "frames": 9,
    "ticks": 1,
-   "start": 8
+   "start": 8,
+   "zoom": 1.05
   },
   "dair": {
    "file": "dair.png",
@@ -223,7 +238,8 @@
    ],
    "frames": 9,
    "ticks": 1,
-   "start": 16
+   "start": 16,
+   "zoom": 1.05
   },
   "nspecial": {
    "file": "nspecial.png",
@@ -238,7 +254,8 @@
    "frames": 7,
    "ticks": 1,
    "start": 18,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "nspecial_air": {
    "file": "nspecial_air.png",
@@ -253,7 +270,8 @@
    "frames": 5,
    "ticks": 1,
    "start": 18,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "sspecial": {
    "file": "sspecial.png",
@@ -268,7 +286,8 @@
    "frames": 11,
    "ticks": 1,
    "start": 26,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "airleap": {
    "file": "airleap.png",
@@ -283,7 +302,8 @@
    "frames": 11,
    "ticks": 1,
    "start": 14,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "uspecial": {
    "file": "uspecial.png",
@@ -298,7 +318,8 @@
    "frames": 30,
    "ticks": 1,
    "start": 5,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "uspecial_air": {
    "file": "uspecial_air.png",
@@ -313,7 +334,8 @@
    "frames": 29,
    "ticks": 1,
    "start": 7,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "stone": {
    "file": "stone.png",
@@ -328,7 +350,8 @@
    "frames": 30,
    "ticks": 1,
    "start": 13,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "throw_f": {
    "file": "throw_f.png",
@@ -343,7 +366,8 @@
    "frames": 8,
    "ticks": 1,
    "start": 11,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "throw_b": {
    "file": "throw_b.png",
@@ -358,7 +382,8 @@
    "frames": 7,
    "ticks": 1,
    "start": 13,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "throw_u": {
    "file": "throw_u.png",
@@ -373,7 +398,8 @@
    "frames": 13,
    "ticks": 1,
    "start": 8,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "throw_d": {
    "file": "throw_d.png",
@@ -388,7 +414,8 @@
    "frames": 4,
    "ticks": 1,
    "start": 20,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "grab": {
    "file": "grab.png",
@@ -403,7 +430,8 @@
    "frames": 6,
    "ticks": 1,
    "start": 6,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "grab_dash": {
    "file": "grab_dash.png",
@@ -418,7 +446,8 @@
    "frames": 7,
    "ticks": 1,
    "start": 8,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "grab_pivot": {
    "file": "grab_pivot.png",
@@ -433,7 +462,8 @@
    "frames": 7,
    "ticks": 1,
    "start": 9,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "double_jump": {
    "file": "double_jump.png",
@@ -448,7 +478,8 @@
    "frames": 7,
    "ticks": 1,
    "start": 4,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "nspecial_hold": {
    "file": "nspecial_hold.png",
@@ -464,7 +495,8 @@
    "ticks": 1,
    "start": 0,
    "any": true,
-   "cols": 17
+   "cols": 17,
+   "zoom": 1.05
   },
   "nspecial_half": {
    "file": "nspecial_half.png",
@@ -479,7 +511,8 @@
    "frames": 19,
    "ticks": 1,
    "start": 18,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   },
   "nspecial_full": {
    "file": "nspecial_full.png",
@@ -494,7 +527,8 @@
    "frames": 25,
    "ticks": 1,
    "start": 13,
-   "any": true
+   "any": true,
+   "zoom": 1.05
   }
  }
 }

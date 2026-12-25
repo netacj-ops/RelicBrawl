@@ -63,7 +63,7 @@ func test_the_knights_run_has_its_in_betweens_and_its_old_pace() -> void:
 
 func test_the_jarl_keeps_his_speed_and_his_feet_cover_what_they_are_drawn_to() -> void:
 	assert_eq(int(Sim.fighter_def("huscarl").tuning.walk_speed), 260)
-	assert_eq(float(_walk("huscarl").ground), 8.4)
+	assert_eq(float(_walk("huscarl").ground), 8.82)
 	assert_eq(_walk("monk").has("ground"), false, "the Shaolin's dance goes by the clock")
 
 

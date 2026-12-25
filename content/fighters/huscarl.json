@@ -1,10 +1,11 @@
 {
   "name": "huscarl",
-  "_note": "See gladiator.json. The Jarl (redesigns/plans/danish_warlord.md, WEIGHT_CLASSES.md): tank, weight 110, run 3.1, air 2.1 px a frame, fall 108 %, jump 85 %.",
+  "_note": "See gladiator.json. The Jarl (redesigns/plans/danish_warlord.md, WEIGHT_CLASSES.md): tank, weight 110, run 3.1, air 2.1 px a frame, fall 108 %, jump 85 %, 105 % as big as he was drawn.",
   "moves": "dane_axe",
   "frames": "art/frames/huscarl/huscarl.json",
   "tuning": {
     "weight": 110,
+    "size": 105,
     "walk_speed": 260,
     "dash_speed": 930,
     "run_speed": 794,
