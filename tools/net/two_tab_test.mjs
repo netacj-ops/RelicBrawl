@@ -99,11 +99,11 @@ const click = (g) => ["mousePressed", "mouseReleased"].forEach((type) =>
   call("Input.dispatchMouseEvent", { type, x: 480, y: 200, button: "left", clickCount: 1 }, g.sessionId));
 const fighters = (process.env.FIGHTER || "gladiator").split(","); // by seat, the last one for the rest
 const fighter = (seat) => fighters[Math.min(seat, fighters.length - 1)];
-// A click on his tile of the fighter select (his place in GRID, ten a row; view/fighter_select.gd: GRID_AT and the middle of
-// a SLOT, on the 960x540 screen), which picks him at once; the page's canvas is scaled to fit, centred.
-const GRID = { gladiator: 0, ronin: 1, knight: 2, huscarl: 4, chief: 12 };
+// A click on his tile of the fighter select (his place in GRID, ten a row; view/fighter_select.gd _slot: the middle of a SLOT, the
+// open sky between the fifth and the sixth, on the 960x540 screen), which picks him at once; the canvas is scaled to fit, centred.
+const GRID = { gladiator: 0, ronin: 1, knight: 2, huscarl: 3, chief: 6 };
 for (const f of fighters) if (!(f in GRID)) throw new Error("no tile known for " + f);
-const tile = (f) => ({ x: 139 + 31 + (GRID[f] % 10) * 62, y: 46 + 26 + Math.floor(GRID[f] / 10) * 52 });
+const tile = (f) => ({ x: 47 + 33 + (GRID[f] % 10) * 66.5 + (GRID[f] % 10 >= 5 ? 202.5 : 0), y: 38 + 36 + Math.floor(GRID[f] / 10) * 73 });
 const hold = async (g) => {
   const at = tile(fighter(games.indexOf(g)));
   const box = (await call("Runtime.evaluate", { expression: "JSON.stringify(document.querySelector('canvas').getBoundingClientRect())", returnByValue: true }, g.sessionId)).result?.value;
