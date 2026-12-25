@@ -45,6 +45,7 @@ const KNOWN: Array[String] = [
 	"move_fx.gd:_init",
 	"move_fx.gd:keep",
 	"music.gd:_init",
+	"music.gd:_add",
 	"music.gd:save",
 	"music.gd:apply_volumes",
 	"player_names.gd:load_file",

@@ -10,7 +10,7 @@ static var on := false  # this page fetches packs behind the game
 static var stalled := false  # the connection dropped: the page goes on asking by itself, where it stopped
 static var gone := false  # a newer version went up, or a pack would not mount: the rest needs a fresh page
 static var waits := ""  # what a fight waits for, in words (view/main.gd sets it, view/transition.gd shows it); "" nothing
-static var _packs: Dictionary = {}  # "fighter/<id>" or "title/<pair>" (a fight of view/title_screen.gd) -> [bytes, bytes in, 1 once its file is written, the file]
+static var _packs: Dictionary = {}  # "fighter/<id>", "title/<pair>" (a fight of view/title_screen.gd) or "song/<map>" (view/music.gd) -> [bytes, bytes in, 1 once its file is written, the file]
 static var _here: Dictionary = {}  # the groups mounted
 static var _tried: Dictionary = {}  # each pack is mounted once
 static var _looked := false
@@ -79,8 +79,13 @@ static func left() -> PackedStringArray:
 
 ## Fighter `id` is wanted now: his pack is fetched next.
 static func want(id: String) -> void:
-	if missing(id) and OS.has_feature("web"):
-		JavaScriptBridge.eval("window.relicPacks.want('fighter/%s')" % id.c_escape())
+	hurry("fighter/" + id)
+
+
+## The pack `group` is fetched next.
+static func hurry(group: String) -> void:
+	if coming(group) and OS.has_feature("web"):
+		JavaScriptBridge.eval("window.relicPacks.want('%s')" % group.c_escape())
 
 
 ## How much of these fighters' packs is in, 0 to 100.

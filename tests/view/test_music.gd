@@ -43,8 +43,8 @@ func _db(p: Music.Piece, stem: String) -> float:
 
 func test_each_piece_loops_its_five_stems_of_one_length_on_the_music_bus() -> void:
 	var m := _music()
-	assert_eq(m.pieces.keys(), ["main_theme", "piano_cello_sample", "colosseum", "swamp"], "every piece has its files")
-	for id: String in ["piano_cello_sample", "colosseum"]:
+	assert_eq(m.pieces.keys(), ["main_theme", "piano_cello_sample"], "read at the start; a map's song only when its fight asks for it")
+	for id: String in ["piano_cello_sample"]:
 		var p: Music.Piece = m.pieces[id]
 		assert_eq(p.stems, STEMS, id)
 		var length := p.players[0].stream.get_length()
@@ -53,14 +53,93 @@ func test_each_piece_loops_its_five_stems_of_one_length_on_the_music_bus() -> vo
 			assert_eq(p.players[k].bus, &"Music", id)
 			assert_true(s.loop, id + "/" + p.stems[k] + " loops")
 			assert_almost_eq(s.get_length(), length, 0.0001, id + ": one length, the stems stay aligned")
-	assert_eq(m.pieces.swamp.stems, PackedStringArray(["theme"]), "the swamp stage keeps the swamp song")
+
+
+func test_each_map_has_its_song_read_when_its_fight_starts() -> void:
+	var m := _music()
+	for stage: String in StageView.IDS:
+		if stage == "montsaintmichel":
+			assert_false(m.table.stages.has(stage), "no song of its own yet")
+			continue
+		var id: String = m.table.stages[stage]
+		assert_eq(id, "main_theme" if stage == "causeway" else stage)
+		assert_eq(m.pieces.has(id), stage == "causeway", stage + ": not read before")
+		m.set_state("fight_start", stage)
+		assert_eq(m.piece, id)
+		var p: Music.Piece = m.pieces[id]
+		assert_eq(p.stems, PackedStringArray(["full" if stage == "causeway" else "song"]), stage)
+		var s := p.players[0].stream as AudioStreamOggVorbis
+		assert_true(s.loop, stage)
+		assert_between(s.get_length(), 60.0, 125.0, stage)
+		_run(m, 3.0)
+		for row: String in ["close", "last_stock", "fight_start"]:
+			m.set_state(row, stage)
+			_run(m, 3.0)
+			assert_eq(p.starts, 1, stage + ": it plays on through the fight")
+			assert_almost_eq(_db(p, p.stems[0]), 1.5 if row == "last_stock" else 0.0, 0.01, stage + ", " + row)
+
+
+func test_a_song_loops_without_a_click() -> void:
+	var m := _music()
+	var rate := AudioServer.get_mix_rate()
+	for id: String in m.table.stages.values():
+		assert_true(m._add(id), id)
+		var s := m.pieces[id].players[0].stream as AudioStreamOggVorbis
+		var pb := s.instantiate_playback()
+		pb.start(s.get_length() - 0.5)
+		var heard := pb.mix_audio(1.0, int(rate))
+		assert_eq(pb.get_loop_count(), 1, id)
+		var steps := PackedFloat32Array()
+		for k in range(1, heard.size()):
+			steps.append((heard[k] - heard[k - 1]).length())
+		var seam := int(rate * 0.5)
+		var most := 0.0
+		for k in range(seam - 100, seam + 100):
+			most = maxf(most, steps[k])
+		steps.sort()
+		assert_lt(most, maxf(steps[-1 - int(rate * 0.002)] * 3.0, 0.004), id + ": the step at the seam is one of the song's own")
+
+
+func test_the_music_through_the_causeway_a_rematch_and_another_map() -> void:
+	var m := _music()
+	m.set_state("select")
+	_run(m, 3.0)
+	m.set_state("fight_start", "causeway")
+	_run(m, 3.0)
+	assert_eq(m.pieces.main_theme.starts, 1, "the Causeway: the theme plays on from the menu")
+	m.set_state("fight_start", "castle")
+	_run(m, 3.0)
+	m.set_state("results", "castle")
+	_run(m, 3.0)
+	assert_false(m.pieces.castle.is_playing())
+	m.set_state("fight_start", "castle")
+	assert_eq(m.pieces.castle.starts, 2, "a rematch: from its start")
+	m.set_state("fight_start", "quay")
+	_run(m, 3.0)
+	assert_eq([m.pieces.castle.is_playing(), m.pieces.quay.level], [false, 1.0], "another map: its own song")
+
+
+func test_a_song_still_downloading_comes_in_when_it_is_here() -> void:
+	var was := [Packs.on, Packs._looked, Packs._packs, Packs._here]
+	Packs.on = true
+	Packs._looked = true
+	Packs._packs = {"song/castle": [1000.0, 0.0, 0.0, ""]}
+	Packs._here = {}
+	var m := _music()
+	m.set_state("fight_start", "castle")
+	assert_eq(m.piece, "piano_cello_sample", "the row's own piece meanwhile")
+	Packs._here = {"song/castle": true}
+	m.set_state("fight_start", "castle")
+	assert_eq(m.piece, "castle")
+	Packs.on = was[0]
+	Packs._looked = was[1]
+	Packs._packs = was[2]
+	Packs._here = was[3]
 
 
 func test_no_rejected_track_ships() -> void:
 	for id: String in ["title_theme", "match_battle", "match_last_stock", "stage_fjord", "stage_pyramid"]:
 		assert_false(ResourceLoader.exists(Music.DIR + id + ".ogg"), id)
-	var m := _music()
-	assert_false(m.table.stages.has("fjord") or m.table.stages.has("pyramid"))
 
 
 func test_the_state_follows_the_game() -> void:
@@ -377,7 +456,7 @@ func test_the_table_keeps_both_sets_of_levels() -> void:
 	assert_eq(t.tension_db, [-12.0, -3.0])
 	assert_eq(t.tension_db_follow, [-6.0, 6.0])
 	assert_eq(t.states.last_stock.levels.drone, -6.0, "the first levels, for FOLLOW off")
-	assert_eq(t.states.last_stock.levels_follow.theme, -7.0, "the swamp's song, a little up on the last stock")
+	assert_eq(t.states.last_stock.levels_follow.song, 1.5, "a map's song, a little up on the last stock")
 
 
 ## The web's loading page plays the theme first (tools/net/web_shell.html): the game's copy takes over at the page's
