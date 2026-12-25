@@ -2201,7 +2201,7 @@ Reused, not drawn: pivot grab = standing grab flipped, pummel wind-up = hold, gr
 
 | Asset | Source | What was changed | Human pass |
 |---|---|---|---|
-| `art/music/theme.ogg` (every screen, looping) | owner's `stage_swamp.mp3` (52 s) | `tools/art/music/make_loops.py`: the trailing silence after the song's own fade-out cut to 0.3 s so it loops whole, intro to fade-out (51.4 s); re-encoded to Ogg Vorbis q4. No notes changed | The owner chose the track; listen to the restart in a build |
+| `art/music/theme.ogg` (the swamp; taken out 2026-12-25, when the maps got their own composed songs, art/music/<map>/song.ogg) | owner's `stage_swamp.mp3` (52 s) | `tools/art/music/make_loops.py`: the trailing silence after the song's own fade-out cut to 0.3 s so it loops whole, intro to fade-out (51.4 s); re-encoded to Ogg Vorbis q4. No notes changed | The owner chose the track; listen to the restart in a build |
 
 ## Roster portraits (2026-12-18, owner: "The portraits are good")
 

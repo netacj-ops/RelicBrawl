@@ -26,8 +26,8 @@ FILES_MOST = 5000  # pieces at most (Cloudflare: 20,000 files a Worker version o
 LIST = re.compile(r"pieces: JSON\.parse\('(\[.*?\])'\)")
 LATER = re.compile(r"LATER = JSON\.parse\('(\[.*?\])'\)")
 # Title first. Everything is in the first pack but the fighters' own folders (art/frames/<id>/, art/fx/<id>/) and own
-# sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The maps (5 MB together) and the music stay in the
-# first pack. These few files of a fighter's folders are read as the game starts and stay in it too:
+# sounds (art/sfx/own/<id>_*): nine tenths of a fighter's weight. The maps (5 MB together) and the shared music stay
+# in the first pack; each map's song (art/music/<map>/song.ogg) is a pack of its own. These few files of a fighter's folders are read as the game starts and stay in it too:
 FIRST_ALSO = {"art/fx/monk/aura.png", "art/fx/monk/aura.json", "art/frames/huscarl/carry.json"}
 # The title opens on the first of its recorded fights (PAIRS in view/title_screen.gd); these come behind it, each a pack of its own:
 TITLE_LATER = {"knight_chief", "shinobi_monk"}
@@ -140,8 +140,11 @@ def name_of(path: bytes) -> str:
 
 
 def group_of(source: str, fighters: set) -> str:
-    """The pack a file of the game goes in: "" the first, "fighter/<id>" or "title/<pair>"."""
+    """The pack a file of the game goes in: "" the first, "fighter/<id>", "title/<pair>" or "song/<map>"."""
     plain = source.removesuffix(".import")
+    song = re.fullmatch(r"art/music/([a-z0-9_]+)/song\.ogg", plain)
+    if song:
+        return "song/" + song.group(1)
     if plain in FIRST_ALSO:
         return ""
     fight = re.fullmatch(r"art/ui/title/([a-z0-9_]+)\.(?:png|json)", plain)
@@ -231,7 +234,8 @@ def cut_first(folder: pathlib.Path, repo: pathlib.Path | None) -> None:
     # game moves the one wanted to the front
     order = sorted(packs.items(), key=lambda p: len(p[1]))
     men = [p for p in order if p[0].startswith("fighter/")]
-    order = men[:3] + [p for p in order if p not in men] + men[3:]
+    songs = [p for p in order if p[0].startswith("song/")]  # last: until one is here the shared piece plays (view/music.gd)
+    order = men[:3] + [p for p in order if p not in men + songs] + men[3:] + songs
     later = [[group, len(data), digest(data)[:16], pieces_of(data)] for group, data in order]
     write_list(folder, digest(first)[:16], len(first), pieces_of(first), later)
     check(folder, first)
@@ -323,6 +327,7 @@ def self_test() -> None:
 
     who = {"knight", "celtic_champion"}
     assert [group_of("art/sfx/own/%s_hit_1.wav" % n, who) for n in ("celtic_champion", "knight", "finish")] == ["fighter/celtic_champion", "fighter/knight", ""]
+    assert [group_of("art/music/%s.ogg" % n, who) for n in ("quay/song", "main_theme/full")] == ["song/quay", ""]
     files = [content(k, 300 + 7 * k) for k in range(400)] + [content(1000, 300_000), content(1001, 9_000_000)]
     a = pack_of(files)
     b = pack_of(files[:200] + [content(5000, 500)] + files[200:])  # one small file more in the middle

@@ -128,6 +128,7 @@ func hold(id: String, row: String) -> void:
 	intensity = _aim
 	state = row
 	piece = id
+	_add(id)
 	var p := pieces.get(id) as Piece
 	if p != null:
 		_aim_stems(p)
@@ -147,28 +148,36 @@ func _init() -> void:
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(TABLE)) == OK and json.data is Dictionary:
 		table = json.data
-	var all: Dictionary = table.get("pieces", {})
-	for id: String in all:
-		var p := Piece.new()
-		for stem: String in all[id].stems:
-			var file: String = DIR + all[id].dir + stem + ".ogg"
-			if ResourceLoader.exists(file):  # a stem not delivered is left out
-				var s := load(file) as AudioStreamOggVorbis
-				s.loop = true
-				p.stems.append(stem)
-				var out := AudioStreamPlayer.new()
-				out.stream = s
-				out.bus = &"Music"
-				out.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # the web default, Sample, skips the bus's low-pass
-				out.volume_db = linear_to_db(QUIET)
-				add_child(out)
-				p.players.append(out)
-		if p.stems.is_empty():
-			continue
-		p.gain.resize(p.stems.size())
-		p.target.resize(p.stems.size())
-		p.from = fposmod(all[id].get("start_s", 0.0), p.players[0].stream.get_length())
-		pieces[id] = p
+	for info: Dictionary in table.get("states", {}).values():
+		_add(info.piece)  # a map's own song is read when its fight first asks for it (set_state)
+
+
+## Reads piece `id`, once. False when none of its files is here.
+func _add(id: String) -> bool:
+	if pieces.has(id):
+		return true
+	var info: Dictionary = table.get("pieces", {}).get(id, {})
+	var p := Piece.new()
+	for stem: String in info.get("stems", []):
+		var file: String = DIR + info.dir + stem + ".ogg"
+		if ResourceLoader.exists(file):  # a stem not delivered is left out
+			var s := load(file) as AudioStreamOggVorbis
+			s.loop = true
+			p.stems.append(stem)
+			var out := AudioStreamPlayer.new()
+			out.stream = s
+			out.bus = &"Music"
+			out.playback_type = AudioServer.PLAYBACK_TYPE_STREAM  # the web default, Sample, skips the bus's low-pass
+			out.volume_db = linear_to_db(QUIET)
+			add_child(out)
+			p.players.append(out)
+	if p.stems.is_empty():
+		return false
+	p.gain.resize(p.stems.size())
+	p.target.resize(p.stems.size())
+	p.from = fposmod(info.get("start_s", 0.0), p.players[0].stream.get_length())
+	pieces[id] = p
+	return true
 
 
 func _ready() -> void:
@@ -289,7 +298,11 @@ func set_state(row: String, stage := "") -> void:
 	var info: Dictionary = table.get("states", {}).get(row, {})
 	var id: String = info.get("piece", "")
 	if row in FIGHT_ROWS and table.get("stages", {}).has(stage):
-		id = table.stages[stage]
+		var song: String = table.stages[stage]
+		if Packs.coming("song/" + song):
+			Packs.hurry("song/" + song)  # until it is here the row's own piece plays, then they crossfade
+		elif _add(song):
+			id = song
 	if row == state and id == piece:
 		return
 	state = row
