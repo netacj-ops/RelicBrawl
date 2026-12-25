@@ -862,6 +862,8 @@ func edit_name(p: int, by_pad := false) -> void:
 	_edit.position = _name_rect(p).position
 	_edit.size = _name_rect(p).size
 	_edit.add_theme_font_size_override("font_size", 14)
+	for look: StringName in [&"normal", &"focus"]:  # no box: it would lie over his P1 and the name above
+		_edit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
 	_edit.text_submitted.connect(func(text: String) -> void:
 		PlayerNames.rename(p, text)
 		PlayerNames.save_file()
@@ -1619,7 +1621,7 @@ func _says(p: int) -> Array:
 		return [("Level %d" if _cpu.size() <= 4 else "Lv %d") % levels[p], CloseView.QUIET]
 	if _soon(p) != "":
 		return [_soon(p), Tempest.CREAM]
-	if PlayerNames.list[p] != "":
+	if p < PlayerNames.list.size() and PlayerNames.list[p] != "":
 		return [PlayerNames.shown(p), Tempest.CREAM]
 	return ["Colour " + colour if picked[p] and colour != "" else "", CloseView.QUIET]
 
