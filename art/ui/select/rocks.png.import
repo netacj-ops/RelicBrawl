@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dirqk8q1wqgm2"
-path="res://.godot/imported/fire.png-b39f269ea52acd77344edfe333858bda.ctex"
+uid="uid://bf3rhg06fth50"
+path="res://.godot/imported/rocks.png-b49481b8d92acf3d65084e7ebccbefcf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/fire.png"
-dest_files=["res://.godot/imported/fire.png-b39f269ea52acd77344edfe333858bda.ctex"]
+source_file="res://art/ui/select/rocks.png"
+dest_files=["res://.godot/imported/rocks.png-b49481b8d92acf3d65084e7ebccbefcf.ctex"]
 
 [params]
 

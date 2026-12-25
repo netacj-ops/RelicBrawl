@@ -13,7 +13,7 @@ const SHEETS := {
 	"soft": [preload("res://art/fx/dyn/gnd_soft_land.png"), Vector2(49, 23), 19, Vector2(29, 22)],
 	"powder": [preload("res://art/fx/dyn/gnd_powder_land.png"), Vector2(60, 35), 23, Vector2(29, 34)],
 	"grit": [preload("res://art/fx/dyn/gnd_grit_land.png"), Vector2(66, 12), 13, Vector2(29, 11)]}
-const DUST := Color(0.66, 0.70, 0.80)
+const DUST := Color(0.78, 0.68, 0.64)
 ## An action's parts. dust: [sheet, size, alpha, ticks it waits]. specks: [how many, px a tick to the sides, up at least, up at
 ## most, what pulls them down, ticks they live]. ring, glow: [px across, ticks, strength].
 const PARTS := {
@@ -85,7 +85,7 @@ class Drift:
 			var seen: float = strength * clampf(minf(y - room.position.y, room.end.y - y) / 50.0, 0.0, 1.0)
 			match depth:
 				Depth.ASH:
-					MenuFx.speck(self, at, Color(0.72, 0.78, 0.9, seen * (0.14 + 0.2 * b)))
+					MenuFx.speck(self, at, Color(0.85, 0.72, 0.68, seen * (0.14 + 0.2 * b)))
 				Depth.EMBERS:
 					MenuFx.speck(self, at, Color(ink.lerp(PALE, c * 0.6), seen * (0.45 + 0.3 * sin(_t * 0.09 + k * 2.0))))
 				Depth.SPARKS:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmmdr6b0aranq"
-path="res://.godot/imported/army_up.png-0c02072a03a3c44426d96038802e0a1d.ctex"
+uid="uid://b38dphwy83wth"
+path="res://.godot/imported/army_heads.png-27932570efdd56939c33f00dc096151a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/army_up.png"
-dest_files=["res://.godot/imported/army_up.png-0c02072a03a3c44426d96038802e0a1d.ctex"]
+source_file="res://art/ui/select/army_heads.png"
+dest_files=["res://.godot/imported/army_heads.png-27932570efdd56939c33f00dc096151a.ctex"]
 
 [params]
 

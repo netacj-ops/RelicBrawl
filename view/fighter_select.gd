@@ -42,11 +42,11 @@ const NAMES := {"hoplite": "Spartan", "huscarl": "Jarl", "celtic_champion": "Hig
 const IN_PROGRESS: Array[String] = ["knight"]  # he can be picked, but his walk, run and in-betweens are not final
 const COLS := 10
 const SLOT := Vector2(82, 84)  # a face and the air about it
-const GRID_AT := Vector2((960 - (COLS + 1) * 82) / 2, 40)  # the columns and Random, in the middle of the screen
+const GRID_AT := Vector2((960 - (COLS + 1) * 82) / 2, 30)  # the columns and Random, in the middle of the screen
 const FACE := Vector2(84, 97)  # its drawing, dot for dot (tools/art/ui/select_pack.py bakes it): the head in the middle, the chest going out at its foot
 const TILE := 64.0
 const RANDOM_SLOT := 2 * COLS  # the medallion at the roster's right
-const WALL := Rect2(GRID_AT.x - 12, 36, (COLS + 1) * 82 + 24, 176)  # where a free chip may go
+const WALL := Rect2(GRID_AT.x - 12, 26, (COLS + 1) * 82 + 24, 176)  # where a free chip may go
 const SEAT_SLOTS := 4  # the seats along the stones; 8 stand closer, at the game's own size (SEAT_W)
 const SEAT_W := {4: 228.0, 8: 114.0}  # a seat's share of them
 const SEAT_GAP := {4: 0.0, 8: 0.0}
@@ -59,9 +59,9 @@ const BACK := Rect2(0, 0, 130, 38)  # for the mouse and a finger
 const ART := "res://art/ui/arena/%s.png"
 const STEP := 2  # game frames a held frame of motion lasts: 30 a second
 const SHAKE := [4, -4, 3, -3, 2, -2, 1, -1]  # a refused chip's head-shake, a STEP each
-const COIN := 32.0  # a chip, px: its drawing dot for dot, in the hand and down
+const COIN := 26.0  # a chip, px: its drawing dot for dot, in the hand and down
 const HAND := Vector2(30, 36)  # it hangs down and right of its point: the face it is over stays in view
-const DOCK_Y := 68.0  # where chips lie on a face: across the chest
+const DOCK_Y := 76.0  # where chips lie on a face: across the chest
 const HIGH := 14.0  # px a chip in the hand is over the faces
 const DRAG := 10.0  # px the mouse or a finger moves with the button down before it is a drag
 const LIGHT := {"ambient": "#7284ac", "ambient_strength": 0.34, "exposure": 0.92, "rim": "#ffb468", "rim_strength": 0.5, "rim_dir": [0.8, -0.6], "shade": 0.22, "contact": 0.55}
@@ -244,7 +244,7 @@ static func warm_next() -> bool:
 		if not _tex.has(name):
 			_tex[name] = load("res://art/ui/arena/fx/%s.png" % name)
 			return true
-	for name: String in SelectScene.PARTS + ["rocks"] + GRID.map(func(id: String) -> String: return "face_" + id):
+	for name: String in SelectScene.PARTS + GRID.map(func(id: String) -> String: return "face_" + id):
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			_tex[name] = load(SelectScene.DIR + name + ".png")
 			return true
@@ -627,7 +627,6 @@ func _settle(p: int) -> void:
 		for c in _colours(p):
 			if not _colour_held(p, c):
 				alts[p] = c
-			_bursts.add("colour", _feet(p) - Vector2(0, 50), colours[p])
 				break
 
 
@@ -639,6 +638,7 @@ func step_colour(p: int, d: int) -> void:
 		var c: int = posmod(alts[p] + d * k, _colours(p))
 		if not _colour_held(p, c):
 			alts[p] = c
+			_bursts.add("colour", _feet(p) - Vector2(0, 50), colours[p])
 			Tempest.Sound.play("move")
 			return
 
@@ -1024,11 +1024,11 @@ func _show() -> void:
 	_top.queue_redraw()
 
 
-## Slot n in the sky: a place in _grid across the two rows, RANDOM_SLOT the medallion at the right.
+## Slot n in the sky: a place in _grid, the lower row half a step in under the upper one, RANDOM_SLOT the medallion at the upper one's end.
 func _slot(n: int) -> Rect2:
 	if n == RANDOM_SLOT:
-		return Rect2(GRID_AT + Vector2(COLS * SLOT.x, 0), Vector2(SLOT.x, 2 * SLOT.y))
-	return Rect2(GRID_AT + Vector2(n % COLS, n / COLS) * SLOT, SLOT)
+		return Rect2(GRID_AT + Vector2(COLS * SLOT.x, 0), SLOT)
+	return Rect2(GRID_AT + Vector2(n % COLS + n / COLS * 0.5, n / COLS) * SLOT, SLOT)
 
 
 ## Fighter k's tile (k an index into _ids).
@@ -1422,7 +1422,7 @@ func _coin(p: int) -> void:
 	var foot := at + Vector2(0, COIN / 2.0)
 	_scene.cell(_top, "coin", turn, foot + Vector2(2, 2 + roundf(_high[p] * 0.7)), COIN, Color(0, 0, 0, 0.42))
 	foot.y -= roundf(_high[p] * 0.3)
-	var glove := Rect2(foot + Vector2(-33, -34), Vector2(62, 86))  # as it is drawn, the chip's middle at 33, 18
+	var glove := Rect2(foot + Vector2(-33, -18 - COIN / 2.0), Vector2(62, 86))  # as it is drawn, the chip's middle at 33, 18
 	if held:
 		_top.draw_texture_rect_region(_tex.hand, glove, Rect2(62 if picked[p] else 0, 0, 62, 86), Color(1, 1, 1, up))
 	_scene.cell(_top, "coin", turn, foot, COIN, Color(ink * 1.25, 1.0))

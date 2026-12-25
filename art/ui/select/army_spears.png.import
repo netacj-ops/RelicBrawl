@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c18hg20on7qbm"
-path="res://.godot/imported/fire_up.png-435417b4ef7acf37312aaafb6ee15029.ctex"
+uid="uid://dt4sxtwj8gtyh"
+path="res://.godot/imported/army_spears.png-04eb7b6d26abe25cfd256bf97f163369.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/select/fire_up.png"
-dest_files=["res://.godot/imported/fire_up.png-435417b4ef7acf37312aaafb6ee15029.ctex"]
+source_file="res://art/ui/select/army_spears.png"
+dest_files=["res://.godot/imported/army_spears.png-04eb7b6d26abe25cfd256bf97f163369.ctex"]
 
 [params]
 
