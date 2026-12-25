@@ -137,7 +137,7 @@ var _jumps := PackedInt32Array()  # each fighter's jumps_left at the last _anim(
 const CYCLE_FROM := {
 	"knight": {"run": {S.DASH: 23, S.RUN_TURN: 10}}, "chief": {"run": {S.DASH: 4}, "walk": {S.IDLE: 16}}, "monk": {"run": {S.DASH: 5, S.RUN_TURN: 8}},
 	"shinobi": {"run": {S.DASH: 13}}, "medjay": {"run": {S.DASH: 6}}, "jaguar": {"run": {S.DASH: 3}, "walk": {S.IDLE: 6}},
-	"celtic_champion": {"run": {S.DASH: 3}, "walk": {S.IDLE: 1}},
+	"celtic_champion": {"run": {S.DASH: 3, S.RUN_TURN: 11}, "walk": {S.IDLE: 1}},
 }
 const BRIEF: Array = [S.WALK, S.SKID, S.LANDING, S.HITSTUN]  # the states a one-tick stand or walk hides behind; not a stand: a press to walk shows at once
 const LEDGE_EASE := [0.66, 0.36, 0.14]  # at a ledge: how much of the way from the last drawing's body is still open, a sim frame each; [] is off
