@@ -284,7 +284,8 @@ func _ready() -> void:
 	add_child(draw_size)
 	Transition.warm(self)
 	Menu.seat = _pad_join
-	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift"]:
+	for sound: String in ["menu_move", "menu_confirm", "menu_back", "storm_drift", "storm_pass",
+			"count_3", "count_2", "count_1", "count_go", "stock_pop", "ko_glint", "game", "pause_in", "pause_out", "whiff_light_0"]:  # and the fight's
 		Sfx.ui_stream(sound)
 	Transition.wait = func() -> bool: return net == null and (not _warming.is_empty() or not Transition.fresh.is_empty())
 	_read_args()
