@@ -249,7 +249,9 @@ const GLEAMS := {"chief/fsmash": [Vector2(-32, -75), Vector2(-10, -90)], "chief/
 	"medjay/fsmash": [Vector2(-7, -93), Vector2(12, -101)], "medjay/usmash": [Vector2(4, -20), Vector2(20, -17)],
 	"medjay/dsmash": [Vector2(42, -11), Vector2(58, -13)],
 	"jaguar/fsmash": [Vector2(0, -17), Vector2(20, -7)], "jaguar/usmash": [Vector2(-78, -59), Vector2(-62, -61)],
-	"jaguar/dsmash": [Vector2(-62, -68), Vector2(-48, -83)]}
+	"jaguar/dsmash": [Vector2(-62, -68), Vector2(-48, -83)],
+	"celtic_champion/fsmash": [Vector2(-37, -70), Vector2(-48, -59)], "celtic_champion/usmash": [Vector2(-19, -17), Vector2(-34, -16)],
+	"celtic_champion/dsmash": [Vector2(-41, -55), Vector2(-46, -40)]}
 ## The dynamic effects: sheets in art/fx/dyn/, built by tools/art/fx/dyn/build_dyn.py; their rules are the constants here.
 const DYN_DIR := "res://art/fx/dyn/"
 ## A blow's size step, 0 to 5, by knockback: under SIZE_KB[0] the tick, then one step a threshold. Its mark, its spray

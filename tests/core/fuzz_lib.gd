@@ -889,8 +889,13 @@ class Checker:
 						bad("hang_point", i, "hanging off the hang point or facing away")
 			if (s == S.AIR_DODGE) and (f.dodged < 1):
 				bad("air_dodge_kind", i, "AIR_DODGE with dodged == 0")
-			if (s == S.SHIELD_BREAK) and (f.kb_speed != 0 or f.vx != 0):
-				bad("shield_break_drift", i, "SHIELD_BREAK with kb_speed %d vx %d" % [f.kb_speed, f.vx])
+			# the breaking hit's push carries him, level, and only fades (decision 90); a break from holding has none
+			if s == S.SHIELD_BREAK:
+				var broke: bool = _prev_state_before[i] != S.SHIELD_BREAK
+				if f.vx != 0 or f.kb_speed < 0 or f.kb_speed > t.shield_push_max or (f.kb_speed != 0 and f.kb_angle != 0 and f.kb_angle != 18000) \
+						or (broke and f.hitlag == 0 and f.kb_speed != 0) \
+						or (not broke and (f.kb_speed > _pkb[i] or (_phl[i] == 0 and _pkb[i] > 0 and f.kb_speed == _pkb[i]))):
+					bad("shield_break_drift", i, "SHIELD_BREAK with kb_speed %d (before %d) angle %d vx %d" % [f.kb_speed, _pkb[i], f.kb_angle, f.vx])
 			# --- the longest legal stay, by state_frame at the end of a step ---
 			var cap := -1
 			match s:

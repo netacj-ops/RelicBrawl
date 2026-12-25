@@ -308,8 +308,12 @@ func _climb(stage: Stage, mv: Moves.Move) -> void:
 		vy = 0
 		if state_frame > mv.pull.x:
 			var in_by: int = mv.pull.y - state_frame + 1 + charge
+			var below: int = stage.floor_bottom + HEIGHT
+			var from: int = y
 			x += (hook_x - facing * HANG_X - x) / maxi(in_by - 5, 1)  # out before up: round the corner
 			y += (clampi(y, hook_y, hook_y + HANG_Y) - y) / in_by
+			if from >= below and (x - hook_x) * facing > -HALF_W:
+				y = maxi(y, below)  # his head stays under the stage until he is out from beneath it
 		return
 	var up: bool = state_frame <= mv.climb - CLIMB_IN
 	var left: int = mv.climb - (CLIMB_IN if up else 0) - state_frame + 1

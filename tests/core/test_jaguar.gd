@@ -193,6 +193,33 @@ func test_he_gets_back_from_afar_and_from_below() -> void:
 					assert_true(_comes_home(sim, side, from[0], from[1], facing), "%s, ledge %d, %s px, facing %d" % [stage, side, from, facing])
 
 
+func test_the_chain_draws_him_out_from_under_the_stage_before_up() -> void:
+	for stage: String in Stage.DECKS:
+		var sim := Sim.new(2, 1, 9, Tuning.from_file(), null, PackedStringArray(["jaguar", "gladiator"]), stage)
+		sim.start_left = 0
+		var me: Fighter = sim.fighters[0]
+		var st: Stage = sim.stage
+		var under := 0
+		for side in 2:
+			for deep in [0, 8, 16, 23]:
+				for gap in 6:
+					_put(sim, 0, st.ledge_x(side) / SUB + st.ledge_side(side) * deep, -((st.floor_bottom - st.floor_y) / SUB + Fighter.HEIGHT_PX + gap))
+					me.ground = -1
+					me.facing = st.ledge_side(side)
+					me._start_special(me._moves.names.find("uspecial"))
+					me.state_frame = 21
+					if not me._chain_bites(st, me._now()):
+						continue
+					under += 1
+					for k in 40:
+						_step(sim, N, 1)
+						if me.state_frame > me._now().pull.y:
+							break
+						assert_false(me.x + Fighter.HALF_W > st.floor_left and me.x - Fighter.HALF_W < st.floor_right
+								and me.y > st.floor_y and me.y - Fighter.HEIGHT < st.floor_bottom, "%s, ledge %d, %d in, %d under, frame %d" % [stage, side, deep, gap, me.state_frame])
+		assert_gt(under, 0, stage + ": the chain bites from under it")
+
+
 func test_the_drawn_chain_never_goes_through_a_corner() -> void:
 	var sim := _sim()
 	var me: Fighter = sim.fighters[0]
