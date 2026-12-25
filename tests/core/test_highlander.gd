@@ -321,14 +321,17 @@ func test_what_the_held_one_threw_before_does_not_free_him() -> void:
 
 func test_the_cpu_uses_every_special_and_comes_home() -> void:
 	var used := {}
-	for seed_value in 10:  # "collar": the counter answered a blow. Whether it then catches a body (pin) is luck; the test of the counter has that
+	var all := ["nspecial", "sspecial", "uspecial", "ankles", "dspecial", "collar"]
+	for seed_value in 40:  # until each was seen; "collar": the counter answered a blow. Whether it then catches a body (pin) is luck; the test of the counter has that
+		if used.has_all(all):
+			break
 		for foe: String in ["gladiator", "chief"]:
 			var sim := Sim.new(2, 1 + seed_value, 3, Tuning.from_file(), null, PackedStringArray([WHO, foe]))
 			for k in 3600:
 				sim.step(PackedInt32Array([Bot.think(sim, 0, Bot.Mode.FIGHT, 9), Bot.think(sim, 1, Bot.Mode.FIGHT, 9)]))
 				if sim.fighters[0].state == S.SPECIAL:
 					used[_doing(sim.fighters[0])] = true
-	for move: String in ["nspecial", "sspecial", "uspecial", "ankles", "dspecial", "collar"]:
+	for move: String in all:
 		assert_true(used.has(move), "%s in %s" % [move, used.keys()])
 	for level: int in [1, 5, 9]:
 		var lost := []

@@ -105,6 +105,30 @@ func test_the_wisps_flow_on_through_every_state() -> void:
 	assert_lt(stream._motes.size(), 3, "back from a knockout: softly")
 
 
+## The claymore across before him, and its shimmer, just as long as the counter stops a blow; on the floor and in the air.
+func test_the_guard_is_seen_while_it_works() -> void:
+	var game: Node2D = add_child_autofree(load("res://view/main.tscn").instantiate())
+	game.count = 2
+	game.picks[0] = WHO
+	game._restart()
+	var f: Fighter = game.sim.fighters[0]
+	f._start_special(f._moves.names.find("dspecial"))
+	for ground: int in [0, -1]:
+		f.ground = ground
+		var strip: String = "dspecial" if ground == 0 else "dspecial_air"
+		var guard: Array = []
+		for t in f._now().len:
+			f.state_frame = t
+			game.sim.frame += 1
+			game._place(0)
+			assert_eq(game.frames[0].shown[0], strip)
+			assert_eq(game.frames[0].wisps._guard >= 0, f.countering(), "%s %d" % [strip, t])
+			var rect: Array = game.frames[0].anims[strip].rects[FramePlayer.frame_at(game.frames[0].anims[strip], t)]
+			if f.countering() and not rect in guard:
+				guard.append(rect)
+			assert_eq(rect in guard, f.countering(), "%s %d" % [strip, t])
+
+
 func test_the_blade_goes_through_him_and_he_bleeds_where_the_switch_allows_it() -> void:
 	var was: bool = Finisher.on
 	for on: bool in [true, false]:
