@@ -104,9 +104,13 @@ func follow(fighters: Array) -> void:
 			var id := "%d/%s" % [i, r["as"]] if r.has("as") else "%d/%s/%d" % [i, doing, k]
 			if r.get("ride", false):
 				if f.state_frame >= int(r.from) and f.state_frame < int(r.from) + int(r.ticks[-1]):
-					var from := Vector2(f.hook_x, f.hook_y) if r.get("hook", false) else Vector2(f.x, f.y)  # where the Jaguar's chain holds, or his ground point
-					_bursts.append({rule = r, at = from / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
-						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = 0.0 if r.get("hook", false) else rad_to_deg(atan2(f.vy, f.vx * f.facing))})
+					var b := {rule = r, at = Vector2(f.x, f.y) / Fighter.SUB + _spot(r.at, f.state_frame, f.facing), side = f.facing,
+						age = f.state_frame - int(r.from), who = i, id = id, colour = Color.WHITE, turn = rad_to_deg(atan2(f.vy, f.vx * f.facing))}
+					if r.has("hand"):  # the Jaguar's chain: from where it holds to his fist, cut to that length
+						var hook := Vector2(f.hook_x, f.hook_y) / Fighter.SUB
+						var way: Vector2 = hook - Vector2(f.x, f.y) / Fighter.SUB - _hand(r.hand, f.state_frame, f.facing)
+						b.merge({at = hook, turn = rad_to_deg(atan2(way.y, way.x * f.facing)), reach = way.length()}, true)
+					_bursts.append(b)
 			elif r.has("every"):  # shed along his way: it stays where it fell
 				var n := f.state_frame - int(r.from)
 				if n >= 0 and f.state_frame <= int(r.to) and n % int(r.every) == 0 and not _fx._frozen(i, fighters):
@@ -338,6 +342,14 @@ static func _spot(at: Array, frame: int, facing: int) -> Vector2:
 	return Vector2(p.x * facing, p.y) * ART
 
 
+## His fist in the drawing of this frame: [[frame it begins, x, y], ...], art px from his ground point. World px.
+static func _hand(at: Array, frame: int, facing: int) -> Vector2:
+	var p: Array = at[0]
+	for q: Array in at:
+		p = q if frame >= int(q[0]) else p
+	return Vector2(float(p[1]) * facing, float(p[2])) * ART
+
+
 func _length(r: Dictionary) -> float:
 	return sheets[r.sheet].cell.x * sheets[r.sheet].px * float(r.get("scale", 1.0)) * (CROWD if _fx != null and _fx._alive >= 3 else 1.0)
 
@@ -462,6 +474,11 @@ func _picture(canvas: Node2D, b: Dictionary) -> void:
 	var box: Array = s.rects[k] if not s.get("rects", []).is_empty() else []
 	var size: Vector2 = s.cell if box.is_empty() else Vector2(box[2], box[3])
 	var anchor: Vector2 = s.anchor if box.is_empty() else -Vector2(box[4], box[5])
+	if b.has("reach"):  # it is held at its right end: what is too long is cut off at the left
+		var kept: float = minf(size.x, float(b.reach) / big)
+		box = [box[0] + size.x - kept, box[1], kept, size.y]
+		anchor.x -= size.x - kept
+		size.x = kept
 	for c: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
 		var p: Vector2 = turn * ((c - anchor) * big * Vector2(1, -1 if b.get("over", false) else 1))
 		verts.append(b.at + Vector2(p.x * b.side, p.y))

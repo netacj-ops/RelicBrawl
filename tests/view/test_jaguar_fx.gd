@@ -48,13 +48,15 @@ func test_every_blow_shows_its_effect_in_time_and_in_place() -> void:
 		assert_true(p.play(mv.name, t), mv.name)
 		var drawn := _drawn(p, mv.name)
 		assert_false(drawn.is_empty(), "%s: nothing shows on tick %d" % [mv.name, t])
-		if mv.name == "ledge_attack":  # drawn from the stage's corner
-			continue
+		var from := Vector2.ZERO
+		if mv.name == "ledge_attack":  # drawn from the stage's corner; he stands LINE_INSIDE in from it by then
+			var corner: Array = p.anims[mv.name].corner
+			from = Vector2(float(corner[0]) - 2.0 * Fighter.LINE_INSIDE / Fighter.SUB, float(corner[1]))
 		var near := false
 		for box in drawn:
 			for h: Moves.Hitbox in mv.hitboxes:
 				if h.first <= t:
-					near = near or box.grow(NEAR).has_point(Vector2(h.x, h.y) * 2.0) or box.grow(NEAR).has_point(Vector2(h.x2, h.y2) * 2.0)
+					near = near or box.grow(NEAR).has_point(Vector2(h.x, h.y) * 2.0 - from) or box.grow(NEAR).has_point(Vector2(h.x2, h.y2) * 2.0 - from)
 		assert_true(near, "%s: its effect on tick %d is off its blow" % [mv.name, t])
 	assert_gt(blows, 18, "his attacks were found")
 	for anim: String in OTHERS:
@@ -82,6 +84,32 @@ func test_nothing_is_left_after_the_drawing_and_nothing_stays_before_the_blow_is
 		p.play(anim, int(s.start), false, true, -1, -1, key)
 		p.play("idle", 0)
 		assert_false(p.slash.visible or p.back.visible, "%s: gone when he stands" % key)
+
+
+## The climb: his chain runs from the ledge's corner to his fist, whatever the way between them, on either side.
+func test_his_chain_runs_from_the_corner_to_his_fist() -> void:
+	for side: int in [1, -1]:
+		var sim := Sim.new(2, 1, 3, Tuning.new(), null, PackedStringArray(["jaguar", "knight"]))
+		var fx := Effects.new()
+		fx.names = PackedStringArray(["jaguar", "knight"])
+		fx.stage = sim.stage
+		add_child_autofree(fx)
+		var f: Fighter = sim.fighters[0]
+		f.state = Fighter.State.SPECIAL
+		f.move = f._moves.names.find("chain_climb")
+		f.facing = side
+		f.hook_x = f.x + side * 60 * Fighter.SUB
+		f.hook_y = f.y - 20 * Fighter.SUB
+		for t: int in [0, 5, 10, 16]:
+			f.state_frame = t
+			fx.moving.follow(sim.fighters)
+			var chains: Array = fx.moving._bursts.filter(func(b: Dictionary) -> bool: return b.has("reach"))
+			assert_eq(chains.size(), 1, "one chain on tick %d" % t)
+			if chains.is_empty():
+				continue
+			var way := Vector2.from_angle(deg_to_rad(float(chains[0].turn))) * float(chains[0].reach)
+			var fist: Vector2 = Vector2(chains[0].at) - Vector2(way.x * side, way.y)
+			assert_almost_eq(fist, Vector2(f.x, f.y) / Fighter.SUB + MoveFx._hand(chains[0].rule.hand, t, side), Vector2(0.1, 0.1), "his fist on tick %d" % t)
 
 
 ## His own large sheets are in memory only while he plays, and all are read before the fight.
