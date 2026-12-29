@@ -283,7 +283,7 @@ func _on_blade(canvas: Node2D, behind: bool) -> void:
 		var up: float = 8.0 + fmod(_frame * 0.4 + k * 5.0, 14.0)
 		for n in 7:
 			line.append(Vector2(middle.x + (x - (_blade[0].x + _blade[1].x) / 2.0 + 2.2 * sin(_frame * 0.16 + n * 0.9 + k * 2.0)) * _face, _at.y + _blade[1].y - up - n * 3.5))
-		canvas.draw_polyline(line, Color(1.0, 0.95, 0.85, 0.1 + 0.04 * (_step - 2)), 1.0)
+		canvas.draw_polyline(line, Color(1.0, 0.95, 0.85, 0.05 + 0.02 * (_step - 2)), 1.0)
 
 
 func _light(canvas: Node2D, at: Vector2, size: Vector2, strong: float) -> void:

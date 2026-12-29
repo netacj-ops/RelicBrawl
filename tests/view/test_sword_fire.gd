@@ -3,7 +3,7 @@ extends GutTest
 ## left when the attack is over or he is struck, and nothing of it in the fight itself.
 
 const N := InputFrame.NEUTRAL
-const SP := InputFrame.SPECIAL
+var SP := InputFrame.pack(InputFrame.SPECIAL, 0, 0)
 const SUB := Fighter.SUB
 
 
