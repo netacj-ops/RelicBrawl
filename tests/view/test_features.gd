@@ -269,11 +269,11 @@ func test_the_hud_counts_kos_and_falls_nobody_caused_and_a_rematch_starts_from_n
 	var events: Array[Dictionary] = [{"type": "ko", "player": 1, "attacker": 0}, {"type": "ko", "player": 2, "attacker": 0},
 		{"type": "ko", "player": 2, "attacker": -1}, {"type": "hit", "attacker": 1, "target": 0}]
 	hud.heard(events)
-	assert_eq(Array(hud.kos), [2, 0, 0, 0])
-	assert_eq(Array(hud.sds), [0, 0, 1, 0])
+	assert_eq(Array(hud.kos), [2, 0, 0, 0, 0, 0, 0, 0])
+	assert_eq(Array(hud.sds), [0, 0, 1, 0, 0, 0, 0, 0])
 	hud.reset()
-	assert_eq(Array(hud.kos), [0, 0, 0, 0])
-	assert_eq(Array(hud.sds), [0, 0, 0, 0])
+	assert_eq(Array(hud.kos), [0, 0, 0, 0, 0, 0, 0, 0])
+	assert_eq(Array(hud.sds), [0, 0, 0, 0, 0, 0, 0, 0])
 
 
 func test_the_results_without_stats_show_kos_with_three_or_four_fighters_only() -> void:

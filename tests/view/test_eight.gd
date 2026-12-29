@@ -43,7 +43,7 @@ func test_the_cards_and_names_of_eight_stand_clear_of_each_other() -> void:
 		for i in n:
 			var c: Array = names[i]
 			var end: float = c[0].x + c[3].get_string_size(c[1], HORIZONTAL_ALIGNMENT_LEFT, -1, c[2]).x
-			assert_lte(end, hud.card(i).end.x + 1.0, "%d: name %d ends with its card" % [n, i])
+			assert_lte(end, hud.card(i).end.x + 1.0 if n > 5 else hud.card(i).position.x + 960.0 / n - 6.0, "%d: name %d ends before the next man" % [n, i])
 
 
 func test_up_to_four_cards_stand_where_they_stood() -> void:
