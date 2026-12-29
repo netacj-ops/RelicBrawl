@@ -140,16 +140,29 @@ func test_friends_fight_on_when_the_last_other_page_leaves_and_he_can_come_back(
 
 
 func test_more_than_fit_are_told_so_and_the_room_goes_on() -> void:
-	_open([2, 1, 2])
+	_open([6, 1, 2])
 	_run(60)
 	var out: Array = [_games[1], _games[2]].filter(func(g: NetGame) -> bool: return g.over != "")
 	assert_eq(out.size(), 1, "whoever came second")
 	assert_true(out[0].over in ["Only 1 more can join that room", "That room is full"], out[0].over)
 	assert_eq(_games[0].over, "")
-	_open([3, 1, 1])
+	_open([7, 1, 1])
 	_run(60)
 	assert_eq([_games[1].over, _games[2].over].count("That room is full"), 1, "one of the two")
 	assert_true(_games[0].can_start())
+
+
+func test_eight_from_three_computers() -> void:
+	_open([4, 3, 1])
+	_run(60)
+	_games[0].confirm()
+	_run(500)
+	for g in _games:
+		assert_eq(g._seats, PackedInt32Array([0, 0, 0, 0, 1, 1, 1, 2]))
+	_games[1].leave()
+	_run(500)
+	assert_eq(range(8).map(_games[0].is_bot), [false, false, false, false, true, true, true, false])
+	_assert_same([_games[0], _games[2]], 30)
 
 
 ## With one player on each computer nothing on the wire has changed.
@@ -177,7 +190,7 @@ func test_a_start_that_does_not_fit_this_page_is_refused() -> void:
 	_open([1, 2])
 	var g: NetGame = _games[1]
 	var start := {"start": 5.0, "delay": 0.0, "match": 1.0}
-	for seats: Array in [[0.0, 1.0], [0.0, 1.0, 1.0, 1.0], [1.0, 0.0, 1.0], [0.0, 0.0, 0.0, 1.0, 1.0], [0.0, 1.0, 1.0]]:
+	for seats: Array in [[0.0, 1.0], [0.0, 1.0, 1.0, 1.0], [1.0, 0.0, 1.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0], [0.0, 1.0, 1.0]]:
 		assert_null(g.session)
 		start.seats = seats
 		g._take_start(start)

@@ -1,6 +1,6 @@
 class_name NetGame
 extends RefCounted
-## One online session for 2 to 4 players (docs/net/DESIGN.md): the lobby, the start, a Rollback session ticked at
+## One online session for 2 to 8 players (docs/net/DESIGN.md): the lobby, the start, a Rollback session ticked at
 ## 60 Hz, the ping, the rematch, and a CPU taking over a player who drops. view/main.gd calls tick() every physics
 ## frame and draws `session.sim`; this never draws. A seat is a place in the room (0 = the host); a player is a
 ## fighter's number in the match (the seats in order). A seat may bring several players, friends on one computer
@@ -8,7 +8,7 @@ extends RefCounted
 ## matches and settles who dropped.
 
 const ROOMS := "wss://relic-brawl-rooms.scratch-2026-11-27-0a6e7c.workers.dev"
-const MOST := 4  # the players a match can have, all computers together
+const MOST := MatchRules.SEATS  # the players a match can have, all computers together
 const TIMEOUT_MS := 5000  # this long without a packet from a player: he dropped. Real time, not ticks: after a
 # hitch the game runs several ticks a frame to catch up, and they must not count as silence
 const LEFT_MS := 1000  # this long without a packet from a player the room says left: he dropped (his tab closed)
@@ -928,7 +928,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 	for one: Variant in (msg.more as Array).slice(0, MOST - 1) if msg.get("more") is Array else []:
 		if one is Dictionary:
 			beside.append({"fighter": one.fighter if one.get("fighter") is String and one.fighter in Sim.fighter_list() else "knight",
-				"name": PlayerNames.clean(one.name) if one.get("name") is String else "", "alt": MatchRules._int(one.get("alt"), -1, -1, 5)})
+				"name": PlayerNames.clean(one.name) if one.get("name") is String else "", "alt": MatchRules._int(one.get("alt"), -1, -1, MOST - 1)})
 	if net.me == 0:
 		var free: int = MOST - people(Array(net.peers()).filter(func(s: int) -> bool: return s != seat and (_links.has(s) or s in _live())))
 		if 1 + beside.size() > free:
@@ -943,7 +943,7 @@ func _guest_said(seat: int, msg: Dictionary) -> void:
 		_picks[seat] = msg.fighter
 	if msg.get("name") is String:
 		_names[seat] = PlayerNames.clean(msg.name)
-	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, 5)
+	_alts[seat] = MatchRules._int(msg.get("alt"), -1, -1, MOST - 1)
 	if msg.get("choosing") is bool and msg.choosing:
 		_choosing[seat] = true
 	else:
