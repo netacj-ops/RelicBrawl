@@ -34,7 +34,7 @@ const CROWN := 31.0  # view px his head and name stand over his card
 const TIGHT := 5  # the most the wide cards have room for
 const TIGHT_CROWN := 47.0
 const TIGHT_HEAD := -24.0
-const TIGHT_NUMBER := 46.0  # where the number starts; "100%" shrinks into what is left
+const TIGHT_NUMBER := 46.0  # where the number starts; "100%" shrinks into what the next man's shoulders leave
 const TIGHT_NAME := 13
 const NAME_SIZE := 14
 const NAME_X := 70.0  # where his name starts on the card; it ends before the next card's head
@@ -836,7 +836,7 @@ func _meter(i: int) -> void:
 		var big: float = _span(parts[0], true)
 		var k: float = percent_scale(i) if hp < 0 else 1.0  # popping about the number's middle
 		var mid := at + Vector2(big / 2, -14)
-		var fit: float = minf(1.0, (box.size.x - TIGHT_NUMBER) / (big + 1.0 + _span(parts[1], false))) if narrow else 1.0
+		var fit: float = minf(1.0, (box.size.x - TIGHT_NUMBER - 8.0) / (big + 1.0 + _span(parts[1], false))) if narrow else 1.0
 		k *= fit
 		_canvas.draw_set_transform(at.lerp(mid, fit) - mid * k, 0.0, Vector2(k, k))
 		_figures(at, parts[0], true, c)

@@ -402,7 +402,7 @@ func test_every_pad_works_the_menu_after_the_title_seated_or_not() -> void:
 		await wait_physics_frames(Menu.Held.WAIT.x + 4)
 		assert_ne(_focus(), once, "pad %d: held on, it repeats" % pad)
 		_axis(JOY_AXIS_LEFT_Y, 0.0, pad)
-		assert_eq(InputReader.seats, [-1, -1, -1, -1] as Array[int], "with no seat")
+		assert_eq(InputReader.seats.max(), -1, "with no seat")
 		await wait_physics_frames(2)
 	game.menu._first.grab_focus()
 	await _press(JOY_BUTTON_B, PAD + 1)

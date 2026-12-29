@@ -99,10 +99,10 @@ func test_a_dictionary_from_elsewhere_is_clamped_and_a_wrong_type_is_the_default
 		"teams": [7, -3, 1.0], "team_attack": 1, "launch": 500.0, "hazards": "no", "sudden": true, "seats": [9, 0],
 		"alts": [-5, 8], "first_to": 0, "stage_pick": 2.5, "pause": false, "unknown": 1})
 	assert_eq([r.mode, r.lives, r.time, r.hp, r.launch, r.first_to], [MatchRules.Mode.STAMINA, 99, 0, 100, 200, 1])
-	assert_eq(Array(r.start), [300, 50, 0, 20], "300 at most, in steps of 10, four seats")
+	assert_eq(Array(r.start), [300, 50, 0, 20, 30, 40], "300 at most, in steps of 10")
 	assert_eq(Array(r.teams), [1, 0, 1], "a team of 7 is team 1")
 	assert_eq([r.team_attack, r.hazards, r.sudden, r.pause], [false, true, true, false], "not a bool: the default")
-	assert_eq([Array(r.seats), Array(r.alts), r.stage_pick], [[3, 0], [-1, 5], MatchRules.StagePick.PLAYERS])
+	assert_eq([Array(r.seats), Array(r.alts), r.stage_pick], [[7, 0], [-1, 7], MatchRules.StagePick.PLAYERS])
 	assert_eq(_rules({"launch": 1e30, "lives": NAN, "time": 1e30}).launch, 200)
 	assert_eq(_rules({"launch": 20, "time": 1e30}).time, 216000)
 	assert_eq(_rules({"launch": 20}).launch, 50)

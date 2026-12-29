@@ -142,25 +142,25 @@ func test_first_to_two_is_a_set() -> void:
 	rules.first_to = 2
 	var game := _fight(rules)
 	_end(game, [1])
-	assert_eq(Array(game.wins), [1, 0, 0, 0])
+	assert_eq(Array(game.wins), [1, 0, 0, 0, 0, 0, 0, 0])
 	assert_string_contains(_labels(game.results), "Set 1 - 0")
 	assert_eq(game.results._buttons[0].text, "Next match")
 	var first: Sim = game.sim
 	game._confirm()
 	assert_ne(game.sim, first, "the next match starts")
-	assert_eq(Array(game.wins), [1, 0, 0, 0], "the set goes on")
+	assert_eq(Array(game.wins), [1, 0, 0, 0, 0, 0, 0, 0], "the set goes on")
 	assert_eq(game.hud.get("wins"), game.get("wins") if "wins" in game.hud else null, "the HUD has the set's wins, once it draws them")
 	_end(game, [0])
 	assert_string_contains(_labels(game.results), "Set 1 - 1")
 	game._confirm()
 	_end(game, [1])
-	assert_eq(Array(game.wins), [2, 1, 0, 0])
+	assert_eq(Array(game.wins), [2, 1, 0, 0, 0, 0, 0, 0])
 	assert_string_contains(_labels(game.results), "wins the set")
 	assert_eq(game.results._buttons[0].text, "Rematch", "the set is won: the usual buttons")
 	_tick(game, 20)
-	assert_eq(Array(game.wins), [2, 1, 0, 0], "a win is counted once")
+	assert_eq(Array(game.wins), [2, 1, 0, 0, 0, 0, 0, 0], "a win is counted once")
 	game._confirm()
-	assert_eq(Array(game.wins), [0, 0, 0, 0], "a new set")
+	assert_eq(Array(game.wins), [0, 0, 0, 0, 0, 0, 0, 0], "a new set")
 	game._close_menu()
 	var teams := MatchRules.new()
 	teams.first_to = 2
@@ -168,7 +168,7 @@ func test_first_to_two_is_a_set() -> void:
 	game.rules = teams
 	game._restart()
 	_end(game, [1])
-	assert_eq(Array(game.wins), [0, 1, 0, 0], "with teams the wins are the team's: player 1 is in team B")
+	assert_eq(Array(game.wins), [0, 1, 0, 0, 0, 0, 0, 0], "with teams the wins are the team's: player 1 is in team B")
 	assert_string_contains(_labels(game.results), "Set 0 - 1")
 	await wait_process_frames(1)
 
@@ -277,10 +277,10 @@ func test_a_joined_player_starts_a_new_set() -> void:
 	rules.first_to = 3
 	var game := _fight(rules)
 	_end(game, [1])
-	assert_eq(Array(game.wins), [1, 0, 0, 0])
+	assert_eq(Array(game.wins), [1, 0, 0, 0, 0, 0, 0, 0])
 	game._joining = 3
 	game._confirm()
-	assert_eq([game.sim.fighters.size(), Array(game.wins)], [3, [0, 0, 0, 0]])
+	assert_eq([game.sim.fighters.size(), Array(game.wins)], [3, [0, 0, 0, 0, 0, 0, 0, 0]])
 	await wait_process_frames(1)
 
 
@@ -482,34 +482,34 @@ func test_the_set_ends_with_new_fighters_not_with_a_look() -> void:
 	var game := _fight(rules)
 	_end(game, [1])
 	game._confirm()
-	assert_eq(Array(game.wins), [1, 0, 0, 0])
+	assert_eq(Array(game.wins), [1, 0, 0, 0, 0, 0, 0, 0])
 	game.picker.back.emit()  # between two matches: the stage select, back to the fighters, the same ones go on
 	assert_not_null(game.chooser)
 	game.chooser.chosen.emit(game.picks.slice(0, 2))
-	assert_eq([Array(game.wins), game.picker.picker_seat], [[1, 0, 0, 0], 1], "the set goes on, and player 2 lost the last one")
+	assert_eq([Array(game.wins), game.picker.picker_seat], [[1, 0, 0, 0, 0, 0, 0, 0], 1], "the set goes on, and player 2 lost the last one")
 	game.picker.chosen.emit("castle")
 	game._close_menu()
 	game._try_pause(0)
 	game.pause.fighters.emit()
 	game.chooser.back.emit()
 	assert_not_null(game.pause, "the same paused fight")
-	assert_eq([Array(game.wins), game._loser, game._turn], [[1, 0, 0, 0], 1, 1])
+	assert_eq([Array(game.wins), game._loser, game._turn], [[1, 0, 0, 0, 0, 0, 0, 0], 1, 1])
 	game._close_menu()
 	_end(game, [1])
 	game.results.fighters.emit()
 	game.chooser.back.emit()
 	assert_not_null(game.picker, "from the results: back to the stage, not out to the menu")
-	assert_eq(Array(game.wins), [2, 0, 0, 0])
+	assert_eq(Array(game.wins), [2, 0, 0, 0, 0, 0, 0, 0])
 	game.picker.back.emit()
 	var other: PackedStringArray = game.picks.slice(0, 2)
 	other[0] = "huscarl" if other[0] != "huscarl" else "knight"
 	game.chooser.chosen.emit(other)
-	assert_eq([Array(game.wins), game._loser], [[0, 0, 0, 0], 1], "new fighters: a new set, by the same people")
+	assert_eq([Array(game.wins), game._loser], [[0, 0, 0, 0, 0, 0, 0, 0], 1], "new fighters: a new set, by the same people")
 	game.wins[0] = 1
 	game.picker.back.emit()
 	game.chooser.seats.emit(3)
 	game.chooser.chosen.emit(PackedStringArray([other[0], other[1], "knight"]))
-	assert_eq([Array(game.wins), game._loser], [[0, 0, 0, 0], -1], "a third player: all new")
+	assert_eq([Array(game.wins), game._loser], [[0, 0, 0, 0, 0, 0, 0, 0], -1], "a third player: all new")
 	game._close_menu()
 	game.wins[0] = 1
 	Main.ask_rules = true
@@ -746,22 +746,22 @@ func test_the_online_set_ends_when_the_players_change() -> void:
 		_step(room, 5)
 		assert_ne(game.sim, old, "the next match")
 	again.call()
-	assert_eq(Array(game.wins), [0, 0, 1, 0], "the same three: the set goes on")
+	assert_eq(Array(game.wins), [0, 0, 1, 0, 0, 0, 0, 0], "the same three: the set goes on")
 	room[2][0].leave()
 	_step(room, 10)
-	assert_eq(Array(game.wins), [0, 0, 1, 0], "this match still counts for the three")
+	assert_eq(Array(game.wins), [0, 0, 1, 0, 0, 0, 0, 0], "this match still counts for the three")
 	again.call()
 	assert_eq(game.sim.fighters.size(), 2)
-	assert_eq(Array(game.wins), [0, 0, 0, 0], "two are left: a new set, nobody has another's win")
+	assert_eq(Array(game.wins), [0, 0, 0, 0, 0, 0, 0, 0], "two are left: a new set, nobody has another's win")
 	game.wins[0] = 1
 	game._room = []  # what _net_tick makes of a drop or a room that is a lobby again
 	again.call()
-	assert_eq(Array(game.wins), [0, 0, 0, 0], "the same seats, but maybe somebody else on one")
+	assert_eq(Array(game.wins), [0, 0, 0, 0, 0, 0, 0, 0], "the same seats, but maybe somebody else on one")
 	game.wins[0] = 1
 	room[2][1].leave()
 	_step(room, 10)
 	assert_null(game.net.session, "the last friend left: the lobby")
-	assert_eq(Array(game.wins), [0, 0, 0, 0], "the next friend starts a new set")
+	assert_eq(Array(game.wins), [0, 0, 0, 0, 0, 0, 0, 0], "the next friend starts a new set")
 	_leave_all(room)
 	await wait_process_frames(1)
 
@@ -780,7 +780,7 @@ func test_an_online_win_counts_under_f8_when_the_host_goes_on() -> void:
 		g.session.sim.fighters[0].lives = 0
 	_step(room, Main.SKIP_FROM + 20)
 	assert_null(game.results)
-	assert_eq([Array(game.wins), heard], [[0, 1, 0, 0], [1]])
+	assert_eq([Array(game.wins), heard], [[0, 1, 0, 0, 0, 0, 0, 0], [1]])
 	var old: Sim = game.sim
 	host.confirm()
 	game.net.confirm()
@@ -793,7 +793,7 @@ func test_an_online_win_counts_under_f8_when_the_host_goes_on() -> void:
 		_step(room)
 	_step(room, Main.RESULTS_AT + 20)
 	assert_not_null(game.results)
-	assert_eq([Array(game.wins), heard], [[0, 2, 0, 0], [1, 1]], "with the results: once too")
+	assert_eq([Array(game.wins), heard], [[0, 2, 0, 0, 0, 0, 0, 0], [1, 1]], "with the results: once too")
 	_leave_all(room)
 	await wait_process_frames(1)
 

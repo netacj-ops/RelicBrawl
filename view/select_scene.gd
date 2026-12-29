@@ -19,9 +19,10 @@ const GROUND := 442.0  # where the outermost sit; the inner ones a little farthe
 const ARC := 8.0  # so much farther back sit those by the fire
 const HEARTH := Vector2(481, 453)  # the flames' foot in the pit
 const MIDDLE := 480.0
+const BARE := [[376, 598, 110], [480, 236, 112]]  # [x of the blank, x of the earth to lay there, how wide]
 ## The owner: "when you join another fire should push everyone else to the side and make a new one": from the fifth on two fires, four
 ## round each, here for five and six, then for seven and eight. All of it is smaller then (size).
-const TWO := [[298.0, 766.0], [240.0, 720.0]]
+const TWO := [[298.0, 766.0], [240.0, 708.0]]
 const INNER: Array[float] = [178.0, 178.0, 165.0, 165.0, 122.0, 122.0, 100.0, 100.0]  # from their fire to the first on each side, by how many there are
 const SEAT_W: Array[float] = [214.0, 214.0, 152.0, 152.0, 108.0, 108.0, 88.0, 88.0]  # a seat's share of the ground
 const PIT_HALF := 97.0  # half the pit's width: no name comes nearer
@@ -294,6 +295,11 @@ func _draw_back() -> void:
 		MenuFx.glow(_back, Vector2(roundf(lerpf(400.0, 580.0, u)), 34.0 + 22.0 * k), Vector2(150, 26), Color("24344c"), 0.55 * sin(PI * u))
 	_bank(_back, MIST[0])
 	_lay(_back, "camp_ground", 0.9)
+	if other.visible and tex.has("camp_ground"):  # the picture is blank where the one fire hides it: the earth beside it, in strips with uneven ends
+		for bare: Array in BARE:
+			for k in 11:
+				var from := Rect2(bare[1] + k * 37 % 11, 431 + k * 4, bare[2] - k * 37 % 11, 4)
+				_back.draw_texture_rect_region(tex.camp_ground, Rect2(Vector2(bare[0] + k * 37 % 11, from.position.y), from.size), Rect2(from.position - place("camp_ground"), from.size), _in_light(0.9))
 	_bank(_back, MIST[1])
 
 
