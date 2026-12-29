@@ -283,12 +283,14 @@ static func warm_next() -> bool:
 		if not _tex.has(name) and Tempest.has_file(SelectScene.DIR + name + ".png"):
 			if Ahead.come(SelectScene.DIR + name + ".png"):
 				_tex[name] = load(SelectScene.DIR + name + ".png")
+				Transition.read(_tex[name])
 			return true
 	for id in GRID:
 		for also: String in ["", "_pick"]:
 			if not Seated.pictures.has(id + also) and Tempest.has_file(SelectScene.DIR + "sit_" + id + also + ".png"):
 				if Ahead.come(SelectScene.DIR + "sit_" + id + also + ".png"):
 					Seated.pictures[id + also] = load(SelectScene.DIR + "sit_" + id + also + ".png")
+					Transition.read(Seated.pictures[id + also])
 				return true
 	if CampSound.warm_next():
 		return true

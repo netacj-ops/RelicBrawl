@@ -116,7 +116,7 @@ func _init(player_count: int = 4, seed_value: int = 1, lives: int = 2, tuning: T
 				push_error("Unknown fighter \"%s\": he uses the default moves" % names[i])
 			else:
 				if not loaded.has(def.moves):
-					loaded[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
+					loaded[def.moves] = _read[def.moves] if _read.has(def.moves) else Moves.from_file(MOVES_DIR + def.moves + ".json")
 				f._moves = loaded[def.moves]
 				over = def.tuning
 				f._body = Boxes.of(names[i])
@@ -195,6 +195,20 @@ func _shrink_blast() -> void:
 
 const FIGHTERS_DIR := "res://content/fighters/"
 const MOVES_DIR := "res://content/moves/"
+
+
+static var _read := {}  # moves file name -> Moves, read before the fight by read_ahead(); a sim never writes to one
+
+
+## Reads fighter `who`'s moves and boxes before his fight, so its start does not stop for them. False: they were read.
+static func read_ahead(who: String) -> bool:
+	var def: Dictionary = fighter_def(who)
+	if def.is_empty() or _read.has(def.moves):
+		return false
+	_read[def.moves] = Moves.from_file(MOVES_DIR + def.moves + ".json")
+	Boxes.of(who)
+	Boxes.of_taunt(who)
+	return true
 
 
 ## The fighters there are to pick, by file name, sorted: ["gladiator", "ronin"]. A file marked "draft": true is left

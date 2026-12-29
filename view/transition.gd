@@ -179,6 +179,8 @@ class Tri extends Node2D:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2]),
 				PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(0, 1)]), PackedColorArray([Color(1, 1, 1, 0.01), Color(1, 1, 1, 0.01), Color(1, 1, 1, 0.01)]),
 				PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), PackedInt32Array(), PackedFloat32Array(), dot.get_rid())
+		if material == null:  # a line is a third kind, for the plain shader only: the pause's and the select's
+			draw_line(Vector2.ZERO, Vector2(1, 1), Color(1, 1, 1, 0.01))
 
 
 ## Draws each picture just read once, one faint pixel behind everything. A browser may hand a picture to the graphics
@@ -232,10 +234,11 @@ static func warm(host: Node) -> void:
 	RenderingServer.frame_post_draw.connect(layer.queue_free, CONNECT_ONE_SHOT)
 	# a shader is built once for rectangles and once more for triangle meshes: the move effects draw only meshes, so the
 	# dot above did not make theirs ready (a freeze at the Knight's first effect move), nor the plain one's (first HUD arrow)
+	# nor the fires' (the first rules screen and the first camp)
 	var meshes := CanvasLayer.new()
 	meshes.name = "MeshWarmUp"
 	meshes.layer = -100
-	for made: Shader in [MoveFx.GRID, null]:
+	for made: Shader in [MoveFx.GRID, null, shader(MenuStorm.FIRE_CODE), shader(SelectScene.FIRE_CODE), shader(CampFire.FLAMES)]:
 		var tri := Tri.new()
 		if made != null:
 			tri.material = ShaderMaterial.new()

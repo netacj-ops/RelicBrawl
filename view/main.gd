@@ -183,6 +183,7 @@ var _stage_told := ""
 var _stage_files := PackedStringArray()
 var _warming := PackedStringArray()  # fighters whose strips are still being read, a few a frame (_warm_some)
 var _booted := false  # _ready is done: a fight made after this is warmed up (_warm_up)
+var _moves_at := 0  # the next pick whose moves the stage select reads (Sim.read_ahead)
 var _figure_at := 0  # the next seat whose standing drawings the menu reads for the fighter select
 var _waiting: Ticker = null  # shown while a fight waits for a fighter still downloading and no tempest hides it (_process)
 var _trickle := false  # the stage was just picked and the versus splash comes next: _warm_up leaves the art to _warm_some under it
@@ -232,6 +233,9 @@ func _process(_delta: float) -> void:
 			and (Transition.current.shot != null or (Transition.current.kind == Transition.Kind.PUFF and Transition.touching))  # on screen
 	if player or (breeze and (net == null or not draw_size.busy)):
 		pass  # 0.4 s at most: nothing is read under it, a frame stopped by a sheet would eat it (online the lobby's reading goes on: the room waits for it)
+	elif picker != null and _moves_at < picks.size():
+		Sim.read_ahead(picks[_moves_at])  # one fighter a frame: read as the fight is made, all four held the press on the stage
+		_moves_at += 1
 	elif draw_size.busy:
 		_warm_some()
 		if loader != null:
@@ -855,6 +859,7 @@ func _pick_fighters(then: Callable, online := false, back := Callable()) -> void
 		_chosen = maxi(_chosen, chose.size())
 		if solo == "" and net == null:  # solo's foes are not Local play's picks, nor a room's stage his own
 			_save_last()
+		_moves_at = 0
 		_warming = chose  # read while the next screen (the stage select, the lobby) is up
 		_close_menu()
 		then.call())
@@ -1398,6 +1403,7 @@ func _set_errors(a: PackedStringArray, b: PackedStringArray) -> void:
 ## screen until the next F5 (Tuning.load_file() changes nothing on an error).
 func _reload() -> void:
 	tuning.load_file()
+	Sim._read.clear()
 	var fresh := Moves.from_file()
 	if fresh.errors.is_empty():
 		moves = fresh
