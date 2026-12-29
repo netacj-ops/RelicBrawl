@@ -31,6 +31,7 @@ const KNOWN: Array[String] = [
 	"finisher.gd:drawn",
 	"finisher.gd:warm_next",
 	"frame_player.gd:_init",
+	"frame_player.gd:_picture",
 	"frame_player.gd:_read",
 	"frame_player.gd:_sheet",
 	"frame_player.gd:_slash_tex",

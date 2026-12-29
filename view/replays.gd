@@ -174,7 +174,7 @@ static func read(path: String, inputs := true) -> Dictionary:
 			return d
 	var n: int = d.fighters.size()
 	var known: PackedStringArray = Sim.fighter_list()
-	if n < 2 or n > 4 or d.names.size() != n or d.cpus.size() != n or not d.stage in StageView.IDS or d.frames <= 0 or d.frames > MAX_FRAMES or d.start < 0 or d.lives < 1 or d.time < 0:
+	if n < 2 or n > MatchRules.SEATS or d.names.size() != n or d.cpus.size() != n or not d.stage in StageView.IDS or d.frames <= 0 or d.frames > MAX_FRAMES or d.start < 0 or d.lives < 1 or d.time < 0:
 		return d
 	for i in n:
 		if not d.fighters[i] is String or not d.fighters[i] in known or not d.names[i] is String or not d.cpus[i] is bool:
@@ -235,6 +235,8 @@ static func row_words(r: Dictionary, named := true) -> PackedStringArray:
 	for i in r.fighters.size():
 		who.append(FighterSelect.shown(r.fighters[i]) + (" (%s)" % r.names[i] if named else ""))
 	var stage: Dictionary = StageView.info(r.stage)
+	if who.size() > 4:  # a line holds no more
+		who = PackedStringArray([" v ".join(who.slice(0, 3)) + " and %d more" % (who.size() - 3)])
 	return PackedStringArray([" v ".join(who), "%s, %s, %d:%02d" % [date, stage.get("short", stage.get("name", r.stage)), r.frames / 3600, r.frames / 60 % 60]])
 
 

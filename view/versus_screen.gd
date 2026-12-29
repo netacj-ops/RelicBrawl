@@ -8,6 +8,8 @@ signal done
 
 const TIME := 210  # ticks it stays with no press
 const NAME_Y := 212.0  # the row the names stand on: over the longest sword
+const CROWD := 5  # from six fighters on every other name stands higher, so each has two places' room
+const HIGH_Y := 148.0
 const LIT := 24  # the first blade shoots out as the transition clears; the others STAGGER after each other
 const STAGGER := 6
 const SLAM := 48  # VS lands, after the last blade
@@ -47,10 +49,10 @@ func _init(stage_id: String, seats: Array[Dictionary]) -> void:
 	add_child(_over)
 	add_child(CloseView.word(String(StageView.info(stage_id).get("name", stage_id)).to_upper(), 36, "metal", MapScreen.LABEL_X, 61.0))
 	for i in seats.size():
-		var name: Label = CloseView.word(FighterSelect.shown(seats[i].fighter).to_upper(), _size(i), "cream", seats[i].x, NAME_Y, true)
+		var name: Label = CloseView.word(FighterSelect.shown(seats[i].fighter).to_upper(), _size(i), "cream", seats[i].x, _name_y(i), true)
 		CloseView.tint(name, seats[i].colour)
 		add_child(name)
-	_vs = CloseView.word("VS", 52, "metal", StageView.SCREEN.x / 2.0, NAME_Y + 6.0 if seats.size() == 2 else 146.0, true)
+	_vs = CloseView.word("VS", 52, "metal", StageView.SCREEN.x / 2.0, NAME_Y + 6.0 if seats.size() == 2 else 146.0 if seats.size() <= CROWD else 112.0, true)
 	_vs.set_meta("top", _vs.position.y)
 	add_child(_vs)
 	wait.centred = true
@@ -121,10 +123,19 @@ func _tag(s: Dictionary, i: int) -> String:
 	return "cpu" if s.cpu else "P%d" % (i + 1)
 
 
+## The row his name stands on.
+func _name_y(i: int) -> float:
+	return HIGH_Y if _seats.size() > CROWD and i % 2 == 0 else NAME_Y
+
+
 ## How large his fighter's name is cut: never into his neighbour's room.
 func _size(i: int) -> int:
-	var size := 34 if _seats.size() < 4 else 30
-	while CloseView.wide(FighterSelect.shown(_seats[i].fighter).to_upper(), size) > (300.0 if _seats.size() < 4 else 212.0):
+	var n: int = _seats.size()
+	var size: int = 34 if n < 4 else 30 if n <= CROWD else 24
+	var room: float = 300.0 if n < 4 else 212.0 if n == 4 else StageView.SCREEN.x / n * (1.0 if n <= CROWD else 2.0) - 28.0
+	if n > CROWD:
+		room = minf(room, 2.0 * minf(_seats[i].x, StageView.SCREEN.x - _seats[i].x) - 12.0)  # the outer ones stay on the screen
+	while CloseView.wide(FighterSelect.shown(_seats[i].fighter).to_upper(), size) > room:
 		size -= 1
 	return size
 
@@ -136,10 +147,10 @@ func _draw_band(i: int) -> void:
 	var out: int = clampi(_t - LIT - i * STAGGER, 0, MapScreen.SLIDE)
 	if out > 0:
 		half = roundf(half * out / MapScreen.SLIDE)
-		CloseView.edge(_over, s.x - half, s.x + half, NAME_Y + 9.0)
+		CloseView.edge(_over, s.x - half, s.x + half, _name_y(i) + 9.0)
 	var words: String = _said(s, i)
 	var wide: float = 24.0 + (8.0 + MapScreen._width(words) if words != "" else 0.0)
-	var at := Vector2(roundf(s.x - wide / 2.0) + 12.0, NAME_Y + 28.0)
+	var at := Vector2(roundf(s.x - wide / 2.0) + 12.0, _name_y(i) + 28.0)
 	CloseView.say(_over, at.x + 20.0, at.y - 7.0, words, CloseView.QUIET)
 	var face: Color = CPU_SEAL if s.cpu else s.colour
 	_over.draw_texture(Tempest.piece("coin_face_11"), at - Vector2(12, 12), face)

@@ -63,7 +63,7 @@ func test_unplugging_one_pad_moves_nobody_else() -> void:
 	assert_eq(InputReader.leave(1), 1)
 	assert_eq(InputReader.leave(1), -1)
 	assert_false(InputReader._attack.has(3), "its light-attack memory went with it: the next pad there starts fresh")
-	assert_eq(InputReader.seats, [0, -1, 2, -1] as Array[int], "players 1 and 3 keep their pads")
+	assert_eq(InputReader.seats, [0, -1, 2, -1, -1, -1, -1, -1] as Array[int], "players 1 and 3 keep their pads")
 	assert_eq(InputReader.join(5), 1, "the pad that comes back takes the free seat")
 
 
@@ -78,10 +78,10 @@ func test_a_replugged_pad_returns_to_its_own_seat() -> void:
 	assert_eq(InputReader.join(1), 3, "pad 2's seat is taken: it gets the next free one")
 
 
-func test_a_fifth_pad_gets_no_seat() -> void:
-	for d in 4:
-		InputReader.join(d)
-	assert_eq(InputReader.join(4), -1)
+func test_a_ninth_pad_gets_no_seat() -> void:
+	for d in 8:
+		assert_eq(InputReader.join(d), d)
+	assert_eq(InputReader.join(8), -1)
 
 
 ## Light attack's memory ages while the switch is off, so turning it on cannot find an old click still waiting.
