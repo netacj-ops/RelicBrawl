@@ -89,7 +89,7 @@ void fragment() {
 			float side = clamp(lp.x / body_half * sign(d.x), -1.0, 1.0);
 			float away = clamp(0.5 - 0.5 * side, 0.0, 1.0);
 			if (moon.a > 0.0) {
-				col *= mix(vec3(1.32, 1.08, 0.80), moon.rgb, away);
+				col *= mix(mix(vec3(1.32, 1.08, 0.80), vec3(0.98, 0.86, 0.68), smoothstep(0.45, 0.9, dot(c.rgb, lum))), moon.rgb, away);  // what is pale already does not glare
 			}
 			col *= 1.0 - shade * away;
 		}

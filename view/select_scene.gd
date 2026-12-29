@@ -88,7 +88,7 @@ void fragment() {
 	float v = noise(vec2(g.x * 0.19 + id * 17.0, g.y * 0.12 + sp)) * 0.62 + noise(vec2(g.x * 0.41 + id * 5.0, g.y * 0.25 + sp * 1.9)) * 0.38;
 	float f = 1.0 - h - d * d * (0.55 + 1.3 * h) + (v - 0.5) * (0.3 + 1.5 * h) - max(up - 0.8, 0.0) * 4.0 - (back ? 0.1 : 0.0);
 	int level = clamp(int(floor(f * (5.2 + 2.0 * hot))) - (back ? 2 : 0), 0, 5);
-	vec3 ramp[6] = {vec3(0.361, 0.071, 0.063), vec3(0.659, 0.133, 0.071), vec3(0.886, 0.329, 0.086), vec3(0.98, 0.557, 0.157), vec3(1.0, 0.784, 0.361), vec3(1.0, 0.933, 0.729)};
+	vec3 ramp[6] = {vec3(0.45, 0.17, 0.07), vec3(0.70, 0.29, 0.09), vec3(0.87, 0.42, 0.13), vec3(0.98, 0.557, 0.157), vec3(1.0, 0.784, 0.361), vec3(1.0, 0.933, 0.729)};
 	vec3 c = ramp[level];
 	float k = level == 0 ? 0.5 : (level == 1 ? 0.25 : 0.0);
 	k = min(k + tint * 0.5, 0.85);
@@ -281,16 +281,17 @@ func _draw_contact(p: int) -> void:
 		MenuFx.glow(_logs, foot + Vector2(side * 34.0 * size, 0), Vector2(74, 15) * size, Color("04070e"), 0.95 * here[p])
 
 
-## The grass he has his feet in: short blades before his soles, always the same ones at a place.
+## The grass he has his feet in: a few tufts before his soles, always the same ones at a place.
 func _draw_blades(p: int) -> void:
-	for k in 34:
-		var x: float = roundf(feet_x[p] + (fposmod(k * 47.0 + p * 13.0, 124.0) - 62.0) * size)
-		var high: float = 2.0 + (k * 7 + p * 3) % 5
-		var foot: float = ground(x) + 2.0 + (k * 5) % 4
-		var ink: Color = [Color("39411f"), Color("4d5226"), Color("2a3320"), Color("6a6630")][(k * 3 + p) % 4]
-		fog.draw_rect(Rect2(x, foot - high, 1, high), ink * _in_light(0.7, here[p]))
-		if k % 3 == 0:  # a bent one
-			fog.draw_rect(Rect2(x + (1.0 if k % 2 == 0 else -1.0), foot - high, 1, 1), ink * _in_light(0.7, here[p]))
+	for k in 9:
+		var x: float = roundf(feet_x[p] + ([-58, -45, -33, -21, -4, 13, 29, 41, 56][k] + (k * 5 + p * 7) % 7 - 3) * size)
+		var foot: float = ground(x) + 1.0 + (k * 7 + p * 5) % 5
+		for q in 3 + (k + p) % 3:
+			var high: float = [3, 6, 4, 5, 2][(q + k) % 5]
+			var ink: Color = [Color("4a5427"), Color("66692f"), Color("323d22"), Color("7d7638")][(q * 3 + k) % 4] * _in_light(0.8, here[p])
+			var lean: float = signf(q - 1.5)
+			fog.draw_rect(Rect2(x + q * 2.0 - 3.0, foot - high * 0.5, 1, roundf(high * 0.5) + 1.0), ink)
+			fog.draw_rect(Rect2(x + q * 2.0 - 3.0 + lean, foot - high, 1, roundf(high * 0.5)), ink)
 
 
 func _draw_glow() -> void:

@@ -42,14 +42,15 @@ def quilt(high, wide, sources, bh=30, bw=52, lap=14):
                 s = sources[k]
                 sy, sx = int(rng.integers(s.shape[0] - bh + 1)), int(rng.integers(s.shape[1] - bw + 1))
                 p = s[sy:sy + bh, sx:sx + bw]
+                at = s.shape[1] - sx - bw if k % 2 else sx  # where that is in the picture, mirrored or not
                 e = 0.0
                 if x:
                     e += ((p[:, :lap] - out[y:y + bh, x:x + lap]) ** 2).mean()
                 if y:
                     e += ((p[:lap] - out[y:y + lap, x:x + bw]) ** 2).mean()
-                e += sum(900.0 for a in used[-26:] if a[0] == k and abs(a[1] - sy) < 14 and abs(a[2] - sx) < 26)
+                e += sum(400.0 for a in used[-40:] if a[0] == k // 2 and abs(a[1] - sy) < 20 and abs(a[2] - at) < 34)
                 if best is None or e < best[0]:
-                    best = (e, p, (k, sy, sx))
+                    best = (e, p, (k // 2, sy, at))
             _, p, at = best
             used.append(at)
             m = np.ones((bh, bw), bool)
@@ -67,16 +68,16 @@ def ground():
     a = load("camp_ground")
     rgb = a[..., :3].astype(float)
     top, foot, left, right = 48, 140, 176, 820  # what is laid anew
-    free = [rgb[140:200, 618:745], rgb[138:196, 236:398], rgb[138:172, 236:366]]
+    free = [rgb[140:200, 618:745], rgb[138:196, 236:362]]  # without the bowls
     free = [f[:, ::k] for f in free for k in (1, -1)]
     even = [f / np.maximum(nd.gaussian_filter(f, (16, 16, 0)).mean(-1, keepdims=True), 1) for f in free]  # their own light and shade taken off
     new = quilt(foot - top, right - left, even)
     y = np.linspace(0, 1, foot - top)[:, None]
-    x = np.abs(np.arange(left, right) - 497)[None] / 320.0
-    light = (40 + 9 * y) * (1.12 - 0.36 * x)
-    new = new * light[..., None] * np.array([1.0, 1.0, 1.0])
-    far = (1 - y)[..., None] ** 1.5  # the meadow's green farther off
-    new = new * (1 - far) + far * (new.mean(-1, keepdims=True) * np.array([0.88, 1.12, 0.88]))
+    was = nd.gaussian_filter(rgb[:200], (12, 26, 0))[top:foot, left:right]  # as light as it was there, and toward the meadow its colour
+    light = was.mean(-1, keepdims=True)
+    new = new * np.maximum(light, 36)
+    far = (1 - y)[..., None] ** 1.2
+    new = new * (1 - far) + far * (new.mean(-1, keepdims=True) * was / light)
     soft = nd.gaussian_filter(rng.standard_normal((foot - top, right - left)), (2.2, 4.5))
     soft = soft / soft.std() * 0.22
     yy, xx = np.mgrid[top:foot, left:right]
