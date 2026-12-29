@@ -99,6 +99,9 @@ static func of(net: NetGame, host: bool, typed := "") -> Dictionary:
 		out.head = "Joining"
 		out.wait = "Reaching your friend"
 		out.note = LONG
+	if net.loading and net.over == "" and Packs.waits != "":  # how far the download is, or that a newer version is out
+		lines.append_array(wrapped(Packs.waits.left(1) + Packs.waits.substr(1).to_lower()))
+		out.lines = lines
 	return out
 
 
